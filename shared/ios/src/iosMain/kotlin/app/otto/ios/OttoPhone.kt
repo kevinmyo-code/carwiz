@@ -38,7 +38,6 @@ import app.otto.voice.DistillJob
 import app.otto.voice.FixedClips
 import app.otto.voice.HomeWarmUp
 import app.otto.voice.KnownCars
-import app.otto.voice.LoudnessVoiceActivity
 import app.otto.voice.MemoryBook
 import app.otto.voice.OttoCall
 import app.otto.voice.PastCallEdits
@@ -55,6 +54,9 @@ import app.otto.voice.demo.NoCallMemory
 import app.otto.voice.demo.NoConsultant
 import app.otto.voice.demo.NoFeedbackBox
 import app.otto.voice.demo.SilentTextToSpeech
+import app.otto.voice.turn.SileroVoiceActivity
+import app.otto.voice.turn.SmartTurnEnd
+import app.otto.voice.turn.TurnModels
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.random.Random
 import kotlin.time.Clock
@@ -76,7 +78,7 @@ import platform.Foundation.NSLocale
 import platform.Foundation.countryCode
 import platform.Foundation.currentLocale
 
-class OttoPhone(backendUrl: String, private val tokens: TokenStore) {
+class OttoPhone(backendUrl: String, private val tokens: TokenStore, onnx: OnnxModels) {
     private val log = VoiceLog { println("Otto/Voice $it") }
     private val http = FoundationHttp()
     private val backendCalls = FoundationCalls(http)
@@ -87,6 +89,7 @@ class OttoPhone(backendUrl: String, private val tokens: TokenStore) {
     private val directVoiceChoice = DefaultsDirectVoice()
     private val calls = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val talkLedger = install?.let { BackendTalkLedger(BearerCalls(backendCalls, it), backendUrl, calls, log) }
+    private val turnModels by lazy { TurnModels(NativeTurnModels(onnx), calls) }
     private val homeWarmUp = HomeWarmUp(homePreconnect(), calls, TimeSource.Monotonic, log)
     private val screen = MainScope()
     private val clipSets by lazy { ClipSets({ FixedClips.load(BundleClipFiles(it), log) }, Random.Default) }
@@ -226,15 +229,15 @@ class OttoPhone(backendUrl: String, private val tokens: TokenStore) {
         val token = install
         if (via == null || token == null) {
             callLog.write("DEMO VOICE: this build has no OTTO_BACKEND_URL, so Otto hears and speaks through the demo vendors")
-            return VoiceVendors(DemoSpeechToText(), DemoLanguageModel(), SilentTextToSpeech(), LoudnessVoiceActivity(), MissingTurnEndModel, NoConsultant, NoFeedbackBox)
+            return VoiceVendors(DemoSpeechToText(), DemoLanguageModel(), SilentTextToSpeech(), SileroVoiceActivity(turnModels.silero), SmartTurnEnd(turnModels.smartTurn), NoConsultant, NoFeedbackBox)
         }
         callLog.write("voice route=backend")
         val stack = directVoiceChoice.stackIfOn()
-        if (direct != null && talkLedger != null && stack != null) return direct.vendors(stack, talkLedger, calls, callLog)
+        if (direct != null && talkLedger != null && stack != null) return direct.vendors(stack, talkLedger, turnModels, calls, callLog)
         callLog.write("voice vendors stt=${LiveTranscribeWire.MODEL} model=${GeminiTextRequest.MODEL} tts=${GeminiSpeechWire.MODEL} route=relay")
         val stream = FoundationGeminiStream(http, via, token, callLog)
         val speechToText = GeminiSpeechToText(FoundationLiveSockets(http, callLog).viaRelay(via, tokens), calls, TimeSource.Monotonic, callLog)
-        return VoiceVendors(speechToText, GeminiLanguageModel(stream), GeminiTextToSpeech(stream, calls, callLog), LoudnessVoiceActivity(), MissingTurnEndModel, NoConsultant, NoFeedbackBox)
+        return VoiceVendors(speechToText, GeminiLanguageModel(stream), GeminiTextToSpeech(stream, calls, callLog), SileroVoiceActivity(turnModels.silero), SmartTurnEnd(turnModels.smartTurn), NoConsultant, NoFeedbackBox)
     }
 
     private fun homePreconnect(): SpeechPreconnect {

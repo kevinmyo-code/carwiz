@@ -24,7 +24,6 @@ import app.otto.gemini.VertexToken
 import app.otto.gemini.VertexTokens
 import app.otto.voice.DirectStack
 import app.otto.voice.LanguageModel
-import app.otto.voice.LoudnessVoiceActivity
 import app.otto.voice.Preconnect
 import app.otto.voice.SpeechPreconnect
 import app.otto.voice.SpeechToText
@@ -34,6 +33,9 @@ import app.otto.voice.VoiceLog
 import app.otto.voice.VoiceVendors
 import app.otto.voice.demo.NoConsultant
 import app.otto.voice.demo.NoFeedbackBox
+import app.otto.voice.turn.SileroVoiceActivity
+import app.otto.voice.turn.SmartTurnEnd
+import app.otto.voice.turn.TurnModels
 import kotlin.time.TimeSource
 import kotlinx.coroutines.CoroutineScope
 
@@ -45,9 +47,9 @@ internal class PhoneDirectVoice(private val http: FoundationHttp, private val ke
     private val geminiLive = GeminiLiveTokens { keys.geminiLive() }
     private val bedrock = BedrockKeys { keys.bedrock().let { BedrockKey(it.key, it.region) } }
 
-    fun vendors(stack: DirectStack, talk: TalkLedger, calls: CoroutineScope, callLog: VoiceLog): VoiceVendors {
+    fun vendors(stack: DirectStack, talk: TalkLedger, turn: TurnModels, calls: CoroutineScope, callLog: VoiceLog): VoiceVendors {
         callLog.write(vendorsLine(stack))
-        return VoiceVendors(speechToText(stack, calls, callLog), model(stack, callLog), textToSpeech(stack, calls, callLog), LoudnessVoiceActivity(), MissingTurnEndModel, NoConsultant, NoFeedbackBox, talk, stack.clips)
+        return VoiceVendors(speechToText(stack, calls, callLog), model(stack, callLog), textToSpeech(stack, calls, callLog), SileroVoiceActivity(turn.silero), SmartTurnEnd(turn.smartTurn), NoConsultant, NoFeedbackBox, talk, stack.clips)
     }
 
     fun preconnect(stack: DirectStack): SpeechPreconnect = SpeechPreconnect {

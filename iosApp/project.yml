@@ -11,6 +11,10 @@ settings:
     CURRENT_PROJECT_VERSION: "1"
     OTTO_BACKEND_URL: ""
     ENABLE_USER_SCRIPT_SANDBOXING: NO
+packages:
+  onnxruntime-swift-package-manager:
+    url: https://github.com/microsoft/onnxruntime-swift-package-manager
+    from: 1.20.0
 targets:
   Otto:
     type: application
@@ -40,6 +44,12 @@ targets:
       - path: ../androidApp/src/main/assets/fixed_clips_sonic
         type: folder
         buildPhase: resources
+      - path: ../androidApp/src/main/assets/turn
+        type: folder
+        buildPhase: resources
+    dependencies:
+      - package: onnxruntime-swift-package-manager
+        product: onnxruntime
     info:
       path: Otto/Info.plist
       properties:
