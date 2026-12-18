@@ -12,7 +12,10 @@ struct SettingsScreen: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            TopBar(title: "Settings", onBack: onBack)
+            TopBar(onBack: onBack) {
+                Spacer(minLength: 0)
+            }
+            ScreenTitle("Settings")
             ScrollView {
                 VStack(spacing: OttoSpace.apart) {
                     Block {
@@ -23,14 +26,14 @@ struct SettingsScreen: View {
                             OptionRow(title: option.name, line: option.about, on: option == appearance, ruled: index > 0) { onChoose(option) }
                         }
                     }
-                    Block(head: "Your data") {
+                    Block(head: "Your data", spacing: 0) {
                         SwitchRow(
                             title: "Remember between calls",
                             help: "Otto keeps short notes from your calls on this phone and uses them in your next calls.",
                             on: remembers,
                             onChange: onRemembers
                         )
-                        TonalButton(text: "What Otto remembers", wide: false, action: onOpenMemory)
+                        MemoryOpenRow(onOpen: onOpenMemory)
                     }
                 }
                 .padding(.horizontal, OttoSpace.edge)
@@ -57,6 +60,19 @@ private struct PastCallsRow: View {
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
+            Punched(icon: .next, size: OttoSize.chevron)
+                .foregroundStyle(OttoColors.muted)
+        }
+    }
+}
+
+private struct MemoryOpenRow: View {
+    let onOpen: () -> Void
+
+    var body: some View {
+        ListRow(ruled: true, action: onOpen) {
+            OttoText("What Otto remembers", .heading)
+                .frame(maxWidth: .infinity, alignment: .leading)
             Punched(icon: .next, size: OttoSize.chevron)
                 .foregroundStyle(OttoColors.muted)
         }
