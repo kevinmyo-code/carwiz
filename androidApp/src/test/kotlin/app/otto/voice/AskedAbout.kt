@@ -18,4 +18,5 @@ fun askedAbout(
     units,
     conversation,
     live,
+    ToolOffer.of(BriefState(car, adapter, units), conversation),
 )

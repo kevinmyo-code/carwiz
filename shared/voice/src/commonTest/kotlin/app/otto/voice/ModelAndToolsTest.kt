@@ -46,6 +46,16 @@ class ModelAndToolsTest {
     }
 
     @Test
+    fun eachRoundOffersTheToolsForTheAdapterStateAndKeepsTheToolAlreadyCalled() = runTest {
+        val connect = ModelEvent.ToolCall("connect_adapter", emptyMap())
+        val model = model(listOf(connect), listOf(ModelEvent.Text("You're connected.")))
+        val tools = FakeCarTools(mapOf("connect_adapter" to "connected"), adapter = AdapterSeen.Never, adapterAfter = mapOf("connect_adapter" to obdLinkConnected))
+        answerer(model, tools).answer(ModelMessage.UserSaid("It's plugged in.")).words()
+        val setupTools = listOf(OttoTool.ConnectAdapter, OttoTool.FindObdPort)
+        assertEquals(listOf(setupTools, listOf(OttoTool.ConnectAdapter)), model.asked.map { request -> request.tools.filter { it in setupTools } })
+    }
+
+    @Test
     fun aToolCallRunsTheToolAndSendsItsResultInASecondRound() = runTest {
         val model = model(
             listOf(ModelEvent.Text("Clearing them."), clearCodes),

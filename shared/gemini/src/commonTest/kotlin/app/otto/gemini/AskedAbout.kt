@@ -16,6 +16,7 @@ import app.otto.voice.ModelMessage
 import app.otto.voice.ModelRequest
 import app.otto.voice.OttoBrief
 import app.otto.voice.Recall
+import app.otto.voice.ToolOffer
 import kotlin.time.Instant
 import kotlin.time.TimeSource
 import kotlinx.datetime.TimeZone
@@ -40,4 +41,5 @@ fun askedAbout(
     units,
     conversation,
     live,
+    ToolOffer.of(BriefState(car, adapter, units), conversation),
 )
