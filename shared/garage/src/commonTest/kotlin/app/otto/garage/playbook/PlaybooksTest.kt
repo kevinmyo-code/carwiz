@@ -45,6 +45,13 @@ class PlaybooksTest {
     }
 
     @Test
+    fun engineSensorCodesCheckTheSensorTheyNameAndMapCodesHaveNoTest() {
+        val sensors = mapOf(100 to Sensor.MassAirFlow, 110 to Sensor.IntakeAirTemperature, 115 to Sensor.CoolantTemperature, 120 to Sensor.Throttle)
+        sensors.forEach { (first, sensor) -> (first..first + 4).forEach { assertEquals(SensorReadingCheck(sensor), Playbooks.of(code("P0$it"))?.test, "P0$it") } }
+        (105..109).forEach { assertTrue(Playbooks.of(code("P0$it")) != null, "P0$it"); assertNull(Playbooks.of(code("P0$it"))?.test, "P0$it") }
+    }
+
+    @Test
     fun aCodeWithoutAPlaybookFindsNone() {
         assertNull(Playbooks.of(code("P0500")))
     }
