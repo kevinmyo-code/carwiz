@@ -26,7 +26,7 @@ The "What is known" column carries a label where the fact was not checked for th
 
 | Decision | What is known |
 | --- | --- |
-| Package id and name check | The app is named Otto. Before the first public release, run a trademark search on the name. The Android application id and the iOS bundle id cannot change after the first store release. |
+| Name check | The app is named Otto. Before the first public release, run a trademark search on the name. |
 | Business model and price | Shape decided on 2026-12-12: a flat download price, plus about $3 a month for the AI mechanic. The download price, the exact subscription price, and a fair-use cap on voice wait until Otto ships and has test users on Android and iOS (Kevin, 2026-12-12). [The market research](recommendations/market-research.md#pricing-norms) lists what competitors charged on 2026-12-12. |
 | Store accounts | A Google Play developer account and an Apple developer account are needed. iOS builds run on Codemagic, so no Mac is needed. See [the iOS build](ios.md). |
 
@@ -153,3 +153,4 @@ These rows come from [the power-user tooling proposal](proposals/power-user-tool
 - 2026-12-13. Otto's echo tail stays at 640 ms: for that long after his playback ends, ordinary speech starts no turn, and a short answer that ends inside it is dropped. The tail is tuned later from the `turn_start` and `echo_tail_speech` marks on a bench call. Kevin ruled on #195. See [turn detection](architecture.md#voice-module-layout-checkpoint-2).
 - 2026-12-13. Speech-to-text hears nothing before the user's first turn starts, so the echo of Otto's ring and greeting never reaches it. Words said over the greeting reach speech-to-text only through the first turn's pre-roll, 544 ms or more before the turn starts. Kevin ruled on #231. See [the voice module layout](architecture.md#voice-module-layout-checkpoint-2).
 - 2026-12-13. Otto speaks every reply in one of six tones: Advisor (the default), Concerned, Steady, Relaxed, Sorry and Slower. The model tags each reply, and rules override the tag for a repeat request, a frustrated user and the app's own lines. One tone per reply. A missing or unknown tag falls back to Advisor. Otto talks about anything to do with cars and driving, with a warm steer-back for anything else. Kevin approved the plan on #235. See [Otto's tone](proposals/otto-tone.md).
+- 2026-12-18. The Android application id and the iOS bundle id are `com.kevinmyo.otto`, in reverse-domain form under Kevin's name. The Kotlin packages stay under `app.otto`. Neither store id can change after the first store release. See [the release guide](release.md#the-package-id-is-permanent).
