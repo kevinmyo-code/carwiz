@@ -26,6 +26,7 @@ import app.otto.obd.OxygenSensorLayout
 import app.otto.obd.Reading
 import app.otto.voice.Amount
 import app.otto.voice.BankVerdict
+import app.otto.voice.CarCode
 import app.otto.voice.GuidedTest
 import app.otto.voice.NamedAmount
 import app.otto.voice.PlaybookLookup
@@ -111,8 +112,17 @@ class GarageCodePlaybooksTest {
 
     @Test
     fun aCodeWithoutAPlaybookAndWordsThatAreNoCodeSaySo() = runTest {
-        assertEquals(PlaybookLookup.NoPlaybook("P0500"), lookUp("P0500"))
+        assertEquals(PlaybookLookup.NoPlaybook(CarCode("P0500", "Vehicle Speed Sensor A Circuit")), lookUp("P0500"))
         assertEquals(PlaybookLookup.NotACode("the lean one"), lookUp("the lean one"))
+    }
+
+    @Test
+    fun aMakerCodeWithoutAPlaybookIsMarkedMakerSpecificWithTheGroupItsNumberNames() = runTest {
+        assertEquals(
+            PlaybookLookup.NoPlaybook(CarCode("P1450", "maker-specific code, not in the generic list, in the auxiliary emission controls group", makerSpecific = true)),
+            lookUp("P1450"),
+        )
+        assertEquals(PlaybookLookup.NoPlaybook(CarCode("B1342", "maker-specific code, not in the generic list", makerSpecific = true)), lookUp("B1342"))
     }
 
     @Test

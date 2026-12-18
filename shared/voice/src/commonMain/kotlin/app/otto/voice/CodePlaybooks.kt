@@ -7,7 +7,7 @@ interface CodePlaybooks {
 sealed interface PlaybookLookup {
     data class NotACode(val said: String) : PlaybookLookup
 
-    data class NoPlaybook(val code: String) : PlaybookLookup
+    data class NoPlaybook(val code: CarCode) : PlaybookLookup
 
     data class Found(val playbook: PlaybookFacts) : PlaybookLookup
 }
