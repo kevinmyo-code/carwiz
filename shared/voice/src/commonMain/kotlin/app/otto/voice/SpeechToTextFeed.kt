@@ -28,7 +28,7 @@ class SpeechToTextFeed(private val speechToText: SpeechToText, private val timer
 
     suspend fun micCut() = lock.withLock { held.clear() }
 
-    suspend fun finalText(overOtto: Boolean, interimSeen: () -> Boolean): String {
+    suspend fun finalText(overOtto: Boolean, soFar: (String) -> Unit = {}, interimSeen: () -> Boolean): String {
         val traced = timer.speechToTextSteps()
         val wordsAfterEnd = MutableStateFlow(false)
         val steps = { step: SpeechToTextStep ->
@@ -40,7 +40,7 @@ class SpeechToTextFeed(private val speechToText: SpeechToText, private val timer
         val asked = timer.stopwatch()
         try {
             val words = timer.within(VendorWait.SpeechToTextFinal, VendorWait.SpeechToTextNoInterim, { overOtto || heardWords() }) {
-                speechToText.finishTurn(steps)
+                speechToText.finishTurn(soFar, steps)
             }
             if (words.isNotBlank()) return words
             timer.heardNoWords(asked)

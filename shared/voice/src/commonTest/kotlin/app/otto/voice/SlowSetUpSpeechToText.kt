@@ -26,7 +26,7 @@ class SlowSetUpSpeechToText(
 
     override fun send(window: AudioWindow) = Unit
 
-    override suspend fun finishTurn(steps: (SpeechToTextStep) -> Unit): String = try {
+    override suspend fun finishTurn(soFar: (String) -> Unit, steps: (SpeechToTextStep) -> Unit): String = try {
         val turn = turns++
         setUp.await()
         delay(finalTextMs)
