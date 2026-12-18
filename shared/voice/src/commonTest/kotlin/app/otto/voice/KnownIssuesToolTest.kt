@@ -29,8 +29,25 @@ class KnownIssuesToolTest {
             - Campaign 20V017000, reported 2020-01-15, air bags, frontal, driver side, inflator module. Defect: The driver's frontal air bag inflator may explode when the air bag deploys. Risk: An inflator explosion may result in sharp metal fragments striking the driver or other occupants resulting in serious injury or death. Remedy: BMW will notify owners, and dealers will replace the driver air bag, free of charge.
             OwnerReports: owners filed 25 complaints with NHTSA for this model and year. They are not verified and not a diagnosis of the user's car, and one complaint can name several parts. Most commonly reported: engine, 12 complaints, newest filed 2023-09-05, 1 fire; air bags, 7 complaints, newest filed 2021-04-02, 2 crashes, 3 injuries.
             """.trimIndent(),
-            answer(KnowledgeLookup.Found(m3Pack)),
+            answer(KnowledgeLookup.Found(m3Pack)).lines().filterNot { it.startsWith("How to say these: ") }.joinToString("\n"),
         )
+    }
+
+    @Test
+    fun foundRecordsSayHowToSpeakOfRecallsAndOwnerReports() = runTest {
+        val howToSay = answer(KnowledgeLookup.Found(m3Pack)).lines()[1]
+        listOf(
+            "How to say these: A Recall is a safety recall that the maker filed with the US safety agency.",
+            "Name only the recalls the records list, never one from memory.",
+            "say that a dealer does the recall repair for free.",
+            "check their VIN on the NHTSA recall site or with a dealer. Give the campaign number only if they ask.",
+            "With several recalls, lead with the most serious one",
+            "Then say how many more there are and offer to go through them, rather than reading them all out at once.",
+            "When a recall says not to drive the car or to park it outside, say that before anything else about it.",
+            "OwnerReports are complaints that owners filed with the US safety agency, and nobody has verified them.",
+            "Say them as what owners commonly report for this model",
+            "never as a diagnosis of the user's car.",
+        ).forEach { assertTrue(it in howToSay, it) }
     }
 
     @Test
