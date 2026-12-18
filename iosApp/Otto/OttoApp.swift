@@ -121,24 +121,34 @@ struct RootView: View {
     private var appScreen: some View {
         switch screen {
         case .home:
-            HomeScreen(
-                garage: garage.shown,
-                callLive: call.live,
-                dark: scheme == .dark,
-                onToggleDark: { choose(scheme == .dark ? .light : .dark) },
-                onCall: call.call,
-                onPick: { car in
-                    guard !call.live else { return }
-                    garage.select(car)
-                },
-                onAnotherCar: {
-                    guard !call.live else { return }
-                    garage.selectAnotherCar()
-                },
-                onGarage: { screen = .garage },
-                onOpenCar: { screen = .car($0.id) },
-                onSettings: { screen = .settings }
-            )
+            if firstRun {
+                FirstRunScreen(
+                    callLive: call.live,
+                    onCall: call.call,
+                    onChat: call.chat,
+                    onGarage: { screen = .garage },
+                    onSettings: { screen = .settings }
+                )
+            } else {
+                HomeScreen(
+                    garage: garage.shown,
+                    callLive: call.live,
+                    dark: scheme == .dark,
+                    onToggleDark: { choose(scheme == .dark ? .light : .dark) },
+                    onCall: call.call,
+                    onPick: { car in
+                        guard !call.live else { return }
+                        garage.select(car)
+                    },
+                    onAnotherCar: {
+                        guard !call.live else { return }
+                        garage.selectAnotherCar()
+                    },
+                    onGarage: { screen = .garage },
+                    onOpenCar: { screen = .car($0.id) },
+                    onSettings: { screen = .settings }
+                )
+            }
         case .garage:
             garageScreen
         case let .car(id):
@@ -163,11 +173,9 @@ struct RootView: View {
             }
         case .addCar:
             AddCarScreen(
-                vinReadable: garage.vinReadable,
-                onSave: { name, vin in
-                    garage.add(name: name, vin: vin)
-                    screen = .garage
-                },
+                distanceSymbol: garage.distanceSymbol,
+                wrongFields: garage.wrongFields,
+                onAdd: { screen = .car(garage.addByHand($0)) },
                 onBack: { screen = .garage }
             )
         case .settings:
@@ -213,6 +221,14 @@ struct RootView: View {
                 pastCallsScreen
             }
         }
+    }
+
+    private var firstRun: Bool {
+        guard garage.shown.loaded, garage.shown.cars.isEmpty else { return false }
+        if case .another = garage.shown.home {
+            return false
+        }
+        return true
     }
 
     private var garageScreen: some View {

@@ -5,6 +5,9 @@ struct Field: View {
     @Binding var text: String
     var placeholder: String = ""
     var capitals: TextInputAutocapitalization = .words
+    var keyboard: UIKeyboardType = .default
+    var unit: String?
+    var help: String?
     var wrong: String?
     @FocusState private var focused: Bool
 
@@ -12,14 +15,21 @@ struct Field: View {
         VStack(alignment: .leading, spacing: OttoSpace.near) {
             OttoText(label, .label, color: OttoColors.muted)
                 .accessibilityHidden(true)
-            TextField("", text: $text, prompt: Text(placeholder).foregroundStyle(OttoColors.muted))
-                .textInputAutocapitalization(capitals)
-                .autocorrectionDisabled()
-                .focused($focused)
-                .fieldBox(focused: focused, wrong: wrong != nil)
-                .accessibilityLabel(label)
-            if let wrong {
-                OttoText(wrong, .small, color: OttoColors.fault)
+            HStack(spacing: OttoSpace.near) {
+                TextField("", text: $text, prompt: Text(placeholder).foregroundStyle(OttoColors.muted))
+                    .textInputAutocapitalization(capitals)
+                    .keyboardType(keyboard)
+                    .autocorrectionDisabled()
+                    .focused($focused)
+                    .accessibilityLabel(label)
+                if let unit {
+                    OttoText(unit, .heading, color: OttoColors.muted)
+                        .accessibilityHidden(true)
+                }
+            }
+            .fieldBox(focused: focused, wrong: wrong != nil)
+            if let line = wrong ?? help {
+                OttoText(line, .small, color: wrong == nil ? OttoColors.muted : OttoColors.fault)
                     .fixedSize(horizontal: false, vertical: true)
             }
         }

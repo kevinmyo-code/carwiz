@@ -48,6 +48,9 @@ enum OttoSize {
     static let lamp: CGFloat = 10
     static let statusIcon: CGFloat = 30
     static let healthIcon: CGFloat = 36
+    static let carHealthIcon: CGFloat = 18
+    static let segmented: CGFloat = 48
+    static let segmentedInset: CGFloat = 4
     static let picker: CGFloat = 48
     static let pickerLeading: CGFloat = 18
     static let pickerTrailing: CGFloat = 14
