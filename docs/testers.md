@@ -11,7 +11,7 @@ You are testing a faster voice. It should answer sooner than a normal phone assi
 ## Get started
 
 1. Install Otto from `<install link>`.
-2. Open **Settings** and turn on **Test voice: Bedrock Gemma + Cartesia**.
+2. Open **Settings** and turn on **Test voice: Gemini on Vertex + Cartesia**.
 3. Tap **Call Otto** and talk the way you would to a friend who knows cars.
 
 ## Limits
@@ -29,7 +29,7 @@ You are testing a faster voice. It should answer sooner than a normal phone assi
 ## What Otto keeps
 
 - Otto keeps the text of each call, not the audio, so I can read where he went wrong. Turn off **Help improve Otto** in Settings to stop that. Settings can also delete what was sent.
-- Your voice goes to Cartesia to become text, and Otto's replies come back from Cartesia as speech. Your words go to Google's Gemma model, run by Amazon Bedrock, to make Otto's answer.
+- Your voice goes to Cartesia to become text, and Otto's replies come back from Cartesia as speech. Your words go to Google's Gemini model, run by Google Cloud's Vertex AI, to make Otto's answer.
 - Don't say anything on a call that you wouldn't want me to read.
 
 ## Known rough edges
