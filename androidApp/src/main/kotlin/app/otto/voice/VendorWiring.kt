@@ -1,6 +1,5 @@
 package app.otto.voice
 
-import ai.onnxruntime.OrtSession
 import android.content.Context
 import app.otto.BuildConfig
 import app.otto.backend.BackendConsultant
@@ -36,9 +35,9 @@ import app.otto.voice.demo.DemoSpeechToText
 import app.otto.voice.demo.NoConsultant
 import app.otto.voice.demo.NoFeedbackBox
 import app.otto.voice.demo.SilentTextToSpeech
-import app.otto.voice.onnx.SileroVoiceActivity
-import app.otto.voice.onnx.SmartTurnEnd
-import app.otto.voice.onnx.TurnModels
+import app.otto.voice.turn.SileroVoiceActivity
+import app.otto.voice.turn.SmartTurnEnd
+import app.otto.voice.turn.TurnModels
 import java.util.concurrent.TimeUnit
 import kotlin.time.TimeSource
 import kotlinx.coroutines.CoroutineScope
@@ -111,7 +110,7 @@ class VendorWiring(private val route: GeminiRoute?) {
 
     private fun noBackend() = BackendRefused("this build has no OTTO_BACKEND_URL, so it has no Otto backend")
 
-    fun vendors(context: Context, log: VoiceLog, turnModels: TurnModels<OrtSession>): VoiceVendors {
+    fun vendors(context: Context, log: VoiceLog, turnModels: TurnModels): VoiceVendors {
         log.write("turn models vad=${TurnModels.SILERO} turn_end=${TurnModels.SMART_TURN}")
         val background = CoroutineScope(SupervisorJob() + Dispatchers.Default)
         return when (route) {
@@ -152,7 +151,7 @@ class VendorWiring(private val route: GeminiRoute?) {
         textToSpeech: TextToSpeech,
         consultant: Consultant,
         feedback: FeedbackBox,
-        turnModels: TurnModels<OrtSession>,
+        turnModels: TurnModels,
         talkLedger: TalkLedger? = null,
         clips: ClipSet = ClipSet.Gemini,
     ) = VoiceVendors(

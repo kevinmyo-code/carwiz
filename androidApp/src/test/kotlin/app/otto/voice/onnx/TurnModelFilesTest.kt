@@ -1,5 +1,6 @@
 package app.otto.voice.onnx
 
+import app.otto.voice.turn.TurnModels
 import java.security.MessageDigest
 import kotlin.test.Test
 import kotlin.test.assertEquals

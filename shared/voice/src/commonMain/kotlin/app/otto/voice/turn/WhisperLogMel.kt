@@ -1,4 +1,4 @@
-package app.otto.voice.onnx
+package app.otto.voice.turn
 
 import kotlin.math.PI
 import kotlin.math.cos
@@ -6,7 +6,7 @@ import kotlin.math.log10
 import kotlin.math.max
 import kotlin.math.sqrt
 
-internal class WhisperLogMel {
+class WhisperLogMel {
     private val window = FloatArray(N_FFT) { (0.5 - 0.5 * cos(2.0 * PI * it / N_FFT)).toFloat() }
     private val fft = RealFft400()
     private val mels = MelFilterBank(SAMPLE_RATE, N_BINS, N_MELS)

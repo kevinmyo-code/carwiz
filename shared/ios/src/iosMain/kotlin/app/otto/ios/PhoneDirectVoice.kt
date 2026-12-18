@@ -13,7 +13,6 @@ import app.otto.cartesia.InkWire
 import app.otto.cartesia.SonicWire
 import app.otto.voice.ClipSet
 import app.otto.voice.LanguageModel
-import app.otto.voice.LoudnessVoiceActivity
 import app.otto.voice.Preconnect
 import app.otto.voice.SpeechPreconnect
 import app.otto.voice.TalkLedger
@@ -21,6 +20,9 @@ import app.otto.voice.VoiceLog
 import app.otto.voice.VoiceVendors
 import app.otto.voice.demo.NoConsultant
 import app.otto.voice.demo.NoFeedbackBox
+import app.otto.voice.turn.SileroVoiceActivity
+import app.otto.voice.turn.SmartTurnEnd
+import app.otto.voice.turn.TurnModels
 import kotlin.time.TimeSource
 import kotlinx.coroutines.CoroutineScope
 
@@ -28,14 +30,14 @@ internal class PhoneDirectVoice(private val http: FoundationHttp, private val ke
     private val cartesia = CartesiaTokens { keys.current().cartesiaToken }
     private val bedrock = BedrockKeys { keys.bedrock().let { BedrockKey(it.key, it.region) } }
 
-    fun vendors(talk: TalkLedger, calls: CoroutineScope, callLog: VoiceLog): VoiceVendors {
+    fun vendors(talk: TalkLedger, turn: TurnModels, calls: CoroutineScope, callLog: VoiceLog): VoiceVendors {
         callLog.write(VENDORS)
         return VoiceVendors(
             CartesiaSpeechToText(FoundationCartesiaSockets(http, CartesiaWire.SPEECH_TO_TEXT, callLog), cartesia, calls, callLog),
             model(callLog),
             CartesiaTextToSpeech(FoundationCartesiaSockets(http, CartesiaWire.TEXT_TO_SPEECH, callLog), cartesia, callLog),
-            LoudnessVoiceActivity(),
-            MissingTurnEndModel,
+            SileroVoiceActivity(turn.silero),
+            SmartTurnEnd(turn.smartTurn),
             NoConsultant,
             NoFeedbackBox,
             talk,

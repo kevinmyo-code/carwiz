@@ -31,7 +31,6 @@ What changes:
 - The fixed clips, such as the pickup, the acknowledgements, and the fillers, come from their own set in Sonic's Carl voice, `androidApp/src/main/assets/fixed_clips_sonic`, so the voice does not change between a clip and a reply. The debug Gemini key path plays the Gemini set in Charon. Both sets say the lines in `fixed_clips/lines.json`. Until the Sonic set is rendered, its manifest lists no clips, and a direct call falls back as for any unrendered kind: Otto speaks the pickup and the introduction through Sonic, and the other clips play placeholder tones. See [render the Sonic clips](#render-the-sonic-clips).
 
 - The backend counts no voice turn on this path, because no turn passes through it. `DAILY_TURN_LIMIT` does not apply. The [limits](#limits) below apply instead.
-- The iPhone still has no Smart Turn model.
 
 ## Warm connections
 
@@ -64,7 +63,7 @@ Kevin approved these limits on 2026-12-18 for the first testers of direct voice.
 
 ### Idle and long calls
 
-- The microphone's turn detection drives the idle limit: Silero on Android and loudness on the iPhone. A window is quiet when the user is not in a turn and Otto is neither playing audio nor working on an answer.
+- The microphone's turn detection drives the idle limit: Silero, on both phones. A window is quiet when the user is not in a turn and Otto is neither playing audio nor working on an answer.
 - After 30 seconds of quiet, Otto says "Still there?". The model hears that he asked. If the user speaks, the count starts again. After 30 more seconds of quiet, he says "I'll let you go. Call me back anytime." and hangs up.
 - The checks run on microphone windows, so they pause while the call is on hold, muted, or in chat only, when the microphone sends none.
 - After 15 minutes, Otto waits for the first quiet moment, says "That's as long as a call can run for now, so I'll let you go. Call me back if you need more.", and hangs up.
