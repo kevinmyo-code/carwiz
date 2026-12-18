@@ -1,0 +1,63 @@
+package app.otto.backend
+
+import app.otto.voice.DailyLimitReached
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.TestTimeSource
+import kotlinx.coroutines.test.runTest
+
+class BackendVoiceKeysTest {
+    private val http = FakeHttp()
+    private val clock = TestTimeSource()
+    private val keys = BackendVoiceKeys(http, "https://otto.test/", clock)
+
+    private fun minted(n: Int) = """{"expires_in":3600,"cartesia":{"token":"cartesia-$n"},"bedrock":{"key":"bedrock-$n","region":"us-east-2"},"voice_keys_today":$n,"daily_voice_key_limit":24}"""
+
+    @Test
+    fun theKeysArePostedForAndRead() = runTest {
+        http.answer(201, minted(1))
+
+        assertEquals(VoiceKeys("cartesia-1", "bedrock-1", "us-east-2"), keys.current())
+        val sent = http.sent.single()
+        assertEquals(HttpMethod.Post to "https://otto.test/voice_tokens", sent.method to sent.url)
+    }
+
+    @Test
+    fun theKeysAreReusedUntilFiveMinutesBeforeTheyExpire() = runTest {
+        http.answer(201, minted(1))
+        http.answer(201, minted(2))
+
+        keys.current()
+        clock += 54.minutes
+        assertEquals("cartesia-1", keys.current().cartesiaToken)
+        clock += 2.minutes
+        assertEquals("cartesia-2", keys.current().cartesiaToken)
+        assertEquals(2, http.sent.size)
+    }
+
+    @Test
+    fun theDailyCapIsTheDailyLimit() = runTest {
+        http.answer(429, """{"error":"today's voice key limit is reached"}""")
+
+        assertFailsWith<DailyLimitReached> { keys.current() }
+    }
+
+    @Test
+    fun aRefusalNamesTheStatusAndTheBackendsReasonAndIsNotKept() = runTest {
+        http.answer(503, """{"error":"the backend has no direct voice secrets: CARTESIA_API_KEY"}""")
+        http.answer(201, minted(1))
+
+        val refused = assertFailsWith<BackendRefused> { keys.current() }
+        assertEquals("the backend answered 503 to voice keys: {\"error\":\"the backend has no direct voice secrets: CARTESIA_API_KEY\"}", refused.message)
+        assertEquals("cartesia-1", keys.current().cartesiaToken)
+    }
+
+    @Test
+    fun keysWithAMissingFieldFailLoudly() = runTest {
+        http.answer(201, """{"expires_in":3600,"cartesia":{"token":"c"},"bedrock":{"key":"b"}}""")
+
+        assertEquals("the backend sent voice keys with no bedrock region", assertFailsWith<BackendRefused> { keys.current() }.message)
+    }
+}

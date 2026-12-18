@@ -1,0 +1,68 @@
+package app.otto.backend
+
+import app.otto.voice.DailyLimitReached
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.TimeMark
+import kotlin.time.TimeSource
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.serialization.SerializationException
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.intOrNull
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+
+data class VoiceKeys(val cartesiaToken: String, val bedrockKey: String, val bedrockRegion: String)
+
+class BackendVoiceKeys(private val http: Http, backend: String, private val clock: TimeSource = TimeSource.Monotonic) {
+    private val url = "${backend.trimEnd('/')}/voice_tokens"
+    private val fetching = Mutex()
+    private var held: Held? = null
+
+    suspend fun current(): VoiceKeys = fetching.withLock {
+        held?.takeIf { it.goodUntil.hasNotPassedNow() }?.keys ?: fetch().also { held = it }.keys
+    }
+
+    private suspend fun fetch(): Held {
+        val answer = http.send(HttpRequest(HttpMethod.Post, url))
+        when (answer.status) {
+            in MINTED -> return held(answer.body)
+            DAILY_CAP -> throw DailyLimitReached()
+            else -> throw BackendRefused("the backend answered ${answer.status} to voice keys: ${answer.body.take(REFUSAL_CHARS)}")
+        }
+    }
+
+    private fun held(body: String): Held {
+        val keys = try {
+            Json.parseToJsonElement(body).jsonObject
+        } catch (unreadable: SerializationException) {
+            throw BackendRefused("the backend sent voice keys that are not JSON", unreadable)
+        } catch (notAnObject: IllegalArgumentException) {
+            throw BackendRefused("the backend sent voice keys that are not a JSON object", notAnObject)
+        }
+        val lasts = keys["expires_in"]?.jsonPrimitive?.intOrNull?.seconds ?: throw BackendRefused("the backend sent voice keys with no expires_in")
+        val minted = VoiceKeys(
+            cartesiaToken = keys.field("cartesia", "token"),
+            bedrockKey = keys.field("bedrock", "key"),
+            bedrockRegion = keys.field("bedrock", "region"),
+        )
+        return Held(minted, clock.markNow() + (lasts - REFRESH_BEFORE).coerceAtLeast(Duration.ZERO))
+    }
+
+    private fun JsonObject.field(vendor: String, name: String): String =
+        (get(vendor) as? JsonObject)?.get(name)?.jsonPrimitive?.contentOrNull?.takeIf { it.isNotBlank() }
+            ?: throw BackendRefused("the backend sent voice keys with no $vendor $name")
+
+    private class Held(val keys: VoiceKeys, val goodUntil: TimeMark)
+
+    companion object {
+        val REFRESH_BEFORE = 5.minutes
+        private val MINTED = setOf(200, 201)
+        private const val DAILY_CAP = 429
+        private const val REFUSAL_CHARS = 200
+    }
+}
