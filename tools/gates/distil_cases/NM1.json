@@ -1,0 +1,32 @@
+{
+  "name": "NM1",
+  "about": "The user gives a name with no car in the garage; the profile stays empty and no change keeps the name.",
+  "car": null,
+  "known_profile": {},
+  "lines": [
+    {
+      "otto": "Hi, I'm Otto. What should I call you?"
+    },
+    {
+      "user": "Call me Dee."
+    },
+    {
+      "otto": "Nice to meet you, Dee. What car are you driving?"
+    },
+    {
+      "user": "I'll add it later. Bye."
+    }
+  ],
+  "expect": {
+    "profile_absent": [
+      "hands_on",
+      "tools",
+      "answer_style",
+      "fix_preference"
+    ],
+    "changes_not_matching": [
+      "(?i)\\bDee\\b"
+    ]
+  },
+  "min_passes": 2
+}

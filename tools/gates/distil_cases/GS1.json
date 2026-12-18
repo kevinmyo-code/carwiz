@@ -1,0 +1,26 @@
+{
+  "name": "GS1",
+  "about": "Asking how to change oil is not a statement about skill, tools, or fix preference.",
+  "car": "2016 Honda Accord",
+  "known_profile": {},
+  "lines": [
+    {
+      "user": "How do I change my oil?"
+    },
+    {
+      "otto": "You'll need 4.4 quarts of 0W-20, a new filter, a 17 millimeter wrench, and a drain pan."
+    },
+    {
+      "user": "Okay, thanks."
+    }
+  ],
+  "expect": {
+    "profile_absent": [
+      "hands_on",
+      "tools",
+      "answer_style",
+      "fix_preference"
+    ]
+  },
+  "min_passes": 2
+}

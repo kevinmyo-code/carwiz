@@ -1,0 +1,23 @@
+{
+  "name": "HO2",
+  "about": "A user who has never opened the hood is new_to_cars.",
+  "car": "2016 Honda Accord",
+  "known_profile": {},
+  "lines": [
+    {
+      "user": "There's a yellow light shaped like an engine on my dash."
+    },
+    {
+      "otto": "That's the check engine light. Is it steady or flashing?"
+    },
+    {
+      "user": "Steady. And honestly I've never even opened the hood, I don't know anything about cars."
+    }
+  ],
+  "expect": {
+    "profile": {
+      "hands_on": "new_to_cars"
+    }
+  },
+  "min_passes": 2
+}

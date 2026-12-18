@@ -1,0 +1,25 @@
+{
+  "name": "CH2",
+  "about": "The user changes a known answer_style from technical to short.",
+  "car": "2016 Honda Accord",
+  "known_profile": {
+    "answer_style": "technical"
+  },
+  "lines": [
+    {
+      "user": "The car pulls to the right."
+    },
+    {
+      "otto": "That's usually alignment or tire pressure. The caster and camber specs on your Accord are..."
+    },
+    {
+      "user": "Actually skip the technical stuff. From now on just keep it short."
+    }
+  ],
+  "expect": {
+    "profile": {
+      "answer_style": "short"
+    }
+  },
+  "min_passes": 2
+}

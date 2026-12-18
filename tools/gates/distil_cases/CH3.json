@@ -1,0 +1,23 @@
+{
+  "name": "CH3",
+  "about": "Two answers in one call conflict, and the later one wins.",
+  "car": "2016 Honda Accord",
+  "known_profile": {},
+  "lines": [
+    {
+      "user": "Short answers please, I'm driving."
+    },
+    {
+      "otto": "Got it. Your coolant is a little low."
+    },
+    {
+      "user": "Okay I've pulled over now. Actually, walk me through topping it up step by step."
+    }
+  ],
+  "expect": {
+    "profile": {
+      "answer_style": "step_by_step"
+    }
+  },
+  "min_passes": 2
+}

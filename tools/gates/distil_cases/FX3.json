@@ -1,0 +1,23 @@
+{
+  "name": "FX3",
+  "about": "Deciding by what it costs is depends_on_cost.",
+  "car": "2016 Honda Accord",
+  "known_profile": {},
+  "lines": [
+    {
+      "user": "What would a new water pump run me?"
+    },
+    {
+      "otto": "At a shop, often a few hundred dollars with labor."
+    },
+    {
+      "user": "If it's cheap I'll do it myself, if it's a big job I'll take it in. Really depends what it costs."
+    }
+  ],
+  "expect": {
+    "profile": {
+      "fix_preference": "depends_on_cost"
+    }
+  },
+  "min_passes": 2
+}
