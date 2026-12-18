@@ -14,13 +14,13 @@ class BackendVoiceKeysTest {
     private val clock = TestTimeSource()
     private val keys = BackendVoiceKeys(http, "https://otto.test/", clock)
 
-    private fun minted(n: Int) = """{"expires_in":3600,"cartesia":{"token":"cartesia-$n"},"bedrock":{"key":"bedrock-$n","region":"us-east-2"},"voice_keys_today":$n,"daily_voice_key_limit":24}"""
+    private fun minted(n: Int) = """{"expires_in":3600,"cartesia":{"token":"cartesia-$n"},"vertex":{"token":"vertex-$n","project":"otto-test","region":"global"},"bedrock":{"key":"bedrock-$n","region":"us-east-2"},"voice_keys_today":$n,"daily_voice_key_limit":24}"""
 
     @Test
     fun theKeysArePostedForAndRead() = runTest {
         http.answer(201, minted(1))
 
-        assertEquals(VoiceKeys("cartesia-1", "bedrock-1", "us-east-2"), keys.current())
+        assertEquals(VoiceKeys("cartesia-1", "vertex-1", "otto-test", "global"), keys.current())
         val sent = http.sent.single()
         assertEquals(HttpMethod.Post to "https://otto.test/voice_tokens", sent.method to sent.url)
     }
@@ -34,7 +34,7 @@ class BackendVoiceKeysTest {
         clock += 54.minutes
         assertEquals("cartesia-1", keys.current().cartesiaToken)
         clock += 2.minutes
-        assertEquals("cartesia-2", keys.current().cartesiaToken)
+        assertEquals("vertex-2", keys.current().vertexToken)
         assertEquals(2, http.sent.size)
     }
 
@@ -66,8 +66,8 @@ class BackendVoiceKeysTest {
 
     @Test
     fun keysWithAMissingFieldFailLoudly() = runTest {
-        http.answer(201, """{"expires_in":3600,"cartesia":{"token":"c"},"bedrock":{"key":"b"}}""")
+        http.answer(201, """{"expires_in":3600,"cartesia":{"token":"c"},"vertex":{"token":"v","project":"otto-test"}}""")
 
-        assertEquals("the backend sent voice keys with no bedrock region", assertFailsWith<BackendRefused> { keys.current() }.message)
+        assertEquals("the backend sent voice keys with no vertex region", assertFailsWith<BackendRefused> { keys.current() }.message)
     }
 }

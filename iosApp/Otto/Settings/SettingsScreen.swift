@@ -29,8 +29,8 @@ struct SettingsScreen: View {
                     if let directVoice {
                         TitledSection(title: "Calls") {
                             SwitchRow(
-                                title: "Test voice: Bedrock Gemma + Cartesia",
-                                help: "Otto hears, thinks, and speaks through Cartesia and Gemma on Amazon Bedrock, called from this phone. A test for faster replies. Starts with your next call.",
+                                title: "Test voice: Gemini on Vertex + Cartesia",
+                                help: "Otto hears and speaks through Cartesia and thinks with Gemini on Google Vertex AI, all called from this phone. A test for faster replies. Starts with your next call.",
                                 on: directVoice,
                                 onChange: onDirectVoice
                             )

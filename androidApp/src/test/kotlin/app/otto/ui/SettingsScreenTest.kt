@@ -40,7 +40,7 @@ class SettingsScreenTest {
     private var pastCallsOpened = 0
     private val helpImproveRow = isToggleable() and hasText("Help improve Otto")
     private val rememberRow = isToggleable() and hasText("Remember between calls")
-    private val directVoiceRow = isToggleable() and hasText("Test voice: Bedrock Gemma + Cartesia")
+    private val directVoiceRow = isToggleable() and hasText("Test voice: Gemini on Vertex + Cartesia")
     private var uploadAsks = 0
 
     private fun show(

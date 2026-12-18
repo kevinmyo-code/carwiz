@@ -17,7 +17,7 @@ import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 
-data class VoiceKeys(val cartesiaToken: String, val bedrockKey: String, val bedrockRegion: String)
+data class VoiceKeys(val cartesiaToken: String, val vertexToken: String, val vertexProject: String, val vertexRegion: String)
 
 class BackendVoiceKeys(private val http: Http, backend: String, private val clock: TimeSource = TimeSource.Monotonic) {
     private val url = "${backend.trimEnd('/')}/voice_tokens"
@@ -56,8 +56,9 @@ class BackendVoiceKeys(private val http: Http, backend: String, private val cloc
         val lasts = keys["expires_in"]?.jsonPrimitive?.intOrNull?.seconds ?: throw BackendRefused("the backend sent voice keys with no expires_in")
         val minted = VoiceKeys(
             cartesiaToken = keys.field("cartesia", "token"),
-            bedrockKey = keys.field("bedrock", "key"),
-            bedrockRegion = keys.field("bedrock", "region"),
+            vertexToken = keys.field("vertex", "token"),
+            vertexProject = keys.field("vertex", "project"),
+            vertexRegion = keys.field("vertex", "region"),
         )
         return Held(minted, clock.markNow() + (lasts - REFRESH_BEFORE).coerceAtLeast(Duration.ZERO))
     }

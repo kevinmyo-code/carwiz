@@ -8,9 +8,6 @@ import app.otto.backend.BearerCalls
 import app.otto.backend.InstallToken
 import app.otto.backend.NoBackendKnowledge
 import app.otto.backend.TokenStore
-import app.otto.bedrock.BedrockKey
-import app.otto.bedrock.BedrockLanguageModel
-import app.otto.bedrock.ChatRequest
 import app.otto.cartesia.CartesiaSpeechToText
 import app.otto.cartesia.CartesiaTextToSpeech
 import app.otto.cartesia.CartesiaTokens
@@ -21,7 +18,10 @@ import app.otto.gemini.GeminiCallDistiller
 import app.otto.gemini.GeminiLanguageModel
 import app.otto.gemini.GeminiRoute
 import app.otto.gemini.GeminiSpeechToText
+import app.otto.gemini.GeminiTextRequest
 import app.otto.gemini.GeminiTextToSpeech
+import app.otto.gemini.VertexRoute
+import app.otto.gemini.VertexToken
 import app.otto.model.Units
 import app.otto.obd.DebugLog
 import app.otto.voice.AudioMode
@@ -203,10 +203,11 @@ class OttoPhone(backendUrl: String, private val tokens: TokenStore) {
     }
 
     private fun directVendors(keys: BackendVoiceKeys, talk: TalkLedger): VoiceVendors {
-        log.write("voice vendors stt=${InkWire.MODEL} model=${ChatRequest.MODEL} tts=${SonicWire.MODEL} route=direct fixed_clips=gemini")
+        log.write("voice vendors stt=${InkWire.MODEL} model=${GeminiTextRequest.MODEL} model_route=vertex tts=${SonicWire.MODEL} route=direct fixed_clips=gemini")
         val cartesia = CartesiaTokens { keys.current().cartesiaToken }
         val speechToText = CartesiaSpeechToText(FoundationCartesiaSockets(http, CartesiaWire.SPEECH_TO_TEXT, log), cartesia, calls, log)
-        val model = BedrockLanguageModel(FoundationChatStream(http), { keys.current().let { BedrockKey(it.bedrockKey, it.bedrockRegion) } }, TimeSource.Monotonic, log)
+        val vertex = VertexRoute { keys.current().let { VertexToken(it.vertexToken, it.vertexProject, it.vertexRegion) } }
+        val model = GeminiLanguageModel(FoundationGeminiStream(http, vertex, log))
         val textToSpeech = CartesiaTextToSpeech(FoundationCartesiaSockets(http, CartesiaWire.TEXT_TO_SPEECH, log), cartesia, log)
         return VoiceVendors(speechToText, model, textToSpeech, LoudnessVoiceActivity(), MissingTurnEndModel, NoConsultant, NoFeedbackBox, talk)
     }
