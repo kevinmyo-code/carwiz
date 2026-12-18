@@ -13,6 +13,7 @@ import app.otto.theme.OttoTheme
 import app.otto.voice.AdapterSetup
 import app.otto.voice.AudioMode
 import app.otto.voice.CallAudio
+import app.otto.voice.CallLog
 import app.otto.voice.CurrentCall
 import app.otto.voice.LanguageModel
 import app.otto.voice.MIC_PERMISSION
@@ -147,7 +148,7 @@ class CallCarriesOnTest {
         noGuestReads,
         NoKnowledge,
         rememberNothing,
-        VoiceLog {},
+        CallLog(VoiceLog {}),
         { TimeZone.UTC },
     )
 

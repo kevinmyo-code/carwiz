@@ -17,7 +17,7 @@ class VoiceKeys
 
   def self.configured(config = Rails.configuration.x)
     return nil if missing(config).any?
-    new(CartesiaAccessToken.new(config.cartesia_api_key, url: config.cartesia_url), vertex(config), bedrock(config))
+    new(CartesiaAccessToken.new(config.cartesia_api_key, url: config.cartesia_url), vertex(config), bedrock(config), gemini_live(config))
   end
 
   def self.vertex(config)
@@ -31,10 +31,16 @@ class VoiceKeys
     Bedrock.new(BedrockShortTermKey.new(access_key_id: config.bedrock_token_access_key_id, secret_access_key: config.bedrock_token_secret_access_key, region: config.bedrock_region), config.bedrock_region)
   end
 
-  def initialize(cartesia, vertex, bedrock)
+  def self.gemini_live(config)
+    return nil if blank(config, [ :gemini_api_key, *VERTEX_SECRETS ]).any?
+    GeminiLiveToken.new(config.gemini_api_key, url: config.gemini_rest_url)
+  end
+
+  def initialize(cartesia, vertex, bedrock, gemini_live)
     @cartesia = cartesia
     @vertex = vertex
     @bedrock = bedrock
+    @gemini_live = gemini_live
   end
 
   def mint
@@ -42,9 +48,10 @@ class VoiceKeys
       expires_in: VALID_FOR.to_i,
       cartesia: { token: @cartesia.mint(valid_for: VALID_FOR) },
       vertex: @vertex&.then { { token: it.minter.mint(valid_for: VALID_FOR), project: it.project, region: it.region } },
-      bedrock: @bedrock&.then { { key: it.minter.mint(valid_for: VALID_FOR), region: it.region } }
+      bedrock: @bedrock&.then { { key: it.minter.mint(valid_for: VALID_FOR), region: it.region } },
+      gemini_live: @gemini_live&.then { { token: it.mint(valid_for: VALID_FOR) } }
     }.compact
-  rescue CartesiaAccessToken::Refused, VertexAccessToken::Refused => e
+  rescue CartesiaAccessToken::Refused, VertexAccessToken::Refused, GeminiLiveToken::Refused => e
     raise Unavailable, e.message
   end
 end

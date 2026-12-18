@@ -36,8 +36,11 @@ internal data class PastCallRecord(
     val training: TrainingCopy = TrainingCopy.Withheld,
     val carId: String? = null,
     val carKind: CarKindRecord? = null,
+    val log: List<LoggedLineRecord> = emptyList(),
 ) {
-    fun call() = PastCall(Instant.fromEpochMilliseconds(startedMs), car, lengthMs.milliseconds, lines.map(PastLineRecord::line), tools, training, garageCar())
+    fun call() = PastCall(
+        Instant.fromEpochMilliseconds(startedMs), car, lengthMs.milliseconds, lines.map(PastLineRecord::line), tools, training, garageCar(), log.map(LoggedLineRecord::logged),
+    )
 
     companion object {
         fun of(call: PastCall) = PastCallRecord(
@@ -49,6 +52,7 @@ internal data class PastCallRecord(
             call.training,
             call.carId?.value,
             CarKindRecord.entries.firstOrNull { it.car == call.garageCar },
+            call.log.map(LoggedLineRecord::of),
         )
     }
 
@@ -70,5 +74,14 @@ internal data class PastLineRecord(val who: Who, val atMs: Long, val text: Strin
             is PastLine.Said -> PastLineRecord(line.who, line.at.inWholeMilliseconds, line.text)
             is PastLine.PhotoSent -> PastLineRecord(line.who, line.at.inWholeMilliseconds, photo = true)
         }
+    }
+}
+
+@Serializable
+internal data class LoggedLineRecord(val atMs: Long, val line: String) {
+    fun logged() = LoggedLine(atMs.milliseconds, line)
+
+    companion object {
+        fun of(logged: LoggedLine) = LoggedLineRecord(logged.at.inWholeMilliseconds, logged.line)
     }
 }

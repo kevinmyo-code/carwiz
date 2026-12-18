@@ -6,20 +6,25 @@ fun interface VertexTokens {
     suspend fun current(): VertexToken
 }
 
-class VertexRoute(private val tokens: VertexTokens) : GeminiStreamRoute {
+class VertexRoute(private val location: String? = null, private val tokens: VertexTokens) : GeminiStreamRoute {
     override val turnCountUrl: String? = null
 
-    override suspend fun warmUpUrl(): String = host(tokens.current().region)
+    override suspend fun warmUpUrl(): String = host(location ?: tokens.current().region)
 
     override suspend fun call(model: String, turn: GeminiTurn?): GeminiCall {
         val token = tokens.current()
-        val url = "${host(token.region)}v1/projects/${token.project}/locations/${token.region}/publishers/google/models/$model:streamGenerateContent?alt=sse"
+        val at = location ?: token.region
+        val url = "${host(at)}v1/projects/${token.project}/locations/$at/publishers/google/models/$model:streamGenerateContent?alt=sse"
         return GeminiCall(url, mapOf("Authorization" to "Bearer ${token.token}"))
     }
 
     private companion object {
-        const val GLOBAL = "global"
+        val MULTI_REGIONS = setOf("us", "eu")
 
-        fun host(region: String): String = if (region == GLOBAL) "https://aiplatform.googleapis.com/" else "https://$region-aiplatform.googleapis.com/"
+        fun host(location: String): String = when (location) {
+            "global" -> "https://aiplatform.googleapis.com/"
+            in MULTI_REGIONS -> "https://aiplatform.$location.rep.googleapis.com/"
+            else -> "https://$location-aiplatform.googleapis.com/"
+        }
     }
 }

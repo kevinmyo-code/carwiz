@@ -25,7 +25,7 @@ import app.otto.theme.OttoSize
 import app.otto.theme.OttoSpace
 import app.otto.theme.OttoStroke
 import app.otto.theme.OttoTheme
-import app.otto.voice.DirectBrain
+import app.otto.voice.DirectStack
 import app.otto.voice.PastCalls
 
 @Composable
@@ -84,16 +84,17 @@ private fun DirectVoiceRows(choice: DirectVoiceChoice) {
     SwitchRow(stringResource(R.string.direct_voice), stringResource(R.string.direct_voice_about), choice.on, choice.onChoose)
     if (!choice.on) return
     Column(Modifier.selectableGroup()) {
-        DirectBrain.entries.forEach { brain ->
-            val (name, about) = brainText(brain)
-            ChoiceRow(stringResource(name), stringResource(about), selected = brain == choice.brain, onClick = { choice.onChooseBrain(brain) })
+        DirectStack.entries.forEach { stack ->
+            val (name, about) = stackText(stack)
+            ChoiceRow(stringResource(name), stringResource(about), selected = stack == choice.stack, onClick = { choice.onChooseStack(stack) })
         }
     }
 }
 
-private fun brainText(brain: DirectBrain): Pair<Int, Int> = when (brain) {
-    DirectBrain.GeminiOnVertex -> R.string.direct_brain_vertex to R.string.direct_brain_vertex_about
-    DirectBrain.GemmaOnBedrock -> R.string.direct_brain_bedrock to R.string.direct_brain_bedrock_about
+private fun stackText(stack: DirectStack): Pair<Int, Int> = when (stack) {
+    DirectStack.AllGemini -> R.string.direct_stack_all_gemini to R.string.direct_stack_all_gemini_about
+    DirectStack.GeminiWithCartesia -> R.string.direct_stack_gemini_cartesia to R.string.direct_stack_gemini_cartesia_about
+    DirectStack.GemmaWithCartesia -> R.string.direct_stack_gemma_cartesia to R.string.direct_stack_gemma_cartesia_about
 }
 
 @Composable
@@ -152,7 +153,7 @@ private fun SettingsPreview() {
             remembers = true,
             onRemembers = {},
             onOpenMemory = {},
-            directVoice = DirectVoiceChoice(on = true, brain = DirectBrain.GemmaOnBedrock, onChoose = {}, onChooseBrain = {}),
+            directVoice = DirectVoiceChoice(on = true, stack = DirectStack.AllGemini, onChoose = {}, onChooseStack = {}),
             pastCalls = PastCalls.Kept(emptyList()),
             onPastCalls = {},
             deleteData = DeleteData.Closed,

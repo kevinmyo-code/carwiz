@@ -1,15 +1,17 @@
 require "test_helper"
 
 class VoiceTokensTest < ActionDispatch::IntegrationTest
-  VENDOR_URLS = %i[cartesia_url google_oauth_url google_iam_url].freeze
+  VENDOR_URLS = %i[cartesia_url google_oauth_url google_iam_url gemini_rest_url].freeze
 
   setup do
     @cartesia = FakeVendor.new
     @google = FakeVendor.new
+    @gemini = FakeVendor.new
     @kept_urls = VENDOR_URLS.index_with { Rails.configuration.x.public_send(it) }
     Rails.configuration.x.cartesia_url = @cartesia.url
     Rails.configuration.x.google_oauth_url = @google.url
     Rails.configuration.x.google_iam_url = @google.url
+    Rails.configuration.x.gemini_rest_url = @gemini.url
     @token = register
   end
 
@@ -17,9 +19,10 @@ class VoiceTokensTest < ActionDispatch::IntegrationTest
     @kept_urls.each { |name, url| Rails.configuration.x.public_send("#{name}=", url) }
     @cartesia.close
     @google.close
+    @gemini.close
   end
 
-  test "an install gets a cartesia token, a vertex token, and a bedrock key that last ten minutes" do
+  test "an install gets a cartesia token, a vertex token, a bedrock key, and a gemini live token that last ten minutes" do
     vendors_mint
 
     post "/voice_tokens", headers: bearer(@token)
@@ -31,6 +34,7 @@ class VoiceTokensTest < ActionDispatch::IntegrationTest
     assert_equal({ "token" => "vertex-access-token", "project" => "otto-test", "region" => "global" }, body["vertex"])
     assert_equal "us-east-2", body.dig("bedrock", "region")
     assert_match(/\Abedrock-api-key-/, body.dig("bedrock", "key"))
+    assert_equal({ "token" => "auth_tokens/gemini-live-token" }, body["gemini_live"])
     assert_equal [ 1, 48 ], body.values_at("voice_keys_today", "daily_voice_key_limit")
     assert_equal [ 0, 30 ], body.values_at("talk_seconds_today", "daily_talk_minutes")
   end
@@ -64,6 +68,57 @@ class VoiceTokensTest < ActionDispatch::IntegrationTest
     assert_equal({ "scope" => [ "https://www.googleapis.com/auth/cloud-platform" ], "lifetime" => "600s" }, JSON.parse(minted.body))
   end
 
+  test "the gemini live token is asked for with the server's key, locked to the transcribe model, and lasts ten minutes for any number of sockets" do
+    vendors_mint
+
+    travel_to(Time.utc(2026, 12, 18, 12)) { post "/voice_tokens", headers: bearer(@token) }
+
+    asked = @gemini.requests.pop
+    assert_equal "/v1beta/auth_tokens", asked.target
+    assert_equal "test-gemini-key", asked.headers["x-goog-api-key"]
+    assert_equal({ "uses" => 0, "expireTime" => "2026-12-18T12:10:00Z", "newSessionExpireTime" => "2026-12-18T12:10:00Z",
+      "bidiGenerateContentSetup" => { "model" => "models/gemini-transcribe-live-1" }, "fieldMask" => "model" }, JSON.parse(asked.body))
+  end
+
+  test "a deploy without the vertex secrets sends no gemini live token, because the all gemini stack needs both" do
+    kept = Rails.configuration.x.vertex_project
+    Rails.configuration.x.vertex_project = nil
+    @cartesia.reply(200, { token: "cartesia-access-token" }.to_json)
+
+    post "/voice_tokens", headers: bearer(@token)
+
+    assert_response :created
+    assert_nil response.parsed_body["gemini_live"]
+    assert_empty @gemini.requests
+  ensure
+    Rails.configuration.x.vertex_project = kept
+  end
+
+  test "a deploy without the gemini api key still gets the other keys" do
+    kept = Rails.configuration.x.gemini_api_key
+    Rails.configuration.x.gemini_api_key = nil
+    vendors_mint
+
+    post "/voice_tokens", headers: bearer(@token)
+
+    assert_response :created
+    assert_equal %w[cartesia vertex bedrock], response.parsed_body.slice("cartesia", "vertex", "bedrock", "gemini_live").keys
+  ensure
+    Rails.configuration.x.gemini_api_key = kept
+  end
+
+  test "a refused gemini live token answers bad gateway" do
+    @cartesia.reply(200, { token: "cartesia-access-token" }.to_json)
+    @google.reply(200, { access_token: "minter-access-token" }.to_json)
+    @google.reply(200, { accessToken: "vertex-access-token" }.to_json)
+    @gemini.reply(403, { error: { status: "PERMISSION_DENIED" } }.to_json)
+
+    post "/voice_tokens", headers: bearer(@token)
+
+    assert_response :bad_gateway
+    assert_equal "gemini auth tokens answered 403", response.parsed_body["error"]
+  end
+
   test "the vertex region comes from the deploy" do
     kept = Rails.configuration.x.vertex_region
     Rails.configuration.x.vertex_region = "us-central1"
@@ -84,7 +139,7 @@ class VoiceTokensTest < ActionDispatch::IntegrationTest
     post "/voice_tokens", headers: bearer(@token)
 
     assert_response :created
-    assert_equal %w[cartesia vertex], response.parsed_body.slice("cartesia", "vertex", "bedrock").keys
+    assert_equal %w[cartesia vertex gemini_live], response.parsed_body.slice("cartesia", "vertex", "bedrock", "gemini_live").keys
   ensure
     Rails.configuration.x.bedrock_token_access_key_id = kept
   end
@@ -245,6 +300,7 @@ class VoiceTokensTest < ActionDispatch::IntegrationTest
     @cartesia.reply(200, { token: "cartesia-access-token" }.to_json)
     @google.reply(200, { access_token: "minter-access-token", expires_in: 3599, token_type: "Bearer" }.to_json)
     @google.reply(200, { accessToken: "vertex-access-token", expireTime: "2026-12-18T12:10:00Z" }.to_json)
+    @gemini.reply(200, { name: "auth_tokens/gemini-live-token" }.to_json)
   end
 
   def verified_claims(jwt)

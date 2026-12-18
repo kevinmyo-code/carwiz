@@ -14,13 +14,16 @@ class BackendVoiceKeysTest {
     private val clock = TestTimeSource()
     private val keys = BackendVoiceKeys(http, "https://otto.test/", clock)
 
-    private fun minted(n: Int) = """{"expires_in":3600,"cartesia":{"token":"cartesia-$n"},"vertex":{"token":"vertex-$n","project":"otto-test","region":"global"},"bedrock":{"key":"bedrock-$n","region":"us-east-2"},"voice_keys_today":$n,"daily_voice_key_limit":24}"""
+    private fun minted(n: Int) = """{"expires_in":3600,"cartesia":{"token":"cartesia-$n"},"vertex":{"token":"vertex-$n","project":"otto-test","region":"global"},"bedrock":{"key":"bedrock-$n","region":"us-east-2"},"gemini_live":{"token":"auth_tokens/live-$n"},"voice_keys_today":$n,"daily_voice_key_limit":24}"""
 
     @Test
     fun theKeysArePostedForAndRead() = runTest {
         http.answer(201, minted(1))
 
-        assertEquals(VoiceKeys("cartesia-1", VertexGrant("vertex-1", "otto-test", "global"), BedrockGrant("bedrock-1", "us-east-2")), keys.current())
+        assertEquals(
+            VoiceKeys("cartesia-1", VertexGrant("vertex-1", "otto-test", "global"), BedrockGrant("bedrock-1", "us-east-2"), "auth_tokens/live-1"),
+            keys.current(),
+        )
         val sent = http.sent.single()
         assertEquals(HttpMethod.Post to "https://otto.test/voice_tokens", sent.method to sent.url)
     }
@@ -68,7 +71,7 @@ class BackendVoiceKeysTest {
     fun keysFromADeployWithOnlyOneModelCarryOnlyThatModelsKey() = runTest {
         http.answer(201, """{"expires_in":600,"cartesia":{"token":"c"},"bedrock":{"key":"b","region":"us-east-2"}}""")
 
-        assertEquals(VoiceKeys("c", vertex = null, bedrock = BedrockGrant("b", "us-east-2")), keys.current())
+        assertEquals(VoiceKeys("c", vertex = null, bedrock = BedrockGrant("b", "us-east-2"), geminiLive = null), keys.current())
         assertEquals(BedrockGrant("b", "us-east-2"), keys.bedrock())
     }
 
@@ -78,8 +81,21 @@ class BackendVoiceKeysTest {
 
         val refused = assertFailsWith<BackendRefused> { keys.vertex() }
         assertEquals(
-            "the backend sent no vertex key for the brain picked in Settings, so its deploy needs GOOGLE_TOKEN_MINTER_KEY, VERTEX_PROJECT, and VERTEX_CALLER_SERVICE_ACCOUNT",
+            "the backend sent no vertex key for the voice picked in Settings, so its deploy needs GOOGLE_TOKEN_MINTER_KEY, VERTEX_PROJECT, and VERTEX_CALLER_SERVICE_ACCOUNT",
             refused.message,
+        )
+    }
+
+    @Test
+    fun theGeminiLiveTokenIsReadAndAMissingOneNamesTheGeminiAndVertexSecrets() = runTest {
+        http.answer(201, minted(1))
+        assertEquals("auth_tokens/live-1", keys.geminiLive())
+
+        clock += 60.minutes
+        http.answer(201, """{"expires_in":600,"cartesia":{"token":"c"},"bedrock":{"key":"b","region":"us-east-2"}}""")
+        assertEquals(
+            "the backend sent no gemini_live key for the voice picked in Settings, so its deploy needs GEMINI_API_KEY, GOOGLE_TOKEN_MINTER_KEY, VERTEX_PROJECT, and VERTEX_CALLER_SERVICE_ACCOUNT",
+            assertFailsWith<BackendRefused> { keys.geminiLive() }.message,
         )
     }
 

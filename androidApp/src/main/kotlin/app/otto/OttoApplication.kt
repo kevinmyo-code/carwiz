@@ -109,7 +109,7 @@ open class OttoApplication : Application(), BackgroundHost {
 
     protected open val geminiRoute: GeminiRoute? get() = GeminiRoute.of(BuildConfig.OTTO_BACKEND_URL, BuildConfig.GEMINI_API_KEY)
 
-    val vendorWiring: VendorWiring by lazy { VendorWiring(geminiRoute, savedDirectVoice::brainIfOn) }
+    val vendorWiring: VendorWiring by lazy { VendorWiring(geminiRoute, savedDirectVoice::stackIfOn) }
 
     private val clipSets: ClipSets by lazy { ClipSets({ vendorWiring.fixedClips(this, it, voiceLog(debugLog)) }, Random.Default) }
 

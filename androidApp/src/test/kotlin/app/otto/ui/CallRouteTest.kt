@@ -6,29 +6,33 @@ import androidx.activity.ComponentActivity
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.lifecycle.Lifecycle
 import app.otto.ble.bluetoothPermissions
 import app.otto.cartools.BluetoothAsk
 import app.otto.cartools.BluetoothRequest
 import app.otto.theme.OttoTheme
 import app.otto.voice.AudioMode
-import app.otto.voice.CallState
 import app.otto.voice.CallAudio
+import app.otto.voice.CallLog
+import app.otto.voice.CallState
 import app.otto.voice.CurrentCall
-import app.otto.voice.Microphone
-import app.otto.voice.OttoCall
 import app.otto.voice.MIC_PERMISSION
+import app.otto.voice.Microphone
+import app.otto.voice.NoAdapterSetup
+import app.otto.voice.NoKnowledge
+import app.otto.voice.OttoCall
+import app.otto.voice.SetupRetry
 import app.otto.voice.VoiceLog
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertNotSame
-import kotlin.test.assertSame
 import kotlin.test.assertFalse
+import kotlin.test.assertNotSame
 import kotlin.test.assertNull
+import kotlin.test.assertSame
 import kotlin.time.Duration
 import kotlin.time.Instant
 import kotlinx.coroutines.MainScope
@@ -38,9 +42,6 @@ import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
-import app.otto.voice.NoAdapterSetup
-import app.otto.voice.NoKnowledge
-import app.otto.voice.SetupRetry
 
 @RunWith(RobolectricTestRunner::class)
 class CallRouteTest {
@@ -241,7 +242,7 @@ class CallRouteTest {
         noGuestReads,
         NoKnowledge,
         rememberNothing,
-        VoiceLog {},
+        CallLog(VoiceLog {}),
         { TimeZone.UTC },
     )
 

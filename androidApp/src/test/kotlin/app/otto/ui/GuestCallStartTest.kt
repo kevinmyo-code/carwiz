@@ -42,6 +42,7 @@ import app.otto.theme.OttoTheme
 import app.otto.voice.AudioMode
 import app.otto.voice.CallAudio
 import app.otto.voice.CallCar
+import app.otto.voice.CallLog
 import app.otto.voice.CurrentCall
 import app.otto.voice.GuestCar
 import app.otto.voice.GuestReason
@@ -207,7 +208,7 @@ class GuestCallStartTest {
         noGuestReads,
         NoKnowledge,
         rememberNothing,
-        VoiceLog {},
+        CallLog(VoiceLog {}),
         { TimeZone.UTC },
         start = car,
     )

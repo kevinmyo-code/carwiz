@@ -36,7 +36,8 @@ class OkHttpLiveSocketsTest {
             refusedWith.put(failure)
         }
     }
-    private val sockets = OkHttpLiveSockets(OkHttpClient(), GeminiRoute.Direct("fake-key", liveHost = server.url("/").toString().replaceFirst("http", "ws")), VoiceLog {})
+    private val live = OkHttpLiveSockets(OkHttpClient(), VoiceLog {})
+    private val sockets = live.along(GeminiRoute.Direct("fake-key", liveHost = server.url("/").toString().replaceFirst("http", "ws")))
 
     @AfterTest
     fun stop() = server.shutdown()
@@ -69,10 +70,19 @@ class OkHttpLiveSocketsTest {
     @Test
     fun viaTheBackendTheSocketOpensUnderGeminiWithNoKey() {
         serverThat {}
-        OkHttpLiveSockets(OkHttpClient(), GeminiRoute.ViaBackend(server.url("/").toString()), VoiceLog {}).open(listener)
+        live.along(GeminiRoute.ViaBackend(server.url("/").toString())).open(listener)
         val request = received()
         assertEquals("/gemini/${LiveTranscribeWire.PATH}", request.path)
         assertNull(request.requestUrl?.queryParameter("key"))
+    }
+
+    @Test
+    fun aGivenAddressOpensAsItIs() {
+        serverThat {}
+        live.open(server.url("/${LiveTranscribeWire.CONSTRAINED_PATH}?access_token=auth_tokens%2Fabc").toString(), listener)
+        val request = received()
+        assertEquals("/${LiveTranscribeWire.CONSTRAINED_PATH}", request.requestUrl?.encodedPath)
+        assertEquals("auth_tokens/abc", request.requestUrl?.queryParameter("access_token"))
     }
 
     @Test

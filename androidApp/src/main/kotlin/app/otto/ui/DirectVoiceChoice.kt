@@ -1,12 +1,12 @@
 package app.otto.ui
 
 import androidx.compose.runtime.Immutable
-import app.otto.voice.DirectBrain
+import app.otto.voice.DirectStack
 
 @Immutable
 data class DirectVoiceChoice(
     val on: Boolean,
-    val brain: DirectBrain,
+    val stack: DirectStack,
     val onChoose: (Boolean) -> Unit,
-    val onChooseBrain: (DirectBrain) -> Unit,
+    val onChooseStack: (DirectStack) -> Unit,
 )
