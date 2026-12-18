@@ -1,6 +1,7 @@
 package app.otto.ios
 
 import app.otto.backend.BackendRegistration
+import app.otto.backend.BackendTalkLedger
 import app.otto.backend.BackendVoiceKeys
 import app.otto.backend.BackendVehicleKnowledge
 import app.otto.backend.BearerCalls
@@ -41,6 +42,7 @@ import app.otto.voice.OttoCall
 import app.otto.voice.PastCallEdits
 import app.otto.voice.PhoneOnlyCallDeletes
 import app.otto.voice.StoredCallMemory
+import app.otto.voice.TalkLedger
 import app.otto.voice.VehicleKnowledge
 import app.otto.voice.VoiceLog
 import app.otto.voice.VoiceVendors
@@ -80,6 +82,7 @@ class OttoPhone(backendUrl: String, private val tokens: TokenStore) {
     private val voiceKeys = install?.let { BackendVoiceKeys(BearerCalls(backendCalls, it), backendUrl) }
     private val directVoiceChoice = DefaultsDirectVoice()
     private val calls = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    private val talkLedger = install?.let { BackendTalkLedger(BearerCalls(backendCalls, it), backendUrl, calls, log) }
     private val screen = MainScope()
     private val fixedClips by lazy { FixedClips.load(BundleClipFiles, log) }
     private val clips by lazy { ClipPicker(fixedClips, Random.Default) }
@@ -193,19 +196,19 @@ class OttoPhone(backendUrl: String, private val tokens: TokenStore) {
             return VoiceVendors(DemoSpeechToText(), DemoLanguageModel(), SilentTextToSpeech(), LoudnessVoiceActivity(), MissingTurnEndModel, NoConsultant, NoFeedbackBox)
         }
         log.write("voice route=backend")
-        if (voiceKeys != null && directVoiceChoice.on) return directVendors(voiceKeys)
+        if (voiceKeys != null && talkLedger != null && directVoiceChoice.on) return directVendors(voiceKeys, talkLedger)
         val stream = FoundationGeminiStream(http, via, token, log)
         val speechToText = GeminiSpeechToText(FoundationLiveSockets(http, via, tokens, log), calls, TimeSource.Monotonic, log)
         return VoiceVendors(speechToText, GeminiLanguageModel(stream), GeminiTextToSpeech(stream, calls, log), LoudnessVoiceActivity(), MissingTurnEndModel, NoConsultant, NoFeedbackBox)
     }
 
-    private fun directVendors(keys: BackendVoiceKeys): VoiceVendors {
+    private fun directVendors(keys: BackendVoiceKeys, talk: TalkLedger): VoiceVendors {
         log.write("voice vendors stt=${InkWire.MODEL} model=${ChatRequest.MODEL} tts=${SonicWire.MODEL} route=direct fixed_clips=gemini")
         val cartesia = CartesiaTokens { keys.current().cartesiaToken }
         val speechToText = CartesiaSpeechToText(FoundationCartesiaSockets(http, CartesiaWire.SPEECH_TO_TEXT, log), cartesia, calls, log)
         val model = BedrockLanguageModel(FoundationChatStream(http), { keys.current().let { BedrockKey(it.bedrockKey, it.bedrockRegion) } }, TimeSource.Monotonic, log)
         val textToSpeech = CartesiaTextToSpeech(FoundationCartesiaSockets(http, CartesiaWire.TEXT_TO_SPEECH, log), cartesia, log)
-        return VoiceVendors(speechToText, model, textToSpeech, LoudnessVoiceActivity(), MissingTurnEndModel, NoConsultant, NoFeedbackBox)
+        return VoiceVendors(speechToText, model, textToSpeech, LoudnessVoiceActivity(), MissingTurnEndModel, NoConsultant, NoFeedbackBox, talk)
     }
 
     private companion object {

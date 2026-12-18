@@ -10,7 +10,6 @@ import app.otto.backend.BackendRefused
 import app.otto.backend.BackendRegistration
 import app.otto.backend.BackendTranscriptUploads
 import app.otto.backend.BackendVehicleKnowledge
-import app.otto.backend.BackendVoiceKeys
 import app.otto.backend.InstallBearer
 import app.otto.backend.InstallRemoval
 import app.otto.backend.InstallToken
@@ -110,7 +109,7 @@ class VendorWiring(private val route: GeminiRoute?, private val directVoiceOn: (
     }
 
     private fun directVoice(context: Context, backend: GeminiRoute.ViaBackend): DirectVoice = direct ?: synchronized(this) {
-        direct ?: DirectVoice(BackendVoiceKeys(OkHttpCalls(backendClient(context)), backend.backend), http).also { direct = it }
+        direct ?: DirectVoice(OkHttpCalls(backendClient(context)), backend.backend, http).also { direct = it }
     }
 
     private fun backendClient(context: Context): OkHttpClient = http.newBuilder().addInterceptor(InstallBearer(installToken(context))).build()
@@ -139,7 +138,7 @@ class VendorWiring(private val route: GeminiRoute?, private val directVoiceOn: (
         if (route is GeminiRoute.ViaBackend && directVoiceOn()) {
             log.write(DirectVoice.VENDORS)
             val direct = directVoice(context, route)
-            return voices(direct.speechToText(log, background), direct.model(log), direct.textToSpeech(log), consultant, feedback, turnModels)
+            return voices(direct.speechToText(log, background), direct.model(log), direct.textToSpeech(log), consultant, feedback, turnModels, direct.talkLedger(log, background))
         }
         log.write("voice vendors stt=${LiveTranscribeWire.MODEL} model=${GeminiTextRequest.MODEL} tts=${GeminiSpeechWire.MODEL}")
         val stream = OkHttpGeminiStream(gemini, route, log)
@@ -155,6 +154,7 @@ class VendorWiring(private val route: GeminiRoute?, private val directVoiceOn: (
         consultant: Consultant,
         feedback: FeedbackBox,
         turnModels: TurnModels<OrtSession>,
+        talkLedger: TalkLedger? = null,
     ) = VoiceVendors(
         speechToText = speechToText,
         model = model,
@@ -163,6 +163,7 @@ class VendorWiring(private val route: GeminiRoute?, private val directVoiceOn: (
         turnEndModel = SmartTurnEnd(turnModels.smartTurn),
         consultant = consultant,
         feedback = feedback,
+        talkLedger = talkLedger,
     )
 
     fun fixedClips(context: Context, log: VoiceLog): FixedClips =

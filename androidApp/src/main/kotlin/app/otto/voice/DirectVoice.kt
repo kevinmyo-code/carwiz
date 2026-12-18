@@ -1,6 +1,8 @@
 package app.otto.voice
 
+import app.otto.backend.BackendTalkLedger
 import app.otto.backend.BackendVoiceKeys
+import app.otto.backend.Http
 import app.otto.bedrock.BedrockKey
 import app.otto.bedrock.BedrockLanguageModel
 import app.otto.bedrock.ChatRequest
@@ -17,7 +19,8 @@ import kotlin.time.TimeSource
 import kotlinx.coroutines.CoroutineScope
 import okhttp3.OkHttpClient
 
-class DirectVoice(private val keys: BackendVoiceKeys, private val http: OkHttpClient) {
+class DirectVoice(private val backend: Http, private val backendUrl: String, private val http: OkHttpClient) {
+    private val keys = BackendVoiceKeys(backend, backendUrl)
     private val sockets by lazy { http.newBuilder().readTimeout(0, TimeUnit.SECONDS).pingInterval(PING_EVERY_S, TimeUnit.SECONDS).build() }
     private val cartesia = CartesiaTokens { keys.current().cartesiaToken }
 
@@ -26,6 +29,8 @@ class DirectVoice(private val keys: BackendVoiceKeys, private val http: OkHttpCl
 
     fun model(log: VoiceLog): LanguageModel =
         BedrockLanguageModel(OkHttpChatStream(http), { keys.current().let { BedrockKey(it.bedrockKey, it.bedrockRegion) } }, TimeSource.Monotonic, log)
+
+    fun talkLedger(log: VoiceLog, scope: CoroutineScope): TalkLedger = BackendTalkLedger(backend, backendUrl, scope, log)
 
     fun textToSpeech(log: VoiceLog): TextToSpeech = CartesiaTextToSpeech(OkHttpCartesiaSockets(sockets, CartesiaWire.TEXT_TO_SPEECH, log), cartesia, log)
 
