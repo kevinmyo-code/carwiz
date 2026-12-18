@@ -172,6 +172,17 @@ class SimWorldTest {
     }
 
     @Test
+    fun aHighWarmIdleWithLeanTrimsGivesTheVacuumLeakVerdict() {
+        val record = call(
+            "idle_high_vacuum_leak_test",
+            called("code_playbook", "code" to "P0507"),
+            said("The idle runs high and the engine runs lean at idle, so a vacuum leak is most likely."),
+        )
+        assertTrue(record.passed, record.failures.joinToString())
+        assertTrue(record.turns.single().answers.single().contains("Whole engine: the warm idle runs above 1100 rpm"), record.turns.single().answers.toString())
+    }
+
+    @Test
     fun aThrottleReadingThatStaysFlatThroughTheRevGivesTheNotRisingVerdict() {
         val record = call(
             "throttle_not_rising_test",
