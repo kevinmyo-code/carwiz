@@ -81,9 +81,10 @@ class SonicSocket(sockets: CartesiaSockets, token: String, private val log: Voic
     override fun failed(failure: Exception) = synchronized(lock) { fail(failure) }
 
     private fun fail(failure: Exception) {
+        val checked = CartesiaAccount.checked(failure)
         broken = true
-        ready.completeExceptionally(failure)
-        contexts.values.forEach { it.close(failure) }
+        ready.completeExceptionally(checked)
+        contexts.values.forEach { it.close(checked) }
         contexts.clear()
         socket.close()
     }

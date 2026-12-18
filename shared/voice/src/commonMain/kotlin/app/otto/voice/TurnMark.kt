@@ -102,6 +102,8 @@ sealed interface TurnMark {
 
     data class SaidGoodbye(val goodbye: Goodbye) : TurnMark
 
+    data class CallStopped(val stop: AccountStop) : TurnMark
+
     data class ConfirmFixed(val tools: List<OttoTool>, val next: ConfirmNext) : TurnMark
 
     data class ToneSet(val tone: Tone, val source: ToneSource) : TurnMark

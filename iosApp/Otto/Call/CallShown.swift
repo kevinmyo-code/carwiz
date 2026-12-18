@@ -30,6 +30,7 @@ struct CallShown {
     let voiceMode: CallMode
     let deck: ShownDeck
     var chatOpen = false
+    var stopped: String? = nil
 
     var chatShown: Bool {
         chatOpen || mode == .chatOnly
@@ -82,6 +83,7 @@ extension CallShown {
             Line(id: index, fromOtto: line.fromOtto, text: line.photo ? CallShown.photoSent : line.text)
         }
         deck = ShownDeck(view: view.deck)
+        stopped = view.stop.map(CallWords.stopped)
     }
 
     private static let photoSent = "Photo sent to Otto"

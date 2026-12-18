@@ -1,6 +1,7 @@
 package app.otto.ui
 
 import app.otto.cartools.BluetoothAsk
+import app.otto.voice.AccountStop
 import app.otto.voice.AudioMode
 import app.otto.voice.CallState
 import app.otto.voice.CardDeck
@@ -20,6 +21,7 @@ data class CallScreenState(
     val bluetooth: BluetoothAsk = BluetoothAsk.Nothing,
     val deck: CardDeck = CardDeck.Empty,
     val chatOpen: Boolean = false,
+    val stop: AccountStop? = null,
 ) {
     val heldCause: HoldCause? get() = hold?.takeIf { mode.spoken && !call.over }
 
