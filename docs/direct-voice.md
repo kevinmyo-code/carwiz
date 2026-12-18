@@ -1,29 +1,41 @@
 # Direct voice
 
-Direct voice is a test voice stack for faster replies. Kevin picked it on 2026-12-18. The phone calls each vendor itself, with keys that Otto's backend hands out, so no Rails relay sits in a voice turn. On 2026-12-18 Kevin also asked to keep Gemini as the language model on this path, called from the phone on Vertex AI. Testers can pick Gemma on Bedrock instead.
+Direct voice is a test voice for faster replies. Kevin picked it on 2026-12-18. The phone calls each vendor itself, with keys that Otto's backend hands out, so no Rails relay sits in a voice turn. On 2026-12-18 Kevin also asked to keep Gemini as the language model on this path, called from the phone on Vertex AI, and to hear Gemini's own voice, Charon, rather than Cartesia's.
+
+Direct voice has three stacks. `DirectStack` in `shared/voice` names them.
+
+| Stack | Speech to text | Language model | Text to speech | Fixed clips |
+| --- | --- | --- | --- | --- |
+| **All Gemini**, the new-install pick | Gemini Live, `gemini-transcribe-live-1` | Gemini on Vertex AI | Gemini on Vertex AI, `gemini-3.8-flash-lite-tts` in Charon | Charon, the relay's set |
+| **Gemini with Cartesia** | Cartesia Ink-2 | Gemini on Vertex AI | Cartesia Sonic 3.6 | Sonic |
+| **Gemma with Cartesia** | Cartesia Ink-2 | Gemma 4 31B on Amazon Bedrock | Cartesia Sonic 3.6 | Sonic |
+
+Each vendor runs as follows.
 
 | Step | Vendor | Model | Code |
 | --- | --- | --- | --- |
+| Speech to text | Gemini API | `gemini-transcribe-live-1`, on the `BidiGenerateContentConstrained` socket with an ephemeral token | `GeminiSpeechToText` over `TokenLiveSockets` in `shared/gemini` |
 | Speech to text | Cartesia | Ink-2, on the `/stt/websocket` socket | `CartesiaSpeechToText` in `shared/cartesia` |
-| Language model, the default brain | Amazon Bedrock, `us-east-2` | Gemma 4 31B, on the `bedrock-mantle` chat completions endpoint | `BedrockLanguageModel` in `shared/bedrock` |
-| Language model, the other brain | Google Vertex AI, `global` unless `VERTEX_REGION` names a region | `gemini-3.5-flash-lite`, the same model as the relay path, on `streamGenerateContent` | `GeminiLanguageModel` over `VertexRoute` in `shared/gemini` |
+| Language model | Google Vertex AI, `global` unless `VERTEX_REGION` names a region | `gemini-3.5-flash-lite`, the same model as the relay path, on `streamGenerateContent` | `GeminiLanguageModel` over `VertexRoute` in `shared/gemini` |
+| Language model | Amazon Bedrock, `us-east-2` | Gemma 4 31B, on the `bedrock-mantle` chat completions endpoint | `BedrockLanguageModel` in `shared/bedrock` |
+| Text to speech | Google Vertex AI, the `us` multi-region | `gemini-3.8-flash-lite-tts`, the same model and request as the relay path, on `streamGenerateContent` | `GeminiTextToSpeech` over `VertexRoute` in `shared/gemini` |
 | Text to speech | Cartesia | Sonic 3.6, on the `/tts/websocket` socket | `CartesiaTextToSpeech` in `shared/cartesia` |
 
-The Gemini cascade through the relay stays the default. Direct voice runs only when the user turns on **Test voice: Cartesia from this phone** in Settings, on Android or the iPhone. The switch is off for a new install. It shows only in a build with an `OTTO_BACKEND_URL`. The app reads it when a call starts, so a change takes effect on the next call.
+The Gemini cascade through the relay stays the default. Direct voice runs only when the user turns on **Test voice: straight from this phone** in Settings, on Android or the iPhone. The switch is off for a new install. It shows only in a build with an `OTTO_BACKEND_URL`. The app reads it when a call starts, so a change takes effect on the next call.
 
-### Pick the brain
+### Pick the stack
 
-With the switch on, Settings shows two brains under it: **Gemma on Bedrock** and **Gemini on Vertex**. A new install picks Gemma, which started fastest on a warm connection in the laptop bench of 2026-12-18. `DirectBrain` in `shared/voice` holds the choice. Android keeps it in the `direct_voice_brain` preference, and the iPhone keeps it in the `direct_voice_brain` user default.
+With the switch on, Settings shows the three stacks under it: **All Gemini**, **Gemini with Cartesia**, and **Gemma with Cartesia**. A new install picks All Gemini, because Kevin prefers the Charon voice (2026-12-18). Android keeps the pick in the `direct_voice_brain` preference, and the iPhone keeps it in the `direct_voice_brain` user default. The saved values are `gemini`, `vertex`, and `bedrock`. The last two are the values of the earlier brain choice, so a tester who picked a brain before All Gemini existed keeps the same Cartesia stack.
 
-The backend sends a key for each model whose secrets its deploy has. When the picked brain has no key, the call fails at its warm-up with `BackendRefused`, and Otto apologises. The voice log names the missing secrets in a `vendor_failed` line. The phone never switches to the other brain by itself.
+The backend sends a key for each vendor whose secrets its deploy has. When the picked stack has no key, the call fails at its warm-up with `BackendRefused`, and Otto apologises. The voice log names the missing secrets in a `vendor_failed` line. The phone never switches to another stack by itself.
 
 ## How a call runs
 
-1. At call start, the phone asks `POST /voice_tokens` for keys, with its install token. The backend answers with a Cartesia access token, a Google access token for Vertex AI with the project and region, and a Bedrock short-term key with its region. A deploy that lacks one model's secrets leaves out that model's key. All the keys last 10 minutes, so that the [talk limit](#limits) reaches a phone within minutes. See [direct voice keys](../backend/README.md#direct-voice-keys).
+1. At call start, the phone asks `POST /voice_tokens` for keys, with its install token. The backend answers with a Cartesia access token, a Google access token for Vertex AI with the project and region, a Bedrock short-term key with its region, and a Gemini Live ephemeral token. A deploy that lacks one vendor's secrets leaves out that vendor's key. All the keys last 10 minutes, so that the [talk limit](#limits) reaches a phone within minutes. See [direct voice keys](../backend/README.md#direct-voice-keys).
 2. `BackendVoiceKeys` in `shared/backend` keeps the keys until 5 minutes before they expire. Every call and every turn in that time uses the same keys.
-3. Speech to text opens one Cartesia socket for each turn and streams the microphone's 16 kHz PCM to it. When Otto decides the turn has ended, the phone sends `finalize`. The text is final when Cartesia answers `flush_done`. A fresh socket opens for the next turn as soon as the last one finishes.
+3. For All Gemini, speech to text opens one Gemini Live socket for each turn, as on the relay path, with the same setup and turn messages. The socket goes to `wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContentConstrained`, with the ephemeral token in the `access_token` query parameter. The token works only on this method and only on `v1beta`. `TokenLiveSockets` fetches the token, then opens the socket, and sends the turn's queued messages in order. A refused token, such as the [talk limit](#limits), reaches the turn as its failure. For the Cartesia stacks, speech to text opens one Cartesia socket for each turn and streams the microphone's 16 kHz PCM to it. When Otto decides the turn has ended, the phone sends `finalize`. The text is final when Cartesia answers `flush_done`. A fresh socket opens for the next turn as soon as the last one finishes.
 4. For Gemini, the model request goes to `https://aiplatform.googleapis.com/v1/projects/<project>/locations/global/publishers/google/models/gemini-3.5-flash-lite:streamGenerateContent?alt=sse`, with the Google token as a bearer token. A region other than `global` uses the host `<region>-aiplatform.googleapis.com`. The body is the same Gemini request that the relay path sends, built by `GeminiTextRequest`. Vertex needs a `role` on every content, and that request already sets one. For Gemma, the request goes to `https://bedrock-mantle.us-east-2.api.aws/openai/v1/chat/completions`, with the Bedrock key as a bearer token. `ChatRequest` builds the body.
-5. Text to speech keeps one Cartesia socket for the call. Each sentence is its own Cartesia context, so two sentences can be in flight at once. A cut-off sentence cancels its context. The reply's first sentence is written into its context in whole words as the model streams them, with `continue: true` and `max_buffer_delay_ms` of 200, and an empty last piece with `continue: false` closes it. So the first audio can start before the model finishes the first sentence. The later sentences go whole, because their text is complete before the earlier audio ends. A first sentence in the relaxed tone goes whole, so that the tone guard can read it. If the model pauses for 500 ms mid-sentence, the written part closes and the rest goes whole, because Cartesia drops a context 1 second after its last audio. Otto speaks in Cartesia's Carl voice at 1.3 times normal speed, which Kevin picked on 2026-12-18. Otto's tone sets Sonic's `emotion`, and the Slower tone drops the speed to 1.0. `SonicVoice` in `shared/cartesia` holds the table and the voice id.
+5. For All Gemini, text to speech sends each sentence to `https://aiplatform.us.rep.googleapis.com/v1/projects/<project>/locations/us/publishers/google/models/gemini-3.8-flash-lite-tts:streamGenerateContent?alt=sse`, with the Google token as a bearer token. The body is the same one that the relay path sends, built by `GeminiSpeechWire`, with the Charon voice and the tone's style. The answer streams 16-bit PCM at 24 kHz. Google says that streaming starts sooner on the `us` multi-region host, so `GeminiSpeechWire.VERTEX_LOCATION` pins the voice there, whatever `VERTEX_REGION` says. The Vertex AI User role of the caller covers this model. For the Cartesia stacks, text to speech keeps one Cartesia socket for the call. Each sentence is its own Cartesia context, so two sentences can be in flight at once. A cut-off sentence cancels its context. The reply's first sentence is written into its context in whole words as the model streams them, with `continue: true` and `max_buffer_delay_ms` of 200, and an empty last piece with `continue: false` closes it. So the first audio can start before the model finishes the first sentence. The later sentences go whole, because their text is complete before the earlier audio ends. A first sentence in the relaxed tone goes whole, so that the tone guard can read it. If the model pauses for 500 ms mid-sentence, the written part closes and the rest goes whole, because Cartesia drops a context 1 second after its last audio. Otto speaks in Cartesia's Carl voice at 1.3 times normal speed, which Kevin picked on 2026-12-18. Otto's tone sets Sonic's `emotion`, and the Slower tone drops the speed to 1.0. `SonicVoice` in `shared/cartesia` holds the table and the voice id.
 
 What stays the same:
 
@@ -31,9 +43,9 @@ What stays the same:
 
 What changes:
 
-- The fixed clips, such as the pickup, the acknowledgements, and the fillers, come from their own set in Sonic's Carl voice, `androidApp/src/main/assets/fixed_clips_sonic`, so the voice does not change between a clip and a reply. The relay path keeps the Gemini set in Charon. Both sets say the lines in `fixed_clips/lines.json`. Until the Sonic set is rendered, its manifest lists no clips, and a direct call falls back as for any unrendered kind: Otto speaks the pickup and the introduction through Sonic, and the other clips play placeholder tones. See [render the Sonic clips](#render-the-sonic-clips).
+- On the Cartesia stacks, the fixed clips, such as the pickup, the acknowledgements, and the fillers, come from their own set in Sonic's Carl voice, `androidApp/src/main/assets/fixed_clips_sonic`, so the voice does not change between a clip and a reply. All Gemini and the relay path play the Gemini set in Charon. Both sets say the lines in `fixed_clips/lines.json`. Until the Sonic set is rendered, its manifest lists no clips, and a direct call falls back as for any unrendered kind: Otto speaks the pickup and the introduction through Sonic, and the other clips play placeholder tones. See [render the Sonic clips](#render-the-sonic-clips).
 
-- The backend counts no voice turn on this path, because no turn passes through it. Google bills the Vertex calls to the Google Cloud project, not to the Gemini API key of the relay. `DAILY_TURN_LIMIT` does not apply. The [limits](#limits) below apply instead.
+- The backend counts no voice turn on this path, because no turn passes through it. Google bills the Vertex calls to the Google Cloud project. It bills All Gemini's speech to text to the Gemini API key of the relay. `DAILY_TURN_LIMIT` does not apply. The [limits](#limits) below apply instead.
 - The iPhone still has no Smart Turn model, as on the Gemini path.
 
 ## Warm connections
@@ -208,9 +220,9 @@ AWS does not document the value format of the `bedrock-mantle:Model` condition. 
 
 ### Deploy and turn it on
 
-1. Run the **Deploy backend** workflow. The direct voice secrets are optional for the deploy, so a deploy without them still works. `POST /voice_tokens` needs `CARTESIA_API_KEY` and the secrets of at least one model. Without them, it answers `503` with the names of the missing ones.
+1. Run the **Deploy backend** workflow. The direct voice secrets are optional for the deploy, so a deploy without them still works. `POST /voice_tokens` needs `CARTESIA_API_KEY` and the secrets of at least one model. Without them, it answers `503` with the names of the missing ones. All Gemini needs `GEMINI_API_KEY` and the Vertex secrets, and the backend still asks for `CARTESIA_API_KEY` before it hands out any key. The relay already has `GEMINI_API_KEY`, so a deploy that has the Vertex secrets needs no new secret for All Gemini. Its only step is this deploy.
 2. Install a build that has the change.
-3. In Settings, turn on **Test voice: Cartesia from this phone**, and pick a brain.
+3. In Settings, turn on **Test voice: straight from this phone**, and pick a stack.
 4. Make a call.
 
 ## Time it before the first call
@@ -226,7 +238,13 @@ Put the Cartesia key on a `CARTESIA_API_KEY=` line in `local.properties`, which 
 
 ## Read a call's log
 
-The voice log of a direct voice call starts with a line that names the brain in `model` and `model_route`, `vertex` or `bedrock`:
+The voice log of a direct voice call starts with a line that names the stack's vendors. `model_route` is `vertex` or `bedrock`. An All Gemini call starts with this line:
+
+```
+voice vendors stt=gemini-transcribe-live-1 model=gemini-3.5-flash-lite model_route=vertex tts=gemini-3.8-flash-lite-tts route=direct fixed_clips=gemini
+```
+
+A Gemini with Cartesia call starts with this line:
 
 ```
 voice vendors stt=ink-2 model=gemini-3.5-flash-lite model_route=vertex tts=sonic-3.6 route=direct fixed_clips=sonic
@@ -236,7 +254,8 @@ These lines are new on this path:
 
 | Line | Meaning |
 | --- | --- |
-| `gemini_call model=gemini-3.5-flash-lite status=…` | One model request to Vertex AI, in the same form as on the relay path. A `401` status means that Google refused the token. |
+| `gemini_call model=gemini-3.5-flash-lite status=…`, `gemini_call model=gemini-3.8-flash-lite-tts status=…` | One request to Vertex AI, for the model or for All Gemini's voice, in the same form as on the relay path. A `401` status means that Google refused the token. |
+| `live_open handshake_ms=…` | An All Gemini speech to text socket opened. Android only. |
 | `bedrock_call model=… status=… first_chunk_ms=… total_ms=…` | One model request to Gemma on Bedrock. |
 | `model_rewarm quiet_ms=… ms=…`, `model_rewarm failed quiet_ms=… cause=…` | A turn started after 30 seconds or more of quiet, so the phone warmed the model's connection again. |
 | `cartesia_open what=speech_to_text handshake_ms=…`, `cartesia_open what=text_to_speech handshake_ms=…` | A Cartesia socket opened. Android only. |

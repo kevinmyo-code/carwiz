@@ -2,7 +2,7 @@ package app.otto.settings
 
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
-import app.otto.voice.DirectBrain
+import app.otto.voice.DirectStack
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -14,18 +14,24 @@ class SavedDirectVoiceTest {
     private val prefs = ApplicationProvider.getApplicationContext<Context>().getSharedPreferences("settings-test", Context.MODE_PRIVATE)
 
     @Test
-    fun aNewInstallUsesTheRelayAndWouldPickGemmaOnBedrock() {
+    fun aNewInstallUsesTheRelayAndWouldPickAllGemini() {
         val saved = SavedDirectVoice(prefs)
-        assertNull(saved.brainIfOn())
-        assertEquals(DirectBrain.GemmaOnBedrock, saved.brain.value)
+        assertNull(saved.stackIfOn())
+        assertEquals(DirectStack.AllGemini, saved.stack.value)
     }
 
     @Test
-    fun thePickedBrainSurvivesARestartAndRunsOnlyWhileTheSwitchIsOn() {
-        SavedDirectVoice(prefs).choose(DirectBrain.GeminiOnVertex)
+    fun thePickedStackSurvivesARestartAndRunsOnlyWhileTheSwitchIsOn() {
+        SavedDirectVoice(prefs).choose(DirectStack.GeminiWithCartesia)
         val restarted = SavedDirectVoice(prefs)
-        assertNull(restarted.brainIfOn())
+        assertNull(restarted.stackIfOn())
         restarted.choose(true)
-        assertEquals(DirectBrain.GeminiOnVertex, SavedDirectVoice(prefs).brainIfOn())
+        assertEquals(DirectStack.GeminiWithCartesia, SavedDirectVoice(prefs).stackIfOn())
+    }
+
+    @Test
+    fun aBrainSavedBeforeAllGeminiExistedKeepsItsCartesiaStack() {
+        prefs.edit().putString("direct_voice_brain", "bedrock").putBoolean("direct_voice", true).commit()
+        assertEquals(DirectStack.GemmaWithCartesia, SavedDirectVoice(prefs).stackIfOn())
     }
 }

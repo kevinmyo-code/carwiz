@@ -34,6 +34,25 @@ class VertexRouteTest {
     }
 
     @Test
+    fun aPinnedMultiRegionGoesToItsRegionalEndpointWhateverTheTokensRegion() = runTest {
+        handedOut += VertexToken("ya29.token-1", "otto-test", "global")
+        val pinned = VertexRoute("us") { handedOut.first() }
+
+        assertEquals(
+            "https://aiplatform.us.rep.googleapis.com/v1/projects/otto-test/locations/us/publishers/google/models/gemini-3.8-flash-lite-tts:streamGenerateContent?alt=sse",
+            pinned.call("gemini-3.8-flash-lite-tts", null).url,
+        )
+        assertEquals("https://aiplatform.us.rep.googleapis.com/", pinned.warmUpUrl())
+    }
+
+    @Test
+    fun aPinnedRegionOverridesTheTokensRegion() = runTest {
+        handedOut += VertexToken("ya29.token-1", "otto-test", "global")
+
+        assertEquals("https://europe-west4-aiplatform.googleapis.com/", VertexRoute("europe-west4") { handedOut.first() }.warmUpUrl())
+    }
+
+    @Test
     fun eachCallUsesTheTokenThePortHoldsNow() = runTest {
         handedOut += VertexToken("ya29.token-1", "otto-test", "global")
         route.call("gemini-3.5-flash-lite", null)

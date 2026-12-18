@@ -17,7 +17,9 @@ import kotlinx.serialization.json.putJsonObject
 object LiveTranscribeWire {
     const val MODEL = "gemini-transcribe-live-1"
     const val SEND_BYTES = 3_200
+    const val HOST = "wss://generativelanguage.googleapis.com/"
     const val PATH = "ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent"
+    const val CONSTRAINED_PATH = "${PATH}Constrained"
     const val NO_ANSWER = -1
     val WARM_FOR = 45.seconds
     val PING_EVERY = 10.seconds
@@ -25,6 +27,8 @@ object LiveTranscribeWire {
     private val HTTP_STATUS = 400..599
 
     fun url(key: String, address: String): String = "$address?key=${QueryEscape.of(key)}"
+
+    fun constrainedUrl(token: String): String = "$HOST$CONSTRAINED_PATH?access_token=${QueryEscape.of(token)}"
 
     fun setup(): String = buildJsonObject {
         putJsonObject("setup") {

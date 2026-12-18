@@ -11,6 +11,7 @@ import kotlinx.serialization.json.putJsonObject
 
 object GeminiSpeechWire {
     const val MODEL = "gemini-3.8-flash-lite-tts"
+    const val VERTEX_LOCATION = "us"
     const val VOICE = "Charon"
     private const val DEFAULT_RATE_HZ = 24_000
     private val RATE = Regex("rate=(\\d+)")
