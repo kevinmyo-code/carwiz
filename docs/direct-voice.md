@@ -12,7 +12,7 @@ The Gemini cascade stays the default. Direct voice runs only when the user turns
 
 ## How a call runs
 
-1. At call start, the phone asks `POST /voice_tokens` for keys, with its install token. The backend answers with a Cartesia access token and a Bedrock short-term API key. Both last 1 hour. See [direct voice keys](../backend/README.md#direct-voice-keys).
+1. At call start, the phone asks `POST /voice_tokens` for keys, with its install token. The backend answers with a Cartesia access token and a Bedrock short-term API key. Both last 10 minutes, so that the [talk limit](#limits) reaches a phone within minutes. See [direct voice keys](../backend/README.md#direct-voice-keys).
 2. `BackendVoiceKeys` in `shared/backend` keeps the keys until 5 minutes before they expire. Every call and every turn in that time uses the same keys.
 3. Speech to text opens one Cartesia socket for each turn and streams the microphone's 16 kHz PCM to it. When Otto decides the turn has ended, the phone sends `finalize`. The text is final when Cartesia answers `flush_done`. A fresh socket opens for the next turn as soon as the last one finishes.
 4. The model request goes to `https://bedrock-mantle.us-east-2.api.aws/openai/v1/chat/completions` in the OpenAI chat format, with the key as a bearer token. It carries the same brief, car facts, conversation, tools, live values, and cue line as the Gemini request. `ModelPrompt` and `ToolSchema` in `shared/voice` build the parts that both requests share.
@@ -26,8 +26,44 @@ What stays the same:
 
 What changes:
 
-- The backend counts no voice turn on this path, because no turn passes through it. `DAILY_TURN_LIMIT` does not apply. The cap is 24 key requests for each install each UTC day. A refused key request ends the call with the daily limit apology.
+- The backend counts no voice turn on this path, because no turn passes through it. `DAILY_TURN_LIMIT` does not apply. The [limits](#limits) below apply instead.
 - The iPhone still has no Smart Turn model, as on the Gemini path.
+
+## Limits
+
+Kevin approved these limits on 2026-12-18 for the first testers of direct voice. They apply only to a direct voice call. The Gemini path keeps `DAILY_TURN_LIMIT` and has no idle or length limit.
+
+| Limit | Default | Where it lives | How Kevin changes it |
+| --- | --- | --- | --- |
+| Talk minutes for each install each UTC day | 30 | `DAILY_TALK_MINUTES` on the backend | `gh variable set DAILY_TALK_MINUTES --repo kevinmyo-code/carwiz --body 45`, then run **Deploy backend**. Delete the variable to go back to 30. |
+| Quiet before "Still there?" | 30 s | `CallLimits.STILL_THERE_AFTER` in `shared/voice` | A code change and a new build. |
+| Quiet before Otto says goodbye and hangs up | 60 s in all | `CallLimits.HANG_UP_AFTER` | A code change and a new build. |
+| Longest call | 15 min | `CallLimits.LONGEST_CALL` | A code change and a new build. |
+| Key requests for each install each UTC day | 48 | `TurnCap::VOICE_KEY_DAILY_LIMIT` on the backend | A code change and a deploy. It is a backstop for a phone that never reports its talk. |
+
+### Talk minutes
+
+- Talk is the time that the user or Otto speaks, not the time that the line is open. The phone counts each 32 ms microphone window in which the user is in a turn or Otto's audio is playing. The two never count twice.
+- The phone posts the call's running total to `POST /voice_talk` every 30 seconds of talk and when the call ends. The backend keeps the largest total that it has seen for each call, so a lost report is made up by the next one and a repeated report counts once.
+- Once the day's talk reaches the limit, `POST /voice_tokens` refuses new keys with `429`, `why: talk_limit`, and `resets_at`, the next midnight UTC. The phone keeps its keys for 5 minutes before it asks again, so a phone can talk for up to about 5 minutes past the limit before the refusal reaches it.
+- A refusal ends the call with two fixed clips: "Sorry, you've used today's testing minutes." and the reset time in the phone's own zone, such as "They reset at 4 PM." Midnight UTC is 4 PM in California in winter. The reset is always midnight UTC, so the phone needs 24 clips, one for each hour, and no vendor. Where midnight UTC is not on the hour, such as in India, the phone says only the first clip.
+
+### Idle and long calls
+
+- The microphone's turn detection drives the idle limit: Silero on Android and loudness on the iPhone. A window is quiet when the user is not in a turn and Otto is neither playing audio nor working on an answer.
+- After 30 seconds of quiet, Otto says "Still there?". The model hears that he asked. If the user speaks, the count starts again. After 30 more seconds of quiet, he says "I'll let you go. Call me back anytime." and hangs up.
+- The checks run on microphone windows, so they pause while the call is on hold, muted, or in chat only, when the microphone sends none.
+- After 15 minutes, Otto waits for the first quiet moment, says "That's as long as a call can run for now, so I'll let you go. Call me back if you need more.", and hangs up.
+
+### The new clips
+
+The new lines are in `lines.json`: one each for `StillThere`, `IdleGoodbye`, `WrapUp`, and `OutOfMinutes`, and 24 `ResetTime` lines, one for each hour. They are not rendered yet. Until they are, the first four play the placeholder tones and the call screen shows their words, and the reset time is left out. Render them on the laptop:
+
+```sh
+python tools/fixed_clips/render_fixed_clips.py
+```
+
+The dry run on 2026-12-18 planned 28 clips at about $0.03.
 
 ## Set it up
 
@@ -101,6 +137,9 @@ These lines are new on this path:
 | --- | --- |
 | `bedrock_call model=… status=… first_chunk_ms=… total_ms=… prompt_tokens=… cached_tokens=… output_tokens=…` | One model request. `status` is `ok`, `cut` when the turn stopped reading it, `failed`, or the HTTP status that Bedrock refused with. `first_chunk_ms` is the time to the first streamed chunk. The token counts come from the last `usage` chunk, or `none`. |
 | `cartesia_open what=speech_to_text handshake_ms=…`, `cartesia_open what=text_to_speech handshake_ms=…` | A Cartesia socket opened. Android only. |
+| `still_there` | Otto asked "Still there?" after 30 seconds of quiet. |
+| `goodbye why=<idle\|long_call\|out_of_minutes\|daily_limit> [reset_hour=<0-23\|none>]` | Otto ended the call with a goodbye. `reset_hour` is the local hour that he named, or `none`. |
+| `voice_talk report failed seconds=… why=…`, `voice_talk report refused seconds=… status=…` | A talk report did not reach the backend. The next report carries the call's whole total. |
 | `stt_warm replaced reason=closed` | The waiting speech to text socket had closed, so the turn opened a new one. |
 | `tts_socket replaced reason=closed` | The text to speech socket had closed, so the next sentence opened a new one. |
 
