@@ -29,6 +29,8 @@ The smoke test on 2026-12-11 showed that the owner's account already meets the f
 
 A cloud session keeps no memory, so write every durable fact into the repository.
 
+A cloud session cannot load pstack through the Skill tool, because each pstack skill sets `disable-model-invocation`. Only a person typing `/poteto-mode` loads it as a command. So every session, thread, and subagent that builds or changes code reads `.claude/skills/poteto-mode/SKILL.md` in full first and follows it, as `CLAUDE.md` says. Do not remove the flag from the vendored frontmatter. `tools/vendor/vendor_pstack.py` overwrites it on the next vendor run.
+
 ## What the cloud machine has
 
 - Ubuntu 24.04 with about 4 CPU cores, 16 GB of memory, and 30 GB of disk.

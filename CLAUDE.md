@@ -25,7 +25,8 @@ The repository holds agent tooling, planning docs, and the Gradle scaffold for t
 
 The owner chose pstack on 2026-12-11. pstack is Lauren Tan's agent workflow, vendored under `.claude/`.
 
-- Run every task through the `poteto-mode` skill. It picks the playbook, the principles, and the subagents. Read `.claude/docs/harness/claude-code.md` once per session, because pstack skills use Cursor names.
+- Before you build or change code, read `.claude/skills/poteto-mode/SKILL.md` in full and follow it. This holds for every session, thread, and subagent, so put the same instruction in each subagent's brief. The skill picks the playbook, the principles, and the subagents. The Skill tool cannot load it, because pstack skills set `disable-model-invocation`, so read the file. Do not edit the vendored frontmatter, because `tools/vendor/vendor_pstack.py` overwrites it.
+- Read `.claude/docs/harness/claude-code.md` once per session, because pstack skills use Cursor names.
 - Spawn subagents as `poteto-agent` with the model and effort from `.claude/rules/pstack-models.md`. Never spawn a subagent on Fable.
 - Run `/deslop` before you commit. Run `/no-comments` before review. It spawns the `comment-sicko` agent.
 - Docs, commit messages, and pull request text follow the `technical-writing` and `unslop` skills.
