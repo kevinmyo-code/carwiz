@@ -2,6 +2,7 @@ package app.otto.cartools
 
 import app.otto.garage.CallLive
 import app.otto.garage.playbook.BankFinding
+import app.otto.garage.playbook.Bulletin
 import app.otto.garage.playbook.CannotRunWhy
 import app.otto.garage.playbook.Catalyst
 import app.otto.garage.playbook.CodePlaybook
@@ -10,11 +11,13 @@ import app.otto.garage.playbook.LiveTest
 import app.otto.garage.playbook.LiveTestResult
 import app.otto.garage.playbook.Measure
 import app.otto.garage.playbook.Misfire
+import app.otto.garage.playbook.OwnerReports
 import app.otto.garage.playbook.OxygenSensorCheck
 import app.otto.garage.playbook.Playbooks
 import app.otto.garage.playbook.Preparation
 import app.otto.garage.playbook.Segment
 import app.otto.garage.playbook.Thermostat
+import app.otto.garage.playbook.VariantSource
 import app.otto.model.CarDetails
 import app.otto.model.Units
 import app.otto.obd.CodeMeaning
@@ -40,8 +43,12 @@ internal fun playbookFacts(code: DtcCode, playbook: CodePlaybook, car: CarDetail
     costLowUsd = playbook.cost.lowUsd,
     costHighUsd = playbook.cost.highUsd,
     test = playbook.test?.let { test -> result?.let { guidedTest(test, it, live.oxygenSensors, units) } },
-    bulletins = Playbooks.variantsFor(code, car).map { CarBulletin(it.finding, it.source.said) },
+    bulletins = variants(code, car) { it is Bulletin },
+    ownerReports = variants(code, car) { it is OwnerReports },
 )
+
+private fun variants(code: DtcCode, car: CarDetails, kind: (VariantSource) -> Boolean): List<CarBulletin> =
+    Playbooks.variantsFor(code, car).filter { kind(it.source) }.map { CarBulletin(it.finding, it.source.said) }
 
 private fun guidedTest(test: LiveTest, result: LiveTestResult, layout: OxygenSensorLayout, units: Units): GuidedTest =
     GuidedTest(test.named(), listOf(prepare(test.preparation, units)) + test.steps.map { step(it, units) }, run(result, layout, units))

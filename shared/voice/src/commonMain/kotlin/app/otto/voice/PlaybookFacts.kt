@@ -10,6 +10,7 @@ data class PlaybookFacts(
     val costHighUsd: Int,
     val test: GuidedTest?,
     val bulletins: List<CarBulletin> = emptyList(),
+    val ownerReports: List<CarBulletin> = emptyList(),
 )
 
 data class CarBulletin(val finding: String, val source: String)
