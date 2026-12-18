@@ -209,6 +209,19 @@ class SimWorldTest {
     }
 
     @Test
+    fun aKnockSensorCircuitCodeGivesItsCausesWithNoLiveTest() {
+        val record = call(
+            "knock_sensor_circuit",
+            called("code_playbook", "code" to "P0325"),
+            said("P0325 is a fault in the knock sensor's circuit. Check its wiring and connector first, then the sensor."),
+        )
+        assertTrue(record.passed, record.failures.joinToString())
+        val answer = record.turns.single().answers.single()
+        assertTrue(answer.contains("a failed knock sensor"), answer)
+        assertFalse(answer.contains("Guided live test"), answer)
+    }
+
+    @Test
     fun aTraceThatPlaysAValueTheCarNeverReportsIsRefused() {
         val text = File(SimScenarios.folder(), "lean_vacuum_leak_test.json").readText().replace("\"engine_load_percent\": 30", "\"throttle_percent\": 30")
         val refused = assertFailsWith<IllegalArgumentException> { SimScenarios.parse("lean_vacuum_leak_test", text) }
