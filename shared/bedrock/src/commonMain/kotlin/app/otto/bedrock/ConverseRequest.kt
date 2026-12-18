@@ -1,6 +1,7 @@
 package app.otto.bedrock
 
 import app.otto.model.Units
+import app.otto.voice.ModelMessage
 import app.otto.voice.ModelPrompt
 import app.otto.voice.ModelRequest
 import app.otto.voice.OttoTool
@@ -21,13 +22,16 @@ object ConverseRequest {
             add(CACHE_POINT)
         }
         put("messages", JsonArray(ConverseMessages.of(ModelPrompt.turns(request)).map { it.json() }))
-        if (request.tools.isNotEmpty()) {
+        if (declaresTools(request)) {
             putJsonObject("toolConfig") {
                 put("tools", JsonArray(request.tools.map { tool(it, request.units) } + CACHE_POINT))
             }
         }
         putJsonObject("inferenceConfig") { put("maxTokens", ModelPrompt.MAX_OUTPUT_TOKENS) }
     }
+
+    private fun declaresTools(request: ModelRequest): Boolean =
+        request.tools.isNotEmpty() && (request.toolsAllowed || request.conversation.any { it is ModelMessage.ToolCalled })
 
     private fun tool(tool: OttoTool, units: Units): JsonObject = buildJsonObject {
         putJsonObject("toolSpec") {

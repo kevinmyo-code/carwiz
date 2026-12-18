@@ -54,8 +54,20 @@ class ConverseRequestTest {
     }
 
     @Test
-    fun aRequestThatAllowsNoToolsStillDeclaresThemSoTheCacheAndTheToolHistoryHold() {
+    fun aRequestThatAllowsNoToolsDeclaresNoneWhenNoToolWasCalled() {
         val body = ConverseRequest.body(asked(listOf(ModelMessage.UserSaid("Hi")), toolsAllowed = false))
+
+        assertFalse("toolConfig" in body)
+    }
+
+    @Test
+    fun aRequestThatAllowsNoToolsStillDeclaresThemWhenTheHistoryHoldsAToolCall() {
+        val history = listOf(
+            ModelMessage.UserSaid("Hi"),
+            ModelMessage.ToolCalled(ModelEvent.ToolCall("read_freeze_frame", emptyMap())),
+            ModelMessage.ToolAnswered("read_freeze_frame", "none"),
+        )
+        val body = ConverseRequest.body(asked(history, toolsAllowed = false))
 
         assertEquals(OttoTool.entries.size + 1, tools(body).size)
     }
