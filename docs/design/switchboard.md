@@ -23,6 +23,7 @@ The tokens, the fonts, and the components of sections 2 and 3 are built on both 
 | Garage, First run, and Add car, by hand | Switchboard | Switchboard |
 | Add car, found by scan, and Car details | Not built | Not built |
 | Past calls, Transcript, Settings, and What Otto remembers | Switchboard | Switchboard |
+| OBD adapter | Switchboard | Switchboard |
 
 Add car opens the by-hand form on both apps. It has no "Read the VIN from the car" button until the found-by-scan form is built, and a scan still adds a car through the new car sheet. The Missing details marker opens Car until the Car details form is built.
 
@@ -329,8 +330,9 @@ The source of each icon is an SVG in `docs/design/brand/icons/`. `OttoIcons` rea
 | `Send` | `send.svg` | `ic_send` |
 | `Delete` | `delete.svg` | `ic_delete` |
 | `Gauge` | `gauge.svg` | `ic_gauge`. The live gauge card's glyph, a tachometer ring (#318). |
+| `Link` | `link.svg` | `ic_link`. The adapter key on Home, an adapter with signal arcs. |
 
-No screen draws the other icons in the set yet. They are `call`, `call-handset`, `close`, `ok`, `earpiece`, `car`, `link`, `log`, `recall`, `scan`, `warning`, and `deeper`. `call.svg` is the small mark, the same shape as `ic_otto_dial`. `call-handset.svg` is the fallback call icon, for use if people miss the dial in testing.
+No screen draws the other icons in the set yet. They are `call`, `call-handset`, `close`, `ok`, `earpiece`, `car`, `log`, `recall`, `scan`, `warning`, and `deeper`. `call.svg` is the small mark, the same shape as `ic_otto_dial`. `call-handset.svg` is the fallback call icon, for use if people miss the dial in testing.
 
 Engine and check icons on a car carry the health tone. On `card` the engine icon takes `fault` and the check takes `ink`. In a status block both take the block's content colour.
 
@@ -487,8 +489,9 @@ The spec gives no copy for these, so the build adds its own. Each one is a propo
 
 | Screen | Status | Shows | Loud thing | Goes to |
 | --- | --- | --- | --- | --- |
-| Home | Built | The car picker, the status block, the tiles, and the call block. See the Home list below. | The call block | Call block to Call. The car picker picks a car or Another car, and its My garage row goes to Garage. Light and dark toggle switches the appearance. Settings gear to Settings. Status block and Top code tile to Car. Another car block to Garage. Marker to Car details form. |
-| Garage | Built | The cars and the adapter. See the Garage list below. | The title | Back to Home. A car block selects the car and goes to Car. The Another car block selects another car and goes to Home. Add car to Add car, found by scan. Marker to Car details form. |
+| Home | Built | The car picker, the status block, the tiles, and the call block. See the Home list below. | The call block | Call block to Call. The car picker picks a car or Another car, and its My garage row goes to Garage. Adapter key to OBD adapter. Light and dark toggle switches the appearance. Settings gear to Settings. Status block and Top code tile to Car. Another car block to Garage. Marker to Car details form. |
+| Garage | Built | The cars and the adapter. See the Garage list below. | The title | Back to Home. A car block selects the car and goes to Car. The Another car block selects another car and goes to Home. Add car to Add car, found by scan. Marker to Car details form. Change adapter row to OBD adapter. |
+| OBD adapter | Built | Title "OBD adapter". The adapter this phone uses, then a block that finds adapters. See the OBD adapter list below. | The title | Back to Home. |
 | Car | Built | The car's status block, its codes, maintenance, and scan. See the Car list below. | The health word in the status block, such as "Engine light on", "All clear", or "Not scanned yet" | Back to Home. Switch to Garage. Call pill to Call. Marker to Car details form. Maintenance row to Maintenance. |
 | Call | Built | See the call table below. | The state word | Back arrow and App key to Home. The call keeps running. Hang up ends the call, goes to Home, and shows the toast "Call saved to Past calls". |
 | Past calls | Built | Title. One block with a row for each call. A row has the time in `heading`, the car and the length in `small` and `muted` at the right, and a two-line gist in `body`. A "Delete all calls" tonal button sits under the block. A row has no chevron, and the whole row opens the call. When the car and the length do not fit beside the time, they wrap under it. | The title | Back to Settings. A row to Transcript. |
@@ -498,9 +501,9 @@ The spec gives no copy for these, so the build adds its own. Each one is a propo
 
 **Home** shows these, top to bottom.
 
-Kevin simplified Home on 2026-12-16, to as few choices as possible, with Call Otto as the star. Switchboard keeps the call as the largest thing on Home and adds the selected car's status above it, so that Home answers "how is my car" without a tap. Home adds no new choice: the status block and the tile open the Car screen, as the car card did. The link line stays in Garage, and Past calls opens from Settings.
+Kevin simplified Home on 2026-12-16, to as few choices as possible, with Call Otto as the star. Switchboard keeps the call as the largest thing on Home and adds the selected car's status above it, so that Home answers "how is my car" without a tap. Home adds no new choice: the status block and the tile open the Car screen, as the car card did. The link line stays in Garage, and Past calls opens from Settings. Kevin asked for the adapter key in the top bar on 2026-12-18.
 
-- A top bar. The car picker is at the left. It names the selected car and opens a menu of the garage's cars, then Another car, then a My garage row that opens Garage. The picked car carries a check. During a call, the cars and Another car are disabled, as in Garage. At the right, a light and dark toggle, a moon in light and a sun in dark, then the Settings gear. The toggle saves Light or Dark, the same choice as Settings.
+- A top bar. The car picker is at the left. It names the selected car and opens a menu of the garage's cars, then Another car, then a My garage row that opens Garage. The picked car carries a check. During a call, the cars and Another car are disabled, as in Garage. At the right, the adapter key, then a light and dark toggle, a moon in light and a sun in dark, then the Settings gear. The toggle saves Light or Dark, the same choice as Settings. The adapter key is the link icon with the lamp at its top left corner. See the OBD adapter list below.
 - The status block of the selected car. It has the health icon, the health word in `state`, and a `body` line such as the count of codes and the last scan. A car in trouble takes the engine icon and the `alert` fill. A clear car takes the check and the `card` fill. A car with no scan has no icon and no line. A tap opens Car.
 - In the status block, a row of stats once the car has a scan: "Codes" with the count, "Monitors" with the ready count "of" the total, and "Odometer" and the unit word, such as "Odometer, mi", with the reading as digits, when the app knows it. The words are `home_stat_codes`, `home_stat_monitors`, `home_stat_monitors_value`, and `home_stat_odometer`.
 - When Another car is picked in the garage, the block says "Another car" in `subtitle`, with the line "Not in your garage. Otto saves nothing about it." in `body` and `muted`. It is `card`, with no icon and no stats, and a tap opens Garage. The car picker says "Another car". The call block then starts a call about a car that is not in the garage, with no details and the reason "other", and changes nothing in the garage. Otto asks about the car and fills in its details with `use_another_car`. Kevin moved Another car from a Home button into the car picker on 2026-12-14, in #210. Kevin signed off "Another car" and "Not in your garage. Otto saves nothing about it." (`another_car_line`) on 2026-12-14, in #312.
@@ -521,13 +524,30 @@ The four stat words, "Top code", and the two "About" lines are new with Switchbo
 - A block for each car. A car with a photo shows it as a thumbnail, 12 dp radius, at the start of the block, 12 dp from the text. The thumbnail is decorative. It has the name in `subtitle`, a Selected chip on the selected car, the VIN in `small` and `muted`, and the health word in `label` with an 18 dp icon. A car in trouble takes the engine icon and `fault`. A clear car takes the check and `ink`. A car with no scan has no icon. The delete icon button sits at the right of the health word. The selected car's block carries a 2.5 dp `ink` ring.
 - The Missing details marker under a car that needs it.
 - An "Another car" block after the cars, with the name in `subtitle`, the line "Not in your garage. Otto saves nothing about it." in `small` and `muted`, and the Selected chip and the ring while it is picked. It has no VIN, no health word, and no delete button. Picking it selects a car that is not in the garage, the same way a car block selects a garage car, and goes to Home. Picking a car block switches back. While Another car is picked, a background read files nothing on a garage car unless its VIN matches that car. After the app restarts, the garage car that was selected before is selected again; Kevin kept this fallback on 2026-12-14, in #312. "Not mine, just check it" on the new car sheet also picks Another car, and `use_another_car` and `use_garage_car` in a call change the selection the same way. While Another car is picked, a scan that files on a garage car, or a car added from the new car sheet, keeps Another car and makes that car the one `use_garage_car` returns to.
-- An Adapter block with the link line and a Disconnect tonal button at the right.
+- An Adapter block with the link line and a Disconnect tonal button at the right, then a ruled "Change adapter" list row with a chevron that opens OBD adapter.
 
 The iPhone builds Home and Garage with these words (#335). Its Garage also holds the Scan block, with the same words for searching, reading, and each scan problem. It reaches BLE adapters only, and lists each by its name and the identifier iOS gives it, because iOS hides the Bluetooth address. Two lines are new on the iPhone. Kevin signed off both on 2026-12-15, on #335. The iPhone's Car screen (#336) has the title, VIN, Switch, the health word and its figures, the Codes, History, and Maintenance blocks, Last scan readings, About this car with the Rename sheet, the Scan block, and the call pill. Kevin chose on 2026-12-16 that About this car waits for this screen rather than sit in Garage. The rest of the Car list below is not on the iPhone yet.
 
 - When Bluetooth is not allowed, the scan problem's second line is "Allow Bluetooth for Otto in the app settings.", with an "App settings" button. Android asks again instead, because Android can.
 - iOS asks for Bluetooth at the first scan with "Otto uses Bluetooth to find and connect to your OBD2 adapter."
 - When no adapter is found, a `muted` line under the scan problem says "Buying a cheap one? Check the listing says Bluetooth 4.0 or works with iPhone." on both apps. Android holds it as `problem_no_adapter_listing`, iOS as `GarageWords.listingCheck`, and both fill in the listing words from `AdapterPicks.LISTING_WORDS`. Kevin signed off this copy on [#341](https://github.com/kevinmyo-code/carwiz/pull/341#issuecomment-7760032394) on 2026-12-16.
+
+**OBD adapter** shows these, top to bottom. Kevin asked for this screen and the adapter key on 2026-12-18, after he tried Otto in his car. These words, the adapter key labels below, and "Change adapter" in Garage are proposals that Kevin has not signed off.
+
+- A top bar with the back arrow, and the title "OBD adapter" in `title`.
+- A "This phone uses" block. It has the link line of the held adapter and a "Forget" tonal button at the right, which forgets the adapter, as Disconnect does in Garage. A lost link shows its banner, as in Garage. With no adapter, the block says "No adapter yet. Plug one into the port under the dash, then find it." in `small` and `muted`.
+- A "Find an adapter" block with a solid "Find adapters" button. While Otto looks, the block shows the Scan block's searching line, meter, and adapter rows, and a Close button. A row's action word is "Use". Use holds that adapter and connects to it without reading the car, and the link line then says how the link goes. The held adapter's row says "In use" in `muted` and is not a button. A failed search shows the Scan block's problem words and buttons.
+
+The adapter key on Home says how the link goes in one glance. Its lamp is the 10 dp lamp of the link line. The key keeps to the colour budget. It uses no jade and no amber.
+
+| Lamp | Link states | Icon | Lamp | Label |
+| --- | --- | --- | --- | --- |
+| Connected | Connected | `ink` | `ink` | "Adapter connected" |
+| Waiting | Connecting, reconnecting, or paused | `muted` | `muted` | "Adapter connecting" |
+| No adapter | No adapter held | `muted` | none | "No adapter" |
+| Stopped | Asleep, or lost | `muted` | none | "Adapter not connected" |
+
+`AdapterLamp` in `shared/garage` maps each link state to its lamp. Both apps draw the key from it.
 
 **Car** shows these, top to bottom.
 
