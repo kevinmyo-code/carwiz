@@ -8,6 +8,7 @@ import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TimeSource
@@ -181,6 +182,19 @@ class SimWorldTest {
         )
         assertTrue(record.passed, record.failures.joinToString())
         assertTrue(record.turns.last().answers.single().contains("Whole engine: the throttle position reading barely moves"), record.turns.last().answers.toString())
+    }
+
+    @Test
+    fun aCamCrankCorrelationCodeGivesItsCausesWithNoLiveTest() {
+        val record = call(
+            "cam_crank_correlation",
+            called("code_playbook", "code" to "P0016"),
+            said("P0016 means the cam and crank timing disagree. Check the oil first; a stretched timing chain is the other likely cause."),
+        )
+        assertTrue(record.passed, record.failures.joinToString())
+        val answer = record.turns.single().answers.single()
+        assertTrue(answer.contains("a stretched timing chain or belt"), answer)
+        assertFalse(answer.contains("Guided live test"), answer)
     }
 
     @Test
