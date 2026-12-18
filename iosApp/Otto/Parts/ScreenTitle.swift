@@ -21,6 +21,6 @@ struct ScreenTitle: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, OttoSpace.section)
-        .padding(.bottom, OttoSpace.near)
+        .padding(.bottom, OttoSpace.apart)
     }
 }
