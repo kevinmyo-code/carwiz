@@ -1220,3 +1220,160 @@ Sources: https://repairpal.com/OBD-II-Code-P0326, https://repairpal.com/estimato
 - YM P0328 and YM P0329 list wrong-octane fuel for a circuit high and an intermittent code. The circuit playbook leaves fuel out and names a lean or hot engine instead. Real knock sits in the range playbook.
 - The RPE average does not say whether it includes cars that need the intake manifold removed.
 - The SAE table names sensors A and B, not banks. The code pages tie sensor B to bank 2. The playbooks do not name a bank.
+
+## Transmission codes
+
+Fetched on 2026-12-18. These codes cover the transmission control system, P0700, the input or turbine speed sensor, P0715 to P0718, the output speed sensor, P0720 to P0723, the gear ratio codes, P0730 to P0736, the torque converter clutch, P0740 to P0744, and shift solenoid A, P0750 to P0754. The SAE table in `shared/obd/dtc/sae-generic-codes.csv` names P0719 "Brake Switch B Circuit Low" and P0724 "Brake Switch B Circuit High", not speed sensor codes, so they get a brake switch playbook. P0701 to P0714, P0725 to P0729, P0737 to P0739, P0745 to P0749, and P0755 and later, are not covered yet. No make-specific variants are included. Cause order follows the sources' page order, with "most common" only where a page says so.
+
+More short names:
+
+- FIXD = FIXD code page, `https://www.fixdapp.com/blog/<code>-code/`
+- CAR = Carista code page, `https://carista.com/pages/obd2-diagnostic-trouble-codes/<code>`
+- CP = CarParts.com code article
+- MBS = MechanicBase shift solenoid page, `https://mechanicbase.com/transmission/shift-solenoid/`
+
+### AU. P0700 transmission control system, MIL request
+
+P0700 names no fault of its own. CAR P0700 says the transmission module "has found a fault and asked the engine computer to turn on the check engine light", that "P0700 itself doesn't say what's wrong", and to "scan the TCM directly, because the real fault code is stored there". MB P0700 says to "scan the transmission module for its stored codes before replacing parts", with a scan tool "that communicates with the transmission control module". ED P0700 says a mechanic starts "by using a scan tool to read the fault codes from the TCM". The fix tells Otto to follow any other P07 code in the read first, because the app joins the codes of every control unit that answers the generic read, as `CarReadTest.codesFromTwoControlUnitsAreJoined` shows. When P0700 is alone, the transmission module's own code is not in the read, so a shop or a scan tool that reads that module must read it.
+
+Causes, ranked:
+
+1. Low or dirty fluid. AN P0700 lists it first. MB P0700 lists contaminated fluid. CAR P0700 lists low or contaminated fluid. AN, MB, OR, ED, FIXD and CAR P0700 all say to check the fluid's level and condition.
+2. A failed shift solenoid. KBB, RP, MB and FIXD P0700 list it first. YM and AN P0700 list it.
+3. A worn or sticking valve body (YM, MB, RP, FIXD and AN P0700).
+4. Wiring and connectors at the transmission or its module (YM, AN, MB, FIXD and ED P0700).
+5. A failed sensor. AN P0700 lists the transmission range sensor and the coolant temperature sensor. RP and KBB P0700 list the coolant temperature sensor.
+6. Wear inside the transmission. MB P0700 lists a "bad transmission", FIXD a "faulty transmission", and OR P0700 mechanical wear.
+7. The transmission module. KBB, YM, MB, FIXD and AN P0700 list it. KBB lists the engine computer "in rare cases". The playbook marks the module "less often", because most pages put fluid, solenoids and the valve body ahead of it.
+
+Drivability: YM P0700 says the car "should not be driven if it is having trouble changing gears or it is stuck in one gear". AN and FIXD P0700 say to stop driving. MB P0700 rates it severe. KBB P0750 says to drive to a shop if it is safe, or use a tow truck. The playbooks say to drive gently and only as far as a shop, or tow it.
+
+Fluid check: YM P0750 says to check the fluid by the maker's method, since some cars are checked in Park or Neutral and some dipsticks have hot and cold marks or none. It says low fluid usually means a leak. JERRY P0720 says metal shavings in drained fluid "may indicate internal damage to the transmission". YM P0751 and YM P0753 say burnt fluid points to a fluid change or internal wear.
+
+### AV. P0715 to P0718 input or turbine speed sensor
+
+Causes, ranked:
+
+1. A failed input speed sensor. KBB P0715 calls the sensor or its circuit the most common cause. YM P0715, YM P0716 and FIXD P0715 list it first.
+2. Wiring and the connector. YM P0715 lists both, and says "Some input speed sensor wiring can be damaged from transmission fluid leaks", so a new sensor may soon fail again if the leak is not fixed.
+3. Low or dirty fluid. YM P0715 and YM P0716 list it. YM P0717 lists contaminated fluid. YM P0716 says to check the fluid's level and condition.
+4. Debris on the sensor or a damaged reluctor ring (FIXD P0715).
+5. A failed output speed sensor, shift solenoid or valve body (YM P0715, YM P0716, YM P0717, FIXD P0715).
+6. The computer. KBB P0715 calls the PCM "very rare" and a "last resort". YM P0716 calls it rare.
+
+Symptoms: YM P0715 lists hard or erratic shifting, or no automatic shifts. YM P0716 and YM P0717 list stalling when coming to a stop. Mistakes: YM P0716 and YM P0717 warn against replacing the speed sensor without a full diagnosis. FIXD P0715 says to check the reluctor ring and the sensor's resistance before replacing it.
+
+### AW. P0720 to P0723 output speed sensor
+
+Causes, ranked:
+
+1. A failed output speed sensor. KBB P0720 calls a defective output or input speed sensor the most common cause. YM P0720, YM P0722 and YM P0723 list it first.
+2. Wiring and connectors (KBB P0720, YM P0720, YM P0722, YM P0723, JERRY P0720).
+3. Low or dirty fluid. JERRY P0720 lists it first. YM P0720, YM P0722, YM P0723 and KBB P0720 list it. KBB and YM P0720 say a technician checks the fluid.
+4. A failed input speed sensor (YM P0720, YM P0723, KBB P0720, JERRY P0720).
+5. A shift solenoid or the valve body (YM P0720, YM P0722, YM P0723, KBB P0720).
+6. The computer. YM P0720 says "in very rare cases". KBB P0720 calls it less likely. JERRY P0720 calls it rare.
+
+Symptoms: YM P0720 lists an erratic speedometer, harsh shifting and no shifting. YM P0723 lists "speedometer inaccuracy". YM P0720 says the car stays drivable in most cases. Mistakes: YM P0720 calls skipping diagnostic steps and replacing the sensor the most frequent error.
+
+### AX. P0719 and P0724 brake switch B
+
+YM P0719 says "The brake switch B circuit is part of the torque converter clutch system". It reports the brake pedal, so the engine computer can release the torque converter clutch and the cruise control. RP P0719 says the switch tells the engine computer that the brake pedal is pressed.
+
+Causes, ranked:
+
+1. The brake light switch, failed or misadjusted. YM P0719 calls a "defective brake lamp switch, or a blown lamp fuse" the most likely cause. YM P0724, RP P0719 and CP P0724 list the switch first.
+2. A blown brake light fuse, or a bulb or socket (YM P0719, YM P0724, CP P0724).
+3. Wiring and connectors (YM P0719, YM P0724, RP P0719, CP P0724).
+4. The engine computer. YM P0719 says "only in very rare cases".
+
+Symptoms: brake lights that do not come on or stay on, no torque converter lockup, and stalling when the car stops (YM P0719, YM P0724, CP P0724). YM P0724 says "The most common mistake here is assuming that the problem is with the transmission". The brake light check in the fix follows from these symptoms. It is inferred, not a step a page names.
+
+### AY. P0730 to P0736 incorrect gear ratio
+
+KBB P0731 covers P0731 to P0735 as one group. YM P0736 calls P0730 to P0735 related codes. One playbook covers all seven. RP P0731 and KBB P0730 say the code often means the transmission is slipping.
+
+Causes, ranked:
+
+1. Low, dirty or burnt fluid. YM P0730 lists dirty fluid first and low fluid second. YM P0731 lists it first. KBB P0731 calls fluid "One of the more common problems". JERRY P0730 lists dirty fluid first. YM P0736 says topping up or replacing the fluid is usually enough.
+2. A failed shift solenoid (all fetched pages).
+3. Wear inside the transmission. YM P0730 lists broken mechanical components. KBB P0730 lists mechanical issues. RP P0731 lists the forward clutch.
+4. A blocked fluid passage or the valve body (YM P0730, YM P0736, RP P0731, KBB P0731, JERRY P0730).
+5. The torque converter clutch (KBB P0730, YM P0730).
+6. The transmission module. YM P0730, YM P0731 and JERRY P0730 list it. YM P0736 says a defective PCM is hardly ever the cause.
+
+First steps: YM P0730 says "Prior to further diagnostic tests, the fluid in the transmission should be checked for quality." YM P0731 checks level and quality first. YM P0731 warns that an internal problem may be assumed when the cause is "a much simpler and less expensive issue". Drivability: KBB P0730 says "It's not recommended to drive with a P0730 code."
+
+### AZ. P0740 to P0744 torque converter clutch
+
+KBB P0741 calls P0740 to P0744 related codes for the same circuit. One playbook covers all five.
+
+Causes, ranked:
+
+1. A failed torque converter clutch solenoid. MB P0740, YM P0740, YM P0743, YM P0744 and CP P0742 list it first. AN P0740, AN P0741, YM P0741 and KBB P0741 list it.
+2. Fluid. AN P0740 lists low, dirty or burnt fluid first. YM P0742 lists dirty and low fluid first, and says most cases come from debris that blocks the solenoid or the valve body. YM P0744 calls debris in the valve body one of the most common causes.
+3. Wiring and connectors (MB P0740, AN P0740, AN P0741, YM P0741, YM P0742, YM P0744, KBB P0741, CP P0742). YM P0744 says the most common misdiagnosis is "overlooking malfunctions in the torque converter clutch wiring".
+4. The torque converter or its clutch (MB P0740, YM P0740, YM P0743, YM P0741, AN P0740, AN P0741, CP P0742).
+5. The valve body. KBB P0741 lists it first. AN P0741, YM P0741 and CP P0742 list it.
+6. The coolant temperature sensor (YM P0741, KBB P0741, AN P0741), and the transmission or engine computer (all fetched pages but YM P0742).
+
+Symptoms: YM P0741 lists higher fuel use and stalling after high speed. YM P0742 and YM P0743 list an overheating transmission, slipping and stalling at idle or at stops. Mistakes: YM P0741 says "It is common for the torque converter to be replaced when a faulty TCC solenoid or valve body is the actual problem." YM P0742 and YM P0743 say the same of solenoids and torque converters. First steps: MB P0740 and AN P0740 check other codes, then the fluid, then the wiring and the solenoid's resistance.
+
+### BA. P0750 to P0754 shift solenoid A
+
+Causes, ranked:
+
+1. A failed shift solenoid A. YM P0750 and YM P0751 list it first. YM P0753 calls it the most common cause.
+2. Low or dirty fluid. KBB P0750 calls fluid problems "some of the most common causes". YM P0750, YM P0751 and YM P0753 list it.
+3. Wiring and connectors (YM P0750, KBB P0750).
+4. A blockage or the valve body (YM P0750, YM P0751, YM P0753, KBB P0750).
+5. Wear inside the transmission. YM P0751 and YM P0753 list mechanical failure. KBB P0750 lists the transmission pump.
+6. The computer. KBB P0750 calls it very rare. YM P0751 calls the PCM and TCM rare.
+
+Solenoid A and the first to second shift: KBB P0750 says solenoid A switches between first and second gear. YM P0753 names it the "1-2 Shift Solenoid". The fix says "on many cars", because the letter is the maker's choice. Limp mode: KBB P0750 says some cars hold about 35 mph in limp mode. MBS says limp mode keeps the transmission from shifting above third gear. YM P0750 says to fix a leak and fill the fluid before repairing the solenoid or valve body. YM P0751 says "Most commonly, mechanics will replace shift solenoid A without conducting a full diagnosis." MBS says some cars need the valve body removed or replaced to reach the solenoids.
+
+### BB. Cost
+
+| Item | Range | Source |
+| --- | --- | --- |
+| Fluid top-off | 50 to 200 | FIXD P0700 |
+| Fluid change | 75 to 250 (MB P0700), 50 to 350 (MB P0740), 120 to 510 (AN P0700), 300 to 510 (AN P0740) | MB, AN |
+| Fluid and filter change | 430 to 510 | AN P0741 |
+| Input or output speed sensor | 100 to 300 each | FIXD P0715 |
+| Output speed sensor replacement | 330 to 380 | JERRY P0720 |
+| Vehicle speed sensor replacement | 395 to 506 (labor 217 to 318, parts 179 to 188) | RPE, updated 2026-09-03 |
+| Speed sensor wiring | 100 to 1,000 | FIXD P0715 |
+| Brake light switch replacement | 109 to 146 (labor 61 to 89, parts 49 to 57) | RPE, updated 2026-09-03 |
+| Shift solenoid | 150 to 650 (MB P0700), 250 to 600 (AN P0700), 100 to 350 or 50 to 150 (MBS) | MB, AN, MBS |
+| Shift solenoid pack | 300 to 600 | MBS |
+| Torque converter clutch solenoid | 55 to 555 (MB P0740), 85 to 250 (AN P0741), 85 to 270 (AN P0740) | MB, AN |
+| Valve body | 300 to 1,000 (MB P0700, AN P0700, AN P0741), 500 to 1,000 (MBS) | MB, AN, MBS |
+| Torque converter | 450 to 1,550 (MB P0740), 600 to 1,000 (AN P0741), 600 to 2,000 (AN P0740), 600 to 1,500 (FIXD P0715) | MB, AN, FIXD |
+| Transmission module | 250 to 2,500 (MB P0700), 400 to 1,500 (AN P0700), 750 to 808 (FIXD P0700) | MB, AN, FIXD |
+| Rebuilt or replaced transmission | 550 to 5,000 (MB P0700), 1,250 to 5,500 (MB P0740), 1,800 to 4,500 (FIXD P0715), 2,500 to 9,000 (AN P0700), 2,500 to 7,500 (AN P0741) | MB, FIXD, AN |
+| Diagnosis | 154.99 to 164.99, with a 50 credit (YM), 75 to 150 (FIXD, JERRY) | YM, FIXD, JERRY |
+
+Settled ranges:
+
+- P0700 and the gear ratio codes: 50 to 5,500, from a fluid top-off (FIXD) to a rebuilt or replaced transmission (MB P0740). The cause is not known until the module is read, and wear inside is a ranked cause, so the range runs to a rebuild. AN's 9,000 for a new transmission sits outside the range.
+- Both speed sensors: 100 to 510, from a sensor (FIXD) to the RPE vehicle speed sensor average, rounded up. A wiring repair can reach 1,000 (FIXD).
+- Brake switch B: 100 to 150, the RPE brake light switch average, rounded out. A fuse or bulb costs less.
+- Torque converter clutch: 50 to 2,000, from a fluid service (MB P0740) to a torque converter (AN P0740). A rebuild sits outside the range, and the fix says so.
+- Shift solenoid A: 50 to 1,000, from a fluid service (MB P0740) to a valve body (MB P0700, AN P0700). A rebuild sits outside the range, and the fix says so.
+
+### BC. Why these codes have no live test
+
+Generic service 01 has no PID for the transmission fluid temperature, the turbine or input shaft speed, the output shaft speed, or the torque converter clutch. The CSS Electronics PID table lists none. It lists PID 0xA4, "Transmission actual gear", as a ratio. The app does not read it, and a ratio alone cannot show which gear is wrong without the maker's ratio for each gear. These reasons are inferred, not sourced. Most transmission data comes from the maker's own service 22 reads, which the app does not use.
+
+Sources: https://www.kbb.com/obd-ii/p0700, https://www.kbb.com/obd-ii/p0715/, https://www.kbb.com/obd-ii/p0720, https://www.kbb.com/obd-ii/p0730, https://www.kbb.com/obd-ii/p0731, https://www.kbb.com/obd-ii/p0741/, https://www.kbb.com/obd-ii/p0750/, https://www.yourmechanic.com/article/p0700-obd-ii-trouble-code-transmission-control-system-malfunction-by-spencer-clayton, https://www.yourmechanic.com/article/p0715-obd-ii-trouble-code-input-turbine-speed-sensor-circuit-malfunction-by-logan-utsman, https://www.yourmechanic.com/article/p0716-input-turbine-speed-sensor-circuit-range-performance-by-yourmechanic, https://www.yourmechanic.com/article/p0717-obd-ii-trouble-code-input-turbine-speed-sensor-no-signal, https://www.yourmechanic.com/article/p0719-obd-ii-trouble-code-torque-converter-brake-switch-b-circuit-low-by-yourmechanic, https://www.yourmechanic.com/article/p0720-obd-ii-trouble-code-output-speed-sensor-circuit-malfunction-by-brady-klopfer, https://www.yourmechanic.com/article/p0722-obd-ii-trouble-code-output-speed-sensor-no-signal-by-yourmechanic, https://www.yourmechanic.com/article/p0723-obd-ii-trouble-code-output-speed-sensor-malfunction-by-valerie-johnston, https://www.yourmechanic.com/article/p0724-obd-ii-trouble-code-torque-converter-brake-switch-b-circuit-high-by-valerie-johnston, https://www.yourmechanic.com/article/p0730-obd-ii-trouble-code-incorrect-gear-ratio-by-ian-swan, https://www.yourmechanic.com/article/p0731-obd-ii-trouble-code-gear-1-incorrect-ratio-by-yourmechanic, https://www.yourmechanic.com/article/p0736-obd-ii-trouble-code-reverse-incorrect-gear-ratio-by-valerie-johnston, https://www.yourmechanic.com/article/p0421-obd-ii-trouble-code-torque-converter-clutch-circuit-malfunction-by-andrew-quinn, https://www.yourmechanic.com/article/p0741-obd-ii-trouble-code-torque-converter-clutch-circuit-performance-or-stuck-off-by-jamahl-walker, https://www.yourmechanic.com/article/p0742-obd-ii-trouble-code-torque-converter-clutch-circuit-stuck-on-by-valerie-johnston, https://www.yourmechanic.com/article/p0743-obd-ii-trouble-code-torque-converter-clutch-circuit-electrical-by-yourmechanic, https://www.yourmechanic.com/article/p0744-obd-ii-trouble-code-torque-converter-clutch-circuit-intermittent, https://www.yourmechanic.com/article/p0750-obd-ii-trouble-code-shift-solenoid-a-malfunction-by-spencer-clayton, https://www.yourmechanic.com/article/diagnostic-trouble-code-dtc-p0751-shift-solenoid-a-performance-or-stuck-off-1-2-shift-solenoid-valve-performance-by-yourmechanic, https://www.yourmechanic.com/article/p0753-obd-ii-trouble-code-shift-solenoid-a-electrical-1-2-shift-solenoid-circuit-electrical-by-valerie-johnston, https://www.autonationmobileservice.com/i/estimates/trouble-codes/p0700, https://www.autonationmobileservice.com/i/estimates/trouble-codes/p0740, https://www.autonationmobileservice.com/i/estimates/trouble-codes/p0741, https://repairpal.com/OBD-II-Code-P0700, https://repairpal.com/OBD-II-Code-P0731, https://repairpal.com/OBD-II-Code-P0719-brake-switch-b-circuit-low, https://www.repairpal.com/estimator/vehicle-speed-sensor-replacement-cost, https://repairpal.com/estimator/brake-light-switch-replacement-cost, https://mechanicbase.com/?p=19088, https://mechanicbase.com/trouble-code/p0740/, https://mechanicbase.com/transmission/shift-solenoid/, https://www.fixdapp.com/?p=4505, https://www.fixdapp.com/blog/p0715-code/, https://getjerry.com/car-repair/what-does-engine-code-p-zero-seven-two-zero-mean, https://www.getjerry.com/car-repair/what-does-engine-code-p-zero-seven-three-zero-mean, https://www.getjerry.com/car-repair/p-zero-seven-hundred-engine-code, https://edmunds.com/obd-dtc/p0700.html, https://carista.com/pages/obd2-diagnostic-trouble-codes/p0700, https://www.oreillyauto.com/check-engine-light-code-p0700, https://www.carparts.com/blog/p0742-code-torque-converter-clutch-circuit-stuck-on/amp/, https://www.carparts.com/blog/p0724-code-brake-switch-b-circuit-high/, https://www.csselectronics.com/pages/obd2-pid-table-on-board-diagnostics-j1979
+
+### Uncertain for transmission codes
+
+- CAR is a scan tool maker's page. MB and ED say the same thing about reading the transmission module, so the P0700 fix does not rest on CAR alone.
+- No fetched page says whether a separate transmission module answers the generic code read on a given car. The P0700 fix covers both cases: follow another P07 code when the read shows one, and have the module read when it does not.
+- RP pages for P0715, P0720, P0736 and P0740, and AN pages for P0715, P0720, P0730 and P0750, held no causes or costs.
+- No fetched page gives a P0716, P0718, P0721 or P0754 cause list. They follow the other codes for the same part.
+- The speed sensor range uses the RPE vehicle speed sensor average. RPE has no separate input or output shaft sensor estimate, and it does not say which sensor it prices.
+- The torque converter clutch codes share one playbook, though P0742, stuck on, ties more often to stalling at stops. The fix names both the stuck-off and the stuck-on symptoms.
+- KBB P0750 calls fluid the most common cause of P0750, while YM P0753 calls the solenoid the most common cause of P0753. The playbook ranks the solenoid first, as YM P0750 and YM P0751 do, and the fix checks the fluid first, since it is the cheaper check.
+- P0730 lists rebuild costs from other codes' pages. No fetched page gives a cost for P0730 to P0736 themselves.
