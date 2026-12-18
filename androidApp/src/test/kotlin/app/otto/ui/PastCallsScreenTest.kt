@@ -33,14 +33,14 @@ class PastCallsScreenTest {
     @Test
     fun eachRowShowsTheCarTheLengthAndWhatTheCallWasAbout() {
         show(PastCalls.Kept(listOf(pastCall(car = "GTI", question = "Is it safe to drive?", length = 42.seconds))))
-        compose.onNodeWithText("GTI · 42 S", substring = true).assertExists()
+        compose.onNodeWithText("GTI · 42 s", substring = true).assertExists()
         compose.onNodeWithText("Is it safe to drive?").assertExists()
     }
 
     @Test
     fun aCallWithNoCarLeavesTheCarOut() {
         show(PastCalls.Kept(listOf(pastCall(car = null, length = 42.seconds))))
-        compose.onNodeWithText(" · 42 S", substring = true).assertExists()
+        compose.onNodeWithText(" · 42 s", substring = true).assertExists()
         compose.onNodeWithText("Corolla", substring = true).assertDoesNotExist()
     }
 

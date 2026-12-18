@@ -15,20 +15,15 @@ struct KeyDisc: View {
     var enabled = true
 
     var body: some View {
-        ZStack {
-            Circle().fill(fill)
-            if look == .plain {
-                Circle().strokeBorder(OttoColors.bezel, lineWidth: OttoStroke.control)
-            }
-            Punched(icon: icon, size: iconSize)
-                .foregroundStyle(enabled ? ink : OttoColors.line)
-        }
-        .frame(width: size, height: size)
+        Punched(icon: icon, size: iconSize)
+            .foregroundStyle(enabled ? ink : OttoColors.line)
+            .frame(width: size, height: size)
+            .background(fill, in: Circle())
     }
 
     private var fill: Color {
         switch look {
-        case .plain: OttoColors.key
+        case .plain: OttoColors.card
         case .selected: OttoColors.ink
         case .call: OttoColors.call
         case .hangUp: OttoColors.hangUp

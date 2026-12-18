@@ -28,9 +28,7 @@ struct TranscriptScreen: View {
                     .accessibilityLabel("Delete this call")
                 }
                 PastTranscript(lines: call.lines)
-                FootBar {
-                    CallButton(text: callLive ? "Return to call" : "Call Otto", action: onCall)
-                }
+                CallPill(callLive: callLive, about: nil, action: onCall)
             }
             if asking {
                 ConfirmSheet(

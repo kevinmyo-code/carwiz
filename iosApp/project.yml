@@ -18,23 +18,21 @@ targets:
     scheme: {}
     sources:
       - path: Otto
-      - path: ../androidApp/src/main/res/font/barlow_condensed_bold.ttf
+      - path: ../androidApp/src/main/res/font/red_hat_display_black.ttf
         buildPhase: resources
-      - path: ../androidApp/src/main/res/font/barlow_condensed_medium.ttf
+      - path: ../androidApp/src/main/res/font/red_hat_display_bold.ttf
         buildPhase: resources
-      - path: ../androidApp/src/main/res/font/barlow_condensed_semibold.ttf
+      - path: ../androidApp/src/main/res/font/red_hat_display_extrabold.ttf
         buildPhase: resources
-      - path: ../androidApp/src/main/res/font/barlow_semi_condensed_medium.ttf
+      - path: ../androidApp/src/main/res/font/red_hat_mono_bold.ttf
         buildPhase: resources
-      - path: ../androidApp/src/main/res/font/barlow_semi_condensed_regular.ttf
+      - path: ../androidApp/src/main/res/font/red_hat_text_bold.ttf
         buildPhase: resources
-      - path: ../androidApp/src/main/res/font/barlow_semi_condensed_semibold.ttf
+      - path: ../androidApp/src/main/res/font/red_hat_text_medium.ttf
         buildPhase: resources
-      - path: ../androidApp/src/main/res/font/newsreader_16pt_regular.ttf
+      - path: ../androidApp/src/main/res/font/red_hat_text_regular.ttf
         buildPhase: resources
-      - path: ../androidApp/src/main/assets/fonts/LICENSE-barlow-ofl.txt
-        buildPhase: resources
-      - path: ../androidApp/src/main/assets/fonts/LICENSE-newsreader-ofl.txt
+      - path: ../androidApp/src/main/assets/fonts/LICENSE-red-hat-ofl.txt
         buildPhase: resources
       - path: ../androidApp/src/main/assets/fixed_clips
         type: folder
@@ -52,13 +50,13 @@ targets:
         ITSAppUsesNonExemptEncryption: false
         OttoBackendURL: $(OTTO_BACKEND_URL)
         UIAppFonts:
-          - barlow_condensed_bold.ttf
-          - barlow_condensed_medium.ttf
-          - barlow_condensed_semibold.ttf
-          - barlow_semi_condensed_medium.ttf
-          - barlow_semi_condensed_regular.ttf
-          - barlow_semi_condensed_semibold.ttf
-          - newsreader_16pt_regular.ttf
+          - red_hat_display_black.ttf
+          - red_hat_display_bold.ttf
+          - red_hat_display_extrabold.ttf
+          - red_hat_mono_bold.ttf
+          - red_hat_text_bold.ttf
+          - red_hat_text_medium.ttf
+          - red_hat_text_regular.ttf
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: app.otto

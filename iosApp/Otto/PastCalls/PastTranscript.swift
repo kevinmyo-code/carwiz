@@ -20,7 +20,8 @@ struct PastTranscript: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                 }
             }
-            .padding(OttoSpace.gutter)
+            .padding(.horizontal, OttoSpace.section)
+            .padding(.vertical, OttoSpace.gutter)
             .background {
                 GeometryReader { proxy in
                     Color.clear.preference(key: ScrolledDown.self, value: proxy.frame(in: .named(PastTranscript.space)).minY < 0)

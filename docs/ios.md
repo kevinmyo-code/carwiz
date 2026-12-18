@@ -4,9 +4,9 @@ Kevin ruled on 2026-12-12 that iOS starts now, in parallel with Android. This pa
 
 ## What is built
 
-The iPhone app is a thin slice. It shows Home and the call screen in the Cluster style, in dark and light, and it calls Otto through the same voice code as Android.
+The iPhone app is a thin slice. It shows Home and the call screen in the Switchboard style, in light and dark, and it calls Otto through the same voice code as Android.
 
-Home and the call screen use the Operator brand, as Android does: the dial on the green call key, the Punched icons, and Newsreader for Otto's lines. `python tools/brand/make_ios_assets.py` writes the icons into `iosApp/Otto/Assets.xcassets` as template PDFs, from the same SVGs as the Android drawables.
+Home and the call screen use the Operator brand, as Android does: the dial on the jade call block and call keys, and the Punched icons. `python tools/brand/make_ios_assets.py` writes the icons into `iosApp/Otto/Assets.xcassets` as template PDFs, from the same SVGs as the Android drawables.
 
 | Part | Where |
 | --- | --- |

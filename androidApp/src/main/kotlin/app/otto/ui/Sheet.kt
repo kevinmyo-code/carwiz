@@ -26,10 +26,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CornerSize
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -46,7 +47,7 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.DialogWindowProvider
 import app.otto.R
 import app.otto.theme.OttoSpace
-import app.otto.theme.OttoStroke
+import app.otto.theme.OttoSize
 import app.otto.theme.OttoTheme
 
 private const val MOST_OF_THE_SCREEN = 0.94f
@@ -71,22 +72,25 @@ fun Sheet(
                         Modifier
                             .fillMaxWidth()
                             .heightIn(max = tallest)
-                            .background(OttoTheme.colors.card)
+                            .background(OttoTheme.colors.card, OttoTheme.shapes.card.copy(bottomStart = CornerSize(0), bottomEnd = CornerSize(0)))
                             .windowInsetsPadding(WindowInsets.navigationBars.union(WindowInsets.ime)),
                     ) {
-                        HorizontalDivider(thickness = OttoStroke.sheet, color = OttoTheme.colors.bezel)
-                        Column(
-                            Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()).padding(OttoSpace.gutter),
-                            verticalArrangement = Arrangement.spacedBy(OttoSpace.gutter),
-                        ) {
-                            Text(title, style = OttoTheme.type.title, color = OttoTheme.colors.ink)
-                            content()
+                        CompositionLocalProvider(LocalSurface provides Surface.Block) {
+                            Column(
+                                Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()).padding(OttoSpace.block),
+                                verticalArrangement = Arrangement.spacedBy(OttoSpace.gutter),
+                            ) {
+                                Text(title, style = OttoTheme.type.title, color = OttoTheme.colors.ink)
+                                content()
+                            }
+                            CompositionLocalProvider(LocalButtonHeight provides OttoSize.footButton) {
+                                Row(
+                                    Modifier.fillMaxWidth().padding(start = OttoSpace.block, end = OttoSpace.block, bottom = OttoSpace.block),
+                                    horizontalArrangement = Arrangement.spacedBy(OttoSpace.apart),
+                                    content = buttons,
+                                )
+                            }
                         }
-                        Row(
-                            Modifier.fillMaxWidth().padding(start = OttoSpace.gutter, end = OttoSpace.gutter, bottom = OttoSpace.gutter),
-                            horizontalArrangement = Arrangement.spacedBy(OttoSpace.row),
-                            content = buttons,
-                        )
                     }
                 }
             }

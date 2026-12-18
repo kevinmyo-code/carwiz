@@ -11,8 +11,10 @@ import kotlin.test.assertEquals
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
+@Config(qualifiers = "w360dp-h780dp")
 class TranscriptScreenTest {
     @get:Rule
     val compose = createComposeRule()
@@ -29,7 +31,7 @@ class TranscriptScreenTest {
     fun theTitleNamesTheCarAndTheLabelGivesTheLength() {
         show()
         compose.onNodeWithText("Call about Mum's Corolla").assertExists()
-        compose.onNodeWithText(" · 4 MIN", substring = true).assertExists()
+        compose.onNodeWithText(" · 4 min", substring = true).assertExists()
     }
 
     @Test
@@ -41,17 +43,17 @@ class TranscriptScreenTest {
     @Test
     fun eachLineNamesItsSpeakerAndItsCallTime() {
         show()
-        compose.onNodeWithText("OTTO · 0:00").assertExists()
-        compose.onNodeWithText("YOU · 0:03").assertExists()
+        compose.onNodeWithText("Otto · 0:00").assertExists()
+        compose.onNodeWithText("You · 0:03").assertExists()
         compose.onNodeWithText("The engine light came on.").assertExists()
-        compose.onNodeWithText("OTTO · 1:12").assertExists()
+        compose.onNodeWithText("Otto · 1:12").assertExists()
         compose.onNodeWithText("I see P0420. That is the catalyst.").assertExists()
     }
 
     @Test
     fun aPhotoShowsAsSentWithoutTheImage() {
         show()
-        compose.onNodeWithText("YOU · 0:41").assertExists()
+        compose.onNodeWithText("You · 0:41").assertExists()
         compose.onNodeWithText("Photo sent to Otto").assertExists()
     }
 

@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -47,7 +46,7 @@ fun GarageScreen(
     notificationsOff: Boolean = false,
 ) {
     var deleting by rememberSaveable { mutableStateOf<String?>(null) }
-    val below = Modifier.padding(top = OttoSpace.section)
+    val below = Modifier.padding(top = OttoSpace.apart)
     Column(modifier) {
         TopBar(onBack) {
             Text(stringResource(R.string.garage_title), Modifier.weight(1f), style = OttoTheme.type.title, color = OttoTheme.colors.ink)
@@ -55,30 +54,35 @@ fun GarageScreen(
         }
         LazyColumn(
             modifier = Modifier.weight(1f),
-            contentPadding = PaddingValues(start = OttoSpace.gutter, end = OttoSpace.gutter, bottom = OttoSpace.section),
+            contentPadding = PaddingValues(start = OttoSpace.row, end = OttoSpace.row, bottom = OttoSpace.section),
         ) {
             item {
                 Text(
                     stringResource(R.string.garage_intro),
-                    Modifier.padding(bottom = OttoSpace.gutter),
+                    Modifier.padding(start = OttoSpace.row, end = OttoSpace.row, bottom = OttoSpace.gutter),
                     style = OttoTheme.type.body,
                     color = OttoTheme.colors.muted,
                 )
             }
-            if (callLive) item { Muted(stringResource(R.string.garage_locked_in_call), Modifier.padding(bottom = OttoSpace.gutter)) }
-            items(garage.cars, key = { it.id.value }) { car ->
-                GarageCarRow(
-                    car = car,
-                    selected = garage.selected == SelectedCar.Own(car.id),
-                    onOpen = {
-                        if (!callLive) onSelect(car.id)
-                        onOpen(car.id)
-                    },
-                    onDelete = { deleting = car.id.value },
-                )
+            if (callLive) item { Muted(stringResource(R.string.garage_locked_in_call), Modifier.padding(start = OttoSpace.row, end = OttoSpace.row, bottom = OttoSpace.gutter)) }
+            item {
+                ListBlock {
+                    if (garage.cars.isEmpty()) BlockLine(stringResource(R.string.garage_empty))
+                    garage.cars.forEach { car ->
+                        GarageCarRow(
+                            car = car,
+                            selected = garage.selected == SelectedCar.Own(car.id),
+                            onOpen = {
+                                if (!callLive) onSelect(car.id)
+                                onOpen(car.id)
+                            },
+                            onDelete = { deleting = car.id.value },
+                        )
+                        Rule()
+                    }
+                    AnotherCarRow(selected = garage.selected is SelectedCar.AnotherCar, enabled = !callLive, onPick = onAnotherCar)
+                }
             }
-            if (garage.cars.isEmpty()) item { Section { Muted(stringResource(R.string.garage_empty)) } }
-            item { AnotherCarRow(selected = garage.selected is SelectedCar.AnotherCar, enabled = !callLive, onPick = onAnotherCar) }
             if (link != LinkState.Idle) item { LinkStatus(link, held, onDisconnect, notificationsOff, scanActions.onOpenAppSettings, below) }
             item { ScanPanel(scan, scanActions, below) }
             item { QuietButton(stringResource(R.string.share_debug_log), onShareLog, below) }

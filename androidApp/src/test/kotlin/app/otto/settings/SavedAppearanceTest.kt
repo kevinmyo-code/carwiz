@@ -14,8 +14,8 @@ class SavedAppearanceTest {
     private val prefs = ApplicationProvider.getApplicationContext<Context>().getSharedPreferences("settings-test", Context.MODE_PRIVATE)
 
     @Test
-    fun aNewInstallStartsOnTheNewInstallChoice() {
-        assertEquals(SavedAppearance.NEW_INSTALL, SavedAppearance(prefs).appearance.value)
+    fun aNewInstallStartsOnLight() {
+        assertEquals(Appearance.Light, SavedAppearance(prefs).appearance.value)
     }
 
     @Test
@@ -32,9 +32,9 @@ class SavedAppearanceTest {
     }
 
     @Test
-    fun aSavedValueFromANewerBuildFallsBackToTheNewInstallChoice() {
+    fun aSavedValueFromANewerBuildFallsBackToLight() {
         prefs.edit().putString("appearance", "sepia").commit()
-        assertEquals(SavedAppearance.NEW_INSTALL, SavedAppearance(prefs).appearance.value)
+        assertEquals(Appearance.Light, SavedAppearance(prefs).appearance.value)
     }
 
     @Test

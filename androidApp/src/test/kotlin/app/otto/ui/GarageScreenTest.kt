@@ -88,22 +88,22 @@ class GarageScreenTest {
 
     private fun showLink(link: LinkState, notificationsOff: Boolean = false, held: NearbyAdapter? = link.heldAdapter) {
         show(link, notificationsOff, held)
-        compose.onNode(hasScrollAction()).performScrollToNode(hasText("SCAN"))
+        compose.onNode(hasScrollAction()).performScrollToNode(hasText("Scan"))
     }
 
     @Test
     fun eachCarShowsItsHealthWord() {
         show()
-        compose.onNodeWithText("ALL CLEAR").assertExists()
-        compose.onNodeWithText("ENGINE LIGHT ON").assertExists()
-        compose.onNodeWithText("NOT SCANNED YET").assertExists()
+        compose.onNodeWithText("All clear").assertExists()
+        compose.onNodeWithText("Engine light on").assertExists()
+        compose.onNodeWithText("Not scanned yet").assertExists()
     }
 
     @Test
     fun onlyTheSelectedCarCarriesTheSelectedTag() {
         show()
-        compose.onAllNodesWithText("SELECTED").assertCountEquals(1)
-        compose.onNodeWithContentDescription("Open Daily driver").assert(hasText("SELECTED"))
+        compose.onAllNodesWithText("Selected").assertCountEquals(1)
+        compose.onNodeWithContentDescription("Open Daily driver").assert(hasText("Selected"))
     }
 
     @Test
@@ -123,8 +123,8 @@ class GarageScreenTest {
     fun withAnotherCarPickedOnlyAnotherCarCarriesTheSelectedTag() {
         show(garage = garage.selectAnotherCar())
         compose.onNode(hasScrollAction()).performScrollToNode(hasText("Another car"))
-        compose.onAllNodesWithText("SELECTED").assertCountEquals(1)
-        compose.onNodeWithText("Another car").assert(hasText("SELECTED"))
+        compose.onAllNodesWithText("Selected").assertCountEquals(1)
+        compose.onNodeWithText("Another car").assert(hasText("Selected"))
     }
 
     @Test
@@ -138,7 +138,7 @@ class GarageScreenTest {
         show()
         compose.onNodeWithText("Engine, odometer").assertExists()
         compose.onNodeWithText("Make, model, year, engine, fuel type, odometer").assertExists()
-        compose.onAllNodesWithText("MISSING").assertCountEquals(2)
+        compose.onAllNodesWithText("Missing").assertCountEquals(2)
     }
 
     @Test
@@ -188,7 +188,7 @@ class GarageScreenTest {
     @Test
     fun anOpenLinkShowsWhichAdapterIsConnected() {
         showLink(LinkState.Connected(obdLink))
-        compose.onNodeWithText("ADAPTER").assertExists()
+        compose.onNodeWithText("Adapter").assertExists()
         compose.onNodeWithText("Connected to OBDLink CX").assertExists()
     }
 
@@ -255,7 +255,7 @@ class GarageScreenTest {
     @Test
     fun noAdapterPickedShowsNoLinkLine() {
         showLink(LinkState.Idle)
-        compose.onNodeWithText("ADAPTER").assertDoesNotExist()
+        compose.onNodeWithText("Adapter").assertDoesNotExist()
         compose.onNodeWithText("Connected", substring = true).assertDoesNotExist()
         compose.onNodeWithText("Connecting", substring = true).assertDoesNotExist()
     }

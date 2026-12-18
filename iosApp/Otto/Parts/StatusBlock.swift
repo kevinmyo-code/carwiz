@@ -1,0 +1,94 @@
+import SwiftUI
+
+struct StatusBlock: View {
+    enum Tone {
+        case alert
+        case plain
+    }
+
+    struct Stat: Identifiable {
+        let label: String
+        let value: String
+
+        var id: String { label }
+    }
+
+    let tone: Tone
+    let icon: OttoIcon?
+    let word: String
+    let line: String?
+    var stats: [Stat] = []
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            if let icon {
+                Punched(icon: icon, size: OttoSize.statusIcon)
+                    .padding(.bottom, StatusBlock.iconGap)
+            }
+            OttoText(word, .state, color: ink)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityAddTraits(.isHeader)
+            if let line {
+                OttoText(line, .body, color: ink)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.top, OttoSpace.tight)
+            }
+            if !stats.isEmpty {
+                HStack(alignment: .top, spacing: StatusBlock.statGap) {
+                    ForEach(Array(stats.enumerated()), id: \.element.id) { index, stat in
+                        StatView(stat: stat, ruled: index > 0, ink: ink)
+                    }
+                    Spacer(minLength: 0)
+                }
+                .padding(.top, StatusBlock.statsGap)
+            }
+        }
+        .foregroundStyle(ink)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.vertical, OttoSpace.block)
+        .padding(.horizontal, StatusBlock.sides)
+        .background(fill, in: RoundedRectangle(cornerRadius: OttoRadius.block))
+    }
+
+    private var fill: Color {
+        switch tone {
+        case .alert: OttoColors.alert
+        case .plain: OttoColors.card
+        }
+    }
+
+    private var ink: Color {
+        switch tone {
+        case .alert: OttoColors.onAlert
+        case .plain: OttoColors.ink
+        }
+    }
+
+    static let sides: CGFloat = 22
+    private static let iconGap: CGFloat = 10
+    private static let statsGap: CGFloat = 18
+    private static let statGap: CGFloat = 24
+}
+
+private struct StatView: View {
+    let stat: StatusBlock.Stat
+    let ruled: Bool
+    let ink: Color
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: OttoSpace.lines) {
+            OttoText(stat.label, .small, color: ink)
+            OttoText(stat.value, .subtitle, color: ink)
+        }
+        .fixedSize()
+        .padding(.leading, ruled ? OttoStroke.control + StatView.ruleGap : 0)
+        .overlay(alignment: .leading) {
+            if ruled {
+                Rectangle().fill(ink).frame(width: OttoStroke.control)
+            }
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    private static let ruleGap: CGFloat = 14
+}

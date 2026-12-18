@@ -3,6 +3,10 @@ package app.otto.ui
 import app.otto.garage.SavedCar
 import app.otto.garage.Scan
 import app.otto.model.CarId
+import app.otto.model.Miles
+import app.otto.model.OdometerReading
+import app.otto.model.OdometerReadings
+import app.otto.model.OdometerSource
 import app.otto.model.Vin
 import app.otto.obd.CarOdometer
 import app.otto.obd.CarScan
@@ -40,3 +44,5 @@ fun car(name: String, vararg scans: CarScan) = SavedCar(
     null,
     scans.mapIndexed { index, it -> Scan(Clock.System.now() - (scans.size - index).days, it) },
 )
+
+fun SavedCar.drivenTo(miles: Int) = copy(odometers = OdometerReadings.of(OdometerReading(Miles(miles), Clock.System.now(), OdometerSource.Car)))
