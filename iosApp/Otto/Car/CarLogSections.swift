@@ -74,9 +74,9 @@ enum CarLogWords {
 
     static func done(_ done: LoggedService.Done) -> String {
         switch done {
-        case let .on(day):
-            guard let date = Calendar.current.date(from: day) else {
-                preconditionFailure("no date for \(day)")
+        case let .on(parts):
+            guard let date = Calendar.current.date(from: parts) else {
+                preconditionFailure("no date for \(parts)")
             }
             return day(date)
         case let .about(roughly):
