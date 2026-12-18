@@ -14,6 +14,8 @@ sealed interface TurnEvent {
 
     data object UserPaused : TurnEvent
 
+    data object UserKeptTalking : TurnEvent
+
     data class UserFinished(val reason: TurnEndReason) : TurnEvent
 
     data object BargeIn : TurnEvent

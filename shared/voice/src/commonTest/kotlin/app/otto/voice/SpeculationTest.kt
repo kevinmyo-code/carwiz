@@ -37,7 +37,7 @@ class SpeculationTest {
         assertEquals(listOf(350L), heardAtMs)
         assertEquals(1, model.asked.size)
         assertEquals(
-            listOf(TurnMark.SpeculationStart(0.milliseconds, "any codes on my car".length), TurnMark.SpeculationKept(200.milliseconds)),
+            listOf(TurnMark.SpeculationStart(0.milliseconds, 300.milliseconds, "any codes on my car".length), TurnMark.SpeculationKept(200.milliseconds)),
             marks.marks.filter { it is TurnMark.SpeculationStart || it is TurnMark.SpeculationKept },
         )
     }
@@ -248,7 +248,7 @@ class SpeculationTest {
         val answerer = ModelAndTools(model, FakeCarTools(), KnownIssues(FakeVehicleKnowledge()), FakeMemory(), timer(), unusedConsultant, {}, SaveConfirmations(Random(1)), unusedFeedback, { TimeZone.UTC })
         val speculation = answerer.speculate(this, ModelMessage.UserSaid("any codes"))
         delay(100)
-        speculation.drop()
+        speculation.discard(SpeculationLoss.Unused)
         assertEquals(listOf(TurnMark.SpeculationDiscarded(SpeculationLoss.Unused)), marks.all<TurnMark.SpeculationDiscarded>())
     }
 

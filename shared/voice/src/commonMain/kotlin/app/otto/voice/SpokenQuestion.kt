@@ -4,6 +4,8 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.launch
 
 class SpokenQuestion(private val lines: Transcript, private val timer: TurnTimer) {
     private val shown = mutableListOf<String>()
@@ -18,14 +20,24 @@ class SpokenQuestion(private val lines: Transcript, private val timer: TurnTimer
 
     fun guess(): ModelMessage.UserSaid? = joined(shown).takeIf { it.isNotBlank() }?.let(ModelMessage::UserSaid)
 
-    fun paused(scope: CoroutineScope, finalText: suspend (interimSeen: () -> Boolean) -> String) {
+    fun paused(scope: CoroutineScope, guessed: (ModelMessage.UserSaid) -> Unit, finalText: suspend (interimSeen: () -> Boolean, soFar: (String) -> Unit) -> String) {
         if (shown.isEmpty()) shown += ""
         val part = shown.lastIndex
         finals += scope.async {
+            val late = Channel<String>(Channel.CONFLATED)
+            val following = launch {
+                for (words in late) {
+                    shown[part] = words
+                    lines.userSaying(joined(shown))
+                    guess()?.let(guessed)
+                }
+            }
             val heard = try {
-                Result.success(finalText { shown[part].isNotBlank() })
+                Result.success(finalText({ shown[part].isNotBlank() }) { late.trySend(it) })
             } catch (trouble: VendorTrouble) {
                 lastInterim(part, trouble)
+            } finally {
+                following.cancel()
             }
             shown[part] = heard.getOrDefault("")
             lines.userSaying(joined(shown))

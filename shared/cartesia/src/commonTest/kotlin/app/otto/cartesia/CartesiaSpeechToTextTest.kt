@@ -78,6 +78,26 @@ class CartesiaSpeechToTextTest {
     }
 
     @Test
+    fun theWordsAfterFinalizeArePassedOnBeforeFlushDone() = runTest {
+        val stt = speechToText()
+        stt.send(window(1))
+        runCurrent()
+        val socket = sockets.opened.single()
+        socket.listener.opened()
+        socket.listener.heard(transcript("Any ", final = true))
+        val soFar = mutableListOf<String>()
+
+        val words = async { stt.finishTurn(soFar::add) {} }
+        runCurrent()
+        socket.listener.heard(transcript("codes", final = false))
+        socket.listener.heard(transcript("codes?", final = true))
+        socket.listener.heard("""{"type":"flush_done","request_id":"r"}""")
+
+        assertEquals("Any codes?", words.await())
+        assertEquals(listOf("Any codes", "Any codes?"), soFar)
+    }
+
+    @Test
     fun theNextTurnGetsAFreshSocketOpenedAsTheLastOneFinishes() = runTest {
         val stt = speechToText()
         stt.send(window(1))

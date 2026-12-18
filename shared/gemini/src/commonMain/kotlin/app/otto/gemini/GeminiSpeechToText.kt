@@ -43,7 +43,7 @@ class GeminiSpeechToText(
 
     override fun send(window: AudioWindow) = synchronized(lock) { (usable() ?: open(Socket.Fresh)).hear(window.pcm) }
 
-    override suspend fun finishTurn(steps: (SpeechToTextStep) -> Unit): String {
+    override suspend fun finishTurn(soFar: (String) -> Unit, steps: (SpeechToTextStep) -> Unit): String {
         val finishing = synchronized(lock) {
             val heard = turn?.takeIf { it.heard } ?: return turn?.limitReached?.let { throw it } ?: ""
             turn = null
@@ -52,7 +52,7 @@ class GeminiSpeechToText(
             heard
         }
         return try {
-            finishing.finish(steps)
+            finishing.finish(soFar, steps)
         } finally {
             synchronized(lock) {
                 ending -= finishing

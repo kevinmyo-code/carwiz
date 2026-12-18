@@ -24,6 +24,7 @@ class LiveTurn(
     private var interimSeen = false
     private var interimsAfterEnd = 0
     private var steps: (SpeechToTextStep) -> Unit = {}
+    private var soFar: (String) -> Unit = {}
     private var setUp = false
     private var ending = false
 
@@ -63,9 +64,10 @@ class LiveTurn(
         }
     }
 
-    suspend fun finish(steps: (SpeechToTextStep) -> Unit): String {
+    suspend fun finish(soFar: (String) -> Unit, steps: (SpeechToTextStep) -> Unit): String {
         synchronized(lock) {
             this.steps = steps
+            this.soFar = soFar
             ending = true
             if (setUp && heard) end()
         }
@@ -138,6 +140,8 @@ class LiveTurn(
         } else if (message.complete && (finals.isNotEmpty() || !interimSeen)) {
             val text = tidy(finals.toString())
             if (words.complete(text)) steps(SpeechToTextStep.Final(text.length))
+        } else if (message.final != null || message.interim != null) {
+            tidy("$finals$interim").takeIf { it.isNotEmpty() }?.let(soFar)
         }
     }
 

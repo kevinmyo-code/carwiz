@@ -63,17 +63,17 @@ class EndOfTurnPolicyTest {
     @Test
     fun aClearDoneLandingBeforeTheEarlyMarkEndsAtTheFirstWindowPastIt() {
         val policy = said()
-        assertTrue(firstVerdict(policy, 288, 0.97f).isEmpty())
+        assertTrue(firstVerdict(policy, 192, 0.97f).isEmpty())
         val end = ended(policy, 400)
         assertEquals(TurnEndReason.Early, end.reason)
-        assertEquals(320, end.silenceMs)
+        assertEquals(224, end.silenceMs)
     }
 
     @Test
     fun aClearDoneLandingAfterTheEarlyMarkEndsOnArrival() {
-        val end = assertIs<Action.EndActivity>(firstVerdict(said(), 352, 0.97f).single())
+        val end = assertIs<Action.EndActivity>(firstVerdict(said(), 256, 0.97f).single())
         assertEquals(TurnEndReason.Early, end.reason)
-        assertEquals(352, end.silenceMs)
+        assertEquals(256, end.silenceMs)
     }
 
     @Test
@@ -146,7 +146,7 @@ class EndOfTurnPolicyTest {
     @Test
     fun speechResumingBetweenAClearDoneAndTheEarlyMarkCancelsTheEarlyEnd() {
         val policy = said()
-        assertTrue(firstVerdict(policy, 288, 0.95f).isEmpty())
+        assertTrue(firstVerdict(policy, 192, 0.95f).isEmpty())
         policy.onWindow(speech)
         assertEquals(TurnEndReason.Base, ended(policy, 800).reason)
     }
@@ -220,6 +220,20 @@ class EndOfTurnPolicyTest {
     }
 
     @Test
+    fun speechAfterThePauseMarkIsMarkedAsKeptTalking() {
+        val policy = said()
+        silence(policy, 320)
+        assertEquals(listOf(Action.KeptTalking), policy.onWindow(speech))
+    }
+
+    @Test
+    fun speechAfterAGapShorterThanThePauseMarkIsNotMarked() {
+        val policy = said()
+        silence(policy, 256)
+        assertEquals(emptyList(), policy.onWindow(speech))
+    }
+
+    @Test
     fun speechResumingAfterAPauseLetsTheNextSilenceMarkAnother() {
         val policy = said()
         silence(policy, 400)
@@ -228,11 +242,10 @@ class EndOfTurnPolicyTest {
     }
 
     @Test
-    fun aPauseComesBeforeTheEarlyEndInTheSameWindow() {
+    fun aClearDoneEndsTheTurnBeforeThePauseMark() {
         val policy = said()
-        assertTrue(firstVerdict(policy, 224, 0.97f).isEmpty())
-        val actions = silence(policy, 400)
-        assertEquals(listOf(Action.Paused(320), Action.EndActivity(TurnEndReason.Early, 320)), actions)
+        assertTrue(firstVerdict(policy, 192, 0.97f).isEmpty())
+        assertEquals(listOf(Action.EndActivity(TurnEndReason.Early, 224)), silence(policy, 400))
     }
 
     @Test

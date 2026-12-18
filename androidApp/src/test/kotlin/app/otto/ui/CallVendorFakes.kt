@@ -43,7 +43,7 @@ private class HeardNothing : SpeechToText {
 
     override fun send(window: AudioWindow) = Unit
 
-    override suspend fun finishTurn(steps: (SpeechToTextStep) -> Unit) = ""
+    override suspend fun finishTurn(soFar: (String) -> Unit, steps: (SpeechToTextStep) -> Unit) = ""
 
     override fun close() = Unit
 }
