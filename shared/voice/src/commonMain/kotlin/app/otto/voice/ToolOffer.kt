@@ -1,0 +1,27 @@
+package app.otto.voice
+
+object ToolOffer {
+    fun of(state: BriefState, conversation: List<ModelMessage>): List<OttoTool> {
+        val called = conversation.filterIsInstance<ModelMessage.ToolCalled>().map { it.call.name }.toSet()
+        return OttoTool.entries.filter { offered(it, state) || it.toolName in called }
+    }
+
+    private fun offered(tool: OttoTool, state: BriefState): Boolean = when (tool) {
+        OttoTool.ConnectAdapter -> state.adapter !is AdapterSeen.ConnectedNow || state.car is CarSnapshot.Guest
+        OttoTool.FindObdPort -> state.adapter !is AdapterSeen.ConnectedNow
+        OttoTool.UseGarageCar -> state.car is CarSnapshot.Guest
+        OttoTool.SummarizeLiveData,
+        OttoTool.SaveCarDetails,
+        OttoTool.LogService,
+        OttoTool.ReadFreezeFrame,
+        OttoTool.ReadMonitorTests,
+        OttoTool.LookUpKnownIssues,
+        OttoTool.Consult,
+        OttoTool.SendFeedback,
+        OttoTool.WatchDrive,
+        OttoTool.UseAnotherCar,
+        OttoTool.ClearCodes,
+        OttoTool.CodePlaybook,
+        -> true
+    }
+}
