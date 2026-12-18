@@ -92,8 +92,8 @@ private struct BrainOption: Identifiable {
     var id: String { brain.saved }
 
     static let all = [
-        BrainOption(brain: DirectBrain.geminionvertex, name: "Gemini on Vertex", about: "Gemini 3.5 Flash Lite on Google Vertex AI"),
         BrainOption(brain: DirectBrain.gemmaonbedrock, name: "Gemma on Bedrock", about: "Gemma 4 31B on Amazon Bedrock"),
+        BrainOption(brain: DirectBrain.geminionvertex, name: "Gemini on Vertex", about: "Gemini 3.5 Flash Lite on Google Vertex AI"),
     ]
 }
 

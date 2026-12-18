@@ -14,18 +14,18 @@ class SavedDirectVoiceTest {
     private val prefs = ApplicationProvider.getApplicationContext<Context>().getSharedPreferences("settings-test", Context.MODE_PRIVATE)
 
     @Test
-    fun aNewInstallUsesTheRelayAndWouldPickGeminiOnVertex() {
+    fun aNewInstallUsesTheRelayAndWouldPickGemmaOnBedrock() {
         val saved = SavedDirectVoice(prefs)
         assertNull(saved.brainIfOn())
-        assertEquals(DirectBrain.GeminiOnVertex, saved.brain.value)
+        assertEquals(DirectBrain.GemmaOnBedrock, saved.brain.value)
     }
 
     @Test
     fun thePickedBrainSurvivesARestartAndRunsOnlyWhileTheSwitchIsOn() {
-        SavedDirectVoice(prefs).choose(DirectBrain.GemmaOnBedrock)
+        SavedDirectVoice(prefs).choose(DirectBrain.GeminiOnVertex)
         val restarted = SavedDirectVoice(prefs)
         assertNull(restarted.brainIfOn())
         restarted.choose(true)
-        assertEquals(DirectBrain.GemmaOnBedrock, SavedDirectVoice(prefs).brainIfOn())
+        assertEquals(DirectBrain.GeminiOnVertex, SavedDirectVoice(prefs).brainIfOn())
     }
 }

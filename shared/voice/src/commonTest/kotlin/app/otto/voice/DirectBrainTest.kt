@@ -10,8 +10,8 @@ class DirectBrainTest {
     }
 
     @Test
-    fun aNewInstallOrAnUnknownSavedBrainIsGeminiOnVertex() {
-        assertEquals(DirectBrain.GeminiOnVertex, DirectBrain.ofSaved(null))
-        assertEquals(DirectBrain.GeminiOnVertex, DirectBrain.ofSaved("llama"))
+    fun aNewInstallOrAnUnknownSavedBrainIsGemmaOnBedrock() {
+        assertEquals(DirectBrain.GemmaOnBedrock, DirectBrain.ofSaved(null))
+        assertEquals(DirectBrain.GemmaOnBedrock, DirectBrain.ofSaved("llama"))
     }
 }
