@@ -154,7 +154,7 @@ class CartesiaTextToSpeechTest {
     }
 
     @Test
-    fun writtenPiecesGoToOneContextAsTheyComeAndAnEmptyLastPieceClosesIt() = runTest {
+    fun writtenPiecesGoToOneContextTheFirstUnbufferedAndAnEmptyLastPieceClosesIt() = runTest {
         val pieces = Channel<String>(Channel.UNLIMITED)
         val writer = checkNotNull(tts.writing)
         val audio = async { writer.speak(pieces.consumeAsFlow(), Tone.Advisor).toList() }
@@ -170,7 +170,10 @@ class CartesiaTextToSpeechTest {
         assertEquals(listOf("Your car ", "has one code.", ""), sentTexts.map { it.getValue("transcript").jsonPrimitive.content })
         assertEquals(listOf("true", "true", "false"), sentTexts.map { it.getValue("continue").jsonPrimitive.content })
         assertEquals(setOf("otto-0"), sentTexts.map { it.getValue("context_id").jsonPrimitive.content }.toSet())
-        assertEquals(setOf("${SonicWire.WRITING_BUFFER_MS}"), sentTexts.map { it.getValue("max_buffer_delay_ms").jsonPrimitive.content }.toSet())
+        assertEquals(
+            listOf("${SonicWire.FIRST_PIECE_BUFFER_MS}", "${SonicWire.WRITING_BUFFER_MS}", "${SonicWire.WRITING_BUFFER_MS}"),
+            sentTexts.map { it.getValue("max_buffer_delay_ms").jsonPrimitive.content },
+        )
         listener.heard(chunk("otto-0", 2, 0))
         listener.heard(done("otto-0"))
         assertEquals(listOf(listOf<Short>(1), listOf<Short>(2)), audio.await().map { it.pcm.toList() })

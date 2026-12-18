@@ -367,13 +367,13 @@ class SentenceSpeechTest {
         val speaker = FakeSpeaker(clock)
         val speech = SentenceSpeech(writer, speaker, ClipPicker(FakeClipLibrary(), Random(1)), TurnTimer(testScheduler.timeSource, marks))
         val reply = flow {
-            emit(ReplyText("Your car ", Tone.Advisor))
+            emit(ReplyText("Your car has one ", Tone.Advisor))
             delay(400)
-            emit(ReplyText("has one code. It is P0420.", Tone.Advisor))
+            emit(ReplyText("code. It is P0420.", Tone.Advisor))
         }
         speech.speak(reply, asker = TurnAsker.Drive) {}
         assertEquals(100L, speaker.played.first().atMs)
-        assertEquals(listOf(listOf(0L to "Your car ", 400L to "has one code.")), writer.written)
+        assertEquals(listOf(listOf(0L to "Your car has one ", 400L to "code.")), writer.written)
         assertEquals(listOf("It is P0420."), tts.spoken)
     }
 

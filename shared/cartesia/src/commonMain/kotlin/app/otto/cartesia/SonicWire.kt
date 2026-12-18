@@ -33,11 +33,13 @@ object SonicWire {
     const val MODEL = "sonic-3.6"
     private val IGNORED = setOf("timestamps", "phoneme_timestamps", "flush_done")
 
+    const val FIRST_PIECE_BUFFER_MS = 0
     const val WRITING_BUFFER_MS = 200
 
     fun generation(context: String, sentence: String, tone: Tone): String = request(context, sentence, tone, more = false, bufferMs = null)
 
-    fun written(context: String, piece: String, tone: Tone, more: Boolean): String = request(context, piece, tone, more, WRITING_BUFFER_MS)
+    fun written(context: String, piece: String, tone: Tone, more: Boolean, first: Boolean): String =
+        request(context, piece, tone, more, if (first) FIRST_PIECE_BUFFER_MS else WRITING_BUFFER_MS)
 
     private fun request(context: String, sentence: String, tone: Tone, more: Boolean, bufferMs: Int?): String = buildJsonObject {
         val voice = SonicVoice.of(tone)
