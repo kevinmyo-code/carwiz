@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.lazy.LazyColumn
@@ -11,7 +12,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -43,22 +43,15 @@ fun TranscriptScreen(
     var asking by rememberSaveable { mutableStateOf(false) }
     Column(modifier) {
         TopBar(onBack) {
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(OttoSpace.lines)) {
-                Text(
-                    call.car?.let { stringResource(R.string.transcript_title, it) } ?: stringResource(R.string.transcript_title_no_car),
-                    style = OttoTheme.type.title,
-                    color = OttoTheme.colors.ink,
-                )
-                Text(
-                    listOf(callStart(call.started), callLength(call.length)).joinToString(PARTS_APART),
-                    style = OttoTheme.type.small,
-                    color = OttoTheme.colors.muted,
-                )
-            }
+            Spacer(Modifier.weight(1f))
             IconButton(onClick = { asking = true }) {
-                Icon(OttoIcons.Delete, contentDescription = stringResource(R.string.delete_call), tint = OttoTheme.colors.muted)
+                Icon(OttoIcons.Delete, contentDescription = stringResource(R.string.delete_call), tint = OttoTheme.colors.ink)
             }
         }
+        ScreenTitle(
+            call.car?.let { stringResource(R.string.transcript_title, it) } ?: stringResource(R.string.transcript_title_no_car),
+            line = listOf(callStart(call.started), callLength(call.length)).joinToString(PARTS_APART),
+        )
         LazyColumn(
             modifier = Modifier.fillMaxWidth().weight(1f).fadeOlderLines(list),
             state = list,

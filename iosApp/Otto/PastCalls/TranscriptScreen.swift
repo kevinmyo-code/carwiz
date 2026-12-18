@@ -14,19 +14,15 @@ struct TranscriptScreen: View {
         ZStack(alignment: .bottom) {
             VStack(spacing: 0) {
                 TopBar(onBack: onBack) {
-                    VStack(alignment: .leading, spacing: OttoSpace.lines) {
-                        OttoText(call.title, .title)
-                            .accessibilityAddTraits(.isHeader)
-                        OttoText(call.timeLine, .label, color: OttoColors.muted)
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                    Spacer(minLength: 0)
                     Button { asking = true } label: {
                         Punched(icon: .delete)
-                            .foregroundStyle(OttoColors.muted)
+                            .foregroundStyle(OttoColors.ink)
                             .frame(width: OttoSize.touch, height: OttoSize.touch)
                     }
                     .accessibilityLabel("Delete this call")
                 }
+                ScreenTitle(call.title, line: call.timeLine)
                 PastTranscript(lines: call.lines)
                 CallPill(callLive: callLive, about: nil, action: onCall)
             }

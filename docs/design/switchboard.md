@@ -21,7 +21,7 @@ The tokens, the fonts, and the components of sections 2 and 3 are built on both 
 | Car | Switchboard | Switchboard |
 | Maintenance and the logbook screens | Not built | Not built |
 | Garage, First run, Add car, and Car details | Cluster layout | Cluster layout |
-| Past calls, Transcript, Settings, and What Otto remembers | Cluster layout | Cluster layout |
+| Past calls, Transcript, Settings, and What Otto remembers | Switchboard | Switchboard |
 
 The Car screen keeps two blocks that the Car list below leaves out, Last scan readings and About this car, under the Maintenance block. Its Maintenance block shows the log slice of #154, because service intervals are not built. The Maintenance screen and the logbook screens of CP3 wait for intervals.
 
@@ -388,6 +388,7 @@ The wordmark, `docs/design/brand/wordmark.svg`, spells OTTO in drawn letters on 
 | Component | Size | Shape | Colour | Type | States |
 | --- | --- | --- | --- | --- | --- |
 | Block | The screen width less 12 dp on each side. 20 dp padding. 10 dp to the next block. | 28 dp, no edge | `card` on `page` | A head, when the block has one: a `label` in `muted` at the left and a `small` note in `muted` at the right, 4 dp above the first row | Rows inside are split by a 1 dp `quiet` rule. A block that opens one thing is one target. |
+| Screen title | Under the top bar, 24 dp from each screen edge, 10 dp above the first block. An optional line 2 dp under the title. | none | `ink` on `page`. The line is `muted`. | `title`, the line in `small` | It wraps and never shrinks. It is a heading. The top bar above it holds only the back button and any action icons. `ScreenTitle` on both apps. |
 | Status block | A block with 20 dp padding, 22 dp at the sides. A 30 dp icon, the word 10 dp below, a line 4 dp below, and the stats 18 dp below. | 28 dp, no edge | `alert` with `onAlert` content when the car or its maintenance needs attention. Otherwise `card` with `ink` content. | The word in `state`. The line in `body`. A stat is a `small` label over a `subtitle` value. | Up to three stats in one row, from the left, 24 dp apart. Each stat after the first has 14 dp of left padding and a 1.5 dp rule on its left, in the content colour. A stat with no value is left out. |
 | Tile | 16 dp padding above, 18 dp at the sides and below. Two tiles share a row, 10 dp apart. One tile takes the whole row. | 24 dp, no edge | `card` | A `small` label in `muted`, the value 6 dp below, and a line 2 dp below in `small` | A tile opens the screen that holds its value. A tile with no value is left out. |
 | Chip | 24 dp high, 10 dp side padding | Pill, no edge | Overdue is `warning` with `onWarning`. Due, Stored, and Permanent are `alert` with `onAlert`. Soon and Pending are `sunk` with `ink`. Selected is `ink` with `onInk`. | `label` | Not a control. Permanent has no screen in the prototype. |
@@ -459,7 +460,7 @@ The spec gives no copy for these, so the build adds its own. Each one is a propo
 
 - "Your data" in Settings gains two controls above "Delete my data".
   - A switch row "Remember between calls" (`remember_calls`) with the `muted` line "Otto keeps short notes from your calls on this phone and uses them in your next calls." (`remember_calls_about`). It is on for a new install, as the plan says.
-  - A "What Otto remembers" tonal button (`memory_open`). It opens the screen.
+  - A "What Otto remembers" list row (`memory_open`) with a chevron, between two rules. It opens the screen. The prototype that Kevin picked on 2026-12-18 showed a list row in place of the tonal button.
 - The screen's title is "What Otto remembers". Back goes to Settings.
 - The list has a `label` heading for each group, in this order: "About you" (`memory_about_you`), one group for each car under the car's name, "Call notes" (`memory_call_notes`), and "Notes not taken" (`memory_not_taken`). A car that is no longer in the garage is headed "A car no longer in your garage" (`memory_other_car`).
 - Each fact, issue, or note is a row with a 1 dp `quiet` divider, an optional `label` line in `muted`, the text in `lead` and `ink`, and a delete icon button at the right. The icon's description is "Forget" and the item's text (`memory_forget_item`).
@@ -485,7 +486,7 @@ The spec gives no copy for these, so the build adds its own. Each one is a propo
 | Garage | Built | The cars and the adapter. See the Garage list below. | The title | Back to Home. A car block selects the car and goes to Car. The Another car block selects another car and goes to Home. Add car to Add car, found by scan. Marker to Car details form. |
 | Car | Built | The car's status block, its codes, maintenance, and scan. See the Car list below. | The health word in the status block, such as "Engine light on", "All clear", or "Not scanned yet" | Back to Home. Switch to Garage. Call pill to Call. Marker to Car details form. Maintenance row to Maintenance. |
 | Call | Built | See the call table below. | The state word | Back arrow and App key to Home. The call keeps running. Hang up ends the call, goes to Home, and shows the toast "Call saved to Past calls". |
-| Past calls | Built | Title. One block with a row for each call. A row has the time in `heading`, the car and the length in `small` and `muted` at the right, and a two-line gist in `body`. A "Delete all calls" tonal button sits under the block. | The title | Back to Settings. A row to Transcript. |
+| Past calls | Built | Title. One block with a row for each call. A row has the time in `heading`, the car and the length in `small` and `muted` at the right, and a two-line gist in `body`. A "Delete all calls" tonal button sits under the block. A row has no chevron, and the whole row opens the call. When the car and the length do not fit beside the time, they wrap under it. | The title | Back to Settings. A row to Transcript. |
 | Transcript | Built | Title "Call about" and the car's name, with time and length in `small` and `muted`. Lines in time order, as chat bubbles. See the Chat line component. The foot holds the call pill. | The title | Back to Past calls. Call pill to Call. |
 | Settings | Built | Title "Settings". A block with the Past calls row and the last call, then an Appearance block with three setting option rows. See section 5. Each later section is a block with its head. | The title | Back to Home. Past calls row to Past calls. |
 | What Otto remembers | Built | Title. What memory holds, grouped by you, each car, and call notes, with a forget icon on each row and Forget everything at the foot. See [What Otto remembers](#what-otto-remembers-196-memory-step-2). | The title | Back to Settings. |

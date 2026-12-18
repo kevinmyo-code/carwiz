@@ -15,7 +15,10 @@ struct MemoryScreen: View {
     var body: some View {
         ZStack(alignment: .bottom) {
             VStack(spacing: 0) {
-                TopBar(title: "What Otto remembers", onBack: onBack)
+                TopBar(onBack: onBack) {
+                    Spacer(minLength: 0)
+                }
+                ScreenTitle("What Otto remembers")
                 ScrollView {
                     VStack(alignment: .leading, spacing: OttoSpace.apart) {
                         if !shown.remembers {
