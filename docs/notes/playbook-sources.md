@@ -1146,3 +1146,77 @@ Sources: https://repairpal.com/OBD-II-Code-P0507, https://repairpal.com/OBD-II-C
 - The AN P0505 and AN P0507 lists mix circuit and performance causes. The P0505 playbook ranks by KBB's "very common" and SAM's order instead.
 - No fetched page gives a P0506 or a P0509 cost of its own.
 - P0508 and P0509 are worded as circuit faults. YM describes them as the engine computer failing to correct the idle, so a car may set them with a sound circuit.
+
+## Knock sensor codes
+
+Fetched on 2026-12-18. These codes cover knock sensor A, P0325 to P0329, and knock sensor B, P0330 to P0334. The SAE table in `shared/obd/dtc/sae-generic-codes.csv` names them "Knock/Combustion Vibration Sensor A" and "Sensor B". The code pages call sensor A "knock sensor 1, bank 1 or single sensor" and sensor B "knock sensor 2, bank 2". The control system error, P0324, and sensor C, P032A to P032E, are not covered yet. No make-specific variants are included. Cause order follows the sources' page order, with "most common" or "top cause" only where a page says so.
+
+More short names:
+
+- ED = Edmunds code page, `https://edmunds.com/obd-dtc/<code>.html`
+- YMS = YourMechanic knock sensor replacement service page, `https://www.yourmechanic.com/services/knock-sensor-replacement`
+
+### AP. Sensor A and sensor B share each playbook
+
+The pages for sensor A and sensor B list the same causes, costs and steps. The code's SAE meaning already names the sensor, so one playbook covers both sensors for each kind of fault. The circuit, low, high and intermittent codes, P0325, P0327 to P0329, P0330 and P0332 to P0334, share one playbook. The range or performance codes, P0326 and P0331, share the other. The range codes have their own playbook because YM P0331 says the code sets when the engine computer finds a knock that is "abnormally loud". KBB P0330 says of the circuit codes, "this isn't informing you that there are knocks occurring". IDX P0332 says the circuit code reports a circuit fault, not active knock.
+
+### AQ. P0325, P0327 to P0329, P0330 and P0332 to P0334 knock sensor circuit
+
+Causes, ranked:
+
+1. A failed knock sensor. MB P0325 calls the sensor "the top cause of the fault". IDX P0332 lists it first among its "top causes". AN P0325, YM P0333, YM P0334 and AN P0332 list it first.
+2. Wiring and the connector (all fetched pages). IDX P0332 lists a corroded or damaged harness and moisture in the sensor cavity among its top causes. SAM P0325 lists moisture, and says it has seen harnesses chewed by rodents "many times".
+3. A sensor that is loose or overtightened. IDX P0332 says to "torque it to the manufacturer's figure, since a loose or over-torqued sensor can set the code on its own". YM P0329 lists a loose sensor. SAM P0325 says to tighten the bolt to the specified torque.
+4. An engine that runs lean or hot, or an EGR fault. AN P0325 lists the cooling system and an "imbalanced supply of air and fuel". KBB P0330 lists a lean engine and the cooling system. YM P0332 and AN P0332 list a lean mixture, the cooling system and the EGR system. The playbook marks this cause "less often", because the circuit pages put the sensor and wiring first.
+5. The engine computer. MB P0325 calls it "less likely". AN P0325 calls it "a very unlikely cause".
+
+YM P0328 and YM P0329 also list wrong-octane fuel and low fuel pressure. YM P0329 lists internal engine faults first. The playbook keeps real knock in the range playbook, section AR, where the pages tie it to the code.
+
+Drivability: YM P0325 says the code "is generally not a serious code" and that the engine computer "will retard timing to prevent damage in case the engine was knocking". AN P0325 lists acceleration lag and says the engine computer may enter safe mode. MB P0325 rates the code low. KBB P0330 says you can "often drive for a short period of time". ED P0325 says driving is "possible but not recommended".
+
+First steps: check for other codes, clear the code and road test, inspect the wiring and connector, then test the sensor's resistance or voltage against the service manual (YM P0325, AN P0325, ED P0327, IDX P0332). YM P0333 calls replacing a sensor that is not faulty "the most common mistake". YM P0326 and YM P0332 warn against it too.
+
+### AR. P0326 and P0331 knock sensor range or performance
+
+Causes, ranked:
+
+1. A failed knock sensor. RP P0326 lists it first. YM P0326 and YM P0331 list it.
+2. Wiring and the connector, including an unplugged or wet connector. YM P0326 lists damaged wiring first and an unplugged connector third. YM P0331 lists the connector, an open circuit, a short and moisture.
+3. Real knock. YM P0331 lists "using the incorrect fuel octane" first, and lists "cleaning out carbon deposits in the engine's cylinders" as a repair. AN P0325 says a knock "could also be due to regular fuel instead of premium fuel". YM P0328 lists wrong-octane fuel, a lean mixture and overheating. YM P0329 says "Oftentimes, this code will set if the improper octane of fuel is used." ED P0325 says to check for "excessive carbon deposits or faulty timing". IDX P0332 lists the wrong fuel grade, a lean mixture, overheating and EGR faults as causes of detonation.
+4. A knock from inside the engine. YM P0331 says a deep knock may mean worn rod bearings. YM P0329 lists damaged valves and worn crank bearings.
+5. The engine computer. YM P0331 calls it rare.
+
+The playbook ranks the sensor and wiring first, as RP P0326 and YM P0326 do. YM P0331 alone ranks octane first. The fix starts with listening for a knock, as YM P0331 and YM P0328 say to do. YM P0326 says "Do not just replace the knock sensor."
+
+### AS. Cost
+
+| Item | Range | Source |
+| --- | --- | --- |
+| Knock sensor replacement | 417 to 589 (labor 291 to 427, parts 126 to 161) | RPE, updated 2026-09-03 |
+| Knock sensor replacement | 250 to 450 | MB P0325 |
+| Knock sensor replacement | 300 to 400 (AN P0325), 285 to 400 (AN P0332) | AN |
+| Wiring or connector repair | 50 to 550 | MB P0325 |
+| Knock sensor harness or connector | 15 to 70 | AN P0325, AN P0332 |
+| Temperature sensor | 400 to 450 (AN P0325), 400 to 500 (AN P0332) | AN |
+| EGR valve | 135 to 520 | AN P0332 |
+| PCM update or replacement | 250 to 2,500 (MB P0325), 800 to 1,500 (AN P0332) | MB, AN |
+| Diagnosis | 154.99 to 164.99, with a 50 credit | YM |
+
+Settled range for both playbooks: 50 to 600, from a wiring repair (MB) to a sensor replacement (RPE, rounded up). An engine computer, a cooling or EGR repair, or internal engine work costs more and sits outside the range.
+
+Intake manifold: SAM P0325 says the sensor is often under the intake manifold, and on V6 and V8 engines sits in the valley between the banks. YMS says the job may need the intake manifold removed when the service manual calls for it. IDX P0332 says GM LS-series V8s need the intake manifold removed, which is "several hours of work". No fetched page gives a cost for the manifold removal, so the fix names the extra labor and the range does not change.
+
+### AT. Why these codes have no live test
+
+Generic service 01 has no PID for the knock sensor's signal or for the knock retard. The CSS Electronics PID table lists none. PID 0x0E, timing advance, moves with rpm, load and coolant temperature, so a low reading at about one sample a second does not show that the knock sensor or its circuit failed. AN P0332 lists a basic knock sensor test that monitors the ignition timing, and YM P0325 checks the sensor with a scan tool while the engine is revved. Both are shop tests with the maker's data. The reasons that the app does not use timing advance are inferred, not sourced.
+
+Sources: https://repairpal.com/OBD-II-Code-P0326, https://repairpal.com/estimator/knock-sensor-replacement-cost, https://www.autonationmobileservice.com/estimates/trouble-codes/p0325/, https://www.autonationmobileservice.com/i/estimates/trouble-codes/p0332, https://www.yourmechanic.com/article/p0325-obd-ii-trouble-code-knock-sensor-malfunction-sensor-1-bank-1-by-spencer-clayton, https://www.yourmechanic.com/article/p0326-obd-ii-trouble-code-knock-sensor-range-performance-bank-1-or-single-sensor-by-andrew-quinn, https://www.yourmechanic.com/article/p0328-obd-ii-trouble-code-knock-sensor-1-circuit-high-input-by-spencer-clayton, https://www.yourmechanic.com/article/p0329-obd-ii-trouble-code-knock-sensor-1-circuit-input-intermittent-bank-1-or-single-sensor-by-blake-griffin, https://www.yourmechanic.com/article/p0331-obd-ii-trouble-code-knock-sensor-2-circuit-range-performance-bank-2-by-valerie-johnston, https://www.yourmechanic.com/article/p0332-obd-ii-trouble-code-knock-sensor-2-circuit-low-input-bank-2-by-valerie-johnston, https://www.yourmechanic.com/article/diagnostic-trouble-code-dtc-p0333-knock-sensor-2-circuit-high-input-bank-2-by-valerie-johnston, https://www.yourmechanic.com/article/p0334-obd-ii-trouble-code-knock-sensor-2-circuit-input-intermittent-bank-2-by-valerie-johnston, https://www.yourmechanic.com/services/knock-sensor-replacement, https://www.kbb.com/obd-ii/p0330/, https://www.identifix.com/blogs/p0332-code-causes-diagnosis-and-quick-solutions/, https://samarins.com/diagnose/p0325.html, https://mechanicbase.com/trouble-code/p0325/, https://edmunds.com/obd-dtc/p0325.html, https://edmunds.com/obd-dtc/p0327.html, https://www.csselectronics.com/pages/obd2-pid-table-on-board-diagnostics-j1979
+
+### Uncertain for knock sensor codes
+
+- No page was fetched for P0330 with causes. AN's P0330 page held only links. P0330 follows KBB P0330, which covers the sensor B codes as a group.
+- RP pages for P0325 and P0327 had no causes or costs.
+- The circuit pages disagree on whether a lean or hot engine belongs in the list. AN P0325, KBB P0330, YM P0328, YM P0332 and AN P0332 list it. YM P0325, YM P0333, YM P0334, MB P0325 and IDX P0332 list only the sensor, its circuit and the engine computer.
+- YM P0328 and YM P0329 list wrong-octane fuel for a circuit high and an intermittent code. The circuit playbook leaves fuel out and names a lean or hot engine instead. Real knock sits in the range playbook.
+- The RPE average does not say whether it includes cars that need the intake manifold removed.
+- The SAE table names sensors A and B, not banks. The code pages tie sensor B to bank 2. The playbooks do not name a bank.
