@@ -120,4 +120,84 @@ internal val BULLETIN_VARIANTS = listOf(
             "under the car, so the original converter is a known weak point. That warranty has long ended.",
         Bulletin("Chrysler", null, 10018993),
     ),
+    PlaybookVariant(
+        listOf(CarMatch("Ford", setOf("F-150"), 2011..2012, liters = 3.5, fuel = Fuel.Gasoline)),
+        codes("P0304", "P0305", "P0306", "P0430"),
+        "On 2011-2012 F-150s with the 3.5L EcoBoost, water that condenses in the charge air cooler on a long humid highway drive " +
+            "can be pulled into the engine under hard acceleration, causing a stumble or misfire. Ford's fix is a revised air " +
+            "deflector on the cooler and new engine software, plus the left converter when P0430 is also set. Ask whether it " +
+            "happened at full throttle after a damp highway drive.",
+        Bulletin("Ford", "TSB 13-8-1", null),
+    ),
+    PlaybookVariant(
+        listOf(CarMatch("Ford", setOf("F-150"), 2019..2019, liters = 3.5, fuel = Fuel.Gasoline)),
+        codes("P0300", "P0301", "P0302", "P0303", "P0304", "P0305", "P0306"),
+        "On 2019 F-150 Limited trucks with the high output 3.5L EcoBoost built on or before June 1, 2019, Ford traced misfire " +
+            "and lost power to a muffler built wrong inside. A dealer replaces the muffler. It covers the Limited only.",
+        Bulletin("Ford", "TSB 19-2286", 10165706),
+    ),
+    PlaybookVariant(
+        listOf(CarMatch("Ford", setOf("F-150"), 2016..2017, liters = 2.7)),
+        codes("P0300", "P0301", "P0302", "P0303", "P0304", "P0305", "P0306"),
+        "On 2016-2017 F-150s with the 2.7L EcoBoost built from April 1, 2016 to January 1, 2017, Ford traced a rough idle and " +
+            "misfire, with oil use over a quart in 3,000 miles and sometimes blue smoke after a hot restart, to the cylinder head " +
+            "valve guides. A dealer replaces the cylinder heads. Ask how much oil it uses.",
+        Bulletin("Ford", "TSB 19-2384", 10169890),
+    ),
+    PlaybookVariant(
+        listOf(CarMatch("Mitsubishi", setOf("Outlander"), 2007..2008)),
+        codes("P0300", "P0301", "P0302", "P0303", "P0304", "P0305", "P0306"),
+        "For 2007-2008 Outlanders, Mitsubishi issued engine computer software for these misfire codes and a rough idle. Ask a " +
+            "dealer whether the car has it before replacing ignition parts.",
+        Bulletin("Mitsubishi", null, 10024797),
+    ),
+    PlaybookVariant(
+        listOf(
+            CarMatch("Mitsubishi", setOf("Outlander"), 2013..2013, liters = 2.4),
+            CarMatch("Mitsubishi", setOf("Lancer", "Lancer Sportback"), 2011..2011, liters = 2.0),
+            CarMatch("Mitsubishi", setOf("Lancer", "Lancer Sportback"), 2013..2013),
+            CarMatch("Mitsubishi", setOf("Outlander Sport"), 2011..2011, liters = 2.0),
+            CarMatch("Mitsubishi", setOf("Outlander Sport"), 2013..2013, liters = 2.0),
+        ),
+        codes("P0300"),
+        "On some 2011 and 2013 Lancers and Outlander Sports and 2013 Outlanders, Mitsubishi found P0300 can come on falsely: " +
+            "from shaking during a rough clutch start when cold, a CVT downshift at high rpm, or a misfire limit set too tight. " +
+            "A dealer reprograms the engine computer. On 2.4L cars it covers federal emissions cars only.",
+        Bulletin("Mitsubishi", "TSB-13-13-001REV", 10172186),
+    ),
+    PlaybookVariant(
+        listOf(CarMatch("Ford", setOf("F-150"), 2015..2020, liters = 2.7)),
+        codes("P0128"),
+        "On 2015-2020 F-150s with the 2.7L EcoBoost, Ford traced P0128, often with other coolant temperature codes, to the " +
+            "coolant temperature sensor or the knock sensor wiring. A dealer replaces both sensors.",
+        Bulletin("Ford", null, 10177705),
+    ),
+    PlaybookVariant(
+        listOf(CarMatch("Mazda", setOf("MX-5", "MX-5 Miata", "Miata"), 2006..2007)),
+        codes("P0455"),
+        "On 2006-2007 MX-5s, Mazda found the fuel cap can seal poorly against the filler pipe and set P0455. Check the cap and " +
+            "the filler neck lip.",
+        Bulletin("Mazda", null, 10032546),
+    ),
+    PlaybookVariant(
+        listOf(CarMatch("Mazda", setOf("MX-5", "MX-5 Miata", "Miata"), 2006..2015)),
+        codes("P0441", "P0442", "P0455", "P0456"),
+        "For 2006-2015 MX-5s, Mazda's leak hunt starts at the fuel cap, which often was not closed right after refueling, and " +
+            "can even set P0441. Mazda says not to touch the cap before a shop tests it, so the leak can be found.",
+        Bulletin("Mazda", null, 10129576),
+    ),
+    PlaybookVariant(
+        listOf(CarMatch("Acura", setOf("TSX"), 2011..2013), CarMatch("Acura", setOf("ILX"), 2013..2013)),
+        codes("P0455", "P0456"),
+        "On 2011-2013 TSXs and the 2013 ILX, Acura found the fuel cap gasket grips too hard to seal, so the cap feels loose or " +
+            "sticky when tightened. The fix is a new cap.",
+        Bulletin("Acura", null, 10118837),
+    ),
+    PlaybookVariant(
+        listOf(CarMatch("Jeep", setOf("Cherokee"), 1999..1999)),
+        codes("P0443"),
+        "On 1999 Cherokees, Chrysler found electrical noise through the ignition switch can set P0443, the EVAP purge solenoid " +
+            "circuit, without a bad solenoid.",
+        Bulletin("Chrysler", null, 603111),
+    ),
 )
