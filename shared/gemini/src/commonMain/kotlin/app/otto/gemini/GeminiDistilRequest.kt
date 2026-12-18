@@ -27,7 +27,7 @@ object GeminiDistilRequest {
     val INSTRUCTIONS = """
         You read one phone call between a driver and Otto, a voice mechanic for their car. You decide what Otto should remember for the driver's next calls.
         Keep only car topics: symptoms, warning lights, repairs, maintenance, how and where the driver uses the car, and their plans for the car. Leave out everything else, such as health, family, work, money, and opinions.
-        Never keep a name, a phone number, an email or street address, a VIN, a plate, or an adapter address in a change.
+        Never keep a name, a phone number, an email or street address, a VIN, a plate, or an adapter address in a change or in the note.
         Keep only what the user said. Otto's lines are context. Never keep something only Otto said.
         Answer with JSON. "note" is one line on what the call was about. "changes" holds at most ${MemoryGate.MOST_CHANGES} changes, each one of these:
         - "learn" a new memory, with "kind" user for a fact about the driver, car for a fact about this car, or issue for an open problem with this car, and "text".
