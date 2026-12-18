@@ -89,7 +89,7 @@ struct RootView: View {
         } else if let fixed = screenshot.flatMap({ MemoryShown.screenshots[$0] }) {
             MemoryScreen(shown: fixed, onForget: { _ in }, onForgetEverything: {}, onUndo: { _ in }, onUndoGone: { _ in }, onBack: {})
         } else if screenshot == "settings" {
-            SettingsScreen(appearance: .light, onChoose: { _ in }, lastCall: "Yesterday · Daily driver · 4 min", onPastCalls: {}, remembers: true, onRemembers: { _ in }, directVoice: true, onDirectVoice: { _ in }, directBrain: DirectBrain.gemmaonbedrock, onDirectBrain: { _ in }, onOpenMemory: {}, onBack: {})
+            SettingsScreen(appearance: .light, onChoose: { _ in }, lastCall: "Yesterday · Daily driver · 4 min", onPastCalls: {}, remembers: true, onRemembers: { _ in }, directVoice: true, onDirectVoice: { _ in }, directStack: DirectStack.allgemini, onDirectStack: { _ in }, onOpenMemory: {}, onBack: {})
         } else if let fixed = screenshot.flatMap({ PastCallsShown.screenshots[$0] }) {
             PastCallsScreen(calls: fixed.calls, onOpen: { _ in }, onDeleteAll: {}, onBack: {})
         } else if screenshot == "transcript" || screenshot == "delete-call" {
@@ -195,8 +195,8 @@ struct RootView: View {
                 onRemembers: memory.remember,
                 directVoice: voice.offered ? voice.direct : nil,
                 onDirectVoice: voice.choose,
-                directBrain: voice.brain,
-                onDirectBrain: voice.pick,
+                directStack: voice.stack,
+                onDirectStack: voice.pick,
                 onOpenMemory: { screen = .memory },
                 onBack: { screen = .home }
             )

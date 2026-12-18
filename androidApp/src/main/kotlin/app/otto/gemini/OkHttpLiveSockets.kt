@@ -8,9 +8,11 @@ import okhttp3.WebSocket
 import okhttp3.WebSocketListener
 import okio.ByteString
 
-class OkHttpLiveSockets(private val client: OkHttpClient, private val route: GeminiRoute, private val log: VoiceLog) : LiveSockets {
-    override fun open(listener: LiveListener): LiveSocket {
-        val socket = client.newWebSocket(Request.Builder().url(route.liveUrl).build(), Relay(listener, log))
+class OkHttpLiveSockets(private val client: OkHttpClient, private val log: VoiceLog) {
+    fun along(route: GeminiRoute): LiveSockets = LiveSockets { listener -> open(route.liveUrl, listener) }
+
+    fun open(url: String, listener: LiveListener): LiveSocket {
+        val socket = client.newWebSocket(Request.Builder().url(url).build(), Relay(listener, log))
         return object : LiveSocket {
             override fun send(text: String) = socket.send(text)
 

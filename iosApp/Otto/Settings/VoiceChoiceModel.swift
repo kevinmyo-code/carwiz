@@ -3,7 +3,7 @@ import OttoShared
 
 final class VoiceChoiceModel: ObservableObject {
     @Published private(set) var direct: Bool
-    @Published private(set) var brain: DirectBrain
+    @Published private(set) var stack: DirectStack
     let offered: Bool
 
     private let phone: OttoPhone
@@ -12,7 +12,7 @@ final class VoiceChoiceModel: ObservableObject {
         self.phone = phone
         offered = phone.offersDirectVoice
         direct = phone.directVoice
-        brain = phone.directBrain
+        stack = phone.directStack
     }
 
     func choose(_ on: Bool) {
@@ -20,9 +20,9 @@ final class VoiceChoiceModel: ObservableObject {
         direct = on
     }
 
-    func pick(_ chosen: DirectBrain) {
-        phone.useDirectBrain(brain: chosen)
-        brain = chosen
+    func pick(_ chosen: DirectStack) {
+        phone.useDirectStack(stack: chosen)
+        stack = chosen
     }
 
     func homeShown() {

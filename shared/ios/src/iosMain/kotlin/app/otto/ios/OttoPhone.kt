@@ -25,7 +25,7 @@ import app.otto.voice.CallSave
 import app.otto.voice.CardDeck
 import app.otto.voice.ClipSets
 import app.otto.voice.CurrentCall
-import app.otto.voice.DirectBrain
+import app.otto.voice.DirectStack
 import app.otto.voice.DistillJob
 import app.otto.voice.FixedClips
 import app.otto.voice.HomeWarmUp
@@ -100,7 +100,7 @@ class OttoPhone(backendUrl: String, private val tokens: TokenStore) {
 
     val directVoice: Boolean get() = directVoiceChoice.on
 
-    val directBrain: DirectBrain get() = directVoiceChoice.brain
+    val directStack: DirectStack get() = directVoiceChoice.stack
 
     init {
         memory.start()
@@ -138,7 +138,7 @@ class OttoPhone(backendUrl: String, private val tokens: TokenStore) {
 
     fun useDirectVoice(on: Boolean) = directVoiceChoice.choose(on)
 
-    fun useDirectBrain(brain: DirectBrain) = directVoiceChoice.choose(brain)
+    fun useDirectStack(stack: DirectStack) = directVoiceChoice.choose(stack)
 
     fun homeShown() = homeWarmUp.homeShown()
 
@@ -199,10 +199,10 @@ class OttoPhone(backendUrl: String, private val tokens: TokenStore) {
             return VoiceVendors(DemoSpeechToText(), DemoLanguageModel(), SilentTextToSpeech(), LoudnessVoiceActivity(), MissingTurnEndModel, NoConsultant, NoFeedbackBox)
         }
         log.write("voice route=backend")
-        val brain = directVoiceChoice.brainIfOn()
-        if (direct != null && talkLedger != null && brain != null) return direct.vendors(brain, talkLedger, calls)
+        val stack = directVoiceChoice.stackIfOn()
+        if (direct != null && talkLedger != null && stack != null) return direct.vendors(stack, talkLedger, calls)
         val stream = FoundationGeminiStream(http, via, token, log)
-        val speechToText = GeminiSpeechToText(FoundationLiveSockets(http, via, tokens, log), calls, TimeSource.Monotonic, log)
+        val speechToText = GeminiSpeechToText(FoundationLiveSockets(http, log).viaRelay(via, tokens), calls, TimeSource.Monotonic, log)
         return VoiceVendors(speechToText, GeminiLanguageModel(stream), GeminiTextToSpeech(stream, calls, log), LoudnessVoiceActivity(), MissingTurnEndModel, NoConsultant, NoFeedbackBox)
     }
 
@@ -210,7 +210,7 @@ class OttoPhone(backendUrl: String, private val tokens: TokenStore) {
         val via = route ?: return SpeechPreconnect { Preconnect.Skipped(DEMO_VOICE) }
         val token = install ?: return SpeechPreconnect { Preconnect.Skipped(DEMO_VOICE) }
         val relay = GeminiPreconnect(FoundationGeminiStream(http, via, token, log)) { token.stored() != null }
-        return SpeechPreconnect { directVoiceChoice.brainIfOn()?.let { brain -> direct?.preconnect(brain)?.preconnect() } ?: relay.preconnect() }
+        return SpeechPreconnect { directVoiceChoice.stackIfOn()?.let { stack -> direct?.preconnect(stack)?.preconnect() } ?: relay.preconnect() }
     }
 
     private companion object {
