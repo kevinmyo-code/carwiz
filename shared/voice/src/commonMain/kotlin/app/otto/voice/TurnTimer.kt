@@ -9,6 +9,7 @@ class TurnTimer(private val clock: TimeSource, private val marks: TurnMarks) {
     private var turnEnd: TimeMark? = null
     private var lastWord: TimeMark? = null
     private var bargeIn: TimeMark? = null
+    private var pausedLastWord: TimeMark? = null
 
     fun stopwatch(): TimeMark = clock.markNow()
 
@@ -29,7 +30,12 @@ class TurnTimer(private val clock: TimeSource, private val marks: TurnMarks) {
 
     fun turnEndCheckFailed(cause: String) = marks.mark(TurnMark.TurnEndCheckFailed(cause))
 
+    fun userPaused(silence: Duration) {
+        pausedLastWord = clock.markNow() - silence
+    }
+
     fun turnEnded(reason: TurnEndReason, silence: Duration) {
+        pausedLastWord = null
         val ended = clock.markNow()
         turnEnd = ended
         lastWord = ended - silence
@@ -60,6 +66,7 @@ class TurnTimer(private val clock: TimeSource, private val marks: TurnMarks) {
     }
 
     fun speculationStarted(chars: Int) {
+        pausedLastWord?.let { return marks.mark(TurnMark.SpeculationOnPause(it.elapsedNow(), chars)) }
         val ended = turnEnd ?: return
         marks.mark(TurnMark.SpeculationStart(ended.elapsedNow(), chars))
     }

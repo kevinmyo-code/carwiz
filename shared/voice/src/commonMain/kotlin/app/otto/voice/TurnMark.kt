@@ -23,6 +23,8 @@ sealed interface TurnMark {
 
     data class SpeculationStart(val afterTurnEnd: Duration, val chars: Int) : TurnMark
 
+    data class SpeculationOnPause(val afterLastWord: Duration, val chars: Int) : TurnMark
+
     data class SpeculationKept(val saved: Duration) : TurnMark
 
     data class SpeculationDiscarded(val loss: SpeculationLoss) : TurnMark

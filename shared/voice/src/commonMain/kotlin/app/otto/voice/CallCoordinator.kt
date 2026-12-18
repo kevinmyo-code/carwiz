@@ -32,6 +32,7 @@ class CallCoordinator(
     private val textOnly: () -> Boolean = { false },
     intro: IntroBook = NoIntro,
     private val guard: CallGuard? = null,
+    private val words: WordsSoFar = WordsSoFar(),
 ) {
     private val callState = MutableStateFlow(CallState.PickingUp)
     val state: StateFlow<CallState> = callState.asStateFlow()
@@ -49,6 +50,7 @@ class CallCoordinator(
     private var greeting: OttoTalk? = null
     private var openingOwed = false
     private var userTalking = false
+    private var speculating: Speculation? = null
     private val notices = AppNotices(answerer, speechOut, timer::stopwatch) { holds.send(TurnEvent.NoticeDue) }
     private val drives = DriveTurnCheck(textOnly) { holds.send(it) }
     private val intro = IntroCall(intro, answerer, timer)
@@ -134,8 +136,13 @@ class CallCoordinator(
                     timer.turnEnded(TurnEndReason.Injected, Duration.ZERO)
                     turnFinished { _, _ -> event.words }
                 }
-                TurnEvent.MicCut -> feed.micCut()
+                TurnEvent.UserPaused -> paused()
+                TurnEvent.MicCut -> {
+                    dropSpeculation()
+                    feed.micCut()
+                }
                 TurnEvent.Held -> {
+                    dropSpeculation()
                     onHold = true
                     userTalking = false
                     settling?.cancel()
@@ -153,6 +160,7 @@ class CallCoordinator(
                     notices.quiet()
                 }
                 is TurnEvent.Sent -> {
+                    dropSpeculation()
                     openingOwed = false
                     userTalking = false
                     settling?.cancel()
@@ -199,8 +207,9 @@ class CallCoordinator(
         else -> LineActivity.Quiet
     }
 
-    private fun turnStarted(event: TurnEvent.UserStarted, last: TurnEvent?) {
+    private fun CoroutineScope.turnStarted(event: TurnEvent.UserStarted, last: TurnEvent?) {
         timer.turnStarted(callState.value, event.via, event.quiet, event.fromEchoTail)
+        dropSpeculation()
         userTalking = true
         userStarted(if (last == TurnEvent.BargeIn) CutReason.BargeIn else CutReason.TurnStart)
     }
@@ -210,7 +219,33 @@ class CallCoordinator(
         val guess = question.guess()
         val overOtto = held != null
         question.paused(this) { interimSeen -> finalText(overOtto, interimSeen) }
-        if (!overOtto) reply = answer(TurnAsker.User, question::whole, question::asked, guess, acknowledged = true) else settling = settle(this)
+        if (overOtto) {
+            dropSpeculation()
+            settling = settle(this)
+        } else {
+            reply = answer(TurnAsker.User, question::whole, question::asked, speculationOn(guess), acknowledged = true)
+        }
+    }
+
+    private fun CoroutineScope.paused() {
+        if (held != null || onHold || !recovery.warm) return
+        val guess = question.guess() ?: return
+        if (speculating?.guesses(guess) == true) return
+        speculating?.replaced()
+        speculating = answerer.speculate(this, guess)
+    }
+
+    private fun CoroutineScope.speculationOn(guess: ModelMessage.UserSaid?): Speculation? {
+        val pending = speculating
+        speculating = null
+        if (pending != null && guess != null && pending.guesses(guess)) return pending
+        pending?.replaced()
+        return guess?.takeIf { recovery.warm }?.let { answerer.speculate(this, it) }
+    }
+
+    private fun dropSpeculation() {
+        speculating?.drop()
+        speculating = null
     }
 
     private suspend fun CoroutineScope.noticed() {
@@ -261,6 +296,7 @@ class CallCoordinator(
     }
 
     private fun heardSoFar(text: String) {
+        words.heard(text)
         if (text.isNotBlank()) held?.let(::cutHeld)
         question.saying(text)
     }
@@ -320,11 +356,10 @@ class CallCoordinator(
         asker: TurnAsker,
         turn: suspend () -> ModelMessage.FromUser,
         asking: () -> Unit = {},
-        guess: ModelMessage.UserSaid? = null,
+        early: Speculation? = null,
         acknowledged: Boolean = false,
     ): OttoTalk {
         val heard = if (acknowledged) CompletableDeferred<String>() else null
-        val early = guess?.takeIf { recovery.warm }?.let { answerer.speculate(this, it) }
         var answered: ModelMessage.FromUser? = null
         val count = TalkCount()
         val tellHeard: (Int, Int) -> Unit = { spoken, heard -> answered?.let { answerer.heard(it, seen(count.shownChars, spoken), seen(count.shownChars, heard)) } }

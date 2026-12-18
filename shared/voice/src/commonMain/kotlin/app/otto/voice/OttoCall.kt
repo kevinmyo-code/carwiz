@@ -47,10 +47,11 @@ class OttoCall(
     private val watch = DriveCallWatch()
     private val cards = CallCards()
     private val issues = KnownIssues(LoggedKnowledge(knowledge, log, clock), clock)
+    private val words = WordsSoFar()
     private val modes = AudioModeSwitch(first, audio.routing, audio.microphone, vendors.textToSpeech, audio.speaker, log, audio.bluetooth.value)
     private val coordinator = CallCoordinator(
         modes.microphone,
-        TurnDetector(vendors.voiceActivity, vendors.turnEndModel, timer, modes.mutes),
+        TurnDetector(vendors.voiceActivity, vendors.turnEndModel, timer, modes.mutes, words),
         vendors.speechToText,
         ModelAndTools(
             vendors.model, carTools, issues, memory, timer, vendors.consultant, log, SaveConfirmations(clips.random),
@@ -65,6 +66,7 @@ class OttoCall(
         textOnly = { !modes.mode.value.spoken },
         intro = intro,
         guard = vendors.talkLedger?.let { CallGuard(it, zone) },
+        words = words,
     )
 
     val car: String? get() = carTools.recorded()
