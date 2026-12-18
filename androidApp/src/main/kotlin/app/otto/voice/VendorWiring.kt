@@ -47,7 +47,7 @@ import kotlinx.coroutines.SupervisorJob
 import okhttp3.Dispatcher
 import okhttp3.OkHttpClient
 
-class VendorWiring(private val route: GeminiRoute?, private val directStack: () -> DirectStack?) {
+class VendorWiring(private val route: GeminiRoute?) {
     private companion object {
         const val CONNECT_TIMEOUT_S = 10L
         const val READ_TIMEOUT_S = 30L
@@ -59,8 +59,6 @@ class VendorWiring(private val route: GeminiRoute?, private val directStack: () 
     val demoVoice: Boolean = route == null
 
     val uploadsTranscripts: Boolean = route is GeminiRoute.ViaBackend
-
-    val offersDirectVoice: Boolean = route is GeminiRoute.ViaBackend
 
     private val http by lazy {
         OkHttpClient.Builder().connectTimeout(CONNECT_TIMEOUT_S, TimeUnit.SECONDS).readTimeout(READ_TIMEOUT_S, TimeUnit.SECONDS).build()
@@ -102,11 +100,7 @@ class VendorWiring(private val route: GeminiRoute?, private val directStack: () 
     fun speechPreconnect(context: Context, log: VoiceLog): SpeechPreconnect = when (route) {
         null -> SpeechPreconnect { Preconnect.Skipped(DEMO_VOICE) }
         is GeminiRoute.Direct -> GeminiPreconnect(OkHttpGeminiStream(http, route, log)) { true }
-        is GeminiRoute.ViaBackend -> {
-            val token = installToken(context)
-            val relay = GeminiPreconnect(OkHttpGeminiStream(backendClient(context), route, log)) { token.stored() != null }
-            SpeechPreconnect { directStack()?.let { directVoice(context, route).preconnect(it, log).preconnect() } ?: relay.preconnect() }
-        }
+        is GeminiRoute.ViaBackend -> directVoice(context, route).preconnect(log)
     }
 
     private fun directVoice(context: Context, backend: GeminiRoute.ViaBackend): DirectVoice = direct ?: synchronized(this) {
@@ -119,36 +113,37 @@ class VendorWiring(private val route: GeminiRoute?, private val directStack: () 
 
     fun vendors(context: Context, log: VoiceLog, turnModels: TurnModels<OrtSession>): VoiceVendors {
         log.write("turn models vad=${TurnModels.SILERO} turn_end=${TurnModels.SMART_TURN}")
-        val gemini = when (route) {
+        val background = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+        return when (route) {
             null -> {
                 log.write("DEMO VOICE: this build has no OTTO_BACKEND_URL and no GEMINI_API_KEY, so Otto hears and speaks through the demo vendors")
-                return voices(DemoSpeechToText(), DemoLanguageModel(), SilentTextToSpeech(), NoConsultant, NoFeedbackBox, turnModels)
+                voices(DemoSpeechToText(), DemoLanguageModel(), SilentTextToSpeech(), NoConsultant, NoFeedbackBox, turnModels)
             }
             is GeminiRoute.Direct -> {
                 log.write("DIRECT GEMINI KEY: this debug build has no OTTO_BACKEND_URL, so it calls Gemini with the key built into the APK")
-                http
+                log.write("voice vendors stt=${LiveTranscribeWire.MODEL} model=${GeminiTextRequest.MODEL} tts=${GeminiSpeechWire.MODEL}")
+                val stream = OkHttpGeminiStream(http, route, log)
+                val sockets = OkHttpLiveSockets(http.newBuilder().readTimeout(0, TimeUnit.SECONDS).pingInterval(LiveTranscribeWire.PING_EVERY.inWholeSeconds, TimeUnit.SECONDS).build(), log).along(route)
+                val speechToText = GeminiSpeechToText(sockets, background, TimeSource.Monotonic, log)
+                voices(speechToText, GeminiLanguageModel(stream), GeminiTextToSpeech(stream, background, log), NoConsultant, NoFeedbackBox, turnModels)
             }
             is GeminiRoute.ViaBackend -> {
                 log.write("voice route=backend url=${route.backend}")
-                backendClient(context)
+                log.write(DirectVoice.VENDORS)
+                val calls = OkHttpCalls(backendClient(context))
+                val direct = directVoice(context, route)
+                voices(
+                    direct.speechToText(log, background),
+                    direct.model(log),
+                    direct.textToSpeech(log),
+                    BackendConsultant(calls, route.backend),
+                    BackendFeedbackBox(calls, route.backend, BuildConfig.VERSION_NAME, Platform.Android),
+                    turnModels,
+                    direct.talkLedger(log, background),
+                    DirectVoice.CLIPS,
+                )
             }
         }
-        val background = CoroutineScope(SupervisorJob() + Dispatchers.Default)
-        val consultant = if (route is GeminiRoute.ViaBackend) BackendConsultant(OkHttpCalls(gemini), route.backend) else NoConsultant
-        val feedback = if (route is GeminiRoute.ViaBackend) BackendFeedbackBox(OkHttpCalls(gemini), route.backend, BuildConfig.VERSION_NAME, Platform.Android) else NoFeedbackBox
-        val stack = directStack()
-        if (route is GeminiRoute.ViaBackend && stack != null) {
-            log.write(DirectVoice.vendors(stack))
-            val direct = directVoice(context, route)
-            val speechToText = direct.speechToText(stack, log, background)
-            val textToSpeech = direct.textToSpeech(stack, log, background)
-            return voices(speechToText, direct.model(stack, log), textToSpeech, consultant, feedback, turnModels, direct.talkLedger(log, background), stack.clips)
-        }
-        log.write("voice vendors stt=${LiveTranscribeWire.MODEL} model=${GeminiTextRequest.MODEL} tts=${GeminiSpeechWire.MODEL}")
-        val stream = OkHttpGeminiStream(gemini, route, log)
-        val sockets = OkHttpLiveSockets(gemini.newBuilder().readTimeout(0, TimeUnit.SECONDS).pingInterval(LiveTranscribeWire.PING_EVERY.inWholeSeconds, TimeUnit.SECONDS).build(), log).along(route)
-        val speechToText = GeminiSpeechToText(sockets, background, TimeSource.Monotonic, log)
-        return voices(speechToText, GeminiLanguageModel(stream), GeminiTextToSpeech(stream, background, log), consultant, feedback, turnModels)
     }
 
     private fun voices(
