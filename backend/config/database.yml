@@ -14,3 +14,5 @@ test:
 production:
   <<: *default
   url: <%= ENV.fetch("DATABASE_URL") if Rails.env.production? %>
+  min_connections: <%= ENV.fetch("RAILS_MAX_THREADS", 3).to_i %>
+  keepalive: 60
