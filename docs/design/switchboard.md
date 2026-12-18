@@ -1,19 +1,28 @@
-# Cluster design spec
+# Switchboard design spec
 
-This page is the design spec for Otto's Compose build. It holds every rule, token, component, and screen of the Cluster style, in dark and light. Kevin signed it off on 2026-12-12 as round 3 of the design work. See the rulings on [issue #68](https://github.com/kevinmyo-code/carwiz/issues/68). Kevin signed off Otto's brand, Operator, on 2026-12-13. It changes the call green, the name on Home, the font of Otto's lines, and the icons. See Brand in section 2.
+This page is the design spec for Otto on Android and on the iPhone. It holds every rule, token, component, and screen of the Switchboard style, in light and dark. Kevin picked Switchboard on 2026-12-18, from three prototype directions, and ruled the same day that light is the default theme. Switchboard replaces the Cluster style, which Kevin signed off on 2026-12-12. Otto's brand, Operator, stays. See Brand in section 2.
 
-The clickable prototype is Kevin's private artifact: [Otto round 3 Cluster](https://claude.ai/artifact/EXJPjSd5TRHMQj5aJAVYpt). Only Kevin can open it. Its source is on his laptop, not in this repository. A cloud session builds from this page alone.
+Switchboard copies one object, the telephone. A screen is a few large blocks of colour. The controls are round. The call is the largest thing on Home.
 
-Sizes are dp and type is sp. Compose names follow `OttoColors`, `OttoType`, and `OttoShapes` in `androidApp/src/main/kotlin/app/otto/theme/`. The Status column says how a token compared with `OttoStyle.kt` before the Cluster build, when that one file held every token. Each table header names the class that holds its names.
+The prototype is Kevin's private artifact: [Otto redesign: three directions](https://claude.ai/artifact/P4gw2tuZ5PkMnpdm3nQAAx). Only Kevin can open it. A cloud session builds from this page alone.
 
-| Status | Meaning |
-| --- | --- |
-| Kept | The name existed in `OttoStyle.kt`. Its value may have changed. |
-| Changed | The name existed and its role or value changed. |
-| New | The name did not exist. |
-| Removed | The name is gone. |
+Sizes are dp and type is sp on Android. The iPhone uses the same numbers in points. Compose names follow `OttoColors`, `OttoType`, and `OttoShapes` in `androidApp/src/main/kotlin/app/otto/theme/`. The iPhone holds the same names in `iosApp/Otto/Theme/`. Each table header names the class that holds its names.
 
-All sample data in the prototype is made up. This page uses none. Strings in quotes are the proposed copy.
+All sample data in the prototype is made up. This page uses none. Strings in quotes are the copy.
+
+## What is built
+
+The tokens, the fonts, and the components of sections 2 and 3 are built on both apps. A screen is rebuilt in its own pull request. Until then it keeps its Cluster layout and draws it with the Switchboard tokens and components.
+
+| Screen | Android | iPhone |
+| --- | --- | --- |
+| Home | Switchboard | Switchboard |
+| Call | Cluster layout | Cluster layout |
+| Car, Maintenance, and the logbook screens | Cluster layout | Cluster layout |
+| Garage, First run, Add car, and Car details | Cluster layout | Cluster layout |
+| Past calls, Transcript, Settings, and What Otto remembers | Cluster layout | Cluster layout |
+
+The call screen stays on `page` until it is rebuilt. `callPage` and `callKey` arrive with it. Change a row of this table in the pull request that rebuilds the screen.
 
 ## 1. Rules
 
@@ -21,62 +30,82 @@ All sample data in the prototype is made up. This page uses none. Strings in quo
 
 Each screen has one element that is larger than everything else. The rest of the screen stays quiet.
 
-- The loud element is set in `state` (44 sp). On Home it is the 160 dp call key.
-- A list screen has no `state` line. Its screen title in `title` (28 sp) is the loudest type.
-- Never put two `state` lines on one screen.
-- The prototype does not name the loud element of each screen. Section 4 gives the one read from the largest type on the screen.
+- On Home the loud element is the call block. On the call screen it is the state word in `hero`.
+- On a screen about one car it is the health word or the summary, set in `state` inside the status block.
+- A list screen has no `state` line. Its screen title in `title` is the loudest type.
+- Never put two `state` lines or two `hero` lines on one screen.
+
+### Fill, not outline
+
+- A group of content is a block. A block is a filled shape with no edge. On `page` a block is `card`.
+- Nothing that groups content has a border. That covers blocks, sections, rows, banners, chips, menus, and sheets.
+- Space splits one block from the next. Inside a block, a 1 dp `quiet` rule splits the rows.
+- Do not put a block inside a block. A control inside a block takes a `sunk` fill.
+- A control has an edge only when it cannot be seen without one. Those controls are a field, a tick box, a radio ring, and a switch that is off. The selected car in the garage carries a ring.
+- No shadows, no elevation, no gradients, and no glow.
 
 ### Colour budget
 
-Colour is for status only. Everything else is ink on graphite or ink on grey-white.
+Colour is for status and for the call. Everything else is ink on a grey-green page and on white blocks.
 
 | Colour | Allowed for | Never for |
 | --- | --- | --- |
-| Amber (`fault`, `warning`) | A fault, or a service that needs attention | Anything else |
-| Green (`call`) | Starting a call, or returning to one | Success, selected, or confirm states |
+| Amber (`alert`, `fault`, `warning`) | A fault, or a service that needs attention | Anything else |
+| Jade (`call`, `callPage`, `callKey`) | Starting a call, returning to one, and the call screen | Success, selected, or confirm states |
 | Red (`hangUp`) | Hanging up | Delete, error, or cancel |
 | Ink and greys | Everything else | None |
 
-The first Cluster ruling on [issue #68](https://github.com/kevinmyo-code/carwiz/issues/68) showed amber only for a fault. The round 3 sign-off on the same issue came later. It covers the maintenance screens, so it covers amber for a service that needs attention: the Due and Overdue tags, their due lines, the overdue ticks, and the maintenance summary.
-
 Amber shows on these items only.
 
-- Engine light on.
-- A count of active codes above zero.
-- The Stored and Permanent tags.
-- The Due and Overdue tags, with their due lines.
-- The ticks of an overdue item.
+- The status block of a car with the engine light on.
+- The engine icon and the fault line of a car row.
+- The Stored and Permanent chips.
+- The Due and Overdue chips, with their due lines.
+- The segments of an overdue item.
 - The maintenance summary when something is due or overdue.
 
 Amber never shows on these.
 
-- A Pending code. It uses the neutral tag.
-- The Soon tag.
+- A Pending code. It uses the neutral chip.
+- The Soon chip.
 - The odometer prompt.
 - The Missing details marker.
 - A found detail. It takes an ink check, never a green one.
 - The call states.
-- The Selected tag.
+- The Selected chip.
 
-Amber has two values in light mode.
+Amber has three values, and each has one job.
 
-- Text, icons, and outlines take the dark amber `fault`.
-- The bright amber `warning` is a fill only. It sits under `onWarning` text, or in overdue ticks. It always carries a `warningEdge` keyline and never stands as the only cue.
-- Dark mode uses one amber for text and fills. `fault`, `warning`, and `warningEdge` hold the same value.
+- `alert` is the fill of a status block and of the Due, Stored, and Permanent chips. Content on it is `onAlert`.
+- `fault` is amber text and amber icons on `page`, `card`, and `sunk`.
+- `warning` is the bright fill of the Overdue chip and of overdue segments. Text on it is `onWarning`.
 
-Green and red keep one value in both themes.
+Jade and red keep one value in both themes.
 
-Green and amber keep to their own shapes. Kevin ruled on 2026-12-13 that green is only ever a round key or the call bar, never an amber shape. The round 2 brand page that the ruling answers counts the wide call button as a call bar, a full-width bar that says Call Otto. So green fills the call keys, the wide call button, and the call bar, and nothing else. Amber is never round. It is text, a 2 dp tag, a tick, or the engine icon.
+- Jade fills the Home call block, the call pill, the call bar, and the call screen. Nothing else is jade.
+- Red is the icon and the word of the Hang up pill, on a white pill. The pill is white on jade and says "Hang up", so a driver who cannot tell red from green still finds it.
 
-A status reads by its word first. Fill against outline is the second cue. Colour is the third.
+Kevin ruled on 2026-12-13 that green is only ever a round key or the call bar. The Switchboard pick replaces that ruling with the list above. The comparison that Kevin picked from named this change.
+
+A status reads by its word first. The fill of its block or chip is the second cue. Colour is the third.
 
 ### Shape and depth
 
-- Surfaces are square, 0 dp. That covers screens, sections, sheets, the call bar, ticks, and the shared page.
-- Controls are 2 dp. That covers buttons, fields, tags, tick boxes, switches, thumbnails, the menu, and the toast.
-- Only call keys are round. That covers the call keys, the hang-up key, the send key, and the Home call key.
-- No shadows and no elevation. A boundary is a stroke.
-- No pills.
+Each radius has one job.
+
+| Radius | Used for |
+| --- | --- |
+| 28 dp | A block, a status block, the Home call block, and the top corners of a sheet |
+| 24 dp | A tile, a chat bubble, and a toast |
+| 16 dp | A field, a menu, a found card, and a photo |
+| 12 dp | A thumbnail |
+| Pill | A button, a chip, a switch, the car picker, the call pill, the Hang up pill, the call bar, and a segment |
+| Circle | A call key, the send key, a card dot, a tick box, a radio ring, and the lamp |
+
+- A pill has ends that are half of its height.
+- No shadows and no elevation. A fill is the boundary of a block.
+
+The Cluster rules "No pills" and "Only call keys are round" are gone. The comparison that Kevin picked from named both changes.
 
 ### Motion on a call
 
@@ -88,202 +117,187 @@ A status reads by its word first. Fill against outline is the second cue. Colour
 
 ### Text and numerals
 
-- Numerals are tabular and lining everywhere.
-- `state`, `code`, and `label` set their text in capitals. The string is upper-cased by the screen, because Compose has no text-transform. Mileage in a code-style line is the exception and keeps its case.
-- Never use a colour name as the only cue for a status. Always write the word.
+- Numerals are tabular everywhere. Every style turns on `tnum`.
+- All text is sentence case. No style sets capitals, and no screen upper-cases a string. A trouble code keeps the capitals it has.
+- The smallest text is 13 sp.
+- Never use a colour as the only cue for a status. Always write the word.
 
 ## 2. Tokens
 
 ### Colour
 
-`OttoStyle.kt` had one palette before the Cluster build. Every dark value differs from it. Every light value differs too, except `card` and `onInk`, which were `#FFFFFF` and stay `#FFFFFF`. `info` and `onInfo` are gone. A pending code uses the neutral tag. In Compose, prefix each hex with `0xFF`.
+In Compose, prefix each hex with `0xFF`. The Cluster column says what the name was in the Cluster palette.
 
-| `OttoColors` name | Status | Role | Dark | Light |
+| `OttoColors` name | Cluster | Role | Light | Dark |
 | --- | --- | --- | --- | --- |
-| `page` | Kept | Page face | `#0E1012` | `#F1F2F2` |
-| `card` | Kept | Raised surface, such as a sheet or the menu | `#16191C` | `#FFFFFF` |
-| `callPage` | New | Call screen | `#000000` | `#FFFFFF` |
-| `ink` | Kept | Text, icons, lit ticks, solid buttons, selected keys, focus ring | `#F1F3F4` | `#101214` |
-| `onInk` | Kept | Text and icons on an `ink` fill | `#0E1012` | `#FFFFFF` |
-| `muted` | Kept | Secondary text and labels | `#A7AFB7` | `#444B52` |
-| `line` | Kept | Control boundary. Field, tick box, switch, outlined button, tag | `#737C85` | `#6A7178` |
-| `bezel` | New | Call key ring, sheet top rule | `#737C85` | `#101214` |
-| `ruleStrong` | New | Section rule | `#3D454D` | `#101214` |
-| `quiet` | Kept | Row divider. Decorative | `#2A3036` | `#D0D4D7` |
-| `tickOff` | New | Unlit tick fill in a tick bar. The call meter does not use it | `#2A3036` | none (transparent) |
-| `tickOffEdge` | New | Unlit tick outline in a tick bar, 1 dp, drawn inside the tick. The call meter does not use it | `#2A3036` | `#7A8188` |
-| `fault` | New | Amber text, icons, and outlines for a fault | `#F5A524` | `#8A4B00` |
-| `warning` | Changed | Amber fill, large areas only. Overdue tag, overdue ticks | `#F5A524` | `#F5A524` |
-| `onWarning` | Changed | Text on the amber fill | `#14110A` | `#14110A` |
-| `warningEdge` | New | Keyline round the amber fill | `#F5A524` | `#8A4B00` |
-| `key` | New | Call key disc fill. This is the `key` colour. The `key` shape is a different token. | `#1B1F23` | `#FFFFFF` |
-| `call` | New | Call key, wide call button, call bar | `#1E8469` | `#1E8469` |
-| `onCall` | New | Icon and text on call green | `#FFFFFF` | `#FFFFFF` |
-| `hangUp` | New | Hang-up key | `#C92A2A` | `#C92A2A` |
-| `onHangUp` | New | Icon on hang-up red | `#FFFFFF` | `#FFFFFF` |
-| `scrim` | New | Behind a sheet | `#000000` at 64% | `#101214` at 48% |
-| `paper` | New | Shared logbook page. Same in both themes | `#FFFFFF` | `#FFFFFF` |
-| `onPaper` | New | Text on the shared page | `#101214` | `#101214` |
-| `paperMuted` | New | Secondary text on the shared page | `#444B52` | `#444B52` |
-| `paperRule` | New | Rules on the shared page | `#D0D4D7` | `#D0D4D7` |
-| `info` | Removed | | | |
-| `onInfo` | Removed | | | |
+| `page` | Kept | Page face | `#EAEFEC` | `#0B100F` |
+| `card` | Kept | A block, a sheet, a tile, Otto's chat bubble | `#FFFFFF` | `#161D1B` |
+| `sunk` | New | A control inside a block: a tonal button, a neutral chip, a field, a found card. The user's chat bubble | `#E4EAE7` | `#222B28` |
+| `ink` | Kept | Text, icons, lit segments, solid buttons, the menu, the toast, rings, the focus ring | `#0F1513` | `#EFF4F2` |
+| `onInk` | Kept | Text and icons on an `ink` fill | `#FFFFFF` | `#0B100F` |
+| `muted` | Kept | Secondary text and labels | `#4A5552` | `#A2AEAA` |
+| `line` | Kept | The edge of a field and of a switch that is off | `#66716D` | `#7B8783` |
+| `quiet` | Kept | Row rule inside a block. Decorative | `#E1E7E4` | `#252E2B` |
+| `segmentOff` | Was `tickOff` | Unlit segment, and the track of a switch that is off | `#D5DDD9` | `#2B3532` |
+| `alert` | New | Amber fill of a status block and of the Due, Stored, and Permanent chips | `#FCE2A9` | `#3A2A08` |
+| `onAlert` | New | Text and icons on `alert` | `#2E1E00` | `#FFDD9C` |
+| `fault` | Kept | Amber text and icons | `#8A4B00` | `#F5B546` |
+| `warning` | Kept | Bright amber fill. The Overdue chip and overdue segments | `#F5A524` | `#F5A524` |
+| `onWarning` | Kept | Text on `warning` | `#14110A` | `#14110A` |
+| `call` | Kept | The Home call block, the call pill, the call bar | `#1E8469` | `#1E8469` |
+| `onCall` | Kept | Text and icons on jade. The fill of a key that is on, and of the Hang up pill | `#FFFFFF` | `#FFFFFF` |
+| `callPage` | Changed | The call screen | `#1E8469` | `#1E8469` |
+| `callKey` | New | A call key and a card dot on the call screen | `#17705A` | `#17705A` |
+| `hangUp` | Kept | The icon and the word of the Hang up pill | `#C92A2A` | `#C92A2A` |
+| `onHangUp` | Kept | The icon on a red hang-up key. Gone when the call screen is rebuilt | `#FFFFFF` | `#FFFFFF` |
+| `scrim` | Kept | Behind a sheet | `#0F1513` at 48% | `#000000` at 64% |
+| `paper` | Kept | Shared logbook page. Same in both themes | `#FFFFFF` | `#FFFFFF` |
+| `onPaper` | Kept | Text on the shared page | `#101214` | `#101214` |
+| `paperMuted` | Kept | Secondary text on the shared page | `#444B52` | `#444B52` |
+| `paperRule` | Kept | Rules on the shared page | `#D0D4D7` | `#D0D4D7` |
+| `bezel`, `ruleStrong`, `tickOffEdge`, `warningEdge`, `key` | Removed | | | |
 
-Kevin moved `call` from Cluster's `#1A7F45` to the jade `#1E8469` on 2026-12-13. For a driver with no green cones, the jade sits further from the fault amber. The closest green and amber pair moves from 6.4 to 11.0, as OKLab distance times 100 in a Machado 2009 simulation. White on the jade is 4.60 to 1.
+The jade `#1E8469` is Kevin's ruling of 2026-12-13. For a driver with no green cones, the jade sits further from the fault amber than Cluster's first green did. White on the jade is 4.60 to 1.
 
-The table below says how light differs from dark.
+The table below says how dark differs from light.
 
-| Part | Dark, a backlit cluster | Light, a printed gauge face |
+| Part | Light, the default | Dark |
 | --- | --- | --- |
-| Page | Graphite | Matte grey-white |
-| Call screen | Black | White |
-| Rules | Dim, so nothing glares at night. `ruleStrong` and `quiet` are both dark greys. | Section rules, `ruleStrong`, print in ink. Row rules, `quiet`, stay pale. |
-| Ticks | Lit ticks glow white. Unlit ticks in a bar are a dim fill. | Lit ticks are solid ink. Unlit ticks in a bar are a hollow outline. |
-| Call keys | Graphite disc with a grey ring. Selected turns white. | White disc with an ink ring. Selected turns ink. |
-| Solid button | White with dark text | Ink with white text |
-| Amber | One amber for text and fills | Dark amber for text, bright amber for fills with a keyline |
-| Sheet | Lighter graphite with a grey top rule | White with an ink top rule |
+| Page | Pale grey-green | Near black, with a green cast |
+| Block | White | Dark grey-green, lighter than the page |
+| Status block in trouble | Pale amber with dark brown text | Dark brown with pale amber text |
+| Solid button, menu, toast | Ink with white text | Near white with dark text |
+| Call screen, call block, call pill | Jade with white text | The same |
+| Amber text | Dark amber | Bright amber |
 
 ### Type
 
-Barlow Condensed in 500, 600, and 700. Barlow Semi Condensed in 400, 500, and 600. Newsreader in 400 for Otto's lines. Turn on tabular numerals for every style, with `fontFeatureSettings = "tnum"`. Barlow's numerals are lining by default, and Barlow 1.422 has no `lnum` feature.
+Red Hat Display in 700, 800, and 900. Red Hat Text in 400, 500, and 700. Red Hat Mono in 700, for trouble codes. Turn on tabular numerals for every style, with `fontFeatureSettings = "tnum"`. Red Hat Display and Red Hat Text draw proportional numerals until `tnum` is on.
 
 The app bundles the fonts as font resources.
 
-- Source: the Barlow project, github.com/jpt/barlow, release 1.422 of 2019-07-16, the static files in `fonts/ttf/`.
-- Files: six, in `androidApp/src/main/res/font/`. They are `BarlowCondensed-Medium` (500), `-SemiBold` (600), and `-Bold` (700), and `BarlowSemiCondensed-Regular` (400), `-Medium` (500), and `-SemiBold` (600). Android resource names are lower case with underscores, such as `barlow_condensed_medium.ttf`.
-- Licence: SIL Open Font License 1.1, Copyright 2017 The Barlow Project Authors. The OFL text ships in `androidApp/src/main/assets/fonts/LICENSE-barlow-ofl.txt`, so it is inside the APK. [The third-party notices](../../THIRD_PARTY_NOTICES.md) list the fonts.
-- The prototype falls back to Arial Narrow, then the system sans-serif. The app ships the files, so it needs no fallback.
-- Newsreader comes from github.com/productiontype/Newsreader, the static 16 pt optical size `Newsreader16pt-Regular.ttf`, as `newsreader_16pt_regular.ttf`. Its numerals are lining and tabular by default. Its OFL text ships in `androidApp/src/main/assets/fonts/LICENSE-newsreader-ofl.txt`.
+- Source: the Red Hat font project, github.com/RedHatOfficial/RedHatFont, tag 5.0.0, the static TrueType files in `fonts/Proportional/RedHatDisplay/ttf/`, `fonts/Proportional/RedHatText/ttf/`, and `fonts/Mono/RedHatMono/ttf/`.
+- Files: seven, in `androidApp/src/main/res/font/`. They are `RedHatDisplay-Bold` (700), `-ExtraBold` (800), and `-Black` (900), `RedHatText-Regular` (400), `-Medium` (500), and `-Bold` (700), and `RedHatMono-Bold` (700). Android resource names are lower case with underscores, such as `red_hat_display_black.ttf`. The iPhone app bundles the same seven files from the same folder, and names each by its PostScript name, such as `RedHatDisplay-Black`.
+- Licence: SIL Open Font License 1.1, Copyright 2021 The Red Hat Project Authors. The OFL text ships in `androidApp/src/main/assets/fonts/LICENSE-red-hat-ofl.txt`, so it is inside the APK. [The third-party notices](../../THIRD_PARTY_NOTICES.md) list the fonts.
+- Barlow and Newsreader left the app with Cluster. Kevin's ruling of 2026-12-13 set Otto's lines in Newsreader. The Switchboard pick replaces it: Otto's lines are Red Hat Text in a chat bubble.
 
 Tracking is in em and line height is in sp. `OttoType` stores tracking in sp, as the em value times the size, because Material text fields animate between styles and cannot mix em and sp.
 
-| `OttoType` name | Status | Font | Size | Weight | Tracking | Line | Case | Used for |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `state` | New | Barlow Condensed | 44 | 700 | 0.01 | 46 | Caps | The one loud line. Car health, call state, maintenance summary, screen headline |
-| `figure` | Changed | Barlow Condensed | 40 | 600 | 0 | 40 | As typed | Gauge numerals, odometer entry |
-| `title` | Changed | Barlow Condensed | 28 | 700 | 0 | 32 | Sentence | Screen titles, sheet titles |
-| `speech` | New | Newsreader | 21 | 400 | 0 | 30 | Sentence | Otto's lines in a call and in a transcript |
-| `code` | Changed | Barlow Condensed | 20 | 700 | 0.03 | 24 | Caps | Trouble codes, the health word in a row, mileage |
-| `heading` | Changed | Barlow Semi Condensed | 18 | 600 | 0 | 24 | Sentence | Row titles |
-| `button` | New | Barlow Semi Condensed | 18 | 600 | 0.01 | 24 | Sentence | Button text |
-| `lead` | New | Barlow Semi Condensed | 18 | 400 | 0 | 26 | Sentence | The user's lines, sheet intros, field text |
-| `body` | Changed | Barlow Semi Condensed | 16 | 400 | 0 | 24 | Sentence | Body text |
-| `strong` | Changed | Barlow Semi Condensed | 16 | 600 | 0 | 24 | Sentence | Emphasis, call bar, segmented buttons |
-| `small` | Changed | Barlow Semi Condensed | 14 | 500 | 0 | 20 | Sentence | Secondary lines, call key labels |
-| `label` | Changed | Barlow Condensed | 14 | 600 | 0.08 | 16 | Caps | Labels, tags, section heads |
+| `OttoType` name | Cluster | Font | Size | Weight | Tracking | Line | Used for |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `hero` | New | Red Hat Display | 48 | 900 | -0.03 | 50 | "Call Otto" on Home, and the call state word |
+| `figure` | Changed | Red Hat Display | 40 | 900 | -0.02 | 42 | The live gauge value, odometer entry |
+| `state` | Changed | Red Hat Display | 34 | 900 | -0.02 | 38 | The one loud line of a car screen. Car health, maintenance summary, screen headline |
+| `title` | Changed | Red Hat Display | 30 | 800 | -0.02 | 34 | Screen titles, sheet titles, the odometer reading |
+| `subtitle` | New | Red Hat Display | 22 | 800 | -0.01 | 28 | A stat value, a car's name in its block, a tile's value, the call pill, the Hang up pill |
+| `heading` | Changed | Red Hat Display | 17 | 700 | 0 | 23 | Row titles, the car picker, menu rows |
+| `button` | Changed | Red Hat Display | 16 | 700 | 0 | 22 | Button text |
+| `label` | Changed | Red Hat Display | 14 | 700 | 0 | 20 | Block heads, chips, field labels |
+| `code` | Changed | Red Hat Mono | 19 | 700 | 0 | 24 | Trouble codes, mileage in a logbook row |
+| `speech` | Changed | Red Hat Text | 16 | 500 | 0 | 23 | Otto's lines in a call and in a transcript |
+| `lead` | Changed | Red Hat Text | 16 | 400 | 0 | 23 | The user's lines, sheet intros, field text |
+| `body` | Changed | Red Hat Text | 15 | 400 | 0 | 22 | Body text |
+| `strong` | Changed | Red Hat Text | 15 | 700 | 0 | 22 | Emphasis, a code's meaning, the call bar, the toast |
+| `small` | Changed | Red Hat Text | 13 | 500 | 0 | 18 | Secondary lines, stat labels, call key labels |
 
-Today's `code` uses `FontFamily.Monospace`. The new `code` uses Barlow Condensed.
+Every style is sentence case. A style takes the colour of its place: `ink` by default, `muted` for a block head and for a secondary line.
 
-The drawn wordmark replaced `display` on 2026-12-13, so `OttoType` has no `display`. `speech` is 21 sp, the size of the Newsreader sample on the round 2 page that Kevin ruled on.
-
-Two components need a line height that no token has. They are overrides, not tokens. Copy the token and set the line.
+One component needs a size that no token has. It is an override, not a token. Copy the token and set the size and the line.
 
 | Where | Token | Override |
 | --- | --- | --- |
-| Field text | `lead` | `lineHeight = 24.sp`. Size 18 sp and weight 400 stay. |
-| Call key label | `small` | `lineHeight = 18.sp`. Size 14 sp and weight 500 stay. |
+| The code on a trouble code card | `code` | 40 sp on a 44 sp line |
 
 ### Shape and stroke
 
-| Token | `OttoShapes` name | Status | Value | Used for |
-| --- | --- | --- | --- | --- |
-| Surface | `card`, `tile` | Changed | 0 dp | Screens, sections, sheets, the call bar, ticks, the shared page |
-| Control | `field`, `tag`, and `button` in place of `pill` | Changed | 2 dp | Buttons, fields, tags, tick boxes, switches, thumbnails, the menu, the toast |
-| Key | `key` | New | Circle. This is the `key` shape. The disc colour is the `key` colour in `OttoColors`. | The call keys, the hang-up key, the send key, the Home call key, and nothing else |
-| Rule | none | New | 1 dp | Section rules, row dividers, unlit tick outlines, thumbnail borders |
-| Control stroke | none | New | 1.5 dp | Fields, tick boxes, switches, outlined buttons, tags, the call key ring |
-| Sheet rule | none | New | 2 dp | The top edge of a sheet |
-| Focus ring | none | New | 3 dp wide, 3 dp off | Keyboard focus, in `ink` |
-
-Delete `pill`. Add `button` and `key` to `OttoShapes`.
+| Token | `OttoShapes` name | Value | Used for |
+| --- | --- | --- | --- |
+| Block | `card`, `banner` | 28 dp | Blocks, status blocks, the Home call block, banners. A sheet rounds its top corners only. |
+| Tile | `tile` | 24 dp | Tiles, chat bubbles, the toast. A chat bubble has one 6 dp corner. See the Chat line component. |
+| Field | `field` | 16 dp | Fields, menus, found cards, photos |
+| Thumbnail | `thumbnail` | 12 dp | Thumbnails |
+| Pill | `button`, `tag` | Half of the height | Buttons, chips, switches, the car picker, the call pill, the Hang up pill, the call bar, segments |
+| Key | `key` | Circle | Call keys, the send key, card dots, tick boxes, radio rings |
+| Rule | none | 1 dp | Row rules inside a block, in `quiet` |
+| Control edge | none | 1.5 dp | The edge of a field and of a switch that is off, in `line`. The rule between two stats |
+| Ring | none | 2 dp | A tick box and a radio ring that is off, in `ink`. The selected car's ring is 2.5 dp. |
+| Focus ring | none | 3 dp wide, 3 dp off | Keyboard focus, in `ink`. It follows the shape of the control. |
 
 Two names sit in more than one class.
 
-- `key` is a colour in `OttoColors`, the call key disc. It is also a shape in `OttoShapes`, the circle.
-- `button` is a text style in `OttoType`. It is also a shape in `OttoShapes`, the 2 dp control corner.
-
-Each table header says which class its names belong to. Where a sentence could mean either, it says "the `key` colour", "the `key` shape", "the `button` style", or "the `button` shape".
+- `key` was a colour and a shape in Cluster. In Switchboard it is only a shape, the circle.
+- `button` is a text style in `OttoType`. It is also a shape in `OttoShapes`, the pill.
 
 ### Spacing
 
 | Step | Used for |
 | --- | --- |
 | 2 dp | Lines of one text block |
-| 4 dp | Label to value, lines in a checklist row |
-| 8 dp | Icon to text, label to field, a key to its label, the wordmark to its label |
-| 12 dp | Section rule to content, between buttons, row padding |
-| 16 dp | Screen gutter, sheet padding, between blocks in a sheet, between rows of call keys |
-| 24 dp | Between sections, under the last block of a screen |
-| 32 dp | The Home call key to the car card, and the top bar to the Home call key |
+| 4 dp | Label to value, a block head to its first row, between segments |
+| 8 dp | Icon to text, label to field, a key to its label, between card dots |
+| 10 dp | Between two blocks, between two tiles, between two buttons |
+| 12 dp | The screen edge to a block. Row padding |
+| 16 dp | Sheet content to its buttons, between blocks in a sheet |
+| 20 dp | The padding of a block and of a sheet |
+| 24 dp | The screen edge to text that sits on the page, such as a screen title. Under the last block of a screen |
 
 ### Touch targets and sizes
 
 | Part | Size |
 | --- | --- |
 | Smallest touch target | 48 x 48 dp |
-| Call key | 64 dp, icon 26 dp |
-| Hang-up key | 76 dp, icon 32 dp |
-| Home call key | 160 dp, icon 68 dp |
-| Send key | 56 dp, icon 24 dp |
-| Wide call button | 64 dp high, full width |
-| Button | 52 dp high, 20 dp side padding |
-| Quick reply | 52 dp high, 16 dp side padding, 8 dp apart |
+| Top bar | 56 dp. The back button is 48 x 48 dp, 4 dp from the left edge. |
 | Icon button | 48 x 48 dp, icon 24 dp |
-| Field | 56 dp high. The odometer field is 72 dp. The note field is 96 dp. |
-| Tick box | 28 dp box in a 48 dp target |
-| List row | 76 dp at least |
-| Switch row | 56 dp at least. Track 52 x 30 dp, thumb 21 dp. |
+| Car picker | 48 dp high pill, 18 dp left and 14 dp right padding, 18 dp chevron |
+| Block | The screen width less 12 dp on each side. 20 dp padding. |
+| Status block | 20 dp padding, 22 dp at the sides. Icon 30 dp. |
+| Tile | 16 dp padding above, 18 dp at the sides and below |
+| Home call block | It fills the height that Home has left, and is 168 dp high at least. 24 dp padding. The dial mark is 248 dp. |
+| Call pill | 76 dp high, 12 dp from each side, 18 dp side padding, icon 46 dp, 14 dp from the icon to the text |
+| Call bar | 52 dp high pill, 12 dp from each side, 18 dp side padding, 12 dp between parts |
+| Call key | 58 dp, icon 26 dp |
+| Hang up pill | 68 dp high, 12 dp from each side, icon 32 dp, 12 dp from the icon to the word |
+| Card dot | 44 dp in a 48 dp target, icon 22 dp |
+| Send key | 56 dp, icon 24 dp |
+| Button | 48 dp high, 20 dp side padding. A button at the foot of a screen or a sheet is 52 dp high. |
+| Quick reply | 48 dp high, 18 dp side padding, 8 dp apart |
+| Chip | 24 dp high, 10 dp side padding. It is not a target. |
+| Field | 56 dp high, 16 dp side padding. The odometer field is 72 dp. The note field is 96 dp. |
+| Tick box | 28 dp circle in a 48 dp target |
+| Radio ring | 24 dp circle |
+| List row | 56 dp at least |
+| Switch row | 60 dp at least. Track 52 x 32 dp, thumb 24 dp. |
+| Setting option row | 60 dp at least |
 | Found row | 56 dp at least. Check 24 dp. |
 | Missing details marker | 56 dp at least, full width |
-| First-run choice | Two buttons, 64 dp high, full width, 12 dp apart |
-| Call bar | 56 dp high |
-| Status tag | 24 dp high. It is not a target. |
+| Menu | 220 dp wide at least. Rows 52 dp high, 18 dp side padding. |
+| Toast | 12 dp from each side, 24 dp from the bottom. 16 dp padding, 20 dp at the sides. Gone after 2.6 s, or after 4 s when it reports a failure. |
+| Thumbnail | 56 x 56 dp |
+| Call photo | 168 x 112 dp |
+| Log entry photo | Full width, height from the aspect ratio |
+| Segment | 8 dp high. 10 dp high on a live gauge card. See Segments. |
+| Lamp | 10 dp circle in the text colour |
 
-The table below lists sizes that are not on the prototype's token page. They come from its layout.
+### Segments
 
-| Part | Size |
-| --- | --- |
-| Screen gutter | 16 dp on both sides. 24 dp between sections. |
-| Top bar | 64 dp at least. The back button sits 12 dp left of the gutter so the arrow aligns with the text. |
-| Car switcher button | 48 dp high, 16 dp left and 12 dp right padding, 1.5 dp `line` border, 2 dp radius, `strong` text and a 20 dp chevron |
-| Foot bar | A `ruleStrong` rule 1 dp on top. 12 dp above and 16 dp below and on each side. |
-| Setting option row | 64 dp at least, 12 dp vertical padding, 1 dp `quiet` rule on top, 28 dp check on the right |
-| Call menu | 220 dp wide at least, 16 dp from the left edge. Rows 52 dp high, 16 dp side padding, 1.5 dp `line` border, `card` fill. |
-| Toast | 16 dp from each side, 24 dp from the bottom. 16 dp padding, `ink` fill, `onInk` `strong` text, centred. Gone after 2.6 s, or after 4 s when it reports a failure. |
-| Thumbnail | 56 x 56 dp, 1 dp `line` border, 2 dp radius, white fill |
-| Call photo | 168 x 112 dp, 1 dp `line` border, 2 dp radius |
-| Log entry photo | Full width, height from the aspect ratio, 1 dp `line` border |
-| Banner | 1.5 dp `line` border, 2 dp radius, 16 dp padding, 12 dp between lines |
-| Found card | 1.5 dp `line` border, 2 dp radius, 12 dp side padding, 4 dp above and below |
-| First-run step row | 10 dp vertical padding, a 16 dp wide number in `code`, 12 dp gap, 1 dp `quiet` rule on top |
-| Gauge row | Three equal columns. Columns after the first have a 12 dp left padding and a 1 dp `ruleStrong` rule on the left. |
-| Call meter | 24 ticks, each 12 dp high, 3 dp apart, 3 dp side padding. See Ticks. |
-| Call lamp | 10 x 10 dp square in the text colour |
+A segment bar replaces Cluster's leaning ticks. A segment is a pill: a bar with round ends.
 
-### Ticks
+Segments have no fixed width. Each segment takes an equal share of its row, and the gaps are fixed at 4 dp. Use a `Row` with `Arrangement.spacedBy(4.dp)` and `Modifier.weight(1f)` on every segment.
 
-A tick is a parallelogram that leans 14 degrees to the right. Its top edge sits right of its bottom edge, as in a skew of -14 degrees about the centre. The tick keeps its width. The top moves right and the bottom moves left by half of height times tan 14 degrees. That is 1 dp for an 8 dp tick and 1.5 dp for a 12 dp tick. Compose's `graphicsLayer` has no skew, so draw each tick as a four-point path.
+| Bar | Segments | Height | The row it fills |
+| --- | --- | --- | --- |
+| Call meter | 24 | 8 dp | The content width of the call screen, under the state word |
+| Checklist row bar | 12 | 8 dp | The text column of the row, 6 dp under the due line |
+| Live gauge bar | 12 | 10 dp | The width of the card's content |
 
-Ticks have no fixed width. Each tick takes an equal share of its row, and the gaps are fixed. Use a `Row` with `Arrangement.spacedBy(3.dp)`, the side padding below, and `Modifier.weight(1f)` on every tick. A tick's width is the row width, less the side padding and the gaps, divided by the tick count. The gaps total 3 dp times the tick count less one.
-
-Example. On a 360 dp wide screen the call meter row is 328 dp, after the 16 dp gutters. Less 6 dp of side padding and 69 dp of gaps, 253 dp remain. Each of the 24 ticks is 10.54 dp wide.
-
-| Bar | Ticks | Height | Gap | Side padding | The row it fills |
-| --- | --- | --- | --- | --- | --- |
-| Call meter | 24 | 12 dp | 3 dp | 3 dp each side | The content width of the call screen, under the state word |
-| Checklist row bar | 12 | 8 dp | 3 dp | 2 dp each side, and 4 dp above the bar | The text column of the row, to the right of the tick box target |
-| Monitors gauge | 7 | 8 dp | 3 dp | 2 dp left, 12 dp right | One gauge column, in a 20 dp high slot, centred up and down |
-
-A tick bar and the call meter draw an unlit tick in different ways.
-
-- In a tick bar, a lit tick is a solid `ink` fill with no outline. An unlit tick is a `tickOff` fill with a 1 dp `tickOffEdge` outline drawn inside the tick. An overdue tick is a `warning` fill with a 1 dp `warningEdge` outline inside the tick. All of them are at 100% opacity. In light, `tickOff` is transparent, so the outline alone shows.
-- In the call meter, a tick is one `ink` fill with no outline. A lit tick is at 100% opacity and an unlit tick is at 16%. The opacity applies to the fill, which is the whole tick. The meter does not use `tickOff` or `tickOffEdge`. In Compose, use `ink.copy(alpha = 0.16f)` for an unlit tick.
-- The call states in section 2 animate only the opacity of a call meter tick. The 16% is its resting value.
+- In a bar on `card` or `page`, a lit segment is `ink`, an unlit segment is `segmentOff`, and an overdue segment is `warning`. All are at 100% opacity. No segment has an outline.
+- In the call meter, every segment is one fill. A lit segment is at 100% opacity and an unlit segment is at 30%. The fill is `onCall` on the jade call screen. Until the call screen is rebuilt, the meter sits on `page`, its fill is `ink`, and an unlit segment is at 16%.
+- The call states in this section animate only the opacity of a call meter segment.
+- A segment bar always sits beside a number or a word that says the same thing.
 
 ### Icons
 
-Icons are the Punched set. Each icon is a solid shape on a 24 x 24 grid with a 2 dp margin, filled even-odd. A detail is punched out as a hole or a slot, never drawn on top. The thinnest solid part is 1.8 dp. Outside corners are square, and a round part is a true circle. Strokes stay only for edges, such as fields, tags, tick boxes, and the call key ring. Icons take the text colour of their row. The sizes in the touch table above apply.
+Icons are the Punched set. Each icon is a solid shape on a 24 x 24 grid with a 2 dp margin, filled even-odd. A detail is punched out as a hole or a slot, never drawn on top. The thinnest solid part is 1.8 dp. A round part is a true circle. Icons take the text colour of their row. The sizes in the touch table above apply.
 
 The source of each icon is an SVG in `docs/design/brand/icons/`. `OttoIcons` reads the drawable that `tools/brand/make_drawables.py` writes from it.
 
@@ -298,8 +312,8 @@ The source of each icon is an SVG in `docs/design/brand/icons/`. `OttoIcons` rea
 | `Sun` | `sun.svg` | `ic_sun`. The Home toggle in dark, which switches to light. |
 | `Moon` | `moon.svg` | `ic_moon`. The Home toggle in light, which switches to dark. |
 | `Engine` | `engine.svg` | `ic_engine` |
-| `Dial` | `../mark/notification-24.svg` | `ic_otto_dial`. The mark in one colour, on every green key. |
-| `HangUp` | `hang-up.svg` | `ic_hang_up`. A handset turned cups down, on the red key. |
+| `Dial` | `../mark/notification-24.svg` | `ic_otto_dial`. The mark in one colour, on the call block, the call pill, and every jade key. |
+| `HangUp` | `hang-up.svg` | `ic_hang_up`. A handset turned cups down. |
 | `Mute` | `mute.svg` | `ic_mute`. A microphone with a slash punched through it (#220). |
 | `Speaker` | `speaker.svg` | `ic_speaker` |
 | `Chat` | `chat.svg` | `ic_chat` |
@@ -311,38 +325,38 @@ The source of each icon is an SVG in `docs/design/brand/icons/`. `OttoIcons` rea
 
 No screen draws the other icons in the set yet. They are `call`, `call-handset`, `close`, `ok`, `earpiece`, `car`, `link`, `log`, `recall`, `scan`, `warning`, and `deeper`. `call.svg` is the small mark, the same shape as `ic_otto_dial`. `call-handset.svg` is the fallback call icon, for use if people miss the dial in testing.
 
-Engine and check icons on a car carry the health tone. The engine icon takes `fault`. The check takes `ink`.
+Engine and check icons on a car carry the health tone. On `card` the engine icon takes `fault` and the check takes `ink`. In a status block both take the block's content colour.
 
 ### Motion on a call
 
-The state word changes. A 24-tick meter under it moves. Ticks lean 14 degrees to the right. An unlit tick is `ink` at 16% opacity and a lit tick is `ink` at 100%. The opacity applies to the whole tick, which is a plain fill with no outline, in dark and in light. See Ticks.
+The state word changes. A 24-segment meter under it moves. Only the opacity of a segment changes. See Segments for the two opacity values.
 
 | Call state | Word | Meter | Timing | Reduced motion |
 | --- | --- | --- | --- | --- |
-| Ringing | Ringing | All ticks pulse together between 16% and 100%, twice, then stay dim. That is the one short ring. | 0.5 s a pulse, ease in and out | All ticks dim |
-| Pickup, greeting, answer | Talking | Ticks rise and fall out of step, like a level meter. | 0.8 to 1.3 s a tick, 20% to 100%. Each tick takes its own length and a negative start offset. | The first 15 ticks lit |
-| Listening | Listening | The 6 centre ticks, number 10 to 15, breathe. The rest stay dim. | 1.6 s, 30% to 100%, ease in and out, repeats | The 6 centre ticks lit |
-| Thinking | Thinking | A lit group of about 3 ticks sweeps from left to right. | 1.8 s a pass, linear, repeats | 3 ticks lit, spread out. Ticks 5, 13, and 21 |
+| Ringing | Ringing | All segments pulse together between the unlit value and 100%, twice, then stay dim. That is the one short ring. | 0.5 s a pulse, ease in and out | All segments dim |
+| Pickup, greeting, answer | Talking | Segments rise and fall out of step, like a level meter. | 0.8 to 1.3 s a segment, 20% to 100%. Each segment takes its own length and a negative start offset. | The first 15 segments lit |
+| Listening | Listening | The 6 centre segments, number 10 to 15, breathe. The rest stay dim. | 1.6 s, 30% to 100%, ease in and out, repeats | The 6 centre segments lit |
+| Thinking | Thinking | A lit group of about 3 segments sweeps from left to right. | 1.8 s a pass, linear, repeats | 3 segments lit, spread out. Segments 5, 13, and 21 |
 
 The table below lists the other motion.
 
 | Part | Motion | Reduced motion |
 | --- | --- | --- |
 | Sheet | Rises 24 dp and fades in over 200 ms, ease out | Appears at once |
-| Caret | A tick-shaped caret, 8 x 14 dp, leaning 14 degrees, ends the user's line while they are still speaking. It breathes between 30% and 100% once a second. | Solid |
+| Caret | A caret, 4 x 16 dp with round ends, ends the user's line while they are still speaking. It breathes between 30% and 100% once a second. | Solid |
 | Setup chat, reading the VIN | The Thinking sweep runs under the adapter line while Otto reads the VIN. | The Thinking static |
 | Transcript top edge | Older lines fade out over the top 24 dp. | Same. It is not motion. |
 
 ### Brand
 
-Otto's brand is Operator. Its mark is a rotary phone dial that is also a wheel, with an O for Otto in the hub. Kevin made these rulings on [issue #206](https://github.com/kevinmyo-code/carwiz/issues/206) on 2026-12-13.
+Otto's brand is Operator. Its mark is a rotary phone dial that is also a wheel, with an O for Otto in the hub. Kevin made these rulings on [issue #206](https://github.com/kevinmyo-code/carwiz/issues/206) on 2026-12-13. The Switchboard pick of 2026-12-18 changed the two that this list marks.
 
 - The mark is variant A, the Ring O.
 - Home showed the drawn wordmark, with the same ring O, until Kevin simplified Home on 2026-12-16. The wordmark art stays in the brand folder.
-- Otto's lines use the serif Newsreader. See Type.
-- The call green is the jade `#1E8469`. It replaces Cluster's `#1A7F45`. See Colour.
-- A green key carries the rotary dial. The hang-up key keeps the turned-down handset on red.
-- Icons are solid Punched shapes. Strokes stay for edges only. See Icons.
+- Otto's lines used the serif Newsreader. Switchboard sets them in Red Hat Text. See Type.
+- The call green is the jade `#1E8469`. See Colour.
+- A jade key carries the rotary dial. The hang-up control keeps the turned-down handset. Switchboard draws it in red on a white pill.
+- Icons are solid Punched shapes. See Icons.
 
 The art is original, hand-built SVG. The source files are in `docs/design/brand/`. No name or trademark search has been done yet.
 
@@ -355,7 +369,7 @@ The mark is one disc with ten finger holes and a ring O punched out of it. Every
 | Mark | `mark.svg`, `mark-on-dark.svg` | 96 x 96. `#101214` on light, `#F1F3F4` on dark. |
 | Small | `mark-24.svg` | 24 x 24 |
 | Tiny | `mark-16.svg` | 16 x 16, with seven holes in place of ten |
-| One colour | `notification-24.svg` | The drawable `ic_otto_dial`. It is the notification small icon and the icon on a green key. |
+| One colour | `notification-24.svg` | The drawable `ic_otto_dial`. It is the notification small icon, the icon on a jade key and on the call pill, and the large mark on the Home call block. |
 | Adaptive icon | `adaptive-foreground.svg`, `adaptive-background.svg`, `adaptive-monochrome.svg` | The drawables `ic_launcher_foreground`, `ic_launcher_background`, and `ic_launcher_monochrome`, joined in `mipmap-anydpi/ic_launcher.xml`. The mark sits inside the 66 dp safe circle of the 108 dp canvas, on a `#F1F2F2` field. |
 | iOS icon | `ios-1024.svg` | `iosApp/Otto/Assets.xcassets/AppIcon.appiconset/icon-1024.png`, rendered at 1024 x 1024 with no alpha |
 
@@ -371,34 +385,42 @@ The wordmark, `docs/design/brand/wordmark.svg`, spells OTTO in drawn letters on 
 
 | Component | Size | Shape | Colour | Type | States |
 | --- | --- | --- | --- | --- | --- |
-| Call key | 64 dp disc. Hang-up 76 dp. Home call key 104 dp. The label sits 8 dp below. 3 columns, 16 dp between rows. | Circle, the `key` shape. A 1.5 dp `bezel` ring inside the edge. No ring on green or red. | The disc is the `key` colour and the icon is `ink`. Hang-up is `hangUp` with `onHangUp`. The Home key is `call` with `onCall`. A green key carries the dial and a red key the turned-down handset. | `small` with the 18 sp line override, in `muted` | A key that is on has an `ink` disc, an `onInk` icon, and no ring. Mute, Speaker, and Chat only are toggles. Speaker and Chat only are never on together. Photo opens the menu. Hang up and App act. |
-| Checklist row | Tick target 48 x 48 dp with a 28 dp box, 10 dp left of the gutter. 4 dp between lines. A 12-tick bar under the text. | The box is 2 dp with a 1.5 dp `line` stroke. The row divider is 1 dp `quiet`. | Title `ink`. Due line `fault` for Due and Overdue, else `muted`. | `heading`, `strong`, `small` | Ticking opens the log sheet. A ticked row has an `ink` box, an `onInk` check, and no tag, and its due line says when it was done. A ticked row tapped again shows the toast "Logged today. Edit it in the logbook." |
-| Status tag | 24 dp high, 8 dp side padding | 2 dp, 1.5 dp border | Overdue uses a `warning` fill, `onWarning` text, and a `warningEdge` border. Due, Stored, and Permanent use `fault` text and border. Soon, Pending, and Selected use `ink` text and a `line` border. Permanent has no screen in the prototype. | `label` | Not a control. |
-| Sheet | Full width. Up to 94% of the screen height, then it scrolls. 16 dp padding, 16 dp between blocks. Two 52 dp buttons at the foot, 12 dp apart, equal width. | 0 dp. A 2 dp `bezel` rule on top. | `card` over `scrim` | `label`, `title` | Rises in 200 ms. Closes on the X, Cancel, or back. Save stays off until a mileage is typed. |
-| Call bar | 56 dp high, full width, 16 dp side padding, 12 dp between parts. It sits above every screen but the call. | 0 dp. A 10 dp square lamp. | `call` fill, `onCall` text | `strong`, `small` | Shows "On a call with Otto. Tap to return", then the state word and the call time. A tap returns to the call. |
-| Tick bar | Ticks 8 dp high, 3 dp apart, equal width, leaning 14 degrees. The call meter's ticks are 12 dp high. See Ticks. | 0 dp | Lit `ink`. Unlit `tickOff` fill with a 1 dp `tickOffEdge` outline inside the tick, at full opacity. Overdue `warning` fill with a 1 dp `warningEdge` outline inside the tick. The call meter is different. See Ticks. | none | It always sits beside a number or a word that says the same thing. The call meter sits under the state word. |
-| Switch row | 56 dp row. Track 52 x 30 dp, thumb 21 dp. The thumb sits 3 dp inside the 1.5 dp border, so 4.5 dp from the outer edge on each side. The word On or Off sits left of the track. | 2 dp, 1.5 dp `line` | On, the track is `ink` and the thumb is `onInk`. Off, the thumb is `line`. | `heading`, `label` | The whole row is the target. On or Off is written beside the track. The word is `muted` when off and `ink` when on. |
-| Button | 52 dp high. The wide call button is 64 dp. | 2 dp. Outlined, 1.5 dp `line`. | A solid button is `ink` with `onInk`. The wide call button is `call` with `onCall`. | `button` | A disabled button has a `quiet` border, `line` text, and no fill. Chat with Otto on first run is the wide button with no fill, `ink` text, and a 1.5 dp `line` edge. A text button is 48 dp high, underlined 4 dp off, in `strong`. |
-| Segmented choice | 52 dp high. Two or four equal parts. | 2 dp outside, 1.5 dp `line`. Parts split by a 1.5 dp `line` rule. | The selected part has an `ink` fill and `onInk` text. The others have `ink` text. | `strong` | One part selected. In the fuel type choice, a second tap on the selected part clears it. |
-| Field | 56 dp high. A `label` above, 8 dp gap. A unit word in `heading` and `muted` sits to the right when the field has one. | 2 dp, 1.5 dp `line`. 16 dp side padding. | Transparent fill, `ink` text, `muted` placeholder | `lead` with the 24 sp line override | A help line in `small` and `muted` can sit below. The odometer field uses `figure`. |
-| Found row | 56 dp at least. A 24 dp check, the label over the value, the source at the right. | 0 dp. Row divider 1 dp `quiet`. | Check and value `ink`. Label and source `muted`. | `label`, `heading` | Not a control. It shows a detail the VIN or the car gave, so the app does not ask for it. |
-| Missing details marker | A 56 dp row, full width. A neutral tag, then the missing details in words, then a chevron. | Plain under a car card. A 2 dp box with a 1.5 dp `line` edge on the car screen. | The tag has `ink` text and a `line` border. Words `muted`. | `label`, `small` | Opens the car details form. It goes away when nothing is missing. The words list the missing details, for example "Make, model, odometer". |
-| Quick reply | An outlined 52 dp button. Replies wrap above the message field, 8 dp apart. | 2 dp, 1.5 dp `line` | `ink` text. The last step uses the solid button. | `button` | A tap sends it as the user's line. A typed answer does the same. A reply that starts with "Skip" leaves the detail empty. |
-| Chat line | The speaker label over the line, 16 dp between lines. The same as a transcript line. | No bubble | Otto `ink`. The user `muted`. | `label`, `speech`, `lead` | The newest line sits at the bottom. Older lines fade out at the top. |
-| Banner | Full width, 16 dp padding | 2 dp, 1.5 dp `line` | `ink` text with a `muted` line and a solid button | `heading`, `small` | Asks "Is N mi still right?" when the odometer reading is old. |
-| Found card | A bordered group of found rows inside a chat line | 2 dp, 1.5 dp `line` | As a found row | `label`, `heading` | Not a control. |
-| Menu | See the sizes table | 2 dp, 1.5 dp `line` | `card` fill, `ink` text | `strong` | Opens above the Photo key. A row sends a photo and closes the menu. |
-| Toast | See the sizes table | 2 dp | `ink` fill, `onInk` text | `strong` | Announces itself as a status. Gone after 2.6 s, or after 4 s when it reports a failure. The same words shown again get the full time. |
-| Shared page | Full width. 16 dp padding, 8 dp between lines. | 0 dp, 1 dp `line` border | `paper` fill, `onPaper` text, `paperMuted` secondary text, `paperRule` rules | `label`, `title`, `strong`, `small` | The same in both themes. It previews what a buyer sees. |
+| Block | The screen width less 12 dp on each side. 20 dp padding. 10 dp to the next block. | 28 dp, no edge | `card` on `page` | A head, when the block has one: a `label` in `muted` at the left and a `small` note in `muted` at the right, 4 dp above the first row | Rows inside are split by a 1 dp `quiet` rule. A block that opens one thing is one target. |
+| Status block | A block with 20 dp padding, 22 dp at the sides. A 30 dp icon, the word 10 dp below, a line 4 dp below, and the stats 18 dp below. | 28 dp, no edge | `alert` with `onAlert` content when the car or its maintenance needs attention. Otherwise `card` with `ink` content. | The word in `state`. The line in `body`. A stat is a `small` label over a `subtitle` value. | Up to three stats in one row. Each stat after the first has 14 dp of left padding and a 1.5 dp rule on its left, in the content colour. A stat with no value is left out. |
+| Tile | 16 dp padding above, 18 dp at the sides and below. Two tiles share a row, 10 dp apart. One tile takes the whole row. | 24 dp, no edge | `card` | A `small` label in `muted`, the value 6 dp below, and a line 2 dp below in `small` | A tile opens the screen that holds its value. A tile with no value is left out. |
+| Chip | 24 dp high, 10 dp side padding | Pill, no edge | Overdue is `warning` with `onWarning`. Due, Stored, and Permanent are `alert` with `onAlert`. Soon and Pending are `sunk` with `ink`. Selected is `ink` with `onInk`. | `label` | Not a control. Permanent has no screen in the prototype. |
+| Button | 48 dp high. 52 dp at the foot of a screen or a sheet. | Pill, no edge | A solid button is `ink` with `onInk`. A tonal button is `sunk` with `ink` inside a block, and `card` with `ink` on `page`. | `button` | A disabled button is `sunk` with `line` text. A text button is 48 dp high with no fill, underlined 4 dp off, in `button`. |
+| Call pill | 76 dp high, 12 dp from each side. The dial at 46 dp, then two lines. | Pill | `call` fill, `onCall` content | The first line in `subtitle`, the second in `small` | It says "Call Otto" over "About" and the car's name, or "Return to call". It sits at the foot of a screen, on `page`, 14 dp from the bottom. |
+| Call block | Home only. It fills the height that Home has left. | 28 dp | `call` fill, `onCall` content | `hero` over `body` | See Home in section 4. |
+| Call bar | 52 dp high, 12 dp from each side. It sits above every screen but the call. | Pill. A 10 dp round lamp. | `call` fill, `onCall` text | `strong`, `small` | Shows "On a call with Otto. Tap to return", then the state word and the call time. A tap returns to the call. |
+| Call key | 58 dp disc. The label sits 8 dp below. Five keys in one row. | Circle, no ring | On the call screen the disc is `callKey` and the icon is `onCall`. | `small` in `onCall` | A key that is on has an `onCall` disc and a `call` icon. Mute, Speaker, and Chat only are toggles. Speaker and Chat only are never on together. Photo opens the menu. App acts. |
+| Hang up pill | 68 dp high, 12 dp from each side, under the keys | Pill | `onCall` fill. The handset icon and the word "Hang up" are `hangUp`. | `subtitle` | Ends the call. |
+| Car picker | 48 dp high. The car's name and an 18 dp chevron. | Pill | `card` fill, `ink` content | `heading` | Opens the menu of cars. See Home in section 4. |
+| Segment bar | Segments 8 dp high, 4 dp apart, equal width. See Segments. | Pill segments | Lit `ink`. Unlit `segmentOff`. Overdue `warning`. The call meter is different. See Segments. | none | It always sits beside a number or a word that says the same thing. |
+| Checklist row | A 28 dp tick box in a 48 dp target, at the left. 4 dp between lines. A 12-segment bar 6 dp under the due line. | The box is a circle with a 2 dp `ink` ring. The row rule is 1 dp `quiet`. | Title `ink`. Due line `fault` for Due and Overdue, else `muted`. | `heading`, `small`, and a chip at the right | Ticking opens the log sheet. A ticked row has an `ink` box, an `onInk` check, and no chip, and its due line says when it was done. A ticked row tapped again shows the toast "Logged today. Edit it in the logbook." |
+| Switch row | 60 dp row. Track 52 x 32 dp, thumb 24 dp, 4 dp inside the track. The word On or Off sits left of the track. | Pill track, round thumb | On, the track is `ink` and the thumb is `onInk`. Off, the track is `segmentOff` with a 1.5 dp `line` edge, and the thumb is `card`. | `heading`, `small`, and `label` for the word | The whole row is the target. The word is `muted` when off and `ink` when on. |
+| Setting option row | 60 dp row. A 24 dp ring at the right. | Circle | A ring that is off has a 2 dp `ink` edge. A ring that is on has a 7 dp `ink` edge, so its centre is a dot of the block's fill. | `heading`, and `small` in `muted` | One row of a group is on. The whole row is the target. |
+| List row | 56 dp at least. An optional 24 dp icon, the text, and a 20 dp chevron in `muted`. | none | `ink` text, `muted` second line | `heading`, `small` | Opens a screen. |
+| Segmented choice | 48 dp high. Two or four equal parts. | A pill track. The selected part is a pill 4 dp inside it. | The track is `sunk`. The selected part is `ink` with `onInk` text. The others have `ink` text. | `button` | One part selected. In the fuel type choice, a second tap on the selected part clears it. |
+| Field | 56 dp high. A `label` in `muted` above, 8 dp gap. A unit word in `heading` and `muted` sits to the right when the field has one. | 16 dp, 1.5 dp `line` edge. 16 dp side padding. | `sunk` fill, `ink` text, `muted` placeholder | `lead` | The edge is 2 dp `ink` while the field has focus. A help line in `small` and `muted` can sit below. The odometer field uses `figure`. |
+| Found row | 56 dp at least. A 24 dp check, the label over the value, the source at the right. | Row rule 1 dp `quiet` | Check and value `ink`. Label and source `muted`. | `label`, `heading`, `small` | Not a control. It shows a detail the VIN or the car gave, so the app does not ask for it. |
+| Missing details marker | A 56 dp row, full width. A neutral chip, then the missing details in words, then a chevron. | A tile, 24 dp | `card` fill. Words `muted`. | `label`, `small` | Opens the car details form. It goes away when nothing is missing. The words list the missing details, for example "Make, model, odometer". |
+| Quick reply | A tonal button, 48 dp high. Replies wrap above the message field, 8 dp apart. | Pill | `card` with `ink` text. The last step uses the solid button. | `button` | A tap sends it as the user's line. A typed answer does the same. A reply that starts with "Skip" leaves the detail empty. |
+| Chat line | A bubble, at most 80% of the row wide, 10 dp to the next. 12 dp padding above, 18 dp at the sides, 14 dp below. A `small` line in `muted` names the speaker and the call time, 2 dp above the text. The same as a transcript line. | 24 dp. Otto's bubble sits at the left and has a 6 dp bottom-left corner. The user's bubble sits at the right and has a 6 dp bottom-right corner. | Otto's bubble is `card` with `ink` text. The user's bubble is `sunk` with `ink` text. | `speech` for Otto, `lead` for the user | The newest line sits at the bottom. Older lines fade out at the top. |
+| Banner | A block | 28 dp | `card` fill, `ink` text with a `muted` line and a solid button | `heading`, `small` | Asks "Is N mi still right?" when the odometer reading is old. |
+| Found card | A group of found rows inside Otto's bubble, 12 dp side padding | 16 dp | `sunk` fill | `label`, `heading` | Not a control. |
+| Menu | See the sizes table | 16 dp | `ink` fill, `onInk` text. A row that is off is `onInk` at 50%. | `heading` | It opens under the car picker, and above the Photo key. A row acts and closes the menu. The picked car carries an `onInk` check. |
+| Toast | See the sizes table | 24 dp | `ink` fill, `onInk` text | `strong` | Announces itself as a status. Gone after 2.6 s, or after 4 s when it reports a failure. The same words shown again get the full time. |
+| Sheet | Full width. Up to 94% of the screen height, then it scrolls. 20 dp padding, 16 dp between blocks. Two 52 dp buttons at the foot, 10 dp apart, equal width. | 28 dp top corners. No top rule. | `card` over `scrim` | `label`, `title` | Rises in 200 ms. Closes on the X, Cancel, or back. Save stays off until a mileage is typed. |
+| Shared page | Full width inside a `sunk` panel with 12 dp padding. 16 dp padding, 8 dp between lines. | The panel is 16 dp. The page is 12 dp. | `paper` fill, `onPaper` text, `paperMuted` secondary text, `paperRule` rules | `label`, `title`, `strong`, `small` | The same in both themes. It previews what a buyer sees. |
 
 ## 4. Screens
 
-The prototype does not build these controls. Each one shows the toast "Not in this prototype". The doc gives no behaviour for them. They are Disconnect, Scan, Edit entry, Add a receipt photo, the quick replies that are not the sample path, "Where is the port?" among them, and Send in the call chat.
+The Switchboard prototype is a set of still screens of Home, Call, Car, Maintenance, Garage, Past calls, Transcript, and Settings. A screen that the prototype does not show follows the rules and components of sections 1 to 3. The behaviour and the copy on this page come from the Cluster build and its rulings, and Switchboard keeps them unless this page says otherwise.
 
 Each screen below has a status.
 
-- **New** means the screen is not in `androidApp` today. Build it from this page.
-- **Restyle** means the screen exists in `androidApp` today and gets the new style. Today that is Garage (`GarageScreen`), Car (`CarDashboard`), and Call (`CallScreen` and `CallRoute`). `AddCarScreen` also exists, and the #93 add car screens grow from it.
+- **Built** means the screen is in `androidApp`. [What is built](#what-is-built) says which layout each app draws.
 - **#93** means the screen belongs to [issue #93](https://github.com/kevinmyo-code/carwiz/issues/93), first run and missing details. It is not part of Checkpoint 3.
 - **CP3** means Checkpoint 3, Logbook. That is maintenance, the logbook, and sharing the logbook.
 
@@ -457,24 +479,30 @@ The spec gives no copy for these, so the build adds its own. Each one is a propo
 
 | Screen | Status | Shows | Loud thing | Goes to |
 | --- | --- | --- | --- | --- |
-| Home | New | The car dropdown, the Home call key, and the selected car. See the Home list below. | The Home call key | Call key to Call. The dropdown picks a car or Another car, and its My garage row goes to Garage. Light and dark toggle switches the appearance. Settings gear to Settings. Car card to Car. Another car card to Garage. Marker to Car details form. |
-| Garage | Restyle | The cars and the adapter. See the Garage list below. | The title | Back to Home. A car row selects the car and goes to Car. The Another car row selects another car and goes to Home. Add car to Add car, found by scan. Marker to Car details form. |
-| Car | Restyle | The car's health, its gauges, its codes, maintenance, and scan. See the Car list below. | The health word, such as "Engine light on", "All clear", or "Not scanned yet" | Back to Home. Switch to Garage. Wide button to Call. Marker to Car details form. Maintenance button to Maintenance. |
-| Call | Restyle | See the call table below. | The state word | Back arrow and App key to Home. The call keeps running. Hang up ends the call, goes to Home, and shows the toast "Call saved to Past calls". |
-| Past calls | New | Title. A row for each call with `label` text of time, car, and length, and a two-line gist in `lead`. | The title | Back to Settings. A row to Transcript. |
-| Transcript | New | Title "Call about" and the car's name, with time and length in `label`. Lines in time order, each with a `label` of speaker and call time. Otto's lines use `speech`. The user's use `lead` in `muted`. The foot holds the wide call button. | The title | Back to Past calls. Wide button to Call. |
-| Settings | New | Title "Settings". A Past calls row with the last call, then an Appearance section with three radio rows. See section 5. | The title | Back to Home. Past calls row to Past calls. |
-| What Otto remembers | New | Title. What memory holds, grouped by you, each car, and call notes, with a forget icon on each row and Forget everything at the foot. See [What Otto remembers](#what-otto-remembers-196-memory-step-2). | The title | Back to Settings. |
+| Home | Built | The car picker, the status block, the tiles, and the call block. See the Home list below. | The call block | Call block to Call. The car picker picks a car or Another car, and its My garage row goes to Garage. Light and dark toggle switches the appearance. Settings gear to Settings. Status block and Top code tile to Car. Another car block to Garage. Marker to Car details form. |
+| Garage | Built | The cars and the adapter. See the Garage list below. | The title | Back to Home. A car block selects the car and goes to Car. The Another car block selects another car and goes to Home. Add car to Add car, found by scan. Marker to Car details form. |
+| Car | Built | The car's status block, its codes, maintenance, and scan. See the Car list below. | The health word in the status block, such as "Engine light on", "All clear", or "Not scanned yet" | Back to Home. Switch to Garage. Call pill to Call. Marker to Car details form. Maintenance row to Maintenance. |
+| Call | Built | See the call table below. | The state word | Back arrow and App key to Home. The call keeps running. Hang up ends the call, goes to Home, and shows the toast "Call saved to Past calls". |
+| Past calls | Built | Title. One block with a row for each call. A row has the time in `heading`, the car and the length in `small` and `muted` at the right, and a two-line gist in `body`. A "Delete all calls" tonal button sits under the block. | The title | Back to Settings. A row to Transcript. |
+| Transcript | Built | Title "Call about" and the car's name, with time and length in `small` and `muted`. Lines in time order, as chat bubbles. See the Chat line component. The foot holds the call pill. | The title | Back to Past calls. Call pill to Call. |
+| Settings | Built | Title "Settings". A block with the Past calls row and the last call, then an Appearance block with three setting option rows. See section 5. Each later section is a block with its head. | The title | Back to Home. Past calls row to Past calls. |
+| What Otto remembers | Built | Title. What memory holds, grouped by you, each car, and call notes, with a forget icon on each row and Forget everything at the foot. See [What Otto remembers](#what-otto-remembers-196-memory-step-2). | The title | Back to Settings. |
 
 **Home** shows these, top to bottom.
 
-Kevin simplified Home on 2026-12-16, to as few choices as possible, with Call Otto as the star. The wordmark, the "Your mechanic" label, the link line, and the Past calls row left Home. The link line stays in Garage, and Past calls opens from Settings.
+Kevin simplified Home on 2026-12-16, to as few choices as possible, with Call Otto as the star. Switchboard keeps the call as the largest thing on Home and adds the selected car's status above it, so that Home answers "how is my car" without a tap. Home adds no new choice: the status block and the tile open the Car screen, as the car card did. The link line stays in Garage, and Past calls opens from Settings.
 
-- A top bar. The car dropdown is at the left. It names the selected car and opens a menu of the garage's cars, then Another car, then a My garage row that opens Garage. The picked car carries a check. During a call, the cars and Another car are disabled, as in Garage. At the right, a light and dark toggle, a moon in light and a sun in dark, then the Settings gear. The toggle saves Light or Dark, the same choice as Settings.
-- Centred in the space below, the Home call key at 160 dp, with a `title` under it that says "Call Otto" or "Return to call".
-- 32 dp below, a card for the selected car on `card`, with a 1.5 dp `line` border. It has the health icon, the name, the health word in `code`, a line such as the count of codes and the last scan, and a chevron. A tap opens Car.
-- When Another car is picked in the garage, the card says "Another car" in its place, with the line "Not in your garage. Otto saves nothing about it." in `muted`. It has no health icon and no health word, and a tap opens Garage. The dropdown says "Another car". The Home call key then starts a call about a car that is not in the garage, with no details and the reason "other", and changes nothing in the garage. Otto asks about the car and fills in its details with `use_another_car`. Kevin moved Another car from a Home button into the car picker on 2026-12-14, in #210. Kevin signed off "Another car" and "Not in your garage. Otto saves nothing about it." (`another_car_line`) on 2026-12-14, in #312.
-- The Missing details marker, when a detail is missing.
+- A top bar. The car picker is at the left. It names the selected car and opens a menu of the garage's cars, then Another car, then a My garage row that opens Garage. The picked car carries a check. During a call, the cars and Another car are disabled, as in Garage. At the right, a light and dark toggle, a moon in light and a sun in dark, then the Settings gear. The toggle saves Light or Dark, the same choice as Settings.
+- The status block of the selected car. It has the health icon, the health word in `state`, and a `body` line such as the count of codes and the last scan. A car in trouble takes the engine icon and the `alert` fill. A clear car takes the check and the `card` fill. A car with no scan has no icon. A tap opens Car.
+- In the status block, a row of stats once the car has a scan: "Codes" with the count, "Monitors" with the ready count "of" the total, and "Odometer" and the unit word, such as "Odometer, mi", with the reading as digits, when the app knows it. The words are `home_stat_codes`, `home_stat_monitors`, `home_stat_monitors_value`, and `home_stat_odometer`.
+- When Another car is picked in the garage, the block says "Another car" in `subtitle`, with the line "Not in your garage. Otto saves nothing about it." in `muted`. It is `card`, with no icon and no stats, and a tap opens Garage. The car picker says "Another car". The call block then starts a call about a car that is not in the garage, with no details and the reason "other", and changes nothing in the garage. Otto asks about the car and fills in its details with `use_another_car`. Kevin moved Another car from a Home button into the car picker on 2026-12-14, in #210. Kevin signed off "Another car" and "Not in your garage. Otto saves nothing about it." (`another_car_line`) on 2026-12-14, in #312.
+- With no car selected, the block says "No car yet" in `subtitle`, with the line "Add one in the garage, or plug in an adapter and scan." in `muted`. A tap opens Garage.
+- The Missing details marker, 10 dp under the status block, when a detail is missing.
+- A "Top code" tile, when the last scan holds a code. It shows the first code as the Car screen lists them, in `code`, and the code's meaning in `small`, on two lines at most. A tap opens Car. The label is `home_top_code`.
+- The call block. It fills the height that is left, and it is 168 dp high at least. When the content is taller than the screen, Home scrolls and the call block keeps its 168 dp. The dial mark, 248 dp, sits at the top right in `onCall`, and the block cuts it off 44 dp past its right edge and 52 dp past its top edge. At the bottom left, "Call Otto" or "Return to call" in `hero`, and under it "About" and the car's name in `body`. Another car says "About another car". With no car, the second line is left out. The words are `home_call_about` and `home_call_about_another`. The whole block is one button.
+- The blocks sit 12 dp from each side of the screen and 10 dp apart. The call block sits 12 dp above the bottom of the screen.
+
+The four stat words, "Top code", and the two "About" lines are new with Switchboard. The prototype that Kevin picked showed "Codes", "Monitors", "5 of 7", "Odometer, mi", "Top code", and "About" with the car's name. "About another car" is a proposal.
 
 **Garage** shows these, top to bottom.
 
@@ -764,78 +792,71 @@ Otto's quick check offer is a proposal too. The instructions give it as an examp
 
 ### Contrast
 
-The standard is WCAG 2.1 AA. Text needs 4.5 to 1. The edge of a control needs 3 to 1. Every text pair clears 4.5, so no pair leans on the large-text allowance. Ratios are cut to two decimals and never rounded up. The prototype's build script worked them out from the colour table and stopped if one failed.
+The standard is WCAG 2.1 AA. Text needs 4.5 to 1. The edge or the icon that a control needs to be seen needs 3 to 1. Every text pair clears 4.5, so no pair leans on the large-text allowance. Ratios are cut to two decimals and never rounded up. `ContrastTest` in `androidApp` holds this table and fails when a colour and its ratio part.
 
-| Pair | Used for | Needs | Dark | Light |
+| Pair | Used for | Needs | Light | Dark |
 | --- | --- | --- | --- | --- |
-| `ink` on `page` | Body text, titles, numerals, lit ticks, focus ring | 4.5 | 17.12 | 16.73 |
-| `ink` on `card` | Text on a sheet | 4.5 | 15.85 | 18.77 |
-| `ink` on `callPage` | Otto's lines and the state word on a call | 4.5 | 18.86 | 18.77 |
-| `muted` on `page` | Secondary text, labels, placeholders | 4.5 | 8.58 | 7.88 |
-| `muted` on `card` | Secondary text and placeholders on a sheet | 4.5 | 7.94 | 8.84 |
-| `muted` on `callPage` | The user's lines and key labels on a call | 4.5 | 9.45 | 8.84 |
-| `fault` on `page` | Fault text, Due and Stored tags, engine icon | 4.5 | 9.34 | 6.06 |
-| `fault` on `card` | Fault text on a sheet | 4.5 | 8.64 | 6.80 |
-| `onWarning` on `warning` | Overdue tag text on the amber fill | 4.5 | 9.23 | 9.23 |
-| `onInk` on `ink` | Solid button, selected key, ticked box, toast | 4.5 | 17.12 | 18.77 |
-| `ink` on `key` | Icon on a call key | 4.5 | 14.89 | 18.77 |
-| `onCall` on `call` | Call key icon, wide call button, call bar | 4.5 | 4.60 | 4.60 |
-| `onHangUp` on `hangUp` | Hang-up icon | 4.5 | 5.45 | 5.45 |
+| `ink` on `page` | Screen titles and text on the page | 4.5 | 15.88 | 17.24 |
+| `ink` on `card` | Text in a block and on a sheet | 4.5 | 18.46 | 15.41 |
+| `ink` on `sunk` | Tonal button, neutral chip, field text, the user's bubble | 4.5 | 15.14 | 13.08 |
+| `muted` on `page` | Secondary text on the page | 4.5 | 6.65 | 8.37 |
+| `muted` on `card` | Block heads and secondary text in a block | 4.5 | 7.74 | 7.48 |
+| `muted` on `sunk` | Placeholder in a field, the speaker line of the user's bubble | 4.5 | 6.34 | 6.35 |
+| `fault` on `page` | Fault text on the page | 4.5 | 5.84 | 10.57 |
+| `fault` on `card` | Fault text, due lines, and the engine icon in a block | 4.5 | 6.80 | 9.44 |
+| `fault` on `sunk` | Fault text on a tonal fill | 4.5 | 5.57 | 8.01 |
+| `onAlert` on `alert` | A status block in trouble, and the Due, Stored, and Permanent chips | 4.5 | 12.74 | 10.61 |
+| `onWarning` on `warning` | Overdue chip text | 4.5 | 9.23 | 9.23 |
+| `onInk` on `ink` | Solid button, Selected chip, ticked box, menu, toast | 4.5 | 18.46 | 17.24 |
+| `onCall` on `call` | The call block, the call pill, the call bar, text on the call screen | 4.5 | 4.60 | 4.60 |
+| `onCall` on `callKey` | Icon on a call key and on a card dot | 4.5 | 5.99 | 5.99 |
+| `hangUp` on `onCall` | The icon and the word of the Hang up pill | 4.5 | 5.45 | 5.45 |
+| `onHangUp` on `hangUp` | The icon on the red hang-up key, until the call screen is rebuilt | 4.5 | 5.45 | 5.45 |
 | `onPaper` on `paper` | Shared logbook text | 4.5 | 18.77 | 18.77 |
 | `paperMuted` on `paper` | Shared logbook secondary text | 4.5 | 8.84 | 8.84 |
-| `line` on `page` | Field, tick box, switch, outlined button boundary | 3.0 | 4.49 | 4.40 |
-| `line` on `card` | The same boundaries on a sheet | 3.0 | 4.16 | 4.94 |
-| `line` on `callPage` | Message field on a call | 3.0 | 4.95 | 4.94 |
-| `bezel` on `callPage` | Call key ring | 3.0 | 4.95 | 18.77 |
-| `call` on `page` | Call key against the page | 3.0 | 4.13 | 4.10 |
-| `call` on `callPage` | Call green against the call screen | 3.0 | 4.55 | 4.60 |
-| `hangUp` on `callPage` | Hang-up key against the call screen | 3.0 | 3.84 | 5.45 |
-| `warningEdge` on `page` | Edge of the amber fill against the page | 3.0 | 9.34 | 6.06 |
-| `warningEdge` on `card` | Edge of the amber fill on a sheet | 3.0 | 8.64 | 6.80 |
-
-Unlit ticks come in two kinds, and only one passes 3 to 1.
-
-| Unlit tick | How it is drawn | On | Dark | Light |
-| --- | --- | --- | --- | --- |
-| Tick bar | `tickOff` fill and 1 dp `tickOffEdge` outline, at 100% opacity | `page` | 1.42 | 3.51 |
-| Call meter | `ink` fill at 16% opacity, no outline | `callPage` | 1.40 | 1.41 |
-
-- A tick bar sits on `page` only. In light its outline `#7A8188` is 3.51 to 1, so it passes 3 to 1.
-- In dark, the `tickOff` fill `#2A3036` is 1.42 to 1 on the page. It is below 3 to 1.
-- The call meter's resting unlit tick is `ink` at 16% over `callPage`. That is `#272727` on black in dark and `#D9D9D9` on white in light. Both are below 3 to 1.
-- A tick below 3 to 1 is decorative. A number or a word always carries the state. Under the call meter that is the state word. Beside a tick bar it is the count, the figure, or the due line.
+| `line` on `page` | The edge of a field and of a switch that is off | 3.0 | 4.35 | 5.14 |
+| `line` on `card` | The same edges in a block and on a sheet | 3.0 | 5.06 | 4.59 |
+| `line` on `sunk` | The edge of a field against its own fill | 3.0 | 4.15 | 3.90 |
+| `call` on `page` | The call block and the call pill against the page | 3.0 | 3.95 | 4.16 |
+| `call` on `onCall` | The icon of a call key that is on | 3.0 | 4.60 | 4.60 |
+| `hangUp` on `page` | The red hang-up key against the page, until the call screen is rebuilt | 3.0 | 4.69 | 3.51 |
 
 These items are not held to 3 to 1.
 
-- The `quiet` and `ruleStrong` rules, the dark unlit tick bar, and the unlit call meter in both themes. They decorate. A number or a word beside them carries the value.
-- A disabled button. WCAG exempts it. It uses `line` text on a `quiet` border, so it reads as off in both themes.
-- The bright amber fill in light, which is a fill and not a boundary. It is 1.81 to 1 against the light page. Its `warningEdge` keyline and its `onWarning` label carry it, and both pass.
+- A fill that only groups content: `card` on `page`, `sunk` on `card`, and `alert` on `page`. The text inside carries the group.
+- The `quiet` row rule.
+- An unlit segment. A number or a word beside the bar carries the value. Under the call meter that is the state word.
+- The disc of a call key, which is `callKey` on `callPage` at 1.30 to 1. Its icon and its label carry the key, and both pass.
+- A tonal button's fill. Its text carries it.
+- A disabled button. WCAG exempts it.
+- The bright amber fill of the Overdue chip and of overdue segments. The chip's word and the due line carry it.
 
 ### Theme setting
 
-Settings has an Appearance section with three radio rows. Exactly one is on. The selected row shows a 28 dp check at the right. The first line of a row is `heading` and the second is `small` in `muted`.
+Settings has an Appearance block with three setting option rows. Exactly one is on.
 
 | Option | Second line | Palette |
 | --- | --- | --- |
 | Follow system | "Uses the dark or light setting of your phone" | Dark when the phone is dark, light otherwise |
-| Dark | "A backlit cluster, for night and the garage" | Dark |
-| Light | "A printed gauge face, for daylight" | Light |
+| Dark | "For night and the garage" | Dark |
+| Light | "For daylight" | Light |
 
+- A new install starts on Light. Kevin ruled on 2026-12-18 that light is the default. An install that never chose an appearance moves to Light too, because the app saves only a choice.
 - The choice applies to every screen at once, including sheets and the call screen.
 - Both palettes are fixed values. Section 2 lists them.
 - Persist the choice.
-- Which option a new install starts on is not decided. See section 6.
+- The second lines of Dark and Light are new with Switchboard. Cluster's lines named a backlit cluster and a printed gauge face, which Switchboard does not have. The prototype that Kevin picked showed the new lines.
 
 ## 6. Not decided
 
 The prototype shows a value for each of these so the screens are complete. Each one is a proposal. Kevin owns each one. Do not treat any of them as settled, and ask him before you do. See [the open decisions](../open-decisions.md).
 
-- Which appearance option a new install starts on. The prototype starts on Dark.
+- The Next service tile on Home. The prototype shows it. The app cannot work out what is due until service intervals exist, so Home leaves the tile out today.
 - When an item turns Soon. The sample data uses 1,000 mi or 30 days.
 - The starting service intervals, and where they come from.
 - Which share switches start on. The prototype starts with the VIN off, and receipts and notes on.
 - Units. The prototype uses miles.
-- First run, which choice sits first. The prototype puts Call Otto first in green, and Chat with Otto second as an outline.
+- First run, which choice sits first. The prototype puts Call Otto first in green, and Chat with Otto second as a tonal button.
 - First run, whether Add a car by hand is offered there.
 - Whether a detail found from the VIN can be corrected by hand. The prototype shows it read-only.
 - The fuel type list. The prototype shows Petrol, Diesel, Hybrid, and Electric.

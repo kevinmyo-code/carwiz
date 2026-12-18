@@ -42,7 +42,7 @@ Follow [the team workflow](docs/proposals/team-workflow.md), which is decided. T
 
 | Path | What it holds |
 | --- | --- |
-| `docs/` | Product, planning, and runbook docs. `design/cluster.md` is the signed-off UI spec. |
+| `docs/` | Product, planning, and runbook docs. `design/switchboard.md` is the UI spec. Kevin picked the Switchboard style on 2026-12-18. |
 | `.claude/skills/`, `.claude/agents/`, `.claude/docs/` | Vendored skills and agents, the pstack guide, and the Claude Code adapter. `.claude/skills/ATTRIBUTION.md` lists the sources. |
 | `.claude/rules/` | Rules that load in every session. |
 | `tools/` | The repository check and its self-tests, the hook script, the fixed clip renderer, the model gates, the call simulations, and the vendoring scripts. The gates and the simulations each have a readme, [gates](tools/gates/README.md) and [simulations](tools/sims/README.md). |
