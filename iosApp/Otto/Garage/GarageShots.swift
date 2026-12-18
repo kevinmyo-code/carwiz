@@ -20,6 +20,7 @@ enum GarageShot {
         "homeclear": .home(GarageShown(loaded: true, cars: [clearCar], home: .own(clearCar), callLive: false, link: nil, held: false, scan: .idle, found: false, newCar: nil, problems: [], notesNotCleared: nil)),
         "homenone": .home(GarageShown(loaded: true, cars: [], home: .none, callLive: false, link: nil, held: false, scan: .idle, found: false, newCar: nil, problems: [], notesNotCleared: nil)),
         "car": .car(cars[0]),
+        "carnew": .car(cars[1]),
     ]
 
     private static let scanned = Date(timeIntervalSince1970: 1_796_893_200)
