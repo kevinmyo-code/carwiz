@@ -126,3 +126,11 @@ Sources:
 - Play App Signing, the two keys, upload key resets, and key validity: https://developer.android.com/studio/publish/app-signing
 - Manual runs: https://docs.github.com/en/actions/how-tos/manage-workflow-runs/manually-run-a-workflow
 - Workflow artifacts: https://docs.github.com/en/actions/how-tos/writing-workflows/choosing-what-your-workflow-does/storing-and-sharing-data-from-a-workflow
+
+## What the Data safety form must say
+
+The Google Play Data safety form must match [the privacy policy draft](privacy-policy.md) before any tester outside the team installs Otto. For uploaded calls, Kevin ruled on 2026-12-18 that the phone sends text turns and latency data and never audio. With **Help improve Otto** on, which is the default, each call sends these to Otto's server:
+
+- Messages, as "Other in-app messages": what the user said and what Otto said, with tool calls and their arguments. Collected, not shared, optional because the switch turns it off, used for app functionality, analytics, and improving the product.
+- App info and performance, as "Diagnostics": per-turn timings, the speech and language services used, and errors. Collected, not shared, optional, used for analytics and app functionality.
+- No audio, no photos, and no location are collected by the upload. Data is encrypted in transit, and the user can ask to delete it with **Delete my uploaded transcripts** or **Delete my data**.
