@@ -34,6 +34,8 @@ import app.otto.voice.KnownCars
 import app.otto.voice.MemoryBook
 import app.otto.voice.OttoCall
 import app.otto.voice.PastCallEdits
+import app.otto.voice.Photo
+import app.otto.voice.PhotoType
 import app.otto.voice.Preconnect
 import app.otto.voice.SpeechPreconnect
 import app.otto.voice.StoredCallMemory
@@ -67,6 +69,7 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import kotlinx.datetime.TimeZone
 import platform.Foundation.NSBundle
+import platform.Foundation.NSData
 import platform.Foundation.NSLocale
 import platform.Foundation.countryCode
 import platform.Foundation.currentLocale
@@ -136,6 +139,23 @@ class OttoPhone(backendUrl: String, tokens: TokenStore, onnx: OnnxModels) {
 
     fun type(text: String) {
         current.call.value?.type(text)
+    }
+
+    fun show(jpeg: NSData): PhotoOutcome {
+        val photo = try {
+            Photo(jpeg.toByteArray(), PhotoType.Jpeg)
+        } catch (e: IllegalArgumentException) {
+            log.write("photo not sent: $e")
+            return PhotoOutcome.Unreadable
+        }
+        val call = current.call.value?.takeUnless { it.state.value.over }
+        if (call == null) {
+            log.write("photo not sent: the call is over")
+            return PhotoOutcome.CallOver
+        }
+        log.write("photo sent: $photo")
+        call.show(photo)
+        return PhotoOutcome.Sent
     }
 
     fun switchTo(mode: AudioMode) {
