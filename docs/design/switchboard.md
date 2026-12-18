@@ -19,8 +19,11 @@ The tokens, the fonts, and the components of sections 2 and 3 are built on both 
 | Home | Switchboard | Switchboard |
 | Call | Cluster layout | Cluster layout |
 | Car, Maintenance, and the logbook screens | Cluster layout | Cluster layout |
-| Garage, First run, Add car, and Car details | Cluster layout | Cluster layout |
+| Garage, First run, and Add car, by hand | Switchboard | Switchboard |
+| Add car, found by scan, and Car details | Not built | Not built |
 | Past calls, Transcript, Settings, and What Otto remembers | Cluster layout | Cluster layout |
+
+Add car opens the by-hand form on both apps. It has no "Read the VIN from the car" button until the found-by-scan form is built, and a scan still adds a car through the new car sheet. Its fuel choice says Gasoline, the app's word, where the Car details table says Petrol. The Missing details marker opens Car until the Car details form is built.
 
 The call screen stays on `page` until it is rebuilt. `callPage` and `callKey` arrive with it. Change a row of this table in the pull request that rebuilds the screen.
 
