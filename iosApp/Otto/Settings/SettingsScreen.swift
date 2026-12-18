@@ -7,6 +7,8 @@ struct SettingsScreen: View {
     let onPastCalls: () -> Void
     let remembers: Bool
     let onRemembers: (Bool) -> Void
+    let directVoice: Bool?
+    let onDirectVoice: (Bool) -> Void
     let onOpenMemory: () -> Void
     let onBack: () -> Void
 
@@ -22,6 +24,16 @@ struct SettingsScreen: View {
                             ForEach(Appearance.allCases) { option in
                                 AppearanceRow(option: option, selected: option == appearance, onClick: { onChoose(option) })
                             }
+                        }
+                    }
+                    if let directVoice {
+                        TitledSection(title: "Calls") {
+                            SwitchRow(
+                                title: "Test voice: Bedrock Gemma + Cartesia",
+                                help: "Otto hears, thinks, and speaks through Cartesia and Gemma on Amazon Bedrock, called from this phone. A test for faster replies. Starts with your next call.",
+                                on: directVoice,
+                                onChange: onDirectVoice
+                            )
                         }
                     }
                     TitledSection(title: "Your data") {
