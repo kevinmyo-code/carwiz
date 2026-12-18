@@ -54,6 +54,7 @@ class TurnMarkLog private constructor(private val args: ToolArgsShown, private v
             is TurnMark.ModelRewarmed -> "model_rewarm quiet_ms=${mark.quiet.inWholeMilliseconds} ms=${mark.took.inWholeMilliseconds}"
             is TurnMark.ModelRewarmFailed -> "model_rewarm failed quiet_ms=${mark.quiet.inWholeMilliseconds} cause=${mark.cause}"
             is TurnMark.SaidGoodbye -> "goodbye why=${mark.goodbye.wire}${resetHour(mark.goodbye)}"
+            is TurnMark.CallStopped -> "call_stopped account=${mark.stop.service} reason=${mark.stop.reason}"
             is TurnMark.ConfirmFixed -> "confirm_fixed tool=${mark.tools.distinct().joinToString("+") { it.toolName }} next=${mark.next.wire}"
             is TurnMark.ToneSet -> "tone tone=${mark.tone.word} source=${mark.source.wire}"
             is TurnMark.ToneGuarded -> "tone_guard from=${mark.from.word} to=${mark.to.word}"
