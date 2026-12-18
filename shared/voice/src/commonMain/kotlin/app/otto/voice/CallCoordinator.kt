@@ -36,6 +36,8 @@ class CallCoordinator(
 ) {
     private val callState = MutableStateFlow(CallState.PickingUp)
     val state: StateFlow<CallState> = callState.asStateFlow()
+    private val accountStop = MutableStateFlow<AccountStop?>(null)
+    val stop: StateFlow<AccountStop?> = accountStop.asStateFlow()
     private val lines = Transcript(timer::callTime)
     val transcript: StateFlow<List<TranscriptLine>> = lines.lines
     private val question = SpokenQuestion(lines, timer)
@@ -65,6 +67,9 @@ class CallCoordinator(
             sayGoodbye(guard?.goodbye(limit) ?: Goodbye.DailyLimit)
         } catch (hangUp: OttoHangsUp) {
             sayGoodbye(hangUp.goodbye)
+        } catch (refused: AccountRefused) {
+            timer.callStopped(refused.stop)
+            accountStop.value = refused.stop
         } catch (e: Exception) {
             if (e !is CancellationException) end = CallState.Dropped
             throw e

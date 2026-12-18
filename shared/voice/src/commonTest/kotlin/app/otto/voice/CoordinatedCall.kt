@@ -14,6 +14,7 @@ internal class CoordinatedCall(
     modelRefusal: Exception? = null,
     driveRefusal: Exception? = null,
     speechToTextRefusal: Exception? = null,
+    speechToTextWarmUpRefusal: Exception? = null,
     val voice: ScriptedVoice = ScriptedVoice(quiet(3_200)),
     sentenceAudio: Duration = Duration.ZERO,
     pickupStartsIn: Duration = Duration.ZERO,
@@ -26,7 +27,7 @@ internal class CoordinatedCall(
     val clock = TestClock(scope.testScheduler.timeSource)
     val marks = RecordedMarks()
     val timer = TurnTimer(scope.testScheduler.timeSource, marks)
-    val speechToText = FakeSpeechToText(clock, heard = heard, warmUpMs = speechToTextWarmUpMs, turnRefusal = speechToTextRefusal, refusedFromTurn = 1)
+    val speechToText = FakeSpeechToText(clock, heard = heard, warmUpMs = speechToTextWarmUpMs, warmUpRefusal = speechToTextWarmUpRefusal, turnRefusal = speechToTextRefusal, refusedFromTurn = 1)
     val answerer = FakeAnswerer(clock, reply, timeouts = modelTimeouts, refusal = modelRefusal, driveRefusal = driveRefusal, requested = timer::modelRequested)
     val speechOut = FakeSpeechOut(clock, sentenceAudio, pickupStartsIn, replyAudioPlays, playingAfterFinishMs, failingSpeaks)
     val coordinator = CallCoordinator(

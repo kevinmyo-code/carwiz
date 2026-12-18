@@ -143,9 +143,10 @@ class InkTurn(
     private fun fail(reason: String) = fail(CartesiaFailed("${CartesiaWire.SPEECH_TO_TEXT} refused: $reason"))
 
     private fun fail(failure: Exception) {
+        val checked = CartesiaAccount.checked(failure)
         broken = true
-        ready.completeExceptionally(failure)
-        words.completeExceptionally(failure)
+        ready.completeExceptionally(checked)
+        words.completeExceptionally(checked)
         socket?.close()
     }
 

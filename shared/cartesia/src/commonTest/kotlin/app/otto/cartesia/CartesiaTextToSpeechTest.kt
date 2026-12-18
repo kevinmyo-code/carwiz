@@ -1,5 +1,7 @@
 package app.otto.cartesia
 
+import app.otto.voice.AccountRefused
+import app.otto.voice.AccountStop
 import app.otto.voice.ReplyAudio
 import app.otto.voice.Tone
 import app.otto.voice.VoiceLog
@@ -46,7 +48,7 @@ class CartesiaTextToSpeechTest {
         assertEquals(SonicVoice.VOICE, asked.getValue("voice").jsonObject.getValue("id").jsonPrimitive.content)
         assertEquals("""{"container":"raw","encoding":"pcm_s16le","sample_rate":${ReplyAudio.SAMPLE_RATE_HZ}}""", asked.getValue("output_format").toString())
         assertEquals("false", asked.getValue("continue").jsonPrimitive.content)
-        assertEquals("""{"speed":1.3}""", asked.getValue("generation_config").toString())
+        assertEquals("""{"emotion":"confident","speed":1.3}""", asked.getValue("generation_config").toString())
         socket.listener.heard(done("otto-0"))
         audio.cancel()
     }
@@ -117,6 +119,26 @@ class CartesiaTextToSpeechTest {
     }
 
     @Test
+    fun aContextRefusedForCreditsFailsTheSentenceAsAnAccountStop() = runTest {
+        val audio = async { runCatching { tts.speak("Hi.", Tone.Advisor).toList() } }
+        runCurrent()
+
+        sockets.opened.single().listener.heard("""{"type":"error","status_code":402,"message":"Generation stopped because this request ran out of credits.","context_id":"otto-0"}""")
+
+        assertEquals(AccountStop.CartesiaCredits, (audio.await().exceptionOrNull() as AccountRefused).stop)
+    }
+
+    @Test
+    fun aSocketRefusedForCreditsFailsTheWarmUpAsAnAccountStop() = runTest {
+        val warming = async { runCatching { tts.warmUp() } }
+        runCurrent()
+
+        sockets.opened.single().listener.failed(CartesiaFailed.refused(CartesiaWire.TEXT_TO_SPEECH, 402, """{"error_code":"quota_exceeded"}"""))
+
+        assertEquals(AccountStop.CartesiaCredits, (warming.await().exceptionOrNull() as AccountRefused).stop)
+    }
+
+    @Test
     fun aSentenceWithNoAudioFailsLoudly() = runTest {
         val audio = async { runCatching { tts.speak("Hi.", Tone.Advisor).toList() } }
         runCurrent()
@@ -154,7 +176,7 @@ class CartesiaTextToSpeechTest {
     }
 
     @Test
-    fun writtenPiecesGoToOneContextAsTheyComeAndAnEmptyLastPieceClosesIt() = runTest {
+    fun writtenPiecesGoToOneContextTheFirstUnbufferedAndAnEmptyLastPieceClosesIt() = runTest {
         val pieces = Channel<String>(Channel.UNLIMITED)
         val writer = checkNotNull(tts.writing)
         val audio = async { writer.speak(pieces.consumeAsFlow(), Tone.Advisor).toList() }
@@ -170,7 +192,10 @@ class CartesiaTextToSpeechTest {
         assertEquals(listOf("Your car ", "has one code.", ""), sentTexts.map { it.getValue("transcript").jsonPrimitive.content })
         assertEquals(listOf("true", "true", "false"), sentTexts.map { it.getValue("continue").jsonPrimitive.content })
         assertEquals(setOf("otto-0"), sentTexts.map { it.getValue("context_id").jsonPrimitive.content }.toSet())
-        assertEquals(setOf("${SonicWire.WRITING_BUFFER_MS}"), sentTexts.map { it.getValue("max_buffer_delay_ms").jsonPrimitive.content }.toSet())
+        assertEquals(
+            listOf("${SonicWire.FIRST_PIECE_BUFFER_MS}", "${SonicWire.WRITING_BUFFER_MS}", "${SonicWire.WRITING_BUFFER_MS}"),
+            sentTexts.map { it.getValue("max_buffer_delay_ms").jsonPrimitive.content },
+        )
         listener.heard(chunk("otto-0", 2, 0))
         listener.heard(done("otto-0"))
         assertEquals(listOf(listOf<Short>(1), listOf<Short>(2)), audio.await().map { it.pcm.toList() })

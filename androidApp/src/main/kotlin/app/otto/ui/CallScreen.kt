@@ -20,6 +20,7 @@ import app.otto.R
 import app.otto.theme.OttoSize
 import app.otto.theme.OttoSpace
 import app.otto.theme.OttoTheme
+import app.otto.voice.AccountStop
 import app.otto.voice.AudioMode
 import app.otto.voice.CallCard
 import app.otto.voice.CallState
@@ -37,6 +38,7 @@ fun CallScreen(
     onHangUp: () -> Unit,
     modifier: Modifier = Modifier,
     onMute: (Boolean) -> Unit = {},
+    onChat: (Boolean) -> Unit = {},
     onLeave: () -> Unit = {},
     carName: String? = null,
     callTime: () -> String? = { null },
@@ -61,13 +63,14 @@ fun CallScreen(
         TranscriptRoom(
             stateBlock = { StateBlock(look, holdHint(state)) },
             transcript = { if (state.focus) FocusStage(state.deck) else CallTranscript(state.transcript, thumbnails, Modifier.padding(top = OttoSpace.row)) },
-            notices = { Notices(mic, state.bluetoothInSettings, notificationsOff && !state.call.over, state.photoTrouble, onOpenAppSettings) },
+            notices = { Notices(mic, state.bluetoothInSettings, notificationsOff && !state.call.over, state.photoTrouble, state.stop, onOpenAppSettings) },
             modifier = Modifier.weight(1f),
         )
         if (state.typing) MessageField(onType, Modifier.padding(horizontal = OttoSpace.row, vertical = OttoSpace.near))
         CallKeys(
             state = state,
             onSwitch = onSwitch,
+            onChat = onChat,
             onMute = onMute,
             onApp = onLeave,
             photoKey = photoButton,
@@ -97,13 +100,22 @@ private fun StateBlock(look: CallLook, @StringRes hint: Int?) {
 }
 
 @Composable
-private fun Notices(mic: MicAccess, bluetoothInSettings: Boolean, notificationsOff: Boolean, photoTrouble: PhotoTrouble?, onOpenAppSettings: () -> Unit) {
+private fun Notices(mic: MicAccess, bluetoothInSettings: Boolean, notificationsOff: Boolean, photoTrouble: PhotoTrouble?, stop: AccountStop?, onOpenAppSettings: () -> Unit) {
     Column(Modifier.padding(horizontal = OttoSpace.row), verticalArrangement = Arrangement.spacedBy(OttoSpace.apart)) {
+        stop?.let { Banner(stringResource(R.string.call_account_stopped), line = stringResource(stopText(it))) }
         MicNotice(mic, onOpenAppSettings)
         if (bluetoothInSettings) BluetoothNotice(onOpenAppSettings)
         if (notificationsOff) NotificationsOffNotice(onOpenAppSettings)
         photoTrouble?.let { Banner(stringResource(troubleText(it))) }
     }
+}
+
+@StringRes
+private fun stopText(stop: AccountStop): Int = when (stop) {
+    AccountStop.CartesiaCredits -> R.string.call_account_cartesia_credits
+    AccountStop.BedrockCredits -> R.string.call_account_bedrock_credits
+    AccountStop.BedrockQuota -> R.string.call_account_bedrock_quota
+    AccountStop.BedrockAccess -> R.string.call_account_bedrock_access
 }
 
 @StringRes

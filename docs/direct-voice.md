@@ -20,7 +20,7 @@ When the backend has no key for Cartesia or Bedrock, the call fails at its warm-
 4. The model request goes to `https://bedrock-runtime.us-east-2.amazonaws.com/model/us.anthropic.claude-haiku-4-5-20251001-v1:0/converse-stream`, with the Bedrock key as a bearer token. `ConverseRequest` builds the body. The answer comes back as AWS event-stream frames, which `EventStreamDecoder` reads and checks, and `ConverseReply` turns into text and tool calls.
 
 	The body has two cache points: one after the brief in `system`, and one after the last tool in `toolConfig.tools`. Haiku 4.5 caches only a prefix of 4,096 tokens or more, and the brief alone is about 3,200 tokens. With the tools, Kevin's test on 2026-12-18 cached about 5,800 tokens. A request that allows no tools still declares them, because Converse has no way to forbid a tool call, a request that holds tool calls must declare the tools, and the cached prefix must not change. If Haiku calls a tool in such a round, the turn fails with `ToolCallNotAllowed`.
-5. Text to speech keeps one Cartesia socket for the call. Each sentence is its own Cartesia context, so two sentences can be in flight at once. A cut-off sentence cancels its context. The reply's first sentence is written into its context in whole words as the model streams them, with `continue: true` and `max_buffer_delay_ms` of 200, and an empty last piece with `continue: false` closes it. So the first audio can start before the model finishes the first sentence. The later sentences go whole, because their text is complete before the earlier audio ends. A first sentence in the relaxed tone goes whole, so that the tone guard can read it. If the model pauses for 500 ms mid-sentence, the written part closes and the rest goes whole, because Cartesia drops a context 1 second after its last audio. Otto speaks in Cartesia's Carl voice at 1.3 times normal speed, which Kevin picked on 2026-12-18. Otto's tone sets Sonic's `emotion`, and the Slower tone drops the speed to 1.0. `SonicVoice` in `shared/cartesia` holds the table and the voice id.
+5. Text to speech keeps one Cartesia socket for the call. Each sentence is its own Cartesia context, so two sentences can be in flight at once. A cut-off sentence cancels its context. The reply's first sentence is written into its context in whole words as the model streams them, with `continue: true`, and an empty last piece with `continue: false` closes it. The first piece waits for 4 whole words, or for fewer that end in a sentence or clause mark, such as "Okay,". It goes with `max_buffer_delay_ms` of 0, so Sonic starts on it at once. The later pieces go as their words arrive, with `max_buffer_delay_ms` of 200, so Cartesia gathers them into phrases. The 4-word first piece keeps Sonic from saying one or two words on their own, which it would say flatly. `ReplySentences.FIRST_PIECE_WORDS` and `SonicWire.FIRST_PIECE_BUFFER_MS` hold the two values. So the first audio can start before the model finishes the first sentence. The later sentences go whole, because their text is complete before the earlier audio ends. A first sentence in the relaxed tone goes whole, so that the tone guard can read it. If the model pauses for 500 ms mid-sentence, the written part closes and the rest goes whole, because Cartesia drops a context 1 second after its last audio. Otto speaks in Cartesia's Rashad voice at 1.3 times normal speed, with the `confident` emotion in his usual tone. Kevin picked Rashad on 2026-12-18 after he found Carl too upbeat, then asked for more speed and energy. Otto's tone sets Sonic's `emotion`, and the Slower tone drops the speed to 1.0. `SonicVoice` in `shared/cartesia` holds the table and the voice id.
 
 What stays the same:
 
@@ -28,7 +28,7 @@ What stays the same:
 
 What changes:
 
-- The fixed clips, such as the pickup, the acknowledgements, and the fillers, come from their own set in Sonic's Carl voice, `androidApp/src/main/assets/fixed_clips_sonic`, so the voice does not change between a clip and a reply. The debug Gemini key path plays the Gemini set in Charon. Both sets say the lines in `fixed_clips/lines.json`. Until the Sonic set is rendered, its manifest lists no clips, and a direct call falls back as for any unrendered kind: Otto speaks the pickup and the introduction through Sonic, and the other clips play placeholder tones. See [render the Sonic clips](#render-the-sonic-clips).
+- The fixed clips, such as the pickup, the acknowledgements, and the fillers, come from their own set in Sonic's Rashad voice, `androidApp/src/main/assets/fixed_clips_sonic`, so the voice does not change between a clip and a reply. The debug Gemini key path plays the Gemini set in Charon. Both sets say the lines in `fixed_clips/lines.json`. Until the Sonic set is rendered, its manifest lists no clips, and a direct call falls back as for any unrendered kind: Otto speaks the pickup and the introduction through Sonic, and the other clips play placeholder tones. See [render the Sonic clips](#render-the-sonic-clips).
 
 - The backend counts no voice turn on this path, because no turn passes through it. `DAILY_TURN_LIMIT` does not apply. The [limits](#limits) below apply instead.
 
@@ -74,7 +74,7 @@ The new lines are in `lines.json`: one each for `StillThere`, `IdleGoodbye`, `Wr
 
 ### Render the Sonic clips
 
-The direct path's clips are in Cartesia's Carl voice, at the speed and emotion `SonicVoice` gives each tone. Render them on the laptop, with `CARTESIA_API_KEY` in the environment or in `local.properties`:
+The direct path's clips are in Cartesia's Rashad voice, at the speed and emotion `SonicVoice` gives each tone. Render them on the laptop, with `CARTESIA_API_KEY` in the environment or in `local.properties`:
 
 ```sh
 python tools/fixed_clips/render_fixed_clips.py --voice sonic --dry-run --cap-usd 0.40
@@ -84,6 +84,23 @@ python tools/fixed_clips/render_fixed_clips.py --voice sonic --cap-usd 0.40 --co
 The set of 57 clips was rendered on 2026-12-18 for about $0.09. Every paid run needs Kevin's approval of its estimated cost first, and `--confirm-spend` records that he gave it.
 
 The dry run on 2026-12-18 planned 57 clips at about $0.08, and $0.32 if every clip needs every retry, so the default cap of $0.25 is too low. A change to the voice, the model, or a tone's speed or emotion in `shared/cartesia` makes the clips stale, and the next run renders them again. Commit the WAVs and `manifest.json` in `fixed_clips_sonic`. `SonicClipsAssetsTest` fails if a kind is only partly rendered.
+
+## When an account runs out
+
+On 2026-12-18 the Cartesia account ran out of credits mid-call. Every turn failed, and Otto apologised on each one. Now a refusal that means the account itself cannot serve calls ends the call at once. Otto says nothing more, plays no apology, and the call screen on both apps shows "Otto can't talk right now" with a line that names the service and the fix.
+
+| Vendor | Refusal | Stop | Screen line |
+| --- | --- | --- | --- |
+| Cartesia | HTTP 402, `quota_exceeded`, "ran out of credits", "credits limit reached", or "credits but you have" | `CartesiaCredits` | "The voice service (Cartesia) is out of credits. Top up at play.cartesia.ai." |
+| Bedrock | HTTP 402 | `BedrockCredits` | "The model service (Amazon Bedrock) is out of credits. Check billing in the AWS console." |
+| Bedrock | A service quota, or a daily token limit such as "Too many tokens per day" | `BedrockQuota` | "The model service (Amazon Bedrock) hit its usage limit. Check its quotas in the AWS console." |
+| Bedrock | HTTP 403 or `accessDeniedException` | `BedrockAccess` | "The model service (Amazon Bedrock) refused Otto's key. Check model access in the AWS console." |
+
+`CartesiaAccount` in `shared/cartesia` and `BedrockAccount` in `shared/bedrock` read the refusal and throw `AccountRefused` with an `AccountStop` from `shared/voice`. A call part or a warm-up that fails this way ends the call, as `DailyLimitReached` does, and `OttoCall.stop` holds the reason for the screens. Any other failure, such as a timeout, a closed socket, or throttling that clears, still costs only its turn and an apology.
+
+A Cartesia 401 or 403 stays a passing failure. The phone's Cartesia token comes from the backend, so a 401 there means the token, not the account. When the backend's own Cartesia key is refused, `POST /voice_tokens` fails, and the call fails at its warm-up with `BackendRefused`.
+
+The voice log gets one line, such as `call_stopped account=cartesia reason=credits`. Once the account has credits or access again, the same build works with no reinstall.
 
 ## Set it up
 
@@ -257,9 +274,11 @@ These lines are new on this path:
 | `model_rewarm quiet_ms=… ms=…`, `model_rewarm failed quiet_ms=… cause=…` | A turn started after 30 seconds or more of quiet, so the phone warmed the model's connection again. |
 | `cartesia_open what=speech_to_text handshake_ms=…`, `cartesia_open what=text_to_speech handshake_ms=…` | A Cartesia socket opened. Android only. |
 | `still_there` | Otto asked "Still there?" after 30 seconds of quiet. |
+| `call_stopped account=<cartesia\|bedrock> reason=<credits\|quota\|access>` | A vendor's account refused the call, so the call ended with no apology. See [when an account runs out](#when-an-account-runs-out). |
 | `goodbye why=<idle\|long_call\|out_of_minutes\|daily_limit> [reset_hour=<0-23\|none>]` | Otto ended the call with a goodbye. `reset_hour` is the local hour that he named, or `none`. |
 | `voice_talk report failed seconds=… why=…`, `voice_talk report refused seconds=… status=…` | A talk report did not reach the backend. The next report carries the call's whole total. |
 | `stt_warm replaced reason=closed` | The waiting speech to text socket had closed, so the turn opened a new one. |
 | `tts_socket replaced reason=closed` | The text to speech socket had closed, so the next sentence opened a new one. |
+| `tts_first_text after_last_word_ms=…` | The reply's first text reached the text to speech, once per spoken turn. With Cartesia it is the first written piece, and with Gemini it is the first whole sentence or clause. |
 
-The time from `end_of_turn` to `first_audio` is the reply delay. `stt_final` shows the speech to text part of it, and `model_request` and `model_first_token` show the model part.
+The time from `end_of_turn` to `first_audio` is the reply delay. `stt_final` shows the speech to text part of it, and `model_request` and `model_first_token` show the model part. `tts_first_text` splits the rest. The time from `model_first_token` to `tts_first_text` is the wait for the first piece of text, and the time from `tts_first_text` to `first_audio` is the voice's own.

@@ -40,7 +40,7 @@ class BedrockLanguageModel(
             throw stopped
         } catch (failed: Exception) {
             status = (failed as? ConverseRefused)?.status?.toString() ?: "failed"
-            throw failed
+            throw BedrockAccount.checked(failed)
         } finally {
             log.write("bedrock_call model=${ConverseRequest.MODEL} status=$status first_chunk_ms=${firstMs ?: "none"} total_ms=${sent.elapsedNow().inWholeMilliseconds} ${ConverseUsage.fields(reply.usage)}")
         }

@@ -8,6 +8,7 @@ class TurnTimer(private val clock: TimeSource, private val marks: TurnMarks) {
     private var callStart: TimeMark? = null
     private var turnEnd: TimeMark? = null
     private var lastWord: TimeMark? = null
+    private var textDueFrom: TimeMark? = null
     private var bargeIn: TimeMark? = null
     private var pausedLastWord: TimeMark? = null
 
@@ -39,18 +40,21 @@ class TurnTimer(private val clock: TimeSource, private val marks: TurnMarks) {
         val ended = clock.markNow()
         turnEnd = ended
         lastWord = ended - silence
+        textDueFrom = lastWord
         marks.mark(TurnMark.EndOfTurn(reason, silence))
     }
 
     fun typedTurnStarted() {
         turnEnd = null
         lastWord = null
+        textDueFrom = null
         marks.mark(TurnMark.TypedTurn)
     }
 
     fun appTurnStarted() {
         turnEnd = null
         lastWord = null
+        textDueFrom = null
         marks.mark(TurnMark.AppTurn)
     }
 
@@ -98,6 +102,12 @@ class TurnTimer(private val clock: TimeSource, private val marks: TurnMarks) {
     fun quickCheckOfferNotSaved(failed: Exception) = marks.mark(TurnMark.QuickCheckOfferNotSaved(failed::class.simpleName ?: "Exception"))
 
     fun toolCalled(call: ModelEvent.ToolCall) = marks.mark(TurnMark.ToolArgs(call.name, call.arguments))
+
+    fun answerTextHanded() {
+        val word = textDueFrom ?: return
+        textDueFrom = null
+        marks.mark(TurnMark.TtsFirstText(word.elapsedNow()))
+    }
 
     fun answerAudioHanded() {
         val word = lastWord ?: return
@@ -147,6 +157,8 @@ class TurnTimer(private val clock: TimeSource, private val marks: TurnMarks) {
     fun modelRewarmFailed(quiet: Duration, failed: Exception) = marks.mark(TurnMark.ModelRewarmFailed(quiet, failed::class.simpleName ?: "Exception"))
 
     fun saidGoodbye(goodbye: Goodbye) = marks.mark(TurnMark.SaidGoodbye(goodbye))
+
+    fun callStopped(stop: AccountStop) = marks.mark(TurnMark.CallStopped(stop))
 
     fun confirmFixed(tools: List<OttoTool>, next: ConfirmNext) = marks.mark(TurnMark.ConfirmFixed(tools, next))
 

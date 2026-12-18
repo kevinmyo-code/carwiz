@@ -206,9 +206,14 @@
     <string name="call_app">App</string>
     <string name="call_ended">Call ended</string>
     <string name="call_dropped">Call dropped</string>
+    <string name="call_account_stopped">Otto can\'t talk right now</string>
+    <string name="call_account_cartesia_credits">The voice service (Cartesia) is out of credits. Top up at play.cartesia.ai.</string>
+    <string name="call_account_bedrock_credits">The model service (Amazon Bedrock) is out of credits. Check billing in the AWS console.</string>
+    <string name="call_account_bedrock_quota">The model service (Amazon Bedrock) hit its usage limit. Check its quotas in the AWS console.</string>
+    <string name="call_account_bedrock_access">The model service (Amazon Bedrock) refused Otto\'s key. Check model access in the AWS console.</string>
     <string name="call_demo_voice">Demo voice: this build has no Gemini key</string>
     <string name="audio_mode_speaker">Speaker</string>
-    <string name="audio_mode_chat_only">Chat only</string>
+    <string name="call_chat">Chat</string>
     <string name="call_message">Message Otto</string>
     <string name="send">Send</string>
     <string name="hang_up">Hang up</string>

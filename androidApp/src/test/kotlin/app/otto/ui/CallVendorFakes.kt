@@ -1,5 +1,7 @@
 package app.otto.ui
 
+import app.otto.voice.AccountRefused
+import app.otto.voice.AccountStop
 import app.otto.voice.AudioWindow
 import app.otto.voice.CarSnapshot
 import app.otto.voice.Clip
@@ -18,6 +20,7 @@ import app.otto.voice.VoiceVendors
 import kotlin.random.Random
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 
 fun fakeVendors(model: LanguageModel = ReadsTheCodes()) = VoiceVendors(
@@ -55,6 +58,12 @@ private class ReadsTheCodes : LanguageModel {
         val car = request.car as CarSnapshot.Scanned
         return flowOf(ModelEvent.Text("The ${car.car} has ${car.codes.orEmpty().joinToString { it.code }}."))
     }
+}
+
+class RefusedAccount(private val stop: AccountStop) : LanguageModel {
+    override suspend fun warmUp() = Unit
+
+    override fun stream(request: ModelRequest): Flow<ModelEvent> = flow { throw AccountRefused(stop, IllegalStateException("refused")) }
 }
 
 private class SilentVoice : TextToSpeech {

@@ -148,7 +148,7 @@ internal class EndOfTurnPolicy(private val wordsFinished: () -> Boolean = { fals
     private fun finish(clear: Boolean): List<Action> {
         hold = false
         val at = when {
-            clear && silenceMs < FINISHED_MS -> EARLY_MS
+            clear -> EARLY_MS
             !clear && shortMayWait && speechMs < SHORT_SPEECH_MS -> SHORT_END_MS
             else -> FINISHED_MS
         }
@@ -211,7 +211,7 @@ internal class EndOfTurnPolicy(private val wordsFinished: () -> Boolean = { fals
         const val CONFIRM_MS = 200
         const val GATE_MS = 192
         const val BASE_MS = 700
-        const val FINISHED_MS = 500
+        const val FINISHED_MS = 350
         const val CAP_MS = 2_500
         const val THRESHOLD = 0.5f
         const val EARLY_THRESHOLD = 0.95f
