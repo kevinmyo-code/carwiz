@@ -16,6 +16,7 @@ import app.otto.garage.ScanState
 import app.otto.garage.SelectedCar
 import app.otto.model.CarId
 import app.otto.model.Units
+import app.otto.settings.Appearance
 import app.otto.theme.OttoColors
 import app.otto.theme.OttoTheme
 import app.otto.voice.AudioMode
@@ -36,7 +37,7 @@ import org.robolectric.annotation.GraphicsMode
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(qualifiers = "w360dp-h780dp-xhdpi")
-class ClusterScreensTest {
+class ThemedScreensTest {
     @get:Rule
     val compose = createAndroidComposeRule<ComponentActivity>()
 
@@ -46,11 +47,14 @@ class ClusterScreensTest {
         }
     }
 
+    private val corolla = car("Mum's Corolla", reads(stored = codes("P0420"), pending = codes("P0171"), engineLight = true)).copy(vin = corollaVin).drivenTo(84_210)
+
     @Composable
-    private fun Home(dark: Boolean) = HomeScreen(
-        cars = listOf(car("Daily driver")),
-        car = HomeCar.Own(car("Mum's Corolla", reads(stored = codes("P0420"), engineLight = true))),
-        callLive = false,
+    private fun Home(dark: Boolean, shown: HomeCar = HomeCar.Own(corolla), callLive: Boolean = false) = HomeScreen(
+        cars = listOf(corolla, car("Daily driver")),
+        car = shown,
+        units = Units.UsCustomary,
+        callLive = callLive,
         look = HomeLook(dark, onToggleDark = {}),
         picks = CarPicks(onPick = {}, onAnotherCar = {}, onGarage = {}),
         onCall = {},
@@ -59,6 +63,28 @@ class ClusterScreensTest {
         onShown = {},
         modifier = Modifier.fillMaxSize().background(OttoTheme.colors.page),
     )
+
+    @Composable
+    private fun Settings() = SettingsScreen(
+        Appearance.Light,
+        onChoose = {},
+        helpImprove = false,
+        onHelpImprove = {},
+        remembers = true,
+        onRemembers = {},
+        onOpenMemory = {},
+        pastCalls = PastCalls.Kept(listOf(pastCall())),
+        onPastCalls = {},
+        deleteData = DeleteData.Closed,
+        deleteDataActions = DeleteDataActions(onAsk = {}, onDelete = {}, onClose = {}),
+        deleteUploads = DeleteUploads.Closed,
+        deleteUploadsActions = DeleteDataActions(onAsk = {}, onDelete = {}, onClose = {}),
+        onBack = {},
+        modifier = Modifier.fillMaxSize().background(OttoTheme.colors.page),
+    )
+
+    @Composable
+    private fun FirstRun() = FirstRunScreen(onCall = {}, onChat = {}, onGarage = {}, onSettings = {}, modifier = Modifier.fillMaxSize().background(OttoTheme.colors.page))
 
     @Composable
     private fun HomeWithToast(dark: Boolean) = Box(Modifier.fillMaxSize()) {
@@ -118,7 +144,8 @@ class ClusterScreensTest {
     @Composable
     private fun Car() = CarDashboard(
         car = car("Mum's Corolla", reads(stored = codes("P0420")), reads(stored = codes("P0420"), pending = codes("P0171"), engineLight = true))
-            .copy(vin = corollaVin),
+            .copy(vin = corollaVin)
+            .drivenTo(84_210),
         units = Units.UsCustomary,
         scan = ScanState.Idle,
         scanActions = ScanActions({}, {}, {}, {}, {}),
@@ -147,22 +174,69 @@ class ClusterScreensTest {
         modifier = Modifier.fillMaxSize(),
     )
 
-    @Test
-    fun homeInDark() {
-        show(dark = true) { Home(dark = true) }
-        compose.activity.screen("home-dark").assertCorner(OttoColors.Dark.page)
+    private fun shot(name: String, dark: Boolean, screen: @Composable () -> Unit): android.graphics.Bitmap {
+        show(dark) { screen() }
+        return compose.activity.screen(name)
     }
 
+    private fun palette(dark: Boolean) = if (dark) OttoColors.Dark else OttoColors.Light
+
+    private fun homeInTrouble(dark: Boolean) = shot("home-trouble-${look(dark)}", dark) { Home(dark) }.apply {
+        assertCorner(palette(dark).page)
+        assertShows(palette(dark).alert)
+        assertShows(palette(dark).call)
+    }
+
+    private fun homeClear(dark: Boolean) = shot("home-clear-${look(dark)}", dark) { Home(dark, HomeCar.Own(car("Daily driver", reads()).drivenTo(12_480))) }.apply {
+        assertCorner(palette(dark).page)
+        assertShowsNot(palette(dark).alert)
+        assertShows(palette(dark).card)
+    }
+
+    private fun homeNotScanned(dark: Boolean) = shot("home-not-scanned-${look(dark)}", dark) { Home(dark, HomeCar.Own(car("Weekend truck"))) }.apply {
+        assertShowsNot(palette(dark).alert)
+        assertShows(palette(dark).call)
+    }
+
+    private fun homeAnotherCar(dark: Boolean) = shot("home-another-car-${look(dark)}", dark) { Home(dark, HomeCar.Another) }.apply {
+        assertShowsNot(palette(dark).alert)
+        assertShows(palette(dark).call)
+    }
+
+    private fun homeNoCar(dark: Boolean) = shot("home-no-car-${look(dark)}", dark) { Home(dark, HomeCar.None) }.apply {
+        assertShows(palette(dark).call)
+    }
+
+    private fun look(dark: Boolean) = if (dark) "dark" else "light"
+
+    @Test fun homeInTroubleInLight() { homeInTrouble(dark = false) }
+
+    @Test fun homeInTroubleInDark() { homeInTrouble(dark = true) }
+
+    @Test fun homeClearInLight() { homeClear(dark = false) }
+
+    @Test fun homeClearInDark() { homeClear(dark = true) }
+
+    @Test fun homeNotScannedInLight() { homeNotScanned(dark = false) }
+
+    @Test fun homeNotScannedInDark() { homeNotScanned(dark = true) }
+
+    @Test fun homeWithAnotherCarInLight() { homeAnotherCar(dark = false) }
+
+    @Test fun homeWithAnotherCarInDark() { homeAnotherCar(dark = true) }
+
+    @Test fun homeWithNoCarInLight() { homeNoCar(dark = false) }
+
+    @Test fun homeWithNoCarInDark() { homeNoCar(dark = true) }
+
     @Test
-    fun homeInLight() {
-        show(dark = false) { Home(dark = false) }
-        compose.activity.screen("home-light").assertCorner(OttoColors.Light.page)
+    fun homeReturningToALiveCallInLight() {
+        shot("home-live-call-light", dark = false) { Home(dark = false, callLive = true) }.assertShows(OttoColors.Light.call)
     }
 
     @Test
     fun garageInDark() {
-        show(dark = true) { Garage() }
-        compose.activity.screen("garage-dark").apply {
+        shot("garage-dark", dark = true) { Garage() }.apply {
             assertCorner(OttoColors.Dark.page)
             assertShows(OttoColors.Dark.fault)
         }
@@ -170,17 +244,16 @@ class ClusterScreensTest {
 
     @Test
     fun garageInLight() {
-        show(dark = false) { Garage() }
-        compose.activity.screen("garage-light").apply {
+        shot("garage-light", dark = false) { Garage() }.apply {
             assertCorner(OttoColors.Light.page)
             assertShows(OttoColors.Light.fault)
+            assertShows(OttoColors.Light.card)
         }
     }
 
     @Test
     fun carInDark() {
-        show(dark = true) { Car() }
-        compose.activity.screen("car-dark").apply {
+        shot("car-dark", dark = true) { Car() }.apply {
             assertShows(OttoColors.Dark.fault)
             assertShows(OttoColors.Dark.call)
         }
@@ -188,29 +261,26 @@ class ClusterScreensTest {
 
     @Test
     fun carInLight() {
-        show(dark = false) { Car() }
-        compose.activity.screen("car-light").apply {
+        shot("car-light", dark = false) { Car() }.apply {
             assertShows(OttoColors.Light.fault)
             assertShows(OttoColors.Light.call)
+            assertShows(OttoColors.Light.alert)
         }
     }
 
     @Test
     fun callInDark() {
-        show(dark = true) { Call() }
-        compose.activity.screen("call-dark").assertCorner(OttoColors.Dark.callPage)
+        shot("call-dark", dark = true) { Call() }.assertCorner(OttoColors.Dark.page)
     }
 
     @Test
     fun callInLight() {
-        show(dark = false) { Call() }
-        compose.activity.screen("call-light").assertCorner(OttoColors.Light.callPage)
+        shot("call-light", dark = false) { Call() }.assertCorner(OttoColors.Light.page)
     }
 
     @Test
     fun homeWithTheSavedToastInDark() {
-        show(dark = true) { HomeWithToast(dark = true) }
-        compose.activity.screen("home-toast-dark").apply {
+        shot("home-toast-dark", dark = true) { HomeWithToast(dark = true) }.apply {
             assertCorner(OttoColors.Dark.page)
             assertShows(OttoColors.Dark.ink)
         }
@@ -218,8 +288,7 @@ class ClusterScreensTest {
 
     @Test
     fun homeWithTheSavedToastInLight() {
-        show(dark = false) { HomeWithToast(dark = false) }
-        compose.activity.screen("home-toast-light").apply {
+        shot("home-toast-light", dark = false) { HomeWithToast(dark = false) }.apply {
             assertCorner(OttoColors.Light.page)
             assertShows(OttoColors.Light.ink)
         }
@@ -227,20 +296,20 @@ class ClusterScreensTest {
 
     @Test
     fun pastCallsInDark() {
-        show(dark = true) { PastCalls() }
-        compose.activity.screen("past-calls-dark").assertCorner(OttoColors.Dark.page)
+        shot("past-calls-dark", dark = true) { PastCalls() }.assertCorner(OttoColors.Dark.page)
     }
 
     @Test
     fun pastCallsInLight() {
-        show(dark = false) { PastCalls() }
-        compose.activity.screen("past-calls-light").assertCorner(OttoColors.Light.page)
+        shot("past-calls-light", dark = false) { PastCalls() }.apply {
+            assertCorner(OttoColors.Light.page)
+            assertShows(OttoColors.Light.card)
+        }
     }
 
     @Test
     fun transcriptInDark() {
-        show(dark = true) { Transcript() }
-        compose.activity.screen("transcript-dark").apply {
+        shot("transcript-dark", dark = true) { Transcript() }.apply {
             assertShows(OttoColors.Dark.call)
             assertCorner(OttoColors.Dark.page)
         }
@@ -248,10 +317,30 @@ class ClusterScreensTest {
 
     @Test
     fun transcriptInLight() {
-        show(dark = false) { Transcript() }
-        compose.activity.screen("transcript-light").apply {
+        shot("transcript-light", dark = false) { Transcript() }.apply {
             assertShows(OttoColors.Light.call)
+            assertShows(OttoColors.Light.sunk)
+        }
+    }
+
+    @Test
+    fun settingsInLight() {
+        shot("settings-light", dark = false) { Settings() }.apply {
             assertCorner(OttoColors.Light.page)
+            assertShows(OttoColors.Light.card)
+        }
+    }
+
+    @Test
+    fun settingsInDark() {
+        shot("settings-dark", dark = true) { Settings() }.assertShows(OttoColors.Dark.card)
+    }
+
+    @Test
+    fun firstRunInLight() {
+        shot("first-run-light", dark = false) { FirstRun() }.apply {
+            assertCorner(OttoColors.Light.page)
+            assertShows(OttoColors.Light.call)
         }
     }
 }

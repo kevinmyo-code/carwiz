@@ -11,23 +11,25 @@ data class OttoShapes(
     val card: CornerBasedShape,
     val tile: CornerBasedShape,
     val field: CornerBasedShape,
+    val thumbnail: CornerBasedShape,
     val tag: CornerBasedShape,
     val button: CornerBasedShape,
     val key: CornerBasedShape,
     val banner: CornerBasedShape,
 ) {
     companion object {
-        private val square = RoundedCornerShape(0.dp)
-        private val control = RoundedCornerShape(2.dp)
+        private val block = RoundedCornerShape(28.dp)
+        private val pill = RoundedCornerShape(percent = 50)
 
-        val Cluster = OttoShapes(
-            card = square,
-            tile = square,
-            field = control,
-            tag = control,
-            button = control,
+        val Switchboard = OttoShapes(
+            card = block,
+            tile = RoundedCornerShape(24.dp),
+            field = RoundedCornerShape(16.dp),
+            thumbnail = RoundedCornerShape(12.dp),
+            tag = pill,
+            button = pill,
             key = CircleShape,
-            banner = control,
+            banner = block,
         )
     }
 }

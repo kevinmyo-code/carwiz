@@ -110,7 +110,7 @@ fun OttoApp(
     val home = garage.homeCar()
     val dark = appearance.isDark(isSystemInDarkTheme())
     CompositionLocalProvider(LocalReducedMotion provides rememberReducedMotion()) {
-        Box(modifier.fillMaxSize().background(if (onCallScreen) OttoTheme.colors.callPage else OttoTheme.colors.page).safeDrawingPadding()) {
+        Box(modifier.fillMaxSize().background(OttoTheme.colors.page).safeDrawingPadding()) {
             Column(Modifier.fillMaxSize()) {
                 val screen = Modifier.fillMaxWidth().weight(1f)
                 if (refused) BackgroundRefusedNotice()
@@ -211,6 +211,7 @@ fun OttoApp(
                     else -> HomeScreen(
                         cars = garage.cars,
                         car = home,
+                        units = units,
                         callLive = callLive,
                         look = HomeLook(dark) { onChooseAppearance(if (dark) Appearance.Light else Appearance.Dark) },
                         picks = CarPicks(onPick = viewModel::select, onAnotherCar = viewModel::selectAnotherCar, onGarage = { route = Route.Garage }),

@@ -10,13 +10,12 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.background
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import app.otto.theme.OttoTheme
 import kotlin.math.abs
 
@@ -44,10 +43,8 @@ fun stillLevel(motion: MeterMotion, tick: Int): Float = when (motion) {
 fun CallMeter(motion: MeterMotion, modifier: Modifier = Modifier) {
     val level = if (LocalReducedMotion.current) { tick: Int -> stillLevel(motion, tick) } else movingLevel(motion)
     val ink = OttoTheme.colors.ink
-    val row = TickRow.CallMeter
-    Canvas(modifier.fillMaxWidth().height(row.height)) {
-        repeat(row.count) { tick -> drawPath(tickPath(row, tick), ink, alpha = level(tick)) }
-    }
+    val shape = OttoTheme.shapes.tag
+    Segments(SegmentRow.CallMeter, modifier) { segment -> Modifier.graphicsLayer { alpha = level(segment) }.background(ink, shape) }
 }
 
 @Composable
@@ -74,7 +71,7 @@ private fun ringing(): (Int) -> Float {
 @Composable
 private fun talking(): (Int) -> Float {
     val transition = rememberInfiniteTransition("talking")
-    val ticks = List(TickRow.CallMeter.count) { tick ->
+    val ticks = List(SegmentRow.CallMeter.count) { tick ->
         transition.animateFloat(
             initialValue = TALKING_FLOOR,
             targetValue = 1f,
@@ -110,7 +107,7 @@ private fun thinking(): (Int) -> Float {
     )
     return { tick ->
         val offEdge = SWEEP_WIDTH + 0.5f
-        val centre = sweep.value * (TickRow.CallMeter.count - 1 + 2 * offEdge) - offEdge
+        val centre = sweep.value * (SegmentRow.CallMeter.count - 1 + 2 * offEdge) - offEdge
         if (abs(tick - centre) <= SWEEP_WIDTH) 1f else DIM
     }
 }

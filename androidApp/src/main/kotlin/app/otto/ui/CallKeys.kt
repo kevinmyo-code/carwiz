@@ -1,7 +1,6 @@
 package app.otto.ui
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -17,18 +16,15 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.sp
 import app.otto.R
 import app.otto.theme.OttoSize
 import app.otto.theme.OttoSpace
-import app.otto.theme.OttoStroke
 import app.otto.theme.OttoTheme
 import app.otto.voice.AudioMode
 
@@ -38,17 +34,15 @@ enum class KeyLook { Plain, Selected, Call, HangUp }
 fun KeyDisc(icon: ImageVector, look: KeyLook, size: Dp, iconSize: Dp, modifier: Modifier = Modifier, enabled: Boolean = true) {
     val colors = OttoTheme.colors
     val (disc, ink) = when (look) {
-        KeyLook.Plain -> colors.key to colors.ink
+        KeyLook.Plain -> colors.card to colors.ink
         KeyLook.Selected -> colors.ink to colors.onInk
         KeyLook.Call -> colors.call to colors.onCall
         KeyLook.HangUp -> colors.hangUp to colors.onHangUp
     }
-    val ring = if (look == KeyLook.Plain) colors.bezel else Color.Transparent
     Box(
         modifier
             .size(size)
-            .background(disc, OttoTheme.shapes.key)
-            .border(OttoStroke.control, ring, OttoTheme.shapes.key),
+            .background(disc, OttoTheme.shapes.key),
         contentAlignment = Alignment.Center,
     ) {
         Icon(icon, contentDescription = null, modifier = Modifier.size(iconSize), tint = if (enabled) ink else colors.line)
@@ -79,7 +73,7 @@ fun CallKey(
         KeyDisc(icon, if (on == true) KeyLook.Selected else look, size, iconSize, enabled = enabled)
         Text(
             label,
-            style = OttoTheme.type.small.copy(lineHeight = 18.sp),
+            style = OttoTheme.type.small,
             color = if (enabled) OttoTheme.colors.muted else OttoTheme.colors.line,
         )
     }

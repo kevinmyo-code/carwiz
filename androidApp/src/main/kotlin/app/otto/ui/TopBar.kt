@@ -22,7 +22,7 @@ fun TopBar(onBack: () -> Unit, modifier: Modifier = Modifier, content: @Composab
         modifier = modifier
             .fillMaxWidth()
             .heightIn(min = OttoSize.topBar)
-            .padding(start = OttoSpace.gutter - OttoSize.backInset, end = OttoSpace.gutter),
+            .padding(start = OttoSize.backInset, end = OttoSpace.row),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         IconButton(onClick = onBack) {
