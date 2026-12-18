@@ -104,8 +104,8 @@ class SettingsScreenTest {
     fun eachOptionSaysWhatItLooksLike() {
         show(Appearance.FollowSystem)
         compose.onNodeWithText("Uses the dark or light setting of your phone").assertExists()
-        compose.onNodeWithText("A backlit cluster, for night and the garage").assertExists()
-        compose.onNodeWithText("A printed gauge face, for daylight").assertExists()
+        compose.onNodeWithText("For night and the garage").assertExists()
+        compose.onNodeWithText("For daylight").assertExists()
     }
 
     @Test
@@ -119,7 +119,7 @@ class SettingsScreenTest {
     fun helpImproveOttoSaysWhetherItIsOn() {
         show(Appearance.FollowSystem, helpImprove = true)
         compose.onNodeWithText("Help improve Otto").performScrollTo()
-        compose.onNode(helpImproveRow).assertIsOn().assert(hasText("ON"))
+        compose.onNode(helpImproveRow).assertIsOn().assert(hasText("On"))
     }
 
     @Test
@@ -132,7 +132,7 @@ class SettingsScreenTest {
     @Test
     fun tappingHelpImproveOttoWhenOffTurnsItOn() {
         show(Appearance.FollowSystem, helpImprove = false)
-        compose.onNode(helpImproveRow).assertIsOff().assert(hasText("OFF"))
+        compose.onNode(helpImproveRow).assertIsOff().assert(hasText("Off"))
         compose.onNodeWithText("Help improve Otto").performScrollTo().performClick()
         assertEquals(listOf(true), helpChoices)
     }
@@ -166,14 +166,14 @@ class SettingsScreenTest {
     @Test
     fun rememberBetweenCallsSaysWhetherItIsOnAndTurnsOff() {
         show(Appearance.FollowSystem, remembers = true)
-        compose.onNode(rememberRow).performScrollTo().assertIsOn().assert(hasText("ON")).performClick()
+        compose.onNode(rememberRow).performScrollTo().assertIsOn().assert(hasText("On")).performClick()
         assertEquals(listOf(false), rememberChoices)
     }
 
     @Test
     fun rememberBetweenCallsTurnsOnWhenOff() {
         show(Appearance.FollowSystem, remembers = false)
-        compose.onNode(rememberRow).performScrollTo().assertIsOff().assert(hasText("OFF")).performClick()
+        compose.onNode(rememberRow).performScrollTo().assertIsOff().assert(hasText("Off")).performClick()
         assertEquals(listOf(true), rememberChoices)
     }
 

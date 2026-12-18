@@ -39,7 +39,6 @@
     <string name="save">Save</string>
     <string name="vin_unknown">VIN not read yet</string>
     <string name="switch_car">Switch</string>
-    <string name="call_otto_about">Call Otto about %1$s</string>
     <string name="codes">Codes</string>
     <string name="monitors">Monitors</string>
     <string name="monitors_figure">%1$d/%2$d</string>
@@ -305,9 +304,9 @@
     <string name="appearance_follow_system">Follow system</string>
     <string name="appearance_follow_system_about">Uses the dark or light setting of your phone</string>
     <string name="appearance_dark">Dark</string>
-    <string name="appearance_dark_about">A backlit cluster, for night and the garage</string>
+    <string name="appearance_dark_about">For night and the garage</string>
     <string name="appearance_light">Light</string>
-    <string name="appearance_light_about">A printed gauge face, for daylight</string>
+    <string name="appearance_light_about">For daylight</string>
     <string name="look_dark">Dark mode</string>
     <string name="look_light">Light mode</string>
     <string name="choose_car">Car: %1$s. Choose a car</string>
@@ -323,6 +322,13 @@
     <string name="another_car">Another car</string>
     <string name="another_car_line">Not in your garage. Otto saves nothing about it.</string>
     <string name="home_no_car_line">Add one in the garage, or plug in an adapter and scan.</string>
+    <string name="home_stat_codes">Codes</string>
+    <string name="home_stat_monitors">Monitors</string>
+    <string name="home_stat_monitors_value">%1$d of %2$d</string>
+    <string name="home_stat_odometer">Odometer, %1$s</string>
+    <string name="home_top_code">Top code</string>
+    <string name="home_call_about">About %1$s</string>
+    <string name="home_call_about_another">About another car</string>
     <string name="health_word_clear">All clear</string>
     <string name="health_word_incomplete">Scan incomplete</string>
     <string name="home_clear_scanned">No codes. Scanned %1$s</string>

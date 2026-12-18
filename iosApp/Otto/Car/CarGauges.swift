@@ -7,8 +7,8 @@ struct CarGauges: View {
     var body: some View {
         HStack(alignment: .top, spacing: 0) {
             CarGauge(label: "Codes") {
-                if scan.codesRead || scan.activeCodes > 0 {
-                    Figure(text: String(scan.activeCodes), color: scan.activeCodes > 0 ? OttoColors.fault : OttoColors.ink)
+                if let codes = scan.codesCount {
+                    Figure(text: String(codes), color: codes > 0 ? OttoColors.fault : OttoColors.ink)
                 } else {
                     NotRead()
                 }
@@ -18,8 +18,9 @@ struct CarGauges: View {
                 if let monitors = scan.monitors {
                     Figure(text: "\(monitors.complete)/\(monitors.supported)", color: OttoColors.ink)
                         .accessibilityLabel("\(monitors.complete) of \(monitors.supported) ready")
-                    TickBar(count: LastScan.monitorTicks, lit: monitors.lit, end: CarGauges.ticksEnd)
-                        .frame(height: CarGauges.tickSlot)
+                    SegmentBar(count: LastScan.monitorSegments, lit: monitors.lit)
+                        .padding(.trailing, CarGauges.segmentsEnd)
+                        .padding(.vertical, OttoSpace.near)
                 } else {
                     NotRead()
                 }
@@ -34,8 +35,7 @@ struct CarGauges: View {
         .fixedSize(horizontal: false, vertical: true)
     }
 
-    private static let tickSlot: CGFloat = 20
-    private static let ticksEnd: CGFloat = 12
+    private static let segmentsEnd: CGFloat = 12
 }
 
 struct ScanAge {
@@ -75,7 +75,7 @@ private struct CarGauge<Value: View>: View {
 
 private struct Rule: View {
     var body: some View {
-        Rectangle().fill(OttoColors.ruleStrong).frame(width: OttoStroke.rule)
+        Rectangle().fill(OttoColors.ink).frame(width: OttoStroke.control)
             .padding(.trailing, OttoSpace.row)
     }
 }

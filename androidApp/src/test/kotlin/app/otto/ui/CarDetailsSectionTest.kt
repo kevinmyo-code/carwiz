@@ -45,15 +45,15 @@ class CarDetailsSectionTest {
         compose.onNodeWithText("TOYOTA").assertExists()
         compose.onNodeWithText("1.8 L, 4 cylinders").assertExists()
         compose.onNodeWithText("Gasoline").assertExists()
-        compose.onNodeWithText("NOT ASKED").assertExists()
+        compose.onNodeWithText("Not asked").assertExists()
     }
 
     @Test
     fun aDetailTheVinDidNotGiveIsNotListedAsFound() {
         show(corolla(VinDecode.Decoded(corolla.copy(engine = null, fuel = null), warnings = emptySet())))
-        compose.onNodeWithText("MODEL").assertExists()
-        compose.onNodeWithText("ENGINE").assertDoesNotExist()
-        compose.onNodeWithText("FUEL").assertDoesNotExist()
+        compose.onNodeWithText("Model").assertExists()
+        compose.onNodeWithText("Engine").assertDoesNotExist()
+        compose.onNodeWithText("Fuel").assertDoesNotExist()
     }
 
     @Test
@@ -72,7 +72,7 @@ class CarDetailsSectionTest {
     fun aFailedLookupSaysSo() {
         show(corolla(VinDecode.Failed(LookupProblem.Unreachable)))
         compose.onNodeWithText("Could not reach the VIN lookup. Otto tries again the next time the app opens.").assertExists()
-        compose.onNodeWithText("NOT ASKED").assertDoesNotExist()
+        compose.onNodeWithText("Not asked").assertDoesNotExist()
     }
 
     @Test

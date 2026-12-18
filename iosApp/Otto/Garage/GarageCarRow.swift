@@ -6,29 +6,27 @@ struct GarageCarRow: View {
     let onDelete: () -> Void
 
     var body: some View {
-        VStack(spacing: 0) {
-            Rectangle().fill(OttoColors.quiet).frame(height: OttoStroke.rule)
+        VStack(spacing: OttoSpace.apart) {
             HStack(spacing: 0) {
                 Button(action: onOpen) {
                     VStack(alignment: .leading, spacing: OttoSpace.lines) {
                         HStack(spacing: OttoSpace.near) {
-                            OttoText(car.name, .heading)
+                            OttoText(car.name, .subtitle)
                                 .lineLimit(1)
                                 .truncationMode(.tail)
                             if car.selected {
-                                Tag(text: "Selected")
+                                Chip(text: "Selected", tone: .selected)
                             }
                         }
                         if let vin = car.vin {
                             OttoText(vin, .label, color: OttoColors.muted)
                         }
                         HStack(spacing: OttoSpace.near) {
-                            Lamp(color: tone)
-                            OttoText(GarageWords.health(car.health).uppercased(), .code, color: tone)
+                            Lamp(color: car.health.tone)
+                            OttoText(GarageWords.health(car.health), .strong, color: car.health.tone)
                         }
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.vertical, OttoSpace.row)
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
@@ -40,30 +38,19 @@ struct GarageCarRow: View {
                 }
                 .accessibilityLabel("Delete \(car.name)")
             }
-            .frame(minHeight: OttoSize.listRow)
+            .padding(.vertical, OttoSpace.block)
+            .padding(.leading, OttoSpace.block)
+            .padding(.trailing, OttoSpace.near)
+            .background(OttoColors.card, in: RoundedRectangle(cornerRadius: OttoRadius.block))
+            .overlay {
+                if car.selected {
+                    RoundedRectangle(cornerRadius: OttoRadius.block)
+                        .strokeBorder(OttoColors.ink, lineWidth: OttoStroke.selectedRing)
+                }
+            }
             if !car.missing.isEmpty {
-                MissingDetailsMarker(missing: car.missing)
+                MissingDetailsMarker(missing: car.missing, onOpen: onOpen)
             }
         }
-    }
-
-    private var tone: Color {
-        if case .trouble = car.health {
-            return OttoColors.fault
-        }
-        return OttoColors.ink
-    }
-}
-
-struct MissingDetailsMarker: View {
-    let missing: [String]
-
-    var body: some View {
-        HStack(spacing: OttoSpace.row) {
-            Tag(text: "Missing")
-            OttoText(GarageWords.missing(missing), .small, color: OttoColors.muted)
-                .frame(maxWidth: .infinity, alignment: .leading)
-        }
-        .frame(minHeight: OttoSize.marker)
     }
 }

@@ -4,10 +4,10 @@ struct ReadingsSection: View {
     let scan: LastScan
 
     var body: some View {
-        TitledSection(title: "Last scan readings") {
+        Block(head: "Last scan readings", spacing: 0) {
             if let monitors = scan.monitors {
-                ForEach(monitors.rows) { row in
-                    MonitorLine(name: ReadingsWords.monitor(row.monitor), ready: row.ready)
+                ForEach(Array(monitors.rows.enumerated()), id: \.element.id) { index, row in
+                    MonitorLine(name: ReadingsWords.monitor(row.monitor), ready: row.ready, ruled: index > 0)
                 }
             } else {
                 OttoText("Could not read the readiness monitors. Scan again.", .small, color: OttoColors.muted)
@@ -20,10 +20,13 @@ struct ReadingsSection: View {
 private struct MonitorLine: View {
     let name: String
     let ready: Bool
+    let ruled: Bool
 
     var body: some View {
         VStack(spacing: 0) {
-            Rectangle().fill(OttoColors.quiet).frame(height: OttoStroke.rule)
+            if ruled {
+                RowRule()
+            }
             HStack {
                 OttoText(name, .body)
                 Spacer(minLength: OttoSpace.near)

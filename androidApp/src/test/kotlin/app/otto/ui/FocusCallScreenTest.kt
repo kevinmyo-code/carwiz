@@ -36,12 +36,12 @@ class FocusCallScreenTest : CallScreenRig() {
     @Test
     fun aCodeCardShowsWhatTheCarReported() {
         show(pickedUp.copy(deck = oneCard))
-        compose.onNodeWithText("TROUBLE CODE").assertExists()
+        compose.onNodeWithText("Trouble code").assertExists()
         compose.onNodeWithText("From the car").assertExists()
         compose.onNodeWithText("P0420").assertExists()
         compose.onNodeWithText("Catalyst efficiency below threshold, bank 1").assertExists()
-        compose.onNodeWithText("SEVERITY").assertDoesNotExist()
-        compose.onNodeWithText("KEEP DRIVING").assertDoesNotExist()
+        compose.onNodeWithText("Severity").assertDoesNotExist()
+        compose.onNodeWithText("Keep driving").assertDoesNotExist()
     }
 
     @Test
@@ -50,7 +50,7 @@ class FocusCallScreenTest : CallScreenRig() {
         compose.setContent { OttoTheme { CallScreen(state, onType = {}, onSwitch = {}, onHangUp = {}) } }
         compose.onNodeWithText("P0420").assertExists()
         state = state.copy(deck = twoCards)
-        compose.onNodeWithText("COOLANT TEMPERATURE").assertExists()
+        compose.onNodeWithText("Coolant temperature").assertExists()
         compose.onNodeWithText("92").assertExists()
         compose.onNodeWithText("P0420").assertDoesNotExist()
         compose.onNodeWithContentDescription("Live coolant temperature").assertIsSelected()
@@ -62,7 +62,7 @@ class FocusCallScreenTest : CallScreenRig() {
         compose.setContent { OttoTheme { CallScreen(state, onType = {}, onSwitch = {}, onHangUp = {}) } }
         compose.onNodeWithContentDescription("Trouble code P0420").performClick()
         compose.onNodeWithText("P0420").assertExists()
-        compose.onNodeWithText("COOLANT TEMPERATURE").assertDoesNotExist()
+        compose.onNodeWithText("Coolant temperature").assertDoesNotExist()
         state = state.copy(deck = twoCards.copy(cards = listOf(catalyst, coolant.copy(reading = GaugeReading.Read("93", "°C", "88", "96", 0.6)))))
         compose.onNodeWithText("P0420").assertExists()
         state = state.copy(deck = state.deck.showing(CallCard.TroubleCode("P0171", "System too lean, bank 1")))
@@ -76,7 +76,7 @@ class FocusCallScreenTest : CallScreenRig() {
         compose.setContent { OttoTheme { CallScreen(state, onType = {}, onSwitch = {}, onHangUp = {}) } }
         compose.onNodeWithContentDescription("Live coolant temperature").performClick()
         state = state.copy(deck = state.deck.showing(catalyst))
-        compose.onNodeWithText("COOLANT TEMPERATURE").assertExists()
+        compose.onNodeWithText("Coolant temperature").assertExists()
         compose.onNodeWithText("P0420").assertDoesNotExist()
         compose.onNodeWithContentDescription("Live coolant temperature").assertIsSelected()
     }
@@ -103,7 +103,7 @@ class FocusCallScreenTest : CallScreenRig() {
         compose.onNodeWithText("Why is the light on?").assertExists()
         compose.onNodeWithText("Your car has one code stored.").assertExists()
         compose.onNodeWithText("P0420").assertDoesNotExist()
-        compose.onNodeWithText("COOLANT TEMPERATURE").assertDoesNotExist()
+        compose.onNodeWithText("Coolant temperature").assertDoesNotExist()
         compose.onNodeWithContentDescription("Trouble code P0420").assertDoesNotExist()
     }
 

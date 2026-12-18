@@ -1,24 +1,20 @@
 package app.otto.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -49,25 +45,26 @@ fun SettingsScreen(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Column(modifier.verticalScroll(rememberScrollState())) {
+    Column(
+        modifier.verticalScroll(rememberScrollState()).padding(bottom = OttoSpace.section),
+        verticalArrangement = Arrangement.spacedBy(OttoSpace.apart),
+    ) {
         TopBar(onBack) {
             Text(stringResource(R.string.settings), style = OttoTheme.type.title, color = OttoTheme.colors.ink)
         }
-        PastCallsRow(pastCalls, onPastCalls, Modifier.padding(top = OttoSpace.near))
-        Section(Modifier.padding(horizontal = OttoSpace.gutter).padding(top = OttoSpace.section)) {
-            SectionTitle(stringResource(R.string.appearance))
+        val blocks = Modifier.padding(horizontal = OttoSpace.row)
+        ListBlock(blocks) { PastCallsRow(pastCalls, onPastCalls) }
+        ListBlock(blocks, head = stringResource(R.string.appearance)) {
             Column(Modifier.selectableGroup()) {
-                Appearance.entries.forEach { option ->
+                Ruled(Appearance.entries) { option ->
                     AppearanceRow(option, selected = option == appearance, onClick = { onChoose(option) })
                 }
             }
         }
-        Section(Modifier.padding(horizontal = OttoSpace.gutter).padding(top = OttoSpace.section)) {
-            SectionTitle(stringResource(R.string.settings_calls))
+        ListBlock(blocks, head = stringResource(R.string.settings_calls)) {
             SwitchRow(stringResource(R.string.help_improve), stringResource(R.string.help_improve_about), helpImprove, onHelpImprove)
         }
-        Section(Modifier.padding(horizontal = OttoSpace.gutter).padding(top = OttoSpace.section, bottom = OttoSpace.gutter)) {
-            SectionTitle(stringResource(R.string.settings_data))
+        Block(blocks, head = stringResource(R.string.settings_data)) {
             SwitchRow(stringResource(R.string.remember_calls), stringResource(R.string.remember_calls_about), remembers, onRemembers)
             SecondButton(stringResource(R.string.memory_open), onOpenMemory, Modifier.fillMaxWidth())
             Muted(stringResource(R.string.delete_my_data_about))
@@ -83,24 +80,18 @@ fun SettingsScreen(
 @Composable
 private fun AppearanceRow(option: Appearance, selected: Boolean, onClick: () -> Unit) {
     val (name, about) = appearanceText(option)
-    Column(Modifier.selectable(selected = selected, role = Role.RadioButton, onClick = onClick)) {
-        HorizontalDivider(thickness = OttoStroke.rule, color = OttoTheme.colors.quiet)
-        Row(
-            modifier = Modifier.fillMaxWidth().heightIn(min = OttoSize.settingRow).padding(vertical = OttoSpace.row),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(OttoSpace.row),
-        ) {
-            Column(Modifier.weight(1f)) {
-                Text(stringResource(name), style = OttoTheme.type.heading, color = OttoTheme.colors.ink)
-                Muted(stringResource(about))
-            }
-            if (selected) {
-                Icon(OttoIcons.Check, contentDescription = null, modifier = Modifier.size(OttoSize.check), tint = OttoTheme.colors.ink)
-            } else {
-                Spacer(Modifier.size(OttoSize.check))
-            }
+    BlockRow(Modifier.selectable(selected = selected, role = Role.RadioButton, onClick = onClick), tallest = OttoSize.settingRow) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(OttoSpace.lines)) {
+            Text(stringResource(name), style = OttoTheme.type.heading, color = OttoTheme.colors.ink)
+            Muted(stringResource(about))
         }
+        RadioRing(selected)
     }
+}
+
+@Composable
+private fun RadioRing(on: Boolean) {
+    Box(Modifier.size(OttoSize.radio).border(if (on) OttoSize.radioOn else OttoStroke.ring, OttoTheme.colors.ink, OttoTheme.shapes.key))
 }
 
 private fun appearanceText(option: Appearance): Pair<Int, Int> = when (option) {

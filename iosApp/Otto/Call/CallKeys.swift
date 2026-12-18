@@ -64,7 +64,7 @@ private struct CallKey: View {
         Button(action: action) {
             VStack(spacing: OttoSpace.near) {
                 KeyDisc(icon: icon, look: look, size: size, iconSize: iconSize, enabled: enabled)
-                OttoText(label, OttoType.small.line(18), color: enabled ? OttoColors.muted : OttoColors.line)
+                OttoText(label, .small, color: enabled ? OttoColors.muted : OttoColors.line)
             }
             .frame(maxWidth: .infinity)
         }

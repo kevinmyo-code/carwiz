@@ -5,7 +5,7 @@ enum ShownGauge: Equatable {
     case notRead
     case ended
 
-    static let ticks = 12
+    static let segments = 12
 }
 
 enum ShownCard: Equatable {
@@ -52,7 +52,7 @@ extension ShownDeck {
 
     private static func reading(_ reading: GaugeView) -> ShownGauge {
         if let read = reading as? GaugeReadView {
-            return .read(value: read.value, unit: read.unit, low: read.low, high: read.high, lit: Int(read.lit(ticks: Int32(ShownGauge.ticks))))
+            return .read(value: read.value, unit: read.unit, low: read.low, high: read.high, lit: Int(read.lit(ticks: Int32(ShownGauge.segments))))
         }
         return reading is GaugeEndedView ? .ended : .notRead
     }

@@ -4,9 +4,9 @@ struct HistorySection: View {
     let history: [CodeSighting]
 
     var body: some View {
-        TitledSection(title: "History") {
-            ForEach(history) { sighting in
-                LogRow {
+        Block(head: "History", spacing: 0) {
+            ForEach(Array(history.enumerated()), id: \.element.id) { index, sighting in
+                LogRow(ruled: index > 0) {
                     OttoText(sighting.code, .code)
                     OttoText("First seen \(CarLogWords.ago(sighting.firstSeen)), last seen \(CarLogWords.ago(sighting.lastSeen))", .small, color: OttoColors.muted)
                         .fixedSize(horizontal: false, vertical: true)
@@ -21,20 +21,21 @@ struct MaintenanceSection: View {
     let log: [LoggedService]
 
     var body: some View {
-        TitledSection(title: "Maintenance") {
+        Block(head: "Maintenance", spacing: 0) {
             if log.isEmpty {
                 OttoText("No entries yet. Tell Otto on a call when a service is done, and it lands here.", .small, color: OttoColors.muted)
                     .fixedSize(horizontal: false, vertical: true)
+                    .padding(.vertical, OttoSpace.tight)
             }
-            ForEach(log) { entry in
-                LogRow {
+            ForEach(Array(log.enumerated()), id: \.element.id) { index, entry in
+                LogRow(ruled: index > 0) {
                     VStack(alignment: .leading, spacing: OttoSpace.tight) {
                         OttoText(CarLogWords.done(entry.done), .label, color: OttoColors.muted)
                         OttoText(CarLogWords.item(entry.item), .heading)
                     }
                     Spacer(minLength: OttoSpace.near)
                     if let distance = entry.distance {
-                        OttoText("\(distance.formatted(.number.grouping(.automatic))) \(entry.symbol)", .code)
+                        OttoText("\(AboutCarWords.distance(distance)) \(entry.symbol)", .code)
                     }
                 }
             }
@@ -43,11 +44,14 @@ struct MaintenanceSection: View {
 }
 
 private struct LogRow<Content: View>: View {
+    let ruled: Bool
     @ViewBuilder let content: Content
 
     var body: some View {
         VStack(spacing: 0) {
-            Rectangle().fill(OttoColors.quiet).frame(height: OttoStroke.rule)
+            if ruled {
+                RowRule()
+            }
             HStack(spacing: OttoSpace.row) {
                 content
             }

@@ -6,24 +6,29 @@ struct AnotherCarRow: View {
     let onPick: () -> Void
 
     var body: some View {
-        VStack(spacing: 0) {
-            Rectangle().fill(OttoColors.quiet).frame(height: OttoStroke.rule)
-            Button(action: onPick) {
-                VStack(alignment: .leading, spacing: OttoSpace.lines) {
-                    HStack(spacing: OttoSpace.near) {
-                        OttoText("Another car", .heading, color: enabled ? OttoColors.ink : OttoColors.muted)
-                        if selected {
-                            Tag(text: "Selected")
-                        }
+        Button(action: onPick) {
+            VStack(alignment: .leading, spacing: OttoSpace.lines) {
+                HStack(spacing: OttoSpace.near) {
+                    OttoText(GarageWords.anotherCar, .subtitle, color: enabled ? OttoColors.ink : OttoColors.muted)
+                    if selected {
+                        Chip(text: "Selected", tone: .selected)
                     }
-                    OttoText("Not in your garage. Otto saves nothing about it.", .small, color: OttoColors.muted)
                 }
-                .frame(maxWidth: .infinity, minHeight: OttoSize.listRow - 2 * OttoSpace.row, alignment: .leading)
-                .padding(.vertical, OttoSpace.row)
-                .contentShape(Rectangle())
+                OttoText(GarageWords.anotherCarLine, .small, color: OttoColors.muted)
+                    .fixedSize(horizontal: false, vertical: true)
             }
-            .buttonStyle(.plain)
-            .disabled(!enabled)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(OttoSpace.block)
+            .background(OttoColors.card, in: RoundedRectangle(cornerRadius: OttoRadius.block))
+            .overlay {
+                if selected {
+                    RoundedRectangle(cornerRadius: OttoRadius.block)
+                        .strokeBorder(OttoColors.ink, lineWidth: OttoStroke.selectedRing)
+                }
+            }
+            .contentShape(RoundedRectangle(cornerRadius: OttoRadius.block))
         }
+        .buttonStyle(.plain)
+        .disabled(!enabled)
     }
 }

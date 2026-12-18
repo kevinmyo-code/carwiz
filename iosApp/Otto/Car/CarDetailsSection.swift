@@ -5,26 +5,25 @@ struct CarDetailsSection: View {
     let onRename: () -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            Rectangle().fill(OttoColors.ruleStrong).frame(height: OttoStroke.rule)
-            VStack(alignment: .leading, spacing: OttoSpace.near) {
-                HStack {
-                    OttoText(AboutCarWords.title, .label, color: OttoColors.muted)
-                        .accessibilityAddTraits(.isHeader)
-                    Spacer()
-                    if case .decoded = about.lookup {
-                        OttoText(AboutCarWords.notAsked, .label, color: OttoColors.muted)
-                    }
-                }
-                lookup
-                if let reading = about.odometer {
-                    FoundRow(label: AboutCarWords.odometerLabel, value: AboutCarWords.odometer(reading), source: AboutCarWords.read(reading))
-                }
-                QuietButton(text: AboutCarWords.rename, action: onRename)
+        Block(head: AboutCarWords.title, note: decoded == nil ? nil : AboutCarWords.notAsked) {
+            lookup
+            if let reading = about.odometer {
+                FoundRow(label: AboutCarWords.odometerLabel, value: AboutCarWords.odometer(reading), source: AboutCarWords.read(reading), ruled: !found.isEmpty)
             }
-            .padding(.top, OttoSpace.row)
+            TextButton(text: AboutCarWords.rename, action: onRename)
+                .padding(.leading, -OttoSpace.row)
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private var decoded: AboutCar.Decoded? {
+        if case let .decoded(decoded) = about.lookup {
+            return decoded
+        }
+        return nil
+    }
+
+    private var found: [FoundDetail] {
+        decoded.map(AboutCarWords.found) ?? []
     }
 
     @ViewBuilder private var lookup: some View {
@@ -43,8 +42,8 @@ struct CarDetailsSection: View {
             ForEach(decoded.warnings, id: \.self) { warning in
                 Banner(title: AboutCarWords.warning(warning), line: nil) { EmptyView() }
             }
-            ForEach(AboutCarWords.found(decoded)) { row in
-                FoundRow(label: row.label, value: row.value, source: AboutCarWords.fromVin)
+            ForEach(Array(found.enumerated()), id: \.element.id) { index, row in
+                FoundRow(label: row.label, value: row.value, source: AboutCarWords.fromVin, ruled: index > 0)
             }
         }
     }
@@ -54,10 +53,13 @@ private struct FoundRow: View {
     let label: String
     let value: String
     let source: String
+    let ruled: Bool
 
     var body: some View {
         VStack(spacing: 0) {
-            Rectangle().fill(OttoColors.quiet).frame(height: OttoStroke.rule)
+            if ruled {
+                RowRule()
+            }
             HStack(spacing: OttoSpace.row) {
                 Punched(icon: .check)
                     .foregroundStyle(OttoColors.ink)

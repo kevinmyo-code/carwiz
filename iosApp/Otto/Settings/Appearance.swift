@@ -36,9 +36,9 @@ enum Appearance: String, CaseIterable, Identifiable {
         case .followSystem:
             return "Uses the dark or light setting of your phone"
         case .dark:
-            return "A backlit cluster, for night and the garage"
+            return "For night and the garage"
         case .light:
-            return "A printed gauge face, for daylight"
+            return "For daylight"
         }
     }
 }

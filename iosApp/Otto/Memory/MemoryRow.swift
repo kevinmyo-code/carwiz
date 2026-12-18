@@ -2,11 +2,14 @@ import SwiftUI
 
 struct MemoryRow: View {
     let row: MemoryShown.Row
+    let ruled: Bool
     let onForget: () -> Void
 
     var body: some View {
         VStack(spacing: 0) {
-            Rectangle().fill(OttoColors.quiet).frame(height: OttoStroke.rule)
+            if ruled {
+                RowRule()
+            }
             HStack(spacing: OttoSpace.row) {
                 VStack(alignment: .leading, spacing: OttoSpace.tight) {
                     if let label = row.label {
@@ -24,8 +27,7 @@ struct MemoryRow: View {
                 .accessibilityLabel("Forget \(row.text)")
             }
             .padding(.vertical, OttoSpace.near)
-            .frame(minHeight: OttoSize.switchRow)
+            .frame(minHeight: OttoSize.listRow)
         }
-        .padding(.horizontal, OttoSpace.gutter)
     }
 }
