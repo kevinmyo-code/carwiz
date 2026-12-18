@@ -60,7 +60,7 @@ Otto does not copy these parts.
 - Smitline has no line-type check, so it cannot tell a shop's mobile number from a landline.
 - Smitline has no caller ID trust work.
 - Smitline's hold handling and phone-menu handling have not been tested on real calls, by its own account.
-- Smitline runs on OpenAI. Otto stays on Gemini.
+- Smitline runs on OpenAI's speech-to-speech model. Otto uses his own cascade.
 
 ## Architecture
 
@@ -72,7 +72,7 @@ The phone never places the shop call. The server does, so the call does not depe
 phone ── POST /v1/shop_calls ──▶ Rails ── checks, then a job ──▶ call bridge
                                    ▲                              │      │
                                    │                              ▼      ▼
-phone ◀── result cards ────────────┴──── result ───────── telephony   Gemini
+phone ◀── result cards ────────────┴──── result ───────── telephony   the voice
                                                            provider
                                                               │
                                                               ▼
@@ -80,7 +80,7 @@ phone ◀── result cards ────────────┴────
 ```
 
 - **Rails** keeps today's jobs and adds the shop call records. It finds the shops, runs every pre-call check, stores the consent, and serves the results. Rails holds the provider key and the lookup key, as it holds the Gemini key.
-- **The call bridge** is a new, small process. For one call it holds two sockets: Twilio's media stream and a Gemini Live session. It converts the audio between them, runs the brief, and posts the result to Rails.
+- **The call bridge** is a new, small process. For one call it holds Twilio's media stream and the cascade's connections for speech-to-text, the model, and text-to-speech. It converts the audio between them, runs the brief, and posts the result to Rails.
 - **The phone** gets a client in `shared/backend` and a tool that Otto can call. No audio from the shop call reaches the phone in the beta.
 
 ### Why the bridge is its own process
@@ -105,18 +105,27 @@ Two voice paths can talk to the shop. Kevin asked on 2026-12-17 why the shop leg
 
 > Ruling, 2026-12-17 (Kevin): shop calls try speech to speech, on Gemini Live. Otto's own calls stay on the cascade.
 
-[The Live bench](../recommendations/live-vs-cascade.md) of 2026-12-17 measured both paths on a simulated phone line. The median time to first audio was 563 ms on Live and 1,169 ms on the cascade, and the slowest of 24 turns was 1,167 ms on Live and 1,568 ms on the cascade. The estimates in the table above came before the bench. A front desk that hears more than about a second of silence says "hello?" or hangs up, so the shop leg uses Live. The bridge still reaches the voice through one port, so the cascade stays a fallback.
+[The Live bench](../recommendations/live-vs-cascade.md) of 2026-12-17 measured both paths on a simulated phone line. The median time to first audio was 563 ms on Live and 1,169 ms on the cascade, and the slowest of 24 turns was 1,167 ms on Live and 1,568 ms on the cascade. The estimates in the table above came before the bench. That speed was the reason for the 2026-12-17 ruling.
 
-#### How a speech-to-speech call differs
+> Ruling, 2026-12-18 (Kevin): shop calls stay on the same cascade as Otto's own calls, because Otto is moving off Gemini. This replaces the Gemini Live ruling of 2026-12-17.
 
-- **One model hears and speaks.** No transcript sits between the shop's words and the reply. Live returns a transcript of both sides beside the audio, and the cards and the checks use that transcript.
-- **The model takes the turns.** Otto's turn detector, his echo tail, and his fillers are not used on the shop leg. Live's own voice detection decides when the shop has finished, and when the shop interrupts.
-- **The brief is the whole plan.** Everything that the user agreed to goes into the session's instructions before the call: the car, the codes, the symptoms, the questions, and, on a booking call, the one slot. The voice looks nothing up during the call. It has no garage tools, no scan tools, and no web search.
-- **A few tools remain.** Live supports tool calls, and the shop leg needs the four below. They act on the call itself, and none fetches data. Without `end_call` the voice cannot hang up, and without `record_do_not_call` a shop's "stop calling" depends on a model reading the transcript afterward.
-- **Less control over each sentence.** The cascade lets code check the text before it is spoken. On Live, the words are audio at once. So the limits live in the brief, in the tools, and in the checks after the call, and the shop simulator must show that the voice keeps to the brief.
-- **The voice is not Otto's.** Live has its own preset voices. The shop hears one of them.
+The cascade that Otto is moving to is Cartesia speech-to-text and text-to-speech, with a Gemma model on Amazon Bedrock between them. That stack is named here as the project planned it on 2026-12-18. This repository does not record the move yet, and nothing on this page measured it. The table and the bench above describe the Gemini cascade and Gemini Live, so they stay as history.
 
-The bridge decodes the provider's 8 kHz mu-law audio and sends it to Live as PCM. Live answers in 24 kHz PCM, which the bridge filters, reduces to 8 kHz, and encodes. One Live session lasts 15 minutes without context compression, which covers a shop call.
+#### What the cascade means for the shop leg
+
+- **One voice stack.** The shop leg uses the same speech and model vendors, the same prompt style, and the same gates and simulations as Otto's own calls. The shop hears Otto's own voice.
+- **Code sees each sentence first.** The model's reply is text before it is speech. So the bridge can check a reply against the brief before the shop hears it, which a speech-to-speech model does not allow.
+- **A transcript comes for free.** Speech-to-text already produces the shop's words, and the model produces Otto's. The cards and the checks use them.
+- **Otto's turn logic must run on the server.** The turn detector, the echo tail, and the interruption rules live in `shared/voice`, which builds for Android and the iPhone only. The bridge needs a JVM target for that module, or a port of it. Its tuning comes from a phone's wideband microphone, and a phone line is 8 kHz, with a stranger, hold music, and a noisy shop.
+- **The target is 0.8 s, as for every voice turn.**
+
+	> Ruling, 2026-12-18 (Kevin): a shop call turn must come in under 0.8 seconds, the same target as any other voice turn.
+
+	This plan measures the target as Otto's own turn gate does: from the other person's last word to the first word of the real answer. The acknowledging clip does not count as the answer.
+- **The reply delay is the risk.** On the simulated phone line, the Gemini cascade took a median of 1,169 ms to first audio, against 563 ms for Gemini Live. A front desk that hears more than about a second of silence says "hello?" or hangs up. That Gemini cascade misses 0.8 s by about 370 ms, so the new stack must be that much faster on a phone line. Nobody has measured it there. The short recorded clip that acknowledges a turn on Otto's own calls can cover the wait on the shop leg too.
+- **The same four tools.** The model calls the tools below as it calls Otto's tools today. They act on the call itself, and none fetches data. Everything that the user agreed to goes into the brief before the call.
+
+The bridge decodes the provider's 8 kHz mu-law audio and streams it to speech-to-text as PCM. It reduces the speech output to 8 kHz and encodes it. Cartesia's audio formats for phone lines were not checked.
 
 ### The brief and the result
 
@@ -210,7 +219,7 @@ This plan leans to the conference for the first build, because the app work is s
 | The call bridge | A new folder, `callbridge/`, with its own build and CI job |
 | The provider and the lookup source | One adapter each, behind a port, so that a vendor change touches one file |
 
-A new tool declaration moves unrelated Gemini gates, as the 2026-12-16 gate runs showed. The pull request that adds Otto's `call_shops` tool runs every gate 5 times before and after.
+A new tool declaration moves unrelated model gates, as the 2026-12-16 gate runs showed. The pull request that adds Otto's `call_shops` tool runs every gate 5 times before and after.
 
 ## Finding the shops
 
@@ -348,12 +357,12 @@ The arithmetic assumes a 3-minute call, in which the shop's audio streams for 3 
 | Item | Cost |
 | --- | --- |
 | Twilio: 3 minutes out, 3 minutes of stream, one detection, one line-type lookup | $0.071 |
-| Gemini Live: 3 minutes in at $0.005, 1.5 minutes out at $0.018 | $0.042 |
-| One call | About $0.11 |
+| The voice: speech-to-text, the model, and text-to-speech on the new cascade | Not priced yet. The Gemini cascade was about $0.05. |
+| One call | About $0.12, until the new cascade is priced |
 | One request to three shops, with the place lookups | About $0.40 |
 | Fixed, each month: one number and the bridge instance | About $6 |
 
-One unknown could raise the Gemini Live line: whether the Live API bills the session's earlier audio again on each turn. A test before tier 2 reads the real bill for ten test calls.
+A test before tier 2 reads the real bill for ten test calls, which prices the new cascade.
 
 A request costs about 13% of a $3 monthly subscription, so the feature needs a cap. This plan proposes 2 requests a month for a subscriber and none on the free allowance, until Kevin sets prices.
 
@@ -373,7 +382,7 @@ The research read the FCC's ruling, 47 CFR 64.1200, and the state statutes named
 10. **The voice cannot commit the user.** It gets a price and, on a booking call, a slot that the user picked. It never approves work, a fee, or a payment.
 11. **The card reports an estimate.** It quotes the shop's words and says "A phone estimate, not a binding quote".
 12. **The shop hears only what the call sheet showed.** The user's yes is the permission that Apple's guideline 5.1.2 asks for before personal data goes to a third party. The privacy policy gets a new section, and the Play Data safety form and the App Store label name the shop as a recipient.
-13. **The voice vendor may not use call audio for itself.** California privacy cases against AI call tools, such as Ambriz v. Google in 2025, turn on whether the vendor can use the call data. The Gemini API's paid terms must be read for this before launch.
+13. **The voice vendor may not use call audio for itself.** California privacy cases against AI call tools, such as Ambriz v. Google in 2025, turn on whether the vendor can use the call data. Cartesia's terms and Amazon Bedrock's terms must be read for this before launch.
 
 The FCC proposed AI-specific disclosure rules in 2024. They are still a proposal, and the FCC's August 2026 agenda lists the next step as "undetermined".
 
@@ -417,7 +426,7 @@ Tier 1 has two questions that a test settles first.
 
 Location needs care. The app asks for approximate location while in use only, and never in the background. The phone sends the location with the search and the server does not store it. Turn records hold no location today, and that stays true. The permission is new on both apps, so the privacy policy, the Play Data safety form, and the App Store label change.
 
-Checks: unit tests against a fake lookup, a call simulation in `tools/sims` in which the user asks for shops with and without location, the Gemini gates 5 times before and after 1b, and a phone test on both apps.
+Checks: unit tests against a fake lookup, a call simulation in `tools/sims` in which the user asks for shops with and without location, the model gates 5 times before and after 1b, and a phone test on both apps.
 
 ### Tier 2
 
@@ -425,13 +434,13 @@ Tier 2 runs on Kevin's personal Twilio account, first as a beta with his friends
 
 - [ ] A bridge prototype on a $5 Lightsail instance holds a 10-minute call to Kevin's own phone with no drop.
 - [ ] Kevin finishes [the Twilio setup](#what-kevin-sets-up).
-- [ ] Ten test calls to Kevin's phone, with Kevin as the shop, on Gemini Live. Each call measures the delay from the end of Kevin's words to Otto's first audio. Pass: a median under 1.0 s, and 9 of 10 interruptions handled. The real bill for the ten calls is within 30% of $0.11 a call.
+- [ ] Ten test calls to Kevin's phone, with Kevin as the shop, on the cascade. Each call measures the delay from the end of Kevin's words to the first word of Otto's real answer. Pass: a median under 0.8 s, and 9 of 10 interruptions handled. A fail goes back to Kevin before any more tier 2 work. The real bill for the ten calls is under $0.20 a call.
 - [ ] The line-type lookup labels 10 known mobile numbers and 10 known landlines correctly.
 
 | Pull request | Depends on | Touches |
 | --- | --- | --- |
 | 2a. The checks and the records: line type, state, hours, block list, caps, consent, `POST /v1/shop_calls` | 1a | `backend/` |
-| 2b. The call bridge: the Twilio adapter, the audio conversion, the voice port and its Gemini Live adapter, the brief, the four tools, the result | The tests | `callbridge/` |
+| 2b. The call bridge: the Twilio adapter, the audio conversion, the voice port and its cascade adapter, Otto's turn logic on the server, the brief, the four tools, the result | The tests | `callbridge/` |
 | 2c. The shop simulator: a model that plays a front desk, a voicemail, a phone menu, a hold, a decline, and a hostile caller | 2b | `tools/sims/` |
 | 2d. The phone: the offer, the pick by tap or by voice, the call sheet, the card states, the summary in the call, the notification | 2a, 1c, 1d | `shared/`, `androidApp/`, `iosApp/` |
 | 2e. The privacy policy section and the shop opt-out page | 2a | `docs/`, `backend/` |
@@ -466,7 +475,7 @@ Kevin's ruling of 2026-12-17 settled four earlier questions: tier 1 ships on its
 
 1. **A business behind Otto.** Kevin ruled on 2026-12-17 that the beta and the public trial run on a personal Twilio account. Does a business come before the trial ends, or only if the answer rate is poor?
 2. **A lawyer.** The plan still recommends a telecom lawyer's answers before the public trial, because Kevin carries the risk in person. Is one in the budget?
-3. **The voice on the shop leg.** Kevin answered on 2026-12-17: shop calls try speech to speech on Gemini Live, and Otto's own calls stay on the cascade. See [the Live bench](../recommendations/live-vs-cascade.md). A test on a real phone line is still to run.
+3. **The voice on the shop leg.** Kevin ruled on 2026-12-18: shop calls use the same cascade as Otto's own calls, which is moving off Gemini. He also ruled that a shop call turn must come in under 0.8 s. If the phone-line test misses that, the question comes back to Kevin.
 4. **Reviews.** The plan shows Google's reviews on the card and has Otto speak only Foursquare's facts. Is a card that shows more than Otto says acceptable? The other choice is Yelp's three short excerpts.
 5. **The price estimate's source.** Is a third-party estimate acceptable on the card when it is labelled as one? Otto's own model could also guess a range, which costs nothing and is less reliable.
 6. **What the shop hears.** Is the first name plus the car, the codes, and the symptoms the right default? Should the VIN stay out even when a shop asks for it to price parts?
@@ -476,15 +485,15 @@ Kevin's ruling of 2026-12-17 settled four earlier questions: tier 1 ships on its
 ## What is not verified
 
 - Smitline's code. Only its documentation was read.
-- The reply delay of Gemini Live on a real phone line. The bench used a simulated one.
-- Whether the Live API bills earlier audio again on each turn.
+- The reply delay and the cost of the new cascade on a phone line. The bench of 2026-12-17 measured the Gemini cascade on a simulated one.
+- Cartesia's audio formats and prices, and the model's price on Amazon Bedrock.
 - Any limit on how long a Lightsail endpoint or a Twilio stream keeps one connection open.
 - Twilio's conference fee, and its prices for caller name registration and spam label repair, the attestation level that an individual Twilio profile can reach, and whether one can register a caller name or a verified caller ID.
 - The statutes of Louisiana, Montana, Nebraska, Kentucky, and Texas. The exclusions follow Google's list.
 - How well Foursquare covers independent shops, and how often a Foursquare shop matches a Google place.
 - Yelp's current price, and Yelp's terms on AI and on speech.
 - Which Google price tier returns reviews.
-- The current Google Play policy text, and the Gemini API's paid data terms as they apply to call audio.
+- The current Google Play policy text, and Cartesia's and Amazon Bedrock's data terms as they apply to call audio.
 - The wording of Google's own opening line on its calls to businesses.
 
 ## Sources
@@ -506,7 +515,7 @@ Read on 2026-12-16 and 2026-12-17.
 - Twilio's caller name registration: `https://www.twilio.com/docs/trust-hub/registrations/cnam`.
 - Twilio's attestation levels: `https://www.twilio.com/docs/voice/trusted-calling-with-shakenstir`.
 - Twilio's voice policy: `https://www.twilio.com/en-us/legal/service-country-specific-terms/voice-sip`.
-- Gemini Live prices and limits: `https://aistudio.google.com/docs/pricing.md` and `https://aistudio.google.com/docs/live-api/session-management.md`.
+- Gemini Live prices and limits, for the comparison that the 2026-12-18 ruling replaced: `https://aistudio.google.com/docs/pricing.md` and `https://aistudio.google.com/docs/live-api/session-management.md`.
 - The Lightsail idle timeout, a community answer: `https://repost.aws/es/questions/QUGKnxvr6yThaUwqTg03fHbA/aws-lightsail-container-nginx-setup-timeout`.
 - The all-party recording states, from Kilpatrick Townsend's 2024 summary: `https://ktslaw.com/en/blog/globalprivacy-and-cybersecuritylaw/2024/7/wiretap-laws-in-the-united-states`.
 - Ambriz v. Google, from Goodwin's alert: `https://www.goodwinlaw.com/en/insights/publications/2025/02/alerts-practices-dpc-ftec-ai-voice-products-subject-to-california-invasion-of-privacy-claims`.
