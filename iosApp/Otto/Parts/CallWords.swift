@@ -15,7 +15,17 @@ enum CallWords {
 
     static let cantTalk = "Otto can't talk right now"
 
+    static let photo = "Photo"
+    static let takePhoto = "Take a photo"
+    static let choosePhoto = "Choose a photo"
     static let photoSent = "Photo sent to Otto"
+
+    static func photoTrouble(_ trouble: PhotoTrouble) -> String {
+        switch trouble {
+        case .unreadable: "Otto could not open that photo. Try another one."
+        case .callOver: "The call ended before the photo reached Otto. Call him again to send it."
+        }
+    }
 
     static func stopped(_ stop: AccountStop) -> String {
         switch stop {
