@@ -42,7 +42,7 @@ fun ScanPanel(state: ScanState, actions: ScanActions, modifier: Modifier = Modif
             is ScanState.Searching -> Searching(state.adapters, actions)
             is ScanState.ReadingCar -> {
                 Muted(stringResource(R.string.scan_reading, state.adapter.label))
-                CallMeter(MeterMotion.Thinking)
+                CallMeter(MeterMotion.Thinking, MeterSurface.Page)
             }
             is ScanState.Failed -> Failed(state.problem, actions)
         }
@@ -52,7 +52,7 @@ fun ScanPanel(state: ScanState, actions: ScanActions, modifier: Modifier = Modif
 @Composable
 private fun Searching(adapters: List<NearbyAdapter>, actions: ScanActions) {
     Muted(stringResource(R.string.scan_searching))
-    CallMeter(MeterMotion.Thinking)
+    CallMeter(MeterMotion.Thinking, MeterSurface.Page)
     adapters.forEach { adapter -> AdapterRow(adapter, onClick = { actions.onPick(adapter) }) }
     QuietButton(stringResource(R.string.close), actions.onDismiss)
 }
