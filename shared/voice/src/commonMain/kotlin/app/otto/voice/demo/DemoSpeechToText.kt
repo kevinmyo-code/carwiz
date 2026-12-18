@@ -15,7 +15,7 @@ class DemoSpeechToText : SpeechToText {
 
     override fun send(window: AudioWindow) = Unit
 
-    override suspend fun finishTurn(steps: (SpeechToTextStep) -> Unit): String = HEARD
+    override suspend fun finishTurn(soFar: (String) -> Unit, steps: (SpeechToTextStep) -> Unit): String = HEARD
 
     override fun close() = Unit
 

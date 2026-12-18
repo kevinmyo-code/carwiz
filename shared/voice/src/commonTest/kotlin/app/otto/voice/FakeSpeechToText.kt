@@ -13,6 +13,7 @@ class FakeSpeechToText(
     private val turnRefusal: Exception? = null,
     private val refusedFromTurn: Int = 0,
     private val interimAfterEndMs: Long? = null,
+    private val wordsAfterEnd: List<Pair<Long, String>> = emptyList(),
 ) : SpeechToText {
     val sent = mutableListOf<AudioWindow>()
     val sentPerTurn = mutableListOf<List<AudioWindow>>()
@@ -37,16 +38,19 @@ class FakeSpeechToText(
         if (interims.isNotEmpty()) heardSoFar.tryEmit(interims[turns % interims.size])
     }
 
-    override suspend fun finishTurn(steps: (SpeechToTextStep) -> Unit): String {
+    override suspend fun finishTurn(soFar: (String) -> Unit, steps: (SpeechToTextStep) -> Unit): String {
         sentPerTurn += sent.drop(sentPerTurn.sumOf { it.size })
         val turn = turns++
         val finalMs = finalTextMs[turn % finalTextMs.size]
-        val interimMs = interimAfterEndMs?.takeIf { it < finalMs }
-        if (interimMs != null) {
-            delay(interimMs)
-            steps(SpeechToTextStep.Interim(1))
+        val afterEnd = wordsAfterEnd.map { (atMs, words) -> atMs to { soFar(words) } } +
+            listOfNotNull(interimAfterEndMs?.let { atMs -> atMs to { steps(SpeechToTextStep.Interim(1)) } })
+        var atMs = 0L
+        for ((stepMs, step) in afterEnd.filter { it.first < finalMs }.sortedBy { it.first }) {
+            delay(stepMs - atMs)
+            atMs = stepMs
+            step()
         }
-        delay(finalMs - (interimMs ?: 0))
+        delay(finalMs - atMs)
         if (turn >= refusedFromTurn) turnRefusal?.let { throw it }
         return heard[turn % heard.size].also { steps(SpeechToTextStep.Final(it.length)) }
     }

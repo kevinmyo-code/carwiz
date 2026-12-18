@@ -33,13 +33,13 @@ class CartesiaSpeechToText(
 
     override fun send(window: AudioWindow) = synchronized(lock) { (usable() ?: open()).hear(window.pcm) }
 
-    override suspend fun finishTurn(steps: (SpeechToTextStep) -> Unit): String {
+    override suspend fun finishTurn(soFar: (String) -> Unit, steps: (SpeechToTextStep) -> Unit): String {
         val finishing = synchronized(lock) {
             val heard = turn?.takeIf { it.heard } ?: return ""
             open()
             heard
         }
-        return finishing.finish(steps)
+        return finishing.finish(soFar, steps)
     }
 
     override fun close() = synchronized(lock) {

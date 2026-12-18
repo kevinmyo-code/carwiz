@@ -21,7 +21,7 @@ class SpeechToTextStepsTest {
         speechToText.send(window())
         socket().hear("setup-complete")
         socket().hear("interim")
-        val words = async { speechToText.finishTurn(steps::add) }
+        val words = async { speechToText.finishTurn(steps = steps::add) }
         runCurrent()
         assertEquals(listOf<SpeechToTextStep>(SpeechToTextStep.EndSent), steps)
         listOf("interim", "interim-after-final", "final-first", "final-last", "turn-complete").forEach(socket()::hear)
@@ -40,10 +40,36 @@ class SpeechToTextStepsTest {
     }
 
     @Test
+    fun theWordsAfterTheEndArePassedOnUntilTheTurnCompletes() = runTest {
+        val speechToText = GeminiSpeechToText(sockets, backgroundScope, testScheduler.timeSource) {}
+        val soFar = mutableListOf<String>()
+        speechToText.send(window())
+        socket().hear("setup-complete")
+        val words = async { speechToText.finishTurn(soFar::add) {} }
+        runCurrent()
+        listOf("final-first", "final-last", "turn-complete").forEach(socket()::hear)
+        assertEquals("What does P0301 mean?", words.await())
+        assertEquals(listOf("What does P0301", "What does P0301 mean?"), soFar)
+    }
+
+    @Test
+    fun wordsThatCompleteTheTurnInTheSameMessageAreNotPassedOnEarly() = runTest {
+        val speechToText = GeminiSpeechToText(sockets, backgroundScope, testScheduler.timeSource) {}
+        val soFar = mutableListOf<String>()
+        speechToText.send(window())
+        socket().hear("setup-complete")
+        val words = async { speechToText.finishTurn(soFar::add) {} }
+        runCurrent()
+        socket().hear("final-and-complete")
+        assertEquals("Is it safe to drive?", words.await())
+        assertEquals(emptyList(), soFar)
+    }
+
+    @Test
     fun aTurnThatEndsBeforeTheSetupSendsItsEndOnlyOnceSetUp() = runTest {
         val speechToText = GeminiSpeechToText(sockets, backgroundScope, testScheduler.timeSource) {}
         speechToText.send(window())
-        val words = async { speechToText.finishTurn(steps::add) }
+        val words = async { speechToText.finishTurn(steps = steps::add) }
         runCurrent()
         assertEquals(emptyList(), steps)
         socket().hear("setup-complete")

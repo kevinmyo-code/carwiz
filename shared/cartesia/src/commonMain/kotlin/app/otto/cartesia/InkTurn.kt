@@ -26,6 +26,7 @@ class InkTurn(
     private var interim = ""
     private var interimsAfterEnd = 0
     private var steps: (SpeechToTextStep) -> Unit = {}
+    private var soFar: (String) -> Unit = {}
     private var socket: CartesiaSocket? = null
     private var ending = false
 
@@ -63,9 +64,10 @@ class InkTurn(
         if (open == null) unsent += bytes else if (!open.sendBytes(bytes)) fail("send_refused")
     }
 
-    suspend fun finish(steps: (SpeechToTextStep) -> Unit): String {
+    suspend fun finish(soFar: (String) -> Unit, steps: (SpeechToTextStep) -> Unit): String {
         synchronized(lock) {
             this.steps = steps
+            this.soFar = soFar
             ending = true
             socket?.let(::finalize)
         }
@@ -130,7 +132,7 @@ class InkTurn(
         } else {
             interim = message.text
         }
-        if (!ending) tidy("$finals$interim").takeIf { it.isNotEmpty() }?.let(heardSoFar)
+        tidy("$finals$interim").takeIf { it.isNotEmpty() }?.let(if (ending) soFar else heardSoFar)
     }
 
     private fun flushed() {

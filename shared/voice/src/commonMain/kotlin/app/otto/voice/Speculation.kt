@@ -40,11 +40,7 @@ class Speculation private constructor(val live: LiveBlock, private val guess: Mo
 
     fun guesses(words: ModelMessage.UserSaid): Boolean = wordsOf(guess) == wordsOf(words)
 
-    fun drop() = discard(SpeculationLoss.Unused)
-
-    fun replaced() = discard(SpeculationLoss.Changed)
-
-    private fun discard(loss: SpeculationLoss) {
+    fun discard(loss: SpeculationLoss) {
         streaming.cancel()
         if (settled) return
         settled = true

@@ -4,6 +4,7 @@ class GeminiUpstream
   OPEN_TIMEOUT_S = 5
   READ_TIMEOUT_S = 30
   KEEP_ALIVE_S = 30
+  SPARES = 1
   STALE = [ EOFError, IOError, Errno::ECONNRESET, Errno::EPIPE, OpenSSL::SSL::SSLError ].freeze
 
   class << self
@@ -23,6 +24,8 @@ class GeminiUpstream
     @live = live
     @key = key
     @idle = Thread::Queue.new
+    @opening = 0
+    @lock = Mutex.new
   end
 
   def live_url = "#{@live}#{GeminiAllowlist::LIVE_PATH}?#{URI.encode_www_form(key: @key)}"
@@ -35,21 +38,22 @@ class GeminiUpstream
   end
 
   def stream(path, body, timing)
-    attempt { |http| timing.measure(:upstream) { UpstreamStream.new(http, post(path, body), self, timing) } }
+    attempt(timing) { |http| timing.measure(:upstream) { UpstreamStream.new(http, post(path, body), self, timing) } }
   end
 
   def release(http, reusable)
     if reusable && http.started?
       @idle << http
-    elsif http.started?
-      http.finish
+    else
+      http.finish if http.started?
+      keep_spare
     end
   end
 
   private
 
-  def attempt
-    reused, http = session
+  def attempt(timing = nil)
+    reused, http = session(timing)
     yield http
   rescue *STALE
     release(http, false)
@@ -66,10 +70,29 @@ class GeminiUpstream
     raise
   end
 
-  def session
-    [ true, @idle.pop(true) ]
+  def session(timing)
+    http = @idle.pop(true)
+    keep_spare
+    [ true, http ]
   rescue ThreadError
-    [ false, start ]
+    keep_spare
+    [ false, timing ? timing.measure(:connect) { start } : start ]
+  end
+
+  def keep_spare
+    @lock.synchronize do
+      return if @idle.size + @opening >= SPARES
+      @opening += 1
+    end
+    Thread.new { open_spare }
+  end
+
+  def open_spare
+    @idle << start
+  rescue StandardError => e
+    Rails.logger.warn("gemini_upstream spare_failed=#{e.class.name}")
+  ensure
+    @lock.synchronize { @opening -= 1 }
   end
 
   def start
