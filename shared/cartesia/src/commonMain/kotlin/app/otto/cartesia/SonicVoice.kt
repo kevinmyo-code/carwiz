@@ -2,7 +2,7 @@ package app.otto.cartesia
 
 import app.otto.voice.Tone
 
-private const val PACE = 1.1
+private const val PACE = 1.5
 
 enum class SonicVoice(val tone: Tone, val emotion: String?, val speed: Double) {
     Advisor(Tone.Advisor, "confident", PACE),
