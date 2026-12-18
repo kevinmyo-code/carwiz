@@ -10,6 +10,7 @@ struct MemoryShown {
 
     struct Kept {
         let empty: Bool
+        let profile: [Row]
         let aboutYou: [Row]
         let cars: [Car]
         let notes: [Row]
@@ -64,6 +65,7 @@ extension MemoryShown {
         return .kept(
             Kept(
                 empty: kept.empty,
+                profile: kept.profile.map(row),
                 aboutYou: kept.aboutYou.map(row),
                 cars: kept.cars.map { Car(id: $0.key, name: $0.name, rows: $0.rows.map(row)) },
                 notes: kept.notes.map(row),
@@ -82,6 +84,18 @@ extension MemoryShown {
         }
         if tag is ClosedIssueTagView {
             return "Closed"
+        }
+        if tag is HandsOnTagView {
+            return "Hands-on"
+        }
+        if tag is ToolsTagView {
+            return "Tools"
+        }
+        if tag is AnswersTagView {
+            return "Answers"
+        }
+        if tag is RepairsTagView {
+            return "Repairs"
         }
         return (tag as? CallNoteTagView).map { note in
             [callStart(note.callSeconds), note.carName].compactMap { $0 }.joined(separator: " · ")
@@ -108,6 +122,9 @@ extension MemoryShown {
 
     private static let fixedKept = Kept(
         empty: false,
+        profile: [
+            Row(id: "p1", text: "Does their own repairs", label: "Hands-on", source: nil),
+        ],
         aboutYou: [
             Row(id: "u1", text: "Drives the highway to work", label: nil, source: nil),
             Row(id: "u2", text: "Tows a small trailer in summer", label: nil, source: nil),
@@ -123,6 +140,7 @@ extension MemoryShown {
 
     private static let fixedKeptAfterForget = Kept(
         empty: false,
+        profile: fixedKept.profile,
         aboutYou: fixedKept.aboutYou.filter { $0.id != "u2" },
         cars: fixedKept.cars,
         notes: fixedKept.notes,
