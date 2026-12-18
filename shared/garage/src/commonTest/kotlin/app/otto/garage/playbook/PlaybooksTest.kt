@@ -5,6 +5,7 @@ import app.otto.obd.DtcCode
 import app.otto.obd.SaeCodeMeanings
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -72,8 +73,7 @@ class PlaybooksTest {
     @Test
     fun idleSpeedCodesUseTheIdleSpeedTestAndIdleCircuitCodesShareAPlaybookWithNoTest() {
         listOf("P0505", "P0506", "P0507").forEach { assertEquals(IdleSpeed, Playbooks.of(code(it))?.test, it) }
-        val circuit = Playbooks.of(code("P0508"))
-        assertTrue(circuit != null)
+        val circuit = assertNotNull(Playbooks.of(code("P0508")))
         assertNull(circuit.test)
         assertEquals(circuit, Playbooks.of(code("P0509")))
     }
