@@ -12,7 +12,7 @@ sealed interface GeminiRoute : GeminiStreamRoute {
 
     override suspend fun call(model: String, turn: GeminiTurn?): GeminiCall = GeminiCall(streamUrl(model), headers(turn))
 
-    class Direct(private val key: String, private val host: String = HOST, private val liveHost: String = LIVE_HOST) : GeminiRoute {
+    class Direct(private val key: String, private val host: String = HOST, private val liveHost: String = LiveTranscribeWire.HOST) : GeminiRoute {
         override suspend fun warmUpUrl() = host
         override val liveUrl get() = LiveTranscribeWire.url(key, "$liveHost${LiveTranscribeWire.PATH}")
         override val turnCountUrl: String? = null
@@ -39,7 +39,6 @@ sealed interface GeminiRoute : GeminiStreamRoute {
         private const val ALERT_KIND = "alert"
         private const val DISTIL_KIND = "distil"
         private const val HOST = "https://generativelanguage.googleapis.com/"
-        private const val LIVE_HOST = "wss://generativelanguage.googleapis.com/"
 
         fun turnCountBody(turn: String): String = buildJsonObject { put("turn_id", turn) }.toString()
 

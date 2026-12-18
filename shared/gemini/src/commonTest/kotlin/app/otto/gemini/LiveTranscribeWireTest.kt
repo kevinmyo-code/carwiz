@@ -36,6 +36,14 @@ class LiveTranscribeWireTest {
     }
 
     @Test
+    fun anEphemeralTokenRidesOnTheConstrainedMethodAsAnAccessToken() {
+        assertEquals(
+            "wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContentConstrained?access_token=auth_tokens%2Fabc",
+            LiveTranscribeWire.constrainedUrl("auth_tokens/abc"),
+        )
+    }
+
+    @Test
     fun serverFramesParseIntoWhatTheTurnNeeds() {
         assertEquals(LiveMessage.SetupComplete, parse("setup-complete"))
         assertEquals(LiveMessage.Words(interim = "What does", final = null, complete = false), parse("interim"))
