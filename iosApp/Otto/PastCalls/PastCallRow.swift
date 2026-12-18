@@ -8,7 +8,12 @@ struct PastCallRow: View {
     var body: some View {
         ListRow(ruled: ruled, action: onOpen) {
             VStack(alignment: .leading, spacing: OttoSpace.tight) {
-                OttoText(call.line, .label, color: OttoColors.muted)
+                HStack(alignment: .firstTextBaseline, spacing: OttoSpace.near) {
+                    OttoText(call.started, .heading)
+                    Spacer(minLength: 0)
+                    OttoText(call.carAndLength, .small, color: OttoColors.muted)
+                        .multilineTextAlignment(.trailing)
+                }
                 if let gist = call.gist {
                     OttoText(gist, .body)
                         .lineLimit(2)
@@ -16,8 +21,6 @@ struct PastCallRow: View {
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            Punched(icon: .next, size: OttoSize.chevron)
-                .foregroundStyle(OttoColors.muted)
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Open the call of \(call.line)")

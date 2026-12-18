@@ -22,8 +22,8 @@ struct FocusStage: View {
                 CardThumbs(cards: deck.cards, shown: shown) { picked = $0 }
             }
         }
-        .padding(.horizontal, OttoSpace.gutter)
-        .padding(.top, OttoSpace.near)
+        .padding(.horizontal, OttoSpace.edge)
+        .padding(.top, OttoSpace.block)
         .frame(maxHeight: .infinity)
         .onChange(of: deck.shows) { picked = nil }
     }

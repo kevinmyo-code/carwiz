@@ -40,7 +40,7 @@ class PastCallsScreenTest {
     @Test
     fun aCallWithNoCarLeavesTheCarOut() {
         show(PastCalls.Kept(listOf(pastCall(car = null, length = 42.seconds))))
-        compose.onNodeWithText(" · 42 s", substring = true).assertExists()
+        compose.onNodeWithText("42 s").assertExists()
         compose.onNodeWithText("Corolla", substring = true).assertDoesNotExist()
     }
 

@@ -2,13 +2,14 @@ import SwiftUI
 
 struct TopBar<Content: View>: View {
     let onBack: () -> Void
+    var ink = OttoColors.ink
     @ViewBuilder let content: Content
 
     var body: some View {
         HStack(spacing: 0) {
             Button(action: onBack) {
                 Punched(icon: .back)
-                    .foregroundStyle(OttoColors.ink)
+                    .foregroundStyle(ink)
                     .frame(width: OttoSize.touch, height: OttoSize.touch)
             }
             .accessibilityLabel("Back")

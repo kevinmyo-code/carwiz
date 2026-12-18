@@ -75,7 +75,7 @@ class CallScreenKeyboardTest {
     private fun Float.toDp(): Dp = with(compose.density) { toDp() }
 
     @Test
-    fun theKeyboardLeavesTheNewestLineTheFieldAndAFullSizeHangUpKey() {
+    fun theKeyboardLeavesTheNewestLineTheFieldAndAFullSizeHangUpPill() {
         showChatWithTheMicDenied()
         compose.activity.screen("call-keyboard-down-light")
         val hangUpBefore = bounds(HANG_UP)
@@ -88,7 +88,7 @@ class CallScreenKeyboardTest {
         assertTrue(bounds(NEWEST).bottom <= fieldBounds().top, "newest line ${bounds(NEWEST)} under the field ${fieldBounds()}")
         assertTrue(fieldBounds().height.toDp() >= 56.dp, "field ${fieldBounds().height.toDp()}")
         assertEquals(hangUpBefore.size, bounds(HANG_UP).size)
-        assertTrue(bounds(HANG_UP).bottom.toDp() <= KEYBOARD_UP, "hang-up key ${bounds(HANG_UP)}")
+        assertTrue(bounds(HANG_UP).bottom.toDp() <= KEYBOARD_UP, "hang-up pill ${bounds(HANG_UP)}")
         compose.onNodeWithText("Listening").assertExists()
     }
 
