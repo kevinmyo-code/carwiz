@@ -14,6 +14,7 @@ class TurnMarkLog(private val log: VoiceLog) : TurnMarks {
             is TurnMark.SpeechToTextTail -> tail(mark.step, mark.afterTurnEnd.inWholeMilliseconds)
             is TurnMark.ModelRequest -> "model_request start ms=${mark.afterTurnEnd.inWholeMilliseconds}"
             is TurnMark.SpeculationStart -> "speculation start ms=${mark.afterTurnEnd.inWholeMilliseconds} chars=${mark.chars}"
+            is TurnMark.SpeculationOnPause -> "speculation start on_pause after_last_word_ms=${mark.afterLastWord.inWholeMilliseconds} chars=${mark.chars}"
             is TurnMark.SpeculationKept -> "speculation kept saved_ms=${mark.saved.inWholeMilliseconds}"
             is TurnMark.SpeculationDiscarded -> "speculation discarded reason=${mark.loss.wire}"
             is TurnMark.LiveInTurn -> "live_in_turn chars=${mark.chars} newest_age_ms=${mark.newestAge?.inWholeMilliseconds ?: "none"} state=${wire(mark.state)}"

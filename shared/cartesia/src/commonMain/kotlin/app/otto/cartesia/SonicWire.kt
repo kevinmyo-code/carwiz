@@ -33,7 +33,13 @@ object SonicWire {
     const val MODEL = "sonic-3.6"
     private val IGNORED = setOf("timestamps", "phoneme_timestamps", "flush_done")
 
-    fun generation(context: String, sentence: String, tone: Tone): String = buildJsonObject {
+    const val WRITING_BUFFER_MS = 200
+
+    fun generation(context: String, sentence: String, tone: Tone): String = request(context, sentence, tone, more = false, bufferMs = null)
+
+    fun written(context: String, piece: String, tone: Tone, more: Boolean): String = request(context, piece, tone, more, WRITING_BUFFER_MS)
+
+    private fun request(context: String, sentence: String, tone: Tone, more: Boolean, bufferMs: Int?): String = buildJsonObject {
         val voice = SonicVoice.of(tone)
         put("model_id", MODEL)
         put("transcript", sentence)
@@ -45,7 +51,8 @@ object SonicWire {
         }
         put("language", "en")
         put("context_id", context)
-        put("continue", false)
+        put("continue", more)
+        bufferMs?.let { put("max_buffer_delay_ms", it) }
         putJsonObject("generation_config") {
             voice.emotion?.let { put("emotion", it) }
             put("speed", voice.speed)

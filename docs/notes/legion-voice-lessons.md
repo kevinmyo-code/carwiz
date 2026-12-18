@@ -54,6 +54,8 @@ The sources are LEGION at `d5d0cd8` (`kevinmyo-code/legion`, branch `dev`), Otto
 
 The wins are estimates from the numbers above. None is measured on Otto.
 
+PR 423 and PR 435 closed gaps 2, 3, 4, and 5 on 2026-12-18. Gap 4 is closed for the first sentence only. The later sentences still get one context each, because their text is whole before the earlier audio ends. None of the four is timed on a phone yet.
+
 1. Measure Gemma with Otto's real prompt. The 245 ms bench sent a short prompt, and LEGION found the prompt and the tools to be the largest model cost. If the full prompt is slow, send fewer tools on plain turns, as `ToolGate` did, and check whether Bedrock caches Gemma prompts.
 2. Re-warm at each turn after a pause. Copy `GeminiPrewarm`'s rule: warm the model host at the start of a turn when the last call is more than a minute old. A cold call cost about 1 s more than a warm one in the 2026-12-18 bench.
 3. Start the answer earlier. Ask the model on the streamed guess after 300 ms of quiet, as LEGION's `Speculation` does, and add the 0.80 end-of-turn rule. This saves up to 200 ms to 400 ms on turns that wait 500 ms or 700 ms.

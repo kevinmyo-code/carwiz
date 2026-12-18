@@ -18,6 +18,7 @@ class TurnDetector(
     private val turnEndModel: TurnEndModel,
     private val timer: TurnTimer,
     private val micCuts: Flow<Unit> = emptyFlow(),
+    private val words: WordsSoFar = WordsSoFar(),
 ) : TurnDetection {
     private sealed interface Input {
         class Window(val window: AudioWindow, val afterMicGap: Boolean) : Input
@@ -54,7 +55,7 @@ class TurnDetector(
     }
 
     private inner class Turn(private val out: ProducerScope<TurnEvent>, private val inputs: Channel<Input>) {
-        private val policy = EndOfTurnPolicy()
+        private val policy = EndOfTurnPolicy(words::lookFinished)
         private val gate = BargeInGate()
         private val recent = ArrayDeque<AudioWindow>()
         private val audio = mutableListOf<AudioWindow>()
@@ -83,6 +84,7 @@ class TurnDetector(
                 forceStart()
             }
             if (!audible || policy.inActivity) handle(policy.onWindow(prob))
+            if (policy.speaking) words.speechHeard()
             if (prob < EndOfTurnPolicy.END_PROB && !policy.inActivity) carried = null
         }
 
@@ -106,6 +108,7 @@ class TurnDetector(
                 when (action) {
                     is Action.StartActivity -> start(action.onsetWindows, TurnStartVia.Vad)
                     is Action.RequestCheck -> check(action.checkId)
+                    is Action.Paused -> paused(action.silenceMs)
                     is Action.EndActivity -> finish(action)
                 }
             }
@@ -195,6 +198,11 @@ class TurnDetector(
                 }
                 inputs.trySend(result)
             }
+        }
+
+        private suspend fun paused(silenceMs: Int) {
+            timer.userPaused(silenceMs.milliseconds)
+            out.send(TurnEvent.UserPaused)
         }
 
         private suspend fun finish(end: Action.EndActivity) {

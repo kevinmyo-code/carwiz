@@ -5,8 +5,13 @@ import app.otto.voice.ReplyAudio
 import app.otto.voice.TextToSpeech
 import app.otto.voice.Tone
 import app.otto.voice.VoiceLog
+import app.otto.voice.WrittenSpeech
+import kotlinx.coroutines.channels.ReceiveChannel
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.FlowCollector
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
@@ -18,9 +23,31 @@ class CartesiaTextToSpeech(private val sockets: CartesiaSockets, private val tok
         open().awaitReady()
     }
 
+    override val writing = WrittenSpeech { pieces, tone -> written(pieces, tone) }
+
     override fun speak(sentence: String, tone: Tone): Flow<ReplyAudio> = flow {
         val socket = open()
         val (context, replies) = socket.start(sentence, tone)
+        audioOf(socket, context, replies)
+    }
+
+    private fun written(pieces: Flow<String>, tone: Tone): Flow<ReplyAudio> = flow {
+        val socket = open()
+        val (context, replies) = socket.open()
+        coroutineScope {
+            val writing = launch {
+                pieces.collect { socket.write(context, it, tone, more = true) }
+                socket.write(context, "", tone, more = false)
+            }
+            try {
+                audioOf(socket, context, replies)
+            } finally {
+                writing.cancel()
+            }
+        }
+    }
+
+    private suspend fun FlowCollector<ReplyAudio>.audioOf(socket: SonicSocket, context: String, replies: ReceiveChannel<SonicMessage>) {
         var finished = false
         try {
             val samples = Pcm16Joiner()
