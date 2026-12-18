@@ -13,12 +13,12 @@ internal data class MemoryRecord(
 ) {
     fun store(): MemoryStore {
         val traits = profile.map(ProfileRecord::trait)
-        require(traits.map { it.choice.slot }.distinct().size == traits.size) { "the profile has two values for one field" }
+        require(traits.map { it.answer.slot }.distinct().size == traits.size) { "the profile has two values for one field" }
         return MemoryStore(
             memories.map(RememberedRecord::remembered),
             notes.map(CallNoteRecord::note),
             ledger.associate { it.callMs.instant() to it.state() },
-            traits.associateBy { it.choice.slot },
+            traits.associateBy { it.answer.slot },
         )
     }
 
@@ -27,20 +27,39 @@ internal data class MemoryRecord(
             store.memories.map(RememberedRecord::of),
             store.notes.map(CallNoteRecord::of),
             store.ledger.map { (call, state) -> LedgerRecord.of(call, state) },
-            store.profile.values.sortedBy { it.choice.slot }.map(ProfileRecord::of),
+            store.profile.values.sortedBy { it.answer.slot }.map(ProfileRecord::of),
         )
     }
 }
 
 @Serializable
-internal data class ProfileRecord(val slot: String, val choice: String, val learnedMs: Long) {
-    fun trait(): ProfileTrait {
-        val known = ProfileChoice.of(slot, choice) ?: throw IllegalArgumentException("the profile has an unknown value $choice for $slot")
-        return ProfileTrait(known, learnedMs.instant())
+internal data class ProfileRecord(
+    val slot: String,
+    val choice: String? = null,
+    val learnedMs: Long,
+    val amount: Int? = null,
+    val name: String? = null,
+    val place: String? = null,
+) {
+    fun trait(): ProfileTrait = ProfileTrait(answer(), learnedMs.instant())
+
+    private fun answer(): ProfileAnswer = when (ProfileSlot.entries.firstOrNull { it.wire == slot } ?: throw IllegalArgumentException("the profile has an unknown field $slot")) {
+        ProfileSlot.RepairBudget -> RepairBudget(requireNotNull(amount) { "the repair budget has no amount" })
+        ProfileSlot.PreferredShop -> PreferredShop(requireNotNull(name) { "the preferred shop has no name" }, place)
+        ProfileSlot.HandsOn, ProfileSlot.Tools, ProfileSlot.AnswerStyle, ProfileSlot.FixPreference ->
+            choice?.let { ProfileChoice.of(slot, it) } ?: throw IllegalArgumentException("the profile has an unknown value $choice for $slot")
     }
 
     companion object {
-        fun of(trait: ProfileTrait) = ProfileRecord(trait.choice.slot.wire, trait.choice.wire, trait.learned.toEpochMilliseconds())
+        fun of(trait: ProfileTrait): ProfileRecord {
+            val slot = trait.answer.slot.wire
+            val learnedMs = trait.learned.toEpochMilliseconds()
+            return when (val answer = trait.answer) {
+                is ProfileChoice -> ProfileRecord(slot, choice = answer.wire, learnedMs = learnedMs)
+                is RepairBudget -> ProfileRecord(slot, learnedMs = learnedMs, amount = answer.amount)
+                is PreferredShop -> ProfileRecord(slot, learnedMs = learnedMs, name = answer.name, place = answer.place)
+            }
+        }
     }
 }
 

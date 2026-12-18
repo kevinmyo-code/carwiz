@@ -344,6 +344,8 @@
     <string name="memory_profile_tools">Tools</string>
     <string name="memory_profile_answers">Answers</string>
     <string name="memory_profile_repairs">Repairs</string>
+    <string name="memory_profile_budget">Budget</string>
+    <string name="memory_profile_shop">Shop</string>
     <string name="memory_about_you">About you</string>
     <string name="memory_other_car">A car no longer in your garage</string>
     <string name="memory_call_notes">Call notes</string>

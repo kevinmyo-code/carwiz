@@ -5,6 +5,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.hours
+import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 import kotlinx.coroutines.test.runTest
@@ -22,12 +23,12 @@ class MemoryProfileTest {
     private val monday = said(today - 2.hours)
     private val tuesday = said(today - 1.hours)
 
-    private suspend fun heard(call: PastCall, vararg profile: ProfileChoice): DistilSave {
+    private suspend fun heard(call: PastCall, vararg profile: ProfileAnswer): DistilSave {
         book.track(call)
         return book.distilled(call, Distilled.Changes("Talked about brakes", emptyList(), profile = profile.toList())) { true }
     }
 
-    private suspend fun profile() = book.kept()!!.profile.values.map { it.choice }.toSet()
+    private suspend fun profile() = book.kept()!!.profile.values.map { it.answer }.toSet()
 
     @Test
     fun aDistilFillsEachProfileFieldFromItsCall() = runTest {
@@ -117,8 +118,39 @@ class MemoryProfileTest {
 
     @Test
     fun theProfileIsRecalledAfterTheAppStartsAgain() = runTest {
-        heard(monday, ProfileChoice.FullGarage)
+        heard(monday, ProfileChoice.FullGarage, joes, RepairBudget(500))
         val again = MemoryBook(file, FakeUnreadableCopy(), { now }, VoiceLog {}).apply { load() }
-        assertEquals(listOf(ProfileChoice.FullGarage), (again.recall() as Recall.Known).profile)
+        assertEquals(listOf(ProfileChoice.FullGarage, RepairBudget(500), joes), (again.recall() as Recall.Known).profile)
+    }
+
+    @Test
+    fun theNewestCallWinsTheBudgetAndACallThatSaysNoBudgetKeepsTheOldOne() = runTest {
+        val wednesday = said(today - 30.minutes)
+        book.track(monday)
+        heard(tuesday, RepairBudget(800))
+        book.distilled(monday, Distilled.Changes("Talked about oil", emptyList(), profile = listOf(RepairBudget(300)))) { true }
+        heard(wednesday, joes)
+        assertEquals(setOf(RepairBudget(800), joes), profile())
+    }
+
+    @Test
+    fun theBudgetAndTheShopAreEachForgottenAndPutBackOnTheirOwn() = runTest {
+        heard(monday, ProfileChoice.HandTools, RepairBudget(500), joes)
+        val forgot = book.forget(MemoryItem.Profile(ProfileSlot.RepairBudget)) as Forgetting.Forgot
+        book.forget(MemoryItem.Profile(ProfileSlot.PreferredShop))
+        assertEquals(setOf(ProfileChoice.HandTools), profile())
+        assertTrue(book.restore(forgot.undo) { true })
+        assertEquals(setOf(ProfileChoice.HandTools, RepairBudget(500)), profile())
+    }
+
+    @Test
+    fun aShopWithAPhoneNumberIsRefusedAndTheRestIsKept() = runTest {
+        val saved = heard(monday, PreferredShop("Joe's Garage 555 123 4567", null), RepairBudget(500))
+        assertEquals(setOf(RepairBudget(500)), profile())
+        assertTrue((saved as DistilSave.Kept).gated.refused.any { "preferred_shop" in it }, saved.gated.refused.toString())
+    }
+
+    private companion object {
+        val joes = PreferredShop("Joe's Garage", "Springfield")
     }
 }

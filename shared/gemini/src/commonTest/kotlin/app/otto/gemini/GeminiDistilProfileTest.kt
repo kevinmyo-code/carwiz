@@ -4,7 +4,10 @@ import app.otto.model.CarId
 import app.otto.voice.PastCall
 import app.otto.voice.PastCallCar
 import app.otto.voice.PastLine
+import app.otto.voice.PreferredShop
+import app.otto.voice.ProfileAnswer
 import app.otto.voice.ProfileChoice
+import app.otto.voice.RepairBudget
 import app.otto.voice.TranscriptLine.Who
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -27,9 +30,9 @@ class GeminiDistilProfileTest {
         garageCar = PastCallCar.Own(CarId("gti")),
     )
 
-    private fun body(profile: List<ProfileChoice>) = GeminiDistilRequest.body(call, emptyList(), profile)
+    private fun body(profile: List<ProfileAnswer>) = GeminiDistilRequest.body(call, emptyList(), profile)
 
-    private fun asked(profile: List<ProfileChoice>): String {
+    private fun asked(profile: List<ProfileAnswer>): String {
         val contents = body(profile).getValue("contents").jsonArray.single().jsonObject
         return contents.getValue("parts").jsonArray.single().jsonObject.getValue("text").jsonPrimitive.content
     }
@@ -67,8 +70,42 @@ class GeminiDistilProfileTest {
     @Test
     fun theSchemaOffersEachFieldOnlyItsOwnValues() {
         val schema = profileSchema()
-        assertEquals(setOf("hands_on", "tools", "answer_style", "fix_preference"), schema.keys)
+        assertEquals(setOf("hands_on", "tools", "answer_style", "fix_preference", "repair_budget", "preferred_shop"), schema.keys)
         assertEquals(listOf("short", "step_by_step", "technical"), schema.getValue("answer_style").jsonObject.getValue("enum").jsonArray.map { it.jsonPrimitive.content })
+        assertEquals("integer", schema.getValue("repair_budget").jsonObject.getValue("type").jsonPrimitive.content)
+        val shop = schema.getValue("preferred_shop").jsonObject
+        assertEquals(setOf("name", "place"), shop.getValue("properties").jsonObject.keys)
+        assertEquals(listOf("name"), shop.getValue("required").jsonArray.map { it.jsonPrimitive.content })
+    }
+
+    @Test
+    fun aBudgetAndAShopInTheAnswerBecomeProfileFields() {
+        val answer = GeminiDistilAnswer.of(
+            """{"note": "n", "changes": [], "profile": {"repair_budget": 500, "preferred_shop": {"name": " Joe's Garage ", "place": "Springfield"}}}""",
+        )
+        assertEquals(listOf(RepairBudget(500), PreferredShop("Joe's Garage", "Springfield")), answer?.profile)
+        val noPlace = GeminiDistilAnswer.of("""{"note": "n", "changes": [], "profile": {"preferred_shop": {"name": "Joe's Garage", "place": " "}}}""")
+        assertEquals(listOf(PreferredShop("Joe's Garage", null)), noPlace?.profile)
+    }
+
+    @Test
+    fun aBudgetThatIsNotAWholeNumberAboveZeroOrAShopWithNoNameMakesTheAnswerUnreadable() {
+        val broken = listOf(
+            """{"repair_budget": 0}""",
+            """{"repair_budget": -200}""",
+            """{"repair_budget": 499.5}""",
+            """{"repair_budget": "500"}""",
+            """{"preferred_shop": {"place": "Springfield"}}""",
+            """{"preferred_shop": {"name": "  "}}""",
+            """{"preferred_shop": "Joe's Garage"}""",
+        )
+        broken.forEach { assertNull(GeminiDistilAnswer.of("""{"note": "n", "changes": [], "profile": $it}"""), it) }
+    }
+
+    @Test
+    fun theRequestShowsAKnownBudgetAndShop() {
+        val asked = asked(listOf(RepairBudget(500), PreferredShop("Joe's Garage", "Springfield")))
+        assertTrue("Known profile:\n- repair_budget: 500\n- preferred_shop: Joe's Garage, Springfield" in asked, asked)
     }
 
     @Test

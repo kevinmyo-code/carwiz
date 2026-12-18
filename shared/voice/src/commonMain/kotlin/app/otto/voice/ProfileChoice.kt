@@ -1,6 +1,6 @@
 package app.otto.voice
 
-enum class ProfileChoice(val slot: ProfileSlot, val wire: String, val words: String) {
+enum class ProfileChoice(override val slot: ProfileSlot, val wire: String, override val words: String) : ProfileAnswer {
     NewToCars(ProfileSlot.HandsOn, "new_to_cars", "new to working on cars"),
     DoesBasics(ProfileSlot.HandsOn, "does_basics", "does basic jobs like fluids, bulbs and wipers"),
     DoesRepairs(ProfileSlot.HandsOn, "does_repairs", "does their own repairs"),
@@ -16,8 +16,6 @@ enum class ProfileChoice(val slot: ProfileSlot, val wire: String, val words: Str
     Shop(ProfileSlot.FixPreference, "shop", "prefers a shop to do the work"),
     DependsOnCost(ProfileSlot.FixPreference, "depends_on_cost", "decides DIY or shop by cost"),
     ;
-
-    val shown: String get() = words.replaceFirstChar { it.uppercaseChar() }
 
     companion object {
         fun of(slot: String, wire: String): ProfileChoice? = entries.firstOrNull { it.slot.wire == slot && it.wire == wire }

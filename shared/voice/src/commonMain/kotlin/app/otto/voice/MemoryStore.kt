@@ -60,7 +60,7 @@ data class MemoryStore(
         }
         is Forgotten.Note -> if (gone(item.note.call) || notes.any { it.call == item.note.call }) this else copy(notes = notes.inserted(item.at, item.note))
         is Forgotten.Profile -> {
-            val slot = item.trait.choice.slot
+            val slot = item.trait.answer.slot
             if (gone(item.trait.learned) || slot in profile) this else copy(profile = profile + (slot to item.trait))
         }
     }
@@ -78,15 +78,15 @@ data class MemoryStore(
         return copy(ledger = ledger + (call to state))
     }
 
-    fun distilled(call: PastCall, gated: List<MemoryChange>, note: String?, choices: List<ProfileChoice> = emptyList()): MemoryStore {
+    fun distilled(call: PastCall, gated: List<MemoryChange>, note: String?, answers: List<ProfileAnswer> = emptyList()): MemoryStore {
         if (ledger[call.started] !is DistillState.Pending) return this
         val changed = gated.foldIndexed(memories) { index, kept, change -> kept.changedBy(change, index, call) }
         val noted = note?.let { text -> notes.filterNot { it.call == call.started } + CallNote(call.started, call.carId, text) } ?: notes
-        return copy(memories = MemoryCaps.within(changed), notes = noted, profile = profile.learned(choices, call.started), ledger = ledger + (call.started to DistillState.Done))
+        return copy(memories = MemoryCaps.within(changed), notes = noted, profile = profile.learned(answers, call.started), ledger = ledger + (call.started to DistillState.Done))
     }
 
-    private fun Map<ProfileSlot, ProfileTrait>.learned(choices: List<ProfileChoice>, at: Instant): Map<ProfileSlot, ProfileTrait> =
-        this + choices.filter { choice -> this[choice.slot].let { it == null || it.learned <= at } }.associate { it.slot to ProfileTrait(it, at) }
+    private fun Map<ProfileSlot, ProfileTrait>.learned(answers: List<ProfileAnswer>, at: Instant): Map<ProfileSlot, ProfileTrait> =
+        this + answers.filter { answer -> this[answer.slot].let { it == null || it.learned <= at } }.associate { it.slot to ProfileTrait(it, at) }
 
     private fun List<Remembered>.changedBy(change: MemoryChange, index: Int, call: PastCall): List<Remembered> {
         val at = call.started

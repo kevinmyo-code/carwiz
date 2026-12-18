@@ -262,8 +262,11 @@ Decided, Kevin 2026-12-18: Otto keeps a profile of fixed fields, so that each ca
 | `tools` | only the code reader, basic hand tools, hand tools with a jack and stands, a full garage or a lift |
 | `answer_style` | short and plain, step by step, technical detail |
 | `fix_preference` | fixes things themselves, prefers a shop, decides by cost |
+| `repair_budget` | roughly the most the user wants to spend on one repair, as a whole number in their own currency |
+| `preferred_shop` | the shop the user trusts: its name, and its town or street if they said it |
 
-- `ProfileChoice` in `shared/voice` is the one table of values. It holds each value's field, its wire id, and the words that the screen and the brief use.
+- `ProfileChoice` in `shared/voice` is the one table of values for the first four fields. It holds each value's field, its wire id, and the words that the screen and the brief use.
+- `RepairBudget` and `PreferredShop` hold the last two fields, for #463. They and `ProfileChoice` are each a `ProfileAnswer`, and `ProfileTrait` keeps one answer with the call that set it, so the store, the file, the undo, and the expiry treat all six fields the same way. A shop's name and place pass the same check as a memory's text, so a shop with a phone number is refused.
 - The distil fills the profile. The request shows the known profile, and the answer's `profile` object sets a field only when the user said it plainly in this call, such as "I do my own brakes". The schema allows only each field's own values.
 - `MemoryStore.profile` keeps one value for each field, with the call that set it. The newest call wins a field. An answer that gives two values for one field keeps neither, and `MemoryGate` logs the refusal.
 - The brief adds one line, "- Profile: ...", right after the guide. An empty profile adds no line, so the brief stays as it was.

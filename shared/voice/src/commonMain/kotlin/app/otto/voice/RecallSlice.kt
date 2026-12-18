@@ -18,7 +18,7 @@ object RecallSlice {
         val notes = store.notes.filter { it.call > now - NOTES_WITHIN }.mapNotNull { note -> note.car?.let { it to note } }.groupBy({ it.first }, { it.second })
         val cars = (facts.keys + issues.keys + notes.keys).associateWith { car -> carRecall(car, facts, issues, notes) }
         val unread = store.ledger.filterValues { it.unread }.keys.sortedDescending()
-        return Recall.Known(user, cars, unread, store.profile.values.map { it.choice }.sortedBy { it.slot })
+        return Recall.Known(user, cars, unread, store.profile.values.map { it.answer }.sortedBy { it.slot })
     }
 
     private fun carRecall(

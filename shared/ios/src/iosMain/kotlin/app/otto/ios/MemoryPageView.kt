@@ -51,6 +51,10 @@ object AnswersTagView : MemoryTagView()
 
 object RepairsTagView : MemoryTagView()
 
+object BudgetTagView : MemoryTagView()
+
+object ShopTagView : MemoryTagView()
+
 class CallNoteTagView internal constructor(val callSeconds: Double, val carName: String?) : MemoryTagView()
 
 class UnreadCallView internal constructor(val key: String, val callSeconds: Double, val waiting: Boolean)
@@ -76,8 +80,8 @@ private fun keptView(page: MemoryPage, carNames: Map<CarId, String>): MemoryKept
 )
 
 private fun profileRow(trait: ProfileTrait): MemoryRowView {
-    val slot = trait.choice.slot
-    return MemoryRowView(MemoryItem.Profile(slot), "profile-${slot.wire}", trait.choice.shown, slotTag(slot))
+    val slot = trait.answer.slot
+    return MemoryRowView(MemoryItem.Profile(slot), "profile-${slot.wire}", trait.answer.shown, slotTag(slot))
 }
 
 private fun slotTag(slot: ProfileSlot): MemoryTagView = when (slot) {
@@ -85,6 +89,8 @@ private fun slotTag(slot: ProfileSlot): MemoryTagView = when (slot) {
     ProfileSlot.Tools -> ToolsTagView
     ProfileSlot.AnswerStyle -> AnswersTagView
     ProfileSlot.FixPreference -> RepairsTagView
+    ProfileSlot.RepairBudget -> BudgetTagView
+    ProfileSlot.PreferredShop -> ShopTagView
 }
 
 private fun learnedRow(memory: Remembered): MemoryRowView = MemoryRowView(MemoryItem.Learned(memory.id), memory.id.value, memory.text, issueTag(memory))

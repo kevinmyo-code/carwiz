@@ -23,10 +23,12 @@ import app.otto.voice.MemoryId
 import app.otto.voice.MemoryItem
 import app.otto.voice.MemoryShelf
 import app.otto.voice.MemoryStore
+import app.otto.voice.PreferredShop
 import app.otto.voice.ProfileChoice
 import app.otto.voice.ProfileSlot
 import app.otto.voice.ProfileTrait
 import app.otto.voice.Remembered
+import app.otto.voice.RepairBudget
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -169,6 +171,22 @@ class MemoryScreenTest {
         assertTrue(profileTop < compose.onNodeWithText("About you").getBoundsInRoot().top)
         compose.onNodeWithContentDescription("Forget Has basic hand tools").performClick()
         assertEquals(listOf<MemoryItem>(MemoryItem.Profile(ProfileSlot.Tools)), forgotten)
+    }
+
+    @Test
+    fun theBudgetAndTheShopAreProfileRowsThatCanEachBeForgotten() {
+        val profile = mapOf(
+            ProfileSlot.RepairBudget to ProfileTrait(RepairBudget(500), call),
+            ProfileSlot.PreferredShop to ProfileTrait(PreferredShop("Joe's Garage", "Springfield"), call),
+        )
+        show(MemoryShelf.Kept(store.copy(profile = profile)))
+        compose.onNodeWithText("Budget").assertExists()
+        compose.onNodeWithText("Keeps repairs under about 500").assertExists()
+        compose.onNodeWithText("Shop").assertExists()
+        compose.onNodeWithText("Trusts the shop Joe's Garage, Springfield").assertExists()
+        compose.onNodeWithContentDescription("Forget Keeps repairs under about 500").performClick()
+        compose.onNodeWithContentDescription("Forget Trusts the shop Joe's Garage, Springfield").performClick()
+        assertEquals(listOf<MemoryItem>(MemoryItem.Profile(ProfileSlot.RepairBudget), MemoryItem.Profile(ProfileSlot.PreferredShop)), forgotten)
     }
 
     @Test

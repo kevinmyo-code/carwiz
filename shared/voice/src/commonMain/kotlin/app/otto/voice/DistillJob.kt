@@ -38,7 +38,7 @@ class DistillJob(
             return book.skipped(started, MemoryStore.CAR_DELETED).also { log.write("distil skipped call=${started.toEpochMilliseconds()}: its car was deleted") }
         }
         val store = book.kept() ?: return false
-        return when (val distilled = ask(call, store.knownFor(call.carId), store.profile.values.map { it.choice })) {
+        return when (val distilled = ask(call, store.knownFor(call.carId), store.profile.values.map { it.answer })) {
             is Distilled.Changes -> when (val saved = book.distilled(call, distilled, cars::has)) {
                 is DistilSave.Kept -> true.also {
                     distilled.name?.let { keepName(it) }
@@ -63,7 +63,7 @@ class DistillJob(
         log.write("user name not saved from distil: ${e::class.simpleName}")
     }
 
-    private suspend fun ask(call: PastCall, known: List<Remembered>, profile: List<ProfileChoice>): Distilled = try {
+    private suspend fun ask(call: PastCall, known: List<Remembered>, profile: List<ProfileAnswer>): Distilled = try {
         distiller.distill(call, known, profile)
     } catch (e: CancellationException) {
         throw e

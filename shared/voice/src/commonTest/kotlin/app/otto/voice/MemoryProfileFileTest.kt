@@ -27,6 +27,32 @@ class MemoryProfileFileTest {
     }
 
     @Test
+    fun aSavedBudgetAndShopAreReadBack() = runTest {
+        val budget = """{"slot":"repair_budget","learnedMs":$MONDAY_MS,"amount":500}"""
+        val shop = """{"slot":"preferred_shop","learnedMs":$MONDAY_MS,"name":"Joe's Garage","place":"Springfield"}"""
+        val kept = read(file("[$budget,$shop]")).kept()!!
+        assertEquals(
+            mapOf(
+                ProfileSlot.RepairBudget to ProfileTrait(RepairBudget(500), monday),
+                ProfileSlot.PreferredShop to ProfileTrait(PreferredShop("Joe's Garage", "Springfield"), monday),
+            ),
+            kept.profile,
+        )
+    }
+
+    @Test
+    fun aBudgetWithNoAmountOrAShopWithNoNameMakesTheFileUnreadable() = runTest {
+        val broken = listOf(
+            """[{"slot":"repair_budget","learnedMs":$MONDAY_MS}]""",
+            """[{"slot":"repair_budget","learnedMs":$MONDAY_MS,"amount":0}]""",
+            """[{"slot":"preferred_shop","learnedMs":$MONDAY_MS,"place":"Springfield"}]""",
+            """[{"slot":"preferred_shop","learnedMs":$MONDAY_MS,"name":" "}]""",
+            """[{"slot":"tools","learnedMs":$MONDAY_MS}]""",
+        )
+        broken.forEach { assertEquals(Recall.Unreadable, read(file(it)).recall(), it) }
+    }
+
+    @Test
     fun anUnknownValueOrAValueFromAnotherFieldOrTwoValuesForOneFieldMakeTheFileUnreadable() = runTest {
         val broken = listOf(
             """[{"slot":"tools","choice":"a_robot","learnedMs":$MONDAY_MS}]""",

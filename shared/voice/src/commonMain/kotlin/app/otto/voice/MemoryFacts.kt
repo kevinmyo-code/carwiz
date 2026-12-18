@@ -33,8 +33,8 @@ internal object MemoryFacts {
         return if (lines.isEmpty()) emptyList() else listOf(GUIDE) + lines
     }
 
-    private fun profile(choices: List<ProfileChoice>): String? =
-        choices.takeIf { it.isNotEmpty() }?.let { known -> "- Profile: ${known.joinToString("; ") { it.words }}. $PROFILE_FIT" }
+    private fun profile(answers: List<ProfileAnswer>): String? =
+        answers.takeIf { it.isNotEmpty() }?.let { known -> "- Profile: ${known.joinToString("; ") { it.words }}. $PROFILE_FIT" }
 
     private fun unread(recall: Recall.Known, zone: TimeZone): String? {
         val newest = recall.unread.maxOrNull() ?: return null

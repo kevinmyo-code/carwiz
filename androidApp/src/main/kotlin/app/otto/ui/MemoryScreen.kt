@@ -145,8 +145,8 @@ private fun LazyListScope.kept(store: MemoryStore, carNames: Map<CarId, String>,
 
 @Composable
 private fun ProfileRow(trait: ProfileTrait, onForget: (MemoryItem) -> Unit) {
-    val slot = trait.choice.slot
-    MemoryRow(text = trait.choice.shown, label = stringResource(slotLabel(slot)), onForget = { onForget(MemoryItem.Profile(slot)) })
+    val slot = trait.answer.slot
+    MemoryRow(text = trait.answer.shown, label = stringResource(slotLabel(slot)), onForget = { onForget(MemoryItem.Profile(slot)) })
 }
 
 private fun slotLabel(slot: ProfileSlot): Int = when (slot) {
@@ -154,6 +154,8 @@ private fun slotLabel(slot: ProfileSlot): Int = when (slot) {
     ProfileSlot.Tools -> R.string.memory_profile_tools
     ProfileSlot.AnswerStyle -> R.string.memory_profile_answers
     ProfileSlot.FixPreference -> R.string.memory_profile_repairs
+    ProfileSlot.RepairBudget -> R.string.memory_profile_budget
+    ProfileSlot.PreferredShop -> R.string.memory_profile_shop
 }
 
 @Composable

@@ -8,7 +8,7 @@ data class MemoryPage(val profile: List<ProfileTrait>, val aboutYou: List<Rememb
 
     companion object {
         fun of(store: MemoryStore): MemoryPage = MemoryPage(
-            profile = store.profile.values.sortedBy { it.choice.slot },
+            profile = store.profile.values.sortedBy { it.answer.slot },
             aboutYou = store.memories.filterIsInstance<Remembered.AboutUser>().sortedByDescending { it.lastMentioned },
             cars = store.memories
                 .mapNotNull { memory -> memory.car?.let { it to memory } }

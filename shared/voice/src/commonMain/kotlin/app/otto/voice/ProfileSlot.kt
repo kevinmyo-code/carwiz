@@ -5,4 +5,6 @@ enum class ProfileSlot(val wire: String) {
     Tools("tools"),
     AnswerStyle("answer_style"),
     FixPreference("fix_preference"),
+    RepairBudget("repair_budget"),
+    PreferredShop("preferred_shop"),
 }

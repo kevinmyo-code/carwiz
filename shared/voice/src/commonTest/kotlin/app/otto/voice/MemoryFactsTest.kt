@@ -56,6 +56,19 @@ class MemoryFactsTest {
     }
 
     @Test
+    fun theBudgetAndTheShopJoinTheOneProfileLine() {
+        val shop = PreferredShop("Joe's Garage", "Springfield")
+        val recall = Recall.Known(emptyList(), emptyMap(), emptyList(), listOf(ProfileChoice.DoesRepairs, RepairBudget(500), shop))
+        assertEquals(
+            "- Profile: does their own repairs; keeps repairs under about 500; trusts the shop Joe's Garage, Springfield. " +
+                "Fit how much you explain and what you suggest to it.",
+            lines(recall)[1],
+        )
+        val noPlace = Recall.Known(emptyList(), emptyMap(), emptyList(), listOf(PreferredShop("Joe's Garage", null)))
+        assertEquals("- Profile: trusts the shop Joe's Garage. Fit how much you explain and what you suggest to it.", lines(noPlace)[1])
+    }
+
+    @Test
     fun anEmptyProfileLeavesTheBlockAsItWasBeforeProfiles() {
         assertEquals(listOf(MemoryFacts.GUIDE, "- User: Drives at night"), lines(Recall.Known(listOf(userFact("Drives at night")), emptyMap(), emptyList())))
         assertEquals(emptyList(), lines(Recall.Known(emptyList(), emptyMap(), emptyList(), emptyList())))

@@ -97,6 +97,12 @@ extension MemoryShown {
         if tag is RepairsTagView {
             return "Repairs"
         }
+        if tag is BudgetTagView {
+            return "Budget"
+        }
+        if tag is ShopTagView {
+            return "Shop"
+        }
         return (tag as? CallNoteTagView).map { note in
             [callStart(note.callSeconds), note.carName].compactMap { $0 }.joined(separator: " · ")
         }
