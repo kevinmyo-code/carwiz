@@ -8,6 +8,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import app.otto.R
 import app.otto.garage.ActiveCode
@@ -16,6 +17,7 @@ import app.otto.garage.activeCodes
 import app.otto.garage.scanHistory
 import app.otto.obd.CarScan
 import app.otto.obd.CodeKind
+import app.otto.obd.DtcCode
 import app.otto.obd.MonitorState
 import app.otto.obd.Reading
 import app.otto.theme.OttoSpace
@@ -42,15 +44,22 @@ fun CodesSection(reads: CarScan?, modifier: Modifier = Modifier) {
 
 @Composable
 private fun CodeRow(active: ActiveCode) {
+    CodeLines(active.code, OttoTheme.colors.ink) {
+        Row(horizontalArrangement = Arrangement.spacedBy(OttoSpace.tight)) {
+            active.kinds.sortedBy { it.ordinal }.forEach { kind -> Chip(stringResource(kindTag(kind)), chipTone(kind)) }
+        }
+    }
+}
+
+@Composable
+private fun CodeLines(code: DtcCode, meaningColor: Color, end: @Composable () -> Unit) {
     BlockRow {
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(OttoSpace.tight)) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                Text(active.code.value, style = OttoTheme.type.code, color = OttoTheme.colors.ink)
-                Row(horizontalArrangement = Arrangement.spacedBy(OttoSpace.tight)) {
-                    active.kinds.sortedBy { it.ordinal }.forEach { kind -> Chip(stringResource(kindTag(kind)), chipTone(kind)) }
-                }
+                Text(code.value, style = OttoTheme.type.code, color = OttoTheme.colors.ink)
+                end()
             }
-            Text(codeMeaning(active.code), style = OttoTheme.type.strong, color = OttoTheme.colors.ink)
+            Text(codeMeaning(code), style = OttoTheme.type.body, color = meaningColor)
         }
     }
 }
@@ -66,9 +75,8 @@ fun HistorySection(car: SavedCar, modifier: Modifier = Modifier) {
     if (history.isEmpty()) return
     ListBlock(modifier, head = stringResource(R.string.history)) {
         Ruled(history) { sighting ->
-            BlockRow {
-                Text(sighting.code.value, style = OttoTheme.type.code, color = OttoTheme.colors.ink)
-                Muted(stringResource(R.string.history_line, whenText(sighting.firstSeen), whenText(sighting.lastSeen)))
+            CodeLines(sighting.code, OttoTheme.colors.muted) {
+                Text(dayText(sighting.lastSeen), style = OttoTheme.type.small, color = OttoTheme.colors.muted)
             }
         }
     }

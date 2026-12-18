@@ -90,6 +90,26 @@ class PlaybooksTest {
     }
 
     @Test
+    fun transmissionCodesShareAPlaybookPerComponentAndNoneHasATest() {
+        val groups = listOf(
+            listOf("P0700"),
+            (715..718).map { "P0$it" },
+            listOf("P0719", "P0724"),
+            (720..723).map { "P0$it" },
+            (730..736).map { "P0$it" },
+            (740..744).map { "P0$it" },
+            (750..754).map { "P0$it" },
+        )
+        val playbooks = groups.map { group ->
+            val first = assertNotNull(Playbooks.of(code(group.first())), group.first())
+            group.forEach { assertEquals(first, Playbooks.of(code(it)), it) }
+            assertNull(first.test, group.first())
+            first
+        }
+        assertEquals(playbooks, playbooks.distinct())
+    }
+
+    @Test
     fun aCodeWithoutAPlaybookFindsNone() {
         assertNull(Playbooks.of(code("P0500")))
     }

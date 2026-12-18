@@ -222,6 +222,19 @@ class SimWorldTest {
     }
 
     @Test
+    fun aTransmissionMilRequestPointsToTheTransmissionModuleWithNoLiveTest() {
+        val record = call(
+            "transmission_mil_request",
+            called("code_playbook", "code" to "P0700"),
+            said("P0700 means the transmission module asked for the light. The code that names the fault sits in that module, so have it read."),
+        )
+        assertTrue(record.passed, record.failures.joinToString())
+        val answer = record.turns.single().answers.single()
+        assertTrue(answer.contains("scan tool that reads the transmission module"), answer)
+        assertFalse(answer.contains("Guided live test"), answer)
+    }
+
+    @Test
     fun aTraceThatPlaysAValueTheCarNeverReportsIsRefused() {
         val text = File(SimScenarios.folder(), "lean_vacuum_leak_test.json").readText().replace("\"engine_load_percent\": 30", "\"throttle_percent\": 30")
         val refused = assertFailsWith<IllegalArgumentException> { SimScenarios.parse("lean_vacuum_leak_test", text) }

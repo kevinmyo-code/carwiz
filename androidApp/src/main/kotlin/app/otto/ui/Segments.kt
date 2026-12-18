@@ -21,7 +21,6 @@ data class SegmentRow(val count: Int, val height: Dp) {
     companion object {
         val CallMeter = SegmentRow(count = 24, height = OttoSize.segment)
         val LiveGauge = SegmentRow(count = 12, height = OttoSize.gaugeSegment)
-        val Monitors = SegmentRow(count = 7, height = OttoSize.segment)
     }
 }
 

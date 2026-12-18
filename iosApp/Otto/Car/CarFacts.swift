@@ -1,4 +1,4 @@
-struct HomeFacts {
+struct CarFacts {
     struct Monitors {
         let ready: Int
         let total: Int
@@ -21,7 +21,7 @@ struct HomeFacts {
     let topCode: TopCode?
 }
 
-extension HomeFacts {
+extension CarFacts {
     init(car: GarageShown.Car) {
         let scan = car.lastScan
         health = car.health

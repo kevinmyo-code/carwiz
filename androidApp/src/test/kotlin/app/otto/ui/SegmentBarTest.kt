@@ -32,8 +32,8 @@ class SegmentBarTest {
 
     private fun show(lights: List<SegmentLight>) = compose.setContent {
         OttoTheme(dark = false) {
-            Box(Modifier.testTag("bar").width(108.dp).background(OttoTheme.colors.card)) {
-                SegmentBar(SegmentRow.Monitors, lights)
+            Box(Modifier.testTag("bar").width(188.dp).background(OttoTheme.colors.card)) {
+                SegmentBar(SegmentRow.LiveGauge, lights)
             }
         }
     }
@@ -44,11 +44,11 @@ class SegmentBarTest {
         return Color(screen.getPixel(bar.left.toInt() + x, bar.center.y.toInt()))
     }
 
-    private fun colorsAcross(): List<Color> = List(SegmentRow.Monitors.count) { segment -> colorAt(segment * 16 + 6) }
+    private fun colorsAcross(): List<Color> = List(SegmentRow.LiveGauge.count) { segment -> colorAt(segment * 16 + 6) }
 
     @Test
-    fun sevenSegmentsShareTheRowEquallyWithFourDpGaps() {
-        show(List(7) { SegmentLight.Lit })
+    fun twelveSegmentsShareTheRowEquallyWithFourDpGaps() {
+        show(List(12) { SegmentLight.Lit })
         assertEquals(colors.ink, colorAt(6))
         assertEquals(colors.card, colorAt(13))
         assertEquals(colors.ink, colorAt(16 + 6))
@@ -56,8 +56,8 @@ class SegmentBarTest {
 
     @Test
     fun eachSegmentTakesTheFillOfItsLight() {
-        show(listOf(SegmentLight.Lit, SegmentLight.Lit, SegmentLight.Overdue, SegmentLight.Unlit, SegmentLight.Unlit, SegmentLight.Unlit, SegmentLight.Unlit))
-        assertEquals(listOf(colors.ink, colors.ink, colors.warning) + List(4) { colors.segmentOff }, colorsAcross())
+        show(listOf(SegmentLight.Lit, SegmentLight.Lit, SegmentLight.Overdue) + List(9) { SegmentLight.Unlit })
+        assertEquals(listOf(colors.ink, colors.ink, colors.warning) + List(9) { colors.segmentOff }, colorsAcross())
     }
 
     @Test
@@ -67,6 +67,6 @@ class SegmentBarTest {
 
     @Test
     fun aBarRefusesTheWrongNumberOfLights() {
-        assertFailsWith<IllegalArgumentException> { show(List(6) { SegmentLight.Lit }) }
+        assertFailsWith<IllegalArgumentException> { show(List(11) { SegmentLight.Lit }) }
     }
 }

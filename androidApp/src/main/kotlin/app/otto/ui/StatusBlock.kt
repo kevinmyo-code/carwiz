@@ -46,8 +46,8 @@ private val statRoom = 24.dp
 fun StatusBlock(
     tone: StatusTone,
     word: String,
-    onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    onClick: (() -> Unit)? = null,
     icon: ImageVector? = null,
     line: String? = null,
     stats: List<Stat> = emptyList(),
@@ -59,11 +59,12 @@ fun StatusBlock(
         StatusTone.Alert -> colors.alert to colors.onAlert
         StatusTone.Plain -> colors.card to colors.ink
     }
+    val press = onClick?.let { Modifier.clickable(role = Role.Button, onClick = it) } ?: Modifier
     Column(
         modifier
             .fillMaxWidth()
             .background(fill, OttoTheme.shapes.card)
-            .clickable(role = Role.Button, onClick = onClick)
+            .then(press)
             .semantics { clickLabel?.let { contentDescription = it } }
             .padding(horizontal = OttoSize.statusSides, vertical = OttoSpace.block),
     ) {

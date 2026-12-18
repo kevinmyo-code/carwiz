@@ -54,23 +54,6 @@
     <string name="vin_unknown">VIN not read yet</string>
     <string name="switch_car">Switch</string>
     <string name="codes">Codes</string>
-    <string name="monitors">Monitors</string>
-    <string name="monitors_figure">%1$d/%2$d</string>
-    <string name="monitors_ready">%1$d of %2$d ready</string>
-    <string name="last_scan">Last scan</string>
-    <plurals name="age_minutes">
-        <item quantity="one">minute ago</item>
-        <item quantity="other">minutes ago</item>
-    </plurals>
-    <plurals name="age_hours">
-        <item quantity="one">hour ago</item>
-        <item quantity="other">hours ago</item>
-    </plurals>
-    <plurals name="age_days">
-        <item quantity="one">day ago</item>
-        <item quantity="other">days ago</item>
-    </plurals>
-    <string name="not_read">Not read</string>
     <string name="code_kind_stored">Stored</string>
     <string name="code_kind_pending">Pending</string>
     <string name="code_kind_permanent">Permanent</string>
@@ -83,7 +66,6 @@
     <string name="code_kind_pending_lower">pending</string>
     <string name="code_kind_permanent_lower">permanent</string>
     <string name="history">History</string>
-    <string name="history_line">First seen %1$s, last seen %2$s</string>
     <string name="maintenance">Maintenance</string>
     <string name="maintenance_empty">No entries yet. Tell Otto on a call when a service is done, and it lands here.</string>
     <string name="maintenance_about">About %1$s</string>
