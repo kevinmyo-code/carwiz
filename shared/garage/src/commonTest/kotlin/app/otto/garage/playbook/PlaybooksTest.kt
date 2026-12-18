@@ -70,6 +70,15 @@ class PlaybooksTest {
     }
 
     @Test
+    fun idleSpeedCodesUseTheIdleSpeedTestAndIdleCircuitCodesShareAPlaybookWithNoTest() {
+        listOf("P0505", "P0506", "P0507").forEach { assertEquals(IdleSpeed, Playbooks.of(code(it))?.test, it) }
+        val circuit = Playbooks.of(code("P0508"))
+        assertTrue(circuit != null)
+        assertNull(circuit.test)
+        assertEquals(circuit, Playbooks.of(code("P0509")))
+    }
+
+    @Test
     fun aCodeWithoutAPlaybookFindsNone() {
         assertNull(Playbooks.of(code("P0500")))
     }
