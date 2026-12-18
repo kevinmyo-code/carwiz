@@ -7,6 +7,7 @@ final class CallModel: ObservableObject {
     @Published private(set) var shown: CallShown?
     @Published private(set) var startedAt: Date?
     @Published var onCallScreen = false
+    @Published private(set) var photoTrouble: PhotoTrouble?
 
     let demoVoice: Bool
     private let phone: OttoPhone
@@ -51,6 +52,7 @@ final class CallModel: ObservableObject {
         onCallScreen = true
         guard !live else { return false }
         startedAt = Date()
+        photoTrouble = nil
         return true
     }
 
@@ -74,5 +76,24 @@ final class CallModel: ObservableObject {
 
     func type(_ text: String) {
         phone.type(text: text)
+    }
+
+    func photoChosen(_ read: @escaping () async throws -> Data) {
+        Task { @MainActor [weak self] in
+            do {
+                let jpeg = try await read()
+                self?.send(jpeg)
+            } catch {
+                self?.photoTrouble = .unreadable
+            }
+        }
+    }
+
+    private func send(_ jpeg: Data) {
+        switch phone.show(jpeg: jpeg) {
+        case PhotoOutcome.sent: photoTrouble = nil
+        case PhotoOutcome.callover: photoTrouble = .callOver
+        default: photoTrouble = .unreadable
+        }
     }
 }
