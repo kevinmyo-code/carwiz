@@ -46,12 +46,16 @@ class TurnMarkLog(private val log: VoiceLog) : TurnMarks {
             is TurnMark.FillerSkipped -> "filler_skipped reason=${mark.reason.wire}"
             is TurnMark.AckPlayed -> "ack_played kind=${mark.kind.name} after_last_word_ms=${mark.afterLastWord?.inWholeMilliseconds ?: "none"}"
             is TurnMark.ApologyPlayed -> "apology_played reason=${mark.reason.wire}"
+            TurnMark.AskedStillThere -> "still_there"
+            is TurnMark.SaidGoodbye -> "goodbye why=${mark.goodbye.wire}${resetHour(mark.goodbye)}"
             is TurnMark.ConfirmFixed -> "confirm_fixed tool=${mark.tools.distinct().joinToString("+") { it.toolName }} next=${mark.next.wire}"
             is TurnMark.ToneSet -> "tone tone=${mark.tone.word} source=${mark.source.wire}"
             is TurnMark.ToneGuarded -> "tone_guard from=${mark.from.word} to=${mark.to.word}"
             is TurnMark.UserCueRead -> "user_cue cue=${mark.cue.wire} source=${mark.source.wire}"
         },
     )
+
+    private fun resetHour(goodbye: Goodbye) = (goodbye as? Goodbye.OutOfMinutes)?.let { " reset_hour=${it.resetsAt?.hour ?: "none"}" } ?: ""
 
     private fun quiet(quiet: Duration?) = quiet?.let { " quiet_ms=${it.inWholeMilliseconds}" } ?: ""
 

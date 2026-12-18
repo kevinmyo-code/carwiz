@@ -31,6 +31,7 @@ class CallCoordinator(
     private val timer: TurnTimer,
     private val textOnly: () -> Boolean = { false },
     intro: IntroBook = NoIntro,
+    private val guard: CallGuard? = null,
 ) {
     private val callState = MutableStateFlow(CallState.PickingUp)
     val state: StateFlow<CallState> = callState.asStateFlow()
@@ -57,11 +58,14 @@ class CallCoordinator(
         try {
             route()
         } catch (limit: DailyLimitReached) {
-            sayLimitReached()
+            sayGoodbye(guard?.goodbye(limit) ?: Goodbye.DailyLimit)
+        } catch (hangUp: OttoHangsUp) {
+            sayGoodbye(hangUp.goodbye)
         } catch (e: Exception) {
             if (e !is CancellationException) end = CallState.Dropped
             throw e
         } finally {
+            guard?.ended()
             val checked = runCatching { drives.cutOff(reply) { speechOut.playing } }
             reportUnsaid()
             speechOut.stop()
@@ -104,7 +108,7 @@ class CallCoordinator(
         reply = opening()
         recovery.warmUp(this)
         val feed = SpeechToTextFeed(speechToText, timer)
-        val heard = turns.events(microphone.windows().onEach(feed::heard)) { speechOut.playing }
+        val heard = turns.events(microphone.windows().onEach(feed::heard).onEach { guard?.let { guarded(it) } }) { speechOut.playing }
         val saying = launch { speechToText.heardSoFar.collect(::heardSoFar) }
         var last: TurnEvent? = null
         heardOrSent(heard).collect { event ->
@@ -176,6 +180,21 @@ class CallCoordinator(
             last = event
         }
         saying.cancel()
+    }
+
+    private fun CoroutineScope.guarded(guard: CallGuard) {
+        when (val check = guard.heard(activity(), timer.callTime())) {
+            LineCheck.CarryOn -> Unit
+            LineCheck.AskStillThere -> launch { askStillThere() }
+            is LineCheck.HangUp -> throw OttoHangsUp(check.goodbye)
+        }
+    }
+
+    private fun activity(): LineActivity = when {
+        userTalking -> LineActivity.User
+        speechOut.playing -> LineActivity.Otto
+        reply?.active == true || settling?.isActive == true || held != null -> LineActivity.Answering
+        else -> LineActivity.Quiet
     }
 
     private fun turnStarted(event: TurnEvent.UserStarted, last: TurnEvent?) {
@@ -379,12 +398,20 @@ class CallCoordinator(
         window.cancel()
     }
 
-    private suspend fun sayLimitReached() {
-        val line = speechOut.limitReached()
+    private suspend fun askStillThere() {
+        val line = speechOut.stillThere()
         lines.ottoSaid(line.words)
-        callState.value = CallState.Speaking
+        answerer.said(line.words)
+        timer.askedStillThere()
         speechOut.say(line) {}
-        timer.apologyPlayed(ApologyReason.DailyLimit)
+    }
+
+    private suspend fun sayGoodbye(goodbye: Goodbye) {
+        val said = speechOut.goodbye(goodbye)
+        lines.ottoSaid(said.joinToString(" ") { it.words })
+        callState.value = CallState.Speaking
+        said.forEach { speechOut.say(it) {} }
+        timer.saidGoodbye(goodbye)
         speechOut.finishPlaying()
     }
 

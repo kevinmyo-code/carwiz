@@ -82,7 +82,12 @@ class TurnMarkLogTest {
             TurnMark.FillerSkipped(FillerSkip.FirstText),
             TurnMark.FillerSkipped(FillerSkip.FirstAudio),
             TurnMark.ApologyPlayed(ApologyReason.Vendor(VendorWait.TextToSpeechFirstAudio)),
-            TurnMark.ApologyPlayed(ApologyReason.DailyLimit),
+            TurnMark.AskedStillThere,
+            TurnMark.SaidGoodbye(Goodbye.DailyLimit),
+            TurnMark.SaidGoodbye(Goodbye.OutOfMinutes(ResetHour(16))),
+            TurnMark.SaidGoodbye(Goodbye.OutOfMinutes(resetsAt = null)),
+            TurnMark.SaidGoodbye(Goodbye.Idle),
+            TurnMark.SaidGoodbye(Goodbye.LongCall),
         ).forEach(log::mark)
         assertEquals(
             listOf(
@@ -101,7 +106,12 @@ class TurnMarkLogTest {
                 "filler_skipped reason=first_text",
                 "filler_skipped reason=first_audio",
                 "apology_played reason=tts_first_audio",
-                "apology_played reason=daily_limit",
+                "still_there",
+                "goodbye why=daily_limit",
+                "goodbye why=out_of_minutes reset_hour=16",
+                "goodbye why=out_of_minutes reset_hour=none",
+                "goodbye why=idle",
+                "goodbye why=long_call",
             ),
             lines,
         )

@@ -28,6 +28,11 @@ class FixedLinesTest {
     }
 
     @Test
+    fun theResetTimeLinesAreEveryHourThePhoneCanSay() {
+        assertEquals(ResetHour.all.map { it.words }, lines.words(ClipKind.ResetTime))
+    }
+
+    @Test
     fun everyPlaceholderSaysALineOfItsKind() {
         for (kind in ClipKind.entries) {
             for (clip in PlaceholderClips.variants(kind)) assertTrue(clip.words in lines.words(kind), "$kind placeholder \"${clip.words}\" is not in lines.json")
@@ -47,7 +52,9 @@ class FixedLinesTest {
 
     @Test
     fun theGreetingsAndFillersAreTheAdvisorAndTheFailureLinesAreSorry() {
-        val tones = mapOf(ClipKind.Pickup to Tone.Advisor, ClipKind.Intro to Tone.Advisor, ClipKind.Filler to Tone.Advisor, ClipKind.Ack to Tone.Advisor, ClipKind.QuestionAck to Tone.Advisor, ClipKind.Apology to Tone.Sorry, ClipKind.AppTurnApology to Tone.Sorry, ClipKind.LimitReached to Tone.Sorry)
+        val advisor = listOf(ClipKind.Pickup, ClipKind.Intro, ClipKind.Filler, ClipKind.Ack, ClipKind.QuestionAck, ClipKind.StillThere, ClipKind.IdleGoodbye, ClipKind.WrapUp)
+        val sorry = listOf(ClipKind.Apology, ClipKind.AppTurnApology, ClipKind.LimitReached, ClipKind.OutOfMinutes, ClipKind.ResetTime)
+        val tones = advisor.associateWith { Tone.Advisor } + sorry.associateWith { Tone.Sorry }
         assertEquals(tones, lines.tones)
     }
 

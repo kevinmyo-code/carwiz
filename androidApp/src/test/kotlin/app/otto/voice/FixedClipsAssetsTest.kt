@@ -44,11 +44,14 @@ class FixedClipsAssetsTest {
     }
 
     @Test
-    fun everyClipSaysALineOfTheLinesFileAndEitherNoLineOrEveryLineIsRendered() {
+    fun everyClipSaysALineOfTheLinesFileAndEachKindHasNoLineOrEveryLineRendered() {
         val wanted = lines.clips().toSet()
         val rendered = manifest.clips.map { it.lineTake }
         assertEquals(emptyList(), rendered - wanted, "a clip says words that lines.json no longer has")
-        assertTrue(rendered.isEmpty() || rendered.toSet() == wanted, "only part of lines.json is rendered: ${wanted - rendered.toSet()}")
+        for ((kind, takes) in wanted.groupBy { it.kind }) {
+            val renderedTakes = rendered.filter { it.kind == kind }.toSet()
+            assertTrue(renderedTakes.isEmpty() || renderedTakes == takes.toSet(), "only part of $kind is rendered: ${takes.toSet() - renderedTakes}")
+        }
     }
 
     @Test

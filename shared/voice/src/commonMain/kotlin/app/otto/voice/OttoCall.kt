@@ -64,6 +64,7 @@ class OttoCall(
         timer,
         textOnly = { !modes.mode.value.spoken },
         intro = intro,
+        guard = vendors.talkLedger?.let { CallGuard(it, zone) },
     )
 
     val car: String? get() = carTools.recorded()

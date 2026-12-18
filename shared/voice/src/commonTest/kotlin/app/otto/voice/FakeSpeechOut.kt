@@ -22,6 +22,7 @@ class FakeSpeechOut(
     val apologisedAtMs = mutableListOf<Long>()
     val apologisedTo = mutableListOf<TurnAsker>()
     val askers = mutableListOf<TurnAsker>()
+    val goodbyes = mutableListOf<Goodbye>()
     val heards = mutableListOf<Deferred<String>?>()
     var stops = 0
         private set
@@ -72,7 +73,12 @@ class FakeSpeechOut(
         apologisedTo += asker
     }
 
-    override fun limitReached(): OttoLine = OttoLine.Recorded(limitLine)
+    override fun stillThere(): OttoLine = OttoLine.Recorded(stillThere)
+
+    override fun goodbye(goodbye: Goodbye): List<OttoLine> {
+        goodbyes += goodbye
+        return listOf(OttoLine.Recorded(if (goodbye == Goodbye.DailyLimit) limitLine else Clip("goodbye_${goodbye.wire}", "Goodbye, ${goodbye.wire}.")))
+    }
 
     override suspend fun finishPlaying() = delay(maxOf(0L, audioEndsAtMs - clock.nowMs))
 
@@ -86,6 +92,7 @@ class FakeSpeechOut(
         val pickup = Clip("pickup_1", "Otto here!")
         val intro = Clip("intro_1", SpokenGreetings.INTRODUCTION)
         val limitLine = Clip("limitreached_1", "Sorry, you've reached today's limit.")
+        val stillThere = Clip("still_there_1", "Still there?")
         private const val PICKUP_CLIP_MS = 800L
     }
 }

@@ -31,7 +31,11 @@ class FakeAnswerer(
 
     override suspend fun opening(): Opening = Opening.UserLeads(car = null)
 
-    override fun said(words: String) = Unit
+    val said = mutableListOf<String>()
+
+    override fun said(words: String) {
+        said += words
+    }
 
     override fun interrupted() = Unit
 
