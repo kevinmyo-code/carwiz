@@ -157,13 +157,13 @@ class GeminiLanguageModelTest {
     }
 
     @Test
-    fun everyRequestDeclaresOttosToolsWithTheirParameters() = runTest {
+    fun aRequestDeclaresExactlyTheToolsItOffersWithTheirParameters() = runTest {
         val stream = FakeGeminiStream("text/reply.sse")
         val model = GeminiLanguageModel(stream)
         model.warmUp()
-        model.stream(asked).toList()
+        model.stream(asked.copy(tools = listOf(OttoTool.SummarizeLiveData, OttoTool.ReadFreezeFrame, OttoTool.CodePlaybook))).toList()
         val declarations = stream.asked.single().second.getValue("tools").jsonArray.single().jsonObject.getValue("functionDeclarations").jsonArray
-        assertEquals(OttoTool.entries.map { it.toolName }, declarations.map { it.jsonObject.getValue("name").jsonPrimitive.content })
+        assertEquals(listOf("summarize_live_data", "read_freeze_frame", "code_playbook"), declarations.map { it.jsonObject.getValue("name").jsonPrimitive.content })
         val named = declarations.associateBy { it.jsonObject.getValue("name").jsonPrimitive.content }
         assertEquals(setOf("name", "description"), named.getValue("read_freeze_frame").jsonObject.keys)
         assertEquals(
@@ -217,7 +217,10 @@ class GeminiLanguageModelTest {
         model.stream(asked.copy(toolsAllowed = false)).toList()
         val body = stream.asked.single().second
         assertEquals(Fixtures.parse("""{"functionCallingConfig": {"mode": "NONE"}}"""), body.getValue("toolConfig"))
-        assertEquals(OttoTool.entries.size, body.getValue("tools").jsonArray.single().jsonObject.getValue("functionDeclarations").jsonArray.size)
+        assertEquals(
+            asked.tools.map { it.toolName },
+            body.getValue("tools").jsonArray.single().jsonObject.getValue("functionDeclarations").jsonArray.map { it.jsonObject.getValue("name").jsonPrimitive.content },
+        )
     }
 
     @Test

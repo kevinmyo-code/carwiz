@@ -97,7 +97,8 @@ class SpeculationTest {
         val model = model(listOf(ModelEvent.Text("You have one code.")))
         val idle = LiveBlock.of(LiveWindow(secondsIn(10), LiveState.Sampling(emptyList()), listOf(engineSpeed(9 to 790.0))))
         val revving = LiveBlock.of(LiveWindow(secondsIn(11), LiveState.Sampling(emptyList()), listOf(engineSpeed(11 to 3100.0))))
-        val asked = ModelRequest(CarSnapshot.NoCar, OttoBrief.compose(BriefState(CarSnapshot.NoCar, AdapterSeen.Never, Units.UsCustomary)), issuesNotLookedUp, Units.UsCustomary, listOf(final), idle)
+        val state = BriefState(CarSnapshot.NoCar, AdapterSeen.Never, Units.UsCustomary)
+        val asked = ModelRequest(CarSnapshot.NoCar, OttoBrief.compose(state), issuesNotLookedUp, Units.UsCustomary, listOf(final), idle, ToolOffer.of(state, listOf(final)))
         val speculation = Speculation.start(this, model, final, idle, timer()) { asked }
         delay(200)
         val kept = speculation.take(asked.copy(live = revving))
