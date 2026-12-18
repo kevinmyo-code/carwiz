@@ -10,5 +10,7 @@ class Photo(val bytes: ByteArray, val type: PhotoType) {
 
     companion object {
         const val MAX_BYTES = 4 * 1024 * 1024
+        const val LONG_EDGE_PX = 1600
+        const val JPEG_QUALITY = 85
     }
 }
