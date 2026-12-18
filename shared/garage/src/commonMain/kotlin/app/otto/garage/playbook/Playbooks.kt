@@ -6,7 +6,7 @@ import app.otto.obd.DtcCode
 object Playbooks {
     val all: List<CodePlaybook> = FUEL_TRIM_PLAYBOOKS + CATALYST_PLAYBOOKS + MISFIRE_PLAYBOOKS + EVAP_PLAYBOOKS + THERMOSTAT_PLAYBOOKS + OXYGEN_SENSOR_PLAYBOOKS + EGR_PLAYBOOKS
 
-    val variants: List<PlaybookVariant> = BULLETIN_VARIANTS
+    val variants: List<PlaybookVariant> = BULLETIN_VARIANTS + OWNER_REPORTED_VARIANTS
 
     private val byCode: Map<DtcCode, CodePlaybook> = all.flatMap { playbook -> playbook.codes.map { it to playbook } }.toMap()
 
