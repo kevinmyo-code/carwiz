@@ -22,16 +22,24 @@ class ToolAnswers(
         var finished = false
     }
 
-    fun start(scope: CoroutineScope, call: ModelEvent.ToolCall, ottoSpoke: Boolean, userTurns: Int, userSaid: String?): Answering {
+    fun start(scope: CoroutineScope, call: ModelEvent.ToolCall, ottoSpoke: Boolean, userTurns: Int, userSaid: String?, photoTurn: Boolean): Answering {
         timer.toolCalled(call)
         return when (OttoTool.entries.firstOrNull { it.toolName == call.name }?.route) {
             ToolRoute.Consult -> scope.consultAnswering(call, ottoSpoke, userTurns, userSaid)
             ToolRoute.Feedback -> Answering(CompletableDeferred(feedback.admit(call, userTurns, userSaid)))
             ToolRoute.WatchDrive -> Answering(CompletableDeferred(ToolOutcome.Told(watch.answer(call.arguments))))
             ToolRoute.ClearCodes -> Answering(scope.async { answerOf(call, VendorWait.Tool) { clearCodes.admit() } })
-            is ToolRoute.OnCar, null -> Answering(scope.async { outcomeOf(answerOf(call, VendorWait.Tool) { tools.run(call, issues) }).also { cards.toolRan(call, tools.live(), userSaid.orEmpty()) } })
+            is ToolRoute.OnCar, null -> scope.onCar(call, userSaid, PhotoOdometer.held(call)?.takeIf { photoTurn })
         }
     }
+
+    private fun CoroutineScope.onCar(call: ModelEvent.ToolCall, userSaid: String?, held: PhotoOdometer?): Answering = Answering(
+        async {
+            val answer = answerOf(call, VendorWait.Tool) { tools.run(held?.rest ?: call, issues) }
+            cards.toolRan(call, tools.live(), userSaid.orEmpty())
+            held?.let { ToolOutcome.Told("${answer.told} ${it.told}") } ?: outcomeOf(answer)
+        },
+    )
 
     private fun CoroutineScope.consultAnswering(call: ModelEvent.ToolCall, ottoSpoke: Boolean, userTurns: Int, userSaid: String?): Answering =
         when (val gate = consult.admit(ottoSpoke, userTurns, userSaid)) {

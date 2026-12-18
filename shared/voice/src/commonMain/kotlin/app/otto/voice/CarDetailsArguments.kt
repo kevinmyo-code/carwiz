@@ -2,6 +2,7 @@ package app.otto.voice
 
 import app.otto.model.CarDetails
 import app.otto.model.CriticalDetail
+import app.otto.model.DistanceUnit
 import app.otto.model.Engine
 import app.otto.model.Fuel
 import app.otto.model.Induction
@@ -52,6 +53,10 @@ internal object CarDetailsArguments {
     private const val LONGEST_NAME = 40
 
     private fun odometer(units: Units) = ODOMETER_PREFIX + units.distance.spoken
+
+    fun isOdometer(name: String): Boolean = name.startsWith(ODOMETER_PREFIX)
+
+    fun odometerUnit(name: String): DistanceUnit? = DistanceUnit.entries.firstOrNull { it.spoken == name.removePrefix(ODOMETER_PREFIX) }
 
     fun parameters(units: Units) = listOf(
         ToolParameter(MAKE, ParameterType.Text, "Who built the car, such as Subaru.", required = false),
