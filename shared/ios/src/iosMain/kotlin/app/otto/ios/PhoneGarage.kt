@@ -31,6 +31,7 @@ import app.otto.model.CarId
 import app.otto.model.Fuel
 import app.otto.model.Units
 import app.otto.obd.DebugLog
+import app.otto.obd.LogTopic
 import app.otto.voice.CallCar
 import app.otto.voice.CarChoice
 import app.otto.voice.CarTools
@@ -46,6 +47,8 @@ import kotlin.time.TimeSource
 import kotlin.uuid.ExperimentalUuidApi
 import kotlin.uuid.Uuid
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.IO
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -55,7 +58,9 @@ import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlinx.datetime.TimeZone
+import platform.Foundation.NSData
 
 class PhoneGarage internal constructor(
     private val scope: CoroutineScope,
@@ -63,13 +68,14 @@ class PhoneGarage internal constructor(
     private val units: Units,
     private val forgetCar: suspend (CarId) -> Boolean,
     decoder: VinDecoder,
-    log: DebugLog,
+    private val log: DebugLog,
 ) {
     private val shown = MutableStateFlow(false)
     private val notesNotCleared = MutableStateFlow<Long?>(null)
     private var forgetsFailed = 0L
     private var scanWork: Job? = null
     private val folder = PhoneFolder.backedUp(GARAGE)
+    private val photos = CarPhotos(folder)
     private val saved = SavedGarage(GarageStore(FoundationTextFile(folder, "garage.json"), FoundationUnreadableCopy(folder, UNREADABLE), log), log)
     internal val radio = CoreBluetoothRadio(log)
     private val watch = CarWatch(
@@ -155,8 +161,17 @@ class PhoneGarage internal constructor(
         scope.launch {
             saved.update { it.delete(car.id) }
             if (!forgetCar(car.id)) notesNotCleared.value = ++forgetsFailed
+            withContext(Dispatchers.IO) { removePhotoOfDeleted(car.id) }
         }
     }
+
+    fun photo(car: GarageCarView): String? = photos.existing(car.id)
+
+    @Throws(IllegalStateException::class)
+    fun savePhoto(car: GarageCarView, jpeg: NSData) = photos.save(car.id, jpeg)
+
+    @Throws(IllegalStateException::class)
+    fun removePhoto(car: GarageCarView) = photos.remove(car.id)
 
     fun notesNoticeGone(shown: Long) {
         notesNotCleared.compareAndSet(shown, null)
@@ -196,6 +211,14 @@ class PhoneGarage internal constructor(
 
     internal fun notMine(start: (CallCar) -> Unit) {
         scope.launch { watch.scanning.notMine()?.let { start(guestCall(it, units)) } }
+    }
+
+    private fun removePhotoOfDeleted(car: CarId) {
+        try {
+            photos.remove(car)
+        } catch (e: IllegalStateException) {
+            log.write(LogTopic.Garage, "photo of deleted car not removed: ${e.message}")
+        }
     }
 
     private fun edit(change: (Garage) -> Garage) {

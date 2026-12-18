@@ -59,8 +59,8 @@ enum GarageShot {
     )
 
     private static let cars = [
-        GarageShown.Car(id: "c1", name: "Daily driver", vin: "1HGCM82633A004352", selected: true, health: .trouble(scanned: scanned, engineLight: true, codes: 2), missing: [], about: accord, codes: troubleCodes, lastScan: troubleScan, history: [CodeSighting(code: "P0301", meaning: "Cylinder 1 Misfire Detected", lastSeen: scanned)], maintenance: [LoggedService(id: 0, item: "OilChange", done: .on(DateComponents(year: 2026, month: 11, day: 2)), distance: 146_900, symbol: "mi")], source: nil),
-        GarageShown.Car(id: "c2", name: "Weekend car", vin: nil, selected: false, health: .notScanned, missing: ["make", "model", "year"], about: AboutCar(lookup: .needsVin, odometer: nil), codes: nil, lastScan: nil, history: [], maintenance: [], source: nil),
+        GarageShown.Car(id: "c1", name: "Daily driver", vin: "1HGCM82633A004352", selected: true, health: .trouble(scanned: scanned, engineLight: true, codes: 2), missing: [], about: accord, codes: troubleCodes, lastScan: troubleScan, history: [CodeSighting(code: "P0301", meaning: "Cylinder 1 Misfire Detected", lastSeen: scanned)], maintenance: [LoggedService(id: 0, item: "OilChange", done: .on(DateComponents(year: 2026, month: 11, day: 2)), distance: 146_900, symbol: "mi")], photo: nil, source: nil),
+        GarageShown.Car(id: "c2", name: "Weekend car", vin: nil, selected: false, health: .notScanned, missing: ["make", "model", "year"], about: AboutCar(lookup: .needsVin, odometer: nil), codes: nil, lastScan: nil, history: [], maintenance: [], photo: nil, source: nil),
     ]
 
     private static let clearCar = GarageShown.Car(
@@ -80,6 +80,7 @@ enum GarageShot {
         ),
         history: [],
         maintenance: [],
+        photo: nil,
         source: nil
     )
 
@@ -112,7 +113,7 @@ struct GarageShotView: View {
         case let .home(shown):
             HomeScreen(garage: shown, callLive: false, dark: scheme == .dark, onToggleDark: {}, onCall: {}, onPick: { _ in }, onAnotherCar: {}, onGarage: {}, onOpenCar: { _ in }, onSettings: {})
         case let .car(car):
-            CarScreen(car: car, scan: .idle, scanActions: ScanActions(onStart: {}, onPick: { _ in }, onOpenAppSettings: {}, onDismiss: {}), callLive: false, onRename: { _ in }, onCall: {}, onSwitch: {}, onBack: {})
+            CarScreen(car: car, scan: .idle, scanActions: ScanActions(onStart: {}, onPick: { _ in }, onOpenAppSettings: {}, onDismiss: {}), callLive: false, onRename: { _ in }, onPhoto: { _ in }, onRemovePhoto: {}, onCall: {}, onSwitch: {}, onBack: {})
         case .addCar:
             AddCarScreen(distanceSymbol: "mi", wrongFields: { _ in [] }, onAdd: { _ in }, onBack: {})
         case .firstRun:
