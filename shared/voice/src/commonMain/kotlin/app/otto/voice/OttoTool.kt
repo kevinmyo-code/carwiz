@@ -33,7 +33,7 @@ enum class OttoTool(val toolName: String, val route: ToolRoute, val description:
     LogService(
         "log_service",
         ToolRoute.Task(CarTask.LogService),
-        "Save a service to the car's maintenance log, such as an oil change the user just told you about: what was done, " +
+        "Save a service or repair to the car's maintenance log, such as an oil change the user just told you about: what was done, " +
             "when, and the mileage if they know it. Also note an item the user does not know or wants to skip.",
         ServiceArguments::parameters,
     ),

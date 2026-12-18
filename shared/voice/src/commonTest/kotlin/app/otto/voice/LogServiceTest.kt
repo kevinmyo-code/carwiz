@@ -38,7 +38,7 @@ class LogServiceTest {
     fun aCleanEntryOrSkipComesBackAsWhatWasSavedInThePhonesUnit() = runTest {
         val logged = answer("item" to "brake_pads", "months_ago" to "2", "mileage_kilometres" to "90000", units = Units.Metric)
         val skipped = answer("item" to "tire_rotation", "not_known" to "true")
-        assertEquals(CleanSave.ServiceLogged(ServiceItem.BrakePads, DoneWhen.About(2, now), SaidDistance(90_000, DistanceUnit.Kilometres)), (logged as ToolAnswer.Saved).save)
+        assertEquals(CleanSave.ServiceLogged(ServiceWork.Listed(ServiceItem.BrakePads), DoneWhen.About(2, now), SaidDistance(90_000, DistanceUnit.Kilometres)), (logged as ToolAnswer.Saved).save)
         assertEquals(CleanSave.ServiceSkipped(ServiceItem.TireRotation), (skipped as ToolAnswer.Saved).save)
     }
 
@@ -61,6 +61,29 @@ class LogServiceTest {
         val entry = ServiceEntry(ServiceWork.Listed(ServiceItem.OilChange), DoneWhen.On(LocalDate.parse("2026-09-01")), Miles(61_500), EntrySource.Call)
         assertEquals(listOf(entry), book.entries)
         assertEquals("Saved to the maintenance log: oil change on 2026-09-01, at 61500 miles.", result)
+    }
+
+    @Test
+    fun otherWorkIsSavedInTheWordsSent() = runTest {
+        val result = answer("item" to "other", "work" to "  Replaced the serpentine belt ", "done_on" to "2026-11-02", "mileage_miles" to "63000")
+        val belt = checkNotNull(ServiceWork.Described.of("Replaced the serpentine belt"))
+        assertEquals(listOf(ServiceEntry(belt, DoneWhen.On(LocalDate.parse("2026-11-02")), Miles(63_000), EntrySource.Call)), book.entries)
+        assertEquals("Saved to the maintenance log: Replaced the serpentine belt on 2026-11-02, at 63000 miles.", result.told)
+        assertEquals(CleanSave.ServiceLogged(belt, DoneWhen.On(LocalDate.parse("2026-11-02")), SaidDistance(63_000, DistanceUnit.Miles)), (result as ToolAnswer.Saved).save)
+    }
+
+    @Test
+    fun otherWithNoWorkOrNoTimeIsNotUnderstoodAndNothingIsSaved() = runTest {
+        assertEquals(
+            "Nothing was saved. Not understood: no work (send what was done in a few words when item is other).",
+            log("item" to "other", "work" to "  ", "months_ago" to "1"),
+        )
+        assertEquals(
+            "Nothing was saved. Not understood: not_known true with item other (save nothing when the user does not know when other work was done).",
+            log("item" to "other", "work" to "New belt", "not_known" to "true"),
+        )
+        assertEquals(emptyList(), book.entries)
+        assertEquals(emptyList(), book.notKnown)
     }
 
     @Test
@@ -145,7 +168,7 @@ class LogServiceTest {
             log("item" to "oil_change", "done_on" to "2027-01-05"),
         )
         assertEquals(
-            "Nothing was saved. Not understood: item \"wipers\" (send one of oil_change, tire_rotation, brake_pads).",
+            "Nothing was saved. Not understood: item \"wipers\" (send one of oil_change, tire_rotation, brake_pads, other).",
             log("item" to "wipers", "months_ago" to "2"),
         )
         assertEquals(

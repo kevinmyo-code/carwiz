@@ -45,7 +45,7 @@ class QuickCheckOfferTest {
 
         override suspend fun run(call: ModelEvent.ToolCall, issues: KnownIssues): ToolAnswer {
             setup = setup.copy(log = setup.log + oil, quickCheck = setup.quickCheck - ServiceItem.OilChange)
-            return ToolAnswer.Saved("Saved to the maintenance log: oil change about 2 months ago.", CleanSave.ServiceLogged(ServiceItem.OilChange, oil.done, null))
+            return ToolAnswer.Saved("Saved to the maintenance log: oil change about 2 months ago.", CleanSave.ServiceLogged(ServiceWork.Listed(ServiceItem.OilChange), oil.done, null))
         }
     }
 

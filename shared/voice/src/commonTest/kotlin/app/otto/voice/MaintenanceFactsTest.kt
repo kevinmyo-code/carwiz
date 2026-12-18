@@ -51,6 +51,13 @@ class MaintenanceFactsTest {
     }
 
     @Test
+    fun otherWorkIsListedInTheUsersOwnWords() {
+        val belt = ServiceEntry(checkNotNull(ServiceWork.Described.of("Replaced the serpentine belt")), DoneWhen.On(LocalDate.parse("2026-11-02")), null, EntrySource.App)
+        val facts = facts(gtiNotSetUp.setup.copy(log = listOf(belt, oil)))
+        assertTrue("- Maintenance log, newest first: Replaced the serpentine belt on 2026-11-02; oil change on 2026-09-01, at 61500 miles." in facts, facts)
+    }
+
+    @Test
     fun aCarWithNoLogAndNothingToAskSaysNothingAboutMaintenance() {
         assertTrue("Maintenance" !in facts(gtiNotSetUp.setup))
     }

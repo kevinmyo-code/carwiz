@@ -30,7 +30,7 @@ internal object ServiceWords {
         is ServiceWork.Described -> work.text
     }
 
-    fun toldNow(item: ServiceItem, done: DoneWhen, mileage: String?): String = words(spoken(item), toldNow(done), mileage)
+    fun toldNow(work: ServiceWork, done: DoneWhen, mileage: String?): String = words(spoken(work), toldNow(done), mileage)
 
     fun logged(entry: ServiceEntry, units: Units, zone: TimeZone): String =
         words(spoken(entry.work), logged(entry.done, zone), entry.mileage?.let { "${units.distance.fromMiles(it)} ${units.distance.spoken}" })
