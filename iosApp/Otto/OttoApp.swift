@@ -9,6 +9,7 @@ struct OttoApp: App {
     @StateObject private var garage: GarageModel
     @StateObject private var pastCalls: PastCallsModel
     @StateObject private var voice: VoiceChoiceModel
+    @StateObject private var helpImprove: HelpImproveModel
     private let phone: OttoPhone
 
     init() {
@@ -19,6 +20,7 @@ struct OttoApp: App {
         _garage = StateObject(wrappedValue: GarageModel(phone: phone))
         _pastCalls = StateObject(wrappedValue: PastCallsModel(phone: phone))
         _voice = StateObject(wrappedValue: VoiceChoiceModel(phone: phone))
+        _helpImprove = StateObject(wrappedValue: HelpImproveModel(phone: phone))
     }
 
     var body: some Scene {
@@ -29,6 +31,7 @@ struct OttoApp: App {
                 .environmentObject(garage)
                 .environmentObject(pastCalls)
                 .environmentObject(voice)
+                .environmentObject(helpImprove)
         }
         .onChange(of: scenePhase, initial: true) { _, phase in
             phone.garage.shown(on: phase != .background)
@@ -58,6 +61,7 @@ struct RootView: View {
     @EnvironmentObject private var garage: GarageModel
     @EnvironmentObject private var pastCalls: PastCallsModel
     @EnvironmentObject private var voice: VoiceChoiceModel
+    @EnvironmentObject private var helpImprove: HelpImproveModel
     @State private var screen = AppScreen.home
     @AppStorage(Appearance.storageKey) private var appearanceKey = Appearance.light.rawValue
     @Environment(\.colorScheme) private var scheme
@@ -89,7 +93,26 @@ struct RootView: View {
         } else if let fixed = screenshot.flatMap({ MemoryShown.screenshots[$0] }) {
             MemoryScreen(shown: fixed, onForget: { _ in }, onForgetEverything: {}, onUndo: { _ in }, onUndoGone: { _ in }, onBack: {})
         } else if screenshot == "settings" {
-            SettingsScreen(appearance: .light, onChoose: { _ in }, lastCall: "Yesterday · Daily driver · 4 min", onPastCalls: {}, remembers: true, onRemembers: { _ in }, directVoice: true, onDirectVoice: { _ in }, directBrain: DirectBrain.gemmaonbedrock, onDirectBrain: { _ in }, onOpenMemory: {}, onBack: {})
+            SettingsScreen(
+                appearance: .light,
+                onChoose: { _ in },
+                lastCall: "Yesterday · Daily driver · 4 min",
+                onPastCalls: {},
+                helpImprove: true,
+                onHelpImprove: { _ in },
+                remembers: true,
+                onRemembers: { _ in },
+                directVoice: true,
+                onDirectVoice: { _ in },
+                directBrain: DirectBrain.gemmaonbedrock,
+                onDirectBrain: { _ in },
+                onOpenMemory: {},
+                deleteUploads: .closed,
+                onAskDeleteUploads: {},
+                onDeleteUploads: {},
+                onCloseDeleteUploads: {},
+                onBack: {}
+            )
         } else if let fixed = screenshot.flatMap({ PastCallsShown.screenshots[$0] }) {
             PastCallsScreen(calls: fixed.calls, onOpen: { _ in }, onDeleteAll: {}, onBack: {})
         } else if screenshot == "transcript" || screenshot == "delete-call" {
@@ -191,6 +214,8 @@ struct RootView: View {
                 onChoose: choose,
                 lastCall: pastCalls.shown.lastLine,
                 onPastCalls: { screen = .pastCalls },
+                helpImprove: helpImprove.on,
+                onHelpImprove: helpImprove.choose,
                 remembers: memory.remembers,
                 onRemembers: memory.remember,
                 directVoice: voice.offered ? voice.direct : nil,
@@ -198,6 +223,10 @@ struct RootView: View {
                 directBrain: voice.brain,
                 onDirectBrain: voice.pick,
                 onOpenMemory: { screen = .memory },
+                deleteUploads: helpImprove.deleteUploads,
+                onAskDeleteUploads: helpImprove.ask,
+                onDeleteUploads: helpImprove.delete,
+                onCloseDeleteUploads: helpImprove.close,
                 onBack: { screen = .home }
             )
         case .memory:

@@ -43,6 +43,42 @@ class CallTranscriptsTest < ActionDispatch::IntegrationTest
     refute_includes CallTranscript.column_names.join(" "), "audio"
   end
 
+  test "a voice log is stored with its call-time stamps" do
+    log = [ { at_ms: 0, line: "call start route=cascade brain=gemini" }, { at_ms: 1_850, line: "tool read_codes args={}" } ]
+
+    upload(transcript(log:))
+
+    assert_response :created
+    assert_equal [ log.map(&:stringify_keys), 0 ], [ CallTranscript.sole.log, CallTranscript.sole.log_withheld ]
+  end
+
+  test "a transcript from an app that sends no log is stored with an empty log" do
+    upload
+
+    assert_response :created
+    assert_equal [ [], 0 ], [ CallTranscript.sole.log, CallTranscript.sole.log_withheld ]
+  end
+
+  test "a log line that holds a VIN is withheld and counted, and the rest are stored" do
+    upload(transcript(log: [
+      { at_ms: 1, line: "vin read #{RAW_VIN}" },
+      { at_ms: 2, line: "heard 1HG CM8 2633 A004352" },
+      { at_ms: 3, line: "turn end ms=420" }
+    ]))
+
+    assert_response :created
+    stored = CallTranscript.sole
+    assert_equal [ [ "turn end ms=420" ], 2 ], [ stored.log.map { it["line"] }, stored.log_withheld ]
+    refute_includes stored.attributes.to_json, RAW_VIN
+  end
+
+  test "a full log of the longest lines is stored" do
+    upload(transcript(log: Array.new(CallTranscriptForm::LOG_LINES) { { at_ms: it, line: "a" * CallTranscriptForm::LOG_CHARS } }))
+
+    assert_response :created
+    assert_equal CallTranscriptForm::LOG_LINES, CallTranscript.sole.log.size
+  end
+
   test "the same call sent twice is stored once, keeps the first copy, and the repeat answers ok" do
     upload
 
@@ -59,6 +95,12 @@ class CallTranscriptsTest < ActionDispatch::IntegrationTest
 
     assert_response :created
     assert_equal 2, CallTranscript.count
+  end
+
+  test "the retired turn records route is not found" do
+    post "/turn_records", params: { records: [] }, headers: bearer(@token), as: :json
+
+    assert_response :not_found
   end
 
   test "uploading needs a valid token" do
@@ -103,6 +145,7 @@ class CallTranscriptsTest < ActionDispatch::IntegrationTest
 
   test "a missing, unknown, or wrong field refuses the upload" do
     turn = { who: "user", at_ms: 1, text: "Hi", photo: false }
+    line = { at_ms: 1, line: "turn end" }
     [
       transcript.except(:turns),
       transcript(audio: "AAAA"),
@@ -124,7 +167,18 @@ class CallTranscriptsTest < ActionDispatch::IntegrationTest
       transcript(turns: [ turn.merge(audio: "AAAA") ]),
       transcript(turns: [ turn.except(:photo) ]),
       transcript(turns: [ turn.merge(text: "a" * (CallTranscriptForm::TURN_CHARS + 1)) ]),
-      transcript(turns: Array.new(CallTranscriptForm::TURNS + 1) { turn })
+      transcript(turns: Array.new(CallTranscriptForm::TURNS + 1) { turn }),
+      transcript(log: nil),
+      transcript(log: {}),
+      transcript(log: [ line.merge(level: "D") ]),
+      transcript(log: [ line.except(:at_ms) ]),
+      transcript(log: [ line.merge(at_ms: "1") ]),
+      transcript(log: [ line.merge(at_ms: -1) ]),
+      transcript(log: [ line.merge(at_ms: CallTranscriptForm::LONGEST_MS + 1) ]),
+      transcript(log: [ line.merge(line: 7) ]),
+      transcript(log: [ line.merge(line: "a\u0000b") ]),
+      transcript(log: [ line.merge(line: "a" * (CallTranscriptForm::LOG_CHARS + 1)) ]),
+      transcript(log: Array.new(CallTranscriptForm::LOG_LINES + 1) { line })
     ].each do |bad|
       upload(bad)
 
@@ -235,15 +289,52 @@ class CallTranscriptsTest < ActionDispatch::IntegrationTest
     assert_equal 0, CallTranscript.count
   end
 
-  test "transcript words stay out of the request log" do
+  def logged
     log = StringIO.new
     capture = ActiveSupport::Logger.new(log, level: :info)
     Rails.logger.broadcast_to(capture)
-    upload(transcript(turns: [ { who: "user", at_ms: 1, text: "sentinel-7c1f", photo: false } ]))
+    yield
+    log.string
+  ensure
     Rails.logger.stop_broadcasting_to(capture)
+  end
+
+  test "transcript words and log lines stay out of the request log" do
+    log = logged do
+      upload(transcript(turns: [ { who: "user", at_ms: 1, text: "sentinel-7c1f", photo: false } ], log: [ { at_ms: 1, line: "sentinel-9d2e" } ]))
+    end
 
     assert_response :created
-    refute_match "sentinel-7c1f", log.string
-    assert_match "call_transcript stored", log.string
+    assert_match(/Parameters: .*"log" => "\[FILTERED\]"/, log)
+    refute_match "sentinel-7c1f", log
+    refute_match "sentinel-9d2e", log
+    assert_match "call_transcript stored", log
+  end
+
+  test "a body sent as a list stays out of the request log" do
+    log = logged do
+      post "/call_transcripts", params: [ { at_ms: 1, line: "sentinel-9d2e" } ].to_json, headers: bearer(@token).merge("Content-Type" => "application/json")
+    end
+
+    assert_response :bad_request
+    refute_match "sentinel-9d2e", log
+  end
+
+  test "a raw VIN stays out of the request log, under any name, stored or refused" do
+    log = logged do
+      upload(transcript(note: "VIN #{RAW_VIN}"))
+      post "/call_transcripts?vin=#{RAW_VIN}&note=#{RAW_VIN}", params: transcript, headers: bearer(@token), as: :json
+      post "/call_transcripts", params: %({"call_id": "#{RAW_VIN}"), headers: bearer(@token).merge("Content-Type" => "application/json", "Accept" => "application/json")
+    end
+
+    assert_equal 1, CallTranscript.count
+    refute_includes log, RAW_VIN
+  end
+
+  test "a body over the body cap is refused before it is parsed" do
+    post "/call_transcripts", params: "x" * (RequestBodyLimit::BODY_BYTES + 1), headers: bearer(@token).merge("Content-Type" => "application/json")
+
+    assert_response :content_too_large
+    assert_equal 0, CallTranscript.count
   end
 end

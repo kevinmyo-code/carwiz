@@ -3,6 +3,7 @@ require "test_helper"
 class CallTranscriptReadsTest < ActionDispatch::IntegrationTest
   KEY = "test-admin-key-0123456789abcdef".freeze
   TURNS = [ { "who" => "user", "at_ms" => 1_200, "text" => "Any codes?", "photo" => false } ].freeze
+  LOG = [ { "at_ms" => 0, "line" => "call start" }, { "at_ms" => 1_250, "line" => "turn end ms=420" } ].freeze
 
   setup do
     @kept_key = Rails.configuration.x.feedback_read_key
@@ -16,7 +17,7 @@ class CallTranscriptReadsTest < ActionDispatch::IntegrationTest
 
   def stored(install, call_id, at)
     install.call_transcripts.create!(call_id:, turns: TURNS, turns_withheld: 1, tools: [ "read_codes" ], started_at: at,
-      length_ms: 60_000, app_version: "0.4.1", platform: "android", uploaded_at: at)
+      length_ms: 60_000, app_version: "0.4.1", platform: "android", uploaded_at: at, log: LOG, log_withheld: 3)
   end
 
   def admin(key = KEY) = { "X-Otto-Admin-Key" => key }.compact
@@ -25,15 +26,17 @@ class CallTranscriptReadsTest < ActionDispatch::IntegrationTest
     get "/call_transcripts", params: { since:, after_id: }.compact, headers: admin(key)
   end
 
-  test "the admin key lists transcripts since a time, oldest first, without their words" do
+  test "the admin key lists transcripts since a time, oldest first, without their words or log lines" do
     list
 
     assert_response :ok
     rows = response.parsed_body.fetch("transcripts")
     assert_equal [ @old.id, @new.id ], rows.map { it["id"] }
     assert_equal({ "call_id" => "2", "length_ms" => 60_000, "tools" => [ "read_codes" ], "turns_withheld" => 1, "turn_count" => 1,
-      "app_version" => "0.4.1", "platform" => "android" }, rows.last.slice("call_id", "length_ms", "tools", "turns_withheld", "turn_count", "app_version", "platform"))
+      "log_lines" => 2, "log_withheld" => 3, "app_version" => "0.4.1", "platform" => "android" },
+      rows.last.slice("call_id", "length_ms", "tools", "turns_withheld", "turn_count", "log_lines", "log_withheld", "app_version", "platform"))
     refute rows.last.key?("turns")
+    refute rows.last.key?("log")
     assert_nil response.parsed_body.fetch("next")
   end
 
@@ -55,11 +58,12 @@ class CallTranscriptReadsTest < ActionDispatch::IntegrationTest
     assert_equal CallTranscript.order(:uploaded_at, :id).pluck(:id), ids
   end
 
-  test "the admin key shows one transcript with its turns" do
+  test "the admin key shows one transcript with its turns and its log" do
     get "/call_transcripts/#{@new.id}", headers: admin
 
     assert_response :ok
     assert_equal TURNS, response.parsed_body.fetch("turns")
+    assert_equal [ LOG, 3 ], response.parsed_body.values_at("log", "log_withheld")
     assert_equal "2", response.parsed_body.fetch("call_id")
   end
 

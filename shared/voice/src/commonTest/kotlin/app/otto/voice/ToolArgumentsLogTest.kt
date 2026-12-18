@@ -66,4 +66,19 @@ class ToolArgumentsLogTest {
         val log = runs(ModelEvent.ToolCall("summarize_live_data", mapOf("seconds" to "90 Tom")), "What just happened?")
         assertTrue(log.any { it == "tool_args name=summarize_live_data args=seconds:other" }, log.joinToString("\n"))
     }
+
+    @Test
+    fun theCallLogKeepsEveryArgumentWhileTheDebugLogShowsOnlyGiven() = runTest {
+        val save = ModelEvent.ToolCall("save_car_details", mapOf("make" to "Honda", "odometer_miles" to "48200"))
+        val parts = OttoCallParts(this, AudioMode.ChatOnly, tools = SavingCarTools(gtiWithACatalystCode, gtiWithACatalystCode, now), rounds = listOf(listOf(save), emptyList()))
+        val calling = launch { parts.call.run() }
+        delay(1_000)
+        parts.call.type("It's a Honda with 48,200 miles.")
+        delay(2_000)
+        calling.cancel()
+        val recorded = parts.call.logged().map { it.line }
+        assertTrue("""tool_args name=save_car_details args={"make":"Honda","odometer_miles":"48200"}""" in recorded, recorded.joinToString("\n"))
+        assertTrue(recorded.none { it.startsWith("tool_args") && "given" in it }, recorded.joinToString("\n"))
+        assertTrue(parts.log.any { it == "tool_args name=save_car_details args=make:given,odometer_miles:given" }, parts.log.joinToString("\n"))
+    }
 }

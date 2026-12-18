@@ -27,7 +27,7 @@ class CurrentCallTest {
         noGuestReads,
         NoKnowledge,
         rememberNothing,
-        VoiceLog {},
+        CallLog(VoiceLog {}),
         { TimeZone.UTC },
     )
 

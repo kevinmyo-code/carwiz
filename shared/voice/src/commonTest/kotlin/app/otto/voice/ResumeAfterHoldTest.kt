@@ -39,7 +39,7 @@ class ResumeAfterHoldTest {
             noGuestReads,
             FakeVehicleKnowledge(),
             FakeMemory(),
-            VoiceLog { log += it },
+            CallLog(VoiceLog { log += it }),
             { TimeZone.UTC },
             scope.testScheduler.timeSource,
         )

@@ -34,19 +34,19 @@ internal class PhoneDirectVoice(private val http: FoundationHttp, private val ke
     private val vertex = VertexRoute { keys.vertex().let { VertexToken(it.token, it.project, it.region) } }
     private val bedrock = BedrockKeys { keys.bedrock().let { BedrockKey(it.key, it.region) } }
 
-    fun vendors(brain: DirectBrain, talk: TalkLedger, calls: CoroutineScope): VoiceVendors {
-        log.write("voice vendors stt=${InkWire.MODEL} model=${modelOf(brain)} model_route=${brain.saved} tts=${SonicWire.MODEL} route=direct fixed_clips=sonic")
-        val speechToText = CartesiaSpeechToText(FoundationCartesiaSockets(http, CartesiaWire.SPEECH_TO_TEXT, log), cartesia, calls, log)
-        val textToSpeech = CartesiaTextToSpeech(FoundationCartesiaSockets(http, CartesiaWire.TEXT_TO_SPEECH, log), cartesia, log)
-        return VoiceVendors(speechToText, model(brain), textToSpeech, LoudnessVoiceActivity(), MissingTurnEndModel, NoConsultant, NoFeedbackBox, talk, ClipSet.Sonic)
+    fun vendors(brain: DirectBrain, talk: TalkLedger, calls: CoroutineScope, callLog: VoiceLog): VoiceVendors {
+        callLog.write("voice vendors stt=${InkWire.MODEL} model=${modelOf(brain)} model_route=${brain.saved} tts=${SonicWire.MODEL} route=direct fixed_clips=sonic")
+        val speechToText = CartesiaSpeechToText(FoundationCartesiaSockets(http, CartesiaWire.SPEECH_TO_TEXT, callLog), cartesia, calls, callLog)
+        val textToSpeech = CartesiaTextToSpeech(FoundationCartesiaSockets(http, CartesiaWire.TEXT_TO_SPEECH, callLog), cartesia, callLog)
+        return VoiceVendors(speechToText, model(brain, callLog), textToSpeech, LoudnessVoiceActivity(), MissingTurnEndModel, NoConsultant, NoFeedbackBox, talk, ClipSet.Sonic)
     }
 
     fun preconnect(brain: DirectBrain): SpeechPreconnect = SpeechPreconnect {
-        model(brain).warmUp()
+        model(brain, log).warmUp()
         Preconnect.Warmed
     }
 
-    private fun model(brain: DirectBrain): LanguageModel = when (brain) {
+    private fun model(brain: DirectBrain, log: VoiceLog): LanguageModel = when (brain) {
         DirectBrain.GeminiOnVertex -> GeminiLanguageModel(FoundationGeminiStream(http, vertex, log))
         DirectBrain.GemmaOnBedrock -> BedrockLanguageModel(FoundationChatStream(http), bedrock, TimeSource.Monotonic, log)
     }
