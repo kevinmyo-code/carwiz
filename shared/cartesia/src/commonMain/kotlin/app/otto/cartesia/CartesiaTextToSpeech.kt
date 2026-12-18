@@ -36,8 +36,12 @@ class CartesiaTextToSpeech(private val sockets: CartesiaSockets, private val tok
         val (context, replies) = socket.open()
         coroutineScope {
             val writing = launch {
-                pieces.collect { socket.write(context, it, tone, more = true) }
-                socket.write(context, "", tone, more = false)
+                var first = true
+                pieces.collect {
+                    socket.write(context, it, tone, more = true, first = first)
+                    first = false
+                }
+                socket.write(context, "", tone, more = false, first = first)
             }
             try {
                 audioOf(socket, context, replies)

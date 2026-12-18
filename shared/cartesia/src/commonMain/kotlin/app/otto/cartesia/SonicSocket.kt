@@ -39,8 +39,8 @@ class SonicSocket(sockets: CartesiaSockets, token: String, private val log: Voic
         context to replies
     }
 
-    fun write(context: String, piece: String, tone: Tone, more: Boolean) = synchronized(lock) {
-        send(context) { SonicWire.written(context, piece, tone, more) }
+    fun write(context: String, piece: String, tone: Tone, more: Boolean, first: Boolean) = synchronized(lock) {
+        send(context) { SonicWire.written(context, piece, tone, more, first) }
     }
 
     private fun send(context: String, request: () -> String) {

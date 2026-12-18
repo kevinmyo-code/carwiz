@@ -77,20 +77,28 @@ class EndOfTurnPolicyTest {
     }
 
     @Test
-    fun theEarlyBarIsInclusiveAt095And094KeepsThe500MsRule() {
-        assertEquals(TurnEndReason.Early, assertIs<Action.EndActivity>(firstVerdict(said(), 352, 0.95f).single()).reason)
+    fun theEarlyBarIsInclusiveAt095And094KeepsTheFinishedRule() {
+        assertEquals(TurnEndReason.Early, assertIs<Action.EndActivity>(firstVerdict(said(), 256, 0.95f).single()).reason)
         val under = said()
-        assertTrue(firstVerdict(under, 352, 0.94f).isEmpty())
+        assertTrue(firstVerdict(under, 256, 0.94f).isEmpty())
         val end = ended(under, 400)
         assertEquals(TurnEndReason.Finished, end.reason)
-        assertEquals(512, end.silenceMs)
+        assertEquals(352, end.silenceMs)
     }
 
     @Test
-    fun aDoneLandingBetween500MsAndTheBaseEndsOnTheVerdict() {
-        val end = assertIs<Action.EndActivity>(firstVerdict(said(), 544, 0.9f).single())
+    fun anUnclearDoneWaitsPastThePauseMarkAndEndsAt352Ms() {
+        val policy = said()
+        assertTrue(firstVerdict(policy, 224, 0.6f).isEmpty())
+        val got = silence(policy, 400)
+        assertEquals(listOf(Action.Paused(320), Action.EndActivity(TurnEndReason.Finished, 352)), got)
+    }
+
+    @Test
+    fun aDoneLandingBetweenTheFinishedMarkAndTheBaseEndsOnTheVerdict() {
+        val end = assertIs<Action.EndActivity>(firstVerdict(said(), 384, 0.9f).single())
         assertEquals(TurnEndReason.Finished, end.reason)
-        assertEquals(544, end.silenceMs)
+        assertEquals(384, end.silenceMs)
     }
 
     @Test
@@ -101,7 +109,7 @@ class EndOfTurnPolicyTest {
         assertTrue(policy.onCheckResult(again.checkId, 0.99f).isEmpty())
         val end = ended(policy, 400)
         assertEquals(TurnEndReason.Finished, end.reason)
-        assertEquals(512, end.silenceMs)
+        assertEquals(352, end.silenceMs)
     }
 
     @Test
@@ -255,9 +263,9 @@ class EndOfTurnPolicyTest {
     }
 
     @Test
-    fun aScoreOf080WaitsForThe500MsRuleWhenTheWordsReadUnfinished() {
+    fun aScoreOf080WaitsForTheFinishedRuleWhenTheWordsReadUnfinished() {
         val policy = said(wordsFinished = false)
-        assertTrue(firstVerdict(policy, 352, 0.85f).isEmpty())
+        assertTrue(firstVerdict(policy, 288, 0.85f).isEmpty())
         assertEquals(TurnEndReason.Finished, ended(policy, 400).reason)
     }
 
@@ -271,7 +279,7 @@ class EndOfTurnPolicyTest {
     @Test
     fun aScoreUnder080NeverEndsEarlyWhateverTheWords() {
         val policy = said(wordsFinished = true)
-        assertTrue(firstVerdict(policy, 352, 0.79f).isEmpty())
+        assertTrue(firstVerdict(policy, 288, 0.79f).isEmpty())
         assertEquals(TurnEndReason.Finished, ended(policy, 400).reason)
     }
 }

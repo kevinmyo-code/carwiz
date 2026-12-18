@@ -28,15 +28,27 @@ class ReplySentencesTest {
     }
 
     @Test
-    fun theFirstSentenceIsWrittenWordByWordAndTheRestComeWhole() = runTest {
+    fun theFirstSentenceIsWrittenInWholeWordsAndTheRestComeWhole() = runTest {
         val got = sentences(replyOf("Your car ", "has one ", "code. It is ", "P0420."))
-        assertEquals(listOf(Got.Written(listOf("Your car ", "has one ", "code."), Tone.Advisor), Got.Whole("It is P0420.", Tone.Advisor)), got)
+        assertEquals(listOf(Got.Written(listOf("Your car has one ", "code."), Tone.Advisor), Got.Whole("It is P0420.", Tone.Advisor)), got)
+    }
+
+    @Test
+    fun theFirstPieceWaitsForFourWordsAndLaterPiecesGoAsTheyCome() = runTest {
+        val got = sentences(replyOf("Your ", "car ", "has ", "one ", "code ", "stored now."))
+        assertEquals(listOf(Got.Written(listOf("Your car has one ", "code ", "stored ", "now."), Tone.Advisor)), got)
+    }
+
+    @Test
+    fun aShortFirstPhraseThatEndsInAMarkGoesAtOnce() = runTest {
+        val got = sentences(replyOf("Okay, ", "your ", "car ", "has one code."))
+        assertEquals(listOf(Got.Written(listOf("Okay, ", "your ", "car ", "has one ", "code."), Tone.Advisor)), got)
     }
 
     @Test
     fun aPartWordWaitsForTheRestOfTheWord() = runTest {
         val got = sentences(replyOf("Your ca", "r has one code."))
-        assertEquals(listOf(Got.Written(listOf("Your ", "car has one ", "code."), Tone.Advisor)), got)
+        assertEquals(listOf(Got.Written(listOf("Your car has one ", "code."), Tone.Advisor)), got)
     }
 
     @Test
