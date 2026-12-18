@@ -75,7 +75,8 @@ internal object BriefSections {
             "barely, or that the code set on a cold engine at idle."
 
     private val CODE_PLAYBOOK =
-        "For a trouble code, call ${OttoTool.CodePlaybook.toolName} for the app's checked causes, fix, cost, and guided test."
+        "When the user asks what a trouble code means, what causes it, or how to fix it, call ${OttoTool.CodePlaybook.toolName} " +
+            "for the app's checked causes, fix, cost, and guided test."
 
     private const val NO_LIVE_DATA = "If the live values say live data is not available, say so in a few words and work from the codes."
 

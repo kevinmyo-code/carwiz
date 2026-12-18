@@ -89,7 +89,7 @@ class BriefByStateTest {
     fun theCodePlaybookRuleGoesOutInEveryState() {
         everyState().forEach { (car, adapter) ->
             assertTrue(
-                "For a trouble code, call code_playbook for the app's checked causes, fix, cost, and guided test." in text(car, adapter),
+                "how to fix it, call code_playbook" in text(car, adapter),
                 "$car $adapter",
             )
         }
