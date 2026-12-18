@@ -23,6 +23,9 @@ struct CarScreen: View {
                     VStack(alignment: .leading, spacing: OttoSpace.apart) {
                         CarStatusBlock(facts: CarFacts(car: car))
                             .accessibilityElement(children: .combine)
+                        if !car.missing.isEmpty {
+                            MissingDetailsMarker(missing: car.missing)
+                        }
                         CodesSection(codes: car.codes)
                         if !car.history.isEmpty {
                             HistorySection(history: car.history)
