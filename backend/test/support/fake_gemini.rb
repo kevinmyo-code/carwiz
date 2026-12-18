@@ -34,6 +34,8 @@ class FakeGemini
 
   def reply(&script) = @replies << script
 
+  def connections = @clients.size
+
   def refuse_live(status) = @live_refusal = status
 
   def live_send(text) = @lock.synchronize { @live.text(text) }
