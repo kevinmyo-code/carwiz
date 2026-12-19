@@ -51,6 +51,7 @@ class MaintenanceSectionTest {
                 onBack = {},
                 onSwitch = {},
                 onRename = {},
+                onLog = {},
                 onCall = {},
             )
         }
@@ -85,7 +86,7 @@ class MaintenanceSectionTest {
     @Test
     fun anEntryInTheUsersOwnWordsIsListedByThoseWords() {
         val belt = ServiceEntry(checkNotNull(ServiceWork.Described.of("Replaced the serpentine belt")), DoneWhen.On(LocalDate.parse("2026-11-02")), Miles(63_000), EntrySource.App)
-        compose.setContent { OttoTheme { MaintenanceSection(listOf(LogbookRow.Service(belt)), emptyList(), Units.UsCustomary) } }
+        compose.setContent { OttoTheme { MaintenanceSection(listOf(LogbookRow.Service(belt)), emptyList(), Units.UsCustomary, onAdd = {}) } }
         compose.onNodeWithText("Replaced the serpentine belt").assertExists()
         compose.onNodeWithText("63,000 mi").assertExists()
     }
@@ -136,7 +137,7 @@ class MaintenanceSectionTest {
             ServiceDue.DueSoon(ServiceItem.TireRotation, milesLeft = null, daysLeft = 13),
             ServiceDue.NotDue(ServiceItem.BrakePads, Miles(15_000), daysLeft = 365),
         )
-        compose.setContent { OttoTheme { MaintenanceSection(listOf(LogbookRow.Service(oil)), due, Units.UsCustomary) } }
+        compose.setContent { OttoTheme { MaintenanceSection(listOf(LogbookRow.Service(oil)), due, Units.UsCustomary, onAdd = {}) } }
         compose.onNodeWithText("Overdue by about 200 mi and 48 days").assertExists()
         compose.onNodeWithText("Overdue").assertExists()
         compose.onNodeWithText("Due in about 13 days").assertExists()
@@ -148,7 +149,7 @@ class MaintenanceSectionTest {
 
     @Test
     fun anItemWithNoHistoryGetsNoDueLine() {
-        compose.setContent { OttoTheme { MaintenanceSection(emptyList(), ServiceItem.entries.map(ServiceDue::NoHistory), Units.UsCustomary) } }
+        compose.setContent { OttoTheme { MaintenanceSection(emptyList(), ServiceItem.entries.map(ServiceDue::NoHistory), Units.UsCustomary, onAdd = {}) } }
         compose.onNodeWithText("Oil change").assertDoesNotExist()
     }
 
