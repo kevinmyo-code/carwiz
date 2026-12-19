@@ -45,6 +45,8 @@ private fun askAgainAfter(detail: CriticalDetail): Duration = when (detail) {
 
 private fun odometerGap(newest: OdometerReading?, now: Instant): CriticalGap? = when {
     newest == null -> CriticalGap.Missing(CriticalDetail.Odometer)
-    now - newest.at > ODOMETER_MAX_AGE -> CriticalGap.StaleOdometer(newest)
+    newest.isOld(now) -> CriticalGap.StaleOdometer(newest)
     else -> null
 }
+
+fun OdometerReading.isOld(now: Instant): Boolean = now - at > ODOMETER_MAX_AGE

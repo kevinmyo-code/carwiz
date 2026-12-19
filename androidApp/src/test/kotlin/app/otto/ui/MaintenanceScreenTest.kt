@@ -15,6 +15,10 @@ import app.otto.garage.MaintenanceLog
 import app.otto.garage.SavedCar
 import app.otto.model.DoneWhen
 import app.otto.model.EntrySource
+import app.otto.model.Miles
+import app.otto.model.OdometerReading
+import app.otto.model.OdometerReadings
+import app.otto.model.OdometerSource
 import app.otto.model.ServiceEntry
 import app.otto.model.ServiceItem
 import app.otto.model.ServiceWork
@@ -23,6 +27,7 @@ import app.otto.theme.OttoTheme
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.time.Clock
+import kotlin.time.Duration.Companion.days
 import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.minus
@@ -47,6 +52,7 @@ class MaintenanceScreenTest {
                 car = car,
                 units = Units.UsCustomary,
                 onLog = { taps += "log ${(it.work as ServiceWork.Described).text} at ${it.mileage?.value}" },
+                onOdometer = { taps += "odometer ${it.value}" },
                 onOpenLogbook = { taps += "logbook" },
                 onOpenIntervals = { taps += "intervals" },
                 onBack = { taps += "back" },
@@ -68,7 +74,7 @@ class MaintenanceScreenTest {
         compose.onNodeWithText("GTI").assertExists()
         compose.onNodeWithText("No records yet").assertExists()
         compose.onNodeWithText("Next:", substring = true).assertDoesNotExist()
-        compose.onNodeWithText("Not known yet. Otto reads it at the next scan, or tell Otto on a call.").assertExists()
+        compose.onNodeWithText("Not known yet. Otto reads it at the next scan, or you can add it here.").assertExists()
         find("Brake pad check")
         assertEquals(3, compose.onAllNodesWithText("No record yet").fetchSemanticsNodes().size)
         find("No entries yet")
@@ -115,6 +121,37 @@ class MaintenanceScreenTest {
         show(car("GTI").drivenTo(93_342))
         compose.onNodeWithText("93,342 mi").assertExists()
         compose.onNodeWithText("From the car, ", substring = true).assertExists()
+    }
+
+    @Test
+    fun anOdometerTypedByHandIsSavedInMiles() {
+        show(car("GTI"))
+        compose.onNodeWithText("Add the odometer").performClick()
+        compose.onNodeWithText("What does the odometer show?").assertExists()
+        compose.onNodeWithText("Save").assertIsNotEnabled()
+        compose.onNode(hasSetTextAction() and hasText("Odometer")).performTextReplacement("61,250")
+        compose.onNodeWithText("Save").performClick()
+        assertEquals(listOf("odometer 61250"), taps)
+    }
+
+    @Test
+    fun aReadingFarBelowTheLastOneWarnsButStillSaves() {
+        show(car("GTI").drivenTo(93_342))
+        compose.onNodeWithText("Update").performClick()
+        compose.onNodeWithText("Last reading: 93,342 mi, from the car").assertExists()
+        compose.onNode(hasSetTextAction() and hasText("Odometer")).performTextReplacement("9334")
+        compose.onNodeWithText("That is far below the last reading. Check it, then save.").assertExists()
+        compose.onNodeWithText("Save").performClick()
+        assertEquals(listOf("odometer 9334"), taps)
+    }
+
+    @Test
+    fun anOldReadingAsksWhetherItIsStillRight() {
+        val old = OdometerReading(Miles(93_342), Clock.System.now() - 40.days, OdometerSource.Told)
+        show(car("GTI").copy(odometers = OdometerReadings.of(old)))
+        compose.onNodeWithText("Is 93,342 mi still right?").assertExists()
+        compose.onNodeWithText("Update").performClick()
+        compose.onNodeWithText("What does the odometer show?").assertExists()
     }
 
     @Test

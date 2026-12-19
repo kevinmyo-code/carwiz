@@ -3,7 +3,16 @@ import Foundation
 enum MaintenanceWords {
     static let carEmpty = "No entries yet. Tell Otto on a call when a service is done, and it lands here."
     static let logbookEmpty = "No entries yet. Add one here, or tell Otto on a call when a service is done."
-    static let odometerUnknown = "Not known yet. Otto reads it at the next scan, or tell Otto on a call."
+    static let odometerUnknown = "Not known yet. Otto reads it at the next scan, or you can add it here."
+    static let odometerAdd = "Add the odometer"
+    static let odometerUpdate = "Update"
+    static let odometerSheetTitle = "What does the odometer show?"
+    static let odometerSheetWhy = "Otto counts the distance since each service to work out what is due."
+    static let odometerWrong = "Type the reading as a whole number."
+    static let odometerFarBelow = "That is far below the last reading. Check it, then save."
+    static let odometerFarAbove = "That is more than the car could drive since the last reading. Check it, then save."
+    static let odometerNotNow = "Not now"
+    static let odometerSaved = "Odometer saved"
     static let noRecord = "No record yet"
     static let milesNotKnown = "Not known yet. Needs the service mileage and the odometer."
     static let addEntry = "Add a logbook entry"
@@ -45,6 +54,14 @@ enum MaintenanceWords {
     static func odometerRow(_ odometer: AboutCar.Odometer?) -> String {
         guard let odometer else { return "Odometer not known yet" }
         return "\(AboutCarWords.odometer(odometer)), \(odometer.fromCar ? "from the car" : "you told Otto")"
+    }
+
+    static func odometerOld(_ odometer: AboutCar.Odometer) -> String {
+        "Is \(AboutCarWords.odometer(odometer)) still right?"
+    }
+
+    static func odometerLast(_ odometer: AboutCar.Odometer) -> String {
+        "Last reading: \(odometerRow(odometer))"
     }
 
     static func odometerSource(_ odometer: AboutCar.Odometer) -> String {

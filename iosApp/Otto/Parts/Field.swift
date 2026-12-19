@@ -9,6 +9,7 @@ struct Field: View {
     var unit: String?
     var help: String?
     var wrong: String?
+    var face: OttoType = .lead
     @FocusState private var focused: Bool
 
     var body: some View {
@@ -21,6 +22,7 @@ struct Field: View {
                     .keyboardType(keyboard)
                     .autocorrectionDisabled()
                     .focused($focused)
+                    .font(face.face)
                     .accessibilityLabel(label)
                 if let unit {
                     OttoText(unit, .heading, color: OttoColors.muted)

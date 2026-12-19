@@ -5,6 +5,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
 import app.otto.garage.SavedCar
 import app.otto.garage.ServiceInterval
+import app.otto.model.Miles
 import app.otto.model.ServiceEntry
 import app.otto.model.ServiceItem
 import app.otto.model.Units
@@ -14,6 +15,7 @@ class LogbookActions(
     val onEdit: (Int, ServiceEntry) -> Unit,
     val onDelete: (Int) -> Unit,
     val onIntervals: (Map<ServiceItem, ServiceInterval>) -> Unit,
+    val onOdometer: (Miles) -> Unit,
 )
 
 @Composable
@@ -24,6 +26,7 @@ fun CarPageRoute(page: Route.CarPage, car: SavedCar, units: Units, actions: Logb
             car,
             units,
             actions.onLog,
+            actions.onOdometer,
             onOpenLogbook = { onGo(Route.Logbook(car.id)) },
             onOpenIntervals = { onGo(Route.ServiceIntervals(car.id)) },
             onBack = back,

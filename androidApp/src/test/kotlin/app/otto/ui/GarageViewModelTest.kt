@@ -19,6 +19,7 @@ import app.otto.model.CarId
 import app.otto.model.DoneWhen
 import app.otto.model.EntrySource
 import app.otto.model.Miles
+import app.otto.model.OdometerSource
 import app.otto.model.ServiceEntry
 import app.otto.model.ServiceWork
 import app.otto.model.Units
@@ -171,6 +172,17 @@ class GarageViewModelTest {
         runCurrent()
         assertEquals(listOf(belt), saved.garage.value?.car(gti)?.maintenance?.entries)
         assertEquals(LogbookChange.Deleted, viewModel.logbookNotice.value?.change)
+    }
+
+    @Test
+    fun aTypedOdometerBecomesTheCarsToldReadingThenSaysOdometerSaved() = runTest(main) {
+        val viewModel = viewModelWithTheGti()
+        viewModel.saveOdometer(gti, Miles(61_250))
+        runCurrent()
+        val current = assertNotNull(saved.garage.value?.car(gti)?.odometers?.current)
+        assertEquals(Miles(61_250), current.miles)
+        assertEquals(OdometerSource.Told, current.source)
+        assertEquals(LogbookChange.OdometerSaved, viewModel.logbookNotice.value?.change)
     }
 
     @Test
