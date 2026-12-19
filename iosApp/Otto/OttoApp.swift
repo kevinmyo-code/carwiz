@@ -65,6 +65,7 @@ struct RootView: View {
     @EnvironmentObject private var pastCalls: PastCallsModel
     @EnvironmentObject private var homeWarmUp: HomeWarmUpModel
     @EnvironmentObject private var helpImprove: HelpImproveModel
+    @EnvironmentObject private var voiceEngine: VoiceEngineModel
     @State private var screen = AppScreen.home
     @State private var callChatOpen = false
     @AppStorage(Appearance.storageKey) private var appearanceKey = Appearance.light.rawValue
