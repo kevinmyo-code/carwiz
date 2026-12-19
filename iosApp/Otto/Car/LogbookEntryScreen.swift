@@ -27,11 +27,12 @@ struct LogbookEntryScreen: View {
                 ScreenTitle(CarLogWords.work(entry.work), line: car.name)
                 ScrollView {
                     VStack(alignment: .leading, spacing: OttoSpace.apart) {
-                        HStack(alignment: .top, spacing: OttoSpace.apart) {
-                            Tile(label: "Date", value: CarLogWords.done(entry.done), valueType: .subtitle, line: nil)
-                            if let distance = entry.distance {
-                                Tile(label: "Mileage", value: CarLogWords.distance(distance, entry.symbol), valueType: .subtitle, line: nil)
-                            }
+                        tiles
+                        if let doneBy = entry.details.doneBy {
+                            detail(LogbookWords.doneBy, doneBy)
+                        }
+                        if let note = entry.details.note {
+                            detail(LogbookWords.note, note)
                         }
                         OttoText(MaintenanceWords.added(onCall: stored.addedOnCall), .small, color: OttoColors.muted)
                             .padding(.horizontal, OttoSpace.section - OttoSpace.edge)
@@ -49,6 +50,32 @@ struct LogbookEntryScreen: View {
         .background(OttoColors.page.ignoresSafeArea())
         .onAppear {
             asking = startsAsking
+        }
+    }
+
+    private var tiles: some View {
+        let maybe: [(String, String)?] = [
+            ("Date", CarLogWords.done(entry.done)),
+            entry.distance.map { ("Mileage", CarLogWords.distance($0, entry.symbol)) },
+            entry.details.costCents.map { (LogbookWords.costLabel, LogbookWords.cost($0)) },
+        ]
+        let shown = maybe.compactMap { $0 }
+        let rows = stride(from: 0, to: shown.count, by: 2).map { Array(shown[$0..<min($0 + 2, shown.count)]) }
+        return VStack(spacing: OttoSpace.apart) {
+            ForEach(Array(rows.enumerated()), id: \.offset) { _, row in
+                HStack(alignment: .top, spacing: OttoSpace.apart) {
+                    ForEach(Array(row.enumerated()), id: \.offset) { _, tile in
+                        Tile(label: tile.0, value: tile.1, valueType: .subtitle, line: nil)
+                    }
+                }
+            }
+        }
+    }
+
+    private func detail(_ head: String, _ text: String) -> some View {
+        Block(head: head) {
+            OttoText(text, .body)
+                .fixedSize(horizontal: false, vertical: true)
         }
     }
 
@@ -85,6 +112,13 @@ struct LogbookEntryScreen: View {
     }
 
     private var editStart: LogbookEntry {
-        LogbookEntry(day: entry.done.day, work: CarLogWords.work(entry.work), mileage: entry.distance.map { String($0) } ?? "")
+        LogbookEntry(
+            day: entry.done.day,
+            work: CarLogWords.work(entry.work),
+            mileage: entry.distance.map { String($0) } ?? "",
+            cost: entry.details.costCents.map(LogbookWords.costField) ?? "",
+            doneBy: entry.details.doneBy ?? "",
+            note: entry.details.note ?? ""
+        )
     }
 }

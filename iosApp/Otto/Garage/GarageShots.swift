@@ -6,7 +6,7 @@ enum GarageShot {
     case home(GarageShown)
     case car(GarageShown.Car)
     case maintenance(GarageShown.Car)
-    case logbook(GarageShown.Car)
+    case logbook(GarageShown.Car, adding: Bool)
     case logbookEntry(GarageShown.Car, LogbookEntryScreen.Asking)
     case freezeFrame(CarCodes.Row, CodeFrame.Trend?)
     case adapter(GarageShown)
@@ -34,8 +34,9 @@ enum GarageShot {
         "carnew": .car(cars[1]),
         "maintenance": .maintenance(cars[0]),
         "maintenancenone": .maintenance(cars[1]),
-        "logbook": .logbook(cars[0]),
-        "logbooknone": .logbook(cars[1]),
+        "logbook": .logbook(cars[0], adding: false),
+        "logbooknone": .logbook(cars[1], adding: false),
+        "logbook-add": .logbook(cars[0], adding: true),
         "logbook-entry": .logbookEntry(cars[0], .nothing),
         "edit-entry": .logbookEntry(cars[0], .edit),
         "delete-entry": .logbookEntry(cars[0], .delete),
@@ -62,12 +63,35 @@ enum GarageShot {
 
     private static let oilDue = DueService(item: "OilChange", state: .dueSoon, distance: 400, symbol: "mi", days: 23, months: nil)
 
+    private static let belt = LoggedService(
+        id: 0,
+        work: .described("Replaced the serpentine belt"),
+        done: .on(DateComponents(year: 2026, month: 11, day: 9)),
+        distance: 92_870,
+        symbol: "mi",
+        stored: LoggedService.Stored(at: 2, addedOnCall: false, source: nil),
+        details: LoggedService.Details(costCents: 14_800, doneBy: "Midas on Main St", note: "Gates belt. The old one was cracked.")
+    )
+
+    private static let tires = LoggedService(id: 1, work: .listed("TireRotation"), done: .on(DateComponents(year: 2026, month: 7, day: 6)), distance: 89_400, symbol: "mi", stored: LoggedService.Stored(at: 1, addedOnCall: false, source: nil), details: LoggedService.Details(costCents: 4_000))
+
+    private static let oil = LoggedService(id: 2, work: .listed("OilChange"), done: .on(DateComponents(year: 2026, month: 5, day: 20)), distance: 88_120, symbol: "mi", stored: LoggedService.Stored(at: 0, addedOnCall: true, source: nil), details: LoggedService.Details(costCents: 6_200))
+
+    private static func day(_ month: Int, _ day: Int) -> Date {
+        Calendar.current.date(from: DateComponents(year: 2026, month: month, day: day, hour: 12)) ?? scanned
+    }
+
+    private static let catalyst = Logbook.Line.codes(Logbook.CodeRow(at: day(12, 14), codes: ["P0420", "P0171"], distance: 93_010))
+    private static let misfireCleared = Logbook.Line.clear(Logbook.CodeRow(at: day(10, 2), codes: ["P0300"], distance: 92_150), end: .cleared)
+    private static let misfire = Logbook.Line.codes(Logbook.CodeRow(at: day(9, 28), codes: ["P0300"], distance: 92_140))
+
     private static let dailyMaintenance = Maintenance(
-        log: [
-            LoggedService(id: 0, work: .described("Replaced the serpentine belt"), done: .on(DateComponents(year: 2026, month: 12, day: 2)), distance: 148_020, symbol: "mi", stored: LoggedService.Stored(at: 1, addedOnCall: false, source: nil)),
-            LoggedService(id: 1, work: .listed("CodesCleared"), done: .on(DateComponents(year: 2026, month: 11, day: 20)), distance: nil, symbol: "mi"),
-            LoggedService(id: 2, work: .listed("OilChange"), done: .on(DateComponents(year: 2026, month: 7, day: 2)), distance: 143_600, symbol: "mi", stored: LoggedService.Stored(at: 0, addedOnCall: true, source: nil)),
-        ],
+        log: [belt, tires, oil],
+        logbook: Logbook(
+            all: Logbook.Table(lines: [catalyst, .service(belt), misfireCleared, misfire, .service(tires), .service(oil)], showsCost: true),
+            service: Logbook.Table(lines: [.service(belt), .service(tires), .service(oil)], showsCost: true),
+            codes: Logbook.Table(lines: [catalyst, misfireCleared, misfire], showsCost: false)
+        ),
         due: [oilDue, DueService(item: "TireRotation", state: .notDue, distance: 2_100, symbol: "mi", days: nil, months: 3)],
         noRecord: ["BrakePads"],
         summary: .logged(overdue: 0, dueSoon: 1, next: oilDue)
@@ -175,8 +199,8 @@ struct GarageShotView: View {
             CarScreen(car: car, scan: .idle, scanActions: actions, callLive: false, onRename: { _ in }, onMaintenance: {}, onPhoto: { _ in }, onRemovePhoto: {}, onCall: {}, onLiveData: {}, onSwitch: {}, onDriveHistory: {}, onOpenCode: { _ in }, onBack: {})
         case let .maintenance(car):
             MaintenanceScreen(car: car, distanceSymbol: "mi", wrongLogbookFields: { _ in [] }, onLog: { _ in }, onLogbook: {}, onBack: {})
-        case let .logbook(car):
-            LogbookScreen(car: car, distanceSymbol: "mi", wrongLogbookFields: { _ in [] }, onLog: { _ in }, onOpen: { _ in }, onBack: {})
+        case let .logbook(car, adding):
+            LogbookScreen(car: car, distanceSymbol: "mi", wrongLogbookFields: { _ in [] }, onLog: { _ in }, onOpen: { _ in }, onBack: {}, startsAdding: adding)
         case let .logbookEntry(car, asking):
             if let entry = car.maintenance.log.first, let stored = entry.stored {
                 LogbookEntryScreen(car: car, entry: entry, stored: stored, distanceSymbol: "mi", wrongFields: { _, _ in [] }, onEdit: { _, _ in }, onDelete: {}, onBack: {}, startsAsking: asking)

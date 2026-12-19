@@ -1,9 +1,13 @@
 package app.otto.garage
 
 import app.otto.model.CarId
+import app.otto.model.DoneBy
 import app.otto.model.DoneWhen
+import app.otto.model.EntryDetails
+import app.otto.model.EntryNote
 import app.otto.model.EntrySource
 import app.otto.model.Miles
+import app.otto.model.Money
 import app.otto.model.ServiceEntry
 import app.otto.model.ServiceItem
 import app.otto.model.ServiceWork
@@ -61,6 +65,21 @@ class MaintenanceStoreTest {
         val garage = Garage().add(civic, "Civic").logService(civic, belt)
         store.save(garage)
         assertEquals(LoadedGarage(garage, problems = emptyList()), GarageStore(file, kept).load())
+    }
+
+    @Test
+    fun anEntrysCostWhoDidItAndNoteComeBackAfterARestart() = runTest {
+        val details = EntryDetails(Money.ofCents(14_850), DoneBy.of("Midas"), EntryNote.of("Gates belt, kept the old one"))
+        val belt = ServiceEntry(checkNotNull(ServiceWork.Described.of("New belt")), DoneWhen.On(LocalDate(2026, 11, 2)), null, EntrySource.App, details)
+        val garage = Garage().add(civic, "Civic").logService(civic, belt)
+        store.save(garage)
+        assertEquals(LoadedGarage(garage, problems = emptyList()), GarageStore(file, kept).load())
+    }
+
+    @Test
+    fun anEntryWithANegativeCostIsNamedAsAProblem() = runTest {
+        file.text = """{"cars":[{"id":"a","name":"Civic","maintenance":{"entries":[{"description":"New belt","doneOn":"2026-09-01","source":"App","cost":-5}]}}]}"""
+        assertEquals(1, store.load().problems.size)
     }
 
     @Test

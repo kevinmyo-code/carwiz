@@ -1,8 +1,12 @@
 package app.otto.garage
 
+import app.otto.model.DoneBy
 import app.otto.model.DoneWhen
+import app.otto.model.EntryDetails
+import app.otto.model.EntryNote
 import app.otto.model.EntrySource
 import app.otto.model.Miles
+import app.otto.model.Money
 import app.otto.model.ServiceEntry
 import app.otto.model.ServiceItem
 import app.otto.model.ServiceWork
@@ -44,6 +48,9 @@ internal data class ServiceEntryRecord(
     val monthsAgo: Int? = null,
     val toldAt: Long? = null,
     val miles: Int? = null,
+    val cost: Long? = null,
+    val doneBy: String? = null,
+    val note: String? = null,
 ) {
     fun entry(): ServiceEntry? {
         val done = when {
@@ -52,8 +59,14 @@ internal data class ServiceEntryRecord(
             else -> return null
         }
         val from = EntrySource.entries.firstOrNull { it.name == source } ?: return null
-        return ServiceEntry(work() ?: return null, done, miles?.let(::Miles), from)
+        return ServiceEntry(work() ?: return null, done, miles?.let(::Miles), from, details() ?: return null)
     }
+
+    private fun details(): EntryDetails? = EntryDetails(
+        cost = cost?.let { Money.ofCents(it) ?: return null },
+        doneBy = doneBy?.let { DoneBy.of(it) ?: return null },
+        note = note?.let { EntryNote.of(it) ?: return null },
+    )
 
     private fun work(): ServiceWork? = when {
         item != null && description == null -> itemNamed(item)?.let(ServiceWork::Listed)
@@ -73,6 +86,9 @@ internal data class ServiceEntryRecord(
                 monthsAgo = about?.monthsAgo,
                 toldAt = about?.toldAt?.toEpochMilliseconds(),
                 miles = entry.mileage?.value,
+                cost = entry.details.cost?.cents,
+                doneBy = entry.details.doneBy?.text,
+                note = entry.details.note?.text,
             )
         }
     }

@@ -219,6 +219,7 @@ One component needs a size that no token has. It is an override, not a token. Co
 | Where | Token | Override |
 | --- | --- | --- |
 | The code on a trouble code card | `code` | 40 sp on a 44 sp line |
+| The Miles, Cost, and code cells of the logbook table | `code` | 15 sp on a 22 sp line |
 
 ### Shape and stroke
 
@@ -899,21 +900,51 @@ The Car screen's Maintenance block lists up to three due rows, most urgent first
 - An "Upcoming service" block with a due row for every service item. An item with no entry has the due line "No record yet" in `muted` and no chip. Under the rows sits the tonal "Add a logbook entry".
 - A block with the list row "Logbook", its second line "N entries" or "No entries yet".
 
-**Logbook** shows these.
+**Logbook** reads like a paper logbook: one table, newest first. Kevin picked the ledger prototype. It shows these, top to bottom.
 
-- The title "Logbook", with the car's name.
-- The line "N entries, newest first", or "1 entry", in `small` and `muted`, and the tonal "Add a logbook entry". N counts service entries, not code clears, and the line is left out at zero.
-- A block with a row for each entry and each code clear, newest first, as the log rows of #154. An entry's row has a chevron and opens Logbook entry. A code clear's row has no chevron and opens nothing.
-- With no rows, the line "No entries yet. Add one here, or tell Otto on a call when a service is done."
+- The title "Logbook". Its line is the car's name, then " · " and "N entries" or "1 entry". N counts service entries, not code rows. With no entry the line is the car's name alone.
+- Filter chips All, Service, and Codes, 8 dp apart, each in a 48 dp target. The picked chip is `selected` and the others are neutral. Service shows service entries. Codes shows the code rows and the code clears. The chips are left out when the logbook is empty.
+- A list block holding the table. The head row has Date, Mileage, and Description in `label` and `muted`, with Mileage right-aligned. Kevin asked for these formal names on 2026-12-19. A Cost head, right-aligned, joins only when a shown entry has a cost. A 1.5 dp `ink` rule sits under the head, and 1 dp `quiet` rules split the rows.
+- A row for each entry, code row, and code clear. Date is 64 dp wide in `body` and `muted`: the month and day, or "About" and the month for an entry told as months ago. Miles is 72 dp wide and right-aligned, the number with no unit. What takes the rest and wraps. Cost, when shown, is the phone's currency format, with no cents for a whole amount. Miles and Cost use `code` at 15 sp on a 22 sp line.
+- A service row shows what was done in `strong`. The whole row is 48 dp high at least and opens Logbook entry. It has no chevron.
+- A code row shows the `alert` chip "Code", then the codes the scan found, in `code` at 15 sp. A clear row shows the neutral chip "Clear", then the cleared codes in `body`. A clear that came back adds "Some came back" in `small` and `muted`, and an unconfirmed clear adds "Not confirmed". Neither row opens anything or can be edited. When the codes do not fit beside the chip, they wrap under it.
+- When the table reaches a year before this one, each year opens with its number in `label`, 20 dp above it, and the date column leaves the year out. A logbook that sits within this year has no year heads. The prototype's year chip is left out.
+- Under the table, the solid "Add a logbook entry", then "Codes are written in by each scan. Tap an entry to open it." in `small` and `muted`.
+- With no rows, the line "No entries yet. Add one here, or tell Otto on a call when a service is done." in place of the table. A filter with no rows shows "No service entries yet." or "No codes yet. Each scan writes in the codes it finds."
+
+Each scan writes its codes in. A scan adds a code row when it found a code that the scan before it did not have, and the row lists only those new codes. A car's first scan with codes counts. A code that moves from pending to stored is not new. A scan that could not read a kind of code does not make the next scan write the same codes in again. The rows come from the saved scans, so nothing new is stored.
 
 **Logbook entry** shows these.
 
 - The title is what was done, with the car's name.
-- Two tiles, Date and Mileage, with the values in `subtitle`. With no mileage, the Mileage tile is left out.
+- Tiles for Date, Mileage, and Cost, two to a row, with the values in `subtitle`. A tile with no value is left out, so a lone tile takes the whole row.
+- A block headed "Who did it", and a block headed "Note", each with its words in `body`, when the entry has them.
 - The line "Added on a call" or "Added by you" in `small` and `muted`.
 - The tonal buttons "Edit entry" and "Delete entry".
 
-Edit entry opens the entry sheet with the label "Logbook", the title "Edit entry", the fields filled in, the mileage as plain digits, no date help line, and the solid "Save changes". A field the user leaves alone keeps its value, so an entry from a call keeps its item, its rough date, and its exact miles. Saving shows the toast "Entry saved".
+An entry can hold three optional details: the cost, who did the work, and a note. The cost is kept as whole cents in the phone's currency. It reads what the user types: a currency sign is dropped, and one or two digits after the last point or comma are cents, so "62.50", "62,50", and "$1,234" all read. Who did it holds up to 60 characters, and the note up to 500. The garage file stores the details as optional fields, so a file from before them still loads.
+
+The entry sheet, for a new entry and for Edit entry, has the Date, "What was done", and Mileage fields. "What was done" has the placeholder "Oil change, new belt". Under them a text button "More details" opens three more fields: Cost, "Who did it" with the placeholder "A shop, or me", and Note with the placeholder "Oil grade, parts, anything to remember". The fields show open when the entry being edited has any detail.
+
+Edit entry opens the entry sheet with the label "Logbook", the title "Edit entry", the fields filled in, the mileage as plain digits, the cost as a plain number, no date help line, and the solid "Save changes". A field the user leaves alone keeps its value, so an entry from a call keeps its item, its rough date, and its exact miles, and a cost keeps its cents. Saving shows the toast "Entry saved".
+
+The table words and the details are proposals that Kevin has not signed off.
+
+| Key | Text |
+| --- | --- |
+| `logbook_title_line` | "%1$s · %2$s", the car's name and the entry count |
+| `logbook_filter_all`, `logbook_filter_service`, `logbook_filter_codes` | "All", "Service", "Codes" |
+| `logbook_mileage_head`, `logbook_description`, `logbook_cost` | "Mileage", "Description", "Cost" |
+| `logbook_tag_code`, `logbook_tag_clear` | "Code", "Clear" |
+| `logbook_clear_came_back`, `logbook_clear_unconfirmed` | "Some came back", "Not confirmed" |
+| `logbook_hint` | "Codes are written in by each scan. Tap an entry to open it." |
+| `logbook_no_service`, `logbook_no_codes` | "No service entries yet.", "No codes yet. Each scan writes in the codes it finds." |
+| `logbook_more_details` | "More details" |
+| `logbook_done_by`, `logbook_done_by_hint` | "Who did it", "A shop, or me" |
+| `logbook_note`, `logbook_note_hint` | "Note", "Oil grade, parts, anything to remember" |
+| `logbook_cost_wrong` | "Type the cost as an amount, such as 62.50." |
+| `logbook_done_by_wrong`, `logbook_note_wrong` | "Keep it to 60 characters.", "Keep it to 500 characters." |
+| `logbook_work_hint` | "Oil change, new belt". It was "Oil change, new belt, who did the work". |
 
 Delete entry opens a sheet with the label "Logbook", the title "Delete this entry?", the line "Otto stops counting it when it works out what is due.", and the buttons "Keep it" and the solid "Delete". Delete returns to Logbook and shows the toast "Entry deleted".
 

@@ -40,6 +40,22 @@ enum class OttoTool(val toolName: String, val route: ToolRoute, val wait: ToolWa
             "when, and the mileage if they know it. Also note an item the user does not know or wants to skip.",
         ServiceArguments::parameters,
     ),
+    EditService(
+        "edit_service",
+        ToolRoute.Task(CarTask.EditService),
+        ToolWait.Inline,
+        "Change an entry in the car's maintenance log when the user corrects it: what was done, when, or the mileage. Send " +
+            "only what the user changed; the rest of the entry stays as it is.",
+        ServiceArguments::editParameters,
+    ),
+    DeleteService(
+        "delete_service",
+        ToolRoute.DeleteService,
+        ToolWait.Inline,
+        "Delete an entry from the car's maintenance log when the user asks you to. The first call deletes nothing: it gives " +
+            "the entry to read back and ask about. Call it again for the same entry only if the user says yes on their next turn.",
+        { listOf(ServiceArguments.entryParameter("delete")) },
+    ),
     ReadFreezeFrame(
         "read_freeze_frame",
         ToolRoute.Task(CarTask.ReadFreezeFrame),
@@ -179,6 +195,7 @@ enum class OttoTool(val toolName: String, val route: ToolRoute, val wait: ToolWa
                 )
                 CarTask.SaveCarDetails -> CarDetailsTool.save(call.arguments, book, car().knownDetails, units, now, zone)
                 CarTask.LogService -> LogServiceTool.log(call.arguments, maintenance, book, units, now, zone)
+                CarTask.EditService -> EditServiceTool.edit(call.arguments, car().ownSetup?.log, maintenance, units, now, zone)
                 CarTask.ReadFreezeFrame -> FreezeFrameReport.answer(readings.freezeFrame())
                 CarTask.ReadMonitorTests -> ToolAnswer.Told(MonitorTestsReport.of(readings.monitorTests()))
                 CarTask.ConnectAdapter -> ToolAnswer.Told(SetupReport.of(setup.connect()))

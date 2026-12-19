@@ -10,6 +10,8 @@ class ToolRouteTest {
         "summarize_live_data" to ToolRoute.Task(CarTask.SummarizeLiveData),
         "save_car_details" to ToolRoute.Task(CarTask.SaveCarDetails),
         "log_service" to ToolRoute.Task(CarTask.LogService),
+        "edit_service" to ToolRoute.Task(CarTask.EditService),
+        "delete_service" to ToolRoute.DeleteService,
         "read_freeze_frame" to ToolRoute.Task(CarTask.ReadFreezeFrame),
         "read_monitor_tests" to ToolRoute.Task(CarTask.ReadMonitorTests),
         "connect_adapter" to ToolRoute.Task(CarTask.ConnectAdapter),
@@ -39,7 +41,7 @@ class ToolRouteTest {
 
     @Test
     fun onCarRefusesTheToolsThatRunThroughTheirOwnPartOfTheCall() {
-        listOf("consult", "send_feedback", "watch_drive", "clear_codes").forEach { name ->
+        listOf("consult", "send_feedback", "watch_drive", "clear_codes", "delete_service").forEach { name ->
             assertFailsWith<IllegalStateException> { OttoTool.onCar(call(name)) }
         }
     }

@@ -25,7 +25,7 @@ struct MaintenanceScreen: View {
                             ListRow(action: onLogbook) {
                                 VStack(alignment: .leading, spacing: OttoSpace.lines) {
                                     OttoText("Logbook", .heading)
-                                    OttoText(MaintenanceWords.entries(car.maintenance.log.filter { $0.stored != nil }.count), .small, color: OttoColors.muted)
+                                    OttoText(MaintenanceWords.entries(car.maintenance.log.count), .small, color: OttoColors.muted)
                                 }
                                 .frame(maxWidth: .infinity, alignment: .leading)
                                 Punched(icon: .next, size: OttoSize.chevron)

@@ -37,7 +37,7 @@ fun carSnapshot(garage: Garage?, now: Instant, units: Units): CarSnapshot {
         odometer,
         car.criticalGaps(now).filterNot { it.detail in readFirst },
         car.notKnownDetails(now),
-        car.maintenance.newestFirst(),
+        car.maintenance.entries,
         car.maintenance.quickCheck(now),
         decodeWarnings = (car.decode as? VinDecode.Decoded)?.warnings.orEmpty(),
         quickCheckOfferDue = car.maintenance.offerDue(),

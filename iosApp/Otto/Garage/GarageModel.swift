@@ -91,7 +91,7 @@ final class GarageModel: ObservableObject {
         guard let year = parts.year, let month = parts.month, let day = parts.day else {
             preconditionFailure("no calendar day for \(entry.day)")
         }
-        return LogbookFields(year: Int32(year), month: Int32(month), day: Int32(day), work: entry.work, mileage: entry.mileage)
+        return LogbookFields(year: Int32(year), month: Int32(month), day: Int32(day), work: entry.work, mileage: entry.mileage, cost: entry.cost, doneBy: entry.doneBy, note: entry.note)
     }
 
     func select(_ car: GarageShown.Car) {

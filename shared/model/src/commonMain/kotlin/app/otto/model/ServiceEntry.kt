@@ -37,7 +37,13 @@ sealed interface ServiceWork {
     }
 }
 
-data class ServiceEntry(val work: ServiceWork, val done: DoneWhen, val mileage: Miles?, val source: EntrySource) {
+data class ServiceEntry(
+    val work: ServiceWork,
+    val done: DoneWhen,
+    val mileage: Miles?,
+    val source: EntrySource,
+    val details: EntryDetails = EntryDetails(),
+) {
     val listedItem: ServiceItem? get() = (work as? ServiceWork.Listed)?.item
 }
 

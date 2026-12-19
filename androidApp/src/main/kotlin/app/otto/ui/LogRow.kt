@@ -3,7 +3,6 @@ package app.otto.ui
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.RowScope
-import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -13,15 +12,8 @@ import app.otto.theme.OttoSpace
 import app.otto.theme.OttoTheme
 
 @Composable
-internal fun LogRow(day: String, name: String, mileage: Miles?, units: Units, onOpen: (() -> Unit)? = null) {
-    if (onOpen == null) {
-        BlockRow(horizontalArrangement = Arrangement.SpaceBetween) { LogLines(day, name, mileage, units) }
-    } else {
-        ListRow(onOpen) {
-            LogLines(day, name, mileage, units)
-            Icon(OttoIcons.ChevronRight, contentDescription = null, tint = OttoTheme.colors.muted)
-        }
-    }
+internal fun LogRow(day: String, name: String, mileage: Miles?, units: Units) {
+    BlockRow(horizontalArrangement = Arrangement.SpaceBetween) { LogLines(day, name, mileage, units) }
 }
 
 @Composable

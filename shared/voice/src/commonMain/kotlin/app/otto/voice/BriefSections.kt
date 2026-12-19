@@ -211,6 +211,7 @@ internal object BriefSections {
         BriefSection.always("save-reply", SAVE_REPLY),
         BriefSection("car-setup", { detailsMissing(it.car) }) { CAR_SETUP },
         BriefSection("maintenance", { true }) { MaintenanceFacts.guide(detailsMissing(it.car)) },
+        BriefSection("logbook-changes", { MaintenanceFacts.changeable(it.car) }) { MaintenanceFacts.CHANGING },
         BriefSection.always("consult", CONSULT),
         BriefSection.always("feedback", FEEDBACK),
         BriefSection.always("clear-codes", CLEAR_CODES),

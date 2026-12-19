@@ -38,12 +38,23 @@ struct LoggedService: Identifiable, Equatable {
         let source: StoredEntryView?
     }
 
+    struct Details: Equatable {
+        var costCents: Int64?
+        var doneBy: String?
+        var note: String?
+
+        var isEmpty: Bool {
+            costCents == nil && doneBy == nil && note == nil
+        }
+    }
+
     let id: Int
     let work: Work
     let done: Done
     let distance: Int?
     let symbol: String
     var stored: Stored?
+    var details = Details()
 }
 
 struct DueService: Identifiable {
@@ -70,11 +81,12 @@ struct Maintenance {
     }
 
     let log: [LoggedService]
+    let logbook: Logbook
     let due: [DueService]
     let noRecord: [String]
     let summary: Summary
 
-    static let empty = Maintenance(log: [], due: [], noRecord: [], summary: .noRecords)
+    static let empty = Maintenance(log: [], logbook: .empty, due: [], noRecord: [], summary: .noRecords)
 }
 
 extension CodeSighting {
@@ -86,8 +98,20 @@ extension CodeSighting {
 extension LoggedService {
     static func all(_ views: [ServiceEntryView]) -> [LoggedService] {
         views.enumerated().map { index, view in
-            LoggedService(id: index, work: work(view.work), done: done(view.done), distance: view.distance.map { Int($0.intValue) }, symbol: view.symbol, stored: view.stored.map(stored))
+            of(view, id: index)
         }
+    }
+
+    static func of(_ view: ServiceEntryView, id: Int) -> LoggedService {
+        LoggedService(
+            id: id,
+            work: work(view.work),
+            done: done(view.done),
+            distance: view.distance.map { Int($0.intValue) },
+            symbol: view.symbol,
+            stored: view.stored.map(stored),
+            details: Details(costCents: view.costCents?.int64Value, doneBy: view.doneBy, note: view.note)
+        )
     }
 
     private static func stored(_ stored: StoredEntryView) -> Stored {
@@ -136,7 +160,7 @@ extension DueService {
 
 extension Maintenance {
     init(view: MaintenanceView) {
-        self.init(log: LoggedService.all(view.log), due: view.due.map(DueService.init(view:)), noRecord: view.noRecord, summary: Maintenance.summary(view.summary))
+        self.init(log: LoggedService.all(view.log), logbook: Logbook(view: view.logbook), due: view.due.map(DueService.init(view:)), noRecord: view.noRecord, summary: Maintenance.summary(view.summary))
     }
 
     private static func summary(_ summary: MaintenanceSummaryView) -> Summary {

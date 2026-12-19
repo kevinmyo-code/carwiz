@@ -7,7 +7,9 @@ struct LogbookScreen: View {
     let onLog: (LogbookEntry) -> Void
     let onOpen: (LoggedService.Stored) -> Void
     let onBack: () -> Void
+    var startsAdding = false
     @State private var adding = false
+    @State private var filter = Logbook.Filter.all
 
     var body: some View {
         ZStack(alignment: .bottom) {
@@ -15,11 +17,17 @@ struct LogbookScreen: View {
                 TopBar(onBack: onBack) {
                     Spacer(minLength: 0)
                 }
-                ScreenTitle("Logbook", line: car.name)
+                ScreenTitle("Logbook", line: LogbookWords.titleLine(car.name, entries: car.maintenance.log.count))
                 ScrollView {
                     VStack(alignment: .leading, spacing: OttoSpace.apart) {
-                        head
+                        if !logbook.all.lines.isEmpty {
+                            filters
+                        }
                         rows
+                        SolidButton(text: MaintenanceWords.addEntry) { adding = true }
+                        OttoText(LogbookWords.hint, .small, color: OttoColors.muted)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .padding(.horizontal, OttoSpace.section - OttoSpace.edge)
                     }
                     .padding(.horizontal, OttoSpace.edge)
                     .padding(.bottom, OttoSpace.section)
@@ -39,48 +47,39 @@ struct LogbookScreen: View {
             }
         }
         .background(OttoColors.page.ignoresSafeArea())
-    }
-
-    private var log: [LoggedService] {
-        car.maintenance.log
-    }
-
-    private var entries: Int {
-        log.filter { $0.stored != nil }.count
-    }
-
-    private var head: some View {
-        VStack(alignment: .leading, spacing: OttoSpace.apart) {
-            if entries > 0 {
-                OttoText(MaintenanceWords.newestFirst(entries), .small, color: OttoColors.muted)
-                    .padding(.horizontal, OttoSpace.section - OttoSpace.edge)
-            }
-            TonalButton(text: MaintenanceWords.addEntry) { adding = true }
+        .onAppear {
+            adding = startsAdding
         }
+    }
+
+    private var logbook: Logbook {
+        car.maintenance.logbook
+    }
+
+    private var filters: some View {
+        HStack(spacing: OttoSpace.near) {
+            ForEach(Logbook.Filter.allCases, id: \.self) { part in
+                Button { filter = part } label: {
+                    Chip(text: LogbookWords.filter(part), tone: part == filter ? .selected : .neutral)
+                        .frame(minHeight: OttoSize.touch)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(part == filter ? .isSelected : [])
+            }
+        }
+        .padding(.horizontal, OttoSpace.section - OttoSpace.edge)
     }
 
     @ViewBuilder
     private var rows: some View {
-        if log.isEmpty {
-            Note(text: MaintenanceWords.logbookEmpty, line: nil)
+        let table = logbook.table(filter)
+        if table.lines.isEmpty {
+            OttoText(LogbookWords.nothingShown(logbook.all.lines.isEmpty ? .all : filter), .small, color: OttoColors.muted)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.horizontal, OttoSpace.section - OttoSpace.edge)
         } else {
-            Block(spacing: 0) {
-                ForEach(Array(log.enumerated()), id: \.element.id) { index, entry in
-                    if let stored = entry.stored {
-                        ListRow(ruled: index > 0, action: { onOpen(stored) }) {
-                            LogLine(entry: entry)
-                            Punched(icon: .next, size: OttoSize.chevron)
-                                .foregroundStyle(OttoColors.muted)
-                        }
-                        .accessibilityElement(children: .combine)
-                        .accessibilityAddTraits(.isButton)
-                    } else {
-                        LogRow(ruled: index > 0) {
-                            LogLine(entry: entry)
-                        }
-                    }
-                }
-            }
+            LogbookTableBlock(table: table, onOpen: onOpen)
         }
     }
 }

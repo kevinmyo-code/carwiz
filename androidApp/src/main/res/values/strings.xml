@@ -91,7 +91,7 @@
     <string name="logbook_date">Date</string>
     <string name="logbook_date_help">Starts on today. Change it if the work was done earlier.</string>
     <string name="logbook_work">What was done</string>
-    <string name="logbook_work_hint">Oil change, new belt, who did the work</string>
+    <string name="logbook_work_hint">Oil change, new belt</string>
     <string name="logbook_mileage">Mileage</string>
     <string name="logbook_mileage_wrong">Type the mileage as a whole number.</string>
     <string name="logbook_save">Save to logbook</string>
@@ -116,10 +116,28 @@
         <item quantity="other">%1$d entries</item>
     </plurals>
     <string name="logbook_no_entries">No entries yet</string>
-    <plurals name="logbook_count">
-        <item quantity="one">%1$d entry</item>
-        <item quantity="other">%1$d entries, newest first</item>
-    </plurals>
+    <string name="logbook_title_line">%1$s · %2$s</string>
+    <string name="logbook_filter_all">All</string>
+    <string name="logbook_filter_service">Service</string>
+    <string name="logbook_filter_codes">Codes</string>
+    <string name="logbook_mileage_head">Mileage</string>
+    <string name="logbook_description">Description</string>
+    <string name="logbook_cost">Cost</string>
+    <string name="logbook_tag_code">Code</string>
+    <string name="logbook_tag_clear">Clear</string>
+    <string name="logbook_clear_came_back">Some came back</string>
+    <string name="logbook_clear_unconfirmed">Not confirmed</string>
+    <string name="logbook_hint">Codes are written in by each scan. Tap an entry to open it.</string>
+    <string name="logbook_no_service">No service entries yet.</string>
+    <string name="logbook_no_codes">No codes yet. Each scan writes in the codes it finds.</string>
+    <string name="logbook_more_details">More details</string>
+    <string name="logbook_cost_wrong">Type the cost as an amount, such as 62.50.</string>
+    <string name="logbook_done_by">Who did it</string>
+    <string name="logbook_done_by_hint">A shop, or me</string>
+    <string name="logbook_done_by_wrong">Keep it to 60 characters.</string>
+    <string name="logbook_note">Note</string>
+    <string name="logbook_note_hint">Oil grade, parts, anything to remember</string>
+    <string name="logbook_note_wrong">Keep it to 500 characters.</string>
     <string name="logbook_empty">No entries yet. Add one here, or tell Otto on a call when a service is done.</string>
     <string name="entry_added_on_call">Added on a call</string>
     <string name="entry_added_by_you">Added by you</string>
@@ -131,9 +149,6 @@
     <string name="entry_delete_title">Delete this entry?</string>
     <string name="entry_delete_body">Otto stops counting it when it works out what is due.</string>
     <string name="entry_keep">Keep it</string>
-    <string name="codes_cleared">Codes cleared</string>
-    <string name="codes_came_back">Codes cleared, some came back</string>
-    <string name="clear_unconfirmed">Codes clear sent, not confirmed</string>
     <string name="service_oil_change">Oil change</string>
     <string name="service_tire_rotation">Tire rotation</string>
     <string name="service_brake_pads">Brake pads</string>

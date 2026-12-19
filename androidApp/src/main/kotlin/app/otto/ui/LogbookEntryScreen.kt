@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -51,10 +52,9 @@ fun LogbookEntryScreen(
             Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()).padding(start = OttoSpace.row, end = OttoSpace.row, top = OttoSpace.near, bottom = OttoSpace.section),
             verticalArrangement = Arrangement.spacedBy(OttoSpace.apart),
         ) {
-            Row(horizontalArrangement = Arrangement.spacedBy(OttoSpace.apart)) {
-                Tile(stringResource(R.string.logbook_date), doneText(entry.done), OttoTheme.type.subtitle, onClick = null, Modifier.weight(1f))
-                entry.mileage?.let { Tile(stringResource(R.string.logbook_mileage), distanceText(it, units), OttoTheme.type.subtitle, onClick = null, Modifier.weight(1f)) }
-            }
+            EntryTiles(entry, units)
+            entry.details.doneBy?.let { DetailBlock(stringResource(R.string.logbook_done_by), it.text) }
+            entry.details.note?.let { DetailBlock(stringResource(R.string.logbook_note), it.text) }
             Muted(stringResource(addedBy(entry.source)), Modifier.padding(horizontal = OttoSpace.section - OttoSpace.row))
             SecondButton(stringResource(R.string.entry_edit), { sheet = EntrySheet.Edit }, Modifier.fillMaxWidth())
             SecondButton(stringResource(R.string.entry_delete), { sheet = EntrySheet.Delete }, Modifier.fillMaxWidth())
@@ -79,6 +79,26 @@ fun LogbookEntryScreen(
         null -> Unit
     }
 }
+
+@Composable
+private fun EntryTiles(entry: ServiceEntry, units: Units) {
+    val tiles = listOfNotNull(
+        stringResource(R.string.logbook_date) to doneText(entry.done),
+        entry.mileage?.let { stringResource(R.string.logbook_mileage) to distanceText(it, units) },
+        entry.details.cost?.let { stringResource(R.string.logbook_cost) to costText(it) },
+    )
+    tiles.chunked(TILES_IN_A_ROW).forEach { row ->
+        Row(horizontalArrangement = Arrangement.spacedBy(OttoSpace.apart)) {
+            row.forEach { (label, value) -> Tile(label, value, OttoTheme.type.subtitle, onClick = null, Modifier.weight(1f)) }
+        }
+    }
+}
+
+@Composable
+private fun DetailBlock(head: String, text: String) {
+    Block(head = head) { Text(text, style = OttoTheme.type.body, color = OttoTheme.colors.ink) }
+}
+
 
 @PreviewLightDark
 @Composable

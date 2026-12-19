@@ -29,8 +29,9 @@ class ModelAndTools(
     private val consult = ConsultTool(consultant, tools, issues, log, zone)
     private val quickCheck = QuickCheckCall()
     private val clearCodes = ClearCodesTool(tools, log)
+    private val deleteService = DeleteServiceTool(tools, zone, log)
     private val background = BackgroundTools(log)
-    private val toolAnswers = ToolAnswers(tools, issues, timer, consult, feedback, watch, cards, clearCodes)
+    private val toolAnswers = ToolAnswers(tools, issues, timer, consult, feedback, watch, cards, clearCodes, deleteService)
     private val conversation = mutableListOf<ModelMessage>()
     private val turnSaid = mutableListOf<SaidAt>()
     private var turnHeard: Int? = null
@@ -283,6 +284,7 @@ class ModelAndTools(
         consult.interrupted()
         feedback.interrupted()
         clearCodes.interrupted()
+        deleteService.interrupted()
     }
 
     private suspend fun FlowCollector<ReplyText>.afterYes(yes: AnsweredYes) = coroutineScope {
