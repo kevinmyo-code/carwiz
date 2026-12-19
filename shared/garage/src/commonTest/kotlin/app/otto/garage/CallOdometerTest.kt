@@ -143,7 +143,7 @@ class CallOdometerTest {
     fun eachCallReadsTheOdometerAgain() = runTest {
         connectedWatch()
         callUp.value = true
-        testScheduler.advanceTimeBy(1.seconds)
+        testScheduler.advanceTimeBy(900.milliseconds)
         callUp.value = false
         runCurrent()
         callUp.value = true

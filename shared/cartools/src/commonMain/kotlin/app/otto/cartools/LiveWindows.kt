@@ -25,7 +25,7 @@ fun liveWindow(live: CallLive, at: ComparableTimeMark, units: Units): LiveWindow
 )
 
 private fun state(status: LiveStatus, oxygenSensors: OxygenSensorLayout): LiveState = when (status) {
-    LiveStatus.NoCall, LiveStatus.Asking -> LiveState.Starting
+    LiveStatus.Off, LiveStatus.Asking -> LiveState.Starting
     LiveStatus.NoAdapter -> LiveState.NoAdapter
     is LiveStatus.CarSilent -> LiveState.CarSilent(silentReason(status.reason))
     LiveStatus.NothingSupported -> LiveState.NothingSupported
