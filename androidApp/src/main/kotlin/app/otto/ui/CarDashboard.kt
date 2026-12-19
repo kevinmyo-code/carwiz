@@ -26,6 +26,7 @@ import app.otto.garage.serviceDue
 import app.otto.model.CarId
 import app.otto.model.ServiceEntry
 import app.otto.model.Units
+import app.otto.obd.DtcCode
 import app.otto.storage.CarPhoto
 import app.otto.theme.OttoSpace
 import app.otto.theme.OttoTheme
@@ -47,6 +48,7 @@ fun CarDashboard(
     onRename: (String) -> Unit,
     onLog: (ServiceEntry) -> Unit,
     onCall: () -> Unit,
+    onOpenCode: (DtcCode) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var renaming by rememberSaveable { mutableStateOf(false) }
@@ -66,7 +68,7 @@ fun CarDashboard(
         ) {
             item { CarStatusBlock(facts) }
             item { MissingDetailsMarker(facts.gaps, below) }
-            item { CodesSection(last?.reads, below) }
+            item { CodesSection(last?.reads, onOpenCode, below) }
             item { HistorySection(car, below) }
             item { MaintenanceSection(car.logbook(), due, units, onAdd = { logging = true }, below) }
             last?.let { item { ReadingsSection(it.reads, below) } }
@@ -114,6 +116,7 @@ private fun CarPreview() {
             onRename = {},
             onLog = {},
             onCall = {},
+            onOpenCode = {},
             modifier = Modifier.fillMaxSize().background(OttoTheme.colors.page),
         )
     }

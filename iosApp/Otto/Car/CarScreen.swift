@@ -13,6 +13,7 @@ struct CarScreen: View {
     let onRemovePhoto: () -> Void
     let onCall: () -> Void
     let onSwitch: () -> Void
+    let onOpenCode: (CarCodes.Row) -> Void
     let onBack: () -> Void
     @State private var renaming = false
     @State private var logging = false
@@ -32,7 +33,7 @@ struct CarScreen: View {
                         if !car.missing.isEmpty {
                             MissingDetailsMarker(missing: car.missing)
                         }
-                        CodesSection(codes: car.codes)
+                        CodesSection(codes: car.codes, onOpen: onOpenCode)
                         if !car.history.isEmpty {
                             HistorySection(history: car.history)
                         }

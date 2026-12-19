@@ -22,24 +22,25 @@ class ToolAnswers(
         var finished = false
     }
 
-    fun start(scope: CoroutineScope, call: ModelEvent.ToolCall, ottoSpoke: Boolean, userTurns: Int, userSaid: String?, userLines: List<String>): Answering {
+    fun start(scope: CoroutineScope, call: ModelEvent.ToolCall, ottoSpoke: Boolean, userTurns: Int, userSaid: String?, userLines: List<String>, photoInTurn: Boolean): Answering {
         timer.toolCalled(call)
         return when (OttoTool.entries.firstOrNull { it.toolName == call.name }?.route) {
             ToolRoute.Consult -> scope.consultAnswering(call, ottoSpoke, userTurns, userSaid)
             ToolRoute.Feedback -> Answering(CompletableDeferred(feedback.admit(call, userTurns, userSaid)))
             ToolRoute.WatchDrive -> Answering(CompletableDeferred(ToolOutcome.Told(watch.answer(call.arguments))))
             ToolRoute.ClearCodes -> Answering(scope.async { answerOf(call, VendorWait.Tool) { clearCodes.admit() } })
-            is ToolRoute.OnCar, null -> scope.onCar(SaidYear.checked(call, userLines, tools.car()), userSaid)
+            is ToolRoute.OnCar, null -> SaidYear.checked(call, userLines, tools.car()).let { year ->
+                scope.onCar(year, userSaid, PhotoOdometer.held(year.call)?.takeIf { photoInTurn })
+            }
         }
     }
 
-    private fun CoroutineScope.onCar(checked: YearChecked, userSaid: String?): Answering = Answering(
+    private fun CoroutineScope.onCar(checked: YearChecked, userSaid: String?, held: PhotoOdometer?): Answering = Answering(
         async {
-            val answer = answerOf(checked.call, VendorWait.Tool) { tools.run(checked.call, issues) }
-            outcomeOf(answer.noted(checked.note)).also {
-                cards.toolRan(checked.call, tools.live(), userSaid.orEmpty())
-                answer.card?.let { card -> cards.toolShowed(card, tools.cardOwner()) }
-            }
+            val answer = answerOf(checked.call, VendorWait.Tool) { tools.run(held?.rest ?: checked.call, issues) }.noted(checked.note)
+            cards.toolRan(checked.call, tools.live(), userSaid.orEmpty())
+            answer.card?.let { card -> cards.toolShowed(card, tools.cardOwner()) }
+            held?.let { ToolOutcome.Told("${answer.told} ${it.told}") } ?: outcomeOf(answer)
         },
     )
 
