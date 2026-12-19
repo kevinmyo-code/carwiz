@@ -34,6 +34,17 @@ class HeardCardTest {
     private fun texts(vararg words: String) = words.map { ModelEvent.Text(it) }
 
     @Test
+    fun aCodeCardWaitsUntilItsSentenceIsHeard() = runTest {
+        val otto = answerer(texts(fine, named))
+        otto.answer(why).words()
+        assertEquals(emptyList(), cards.deck.value.cards)
+        otto.played(why, fine.length)
+        assertEquals(emptyList(), cards.deck.value.cards)
+        otto.played(why, (fine + named).length)
+        assertEquals(catalyst, cards.deck.value.shown)
+    }
+
+    @Test
     fun aCodeOttoSaidInFullBeforeTheCutStillShowsItsCard() = runTest {
         val otto = answerer(texts("$named ", "Ask me anything else."))
         otto.answer(why).words()
@@ -84,6 +95,7 @@ class HeardCardTest {
         val again = ModelMessage.UserSaid("Tell me more.")
         val otto = answerer(texts(named), texts(fine, "As I said, P0420."))
         otto.answer(why).words()
+        otto.played(why, named.length)
         otto.answer(again).words()
         otto.heard(again, fine.length)
         assertEquals(listOf<CallCard>(catalyst), cards.deck.value.cards)
@@ -91,9 +103,11 @@ class HeardCardTest {
 
     @Test
     fun theUsersHeardCountForAnEarlierTurnLeavesThisTurnsCardsAlone() = runTest {
+        val light = ModelMessage.UserSaid("And the light?")
         val otto = answerer(texts(fine), texts(named))
         otto.answer(why).words()
-        otto.answer(ModelMessage.UserSaid("And the light?")).words()
+        otto.answer(light).words()
+        otto.played(light, named.length)
         otto.heard(why, 0)
         assertEquals(catalyst, cards.deck.value.shown)
     }

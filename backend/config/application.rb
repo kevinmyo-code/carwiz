@@ -33,8 +33,11 @@ module Backend
     config.x.cartesia_url = "https://api.cartesia.ai"
     config.x.cartesia_api_key = ENV["CARTESIA_API_KEY"].presence
     config.x.bedrock_region = "us-east-2"
+    config.x.bedrock_runtime_url = "https://bedrock-runtime.#{config.x.bedrock_region}.amazonaws.com"
     config.x.bedrock_token_access_key_id = ENV["BEDROCK_TOKEN_ACCESS_KEY_ID"].presence
     config.x.bedrock_token_secret_access_key = ENV["BEDROCK_TOKEN_SECRET_ACCESS_KEY"].presence
+    config.x.bedrock_consult_access_key_id = ENV["BEDROCK_CONSULT_ACCESS_KEY_ID"].presence
+    config.x.bedrock_consult_secret_access_key = ENV["BEDROCK_CONSULT_SECRET_ACCESS_KEY"].presence
     config.x.google_oauth_url = "https://oauth2.googleapis.com"
     config.x.google_iam_url = "https://iamcredentials.googleapis.com"
     config.x.google_token_minter_key = ENV["GOOGLE_TOKEN_MINTER_KEY"].presence
