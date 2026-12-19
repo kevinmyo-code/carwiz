@@ -61,6 +61,7 @@ Kevin approved these limits on 2026-12-18 for the first testers of direct voice.
 | Limit | Default | Where it lives | How Kevin changes it |
 | --- | --- | --- | --- |
 | Talk minutes for each install each UTC day | 30 | `DAILY_TALK_MINUTES` on the backend | `gh variable set DAILY_TALK_MINUTES --repo kevinmyo-code/carwiz --body 45`, then run **Deploy backend**. Delete the variable to go back to 30. |
+| Estimated spend for each install each UTC month | $3.00 | `MONTHLY_SPEND_CAP_CENTS` on the backend, in cents. See [the monthly spend cap](../backend/README.md#the-monthly-spend-cap). | `gh variable set MONTHLY_SPEND_CAP_CENTS --repo kevinmyo-code/carwiz --body 1000`, then run **Deploy backend**. Delete the variable to go back to 300. |
 | Quiet before "Still there?" | 30 s | `CallLimits.STILL_THERE_AFTER` in `shared/voice` | A code change and a new build. |
 | Quiet before Otto says goodbye and hangs up | 60 s in all | `CallLimits.HANG_UP_AFTER` | A code change and a new build. |
 | Longest call | 15 min | `CallLimits.LONGEST_CALL` | A code change and a new build. |

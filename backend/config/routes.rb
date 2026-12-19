@@ -18,5 +18,7 @@ Rails.application.routes.draw do
   get "diagnosis_outcomes" => "diagnosis_outcome_reads#index"
   post "voice_tokens" => "voice_tokens#create"
   post "voice_talk" => "voice_talks#create"
+  get "admin" => "admin_dashboard#show"
+  get "admin/metrics" => "admin_metrics#show"
   mount GeminiRelay => "/gemini"
 end
