@@ -36,7 +36,7 @@ private fun OwnCarBlocks(car: SavedCar, units: Units, onOpen: () -> Unit) {
     CarStatusBlock(facts, onClick = onOpen, clickLabel = stringResource(R.string.open_car, car.name))
     MissingDetailsMarker(facts.gaps, onOpen = onOpen)
     facts.topCode?.let { code ->
-        Tile(stringResource(R.string.home_top_code), code.value, OttoTheme.type.code, onOpen, line = codeMeaning(code))
+        Tile(stringResource(R.string.home_top_code), code.value, OttoTheme.type.code, onOpen, line = codeMeaning(code, car.details.make))
     }
 }
 

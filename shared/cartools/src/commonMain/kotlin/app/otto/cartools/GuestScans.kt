@@ -26,7 +26,7 @@ fun guestScan(scan: Scan, decode: VinDecode?, units: Units): GuestScan {
         decoded = decoded,
         codes = scan.reads.codesForOtto(decoded?.make),
         notRead = scan.reads.notRead(),
-        frame = frameOf(scan.reads.freezeFrame, units),
+        frame = frameOf(scan.reads.freezeFrame, units, decoded?.make),
         odometerKilometres = odometerOf(scan.reads.odometer),
         prePurchase = scan.reads.sinceCleared?.let { prePurchaseRead(scan.reads, it, decoded?.make) },
     )
@@ -61,12 +61,12 @@ val anotherCarCall: CallCar = CallCar.Guest(unknownGuest)
 fun guestCall(looked: ReadEnd.Looked, units: Units): CallCar =
     CallCar.Guest(unknownGuest.scanned(guestScan(looked.scan, looked.decode, units)))
 
-private fun frameOf(read: Reading<FreezeFrame>?, units: Units): StoredFrame = when (read) {
+private fun frameOf(read: Reading<FreezeFrame>?, units: Units, make: String?): StoredFrame = when (read) {
     null -> StoredFrame.Unavailable(NOT_ASKED)
     is Reading.NotRead -> StoredFrame.Unavailable(reason(read))
     is Reading.Read -> when (val frame = read.value) {
         FreezeFrame.NoneStored -> StoredFrame.NoneStored
-        is FreezeFrame.Stored -> storedFrame(frame, units)
+        is FreezeFrame.Stored -> storedFrame(frame, units, make)
     }
 }
 
