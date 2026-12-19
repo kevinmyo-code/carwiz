@@ -30,7 +30,7 @@ class MainActivity : ComponentActivity() {
         viewModelFactory {
             initializer {
                 val app = application as OttoApplication
-                GarageViewModel(app.garage, app.carWatch, app.callMemory, app.carPhotos)
+                GarageViewModel(app.garage, app.carWatch, app.callMemory, app.carPhotos, app.drives)
             }
         }
     }

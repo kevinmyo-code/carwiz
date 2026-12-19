@@ -166,6 +166,7 @@ class PhoneGarage internal constructor(
             saved.update { it.delete(car.id) }
             if (!forgetCar(car.id)) notesNotCleared.value = ++forgetsFailed
             withContext(Dispatchers.IO) { removePhotoOfDeleted(car.id) }
+            drives.forget(car.id)
         }
     }
 

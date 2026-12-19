@@ -1,8 +1,11 @@
 package app.otto.privacy
 
+import app.otto.garage.DriveBook
+import app.otto.garage.DriveSample
 import app.otto.garage.Garage
 import app.otto.garage.GarageStore
 import app.otto.garage.NearbyAdapter
+import app.otto.garage.RecordedDrive
 import app.otto.garage.SavedGarage
 import app.otto.garage.SavedHold
 import app.otto.garage.TextFile
@@ -16,8 +19,10 @@ import app.otto.model.Miles
 import app.otto.model.ServiceEntry
 import app.otto.model.ServiceItem
 import app.otto.model.Vin
+import app.otto.obd.LivePid
 import app.otto.obd.LogTopic
 import app.otto.storage.CarPhotoFolder
+import app.otto.storage.DriveFolder
 import app.otto.storage.FileText
 import app.otto.storage.MemoryFolder
 import app.otto.storage.PastCallsFolder
@@ -40,6 +45,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 import kotlinx.coroutines.CoroutineScope
@@ -77,10 +83,11 @@ class SavedPhoneDataTest {
     private val sharedLog = File(folder, "cache/logs/otto-debug.log")
     private val cameraPhoto = File(folder, "cache/camera/shot.jpg")
     private val carPhotos = CarPhotoFolder(folder)
+    private val drives = DriveBook(DriveFolder(folder))
     private var lettingGo: suspend () -> Unit = {}
     private var letGo = 0
 
-    private val phone = SavedPhoneData({ lettingGo().also { letGo++ } }, garage, hold, garageCopies, history, memory, log, sharedLog, cameraPhoto, carPhotos)
+    private val phone = SavedPhoneData({ lettingGo().also { letGo++ } }, garage, hold, garageCopies, history, memory, log, sharedLog, cameraPhoto, carPhotos, drives)
 
     private class StuckWrites(private val file: TextFile) : TextFile by file {
         override suspend fun write(text: String): Unit = awaitCancellation()
@@ -102,6 +109,7 @@ class SavedPhoneDataTest {
         logFile.exportTo(sharedLog)
         cameraPhoto.apply { parentFile?.mkdirs() }.writeBytes(byteArrayOf(1, 2, 3))
         carPhotos.save(CarId("civic"), Photo(byteArrayOf(4, 5, 6), PhotoType.Jpeg))
+        drives.save(RecordedDrive(CarId("civic"), now, now + 20.minutes, mapOf(LivePid.VehicleSpeed to listOf(DriveSample(0, 40.0))), emptyList()))
     }
 
     @Test
@@ -120,6 +128,7 @@ class SavedPhoneDataTest {
         assertFalse(sharedLog.exists())
         assertFalse(cameraPhoto.exists())
         assertEquals(null, carPhotos.photo(CarId("civic")))
+        assertEquals(emptyList(), drives.startTimes(CarId("civic")))
     }
 
     @Test
@@ -177,7 +186,7 @@ class SavedPhoneDataTest {
     fun aGarageSaveThatNeverEndsIsReportedWithinFiveSecondsAndTheRestIsStillDeleted() = runTest {
         fillThePhone()
         val stuck = SavedGarage(GarageStore(StuckWrites(garageFile), garageCopies))
-        val stuckPhone = SavedPhoneData({}, stuck, hold, garageCopies, history, memory, log, sharedLog, cameraPhoto, carPhotos)
+        val stuckPhone = SavedPhoneData({}, stuck, hold, garageCopies, history, memory, log, sharedLog, cameraPhoto, carPhotos, drives)
         backgroundScope.launch { stuck.update { it.add(CarId("civic"), "Dad's Civic") } }
         runCurrent()
         val started = currentTime

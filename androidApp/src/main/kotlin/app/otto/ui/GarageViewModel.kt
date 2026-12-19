@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import app.otto.car.newCarId
 import app.otto.garage.CarForm
 import app.otto.garage.CarWatch
+import app.otto.garage.DriveBook
 import app.otto.garage.Garage
 import app.otto.garage.LinkState
 import app.otto.garage.GarageProblem
@@ -39,6 +40,7 @@ class GarageViewModel(
     private val watch: CarWatch,
     private val memory: CallMemory,
     private val carPhotos: CarPhotoFolder,
+    private val drives: DriveBook,
 ) : ViewModel() {
     private val scanning = watch.scanning
     private var scanWork: Job? = null
@@ -84,6 +86,7 @@ class GarageViewModel(
             saved.update { it.delete(id) }
             if (!memory.forgetCar(id)) carNotForgotten.value = ++forgetsFailed
             photoAttempt(CarPhotoTrouble.NotRemoved) { carPhotos.remove(id) }
+            drives.forget(id)
         }
     }
 
