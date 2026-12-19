@@ -16,11 +16,14 @@ import app.otto.garage.SavedGarage
 import app.otto.garage.addByHand
 import app.otto.garage.deleteService
 import app.otto.garage.editService
+import app.otto.garage.setIntervals
 import app.otto.garage.logService
 import app.otto.garage.SavedCar
 import app.otto.garage.ScanState
+import app.otto.garage.ServiceInterval
 import app.otto.model.CarId
 import app.otto.model.ServiceEntry
+import app.otto.model.ServiceItem
 import app.otto.model.Units
 import app.otto.storage.CarPhoto
 import app.otto.storage.CarPhotoFolder
@@ -95,6 +98,8 @@ class GarageViewModel(
     fun editService(id: CarId, at: Int, entry: ServiceEntry) = changeLogbook(LogbookChange.Edited) { it.editService(id, at, entry) }
 
     fun deleteService(id: CarId, at: Int) = changeLogbook(LogbookChange.Deleted) { it.deleteService(id, at) }
+
+    fun setIntervals(id: CarId, intervals: Map<ServiceItem, ServiceInterval>) = changeLogbook(LogbookChange.IntervalsSaved) { it.setIntervals(id, intervals) }
 
     fun logbookNoticeGone(shown: LogbookNotice) {
         logbookChange.compareAndSet(shown, null)

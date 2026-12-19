@@ -11,8 +11,11 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
 import app.otto.garage.MaintenanceLog
+import app.otto.garage.ServiceInterval
+import app.otto.garage.ServiceIntervals
 import app.otto.model.DoneWhen
 import app.otto.model.EntrySource
+import app.otto.model.ServiceItem
 import app.otto.model.ServiceEntry
 import app.otto.model.ServiceWork
 import app.otto.model.Units
@@ -32,6 +35,7 @@ class CarPageRouteTest {
     private val belt = ServiceEntry(checkNotNull(ServiceWork.Described.of("New belt")), DoneWhen.On(LocalDate.parse("2026-11-02")), null, EntrySource.App)
     private val gti = car("GTI").copy(maintenance = MaintenanceLog(listOf(belt)))
     private val deleted = mutableListOf<Int>()
+    private val intervals = mutableListOf<Map<ServiceItem, ServiceInterval>>()
     private var route by mutableStateOf<Route>(Route.Maintenance(gti.id))
 
     private fun show(start: Route.CarPage) {
@@ -39,7 +43,7 @@ class CarPageRouteTest {
         compose.setContent {
             OttoTheme {
                 (route as? Route.CarPage)?.let { page ->
-                    CarPageRoute(page, gti, Units.UsCustomary, LogbookActions(onLog = {}, onEdit = { _, _ -> }, onDelete = { deleted += it }), onGo = { route = it })
+                    CarPageRoute(page, gti, Units.UsCustomary, LogbookActions(onLog = {}, onEdit = { _, _ -> }, onDelete = { deleted += it }, onIntervals = { intervals += it }), onGo = { route = it })
                 }
             }
         }
@@ -80,5 +84,16 @@ class CarPageRouteTest {
         show(Route.LogbookEntry(gti.id, 3))
         compose.waitForIdle()
         assertEquals(Route.Logbook(gti.id), route)
+    }
+
+    @Test
+    fun maintenanceOpensTheIntervalsWhichSaveAndReturnToMaintenance() {
+        show(Route.Maintenance(gti.id))
+        compose.onNode(hasScrollAction()).performScrollToNode(hasText("Service intervals"))
+        compose.onNodeWithText("Service intervals").performClick()
+        assertEquals(Route.ServiceIntervals(gti.id), route)
+        compose.onNodeWithText("Save intervals").performClick()
+        assertEquals(listOf(ServiceItem.entries.associateWith(ServiceIntervals::of)), intervals)
+        assertEquals(Route.Maintenance(gti.id), route)
     }
 }

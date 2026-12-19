@@ -41,6 +41,7 @@ fun MaintenanceScreen(
     units: Units,
     onLog: (ServiceEntry) -> Unit,
     onOpenLogbook: () -> Unit,
+    onOpenIntervals: () -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -57,7 +58,13 @@ fun MaintenanceScreen(
             item { MaintenanceStatus(due.summary(), units) }
             item { OdometerBlock(car.odometers.current, units) }
             item { UpcomingService(due, units, onAdd = { logging = true }) }
-            item { ListBlock { OpenRow(stringResource(R.string.logbook), entryCount(car.maintenance.entries.size), onOpenLogbook) } }
+            item {
+                ListBlock {
+                    OpenRow(stringResource(R.string.logbook), entryCount(car.maintenance.entries.size), onOpenLogbook)
+                    Rule()
+                    OpenRow(stringResource(R.string.service_intervals), stringResource(R.string.maintenance_intervals_line), onOpenIntervals)
+                }
+            }
         }
     }
     if (logging) LogbookEntrySheet(null, Clock.System.todayIn(TimeZone.currentSystemDefault()), units, onSave = { onLog(it); logging = false }, onDismiss = { logging = false })
@@ -114,6 +121,7 @@ private fun MaintenancePreview() {
             units = Units.UsCustomary,
             onLog = {},
             onOpenLogbook = {},
+            onOpenIntervals = {},
             onBack = {},
             modifier = Modifier.fillMaxSize().background(OttoTheme.colors.page),
         )

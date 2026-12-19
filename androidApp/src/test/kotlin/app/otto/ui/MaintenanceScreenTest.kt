@@ -48,6 +48,7 @@ class MaintenanceScreenTest {
                 units = Units.UsCustomary,
                 onLog = { taps += "log ${(it.work as ServiceWork.Described).text} at ${it.mileage?.value}" },
                 onOpenLogbook = { taps += "logbook" },
+                onOpenIntervals = { taps += "intervals" },
                 onBack = { taps += "back" },
             )
         }
@@ -135,5 +136,13 @@ class MaintenanceScreenTest {
         find("Logbook")
         compose.onNodeWithText("Logbook").performClick()
         assertEquals(listOf("logbook"), taps)
+    }
+
+    @Test
+    fun theServiceIntervalsRowOpensTheIntervals() {
+        show(car("GTI"))
+        find("Service intervals")
+        compose.onNodeWithText("Service intervals").performClick()
+        assertEquals(listOf("intervals"), taps)
     }
 }
