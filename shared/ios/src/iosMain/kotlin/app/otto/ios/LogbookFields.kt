@@ -1,6 +1,7 @@
 package app.otto.ios
 
 import app.otto.garage.LogbookForm
+import app.otto.garage.LogbookWork
 import kotlinx.datetime.LocalDate
 
 class LogbookFields(
@@ -13,5 +14,5 @@ class LogbookFields(
     val doneBy: String,
     val note: String,
 ) {
-    internal fun form(): LogbookForm = LogbookForm(LocalDate(year, month, day), work, mileage, cost, doneBy, note)
+    internal fun form(): LogbookForm = LogbookForm(LocalDate(year, month, day), LogbookWork.Written(work), mileage, cost, doneBy, note)
 }

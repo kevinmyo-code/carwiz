@@ -8,11 +8,27 @@ import app.otto.model.EntrySource
 import app.otto.model.Miles
 import app.otto.model.Money
 import app.otto.model.ServiceEntry
+import app.otto.model.ServiceItem
 import app.otto.model.ServiceWork
 import app.otto.model.Units
 import kotlinx.datetime.LocalDate
 
-data class LogbookForm(val day: LocalDate, val work: String, val mileage: String, val cost: String, val doneBy: String, val note: String)
+data class LogbookForm(val day: LocalDate, val work: LogbookWork, val mileage: String, val cost: String, val doneBy: String, val note: String) {
+    companion object {
+        fun blank(today: LocalDate): LogbookForm = LogbookForm(today, LogbookWork.Written(""), "", "", "", "")
+
+        fun serviceDone(item: ServiceItem, today: LocalDate, odometer: Miles?, units: Units): LogbookForm =
+            LogbookForm(today, LogbookWork.Listed(item), mileageText(odometer, units), "", "", "")
+    }
+}
+
+sealed interface LogbookWork {
+    data class Written(val words: String) : LogbookWork
+
+    data class Listed(val item: ServiceItem) : LogbookWork
+}
+
+fun mileageText(miles: Miles?, units: Units): String = miles?.let { units.distance.fromMiles(it).toString() }.orEmpty()
 
 enum class LogbookField { Day, Work, Mileage, Cost, DoneBy, Note }
 
@@ -23,7 +39,7 @@ sealed interface LogbookFormRead {
 }
 
 fun LogbookForm.read(today: LocalDate, units: Units): LogbookFormRead = entry(
-    work = ServiceWork.Described.of(work),
+    work = work.read(),
     done = DoneWhen.On(day).takeIf { day <= today },
     miles = typed(mileage) { miles(it, units) },
     cost = typed(cost, Money::typed),
@@ -33,7 +49,7 @@ fun LogbookForm.read(today: LocalDate, units: Units): LogbookFormRead = entry(
 )
 
 fun LogbookForm.edit(entry: ServiceEntry, start: LogbookForm, today: LocalDate, units: Units): LogbookFormRead = entry(
-    work = if (work == start.work) entry.work else ServiceWork.Described.of(work),
+    work = if (work == start.work) entry.work else work.read(),
     done = if (day == start.day) entry.done else DoneWhen.On(day).takeIf { day <= today },
     miles = kept(mileage, start.mileage, entry.mileage) { miles(it, units) },
     cost = kept(cost, start.cost, entry.details.cost, Money::typed),
@@ -55,6 +71,11 @@ internal fun <T> typed(text: String, parse: (String) -> T?): Typed<T> = when {
 
 private fun <T> kept(text: String, shown: String, value: T?, parse: (String) -> T?): Typed<T> =
     if (text == shown) Typed.Read(value) else typed(text, parse)
+
+private fun LogbookWork.read(): ServiceWork? = when (this) {
+    is LogbookWork.Written -> ServiceWork.Described.of(words)
+    is LogbookWork.Listed -> ServiceWork.Listed(item)
+}
 
 private fun miles(text: String, units: Units): Miles? = typedDistance(text)?.let(units.distance::toMiles)
 

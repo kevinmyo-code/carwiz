@@ -24,7 +24,9 @@ import app.otto.R
 import app.otto.garage.LogbookField
 import app.otto.garage.LogbookForm
 import app.otto.garage.LogbookFormRead
+import app.otto.garage.LogbookWork
 import app.otto.garage.edit
+import app.otto.garage.mileageText
 import app.otto.garage.read
 import app.otto.model.DoneWhen
 import app.otto.model.EntryDetails
@@ -43,9 +45,9 @@ import kotlinx.datetime.toLocalDateTime
 
 @Composable
 fun LogbookEntrySheet(editing: ServiceEntry?, today: LocalDate, units: Units, onSave: (ServiceEntry) -> Unit, onDismiss: () -> Unit) {
-    val start = editing?.let { startForm(it, units) } ?: LogbookForm(today, "", "", "", "", "")
+    val start = editing?.let { startForm(it, units) } ?: LogbookForm.blank(today)
     var day by rememberSaveable { mutableLongStateOf(start.day.toEpochDays()) }
-    var work by rememberSaveable { mutableStateOf(start.work) }
+    var work by rememberSaveable { mutableStateOf((start.work as LogbookWork.Written).words) }
     var mileage by rememberSaveable { mutableStateOf(start.mileage) }
     var cost by rememberSaveable { mutableStateOf(start.cost) }
     var doneBy by rememberSaveable { mutableStateOf(start.doneBy) }
@@ -53,7 +55,7 @@ fun LogbookEntrySheet(editing: ServiceEntry?, today: LocalDate, units: Units, on
     var detailed by rememberSaveable { mutableStateOf(editing?.details?.let { it != EntryDetails() } ?: false) }
     var picking by rememberSaveable { mutableStateOf(false) }
     val chosen = LocalDate.fromEpochDays(day)
-    val form = LogbookForm(chosen, work, mileage, cost, doneBy, note)
+    val form = LogbookForm(chosen, LogbookWork.Written(work), mileage, cost, doneBy, note)
     val read = editing?.let { form.edit(it, start, today, units) } ?: form.read(today, units)
     val wrong = (read as? LogbookFormRead.Wrong)?.fields.orEmpty()
     Sheet(
@@ -180,8 +182,8 @@ private fun startForm(entry: ServiceEntry, units: Units): LogbookForm = LogbookF
         is DoneWhen.On -> done.day
         is DoneWhen.About -> done.roughly.toLocalDateTime(TimeZone.currentSystemDefault()).date
     },
-    work = workText(entry.work),
-    mileage = entry.mileage?.let { units.distance.fromMiles(it).toString() }.orEmpty(),
+    work = LogbookWork.Written(workText(entry.work)),
+    mileage = mileageText(entry.mileage, units),
     cost = entry.details.cost?.let(::costFieldText).orEmpty(),
     doneBy = entry.details.doneBy?.text.orEmpty(),
     note = entry.details.note?.text.orEmpty(),
