@@ -30,7 +30,7 @@ class CodeClearsTest {
     @Test
     fun eachRefusalOfTheGarageIsAStopThatSendsNothing() {
         assertEquals(ClearStart.Stopped(ClearStop.Moving), clearCheck(ClearGate.Shut(ClearRefusal.Moving)))
-        assertEquals(ClearStart.Ready, clearCheck(ClearGate.Open(listOf(p0420))))
+        assertEquals(ClearStart.Ready(listOf("P0420")), clearCheck(ClearGate.Open(listOf(p0420))))
         assertEquals(ClearOutcome.Stopped(ClearStop.SpeedUnknown), clearOutcome(ClearRun.Refused(ClearRefusal.SpeedUnknown)))
     }
 
