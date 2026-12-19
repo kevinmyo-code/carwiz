@@ -41,4 +41,12 @@ class NewestFrameTest {
         val car = civic(scanWith(1_000, Reading.Read(catalyst)), scanWith(2_000, null), scanWith(3_000, Reading.Read(catalyst)))
         assertEquals(NewestFrame(catalyst, at(3_000)), car.newestFrame())
     }
+
+    @Test
+    fun theNewestFrameForACodeSkipsNewerFramesForOtherCodes() {
+        val car = civic(scanWith(1_000, Reading.Read(lean)), scanWith(2_000, Reading.Read(lean)), scanWith(3_000, Reading.Read(catalyst)))
+        assertEquals(NewestFrame(lean, at(1_000)), car.newestFrameFor(lean.code))
+        assertEquals(NewestFrame(catalyst, at(3_000)), car.newestFrameFor(catalyst.code))
+        assertNull(car.newestFrameFor(DtcCode.parse("P0300")!!))
+    }
 }
