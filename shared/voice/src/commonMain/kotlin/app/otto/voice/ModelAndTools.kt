@@ -8,7 +8,6 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.FlowCollector
 import kotlinx.coroutines.flow.flow
-import kotlinx.coroutines.flow.onEach
 import kotlinx.datetime.TimeZone
 
 class ModelAndTools(
@@ -125,14 +124,15 @@ class ModelAndTools(
 
     private suspend fun FlowCollector<ReplyText>.answerInRounds(live: LiveBlock, speculation: Speculation?): Boolean {
         for (round in 1..MAX_ROUNDS) {
-            val calls = try {
+            val (calls, unbacked) = try {
                 round(round, live, toolsAllowed = round < MAX_ROUNDS, speculation.takeIf { round == 1 })
             } catch (trouble: VendorTrouble) {
                 if (confirming == null) throw trouble
                 return true
             }
-            if (calls.isEmpty() && round < MAX_ROUNDS && SaveClaim.unbacked(conversation)) {
-                conversation += SaveClaim.NOTHING_SAVED.also { say(LINE_BREAK, Tone.Advisor) }
+            if (unbacked != null && round < MAX_ROUNDS) {
+                conversation += unbacked.note
+                if (spokeThisRound) say(LINE_BREAK, Tone.Advisor)
                 continue
             }
             if (calls.isEmpty()) return true
@@ -142,7 +142,7 @@ class ModelAndTools(
         return true
     }
 
-    private suspend fun FlowCollector<ReplyText>.round(round: Int, live: LiveBlock, toolsAllowed: Boolean, speculation: Speculation?): List<ModelEvent.ToolCall> {
+    private suspend fun FlowCollector<ReplyText>.round(round: Int, live: LiveBlock, toolsAllowed: Boolean, speculation: Speculation?): RoundEnd {
         val sent = timer.stopwatch()
         var firstToken = true
         val said = StringBuilder()
@@ -151,6 +151,8 @@ class ModelAndTools(
         var finish = ModelFinish.Unstated
         val request = request(heardConversation(), live, toolsAllowed, cue?.cue)()
         val tag = ToneTag()
+        val hold = ClaimHold { it.backed(tools, conversation) }
+        var unbacked: ToolClaim? = null
         var modelSpoke = false
         try {
             (speculation?.take(request) ?: model.stream(request).also { timer.modelRequested() }).refusingToolCallsUnless(toolsAllowed).eachWithin(VendorWait.ModelFirstToken, VendorWait.ModelNextToken, timer).collect { event ->
@@ -161,26 +163,31 @@ class ModelAndTools(
                 when (event) {
                     is ModelEvent.Text -> {
                         modelSpoke = true
-                        sayModelWords(tag.feed(event.delta), tag, said)
+                        sayModelWords(hold.feed(tag.feed(event.delta)), tag, said)
                     }
                     is ModelEvent.ToolCall -> calls += event
                     is ModelEvent.Finished -> finish = event.reason
                 }
             }
-            if (modelSpoke) sayModelWords(tag.end(), tag, said)
+            if (modelSpoke) hold.end(tag.end(), toolsCalled = calls.isNotEmpty()).let { end ->
+                sayModelWords(end.words, tag, said)
+                unbacked = end.unbacked
+            }
             if (said.isEmpty()) tag.head?.takeIf { it.source != ToneSource.Default }?.let { wordlessTag = it }
         } finally {
             if (said.isNotEmpty()) addSaid(said.toString(), saidFrom)
             if (said.isNotEmpty()) cards.ottoSaid(said.toString(), saidFrom, tools.onCall())
         }
-        if (said.isBlank() && calls.isEmpty()) emptyRound(round, finish)
+        if (said.isBlank() && calls.isEmpty() && (unbacked == null || !toolsAllowed)) emptyRound(round, finish)
         answeredThisTurn = answeredThisTurn || said.isNotBlank()
         if (said.isNotBlank()) quickCheck.spoke(tools, timer)
         if (said.isNotBlank()) confirming?.modelAdded = true
         spokeThisRound = said.isNotEmpty()
         if (said.isNotEmpty() && calls.isNotEmpty()) say(LINE_BREAK, Tone.Advisor)
-        return calls
+        return RoundEnd(calls, unbacked)
     }
+
+    private data class RoundEnd(val calls: List<ModelEvent.ToolCall>, val unbacked: ToolClaim?)
 
     private suspend fun FlowCollector<ReplyText>.sayModelWords(words: String, tag: ToneTag, said: StringBuilder) {
         val head = tag.head ?: return
@@ -208,13 +215,13 @@ class ModelAndTools(
         val heard = heardThisTurn()
         return conversation.mapIndexedNotNull { index, message ->
             if (index !in heard) return@mapIndexedNotNull message
-            trimmed(conversation[index], heard.getValue(index))
+            HeardTrim.trimmed(conversation[index], heard.getValue(index))
         }
     }
 
     private fun keepOnlyWhatWasHeard() {
         heardThisTurn().entries.sortedByDescending { it.key }.forEach { (index, kept) ->
-            val message = trimmed(conversation[index], kept)
+            val message = HeardTrim.trimmed(conversation[index], kept)
             if (message == null) conversation.removeAt(index) else conversation[index] = message
         }
         turnSaid.clear()
@@ -224,20 +231,9 @@ class ModelAndTools(
     private fun heardThisTurn(): Map<Int, String> {
         val chars = turnHeard ?: return emptyMap()
         return turnSaid.associate { said ->
-            val full = spoken(conversation[said.index])
+            val full = HeardTrim.spoken(conversation[said.index])
             said.index to full.take((chars - said.from).coerceIn(0, full.length))
         }
-    }
-
-    private fun spoken(message: ModelMessage): String = when (message) {
-        is ModelMessage.OttoSaid -> message.text
-        is ModelMessage.ToolAnswered -> message.told.orEmpty()
-        else -> error("only spoken words and a line told beside a tool answer are trimmed to what was heard")
-    }
-
-    private fun trimmed(message: ModelMessage, kept: String): ModelMessage? = when (message) {
-        is ModelMessage.ToolAnswered -> message.copy(told = kept.ifBlank { null })
-        else -> kept.takeIf { it.isNotBlank() }?.let(ModelMessage::OttoSaid)
     }
 
     private suspend fun FlowCollector<ReplyText>.say(text: String, tone: Tone) {
@@ -409,11 +405,6 @@ class ModelAndTools(
     }
 
     private class EmptyRound(round: Int, finish: ModelFinish) : Exception("model round $round had no words and no tool calls, finish_reason=${finish.wire}")
-
-    private fun Flow<ModelEvent>.refusingToolCallsUnless(allowed: Boolean): Flow<ModelEvent> =
-        if (allowed) this else onEach { if (it is ModelEvent.ToolCall) throw ToolCallNotAllowed(it.name) }
-
-    private class ToolCallNotAllowed(tool: String) : Exception("the model called $tool after it was told to answer without tools")
 
     companion object {
         const val MAX_ROUNDS = 3
