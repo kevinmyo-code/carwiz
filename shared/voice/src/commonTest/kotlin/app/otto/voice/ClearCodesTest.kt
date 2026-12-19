@@ -19,7 +19,7 @@ class ClearCodesTest {
     private val cleared = ClearOutcome.Sent(ClearSent.Cleared)
 
     private class ClearingCarTools(
-        var check: ClearStart = ClearStart.Ready,
+        var check: ClearStart = ClearStart.Ready(listOf("P0420")),
         var outcome: ClearOutcome = ClearOutcome.Sent(ClearSent.Cleared),
     ) : CarTools by FakeCarTools(snapshot = gtiWithACatalystCode, adapter = AdapterSeen.ConnectedNow("OBDLink CX")) {
         var checks = 0
@@ -44,15 +44,26 @@ class ClearCodesTest {
     fun theAskIsTheAppsFixedWarningAndNothingIsClearedYet() = runTest {
         val tools = ClearingCarTools()
         val model = model(clearCall)
-        assertEquals(listOf(ClearWords.ASK), answerer(model, tools).answer(askToClear).words())
+        assertEquals(listOf(ClearWords.ask(listOf("P0420"))), answerer(model, tools).answer(askToClear).words())
         assertEquals(1, model.asked.size)
         assertEquals(1, tools.checks)
         assertEquals(0, tools.clears)
     }
 
     @Test
-    fun theAskNamesNoCode() {
-        assertTrue(Regex("[PCBU][0-9]{4}").find(ClearWords.ASK) == null, ClearWords.ASK)
+    fun theAskNamesTheStoredCodesAndTheToolResultNamesNone() = runTest {
+        val model = model(clearCall, okay)
+        val answerer = answerer(model, ClearingCarTools(check = ClearStart.Ready(listOf("P0420", "P0171"))))
+        val ask = answerer.answer(askToClear).words().single()
+        assertTrue(ask.startsWith("The car stores P0420 and P0171. Clearing erases them and the freeze frame") && ask.endsWith("Should I clear them?"), ask)
+        answerer.answer(ModelMessage.UserSaid("What do they mean?")).words()
+        assertTrue(model.toolResults().none { Regex("[PCBU][0-9]{4}").containsMatchIn(it) }, "${model.toolResults()}")
+    }
+
+    @Test
+    fun oneStoredCodeIsCalledIt() {
+        val ask = ClearWords.ask(listOf("P0420"))
+        assertTrue(ask.startsWith("The car stores P0420. Clearing erases it and") && ask.endsWith("Should I clear it?"), ask)
     }
 
     @Test

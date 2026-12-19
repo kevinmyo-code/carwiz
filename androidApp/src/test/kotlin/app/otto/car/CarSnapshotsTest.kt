@@ -27,6 +27,7 @@ import app.otto.model.ScanHistory
 import app.otto.model.ServiceDue
 import app.otto.model.ServiceEntry
 import app.otto.model.ServiceItem
+import app.otto.model.ServiceWork
 import app.otto.model.Units
 import app.otto.model.Vin
 import app.otto.obd.DtcCode
@@ -204,7 +205,7 @@ class CarSnapshotsTest {
 
     @Test
     fun ottoGetsTheCarsMaintenanceLogAndOnlyTheQuickCheckItemsStillToAsk() {
-        val oil = ServiceEntry(ServiceItem.OilChange, DoneWhen.About(3, at - 1.days), Miles(61_000), EntrySource.Call)
+        val oil = ServiceEntry(ServiceWork.Listed(ServiceItem.OilChange), DoneWhen.About(3, at - 1.days), Miles(61_000), EntrySource.Call)
         val garage = Garage(cars = listOf(car("GTI")), selected = SelectedCar.Own(CarId("GTI")))
             .logService(CarId("GTI"), oil)
             .serviceNotKnown(CarId("GTI"), ServiceItem.BrakePads, at - 2.days)

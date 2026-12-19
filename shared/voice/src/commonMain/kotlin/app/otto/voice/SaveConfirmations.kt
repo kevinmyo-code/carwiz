@@ -2,6 +2,7 @@ package app.otto.voice
 
 import app.otto.model.CriticalDetail
 import app.otto.model.DoneWhen
+import app.otto.model.ServiceWork
 import kotlin.random.Random
 
 enum class ConfirmNext(val wire: String) { ModelWords("model_words"), GapQuestion("gap_question"), CloseOut("close_out"), Wait("wait"), Cut("cut") }
@@ -25,7 +26,7 @@ class SaveConfirmations(private val random: Random) {
 
     private fun sentences(save: CleanSave, opened: Boolean): List<String> = when (save) {
         is CleanSave.Details -> details(save, opened)
-        is CleanSave.ServiceLogged -> listOf(say(SaveLine.ServiceLogged, serviceWords(save), opened))
+        is CleanSave.ServiceLogged -> listOf(say(loggedLine(save.work), serviceWords(save), opened))
         is CleanSave.ServiceSkipped -> listOf(say(SaveLine.ServiceSkipped, ServiceWords.spoken(save.item), opened))
     }
 
@@ -45,8 +46,13 @@ class SaveConfirmations(private val random: Random) {
         )
     }
 
+    private fun loggedLine(work: ServiceWork): SaveLine = when (work) {
+        is ServiceWork.Listed -> SaveLine.ServiceLogged
+        is ServiceWork.Described -> SaveLine.WorkLogged
+    }
+
     private fun serviceWords(save: CleanSave.ServiceLogged): String =
-        "${ServiceWords.spoken(save.item)}, ${spokenWhen(save.done)}" + save.mileage?.let { ", at ${it.spoken}" }.orEmpty()
+        "${ServiceWords.spoken(save.work)}, ${spokenWhen(save.done)}" + save.mileage?.let { ", at ${it.spoken}" }.orEmpty()
 
     private fun spokenWhen(done: DoneWhen): String = when (done) {
         is DoneWhen.On -> "on ${SpokenDay.of(done.day)}"

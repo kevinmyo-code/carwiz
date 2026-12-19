@@ -6,6 +6,7 @@ import app.otto.model.EntrySource
 import app.otto.model.Miles
 import app.otto.model.ServiceEntry
 import app.otto.model.ServiceItem
+import app.otto.model.ServiceWork
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -46,8 +47,8 @@ class MaintenanceStoreTest {
     @Test
     fun theLogAndTheSkippedItemsComeBackAfterARestart() = runTest {
         val garage = Garage().add(civic, "Civic")
-            .logService(civic, ServiceEntry(ServiceItem.OilChange, DoneWhen.On(LocalDate(2026, 9, 21)), Miles(61_500), EntrySource.Call))
-            .logService(civic, ServiceEntry(ServiceItem.TireRotation, DoneWhen.About(4, at(1_800_000_000)), mileage = null, EntrySource.App))
+            .logService(civic, ServiceEntry(ServiceWork.Listed(ServiceItem.OilChange), DoneWhen.On(LocalDate(2026, 9, 21)), Miles(61_500), EntrySource.Call))
+            .logService(civic, ServiceEntry(ServiceWork.Listed(ServiceItem.TireRotation), DoneWhen.About(4, at(1_800_000_000)), mileage = null, EntrySource.App))
             .serviceNotKnown(civic, ServiceItem.BrakePads, at(1_800_000_000))
             .quickCheckOffered(civic, at(1_800_000_100))
         store.save(garage)
@@ -55,8 +56,25 @@ class MaintenanceStoreTest {
     }
 
     @Test
+    fun aDescribedEntryComesBackAfterARestart() = runTest {
+        val belt = ServiceEntry(checkNotNull(ServiceWork.Described.of("Replaced the serpentine belt")), DoneWhen.On(LocalDate(2026, 11, 2)), Miles(63_000), EntrySource.App)
+        val garage = Garage().add(civic, "Civic").logService(civic, belt)
+        store.save(garage)
+        assertEquals(LoadedGarage(garage, problems = emptyList()), GarageStore(file, kept).load())
+    }
+
+    @Test
+    fun anEntryWithBothAnItemAndADescriptionIsNamedAsAProblem() = runTest {
+        val text = """{"cars":[{"id":"a","name":"Civic","maintenance":{"entries":[{"item":"OilChange","description":"New belt","doneOn":"2026-09-01","source":"Call"}]}}]}"""
+        file.text = text
+        val load = store.load()
+        assertEquals(1, load.problems.size)
+        assertEquals(listOf(text), kept.texts)
+    }
+
+    @Test
     fun aGivenDayIsWrittenAsThatDay() = runTest {
-        store.save(Garage().add(civic, "Civic").logService(civic, ServiceEntry(ServiceItem.OilChange, DoneWhen.On(LocalDate(2026, 9, 1)), null, EntrySource.Call)))
+        store.save(Garage().add(civic, "Civic").logService(civic, ServiceEntry(ServiceWork.Listed(ServiceItem.OilChange), DoneWhen.On(LocalDate(2026, 9, 1)), null, EntrySource.Call)))
         assertTrue(""""doneOn":"2026-09-01"""" in file.text.orEmpty(), file.text)
     }
 
@@ -67,9 +85,9 @@ class MaintenanceStoreTest {
         assertEquals(emptyList(), load.problems)
         assertEquals(
             listOf(
-                ServiceEntry(ServiceItem.OilChange, DoneWhen.On(LocalDate(2026, 9, 1)), Miles(61_500), EntrySource.Call),
-                ServiceEntry(ServiceItem.BrakePads, DoneWhen.On(LocalDate(2025, 12, 31)), null, EntrySource.Call),
-                ServiceEntry(ServiceItem.TireRotation, DoneWhen.About(4, Instant.parse("2026-12-11T05:00:00Z")), null, EntrySource.App),
+                ServiceEntry(ServiceWork.Listed(ServiceItem.OilChange), DoneWhen.On(LocalDate(2026, 9, 1)), Miles(61_500), EntrySource.Call),
+                ServiceEntry(ServiceWork.Listed(ServiceItem.BrakePads), DoneWhen.On(LocalDate(2025, 12, 31)), null, EntrySource.Call),
+                ServiceEntry(ServiceWork.Listed(ServiceItem.TireRotation), DoneWhen.About(4, Instant.parse("2026-12-11T05:00:00Z")), null, EntrySource.App),
             ),
             load.garage.cars.single().maintenance.entries,
         )

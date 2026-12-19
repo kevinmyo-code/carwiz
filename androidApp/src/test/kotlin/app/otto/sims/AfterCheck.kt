@@ -27,8 +27,8 @@ sealed interface AfterCheck {
 
     data class ServiceLogged(val item: ServiceItem, val miles: Int?, val monthsAgo: Int?) : AfterCheck {
         override fun failure(car: SavedCar, now: Instant): String? {
-            val entries = car.maintenance.entries.filter { it.item == item }
-            if (entries.isEmpty()) return "the log has no $item, it has ${car.maintenance.entries.map { it.item }.ifEmpty { "nothing" }}"
+            val entries = car.maintenance.entries.filter { it.listedItem == item }
+            if (entries.isEmpty()) return "the log has no $item, it has ${car.maintenance.entries.map { it.work }.ifEmpty { "nothing" }}"
             val fits = entries.any { entry ->
                 (miles == null || entry.mileage?.value == miles) && (monthsAgo == null || monthsBefore(entry.done, now) == monthsAgo)
             }

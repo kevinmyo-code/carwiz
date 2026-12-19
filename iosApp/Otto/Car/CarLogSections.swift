@@ -26,6 +26,7 @@ struct HistorySection: View {
 struct MaintenanceSection: View {
     let log: [LoggedService]
     let due: [DueService]
+    let onAdd: () -> Void
 
     var body: some View {
         Block(head: "Maintenance", spacing: 0) {
@@ -52,6 +53,9 @@ struct MaintenanceSection: View {
                 }
             }
             MaintenanceRows(log: log, ruleFirst: !due.isEmpty)
+            TonalButton(text: "Add a logbook entry", action: onAdd)
+                .padding(.top, OttoSpace.near)
+                .padding(.bottom, OttoSpace.tight)
         }
     }
 }
@@ -65,7 +69,7 @@ struct MaintenanceRows: View {
             LogRow(ruled: index > 0 || ruleFirst) {
                 VStack(alignment: .leading, spacing: OttoSpace.tight) {
                     OttoText(CarLogWords.done(entry.done), .label, color: OttoColors.muted)
-                    OttoText(CarLogWords.item(entry.item), .heading)
+                    OttoText(CarLogWords.work(entry.work), .heading)
                 }
                 Spacer(minLength: OttoSpace.near)
                 if let distance = entry.distance {
@@ -116,6 +120,15 @@ enum CarLogWords {
             preconditionFailure("no words for the service \(key)")
         }
         return name
+    }
+
+    static func work(_ work: LoggedService.Work) -> String {
+        switch work {
+        case let .listed(key):
+            return item(key)
+        case let .described(text):
+            return text
+        }
     }
 
     static func dueItem(_ key: String) -> String {

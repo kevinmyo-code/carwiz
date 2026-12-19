@@ -10,13 +10,18 @@ struct CodeSighting: Identifiable {
 }
 
 struct LoggedService: Identifiable, Equatable {
+    enum Work: Equatable {
+        case listed(String)
+        case described(String)
+    }
+
     enum Done: Equatable {
         case on(DateComponents)
         case about(Date)
     }
 
     let id: Int
-    let item: String
+    let work: Work
     let done: Done
     let distance: Int?
     let symbol: String
@@ -48,8 +53,18 @@ extension CodeSighting {
 extension LoggedService {
     static func all(_ views: [ServiceEntryView]) -> [LoggedService] {
         views.enumerated().map { index, view in
-            LoggedService(id: index, item: view.item, done: done(view.done), distance: view.distance.map { Int($0.intValue) }, symbol: view.symbol)
+            LoggedService(id: index, work: work(view.work), done: done(view.done), distance: view.distance.map { Int($0.intValue) }, symbol: view.symbol)
         }
+    }
+
+    private static func work(_ work: WorkView) -> Work {
+        if let listed = work as? ListedWorkView {
+            return .listed(listed.key)
+        }
+        guard let described = work as? DescribedWorkView else {
+            preconditionFailure("no case for \(work)")
+        }
+        return .described(described.text)
     }
 
     private static func done(_ done: DoneView) -> Done {

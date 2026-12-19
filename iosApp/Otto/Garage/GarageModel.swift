@@ -5,11 +5,13 @@ import UIKit
 final class GarageModel: ObservableObject {
     @Published private(set) var shown = GarageShown.loading
     @Published private(set) var added: Int64?
+    @Published private(set) var logged: Int64?
     @Published private(set) var photoFailed: PhotoFailed?
 
     private let garage: PhoneGarage
     private var watch: CallWatch?
     private var adds: Int64 = 0
+    private var logs: Int64 = 0
     private var page: GaragePageView?
     private var photoEdits = 0
     private var photoFailures: Int64 = 0
@@ -44,6 +46,33 @@ final class GarageModel: ObservableObject {
         if added == key {
             added = nil
         }
+    }
+
+    func wrongLogbookFields(_ entry: LogbookEntry) -> Set<String> {
+        let day = GarageModel.day(entry.day)
+        return Set(garage.wrongLogbookFields(year: day.year, month: day.month, day: day.day, work: entry.work, mileage: entry.mileage))
+    }
+
+    func log(_ entry: LogbookEntry, for car: GarageShown.Car) {
+        guard let source = car.source else { return }
+        let day = GarageModel.day(entry.day)
+        garage.logService(car: source, year: day.year, month: day.month, day: day.day, work: entry.work, mileage: entry.mileage)
+        logs += 1
+        logged = logs
+    }
+
+    func loggedShown(_ key: Int64) {
+        if logged == key {
+            logged = nil
+        }
+    }
+
+    private static func day(_ date: Date) -> (year: Int32, month: Int32, day: Int32) {
+        let parts = Calendar.current.dateComponents([.year, .month, .day], from: date)
+        guard let year = parts.year, let month = parts.month, let day = parts.day else {
+            preconditionFailure("no calendar day for \(date)")
+        }
+        return (Int32(year), Int32(month), Int32(day))
     }
 
     func select(_ car: GarageShown.Car) {

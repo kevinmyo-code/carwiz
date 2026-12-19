@@ -15,6 +15,7 @@ import app.otto.model.EntrySource
 import app.otto.model.Miles
 import app.otto.model.ServiceEntry
 import app.otto.model.ServiceItem
+import app.otto.model.ServiceWork
 import app.otto.model.Vin
 import app.otto.obd.LogTopic
 import app.otto.storage.CarPhotoFolder
@@ -124,7 +125,7 @@ class SavedPhoneDataTest {
 
     @Test
     fun theMaintenanceLogIsDeletedWithTheGarage() = runTest {
-        val oil = ServiceEntry(ServiceItem.OilChange, DoneWhen.On(LocalDate(2026, 9, 1)), Miles(61_500), EntrySource.Call)
+        val oil = ServiceEntry(ServiceWork.Listed(ServiceItem.OilChange), DoneWhen.On(LocalDate(2026, 9, 1)), Miles(61_500), EntrySource.Call)
         garage.update { it.add(CarId("civic"), "Dad's Civic").logService(CarId("civic"), oil) }
         assertTrue("OilChange" in garageFile.read().orEmpty())
         assertTrue(phone.delete())
