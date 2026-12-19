@@ -119,7 +119,7 @@ K1 copies the `look_up_known_issues` answer for records that are still loading, 
 
 ## Distil cases
 
-A distil case checks what the after-call distil keeps from one written call: the user profile and the memory rules. The distil still runs on Gemini, so its cases do too, with the `GEMINI_API_KEY` line of `local.properties`. Each case in `tools/gates/distil_cases` holds the car's name, or `null` for no car in the garage, the `known_profile`, and the call's `lines`, each a `user` or an `otto` line. `DistilDump` builds each body with the app's own `GeminiDistilRequest.body`, with no known memories.
+A distil case checks what the after-call distil keeps from one written call: the user profile and the memory rules. The distil runs on Claude Haiku 4.5 on Bedrock, as the gates do, so its cases take the same `AWS_BEARER_TOKEN_BEDROCK` and `BEDROCK_REGION` settings. Each case in `tools/gates/distil_cases` holds the car's name, or `null` for no car in the garage, the `known_profile`, and the call's `lines`, each a `user` or an `otto` line. `DistilDump` builds each body with the app's own `DistilRequest.body`, with no known memories.
 
 ```
 ./gradlew :androidApp:dumpDistils
@@ -127,7 +127,7 @@ python tools/gates/run_distils.py --confirm-spend                     # every ca
 python tools/gates/run_distils.py --confirm-spend --case CH1 --runs 5
 ```
 
-The runner sends each request to Gemini's stream URL in the dump, only over https or to this machine, with no redirect followed. It prints one line for each run: the case, the run, PASS or FAIL with the reason, the profile the answer set, the number of changes, and the first 80 characters of the note. `expect` holds any of these rules.
+The runner sends each body to Bedrock's non-streaming Converse API, as the app does, only over https or to this machine through `--endpoint-url`, with no redirect followed. The body forces the `remember_call` tool, and the runner reads that tool's input as the answer. It prints one line for each run: the case, the run, PASS or FAIL with the reason, the profile the answer set, the number of changes, and the first 80 characters of the note. `expect` holds any of these rules.
 
 - `profile`: a map from a slot to the value it must hold.
 - `profile_absent`: the slots the answer must not set.
@@ -136,8 +136,8 @@ The runner sends each request to Gemini's stream URL in the dump, only over http
 
 `min_passes` works as it does for the gates. The runner exits 1 when a case passes fewer runs than its threshold, and 2 when it cannot run.
 
-Cost, estimated: a body is about 3,500 characters, so about 900 input tokens, and an answer is about 150 output tokens. At the `gemini-3.5-flash-lite` prices in `prices.py`, that is about $0.0007 a request, and the 23 cases at 3 runs cost about $0.05. `--cap` defaults to $0.10 here.
+Cost, estimated on 2026-12-19: a body is about 3,500 characters, so about 900 input tokens, and the tool's schema and Bedrock's tool prompt add about 600 more. An answer is about 150 output tokens. At the Haiku 4.5 prices in `prices.py`, that is about $0.0025 a request, and the 23 cases at 3 runs cost about $0.17. `--cap` defaults to $0.40 here. Nobody has measured a run yet.
 
 ## Test
 
-`GateBodyTest` builds every case in the normal unit tests. `python tools/gates/run_gates_selftest.py` tests the runner against a fake Bedrock Converse API on localhost, and `python tools/gates/code_spellings_selftest.py` runs the spelling counter against the same fake. `python tools/gates/run_distils_selftest.py` tests the distil runner against a fake Gemini on localhost. CI runs all three.
+`GateBodyTest` builds every case in the normal unit tests. `python tools/gates/run_gates_selftest.py` tests the runner against a fake Bedrock Converse API on localhost, and `python tools/gates/code_spellings_selftest.py` runs the spelling counter against the same fake. `python tools/gates/run_distils_selftest.py` tests the distil runner against a fake Bedrock Converse API on localhost. CI runs all three.
