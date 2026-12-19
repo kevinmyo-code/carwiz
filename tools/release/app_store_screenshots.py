@@ -1,15 +1,9 @@
-"""Place the iPhone simulator screenshots on captioned App Store pages.
-
-Usage: python tools/release/app_store_screenshots.py SCREENSHOTS_DIR OUT_DIR
-
-SCREENSHOTS_DIR holds the PNGs from the ios-simulator artifact of the ios workflow.
-"""
-
 import sys
 from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
+USAGE = "usage: python tools/release/app_store_screenshots.py IOS_SIMULATOR_SCREENSHOTS_DIR OUT_DIR"
 ROOT = Path(__file__).resolve().parents[2]
 HEADLINE_FONT = ROOT / "androidApp/src/main/res/font/red_hat_display_black.ttf"
 PAGE = (234, 239, 236)
@@ -68,7 +62,7 @@ def page(shot: Image.Image, caption: str, size: tuple[int, int]) -> Image.Image:
 
 def main(argv: list[str]) -> int:
     if len(argv) != 3:
-        print(__doc__.strip(), file=sys.stderr)
+        print(USAGE, file=sys.stderr)
         return 2
     shots, out = Path(argv[1]), Path(argv[2])
     missing = [name for name, _ in PAGES if not (shots / f"{name}.png").is_file()]
