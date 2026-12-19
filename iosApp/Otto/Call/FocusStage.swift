@@ -8,16 +8,18 @@ struct FocusStage: View {
     var body: some View {
         let shown = picked ?? deck.front
         VStack(spacing: OttoSpace.row) {
-            GeometryReader { room in
-                if deck.cards.indices.contains(shown) {
-                    ScrollView {
-                        CallCardView(card: deck.cards[shown], minHeight: room.size.height)
+            TabView(selection: Binding(get: { shown }, set: { if $0 != shown { picked = $0 } })) {
+                ForEach(Array(deck.cards.enumerated()), id: \.offset) { index, card in
+                    GeometryReader { room in
+                        ScrollView {
+                            CallCardView(card: card, minHeight: room.size.height)
+                        }
                     }
-                    .id(shown)
-                    .transition(.asymmetric(insertion: .opacity, removal: .identity))
+                    .tag(index)
                 }
             }
-            .animation(reduceMotion ? nil : FocusStage.fade, value: shown)
+            .tabViewStyle(.page(indexDisplayMode: .never))
+            .animation(reduceMotion ? nil : FocusStage.turn, value: shown)
             if !deck.cards.isEmpty {
                 CardThumbs(cards: deck.cards, shown: shown) { picked = $0 }
             }
@@ -28,5 +30,5 @@ struct FocusStage: View {
         .onChange(of: deck.shows) { picked = nil }
     }
 
-    private static let fade = Animation.timingCurve(0.4, 0, 0.2, 1, duration: 0.3)
+    private static let turn = Animation.timingCurve(0.4, 0, 0.2, 1, duration: 0.3)
 }

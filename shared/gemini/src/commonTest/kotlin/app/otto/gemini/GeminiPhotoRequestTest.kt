@@ -6,6 +6,9 @@ import app.otto.voice.ModelMessage
 import app.otto.voice.Photo
 import app.otto.voice.PhotoType
 import app.otto.voice.Recall
+import app.otto.voicetest.askedAbout
+import app.otto.voicetest.noLiveData
+import app.otto.voicetest.scannedWithNothingMissing
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue

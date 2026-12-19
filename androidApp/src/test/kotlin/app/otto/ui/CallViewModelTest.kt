@@ -36,7 +36,7 @@ import app.otto.voice.TranscriptLine
 import app.otto.voice.TranscriptLine.Who
 import app.otto.voice.VoiceLog
 import app.otto.voice.VoiceVendors
-import app.otto.voice.scannedWithNothingMissing
+import app.otto.voicetest.scannedWithNothingMissing
 import java.io.IOException
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
