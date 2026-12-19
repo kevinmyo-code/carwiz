@@ -8,6 +8,7 @@ enum class TurnEndReason(val wire: String) {
     Finished("finished"),
     Early("early"),
     Short("short"),
+    OpenWords("open_words"),
     Muted("muted"),
     Injected("injected"),
 }

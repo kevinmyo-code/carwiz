@@ -93,7 +93,7 @@ class PhoneGarage internal constructor(
         log,
     )
     internal val bluetooth = BluetoothRequest()
-    private val setup = GarageAdapterSetup(bluetooth, watch.guided::connect)
+    private val setup = GarageAdapterSetup(bluetooth, { saved.garage.value }, watch.guided::connect)
     internal val setupRetry = SetupRetry(setup)
     internal val guestReads: GuestReads = GarageGuestReads(setup, { saved.garage.value }, units, watch.guided::readGuest, watch::callOnGuest, watch::callOnOwnCar)
     internal val knownCars = KnownCars { saved.load().car(it) != null }

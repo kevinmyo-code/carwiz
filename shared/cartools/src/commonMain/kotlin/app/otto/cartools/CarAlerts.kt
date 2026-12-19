@@ -8,9 +8,9 @@ import app.otto.voice.CarAlert
 import app.otto.voice.NewCarCode
 import kotlin.math.roundToInt
 
-fun DriveAlert.toCarAlert(units: Units): CarAlert = when (this) {
+fun DriveAlert.toCarAlert(units: Units, make: String?): CarAlert = when (this) {
     is DriveAlert.Overheating -> CarAlert.HotEngine(degrees(celsius, units), degrees(DriveLimits.HOT_FROM_CELSIUS, units), units.temperature)
-    is DriveAlert.NewCodes -> CarAlert.NewCodes(codes.map { NewCarCode(carCode(it.code), pending = it.kind == CodeKind.Pending) })
+    is DriveAlert.NewCodes -> CarAlert.NewCodes(codes.map { NewCarCode(carCode(it.code, make), pending = it.kind == CodeKind.Pending) })
     is DriveAlert.LongTrimMoved -> CarAlert.TrimMoved(bank.number, from, to)
     is DriveAlert.TrimTotalBeyond -> CarAlert.TrimBeyond(bank.number, total, DriveLimits.TRIM_TOTAL_FOR)
     DriveAlert.CarWentSilent -> CarAlert.CarSilent(DriveLimits.SILENT_FOR)
