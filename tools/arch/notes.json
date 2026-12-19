@@ -69,7 +69,7 @@
     "link": "gemini",
     "what": "Google's models. The backend relays the memory distil to Gemini and asks a stronger Gemini model for a deeper look.",
     "why": "The distil and the deeper look stayed on Gemini when calls moved to Cartesia and Bedrock. A debug build with no backend runs the whole call on Gemini.",
-    "talks": "The backend. `GeminiRelay` forwards the phone's calls, and `OpusConsult` asks for the deeper look.",
+    "talks": "The backend. `GeminiRelay` forwards the phone's calls, and `OpusConsult` asks for the deeper look, with `NeonConsult` when Bedrock refuses.",
     "sub": "Google's models"
    },
    {
@@ -540,6 +540,7 @@
   "GeminiUpstream": "The backend's connection to Gemini.",
   "LiveRelay": "Relays a Gemini Live websocket in both directions.",
   "LiveSlots": "Lets one install hold two live sockets at most.",
+  "NeonConsult": "Asks Gemini for a deeper look when Bedrock refuses Opus.",
   "OpusConsult": "Asks the stronger model for a deeper look.",
   "VoiceKeys": "Makes the short-lived voice keys: a Cartesia access token and a Bedrock short-term key, plus Vertex and Gemini Live tokens when their secrets are set.",
   "CartesiaAccessToken": "Asks Cartesia for an access token that lasts 10 minutes.",

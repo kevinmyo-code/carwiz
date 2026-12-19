@@ -18,6 +18,7 @@ class OpusConsult
   SECRETS = %i[bedrock_consult_access_key_id bedrock_consult_secret_access_key].freeze
 
   NoAnswer = Class.new(StandardError)
+  Refused = Class.new(NoAnswer)
 
   def self.configured(config = Rails.configuration.x)
     return nil if SECRETS.any? { config.public_send(it).blank? }
@@ -74,7 +75,7 @@ class OpusConsult
   end
 
   def text_of(status, reply)
-    raise NoAnswer, "bedrock answered #{status}" unless status == 200
+    raise Refused, "bedrock answered #{status}" unless status == 200
     raise NoAnswer, "bedrock answered something that is not a JSON object" unless reply.is_a?(Hash)
     stop = reply["stopReason"]
     text = blocks(reply).filter_map { it["text"] if it["text"].is_a?(String) }.join.strip

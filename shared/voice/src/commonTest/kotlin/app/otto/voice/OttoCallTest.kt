@@ -90,6 +90,20 @@ class OttoCallTest {
     }
 
     @Test
+    fun aPhotoReachesTheModelWhenTheUserSpeaksBeforeOttoAnswersIt() = runTest {
+        val parts = OttoCallParts(this, AudioMode.Speaker, firstTokenMs = listOf(3_000, 350))
+        val calling = launch { parts.call.run() }
+        delay(1_000)
+        parts.call.show(aCoolantLeak)
+        delay(2_000)
+        parts.call.inject("You see it?")
+        delay(5_000)
+        calling.cancel()
+        val asked = parts.model.asked.last().conversation
+        assertEquals(listOf(ModelMessage.UserShowed(aCoolantLeak), ModelMessage.UserSaid("You see it?")), asked.takeLast(2))
+    }
+
+    @Test
     fun theCallLengthCountsFromTheStartAndStopsWhenTheCallEnds() = runTest {
         val parts = OttoCallParts(this, AudioMode.ChatOnly)
         val calling = launch { parts.call.run() }
