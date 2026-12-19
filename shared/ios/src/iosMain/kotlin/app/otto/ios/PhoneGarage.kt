@@ -50,6 +50,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.collectLatest
@@ -213,6 +214,9 @@ class PhoneGarage internal constructor(
     }
 
     fun disconnect() = watch.disconnect()
+
+    fun openLive(onChange: (LiveBoardView) -> Unit): OpenLive =
+        OpenLive(watch, units, CoroutineScope(scope.coroutineContext + SupervisorJob(scope.coroutineContext[Job])), onChange)
 
     internal fun notMine(start: (CallCar) -> Unit) {
         scope.launch { watch.scanning.notMine()?.let { start(guestCall(it, units)) } }
