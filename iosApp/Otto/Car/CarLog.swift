@@ -18,6 +18,24 @@ struct LoggedService: Identifiable, Equatable {
     enum Done: Equatable {
         case on(DateComponents)
         case about(Date)
+
+        var day: Date {
+            switch self {
+            case let .on(parts):
+                guard let date = Calendar.current.date(from: parts) else {
+                    preconditionFailure("no date for \(parts)")
+                }
+                return date
+            case let .about(roughly):
+                return roughly
+            }
+        }
+    }
+
+    struct Stored: Equatable {
+        let at: Int
+        let addedOnCall: Bool
+        let source: StoredEntryView?
     }
 
     let id: Int
@@ -25,6 +43,7 @@ struct LoggedService: Identifiable, Equatable {
     let done: Done
     let distance: Int?
     let symbol: String
+    var stored: Stored?
 }
 
 struct DueService: Identifiable {
@@ -44,6 +63,20 @@ struct DueService: Identifiable {
     var id: String { item }
 }
 
+struct Maintenance {
+    enum Summary {
+        case noRecords
+        case logged(overdue: Int, dueSoon: Int, next: DueService)
+    }
+
+    let log: [LoggedService]
+    let due: [DueService]
+    let noRecord: [String]
+    let summary: Summary
+
+    static let empty = Maintenance(log: [], due: [], noRecord: [], summary: .noRecords)
+}
+
 extension CodeSighting {
     init(view: CodeSightingView) {
         self.init(code: view.code, meaning: view.meaning, lastSeen: Date(timeIntervalSince1970: view.lastSeenSeconds))
@@ -53,8 +86,12 @@ extension CodeSighting {
 extension LoggedService {
     static func all(_ views: [ServiceEntryView]) -> [LoggedService] {
         views.enumerated().map { index, view in
-            LoggedService(id: index, work: work(view.work), done: done(view.done), distance: view.distance.map { Int($0.intValue) }, symbol: view.symbol)
+            LoggedService(id: index, work: work(view.work), done: done(view.done), distance: view.distance.map { Int($0.intValue) }, symbol: view.symbol, stored: view.stored.map(stored))
         }
+    }
+
+    private static func stored(_ stored: StoredEntryView) -> Stored {
+        Stored(at: Int(stored.at), addedOnCall: stored.addedOnCall, source: stored)
     }
 
     private static func work(_ work: WorkView) -> Work {
@@ -94,5 +131,21 @@ extension DueService {
             preconditionFailure("no case for \(state)")
         }
         return .notDue
+    }
+}
+
+extension Maintenance {
+    init(view: MaintenanceView) {
+        self.init(log: LoggedService.all(view.log), due: view.due.map(DueService.init(view:)), noRecord: view.noRecord, summary: Maintenance.summary(view.summary))
+    }
+
+    private static func summary(_ summary: MaintenanceSummaryView) -> Summary {
+        if let logged = summary as? LoggedSummaryView {
+            return .logged(overdue: Int(logged.overdue), dueSoon: Int(logged.dueSoon), next: DueService(view: logged.next))
+        }
+        guard summary is NoRecordsView else {
+            preconditionFailure("no case for \(summary)")
+        }
+        return .noRecords
     }
 }

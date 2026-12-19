@@ -5,6 +5,9 @@ enum GarageShot {
     case garage(GarageShown)
     case home(GarageShown)
     case car(GarageShown.Car)
+    case maintenance(GarageShown.Car)
+    case logbook(GarageShown.Car)
+    case logbookEntry(GarageShown.Car, LogbookEntryScreen.Asking)
     case addCar
     case firstRun
 
@@ -23,13 +26,33 @@ enum GarageShot {
         "homenone": .home(GarageShown(loaded: true, cars: [], home: .none, callLive: false, link: nil, held: false, scan: .idle, found: false, newCar: nil, problems: [], notesNotCleared: nil)),
         "car": .car(cars[0]),
         "carnew": .car(cars[1]),
+        "maintenance": .maintenance(cars[0]),
+        "maintenancenone": .maintenance(cars[1]),
+        "logbook": .logbook(cars[0]),
+        "logbooknone": .logbook(cars[1]),
+        "logbook-entry": .logbookEntry(cars[0], .nothing),
+        "edit-entry": .logbookEntry(cars[0], .edit),
+        "delete-entry": .logbookEntry(cars[0], .delete),
     ]
 
     private static let scanned = Date(timeIntervalSince1970: 1_796_893_200)
 
     private static let accord = AboutCar(
         lookup: .decoded(AboutCar.Decoded(warnings: [], make: "Honda", model: "Accord", year: 2003, engine: .combustion(liters: 3.0, cylinders: 6), fuel: "Gasoline")),
-        odometer: AboutCar.Odometer(distance: 148_210, symbol: "mi", read: scanned)
+        odometer: AboutCar.Odometer(distance: 148_210, symbol: "mi", read: scanned, fromCar: true)
+    )
+
+    private static let oilDue = DueService(item: "OilChange", state: .dueSoon, distance: 400, symbol: "mi", days: 23, months: nil)
+
+    private static let dailyMaintenance = Maintenance(
+        log: [
+            LoggedService(id: 0, work: .described("Replaced the serpentine belt"), done: .on(DateComponents(year: 2026, month: 12, day: 2)), distance: 148_020, symbol: "mi", stored: LoggedService.Stored(at: 1, addedOnCall: false, source: nil)),
+            LoggedService(id: 1, work: .listed("CodesCleared"), done: .on(DateComponents(year: 2026, month: 11, day: 20)), distance: nil, symbol: "mi"),
+            LoggedService(id: 2, work: .listed("OilChange"), done: .on(DateComponents(year: 2026, month: 7, day: 2)), distance: 143_600, symbol: "mi", stored: LoggedService.Stored(at: 0, addedOnCall: true, source: nil)),
+        ],
+        due: [oilDue, DueService(item: "TireRotation", state: .notDue, distance: 2_100, symbol: "mi", days: nil, months: 3)],
+        noRecord: ["BrakePads"],
+        summary: .logged(overdue: 0, dueSoon: 1, next: oilDue)
     )
 
     private static let troubleCodes = CarCodes(
@@ -59,8 +82,8 @@ enum GarageShot {
     )
 
     private static let cars = [
-        GarageShown.Car(id: "c1", name: "Daily driver", vin: "1HGCM82633A004352", selected: true, health: .trouble(scanned: scanned, engineLight: true, codes: 2), missing: [], about: accord, codes: troubleCodes, lastScan: troubleScan, history: [CodeSighting(code: "P0301", meaning: "Cylinder 1 Misfire Detected", lastSeen: scanned)], maintenance: [LoggedService(id: 0, work: .listed("OilChange"), done: .on(DateComponents(year: 2026, month: 11, day: 2)), distance: 146_900, symbol: "mi")], due: [DueService(item: "OilChange", state: .notDue, distance: 4_100, symbol: "mi", days: nil, months: 5)], photo: nil, source: nil),
-        GarageShown.Car(id: "c2", name: "Weekend car", vin: nil, selected: false, health: .notScanned, missing: ["make", "model", "year"], about: AboutCar(lookup: .needsVin, odometer: nil), codes: nil, lastScan: nil, history: [], maintenance: [], due: [], photo: nil, source: nil),
+        GarageShown.Car(id: "c1", name: "Daily driver", vin: "1HGCM82633A004352", selected: true, health: .trouble(scanned: scanned, engineLight: true, codes: 2), missing: [], about: accord, codes: troubleCodes, lastScan: troubleScan, history: [CodeSighting(code: "P0301", meaning: "Cylinder 1 Misfire Detected", lastSeen: scanned)], maintenance: dailyMaintenance, photo: nil, source: nil),
+        GarageShown.Car(id: "c2", name: "Weekend car", vin: nil, selected: false, health: .notScanned, missing: ["make", "model", "year"], about: AboutCar(lookup: .needsVin, odometer: nil), codes: nil, lastScan: nil, history: [], maintenance: .empty, photo: nil, source: nil),
     ]
 
     private static let clearCar = GarageShown.Car(
@@ -79,8 +102,7 @@ enum GarageShot {
             monitors: LastScan.Monitors(complete: 5, supported: 5, rows: [])
         ),
         history: [],
-        maintenance: [],
-        due: [],
+        maintenance: .empty,
         photo: nil,
         source: nil
     )
@@ -114,7 +136,15 @@ struct GarageShotView: View {
         case let .home(shown):
             HomeScreen(garage: shown, callLive: false, dark: scheme == .dark, onToggleDark: {}, onCall: {}, onPick: { _ in }, onAnotherCar: {}, onGarage: {}, onOpenCar: { _ in }, onSettings: {})
         case let .car(car):
-            CarScreen(car: car, scan: .idle, scanActions: ScanActions(onStart: {}, onPick: { _ in }, onOpenAppSettings: {}, onDismiss: {}), callLive: false, distanceSymbol: "mi", wrongLogbookFields: { _ in [] }, onRename: { _ in }, onLog: { _ in }, onPhoto: { _ in }, onRemovePhoto: {}, onCall: {}, onSwitch: {}, onBack: {})
+            CarScreen(car: car, scan: .idle, scanActions: ScanActions(onStart: {}, onPick: { _ in }, onOpenAppSettings: {}, onDismiss: {}), callLive: false, onRename: { _ in }, onMaintenance: {}, onPhoto: { _ in }, onRemovePhoto: {}, onCall: {}, onSwitch: {}, onBack: {})
+        case let .maintenance(car):
+            MaintenanceScreen(car: car, distanceSymbol: "mi", wrongLogbookFields: { _ in [] }, onLog: { _ in }, onLogbook: {}, onBack: {})
+        case let .logbook(car):
+            LogbookScreen(car: car, distanceSymbol: "mi", wrongLogbookFields: { _ in [] }, onLog: { _ in }, onOpen: { _ in }, onBack: {})
+        case let .logbookEntry(car, asking):
+            if let entry = car.maintenance.log.first, let stored = entry.stored {
+                LogbookEntryScreen(car: car, entry: entry, stored: stored, distanceSymbol: "mi", wrongFields: { _, _ in [] }, onEdit: { _, _ in }, onDelete: {}, onBack: {}, startsAsking: asking)
+            }
         case .addCar:
             AddCarScreen(distanceSymbol: "mi", wrongFields: { _ in [] }, onAdd: { _ in }, onBack: {})
         case .firstRun:
