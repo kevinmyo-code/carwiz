@@ -8,6 +8,7 @@ struct GarageScreen: View {
     let onDelete: (GarageShown.Car) -> Void
     let onAdd: () -> Void
     let onDisconnect: () -> Void
+    let onOpenAdapter: () -> Void
     let onBack: () -> Void
     @State private var deleting: GarageShown.Car?
 
@@ -41,7 +42,7 @@ struct GarageScreen: View {
                         }
                         AnotherCarRow(selected: anotherCarSelected, enabled: !shown.callLive, onPick: onAnotherCar)
                         if let link = shown.link {
-                            LinkStatus(link: link, held: shown.held, onDisconnect: onDisconnect)
+                            LinkStatus(link: link, held: shown.held, onDisconnect: onDisconnect, onOpenAdapter: onOpenAdapter)
                         }
                         ScanPanel(scan: shown.scan, actions: scanActions)
                     }
