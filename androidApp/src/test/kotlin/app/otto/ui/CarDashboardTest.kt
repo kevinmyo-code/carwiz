@@ -25,9 +25,9 @@ import app.otto.model.OdometerSource
 import app.otto.model.ServiceWork
 import app.otto.model.Units
 import app.otto.obd.CodeMeaning
+import app.otto.obd.CodeMeanings
 import app.otto.obd.DtcCode
 import app.otto.obd.Reading
-import app.otto.obd.SaeCodeMeanings
 import app.otto.theme.OttoTheme
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -68,7 +68,7 @@ class CarDashboardTest {
         compose.onAllNodesWithText(text).onFirst().assertExists()
     }
 
-    private fun meaning(code: String) = (SaeCodeMeanings.of(DtcCode.parse(code)!!) as CodeMeaning.Known).text
+    private fun meaning(code: String) = (CodeMeanings.of(DtcCode.parse(code)!!, null) as CodeMeaning.Known).text
 
     private fun known(car: SavedCar) = car.copy(
         vin = corollaVin,

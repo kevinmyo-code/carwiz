@@ -26,7 +26,7 @@ class CodesForOttoTest {
                 CarCode("P0420", "Catalyst System Efficiency Below Threshold Bank 1"),
                 CarCode("P0301", "Cylinder 1 Misfire Detected", pendingOnly = true),
             ),
-            scan.codesForOtto(),
+            scan.codesForOtto(null),
         )
     }
 }

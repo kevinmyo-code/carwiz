@@ -3,10 +3,10 @@ package app.otto.cartools
 import app.otto.garage.CallRead
 import app.otto.model.Units
 import app.otto.obd.CodeMeaning
+import app.otto.obd.CodeMeanings
 import app.otto.obd.FreezeFrame
 import app.otto.obd.LivePid
 import app.otto.obd.Reading
-import app.otto.obd.SaeCodeMeanings
 import app.otto.voice.FrameValue
 import app.otto.voice.Measured
 import app.otto.voice.StoredFrame
@@ -20,7 +20,7 @@ fun storedFrame(read: CallRead<FreezeFrame>, units: Units): StoredFrame = read.a
 
 fun storedFrame(frame: FreezeFrame.Stored, units: Units) = StoredFrame.Frame(
     code = frame.code.value,
-    meaning = (SaeCodeMeanings.of(frame.code) as? CodeMeaning.Known)?.text,
+    meaning = (CodeMeanings.of(frame.code, null) as? CodeMeaning.Known)?.text,
     values = frame.values.entries.sortedBy { it.key.saidOrder }.map { (pid, reading) ->
         val shown = pid.unit.shownIn(units)
         FrameValue(pid.labelIn(frame.oxygenSensors), shown.symbol, shown.decimals, measured(reading, shown::of), shown.signed)
