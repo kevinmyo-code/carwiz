@@ -1,4 +1,4 @@
-> Kevin published this policy for the Google Play test of Otto on December 18, 2026. It is not legal advice, and no lawyer has read it. It describes the app and the backend on `dev` on 2026-12-18.
+> Kevin published this policy for the Google Play test of Otto on December 18, 2026. It is not legal advice, and no lawyer has read it. It describes the app and the backend on `dev` on 2026-12-19.
 
 # Otto privacy policy
 
@@ -6,7 +6,7 @@ Effective date: December 19, 2026
 
 Otto is an app that turns your phone and an OBD2 adapter into a mechanic that you can talk to. This policy says what Otto collects, where it goes, how long it is kept, and what you can do about it.
 
-Otto runs on Android phones and on iPhones. The iPhone app does less today: it connects only to Bluetooth LE adapters, has no screen for the maintenance log, and has no **Delete my data** yet. Where the two apps differ, [the iPhone app](#the-iphone-app) says how.
+Otto runs on Android phones and on iPhones. The iPhone app does less today: it connects only to Bluetooth LE adapters, offers no deeper look and no feedback, and has no **Delete my data** yet. Where the two apps differ, [the iPhone app](#the-iphone-app) says how.
 
 "We" means the developer of Otto, who publishes it on Google Play as KevinWin. "You" means the person who uses the app.
 
@@ -15,6 +15,7 @@ Otto runs on Android phones and on iPhones. The iPhone app does less today: it c
 - You do not need an account to use Otto. Otto asks once what to call you, and you can decline. It keeps that name in your garage on your phone. Otto asks for no email address or phone number.
 - Your cars, scans, maintenance log, and call transcripts are stored on your phone. When **Help improve Otto** is on, Otto also sends the text of each call and its log of timings, tools, and errors to our server, which keeps them for 1 year. Our server keeps none of the rest, except the words in feedback you ask Otto to send. It keeps the answer to a deeper look for up to 7 days, and feedback you ask Otto to send for 180 days.
 - Android backup copies your cars, scans, and maintenance log to your Google account. Otto keeps your call transcripts, its notes from your calls, its drive recordings, and its debug log out of that backup. On an iPhone, iCloud and computer backups copy your cars, scans, maintenance log, and adapters, and Otto asks iOS to leave your call transcripts, its notes from your calls, and its drive recordings out.
+- Before your first call, Otto asks your permission to send your voice and words to the AI services below. Until you agree, it sends them nothing. If you say **Not now**, no call starts.
 - During a call, your voice goes from your phone to Cartesia, which turns it into text, and Otto's replies go to Cartesia to be spoken. Your words, the photos you send, and your car's trouble codes, scans, saved freeze frames, and live readings go from your phone to a language model on Amazon Bedrock, which writes Otto's answers. Cartesia may use what it receives to train its models. Our server does not see or keep any of it.
 - When you say yes to Otto's offer of a deeper look, your car's facts and your question go through our server to a stronger language model, Claude Opus 5.5, on Amazon Bedrock.
 - Otto keeps no recordings of your voice.
@@ -38,6 +39,7 @@ Otto stores these files in its private app storage. Other apps cannot read them.
 | Settings | Your appearance choice, your "Help improve Otto" choice, and your "Remember between calls" choice. |
 | An install token | A random code that lets the app use our server. It is encrypted with a key that stays in your phone's secure key store, a part of the phone that keeps keys from being copied out. |
 | A debug log | Technical events, such as Bluetooth connections, adapter replies, and how long each step of a call took. It can hold your adapter's name and Bluetooth address. It does not hold your VIN, the names you give your cars, or the words of your calls. It is at most about 3 MB, and the oldest part is deleted as new lines are added. |
+| Car photos | A photo you choose for a car in your garage, shown on its screens. It stays on your phone and is never sent. It is deleted with its car and by **Delete my data**. |
 | Damaged-file copies | If Otto finds your garage file damaged, it keeps a copy of the damaged file. If it finds your call history or its notes from your calls damaged, it keeps one copy of each and deletes it after 30 days. |
 
 You can send a photo in a call in two ways. A photo that you take with the camera is saved to a temporary file, read once, and deleted. If Otto is closed while the camera is open, the file stays until the next camera photo or **Delete my data**. A photo that you choose with Android's photo picker is read from your gallery, and Otto does not copy or change the original. Otto shrinks each photo and saves it again as a new JPEG before sending it. Saving it again is meant to drop the photo's metadata, such as where it was taken, but no test checks this yet. The photo stays in memory only until the call ends.
@@ -49,6 +51,8 @@ Otto keeps a damaged garage file copy until **Delete my data** or until you unin
 ### During a call, from your phone to Cartesia and Amazon Bedrock
 
 Otto's voice runs on two services. Cartesia turns your speech into text and turns Otto's replies into his voice. A language model that runs on Amazon Bedrock, a service of Amazon Web Services, writes Otto's answers. The app sends each request straight from your phone, with a short-lived key that our server gives it. So Cartesia and Amazon see your phone's network address. Our server does not see what the app sends them.
+
+Before your first call or chat, both apps show a screen that names Cartesia and Anthropic's Claude on Amazon Bedrock, and says what each receives. The Android app also says that a deeper look can go to Google's Gemini. Otto starts the call only when you tap **Agree and continue**. **Not now** starts no call and sends nothing. Otto remembers your answer on the phone and asks again if it starts sending your calls to a new service.
 
 | What is sent | To | Why |
 | --- | --- | --- |
@@ -186,7 +190,7 @@ When the switch is on, Otto sends the text of each call to our server after the 
 - **Delete my uploaded transcripts** in **Settings** deletes every transcript that this phone sent, and keeps your past calls on the phone. Calls on the phone that were not sent yet are then never sent. Your **Help improve Otto** choice stays. If the phone is offline, Otto tells you so and deletes the transcripts on our server the next time the phone is online and Otto is running, before it sends any new call.
 - Deleting one call, or all calls, in **Past calls** also deletes the copy on our server. If the phone is offline or Otto cannot reach the server, Otto deletes the call on the phone at once and deletes the copy on our server the next time the phone is online and Otto is running. Otto sends that delete before it sends any new call.
 - **Delete my data** deletes them with your install.
-- The iPhone app has no **Help improve Otto** switch and sends no call transcripts to our server.
+- The iPhone app has the same switch, on by default, sends the same transcripts, and has the same **Delete my uploaded transcripts** button.
 
 Feedback you ask Otto to send is separate from this switch. See [feedback you ask Otto to send](#feedback-you-ask-otto-to-send-to-our-server).
 
@@ -250,40 +254,47 @@ Otto keeps these in its Application Support folder, which other apps cannot read
 
 | What | What it holds |
 | --- | --- |
-| Past calls | The text of each call: what you said or typed, what Otto said, and when each line was said. Each call also records when it started, how long it lasted, and the car it was about. |
+| Past calls | The text of each call: what you said or typed, what Otto said, when each line was said, and a note where you sent a photo. Each call also records when it started, how long it lasted, and the car it was about. |
 | Otto's notes from your calls | Your profile, short facts about you, and a one-line note for each call, with the calls each note came from, and facts and open issues about each car in your garage, as on Android. |
-| Your garage | The name you asked Otto to call you, as on Android. Your cars, with the names you give them and their VINs, their scans: trouble codes, monitor readiness, and the odometer the car reports, and each car's maintenance log, as on Android. The iPhone app has no screen for the log yet, so entries come only from what you tell Otto in a call. |
+| Your garage | The name you asked Otto to call you, as on Android. Your cars, with the names you give them and their VINs, their scans: trouble codes, monitor readiness, and the odometer the car reports, and each car's maintenance log, as on Android. |
+| Car photos | A photo you choose for a car in your garage. It stays on your iPhone and is never sent. It is deleted with its car. |
 | Your adapters | For each adapter: the identifier iOS gives it, its name, the identity text it reports, and how it answered Otto's set-up commands. Otto also remembers which adapter you connected last, so it can reconnect when you open the app. iOS hides an adapter's Bluetooth address, so the iPhone app never sees it. |
 | Damaged-file copies | If Otto finds your call history or its notes damaged, it keeps one copy of each and deletes it after 30 days. |
 
 Your garage and adapters are part of your iPhone backup, as Android backs them up. Otto asks iOS to leave the folders that hold your past calls, its notes, and its drive recordings out of iCloud and computer backups, so a restore should not bring back a call or a note that you deleted, or that expired. Apple describes this request as guidance to iOS, not a guarantee. Apple does not say whether moving straight from your old iPhone to a new one, with Quick Start's transfer from iPhone, also leaves them out. Until we check it, assume that a direct transfer may copy your past calls and Otto's notes to the new iPhone. See [our notes on iPhone backup and transfer](notes/ios-backup-and-transfer.md).
 
-Otto keeps your **Remember between calls** choice in the app's settings on the iPhone. Like other app settings, it is part of your iPhone backup.
+Otto keeps your **Remember between calls** and **Help improve Otto** choices, and your answer to the consent screen before your first call, in the app's settings on the iPhone. Like other app settings, it is part of your iPhone backup.
 
 Otto keeps its install token in the iPhone's keychain, marked to stay on this device. A backup restored to another iPhone does not bring the token, so that iPhone registers as a new install. A backup restored to the same iPhone brings the token back. Apple does not say whether a direct transfer with Quick Start copies the token, and an Apple engineer has said that keychain items do move that way. So a new iPhone set up by a direct transfer may keep the old iPhone's install token. iOS can keep a keychain item after the app is deleted, so the token may stay on the iPhone after you delete Otto.
 
-The iPhone app keeps no debug log file and no photos.
+The iPhone app keeps no debug log file. A photo that you send in a call stays in memory only until the call ends. A camera photo is never saved as a file, and a photo you choose from your library is read, not copied or changed. Otto shrinks each photo and saves it again as a new JPEG before sending it, which is meant to drop its metadata, such as where it was taken.
 
 ### What the iPhone app sends
 
 - Before a call, the app registers with our server for an install token, as the Android app does.
-- During a call, the sound from your microphone goes to Cartesia, and your words and Otto's earlier replies go to Amazon Bedrock, straight from your phone, as in [during a call](#during-a-call-from-your-phone-to-cartesia-and-amazon-bedrock). Otto's replies go to Cartesia to be spoken. The iPhone app sends your selected car's facts, scans, maintenance log, and live readings, as the Android app does. It sends no photos.
+- Before the first call, the app asks your permission, as in [during a call](#during-a-call-from-your-phone-to-cartesia-and-amazon-bedrock). Until you agree, it sends nothing to Cartesia or Amazon Bedrock.
+- During a call, the sound from your microphone goes to Cartesia, and your words and Otto's earlier replies go to Amazon Bedrock, straight from your phone, as in [during a call](#during-a-call-from-your-phone-to-cartesia-and-amazon-bedrock). Otto's replies go to Cartesia to be spoken. The iPhone app sends your selected car's facts, scans, maintenance log, and live readings, as the Android app does. Photos that you send in a call, from the camera or from your library, go to Amazon Bedrock, as on Android.
 - When **Remember between calls** is on, a call also sends some of Otto's notes from earlier calls, and after the call its text goes to Amazon Bedrock once more to pick notes, as in [after a call](#after-a-call-to-remember-it-from-your-phone-to-amazon-bedrock). Those notes can name the car the call was about.
+- When **Help improve Otto** is on, the app sends the text of each call to our server after it ends, as in [call transcripts](#call-transcripts-and-help-improve-otto). It is on by default, and the switch is in **Settings**.
+- During a call, Otto looks up recalls and owner complaint counts for your car through our server, with only its make, model, and year, as in [recall lookups](#recall-lookups-through-our-server-to-the-us-government).
+- When the home screen opens, the app sends our server one small request so that your next call connects faster, as in [when you open the home screen](#when-you-open-the-home-screen-to-our-server).
 
-The iPhone app does not send call transcripts for training, deeper looks, recall lookups, feedback, or the request when the home screen opens. For an iPhone install, our server keeps the install id and token fingerprint, the voice turn counts, the counts of calls sent to be remembered, and its request logs, as [what our server keeps](#what-our-server-keeps) describes. Like the Android app, it sends a car's VIN straight to NHTSA's vPIC service, not through our server.
+The iPhone app does not send deeper looks or feedback. For an iPhone install, our server keeps what [what our server keeps](#what-our-server-keeps) describes for those parts. Like the Android app, it sends a car's VIN straight to NHTSA's vPIC service, not through our server.
 
 ### What you can do on an iPhone
 
-- **Past calls**, on the home screen, lists your calls. Open a call and tap the delete icon to delete it, or tap **Delete all calls**. Each asks first. Deleting a call also deletes its note and each fact Otto learned only from that call, and **Delete all calls** deletes all of Otto's notes, as on Android. Nothing is on our server to delete, because the iPhone app sends no transcripts.
+- **Past calls**, on the home screen, lists your calls. Open a call and tap the delete icon to delete it, or tap **Delete all calls**. Each asks first. Deleting a call also deletes its note and each fact Otto learned only from that call, and **Delete all calls** deletes all of Otto's notes, as on Android. Deleting a call also deletes its copy on our server, if **Help improve Otto** sent one.
+- **Help improve Otto**, in **Settings**, turns transcript uploads on or off. **Delete my uploaded transcripts**, under it, deletes the transcripts this iPhone sent to our server. Past calls on the phone stay.
 - **What Otto remembers** and **Remember between calls**, in **Settings**, work as on Android. See [Otto's memory](#ottos-memory).
 - Otto deletes each call once it is 1 year old, and expires its notes, as on Android. See [how long Otto keeps your data](#how-long-otto-keeps-your-data).
 - Deleting the app deletes the files that Otto keeps on the iPhone.
-- The iPhone app does not have **Delete my data** yet. Until it does, the iPhone app cannot delete what our server keeps about its install. Until then, email us at the address in [contact](#contact). The app does not show its install id, so tell us roughly when you used Otto, and we will do what we can.
+- The iPhone app does not have **Delete my data** yet. Until it does, the iPhone app can delete only its uploaded transcripts from our server, not the rest of what our server keeps about its install. For the rest, email us at the address in [contact](#contact). The app does not show its install id, so tell us roughly when you used Otto, and we will do what we can.
 
-The iPhone app asks for two permissions:
+The iPhone app asks for three permissions:
 
 - The microphone, so that Otto can hear you during a call. Without it, a call works as typed chat only.
 - Bluetooth, to find and connect to your OBD2 adapter. iOS asks at your first scan. Otto never uses Bluetooth to find your location.
+- The camera, to take a photo of your car, or one to show Otto during a call. iOS asks the first time you open the camera. Choosing a photo from your library needs no permission, because iOS shows its own picker.
 
 ## Permissions
 
