@@ -29,6 +29,7 @@ import app.otto.voice.PastCallsNotice
 import app.otto.voice.Remembered
 import app.otto.voice.TranscriptLine
 import app.otto.voice.TranscriptLine.Who
+import app.otto.voice.VoicePick
 import kotlin.test.Test
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
@@ -78,6 +79,8 @@ class ThemedScreensTest {
         onHelpImprove = {},
         remembers = true,
         onRemembers = {},
+        voice = VoicePick.Cascade,
+        onVoice = {},
         onOpenMemory = {},
         pastCalls = PastCalls.Kept(listOf(pastCall())),
         onPastCalls = {},

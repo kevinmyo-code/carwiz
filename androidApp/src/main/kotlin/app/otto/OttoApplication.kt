@@ -45,6 +45,7 @@ import app.otto.privacy.SavedPhoneData
 import app.otto.settings.SavedAppearance
 import app.otto.settings.SavedHelpImprove
 import app.otto.settings.SavedRemembers
+import app.otto.settings.SavedVoicePick
 import app.otto.settings.unitsFor
 import app.otto.storage.CarPhotoFolder
 import app.otto.storage.FileText
@@ -102,11 +103,13 @@ open class OttoApplication : Application(), BackgroundHost {
 
     val savedRemembers: SavedRemembers by lazy { SavedRemembers(getSharedPreferences("settings", MODE_PRIVATE)) }
 
+    val savedVoicePick: SavedVoicePick by lazy { SavedVoicePick(getSharedPreferences("settings", MODE_PRIVATE)) }
+
     val debugLog: AndroidDebugLog by lazy { AndroidDebugLog(RollingLogFile(File(filesDir, "logs"))) }
 
     protected open val geminiRoute: GeminiRoute? get() = GeminiRoute.of(BuildConfig.OTTO_BACKEND_URL, BuildConfig.GEMINI_API_KEY)
 
-    val vendorWiring: VendorWiring by lazy { VendorWiring(geminiRoute) }
+    val vendorWiring: VendorWiring by lazy { VendorWiring(geminiRoute) { savedVoicePick.pick.value } }
 
     private val clipSets: ClipSets by lazy { ClipSets({ vendorWiring.fixedClips(this, it, voiceLog(debugLog)) }, Random.Default) }
 

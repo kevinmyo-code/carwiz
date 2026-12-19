@@ -16,6 +16,10 @@ import app.otto.cartesia.CartesiaWire
 import app.otto.cartesia.InkWire
 import app.otto.cartesia.OkHttpCartesiaSockets
 import app.otto.cartesia.SonicWire
+import app.otto.gemini.GeminiLiveVoice
+import app.otto.gemini.LiveVoiceWire
+import app.otto.gemini.OkHttpLiveSockets
+import app.otto.gemini.TokenLiveSockets
 import java.util.concurrent.TimeUnit
 import kotlin.time.TimeSource
 import kotlinx.coroutines.CoroutineScope
@@ -40,6 +44,11 @@ class DirectVoice(private val backend: Http, private val backendUrl: String, pri
         Preconnect.Warmed
     }
 
+    fun speechToSpeech(log: VoiceLog, scope: CoroutineScope): SpeechToSpeech {
+        val live = OkHttpLiveSockets(sockets, log)
+        return GeminiLiveVoice(TokenLiveSockets({ keys.geminiVoice() }, scope, live::open), log)
+    }
+
     fun talkLedger(log: VoiceLog, scope: CoroutineScope): TalkLedger = BackendTalkLedger(backend, backendUrl, scope, log)
 
     fun textToSpeech(log: VoiceLog): TextToSpeech =
@@ -52,5 +61,7 @@ class DirectVoice(private val backend: Http, private val backendUrl: String, pri
 
         val VENDORS =
             "voice vendors stt=${InkWire.MODEL} model=${ConverseRequest.MODEL} model_route=bedrock tts=${SonicWire.MODEL} route=direct fixed_clips=${CLIPS.name.lowercase()}"
+
+        val LIVE_VENDORS = "voice vendors speech_to_speech=${LiveVoiceWire.MODEL} voice=${LiveVoiceWire.VOICE} route=direct fixed_clips=${CLIPS.name.lowercase()}"
     }
 }

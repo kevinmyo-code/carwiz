@@ -46,6 +46,7 @@ fun CallScreen(
     notificationsOff: Boolean = false,
     onOpenAppSettings: () -> Unit = {},
     demoVoice: Boolean = false,
+    liveVoice: Boolean = false,
     photoButton: @Composable () -> Unit = {},
     thumbnails: Thumbnails = remember { Thumbnails() },
 ) {
@@ -60,6 +61,7 @@ fun CallScreen(
             callTime()?.let { Text(it, style = OttoTheme.type.subtitle, color = onCall) }
         }
         if (demoVoice) Chip(stringResource(R.string.call_demo_voice), ChipTone.Neutral, Modifier.padding(horizontal = OttoSpace.section))
+        if (liveVoice) Chip(stringResource(R.string.call_gemini_live), ChipTone.Neutral, Modifier.padding(horizontal = OttoSpace.section))
         TranscriptRoom(
             stateBlock = { StateBlock(look, holdHint(state)) },
             transcript = { if (state.focus) FocusStage(state.deck) else CallTranscript(state.transcript, thumbnails, Modifier.padding(top = OttoSpace.row)) },

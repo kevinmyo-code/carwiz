@@ -212,6 +212,7 @@
     <string name="call_account_bedrock_quota">The model service (Amazon Bedrock) hit its usage limit. Check its quotas in the AWS console.</string>
     <string name="call_account_bedrock_access">The model service (Amazon Bedrock) refused Otto\'s key. Check model access in the AWS console.</string>
     <string name="call_demo_voice">Demo voice: this build has no Gemini key</string>
+    <string name="call_gemini_live">Gemini Live</string>
     <string name="audio_mode_speaker">Speaker</string>
     <string name="call_chat">Chat</string>
     <string name="call_message">Message Otto</string>
@@ -288,6 +289,11 @@
     <string name="settings">Settings</string>
     <string name="appearance">Appearance</string>
     <string name="settings_calls">Calls</string>
+    <string name="voice_engine">Voice engine</string>
+    <string name="voice_cascade">Otto standard</string>
+    <string name="voice_cascade_about">Otto hears, thinks, and speaks with separate models. Calls use this unless you pick another.</string>
+    <string name="voice_gemini_live">Gemini Live (test)</string>
+    <string name="voice_gemini_live_about">One Google model hears and speaks for Otto, to compare with the standard voice.</string>
     <string name="help_improve">Help improve Otto</string>
     <string name="help_improve_about">Let Otto learn from your call transcripts. Otto keeps no audio.</string>
     <string name="settings_data">Your data</string>

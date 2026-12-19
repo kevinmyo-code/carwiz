@@ -46,7 +46,7 @@ import kotlinx.coroutines.SupervisorJob
 import okhttp3.Dispatcher
 import okhttp3.OkHttpClient
 
-class VendorWiring(private val route: GeminiRoute?) {
+class VendorWiring(private val route: GeminiRoute?, private val pick: () -> VoicePick = { VoicePick.NEW_INSTALL }) {
     private companion object {
         const val CONNECT_TIMEOUT_S = 10L
         const val READ_TIMEOUT_S = 30L
@@ -58,6 +58,8 @@ class VendorWiring(private val route: GeminiRoute?) {
     val demoVoice: Boolean = route == null
 
     val uploadsTranscripts: Boolean = route is GeminiRoute.ViaBackend
+
+    val speaksLive: Boolean get() = route is GeminiRoute.ViaBackend && pick() == VoicePick.GeminiLive
 
     private val http by lazy {
         OkHttpClient.Builder().connectTimeout(CONNECT_TIMEOUT_S, TimeUnit.SECONDS).readTimeout(READ_TIMEOUT_S, TimeUnit.SECONDS).build()
@@ -128,7 +130,8 @@ class VendorWiring(private val route: GeminiRoute?) {
             }
             is GeminiRoute.ViaBackend -> {
                 log.write("voice route=backend url=${route.backend}")
-                log.write(DirectVoice.VENDORS)
+                val live = speaksLive
+                log.write(if (live) DirectVoice.LIVE_VENDORS else DirectVoice.VENDORS)
                 val calls = OkHttpCalls(backendClient(context))
                 val direct = directVoice(context, route)
                 voices(
@@ -141,6 +144,7 @@ class VendorWiring(private val route: GeminiRoute?) {
                     direct.talkLedger(log, background),
                     direct.alertCap,
                     DirectVoice.CLIPS,
+                    if (live) direct.speechToSpeech(log, background) else null,
                 )
             }
         }
@@ -156,6 +160,7 @@ class VendorWiring(private val route: GeminiRoute?) {
         talkLedger: TalkLedger? = null,
         alertCap: AlertCap? = null,
         clips: ClipSet = ClipSet.Gemini,
+        speechToSpeech: SpeechToSpeech? = null,
     ) = VoiceVendors(
         speechToText = speechToText,
         model = model,
@@ -167,6 +172,7 @@ class VendorWiring(private val route: GeminiRoute?) {
         talkLedger = talkLedger,
         alertCap = alertCap,
         clips = clips,
+        speechToSpeech = speechToSpeech,
     )
 
     fun fixedClips(context: Context, set: ClipSet, log: VoiceLog): FixedClips =

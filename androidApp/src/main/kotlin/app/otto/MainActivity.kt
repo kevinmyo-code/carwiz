@@ -93,6 +93,7 @@ class MainActivity : ComponentActivity() {
             val appearance by app.savedAppearance.appearance.collectAsStateWithLifecycle()
             val helpImprove by app.savedHelpImprove.on.collectAsStateWithLifecycle()
             val remembers by app.savedRemembers.on.collectAsStateWithLifecycle()
+            val voice by app.savedVoicePick.pick.collectAsStateWithLifecycle()
             val dark = appearance.isDark(isSystemInDarkTheme())
             DisposableEffect(dark) {
                 val bars = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT) { dark }
@@ -115,6 +116,8 @@ class MainActivity : ComponentActivity() {
                     onHelpImprove = app.savedHelpImprove::choose,
                     remembers = remembers,
                     onRemembers = app.savedRemembers::choose,
+                    voice = voice,
+                    onVoice = app.savedVoicePick::choose,
                     onShareLog = { shareDebugLog(this, app.debugLog) },
                     onHomeShown = app.homeWarmUp::homeShown,
                 )

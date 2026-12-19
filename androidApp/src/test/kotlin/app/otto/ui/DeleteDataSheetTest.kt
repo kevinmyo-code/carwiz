@@ -19,6 +19,7 @@ import app.otto.privacy.DataDeletion
 import app.otto.settings.Appearance
 import app.otto.theme.OttoTheme
 import app.otto.voice.PastCalls
+import app.otto.voice.VoicePick
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import java.security.ProviderException
@@ -69,6 +70,8 @@ class DeleteDataSheetTest {
                     onHelpImprove = {},
                     remembers = true,
                     onRemembers = {},
+                    voice = VoicePick.Cascade,
+                    onVoice = {},
                     onOpenMemory = {},
                     pastCalls = PastCalls.Kept(emptyList()),
                     onPastCalls = {},

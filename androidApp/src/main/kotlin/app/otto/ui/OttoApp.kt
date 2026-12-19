@@ -45,6 +45,7 @@ import app.otto.voice.FAILURE_SHOWN_FOR
 import app.otto.voice.PastCall
 import app.otto.voice.PastCalls
 import app.otto.voice.TOAST_SHOWN_FOR
+import app.otto.voice.VoicePick
 import app.otto.voice.callPermissions
 import app.otto.voice.micAllowed
 import kotlin.time.Instant
@@ -66,6 +67,8 @@ fun OttoApp(
     onHelpImprove: (Boolean) -> Unit,
     remembers: Boolean,
     onRemembers: (Boolean) -> Unit,
+    voice: VoicePick,
+    onVoice: (VoicePick) -> Unit,
     onShareLog: () -> Unit,
     onHomeShown: () -> Unit,
     modifier: Modifier = Modifier,
@@ -149,6 +152,8 @@ fun OttoApp(
                         onHelpImprove,
                         remembers,
                         onRemembers,
+                        voice,
+                        onVoice,
                         onOpenMemory = { route = Route.Memory },
                         pastCalls,
                         onPastCalls = { route = Route.PastCalls },

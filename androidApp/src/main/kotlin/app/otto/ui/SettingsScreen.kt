@@ -26,6 +26,7 @@ import app.otto.theme.OttoSpace
 import app.otto.theme.OttoStroke
 import app.otto.theme.OttoTheme
 import app.otto.voice.PastCalls
+import app.otto.voice.VoicePick
 
 @Composable
 fun SettingsScreen(
@@ -35,6 +36,8 @@ fun SettingsScreen(
     onHelpImprove: (Boolean) -> Unit,
     remembers: Boolean,
     onRemembers: (Boolean) -> Unit,
+    voice: VoicePick,
+    onVoice: (VoicePick) -> Unit,
     onOpenMemory: () -> Unit,
     pastCalls: PastCalls,
     onPastCalls: () -> Unit,
@@ -59,6 +62,13 @@ fun SettingsScreen(
             }
             ListBlock(head = stringResource(R.string.settings_calls)) {
                 SwitchRow(stringResource(R.string.help_improve), stringResource(R.string.help_improve_about), helpImprove, onHelpImprove)
+            }
+            ListBlock(head = stringResource(R.string.voice_engine)) {
+                Column(Modifier.selectableGroup()) {
+                    Ruled(VoicePick.entries) { pick ->
+                        VoiceRow(pick, selected = pick == voice, onClick = { onVoice(pick) })
+                    }
+                }
             }
             ListBlock(head = stringResource(R.string.settings_data)) {
                 SwitchRow(stringResource(R.string.remember_calls), stringResource(R.string.remember_calls_about), remembers, onRemembers)
@@ -99,6 +109,12 @@ private fun AppearanceRow(option: Appearance, selected: Boolean, onClick: () -> 
 }
 
 @Composable
+private fun VoiceRow(pick: VoicePick, selected: Boolean, onClick: () -> Unit) {
+    val (name, about) = voiceText(pick)
+    ChoiceRow(stringResource(name), stringResource(about), selected, onClick)
+}
+
+@Composable
 private fun ChoiceRow(name: String, about: String, selected: Boolean, onClick: () -> Unit) {
     BlockRow(Modifier.selectable(selected = selected, role = Role.RadioButton, onClick = onClick), tallest = OttoSize.settingRow) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(OttoSpace.lines)) {
@@ -112,6 +128,11 @@ private fun ChoiceRow(name: String, about: String, selected: Boolean, onClick: (
 @Composable
 private fun RadioRing(on: Boolean) {
     Box(Modifier.size(OttoSize.radio).border(if (on) OttoSize.radioOn else OttoStroke.ring, OttoTheme.colors.ink, OttoTheme.shapes.key))
+}
+
+private fun voiceText(pick: VoicePick): Pair<Int, Int> = when (pick) {
+    VoicePick.Cascade -> R.string.voice_cascade to R.string.voice_cascade_about
+    VoicePick.GeminiLive -> R.string.voice_gemini_live to R.string.voice_gemini_live_about
 }
 
 private fun appearanceText(option: Appearance): Pair<Int, Int> = when (option) {
@@ -131,6 +152,8 @@ private fun SettingsPreview() {
             onHelpImprove = {},
             remembers = true,
             onRemembers = {},
+            voice = VoicePick.Cascade,
+            onVoice = {},
             onOpenMemory = {},
             pastCalls = PastCalls.Kept(emptyList()),
             onPastCalls = {},

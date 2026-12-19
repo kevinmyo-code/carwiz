@@ -19,6 +19,7 @@ import app.otto.settings.Appearance
 import app.otto.theme.OttoColors
 import app.otto.theme.OttoTheme
 import app.otto.voice.PastCalls
+import app.otto.voice.VoicePick
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import org.junit.Rule
@@ -35,6 +36,7 @@ class SettingsScreenTest {
     private val chosen = mutableListOf<Appearance>()
     private val helpChoices = mutableListOf<Boolean>()
     private val rememberChoices = mutableListOf<Boolean>()
+    private val voiceChoices = mutableListOf<VoicePick>()
     private var memoryOpened = 0
     private var pastCallsOpened = 0
     private val helpImproveRow = isToggleable() and hasText("Help improve Otto")
@@ -46,6 +48,7 @@ class SettingsScreenTest {
         dark: Boolean = false,
         helpImprove: Boolean = true,
         remembers: Boolean = true,
+        voice: VoicePick = VoicePick.Cascade,
         pastCalls: PastCalls = PastCalls.Kept(emptyList()),
         deleteUploads: DeleteUploads = DeleteUploads.Closed,
     ) = compose.setContent {
@@ -57,6 +60,8 @@ class SettingsScreenTest {
                 onHelpImprove = { helpChoices += it },
                 remembers = remembers,
                 onRemembers = { rememberChoices += it },
+                voice = voice,
+                onVoice = { voiceChoices += it },
                 onOpenMemory = { memoryOpened++ },
                 pastCalls = pastCalls,
                 onPastCalls = { pastCallsOpened++ },
@@ -90,6 +95,14 @@ class SettingsScreenTest {
         show(Appearance.Dark, pastCalls = PastCalls.Unreadable)
         compose.onNodeWithText("Otto could not read your past calls.").assertExists()
         compose.onNodeWithText("No calls yet.").assertDoesNotExist()
+    }
+
+    @Test
+    fun theStandardVoiceIsPickedUntilGeminiLiveIsChosen() {
+        show(Appearance.Dark)
+        compose.onNodeWithText("Otto standard").performScrollTo().assertIsSelected()
+        compose.onNodeWithText("Gemini Live (test)").performScrollTo().assertIsNotSelected().performClick()
+        assertEquals(listOf(VoicePick.GeminiLive), voiceChoices)
     }
 
     @Test
