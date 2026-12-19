@@ -22,7 +22,7 @@ class ToolAnswers(
         var finished = false
     }
 
-    fun start(scope: CoroutineScope, call: ModelEvent.ToolCall, ottoSpoke: Boolean, userTurns: Int, userSaid: String?, userLines: List<String>, photoTurn: Boolean): Answering {
+    fun start(scope: CoroutineScope, call: ModelEvent.ToolCall, ottoSpoke: Boolean, userTurns: Int, userSaid: String?, userLines: List<String>, photoInTurn: Boolean): Answering {
         timer.toolCalled(call)
         return when (OttoTool.entries.firstOrNull { it.toolName == call.name }?.route) {
             ToolRoute.Consult -> scope.consultAnswering(call, ottoSpoke, userTurns, userSaid)
@@ -30,7 +30,7 @@ class ToolAnswers(
             ToolRoute.WatchDrive -> Answering(CompletableDeferred(ToolOutcome.Told(watch.answer(call.arguments))))
             ToolRoute.ClearCodes -> Answering(scope.async { answerOf(call, VendorWait.Tool) { clearCodes.admit() } })
             is ToolRoute.OnCar, null -> SaidYear.checked(call, userLines, tools.car()).let { year ->
-                scope.onCar(year, userSaid, PhotoOdometer.held(year.call)?.takeIf { photoTurn })
+                scope.onCar(year, userSaid, PhotoOdometer.held(year.call)?.takeIf { photoInTurn })
             }
         }
     }
