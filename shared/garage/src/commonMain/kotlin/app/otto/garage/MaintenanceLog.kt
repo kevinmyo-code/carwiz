@@ -11,6 +11,7 @@ data class MaintenanceLog(
     val entries: List<ServiceEntry> = emptyList(),
     val notKnown: Map<ServiceItem, Instant> = emptyMap(),
     val offeredAt: Instant? = null,
+    val intervals: Map<ServiceItem, ServiceInterval> = emptyMap(),
 ) {
     fun logged(entry: ServiceEntry): MaintenanceLog = copy(entries = entries + entry, notKnown = notKnown - setOfNotNull(entry.listedItem))
 
@@ -26,6 +27,11 @@ data class MaintenanceLog(
 
     fun offerDue(): Boolean = offeredAt == null
 
+    fun interval(item: ServiceItem): ServiceInterval = intervals[item] ?: ServiceIntervals.of(item)
+
+    fun withIntervals(set: Map<ServiceItem, ServiceInterval>): MaintenanceLog =
+        copy(intervals = (intervals + set).filter { (item, interval) -> interval != ServiceIntervals.of(item) })
+
     fun quickCheck(now: Instant): List<ServiceItem> =
         ServiceItem.entries.filter { item -> entries.none { it.listedItem == item } && !notKnown.stillNotKnown(item, now) }
 }
@@ -37,6 +43,8 @@ fun Garage.editService(id: CarId, at: Int, entry: ServiceEntry): Garage = change
 fun Garage.deleteService(id: CarId, at: Int): Garage = changeLog(id) { it.removed(at) }
 
 fun Garage.serviceNotKnown(id: CarId, item: ServiceItem, at: Instant): Garage = changeLog(id) { it.notKnown(item, at) }
+
+fun Garage.setIntervals(id: CarId, intervals: Map<ServiceItem, ServiceInterval>): Garage = changeLog(id) { it.withIntervals(intervals) }
 
 fun Garage.quickCheckOffered(id: CarId, at: Instant): Garage = changeLog(id) { it.offered(at) }
 

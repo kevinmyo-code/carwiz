@@ -10,7 +10,7 @@ import kotlin.time.Duration.Companion.days
 import kotlin.time.Instant
 
 fun serviceDue(log: MaintenanceLog, odometer: OdometerReading?, now: Instant): List<ServiceDue> = ServiceItem.entries.map { item ->
-    log.entries.filter { it.listedItem == item }.maxByOrNull { it.done.roughly }?.let { due(item, ServiceIntervals.of(item), it, odometer, now) } ?: ServiceDue.NoHistory(item)
+    log.entries.filter { it.listedItem == item }.maxByOrNull { it.done.roughly }?.let { due(item, log.interval(item), it, odometer, now) } ?: ServiceDue.NoHistory(item)
 }
 
 fun SavedCar.serviceDue(now: Instant): List<ServiceDue> = serviceDue(maintenance, odometers.current, now)
