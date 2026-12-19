@@ -90,7 +90,7 @@ class GarageCarTools(
 
     override suspend fun clearCodes(): ClearOutcome = clearOutcome(clearing.clear())
 
-    override suspend fun freezeFrame(): StoredFrame = storedFrame(frame(READ_WITHIN), units)
+    override suspend fun freezeFrame(): StoredFrame = storedFrame(frame(READ_WITHIN), units, snapshot().details.make)
 
     override suspend fun monitorTests(): TestResults = testResults(tests(READ_WITHIN, false), units)
 }

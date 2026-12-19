@@ -165,9 +165,11 @@ fun OttoApp(
                         remember(deleteData) { DeleteDataActions(deleteData::ask, deleteData::delete, deleteData::close) },
                         deleteUploadsState,
                         remember(deleteUploads) { DeleteDataActions(deleteUploads::ask, deleteUploads::delete, deleteUploads::close) },
+                        onNotices = { route = Route.Notices },
                         onBack = { route = Route.Home },
                         modifier = screen,
                     )
+                    route == Route.Notices -> NoticesScreen(onBack = { route = Route.Settings }, modifier = screen)
                     route == Route.Memory -> MemoryRoute(memory.edits, remembers, garage.cars.associate { it.id to it.name }, onBack = { route = Route.Settings }, modifier = screen)
                     route == Route.Adapter -> AdapterScreen(
                         link = link,

@@ -203,6 +203,19 @@ class CarDashboardTest {
     }
 
     @Test
+    fun aMakerCodeShowsTheMeaningFromTheMakersPublicList() {
+        show(known(car("Corolla", reads(stored = codes("P1100"), pending = codes("P1999")))))
+        find("BARO Sensor Circuit Malfunction. From a public Toyota code list.")
+        find("A maker-specific code that Otto's list doesn't cover. Ask Otto what it means on your car.")
+    }
+
+    @Test
+    fun aCodeInNoListSaysItMayBeMakerSpecific() {
+        show(car("Corolla", reads(stored = codes("P0000"))))
+        find("No generic meaning. It may be a maker-specific code.")
+    }
+
+    @Test
     fun aFailedReadSaysSoInsteadOfNoCodes() {
         show(car("Corolla", reads(pending = Reading.NotRead.TimedOut)))
         find("Could not read the pending codes. Scan again.")

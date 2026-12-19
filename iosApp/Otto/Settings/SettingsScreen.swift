@@ -15,6 +15,7 @@ struct SettingsScreen: View {
     let onAskDeleteUploads: () -> Void
     let onDeleteUploads: () -> Void
     let onCloseDeleteUploads: () -> Void
+    let onNotices: () -> Void
     let onBack: () -> Void
 
     var body: some View {
@@ -56,13 +57,16 @@ struct SettingsScreen: View {
                             on: remembers,
                             onChange: onRemembers
                         )
-                        MemoryOpenRow(onOpen: onOpenMemory)
+                        OpenRow(title: "What Otto remembers", ruled: true, onOpen: onOpenMemory)
                         RowRule()
                         DeleteChoice(
                             about: "Deletes the call transcripts this phone sent to Otto's server to help improve Otto. Past calls on this phone stay.",
                             action: "Delete my uploaded transcripts",
                             onAsk: onAskDeleteUploads
                         )
+                    }
+                    Block(head: "About", spacing: 0) {
+                        OpenRow(title: "Open source notices", onOpen: onNotices)
                     }
                 }
                 .padding(.horizontal, OttoSpace.edge)
@@ -110,12 +114,14 @@ private struct PastCallsRow: View {
     }
 }
 
-private struct MemoryOpenRow: View {
+private struct OpenRow: View {
+    let title: String
+    var ruled = false
     let onOpen: () -> Void
 
     var body: some View {
-        ListRow(ruled: true, action: onOpen) {
-            OttoText("What Otto remembers", .heading)
+        ListRow(ruled: ruled, action: onOpen) {
+            OttoText(title, .heading)
                 .frame(maxWidth: .infinity, alignment: .leading)
             Punched(icon: .next, size: OttoSize.chevron)
                 .foregroundStyle(OttoColors.muted)

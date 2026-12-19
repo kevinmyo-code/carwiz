@@ -81,7 +81,7 @@ private struct CodeHero: View {
                     }
                 }
             }
-            OttoText(code.meaning ?? CodesWords.unknownMeaning, .strong, color: ink)
+            OttoText(code.meaning, .strong, color: ink)
                 .fixedSize(horizontal: false, vertical: true)
             if case let .saved(sheet) = code.frame {
                 OttoText(FreezeFrameWords.read(sheet), .body, color: ink)

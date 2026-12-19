@@ -187,6 +187,8 @@ Kevin ruled on 2026-12-14, in #53, that the turns in which Otto speaks a driving
 
 Kevin ruled on 2026-12-15, on #290, that the memory distil after a call runs at most 20 times a day per install, and that a call beyond the cap that day is not remembered.
 
+Since step E4a of [the eval set plan](../docs/proposals/eval-set.md#e4-save-a-ranked-diagnosis-on-the-car), the phone sends the distil straight to Claude Haiku 4.5 on Bedrock with its [direct voice key](#direct-voice-keys), so a new build never sends a distil here. The distil leg below stays for older builds, until no phone runs one.
+
 - The phone sends `X-Otto-Turn-Kind: distil` and an `X-Otto-Turn` of `distil-` and the call's start in milliseconds on the model request of a distil. A distil has no speech, so the speech leg answers `400` to a request that names the distil kind.
 - `TurnCap::DISTIL_DAILY_LIMIT`, 20, is the distil cap. A distil counts against it alone, never against the voice limit or the alert cap. Only the exact value `distil` names a distil.
 - A distil tried again within 10 minutes is a free repeat, by the [repeat rules](#repeated-turn-ids). A later try is charged again.

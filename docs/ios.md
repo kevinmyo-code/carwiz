@@ -14,7 +14,7 @@ Home and the call screen use the Operator brand, as Android does: the dial on th
 | The XcodeGen spec that makes the Xcode project | `iosApp/project.yml` |
 | The `OttoShared` framework that Swift imports | `shared/ios` |
 | The mic, the speaker, and audio routing on one `AVAudioEngine` | `shared/ios`, `AvAudio*.kt` and `CallAudioGraph.kt` |
-| Direct voice over Foundation URL loading: Cartesia over WebSockets, Claude Haiku on Bedrock over the AWS event stream, the backend relay for the memory distil, and the `shared/backend` clients for install registration and recalls | `shared/ios`, `Foundation*.kt` and `PhoneDirectVoice.kt` |
+| Direct voice over Foundation URL loading: Cartesia over WebSockets, Claude Haiku on Bedrock over the AWS event stream and, for the memory distil, over Bedrock's Converse API, and the `shared/backend` clients for install registration and recalls | `shared/ios`, `Foundation*.kt` and `PhoneDirectVoice.kt` |
 | The Gemini adapters, shared with Android | `shared/gemini` |
 
 An iPhone call looks up the car's NHTSA recalls through the backend, as an Android call does.

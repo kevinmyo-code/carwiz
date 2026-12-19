@@ -38,7 +38,7 @@ class DriveAlertNotificationTest {
     }
 
     private fun assertNotShownBecause(reason: String) {
-        app.postDriveAlert(overheating, Units.Metric, log)
+        app.postDriveAlert(overheating, null, Units.Metric, log)
         assertEquals(emptyList(), posted())
         assertTrue(lines.any { it.startsWith("Otto/Live alert not shown: $reason") }, lines.joinToString("\n"))
         assertTrue(lines.none { "alert shown" in it }, lines.joinToString("\n"))
@@ -55,7 +55,7 @@ class DriveAlertNotificationTest {
     @Test
     fun overheatingPostsAnAlertInThePhonesUnits() {
         allow()
-        app.postDriveAlert(overheating, Units.UsCustomary, log)
+        app.postDriveAlert(overheating, null, Units.UsCustomary, log)
         val alert = posted().single()
         assertEquals("Engine running hot", alert.title())
         assertEquals("Coolant at 241 °F. Pull over when it is safe and switch the engine off.", alert.text())
@@ -66,10 +66,10 @@ class DriveAlertNotificationTest {
     @Test
     fun anAlertOttoSpeaksInTheCallPostsSilentlyAndOneHeDoesNotPostsWithSound() {
         allow()
-        app.postDriveAlert(overheating, Units.Metric, log, silent = true)
+        app.postDriveAlert(overheating, null, Units.Metric, log, silent = true)
         assertEquals(Notification.GROUP_ALERT_SUMMARY, posted().single().groupAlertBehavior)
         manager.cancelAll()
-        app.postDriveAlert(overheating, Units.Metric, log)
+        app.postDriveAlert(overheating, null, Units.Metric, log)
         assertEquals(Notification.GROUP_ALERT_ALL, posted().single().groupAlertBehavior)
         assertTrue(lines.any { "alert shown silently" in it }, lines.joinToString("\n"))
     }
@@ -77,23 +77,30 @@ class DriveAlertNotificationTest {
     @Test
     fun aNewCodePostsItsMeaning() {
         allow()
-        app.postDriveAlert(DriveAlert.NewCodes(listOf(code("P0301"))), Units.Metric, log)
+        app.postDriveAlert(DriveAlert.NewCodes(listOf(code("P0301"))), null, Units.Metric, log)
         val alert = posted().single()
         assertEquals("New code P0301", alert.title())
         assertEquals("Cylinder 1 Misfire Detected", alert.text())
     }
 
     @Test
+    fun aNewMakerCodePostsTheMeaningForTheCarsMake() {
+        allow()
+        app.postDriveAlert(DriveAlert.NewCodes(listOf(code("P1000"))), "Ford", Units.Metric, log)
+        assertEquals("OBD System Readiness Test Not Complete. From a public Ford code list.", posted().single().text())
+    }
+
+    @Test
     fun aNewPendingCodeSaysItIsPending() {
         allow()
-        app.postDriveAlert(DriveAlert.NewCodes(listOf(code("P0301", CodeKind.Pending))), Units.Metric, log)
+        app.postDriveAlert(DriveAlert.NewCodes(listOf(code("P0301", CodeKind.Pending))), null, Units.Metric, log)
         assertEquals("New pending code P0301", posted().single().title())
     }
 
     @Test
     fun severalNewCodesPostOneAlert() {
         allow()
-        app.postDriveAlert(DriveAlert.NewCodes(listOf(code("P0301"), code("P0302", CodeKind.Pending))), Units.Metric, log)
+        app.postDriveAlert(DriveAlert.NewCodes(listOf(code("P0301"), code("P0302", CodeKind.Pending))), null, Units.Metric, log)
         val alert = posted().single()
         assertEquals("2 new codes", alert.title())
         assertEquals("P0301, P0302", alert.text())
@@ -135,7 +142,7 @@ class DriveAlertNotificationTest {
     @Test
     fun aLongTermTrimMovePostsTheBankAndBothValues() {
         allow()
-        app.postDriveAlert(DriveAlert.LongTrimMoved(FuelBank.One, from = 2.3, to = 14.1), Units.Metric, log)
+        app.postDriveAlert(DriveAlert.LongTrimMoved(FuelBank.One, from = 2.3, to = 14.1), null, Units.Metric, log)
         val alert = posted().single()
         assertEquals("Fuel trim moved", alert.title())
         assertEquals("Bank 1 long-term fuel trim went from +2 % to +14 % on this drive.", alert.text())
@@ -144,7 +151,7 @@ class DriveAlertNotificationTest {
     @Test
     fun aLeanTotalTrimSaysTheComputerIsAddingFuel() {
         allow()
-        app.postDriveAlert(DriveAlert.TrimTotalBeyond(FuelBank.Two, total = 27.4), Units.Metric, log)
+        app.postDriveAlert(DriveAlert.TrimTotalBeyond(FuelBank.Two, total = 27.4), null, Units.Metric, log)
         val alert = posted().single()
         assertEquals("Fuel trim at +27 %", alert.title())
         assertEquals("Bank 2 is running lean, so the engine computer is adding fuel.", alert.text())
@@ -153,7 +160,7 @@ class DriveAlertNotificationTest {
     @Test
     fun aRichTotalTrimSaysTheComputerIsCuttingFuel() {
         allow()
-        app.postDriveAlert(DriveAlert.TrimTotalBeyond(FuelBank.One, total = -26.0), Units.Metric, log)
+        app.postDriveAlert(DriveAlert.TrimTotalBeyond(FuelBank.One, total = -26.0), null, Units.Metric, log)
         val alert = posted().single()
         assertEquals("Fuel trim at -26 %", alert.title())
         assertEquals("Bank 1 is running rich, so the engine computer is cutting fuel.", alert.text())
@@ -162,7 +169,7 @@ class DriveAlertNotificationTest {
     @Test
     fun aSilentCarPostsTheAdapterCheckWithoutNamingTheAdapter() {
         allow()
-        app.postDriveAlert(DriveAlert.CarWentSilent, Units.Metric, log)
+        app.postDriveAlert(DriveAlert.CarWentSilent, null, Units.Metric, log)
         val alert = posted().single()
         assertEquals("Car stopped answering", alert.title())
         assertEquals("Otto lost the car's data while you were driving. When it is safe, check that the adapter sits firmly in its port.", alert.text())
@@ -171,11 +178,11 @@ class DriveAlertNotificationTest {
     @Test
     fun eachKindOfAlertKeepsItsOwnNotification() {
         allow()
-        app.postDriveAlert(overheating, Units.Metric, log)
-        app.postDriveAlert(DriveAlert.NewCodes(listOf(code("P0301"))), Units.Metric, log)
-        app.postDriveAlert(DriveAlert.LongTrimMoved(FuelBank.One, from = 0.0, to = 12.0), Units.Metric, log)
-        app.postDriveAlert(DriveAlert.TrimTotalBeyond(FuelBank.One, total = 26.0), Units.Metric, log)
-        app.postDriveAlert(DriveAlert.CarWentSilent, Units.Metric, log)
+        app.postDriveAlert(overheating, null, Units.Metric, log)
+        app.postDriveAlert(DriveAlert.NewCodes(listOf(code("P0301"))), null, Units.Metric, log)
+        app.postDriveAlert(DriveAlert.LongTrimMoved(FuelBank.One, from = 0.0, to = 12.0), null, Units.Metric, log)
+        app.postDriveAlert(DriveAlert.TrimTotalBeyond(FuelBank.One, total = 26.0), null, Units.Metric, log)
+        app.postDriveAlert(DriveAlert.CarWentSilent, null, Units.Metric, log)
         assertEquals(setOf("Engine running hot", "New code P0301", "Fuel trim at +26 %", "Car stopped answering"), posted().map { it.title() }.toSet())
         assertEquals(4, posted().size)
     }
