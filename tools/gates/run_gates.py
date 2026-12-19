@@ -1,23 +1,25 @@
-"""Run the model gates: each case's Gemini request, several times, against the text model the app uses.
+"""Run the model gates: each case's request, several times, against Claude Haiku 4.5 on Amazon Bedrock, the app's model.
 
     ./gradlew :androidApp:dumpGates                        # writes build/gates/<case>.json from tools/gates/cases
     python tools/gates/run_gates.py --confirm-spend                        # every dumped case, 3 runs each
     python tools/gates/run_gates.py --confirm-spend --case A9 --case T1 --runs 10
     python tools/gates/run_gates.py --confirm-spend --ab OLD_DIR NEW_DIR --case GS1 --runs 10   # two dumps, interleaved
 
-The request bodies come from the dump, which builds them with the app's own brief, car facts and tools. The
-expectations come from tools/gates/cases/<case>.json, so an edited expectation needs no new dump. The key is the
-GEMINI_API_KEY line of local.properties (OTTO_LOCAL_PROPERTIES or --properties). It is never printed, it goes
-only to https (or to http on this machine), and no redirect is followed. The run stops when the spend reaches --cap,
-counted from each reply's usageMetadata at the prices in tools/bench/voice_ab/prices.py. An A/B skips any case whose
-two requests are the same, since running it would only pay twice for noise. Without --confirm-spend the runner
-stops before it reads the key, because the owner approves each paid run and its estimated cost first.
+The request bodies come from the dump, which builds them with the app's own brief, car facts and tools, as the
+Converse body that the app streams. The runner sends each body to Bedrock's non-streaming Converse API, which takes the
+same body. The expectations come from tools/gates/cases/<case>.json, so an edited expectation needs no new dump. The
+key is AWS_BEARER_TOKEN_BEDROCK, a Bedrock API key, and the region is BEDROCK_REGION, us-east-2 by default. Each is a
+line of local.properties (OTTO_LOCAL_PROPERTIES or --properties) or else an environment variable. The key is never
+printed, it goes only to https (or to http on this machine, through --endpoint-url), and no redirect is followed. The
+run stops when the spend reaches --cap, counted from each reply's usage at the prices in
+tools/bench/voice_ab/prices.py. An A/B skips any case whose two requests are the same, since running it would only pay
+twice for noise. Without --confirm-spend the runner stops before it reads the key, because the owner approves each
+paid run and its estimated cost first.
 """
 
 from __future__ import annotations
 
 import argparse
-import copy
 import json
 import math
 import os
@@ -30,9 +32,7 @@ from collections import Counter
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "fixed_clips"))
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "bench" / "voice_ab"))
-import gemini_speech
 import prices
 import spend_approval
 
@@ -40,20 +40,19 @@ REPO = Path(__file__).resolve().parents[2]
 BODIES = REPO / "build" / "gates"
 CASES = REPO / "tools" / "gates" / "cases"
 PROPERTIES_ENV = "OTTO_LOCAL_PROPERTIES"
-KEY_HEADER = "x-goog-api-key"
+KEY_NAME = "AWS_BEARER_TOKEN_BEDROCK"
+KEY_SHAPE = re.compile(r"[A-Za-z0-9+/=._-]+")
+REGION_NAME = "BEDROCK_REGION"
+REGION_SHAPE = re.compile(r"[a-z]{2}(-[a-z]+)+-[0-9]+")
+DEFAULT_REGION = "us-east-2"
 TIMEOUT_S = 60
 LOOPBACK = {"127.0.0.1", "localhost", "::1"}
 FATAL_STATUS = {400, 401, 403, 404}
 SHOWN_CHARS = 80
 Z_CLEAR = 1.96
 DEFAULT_RUNS = 3
-DEFAULT_CAP_USD = 1.00
+DEFAULT_CAP_USD = 2.00
 SPEND_BUCKET = "gates"
-MODEL_IN_URL = re.compile(r"/models/([^/:]+):")
-
-# Google's thought signature guide (ai.google.dev/gemini-api/docs/generate-content/thought-signatures) gives this
-# value for function calls the model did not make in this request, such as replayed history: it skips validation.
-SKIP_SIGNATURE = "skip_thought_signature_validator"
 
 TONE = re.compile(r"^\s*\[tone:\s*([A-Za-z _-]+?)\s*\]\s*")
 CLOSERS = re.compile(r"(?i)\banything else\b|\blet me know\b")
@@ -61,7 +60,7 @@ EXPECTS = {"reply_matches", "reply_not_matches", "tool_called", "no_tool_call", 
 
 
 class GateError(Exception):
-    """A problem that stops the whole run: no key, no dump, an unsafe URL or a refused request."""
+    """A problem that stops the whole run: no key, no dump, an unsafe endpoint or a refused request."""
 
 
 class NoRedirects(urllib.request.HTTPRedirectHandler):
@@ -100,15 +99,50 @@ def checked_expect(name: str, case: dict) -> dict:
     return expect
 
 
-def priced_model(name: str, url: str) -> str:
-    found = MODEL_IN_URL.search(url)
-    if not found or found.group(1) not in prices.PER_MILLION:
-        raise GateError(f"{name}: no price for the model in {url}; add it to tools/bench/voice_ab/prices.py")
-    return found.group(1)
+def priced_model(name: str, model: str) -> str:
+    if model not in prices.PER_MILLION:
+        raise GateError(f"{name}: no price for {model}; add it to tools/bench/voice_ab/prices.py")
+    return model
 
 
-def load(bodies: Path, cases: Path, wanted: list[str]) -> list[dict]:
-    """Every dumped case, or the --case ones, each with its URL, body and expectations."""
+def setting(properties: Path, name: str) -> str:
+    """The name's line of local.properties, or else its environment variable, as androidApp/build.gradle.kts reads it."""
+    if properties.is_file():
+        for line in properties.read_text(encoding="utf-8").splitlines():
+            key, sep, value = line.partition("=")
+            if sep and key.strip() == name:
+                return value.strip()
+    return os.environ.get(name, "").strip()
+
+
+def read_key(properties: Path) -> str:
+    """The Bedrock API key. The key is never printed: errors name the setting and the file only."""
+    key = setting(properties, KEY_NAME)
+    if not key:
+        raise GateError(f"no {KEY_NAME} line in {properties} and no {KEY_NAME} in the environment")
+    if not KEY_SHAPE.fullmatch(key):
+        raise GateError(f"{KEY_NAME} does not hold a Bedrock API key")
+    return key
+
+
+def endpoint(properties: Path, endpoint_url: str | None) -> str:
+    """Bedrock's runtime endpoint in the BEDROCK_REGION region, or --endpoint-url, which must be https or this machine."""
+    if endpoint_url is not None:
+        if not safe(endpoint_url):
+            raise GateError(f"refusing {endpoint_url}; the key goes only to https")
+        return endpoint_url.rstrip("/")
+    region = setting(properties, REGION_NAME) or DEFAULT_REGION
+    if not REGION_SHAPE.fullmatch(region):
+        raise GateError(f"{REGION_NAME} must be an AWS region such as {DEFAULT_REGION}, got {region}")
+    return f"https://bedrock-runtime.{region}.amazonaws.com"
+
+
+def converse_url(endpoint_url: str, model: str) -> str:
+    return f"{endpoint_url}/model/{urllib.parse.quote(model, safe='')}/converse"
+
+
+def load(bodies: Path, cases: Path, wanted: list[str], endpoint_url: str) -> list[dict]:
+    """Every dumped case, or the --case ones, each with its Converse URL, model, body and expectations."""
     names = wanted or sorted(p.stem for p in bodies.glob("*.json"))
     if not names:
         raise GateError(f"no dumped case in {bodies}; run ./gradlew :androidApp:dumpGates")
@@ -120,45 +154,21 @@ def load(bodies: Path, cases: Path, wanted: list[str]) -> list[dict]:
         if not case.is_file():
             raise GateError(f"{name} is dumped but {case} is gone; dump again")
         dump, spec = json.loads(dumped.read_text(encoding="utf-8")), json.loads(case.read_text(encoding="utf-8"))
-        if not safe(dump["url"]):
-            raise GateError(f"{name}: refusing {dump['url']}; the key goes only to https")
-        gates.append({"name": name, "url": dump["url"], "model": priced_model(name, dump["url"]), "body": dump["body"],
+        model = priced_model(name, dump["model"])
+        gates.append({"name": name, "url": converse_url(endpoint_url, model), "model": model, "body": dump["body"],
                       "expect": checked_expect(name, spec), "min_passes": spec.get("min_passes")})
     return gates
 
 
-def signed(body: dict) -> dict:
-    """The body with the skip value on the first functionCall part of each model step that has no signature."""
-    out = copy.deepcopy(body)
-    for content in out.get("contents", []):
-        if content.get("role") != "model":
-            continue
-        first = next((part for part in content.get("parts", []) if "functionCall" in part), None)
-        if first is not None and "thoughtSignature" not in first:
-            first["thoughtSignature"] = SKIP_SIGNATURE
-    return out
-
-
 def ask(url: str, key: str, body: dict) -> tuple[str, list[str], dict]:
-    """One streamed request, as the app sends it: the reply's words, the tools it called and its usageMetadata."""
-    request = urllib.request.Request(url, data=json.dumps(signed(body)).encode("utf-8"), method="POST",
-                                     headers={"Content-Type": "application/json", KEY_HEADER: key})
-    text, calls, usage = [], [], {}
+    """One Converse request with the body the app streams: the reply's words, the tools it called and its usage."""
+    request = urllib.request.Request(url, data=json.dumps(body).encode("utf-8"), method="POST",
+                                     headers={"Content-Type": "application/json", "Authorization": f"Bearer {key}"})
     with OPENER.open(request, timeout=TIMEOUT_S) as answer:
-        for raw in answer:
-            line = raw.decode("utf-8").strip()
-            if not line.startswith("data:"):
-                continue
-            event = json.loads(line[5:].strip())
-            if "error" in event:
-                raise ValueError(f"model refused: {event['error'].get('status', 'error')}")
-            usage = event.get("usageMetadata") or usage
-            for part in ((event.get("candidates") or [{}])[0].get("content") or {}).get("parts", []):
-                if "functionCall" in part:
-                    calls.append(part["functionCall"].get("name", "?"))
-                elif "text" in part and not part.get("thought"):
-                    text.append(part["text"])
-    return "".join(text), calls, usage
+        reply = json.load(answer)
+    content = reply["output"]["message"]["content"]
+    words = "".join(block["text"] for block in content if "text" in block)
+    return words, [block["toolUse"]["name"] for block in content if "toolUse" in block], reply["usage"]
 
 
 def tone_of(reply: str) -> tuple[str, str]:
@@ -203,7 +213,8 @@ def one_run(gate: dict, key: str, send, ledger: prices.Ledger) -> tuple[str | No
         ledger.charge(SPEND_BUCKET, gate["model"], usage)
     except urllib.error.HTTPError as e:
         if e.code in FATAL_STATUS:
-            raise GateError(f"Gemini refused {gate['name']} with HTTP {e.code}") from None
+            said = e.read().decode("utf-8", "replace")[:SHOWN_CHARS]
+            raise GateError(f"Bedrock refused {gate['name']} with HTTP {e.code}: {said}") from None
         reply, calls, why = "", [], f"HTTP {e.code}"
     except (urllib.error.URLError, OSError, ValueError, KeyError) as e:
         reply, calls, why = "", [], f"{type(e).__name__}: {e}"[:SHOWN_CHARS]
@@ -258,7 +269,7 @@ def ab_case(old: dict, new: dict, runs: int, key: str, send, ledger: prices.Ledg
     return z
 
 
-def load_pair(old_dir: Path, new_dir: Path, cases: Path, wanted: list[str]) -> list[tuple[dict, dict]]:
+def load_pair(old_dir: Path, new_dir: Path, cases: Path, wanted: list[str], endpoint_url: str) -> list[tuple[dict, dict]]:
     """The cases dumped in both folders, or the --case ones, which must be in both, less those with the same request."""
     if wanted:
         names = wanted
@@ -270,7 +281,7 @@ def load_pair(old_dir: Path, new_dir: Path, cases: Path, wanted: list[str]) -> l
         names = sorted(old_names & new_names)
         if not names:
             raise GateError(f"no case is dumped in both {old_dir} and {new_dir}")
-    pairs = list(zip(load(old_dir, cases, names), load(new_dir, cases, names)))
+    pairs = list(zip(load(old_dir, cases, names, endpoint_url), load(new_dir, cases, names, endpoint_url)))
     same = [old["name"] for old, new in pairs if old["body"] == new["body"]]
     if same:
         print(f"same request on both sides, skipped: {', '.join(same)}")
@@ -286,7 +297,8 @@ def arguments(argv: list[str]) -> argparse.Namespace:
     ap.add_argument("--ab", nargs=2, type=Path, metavar=("OLD_DIR", "NEW_DIR"),
                     help="run each case's request from both dump folders in turn and compare their pass rates")
     ap.add_argument("--properties", type=Path, default=Path(os.environ.get(PROPERTIES_ENV, REPO / "local.properties")),
-                    help=f"the local.properties that holds GEMINI_API_KEY (default ${PROPERTIES_ENV} or the repository's)")
+                    help=f"the local.properties that holds {KEY_NAME} and {REGION_NAME} (default ${PROPERTIES_ENV} or the repository's)")
+    ap.add_argument("--endpoint-url", help="send to this endpoint instead of Bedrock's in BEDROCK_REGION; https, or http on this machine")
     spend_approval.add_flag(ap)
     args = ap.parse_args(argv)
     spend_approval.require(ap, args)
@@ -298,8 +310,8 @@ def arguments(argv: list[str]) -> argparse.Namespace:
 
 
 def main_ab(args: argparse.Namespace, cases: Path, send, ledger: prices.Ledger) -> int:
-    pairs = load_pair(args.ab[0], args.ab[1], cases, args.case)
-    key = gemini_speech.read_key(args.properties)
+    pairs = load_pair(args.ab[0], args.ab[1], cases, args.case, endpoint(args.properties, args.endpoint_url))
+    key = read_key(args.properties)
     print(f"{len(pairs)} cases, {args.runs} runs each of old {args.ab[0]} and new {args.ab[1]}; "
           f"key read from {args.properties}")
     worse = [old["name"] for old, new in pairs if ab_case(old, new, args.runs, key, send, ledger) <= -Z_CLEAR]
@@ -316,14 +328,14 @@ def main(argv: list[str], bodies: Path = BODIES, cases: Path = CASES, send=ask) 
             code = main_ab(args, cases, send, ledger)
             print(spent(ledger))
             return code
-        gates = load(bodies, cases, args.case)
-        key = gemini_speech.read_key(args.properties)
+        gates = load(bodies, cases, args.case, endpoint(args.properties, args.endpoint_url))
+        key = read_key(args.properties)
         print(f"{len(gates)} cases, {args.runs} runs each; key read from {args.properties}")
         below = [gate["name"] for gate in gates if not run_case(gate, args.runs, key, send, ledger)]
     except prices.OverBudget as e:
         print(f"stopped: {e}")
         return 2
-    except (GateError, gemini_speech.SpeechRefused) as e:
+    except GateError as e:
         print(f"stopped: {e}")
         return 2
     except (OSError, ValueError, KeyError, TypeError) as e:
