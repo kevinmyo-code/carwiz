@@ -262,6 +262,9 @@
  },
  "modules_caption": "Each arrow is real import lines, counted in main code. Nothing imports upward: model is at the bottom, and the apps are at the top. A red dashed arrow is an import the rules forbid.",
  "ports": {
+  "CallCoordination": "Runs one call and shows its state and transcript. The cascade and the speech-to-speech call each implement it.",
+  "LiveConnection": "One open speech-to-speech link: takes the user's audio, turns and tool answers, and streams Otto's audio, words and tool calls.",
+  "SpeechToSpeech": "Opens a speech-to-speech model for the Gemini Live test voice. The Gemini Live 1 adapter implements it.",
   "AdapterRadio": "Finds nearby OBD adapters and opens a link to one.",
   "ClearsCodes": "Checks whether the car's codes may be cleared, and clears them.",
   "DriveRule": "One rule that hears a live reading while driving and may raise an alert. An inside seam with four rules.",
