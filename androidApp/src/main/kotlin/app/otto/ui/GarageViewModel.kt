@@ -9,6 +9,7 @@ import app.otto.garage.DriveBook
 import app.otto.garage.Garage
 import app.otto.garage.LinkState
 import app.otto.garage.LiveBoard
+import app.otto.garage.FixFor
 import app.otto.garage.GarageProblem
 import app.otto.garage.NearbyAdapter
 import app.otto.garage.ReadEnd
@@ -96,7 +97,7 @@ class GarageViewModel(
 
     fun rename(id: CarId, name: String) = edit { it.rename(id, name) }
 
-    fun logService(id: CarId, entry: ServiceEntry) = changeLogbook(LogbookChange.Logged) { it.logService(id, entry) }
+    fun logService(id: CarId, entry: ServiceEntry, fix: FixFor? = null) = changeLogbook(LogbookChange.Logged) { it.logService(id, entry, fix) }
 
     fun editService(id: CarId, at: Int, entry: ServiceEntry) = changeLogbook(LogbookChange.Edited) { it.editService(id, at, entry) }
 

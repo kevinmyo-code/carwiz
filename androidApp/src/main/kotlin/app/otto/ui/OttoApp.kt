@@ -328,7 +328,7 @@ private fun rememberCarPhotoActions(viewModel: GarageViewModel, car: CarId): Car
 @Composable
 private fun rememberLogbookActions(viewModel: GarageViewModel, car: CarId): LogbookActions = remember(viewModel, car) {
     LogbookActions(
-        onLog = { viewModel.logService(car, it) },
+        onLog = { viewModel.logService(car, it.entry, it.fix) },
         onEdit = { at, entry -> viewModel.editService(car, at, entry) },
         onDelete = { viewModel.deleteService(car, it) },
         onIntervals = { viewModel.setIntervals(car, it) },

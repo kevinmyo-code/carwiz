@@ -23,11 +23,12 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import app.otto.R
 import app.otto.garage.LogbookFilter
+import app.otto.garage.LogbookFormRead
 import app.otto.garage.SavedCar
+import app.otto.garage.fixProblems
 import app.otto.garage.logbook
 import app.otto.garage.table
 import app.otto.model.CarId
-import app.otto.model.ServiceEntry
 import app.otto.model.Units
 import app.otto.theme.OttoSpace
 import app.otto.theme.OttoTheme
@@ -39,7 +40,7 @@ import kotlinx.datetime.todayIn
 fun LogbookScreen(
     car: SavedCar,
     units: Units,
-    onLog: (ServiceEntry) -> Unit,
+    onLog: (LogbookFormRead.Ready) -> Unit,
     onOpen: (Int) -> Unit,
     onShare: () -> Unit,
     onBack: () -> Unit,
@@ -82,7 +83,7 @@ fun LogbookScreen(
             }
         }
     }
-    if (logging) LogbookEntrySheet(LogbookStart.New, today, units, onSave = { onLog(it); logging = false }, onDismiss = { logging = false })
+    if (logging) LogbookEntrySheet(LogbookStart.New, today, units, onSave = { onLog(it); logging = false }, onDismiss = { logging = false }, car.fixProblems())
 }
 
 @Composable

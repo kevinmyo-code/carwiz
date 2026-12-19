@@ -56,7 +56,7 @@ class MaintenanceScreenTest {
             MaintenanceScreen(
                 car = car,
                 units = Units.UsCustomary,
-                onLog = { taps += "log ${workWords(it.work)} on ${(it.done as DoneWhen.On).day} at ${it.mileage?.value} by ${it.source}" },
+                onLog = { taps += "log ${workWords(it.entry.work)} on ${(it.entry.done as DoneWhen.On).day} at ${it.entry.mileage?.value} by ${it.entry.source}" },
                 onOdometer = { taps += "odometer ${it.value}" },
                 onOpenLogbook = { taps += "logbook" },
                 onOpenIntervals = { taps += "intervals" },

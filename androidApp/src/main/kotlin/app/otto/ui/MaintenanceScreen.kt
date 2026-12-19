@@ -19,14 +19,15 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import app.otto.R
+import app.otto.garage.LogbookFormRead
 import app.otto.garage.MaintenanceSummary
 import app.otto.garage.SavedCar
+import app.otto.garage.fixProblems
 import app.otto.garage.serviceDue
 import app.otto.garage.summary
 import app.otto.model.CarId
 import app.otto.model.Miles
 import app.otto.model.ServiceDue
-import app.otto.model.ServiceEntry
 import app.otto.model.ServiceItem
 import app.otto.model.Units
 import app.otto.theme.OttoSpace
@@ -39,7 +40,7 @@ import kotlinx.datetime.todayIn
 fun MaintenanceScreen(
     car: SavedCar,
     units: Units,
-    onLog: (ServiceEntry) -> Unit,
+    onLog: (LogbookFormRead.Ready) -> Unit,
     onOdometer: (Miles) -> Unit,
     onOpenLogbook: () -> Unit,
     onOpenIntervals: () -> Unit,
@@ -75,7 +76,7 @@ fun MaintenanceScreen(
     }
     val today = Clock.System.todayIn(TimeZone.currentSystemDefault())
     if (reading) OdometerSheet(car.odometers.current, units, onSave = { onOdometer(it); reading = false }, onDismiss = { reading = false })
-    if (logging) LogbookEntrySheet(LogbookStart.New, today, units, onSave = { onLog(it); logging = false }, onDismiss = { logging = false })
+    if (logging) LogbookEntrySheet(LogbookStart.New, today, units, onSave = { onLog(it); logging = false }, onDismiss = { logging = false }, car.fixProblems())
     ticked?.let { item ->
         LogbookEntrySheet(LogbookStart.ServiceDone(item, car.odometers.current?.miles), today, units, onSave = { onLog(it); ticked = null }, onDismiss = { ticked = null })
     }
