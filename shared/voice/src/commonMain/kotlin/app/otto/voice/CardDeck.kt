@@ -11,7 +11,7 @@ data class CardDeck(val cards: List<CallCard>, val front: Int, val shows: Int, v
 
     fun ownedBy(car: CardOwner): CardDeck {
         if (car == owner) return this
-        val kept = cards.filterNot { it is CallCard.TroubleCode || it is CallCard.ServiceHistory }
+        val kept = cards.filterNot { it is CallCard.TroubleCode || it is CallCard.ServiceHistory || it is CallCard.FreezeFrame }
         val gone = kept.size != cards.size
         return copy(cards = kept, front = if (gone) kept.lastIndex else front, shows = if (gone) shows + 1 else shows, owner = car)
     }

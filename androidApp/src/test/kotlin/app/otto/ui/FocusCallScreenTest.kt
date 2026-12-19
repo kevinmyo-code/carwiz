@@ -26,7 +26,10 @@ import app.otto.theme.OttoTheme
 import app.otto.voice.AudioMode
 import app.otto.voice.CallCard
 import app.otto.voice.CardDeck
+import app.otto.voice.FrameValue
 import app.otto.voice.GaugeReading
+import app.otto.voice.Measured
+import app.otto.voice.StoredFrame
 import app.otto.voice.TranscriptLine
 import app.otto.voice.TranscriptLine.Who
 import kotlin.test.Test
@@ -72,6 +75,23 @@ class FocusCallScreenTest : CallScreenRig() {
     fun aServiceHistoryWithNothingLoggedSaysSo() {
         show(pickedUp.copy(deck = CardDeck.Empty.showing(CallCard.ServiceHistory(emptyList(), Units.UsCustomary))))
         compose.onNodeWithText("Nothing logged yet.").assertExists()
+    }
+
+    @Test
+    fun aFreezeFrameCardShowsEachValueTheCarSaved() {
+        val frame = StoredFrame.Frame(
+            "P0301",
+            "Cylinder 1 misfire detected",
+            listOf(FrameValue("engine speed", "rpm", 0, Measured.Value(1726.0)), FrameValue("vehicle speed", "mph", 0, Measured.Failed("no data"))),
+            emptyList(),
+        )
+        show(pickedUp.copy(deck = CardDeck.Empty.showing(CallCard.FreezeFrame(frame))))
+        compose.onNodeWithText("Freeze frame").assertExists()
+        compose.onNodeWithText("Cylinder 1 misfire detected").assertExists()
+        compose.onNodeWithText("Engine speed").assertExists()
+        compose.onNodeWithText("1726 rpm").assertExists()
+        compose.onNodeWithText("Not read").assertExists()
+        compose.onNodeWithContentDescription("Freeze frame P0301").assertIsSelected()
     }
 
     @Test

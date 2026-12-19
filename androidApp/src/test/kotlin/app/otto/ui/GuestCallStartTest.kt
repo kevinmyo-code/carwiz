@@ -12,6 +12,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
+import app.otto.garage.AdapterLamp
 import app.otto.cartools.BluetoothRequest
 import app.otto.cartools.callCar
 import app.otto.cartools.guestCall
@@ -172,6 +173,8 @@ class GuestCallStartTest {
                         callLive = false,
                         look = HomeLook(dark = false, onToggleDark = {}),
                         picks = CarPicks(onPick = {}, onAnotherCar = {}, onGarage = { home = false }),
+                        adapter = AdapterLamp.NoAdapter,
+                        onAdapter = {},
                         onCall = { calls.start(AudioMode.ChatOnly, shown.callCar()) },
                         onSettings = {},
                         onOpenCar = {},
@@ -193,6 +196,7 @@ class GuestCallStartTest {
                         onAdd = {},
                         onShareLog = {},
                         onDisconnect = {},
+                        onOpenAdapter = {},
                         onBack = {},
                     )
                 }

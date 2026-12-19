@@ -27,5 +27,5 @@ internal object SavedFrameFacts {
         "- Saved freeze frame: when the car stored $code, it recorded ${values.joinToString()}. Read in the scan on $day. " +
             "${gone}It is a snapshot from when the car stored $code, not live data, so never say the car is doing this now."
 
-    private fun FrameValue.read(): String? = (measured as? Measured.Value)?.let { "$name ${amount(it.value)}" }
+    private fun FrameValue.read(): String? = readAmount?.let { "$name $it" }
 }

@@ -46,6 +46,13 @@ struct GarageShown {
         let adapter: String
     }
 
+    enum Lamp: String {
+        case noAdapter = "NoAdapter"
+        case waiting = "Waiting"
+        case connected = "Connected"
+        case stopped = "Stopped"
+    }
+
     struct Adapter: Identifiable {
         let id: String
         let name: String?
@@ -81,14 +88,19 @@ struct GarageShown {
     let home: Home
     let callLive: Bool
     let link: Link?
-    let held: Bool
+    let lamp: Lamp
+    let heldKey: String?
     let scan: Scan
     let found: Bool
     let newCar: NewCar?
     let problems: [Problem]
     let notesNotCleared: Int64?
 
-    static let loading = GarageShown(loaded: false, cars: [], home: .none, callLive: false, link: nil, held: false, scan: .idle, found: false, newCar: nil, problems: [], notesNotCleared: nil)
+    static let loading = GarageShown(loaded: false, cars: [], home: .none, callLive: false, link: nil, lamp: .noAdapter, heldKey: nil, scan: .idle, found: false, newCar: nil, problems: [], notesNotCleared: nil)
+
+    var held: Bool {
+        heldKey != nil
+    }
 }
 
 extension GarageShown {
@@ -98,7 +110,8 @@ extension GarageShown {
         home = GarageShown.home(page.home, photo: photo)
         callLive = page.callLive
         link = page.link.map(GarageShown.link)
-        held = page.held
+        lamp = GarageShown.lamp(page.lamp)
+        heldKey = page.heldKey
         scan = GarageShown.scan(page.scan)
         found = page.found
         newCar = page.newCar.map { offer in
@@ -130,6 +143,13 @@ extension GarageShown {
             return .trouble(scanned: Date(timeIntervalSince1970: trouble.scannedSeconds), engineLight: trouble.engineLight, codes: Int(trouble.codes))
         }
         return .notScanned
+    }
+
+    private static func lamp(_ key: String) -> Lamp {
+        guard let lamp = Lamp(rawValue: key) else {
+            preconditionFailure("no adapter lamp for \(key)")
+        }
+        return lamp
     }
 
     private static func link(_ link: LinkView) -> Link {

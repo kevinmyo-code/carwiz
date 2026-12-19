@@ -86,6 +86,13 @@ class AdapterLink(
         log(asleep.adapter, "woken")
     }
 
+    fun use(adapter: NearbyAdapter, known: AdapterProfile?) {
+        val held = wanted.value
+        if (held != null && !held.ended && held.adapter.address == adapter.address) return wake()
+        log(adapter, "used")
+        replace(Hold(adapter, known, restored = false))
+    }
+
     fun release() {
         val held = wanted.value ?: return
         log(held.adapter, "released")
