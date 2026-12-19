@@ -84,23 +84,29 @@ class DriveDayTest {
     }
 
     @Test
-    fun theChartSpansWholeHoursAndLeavesGapsBetweenDrives() {
-        val p0171 = CodeSet(checkNotNull(DtcCode.parse("P0171")), Instant.parse("2026-12-17T12:24:00Z"))
+    fun theChartGivesEachDriveItsShareOfTheWidthWithAGapBetween() {
+        val p0171 = CodeSet(checkNotNull(DtcCode.parse("P0171")), Instant.parse("2026-12-17T12:15:00Z"))
         val day = DriveDay(
             LocalDate(2026, 12, 17),
             listOf(
-                drive("2026-12-17T08:00:00Z", mapOf(LivePid.LongTermFuelTrimBank1 to listOf(DriveSample(0, -2.0), DriveSample(600, 2.0)))),
-                drive("2026-12-17T12:00:00Z", mapOf(LivePid.LongTermFuelTrimBank1 to listOf(DriveSample(0, 10.0))), listOf(p0171)),
+                drive("2026-12-17T08:00:00Z", mapOf(LivePid.LongTermFuelTrimBank1 to listOf(DriveSample(0, -2.0), DriveSample(1200, 8.0)))),
+                drive("2026-12-17T12:00:00Z", mapOf(LivePid.LongTermFuelTrimBank1 to listOf(DriveSample(600, 3.0))), listOf(p0171)),
             ),
             unreadable = 0,
         )
         val chart = DriveChart(day, LivePid.LongTermFuelTrimBank1)
-        assertEquals(Instant.parse("2026-12-17T08:00:00Z"), chart.from)
-        assertEquals(Instant.parse("2026-12-17T13:00:00Z"), chart.until)
-        assertEquals(listOf(listOf(ChartPoint(0.0, 0.0), ChartPoint(0.0333, 1.0 / 3)), listOf(ChartPoint(0.8, 1.0))), chart.lines.map { line -> line.map { ChartPoint((it.x * 10_000).toLong() / 10_000.0, it.y) } })
-        assertEquals(listOf(ChartMark(p0171.code, p0171.at, 0.88)), chart.marks)
-        assertEquals(listOf("08:00", "10:00", "13:00").map { Instant.parse("2026-12-17T$it:00Z") }, chart.ticks)
+        assertEquals(listOf(listOf(ChartPoint(0.0, 0.0), ChartPoint(0.48, 1.0)), listOf(ChartPoint(0.76, 0.5))), chart.lines.map { line -> line.map { ChartPoint(it.x.rounded(), it.y.rounded()) } })
+        assertEquals(listOf(0.88), chart.marks.map { it.x.rounded() })
+        assertEquals(listOf("08:00", "12:00", "12:20").map { Instant.parse("2026-12-17T$it:00Z") }, chart.ticks)
     }
+
+    @Test
+    fun aSmallSwingIsDrawnSmallNotStretchedToTheFullHeight() {
+        val day = DriveDay(LocalDate(2026, 12, 17), listOf(drive("2026-12-17T08:10:00Z", mapOf(LivePid.ControlModuleVoltage to listOf(DriveSample(0, 14.0), DriveSample(10, 14.2))))), 0)
+        assertEquals(listOf(0.4, 0.6), DriveChart(day, LivePid.ControlModuleVoltage).lines.single().map { it.y.rounded() })
+    }
+
+    private fun Double.rounded(): Double = kotlin.math.round(this * 10_000) / 10_000
 
     @Test
     fun aFlatReadingSitsInTheMiddleOfTheChart() {
