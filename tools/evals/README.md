@@ -1,6 +1,6 @@
 # Eval cases from real calls
 
-These tools turn the call transcripts that users upload under **Help improve Otto** into sim cases, and run the cases on one build or on two builds side by side. They are step E3 of [the eval set plan](../../docs/proposals/eval-set.md#e3-turn-uploads-into-private-cases-and-run-them).
+These tools turn the call transcripts that users upload under **Help improve Otto** into sim cases, and run the cases on one build or on two builds side by side. They are step E3 of [the eval set plan](../../docs/proposals/eval-set.md#e3-turn-uploads-into-private-cases-and-run-them). `score.py` prints Otto's diagnosis score from the diagnosis outcomes that phones upload, step E6.
 
 The cases live in the private repository `kevinmyo-code/otto-evals`, in its `cases` folder. This repository is public, so never commit an upload, a draft, or a case here. `pull.py` and `draft_case.py` refuse a folder inside this repository.
 
@@ -67,12 +67,40 @@ python tools/evals/ab.py --old ../otto-old --new . --cases ../otto-evals/cases -
 
 `ab.py` runs the sims task once in each checkout for each run, and swaps which checkout goes first on each run. After each Gradle run it reads every case's result from `build/sims/<case>-1.json` in that checkout. It prints each case's pass counts on both sides, their difference, and the z of the model gates' A/B. A z at or below -1.96 means the new build is clearly worse, and at or above 1.96 clearly better. It exits 1 when the new build is clearly worse on any case.
 
+## Score the diagnoses
+
+When a scan confirms or fails a fix that the user linked to one of Otto's diagnoses, the phone uploads the outcome under **Help improve Otto**: the car without its VIN, the codes, Otto's ranked repair kinds, the fixed kind, and the result. See [diagnosis outcomes](../../backend/README.md#diagnosis-outcomes). `score.py` reads them with the same `local.properties` settings as `pull.py`. It spends nothing.
+
+```
+python tools/evals/score.py                       # the last 30 days
+python tools/evals/score.py --days 365
+python tools/evals/score.py --since 2026-12-01T00:00:00Z
+python tools/evals/score.py --file outcomes.json  # a saved list of outcomes, with no request
+```
+
+It prints one row for each code family, the first three characters of a code, then `all`.
+
+```
+family  confirmed       top-1       top-3  failed
+P01             4    1/4  25%    3/4  75%       1
+P03             1    0/1   0%    1/1 100%       0
+P04             1    1/1 100%    1/1 100%       0
+all             5    2/5  40%    4/5  80%       1
+```
+
+- `confirmed` counts the fixes that a later scan confirmed. Only these count toward a hit.
+- `top-1` counts a hit when the fixed kind was Otto's first guess, and `top-3` when it was among his first three. Each shows its count beside the rate, so a rate over a handful of outcomes reads as what it is.
+- `failed` counts the fixes after which a code came back. A failed fix says the fixed kind was wrong, not what was right, so it is not a miss.
+- An outcome whose codes span two families, such as P0301 and P0171, counts in both rows and once in `all`.
+- The table above is the self-test's invented data. The friends beta logs few fixes, so expect months before a family's counts mean anything.
+
 ## Test
 
-The self-tests use invented uploads, a fake backend on this machine, and a fake Gradle. They spend nothing and run in CI.
+The self-tests use invented uploads and outcomes, a fake backend on this machine, and a fake Gradle. They spend nothing and run in CI.
 
 ```
 python tools/evals/pull_selftest.py
 python tools/evals/draft_case_selftest.py
 python tools/evals/ab_selftest.py
+python tools/evals/score_selftest.py
 ```

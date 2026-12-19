@@ -1,6 +1,7 @@
 package app.otto.ios
 
 import app.otto.backend.BackendAlertLedger
+import app.otto.backend.BackendOutcomeUploads
 import app.otto.backend.BackendRegistration
 import app.otto.backend.BackendTalkLedger
 import app.otto.backend.BackendTranscriptUploads
@@ -9,9 +10,11 @@ import app.otto.backend.BackendVoiceKeys
 import app.otto.backend.BearerCalls
 import app.otto.backend.InstallToken
 import app.otto.backend.NoBackendKnowledge
+import app.otto.backend.NoOutcomeServer
 import app.otto.backend.NoTranscriptServer
 import app.otto.backend.Platform
 import app.otto.backend.TokenStore
+import app.otto.garage.OutcomeUploader
 import app.otto.model.Units
 import app.otto.obd.DebugLog
 import app.otto.voice.AccountStop
@@ -107,7 +110,16 @@ class OttoPhone(backendUrl: String, tokens: TokenStore, onnx: OnnxModels) {
         training = { helping.on.value },
     )
 
-    val garage = PhoneGarage(screen, current.calling, units, memory::forgetCar, FoundationVinDecoder(http), DebugLog { topic, message -> println("${topic.tag} $message") })
+    private val garageLog = DebugLog { topic, message -> println("${topic.tag} $message") }
+
+    val garage = PhoneGarage(screen, current.calling, units, memory::forgetCar, FoundationVinDecoder(http), garageLog)
+
+    private val outcomes = OutcomeUploader(
+        garage.saved,
+        install?.let { BackendOutcomeUploads(backendCalls, it, backendUrl, appVersion(), Platform.Iphone) } ?: NoOutcomeServer,
+        helping.on,
+        garageLog,
+    )
 
     private val callBluetooth = CallBluetooth(garage.radio, garage.bluetooth, garage.setupRetry, current, log)
 
@@ -122,6 +134,7 @@ class OttoPhone(backendUrl: String, tokens: TokenStore, onnx: OnnxModels) {
     init {
         memory.start()
         if (install != null) calls.launch { uploader.run() }
+        if (install != null) calls.launch { outcomes.run() }
         screen.launch { callBluetooth.run() }
     }
 

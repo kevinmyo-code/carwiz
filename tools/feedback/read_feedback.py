@@ -56,10 +56,6 @@ def get(backend: str, key: str, route: str) -> dict:
         return json.load(answer)
 
 
-def page(backend: str, key: str, query: dict) -> dict:
-    return get(backend, key, f"feedback?{urllib.parse.urlencode(query)}")
-
-
 def safe(backend: str) -> bool:
     url = urllib.parse.urlparse(backend)
     return url.scheme == "https" or (url.scheme == "http" and url.hostname in LOOPBACK)
@@ -90,13 +86,17 @@ def failure(error: Exception) -> str:
     return f"Could not read the backend's answer: {type(error).__name__}."
 
 
-def fetch(backend: str, key: str, since: str) -> list[dict]:
+def pages(backend: str, key: str, route: str, field: str, since: str) -> list[dict]:
     rows, query = [], {"since": since}
     while query:
-        answer = page(backend, key, query)
-        rows.extend(answer["feedback"])
+        answer = get(backend, key, f"{route}?{urllib.parse.urlencode(query)}")
+        rows.extend(answer[field])
         query = answer.get("next")
     return rows
+
+
+def fetch(backend: str, key: str, since: str) -> list[dict]:
+    return pages(backend, key, "feedback", "feedback", since)
 
 
 def show(row: dict) -> str:

@@ -61,6 +61,8 @@ jobs:
         run: python tools/evals/draft_case_selftest.py
       - name: Eval A/B self-test
         run: python tools/evals/ab_selftest.py
+      - name: Diagnosis score self-test
+        run: python tools/evals/score_selftest.py
       - name: Play release notes self-test
         run: python tools/release/play_release_notes_selftest.py
       - name: Model gate runner self-test

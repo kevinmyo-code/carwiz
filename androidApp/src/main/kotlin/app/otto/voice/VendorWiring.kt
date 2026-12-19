@@ -5,6 +5,7 @@ import app.otto.BuildConfig
 import app.otto.backend.BackendConsultant
 import app.otto.backend.BackendFeedbackBox
 import app.otto.backend.BackendInstallRemoval
+import app.otto.backend.BackendOutcomeUploads
 import app.otto.backend.BackendRefused
 import app.otto.backend.BackendRegistration
 import app.otto.backend.BackendTranscriptUploads
@@ -14,11 +15,13 @@ import app.otto.backend.InstallRemoval
 import app.otto.backend.InstallToken
 import app.otto.backend.KeystoreCipher
 import app.otto.backend.NoBackendKnowledge
+import app.otto.backend.NoOutcomeServer
 import app.otto.backend.NoTranscriptServer
 import app.otto.backend.OkHttpCalls
 import app.otto.backend.Platform
 import app.otto.backend.PrefsTokenStore
 import app.otto.backend.Registration
+import app.otto.garage.OutcomeUploads
 import app.otto.gemini.GeminiLanguageModel
 import app.otto.gemini.GeminiPreconnect
 import app.otto.gemini.GeminiRoute
@@ -86,6 +89,13 @@ class VendorWiring(private val route: GeminiRoute?) {
             BackendTranscriptUploads(OkHttpCalls(http), installToken(context), route.backend, BuildConfig.VERSION_NAME, Platform.Android)
         } else {
             NoTranscriptServer
+        }
+
+    fun outcomeUploads(context: Context): OutcomeUploads =
+        if (route is GeminiRoute.ViaBackend) {
+            BackendOutcomeUploads(OkHttpCalls(http), installToken(context), route.backend, BuildConfig.VERSION_NAME, Platform.Android)
+        } else {
+            NoOutcomeServer
         }
 
     fun vehicleKnowledge(context: Context): VehicleKnowledge =

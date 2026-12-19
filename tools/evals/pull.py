@@ -16,7 +16,6 @@ from __future__ import annotations
 import argparse
 import json
 import sys
-import urllib.parse
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "feedback"))
@@ -29,15 +28,6 @@ ROUTE = "call_transcripts"
 
 def inside_repo(folder: Path, repo: Path = REPO) -> bool:
     return folder.expanduser().resolve().is_relative_to(repo.resolve())
-
-
-def listed(backend: str, key: str, since: str) -> list[dict]:
-    rows, query = [], {"since": since}
-    while query:
-        answer = read_feedback.get(backend, key, f"{ROUTE}?{urllib.parse.urlencode(query)}")
-        rows.extend(answer["transcripts"])
-        query = answer.get("next")
-    return rows
 
 
 def upload_id(row: dict) -> int:
@@ -57,7 +47,7 @@ def save(folder: Path, number: int, upload: dict) -> None:
 def pull(backend: str, key: str, since: str, folder: Path) -> list[tuple[dict, str]]:
     folder.mkdir(mode=0o700, parents=True, exist_ok=True)
     done = []
-    for row in listed(backend, key, since):
+    for row in read_feedback.pages(backend, key, ROUTE, "transcripts", since):
         number = upload_id(row)
         if (folder / f"{number}.json").exists():
             done.append((row, "already pulled"))
