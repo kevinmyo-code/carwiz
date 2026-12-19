@@ -241,6 +241,34 @@ class VoiceTokensTest < ActionDispatch::IntegrationTest
     assert_empty @cartesia.requests
   end
 
+  test "once this month's estimated spend reaches the cap the install is refused until the next month and cartesia is not asked" do
+    travel_to Time.utc(2026, 12, 18, 21, 30) do
+      install = Install.authenticate(@token)
+      (1..5).each { install.voice_talks.create!(call_id: "call-#{it}", day: Date.new(2026, 12, it), seconds: 20 * 60) }
+      install.consults.create!(why: "user_asked", day: Date.new(2026, 12, 2), answer: "Check the injector.")
+
+      post "/voice_tokens", headers: bearer(@token)
+    end
+
+    assert_response :too_many_requests
+    body = response.parsed_body
+    assert_equal [ "spend_limit", "2027-01-01T00:00:00Z" ], body.values_at("why", "resets_at")
+    assert_equal [ 320, 300 ], body.values_at("spend_cents_this_month", "monthly_spend_cap_cents")
+    assert_empty @cartesia.requests
+  end
+
+  test "last month's spend does not count against this month's cap" do
+    vendors_mint
+    travel_to Time.utc(2027, 1, 2, 9) do
+      Install.authenticate(@token).voice_talks.create!(call_id: "old-call", day: Date.new(2026, 12, 31), seconds: 200 * 60)
+
+      post "/voice_tokens", headers: bearer(@token)
+    end
+
+    assert_response :created
+    assert_equal [ 0, 300 ], response.parsed_body.values_at("spend_cents_this_month", "monthly_spend_cap_cents")
+  end
+
   test "a minute short of the daily minutes still gets keys" do
     vendors_mint
     post "/voice_talk", params: { call_id: "call-1", seconds: 29 * 60 }, headers: bearer(@token), as: :json

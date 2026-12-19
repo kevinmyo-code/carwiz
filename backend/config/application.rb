@@ -2,6 +2,7 @@ require_relative "boot"
 require_relative "../lib/daily_talk_minutes"
 require_relative "../lib/daily_turn_limit"
 require_relative "../lib/feedback_read_key"
+require_relative "../lib/monthly_spend_cap"
 require_relative "../lib/request_body_limit"
 require_relative "../lib/request_logger"
 require_relative "../lib/vin_hash"
@@ -45,5 +46,6 @@ module Backend
     config.x.vertex_project = ENV["VERTEX_PROJECT"].presence
     config.x.vertex_region = ENV["VERTEX_REGION"].presence || "global"
     config.x.daily_talk_minutes = DailyTalkMinutes.parse(ENV.fetch("DAILY_TALK_MINUTES", DailyTalkMinutes::DEFAULT))
+    config.x.monthly_spend_cap_cents = MonthlySpendCap.parse(ENV.fetch("MONTHLY_SPEND_CAP_CENTS", MonthlySpendCap::DEFAULT))
   end
 end

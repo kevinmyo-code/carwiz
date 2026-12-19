@@ -56,6 +56,21 @@ class ConsultsTest < RelayTestCase
     assert_equal "A fresh look says the vacuum hose.", json(response)["answer"]
   end
 
+  test "a consult older than 7 days loses its answer and car but still counts toward the month's spend" do
+    token = register
+    travel_to Time.utc(2026, 12, 1, 12)
+    opus_answers
+    consult(token)
+    travel 8.days
+    opus_answers("A fresh look says the vacuum hose.")
+
+    consult(token, codes: %w[P0420])
+
+    old = Consult.order(:created_at).first
+    assert_equal [ nil, nil, Date.new(2026, 12, 1) ], [ old.answer, old.findings_hmac, old.day ]
+    assert_equal 2, Consult.where(day: Date.new(2026, 12, 1).all_month).count
+  end
+
   test "another car or other codes get a consult of their own" do
     token = register
     3.times { opus_answers }
