@@ -114,6 +114,22 @@ class ConverseRequestTest {
     }
 
     @Test
+    fun aCachePointClosesTheHistoryBeforeTheLatestUserMessage() {
+        val conversation = listOf(ModelMessage.UserSaid("Any codes?"), ModelMessage.OttoSaid("One, P0420."), ModelMessage.UserSaid("Say again?"))
+        val sent = messages(ConverseRequest.body(asked(conversation)))
+
+        assertEquals(listOf(JsonObject(mapOf("text" to JsonPrimitive("One, P0420."))), cachePoint), sent[1].content())
+        assertEquals(listOf(listOf("text"), listOf("text")), listOf(sent[0], sent[2]).map { m -> m.content().map { it.keys.single() } })
+    }
+
+    @Test
+    fun aFirstQuestionCarriesNoHistoryCachePoint() {
+        val sent = messages(ConverseRequest.body(asked(listOf(ModelMessage.UserSaid("Any codes?")))))
+
+        assertFalse(sent.single().content().contains(cachePoint))
+    }
+
+    @Test
     fun ottosWordsInARowJoinIntoOneBlockAndABlankLineAloneIsDropped() {
         val conversation = listOf(ModelMessage.UserSaid("Hi"), ModelMessage.OttoSaid(" "), ModelMessage.OttoSaid("Hey."), ModelMessage.OttoSaid("\n"), ModelMessage.OttoSaid("What's up?"))
         val sent = messages(ConverseRequest.body(asked(conversation)))
