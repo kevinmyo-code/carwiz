@@ -25,9 +25,11 @@ A Rails API app. It registers installs of the phone app, checks them, deletes th
 | `HEAD /gemini/` | `204` after Rails opens its connection to Gemini, so the first turn of a call does not wait for it. The app sends it when the Home screen opens and again at call start. It counts no turn and claims no speech socket. |
 | `POST /gemini/v1beta/models/<model>:streamGenerateContent?alt=sse` | Gemini's answer, relayed as it streams. See [the Gemini relay](#the-gemini-relay). |
 | `GET /gemini/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent` | A WebSocket to Gemini's speech-to-text, relayed frame by frame. |
+| `GET /admin/metrics` with `X-Otto-Admin-Key` | `200` with users, this month's calls and estimated spend, 30 days of daily counts, the heaviest users, feedback and diagnosis counts, and the caps. `404` without the key. See [the business dashboard](#the-business-dashboard). |
+| `GET /admin` | `200` with the business dashboard page. It holds no data until the admin key is typed in. |
 | `GET /up` | `200` when the app boots. |
 
-Every request except `POST /installs`, `GET /feedback`, `GET /call_transcripts`, `GET /call_transcripts/<id>`, `GET /diagnosis_outcomes`, and `GET /up` sends `Authorization: Bearer <token>`. A missing or unknown token gets `401`. So does a request whose install is deleted after its token is checked and before it writes, such as a second `DELETE /install`, a `POST /usage/turns`, a relayed model or speech call, a speech-to-text socket, or a `POST /call_transcripts` that races a delete. It leaves no row behind. `DELETE /install` also closes every speech-to-text socket the install holds open, and Gemini's socket behind it. See [the Gemini relay](#the-gemini-relay). A request body over 4,000,000 bytes gets `413` before it is parsed, or over 20,000,000 bytes under `/gemini/`, because a model call carries the call's photos. A day is a UTC day.
+Every request except `POST /installs`, `GET /admin`, `GET /admin/metrics`, `GET /feedback`, `GET /call_transcripts`, `GET /call_transcripts/<id>`, `GET /diagnosis_outcomes`, and `GET /up` sends `Authorization: Bearer <token>`. A missing or unknown token gets `401`. So does a request whose install is deleted after its token is checked and before it writes, such as a second `DELETE /install`, a `POST /usage/turns`, a relayed model or speech call, a speech-to-text socket, or a `POST /call_transcripts` that races a delete. It leaves no row behind. `DELETE /install` also closes every speech-to-text socket the install holds open, and Gemini's socket behind it. See [the Gemini relay](#the-gemini-relay). A request body over 4,000,000 bytes gets `413` before it is parsed, or over 20,000,000 bytes under `/gemini/`, because a model call carries the call's photos. A day is a UTC day.
 
 ## The Gemini relay
 
@@ -73,6 +75,15 @@ Each install may spend `MONTHLY_SPEND_CAP_CENTS` of estimated vendor cost each U
 - `POST /voice_tokens` checks the cap first. Once the month's estimate reaches it, the answer is `429` with `why: spend_limit`, `spend_cents_this_month`, `monthly_spend_cap_cents`, and `resets_at`, the first of the next UTC month. The phone already treats any `429` from `POST /voice_tokens` as out of minutes until `resets_at`, so the cap needs no new app.
 - A consult runs only inside a call, and a call needs voice keys, so the voice keys are the only place the cap is checked. A key lasts 10 minutes, so an install can pass the cap by at most one key's worth of talk.
 - A consult row older than 7 days keeps its install, `why`, and day, so it still counts toward the month. Its answer and `findings_hmac` are cleared at the install's next consult, so it is no longer reused.
+
+## The business dashboard
+
+`GET /admin` serves one page that asks for the admin key, `FEEDBACK_READ_KEY`, keeps it in the browser's local storage, and reads `GET /admin/metrics` every minute. It shows installs, active installs, new and returning installs, calls, talk minutes, consults, estimated spend for the month and each of the last 30 days, the 10 installs with the most estimated spend this month, feedback by kind for 7 days, diagnosis outcomes by result for 30 days, and how many installs hit a cap.
+
+- An install is active on a day when it counted a usage turn or reported talk that day. Returning installs were made more than 7 days ago and were active in the last 7 days.
+- A call is one `call_id` in `voice_talks`, counted on the day of its first report.
+- The spend is the estimate in [the monthly spend cap](#the-monthly-spend-cap), not a bill. The real bills are on the project cost dashboard.
+- An install shows as the first 8 characters of its id. The page shows no token, transcript, or car.
 
 ## Vehicle knowledge
 
