@@ -113,14 +113,15 @@ class ModelAndTools(
 
     private suspend fun FlowCollector<ReplyText>.answerInRounds(live: LiveBlock, speculation: Speculation?): Boolean {
         for (round in 1..MAX_ROUNDS) {
-            val calls = try {
+            val (calls, unbacked) = try {
                 round(round, live, toolsAllowed = round < MAX_ROUNDS, speculation.takeIf { round == 1 })
             } catch (trouble: VendorTrouble) {
                 if (confirming == null) throw trouble
                 return true
             }
-            if (calls.isEmpty() && round < MAX_ROUNDS && SaveClaim.unbacked(conversation)) {
-                conversation += SaveClaim.NOTHING_SAVED.also { say(LINE_BREAK, Tone.Advisor) }
+            if (unbacked != null && round < MAX_ROUNDS) {
+                conversation += unbacked.note
+                if (spokeThisRound) say(LINE_BREAK, Tone.Advisor)
                 continue
             }
             if (calls.isEmpty()) return true
@@ -130,7 +131,7 @@ class ModelAndTools(
         return true
     }
 
-    private suspend fun FlowCollector<ReplyText>.round(round: Int, live: LiveBlock, toolsAllowed: Boolean, speculation: Speculation?): List<ModelEvent.ToolCall> {
+    private suspend fun FlowCollector<ReplyText>.round(round: Int, live: LiveBlock, toolsAllowed: Boolean, speculation: Speculation?): RoundEnd {
         val sent = timer.stopwatch()
         var firstToken = true
         val said = StringBuilder()
@@ -139,6 +140,8 @@ class ModelAndTools(
         var finish = ModelFinish.Unstated
         val request = request(heardConversation(), live, toolsAllowed, cue?.cue)()
         val tag = ToneTag()
+        val hold = ClaimHold { it.backed(tools, conversation) }
+        var unbacked: ToolClaim? = null
         var modelSpoke = false
         try {
             (speculation?.take(request) ?: model.stream(request).also { timer.modelRequested() }).refusingToolCallsUnless(toolsAllowed).eachWithin(VendorWait.ModelFirstToken, VendorWait.ModelNextToken, timer).collect { event ->
@@ -149,26 +152,31 @@ class ModelAndTools(
                 when (event) {
                     is ModelEvent.Text -> {
                         modelSpoke = true
-                        sayModelWords(tag.feed(event.delta), tag, said)
+                        sayModelWords(hold.feed(tag.feed(event.delta)), tag, said)
                     }
                     is ModelEvent.ToolCall -> calls += event
                     is ModelEvent.Finished -> finish = event.reason
                 }
             }
-            if (modelSpoke) sayModelWords(tag.end(), tag, said)
+            if (modelSpoke) hold.end(tag.end(), toolsCalled = calls.isNotEmpty()).let { end ->
+                sayModelWords(end.words, tag, said)
+                unbacked = end.unbacked
+            }
             if (said.isEmpty()) tag.head?.takeIf { it.source != ToneSource.Default }?.let { wordlessTag = it }
         } finally {
             if (said.isNotEmpty()) addSaid(said.toString(), saidFrom)
             if (said.isNotEmpty()) cards.ottoSaid(said.toString(), saidFrom, tools.onCall())
         }
-        if (said.isBlank() && calls.isEmpty()) emptyRound(round, finish)
+        if (said.isBlank() && calls.isEmpty() && unbacked == null) emptyRound(round, finish)
         answeredThisTurn = answeredThisTurn || said.isNotBlank()
         if (said.isNotBlank()) quickCheck.spoke(tools, timer)
         if (said.isNotBlank()) confirming?.modelAdded = true
         spokeThisRound = said.isNotEmpty()
         if (said.isNotEmpty() && calls.isNotEmpty()) say(LINE_BREAK, Tone.Advisor)
-        return calls
+        return RoundEnd(calls, unbacked)
     }
+
+    private data class RoundEnd(val calls: List<ModelEvent.ToolCall>, val unbacked: ToolClaim?)
 
     private suspend fun FlowCollector<ReplyText>.sayModelWords(words: String, tag: ToneTag, said: StringBuilder) {
         val head = tag.head ?: return

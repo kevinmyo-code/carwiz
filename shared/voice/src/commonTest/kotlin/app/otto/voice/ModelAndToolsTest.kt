@@ -27,8 +27,8 @@ class ModelAndToolsTest {
 
     @Test
     fun aTurnWithNoToolIsOneModelRoundStreamedAsItComes() = runTest {
-        val model = model(listOf(ModelEvent.Text("Your car "), ModelEvent.Text("looks fine.")))
-        assertEquals(listOf("Your car ", "looks fine."), answerer(model).answer(ModelMessage.UserSaid("How's my car?")).words())
+        val model = model(listOf(ModelEvent.Text("Your car looks fine. "), ModelEvent.Text("No codes.")))
+        assertEquals(listOf("Your car looks fine. ", "No codes."), answerer(model).answer(ModelMessage.UserSaid("How's my car?")).words())
         assertEquals(listOf(TurnMark.ModelFirstToken(1, 350.milliseconds)), marks.all<TurnMark.ModelFirstToken>())
     }
 
@@ -261,7 +261,7 @@ class ModelAndToolsTest {
     @Test
     fun aPhotoTurnCutOffAfterOttoBeganSpeakingKeepsItsMarker() = runTest {
         val clock = TestClock(testScheduler.timeSource)
-        val model = FakeLanguageModel(clock, listOf(listOf(ModelEvent.Text("That is "), ModelEvent.Text("coolant."))), nextTokenMs = 500)
+        val model = FakeLanguageModel(clock, listOf(listOf(ModelEvent.Text("That is coolant. "), ModelEvent.Text("It is leaking."))), nextTokenMs = 500)
         val answerer = answerer(model)
         val showing = launch { answerer.answer(ModelMessage.UserShowed(aCoolantLeak)).words() }
         delay(400)
