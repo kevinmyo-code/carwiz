@@ -16,6 +16,8 @@ data class SimGarageCar(val name: String, val vinSaved: Boolean, val details: Ca
 
 data class SimStep(val seconds: Int, val live: Map<SimPid, List<Double>>)
 
+data class ServedCar(val car: SimCar, val traces: Map<String, List<SimStep>>)
+
 data class SimTurn(val user: String, val carDoes: List<SimStep>, val expect: TurnExpect)
 
 data class SimScenario(

@@ -1,9 +1,7 @@
 package app.otto.sims
 
-import app.otto.voice.LanguageModel
 import app.otto.voice.ModelEvent
 import app.otto.voice.ModelFinish
-import app.otto.voice.ModelRequest
 import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -12,8 +10,6 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TimeSource
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.runBlocking
 
 class SimWorldTest {
@@ -276,15 +272,6 @@ class SimWorldTest {
     fun aNoAfterTheWarningLeavesTheCodeStored() {
         val record = call("clear_codes_declined", called("clear_codes"), said("Okay, I'll leave it."))
         assertTrue(record.passed, record.failures.joinToString())
-    }
-
-    private class ScriptedModel(rounds: List<List<ModelEvent>>) : LanguageModel {
-        private val rounds = ArrayDeque(rounds)
-
-        override suspend fun warmUp() = Unit
-
-        override fun stream(request: ModelRequest): Flow<ModelEvent> =
-            flowOf(*checkNotNull(rounds.removeFirstOrNull()) { "the model was asked for more rounds than the test scripts" }.toTypedArray())
     }
 
     private companion object {

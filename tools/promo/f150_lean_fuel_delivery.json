@@ -1,0 +1,58 @@
+{
+  "about": "A 2017 Ford F-150 3.5 L EcoBoost at 54,000 miles with P0171 and P0174 stored. It idles warm with long term trims near +14 percent on both banks. The rev trace holds 2,500 rpm, where both banks stay lean, so Otto's P0171 test points to fuel delivery or the MAF sensor and rules out a vacuum leak.",
+  "car": {
+    "vin": "1FTEW1EG1HFB31415",
+    "stored": ["P0171", "P0174"],
+    "freeze_frame": {
+      "code": "P0171",
+      "rpm": 712,
+      "speed_kmh": 0,
+      "coolant_c": 90,
+      "intake_air_c": 34,
+      "engine_load_percent": 23,
+      "short_trim_bank1_percent": 7.8,
+      "long_trim_bank1_percent": 15.6,
+      "short_trim_bank2_percent": 6.3,
+      "long_trim_bank2_percent": 14.1
+    },
+    "live": {
+      "rpm": [648, 652, 656, 650],
+      "speed_kmh": 0,
+      "coolant_c": 92,
+      "intake_air_c": 31,
+      "engine_load_percent": 21,
+      "throttle_percent": 15,
+      "short_trim_bank1_percent": [3.1, 4.7, 2.3, 5.5, 3.9],
+      "long_trim_bank1_percent": 14.8,
+      "short_trim_bank2_percent": [4.7, 2.3, 3.9, 5.5, 3.1],
+      "long_trim_bank2_percent": 13.3,
+      "timing_advance_degrees": 12,
+      "mass_air_flow_gps": 4.4,
+      "wideband_bank1_sensor1_lambda": [1.01, 0.99, 1.02, 0.98],
+      "oxygen_bank1_sensor2_volts": [0.64, 0.68, 0.66],
+      "fuel_level_percent": 41,
+      "module_volts": 14.2
+    },
+    "odometer_km": 86905
+  },
+  "traces": {
+    "rev": [
+      {"for_s": 3, "live": {"rpm": [1150, 1600, 2050], "engine_load_percent": 24, "throttle_percent": 19}},
+      {
+        "for_s": 20,
+        "live": {
+          "rpm": [2496, 2508, 2512, 2490],
+          "engine_load_percent": 27,
+          "throttle_percent": 21,
+          "mass_air_flow_gps": 14.2,
+          "timing_advance_degrees": 28,
+          "short_trim_bank1_percent": [6.3, 7.8, 5.5, 7.0],
+          "long_trim_bank1_percent": 15.6,
+          "short_trim_bank2_percent": [7.0, 5.5, 7.8, 6.3],
+          "long_trim_bank2_percent": 14.1
+        }
+      },
+      {"for_s": 3, "live": {"rpm": [1400, 900, 700], "engine_load_percent": 22, "throttle_percent": 16}}
+    ]
+  }
+}
