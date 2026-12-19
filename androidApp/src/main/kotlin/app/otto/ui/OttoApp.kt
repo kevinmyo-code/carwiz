@@ -115,6 +115,8 @@ fun OttoApp(
         if (route is Route.Transcript && pastCalls !is PastCalls.Loading && transcript == null) route = Route.PastCalls
     }
     val car = openCar?.let(garage::car)
+    val page = route as? Route.CarPage
+    val pageCar = page?.car?.let(garage::car)
     val home = garage.homeCar()
     val dark = appearance.isDark(isSystemInDarkTheme())
     CompositionLocalProvider(LocalReducedMotion provides rememberReducedMotion()) {
@@ -189,6 +191,14 @@ fun OttoApp(
                         modifier = screen,
                         notificationsOff = rememberNotificationsOff(),
                     )
+                    page != null && pageCar != null -> CarPageRoute(
+                        page,
+                        pageCar,
+                        units,
+                        rememberLogbookActions(viewModel, pageCar.id),
+                        onGo = { route = it },
+                        modifier = screen,
+                    )
                     car != null -> CarDashboard(
                         car = car,
                         photo = photos[car.id],
@@ -200,7 +210,7 @@ fun OttoApp(
                         onBack = { route = Route.Home },
                         onSwitch = { route = Route.Garage },
                         onRename = { viewModel.rename(car.id, it) },
-                        onLog = { viewModel.logService(car.id, it) },
+                        onMaintenance = { route = Route.Maintenance(car.id) },
                         onCall = {
                             if (callLive) {
                                 calls.showLiveCall()
@@ -274,6 +284,15 @@ private fun rememberCarPhotoActions(viewModel: GarageViewModel, car: CarId): Car
         onChosen = { viewModel.savePhoto(car, it) },
         onRemove = { viewModel.removePhoto(car) },
         onNoPhotoApp = { viewModel.photoFailed(CarPhotoTrouble.NoPhotoApp) },
+    )
+}
+
+@Composable
+private fun rememberLogbookActions(viewModel: GarageViewModel, car: CarId): LogbookActions = remember(viewModel, car) {
+    LogbookActions(
+        onLog = { viewModel.logService(car, it) },
+        onEdit = { at, entry -> viewModel.editService(car, at, entry) },
+        onDelete = { viewModel.deleteService(car, it) },
     )
 }
 

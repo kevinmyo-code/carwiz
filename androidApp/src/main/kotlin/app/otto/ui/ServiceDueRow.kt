@@ -22,7 +22,7 @@ fun ServiceDueRow(due: ServiceDue, units: Units) {
     BlockRow(horizontalArrangement = Arrangement.SpaceBetween) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(OttoSpace.tight)) {
             Text(stringResource(dueName(due.item)), style = OttoTheme.type.heading, color = OttoTheme.colors.ink)
-            Text(dueLine(due, units), style = OttoTheme.type.small, color = if (due is ServiceDue.NotDue) OttoTheme.colors.muted else OttoTheme.colors.fault)
+            Text(dueLine(due, units), style = OttoTheme.type.small, color = if (due.needsWork()) OttoTheme.colors.fault else OttoTheme.colors.muted)
         }
         when (due) {
             is ServiceDue.Overdue -> Chip(stringResource(R.string.service_chip_overdue), ChipTone.Overdue)
@@ -32,26 +32,25 @@ fun ServiceDueRow(due: ServiceDue, units: Units) {
     }
 }
 
+private fun ServiceDue.needsWork(): Boolean = this is ServiceDue.Overdue || this is ServiceDue.DueSoon
+
 @Composable
-private fun dueLine(due: ServiceDue, units: Units): String = when (due) {
+internal fun dueLine(due: ServiceDue, units: Units): String = when (due) {
     is ServiceDue.Overdue -> stringResource(
         R.string.service_overdue_by,
-        joined(R.string.service_due_and, listOfNotNull(due.milesOver?.let { distance(it, units) }, due.daysOver?.let { span(it) })),
+        joined(R.string.service_due_and, listOfNotNull(due.milesOver?.let { distanceText(it, units) }, due.daysOver?.let { span(it) })),
     )
     is ServiceDue.DueSoon -> dueIn(due.milesLeft, due.daysLeft, units)
     is ServiceDue.NotDue -> dueIn(due.milesLeft, due.daysLeft, units)
-    is ServiceDue.NoHistory -> error("a service with no history has no due line")
+    is ServiceDue.NoHistory -> stringResource(R.string.service_no_record)
 }
 
 @Composable
 private fun dueIn(milesLeft: Miles?, daysLeft: Int, units: Units): String =
-    stringResource(R.string.service_due_in, joined(R.string.service_due_or, listOfNotNull(milesLeft?.let { distance(it, units) }, span(daysLeft))))
+    stringResource(R.string.service_due_in, joined(R.string.service_due_or, listOfNotNull(milesLeft?.let { distanceText(it, units) }, span(daysLeft))))
 
 @Composable
 private fun joined(@StringRes pair: Int, parts: List<String>): String = parts.reduce { first, second -> stringResource(pair, first, second) }
-
-@Composable
-private fun distance(miles: Miles, units: Units): String = stringResource(R.string.odometer_reading, units.distance.fromMiles(miles), units.distance.symbol)
 
 @Composable
 private fun span(days: Int): String = when (val span = RoughSpan.of(days)) {
@@ -60,7 +59,7 @@ private fun span(days: Int): String = when (val span = RoughSpan.of(days)) {
 }
 
 @StringRes
-private fun dueName(item: ServiceItem): Int = when (item) {
+internal fun dueName(item: ServiceItem): Int = when (item) {
     ServiceItem.OilChange -> R.string.service_oil_change
     ServiceItem.TireRotation -> R.string.service_tire_rotation
     ServiceItem.BrakePads -> R.string.service_brake_check

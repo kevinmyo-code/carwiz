@@ -39,9 +39,29 @@ sealed interface Route {
         override val back: Route = PastCalls
     }
 
+    sealed interface CarPage : Route {
+        val car: CarId
+        override val back: Route
+    }
+
+    data class Maintenance(override val car: CarId) : CarPage {
+        override val back: Route = Car(car)
+    }
+
+    data class Logbook(override val car: CarId) : CarPage {
+        override val back: Route = Maintenance(car)
+    }
+
+    data class LogbookEntry(override val car: CarId, val at: Int) : CarPage {
+        override val back: Route = Logbook(car)
+    }
+
     companion object {
         private const val CAR = "car:"
         private const val TRANSCRIPT = "transcript:"
+        private const val MAINTENANCE = "maintenance:"
+        private const val LOGBOOK = "logbook:"
+        private const val LOGBOOK_ENTRY = "logbook-entry:"
         private val savedNames: Map<String, Route> = mapOf("home" to Home, "garage" to Garage, "add-car" to AddCar, "settings" to Settings, "memory" to Memory, "past-calls" to PastCalls)
 
         val Saver: Saver<Route, String> = Saver(
@@ -49,6 +69,9 @@ sealed interface Route {
                 when (route) {
                     is Car -> CAR + route.id.value
                     is Transcript -> TRANSCRIPT + route.started.toEpochMilliseconds()
+                    is Maintenance -> MAINTENANCE + route.car.value
+                    is Logbook -> LOGBOOK + route.car.value
+                    is LogbookEntry -> LOGBOOK_ENTRY + route.at + ":" + route.car.value
                     else -> savedNames.entries.first { it.value == route }.key
                 }
             },
@@ -56,6 +79,9 @@ sealed interface Route {
                 when {
                     saved.startsWith(CAR) -> Car(CarId(saved.removePrefix(CAR)))
                     saved.startsWith(TRANSCRIPT) -> Transcript(Instant.fromEpochMilliseconds(saved.removePrefix(TRANSCRIPT).toLong()))
+                    saved.startsWith(MAINTENANCE) -> Maintenance(CarId(saved.removePrefix(MAINTENANCE)))
+                    saved.startsWith(LOGBOOK_ENTRY) -> saved.removePrefix(LOGBOOK_ENTRY).split(":", limit = 2).let { (at, car) -> LogbookEntry(CarId(car), at.toInt()) }
+                    saved.startsWith(LOGBOOK) -> Logbook(CarId(saved.removePrefix(LOGBOOK)))
                     else -> savedNames.getValue(saved)
                 }
             },

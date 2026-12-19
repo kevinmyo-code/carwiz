@@ -24,7 +24,9 @@ import app.otto.R
 import app.otto.garage.LogbookField
 import app.otto.garage.LogbookForm
 import app.otto.garage.LogbookFormRead
+import app.otto.garage.edit
 import app.otto.garage.read
+import app.otto.model.DoneWhen
 import app.otto.model.ServiceEntry
 import app.otto.model.Units
 import app.otto.theme.OttoSpace
@@ -39,24 +41,31 @@ import kotlinx.datetime.toJavaLocalDate
 import kotlinx.datetime.toLocalDateTime
 
 @Composable
-fun LogbookEntrySheet(today: LocalDate, units: Units, onSave: (ServiceEntry) -> Unit, onDismiss: () -> Unit) {
-    var day by rememberSaveable { mutableLongStateOf(today.toEpochDays()) }
-    var work by rememberSaveable { mutableStateOf("") }
-    var mileage by rememberSaveable { mutableStateOf("") }
+fun LogbookEntrySheet(editing: ServiceEntry?, today: LocalDate, units: Units, onSave: (ServiceEntry) -> Unit, onDismiss: () -> Unit) {
+    val start = editing?.let { startForm(it, units) } ?: LogbookForm(today, "", "")
+    var day by rememberSaveable { mutableLongStateOf(start.day.toEpochDays()) }
+    var work by rememberSaveable { mutableStateOf(start.work) }
+    var mileage by rememberSaveable { mutableStateOf(start.mileage) }
     var picking by rememberSaveable { mutableStateOf(false) }
     val chosen = LocalDate.fromEpochDays(day)
-    val read = LogbookForm(chosen, work, mileage).read(today, units)
+    val form = LogbookForm(chosen, work, mileage)
+    val read = editing?.let { form.edit(it, start, today, units) } ?: form.read(today, units)
     val wrong = (read as? LogbookFormRead.Wrong)?.fields.orEmpty()
     Sheet(
         label = stringResource(R.string.logbook),
-        title = stringResource(R.string.logbook_new_entry),
+        title = stringResource(if (editing == null) R.string.logbook_new_entry else R.string.entry_edit),
         onDismiss = onDismiss,
         buttons = {
             SecondButton(stringResource(R.string.cancel), onDismiss, Modifier.weight(1f))
-            MainButton(stringResource(R.string.logbook_save), { (read as? LogbookFormRead.Ready)?.let { onSave(it.entry) } }, Modifier.weight(1f), enabled = read is LogbookFormRead.Ready)
+            MainButton(
+                stringResource(if (editing == null) R.string.logbook_save else R.string.entry_save_changes),
+                { (read as? LogbookFormRead.Ready)?.let { onSave(it.entry) } },
+                Modifier.weight(1f),
+                enabled = read is LogbookFormRead.Ready,
+            )
         },
     ) {
-        DayChoice(chosen, onPick = { picking = true })
+        DayChoice(chosen, help = if (editing == null) stringResource(R.string.logbook_date_help) else null, onPick = { picking = true })
         Field(
             work,
             { work = it },
@@ -81,12 +90,12 @@ fun LogbookEntrySheet(today: LocalDate, units: Units, onSave: (ServiceEntry) -> 
 }
 
 @Composable
-private fun DayChoice(day: LocalDate, onPick: () -> Unit) {
+private fun DayChoice(day: LocalDate, help: String?, onPick: () -> Unit) {
     val shown = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).format(day.toJavaLocalDate())
     Column(verticalArrangement = Arrangement.spacedBy(OttoSpace.near)) {
         Text(stringResource(R.string.logbook_date), style = OttoTheme.type.label, color = OttoTheme.colors.muted)
         SecondButton(shown, onPick, Modifier.fillMaxWidth())
-        Muted(stringResource(R.string.logbook_date_help))
+        help?.let { Muted(it) }
     }
 }
 
@@ -112,6 +121,16 @@ private fun DayPicker(day: LocalDate, today: LocalDate, onPick: (LocalDate) -> U
         DatePicker(state)
     }
 }
+
+@Composable
+private fun startForm(entry: ServiceEntry, units: Units): LogbookForm = LogbookForm(
+    day = when (val done = entry.done) {
+        is DoneWhen.On -> done.day
+        is DoneWhen.About -> done.roughly.toLocalDateTime(TimeZone.currentSystemDefault()).date
+    },
+    work = workText(entry.work),
+    mileage = entry.mileage?.let { units.distance.fromMiles(it).toString() }.orEmpty(),
+)
 
 private fun utcMillis(day: LocalDate): Long = day.atStartOfDayIn(TimeZone.UTC).toEpochMilliseconds()
 

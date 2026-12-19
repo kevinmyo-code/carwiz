@@ -23,12 +23,12 @@ private val valueGap = 6.dp
 private const val LINE_ROWS = 2
 
 @Composable
-fun Tile(label: String, value: String, valueStyle: TextStyle, onClick: () -> Unit, modifier: Modifier = Modifier, line: String? = null) {
+fun Tile(label: String, value: String, valueStyle: TextStyle, onClick: (() -> Unit)?, modifier: Modifier = Modifier, line: String? = null) {
     Column(
         modifier
             .fillMaxWidth()
             .background(OttoTheme.colors.card, OttoTheme.shapes.tile)
-            .clickable(role = Role.Button, onClick = onClick)
+            .then(onClick?.let { Modifier.clickable(role = Role.Button, onClick = it) } ?: Modifier)
             .semantics(mergeDescendants = true) {}
             .padding(start = OttoSize.tileSides, end = OttoSize.tileSides, top = OttoSize.tileTop, bottom = OttoSize.tileSides),
     ) {
