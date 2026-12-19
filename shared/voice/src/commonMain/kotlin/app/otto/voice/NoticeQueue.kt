@@ -4,12 +4,17 @@ import kotlin.time.TimeMark
 
 internal class NoticeQueue(private val now: () -> TimeMark) {
     private var bluetooth = false
+    private var toolsBack = false
     private val alerts = mutableMapOf<AlertSlot, WaitingAlert>()
 
-    val isEmpty: Boolean get() = !bluetooth && alerts.isEmpty()
+    val isEmpty: Boolean get() = !bluetooth && !toolsBack && alerts.isEmpty()
 
     fun allowed() {
         bluetooth = true
+    }
+
+    fun toolsBack() {
+        toolsBack = true
     }
 
     fun alerted(raised: RaisedAlert, promised: Boolean) {
@@ -30,6 +35,7 @@ internal class NoticeQueue(private val now: () -> TimeMark) {
             waiting.report(AlertUnsaid.Stale)
         }
         if (bluetooth && !answers(ModelMessage.AppNoticed.BluetoothAllowed)) bluetooth = false
+        if (toolsBack && !answers(ModelMessage.AppNoticed.ToolsBack)) toolsBack = false
     }
 
     fun take(): DueNotice? {
@@ -38,15 +44,20 @@ internal class NoticeQueue(private val now: () -> TimeMark) {
             alerts.clear()
             return TakenAlerts(waiting)
         }
-        if (!bluetooth) return null
-        bluetooth = false
-        return DueNotice.Bluetooth
+        if (bluetooth) {
+            bluetooth = false
+            return DueNotice.Bluetooth
+        }
+        if (!toolsBack) return null
+        toolsBack = false
+        return DueNotice.ToolsBack
     }
 
     fun ended() {
         alerts.values.forEach { it.report(AlertUnsaid.CallEnded) }
         alerts.clear()
         bluetooth = false
+        toolsBack = false
     }
 
     private fun put(incoming: WaitingAlert, isNewer: Boolean) {
