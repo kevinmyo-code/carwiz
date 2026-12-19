@@ -22,7 +22,8 @@ The tokens, the fonts, and the components of sections 2 and 3 are built on both 
 | Maintenance, Logbook, and Logbook entry | Switchboard | Switchboard |
 | Service intervals | Switchboard | Switchboard |
 | Odometer sheet | Switchboard | Switchboard |
-| The Log sheet, and Share logbook | Not built | Not built |
+| Share logbook | Switchboard | Switchboard |
+| The Log sheet | Not built | Not built |
 | Garage, First run, and Add car, by hand | Switchboard | Switchboard |
 | Add car, found by scan, and Car details | Not built | Not built |
 | Past calls, Transcript, Settings, and What Otto remembers | Switchboard | Switchboard |
@@ -32,7 +33,7 @@ The tokens, the fonts, and the components of sections 2 and 3 are built on both 
 
 Add car opens the by-hand form on both apps. It has no "Read the VIN from the car" button until the found-by-scan form is built, and a scan still adds a car through the new car sheet. The Missing details marker opens Car until the Car details form is built.
 
-The Car screen keeps two blocks that the Car list below leaves out, Last scan readings and About this car, under the Maintenance block. Its Maintenance block follows #486 below. The Log sheet, receipts, and Share logbook of CP3 are not built.
+The Car screen keeps two blocks that the Car list below leaves out, Last scan readings and About this car, under the Maintenance block. Its Maintenance block follows #486 below. The Log sheet of CP3 is not built, and receipts were dropped (Kevin, 2026-12-19).
 
 About this car opens with the car's photo (#23). With no photo it shows the tonal buttons "Take a photo", only on a phone with a camera, and "Choose a photo". With a photo it shows the photo at full width, its height from the aspect ratio, with the `field` radius, and a tonal "Remove photo" button under it. A failed save shows the toast "Couldn't save the photo. Try again.", and a failed remove shows "Couldn't remove the photo. Try again." Each app keeps one JPEG per car, 1600 px on the long edge, in the `car-photos` folder beside the garage. Deleting a car deletes its photo, and Delete my data deletes the folder. These words are proposals that Kevin has not signed off.
 
@@ -837,14 +838,15 @@ The reply "Skip for now" leaves a detail empty and shows the toast "A skipped de
 - An optional note with the placeholder "Oil grade, parts, who did the work".
 - At the foot, Cancel and "Save to logbook".
 
-**Share logbook** shows these.
+**Share logbook** shows these. Maintenance's third row, "Share logbook" with the line "A PDF for a buyer", and Logbook's Share button open it. Back returns to the screen that opened it.
 
 - The title "Share logbook" with the car's name.
-- The line "For a buyer. They can read the logbook, and they cannot change it."
-- A Format block with a two-part choice, "Read-only link" and "PDF".
-- A "Show to the buyer" block with three switch rows: VIN, Receipt photos with the help "A receipt can show your name and address", and Notes with the help "What you wrote on each entry".
-- A "What the buyer sees" block with the shared page. It holds the label "Service logbook · read only", the car's model, "VIN not shown" or the VIN, a line with the miles, the entry count and the share date, up to three entries, and "and N more entries".
-- At the foot, the solid "Create read-only link" or "Make PDF".
+- The line "A PDF for a buyer. You choose what it shows."
+- A "Show to the buyer" block with three switch rows, all off at first: VIN, with the help "So a buyer can look up the car's history". Details, with the help "Cost, who did the work, and your note on each entry". Codes, with the help "Codes found by scans, and when they were cleared".
+- A "What the buyer sees" block with the shared page. It holds the label "Service logbook", the car's year, make, and model, or its name, "VIN not shown" or the VIN, a line with the miles, the entry count, and the share date, up to three rows, and "and N more". With nothing to share it says "No entries yet".
+- At the foot, the solid "Make PDF", off when there is nothing to share. It makes a US Letter PDF with the same header and a Date, Mileage, and Description table, plus Cost when a shared entry has one, and opens the system share sheet. Each page ends with "Made with Otto · Page N of M".
+
+`SharedLogbook` in `shared/garage` decides what the buyer sees, so a switch that is off drops the VIN, the entry details, or the code rows before either app draws them. Only the PDF is built. The read-only link would need a page hosted by Otto's backend, and is not built. The copy is a proposal for Kevin.
 
 A tick on a checklist row opens the Log sheet. It does not tick the box at once. The box ticks when the user saves.
 
