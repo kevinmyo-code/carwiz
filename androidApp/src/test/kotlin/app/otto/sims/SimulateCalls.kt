@@ -1,13 +1,17 @@
 package app.otto.sims
 
-import app.otto.gemini.GeminiLanguageModel
-import app.otto.gemini.GeminiRoute
-import app.otto.gemini.OkHttpGeminiStream
+import app.otto.bedrock.BedrockKey
+import app.otto.bedrock.BedrockKeys
+import app.otto.bedrock.BedrockLanguageModel
+import app.otto.bedrock.ConverseRequest
+import app.otto.bedrock.OkHttpConverseStream
+import app.otto.voice.VoiceLog
 import java.io.File
 import java.util.concurrent.TimeUnit
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.test.Test
 import kotlin.test.assertTrue
+import kotlin.time.TimeSource
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.runBlocking
@@ -17,8 +21,10 @@ import okhttp3.OkHttpClient
 
 class SimulateCalls {
     @Test
-    fun runsEveryScenarioAgainstGemini() = runBlocking {
-        val key = requireNotNull(System.getenv(KEY_VARIABLE)?.takeIf(String::isNotBlank)) { "set GEMINI_API_KEY in local.properties, then run ./gradlew :androidApp:simulateCalls" }
+    fun runsEveryScenarioAgainstHaikuOnBedrock() = runBlocking {
+        val key = requireNotNull(System.getenv(KEY_VARIABLE)?.takeIf(String::isNotBlank)) { "set $KEY_VARIABLE in local.properties or the environment, then run ./gradlew :androidApp:simulateCalls" }
+        val region = requireNotNull(System.getenv(REGION_VARIABLE)?.takeIf(String::isNotBlank)) { "run it with ./gradlew :androidApp:simulateCalls" }
+        val bedrock = BedrockKeys { BedrockKey(key, region) }
         val runs = System.getProperty(RUNS_PROPERTY)?.toInt() ?: DEFAULT_RUNS
         val wanted = System.getProperty(SCENARIOS_PROPERTY).orEmpty().split(',').filter(String::isNotBlank)
         val out = File(requireNotNull(System.getProperty(OUT_PROPERTY)) { "run it with ./gradlew :androidApp:simulateCalls" })
@@ -27,13 +33,12 @@ class SimulateCalls {
         out.deleteRecursively()
         out.mkdirs()
         val http = OkHttpClient.Builder().connectTimeout(CONNECT_S, TimeUnit.SECONDS).readTimeout(READ_S, TimeUnit.SECONDS).build()
-        val route = GeminiRoute.Direct(key)
         val parallel = Semaphore(System.getProperty(PARALLEL_PROPERTY)?.toInt() ?: DEFAULT_PARALLEL)
         val records = scenarios.flatMap { scenario -> (1..runs).map { run -> scenario to run } }.map { (scenario, run) ->
             async {
                 parallel.withPermit {
                     val record = try {
-                        SimWorld(scenario).call(GeminiLanguageModel(OkHttpGeminiStream(http, route) {}))
+                        SimWorld(scenario).call(BedrockLanguageModel(OkHttpConverseStream(http), bedrock, TimeSource.Monotonic, VoiceLog {}))
                     } catch (cancelled: CancellationException) {
                         throw cancelled
                     } catch (trouble: Exception) {
@@ -45,7 +50,7 @@ class SimulateCalls {
                 }
             }
         }.awaitAll()
-        val report = SimReport(runs, records.groupBy({ it.first }, { it.third }))
+        val report = SimReport(ConverseRequest.MODEL, runs, records.groupBy({ it.first }, { it.third }))
         File(out, "report.md").writeText(report.markdown())
         println(report.markdown())
         assertTrue(report.short().isEmpty(), "below their pass threshold: ${report.short().joinToString()}")
@@ -58,7 +63,8 @@ class SimulateCalls {
     }
 
     companion object {
-        const val KEY_VARIABLE = "OTTO_SIM_GEMINI_KEY"
+        const val KEY_VARIABLE = "AWS_BEARER_TOKEN_BEDROCK"
+        const val REGION_VARIABLE = "BEDROCK_REGION"
         const val RUNS_PROPERTY = "otto.sims.runs"
         const val SCENARIOS_PROPERTY = "otto.sims.only"
         const val PARALLEL_PROPERTY = "otto.sims.parallel"
