@@ -71,6 +71,63 @@ class CallCardsTest {
         assertEquals(listOf("coolant temperature"), cards.deck.value.cards.map { it.subject })
     }
 
+    private val onTheCivic = CarOnCall(civicWithAMisfireFrame, CardOwner.of(civicWithAMisfireFrame))
+
+    @Test
+    fun ottoAnsweringFromTheSavedFreezeFrameShowsItsValues() {
+        val cards = CallCards()
+        cards.ottoSaid("When the car stored P0301, it recorded 1726 rpm with the engine warm.", 0, onTheCivic)
+        val shown = cards.deck.value.shown
+        assertEquals(CallCard.FreezeFrame(misfireFrame), shown)
+        assertEquals(listOf("1726 rpm", "181 °F", null), (shown as CallCard.FreezeFrame).frame.values.map { it.readAmount })
+    }
+
+    @Test
+    fun askingForTheFreezeFrameShowsTheSavedOne() {
+        val cards = CallCards()
+        cards.userSaid("What's in the freeze-frame?", onTheCivic, Units.UsCustomary)
+        assertEquals(CallCard.FreezeFrame(misfireFrame), cards.deck.value.shown)
+    }
+
+    @Test
+    fun aCodeNamedWithoutWhatTheCarRecordedShowsNoFreezeFrame() {
+        val cards = CallCards()
+        val said = "P0301 points at cylinder 1."
+        cards.ottoSaid(said, 0, onTheCivic)
+        cards.heard(said.length)
+        assertEquals(listOf("P0301"), cards.deck.value.cards.map { it.subject })
+    }
+
+    @Test
+    fun talkOfAFreezeFrameShowsNoCardWhenTheCarHasNoneSaved() {
+        val cards = CallCards()
+        val onTheGti = CarOnCall(gtiWithACatalystCode, CardOwner.of(gtiWithACatalystCode))
+        cards.userSaid("Can you read the freeze frame?", onTheGti, Units.UsCustomary)
+        cards.ottoSaid("The freeze frame recorded what the car was doing.", 0, onTheGti)
+        assertEquals(emptyList(), cards.deck.value.cards)
+    }
+
+    @Test
+    fun theFreezeFrameTheToolReadStaysWhenOttoTalksAboutIt() {
+        val cards = CallCards()
+        val read = CallCard.FreezeFrame(misfireFrame.copy(values = misfireFrame.values.take(1)))
+        cards.toolShowed(read, onTheCivic.owner)
+        cards.ottoSaid("The freeze frame shows it was idling.", 0, onTheCivic)
+        assertEquals(listOf<CallCard>(read), cards.deck.value.cards)
+    }
+
+    @Test
+    fun aMoveToAnotherCarDropsTheFreezeFrame() = runTest {
+        var car: CarSnapshot = civicWithAMisfireFrame
+        val cards = CallCards()
+        backgroundScope.launch { cards.keepFresh({ sampling }, { CardOwner.of(car) }) }
+        cards.toolShowed(CallCard.FreezeFrame(misfireFrame), onTheCivic.owner)
+        cards.toolRan(summarize, sampling, "coolant temperature")
+        car = gtiWithACatalystCode
+        advanceTimeBy(1_001)
+        assertEquals(listOf("coolant temperature"), cards.deck.value.cards.map { it.subject })
+    }
+
     @Test
     fun aReplyNamingAStoredCodeShowsItsCardWithTheMeaningFromTheCarFacts() {
         val cards = CallCards()
