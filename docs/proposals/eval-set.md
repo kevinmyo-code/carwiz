@@ -44,7 +44,7 @@ E1 and E2 branch from `dev` and do not depend on each other. E3 waits for E1 and
 | E1 | Run the sims and the gates on Haiku on Bedrock | `androidApp/src/test/.../sims/SimulateCalls.kt`, `tools/gates/`, `tools/bench/voice_ab/prices.py` | none |
 | E2 | Add the car snapshot to uploads | `backend/` form and migration, `shared/backend`, `shared/voice` upload, `docs/privacy-policy.md`, both apps' settings text | none |
 | E3 | Turn uploads into private cases and run them | `tools/evals/`, `tools/sims/README.md`, sims runner flag for a case folder | E1, E2 |
-| E4 | Save a ranked diagnosis on the car | `shared/garage` `RepairKind` table and diagnosis record, `shared/garage/.../playbook/` causes, `shared/bedrock` extract | none |
+| E4 | Save a ranked diagnosis on the car | `shared/model` `RepairKind` table, `shared/garage` diagnosis record, `shared/garage/.../playbook/` causes, `shared/bedrock` extract | none |
 | E5 | Link a logged fix to the open diagnosis | `shared/voice` log answer, both apps' logbook sheet, `shared/garage` | E4, PR 487 |
 | E6 | Upload outcomes and score them | `backend/` outcomes endpoint, `shared/backend`, `tools/evals/score.py`, `docs/privacy-policy.md` | E5 |
 
@@ -80,13 +80,13 @@ E1 and E2 branch from `dev` and do not depend on each other. E3 waits for E1 and
 
 ### E4: save a ranked diagnosis on the car
 
-- [ ] Waits for nothing.
-- [ ] Adds a `RepairKind` table, such as front oxygen sensor, vacuum leak, MAF sensor, spark plugs, ignition coil, thermostat, catalyst, and purge valve. Each playbook cause names its kind.
-- [ ] After each call with a code, a Haiku extract returns the codes Otto discussed and the kinds he ranked, in his order. The garage saves it as an open diagnosis with the call's date and mileage. The extract replaces the Gemini memory distil call.
+- [x] Waits for nothing.
+- [x] Adds a `RepairKind` table, such as front oxygen sensor, vacuum leak, MAF sensor, spark plugs, ignition coil, thermostat, catalyst, and purge valve. Each playbook cause names its kind. The table is in `shared/model`, because `shared/voice`, `shared/bedrock`, and `shared/garage` all use it.
+- [x] After each call with a code, a Haiku extract returns the codes Otto discussed and the kinds he ranked, in his order. The garage saves it as an open diagnosis with the call's date and mileage. The extract is the `diagnosis` field of the memory distil's answer, which PR 515 moved to Haiku, so it adds no request.
 - [ ] Result: after a P0171 call, the Car screen data holds an open diagnosis with ranked kinds.
-- [ ] Unit: the extract parser against fixed answers. A garage test that a diagnosis saves and reloads.
+- [x] Unit: the extract parser against fixed answers. A garage test that a diagnosis saves and reloads.
 - [ ] Live: two calls on Kevin's phone with a code. Pass when each saves a diagnosis that matches what Otto said.
-- [ ] Cost: one Haiku request per call, under $0.002.
+- [ ] Cost: no extra request. The diagnosis adds about 550 input tokens to the distil's prompt and schema, and about 40 output tokens to its answer, so about $0.0008 a call. This is an estimate from the characters added, at the prices in `tools/gates/prices.py`.
 
 ### E5: link a logged fix to the open diagnosis
 
