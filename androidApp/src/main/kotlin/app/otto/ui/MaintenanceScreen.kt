@@ -43,6 +43,7 @@ fun MaintenanceScreen(
     onOdometer: (Miles) -> Unit,
     onOpenLogbook: () -> Unit,
     onOpenIntervals: () -> Unit,
+    onOpenShare: () -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -66,6 +67,8 @@ fun MaintenanceScreen(
                     OpenRow(stringResource(R.string.logbook), entryCount(car.maintenance.entries.size), onOpenLogbook)
                     Rule()
                     OpenRow(stringResource(R.string.service_intervals), stringResource(R.string.maintenance_intervals_line), onOpenIntervals)
+                    Rule()
+                    OpenRow(stringResource(R.string.share_logbook), stringResource(R.string.share_logbook_line), onOpenShare)
                 }
             }
         }
@@ -123,6 +126,7 @@ private fun MaintenancePreview() {
             onOdometer = {},
             onOpenLogbook = {},
             onOpenIntervals = {},
+            onOpenShare = {},
             onBack = {},
             modifier = Modifier.fillMaxSize().background(OttoTheme.colors.page),
         )
