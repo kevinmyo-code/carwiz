@@ -28,6 +28,6 @@ extension CarFacts {
         codes = scan?.codesCount
         monitors = scan?.monitors.map { Monitors(ready: $0.complete, total: $0.supported) }
         odometer = scan == nil ? nil : car.about.odometer.map { Odometer(reading: $0.distance, unit: $0.symbol) }
-        topCode = car.codes?.rows.first.map { TopCode(code: $0.code, meaning: $0.meaning ?? CodesWords.unknownMeaning) }
+        topCode = car.codes?.rows.first.map { TopCode(code: $0.code, meaning: $0.meaning) }
     }
 }

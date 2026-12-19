@@ -58,6 +58,8 @@
     <string name="code_kind_pending">Pending</string>
     <string name="code_kind_permanent">Permanent</string>
     <string name="code_meaning_unknown">No generic meaning. It may be a maker-specific code.</string>
+    <string name="code_meaning_maker_listed">%1$s. From a public %2$s code list.</string>
+    <string name="code_meaning_maker_specific">A maker-specific code that Otto\'s list doesn\'t cover. Ask Otto what it means on your car.</string>
     <string name="no_codes">No codes.</string>
     <string name="codes_not_scanned">Not scanned yet.</string>
     <string name="codes_no_answer">The car gave no answer for %1$s codes.</string>
@@ -430,6 +432,10 @@
     <string name="remember_calls">Remember between calls</string>
     <string name="remember_calls_about">Otto keeps short notes from your calls on this phone and uses them in your next calls.</string>
     <string name="memory_open">What Otto remembers</string>
+    <string name="settings_about">About</string>
+    <string name="notices">Open source notices</string>
+    <string name="notices_maker_codes">Maker code meanings</string>
+    <string name="notices_maker_codes_source">The maker code meanings come from dtc-database (github.com/Wal33D/dtc-database), under this license.</string>
     <string name="delete_my_data">Delete my data</string>
     <string name="delete_my_data_about">Deletes your cars, scans, past calls and notes from this phone, and what Otto\'s server keeps about this phone.</string>
     <string name="delete_my_data_title">Delete my data?</string>

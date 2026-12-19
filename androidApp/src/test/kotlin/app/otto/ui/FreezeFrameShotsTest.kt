@@ -32,7 +32,7 @@ class FreezeFrameShotsTest {
     private fun shot(name: String, dark: Boolean, lookup: FrameLookup, trend: DriveTrend? = null): Bitmap {
         compose.setContent {
             OttoTheme(dark) {
-                FreezeFrameScreen(leanCode, setOf(CodeKind.Stored), lookup, trend, onBack = {}, Modifier.fillMaxSize().background(OttoTheme.colors.page))
+                FreezeFrameScreen(leanCode, null, setOf(CodeKind.Stored), lookup, trend, onBack = {}, Modifier.fillMaxSize().background(OttoTheme.colors.page))
             }
         }
         return compose.activity.screen(name)

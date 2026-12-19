@@ -42,11 +42,11 @@ fun FreezeFrameRoute(car: SavedCar, code: DtcCode, units: Units, trendOf: suspen
     val lookup = remember(car, code, units) { car.frameFor(code, units) }
     val reading = (lookup as? FrameLookup.Saved)?.sheet?.trendReading
     val trend by produceState<DriveTrend?>(null, car, code, reading) { value = reading?.let { trendOf(it) } }
-    FreezeFrameScreen(code, car.activeKinds(code), lookup, trend, onBack, modifier)
+    FreezeFrameScreen(code, car.details.make, car.activeKinds(code), lookup, trend, onBack, modifier)
 }
 
 @Composable
-fun FreezeFrameScreen(code: DtcCode, kinds: Set<CodeKind>, lookup: FrameLookup, trend: DriveTrend?, onBack: () -> Unit, modifier: Modifier = Modifier) {
+fun FreezeFrameScreen(code: DtcCode, make: String?, kinds: Set<CodeKind>, lookup: FrameLookup, trend: DriveTrend?, onBack: () -> Unit, modifier: Modifier = Modifier) {
     val sheet = (lookup as? FrameLookup.Saved)?.sheet
     Column(modifier) {
         TopBar(onBack)
@@ -56,7 +56,7 @@ fun FreezeFrameScreen(code: DtcCode, kinds: Set<CodeKind>, lookup: FrameLookup, 
             contentPadding = PaddingValues(start = OttoSpace.row, end = OttoSpace.row, bottom = OttoSpace.section),
             verticalArrangement = Arrangement.spacedBy(OttoSpace.apart),
         ) {
-            item { CodeHero(code, kinds, sheet) }
+            item { CodeHero(code, make, kinds, sheet) }
             item {
                 when (lookup) {
                     is FrameLookup.Saved -> MomentBlock(lookup.sheet)
@@ -70,7 +70,7 @@ fun FreezeFrameScreen(code: DtcCode, kinds: Set<CodeKind>, lookup: FrameLookup, 
 }
 
 @Composable
-private fun CodeHero(code: DtcCode, kinds: Set<CodeKind>, sheet: FrameSheet?) {
+private fun CodeHero(code: DtcCode, make: String?, kinds: Set<CodeKind>, sheet: FrameSheet?) {
     val colors = OttoTheme.colors
     val loud = kinds.any { chipTone(it) == ChipTone.Alert }
     val ink = if (loud) colors.onAlert else colors.ink
@@ -87,7 +87,7 @@ private fun CodeHero(code: DtcCode, kinds: Set<CodeKind>, sheet: FrameSheet?) {
                 }
             }
         }
-        Text(codeMeaning(code), style = OttoTheme.type.strong, color = ink)
+        Text(codeMeaning(code, make), style = OttoTheme.type.strong, color = ink)
         sheet?.let { Text(stringResource(it.condition.words.read, dayAndTimeText(it.readAt)), style = OttoTheme.type.body, color = ink) }
     }
 }
