@@ -35,6 +35,11 @@ class OttoCall(
 ) {
     private val alertCap = vendors.alertCap
     private val carTools = CallCarTools(car, guestReads, zone, start = start, choice = choice)
+
+    init {
+        vendors.speechToText.listenFor { ExpectedWords.of(carTools.car()) }
+    }
+
     private val started = clock.markNow()
     @Volatile private var lasted: Duration? = null
     private val recentMarks = RecentTurnMarks()
