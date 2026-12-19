@@ -18,7 +18,6 @@ enum ShareLogbookWords {
     static let noEntries = "No entries yet"
     static let makePdf = "Make PDF"
     static let pdfFailed = "Couldn't make the PDF. Try again."
-    static let workLabel = "Work"
 
     static func model(_ car: GarageShown.Car) -> String {
         guard case let .decoded(found) = car.about.lookup else { return car.name }

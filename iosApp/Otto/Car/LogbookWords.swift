@@ -5,6 +5,7 @@ enum LogbookWords {
     static let moreDetails = "More details"
     static let dateLabel = "Date"
     static let mileageLabel = "Mileage"
+    static let descriptionLabel = "Description"
     static let costLabel = "Cost"
     static let codeTag = "Code"
     static let clearTag = "Clear"

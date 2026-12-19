@@ -31,7 +31,7 @@ struct LogbookTableBlock: View {
             HStack(spacing: OttoSpace.near) {
                 headText(LogbookWords.dateLabel).frame(width: LogbookTableBlock.dateWidth, alignment: .leading)
                 headText(LogbookWords.mileageLabel).frame(width: LogbookTableBlock.milesWidth, alignment: .trailing)
-                headText("Description").frame(maxWidth: .infinity, alignment: .leading)
+                headText(LogbookWords.descriptionLabel).frame(maxWidth: .infinity, alignment: .leading)
                 if table.showsCost {
                     headText(LogbookWords.costLabel)
                 }

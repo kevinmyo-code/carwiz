@@ -17,7 +17,7 @@ struct PdfColumns {
             columns: self,
             date: PdfText.words(LogbookWords.dateLabel, font, OttoColors.paperMuted),
             mileage: PdfText.words(LogbookWords.mileageLabel, font, OttoColors.paperMuted, align: .right),
-            work: PdfText.words(ShareLogbookWords.workLabel, font, OttoColors.paperMuted),
+            work: PdfText.words(LogbookWords.descriptionLabel, font, OttoColors.paperMuted),
             cost: PdfText.words(LogbookWords.costLabel, font, OttoColors.paperMuted, align: .right),
             under: nil,
             rule: PdfRule(thick: 1, color: OttoColors.onPaper)
