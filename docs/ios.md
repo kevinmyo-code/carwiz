@@ -103,7 +103,7 @@ The store listing, the screenshots, the App Privacy answers, the review notes, e
 9. For friends, make an external group, paste the "What to Test" text from the listing, and add the build. The first build goes through beta review, usually about a day. Then share the group's public link. Up to 10,000 testers, with no minimum.
 10. For the full App Store, fill in the listing, the screenshots, App Privacy, the age rating, and the review notes from [docs/app-store](app-store/store-listing.md), pick the build, and submit for review.
 
-Before the first external TestFlight build, Otto needs the consent step and the privacy policy fix that [the review notes](app-store/review-notes.md#likely-review-issues) list.
+[The review notes](app-store/review-notes.md#likely-review-issues) list what Apple's review is likely to ask about.
 
 ## Recorded clips and the introduction
 

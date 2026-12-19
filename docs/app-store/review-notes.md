@@ -57,8 +57,8 @@ These are the guidelines most likely to stop Otto in review, with what is done a
 
 | Guideline | Risk | Status |
 | --- | --- | --- |
-| 5.1.2(i) data shared with third-party AI | Apple asks apps to get permission before they send personal data to a third-party AI service, and rejects apps that do not. Otto sends voice to Cartesia and the call's words to Claude on Bedrock with no consent step. | Not built, #518. Needs a consent screen before the first call that names Cartesia and Anthropic on Amazon Bedrock, on both apps. |
-| 5.1.1 privacy policy | The policy must match what the app sends. | The iPhone section is out of date, #519: it says the iPhone app sends no photos and no transcripts. |
+| 5.1.2(i) data shared with third-party AI | Apple asks apps to get permission before they send personal data to a third-party AI service, and rejects apps that do not. Otto sends voice to Cartesia and the call's words to Claude on Bedrock. | Built, #518: both apps show a consent sheet before the first call or chat that names Cartesia and Anthropic's Claude on Amazon Bedrock. Nothing is sent until the user agrees. |
+| 5.1.1 privacy policy | The policy must match what the app sends. | Fixed, #519: the iPhone section lists photos, transcripts, recall lookups, and the home screen request. Both apps link the policy in Settings and on the consent sheet. |
 | 2.1 app completeness | A reviewer without a car sees empty garage screens. | The notes explain a call without an adapter, and the video shows the rest. |
 | 4.2 minimum functionality | A thin app can be refused. | Otto's call, garage, logbook, and live data are full features. |
 | 2.5.4 background modes | Apple refuses background modes an app does not need. | Otto declares none. |
