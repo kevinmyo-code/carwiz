@@ -91,6 +91,13 @@ val CarSnapshot.details: CarDetails
         is CarSnapshot.Scanned -> setup.details
     }
 
+internal val CarSnapshot.ownSetup: CarSetup?
+    get() = when (this) {
+        CarSnapshot.NoCar, is CarSnapshot.Guest -> null
+        is CarSnapshot.NotScanned -> setup
+        is CarSnapshot.Scanned -> setup
+    }
+
 internal val CarSnapshot.knownDetails: Set<CriticalDetail>
     get() = when (this) {
         CarSnapshot.NoCar, is CarSnapshot.Guest -> emptySet()
