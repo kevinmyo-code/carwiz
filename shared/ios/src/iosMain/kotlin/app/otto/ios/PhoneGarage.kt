@@ -18,6 +18,8 @@ import app.otto.garage.CarForm
 import app.otto.garage.CarWatch
 import app.otto.garage.Garage
 import app.otto.garage.GarageStore
+import app.otto.garage.LogbookForm
+import app.otto.garage.LogbookFormRead
 import app.otto.garage.RadioPermission
 import app.otto.garage.SavedGarage
 import app.otto.garage.SavedHold
@@ -26,6 +28,8 @@ import app.otto.garage.VinDecoder
 import app.otto.garage.VinDecoding
 import app.otto.garage.addByHand
 import app.otto.garage.checkedPorts
+import app.otto.garage.logService
+import app.otto.garage.read
 import app.otto.garage.wrong
 import app.otto.model.CarId
 import app.otto.model.Fuel
@@ -59,7 +63,9 @@ import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.todayIn
 import platform.Foundation.NSData
 
 class PhoneGarage internal constructor(
@@ -151,6 +157,18 @@ class PhoneGarage internal constructor(
         return id.value
     }
 
+    fun wrongLogbookFields(year: Int, month: Int, day: Int, work: String, mileage: String): List<String> =
+        when (val read = LogbookForm(LocalDate(year, month, day), work, mileage).read(today(), units)) {
+            is LogbookFormRead.Ready -> emptyList()
+            is LogbookFormRead.Wrong -> read.fields.map { it.name }
+        }
+
+    fun logService(car: GarageCarView, year: Int, month: Int, day: Int, work: String, mileage: String) {
+        val read = LogbookForm(LocalDate(year, month, day), work, mileage).read(today(), units)
+        check(read is LogbookFormRead.Ready) { "the logbook entry has fields that do not read: $read" }
+        edit { it.logService(car.id, read.entry) }
+    }
+
     fun select(car: GarageCarView) = edit { it.select(car.id) }
 
     fun rename(car: GarageCarView, name: String) = edit { it.rename(car.id, name.trim()) }
@@ -233,6 +251,8 @@ class PhoneGarage internal constructor(
 
 private fun handForm(name: String, vin: String, make: String, model: String, year: String, engine: String, fuel: String?, odometer: String): CarForm =
     CarForm(name, vin, make, model, year, engine, Fuel.entries.firstOrNull { it.name == fuel }, odometer)
+
+private fun today(): LocalDate = Clock.System.todayIn(TimeZone.currentSystemDefault())
 
 @OptIn(ExperimentalUuidApi::class)
 private fun newCarId(): CarId = CarId(Uuid.random().toString())

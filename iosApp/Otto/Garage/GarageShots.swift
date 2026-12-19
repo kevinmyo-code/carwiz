@@ -114,7 +114,7 @@ struct GarageShotView: View {
         case let .home(shown):
             HomeScreen(garage: shown, callLive: false, dark: scheme == .dark, onToggleDark: {}, onCall: {}, onPick: { _ in }, onAnotherCar: {}, onGarage: {}, onOpenCar: { _ in }, onSettings: {})
         case let .car(car):
-            CarScreen(car: car, scan: .idle, scanActions: ScanActions(onStart: {}, onPick: { _ in }, onOpenAppSettings: {}, onDismiss: {}), callLive: false, onRename: { _ in }, onPhoto: { _ in }, onRemovePhoto: {}, onCall: {}, onSwitch: {}, onBack: {})
+            CarScreen(car: car, scan: .idle, scanActions: ScanActions(onStart: {}, onPick: { _ in }, onOpenAppSettings: {}, onDismiss: {}), callLive: false, distanceSymbol: "mi", wrongLogbookFields: { _ in [] }, onRename: { _ in }, onLog: { _ in }, onPhoto: { _ in }, onRemovePhoto: {}, onCall: {}, onSwitch: {}, onBack: {})
         case .addCar:
             AddCarScreen(distanceSymbol: "mi", wrongFields: { _ in [] }, onAdd: { _ in }, onBack: {})
         case .firstRun:

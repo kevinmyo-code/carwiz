@@ -26,6 +26,7 @@ struct HistorySection: View {
 struct MaintenanceSection: View {
     let log: [LoggedService]
     let due: [DueService]
+    let onAdd: () -> Void
 
     var body: some View {
         Block(head: "Maintenance", spacing: 0) {
@@ -63,6 +64,9 @@ struct MaintenanceSection: View {
                     }
                 }
             }
+            TonalButton(text: "Add a logbook entry", action: onAdd)
+                .padding(.top, OttoSpace.near)
+                .padding(.bottom, OttoSpace.tight)
         }
     }
 }
