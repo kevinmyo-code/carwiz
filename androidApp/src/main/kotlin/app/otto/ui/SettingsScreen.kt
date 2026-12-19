@@ -42,6 +42,7 @@ fun SettingsScreen(
     deleteDataActions: DeleteDataActions,
     deleteUploads: DeleteUploads,
     deleteUploadsActions: DeleteDataActions,
+    onNotices: () -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -63,13 +64,14 @@ fun SettingsScreen(
             ListBlock(head = stringResource(R.string.settings_data)) {
                 SwitchRow(stringResource(R.string.remember_calls), stringResource(R.string.remember_calls_about), remembers, onRemembers)
                 Rule()
-                OpenMemoryRow(onOpenMemory)
+                OpenRow(stringResource(R.string.memory_open), onOpenMemory)
                 Rule()
                 Column(Modifier.padding(top = OttoSpace.row, bottom = OttoSpace.gutter), verticalArrangement = Arrangement.spacedBy(OttoSpace.gutter)) {
                     DeleteChoice(stringResource(R.string.delete_my_data_about), stringResource(R.string.delete_my_data), deleteDataActions.onAsk)
                     DeleteChoice(stringResource(R.string.delete_uploads_about), stringResource(R.string.delete_uploads), deleteUploadsActions.onAsk)
                 }
             }
+            ListBlock(head = stringResource(R.string.settings_about)) { OpenRow(stringResource(R.string.notices), onNotices) }
         }
     }
     DeleteDataSheet(deleteData, deleteDataActions)
@@ -77,9 +79,9 @@ fun SettingsScreen(
 }
 
 @Composable
-private fun OpenMemoryRow(onOpen: () -> Unit) {
+private fun OpenRow(name: String, onOpen: () -> Unit) {
     ListRow(onOpen) {
-        Text(stringResource(R.string.memory_open), Modifier.weight(1f), style = OttoTheme.type.heading, color = OttoTheme.colors.ink)
+        Text(name, Modifier.weight(1f), style = OttoTheme.type.heading, color = OttoTheme.colors.ink)
         Icon(OttoIcons.ChevronRight, contentDescription = null, tint = OttoTheme.colors.muted)
     }
 }
@@ -138,6 +140,7 @@ private fun SettingsPreview() {
             deleteDataActions = DeleteDataActions(onAsk = {}, onDelete = {}, onClose = {}),
             deleteUploads = DeleteUploads.Closed,
             deleteUploadsActions = DeleteDataActions(onAsk = {}, onDelete = {}, onClose = {}),
+            onNotices = {},
             onBack = {},
             modifier = Modifier.fillMaxSize().background(OttoTheme.colors.page),
         )

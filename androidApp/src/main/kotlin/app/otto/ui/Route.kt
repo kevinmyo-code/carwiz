@@ -52,6 +52,10 @@ sealed interface Route {
         override val back: Route = Settings
     }
 
+    data object Notices : Route {
+        override val back: Route = Settings
+    }
+
     data class Transcript(val started: Instant) : Route {
         override val back: Route = PastCalls
     }
@@ -87,7 +91,7 @@ sealed interface Route {
         private const val LIVE_DATA = "live-data:"
         private const val DRIVE_HISTORY = "drive-history:"
         private const val FRAME = "frame:"
-        private val savedNames: Map<String, Route> = mapOf("home" to Home, "garage" to Garage, "add-car" to AddCar, "adapter" to Adapter, "settings" to Settings, "memory" to Memory, "past-calls" to PastCalls)
+        private val savedNames: Map<String, Route> = mapOf("home" to Home, "garage" to Garage, "add-car" to AddCar, "adapter" to Adapter, "settings" to Settings, "memory" to Memory, "past-calls" to PastCalls, "notices" to Notices)
 
         val Saver: Saver<Route, String> = Saver(
             save = { route ->

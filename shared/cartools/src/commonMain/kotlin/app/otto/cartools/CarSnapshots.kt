@@ -57,17 +57,19 @@ fun carSnapshot(garage: Garage?, now: Instant, units: Units): CarSnapshot {
         setup = setup,
         history = history.withCodes { carCode(it, car.details.make) },
         id = car.id,
-        savedFrame = car.newestFrame()?.let { SavedFrame(storedFrame(it.frame, units), it.readAt, codeGone = latest.reads.cleared(it.frame.code)) },
+        savedFrame = car.newestFrame()?.let { SavedFrame(storedFrame(it.frame, units, car.details.make), it.readAt, codeGone = latest.reads.cleared(it.frame.code)) },
         called = car.spokenName,
     )
 }
 
 internal fun carCode(code: DtcCode, make: String?): CarCode = when (val meaning = CodeMeanings.of(code, make)) {
     is CodeMeaning.Known -> CarCode(code.value, meaning.text)
-    is CodeMeaning.MakerKnown -> CarCode(code.value, "${meaning.text} (${meaning.family.said} maker code, from a public list)", source = MeaningSource.MakerList)
+    is CodeMeaning.MakerKnown -> CarCode(code.value, makerListed(meaning), source = MeaningSource.MakerList)
     is CodeMeaning.MakerSpecific -> CarCode(code.value, makerSpecific(meaning.area), source = MeaningSource.MakerUnknown)
     CodeMeaning.Unknown -> CarCode(code.value, "Meaning not known")
 }
+
+internal fun makerListed(meaning: CodeMeaning.MakerKnown): String = "${meaning.text} (${meaning.family.said} maker code, from a public list)"
 
 private fun makerSpecific(area: CodeArea?): String =
     "Maker-specific code, not in the generic list" + area?.let { ", in the ${it.said} group" }.orEmpty()

@@ -246,15 +246,16 @@ open class OttoApplication : Application(), BackgroundHost {
     }
 
     private fun routeDriveAlert(alert: DriveAlert) {
-        val inCall = currentCall.alerted(RaisedAlert(alert.toCarAlert(units, ownCarMake()), DriveAlertNotice(alert, ::postUnsaidAlert)))
-        postDriveAlert(alert, units, debugLog, silent = inCall == AlertInCall.Spoken)
+        val make = ownCarMake()
+        val inCall = currentCall.alerted(RaisedAlert(alert.toCarAlert(units, make), DriveAlertNotice(alert, ::postUnsaidAlert)))
+        postDriveAlert(alert, make, units, debugLog, silent = inCall == AlertInCall.Spoken)
     }
 
     private fun ownCarMake(): String? = garage.garage.value?.let { saved -> saved.ownCar?.let(saved::car) }?.details?.make
 
     private fun postUnsaidAlert(alert: DriveAlert, why: AlertUnsaid) {
         debugLog.write(LogTopic.Live, "Otto did not speak the alert (${why.name}), so it shows again with sound")
-        postDriveAlert(alert, units, debugLog)
+        postDriveAlert(alert, ownCarMake(), units, debugLog)
     }
 
     override fun onCreate() {
