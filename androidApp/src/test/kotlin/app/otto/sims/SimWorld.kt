@@ -22,6 +22,7 @@ import app.otto.garage.SavedHold
 import app.otto.garage.TextFile
 import app.otto.garage.VinDecode
 import app.otto.garage.checkedPorts
+import app.otto.garage.diagnosed
 import app.otto.model.CarId
 import app.otto.model.Miles
 import app.otto.model.OdometerReading
@@ -116,7 +117,8 @@ class SimWorld(private val scenario: SimScenario) {
         val garage = scenario.garage
         saved.update { before ->
             val added = before.add(CAR, garage.name, Vin.parse(scenario.car.vin).takeIf { garage.vinSaved }).tell(CAR, garage.details)
-            garage.odometerMiles?.let { added.readOdometer(CAR, OdometerReading(Miles(it), Clock.System.now() - TOLD_BEFORE, OdometerSource.Told)) } ?: added
+            val read = garage.odometerMiles?.let { added.readOdometer(CAR, OdometerReading(Miles(it), Clock.System.now() - TOLD_BEFORE, OdometerSource.Told)) } ?: added
+            garage.diagnosis?.let { read.diagnosed(CAR, Clock.System.now() - TOLD_BEFORE, it.codes, it.kinds) } ?: read
         }
     }
 

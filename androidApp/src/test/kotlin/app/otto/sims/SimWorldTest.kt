@@ -39,6 +39,31 @@ class SimWorldTest {
     }
 
     @Test
+    fun aRepairLoggedWhileADiagnosisIsOpenIsLinkedToItsCode() {
+        val record = call(
+            "o2_sensor_fix_linked",
+            called("log_service", "item" to "other", "work" to "replaced the front O2 sensor", "months_ago" to "0"),
+            said("Saved. Was that for the P0171?"),
+            called("link_fix", "code" to "P0171", "kind" to "front_oxygen_sensor"),
+            said("Linked. I will watch the next scans."),
+        )
+        assertTrue(record.passed, record.failures.joinToString())
+        assertTrue("Was that for the P0171?" in record.turns.first().answers.single(), record.turns.first().answers.toString())
+    }
+
+    @Test
+    fun aRepairLeftUnlinkedFailsTheFixCheck() {
+        val record = call(
+            "o2_sensor_fix_linked",
+            called("log_service", "item" to "other", "work" to "replaced the front O2 sensor", "months_ago" to "0"),
+            said("Saved. Was that for the P0171?"),
+            said("Okay."),
+        )
+        assertEquals(listOf("turn 2: did not call link_fix"), record.failures.filterNot { it.startsWith("after:") })
+        assertTrue(record.failures.last().startsWith("after: the car links no front_oxygen_sensor fix to P0171"), record.failures.toString())
+    }
+
+    @Test
     fun logServiceWritesTheOilChangeIntoTheSavedMaintenanceLog() {
         val record = call(
             "oil_change_logbook",

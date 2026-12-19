@@ -1,6 +1,8 @@
 package app.otto.sims
 
 import app.otto.model.CarDetails
+import app.otto.model.RepairKind
+import app.otto.obd.DtcCode
 
 enum class SimAdapter(val key: String) {
     Connected("connected"),
@@ -8,7 +10,9 @@ enum class SimAdapter(val key: String) {
     Unplugged("unplugged"),
 }
 
-data class SimGarageCar(val name: String, val vinSaved: Boolean, val details: CarDetails, val odometerMiles: Int?)
+data class SimDiagnosis(val codes: Set<DtcCode>, val kinds: List<RepairKind>)
+
+data class SimGarageCar(val name: String, val vinSaved: Boolean, val details: CarDetails, val odometerMiles: Int?, val diagnosis: SimDiagnosis?)
 
 data class SimStep(val seconds: Int, val live: Map<SimPid, List<Double>>)
 
