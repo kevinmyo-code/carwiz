@@ -32,17 +32,12 @@ import app.otto.R
 import app.otto.background.notificationPermissions
 import app.otto.ble.bluetoothPermissions
 import app.otto.cartools.callCar
-import app.otto.cartools.frameFor
 import app.otto.cartools.guestCall
-import app.otto.garage.SavedCar
 import app.otto.garage.ScanProblem
 import app.otto.garage.ScanState
-import app.otto.garage.activeCodes
 import app.otto.garage.lamp
 import app.otto.model.CarId
 import app.otto.model.Units
-import app.otto.obd.CodeKind
-import app.otto.obd.DtcCode
 import app.otto.settings.Appearance
 import app.otto.theme.OttoTheme
 import app.otto.voice.AudioMode
@@ -64,6 +59,7 @@ fun OttoApp(
     memory: MemoryViewModel,
     deleteData: DeleteDataViewModel,
     deleteUploads: DeleteUploadsViewModel,
+    driveHistory: DriveHistoryViewModel,
     units: Units,
     backgroundRefused: StateFlow<Boolean>,
     appearance: Appearance,
@@ -94,7 +90,7 @@ fun OttoApp(
     val deleteDataState by deleteData.state.collectAsStateWithLifecycle()
     val deleteUploadsState by deleteUploads.state.collectAsStateWithLifecycle()
     var route by rememberSaveable(stateSaver = Route.Saver) { mutableStateOf<Route>(Route.Home) }
-    val openCar = (route as? Route.Car)?.id
+    val openCar = (route as? Route.Car)?.id ?: (route as? Route.DriveHistory)?.car
     val scanActions = rememberScanActions(viewModel, target = openCar)
     val adapterActions = remember(scanActions, viewModel) { scanActions.copy(onPick = viewModel::use) }
     val startCallOn = rememberCallStart(calls)
@@ -218,10 +214,17 @@ fun OttoApp(
                         onGo = { route = it },
                         modifier = screen,
                     )
-                    frameRoute != null && frameCar != null -> FreezeFrameScreen(
+                    car != null && route is Route.DriveHistory -> DriveHistoryRoute(
+                        page = remember(car.id) { driveHistory.open(car.id) },
+                        units = units,
+                        onBack = { route = Route.Car(car.id) },
+                        modifier = screen,
+                    )
+                    frameRoute != null && frameCar != null -> FreezeFrameRoute(
+                        car = frameCar,
                         code = frameRoute.code,
-                        kinds = frameCar.activeKinds(frameRoute.code),
-                        lookup = remember(frameCar, frameRoute.code, units) { frameCar.frameFor(frameRoute.code, units) },
+                        units = units,
+                        trendOf = { driveHistory.trend(frameCar, frameRoute.code, it) },
                         onBack = { route = Route.Car(frameCar.id) },
                         modifier = screen,
                     )
@@ -245,6 +248,7 @@ fun OttoApp(
                                 startCallOn(CallCar.Garage)
                             }
                         },
+                        onDriveHistory = { route = Route.DriveHistory(car.id) },
                         onOpenCode = { route = Route.FreezeFrame(car.id, it) },
                         modifier = screen,
                     )
@@ -355,9 +359,6 @@ private fun rememberScanActions(viewModel: GarageViewModel, target: CarId?): Sca
         )
     }
 }
-
-private fun SavedCar.activeKinds(code: DtcCode): Set<CodeKind> =
-    scans.lastOrNull()?.reads?.activeCodes()?.firstOrNull { it.code == code }?.kinds.orEmpty()
 
 private fun PastCalls.call(started: Instant): PastCall? = (this as? PastCalls.Kept)?.calls?.firstOrNull { it.started == started }
 

@@ -2,6 +2,7 @@ import SwiftUI
 
 struct FreezeFrameScreen: View {
     let code: CarCodes.Row
+    let trend: CodeFrame.Trend?
     let onBack: () -> Void
 
     var body: some View {
@@ -20,6 +21,9 @@ struct FreezeFrameScreen: View {
                         NoFrame(text: "The car saved no freeze frame for this code.")
                     case .notRead:
                         NoFrame(text: "No scan has read a freeze frame for this code yet.")
+                    }
+                    if let trend {
+                        FrameTrendBlock(trend: trend)
                     }
                 }
                 .padding(.horizontal, OttoSpace.edge)
@@ -47,6 +51,12 @@ enum FreezeFrameWords {
         case .unknown: "The shaded part is normal whether idling or driving"
         }
     }
+
+    static func trendHead(_ trend: CodeFrame.Trend) -> String {
+        "\(trend.name), over 3 weeks"
+    }
+
+    static let today = "Today"
 
     static func verdict(_ verdict: CodeFrame.Verdict) -> String? {
         switch verdict {

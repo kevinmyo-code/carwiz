@@ -273,6 +273,7 @@
   "GattPeer": "One Bluetooth LE device: connect, find its characteristics, listen, and write in chunks.",
   "SetAside": "Keeps a copy of a garage file that could not be read.",
   "TextFile": "Reads and writes one text file. The garage is saved through it.",
+  "DriveFiles": "Lists, reads, writes and deletes the small files in the drives folder, one per recorded drive.",
   "VinDecoder": "Turns a VIN into make, model, year and engine.",
   "GeminiLiveTokens": "Gives an ephemeral token for a Gemini Live socket.",
   "GeminiStream": "Sends one streaming call to Gemini and returns its events. It also warms the connection and counts a turn.",

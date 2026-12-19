@@ -4,9 +4,12 @@ import app.otto.garage.AdapterRadio
 import app.otto.garage.CarForm
 import app.otto.garage.CarWatch
 import app.otto.garage.Connection
+import app.otto.garage.DriveBook
+import app.otto.garage.DriveSample
 import app.otto.garage.GarageStore
 import app.otto.garage.NearbyAdapter
 import app.otto.garage.RadioReadiness
+import app.otto.garage.RecordedDrive
 import app.otto.garage.SavedGarage
 import app.otto.garage.SavedHold
 import app.otto.garage.SelectedCar
@@ -20,7 +23,9 @@ import app.otto.model.ServiceEntry
 import app.otto.model.ServiceWork
 import app.otto.model.Units
 import app.otto.obd.ByteLink
+import app.otto.obd.LivePid
 import app.otto.storage.CarPhotoFolder
+import app.otto.storage.DriveFolder
 import app.otto.voice.CallMemory
 import app.otto.voice.Photo
 import app.otto.voice.PhotoType
@@ -59,6 +64,7 @@ class GarageViewModelTest {
         override suspend fun forgetCar(car: CarId): Boolean = forgets.also { forgotten += car }
     }
     private val photoFolder = CarPhotoFolder(createTempDirectory("files").toFile(), main)
+    private val drives = DriveBook(DriveFolder(createTempDirectory("files").toFile(), main))
     private val photo = Photo(byteArrayOf(1, 2, 3), PhotoType.Jpeg)
 
     @BeforeTest
@@ -72,8 +78,9 @@ class GarageViewModelTest {
         val watch = CarWatch(
             backgroundScope, NoRadio, saved, SavedHold(Text()), MutableStateFlow(true), appShown = flowOf(false), callUp = flowOf(false),
             now = { Instant.DISTANT_PAST }, time = testScheduler.timeSource, newId = { CarId("new") }, decoder = { error("no VIN is decoded here") },
+            drives = drives,
         )
-        return GarageViewModel(saved, watch, memory, photoFolder).also { runCurrent() }
+        return GarageViewModel(saved, watch, memory, photoFolder, drives).also { runCurrent() }
     }
 
     @Test
@@ -84,6 +91,19 @@ class GarageViewModelTest {
         assertEquals(listOf(gti), forgotten)
         assertNull(saved.garage.value?.car(gti))
         assertNull(viewModel.memoryNotForgotten.value)
+    }
+
+    @Test
+    fun deletingACarDeletesItsDrivesAndKeepsTheOthers() = runTest(main) {
+        val viewModel = viewModelWithTheGti()
+        val corolla = CarId("corolla")
+        val morning = Instant.parse("2026-12-17T08:00:00Z")
+        listOf(gti, corolla).forEach { car -> drives.save(RecordedDrive(car, morning, morning, mapOf(LivePid.VehicleSpeed to listOf(DriveSample(0, 40.0))), emptyList())) }
+        runCurrent()
+        viewModel.delete(gti)
+        runCurrent()
+        assertEquals(emptyList(), drives.startTimes(gti))
+        assertEquals(1, drives.startTimes(corolla).size)
     }
 
     @Test

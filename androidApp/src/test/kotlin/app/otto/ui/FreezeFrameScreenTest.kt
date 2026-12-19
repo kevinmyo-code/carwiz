@@ -1,12 +1,15 @@
 package app.otto.ui
 
+import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToNode
 import app.otto.cartools.FrameLookup
 import app.otto.cartools.frameFor
+import app.otto.garage.DriveTrend
 import app.otto.model.Units
 import app.otto.obd.CodeKind
 import app.otto.obd.FreezeFrame
@@ -24,8 +27,8 @@ class FreezeFrameScreenTest {
 
     private var backs = 0
 
-    private fun show(lookup: FrameLookup) = compose.setContent {
-        OttoTheme { FreezeFrameScreen(leanCode, setOf(CodeKind.Stored), lookup, onBack = { backs++ }) }
+    private fun show(lookup: FrameLookup, trend: DriveTrend? = null) = compose.setContent {
+        OttoTheme { FreezeFrameScreen(leanCode, setOf(CodeKind.Stored), lookup, trend, onBack = { backs++ }) }
     }
 
     private fun lookupFor(frame: FreezeFrame) = car("Civic", reads(stored = codes("P0171")).saving(frame)).frameFor(leanCode, Units.Metric)
@@ -51,6 +54,20 @@ class FreezeFrameScreenTest {
         compose.onNodeWithText("System Too Lean Bank 1").assertExists()
         compose.onNodeWithText("Idling when the code set. Read by the scan on", substring = true).assertExists()
         compose.onNodeWithText("The shaded part is normal for an idling engine").assertExists()
+    }
+
+    @Test
+    fun theTrendNamesItsReadingAndMarksWhenTheCodeSet() {
+        show(lookupFor(idlingLeanFrame), leanTrend)
+        compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasText("Long trim, bank 1, over 3 weeks"))
+        compose.onNodeWithText("Code set").assertExists()
+        compose.onNodeWithText("Today").assertExists()
+    }
+
+    @Test
+    fun withNoTrendThereIsNoTrendBlock() {
+        show(lookupFor(idlingLeanFrame))
+        compose.onNodeWithText("over 3 weeks", substring = true).assertDoesNotExist()
     }
 
     @Test

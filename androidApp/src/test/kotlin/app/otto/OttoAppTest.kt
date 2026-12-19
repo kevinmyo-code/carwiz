@@ -209,7 +209,7 @@ class OttoAppTest {
         compose.onNodeWithContentDescription("Open GTI").performClick()
         val scan = hasText(SCAN) and hasClickAction()
         compose.onNode(hasScrollAction()).performScrollToNode(scan)
-        compose.onNode(scan).performClick()
+        compose.onNode(hasText(SCAN) and hasClickAction()).performClick()
         val asked = shadowOf(activity.get()).lastRequestedPermission?.requestedPermissions?.toList().orEmpty()
         assertTrue(asked.containsAll(bluetoothPermissions()), "asked for $asked")
         assertEquals(ScanState.Idle, app.carWatch.scanning.state.value)

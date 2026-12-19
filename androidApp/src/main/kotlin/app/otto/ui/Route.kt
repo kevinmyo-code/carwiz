@@ -20,6 +20,10 @@ sealed interface Route {
         override val back: Route = Home
     }
 
+    data class DriveHistory(val car: CarId) : Route {
+        override val back: Route = Car(car)
+    }
+
     data class FreezeFrame(val car: CarId, val code: DtcCode) : Route {
         override val back: Route = Car(car)
     }
@@ -71,6 +75,7 @@ sealed interface Route {
         private const val MAINTENANCE = "maintenance:"
         private const val LOGBOOK = "logbook:"
         private const val LOGBOOK_ENTRY = "logbook-entry:"
+        private const val DRIVE_HISTORY = "drive-history:"
         private const val FRAME = "frame:"
         private val savedNames: Map<String, Route> = mapOf("home" to Home, "garage" to Garage, "add-car" to AddCar, "adapter" to Adapter, "settings" to Settings, "memory" to Memory, "past-calls" to PastCalls)
 
@@ -82,6 +87,7 @@ sealed interface Route {
                     is Maintenance -> MAINTENANCE + route.car.value
                     is Logbook -> LOGBOOK + route.car.value
                     is LogbookEntry -> LOGBOOK_ENTRY + route.at + ":" + route.car.value
+                    is DriveHistory -> DRIVE_HISTORY + route.car.value
                     is FreezeFrame -> FRAME + route.code.value + ":" + route.car.value
                     else -> savedNames.entries.first { it.value == route }.key
                 }
@@ -89,6 +95,7 @@ sealed interface Route {
             restore = { saved ->
                 when {
                     saved.startsWith(CAR) -> Car(CarId(saved.removePrefix(CAR)))
+                    saved.startsWith(DRIVE_HISTORY) -> DriveHistory(CarId(saved.removePrefix(DRIVE_HISTORY)))
                     saved.startsWith(TRANSCRIPT) -> Transcript(Instant.fromEpochMilliseconds(saved.removePrefix(TRANSCRIPT).toLong()))
                     saved.startsWith(MAINTENANCE) -> Maintenance(CarId(saved.removePrefix(MAINTENANCE)))
                     saved.startsWith(LOGBOOK_ENTRY) -> saved.removePrefix(LOGBOOK_ENTRY).split(":", limit = 2).let { (at, car) -> LogbookEntry(CarId(car), at.toInt()) }

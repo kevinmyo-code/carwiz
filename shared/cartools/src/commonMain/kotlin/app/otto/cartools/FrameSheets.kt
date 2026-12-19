@@ -1,5 +1,6 @@
 package app.otto.cartools
 
+import app.otto.garage.DriveRecorder
 import app.otto.garage.FrameCondition
 import app.otto.garage.FrameRange
 import app.otto.garage.NewestFrame
@@ -22,7 +23,7 @@ sealed interface FrameLookup {
     data object NotRead : FrameLookup
 }
 
-data class FrameSheet(val readAt: Instant, val condition: FrameCondition, val rows: List<FrameRow>)
+data class FrameSheet(val readAt: Instant, val condition: FrameCondition, val rows: List<FrameRow>, val trendReading: LivePid?)
 
 data class FrameRow(val value: FrameValue, val bar: FrameBar?)
 
@@ -53,9 +54,16 @@ private fun frameSheet(newest: NewestFrame, units: Units): FrameSheet {
     val frame = newest.frame
     val condition = frame.condition
     val rows = frame.values.entries.sortedBy { it.key.orderAfter(SHOWN_FIRST) }.map { (pid, reading) ->
-        FrameRow(frameValue(frame, pid, reading, units), (reading as? Reading.Read)?.let { bar(pid.frameRange, it.value, condition) })
+        pid to FrameRow(frameValue(frame, pid, reading, units), (reading as? Reading.Read)?.let { bar(pid.frameRange, it.value, condition) })
     }
-    return FrameSheet(newest.readAt, condition, rows)
+    return FrameSheet(newest.readAt, condition, rows.map { it.second }, trendReading(rows))
+}
+
+private val OUT_OF_RANGE = setOf(FrameVerdict.High, FrameVerdict.Low)
+
+private fun trendReading(rows: List<Pair<LivePid, FrameRow>>): LivePid? {
+    val recorded = rows.filter { it.first in DriveRecorder.RECORDED }
+    return (recorded.firstOrNull { it.second.bar?.normal?.verdict in OUT_OF_RANGE } ?: recorded.firstOrNull())?.first
 }
 
 private fun bar(range: FrameRange, value: Double, condition: FrameCondition): FrameBar {

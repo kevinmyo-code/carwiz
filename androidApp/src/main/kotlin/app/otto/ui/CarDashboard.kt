@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -44,6 +45,7 @@ fun CarDashboard(
     onRename: (String) -> Unit,
     onMaintenance: () -> Unit,
     onCall: () -> Unit,
+    onDriveHistory: () -> Unit,
     onOpenCode: (DtcCode) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -66,6 +68,7 @@ fun CarDashboard(
             item { CodesSection(last?.reads, onOpenCode, below) }
             item { HistorySection(car, below) }
             item { MaintenanceSection(car, due, units, onMaintenance, below) }
+            item { DriveHistoryRow(onDriveHistory, below) }
             last?.let { item { ReadingsSection(it.reads, below) } }
             item { CarDetailsSection(car, photo, photoActions, units, onRename = { renaming = true }, below) }
             item { ScanPanel(scan, scanActions, below) }
@@ -93,6 +96,16 @@ private fun CarTitle(car: SavedCar, modifier: Modifier = Modifier) {
     }
 }
 
+@Composable
+private fun DriveHistoryRow(onOpen: () -> Unit, modifier: Modifier = Modifier) {
+    ListBlock(modifier) {
+        ListRow(onOpen) {
+            Text(stringResource(R.string.drive_history), Modifier.weight(1f), style = OttoTheme.type.heading, color = OttoTheme.colors.ink)
+            Icon(OttoIcons.ChevronRight, contentDescription = null, tint = OttoTheme.colors.muted)
+        }
+    }
+}
+
 @PreviewLightDark
 @Composable
 private fun CarPreview() {
@@ -110,6 +123,7 @@ private fun CarPreview() {
             onRename = {},
             onMaintenance = {},
             onCall = {},
+            onDriveHistory = {},
             onOpenCode = {},
             modifier = Modifier.fillMaxSize().background(OttoTheme.colors.page),
         )
