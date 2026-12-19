@@ -5,12 +5,16 @@ import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import app.otto.R
+import app.otto.garage.ClearEnd
 import app.otto.garage.LogbookRow
 import app.otto.model.DoneWhen
 import app.otto.model.EntrySource
+import app.otto.model.Miles
 import app.otto.model.Money
 import app.otto.model.ServiceItem
 import app.otto.model.ServiceWork
+import app.otto.model.Units
+import app.otto.obd.DtcCode
 import java.math.BigDecimal
 import java.text.NumberFormat
 import java.time.format.DateTimeFormatter
@@ -30,6 +34,23 @@ internal fun rowDayText(row: LogbookRow): String = when (val done = (row as? Log
     is DoneWhen.On -> skeleton("MMMd").format(done.day.toJavaLocalDate())
     is DoneWhen.About -> stringResource(R.string.maintenance_about, skeleton("MMM").format(phoneDate(done.roughly)))
     null -> skeleton("MMMd").format(phoneDate(row.at))
+}
+
+internal fun rowMiles(row: LogbookRow): Miles? = when (row) {
+    is LogbookRow.Service -> row.entry.mileage
+    is LogbookRow.CodesFound -> row.miles
+    is LogbookRow.Clear -> row.clear.miles
+}
+
+internal fun milesText(miles: Miles, units: Units): String = NumberFormat.getIntegerInstance().format(units.distance.fromMiles(miles))
+
+internal fun codesText(codes: List<DtcCode>): String = codes.joinToString(", ") { it.value }
+
+@StringRes
+internal fun clearLine(end: ClearEnd): Int? = when (end) {
+    ClearEnd.Cleared -> null
+    is ClearEnd.CameBack -> R.string.logbook_clear_came_back
+    ClearEnd.Unconfirmed -> R.string.logbook_clear_unconfirmed
 }
 
 internal fun costText(cost: Money): String {

@@ -29,6 +29,7 @@ fun CarPageRoute(page: Route.CarPage, car: SavedCar, units: Units, actions: Logb
             actions.onOdometer,
             onOpenLogbook = { onGo(Route.Logbook(car.id)) },
             onOpenIntervals = { onGo(Route.ServiceIntervals(car.id)) },
+            onOpenShare = { onGo(Route.ShareLogbook(page)) },
             onBack = back,
             modifier = modifier,
         )
@@ -42,7 +43,16 @@ fun CarPageRoute(page: Route.CarPage, car: SavedCar, units: Units, actions: Logb
             onBack = back,
             modifier = modifier,
         )
-        is Route.Logbook -> LogbookScreen(car, units, actions.onLog, onOpen = { onGo(Route.LogbookEntry(car.id, it)) }, onBack = back, modifier)
+        is Route.Logbook -> LogbookScreen(
+            car,
+            units,
+            actions.onLog,
+            onOpen = { onGo(Route.LogbookEntry(car.id, it)) },
+            onShare = { onGo(Route.ShareLogbook(page)) },
+            onBack = back,
+            modifier = modifier,
+        )
+        is Route.ShareLogbook -> ShareLogbookScreen(car, units, rememberLogbookPdfSharer(car.name), onBack = back, modifier = modifier)
         is Route.LogbookEntry -> {
             val entry = car.maintenance.entries.getOrNull(page.at)
             if (entry == null) {
