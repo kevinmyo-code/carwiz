@@ -78,4 +78,13 @@ class MaintenanceLogTest {
         assertEquals(false, offered.log(civic).offerDue())
         assertEquals(true, offered.log(corolla).offerDue())
     }
+
+    @Test
+    fun anEditReplacesTheEntryInPlaceAndADeleteRemovesOnlyThatEntry() {
+        val logged = garage.logService(civic, oilInMarch).logService(civic, belt).logService(corolla, oilInMarch)
+        val fixed = belt.copy(mileage = Miles(59_100))
+        assertEquals(listOf(oilInMarch, fixed), logged.editService(civic, 1, fixed).log(civic).entries)
+        assertEquals(listOf(belt), logged.deleteService(civic, 0).log(civic).entries)
+        assertEquals(listOf(oilInMarch), logged.deleteService(civic, 0).log(corolla).entries)
+    }
 }
