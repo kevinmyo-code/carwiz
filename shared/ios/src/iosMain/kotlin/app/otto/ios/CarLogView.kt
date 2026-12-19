@@ -1,12 +1,14 @@
 package app.otto.ios
 
 import app.otto.garage.MaintenanceSummary
+import app.otto.garage.fixProblems
 import app.otto.garage.intervalForms
 import app.otto.garage.mileageText
 import app.otto.garage.SavedCar
 import app.otto.garage.mostUrgentFirst
 import app.otto.garage.scanHistory
 import app.otto.garage.serviceDue
+import app.otto.garage.shown
 import app.otto.garage.summary
 import app.otto.model.DoneWhen
 import app.otto.model.EntrySource
@@ -44,7 +46,12 @@ class MaintenanceView internal constructor(
     val summary: MaintenanceSummaryView,
     val intervals: List<IntervalFields>,
     val mileageNow: String,
+    val fixProblems: List<FixProblemView>,
 )
+
+class FixProblemView internal constructor(val code: String, val shown: String, val kinds: List<FixKindView>)
+
+class FixKindView internal constructor(val wire: String, val shown: String)
 
 sealed class MaintenanceSummaryView
 
@@ -90,6 +97,7 @@ internal fun maintenanceView(car: SavedCar, units: Units, now: Instant): Mainten
         summary = summaryView(due.summary(), units),
         intervals = intervalFields(car.maintenance.intervalForms(units)),
         mileageNow = mileageText(car.odometers.current?.miles, units),
+        fixProblems = car.fixProblems().map { problem -> FixProblemView(problem.codes.first().value, problem.shown, problem.kinds.map { FixKindView(it.wire, it.shown) }) },
     )
 }
 

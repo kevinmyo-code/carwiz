@@ -57,7 +57,8 @@ struct MaintenanceScreen: View {
                         sheet = nil
                         onLog(entry)
                     },
-                    onDismiss: { sheet = nil }
+                    onDismiss: { sheet = nil },
+                    problems: car.maintenance.fixProblems
                 )
             }
         }

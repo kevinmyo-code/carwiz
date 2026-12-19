@@ -3,6 +3,7 @@ package app.otto.ui
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
+import app.otto.garage.LogbookFormRead
 import app.otto.garage.SavedCar
 import app.otto.model.ServiceInterval
 import app.otto.model.Miles
@@ -11,7 +12,7 @@ import app.otto.model.ServiceItem
 import app.otto.model.Units
 
 class LogbookActions(
-    val onLog: (ServiceEntry) -> Unit,
+    val onLog: (LogbookFormRead.Ready) -> Unit,
     val onEdit: (Int, ServiceEntry) -> Unit,
     val onDelete: (Int) -> Unit,
     val onIntervals: (Map<ServiceItem, ServiceInterval>) -> Unit,

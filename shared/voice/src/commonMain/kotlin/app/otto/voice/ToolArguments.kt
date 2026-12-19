@@ -14,6 +14,7 @@ internal object ToolArguments {
         OttoTool.SetServiceInterval.toolName to ServiceArguments.logged,
         OttoTool.SaveCarDetails.toolName to CarDetailsArguments.logged,
         OttoTool.SummarizeLiveData.toolName to mapOf(OttoTool.SECONDS_ARGUMENT to ::wholeSeconds),
+        OttoTool.LinkFix.toolName to LinkFixTool.logged,
     )
 
     fun logged(tool: String, arguments: Map<String, String>): String {

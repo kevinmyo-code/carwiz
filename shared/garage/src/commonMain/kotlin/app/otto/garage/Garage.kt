@@ -31,7 +31,7 @@ data class SavedCar(
     val details: CarDetails
         get() = told.orElse((decode as? VinDecode.Decoded)?.details ?: CarDetails.None)
 
-    internal fun scanned(scan: Scan): SavedCar = copy(scans = scans + scan.carryingFrameFrom(scans.lastOrNull())).readFromCar(scan)
+    internal fun scanned(scan: Scan): SavedCar = copy(scans = scans + scan.carryingFrameFrom(scans.lastOrNull())).readFromCar(scan).judged(scan)
 
     internal fun readFromCar(scan: Scan): SavedCar = scan.odometerFromCar()?.let { readFromCar(it, scan.at) } ?: this
 
@@ -118,7 +118,7 @@ data class Garage(
             ?: firstScan(scan, firstScanDecode)
             ?: return this
         val nothingNew = car(saved.car)?.scans?.lastOrNull()?.reads?.findings() == saved.garage.car(saved.car)?.scans?.lastOrNull()?.reads?.findings()
-        val filed = if (nothingNew) change(saved.car) { it.readFromCar(scan) } else saved.garage
+        val filed = if (nothingNew) change(saved.car) { it.readFromCar(scan).judged(scan) } else saved.garage
         return filed.copy(selected = selected)
     }
 

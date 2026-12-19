@@ -43,6 +43,12 @@ internal object MaintenanceFacts {
 
     fun intervalsSettable(car: CarSnapshot): Boolean = car.ownSetup != null
 
+    val FIX_LINKS =
+        "When ${OttoTool.LogService.toolName} says the car has an open diagnosis, ask whether the repair was for that code. If the " +
+            "user says yes, call ${OttoTool.LinkFix.toolName}."
+
+    fun fixLinkable(car: CarSnapshot): Boolean = !car.ownSetup?.openDiagnoses.isNullOrEmpty()
+
     private const val DUE_MENTION = "Tell the user once in this call, after you have helped with what they called about."
 
     fun lines(setup: CarSetup, units: Units, zone: TimeZone): List<String> = listOfNotNull(

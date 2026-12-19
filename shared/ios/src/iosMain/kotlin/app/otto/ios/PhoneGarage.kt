@@ -51,7 +51,6 @@ import app.otto.model.Fuel
 import app.otto.model.OdometerCheck
 import app.otto.model.OdometerReading
 import app.otto.model.OdometerSource
-import app.otto.model.ServiceEntry
 import app.otto.model.Units
 import app.otto.obd.DebugLog
 import app.otto.obd.DtcCode
@@ -185,15 +184,15 @@ class PhoneGarage internal constructor(
     fun wrongLogbookFields(fields: LogbookFields): List<String> = wrongNames(fields.form().read(today(), units))
 
     fun logService(car: GarageCarView, fields: LogbookFields) {
-        val entry = ready(fields.form().read(today(), units))
-        edit { it.logService(car.id, entry) }
+        val logged = ready(fields.form().read(today(), units))
+        edit { it.logService(car.id, logged.entry, logged.fix) }
     }
 
     fun wrongLogbookEdit(entry: StoredEntryView, start: LogbookFields, fields: LogbookFields): List<String> =
         wrongNames(fields.form().edit(entry.entry, start.form(), today(), units))
 
     fun editService(car: GarageCarView, entry: StoredEntryView, start: LogbookFields, fields: LogbookFields) {
-        val edited = ready(fields.form().edit(entry.entry, start.form(), today(), units))
+        val edited = ready(fields.form().edit(entry.entry, start.form(), today(), units)).entry
         edit { it.editService(car.id, entry.at, edited) }
     }
 
@@ -347,9 +346,9 @@ private fun wrongNames(read: LogbookFormRead): List<String> = when (read) {
     is LogbookFormRead.Wrong -> read.fields.map { it.name }
 }
 
-private fun ready(read: LogbookFormRead): ServiceEntry {
+private fun ready(read: LogbookFormRead): LogbookFormRead.Ready {
     check(read is LogbookFormRead.Ready) { "the logbook entry has fields that do not read: $read" }
-    return read.entry
+    return read
 }
 
 private fun today(): LocalDate = Clock.System.todayIn(TimeZone.currentSystemDefault())

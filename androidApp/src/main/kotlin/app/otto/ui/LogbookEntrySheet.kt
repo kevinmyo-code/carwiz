@@ -13,6 +13,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -22,6 +23,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import app.otto.R
+import app.otto.garage.FixPick
+import app.otto.garage.FixProblem
 import app.otto.garage.LogbookField
 import app.otto.garage.LogbookForm
 import app.otto.garage.LogbookFormRead
@@ -29,9 +32,11 @@ import app.otto.garage.LogbookWork
 import app.otto.garage.edit
 import app.otto.garage.mileageText
 import app.otto.garage.read
+import app.otto.garage.shown
 import app.otto.model.DoneWhen
 import app.otto.model.EntryDetails
 import app.otto.model.Miles
+import app.otto.model.RepairKind
 import app.otto.model.ServiceEntry
 import app.otto.model.ServiceItem
 import app.otto.model.Units
@@ -55,7 +60,14 @@ sealed interface LogbookStart {
 }
 
 @Composable
-fun LogbookEntrySheet(use: LogbookStart, today: LocalDate, units: Units, onSave: (ServiceEntry) -> Unit, onDismiss: () -> Unit) {
+fun LogbookEntrySheet(
+    use: LogbookStart,
+    today: LocalDate,
+    units: Units,
+    onSave: (LogbookFormRead.Ready) -> Unit,
+    onDismiss: () -> Unit,
+    problems: List<FixProblem> = emptyList(),
+) {
     val start = startForm(use, today, units)
     var day by rememberSaveable { mutableLongStateOf(start.day.toEpochDays()) }
     var words by rememberSaveable { mutableStateOf((start.work as? LogbookWork.Written)?.words.orEmpty()) }
@@ -65,12 +77,16 @@ fun LogbookEntrySheet(use: LogbookStart, today: LocalDate, units: Units, onSave:
     var note by rememberSaveable { mutableStateOf(start.note) }
     var detailed by rememberSaveable { mutableStateOf((use as? LogbookStart.Edit)?.entry?.details?.let { it != EntryDetails() } ?: false) }
     var picking by rememberSaveable { mutableStateOf(false) }
+    var problemAt by rememberSaveable { mutableIntStateOf(-1) }
+    var kindAt by rememberSaveable { mutableIntStateOf(-1) }
+    val problem = problems.getOrNull(problemAt)
+    val kind = problem?.kinds?.getOrNull(kindAt)
     val chosen = LocalDate.fromEpochDays(day)
     val work = when (val fixed = start.work) {
         is LogbookWork.Written -> LogbookWork.Written(words)
         is LogbookWork.Listed -> fixed
     }
-    val form = LogbookForm(chosen, work, mileage, cost, doneBy, note)
+    val form = LogbookForm(chosen, work, mileage, cost, doneBy, note, problem?.let { FixPick(it.codes.first(), kind) })
     val read = (use as? LogbookStart.Edit)?.let { form.edit(it.entry, start, today, units) } ?: form.read(today, units)
     val wrong = (read as? LogbookFormRead.Wrong)?.fields.orEmpty()
     Sheet(
@@ -81,7 +97,7 @@ fun LogbookEntrySheet(use: LogbookStart, today: LocalDate, units: Units, onSave:
             SecondButton(stringResource(R.string.cancel), onDismiss, Modifier.weight(1f))
             MainButton(
                 stringResource(saveWord(use)),
-                { (read as? LogbookFormRead.Ready)?.let { onSave(it.entry) } },
+                { (read as? LogbookFormRead.Ready)?.let(onSave) },
                 Modifier.weight(1f),
                 enabled = read is LogbookFormRead.Ready,
             )
@@ -109,6 +125,9 @@ fun LogbookEntrySheet(use: LogbookStart, today: LocalDate, units: Units, onSave:
             unit = units.distance.symbol,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
         )
+        if (problems.isNotEmpty()) {
+            FixChoice(problems, problem, kind, onProblem = { problemAt = problems.indexOf(it); kindAt = -1 }, onKind = { kindAt = problem?.kinds?.indexOf(it) ?: -1 })
+        }
         if (detailed) {
             DetailFields(cost, doneBy, note, wrong, onCost = { cost = it }, onDoneBy = { doneBy = it }, onNote = { note = it })
         } else {
@@ -158,6 +177,18 @@ private fun DetailFields(
         help = if (noteWrong) stringResource(R.string.logbook_note_wrong) else null,
         keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
     )
+}
+
+@Composable
+private fun FixChoice(problems: List<FixProblem>, problem: FixProblem?, kind: RepairKind?, onProblem: (FixProblem?) -> Unit, onKind: (RepairKind) -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(OttoSpace.near)) {
+        Text(stringResource(R.string.logbook_fix_problem), style = OttoTheme.type.label, color = OttoTheme.colors.muted)
+        FilterChips(listOf(null) + problems, problem, { it?.shown ?: stringResource(R.string.logbook_fix_none) }, onProblem)
+        problem?.let { picked ->
+            Text(stringResource(R.string.logbook_fix_kind), style = OttoTheme.type.label, color = OttoTheme.colors.muted)
+            FilterChips(picked.kinds, kind, { it.shown }, onKind)
+        }
+    }
 }
 
 @Composable

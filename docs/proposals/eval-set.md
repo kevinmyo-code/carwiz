@@ -90,12 +90,12 @@ E1 and E2 branch from `dev` and do not depend on each other. E3 waits for E1 and
 
 ### E5: link a logged fix to the open diagnosis
 
-- [ ] Waits for E4 and PR 487.
-- [ ] When `log_service` saves an entry while a diagnosis is open, the tool answer tells Otto to ask which problem it fixed. The answer is saved as the entry's link and its repair kind. The hand entry sheet gets the same picker on both apps.
-- [ ] A later scan or clear marks the diagnosis confirmed when the code has not come back after two weeks of drives, or failed when it came back.
-- [ ] Result: the car shows "fixed: front oxygen sensor, confirmed".
-- [ ] Unit: garage tests for link, confirm, and fail.
-- [ ] Live: a sim scenario that logs a fix after a diagnosis, and one call on Kevin's phone.
+- [x] Waits for E4 and PR 487.
+- [x] When `log_service` saves a described repair while a diagnosis is open, the tool answer tells Otto to ask in one short question whether the repair was for that code. If the user says yes, Otto calls `link_fix` with the code and the repair kind, and the garage saves the link on the diagnosis. The hand entry sheet on both apps asks "For which problem?" and "What fixed it?" when a diagnosis is open.
+- [x] A later scan marks a fixed diagnosis failed when one of its codes is stored or pending again after it was gone, and confirmed when a scan at least 14 days after the fix, or after the last clear since the fix, shows none of its codes. A clear alone confirms nothing. Deleting the linked entry opens the diagnosis again.
+- [ ] Result: the car shows "fixed: front oxygen sensor, confirmed". The garage holds the state, but `docs/design/switchboard.md` has no place for this line on the Car screen yet.
+- [x] Unit: garage tests for link, confirm, fail, unlink, and reload. Voice tests for the ask and `link_fix`. Form tests for the picker.
+- [ ] Live: `tools/sims/scenarios/o2_sensor_fix_linked.json` logs a new front oxygen sensor on a P0171 car and links it. It has not run, because it bills. One call on Kevin's phone is still to do.
 - [ ] This changes the call's interaction, so it waits for Kevin's review before merge.
 
 ### E6: upload outcomes and score them

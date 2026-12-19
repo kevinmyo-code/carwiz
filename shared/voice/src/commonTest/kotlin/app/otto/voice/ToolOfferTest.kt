@@ -23,7 +23,7 @@ class ToolOfferTest {
 
     private val logChanges = setOf(OttoTool.EditService, OttoTool.DeleteService)
 
-    private val ownCarOnly = logChanges + OttoTool.SetServiceInterval
+    private val ownCarOnly = logChanges + OttoTool.SetServiceInterval + OttoTool.LinkFix
 
     private fun offered(car: CarSnapshot, adapter: AdapterSeen, conversation: List<ModelMessage> = emptyList()): List<OttoTool> =
         ToolOffer.of(BriefState(car, adapter, Units.UsCustomary), conversation)
@@ -33,14 +33,14 @@ class ToolOfferTest {
     @Test
     fun aGarageCarWithNoAdapterConnectedIsOfferedEveryToolButTheSwitchBack() {
         listOf(AdapterSeen.Unknown, AdapterSeen.Never, AdapterSeen.Before).forEach { adapter ->
-            assertEquals(OttoTool.entries - logChanges - OttoTool.UseGarageCar, offered(gtiWithACatalystCode, adapter), adapter.toString())
+            assertEquals(OttoTool.entries - logChanges - OttoTool.UseGarageCar - OttoTool.LinkFix, offered(gtiWithACatalystCode, adapter), adapter.toString())
         }
     }
 
     @Test
     fun aConnectedGarageCarIsNotOfferedTheAdapterSetupTools() {
         assertEquals(
-            OttoTool.entries - logChanges - setOf(OttoTool.ConnectAdapter, OttoTool.FindObdPort, OttoTool.UseGarageCar),
+            OttoTool.entries - logChanges - setOf(OttoTool.ConnectAdapter, OttoTool.FindObdPort, OttoTool.UseGarageCar, OttoTool.LinkFix),
             offered(gtiWithACatalystCode, obdLinkConnected),
         )
     }
@@ -61,7 +61,7 @@ class ToolOfferTest {
     @Test
     fun aToolAlreadyCalledInThisCallStaysOfferedSoTheHistoryNamesNoUndeclaredTool() {
         val conversation = listOf(called(OttoTool.FindObdPort), called(OttoTool.ConnectAdapter), called(OttoTool.UseGarageCar))
-        assertEquals(OttoTool.entries - logChanges, offered(gtiWithACatalystCode, obdLinkConnected, conversation))
+        assertEquals(OttoTool.entries - logChanges - OttoTool.LinkFix, offered(gtiWithACatalystCode, obdLinkConnected, conversation))
     }
 
     @Test
@@ -75,6 +75,12 @@ class ToolOfferTest {
         assertTrue(OttoTool.SetServiceInterval in offered(gtiNotSetUp, AdapterSeen.Never))
         assertTrue(OttoTool.SetServiceInterval in offered(gtiWithACatalystCode, obdLinkConnected))
         listOf(CarSnapshot.NoCar, friendsCar).forEach { car -> assertTrue(OttoTool.SetServiceInterval !in offered(car, obdLinkConnected), car.toString()) }
+    }
+
+    @Test
+    fun onlyAGarageCarWithAnOpenDiagnosisIsOfferedTheToolThatLinksAFix() {
+        assertTrue(OttoTool.LinkFix in offered(gtiWithAnOpenDiagnosis, obdLinkConnected))
+        everyCar.forEach { car -> assertTrue(OttoTool.LinkFix !in offered(car, obdLinkConnected), car.toString()) }
     }
 
     @Test
