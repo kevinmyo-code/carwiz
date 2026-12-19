@@ -11,8 +11,11 @@ class EndOfTurnPolicyTest {
     private val speech = 0.9f
     private val quiet = 0.05f
 
-    private fun said(windows: Int = 20, wordsFinished: Boolean = false): EndOfTurnPolicy {
-        val policy = EndOfTurnPolicy { wordsFinished }
+    private fun said(windows: Int = 20, wordsFinished: Boolean = false): EndOfTurnPolicy =
+        said(windows) { if (wordsFinished) WordsRead.Finished else WordsRead.Unknown }
+
+    private fun said(windows: Int = 20, words: () -> WordsRead): EndOfTurnPolicy {
+        val policy = EndOfTurnPolicy(words)
         repeat(windows) { policy.onWindow(speech) }
         assertTrue(policy.inActivity)
         return policy
@@ -289,5 +292,47 @@ class EndOfTurnPolicyTest {
         val policy = said(wordsFinished = true)
         assertTrue(firstVerdict(policy, 288, 0.79f).isEmpty())
         assertEquals(TurnEndReason.Finished, ended(policy, 400).reason)
+    }
+
+    @Test
+    fun aFinishedVerdictOnWordsEndingOpenWaitsForTheBase() {
+        val policy = said { WordsRead.Open }
+        assertTrue(firstVerdict(policy, 288, 0.7f).isEmpty())
+        val end = ended(policy, 800)
+        assertEquals(TurnEndReason.OpenWords, end.reason)
+        assertEquals(704, end.silenceMs)
+    }
+
+    @Test
+    fun aClearVerdictOnWordsEndingOpenAlsoWaitsForTheBase() {
+        val policy = said { WordsRead.Open }
+        assertTrue(firstVerdict(policy, 192, 0.97f).isEmpty())
+        assertEquals(TurnEndReason.OpenWords, ended(policy, 800).reason)
+    }
+
+    @Test
+    fun wordsThatCatchUpClosedEndAnOpenWaitAtOnce() {
+        var read = WordsRead.Open
+        val policy = said { read }
+        assertTrue(firstVerdict(policy, 288, 0.7f).isEmpty())
+        assertTrue(silence(policy, 160).none { it is Action.EndActivity })
+        read = WordsRead.Finished
+        assertEquals(Action.EndActivity(TurnEndReason.Finished, 480), policy.onWindow(quiet).single())
+    }
+
+    @Test
+    fun speechResumingDuringAnOpenWaitKeepsTheTurn() {
+        val policy = said { WordsRead.Open }
+        assertTrue(firstVerdict(policy, 288, 0.7f).isEmpty())
+        assertTrue(silence(policy, 192).none { it is Action.EndActivity })
+        assertEquals(listOf(Action.KeptTalking), policy.onWindow(speech))
+        assertTrue(policy.speaking)
+    }
+
+    @Test
+    fun aShortStartOnWordsEndingOpenKeepsItsLongerWait() {
+        val policy = said(windows = 10) { WordsRead.Open }
+        assertTrue(firstVerdict(policy, 288, 0.7f).isEmpty())
+        assertEquals(TurnEndReason.Short, ended(policy, 2_000).reason)
     }
 }

@@ -16,7 +16,15 @@ class WordsSoFar {
         guessesAtSpeech = guesses
     }
 
-    internal fun lookFinished(): Boolean = guesses > guessesAtSpeech && endsClosed(text)
+    internal fun read(): WordsRead {
+        if (guesses <= guessesAtSpeech) return WordsRead.Unknown
+        val last = lastWord(text)
+        return when {
+            last.isEmpty() -> WordsRead.Unknown
+            last in OPEN_ENDINGS -> WordsRead.Open
+            else -> WordsRead.Finished
+        }
+    }
 
     companion object {
         private val OPEN_ENDINGS = setOf(
@@ -26,8 +34,6 @@ class WordsSoFar {
             "which", "who", "whose", "when", "where", "while", "whether",
             "um", "uh", "uhm", "umm", "er", "erm", "hmm", "mm",
         )
-
-        internal fun endsClosed(text: String): Boolean = lastWord(text).let { it.isNotEmpty() && it !in OPEN_ENDINGS }
 
         private fun lastWord(text: String): String = text.lowercase().replace('\u2019', '\'')
             .trimEnd { !it.inWord() }

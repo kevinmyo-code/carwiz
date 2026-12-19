@@ -27,24 +27,28 @@ kotlin {
     }
 }
 
-val generateSaeGenericCodes = tasks.register("generateSaeGenericCodes") {
-    val csv = layout.projectDirectory.file("dtc/sae-generic-codes.csv")
-    val output = layout.buildDirectory.dir("generated/saeGenericCodes")
-    inputs.file(csv)
+val dtcTables = mapOf("sae-generic-codes" to "saeGenericCodesCsv", "maker-codes" to "makerCodesCsv")
+
+val generateDtcTables = tasks.register("generateDtcTables") {
+    val tables = dtcTables.map { (csv, name) -> layout.projectDirectory.file("dtc/$csv.csv") to name }
+    val output = layout.buildDirectory.dir("generated/dtcTables")
+    inputs.files(tables.map { it.first })
     outputs.dir(output)
     doLast {
-        val literal = csv.asFile.readText()
-            .replace("\\", "\\\\")
-            .replace("\"", "\\\"")
-            .replace("\$", "\\\$")
-            .replace("\r", "\\r")
-            .replace("\n", "\\n")
-        val source = output.get().file("app/otto/obd/SaeGenericCodesCsv.kt").asFile
-        source.parentFile.mkdirs()
-        source.writeText("package app.otto.obd\n\ninternal val saeGenericCodesCsv = \"$literal\"\n")
+        for ((csv, name) in tables) {
+            val literal = csv.asFile.readText()
+                .replace("\\", "\\\\")
+                .replace("\"", "\\\"")
+                .replace("\$", "\\\$")
+                .replace("\r", "\\r")
+                .replace("\n", "\\n")
+            val source = output.get().file("app/otto/obd/${name.replaceFirstChar(Char::uppercase)}.kt").asFile
+            source.parentFile.mkdirs()
+            source.writeText("package app.otto.obd\n\ninternal val $name = \"$literal\"\n")
+        }
     }
 }
 
 kotlin.sourceSets.commonMain {
-    kotlin.srcDir(generateSaeGenericCodes)
+    kotlin.srcDir(generateDtcTables)
 }

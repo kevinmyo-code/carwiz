@@ -1,8 +1,8 @@
 package app.otto.garage.playbook
 
 import app.otto.obd.CodeMeaning
+import app.otto.obd.CodeMeanings
 import app.otto.obd.DtcCode
-import app.otto.obd.SaeCodeMeanings
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -20,7 +20,7 @@ class PlaybooksTest {
 
     @Test
     fun everyPlaybookCodeIsAGenericSaeCode() {
-        Playbooks.all.flatMap { it.codes }.forEach { assertTrue(SaeCodeMeanings.of(it) is CodeMeaning.Known, it.value) }
+        Playbooks.all.flatMap { it.codes }.forEach { assertTrue(CodeMeanings.of(it, null) is CodeMeaning.Known, it.value) }
     }
 
     @Test
