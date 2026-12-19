@@ -6,6 +6,7 @@ import app.otto.cartools.GarageAdapterSetup
 import app.otto.cartools.GarageCarChoice
 import app.otto.cartools.GarageCarTools
 import app.otto.cartools.GarageDetailsBook
+import app.otto.cartools.GarageDiagnosisBook
 import app.otto.cartools.GarageGuestReads
 import app.otto.cartools.GarageIntroBook
 import app.otto.cartools.GarageNameBook
@@ -59,6 +60,7 @@ import app.otto.voice.CarChoice
 import app.otto.voice.CarTools
 import app.otto.voice.GuestReads
 import app.otto.voice.IntroBook
+import app.otto.voice.DiagnosisBook
 import app.otto.voice.NameBook
 import app.otto.voice.KnownCars
 import app.otto.voice.SetupRetry
@@ -127,6 +129,7 @@ class PhoneGarage internal constructor(
     internal val choice: CarChoice = GarageCarChoice(saved)
     internal val intro: IntroBook = GarageIntroBook(saved)
     internal val names: NameBook = GarageNameBook(saved)
+    internal val diagnoses: DiagnosisBook = GarageDiagnosisBook(saved)
     internal val carNames: Flow<Map<CarId, String>> = saved.garage.filterNotNull().map { garage -> garage.cars.associate { it.id to it.name } }
     internal val carTools: CarTools = GarageCarTools(
         { carSnapshot(saved.garage.value, Clock.System.now(), units) },

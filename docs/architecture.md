@@ -581,7 +581,7 @@ LEGION's voice loop runs through `service/cascade/CascadeSession.kt`, which has 
 
 The call coordinator only routes audio, text, and events between the parts. It holds the call state, such as listening, thinking, or speaking. It does no audio math, calls no vendor, and holds no prompt text. A new behavior goes into a part, never into a branch in the coordinator.
 
-Most parts live in `shared/voice`, a Kotlin Multiplatform module, behind interfaces that `shared/voice` owns. Only audio I/O and vendor SDK glue are platform code. The coordinator depends on the interfaces only. `shared/cartools` implements the car's ports from the garage, so Android and iOS share them: `CarTools`, `CarReadings`, `AdapterSetup`, `GuestReads`, `CarDetailsBook`, `MaintenanceBook`, `PortLocations`, `CodePlaybooks`, `CarChoice`, `IntroBook`, and `NameBook`. Each app implements `KnownCars` over its own garage.
+Most parts live in `shared/voice`, a Kotlin Multiplatform module, behind interfaces that `shared/voice` owns. Only audio I/O and vendor SDK glue are platform code. The coordinator depends on the interfaces only. `shared/cartools` implements the car's ports from the garage, so Android and iOS share them: `CarTools`, `CarReadings`, `AdapterSetup`, `GuestReads`, `CarDetailsBook`, `MaintenanceBook`, `PortLocations`, `CodePlaybooks`, `CarChoice`, `IntroBook`, `NameBook`, and `DiagnosisBook`. Each app implements `KnownCars` over its own garage.
 
 | Part | Job | Platform code | LEGION source to adapt |
 | --- | --- | --- | --- |
