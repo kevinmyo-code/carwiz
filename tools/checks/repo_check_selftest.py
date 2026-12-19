@@ -33,6 +33,7 @@ CASES = [
 	("tools/bench/asked.py", 'KEY = "GEMINI_API_KEY"\nspend_approval.require(ap, args)\nif __name__ == "__main__":\n    run()\n', set()),
 	("tools/bench/unasked_selftest.py", 'KEY = "GEMINI_API_KEY"\nif __name__ == "__main__":\n    run()\n', set()),
 	("tools/bench/unasked_bedrock.py", 'KEY = "AWS_BEARER_TOKEN_BEDROCK"\nif __name__ == "__main__":\n    run()\n', {"tools/bench/unasked_bedrock.py"}),
+	("tools/bench/unasked_gradle.py", 'FLAG = "-Potto.confirmSpend"\nif __name__ == "__main__":\n    run()\n', {"tools/bench/unasked_gradle.py"}),
 	(f"{OBD}/OverCap.kt", "\n" * 801, {f"{OBD}/OverCap.kt"}),
 	(f"{MODEL}/AtCap.kt", "\n" * 800, set()),
 	("tools/OverCap.py", "\n" * 900, {"tools/OverCap.py"}),

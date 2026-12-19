@@ -252,6 +252,10 @@ def two_proportion_z(old_passes: int, new_passes: int, runs: int) -> float:
     return 0.0 if spread == 0 else (new_passes - old_passes) / runs / spread
 
 
+def verdict(z: float) -> str:
+    return "new worse" if z <= -Z_CLEAR else "new better" if z >= Z_CLEAR else "no clear difference"
+
+
 def ab_case(old: dict, new: dict, runs: int, key: str, send, ledger: prices.Ledger) -> float:
     """Runs old and new in turn, swapping which goes first each run, and prints both pass rates and their z."""
     passed = {"old": 0, "new": 0}
@@ -262,9 +266,8 @@ def ab_case(old: dict, new: dict, runs: int, key: str, send, ledger: prices.Ledg
             passed[label] += why is None
             print(run_line(f"{gate['name']} {label}", run, runs, why, words, tone, calls))
     z = two_proportion_z(passed["old"], passed["new"], runs)
-    verdict = "new worse" if z <= -Z_CLEAR else "new better" if z >= Z_CLEAR else "no clear difference"
     print(f"{old['name']}: old {passed['old']}/{runs}, new {passed['new']}/{runs}, "
-          f"difference {(passed['new'] - passed['old']) / runs:+.0%}, z {z:+.2f}, {verdict}")
+          f"difference {(passed['new'] - passed['old']) / runs:+.0%}, z {z:+.2f}, {verdict(z)}")
     return z
 
 

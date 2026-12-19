@@ -23,6 +23,7 @@ PROPERTIES = Path(__file__).resolve().parents[2] / "local.properties"
 HEADER = "X-Otto-Admin-Key"
 TIMEOUT_S = 30
 LOOPBACK = {"127.0.0.1", "localhost", "::1"}
+READ_ERRORS = (OSError, ValueError, KeyError, TypeError)
 
 
 class NoRedirects(urllib.request.HTTPRedirectHandler):
@@ -49,11 +50,14 @@ def since_of(args) -> str:
     return start.strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
-def page(backend: str, key: str, query: dict) -> dict:
-    url = f"{backend.rstrip('/')}/feedback?{urllib.parse.urlencode(query)}"
-    request = urllib.request.Request(url, headers={HEADER: key, "Accept": "application/json"})
+def get(backend: str, key: str, route: str) -> dict:
+    request = urllib.request.Request(f"{backend.rstrip('/')}/{route}", headers={HEADER: key, "Accept": "application/json"})
     with OPENER.open(request, timeout=TIMEOUT_S) as answer:
         return json.load(answer)
+
+
+def page(backend: str, key: str, query: dict) -> dict:
+    return get(backend, key, f"feedback?{urllib.parse.urlencode(query)}")
 
 
 def safe(backend: str) -> bool:
@@ -67,6 +71,23 @@ def refusal(status: int) -> str:
     if 300 <= status < 400:
         return "it redirected, and this reader does not follow redirects"
     return "see the backend log"
+
+
+def setting_problem(settings: dict[str, str], path: Path) -> str | None:
+    missing = [name for name in ("OTTO_BACKEND_URL", "FEEDBACK_READ_KEY") if not settings.get(name)]
+    if missing:
+        return f"Set {' and '.join(missing)} in {path}."
+    if not safe(settings["OTTO_BACKEND_URL"]):
+        return "OTTO_BACKEND_URL must start with https://, so the key never travels in the clear."
+    return None
+
+
+def failure(error: Exception) -> str:
+    if isinstance(error, urllib.error.HTTPError):
+        return f"The backend answered {error.code}: {refusal(error.code)}."
+    if isinstance(error, urllib.error.URLError):
+        return f"Could not reach the backend: {error.reason}."
+    return f"Could not read the backend's answer: {type(error).__name__}."
 
 
 def fetch(backend: str, key: str, since: str) -> list[dict]:
@@ -96,23 +117,14 @@ def main(argv: list[str], path: Path = PROPERTIES) -> int:
     parser.add_argument("--days", type=int, default=30, help="how many days back to read, when --since is not given")
     args = parser.parse_args(argv)
     settings = properties(path)
-    missing = [name for name in ("OTTO_BACKEND_URL", "FEEDBACK_READ_KEY") if not settings.get(name)]
-    if missing:
-        print(f"Set {' and '.join(missing)} in {path}.", file=sys.stderr)
-        return 2
-    if not safe(settings["OTTO_BACKEND_URL"]):
-        print("OTTO_BACKEND_URL must start with https://, so the key never travels in the clear.", file=sys.stderr)
+    problem = setting_problem(settings, path)
+    if problem:
+        print(problem, file=sys.stderr)
         return 2
     try:
         rows = fetch(settings["OTTO_BACKEND_URL"], settings["FEEDBACK_READ_KEY"], since_of(args))
-    except urllib.error.HTTPError as refused:
-        print(f"The backend answered {refused.code}: {refusal(refused.code)}.", file=sys.stderr)
-        return 1
-    except urllib.error.URLError as unreachable:
-        print(f"Could not reach the backend: {unreachable.reason}.", file=sys.stderr)
-        return 1
-    except (OSError, ValueError, KeyError, TypeError) as unreadable:
-        print(f"Could not read the backend's answer: {type(unreadable).__name__}.", file=sys.stderr)
+    except READ_ERRORS as error:
+        print(failure(error), file=sys.stderr)
         return 1
     print(f"{len(rows)} feedback since {since_of(args)}")
     for row in rows:
