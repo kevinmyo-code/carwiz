@@ -27,6 +27,7 @@ import app.otto.cartools.adapterSeen
 import app.otto.cartools.carSnapshot
 import app.otto.cartools.toCarAlert
 import app.otto.garage.CarWatch
+import app.otto.garage.DriveBook
 import app.otto.garage.DriveAlert
 import app.otto.garage.GarageStore
 import app.otto.garage.SavedGarage
@@ -47,6 +48,7 @@ import app.otto.settings.SavedHelpImprove
 import app.otto.settings.SavedRemembers
 import app.otto.settings.unitsFor
 import app.otto.storage.CarPhotoFolder
+import app.otto.storage.DriveFolder
 import app.otto.storage.FileText
 import app.otto.storage.MemoryFolder
 import app.otto.storage.PastCallsFolder
@@ -120,6 +122,8 @@ open class OttoApplication : Application(), BackgroundHost {
 
     val carPhotos: CarPhotoFolder by lazy { CarPhotoFolder(filesDir) }
 
+    val drives: DriveBook by lazy { DriveBook(DriveFolder(filesDir), debugLog) }
+
     private val heldAdapter: SavedHold by lazy { SavedHold(FileText(File(filesDir, "held-adapter.json")), debugLog) }
 
     private val linkGate = LinkGate()
@@ -147,6 +151,7 @@ open class OttoApplication : Application(), BackgroundHost {
             TimeSource.Monotonic,
             ::newCarId,
             vinDecoder,
+            drives,
             debugLog,
         )
     }

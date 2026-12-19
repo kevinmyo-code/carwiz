@@ -16,6 +16,8 @@ import app.otto.cartools.carSnapshot
 import app.otto.cartools.guestCall
 import app.otto.garage.CarForm
 import app.otto.garage.CarWatch
+import app.otto.garage.DRIVE_FOLDER
+import app.otto.garage.DriveBook
 import app.otto.garage.Garage
 import app.otto.garage.GarageStore
 import app.otto.garage.RadioPermission
@@ -76,6 +78,7 @@ class PhoneGarage internal constructor(
     private var scanWork: Job? = null
     private val folder = PhoneFolder.backedUp(GARAGE)
     private val photos = CarPhotos(folder)
+    private val drives = DriveBook(PhoneDriveFolder(PhoneFolder.unbackedUp(DRIVE_FOLDER)), log)
     private val saved = SavedGarage(GarageStore(FoundationTextFile(folder, "garage.json"), FoundationUnreadableCopy(folder, UNREADABLE), log), log)
     internal val radio = CoreBluetoothRadio(log)
     private val watch = CarWatch(
@@ -90,6 +93,7 @@ class PhoneGarage internal constructor(
         TimeSource.Monotonic,
         ::newCarId,
         decoder,
+        drives,
         log,
     )
     internal val bluetooth = BluetoothRequest()

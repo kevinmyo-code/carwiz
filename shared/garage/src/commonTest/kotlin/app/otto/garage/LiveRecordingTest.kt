@@ -45,6 +45,7 @@ class LiveRecordingTest {
         time = testScheduler.timeSource,
         newId = { CarId("new") },
         decoder = vinNeverDecodes,
+        drives = DriveBook(MemoryDriveFiles()),
     )
 
     private suspend fun TestScope.connectedWatch(): CarWatch {
