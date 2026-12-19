@@ -4,7 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
 import app.otto.garage.SavedCar
-import app.otto.garage.ServiceInterval
+import app.otto.model.ServiceInterval
 import app.otto.model.Miles
 import app.otto.model.ServiceEntry
 import app.otto.model.ServiceItem

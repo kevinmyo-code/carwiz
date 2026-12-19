@@ -1,6 +1,5 @@
-package app.otto.garage
+package app.otto.model
 
-import app.otto.model.Miles
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
