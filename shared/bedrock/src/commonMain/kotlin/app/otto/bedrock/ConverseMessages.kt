@@ -16,7 +16,7 @@ import kotlinx.serialization.json.putJsonObject
 internal object ConverseMessages {
     private const val TEXT = "text"
 
-    fun of(turns: List<PromptTurn>): List<ConverseMessage> {
+    fun of(turns: List<PromptTurn>, toolBlocks: Boolean): List<ConverseMessage> {
         val messages = mutableListOf<ConverseMessage>()
         var calls = 0
         var answers = 0
@@ -29,8 +29,8 @@ internal object ConverseMessages {
                     is ModelMessage.AppNoticed -> messages.say(User, said.text)
                     is ModelMessage.AppRan -> messages.say(User, said.text)
                     is ModelMessage.OttoSaid -> messages.say(Assistant, said.text)
-                    is ModelMessage.ToolCalled -> messages.add(Assistant, toolUse(toolUseId(calls++), said))
-                    is ModelMessage.ToolAnswered -> messages.add(User, toolResult(toolUseId(answers++), said))
+                    is ModelMessage.ToolCalled -> messages.add(Assistant, if (toolBlocks) toolUse(toolUseId(calls++), said) else text(called(said)))
+                    is ModelMessage.ToolAnswered -> messages.add(User, if (toolBlocks) toolResult(toolUseId(answers++), said) else text(answered(said)))
                 }
             }
         }
@@ -54,6 +54,14 @@ internal object ConverseMessages {
     }
 
     private fun text(words: String) = buildJsonObject { put(TEXT, words) }
+
+    private fun called(called: ModelMessage.ToolCalled): String {
+        val arguments = called.call.arguments.entries.joinToString(", ") { (name, value) -> "$name=$value" }
+        return if (arguments.isEmpty()) "(called ${called.call.name})" else "(called ${called.call.name} with $arguments)"
+    }
+
+    private fun answered(answered: ModelMessage.ToolAnswered): String =
+        listOfNotNull("(${answered.tool} returned) ${answered.result}", answered.note).joinToString("\n")
 
     private fun image(showed: ModelMessage.UserShowed) = buildJsonObject {
         putJsonObject("image") {
