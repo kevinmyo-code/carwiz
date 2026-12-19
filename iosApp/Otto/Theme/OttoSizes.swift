@@ -18,6 +18,8 @@ enum OttoStroke {
     static let ring: CGFloat = 2
     static let selectedRing: CGFloat = 2.5
     static let ringOn: CGFloat = 7
+    static let trace: CGFloat = 2.5
+    static let sparkline: CGFloat = 2
 }
 
 enum OttoRadius {
@@ -47,6 +49,8 @@ enum OttoSize {
     static let thumbnail: CGFloat = 56
     static let foundRow: CGFloat = 56
     static let lamp: CGFloat = 10
+    static let liveChart: CGFloat = 150
+    static let sparkline: CGFloat = 34
     static let statusIcon: CGFloat = 30
     static let carHealthIcon: CGFloat = 18
     static let segmented: CGFloat = 48

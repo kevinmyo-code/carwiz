@@ -150,7 +150,7 @@ struct GarageShotView: View {
         case let .adapter(shown):
             AdapterScreen(shown: shown, actions: actions, onForget: {}, onBack: {})
         case let .car(car):
-            CarScreen(car: car, scan: .idle, scanActions: actions, callLive: false, distanceSymbol: "mi", wrongLogbookFields: { _ in [] }, onRename: { _ in }, onLog: { _ in }, onPhoto: { _ in }, onRemovePhoto: {}, onCall: {}, onSwitch: {}, onDriveHistory: {}, onOpenCode: { _ in }, onBack: {})
+            CarScreen(car: car, scan: .idle, scanActions: actions, callLive: false, distanceSymbol: "mi", wrongLogbookFields: { _ in [] }, onRename: { _ in }, onLog: { _ in }, onPhoto: { _ in }, onRemovePhoto: {}, onCall: {}, onLiveData: {}, onSwitch: {}, onDriveHistory: {}, onOpenCode: { _ in }, onBack: {})
         case let .freezeFrame(code, trend):
             FreezeFrameScreen(code: code, trend: trend, onBack: {})
         case .addCar:
