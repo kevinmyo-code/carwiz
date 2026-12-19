@@ -14,6 +14,15 @@ import kotlinx.coroutines.test.runTest
 
 class OttoCallTest {
     @Test
+    fun speechToTextListensForTheCarAndItsCodes() = runTest {
+        val parts = OttoCallParts(this, AudioMode.ChatOnly, car = gtiWithACatalystCode)
+
+        val words = parts.speechToText.listeningFor().words
+
+        assertTrue(listOf("VOLKSWAGEN", "Golf GTI", "P0420").all { it in words }, words.toString())
+    }
+
+    @Test
     fun aChatOnlyCallAnswersATypedQuestionFromTheCarInTextAlone() = runTest {
         val parts = OttoCallParts(this, AudioMode.ChatOnly)
         val calling = launch { parts.call.run() }
@@ -87,6 +96,20 @@ class OttoCallTest {
         assertEquals(listOf(ModelMessage.OttoSaid(followUp), ModelMessage.UserShowed(aCoolantLeak)), asked.conversation)
         assertEquals(TranscriptLine(Who.User, "", aCoolantLeak), parts.call.transcript.value.untimed()[2])
         assertEquals(listOf(followUp, "You have one code, P0420."), parts.textToSpeech.spoken)
+    }
+
+    @Test
+    fun aPhotoReachesTheModelWhenTheUserSpeaksBeforeOttoAnswersIt() = runTest {
+        val parts = OttoCallParts(this, AudioMode.Speaker, firstTokenMs = listOf(3_000, 350))
+        val calling = launch { parts.call.run() }
+        delay(1_000)
+        parts.call.show(aCoolantLeak)
+        delay(2_000)
+        parts.call.inject("You see it?")
+        delay(5_000)
+        calling.cancel()
+        val asked = parts.model.asked.last().conversation
+        assertEquals(listOf(ModelMessage.UserShowed(aCoolantLeak), ModelMessage.UserSaid("You see it?")), asked.takeLast(2))
     }
 
     @Test
