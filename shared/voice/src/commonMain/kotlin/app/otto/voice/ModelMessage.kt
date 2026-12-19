@@ -17,6 +17,10 @@ sealed interface ModelMessage {
         data class Drive(val alerts: List<CarAlert>) : AppNoticed {
             override val text get() = DriveNotice.text(alerts)
         }
+
+        data object ToolsBack : AppNoticed {
+            override val text = ToolsBackNotice.UNPROMPTED
+        }
     }
 
     data class AppRan(val text: String) : ModelMessage
