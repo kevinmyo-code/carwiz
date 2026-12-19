@@ -150,6 +150,11 @@ class GarageViewModel(
         scanWork = viewModelScope.launch { scanning.read(adapter, searching.target) }
     }
 
+    fun use(adapter: NearbyAdapter) {
+        scanWork?.cancel()
+        viewModelScope.launch { watch.use(adapter) }
+    }
+
     fun addScannedCar(name: String) {
         viewModelScope.launch { scanning.addCar(name) }
     }

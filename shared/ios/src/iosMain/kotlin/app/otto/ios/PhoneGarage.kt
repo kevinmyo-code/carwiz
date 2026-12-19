@@ -211,6 +211,11 @@ class PhoneGarage internal constructor(
         scanWork = scope.launch { watch.scanning.read(adapter.adapter, searching.target) }
     }
 
+    fun use(adapter: FoundAdapterView) {
+        scanWork?.cancel()
+        scope.launch { watch.use(adapter.adapter) }
+    }
+
     fun dismissScan() {
         if (watch.scanning.state.value is ScanState.ReadingCar) return
         scanWork?.cancel()

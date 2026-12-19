@@ -2,6 +2,7 @@ package app.otto.garage
 
 import app.otto.model.CarId
 import app.otto.obd.DebugLog
+import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 import kotlin.time.TimeSource
@@ -19,7 +20,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 class CarWatch(
     scope: CoroutineScope,
     radio: AdapterRadio,
-    garage: SavedGarage,
+    private val garage: SavedGarage,
     hold: SavedHold,
     foreground: Flow<Boolean>,
     appShown: Flow<Boolean>,
@@ -55,7 +56,7 @@ class CarWatch(
     init {
         scope.launch { link.run() }
         scope.launch { keepFresh(link.state) { adapter -> if (scanning.refresh(adapter) == CarAnswered.Yes) drive.carFound() } }
-        scope.launch { keepHeld(hold, garage) }
+        scope.launch { keepHeld(hold) }
         scope.launch { recorder.run(callUp, link.ready) }
         scope.launch { reads.run(callUp, link.ready) }
         scope.launch { odometer.run(callUp, link.ready) }
@@ -63,7 +64,7 @@ class CarWatch(
         scope.launch { callUp.collect { up -> if (!up) scanning.callOnOwnCar() } }
     }
 
-    private suspend fun keepHeld(hold: SavedHold, garage: SavedGarage) {
+    private suspend fun keepHeld(hold: SavedHold) {
         hold.read()?.let { link.restore(it, garage.load().adapters[it.address]) }
         link.held.collect(hold::write)
     }
@@ -89,6 +90,15 @@ class CarWatch(
         recorder.forget()
     }
 
+    suspend fun use(adapter: NearbyAdapter) {
+        scanning.dismiss()
+        link.use(adapter, garage.load().adapters[adapter.address])
+        val settled = withTimeoutOrNull(FIRST_READ_WITHIN) { link.state.first { it.connectedTo(adapter) || it is LinkState.Lost || it is LinkState.Asleep } }
+        if (settled?.connectedTo(adapter) == true && scanning.refresh(adapter) == CarAnswered.Yes) drive.carFound()
+    }
+
+    private fun LinkState.connectedTo(adapter: NearbyAdapter) = this is LinkState.Connected && this.adapter.address == adapter.address
+
     fun disconnect() = link.release()
 
     suspend fun letGo() {
@@ -102,6 +112,7 @@ class CarWatch(
 
     private companion object {
         val LET_GO_WITHIN = 10.seconds
+        val FIRST_READ_WITHIN = 1.minutes
 
         fun inUse(scope: CoroutineScope, appShown: Flow<Boolean>, callUp: Flow<Boolean>): StateFlow<Boolean> =
             combine(appShown, callUp) { shown, calling -> shown || calling }.stateIn(scope, SharingStarted.Eagerly, false)

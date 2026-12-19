@@ -1,5 +1,8 @@
 package app.otto.ui
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isSelected
@@ -7,6 +10,7 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import app.otto.garage.AdapterLamp
 import app.otto.garage.SavedCar
 import app.otto.model.Units
 import app.otto.theme.OttoTheme
@@ -35,6 +39,8 @@ class HomeScreenTest {
                 callLive = callLive,
                 look = HomeLook(dark) { taps += "look" },
                 picks = CarPicks(onPick = { taps += "pick ${it.value}" }, onAnotherCar = { taps += "another" }, onGarage = { taps += "garage" }),
+                adapter = AdapterLamp.NoAdapter,
+                onAdapter = { taps += "adapter" },
                 onCall = { taps += "call" },
                 onSettings = { taps += "settings" },
                 onOpenCar = { taps += "car ${it.value}" },
@@ -183,6 +189,27 @@ class HomeScreenTest {
         show(HomeCar.None)
         compose.onNodeWithContentDescription("Settings").performClick()
         assertEquals(listOf("settings"), taps)
+    }
+
+    @Test
+    fun theAdapterKeySaysWhetherTheAdapterIsConnectedAndOpensTheAdapterScreen() {
+        val words = mapOf(
+            AdapterLamp.NoAdapter to "No adapter",
+            AdapterLamp.Waiting to "Adapter connecting",
+            AdapterLamp.Connected to "Adapter connected",
+            AdapterLamp.Stopped to "Adapter not connected",
+        )
+        var shown by mutableStateOf(AdapterLamp.NoAdapter)
+        compose.setContent {
+            OttoTheme {
+                HomeScreen(listOf(daily), HomeCar.Own(daily), Units.UsCustomary, callLive = false, HomeLook(false) {}, CarPicks({}, {}, {}), shown, onAdapter = { taps += "adapter" }, onCall = {}, onSettings = {}, onOpenCar = {}, onShown = {})
+            }
+        }
+        words.forEach { (lamp, word) ->
+            shown = lamp
+            compose.onNodeWithContentDescription(word).performClick()
+        }
+        assertEquals(List(words.size) { "adapter" }, taps)
     }
 
     @Test

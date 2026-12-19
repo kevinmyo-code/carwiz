@@ -35,6 +35,7 @@ import app.otto.cartools.callCar
 import app.otto.cartools.guestCall
 import app.otto.garage.ScanProblem
 import app.otto.garage.ScanState
+import app.otto.garage.lamp
 import app.otto.model.CarId
 import app.otto.model.Units
 import app.otto.settings.Appearance
@@ -90,6 +91,7 @@ fun OttoApp(
     var route by rememberSaveable(stateSaver = Route.Saver) { mutableStateOf<Route>(Route.Home) }
     val openCar = (route as? Route.Car)?.id
     val scanActions = rememberScanActions(viewModel, target = openCar)
+    val adapterActions = remember(scanActions, viewModel) { scanActions.copy(onPick = viewModel::use) }
     val startCallOn = rememberCallStart(calls)
     val startCall = { startCallOn(garage.callCar()) }
     val callLive = callScreen != null && !callScreen.call.over
@@ -161,6 +163,15 @@ fun OttoApp(
                         modifier = screen,
                     )
                     route == Route.Memory -> MemoryRoute(memory.edits, remembers, garage.cars.associate { it.id to it.name }, onBack = { route = Route.Settings }, modifier = screen)
+                    route == Route.Adapter -> AdapterScreen(
+                        link = link,
+                        held = held,
+                        scan = scan,
+                        actions = adapterActions,
+                        onForget = viewModel::disconnect,
+                        onBack = { route = Route.Home },
+                        modifier = screen,
+                    )
                     route == Route.AddCar -> AddCarScreen(
                         units = units,
                         onAdd = { viewModel.addByHand(it, units) },
@@ -185,6 +196,7 @@ fun OttoApp(
                         onAdd = { route = Route.AddCar },
                         onShareLog = onShareLog,
                         onDisconnect = viewModel::disconnect,
+                        onOpenAdapter = { route = Route.Adapter },
                         onBack = { route = Route.Home },
                         modifier = screen,
                         notificationsOff = rememberNotificationsOff(),
@@ -225,6 +237,8 @@ fun OttoApp(
                         callLive = callLive,
                         look = HomeLook(dark) { onChooseAppearance(if (dark) Appearance.Light else Appearance.Dark) },
                         picks = CarPicks(onPick = viewModel::select, onAnotherCar = viewModel::selectAnotherCar, onGarage = { route = Route.Garage }),
+                        adapter = link.lamp,
+                        onAdapter = { route = Route.Adapter },
                         onCall = { if (callLive) calls.showLiveCall() else startCall() },
                         onSettings = { route = Route.Settings },
                         onOpenCar = { route = Route.Car(it) },

@@ -48,6 +48,7 @@ enum AppScreen {
     case garage
     case car(String)
     case addCar
+    case adapter
     case settings
     case memory
     case pastCalls
@@ -178,6 +179,7 @@ struct RootView: View {
                     },
                     onGarage: { screen = .garage },
                     onOpenCar: { screen = .car($0.id) },
+                    onAdapter: { screen = .adapter },
                     onSettings: { screen = .settings }
                 )
                 .onAppear(perform: homeWarmUp.homeShown)
@@ -215,6 +217,13 @@ struct RootView: View {
                 wrongFields: garage.wrongFields,
                 onAdd: { screen = .car(garage.addByHand($0)) },
                 onBack: { screen = .garage }
+            )
+        case .adapter:
+            AdapterScreen(
+                shown: garage.shown,
+                actions: ScanActions(onStart: garage.scan, onPick: garage.use, onOpenAppSettings: garage.openAppSettings, onDismiss: garage.dismissScan),
+                onForget: garage.disconnect,
+                onBack: { screen = .home }
             )
         case .settings:
             SettingsScreen(
@@ -292,6 +301,7 @@ struct RootView: View {
             onDelete: garage.delete,
             onAdd: { screen = .addCar },
             onDisconnect: garage.disconnect,
+            onOpenAdapter: { screen = .adapter },
             onBack: { screen = .home }
         )
     }
