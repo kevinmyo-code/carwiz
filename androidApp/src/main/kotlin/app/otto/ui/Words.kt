@@ -15,9 +15,9 @@ import app.otto.garage.Health
 import app.otto.garage.ScanProblem
 import app.otto.obd.CodeKind
 import app.otto.obd.CodeMeaning
+import app.otto.obd.CodeMeanings
 import app.otto.obd.DtcCode
 import app.otto.obd.Monitor
-import app.otto.obd.SaeCodeMeanings
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -111,7 +111,7 @@ fun monitorName(monitor: Monitor): Int = when (monitor) {
 }
 
 @Composable
-fun codeMeaning(code: DtcCode): String = when (val known = SaeCodeMeanings.of(code)) {
+fun codeMeaning(code: DtcCode): String = when (val known = CodeMeanings.of(code, null)) {
     is CodeMeaning.Known -> known.text
-    CodeMeaning.Unknown -> stringResource(R.string.code_meaning_unknown)
+    is CodeMeaning.MakerKnown, is CodeMeaning.MakerSpecific, CodeMeaning.Unknown -> stringResource(R.string.code_meaning_unknown)
 }

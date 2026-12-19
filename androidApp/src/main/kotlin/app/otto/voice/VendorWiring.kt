@@ -139,6 +139,7 @@ class VendorWiring(private val route: GeminiRoute?) {
                     BackendFeedbackBox(calls, route.backend, BuildConfig.VERSION_NAME, Platform.Android),
                     turnModels,
                     direct.talkLedger(log, background),
+                    direct.alertCap,
                     DirectVoice.CLIPS,
                 )
             }
@@ -153,6 +154,7 @@ class VendorWiring(private val route: GeminiRoute?) {
         feedback: FeedbackBox,
         turnModels: TurnModels,
         talkLedger: TalkLedger? = null,
+        alertCap: AlertCap? = null,
         clips: ClipSet = ClipSet.Gemini,
     ) = VoiceVendors(
         speechToText = speechToText,
@@ -163,6 +165,7 @@ class VendorWiring(private val route: GeminiRoute?) {
         consultant = consultant,
         feedback = feedback,
         talkLedger = talkLedger,
+        alertCap = alertCap,
         clips = clips,
     )
 

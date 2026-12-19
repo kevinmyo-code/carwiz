@@ -8,11 +8,11 @@ import kotlin.test.fail
 class SaeCodeMeaningsTest {
     private val rows = saeGenericCodesCsv.lines().filter(String::isNotBlank)
 
-    private fun meaningOf(code: String) = SaeCodeMeanings.of(DtcCode.parse(code)!!)
+    private fun meaningOf(code: String) = CodeMeanings.of(DtcCode.parse(code)!!, null)
 
     private fun textOf(code: String): String = when (val meaning = meaningOf(code)) {
         is CodeMeaning.Known -> meaning.text
-        CodeMeaning.Unknown -> fail("$code has no meaning")
+        is CodeMeaning.MakerKnown, is CodeMeaning.MakerSpecific, CodeMeaning.Unknown -> fail("$code has no meaning")
     }
 
     private fun assertTextContains(code: String, vararg parts: String) {
@@ -145,8 +145,35 @@ class SaeCodeMeaningsTest {
     }
 
     @Test
-    fun manufacturerCodeIsUnknown() {
-        assertEquals(CodeMeaning.Unknown, meaningOf("P1234"))
+    fun aP1CodeIsMakerSpecificInTheGroupItsThirdCharacterNames() {
+        assertEquals(CodeMeaning.MakerSpecific(CodeArea.FuelAirAndEmissions), meaningOf("P1000"))
+        assertEquals(CodeMeaning.MakerSpecific(CodeArea.FuelAndAir), meaningOf("P1101"))
+        assertEquals(CodeMeaning.MakerSpecific(CodeArea.FuelAndAir), meaningOf("P1234"))
+        assertEquals(CodeMeaning.MakerSpecific(CodeArea.IgnitionOrMisfire), meaningOf("P1345"))
+        assertEquals(CodeMeaning.MakerSpecific(CodeArea.AuxiliaryEmissions), meaningOf("P1450"))
+        assertEquals(CodeMeaning.MakerSpecific(CodeArea.SpeedIdleAndInputs), meaningOf("P1500"))
+        assertEquals(CodeMeaning.MakerSpecific(CodeArea.ComputerAndOutputs), meaningOf("P1604"))
+        assertEquals(CodeMeaning.MakerSpecific(CodeArea.Transmission), meaningOf("P1700"))
+        assertEquals(CodeMeaning.MakerSpecific(CodeArea.Transmission), meaningOf("P1955"))
+    }
+
+    @Test
+    fun aP1CodeWithALetterThirdCharacterIsMakerSpecificWithNoGroup() {
+        assertEquals(CodeMeaning.MakerSpecific(null), meaningOf("P1A00"))
+    }
+
+    @Test
+    fun theOtherMakerRangesAreMakerSpecificWithNoGroup() {
+        for (code in listOf("P3000", "P33FF", "B1000", "B2AFF", "C1201", "C2000", "U1000", "U2100")) {
+            assertEquals(CodeMeaning.MakerSpecific(null), meaningOf(code), code)
+        }
+    }
+
+    @Test
+    fun theSaeRangesNextToTheMakerRangesStayUnknownWhenUnlisted() {
+        for (code in listOf("P0000", "P3400", "B3000", "C3000", "U3FFF")) {
+            assertTrue(meaningOf(code) !is CodeMeaning.MakerSpecific, code)
+        }
     }
 
     @Test
