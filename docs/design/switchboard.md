@@ -24,6 +24,7 @@ The tokens, the fonts, and the components of sections 2 and 3 are built on both 
 | Add car, found by scan, and Car details | Not built | Not built |
 | Past calls, Transcript, Settings, and What Otto remembers | Switchboard | Switchboard |
 | OBD adapter | Switchboard | Switchboard |
+| Drive history | Switchboard | Switchboard |
 
 Add car opens the by-hand form on both apps. It has no "Read the VIN from the car" button until the found-by-scan form is built, and a scan still adds a car through the new car sheet. The Missing details marker opens Car until the Car details form is built.
 
@@ -493,7 +494,8 @@ The spec gives no copy for these, so the build adds its own. Each one is a propo
 | Home | Built | The car picker, the status block, the tiles, and the call block. See the Home list below. | The call block | Call block to Call. The car picker picks a car or Another car, and its My garage row goes to Garage. Adapter key to OBD adapter. Light and dark toggle switches the appearance. Settings gear to Settings. Status block and Top code tile to Car. Another car block to Garage. Marker to Car details form. |
 | Garage | Built | The cars and the adapter. See the Garage list below. | The title | Back to Home. A car block selects the car and goes to Car. The Another car block selects another car and goes to Home. Add car to Add car, found by scan. Marker to Car details form. Change adapter row to OBD adapter. |
 | OBD adapter | Built | Title "OBD adapter". The adapter this phone uses, then a block that finds adapters. See the OBD adapter list below. | The title | Back to Home. |
-| Car | Built | The car's status block, its codes, maintenance, and scan. See the Car list below. | The health word in the status block, such as "Engine light on", "All clear", or "Not scanned yet" | Back to Home. Switch to Garage. Call pill to Call. Marker to Car details form. Maintenance row to Maintenance. |
+| Car | Built | The car's status block, its codes, maintenance, and scan. See the Car list below. | The health word in the status block, such as "Engine light on", "All clear", or "Not scanned yet" | Back to Home. Switch to Garage. Call pill to Call. Marker to Car details form. Maintenance row to Maintenance. Drive history row to Drive history. |
+| Drive history | Built | Title "Drive history", a date button, the day's block with a chart, and the day's drives. See the Drive history list below. | The day's average | Back to Car. The date button opens the Pick a day sheet. |
 | Call | Built | See the call table below. | The state word | Back arrow and App key to Home. The call keeps running. Hang up ends the call, goes to Home, and shows the toast "Call saved to Past calls". |
 | Past calls | Built | Title. One block with a row for each call. A row has the time in `heading`, the car and the length in `small` and `muted` at the right, and a two-line gist in `body`. A "Delete all calls" tonal button sits under the block. A row has no chevron, and the whole row opens the call. When the car and the length do not fit beside the time, they wrap under it. | The title | Back to Settings. A row to Transcript. |
 | Transcript | Built | Title "Call about" and the car's name, with time and length in `small` and `muted`. Lines in time order, as chat bubbles. See the Chat line component. The foot holds the call pill. | The title | Back to Past calls. Call pill to Call. |
@@ -561,6 +563,22 @@ The adapter key on Home says how the link goes in one glance. Its lamp is the 10
 - A Maintenance block (CP3). It lists the first three open items as checklist rows with no tick box, then a list row "Maintenance and logbook" whose second line gives the odometer and where it came from. When the odometer is not known, it says "Otto needs the odometer to work out what is due." and shows an "Add the odometer" tonal button that opens the Car details form.
 - A Scan block with the line "Plug the adapter in, turn the ignition on, then scan." and a solid Scan button.
 - The foot holds the call pill, "Call Otto" over "About" and the car's name, or "Return to call".
+
+### Drive history
+
+Kevin picked prototype B of the live data study (`live-data-protos/B-history-*.png`), with the date as a button that opens a calendar, and days with no drives grayed out. Otto records the readings at the 10-second sweep that the drive alerts already run, so recording adds no wakeups. It records only a car in the garage. Each drive is one file in the `drives` folder, named from the car and the start time, and saved every 2 minutes and when the drive ends. A file is deleted after 30 days, with its car, and by Delete my data. The folder is left out of Android backup and transfer and out of iPhone backups, because it is bulky and short-lived, like past calls. One hour of driving with all seven readings takes about 26 KB.
+
+The Car screen has a "Drive history" list row with a chevron under the Maintenance block. **Drive history** shows these.
+
+- The title "Drive history" and the line "What Otto recorded on each drive".
+- A date button in the car picker's style, with the day in `heading`, such as "Thursday 17 December", and the down chevron. Otto opens on the newest day with drives.
+- The day's block, headed "Thursday, 3 drives". It holds a chip for each reading that has data that day, the picked one in `ink`. Under the chips, the day's average in `figure` with "°C average" in `subtitle` and `muted`, in the user's units. Then one chart of the reading across the day's drives. Each drive gets a share of the width by its length, with a small gap between drives, so that a day with drives hours apart is not mostly empty. The line is `ink`. A code that the car set during a drive is a `warning` dot with a `fault` rule down the chart, and the legend "Code set" sits under it. Three times sit under the chart: the first drive's start, the middle, and the last drive's end.
+- A block with a row for each drive: the times in `heading`, such as "7:58 to 8:21", the length and distance in `small` and `muted`, such as "23 min, 14 km", and a line in `fault` for each code set, such as "P0171 set at 12:24". A row has no chevron yet.
+- With no drives, the block says "No drives yet. Otto records readings while the adapter is connected on a drive."
+
+The date button opens the **Pick a day** sheet. It shows a month, with arrows to earlier and later months that stop at the first month with drives and the current month. A day with drives is in `heading` and `ink`, and a tap picks it and closes the sheet. A day with no drives is in `body` and `line`, and cannot be tapped. The picked day is `onInk` on an `ink` circle. The foot holds a tonal "Close" button.
+
+The normal-range line and the sentence about time out of range in prototype B wait for a table of normal ranges. A tap on a code marker does nothing yet. These words are proposals that Kevin has not signed off.
 
 ### The adapter link while it waits (#178)
 
