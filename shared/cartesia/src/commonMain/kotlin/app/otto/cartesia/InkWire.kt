@@ -1,5 +1,6 @@
 package app.otto.cartesia
 
+import app.otto.voice.ExpectedWords
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
@@ -23,6 +24,16 @@ sealed interface InkMessage {
 object InkWire {
     const val MODEL = "ink-2"
     const val FINALIZE = "finalize"
+    private const val KEYTERMS_MAX = 100
+    private const val KEYTERM_CHARS_MAX = 1_200
+
+    fun keyterms(expected: ExpectedWords): List<String> {
+        var chars = 0
+        return expected.words.take(KEYTERMS_MAX).takeWhile { term ->
+            chars += term.length
+            chars <= KEYTERM_CHARS_MAX
+        }
+    }
 
     fun parse(text: String): InkMessage {
         val message = try {

@@ -4,6 +4,7 @@ import app.otto.voice.AccountRefused
 import app.otto.voice.AccountStop
 import app.otto.voice.AudioWindow
 import app.otto.voice.DailyLimitReached
+import app.otto.voice.ExpectedWords
 import app.otto.voice.SpeechToTextStep
 import app.otto.voice.VoiceLog
 import kotlin.test.Test
@@ -28,6 +29,18 @@ class CartesiaSpeechToTextTest {
     private fun TestScope.speechToText(tokens: CartesiaTokens = CartesiaTokens { "token/1+" }) = CartesiaSpeechToText(sockets, tokens, backgroundScope, VoiceLog { logged += it })
 
     private fun window(vararg samples: Short) = AudioWindow(samples, TimeSource.Monotonic.markNow())
+
+    private fun keyterms(url: String) = url.split('&').filter { it.startsWith("keyterm=") }.map { it.removePrefix("keyterm=") }
+
+    private suspend fun TestScope.finishTheFirstTurn(stt: CartesiaSpeechToText) {
+        stt.send(window(1))
+        runCurrent()
+        val words = async { stt.finishTurn {} }
+        runCurrent()
+        sockets.opened.first().listener.heard("""{"type":"flush_done","request_id":"r"}""")
+        words.await()
+        runCurrent()
+    }
 
     private fun transcript(text: String, final: Boolean) = """{"type":"transcript","is_final":$final,"request_id":"r","text":"$text"}"""
 
@@ -199,5 +212,94 @@ class CartesiaSpeechToTextTest {
 
         assertEquals(2, sockets.opened.size)
         assertEquals(listOf("stt_warm replaced reason=closed"), logged)
+    }
+
+    @Test
+    fun theWordsOttoExpectsRideAlongAsKeytermsWithSpacesAsPercentTwenty() = runTest {
+        val stt = speechToText()
+        stt.listenFor { ExpectedWords.of(listOf("P0128", "Golf GTI", "O2 sensor")) }
+
+        stt.send(window(1))
+        runCurrent()
+
+        assertEquals(
+            "wss://api.cartesia.ai/stt/websocket?model=ink-2&encoding=pcm_s16le&sample_rate=16000&cartesia_version=2026-08-14&access_token=token%2F1%2B" +
+                "&keyterm=P0128&keyterm=Golf%20GTI&keyterm=O2%20sensor",
+            sockets.opened.single().url,
+        )
+    }
+
+    @Test
+    fun inkTwoGetsTheFirstHundredKeyterms() = runTest {
+        val codes = (1..150).map { "P${it.toString().padStart(4, '0')}" }
+        val stt = speechToText()
+        stt.listenFor { ExpectedWords.of(codes) }
+
+        stt.send(window(1))
+        runCurrent()
+
+        assertEquals(codes.take(100), keyterms(sockets.opened.single().url))
+    }
+
+    @Test
+    fun keytermsStopAtTwelveHundredCharacters() = runTest {
+        val terms = (1..30).map { it.toString().padStart(50, 'x') }
+        val stt = speechToText()
+        stt.listenFor { ExpectedWords.of(terms) }
+
+        stt.send(window(1))
+        runCurrent()
+
+        assertEquals(terms.take(24), keyterms(sockets.opened.single().url))
+    }
+
+    @Test
+    fun aWarmUpIsNotLeftWaitingWhenTheWordsChangeWhileItsSocketOpens() = runTest {
+        var codes = emptyList<String>()
+        val stt = speechToText()
+        stt.listenFor { ExpectedWords.of(codes) }
+        val warming = async { stt.warmUp() }
+        runCurrent()
+
+        codes = listOf("P0128")
+        stt.send(window(1))
+        runCurrent()
+        sockets.opened.forEach { it.listener.opened() }
+        runCurrent()
+
+        assertTrue(warming.isCompleted)
+    }
+
+    @Test
+    fun aWarmSocketIsKeptWhileTheWordsStayTheSame() = runTest {
+        val stt = speechToText()
+        stt.listenFor { ExpectedWords.of(listOf("P0128")) }
+        finishTheFirstTurn(stt)
+        sockets.opened[1].listener.opened()
+
+        stt.send(window(2))
+        runCurrent()
+
+        assertEquals(2, sockets.opened.size)
+        assertEquals(1, sockets.opened[1].bytes.size)
+    }
+
+    @Test
+    fun aWarmSocketOpenedBeforeTheWordsChangedIsReplacedWhenTheUserSpeaks() = runTest {
+        var codes = emptyList<String>()
+        val stt = speechToText()
+        stt.listenFor { ExpectedWords.of(codes) }
+        finishTheFirstTurn(stt)
+        val warm = sockets.opened[1]
+        warm.listener.opened()
+
+        codes = listOf("P0128")
+        stt.send(window(2))
+        runCurrent()
+
+        assertTrue(warm.closed)
+        assertEquals(listOf("P0128"), keyterms(sockets.opened.last().url))
+        assertEquals(1, sockets.opened.last().bytes.size)
+        assertEquals(listOf("stt_warm replaced reason=new_words"), logged)
     }
 }

@@ -1,6 +1,7 @@
 package app.otto.cartesia
 
 import app.otto.voice.AudioWindow
+import app.otto.voice.ExpectedWords
 import app.otto.voice.SpeechToText
 import app.otto.voice.SpeechToTextStep
 import app.otto.voice.VoiceLog
@@ -22,6 +23,9 @@ class CartesiaSpeechToText(
     override val heardSoFar: Flow<String> = partials.asSharedFlow()
     private val lock = SynchronizedObject()
     private var turn: InkTurn? = null
+    private var expected: () -> ExpectedWords = { ExpectedWords.None }
+
+    override fun listenFor(words: () -> ExpectedWords) = synchronized(lock) { expected = words }
 
     override suspend fun warmUp() {
         synchronized(lock) { usable() ?: open() }.awaitReady()
@@ -49,12 +53,14 @@ class CartesiaSpeechToText(
 
     private fun usable(): InkTurn? {
         val current = turn ?: return null
-        if (current.heard || !current.broken) return current
-        log.write("stt_warm replaced reason=closed")
+        if (current.heard) return current
+        if (!current.broken && current.listensFor(expected())) return current
+        log.write("stt_warm replaced reason=${if (current.broken) "closed" else "new_words"}")
+        current.close()
         return null
     }
 
-    private fun open(): InkTurn = InkTurn(sockets, tokens, scope, log) { partials.tryEmit(it) }.also { turn = it }
+    private fun open(): InkTurn = InkTurn(sockets, tokens, scope, expected, log) { partials.tryEmit(it) }.also { turn = it }
 
     private companion object {
         const val PARTIALS_HELD = 16
