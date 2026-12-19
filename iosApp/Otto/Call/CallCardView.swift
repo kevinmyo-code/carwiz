@@ -16,7 +16,10 @@ struct CallCardView: View {
             case let .gauge(name, reading): GaugeFace(name: name, reading: reading)
             case let .serviceHistory(log):
                 VStack(alignment: .leading, spacing: 0) {
-                    MaintenanceRows(log: log, empty: "Nothing logged yet.")
+                    if log.isEmpty {
+                        OttoText("Nothing logged yet.", .heading, color: OttoColors.muted)
+                    }
+                    MaintenanceRows(log: log)
                 }
             case let .freezeFrame(code, meaning, values): FrameFace(code: code, meaning: meaning, values: values)
             }

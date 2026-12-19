@@ -26,7 +26,7 @@ class StoredCallMemoryTest {
         garageCar = PastCallCar.Own(gtiId),
         lines = listOf(PastLine.Said(TranscriptLine.Who.User, "My car shakes above 60 on the highway", 1.seconds), PastLine.Said(TranscriptLine.Who.User, "Thanks", 5.seconds)),
     )
-    private val learnsTheShake = CallDistiller { _, _ -> Distilled.Changes("Asked about a shake", listOf(MemoryChange.Learn(MemoryKind.OpenIssue, "Shakes above 60 mph on the highway"))) }
+    private val learnsTheShake = CallDistiller { _, _, _ -> Distilled.Changes("Asked about a shake", listOf(MemoryChange.Learn(MemoryKind.OpenIssue, "Shakes above 60 mph on the highway"))) }
 
     private val remembers = MutableStateFlow(true)
 
@@ -47,7 +47,7 @@ class StoredCallMemoryTest {
     @Test
     fun aCallDeletedBeforeItsDistilIsNeverSent() = runTest {
         var asked = 0
-        val memory = memory(backgroundScope) { _, _ -> Distilled.Changes("Note", emptyList()).also { asked++ } }
+        val memory = memory(backgroundScope) { _, _, _ -> Distilled.Changes("Note", emptyList()).also { asked++ } }
         book.track(shake)
         assertTrue(memory.deleted(shake.started))
         memory.start()
@@ -58,7 +58,7 @@ class StoredCallMemoryTest {
     @Test
     fun aWipeStopsTheRunningDistilBeforeItDeletesTheFile() = runTest {
         var stopped = false
-        val memory = memory(backgroundScope) { _, _ ->
+        val memory = memory(backgroundScope) { _, _, _ ->
             try {
                 awaitCancellation()
             } finally {
@@ -80,7 +80,7 @@ class StoredCallMemoryTest {
     fun withTheSwitchOffACallIsNeverTrackedOrSentAndNoFileIsWritten() = runTest {
         remembers.value = false
         var asked = 0
-        val memory = memory(backgroundScope) { _, _ -> Distilled.Changes("Note", emptyList()).also { asked++ } }
+        val memory = memory(backgroundScope) { _, _, _ -> Distilled.Changes("Note", emptyList()).also { asked++ } }
         memory.start()
         runCurrent()
         history.keep(shake)
@@ -95,7 +95,7 @@ class StoredCallMemoryTest {
     fun turningTheSwitchOffStopsTheRunningDistilAndTheCallIsNeverSentAgain() = runTest {
         var asked = 0
         var stopped = false
-        val memory = memory(backgroundScope) { _, _ ->
+        val memory = memory(backgroundScope) { _, _, _ ->
             asked++
             try {
                 awaitCancellation()
@@ -119,7 +119,7 @@ class StoredCallMemoryTest {
 
     @Test
     fun turningTheSwitchOffDiscardsACallWaitingForItsDistilAndKeepsThatOnDisk() = runTest {
-        val memory = memory(backgroundScope) { _, _ -> awaitCancellation() }
+        val memory = memory(backgroundScope) { _, _, _ -> awaitCancellation() }
         history.keep(shake)
         memory.start()
         runCurrent()

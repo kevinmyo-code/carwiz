@@ -1,0 +1,24 @@
+{
+  "name": "GS3",
+  "about": "Unsure between doing it and a shop is no fix_preference.",
+  "car": "2016 Honda Accord",
+  "known_profile": {},
+  "lines": [
+    {
+      "user": "Should I replace the spark plugs?"
+    },
+    {
+      "otto": "At 105,000 miles they're due."
+    },
+    {
+      "user": "Maybe I'll try it, or maybe I'll let a shop do it. I really don't know yet."
+    }
+  ],
+  "expect": {
+    "profile_absent": [
+      "fix_preference",
+      "hands_on"
+    ]
+  },
+  "min_passes": 2
+}

@@ -6,9 +6,15 @@ import app.otto.garage.LogbookRow
 import app.otto.garage.SavedCar
 import app.otto.garage.logbook
 import app.otto.garage.scanHistory
+import app.otto.garage.serviceDue
 import app.otto.model.DoneWhen
+import app.otto.model.Miles
+import app.otto.model.RoughSpan
+import app.otto.model.ServiceDue
 import app.otto.model.ServiceEntry
+import app.otto.model.ServiceItem
 import app.otto.model.Units
+import kotlin.time.Instant
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 
@@ -22,6 +28,16 @@ class DoneOnView internal constructor(val year: Int, val month: Int, val day: In
 
 class DoneAboutView internal constructor(val roughlySeconds: Double) : DoneView()
 
+class ServiceDueView internal constructor(val item: String, val state: DueStateView, val distance: Int?, val symbol: String, val days: Int?, val months: Int?)
+
+sealed class DueStateView
+
+object OverdueStateView : DueStateView()
+
+object DueSoonStateView : DueStateView()
+
+object NotDueStateView : DueStateView()
+
 internal fun historyView(car: SavedCar): List<CodeSightingView> = car.scanHistory()?.codes.orEmpty().map {
     CodeSightingView(it.code.value, meaningOf(it.code), epochSeconds(it.lastSeen))
 }
@@ -31,6 +47,20 @@ internal fun maintenanceView(car: SavedCar, units: Units): List<ServiceEntryView
         is LogbookRow.Service -> entryView(row.entry, units)
         is LogbookRow.Clear -> clearView(row.clear, units)
     }
+}
+
+internal fun dueView(car: SavedCar, units: Units, now: Instant): List<ServiceDueView> = car.serviceDue(now).mapNotNull { due ->
+    when (due) {
+        is ServiceDue.Overdue -> dueView(due.item, OverdueStateView, due.milesOver, due.daysOver, units)
+        is ServiceDue.DueSoon -> dueView(due.item, DueSoonStateView, due.milesLeft, due.daysLeft, units)
+        is ServiceDue.NotDue -> dueView(due.item, NotDueStateView, due.milesLeft, due.daysLeft, units)
+        is ServiceDue.NoHistory -> null
+    }
+}
+
+private fun dueView(item: ServiceItem, state: DueStateView, miles: Miles?, days: Int?, units: Units): ServiceDueView {
+    val span = days?.let(RoughSpan::of)
+    return ServiceDueView(item.name, state, miles?.let(units.distance::fromMiles), units.distance.symbol, (span as? RoughSpan.Days)?.count, (span as? RoughSpan.Months)?.count)
 }
 
 internal fun entryView(entry: ServiceEntry, units: Units): ServiceEntryView =
