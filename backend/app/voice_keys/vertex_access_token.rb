@@ -49,8 +49,8 @@ class VertexAccessToken
   end
 
   def post(uri, body, headers)
-    VendorPost.call(uri, body, headers)
-  rescue VendorPost::Down => e
+    VendorHttp.post(uri, body, headers)
+  rescue VendorHttp::Down => e
     raise Refused, "google did not answer: #{e.message}"
   end
 
