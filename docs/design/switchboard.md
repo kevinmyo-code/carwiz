@@ -19,14 +19,15 @@ The tokens, the fonts, and the components of sections 2 and 3 are built on both 
 | Home | Switchboard | Switchboard |
 | Call | Switchboard | Switchboard |
 | Car | Switchboard | Switchboard |
-| Maintenance and the logbook screens | Not built | Not built |
+| Maintenance, Logbook, and Logbook entry | Switchboard | Switchboard |
+| Service intervals, the Odometer and Log sheets, and Share logbook | Not built | Not built |
 | Garage, First run, and Add car, by hand | Switchboard | Switchboard |
 | Add car, found by scan, and Car details | Not built | Not built |
 | Past calls, Transcript, Settings, and What Otto remembers | Switchboard | Switchboard |
 
 Add car opens the by-hand form on both apps. It has no "Read the VIN from the car" button until the found-by-scan form is built, and a scan still adds a car through the new car sheet. The Missing details marker opens Car until the Car details form is built.
 
-The Car screen keeps two blocks that the Car list below leaves out, Last scan readings and About this car, under the Maintenance block. Its Maintenance block shows the log slice of #154 under a due row for each logged item, from the fixed intervals of #463. The Maintenance screen, the logbook screens, and the Service intervals screen of CP3 are not built.
+The Car screen keeps two blocks that the Car list below leaves out, Last scan readings and About this car, under the Maintenance block. Its Maintenance block follows #486 below. The Service intervals screen, the Odometer and Log sheets, receipts, and Share logbook of CP3 are not built.
 
 About this car opens with the car's photo (#23). With no photo it shows the tonal buttons "Take a photo", only on a phone with a camera, and "Choose a photo". With a photo it shows the photo at full width, its height from the aspect ratio, with the `field` radius, and a tonal "Remove photo" button under it. A failed save shows the toast "Couldn't save the photo. Try again.", and a failed remove shows "Couldn't remove the photo. Try again." Each app keeps one JPEG per car, 1600 px on the long edge, in the `car-photos` folder beside the garage. Deleting a car deletes its photo, and Delete my data deletes the folder. These words are proposals that Kevin has not signed off.
 
@@ -836,14 +837,14 @@ The Car screen's Maintenance block lists up to three due rows, most urgent first
 
 - The title "Maintenance" in `title`, with the car's name under it in `small` and `muted`.
 - The status block with no icon and no stats. The word is "N overdue, N due", with a zero part left out, or "Nothing due", or "No records yet" when no listed item has an entry. The `body` line is "Next:" with the most urgent logged item and its due line, such as "Next: Oil change. Due in about 400 mi or 5 months". It is left out with no records. The block is `alert` when an item is overdue or due, else `card`.
-- An Odometer block. The reading in `title`, and under it in `small` and `muted` "From the car" or "You told Otto", with the date. With no reading the block holds the line "Not known yet. Otto reads it at the next scan, or tell Otto on a call."
+- An Odometer block headed "Odometer". The reading in `title`, and under it in `small` and `muted` "From the car" or "You told Otto", a comma, and the date. With no reading the block holds the line "Not known yet. Otto reads it at the next scan, or tell Otto on a call."
 - An "Upcoming service" block with a due row for every service item. An item with no entry has the due line "No record yet" in `muted` and no chip. Under the rows sits the tonal "Add a logbook entry".
 - A block with the list row "Logbook", its second line "N entries" or "No entries yet".
 
 **Logbook** shows these.
 
 - The title "Logbook", with the car's name.
-- The line "N entries, newest first", or "1 entry", in `small` and `muted`, and the tonal "Add a logbook entry".
+- The line "N entries, newest first", or "1 entry", in `small` and `muted`, and the tonal "Add a logbook entry". N counts service entries, not code clears, and the line is left out at zero.
 - A block with a row for each entry and each code clear, newest first, as the log rows of #154. An entry's row has a chevron and opens Logbook entry. A code clear's row has no chevron and opens nothing.
 - With no rows, the line "No entries yet. Add one here, or tell Otto on a call when a service is done."
 
@@ -854,7 +855,7 @@ The Car screen's Maintenance block lists up to three due rows, most urgent first
 - The line "Added on a call" or "Added by you" in `small` and `muted`.
 - The tonal buttons "Edit entry" and "Delete entry".
 
-Edit entry opens the entry sheet with the label "Logbook", the title "Edit entry", the fields filled in, and the solid "Save changes". A field the user leaves alone keeps its value, so an entry from a call keeps its item, its rough date, and its exact miles. Saving shows the toast "Entry saved".
+Edit entry opens the entry sheet with the label "Logbook", the title "Edit entry", the fields filled in, the mileage as plain digits, no date help line, and the solid "Save changes". A field the user leaves alone keeps its value, so an entry from a call keeps its item, its rough date, and its exact miles. Saving shows the toast "Entry saved".
 
 Delete entry opens a sheet with the label "Logbook", the title "Delete this entry?", the line "Otto stops counting it when it works out what is due.", and the buttons "Keep it" and the solid "Delete". Delete returns to Logbook and shows the toast "Entry deleted".
 

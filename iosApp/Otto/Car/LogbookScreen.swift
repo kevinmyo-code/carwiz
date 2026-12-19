@@ -45,10 +45,14 @@ struct LogbookScreen: View {
         car.maintenance.log
     }
 
+    private var entries: Int {
+        log.filter { $0.stored != nil }.count
+    }
+
     private var head: some View {
         VStack(alignment: .leading, spacing: OttoSpace.apart) {
-            if !log.isEmpty {
-                OttoText(MaintenanceWords.newestFirst(log.count), .small, color: OttoColors.muted)
+            if entries > 0 {
+                OttoText(MaintenanceWords.newestFirst(entries), .small, color: OttoColors.muted)
                     .padding(.horizontal, OttoSpace.section - OttoSpace.edge)
             }
             TonalButton(text: MaintenanceWords.addEntry) { adding = true }

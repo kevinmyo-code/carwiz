@@ -90,8 +90,8 @@
     <string name="maintenance_overdue">%1$d overdue</string>
     <string name="maintenance_due">%1$d due</string>
     <string name="maintenance_next">Next: %1$s. %2$s</string>
-    <string name="odometer_from_car_on">From the car on %1$s</string>
-    <string name="odometer_told_on">You told Otto on %1$s</string>
+    <string name="odometer_from_car_on">From the car, %1$s</string>
+    <string name="odometer_told_on">You told Otto, %1$s</string>
     <string name="odometer_not_known">Not known yet. Otto reads it at the next scan, or tell Otto on a call.</string>
     <string name="maintenance_upcoming">Upcoming service</string>
     <string name="service_no_record">No record yet</string>

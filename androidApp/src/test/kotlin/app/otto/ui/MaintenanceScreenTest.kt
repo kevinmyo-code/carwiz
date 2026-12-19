@@ -113,7 +113,7 @@ class MaintenanceScreenTest {
     fun theOdometerSaysWhereItCameFrom() {
         show(car("GTI").drivenTo(93_342))
         compose.onNodeWithText("93,342 mi").assertExists()
-        compose.onNodeWithText("From the car on", substring = true).assertExists()
+        compose.onNodeWithText("From the car, ", substring = true).assertExists()
     }
 
     @Test
