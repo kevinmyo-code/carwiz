@@ -1,6 +1,7 @@
 package app.otto.voice
 
 import app.otto.model.CarId
+import app.otto.model.Fuel
 import app.otto.voice.TranscriptLine.Who
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Instant
@@ -37,9 +38,12 @@ internal data class PastCallRecord(
     val carId: String? = null,
     val carKind: CarKindRecord? = null,
     val log: List<LoggedLineRecord> = emptyList(),
+    val startCar: StartCarRecord? = null,
+    val toolAnswers: List<AnsweredToolRecord> = emptyList(),
 ) {
     fun call() = PastCall(
         Instant.fromEpochMilliseconds(startedMs), car, lengthMs.milliseconds, lines.map(PastLineRecord::line), tools, training, garageCar(), log.map(LoggedLineRecord::logged),
+        startCar?.car(), toolAnswers.map(AnsweredToolRecord::answered),
     )
 
     companion object {
@@ -53,6 +57,8 @@ internal data class PastCallRecord(
             call.carId?.value,
             CarKindRecord.entries.firstOrNull { it.car == call.garageCar },
             call.log.map(LoggedLineRecord::of),
+            call.startCar?.let(StartCarRecord::of),
+            call.toolAnswers.map(AnsweredToolRecord::of),
         )
     }
 
@@ -83,5 +89,30 @@ internal data class LoggedLineRecord(val atMs: Long, val line: String) {
 
     companion object {
         fun of(logged: LoggedLine) = LoggedLineRecord(logged.at.inWholeMilliseconds, logged.line)
+    }
+}
+
+@Serializable
+internal data class StartCarRecord(
+    val year: Int? = null,
+    val make: String? = null,
+    val model: String? = null,
+    val engineLiters: Double? = null,
+    val fuel: String? = null,
+    val codes: List<String>? = null,
+) {
+    fun car() = CallStartCar(year, make, model, engineLiters, fuel?.let(Fuel::valueOf), codes)
+
+    companion object {
+        fun of(car: CallStartCar) = StartCarRecord(car.year, car.make, car.model, car.engineLiters, car.fuel?.name, car.codes)
+    }
+}
+
+@Serializable
+internal data class AnsweredToolRecord(val atMs: Long, val tool: String, val answer: String) {
+    fun answered() = AnsweredTool(atMs.milliseconds, tool, answer)
+
+    companion object {
+        fun of(answered: AnsweredTool) = AnsweredToolRecord(answered.at.inWholeMilliseconds, answered.tool, answered.answer)
     }
 }

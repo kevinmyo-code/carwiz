@@ -39,6 +39,8 @@ sealed interface TurnMark {
 
     data class ToolArgs(val tool: String, val arguments: Map<String, String>) : TurnMark
 
+    data class ToolAnswered(val tool: String, val answer: String) : TurnMark
+
     data object QuickCheckOffered : TurnMark
 
     data object Introduced : TurnMark
