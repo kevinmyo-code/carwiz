@@ -7,8 +7,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
-import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import app.otto.garage.ClearEnd
@@ -84,9 +86,9 @@ class LogbookShotsTest {
         return compose.activity.screen(name)
     }
 
-    private fun sheetShot(name: String, dark: Boolean, opener: String, screen: @Composable () -> Unit): Bitmap {
+    private fun sheetShot(name: String, dark: Boolean, opener: SemanticsMatcher, screen: @Composable () -> Unit): Bitmap {
         shot(name, dark, screen)
-        compose.onNodeWithText(opener).performScrollTo().performClick()
+        compose.onNode(opener).performScrollTo().performClick()
         compose.waitForIdle()
         return compose.activity.screenWithSheet(name)
     }
@@ -128,16 +130,21 @@ class LogbookShotsTest {
         assertShows(palette(dark).card)
     }
 
-    private fun editSheet(dark: Boolean) = sheetShot("logbook-entry-edit-${look(dark)}", dark, opener = "Edit entry") { Entry() }.apply {
+    private fun editSheet(dark: Boolean) = sheetShot("logbook-entry-edit-${look(dark)}", dark, opener = hasText("Edit entry")) { Entry() }.apply {
         assertShows(palette(dark).sunk)
         assertShows(palette(dark).ink)
     }
 
-    private fun addSheet(dark: Boolean) = sheetShot("logbook-add-${look(dark)}", dark, opener = "Add a logbook entry") { Logbook() }.apply {
+    private fun addSheet(dark: Boolean) = sheetShot("logbook-add-${look(dark)}", dark, opener = hasText("Add a logbook entry")) { Logbook() }.apply {
         assertShows(palette(dark).sunk)
     }
 
-    private fun deleteSheet(dark: Boolean) = sheetShot("logbook-entry-delete-${look(dark)}", dark, opener = "Delete entry") { Entry() }.apply {
+    private fun deleteSheet(dark: Boolean) = sheetShot("logbook-entry-delete-${look(dark)}", dark, opener = hasText("Delete entry")) { Entry() }.apply {
+        assertShows(palette(dark).ink)
+    }
+
+    private fun tickSheet(dark: Boolean) = sheetShot("maintenance-tick-${look(dark)}", dark, opener = hasContentDescription("Mark Oil change done")) { Maintenance() }.apply {
+        assertShows(palette(dark).sunk)
         assertShows(palette(dark).ink)
     }
 
@@ -168,6 +175,12 @@ class LogbookShotsTest {
     @Test fun addSheetInLight() { addSheet(dark = false) }
 
     @Test fun addSheetInDark() { addSheet(dark = true) }
+
+    @Test @Config(qualifiers = "w360dp-h1100dp-xhdpi")
+    fun tickSheetInLight() { tickSheet(dark = false) }
+
+    @Test @Config(qualifiers = "w360dp-h1100dp-xhdpi")
+    fun tickSheetInDark() { tickSheet(dark = true) }
 
     @Test fun deleteSheetInLight() { deleteSheet(dark = false) }
 
