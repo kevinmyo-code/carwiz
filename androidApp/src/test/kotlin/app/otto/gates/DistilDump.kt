@@ -1,8 +1,7 @@
 package app.otto.gates
 
-import app.otto.gemini.GeminiDistilRequest
-import app.otto.gemini.GeminiRoute
-import app.otto.gemini.GeminiTextRequest
+import app.otto.bedrock.ConverseRequest
+import app.otto.bedrock.DistilRequest
 import java.io.File
 import kotlin.test.Test
 import kotlinx.serialization.json.buildJsonObject
@@ -17,8 +16,8 @@ class DistilDump {
         DistilCases.all().forEach { case ->
             val dumped = buildJsonObject {
                 put("case", case.name)
-                put("url", GeminiRoute.Direct(key = "").streamUrl(GeminiTextRequest.MODEL))
-                put("body", GeminiDistilRequest.body(case.call, emptyList(), case.profile))
+                put("model", ConverseRequest.MODEL)
+                put("body", DistilRequest.body(case.call, emptyList(), case.profile))
             }
             File(folder, "${case.name}.json").writeText(dumped.toString())
         }
