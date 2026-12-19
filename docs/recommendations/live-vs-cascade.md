@@ -9,7 +9,7 @@ Kevin asked on 2026-12-17 whether Gemini Live would serve Otto better than the c
 - **The cascade.** Streaming speech to text on `gemini-transcribe-live-1`, the text model `gemini-3.5-flash-lite`, and `gemini-3.8-flash-lite-tts` for the first sentence, with the app's own request bodies.
 - **Gemini Live.** `gemini-3.8-live`, one speech-to-speech socket, with the same brief, history and tool declarations. Tools were set to blocking, so the model waits for each answer as the cascade does.
 
-Both ran from Kevin's laptop to Gemini directly, without the relay, on 2026-12-17. The bench is `tools/bench/voice_ab/run.py`, and its docstring says how to run it. It prices every request from its usage and stops at a cap.
+Both ran from Kevin's laptop to Gemini directly, without the relay, on 2026-12-17. The bench was `tools/bench/voice_ab/run.py`. It was removed on 2026-12-19, after calls left Gemini, and git history before that date holds it.
 
 The bench measures time from the end of the user's speech to the first audio. Both sides were told the end of the turn directly, so neither number holds an end-of-turn wait. On the phone, the cascade's detector adds about 320 ms, and the relay added about 300 ms to the model call and 180 ms to speech on 2026-12-16 (see [the speech vendors page](speech-vendors.md)). Live would add its own voice detection instead.
 

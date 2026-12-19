@@ -170,17 +170,20 @@ class FixedSaveConfirmationTest {
     }
 
     @Test
-    fun aSaveBesideAToolWhoseAnswerTheModelMustReadSpeaksNoFixedLine() = runTest {
+    fun aSaveBesideAToolWhoseAnswerTheModelMustReadIsReadBackBeforeTheModelsWords() = runTest {
         val summarize = ModelEvent.ToolCall("summarize_live_data", mapOf("seconds" to "10"))
-        val parts = setUpCall(listOf(listOf(saveOdometer, summarize), listOf(ModelEvent.Text("Saved, 48,200 miles."))))
+        val parts = setUpCall(listOf(listOf(saveOdometer, summarize), listOf(ModelEvent.Text("The coolant held steady."))))
         val calling = launch { parts.call.run() }
-        parts.typed("48,200")
+        parts.typed("48,200, and how does the coolant look?")
         calling.cancel()
-        assertEquals("Saved, 48,200 miles.", parts.ottoLines().last())
+        val reply = parts.ottoLines().last()
+        assertEquals(2, parts.model.asked.size)
+        assertTrue("48,200 miles" in reply.lines().first() && reply.endsWith("The coolant held steady."), reply)
+        parts.marked("model_words")
     }
 
     @Test
-    fun aCleanSaveBesideAHeldSaveSpeaksNoFixedLine() = runTest {
+    fun aCleanSaveBesideAHeldSaveIsReadBackAndTheModelStillAsksAboutTheHeldOne() = runTest {
         val lastWeek = OdometerReading(Miles(41_200), now - 7.days, OdometerSource.Told)
         val held = saveOdometer.copy(arguments = mapOf("odometer_miles" to "92000"))
         val clean = ModelEvent.ToolCall("save_car_details", mapOf("engine_liters" to "2.0"))
@@ -188,6 +191,7 @@ class FixedSaveConfirmationTest {
         val calling = launch { parts.call.run() }
         parts.typed("92,000, and it's a 2.0 litre.")
         calling.cancel()
-        assertEquals("Did you say 92,000 miles?", parts.ottoLines().last())
+        val reply = parts.ottoLines().last()
+        assertTrue("engine, 2.0 litre" in reply.lines().first() && reply.endsWith("Did you say 92,000 miles?"), reply)
     }
 }
