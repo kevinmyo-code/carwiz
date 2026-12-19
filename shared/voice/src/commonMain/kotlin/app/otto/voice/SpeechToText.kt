@@ -5,6 +5,8 @@ import kotlinx.coroutines.flow.Flow
 interface SpeechToText {
     val heardSoFar: Flow<String>
 
+    fun listenFor(words: () -> ExpectedWords) {}
+
     suspend fun warmUp()
 
     suspend fun awaitSetUp()

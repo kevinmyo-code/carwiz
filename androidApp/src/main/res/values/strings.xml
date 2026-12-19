@@ -305,7 +305,7 @@
     <string name="appearance">Appearance</string>
     <string name="settings_calls">Calls</string>
     <string name="help_improve">Help improve Otto</string>
-    <string name="help_improve_about">Let Otto learn from your call transcripts. Otto keeps no audio.</string>
+    <string name="help_improve_about">Your call transcripts, with your car and what Otto read from it, help test and improve Otto. Otto keeps no audio.</string>
     <string name="settings_data">Your data</string>
     <string name="remember_calls">Remember between calls</string>
     <string name="remember_calls_about">Otto keeps short notes from your calls on this phone and uses them in your next calls.</string>

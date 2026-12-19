@@ -31,11 +31,12 @@ class OttoCallParts(
     val textToSpeech = FakeTextToSpeech(clock, silent = silent)
     val model = FakeLanguageModel(clock, rounds, firstTokenMs = firstTokenMs, nextTokenMs = nextTokenMs, failingRounds = failingRounds)
     val log = mutableListOf<String>()
+    val speechToText = FakeSpeechToText(clock)
     val call = OttoCall(
         first,
         CallAudio(microphone, speaker, routing, holds, bluetooth, refusals),
         VoiceVendors(
-            speechToText = FakeSpeechToText(clock),
+            speechToText = speechToText,
             model = model,
             textToSpeech = textToSpeech,
             voiceActivity = ScriptedVoice(),
