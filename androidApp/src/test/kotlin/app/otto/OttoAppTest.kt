@@ -4,9 +4,11 @@ import android.Manifest
 import android.content.Intent
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToNode
 import androidx.core.graphics.Insets
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
@@ -205,7 +207,8 @@ class OttoAppTest {
         runBlocking { app.garage.update { it.add(CarId("gti"), "GTI") } }
         val activity = launch()
         compose.onNodeWithContentDescription("Open GTI").performClick()
-        compose.onNode(hasText(SCAN) and hasClickAction()).performScrollTo().performClick()
+        compose.onNode(hasScrollAction()).performScrollToNode(hasText(SCAN) and hasClickAction())
+        compose.onNode(hasText(SCAN) and hasClickAction()).performClick()
         val asked = shadowOf(activity.get()).lastRequestedPermission?.requestedPermissions?.toList().orEmpty()
         assertTrue(asked.containsAll(bluetoothPermissions()), "asked for $asked")
         assertEquals(ScanState.Idle, app.carWatch.scanning.state.value)
