@@ -1,8 +1,6 @@
 package app.otto.voice
 
-import kotlin.math.abs
-import kotlin.math.pow
-import kotlin.math.roundToLong
+import app.otto.model.rounded
 import kotlin.time.ComparableTimeMark
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
@@ -79,12 +77,4 @@ internal object LiveReport {
     private fun LiveSeries.amount(value: Double): String = "${value.rounded(decimals, signed)} $unit"
 
     private fun ago(at: ComparableTimeMark, now: ComparableTimeMark): String = "${(now - at).inWholeSeconds} s ago"
-}
-
-internal fun Double.rounded(decimals: Int, signed: Boolean = false): String {
-    val scaled = (this * 10.0.pow(decimals)).roundToLong()
-    val sign = if (scaled < 0) "-" else if (signed && scaled > 0) "+" else ""
-    val digits = abs(scaled).toString().padStart(decimals + 1, '0')
-    if (decimals == 0) return "$sign$digits"
-    return "$sign${digits.dropLast(decimals)}.${digits.takeLast(decimals)}"
 }
