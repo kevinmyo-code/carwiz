@@ -32,9 +32,12 @@ import androidx.compose.ui.semantics.Role
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.otto.R
 import app.otto.garage.DriveDay
+import app.otto.garage.DriveFigure
 import app.otto.garage.DriveHistory
 import app.otto.garage.DriveHistoryPage
 import app.otto.garage.RecordedDrive
+import app.otto.garage.driveFigure
+import app.otto.garage.readingName
 import app.otto.model.Units
 import app.otto.obd.LivePid
 import app.otto.theme.OttoSize
