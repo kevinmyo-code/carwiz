@@ -73,6 +73,7 @@ Amber shows on these items only.
 - The Due and Overdue chips, with their due lines.
 - The segments of an overdue item.
 - The maintenance summary when something is due or overdue.
+- The code block of the Freeze frame screen when the code is Stored or Permanent, and a freeze frame value outside its normal range, with its dot and its High or Low word.
 
 Amber never shows on these.
 
@@ -861,6 +862,18 @@ The Car screen's Maintenance block lists a due row for each item that has a log 
 | `service_chip_overdue`, `service_chip_due` | "Overdue", "Due" |
 
 On a call, the facts gain one line, "- Service due:", with each overdue or due item, and Otto tells the user once, after the user's own question. With nothing overdue or due, the line is left out.
+
+#### Freeze frame screen
+
+Tapping a code on the Car screen opens its Freeze frame screen, on both apps. Back returns to the Car screen. The prototype is screen C of the live data protos, without its "over 3 weeks" chart, which comes later.
+
+- The top bar holds only the back button. The screen title is "Freeze frame" with the line "What the car saw when the code set".
+- The code block is a status block. It is `alert` with `onAlert` content when the code is Stored or Permanent, else `card`. It holds the code at 40 sp on a 44 sp line, the code's chips at the right, the meaning in `strong`, and a `body` line that says whether the engine was idling or driving and when the scan read the frame. The car does not say when the code set, so the line names the scan, such as "Idling when the code set. Read by the scan on Dec 18, 2026, 4:22 AM." On the alert fill a Stored or Permanent chip swaps its colours, `onAlert` with `alert` text.
+- The block "At that moment" lists each value of the frame, fuel trims, coolant, engine speed, engine load, and mass air flow first. Each row has the name in `heading`, the figure in `subtitle` and the unit in `small` `muted` at the right, and a bar under them. A `small` `muted` line under the head says which normal range is shaded, for an idling engine, while driving, or whether idling or driving.
+- The bar is an 8 dp `segmentOff` pill with the normal range shaded in `muted` at 45%, and a 16 dp dot with a 3 dp `card` ring. A value outside its range has a `fault` dot, a `fault` figure, and the word High or Low in `label` `fault` after its name. A value with no range has a dot and no shading. A value the car could not read says "Not read" and has no bar.
+- A code with no saved frame shows one line in a block: "The car saved no freeze frame for this code." When the newest scan did not read a frame, it says "No scan has read a freeze frame for this code yet."
+
+The scales and normal ranges sit in one table, `shared/garage` `FrameRanges.kt`. They are a proposal for Kevin. The vehicle speed says whether the engine was idling or driving, and the engine speed decides when the speed was not read, idling below 1,100 rpm. With neither read, only ranges that hold for both are shaded.
 
 ## 5. Contrast and theme
 

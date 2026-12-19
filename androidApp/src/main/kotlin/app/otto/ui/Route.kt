@@ -2,6 +2,7 @@ package app.otto.ui
 
 import androidx.compose.runtime.saveable.Saver
 import app.otto.model.CarId
+import app.otto.obd.DtcCode
 import kotlin.time.Instant
 
 sealed interface Route {
@@ -20,6 +21,10 @@ sealed interface Route {
     }
 
     data class DriveHistory(val car: CarId) : Route {
+        override val back: Route = Car(car)
+    }
+
+    data class FreezeFrame(val car: CarId, val code: DtcCode) : Route {
         override val back: Route = Car(car)
     }
 
@@ -51,6 +56,7 @@ sealed interface Route {
         private const val CAR = "car:"
         private const val TRANSCRIPT = "transcript:"
         private const val DRIVE_HISTORY = "drive-history:"
+        private const val FRAME = "frame:"
         private val savedNames: Map<String, Route> = mapOf("home" to Home, "garage" to Garage, "add-car" to AddCar, "adapter" to Adapter, "settings" to Settings, "memory" to Memory, "past-calls" to PastCalls)
 
         val Saver: Saver<Route, String> = Saver(
@@ -59,6 +65,7 @@ sealed interface Route {
                     is Car -> CAR + route.id.value
                     is Transcript -> TRANSCRIPT + route.started.toEpochMilliseconds()
                     is DriveHistory -> DRIVE_HISTORY + route.car.value
+                    is FreezeFrame -> FRAME + route.code.value + ":" + route.car.value
                     else -> savedNames.entries.first { it.value == route }.key
                 }
             },
@@ -67,9 +74,15 @@ sealed interface Route {
                     saved.startsWith(CAR) -> Car(CarId(saved.removePrefix(CAR)))
                     saved.startsWith(DRIVE_HISTORY) -> DriveHistory(CarId(saved.removePrefix(DRIVE_HISTORY)))
                     saved.startsWith(TRANSCRIPT) -> Transcript(Instant.fromEpochMilliseconds(saved.removePrefix(TRANSCRIPT).toLong()))
+                    saved.startsWith(FRAME) -> frameRoute(saved.removePrefix(FRAME))
                     else -> savedNames.getValue(saved)
                 }
             },
         )
+
+        private fun frameRoute(saved: String): FreezeFrame {
+            val (code, car) = saved.split(":", limit = 2)
+            return FreezeFrame(CarId(car), checkNotNull(DtcCode.parse(code)) { "no trouble code in $saved" })
+        }
     }
 }

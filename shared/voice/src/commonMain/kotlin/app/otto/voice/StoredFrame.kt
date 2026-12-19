@@ -15,6 +15,8 @@ internal fun FrameValue.amount(value: Double): String = "${value.rounded(decimal
 
 val FrameValue.readAmount: String? get() = (measured as? Measured.Value)?.let { amount(it.value) }
 
+val FrameValue.readFigure: String? get() = (measured as? Measured.Value)?.value?.rounded(decimals, signed)
+
 sealed interface StoredFrame {
     data class Unavailable(val reason: String) : StoredFrame
 
