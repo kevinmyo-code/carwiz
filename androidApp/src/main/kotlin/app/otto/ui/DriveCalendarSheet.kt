@@ -23,6 +23,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -39,7 +40,6 @@ import java.time.DayOfWeek as JavaDayOfWeek
 import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
 import java.time.temporal.WeekFields
-import java.util.Locale
 import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.YearMonth
@@ -53,7 +53,8 @@ private const val HALF_TURN = 180f
 @Composable
 fun DriveCalendarSheet(days: Set<LocalDate>, picked: LocalDate, today: LocalDate, onPick: (LocalDate) -> Unit, onDismiss: () -> Unit) {
     var month by remember(picked) { mutableStateOf(picked.yearMonth) }
-    val firstDay = remember { DayOfWeek(WeekFields.of(Locale.getDefault()).firstDayOfWeek.value) }
+    val locale = LocalConfiguration.current.locales[0]
+    val firstDay = remember(locale) { DayOfWeek(WeekFields.of(locale).firstDayOfWeek.value) }
     val calendar = DriveCalendar.of(month, days, today, firstDay)
     Sheet(
         title = stringResource(R.string.drive_history_pick_day),
@@ -70,7 +71,7 @@ fun DriveCalendarSheet(days: Set<LocalDate>, picked: LocalDate, today: LocalDate
 
 @Composable
 private fun MonthBar(calendar: DriveCalendar, onMonth: (YearMonth) -> Unit) {
-    val locale = Locale.getDefault()
+    val locale = LocalConfiguration.current.locales[0]
     val name = DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(locale, "MMMMyyyy"), locale).format(calendar.month.firstDay.toJavaLocalDate())
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         IconButton(onClick = { calendar.earlier?.let(onMonth) }, enabled = calendar.earlier != null) {
@@ -92,7 +93,7 @@ private fun WeekdayRow(firstDay: DayOfWeek) {
         repeat(DAYS_IN_WEEK) { offset ->
             val day = JavaDayOfWeek.of(firstDay.isoDayNumber).plus(offset.toLong())
             Text(
-                day.getDisplayName(TextStyle.SHORT, Locale.getDefault()),
+                day.getDisplayName(TextStyle.SHORT, LocalConfiguration.current.locales[0]),
                 Modifier.weight(1f),
                 style = OttoTheme.type.small,
                 color = OttoTheme.colors.muted,
