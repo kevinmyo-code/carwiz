@@ -11,16 +11,20 @@ import app.otto.voice.FrameValue
 import app.otto.voice.Measured
 import app.otto.voice.StoredFrame
 
-fun storedFrame(read: CallRead<FreezeFrame>, units: Units): StoredFrame = read.answered(StoredFrame::Unavailable) { frame ->
+fun storedFrame(read: CallRead<FreezeFrame>, units: Units, make: String?): StoredFrame = read.answered(StoredFrame::Unavailable) { frame ->
     when (frame) {
         FreezeFrame.NoneStored -> StoredFrame.NoneStored
-        is FreezeFrame.Stored -> storedFrame(frame, units)
+        is FreezeFrame.Stored -> storedFrame(frame, units, make)
     }
 }
 
-fun storedFrame(frame: FreezeFrame.Stored, units: Units) = StoredFrame.Frame(
+fun storedFrame(frame: FreezeFrame.Stored, units: Units, make: String?) = StoredFrame.Frame(
     code = frame.code.value,
-    meaning = (CodeMeanings.of(frame.code, null) as? CodeMeaning.Known)?.text,
+    meaning = when (val meaning = CodeMeanings.of(frame.code, make)) {
+        is CodeMeaning.Known -> meaning.text
+        is CodeMeaning.MakerKnown -> makerListed(meaning)
+        is CodeMeaning.MakerSpecific, CodeMeaning.Unknown -> null
+    },
     values = frame.values.entries.sortedBy { it.key.saidOrder }.map { (pid, reading) -> frameValue(frame, pid, reading, units) },
     notInFrame = LivePid.entries.filter { it !in frame.values }.map { it.labelIn(frame.oxygenSensors) },
 )
