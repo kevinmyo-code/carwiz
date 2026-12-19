@@ -10,7 +10,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -21,6 +20,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.PreviewLightDark
+import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.otto.R
 import app.otto.garage.BoardStatus
@@ -39,9 +39,9 @@ fun LiveDataRoute(viewModel: GarageViewModel, units: Units, onBack: () -> Unit, 
     val board by remember(viewModel, units) { viewModel.liveBoard(units) }.collectAsStateWithLifecycle(LiveBoard.Starting)
     var frozen by remember { mutableStateOf<LiveBoard?>(null) }
     var focus by rememberSaveable { mutableStateOf<LivePid?>(null) }
-    DisposableEffect(viewModel) {
+    LifecycleStartEffect(viewModel) {
         viewModel.showLive(true)
-        onDispose { viewModel.showLive(false) }
+        onStopOrDispose { viewModel.showLive(false) }
     }
     LiveDataScreen(
         board = frozen ?: board,

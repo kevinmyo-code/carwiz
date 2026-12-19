@@ -567,7 +567,7 @@ The adapter key on Home says how the link goes in one glance. Its lamp is the 10
 
 ### Live data
 
-Kevin asked on 2026-12-19 for live data screens like those of LEGION's head unit. This screen is the first of three prototypes. Drive history and the freeze frame screen are not built. Live data opens from the Car screen without a call. While it is shown, the app reads the car's live values once a second, as a call does, and keeps the last 5 minutes. `CarWatch.showLive` switches the live recorder on, and `LiveBoard` in `shared/garage` turns the recorder's window into what both apps draw. A call that starts or ends while the screen is open keeps the same window.
+Kevin asked on 2026-12-19 for live data screens like those of LEGION's head unit. This screen is the first of three prototypes. Drive history and the freeze frame screen are not built. Live data opens from the Car screen without a call. While it is on screen and the app is in front, the app reads the car's live values once a second, as a call does, and keeps the last 5 minutes. Leaving the screen or the app ends the window, unless a call is up. `CarWatch.showLive` switches the live recorder on, and `LiveBoard` in `shared/garage` turns the recorder's window into what both apps draw. A call that starts or ends while the screen is open keeps the same window.
 
 Live data shows these, top to bottom.
 

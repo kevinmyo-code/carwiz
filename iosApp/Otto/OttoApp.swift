@@ -72,6 +72,7 @@ struct RootView: View {
     @State private var callChatOpen = false
     @AppStorage(Appearance.storageKey) private var appearanceKey = Appearance.light.rawValue
     @Environment(\.colorScheme) private var scheme
+    @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
         ZStack(alignment: .bottom) {
@@ -226,6 +227,13 @@ struct RootView: View {
             )
             .onAppear(perform: live.show)
             .onDisappear(perform: live.leave)
+            .onChange(of: scenePhase) { _, phase in
+                if phase == .background {
+                    live.leave()
+                } else {
+                    live.show()
+                }
+            }
         case .addCar:
             AddCarScreen(
                 distanceSymbol: garage.distanceSymbol,
