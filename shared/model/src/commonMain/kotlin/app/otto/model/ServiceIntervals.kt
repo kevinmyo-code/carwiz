@@ -1,7 +1,4 @@
-package app.otto.garage
-
-import app.otto.model.Miles
-import app.otto.model.ServiceItem
+package app.otto.model
 
 @ConsistentCopyVisibility
 data class ServiceInterval private constructor(val miles: Miles?, val months: Int?) {

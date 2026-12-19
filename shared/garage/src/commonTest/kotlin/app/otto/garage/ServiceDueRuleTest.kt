@@ -9,6 +9,7 @@ import app.otto.model.OdometerReadings
 import app.otto.model.OdometerSource
 import app.otto.model.ServiceDue
 import app.otto.model.ServiceEntry
+import app.otto.model.ServiceInterval
 import app.otto.model.ServiceItem
 import app.otto.model.ServiceWork
 import kotlin.test.Test
