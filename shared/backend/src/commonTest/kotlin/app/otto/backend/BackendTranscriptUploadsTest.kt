@@ -81,6 +81,28 @@ class BackendTranscriptUploadsTest {
     }
 
     @Test
+    fun aServerThatRefusesTheCarAndToolAnswersGetsTheCallWithoutThem() = runTest {
+        http.answer(400)
+        http.answer(201)
+        val withCar = call.copy(
+            startCar = CallStartCar(2019, "Volkswagen", "GTI", 2.0, Fuel.Gasoline, listOf("P0420")),
+            toolAnswers = listOf(AnsweredTool(3.seconds, "read_freeze_frame", "rpm 2100")),
+        )
+        assertEquals(ServerAnswer.Done, uploads.upload(withCar))
+        val (first, second) = http.sent.map { Json.parseToJsonElement(checkNotNull(it.json)).jsonObject }
+        assertTrue("car" in first && "tool_answers" in first)
+        assertEquals(first.keys - setOf("car", "tool_answers"), second.keys)
+    }
+
+    @Test
+    fun aCallRefusedWithoutTheCarToo() = runTest {
+        http.answer(400)
+        http.answer(400)
+        assertEquals(ServerAnswer.Refused("http_400"), uploads.upload(call))
+        assertEquals(2, http.sent.size)
+    }
+
+    @Test
     fun aCarWithNoScanSendsNoCodesRatherThanAnEmptyList() = runTest {
         http.answer(201)
         uploads.upload(call.copy(startCar = CallStartCar(null, "Mazda", "Miata", null, null, null)))
@@ -105,6 +127,7 @@ class BackendTranscriptUploadsTest {
         ).forEach { (code, expected) ->
             store.token = "install-token"
             http.answer(code)
+            if (expected is ServerAnswer.Refused) http.answer(code)
             assertEquals(expected, uploads.upload(call), "$code")
         }
         http.unreachable = true

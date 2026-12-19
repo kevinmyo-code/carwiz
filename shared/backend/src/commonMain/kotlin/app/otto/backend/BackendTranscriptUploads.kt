@@ -36,7 +36,12 @@ class BackendTranscriptUploads(
     private val transcripts = "${backend.trimEnd('/')}/call_transcripts"
 
     override suspend fun upload(call: PastCall): ServerAnswer {
-        val request = HttpRequest(HttpMethod.Post, transcripts, json = body(call).toString(), answer = AnswerUse.StatusOnly)
+        val full = posted(body(call))
+        return if (full is ServerAnswer.Refused) posted(withoutCar(call)) else full
+    }
+
+    private suspend fun posted(body: JsonObject): ServerAnswer {
+        val request = HttpRequest(HttpMethod.Post, transcripts, json = body.toString(), answer = AnswerUse.StatusOnly)
         val bounded = suspend { withTimeoutOrNull(uploadTimeout) { withInstall.send(request) } ?: throw TransportException("no answer in $uploadTimeout", null) }
         return answered(bounded) { status ->
             when (status) {
@@ -72,7 +77,7 @@ class BackendTranscriptUploads(
         return read(answer.status)
     }
 
-    private fun body(call: PastCall): JsonObject = buildJsonObject {
+    private fun withoutCar(call: PastCall): JsonObject = buildJsonObject {
         put("call_id", callId(call.started))
         put("started_at", call.started.toString())
         put("length_ms", call.length.inWholeMilliseconds)
@@ -81,9 +86,12 @@ class BackendTranscriptUploads(
         put("tools", buildJsonArray { call.tools.forEach { add(it) } })
         put("turns", buildJsonArray { call.lines.forEach { add(turn(it)) } })
         put("log", buildJsonArray { call.log.forEach { add(logged(it)) } })
+    }
+
+    private fun body(call: PastCall): JsonObject = JsonObject(withoutCar(call) + buildJsonObject {
         put("car", call.startCar?.let(::car) ?: JsonNull)
         put("tool_answers", buildJsonArray { call.toolAnswers.forEach { add(answered(it)) } })
-    }
+    })
 
     private fun car(car: CallStartCar): JsonObject = buildJsonObject {
         put("year", car.year)
