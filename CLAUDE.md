@@ -46,7 +46,7 @@ Follow [the team workflow](docs/proposals/team-workflow.md), which is decided. T
 | `docs/` | Product, planning, and runbook docs. `design/switchboard.md` is the UI spec. Kevin picked the Switchboard style on 2026-12-18. |
 | `.claude/skills/`, `.claude/agents/`, `.claude/docs/` | Vendored skills and agents, the pstack guide, and the Claude Code adapter. `.claude/skills/ATTRIBUTION.md` lists the sources. |
 | `.claude/rules/` | Rules that load in every session. |
-| `tools/` | The repository check and its self-tests, the hook script, the fixed clip renderer, the model gates, the call simulations, and the vendoring scripts. The gates and the simulations each have a readme, [gates](tools/gates/README.md) and [simulations](tools/sims/README.md). |
+| `tools/` | The repository check and its self-tests, the hook script, the fixed clip renderer, the model gates, the call simulations, the simulated car for filming, and the vendoring scripts. The gates, the simulations, and the filming car each have a readme, [gates](tools/gates/README.md), [simulations](tools/sims/README.md), and [filming](tools/promo/README.md). |
 | `scripts/setup-android-sdk.sh` | Installs the Android SDK in a cloud session. |
 | `.github/workflows/` | CI, the direct-push flag, the backend deploy ([AWS setup](docs/aws-setup.md#deploy-the-backend)), and the Play bundle ([release guide](docs/release.md)). |
 | `androidApp/` | The Android app, in Jetpack Compose. Its application id is `com.kevinmyo.otto`. The Kotlin packages stay under `app.otto`. |
