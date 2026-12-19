@@ -108,7 +108,7 @@ enum GarageShot {
     private static let troubleCodes = CarCodes(
         rows: [
             CarCodes.Row(code: "P0301", kinds: [.stored, .permanent], meaning: "Cylinder 1 Misfire Detected", frame: .saved(misfireFrame)),
-            CarCodes.Row(code: "P1456", kinds: [.pending], meaning: nil, frame: .noneForCode),
+            CarCodes.Row(code: "P1456", kinds: [.pending], meaning: CodesWords.makerSpecificMeaning, frame: .noneForCode),
         ],
         noCodes: false,
         failures: []
