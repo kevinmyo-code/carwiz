@@ -826,6 +826,40 @@ The Car screen's Maintenance block lists a due row for each item that has a log 
 
 On a call, the facts gain one line, "- Service due:", with each overdue or due item, and Otto tells the user once, after the user's own question. With nothing overdue or due, the line is left out.
 
+#### Maintenance, Logbook, and Logbook entry (#486)
+
+Issue #486 builds the Maintenance screen, the Logbook screen, and the Logbook entry screen, with editing and deleting an entry. It leaves out the Odometer sheet, the tick on a checklist row and the Log sheet, receipt photos, the Service intervals screen, and Share logbook, so none of these screens shows a control for them. The words below are proposals that Kevin has not signed off.
+
+The Car screen's Maintenance block lists up to three due rows, most urgent first, then the list row "Maintenance and logbook". The list row's second line is the odometer with where it came from, such as "93,342 mi, from the car" or "93,342 mi, you told Otto", or "Odometer not known yet". With no entry the block opens with the `maintenance_empty` line. The "Add a logbook entry" button moves to the Maintenance and Logbook screens.
+
+**Maintenance** shows these, top to bottom.
+
+- The title "Maintenance" in `title`, with the car's name under it in `small` and `muted`.
+- The status block with no icon and no stats. The word is "N overdue, N due", with a zero part left out, or "Nothing due", or "No records yet" when no listed item has an entry. The `body` line is "Next:" with the most urgent logged item and its due line, such as "Next: Oil change. Due in about 400 mi or 5 months". It is left out with no records. The block is `alert` when an item is overdue or due, else `card`.
+- An Odometer block. The reading in `title`, and under it in `small` and `muted` "From the car" or "You told Otto", with the date. With no reading the block holds the line "Not known yet. Otto reads it at the next scan, or tell Otto on a call."
+- An "Upcoming service" block with a due row for every service item. An item with no entry has the due line "No record yet" in `muted` and no chip. Under the rows sits the tonal "Add a logbook entry".
+- A block with the list row "Logbook", its second line "N entries" or "No entries yet".
+
+**Logbook** shows these.
+
+- The title "Logbook", with the car's name.
+- The line "N entries, newest first", or "1 entry", in `small` and `muted`, and the tonal "Add a logbook entry".
+- A block with a row for each entry and each code clear, newest first, as the log rows of #154. An entry's row has a chevron and opens Logbook entry. A code clear's row has no chevron and opens nothing.
+- With no rows, the line "No entries yet. Add one here, or tell Otto on a call when a service is done."
+
+**Logbook entry** shows these.
+
+- The title is what was done, with the car's name.
+- Two tiles, Date and Mileage, with the values in `subtitle`. With no mileage, the Mileage tile is left out.
+- The line "Added on a call" or "Added by you" in `small` and `muted`.
+- The tonal buttons "Edit entry" and "Delete entry".
+
+Edit entry opens the entry sheet with the label "Logbook", the title "Edit entry", the fields filled in, and the solid "Save changes". A field the user leaves alone keeps its value, so an entry from a call keeps its item, its rough date, and its exact miles. Saving shows the toast "Entry saved".
+
+Delete entry opens a sheet with the label "Logbook", the title "Delete this entry?", the line "Otto stops counting it when it works out what is due.", and the buttons "Keep it" and the solid "Delete". Delete returns to Logbook and shows the toast "Entry deleted".
+
+Back goes from Logbook entry to Logbook, from Logbook to Maintenance, and from Maintenance to Car.
+
 ## 5. Contrast and theme
 
 ### Contrast
