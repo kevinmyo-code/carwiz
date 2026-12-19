@@ -198,11 +198,11 @@ To cut off every phone at once, disable the minter's key with `gcloud iam servic
 
 Every call needs this section. Without the two Bedrock secrets, `POST /voice_tokens` leaves out the Bedrock key, and every call fails at its warm-up.
 
-`infra/direct-voice.yaml` makes the IAM user `otto-voice-keys` with the least-privilege policy, its access key, kept in Secrets Manager as `otto/voice-keys`, and the budget `otto-bedrock-monthly`, $10 a month with email alerts at 50%, 80%, and 100%. The key that the backend makes carries this user's permissions, so a phone can call Claude Haiku 4.5 and nothing else. The secret costs about $0.40 a month.
+`infra/direct-voice.yaml` makes the IAM user `otto-voice-keys` with the least-privilege policy, its access key, kept in Secrets Manager as `otto/voice-keys`, and the budget `otto-bedrock-monthly`, $10 a month with email alerts at 50%, 80%, and 100%. The key that the backend makes carries this user's permissions, so a phone can call Claude Haiku 4.5 and nothing else. The template also makes a second IAM user, `otto-consult`, whose access key is kept as `otto/consult-key`. It may call only Claude Opus 5.5, and only the backend holds it, to sign its own [consult](../backend/README.md#consults) requests. So a phone's key cannot call Opus around the backend's cap of 3 consults a day. Each secret costs about $0.40 a month.
 
 The backend's key needs no change for Haiku. `BedrockShortTermKey` signs a call to the `bedrock` service, the way `aws-bedrock-token-generator` does, so the same key works on `bedrock-runtime` and on `bedrock-mantle`. The IAM policy decides what it may call.
 
-1. In the Bedrock console, switch to **US East (Ohio)**, `us-east-2`. Open the model catalog and check that **Claude Haiku 4.5** is available. The account must have run an Anthropic model once, which Kevin's laptop did on 2026-12-18.
+1. In the Bedrock console, switch to **US East (Ohio)**, `us-east-2`. Open the model catalog and check that **Claude Haiku 4.5** and **Claude Opus 5.5** are available. The account must have run an Anthropic model once, which Kevin's laptop did on 2026-12-18.
 2. Deploy the template from the laptop. Use the email that should get the budget alerts, then open the confirmation link that AWS sends to it.
 
 	```sh
@@ -212,12 +212,15 @@ The backend's key needs no change for Haiku. `BedrockShortTermKey` signs a call 
 	  --parameter-overrides AlertEmail=<your email>
 	```
 
-3. Copy the access key into GitHub secrets. The values go from AWS to GitHub through a pipe and are never shown.
+3. Copy both access keys into GitHub secrets. The values go from AWS to GitHub through a pipe and are never shown.
 
 	```sh
 	secret=$(aws secretsmanager get-secret-value --profile carwiz --region us-east-2 --secret-id otto/voice-keys --query SecretString --output text)
 	echo "$secret" | jq -r .BEDROCK_TOKEN_ACCESS_KEY_ID | gh secret set BEDROCK_TOKEN_ACCESS_KEY_ID --repo kevinmyo-code/carwiz
 	echo "$secret" | jq -r .BEDROCK_TOKEN_SECRET_ACCESS_KEY | gh secret set BEDROCK_TOKEN_SECRET_ACCESS_KEY --repo kevinmyo-code/carwiz
+	secret=$(aws secretsmanager get-secret-value --profile carwiz --region us-east-2 --secret-id otto/consult-key --query SecretString --output text)
+	echo "$secret" | jq -r .BEDROCK_CONSULT_ACCESS_KEY_ID | gh secret set BEDROCK_CONSULT_ACCESS_KEY_ID --repo kevinmyo-code/carwiz
+	echo "$secret" | jq -r .BEDROCK_CONSULT_SECRET_ACCESS_KEY | gh secret set BEDROCK_CONSULT_SECRET_ACCESS_KEY --repo kevinmyo-code/carwiz
 	unset secret
 	```
 
@@ -230,7 +233,9 @@ A stack deployed before the switch to Haiku lets the key call only Gemma on `bed
 | `UseShortTermKeys` | `bedrock:CallWithBearerToken` | `*` | `bedrock:bearerTokenType` equals `SHORT_TERM` |
 | `RunHaiku` | `bedrock:InvokeModel`, `bedrock:InvokeModelWithResponseStream` | `arn:aws:bedrock:us-east-2:<account>:inference-profile/us.anthropic.claude-haiku-4-5-20251001-v1:0` and `arn:aws:bedrock:*::foundation-model/anthropic.claude-haiku-4-5-20251001-v1:0` | None |
 
-The foundation model ARN names every region, because the `us.` profile sends a request to `us-east-1`, `us-east-2`, or `us-west-2`.
+A stack from before consults moved to Opus has no `otto-consult` user. Calls still run, but the backend answers every consult with `503` until the stack is updated and the `BEDROCK_CONSULT_ACCESS_KEY_ID` and `BEDROCK_CONSULT_SECRET_ACCESS_KEY` GitHub secrets hold the values from `otto/consult-key`. The user's policy `otto-consult-opus` has one statement, `RunOpusConsult`, which allows `bedrock:InvokeModel` on `arn:aws:bedrock:us-east-2:<account>:inference-profile/us.anthropic.claude-opus-5-5` and `arn:aws:bedrock:*::foundation-model/anthropic.claude-opus-5-5`.
+
+Each foundation model ARN names every region, because the `us.` profile sends a request to `us-east-1`, `us-east-2`, or `us-west-2`.
 
 To update the stack in the console:
 
