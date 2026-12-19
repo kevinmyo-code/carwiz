@@ -1,6 +1,7 @@
 package app.otto.ios
 
 import app.otto.cartools.BluetoothRequest
+import app.otto.cartools.FrameLookup
 import app.otto.cartools.GarageAdapterSetup
 import app.otto.cartools.GarageCarChoice
 import app.otto.cartools.GarageCarTools
@@ -13,9 +14,12 @@ import app.otto.cartools.GaragePortLocations
 import app.otto.cartools.adapterSeen
 import app.otto.cartools.callCar
 import app.otto.cartools.carSnapshot
+import app.otto.cartools.frameFor
 import app.otto.cartools.guestCall
 import app.otto.garage.CarForm
 import app.otto.garage.CarWatch
+import app.otto.garage.DRIVE_FOLDER
+import app.otto.garage.DriveBook
 import app.otto.garage.Garage
 import app.otto.garage.GarageStore
 import app.otto.garage.LogbookForm
@@ -30,11 +34,13 @@ import app.otto.garage.addByHand
 import app.otto.garage.checkedPorts
 import app.otto.garage.logService
 import app.otto.garage.read
+import app.otto.garage.trend
 import app.otto.garage.wrong
 import app.otto.model.CarId
 import app.otto.model.Fuel
 import app.otto.model.Units
 import app.otto.obd.DebugLog
+import app.otto.obd.DtcCode
 import app.otto.obd.LogTopic
 import app.otto.voice.CallCar
 import app.otto.voice.CarChoice
@@ -82,6 +88,7 @@ class PhoneGarage internal constructor(
     private var scanWork: Job? = null
     private val folder = PhoneFolder.backedUp(GARAGE)
     private val photos = CarPhotos(folder)
+    private val drives = DriveBook(PhoneDriveFolder(PhoneFolder.unbackedUp(DRIVE_FOLDER)), log)
     private val saved = SavedGarage(GarageStore(FoundationTextFile(folder, "garage.json"), FoundationUnreadableCopy(folder, UNREADABLE), log), log)
     internal val radio = CoreBluetoothRadio(log)
     private val watch = CarWatch(
@@ -96,6 +103,7 @@ class PhoneGarage internal constructor(
         TimeSource.Monotonic,
         ::newCarId,
         decoder,
+        drives,
         log,
     )
     internal val bluetooth = BluetoothRequest()
@@ -180,6 +188,7 @@ class PhoneGarage internal constructor(
             saved.update { it.delete(car.id) }
             if (!forgetCar(car.id)) notesNotCleared.value = ++forgetsFailed
             withContext(Dispatchers.IO) { removePhotoOfDeleted(car.id) }
+            drives.forget(car.id)
         }
     }
 
@@ -190,6 +199,19 @@ class PhoneGarage internal constructor(
 
     @Throws(IllegalStateException::class)
     fun removePhoto(car: GarageCarView) = photos.remove(car.id)
+
+    internal fun openDriveHistory(car: GarageCarView, scope: CoroutineScope, onChange: (DriveHistoryPageView) -> Unit): OpenDriveHistory =
+        OpenDriveHistory(drives, car.id, units, scope, onChange)
+
+    internal fun frameTrend(car: GarageCarView, code: String, scope: CoroutineScope, onLoaded: (FrameTrendView) -> Unit): CallWatch = CallWatch(
+        scope.launch {
+            val saved = saved.garage.value?.car(car.id) ?: return@launch
+            val dtc = DtcCode.parse(code) ?: return@launch
+            val reading = (saved.frameFor(dtc, units) as? FrameLookup.Saved)?.sheet?.trendReading ?: return@launch
+            val zone = TimeZone.currentSystemDefault()
+            drives.trend(saved, dtc, reading, Clock.System.todayIn(zone), zone)?.let { onLoaded(frameTrendView(it)) }
+        },
+    )
 
     fun notesNoticeGone(shown: Long) {
         notesNotCleared.compareAndSet(shown, null)

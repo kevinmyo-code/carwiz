@@ -159,6 +159,8 @@ class Scanning(
         log("the call moved to a guest car, so the link reads a guest car")
     }
 
+    internal fun linkedOwnCar(): CarId? = linked.own
+
     internal suspend fun callOnOwnCar(): LinkedCar = turn.withLock {
         linked.also { if (it == LinkedCar.Guest) linked = LinkedCar.Unknown }
     }

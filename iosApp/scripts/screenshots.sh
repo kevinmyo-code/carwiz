@@ -27,7 +27,7 @@ xcrun simctl bootstatus "$device" -b
 xcrun simctl install "$device" "$app"
 for look in dark light; do
   xcrun simctl ui "$device" appearance "$look"
-  for screen in home homecar homeclear homenone homewaiting car carnew freezeframe freezeframenone garage pick reading bluetoothoff notallowed noadapter newcar addcar adapter adapternone adapterlost firstrun call gauge chat voice-chat settings memory forgotten past-calls transcript delete-call; do
+  for screen in home homecar homeclear homenone homewaiting car carnew freezeframe freezeframetrend freezeframenone garage pick reading bluetoothoff notallowed noadapter newcar addcar adapter adapternone adapterlost firstrun call gauge chat voice-chat settings memory forgotten past-calls transcript delete-call drive-history drive-history-calendar drive-history-empty; do
     xcrun simctl launch --terminate-running-process "$device" com.kevinmyo.otto -OttoScreen "$screen"
     sleep 4
     xcrun simctl io "$device" screenshot "$out/$screen-$look.png"

@@ -1,5 +1,6 @@
 package app.otto.privacy
 
+import app.otto.garage.DriveBook
 import app.otto.garage.SavedGarage
 import app.otto.garage.SavedHold
 import app.otto.log.AndroidDebugLog
@@ -25,6 +26,7 @@ class SavedPhoneData(
     private val sharedLog: File,
     private val cameraPhoto: File,
     private val carPhotos: CarPhotoFolder,
+    private val drives: DriveBook,
 ) : PhoneData {
     private val steps: List<Pair<String, suspend () -> Unit>> = listOf(
         "adapter link" to { letGo() },
@@ -36,6 +38,7 @@ class SavedPhoneData(
         "shared debug log" to { deleteIfThere(sharedLog) },
         "camera photo" to { deleteIfThere(cameraPhoto) },
         "car photos" to { carPhotos.removeAll() },
+        "drives" to { drives.forgetAll() },
         "debug log" to { log.clear() },
     )
 

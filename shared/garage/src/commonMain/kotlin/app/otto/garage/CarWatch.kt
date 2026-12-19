@@ -29,13 +29,14 @@ class CarWatch(
     time: TimeSource.WithComparableMarks,
     newId: () -> CarId,
     decoder: VinDecoder,
+    drives: DriveBook,
     log: DebugLog = DebugLog.Off,
 ) {
     private val link = AdapterLink(radio, time, log, combine(foreground, callUp) { shown, calling -> shown || calling }, inUse(scope, appShown, callUp))
     private val recorder = LiveRecorder(time, log)
-    private val drive = DriveWatch(time, log)
-
     val scanning = Scanning(radio, garage, now, newId, link::scan, link::scanOpenLink, decoder::decode, log)
+
+    private val drive = DriveWatch(time, DriveRecorder(drives, scanning::linkedOwnCar, { garage.load().car(it) != null }, now, log), log)
 
     val guided = GuidedConnect(scope, scanning, link.state, garage, time)
 

@@ -59,6 +59,7 @@ class CarDashboardTest {
                 onRename = { taps += "rename $it" },
                 onLog = { taps += "log ${(it.work as ServiceWork.Described).text} at ${it.mileage?.value}" },
                 onCall = { taps += "call" },
+                onDriveHistory = { taps += "drive history" },
                 onOpenCode = { taps += "open ${it.value}" },
             )
         }
@@ -203,6 +204,14 @@ class CarDashboardTest {
         show(car("Corolla", reads(pending = Reading.NotRead.TimedOut)))
         find("Could not read the pending codes. Scan again.")
         compose.onNodeWithText("No codes.").assertDoesNotExist()
+    }
+
+    @Test
+    fun theDriveHistoryRowOpensTheDriveHistory() {
+        show(car("Corolla", reads()))
+        find("Drive history")
+        compose.onNodeWithText("Drive history").performClick()
+        assertEquals(listOf("drive history"), taps)
     }
 
     @Test

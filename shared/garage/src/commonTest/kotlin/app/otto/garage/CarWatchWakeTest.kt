@@ -31,6 +31,7 @@ class CarWatchWakeTest {
             time = testScheduler.timeSource,
             newId = { CarId("new") },
             decoder = vinNeverDecodes,
+            drives = DriveBook(MemoryDriveFiles()),
         )
         backgroundScope.launch { watch.state.collect { foreground.value = it.activeAdapter != null } }
         return watch

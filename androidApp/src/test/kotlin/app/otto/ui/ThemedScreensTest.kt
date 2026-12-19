@@ -161,6 +161,7 @@ class ThemedScreensTest {
         onRename = {},
         onLog = {},
         onCall = {},
+        onDriveHistory = {},
         onOpenCode = {},
         modifier = Modifier.fillMaxSize().background(OttoTheme.colors.page),
     )

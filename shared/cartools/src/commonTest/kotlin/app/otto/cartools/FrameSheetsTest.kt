@@ -111,6 +111,28 @@ class FrameSheetsTest {
     }
 
     @Test
+    fun theTrendFollowsTheFirstRecordedReadingOutOfItsNormalRange() {
+        val shown = sheet(
+            *idling,
+            LivePid.MassAirFlow to Reading.Read(1.5),
+            LivePid.LongTermFuelTrimBank1 to Reading.Read(2.0),
+            LivePid.CoolantTemperature to Reading.Read(120.0),
+        )
+        assertEquals(LivePid.CoolantTemperature, shown.trendReading)
+    }
+
+    @Test
+    fun withEveryRecordedReadingInRangeTheTrendFollowsTheFirstRecordedOne() {
+        val shown = sheet(*idling, LivePid.MassAirFlow to Reading.Read(1.5), LivePid.EngineSpeed to Reading.Read(780.0), LivePid.CoolantTemperature to Reading.Read(88.0))
+        assertEquals(LivePid.CoolantTemperature, shown.trendReading)
+    }
+
+    @Test
+    fun aFrameWithNoReadingTheDrivesRecordHasNoTrend() {
+        assertNull(sheet(LivePid.EngineSpeed to Reading.Read(780.0), LivePid.EngineLoad to Reading.Read(20.0)).trendReading)
+    }
+
+    @Test
     fun theSheetShowsTheNewestFrameForTheCodeAndWhenAScanFirstReadIt() {
         val older = frame(lean, LivePid.EngineSpeed to Reading.Read(780.0))
         val newer = frame(lean, LivePid.EngineSpeed to Reading.Read(820.0))
