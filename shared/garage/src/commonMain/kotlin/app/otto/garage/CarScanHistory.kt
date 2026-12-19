@@ -55,7 +55,7 @@ private fun CarScan.kindsRead(): Set<CodeKind> = codeReads().filter { it.second 
 
 private fun CarScan.monitorsComplete(): Int? = (readiness as? Reading.Read)?.value?.monitorCount()?.complete
 
-private fun SavedCar.odometerOf(scan: Scan): OdometerReading? =
+internal fun SavedCar.odometerOf(scan: Scan): OdometerReading? =
     scan.odometerFromCar()?.takeIf { it.vin == vin }?.let { carReading(it.odometer, scan.at) }
 
 private fun OdometerReading.newerThan(readings: List<OdometerReading>): Boolean = readings.lastOrNull()?.let { at > it.at } ?: true
