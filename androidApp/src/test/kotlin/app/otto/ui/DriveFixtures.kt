@@ -1,9 +1,11 @@
 package app.otto.ui
 
+import app.otto.garage.ChartPoint
 import app.otto.garage.CodeSet
 import app.otto.garage.DriveDay
 import app.otto.garage.DriveHistory
 import app.otto.garage.DriveSample
+import app.otto.garage.DriveTrend
 import app.otto.garage.RecordedDrive
 import app.otto.model.CarId
 import app.otto.obd.DtcCode
@@ -45,6 +47,15 @@ val threeDrives = DriveDay(
         recordedDrive(17, 45, 27, trimFrom = 9.0),
     ),
     unreadable = 0,
+)
+
+private val trimByDay = listOf(0.30, 0.34, null, 0.31, 0.36, 0.28, null, 0.24, 0.27, 0.74, 0.70, 0.76, null, 0.72, 0.30, 0.26, 0.22, null, 0.25, 0.29, 0.31)
+
+val leanTrend = DriveTrend(
+    LivePid.LongTermFuelTrimBank1,
+    LocalDate(2026, 11, 29),
+    trimByDay.mapIndexedNotNull { day, y -> y?.let { ChartPoint(day / 20.0, it) } },
+    codeSet = 10 / 20.0,
 )
 
 val shownDrives = DriveHistory.Shown(setOf(LocalDate(2026, 12, 15), LocalDate(2026, 12, 16), driveDate), threeDrives, LivePid.LongTermFuelTrimBank1)

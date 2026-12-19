@@ -79,6 +79,8 @@
     <string name="freeze_frame_not_read">No scan has read a freeze frame for this code yet.</string>
     <string name="freeze_frame_high">High</string>
     <string name="freeze_frame_low">Low</string>
+    <string name="freeze_frame_trend">%1$s, over 3 weeks</string>
+    <string name="freeze_frame_today">Today</string>
     <string name="history">History</string>
     <string name="maintenance">Maintenance</string>
     <string name="maintenance_empty">No entries yet. Tell Otto on a call when a service is done, and it lands here.</string>

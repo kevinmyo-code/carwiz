@@ -26,7 +26,7 @@ import app.otto.theme.OttoTheme
 
 private val CHART_HEIGHT = 180.dp
 private val LINE_WIDTH = 2.5.dp
-private val MARK_WIDTH = 2.dp
+val MARK_WIDTH = 2.dp
 private val MARK_DOT = 8.dp
 
 @Composable
@@ -42,7 +42,7 @@ fun DriveChartView(chart: DriveChart, modifier: Modifier = Modifier) {
                 drawLine(colors.fault, Offset(x, MARK_DOT.toPx()), Offset(x, size.height), MARK_WIDTH.toPx())
                 drawCircle(colors.warning, MARK_DOT.toPx(), Offset(x, MARK_DOT.toPx()))
             }
-            chart.lines.forEach { line -> drawLine(line.map(::place), colors.ink) }
+            chart.lines.forEach { line -> drawChartLine(line.map(::place), colors.ink) }
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             chart.ticks.forEach { Muted(clockTime(it)) }
@@ -50,7 +50,7 @@ fun DriveChartView(chart: DriveChart, modifier: Modifier = Modifier) {
     }
 }
 
-private fun DrawScope.drawLine(points: List<Offset>, color: Color) {
+fun DrawScope.drawChartLine(points: List<Offset>, color: Color) {
     if (points.size == 1) return drawCircle(color, LINE_WIDTH.toPx(), points.single())
     val path = Path().apply {
         moveTo(points.first().x, points.first().y)

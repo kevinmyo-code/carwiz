@@ -11,6 +11,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -21,15 +24,29 @@ import app.otto.cartools.FrameLookup
 import app.otto.cartools.FrameRow
 import app.otto.cartools.FrameSheet
 import app.otto.cartools.FrameVerdict
+import app.otto.cartools.frameFor
+import app.otto.garage.DriveTrend
 import app.otto.garage.FrameCondition
+import app.otto.garage.SavedCar
+import app.otto.garage.activeCodes
+import app.otto.model.Units
 import app.otto.obd.CodeKind
 import app.otto.obd.DtcCode
+import app.otto.obd.LivePid
 import app.otto.theme.OttoSpace
 import app.otto.theme.OttoTheme
 import app.otto.voice.readFigure
 
 @Composable
-fun FreezeFrameScreen(code: DtcCode, kinds: Set<CodeKind>, lookup: FrameLookup, onBack: () -> Unit, modifier: Modifier = Modifier) {
+fun FreezeFrameRoute(car: SavedCar, code: DtcCode, units: Units, trendOf: suspend (LivePid) -> DriveTrend?, onBack: () -> Unit, modifier: Modifier = Modifier) {
+    val lookup = remember(car, code, units) { car.frameFor(code, units) }
+    val reading = (lookup as? FrameLookup.Saved)?.sheet?.trendReading
+    val trend by produceState<DriveTrend?>(null, car, code, reading) { value = reading?.let { trendOf(it) } }
+    FreezeFrameScreen(code, car.activeKinds(code), lookup, trend, onBack, modifier)
+}
+
+@Composable
+fun FreezeFrameScreen(code: DtcCode, kinds: Set<CodeKind>, lookup: FrameLookup, trend: DriveTrend?, onBack: () -> Unit, modifier: Modifier = Modifier) {
     val sheet = (lookup as? FrameLookup.Saved)?.sheet
     Column(modifier) {
         TopBar(onBack)
@@ -47,6 +64,7 @@ fun FreezeFrameScreen(code: DtcCode, kinds: Set<CodeKind>, lookup: FrameLookup, 
                     FrameLookup.NotRead -> NoFrame(R.string.freeze_frame_not_read)
                 }
             }
+            trend?.let { item { FrameTrendBlock(it) } }
         }
     }
 }
@@ -127,3 +145,6 @@ private val FrameCondition.words: ConditionWords
         FrameCondition.Driving -> ConditionWords(R.string.freeze_frame_read_driving, R.string.freeze_frame_normal_driving)
         FrameCondition.Unknown -> ConditionWords(R.string.freeze_frame_read_unknown, R.string.freeze_frame_normal_unknown)
     }
+
+private fun SavedCar.activeKinds(code: DtcCode): Set<CodeKind> =
+    scans.lastOrNull()?.reads?.activeCodes()?.firstOrNull { it.code == code }?.kinds.orEmpty()

@@ -26,6 +26,11 @@ fun dayAndDate(date: LocalDate): String {
     return DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(locale, "EEEEdMMMM"), locale).format(date.toJavaLocalDate())
 }
 
+fun monthAndDay(date: LocalDate): String {
+    val locale = Locale.getDefault()
+    return DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(locale, "MMMd"), locale).format(date.toJavaLocalDate())
+}
+
 @Composable
 fun driveLength(drive: RecordedDrive, units: Units): String = stringResource(
     R.string.drive_length,
