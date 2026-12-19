@@ -44,10 +44,6 @@ enum MaintenanceWords {
         }
     }
 
-    static func newestFirst(_ count: Int) -> String {
-        count == 1 ? "1 entry" : "\(count) entries, newest first"
-    }
-
     static func added(onCall: Bool) -> String {
         onCall ? "Added on a call" : "Added by you"
     }

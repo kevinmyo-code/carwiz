@@ -1,11 +1,7 @@
 package app.otto.ios
 
-import app.otto.garage.ClearEnd
-import app.otto.garage.CodeClear
-import app.otto.garage.LogbookRow
 import app.otto.garage.MaintenanceSummary
 import app.otto.garage.SavedCar
-import app.otto.garage.logbook
 import app.otto.garage.mostUrgentFirst
 import app.otto.garage.scanHistory
 import app.otto.garage.serviceDue
@@ -20,12 +16,19 @@ import app.otto.model.ServiceItem
 import app.otto.model.ServiceWork
 import app.otto.model.Units
 import kotlin.time.Instant
-import kotlinx.datetime.TimeZone
-import kotlinx.datetime.toLocalDateTime
 
 class CodeSightingView internal constructor(val code: String, val meaning: String?, val lastSeenSeconds: Double)
 
-class ServiceEntryView internal constructor(val work: WorkView, val done: DoneView, val distance: Int?, val symbol: String, val stored: StoredEntryView?)
+class ServiceEntryView internal constructor(
+    val work: WorkView,
+    val done: DoneView,
+    val distance: Int?,
+    val symbol: String,
+    val stored: StoredEntryView?,
+    val costCents: Long?,
+    val doneBy: String?,
+    val note: String?,
+)
 
 class StoredEntryView internal constructor(val at: Int, internal val entry: ServiceEntry) {
     val addedOnCall: Boolean get() = entry.source == EntrySource.Call
@@ -33,6 +36,7 @@ class StoredEntryView internal constructor(val at: Int, internal val entry: Serv
 
 class MaintenanceView internal constructor(
     val log: List<ServiceEntryView>,
+    val logbook: LogbookView,
     val due: List<ServiceDueView>,
     val noRecord: List<String>,
     val summary: MaintenanceSummaryView,
@@ -73,16 +77,12 @@ internal fun historyView(car: SavedCar): List<CodeSightingView> = car.scanHistor
 internal fun maintenanceView(car: SavedCar, units: Units, now: Instant): MaintenanceView {
     val due = car.serviceDue(now)
     return MaintenanceView(
-        log = car.logbook().map { rowView(it, car, units) },
+        log = car.maintenance.entries.withIndex().sortedByDescending { it.value.done.roughly }.map { (at, entry) -> entryView(entry, units, StoredEntryView(at, entry)) },
+        logbook = logbookView(car, units, now),
         due = due.mostUrgentFirst().mapNotNull { dueView(it, units) },
         noRecord = due.filterIsInstance<ServiceDue.NoHistory>().map { it.item.name },
         summary = summaryView(due.summary(), units),
     )
-}
-
-private fun rowView(row: LogbookRow, car: SavedCar, units: Units): ServiceEntryView = when (row) {
-    is LogbookRow.Service -> entryView(row.entry, units, StoredEntryView(car.maintenance.entries.indexOfFirst { it === row.entry }, row.entry))
-    is LogbookRow.Clear -> clearView(row.clear, units)
 }
 
 private fun summaryView(summary: MaintenanceSummary, units: Units): MaintenanceSummaryView = when (summary) {
@@ -102,21 +102,20 @@ private fun dueView(item: ServiceItem, state: DueStateView, miles: Miles?, days:
     return ServiceDueView(item.name, state, miles?.let(units.distance::fromMiles), units.distance.symbol, (span as? RoughSpan.Days)?.count, (span as? RoughSpan.Months)?.count)
 }
 
-internal fun entryView(entry: ServiceEntry, units: Units, stored: StoredEntryView? = null): ServiceEntryView =
-    ServiceEntryView(workView(entry.work), doneView(entry.done), entry.mileage?.let(units.distance::fromMiles), units.distance.symbol, stored)
-
-private fun clearView(clear: CodeClear, units: Units): ServiceEntryView =
-    ServiceEntryView(ListedWorkView(clearKey(clear.end)), doneView(DoneWhen.On(clear.at.toLocalDateTime(TimeZone.currentSystemDefault()).date)), clear.miles?.let(units.distance::fromMiles), units.distance.symbol, null)
+internal fun entryView(entry: ServiceEntry, units: Units, stored: StoredEntryView? = null): ServiceEntryView = ServiceEntryView(
+    workView(entry.work),
+    doneView(entry.done),
+    entry.mileage?.let(units.distance::fromMiles),
+    units.distance.symbol,
+    stored,
+    entry.details.cost?.cents,
+    entry.details.doneBy?.text,
+    entry.details.note?.text,
+)
 
 private fun workView(work: ServiceWork): WorkView = when (work) {
     is ServiceWork.Listed -> ListedWorkView(work.item.name)
     is ServiceWork.Described -> DescribedWorkView(work.text)
-}
-
-private fun clearKey(end: ClearEnd): String = when (end) {
-    ClearEnd.Cleared -> "CodesCleared"
-    is ClearEnd.CameBack -> "CodesCameBack"
-    ClearEnd.Unconfirmed -> "ClearUnconfirmed"
 }
 
 private fun doneView(done: DoneWhen): DoneView = when (done) {

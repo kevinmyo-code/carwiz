@@ -4,6 +4,13 @@ struct LogbookEntry {
     var day = Date()
     var work = ""
     var mileage = ""
+    var cost = ""
+    var doneBy = ""
+    var note = ""
+
+    var hasDetails: Bool {
+        !(cost.isEmpty && doneBy.isEmpty && note.isEmpty)
+    }
 }
 
 struct LogbookEntrySheet: View {
@@ -18,6 +25,7 @@ struct LogbookEntrySheet: View {
     let onSave: (LogbookEntry) -> Void
     let onDismiss: () -> Void
     @State private var entry: LogbookEntry
+    @State private var detailed: Bool
 
     init(purpose: Purpose, distanceSymbol: String, wrongFields: @escaping (LogbookEntry) -> Set<String>, onSave: @escaping (LogbookEntry) -> Void, onDismiss: @escaping () -> Void) {
         self.purpose = purpose
@@ -26,6 +34,7 @@ struct LogbookEntrySheet: View {
         self.onSave = onSave
         self.onDismiss = onDismiss
         _entry = State(initialValue: purpose.start)
+        _detailed = State(initialValue: purpose.start.hasDetails)
     }
 
     var body: some View {
@@ -42,8 +51,15 @@ struct LogbookEntrySheet: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
-            Field(label: "What was done", text: $entry.work, placeholder: "Oil change, new belt, who did the work", capitals: .sentences)
+            Field(label: "What was done", text: $entry.work, placeholder: "Oil change, new belt", capitals: .sentences)
             Field(label: "Mileage", text: $entry.mileage, keyboard: .numberPad, unit: distanceSymbol, wrong: wrong.contains("Mileage") ? "Type the mileage as a whole number." : nil)
+            if detailed {
+                Field(label: LogbookWords.costLabel, text: $entry.cost, keyboard: .decimalPad, wrong: wrong.contains("Cost") ? "Type the cost as an amount, such as 62.50." : nil)
+                Field(label: LogbookWords.doneBy, text: $entry.doneBy, placeholder: "A shop, or me", wrong: wrong.contains("DoneBy") ? "Keep it to 60 characters." : nil)
+                Field(label: LogbookWords.note, text: $entry.note, placeholder: "Oil grade, parts, anything to remember", capitals: .sentences, wrong: wrong.contains("Note") ? "Keep it to 500 characters." : nil)
+            } else {
+                TextButton(text: LogbookWords.moreDetails) { detailed = true }
+            }
         } buttons: {
             TonalButton(text: "Cancel", action: onDismiss)
             SolidButton(text: purpose.save, enabled: wrong.isEmpty) { onSave(entry) }
