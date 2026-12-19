@@ -1,21 +1,21 @@
 # Call simulations
 
-A call simulation runs a whole typed call against Gemini, over a simulated car and the app's own garage. It checks Otto's replies and tool calls on each turn, and then checks what the garage saved: the codes in the scan, the maintenance log, and the car's details.
+A call simulation runs a whole typed call against Claude Haiku 4.5 on Amazon Bedrock, the model that Otto's calls use, over a simulated car and the app's own garage. It checks Otto's replies and tool calls on each turn, and then checks what the garage saved: the codes in the scan, the maintenance log, and the car's details.
 
-The model gates in `tools/gates` check one reply to one scripted request. A simulation runs the real parts end to end instead. Each run builds a fresh garage, a `CarWatch` over a simulated Bluetooth radio, the app's `GarageCarTools`, and `ModelAndTools` over the real `GeminiLanguageModel`. The simulated car answers the ELM327 commands that the app sends, so the app reads the VIN, the codes, the freeze frame, the readiness, the odometer and the live values with its own OBD code. Every tool runs for real. When the call ends, the runner loads the garage again from the text that `GarageStore` wrote, and checks that.
+The model gates in `tools/gates` check one reply to one scripted request. A simulation runs the real parts end to end instead. Each run builds a fresh garage, a `CarWatch` over a simulated Bluetooth radio, the app's `GarageCarTools`, and `ModelAndTools` over the real `BedrockLanguageModel` and `OkHttpConverseStream`, as `DirectVoice` builds them. The simulated car answers the ELM327 commands that the app sends, so the app reads the VIN, the codes, the freeze frame, the readiness, the odometer and the live values with its own OBD code. Every tool runs for real. When the call ends, the runner loads the garage again from the text that `GarageStore` wrote, and checks that.
 
 ## Run them
 
-Run the simulations on a laptop with a key, the `GEMINI_API_KEY` line of `local.properties`. Never run them for each pull request, and ask the owner before every run, with its estimated cost, as [ask before any paid run](../../docs/cloud-agents.md#ask-before-any-paid-run) says. The task fails at once unless you pass `-Potto.confirmSpend`.
+Run the simulations on a laptop with a Bedrock API key in `AWS_BEARER_TOKEN_BEDROCK`, a line of `local.properties` or an environment variable. [The gates readme](../gates/README.md#get-a-bedrock-key) says how to get one. `BEDROCK_REGION` sets the region the same way, `us-east-2` by default. Never run them for each pull request, and ask the owner before every run, with its estimated cost, as [ask before any paid run](../../docs/cloud-agents.md#ask-before-any-paid-run) says. The task fails at once unless you pass `-Potto.confirmSpend`.
 
 ```
 ./gradlew :androidApp:simulateCalls -Potto.confirmSpend                                   # every scenario, 3 runs each
 ./gradlew :androidApp:simulateCalls -Potto.confirmSpend -Potto.sims.only=oil_change_logbook -Potto.sims.runs=10
 ```
 
-`otto.sims.only` takes scenario names separated by commas. `otto.sims.parallel` sets how many runs talk to Gemini at once, 4 by default.
+`otto.sims.only` takes scenario names separated by commas. `otto.sims.parallel` sets how many runs talk to Bedrock at once, 4 by default.
 
-The task prints one line for each run, with PASS or FAIL and the reasons, the tools that each turn called, and the start of Otto's last reply. At the end it prints a table of passes per scenario, and writes it to `build/sims/report.md`. Each run's transcript, with every reply, tool call, tool answer and failure, is in `build/sims/<scenario>-<run>.json`. The task fails when a scenario passes fewer runs than it needs.
+The task prints one line for each run, with PASS or FAIL and the reasons, the tools that each turn called, and the start of Otto's last reply. At the end it prints the model's Bedrock ID and a table of passes per scenario, and writes both to `build/sims/report.md`. Each run's transcript, with every reply, tool call, tool answer and failure, is in `build/sims/<scenario>-<run>.json`. The task fails when a scenario passes fewer runs than it needs.
 
 ## Add a scenario
 
