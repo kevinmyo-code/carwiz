@@ -167,7 +167,7 @@ class ModelAndTools(
             if (said.isNotEmpty()) addSaid(said.toString(), saidFrom)
             if (said.isNotEmpty()) cards.ottoSaid(said.toString(), saidFrom, tools.onCall())
         }
-        if (said.isBlank() && calls.isEmpty() && unbacked == null) emptyRound(round, finish)
+        if (said.isBlank() && calls.isEmpty() && (unbacked == null || !toolsAllowed)) emptyRound(round, finish)
         answeredThisTurn = answeredThisTurn || said.isNotBlank()
         if (said.isNotBlank()) quickCheck.spoke(tools, timer)
         if (said.isNotBlank()) confirming?.modelAdded = true

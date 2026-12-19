@@ -3,6 +3,7 @@ package app.otto.voice
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.toList
@@ -76,11 +77,11 @@ class ClaimHoldTest {
     }
 
     @Test
-    fun anUnbackedClaimInTheLastRoundIsDroppedWithoutFailingTheTurn() = runTest {
+    fun anUnbackedClaimThatWasTheTurnsOnlyAnswerFailsTheTurnSoOttoApologizesInsteadOfGoingQuiet() = runTest {
         val model = model(listOf(connect), listOf(connect), listOf(ModelEvent.Text("Your adapter's connected.")))
         val tools = connecting(adapterAfter = AdapterSeen.Never)
-        val said = answerer(model, tools).answer(pluggedIn).words()
-        assertEquals(emptyList(), said)
+        val failure = assertFailsWith<VendorFailure> { answerer(model, tools).answer(pluggedIn).words() }
+        assertEquals(VendorWait.ModelFirstToken, failure.wait)
         assertEquals(ModelAndTools.MAX_ROUNDS, model.asked.size)
     }
 
