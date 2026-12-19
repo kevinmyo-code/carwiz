@@ -5,7 +5,22 @@ enum MaintenanceWords {
     static let logbookEmpty = "No entries yet. Add one here, or tell Otto on a call when a service is done."
     static let odometerUnknown = "Not known yet. Otto reads it at the next scan, or tell Otto on a call."
     static let noRecord = "No record yet"
+    static let milesNotKnown = "Not known yet. Needs the service mileage and the odometer."
     static let addEntry = "Add a logbook entry"
+    static let intervals = "Service intervals"
+    static let intervalsLine = "When each service comes due"
+    static let intervalsHelp = "An item comes due at the distance or the time, whichever comes first. Leave one empty to use only the other."
+    static let intervalsEvery = "Every"
+    static let intervalsOrEvery = "Or every"
+    static let intervalsMonths = "months"
+    static let intervalsSave = "Save intervals"
+    static let intervalsSaved = "Intervals saved"
+    static let intervalsEmpty = "Fill in miles, months, or both."
+    static let intervalsMonthsWrong = "Type 1 to 120 months."
+
+    static func intervalsDistanceWrong(_ distances: ClosedRange<Int>, _ symbol: String) -> String {
+        "Type a distance from \(CarLogWords.distance(distances.lowerBound, symbol)) to \(CarLogWords.distance(distances.upperBound, symbol))."
+    }
 
     static func word(_ summary: Maintenance.Summary) -> String {
         switch summary {

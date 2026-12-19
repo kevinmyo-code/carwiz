@@ -42,13 +42,13 @@ fun LogbookForm.edit(entry: ServiceEntry, start: LogbookForm, today: LocalDate, 
     source = entry.source,
 )
 
-private sealed interface Typed<out T> {
+internal sealed interface Typed<out T> {
     data class Read<T>(val value: T?) : Typed<T>
 
     data object Wrong : Typed<Nothing>
 }
 
-private fun <T> typed(text: String, parse: (String) -> T?): Typed<T> = when {
+internal fun <T> typed(text: String, parse: (String) -> T?): Typed<T> = when {
     text.isBlank() -> Typed.Read(null)
     else -> parse(text)?.let { Typed.Read(it) } ?: Typed.Wrong
 }

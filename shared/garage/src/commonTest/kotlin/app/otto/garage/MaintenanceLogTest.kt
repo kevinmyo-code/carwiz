@@ -87,4 +87,22 @@ class MaintenanceLogTest {
         assertEquals(listOf(belt), logged.deleteService(civic, 0).log(civic).entries)
         assertEquals(listOf(oilInMarch), logged.deleteService(civic, 0).log(corolla).entries)
     }
+
+    @Test
+    fun aCarUsesTheDefaultIntervalsUntilTheUserSetsItsOwn() {
+        val everyThreeThousand = checkNotNull(ServiceInterval.of(Miles(3_000), months = 3))
+        val changed = garage.setIntervals(civic, mapOf(ServiceItem.OilChange to everyThreeThousand))
+        assertEquals(ServiceIntervals.of(ServiceItem.OilChange), garage.log(civic).interval(ServiceItem.OilChange))
+        assertEquals(everyThreeThousand, changed.log(civic).interval(ServiceItem.OilChange))
+        assertEquals(ServiceIntervals.of(ServiceItem.BrakePads), changed.log(civic).interval(ServiceItem.BrakePads))
+        assertEquals(ServiceIntervals.of(ServiceItem.OilChange), changed.log(corolla).interval(ServiceItem.OilChange))
+    }
+
+    @Test
+    fun savingTheDefaultIntervalDropsTheCarsOwn() {
+        val everyThreeThousand = checkNotNull(ServiceInterval.of(Miles(3_000), months = 3))
+        val reset = garage.setIntervals(civic, mapOf(ServiceItem.OilChange to everyThreeThousand))
+            .setIntervals(civic, ServiceItem.entries.associateWith(ServiceIntervals::of))
+        assertEquals(MaintenanceLog(), reset.log(civic))
+    }
 }

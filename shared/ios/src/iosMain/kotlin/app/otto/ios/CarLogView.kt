@@ -1,6 +1,7 @@
 package app.otto.ios
 
 import app.otto.garage.MaintenanceSummary
+import app.otto.garage.intervalForms
 import app.otto.garage.SavedCar
 import app.otto.garage.mostUrgentFirst
 import app.otto.garage.scanHistory
@@ -40,6 +41,7 @@ class MaintenanceView internal constructor(
     val due: List<ServiceDueView>,
     val noRecord: List<String>,
     val summary: MaintenanceSummaryView,
+    val intervals: List<IntervalFields>,
 )
 
 sealed class MaintenanceSummaryView
@@ -70,6 +72,8 @@ object DueSoonStateView : DueStateView()
 
 object NotDueStateView : DueStateView()
 
+object MilesNotKnownStateView : DueStateView()
+
 internal fun historyView(car: SavedCar): List<CodeSightingView> = car.scanHistory()?.codes.orEmpty().map {
     CodeSightingView(it.code.value, meaningOf(it.code), epochSeconds(it.lastSeen))
 }
@@ -82,6 +86,7 @@ internal fun maintenanceView(car: SavedCar, units: Units, now: Instant): Mainten
         due = due.mostUrgentFirst().mapNotNull { dueView(it, units) },
         noRecord = due.filterIsInstance<ServiceDue.NoHistory>().map { it.item.name },
         summary = summaryView(due.summary(), units),
+        intervals = intervalFields(car.maintenance.intervalForms(units)),
     )
 }
 
@@ -94,6 +99,7 @@ private fun dueView(due: ServiceDue, units: Units): ServiceDueView? = when (due)
     is ServiceDue.Overdue -> dueView(due.item, OverdueStateView, due.milesOver, due.daysOver, units)
     is ServiceDue.DueSoon -> dueView(due.item, DueSoonStateView, due.milesLeft, due.daysLeft, units)
     is ServiceDue.NotDue -> dueView(due.item, NotDueStateView, due.milesLeft, due.daysLeft, units)
+    is ServiceDue.MilesNotKnown -> dueView(due.item, MilesNotKnownStateView, null, null, units)
     is ServiceDue.NoHistory -> null
 }
 

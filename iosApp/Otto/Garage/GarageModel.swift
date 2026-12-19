@@ -75,6 +75,20 @@ final class GarageModel: ObservableObject {
         logbookChanged("Entry deleted")
     }
 
+    var intervalDistances: ClosedRange<Int> {
+        Int(garage.intervalDistanceLeast)...Int(garage.intervalDistanceMost)
+    }
+
+    func intervalProblems(_ form: IntervalEntry) -> Set<String> {
+        Set(garage.intervalProblems(fields: GarageModel.fields(form)))
+    }
+
+    func saveIntervals(_ forms: [IntervalEntry], for car: GarageShown.Car) {
+        guard let source = car.source else { return }
+        garage.saveIntervals(car: source, fields: forms.map { GarageModel.fields($0) })
+        logbookChanged(MaintenanceWords.intervalsSaved)
+    }
+
     func logbookToastShown(_ key: Int64) {
         if logbookToast?.key == key {
             logbookToast = nil
@@ -84,6 +98,10 @@ final class GarageModel: ObservableObject {
     private func logbookChanged(_ text: String) {
         logs += 1
         logbookToast = GarageToast(key: logs, text: text)
+    }
+
+    private static func fields(_ form: IntervalEntry) -> IntervalFields {
+        IntervalFields(item: form.item, every: form.every, orEvery: form.orEvery)
     }
 
     private static func fields(_ entry: LogbookEntry) -> LogbookFields {

@@ -20,7 +20,8 @@ The tokens, the fonts, and the components of sections 2 and 3 are built on both 
 | Call | Switchboard | Switchboard |
 | Car | Switchboard | Switchboard |
 | Maintenance, Logbook, and Logbook entry | Switchboard | Switchboard |
-| Service intervals, the Odometer and Log sheets, and Share logbook | Not built | Not built |
+| Service intervals | Switchboard | Switchboard |
+| The Odometer and Log sheets, and Share logbook | Not built | Not built |
 | Garage, First run, and Add car, by hand | Switchboard | Switchboard |
 | Add car, found by scan, and Car details | Not built | Not built |
 | Past calls, Transcript, Settings, and What Otto remembers | Switchboard | Switchboard |
@@ -30,7 +31,7 @@ The tokens, the fonts, and the components of sections 2 and 3 are built on both 
 
 Add car opens the by-hand form on both apps. It has no "Read the VIN from the car" button until the found-by-scan form is built, and a scan still adds a car through the new car sheet. The Missing details marker opens Car until the Car details form is built.
 
-The Car screen keeps two blocks that the Car list below leaves out, Last scan readings and About this car, under the Maintenance block. Its Maintenance block follows #486 below. The Service intervals screen, the Odometer and Log sheets, receipts, and Share logbook of CP3 are not built.
+The Car screen keeps two blocks that the Car list below leaves out, Last scan readings and About this car, under the Maintenance block. Its Maintenance block follows #486 below. The Odometer and Log sheets, receipts, and Share logbook of CP3 are not built.
 
 About this car opens with the car's photo (#23). With no photo it shows the tonal buttons "Take a photo", only on a phone with a camera, and "Choose a photo". With a photo it shows the photo at full width, its height from the aspect ratio, with the `field` radius, and a tonal "Remove photo" button under it. A failed save shows the toast "Couldn't save the photo. Try again.", and a failed remove shows "Couldn't remove the photo. Try again." Each app keeps one JPEG per car, 1600 px on the long edge, in the `car-photos` folder beside the garage. Deleting a car deletes its photo, and Delete my data deletes the folder. These words are proposals that Kevin has not signed off.
 
@@ -871,7 +872,7 @@ Otto's quick check offer is a proposal too. The instructions give it as an examp
 
 #### Service due on the Car screen (#463)
 
-Issue #463 works out when each item comes due, from one fixed table of intervals, whichever comes first: an oil change every 5,000 mi or 6 months, a tire rotation every 6,000 mi or 6 months, and a brake pad check every 25,000 mi or 24 months. An item is due soon within 500 mi or 30 days of its interval. The intervals are a proposal for Kevin, and the Service intervals screen that would let a user change them is not built.
+Issue #463 works out when each item comes due, from one fixed table of intervals, whichever comes first: an oil change every 5,000 mi or 6 months, a tire rotation every 6,000 mi or 6 months, and a brake pad check every 25,000 mi or 24 months. An item is due soon within 500 mi or 30 days of its interval. The intervals are a proposal for Kevin. The Service intervals screen below lets a user change them for each car.
 
 The Car screen's Maintenance block lists a due row for each item that has a log entry, above the log rows. A due row follows the checklist row with no tick box and no bar: the item in `heading`, the due line under it in `small`, and a chip at the right. The due line is `fault` for an overdue or due item, else `muted`. An overdue row has the chip "Overdue" in `warning`. A due row has the chip "Due" in `alert`. A row on track has no chip. An item with no log entry has no due row, because the quick check on a call asks for it.
 
@@ -888,7 +889,7 @@ On a call, the facts gain one line, "- Service due:", with each overdue or due i
 
 #### Maintenance, Logbook, and Logbook entry (#486)
 
-Issue #486 builds the Maintenance screen, the Logbook screen, and the Logbook entry screen, with editing and deleting an entry. It leaves out the Odometer sheet, the tick on a checklist row and the Log sheet, receipt photos, the Service intervals screen, and Share logbook, so none of these screens shows a control for them. The words below are proposals that Kevin has not signed off.
+Issue #486 builds the Maintenance screen, the Logbook screen, and the Logbook entry screen, with editing and deleting an entry. It leaves out the Odometer sheet, the tick on a checklist row and the Log sheet, receipt photos, and Share logbook, so none of these screens shows a control for them. The Service intervals screen came later. See below. The words below are proposals that Kevin has not signed off.
 
 The Car screen's Maintenance block lists up to three due rows, most urgent first, then the list row "Maintenance and logbook". The list row's second line is the odometer with where it came from, such as "93,342 mi, from the car" or "93,342 mi, you told Otto", or "Odometer not known yet". With no entry the block opens with the `maintenance_empty` line. The "Add a logbook entry" button moves to the Maintenance and Logbook screens.
 
@@ -898,7 +899,7 @@ The Car screen's Maintenance block lists up to three due rows, most urgent first
 - The status block with no icon and no stats. The word is "N overdue, N due", with a zero part left out, or "Nothing due", or "No records yet" when no listed item has an entry. The `body` line is "Next:" with the most urgent logged item and its due line, such as "Next: Oil change. Due in about 400 mi or 5 months". It is left out with no records. The block is `alert` when an item is overdue or due, else `card`.
 - An Odometer block headed "Odometer". The reading in `title`, and under it in `small` and `muted` "From the car" or "You told Otto", a comma, and the date. With no reading the block holds the line "Not known yet. Otto reads it at the next scan, or tell Otto on a call."
 - An "Upcoming service" block with a due row for every service item. An item with no entry has the due line "No record yet" in `muted` and no chip. Under the rows sits the tonal "Add a logbook entry".
-- A block with the list row "Logbook", its second line "N entries" or "No entries yet".
+- A block with the list rows "Logbook", its second line "N entries" or "No entries yet", and "Service intervals", its second line "When each service comes due".
 
 **Logbook** reads like a paper logbook: one table, newest first. Kevin picked the ledger prototype. It shows these, top to bottom.
 
@@ -949,6 +950,32 @@ The table words and the details are proposals that Kevin has not signed off.
 Delete entry opens a sheet with the label "Logbook", the title "Delete this entry?", the line "Otto stops counting it when it works out what is due.", and the buttons "Keep it" and the solid "Delete". Delete returns to Logbook and shows the toast "Entry deleted".
 
 Back goes from Logbook entry to Logbook, from Logbook to Maintenance, and from Maintenance to Car.
+
+#### Service intervals
+
+The Service intervals screen lets a user set each car's own intervals. Maintenance opens it from its "Service intervals" list row, and Back returns to Maintenance. What is due, on the Car screen, on Maintenance, and in the call facts, uses the car's own intervals.
+
+- The title "Service intervals", with the car's name under it.
+- The line "An item comes due at the distance or the time, whichever comes first. Leave one empty to use only the other." in `body` and `muted`.
+- A block for each item, headed with its due row name, such as "Brake pad check". The block holds two fields side by side: "Every" with the phone's distance unit, and "Or every" with the unit "months". Each field starts with the car's interval, as plain digits, or empty when the interval leaves that bound out.
+- At the foot, the solid "Save intervals". It is off while any block does not read.
+
+A distance is typed in the phone's unit, with or without commas, from 100 to 100,000 mi. Months run from 1 to 120. A field out of range or not a number gets an error line under it. A block with both fields empty gets the line "Fill in miles, months, or both." Save returns to Maintenance and shows the toast "Intervals saved".
+
+The garage file keeps only the intervals that differ from the default table, as an optional `intervals` field of the maintenance log, so a file from before still loads. Saving the default value for an item drops its own interval. An interval with no bound, or out of range, fails to load like any other bad log record.
+
+An item with a miles-only interval has no date bound, and an item with a months-only interval has no distance bound. When a miles-only item has no mileage on its newest entry, or the car has no odometer reading, the due row says "Not known yet. Needs the service mileage and the odometer." in `muted`, with no chip. The call facts leave such an item out.
+
+The words that the spec does not give are proposals that Kevin has not signed off.
+
+| Key | Text |
+| --- | --- |
+| `maintenance_intervals_line` | "When each service comes due" |
+| `intervals_every_wrong` | "Type a distance from %1$s to %2$s.", such as "Type a distance from 100 mi to 100,000 mi." |
+| `intervals_months_wrong` | "Type %1$d to %2$d months.", which reads "Type 1 to 120 months." |
+| `intervals_empty` | "Fill in miles, months, or both." |
+| `intervals_saved` | "Intervals saved" |
+| `service_miles_not_known` | "Not known yet. Needs the service mileage and the odometer." |
 
 #### Freeze frame screen
 
@@ -1025,7 +1052,7 @@ Settings has an Appearance block with three setting option rows. Exactly one is 
 
 The prototype shows a value for each of these so the screens are complete. Each one is a proposal. Kevin owns each one. Do not treat any of them as settled, and ask him before you do. See [the open decisions](../open-decisions.md).
 
-- The Next service tile on Home. The prototype shows it. The app cannot work out what is due until service intervals exist, so Home leaves the tile out today.
+- The Next service tile on Home. The prototype shows it. The app works out what is due, from each car's intervals, but Home leaves the tile out until Kevin decides on it.
 - When an item turns Soon. The sample data uses 1,000 mi or 30 days.
 - The starting service intervals, and where they come from.
 - Which share switches start on. The prototype starts with the VIN off, and receipts and notes on.

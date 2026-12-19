@@ -93,7 +93,7 @@ class LogbookShotsTest {
 
     @Composable
     private fun Maintenance() =
-        MaintenanceScreen(dailyDriver, Units.UsCustomary, onLog = {}, onOpenLogbook = {}, onBack = {}, modifier = page.background(OttoTheme.colors.page))
+        MaintenanceScreen(dailyDriver, Units.UsCustomary, onLog = {}, onOpenLogbook = {}, onOpenIntervals = {}, onBack = {}, modifier = page.background(OttoTheme.colors.page))
 
     @Composable
     private fun Logbook() = LogbookScreen(dailyDriver, Units.UsCustomary, onLog = {}, onOpen = {}, onBack = {}, modifier = page.background(OttoTheme.colors.page))
@@ -101,6 +101,9 @@ class LogbookShotsTest {
     @Composable
     private fun Entry() =
         LogbookEntryScreen(dailyDriver.name, belt, Units.UsCustomary, onEdit = {}, onDelete = {}, onBack = {}, modifier = page.background(OttoTheme.colors.page))
+
+    @Composable
+    private fun Intervals() = ServiceIntervalsScreen(dailyDriver, Units.UsCustomary, onSave = {}, onBack = {}, modifier = page.background(OttoTheme.colors.page))
 
     private fun palette(dark: Boolean) = if (dark) OttoColors.Dark else OttoColors.Light
 
@@ -138,6 +141,12 @@ class LogbookShotsTest {
         assertShows(palette(dark).ink)
     }
 
+    private fun intervals(dark: Boolean) = shot("service-intervals-${look(dark)}", dark) { Intervals() }.apply {
+        assertCorner(palette(dark).page)
+        assertShows(palette(dark).card)
+        assertShows(palette(dark).sunk)
+    }
+
     @Test @Config(qualifiers = "w360dp-h1100dp-xhdpi")
     fun maintenanceInLight() { maintenance(dark = false) }
 
@@ -163,4 +172,10 @@ class LogbookShotsTest {
     @Test fun deleteSheetInLight() { deleteSheet(dark = false) }
 
     @Test fun deleteSheetInDark() { deleteSheet(dark = true) }
+
+    @Test @Config(qualifiers = "w360dp-h1100dp-xhdpi")
+    fun intervalsInLight() { intervals(dark = false) }
+
+    @Test @Config(qualifiers = "w360dp-h1100dp-xhdpi")
+    fun intervalsInDark() { intervals(dark = true) }
 }

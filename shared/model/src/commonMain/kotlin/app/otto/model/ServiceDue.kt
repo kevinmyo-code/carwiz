@@ -11,9 +11,19 @@ sealed interface ServiceDue {
         }
     }
 
-    data class DueSoon(override val item: ServiceItem, val milesLeft: Miles?, val daysLeft: Int) : ServiceDue
+    data class DueSoon(override val item: ServiceItem, val milesLeft: Miles?, val daysLeft: Int?) : ServiceDue {
+        init {
+            require(milesLeft != null || daysLeft != null) { "a service due soon has miles or days left" }
+        }
+    }
 
-    data class NotDue(override val item: ServiceItem, val milesLeft: Miles?, val daysLeft: Int) : ServiceDue
+    data class NotDue(override val item: ServiceItem, val milesLeft: Miles?, val daysLeft: Int?) : ServiceDue {
+        init {
+            require(milesLeft != null || daysLeft != null) { "a service not due yet has miles or days left" }
+        }
+    }
+
+    data class MilesNotKnown(override val item: ServiceItem) : ServiceDue
 
     data class NoHistory(override val item: ServiceItem) : ServiceDue
 }

@@ -73,12 +73,17 @@ sealed interface Route {
         override val back: Route = Logbook(car)
     }
 
+    data class ServiceIntervals(override val car: CarId) : CarPage {
+        override val back: Route = Maintenance(car)
+    }
+
     companion object {
         private const val CAR = "car:"
         private const val TRANSCRIPT = "transcript:"
         private const val MAINTENANCE = "maintenance:"
         private const val LOGBOOK = "logbook:"
         private const val LOGBOOK_ENTRY = "logbook-entry:"
+        private const val SERVICE_INTERVALS = "service-intervals:"
         private const val LIVE_DATA = "live-data:"
         private const val DRIVE_HISTORY = "drive-history:"
         private const val FRAME = "frame:"
@@ -93,6 +98,7 @@ sealed interface Route {
                     is Maintenance -> MAINTENANCE + route.car.value
                     is Logbook -> LOGBOOK + route.car.value
                     is LogbookEntry -> LOGBOOK_ENTRY + route.at + ":" + route.car.value
+                    is ServiceIntervals -> SERVICE_INTERVALS + route.car.value
                     is DriveHistory -> DRIVE_HISTORY + route.car.value
                     is FreezeFrame -> FRAME + route.code.value + ":" + route.car.value
                     else -> savedNames.entries.first { it.value == route }.key
@@ -107,6 +113,7 @@ sealed interface Route {
                     saved.startsWith(MAINTENANCE) -> Maintenance(CarId(saved.removePrefix(MAINTENANCE)))
                     saved.startsWith(LOGBOOK_ENTRY) -> saved.removePrefix(LOGBOOK_ENTRY).split(":", limit = 2).let { (at, car) -> LogbookEntry(CarId(car), at.toInt()) }
                     saved.startsWith(LOGBOOK) -> Logbook(CarId(saved.removePrefix(LOGBOOK)))
+                    saved.startsWith(SERVICE_INTERVALS) -> ServiceIntervals(CarId(saved.removePrefix(SERVICE_INTERVALS)))
                     saved.startsWith(FRAME) -> frameRoute(saved.removePrefix(FRAME))
                     else -> savedNames.getValue(saved)
                 }

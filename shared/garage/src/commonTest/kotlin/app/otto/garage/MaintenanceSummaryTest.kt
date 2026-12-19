@@ -19,6 +19,13 @@ class MaintenanceSummaryTest {
     }
 
     @Test
+    fun anItemWhoseMilesAreNotKnownComesAfterTheItemsOnTrackAndAMilesOnlyItemAfterTheDatedOnes() {
+        val oilByMilesOnly = ServiceDue.NotDue(ServiceItem.OilChange, Miles(3_000), daysLeft = null)
+        val padsNotKnown = ServiceDue.MilesNotKnown(ServiceItem.BrakePads)
+        assertEquals(listOf(tiresFine, oilByMilesOnly, padsNotKnown), listOf(padsNotKnown, oilByMilesOnly, tiresFine).mostUrgentFirst())
+    }
+
+    @Test
     fun theSummaryCountsOverdueAndDueItemsAndNamesTheNextOne() {
         assertEquals(MaintenanceSummary.Logged(overdue = 1, dueSoon = 1, next = oilOverdue), listOf(brakesFine, tiresSoon, oilOverdue).summary())
         assertEquals(MaintenanceSummary.Logged(overdue = 0, dueSoon = 0, next = tiresFine), listOf(brakesFine, tiresFine).summary())

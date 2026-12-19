@@ -22,6 +22,7 @@ import app.otto.garage.DRIVE_FOLDER
 import app.otto.garage.DriveBook
 import app.otto.garage.Garage
 import app.otto.garage.GarageStore
+import app.otto.garage.IntervalFormRead
 import app.otto.garage.LogbookFormRead
 import app.otto.garage.RadioPermission
 import app.otto.garage.SavedGarage
@@ -34,8 +35,11 @@ import app.otto.garage.checkedPorts
 import app.otto.garage.deleteService
 import app.otto.garage.edit
 import app.otto.garage.editService
+import app.otto.garage.intervalDistances
+import app.otto.garage.intervals
 import app.otto.garage.logService
 import app.otto.garage.read
+import app.otto.garage.setIntervals
 import app.otto.garage.trend
 import app.otto.garage.wrong
 import app.otto.model.CarId
@@ -186,6 +190,21 @@ class PhoneGarage internal constructor(
 
     fun deleteService(car: GarageCarView, entry: StoredEntryView) = edit { it.deleteService(car.id, entry.at) }
 
+    val intervalDistanceLeast: Int = intervalDistances(units).first
+
+    val intervalDistanceMost: Int = intervalDistances(units).last
+
+    fun intervalProblems(fields: IntervalFields): List<String> = when (val read = fields.form().read(units)) {
+        is IntervalFormRead.Ready -> emptyList()
+        IntervalFormRead.Empty -> listOf(EMPTY_INTERVAL)
+        is IntervalFormRead.Wrong -> read.fields.map { it.name }
+    }
+
+    fun saveIntervals(car: GarageCarView, fields: List<IntervalFields>) {
+        val intervals = checkNotNull(fields.associate { it.serviceItem() to it.form() }.intervals(units)) { "the service intervals have fields that do not read" }
+        edit { it.setIntervals(car.id, intervals) }
+    }
+
     fun select(car: GarageCarView) = edit { it.select(car.id) }
 
     fun rename(car: GarageCarView, name: String) = edit { it.rename(car.id, name.trim()) }
@@ -285,6 +304,7 @@ class PhoneGarage internal constructor(
     private companion object {
         const val GARAGE = "garage"
         const val UNREADABLE = "unreadable.json"
+        const val EMPTY_INTERVAL = "Empty"
     }
 }
 

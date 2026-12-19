@@ -7,6 +7,7 @@ enum class LogbookChange(@StringRes val text: Int) {
     Logged(R.string.logbook_saved),
     Edited(R.string.entry_saved),
     Deleted(R.string.entry_deleted),
+    IntervalsSaved(R.string.intervals_saved),
 }
 
 data class LogbookNotice(val change: LogbookChange, val number: Long)
