@@ -25,6 +25,7 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.lifecycle.compose.LifecycleStartEffect
 import app.otto.R
+import app.otto.garage.AdapterLamp
 import app.otto.garage.SavedCar
 import app.otto.model.CarId
 import app.otto.model.Units
@@ -42,6 +43,8 @@ fun HomeScreen(
     callLive: Boolean,
     look: HomeLook,
     picks: CarPicks,
+    adapter: AdapterLamp,
+    onAdapter: () -> Unit,
     onCall: () -> Unit,
     onSettings: () -> Unit,
     onOpenCar: (CarId) -> Unit,
@@ -54,7 +57,7 @@ fun HomeScreen(
         onStopOrDispose {}
     }
     Column(modifier) {
-        HomeTopBar(cars, car, callLive, look, picks, onSettings)
+        HomeTopBar(cars, car, callLive, look, picks, adapter, onAdapter, onSettings)
         BoxWithConstraints(Modifier.fillMaxWidth().weight(1f)) {
             val room = maxHeight - OttoSpace.tight - OttoSpace.row
             Column(Modifier.verticalScroll(rememberScrollState()).padding(start = OttoSpace.row, end = OttoSpace.row, top = OttoSpace.tight, bottom = OttoSpace.row)) {
@@ -76,7 +79,16 @@ fun HomeScreen(
 }
 
 @Composable
-private fun HomeTopBar(cars: List<SavedCar>, car: HomeCar, callLive: Boolean, look: HomeLook, picks: CarPicks, onSettings: () -> Unit) {
+private fun HomeTopBar(
+    cars: List<SavedCar>,
+    car: HomeCar,
+    callLive: Boolean,
+    look: HomeLook,
+    picks: CarPicks,
+    adapter: AdapterLamp,
+    onAdapter: () -> Unit,
+    onSettings: () -> Unit,
+) {
     Row(
         Modifier.fillMaxWidth().heightIn(min = OttoSize.topBar).padding(start = OttoSpace.row, end = OttoSize.backInset),
         verticalAlignment = Alignment.CenterVertically,
@@ -84,6 +96,7 @@ private fun HomeTopBar(cars: List<SavedCar>, car: HomeCar, callLive: Boolean, lo
     ) {
         CarPicker(cars, car, locked = callLive, picks, Modifier.weight(1f, fill = false).padding(end = OttoSpace.near))
         Row {
+            AdapterLampButton(adapter, onAdapter)
             LookToggle(look)
             IconButton(onClick = onSettings) {
                 Icon(OttoIcons.Settings, contentDescription = stringResource(R.string.settings), tint = OttoTheme.colors.ink)
@@ -140,6 +153,8 @@ private fun HomePreview() {
             callLive = false,
             look = HomeLook(dark = false, onToggleDark = {}),
             picks = CarPicks(onPick = {}, onAnotherCar = {}, onGarage = {}),
+            adapter = AdapterLamp.Connected,
+            onAdapter = {},
             onCall = {},
             onSettings = {},
             onOpenCar = {},

@@ -49,6 +49,7 @@ fun GarageScreen(
     onAdd: () -> Unit,
     onShareLog: () -> Unit,
     onDisconnect: () -> Unit,
+    onOpenAdapter: () -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
     notificationsOff: Boolean = false,
@@ -85,7 +86,7 @@ fun GarageScreen(
                 if (gaps.isNotEmpty()) item { MissingDetailsMarker(gaps, onOpen = open) }
             }
             item { AnotherCarBlock(selected = garage.selected is SelectedCar.AnotherCar, enabled = !callLive, onPick = onAnotherCar) }
-            if (link != LinkState.Idle) item { LinkStatus(link, held, onDisconnect, notificationsOff, scanActions.onOpenAppSettings) }
+            if (link != LinkState.Idle) item { LinkStatus(link, held, onDisconnect, notificationsOff, scanActions.onOpenAppSettings, onOpenAdapter) }
             item { ScanPanel(scan, scanActions) }
             item { QuietButton(stringResource(R.string.share_debug_log), onShareLog) }
         }
@@ -122,6 +123,7 @@ private fun GaragePreview() {
             onAdd = {},
             onShareLog = {},
             onDisconnect = {},
+            onOpenAdapter = {},
             onBack = {},
             modifier = Modifier.fillMaxSize().background(OttoTheme.colors.page),
         )

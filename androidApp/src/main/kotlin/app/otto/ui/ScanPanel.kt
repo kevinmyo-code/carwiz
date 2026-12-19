@@ -39,32 +39,39 @@ fun ScanPanel(state: ScanState, actions: ScanActions, modifier: Modifier = Modif
                 Muted(stringResource(R.string.scan_idle))
                 MainButton(stringResource(R.string.scan), actions.onStart)
             }
-            is ScanState.Searching -> Searching(state.adapters, actions)
-            is ScanState.ReadingCar -> {
-                Muted(stringResource(R.string.scan_reading, state.adapter.label))
-                CallMeter(MeterMotion.Thinking, MeterSurface.Page)
-            }
-            is ScanState.Failed -> Failed(state.problem, actions)
+            is ScanState.Searching -> ScanSearching(state.adapters, actions, pickWord = stringResource(R.string.scan))
+            is ScanState.ReadingCar -> ScanReading(state.adapter)
+            is ScanState.Failed -> ScanFailed(state.problem, actions)
         }
     }
 }
 
 @Composable
-private fun Searching(adapters: List<NearbyAdapter>, actions: ScanActions) {
+fun ScanSearching(adapters: List<NearbyAdapter>, actions: ScanActions, pickWord: String, inUse: NearbyAdapter? = null) {
     Muted(stringResource(R.string.scan_searching))
     CallMeter(MeterMotion.Thinking, MeterSurface.Page)
-    adapters.forEach { adapter -> AdapterRow(adapter, onClick = { actions.onPick(adapter) }) }
+    val inUseWord = stringResource(R.string.adapter_in_use)
+    adapters.forEach { adapter ->
+        if (adapter.address == inUse?.address) AdapterRow(adapter, inUseWord, onClick = null)
+        else AdapterRow(adapter, pickWord, onClick = { actions.onPick(adapter) })
+    }
     QuietButton(stringResource(R.string.close), actions.onDismiss)
 }
 
 @Composable
-private fun AdapterRow(adapter: NearbyAdapter, onClick: () -> Unit) {
+fun ScanReading(adapter: NearbyAdapter) {
+    Muted(stringResource(R.string.scan_reading, adapter.label))
+    CallMeter(MeterMotion.Thinking, MeterSurface.Page)
+}
+
+@Composable
+private fun AdapterRow(adapter: NearbyAdapter, word: String, onClick: (() -> Unit)?) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = OttoSize.menuRow)
             .background(OttoTheme.colors.sunk, OttoTheme.shapes.field)
-            .clickable(role = Role.Button, onClick = onClick)
+            .then(if (onClick == null) Modifier else Modifier.clickable(role = Role.Button, onClick = onClick))
             .padding(horizontal = OttoSpace.gutter, vertical = OttoSpace.tight),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween,
@@ -73,12 +80,12 @@ private fun AdapterRow(adapter: NearbyAdapter, onClick: () -> Unit) {
             Text(adapter.name ?: stringResource(R.string.adapter_unnamed), style = OttoTheme.type.strong, color = OttoTheme.colors.ink)
             Muted(adapter.address)
         }
-        Text(stringResource(R.string.scan), style = OttoTheme.type.strong, color = OttoTheme.colors.ink)
+        Text(word, style = OttoTheme.type.strong, color = if (onClick == null) OttoTheme.colors.muted else OttoTheme.colors.ink)
     }
 }
 
 @Composable
-private fun Failed(problem: ScanProblem, actions: ScanActions) {
+fun ScanFailed(problem: ScanProblem, actions: ScanActions) {
     val text = problemText(problem)
     Banner(stringResource(text.what), line = stringResource(text.tip)) {
         when (problem) {
