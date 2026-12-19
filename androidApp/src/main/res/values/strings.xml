@@ -95,6 +95,25 @@
     <string name="monitor_complete">Ready</string>
     <string name="monitor_incomplete">Not ready</string>
 
+    <string name="live_data">Live data</string>
+    <string name="live_data_about">Watch the car\'s readings as they come in</string>
+    <plurals name="live_reading">
+        <item quantity="one">Reading %1$d value from the car, once a second</item>
+        <item quantity="other">Reading %1$d values from the car, once a second</item>
+    </plurals>
+    <string name="live_starting">Asking the car what it can read</string>
+    <string name="live_no_adapter">No adapter connected. Connect one to see live data.</string>
+    <string name="live_car_silent">The car is not answering. Turn the ignition on.</string>
+    <string name="live_nothing_supported">This car shares none of the values Otto reads</string>
+    <string name="live_not_read">Not read</string>
+    <string name="live_window_start">%1$d min ago</string>
+    <string name="live_window_end">Now</string>
+    <string name="live_low">Low</string>
+    <string name="live_high">High</string>
+    <string name="live_average">Average</string>
+    <string name="live_pause">Pause</string>
+    <string name="live_resume">Resume</string>
+
     <string name="scan">Scan</string>
     <string name="scan_title">Scan</string>
     <string name="scan_idle">Plug the adapter in, turn the ignition on, then scan.</string>

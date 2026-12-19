@@ -116,6 +116,7 @@ fun OttoApp(
         if (route is Route.Transcript && pastCalls !is PastCalls.Loading && transcript == null) route = Route.PastCalls
     }
     val car = openCar?.let(garage::car)
+    val liveCar = (route as? Route.LiveData)?.car
     val home = garage.homeCar()
     val dark = appearance.isDark(isSystemInDarkTheme())
     CompositionLocalProvider(LocalReducedMotion provides rememberReducedMotion()) {
@@ -171,6 +172,7 @@ fun OttoApp(
                         onBack = { route = Route.Home },
                         modifier = screen,
                     )
+                    liveCar != null -> LiveDataRoute(viewModel, units, onBack = { route = Route.Car(liveCar) }, modifier = screen)
                     route == Route.AddCar -> AddCarScreen(
                         units = units,
                         onAdd = { viewModel.addByHand(it, units) },
@@ -219,6 +221,7 @@ fun OttoApp(
                                 startCallOn(CallCar.Garage)
                             }
                         },
+                        onLiveData = { route = Route.LiveData(car.id) },
                         modifier = screen,
                     )
                     garage.cars.isEmpty() && home != HomeCar.Another -> FirstRunScreen(

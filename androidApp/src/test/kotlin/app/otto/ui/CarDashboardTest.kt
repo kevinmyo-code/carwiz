@@ -56,6 +56,7 @@ class CarDashboardTest {
                 onSwitch = { taps += "switch" },
                 onRename = { taps += "rename $it" },
                 onCall = { taps += "call" },
+                onLiveData = { taps += "live" },
             )
         }
     }
@@ -92,6 +93,14 @@ class CarDashboardTest {
         show(car("GTI", reads()))
         compose.onNodeWithText("Switch").performClick()
         assertEquals(listOf("switch"), taps)
+    }
+
+    @Test
+    fun liveDataOpensFromTheCar() {
+        show(car("GTI", reads()))
+        compose.onNode(hasScrollAction()).performScrollToNode(hasText("Live data"))
+        compose.onNodeWithText("Live data").performClick()
+        assertEquals(listOf("live"), taps)
     }
 
     @Test

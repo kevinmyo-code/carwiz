@@ -19,6 +19,10 @@ sealed interface Route {
         override val back: Route = Home
     }
 
+    data class LiveData(val car: CarId) : Route {
+        override val back: Route = Car(car)
+    }
+
     data object AddCar : Route {
         override val back: Route = Garage
     }
@@ -46,12 +50,14 @@ sealed interface Route {
     companion object {
         private const val CAR = "car:"
         private const val TRANSCRIPT = "transcript:"
+        private const val LIVE_DATA = "live-data:"
         private val savedNames: Map<String, Route> = mapOf("home" to Home, "garage" to Garage, "add-car" to AddCar, "adapter" to Adapter, "settings" to Settings, "memory" to Memory, "past-calls" to PastCalls)
 
         val Saver: Saver<Route, String> = Saver(
             save = { route ->
                 when (route) {
                     is Car -> CAR + route.id.value
+                    is LiveData -> LIVE_DATA + route.car.value
                     is Transcript -> TRANSCRIPT + route.started.toEpochMilliseconds()
                     else -> savedNames.entries.first { it.value == route }.key
                 }
@@ -59,6 +65,7 @@ sealed interface Route {
             restore = { saved ->
                 when {
                     saved.startsWith(CAR) -> Car(CarId(saved.removePrefix(CAR)))
+                    saved.startsWith(LIVE_DATA) -> LiveData(CarId(saved.removePrefix(LIVE_DATA)))
                     saved.startsWith(TRANSCRIPT) -> Transcript(Instant.fromEpochMilliseconds(saved.removePrefix(TRANSCRIPT).toLong()))
                     else -> savedNames.getValue(saved)
                 }

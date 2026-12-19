@@ -7,6 +7,7 @@ import app.otto.garage.CarForm
 import app.otto.garage.CarWatch
 import app.otto.garage.Garage
 import app.otto.garage.LinkState
+import app.otto.garage.LiveBoard
 import app.otto.garage.GarageProblem
 import app.otto.garage.NearbyAdapter
 import app.otto.garage.ReadEnd
@@ -23,6 +24,7 @@ import app.otto.voice.Photo
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Clock
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -158,6 +160,10 @@ class GarageViewModel(
     }
 
     fun disconnect() = watch.disconnect()
+
+    fun liveBoard(units: Units): Flow<LiveBoard> = watch.liveBoard(units)
+
+    fun showLive(shown: Boolean) = watch.showLive(shown)
 
     private fun editPhotos(edit: suspend () -> Unit) {
         viewModelScope.launch {

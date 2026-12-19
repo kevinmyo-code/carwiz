@@ -19,6 +19,8 @@ object OttoStroke {
     val ring = 2.dp
     val selectedRing = 2.5.dp
     val focus = 3.dp
+    val trace = 2.5.dp
+    val sparkline = 2.dp
 }
 
 object OttoSize {
@@ -78,6 +80,8 @@ object OttoSize {
     val segmented = 48.dp
     val segmentedInset = 4.dp
     val lamp = 10.dp
+    val liveChart = 150.dp
+    val sparkline = 34.dp
     val segment = 8.dp
     val gaugeSegment = 10.dp
     val menuWidth = 220.dp
