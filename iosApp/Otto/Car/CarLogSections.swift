@@ -76,7 +76,7 @@ struct MaintenanceRows: View {
     }
 }
 
-private struct LogRow<Content: View>: View {
+struct LogRow<Content: View>: View {
     let ruled: Bool
     @ViewBuilder let content: Content
 

@@ -1,6 +1,8 @@
 package app.otto.voice
 
 internal object FreezeFrameReport {
+    fun answer(frame: StoredFrame): ToolAnswer = ToolAnswer.Told(of(frame), (frame as? StoredFrame.Frame)?.let(CallCard::FreezeFrame))
+
     fun of(frame: StoredFrame): String = when (frame) {
         is StoredFrame.Unavailable -> "The freeze frame was not read: ${frame.reason}."
         StoredFrame.NoneStored -> "When the call started, the car had no freeze frame stored. A car saves one only when a trouble code sets, and clearing the codes erases it."

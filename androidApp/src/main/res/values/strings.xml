@@ -215,6 +215,7 @@
     <string name="card_service_label">Service history</string>
     <string name="card_from_your_log">From your log</string>
     <string name="card_service_empty">Nothing logged yet.</string>
+    <string name="card_frame_label">Freeze frame</string>
     <string name="card_not_read">Not read</string>
     <string name="card_low">Low %1$s</string>
     <string name="card_high">High %1$s</string>
