@@ -1,14 +1,14 @@
-"""Run the distil cases: each written call's after-call distil request, several times, against the app's text model.
+"""Run the distil cases: each written call's after-call distil request, several times, against Claude Haiku 4.5 on Bedrock.
 
     ./gradlew :androidApp:dumpDistils                       # writes build/distils/<case>.json from tools/gates/distil_cases
     python tools/gates/run_distils.py --confirm-spend       # every dumped case, 3 runs each
     python tools/gates/run_distils.py --confirm-spend --case CH1 --runs 5
 
-The request bodies come from the dump, which builds them with the app's own GeminiDistilRequest, so the distil
-still runs on Gemini. The expectations come from tools/gates/distil_cases/<case>.json, so an edited expectation needs
-no new dump. The key is the GEMINI_API_KEY line of local.properties, and the runner sends it only to https (or to http
-on this machine) with no redirect followed, as run_gates.py does for Bedrock. The spend cap is run_gates.py's. Without
---confirm-spend the runner stops before it reads the key.
+The request bodies come from the dump, which builds them with the app's own DistilRequest, as the Converse body that
+the app sends. The expectations come from tools/gates/distil_cases/<case>.json, so an edited expectation needs no new
+dump. The key, the region, the endpoint and the spend cap work as in run_gates.py: AWS_BEARER_TOKEN_BEDROCK and
+BEDROCK_REGION from local.properties or the environment, sent only to https (or to http on this machine) with no
+redirect followed. Without --confirm-spend the runner stops before it reads the key.
 """
 
 from __future__ import annotations
@@ -25,15 +25,11 @@ from pathlib import Path
 import run_gates
 from run_gates import GateError, prices, spend_approval
 
-sys.path.insert(0, str(run_gates.REPO / "tools" / "fixed_clips"))
-import gemini_speech
-
 BODIES = run_gates.REPO / "build" / "distils"
 CASES = run_gates.REPO / "tools" / "gates" / "distil_cases"
-DEFAULT_CAP_USD = 0.10
+DEFAULT_CAP_USD = 0.40
 SPEND_BUCKET = "distils"
-KEY_HEADER = "x-goog-api-key"
-MODEL_IN_URL = re.compile(r"/models/([^/:]+):")
+TOOL = "remember_call"
 EXPECTS = {"profile", "profile_absent", "changes_not_matching", "most_changes"}
 
 
@@ -60,8 +56,8 @@ def checked_expect(name: str, case: dict) -> dict:
     return expect
 
 
-def load(bodies: Path, cases: Path, wanted: list[str]) -> list[dict]:
-    """Every dumped case, or the --case ones, each with its URL, body and expectations."""
+def load(bodies: Path, cases: Path, wanted: list[str], endpoint_url: str) -> list[dict]:
+    """Every dumped case, or the --case ones, each with its Converse URL, model, body and expectations."""
     names = wanted or sorted(p.stem for p in bodies.glob("*.json"))
     if not names:
         raise GateError(f"no dumped case in {bodies}; run ./gradlew :androidApp:dumpDistils")
@@ -73,43 +69,29 @@ def load(bodies: Path, cases: Path, wanted: list[str]) -> list[dict]:
         if not case.is_file():
             raise GateError(f"{name} is dumped but {case} is gone; dump again")
         dump, spec = json.loads(dumped.read_text(encoding="utf-8")), json.loads(case.read_text(encoding="utf-8"))
-        if not run_gates.safe(dump["url"]):
-            raise GateError(f"{name}: refusing {dump['url']}; the key goes only to https")
-        loaded.append({"name": name, "url": dump["url"], "model": priced_model(name, dump["url"]),
+        model = run_gates.priced_model(name, dump["model"])
+        loaded.append({"name": name, "url": run_gates.converse_url(endpoint_url, model), "model": model,
                        "body": dump["body"], "expect": checked_expect(name, spec), "min_passes": spec.get("min_passes")})
     return loaded
 
 
-def priced_model(name: str, url: str) -> str:
-    found = MODEL_IN_URL.search(url)
-    if not found:
-        raise GateError(f"{name}: no model in {url}")
-    return run_gates.priced_model(name, found.group(1))
-
-
-def ask(url: str, key: str, body: dict) -> tuple[str, dict]:
-    """One streamed Gemini request, as the app sends it: the reply's words and its usageMetadata."""
+def ask(url: str, key: str, body: dict) -> tuple[dict, dict]:
+    """One Converse request, as the app sends it: the remember_call tool's input and the reply's usage."""
     request = urllib.request.Request(url, data=json.dumps(body).encode("utf-8"), method="POST",
-                                     headers={"Content-Type": "application/json", KEY_HEADER: key})
-    text, usage = [], {}
+                                     headers={"Content-Type": "application/json", "Authorization": f"Bearer {key}"})
     with run_gates.OPENER.open(request, timeout=run_gates.TIMEOUT_S) as answer:
-        for raw in answer:
-            line = raw.decode("utf-8").strip()
-            if not line.startswith("data:"):
-                continue
-            event = json.loads(line[5:].strip())
-            if "error" in event:
-                raise ValueError(f"model refused: {event['error'].get('status', 'error')}")
-            usage = event.get("usageMetadata") or usage
-            for part in ((event.get("candidates") or [{}])[0].get("content") or {}).get("parts", []):
-                if "text" in part and not part.get("thought"):
-                    text.append(part["text"])
-    return "".join(text), usage
+        reply = json.load(answer)
+    if reply.get("stopReason") == "max_tokens":
+        raise ValueError("the answer was cut off at max_tokens")
+    used = [block["toolUse"] for block in reply["output"]["message"]["content"] if "toolUse" in block]
+    inputs = [use["input"] for use in used if use.get("name") == TOOL]
+    if not inputs:
+        raise ValueError(f"the answer did not call {TOOL}")
+    return inputs[0], reply["usage"]
 
 
-def answer_of(reply: str) -> dict:
+def answer_of(answer: dict) -> dict:
     """The distil answer as the app reads it: a note, a list of change objects, and the profile slots set to a value."""
-    answer = json.loads(reply)
     if not isinstance(answer, dict) or not isinstance(answer.get("changes"), list):
         raise ValueError("the answer is not an object with a changes list")
     if not all(isinstance(change, dict) for change in answer["changes"]):
@@ -152,7 +134,8 @@ def one_run(case: dict, key: str, send, ledger: prices.Ledger) -> tuple[str | No
         answer = answer_of(reply)
     except urllib.error.HTTPError as e:
         if e.code in run_gates.FATAL_STATUS:
-            raise GateError(f"Gemini refused {case['name']} with HTTP {e.code}") from None
+            said = e.read().decode("utf-8", "replace")[:run_gates.SHOWN_CHARS]
+            raise GateError(f"Bedrock refused {case['name']} with HTTP {e.code}: {said}") from None
         return f"HTTP {e.code}", empty
     except (urllib.error.URLError, OSError, ValueError, KeyError) as e:
         return f"{type(e).__name__}: {e}"[:run_gates.SHOWN_CHARS], empty
@@ -184,7 +167,9 @@ def arguments(argv: list[str]) -> argparse.Namespace:
                     help=f"stop once this many US dollars are spent (default {DEFAULT_CAP_USD:.2f})")
     ap.add_argument("--properties", type=Path,
                     default=Path(os.environ.get(run_gates.PROPERTIES_ENV, run_gates.REPO / "local.properties")),
-                    help=f"the local.properties that holds GEMINI_API_KEY (default ${run_gates.PROPERTIES_ENV} or the repository's)")
+                    help=f"the local.properties that holds {run_gates.KEY_NAME} and {run_gates.REGION_NAME} "
+                         f"(default ${run_gates.PROPERTIES_ENV} or the repository's)")
+    ap.add_argument("--endpoint-url", help="send to this endpoint instead of Bedrock's in BEDROCK_REGION; https, or http on this machine")
     spend_approval.add_flag(ap)
     args = ap.parse_args(argv)
     spend_approval.require(ap, args)
@@ -199,14 +184,14 @@ def main(argv: list[str], bodies: Path = BODIES, cases: Path = CASES, send=ask) 
     args = arguments(argv)
     ledger = prices.Ledger(cap_usd=args.cap)
     try:
-        loaded = load(bodies, cases, args.case)
-        key = gemini_speech.read_key(args.properties)
+        loaded = load(bodies, cases, args.case, run_gates.endpoint(args.properties, args.endpoint_url))
+        key = run_gates.read_key(args.properties)
         print(f"{len(loaded)} cases, {args.runs} runs each; key read from {args.properties}")
         below = [case["name"] for case in loaded if not run_case(case, args.runs, key, send, ledger)]
     except prices.OverBudget as e:
         print(f"stopped: {e}")
         return 2
-    except (GateError, gemini_speech.SpeechRefused) as e:
+    except GateError as e:
         print(f"stopped: {e}")
         return 2
     except (OSError, ValueError, KeyError, TypeError) as e:

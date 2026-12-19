@@ -6,7 +6,6 @@ data class GeminiTurn(val id: String, val kind: Kind = Kind.User) {
     enum class Kind {
         User,
         Alert,
-        Distil,
         ;
 
         companion object {
