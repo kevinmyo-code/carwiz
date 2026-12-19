@@ -6,6 +6,7 @@ enum GarageShot {
     case home(GarageShown)
     case car(GarageShown.Car)
     case maintenance(GarageShown.Car)
+    case intervals(GarageShown.Car)
     case logbook(GarageShown.Car, adding: Bool)
     case logbookEntry(GarageShown.Car, LogbookEntryScreen.Asking)
     case freezeFrame(CarCodes.Row, CodeFrame.Trend?)
@@ -34,6 +35,7 @@ enum GarageShot {
         "carnew": .car(cars[1]),
         "maintenance": .maintenance(cars[0]),
         "maintenancenone": .maintenance(cars[1]),
+        "service-intervals": .intervals(cars[0]),
         "logbook": .logbook(cars[0], adding: false),
         "logbooknone": .logbook(cars[1], adding: false),
         "logbook-add": .logbook(cars[0], adding: true),
@@ -94,7 +96,12 @@ enum GarageShot {
         ),
         due: [oilDue, DueService(item: "TireRotation", state: .notDue, distance: 2_100, symbol: "mi", days: nil, months: 3)],
         noRecord: ["BrakePads"],
-        summary: .logged(overdue: 0, dueSoon: 1, next: oilDue)
+        summary: .logged(overdue: 0, dueSoon: 1, next: oilDue),
+        intervals: [
+            IntervalEntry(item: "OilChange", every: "5000", orEvery: "6"),
+            IntervalEntry(item: "TireRotation", every: "6000", orEvery: "6"),
+            IntervalEntry(item: "BrakePads", every: "25000", orEvery: "24"),
+        ]
     )
 
     private static let troubleCodes = CarCodes(
@@ -198,7 +205,9 @@ struct GarageShotView: View {
         case let .car(car):
             CarScreen(car: car, scan: .idle, scanActions: actions, callLive: false, onRename: { _ in }, onMaintenance: {}, onPhoto: { _ in }, onRemovePhoto: {}, onCall: {}, onLiveData: {}, onSwitch: {}, onDriveHistory: {}, onOpenCode: { _ in }, onBack: {})
         case let .maintenance(car):
-            MaintenanceScreen(car: car, distanceSymbol: "mi", wrongLogbookFields: { _ in [] }, onLog: { _ in }, onLogbook: {}, onBack: {})
+            MaintenanceScreen(car: car, distanceSymbol: "mi", wrongLogbookFields: { _ in [] }, onLog: { _ in }, onLogbook: {}, onIntervals: {}, onBack: {})
+        case let .intervals(car):
+            ServiceIntervalsScreen(car: car, distanceSymbol: "mi", distances: 100...100_000, problems: { _ in [] }, onSave: { _ in }, onBack: {})
         case let .logbook(car, adding):
             LogbookScreen(car: car, distanceSymbol: "mi", wrongLogbookFields: { _ in [] }, onLog: { _ in }, onOpen: { _ in }, onBack: {}, startsAdding: adding)
         case let .logbookEntry(car, asking):

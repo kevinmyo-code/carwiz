@@ -1,6 +1,7 @@
 package app.otto.ios
 
 import app.otto.garage.MaintenanceSummary
+import app.otto.garage.intervalForms
 import app.otto.garage.SavedCar
 import app.otto.garage.mostUrgentFirst
 import app.otto.garage.scanHistory
@@ -40,6 +41,7 @@ class MaintenanceView internal constructor(
     val due: List<ServiceDueView>,
     val noRecord: List<String>,
     val summary: MaintenanceSummaryView,
+    val intervals: List<IntervalFields>,
 )
 
 sealed class MaintenanceSummaryView
@@ -84,6 +86,7 @@ internal fun maintenanceView(car: SavedCar, units: Units, now: Instant): Mainten
         due = due.mostUrgentFirst().mapNotNull { dueView(it, units) },
         noRecord = due.filterIsInstance<ServiceDue.NoHistory>().map { it.item.name },
         summary = summaryView(due.summary(), units),
+        intervals = intervalFields(car.maintenance.intervalForms(units)),
     )
 }
 

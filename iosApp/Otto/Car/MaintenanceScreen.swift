@@ -6,6 +6,7 @@ struct MaintenanceScreen: View {
     let wrongLogbookFields: (LogbookEntry) -> Set<String>
     let onLog: (LogbookEntry) -> Void
     let onLogbook: () -> Void
+    let onIntervals: () -> Void
     let onBack: () -> Void
     @State private var adding = false
 
@@ -22,15 +23,8 @@ struct MaintenanceScreen: View {
                         OdometerBlock(odometer: car.about.odometer)
                         upcoming
                         Block(spacing: 0) {
-                            ListRow(action: onLogbook) {
-                                VStack(alignment: .leading, spacing: OttoSpace.lines) {
-                                    OttoText("Logbook", .heading)
-                                    OttoText(MaintenanceWords.entries(car.maintenance.log.count), .small, color: OttoColors.muted)
-                                }
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                                Punched(icon: .next, size: OttoSize.chevron)
-                                    .foregroundStyle(OttoColors.muted)
-                            }
+                            OpenRow(name: "Logbook", line: MaintenanceWords.entries(car.maintenance.log.count), ruled: false, action: onLogbook)
+                            OpenRow(name: MaintenanceWords.intervals, line: MaintenanceWords.intervalsLine, ruled: true, action: onIntervals)
                         }
                     }
                     .padding(.horizontal, OttoSpace.edge)
@@ -75,6 +69,25 @@ struct MaintenanceScreen: View {
             TonalButton(text: MaintenanceWords.addEntry) { adding = true }
                 .padding(.top, OttoSpace.near)
                 .padding(.bottom, OttoSpace.tight)
+        }
+    }
+}
+
+private struct OpenRow: View {
+    let name: String
+    let line: String
+    let ruled: Bool
+    let action: () -> Void
+
+    var body: some View {
+        ListRow(ruled: ruled, action: action) {
+            VStack(alignment: .leading, spacing: OttoSpace.lines) {
+                OttoText(name, .heading)
+                OttoText(line, .small, color: OttoColors.muted)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            Punched(icon: .next, size: OttoSize.chevron)
+                .foregroundStyle(OttoColors.muted)
         }
     }
 }
