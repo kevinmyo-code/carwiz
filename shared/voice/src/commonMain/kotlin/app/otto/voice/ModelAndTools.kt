@@ -8,7 +8,6 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.FlowCollector
 import kotlinx.coroutines.flow.flow
-import kotlinx.coroutines.flow.onEach
 import kotlinx.datetime.TimeZone
 
 class ModelAndTools(
@@ -197,13 +196,13 @@ class ModelAndTools(
         val heard = heardThisTurn()
         return conversation.mapIndexedNotNull { index, message ->
             if (index !in heard) return@mapIndexedNotNull message
-            trimmed(conversation[index], heard.getValue(index))
+            HeardTrim.trimmed(conversation[index], heard.getValue(index))
         }
     }
 
     private fun keepOnlyWhatWasHeard() {
         heardThisTurn().entries.sortedByDescending { it.key }.forEach { (index, kept) ->
-            val message = trimmed(conversation[index], kept)
+            val message = HeardTrim.trimmed(conversation[index], kept)
             if (message == null) conversation.removeAt(index) else conversation[index] = message
         }
         turnSaid.clear()
@@ -213,20 +212,9 @@ class ModelAndTools(
     private fun heardThisTurn(): Map<Int, String> {
         val chars = turnHeard ?: return emptyMap()
         return turnSaid.associate { said ->
-            val full = spoken(conversation[said.index])
+            val full = HeardTrim.spoken(conversation[said.index])
             said.index to full.take((chars - said.from).coerceIn(0, full.length))
         }
-    }
-
-    private fun spoken(message: ModelMessage): String = when (message) {
-        is ModelMessage.OttoSaid -> message.text
-        is ModelMessage.ToolAnswered -> message.told.orEmpty()
-        else -> error("only spoken words and a line told beside a tool answer are trimmed to what was heard")
-    }
-
-    private fun trimmed(message: ModelMessage, kept: String): ModelMessage? = when (message) {
-        is ModelMessage.ToolAnswered -> message.copy(told = kept.ifBlank { null })
-        else -> kept.takeIf { it.isNotBlank() }?.let(ModelMessage::OttoSaid)
     }
 
     private suspend fun FlowCollector<ReplyText>.say(text: String, tone: Tone) {
@@ -394,11 +382,6 @@ class ModelAndTools(
     }
 
     private class EmptyRound(round: Int, finish: ModelFinish) : Exception("model round $round had no words and no tool calls, finish_reason=${finish.wire}")
-
-    private fun Flow<ModelEvent>.refusingToolCallsUnless(allowed: Boolean): Flow<ModelEvent> =
-        if (allowed) this else onEach { if (it is ModelEvent.ToolCall) throw ToolCallNotAllowed(it.name) }
-
-    private class ToolCallNotAllowed(tool: String) : Exception("the model called $tool after it was told to answer without tools")
 
     companion object {
         const val MAX_ROUNDS = 3
