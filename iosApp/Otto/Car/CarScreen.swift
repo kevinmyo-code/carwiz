@@ -9,6 +9,7 @@ struct CarScreen: View {
     let onPhoto: (PhotoPick) -> Void
     let onRemovePhoto: () -> Void
     let onCall: () -> Void
+    let onLiveData: () -> Void
     let onSwitch: () -> Void
     let onBack: () -> Void
     @State private var renaming = false
@@ -33,6 +34,7 @@ struct CarScreen: View {
                             HistorySection(history: car.history)
                         }
                         MaintenanceSection(log: car.maintenance, due: car.due)
+                        LiveDataEntry(onOpen: onLiveData)
                         if let scan = car.lastScan {
                             ReadingsSection(scan: scan)
                         }
@@ -72,5 +74,23 @@ private struct CarTitle: View {
             OttoText(car.vin ?? "VIN not read yet", .small, color: OttoColors.muted)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+private struct LiveDataEntry: View {
+    let onOpen: () -> Void
+
+    var body: some View {
+        Block {
+            ListRow(action: onOpen) {
+                VStack(alignment: .leading, spacing: OttoSpace.lines) {
+                    OttoText(LiveWords.title, .heading)
+                    OttoText(LiveWords.about, .small, color: OttoColors.muted)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                Punched(icon: .next, size: OttoSize.chevron)
+                    .foregroundStyle(OttoColors.muted)
+            }
+        }
     }
 }

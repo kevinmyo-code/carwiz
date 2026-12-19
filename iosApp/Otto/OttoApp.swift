@@ -7,6 +7,7 @@ struct OttoApp: App {
     @StateObject private var call: CallModel
     @StateObject private var memory: MemoryModel
     @StateObject private var garage: GarageModel
+    @StateObject private var live: LiveModel
     @StateObject private var pastCalls: PastCallsModel
     @StateObject private var homeWarmUp: HomeWarmUpModel
     @StateObject private var helpImprove: HelpImproveModel
@@ -18,6 +19,7 @@ struct OttoApp: App {
         _call = StateObject(wrappedValue: CallModel(phone: phone))
         _memory = StateObject(wrappedValue: MemoryModel(phone: phone))
         _garage = StateObject(wrappedValue: GarageModel(phone: phone))
+        _live = StateObject(wrappedValue: LiveModel(phone: phone))
         _pastCalls = StateObject(wrappedValue: PastCallsModel(phone: phone))
         _homeWarmUp = StateObject(wrappedValue: HomeWarmUpModel(phone: phone))
         _helpImprove = StateObject(wrappedValue: HelpImproveModel(phone: phone))
@@ -29,6 +31,7 @@ struct OttoApp: App {
                 .environmentObject(call)
                 .environmentObject(memory)
                 .environmentObject(garage)
+                .environmentObject(live)
                 .environmentObject(pastCalls)
                 .environmentObject(homeWarmUp)
                 .environmentObject(helpImprove)
@@ -47,6 +50,7 @@ enum AppScreen {
     case home
     case garage
     case car(String)
+    case liveData(car: String)
     case addCar
     case adapter
     case settings
@@ -60,6 +64,7 @@ struct RootView: View {
     @EnvironmentObject private var call: CallModel
     @EnvironmentObject private var memory: MemoryModel
     @EnvironmentObject private var garage: GarageModel
+    @EnvironmentObject private var live: LiveModel
     @EnvironmentObject private var pastCalls: PastCallsModel
     @EnvironmentObject private var homeWarmUp: HomeWarmUpModel
     @EnvironmentObject private var helpImprove: HelpImproveModel
@@ -95,6 +100,8 @@ struct RootView: View {
             GarageShotView(shot: fixed)
         } else if let fixed = screenshot.flatMap({ CallShown.screenshots[$0] }) {
             CallScreen(shown: fixed, car: "Daily driver", time: "1:24", demoVoice: false, onLeave: {}, onHangUp: {}, onSwitch: { _ in }, onChat: { _ in }, onMute: { _ in }, onType: { _ in }, onPhoto: { _ in })
+        } else if let fixed = screenshot.flatMap({ LiveShots.all[$0] }) {
+            LiveDataScreen(shown: fixed, paused: false, onFocus: { _ in }, onPause: {}, onBack: {})
         } else if let fixed = screenshot.flatMap({ MemoryShown.screenshots[$0] }) {
             MemoryScreen(shown: fixed, onForget: { _ in }, onForgetEverything: {}, onUndo: { _ in }, onUndoGone: { _ in }, onBack: {})
         } else if screenshot == "settings" {
@@ -202,12 +209,23 @@ struct RootView: View {
                         }
                         call.call()
                     },
+                    onLiveData: { screen = .liveData(car: car.id) },
                     onSwitch: { screen = .garage },
                     onBack: { screen = .home }
                 )
             } else {
                 garageScreen
             }
+        case let .liveData(car):
+            LiveDataScreen(
+                shown: live.shown,
+                paused: live.paused,
+                onFocus: live.choose,
+                onPause: live.togglePause,
+                onBack: { screen = .car(car) }
+            )
+            .onAppear(perform: live.show)
+            .onDisappear(perform: live.leave)
         case .addCar:
             AddCarScreen(
                 distanceSymbol: garage.distanceSymbol,
