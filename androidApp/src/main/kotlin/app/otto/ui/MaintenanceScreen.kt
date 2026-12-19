@@ -27,6 +27,7 @@ import app.otto.model.CarId
 import app.otto.model.Miles
 import app.otto.model.ServiceDue
 import app.otto.model.ServiceEntry
+import app.otto.model.ServiceItem
 import app.otto.model.Units
 import app.otto.theme.OttoSpace
 import app.otto.theme.OttoTheme
@@ -46,6 +47,7 @@ fun MaintenanceScreen(
     modifier: Modifier = Modifier,
 ) {
     var logging by rememberSaveable { mutableStateOf(false) }
+    var ticked by rememberSaveable { mutableStateOf<ServiceItem?>(null) }
     var reading by rememberSaveable { mutableStateOf(false) }
     val due = remember(car) { car.serviceDue(Clock.System.now()) }
     Column(modifier) {
@@ -58,7 +60,7 @@ fun MaintenanceScreen(
         ) {
             item { MaintenanceStatus(due.summary(), units) }
             item { OdometerBlock(car.odometers.current, units, onUpdate = { reading = true }) }
-            item { UpcomingService(due, units, onAdd = { logging = true }) }
+            item { UpcomingService(due, units, ticked, onTick = { ticked = it }, onAdd = { logging = true }) }
             item {
                 ListBlock {
                     OpenRow(stringResource(R.string.logbook), entryCount(car.maintenance.entries.size), onOpenLogbook)
@@ -68,8 +70,12 @@ fun MaintenanceScreen(
             }
         }
     }
+    val today = Clock.System.todayIn(TimeZone.currentSystemDefault())
     if (reading) OdometerSheet(car.odometers.current, units, onSave = { onOdometer(it); reading = false }, onDismiss = { reading = false })
-    if (logging) LogbookEntrySheet(null, Clock.System.todayIn(TimeZone.currentSystemDefault()), units, onSave = { onLog(it); logging = false }, onDismiss = { logging = false })
+    if (logging) LogbookEntrySheet(LogbookStart.New, today, units, onSave = { onLog(it); logging = false }, onDismiss = { logging = false })
+    ticked?.let { item ->
+        LogbookEntrySheet(LogbookStart.ServiceDone(item, car.odometers.current?.miles), today, units, onSave = { onLog(it); ticked = null }, onDismiss = { ticked = null })
+    }
 }
 
 @Composable
@@ -91,9 +97,13 @@ private fun summaryWord(summary: MaintenanceSummary.Logged): String = when {
 }
 
 @Composable
-private fun UpcomingService(due: List<ServiceDue>, units: Units, onAdd: () -> Unit) {
+private fun UpcomingService(due: List<ServiceDue>, units: Units, ticked: ServiceItem?, onTick: (ServiceItem) -> Unit, onAdd: () -> Unit) {
     ListBlock(head = stringResource(R.string.maintenance_upcoming)) {
-        Ruled(due) { ServiceDueRow(it, units) }
+        Ruled(due) { row ->
+            ServiceDueRow(row, units) {
+                TickBox(row.item == ticked, stringResource(R.string.maintenance_mark_done, stringResource(dueName(row.item))), onTick = { onTick(row.item) })
+            }
+        }
         SecondButton(stringResource(R.string.logbook_add), onAdd, Modifier.fillMaxWidth().padding(top = OttoSpace.near, bottom = OttoSpace.row))
     }
 }

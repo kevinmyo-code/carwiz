@@ -62,7 +62,7 @@ fun LogbookEntryScreen(
     }
     when (sheet) {
         EntrySheet.Edit -> LogbookEntrySheet(
-            entry,
+            LogbookStart.Edit(entry),
             Clock.System.todayIn(TimeZone.currentSystemDefault()),
             units,
             onSave = { onEdit(it); sheet = null },

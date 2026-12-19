@@ -57,14 +57,40 @@ struct MaintenanceSection: View {
     private static let dueRows = 3
 }
 
+struct DueTick {
+    let ticked: Bool
+    let onTick: () -> Void
+}
+
 struct DueRow: View {
     let name: String
     let line: String
     let state: DueService.State?
     let ruled: Bool
+    var tick: DueTick?
 
     var body: some View {
-        LogRow(ruled: ruled) {
+        if let tick {
+            VStack(spacing: 0) {
+                if ruled {
+                    RowRule()
+                }
+                HStack(spacing: 0) {
+                    TickBox(ticked: tick.ticked, label: MaintenanceWords.markDone(name), onTick: tick.onTick)
+                    summary
+                        .accessibilityElement(children: .combine)
+                }
+                .padding(.vertical, OttoSpace.near)
+            }
+        } else {
+            LogRow(ruled: ruled) {
+                summary
+            }
+        }
+    }
+
+    private var summary: some View {
+        HStack(spacing: OttoSpace.row) {
             VStack(alignment: .leading, spacing: OttoSpace.tight) {
                 OttoText(name, .heading)
                 OttoText(line, .small, color: lineColor)
@@ -92,12 +118,12 @@ struct DueRow: View {
 }
 
 extension DueRow {
-    init(due: DueService, ruled: Bool) {
-        self.init(name: CarLogWords.dueItem(due.item), line: CarLogWords.dueLine(due), state: due.state, ruled: ruled)
+    init(due: DueService, ruled: Bool, tick: DueTick? = nil) {
+        self.init(name: CarLogWords.dueItem(due.item), line: CarLogWords.dueLine(due), state: due.state, ruled: ruled, tick: tick)
     }
 
-    init(noRecord item: String, ruled: Bool) {
-        self.init(name: CarLogWords.dueItem(item), line: MaintenanceWords.noRecord, state: nil, ruled: ruled)
+    init(noRecord item: String, ruled: Bool, tick: DueTick? = nil) {
+        self.init(name: CarLogWords.dueItem(item), line: MaintenanceWords.noRecord, state: nil, ruled: ruled, tick: tick)
     }
 }
 

@@ -45,6 +45,7 @@ enum OttoSize {
     static let switchRow: CGFloat = 60
     static let optionRow: CGFloat = 60
     static let radio: CGFloat = 24
+    static let tickBox: CGFloat = 28
     static let marker: CGFloat = 56
     static let thumbnail: CGFloat = 56
     static let foundRow: CGFloat = 56

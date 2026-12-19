@@ -95,6 +95,7 @@
     <string name="logbook_mileage">Mileage</string>
     <string name="logbook_mileage_wrong">Type the mileage as a whole number.</string>
     <string name="logbook_save">Save to logbook</string>
+    <string name="logbook_log_it">Log it</string>
     <string name="logbook_saved">Saved to the logbook</string>
     <string name="maintenance_and_logbook">Maintenance and logbook</string>
     <string name="maintenance_odometer_from_car">%1$s, from the car</string>
@@ -120,6 +121,7 @@
     <string name="odometer_not_now">Not now</string>
     <string name="odometer_saved">Odometer saved</string>
     <string name="maintenance_upcoming">Upcoming service</string>
+    <string name="maintenance_mark_done">Mark %1$s done</string>
     <string name="service_no_record">No record yet</string>
     <plurals name="logbook_entries">
         <item quantity="one">%1$d entry</item>

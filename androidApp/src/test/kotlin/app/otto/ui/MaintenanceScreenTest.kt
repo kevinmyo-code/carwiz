@@ -1,12 +1,17 @@
 package app.otto.ui
 
+import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
@@ -51,13 +56,25 @@ class MaintenanceScreenTest {
             MaintenanceScreen(
                 car = car,
                 units = Units.UsCustomary,
-                onLog = { taps += "log ${(it.work as ServiceWork.Described).text} at ${it.mileage?.value}" },
+                onLog = { taps += "log ${workWords(it.work)} on ${(it.done as DoneWhen.On).day} at ${it.mileage?.value} by ${it.source}" },
                 onOdometer = { taps += "odometer ${it.value}" },
                 onOpenLogbook = { taps += "logbook" },
                 onOpenIntervals = { taps += "intervals" },
                 onBack = { taps += "back" },
             )
         }
+    }
+
+    private val phoneToday = Clock.System.todayIn(TimeZone.currentSystemDefault())
+
+    private fun workWords(work: ServiceWork): String = when (work) {
+        is ServiceWork.Listed -> "listed ${work.item}"
+        is ServiceWork.Described -> work.text
+    }
+
+    private fun tickBox(row: String): SemanticsNodeInteraction {
+        compose.onNode(hasScrollAction()).performScrollToNode(hasContentDescription("Mark $row done"))
+        return compose.onNodeWithContentDescription("Mark $row done")
     }
 
     private fun find(text: String, substring: Boolean = false) {
@@ -164,7 +181,37 @@ class MaintenanceScreenTest {
         compose.onNode(hasSetTextAction() and hasText("What was done")).performTextReplacement(" Replaced the serpentine belt ")
         compose.onNode(hasSetTextAction() and hasText("Mileage")).performTextReplacement("63,000")
         compose.onNodeWithText("Save to logbook").performClick()
-        assertEquals(listOf("log Replaced the serpentine belt at 63000"), taps)
+        assertEquals(listOf("log Replaced the serpentine belt on $phoneToday at 63000 by App"), taps)
+    }
+
+    @Test
+    fun tickingAnUpcomingServiceLogsThatItemTodayAtTheOdometer() {
+        show(logged(done(ServiceItem.OilChange, daysAgo = 200)).drivenTo(93_342))
+        tickBox("Oil change").assertIsOff().performClick()
+        compose.onNodeWithContentDescription("Mark Oil change done").assertIsOn()
+        compose.onNodeWithText("Log it").assertExists()
+        compose.onNode(hasSetTextAction() and hasText("What was done")).assertDoesNotExist()
+        compose.onNode(hasSetTextAction() and hasText("93342")).assertExists()
+        compose.onNodeWithText("Log it").performClick()
+        assertEquals(listOf("log listed OilChange on $phoneToday at 93342 by App"), taps)
+    }
+
+    @Test
+    fun withNoOdometerATickedServiceStartsWithNoMileage() {
+        show(car("GTI"))
+        tickBox("Brake pad check").performClick()
+        compose.onNodeWithText("Log it").performClick()
+        assertEquals(listOf("log listed BrakePads on $phoneToday at null by App"), taps)
+    }
+
+    @Test
+    fun cancellingATickedServiceUnticksItAndLogsNothing() {
+        show(car("GTI"))
+        tickBox("Oil change").performClick()
+        compose.onNodeWithText("Cancel").performClick()
+        compose.onNodeWithText("Log it").assertDoesNotExist()
+        tickBox("Oil change").assertIsOff()
+        assertEquals(emptyList(), taps)
     }
 
     @Test

@@ -20,10 +20,10 @@ class LogbookFormTest {
     private val today = LocalDate(2026, 12, 18)
 
     private fun read(day: LocalDate = today, work: String = "New belt", mileage: String = "", units: Units = Units.UsCustomary) =
-        LogbookForm(day, work, mileage, cost = "", doneBy = "", note = "").read(today, units)
+        LogbookForm(day, LogbookWork.Written(work), mileage, cost = "", doneBy = "", note = "").read(today, units)
 
     private fun details(cost: String = "", doneBy: String = "", note: String = "") =
-        LogbookForm(today, "New belt", "", cost, doneBy, note).read(today, Units.UsCustomary)
+        LogbookForm(today, LogbookWork.Written("New belt"), "", cost, doneBy, note).read(today, Units.UsCustomary)
 
     @Test
     fun aFilledFormReadsAsAnEntryTheUserAddedInTheirOwnWords() {
@@ -65,7 +65,7 @@ class LogbookFormTest {
 
     private val shopDetails = EntryDetails(Money.ofCents(6_199), DoneBy.of("Jiffy Lube"), EntryNote.of("5W-30"))
     private val oilOnACall = ServiceEntry(ServiceWork.Listed(ServiceItem.OilChange), DoneWhen.About(2, Instant.fromEpochSeconds(1_800_000_000)), Miles(58_000), EntrySource.Call, shopDetails)
-    private val shown = LogbookForm(LocalDate(2026, 10, 1), "Oil change", "93,342", cost = "$62", doneBy = "Jiffy Lube", note = "5W-30")
+    private val shown = LogbookForm(LocalDate(2026, 10, 1), LogbookWork.Written("Oil change"), "93,342", cost = "$62", doneBy = "Jiffy Lube", note = "5W-30")
 
     private fun edit(form: LogbookForm) = form.edit(oilOnACall, shown, today, Units.Metric)
 
@@ -76,7 +76,7 @@ class LogbookFormTest {
 
     @Test
     fun anEditChangesOnlyTheFieldsTheUserTouchedAndKeepsWhoAddedIt() {
-        val edited = (edit(shown.copy(work = "Oil and filter", day = LocalDate(2026, 9, 30))) as LogbookFormRead.Ready).entry
+        val edited = (edit(shown.copy(work = LogbookWork.Written("Oil and filter"), day = LocalDate(2026, 9, 30))) as LogbookFormRead.Ready).entry
         assertEquals<ServiceWork?>(ServiceWork.Described.of("Oil and filter"), edited.work)
         assertEquals(DoneWhen.On(LocalDate(2026, 9, 30)), edited.done)
         assertEquals(Miles(58_000), edited.mileage)
@@ -95,7 +95,7 @@ class LogbookFormTest {
     @Test
     fun anEditCanClearTheMileageButNotTheWords() {
         assertEquals(null, (edit(shown.copy(mileage = "")) as LogbookFormRead.Ready).entry.mileage)
-        assertEquals(LogbookFormRead.Wrong(setOf(LogbookField.Work, LogbookField.Mileage)), edit(shown.copy(work = " ", mileage = "lots")))
+        assertEquals(LogbookFormRead.Wrong(setOf(LogbookField.Work, LogbookField.Mileage)), edit(shown.copy(work = LogbookWork.Written(" "), mileage = "lots")))
         assertEquals(LogbookFormRead.Wrong(setOf(LogbookField.Day)), edit(shown.copy(day = LocalDate(2026, 12, 19))))
     }
 }

@@ -95,8 +95,9 @@ struct Maintenance {
     let noRecord: [String]
     let summary: Summary
     let intervals: [IntervalEntry]
+    let mileageNow: String
 
-    static let empty = Maintenance(log: [], logbook: .empty, due: [], noRecord: [], summary: .noRecords, intervals: [])
+    static let empty = Maintenance(log: [], logbook: .empty, due: [], noRecord: [], summary: .noRecords, intervals: [], mileageNow: "")
 }
 
 extension CodeSighting {
@@ -173,7 +174,7 @@ extension DueService {
 
 extension Maintenance {
     init(view: MaintenanceView) {
-        self.init(log: LoggedService.all(view.log), logbook: Logbook(view: view.logbook), due: view.due.map(DueService.init(view:)), noRecord: view.noRecord, summary: Maintenance.summary(view.summary), intervals: view.intervals.map { IntervalEntry(item: $0.item, every: $0.every, orEvery: $0.orEvery) })
+        self.init(log: LoggedService.all(view.log), logbook: Logbook(view: view.logbook), due: view.due.map(DueService.init(view:)), noRecord: view.noRecord, summary: Maintenance.summary(view.summary), intervals: view.intervals.map { IntervalEntry(item: $0.item, every: $0.every, orEvery: $0.orEvery) }, mileageNow: view.mileageNow)
     }
 
     private static func summary(_ summary: MaintenanceSummaryView) -> Summary {
