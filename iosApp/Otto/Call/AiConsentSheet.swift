@@ -1,0 +1,27 @@
+import SwiftUI
+
+struct AiConsentSheet: View {
+    let onAgree: () -> Void
+    let onNotNow: () -> Void
+
+    private static let sentTo = [
+        "Cartesia: the sound of your voice during a call, to turn it into text, and Otto's replies, to speak them.",
+        "Anthropic's Claude, on Amazon Bedrock: what you say or type, photos you send, and your car's details, codes, and readings, to write Otto's answers.",
+    ]
+
+    var body: some View {
+        Sheet(title: "Before you talk to Otto", onDismiss: onNotNow) {
+            OttoText("Otto's voice and answers come from AI services run by other companies. To talk with Otto, the app sends them:", .lead)
+                .fixedSize(horizontal: false, vertical: true)
+            ForEach(AiConsentSheet.sentTo, id: \.self) { line in
+                OttoText(line, .body)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            OttoText("Otto never sends your VIN to them and keeps no recordings of your voice. Cartesia may use what it receives to improve its models. Read more in Otto's privacy policy.", .small, color: OttoColors.muted)
+                .fixedSize(horizontal: false, vertical: true)
+        } buttons: {
+            TonalButton(text: "Not now", action: onNotNow)
+            SolidButton(text: "Agree and continue", action: onAgree)
+        }
+    }
+}
