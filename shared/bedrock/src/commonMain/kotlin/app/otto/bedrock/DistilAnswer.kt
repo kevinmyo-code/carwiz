@@ -1,6 +1,9 @@
 package app.otto.bedrock
 
+import app.otto.model.RepairKind
+import app.otto.model.TroubleCodeFormat
 import app.otto.model.UserName
+import app.otto.voice.CallDiagnosis
 import app.otto.voice.Distilled
 import app.otto.voice.MemoryChange
 import app.otto.voice.MemoryId
@@ -43,6 +46,9 @@ object DistilAnswer {
     const val PROFILE = "profile"
     const val SHOP_NAME = "name"
     const val SHOP_PLACE = "place"
+    const val DIAGNOSIS = "diagnosis"
+    const val DIAGNOSIS_CODES = "codes"
+    const val DIAGNOSIS_KINDS = "kinds"
 
     private val ACTIONS = listOf(LEARN, REPLACE, MENTIONED, RESOLVE)
     private val KINDS = MemoryKind.entries.map { it.wire }
@@ -59,6 +65,7 @@ object DistilAnswer {
                     ProfileSlot.entries.forEach { slot -> putJsonObject(slot.wire) { slotSchema(slot) } }
                 }
             }
+            putJsonObject(DIAGNOSIS) { diagnosisSchema() }
             putJsonObject(CHANGES) {
                 put("type", "array")
                 putJsonObject("items") {
@@ -87,7 +94,7 @@ object DistilAnswer {
             is JsonObject -> fields.mapNotNull { (slot, value) -> if (value == JsonNull) null else answer(slot, value) ?: return null }
             else -> return null
         }
-        return Distilled.Changes(note, changes, name(answer), profile)
+        return Distilled.Changes(note, changes, name(answer), profile, diagnosis(answer))
     }
 
     private fun answer(slot: String, value: JsonElement): ProfileAnswer? = when (ProfileSlot.entries.firstOrNull { it.wire == slot }) {
@@ -114,6 +121,13 @@ object DistilAnswer {
         else -> answer.text(USER_NAME)?.let(UserName::heard)
     }
 
+    private fun diagnosis(answer: JsonObject): CallDiagnosis? {
+        val fields = answer[DIAGNOSIS] as? JsonObject ?: return null
+        val codes = fields.texts(DIAGNOSIS_CODES).map { it.trim().uppercase() }.filter(TroubleCodeFormat::matches).distinct()
+        val kinds = fields.texts(DIAGNOSIS_KINDS).mapNotNull(RepairKind::ofWire).distinct().take(CallDiagnosis.MOST_KINDS)
+        return if (codes.isEmpty() || kinds.isEmpty()) null else CallDiagnosis(codes, kinds)
+    }
+
     private fun change(change: JsonObject): MemoryChange? {
         val id = change.text(ID)?.let(::MemoryId)
         val text = change.text(TEXT)
@@ -128,10 +142,31 @@ object DistilAnswer {
 
     private fun JsonObject.text(name: String): String? = (get(name) as? JsonPrimitive)?.contentOrNull?.takeIf { it.isNotEmpty() }
 
+    private fun JsonObject.texts(name: String): List<String> =
+        (get(name) as? JsonArray).orEmpty().mapNotNull { (it as? JsonPrimitive)?.takeIf { value -> value.isString }?.content }
+
     private fun JsonObjectBuilder.slotSchema(slot: ProfileSlot) = when (slot) {
         ProfileSlot.RepairBudget -> put("type", "integer")
         ProfileSlot.PreferredShop -> shopSchema()
         ProfileSlot.HandsOn, ProfileSlot.Tools, ProfileSlot.AnswerStyle, ProfileSlot.FixPreference -> oneOf(ProfileChoice.entries.filter { it.slot == slot }.map { it.wire })
+    }
+
+    private fun JsonObjectBuilder.diagnosisSchema() {
+        put("type", "object")
+        putJsonObject("properties") {
+            putJsonObject(DIAGNOSIS_CODES) {
+                put("type", "array")
+                putJsonObject("items") { put("type", "string") }
+            }
+            putJsonObject(DIAGNOSIS_KINDS) {
+                put("type", "array")
+                putJsonObject("items") { oneOf(RepairKind.entries.map { it.wire }) }
+            }
+        }
+        putJsonArray("required") {
+            add(DIAGNOSIS_CODES)
+            add(DIAGNOSIS_KINDS)
+        }
     }
 
     private fun JsonObjectBuilder.shopSchema() {

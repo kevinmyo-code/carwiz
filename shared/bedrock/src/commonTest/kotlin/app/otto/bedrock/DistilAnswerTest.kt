@@ -1,6 +1,8 @@
 package app.otto.bedrock
 
+import app.otto.model.RepairKind
 import app.otto.model.UserName
+import app.otto.voice.CallDiagnosis
 import app.otto.voice.Distilled
 import app.otto.voice.MemoryChange
 import app.otto.voice.MemoryId
@@ -34,6 +36,39 @@ class DistilAnswerTest {
             MemoryChange.Resolve(MemoryId("1-1")),
         )
         assertEquals(Distilled.Changes("Talked about the shake", changes), answer)
+    }
+
+    @Test
+    fun aDiagnosisKeepsTheCodesAndTheRankedKindsInOttosOrder() {
+        val answer = of("""{"note": "n", "changes": [], "diagnosis": {"codes": ["P0171", "p0174 "], "kinds": ["vacuum_leak", "maf_sensor", "fuel_pressure"]}}""")
+        assertEquals(CallDiagnosis(listOf("P0171", "P0174"), listOf(RepairKind.VacuumLeak, RepairKind.MafSensor, RepairKind.FuelPressure)), answer?.diagnosis)
+    }
+
+    @Test
+    fun anAnswerWithNoDiagnosisHasNone() {
+        assertNull(of("""{"note": "n", "changes": []}""")?.diagnosis)
+        assertNull(of("""{"note": "n", "changes": [], "diagnosis": null}""")?.diagnosis)
+    }
+
+    @Test
+    fun anUnknownKindOrABadCodeIsDroppedAndTheRestKept() {
+        val answer = of("""{"note": "n", "changes": [], "diagnosis": {"codes": ["P0171", "the lean one", 171], "kinds": ["flux_capacitor", "vacuum_leak", 3]}}""")
+        assertEquals(CallDiagnosis(listOf("P0171"), listOf(RepairKind.VacuumLeak)), answer?.diagnosis)
+    }
+
+    @Test
+    fun aDiagnosisWithNoKnownKindOrNoCodeIsLeftOutButTheMemoryIsStillRead() {
+        val memoryOnly = Distilled.Changes("n", emptyList())
+        assertEquals(memoryOnly, of("""{"note": "n", "changes": [], "diagnosis": {"codes": ["P0171"], "kinds": ["flux_capacitor"]}}"""))
+        assertEquals(memoryOnly, of("""{"note": "n", "changes": [], "diagnosis": {"codes": ["lean"], "kinds": ["vacuum_leak"]}}"""))
+        assertEquals(memoryOnly, of("""{"note": "n", "changes": [], "diagnosis": "P0171"}"""))
+    }
+
+    @Test
+    fun aDiagnosisKeepsAtMostFiveKinds() {
+        val answer = of("""{"note": "n", "changes": [], "diagnosis": {"codes": ["P0300"], "kinds": ["spark_plugs", "ignition_coil", "vacuum_leak", "fuel_injector", "maf_sensor", "engine_mechanical"]}}""")
+        assertEquals(CallDiagnosis.MOST_KINDS, answer?.diagnosis?.kinds?.size)
+        assertEquals(RepairKind.SparkPlugs, answer?.diagnosis?.kinds?.first())
     }
 
     @Test
