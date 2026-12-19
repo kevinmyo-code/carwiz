@@ -26,10 +26,11 @@ A Rails API app. It registers installs of the phone app, checks them, deletes th
 | `POST /gemini/v1beta/models/<model>:streamGenerateContent?alt=sse` | Gemini's answer, relayed as it streams. See [the Gemini relay](#the-gemini-relay). |
 | `GET /gemini/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent` | A WebSocket to Gemini's speech-to-text, relayed frame by frame. |
 | `GET /admin/metrics` with `X-Otto-Admin-Key` | `200` with users, this month's calls and estimated spend, 30 days of daily counts, the heaviest users, feedback and diagnosis counts, and the caps. `404` without the key. See [the business dashboard](#the-business-dashboard). |
-| `GET /admin` | `200` with the business dashboard page. It holds no data until the admin key is typed in. |
+| `GET /admin/bills` with `X-Otto-Admin-Key` | `200` with this month's Cartesia credits and AWS costs, each `ok`, `not_set_up`, or `unavailable` with its reason. `404` without the key. See [the business dashboard](#the-business-dashboard). |
+| `GET /admin` | `200` with the control center page. It holds no data until the admin key is typed in. |
 | `GET /up` | `200` when the app boots. |
 
-Every request except `POST /installs`, `GET /admin`, `GET /admin/metrics`, `GET /feedback`, `GET /call_transcripts`, `GET /call_transcripts/<id>`, `GET /diagnosis_outcomes`, and `GET /up` sends `Authorization: Bearer <token>`. A missing or unknown token gets `401`. So does a request whose install is deleted after its token is checked and before it writes, such as a second `DELETE /install`, a `POST /usage/turns`, a relayed model or speech call, a speech-to-text socket, or a `POST /call_transcripts` that races a delete. It leaves no row behind. `DELETE /install` also closes every speech-to-text socket the install holds open, and Gemini's socket behind it. See [the Gemini relay](#the-gemini-relay). A request body over 4,000,000 bytes gets `413` before it is parsed, or over 20,000,000 bytes under `/gemini/`, because a model call carries the call's photos. A day is a UTC day.
+Every request except `POST /installs`, `GET /admin`, `GET /admin/metrics`, `GET /admin/bills`, `GET /feedback`, `GET /call_transcripts`, `GET /call_transcripts/<id>`, `GET /diagnosis_outcomes`, and `GET /up` sends `Authorization: Bearer <token>`. A missing or unknown token gets `401`. So does a request whose install is deleted after its token is checked and before it writes, such as a second `DELETE /install`, a `POST /usage/turns`, a relayed model or speech call, a speech-to-text socket, or a `POST /call_transcripts` that races a delete. It leaves no row behind. `DELETE /install` also closes every speech-to-text socket the install holds open, and Gemini's socket behind it. See [the Gemini relay](#the-gemini-relay). A request body over 4,000,000 bytes gets `413` before it is parsed, or over 20,000,000 bytes under `/gemini/`, because a model call carries the call's photos. A day is a UTC day.
 
 ## The Gemini relay
 
@@ -78,11 +79,12 @@ Each install may spend `MONTHLY_SPEND_CAP_CENTS` of estimated vendor cost each U
 
 ## The business dashboard
 
-`GET /admin` serves one page that asks for the admin key, `FEEDBACK_READ_KEY`, keeps it in the browser's local storage, and reads `GET /admin/metrics` every minute. It shows installs, active installs, new and returning installs, calls, talk minutes, consults, estimated spend for the month and each of the last 30 days, the 10 installs with the most estimated spend this month, feedback by kind for 7 days, diagnosis outcomes by result for 30 days, and how many installs hit a cap.
+`GET /admin` serves the [control center](../docs/control-center.md), one page that asks for the admin key, `FEEDBACK_READ_KEY`, keeps it in the browser's local storage, and reads `GET /admin/metrics` and `GET /admin/bills` every minute. It shows this month's vendor bills, installs, active installs, new and returning installs, calls, talk minutes, consults, estimated spend for the month and each of the last 30 days, the 10 installs with the most estimated spend this month, feedback by kind for 7 days, diagnosis outcomes by result for 30 days, and how many installs hit a cap.
 
 - An install is active on a day when it counted a usage turn or reported talk that day. Returning installs were made more than 7 days ago and were active in the last 7 days.
 - A call is one `call_id` in `voice_talks`, counted on the day of its first report.
-- The spend is the estimate in [the monthly spend cap](#the-monthly-spend-cap), not a bill. The real bills are on the project cost dashboard.
+- The per-install spend is the estimate in [the monthly spend cap](#the-monthly-spend-cap), not a bill.
+- `GET /admin/bills` asks Cartesia's `GET /usage/credits` with `CARTESIA_ADMIN_API_KEY` and keeps the answer 10 minutes, and asks AWS Cost Explorer's `GetCostAndUsage` with the `otto-cost-reader` key, `AWS_COST_ACCESS_KEY_ID` and `AWS_COST_SECRET_ACCESS_KEY`, and keeps the answer 6 hours, because each Cost Explorer request costs $0.01. `VendorBills` holds the times. A failure is not kept, so the next read asks again.
 - An install shows as the first 8 characters of its id. The page shows no token, transcript, or car.
 
 ## Vehicle knowledge
@@ -335,6 +337,8 @@ The [eval-set plan](../docs/proposals/eval-set.md#e6-upload-outcomes-and-score-t
 | `CARTESIA_API_KEY`, `GOOGLE_TOKEN_MINTER_KEY`, `VERTEX_CALLER_SERVICE_ACCOUNT`, `VERTEX_PROJECT` | The direct voice settings: the Cartesia API key, the JSON key of the Google service account that mints Vertex tokens, the email of the service account that the tokens act as, and the Google Cloud project id. Optional. Without all four, `POST /voice_tokens` answers `503`. See [direct voice](../docs/direct-voice.md#set-it-up). |
 | `VERTEX_REGION` | The Vertex AI location of the model calls. Optional, `global` when unset. |
 | `BEDROCK_TOKEN_ACCESS_KEY_ID`, `BEDROCK_TOKEN_SECRET_ACCESS_KEY` | The access key of the IAM user that signs Bedrock keys. Optional. Without both, `POST /voice_tokens` leaves out `bedrock`. |
+| `CARTESIA_ADMIN_API_KEY` | A Cartesia admin key, `sk_car_admin_...`, for this month's credits on the control center. Optional. See [the control center](../docs/control-center.md#set-it-up). |
+| `AWS_COST_ACCESS_KEY_ID`, `AWS_COST_SECRET_ACCESS_KEY` | The `otto-cost-reader` access key from `infra/cost-reader.yaml`, for this month's AWS cost on the control center. Optional. |
 | `MONTHLY_SPEND_CAP_CENTS` | The [monthly spend cap](#the-monthly-spend-cap) for each install, in cents. Optional, 300 when unset. A value below 1 refuses to boot. Set it with `gh variable set MONTHLY_SPEND_CAP_CENTS --repo kevinmyo-code/carwiz --body 1000` and run **Deploy backend**. |
 | `DAILY_TALK_MINUTES` | The direct voice talk minutes for each install each UTC day. Optional, 30 when unset. A value below 1 refuses to boot. Set it with `gh variable set DAILY_TALK_MINUTES --repo kevinmyo-code/carwiz --body 45` and run **Deploy backend**. |
 | `RAILS_MAX_THREADS` | Puma threads. The database gets 2 more connections, for the vehicle knowledge fetches. The deploy sets 16, because each relayed stream holds a Puma thread until it ends. |

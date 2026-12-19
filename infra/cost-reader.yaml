@@ -1,0 +1,37 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: >-
+  Otto cost reader: an IAM user whose access key lets the backend read this
+  account's month-to-date cost from Cost Explorer and nothing else, with the
+  key kept in Secrets Manager. Deploy in us-east-2. See docs/control-center.md.
+
+Resources:
+  CostReaderUser:
+    Type: AWS::IAM::User
+    Properties:
+      UserName: otto-cost-reader
+      Policies:
+        - PolicyName: otto-cost-reader
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Sid: ReadMonthCost
+                Effect: Allow
+                Action: ce:GetCostAndUsage
+                Resource: "*"
+
+  CostReaderAccessKey:
+    Type: AWS::IAM::AccessKey
+    Properties:
+      UserName: !Ref CostReaderUser
+
+  CostReaderSecret:
+    Type: AWS::SecretsManager::Secret
+    Properties:
+      Name: otto/cost-reader
+      Description: Access key of otto-cost-reader. Copy both values into the AWS_COST_* GitHub secrets.
+      SecretString: !Sub '{"AWS_COST_ACCESS_KEY_ID":"${CostReaderAccessKey}","AWS_COST_SECRET_ACCESS_KEY":"${CostReaderAccessKey.SecretAccessKey}"}'
+
+Outputs:
+  SecretName:
+    Description: Read it with aws secretsmanager get-secret-value --secret-id otto/cost-reader
+    Value: !Ref CostReaderSecret

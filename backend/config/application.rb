@@ -33,6 +33,10 @@ module Backend
     config.x.feedback_read_key = FeedbackReadKey.parse(ENV["FEEDBACK_READ_KEY"])
     config.x.cartesia_url = "https://api.cartesia.ai"
     config.x.cartesia_api_key = ENV["CARTESIA_API_KEY"].presence
+    config.x.cartesia_admin_api_key = ENV["CARTESIA_ADMIN_API_KEY"].presence
+    config.x.cost_explorer_url = "https://ce.us-east-1.amazonaws.com"
+    config.x.aws_cost_access_key_id = ENV["AWS_COST_ACCESS_KEY_ID"].presence
+    config.x.aws_cost_secret_access_key = ENV["AWS_COST_SECRET_ACCESS_KEY"].presence
     config.x.bedrock_region = "us-east-2"
     config.x.bedrock_runtime_url = "https://bedrock-runtime.#{config.x.bedrock_region}.amazonaws.com"
     config.x.bedrock_token_access_key_id = ENV["BEDROCK_TOKEN_ACCESS_KEY_ID"].presence
