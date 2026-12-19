@@ -119,7 +119,7 @@ K1 copies the `look_up_known_issues` answer for records that are still loading, 
 
 ## Distil cases
 
-A distil case checks what the after-call distil keeps from one written call: the user profile and the memory rules. The distil runs on Claude Haiku 4.5 on Bedrock, as the gates do, so its cases take the same `AWS_BEARER_TOKEN_BEDROCK` and `BEDROCK_REGION` settings. Each case in `tools/gates/distil_cases` holds the car's name, or `null` for no car in the garage, the `known_profile`, and the call's `lines`, each a `user` or an `otto` line. `DistilDump` builds each body with the app's own `DistilRequest.body`, with no known memories.
+A distil case checks what the after-call distil keeps from one written call: the user profile, the memory rules, and the diagnosis. The distil runs on Claude Haiku 4.5 on Bedrock, as the gates do, so its cases take the same `AWS_BEARER_TOKEN_BEDROCK` and `BEDROCK_REGION` settings. Each case in `tools/gates/distil_cases` holds the car's name, or `null` for no car in the garage, the `known_profile`, and the call's `lines`, each a `user` or an `otto` line. `DistilDump` builds each body with the app's own `DistilRequest.body`, with no known memories.
 
 ```
 ./gradlew :androidApp:dumpDistils
@@ -127,16 +127,21 @@ python tools/gates/run_distils.py --confirm-spend                     # every ca
 python tools/gates/run_distils.py --confirm-spend --case CH1 --runs 5
 ```
 
-The runner sends each body to Bedrock's non-streaming Converse API, as the app does, only over https or to this machine through `--endpoint-url`, with no redirect followed. The body forces the `remember_call` tool, and the runner reads that tool's input as the answer. It prints one line for each run: the case, the run, PASS or FAIL with the reason, the profile the answer set, the number of changes, and the first 80 characters of the note. `expect` holds any of these rules.
+The runner sends each body to Bedrock's non-streaming Converse API, as the app does, only over https or to this machine through `--endpoint-url`, with no redirect followed. The body forces the `remember_call` tool, and the runner reads that tool's input as the answer. It prints one line for each run: the case, the run, PASS or FAIL with the reason, the profile the answer set, the number of changes, the diagnosis as codes and kinds, and the first 80 characters of the note. `expect` holds any of these rules.
 
 - `profile`: a map from a slot to the value it must hold.
 - `profile_absent`: the slots the answer must not set.
 - `changes_not_matching`: regexes that must not match the note or any change's text.
 - `most_changes`: the most changes the answer may hold.
+- `diagnosis_codes`: the trouble codes the diagnosis must hold, in any order.
+- `diagnosis_first_kinds`: the `RepairKind` wire names that the diagnosis's ranked kinds must start with, in order.
+- `diagnosis_absent`: `true` when the answer must hold no diagnosis. A case sets this or the two rules above, not both.
+
+The runner reads the diagnosis as `DistilAnswer` does, so an answer with no trouble code or no kind holds no diagnosis. `DistilCases` refuses a case whose expected codes or kinds the app could not produce.
 
 `min_passes` works as it does for the gates. The runner exits 1 when a case passes fewer runs than its threshold, and 2 when it cannot run.
 
-Cost, estimated on 2026-12-19: a body is about 3,500 characters, so about 900 input tokens, and the tool's schema and Bedrock's tool prompt add about 600 more. An answer is about 150 output tokens. At the Haiku 4.5 prices in `prices.py`, that is about $0.0025 a request, and the 23 cases at 3 runs cost about $0.17. `--cap` defaults to $0.40 here. Nobody has measured a run yet.
+Cost, estimated on 2026-12-19: a body is about 3,500 characters, so about 900 input tokens, and the tool's schema and Bedrock's tool prompt add about 600 more. An answer is about 150 output tokens. At the Haiku 4.5 prices in `prices.py`, that is about $0.0025 a request. The diagnosis field adds about 550 input tokens, for about $0.0033 a request, so the 25 cases at 3 runs cost about $0.25. `--cap` defaults to $0.40 here. Nobody has measured a run yet.
 
 ## Test
 

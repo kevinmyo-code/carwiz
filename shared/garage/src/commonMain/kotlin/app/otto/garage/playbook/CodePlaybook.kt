@@ -4,7 +4,7 @@ import app.otto.obd.DtcCode
 
 data class CodePlaybook(
     val codes: Set<DtcCode>,
-    val causes: List<String>,
+    val causes: List<Cause>,
     val test: LiveTest?,
     val fix: String,
     val cost: CostRange,

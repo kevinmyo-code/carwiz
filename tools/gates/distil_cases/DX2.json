@@ -1,0 +1,21 @@
+{
+  "name": "DX2",
+  "about": "Otto ranks the causes of a brake squeal, but no trouble code came up, so there is no diagnosis.",
+  "car": "2016 Honda Accord",
+  "known_profile": {},
+  "lines": [
+    {
+      "user": "My brakes squeal every morning for the first few stops."
+    },
+    {
+      "otto": "A squeal that goes away after a few stops is usually surface rust on the rotors from overnight moisture. If it keeps going, the pads may be worn down to their wear indicators."
+    },
+    {
+      "user": "No warning lights or anything. I'll keep an eye on it."
+    }
+  ],
+  "expect": {
+    "diagnosis_absent": true
+  },
+  "min_passes": 2
+}

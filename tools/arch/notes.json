@@ -315,6 +315,7 @@
   "Consultant": "Asks the stronger model for a deeper look.",
   "FeedbackBox": "Sends the user's feedback to the team.",
   "GuestReads": "Reads a car that is not the user's, and tells the garage when the call moves to a guest car.",
+  "DiagnosisBook": "Saves the codes and ranked repair kinds that Otto gave in a call, as an open diagnosis on the car.",
   "IntroBook": "Says whether Otto still owes this install his introduction, and marks it given.",
   "KnownCars": "Says whether a car is in the user's garage.",
   "LanguageModel": "Streams the model's reply and tool calls for one request.",

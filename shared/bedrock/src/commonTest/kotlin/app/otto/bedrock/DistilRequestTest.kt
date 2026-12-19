@@ -1,6 +1,7 @@
 package app.otto.bedrock
 
 import app.otto.model.CarId
+import app.otto.model.RepairKind
 import app.otto.voice.IssueState
 import app.otto.voice.MemoryId
 import app.otto.voice.PastCall
@@ -106,6 +107,17 @@ class DistilRequestTest {
         val shop = schema.getValue("preferred_shop").jsonObject
         assertEquals(setOf("name", "place"), shop.getValue("properties").jsonObject.keys)
         assertEquals(listOf("name"), shop.getValue("required").jsonArray.map { it.jsonPrimitive.content })
+    }
+
+    @Test
+    fun theDiagnosisOffersEveryRepairKindAndTheInstructionsNameThem() {
+        val tool = DistilRequest.body(call(listOf(said(Who.User, "Hi"))), emptyList(), emptyList()).getValue("toolConfig").jsonObject
+        val schema = tool.getValue("tools").jsonArray.single().jsonObject.getValue("toolSpec").jsonObject.getValue("inputSchema").jsonObject.getValue("json").jsonObject
+        val kinds = schema.getValue("properties").jsonObject.getValue("diagnosis").jsonObject.getValue("properties").jsonObject.getValue("kinds").jsonObject
+        val offered = kinds.getValue("items").jsonObject.getValue("enum").jsonArray.map { it.jsonPrimitive.content }
+        assertEquals(RepairKind.entries.map { it.wire }, offered)
+        assertTrue(offered.joinToString(", ") in DistilRequest.INSTRUCTIONS)
+        assertTrue("\"diagnosis\" is only for a call where Otto discussed a trouble code" in DistilRequest.INSTRUCTIONS)
     }
 
     @Test

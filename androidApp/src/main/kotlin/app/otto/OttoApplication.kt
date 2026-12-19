@@ -18,6 +18,7 @@ import app.otto.cartools.GarageAdapterSetup
 import app.otto.cartools.GarageCarChoice
 import app.otto.cartools.GarageCarTools
 import app.otto.cartools.GarageDetailsBook
+import app.otto.cartools.GarageDiagnosisBook
 import app.otto.cartools.GarageGuestReads
 import app.otto.cartools.GarageIntroBook
 import app.otto.cartools.GarageNameBook
@@ -177,7 +178,7 @@ open class OttoApplication : Application(), BackgroundHost {
         val folder = MemoryFolder(filesDir, memoryWork)
         val book = MemoryBook(folder.memory, folder.unreadable, Clock.System::now, log)
         val knownCars = KnownCars { garage.load().car(it) != null }
-        val distil = DistillJob(book, callHistory, vendorWiring.callDistiller(this, log), knownCars, { currentCall.onACall }, log, GarageNameBook(garage))
+        val distil = DistillJob(book, callHistory, vendorWiring.callDistiller(this, log), knownCars, { currentCall.onACall }, log, GarageDiagnosisBook(garage), GarageNameBook(garage))
         return StoredCallMemory(book, distil, knownCars, savedRemembers.on, CoroutineScope(scope.coroutineContext + memoryWork), log)
     }
 

@@ -40,6 +40,9 @@ After a call, while no other call runs, `BedrockCallDistiller` in `shared/bedroc
 - No server counts distils, so the relay's cap of 20 a day does not apply. The key is the guard. The backend hands one out only while the day's talk minutes last, and at most 48 times a day. Each key lasts 10 minutes and can call only Haiku.
 - A distil is a request of about 1,500 to 8,000 input tokens and at most 800 output tokens, so it costs from about $0.003 to about $0.013, estimated at the prices in `tools/gates/prices.py`. It logs its tokens in a `distil answered` line.
 - A debug build with only a `GEMINI_API_KEY` has no Bedrock key, so its calls wait to be distilled.
+- When Otto discussed a trouble code and named its likely causes, the answer also holds a `diagnosis`: the codes, and up to 5 `RepairKind` wire names in Otto's order. `DistilAnswer` drops an unknown kind and a code that is not a trouble code, and leaves the diagnosis out when no code or no kind is left. The prompt lists the wire names from `RepairKind` in `shared/model`. The diagnosis adds about 550 input tokens and 40 output tokens, so about $0.0008, to each distil. This is an estimate from the characters added.
+- `DistillJob` saves the memory first. Then, for a call on a garage car, it hands the diagnosis to the `DiagnosisBook` port. `GarageDiagnosisBook` saves it on the car as an open `Diagnosis`, with the call's start time and the car's current odometer reading. A new diagnosis replaces the car's open one for the same codes, and a car keeps its newest 20. A failed save is logged as `diagnosis not saved from distil` and does not undo the memory.
+- Each playbook cause in `shared/garage` names its `RepairKind`s. The tool answer that Otto reads prints only the cause's text, so the kinds do not change what the model sees in a call.
 
 ## Warm connections
 

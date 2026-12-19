@@ -1,16 +1,18 @@
 package app.otto.garage.playbook
 
+import app.otto.model.RepairKind
+
 private val THERMOSTAT_JOB_COST = CostRange(lowUsd = 150, highUsd = 750)
 
 internal val THERMOSTAT_PLAYBOOKS = listOf(
     CodePlaybook(
         codes = codes("P0128"),
         causes = listOf(
-            "a thermostat stuck open or opening early",
-            "a coolant temperature sensor that reads low, or its wiring",
-            "low coolant",
-            "a cooling fan that runs all the time",
-            "rarely, the engine computer's software",
+            Cause("a thermostat stuck open or opening early", RepairKind.Thermostat),
+            Cause("a coolant temperature sensor that reads low, or its wiring", RepairKind.CoolantTempSensor, RepairKind.Wiring),
+            Cause("low coolant", RepairKind.CoolingSystem),
+            Cause("a cooling fan that runs all the time", RepairKind.CoolingSystem),
+            Cause("rarely, the engine computer's software", RepairKind.Computer),
         ),
         test = Thermostat,
         fix = "Check the coolant level with the engine cold. A healthy engine reaches 90 to 105 °C (194 to 221 °F) after about 10 " +
@@ -21,12 +23,12 @@ internal val THERMOSTAT_PLAYBOOKS = listOf(
     CodePlaybook(
         codes = codes("P0125"),
         causes = listOf(
-            "a thermostat stuck open or opening early",
-            "a coolant temperature sensor that reads low, or its wiring or connector",
-            "an intake air temperature sensor that reads wrong",
-            "low coolant",
-            "a cooling fan that runs all the time",
-            "rarely, the engine computer",
+            Cause("a thermostat stuck open or opening early", RepairKind.Thermostat),
+            Cause("a coolant temperature sensor that reads low, or its wiring or connector", RepairKind.CoolantTempSensor, RepairKind.Wiring),
+            Cause("an intake air temperature sensor that reads wrong", RepairKind.IntakeAirTempSensor),
+            Cause("low coolant", RepairKind.CoolingSystem),
+            Cause("a cooling fan that runs all the time", RepairKind.CoolingSystem),
+            Cause("rarely, the engine computer", RepairKind.Computer),
         ),
         test = Thermostat,
         fix = "Check the coolant level with the engine cold. The engine computer waits for warm coolant before it trusts the oxygen " +

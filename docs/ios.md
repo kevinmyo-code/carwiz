@@ -73,17 +73,37 @@ Kevin does this once, in the Codemagic web app.
 
 To point a build at the backend, add an environment variable group named `otto_backend` with `OTTO_BACKEND_URL` set to the backend's https origin, and add `groups: [otto_backend]` under `environment` in the `ios-simulator` workflow. Without it, the app uses the demo voice.
 
-## TestFlight
+## TestFlight and the App Store
 
-The `ios-testflight` workflow in `codemagic.yaml` is written but commented out. It needs these first. Kevin has none of them yet.
+The `ios-release` workflow in `.github/workflows/ios-release.yml` runs `iosApp/scripts/archive_release.sh`. It archives the Release build for a real iPhone. The build number is the workflow's run number.
 
-1. An Apple Developer Program membership, the individual kind, at $99 a year.
-2. A bundle id registered in the developer account. The app uses `com.kevinmyo.otto`. A bundle id cannot change after the first store release.
-3. An app record in App Store Connect for that bundle id.
-4. An App Store Connect API key with the App Manager role. Add it in Codemagic under **Teams > Integrations > Developer Portal**, named `Otto App Store Connect`. The key stays in Codemagic and is never committed.
-5. An `otto_backend` environment variable group, as above, because a TestFlight build must reach the backend.
+- On a pull request that changes the workflow, the script, `iosApp/project.yml`, or the privacy manifest, and on a manual run with `upload` off, it archives unsigned. That proves the Release build, the privacy manifest, and the bundled clips without an Apple account.
+- On a manual run with `upload` on, it signs the archive with automatic signing through an App Store Connect API key and uploads it to App Store Connect. TestFlight shows the build once Apple has processed it, usually within 30 minutes. Upload mode fails early and names each missing secret.
 
-Then uncomment the `ios-testflight` workflow and start it by hand. Codemagic signs the app with automatic signing through the integration, uploads it, and submits it to TestFlight. The app icon in `iosApp/Otto/Assets.xcassets` is Otto's Ring O mark, `docs/design/brand/mark/ios-1024.svg` rendered at 1024 by 1024 with no alpha.
+The store listing, the screenshots, the App Privacy answers, the review notes, export compliance, and the age rating are in [docs/app-store](app-store/store-listing.md). The app icon in `iosApp/Otto/Assets.xcassets` is Otto's Ring O mark, `docs/design/brand/mark/ios-1024.svg` rendered at 1024 by 1024 with no alpha.
+
+### What Kevin does once
+
+1. Join the Apple Developer Program at <https://developer.apple.com/programs/enroll/>, as an individual, for $99 a year. The App Store shows Kevin's legal name as the seller. Apple can take up to 2 days to approve.
+2. In [Certificates, Identifiers & Profiles](https://developer.apple.com/account/resources/identifiers/list), register the explicit App ID `com.kevinmyo.otto`, named Otto. A bundle id cannot change after the first upload.
+3. In the same place, under Devices, register Kevin's iPhone by its UDID. Automatic signing on a fresh runner can refuse to sign when the team has no device.
+4. In [App Store Connect](https://appstoreconnect.apple.com/apps), add a new iOS app: name Otto, primary language English (U.S.), bundle id `com.kevinmyo.otto`, SKU `otto-ios`, full access.
+5. In App Store Connect, under **Users and Access > Integrations > App Store Connect API**, make a **Team key** with the **Admin** role. Download the `.p8` file. Apple lets you download it once. Only an Admin key can use the cloud-managed distribution certificate that signs the upload.
+6. Add four repository secrets in GitHub under **Settings > Secrets and variables > Actions**. `OTTO_BACKEND_URL` is already a repository variable.
+
+   | Secret | Value |
+   | --- | --- |
+   | `APPLE_TEAM_ID` | The 10-character Team ID from the Membership page of the developer account |
+   | `ASC_KEY_ID` | The key's Key ID |
+   | `ASC_ISSUER_ID` | The Issuer ID above the keys list |
+   | `ASC_KEY_P8` | The whole text of the `.p8` file, with its BEGIN and END lines |
+
+7. Run the `ios-release` workflow on `dev` from the Actions tab with **upload** ticked.
+8. In App Store Connect, under TestFlight, add Kevin to an internal group to install the build in the TestFlight app. Internal testers need no review.
+9. For friends, make an external group, paste the "What to Test" text from the listing, and add the build. The first build goes through beta review, usually about a day. Then share the group's public link. Up to 10,000 testers, with no minimum.
+10. For the full App Store, fill in the listing, the screenshots, App Privacy, the age rating, and the review notes from [docs/app-store](app-store/store-listing.md), pick the build, and submit for review.
+
+Before the first external TestFlight build, Otto needs the consent step and the privacy policy fix that [the review notes](app-store/review-notes.md#likely-review-issues) list.
 
 ## Recorded clips and the introduction
 

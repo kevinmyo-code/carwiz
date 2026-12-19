@@ -229,7 +229,7 @@ class OttoPhone(backendUrl: String, tokens: TokenStore, onnx: OnnxModels) {
         val folder = PhoneFolder.unbackedUp(MEMORY)
         val book = MemoryBook(FoundationTextFile(folder, "memory.json"), FoundationUnreadableCopy(folder, UNREADABLE), Clock.System::now, log)
         val knownCars = KnownCars { garage.knownCars.has(it) }
-        val distil = DistillJob(book, history, distiller, knownCars, { current.onACall }, log, garage.names)
+        val distil = DistillJob(book, history, distiller, knownCars, { current.onACall }, log, garage.diagnoses, garage.names)
         return StoredCallMemory(book, distil, knownCars, remembering.on, calls, log)
     }
 
