@@ -1,6 +1,7 @@
 package app.otto.voice
 
 import app.otto.model.CarDetails
+import app.otto.model.CriticalDetail
 import app.otto.model.CriticalGap
 import app.otto.model.Fuel
 import app.otto.model.OdometerConflict
@@ -30,6 +31,7 @@ internal object CarSetupFacts {
         ExactCarFacts.exactLine(setup.exact, setup.details),
         setup.odometer?.let { odometerLine(it, units, zone) },
         setup.odometer?.readings?.conflict?.let { conflictLine(it, units, zone) },
+        readFirstLine(setup.readFirst),
         gapsLine(setup.gaps, units, zone),
         setup.notKnown.takeIf { it.isNotEmpty() }
             ?.joinToString(", ", "- Details the user did not know, so do not ask for them yet: ", ".") { CarDetailsArguments.detailNames.getValue(it) },
@@ -59,6 +61,14 @@ internal object CarSetupFacts {
         "- The odometer readings disagree: ${spokenReading(conflict.car, units, zone)}, and ${spokenReading(conflict.told, units, zone)}. " +
             "Go by the car's reading. Mention this once and ask the user which is right: the instrument cluster may have " +
             "been replaced, or miles and kilometres may have been mixed up."
+
+    private fun readFirstLine(details: List<CriticalDetail>): String? =
+        details.takeIf { it.isNotEmpty() }?.joinToString(", ", "- The adapter has not read this car yet, so its VIN is not known. Its VIN gives the ", ". ") {
+            CarDetailsArguments.detailNames.getValue(it)
+        }?.plus(
+            "Do not ask for these yet. After any safety problem, ask once whether the adapter is plugged in. If it is, read the car " +
+                "with ${OttoTool.ConnectAdapter.toolName}. Ask the user for them only if there is no adapter, or the read did not get the VIN.",
+        )
 
     private fun gapsLine(gaps: List<CriticalGap>, units: Units, zone: TimeZone): String? =
         gaps.takeIf { it.isNotEmpty() }?.joinToString(", ", "- Details you still need, after any safety problem: ", ".") { gap(it, units, zone) }

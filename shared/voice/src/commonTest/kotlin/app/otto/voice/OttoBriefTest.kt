@@ -182,6 +182,14 @@ class OttoBriefTest {
     }
 
     @Test
+    fun aCarTheAdapterHasNotReadTellsOttoToReadItBeforeAskingWhatTheVinGives() {
+        val setup = CarSetup(CarDetails("Ford", "F-150", 2016, null, null), null, emptyList(), readFirst = listOf(CriticalDetail.Engine, CriticalDetail.Fuel))
+        val facts = OttoBrief.facts(CarSnapshot.NotScanned("F-150", setup, id = CarId("F-150")), AdapterSeen.Before, issuesNotLookedUp, nothingRemembered, Units.UsCustomary, TimeZone.UTC)
+        assertTrue("Its VIN gives the engine, fuel. Do not ask for these yet." in facts, facts)
+        assertTrue("read the car with connect_adapter" in facts, facts)
+    }
+
+    @Test
     fun aNamedCarWithNoEngineSaysTheEngineIsNotKnown() {
         val setup = CarSetup(CarDetails("Subaru", "Outback", 2016, null, null), null, emptyList(), listOf(CriticalDetail.Engine))
         val facts = OttoBrief.facts(CarSnapshot.NotScanned("Moose", setup, id = CarId("Moose")), AdapterSeen.Before, issuesNotLookedUp, nothingRemembered, Units.UsCustomary, TimeZone.UTC)

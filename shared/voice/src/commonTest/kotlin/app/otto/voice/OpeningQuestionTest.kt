@@ -1,6 +1,9 @@
 package app.otto.voice
 
 import app.otto.model.CarDetails
+import app.otto.model.CarId
+import app.otto.model.CriticalDetail
+import app.otto.model.CriticalGap
 import app.otto.model.UserName
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -40,5 +43,15 @@ class OpeningQuestionTest {
     fun aGuestCarGetsNoCarFollowUp() {
         val guest = CarSnapshot.Guest(GuestCar(CarDetails("Ford", "F-150", 2016, null, null), GuestReason.Friend))
         assertEquals(Opening.UserLeads(null), OpeningQuestion.opening(guest, UserName.Known("Sam")))
+    }
+
+    @Test
+    fun aCarTheAdapterHasNotReadAsksForTheAdapterInsteadOfTheEngine() {
+        val f150 = CarSnapshot.NotScanned(
+            "F-150",
+            CarSetup(CarDetails("Ford", "F-150", 2016, null, null), odometer = null, gaps = listOf(CriticalGap.Missing(CriticalDetail.Odometer)), readFirst = listOf(CriticalDetail.Engine)),
+            id = CarId("F-150"),
+        )
+        assertEquals(Opening.OttoAsks("Before we start, is your adapter plugged in? I can read the rest from your car."), OpeningQuestion.opening(f150, UserName.Known("Kevin")))
     }
 }

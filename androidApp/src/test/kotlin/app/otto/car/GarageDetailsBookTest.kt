@@ -90,7 +90,8 @@ class GarageDetailsBookTest {
         tools.run(save("make" to "Subaru", "model" to "Outback", "not_known" to "engine"), KnownIssues(NoKnowledge)).told
         val setup = assertIs<CarSnapshot.NotScanned>(tools.car()).setup
         assertEquals(CarDetails("Subaru", "Outback", null, null, null), setup.details)
-        assertEquals(listOf(CriticalDetail.Year, CriticalDetail.Fuel, CriticalDetail.Odometer), setup.gaps.map { it.detail })
+        assertEquals(listOf(CriticalDetail.Odometer), setup.gaps.map { it.detail })
+        assertEquals(listOf(CriticalDetail.Year, CriticalDetail.Fuel), setup.readFirst)
         assertEquals(listOf(CriticalDetail.Engine), setup.notKnown)
     }
 

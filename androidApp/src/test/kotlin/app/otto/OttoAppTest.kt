@@ -233,7 +233,7 @@ class OttoAppTest {
         compose.onNodeWithContentDescription(OPEN_PAST_CALL, substring = true).performClick()
         compose.onNodeWithText("Call about GTI").assertExists()
         compose.onAllNodesWithText("Otto · 0:00").assertCountEquals(2)
-        compose.onNodeWithText("Before we start, what make and model is your car?").assertExists()
+        compose.onNodeWithText("Before we start, is your adapter plugged in? I can read the rest from your car.").assertExists()
         compose.onNodeWithContentDescription("Back").performClick()
         compose.onNodeWithContentDescription(OPEN_PAST_CALL, substring = true).assertExists()
     }

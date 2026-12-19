@@ -24,6 +24,12 @@ class SaveConfirmationsTest {
     private val miles = SaidDistance(48_200, DistanceUnit.Miles)
     private val needsFuel = CarSnapshot.NotScanned("Civic", CarSetup(civic, odometer = null, gaps = listOf(CriticalGap.Missing(CriticalDetail.Fuel))), id = CarId("Civic"))
 
+    private val f150NotRead = CarSnapshot.NotScanned(
+        "F-150",
+        CarSetup(CarDetails("Ford", "F-150", 2016, null, null), odometer = null, gaps = listOf(CriticalGap.Missing(CriticalDetail.Odometer)), readFirst = listOf(CriticalDetail.Engine, CriticalDetail.Fuel)),
+        id = CarId("F-150"),
+    )
+
     private fun details(details: CarDetails = CarDetails.None, odometer: SaidDistance? = null, skipped: Set<CriticalDetail> = emptySet(), newCar: Boolean = false) =
         CleanSave.Details(newCar, details, odometer, skipped)
 
@@ -107,5 +113,16 @@ class SaveConfirmationsTest {
         val lines = List(30) { confirmations.line(listOf(details(odometer = miles)), TurnWords.None) }
         assertEquals(emptyList(), lines.zipWithNext().filter { (before, after) -> before == after })
         assertEquals(SaveLine.Odometer.wordings.size, lines.toSet().size)
+    }
+
+    @Test
+    fun aNewCarNotReadYetAsksForTheAdapterBeforeTheEngine() {
+        assertEquals(FollowUp("Is your adapter plugged in? I can read the rest from your car.", ConfirmNext.GapQuestion), after(f150NotRead, carBefore = CarSnapshot.NoCar))
+    }
+
+    @Test
+    fun aSaveOnACarStillWaitingForItsReadNeitherRepeatsTheAdapterQuestionNorClosesSetup() {
+        val odometerSaved = f150NotRead.copy(setup = f150NotRead.setup.copy(gaps = emptyList()))
+        assertEquals(FollowUp(null, ConfirmNext.Wait), after(odometerSaved, carBefore = f150NotRead))
     }
 }
