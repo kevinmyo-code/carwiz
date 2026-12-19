@@ -60,7 +60,7 @@ class DistilWireTest {
     @Test
     fun aDistilIsOneModelRequestThatNamesTheDistilKindAndNeverCountsAVoiceTurn() = runBlocking {
         server.enqueue(answering("""{"note": "Asked about a shake", "changes": [{"action": "learn", "kind": "issue", "text": "Shakes above 60 mph on the highway"}]}"""))
-        val distilled = distiller().distill(call, emptyList())
+        val distilled = distiller().distill(call, emptyList(), emptyList())
         assertEquals(Distilled.Changes("Asked about a shake", listOf(MemoryChange.Learn(MemoryKind.OpenIssue, "Shakes above 60 mph on the highway"))), distilled)
         val request = checkNotNull(server.takeRequest(WAIT_S, TimeUnit.SECONDS))
         assertEquals("/gemini/v1beta/models/${GeminiTextRequest.MODEL}:streamGenerateContent?alt=sse", request.path)
@@ -74,38 +74,38 @@ class DistilWireTest {
     @Test
     fun aDistilRefusedAtTheDailyCapIsSkippedAndNeverRetried() = runBlocking {
         server.enqueue(MockResponse().setResponseCode(429).setBody("""{"distils_today": 20, "daily_distil_limit": 20}"""))
-        assertEquals(Distilled.Skipped(GeminiCallDistiller.OVER_CAP), distiller().distill(call, emptyList()))
+        assertEquals(Distilled.Skipped(GeminiCallDistiller.OVER_CAP), distiller().distill(call, emptyList(), emptyList()))
     }
 
     @Test
     fun aServerErrorFailsWithAFixedReasonThatCarriesNothingTheServerSaid() = runBlocking {
         server.enqueue(MockResponse().setResponseCode(500).setBody("""{"error": "My car shakes above 60 on the highway"}"""))
-        assertEquals(Distilled.Failed(GeminiCallDistiller.REFUSED), distiller().distill(call, emptyList()))
+        assertEquals(Distilled.Failed(GeminiCallDistiller.REFUSED), distiller().distill(call, emptyList(), emptyList()))
     }
 
     @Test
     fun anAnswerThatIsNotTheAskedJsonFails() = runBlocking {
         server.enqueue(answering("""Sure! The user said their car shakes."""))
-        assertEquals(Distilled.Failed(GeminiCallDistiller.UNREADABLE), distiller().distill(call, emptyList()))
+        assertEquals(Distilled.Failed(GeminiCallDistiller.UNREADABLE), distiller().distill(call, emptyList(), emptyList()))
     }
 
     @Test
     fun aChangeWithNoIdOrAnUnknownActionMakesTheWholeAnswerUnreadable() = runBlocking {
         server.enqueue(answering("""{"note": "n", "changes": [{"action": "resolve"}]}"""))
         server.enqueue(answering("""{"note": "n", "changes": [{"action": "forget", "id": "1-0"}]}"""))
-        repeat(2) { assertEquals(Distilled.Failed(GeminiCallDistiller.UNREADABLE), distiller().distill(call, emptyList())) }
+        repeat(2) { assertEquals(Distilled.Failed(GeminiCallDistiller.UNREADABLE), distiller().distill(call, emptyList(), emptyList())) }
     }
 
     @Test
     fun aModelThatDoesNotAnswerInTimeFails() = runBlocking {
         server.enqueue(answering("{}").setHeadersDelay(2, TimeUnit.SECONDS))
-        assertEquals(Distilled.Failed(GeminiCallDistiller.TIMED_OUT), distiller(wait = 200.milliseconds).distill(call, emptyList()))
+        assertEquals(Distilled.Failed(GeminiCallDistiller.TIMED_OUT), distiller(wait = 200.milliseconds).distill(call, emptyList(), emptyList()))
     }
 
     @Test
     fun aServerThatCannotBeReachedIsTriedAgainLaterWithNoAttemptSpent() = runBlocking {
         server.shutdown()
-        assertEquals(Distilled.Retry(GeminiCallDistiller.NOT_SENT), distiller().distill(call, emptyList()))
+        assertEquals(Distilled.Retry(GeminiCallDistiller.NOT_SENT), distiller().distill(call, emptyList(), emptyList()))
     }
 
     @Test
@@ -115,7 +115,7 @@ class DistilWireTest {
         val cutOnceTheFirstEventIsRead = object : GeminiStream by wire {
             override fun events(model: String, body: JsonObject) = wire.events(model, body).onEach { server.shutdown() }
         }
-        assertEquals(Distilled.Failed(GeminiCallDistiller.CUT), distiller(stream = cutOnceTheFirstEventIsRead).distill(call, emptyList()))
+        assertEquals(Distilled.Failed(GeminiCallDistiller.CUT), distiller(stream = cutOnceTheFirstEventIsRead).distill(call, emptyList(), emptyList()))
     }
 
     @Test
@@ -136,7 +136,7 @@ class DistilWireTest {
     @Test
     fun theLogNamesTheCallAndTheSizeButNoWordsFromIt() = runBlocking {
         server.enqueue(answering("""{"note": "n", "changes": []}"""))
-        distiller().distill(call, emptyList())
+        distiller().distill(call, emptyList(), emptyList())
         assertTrue(log.any { it.startsWith("distil sent call=${call.started.toEpochMilliseconds()}") }, log.toString())
         assertTrue(log.none { "shakes" in it }, log.toString())
     }
