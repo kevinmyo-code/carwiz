@@ -18,6 +18,10 @@ sealed interface CallCard {
     data class ServiceHistory(val entries: List<ServiceEntry>, val units: Units) : CallCard {
         override val subject: String get() = "service history"
     }
+
+    data class FreezeFrame(val frame: StoredFrame.Frame) : CallCard {
+        override val subject: String get() = "freeze frame"
+    }
 }
 
 sealed interface GaugeReading {

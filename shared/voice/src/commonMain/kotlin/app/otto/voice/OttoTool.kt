@@ -164,7 +164,7 @@ enum class OttoTool(val toolName: String, val route: ToolRoute, val description:
                 )
                 CarTask.SaveCarDetails -> CarDetailsTool.save(call.arguments, book, car().knownDetails, units, now, zone)
                 CarTask.LogService -> LogServiceTool.log(call.arguments, maintenance, book, units, now, zone)
-                CarTask.ReadFreezeFrame -> ToolAnswer.Told(FreezeFrameReport.of(readings.freezeFrame()))
+                CarTask.ReadFreezeFrame -> FreezeFrameReport.answer(readings.freezeFrame())
                 CarTask.ReadMonitorTests -> ToolAnswer.Told(MonitorTestsReport.of(readings.monitorTests()))
                 CarTask.ConnectAdapter -> ToolAnswer.Told(SetupReport.of(setup.connect()))
                 CarTask.FindObdPort -> ToolAnswer.Told(PortReport.of(car(), locations))
