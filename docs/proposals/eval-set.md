@@ -1,6 +1,6 @@
 # Proposal: Otto's own eval set and diagnosis scoring
 
-Kevin agreed on 2026-12-19 to two ideas for Otto. The first idea keeps real call transcripts, with the user's consent, as Otto's own evaluation set, so that a change can be shown to make Otto better or worse. The second idea uses the logbook as an answer key: when a user logs the real fix, Otto scores how often his diagnosis guessed right. This page is the plan for both. Nothing here is built, and nothing here is decided. [The picks for Kevin](#picks-for-kevin) list the calls that only he can make, each with a recommendation.
+Kevin agreed on 2026-12-19 to two ideas for Otto. The first idea keeps real call transcripts, with the user's consent, as Otto's own evaluation set, so that a change can be shown to make Otto better or worse. The second idea uses the logbook as an answer key: when a user logs the real fix, Otto scores how often his diagnosis guessed right. This page is the plan for both. Nothing here is built. On 2026-12-19 Kevin approved every recommendation in [the picks](#picks-for-kevin) and asked to start with E1 and E2.
 
 ## What changes
 
@@ -25,7 +25,7 @@ Kevin agreed on 2026-12-19 to two ideas for Otto. The first idea keeps real call
 
 ## Picks for Kevin
 
-| Pick | Recommendation | Why |
+| Pick | Decision | Why |
 | --- | --- | --- |
 | Where real cases live | A new private repository, `kevinmyo-code/otto-evals` | It has history and review, and a cloud thread can read it after `add_repo`. An S3 bucket or a backend table needs new access for every thread. |
 | What a case holds | A rewritten case, not a copy. The case author keeps the car, the codes, the readings, and what the user asked. It rewrites the user's words and drops the install id, the call id, names, and places. | A rewritten case holds no personal data, so **Delete my uploaded transcripts** does not need to chase it. |
