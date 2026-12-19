@@ -56,7 +56,7 @@ class ModelAndTools(
     }
 
     override fun speculate(scope: CoroutineScope, guess: ModelMessage.UserSaid): Speculation {
-        tidyConversation()
+        tidyConversation(next = guess)
         val heard = heardConversation()
         val live = LiveBlock.of(tools.live())
         return Speculation.start(scope, model, guess, live, timer, request(heard + guess, live, toolsAllowed = true, UserCues.read(guess.text, heard, live, tools.car(), tools.adapter())?.cue))
@@ -68,7 +68,7 @@ class ModelAndTools(
     }
 
     override fun answer(turn: ModelMessage.FromUser, speculation: Speculation?): Flow<ReplyText> = flow {
-        tidyConversation()
+        tidyConversation(next = turn)
         keepOnlyWhatWasHeard()
         cards.turnStarted()
         emitted = 0
@@ -255,14 +255,14 @@ class ModelAndTools(
 
     private fun userLines(): List<String> = conversation.filterIsInstance<ModelMessage.UserSaid>().map { it.text }
 
-    private fun tidyConversation() {
+    private fun tidyConversation(next: ModelMessage.FromUser) {
         answerCutOffToolCalls()
-        forgetPhotoBytes()
+        forgetPhotoBytes(next)
     }
 
-    private fun forgetPhotoBytes() {
-        if (conversation.lastOrNull() is ModelMessage.UserShowed && !ottoSpokeThisTurn) conversation.removeAt(conversation.lastIndex)
-        conversation.indices.filter { conversation[it] is ModelMessage.UserShowed }.forEach {
+    private fun forgetPhotoBytes(next: ModelMessage.FromUser) {
+        val unanswered = conversation.lastIndex.takeIf { conversation.lastOrNull() is ModelMessage.UserShowed && !ottoSpokeThisTurn && next !is ModelMessage.UserShowed }
+        conversation.indices.filter { it != unanswered && conversation[it] is ModelMessage.UserShowed }.forEach {
             conversation[it] = ModelMessage.UserSaid(OttoBrief.PHOTO_SHOWN_EARLIER)
         }
     }
