@@ -1,8 +1,11 @@
 package app.otto.ios
 
+import app.otto.garage.FixPick
 import app.otto.garage.LogbookForm
 import app.otto.garage.LogbookWork
+import app.otto.model.RepairKind
 import app.otto.model.ServiceItem
+import app.otto.obd.DtcCode
 import kotlinx.datetime.LocalDate
 
 class LogbookFields(
@@ -14,8 +17,11 @@ class LogbookFields(
     val cost: String,
     val doneBy: String,
     val note: String,
+    val fixCode: String?,
+    val fixKind: String?,
 ) {
-    internal fun form(): LogbookForm = LogbookForm(LocalDate(year, month, day), work.work(), mileage, cost, doneBy, note)
+    internal fun form(): LogbookForm =
+        LogbookForm(LocalDate(year, month, day), work.work(), mileage, cost, doneBy, note, fixCode?.let(DtcCode::parse)?.let { FixPick(it, fixKind?.let(RepairKind::ofWire)) })
 }
 
 sealed class LogbookWorkField {

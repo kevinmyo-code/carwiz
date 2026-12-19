@@ -44,7 +44,8 @@ struct LogbookScreen: View {
                         adding = false
                         onLog(entry)
                     },
-                    onDismiss: { adding = false }
+                    onDismiss: { adding = false },
+                    problems: car.maintenance.fixProblems
                 )
             }
         }
