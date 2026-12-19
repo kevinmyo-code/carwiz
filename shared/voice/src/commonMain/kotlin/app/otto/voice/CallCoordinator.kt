@@ -36,13 +36,13 @@ class CallCoordinator(
     private val guard: CallGuard? = null,
     private val words: WordsSoFar = WordsSoFar(),
     private val alertAsked: () -> Unit = {},
-) {
+) : CallCoordination {
     private val callState = MutableStateFlow(CallState.PickingUp)
-    val state: StateFlow<CallState> = callState.asStateFlow()
+    override val state: StateFlow<CallState> = callState.asStateFlow()
     private val accountStop = MutableStateFlow<AccountStop?>(null)
-    val stop: StateFlow<AccountStop?> = accountStop.asStateFlow()
+    override val stop: StateFlow<AccountStop?> = accountStop.asStateFlow()
     private val lines = Transcript(timer::callTime)
-    val transcript: StateFlow<List<TranscriptLine>> = lines.lines
+    override val transcript: StateFlow<List<TranscriptLine>> = lines.lines
     private val question = SpokenQuestion(lines, timer)
     private val sent = Channel<ModelMessage.FromUser>(Channel.UNLIMITED)
     private val holds = CallInbox()
@@ -63,7 +63,7 @@ class CallCoordinator(
     private val intro = IntroCall(intro, answerer, timer)
     private val resays = ResayAfterHold(timer, answerer, RESAY_WITHIN) { answer, count, asker, speaking -> replyUntilPaused(answer, count, asker, heard = null, speaking) }
 
-    suspend fun call() {
+    override suspend fun call() {
         var end = CallState.Ended
         try {
             route()
@@ -89,30 +89,30 @@ class CallCoordinator(
         }
     }
 
-    fun type(text: String) {
+    override fun type(text: String) {
         sent.trySend(ModelMessage.UserSaid(text))
     }
 
-    fun inject(words: String) {
+    override fun inject(words: String) {
         require(words.isNotBlank()) { "an injected turn needs words" }
         holds.send(TurnEvent.Injected(words))
     }
 
-    fun show(photo: Photo) {
+    override fun show(photo: Photo) {
         sent.trySend(ModelMessage.UserShowed(photo))
     }
 
-    fun notice(turn: ModelMessage.AppNoticed.BluetoothAllowed) {
+    override fun notice(turn: ModelMessage.AppNoticed.BluetoothAllowed) {
         holds.send(TurnEvent.Noticed(turn))
     }
 
-    fun alerted(raised: RaisedAlert, promised: Boolean): Boolean = holds.send(TurnEvent.Alerted(raised, promised))
+    override fun alerted(raised: RaisedAlert, promised: Boolean): Boolean = holds.send(TurnEvent.Alerted(raised, promised))
 
-    fun hold() {
+    override fun hold() {
         holds.send(TurnEvent.Held)
     }
 
-    fun resume() {
+    override fun resume() {
         holds.send(TurnEvent.Resumed)
     }
 

@@ -11,4 +11,5 @@ class VoiceVendors(
     val talkLedger: TalkLedger? = null,
     val alertCap: AlertCap? = null,
     val clips: ClipSet = ClipSet.Gemini,
+    val speechToSpeech: SpeechToSpeech? = null,
 )
