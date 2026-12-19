@@ -18,13 +18,13 @@ object ConverseRequest {
     fun body(request: ModelRequest): JsonObject = buildJsonObject {
         putJsonArray("system") {
             add(buildJsonObject { put("text", request.brief.text) })
-            add(CACHE_POINT)
+            add(ConverseMessages.CACHE_POINT)
         }
         val declaresTools = request.toolsAllowed && request.tools.isNotEmpty()
         put("messages", JsonArray(ConverseMessages.of(ModelPrompt.turns(request), toolBlocks = declaresTools).map { it.json() }))
         if (declaresTools) {
             putJsonObject("toolConfig") {
-                put("tools", JsonArray(request.tools.map { tool(it, request.units) } + CACHE_POINT))
+                put("tools", JsonArray(request.tools.map { tool(it, request.units) } + ConverseMessages.CACHE_POINT))
             }
         }
         putJsonObject("inferenceConfig") { put("maxTokens", ModelPrompt.MAX_OUTPUT_TOKENS) }
@@ -37,8 +37,6 @@ object ConverseRequest {
             putJsonObject("inputSchema") { put("json", ToolSchema.parameters(tool, units) ?: NO_PARAMETERS) }
         }
     }
-
-    private val CACHE_POINT = buildJsonObject { putJsonObject("cachePoint") { put("type", "default") } }
 
     private val NO_PARAMETERS = buildJsonObject {
         put("type", "object")
