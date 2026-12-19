@@ -18,8 +18,10 @@ import app.otto.voice.ClearOutcome
 import app.otto.voice.CardOwner
 import app.otto.voice.KnownIssues
 import app.otto.voice.LiveWindow
+import app.otto.voice.LogChange
 import app.otto.voice.MaintenanceBook
 import app.otto.voice.ModelEvent
+import app.otto.voice.NumberedEntry
 import app.otto.voice.OttoTool
 import app.otto.voice.PortLocations
 import app.otto.voice.SetupResult
@@ -72,6 +74,8 @@ class GarageCarTools(
     override suspend fun quickCheckOffered() {
         maintenance.quickCheckOffered()
     }
+
+    override suspend fun deleteService(target: NumberedEntry): LogChange = maintenance.delete(target)
 
     override fun setupDue(trigger: SetupTrigger): Boolean = setup.due(trigger)
 

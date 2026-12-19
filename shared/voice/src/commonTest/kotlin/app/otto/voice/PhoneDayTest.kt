@@ -83,9 +83,9 @@ class PhoneDayTest {
 
     @Test
     fun aServiceToldInMonthsIsCountedBackFromThePhonesDay() {
-        assertEquals("- Maintenance log, newest first: tire rotation about 2 months before 2026-12-10.", logLine(nineAtNightInCalifornia, california))
-        assertEquals("- Maintenance log, newest first: tire rotation about 2 months before 2026-12-11.", logLine(nineAtNightInCalifornia, TimeZone.UTC))
-        assertEquals("- Maintenance log, newest first: tire rotation about 2 months before 2026-12-11.", logLine(oneInTheMorningInTokyo, tokyo))
+        assertEquals("- Maintenance log, newest first, each with its entry number: #1 tire rotation about 2 months before 2026-12-10.", logLine(nineAtNightInCalifornia, california))
+        assertEquals("- Maintenance log, newest first, each with its entry number: #1 tire rotation about 2 months before 2026-12-11.", logLine(nineAtNightInCalifornia, TimeZone.UTC))
+        assertEquals("- Maintenance log, newest first, each with its entry number: #1 tire rotation about 2 months before 2026-12-11.", logLine(oneInTheMorningInTokyo, tokyo))
     }
 
     @Test
@@ -129,7 +129,7 @@ class PhoneDayTest {
         val oilOnTheFirst = ServiceEntry(ServiceWork.Listed(ServiceItem.OilChange), DoneWhen.On(LocalDate.parse("2026-09-01")), null, EntrySource.Call)
         val car = carSeenAt(nineAtNightInCalifornia, log = listOf(oilOnTheFirst))
         listOf(california, tokyo).forEach { zone ->
-            assertEquals("- Maintenance log, newest first: oil change on 2026-09-01.", facts(car, zone).single { it.startsWith("- Maintenance log") })
+            assertEquals("- Maintenance log, newest first, each with its entry number: #1 oil change on 2026-09-01.", facts(car, zone).single { it.startsWith("- Maintenance log") })
         }
         val report = knownIssues(m3Pack, california)
         assertTrue("reported 2020-01-15" in report && "newest filed 2023-09-05" in report, report)

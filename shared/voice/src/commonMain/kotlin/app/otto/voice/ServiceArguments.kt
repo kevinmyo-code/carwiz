@@ -18,6 +18,18 @@ internal sealed interface HeardService {
     data class NotUnderstood(val parts: List<String>) : HeardService
 }
 
+internal sealed interface HeardEdit {
+    data class Change(val number: Int, val work: ServiceWork?, val done: DoneWhen?, val mileage: SaidDistance?) : HeardEdit
+
+    data class NotUnderstood(val parts: List<String>) : HeardEdit
+}
+
+internal sealed interface HeardEntry {
+    data class Number(val number: Int) : HeardEntry
+
+    data class NotUnderstood(val parts: List<String>) : HeardEntry
+}
+
 internal object ServiceArguments {
     private const val ITEM = "item"
     private const val OTHER = "other"
@@ -27,6 +39,7 @@ internal object ServiceArguments {
     private const val MILEAGE_PREFIX = "mileage_"
     const val NOT_KNOWN = "not_known"
     const val CONFIRMED = "confirmed"
+    private const val ENTRY = "entry"
     private val MONTHS = 0..240
     private val items = ServiceWords.arguments + OTHER
     val logged: Map<String, (String) -> String?> = mapOf(
@@ -48,29 +61,83 @@ internal object ServiceArguments {
         ToolParameter(CONFIRMED, ParameterType.YesNo, "True only when this tool asked you to read the entry back and the user said it is right.", required = false),
     )
 
+    fun editParameters(units: Units) = listOf(
+        entryParameter("change"),
+        ToolParameter(ITEM, ParameterType.OneOf(items), "The service that was done, only when the user corrects it, or $OTHER for any other work.", required = false),
+        ToolParameter(WORK, ParameterType.Text, "What was done, in a few words. Send it when $ITEM is $OTHER.", required = false),
+        ToolParameter(DONE_ON, ParameterType.Text, "The day the work was done, as YYYY-MM-DD, only when the user corrects the date.", required = false),
+        ToolParameter(MONTHS_AGO, ParameterType.Integer, "About how many months ago the work was done, when the user corrects the time but gives no date.", required = false),
+        ToolParameter(mileage(units), ParameterType.Integer, "What the odometer showed, in ${units.distance.spoken}, only when the user corrects the mileage.", required = false),
+    )
+
+    fun entryParameter(verb: String) =
+        ToolParameter(ENTRY, ParameterType.Integer, "The number of the entry to $verb, from the maintenance log in the car facts.")
+
     fun heard(arguments: Map<String, String>, units: Units, now: Instant, zone: TimeZone): HeardService {
-        val given = arguments.mapValues { it.value.trim() }.filterValues { it.isNotEmpty() }
+        val given = Given(arguments)
+        val work = given.work()
+        if (ITEM !in given) given.notUnderstood += "no $ITEM (${itemHint()})"
+        val notKnown = given.read(NOT_KNOWN, "send true or false") { it.toBooleanStrictOrNull() } ?: false
+        val done = given.done(now, zone)
+        val said = given.distance(units)
+        val confirmed = given.read(CONFIRMED, "send true or false") { it.toBooleanStrictOrNull() } ?: false
+        if (given.notUnderstood.isNotEmpty() || work == null) return HeardService.NotUnderstood(given.notUnderstood)
+        return done?.let { HeardService.Done(work, it, said, confirmed) } ?: notTimed(work, notKnown)
+    }
+
+    fun edited(arguments: Map<String, String>, units: Units, now: Instant, zone: TimeZone): HeardEdit {
+        val given = Given(arguments)
+        val number = given.entry()
+        val work = given.work()
+        if (WORK in given && ITEM !in given) given.notUnderstood += "$WORK with no $ITEM (send $ITEM $OTHER with it)"
+        val done = given.done(now, zone)
+        val said = given.distance(units)
+        if (given.notUnderstood.isNotEmpty() || number == null) return HeardEdit.NotUnderstood(given.notUnderstood)
+        if (work == null && done == null && said == null) {
+            return HeardEdit.NotUnderstood(listOf("nothing to change (send $ITEM, $DONE_ON, $MONTHS_AGO, or ${mileage(units)})"))
+        }
+        return HeardEdit.Change(number, work, done, said)
+    }
+
+    fun entry(arguments: Map<String, String>): HeardEntry {
+        val given = Given(arguments)
+        return given.entry()?.let(HeardEntry::Number) ?: HeardEntry.NotUnderstood(given.notUnderstood)
+    }
+
+    private class Given(arguments: Map<String, String>) {
+        val values = arguments.mapValues { it.value.trim() }.filterValues { it.isNotEmpty() }
         val notUnderstood = mutableListOf<String>()
-        fun <T> read(name: String, hint: String, parse: (String) -> T?): T? = given[name]?.let { text ->
+
+        operator fun contains(name: String): Boolean = name in values
+
+        fun <T> read(name: String, hint: String, parse: (String) -> T?): T? = values[name]?.let { text ->
             parse(text) ?: null.also { notUnderstood += "$name \"$text\" ($hint)" }
         }
-        val itemHint = "send one of ${items.joinToString()}"
-        val work = if (given[ITEM].equals(OTHER, ignoreCase = true)) {
-            read(WORK, "send at most ${ServiceWork.Described.MOST_CHARS} characters", ServiceWork.Described::of)
-                .also { if (WORK !in given) notUnderstood += "no $WORK (send what was done in a few words when $ITEM is $OTHER)" }
-        } else {
-            read(ITEM, itemHint, ServiceWords::itemArgued)?.let(ServiceWork::Listed)
-        }
-        if (ITEM !in given) notUnderstood += "no $ITEM ($itemHint)"
-        val notKnown = read(NOT_KNOWN, "send true or false") { it.toBooleanStrictOrNull() } ?: false
+    }
+
+    private fun itemHint() = "send one of ${items.joinToString()}"
+
+    private fun Given.work(): ServiceWork? = if (values[ITEM].equals(OTHER, ignoreCase = true)) {
+        read(WORK, "send at most ${ServiceWork.Described.MOST_CHARS} characters", ServiceWork.Described::of)
+            .also { if (WORK !in this) notUnderstood += "no $WORK (send what was done in a few words when $ITEM is $OTHER)" }
+    } else {
+        read(ITEM, itemHint(), ServiceWords::itemArgued)?.let(ServiceWork::Listed)
+    }
+
+    private fun Given.done(now: Instant, zone: TimeZone): DoneWhen? {
         val day = read(DONE_ON, "send a past date as YYYY-MM-DD") { text -> dayOf(text)?.takeIf { it <= CalendarDay.onPhone(now, zone) } }
         val months = read(MONTHS_AGO, "send ${MONTHS.first} to ${MONTHS.last}") { text -> wholeNumber(text)?.takeIf { it in MONTHS } }
-        val said = read(mileage(units), "send a whole number of ${units.distance.spoken}") { text -> wholeNumber(text)?.takeIf { it >= 0 } }
-        val confirmed = read(CONFIRMED, "send true or false") { it.toBooleanStrictOrNull() } ?: false
-        if (notUnderstood.isNotEmpty() || work == null) return HeardService.NotUnderstood(notUnderstood)
-        val done = day?.let { DoneWhen.On(it) } ?: months?.let { DoneWhen.About(it, now) }
-            ?: return notTimed(work, notKnown)
-        return HeardService.Done(work, done, said?.let { SaidDistance(it, units.distance) }, confirmed)
+        return day?.let { DoneWhen.On(it) } ?: months?.let { DoneWhen.About(it, now) }
+    }
+
+    private fun Given.distance(units: Units): SaidDistance? =
+        read(mileage(units), "send a whole number of ${units.distance.spoken}") { text -> wholeNumber(text)?.takeIf { it >= 0 } }
+            ?.let { SaidDistance(it, units.distance) }
+
+    private fun Given.entry(): Int? {
+        val hint = "send the entry's number from the maintenance log in the car facts"
+        if (ENTRY !in this) notUnderstood += "no $ENTRY ($hint)"
+        return read(ENTRY, hint) { text -> wholeNumber(text)?.takeIf { it >= 1 } }
     }
 
     private fun notTimed(work: ServiceWork, notKnown: Boolean): HeardService = when {

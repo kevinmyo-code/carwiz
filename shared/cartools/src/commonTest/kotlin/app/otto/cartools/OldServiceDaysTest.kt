@@ -30,11 +30,13 @@ class OldServiceDaysTest {
     @Test
     fun anOldFilesGivenDaysStayTheSameDayOnEitherSideOfTheDateLine() = runTest {
         assertEquals(
-            "- Maintenance log, newest first: oil change on 2026-09-01, at 61500 miles; tire rotation about 4 months before 2026-12-10; brake pad replacement on 2025-12-31.",
+            "- Maintenance log, newest first, each with its entry number: #1 oil change on 2026-09-01, at 61500 miles; #3 tire rotation about 4 months before 2026-12-10; " +
+                "#2 brake pad replacement on 2025-12-31.",
             logLine(TimeZone.of("America/Los_Angeles")),
         )
         assertEquals(
-            "- Maintenance log, newest first: oil change on 2026-09-01, at 61500 miles; tire rotation about 4 months before 2026-12-11; brake pad replacement on 2025-12-31.",
+            "- Maintenance log, newest first, each with its entry number: #1 oil change on 2026-09-01, at 61500 miles; #3 tire rotation about 4 months before 2026-12-11; " +
+                "#2 brake pad replacement on 2025-12-31.",
             logLine(TimeZone.of("Pacific/Auckland")),
         )
     }

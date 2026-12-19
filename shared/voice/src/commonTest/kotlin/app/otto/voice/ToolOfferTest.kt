@@ -21,6 +21,8 @@ class ToolOfferTest {
         OttoTool.ClearCodes,
     )
 
+    private val logChanges = setOf(OttoTool.EditService, OttoTool.DeleteService)
+
     private fun offered(car: CarSnapshot, adapter: AdapterSeen, conversation: List<ModelMessage> = emptyList()): List<OttoTool> =
         ToolOffer.of(BriefState(car, adapter, Units.UsCustomary), conversation)
 
@@ -29,22 +31,22 @@ class ToolOfferTest {
     @Test
     fun aGarageCarWithNoAdapterConnectedIsOfferedEveryToolButTheSwitchBack() {
         listOf(AdapterSeen.Unknown, AdapterSeen.Never, AdapterSeen.Before).forEach { adapter ->
-            assertEquals(OttoTool.entries - OttoTool.UseGarageCar, offered(gtiWithACatalystCode, adapter), adapter.toString())
+            assertEquals(OttoTool.entries - logChanges - OttoTool.UseGarageCar, offered(gtiWithACatalystCode, adapter), adapter.toString())
         }
     }
 
     @Test
     fun aConnectedGarageCarIsNotOfferedTheAdapterSetupTools() {
         assertEquals(
-            OttoTool.entries - setOf(OttoTool.ConnectAdapter, OttoTool.FindObdPort, OttoTool.UseGarageCar),
+            OttoTool.entries - logChanges - setOf(OttoTool.ConnectAdapter, OttoTool.FindObdPort, OttoTool.UseGarageCar),
             offered(gtiWithACatalystCode, obdLinkConnected),
         )
     }
 
     @Test
     fun aGuestCarIsOfferedTheSwitchBackAndTheConnectToolThatReadsIt() {
-        assertEquals(OttoTool.entries, offered(friendsCar, AdapterSeen.Never))
-        assertEquals(OttoTool.entries - OttoTool.FindObdPort, offered(friendsCar, obdLinkConnected))
+        assertEquals(OttoTool.entries - logChanges, offered(friendsCar, AdapterSeen.Never))
+        assertEquals(OttoTool.entries - logChanges - OttoTool.FindObdPort, offered(friendsCar, obdLinkConnected))
     }
 
     @Test
@@ -57,7 +59,13 @@ class ToolOfferTest {
     @Test
     fun aToolAlreadyCalledInThisCallStaysOfferedSoTheHistoryNamesNoUndeclaredTool() {
         val conversation = listOf(called(OttoTool.FindObdPort), called(OttoTool.ConnectAdapter), called(OttoTool.UseGarageCar))
-        assertEquals(OttoTool.entries, offered(gtiWithACatalystCode, obdLinkConnected, conversation))
+        assertEquals(OttoTool.entries - logChanges, offered(gtiWithACatalystCode, obdLinkConnected, conversation))
+    }
+
+    @Test
+    fun onlyAGarageCarWithAMaintenanceLogIsOfferedTheToolsThatChangeIt() {
+        assertTrue(offered(gtiLogged(oilInSeptember), obdLinkConnected).containsAll(logChanges))
+        everyCar.forEach { car -> assertEquals(emptyList(), offered(car, obdLinkConnected).filter { it in logChanges }, car.toString()) }
     }
 
     @Test

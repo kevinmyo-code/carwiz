@@ -45,7 +45,7 @@ class MaintenanceFactsTest {
     fun theLogIsListedNewestFirstInThePhonesUnit() {
         val facts = facts(gtiNotSetUp.setup.copy(log = listOf(tires, oil)), Units.Metric)
         assertTrue(
-            "- Maintenance log, newest first: tire rotation about 2 months before 2026-12-10; oil change on 2026-09-01, at 98975 kilometres." in facts,
+            "- Maintenance log, newest first, each with its entry number: #1 tire rotation about 2 months before 2026-12-10; #2 oil change on 2026-09-01, at 98975 kilometres." in facts,
             facts,
         )
     }
@@ -54,7 +54,7 @@ class MaintenanceFactsTest {
     fun otherWorkIsListedInTheUsersOwnWords() {
         val belt = ServiceEntry(checkNotNull(ServiceWork.Described.of("Replaced the serpentine belt")), DoneWhen.On(LocalDate.parse("2026-11-02")), null, EntrySource.App)
         val facts = facts(gtiNotSetUp.setup.copy(log = listOf(belt, oil)))
-        assertTrue("- Maintenance log, newest first: Replaced the serpentine belt on 2026-11-02; oil change on 2026-09-01, at 61500 miles." in facts, facts)
+        assertTrue("- Maintenance log, newest first, each with its entry number: #1 Replaced the serpentine belt on 2026-11-02; #2 oil change on 2026-09-01, at 61500 miles." in facts, facts)
     }
 
     @Test

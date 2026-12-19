@@ -1,6 +1,7 @@
 package app.otto.voice
 
 import app.otto.model.Units
+import app.otto.model.newestFirst
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -24,7 +25,7 @@ class CallCards {
         FreezeFrameTalk.asked(words, on.car)?.let { showFrame(it, on.owner) }
         if (!ServiceHistoryAsk.asked(words)) return
         val log = on.car.ownSetup?.log ?: return
-        held.update { it.ownedBy(on.owner).showing(CallCard.ServiceHistory(log, units)) }
+        held.update { it.ownedBy(on.owner).showing(CallCard.ServiceHistory(log.newestFirst(), units)) }
     }
 
     fun ottoSaid(words: String, from: Int, on: CarOnCall) {

@@ -15,6 +15,7 @@ class ToolAnswers(
     private val watch: DriveCallWatch,
     private val cards: CallCards,
     private val clearCodes: ClearCodesTool,
+    private val deleteService: DeleteServiceTool,
 ) {
     class Answering(val outcome: Deferred<ToolOutcome>, val consult: RunningConsult? = null)
 
@@ -29,6 +30,7 @@ class ToolAnswers(
             ToolRoute.Feedback -> Answering(CompletableDeferred(feedback.admit(call, userTurns, userSaid)))
             ToolRoute.WatchDrive -> Answering(CompletableDeferred(ToolOutcome.Told(watch.answer(call.arguments))))
             ToolRoute.ClearCodes -> Answering(scope.async { answerOf(call, VendorWait.Tool) { clearCodes.admit() } })
+            ToolRoute.DeleteService -> Answering(scope.async { outcomeOf(answerOf(call, VendorWait.Tool) { deleteService.answer(call.arguments, userTurns, userSaid) }) })
             is ToolRoute.OnCar, null -> SaidYear.checked(call, userLines, tools.car()).let { year ->
                 scope.onCar(year, userSaid, PhotoOdometer.held(year.call)?.takeIf { photoInTurn })
             }

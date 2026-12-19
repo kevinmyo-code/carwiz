@@ -2,18 +2,27 @@ package app.otto.cartools
 
 import app.otto.garage.Garage
 import app.otto.garage.SavedGarage
+import app.otto.garage.deleteService
+import app.otto.garage.editService
 import app.otto.garage.logService
 import app.otto.garage.quickCheckOffered
 import app.otto.garage.serviceNotKnown
 import app.otto.model.CarId
 import app.otto.model.ServiceEntry
 import app.otto.model.ServiceItem
+import app.otto.voice.LogChange
 import app.otto.voice.Logged
 import app.otto.voice.MaintenanceBook
+import app.otto.voice.NumberedEntry
 import kotlin.time.Instant
 
 class GarageMaintenanceBook(private val garage: SavedGarage, private val now: () -> Instant) : MaintenanceBook {
     override suspend fun log(entry: ServiceEntry): Logged = onSelectedCar { current, id -> current.logService(id, entry) }
+
+    override suspend fun edit(target: NumberedEntry, changed: ServiceEntry): LogChange =
+        onEntry(target) { current, id -> current.editService(id, target.at, changed) }
+
+    override suspend fun delete(target: NumberedEntry): LogChange = onEntry(target) { current, id -> current.deleteService(id, target.at) }
 
     override suspend fun notKnown(item: ServiceItem): Logged = onSelectedCar { current, id -> current.serviceNotKnown(id, item, now()) }
 
@@ -22,5 +31,11 @@ class GarageMaintenanceBook(private val garage: SavedGarage, private val now: ()
     private suspend fun onSelectedCar(change: (Garage, CarId) -> Garage): Logged = garage.edit { current ->
         val id = current.ownCar?.takeIf { current.car(it) != null } ?: return@edit current to Logged.NoCar
         change(current, id) to Logged.Saved
+    }
+
+    private suspend fun onEntry(target: NumberedEntry, change: (Garage, CarId) -> Garage): LogChange = garage.edit { current ->
+        val car = current.ownCar?.let(current::car) ?: return@edit current to LogChange.NoCar
+        if (car.maintenance.entries.getOrNull(target.at) != target.entry) return@edit current to LogChange.Moved
+        change(current, car.id) to LogChange.Saved
     }
 }

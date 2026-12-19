@@ -91,7 +91,7 @@ class FirstPersonTest {
 
     @Test
     fun theFactsScannedIncludeTheMaintenanceLogAndTheQuickCheck() {
-        assertTrue(factTexts.any { "- Maintenance log, newest first:" in it })
+        assertTrue(factTexts.any { "- Maintenance log, newest first, each with its entry number:" in it })
         assertTrue(factTexts.any { "- Maintenance quick check still to ask:" in it && "adapter offer" in it })
     }
 
