@@ -10,6 +10,7 @@ import app.otto.model.OdometerSource
 import app.otto.model.ServiceDue
 import app.otto.model.ServiceEntry
 import app.otto.model.ServiceItem
+import app.otto.model.ServiceWork
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.time.Instant
@@ -18,7 +19,7 @@ import kotlinx.datetime.LocalDate
 class ServiceDueRuleTest {
     private val now = Instant.parse("2026-12-18T00:00:00Z")
 
-    private fun entry(item: ServiceItem, day: LocalDate, miles: Int? = null) = ServiceEntry(item, DoneWhen.On(day), miles?.let(::Miles), EntrySource.Call)
+    private fun entry(item: ServiceItem, day: LocalDate, miles: Int? = null) = ServiceEntry(ServiceWork.Listed(item), DoneWhen.On(day), miles?.let(::Miles), EntrySource.Call)
 
     private fun odometer(miles: Int) = OdometerReading(Miles(miles), now, OdometerSource.Told)
 
@@ -28,6 +29,12 @@ class ServiceDueRuleTest {
     @Test
     fun anItemNeverLoggedHasNoHistory() {
         assertEquals(ServiceItem.entries.map(ServiceDue::NoHistory), serviceDue(MaintenanceLog(), odometer(60_000), now))
+    }
+
+    @Test
+    fun aDescribedEntryCountsTowardNoDueItem() {
+        val oilChangeInWords = ServiceEntry(checkNotNull(ServiceWork.Described.of("Oil change")), DoneWhen.On(LocalDate(2026, 12, 1)), null, EntrySource.App)
+        assertEquals(ServiceItem.entries.map(ServiceDue::NoHistory), serviceDue(MaintenanceLog(listOf(oilChangeInWords)), odometer(60_000), now))
     }
 
     @Test

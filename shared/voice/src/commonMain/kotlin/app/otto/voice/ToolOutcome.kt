@@ -22,8 +22,8 @@ sealed interface ToolOutcome {
         override val result: String get() = "(no result yet: a deeper look was offered to the user in the line below. Call this tool again on their next turn.)"
     }
 
-    data object ClearAsk : Spoken {
-        override val line: String get() = ClearWords.ASK
+    data class ClearAsk(val codes: List<String>) : Spoken {
+        override val line: String get() = ClearWords.ask(codes)
         override val result: String get() = ClearWords.ASKED
     }
 

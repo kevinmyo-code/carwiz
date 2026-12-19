@@ -8,6 +8,7 @@ import app.otto.model.OdometerReadings
 import app.otto.model.OdometerSource
 import app.otto.model.ServiceEntry
 import app.otto.model.ServiceItem
+import app.otto.model.ServiceWork
 import app.otto.model.Units
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -43,7 +44,7 @@ class PhoneDayTest {
         facts(carSeenAt(at, asOf), zone).single { it.startsWith("- Odometer:") }
 
     private fun logLine(at: Instant, zone: TimeZone) =
-        facts(carSeenAt(at, log = listOf(ServiceEntry(ServiceItem.TireRotation, DoneWhen.About(2, at), null, EntrySource.Call))), zone)
+        facts(carSeenAt(at, log = listOf(ServiceEntry(ServiceWork.Listed(ServiceItem.TireRotation), DoneWhen.About(2, at), null, EntrySource.Call))), zone)
             .single { it.startsWith("- Maintenance log") }
 
     private suspend fun TestScope.knownIssues(pack: KnowledgePack, zone: TimeZone): String {
@@ -125,7 +126,7 @@ class PhoneDayTest {
 
     @Test
     fun aDayTheUserOrNhtsaGaveStaysThatDayInEveryZone() = runTest {
-        val oilOnTheFirst = ServiceEntry(ServiceItem.OilChange, DoneWhen.On(LocalDate.parse("2026-09-01")), null, EntrySource.Call)
+        val oilOnTheFirst = ServiceEntry(ServiceWork.Listed(ServiceItem.OilChange), DoneWhen.On(LocalDate.parse("2026-09-01")), null, EntrySource.Call)
         val car = carSeenAt(nineAtNightInCalifornia, log = listOf(oilOnTheFirst))
         listOf(california, tokyo).forEach { zone ->
             assertEquals("- Maintenance log, newest first: oil change on 2026-09-01.", facts(car, zone).single { it.startsWith("- Maintenance log") })
@@ -159,7 +160,7 @@ class PhoneDayTest {
         )
         val saved = log(tokyo)
         assertIs<ToolAnswer.Saved>(saved, saved.told)
-        assertEquals(CleanSave.ServiceLogged(ServiceItem.OilChange, DoneWhen.On(LocalDate.parse("2026-12-11")), null), saved.save)
+        assertEquals(CleanSave.ServiceLogged(ServiceWork.Listed(ServiceItem.OilChange), DoneWhen.On(LocalDate.parse("2026-12-11")), null), saved.save)
         assertTrue("send a past date" in log(TimeZone.UTC).told)
     }
 
@@ -175,6 +176,6 @@ class PhoneDayTest {
         assertTrue("send a past date" in log("2026-12-11").told)
         val saved = log("2026-12-10")
         assertIs<ToolAnswer.Saved>(saved, saved.told)
-        assertEquals(CleanSave.ServiceLogged(ServiceItem.OilChange, DoneWhen.On(LocalDate(2026, 12, 10)), null), saved.save)
+        assertEquals(CleanSave.ServiceLogged(ServiceWork.Listed(ServiceItem.OilChange), DoneWhen.On(LocalDate(2026, 12, 10)), null), saved.save)
     }
 }

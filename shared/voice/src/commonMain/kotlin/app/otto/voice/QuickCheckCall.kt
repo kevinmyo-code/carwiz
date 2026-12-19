@@ -1,5 +1,6 @@
 package app.otto.voice
 
+import app.otto.model.ServiceWork
 import kotlin.coroutines.cancellation.CancellationException
 
 internal class QuickCheckCall {
@@ -32,6 +33,6 @@ internal class QuickCheckCall {
     }
 
     fun saved(saves: List<CleanSave>) {
-        if (saves.any { it is CleanSave.ServiceLogged || it is CleanSave.ServiceSkipped }) answered = true
+        if (saves.any { (it is CleanSave.ServiceLogged && it.work is ServiceWork.Listed) || it is CleanSave.ServiceSkipped }) answered = true
     }
 }

@@ -4,6 +4,7 @@ import app.otto.model.DoneWhen
 import app.otto.model.RoughSpan
 import app.otto.model.ServiceEntry
 import app.otto.model.ServiceItem
+import app.otto.model.ServiceWork
 import app.otto.model.Units
 import kotlinx.datetime.TimeZone
 
@@ -24,13 +25,18 @@ internal object ServiceWords {
 
     fun due(item: ServiceItem): String = names.getValue(item).due
 
-    fun toldNow(item: ServiceItem, done: DoneWhen, mileage: String?): String = words(item, toldNow(done), mileage)
+    fun spoken(work: ServiceWork): String = when (work) {
+        is ServiceWork.Listed -> spoken(work.item)
+        is ServiceWork.Described -> work.text
+    }
+
+    fun toldNow(work: ServiceWork, done: DoneWhen, mileage: String?): String = words(spoken(work), toldNow(done), mileage)
 
     fun logged(entry: ServiceEntry, units: Units, zone: TimeZone): String =
-        words(entry.item, logged(entry.done, zone), entry.mileage?.let { "${units.distance.fromMiles(it)} ${units.distance.spoken}" })
+        words(spoken(entry.work), logged(entry.done, zone), entry.mileage?.let { "${units.distance.fromMiles(it)} ${units.distance.spoken}" })
 
-    private fun words(item: ServiceItem, done: String, mileage: String?): String =
-        "${spoken(item)} $done" + mileage?.let { ", at $it" }.orEmpty()
+    private fun words(work: String, done: String, mileage: String?): String =
+        "$work $done" + mileage?.let { ", at $it" }.orEmpty()
 
     fun toldNow(done: DoneWhen): String = when (done) {
         is DoneWhen.On -> "on ${done.day}"

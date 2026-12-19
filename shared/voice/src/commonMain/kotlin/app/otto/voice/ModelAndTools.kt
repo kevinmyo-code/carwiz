@@ -344,8 +344,7 @@ class ModelAndTools(
             if (spoken is ToolOutcome.ClearAsk) clearCodes.asked(userTurns)
             return true
         }
-        val saves = outcomes.filterIsInstance<ToolOutcome.Saved>().takeIf { it.size == outcomes.size } ?: return false
-        tellBeside(saves.map { it.save }, carBefore, conversation.lastIndex)
+        lastSaveAt?.let { tellBeside(outcomes.filterIsInstance<ToolOutcome.Saved>().map { it.save }, carBefore, it) }
         return false
     }
 

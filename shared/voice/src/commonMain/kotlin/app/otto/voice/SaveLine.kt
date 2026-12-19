@@ -43,6 +43,13 @@ internal enum class SaveLine(val wordings: List<Wording>) {
             Wording("Okay") { "I've saved your $it." },
         ),
     ),
+    WorkLogged(
+        listOf(
+            Wording(null) { "Logged it: $it." },
+            Wording("Got it") { "that's in your log: $it." },
+            Wording("Okay") { "I've saved that to your log: $it." },
+        ),
+    ),
     ServiceSkipped(
         listOf(
             Wording("No problem") { "I'll skip the $it." },

@@ -16,7 +16,11 @@ import app.otto.garage.SelectedCar
 import app.otto.garage.SetAside
 import app.otto.garage.TextFile
 import app.otto.model.CarId
+import app.otto.model.DoneWhen
+import app.otto.model.EntrySource
 import app.otto.model.Miles
+import app.otto.model.ServiceEntry
+import app.otto.model.ServiceWork
 import app.otto.model.Units
 import app.otto.obd.ByteLink
 import app.otto.obd.LivePid
@@ -47,6 +51,7 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
+import kotlinx.datetime.LocalDate
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class GarageViewModelTest {
@@ -126,6 +131,18 @@ class GarageViewModelTest {
         assertEquals(SelectedCar.Own(added), saved.garage.value?.selected)
         viewModel.carAddedShown(added)
         assertNull(viewModel.carAdded.value)
+    }
+
+    @Test
+    fun aLogbookEntryIsSavedOnItsCarThenAnnouncedOnce() = runTest(main) {
+        val viewModel = viewModelWithTheGti()
+        val belt = ServiceEntry(checkNotNull(ServiceWork.Described.of("New belt")), DoneWhen.On(LocalDate(2026, 11, 2)), null, EntrySource.App)
+        viewModel.logService(gti, belt)
+        runCurrent()
+        assertEquals(listOf(belt), saved.garage.value?.car(gti)?.maintenance?.entries)
+        val shown = assertNotNull(viewModel.entryLogged.value)
+        viewModel.entryLoggedShown(shown)
+        assertNull(viewModel.entryLogged.value)
     }
 
     @Test

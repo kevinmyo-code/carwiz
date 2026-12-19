@@ -98,6 +98,7 @@ class GarageShotsTest {
         onBack = {},
         onSwitch = {},
         onRename = {},
+        onLog = {},
         onCall = {},
         onDriveHistory = {},
         onOpenCode = {},

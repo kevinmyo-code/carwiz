@@ -12,7 +12,7 @@ import app.otto.voice.ClearStop
 import app.otto.voice.LastClear
 
 internal fun clearCheck(gate: ClearGate): ClearStart = when (gate) {
-    is ClearGate.Open -> ClearStart.Ready
+    is ClearGate.Open -> ClearStart.Ready(gate.stored.map { it.value })
     is ClearGate.Shut -> ClearStart.Stopped(stop(gate.why))
 }
 

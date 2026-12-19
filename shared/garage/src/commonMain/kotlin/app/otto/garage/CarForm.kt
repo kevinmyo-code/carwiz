@@ -62,7 +62,9 @@ private fun CarForm.readLiters(): Double? = engine.trim().replace(',', '.').toDo
 private fun CarForm.readEngine(): Engine? =
     readLiters()?.let { Engine.Combustion(it, null) } ?: Engine.ElectricMotor.takeIf { fuel == Fuel.Electric && engine.isBlank() }
 
-private fun CarForm.readOdometer(): Int? = odometer.filterNot { it == ',' || it.isWhitespace() }.toIntOrNull()?.takeIf { it >= 0 }
+private fun CarForm.readOdometer(): Int? = typedDistance(odometer)
+
+internal fun typedDistance(text: String): Int? = text.filterNot { it == ',' || it.isWhitespace() }.toIntOrNull()?.takeIf { it >= 0 }
 
 private fun String.orNull(): String? = trim().ifBlank { null }
 

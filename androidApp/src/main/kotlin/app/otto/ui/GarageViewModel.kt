@@ -13,9 +13,11 @@ import app.otto.garage.NearbyAdapter
 import app.otto.garage.ReadEnd
 import app.otto.garage.SavedGarage
 import app.otto.garage.addByHand
+import app.otto.garage.logService
 import app.otto.garage.SavedCar
 import app.otto.garage.ScanState
 import app.otto.model.CarId
+import app.otto.model.ServiceEntry
 import app.otto.model.Units
 import app.otto.storage.CarPhoto
 import app.otto.storage.CarPhotoFolder
@@ -46,6 +48,8 @@ class GarageViewModel(
     private var scanWork: Job? = null
     private val carNotForgotten = MutableStateFlow<Long?>(null)
     private val added = MutableStateFlow<CarId?>(null)
+    private val logged = MutableStateFlow<Long?>(null)
+    private var entriesLogged = 0L
     private var forgetsFailed = 0L
     private val photoEdits = MutableStateFlow(0L)
     private val photoTrouble = MutableStateFlow<CarPhotoNotice?>(null)
@@ -58,6 +62,7 @@ class GarageViewModel(
     val garageProblems: StateFlow<List<GarageProblem>> = saved.problems
     val memoryNotForgotten: StateFlow<Long?> = carNotForgotten.asStateFlow()
     val carAdded: StateFlow<CarId?> = added.asStateFlow()
+    val entryLogged: StateFlow<Long?> = logged.asStateFlow()
     val photos: StateFlow<Map<CarId, CarPhoto>> = combine(saved.garage.map { it?.cars.orEmpty().map(SavedCar::id) }.distinctUntilChanged(), photoEdits) { cars, _ -> cars }
         .map { cars -> cars.mapNotNull { car -> carPhotos.photo(car)?.let { car to it } }.toMap() }
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptyMap())
@@ -80,6 +85,17 @@ class GarageViewModel(
     }
 
     fun rename(id: CarId, name: String) = edit { it.rename(id, name) }
+
+    fun logService(id: CarId, entry: ServiceEntry) {
+        viewModelScope.launch {
+            saved.update { it.logService(id, entry) }
+            logged.value = ++entriesLogged
+        }
+    }
+
+    fun entryLoggedShown(shown: Long) {
+        logged.compareAndSet(shown, null)
+    }
 
     fun delete(id: CarId) {
         viewModelScope.launch {

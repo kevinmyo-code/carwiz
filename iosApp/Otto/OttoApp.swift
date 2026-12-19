@@ -201,7 +201,10 @@ struct RootView: View {
                     scan: garage.shown.scan,
                     scanActions: scanActions,
                     callLive: call.live,
+                    distanceSymbol: garage.distanceSymbol,
+                    wrongLogbookFields: garage.wrongLogbookFields,
                     onRename: { garage.rename(car, to: $0) },
+                    onLog: { garage.log($0, for: car) },
                     onPhoto: { garage.savePhoto($0, for: car) },
                     onRemovePhoto: { garage.removePhoto(car) },
                     onCall: {
