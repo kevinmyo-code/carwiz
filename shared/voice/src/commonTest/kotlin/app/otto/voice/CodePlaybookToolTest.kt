@@ -32,9 +32,8 @@ class CodePlaybookToolTest {
     private suspend fun told(lookup: PlaybookLookup): String = told(mapOf("code" to "P0171"), FakeCodePlaybooks { lookup })
 
     @Test
-    fun thePlaybookToolIsTheLastToolAndTakesOnlyTheCode() {
-        val tool = OttoTool.entries.last()
-        assertEquals("code_playbook", tool.toolName)
+    fun thePlaybookToolTakesOnlyTheCode() {
+        val tool = OttoTool.named("code_playbook")
         assertEquals(listOf("code" to ParameterType.Text), tool.parameters(Units.UsCustomary).map { it.name to it.type })
         assertTrue(tool.parameters(Units.UsCustomary).single().required)
     }

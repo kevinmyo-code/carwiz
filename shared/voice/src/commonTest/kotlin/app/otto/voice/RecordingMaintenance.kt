@@ -1,6 +1,7 @@
 package app.otto.voice
 
 import app.otto.model.ServiceEntry
+import app.otto.model.ServiceInterval
 import app.otto.model.ServiceItem
 
 class RecordingMaintenance(private val logs: Logged = Logged.Saved, logged: List<ServiceEntry> = emptyList()) : MaintenanceBook {
@@ -23,6 +24,8 @@ class RecordingMaintenance(private val logs: Logged = Logged.Saved, logged: List
         return logs
     }
 
+    override suspend fun setInterval(item: ServiceItem, interval: ServiceInterval): Logged = logs
+
     override suspend fun quickCheckOffered(): Logged {
         if (logs == Logged.Saved) offers++
         return logs
@@ -43,6 +46,8 @@ object NoMaintenance : MaintenanceBook {
     override suspend fun delete(target: NumberedEntry) = error("this test deletes no service")
 
     override suspend fun notKnown(item: ServiceItem) = error("this test logs no service")
+
+    override suspend fun setInterval(item: ServiceItem, interval: ServiceInterval) = error("this test sets no service interval")
 
     override suspend fun quickCheckOffered() = error("this test makes no quick check offer")
 }
