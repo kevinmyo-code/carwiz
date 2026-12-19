@@ -1,6 +1,8 @@
 package app.otto.voice
 
 import app.otto.voice.demo.NoIntro
+import kotlin.coroutines.CoroutineContext
+import kotlin.coroutines.EmptyCoroutineContext
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
@@ -47,6 +49,7 @@ class CallCoordinator(
     private val rewarm = ModelRewarm(answerer, speechOut, timer)
     private var reply: OttoTalk? = null
     private var held: CutReason? = null
+    private var playedSoFar: CoroutineContext = EmptyCoroutineContext
     private var settling: Job? = null
     private var onHold = false
     private var greeting: OttoTalk? = null
@@ -119,6 +122,7 @@ class CallCoordinator(
         val feed = SpeechToTextFeed(speechToText, timer)
         val heard = turns.events(microphone.windows().onEach(feed::heard).onEach { guard?.let { guarded(it) } }) { speechOut.playing }
         val saying = launch { speechToText.heardSoFar.collect { this@coroutineScope.heardSoFar(it) } }
+        val following = Job(coroutineContext[Job]).also { playedSoFar = it }
         var last: TurnEvent? = null
         heardOrSent(heard).collect { event ->
             holds.handled(event)
@@ -200,6 +204,7 @@ class CallCoordinator(
             last = event
         }
         saying.cancel()
+        following.cancel()
     }
 
     private fun CoroutineScope.guarded(guard: CallGuard) {
@@ -398,6 +403,7 @@ class CallCoordinator(
                 if (count.isFrozen) voice.cancel()
             }
         }
+        launch(playedSoFar) { count.followHeard(replying, { speechOut.playing }, { seen(count.shownChars, count.heardChars) }) { heard -> answered?.let { answerer.played(it, heard) } } }
         if (early != null) {
             replying.invokeOnCompletion {
                 early.drop()
