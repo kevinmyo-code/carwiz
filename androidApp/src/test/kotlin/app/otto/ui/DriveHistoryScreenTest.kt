@@ -57,10 +57,10 @@ class DriveHistoryScreenTest {
     @Test
     fun eachReadingWithDataIsAChipAndPickingOneSaysSo() {
         show(shownDrives)
-        compose.onNodeWithText("Long term fuel trim bank 1").assertIsSelected()
-        compose.onNodeWithText("Control module voltage").performClick()
+        compose.onNodeWithText("Long trim, bank 1").assertIsSelected()
+        compose.onNodeWithText("Voltage").performClick()
         assertEquals(listOf(LivePid.ControlModuleVoltage), readings)
-        compose.onNodeWithText("Short term fuel trim bank 1").assertDoesNotExist()
+        compose.onNodeWithText("Short trim, bank 1").assertDoesNotExist()
     }
 
     @Test

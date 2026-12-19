@@ -13,7 +13,8 @@ class DriveFigureTest {
     }
 
     @Test
-    fun aReadingIsNamedWithACapital() {
-        assertEquals("Coolant temperature", readingName(LivePid.CoolantTemperature))
+    fun aReadingHasTheShortNameOfTheLiveDataScreenWithACapital() {
+        assertEquals("Coolant", readingName(LivePid.CoolantTemperature))
+        assertEquals("Long trim, bank 1", readingName(LivePid.LongTermFuelTrimBank1))
     }
 }

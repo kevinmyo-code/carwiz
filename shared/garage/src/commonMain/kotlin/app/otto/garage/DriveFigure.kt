@@ -7,7 +7,7 @@ import app.otto.obd.OxygenSensorLayout
 
 data class DriveFigure(val value: String, val unit: String)
 
-fun readingName(pid: LivePid): String = pid.labelIn(OxygenSensorLayout.Unknown).replaceFirstChar(Char::titlecase)
+fun readingName(pid: LivePid): String = pid.shortLabelIn(OxygenSensorLayout.Unknown).replaceFirstChar(Char::titlecase)
 
 fun driveFigure(pid: LivePid, saeValue: Double, units: Units): DriveFigure {
     val shown = pid.unit.shownIn(units)

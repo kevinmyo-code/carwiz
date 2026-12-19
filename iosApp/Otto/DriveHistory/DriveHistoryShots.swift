@@ -21,7 +21,7 @@ extension DriveHistoryShown {
     private static let fixedDay = Day(
         date: fixedDate,
         drives: fixedDrives,
-        readings: ["Long term fuel trim bank 1", "Coolant temperature", "Vehicle speed", "Control module voltage"].enumerated().map { index, name in
+        readings: ["Long trim, bank 1", "Coolant", "Speed", "Voltage"].enumerated().map { index, name in
             Reading(id: name, name: name, picked: index == 0, source: nil)
         },
         average: Figure(value: "+6.3", unit: "%"),
