@@ -1,0 +1,64 @@
+# App Review notes
+
+This page holds what Otto tells Apple's reviewers: the App Review Information notes, the export compliance answer, and the age rating answers. TestFlight's first build for outside testers goes through a beta review that reads the same notes, so fill them in before the first external TestFlight build.
+
+## App Review Information
+
+| Field | Value |
+| --- | --- |
+| Sign-in required | No. Otto has no accounts. |
+| Contact | Kevin's name, phone, and email, set in App Store Connect. Never in this repository. |
+| Attachment | A screen recording of a call on an iPhone, with an adapter linked. Kevin records it once the first TestFlight build is on his phone. |
+
+## Notes for the reviewer
+
+Paste this into the Notes field. At most 4,000 characters.
+
+> Otto is a voice assistant for car owners. The user plugs a Bluetooth LE OBD2 adapter into the car's diagnostic port, and Otto reads the car's trouble codes and live data while the user talks to him.
+>
+> How to review without a car:
+> 1. Open Otto. First run shows "Set up your first car". Tap Call Otto.
+> 2. Allow the microphone. Ask a general question, such as "What does code P0420 mean?" or "Is it safe to drive with the check-engine light on?". Otto answers by voice and shows the words when you tap Chat.
+> 3. Without the microphone, tap Chat with Otto on the home screen to type instead.
+> The garage, scan, live data, and freeze frame screens need an adapter in a running car. The attached video shows them with an adapter linked.
+>
+> Why Otto asks for each permission:
+> • Microphone: Otto listens only while a call is on, to turn speech into text. Otto keeps no recordings.
+> • Bluetooth: Otto finds and talks to the OBD2 adapter, a Bluetooth LE device that the user plugs into the car. Otto does not use Bluetooth for location and shows no beacons. iOS asks at the first scan.
+> • Camera and photos: the user can send a photo of the car or a warning light during a call, or set a photo for a car in the garage.
+>
+> Background use: Otto declares no background modes. A call and the adapter link stop when Otto leaves the screen.
+>
+> Third-party services: during a call, the voice goes to Cartesia for speech-to-text and text-to-speech, and the words go to Anthropic's Claude on Amazon Bedrock to write Otto's answers. The privacy policy names both. Otto has no ads, no tracking, and no in-app purchases.
+>
+> Otto gives general guidance, not a repair order. It tells users to ask a mechanic before a repair that affects safety, and not to take their eyes off the road.
+
+## Export compliance
+
+`ITSAppUsesNonExemptEncryption` is `false` in `iosApp/project.yml`, so App Store Connect asks no export questions for each build. Otto uses only the encryption built into iOS, for HTTPS and secure WebSockets, and the iOS keychain. Apple exempts that use. If a future change adds its own encryption, such as an encrypted file format or a crypto library, the answer changes.
+
+## Age rating
+
+Answer the questionnaire in App Store Connect this way. Each content question gets **None** or **No**:
+
+| Question | Answer | Why |
+| --- | --- | --- |
+| Violence, sexual content, profanity, horror, drugs, gambling, contests | None | Otto talks about cars. |
+| Medical or treatment information | None | |
+| Unrestricted web access | No | Otto opens no web pages. |
+| User-generated content shared with other users | No | Nothing a user says reaches another user. |
+| Messaging or chat with other people | No | The user talks only to Otto. |
+
+The privacy policy says that Otto is for people 18 and over, as on Google Play. If the questionnaire offers an age floor, pick 18+. Kevin decides whether to keep that floor for the store.
+
+## Likely review issues
+
+These are the guidelines most likely to stop Otto in review, with what is done about each.
+
+| Guideline | Risk | Status |
+| --- | --- | --- |
+| 5.1.2(i) data shared with third-party AI | Apple asks apps to get permission before they send personal data to a third-party AI service, and rejects apps that do not. Otto sends voice to Cartesia and the call's words to Claude on Bedrock with no consent step. | Not built. Needs a consent screen before the first call that names Cartesia and Anthropic on Amazon Bedrock, on both apps. |
+| 5.1.1 privacy policy | The policy must match what the app sends. | The iPhone section is out of date: it says the iPhone app sends no photos and no transcripts. |
+| 2.1 app completeness | A reviewer without a car sees empty garage screens. | The notes explain a call without an adapter, and the video shows the rest. |
+| 4.2 minimum functionality | A thin app can be refused. | Otto's call, garage, logbook, and live data are full features. |
+| 2.5.4 background modes | Apple refuses background modes an app does not need. | Otto declares none. |
