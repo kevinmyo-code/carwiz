@@ -91,7 +91,9 @@ class CallCardsTest {
     @Test
     fun aCodeNamedWithoutWhatTheCarRecordedShowsNoFreezeFrame() {
         val cards = CallCards()
-        cards.ottoSaid("P0301 points at cylinder 1.", 0, onTheCivic)
+        val said = "P0301 points at cylinder 1."
+        cards.ottoSaid(said, 0, onTheCivic)
+        cards.heard(said.length)
         assertEquals(listOf("P0301"), cards.deck.value.cards.map { it.subject })
     }
 
