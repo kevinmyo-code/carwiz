@@ -13,7 +13,11 @@ Run the simulations on a laptop with a Bedrock API key in `AWS_BEARER_TOKEN_BEDR
 ./gradlew :androidApp:simulateCalls -Potto.confirmSpend -Potto.sims.only=oil_change_logbook -Potto.sims.runs=10
 ```
 
-`otto.sims.only` takes scenario names separated by commas. `otto.sims.parallel` sets how many runs talk to Bedrock at once, 4 by default.
+`otto.sims.only` takes scenario names separated by commas. `otto.sims.parallel` sets how many runs talk to Bedrock at once, 4 by default. `otto.sims.dir` runs the scenarios in another folder instead of `tools/sims/scenarios`, such as the real-call cases in a checkout of the private otto-evals repository. A relative folder is read from the repository root. [The evals readme](../evals/README.md) says how to make those cases and compare two builds on them.
+
+```
+./gradlew :androidApp:simulateCalls -Potto.confirmSpend -Potto.sims.dir=../otto-evals/cases
+```
 
 The task prints one line for each run, with PASS or FAIL and the reasons, the tools that each turn called, and the start of Otto's last reply. At the end it prints the model's Bedrock ID and a table of passes per scenario, and writes both to `build/sims/report.md`. Each run's transcript, with every reply, tool call, tool answer and failure, is in `build/sims/<scenario>-<run>.json`. The task fails when a scenario passes fewer runs than it needs.
 
