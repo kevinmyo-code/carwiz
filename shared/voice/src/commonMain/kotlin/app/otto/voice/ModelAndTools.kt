@@ -316,7 +316,10 @@ class ModelAndTools(
             mayCheckIn -> checkInIfSlow({ answers.map { it.outcome }.awaitAll() }) { checkIn(OttoBrief.CHECKING_THE_CAR) }
         }
         val answered = calls.zip(answers).map { (call, answering) ->
-            answering.outcome.await().also { conversation += ModelMessage.ToolAnswered(call.name, it.result) } to conversation.lastIndex
+            answering.outcome.await().also {
+                conversation += ModelMessage.ToolAnswered(call.name, it.result)
+                timer.toolAnswered(call.name, it.result)
+            } to conversation.lastIndex
         }
         val outcomes = answered.map { it.first }
         val lastSaveAt = answered.lastOrNull { it.first is ToolOutcome.Saved }?.second

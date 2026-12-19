@@ -103,6 +103,8 @@ class TurnTimer(private val clock: TimeSource, private val marks: TurnMarks) {
 
     fun toolCalled(call: ModelEvent.ToolCall) = marks.mark(TurnMark.ToolArgs(call.name, call.arguments))
 
+    fun toolAnswered(tool: String, answer: String) = marks.mark(TurnMark.ToolAnswered(tool, answer))
+
     fun answerTextHanded() {
         val word = textDueFrom ?: return
         textDueFrom = null
