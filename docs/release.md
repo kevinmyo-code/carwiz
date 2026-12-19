@@ -146,6 +146,7 @@ A build on a laptop uses `otto.versionCode=1` from `gradle.properties`, unless y
 
 ## What a release build holds
 
+- A release build is `com.kevinmyo.otto`. A debug build is `com.kevinmyo.otto.debug`, named "Otto Debug", so a phone can hold the Play build and a laptop build side by side. Each keeps its own data and registers its own install.
 - The release build never holds the Gemini key. `androidApp/build.gradle.kts` sets the release `GEMINI_API_KEY` field to an empty string, so the app reaches Gemini through the backend relay at `OTTO_BACKEND_URL`. Gradle refuses to build a release bundle without `OTTO_BACKEND_URL`.
 - Gradle refuses to build a release bundle without the upload key, and it names each missing setting. There is no unsigned release bundle. `./gradlew build` and debug builds need no key.
 - R8 is off, so the code is not shrunk or obfuscated. Turn it on only after testing a minified build on a phone, because ONNX Runtime, OkHttp, and kotlinx.serialization need keep rules that nobody has checked yet.

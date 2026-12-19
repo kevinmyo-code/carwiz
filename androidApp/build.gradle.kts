@@ -68,6 +68,7 @@ android {
 
     buildTypes {
         debug {
+            applicationIdSuffix = ".debug"
             ndk { abiFilters += "arm64-v8a" }
             buildConfigField("String", "GEMINI_API_KEY", "\"$debugGeminiKey\"")
         }
