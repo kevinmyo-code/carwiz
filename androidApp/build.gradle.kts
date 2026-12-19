@@ -197,7 +197,7 @@ tasks.register<Test>(dumpGatesTask) {
 }
 
 tasks.register<Test>(dumpDistilsTask) {
-    description = "Writes the Gemini distil request body of every case in tools/gates/distil_cases to build/distils, for tools/gates/run_distils.py."
+    description = "Writes the Bedrock Converse distil request body of every case in tools/gates/distil_cases to build/distils, for tools/gates/run_distils.py."
     val unitTest = tasks.named<Test>("testDebugUnitTest").get()
     testClassesDirs = unitTest.testClassesDirs
     classpath = unitTest.classpath

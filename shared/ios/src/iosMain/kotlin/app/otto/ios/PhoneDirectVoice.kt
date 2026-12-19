@@ -1,6 +1,7 @@
 package app.otto.ios
 
 import app.otto.backend.BackendVoiceKeys
+import app.otto.bedrock.BedrockCallDistiller
 import app.otto.bedrock.BedrockKey
 import app.otto.bedrock.BedrockKeys
 import app.otto.bedrock.BedrockLanguageModel
@@ -12,6 +13,7 @@ import app.otto.cartesia.CartesiaWire
 import app.otto.cartesia.InkWire
 import app.otto.cartesia.SonicWire
 import app.otto.voice.AlertCap
+import app.otto.voice.CallDistiller
 import app.otto.voice.ClipSet
 import app.otto.voice.LanguageModel
 import app.otto.voice.Preconnect
@@ -51,6 +53,8 @@ internal class PhoneDirectVoice(private val http: FoundationHttp, private val ke
         model(log).warmUp()
         Preconnect.Warmed
     }
+
+    fun distiller(): CallDistiller = BedrockCallDistiller(FoundationConverseStream(http), bedrock, log)
 
     private fun model(log: VoiceLog): LanguageModel = BedrockLanguageModel(FoundationConverseStream(http), bedrock, TimeSource.Monotonic, log)
 
