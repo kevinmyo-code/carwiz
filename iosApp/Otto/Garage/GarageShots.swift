@@ -60,7 +60,7 @@ enum GarageShot {
 
     private static let accord = AboutCar(
         lookup: .decoded(AboutCar.Decoded(warnings: [], make: "Honda", model: "Accord", year: 2003, engine: .combustion(liters: 3.0, cylinders: 6), fuel: "Gasoline")),
-        odometer: AboutCar.Odometer(distance: 148_210, symbol: "mi", read: scanned, fromCar: true)
+        odometer: AboutCar.Odometer(distance: 148_210, symbol: "mi", read: scanned, fromCar: true, old: false)
     )
 
     private static let oilDue = DueService(item: "OilChange", state: .dueSoon, distance: 400, symbol: "mi", days: 23, months: nil)
@@ -206,7 +206,7 @@ struct GarageShotView: View {
         case let .car(car):
             CarScreen(car: car, scan: .idle, scanActions: actions, callLive: false, onRename: { _ in }, onMaintenance: {}, onPhoto: { _ in }, onRemovePhoto: {}, onCall: {}, onLiveData: {}, onSwitch: {}, onDriveHistory: {}, onOpenCode: { _ in }, onBack: {})
         case let .maintenance(car):
-            MaintenanceScreen(car: car, distanceSymbol: "mi", wrongLogbookFields: { _ in [] }, onLog: { _ in }, onLogbook: {}, onIntervals: {}, onBack: {})
+            MaintenanceScreen(car: car, distanceSymbol: "mi", wrongLogbookFields: { _ in [] }, onLog: { _ in }, odometerCheck: { _ in "Empty" }, onOdometer: { _ in }, onLogbook: {}, onIntervals: {}, onBack: {})
         case let .intervals(car):
             ServiceIntervalsScreen(car: car, distanceSymbol: "mi", distances: 100...100_000, problems: { _ in [] }, onSave: { _ in }, onBack: {})
         case let .logbook(car, adding):

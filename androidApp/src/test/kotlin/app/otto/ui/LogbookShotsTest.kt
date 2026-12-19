@@ -95,7 +95,7 @@ class LogbookShotsTest {
 
     @Composable
     private fun Maintenance() =
-        MaintenanceScreen(dailyDriver, Units.UsCustomary, onLog = {}, onOpenLogbook = {}, onOpenIntervals = {}, onBack = {}, modifier = page.background(OttoTheme.colors.page))
+        MaintenanceScreen(dailyDriver, Units.UsCustomary, onLog = {}, onOdometer = {}, onOpenLogbook = {}, onOpenIntervals = {}, onBack = {}, modifier = page.background(OttoTheme.colors.page))
 
     @Composable
     private fun Logbook() = LogbookScreen(dailyDriver, Units.UsCustomary, onLog = {}, onOpen = {}, onBack = {}, modifier = page.background(OttoTheme.colors.page))
@@ -148,6 +148,11 @@ class LogbookShotsTest {
         assertShows(palette(dark).ink)
     }
 
+    private fun odometerSheet(dark: Boolean) = sheetShot("odometer-${look(dark)}", dark, opener = hasText("Update")) { Maintenance() }.apply {
+        assertShows(palette(dark).sunk)
+        assertShows(palette(dark).ink)
+    }
+
     private fun intervals(dark: Boolean) = shot("service-intervals-${look(dark)}", dark) { Intervals() }.apply {
         assertCorner(palette(dark).page)
         assertShows(palette(dark).card)
@@ -185,6 +190,10 @@ class LogbookShotsTest {
     @Test fun deleteSheetInLight() { deleteSheet(dark = false) }
 
     @Test fun deleteSheetInDark() { deleteSheet(dark = true) }
+
+    @Test fun odometerSheetInLight() { odometerSheet(dark = false) }
+
+    @Test fun odometerSheetInDark() { odometerSheet(dark = true) }
 
     @Test @Config(qualifiers = "w360dp-h1100dp-xhdpi")
     fun intervalsInLight() { intervals(dark = false) }

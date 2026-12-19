@@ -21,7 +21,8 @@ The tokens, the fonts, and the components of sections 2 and 3 are built on both 
 | Car | Switchboard | Switchboard |
 | Maintenance, Logbook, and Logbook entry | Switchboard | Switchboard |
 | Service intervals | Switchboard | Switchboard |
-| The Odometer and Log sheets, and Share logbook | Not built | Not built |
+| Odometer sheet | Switchboard | Switchboard |
+| The Log sheet, and Share logbook | Not built | Not built |
 | Garage, First run, and Add car, by hand | Switchboard | Switchboard |
 | Add car, found by scan, and Car details | Not built | Not built |
 | Past calls, Transcript, Settings, and What Otto remembers | Switchboard | Switchboard |
@@ -31,7 +32,7 @@ The tokens, the fonts, and the components of sections 2 and 3 are built on both 
 
 Add car opens the by-hand form on both apps. It has no "Read the VIN from the car" button until the found-by-scan form is built, and a scan still adds a car through the new car sheet. The Missing details marker opens Car until the Car details form is built.
 
-The Car screen keeps two blocks that the Car list below leaves out, Last scan readings and About this car, under the Maintenance block. Its Maintenance block follows #486 below. The Odometer and Log sheets, receipts, and Share logbook of CP3 are not built.
+The Car screen keeps two blocks that the Car list below leaves out, Last scan readings and About this car, under the Maintenance block. Its Maintenance block follows #486 below. The Log sheet, receipts, and Share logbook of CP3 are not built.
 
 About this car opens with the car's photo (#23). With no photo it shows the tonal buttons "Take a photo", only on a phone with a camera, and "Choose a photo". With a photo it shows the photo at full width, its height from the aspect ratio, with the `field` radius, and a tonal "Remove photo" button under it. A failed save shows the toast "Couldn't save the photo. Try again.", and a failed remove shows "Couldn't remove the photo. Try again." Each app keeps one JPEG per car, 1600 px on the long edge, in the `car-photos` folder beside the garage. Deleting a car deletes its photo, and Delete my data deletes the folder. These words are proposals that Kevin has not signed off.
 
@@ -897,7 +898,7 @@ The Car screen's Maintenance block lists up to three due rows, most urgent first
 
 - The title "Maintenance" in `title`, with the car's name under it in `small` and `muted`.
 - The status block with no icon and no stats. The word is "N overdue, N due", with a zero part left out, or "Nothing due", or "No records yet" when no listed item has an entry. The `body` line is "Next:" with the most urgent logged item and its due line, such as "Next: Oil change. Due in about 400 mi or 5 months". It is left out with no records. The block is `alert` when an item is overdue or due, else `card`.
-- An Odometer block headed "Odometer". The reading in `title`, and under it in `small` and `muted` "From the car" or "You told Otto", a comma, and the date. With no reading the block holds the line "Not known yet. Otto reads it at the next scan, or tell Otto on a call."
+- An Odometer block headed "Odometer". The reading in `title`, and under it in `small` and `muted` "From the car" or "You told Otto", a comma, and the date. With no reading the block holds the line "Not known yet. Otto reads it at the next scan, or you can add it here." and the tonal "Add the odometer". See the Odometer sheet below.
 - An "Upcoming service" block with a due row for every service item. An item with no entry has the due line "No record yet" in `muted` and no chip. Under the rows sits the tonal "Add a logbook entry".
 - A block with the list rows "Logbook", its second line "N entries" or "No entries yet", and "Service intervals", its second line "When each service comes due".
 
@@ -976,6 +977,20 @@ The words that the spec does not give are proposals that Kevin has not signed of
 | `intervals_empty` | "Fill in miles, months, or both." |
 | `intervals_saved` | "Intervals saved" |
 | `service_miles_not_known` | "Not known yet. Needs the service mileage and the odometer." |
+
+#### Odometer sheet
+
+The Odometer sheet lets a user type the car's current reading by hand, for a car that does not report its odometer, such as an OBD1 car, or between scans. Otto needs the reading to work out mileage-based due items. It saves a reading that the user told Otto, the same kind a call saves.
+
+- The Maintenance Odometer block opens it. With a reading, the reading and its source line sit at the left and the tonal "Update" at the right. With a reading over 30 days old, the block holds a banner "Is N mi still right?" with the source line and the solid "Update". With no reading, the block holds the not-known line and the tonal "Add the odometer".
+- The sheet has the `label` "Odometer", the title "What does the odometer show?", and the `body` line "Otto counts the distance since each service to work out what is due."
+- The field is labelled "Odometer", uses `figure`, and has the phone's distance unit. It starts empty.
+- Under the field, "Last reading:" with the reading and where it came from, such as "Last reading: 93,342 mi, from the car", when there is one.
+- A reading that is not a whole number, or that is over 1,000,000 mi, shows "Type the reading as a whole number." and Save stays off.
+- A reading far below the last one, or more than the car could drive since it, shows a help line and Save stays on, because the dash is the truth: "That is far below the last reading. Check it, then save." or "That is more than the car could drive since the last reading. Check it, then save."
+- The foot holds the tonal "Not now" and the solid "Save". Save closes the sheet and shows the toast "Odometer saved".
+
+The words are proposals that Kevin has not signed off.
 
 #### Freeze frame screen
 

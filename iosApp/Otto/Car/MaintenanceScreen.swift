@@ -5,10 +5,13 @@ struct MaintenanceScreen: View {
     let distanceSymbol: String
     let wrongLogbookFields: (LogbookEntry) -> Set<String>
     let onLog: (LogbookEntry) -> Void
+    let odometerCheck: (String) -> String
+    let onOdometer: (String) -> Void
     let onLogbook: () -> Void
     let onIntervals: () -> Void
     let onBack: () -> Void
     @State private var sheet: LogbookEntrySheet.Purpose?
+    @State private var reading = false
 
     var body: some View {
         ZStack(alignment: .bottom) {
@@ -20,7 +23,7 @@ struct MaintenanceScreen: View {
                 ScrollView {
                     VStack(alignment: .leading, spacing: OttoSpace.apart) {
                         summary
-                        OdometerBlock(odometer: car.about.odometer)
+                        OdometerBlock(odometer: car.about.odometer) { reading = true }
                         upcoming
                         Block(spacing: 0) {
                             OpenRow(name: "Logbook", line: MaintenanceWords.entries(car.maintenance.log.count), ruled: false, action: onLogbook)
@@ -30,6 +33,18 @@ struct MaintenanceScreen: View {
                     .padding(.horizontal, OttoSpace.edge)
                     .padding(.bottom, OttoSpace.section)
                 }
+            }
+            if reading {
+                OdometerSheet(
+                    last: car.about.odometer,
+                    distanceSymbol: distanceSymbol,
+                    check: odometerCheck,
+                    onSave: { typed in
+                        reading = false
+                        onOdometer(typed)
+                    },
+                    onDismiss: { reading = false }
+                )
             }
             if let purpose = sheet {
                 LogbookEntrySheet(
@@ -100,22 +115,5 @@ private struct OpenRow: View {
             Punched(icon: .next, size: OttoSize.chevron)
                 .foregroundStyle(OttoColors.muted)
         }
-    }
-}
-
-private struct OdometerBlock: View {
-    let odometer: AboutCar.Odometer?
-
-    var body: some View {
-        Block(head: AboutCarWords.odometerLabel, spacing: OttoSpace.lines) {
-            if let odometer {
-                OttoText(AboutCarWords.odometer(odometer), .title)
-                OttoText(MaintenanceWords.odometerSource(odometer), .small, color: OttoColors.muted)
-            } else {
-                OttoText(MaintenanceWords.odometerUnknown, .body)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-        }
-        .accessibilityElement(children: .combine)
     }
 }

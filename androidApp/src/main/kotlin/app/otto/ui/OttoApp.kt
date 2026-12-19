@@ -330,6 +330,7 @@ private fun rememberLogbookActions(viewModel: GarageViewModel, car: CarId): Logb
         onEdit = { at, entry -> viewModel.editService(car, at, entry) },
         onDelete = { viewModel.deleteService(car, it) },
         onIntervals = { viewModel.setIntervals(car, it) },
+        onOdometer = { viewModel.saveOdometer(car, it) },
     )
 }
 

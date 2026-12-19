@@ -89,6 +89,17 @@ final class GarageModel: ObservableObject {
         logbookChanged(MaintenanceWords.intervalsSaved)
     }
 
+    func odometerCheck(_ typed: String, for car: GarageShown.Car) -> String {
+        guard let source = car.source else { return "Wrong" }
+        return garage.odometerCheck(car: source, typed: typed)
+    }
+
+    func saveOdometer(_ typed: String, for car: GarageShown.Car) {
+        guard let source = car.source else { return }
+        garage.saveOdometer(car: source, typed: typed)
+        logbookChanged(MaintenanceWords.odometerSaved)
+    }
+
     func logbookToastShown(_ key: Int64) {
         if logbookToast?.key == key {
             logbookToast = nil

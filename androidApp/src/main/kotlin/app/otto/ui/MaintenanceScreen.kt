@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -25,7 +24,7 @@ import app.otto.garage.SavedCar
 import app.otto.garage.serviceDue
 import app.otto.garage.summary
 import app.otto.model.CarId
-import app.otto.model.OdometerReading
+import app.otto.model.Miles
 import app.otto.model.ServiceDue
 import app.otto.model.ServiceEntry
 import app.otto.model.ServiceItem
@@ -41,6 +40,7 @@ fun MaintenanceScreen(
     car: SavedCar,
     units: Units,
     onLog: (ServiceEntry) -> Unit,
+    onOdometer: (Miles) -> Unit,
     onOpenLogbook: () -> Unit,
     onOpenIntervals: () -> Unit,
     onBack: () -> Unit,
@@ -48,6 +48,7 @@ fun MaintenanceScreen(
 ) {
     var logging by rememberSaveable { mutableStateOf(false) }
     var ticked by rememberSaveable { mutableStateOf<ServiceItem?>(null) }
+    var reading by rememberSaveable { mutableStateOf(false) }
     val due = remember(car) { car.serviceDue(Clock.System.now()) }
     Column(modifier) {
         TopBar(onBack)
@@ -58,7 +59,7 @@ fun MaintenanceScreen(
             verticalArrangement = Arrangement.spacedBy(OttoSpace.apart),
         ) {
             item { MaintenanceStatus(due.summary(), units) }
-            item { OdometerBlock(car.odometers.current, units) }
+            item { OdometerBlock(car.odometers.current, units, onUpdate = { reading = true }) }
             item { UpcomingService(due, units, ticked, onTick = { ticked = it }, onAdd = { logging = true }) }
             item {
                 ListBlock {
@@ -70,6 +71,7 @@ fun MaintenanceScreen(
         }
     }
     val today = Clock.System.todayIn(TimeZone.currentSystemDefault())
+    if (reading) OdometerSheet(car.odometers.current, units, onSave = { onOdometer(it); reading = false }, onDismiss = { reading = false })
     if (logging) LogbookEntrySheet(LogbookStart.New, today, units, onSave = { onLog(it); logging = false }, onDismiss = { logging = false })
     ticked?.let { item ->
         LogbookEntrySheet(LogbookStart.ServiceDone(item, car.odometers.current?.miles), today, units, onSave = { onLog(it); ticked = null }, onDismiss = { ticked = null })
@@ -92,18 +94,6 @@ private fun summaryWord(summary: MaintenanceSummary.Logged): String = when {
     summary.overdue > 0 -> stringResource(R.string.maintenance_overdue, summary.overdue)
     summary.dueSoon > 0 -> stringResource(R.string.maintenance_due, summary.dueSoon)
     else -> stringResource(R.string.maintenance_nothing_due)
-}
-
-@Composable
-private fun OdometerBlock(reading: OdometerReading?, units: Units) {
-    Block(head = stringResource(R.string.detail_odometer)) {
-        if (reading == null) {
-            Text(stringResource(R.string.odometer_not_known), style = OttoTheme.type.body, color = OttoTheme.colors.ink)
-        } else {
-            Text(distanceText(reading.miles, units), style = OttoTheme.type.title, color = OttoTheme.colors.ink)
-            Muted(odometerSourceLine(reading))
-        }
-    }
 }
 
 @Composable
@@ -130,6 +120,7 @@ private fun MaintenancePreview() {
             car = SavedCar(CarId("Daily driver"), "Daily driver", null, emptyList()),
             units = Units.UsCustomary,
             onLog = {},
+            onOdometer = {},
             onOpenLogbook = {},
             onOpenIntervals = {},
             onBack = {},
