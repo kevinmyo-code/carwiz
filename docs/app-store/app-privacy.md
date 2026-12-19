@@ -1,0 +1,44 @@
+# App Store privacy answers
+
+This page holds the answers for the App Privacy section of App Store Connect, the label that the store shows as "App Privacy". They follow [the Google Play data safety answers](../play/data-safety.md), [the privacy policy](../privacy-policy.md), and the iPhone code on `dev` on 2026-12-19. When the app changes what it sends off the phone, change this page, the Play page, and the policy together.
+
+Apple's definitions decide each answer:
+
+- Data is **collected** when it leaves the phone and Otto or a partner can keep it longer than the request needs. Cartesia may keep and train on what it receives, so audio and replies count as collected.
+- Data is **linked to the user** when it is tied to an identity, an account, or a device id. Otto's server ties call text and logs to the install id, so those are linked. Cartesia and Amazon Bedrock get no install id.
+- **Tracking** means joining Otto's data with other companies' data for ads, or sharing it with a data broker. Otto does neither.
+
+The answers cover the Android superset where the iPhone app is about to catch up, so the label does not need a change with each iPhone feature.
+
+## Overview
+
+| Question | Answer |
+| --- | --- |
+| Do you or your third-party partners collect data from this app? | Yes |
+| Is data used to track the user? | No, for every type |
+| Privacy policy URL | <https://github.com/kevinmyo-code/carwiz/blob/dev/docs/privacy-policy.md> |
+| User privacy choices URL | <https://github.com/kevinmyo-code/carwiz/blob/dev/docs/privacy-policy.md#your-choices-and-rights> |
+
+## Data types
+
+| Apple data type | Linked to the user | Purposes | What it is in Otto |
+| --- | --- | --- | --- |
+| Contact Info: Name | No | App Functionality | The name the user asks Otto to use. It goes to the language model on Amazon Bedrock during a call. |
+| User Content: Audio Data | No | App Functionality | The microphone during a call, sent to Cartesia for speech-to-text. Otto keeps no recording. |
+| User Content: Photos or Videos | No | App Functionality | A photo the user sends in a call, sent to the language model. |
+| User Content: Customer Support | Yes | App Functionality | Feedback the user asks Otto to send, kept on Otto's server for 180 days. Android only today. |
+| User Content: Other User Content | Yes | App Functionality, Analytics | The call's words, sent to the language model during a call. With **Help improve Otto** on, the call's text and its tool calls go to Otto's server, which keeps them for 1 year. The car's make, model, year, codes, freeze frame, monitors, live readings, and logbook go to the language model, and the VIN goes to NHTSA's VIN decoder. |
+| Identifiers: User ID | Yes | App Functionality | The random install id and the install token's fingerprint. The server uses them to check requests and to limit talk time each day. |
+| Diagnostics: Performance Data | Yes | Analytics, App Functionality | With **Help improve Otto** on, how long each step of each turn took and which services answered. |
+| Diagnostics: Other Diagnostic Data | Yes | Analytics, App Functionality | With **Help improve Otto** on, the errors from each call. |
+
+Otto collects no location, contacts, health, financial, browsing, search, purchase, or advertising data, and no device id. Otto contains no third-party analytics or ad code.
+
+## The privacy manifest
+
+`iosApp/Otto/PrivacyInfo.xcprivacy` is the app's privacy manifest. It says that Otto does not track, and it gives Apple's reason for each API that needs one: UserDefaults (CA92.1), file timestamps (C617.1), and system boot time (35F9.1). After the first upload, App Store Connect emails Kevin if any linked code, such as ONNX Runtime, calls an API that the manifest does not list. Add that API and its reason, then upload again.
+
+## Open questions for Kevin
+
+- Apple's guideline 5.1.2(i) asks an app to get the user's permission before it sends personal data to a third-party AI service. Otto sends the user's voice to Cartesia and the call's words to Claude on Amazon Bedrock. Otto asks no such permission today. See [the review notes](review-notes.md#likely-review-issues).
+- [The privacy policy's iPhone section](../privacy-policy.md#the-iphone-app) says that the iPhone app sends no photos and no transcripts. The iPhone app now has the Photo key and **Help improve Otto**, so that section must be updated before submission.
