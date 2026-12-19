@@ -272,6 +272,7 @@
   "DriveRule": "One rule that hears a live reading while driving and may raise an alert. An inside seam with four rules.",
   "GattPeer": "One Bluetooth LE device: connect, find its characteristics, listen, and write in chunks.",
   "SetAside": "Keeps a copy of a garage file that could not be read.",
+  "OutcomeUploads": "Sends a judged diagnosis outcome to Otto's backend for the diagnosis score.",
   "TextFile": "Reads and writes one text file. The garage is saved through it.",
   "DriveFiles": "Lists, reads, writes and deletes the small files in the drives folder, one per recorded drive.",
   "VinDecoder": "Turns a VIN into make, model, year and engine.",

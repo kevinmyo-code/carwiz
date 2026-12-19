@@ -20,9 +20,34 @@ sealed interface DiagnosisState {
 
     data class Fixed(override val fix: Fix) : Linked
 
-    data class Confirmed(override val fix: Fix, val at: Instant) : Linked
+    sealed interface Judged : Linked {
+        val at: Instant
+        val copy: OutcomeCopy
+        val result: FixResult
+    }
 
-    data class Failed(override val fix: Fix, val at: Instant, val codesBack: Set<DtcCode>) : Linked
+    data class Confirmed(override val fix: Fix, override val at: Instant, override val copy: OutcomeCopy = OutcomeCopy.Undecided) : Judged {
+        override val result: FixResult get() = FixResult.Confirmed
+    }
+
+    data class Failed(
+        override val fix: Fix,
+        override val at: Instant,
+        val codesBack: Set<DtcCode>,
+        override val copy: OutcomeCopy = OutcomeCopy.Undecided,
+    ) : Judged {
+        override val result: FixResult get() = FixResult.Failed
+    }
+}
+
+sealed interface OutcomeCopy {
+    data object Undecided : OutcomeCopy
+
+    data class Due(val id: String) : OutcomeCopy
+
+    data object Sent : OutcomeCopy
+
+    data object Withheld : OutcomeCopy
 }
 
 data class Diagnosis(val call: Instant, val miles: Miles?, val codes: Set<DtcCode>, val kinds: List<RepairKind>, val state: DiagnosisState) {
