@@ -32,6 +32,15 @@ What changes:
 
 - The backend counts no voice turn on this path, because no turn passes through it. `DAILY_TURN_LIMIT` does not apply. The [limits](#limits) below apply instead.
 
+## The memory distil
+
+After a call, while no other call runs, `BedrockCallDistiller` in `shared/bedrock` sends the call's text to the same Haiku model with the same key, to pick what Otto remembers. It sends one request to the non-streaming Converse API, `/model/<profile>/converse`, and forces the `remember_call` tool, so the answer comes back as that tool's input. `DistilRequest` holds the prompt and the 16,000-character transcript cap. `DistilAnswer` holds the answer's schema and its parser, so it is the one place that defines the answer.
+
+- The distil asks `BackendVoiceKeys` for its key, as a call does, so right after a call it reuses the call's key. When the backend refuses a key, such as after the day's talk minutes, the distil returns `Retry`, and the call waits to be distilled.
+- No server counts distils, so the relay's cap of 20 a day does not apply. The key is the guard. The backend hands one out only while the day's talk minutes last, and at most 48 times a day. Each key lasts 10 minutes and can call only Haiku.
+- A distil is a request of about 1,500 to 8,000 input tokens and at most 800 output tokens, so it costs from about $0.003 to about $0.013, estimated at the prices in `tools/gates/prices.py`. It logs its tokens in a `distil answered` line.
+- A debug build with only a `GEMINI_API_KEY` has no Bedrock key, so its calls wait to be distilled.
+
 ## Warm connections
 
 The laptop bench on 2026-12-18 showed that a cold model request costs 380 to 670 ms before the first text, and a warm one costs 245 ms for Gemma. So the phone keeps the model's connection open and warm. Nobody has timed Haiku yet.
