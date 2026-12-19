@@ -26,6 +26,8 @@ internal class AppNotices(
 
     fun allowed() = changing { queue.allowed() }
 
+    fun toolsBack() = changing { queue.toolsBack() }
+
     fun alerted(raised: RaisedAlert, promised: Boolean) = changing { queue.alerted(raised, promised) }
 
     fun unsaid(taken: TakenAlerts, failed: Boolean) = changing { queue.unsaid(taken, failed) }

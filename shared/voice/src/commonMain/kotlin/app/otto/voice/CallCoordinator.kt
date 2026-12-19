@@ -12,6 +12,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
@@ -124,6 +125,7 @@ class CallCoordinator(
         val heard = turns.events(microphone.windows().onEach(feed::heard).onEach { guard?.let { guarded(it) } }) { speechOut.playing }
         val saying = launch { speechToText.heardSoFar.collect { this@coroutineScope.heardSoFar(it) } }
         val following = Job(coroutineContext[Job]).also { playedSoFar = it }
+        val background = CoroutineScope(coroutineContext + Job(coroutineContext[Job])).also { answerer.runToolsIn(it) { holds.send(TurnEvent.ToolsBack) } }
         var last: TurnEvent? = null
         heardOrSent(heard).collect { event ->
             holds.handled(event)
@@ -201,11 +203,16 @@ class CallCoordinator(
                     noticed()
                 }
                 TurnEvent.NoticeDue -> noticed()
+                TurnEvent.ToolsBack -> {
+                    notices.toolsBack()
+                    noticed()
+                }
             }
             last = event
         }
         saying.cancel()
         following.cancel()
+        background.cancel()
     }
 
     private fun CoroutineScope.guarded(guard: CallGuard) {
