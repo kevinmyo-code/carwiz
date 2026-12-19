@@ -53,6 +53,7 @@ class MaintenanceSectionTest {
                 onRename = {},
                 onMaintenance = {},
                 onCall = {},
+                onOpenCode = {},
             )
         }
     }

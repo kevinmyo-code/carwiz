@@ -2,6 +2,7 @@ package app.otto.ui
 
 import androidx.compose.runtime.saveable.SaverScope
 import app.otto.model.CarId
+import app.otto.obd.DtcCode
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.time.Instant
@@ -12,7 +13,7 @@ class RouteTest {
     @Test
     fun everyRouteSurvivesBeingSaved() {
         listOf(
-            Route.Home, Route.Garage, Route.AddCar, Route.Adapter, Route.Settings, Route.Car(CarId("car:1")), Route.PastCalls, Route.Transcript(Instant.parse("2026-12-12T09:00:00.123Z")),
+            Route.Home, Route.Garage, Route.AddCar, Route.Adapter, Route.Settings, Route.Car(CarId("car:1")), Route.FreezeFrame(CarId("car:1"), DtcCode.parse("P0171")!!), Route.PastCalls, Route.Transcript(Instant.parse("2026-12-12T09:00:00.123Z")),
             Route.Maintenance(CarId("car:1")), Route.Logbook(CarId("car:1")), Route.LogbookEntry(CarId("car:1"), 12),
         ).forEach { route ->
             val saved = with(Route.Saver) { scope.save(route) }!!
@@ -21,7 +22,7 @@ class RouteTest {
     }
 
     @Test
-    fun backLeadsHomeExceptFromAddCarPastCallsAndATranscript() {
+    fun backLeadsHomeExceptFromAddCarPastCallsATranscriptAndAFreezeFrame() {
         assertEquals(null, Route.Home.back)
         assertEquals(Route.Home, Route.Car(CarId("a")).back)
         assertEquals(Route.Home, Route.Garage.back)
@@ -30,6 +31,7 @@ class RouteTest {
         assertEquals(Route.Garage, Route.AddCar.back)
         assertEquals(Route.Settings, Route.PastCalls.back)
         assertEquals(Route.PastCalls, Route.Transcript(Instant.parse("2026-12-12T09:00:00Z")).back)
+        assertEquals(Route.Car(CarId("a")), Route.FreezeFrame(CarId("a"), DtcCode.parse("P0171")!!).back)
     }
 
     @Test

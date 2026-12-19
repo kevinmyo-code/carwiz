@@ -2,6 +2,7 @@ package app.otto.ui
 
 import androidx.compose.runtime.saveable.Saver
 import app.otto.model.CarId
+import app.otto.obd.DtcCode
 import kotlin.time.Instant
 
 sealed interface Route {
@@ -17,6 +18,10 @@ sealed interface Route {
 
     data class Car(val id: CarId) : Route {
         override val back: Route = Home
+    }
+
+    data class FreezeFrame(val car: CarId, val code: DtcCode) : Route {
+        override val back: Route = Car(car)
     }
 
     data object AddCar : Route {
@@ -66,6 +71,7 @@ sealed interface Route {
         private const val MAINTENANCE = "maintenance:"
         private const val LOGBOOK = "logbook:"
         private const val LOGBOOK_ENTRY = "logbook-entry:"
+        private const val FRAME = "frame:"
         private val savedNames: Map<String, Route> = mapOf("home" to Home, "garage" to Garage, "add-car" to AddCar, "adapter" to Adapter, "settings" to Settings, "memory" to Memory, "past-calls" to PastCalls)
 
         val Saver: Saver<Route, String> = Saver(
@@ -76,6 +82,7 @@ sealed interface Route {
                     is Maintenance -> MAINTENANCE + route.car.value
                     is Logbook -> LOGBOOK + route.car.value
                     is LogbookEntry -> LOGBOOK_ENTRY + route.at + ":" + route.car.value
+                    is FreezeFrame -> FRAME + route.code.value + ":" + route.car.value
                     else -> savedNames.entries.first { it.value == route }.key
                 }
             },
@@ -86,9 +93,15 @@ sealed interface Route {
                     saved.startsWith(MAINTENANCE) -> Maintenance(CarId(saved.removePrefix(MAINTENANCE)))
                     saved.startsWith(LOGBOOK_ENTRY) -> saved.removePrefix(LOGBOOK_ENTRY).split(":", limit = 2).let { (at, car) -> LogbookEntry(CarId(car), at.toInt()) }
                     saved.startsWith(LOGBOOK) -> Logbook(CarId(saved.removePrefix(LOGBOOK)))
+                    saved.startsWith(FRAME) -> frameRoute(saved.removePrefix(FRAME))
                     else -> savedNames.getValue(saved)
                 }
             },
         )
+
+        private fun frameRoute(saved: String): FreezeFrame {
+            val (code, car) = saved.split(":", limit = 2)
+            return FreezeFrame(CarId(car), checkNotNull(DtcCode.parse(code)) { "no trouble code in $saved" })
+        }
     }
 }
