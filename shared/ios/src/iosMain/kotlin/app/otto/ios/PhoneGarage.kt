@@ -178,6 +178,9 @@ class PhoneGarage internal constructor(
     @Throws(IllegalStateException::class)
     fun removePhoto(car: GarageCarView) = photos.remove(car.id)
 
+    internal fun openDriveHistory(car: GarageCarView, scope: CoroutineScope, onChange: (DriveHistoryPageView) -> Unit): OpenDriveHistory =
+        OpenDriveHistory(drives, car.id, units, scope, onChange)
+
     fun notesNoticeGone(shown: Long) {
         notesNotCleared.compareAndSet(shown, null)
     }

@@ -8,6 +8,7 @@ struct OttoApp: App {
     @StateObject private var memory: MemoryModel
     @StateObject private var garage: GarageModel
     @StateObject private var pastCalls: PastCallsModel
+    @StateObject private var driveHistory: DriveHistoryModel
     @StateObject private var homeWarmUp: HomeWarmUpModel
     @StateObject private var helpImprove: HelpImproveModel
     private let phone: OttoPhone
@@ -19,6 +20,7 @@ struct OttoApp: App {
         _memory = StateObject(wrappedValue: MemoryModel(phone: phone))
         _garage = StateObject(wrappedValue: GarageModel(phone: phone))
         _pastCalls = StateObject(wrappedValue: PastCallsModel(phone: phone))
+        _driveHistory = StateObject(wrappedValue: DriveHistoryModel(phone: phone))
         _homeWarmUp = StateObject(wrappedValue: HomeWarmUpModel(phone: phone))
         _helpImprove = StateObject(wrappedValue: HelpImproveModel(phone: phone))
     }
@@ -30,6 +32,7 @@ struct OttoApp: App {
                 .environmentObject(memory)
                 .environmentObject(garage)
                 .environmentObject(pastCalls)
+                .environmentObject(driveHistory)
                 .environmentObject(homeWarmUp)
                 .environmentObject(helpImprove)
         }
@@ -47,6 +50,7 @@ enum AppScreen {
     case home
     case garage
     case car(String)
+    case driveHistory(String)
     case addCar
     case adapter
     case settings
@@ -61,6 +65,7 @@ struct RootView: View {
     @EnvironmentObject private var memory: MemoryModel
     @EnvironmentObject private var garage: GarageModel
     @EnvironmentObject private var pastCalls: PastCallsModel
+    @EnvironmentObject private var driveHistory: DriveHistoryModel
     @EnvironmentObject private var homeWarmUp: HomeWarmUpModel
     @EnvironmentObject private var helpImprove: HelpImproveModel
     @State private var screen = AppScreen.home
@@ -116,6 +121,8 @@ struct RootView: View {
             )
         } else if let fixed = screenshot.flatMap({ PastCallsShown.screenshots[$0] }) {
             PastCallsScreen(calls: fixed.calls, onOpen: { _ in }, onDeleteAll: {}, onBack: {})
+        } else if let fixed = screenshot.flatMap({ DriveHistoryShown.screenshots[$0] }) {
+            DriveHistoryScreen(shown: fixed, calendar: { _ in DriveHistoryShown.fixedCalendar }, onPickDay: { _ in }, onPickReading: { _ in }, onBack: {}, startsPicking: screenshot == "drive-history-calendar")
         } else if screenshot == "transcript" || screenshot == "delete-call" {
             TranscriptScreen(call: PastCallsShown.fixedCall, callLive: false, onCall: {}, onDelete: {}, onBack: {}, startsAsking: screenshot == "delete-call")
         } else if call.onCallScreen {
@@ -203,8 +210,23 @@ struct RootView: View {
                         call.call()
                     },
                     onSwitch: { screen = .garage },
+                    onDriveHistory: { screen = .driveHistory(car.id) },
                     onBack: { screen = .home }
                 )
+            } else {
+                garageScreen
+            }
+        case let .driveHistory(id):
+            if let car = garage.shown.cars.first(where: { $0.id == id }) {
+                DriveHistoryScreen(
+                    shown: driveHistory.shown,
+                    calendar: driveHistory.calendar,
+                    onPickDay: driveHistory.pick,
+                    onPickReading: driveHistory.pick,
+                    onBack: { screen = .car(id) }
+                )
+                .onAppear { driveHistory.show(car) }
+                .onDisappear(perform: driveHistory.leave)
             } else {
                 garageScreen
             }

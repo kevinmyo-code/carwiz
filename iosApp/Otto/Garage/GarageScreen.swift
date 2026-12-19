@@ -54,7 +54,7 @@ struct GarageScreen: View {
             if let car = deleting {
                 ConfirmSheet(
                     title: "Delete \(car.name)?",
-                    message: "Its scans, code history, and maintenance log are deleted too.",
+                    message: "Its scans, code history, maintenance log, and drives are deleted too.",
                     action: "Delete",
                     onConfirm: {
                         deleting = nil
