@@ -105,6 +105,15 @@ Kevin ruled on 2026-12-13, in #202, that the phone uploads the text of each fini
 
 Call history and the uploaded call transcripts hold the same words for different jobs. Call history is the user's copy on the phone, one entry per call, and the user can delete it. An uploaded transcript is the training and audit copy of one call, with its voice log, and the user can delete it with the call.
 
+### Outcome upload
+
+Eval-set E6 sends each judged diagnosis to the backend under "Help improve Otto", so `tools/evals/score.py` can score Otto's ranked guesses against the fixes that worked.
+
+- `DiagnosisState.Confirmed` and `DiagnosisState.Failed` share `DiagnosisState.Judged`, which holds an `OutcomeCopy`: `Undecided` when the scan judges it, then `Due` with a random UUID, `Sent`, or `Withheld`. `DiagnosisRecord` stores it in the garage file, so the garage is the queue and a backup carries what was already sent. Reopening a diagnosis drops its copy, so a later judgment gets a new id.
+- `OutcomeUploader` in `shared/garage` watches `SavedGarage`. It turns each `Undecided` copy into `Due` when the switch is on at that moment and into `Withheld` when it is off, so a result judged with the switch off is never sent. It sends each `Due` outcome through the `OutcomeUploads` port and marks it `Sent`, or `Withheld` when the server refuses its body. A failure is retried with the transcript uploader's backoff, and a `Due` copy left when the app closes is sent at the next start with the same id. While the switch is off, `Due` copies wait.
+- `BackendOutcomeUploads` in `shared/backend` posts `POST /diagnosis_outcomes` with the install token. The car comes from the car's current details, with no VIN. See [the backend readme](../backend/README.md#diagnosis-outcomes). `shared/backend` imports `shared/garage` for the port.
+- Android runs the uploader from `OttoApplication.onCreate`, and the iPhone from `OttoPhone`, in builds with a backend. "Delete my data" on Android holds both uploaders' locks, and when its phone part fails it marks every unsent outcome `Withheld`, as it does for calls.
+
 ## Fast turns
 
 Kevin wants Otto's turns faster than LEGION's. LEGION's median time to first audio was 1.9 s for a chat turn and 2.5 s over all turns. On 2026-12-11 Kevin named where the savings come from, as in LEGION's speed work. The vendor is not the main lever: LEGION's drive logs reportedly put Gemini text-to-speech at about 0.78 s from request to first audio (`DeadAir.CLOUD_FIRST_AUDIO_MS`, not rechecked here).

@@ -100,11 +100,12 @@ E1 and E2 branch from `dev` and do not depend on each other. E3 waits for E1 and
 
 ### E6: upload outcomes and score them
 
-- [ ] Waits for E5.
-- [ ] Adds `POST /diagnosis_outcomes`, sent under **Help improve Otto**, with the car's year, make, model, and engine, the codes, the ranked kinds, the fixed kind, and confirmed or failed.
-- [ ] Adds `tools/evals/score.py`, which reads the outcomes on the laptop and prints top-1 and top-3 hit rates by code family, with counts.
-- [ ] Unit: backend form tests. Score self-tests over fixed outcomes.
-- [ ] The privacy policy names the outcome upload before the release that sends it.
+- [x] Waits for E5.
+- [x] Adds `POST /diagnosis_outcomes`, sent under **Help improve Otto**, with the car's year, make, model, and engine, the codes, the ranked kinds, the fixed kind, and confirmed or failed. Each phone decides when it first sees the result: with the switch off, that outcome is never sent.
+- [x] Adds `tools/evals/score.py`, which reads the outcomes on the laptop and prints top-1 and top-3 hit rates by code family, with counts.
+- [x] Unit: backend form tests. Score self-tests over fixed outcomes. Garage tests for the upload queue, and client tests for the request.
+- [x] The privacy policy names the outcome upload before the release that sends it.
+- [ ] Live: a fix that a scan confirms on Kevin's phone shows in `score.py`. A confirm needs a clean scan 14 days after the fix.
 
 ## What stays unproven
 
