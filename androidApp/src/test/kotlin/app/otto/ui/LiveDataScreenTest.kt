@@ -65,7 +65,7 @@ class LiveDataScreenTest {
     @Test
     fun tappingATileFocusesItsValue() {
         show(drive())
-        compose.onNodeWithText("Coolant temperature").performClick()
+        compose.onNodeWithText("Coolant").performClick()
         assertEquals(listOf(LivePid.CoolantTemperature), focused)
     }
 

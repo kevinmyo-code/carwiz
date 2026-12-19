@@ -33,7 +33,7 @@ data class LiveBoard(val status: BoardStatus, val values: List<LiveValue>) {
         fun of(live: CallLive, now: ComparableTimeMark, units: Units): LiveBoard = LiveBoard(
             status(live.status),
             live.samples.entries.sortedBy { it.key.ordinal }.map { (pid, samples) ->
-                value(pid, pid.labelIn(live.oxygenSensors), pid.unit.shownIn(units), samples.filter { now - it.at <= LiveRecorder.KEEP_FOR }, now)
+                value(pid, pid.shortLabelIn(live.oxygenSensors), pid.unit.shownIn(units), samples.filter { now - it.at <= LiveRecorder.KEEP_FOR }, now)
             },
         )
     }

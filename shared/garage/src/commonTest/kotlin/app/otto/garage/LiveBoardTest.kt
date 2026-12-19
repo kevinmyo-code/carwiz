@@ -76,7 +76,7 @@ class LiveBoardTest {
     @Test
     fun valuesAreNamedAndShownInTheUsersUnits() {
         val coolant = board(mapOf(LivePid.CoolantTemperature to listOf(at(5.minutes, Reading.Read(100.0)))), units = Units.UsCustomary).only()
-        assertEquals("Coolant temperature", coolant.name)
+        assertEquals("Coolant", coolant.name)
         assertEquals("°F", coolant.unit)
         assertEquals("212", coolant.newest)
     }

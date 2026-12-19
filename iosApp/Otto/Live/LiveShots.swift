@@ -7,11 +7,11 @@ enum LiveShots {
             focus: value("EngineSpeed", "Engine speed", "rpm", "750", LiveShown.Stats(low: "740", high: "2,404", average: "1,052"), engineSpeed),
             others: [
                 value("EngineLoad", "Engine load", "%", "29.1", nil) { 22 + 8 * sin($0 / 15) },
-                value("CoolantTemperature", "Coolant temperature", "°C", "91", nil) { 88 + 3 * sin($0 / 40) },
-                value("ShortTermFuelTrimBank1", "Short term fuel trim bank 1", "%", "-0.9", nil) { 2 + 3 * sin($0 / 7) },
-                value("LongTermFuelTrimBank1", "Long term fuel trim bank 1", "%", "+8.4", nil) { 9 + sin($0 / 25) },
-                value("IntakeAirTemperature", "Intake air temperature", "°C", "33", nil) { 34 + 2 * sin($0 / 30) },
-                value("ControlModuleVoltage", "Control module voltage", "V", "14.20", nil) { 14.1 + 0.1 * sin($0 / 9) },
+                value("CoolantTemperature", "Coolant", "°C", "91", nil) { 88 + 3 * sin($0 / 40) },
+                value("ShortTermFuelTrimBank1", "Short trim, bank 1", "%", "-0.9", nil) { 2 + 3 * sin($0 / 7) },
+                value("LongTermFuelTrimBank1", "Long trim, bank 1", "%", "+8.4", nil) { 9 + sin($0 / 25) },
+                value("IntakeAirTemperature", "Intake air", "°C", "33", nil) { 34 + 2 * sin($0 / 30) },
+                value("ControlModuleVoltage", "Voltage", "V", "14.20", nil) { 14.1 + 0.1 * sin($0 / 9) },
             ],
             windowMinutes: 5
         ),
