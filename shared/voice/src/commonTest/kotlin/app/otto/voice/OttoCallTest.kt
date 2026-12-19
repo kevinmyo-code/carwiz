@@ -14,6 +14,15 @@ import kotlinx.coroutines.test.runTest
 
 class OttoCallTest {
     @Test
+    fun speechToTextListensForTheCarAndItsCodes() = runTest {
+        val parts = OttoCallParts(this, AudioMode.ChatOnly, car = gtiWithACatalystCode)
+
+        val words = parts.speechToText.listeningFor().words
+
+        assertTrue(listOf("VOLKSWAGEN", "Golf GTI", "P0420").all { it in words }, words.toString())
+    }
+
+    @Test
     fun aChatOnlyCallAnswersATypedQuestionFromTheCarInTextAlone() = runTest {
         val parts = OttoCallParts(this, AudioMode.ChatOnly)
         val calling = launch { parts.call.run() }
