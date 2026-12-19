@@ -8,7 +8,7 @@ struct MaintenanceScreen: View {
     let onLogbook: () -> Void
     let onIntervals: () -> Void
     let onBack: () -> Void
-    @State private var adding = false
+    @State private var sheet: LogbookEntrySheet.Purpose?
 
     var body: some View {
         ZStack(alignment: .bottom) {
@@ -31,16 +31,16 @@ struct MaintenanceScreen: View {
                     .padding(.bottom, OttoSpace.section)
                 }
             }
-            if adding {
+            if let purpose = sheet {
                 LogbookEntrySheet(
-                    purpose: .add,
+                    purpose: purpose,
                     distanceSymbol: distanceSymbol,
                     wrongFields: wrongLogbookFields,
                     onSave: { entry in
-                        adding = false
+                        sheet = nil
                         onLog(entry)
                     },
-                    onDismiss: { adding = false }
+                    onDismiss: { sheet = nil }
                 )
             }
         }
@@ -61,15 +61,26 @@ struct MaintenanceScreen: View {
     private var upcoming: some View {
         Block(head: "Upcoming service", spacing: 0) {
             ForEach(Array(car.maintenance.due.enumerated()), id: \.element.id) { index, item in
-                DueRow(due: item, ruled: index > 0)
+                DueRow(due: item, ruled: index > 0, tick: tick(item.item))
             }
             ForEach(Array(car.maintenance.noRecord.enumerated()), id: \.element) { index, item in
-                DueRow(noRecord: item, ruled: index > 0 || !car.maintenance.due.isEmpty)
+                DueRow(noRecord: item, ruled: index > 0 || !car.maintenance.due.isEmpty, tick: tick(item))
             }
-            TonalButton(text: MaintenanceWords.addEntry) { adding = true }
+            TonalButton(text: MaintenanceWords.addEntry) { sheet = .add }
                 .padding(.top, OttoSpace.near)
                 .padding(.bottom, OttoSpace.tight)
         }
+    }
+
+    private func tick(_ item: String) -> DueTick {
+        DueTick(ticked: ticked == item) {
+            sheet = .serviceDone(item: item, mileage: car.maintenance.mileageNow)
+        }
+    }
+
+    private var ticked: String? {
+        guard case let .serviceDone(item, _) = sheet else { return nil }
+        return item
     }
 }
 

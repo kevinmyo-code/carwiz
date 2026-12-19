@@ -7,6 +7,7 @@ enum MaintenanceWords {
     static let noRecord = "No record yet"
     static let milesNotKnown = "Not known yet. Needs the service mileage and the odometer."
     static let addEntry = "Add a logbook entry"
+    static let logIt = "Log it"
     static let intervals = "Service intervals"
     static let intervalsLine = "When each service comes due"
     static let intervalsHelp = "An item comes due at the distance or the time, whichever comes first. Leave one empty to use only the other."
@@ -49,6 +50,10 @@ enum MaintenanceWords {
 
     static func odometerSource(_ odometer: AboutCar.Odometer) -> String {
         "\(odometer.fromCar ? "From the car" : "You told Otto"), \(CarLogWords.day(odometer.read))"
+    }
+
+    static func markDone(_ name: String) -> String {
+        "Mark \(name) done"
     }
 
     static func entries(_ count: Int) -> String {
