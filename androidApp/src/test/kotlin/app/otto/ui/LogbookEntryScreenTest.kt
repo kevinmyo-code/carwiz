@@ -5,10 +5,15 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextReplacement
+import app.otto.model.DoneBy
 import app.otto.model.DoneWhen
+import app.otto.model.EntryDetails
+import app.otto.model.EntryNote
 import app.otto.model.EntrySource
 import app.otto.model.Miles
+import app.otto.model.Money
 import app.otto.model.ServiceEntry
 import app.otto.model.ServiceItem
 import app.otto.model.ServiceWork
@@ -76,6 +81,55 @@ class LogbookEntryScreenTest {
         compose.onNodeWithText("Edit entry").performClick()
         compose.onNodeWithText("Save changes").performClick()
         assertEquals(listOf(fromACall), edits)
+    }
+
+    private val withDetails = byHand.copy(details = EntryDetails(Money.ofCents(14_850), DoneBy.of("Midas"), EntryNote.of("Gates belt")))
+
+    @Test
+    fun anEntryWithDetailsShowsItsCostWhoDidItAndNote() {
+        show(withDetails)
+        compose.onNodeWithText("Cost").assertExists()
+        compose.onNodeWithText("$148.50").assertExists()
+        compose.onNodeWithText("Who did it").assertExists()
+        compose.onNodeWithText("Midas").assertExists()
+        compose.onNodeWithText("Gates belt").assertExists()
+    }
+
+    @Test
+    fun anEntryWithNoDetailsShowsNone() {
+        show(byHand)
+        listOf("Cost", "Who did it", "Note").forEach { compose.onNodeWithText(it).assertDoesNotExist() }
+    }
+
+    @Test
+    fun moreDetailsOpensTheCostWhoDidItAndNoteFields() {
+        show(byHand)
+        compose.onNodeWithText("Edit entry").performClick()
+        compose.onNode(hasSetTextAction() and hasText("Cost")).assertDoesNotExist()
+        compose.onNodeWithText("More details").performScrollTo().performClick()
+        compose.onNode(hasSetTextAction() and hasText("Cost")).performTextReplacement("62.50")
+        compose.onNode(hasSetTextAction() and hasText("Who did it")).performTextReplacement("Me")
+        compose.onNodeWithText("Save changes").performClick()
+        assertEquals(listOf(byHand.copy(details = EntryDetails(Money.ofCents(6_250), DoneBy.of("Me")))), edits)
+    }
+
+    @Test
+    fun editingAnEntryWithDetailsShowsThemOpenAndKeepsThemWhenLeftAlone() {
+        show(withDetails)
+        compose.onNodeWithText("Edit entry").performScrollTo().performClick()
+        compose.onNodeWithText("More details").assertDoesNotExist()
+        compose.onNode(hasSetTextAction() and hasText("148.50")).assertExists()
+        compose.onNodeWithText("Save changes").performClick()
+        assertEquals(listOf(withDetails), edits)
+    }
+
+    @Test
+    fun aCostThatIsNoAmountSaysHowToTypeIt() {
+        show(byHand)
+        compose.onNodeWithText("Edit entry").performClick()
+        compose.onNodeWithText("More details").performScrollTo().performClick()
+        compose.onNode(hasSetTextAction() and hasText("Cost")).performTextReplacement("a lot")
+        compose.onNodeWithText("Type the cost as an amount, such as 62.50.").assertExists()
     }
 
     @Test

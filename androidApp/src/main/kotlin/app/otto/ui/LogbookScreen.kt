@@ -19,9 +19,10 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import app.otto.R
-import app.otto.garage.LogbookRow
+import app.otto.garage.LogbookFilter
 import app.otto.garage.SavedCar
 import app.otto.garage.logbook
+import app.otto.garage.table
 import app.otto.model.CarId
 import app.otto.model.ServiceEntry
 import app.otto.model.Units
@@ -41,39 +42,57 @@ fun LogbookScreen(
     modifier: Modifier = Modifier,
 ) {
     var logging by rememberSaveable { mutableStateOf(false) }
+    var filter by rememberSaveable { mutableStateOf(LogbookFilter.All) }
+    val zone = TimeZone.currentSystemDefault()
+    val today = Clock.System.todayIn(zone)
     val rows = remember(car) { car.logbook() }
+    val table = remember(rows, filter) { rows.table(filter, today.year, zone) }
     val entries = car.maintenance.entries
     val onPage = Modifier.padding(horizontal = OttoSpace.section - OttoSpace.row)
     Column(modifier) {
         TopBar(onBack)
-        ScreenTitle(stringResource(R.string.logbook), line = car.name)
+        ScreenTitle(stringResource(R.string.logbook), line = titleLine(car.name, entries.size))
         LazyColumn(
             Modifier.fillMaxWidth().weight(1f),
-            contentPadding = PaddingValues(start = OttoSpace.row, end = OttoSpace.row, top = OttoSpace.near, bottom = OttoSpace.section),
+            contentPadding = PaddingValues(start = OttoSpace.row, end = OttoSpace.row, bottom = OttoSpace.section),
             verticalArrangement = Arrangement.spacedBy(OttoSpace.apart),
         ) {
+            if (rows.isNotEmpty()) item { FilterChips(LogbookFilter.entries, filter, { filterName(it) }, { filter = it }, onPage) }
             item {
-                Column(verticalArrangement = Arrangement.spacedBy(OttoSpace.near)) {
-                    if (entries.isNotEmpty()) Muted(pluralStringResource(R.plurals.logbook_count, entries.size, entries.size), onPage)
-                    SecondButton(stringResource(R.string.logbook_add), { logging = true }, Modifier.fillMaxWidth())
+                when {
+                    rows.isEmpty() -> Muted(stringResource(R.string.logbook_empty), onPage)
+                    table.lines.isEmpty() -> Muted(stringResource(filterEmpty(filter)), onPage)
+                    else -> LogbookTableBlock(table, units, onOpen = { onOpen(entries.indexOf(it)) })
                 }
             }
             item {
-                if (rows.isEmpty()) {
-                    Muted(stringResource(R.string.logbook_empty), onPage)
-                } else {
-                    ListBlock { Ruled(rows) { LogbookLine(it, units, onOpen = { onOpen(entries.indexOf(it)) }) } }
+                Column(verticalArrangement = Arrangement.spacedBy(OttoSpace.apart)) {
+                    MainButton(stringResource(R.string.logbook_add), { logging = true }, Modifier.fillMaxWidth())
+                    Muted(stringResource(R.string.logbook_hint), onPage)
                 }
             }
         }
     }
-    if (logging) LogbookEntrySheet(null, Clock.System.todayIn(TimeZone.currentSystemDefault()), units, onSave = { onLog(it); logging = false }, onDismiss = { logging = false })
+    if (logging) LogbookEntrySheet(null, today, units, onSave = { onLog(it); logging = false }, onDismiss = { logging = false })
 }
 
 @Composable
-private fun LogbookLine(row: LogbookRow, units: Units, onOpen: (ServiceEntry) -> Unit) = when (row) {
-    is LogbookRow.Service -> LogRow(doneText(row.entry.done), workText(row.entry.work), row.entry.mileage, units, onOpen = { onOpen(row.entry) })
-    is LogbookRow.Clear -> LogRow(dayText(row.clear.at), stringResource(clearName(row.clear.end)), row.clear.miles, units)
+private fun titleLine(carName: String, entries: Int): String =
+    if (entries == 0) carName else stringResource(R.string.logbook_title_line, carName, pluralStringResource(R.plurals.logbook_entries, entries, entries))
+
+@Composable
+private fun filterName(filter: LogbookFilter): String = stringResource(
+    when (filter) {
+        LogbookFilter.All -> R.string.logbook_filter_all
+        LogbookFilter.Service -> R.string.logbook_filter_service
+        LogbookFilter.Codes -> R.string.logbook_filter_codes
+    },
+)
+
+private fun filterEmpty(filter: LogbookFilter): Int = when (filter) {
+    LogbookFilter.All -> R.string.logbook_empty
+    LogbookFilter.Service -> R.string.logbook_no_service
+    LogbookFilter.Codes -> R.string.logbook_no_codes
 }
 
 @PreviewLightDark

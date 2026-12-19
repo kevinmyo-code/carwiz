@@ -5,11 +5,14 @@ import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import app.otto.R
-import app.otto.garage.ClearEnd
+import app.otto.garage.LogbookRow
 import app.otto.model.DoneWhen
 import app.otto.model.EntrySource
+import app.otto.model.Money
 import app.otto.model.ServiceItem
 import app.otto.model.ServiceWork
+import java.math.BigDecimal
+import java.text.NumberFormat
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.util.Locale
@@ -22,22 +25,39 @@ internal fun doneText(done: DoneWhen): String = when (done) {
     is DoneWhen.About -> stringResource(R.string.maintenance_about, monthText(done.roughly))
 }
 
-private fun monthText(at: Instant): String {
+@Composable
+internal fun rowDayText(row: LogbookRow): String = when (val done = (row as? LogbookRow.Service)?.entry?.done) {
+    is DoneWhen.On -> skeleton("MMMd").format(done.day.toJavaLocalDate())
+    is DoneWhen.About -> stringResource(R.string.maintenance_about, skeleton("MMM").format(phoneDate(done.roughly)))
+    null -> skeleton("MMMd").format(phoneDate(row.at))
+}
+
+internal fun costText(cost: Money): String {
+    val format = NumberFormat.getCurrencyInstance()
+    if (cost.cents % CENTS_IN_A_UNIT == 0L) format.maximumFractionDigits = 0
+    return format.format(BigDecimal.valueOf(cost.cents, 2))
+}
+
+internal fun costFieldText(cost: Money): String {
+    val format = NumberFormat.getNumberInstance()
+    format.isGroupingUsed = false
+    format.minimumFractionDigits = if (cost.cents % CENTS_IN_A_UNIT == 0L) 0 else 2
+    return format.format(BigDecimal.valueOf(cost.cents, 2))
+}
+
+private const val CENTS_IN_A_UNIT = 100L
+
+private fun monthText(at: Instant): String = skeleton("MMMyyyy").format(phoneDate(at))
+
+private fun skeleton(fields: String): DateTimeFormatter {
     val locale = Locale.getDefault()
-    return DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(locale, "MMMyyyy"), locale).format(phoneDate(at))
+    return DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(locale, fields), locale)
 }
 
 @Composable
 internal fun workText(work: ServiceWork): String = when (work) {
     is ServiceWork.Listed -> stringResource(itemName(work.item))
     is ServiceWork.Described -> work.text
-}
-
-@StringRes
-internal fun clearName(end: ClearEnd): Int = when (end) {
-    ClearEnd.Cleared -> R.string.codes_cleared
-    is ClearEnd.CameBack -> R.string.codes_came_back
-    ClearEnd.Unconfirmed -> R.string.clear_unconfirmed
 }
 
 @StringRes

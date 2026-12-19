@@ -27,6 +27,7 @@ import app.otto.garage.LogbookFormRead
 import app.otto.garage.edit
 import app.otto.garage.read
 import app.otto.model.DoneWhen
+import app.otto.model.EntryDetails
 import app.otto.model.ServiceEntry
 import app.otto.model.Units
 import app.otto.theme.OttoSpace
@@ -42,13 +43,17 @@ import kotlinx.datetime.toLocalDateTime
 
 @Composable
 fun LogbookEntrySheet(editing: ServiceEntry?, today: LocalDate, units: Units, onSave: (ServiceEntry) -> Unit, onDismiss: () -> Unit) {
-    val start = editing?.let { startForm(it, units) } ?: LogbookForm(today, "", "")
+    val start = editing?.let { startForm(it, units) } ?: LogbookForm(today, "", "", "", "", "")
     var day by rememberSaveable { mutableLongStateOf(start.day.toEpochDays()) }
     var work by rememberSaveable { mutableStateOf(start.work) }
     var mileage by rememberSaveable { mutableStateOf(start.mileage) }
+    var cost by rememberSaveable { mutableStateOf(start.cost) }
+    var doneBy by rememberSaveable { mutableStateOf(start.doneBy) }
+    var note by rememberSaveable { mutableStateOf(start.note) }
+    var detailed by rememberSaveable { mutableStateOf(editing?.details?.let { it != EntryDetails() } ?: false) }
     var picking by rememberSaveable { mutableStateOf(false) }
     val chosen = LocalDate.fromEpochDays(day)
-    val form = LogbookForm(chosen, work, mileage)
+    val form = LogbookForm(chosen, work, mileage, cost, doneBy, note)
     val read = editing?.let { form.edit(it, start, today, units) } ?: form.read(today, units)
     val wrong = (read as? LogbookFormRead.Wrong)?.fields.orEmpty()
     Sheet(
@@ -85,8 +90,55 @@ fun LogbookEntrySheet(editing: ServiceEntry?, today: LocalDate, units: Units, on
             unit = units.distance.symbol,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
         )
+        if (detailed) {
+            DetailFields(cost, doneBy, note, wrong, onCost = { cost = it }, onDoneBy = { doneBy = it }, onNote = { note = it })
+        } else {
+            QuietButton(stringResource(R.string.logbook_more_details), { detailed = true })
+        }
     }
     if (picking) DayPicker(chosen, today, onPick = { day = it.toEpochDays(); picking = false }, onDismiss = { picking = false })
+}
+
+@Composable
+private fun DetailFields(
+    cost: String,
+    doneBy: String,
+    note: String,
+    wrong: Set<LogbookField>,
+    onCost: (String) -> Unit,
+    onDoneBy: (String) -> Unit,
+    onNote: (String) -> Unit,
+) {
+    val costWrong = LogbookField.Cost in wrong
+    Field(
+        cost,
+        onCost,
+        label = stringResource(R.string.logbook_cost),
+        isError = costWrong,
+        help = if (costWrong) stringResource(R.string.logbook_cost_wrong) else null,
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+    )
+    val doneByWrong = LogbookField.DoneBy in wrong
+    Field(
+        doneBy,
+        onDoneBy,
+        label = stringResource(R.string.logbook_done_by),
+        placeholder = stringResource(R.string.logbook_done_by_hint),
+        isError = doneByWrong,
+        help = if (doneByWrong) stringResource(R.string.logbook_done_by_wrong) else null,
+        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
+    )
+    val noteWrong = LogbookField.Note in wrong
+    Field(
+        note,
+        onNote,
+        label = stringResource(R.string.logbook_note),
+        placeholder = stringResource(R.string.logbook_note_hint),
+        singleLine = false,
+        isError = noteWrong,
+        help = if (noteWrong) stringResource(R.string.logbook_note_wrong) else null,
+        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+    )
 }
 
 @Composable
@@ -130,6 +182,9 @@ private fun startForm(entry: ServiceEntry, units: Units): LogbookForm = LogbookF
     },
     work = workText(entry.work),
     mileage = entry.mileage?.let { units.distance.fromMiles(it).toString() }.orEmpty(),
+    cost = entry.details.cost?.let(::costFieldText).orEmpty(),
+    doneBy = entry.details.doneBy?.text.orEmpty(),
+    note = entry.details.note?.text.orEmpty(),
 )
 
 private fun utcMillis(day: LocalDate): Long = day.atStartOfDayIn(TimeZone.UTC).toEpochMilliseconds()

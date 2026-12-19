@@ -10,17 +10,26 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import app.otto.garage.ClearEnd
 import app.otto.garage.CodeClear
 import app.otto.garage.MaintenanceLog
+import app.otto.garage.Scan
+import app.otto.model.DoneBy
 import app.otto.model.DoneWhen
+import app.otto.model.EntryDetails
+import app.otto.model.EntryNote
 import app.otto.model.EntrySource
 import app.otto.model.Miles
+import app.otto.model.Money
 import app.otto.model.ServiceEntry
 import app.otto.model.ServiceItem
 import app.otto.model.ServiceWork
 import app.otto.model.Units
+import app.otto.obd.CarOdometer
+import app.otto.obd.CarScan
 import app.otto.obd.DtcCode
+import app.otto.obd.Reading
 import app.otto.theme.OttoColors
 import app.otto.theme.OttoTheme
 import kotlin.test.Test
@@ -44,11 +53,25 @@ class LogbookShotsTest {
     val compose = createAndroidComposeRule<ComponentActivity>()
 
     private val today = Clock.System.todayIn(TimeZone.currentSystemDefault())
-    private val oil = ServiceEntry(ServiceWork.Listed(ServiceItem.OilChange), DoneWhen.About(7, Clock.System.now()), Miles(86_120), EntrySource.Call)
-    private val tires = ServiceEntry(ServiceWork.Listed(ServiceItem.TireRotation), DoneWhen.On(today.minus(DatePeriod(days = 165))), Miles(89_400), EntrySource.App)
-    private val belt = ServiceEntry(checkNotNull(ServiceWork.Described.of("Replaced the serpentine belt")), DoneWhen.On(today.minus(DatePeriod(days = 40))), Miles(92_870), EntrySource.App)
-    private val clear = CodeClear(Clock.System.now() - 20.days, listOf(checkNotNull(DtcCode.parse("P0420"))), ClearEnd.Cleared, Miles(93_010))
-    private val dailyDriver = car("Daily driver").drivenTo(93_342).copy(maintenance = MaintenanceLog(listOf(oil, tires, belt)), clears = listOf(clear))
+    private val now = Clock.System.now()
+    private val oil = ServiceEntry(ServiceWork.Listed(ServiceItem.OilChange), DoneWhen.About(7, now), Miles(86_120), EntrySource.Call, cost(6_200))
+    private val tires = ServiceEntry(ServiceWork.Listed(ServiceItem.TireRotation), DoneWhen.On(today.minus(DatePeriod(days = 165))), Miles(89_400), EntrySource.App, cost(4_000))
+    private val belt = ServiceEntry(
+        checkNotNull(ServiceWork.Described.of("Replaced the serpentine belt")),
+        DoneWhen.On(today.minus(DatePeriod(days = 40))),
+        Miles(92_870),
+        EntrySource.App,
+        EntryDetails(Money.ofCents(14_800), DoneBy.of("Midas on Main St"), EntryNote.of("Gates belt. The old one was cracked.")),
+    )
+    private val misfire = Scan(now - 82.days, reads(stored = codes("P0300")).drivenKilometres(148_285.0))
+    private val clear = CodeClear(now - 78.days, listOf(checkNotNull(DtcCode.parse("P0300"))), ClearEnd.Cleared, Miles(92_150))
+    private val catalyst = Scan(now - 5.days, reads(stored = codes("P0420"), pending = codes("P0171")).drivenKilometres(149_680.0))
+    private val dailyDriver = car("Daily driver").drivenTo(93_342)
+        .copy(vin = corollaVin, scans = listOf(misfire, catalyst), maintenance = MaintenanceLog(listOf(oil, tires, belt)), clears = listOf(clear))
+
+    private fun cost(cents: Long) = EntryDetails(cost = Money.ofCents(cents))
+
+    private fun CarScan.drivenKilometres(kilometres: Double) = copy(odometer = Reading.Read(CarOdometer.Kilometres(kilometres)))
 
     private val page = Modifier.fillMaxSize()
 
@@ -63,7 +86,7 @@ class LogbookShotsTest {
 
     private fun sheetShot(name: String, dark: Boolean, opener: String, screen: @Composable () -> Unit): Bitmap {
         shot(name, dark, screen)
-        compose.onNodeWithText(opener).performClick()
+        compose.onNodeWithText(opener).performScrollTo().performClick()
         compose.waitForIdle()
         return compose.activity.screenWithSheet(name)
     }
@@ -93,7 +116,8 @@ class LogbookShotsTest {
     private fun logbook(dark: Boolean) = shot("logbook-${look(dark)}", dark) { Logbook() }.apply {
         assertCorner(palette(dark).page)
         assertShows(palette(dark).card)
-        assertShowsNot(palette(dark).alert)
+        assertShows(palette(dark).alert)
+        assertShows(palette(dark).sunk)
     }
 
     private fun entry(dark: Boolean) = shot("logbook-entry-${look(dark)}", dark) { Entry() }.apply {
@@ -104,6 +128,10 @@ class LogbookShotsTest {
     private fun editSheet(dark: Boolean) = sheetShot("logbook-entry-edit-${look(dark)}", dark, opener = "Edit entry") { Entry() }.apply {
         assertShows(palette(dark).sunk)
         assertShows(palette(dark).ink)
+    }
+
+    private fun addSheet(dark: Boolean) = sheetShot("logbook-add-${look(dark)}", dark, opener = "Add a logbook entry") { Logbook() }.apply {
+        assertShows(palette(dark).sunk)
     }
 
     private fun deleteSheet(dark: Boolean) = sheetShot("logbook-entry-delete-${look(dark)}", dark, opener = "Delete entry") { Entry() }.apply {
@@ -127,6 +155,10 @@ class LogbookShotsTest {
     @Test fun editSheetInLight() { editSheet(dark = false) }
 
     @Test fun editSheetInDark() { editSheet(dark = true) }
+
+    @Test fun addSheetInLight() { addSheet(dark = false) }
+
+    @Test fun addSheetInDark() { addSheet(dark = true) }
 
     @Test fun deleteSheetInLight() { deleteSheet(dark = false) }
 

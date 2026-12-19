@@ -33,6 +33,8 @@ object OttoSize {
     val buttonPadding = 20.dp
     val underline = 4.dp
     val tag = 24.dp
+    val logDate = 64.dp
+    val logMiles = 72.dp
     val tagPadding = 10.dp
     val picker = 48.dp
     val pickerStart = 18.dp
