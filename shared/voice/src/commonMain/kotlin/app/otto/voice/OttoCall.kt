@@ -52,13 +52,20 @@ class OttoCall(
     private val issues = KnownIssues(LoggedKnowledge(knowledge, log, clock), clock)
     private val words = WordsSoFar()
     private val modes = AudioModeSwitch(first, audio.routing, audio.microphone, vendors.textToSpeech, audio.speaker, log, audio.bluetooth.value)
-    private val coordinator = CallCoordinator(
+    private val turns = TurnDetector(vendors.voiceActivity, vendors.turnEndModel, timer, modes.mutes, words)
+    private val guard = vendors.talkLedger?.let { CallGuard(it, zone) }
+    private val feedback = FeedbackTool(vendors.feedback, recentMarks, log)
+    private val coordinator: CallCoordination = vendors.speechToSpeech?.let { voice ->
+        val facts = LiveFacts(carTools, issues, memory, CallName(names, log), zone)
+        val tools = LiveTools(carTools, issues, timer, vendors.consultant, log, feedback, zone, watch, cards, facts, SaveConfirmations(clips.random))
+        LiveCallCoordinator(modes.microphone, turns, voice, modes.speaker, clips, facts, tools, carTools::live, timer, log, guard)
+    } ?: CallCoordinator(
         modes.microphone,
-        TurnDetector(vendors.voiceActivity, vendors.turnEndModel, timer, modes.mutes, words),
+        turns,
         vendors.speechToText,
         ModelAndTools(
             vendors.model, carTools, issues, memory, timer, vendors.consultant, log, SaveConfirmations(clips.random),
-            FeedbackTool(vendors.feedback, recentMarks, log),
+            feedback,
             zone,
             watch,
             cards,
@@ -68,7 +75,7 @@ class OttoCall(
         timer,
         textOnly = { !modes.mode.value.spoken },
         intro = intro,
-        guard = vendors.talkLedger?.let { CallGuard(it, zone) },
+        guard = guard,
         words = words,
         alertAsked = { alertCap?.said(log) },
     )
