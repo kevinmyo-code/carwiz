@@ -22,6 +22,9 @@ import app.otto.garage.SavedCar
 import app.otto.garage.ScanState
 import app.otto.garage.ServiceInterval
 import app.otto.model.CarId
+import app.otto.model.Miles
+import app.otto.model.OdometerReading
+import app.otto.model.OdometerSource
 import app.otto.model.ServiceEntry
 import app.otto.model.ServiceItem
 import app.otto.model.Units
@@ -100,6 +103,9 @@ class GarageViewModel(
     fun deleteService(id: CarId, at: Int) = changeLogbook(LogbookChange.Deleted) { it.deleteService(id, at) }
 
     fun setIntervals(id: CarId, intervals: Map<ServiceItem, ServiceInterval>) = changeLogbook(LogbookChange.IntervalsSaved) { it.setIntervals(id, intervals) }
+
+    fun saveOdometer(id: CarId, miles: Miles) =
+        changeLogbook(LogbookChange.OdometerSaved) { it.readOdometer(id, OdometerReading(miles, Clock.System.now(), OdometerSource.Told)) }
 
     fun logbookNoticeGone(shown: LogbookNotice) {
         logbookChange.compareAndSet(shown, null)

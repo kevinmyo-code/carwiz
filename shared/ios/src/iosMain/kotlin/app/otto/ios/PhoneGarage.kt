@@ -24,6 +24,7 @@ import app.otto.garage.Garage
 import app.otto.garage.GarageStore
 import app.otto.garage.IntervalFormRead
 import app.otto.garage.LogbookFormRead
+import app.otto.garage.OdometerFormRead
 import app.otto.garage.RadioPermission
 import app.otto.garage.SavedGarage
 import app.otto.garage.SavedHold
@@ -39,11 +40,15 @@ import app.otto.garage.intervalDistances
 import app.otto.garage.intervals
 import app.otto.garage.logService
 import app.otto.garage.read
+import app.otto.garage.readOdometerForm
 import app.otto.garage.setIntervals
 import app.otto.garage.trend
 import app.otto.garage.wrong
 import app.otto.model.CarId
 import app.otto.model.Fuel
+import app.otto.model.OdometerCheck
+import app.otto.model.OdometerReading
+import app.otto.model.OdometerSource
 import app.otto.model.ServiceEntry
 import app.otto.model.Units
 import app.otto.obd.DebugLog
@@ -204,6 +209,25 @@ class PhoneGarage internal constructor(
         val intervals = checkNotNull(fields.associate { it.serviceItem() to it.form() }.intervals(units)) { "the service intervals have fields that do not read" }
         edit { it.setIntervals(car.id, intervals) }
     }
+
+    fun odometerCheck(car: GarageCarView, typed: String): String = when (val read = readOdometer(car, typed)) {
+        OdometerFormRead.Empty -> "Empty"
+        OdometerFormRead.Wrong -> "Wrong"
+        is OdometerFormRead.Ready -> when (read.check) {
+            OdometerCheck.Plausible, OdometerCheck.FirstReadingTooHigh -> "Plausible"
+            is OdometerCheck.FarBelowLast -> "FarBelowLast"
+            is OdometerCheck.TooFarAboveLast -> "TooFarAboveLast"
+        }
+    }
+
+    fun saveOdometer(car: GarageCarView, typed: String) {
+        val read = readOdometer(car, typed)
+        check(read is OdometerFormRead.Ready) { "the odometer does not read: $read" }
+        edit { it.readOdometer(car.id, OdometerReading(read.miles, Clock.System.now(), OdometerSource.Told)) }
+    }
+
+    private fun readOdometer(car: GarageCarView, typed: String): OdometerFormRead =
+        readOdometerForm(typed, saved.garage.value?.car(car.id)?.odometers?.current, units, Clock.System.now())
 
     fun select(car: GarageCarView) = edit { it.select(car.id) }
 

@@ -43,7 +43,7 @@ class CarPageRouteTest {
         compose.setContent {
             OttoTheme {
                 (route as? Route.CarPage)?.let { page ->
-                    CarPageRoute(page, gti, Units.UsCustomary, LogbookActions(onLog = {}, onEdit = { _, _ -> }, onDelete = { deleted += it }, onIntervals = { intervals += it }), onGo = { route = it })
+                    CarPageRoute(page, gti, Units.UsCustomary, LogbookActions(onLog = {}, onEdit = { _, _ -> }, onDelete = { deleted += it }, onIntervals = { intervals += it }, onOdometer = {}), onGo = { route = it })
                 }
             }
         }

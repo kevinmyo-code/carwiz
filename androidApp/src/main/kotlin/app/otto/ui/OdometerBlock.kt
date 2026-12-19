@@ -1,0 +1,42 @@
+package app.otto.ui
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import app.otto.R
+import app.otto.model.OdometerReading
+import app.otto.model.Units
+import app.otto.model.isOld
+import app.otto.theme.OttoSpace
+import app.otto.theme.OttoTheme
+import kotlin.time.Clock
+
+@Composable
+fun OdometerBlock(reading: OdometerReading?, units: Units, onUpdate: () -> Unit) {
+    Block(head = stringResource(R.string.detail_odometer)) {
+        when {
+            reading == null -> {
+                Text(stringResource(R.string.odometer_not_known), style = OttoTheme.type.body, color = OttoTheme.colors.ink)
+                SecondButton(stringResource(R.string.odometer_add), onUpdate, Modifier.fillMaxWidth())
+            }
+            reading.isOld(Clock.System.now()) -> Banner(
+                title = stringResource(R.string.odometer_old, distanceText(reading.miles, units)),
+                line = odometerSourceLine(reading),
+                actions = { MainButton(stringResource(R.string.odometer_update), onUpdate) },
+            )
+            else -> Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(OttoSpace.row), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(distanceText(reading.miles, units), style = OttoTheme.type.title, color = OttoTheme.colors.ink)
+                    Muted(odometerSourceLine(reading))
+                }
+                SecondButton(stringResource(R.string.odometer_update), onUpdate)
+            }
+        }
+    }
+}

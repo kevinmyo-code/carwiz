@@ -22,6 +22,8 @@ struct MaintenancePages: View {
                 distanceSymbol: garage.distanceSymbol,
                 wrongLogbookFields: garage.wrongLogbookFields,
                 onLog: { garage.log($0, for: car) },
+                odometerCheck: { garage.odometerCheck($0, for: car) },
+                onOdometer: { garage.saveOdometer($0, for: car) },
                 onLogbook: { onPage(.logbook) },
                 onIntervals: { onPage(.intervals) },
                 onBack: onCar
