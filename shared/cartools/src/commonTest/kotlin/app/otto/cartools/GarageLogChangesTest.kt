@@ -8,11 +8,14 @@ import app.otto.model.DoneWhen
 import app.otto.model.EntrySource
 import app.otto.model.Miles
 import app.otto.model.ServiceEntry
+import app.otto.model.ServiceInterval
+import app.otto.model.ServiceIntervals
 import app.otto.model.ServiceItem
 import app.otto.model.ServiceWork
 import app.otto.model.Units
 import app.otto.voice.CarSnapshot
 import app.otto.voice.LogChange
+import app.otto.voice.Logged
 import app.otto.voice.NumberedEntry
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -72,7 +75,20 @@ class GarageLogChangesTest {
     }
 
     @Test
+    fun aSetIntervalIsWhatTheIntervalsScreenAndTheNextCallReadOnTheOwnCarOnly() = runTest {
+        twoLogged()
+        val every7500 = ServiceInterval.of(Miles(7_500), 6)!!
+        assertEquals(Logged.Saved, book.setInterval(ServiceItem.OilChange, every7500))
+        val saved = GarageStore(file, setAside = {}).load().garage
+        assertEquals(every7500, saved.car(moose)!!.maintenance.interval(ServiceItem.OilChange))
+        assertEquals(ServiceIntervals.of(ServiceItem.OilChange), saved.car(civic)!!.maintenance.interval(ServiceItem.OilChange))
+        val car = carSnapshot(garage.load(), now, Units.UsCustomary) as CarSnapshot.NotScanned
+        assertEquals(ServiceItem.entries.associateWith { if (it == ServiceItem.OilChange) every7500 else ServiceIntervals.of(it) }, car.setup.intervals)
+    }
+
+    @Test
     fun withNoCarNothingChanges() = runTest {
+        assertEquals(Logged.NoCar, book.setInterval(ServiceItem.OilChange, ServiceIntervals.of(ServiceItem.OilChange)))
         assertEquals(LogChange.NoCar, book.delete(NumberedEntry(0, oil)))
         assertEquals(LogChange.NoCar, book.edit(NumberedEntry(0, oil), tires))
     }
