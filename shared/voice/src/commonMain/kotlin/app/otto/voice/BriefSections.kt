@@ -99,6 +99,9 @@ internal object BriefSections {
         "When you call ${OttoTool.SaveCarDetails.toolName} or ${OttoTool.LogService.toolName}, do not read the saved values back: " +
             "the app reads them back to the user."
 
+    private const val TOOL_LINES =
+        "When a tool result gives words to say, say exactly those words, add nothing before them, and do not read the rest of the result out."
+
     private val CAR_SETUP =
         "A possible safety problem comes before any setup question: if the user reports a warning light, overheating, low oil " +
             "pressure, brakes, or a check engine light that is flashing or not yet described, deal with that first by the rules " +
@@ -170,6 +173,8 @@ internal object BriefSections {
         is CarSnapshot.Scanned -> car.setup.gaps.isNotEmpty()
     }
 
+    private fun cascade(state: BriefState): Boolean = state.voice == BriefVoice.Cascade
+
     private fun connectedNow(state: BriefState): Boolean = state.adapter is AdapterSeen.ConnectedNow
 
     private fun adapterNeverSeen(state: BriefState): Boolean = when (state.adapter) {
@@ -186,7 +191,7 @@ internal object BriefSections {
 
     val all: List<BriefSection> = listOf(
         BriefSection.always("persona", PERSONA),
-        BriefSection.always("tone", TONE),
+        BriefSection("tone", ::cascade) { TONE },
         BriefSection.always("honesty", HONESTY),
         BriefSection.always("safety", SAFETY),
         BriefSection.always("warning-light", WARNING_LIGHT),
@@ -208,7 +213,8 @@ internal object BriefSections {
         BriefSection("watch-drive", ::liveReadable) { WATCH_DRIVE },
         BriefSection("limits", ::carReadable) { LIMITS },
         BriefSection.always("known-issues", KnownIssuesGuide.TEXT),
-        BriefSection.always("save-reply", SAVE_REPLY),
+        BriefSection("save-reply", ::cascade) { SAVE_REPLY },
+        BriefSection("tool-lines", { !cascade(it) }) { TOOL_LINES },
         BriefSection("car-setup", { detailsMissing(it.car) }) { CAR_SETUP },
         BriefSection("maintenance", { true }) { MaintenanceFacts.guide(detailsMissing(it.car)) },
         BriefSection.always("consult", CONSULT),

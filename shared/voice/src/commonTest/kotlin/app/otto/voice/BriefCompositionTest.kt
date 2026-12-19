@@ -10,14 +10,14 @@ class BriefCompositionTest {
     private val everyTopicInOrder = listOf(
         "persona", "tone", "honesty", "safety", "warning-light", "unknowns", "past-calls", "detail", "photo",
         "weak-points", "modifications", "live-data", "freeze-frame", "code-playbook", "saved-frame", "units", "no-live-data",
-        "driving", "watch-drive", "limits", "known-issues", "save-reply", "car-setup", "maintenance", "consult",
+        "driving", "watch-drive", "limits", "known-issues", "save-reply", "tool-lines", "car-setup", "maintenance", "consult",
         "feedback", "clear-codes", "guest-car", "garage-car", "adapter-buying", "adapter-picks", "adapter-setup",
     )
 
     private val forANewCarWithNoAdapter =
-        everyTopicInOrder - setOf("live-data", "freeze-frame", "saved-frame", "watch-drive", "limits", "garage-car", "adapter-picks")
+        everyTopicInOrder - setOf("tool-lines", "live-data", "freeze-frame", "saved-frame", "watch-drive", "limits", "garage-car", "adapter-picks")
 
-    private val forASetUpCarConnected = everyTopicInOrder - setOf("saved-frame", "car-setup", "garage-car", "adapter-buying", "adapter-setup")
+    private val forASetUpCarConnected = everyTopicInOrder - setOf("tool-lines", "saved-frame", "car-setup", "garage-car", "adapter-buying", "adapter-setup")
 
     private val newCarInMetric = BriefState(gtiNotSetUp, AdapterSeen.Never, Units.Metric)
 
@@ -40,6 +40,13 @@ class BriefCompositionTest {
     fun theTextIsEachChosenSectionInTopicOrderJoinedByASpace() {
         assertEquals(sectionTextsJoined(forANewCarWithNoAdapter, newCarInMetric), OttoBrief.compose(newCarInMetric).text)
         assertEquals(sectionTextsJoined(forASetUpCarConnected, setUpCarConnected), OttoBrief.compose(setUpCarConnected).text)
+    }
+
+    @Test
+    fun aSpeechToSpeechBriefDropsTheToneTagsAndTheAppReadBackAndAddsTheToolLines() {
+        val spoken = OttoBrief.compose(setUpCarConnected.copy(voice = BriefVoice.SpeechToSpeech))
+        assertEquals(everyTopicInOrder - setOf("tone", "save-reply", "saved-frame", "car-setup", "garage-car", "adapter-buying", "adapter-setup"), spoken.topics)
+        assertTrue("[tone:" !in spoken.text)
     }
 
     @Test
