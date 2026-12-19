@@ -66,7 +66,7 @@ fun CarDashboard(
         ) {
             item { CarStatusBlock(facts) }
             item { MissingDetailsMarker(facts.gaps, below) }
-            item { CodesSection(last?.reads, onOpenCode, below) }
+            item { CodesSection(last?.reads, car.details.make, onOpenCode, below) }
             item { HistorySection(car, below) }
             item { MaintenanceSection(car, due, units, onMaintenance, below) }
             item { LiveDataEntry(onLiveData, below) }

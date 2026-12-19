@@ -12,10 +12,9 @@ import app.otto.R
 import app.otto.garage.DriveAlert
 import app.otto.model.Units
 import app.otto.obd.CodeKind
-import app.otto.obd.CodeMeaning
-import app.otto.obd.CodeMeanings
 import app.otto.obd.DebugLog
 import app.otto.obd.LogTopic
+import app.otto.ui.codeMeaning
 import kotlin.math.roundToInt
 
 private const val CHANNEL_ID = "otto_car_alerts"
@@ -33,7 +32,7 @@ fun Context.createDriveAlertChannel() {
     )
 }
 
-fun Context.postDriveAlert(alert: DriveAlert, units: Units, log: DebugLog, silent: Boolean = false) {
+fun Context.postDriveAlert(alert: DriveAlert, make: String?, units: Units, log: DebugLog, silent: Boolean = false) {
     val manager = NotificationManagerCompat.from(this)
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
         ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
@@ -41,7 +40,7 @@ fun Context.postDriveAlert(alert: DriveAlert, units: Units, log: DebugLog, silen
         return log.write(LogTopic.Live, "alert not shown: notifications are not allowed: $alert")
     }
     hiddenBecause(manager)?.let { return log.write(LogTopic.Live, "alert not shown: $it: $alert") }
-    val (title, text) = wordsFor(alert, units)
+    val (title, text) = wordsFor(alert, make, units)
     val notification = NotificationCompat.Builder(this, CHANNEL_ID)
         .setSmallIcon(R.drawable.ic_otto_dial)
         .setContentTitle(title)
@@ -74,8 +73,8 @@ private fun notificationId(alert: DriveAlert): Int = when (alert) {
     DriveAlert.CarWentSilent -> SILENT_NOTIFICATION_ID
 }
 
-private fun Context.wordsFor(alert: DriveAlert, units: Units): Pair<String, String> = when (alert) {
-    is DriveAlert.NewCodes -> codeWords(alert)
+private fun Context.wordsFor(alert: DriveAlert, make: String?, units: Units): Pair<String, String> = when (alert) {
+    is DriveAlert.NewCodes -> codeWords(alert, make)
     is DriveAlert.Overheating -> getString(R.string.drive_alert_hot) to getString(R.string.drive_alert_hot_text, temperature(alert.celsius, units))
     is DriveAlert.LongTrimMoved ->
         getString(R.string.drive_alert_trim_moved) to getString(R.string.drive_alert_trim_moved_text, alert.bank.number, trim(alert.from), trim(alert.to))
@@ -85,14 +84,10 @@ private fun Context.wordsFor(alert: DriveAlert, units: Units): Pair<String, Stri
     DriveAlert.CarWentSilent -> getString(R.string.drive_alert_silent) to getString(R.string.drive_alert_silent_text)
 }
 
-private fun Context.codeWords(alert: DriveAlert.NewCodes): Pair<String, String> {
+private fun Context.codeWords(alert: DriveAlert.NewCodes, make: String?): Pair<String, String> {
     val only = alert.codes.singleOrNull() ?: return getString(R.string.drive_alert_codes, alert.codes.size) to alert.codes.joinToString { it.code.value }
     val title = getString(if (only.kind == CodeKind.Pending) R.string.drive_alert_pending_code else R.string.drive_alert_code, only.code.value)
-    val meaning = when (val known = CodeMeanings.of(only.code, null)) {
-        is CodeMeaning.Known -> known.text
-        is CodeMeaning.MakerKnown, is CodeMeaning.MakerSpecific, CodeMeaning.Unknown -> getString(R.string.code_meaning_unknown)
-    }
-    return title to meaning
+    return title to resources.codeMeaning(only.code, make)
 }
 
 private fun trim(percent: Double): String {

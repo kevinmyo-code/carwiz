@@ -58,6 +58,8 @@
     <string name="code_kind_pending">Pending</string>
     <string name="code_kind_permanent">Permanent</string>
     <string name="code_meaning_unknown">No generic meaning. It may be a maker-specific code.</string>
+    <string name="code_meaning_maker_listed">%1$s. From a public %2$s code list.</string>
+    <string name="code_meaning_maker_specific">A maker-specific code that Otto\'s list doesn\'t cover. Ask Otto what it means on your car.</string>
     <string name="no_codes">No codes.</string>
     <string name="codes_not_scanned">Not scanned yet.</string>
     <string name="codes_no_answer">The car gave no answer for %1$s codes.</string>

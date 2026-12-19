@@ -28,7 +28,7 @@ class FreezeFrameScreenTest {
     private var backs = 0
 
     private fun show(lookup: FrameLookup, trend: DriveTrend? = null) = compose.setContent {
-        OttoTheme { FreezeFrameScreen(leanCode, setOf(CodeKind.Stored), lookup, trend, onBack = { backs++ }) }
+        OttoTheme { FreezeFrameScreen(leanCode, null, setOf(CodeKind.Stored), lookup, trend, onBack = { backs++ }) }
     }
 
     private fun lookupFor(frame: FreezeFrame) = car("Civic", reads(stored = codes("P0171")).saving(frame)).frameFor(leanCode, Units.Metric)
