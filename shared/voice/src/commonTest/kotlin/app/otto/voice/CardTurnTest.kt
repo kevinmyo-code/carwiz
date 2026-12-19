@@ -28,7 +28,10 @@ class CardTurnTest {
 
     @Test
     fun ottosReplyNamingTheStoredCodeShowsItsCardWithNoExtraRound() = runTest {
-        val said = answerer(listOf(ModelEvent.Text("Your GTI has P0420 stored."))).answer(ModelMessage.UserSaid("Why is my check engine light on?")).words()
+        val why = ModelMessage.UserSaid("Why is my check engine light on?")
+        val otto = answerer(listOf(ModelEvent.Text("Your GTI has P0420 stored.")))
+        val said = otto.answer(why).words()
+        otto.played(why, said.joinToString("").length)
         assertEquals(listOf("Your GTI has P0420 stored."), said)
         assertEquals(CallCard.TroubleCode("P0420", "Catalyst efficiency below threshold, bank 1"), cards.deck.value.shown)
     }
