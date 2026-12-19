@@ -6,7 +6,8 @@ This page says which part of Otto runs where. Kevin set the main choices on 2026
 
 The Android app holds everything that a voice turn needs:
 
-- The voice cascade: streaming speech-to-text, a text model, and text-to-speech, all on Gemini with one API key. It reuses LEGION's phone pipeline. Speech-to-text streams over a Gemini Live API socket, `LiveSockets` in `shared/gemini`, for transcription only. The model and speech out are ordinary streaming requests. Otto does not use a speech-to-speech model or LiveKit.
+- The voice cascade: streaming speech-to-text, a text model, and text-to-speech, all on Gemini with one API key. It reuses LEGION's phone pipeline. Speech-to-text streams over a Gemini Live API socket, `LiveSockets` in `shared/gemini`, for transcription only. The model and speech out are ordinary streaming requests. The cascade uses no speech-to-speech model, and Otto uses no LiveKit.
+- A test voice in Settings runs the call on Gemini Live 1, a speech-to-speech model, through the `SpeechToSpeech` port and `LiveCallCoordinator`. The cascade stays the default. See [the Gemini Live voice](gemini-live-voice.md).
 - Otto's turn logic, his tools, and his prompt.
 - The garage, the scans, the codes, and the telemetry. OBD data stays on the phone first.
 - The adapter link over Bluetooth Low Energy.
