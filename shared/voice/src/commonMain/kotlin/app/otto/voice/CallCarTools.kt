@@ -1,6 +1,8 @@
 package app.otto.voice
 
 import app.otto.model.CarId
+import app.otto.model.ServiceInterval
+import app.otto.model.ServiceItem
 import app.otto.model.Units
 import kotlin.time.Clock
 import kotlin.time.Instant
@@ -95,6 +97,8 @@ class CallCarTools(
     override suspend fun clearCodes(): ClearOutcome = clearStop()?.let(ClearOutcome::Stopped) ?: garage.clearCodes()
 
     override suspend fun deleteService(target: NumberedEntry): LogChange = if (chosen == CallCar.Garage) garage.deleteService(target) else LogChange.NoCar
+
+    override suspend fun setInterval(item: ServiceItem, interval: ServiceInterval): Logged = if (chosen == CallCar.Garage) garage.setInterval(item, interval) else Logged.NoCar
 
     private fun clearStop(): ClearStop? = when {
         chosen != CallCar.Garage -> ClearStop.GuestCar

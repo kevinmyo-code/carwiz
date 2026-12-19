@@ -75,6 +75,11 @@ final class GarageModel: ObservableObject {
         logbookChanged("Entry deleted")
     }
 
+    func sharedLogbook(_ shows: SharedLogbook.Shows, for car: GarageShown.Car) -> SharedLogbook {
+        guard let source = car.source, let view = garage.sharedLogbook(car: source, vin: shows.vin, details: shows.details, codes: shows.codes) else { return .empty }
+        return SharedLogbook(view: view)
+    }
+
     var intervalDistances: ClosedRange<Int> {
         Int(garage.intervalDistanceLeast)...Int(garage.intervalDistanceMost)
     }

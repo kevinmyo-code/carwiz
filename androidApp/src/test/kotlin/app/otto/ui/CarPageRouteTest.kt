@@ -11,8 +11,8 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
 import app.otto.garage.MaintenanceLog
-import app.otto.garage.ServiceInterval
-import app.otto.garage.ServiceIntervals
+import app.otto.model.ServiceInterval
+import app.otto.model.ServiceIntervals
 import app.otto.model.DoneWhen
 import app.otto.model.EntrySource
 import app.otto.model.ServiceItem
@@ -95,5 +95,25 @@ class CarPageRouteTest {
         compose.onNodeWithText("Save intervals").performClick()
         assertEquals(listOf(ServiceItem.entries.associateWith(ServiceIntervals::of)), intervals)
         assertEquals(Route.Maintenance(gti.id), route)
+    }
+
+    @Test
+    fun shareLogbookFromMaintenanceGoesBackToMaintenance() {
+        show(Route.Maintenance(gti.id))
+        compose.onNode(hasScrollAction()).performScrollToNode(hasText("Share logbook"))
+        compose.onNodeWithText("Share logbook").performClick()
+        assertEquals(Route.ShareLogbook(Route.Maintenance(gti.id)), route)
+        compose.onNodeWithText("Make PDF").assertExists()
+        compose.onNodeWithContentDescription("Back").performClick()
+        assertEquals(Route.Maintenance(gti.id), route)
+    }
+
+    @Test
+    fun shareLogbookFromTheLogbookGoesBackToTheLogbook() {
+        show(Route.Logbook(gti.id))
+        compose.onNodeWithContentDescription("Share logbook").performClick()
+        assertEquals(Route.ShareLogbook(Route.Logbook(gti.id)), route)
+        compose.onNodeWithContentDescription("Back").performClick()
+        assertEquals(Route.Logbook(gti.id), route)
     }
 }

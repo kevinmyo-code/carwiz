@@ -171,6 +171,14 @@ enum class OttoTool(val toolName: String, val route: ToolRoute, val wait: ToolWa
             "verdict. A code without a playbook says so.",
         { listOf(ToolParameter(CODE_ARGUMENT, ParameterType.Text, "The trouble code, such as P0171.")) },
     ),
+    SetServiceInterval(
+        "set_service_interval",
+        ToolRoute.SetServiceInterval,
+        ToolWait.Inline,
+        "Change how often a service is due on the user's car. The first call saves nothing: it gives the change to read back " +
+            "and ask about. Call it again with the same values only if the user says yes on their next turn.",
+        ServiceArguments::intervalParameters,
+    ),
     ;
 
     companion object {

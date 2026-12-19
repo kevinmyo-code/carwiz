@@ -4,10 +4,13 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -38,6 +41,7 @@ fun LogbookScreen(
     units: Units,
     onLog: (ServiceEntry) -> Unit,
     onOpen: (Int) -> Unit,
+    onShare: () -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -50,7 +54,12 @@ fun LogbookScreen(
     val entries = car.maintenance.entries
     val onPage = Modifier.padding(horizontal = OttoSpace.section - OttoSpace.row)
     Column(modifier) {
-        TopBar(onBack)
+        TopBar(onBack) {
+            Spacer(Modifier.weight(1f))
+            IconButton(onClick = onShare) {
+                Icon(OttoIcons.Share, contentDescription = stringResource(R.string.share_logbook), tint = OttoTheme.colors.ink)
+            }
+        }
         ScreenTitle(stringResource(R.string.logbook), line = titleLine(car.name, entries.size))
         LazyColumn(
             Modifier.fillMaxWidth().weight(1f),
@@ -104,6 +113,7 @@ private fun LogbookPreview() {
             units = Units.UsCustomary,
             onLog = {},
             onOpen = {},
+            onShare = {},
             onBack = {},
             modifier = Modifier.fillMaxSize().background(OttoTheme.colors.page),
         )

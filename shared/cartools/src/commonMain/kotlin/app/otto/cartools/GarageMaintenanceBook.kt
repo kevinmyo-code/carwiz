@@ -7,8 +7,10 @@ import app.otto.garage.editService
 import app.otto.garage.logService
 import app.otto.garage.quickCheckOffered
 import app.otto.garage.serviceNotKnown
+import app.otto.garage.setIntervals
 import app.otto.model.CarId
 import app.otto.model.ServiceEntry
+import app.otto.model.ServiceInterval
 import app.otto.model.ServiceItem
 import app.otto.voice.LogChange
 import app.otto.voice.Logged
@@ -25,6 +27,9 @@ class GarageMaintenanceBook(private val garage: SavedGarage, private val now: ()
     override suspend fun delete(target: NumberedEntry): LogChange = onEntry(target) { current, id -> current.deleteService(id, target.at) }
 
     override suspend fun notKnown(item: ServiceItem): Logged = onSelectedCar { current, id -> current.serviceNotKnown(id, item, now()) }
+
+    override suspend fun setInterval(item: ServiceItem, interval: ServiceInterval): Logged =
+        onSelectedCar { current, id -> current.setIntervals(id, mapOf(item to interval)) }
 
     override suspend fun quickCheckOffered(): Logged = onSelectedCar { current, id -> current.quickCheckOffered(id, now()) }
 

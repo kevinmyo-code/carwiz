@@ -5,6 +5,7 @@ import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import app.otto.garage.ClearEnd
@@ -39,12 +40,13 @@ class LogbookScreenTest {
     val compose = createComposeRule()
 
     private val opened = mutableListOf<Int>()
+    private var shared = 0
     private val oil = ServiceEntry(ServiceWork.Listed(ServiceItem.OilChange), DoneWhen.On(LocalDate.parse("2026-09-01")), Miles(61_500), EntrySource.Call)
     private val tires = ServiceEntry(ServiceWork.Listed(ServiceItem.TireRotation), DoneWhen.About(2, Instant.parse("2026-12-13T09:00:00Z")), null, EntrySource.Call)
     private val belt = ServiceEntry(checkNotNull(ServiceWork.Described.of("Replaced the serpentine belt")), DoneWhen.On(LocalDate.parse("2026-11-02")), Miles(63_000), EntrySource.App)
 
     private fun show(car: SavedCar, units: Units = Units.UsCustomary) = compose.setContent {
-        OttoTheme { LogbookScreen(car, units, onLog = {}, onOpen = { opened += it }, onBack = {}) }
+        OttoTheme { LogbookScreen(car, units, onLog = {}, onOpen = { opened += it }, onShare = { shared++ }, onBack = {}) }
     }
 
     private fun logged(vararg entries: ServiceEntry) = car("GTI").copy(maintenance = MaintenanceLog(entries.toList()))
@@ -190,5 +192,12 @@ class LogbookScreenTest {
         show(logged(oil), Units.Metric)
         compose.onNodeWithText("Mileage").assertExists()
         compose.onNodeWithText("98,975").assertExists()
+    }
+
+    @Test
+    fun theShareButtonOpensShareLogbook() {
+        show(logged(oil))
+        compose.onNodeWithContentDescription("Share logbook").performClick()
+        assertEquals(1, shared)
     }
 }

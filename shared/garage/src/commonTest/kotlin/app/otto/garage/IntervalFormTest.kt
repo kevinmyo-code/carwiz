@@ -1,6 +1,7 @@
 package app.otto.garage
 
 import app.otto.model.Miles
+import app.otto.model.ServiceInterval
 import app.otto.model.ServiceItem
 import app.otto.model.Units
 import kotlin.test.Test

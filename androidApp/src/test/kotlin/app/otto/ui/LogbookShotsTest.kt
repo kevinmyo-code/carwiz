@@ -95,10 +95,10 @@ class LogbookShotsTest {
 
     @Composable
     private fun Maintenance() =
-        MaintenanceScreen(dailyDriver, Units.UsCustomary, onLog = {}, onOdometer = {}, onOpenLogbook = {}, onOpenIntervals = {}, onBack = {}, modifier = page.background(OttoTheme.colors.page))
+        MaintenanceScreen(dailyDriver, Units.UsCustomary, onLog = {}, onOdometer = {}, onOpenLogbook = {}, onOpenIntervals = {}, onOpenShare = {}, onBack = {}, modifier = page.background(OttoTheme.colors.page))
 
     @Composable
-    private fun Logbook() = LogbookScreen(dailyDriver, Units.UsCustomary, onLog = {}, onOpen = {}, onBack = {}, modifier = page.background(OttoTheme.colors.page))
+    private fun Logbook() = LogbookScreen(dailyDriver, Units.UsCustomary, onLog = {}, onOpen = {}, onShare = {}, onBack = {}, modifier = page.background(OttoTheme.colors.page))
 
     @Composable
     private fun Entry() =
@@ -106,6 +106,9 @@ class LogbookShotsTest {
 
     @Composable
     private fun Intervals() = ServiceIntervalsScreen(dailyDriver, Units.UsCustomary, onSave = {}, onBack = {}, modifier = page.background(OttoTheme.colors.page))
+
+    @Composable
+    private fun Share() = ShareLogbookScreen(dailyDriver, Units.UsCustomary, onMakePdf = { PdfOutcome.Shared }, onBack = {}, modifier = page.background(OttoTheme.colors.page))
 
     private fun palette(dark: Boolean) = if (dark) OttoColors.Dark else OttoColors.Light
 
@@ -159,6 +162,14 @@ class LogbookShotsTest {
         assertShows(palette(dark).sunk)
     }
 
+    private fun share(dark: Boolean) = shot("share-logbook-${look(dark)}", dark) { Share() }.apply {
+        assertCorner(palette(dark).page)
+        assertShows(palette(dark).card)
+        assertShows(palette(dark).sunk)
+        assertShows(palette(dark).paper)
+        assertShows(palette(dark).paperRule)
+    }
+
     @Test @Config(qualifiers = "w360dp-h1100dp-xhdpi")
     fun maintenanceInLight() { maintenance(dark = false) }
 
@@ -200,4 +211,10 @@ class LogbookShotsTest {
 
     @Test @Config(qualifiers = "w360dp-h1100dp-xhdpi")
     fun intervalsInDark() { intervals(dark = true) }
+
+    @Test @Config(qualifiers = "w360dp-h1100dp-xhdpi")
+    fun shareInLight() { share(dark = false) }
+
+    @Test @Config(qualifiers = "w360dp-h1100dp-xhdpi")
+    fun shareInDark() { share(dark = true) }
 }
