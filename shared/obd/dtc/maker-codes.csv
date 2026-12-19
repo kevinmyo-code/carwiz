@@ -250,7 +250,7 @@ Bmw,P1770,CAN Torque Interface
 Bmw,P1780,CAN Torque Reduction
 Chrysler,P1031,HO2S Heater Current Monitor Control Circuit Sensors 1
 Chrysler,P1032,HO2S Heater Warm Up Control Circuit Sensors 1
-Chrysler,P1105,Secondary Vacuum Sensor Circuit / Open Or Shorted Condition Detected In The Baro Read Solenoid Control Circuit
+Chrysler,P1105,Secondary Vacuum Sensor Circuit; or Open Or Shorted Condition Detected In The Baro Read Solenoid Control Circuit
 Chrysler,P1106,MAP Sensor Circuit Intermittent High Voltage
 Chrysler,P1107,MAP Sensor Circuit Intermittent Low Voltage
 Chrysler,P1108,BARO To MAP Sensor Circuit Comparison Too High
@@ -303,12 +303,12 @@ Chrysler,P1188,EOT Sensor Circuit High Voltage
 Chrysler,P1189,Engine Oil Pressure Switch Circuit
 Chrysler,P1190,Engine Vacuum Leak
 Chrysler,P1191,Intake Air Duct Air Leak
-Chrysler,P1192,Inlet Air Temp Circuit Low / Inlet Air Temp. Circuit Low
-Chrysler,P1193,Inlet Air Temp Circuit High / Inlet Air Temp. Circuit High
+Chrysler,P1192,Inlet Air Temp. Circuit Low
+Chrysler,P1193,Inlet Air Temp. Circuit High
 Chrysler,P1194,Incorrect Or Irrational Performance Has Been Detected For The PWM
-Chrysler,P1195,O2 Sensor 1/1 Bank 1 Sensor 1 Slow During Catalyst Monitor / O2 Sensor 1/1 (Bank 1 Sensor 1) Slow During Catalyst Monitor
-Chrysler,P1196,O2 Sensor 2/1 Bank 2 Sensor 1 Slow During Catalyst Monitor / O2 Sensor 2/1 (Bank 2 Sensor 1) Slow During Catalyst Monitor
-Chrysler,P1197,O2 Sensor 1/2 Bank 1 Sensor 2 Slow During Catalyst Monitor / O2 Sensor 1/2 (Bank 1 Sensor 2) Slow During Catalyst Monitor
+Chrysler,P1195,O2 Sensor 1/1 (Bank 1 Sensor 1) Slow During Catalyst Monitor
+Chrysler,P1196,O2 Sensor 2/1 (Bank 2 Sensor 1) Slow During Catalyst Monitor
+Chrysler,P1197,O2 Sensor 1/2 (Bank 1 Sensor 2) Slow During Catalyst Monitor
 Chrysler,P1198,Radiator Temperature Sensor Voltage Too High
 Chrysler,P1199,Radiator Temperature Sensor Voltage Too Low
 Chrysler,P1200,Injector Control Circuit
@@ -332,7 +332,7 @@ Chrysler,P1231,Injector Circuit Cylinder 4 Intermittent
 Chrysler,P1234,Injector Circuit Cylinder 5 Intermittent
 Chrysler,P1237,Injector Circuit Cylinder 6 Intermittent
 Chrysler,P1240,Injector Circuit Cylinder 7 Intermittent
-Chrysler,P1243,Injector Circuit Cylinder 8 Intermittent / Open Or Shorted Condition Detected In The Turbocharger Surge Valve Solenoid Control
+Chrysler,P1243,Injector Circuit Cylinder 8 Intermittent; or Open Or Shorted Condition Detected In The Turbocharger Surge Valve Solenoid Control
 Chrysler,P1245,Intake Plenum Switchover Valve
 Chrysler,P1250,Early Fuel Evaporation Heater Circuit
 Chrysler,P1257,Supercharger System Overboost
@@ -347,15 +347,15 @@ Chrysler,P1275,Accelerator Pedal Position (APP) Sensor 1 Circuit
 Chrysler,P1276,Accelerator Pedal Position (APP) Sensor 1 Performance
 Chrysler,P1277,Accelerator Pedal Position Sensor 1 Circuit Low Voltage
 Chrysler,P1278,Accelerator Pedal Position Sensor 1 Circuit High Voltage
-Chrysler,P1280,Accelerator Pedal Position (APP) Sensor 2 Circuit / Open Or Shorted Condition Detected In The Fuel System Relay Control Circuit
-Chrysler,P1281,Accelerator Pedal Position (APP) Sensor 2 Performance / Engine Operating Temp Below Acceptable Range
-Chrysler,P1282,Accelerator Pedal Position Sensor 2 Circuit Low Voltage / Fuel Pump Relay Control Circuit Open Or Shorted
-Chrysler,P1283,Accelerator Pedal Position Sensor 2 Circuit High Voltage / Idle Select Signal Invalid
+Chrysler,P1280,Accelerator Pedal Position (APP) Sensor 2 Circuit; or Open Or Shorted Condition Detected In The Fuel System Relay Control Circuit
+Chrysler,P1281,Accelerator Pedal Position (APP) Sensor 2 Performance; or Engine Operating Temp Below Acceptable Range
+Chrysler,P1282,Accelerator Pedal Position Sensor 2 Circuit Low Voltage; or Fuel Pump Relay Control Circuit Open Or Shorted
+Chrysler,P1283,Accelerator Pedal Position Sensor 2 Circuit High Voltage; or Idle Select Signal Invalid
 Chrysler,P1284,Fuel Injection Pump Battery Voltage Out Of Range
-Chrysler,P1285,Accelerator Pedal Position (APP) Sensor 3 Circuit / Fuel Injection Pump Controller Always On
-Chrysler,P1286,Accelerator Pedal Position (APP) Sensor 3 Performance / Accelerator Pedal Position Sensor Supply Voltage Too High
-Chrysler,P1287,Accelerator Pedal Position Sensor 3 Circuit Low Voltage / Fuel Injection Pump Controller Supply Voltage Low
-Chrysler,P1288,Accelerator Pedal Position Sensor 3 Circuit High Voltage / Intake Manifold Short Runner Solenoid Circuit Open Or Shorted
+Chrysler,P1285,Accelerator Pedal Position (APP) Sensor 3 Circuit; or Fuel Injection Pump Controller Always On
+Chrysler,P1286,Accelerator Pedal Position (APP) Sensor 3 Performance; or Accelerator Pedal Position Sensor Supply Voltage Too High
+Chrysler,P1287,Accelerator Pedal Position Sensor 3 Circuit Low Voltage; or Fuel Injection Pump Controller Supply Voltage Low
+Chrysler,P1288,Accelerator Pedal Position Sensor 3 Circuit High Voltage; or Intake Manifold Short Runner Solenoid Circuit Open Or Shorted
 Chrysler,P1289,Manifold Tune Valve Solenoid Circuit Open Or Shorted
 Chrysler,P1290,CNG Fuel Pressure Too High
 Chrysler,P1291,No Temp Rise Seen From Fuel Heaters
@@ -366,7 +366,7 @@ Chrysler,P1295,Loss Of 5 Volts To TP Sensor
 Chrysler,P1296,Loss Of 5 Volts To MAP Sensor
 Chrysler,P1297,No Change In MAP From Start To Run
 Chrysler,P1298,Lean Operation At Wide Open Throttle
-Chrysler,P1299,Vacuum Leak Found (IAC Fully Seated) / Vacuum Leak Found IAC Fully Seated
+Chrysler,P1299,Vacuum Leak Found (IAC Fully Seated)
 Chrysler,P1300,Ignitor Circuit
 Chrysler,P1305,Ignition Coil 2 Primary Feedback Circuit
 Chrysler,P1310,Ignition Coil 3 Primary Feedback Circuit
@@ -408,19 +408,19 @@ Chrysler,P1376,Ignition Ground Circuit
 Chrysler,P1377,IC Module CAM Pulse To 4X Reference Pulse Comparison
 Chrysler,P1380,Misfire Detected Rough Road Data Not Available
 Chrysler,P1381,Misfire Detected No Communication with Brake Control Module
-Chrysler,P1388,Auto Shutdown (ASD) Relay Control Circuit Open Or Shorted / Auto Shutdown ASD Relay Control Circuit Open Or Shorted
-Chrysler,P1389,No Auto Shutdown (ASD) Relay Output Voltage At PCM / No Auto Shutdown ASD Relay Output Voltage At PCM
-Chrysler,P1390,"Wheel Speed Sensor 1, G-Sensor Circuit / Timing Belt Skipped One Tooth Or More"
-Chrysler,P1391,"Wheel Speed Sensor 1, G-Sensor Circuit Performance / Intermittent Loss of CMP Or CKP"
+Chrysler,P1388,Auto Shutdown (ASD) Relay Control Circuit Open Or Shorted
+Chrysler,P1389,No Auto Shutdown (ASD) Relay Output Voltage At PCM
+Chrysler,P1390,"Wheel Speed Sensor 1, G-Sensor Circuit; or Timing Belt Skipped One Tooth Or More"
+Chrysler,P1391,"Wheel Speed Sensor 1, G-Sensor Circuit Performance; or Intermittent Loss of CMP Or CKP"
 Chrysler,P1392,"Wheel Speed Sensor 1, G-Sensor Circuit Low Voltage"
 Chrysler,P1393,"Wheel Speed Sensor 1, G-Sensor Circuit High Voltage"
 Chrysler,P1394,"Wheel Speed Sensor 1, G-Sensor Circuit Intermittent"
 Chrysler,P1395,"Wheel Speed Sensor 2, G-Sensor Circuit"
 Chrysler,P1396,"Wheel Speed Sensor 2, G-Sensor Circuit Performance"
 Chrysler,P1397,"Wheel Speed Sensor 2, G-Sensor Circuit Low Voltage"
-Chrysler,P1398,"Wheel Speed Sensor 2, G-Sensor Circuit High Voltage / PCM Is Unable To Learn The Crankshaft Position Sensor's Signal"
-Chrysler,P1399,"Wheel Speed Sensor 2, G-Sensor Circuit Intermittent / Wait To Start Lamp Circuit Open Or Shorted"
-Chrysler,P1403,Exhaust Gas Recirculation System Valve 1 / Loss Of 5 Volts To EGR Sensor
+Chrysler,P1398,"Wheel Speed Sensor 2, G-Sensor Circuit High Voltage; or PCM Is Unable To Learn The Crankshaft Position Sensor's Signal"
+Chrysler,P1399,"Wheel Speed Sensor 2, G-Sensor Circuit Intermittent; or Wait To Start Lamp Circuit Open Or Shorted"
+Chrysler,P1403,Exhaust Gas Recirculation System Valve 1; or Loss Of 5 Volts To EGR Sensor
 Chrysler,P1404,Exhaust Gas Recirculation System Valve 2
 Chrysler,P1405,Exhaust Gas Recirculation System Valve 3
 Chrysler,P1406,EGR Valve Pintle Position Circuit
@@ -428,7 +428,7 @@ Chrysler,P1407,EGR Air Intrusion In Exhaust Supply To EGR Valve
 Chrysler,P1408,Intake Manifold Pressure Sensor Circuit
 Chrysler,P1409,EGR Vacuum System Leak
 Chrysler,P1410,Fuel Tank Pressure System
-Chrysler,P1415,Secondary Air Injection (AIR) System / Secondary Air Injection AIR System
+Chrysler,P1415,Secondary Air Injection (AIR) System
 Chrysler,P1416,AIR System Bank 1
 Chrysler,P1418,Secondary Air Injection System Relay A Control Circuit High
 Chrysler,P1420,Intake Air Low Pressure Switch Circuit Low Voltage
@@ -437,7 +437,7 @@ Chrysler,P1423,Intake Air High Pressure Switch Circuit High Voltage
 Chrysler,P1431,Fuel Level Sensor 2 Performance
 Chrysler,P1432,Fuel Level Sensor 2 Circuit Low Voltage
 Chrysler,P1433,Fuel Level Sensor 2 Circuit High Voltage
-Chrysler,P1441,Evaporative Emission (EVAP) System Flow During Non-Purge / Evaporative Emission EVAP System Flow During Non-Purge
+Chrysler,P1441,Evaporative Emission (EVAP) System Flow During Non-Purge
 Chrysler,P1442,EVAP Vacuum Switch High Voltage During Ignition On
 Chrysler,P1450,Barometric Pressure Sensor Circuit
 Chrysler,P1451,Barometric Pressure Sensor Performance
@@ -447,10 +447,10 @@ Chrysler,P1476,Too Little Secondary Air
 Chrysler,P1477,Too Much Secondary Air
 Chrysler,P1478,Battery Temp Sensor Voltage Out Of Limit
 Chrysler,P1479,Transmission Fan Relay Circuit Open Or Shorted
-Chrysler,P1480,Cooling Fan 1 Control Circuit High / PCV Solenoid Valve Open Or Shorted / Open Or Shorted Condition Detected In The Positive Crankcase Ventilation (PCV) / Open Or Shorted Condition Detected In The Positive Crankcase Ventilation (PCV
-Chrysler,P1481,EATX RPM Pulse Generator Signal For Misfire Detection / EATX RPM pulse generator signal for misfire detection
+Chrysler,P1480,Cooling Fan 1 Control Circuit High; or PCV Solenoid Valve Open Or Shorted; or Open Or Shorted Condition Detected In The Positive Crankcase Ventilation (PCV)
+Chrysler,P1481,EATX RPM Pulse Generator Signal For Misfire Detection
 Chrysler,P1482,Catalyst Temperature Sensor Circuit Shorted Low
-Chrysler,P1483,Engine Coolilng System Performance / Catalyst Temperature Sensor Circuit Shorted High
+Chrysler,P1483,Engine Coolilng System Performance; or Catalyst Temperature Sensor Circuit Shorted High
 Chrysler,P1484,Catalytic Converter Overheat Detected
 Chrysler,P1485,Air Injection Solenoid Circuit Open Or Shorted
 Chrysler,P1486,Evap Leak Monitor Pinched Hose
@@ -464,7 +464,7 @@ Chrysler,P1493,Battery Temperature Sensor Voltage Too Low
 Chrysler,P1494,Leak Detection Pump Switch Or Mechanical Fault
 Chrysler,P1495,Leak Detection Pump Solenoid Circuit Open Or Shorted
 Chrysler,P1496,5 Volt Supply Output Too Low
-Chrysler,P1498,High Speed Rad Fan Ground CTRL Rly Circuit / High speed Rad Fan Ground CTRL Rly Circuit
+Chrysler,P1498,High Speed Rad Fan Ground CTRL Rly Circuit
 Chrysler,P1499,Open Or Shorted Condition Detected In The Hydraulic Cooling Fan Solenoid Control
 Chrysler,P1500,Starter Signal Circuit
 Chrysler,P1501,Vehicle Speed Sensor Circuit Intermittent
@@ -548,10 +548,10 @@ Chrysler,P1595,Speed Control Solenoid Circuit Open Or Shorted
 Chrysler,P1596,Speed Control Switch Always High
 Chrysler,P1597,Speed Control Switch Always Low
 Chrysler,P1598,A/C Pressure Sensor Voltage Too High
-Chrysler,P1599,Engine Stall Or Near Stall Detected / A/C Pressure Sensor Voltage Too Low
+Chrysler,P1599,Engine Stall Or Near Stall Detected; or A/C Pressure Sensor Voltage Too Low
 Chrysler,P1602,PCM Not Programmed
 Chrysler,P1680,Clutch Released Switch Circuit Open Or Shorted
-Chrysler,P1681,No Instrument Panel Cluster CCD J1850 Messages Received / No Instrument Panel Cluster CCD/J1850 Messages Received
+Chrysler,P1681,No Instrument Panel Cluster CCD J1850 Messages Received
 Chrysler,P1682,Charging System Voltage Too Low
 Chrysler,P1683,Speed Control Power Relay Or Speed Control 12 Volt Driver Circuit Open Or Shorted
 Chrysler,P1684,Battery Disconnected Within Last 50 Starts
@@ -564,21 +564,21 @@ Chrysler,P1690,Fuel Injection Pump CKP Sensor Does Not Agree With ECM CKP Sensor
 Chrysler,P1691,Fuel Injection Pump Controller Calibration Failure
 Chrysler,P1693,DTC Detected In ECM Or PCM
 Chrysler,P1694,No CCD Messages Received From ECM
-Chrysler,P1695,No CCD J1850 Message From BCM / No CCD/J1850 Message From BCM
+Chrysler,P1695,No CCD J1850 Message From BCM
 Chrysler,P1696,PCM Failure EEPROM Write Denied
 Chrysler,P1697,PCM Failure SRI Mile Not Stored
 Chrysler,P1698,No CCD Messages Received From PCM
-Chrysler,P1699,No CCD J1850 Messages Received From The Climate Control Module (CCM) / No CCD/J1850 Messages Received From The Climate Control Module (CCM) / No CCD J1850 Messages Received From The Climate Control Module CCM
+Chrysler,P1699,No CCD J1850 Messages Received From The Climate Control Module (CCM)
 Chrysler,P1719,Skip Shift Solenoid Circuit Open Or Shorted
 Chrysler,P1740,TCC Or OD Solenoid Performance
-Chrysler,P1756,Governor Pressure Not Equal To Target At 15-20 PSI / Governor Pressure Not Equal To Target At 15 20 PSI
+Chrysler,P1756,Governor Pressure Not Equal To Target At 15-20 PSI
 Chrysler,P1757,Governor Pressure Above 3 PSI When Request Is 0 PSI
 Chrysler,P1762,Governor Pressure Sensor Offset Improper Voltage
 Chrysler,P1763,Governor Pressure Sensor Voltage Too High
 Chrysler,P1764,Governor Pressure Sensor Voltage Too Low
 Chrysler,P1765,Trans 12 Volt Supply Relay Control Circuit Open Or Shorted
-Chrysler,P1830,Open Or Shorted Condition Detected In The Clutch Pedal Switch Override Relay Control / Open Or Shorted Condition Detected In The Clutch Pedal Switch Over-Ride Relay Control
-Chrysler,P1899,Park Neutral Position Switch Stuck In Park Or In Gear / Park Neutral Position Switch Stuck In Park or In Gear
+Chrysler,P1830,Open Or Shorted Condition Detected In The Clutch Pedal Switch Over-Ride Relay Control
+Chrysler,P1899,Park Neutral Position Switch Stuck In Park Or In Gear
 Ford,P1000,OBD System Readiness Test Not Complete
 Ford,P1001,KOER Test Cannot Be Completed
 Ford,P1039,Vehicle Speed Signal Missing or Improper
@@ -589,18 +589,18 @@ Ford,P1105,Dual Alternator Upper Fault
 Ford,P1106,Dual Alternator Lower Fault Manifold Absolute Pressure (MAP) Sensor Circuit Intermittent High Voltage
 Ford,P1107,Dual Alternator Lower Circuit Malfunction Manifold Absolute Pressure (MAP) Sensor Circuit Intermittent Low Voltage
 Ford,P1108,Dual Alternator Battery Lamp Circuit Malfunction
-Ford,P1109,IAT - B Sensor Intermittent / IAT B Sensor Intermittent
+Ford,P1109,IAT - B Sensor Intermittent
 Ford,P1111,System Pass
 Ford,P1112,Intake Air Temperature Sensor Intermittent
-Ford,P1114,Engine Coolant Temperature (ECT) Sensor Circuit Intermittent Low Voltage IAT - B Circuit Low Input / Engine Coolant Temperature (ECT) Sensor Circuit Intermittent Low Voltage IAT B Circuit Low Input
-Ford,P1115,Engine Coolant Temperature (ECT) Sensor Circuit Intermittent High Voltage IAT - B Circuit High Input / Engine Coolant Temperature (ECT) Sensor Circuit Intermittent High Voltage IAT B Circuit High Input
+Ford,P1114,Engine Coolant Temperature (ECT) Sensor Circuit Intermittent Low Voltage IAT - B Circuit Low Input
+Ford,P1115,Engine Coolant Temperature (ECT) Sensor Circuit Intermittent High Voltage IAT - B Circuit High Input
 Ford,P1116,Engine Coolant Temperature Sensor is Out of Self-Test Range
 Ford,P1117,Engine Coolant Temperature Sensor Intermittent
 Ford,P1118,Manifold Absolute Temperature Circuit Low Input
 Ford,P1119,Manifold Absolute Temperature Circuit High Input
 Ford,P1120,Throttle Position Sensor Out of Range
 Ford,P1121,Throttle Position Sensor Inconsistent with Mass Air Flow Sensor
-Ford,P1122,Throttle Position (TP) Sensor Circuit Intermittent Low Voltage / Throttle Position TP Sensor Circuit Intermittent Low Voltage
+Ford,P1122,Throttle Position (TP) Sensor Circuit Intermittent Low Voltage
 Ford,P1123,Throttle Position Sensor In Range But Higher Than Expected
 Ford,P1124,Throttle Position Sensor Out of Self-Test Range
 Ford,P1125,Throttle Position Sensor Intermittent
@@ -700,23 +700,23 @@ Ford,P1256,Pedal Correlation PDS1 and HPDS
 Ford,P1257,Pedal Correlation PDS2 and HPDS
 Ford,P1258,Pedal Correlation PDS1 and PDS2
 Ford,P1260,Theft Detected Engine Disabled
-Ford,P1261,Cylinder #1 High To Low Side Short / Cylinder 1 High To Low Side Short
-Ford,P1262,Cylinder #2 High To Low Side Short / Cylinder 2 High To Low Side Short
-Ford,P1263,Cylinder #3 High To Low Side Short / Cylinder 3 High To Low Side Short
-Ford,P1264,Cylinder #4 High To Low Side Short / Cylinder 4 High To Low Side Short
-Ford,P1265,Cylinder #5 High To Low Side Short / Cylinder 5 High To Low Side Short
-Ford,P1266,Cylinder #6 High To Low Side Short / Cylinder 6 High To Low Side Short
-Ford,P1267,Cylinder #7 High To Low Side Short / Cylinder 7 High To Low Side Short
-Ford,P1268,Cylinder #8 High To Low Side Short / Cylinder 8 High To Low Side Short
-Ford,P1270,Engine RPM or Vehicle Speed Limiter Reached / Engine RPM Or Speed Limiter Reached
-Ford,P1271,Cylinder #1 High To Low Side Open / Cylinder 1 High To Low Side Open
-Ford,P1272,Cylinder #2 High To Low Side Open / Cylinder 2 High To Low Side Open
-Ford,P1273,Cylinder #3 High To Low Side Open / Cylinder 3 High To Low Side Open
-Ford,P1274,Cylinder #4 High To Low Side Open / Cylinder 4 High To Low Side Open
-Ford,P1275,Cylinder #5 High To Low Side Open / Cylinder 5 High To Low Side Open
-Ford,P1276,Cylinder #6 High To Low Side Open / Cylinder 6 High To Low Side Open
-Ford,P1277,Cylinder #7 High To Low Side Open / Cylinder 7 High To Low Side Open
-Ford,P1278,Cylinder #8 High To Low Side Open / Cylinder 8 High To Low Side Open
+Ford,P1261,Cylinder #1 High To Low Side Short
+Ford,P1262,Cylinder #2 High To Low Side Short
+Ford,P1263,Cylinder #3 High To Low Side Short
+Ford,P1264,Cylinder #4 High To Low Side Short
+Ford,P1265,Cylinder #5 High To Low Side Short
+Ford,P1266,Cylinder #6 High To Low Side Short
+Ford,P1267,Cylinder #7 High To Low Side Short
+Ford,P1268,Cylinder #8 High To Low Side Short
+Ford,P1270,Engine RPM or Vehicle Speed Limiter Reached
+Ford,P1271,Cylinder #1 High To Low Side Open
+Ford,P1272,Cylinder #2 High To Low Side Open
+Ford,P1273,Cylinder #3 High To Low Side Open
+Ford,P1274,Cylinder #4 High To Low Side Open
+Ford,P1275,Cylinder #5 High To Low Side Open
+Ford,P1276,Cylinder #6 High To Low Side Open
+Ford,P1277,Cylinder #7 High To Low Side Open
+Ford,P1278,Cylinder #8 High To Low Side Open
 Ford,P1280,Injection Control Pressure Out Of Range Low
 Ford,P1281,Injection Control Pressure Out Of Range High
 Ford,P1282,Excessive Injection Control Pressure
@@ -760,7 +760,7 @@ Ford,P1357,Ignition Diagnostic Monitor Pulsewidth Not Defined
 Ford,P1358,Ignition Diagnostic Monitor Signal Out of Self-Test Range
 Ford,P1359,Spark Output Circuit Fault
 Ford,P1360,Ignition Coil A Secondary Circuit Malfunction
-Ford,P1361,Ignition Control (IC) Circuit Low Voltage / Ignition Control IC Circuit Low Voltage
+Ford,P1361,Ignition Control (IC) Circuit Low Voltage
 Ford,P1362,Ignition Coil C Secondary Circuit Malfunction
 Ford,P1363,Ignition Coil D Secondary Circuit Malfunction
 Ford,P1364,Ignition Coil Primary Circuit Fault
@@ -786,14 +786,14 @@ Ford,P1400,Differential Pressure Feedback Electronic Sensor Circuit Low Voltage
 Ford,P1401,Differential Pressure Feedback Electronic Sensor Circuit High Voltage
 Ford,P1402,EGR Metering Orifice Restricted
 Ford,P1403,Differential Pressure Feedback Electronic Sensor Hoses Reversed
-Ford,P1404,IAT - B Circuit Malfunction Exhaust Gas Recirculation Closed Position Performance / IAT B Circuit Malfunction Exhaust Gas Recirculation Closed Position Performance
+Ford,P1404,IAT - B Circuit Malfunction Exhaust Gas Recirculation Closed Position Performance
 Ford,P1405,Differential Pressure Feedback Electronic Sensor Circuit Upstream Hose
 Ford,P1406,Differential Pressure Feedback Electronic Sensor Circuit Downstream Hose
 Ford,P1407,EGR No Flow Detected
 Ford,P1408,EGR Flow Out of Self-Test Range
-Ford,P1409,EGR Vacuum Regulator Circuit Malfunction / Electronic Vacuum Regulator Control Circuit Fault
+Ford,P1409,EGR Vacuum Regulator Circuit Malfunction; or Electronic Vacuum Regulator Control Circuit Fault
 Ford,P1410,EGR Barometric Pressure Sensor VREF Voltage
-Ford,P1411,Secondary Air is Not Being Diverted / Secondary Air is Not being Diverted / Secondary Air is Not being diverted
+Ford,P1411,Secondary Air is Not Being Diverted
 Ford,P1413,Secondary Air Injection System Monitor Circuit Low Voltage
 Ford,P1414,Secondary Air Injection System Monitor Circuit High Voltage
 Ford,P1431,Misfire Monitor Disabled Unable to Learn Trigger Wheel Profile
@@ -835,8 +835,8 @@ Ford,P1513,Intake Manifold Runner Control Stuck Closed
 Ford,P1516,Intake Manifold Runner Control Input Error
 Ford,P1517,Intake Manifold Runner Control Input Error
 Ford,P1518,Intake Manifold Runner Control Fault Stuck Open
-Ford,P1519,Intake Manifold Runner Control Stuck Open / Intake Manifold Runner Control Fault Stuck Closed
-Ford,P1520,Intake Manifold Runner Control Circuit Fault / Intake Manifold Runner Control Fault
+Ford,P1519,Intake Manifold Runner Control Fault Stuck Closed
+Ford,P1520,Intake Manifold Runner Control Circuit Fault
 Ford,P1530,Open or Short to A/C Compressor Clutch Circuit
 Ford,P1531,Invalid Test Accelerator Pedal Movement
 Ford,P1532,IMCC Circuit Malfunction Bank B
@@ -895,16 +895,16 @@ Ford,P1667,CI Circuit Malfunction
 Ford,P1668,PCM IDM Communications Error
 Ford,P1670,Electronic Feedback Signal Not Detected
 Ford,P1690,Wastegate Solenoid Circuit Malfunction
-Ford,P1700,Transmission system problems / Transmission System Problems
+Ford,P1700,Transmission system problems
 Ford,P1701,Reverse Engagement Error
-Ford,P1702,Transmission system problems / Transmission System Problems
+Ford,P1702,Transmission system problems
 Ford,P1703,Brake On Off Switch Out of Self-Test Range
-Ford,P1704,Transmission system problems / Transmission System Problems
+Ford,P1704,Transmission system problems
 Ford,P1705,Manual Lever Position Sensor Out of Self-Test Range
 Ford,P1706,High Vehicle Speed Observed in Park
 Ford,P1707,Transfer Case Neutral Indicator Hard Fault Present
 Ford,P1709,Park or Neutral Position Switch Out of Self-Test Range
-Ford,P1710,Transmission system problems / Transmission System Problems
+Ford,P1710,Transmission system problems
 Ford,P1711,Transmission Fluid Temperature Sensor Out of Self-Test Range
 Ford,P1712,Trans Torque Reduction Request Signal Malfunction
 Ford,P1713,TFT Sensor In Range Failure Low Value
@@ -916,7 +916,7 @@ Ford,P1718,TFT Sensor In Range Failure High
 Ford,P1720,Vehicle Speed Meter Circuit Malfunction
 Ford,P1721,Gear 1 Incorrect Ratio
 Ford,P1722,Gear 2 Incorrect Ratio
-Ford,P1723,Gear 3 Incorrect Ratio / Gear 3 incorrect Ratio
+Ford,P1723,Gear 3 Incorrect Ratio
 Ford,P1724,Gear 4 Incorrect Ratio
 Ford,P1725,Insufficient Engine Speed Increase During Self Test
 Ford,P1726,Insufficient Engine Speed Decrease During Self Test
@@ -926,12 +926,12 @@ Ford,P1729,4x4 Low Switch Error
 Ford,P1731,1-2 Shift Malfunction
 Ford,P1732,2-3 Shift Malfunction
 Ford,P1733,3-4 Shift Malfunction
-Ford,P1740,Transmission system problems / Transmission System Problems
+Ford,P1740,Transmission system problems
 Ford,P1741,Torque Converter Clutch Control Error
 Ford,P1742,Torque Converter Clutch Solenoid Faulty
 Ford,P1743,Torque Converter Clutch Solenoid Faulty
 Ford,P1744,Torque Converter Clutch System Stuck in Off Position
-Ford,P1745,Transmission system problems / Transmission System Problems
+Ford,P1745,Transmission system problems
 Ford,P1746,Electronic Pressure Control Solenoid A Open Circuit
 Ford,P1747,Electronic Pressure Control Solenoid A Short Circuit
 Ford,P1748,EPC Malfunction
@@ -939,7 +939,7 @@ Ford,P1749,Electronic Pressure Control Solenoid Failed Low
 Ford,P1751,Shift Solenoid A Performance
 Ford,P1754,Coast Clutch Solenoid Circuit Malfunction
 Ford,P1756,Shift Solenoid B Performance
-Ford,P1760,Transmission system problems / Transmission System Problems
+Ford,P1760,Transmission system problems
 Ford,P1761,Shift Solenoid C Performance
 Ford,P1762,Overdrive Band Failed Off
 Ford,P1766,Shift Solenoid D Performance
@@ -987,8 +987,8 @@ Ford,P1882,Engine Coolant Level Switch Circuit Short to Ground
 Ford,P1883,Engine Coolant Level Switch Circuit Failure GEM
 Ford,P1884,Engine Coolant Level Lamp Circuit Short to Ground
 Ford,P1891,Transmission Transfer Case Contact Plate Ground Return Open Circuit
-Ford,P1900,Output Shaft Speed (OSS) Circuit Intermittent Malfunction / Output Shaft Speed OSS Circuit Intermittent Malfunction
-Ford,P1901,Turbine Shaft Speed (TSS) Circuit Intermittent Malfunction / Turbine Shaft Speed TSS Circuit Intermittent Malfunction
+Ford,P1900,Output Shaft Speed (OSS) Circuit Intermittent Malfunction
+Ford,P1901,Turbine Shaft Speed (TSS) Circuit Intermittent Malfunction
 Ford,P1902,Kickdown Solenoid Relay Control Circuit
 Ford,P1903,Kickdown Solenoid Circuit Low Voltage
 Ford,P1904,Kickdown Solenoid Circuit High Voltage
@@ -1013,27 +1013,27 @@ Geo,P1600,PCM Battery Circuit Fault
 Geo,P1656,Intake CMP Actuator Solenoid Control Circuit
 Gm,P1031,HO2S Heater Current Monitor Control Circuit Sensors 1
 Gm,P1032,HO2S Heater Warm Up Control Circuit Sensors 1
-Gm,P1105,Secondary Vacuum Sensor Circuit / Open Or Shorted Condition Detected In The Baro Read Solenoid Control Circuit
+Gm,P1105,Secondary Vacuum Sensor Circuit; or Open Or Shorted Condition Detected In The Baro Read Solenoid Control Circuit
 Gm,P1106,MAP Sensor Circuit Intermittent High Voltage
 Gm,P1107,MAP Sensor Circuit Intermittent Low Voltage
 Gm,P1108,BARO To MAP Sensor Circuit Comparison Too High
 Gm,P1109,Secondary Port Throttle System
-Gm,P1111,Intake Air Temperature (IAT) Sensor Circuit Intermittent High Voltage / Intake Air Temperature IAT Sensor Circuit Intermittent High Voltage
-Gm,P1112,Intake Air Temperature (IAT) Sensor Circuit Intermittent Low Voltage / Intake Air Temperature IAT Sensor Circuit Intermittent Low Voltage
+Gm,P1111,Intake Air Temperature (IAT) Sensor Circuit Intermittent High Voltage
+Gm,P1112,Intake Air Temperature (IAT) Sensor Circuit Intermittent Low Voltage
 Gm,P1113,Intake Resonance Switchover Valve Circuit
-Gm,P1114,Engine Coolant Temperature (ECT) Sensor Circuit Intermittent Low Voltage / Engine Coolant Temperature ECT Sensor Circuit Intermittent Low Voltage IAT B Circuit Low Input / Engine Coolant Temperature ECT Sensor Circuit Intermittent Low Voltage
-Gm,P1115,Engine Coolant Temperature (ECT) Sensor Circuit Intermittent High Voltage / Engine Coolant Temperature ECT Sensor Circuit Intermittent High Voltage IAT B Circuit High Input / Engine Coolant Temperature ECT Sensor Circuit Intermittent High Voltage
+Gm,P1114,Engine Coolant Temperature ECT Sensor Circuit Intermittent Low Voltage IAT B Circuit Low Input
+Gm,P1115,Engine Coolant Temperature ECT Sensor Circuit Intermittent High Voltage IAT B Circuit High Input
 Gm,P1116,ECT Signal Unstable Or Intermittent
-Gm,P1117,Engine Coolant Temp Signal Out Of Range Low / Engine Coolant Temp Signal Out-Of-Range Low
-Gm,P1118,Engine Coolant Temp Signal Out Of Range High / Engine Coolant Temp Signal Out-Of Range High
-Gm,P1119,ECT Signal Out Of Range With TFT Sensor / ECT Signal Out Of Rage With TFT Sensor
-Gm,P1120,Throttle Position (TP) Sensor 1 Circuit / Throttle Position TP Sensor 1 Circuit
+Gm,P1117,Engine Coolant Temp Signal Out Of Range Low
+Gm,P1118,Engine Coolant Temp Signal Out Of Range High
+Gm,P1119,ECT Signal Out Of Range With TFT Sensor
+Gm,P1120,Throttle Position (TP) Sensor 1 Circuit
 Gm,P1121,TP Sensor Circuit Intermittent High Voltage
 Gm,P1122,TP Sensor Circuit Intermittent Low Voltage
-Gm,P1125,Accelerator Pedal Position (APP) System / Accelerator Pedal Position APP System
+Gm,P1125,Accelerator Pedal Position (APP) System
 Gm,P1130,HO2S Circuit Low Variance Bank 1 Sensor 1
 Gm,P1131,HO2S Circuit Low Variance Bank 1 Sensor 2
-Gm,P1132,H02S Circuit Low Variance Bank 2 Sensor 1 / HO2S Circuit Low Variance Bank 2 Sensor 1
+Gm,P1132,H02S Circuit Low Variance Bank 2 Sensor 1
 Gm,P1133,HO2S Insufficient Switching
 Gm,P1134,HO2S Transition Time Ratio
 Gm,P1135,HO2S Lean Average Bank 1 Sensor 1
@@ -1075,9 +1075,9 @@ Gm,P1197,O2 Sensor 1/2 (Bank 1 Sensor 2) Slow During Catalyst Monitor
 Gm,P1198,Radiator Temperature Sensor Voltage Too High
 Gm,P1199,Radiator Temperature Sensor Voltage Too Low
 Gm,P1200,Injector Control Circuit
-Gm,P1201,Alternative Fuel Gas Mass Sensor Circuit Range Performance / (Alternative Fuel) Gas Mass Sensor Circuit Range/Performance
-Gm,P1202,Alternative Fuel Gas Mass Sensor Circuit Low Frequency / (Alternative Fuel) Gas Mass Sensor Circuit Low Frequency / (AlternativeFuel) Gas Mass Sensor Circuit Low Frequency
-Gm,P1203,Alternative Fuel Gas Mass Sensor Circuit High Frequency / (Alternative Fuel) Gas Mass Sensor Circuit High Frequency
+Gm,P1201,(Alternative Fuel) Gas Mass Sensor Circuit Range/Performance
+Gm,P1202,(Alternative Fuel) Gas Mass Sensor Circuit Low Frequency
+Gm,P1203,(Alternative Fuel) Gas Mass Sensor Circuit High Frequency
 Gm,P1211,Mass Air Flow Circuit Intermittent High
 Gm,P1212,Mass Air Flow Circuit Intermittent Low
 Gm,P1214,Injection Pump Timing Offset
@@ -1085,40 +1085,40 @@ Gm,P1215,Ground Fault Detection Indicated
 Gm,P1216,Fuel Solenoid Response Time Too Short
 Gm,P1217,Fuel Solenoid Response Time Too Long
 Gm,P1218,Injection Pump Calibration Circuit
-Gm,P1219,Throttle Position Sensor Reference Voltage / Throttle Position Sensor Refernce Voltage
-Gm,P1220,Throttle Position (TP) Sensor 2 Circuit / Throttle Position TP Sensor 2 Circuit
-Gm,P1221,Throttle Position (TP) Sensor 1 2 Correlation / Throttle Position (TP) Sensor 1-2 Correlation / Throttle Position (TP) Sensor 1- 2 Correlation / Throttle Position TP Sensor 1-2 Correlation
+Gm,P1219,Throttle Position Sensor Reference Voltage
+Gm,P1220,Throttle Position (TP) Sensor 2 Circuit
+Gm,P1221,Throttle Position (TP) Sensor 1- 2 Correlation
 Gm,P1222,Injector Control Circuit Intermittent
 Gm,P1225,Injector Circuit Cylinder 2 Intermittent
 Gm,P1228,Injector Circuit Cylinder 3 Intermittent
 Gm,P1231,Injector Circuit Cylinder 4 Intermittent
 Gm,P1234,Injector Circuit Cylinder 5 Intermittent
 Gm,P1237,Injector Circuit Cylinder 6 Intermittent
-Gm,P1240,Injector Circuit Cylinder 7 Intermittent / Injector Circuit Cyllinder 7 Intermittent
-Gm,P1243,Injector Circuit Cylinder 8 Intermittent / Open Or Shorted Condition Detected In The Turbocharger Surge Valve Solenoid Control
+Gm,P1240,Injector Circuit Cyllinder 7 Intermittent
+Gm,P1243,Injector Circuit Cylinder 8 Intermittent; or Open Or Shorted Condition Detected In The Turbocharger Surge Valve Solenoid Control
 Gm,P1245,Intake Plenum Switchover Valve
 Gm,P1250,Early Fuel Evaporation Heater Circuit
 Gm,P1257,Supercharger System Overboost
 Gm,P1258,Engine Coolant Overtemperature Protection Mode Active
-Gm,P1260,"Last Test Failed SCC Or Theft Detected Vehicle Immobilized / Last Test Failed SCC Or Theft Detected, Vehicle Immobilized"
+Gm,P1260,"Last Test Failed SCC Or Theft Detected, Vehicle Immobilized"
 Gm,P1270,Accelerator Pedal Position Sensor A/D Converter Error
-Gm,P1271,APP Sensor 1 2 Performance / APP Sensor 1-2 Performance
+Gm,P1271,APP Sensor 1 2 Performance
 Gm,P1272,Accelerator Pedal Position Sensor 2
 Gm,P1273,Accelerator Pedal Position Sensor 1
 Gm,P1274,Injectors Wired Incorrectly
-Gm,P1275,Accelerator Pedal Position (APP) Sensor 1 Circuit / Accelerator Pedal Position APP Sensor 1 Circuit
-Gm,P1276,Accelerator Pedal Position (APP) Sensor 1 Performance / Accelerator Pedal Position APP Sensor 1 Performance
+Gm,P1275,Accelerator Pedal Position (APP) Sensor 1 Circuit
+Gm,P1276,Accelerator Pedal Position (APP) Sensor 1 Performance
 Gm,P1277,Accelerator Pedal Position Sensor 1 Circuit Low Voltage
 Gm,P1278,Accelerator Pedal Position Sensor 1 Circuit High Voltage
-Gm,P1280,Accelerator Pedal Position (APP) Sensor 2 Circuit / Accelerator Pedal Position APP Sensor 2 Circuit / Open Or Shorted Condition Detected In The Fuel System Relay Control Circuit
-Gm,P1281,Accelerator Pedal Position (APP) Sensor 2 Performance / Accelerator Pedal Position APP Sensor 2 Performance / Engine Operating Temp Below Acceptable Range
-Gm,P1282,Accelerator Pedal Position Sensor 2 Circuit Low Voltage / Fuel Pump Relay Control Circuit Open Or Shorted
-Gm,P1283,Accelerator Pedal Position Sensor 2 Circuit High Voltage / Idle Select Signal Invalid
+Gm,P1280,Accelerator Pedal Position (APP) Sensor 2 Circuit; or Open Or Shorted Condition Detected In The Fuel System Relay Control Circuit
+Gm,P1281,Accelerator Pedal Position (APP) Sensor 2 Performance; or Engine Operating Temp Below Acceptable Range
+Gm,P1282,Accelerator Pedal Position Sensor 2 Circuit Low Voltage; or Fuel Pump Relay Control Circuit Open Or Shorted
+Gm,P1283,Accelerator Pedal Position Sensor 2 Circuit High Voltage; or Idle Select Signal Invalid
 Gm,P1284,Fuel Injection Pump Battery Voltage Out Of Range
-Gm,P1285,Accelerator Pedal Position (APP) Sensor 3 Circuit / Accelerator Pedal Position APP Sensor 3 Circuit / Fuel Injection Pump Controller Always On
-Gm,P1286,Accelerator Pedal Position (APP) Sensor 3 Performance / Accelerator Pedal Position APP Sensor 3 Performance / Accelerator Pedal Position Sensor Supply Voltage Too High
-Gm,P1287,Accelerator Pedal Position Sensor 3 Circuit Low Voltage / Fuel Injection Pump Controller Supply Voltage Low
-Gm,P1288,Accelerator Pedal Position Sensor 3 Circuit High Voltage / Intake Manifold Short Runner Solenoid Circuit Open Or Shorted
+Gm,P1285,Accelerator Pedal Position (APP) Sensor 3 Circuit; or Fuel Injection Pump Controller Always On
+Gm,P1286,Accelerator Pedal Position (APP) Sensor 3 Performance; or Accelerator Pedal Position Sensor Supply Voltage Too High
+Gm,P1287,Accelerator Pedal Position Sensor 3 Circuit Low Voltage; or Fuel Injection Pump Controller Supply Voltage Low
+Gm,P1288,Accelerator Pedal Position Sensor 3 Circuit High Voltage; or Intake Manifold Short Runner Solenoid Circuit Open Or Shorted
 Gm,P1289,Manifold Tune Valve Solenoid Circuit Open Or Shorted
 Gm,P1290,CNG Fuel Pressure Too High
 Gm,P1291,No Temp Rise Seen From Fuel Heaters
@@ -1134,24 +1134,24 @@ Gm,P1300,Ignitor Circuit
 Gm,P1305,Ignition Coil 2 Primary Feedback Circuit
 Gm,P1310,Ignition Coil 3 Primary Feedback Circuit
 Gm,P1315,Ignition Coil 4 Primary Feedback Circuit
-Gm,P1320,"IC Module 4X Ref Circuit Intermittent No Pulses / IC Module 4X Ref Circuit Intermittent, No Pulses"
+Gm,P1320,"IC Module 4X Ref Circuit Intermittent, No Pulses"
 Gm,P1321,Electronic Ignition System Fault Line
 Gm,P1322,EI System Or Ignition Control Missing
 Gm,P1323,24X Reference Circuit Low Frequency
 Gm,P1324,Crank RPM Too Low
 Gm,P1335,CKP Circuit
-Gm,P1336,Crankshaft Position (CKP) System Variation Not Learned / Crankshaft Position CKP System Variation Not Learned
-Gm,P1345,CKP/CMP Correlation / CKP CMP Correlation
-Gm,P1346,Intake Camshaft Position (CMP) Sensor System Performance / Intake Camshaft Position CMP Sensor System Performance
-Gm,P1350,Ignition Control System / Ignition Contol System
+Gm,P1336,Crankshaft Position (CKP) System Variation Not Learned
+Gm,P1345,CKP/CMP Correlation
+Gm,P1346,Intake Camshaft Position (CMP) Sensor System Performance
+Gm,P1350,Ignition Control System
 Gm,P1351,IC Circuit High Voltage
-Gm,P1352,IC Output High Pulse Detected When Grounded Cyl 2 / IC Output High/Pulse Detected When Grounded Cyl.2 / IC Output High Pulse Detected When Grounded Cyl.2
-Gm,P1353,IC Output High Pulse Detected When Grounded Cyl 3 / IC Output High/Pulse Detected When Grounded Cyl.3 / IC Output High Pulse Detected When Grounded Cyl.3
-Gm,P1354,IC Output High Pulse Detected When Grounded Cyl 4 / IC Output High/Pulse Detected When Grounded Cyl.4 / IC Output High Pulse Detected When Grounded Cyl.4
-Gm,P1355,IC Output High Pulse Detected When Grounded Cyl 5 / IC Output High/Pulse Detected When Grounded Cyl.5 / IC Output High Pulse Detected When Grounded Cyl.5
-Gm,P1356,IC Output High Pulse Detected When Grounded Cyl 6 / IC Output High/Pulse Detected When Grounded Cyl.6 / IC Output High Pulse Detected When Grounded Cyl.6
-Gm,P1357,IC Output High Pulse Detected When Grounded Cyl 7 / IC Output High/Pulse Detected When Grounded Cyl.7 / IC Output High Pulse Detected When Grounded Cyl.7
-Gm,P1358,IC Output High Pulse Detected When Grounded Cyl 8 / IC Output High/Pulse Detected When Grounded Cyl.8 / IC Output High Pulse Detected When Grounded Cyl.8
+Gm,P1352,IC Output High Pulse Detected When Grounded Cyl 2
+Gm,P1353,IC Output High Pulse Detected When Grounded Cyl 3
+Gm,P1354,IC Output High Pulse Detected When Grounded Cyl 4
+Gm,P1355,IC Output High Pulse Detected When Grounded Cyl 5
+Gm,P1356,IC Output High Pulse Detected When Grounded Cyl 6
+Gm,P1357,IC Output High Pulse Detected When Grounded Cyl 7
+Gm,P1358,IC Output High Pulse Detected When Grounded Cyl 8
 Gm,P1359,Ignition Control Circuit Group A
 Gm,P1360,Ignition Control Circuit Group B
 Gm,P1361,IC Circuit Low Voltage
@@ -1159,10 +1159,10 @@ Gm,P1362,IC Cylinder 2 Not Toggling After Enable
 Gm,P1363,IC Cylinder 3 Not Toggling After Enable
 Gm,P1364,IC Cylinder 4 Not Toggling After Enable
 Gm,P1365,IC Cylinder 5 Not Toggling After Enable
-Gm,P1366,IC Cylinder 6 Not Toggling After Enable / IC Cylinder 6 Not Toggling AFter Enable
+Gm,P1366,IC Cylinder 6 Not Toggling After Enable
 Gm,P1367,IC Cylinder 7 Not Toggling After Enable
 Gm,P1368,IC Cylinder 8 Not Toggling After Enable
-Gm,P1370,"IC Module 4X Reference Circuit Too Many Pulses / IC Module 4X Reference Circuit, Too Many Pulses"
+Gm,P1370,"IC Module 4X Reference Circuit, Too Many Pulses"
 Gm,P1371,DI Low Resolution Circuit
 Gm,P1372,Crankshaft Position Sensor Circuit Performance
 Gm,P1374,3X Reference Circuit
@@ -1173,17 +1173,17 @@ Gm,P1380,Misfire Detected Rough Road Data Not Available
 Gm,P1381,Misfire Detected No Communication with Brake Control Module
 Gm,P1388,Auto Shutdown ASD Relay Control Circuit Open Or Shorted
 Gm,P1389,No Auto Shutdown ASD Relay Output Voltage At PCM
-Gm,P1390,"Wheel Speed Sensor 1 G-Sensor Circuit / Wheel Speed Sensor 1, G-Sensor Circuit / Timing Belt Skipped One Tooth Or More"
-Gm,P1391,"Wheel Speed Sensor 1 G-Sensor Circuit Performance / Wheel Speed Sensor 1, G-Sensor Circuit Performance / Intermittent Loss of CMP Or CKP"
-Gm,P1392,"Wheel Speed Sensor 1 G-Sensor Circuit Low Voltage / Wheel Speed Sensor 1, G-Sensor Circuit Low Voltage"
-Gm,P1393,"Wheel Speed Sensor 1 G-Sensor Circuit High Voltage / Wheel Speed Sensor 1, G-Sensor Circuit High Voltage"
-Gm,P1394,"Wheel Speed Sensor 1 G-Sensor Circuit Intermittent / Wheel Speed Sensor 1, G-Sensor Circuit Intermittent"
-Gm,P1395,"Wheel Speed Sensor 2 G-Sensor Circuit / Wheel Speed Sensor 2, G-Sensor Circuit"
-Gm,P1396,"Wheel Speed Sensor 2 G-Sensor Circuit Performance / Wheel Speed Sensor 2, G-Sensor Circuit Performance"
-Gm,P1397,"Wheel Speed Sensor 2 G-Sensor Circuit Low Voltage / Wheel Speed Sensor 2, G-Sensor Circuit Low Voltage"
-Gm,P1398,"Wheel Speed Sensor 2 G-Sensor Circuit High Voltage / Wheel Speed Sensor 2, G-Sensor Circuit High Voltage / PCM Is Unable To Learn The Crankshaft Position Sensor's Signal"
-Gm,P1399,"Wheel Speed Sensor 2 G-Sensor Circuit Intermittent / Wheel Speed Sensor 2, G-Sensor Circuit Intermittent / Wait To Start Lamp Circuit Open Or Shorted"
-Gm,P1403,Exhaust Gas Recirculation System Valve 1 / Loss Of 5 Volts To EGR Sensor
+Gm,P1390,"Wheel Speed Sensor 1, G-Sensor Circuit; or Timing Belt Skipped One Tooth Or More"
+Gm,P1391,"Wheel Speed Sensor 1, G-Sensor Circuit Performance; or Intermittent Loss of CMP Or CKP"
+Gm,P1392,"Wheel Speed Sensor 1, G-Sensor Circuit Low Voltage"
+Gm,P1393,"Wheel Speed Sensor 1, G-Sensor Circuit High Voltage"
+Gm,P1394,"Wheel Speed Sensor 1, G-Sensor Circuit Intermittent"
+Gm,P1395,"Wheel Speed Sensor 2, G-Sensor Circuit"
+Gm,P1396,"Wheel Speed Sensor 2, G-Sensor Circuit Performance"
+Gm,P1397,"Wheel Speed Sensor 2, G-Sensor Circuit Low Voltage"
+Gm,P1398,"Wheel Speed Sensor 2, G-Sensor Circuit High Voltage; or PCM Is Unable To Learn The Crankshaft Position Sensor's Signal"
+Gm,P1399,"Wheel Speed Sensor 2, G-Sensor Circuit Intermittent; or Wait To Start Lamp Circuit Open Or Shorted"
+Gm,P1403,Exhaust Gas Recirculation System Valve 1; or Loss Of 5 Volts To EGR Sensor
 Gm,P1404,Exhaust Gas Recirculation System Valve 2
 Gm,P1405,Exhaust Gas Recirculation System Valve 3
 Gm,P1406,EGR Valve Pintle Position Circuit
@@ -1191,7 +1191,7 @@ Gm,P1407,EGR Air Intrusion In Exhaust Supply To EGR Valve
 Gm,P1408,Intake Manifold Pressure Sensor Circuit
 Gm,P1409,EGR Vacuum System Leak
 Gm,P1410,Fuel Tank Pressure System
-Gm,P1415,Secondary Air Injection (AIR) System / Secondary Air Injection AIR System
+Gm,P1415,Secondary Air Injection (AIR) System
 Gm,P1416,AIR System Bank 1
 Gm,P1418,Secondary Air Injection System Relay A Control Circuit High
 Gm,P1420,Intake Air Low Pressure Switch Circuit Low Voltage
@@ -1200,15 +1200,15 @@ Gm,P1423,Intake Air High Pressure Switch Circuit High Voltage
 Gm,P1431,Fuel Level Sensor 2 Performance
 Gm,P1432,Fuel Level Sensor 2 Circuit Low Voltage
 Gm,P1433,Fuel Level Sensor 2 Circuit High Voltage
-Gm,P1441,Evaporative Emission (EVAP) System Flow During Non-Purge / Evaporative Emission EVAP System Flow During Non-Purge
+Gm,P1441,Evaporative Emission (EVAP) System Flow During Non-Purge
 Gm,P1442,EVAP Vacuum Switch High Voltage During Ignition On
 Gm,P1450,Barometric Pressure Sensor Circuit
 Gm,P1451,Barometric Pressure Sensor Performance
 Gm,P1460,Cooling Fan Control System
-Gm,P1480,Cooling Fan 1 Control Circuit High / PCV Solenoid Valve Open Or Shorted / Open Or Shorted Condition Detected In The Positive Crankcase Ventilation (PCV)
+Gm,P1480,Cooling Fan 1 Control Circuit High; or PCV Solenoid Valve Open Or Shorted; or Open Or Shorted Condition Detected In The Positive Crankcase Ventilation (PCV)
 Gm,P1481,EATX RPM pulse generator signal for misfire detection
 Gm,P1482,Catalyst Temperature Sensor Circuit Shorted Low
-Gm,P1483,Engine Coolilng System Performance / Engine Cooling System Performance / Catalyst Temperature Sensor Circuit Shorted High
+Gm,P1483,Engine Coolilng System Performance; or Catalyst Temperature Sensor Circuit Shorted High
 Gm,P1484,Catalytic Converter Overheat Detected
 Gm,P1485,Air Injection Solenoid Circuit Open Or Shorted
 Gm,P1486,Evap Leak Monitor Pinched Hose
@@ -1235,47 +1235,47 @@ Gm,P1510,Back UP Power Supply
 Gm,P1511,Throttle Control System Backup System Performance
 Gm,P1514,Throttle Body Performance
 Gm,P1515,Control Module Throttle Actuator Position Performance
-Gm,P1516,Throttle Actuator Control (TAC) Module Throttle Actuator Position Performance / Throttle Actuator Control TAC Module Throttle Actuator Position Performance
-Gm,P1517,Throttle Actuator Control (TAC) Module Performance / Throttle Actuator Control TAC Module Performance
-Gm,P1518,Throttle Actuator Control (TAC) Module Serial Data Circuit / Throttle Actuator Control TAC Module Serial Data Circuit
+Gm,P1516,Throttle Actuator Control (TAC) Module Throttle Actuator Position Performance
+Gm,P1517,Throttle Actuator Control (TAC) Module Performance
+Gm,P1518,Throttle Actuator Control (TAC) Module Serial Data Circuit
 Gm,P1519,Electronic Throttle Module Low Volts Communication Disable
 Gm,P1520,Gear Indicator System
 Gm,P1521,Transmission Engaged At High Throttle Angle
-Gm,P1522,Park Neutral To Drive Reverse At High RPM / Park/Neutral To Drive/Reverse At High RPM
+Gm,P1522,Park Neutral To Drive Reverse At High RPM
 Gm,P1523,Electronic Throttle Control Throttle Return
-Gm,P1524,"TP Sensor Learned CI Throttle Angle Out Of Range / TP Sensor Learned CI, Throttle Angle Out Of Range"
+Gm,P1524,"TP Sensor Learned CI, Throttle Angle Out Of Range"
 Gm,P1525,Throttle Body Service Required
 Gm,P1526,TP Sensor Learn Not Complete
-Gm,P1527,Transmission Range Pressure Switch Comparison / Transmission Range/Pressure Switch Comparison
+Gm,P1527,Transmission Range Pressure Switch Comparison
 Gm,P1528,Governor
 Gm,P1529,Heated Windshield Request Problem
 Gm,P1530,Ignition Timing Adjustment Switch Circuit
-Gm,P1531,A/C Low Side Temerature Sensor Fault / A/C Low Side Temperature Sensor Fault
+Gm,P1531,A/C Low Side Temperature Sensor Fault
 Gm,P1532,A/C Evaporator Temperature Sensor Circuit Low Voltage
 Gm,P1533,A/C Evaporator Temperature Sensor Circuit High Voltage
-Gm,P1534,A/C High Side Temperature Sensor Low Voltage / A/C High Side Temerature Sensor Low Voltage
+Gm,P1534,A/C High Side Temperature Sensor Low Voltage
 Gm,P1535,A/C High Side Temperature Sensor Circuit
 Gm,P1536,A/C System ECT Overtemperature
 Gm,P1537,A/C Request Circuit Low Voltage
-Gm,P1538,A/C Request Circuit High Voltage / A/C request Circuit High Voltage
-Gm,P1539,Air Conditioning (A/C) Clutch Feedback Circuit High Voltage / Air Conditioning A/C Clutch Feedback Circuit High Voltage
+Gm,P1538,A/C Request Circuit High Voltage
+Gm,P1539,Air Conditioning (A/C) Clutch Feedback Circuit High Voltage
 Gm,P1540,A/C System High Pressure
 Gm,P1541,A/C High Side Over Temperature
 Gm,P1542,A/C System High Pressure High Temperature
 Gm,P1543,A/C System Performance
 Gm,P1544,A/C Refrigerant Condition Very Low
 Gm,P1545,A/C Clutch Relay Control Circuit
-Gm,P1546,Air Conditioning (A/C) Clutch Feedback Circuit Low Voltage / Air Conditioning A/C Clutch Feedback Circuit Low Voltage
+Gm,P1546,Air Conditioning (A/C) Clutch Feedback Circuit Low Voltage
 Gm,P1547,A/C System Performance Degraded
 Gm,P1548,A/C Recirculation Circuit
 Gm,P1554,Cruise Engaged Circuit High Voltage
 Gm,P1555,Electronic Variable Orifice Output
 Gm,P1558,Cruise Control Servo Indicates Low
-Gm,P1559,Cruise Control Power Management Mode / Cruise Control Power Mangement Mode
+Gm,P1559,Cruise Control Power Management Mode
 Gm,P1560,Cruise Control System Transaxle Not In Drive
 Gm,P1561,Cruise Vent Solenoid
 Gm,P1562,Cruise Vacuum Solenoid
-Gm,P1563,Cruise Vehicle Speed Set Speed Difference Too High / Cruise Vehicle Speed/Set Speed Difference Too High
+Gm,P1563,Cruise Vehicle Speed Set Speed Difference Too High
 Gm,P1564,Cruise Control System Vehicle Accel Too High
 Gm,P1565,Cruise Servo Position Sensor
 Gm,P1566,Cruise Control System Engine RPM Too High
@@ -1285,7 +1285,7 @@ Gm,P1569,Cruise Servo Stroke High While Not In Cruise
 Gm,P1570,Cruise Control System Traction Control Active
 Gm,P1571,TCS PWM Circuit No Frequency
 Gm,P1572,ASR Active Circuit Low Too Long
-Gm,P1573,PCM EBTCM Serial Data Circuit / PCM/EBTCM Serial Data Circuit
+Gm,P1573,PCM EBTCM Serial Data Circuit
 Gm,P1574,Stoplamp Switch Circuit
 Gm,P1575,Extended Travel Brake Switch Circuit
 Gm,P1576,BBV Sensor Circuit High Voltage
@@ -1306,20 +1306,20 @@ Gm,P1595,Speed Control Solenoid Circuit Open Or Shorted
 Gm,P1596,Speed Control Switch Always High
 Gm,P1597,Speed Control Switch Always Low
 Gm,P1598,A/C Pressure Sensor Voltage Too High
-Gm,P1599,Engine Stall Or Near Stall Detected / A/C Pressure Sensor Voltage Too Low
+Gm,P1599,Engine Stall Or Near Stall Detected; or A/C Pressure Sensor Voltage Too Low
 Gm,P1600,PCM Battery
-Gm,P1601,Serial Communication Problem With Device 1 / Serial Communication Problem With Devise 1
-Gm,P1602,Loss Of EBTCM Serial Data / PCM Not Programmed
+Gm,P1601,Serial Communication Problem With Device 1
+Gm,P1602,Loss Of EBTCM Serial Data; or PCM Not Programmed
 Gm,P1603,Loss Of SDM Serial Data
 Gm,P1604,Loss Of IPC Serial Data
-Gm,P1605,Loss Of HVAX Serial Data / Loss OF HVAX Serial Data
+Gm,P1605,Loss Of HVAX Serial Data
 Gm,P1606,Serial Communication Problem With Device 6
-Gm,P1607,Serial Communication Problem With Device 7 / Serial Communication Problem With Devise 7
+Gm,P1607,Serial Communication Problem With Device 7
 Gm,P1608,Serial Communication Problem With Device 8
 Gm,P1609,Loss Of TCS Serial Data
 Gm,P1610,Loss Of PZM Serial Data
 Gm,P1611,Loss Of CVRTD Serial Data
-Gm,P1612,Loss Of IPM Serial Data / Loss OF IPM Serial Data
+Gm,P1612,Loss Of IPM Serial Data
 Gm,P1613,Loss Of DIM Serial Data
 Gm,P1614,Loss Of RIM Serial Data
 Gm,P1615,Loss Of VTD Serial Data
@@ -1360,13 +1360,13 @@ Gm,P1653,Oil Level Lamp Control Circuit
 Gm,P1654,Service Throttle Soon Lamp Control Circuit
 Gm,P1655,EVAP Purge Solenoid Control Circuit
 Gm,P1656,Driver 2 Line 6
-Gm,P1657,1 4 Upshift Solenoid Control Circuit / 1-4 Upshift Solenoid Control Circuit
+Gm,P1657,1 4 Upshift Solenoid Control Circuit
 Gm,P1658,Starter Enable Relay Control Circuit
 Gm,P1660,Cooling Fans Control Circuit
 Gm,P1661,MIL Control Circuit
 Gm,P1662,Cruise Control Inhibit Control Circuit
 Gm,P1663,Oil Life Lamp Control Circuit
-Gm,P1664,1 4 Upshift Lamp Control Circuit / 1-4 Upshift Lamp Control Circuit
+Gm,P1664,1 4 Upshift Lamp Control Circuit
 Gm,P1665,Driver 3 Line 5
 Gm,P1666,Driver 3 Line 6
 Gm,P1667,Reverse Inhibit Solenoid Control Circuit
@@ -1379,23 +1379,23 @@ Gm,P1674,Tachometer Control Circuit
 Gm,P1675,EVAP Vent Solenoid Control Circuit
 Gm,P1676,Driver 4 Line 6
 Gm,P1677,Driver 4 Line 7
-Gm,P1680,Driver 5 / Clutch Released Switch Circuit Open Or Shorted
-Gm,P1681,Driver 5 Line 1 / No Instrument Panel Cluster CCD J1850 Messages Received
-Gm,P1682,Driver 5 Line 2 / Charging System Voltage Too Low
-Gm,P1683,Driver 5 Line 3 / Speed Control Power Relay Or Speed Control 12 Volt Driver Circuit Open Or Shorted
-Gm,P1684,Driver 5 Line 4 / Battery Disconnected Within Last 50 Starts
-Gm,P1685,Driver 5 Line 5 / Skim Invalid Key
-Gm,P1686,Driver 5 Line 6 / No SKIM Bus Message Received
-Gm,P1687,Driver 5 Line 7 / No Cluster Bus Message
+Gm,P1680,Driver 5; or Clutch Released Switch Circuit Open Or Shorted
+Gm,P1681,Driver 5 Line 1; or No Instrument Panel Cluster CCD J1850 Messages Received
+Gm,P1682,Driver 5 Line 2; or Charging System Voltage Too Low
+Gm,P1683,Driver 5 Line 3; or Speed Control Power Relay Or Speed Control 12 Volt Driver Circuit Open Or Shorted
+Gm,P1684,Driver 5 Line 4; or Battery Disconnected Within Last 50 Starts
+Gm,P1685,Driver 5 Line 5; or Skim Invalid Key
+Gm,P1686,Driver 5 Line 6; or No SKIM Bus Message Received
+Gm,P1687,Driver 5 Line 7; or No Cluster Bus Message
 Gm,P1688,Internal Fuel Injection Pump Controller Failure
-Gm,P1689,Delivered Torque Circuit Fault / No Communication Between ECM & Injection Pump Module
-Gm,P1690,ECM Loop Overrun / Fuel Injection Pump CKP Sensor Does Not Agree With ECM CKP Sensor
-Gm,P1691,Coolant Gage Circuit Low Voltage / Coolant Gauge Circuit Low Voltage / Fuel Injection Pump Controller Calibration Failure
-Gm,P1692,Coolant Gage Circuit High Voltage / Coolant Gauge Circuit High Voltage
-Gm,P1693,Tachometer Circuit Low Voltage / DTC Detected In ECM Or PCM
-Gm,P1694,Tachometer Circuit High Voltage / Tachometer Circuit High Voltag / No CCD Messages Received From ECM
-Gm,P1695,Remote Keyless Entry Circuit Low / TCM To ECM Torque Reduction Circuit / No CCD J1850 Message From BCM
-Gm,P1696,Remote Keyless Entry Voltage High / PCM Failure EEPROM Write Denied
+Gm,P1689,Delivered Torque Circuit Fault; or No Communication Between ECM & Injection Pump Module
+Gm,P1690,ECM Loop Overrun; or Fuel Injection Pump CKP Sensor Does Not Agree With ECM CKP Sensor
+Gm,P1691,Coolant Gauge Circuit Low Voltage; or Fuel Injection Pump Controller Calibration Failure
+Gm,P1692,Coolant Gauge Circuit High Voltage
+Gm,P1693,Tachometer Circuit Low Voltage; or DTC Detected In ECM Or PCM
+Gm,P1694,Tachometer Circuit High Voltage; or No CCD Messages Received From ECM
+Gm,P1695,Remote Keyless Entry Circuit Low; or TCM To ECM Torque Reduction Circuit; or No CCD J1850 Message From BCM
+Gm,P1696,Remote Keyless Entry Voltage High; or PCM Failure EEPROM Write Denied
 Gm,P1697,PCM Failure SRI Mile Not Stored
 Gm,P1698,No CCD Messages Received From PCM
 Gm,P1699,No CCD J1850 Messages Received From The Climate Control Module CCM
@@ -1403,7 +1403,7 @@ Gm,P1700,Transmission MIL Request
 Gm,P1701,Transmission MIL Request Circuit
 Gm,P1705,P/N Signal Output Circuit
 Gm,P1719,Skip Shift Solenoid Circuit Open Or Shorted
-Gm,P1740,Transmission Torque Reduction Request Circuit / TCC Or OD Solenoid Performance
+Gm,P1740,Transmission Torque Reduction Request Circuit; or TCC Or OD Solenoid Performance
 Gm,P1743,TP Signal From ECM
 Gm,P1756,Governor Pressure Not Equal To Target At 15-20 PSI
 Gm,P1757,Governor Pressure Above 3 PSI When Request Is 0 PSI
@@ -1413,11 +1413,11 @@ Gm,P1763,Governor Pressure Sensor Voltage Too High
 Gm,P1764,Governor Pressure Sensor Voltage Too Low
 Gm,P1765,Trans 12 Volt Supply Relay Control Circuit Open Or Shorted
 Gm,P1779,Engine Torque Delivered To TCM Signal
-Gm,P1780,Park Neutral Position (PNP) Switch Circuit Engine Torque Signal Circuit / Park/Neutral Position (PNP) Switch Circuit Engine Torque Signal Circuit / Park/Neutral Postion (PNP) Switch Circuit Engine Torque Signal Circuit / Park Neutral Position Switch Circuit Engine Torque Signal Circuit / Park Neutral Position PNP Switch Circuit Engine Torque Signal Circuit
+Gm,P1780,Park Neutral Position (PNP) Switch Circuit Engine Torque Signal Circuit
 Gm,P1790,Transmission Control Module Checksum
 Gm,P1791,Transmission Control Module Loop
 Gm,P1792,Transmission Control Module Reprogrammable Memory
-Gm,P1793,Transmission Control Module Stack Overrun / Transmission control Module Stack Overrun
+Gm,P1793,Transmission Control Module Stack Overrun
 Gm,P1795,CAN Bus Throttle Body Position
 Gm,P1800,TCM Power Control Relay Circuit Open
 Gm,P1801,Performance Selector Switch Failure
@@ -1428,10 +1428,10 @@ Gm,P1812,Transmission Over Temperature Condition
 Gm,P1813,Torque Control
 Gm,P1814,Torque Converter Overstressed
 Gm,P1815,Transmission Range Switch Start In Wrong Range
-Gm,P1816,TFP Valve Position Switch Park Neutral With Drive Ratio / TFP Valve Position Switch Park/Neutral With Drive Ratio
+Gm,P1816,TFP Valve Position Switch Park Neutral With Drive Ratio
 Gm,P1817,TFP Valve Position Switch Reverse With Drive Ratio
 Gm,P1818,TFP Valve Position Switch Drive Without Drive Ratio
-Gm,P1819,"Internal Mode Switch No Start Wrong Range / Internal Mode Swtich No Start, Wrong Range / Internal Mode Swtich No Start Wrong Range"
+Gm,P1819,"Internal Mode Swtich No Start, Wrong Range"
 Gm,P1820,Internal Mode Switch Circuit A Low
 Gm,P1822,Internal Mode Switch Circuit B High
 Gm,P1823,Internal Mode Switch Circuit P Low
@@ -1443,11 +1443,11 @@ Gm,P1833,A/T Solenoids Power Circuit Low Voltage
 Gm,P1835,Kick-Down Switch
 Gm,P1836,Kick-Down Switch Failed Open
 Gm,P1837,Kick-Down Switch Failed Short
-Gm,P1842,1 2 Shift Solenoid Circuit Low Voltage / 1-2 Shift Solenoid Circuit Low Voltage
-Gm,P1843,1 2 Shift Solenoid Circuit High Voltage / 1-2 Shift Solenoid Circuit High Voltage
+Gm,P1842,1 2 Shift Solenoid Circuit Low Voltage
+Gm,P1843,1 2 Shift Solenoid Circuit High Voltage
 Gm,P1844,Torque Reduction Signal Circuit Desired By TCM
 Gm,P1845,Transmission Gear Ratio Output Circuit
-Gm,P1847,2 3 Shift Solenoid Circuit High Voltage / 2-3 Shift Solenoid Circuit High Voltage
+Gm,P1847,2 3 Shift Solenoid Circuit High Voltage
 Gm,P1850,Brake Band Apply Solenoid Circuit
 Gm,P1851,Brake Band Apply Solenoid Performance
 Gm,P1852,Brake Band Apply Solenoid Low Voltage
@@ -1457,10 +1457,10 @@ Gm,P1864,Torque Converter Clutch Circuit
 Gm,P1868,Transmission Fluid Life
 Gm,P1870,Transmission Component Slipping
 Gm,P1871,Undefined Gear Ratio
-Gm,P1873,TCC Stator Temp Switch Circuit Low / TCC Stator Temp. Switch Circuit Low
-Gm,P1874,TCC Stator Temp Switch Circuit High / TCC Stator Temp. Switch Circuit High
+Gm,P1873,TCC Stator Temp. Switch Circuit Low
+Gm,P1874,TCC Stator Temp. Switch Circuit High
 Gm,P1875,4WD Low Switch Circuit
-Gm,P1884,TCC Enable Shift Light Circuit / TCC Enable/Shift Light Circuit
+Gm,P1884,TCC Enable Shift Light Circuit
 Gm,P1886,Shift Timing Solenoid
 Gm,P1887,TCC Release Switch Circuit
 Gm,P1890,ECM Data Input Circuit
@@ -1535,7 +1535,7 @@ Honda,P1508,IAC Valve Circuit Failure
 Honda,P1519,IAC Valve Circuit Failure
 Honda,P1607,ECM Internal Circuit Failure A
 Honda,P1608,ECM Internal Circuit Failure B
-Honda,P1655,TMA or TMB Signal Line Fault / TMA Or TMB Signal Line Fault
+Honda,P1655,TMA or TMB Signal Line Fault
 Honda,P1656,Automatic Transmission System Malfunction
 Honda,P1660,A/T FI Data Line Failure
 Honda,P1671,A/T FI Data Line No Signal
@@ -1555,8 +1555,8 @@ Honda,P1706,TCM A/T Gear Position Switch Circuit Open
 Honda,P1709,Automatic Transmission System Malfunction
 Honda,P1738,Automatic Transmission System Malfunction
 Honda,P1739,Automatic Transmission System Malfunction
-Honda,P1753,"TCM A/T Lockup Solenoid Valve ""A"" Fault / TCM A/T ECT Sensor Circuit Fault / TCM A/T Lockup Solenoid Valve A Fault"
-Honda,P1758,"TCM A/T Lockup Solenoid Valve ""B"" Fault / TCM A/T Lockup Solenoid Valve B Fault"
+Honda,P1753,"TCM A/T Lockup Solenoid Valve ""A"" Fault; or TCM A/T ECT Sensor Circuit Fault"
+Honda,P1758,"TCM A/T Lockup Solenoid Valve ""B"" Fault"
 Honda,P1768,Automatic Transmission System Malfunction
 Honda,P1773,Automatic Transmission System Malfunction
 Honda,P1788,Automatic Transmission System Malfunction
@@ -2098,7 +2098,7 @@ Mitsubishi,P1698,No CCD Messages From TCM
 Mitsubishi,P1715,Pulse Generator Assembly
 Mitsubishi,P1750,Solenoid Assembly
 Mitsubishi,P1751,A/T Control Relay
-Mitsubishi,P1791,PCM ECT Level Signal To TCM Circuit Fault / Engine Coolant Temperature Level Input Circuit
+Mitsubishi,P1791,PCM ECT Level Signal To TCM Circuit Fault; or Engine Coolant Temperature Level Input Circuit
 Mitsubishi,P1795,Throttle Position Input Circuit To TCM
 Mitsubishi,P1899,P/N Position Transaxle Range Switch Circuit Fault
 Nissan,P1105,MAP BARO Pressure Switch Solenoid Valve
@@ -2121,10 +2121,10 @@ Nissan,P1148,Closed Loop Control Bank 1
 Nissan,P1162,HO2S11 Circuit Fault Bank 1 Sensor 1
 Nissan,P1163,HO2S11 Slow Response Bank 1 Sensor 1
 Nissan,P1164,HO2S11 Circuit Fault Bank 1 Sensor 1
-Nissan,P1165,Swirl Control Valve Control Vacuum Switch / HO2S11 Slow Response Bank 1 Sensor 1
+Nissan,P1165,Swirl Control Valve Control Vacuum Switch; or HO2S11 Slow Response Bank 1 Sensor 1
 Nissan,P1166,HO2S11 Heater Circuit Fault Bank 1 Sensor 1
 Nissan,P1167,HO2S11 Heater Circuit VS+ Fault Bank 1 Sensor 1
-Nissan,P1168,Closed Loop Control Bank 2 / HO2S11 Label Circuit Low Voltage Fault Bank 1 Sensor 1
+Nissan,P1168,Closed Loop Control Bank 2; or HO2S11 Label Circuit Low Voltage Fault Bank 1 Sensor 1
 Nissan,P1169,HO2S11 Label Circuit High Voltage Fault Bank 1 Sensor 1
 Nissan,P1201,Cylinder 1 Misfire
 Nissan,P1202,Cylinder 2 Misfire
@@ -2163,7 +2163,7 @@ Nissan,P1319,Spark Plug Voltage Detection Module Reset Circuit Malfunction Rear 
 Nissan,P1320,Ignition Signal
 Nissan,P1324,Knock Sensor Power Source Circuit Low Voltage
 Nissan,P1335,Crankshaft Position Sensor REF
-Nissan,P1336,Crankshaft Position Sensor CKPS / CKP Sensor B Range Performance
+Nissan,P1336,Crankshaft Position Sensor CKPS; or CKP Sensor B Range Performance
 Nissan,P1337,CKP Sensor B Low Input
 Nissan,P1359,CKP TDC Sensor Circuit Connector Disconnection
 Nissan,P1361,TDC Sensor Intermittent Interruption
@@ -2190,7 +2190,7 @@ Nissan,P1457,Evaporative Emission Control System Leak Detected Control Canister 
 Nissan,P1459,EVAP Purge Flow Switch Malfunction
 Nissan,P1464,Fuel Level Sensor Circuit Ground Signal
 Nissan,P1490,Vacuum Cut Valve Bypass Valve Circuit
-Nissan,P1491,Vacuum Cut Valve Bypass Valve / EGR Valve Lift Insufficient Detected
+Nissan,P1491,Vacuum Cut Valve Bypass Valve; or EGR Valve Lift Insufficient Detected
 Nissan,P1492,EVAP Canister Purge Control Solenoid Valve Circuit
 Nissan,P1493,EVAP Canister Purge Control Valve Solenoid Valve
 Nissan,P1498,EGR Valve Lift Sensor High Voltage
@@ -2216,12 +2216,12 @@ Nissan,P1690,Traction Control System STB Line Failure
 Nissan,P1696,Traction Control Fuel Cut Signal Low Input
 Nissan,P1697,Traction Control Fuel Cut Signal High Input
 Nissan,P1701,Fuel Trim
-Nissan,P1705,Throttle Position Sensor Circuit AT / TCM A/T Gear Position Switch Circuit Shorted
-Nissan,P1706,Park Neutral Position PNP Switch / TCM A/T Gear Position Switch Circuit Open
+Nissan,P1705,Throttle Position Sensor Circuit AT; or TCM A/T Gear Position Switch Circuit Shorted
+Nissan,P1706,Park Neutral Position PNP Switch; or TCM A/T Gear Position Switch Circuit Open
 Nissan,P1709,Automatic Transmission System Malfunction
 Nissan,P1738,Automatic Transmission System Malfunction
 Nissan,P1739,Automatic Transmission System Malfunction
-Nissan,P1753,"TCM A/T Lockup Solenoid Valve ""A"" Fault / TCM A/T ECT Sensor Circuit Fault"
+Nissan,P1753,"TCM A/T Lockup Solenoid Valve ""A"" Fault; or TCM A/T ECT Sensor Circuit Fault"
 Nissan,P1758,"TCM A/T Lockup Solenoid Valve ""B"" Fault"
 Nissan,P1760,Overrun Clutch Solenoid Valve Circuit
 Nissan,P1768,Automatic Transmission System Malfunction
@@ -2229,14 +2229,14 @@ Nissan,P1773,Automatic Transmission System Malfunction
 Nissan,P1780,Transmission Control Switch Circuit Overdrive Off Switch Not Cycled During The Self Test
 Nissan,P1781,Transmission 4x4 Low Switch Out Of Range Fault
 Nissan,P1783,Transmission Fluid Temperature High Input
-Nissan,P1788,Pressure Control Solenoid B Circuit Open / Automatic Transmission System Malfunction
+Nissan,P1788,Pressure Control Solenoid B Circuit Open; or Automatic Transmission System Malfunction
 Nissan,P1789,Pressure Control Solenoid B Circuit Shorted
-Nissan,P1790,TP Mechanical Circuit / TCM A/T TP Sensor Circuit Fault
-Nissan,P1791,TP Electric Circuit / TCM A/T Vehicle Speed Sensor Circuit Fault
+Nissan,P1790,TP Mechanical Circuit; or TCM A/T TP Sensor Circuit Fault
+Nissan,P1791,TP Electric Circuit; or TCM A/T Vehicle Speed Sensor Circuit Fault
 Nissan,P1792,Barometer Pressure Circuit
-Nissan,P1793,Intake Air Volume Circuit / Automatic Transmission System Malfunction
+Nissan,P1793,Intake Air Volume Circuit; or Automatic Transmission System Malfunction
 Nissan,P1794,Powertrain Control Module Battery Direct Power Circuit
-Nissan,P1795,Idle Switch Circuit / Automatic Transmission System Malfunction
+Nissan,P1795,Idle Switch Circuit; or Automatic Transmission System Malfunction
 Nissan,P1796,Kick Down Switch Circuit
 Nissan,P1797,P/N Switch Open Or Short Circuit
 Nissan,P1798,Coolant Temperature Circuit
@@ -2353,64 +2353,64 @@ Suzuki,P1715,PNP Switch Circuit Fault
 Suzuki,P1717,AT Drive Range Signal Circuit Fault
 Suzuki,P1875,4WD Low Switch Circuit Malfunction
 Suzuki,P1895,TCM To ECM Torque Reduction Circuit Malfunction
-Toyota,P1100,BARO Sensor Circuit / BARO Sensor Circuit Malfunction
-Toyota,P1120,Accelerator Pedal Position Sensor Circuit / Accelerator Pedal Position Sensor Circuit Malfunction
+Toyota,P1100,BARO Sensor Circuit Malfunction
+Toyota,P1120,Accelerator Pedal Position Sensor Circuit Malfunction
 Toyota,P1121,Accelerator Pedal Position Sensor Range Performance Problem
-Toyota,P1125,Throttle Control Motor Circuit / Throttle Control Motor Circuit Malfunction
-Toyota,P1126,Magnetic Clutch Circuit / Magnetic Clutch Circuit Malfunction
-Toyota,P1127,ETCS Actuator Power Source Circuit / ECTS Actuator Power Source Circuit Malfunction
-Toyota,P1128,Throttle Control Motor Lock / Throttle Control Motor Lock Malfunction
-Toyota,P1129,Electric Throttle Control System / Electronic Throttle Control System
-Toyota,P1130,Air/Fuel Sensor Circuit Range Performance Bank 1 Sensor 1 / Air/Fuel Ratio Sensor Circuit Range Performance Malfunction Bank 1 Sensor 1
-Toyota,P1133,Air/Fuel Sensor Circuit Response Bank 1 Sensor 1 / Air/Fuel Ratio Sensor Circuit Response Malfunction Bank 1 Sensor 1
-Toyota,P1135,Air/Fuel Sensor Heater Circuit Response Bank 1 Sensor 1 / Air/Fuel Ratio Sensor Heater Circuit Malfunction Bank 1 Sensor 1
-Toyota,P1150,Air/Fuel Sensor Circuit Range Performance Bank 1 Sensor 2 / Air/Fuel Ratio Sensor Circuit Range Performance Malfunction Bank 2 Sensor 1
-Toyota,P1153,Air/Fuel Sensor Circuit Response Bank 1 Sensor 2 / Air/Fuel Ratio Sensor Circuit Response Malfunction Bank 2 Sensor 1
-Toyota,P1155,Air/Fuel Sensor Heater Circuit Bank 1 Sensor 2 / Air/Fuel Ratio Sensor Heater Circuit Malfunction Bank 1 Sensor 1
-Toyota,P1200,Fuel Pump Relay Circuit / Fuel Pump Relay ECU Circuit Malfunction
-Toyota,P1300,Igniter Circuit Malfunction No 1 / Igniter Circuit Malfunction Bank 1 Or No 1
-Toyota,P1305,Igniter Circuit Malfunction No 2 / Igniter Circuit Malfunction Bank 2 Or No 2
+Toyota,P1125,Throttle Control Motor Circuit Malfunction
+Toyota,P1126,Magnetic Clutch Circuit Malfunction
+Toyota,P1127,ETCS Actuator Power Source Circuit; or ECTS Actuator Power Source Circuit Malfunction
+Toyota,P1128,Throttle Control Motor Lock Malfunction
+Toyota,P1129,Electronic Throttle Control System
+Toyota,P1130,Air/Fuel Ratio Sensor Circuit Range Performance Malfunction Bank 1 Sensor 1
+Toyota,P1133,Air/Fuel Sensor Circuit Response Bank 1 Sensor 1; or Air/Fuel Ratio Sensor Circuit Response Malfunction Bank 1 Sensor 1
+Toyota,P1135,Air/Fuel Sensor Heater Circuit Response Bank 1 Sensor 1; or Air/Fuel Ratio Sensor Heater Circuit Malfunction Bank 1 Sensor 1
+Toyota,P1150,Air/Fuel Sensor Circuit Range Performance Bank 1 Sensor 2; or Air/Fuel Ratio Sensor Circuit Range Performance Malfunction Bank 2 Sensor 1
+Toyota,P1153,Air/Fuel Sensor Circuit Response Bank 1 Sensor 2; or Air/Fuel Ratio Sensor Circuit Response Malfunction Bank 2 Sensor 1
+Toyota,P1155,Air/Fuel Sensor Heater Circuit Bank 1 Sensor 2; or Air/Fuel Ratio Sensor Heater Circuit Malfunction Bank 1 Sensor 1
+Toyota,P1200,Fuel Pump Relay Circuit; or Fuel Pump Relay ECU Circuit Malfunction
+Toyota,P1300,Igniter Circuit Malfunction Bank 1 Or No 1
+Toyota,P1305,Igniter Circuit Malfunction Bank 2 Or No 2
 Toyota,P1310,Igniter Circuit Malfunction No 3
 Toyota,P1315,Igniter Circuit Malfunction No 4
 Toyota,P1320,Igniter Circuit Malfunction No 5
 Toyota,P1325,Igniter Circuit Malfunction No 6
 Toyota,P1330,Igniter Circuit Malfunction No 7
-Toyota,P1335,No Crankshaft Position Sensor Signal Engine Running / CKP Sensor Circuit Malfunction During Engine Running
+Toyota,P1335,No Crankshaft Position Sensor Signal Engine Running; or CKP Sensor Circuit Malfunction During Engine Running
 Toyota,P1340,Igniter Circuit Malfunction No 8
 Toyota,P1345,VVT Sensor Circuit Malfunction Bank 1
 Toyota,P1346,VVT Sensor Range Performance Problem Bank 1
-Toyota,P1349,VVT System / VVT System Malfunction Bank 1
+Toyota,P1349,VVT System Malfunction Bank 1
 Toyota,P1350,VVT Sensor Circuit Malfunction Bank 2
 Toyota,P1351,VVT Sensor Range Performance Problem Bank 2
 Toyota,P1354,VVT System Malfunction Bank 2
-Toyota,P1400,Sub-Throttle Position Sensor / Sub-TP Sensor Malfunction
-Toyota,P1401,Sub-Throttle Position Sensor Range Performance Problem / EGR Valve Position Sensor Circuit Malfunction
+Toyota,P1400,Sub-Throttle Position Sensor; or Sub-TP Sensor Malfunction
+Toyota,P1401,Sub-Throttle Position Sensor Range Performance Problem; or EGR Valve Position Sensor Circuit Malfunction
 Toyota,P1405,Turbo Pressure Sensor Circuit
 Toyota,P1406,Turbo Pressure Sensor Range Performance Problem
 Toyota,P1410,EGR Valve Position Sensor Circuit Malfunction
-Toyota,P1411,EGR Valve Position Sensor Circuit Range Performance / EGR Valve Position Sensor Circuit Range Performance Malfunction
-Toyota,P1500,Starter Signal Circuit / Starter Signal Circuit Malfunction
-Toyota,P1510,Boost Pressure Control Circuit / Intake Air Volume Too Low With Supercharger On
+Toyota,P1411,EGR Valve Position Sensor Circuit Range Performance Malfunction
+Toyota,P1500,Starter Signal Circuit Malfunction
+Toyota,P1510,Boost Pressure Control Circuit; or Intake Air Volume Too Low With Supercharger On
 Toyota,P1511,Boost Pressure Low
 Toyota,P1512,Boost Pressure High
-Toyota,P1520,Stop Lamp Switch Signal Malfunction / Stop Lamp Switch Malfunction
-Toyota,P1565,Cruise Control Main Switch Circuit / Cruise Control Main Switch Circuit Malfunction
+Toyota,P1520,Stop Lamp Switch Signal Malfunction
+Toyota,P1565,Cruise Control Main Switch Circuit Malfunction
 Toyota,P1566,Cruise Control Main Switch Circuit Malfunction
 Toyota,P1600,ECM BATT Malfunction
-Toyota,P1605,Knock Control CPU / Knock Control CPU Malfunction
+Toyota,P1605,Knock Control CPU Malfunction
 Toyota,P1630,Traction Control System
-Toyota,P1633,ECM / ECM Malfunction ETCS Circuit
+Toyota,P1633,ECM Malfunction ETCS Circuit
 Toyota,P1645,Body ECU Malfunction
 Toyota,P1652,Idle Air Control Valve Control Circuit
-Toyota,P1656,OCV Circuit / OCV Circuit Malfunction Bank 1
+Toyota,P1656,OCV Circuit Malfunction Bank 1
 Toyota,P1658,Wastegate Valve Control Circuit
 Toyota,P1661,EGR Circuit
 Toyota,P1662,EGR Bypass Valve Control Circuit
 Toyota,P1663,OCV Circuit Malfunction Bank 2
-Toyota,P1700,Vehicle Speed Sensor 2 Circuit Fault / Vehicle Speed Meter Circuit Fault
+Toyota,P1700,Vehicle Speed Sensor 2 Circuit Fault
 Toyota,P1705,Direct Clutch Speed Circuit Fault
 Toyota,P1765,Linear Shift Solenoid Circuit Fault
-Toyota,P1780,Park Neutral Position Switch Malfunction Only For A/T / PNP Switch Malfunction
+Toyota,P1780,Park Neutral Position Switch Malfunction Only For A/T; or PNP Switch Malfunction
 Toyota,P1895,TCM To ECM Torque Reduction Circuit Malfunction
 Volkswagen,P1101,Oxygen Sensor Circuit Bank 1 Sensor 1 Voltage Too Low/Air Leak
 Volkswagen,P1102,Oxygen Sensor Heating Circuit Bank 1 Sensor 1 Voltage Too Low/Air Leak

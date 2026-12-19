@@ -36,9 +36,14 @@ class MakerCodeMeaningsTest {
     }
 
     @Test
-    fun aCodeTheFamilyListsTwiceKeepsBothTitles() {
+    fun aCodeTheFamilyListsWithTwoSpellingsOfOneTitleKeepsTheFullerOne() {
+        assertEquals(CodeMeaning.MakerKnown("BARO Sensor Circuit Malfunction", MakerFamily.Toyota), meaningOf("P1100", "Lexus"))
+    }
+
+    @Test
+    fun aCodeTheFamilyListsWithTwoDifferentTitlesOffersBoth() {
         assertEquals(
-            CodeMeaning.MakerKnown("PCM ECT Level Signal To TCM Circuit Fault / Engine Coolant Temperature Level Input Circuit", MakerFamily.Mitsubishi),
+            CodeMeaning.MakerKnown("PCM ECT Level Signal To TCM Circuit Fault; or Engine Coolant Temperature Level Input Circuit", MakerFamily.Mitsubishi),
             meaningOf("P1791", "Mitsubishi"),
         )
     }
