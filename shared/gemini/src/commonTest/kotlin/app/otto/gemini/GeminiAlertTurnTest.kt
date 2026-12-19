@@ -5,6 +5,8 @@ import app.otto.voice.AdapterSeen
 import app.otto.voice.CarAlert
 import app.otto.voice.CarCode
 import app.otto.voice.ModelMessage
+import app.otto.voicetest.askedAbout
+import app.otto.voicetest.scannedWithNothingMissing
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals

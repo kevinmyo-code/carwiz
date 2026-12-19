@@ -12,7 +12,7 @@ class RouteTest {
     @Test
     fun everyRouteSurvivesBeingSaved() {
         listOf(
-            Route.Home, Route.Garage, Route.AddCar, Route.Settings, Route.Car(CarId("car:1")), Route.PastCalls, Route.Transcript(Instant.parse("2026-12-12T09:00:00.123Z")),
+            Route.Home, Route.Garage, Route.AddCar, Route.Adapter, Route.Settings, Route.Car(CarId("car:1")), Route.PastCalls, Route.Transcript(Instant.parse("2026-12-12T09:00:00.123Z")),
             Route.Maintenance(CarId("car:1")), Route.Logbook(CarId("car:1")), Route.LogbookEntry(CarId("car:1"), 12),
         ).forEach { route ->
             val saved = with(Route.Saver) { scope.save(route) }!!
@@ -26,6 +26,7 @@ class RouteTest {
         assertEquals(Route.Home, Route.Car(CarId("a")).back)
         assertEquals(Route.Home, Route.Garage.back)
         assertEquals(Route.Home, Route.Settings.back)
+        assertEquals(Route.Home, Route.Adapter.back)
         assertEquals(Route.Garage, Route.AddCar.back)
         assertEquals(Route.Settings, Route.PastCalls.back)
         assertEquals(Route.PastCalls, Route.Transcript(Instant.parse("2026-12-12T09:00:00Z")).back)

@@ -167,6 +167,11 @@ final class GarageModel: ObservableObject {
         garage.pick(adapter: source)
     }
 
+    func use(_ adapter: GarageShown.Adapter) {
+        guard let source = adapter.source else { return }
+        garage.use(adapter: source)
+    }
+
     func dismissScan() {
         garage.dismissScan()
     }

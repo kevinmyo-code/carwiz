@@ -10,6 +10,28 @@ enum GarageWords {
     static let title = "My garage"
     static let anotherCar = "Another car"
     static let anotherCarLine = "Not in your garage. Otto saves nothing about it."
+    static let adapterTitle = "OBD adapter"
+    static let adapterThisPhone = "This phone uses"
+    static let adapterNone = "No adapter yet. Plug one into the port under the dash, then find it."
+    static let adapterFindTitle = "Find an adapter"
+    static let adapterFind = "Find adapters"
+    static let adapterUse = "Use"
+    static let adapterInUse = "In use"
+    static let adapterForget = "Forget"
+    static let adapterChange = "Change adapter"
+
+    static func lamp(_ lamp: GarageShown.Lamp) -> String {
+        switch lamp {
+        case .noAdapter:
+            return "No adapter"
+        case .waiting:
+            return "Adapter connecting"
+        case .connected:
+            return "Adapter connected"
+        case .stopped:
+            return "Adapter not connected"
+        }
+    }
 
     static func health(_ health: GarageShown.Health) -> String {
         switch health {

@@ -81,6 +81,7 @@ class GarageShotsTest {
         onAdd = {},
         onShareLog = {},
         onDisconnect = {},
+        onOpenAdapter = {},
         onBack = {},
         modifier = Modifier.fillMaxSize().background(OttoTheme.colors.page),
     )

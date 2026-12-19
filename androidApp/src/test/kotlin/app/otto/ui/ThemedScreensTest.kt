@@ -9,6 +9,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import app.otto.garage.AdapterLamp
 import app.otto.garage.SavedCar
 import app.otto.garage.ScanState
 import app.otto.model.CarId
@@ -63,6 +64,8 @@ class ThemedScreensTest {
         callLive = callLive,
         look = HomeLook(dark, onToggleDark = {}),
         picks = CarPicks(onPick = {}, onAnotherCar = {}, onGarage = {}),
+        adapter = AdapterLamp.Connected,
+        onAdapter = {},
         onCall = {},
         onSettings = {},
         onOpenCar = {},
