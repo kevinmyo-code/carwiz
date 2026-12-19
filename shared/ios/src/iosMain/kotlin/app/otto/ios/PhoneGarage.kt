@@ -6,6 +6,7 @@ import app.otto.cartools.GarageAdapterSetup
 import app.otto.cartools.GarageCarChoice
 import app.otto.cartools.GarageCarTools
 import app.otto.cartools.GarageDetailsBook
+import app.otto.cartools.GarageDiagnosisBook
 import app.otto.cartools.GarageGuestReads
 import app.otto.cartools.GarageIntroBook
 import app.otto.cartools.GarageNameBook
@@ -22,7 +23,10 @@ import app.otto.garage.DRIVE_FOLDER
 import app.otto.garage.DriveBook
 import app.otto.garage.Garage
 import app.otto.garage.GarageStore
+import app.otto.garage.IntervalFormRead
 import app.otto.garage.LogbookFormRead
+import app.otto.garage.LogbookShare
+import app.otto.garage.OdometerFormRead
 import app.otto.garage.RadioPermission
 import app.otto.garage.SavedGarage
 import app.otto.garage.SavedHold
@@ -34,13 +38,19 @@ import app.otto.garage.checkedPorts
 import app.otto.garage.deleteService
 import app.otto.garage.edit
 import app.otto.garage.editService
+import app.otto.garage.intervalDistances
+import app.otto.garage.intervals
 import app.otto.garage.logService
 import app.otto.garage.read
+import app.otto.garage.readOdometerForm
+import app.otto.garage.setIntervals
 import app.otto.garage.trend
 import app.otto.garage.wrong
 import app.otto.model.CarId
 import app.otto.model.Fuel
-import app.otto.model.ServiceEntry
+import app.otto.model.OdometerCheck
+import app.otto.model.OdometerReading
+import app.otto.model.OdometerSource
 import app.otto.model.Units
 import app.otto.obd.DebugLog
 import app.otto.obd.DtcCode
@@ -50,6 +60,7 @@ import app.otto.voice.CarChoice
 import app.otto.voice.CarTools
 import app.otto.voice.GuestReads
 import app.otto.voice.IntroBook
+import app.otto.voice.DiagnosisBook
 import app.otto.voice.NameBook
 import app.otto.voice.KnownCars
 import app.otto.voice.SetupRetry
@@ -93,7 +104,7 @@ class PhoneGarage internal constructor(
     private val folder = PhoneFolder.backedUp(GARAGE)
     private val photos = CarPhotos(folder)
     private val drives = DriveBook(PhoneDriveFolder(PhoneFolder.unbackedUp(DRIVE_FOLDER)), log)
-    private val saved = SavedGarage(GarageStore(FoundationTextFile(folder, "garage.json"), FoundationUnreadableCopy(folder, UNREADABLE), log), log)
+    internal val saved = SavedGarage(GarageStore(FoundationTextFile(folder, "garage.json"), FoundationUnreadableCopy(folder, UNREADABLE), log), log)
     internal val radio = CoreBluetoothRadio(log)
     private val watch = CarWatch(
         scope,
@@ -118,6 +129,7 @@ class PhoneGarage internal constructor(
     internal val choice: CarChoice = GarageCarChoice(saved)
     internal val intro: IntroBook = GarageIntroBook(saved)
     internal val names: NameBook = GarageNameBook(saved)
+    internal val diagnoses: DiagnosisBook = GarageDiagnosisBook(saved)
     internal val carNames: Flow<Map<CarId, String>> = saved.garage.filterNotNull().map { garage -> garage.cars.associate { it.id to it.name } }
     internal val carTools: CarTools = GarageCarTools(
         { carSnapshot(saved.garage.value, Clock.System.now(), units) },
@@ -172,19 +184,56 @@ class PhoneGarage internal constructor(
     fun wrongLogbookFields(fields: LogbookFields): List<String> = wrongNames(fields.form().read(today(), units))
 
     fun logService(car: GarageCarView, fields: LogbookFields) {
-        val entry = ready(fields.form().read(today(), units))
-        edit { it.logService(car.id, entry) }
+        val logged = ready(fields.form().read(today(), units))
+        edit { it.logService(car.id, logged.entry, logged.fix) }
     }
 
     fun wrongLogbookEdit(entry: StoredEntryView, start: LogbookFields, fields: LogbookFields): List<String> =
         wrongNames(fields.form().edit(entry.entry, start.form(), today(), units))
 
     fun editService(car: GarageCarView, entry: StoredEntryView, start: LogbookFields, fields: LogbookFields) {
-        val edited = ready(fields.form().edit(entry.entry, start.form(), today(), units))
+        val edited = ready(fields.form().edit(entry.entry, start.form(), today(), units)).entry
         edit { it.editService(car.id, entry.at, edited) }
     }
 
     fun deleteService(car: GarageCarView, entry: StoredEntryView) = edit { it.deleteService(car.id, entry.at) }
+
+    fun sharedLogbook(car: GarageCarView, vin: Boolean, details: Boolean, codes: Boolean): SharedLogbookView? =
+        saved.garage.value?.car(car.id)?.let { sharedLogbookView(it, LogbookShare(vin, details, codes), units, Clock.System.now()) }
+
+    val intervalDistanceLeast: Int = intervalDistances(units).first
+
+    val intervalDistanceMost: Int = intervalDistances(units).last
+
+    fun intervalProblems(fields: IntervalFields): List<String> = when (val read = fields.form().read(units)) {
+        is IntervalFormRead.Ready -> emptyList()
+        IntervalFormRead.Empty -> listOf(EMPTY_INTERVAL)
+        is IntervalFormRead.Wrong -> read.fields.map { it.name }
+    }
+
+    fun saveIntervals(car: GarageCarView, fields: List<IntervalFields>) {
+        val intervals = checkNotNull(fields.associate { it.serviceItem() to it.form() }.intervals(units)) { "the service intervals have fields that do not read" }
+        edit { it.setIntervals(car.id, intervals) }
+    }
+
+    fun odometerCheck(car: GarageCarView, typed: String): String = when (val read = readOdometer(car, typed)) {
+        OdometerFormRead.Empty -> "Empty"
+        OdometerFormRead.Wrong -> "Wrong"
+        is OdometerFormRead.Ready -> when (read.check) {
+            OdometerCheck.Plausible, OdometerCheck.FirstReadingTooHigh -> "Plausible"
+            is OdometerCheck.FarBelowLast -> "FarBelowLast"
+            is OdometerCheck.TooFarAboveLast -> "TooFarAboveLast"
+        }
+    }
+
+    fun saveOdometer(car: GarageCarView, typed: String) {
+        val read = readOdometer(car, typed)
+        check(read is OdometerFormRead.Ready) { "the odometer does not read: $read" }
+        edit { it.readOdometer(car.id, OdometerReading(read.miles, Clock.System.now(), OdometerSource.Told)) }
+    }
+
+    private fun readOdometer(car: GarageCarView, typed: String): OdometerFormRead =
+        readOdometerForm(typed, saved.garage.value?.car(car.id)?.odometers?.current, units, Clock.System.now())
 
     fun select(car: GarageCarView) = edit { it.select(car.id) }
 
@@ -285,6 +334,7 @@ class PhoneGarage internal constructor(
     private companion object {
         const val GARAGE = "garage"
         const val UNREADABLE = "unreadable.json"
+        const val EMPTY_INTERVAL = "Empty"
     }
 }
 
@@ -296,9 +346,9 @@ private fun wrongNames(read: LogbookFormRead): List<String> = when (read) {
     is LogbookFormRead.Wrong -> read.fields.map { it.name }
 }
 
-private fun ready(read: LogbookFormRead): ServiceEntry {
+private fun ready(read: LogbookFormRead): LogbookFormRead.Ready {
     check(read is LogbookFormRead.Ready) { "the logbook entry has fields that do not read: $read" }
-    return read.entry
+    return read
 }
 
 private fun today(): LocalDate = Clock.System.todayIn(TimeZone.currentSystemDefault())

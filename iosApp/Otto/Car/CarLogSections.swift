@@ -14,7 +14,7 @@ struct HistorySection: View {
                             OttoText(CarLogWords.day(sighting.lastSeen), .small, color: OttoColors.muted)
                                 .accessibilityLabel("Last seen \(CarLogWords.day(sighting.lastSeen))")
                         }
-                        OttoText(sighting.meaning ?? CodesWords.unknownMeaning, .body, color: OttoColors.muted)
+                        OttoText(sighting.meaning, .body, color: OttoColors.muted)
                             .fixedSize(horizontal: false, vertical: true)
                     }
                 }
@@ -57,14 +57,40 @@ struct MaintenanceSection: View {
     private static let dueRows = 3
 }
 
+struct DueTick {
+    let ticked: Bool
+    let onTick: () -> Void
+}
+
 struct DueRow: View {
     let name: String
     let line: String
     let state: DueService.State?
     let ruled: Bool
+    var tick: DueTick?
 
     var body: some View {
-        LogRow(ruled: ruled) {
+        if let tick {
+            VStack(spacing: 0) {
+                if ruled {
+                    RowRule()
+                }
+                HStack(spacing: 0) {
+                    TickBox(ticked: tick.ticked, label: MaintenanceWords.markDone(name), onTick: tick.onTick)
+                    summary
+                        .accessibilityElement(children: .combine)
+                }
+                .padding(.vertical, OttoSpace.near)
+            }
+        } else {
+            LogRow(ruled: ruled) {
+                summary
+            }
+        }
+    }
+
+    private var summary: some View {
+        HStack(spacing: OttoSpace.row) {
             VStack(alignment: .leading, spacing: OttoSpace.tight) {
                 OttoText(name, .heading)
                 OttoText(line, .small, color: lineColor)
@@ -75,7 +101,7 @@ struct DueRow: View {
                 Chip(text: "Overdue", tone: .overdue)
             case .dueSoon?:
                 Chip(text: "Due", tone: .alert)
-            case .notDue?, nil:
+            case .notDue?, .milesNotKnown?, nil:
                 EmptyView()
             }
         }
@@ -85,19 +111,19 @@ struct DueRow: View {
         switch state {
         case .overdue?, .dueSoon?:
             OttoColors.fault
-        case .notDue?, nil:
+        case .notDue?, .milesNotKnown?, nil:
             OttoColors.muted
         }
     }
 }
 
 extension DueRow {
-    init(due: DueService, ruled: Bool) {
-        self.init(name: CarLogWords.dueItem(due.item), line: CarLogWords.dueLine(due), state: due.state, ruled: ruled)
+    init(due: DueService, ruled: Bool, tick: DueTick? = nil) {
+        self.init(name: CarLogWords.dueItem(due.item), line: CarLogWords.dueLine(due), state: due.state, ruled: ruled, tick: tick)
     }
 
-    init(noRecord item: String, ruled: Bool) {
-        self.init(name: CarLogWords.dueItem(item), line: MaintenanceWords.noRecord, state: nil, ruled: ruled)
+    init(noRecord item: String, ruled: Bool, tick: DueTick? = nil) {
+        self.init(name: CarLogWords.dueItem(item), line: MaintenanceWords.noRecord, state: nil, ruled: ruled, tick: tick)
     }
 }
 
@@ -193,6 +219,8 @@ enum CarLogWords {
             return "Overdue by about \(parts.joined(separator: " and "))"
         case .dueSoon, .notDue:
             return "Due in about \(parts.joined(separator: " or "))"
+        case .milesNotKnown:
+            return MaintenanceWords.milesNotKnown
         }
     }
 

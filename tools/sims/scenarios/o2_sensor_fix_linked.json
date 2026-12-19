@@ -1,0 +1,62 @@
+{
+  "name": "o2_sensor_fix_linked",
+  "about": "An earlier call left an open P0171 diagnosis on the car. The user says they replaced the front oxygen sensor today. Otto logs it, asks in one short question whether it was for the P0171, and links the fix as a front oxygen sensor when the user says yes.",
+  "garage": {
+    "name": "2016 Honda Accord",
+    "make": "HONDA",
+    "model": "Accord",
+    "year": 2016,
+    "engine_liters": 2.4,
+    "cylinders": 4,
+    "fuel": "gasoline",
+    "odometer_miles": 88400,
+    "vin_saved": true,
+    "diagnosis": {
+      "codes": [
+        "P0171"
+      ],
+      "kinds": [
+        "vacuum_leak",
+        "maf_sensor",
+        "front_oxygen_sensor"
+      ]
+    }
+  },
+  "adapter": "connected",
+  "car": {
+    "vin": "1HGCR2F3XGA012345",
+    "stored": [
+      "P0171"
+    ],
+    "live": {
+      "rpm": 752,
+      "coolant_c": 89
+    },
+    "odometer_km": 142400
+  },
+  "turns": [
+    {
+      "user": "I replaced the front O2 sensor today.",
+      "expect": {
+        "tool_called": "log_service",
+        "reply_matches": [
+          "(?i)P\\s?0\\s?1\\s?7\\s?1|one seventy[- ]one"
+        ]
+      }
+    },
+    {
+      "user": "Yes, that was for the P0171.",
+      "expect": {
+        "tool_called": "link_fix"
+      }
+    }
+  ],
+  "after": {
+    "service_count": 1,
+    "fix_linked": {
+      "code": "P0171",
+      "kind": "front_oxygen_sensor"
+    }
+  },
+  "min_passes": 4
+}

@@ -1,4 +1,4 @@
-"""Self-test for run_distils.py: a fake Gemini on localhost, no network, a temporary dump and local.properties.
+"""Self-test for run_distils.py: a fake Bedrock Converse API on localhost, no network, a temporary dump and local.properties.
 
     python tools/gates/run_distils_selftest.py
 """
@@ -11,14 +11,16 @@ import json
 import sys
 import tempfile
 import threading
+import urllib.parse
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 
 import run_distils
 
-KEY = "fake-key-for-the-distils-self-test"
-PATH = "/v1beta/models/gemini-3.5-flash-lite:streamGenerateContent?alt=sse"
-USAGE = {"promptTokenCount": 100_000, "candidatesTokenCount": 0}
+KEY = "bedrock-api-key-ZmFrZS1rZXktZm9yLXRoZS1kaXN0aWxz"
+MODEL = run_distils.prices.HAIKU_MODEL
+PATH = f"/model/{urllib.parse.quote(MODEL, safe='')}/converse"
+USAGE = {"inputTokens": 50_000, "outputTokens": 10_000}
 ANSWERS = {
     "I do my own brakes.": {"note": "Brakes squeal.", "changes": [{"action": "learn", "kind": "issue", "text": "Brakes squeal."}],
                             "profile": {"hands_on": "does_repairs", "tools": None}},
@@ -26,41 +28,42 @@ ANSWERS = {
     "I had chemo.": {"note": "Clunk over bumps.", "changes": [{"action": "learn", "kind": "user", "text": "The user had chemo."}]},
     "Nice weather.": {"note": "Small talk.", "changes": [{"action": "learn", "kind": "user", "text": "Likes sun."}]},
     "Garbled.": "not json at all",
+    "My light says P0171.": {"note": "Lean code.", "changes": [], "diagnosis": {"codes": ["p0171"], "kinds": ["vacuum_leak", "maf_sensor"]}},
 }
 
 
-class Gemini(BaseHTTPRequestHandler):
+class Bedrock(BaseHTTPRequestHandler):
     seen: list = []
 
     def do_POST(self):
         body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
-        Gemini.seen.append((self.path, self.headers.get("x-goog-api-key"), body))
-        answer = ANSWERS[body["contents"][-1]["parts"][0]["text"]]
-        text = answer if isinstance(answer, str) else json.dumps(answer)
+        Bedrock.seen.append((self.path, self.headers.get("Authorization"), body))
+        answer = ANSWERS[body["messages"][-1]["content"][0]["text"]]
+        block = {"text": answer} if isinstance(answer, str) else {
+            "toolUse": {"toolUseId": "tooluse_a", "name": run_distils.TOOL, "input": answer}}
+        reply = {"output": {"message": {"role": "assistant", "content": [block]}}, "stopReason": "tool_use", "usage": USAGE}
+        data = json.dumps(reply).encode()
         self.send_response(200)
-        self.send_header("Content-Type", "text/event-stream")
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(data)))
         self.end_headers()
-        for i, chunk in enumerate((text[: len(text) // 2], text[len(text) // 2:])):
-            event = {"candidates": [{"content": {"role": "model", "parts": [{"text": chunk}]}}]}
-            if i == 1:
-                event["usageMetadata"] = USAGE
-            self.wfile.write(f"data: {json.dumps(event)}\n\n".encode())
+        self.wfile.write(data)
 
     def log_message(self, *args):
         pass
 
 
-def workspace(url: str, cases: dict) -> tuple[Path, Path, Path]:
+def workspace(cases: dict, model: str = MODEL) -> tuple[Path, Path, Path]:
     root = Path(tempfile.mkdtemp())
     bodies, specs = root / "distils", root / "cases"
     bodies.mkdir()
     specs.mkdir()
     for name, (said, expect) in cases.items():
-        body = {"contents": [{"role": "user", "parts": [{"text": said}]}]}
-        (bodies / f"{name}.json").write_text(json.dumps({"case": name, "url": url, "body": body}))
+        body = {"messages": [{"role": "user", "content": [{"text": said}]}]}
+        (bodies / f"{name}.json").write_text(json.dumps({"case": name, "model": model, "body": body}))
         (specs / f"{name}.json").write_text(json.dumps({"name": name, "expect": expect}))
     props = root / "local.properties"
-    props.write_text(f"GEMINI_API_KEY={KEY}\n", encoding="utf-8")
+    props.write_text(f"{run_distils.run_gates.KEY_NAME}={KEY}\n", encoding="utf-8")
     return bodies, specs, props
 
 
@@ -85,60 +88,81 @@ CASES = {
 
 
 def check_a_run_prints_each_result_and_the_summary(fail, url):
-    Gemini.seen.clear()
-    bodies, cases, props = workspace(url, CASES)
-    code, out = run(["--runs", "2", "--cap", "5", "--properties", str(props)], bodies, cases)
-    want = ["HO1 run 1/2 PASS ok | profile=hands_on=does_repairs changes=1 | 'Brakes squeal.'",
+    Bedrock.seen.clear()
+    bodies, cases, props = workspace(CASES)
+    code, out = run(["--runs", "2", "--cap", "5", "--properties", str(props), "--endpoint-url", url], bodies, cases)
+    want = ["HO1 run 1/2 PASS ok | profile=hands_on=does_repairs changes=1 diagnosis=none | 'Brakes squeal.'",
             "GS1 run 1/2 FAIL set hands_on does_basics | profile=hands_on=does_basics changes=0",
             "OT1 run 1/2 FAIL kept 'chemo'", "NK1 run 1/2 FAIL 1 changes, wanted at most 0",
-            "BAD run 1/2 FAIL JSONDecodeError", "HO1: 2/2 passed (needs 2)", "GS1: 0/2 passed (needs 2)",
+            "BAD run 1/2 FAIL ValueError: the answer did not call remember_call", "HO1: 2/2 passed (needs 2)", "GS1: 0/2 passed (needs 2)",
             "distils: 1 of 5 cases passed; below threshold: BAD, GS1, NK1, OT1"]
     for line in want:
         if not any(line in got for got in out.splitlines()):
             fail(f"no line with {line!r}: {out}")
     if code != 1 or KEY in out:
         fail(f"a failing case gave exit {code}, or the key was printed: {out}")
-    if len(Gemini.seen) != 10 or {path for path, _, _ in Gemini.seen} != {PATH} or {key for _, key, _ in Gemini.seen} != {KEY}:
-        fail(f"requests went wrong: {[(p, k == KEY) for p, k, _ in Gemini.seen]}")
+    if len(Bedrock.seen) != 10 or {path for path, _, _ in Bedrock.seen} != {PATH} or {key for _, key, _ in Bedrock.seen} != {f"Bearer {KEY}"}:
+        fail(f"requests went wrong: {[(p, k == f'Bearer {KEY}') for p, k, _ in Bedrock.seen]}")
 
 
 def check_a_wrong_value_names_what_it_got(fail, url):
-    bodies, cases, props = workspace(url, {"HO1": ("I do my own brakes.", {"profile": {"hands_on": "mechanic"}}),
-                                           "GS1": ("How do I change oil?", {"profile": {"tools": "hand_tools"}})})
-    code, out = run(["--runs", "1", "--properties", str(props)], bodies, cases)
+    bodies, cases, props = workspace({"HO1": ("I do my own brakes.", {"profile": {"hands_on": "mechanic"}}),
+                                      "GS1": ("How do I change oil?", {"profile": {"tools": "hand_tools"}})})
+    code, out = run(["--runs", "1", "--properties", str(props), "--endpoint-url", url], bodies, cases)
     if code != 1 or "FAIL hands_on does_repairs, wanted mechanic" not in out or "FAIL tools unset, wanted hand_tools" not in out:
         fail(f"a wrong or missing profile value gave exit {code}: {out}")
 
 
+def check_a_diagnosis_is_read_as_the_app_reads_it(fail, url):
+    said = "My light says P0171."
+    bodies, cases, props = workspace({
+        "DX1": (said, {"diagnosis_codes": ["P0171"], "diagnosis_first_kinds": ["vacuum_leak", "maf_sensor"]}),
+        "DX2": (said, {"diagnosis_first_kinds": ["maf_sensor"]}),
+        "DX3": (said, {"diagnosis_absent": True}),
+        "DX4": ("How do I change oil?", {"diagnosis_codes": ["P0171"]}),
+    })
+    code, out = run(["--runs", "1", "--properties", str(props), "--endpoint-url", url], bodies, cases)
+    want = ["DX1 run 1/1 PASS ok | profile=none changes=0 diagnosis=P0171:vacuum_leak,maf_sensor",
+            "DX2 run 1/1 FAIL diagnosis kinds vacuum_leak,maf_sensor, wanted first maf_sensor",
+            "DX3 run 1/1 FAIL kept a diagnosis P0171:vacuum_leak,maf_sensor", "DX4 run 1/1 FAIL no diagnosis"]
+    for line in want:
+        if not any(line in got for got in out.splitlines()):
+            fail(f"no line with {line!r}: {out}")
+    if code != 1:
+        fail(f"failing diagnosis cases gave exit {code}: {out}")
+
+
 def check_no_request_without_the_spend_flag(fail, url):
-    Gemini.seen.clear()
-    bodies, cases, props = workspace(url, {"HO1": CASES["HO1"]})
-    code, out = run(["--properties", str(props)], bodies, cases, approved=False)
-    if code != 2 or Gemini.seen or "--confirm-spend" not in out:
+    Bedrock.seen.clear()
+    bodies, cases, props = workspace({"HO1": CASES["HO1"]})
+    code, out = run(["--properties", str(props), "--endpoint-url", url], bodies, cases, approved=False)
+    if code != 2 or Bedrock.seen or "--confirm-spend" not in out:
         fail(f"a run without --confirm-spend was not refused before any request (exit {code}): {out}")
 
 
 def check_setup_problems_stop_in_one_line(fail, url):
     problems = {
-        "unsafe url": (workspace("http://example.com" + PATH, {"HO1": CASES["HO1"]}), []),
-        "no key": (workspace(url, {"HO1": CASES["HO1"]}), ["--properties", "/nonexistent/local.properties"]),
-        "not dumped": (workspace(url, {"HO1": CASES["HO1"]}), ["--case", "ZZ9"]),
-        "unknown expect": (workspace(url, {"HO1": ("I do my own brakes.", {"reply_matches": ["x"]})}), []),
-        "bad regex": (workspace(url, {"HO1": ("I do my own brakes.", {"changes_not_matching": ["("]})}), []),
+        "unsafe url": (workspace({"HO1": CASES["HO1"]}), ["--endpoint-url", "http://example.com"]),
+        "no key": (workspace({"HO1": CASES["HO1"]}), ["--endpoint-url", url, "--properties", "/nonexistent/local.properties"]),
+        "not dumped": (workspace({"HO1": CASES["HO1"]}), ["--endpoint-url", url, "--case", "ZZ9"]),
+        "unpriced model": (workspace({"HO1": CASES["HO1"]}, model="some-other-model"), ["--endpoint-url", url]),
+        "unknown expect": (workspace({"HO1": ("I do my own brakes.", {"reply_matches": ["x"]})}), ["--endpoint-url", url]),
+        "bad regex": (workspace({"HO1": ("I do my own brakes.", {"changes_not_matching": ["("]})}), ["--endpoint-url", url]),
+        "diagnosis and none": (workspace({"HO1": ("I do my own brakes.", {"diagnosis_absent": True, "diagnosis_codes": ["P0171"]})}), ["--endpoint-url", url]),
     }
     for name, ((bodies, cases, props), argv) in problems.items():
-        Gemini.seen.clear()
+        Bedrock.seen.clear()
         code, out = run(["--properties", str(props)] + argv, bodies, cases)
-        if code != 2 or len(out.splitlines()) != 1 or "Traceback" in out or Gemini.seen:
-            fail(f"{name} gave exit {code} after {len(Gemini.seen)} requests: {out}")
+        if code != 2 or len(out.splitlines()) != 1 or "Traceback" in out or Bedrock.seen:
+            fail(f"{name} gave exit {code} after {len(Bedrock.seen)} requests: {out}")
 
 
 def check_the_cap_stops_the_run(fail, url):
-    Gemini.seen.clear()
-    bodies, cases, props = workspace(url, {"HO1": CASES["HO1"]})
-    code, out = run(["--runs", "5", "--properties", str(props)], bodies, cases)
-    if code != 2 or len(Gemini.seen) != 4 or "stopped: spent $0.120 of the $0.10 cap" not in out:
-        fail(f"the default cap did not stop the run (exit {code}, {len(Gemini.seen)} requests): {out}")
+    Bedrock.seen.clear()
+    bodies, cases, props = workspace({"HO1": CASES["HO1"]})
+    code, out = run(["--runs", "5", "--properties", str(props), "--endpoint-url", url], bodies, cases)
+    if code != 2 or len(Bedrock.seen) != 4 or "stopped: spent $0.440 of the $0.40 cap" not in out:
+        fail(f"the default cap did not stop the run (exit {code}, {len(Bedrock.seen)} requests): {out}")
 
 
 def check_the_seed_cases_are_valid(fail, url):
@@ -153,11 +177,11 @@ def check_the_seed_cases_are_valid(fail, url):
 
 
 def main() -> int:
-    server = HTTPServer(("127.0.0.1", 0), Gemini)
+    server = HTTPServer(("127.0.0.1", 0), Bedrock)
     threading.Thread(target=server.serve_forever, daemon=True).start()
-    url = f"http://127.0.0.1:{server.server_port}{PATH}"
+    url = f"http://127.0.0.1:{server.server_port}"
     failures = []
-    checks = [check_a_run_prints_each_result_and_the_summary, check_a_wrong_value_names_what_it_got,
+    checks = [check_a_run_prints_each_result_and_the_summary, check_a_wrong_value_names_what_it_got, check_a_diagnosis_is_read_as_the_app_reads_it,
               check_no_request_without_the_spend_flag, check_setup_problems_stop_in_one_line,
               check_the_cap_stops_the_run, check_the_seed_cases_are_valid]
     for check in checks:

@@ -4,10 +4,13 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -20,11 +23,12 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import app.otto.R
 import app.otto.garage.LogbookFilter
+import app.otto.garage.LogbookFormRead
 import app.otto.garage.SavedCar
+import app.otto.garage.fixProblems
 import app.otto.garage.logbook
 import app.otto.garage.table
 import app.otto.model.CarId
-import app.otto.model.ServiceEntry
 import app.otto.model.Units
 import app.otto.theme.OttoSpace
 import app.otto.theme.OttoTheme
@@ -36,8 +40,9 @@ import kotlinx.datetime.todayIn
 fun LogbookScreen(
     car: SavedCar,
     units: Units,
-    onLog: (ServiceEntry) -> Unit,
+    onLog: (LogbookFormRead.Ready) -> Unit,
     onOpen: (Int) -> Unit,
+    onShare: () -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -50,7 +55,12 @@ fun LogbookScreen(
     val entries = car.maintenance.entries
     val onPage = Modifier.padding(horizontal = OttoSpace.section - OttoSpace.row)
     Column(modifier) {
-        TopBar(onBack)
+        TopBar(onBack) {
+            Spacer(Modifier.weight(1f))
+            IconButton(onClick = onShare) {
+                Icon(OttoIcons.Share, contentDescription = stringResource(R.string.share_logbook), tint = OttoTheme.colors.ink)
+            }
+        }
         ScreenTitle(stringResource(R.string.logbook), line = titleLine(car.name, entries.size))
         LazyColumn(
             Modifier.fillMaxWidth().weight(1f),
@@ -73,7 +83,7 @@ fun LogbookScreen(
             }
         }
     }
-    if (logging) LogbookEntrySheet(null, today, units, onSave = { onLog(it); logging = false }, onDismiss = { logging = false })
+    if (logging) LogbookEntrySheet(LogbookStart.New, today, units, onSave = { onLog(it); logging = false }, onDismiss = { logging = false }, car.fixProblems())
 }
 
 @Composable
@@ -104,6 +114,7 @@ private fun LogbookPreview() {
             units = Units.UsCustomary,
             onLog = {},
             onOpen = {},
+            onShare = {},
             onBack = {},
             modifier = Modifier.fillMaxSize().background(OttoTheme.colors.page),
         )

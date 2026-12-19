@@ -4,6 +4,8 @@ enum MaintenancePage {
     case maintenance
     case logbook
     case entry(at: Int)
+    case intervals
+    indirect case share(back: MaintenancePage)
 }
 
 struct MaintenancePages: View {
@@ -21,11 +23,34 @@ struct MaintenancePages: View {
                 distanceSymbol: garage.distanceSymbol,
                 wrongLogbookFields: garage.wrongLogbookFields,
                 onLog: { garage.log($0, for: car) },
+                odometerCheck: { garage.odometerCheck($0, for: car) },
+                onOdometer: { garage.saveOdometer($0, for: car) },
                 onLogbook: { onPage(.logbook) },
+                onIntervals: { onPage(.intervals) },
+                onShare: { onPage(.share(back: .maintenance)) },
                 onBack: onCar
             )
         case .logbook:
             logbook
+        case .intervals:
+            ServiceIntervalsScreen(
+                car: car,
+                distanceSymbol: garage.distanceSymbol,
+                distances: garage.intervalDistances,
+                problems: garage.intervalProblems,
+                onSave: {
+                    garage.saveIntervals($0, for: car)
+                    onPage(.maintenance)
+                },
+                onBack: { onPage(.maintenance) }
+            )
+        case let .share(back):
+            ShareLogbookScreen(
+                car: car,
+                distanceSymbol: garage.distanceSymbol,
+                logbook: { garage.sharedLogbook($0, for: car) },
+                onBack: { onPage(back) }
+            )
         case let .entry(at):
             if let entry = car.maintenance.log.first(where: { $0.stored?.at == at }), let stored = entry.stored {
                 LogbookEntryScreen(
@@ -54,6 +79,7 @@ struct MaintenancePages: View {
             wrongLogbookFields: garage.wrongLogbookFields,
             onLog: { garage.log($0, for: car) },
             onOpen: { onPage(.entry(at: $0.at)) },
+            onShare: { onPage(.share(back: .logbook)) },
             onBack: { onPage(.maintenance) }
         )
     }

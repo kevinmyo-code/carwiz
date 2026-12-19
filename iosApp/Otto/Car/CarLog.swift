@@ -3,7 +3,7 @@ import OttoShared
 
 struct CodeSighting: Identifiable {
     let code: String
-    let meaning: String?
+    let meaning: String
     let lastSeen: Date
 
     var id: String { code }
@@ -62,6 +62,7 @@ struct DueService: Identifiable {
         case overdue
         case dueSoon
         case notDue
+        case milesNotKnown
     }
 
     let item: String
@@ -70,6 +71,14 @@ struct DueService: Identifiable {
     let symbol: String
     let days: Int?
     let months: Int?
+
+    var id: String { item }
+}
+
+struct IntervalEntry: Identifiable {
+    let item: String
+    var every: String
+    var orEvery: String
 
     var id: String { item }
 }
@@ -85,13 +94,16 @@ struct Maintenance {
     let due: [DueService]
     let noRecord: [String]
     let summary: Summary
+    let intervals: [IntervalEntry]
+    let mileageNow: String
+    var fixProblems: [FixProblem] = []
 
-    static let empty = Maintenance(log: [], logbook: .empty, due: [], noRecord: [], summary: .noRecords)
+    static let empty = Maintenance(log: [], logbook: .empty, due: [], noRecord: [], summary: .noRecords, intervals: [], mileageNow: "")
 }
 
 extension CodeSighting {
     init(view: CodeSightingView) {
-        self.init(code: view.code, meaning: view.meaning, lastSeen: Date(timeIntervalSince1970: view.lastSeenSeconds))
+        self.init(code: view.code, meaning: CarCodes.meaning(view.meaning), lastSeen: Date(timeIntervalSince1970: view.lastSeenSeconds))
     }
 }
 
@@ -151,16 +163,19 @@ extension DueService {
         if state is DueSoonStateView {
             return .dueSoon
         }
-        guard state is NotDueStateView else {
+        if state is NotDueStateView {
+            return .notDue
+        }
+        guard state is MilesNotKnownStateView else {
             preconditionFailure("no case for \(state)")
         }
-        return .notDue
+        return .milesNotKnown
     }
 }
 
 extension Maintenance {
     init(view: MaintenanceView) {
-        self.init(log: LoggedService.all(view.log), logbook: Logbook(view: view.logbook), due: view.due.map(DueService.init(view:)), noRecord: view.noRecord, summary: Maintenance.summary(view.summary))
+        self.init(log: LoggedService.all(view.log), logbook: Logbook(view: view.logbook), due: view.due.map(DueService.init(view:)), noRecord: view.noRecord, summary: Maintenance.summary(view.summary), intervals: view.intervals.map { IntervalEntry(item: $0.item, every: $0.every, orEvery: $0.orEvery) }, mileageNow: view.mileageNow, fixProblems: view.fixProblems.map(FixProblem.init(view:)))
     }
 
     private static func summary(_ summary: MaintenanceSummaryView) -> Summary {

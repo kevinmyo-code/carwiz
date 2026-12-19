@@ -90,7 +90,7 @@ SHARED_MAY_IMPORT = {
 	"gemini": ("gemini", "voice", "model"),
 	"bedrock": ("bedrock", "voice", "model"),
 	"cartesia": ("cartesia", "voice", "model"),
-	"backend": ("backend", "voice", "model"),
+	"backend": ("backend", "garage", "obd", "voice", "model"),
 	"voicetest": ("voicetest", "voice", "model"),
 	"ios": ("ios", "backend", "cartools", "garage", "obd", "gemini", "bedrock", "cartesia", "voice", "model"),
 }

@@ -27,6 +27,8 @@ enum OttoRadius {
     static let tile: CGFloat = 24
     static let field: CGFloat = 16
     static let thumbnail: CGFloat = 12
+    static let paperPanel: CGFloat = 16
+    static let paper: CGFloat = 12
 }
 
 enum OttoSize {
@@ -45,6 +47,7 @@ enum OttoSize {
     static let switchRow: CGFloat = 60
     static let optionRow: CGFloat = 60
     static let radio: CGFloat = 24
+    static let tickBox: CGFloat = 28
     static let marker: CGFloat = 56
     static let thumbnail: CGFloat = 56
     static let foundRow: CGFloat = 56

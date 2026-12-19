@@ -61,6 +61,7 @@ enum AppScreen {
     case adapter
     case settings
     case memory
+    case notices
     case pastCalls
     case transcript(String)
 }
@@ -127,6 +128,7 @@ struct RootView: View {
                 onAskDeleteUploads: {},
                 onDeleteUploads: {},
                 onCloseDeleteUploads: {},
+                onNotices: {},
                 onBack: {}
             )
         } else if let fixed = screenshot.flatMap({ PastCallsShown.screenshots[$0] }) {
@@ -155,6 +157,9 @@ struct RootView: View {
             ZStack(alignment: .bottom) {
                 appScreen
                 GarageOverlays(garage: garage, callLive: call.live, onJustCheck: call.justCheck)
+                if call.heldStart != nil {
+                    AiConsentSheet(onAgree: call.agreeToAi, onNotNow: call.notNow)
+                }
             }
             .onChange(of: garage.shown.found) { _, found in
                 guard found else { return }
@@ -303,8 +308,11 @@ struct RootView: View {
                 onAskDeleteUploads: helpImprove.ask,
                 onDeleteUploads: helpImprove.delete,
                 onCloseDeleteUploads: helpImprove.close,
+                onNotices: { screen = .notices },
                 onBack: { screen = .home }
             )
+        case .notices:
+            NoticesScreen(onBack: { screen = .settings })
         case .memory:
             MemoryScreen(
                 shown: memory.shown,

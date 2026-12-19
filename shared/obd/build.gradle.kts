@@ -27,16 +27,16 @@ kotlin {
     }
 }
 
-val dtcTables = mapOf("sae-generic-codes" to "saeGenericCodesCsv", "maker-codes" to "makerCodesCsv")
+val dtcTables = mapOf("sae-generic-codes.csv" to "saeGenericCodesCsv", "maker-codes.csv" to "makerCodesCsv", "LICENSE-dtc-database.txt" to "dtcDatabaseLicense")
 
 val generateDtcTables = tasks.register("generateDtcTables") {
-    val tables = dtcTables.map { (csv, name) -> layout.projectDirectory.file("dtc/$csv.csv") to name }
+    val tables = dtcTables.map { (file, name) -> layout.projectDirectory.file("dtc/$file") to name }
     val output = layout.buildDirectory.dir("generated/dtcTables")
     inputs.files(tables.map { it.first })
     outputs.dir(output)
     doLast {
-        for ((csv, name) in tables) {
-            val literal = csv.asFile.readText()
+        for ((file, name) in tables) {
+            val literal = file.asFile.readText()
                 .replace("\\", "\\\\")
                 .replace("\"", "\\\"")
                 .replace("\$", "\\\$")

@@ -76,6 +76,7 @@ class DeleteDataSheetTest {
                     deleteDataActions = DeleteDataActions(viewModel::ask, viewModel::delete, viewModel::close),
                     deleteUploads = DeleteUploads.Closed,
                     deleteUploadsActions = DeleteDataActions(onAsk = {}, onDelete = {}, onClose = {}),
+                    onNotices = {},
                     onBack = {},
                     modifier = Modifier.fillMaxSize().background(OttoTheme.colors.page),
                 )
@@ -95,7 +96,7 @@ class DeleteDataSheetTest {
         compose.onNodeWithText("Delete my data").performScrollTo().performClick()
         compose.onNodeWithText(
             "Otto deletes your cars, scans, adapters, past calls, notes from your calls and debug log from this phone. " +
-                "It also deletes this phone's install, voice turn records and uploaded call transcripts from Otto's server. " +
+                "It also deletes this phone's install, voice turn records, uploaded call transcripts and fix results from Otto's server. " +
                 "Your appearance, Help improve Otto and Remember between calls settings stay.",
         ).assertExists()
         assertEquals(0, phoneDeletions)

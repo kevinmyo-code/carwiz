@@ -3,7 +3,8 @@ module DailyExpiry
 
   EXPIRING = {
     "feedback_expiry" => -> { Feedback.expired },
-    "transcript_expiry" => -> { CallTranscript.expired }
+    "transcript_expiry" => -> { CallTranscript.expired },
+    "outcome_expiry" => -> { DiagnosisOutcome.expired }
   }.freeze
 
   module_function

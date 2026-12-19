@@ -10,6 +10,7 @@ import app.otto.model.Miles
 import app.otto.model.OdometerReading
 import app.otto.model.OdometerReadings
 import app.otto.model.OdometerSource
+import app.otto.model.RepairKind
 import app.otto.model.ScanHistory
 import kotlin.time.Instant
 
@@ -60,3 +61,7 @@ val misfireFrame = StoredFrame.Frame(
 )
 
 val civicWithAMisfireFrame = civicWithTwoCodes.copy(id = CarId("Civic"), savedFrame = SavedFrame(misfireFrame, Instant.parse("2026-12-11T08:00:00Z")))
+
+val gtiWithAnOpenDiagnosis = gtiWithACatalystCode.copy(
+    setup = gtiWithACatalystCode.setup.copy(openDiagnoses = listOf(CallDiagnosis(listOf("P0420"), listOf(RepairKind.Catalyst)))),
+)

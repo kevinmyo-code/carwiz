@@ -15,6 +15,11 @@ class DailyExpiryTest < ActiveSupport::TestCase
       length_ms: 1_000, app_version: "0.4.1", platform: "android", uploaded_at: uploaded.ago)
   end
 
+  def outcome_from(age)
+    @install.diagnosis_outcomes.create!(outcome_id: SecureRandom.uuid, car: {}, codes: [ "P0171" ], ranked: [ "vacuum_leak" ], fixed: "vacuum_leak",
+      result: "confirmed", days_to_result: 14, app_version: "0.5.0", platform: "android", uploaded_at: age.ago)
+  end
+
   def with_expired_failing(model, error)
     failing = model.method(:expired)
     calls = 0
@@ -47,16 +52,27 @@ class DailyExpiryTest < ActiveSupport::TestCase
     assert_equal [ kept.id ], CallTranscript.pluck(:id)
   end
 
-  test "each run deletes both kinds and logs how many of each it deleted" do
+  test "an outcome uploaded over a year ago is deleted and a younger one is kept" do
+    kept = outcome_from(364.days)
+    outcome_from(366.days)
+
+    DailyExpiry.delete_expired("outcome_expiry")
+
+    assert_equal [ kept.id ], DiagnosisOutcome.pluck(:id)
+  end
+
+  test "each run deletes every kind and logs how many of each it deleted" do
     feedback_from(200.days)
     transcript_from(uploaded: 400.days)
     transcript_from(uploaded: 400.days)
+    outcome_from(400.days)
 
     log = capture_log { DailyExpiry.run_once }
 
     assert_match(/feedback_expiry deleted=1/, log)
     assert_match(/transcript_expiry deleted=2/, log)
-    assert_equal [ 0, 0 ], [ Feedback.count, CallTranscript.count ]
+    assert_match(/outcome_expiry deleted=1/, log)
+    assert_equal [ 0, 0, 0 ], [ Feedback.count, CallTranscript.count, DiagnosisOutcome.count ]
   end
 
   test "a failed kind logs its failure, the other kind still runs, and the next run deletes it" do

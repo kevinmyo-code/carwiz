@@ -1,0 +1,57 @@
+require "test_helper"
+
+class AdminMetricsTest < ActionDispatch::IntegrationTest
+  KEY = "test-admin-key-0123456789abcdef".freeze
+
+  setup do
+    @kept_key = Rails.configuration.x.feedback_read_key
+    Rails.configuration.x.feedback_read_key = KEY
+  end
+
+  teardown { Rails.configuration.x.feedback_read_key = @kept_key }
+
+  def metrics(key: KEY)
+    get "/admin/metrics", headers: { "X-Otto-Admin-Key" => key }.compact
+    response.parsed_body
+  end
+
+  test "the admin key reads users, this month's calls and estimated cost, and the heaviest users" do
+    travel_to Time.utc(2026, 12, 19, 15) do
+      old = Install.create!(token_digest: "old", created_at: Time.utc(2026, 12, 1))
+      fresh = Install.create!(token_digest: "fresh")
+      Install.create!(token_digest: "idle", created_at: Time.utc(2026, 12, 2))
+      old.voice_talks.create!(call_id: "a", day: Date.new(2026, 12, 19), seconds: 600)
+      old.voice_talks.create!(call_id: "b", day: Date.new(2026, 12, 3), seconds: 1200)
+      old.consults.create!(why: "user_asked", day: Date.new(2026, 12, 19), answer: "Injector.")
+      fresh.usage_turns.create!(turn_id: "t1", day: Date.new(2026, 12, 19))
+      fresh.feedbacks.create!(kind: "problem", summary: "Cut out.", user_said: "It cut out.", turn_marks: [], app_version: "1", platform: "android")
+
+      body = metrics
+
+      assert_response :ok
+      assert_equal({ "total" => 3, "new_today" => 1, "new_7d" => 1, "new_30d" => 3, "active_today" => 2, "active_7d" => 2, "active_30d" => 2, "returning_7d" => 1 }, body["users"])
+      assert_equal({ "starts_on" => "2026-12-01", "calls" => 2, "talk_minutes" => 30.0, "consults" => 1, "estimated_cents" => 103, "installs_at_spend_cap" => 0 }, body["month"])
+      today = body["days"].last
+      assert_equal 30, body["days"].size
+      assert_equal({ "day" => "2026-12-19", "new_installs" => 1, "active_installs" => 2, "calls" => 1, "talk_minutes" => 10.0, "consults" => 1, "estimated_cents" => 41 }, today)
+      assert_equal [ { "install" => old.id.first(8), "estimated_cents" => 103, "talk_minutes" => 30.0, "consults" => 1 } ], body["top_spenders"]
+      assert_equal({ "problem" => 1 }, body.dig("signals", "feedback_7d"))
+      assert_equal 300, body.dig("caps", "monthly_spend_cap_cents")
+    end
+  end
+
+  test "no key or a wrong key is not found" do
+    [ nil, "wrong" ].each do |key|
+      metrics(key:)
+      assert_response :not_found
+    end
+  end
+
+  test "the dashboard page holds no data and asks for the key" do
+    get "/admin"
+
+    assert_response :ok
+    assert_includes response.body, "Otto control center"
+    assert_includes response.body, "/admin/metrics"
+  end
+end

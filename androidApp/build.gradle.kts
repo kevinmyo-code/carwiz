@@ -155,6 +155,7 @@ val dumpDistilsTask = "dumpDistils"
 val simulateCallsTest = "**/sims/SimulateCalls.class"
 val simulateCallsTask = "simulateCalls"
 val simScenarios = rootProject.layout.projectDirectory.dir("tools/sims/scenarios")
+val simCases = providers.gradleProperty("otto.sims.dir").map { rootProject.layout.projectDirectory.dir(it) }.getOrElse(simScenarios)
 
 class GateCasesFolder(@get:InputDirectory @get:PathSensitive(PathSensitivity.RELATIVE) val folder: Directory) : CommandLineArgumentProvider {
     override fun asArguments() = listOf("-Dotto.gates.cases=${folder.asFile.absolutePath}")
@@ -170,7 +171,7 @@ tasks.withType<Test>().configureEach {
     if (name != dumpDistilsTask) exclude(distilDumpTest)
     if (name != simulateCallsTask) exclude(simulateCallsTest)
     jvmArgumentProviders += GateCasesFolder(gateCases)
-    jvmArgumentProviders += SimScenariosFolder(simScenarios)
+    jvmArgumentProviders += SimScenariosFolder(if (name == simulateCallsTask) simCases else simScenarios)
 }
 
 val turnModelTest = tasks.register<Test>(turnModelTestTask) {
@@ -196,7 +197,7 @@ tasks.register<Test>(dumpGatesTask) {
 }
 
 tasks.register<Test>(dumpDistilsTask) {
-    description = "Writes the Gemini distil request body of every case in tools/gates/distil_cases to build/distils, for tools/gates/run_distils.py."
+    description = "Writes the Bedrock Converse distil request body of every case in tools/gates/distil_cases to build/distils, for tools/gates/run_distils.py."
     val unitTest = tasks.named<Test>("testDebugUnitTest").get()
     testClassesDirs = unitTest.testClassesDirs
     classpath = unitTest.classpath
@@ -208,7 +209,7 @@ tasks.register<Test>(dumpDistilsTask) {
 }
 
 tasks.register<Test>(simulateCallsTask) {
-    description = "Runs every scenario in tools/sims/scenarios as a typed call against Claude Haiku 4.5 on Amazon Bedrock, over a simulated car and the app's own garage. See tools/sims/README.md."
+    description = "Runs every scenario in tools/sims/scenarios, or in the folder that -Potto.sims.dir names, as a typed call against Claude Haiku 4.5 on Amazon Bedrock, over a simulated car and the app's own garage. See tools/sims/README.md."
     val unitTest = tasks.named<Test>("testDebugUnitTest").get()
     testClassesDirs = unitTest.testClassesDirs
     classpath = unitTest.classpath

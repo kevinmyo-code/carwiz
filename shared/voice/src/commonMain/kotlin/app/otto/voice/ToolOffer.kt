@@ -11,6 +11,8 @@ object ToolOffer {
         OttoTool.FindObdPort -> state.adapter !is AdapterSeen.ConnectedNow
         OttoTool.UseGarageCar -> state.car is CarSnapshot.Guest
         OttoTool.EditService, OttoTool.DeleteService -> MaintenanceFacts.changeable(state.car)
+        OttoTool.SetServiceInterval -> MaintenanceFacts.intervalsSettable(state.car)
+        OttoTool.LinkFix -> MaintenanceFacts.fixLinkable(state.car)
         OttoTool.SummarizeLiveData,
         OttoTool.SaveCarDetails,
         OttoTool.LogService,

@@ -3,6 +3,7 @@ package app.otto.sims
 import app.otto.model.CarDetails
 import app.otto.model.Engine
 import app.otto.model.Fuel
+import app.otto.model.RepairKind
 import app.otto.model.ServiceItem
 import app.otto.obd.DtcCode
 import java.io.File
@@ -22,12 +23,14 @@ object SimScenarios {
     const val FOLDER_PROPERTY = "otto.sims.scenarios"
 
     private val scenarioKeys = setOf("name", "about", "garage", "adapter", "car", "turns", "after", "min_passes")
-    private val garageKeys = setOf("name", "make", "model", "year", "engine_liters", "cylinders", "fuel", "odometer_miles", "vin_saved")
+    private val garageKeys = setOf("name", "make", "model", "year", "engine_liters", "cylinders", "fuel", "odometer_miles", "vin_saved", "diagnosis")
+    private val diagnosisKeys = setOf("codes", "kinds")
+    private val fixKeys = setOf("code", "kind")
     private val carKeys = setOf("vin", "stored", "pending", "permanent", "freeze_frame", "live", "odometer_km", "comes_back", "misfire_counts")
     private val turnKeys = setOf("user", "car_does", "expect")
     private val stepKeys = setOf("for_s", "live")
     private val expectKeys = setOf("reply_matches", "reply_not_matches", "tool_called", "no_tool_call", "tool_call_count")
-    private val afterKeys = setOf("stored_codes", "pending_codes", "scans_at_least", "service_log", "service_not_known", "service_count", "engine_liters", "odometer_miles", "code_clears")
+    private val afterKeys = setOf("stored_codes", "pending_codes", "scans_at_least", "service_log", "service_not_known", "service_count", "engine_liters", "odometer_miles", "code_clears", "fix_linked")
     private val serviceKeys = setOf("item", "miles", "months_ago")
     private val items = mapOf("oil_change" to ServiceItem.OilChange, "tire_rotation" to ServiceItem.TireRotation, "brake_pads" to ServiceItem.BrakePads)
 
@@ -80,8 +83,24 @@ object SimScenarios {
             liters?.let { Engine.Combustion(it, car["cylinders"]?.jsonPrimitive?.intOrNull) },
             fuel,
         )
-        return SimGarageCar(car.text("name"), car["vin_saved"]?.jsonPrimitive?.booleanOrNull ?: false, details, car["odometer_miles"]?.jsonPrimitive?.intOrNull)
+        return SimGarageCar(
+            car.text("name"),
+            car["vin_saved"]?.jsonPrimitive?.booleanOrNull ?: false,
+            details,
+            car["odometer_miles"]?.jsonPrimitive?.intOrNull,
+            car["diagnosis"]?.jsonObject?.let(::diagnosis),
+        )
     }
+
+    private fun diagnosis(diagnosis: JsonObject): SimDiagnosis {
+        diagnosis.only(diagnosisKeys, "\"diagnosis\"")
+        val codes = diagnosis.codes("codes").mapNotNull(DtcCode::parse).toSet()
+        val kinds = diagnosis.texts("kinds").map(::kind)
+        require(codes.isNotEmpty() && kinds.isNotEmpty()) { "a diagnosis names at least one code and one kind" }
+        return SimDiagnosis(codes, kinds)
+    }
+
+    private fun kind(wire: String): RepairKind = requireNotNull(RepairKind.ofWire(wire)) { "$wire is not a RepairKind wire name such as front_oxygen_sensor" }
 
     private fun car(car: JsonObject): SimCar {
         car.only(carKeys, "\"car\"")
@@ -152,6 +171,10 @@ object SimScenarios {
             after["engine_liters"]?.let { AfterCheck.EngineLiters(requireNotNull(it.jsonPrimitive.doubleOrNull) { "engine_liters is a number" }) },
             after["odometer_miles"]?.let { AfterCheck.OdometerMiles(after.whole("odometer_miles")) },
             after["code_clears"]?.let { AfterCheck.CodeClears(after.whole("code_clears")) },
+            after["fix_linked"]?.jsonObject?.let { fix ->
+                fix.only(fixKeys, "\"fix_linked\"")
+                AfterCheck.FixLinked(requireNotNull(DtcCode.parse(fix.text("code"))) { "${fix.text("code")} is not a trouble code like P0301" }, kind(fix.text("kind")))
+            },
         ) + after["service_log"]?.jsonArray.orEmpty().map { entry ->
             val logged = entry.jsonObject.also { it.only(serviceKeys, "a service_log entry") }
             AfterCheck.ServiceLogged(item(logged.text("item")), logged["miles"]?.jsonPrimitive?.intOrNull, logged["months_ago"]?.jsonPrimitive?.intOrNull)

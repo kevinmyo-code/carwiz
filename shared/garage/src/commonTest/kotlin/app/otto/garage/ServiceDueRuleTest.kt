@@ -9,6 +9,7 @@ import app.otto.model.OdometerReadings
 import app.otto.model.OdometerSource
 import app.otto.model.ServiceDue
 import app.otto.model.ServiceEntry
+import app.otto.model.ServiceInterval
 import app.otto.model.ServiceItem
 import app.otto.model.ServiceWork
 import kotlin.test.Test
@@ -23,8 +24,10 @@ class ServiceDueRuleTest {
 
     private fun odometer(miles: Int) = OdometerReading(Miles(miles), now, OdometerSource.Told)
 
-    private fun due(vararg entries: ServiceEntry, odometer: OdometerReading? = null): Map<ServiceItem, ServiceDue> =
-        serviceDue(MaintenanceLog(entries.toList()), odometer, now).associateBy { it.item }
+    private fun due(vararg entries: ServiceEntry, odometer: OdometerReading? = null, oilEvery: ServiceInterval? = null): Map<ServiceItem, ServiceDue> =
+        serviceDue(MaintenanceLog(entries.toList()).withIntervals(listOfNotNull(oilEvery?.let { ServiceItem.OilChange to it }).toMap()), odometer, now).associateBy { it.item }
+
+    private fun every(miles: Int? = null, months: Int? = null) = checkNotNull(ServiceInterval.of(miles?.let(::Miles), months))
 
     @Test
     fun anItemNeverLoggedHasNoHistory() {
@@ -92,5 +95,33 @@ class ServiceDueRuleTest {
         val civic = CarId("civic")
         val car = Garage().add(civic, "Civic").logService(civic, oil).car(civic)!!.copy(odometers = OdometerReadings.of(odometer(66_700)))
         assertEquals(ServiceDue.Overdue(ServiceItem.OilChange, Miles(200), daysOver = null), car.serviceDue(now).first { it.item == ServiceItem.OilChange })
+    }
+
+    @Test
+    fun aCarsOwnIntervalDecidesInPlaceOfTheDefault() {
+        val oil = entry(ServiceItem.OilChange, LocalDate(2026, 10, 18), miles = 61_500)
+        assertEquals(ServiceDue.Overdue(ServiceItem.OilChange, Miles(500), daysOver = 30), due(oil, odometer = odometer(65_000), oilEvery = every(3_000, months = 1))[ServiceItem.OilChange])
+    }
+
+    @Test
+    fun aMilesOnlyIntervalHasNoDateBound() {
+        val oil = entry(ServiceItem.OilChange, LocalDate(2024, 1, 1), miles = 61_500)
+        assertEquals(ServiceDue.DueSoon(ServiceItem.OilChange, Miles(300), daysLeft = null), due(oil, odometer = odometer(71_200), oilEvery = every(miles = 10_000))[ServiceItem.OilChange])
+        assertEquals(ServiceDue.NotDue(ServiceItem.OilChange, Miles(8_000), daysLeft = null), due(oil, odometer = odometer(63_500), oilEvery = every(miles = 10_000))[ServiceItem.OilChange])
+    }
+
+    @Test
+    fun aMonthsOnlyIntervalHasNoMilesBound() {
+        val oil = entry(ServiceItem.OilChange, LocalDate(2026, 10, 18), miles = 61_500)
+        assertEquals(ServiceDue.NotDue(ServiceItem.OilChange, milesLeft = null, daysLeft = 121), due(oil, odometer = odometer(90_000), oilEvery = every(months = 6))[ServiceItem.OilChange])
+    }
+
+    @Test
+    fun aMilesOnlyIntervalWithNoMilesToCountFromIsNotKnown() {
+        val withMiles = entry(ServiceItem.OilChange, LocalDate(2026, 10, 18), miles = 61_500)
+        val noMiles = entry(ServiceItem.OilChange, LocalDate(2026, 10, 18))
+        val milesOnly = every(miles = 10_000)
+        assertEquals(ServiceDue.MilesNotKnown(ServiceItem.OilChange), due(withMiles, odometer = null, oilEvery = milesOnly)[ServiceItem.OilChange])
+        assertEquals(ServiceDue.MilesNotKnown(ServiceItem.OilChange), due(noMiles, odometer = odometer(70_000), oilEvery = milesOnly)[ServiceItem.OilChange])
     }
 }

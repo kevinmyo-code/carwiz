@@ -439,6 +439,7 @@ class OttoBriefTest {
             BriefState(CarSnapshot.NoCar, AdapterSeen.Never, Units.UsCustomary),
             BriefState(gtiWithACatalystCode, obdLinkConnected, Units.UsCustomary),
             BriefState(gtiLogged(oilInSeptember), obdLinkConnected, Units.UsCustomary),
+            BriefState(gtiWithAnOpenDiagnosis, obdLinkConnected, Units.UsCustomary),
             BriefState(CarSnapshot.Guest(GuestCar(CarDetails.None, GuestReason.Friend)), AdapterSeen.Before, Units.UsCustomary),
         ).map { OttoBrief.compose(it).text }
         OttoTool.entries.forEach { tool -> assertTrue(briefs.any { tool.toolName in it }, tool.toolName) }

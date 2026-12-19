@@ -37,6 +37,18 @@ internal object MaintenanceFacts {
 
     fun changeable(car: CarSnapshot): Boolean = !car.ownSetup?.log.isNullOrEmpty()
 
+    val INTERVALS =
+        "When the user asks to change how often a service is due, call ${OttoTool.SetServiceInterval.toolName}, read the new " +
+            "interval back, and ask \"Change it?\"."
+
+    fun intervalsSettable(car: CarSnapshot): Boolean = car.ownSetup != null
+
+    val FIX_LINKS =
+        "When ${OttoTool.LogService.toolName} says the car has an open diagnosis, ask whether the repair was for that code. If the " +
+            "user says yes, call ${OttoTool.LinkFix.toolName}."
+
+    fun fixLinkable(car: CarSnapshot): Boolean = !car.ownSetup?.openDiagnoses.isNullOrEmpty()
+
     private const val DUE_MENTION = "Tell the user once in this call, after you have helped with what they called about."
 
     fun lines(setup: CarSetup, units: Units, zone: TimeZone): List<String> = listOfNotNull(
@@ -52,8 +64,8 @@ internal object MaintenanceFacts {
         is ServiceDue.Overdue -> "${ServiceWords.due(due.item)}, overdue by about " +
             listOfNotNull(due.milesOver?.let { distance(it, units) }, due.daysOver?.let(ServiceWords::span)).joinToString(" and ")
         is ServiceDue.DueSoon -> "${ServiceWords.due(due.item)}, due in about " +
-            listOfNotNull(due.milesLeft?.let { distance(it, units) }, ServiceWords.span(due.daysLeft)).joinToString(" or ")
-        is ServiceDue.NotDue, is ServiceDue.NoHistory -> null
+            listOfNotNull(due.milesLeft?.let { distance(it, units) }, due.daysLeft?.let(ServiceWords::span)).joinToString(" or ")
+        is ServiceDue.NotDue, is ServiceDue.MilesNotKnown, is ServiceDue.NoHistory -> null
     }
 
     private fun distance(miles: Miles, units: Units): String = "${units.distance.fromMiles(miles)} ${units.distance.spoken}"

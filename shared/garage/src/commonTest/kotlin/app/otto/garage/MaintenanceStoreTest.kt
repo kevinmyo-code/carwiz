@@ -9,6 +9,8 @@ import app.otto.model.EntrySource
 import app.otto.model.Miles
 import app.otto.model.Money
 import app.otto.model.ServiceEntry
+import app.otto.model.ServiceInterval
+import app.otto.model.ServiceIntervals
 import app.otto.model.ServiceItem
 import app.otto.model.ServiceWork
 import kotlin.test.Test
@@ -143,5 +145,37 @@ class MaintenanceStoreTest {
         val garage = Garage().add(civic, "Civic").quickCheckOffered(civic, at(1_800_000_100))
         store.save(garage)
         assertEquals(LoadedGarage(garage, problems = emptyList()), GarageStore(file, kept).load())
+    }
+
+    @Test
+    fun aCarsOwnIntervalsComeBackAfterARestart() = runTest {
+        val milesOnly = checkNotNull(ServiceInterval.of(Miles(10_000), months = null))
+        val monthsOnly = checkNotNull(ServiceInterval.of(null, months = 12))
+        val garage = Garage().add(civic, "Civic").setIntervals(civic, mapOf(ServiceItem.OilChange to milesOnly, ServiceItem.TireRotation to monthsOnly))
+        store.save(garage)
+        assertEquals(LoadedGarage(garage, problems = emptyList()), GarageStore(file, kept).load())
+    }
+
+    @Test
+    fun aFileFromBeforeIntervalsLoadsWithTheDefaults() = runTest {
+        file.text = fileFromBeforeDaysWereWrittenAsDays
+        val log = store.load().garage.cars.single().maintenance
+        assertEquals(emptyMap(), log.intervals)
+        assertEquals(ServiceIntervals.of(ServiceItem.OilChange), log.interval(ServiceItem.OilChange))
+    }
+
+    @Test
+    fun anIntervalWithNoBoundIsNamedAsAProblemAndTheOldFileKept() = runTest {
+        val text = """{"cars":[{"id":"a","name":"Civic","maintenance":{"intervals":{"OilChange":{}}}}]}"""
+        file.text = text
+        val load = store.load()
+        assertEquals(listOf(GarageProblem.DetailsNotRead("Civic", """{"intervals":{"OilChange":{}}}""")), load.problems)
+        assertEquals(listOf(text), kept.texts)
+    }
+
+    @Test
+    fun anIntervalOutOfRangeIsNamedAsAProblem() = runTest {
+        file.text = """{"cars":[{"id":"a","name":"Civic","maintenance":{"intervals":{"OilChange":{"miles":5000,"months":0}}}}]}"""
+        assertEquals(1, store.load().problems.size)
     }
 }

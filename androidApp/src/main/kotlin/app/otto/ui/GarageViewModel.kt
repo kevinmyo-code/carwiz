@@ -9,6 +9,7 @@ import app.otto.garage.DriveBook
 import app.otto.garage.Garage
 import app.otto.garage.LinkState
 import app.otto.garage.LiveBoard
+import app.otto.garage.FixFor
 import app.otto.garage.GarageProblem
 import app.otto.garage.NearbyAdapter
 import app.otto.garage.ReadEnd
@@ -16,11 +17,17 @@ import app.otto.garage.SavedGarage
 import app.otto.garage.addByHand
 import app.otto.garage.deleteService
 import app.otto.garage.editService
+import app.otto.garage.setIntervals
 import app.otto.garage.logService
 import app.otto.garage.SavedCar
 import app.otto.garage.ScanState
+import app.otto.model.ServiceInterval
 import app.otto.model.CarId
+import app.otto.model.Miles
+import app.otto.model.OdometerReading
+import app.otto.model.OdometerSource
 import app.otto.model.ServiceEntry
+import app.otto.model.ServiceItem
 import app.otto.model.Units
 import app.otto.storage.CarPhoto
 import app.otto.storage.CarPhotoFolder
@@ -90,11 +97,16 @@ class GarageViewModel(
 
     fun rename(id: CarId, name: String) = edit { it.rename(id, name) }
 
-    fun logService(id: CarId, entry: ServiceEntry) = changeLogbook(LogbookChange.Logged) { it.logService(id, entry) }
+    fun logService(id: CarId, entry: ServiceEntry, fix: FixFor? = null) = changeLogbook(LogbookChange.Logged) { it.logService(id, entry, fix) }
 
     fun editService(id: CarId, at: Int, entry: ServiceEntry) = changeLogbook(LogbookChange.Edited) { it.editService(id, at, entry) }
 
     fun deleteService(id: CarId, at: Int) = changeLogbook(LogbookChange.Deleted) { it.deleteService(id, at) }
+
+    fun setIntervals(id: CarId, intervals: Map<ServiceItem, ServiceInterval>) = changeLogbook(LogbookChange.IntervalsSaved) { it.setIntervals(id, intervals) }
+
+    fun saveOdometer(id: CarId, miles: Miles) =
+        changeLogbook(LogbookChange.OdometerSaved) { it.readOdometer(id, OdometerReading(miles, Clock.System.now(), OdometerSource.Told)) }
 
     fun logbookNoticeGone(shown: LogbookNotice) {
         logbookChange.compareAndSet(shown, null)

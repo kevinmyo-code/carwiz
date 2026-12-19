@@ -1,6 +1,8 @@
 package app.otto.voice
 
 import app.otto.model.CarId
+import app.otto.model.ServiceInterval
+import app.otto.model.ServiceItem
 import app.otto.model.Units
 import kotlin.time.Clock
 import kotlin.time.Instant
@@ -96,6 +98,8 @@ class CallCarTools(
 
     override suspend fun deleteService(target: NumberedEntry): LogChange = if (chosen == CallCar.Garage) garage.deleteService(target) else LogChange.NoCar
 
+    override suspend fun setInterval(item: ServiceItem, interval: ServiceInterval): Logged = if (chosen == CallCar.Garage) garage.setInterval(item, interval) else Logged.NoCar
+
     private fun clearStop(): ClearStop? = when {
         chosen != CallCar.Garage -> ClearStop.GuestCar
         adapterAfterGuest == AdapterAfterGuest.InTheGuestCar -> ClearStop.AnotherCar
@@ -136,7 +140,7 @@ class CallCarTools(
 
     private suspend fun forGuest(tool: CarTask, call: ModelEvent.ToolCall, guest: GuestCar, issues: KnownIssues): ToolAnswer = when (tool) {
         CarTask.LookUpKnownIssues -> ToolAnswer.Told(issues.report(CarSnapshot.Guest(guest), zone()))
-        CarTask.SaveCarDetails, CarTask.LogService, CarTask.EditService -> ToolAnswer.Told(NOT_SAVED)
+        CarTask.SaveCarDetails, CarTask.LogService, CarTask.EditService, CarTask.LinkFix -> ToolAnswer.Told(NOT_SAVED)
         CarTask.ConnectAdapter -> ToolAnswer.Told(read(guest))
         CarTask.ReadFreezeFrame -> guest.scan?.let { FreezeFrameReport.answer(it.frame) } ?: ToolAnswer.Told(NOT_READ)
         CarTask.SummarizeLiveData, CarTask.ReadMonitorTests, CarTask.CodePlaybook -> if (guest.scan == null) ToolAnswer.Told(NOT_READ) else garage.run(call, issues)

@@ -32,6 +32,18 @@ What changes:
 
 - The backend counts no voice turn on this path, because no turn passes through it. `DAILY_TURN_LIMIT` does not apply. The [limits](#limits) below apply instead.
 
+## The memory distil
+
+After a call, while no other call runs, `BedrockCallDistiller` in `shared/bedrock` sends the call's text to the same Haiku model with the same key, to pick what Otto remembers. It sends one request to the non-streaming Converse API, `/model/<profile>/converse`, and forces the `remember_call` tool, so the answer comes back as that tool's input. `DistilRequest` holds the prompt and the 16,000-character transcript cap. `DistilAnswer` holds the answer's schema and its parser, so it is the one place that defines the answer.
+
+- The distil asks `BackendVoiceKeys` for its key, as a call does, so right after a call it reuses the call's key. When the backend refuses a key, such as after the day's talk minutes, the distil returns `Retry`, and the call waits to be distilled.
+- No server counts distils, so the relay's cap of 20 a day does not apply. The key is the guard. The backend hands one out only while the day's talk minutes last, and at most 48 times a day. Each key lasts 10 minutes and can call only Haiku.
+- A distil is a request of about 1,500 to 8,000 input tokens and at most 800 output tokens, so it costs from about $0.003 to about $0.013, estimated at the prices in `tools/gates/prices.py`. It logs its tokens in a `distil answered` line.
+- A debug build with only a `GEMINI_API_KEY` has no Bedrock key, so its calls wait to be distilled.
+- When Otto discussed a trouble code and named its likely causes, the answer also holds a `diagnosis`: the codes, and up to 5 `RepairKind` wire names in Otto's order. `DistilAnswer` drops an unknown kind and a code that is not a trouble code, and leaves the diagnosis out when no code or no kind is left. The prompt lists the wire names from `RepairKind` in `shared/model`. The diagnosis adds about 550 input tokens and 40 output tokens, so about $0.0008, to each distil. This is an estimate from the characters added.
+- `DistillJob` saves the memory first. Then, for a call on a garage car, it hands the diagnosis to the `DiagnosisBook` port. `GarageDiagnosisBook` saves it on the car as an open `Diagnosis`, with the call's start time and the car's current odometer reading. A new diagnosis replaces the car's open one for the same codes, and a car keeps its newest 20. A failed save is logged as `diagnosis not saved from distil` and does not undo the memory.
+- Each playbook cause in `shared/garage` names its `RepairKind`s. The tool answer that Otto reads prints only the cause's text, so the kinds do not change what the model sees in a call.
+
 ## Warm connections
 
 The laptop bench on 2026-12-18 showed that a cold model request costs 380 to 670 ms before the first text, and a warm one costs 245 ms for Gemma. So the phone keeps the model's connection open and warm. Nobody has timed Haiku yet.
@@ -49,6 +61,7 @@ Kevin approved these limits on 2026-12-18 for the first testers of direct voice.
 | Limit | Default | Where it lives | How Kevin changes it |
 | --- | --- | --- | --- |
 | Talk minutes for each install each UTC day | 30 | `DAILY_TALK_MINUTES` on the backend | `gh variable set DAILY_TALK_MINUTES --repo kevinmyo-code/carwiz --body 45`, then run **Deploy backend**. Delete the variable to go back to 30. |
+| Estimated spend for each install each UTC month | $3.00 | `MONTHLY_SPEND_CAP_CENTS` on the backend, in cents. See [the monthly spend cap](../backend/README.md#the-monthly-spend-cap). | `gh variable set MONTHLY_SPEND_CAP_CENTS --repo kevinmyo-code/carwiz --body 1000`, then run **Deploy backend**. Delete the variable to go back to 300. |
 | Quiet before "Still there?" | 30 s | `CallLimits.STILL_THERE_AFTER` in `shared/voice` | A code change and a new build. |
 | Quiet before Otto says goodbye and hangs up | 60 s in all | `CallLimits.HANG_UP_AFTER` | A code change and a new build. |
 | Longest call | 15 min | `CallLimits.LONGEST_CALL` | A code change and a new build. |

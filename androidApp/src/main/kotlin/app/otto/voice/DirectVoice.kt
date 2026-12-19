@@ -4,6 +4,7 @@ import app.otto.backend.BackendAlertLedger
 import app.otto.backend.BackendTalkLedger
 import app.otto.backend.BackendVoiceKeys
 import app.otto.backend.Http
+import app.otto.bedrock.BedrockCallDistiller
 import app.otto.bedrock.BedrockKey
 import app.otto.bedrock.BedrockKeys
 import app.otto.bedrock.BedrockLanguageModel
@@ -39,6 +40,8 @@ class DirectVoice(private val backend: Http, private val backendUrl: String, pri
         model(log).warmUp()
         Preconnect.Warmed
     }
+
+    fun distiller(log: VoiceLog): CallDistiller = BedrockCallDistiller(OkHttpConverseStream(http), bedrock, log)
 
     fun talkLedger(log: VoiceLog, scope: CoroutineScope): TalkLedger = BackendTalkLedger(backend, backendUrl, scope, log)
 

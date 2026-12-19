@@ -1,5 +1,6 @@
 package app.otto.ui
 
+import android.content.res.Resources
 import android.icu.text.DisplayContext
 import android.icu.text.RelativeDateTimeFormatter
 import android.icu.text.RelativeDateTimeFormatter.AbsoluteUnit
@@ -8,6 +9,7 @@ import android.icu.util.ULocale
 import android.text.format.DateUtils
 import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import app.otto.R
@@ -114,7 +116,11 @@ fun monitorName(monitor: Monitor): Int = when (monitor) {
 }
 
 @Composable
-fun codeMeaning(code: DtcCode): String = when (val known = CodeMeanings.of(code, null)) {
-    is CodeMeaning.Known -> known.text
-    is CodeMeaning.MakerKnown, is CodeMeaning.MakerSpecific, CodeMeaning.Unknown -> stringResource(R.string.code_meaning_unknown)
+fun codeMeaning(code: DtcCode, make: String?): String = LocalResources.current.codeMeaning(code, make)
+
+fun Resources.codeMeaning(code: DtcCode, make: String?): String = when (val meaning = CodeMeanings.of(code, make)) {
+    is CodeMeaning.Known -> meaning.text
+    is CodeMeaning.MakerKnown -> getString(R.string.code_meaning_maker_listed, meaning.text, meaning.family.said)
+    is CodeMeaning.MakerSpecific -> getString(R.string.code_meaning_maker_specific)
+    CodeMeaning.Unknown -> getString(R.string.code_meaning_unknown)
 }

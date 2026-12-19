@@ -171,6 +171,21 @@ enum class OttoTool(val toolName: String, val route: ToolRoute, val wait: ToolWa
             "verdict. A code without a playbook says so.",
         { listOf(ToolParameter(CODE_ARGUMENT, ParameterType.Text, "The trouble code, such as P0171.")) },
     ),
+    SetServiceInterval(
+        "set_service_interval",
+        ToolRoute.SetServiceInterval,
+        ToolWait.Inline,
+        "Change how often a service is due on the user's car. The first call saves nothing: it gives the change to read back " +
+            "and ask about. Call it again with the same values only if the user says yes on their next turn.",
+        ServiceArguments::intervalParameters,
+    ),
+    LinkFix(
+        "link_fix",
+        ToolRoute.Task(CarTask.LinkFix),
+        ToolWait.Inline,
+        "Link the repair just saved with ${LogService.toolName} to the open diagnosis for a trouble code, when the user says it was for that code.",
+        { LinkFixTool.parameters },
+    ),
     ;
 
     companion object {
@@ -194,7 +209,7 @@ enum class OttoTool(val toolName: String, val route: ToolRoute, val wait: ToolWa
                         ?: "No summary: seconds must be a whole number from ${SECONDS.first} to ${SECONDS.last}.",
                 )
                 CarTask.SaveCarDetails -> CarDetailsTool.save(call.arguments, book, car().knownDetails, units, now, zone)
-                CarTask.LogService -> LogServiceTool.log(call.arguments, maintenance, book, units, now, zone)
+                CarTask.LogService -> LogServiceTool.log(call.arguments, maintenance, book, car().ownSetup?.openDiagnoses.orEmpty(), units, now, zone)
                 CarTask.EditService -> EditServiceTool.edit(call.arguments, car().ownSetup?.log, maintenance, units, now, zone)
                 CarTask.ReadFreezeFrame -> FreezeFrameReport.answer(readings.freezeFrame())
                 CarTask.ReadMonitorTests -> ToolAnswer.Told(MonitorTestsReport.of(readings.monitorTests()))
@@ -202,6 +217,7 @@ enum class OttoTool(val toolName: String, val route: ToolRoute, val wait: ToolWa
                 CarTask.FindObdPort -> ToolAnswer.Told(PortReport.of(car(), locations))
                 CarTask.LookUpKnownIssues -> ToolAnswer.Told(issues.report(car(), zone))
                 CarTask.CodePlaybook -> ToolAnswer.Told(call.arguments[CODE_ARGUMENT]?.let { PlaybookReport.of(playbooks.lookUp(it)) } ?: PlaybookReport.NO_CODE)
+                CarTask.LinkFix -> LinkFixTool.link(call.arguments, car(), maintenance)
             }
         }
     }

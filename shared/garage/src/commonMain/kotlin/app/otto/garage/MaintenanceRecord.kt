@@ -8,6 +8,7 @@ import app.otto.model.EntrySource
 import app.otto.model.Miles
 import app.otto.model.Money
 import app.otto.model.ServiceEntry
+import app.otto.model.ServiceInterval
 import app.otto.model.ServiceItem
 import app.otto.model.ServiceWork
 import kotlin.time.Instant
@@ -23,11 +24,13 @@ internal data class MaintenanceRecord(
     val entries: List<ServiceEntryRecord> = emptyList(),
     val notKnown: Map<String, Long> = emptyMap(),
     val offeredAt: Long? = null,
+    val intervals: Map<String, IntervalRecord> = emptyMap(),
 ) {
     fun log(): MaintenanceLog? {
         val read = entries.map { it.entry() ?: return null }
         val skipped = notKnown.entries.associate { (name, at) -> (itemNamed(name) ?: return null) to Instant.fromEpochMilliseconds(at) }
-        return MaintenanceLog(read, skipped, offeredAt?.let(Instant::fromEpochMilliseconds))
+        val set = intervals.entries.associate { (name, interval) -> (itemNamed(name) ?: return null) to (interval.interval() ?: return null) }
+        return MaintenanceLog(read, skipped, offeredAt?.let(Instant::fromEpochMilliseconds), set)
     }
 
     companion object {
@@ -35,8 +38,14 @@ internal data class MaintenanceRecord(
             log.entries.map(ServiceEntryRecord::of),
             log.notKnown.entries.associate { (item, at) -> item.name to at.toEpochMilliseconds() },
             log.offeredAt?.toEpochMilliseconds(),
+            log.intervals.entries.associate { (item, interval) -> item.name to IntervalRecord(interval.miles?.value, interval.months) },
         )
     }
+}
+
+@Serializable
+internal data class IntervalRecord(val miles: Int? = null, val months: Int? = null) {
+    fun interval(): ServiceInterval? = ServiceInterval.of(miles?.let(::Miles), months)
 }
 
 @Serializable

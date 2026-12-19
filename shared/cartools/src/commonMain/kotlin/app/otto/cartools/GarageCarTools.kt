@@ -4,6 +4,8 @@ import app.otto.garage.CallLive
 import app.otto.garage.CallRead
 import app.otto.garage.ClearsCodes
 import app.otto.model.CarId
+import app.otto.model.ServiceInterval
+import app.otto.model.ServiceItem
 import app.otto.model.Units
 import app.otto.obd.FreezeFrame
 import app.otto.obd.MonitorTests
@@ -19,6 +21,7 @@ import app.otto.voice.CardOwner
 import app.otto.voice.KnownIssues
 import app.otto.voice.LiveWindow
 import app.otto.voice.LogChange
+import app.otto.voice.Logged
 import app.otto.voice.MaintenanceBook
 import app.otto.voice.ModelEvent
 import app.otto.voice.NumberedEntry
@@ -77,6 +80,8 @@ class GarageCarTools(
 
     override suspend fun deleteService(target: NumberedEntry): LogChange = maintenance.delete(target)
 
+    override suspend fun setInterval(item: ServiceItem, interval: ServiceInterval): Logged = maintenance.setInterval(item, interval)
+
     override fun setupDue(trigger: SetupTrigger): Boolean = setup.due(trigger)
 
     override suspend fun setupOwed(trigger: SetupTrigger): SetupResult? = setup.owed(trigger)
@@ -85,7 +90,7 @@ class GarageCarTools(
 
     override suspend fun clearCodes(): ClearOutcome = clearOutcome(clearing.clear())
 
-    override suspend fun freezeFrame(): StoredFrame = storedFrame(frame(READ_WITHIN), units)
+    override suspend fun freezeFrame(): StoredFrame = storedFrame(frame(READ_WITHIN), units, snapshot().details.make)
 
     override suspend fun monitorTests(): TestResults = testResults(tests(READ_WITHIN, false), units)
 }

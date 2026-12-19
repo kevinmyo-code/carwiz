@@ -9,6 +9,7 @@ Each family name must match an entry of MakerFamily in shared/obd. Safe to rerun
 """
 
 import csv
+import difflib
 import io
 import re
 import shutil
@@ -19,6 +20,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 DTC = ROOT / "shared/obd/dtc"
 ROW = re.compile(r"([PCBU][0-9A-F]{4}) - (.+)")
+SAME_TITLE_RATIO = 0.85
+TITLE_JOIN = "; or "
 MAKER_RANGES = ("P1", "P30", "P31", "P32", "P33", "B1", "B2", "C1", "C2", "U1", "U2")
 NOT_A_MAKE = {"other", "p", "b", "c", "u"}
 FAMILIES = {
@@ -61,12 +64,28 @@ def read_titles(path, skipped):
 			yield code, title
 
 
+def words(title):
+	return " ".join(re.sub(r"[^a-z0-9]+", " ", title.lower()).split())
+
+
+def same_title(a, b):
+	a, b = words(a), words(b)
+	return a.startswith(b) or b.startswith(a) or difflib.SequenceMatcher(None, a, b).ratio() >= SAME_TITLE_RATIO
+
+
+def add_title(titles, title):
+	for index, kept in enumerate(titles):
+		if same_title(kept, title):
+			titles[index] = max(kept, title, key=len)
+			return
+	titles.append(title)
+
+
 def family_titles(source, stems, skipped):
 	titles = {}
 	for stem in stems:
 		for code, title in read_titles(source / f"{stem}_codes.txt", skipped):
-			if title not in titles.setdefault(code, []):
-				titles[code].append(title)
+			add_title(titles.setdefault(code, []), title)
 	return titles
 
 
@@ -79,7 +98,7 @@ def main():
 	skipped, rows, counts, joined = [], [], Counter(), 0
 	for family, stems in FAMILIES.items():
 		for code, titles in family_titles(source, stems, skipped).items():
-			rows.append((family, code, " / ".join(titles)))
+			rows.append((family, code, TITLE_JOIN.join(titles)))
 			counts[family] += 1
 			joined += len(titles) > 1
 	out = io.StringIO()

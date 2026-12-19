@@ -44,6 +44,12 @@ enum CodesWords {
         kind == .pending ? .neutral : .alert
     }
 
+    static func makerListed(_ text: String, family: String) -> String {
+        "\(text). From a public \(family) code list."
+    }
+
+    static let makerSpecificMeaning = "A maker-specific code that Otto's list doesn't cover. Ask Otto what it means on your car."
+
     static let unknownMeaning = "No generic meaning. It may be a maker-specific code."
 }
 
@@ -75,7 +81,7 @@ private struct CodeRow: View {
                         }
                     }
                 }
-                OttoText(row.meaning ?? CodesWords.unknownMeaning, .body)
+                OttoText(row.meaning, .body)
                     .fixedSize(horizontal: false, vertical: true)
             }
             .frame(maxWidth: .infinity, alignment: .leading)

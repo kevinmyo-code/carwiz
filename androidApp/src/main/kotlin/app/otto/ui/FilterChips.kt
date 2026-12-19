@@ -2,7 +2,7 @@ package app.otto.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
@@ -14,8 +14,8 @@ import app.otto.theme.OttoSize
 import app.otto.theme.OttoSpace
 
 @Composable
-fun <T> FilterChips(parts: List<T>, picked: T, word: @Composable (T) -> String, onPick: (T) -> Unit, modifier: Modifier = Modifier) {
-    Row(modifier.selectableGroup(), horizontalArrangement = Arrangement.spacedBy(OttoSpace.near)) {
+fun <T> FilterChips(parts: List<T>, picked: T?, word: @Composable (T) -> String, onPick: (T) -> Unit, modifier: Modifier = Modifier) {
+    FlowRow(modifier.selectableGroup(), horizontalArrangement = Arrangement.spacedBy(OttoSpace.near)) {
         parts.forEach { part ->
             val on = part == picked
             Box(

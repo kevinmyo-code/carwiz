@@ -1,6 +1,7 @@
 package app.otto.ios
 
 import app.otto.backend.BackendAlertLedger
+import app.otto.backend.BackendOutcomeUploads
 import app.otto.backend.BackendRegistration
 import app.otto.backend.BackendTalkLedger
 import app.otto.backend.BackendTranscriptUploads
@@ -9,11 +10,11 @@ import app.otto.backend.BackendVoiceKeys
 import app.otto.backend.BearerCalls
 import app.otto.backend.InstallToken
 import app.otto.backend.NoBackendKnowledge
+import app.otto.backend.NoOutcomeServer
 import app.otto.backend.NoTranscriptServer
 import app.otto.backend.Platform
 import app.otto.backend.TokenStore
-import app.otto.gemini.GeminiCallDistiller
-import app.otto.gemini.GeminiRoute
+import app.otto.garage.OutcomeUploader
 import app.otto.model.Units
 import app.otto.obd.DebugLog
 import app.otto.voice.AccountStop
@@ -80,7 +81,6 @@ class OttoPhone(backendUrl: String, tokens: TokenStore, onnx: OnnxModels) {
     private val log = VoiceLog { println("Otto/Voice $it") }
     private val http = FoundationHttp()
     private val backendCalls = FoundationCalls(http)
-    private val route = backendUrl.takeIf { it.isNotBlank() }?.let { GeminiRoute.ViaBackend(it) }
     private val install = backendUrl.takeIf { it.isNotBlank() }?.let { InstallToken(tokens, BackendRegistration(backendCalls, it)) }
     private val knowledge: VehicleKnowledge = install?.let { BackendVehicleKnowledge(BearerCalls(backendCalls, it), backendUrl) } ?: NoBackendKnowledge
     private val direct = install?.let { PhoneDirectVoice(http, BackendVoiceKeys(BearerCalls(backendCalls, it), backendUrl), log) }
@@ -96,6 +96,7 @@ class OttoPhone(backendUrl: String, tokens: TokenStore, onnx: OnnxModels) {
     private val remembering = DefaultsRemembers()
     private val memory: CallMemory = storedMemory() ?: NoCallMemory
     private val helping = DefaultsHelpImprove()
+    private val consent = DefaultsAiConsent()
     private val uploads = install?.let { BackendTranscriptUploads(backendCalls, it, backendUrl, appVersion(), Platform.Iphone) } ?: NoTranscriptServer
     private val uploader = TranscriptUploader(history, uploads, helping.on, log)
     private val pastCalls = PastCallEdits(history, uploader, memory, screen)
@@ -109,19 +110,31 @@ class OttoPhone(backendUrl: String, tokens: TokenStore, onnx: OnnxModels) {
         training = { helping.on.value },
     )
 
-    val garage = PhoneGarage(screen, current.calling, units, memory::forgetCar, FoundationVinDecoder(http), DebugLog { topic, message -> println("${topic.tag} $message") })
+    private val garageLog = DebugLog { topic, message -> println("${topic.tag} $message") }
+
+    val garage = PhoneGarage(screen, current.calling, units, memory::forgetCar, FoundationVinDecoder(http), garageLog)
+
+    private val outcomes = OutcomeUploader(
+        garage.saved,
+        install?.let { BackendOutcomeUploads(backendCalls, it, backendUrl, appVersion(), Platform.Iphone) } ?: NoOutcomeServer,
+        helping.on,
+        garageLog,
+    )
 
     private val callBluetooth = CallBluetooth(garage.radio, garage.bluetooth, garage.setupRetry, current, log)
 
-    val demoVoice: Boolean = route == null
+    val demoVoice: Boolean = install == null
 
     val remembers: Boolean get() = remembering.on.value
 
     val helpsImprove: Boolean get() = helping.on.value
 
+    val agreedToAi: Boolean get() = consent.agreed
+
     init {
         memory.start()
         if (install != null) calls.launch { uploader.run() }
+        if (install != null) calls.launch { outcomes.run() }
         screen.launch { callBluetooth.run() }
     }
 
@@ -173,6 +186,8 @@ class OttoPhone(backendUrl: String, tokens: TokenStore, onnx: OnnxModels) {
 
     fun helpImprove(on: Boolean) = helping.choose(on)
 
+    fun agreeToAi() = consent.agree()
+
     fun deleteUploads(onDone: (DeleteOutcome) -> Unit) {
         screen.launch { onDone(uploader.deleteUploaded()) }
     }
@@ -223,13 +238,11 @@ class OttoPhone(backendUrl: String, tokens: TokenStore, onnx: OnnxModels) {
     }
 
     private fun storedMemory(): CallMemory? {
-        val via = route ?: return null
-        val token = install ?: return null
+        val distiller = direct?.distiller() ?: return null
         val folder = PhoneFolder.unbackedUp(MEMORY)
         val book = MemoryBook(FoundationTextFile(folder, "memory.json"), FoundationUnreadableCopy(folder, UNREADABLE), Clock.System::now, log)
-        val distiller = GeminiCallDistiller(FoundationGeminiStream(http, via, token, log), log)
         val knownCars = KnownCars { garage.knownCars.has(it) }
-        val distil = DistillJob(book, history, distiller, knownCars, { current.onACall }, log, garage.names)
+        val distil = DistillJob(book, history, distiller, knownCars, { current.onACall }, log, garage.diagnoses, garage.names)
         return StoredCallMemory(book, distil, knownCars, remembering.on, calls, log)
     }
 

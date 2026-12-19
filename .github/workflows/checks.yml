@@ -55,6 +55,16 @@ jobs:
         run: python tools/fixed_clips/render_fixed_clips_selftest.py
       - name: Feedback reader self-test
         run: python tools/feedback/read_feedback_selftest.py
+      - name: Upload puller self-test
+        run: python tools/evals/pull_selftest.py
+      - name: Case drafter self-test
+        run: python tools/evals/draft_case_selftest.py
+      - name: Eval A/B self-test
+        run: python tools/evals/ab_selftest.py
+      - name: Diagnosis score self-test
+        run: python tools/evals/score_selftest.py
+      - name: Play release notes self-test
+        run: python tools/release/play_release_notes_selftest.py
       - name: Model gate runner self-test
         run: python tools/gates/run_gates_selftest.py
       - name: Distil runner self-test

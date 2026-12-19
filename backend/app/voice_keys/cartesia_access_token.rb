@@ -22,8 +22,8 @@ class CartesiaAccessToken
   private
 
   def post(body)
-    VendorPost.call(@uri, body, { "Authorization" => "Bearer #{@api_key}", "Cartesia-Version" => VERSION, "Content-Type" => "application/json" })
-  rescue VendorPost::Down => e
+    VendorHttp.post(@uri, body, { "Authorization" => "Bearer #{@api_key}", "Cartesia-Version" => VERSION, "Content-Type" => "application/json" })
+  rescue VendorHttp::Down => e
     raise Refused, "cartesia did not answer: #{e.message}"
   end
 end

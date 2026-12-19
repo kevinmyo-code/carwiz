@@ -26,14 +26,14 @@ import app.otto.theme.OttoSpace
 import app.otto.theme.OttoTheme
 
 @Composable
-fun CodesSection(reads: CarScan?, onOpen: (DtcCode) -> Unit, modifier: Modifier = Modifier) {
+fun CodesSection(reads: CarScan?, make: String?, onOpen: (DtcCode) -> Unit, modifier: Modifier = Modifier) {
     ListBlock(modifier, head = stringResource(R.string.codes)) {
         if (reads == null) {
             BlockLine(stringResource(R.string.codes_not_scanned))
             return@ListBlock
         }
         val active = reads.activeCodes()
-        Ruled(active) { CodeRow(it, onOpen = { onOpen(it.code) }) }
+        Ruled(active) { CodeRow(it, make, onOpen = { onOpen(it.code) }) }
         val failures = listOf(CodeKind.Stored to reads.stored, CodeKind.Pending to reads.pending, CodeKind.Permanent to reads.permanent)
             .mapNotNull { (kind, reading) -> (reading as? Reading.NotRead)?.let { kind to it } }
         if (active.isEmpty() && failures.none { it.first != CodeKind.Permanent }) BlockLine(stringResource(R.string.no_codes))
@@ -45,9 +45,9 @@ fun CodesSection(reads: CarScan?, onOpen: (DtcCode) -> Unit, modifier: Modifier 
 }
 
 @Composable
-private fun CodeRow(active: ActiveCode, onOpen: () -> Unit) {
+private fun CodeRow(active: ActiveCode, make: String?, onOpen: () -> Unit) {
     val open = Modifier.clickable(role = Role.Button, onClickLabel = stringResource(R.string.open_freeze_frame), onClick = onOpen)
-    CodeLines(active.code, OttoTheme.colors.ink, open) {
+    CodeLines(active.code, make, OttoTheme.colors.ink, open) {
         Row(horizontalArrangement = Arrangement.spacedBy(OttoSpace.tight)) {
             active.kinds.sortedBy { it.ordinal }.forEach { kind -> Chip(stringResource(kindTag(kind)), chipTone(kind)) }
         }
@@ -55,14 +55,14 @@ private fun CodeRow(active: ActiveCode, onOpen: () -> Unit) {
 }
 
 @Composable
-private fun CodeLines(code: DtcCode, meaningColor: Color, modifier: Modifier = Modifier, end: @Composable () -> Unit) {
+private fun CodeLines(code: DtcCode, make: String?, meaningColor: Color, modifier: Modifier = Modifier, end: @Composable () -> Unit) {
     BlockRow(modifier) {
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(OttoSpace.tight)) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 Text(code.value, style = OttoTheme.type.code, color = OttoTheme.colors.ink)
                 end()
             }
-            Text(codeMeaning(code), style = OttoTheme.type.body, color = meaningColor)
+            Text(codeMeaning(code, make), style = OttoTheme.type.body, color = meaningColor)
         }
     }
 }
@@ -78,7 +78,7 @@ fun HistorySection(car: SavedCar, modifier: Modifier = Modifier) {
     if (history.isEmpty()) return
     ListBlock(modifier, head = stringResource(R.string.history)) {
         Ruled(history) { sighting ->
-            CodeLines(sighting.code, OttoTheme.colors.muted) {
+            CodeLines(sighting.code, car.details.make, OttoTheme.colors.muted) {
                 Text(dayText(sighting.lastSeen), style = OttoTheme.type.small, color = OttoTheme.colors.muted)
             }
         }

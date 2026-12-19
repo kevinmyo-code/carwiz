@@ -1,12 +1,17 @@
 package app.otto.ui
 
+import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
@@ -15,6 +20,10 @@ import app.otto.garage.MaintenanceLog
 import app.otto.garage.SavedCar
 import app.otto.model.DoneWhen
 import app.otto.model.EntrySource
+import app.otto.model.Miles
+import app.otto.model.OdometerReading
+import app.otto.model.OdometerReadings
+import app.otto.model.OdometerSource
 import app.otto.model.ServiceEntry
 import app.otto.model.ServiceItem
 import app.otto.model.ServiceWork
@@ -23,6 +32,7 @@ import app.otto.theme.OttoTheme
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.time.Clock
+import kotlin.time.Duration.Companion.days
 import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.minus
@@ -46,11 +56,26 @@ class MaintenanceScreenTest {
             MaintenanceScreen(
                 car = car,
                 units = Units.UsCustomary,
-                onLog = { taps += "log ${(it.work as ServiceWork.Described).text} at ${it.mileage?.value}" },
+                onLog = { taps += "log ${workWords(it.entry.work)} on ${(it.entry.done as DoneWhen.On).day} at ${it.entry.mileage?.value} by ${it.entry.source}" },
+                onOdometer = { taps += "odometer ${it.value}" },
                 onOpenLogbook = { taps += "logbook" },
+                onOpenIntervals = { taps += "intervals" },
+                onOpenShare = { taps += "share" },
                 onBack = { taps += "back" },
             )
         }
+    }
+
+    private val phoneToday = Clock.System.todayIn(TimeZone.currentSystemDefault())
+
+    private fun workWords(work: ServiceWork): String = when (work) {
+        is ServiceWork.Listed -> "listed ${work.item}"
+        is ServiceWork.Described -> work.text
+    }
+
+    private fun tickBox(row: String): SemanticsNodeInteraction {
+        compose.onNode(hasScrollAction()).performScrollToNode(hasContentDescription("Mark $row done"))
+        return compose.onNodeWithContentDescription("Mark $row done")
     }
 
     private fun find(text: String, substring: Boolean = false) {
@@ -67,7 +92,7 @@ class MaintenanceScreenTest {
         compose.onNodeWithText("GTI").assertExists()
         compose.onNodeWithText("No records yet").assertExists()
         compose.onNodeWithText("Next:", substring = true).assertDoesNotExist()
-        compose.onNodeWithText("Not known yet. Otto reads it at the next scan, or tell Otto on a call.").assertExists()
+        compose.onNodeWithText("Not known yet. Otto reads it at the next scan, or you can add it here.").assertExists()
         find("Brake pad check")
         assertEquals(3, compose.onAllNodesWithText("No record yet").fetchSemanticsNodes().size)
         find("No entries yet")
@@ -117,6 +142,37 @@ class MaintenanceScreenTest {
     }
 
     @Test
+    fun anOdometerTypedByHandIsSavedInMiles() {
+        show(car("GTI"))
+        compose.onNodeWithText("Add the odometer").performClick()
+        compose.onNodeWithText("What does the odometer show?").assertExists()
+        compose.onNodeWithText("Save").assertIsNotEnabled()
+        compose.onNode(hasSetTextAction() and hasText("Odometer")).performTextReplacement("61,250")
+        compose.onNodeWithText("Save").performClick()
+        assertEquals(listOf("odometer 61250"), taps)
+    }
+
+    @Test
+    fun aReadingFarBelowTheLastOneWarnsButStillSaves() {
+        show(car("GTI").drivenTo(93_342))
+        compose.onNodeWithText("Update").performClick()
+        compose.onNodeWithText("Last reading: 93,342 mi, from the car").assertExists()
+        compose.onNode(hasSetTextAction() and hasText("Odometer")).performTextReplacement("9334")
+        compose.onNodeWithText("That is far below the last reading. Check it, then save.").assertExists()
+        compose.onNodeWithText("Save").performClick()
+        assertEquals(listOf("odometer 9334"), taps)
+    }
+
+    @Test
+    fun anOldReadingAsksWhetherItIsStillRight() {
+        val old = OdometerReading(Miles(93_342), Clock.System.now() - 40.days, OdometerSource.Told)
+        show(car("GTI").copy(odometers = OdometerReadings.of(old)))
+        compose.onNodeWithText("Is 93,342 mi still right?").assertExists()
+        compose.onNodeWithText("Update").performClick()
+        compose.onNodeWithText("What does the odometer show?").assertExists()
+    }
+
+    @Test
     fun aLogbookEntryIsAddedByHand() {
         show(car("GTI"))
         find("Add a logbook entry")
@@ -126,7 +182,37 @@ class MaintenanceScreenTest {
         compose.onNode(hasSetTextAction() and hasText("What was done")).performTextReplacement(" Replaced the serpentine belt ")
         compose.onNode(hasSetTextAction() and hasText("Mileage")).performTextReplacement("63,000")
         compose.onNodeWithText("Save to logbook").performClick()
-        assertEquals(listOf("log Replaced the serpentine belt at 63000"), taps)
+        assertEquals(listOf("log Replaced the serpentine belt on $phoneToday at 63000 by App"), taps)
+    }
+
+    @Test
+    fun tickingAnUpcomingServiceLogsThatItemTodayAtTheOdometer() {
+        show(logged(done(ServiceItem.OilChange, daysAgo = 200)).drivenTo(93_342))
+        tickBox("Oil change").assertIsOff().performClick()
+        compose.onNodeWithContentDescription("Mark Oil change done").assertIsOn()
+        compose.onNodeWithText("Log it").assertExists()
+        compose.onNode(hasSetTextAction() and hasText("What was done")).assertDoesNotExist()
+        compose.onNode(hasSetTextAction() and hasText("93342")).assertExists()
+        compose.onNodeWithText("Log it").performClick()
+        assertEquals(listOf("log listed OilChange on $phoneToday at 93342 by App"), taps)
+    }
+
+    @Test
+    fun withNoOdometerATickedServiceStartsWithNoMileage() {
+        show(car("GTI"))
+        tickBox("Brake pad check").performClick()
+        compose.onNodeWithText("Log it").performClick()
+        assertEquals(listOf("log listed BrakePads on $phoneToday at null by App"), taps)
+    }
+
+    @Test
+    fun cancellingATickedServiceUnticksItAndLogsNothing() {
+        show(car("GTI"))
+        tickBox("Oil change").performClick()
+        compose.onNodeWithText("Cancel").performClick()
+        compose.onNodeWithText("Log it").assertDoesNotExist()
+        tickBox("Oil change").assertIsOff()
+        assertEquals(emptyList(), taps)
     }
 
     @Test
@@ -135,5 +221,22 @@ class MaintenanceScreenTest {
         find("Logbook")
         compose.onNodeWithText("Logbook").performClick()
         assertEquals(listOf("logbook"), taps)
+    }
+
+    @Test
+    fun theServiceIntervalsRowOpensTheIntervals() {
+        show(car("GTI"))
+        find("Service intervals")
+        compose.onNodeWithText("Service intervals").performClick()
+        assertEquals(listOf("intervals"), taps)
+    }
+
+    @Test
+    fun theShareLogbookRowOpensShareLogbook() {
+        show(car("GTI"))
+        find("Share logbook")
+        compose.onNodeWithText("A PDF for a buyer").assertExists()
+        compose.onNodeWithText("Share logbook").performClick()
+        assertEquals(listOf("share"), taps)
     }
 }

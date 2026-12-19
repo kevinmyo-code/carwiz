@@ -44,7 +44,7 @@ E1 and E2 branch from `dev` and do not depend on each other. E3 waits for E1 and
 | E1 | Run the sims and the gates on Haiku on Bedrock | `androidApp/src/test/.../sims/SimulateCalls.kt`, `tools/gates/`, `tools/bench/voice_ab/prices.py` | none |
 | E2 | Add the car snapshot to uploads | `backend/` form and migration, `shared/backend`, `shared/voice` upload, `docs/privacy-policy.md`, both apps' settings text | none |
 | E3 | Turn uploads into private cases and run them | `tools/evals/`, `tools/sims/README.md`, sims runner flag for a case folder | E1, E2 |
-| E4 | Save a ranked diagnosis on the car | `shared/garage` `RepairKind` table and diagnosis record, `shared/garage/.../playbook/` causes, `shared/bedrock` extract | none |
+| E4 | Save a ranked diagnosis on the car | `shared/model` `RepairKind` table, `shared/garage` diagnosis record, `shared/garage/.../playbook/` causes, `shared/bedrock` extract | none |
 | E5 | Link a logged fix to the open diagnosis | `shared/voice` log answer, both apps' logbook sheet, `shared/garage` | E4, PR 487 |
 | E6 | Upload outcomes and score them | `backend/` outcomes endpoint, `shared/backend`, `tools/evals/score.py`, `docs/privacy-policy.md` | E5 |
 
@@ -80,31 +80,32 @@ E1 and E2 branch from `dev` and do not depend on each other. E3 waits for E1 and
 
 ### E4: save a ranked diagnosis on the car
 
-- [ ] Waits for nothing.
-- [ ] Adds a `RepairKind` table, such as front oxygen sensor, vacuum leak, MAF sensor, spark plugs, ignition coil, thermostat, catalyst, and purge valve. Each playbook cause names its kind.
-- [ ] After each call with a code, a Haiku extract returns the codes Otto discussed and the kinds he ranked, in his order. The garage saves it as an open diagnosis with the call's date and mileage. The extract replaces the Gemini memory distil call.
+- [x] Waits for nothing.
+- [x] Adds a `RepairKind` table, such as front oxygen sensor, vacuum leak, MAF sensor, spark plugs, ignition coil, thermostat, catalyst, and purge valve. Each playbook cause names its kind. The table is in `shared/model`, because `shared/voice`, `shared/bedrock`, and `shared/garage` all use it.
+- [x] After each call with a code, a Haiku extract returns the codes Otto discussed and the kinds he ranked, in his order. The garage saves it as an open diagnosis with the call's date and mileage. The extract is the `diagnosis` field of the memory distil's answer, which PR 515 moved to Haiku, so it adds no request.
 - [ ] Result: after a P0171 call, the Car screen data holds an open diagnosis with ranked kinds.
-- [ ] Unit: the extract parser against fixed answers. A garage test that a diagnosis saves and reloads.
+- [x] Unit: the extract parser against fixed answers. A garage test that a diagnosis saves and reloads.
 - [ ] Live: two calls on Kevin's phone with a code. Pass when each saves a diagnosis that matches what Otto said.
-- [ ] Cost: one Haiku request per call, under $0.002.
+- [ ] Cost: no extra request. The diagnosis adds about 550 input tokens to the distil's prompt and schema, and about 40 output tokens to its answer, so about $0.0008 a call. This is an estimate from the characters added, at the prices in `tools/gates/prices.py`.
 
 ### E5: link a logged fix to the open diagnosis
 
-- [ ] Waits for E4 and PR 487.
-- [ ] When `log_service` saves an entry while a diagnosis is open, the tool answer tells Otto to ask which problem it fixed. The answer is saved as the entry's link and its repair kind. The hand entry sheet gets the same picker on both apps.
-- [ ] A later scan or clear marks the diagnosis confirmed when the code has not come back after two weeks of drives, or failed when it came back.
-- [ ] Result: the car shows "fixed: front oxygen sensor, confirmed".
-- [ ] Unit: garage tests for link, confirm, and fail.
-- [ ] Live: a sim scenario that logs a fix after a diagnosis, and one call on Kevin's phone.
+- [x] Waits for E4 and PR 487.
+- [x] When `log_service` saves a described repair while a diagnosis is open, the tool answer tells Otto to ask in one short question whether the repair was for that code. If the user says yes, Otto calls `link_fix` with the code and the repair kind, and the garage saves the link on the diagnosis. The hand entry sheet on both apps asks "For which problem?" and "What fixed it?" when a diagnosis is open.
+- [x] A later scan marks a fixed diagnosis failed when one of its codes is stored or pending again after it was gone, and confirmed when a scan at least 14 days after the fix, or after the last clear since the fix, shows none of its codes. A clear alone confirms nothing. Deleting the linked entry opens the diagnosis again.
+- [ ] Result: the car shows "fixed: front oxygen sensor, confirmed". The garage holds the state, but `docs/design/switchboard.md` has no place for this line on the Car screen yet.
+- [x] Unit: garage tests for link, confirm, fail, unlink, and reload. Voice tests for the ask and `link_fix`. Form tests for the picker.
+- [ ] Live: `tools/sims/scenarios/o2_sensor_fix_linked.json` logs a new front oxygen sensor on a P0171 car and links it. It has not run, because it bills. One call on Kevin's phone is still to do.
 - [ ] This changes the call's interaction, so it waits for Kevin's review before merge.
 
 ### E6: upload outcomes and score them
 
-- [ ] Waits for E5.
-- [ ] Adds `POST /diagnosis_outcomes`, sent under **Help improve Otto**, with the car's year, make, model, and engine, the codes, the ranked kinds, the fixed kind, and confirmed or failed.
-- [ ] Adds `tools/evals/score.py`, which reads the outcomes on the laptop and prints top-1 and top-3 hit rates by code family, with counts.
-- [ ] Unit: backend form tests. Score self-tests over fixed outcomes.
-- [ ] The privacy policy names the outcome upload before the release that sends it.
+- [x] Waits for E5.
+- [x] Adds `POST /diagnosis_outcomes`, sent under **Help improve Otto**, with the car's year, make, model, and engine, the codes, the ranked kinds, the fixed kind, and confirmed or failed. Each phone decides when it first sees the result: with the switch off, that outcome is never sent.
+- [x] Adds `tools/evals/score.py`, which reads the outcomes on the laptop and prints top-1 and top-3 hit rates by code family, with counts.
+- [x] Unit: backend form tests. Score self-tests over fixed outcomes. Garage tests for the upload queue, and client tests for the request.
+- [x] The privacy policy names the outcome upload before the release that sends it.
+- [ ] Live: a fix that a scan confirms on Kevin's phone shows in `score.py`. A confirm needs a clean scan 14 days after the fix.
 
 ## What stays unproven
 

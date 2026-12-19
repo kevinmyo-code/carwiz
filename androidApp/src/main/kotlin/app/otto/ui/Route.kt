@@ -52,6 +52,10 @@ sealed interface Route {
         override val back: Route = Settings
     }
 
+    data object Notices : Route {
+        override val back: Route = Settings
+    }
+
     data class Transcript(val started: Instant) : Route {
         override val back: Route = PastCalls
     }
@@ -61,16 +65,26 @@ sealed interface Route {
         override val back: Route
     }
 
-    data class Maintenance(override val car: CarId) : CarPage {
+    sealed interface SharesLogbook : CarPage
+
+    data class Maintenance(override val car: CarId) : SharesLogbook {
         override val back: Route = Car(car)
     }
 
-    data class Logbook(override val car: CarId) : CarPage {
+    data class Logbook(override val car: CarId) : SharesLogbook {
         override val back: Route = Maintenance(car)
+    }
+
+    data class ShareLogbook(override val back: SharesLogbook) : CarPage {
+        override val car: CarId = back.car
     }
 
     data class LogbookEntry(override val car: CarId, val at: Int) : CarPage {
         override val back: Route = Logbook(car)
+    }
+
+    data class ServiceIntervals(override val car: CarId) : CarPage {
+        override val back: Route = Maintenance(car)
     }
 
     companion object {
@@ -79,39 +93,42 @@ sealed interface Route {
         private const val MAINTENANCE = "maintenance:"
         private const val LOGBOOK = "logbook:"
         private const val LOGBOOK_ENTRY = "logbook-entry:"
+        private const val SERVICE_INTERVALS = "service-intervals:"
+        private const val SHARE_LOGBOOK = "share-logbook:"
         private const val LIVE_DATA = "live-data:"
         private const val DRIVE_HISTORY = "drive-history:"
         private const val FRAME = "frame:"
-        private val savedNames: Map<String, Route> = mapOf("home" to Home, "garage" to Garage, "add-car" to AddCar, "adapter" to Adapter, "settings" to Settings, "memory" to Memory, "past-calls" to PastCalls)
+        private val savedNames: Map<String, Route> = mapOf("home" to Home, "garage" to Garage, "add-car" to AddCar, "adapter" to Adapter, "settings" to Settings, "memory" to Memory, "past-calls" to PastCalls, "notices" to Notices)
 
-        val Saver: Saver<Route, String> = Saver(
-            save = { route ->
-                when (route) {
-                    is Car -> CAR + route.id.value
-                    is LiveData -> LIVE_DATA + route.car.value
-                    is Transcript -> TRANSCRIPT + route.started.toEpochMilliseconds()
-                    is Maintenance -> MAINTENANCE + route.car.value
-                    is Logbook -> LOGBOOK + route.car.value
-                    is LogbookEntry -> LOGBOOK_ENTRY + route.at + ":" + route.car.value
-                    is DriveHistory -> DRIVE_HISTORY + route.car.value
-                    is FreezeFrame -> FRAME + route.code.value + ":" + route.car.value
-                    else -> savedNames.entries.first { it.value == route }.key
-                }
-            },
-            restore = { saved ->
-                when {
-                    saved.startsWith(CAR) -> Car(CarId(saved.removePrefix(CAR)))
-                    saved.startsWith(LIVE_DATA) -> LiveData(CarId(saved.removePrefix(LIVE_DATA)))
-                    saved.startsWith(DRIVE_HISTORY) -> DriveHistory(CarId(saved.removePrefix(DRIVE_HISTORY)))
-                    saved.startsWith(TRANSCRIPT) -> Transcript(Instant.fromEpochMilliseconds(saved.removePrefix(TRANSCRIPT).toLong()))
-                    saved.startsWith(MAINTENANCE) -> Maintenance(CarId(saved.removePrefix(MAINTENANCE)))
-                    saved.startsWith(LOGBOOK_ENTRY) -> saved.removePrefix(LOGBOOK_ENTRY).split(":", limit = 2).let { (at, car) -> LogbookEntry(CarId(car), at.toInt()) }
-                    saved.startsWith(LOGBOOK) -> Logbook(CarId(saved.removePrefix(LOGBOOK)))
-                    saved.startsWith(FRAME) -> frameRoute(saved.removePrefix(FRAME))
-                    else -> savedNames.getValue(saved)
-                }
-            },
-        )
+        val Saver: Saver<Route, String> = Saver(save = { saved(it) }, restore = { restored(it) })
+
+        private fun saved(route: Route): String = when (route) {
+            is Car -> CAR + route.id.value
+            is LiveData -> LIVE_DATA + route.car.value
+            is Transcript -> TRANSCRIPT + route.started.toEpochMilliseconds()
+            is Maintenance -> MAINTENANCE + route.car.value
+            is Logbook -> LOGBOOK + route.car.value
+            is LogbookEntry -> LOGBOOK_ENTRY + route.at + ":" + route.car.value
+            is ServiceIntervals -> SERVICE_INTERVALS + route.car.value
+            is ShareLogbook -> SHARE_LOGBOOK + saved(route.back)
+            is DriveHistory -> DRIVE_HISTORY + route.car.value
+            is FreezeFrame -> FRAME + route.code.value + ":" + route.car.value
+            else -> savedNames.entries.first { it.value == route }.key
+        }
+
+        private fun restored(saved: String): Route = when {
+            saved.startsWith(CAR) -> Car(CarId(saved.removePrefix(CAR)))
+            saved.startsWith(LIVE_DATA) -> LiveData(CarId(saved.removePrefix(LIVE_DATA)))
+            saved.startsWith(DRIVE_HISTORY) -> DriveHistory(CarId(saved.removePrefix(DRIVE_HISTORY)))
+            saved.startsWith(TRANSCRIPT) -> Transcript(Instant.fromEpochMilliseconds(saved.removePrefix(TRANSCRIPT).toLong()))
+            saved.startsWith(MAINTENANCE) -> Maintenance(CarId(saved.removePrefix(MAINTENANCE)))
+            saved.startsWith(LOGBOOK_ENTRY) -> saved.removePrefix(LOGBOOK_ENTRY).split(":", limit = 2).let { (at, car) -> LogbookEntry(CarId(car), at.toInt()) }
+            saved.startsWith(LOGBOOK) -> Logbook(CarId(saved.removePrefix(LOGBOOK)))
+            saved.startsWith(SERVICE_INTERVALS) -> ServiceIntervals(CarId(saved.removePrefix(SERVICE_INTERVALS)))
+            saved.startsWith(SHARE_LOGBOOK) -> ShareLogbook(restored(saved.removePrefix(SHARE_LOGBOOK)) as SharesLogbook)
+            saved.startsWith(FRAME) -> frameRoute(saved.removePrefix(FRAME))
+            else -> savedNames.getValue(saved)
+        }
 
         private fun frameRoute(saved: String): FreezeFrame {
             val (code, car) = saved.split(":", limit = 2)

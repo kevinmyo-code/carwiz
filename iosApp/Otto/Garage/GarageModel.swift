@@ -75,6 +75,36 @@ final class GarageModel: ObservableObject {
         logbookChanged("Entry deleted")
     }
 
+    func sharedLogbook(_ shows: SharedLogbook.Shows, for car: GarageShown.Car) -> SharedLogbook {
+        guard let source = car.source, let view = garage.sharedLogbook(car: source, vin: shows.vin, details: shows.details, codes: shows.codes) else { return .empty }
+        return SharedLogbook(view: view)
+    }
+
+    var intervalDistances: ClosedRange<Int> {
+        Int(garage.intervalDistanceLeast)...Int(garage.intervalDistanceMost)
+    }
+
+    func intervalProblems(_ form: IntervalEntry) -> Set<String> {
+        Set(garage.intervalProblems(fields: GarageModel.fields(form)))
+    }
+
+    func saveIntervals(_ forms: [IntervalEntry], for car: GarageShown.Car) {
+        guard let source = car.source else { return }
+        garage.saveIntervals(car: source, fields: forms.map { GarageModel.fields($0) })
+        logbookChanged(MaintenanceWords.intervalsSaved)
+    }
+
+    func odometerCheck(_ typed: String, for car: GarageShown.Car) -> String {
+        guard let source = car.source else { return "Wrong" }
+        return garage.odometerCheck(car: source, typed: typed)
+    }
+
+    func saveOdometer(_ typed: String, for car: GarageShown.Car) {
+        guard let source = car.source else { return }
+        garage.saveOdometer(car: source, typed: typed)
+        logbookChanged(MaintenanceWords.odometerSaved)
+    }
+
     func logbookToastShown(_ key: Int64) {
         if logbookToast?.key == key {
             logbookToast = nil
@@ -86,12 +116,25 @@ final class GarageModel: ObservableObject {
         logbookToast = GarageToast(key: logs, text: text)
     }
 
+    private static func fields(_ form: IntervalEntry) -> IntervalFields {
+        IntervalFields(item: form.item, every: form.every, orEvery: form.orEvery)
+    }
+
     private static func fields(_ entry: LogbookEntry) -> LogbookFields {
         let parts = Calendar.current.dateComponents([.year, .month, .day], from: entry.day)
         guard let year = parts.year, let month = parts.month, let day = parts.day else {
             preconditionFailure("no calendar day for \(entry.day)")
         }
-        return LogbookFields(year: Int32(year), month: Int32(month), day: Int32(day), work: entry.work, mileage: entry.mileage, cost: entry.cost, doneBy: entry.doneBy, note: entry.note)
+        return LogbookFields(year: Int32(year), month: Int32(month), day: Int32(day), work: workField(entry.work), mileage: entry.mileage, cost: entry.cost, doneBy: entry.doneBy, note: entry.note, fixCode: entry.fixCode, fixKind: entry.fixKind)
+    }
+
+    private static func workField(_ work: LogbookEntry.Work) -> LogbookWorkField {
+        switch work {
+        case let .written(words):
+            return WrittenWorkField(words: words)
+        case let .listed(item):
+            return ListedWorkField(item: item)
+        }
     }
 
     func select(_ car: GarageShown.Car) {

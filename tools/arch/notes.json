@@ -59,7 +59,7 @@
     "link": "bedrock",
     "what": "Runs Claude Haiku 4.5, the model that writes Otto's replies and calls his tools.",
     "why": "Every call with a backend asks it for each reply.",
-    "talks": "The phone, through `BedrockLanguageModel` on the ConverseStream API, with a short-term key from the backend.",
+    "talks": "The phone, through `BedrockLanguageModel` on the ConverseStream API and `BedrockCallDistiller` on the Converse API, with a short-term key from the backend.",
     "sub": "Claude Haiku 4.5"
    },
    {
@@ -67,8 +67,8 @@
     "name": "Gemini",
     "kind": "vendor",
     "link": "gemini",
-    "what": "Google's models. The backend relays the memory distil to Gemini and asks a stronger Gemini model for a deeper look.",
-    "why": "The distil and the deeper look stayed on Gemini when calls moved to Cartesia and Bedrock. A debug build with no backend runs the whole call on Gemini.",
+    "what": "Google's models. The backend asks a stronger Gemini model for a deeper look when Bedrock refuses, and relays the memory distil of older builds.",
+    "why": "A debug build with no backend runs the whole call on Gemini.",
     "talks": "The backend. `GeminiRelay` forwards the phone's calls, and `OpusConsult` asks for the deeper look, with `NeonConsult` when Bedrock refuses.",
     "sub": "Google's models"
    },
@@ -225,13 +225,13 @@
    "talks": "Imports garage, obd, voice and model. Each app builds it in its wiring."
   },
   "gemini": {
-   "what": "The Gemini adapters: speech-to-text, the model, text-to-speech, and the memory distil.",
-   "why": "The memory distil runs on Gemini through the backend, and a debug build with no backend runs the whole call on it. Change the vendor, touch one module.",
+   "what": "The Gemini adapters: speech-to-text, the model and text-to-speech.",
+   "why": "A debug build with no backend runs the whole call on it. Change the vendor, touch one module.",
    "talks": "Imports voice and model. Reaches the network only through `GeminiStream` and `LiveSockets`."
   },
   "bedrock": {
-   "what": "The call's language model: Claude Haiku 4.5 on Amazon Bedrock, over the ConverseStream API and its event-stream framing.",
-   "why": "Every call with a backend asks it for each reply. It sits behind `LanguageModel`, so the call does not know the vendor.",
+   "what": "The call's language model and the memory distil: Claude Haiku 4.5 on Amazon Bedrock, over the ConverseStream API and its event-stream framing, and over the Converse API for the distil.",
+   "why": "Every call with a backend asks it for each reply, and every finished call asks it what to remember. It sits behind `LanguageModel` and `CallDistiller`, so the call does not know the vendor.",
    "talks": "Imports voice and model. Reaches the network only through `ConverseStream`, and gets its key through `BedrockKeys`."
   },
   "cartesia": {
@@ -272,6 +272,7 @@
   "DriveRule": "One rule that hears a live reading while driving and may raise an alert. An inside seam with four rules.",
   "GattPeer": "One Bluetooth LE device: connect, find its characteristics, listen, and write in chunks.",
   "SetAside": "Keeps a copy of a garage file that could not be read.",
+  "OutcomeUploads": "Sends a judged diagnosis outcome to Otto's backend for the diagnosis score.",
   "TextFile": "Reads and writes one text file. The garage is saved through it.",
   "DriveFiles": "Lists, reads, writes and deletes the small files in the drives folder, one per recorded drive.",
   "VinDecoder": "Turns a VIN into make, model, year and engine.",
@@ -315,6 +316,7 @@
   "Consultant": "Asks the stronger model for a deeper look.",
   "FeedbackBox": "Sends the user's feedback to the team.",
   "GuestReads": "Reads a car that is not the user's, and tells the garage when the call moves to a guest car.",
+  "DiagnosisBook": "Saves the codes and ranked repair kinds that Otto gave in a call, as an open diagnosis on the car.",
   "IntroBook": "Says whether Otto still owes this install his introduction, and marks it given.",
   "KnownCars": "Says whether a car is in the user's garage.",
   "LanguageModel": "Streams the model's reply and tool calls for one request.",
@@ -440,7 +442,6 @@
   "gemini.GeminiLanguageModel": "The `LanguageModel` on Gemini. It streams text and tool calls.",
   "gemini.GeminiTextToSpeech": "The `TextToSpeech` on Gemini. It asks for one sentence in the voice Charon and the tone's style.",
   "gemini.GeminiSpeechToText": "The `SpeechToText` on Gemini. It streams a turn's audio over a live socket.",
-  "gemini.GeminiCallDistiller": "The `CallDistiller` on Gemini. It asks for what to remember from a finished call.",
   "gemini.GeminiTextRequest": "Builds the model request body: the brief, the tools and the conversation.",
   "gemini.LiveTranscribeWire": "The live socket's JSON: set-up, audio chunks and the words that come back.",
   "gemini.GeminiTextEvents": "Parses the model's stream into `ModelEvent` values.",
@@ -458,6 +459,8 @@
   "bedrock.EventStreamDecoder": "Reads and checks the AWS event-stream frames of an answer.",
   "bedrock.ConverseReply": "Turns the decoded events into text and tool calls.",
   "bedrock.Crc32": "The checksum that each event-stream frame carries.",
+  "bedrock.BedrockCallDistiller": "The `CallDistiller` on Bedrock. It asks Haiku what to remember from a finished call, in one Converse request that forces the `remember_call` tool.",
+  "bedrock.DistilAnswer": "The distil's answer: the `remember_call` tool's schema and its parser.",
   "cartesia.CartesiaSpeechToText": "The `SpeechToText` on Cartesia Ink. It opens one socket per turn and asks for the final text when the turn ends.",
   "cartesia.CartesiaTextToSpeech": "The `TextToSpeech` on Cartesia Sonic. It keeps one socket for the call.",
   "cartesia.InkTurn": "One turn on an Ink socket: audio in, words out, then the final text.",
@@ -474,7 +477,6 @@
   "ios.PhoneDirectVoice": "Wires Cartesia and Bedrock for an iPhone call, with keys from the backend.",
   "ios.PhoneGarage": "The iPhone's garage: the saved cars, scans and the adapter link, for the Swift screens.",
   "ios.CoreBluetoothRadio": "The iPhone `AdapterRadio`, on Core Bluetooth.",
-  "ios.FoundationGeminiStream": "The iPhone `GeminiStream`, on URLSession.",
   "ios.FoundationHttp": "HTTP and websockets on Foundation.",
   "ios.FoundationCalls": "The iPhone `Http`, on Foundation URL loading.",
   "ios.AvAudioSpeaker": "The iPhone `Speaker`, on AVAudioEngine.",
@@ -590,7 +592,7 @@
   {"term": "KMP", "plain": "Kotlin Multiplatform. One Kotlin codebase compiled for Android and for iPhone."},
   {"term": "commonMain", "plain": "The source folder of a KMP module that every platform compiles. It may not import Android or iOS code."},
   {"term": "Direct voice", "plain": "How a call with a backend hears, thinks and speaks. The phone calls Cartesia and Bedrock itself, with short-lived keys from the backend's voice tokens route."},
-  {"term": "Relay", "plain": "The backend's `GeminiRelay`. It checks the install token, counts the turn, adds the Gemini key and forwards the call. The memory distil goes through it."},
+  {"term": "Relay", "plain": "The backend's `GeminiRelay`. It checks the install token, counts the turn, adds the Gemini key and forwards the call. Older builds send the memory distil through it."},
   {"term": "Gate", "plain": "Three things use the word. A model gate in `tools/gates/run_gates.py` replays a request against a model and passes or fails the reply. `BargeInGate` decides whether speech over Otto is loud enough to interrupt him. `ConsultGate` decides whether a deeper look may run."},
   {"term": "Turn", "plain": "One go at talking. A user turn runs from `turn_start` to `end_of_turn`, and Otto's reply follows."}
  ]
