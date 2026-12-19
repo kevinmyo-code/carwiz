@@ -3,7 +3,7 @@ import OttoShared
 
 struct CodeSighting: Identifiable {
     let code: String
-    let meaning: String?
+    let meaning: String
     let lastSeen: Date
 
     var id: String { code }
@@ -102,7 +102,7 @@ struct Maintenance {
 
 extension CodeSighting {
     init(view: CodeSightingView) {
-        self.init(code: view.code, meaning: view.meaning, lastSeen: Date(timeIntervalSince1970: view.lastSeenSeconds))
+        self.init(code: view.code, meaning: CarCodes.meaning(view.meaning), lastSeen: Date(timeIntervalSince1970: view.lastSeenSeconds))
     }
 }
 

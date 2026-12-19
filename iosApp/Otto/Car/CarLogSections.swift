@@ -14,7 +14,7 @@ struct HistorySection: View {
                             OttoText(CarLogWords.day(sighting.lastSeen), .small, color: OttoColors.muted)
                                 .accessibilityLabel("Last seen \(CarLogWords.day(sighting.lastSeen))")
                         }
-                        OttoText(sighting.meaning ?? CodesWords.unknownMeaning, .body, color: OttoColors.muted)
+                        OttoText(sighting.meaning, .body, color: OttoColors.muted)
                             .fixedSize(horizontal: false, vertical: true)
                     }
                 }

@@ -61,6 +61,7 @@ enum AppScreen {
     case adapter
     case settings
     case memory
+    case notices
     case pastCalls
     case transcript(String)
 }
@@ -127,6 +128,7 @@ struct RootView: View {
                 onAskDeleteUploads: {},
                 onDeleteUploads: {},
                 onCloseDeleteUploads: {},
+                onNotices: {},
                 onBack: {}
             )
         } else if let fixed = screenshot.flatMap({ PastCallsShown.screenshots[$0] }) {
@@ -303,8 +305,11 @@ struct RootView: View {
                 onAskDeleteUploads: helpImprove.ask,
                 onDeleteUploads: helpImprove.delete,
                 onCloseDeleteUploads: helpImprove.close,
+                onNotices: { screen = .notices },
                 onBack: { screen = .home }
             )
+        case .notices:
+            NoticesScreen(onBack: { screen = .settings })
         case .memory:
             MemoryScreen(
                 shown: memory.shown,

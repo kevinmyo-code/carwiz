@@ -19,7 +19,7 @@ import app.otto.model.ServiceWork
 import app.otto.model.Units
 import kotlin.time.Instant
 
-class CodeSightingView internal constructor(val code: String, val meaning: String?, val lastSeenSeconds: Double)
+class CodeSightingView internal constructor(val code: String, val meaning: CodeMeaningView, val lastSeenSeconds: Double)
 
 class ServiceEntryView internal constructor(
     val work: WorkView,
@@ -77,7 +77,7 @@ object NotDueStateView : DueStateView()
 object MilesNotKnownStateView : DueStateView()
 
 internal fun historyView(car: SavedCar): List<CodeSightingView> = car.scanHistory()?.codes.orEmpty().map {
-    CodeSightingView(it.code.value, meaningOf(it.code), epochSeconds(it.lastSeen))
+    CodeSightingView(it.code.value, codeMeaningView(it.code, car.details.make), epochSeconds(it.lastSeen))
 }
 
 internal fun maintenanceView(car: SavedCar, units: Units, now: Instant): MaintenanceView {
