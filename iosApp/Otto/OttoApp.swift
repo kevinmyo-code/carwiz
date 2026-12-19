@@ -51,6 +51,7 @@ enum AppScreen {
     case garage
     case car(String)
     case liveData(car: String)
+    case freezeFrame(car: String, code: String)
     case addCar
     case adapter
     case settings
@@ -212,6 +213,7 @@ struct RootView: View {
                     },
                     onLiveData: { screen = .liveData(car: car.id) },
                     onSwitch: { screen = .garage },
+                    onOpenCode: { screen = .freezeFrame(car: car.id, code: $0.code) },
                     onBack: { screen = .home }
                 )
             } else {
@@ -233,6 +235,12 @@ struct RootView: View {
                 } else {
                     live.show()
                 }
+            }
+        case let .freezeFrame(id, code):
+            if let car = garage.shown.cars.first(where: { $0.id == id }), let row = car.codes?.rows.first(where: { $0.code == code }) {
+                FreezeFrameScreen(code: row, onBack: { screen = .car(id) })
+            } else {
+                garageScreen
             }
         case .addCar:
             AddCarScreen(

@@ -57,6 +57,7 @@ class CarDashboardTest {
                 onRename = { taps += "rename $it" },
                 onCall = { taps += "call" },
                 onLiveData = { taps += "live" },
+                onOpenCode = { taps += "open ${it.value}" },
             )
         }
     }
@@ -132,6 +133,14 @@ class CarDashboardTest {
         compose.onNode(hasText("Codes") and hasText("2")).assertExists()
         compose.onNode(hasText("Monitors") and hasText("1 of 2")).assertExists()
         compose.onNode(hasText("Odometer, mi") and hasText("84,210")).assertExists()
+    }
+
+    @Test
+    fun tappingACodeOpensItsFreezeFrame() {
+        show(car("Corolla", reads(stored = codes("P0420"), pending = codes("P0171"))))
+        find("P0171")
+        compose.onNode(hasText("P0171") and hasClickAction()).performClick()
+        assertEquals(listOf("open P0171"), taps)
     }
 
     @Test

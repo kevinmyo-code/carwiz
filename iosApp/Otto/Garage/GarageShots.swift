@@ -5,6 +5,7 @@ enum GarageShot {
     case garage(GarageShown)
     case home(GarageShown)
     case car(GarageShown.Car)
+    case freezeFrame(CarCodes.Row)
     case adapter(GarageShown)
     case addCar
     case firstRun
@@ -28,6 +29,8 @@ enum GarageShot {
         "adapterlost": .adapter(with(scan: .failed(problem: "BluetoothOff"), link: GarageShown.Link(stage: .lost(problem: "NotAllowed"), adapter: "OBDLink CX"), lamp: .stopped)),
         "car": .car(cars[0]),
         "carnew": .car(cars[1]),
+        "freezeframe": .freezeFrame(troubleCodes.rows[0]),
+        "freezeframenone": .freezeFrame(troubleCodes.rows[1]),
     ]
 
     private static let scanned = Date(timeIntervalSince1970: 1_796_893_200)
@@ -39,11 +42,24 @@ enum GarageShot {
 
     private static let troubleCodes = CarCodes(
         rows: [
-            CarCodes.Row(code: "P0301", kinds: [.stored, .permanent], meaning: "Cylinder 1 Misfire Detected"),
-            CarCodes.Row(code: "P1456", kinds: [.pending], meaning: nil),
+            CarCodes.Row(code: "P0301", kinds: [.stored, .permanent], meaning: "Cylinder 1 Misfire Detected", frame: .saved(misfireFrame)),
+            CarCodes.Row(code: "P1456", kinds: [.pending], meaning: nil, frame: .noneForCode),
         ],
         noCodes: false,
         failures: []
+    )
+
+    private static let misfireFrame = CodeFrame.Sheet(
+        read: scanned,
+        condition: .idle,
+        rows: [
+            CodeFrame.Row(name: "Long term fuel trim bank 1", figure: "+14.1", unit: "%", bar: CodeFrame.Bar(dot: 0.78, normal: CodeFrame.Normal(from: 0.3, to: 0.7, verdict: .high))),
+            CodeFrame.Row(name: "Coolant temperature", figure: "190", unit: "°F", bar: CodeFrame.Bar(dot: 0.68, normal: CodeFrame.Normal(from: 0.62, to: 0.81, verdict: .inRange))),
+            CodeFrame.Row(name: "Engine speed", figure: "780", unit: "rpm", bar: CodeFrame.Bar(dot: 0.11, normal: CodeFrame.Normal(from: 0.09, to: 0.14, verdict: .inRange))),
+            CodeFrame.Row(name: "Mass air flow", figure: "1.6", unit: "g/s", bar: CodeFrame.Bar(dot: 0.03, normal: CodeFrame.Normal(from: 0.04, to: 0.14, verdict: .low))),
+            CodeFrame.Row(name: "Vehicle speed", figure: "0", unit: "mph", bar: CodeFrame.Bar(dot: 0, normal: nil)),
+            CodeFrame.Row(name: "Throttle position", figure: nil, unit: "%", bar: nil),
+        ]
     )
 
     private static let troubleScan = LastScan(
@@ -122,7 +138,9 @@ struct GarageShotView: View {
         case let .adapter(shown):
             AdapterScreen(shown: shown, actions: actions, onForget: {}, onBack: {})
         case let .car(car):
-            CarScreen(car: car, scan: .idle, scanActions: actions, callLive: false, onRename: { _ in }, onPhoto: { _ in }, onRemovePhoto: {}, onCall: {}, onLiveData: {}, onSwitch: {}, onBack: {})
+            CarScreen(car: car, scan: .idle, scanActions: actions, callLive: false, onRename: { _ in }, onPhoto: { _ in }, onRemovePhoto: {}, onCall: {}, onLiveData: {}, onSwitch: {}, onOpenCode: { _ in }, onBack: {})
+        case let .freezeFrame(code):
+            FreezeFrameScreen(code: code, onBack: {})
         case .addCar:
             AddCarScreen(distanceSymbol: "mi", wrongFields: { _ in [] }, onAdd: { _ in }, onBack: {})
         case .firstRun:

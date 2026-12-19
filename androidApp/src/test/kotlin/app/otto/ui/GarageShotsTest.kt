@@ -100,6 +100,7 @@ class GarageShotsTest {
         onRename = {},
         onCall = {},
         onLiveData = {},
+        onOpenCode = {},
         modifier = Modifier.fillMaxSize().background(OttoTheme.colors.page),
     )
 

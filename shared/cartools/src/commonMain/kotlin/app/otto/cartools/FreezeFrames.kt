@@ -21,17 +21,21 @@ fun storedFrame(read: CallRead<FreezeFrame>, units: Units): StoredFrame = read.a
 fun storedFrame(frame: FreezeFrame.Stored, units: Units) = StoredFrame.Frame(
     code = frame.code.value,
     meaning = (CodeMeanings.of(frame.code, null) as? CodeMeaning.Known)?.text,
-    values = frame.values.entries.sortedBy { it.key.saidOrder }.map { (pid, reading) ->
-        val shown = pid.unit.shownIn(units)
-        FrameValue(pid.labelIn(frame.oxygenSensors), shown.symbol, shown.decimals, measured(reading, shown::of), shown.signed)
-    },
+    values = frame.values.entries.sortedBy { it.key.saidOrder }.map { (pid, reading) -> frameValue(frame, pid, reading, units) },
     notInFrame = LivePid.entries.filter { it !in frame.values }.map { it.labelIn(frame.oxygenSensors) },
 )
+
+internal fun frameValue(frame: FreezeFrame.Stored, pid: LivePid, reading: Reading<Double>, units: Units): FrameValue {
+    val shown = pid.unit.shownIn(units)
+    return FrameValue(pid.labelIn(frame.oxygenSensors), shown.symbol, shown.decimals, measured(reading, shown::of), shown.signed)
+}
 
 private val SAID_FIRST = listOf(LivePid.EngineSpeed, LivePid.VehicleSpeed, LivePid.EngineLoad, LivePid.CoolantTemperature)
 
 private val LivePid.saidOrder: Int
-    get() = SAID_FIRST.indexOf(this).takeIf { it >= 0 } ?: (SAID_FIRST.size + ordinal)
+    get() = orderAfter(SAID_FIRST)
+
+internal fun LivePid.orderAfter(first: List<LivePid>): Int = first.indexOf(this).takeIf { it >= 0 } ?: (first.size + ordinal)
 
 private fun measured(reading: Reading<Double>, shown: (Double) -> Double): Measured = when (reading) {
     is Reading.Read -> Measured.Value(shown(reading.value))
