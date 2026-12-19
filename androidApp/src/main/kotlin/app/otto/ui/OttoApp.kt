@@ -81,7 +81,7 @@ fun OttoApp(
     val garageProblems by viewModel.garageProblems.collectAsStateWithLifecycle()
     val memoryNotForgotten by viewModel.memoryNotForgotten.collectAsStateWithLifecycle()
     val carAdded by viewModel.carAdded.collectAsStateWithLifecycle()
-    val entryLogged by viewModel.entryLogged.collectAsStateWithLifecycle()
+    val logbookNotice by viewModel.logbookNotice.collectAsStateWithLifecycle()
     val photos by viewModel.photos.collectAsStateWithLifecycle()
     val photoNotice by viewModel.photoNotice.collectAsStateWithLifecycle()
     val refused by backgroundRefused.collectAsStateWithLifecycle()
@@ -118,6 +118,8 @@ fun OttoApp(
         if (route is Route.Transcript && pastCalls !is PastCalls.Loading && transcript == null) route = Route.PastCalls
     }
     val car = openCar?.let(garage::car)
+    val page = route as? Route.CarPage
+    val pageCar = page?.car?.let(garage::car)
     val liveCar = (route as? Route.LiveData)?.car
     val frameRoute = route as? Route.FreezeFrame
     val frameCar = frameRoute?.car?.let(garage::car)
@@ -206,6 +208,14 @@ fun OttoApp(
                         modifier = screen,
                         notificationsOff = rememberNotificationsOff(),
                     )
+                    page != null && pageCar != null -> CarPageRoute(
+                        page,
+                        pageCar,
+                        units,
+                        rememberLogbookActions(viewModel, pageCar.id),
+                        onGo = { route = it },
+                        modifier = screen,
+                    )
                     car != null && route is Route.DriveHistory -> DriveHistoryRoute(
                         page = remember(car.id) { driveHistory.open(car.id) },
                         units = units,
@@ -231,7 +241,7 @@ fun OttoApp(
                         onBack = { route = Route.Home },
                         onSwitch = { route = Route.Garage },
                         onRename = { viewModel.rename(car.id, it) },
-                        onLog = { viewModel.logService(car.id, it) },
+                        onMaintenance = { route = Route.Maintenance(car.id) },
                         onCall = {
                             if (callLive) {
                                 calls.showLiveCall()
@@ -271,7 +281,7 @@ fun OttoApp(
             }
             toast?.let { Toast(stringResource(it.notice.text), key = it.id, shownFor = it.notice.shownFor, onGone = { history.toastGone(it) }, Modifier.align(Alignment.BottomCenter)) }
             carAdded?.let { Toast(stringResource(R.string.car_added), key = it, shownFor = TOAST_SHOWN_FOR, onGone = { viewModel.carAddedShown(it) }, Modifier.align(Alignment.BottomCenter)) }
-            entryLogged?.let { Toast(stringResource(R.string.logbook_saved), key = it, shownFor = TOAST_SHOWN_FOR, onGone = { viewModel.entryLoggedShown(it) }, Modifier.align(Alignment.BottomCenter)) }
+            logbookNotice?.let { Toast(stringResource(it.change.text), key = it, shownFor = TOAST_SHOWN_FOR, onGone = { viewModel.logbookNoticeGone(it) }, Modifier.align(Alignment.BottomCenter)) }
             photoNotice?.let { Toast(stringResource(it.trouble.text), key = it, shownFor = FAILURE_SHOWN_FOR, onGone = { viewModel.photoNoticeGone(it) }, Modifier.align(Alignment.BottomCenter)) }
             memoryNotForgotten?.let { Toast(stringResource(R.string.car_notes_not_cleared), key = it, shownFor = FAILURE_SHOWN_FOR, onGone = { viewModel.memoryNoticeGone(it) }, Modifier.align(Alignment.BottomCenter)) }
         }
@@ -310,6 +320,15 @@ private fun rememberCarPhotoActions(viewModel: GarageViewModel, car: CarId): Car
         onChosen = { viewModel.savePhoto(car, it) },
         onRemove = { viewModel.removePhoto(car) },
         onNoPhotoApp = { viewModel.photoFailed(CarPhotoTrouble.NoPhotoApp) },
+    )
+}
+
+@Composable
+private fun rememberLogbookActions(viewModel: GarageViewModel, car: CarId): LogbookActions = remember(viewModel, car) {
+    LogbookActions(
+        onLog = { viewModel.logService(car, it) },
+        onEdit = { at, entry -> viewModel.editService(car, at, entry) },
+        onDelete = { viewModel.deleteService(car, it) },
     )
 }
 

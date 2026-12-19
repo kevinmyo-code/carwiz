@@ -22,7 +22,6 @@ import app.otto.garage.DRIVE_FOLDER
 import app.otto.garage.DriveBook
 import app.otto.garage.Garage
 import app.otto.garage.GarageStore
-import app.otto.garage.LogbookForm
 import app.otto.garage.LogbookFormRead
 import app.otto.garage.RadioPermission
 import app.otto.garage.SavedGarage
@@ -32,12 +31,16 @@ import app.otto.garage.VinDecoder
 import app.otto.garage.VinDecoding
 import app.otto.garage.addByHand
 import app.otto.garage.checkedPorts
+import app.otto.garage.deleteService
+import app.otto.garage.edit
+import app.otto.garage.editService
 import app.otto.garage.logService
 import app.otto.garage.read
 import app.otto.garage.trend
 import app.otto.garage.wrong
 import app.otto.model.CarId
 import app.otto.model.Fuel
+import app.otto.model.ServiceEntry
 import app.otto.model.Units
 import app.otto.obd.DebugLog
 import app.otto.obd.DtcCode
@@ -166,17 +169,22 @@ class PhoneGarage internal constructor(
         return id.value
     }
 
-    fun wrongLogbookFields(year: Int, month: Int, day: Int, work: String, mileage: String): List<String> =
-        when (val read = LogbookForm(LocalDate(year, month, day), work, mileage).read(today(), units)) {
-            is LogbookFormRead.Ready -> emptyList()
-            is LogbookFormRead.Wrong -> read.fields.map { it.name }
-        }
+    fun wrongLogbookFields(fields: LogbookFields): List<String> = wrongNames(fields.form().read(today(), units))
 
-    fun logService(car: GarageCarView, year: Int, month: Int, day: Int, work: String, mileage: String) {
-        val read = LogbookForm(LocalDate(year, month, day), work, mileage).read(today(), units)
-        check(read is LogbookFormRead.Ready) { "the logbook entry has fields that do not read: $read" }
-        edit { it.logService(car.id, read.entry) }
+    fun logService(car: GarageCarView, fields: LogbookFields) {
+        val entry = ready(fields.form().read(today(), units))
+        edit { it.logService(car.id, entry) }
     }
+
+    fun wrongLogbookEdit(entry: StoredEntryView, start: LogbookFields, fields: LogbookFields): List<String> =
+        wrongNames(fields.form().edit(entry.entry, start.form(), today(), units))
+
+    fun editService(car: GarageCarView, entry: StoredEntryView, start: LogbookFields, fields: LogbookFields) {
+        val edited = ready(fields.form().edit(entry.entry, start.form(), today(), units))
+        edit { it.editService(car.id, entry.at, edited) }
+    }
+
+    fun deleteService(car: GarageCarView, entry: StoredEntryView) = edit { it.deleteService(car.id, entry.at) }
 
     fun select(car: GarageCarView) = edit { it.select(car.id) }
 
@@ -282,6 +290,16 @@ class PhoneGarage internal constructor(
 
 private fun handForm(name: String, vin: String, make: String, model: String, year: String, engine: String, fuel: String?, odometer: String): CarForm =
     CarForm(name, vin, make, model, year, engine, Fuel.entries.firstOrNull { it.name == fuel }, odometer)
+
+private fun wrongNames(read: LogbookFormRead): List<String> = when (read) {
+    is LogbookFormRead.Ready -> emptyList()
+    is LogbookFormRead.Wrong -> read.fields.map { it.name }
+}
+
+private fun ready(read: LogbookFormRead): ServiceEntry {
+    check(read is LogbookFormRead.Ready) { "the logbook entry has fields that do not read: $read" }
+    return read.entry
+}
 
 private fun today(): LocalDate = Clock.System.todayIn(TimeZone.currentSystemDefault())
 

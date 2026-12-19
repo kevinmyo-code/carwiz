@@ -14,6 +14,8 @@ import app.otto.garage.NearbyAdapter
 import app.otto.garage.ReadEnd
 import app.otto.garage.SavedGarage
 import app.otto.garage.addByHand
+import app.otto.garage.deleteService
+import app.otto.garage.editService
 import app.otto.garage.logService
 import app.otto.garage.SavedCar
 import app.otto.garage.ScanState
@@ -50,8 +52,8 @@ class GarageViewModel(
     private var scanWork: Job? = null
     private val carNotForgotten = MutableStateFlow<Long?>(null)
     private val added = MutableStateFlow<CarId?>(null)
-    private val logged = MutableStateFlow<Long?>(null)
-    private var entriesLogged = 0L
+    private val logbookChange = MutableStateFlow<LogbookNotice?>(null)
+    private var logbookChanges = 0L
     private var forgetsFailed = 0L
     private val photoEdits = MutableStateFlow(0L)
     private val photoTrouble = MutableStateFlow<CarPhotoNotice?>(null)
@@ -64,7 +66,7 @@ class GarageViewModel(
     val garageProblems: StateFlow<List<GarageProblem>> = saved.problems
     val memoryNotForgotten: StateFlow<Long?> = carNotForgotten.asStateFlow()
     val carAdded: StateFlow<CarId?> = added.asStateFlow()
-    val entryLogged: StateFlow<Long?> = logged.asStateFlow()
+    val logbookNotice: StateFlow<LogbookNotice?> = logbookChange.asStateFlow()
     val photos: StateFlow<Map<CarId, CarPhoto>> = combine(saved.garage.map { it?.cars.orEmpty().map(SavedCar::id) }.distinctUntilChanged(), photoEdits) { cars, _ -> cars }
         .map { cars -> cars.mapNotNull { car -> carPhotos.photo(car)?.let { car to it } }.toMap() }
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptyMap())
@@ -88,15 +90,14 @@ class GarageViewModel(
 
     fun rename(id: CarId, name: String) = edit { it.rename(id, name) }
 
-    fun logService(id: CarId, entry: ServiceEntry) {
-        viewModelScope.launch {
-            saved.update { it.logService(id, entry) }
-            logged.value = ++entriesLogged
-        }
-    }
+    fun logService(id: CarId, entry: ServiceEntry) = changeLogbook(LogbookChange.Logged) { it.logService(id, entry) }
 
-    fun entryLoggedShown(shown: Long) {
-        logged.compareAndSet(shown, null)
+    fun editService(id: CarId, at: Int, entry: ServiceEntry) = changeLogbook(LogbookChange.Edited) { it.editService(id, at, entry) }
+
+    fun deleteService(id: CarId, at: Int) = changeLogbook(LogbookChange.Deleted) { it.deleteService(id, at) }
+
+    fun logbookNoticeGone(shown: LogbookNotice) {
+        logbookChange.compareAndSet(shown, null)
     }
 
     fun delete(id: CarId) {
@@ -188,6 +189,13 @@ class GarageViewModel(
         viewModelScope.launch {
             edit()
             photoEdits.update { it + 1 }
+        }
+    }
+
+    private fun changeLogbook(change: LogbookChange, edit: (Garage) -> Garage) {
+        viewModelScope.launch {
+            saved.update(edit)
+            logbookChange.value = LogbookNotice(change, ++logbookChanges)
         }
     }
 

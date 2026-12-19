@@ -53,6 +53,7 @@ enum AppScreen {
     case home
     case garage
     case car(String)
+    case maintenance(String, MaintenancePage)
     case liveData(car: String)
     case driveHistory(String)
     case freezeFrame(car: String, code: String)
@@ -209,10 +210,8 @@ struct RootView: View {
                     scan: garage.shown.scan,
                     scanActions: scanActions,
                     callLive: call.live,
-                    distanceSymbol: garage.distanceSymbol,
-                    wrongLogbookFields: garage.wrongLogbookFields,
                     onRename: { garage.rename(car, to: $0) },
-                    onLog: { garage.log($0, for: car) },
+                    onMaintenance: { screen = .maintenance(car.id, .maintenance) },
                     onPhoto: { garage.savePhoto($0, for: car) },
                     onRemovePhoto: { garage.removePhoto(car) },
                     onCall: {
@@ -227,6 +226,12 @@ struct RootView: View {
                     onOpenCode: { screen = .freezeFrame(car: car.id, code: $0.code) },
                     onBack: { screen = .home }
                 )
+            } else {
+                garageScreen
+            }
+        case let .maintenance(id, page):
+            if let car = garage.shown.cars.first(where: { $0.id == id }) {
+                MaintenancePages(car: car, page: page, garage: garage, onPage: { screen = .maintenance(id, $0) }, onCar: { screen = .car(id) })
             } else {
                 garageScreen
             }

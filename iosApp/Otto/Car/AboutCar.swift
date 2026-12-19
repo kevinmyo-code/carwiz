@@ -29,6 +29,7 @@ struct AboutCar {
         let distance: Int
         let symbol: String
         let read: Date
+        let fromCar: Bool
     }
 
     let lookup: Lookup
@@ -38,7 +39,7 @@ struct AboutCar {
 extension AboutCar {
     init(view: AboutCarView) {
         lookup = AboutCar.lookup(view.lookup)
-        odometer = view.odometer.map { Odometer(distance: Int($0.distance), symbol: $0.symbol, read: Date(timeIntervalSince1970: $0.readSeconds)) }
+        odometer = view.odometer.map { Odometer(distance: Int($0.distance), symbol: $0.symbol, read: Date(timeIntervalSince1970: $0.readSeconds), fromCar: $0.fromCar) }
     }
 
     private static func lookup(_ lookup: VinLookupView) -> Lookup {

@@ -22,18 +22,14 @@ import androidx.compose.ui.tooling.preview.PreviewLightDark
 import app.otto.R
 import app.otto.garage.SavedCar
 import app.otto.garage.ScanState
-import app.otto.garage.logbook
 import app.otto.garage.serviceDue
 import app.otto.model.CarId
-import app.otto.model.ServiceEntry
 import app.otto.model.Units
 import app.otto.obd.DtcCode
 import app.otto.storage.CarPhoto
 import app.otto.theme.OttoSpace
 import app.otto.theme.OttoTheme
 import kotlin.time.Clock
-import kotlinx.datetime.TimeZone
-import kotlinx.datetime.todayIn
 
 @Composable
 fun CarDashboard(
@@ -47,7 +43,7 @@ fun CarDashboard(
     onBack: () -> Unit,
     onSwitch: () -> Unit,
     onRename: (String) -> Unit,
-    onLog: (ServiceEntry) -> Unit,
+    onMaintenance: () -> Unit,
     onCall: () -> Unit,
     onLiveData: () -> Unit,
     onDriveHistory: () -> Unit,
@@ -55,7 +51,6 @@ fun CarDashboard(
     modifier: Modifier = Modifier,
 ) {
     var renaming by rememberSaveable { mutableStateOf(false) }
-    var logging by rememberSaveable { mutableStateOf(false) }
     val facts = remember(car, units) { car.carFacts(units, Clock.System.now()) }
     val due = remember(car) { car.serviceDue(Clock.System.now()) }
     val last = car.scans.lastOrNull()
@@ -73,7 +68,7 @@ fun CarDashboard(
             item { MissingDetailsMarker(facts.gaps, below) }
             item { CodesSection(last?.reads, onOpenCode, below) }
             item { HistorySection(car, below) }
-            item { MaintenanceSection(car.logbook(), due, units, onAdd = { logging = true }, below) }
+            item { MaintenanceSection(car, due, units, onMaintenance, below) }
             item { LiveDataEntry(onLiveData, below) }
             item { DriveHistoryRow(onDriveHistory, below) }
             last?.let { item { ReadingsSection(it.reads, below) } }
@@ -89,7 +84,6 @@ fun CarDashboard(
         }
     }
     if (renaming) RenameSheet(car.name, onRename = { onRename(it); renaming = false }, onDismiss = { renaming = false })
-    if (logging) LogbookEntrySheet(Clock.System.todayIn(TimeZone.currentSystemDefault()), units, onSave = { onLog(it); logging = false }, onDismiss = { logging = false })
 }
 
 @Composable
@@ -142,7 +136,7 @@ private fun CarPreview() {
             onBack = {},
             onSwitch = {},
             onRename = {},
-            onLog = {},
+            onMaintenance = {},
             onCall = {},
             onLiveData = {},
             onDriveHistory = {},

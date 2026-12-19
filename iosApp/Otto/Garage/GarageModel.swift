@@ -5,8 +5,8 @@ import UIKit
 final class GarageModel: ObservableObject {
     @Published private(set) var shown = GarageShown.loading
     @Published private(set) var added: Int64?
-    @Published private(set) var logged: Int64?
-    @Published private(set) var photoFailed: PhotoFailed?
+    @Published private(set) var logbookToast: GarageToast?
+    @Published private(set) var photoFailed: GarageToast?
 
     private let garage: PhoneGarage
     private var watch: CallWatch?
@@ -49,30 +49,49 @@ final class GarageModel: ObservableObject {
     }
 
     func wrongLogbookFields(_ entry: LogbookEntry) -> Set<String> {
-        let day = GarageModel.day(entry.day)
-        return Set(garage.wrongLogbookFields(year: day.year, month: day.month, day: day.day, work: entry.work, mileage: entry.mileage))
+        Set(garage.wrongLogbookFields(fields: GarageModel.fields(entry)))
     }
 
     func log(_ entry: LogbookEntry, for car: GarageShown.Car) {
         guard let source = car.source else { return }
-        let day = GarageModel.day(entry.day)
-        garage.logService(car: source, year: day.year, month: day.month, day: day.day, work: entry.work, mileage: entry.mileage)
+        garage.logService(car: source, fields: GarageModel.fields(entry))
+        logbookChanged("Saved to the logbook")
+    }
+
+    func wrongLogbookEdit(_ stored: LoggedService.Stored, start: LogbookEntry, entry: LogbookEntry) -> Set<String> {
+        guard let source = stored.source else { return [] }
+        return Set(garage.wrongLogbookEdit(entry: source, start: GarageModel.fields(start), fields: GarageModel.fields(entry)))
+    }
+
+    func editEntry(_ stored: LoggedService.Stored, for car: GarageShown.Car, start: LogbookEntry, entry: LogbookEntry) {
+        guard let source = car.source, let entrySource = stored.source else { return }
+        garage.editService(car: source, entry: entrySource, start: GarageModel.fields(start), fields: GarageModel.fields(entry))
+        logbookChanged("Entry saved")
+    }
+
+    func deleteEntry(_ stored: LoggedService.Stored, for car: GarageShown.Car) {
+        guard let source = car.source, let entrySource = stored.source else { return }
+        garage.deleteService(car: source, entry: entrySource)
+        logbookChanged("Entry deleted")
+    }
+
+    func logbookToastShown(_ key: Int64) {
+        if logbookToast?.key == key {
+            logbookToast = nil
+        }
+    }
+
+    private func logbookChanged(_ text: String) {
         logs += 1
-        logged = logs
+        logbookToast = GarageToast(key: logs, text: text)
     }
 
-    func loggedShown(_ key: Int64) {
-        if logged == key {
-            logged = nil
-        }
-    }
-
-    private static func day(_ date: Date) -> (year: Int32, month: Int32, day: Int32) {
-        let parts = Calendar.current.dateComponents([.year, .month, .day], from: date)
+    private static func fields(_ entry: LogbookEntry) -> LogbookFields {
+        let parts = Calendar.current.dateComponents([.year, .month, .day], from: entry.day)
         guard let year = parts.year, let month = parts.month, let day = parts.day else {
-            preconditionFailure("no calendar day for \(date)")
+            preconditionFailure("no calendar day for \(entry.day)")
         }
-        return (Int32(year), Int32(month), Int32(day))
+        return LogbookFields(year: Int32(year), month: Int32(month), day: Int32(day), work: entry.work, mileage: entry.mileage)
     }
 
     func select(_ car: GarageShown.Car) {
@@ -177,7 +196,7 @@ final class GarageModel: ObservableObject {
 
     private func photoNotChanged(_ text: String) {
         photoFailures += 1
-        photoFailed = PhotoFailed(key: photoFailures, text: text)
+        photoFailed = GarageToast(key: photoFailures, text: text)
     }
 
     private func show() {
@@ -194,7 +213,7 @@ final class GarageModel: ObservableObject {
     }
 }
 
-struct PhotoFailed {
+struct GarageToast {
     let key: Int64
     let text: String
 }

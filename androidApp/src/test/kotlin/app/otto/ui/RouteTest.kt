@@ -12,7 +12,10 @@ class RouteTest {
 
     @Test
     fun everyRouteSurvivesBeingSaved() {
-        listOf(Route.Home, Route.Garage, Route.AddCar, Route.Adapter, Route.Settings, Route.Car(CarId("car:1")), Route.FreezeFrame(CarId("car:1"), DtcCode.parse("P0171")!!), Route.PastCalls, Route.Transcript(Instant.parse("2026-12-12T09:00:00.123Z")), Route.DriveHistory(CarId("drive-history:car"))).forEach { route ->
+        listOf(
+            Route.Home, Route.Garage, Route.AddCar, Route.Adapter, Route.Settings, Route.Car(CarId("car:1")), Route.FreezeFrame(CarId("car:1"), DtcCode.parse("P0171")!!), Route.PastCalls, Route.Transcript(Instant.parse("2026-12-12T09:00:00.123Z")),
+            Route.Maintenance(CarId("car:1")), Route.Logbook(CarId("car:1")), Route.LogbookEntry(CarId("car:1"), 12), Route.DriveHistory(CarId("drive-history:car")),
+        ).forEach { route ->
             val saved = with(Route.Saver) { scope.save(route) }!!
             assertEquals(route, Route.Saver.restore(saved))
         }
@@ -30,5 +33,13 @@ class RouteTest {
         assertEquals(Route.PastCalls, Route.Transcript(Instant.parse("2026-12-12T09:00:00Z")).back)
         assertEquals(Route.Car(CarId("a")), Route.DriveHistory(CarId("a")).back)
         assertEquals(Route.Car(CarId("a")), Route.FreezeFrame(CarId("a"), DtcCode.parse("P0171")!!).back)
+    }
+
+    @Test
+    fun backGoesFromAnEntryToTheLogbookToMaintenanceToTheCar() {
+        val car = CarId("a")
+        assertEquals(Route.Logbook(car), Route.LogbookEntry(car, 3).back)
+        assertEquals(Route.Maintenance(car), Route.Logbook(car).back)
+        assertEquals(Route.Car(car), Route.Maintenance(car).back)
     }
 }

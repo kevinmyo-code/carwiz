@@ -6,6 +6,7 @@ import app.otto.garage.VinDecode
 import app.otto.model.CarDetails
 import app.otto.model.Engine
 import app.otto.model.OdometerReading
+import app.otto.model.OdometerSource
 import app.otto.model.Units
 
 class AboutCarView internal constructor(val lookup: VinLookupView, val odometer: OdometerView?)
@@ -37,7 +38,7 @@ object ElectricMotorView : EngineView()
 
 class CombustionView internal constructor(val liters: Double, val cylinders: Int?) : EngineView()
 
-class OdometerView internal constructor(val distance: Int, val symbol: String, val readSeconds: Double)
+class OdometerView internal constructor(val distance: Int, val symbol: String, val readSeconds: Double, val fromCar: Boolean)
 
 internal fun aboutCar(car: SavedCar, units: Units): AboutCarView =
     AboutCarView(lookupView(car), car.odometers.current?.let { odometerView(it, units) })
@@ -63,4 +64,4 @@ private fun engineView(engine: Engine): EngineView = when (engine) {
 }
 
 private fun odometerView(reading: OdometerReading, units: Units): OdometerView =
-    OdometerView(units.distance.fromMiles(reading.miles), units.distance.symbol, epochSeconds(reading.at))
+    OdometerView(units.distance.fromMiles(reading.miles), units.distance.symbol, epochSeconds(reading.at), reading.source == OdometerSource.Car)
