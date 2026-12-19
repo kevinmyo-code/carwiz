@@ -1,12 +1,25 @@
 import SwiftUI
 
 struct LogbookEntry {
+    enum Work {
+        case written(String)
+        case listed(String)
+    }
+
     var day = Date()
-    var work = ""
+    var work = Work.written("")
     var mileage = ""
     var cost = ""
     var doneBy = ""
     var note = ""
+
+    var words: String {
+        get {
+            guard case let .written(words) = work else { return "" }
+            return words
+        }
+        set { work = .written(newValue) }
+    }
 
     var hasDetails: Bool {
         !(cost.isEmpty && doneBy.isEmpty && note.isEmpty)
@@ -16,6 +29,7 @@ struct LogbookEntry {
 struct LogbookEntrySheet: View {
     enum Purpose {
         case add
+        case serviceDone(item: String, mileage: String)
         case edit(LogbookEntry)
     }
 
@@ -51,7 +65,9 @@ struct LogbookEntrySheet: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
-            Field(label: "What was done", text: $entry.work, placeholder: "Oil change, new belt", capitals: .sentences)
+            if case .written = entry.work {
+                Field(label: "What was done", text: $entry.words, placeholder: "Oil change, new belt", capitals: .sentences)
+            }
             Field(label: "Mileage", text: $entry.mileage, keyboard: .numberPad, unit: distanceSymbol, wrong: wrong.contains("Mileage") ? "Type the mileage as a whole number." : nil)
             if detailed {
                 Field(label: LogbookWords.costLabel, text: $entry.cost, keyboard: .decimalPad, wrong: wrong.contains("Cost") ? "Type the cost as an amount, such as 62.50." : nil)
@@ -71,6 +87,7 @@ private extension LogbookEntrySheet.Purpose {
     var start: LogbookEntry {
         switch self {
         case .add: LogbookEntry()
+        case let .serviceDone(item, mileage): LogbookEntry(work: .listed(item), mileage: mileage)
         case let .edit(start): start
         }
     }
@@ -78,6 +95,7 @@ private extension LogbookEntrySheet.Purpose {
     var title: String {
         switch self {
         case .add: "New entry"
+        case let .serviceDone(item, _): CarLogWords.item(item)
         case .edit: "Edit entry"
         }
     }
@@ -85,13 +103,14 @@ private extension LogbookEntrySheet.Purpose {
     var save: String {
         switch self {
         case .add: "Save to logbook"
+        case .serviceDone: MaintenanceWords.logIt
         case .edit: "Save changes"
         }
     }
 
     var dayHelp: String? {
         switch self {
-        case .add: "Starts on today. Change it if the work was done earlier."
+        case .add, .serviceDone: "Starts on today. Change it if the work was done earlier."
         case .edit: nil
         }
     }

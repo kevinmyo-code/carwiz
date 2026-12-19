@@ -114,7 +114,7 @@ struct LogbookEntryScreen: View {
     private var editStart: LogbookEntry {
         LogbookEntry(
             day: entry.done.day,
-            work: CarLogWords.work(entry.work),
+            work: .written(CarLogWords.work(entry.work)),
             mileage: entry.distance.map { String($0) } ?? "",
             cost: entry.details.costCents.map(LogbookWords.costField) ?? "",
             doneBy: entry.details.doneBy ?? "",

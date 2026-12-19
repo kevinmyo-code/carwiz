@@ -73,7 +73,7 @@ fun LogbookScreen(
             }
         }
     }
-    if (logging) LogbookEntrySheet(null, today, units, onSave = { onLog(it); logging = false }, onDismiss = { logging = false })
+    if (logging) LogbookEntrySheet(LogbookStart.New, today, units, onSave = { onLog(it); logging = false }, onDismiss = { logging = false })
 }
 
 @Composable

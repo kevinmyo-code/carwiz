@@ -18,8 +18,9 @@ import app.otto.theme.OttoSpace
 import app.otto.theme.OttoTheme
 
 @Composable
-fun ServiceDueRow(due: ServiceDue, units: Units) {
+fun ServiceDueRow(due: ServiceDue, units: Units, lead: @Composable () -> Unit = {}) {
     BlockRow(horizontalArrangement = Arrangement.SpaceBetween) {
+        lead()
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(OttoSpace.tight)) {
             Text(stringResource(dueName(due.item)), style = OttoTheme.type.heading, color = OttoTheme.colors.ink)
             Text(dueLine(due, units), style = OttoTheme.type.small, color = if (due.needsWork()) OttoTheme.colors.fault else OttoTheme.colors.muted)
