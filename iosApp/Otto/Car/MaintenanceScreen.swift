@@ -9,6 +9,7 @@ struct MaintenanceScreen: View {
     let onOdometer: (String) -> Void
     let onLogbook: () -> Void
     let onIntervals: () -> Void
+    let onShare: () -> Void
     let onBack: () -> Void
     @State private var sheet: LogbookEntrySheet.Purpose?
     @State private var reading = false
@@ -28,6 +29,7 @@ struct MaintenanceScreen: View {
                         Block(spacing: 0) {
                             OpenRow(name: "Logbook", line: MaintenanceWords.entries(car.maintenance.log.count), ruled: false, action: onLogbook)
                             OpenRow(name: MaintenanceWords.intervals, line: MaintenanceWords.intervalsLine, ruled: true, action: onIntervals)
+                            OpenRow(name: ShareLogbookWords.title, line: ShareLogbookWords.openLine, ruled: true, action: onShare)
                         }
                     }
                     .padding(.horizontal, OttoSpace.edge)
