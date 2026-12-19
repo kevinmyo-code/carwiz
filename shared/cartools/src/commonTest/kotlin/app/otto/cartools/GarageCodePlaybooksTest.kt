@@ -26,6 +26,8 @@ import app.otto.obd.OxygenSensorLayout
 import app.otto.obd.Reading
 import app.otto.voice.Amount
 import app.otto.voice.BankVerdict
+import app.otto.voice.CarCode
+import app.otto.voice.MeaningSource
 import app.otto.voice.GuidedTest
 import app.otto.voice.NamedAmount
 import app.otto.voice.PlaybookLookup
@@ -111,8 +113,26 @@ class GarageCodePlaybooksTest {
 
     @Test
     fun aCodeWithoutAPlaybookAndWordsThatAreNoCodeSaySo() = runTest {
-        assertEquals(PlaybookLookup.NoPlaybook("P0500"), lookUp("P0500"))
+        assertEquals(PlaybookLookup.NoPlaybook(CarCode("P0500", "Vehicle Speed Sensor A Circuit")), lookUp("P0500"))
         assertEquals(PlaybookLookup.NotACode("the lean one"), lookUp("the lean one"))
+    }
+
+    @Test
+    fun aMakerCodeWithoutAPlaybookIsMarkedMakerSpecificWithTheGroupItsNumberNames() = runTest {
+        assertEquals(
+            PlaybookLookup.NoPlaybook(CarCode("P1450", "Maker-specific code, not in the generic list, in the auxiliary emission controls group", source = MeaningSource.MakerUnknown)),
+            lookUp("P1450"),
+        )
+        assertEquals(PlaybookLookup.NoPlaybook(CarCode("B1342", "Maker-specific code, not in the generic list", source = MeaningSource.MakerUnknown)), lookUp("B1342"))
+    }
+
+    @Test
+    fun aMakerCodeOnTheCallsCarReadsTheTitleFromThatMakesList() = runTest {
+        val truck = CarDetails("FORD", "F-150", 2021, Engine.Combustion(3.5, 6, induction = Induction.Turbocharged), Fuel.Gasoline)
+        assertEquals(
+            PlaybookLookup.NoPlaybook(CarCode("P1450", "Inability of Evaporative Emission Control System to Bleed Fuel Tank (Ford maker code, from a public list)", source = MeaningSource.MakerList)),
+            lookUp("P1450", car = truck),
+        )
     }
 
     @Test

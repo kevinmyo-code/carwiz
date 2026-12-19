@@ -1,15 +1,20 @@
 package app.otto.cartools
 
 import app.otto.garage.ActiveCode
+import app.otto.garage.Garage
 import app.otto.garage.GuidedStage
 import app.otto.garage.GuidedStep
 import app.otto.garage.NearbyAdapter
+import app.otto.garage.SavedCar
 import app.otto.garage.ScanProblem
 import app.otto.garage.SearchCut
+import app.otto.model.CarDetails
 import app.otto.model.CarId
+import app.otto.model.Fuel
 import app.otto.obd.CodeKind
 import app.otto.obd.DtcCode
 import app.otto.voice.CarCode
+import app.otto.voice.MeaningSource
 import app.otto.voice.SetupResult
 import app.otto.voice.SetupStage
 import app.otto.voice.SetupStop
@@ -25,8 +30,9 @@ class GarageAdapterSetupTest {
     private val obdLink = NearbyAdapter("00:11", "OBDLink CX")
     private val asked = mutableListOf<Duration>()
     private val bluetooth = BluetoothRequest()
+    private val garage = Garage(listOf(SavedCar(CarId("outlander"), "Outlander", null, emptyList(), told = CarDetails("MITSUBISHI", "Outlander", 2022, null, Fuel.Gasoline))))
 
-    private suspend fun result(step: GuidedStep): SetupResult = GarageAdapterSetup(bluetooth) { within -> step.also { asked += within } }.connect()
+    private suspend fun result(step: GuidedStep): SetupResult = GarageAdapterSetup(bluetooth, { garage }) { within -> step.also { asked += within } }.connect()
 
     @Test
     fun aFirstReadGivesTheAdapterNameAndEachCodeWithItsMeaning() = runTest {
@@ -35,6 +41,13 @@ class GarageAdapterSetupTest {
             SetupResult.Connected("OBDLink CX", listOf(CarCode("P0133", "O2 Sensor Circuit Slow Response Bank 1 Sensor 1"))),
             result(GuidedStep.FirstRead(obdLink, listOf(p0133), CarId("gti"))),
         )
+    }
+
+    @Test
+    fun aFirstReadGivesAMakerCodeTheTitleFromTheListOfTheCarsMake() = runTest {
+        val p1390 = ActiveCode(DtcCode.parse("P1390")!!, setOf(CodeKind.Stored))
+        val outlander = CarCode("P1390", "Timing Belt Skipped One Tooth Or More (Mitsubishi maker code, from a public list)", source = MeaningSource.MakerList)
+        assertEquals(SetupResult.Connected("OBDLink CX", listOf(outlander)), result(GuidedStep.FirstRead(obdLink, listOf(p1390), CarId("outlander"))))
     }
 
     @Test

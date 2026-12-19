@@ -29,7 +29,7 @@ class GarageGuestReads(
 
     override suspend fun read(checklist: GuestChecklist): GuestRead = when (val step = readGuest(READ_WITHIN, sinceClearedFor(checklist))) {
         is GuidedStep.Looked -> GuestRead.Read(guestScan(step.scan, step.decode, units))
-        is GuidedStep.OwnCar -> GuestRead.OwnCar(ownCarName(step), step.codes?.map { carCode(it.code) })
+        is GuidedStep.OwnCar -> ownCarRead(step)
         else -> when (val result = setup.resultOf(step)) {
             is SetupResult.StillTrying -> GuestRead.StillTrying(result.stage)
             is SetupResult.Stopped -> GuestRead.Stopped(result.reason)
@@ -42,6 +42,8 @@ class GarageGuestReads(
         GuestChecklist.PrePurchase -> SinceClearedAsk.Read
     }
 
-    private fun ownCarName(step: GuidedStep.OwnCar): String =
-        checkNotNull(garage()?.car(step.car)?.name) { "a guest read was filed on a car that is not in the garage" }
+    private fun ownCarRead(step: GuidedStep.OwnCar): GuestRead.OwnCar {
+        val car = checkNotNull(garage()?.car(step.car)) { "a guest read was filed on a car that is not in the garage" }
+        return GuestRead.OwnCar(car.name, step.codes?.map { carCode(it.code, car.details.make) })
+    }
 }

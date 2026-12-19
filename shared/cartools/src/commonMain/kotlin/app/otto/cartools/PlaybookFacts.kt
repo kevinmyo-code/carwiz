@@ -23,10 +23,10 @@ import app.otto.garage.playbook.VariantSource
 import app.otto.model.CarDetails
 import app.otto.model.Units
 import app.otto.obd.CodeMeaning
+import app.otto.obd.CodeMeanings
 import app.otto.obd.DtcCode
 import app.otto.obd.LiveUnit
 import app.otto.obd.OxygenSensorLayout
-import app.otto.obd.SaeCodeMeanings
 import app.otto.voice.Amount
 import app.otto.voice.BankVerdict
 import app.otto.voice.CarBulletin
@@ -38,7 +38,7 @@ import app.otto.voice.TestStep
 
 internal fun playbookFacts(code: DtcCode, playbook: CodePlaybook, car: CarDetails, result: LiveTestResult?, live: CallLive, units: Units) = PlaybookFacts(
     code = code.value,
-    meaning = (SaeCodeMeanings.of(code) as? CodeMeaning.Known)?.text,
+    meaning = (CodeMeanings.of(code, car.make) as? CodeMeaning.Known)?.text,
     alsoCovers = playbook.codes.filter { it != code }.map { it.value }.sorted(),
     causes = playbook.causes,
     fix = playbook.fix,
