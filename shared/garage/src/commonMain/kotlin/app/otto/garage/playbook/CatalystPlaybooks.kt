@@ -1,13 +1,15 @@
 package app.otto.garage.playbook
 
+import app.otto.model.RepairKind
+
 internal val CATALYST_PLAYBOOKS = listOf(
     CodePlaybook(
         codes = codes("P0420", "P0430"),
         causes = listOf(
-            "a worn catalytic converter",
-            "a faulty rear (downstream) oxygen sensor",
-            "an exhaust leak near the oxygen sensors",
-            "an engine fault that hurts the converter, such as a misfire, burning oil, or running rich",
+            Cause("a worn catalytic converter", RepairKind.Catalyst),
+            Cause("a faulty rear (downstream) oxygen sensor", RepairKind.RearOxygenSensor),
+            Cause("an exhaust leak near the oxygen sensors", RepairKind.ExhaustLeak),
+            Cause("an engine fault that hurts the converter, such as a misfire, burning oil, or running rich", RepairKind.Other),
         ),
         test = Catalyst,
         fix = "Fix any misfire or fuel trim fault first, or a new converter fails too. Check for exhaust leaks and test the rear " +

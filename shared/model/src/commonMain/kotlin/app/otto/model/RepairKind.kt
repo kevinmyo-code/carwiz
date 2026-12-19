@@ -1,0 +1,52 @@
+package app.otto.model
+
+enum class RepairKind(val wire: String) {
+    VacuumLeak("vacuum_leak"),
+    AirIntake("air_intake"),
+    MafSensor("maf_sensor"),
+    MapSensor("map_sensor"),
+    IntakeAirTempSensor("intake_air_temp_sensor"),
+    FuelPressure("fuel_pressure"),
+    FuelInjector("fuel_injector"),
+    ExhaustLeak("exhaust_leak"),
+    FrontOxygenSensor("front_oxygen_sensor"),
+    RearOxygenSensor("rear_oxygen_sensor"),
+    Catalyst("catalyst"),
+    CoolantTempSensor("coolant_temp_sensor"),
+    Thermostat("thermostat"),
+    CoolingSystem("cooling_system"),
+    ThrottleBody("throttle_body"),
+    IdleAirControl("idle_air_control"),
+    ThrottlePositionSensor("throttle_position_sensor"),
+    SparkPlugs("spark_plugs"),
+    IgnitionCoil("ignition_coil"),
+    EngineMechanical("engine_mechanical"),
+    EngineOil("engine_oil"),
+    ValveTiming("valve_timing"),
+    TimingChain("timing_chain"),
+    CrankSensor("crank_sensor"),
+    CamSensor("cam_sensor"),
+    KnockSensor("knock_sensor"),
+    EgrValve("egr_valve"),
+    EgrSensor("egr_sensor"),
+    PurgeValve("purge_valve"),
+    VentValve("vent_valve"),
+    EvapLeak("evap_leak"),
+    FuelCap("fuel_cap"),
+    TankPressureSensor("tank_pressure_sensor"),
+    Wiring("wiring"),
+    Computer("computer"),
+    BrakeLightSwitch("brake_light_switch"),
+    TransmissionFluid("transmission_fluid"),
+    TransmissionSolenoid("transmission_solenoid"),
+    ValveBody("valve_body"),
+    TorqueConverter("torque_converter"),
+    TransmissionSpeedSensor("transmission_speed_sensor"),
+    TransmissionInternal("transmission_internal"),
+    Other("other"),
+    ;
+
+    companion object {
+        fun ofWire(wire: String): RepairKind? = entries.firstOrNull { it.wire == wire }
+    }
+}

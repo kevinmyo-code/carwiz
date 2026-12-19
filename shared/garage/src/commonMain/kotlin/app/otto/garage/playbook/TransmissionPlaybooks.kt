@@ -1,5 +1,7 @@
 package app.otto.garage.playbook
 
+import app.otto.model.RepairKind
+
 private const val NO_LIVE_TEST =
     "The app reads no live value from the transmission, and generic OBD has none for its fluid temperature or its shaft " +
         "speeds, so the app has no live test for this code."
@@ -25,13 +27,13 @@ internal val TRANSMISSION_PLAYBOOKS = listOf(
     CodePlaybook(
         codes = codes("P0700"),
         causes = listOf(
-            "low or dirty transmission fluid",
-            "a failed shift solenoid",
-            "a worn or sticking valve body",
-            "a damaged wire, or a loose or corroded connector, at the transmission or its module",
-            "a failed sensor, such as a transmission speed or range sensor, or the coolant temperature sensor",
-            "wear inside the transmission",
-            "less often, the transmission module itself",
+            Cause("low or dirty transmission fluid", RepairKind.TransmissionFluid),
+            Cause("a failed shift solenoid", RepairKind.TransmissionSolenoid),
+            Cause("a worn or sticking valve body", RepairKind.ValveBody),
+            Cause("a damaged wire, or a loose or corroded connector, at the transmission or its module", RepairKind.Wiring),
+            Cause("a failed sensor, such as a transmission speed or range sensor, or the coolant temperature sensor", RepairKind.TransmissionSpeedSensor, RepairKind.CoolantTempSensor),
+            Cause("wear inside the transmission", RepairKind.TransmissionInternal),
+            Cause("less often, the transmission module itself", RepairKind.Computer),
         ),
         test = null,
         fix = "P0700 means the transmission module found a fault and asked the engine computer to turn on the light. It does " +
@@ -43,12 +45,12 @@ internal val TRANSMISSION_PLAYBOOKS = listOf(
     CodePlaybook(
         codes = codes("P0715", "P0716", "P0717", "P0718"),
         causes = listOf(
-            "a failed input or turbine speed sensor",
-            "a damaged wire, or a loose or corroded connector, at the sensor, sometimes soaked by a fluid leak",
-            "low or dirty transmission fluid",
-            "metal debris on the sensor's tip, or a damaged reluctor ring, the toothed ring the sensor reads",
-            "a failed output speed sensor, shift solenoid or valve body",
-            "rarely, the transmission or engine computer",
+            Cause("a failed input or turbine speed sensor", RepairKind.TransmissionSpeedSensor),
+            Cause("a damaged wire, or a loose or corroded connector, at the sensor, sometimes soaked by a fluid leak", RepairKind.Wiring),
+            Cause("low or dirty transmission fluid", RepairKind.TransmissionFluid),
+            Cause("metal debris on the sensor's tip, or a damaged reluctor ring, the toothed ring the sensor reads", RepairKind.TransmissionSpeedSensor),
+            Cause("a failed output speed sensor, shift solenoid or valve body", RepairKind.TransmissionSpeedSensor, RepairKind.TransmissionSolenoid, RepairKind.ValveBody),
+            Cause("rarely, the transmission or engine computer", RepairKind.Computer),
         ),
         test = null,
         fix = "The transmission may shift hard or late, or stop shifting on its own. $DRIVE_ONLY_TO_A_SHOP Look at the sensor's " +
@@ -60,12 +62,12 @@ internal val TRANSMISSION_PLAYBOOKS = listOf(
     CodePlaybook(
         codes = codes("P0720", "P0721", "P0722", "P0723"),
         causes = listOf(
-            "a failed output speed sensor",
-            "a damaged wire, or a loose or corroded connector, at the sensor",
-            "low or dirty transmission fluid",
-            "a failed input speed sensor",
-            "a failed shift solenoid or a valve body fault",
-            "rarely, the transmission or engine computer",
+            Cause("a failed output speed sensor", RepairKind.TransmissionSpeedSensor),
+            Cause("a damaged wire, or a loose or corroded connector, at the sensor", RepairKind.Wiring),
+            Cause("low or dirty transmission fluid", RepairKind.TransmissionFluid),
+            Cause("a failed input speed sensor", RepairKind.TransmissionSpeedSensor),
+            Cause("a failed shift solenoid or a valve body fault", RepairKind.TransmissionSolenoid, RepairKind.ValveBody),
+            Cause("rarely, the transmission or engine computer", RepairKind.Computer),
         ),
         test = null,
         fix = "The speedometer may jump or stop working, and shifts can be harsh or missing. $DRIVE_ONLY_TO_A_SHOP Look at the " +
@@ -76,10 +78,10 @@ internal val TRANSMISSION_PLAYBOOKS = listOf(
     CodePlaybook(
         codes = codes("P0719", "P0724"),
         causes = listOf(
-            "a failed or misadjusted brake light switch at the brake pedal",
-            "a blown brake light fuse, or a bad brake light bulb or socket",
-            "a damaged wire, or a loose or corroded connector, in the switch's circuit",
-            "rarely, the engine computer",
+            Cause("a failed or misadjusted brake light switch at the brake pedal", RepairKind.BrakeLightSwitch),
+            Cause("a blown brake light fuse, or a bad brake light bulb or socket", RepairKind.Wiring),
+            Cause("a damaged wire, or a loose or corroded connector, in the switch's circuit", RepairKind.Wiring),
+            Cause("rarely, the engine computer", RepairKind.Computer),
         ),
         test = null,
         fix = "Brake switch B tells the engine computer that the brake pedal is down, so it can release the torque converter " +
@@ -92,12 +94,12 @@ internal val TRANSMISSION_PLAYBOOKS = listOf(
     CodePlaybook(
         codes = codes("P0730", "P0731", "P0732", "P0733", "P0734", "P0735", "P0736"),
         causes = listOf(
-            "low, dirty or burnt transmission fluid",
-            "a failed shift solenoid",
-            "wear inside the transmission, such as worn clutches, which makes it slip",
-            "a blocked fluid passage or a sticking valve body",
-            "a torque converter clutch fault",
-            "rarely, the transmission module",
+            Cause("low, dirty or burnt transmission fluid", RepairKind.TransmissionFluid),
+            Cause("a failed shift solenoid", RepairKind.TransmissionSolenoid),
+            Cause("wear inside the transmission, such as worn clutches, which makes it slip", RepairKind.TransmissionInternal),
+            Cause("a blocked fluid passage or a sticking valve body", RepairKind.ValveBody),
+            Cause("a torque converter clutch fault", RepairKind.TorqueConverter),
+            Cause("rarely, the transmission module", RepairKind.Computer),
         ),
         test = null,
         fix = "The transmission is not turning at the speed it should in the gear it is in, which most often means it slips. " +
@@ -109,12 +111,12 @@ internal val TRANSMISSION_PLAYBOOKS = listOf(
     CodePlaybook(
         codes = codes("P0740", "P0741", "P0742", "P0743", "P0744"),
         causes = listOf(
-            "a failed torque converter clutch solenoid",
-            "low, dirty or burnt transmission fluid, or debris that blocks the valve body",
-            "a damaged wire, or a loose or corroded connector, in the solenoid's circuit",
-            "a worn torque converter or torque converter clutch",
-            "a sticking valve body",
-            "less often, the coolant temperature sensor, or the transmission or engine computer",
+            Cause("a failed torque converter clutch solenoid", RepairKind.TransmissionSolenoid),
+            Cause("low, dirty or burnt transmission fluid, or debris that blocks the valve body", RepairKind.TransmissionFluid, RepairKind.ValveBody),
+            Cause("a damaged wire, or a loose or corroded connector, in the solenoid's circuit", RepairKind.Wiring),
+            Cause("a worn torque converter or torque converter clutch", RepairKind.TorqueConverter),
+            Cause("a sticking valve body", RepairKind.ValveBody),
+            Cause("less often, the coolant temperature sensor, or the transmission or engine computer", RepairKind.CoolantTempSensor, RepairKind.Computer),
         ),
         test = null,
         fix = "The torque converter clutch locks the engine to the transmission at a steady cruise to save fuel. With these " +
@@ -127,12 +129,12 @@ internal val TRANSMISSION_PLAYBOOKS = listOf(
     CodePlaybook(
         codes = codes("P0750", "P0751", "P0752", "P0753", "P0754"),
         causes = listOf(
-            "a failed shift solenoid A",
-            "low or dirty transmission fluid",
-            "a damaged wire, or a loose or corroded connector, at the solenoid",
-            "a blocked fluid passage or a worn valve body",
-            "wear inside the transmission",
-            "rarely, the transmission or engine computer",
+            Cause("a failed shift solenoid A", RepairKind.TransmissionSolenoid),
+            Cause("low or dirty transmission fluid", RepairKind.TransmissionFluid),
+            Cause("a damaged wire, or a loose or corroded connector, at the solenoid", RepairKind.Wiring),
+            Cause("a blocked fluid passage or a worn valve body", RepairKind.ValveBody),
+            Cause("wear inside the transmission", RepairKind.TransmissionInternal),
+            Cause("rarely, the transmission or engine computer", RepairKind.Computer),
         ),
         test = null,
         fix = "On many cars, shift solenoid A works the shift from first to second gear. The car may shift roughly, stay in " +
