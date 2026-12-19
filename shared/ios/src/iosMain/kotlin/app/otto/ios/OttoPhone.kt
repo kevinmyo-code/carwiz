@@ -183,6 +183,10 @@ class OttoPhone(backendUrl: String, tokens: TokenStore, onnx: OnnxModels) {
 
     fun openPastCalls(onChange: (PastCallsPageView) -> Unit): OpenPastCalls = OpenPastCalls(pastCalls, screenChild(), onChange)
 
+    fun openDriveHistory(car: GarageCarView, onChange: (DriveHistoryPageView) -> Unit): OpenDriveHistory = garage.openDriveHistory(car, screenChild(), onChange)
+
+    fun frameTrend(car: GarageCarView, code: String, onLoaded: (FrameTrendView) -> Unit): CallWatch = garage.frameTrend(car, code, screen, onLoaded)
+
     private fun startOn(mode: AudioMode, car: CallCar) {
         if (current.onACall) return
         callBluetooth.newCall()

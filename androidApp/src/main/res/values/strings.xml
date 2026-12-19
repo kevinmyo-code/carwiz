@@ -13,7 +13,7 @@
     <string name="open_car">Open %1$s</string>
     <string name="delete_car">Delete %1$s</string>
     <string name="delete_car_title">Delete %1$s?</string>
-    <string name="delete_car_body">Its scans, code history, and maintenance log are deleted too.</string>
+    <string name="delete_car_body">Its scans, code history, maintenance log, and drives are deleted too.</string>
     <string name="delete">Delete</string>
     <string name="cancel">Cancel</string>
 
@@ -79,6 +79,8 @@
     <string name="freeze_frame_not_read">No scan has read a freeze frame for this code yet.</string>
     <string name="freeze_frame_high">High</string>
     <string name="freeze_frame_low">Low</string>
+    <string name="freeze_frame_trend">%1$s, over 3 weeks</string>
+    <string name="freeze_frame_today">Today</string>
     <string name="history">History</string>
     <string name="maintenance">Maintenance</string>
     <string name="maintenance_empty">No entries yet. Tell Otto on a call when a service is done, and it lands here.</string>
@@ -465,4 +467,23 @@
     <string name="open_past_call">Open the call of %1$s</string>
     <string name="call_length_minutes">%1$d min</string>
     <string name="call_length_seconds">%1$d s</string>
+    <string name="drive_history">Drive history</string>
+    <string name="drive_history_line">What Otto recorded on each drive</string>
+    <string name="drive_history_empty">No drives yet. Otto records readings while the adapter is connected on a drive.</string>
+    <string name="drive_history_pick_day">Pick a day</string>
+    <string name="drive_history_earlier_month">Earlier month</string>
+    <string name="drive_history_later_month">Later month</string>
+    <plurals name="drive_history_day">
+        <item quantity="one">%1$s, %2$d drive</item>
+        <item quantity="other">%1$s, %2$d drives</item>
+    </plurals>
+    <string name="drive_history_average">%1$s average</string>
+    <string name="drive_history_code_set">Code set</string>
+    <string name="drive_times">%1$s to %2$s</string>
+    <string name="drive_length">%1$d min, %2$d %3$s</string>
+    <string name="drive_code_set">%1$s set at %2$s</string>
+    <plurals name="drive_history_unreadable">
+        <item quantity="one">%1$d drive could not be read.</item>
+        <item quantity="other">%1$d drives could not be read.</item>
+    </plurals>
 </resources>

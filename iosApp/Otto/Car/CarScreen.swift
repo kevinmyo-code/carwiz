@@ -14,6 +14,7 @@ struct CarScreen: View {
     let onCall: () -> Void
     let onLiveData: () -> Void
     let onSwitch: () -> Void
+    let onDriveHistory: () -> Void
     let onOpenCode: (CarCodes.Row) -> Void
     let onBack: () -> Void
     @State private var renaming = false
@@ -40,6 +41,7 @@ struct CarScreen: View {
                         }
                         MaintenanceSection(log: car.maintenance, due: car.due, onAdd: { logging = true })
                         LiveDataEntry(onOpen: onLiveData)
+                        DriveHistoryRow(onOpen: onDriveHistory)
                         if let scan = car.lastScan {
                             ReadingsSection(scan: scan)
                         }
@@ -104,6 +106,21 @@ private struct LiveDataEntry: View {
                     OttoText(LiveWords.about, .small, color: OttoColors.muted)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
+                Punched(icon: .next, size: OttoSize.chevron)
+                    .foregroundStyle(OttoColors.muted)
+            }
+        }
+    }
+}
+
+private struct DriveHistoryRow: View {
+    let onOpen: () -> Void
+
+    var body: some View {
+        Block(spacing: 0) {
+            ListRow(action: onOpen) {
+                OttoText(DriveWords.title, .heading)
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 Punched(icon: .next, size: OttoSize.chevron)
                     .foregroundStyle(OttoColors.muted)
             }

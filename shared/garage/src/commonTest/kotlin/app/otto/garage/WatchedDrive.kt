@@ -29,20 +29,24 @@ internal abstract class WatchedDriveTest {
     protected val radio = FakeRadio().apply { replies = healthyCar + coolantAt95 }
     protected val foreground = MutableStateFlow(true)
     protected val alerts = mutableListOf<DriveAlert>()
+    protected val garage = SavedGarage(GarageStore(MemoryFile(), KeptCopies()))
+    protected val driveFiles = MemoryDriveFiles()
+    protected open val wallClock = at(1_000)
 
     protected fun TestScope.watch(): CarWatch {
         val watch = CarWatch(
             backgroundScope,
             radio,
-            SavedGarage(GarageStore(MemoryFile(), KeptCopies())),
+            garage,
             SavedHold(MemoryFile()),
             foreground,
             appShown = MutableStateFlow(false),
             callUp = MutableStateFlow(false),
-            now = { at(1_000) },
+            now = { wallClock },
             time = testScheduler.timeSource,
             newId = { CarId("new") },
             decoder = vinNeverDecodes,
+            drives = DriveBook(driveFiles),
         )
         backgroundScope.launch { watch.alerts.collect { alerts += it } }
         return watch

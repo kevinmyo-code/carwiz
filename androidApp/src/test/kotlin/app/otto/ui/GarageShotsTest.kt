@@ -101,6 +101,7 @@ class GarageShotsTest {
         onLog = {},
         onCall = {},
         onLiveData = {},
+        onDriveHistory = {},
         onOpenCode = {},
         modifier = Modifier.fillMaxSize().background(OttoTheme.colors.page),
     )

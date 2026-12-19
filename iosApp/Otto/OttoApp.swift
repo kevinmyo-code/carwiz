@@ -9,6 +9,7 @@ struct OttoApp: App {
     @StateObject private var garage: GarageModel
     @StateObject private var live: LiveModel
     @StateObject private var pastCalls: PastCallsModel
+    @StateObject private var driveHistory: DriveHistoryModel
     @StateObject private var homeWarmUp: HomeWarmUpModel
     @StateObject private var helpImprove: HelpImproveModel
     private let phone: OttoPhone
@@ -21,6 +22,7 @@ struct OttoApp: App {
         _garage = StateObject(wrappedValue: GarageModel(phone: phone))
         _live = StateObject(wrappedValue: LiveModel(phone: phone))
         _pastCalls = StateObject(wrappedValue: PastCallsModel(phone: phone))
+        _driveHistory = StateObject(wrappedValue: DriveHistoryModel(phone: phone))
         _homeWarmUp = StateObject(wrappedValue: HomeWarmUpModel(phone: phone))
         _helpImprove = StateObject(wrappedValue: HelpImproveModel(phone: phone))
     }
@@ -33,6 +35,7 @@ struct OttoApp: App {
                 .environmentObject(garage)
                 .environmentObject(live)
                 .environmentObject(pastCalls)
+                .environmentObject(driveHistory)
                 .environmentObject(homeWarmUp)
                 .environmentObject(helpImprove)
         }
@@ -51,6 +54,7 @@ enum AppScreen {
     case garage
     case car(String)
     case liveData(car: String)
+    case driveHistory(String)
     case freezeFrame(car: String, code: String)
     case addCar
     case adapter
@@ -67,6 +71,7 @@ struct RootView: View {
     @EnvironmentObject private var garage: GarageModel
     @EnvironmentObject private var live: LiveModel
     @EnvironmentObject private var pastCalls: PastCallsModel
+    @EnvironmentObject private var driveHistory: DriveHistoryModel
     @EnvironmentObject private var homeWarmUp: HomeWarmUpModel
     @EnvironmentObject private var helpImprove: HelpImproveModel
     @State private var screen = AppScreen.home
@@ -125,6 +130,8 @@ struct RootView: View {
             )
         } else if let fixed = screenshot.flatMap({ PastCallsShown.screenshots[$0] }) {
             PastCallsScreen(calls: fixed.calls, onOpen: { _ in }, onDeleteAll: {}, onBack: {})
+        } else if let fixed = screenshot.flatMap({ DriveHistoryShown.screenshots[$0] }) {
+            DriveHistoryScreen(shown: fixed, calendar: { _ in DriveHistoryShown.fixedCalendar }, onPickDay: { _ in }, onPickReading: { _ in }, onBack: {}, startsPicking: screenshot == "drive-history-calendar")
         } else if screenshot == "transcript" || screenshot == "delete-call" {
             TranscriptScreen(call: PastCallsShown.fixedCall, callLive: false, onCall: {}, onDelete: {}, onBack: {}, startsAsking: screenshot == "delete-call")
         } else if call.onCallScreen {
@@ -216,6 +223,7 @@ struct RootView: View {
                     },
                     onLiveData: { screen = .liveData(car: car.id) },
                     onSwitch: { screen = .garage },
+                    onDriveHistory: { screen = .driveHistory(car.id) },
                     onOpenCode: { screen = .freezeFrame(car: car.id, code: $0.code) },
                     onBack: { screen = .home }
                 )
@@ -239,9 +247,25 @@ struct RootView: View {
                     live.show()
                 }
             }
+        case let .driveHistory(id):
+            if let car = garage.shown.cars.first(where: { $0.id == id }) {
+                DriveHistoryScreen(
+                    shown: driveHistory.shown,
+                    calendar: driveHistory.calendar,
+                    onPickDay: driveHistory.pick,
+                    onPickReading: driveHistory.pick,
+                    onBack: { screen = .car(id) }
+                )
+                .onAppear { driveHistory.show(car) }
+                .onDisappear(perform: driveHistory.leave)
+            } else {
+                garageScreen
+            }
         case let .freezeFrame(id, code):
             if let car = garage.shown.cars.first(where: { $0.id == id }), let row = car.codes?.rows.first(where: { $0.code == code }) {
-                FreezeFrameScreen(code: row, onBack: { screen = .car(id) })
+                FreezeFrameScreen(code: row, trend: driveHistory.trend, onBack: { screen = .car(id) })
+                    .onAppear { driveHistory.showTrend(car, code: code) }
+                    .onDisappear(perform: driveHistory.leaveTrend)
             } else {
                 garageScreen
             }

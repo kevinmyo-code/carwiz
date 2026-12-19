@@ -12,6 +12,7 @@ import app.otto.cartools.GaragePortLocations
 import app.otto.cartools.adapterSeen
 import app.otto.cartools.carSnapshot
 import app.otto.garage.CarWatch
+import app.otto.garage.DriveBook
 import app.otto.garage.GarageStore
 import app.otto.garage.GuidedStep
 import app.otto.garage.LiveRecorder
@@ -27,6 +28,7 @@ import app.otto.model.OdometerReading
 import app.otto.model.OdometerSource
 import app.otto.model.Units
 import app.otto.model.Vin
+import app.otto.storage.DriveFolder
 import app.otto.voice.CallCarTools
 import app.otto.voice.FeedbackTool
 import app.otto.voice.KnownIssues
@@ -44,6 +46,7 @@ import app.otto.voice.SetupRetry
 import app.otto.voice.TurnTimer
 import app.otto.voice.demo.NoConsultant
 import app.otto.voice.demo.NoFeedbackBox
+import kotlin.io.path.createTempDirectory
 import kotlin.random.Random
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.days
@@ -79,6 +82,7 @@ class SimWorld(private val scenario: SimScenario) {
         clock.time,
         { CarId("sim-new-car") },
         { VinDecode.UnknownVin },
+        DriveBook(DriveFolder(createTempDirectory("sim-drives").toFile())),
     )
     private val setup = GarageAdapterSetup(BluetoothRequest(), { saved.garage.value }, watch.guided::connect)
     private val carTools = GarageCarTools(

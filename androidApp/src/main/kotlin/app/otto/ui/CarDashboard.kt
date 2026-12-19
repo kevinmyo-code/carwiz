@@ -50,6 +50,7 @@ fun CarDashboard(
     onLog: (ServiceEntry) -> Unit,
     onCall: () -> Unit,
     onLiveData: () -> Unit,
+    onDriveHistory: () -> Unit,
     onOpenCode: (DtcCode) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -74,6 +75,7 @@ fun CarDashboard(
             item { HistorySection(car, below) }
             item { MaintenanceSection(car.logbook(), due, units, onAdd = { logging = true }, below) }
             item { LiveDataEntry(onLiveData, below) }
+            item { DriveHistoryRow(onDriveHistory, below) }
             last?.let { item { ReadingsSection(it.reads, below) } }
             item { CarDetailsSection(car, photo, photoActions, units, onRename = { renaming = true }, below) }
             item { ScanPanel(scan, scanActions, below) }
@@ -115,6 +117,16 @@ private fun LiveDataEntry(onOpen: () -> Unit, modifier: Modifier = Modifier) {
     }
 }
 
+@Composable
+private fun DriveHistoryRow(onOpen: () -> Unit, modifier: Modifier = Modifier) {
+    ListBlock(modifier) {
+        ListRow(onOpen) {
+            Text(stringResource(R.string.drive_history), Modifier.weight(1f), style = OttoTheme.type.heading, color = OttoTheme.colors.ink)
+            Icon(OttoIcons.ChevronRight, contentDescription = null, tint = OttoTheme.colors.muted)
+        }
+    }
+}
+
 @PreviewLightDark
 @Composable
 private fun CarPreview() {
@@ -133,6 +145,7 @@ private fun CarPreview() {
             onLog = {},
             onCall = {},
             onLiveData = {},
+            onDriveHistory = {},
             onOpenCode = {},
             modifier = Modifier.fillMaxSize().background(OttoTheme.colors.page),
         )

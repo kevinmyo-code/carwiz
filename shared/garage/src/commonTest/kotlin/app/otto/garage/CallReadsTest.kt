@@ -48,6 +48,7 @@ class CallReadsTest {
         time = testScheduler.timeSource,
         newId = { CarId("new") },
         decoder = vinNeverDecodes,
+        drives = DriveBook(MemoryDriveFiles()),
     )
 
     private suspend fun TestScope.connectedWatch(): CarWatch = watch().also { it.scanning.read(obdLink, target = null) }

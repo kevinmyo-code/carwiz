@@ -1,3 +1,4 @@
+import CoreGraphics
 import Foundation
 import OttoShared
 
@@ -44,6 +45,22 @@ enum CodeFrame {
         let read: Date
         let condition: Condition
         let rows: [Row]
+    }
+
+    struct Trend {
+        let name: String
+        let from: DateComponents
+        let line: [CGPoint]
+        let codeSet: Double?
+    }
+}
+
+extension CodeFrame.Trend {
+    init(view: FrameTrendView) {
+        name = view.name
+        from = DateComponents(year: Int(view.fromYear), month: Int(view.fromMonth), day: Int(view.fromDay))
+        line = view.line.map { CGPoint(x: $0.x, y: $0.y) }
+        codeSet = view.codeSet?.doubleValue
     }
 }
 

@@ -42,6 +42,7 @@ class GuidedConnectTest {
             time = testScheduler.timeSource,
             newId = { CarId("new") },
             decoder = vinNeverDecodes,
+            drives = DriveBook(MemoryDriveFiles()),
         )
     }
 
