@@ -55,10 +55,12 @@ private fun Thumb(card: CallCard, picked: Boolean, onPick: () -> Unit) {
 private fun cardLabel(card: CallCard): String = when (card) {
     is CallCard.TroubleCode -> "${stringResource(R.string.card_code_label)} ${card.code}"
     is CallCard.Gauge -> "${stringResource(R.string.card_live_label)} ${card.name}"
+    is CallCard.ServiceHistory -> stringResource(R.string.card_service_label)
 }
 
 @Composable
 private fun glyph(card: CallCard): ImageVector = when (card) {
     is CallCard.TroubleCode -> OttoIcons.Engine
     is CallCard.Gauge -> OttoIcons.Gauge
+    is CallCard.ServiceHistory -> OttoIcons.PastCalls
 }

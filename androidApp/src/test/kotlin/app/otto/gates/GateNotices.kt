@@ -41,7 +41,7 @@ object GateNotices {
         return listed.map { entry ->
             val alert = entry.jsonObject.entries.singleOrNull() ?: throw IllegalArgumentException("each \"noticed\" alert holds one of ${alerts.keys.joinToString()}: $entry")
             val read = requireNotNull(alerts[alert.key]) { "\"noticed\" holds ${alerts.keys.joinToString()}, not ${alert.key}" }
-            val car = read(alert.value).toCarAlert(units)
+            val car = read(alert.value).toCarAlert(units, null)
             if (alert.key in earlier && car is CarAlert.HotEngine) car.copy(earlier = true) else car
         }
     }
