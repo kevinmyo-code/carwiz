@@ -12,7 +12,7 @@ key is AWS_BEARER_TOKEN_BEDROCK, a Bedrock API key, and the region is BEDROCK_RE
 line of local.properties (OTTO_LOCAL_PROPERTIES or --properties) or else an environment variable. The key is never
 printed, it goes only to https (or to http on this machine, through --endpoint-url), and no redirect is followed. The
 run stops when the spend reaches --cap, counted from each reply's usage at the prices in
-tools/bench/voice_ab/prices.py. An A/B skips any case whose two requests are the same, since running it would only pay
+tools/gates/prices.py. An A/B skips any case whose two requests are the same, since running it would only pay
 twice for noise. Without --confirm-spend the runner stops before it reads the key, because the owner approves each
 paid run and its estimated cost first.
 """
@@ -32,7 +32,6 @@ from collections import Counter
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "bench" / "voice_ab"))
 import prices
 import spend_approval
 
@@ -101,7 +100,7 @@ def checked_expect(name: str, case: dict) -> dict:
 
 def priced_model(name: str, model: str) -> str:
     if model not in prices.PER_MILLION:
-        raise GateError(f"{name}: no price for {model}; add it to tools/bench/voice_ab/prices.py")
+        raise GateError(f"{name}: no price for {model}; add it to tools/gates/prices.py")
     return model
 
 

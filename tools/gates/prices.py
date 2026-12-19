@@ -10,30 +10,14 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
-LIVE_MODEL = "gemini-3.8-live"
 TEXT_MODEL = "gemini-3.5-flash-lite"
-TTS_MODEL = "gemini-3.8-flash-lite-tts"
-STT_MODEL = "gemini-transcribe-live-1"
 HAIKU_MODEL = "us.anthropic.claude-haiku-4-5-20251001-v1:0"
 
 PER_MILLION = {
-    LIVE_MODEL: {"text_in": 0.75, "audio_in": 3.00, "text_out": 4.50, "audio_out": 12.00},
     TEXT_MODEL: {"text_in": 0.30, "audio_in": 0.30, "text_out": 2.50, "audio_out": 2.50},
-    TTS_MODEL: {"text_in": 0.50, "audio_in": 0.50, "text_out": 6.00, "audio_out": 6.00},
-    STT_MODEL: {"text_in": 3.50, "audio_in": 3.50, "text_out": 21.00, "audio_out": 21.00},
     HAIKU_MODEL: {"input": 1.10, "output": 5.50, "cache_write": 1.375, "cache_read": 0.11},
 }
 CONVERSE_MODELS = {HAIKU_MODEL}
-
-
-AUDIO_TOKENS_PER_S = 32
-CHARS_PER_TOKEN = 4
-
-
-def estimated_usage(text_in_chars: int = 0, audio_in_s: float = 0.0) -> dict:
-    """A usageMetadata-shaped guess for a request the server answered without one, so the cap still counts it."""
-    return {"promptTokensDetails": [{"modality": "TEXT", "tokenCount": text_in_chars // CHARS_PER_TOKEN},
-                                    {"modality": "AUDIO", "tokenCount": round(audio_in_s * AUDIO_TOKENS_PER_S)}]}
 
 
 class OverBudget(Exception):
@@ -41,7 +25,7 @@ class OverBudget(Exception):
 
 
 def split_usage(usage: dict) -> dict:
-    """Token counts by direction and modality from a usageMetadata, REST or Live."""
+    """Token counts by direction and modality from a Gemini usageMetadata."""
     counts = {"text_in": 0, "audio_in": 0, "text_out": 0, "audio_out": 0}
     for key, side in (("promptTokensDetails", "in"), ("responseTokensDetails", "out"), ("candidatesTokensDetails", "out")):
         for row in usage.get(key) or []:

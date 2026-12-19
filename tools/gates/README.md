@@ -43,7 +43,7 @@ The owner ruled on 2026-12-17 that testing spend stays low and need not be thoro
 - Do not run the gates or the simulations for each pull request. Ask before a batch over `dev`, and fix what it finds in one pull request.
 - The runner stops before it reads the key unless you pass `--confirm-spend`.
 - Estimate, written on 2026-12-19: a dumped request holds about 19,000 characters, measured over the 55 cases. At about 3.8 characters a token, that is about 5,000 input tokens, and a reply is about 150 output tokens. At the Haiku 4.5 prices in `prices.py`, a request without a cache hit costs about $0.006. The body marks the brief and the tools for Bedrock's prompt cache, so the second and third runs of a case can read them from the cache, and such a run costs about $0.002. All 55 cases at 3 runs, 165 requests, cost about $0.60 with those cache hits, and about $1.25 if every request writes the cache instead.
-- The runner stops when its spend reaches `--cap`, $2.00 by default. It counts each reply's `usage`, with its cache reads and writes, at the prices in `tools/bench/voice_ab/prices.py`.
+- The runner stops when its spend reaches `--cap`, $2.00 by default. It counts each reply's `usage`, with its cache reads and writes, at the prices in `tools/gates/prices.py`.
 - `--ab` skips a case whose two requests are the same, because both sides would be the same request.
 - Raise `--runs` only for a case that looks worse at 3 runs.
 
