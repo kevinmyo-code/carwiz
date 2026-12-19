@@ -39,6 +39,7 @@ class ToolAnswers(
         async {
             val answer = answerOf(checked.call, VendorWait.Tool) { tools.run(held?.rest ?: checked.call, issues) }.noted(checked.note)
             cards.toolRan(checked.call, tools.live(), userSaid.orEmpty())
+            answer.card?.let { card -> cards.toolShowed(card, tools.cardOwner()) }
             held?.let { ToolOutcome.Told("${answer.told} ${it.told}") } ?: outcomeOf(answer)
         },
     )

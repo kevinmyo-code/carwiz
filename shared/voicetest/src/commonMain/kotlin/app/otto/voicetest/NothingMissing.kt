@@ -1,8 +1,11 @@
-package app.otto.voice
+package app.otto.voicetest
 
 import app.otto.model.CarDetails
 import app.otto.model.CarId
 import app.otto.model.ScanHistory
+import app.otto.voice.CarCode
+import app.otto.voice.CarSetup
+import app.otto.voice.CarSnapshot
 import kotlin.time.Instant
 
 val nothingMissing = CarSetup(CarDetails.None, odometer = null, gaps = emptyList())

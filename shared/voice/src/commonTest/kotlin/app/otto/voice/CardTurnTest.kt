@@ -1,5 +1,6 @@
 package app.otto.voice
 
+import app.otto.model.Units
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -12,9 +13,11 @@ class CardTurnTest {
     private val live = LiveWindow(secondsIn(10), LiveState.Sampling(emptyList()), listOf(coolant(2 to 88.0, 9 to 92.0)))
     private val tools = FakeCarTools(mapOf(OttoTool.SummarizeLiveData.toolName to "Live values over the last 30 s: ..."), snapshot = gtiWithACatalystCode, window = live)
 
-    private fun TestScope.answerer(vararg rounds: List<ModelEvent>) = ModelAndTools(
+    private val readFrame = ModelEvent.ToolCall(OttoTool.ReadFreezeFrame.toolName, emptyMap())
+
+    private fun TestScope.answerer(vararg rounds: List<ModelEvent>, carTools: CarTools = tools) = ModelAndTools(
         FakeLanguageModel(TestClock(testScheduler.timeSource), rounds.toList()),
-        tools,
+        carTools,
         KnownIssues(FakeVehicleKnowledge()),
         FakeMemory(),
         TurnTimer(testScheduler.timeSource, RecordedMarks()),
@@ -54,6 +57,33 @@ class CardTurnTest {
         val summarize = ModelEvent.ToolCall(OttoTool.SummarizeLiveData.toolName, mapOf(OttoTool.SECONDS_ARGUMENT to "30"))
         answerer(listOf(summarize), listOf(ModelEvent.Text("It held steady."))).answer(ModelMessage.UserSaid("How was the coolant temperature?")).words()
         assertEquals(1, cards.deck.value.shows)
+    }
+
+    @Test
+    fun askingForTheServiceHistoryShowsItsCardWithNoToolCall() = runTest {
+        answerer(listOf(ModelEvent.Text("Nothing logged yet."))).answer(ModelMessage.UserSaid("Pull up my service history.")).words()
+        assertEquals(CallCard.ServiceHistory(emptyList(), Units.UsCustomary), cards.deck.value.shown)
+    }
+
+    @Test
+    fun readingTheFreezeFrameShowsItsCardWithTheFramesValues() = runTest {
+        val frameTools = LiveCarTools(FakeCarReadings(frame = misfireFrame), gtiWithACatalystCode)
+        answerer(listOf(readFrame), listOf(ModelEvent.Text("It was idling.")), carTools = frameTools).answer(ModelMessage.UserSaid("What was it doing when the light came on?")).words()
+        assertEquals(CallCard.FreezeFrame(misfireFrame), cards.deck.value.shown)
+    }
+
+    @Test
+    fun aCarWithNoFreezeFrameStoredShowsNoCard() = runTest {
+        val frameTools = LiveCarTools(FakeCarReadings(frame = StoredFrame.NoneStored), gtiWithACatalystCode)
+        answerer(listOf(readFrame), listOf(ModelEvent.Text("No freeze frame is stored.")), carTools = frameTools).answer(ModelMessage.UserSaid("What was it doing?")).words()
+        assertEquals(emptyList(), cards.deck.value.cards)
+    }
+
+    @Test
+    fun ottoAnsweringFromTheSavedFreezeFrameShowsItWithNoToolCall() = runTest {
+        tools.snapshot = civicWithAMisfireFrame
+        answerer(listOf(ModelEvent.Text("When the car stored P0301, it recorded 1726 rpm."))).answer(ModelMessage.UserSaid("What was it doing when the light came on?")).words()
+        assertEquals(CallCard.FreezeFrame(misfireFrame), cards.deck.value.shown)
     }
 
     @Test

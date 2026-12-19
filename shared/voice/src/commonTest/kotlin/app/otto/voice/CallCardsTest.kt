@@ -1,6 +1,12 @@
 package app.otto.voice
 
 import app.otto.model.CarId
+import app.otto.model.DoneWhen
+import app.otto.model.EntrySource
+import app.otto.model.Miles
+import app.otto.model.ServiceEntry
+import app.otto.model.ServiceItem
+import app.otto.model.Units
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.time.Duration.Companion.seconds
@@ -8,6 +14,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runTest
+import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -15,6 +22,110 @@ class CallCardsTest {
     private val sampling = LiveWindow(secondsIn(10), LiveState.Sampling(emptyList()), listOf(engineSpeed(9 to 800.0), coolant(2 to 88.0, 6 to 96.0, 9 to 92.0)))
     private val catalyst = CallCard.TroubleCode("P0420", "Catalyst efficiency below threshold, bank 1")
     private val summarize = ModelEvent.ToolCall(OttoTool.SummarizeLiveData.toolName, mapOf(OttoTool.SECONDS_ARGUMENT to "30"))
+    private val log = listOf(
+        ServiceEntry(ServiceItem.OilChange, DoneWhen.On(LocalDate.parse("2026-11-02")), Miles(41_000), EntrySource.Call),
+        ServiceEntry(ServiceItem.TireRotation, DoneWhen.On(LocalDate.parse("2026-06-14")), null, EntrySource.App),
+    )
+    private val gtiWithALog = gtiWithACatalystCode.copy(setup = gtiWithACatalystCode.setup.copy(log = log))
+    private val onTheGti = CarOnCall(gtiWithALog, CardOwner.of(gtiWithALog))
+
+    @Test
+    fun askingForTheServiceHistoryShowsTheCarsLog() {
+        val cards = CallCards()
+        cards.userSaid("Can you pull up my Service History?", onTheGti, Units.Metric)
+        assertEquals(CallCard.ServiceHistory(log, Units.Metric), cards.deck.value.shown)
+    }
+
+    @Test
+    fun aCarWithNothingLoggedStillShowsAnEmptyServiceHistory() {
+        val cards = CallCards()
+        cards.userSaid("What's in the maintenance log?", CarOnCall(gtiWithACatalystCode, CardOwner.of(gtiWithACatalystCode)), Units.UsCustomary)
+        assertEquals(CallCard.ServiceHistory(emptyList(), Units.UsCustomary), cards.deck.value.shown)
+    }
+
+    @Test
+    fun aSentenceThatAsksForNoHistoryShowsNoCard() {
+        val cards = CallCards()
+        cards.userSaid("I got the oil changed last week.", onTheGti, Units.UsCustomary)
+        assertEquals(CardDeck.Empty, cards.deck.value)
+    }
+
+    @Test
+    fun askingForTheServiceHistoryWithNoCarShowsNoCard() {
+        val cards = CallCards()
+        cards.userSaid("Show me the service records.", CarOnCall(CarSnapshot.NoCar, CardOwner.NoCar), Units.UsCustomary)
+        cards.userSaid("Show me the service records.", CarOnCall(CarSnapshot.Guest(GuestCar.NoDetails), CardOwner.Guest(1)), Units.UsCustomary)
+        assertEquals(emptyList(), cards.deck.value.cards)
+    }
+
+    @Test
+    fun aMoveToAnotherCarDropsTheServiceHistory() = runTest {
+        var car: CarSnapshot = gtiWithALog
+        val cards = CallCards()
+        backgroundScope.launch { cards.keepFresh({ sampling }, { CardOwner.of(car) }) }
+        cards.userSaid("Service history please.", onTheGti, Units.UsCustomary)
+        cards.toolRan(summarize, sampling, "coolant temperature")
+        car = civicWithTwoCodes.copy(id = CarId("Civic"))
+        advanceTimeBy(1_001)
+        assertEquals(listOf("coolant temperature"), cards.deck.value.cards.map { it.subject })
+    }
+
+    private val onTheCivic = CarOnCall(civicWithAMisfireFrame, CardOwner.of(civicWithAMisfireFrame))
+
+    @Test
+    fun ottoAnsweringFromTheSavedFreezeFrameShowsItsValues() {
+        val cards = CallCards()
+        cards.ottoSaid("When the car stored P0301, it recorded 1726 rpm with the engine warm.", 0, onTheCivic)
+        val shown = cards.deck.value.shown
+        assertEquals(CallCard.FreezeFrame(misfireFrame), shown)
+        assertEquals(listOf("1726 rpm", "181 °F", null), (shown as CallCard.FreezeFrame).frame.values.map { it.readAmount })
+    }
+
+    @Test
+    fun askingForTheFreezeFrameShowsTheSavedOne() {
+        val cards = CallCards()
+        cards.userSaid("What's in the freeze-frame?", onTheCivic, Units.UsCustomary)
+        assertEquals(CallCard.FreezeFrame(misfireFrame), cards.deck.value.shown)
+    }
+
+    @Test
+    fun aCodeNamedWithoutWhatTheCarRecordedShowsNoFreezeFrame() {
+        val cards = CallCards()
+        val said = "P0301 points at cylinder 1."
+        cards.ottoSaid(said, 0, onTheCivic)
+        cards.heard(said.length)
+        assertEquals(listOf("P0301"), cards.deck.value.cards.map { it.subject })
+    }
+
+    @Test
+    fun talkOfAFreezeFrameShowsNoCardWhenTheCarHasNoneSaved() {
+        val cards = CallCards()
+        val onTheGti = CarOnCall(gtiWithACatalystCode, CardOwner.of(gtiWithACatalystCode))
+        cards.userSaid("Can you read the freeze frame?", onTheGti, Units.UsCustomary)
+        cards.ottoSaid("The freeze frame recorded what the car was doing.", 0, onTheGti)
+        assertEquals(emptyList(), cards.deck.value.cards)
+    }
+
+    @Test
+    fun theFreezeFrameTheToolReadStaysWhenOttoTalksAboutIt() {
+        val cards = CallCards()
+        val read = CallCard.FreezeFrame(misfireFrame.copy(values = misfireFrame.values.take(1)))
+        cards.toolShowed(read, onTheCivic.owner)
+        cards.ottoSaid("The freeze frame shows it was idling.", 0, onTheCivic)
+        assertEquals(listOf<CallCard>(read), cards.deck.value.cards)
+    }
+
+    @Test
+    fun aMoveToAnotherCarDropsTheFreezeFrame() = runTest {
+        var car: CarSnapshot = civicWithAMisfireFrame
+        val cards = CallCards()
+        backgroundScope.launch { cards.keepFresh({ sampling }, { CardOwner.of(car) }) }
+        cards.toolShowed(CallCard.FreezeFrame(misfireFrame), onTheCivic.owner)
+        cards.toolRan(summarize, sampling, "coolant temperature")
+        car = gtiWithACatalystCode
+        advanceTimeBy(1_001)
+        assertEquals(listOf("coolant temperature"), cards.deck.value.cards.map { it.subject })
+    }
 
     @Test
     fun aReplyNamingAStoredCodeShowsItsCardWithTheMeaningFromTheCarFacts() {

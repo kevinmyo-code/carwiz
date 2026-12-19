@@ -51,23 +51,32 @@ struct MaintenanceSection: View {
                     }
                 }
             }
-            ForEach(Array(log.enumerated()), id: \.element.id) { index, entry in
-                LogRow(ruled: index > 0 || !due.isEmpty) {
-                    VStack(alignment: .leading, spacing: OttoSpace.tight) {
-                        OttoText(CarLogWords.done(entry.done), .label, color: OttoColors.muted)
-                        OttoText(CarLogWords.item(entry.item), .heading)
-                    }
-                    Spacer(minLength: OttoSpace.near)
-                    if let distance = entry.distance {
-                        OttoText("\(AboutCarWords.distance(distance)) \(entry.symbol)", .code)
-                    }
+            MaintenanceRows(log: log, ruleFirst: !due.isEmpty)
+        }
+    }
+}
+
+struct MaintenanceRows: View {
+    let log: [LoggedService]
+    var ruleFirst = false
+
+    var body: some View {
+        ForEach(Array(log.enumerated()), id: \.element.id) { index, entry in
+            LogRow(ruled: index > 0 || ruleFirst) {
+                VStack(alignment: .leading, spacing: OttoSpace.tight) {
+                    OttoText(CarLogWords.done(entry.done), .label, color: OttoColors.muted)
+                    OttoText(CarLogWords.item(entry.item), .heading)
+                }
+                Spacer(minLength: OttoSpace.near)
+                if let distance = entry.distance {
+                    OttoText("\(AboutCarWords.distance(distance)) \(entry.symbol)", .code)
                 }
             }
         }
     }
 }
 
-private struct LogRow<Content: View>: View {
+struct LogRow<Content: View>: View {
     let ruled: Bool
     @ViewBuilder let content: Content
 

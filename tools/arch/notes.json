@@ -209,6 +209,11 @@
    "why": "A thin shell. The call and garage logic comes from the OttoShared framework.",
    "talks": "Imports OttoShared only. `OrtModels` runs the two turn models with ONNX Runtime."
   },
+  "voicetest": {
+   "what": "Test builders for voice types, such as `askedAbout` and `scannedWithNothingMissing`, that tests in more than one module share.",
+   "why": "A test source set cannot read another module's tests, so a shared builder needs its own module.",
+   "talks": "Imports voice and model. Only test source sets depend on it."
+  },
   "ios": {
    "what": "iPhone glue in Kotlin: `OttoPhone`, `PhoneGarage`, Core Bluetooth, the AVAudio mic and speaker, and the Foundation HTTP and socket adapters.",
    "why": "Swift cannot build the call's Kotlin objects easily, so this module builds them and exports one framework, OttoShared.",
@@ -317,6 +322,7 @@
   "MemoryFile": "Reads, writes and deletes the file that holds Otto's memory.",
   "Microphone": "A flow of mic audio windows.",
   "NameBook": "Reads and saves the name the user asked Otto to use.",
+  "AlertLedger": "Counts one spoken driving alert against the daily alert cap.",
   "PastCallsFile": "Reads and writes the saved call history.",
   "PortLocations": "Looks up where a car's OBD port is.",
   "SileroModel": "Runs the Silero voice activity model on one window.",

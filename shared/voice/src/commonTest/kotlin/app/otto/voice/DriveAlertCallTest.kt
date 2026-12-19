@@ -17,8 +17,13 @@ class DriveAlertCallTest {
     private val watchOn = ModelEvent.ToolCall(OttoTool.WatchDrive.toolName, mapOf(DriveCallWatch.ARGUMENT to DriveCallWatch.ON))
     private val unsaid = mutableListOf<Pair<CarAlert, AlertUnsaid>>()
 
-    private fun TestScope.parts(mode: AudioMode = AudioMode.Speaker, rounds: List<List<ModelEvent>> = listOf(listOf(ModelEvent.Text("Your engine's running hot.")))) =
-        OttoCallParts(this, mode, tools = FakeCarTools(snapshot = gtiWithACatalystCode), rounds = rounds, microphone = ScriptedVoice(quiet(40_000)))
+    private val alertTurns = CountedAlerts()
+
+    private fun TestScope.parts(
+        mode: AudioMode = AudioMode.Speaker,
+        rounds: List<List<ModelEvent>> = listOf(listOf(ModelEvent.Text("Your engine's running hot."))),
+        alertCap: AlertCap? = null,
+    ) = OttoCallParts(this, mode, tools = FakeCarTools(snapshot = gtiWithACatalystCode), rounds = rounds, microphone = ScriptedVoice(quiet(40_000)), alertCap = alertCap)
 
     private fun OttoCallParts.alerted(alert: CarAlert): AlertInCall = call.alerted(RaisedAlert(alert) { unsaid += alert to it })
 
@@ -41,6 +46,27 @@ class DriveAlertCallTest {
         assertEquals("Your engine's running hot.", parts.textToSpeech.spoken.last())
         assertTrue(parts.call.transcript.value.none { it.who == Who.User }, "lines ${parts.call.transcript.value}")
         assertEquals(emptyList(), unsaid)
+    }
+
+    @Test
+    fun aSpokenAlertCountsOneTurnAgainstTheAlertCap() = runTest {
+        val parts = parts(alertCap = AlertCap(alertTurns, this))
+        during(parts) { assertEquals(AlertInCall.Spoken, parts.alerted(heat)) }
+        testScheduler.advanceUntilIdle()
+        assertEquals(1, alertTurns.turns.size)
+        assertEquals("Your engine's running hot.", parts.textToSpeech.spoken.last())
+    }
+
+    @Test
+    fun atTheAlertCapAnAlertIsNotSpokenSoItsNotificationKeepsItsSound() = runTest {
+        alertTurns.answer(AlertTally.Spent)
+        val cap = AlertCap(alertTurns, this)
+        cap.said {}
+        testScheduler.advanceUntilIdle()
+        val parts = parts(alertCap = cap)
+        during(parts) { assertEquals(AlertInCall.NotSpoken, parts.alerted(heat)) }
+        assertEquals(emptyList(), parts.model.asked)
+        assertEquals(1, alertTurns.turns.size)
     }
 
     @Test

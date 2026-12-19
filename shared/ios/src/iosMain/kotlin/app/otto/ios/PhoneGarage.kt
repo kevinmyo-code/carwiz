@@ -93,7 +93,7 @@ class PhoneGarage internal constructor(
         log,
     )
     internal val bluetooth = BluetoothRequest()
-    private val setup = GarageAdapterSetup(bluetooth, watch.guided::connect)
+    private val setup = GarageAdapterSetup(bluetooth, { saved.garage.value }, watch.guided::connect)
     internal val setupRetry = SetupRetry(setup)
     internal val guestReads: GuestReads = GarageGuestReads(setup, { saved.garage.value }, units, watch.guided::readGuest, watch::callOnGuest, watch::callOnOwnCar)
     internal val knownCars = KnownCars { saved.load().car(it) != null }
@@ -191,6 +191,11 @@ class PhoneGarage internal constructor(
         val searching = watch.scanning.state.value as? ScanState.Searching ?: return
         scanWork?.cancel()
         scanWork = scope.launch { watch.scanning.read(adapter.adapter, searching.target) }
+    }
+
+    fun use(adapter: FoundAdapterView) {
+        scanWork?.cancel()
+        scope.launch { watch.use(adapter.adapter) }
     }
 
     fun dismissScan() {
