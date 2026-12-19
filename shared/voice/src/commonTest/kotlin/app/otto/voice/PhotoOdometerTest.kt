@@ -7,7 +7,9 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import kotlin.time.Instant
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.TimeZone
@@ -37,6 +39,16 @@ class PhotoOdometerTest {
         answerer.answer(ModelMessage.UserShowed(aCoolantLeak)).toList()
         assertEquals(emptyList(), book.saved)
         assertTrue("I see 84,213 miles on the dash, want me to save that?" in answered(model), answered(model))
+    }
+
+    @Test
+    fun aPhotoSentOnWithTheNextSpokenTurnIsStillReadBack() = runTest {
+        val (answerer, _) = answerer(listOf(ModelEvent.Text("Hi.")), listOf(readOffTheDash), listOf(ModelEvent.Text("Want me to save that?")))
+        val showing = launch { answerer.answer(ModelMessage.UserShowed(aCoolantLeak)).toList() }
+        delay(100)
+        showing.cancel()
+        answerer.answer(ModelMessage.UserSaid("What do you see?")).toList()
+        assertEquals(emptyList(), book.saved)
     }
 
     @Test
