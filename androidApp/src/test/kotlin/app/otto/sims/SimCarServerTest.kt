@@ -34,8 +34,8 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 
 class SimCarServerTest {
-    private val served = SimScenarios.served(File(System.getProperty(PROMO_CARS), F150))
-    private val lean = listOf("P0171", "P0174").map { requireNotNull(DtcCode.parse(it)) }
+    private val served = SimScenarios.served(File(System.getProperty(PROMO_CARS), XJ))
+    private val lean = listOf("P0171").map { requireNotNull(DtcCode.parse(it)) }
 
     @Test
     fun theAppsObdCodeScansTheServedCarOverASocket() = withAdapter { server, adapter ->
@@ -71,18 +71,18 @@ class SimCarServerTest {
                 assertEquals("ATZ\rELM327 v1.5\r\r>", ask("ATZ"))
                 assertEquals("ATE0\rOK\r\r>", ask("ATE0"))
                 assertEquals("OK\r\n\r\n>", ask("ATL1"))
-                assertEquals("43 02 01 71 01 74", ask("03").removeSuffix("\r\n\r\n>").chunked(2).joinToString(" "))
+                assertEquals("43 01 01 71", ask("03").removeSuffix("\r\n\r\n>").chunked(2).joinToString(" "))
             }
         }
     }
 
     @Test
-    fun theRevTraceGivesCodePlaybookTheFuelDeliveryVerdictOnBothBanks() {
+    fun theRevTraceGivesCodePlaybookTheVacuumLeakVerdict() {
         val playbook = listOf(ModelEvent.ToolCall("code_playbook", mapOf("code" to "P0171")), ModelEvent.Finished(ModelFinish.Stop))
-        val said = listOf(ModelEvent.Text("Both banks stay lean at 2,500 rpm."), ModelEvent.Finished(ModelFinish.Stop))
+        val said = listOf(ModelEvent.Text("The lean clears at 2,500 rpm."), ModelEvent.Finished(ModelFinish.Stop))
         val scenario = SimScenario(
-            "promo_f150",
-            SimGarageCar("2017 Ford F-150", vinSaved = true, CarDetails("FORD", "F-150", 2017, Engine.Combustion(3.5, 6), Fuel.Gasoline), 54_000, null),
+            "promo_xj",
+            SimGarageCar("2000 Jeep Cherokee", vinSaved = true, CarDetails("JEEP", "Cherokee", 2000, Engine.Combustion(4.0, 6), Fuel.Gasoline), 182_000, null),
             SimAdapter.Connected,
             served.car,
             listOf(SimTurn("I held it at 2,500.", listOf(SimStep(IDLE_SECONDS, emptyMap())) + served.traces.getValue("rev"), TurnExpect(emptyList(), emptyList(), listOf("code_playbook"), false, emptyMap()))),
@@ -92,7 +92,7 @@ class SimCarServerTest {
         val record = runBlocking { SimWorld(scenario).call(ScriptedModel(listOf(playbook, said))) }
         val answer = record.turns.single().answers.single()
         assertTrue(record.passed, record.failures.joinToString())
-        listOf(1, 2).forEach { bank -> assertTrue("Bank $bank: fuel delivery or a MAF sensor reading low likely" in answer, answer) }
+        assertTrue("vacuum leak likely" in answer, answer)
     }
 
     private fun withAdapter(test: suspend (SimCarServer, ReadyAdapter) -> Unit) = runBlocking {
@@ -130,7 +130,7 @@ class SimCarServerTest {
 
     private companion object {
         const val PROMO_CARS = "otto.promo.cars"
-        const val F150 = "f150_lean_fuel_delivery.json"
+        const val XJ = "xj_lean_vacuum_leak.json"
         const val IDLE_TOP = 1_000.0
         const val HOLD_BOTTOM = 2_200.0
         const val IDLE_SECONDS = 15

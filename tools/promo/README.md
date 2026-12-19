@@ -7,7 +7,7 @@ Two programs run on the laptop:
 - `./gradlew :androidApp:serveSimCar` runs the simulated car from the [call simulations](../sims/README.md) as an ELM327 on `127.0.0.1:35000`. It answers the same AT and OBD commands that the app sends, with echo, linefeeds and the `>` prompt as a real ELM327 frames them.
 - `tools/promo/ble_bridge.py` is a Bluetooth LE peripheral with service `FFE0` and characteristic `FFE1`, the layout of a common ELM327 clone. It passes the phone's writes to the car's port and sends the car's replies back as notifications.
 
-The car file `f150_lean_fuel_delivery.json` is a 2017 Ford F-150 3.5 L EcoBoost at 54,000 miles with P0171 and P0174 stored and a freeze frame for P0171. Its VIN, `1FTEW1EG1HFB31415`, is made up, but its check digit is correct, and NHTSA vPIC decodes it as a 2017 F-150 SuperCrew 4x4 with a 3.5 L turbocharged V6 (engine model GTDI).
+The car file `xj_lean_vacuum_leak.json` is a 2000 Jeep Cherokee Sport with the 4.0 L inline six, P0171 stored, and a freeze frame for P0171. An inline six has one bank, so it sets no P0174. Its VIN, `1J4FF48S0YL271828`, is made up, but its check digit is correct, and NHTSA vPIC decodes it as a 2000 Jeep Cherokee Sport 4x4 with a 4.0 L six. The car reports no odometer, as a 2000 Jeep does not, so Otto asks for the miles.
 
 ## Set up the laptop once
 
@@ -42,7 +42,7 @@ The car file `f150_lean_fuel_delivery.json` is a 2017 Ford F-150 3.5 L EcoBoost 
 
 4. On the phone, ask Otto to connect to the adapter, or tap connect in the app.
 
-The phone reads the VIN as a car that is not in its garage, so add it as a new car. A fresh install avoids a mix-up with your own F-150.
+The phone reads the VIN as a car that is not in its garage, so add it as a new car. Your own Jeep stays in the garage as a separate car.
 
 ## Make the car do things
 
@@ -54,7 +54,7 @@ The helper types in the car's window and presses Enter:
 | `idle` | Stops a trace and goes back to the warm idle. |
 | `reset` | Puts back the codes and the freeze frame after Otto clears them, for the next take. |
 
-The car idles warm until a trace plays. When Otto runs its P0171 test, it needs 10 seconds of idle and then 10 seconds at the 2,500 rpm hold. Press Enter when Otto asks for the hold. Total fuel trim reads about +18 percent at idle. During the hold, both banks stay lean, at +20 to +23 percent. The app's verdict for each bank is fuel delivery or the MAF sensor, and it says that a vacuum leak does not explain the lean.
+The car idles warm until a trace plays. When Otto runs its P0171 test, it needs 10 seconds of idle and then 10 seconds at the 2,500 rpm hold. Press Enter when Otto asks for the hold. Total fuel trim reads about +20 percent at idle. During the hold, the lean clears to about +3 percent. The app's verdict is a vacuum leak, and Otto adds what XJ owners report: injector O-rings, the crankcase vent hose, or the throttle body bellows.
 
 When Otto clears the codes, the car reports none and its readiness monitors read incomplete, as a real car does after a clear.
 
@@ -69,9 +69,9 @@ Pass another file with `-Potto.car`, relative to the repository folder:
 A car file holds `about`, `car`, and `traces`. The `car` object is the same as a call simulation's `car`, which [the simulations readme](../sims/README.md#add-a-scenario) describes. Each trace is a list of `car_does` steps under the name that the helper types. A trace can change only values that the car's `live` holds.
 
 - For a misfire, start from `car` in `tools/sims/scenarios/misfire_one_cylinder_test.json`, and change the code and the `misfire_counts` to cylinder 2 for P0302.
-- For a vacuum leak, such as on a BMW E46, make the hold's total trim drop under +10 percent, as `tools/sims/scenarios/lean_vacuum_leak_test.json` does.
+- For fuel delivery, such as the F-150 3.5 EcoBoost's rail pressure sensor, keep the hold's total trim above +10 percent, as `tools/sims/scenarios/lean_fuel_delivery_test.json` does.
 
-`SimCarServerTest` checks that the F-150's trace gives Otto's fuel delivery verdict. Add the same check for a new car before you film it.
+`SimCarServerTest` checks that the Jeep's trace gives Otto's vacuum leak verdict. Add the same check for a new car before you film it.
 
 ## Fix a problem
 

@@ -215,11 +215,11 @@ tasks.register<Test>(dumpDistilsTask) {
 }
 
 tasks.register<JavaExec>("serveSimCar") {
-    description = "Serves the simulated car in -Potto.car, tools/promo/f150_lean_fuel_delivery.json by default, as an ELM327 on 127.0.0.1:35000 for tools/promo/ble_bridge.py. See tools/promo/README.md."
+    description = "Serves the simulated car in -Potto.car, tools/promo/xj_lean_vacuum_leak.json by default, as an ELM327 on 127.0.0.1:35000 for tools/promo/ble_bridge.py. See tools/promo/README.md."
     classpath = tasks.named<Test>("testDebugUnitTest").get().classpath
     mainClass.set("app.otto.sims.SimCarServerKt")
     standardInput = System.`in`
-    val car = providers.gradleProperty("otto.car").getOrElse("tools/promo/f150_lean_fuel_delivery.json")
+    val car = providers.gradleProperty("otto.car").getOrElse("tools/promo/xj_lean_vacuum_leak.json")
     args(rootProject.layout.projectDirectory.file(car).asFile.absolutePath, providers.gradleProperty("otto.car.port").getOrElse("35000"))
 }
 

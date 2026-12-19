@@ -1,0 +1,49 @@
+{
+  "about": "A 2000 Jeep Cherokee Sport 4.0 L inline six with P0171 stored. It idles warm with total fuel trim near +20 percent. The rev trace holds 2,500 rpm, where the lean clears to about +4 percent, so Otto's P0171 test points to a vacuum leak, which XJ owners trace to injector O-rings, the crankcase vent hose, or the throttle body bellows. The car reports no odometer, as a 2000 Jeep does not.",
+  "car": {
+    "vin": "1J4FF48S0YL271828",
+    "stored": ["P0171"],
+    "freeze_frame": {
+      "code": "P0171",
+      "rpm": 688,
+      "speed_kmh": 0,
+      "coolant_c": 91,
+      "intake_air_c": 33,
+      "engine_load_percent": 22,
+      "short_trim_bank1_percent": 6.3,
+      "long_trim_bank1_percent": 16.4
+    },
+    "live": {
+      "rpm": [676, 684, 690, 680],
+      "speed_kmh": 0,
+      "coolant_c": 93,
+      "intake_air_c": 30,
+      "engine_load_percent": 21,
+      "throttle_percent": 12,
+      "short_trim_bank1_percent": [3.1, 4.7, 2.3, 5.5, 3.9],
+      "long_trim_bank1_percent": 16.4,
+      "timing_advance_degrees": 14,
+      "oxygen_bank1_sensor1_volts": [0.12, 0.74, 0.31, 0.82, 0.18],
+      "oxygen_bank1_sensor2_volts": [0.62, 0.66, 0.64],
+      "fuel_level_percent": 38,
+      "module_volts": 14.1
+    }
+  },
+  "traces": {
+    "rev": [
+      {"for_s": 3, "live": {"rpm": [1150, 1600, 2050], "engine_load_percent": 24, "throttle_percent": 16}},
+      {
+        "for_s": 20,
+        "live": {
+          "rpm": [2496, 2508, 2512, 2490],
+          "engine_load_percent": 26,
+          "throttle_percent": 18,
+          "timing_advance_degrees": 30,
+          "short_trim_bank1_percent": [-2.3, -1.6, -3.1, -0.8],
+          "long_trim_bank1_percent": 5.5
+        }
+      },
+      {"for_s": 3, "live": {"rpm": [1400, 900, 700], "engine_load_percent": 22, "throttle_percent": 13}}
+    ]
+  }
+}
