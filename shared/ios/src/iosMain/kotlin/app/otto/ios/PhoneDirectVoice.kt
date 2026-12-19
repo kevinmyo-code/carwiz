@@ -11,6 +11,7 @@ import app.otto.cartesia.CartesiaTokens
 import app.otto.cartesia.CartesiaWire
 import app.otto.cartesia.InkWire
 import app.otto.cartesia.SonicWire
+import app.otto.voice.AlertCap
 import app.otto.voice.ClipSet
 import app.otto.voice.LanguageModel
 import app.otto.voice.Preconnect
@@ -30,7 +31,7 @@ internal class PhoneDirectVoice(private val http: FoundationHttp, private val ke
     private val cartesia = CartesiaTokens { keys.current().cartesiaToken }
     private val bedrock = BedrockKeys { keys.bedrock().let { BedrockKey(it.key, it.region) } }
 
-    fun vendors(talk: TalkLedger, turn: TurnModels, calls: CoroutineScope, callLog: VoiceLog): VoiceVendors {
+    fun vendors(talk: TalkLedger, alerts: AlertCap, turn: TurnModels, calls: CoroutineScope, callLog: VoiceLog): VoiceVendors {
         callLog.write(VENDORS)
         return VoiceVendors(
             CartesiaSpeechToText(FoundationCartesiaSockets(http, CartesiaWire.SPEECH_TO_TEXT, callLog), cartesia, calls, callLog),
@@ -40,8 +41,9 @@ internal class PhoneDirectVoice(private val http: FoundationHttp, private val ke
             SmartTurnEnd(turn.smartTurn),
             NoConsultant,
             NoFeedbackBox,
-            talk,
-            CLIPS,
+            talkLedger = talk,
+            alertCap = alerts,
+            clips = CLIPS,
         )
     }
 
