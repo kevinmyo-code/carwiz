@@ -21,7 +21,7 @@ data class VertexGrant(val token: String, val project: String, val region: Strin
 
 data class BedrockGrant(val key: String, val region: String)
 
-data class VoiceKeys(val cartesiaToken: String, val vertex: VertexGrant?, val bedrock: BedrockGrant?, val geminiLive: String?)
+data class VoiceKeys(val cartesiaToken: String, val vertex: VertexGrant?, val bedrock: BedrockGrant?, val geminiLive: String?, val geminiVoice: String?)
 
 class BackendVoiceKeys(private val http: Http, backend: String, private val clock: TimeSource = TimeSource.Monotonic) {
     private val url = "${backend.trimEnd('/')}/voice_tokens"
@@ -37,6 +37,8 @@ class BackendVoiceKeys(private val http: Http, backend: String, private val cloc
     suspend fun bedrock(): BedrockGrant = current().bedrock ?: throw noBrainKey(BEDROCK, "BEDROCK_TOKEN_ACCESS_KEY_ID and BEDROCK_TOKEN_SECRET_ACCESS_KEY")
 
     suspend fun geminiLive(): String = current().geminiLive ?: throw noBrainKey(GEMINI_LIVE, "GEMINI_API_KEY, $VERTEX_SECRETS")
+
+    suspend fun geminiVoice(): String = current().geminiVoice ?: throw noBrainKey(GEMINI_VOICE, "GEMINI_API_KEY, $VERTEX_SECRETS")
 
     private fun noBrainKey(vendor: String, secrets: String) =
         BackendRefused("the backend sent no $vendor key for the voice picked in Settings, so its deploy needs $secrets")
@@ -72,6 +74,7 @@ class BackendVoiceKeys(private val http: Http, backend: String, private val cloc
             vertex = keys.takeIf { VERTEX in it }?.run { VertexGrant(field(VERTEX, "token"), field(VERTEX, "project"), field(VERTEX, "region")) },
             bedrock = keys.takeIf { BEDROCK in it }?.run { BedrockGrant(field(BEDROCK, "key"), field(BEDROCK, "region")) },
             geminiLive = keys.takeIf { GEMINI_LIVE in it }?.field(GEMINI_LIVE, "token"),
+            geminiVoice = keys.takeIf { GEMINI_VOICE in it }?.field(GEMINI_VOICE, "token"),
         )
         return Held(minted, clock.markNow() + (lasts - REFRESH_BEFORE).coerceAtLeast(Duration.ZERO))
     }
@@ -87,6 +90,7 @@ class BackendVoiceKeys(private val http: Http, backend: String, private val cloc
         private const val VERTEX = "vertex"
         private const val BEDROCK = "bedrock"
         private const val GEMINI_LIVE = "gemini_live"
+        private const val GEMINI_VOICE = "gemini_voice"
         private const val VERTEX_SECRETS = "GOOGLE_TOKEN_MINTER_KEY, VERTEX_PROJECT, and VERTEX_CALLER_SERVICE_ACCOUNT"
         private val MINTED = setOf(200, 201)
         private const val DAILY_CAP = 429
