@@ -33,7 +33,8 @@ At most 4,000 characters.
 > • Walks you through simple live tests, one step at a time.
 > • Clears codes when you ask, after the repair is done, and tells you what clearing does.
 > • Looks up safety recalls and owner complaints for your make, model, and year.
-> • Decodes your VIN and keeps a garage of your cars, with each scan and your maintenance log.
+> • Decodes your VIN and keeps a garage of your cars, with each scan.
+> • Keeps a logbook of repairs and service, and shows when the next service is due.
 > • Checks a car you might buy, without adding it to your garage.
 > • Keeps the text of each call on your phone, so you can read it again later.
 >
@@ -45,16 +46,19 @@ At most 4,000 characters.
 
 ## Graphics
 
-The images are in `docs/play/graphics/`. The phone screenshots come from the built Android app's screenshot tests, placed on a 1080 x 1920 page with a caption, because Play rejects images more than twice as tall as they are wide.
+The images are in `docs/play/graphics/`. The phone screenshots come from the built Android app's screenshot tests, placed on a 1080 x 1920 page with a one-line caption, because Play rejects images more than twice as tall as they are wide.
 
 | Play field | File | Size |
 | --- | --- | --- |
 | App icon | `graphics/icon-512.png` | 512 x 512 |
 | Feature graphic | `graphics/feature-1024x500.png` | 1024 x 500 |
-| Phone screenshot 1 | `graphics/phone-home-trouble-light.png` | 1080 x 1920 |
-| Phone screenshot 2 | `graphics/phone-call-voice-light.png` | 1080 x 1920 |
-| Phone screenshot 3 | `graphics/phone-car-light.png` | 1080 x 1920 |
-| Phone screenshot 4 | `graphics/phone-past-calls-light.png` | 1080 x 1920 |
-| Phone screenshot 5 | `graphics/phone-transcript-light.png` | 1080 x 1920 |
+| Phone screenshot 1 | `graphics/phone-home-trouble-light.png` | 1080 x 1920, "See what your car is saying" |
+| Phone screenshot 2 | `graphics/phone-call-voice-light.png` | 1080 x 1920, "Just call and ask" |
+| Phone screenshot 3 | `graphics/phone-freeze-frame-light.png` | 1080 x 1920, "See what the car saw" |
+| Phone screenshot 4 | `graphics/phone-live-data-light.png` | 1080 x 1920, "Watch live data" |
+| Phone screenshot 5 | `graphics/phone-car-light.png` | 1080 x 1920, "Your car at a glance" |
+| Phone screenshot 6 | `graphics/phone-logbook-light.png` | 1080 x 1920, "Keep your car's logbook" |
+| Phone screenshot 7 | `graphics/phone-past-calls-light.png` | 1080 x 1920, "Every call, saved" |
+| Phone screenshot 8 | `graphics/phone-transcript-light.png` | 1080 x 1920, "Read any call again" |
 
 The screenshots show made-up car data.
