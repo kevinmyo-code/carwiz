@@ -11,6 +11,7 @@ on:
         default: ""
 
 permissions:
+  actions: read
   contents: read
   id-token: write
 
@@ -62,6 +63,23 @@ jobs:
           exit "$missing"
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: Write the release notes from the app changes since the last release
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          last=$(curl --fail-with-body --silent --show-error -H "Authorization: Bearer $GITHUB_TOKEN" -H "Accept: application/vnd.github+json" \
+            "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/workflows/release-aab.yml/runs?branch=dev&status=success&per_page=1" \
+            | jq -r '.workflow_runs[0].head_sha // empty')
+          since=()
+          if [ -n "$last" ]; then
+            since=(--since "$last")
+          fi
+          echo "Last released commit: ${last:-none}"
+          python tools/release/play_release_notes.py "${since[@]}" > "$RUNNER_TEMP/release-notes.txt"
+          cat "$RUNNER_TEMP/release-notes.txt"
 
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
@@ -149,7 +167,8 @@ jobs:
           play -X POST -H "Content-Type: application/octet-stream" \
             --data-binary @androidApp/build/outputs/bundle/release/androidApp-release.aab \
             "https://androidpublisher.googleapis.com/upload/androidpublisher/v3/applications/$PACKAGE/edits/$edit/bundles?uploadType=media" > /dev/null
-          jq -n --arg code "$GITHUB_RUN_NUMBER" '{track: "internal", releases: [{versionCodes: [$code], status: "completed"}]}' \
+          jq -n --arg code "$GITHUB_RUN_NUMBER" --arg notes "$(cat "$RUNNER_TEMP/release-notes.txt")" \
+            '{track: "internal", releases: [{versionCodes: [$code], status: "completed", releaseNotes: [{language: "en-US", text: $notes}]}]}' \
             | play -X PUT -H "Content-Type: application/json" --data @- "$api/$edit/tracks/internal" > /dev/null
           play -X POST "$api/$edit:commit" > /dev/null
           echo "Version code $GITHUB_RUN_NUMBER is live on internal testing."
