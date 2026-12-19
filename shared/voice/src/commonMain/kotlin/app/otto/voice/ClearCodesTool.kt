@@ -4,7 +4,7 @@ class ClearCodesTool(private val tools: CarTools, private val log: VoiceLog) {
     private var askedOnTurn: Int? = null
 
     suspend fun admit(): ToolOutcome = when (val check = tools.clearCheck()) {
-        ClearStart.Ready -> ToolOutcome.ClearAsk
+        is ClearStart.Ready -> ToolOutcome.ClearAsk(check.codes)
         is ClearStart.Stopped -> ToolOutcome.Told(ClearWords.told(check.why)).also { log.write("clear_codes stopped reason=${check.why}") }
     }
 
