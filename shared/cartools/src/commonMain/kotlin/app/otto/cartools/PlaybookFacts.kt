@@ -40,7 +40,7 @@ internal fun playbookFacts(code: DtcCode, playbook: CodePlaybook, car: CarDetail
     code = code.value,
     meaning = (CodeMeanings.of(code, car.make) as? CodeMeaning.Known)?.text,
     alsoCovers = playbook.codes.filter { it != code }.map { it.value }.sorted(),
-    causes = playbook.causes,
+    causes = playbook.causes.map { it.text },
     fix = playbook.fix,
     costLowUsd = playbook.cost.lowUsd,
     costHighUsd = playbook.cost.highUsd,

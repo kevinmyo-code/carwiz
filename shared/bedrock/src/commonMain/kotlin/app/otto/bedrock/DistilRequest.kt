@@ -1,5 +1,7 @@
 package app.otto.bedrock
 
+import app.otto.model.RepairKind
+import app.otto.voice.CallDiagnosis
 import app.otto.voice.IssueState
 import app.otto.voice.MemoryGate
 import app.otto.voice.PastCall
@@ -37,6 +39,7 @@ object DistilRequest {
         "${DistilAnswer.USER_NAME}" is only for when Otto asked what to call the user and the user answered, or when the user asked Otto to call them something: the name as they want to be called. Set "${DistilAnswer.NAME_DECLINED}" to true instead when they would rather not give a name. Leave both out otherwise.
         "${DistilAnswer.PROFILE}" holds how the driver deals with their car: ${ProfileSlot.entries.joinToString(", ") { it.wire }}. Set a field only when the user said it plainly in this call, such as "I do my own brakes", "just give me the short version", or "I don't have tools". Never set one from a guess. Leave out a field the known profile already holds, unless the user changed it.
         "${ProfileSlot.RepairBudget.wire}" is roughly the most the user wants to spend on one repair, as a whole number in their own currency, such as 500 for "I try to keep repairs under about 500 bucks". "${ProfileSlot.PreferredShop.wire}" is the repair shop the user said they trust or always use, with its "${DistilAnswer.SHOP_NAME}" and, only if they said it, its "${DistilAnswer.SHOP_PLACE}": a town or a street. A shop's name and place are the only name and place you may keep, and only there. A budget goes only in the profile.
+        "${DistilAnswer.DIAGNOSIS}" is only for a call where Otto discussed a trouble code, such as P0171, and named or ranked its likely causes. Unlike the changes, it comes from Otto's lines. "${DistilAnswer.DIAGNOSIS_CODES}" holds the codes discussed. "${DistilAnswer.DIAGNOSIS_KINDS}" holds the kinds of repair Otto named, in his order, most likely first, at most ${CallDiagnosis.MOST_KINDS}, from: ${RepairKind.entries.joinToString(", ") { it.wire }}. Use other for a cause none of them fits. Leave "${DistilAnswer.DIAGNOSIS}" out otherwise.
         Each text is one short sentence of at most ${MemoryGate.MOST_CHARS} characters, and so is the note. Never learn what a known memory already says. A call with no car in the garage learns only user facts. With nothing worth keeping, send no changes.
     """.trimIndent()
 

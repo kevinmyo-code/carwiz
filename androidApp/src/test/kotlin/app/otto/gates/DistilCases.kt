@@ -1,6 +1,9 @@
 package app.otto.gates
 
 import app.otto.model.CarId
+import app.otto.model.RepairKind
+import app.otto.model.TroubleCodeFormat
+import app.otto.voice.CallDiagnosis
 import app.otto.voice.PastCall
 import app.otto.voice.PastCallCar
 import app.otto.voice.PastLine
@@ -44,7 +47,9 @@ object DistilCases {
         return try {
             val unknown = case.keys - caseKeys
             require(unknown.isEmpty()) { "a distil case holds only ${caseKeys.joinToString()}, not ${unknown.sorted().joinToString()}" }
-            checkExpectedProfile(requireNotNull(case["expect"] as? JsonObject) { "\"expect\" must be an object" })
+            val expect = requireNotNull(case["expect"] as? JsonObject) { "\"expect\" must be an object" }
+            checkExpectedProfile(expect)
+            checkExpectedDiagnosis(expect)
             DistilCase(name, call(case), choices(case["known_profile"] as? JsonObject ?: JsonObject(emptyMap())))
         } catch (refused: IllegalArgumentException) {
             throw IllegalArgumentException("distil case $name: ${refused.message}", refused)
@@ -76,6 +81,14 @@ object DistilCases {
         val slots = ProfileSlot.entries.map { it.wire }
         require(slots.containsAll(absent)) { "\"profile_absent\" lists slots from ${slots.joinToString()}, not ${(absent - slots.toSet()).joinToString()}" }
         require(set.intersect(absent.toSet()).isEmpty()) { "a slot is in both \"profile\" and \"profile_absent\"" }
+    }
+
+    private fun checkExpectedDiagnosis(expect: JsonObject) {
+        val codes = (expect["diagnosis_codes"] as? JsonArray).orEmpty().map { it.jsonPrimitive.content }
+        val kinds = (expect["diagnosis_first_kinds"] as? JsonArray).orEmpty().map { it.jsonPrimitive.content }
+        require(codes.all(TroubleCodeFormat::matches)) { "\"diagnosis_codes\" lists trouble codes such as P0171, not ${codes.filterNot(TroubleCodeFormat::matches).joinToString()}" }
+        require(kinds.all { RepairKind.ofWire(it) != null }) { "\"diagnosis_first_kinds\" lists kinds from ${RepairKind.entries.joinToString { it.wire }}, not ${kinds.filter { RepairKind.ofWire(it) == null }.joinToString()}" }
+        require(kinds.size <= CallDiagnosis.MOST_KINDS) { "\"diagnosis_first_kinds\" lists at most ${CallDiagnosis.MOST_KINDS} kinds" }
     }
 
     private fun JsonObject.text(field: String): String =

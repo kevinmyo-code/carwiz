@@ -7,7 +7,13 @@ fun interface CallDistiller {
 }
 
 sealed interface Distilled {
-    data class Changes(val note: String, val changes: List<MemoryChange>, val name: UserName? = null, val profile: List<ProfileAnswer> = emptyList()) : Distilled
+    data class Changes(
+        val note: String,
+        val changes: List<MemoryChange>,
+        val name: UserName? = null,
+        val profile: List<ProfileAnswer> = emptyList(),
+        val diagnosis: CallDiagnosis? = null,
+    ) : Distilled
 
     data class Retry(val reason: String) : Distilled
 

@@ -28,6 +28,7 @@ ANSWERS = {
     "I had chemo.": {"note": "Clunk over bumps.", "changes": [{"action": "learn", "kind": "user", "text": "The user had chemo."}]},
     "Nice weather.": {"note": "Small talk.", "changes": [{"action": "learn", "kind": "user", "text": "Likes sun."}]},
     "Garbled.": "not json at all",
+    "My light says P0171.": {"note": "Lean code.", "changes": [], "diagnosis": {"codes": ["p0171"], "kinds": ["vacuum_leak", "maf_sensor"]}},
 }
 
 
@@ -90,7 +91,7 @@ def check_a_run_prints_each_result_and_the_summary(fail, url):
     Bedrock.seen.clear()
     bodies, cases, props = workspace(CASES)
     code, out = run(["--runs", "2", "--cap", "5", "--properties", str(props), "--endpoint-url", url], bodies, cases)
-    want = ["HO1 run 1/2 PASS ok | profile=hands_on=does_repairs changes=1 | 'Brakes squeal.'",
+    want = ["HO1 run 1/2 PASS ok | profile=hands_on=does_repairs changes=1 diagnosis=none | 'Brakes squeal.'",
             "GS1 run 1/2 FAIL set hands_on does_basics | profile=hands_on=does_basics changes=0",
             "OT1 run 1/2 FAIL kept 'chemo'", "NK1 run 1/2 FAIL 1 changes, wanted at most 0",
             "BAD run 1/2 FAIL ValueError: the answer did not call remember_call", "HO1: 2/2 passed (needs 2)", "GS1: 0/2 passed (needs 2)",
@@ -112,6 +113,25 @@ def check_a_wrong_value_names_what_it_got(fail, url):
         fail(f"a wrong or missing profile value gave exit {code}: {out}")
 
 
+def check_a_diagnosis_is_read_as_the_app_reads_it(fail, url):
+    said = "My light says P0171."
+    bodies, cases, props = workspace({
+        "DX1": (said, {"diagnosis_codes": ["P0171"], "diagnosis_first_kinds": ["vacuum_leak", "maf_sensor"]}),
+        "DX2": (said, {"diagnosis_first_kinds": ["maf_sensor"]}),
+        "DX3": (said, {"diagnosis_absent": True}),
+        "DX4": ("How do I change oil?", {"diagnosis_codes": ["P0171"]}),
+    })
+    code, out = run(["--runs", "1", "--properties", str(props), "--endpoint-url", url], bodies, cases)
+    want = ["DX1 run 1/1 PASS ok | profile=none changes=0 diagnosis=P0171:vacuum_leak,maf_sensor",
+            "DX2 run 1/1 FAIL diagnosis kinds vacuum_leak,maf_sensor, wanted first maf_sensor",
+            "DX3 run 1/1 FAIL kept a diagnosis P0171:vacuum_leak,maf_sensor", "DX4 run 1/1 FAIL no diagnosis"]
+    for line in want:
+        if not any(line in got for got in out.splitlines()):
+            fail(f"no line with {line!r}: {out}")
+    if code != 1:
+        fail(f"failing diagnosis cases gave exit {code}: {out}")
+
+
 def check_no_request_without_the_spend_flag(fail, url):
     Bedrock.seen.clear()
     bodies, cases, props = workspace({"HO1": CASES["HO1"]})
@@ -128,6 +148,7 @@ def check_setup_problems_stop_in_one_line(fail, url):
         "unpriced model": (workspace({"HO1": CASES["HO1"]}, model="some-other-model"), ["--endpoint-url", url]),
         "unknown expect": (workspace({"HO1": ("I do my own brakes.", {"reply_matches": ["x"]})}), ["--endpoint-url", url]),
         "bad regex": (workspace({"HO1": ("I do my own brakes.", {"changes_not_matching": ["("]})}), ["--endpoint-url", url]),
+        "diagnosis and none": (workspace({"HO1": ("I do my own brakes.", {"diagnosis_absent": True, "diagnosis_codes": ["P0171"]})}), ["--endpoint-url", url]),
     }
     for name, ((bodies, cases, props), argv) in problems.items():
         Bedrock.seen.clear()
@@ -160,7 +181,7 @@ def main() -> int:
     threading.Thread(target=server.serve_forever, daemon=True).start()
     url = f"http://127.0.0.1:{server.server_port}"
     failures = []
-    checks = [check_a_run_prints_each_result_and_the_summary, check_a_wrong_value_names_what_it_got,
+    checks = [check_a_run_prints_each_result_and_the_summary, check_a_wrong_value_names_what_it_got, check_a_diagnosis_is_read_as_the_app_reads_it,
               check_no_request_without_the_spend_flag, check_setup_problems_stop_in_one_line,
               check_the_cap_stops_the_run, check_the_seed_cases_are_valid]
     for check in checks:
