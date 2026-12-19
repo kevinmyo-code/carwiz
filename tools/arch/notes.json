@@ -475,7 +475,6 @@
   "ios.PhoneDirectVoice": "Wires Cartesia and Bedrock for an iPhone call, with keys from the backend.",
   "ios.PhoneGarage": "The iPhone's garage: the saved cars, scans and the adapter link, for the Swift screens.",
   "ios.CoreBluetoothRadio": "The iPhone `AdapterRadio`, on Core Bluetooth.",
-  "ios.FoundationGeminiStream": "The iPhone `GeminiStream`, on URLSession.",
   "ios.FoundationHttp": "HTTP and websockets on Foundation.",
   "ios.FoundationCalls": "The iPhone `Http`, on Foundation URL loading.",
   "ios.AvAudioSpeaker": "The iPhone `Speaker`, on AVAudioEngine.",
