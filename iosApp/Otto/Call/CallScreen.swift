@@ -6,6 +6,7 @@ struct CallScreen: View {
     let time: String?
     var startedAt: Date? = nil
     let demoVoice: Bool
+    var liveVoice = false
     let onLeave: () -> Void
     let onHangUp: () -> Void
     let onSwitch: (CallMode) -> Void
@@ -22,6 +23,11 @@ struct CallScreen: View {
             }
             if demoVoice {
                 DemoVoiceTag()
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, OttoSpace.section)
+            }
+            if liveVoice {
+                Chip(text: "Gemini Live", tone: .neutral)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.horizontal, OttoSpace.section)
             }

@@ -21,6 +21,10 @@ final class CallModel: ObservableObject {
         }
     }
 
+    var liveVoice: Bool {
+        phone.speaksLive
+    }
+
     var live: Bool {
         guard let shown else { return false }
         return !shown.over

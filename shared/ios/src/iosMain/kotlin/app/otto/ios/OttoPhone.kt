@@ -44,6 +44,7 @@ import app.otto.voice.StoredCallMemory
 import app.otto.voice.TranscriptUploader
 import app.otto.voice.VehicleKnowledge
 import app.otto.voice.VoiceLog
+import app.otto.voice.VoicePick
 import app.otto.voice.VoiceVendors
 import app.otto.voice.demo.DemoLanguageModel
 import app.otto.voice.demo.DemoSpeechToText
@@ -94,6 +95,7 @@ class OttoPhone(backendUrl: String, tokens: TokenStore, onnx: OnnxModels) {
     private val units = Units.ofRegion(NSLocale.currentLocale.countryCode.orEmpty())
     private val history = PhoneFolder.unbackedUp(PAST_CALLS).let { CallHistory(FoundationTextFile(it, "calls.json"), FoundationUnreadableCopy(it, UNREADABLE), Clock.System::now, log) }
     private val remembering = DefaultsRemembers()
+    private val voicePick = DefaultsVoicePick()
     private val memory: CallMemory = storedMemory() ?: NoCallMemory
     private val helping = DefaultsHelpImprove()
     private val uploads = install?.let { BackendTranscriptUploads(backendCalls, it, backendUrl, appVersion(), Platform.Iphone) } ?: NoTranscriptServer
@@ -118,6 +120,10 @@ class OttoPhone(backendUrl: String, tokens: TokenStore, onnx: OnnxModels) {
     val remembers: Boolean get() = remembering.on.value
 
     val helpsImprove: Boolean get() = helping.on.value
+
+    val liveVoice: Boolean get() = voicePick.pick == VoicePick.GeminiLive
+
+    val speaksLive: Boolean get() = direct != null && liveVoice
 
     init {
         memory.start()
@@ -172,6 +178,8 @@ class OttoPhone(backendUrl: String, tokens: TokenStore, onnx: OnnxModels) {
     fun remember(on: Boolean) = remembering.choose(on)
 
     fun helpImprove(on: Boolean) = helping.choose(on)
+
+    fun pickLiveVoice(on: Boolean) = voicePick.choose(if (on) VoicePick.GeminiLive else VoicePick.Cascade)
 
     fun deleteUploads(onDone: (DeleteOutcome) -> Unit) {
         screen.launch { onDone(uploader.deleteUploaded()) }
@@ -235,7 +243,7 @@ class OttoPhone(backendUrl: String, tokens: TokenStore, onnx: OnnxModels) {
             return VoiceVendors(DemoSpeechToText(), DemoLanguageModel(), SilentTextToSpeech(), SileroVoiceActivity(turnModels.silero), SmartTurnEnd(turnModels.smartTurn), NoConsultant, NoFeedbackBox)
         }
         callLog.write("voice route=backend")
-        return direct.vendors(talkLedger, alertCap, turnModels, calls, callLog)
+        return direct.vendors(talkLedger, alertCap, turnModels, calls, callLog, speaksLive)
     }
 
     private fun homePreconnect(): SpeechPreconnect = direct?.preconnect() ?: SpeechPreconnect { Preconnect.Skipped(DEMO_VOICE) }

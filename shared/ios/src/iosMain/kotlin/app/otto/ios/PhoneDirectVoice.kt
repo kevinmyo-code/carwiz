@@ -11,11 +11,15 @@ import app.otto.cartesia.CartesiaTokens
 import app.otto.cartesia.CartesiaWire
 import app.otto.cartesia.InkWire
 import app.otto.cartesia.SonicWire
+import app.otto.gemini.GeminiLiveVoice
+import app.otto.gemini.LiveVoiceWire
+import app.otto.gemini.TokenLiveSockets
 import app.otto.voice.AlertCap
 import app.otto.voice.ClipSet
 import app.otto.voice.LanguageModel
 import app.otto.voice.Preconnect
 import app.otto.voice.SpeechPreconnect
+import app.otto.voice.SpeechToSpeech
 import app.otto.voice.TalkLedger
 import app.otto.voice.VoiceLog
 import app.otto.voice.VoiceVendors
@@ -31,8 +35,8 @@ internal class PhoneDirectVoice(private val http: FoundationHttp, private val ke
     private val cartesia = CartesiaTokens { keys.current().cartesiaToken }
     private val bedrock = BedrockKeys { keys.bedrock().let { BedrockKey(it.key, it.region) } }
 
-    fun vendors(talk: TalkLedger, alerts: AlertCap, turn: TurnModels, calls: CoroutineScope, callLog: VoiceLog): VoiceVendors {
-        callLog.write(VENDORS)
+    fun vendors(talk: TalkLedger, alerts: AlertCap, turn: TurnModels, calls: CoroutineScope, callLog: VoiceLog, live: Boolean): VoiceVendors {
+        callLog.write(if (live) LIVE_VENDORS else VENDORS)
         return VoiceVendors(
             CartesiaSpeechToText(FoundationCartesiaSockets(http, CartesiaWire.SPEECH_TO_TEXT, callLog), cartesia, calls, callLog),
             model(callLog),
@@ -44,8 +48,12 @@ internal class PhoneDirectVoice(private val http: FoundationHttp, private val ke
             talkLedger = talk,
             alertCap = alerts,
             clips = CLIPS,
+            speechToSpeech = if (live) speechToSpeech(calls, callLog) else null,
         )
     }
+
+    private fun speechToSpeech(calls: CoroutineScope, callLog: VoiceLog): SpeechToSpeech =
+        GeminiLiveVoice(TokenLiveSockets({ keys.geminiVoice() }, calls) { url, listener -> FoundationLiveSocket.open(http, url, listener, callLog) }, callLog)
 
     fun preconnect(): SpeechPreconnect = SpeechPreconnect {
         model(log).warmUp()
@@ -58,5 +66,6 @@ internal class PhoneDirectVoice(private val http: FoundationHttp, private val ke
         val CLIPS = ClipSet.Sonic
         val VENDORS =
             "voice vendors stt=${InkWire.MODEL} model=${ConverseRequest.MODEL} model_route=bedrock tts=${SonicWire.MODEL} route=direct fixed_clips=${CLIPS.name.lowercase()}"
+        val LIVE_VENDORS = "voice vendors speech_to_speech=${LiveVoiceWire.MODEL} voice=${LiveVoiceWire.VOICE} route=direct fixed_clips=${CLIPS.name.lowercase()}"
     }
 }

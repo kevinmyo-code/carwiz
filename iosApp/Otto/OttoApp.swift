@@ -10,6 +10,7 @@ struct OttoApp: App {
     @StateObject private var pastCalls: PastCallsModel
     @StateObject private var homeWarmUp: HomeWarmUpModel
     @StateObject private var helpImprove: HelpImproveModel
+    @StateObject private var voiceEngine: VoiceEngineModel
     private let phone: OttoPhone
 
     init() {
@@ -21,6 +22,7 @@ struct OttoApp: App {
         _pastCalls = StateObject(wrappedValue: PastCallsModel(phone: phone))
         _homeWarmUp = StateObject(wrappedValue: HomeWarmUpModel(phone: phone))
         _helpImprove = StateObject(wrappedValue: HelpImproveModel(phone: phone))
+        _voiceEngine = StateObject(wrappedValue: VoiceEngineModel(phone: phone))
     }
 
     var body: some Scene {
@@ -32,6 +34,7 @@ struct OttoApp: App {
                 .environmentObject(pastCalls)
                 .environmentObject(homeWarmUp)
                 .environmentObject(helpImprove)
+                .environmentObject(voiceEngine)
         }
         .onChange(of: scenePhase, initial: true) { _, phase in
             phone.garage.shown(on: phase != .background)
@@ -106,6 +109,8 @@ struct RootView: View {
                 onHelpImprove: { _ in },
                 remembers: true,
                 onRemembers: { _ in },
+                liveVoice: false,
+                onLiveVoice: { _ in },
                 onOpenMemory: {},
                 deleteUploads: .closed,
                 onAskDeleteUploads: {},
@@ -124,6 +129,7 @@ struct RootView: View {
                 time: nil,
                 startedAt: call.startedAt,
                 demoVoice: call.demoVoice,
+                liveVoice: call.liveVoice,
                 onLeave: call.leave,
                 onHangUp: call.hangUp,
                 onSwitch: call.switchTo,
@@ -223,6 +229,8 @@ struct RootView: View {
                 onHelpImprove: helpImprove.choose,
                 remembers: memory.remembers,
                 onRemembers: memory.remember,
+                liveVoice: voiceEngine.live,
+                onLiveVoice: voiceEngine.choose,
                 onOpenMemory: { screen = .memory },
                 deleteUploads: helpImprove.deleteUploads,
                 onAskDeleteUploads: helpImprove.ask,

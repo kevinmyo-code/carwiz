@@ -10,6 +10,8 @@ struct SettingsScreen: View {
     let onHelpImprove: (Bool) -> Void
     let remembers: Bool
     let onRemembers: (Bool) -> Void
+    let liveVoice: Bool
+    let onLiveVoice: (Bool) -> Void
     let onOpenMemory: () -> Void
     let deleteUploads: DeleteUploads
     let onAskDeleteUploads: () -> Void
@@ -48,6 +50,19 @@ struct SettingsScreen: View {
                             on: helpImprove,
                             onChange: onHelpImprove
                         )
+                    }
+                    Block(head: "Voice engine", spacing: 0) {
+                        OptionRow(
+                            title: "Otto standard",
+                            line: "Otto hears, thinks, and speaks with separate models. Calls use this unless you pick another.",
+                            on: !liveVoice
+                        ) { onLiveVoice(false) }
+                        OptionRow(
+                            title: "Gemini Live (test)",
+                            line: "One Google model hears and speaks for Otto, to compare with the standard voice.",
+                            on: liveVoice,
+                            ruled: true
+                        ) { onLiveVoice(true) }
                     }
                     Block(head: "Your data", spacing: 0) {
                         SwitchRow(
