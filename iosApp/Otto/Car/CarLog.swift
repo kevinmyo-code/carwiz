@@ -9,13 +9,13 @@ struct CodeSighting: Identifiable {
     var id: String { code }
 }
 
-struct LoggedService: Identifiable {
-    enum Work {
+struct LoggedService: Identifiable, Equatable {
+    enum Work: Equatable {
         case listed(String)
         case described(String)
     }
 
-    enum Done {
+    enum Done: Equatable {
         case on(DateComponents)
         case about(Date)
     }

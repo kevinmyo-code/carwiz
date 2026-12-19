@@ -70,7 +70,7 @@ private fun dueView(item: ServiceItem, state: DueStateView, miles: Miles?, days:
     return ServiceDueView(item.name, state, miles?.let(units.distance::fromMiles), units.distance.symbol, (span as? RoughSpan.Days)?.count, (span as? RoughSpan.Months)?.count)
 }
 
-private fun entryView(entry: ServiceEntry, units: Units): ServiceEntryView =
+internal fun entryView(entry: ServiceEntry, units: Units): ServiceEntryView =
     ServiceEntryView(workView(entry.work), doneView(entry.done), entry.mileage?.let(units.distance::fromMiles), units.distance.symbol)
 
 private fun clearView(clear: CodeClear, units: Units): ServiceEntryView =

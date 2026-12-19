@@ -45,7 +45,7 @@ fun MaintenanceSection(rows: List<LogbookRow>, due: List<ServiceDue>, units: Uni
 }
 
 @Composable
-private fun LogRow(day: String, name: String, mileage: Miles?, units: Units) {
+internal fun LogRow(day: String, name: String, mileage: Miles?, units: Units) {
     BlockRow(horizontalArrangement = Arrangement.SpaceBetween) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(OttoSpace.tight)) {
             Text(day, style = OttoTheme.type.label, color = OttoTheme.colors.muted)
@@ -62,7 +62,7 @@ private fun LogRow(day: String, name: String, mileage: Miles?, units: Units) {
 }
 
 @Composable
-private fun doneText(done: DoneWhen): String = when (done) {
+internal fun doneText(done: DoneWhen): String = when (done) {
     is DoneWhen.On -> DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).format(done.day.toJavaLocalDate())
     is DoneWhen.About -> stringResource(R.string.maintenance_about, monthText(done.roughly))
 }
@@ -73,7 +73,7 @@ private fun monthText(at: Instant): String {
 }
 
 @Composable
-private fun workText(work: ServiceWork): String = when (work) {
+internal fun workText(work: ServiceWork): String = when (work) {
     is ServiceWork.Listed -> stringResource(itemName(work.item))
     is ServiceWork.Described -> work.text
 }
@@ -86,7 +86,7 @@ private fun clearName(end: ClearEnd): Int = when (end) {
 }
 
 @StringRes
-private fun itemName(item: ServiceItem): Int = when (item) {
+internal fun itemName(item: ServiceItem): Int = when (item) {
     ServiceItem.OilChange -> R.string.service_oil_change
     ServiceItem.TireRotation -> R.string.service_tire_rotation
     ServiceItem.BrakePads -> R.string.service_brake_pads

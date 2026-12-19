@@ -14,6 +14,13 @@ struct CallCardView: View {
             switch card {
             case let .code(code, meaning, pendingOnly): CodeFace(code: code, meaning: meaning, pendingOnly: pendingOnly)
             case let .gauge(name, reading): GaugeFace(name: name, reading: reading)
+            case let .serviceHistory(log):
+                VStack(alignment: .leading, spacing: 0) {
+                    if log.isEmpty {
+                        OttoText("Nothing logged yet.", .heading, color: OttoColors.muted)
+                    }
+                    MaintenanceRows(log: log)
+                }
             }
         }
         .padding(.top, OttoSpace.gutter)
@@ -28,6 +35,7 @@ struct CallCardView: View {
         switch card {
         case .code: "Trouble code"
         case .gauge: "Live"
+        case .serviceHistory: "Service history"
         }
     }
 
@@ -35,6 +43,7 @@ struct CallCardView: View {
         switch card {
         case .code, .gauge(_, .ended): "From the car"
         case .gauge: "From the car, each second"
+        case .serviceHistory: "From your log"
         }
     }
 }

@@ -52,21 +52,30 @@ struct MaintenanceSection: View {
                     }
                 }
             }
-            ForEach(Array(log.enumerated()), id: \.element.id) { index, entry in
-                LogRow(ruled: index > 0 || !due.isEmpty) {
-                    VStack(alignment: .leading, spacing: OttoSpace.tight) {
-                        OttoText(CarLogWords.done(entry.done), .label, color: OttoColors.muted)
-                        OttoText(CarLogWords.work(entry.work), .heading)
-                    }
-                    Spacer(minLength: OttoSpace.near)
-                    if let distance = entry.distance {
-                        OttoText("\(AboutCarWords.distance(distance)) \(entry.symbol)", .code)
-                    }
-                }
-            }
+            MaintenanceRows(log: log, ruleFirst: !due.isEmpty)
             TonalButton(text: "Add a logbook entry", action: onAdd)
                 .padding(.top, OttoSpace.near)
                 .padding(.bottom, OttoSpace.tight)
+        }
+    }
+}
+
+struct MaintenanceRows: View {
+    let log: [LoggedService]
+    var ruleFirst = false
+
+    var body: some View {
+        ForEach(Array(log.enumerated()), id: \.element.id) { index, entry in
+            LogRow(ruled: index > 0 || ruleFirst) {
+                VStack(alignment: .leading, spacing: OttoSpace.tight) {
+                    OttoText(CarLogWords.done(entry.done), .label, color: OttoColors.muted)
+                    OttoText(CarLogWords.work(entry.work), .heading)
+                }
+                Spacer(minLength: OttoSpace.near)
+                if let distance = entry.distance {
+                    OttoText("\(AboutCarWords.distance(distance)) \(entry.symbol)", .code)
+                }
+            }
         }
     }
 }

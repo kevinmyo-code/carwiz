@@ -1,6 +1,7 @@
 package app.otto.ui
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
@@ -25,6 +26,7 @@ fun CallCardView(card: CallCard, modifier: Modifier = Modifier) {
     when (card) {
         is CallCard.TroubleCode -> TroubleCodeCard(card, modifier)
         is CallCard.Gauge -> GaugeCard(card, modifier)
+        is CallCard.ServiceHistory -> ServiceHistoryCard(card, modifier)
     }
 }
 
@@ -63,6 +65,16 @@ private fun GaugeCard(card: CallCard.Gauge, modifier: Modifier) {
                 Text(stringResource(R.string.card_low, "${reading.low} ${reading.unit}"), style = OttoTheme.type.small, color = OttoTheme.colors.muted)
                 Text(stringResource(R.string.card_high, "${reading.high} ${reading.unit}"), style = OttoTheme.type.small, color = OttoTheme.colors.muted)
             }
+        }
+    }
+}
+
+@Composable
+private fun ServiceHistoryCard(card: CallCard.ServiceHistory, modifier: Modifier) {
+    CardFrame(stringResource(R.string.card_service_label), stringResource(R.string.card_from_your_log), modifier) {
+        if (card.entries.isEmpty()) BlockLine(stringResource(R.string.card_service_empty))
+        Column {
+            Ruled(card.entries) { entry -> LogRow(doneText(entry.done), workText(entry.work), entry.mileage, card.units) }
         }
     }
 }
