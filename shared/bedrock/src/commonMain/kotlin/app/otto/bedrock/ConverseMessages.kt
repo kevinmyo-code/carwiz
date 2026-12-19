@@ -20,6 +20,7 @@ internal object ConverseMessages {
         val messages = mutableListOf<ConverseMessage>()
         var calls = 0
         var answers = 0
+        var askedAt = -1
         for (turn in turns) {
             when (turn) {
                 is PromptTurn.Note -> messages.say(User, turn.text)
@@ -31,11 +32,14 @@ internal object ConverseMessages {
                     is ModelMessage.OttoSaid -> messages.say(Assistant, said.text)
                     is ModelMessage.ToolCalled -> messages.add(Assistant, if (toolBlocks) toolUse(toolUseId(calls++), said) else text(called(said)))
                     is ModelMessage.ToolAnswered -> messages.add(User, if (toolBlocks) toolResult(toolUseId(answers++), said) else text(answered(said)))
-                }
+                }.also { if (turn.message is ModelMessage.FromUser) askedAt = messages.lastIndex }
             }
         }
+        messages.getOrNull(askedAt - 1)?.content?.add(CACHE_POINT)
         return messages
     }
+
+    val CACHE_POINT = buildJsonObject { putJsonObject("cachePoint") { put("type", "default") } }
 
     fun toolUseId(n: Int) = "call_$n"
 

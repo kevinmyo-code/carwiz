@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_18_000003) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_19_000001) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -27,11 +27,15 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_18_000003) do
     t.datetime "uploaded_at", null: false
     t.jsonb "log", default: [], null: false
     t.integer "log_withheld", default: 0, null: false
+    t.jsonb "car"
+    t.jsonb "tool_answers", default: [], null: false
+    t.integer "tool_answers_withheld", default: 0, null: false
     t.index ["install_id", "call_id"], name: "index_call_transcripts_on_install_id_and_call_id", unique: true
     t.index ["started_at"], name: "index_call_transcripts_on_started_at"
     t.index ["uploaded_at"], name: "index_call_transcripts_on_uploaded_at"
     t.check_constraint "length_ms >= 0", name: "length_is_not_negative"
     t.check_constraint "log_withheld >= 0", name: "log_withheld_is_not_negative"
+    t.check_constraint "tool_answers_withheld >= 0", name: "tool_answers_withheld_is_not_negative"
     t.check_constraint "turns_withheld >= 0", name: "withheld_is_not_negative"
   end
 

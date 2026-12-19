@@ -24,6 +24,7 @@ class TurnMarkLog private constructor(private val args: ToolArgsShown, private v
             is TurnMark.ModelRoundEmpty -> "model_round_empty finish_reason=${mark.finish.wire} round=${mark.round}"
             is TurnMark.ToolTime -> "tool name=${mark.tool} ms=${mark.took.inWholeMilliseconds}"
             is TurnMark.ToolArgs -> "tool_args name=${mark.tool} args=${args.shown(mark.tool, mark.arguments)}"
+            is TurnMark.ToolAnswered -> "tool_answer name=${mark.tool} chars=${mark.answer.length}"
             TurnMark.QuickCheckOffered -> "quick_check offered"
             TurnMark.Introduced -> "introduction played"
             is TurnMark.IntroductionFailed -> "introduction ${mark.step.wire}_failed cause=${mark.cause}"

@@ -70,7 +70,7 @@ class Speculation private constructor(val live: LiveBlock, private val guess: Mo
     }
 
     private fun asksTheSame(guessed: ModelRequest, asked: ModelRequest): Boolean =
-        withoutTheQuestion(asked.copy(live = live)) == withoutTheQuestion(guessed) && wordsOf(asked) == wordsOf(guessed)
+        withoutTheQuestion(asked.copy(car = guessed.car, live = live)) == withoutTheQuestion(guessed) && wordsOf(asked) == wordsOf(guessed)
 
     companion object {
         fun start(scope: CoroutineScope, model: LanguageModel, guess: ModelMessage.UserSaid, live: LiveBlock, timer: TurnTimer, request: suspend () -> ModelRequest): Speculation {
