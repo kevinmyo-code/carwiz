@@ -1,5 +1,7 @@
 package app.otto.voice
 
+import app.otto.model.rounded
+
 internal object PlaybookReport {
     const val NO_CODE = "No playbook: the code argument is missing. Call it again with the code, such as P0171."
 
