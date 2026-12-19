@@ -29,8 +29,8 @@ struct LogbookTableBlock: View {
     private var head: some View {
         VStack(spacing: 0) {
             HStack(spacing: OttoSpace.near) {
-                headText("Date").frame(width: LogbookTableBlock.dateWidth, alignment: .leading)
-                headText("Mileage").frame(width: LogbookTableBlock.milesWidth, alignment: .trailing)
+                headText(LogbookWords.dateLabel).frame(width: LogbookTableBlock.dateWidth, alignment: .leading)
+                headText(LogbookWords.mileageLabel).frame(width: LogbookTableBlock.milesWidth, alignment: .trailing)
                 headText("Description").frame(maxWidth: .infinity, alignment: .leading)
                 if table.showsCost {
                     headText(LogbookWords.costLabel)
@@ -68,12 +68,12 @@ struct LogbookTableBlock: View {
             .buttonStyle(.plain)
         case let .codes(found):
             row(day: LogbookWords.day(found.at), distance: found.distance, cost: nil) {
-                tagged("Code", tone: .alert, codes: found.codes, type: LogbookTableBlock.cellCode)
+                tagged(LogbookWords.codeTag, tone: .alert, codes: found.codes, type: LogbookTableBlock.cellCode)
             }
         case let .clear(cleared, end):
             row(day: LogbookWords.day(cleared.at), distance: cleared.distance, cost: nil) {
                 VStack(alignment: .leading, spacing: OttoSpace.lines) {
-                    tagged("Clear", tone: .neutral, codes: cleared.codes, type: .body)
+                    tagged(LogbookWords.clearTag, tone: .neutral, codes: cleared.codes, type: .body)
                     if let line = LogbookWords.clearLine(end) {
                         OttoText(line, .small, color: OttoColors.muted)
                     }
