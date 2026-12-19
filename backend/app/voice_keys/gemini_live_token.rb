@@ -23,8 +23,8 @@ class GeminiLiveToken
   private
 
   def post(body)
-    VendorPost.call(@uri, body, { "x-goog-api-key" => @api_key, "Content-Type" => "application/json" })
-  rescue VendorPost::Down => e
+    VendorHttp.post(@uri, body, { "x-goog-api-key" => @api_key, "Content-Type" => "application/json" })
+  rescue VendorHttp::Down => e
     raise Refused, "gemini did not answer: #{e.message}"
   end
 end

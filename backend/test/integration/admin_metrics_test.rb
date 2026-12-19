@@ -51,7 +51,7 @@ class AdminMetricsTest < ActionDispatch::IntegrationTest
     get "/admin"
 
     assert_response :ok
-    assert_includes response.body, "Otto business dashboard"
+    assert_includes response.body, "Otto control center"
     assert_includes response.body, "/admin/metrics"
   end
 end

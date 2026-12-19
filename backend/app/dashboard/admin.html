@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<title>Otto business dashboard</title>
+<title>Otto control center</title>
 <style>
   :root { --page:#EAEFEC; --card:#FFFFFF; --sunk:#E4EAE7; --ink:#0F1513; --muted:#4A5552; --quiet:#E1E7E4; --bar:#1E8469; --alert:#FCE2A9; --onAlert:#2E1E00; }
   @media (prefers-color-scheme: dark) {
@@ -39,6 +39,8 @@
   input { flex:1; min-width:200px; padding:10px; border-radius:8px; border:1px solid var(--muted); background:var(--sunk); color:var(--ink); font:inherit; }
   button { padding:10px 16px; border-radius:8px; border:0; background:var(--ink); color:var(--page); font:inherit; cursor:pointer; }
   button.link { background:none; color:var(--muted); padding:0; text-decoration:underline; font-size:13px; }
+  a { color:inherit; }
+  .tile a { font-size:14px; }
   .error { color:#C92A2A; margin:8px 0; }
   [hidden] { display:none !important; }
 </style>
@@ -46,7 +48,7 @@
 <body>
 <main>
   <header>
-    <h1>Otto business dashboard</h1>
+    <h1>Otto control center</h1>
     <span class="muted"><span id="updated"></span> <button class="link" id="forget" type="button" hidden>Forget key</button></span>
   </header>
 
@@ -57,6 +59,10 @@
   <p class="error" id="error" hidden></p>
 
   <section id="board" hidden>
+    <h2>Bills this month</h2>
+    <div class="tiles" id="bills"></div>
+    <div id="aws-services"></div>
+
     <h2>Users</h2>
     <div class="tiles" id="users"></div>
 
@@ -77,7 +83,7 @@
 
     <h2>Caps and rates</h2>
     <div class="tiles" id="caps"></div>
-    <p class="muted">Costs are estimates from talk minutes and consults at the rates above. Real bills are on the cost dashboard. Refreshes every minute.</p>
+    <p class="muted">Bills come from each vendor: Cartesia every 10 minutes, AWS every 6 hours. Per-user costs are estimates from talk minutes and consults at the rates above. The page refreshes every minute.</p>
   </section>
 </main>
 <script>
@@ -98,6 +104,48 @@
     number.textContent = value;
     box.append(name, number);
     parent.append(box);
+  }
+
+  function link(parent, label, text, url) {
+    const box = document.createElement("div");
+    box.className = "tile";
+    const name = document.createElement("div");
+    name.className = "label";
+    name.textContent = label;
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.target = "_blank";
+    anchor.rel = "noopener";
+    anchor.textContent = text;
+    box.append(name, anchor);
+    parent.append(box);
+  }
+
+  function bill(parent, label, b, value) {
+    if (b.status === "ok") return tile(parent, label, value(b));
+    if (b.status === "not_set_up") return tile(parent, label, "not set up");
+    tile(parent, label, "unavailable", true);
+  }
+
+  function renderBills(b) {
+    $("bills").replaceChildren();
+    bill($("bills"), "Cartesia credits used", b.cartesia, (c) => Math.round(c.credits / 1000) + "K");
+    bill($("bills"), "AWS usage before credits", b.aws, (a) => dollars(a.cents));
+    link($("bills"), "Gemini (no spend API)", "Open AI Studio spend", b.gemini.spend_url);
+    $("aws-services").replaceChildren();
+    if (b.aws.status === "ok" && b.aws.services.length) {
+      const list = document.createElement("p");
+      list.className = "muted";
+      list.textContent = "AWS by service: " + b.aws.services.map((s) => s.name + " " + dollars(s.cents)).join(", ");
+      $("aws-services").append(list);
+    }
+    const failed = ["cartesia", "aws"].filter((v) => b[v].status === "unavailable").map((v) => v + ": " + b[v].error);
+    if (failed.length) {
+      const note = document.createElement("p");
+      note.className = "error";
+      note.textContent = failed.join(". ");
+      $("aws-services").append(note);
+    }
   }
 
   function chart(parent, title, days, field, format) {
@@ -210,6 +258,9 @@
       }
       if (!answer.ok) throw new Error("the backend answered " + answer.status);
       render(await answer.json());
+      const bills = await fetch("/admin/bills", { headers: { "X-Otto-Admin-Key": key }, cache: "no-store" });
+      if (!bills.ok) throw new Error("the backend answered " + bills.status + " for bills");
+      renderBills(await bills.json());
       $("error").hidden = true;
       $("board").hidden = false;
       $("sign-in").hidden = true;

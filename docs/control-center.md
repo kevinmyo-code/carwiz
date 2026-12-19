@@ -1,0 +1,57 @@
+# Control center
+
+Kevin asked on 2026-12-19 for one dashboard that shows the health of the business and the cost of every vendor. He chose a live page on the backend over the claude.ai cost artifact. The page is `GET /admin` on the backend. It asks for the admin key, `FEEDBACK_READ_KEY`, once and keeps it in the browser.
+
+## What it shows
+
+| Section | Source | Fresh |
+| --- | --- | --- |
+| Bills this month: Cartesia credits and their price, AWS usage by service | `GET /admin/bills`, which asks Cartesia and AWS Cost Explorer | Cartesia every 10 minutes, AWS every 6 hours |
+| Gemini | A link to the AI Studio spend page. Google has no spend API for AI Studio. | Not read |
+| Users, calls, talk minutes, consults, estimated cost per day and per user, caps hit, feedback, diagnosis outcomes | `GET /admin/metrics`, from the backend's own tables | Every minute |
+
+A vendor without its key shows as not set up. A vendor that refuses or does not answer shows as unavailable with the reason, never as $0. The backend tables and the endpoints are described in [the backend readme](../backend/README.md#the-business-dashboard).
+
+AWS usage is the cost before credits. On the Free plan the credits cover it, so the bill stays at $0 until the credits run out.
+
+## Spend ceilings
+
+| Vendor | Ceiling | Set |
+| --- | --- | --- |
+| Gemini, AI Studio project Otto | $35 a month, a hard stop that resets on the 1st | Kevin's pick, set in AI Studio on 2026-12-19 |
+| Cartesia | Overages are off, so calls stop at the plan's credits | Read on 2026-12-19 |
+| AWS | The Free plan charges nothing past its credits | Read on 2026-12-19 |
+| Each install | $3 of estimated spend a month | [The monthly spend cap](../backend/README.md#the-monthly-spend-cap) |
+
+## Set it up
+
+Kevin does these once, from the laptop.
+
+1. Make a Cartesia admin key at https://play.cartesia.ai/keys/admin, then store it without showing it:
+
+	```sh
+	gh secret set CARTESIA_ADMIN_API_KEY --repo kevinmyo-code/carwiz
+	```
+
+2. Deploy the cost reader stack. It makes the IAM user `otto-cost-reader`, which may only call `ce:GetCostAndUsage`.
+
+	```sh
+	aws cloudformation deploy --profile carwiz --region us-east-2 \
+	  --stack-name otto-cost-reader --template-file infra/cost-reader.yaml \
+	  --capabilities CAPABILITY_NAMED_IAM
+	```
+
+3. Copy its access key into GitHub secrets. The values go from AWS to GitHub through a pipe and are never shown.
+
+	```sh
+	secret=$(aws secretsmanager get-secret-value --profile carwiz --region us-east-2 --secret-id otto/cost-reader --query SecretString --output text)
+	echo "$secret" | jq -r .AWS_COST_ACCESS_KEY_ID | gh secret set AWS_COST_ACCESS_KEY_ID --repo kevinmyo-code/carwiz
+	echo "$secret" | jq -r .AWS_COST_SECRET_ACCESS_KEY | gh secret set AWS_COST_SECRET_ACCESS_KEY --repo kevinmyo-code/carwiz
+	unset secret
+	```
+
+4. Run **Deploy backend**.
+
+## What it costs
+
+Cost Explorer charges $0.01 for each request. The backend keeps an answer for 6 hours, so it asks at most 4 times a day, about $1.20 a month, plus one request after each deploy. The Cartesia usage API and the backend's own tables cost nothing.
