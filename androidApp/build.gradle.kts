@@ -184,7 +184,7 @@ val turnModelTest = tasks.register<Test>(turnModelTestTask) {
 tasks.named("check") { dependsOn(turnModelTest) }
 
 tasks.register<Test>(dumpGatesTask) {
-    description = "Writes the Gemini request body of every case in tools/gates/cases to build/gates, for tools/gates/run_gates.py."
+    description = "Writes the Bedrock Converse request body of every case in tools/gates/cases to build/gates, for tools/gates/run_gates.py."
     val unitTest = tasks.named<Test>("testDebugUnitTest").get()
     testClassesDirs = unitTest.testClassesDirs
     classpath = unitTest.classpath
