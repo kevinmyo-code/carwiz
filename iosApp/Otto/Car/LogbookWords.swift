@@ -3,7 +3,11 @@ import Foundation
 enum LogbookWords {
     static let hint = "Codes are written in by each scan. Tap an entry to open it."
     static let moreDetails = "More details"
+    static let dateLabel = "Date"
+    static let mileageLabel = "Mileage"
     static let costLabel = "Cost"
+    static let codeTag = "Code"
+    static let clearTag = "Clear"
     static let doneBy = "Who did it"
     static let note = "Note"
 

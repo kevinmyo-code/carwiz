@@ -6,6 +6,7 @@ struct LogbookScreen: View {
     let wrongLogbookFields: (LogbookEntry) -> Set<String>
     let onLog: (LogbookEntry) -> Void
     let onOpen: (LoggedService.Stored) -> Void
+    let onShare: () -> Void
     let onBack: () -> Void
     var startsAdding = false
     @State private var adding = false
@@ -16,6 +17,7 @@ struct LogbookScreen: View {
             VStack(spacing: 0) {
                 TopBar(onBack: onBack) {
                     Spacer(minLength: 0)
+                    TonalButton(text: ShareLogbookWords.share, wide: false, action: onShare)
                 }
                 ScreenTitle("Logbook", line: LogbookWords.titleLine(car.name, entries: car.maintenance.log.count))
                 ScrollView {
