@@ -34,5 +34,5 @@ struct GarageOverlays: View {
         }
     }
 
-    private static let failureShownFor = 4.0
+    static let failureShownFor = 4.0
 }

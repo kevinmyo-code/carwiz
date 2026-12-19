@@ -25,6 +25,7 @@ import app.otto.garage.Garage
 import app.otto.garage.GarageStore
 import app.otto.garage.IntervalFormRead
 import app.otto.garage.LogbookFormRead
+import app.otto.garage.LogbookShare
 import app.otto.garage.OdometerFormRead
 import app.otto.garage.RadioPermission
 import app.otto.garage.SavedGarage
@@ -197,6 +198,9 @@ class PhoneGarage internal constructor(
     }
 
     fun deleteService(car: GarageCarView, entry: StoredEntryView) = edit { it.deleteService(car.id, entry.at) }
+
+    fun sharedLogbook(car: GarageCarView, vin: Boolean, details: Boolean, codes: Boolean): SharedLogbookView? =
+        saved.garage.value?.car(car.id)?.let { sharedLogbookView(it, LogbookShare(vin, details, codes), units, Clock.System.now()) }
 
     val intervalDistanceLeast: Int = intervalDistances(units).first
 

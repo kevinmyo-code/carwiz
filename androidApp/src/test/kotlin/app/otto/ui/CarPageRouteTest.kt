@@ -96,4 +96,24 @@ class CarPageRouteTest {
         assertEquals(listOf(ServiceItem.entries.associateWith(ServiceIntervals::of)), intervals)
         assertEquals(Route.Maintenance(gti.id), route)
     }
+
+    @Test
+    fun shareLogbookFromMaintenanceGoesBackToMaintenance() {
+        show(Route.Maintenance(gti.id))
+        compose.onNode(hasScrollAction()).performScrollToNode(hasText("Share logbook"))
+        compose.onNodeWithText("Share logbook").performClick()
+        assertEquals(Route.ShareLogbook(Route.Maintenance(gti.id)), route)
+        compose.onNodeWithText("Make PDF").assertExists()
+        compose.onNodeWithContentDescription("Back").performClick()
+        assertEquals(Route.Maintenance(gti.id), route)
+    }
+
+    @Test
+    fun shareLogbookFromTheLogbookGoesBackToTheLogbook() {
+        show(Route.Logbook(gti.id))
+        compose.onNodeWithContentDescription("Share logbook").performClick()
+        assertEquals(Route.ShareLogbook(Route.Logbook(gti.id)), route)
+        compose.onNodeWithContentDescription("Back").performClick()
+        assertEquals(Route.Logbook(gti.id), route)
+    }
 }
