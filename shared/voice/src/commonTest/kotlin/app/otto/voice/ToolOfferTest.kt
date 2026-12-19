@@ -23,6 +23,8 @@ class ToolOfferTest {
 
     private val logChanges = setOf(OttoTool.EditService, OttoTool.DeleteService)
 
+    private val ownCarOnly = logChanges + OttoTool.SetServiceInterval
+
     private fun offered(car: CarSnapshot, adapter: AdapterSeen, conversation: List<ModelMessage> = emptyList()): List<OttoTool> =
         ToolOffer.of(BriefState(car, adapter, Units.UsCustomary), conversation)
 
@@ -45,8 +47,8 @@ class ToolOfferTest {
 
     @Test
     fun aGuestCarIsOfferedTheSwitchBackAndTheConnectToolThatReadsIt() {
-        assertEquals(OttoTool.entries - logChanges, offered(friendsCar, AdapterSeen.Never))
-        assertEquals(OttoTool.entries - logChanges - OttoTool.FindObdPort, offered(friendsCar, obdLinkConnected))
+        assertEquals(OttoTool.entries - ownCarOnly, offered(friendsCar, AdapterSeen.Never))
+        assertEquals(OttoTool.entries - ownCarOnly - OttoTool.FindObdPort, offered(friendsCar, obdLinkConnected))
     }
 
     @Test
@@ -66,6 +68,13 @@ class ToolOfferTest {
     fun onlyAGarageCarWithAMaintenanceLogIsOfferedTheToolsThatChangeIt() {
         assertTrue(offered(gtiLogged(oilInSeptember), obdLinkConnected).containsAll(logChanges))
         everyCar.forEach { car -> assertEquals(emptyList(), offered(car, obdLinkConnected).filter { it in logChanges }, car.toString()) }
+    }
+
+    @Test
+    fun onlyTheUsersOwnCarIsOfferedTheToolThatSetsAServiceInterval() {
+        assertTrue(OttoTool.SetServiceInterval in offered(gtiNotSetUp, AdapterSeen.Never))
+        assertTrue(OttoTool.SetServiceInterval in offered(gtiWithACatalystCode, obdLinkConnected))
+        listOf(CarSnapshot.NoCar, friendsCar).forEach { car -> assertTrue(OttoTool.SetServiceInterval !in offered(car, obdLinkConnected), car.toString()) }
     }
 
     @Test

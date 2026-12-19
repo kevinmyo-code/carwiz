@@ -20,7 +20,7 @@ import app.otto.garage.setIntervals
 import app.otto.garage.logService
 import app.otto.garage.SavedCar
 import app.otto.garage.ScanState
-import app.otto.garage.ServiceInterval
+import app.otto.model.ServiceInterval
 import app.otto.model.CarId
 import app.otto.model.Miles
 import app.otto.model.OdometerReading

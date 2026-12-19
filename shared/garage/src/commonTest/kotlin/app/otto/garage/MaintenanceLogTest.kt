@@ -5,6 +5,8 @@ import app.otto.model.DoneWhen
 import app.otto.model.EntrySource
 import app.otto.model.Miles
 import app.otto.model.ServiceEntry
+import app.otto.model.ServiceInterval
+import app.otto.model.ServiceIntervals
 import app.otto.model.ServiceItem
 import app.otto.model.ServiceWork
 import kotlin.test.Test

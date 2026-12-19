@@ -56,5 +56,5 @@ internal object ServiceWords {
         is RoughSpan.Months -> months(span.count)
     }
 
-    private fun months(count: Int): String = if (count == 1) "1 month" else "$count months"
+    fun months(count: Int): String = if (count == 1) "1 month" else "$count months"
 }

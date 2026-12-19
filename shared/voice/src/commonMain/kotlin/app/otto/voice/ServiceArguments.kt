@@ -24,6 +24,12 @@ internal sealed interface HeardEdit {
     data class NotUnderstood(val parts: List<String>) : HeardEdit
 }
 
+internal sealed interface HeardInterval {
+    data class Change(val item: ServiceItem, val every: SaidDistance?, val months: Int?) : HeardInterval
+
+    data class NotUnderstood(val parts: List<String>) : HeardInterval
+}
+
 internal sealed interface HeardEntry {
     data class Number(val number: Int) : HeardEntry
 
@@ -40,6 +46,8 @@ internal object ServiceArguments {
     const val NOT_KNOWN = "not_known"
     const val CONFIRMED = "confirmed"
     private const val ENTRY = "entry"
+    private const val EVERY_PREFIX = "every_"
+    private const val EVERY_MONTHS = "every_months"
     private val MONTHS = 0..240
     private val items = ServiceWords.arguments + OTHER
     val logged: Map<String, (String) -> String?> = mapOf(
@@ -50,6 +58,8 @@ internal object ServiceArguments {
     private val DAY = Regex("""\d{4}-\d{2}-\d{2}""")
 
     private fun mileage(units: Units) = MILEAGE_PREFIX + units.distance.spoken
+
+    private fun every(units: Units) = EVERY_PREFIX + units.distance.spoken
 
     fun parameters(units: Units) = listOf(
         ToolParameter(ITEM, ParameterType.OneOf(items), "The service the user told you about, or $OTHER for any other work."),
@@ -68,6 +78,12 @@ internal object ServiceArguments {
         ToolParameter(DONE_ON, ParameterType.Text, "The day the work was done, as YYYY-MM-DD, only when the user corrects the date.", required = false),
         ToolParameter(MONTHS_AGO, ParameterType.Integer, "About how many months ago the work was done, when the user corrects the time but gives no date.", required = false),
         ToolParameter(mileage(units), ParameterType.Integer, "What the odometer showed, in ${units.distance.spoken}, only when the user corrects the mileage.", required = false),
+    )
+
+    fun intervalParameters(units: Units) = listOf(
+        ToolParameter(ITEM, ParameterType.OneOf(ServiceWords.arguments), "The service whose interval the user wants to change."),
+        ToolParameter(every(units), ParameterType.Integer, "How many ${units.distance.spoken} apart it should be done, if the user said.", required = false),
+        ToolParameter(EVERY_MONTHS, ParameterType.Integer, "How many months apart it should be done, if the user said.", required = false),
     )
 
     fun entryParameter(verb: String) =
@@ -97,6 +113,18 @@ internal object ServiceArguments {
             return HeardEdit.NotUnderstood(listOf("nothing to change (send $ITEM, $DONE_ON, $MONTHS_AGO, or ${mileage(units)})"))
         }
         return HeardEdit.Change(number, work, done, said)
+    }
+
+    fun interval(arguments: Map<String, String>, units: Units): HeardInterval {
+        val given = Given(arguments)
+        val hint = "send one of ${ServiceWords.arguments.joinToString()}"
+        if (ITEM !in given) given.notUnderstood += "no $ITEM ($hint)"
+        val item = given.read(ITEM, hint, ServiceWords::itemArgued)
+        val every = given.read(every(units), "send a whole number of ${units.distance.spoken}", ::wholeNumber)?.let { SaidDistance(it, units.distance) }
+        val months = given.read(EVERY_MONTHS, "send a whole number of months", ::wholeNumber)
+        if (every(units) !in given && EVERY_MONTHS !in given) given.notUnderstood += "nothing to change (send ${every(units)}, $EVERY_MONTHS, or both)"
+        if (given.notUnderstood.isNotEmpty() || item == null) return HeardInterval.NotUnderstood(given.notUnderstood)
+        return HeardInterval.Change(item, every, months)
     }
 
     fun entry(arguments: Map<String, String>): HeardEntry {

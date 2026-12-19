@@ -37,6 +37,12 @@ internal object MaintenanceFacts {
 
     fun changeable(car: CarSnapshot): Boolean = !car.ownSetup?.log.isNullOrEmpty()
 
+    val INTERVALS =
+        "When the user asks to change how often a service is due, call ${OttoTool.SetServiceInterval.toolName}, read the new " +
+            "interval back, and ask \"Change it?\"."
+
+    fun intervalsSettable(car: CarSnapshot): Boolean = car.ownSetup != null
+
     private const val DUE_MENTION = "Tell the user once in this call, after you have helped with what they called about."
 
     fun lines(setup: CarSetup, units: Units, zone: TimeZone): List<String> = listOfNotNull(

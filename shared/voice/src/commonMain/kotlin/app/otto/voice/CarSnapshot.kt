@@ -11,6 +11,8 @@ import app.otto.model.OdometerReadings
 import app.otto.model.ScanHistory
 import app.otto.model.ServiceDue
 import app.otto.model.ServiceEntry
+import app.otto.model.ServiceInterval
+import app.otto.model.ServiceIntervals
 import app.otto.model.ServiceItem
 import app.otto.model.known
 import kotlin.time.Instant
@@ -54,6 +56,7 @@ data class CarSetup(
     val lastClear: LastClear? = null,
     val due: List<ServiceDue> = emptyList(),
     val readFirst: List<CriticalDetail> = emptyList(),
+    val intervals: Map<ServiceItem, ServiceInterval> = ServiceItem.entries.associateWith(ServiceIntervals::of),
 ) {
     val exact: ExactCar get() = ExactCar.of(details, candidates, decodeWarnings)
 }

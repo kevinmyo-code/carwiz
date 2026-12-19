@@ -11,6 +11,7 @@ internal object ToolArguments {
     private const val GIVEN = "given"
     private val shownByTool: Map<String, Map<String, (String) -> String?>> = mapOf(
         OttoTool.LogService.toolName to ServiceArguments.logged,
+        OttoTool.SetServiceInterval.toolName to ServiceArguments.logged,
         OttoTool.SaveCarDetails.toolName to CarDetailsArguments.logged,
         OttoTool.SummarizeLiveData.toolName to mapOf(OttoTool.SECONDS_ARGUMENT to ::wholeSeconds),
     )
