@@ -14,11 +14,14 @@ internal object GapQuestion {
     )
 
     private const val STALE_ODOMETER = "what does your odometer read now?"
+    private const val READ_FIRST = "is your adapter plugged in? I can read the rest from your car."
 
     fun of(gap: CriticalGap): String = when (gap) {
         is CriticalGap.Missing -> missing.getValue(gap.detail)
         is CriticalGap.StaleOdometer -> STALE_ODOMETER
     }
+
+    fun ask(car: CarSnapshot): String? = if (readFirst(car).isNotEmpty()) READ_FIRST else first(car)?.let(::of)
 
     fun inSetup(car: CarSnapshot): Boolean = car == CarSnapshot.NoCar || first(car) != null
 
@@ -26,5 +29,11 @@ internal object GapQuestion {
         CarSnapshot.NoCar, is CarSnapshot.Guest -> null
         is CarSnapshot.NotScanned -> car.setup.gaps.firstOrNull()
         is CarSnapshot.Scanned -> car.setup.gaps.firstOrNull()
+    }
+
+    fun readFirst(car: CarSnapshot): List<CriticalDetail> = when (car) {
+        CarSnapshot.NoCar, is CarSnapshot.Guest -> emptyList()
+        is CarSnapshot.NotScanned -> car.setup.readFirst
+        is CarSnapshot.Scanned -> car.setup.readFirst
     }
 }

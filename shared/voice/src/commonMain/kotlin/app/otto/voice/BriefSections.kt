@@ -166,8 +166,8 @@ internal object BriefSections {
     private fun detailsMissing(car: CarSnapshot): Boolean = when (car) {
         CarSnapshot.NoCar -> true
         is CarSnapshot.Guest -> false
-        is CarSnapshot.NotScanned -> car.setup.gaps.isNotEmpty()
-        is CarSnapshot.Scanned -> car.setup.gaps.isNotEmpty()
+        is CarSnapshot.NotScanned -> car.setup.gaps.isNotEmpty() || car.setup.readFirst.isNotEmpty()
+        is CarSnapshot.Scanned -> car.setup.gaps.isNotEmpty() || car.setup.readFirst.isNotEmpty()
     }
 
     private fun connectedNow(state: BriefState): Boolean = state.adapter is AdapterSeen.ConnectedNow

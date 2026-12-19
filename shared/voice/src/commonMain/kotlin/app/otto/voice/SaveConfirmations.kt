@@ -16,10 +16,10 @@ class SaveConfirmations(private val random: Random) {
         saves.flatMapIndexed { index, save -> sentences(save, opened = index == 0 && before == TurnWords.None) }.joinToString(" ")
 
     fun followUp(carBefore: CarSnapshot, carAfter: CarSnapshot): FollowUp {
-        val gap = GapQuestion.first(carAfter)
+        val question = if (carBefore.id != carAfter.id) GapQuestion.ask(carAfter) else GapQuestion.first(carAfter)?.let(GapQuestion::of)
         return when {
-            gap != null -> FollowUp(GapQuestion.of(gap).replaceFirstChar(Char::uppercaseChar), ConfirmNext.GapQuestion)
-            GapQuestion.inSetup(carBefore) -> FollowUp(say(SaveLine.CloseOut, "", opened = false), ConfirmNext.CloseOut)
+            question != null -> FollowUp(question.replaceFirstChar(Char::uppercaseChar), ConfirmNext.GapQuestion)
+            GapQuestion.inSetup(carBefore) && GapQuestion.readFirst(carAfter).isEmpty() -> FollowUp(say(SaveLine.CloseOut, "", opened = false), ConfirmNext.CloseOut)
             else -> FollowUp(null, ConfirmNext.Wait)
         }
     }
