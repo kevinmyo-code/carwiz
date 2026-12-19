@@ -62,6 +62,7 @@ struct DueService: Identifiable {
         case overdue
         case dueSoon
         case notDue
+        case milesNotKnown
     }
 
     let item: String
@@ -151,10 +152,13 @@ extension DueService {
         if state is DueSoonStateView {
             return .dueSoon
         }
-        guard state is NotDueStateView else {
+        if state is NotDueStateView {
+            return .notDue
+        }
+        guard state is MilesNotKnownStateView else {
             preconditionFailure("no case for \(state)")
         }
-        return .notDue
+        return .milesNotKnown
     }
 }
 

@@ -70,6 +70,8 @@ object DueSoonStateView : DueStateView()
 
 object NotDueStateView : DueStateView()
 
+object MilesNotKnownStateView : DueStateView()
+
 internal fun historyView(car: SavedCar): List<CodeSightingView> = car.scanHistory()?.codes.orEmpty().map {
     CodeSightingView(it.code.value, meaningOf(it.code), epochSeconds(it.lastSeen))
 }
@@ -94,6 +96,7 @@ private fun dueView(due: ServiceDue, units: Units): ServiceDueView? = when (due)
     is ServiceDue.Overdue -> dueView(due.item, OverdueStateView, due.milesOver, due.daysOver, units)
     is ServiceDue.DueSoon -> dueView(due.item, DueSoonStateView, due.milesLeft, due.daysLeft, units)
     is ServiceDue.NotDue -> dueView(due.item, NotDueStateView, due.milesLeft, due.daysLeft, units)
+    is ServiceDue.MilesNotKnown -> dueView(due.item, MilesNotKnownStateView, null, null, units)
     is ServiceDue.NoHistory -> null
 }
 

@@ -5,6 +5,7 @@ enum MaintenanceWords {
     static let logbookEmpty = "No entries yet. Add one here, or tell Otto on a call when a service is done."
     static let odometerUnknown = "Not known yet. Otto reads it at the next scan, or tell Otto on a call."
     static let noRecord = "No record yet"
+    static let milesNotKnown = "Not known yet. Needs the service mileage and the odometer."
     static let addEntry = "Add a logbook entry"
 
     static func word(_ summary: Maintenance.Summary) -> String {

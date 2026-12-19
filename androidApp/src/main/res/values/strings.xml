@@ -159,6 +159,7 @@
     <string name="service_due_and">%1$s and %2$s</string>
     <string name="service_chip_due">Due</string>
     <string name="service_chip_overdue">Overdue</string>
+    <string name="service_miles_not_known">Not known yet. Needs the service mileage and the odometer.</string>
     <plurals name="service_days">
         <item quantity="one">%1$d day</item>
         <item quantity="other">%1$d days</item>

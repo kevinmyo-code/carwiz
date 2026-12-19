@@ -75,7 +75,7 @@ struct DueRow: View {
                 Chip(text: "Overdue", tone: .overdue)
             case .dueSoon?:
                 Chip(text: "Due", tone: .alert)
-            case .notDue?, nil:
+            case .notDue?, .milesNotKnown?, nil:
                 EmptyView()
             }
         }
@@ -85,7 +85,7 @@ struct DueRow: View {
         switch state {
         case .overdue?, .dueSoon?:
             OttoColors.fault
-        case .notDue?, nil:
+        case .notDue?, .milesNotKnown?, nil:
             OttoColors.muted
         }
     }
@@ -193,6 +193,8 @@ enum CarLogWords {
             return "Overdue by about \(parts.joined(separator: " and "))"
         case .dueSoon, .notDue:
             return "Due in about \(parts.joined(separator: " or "))"
+        case .milesNotKnown:
+            return MaintenanceWords.milesNotKnown
         }
     }
 

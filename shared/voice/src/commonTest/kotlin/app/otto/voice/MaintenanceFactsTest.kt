@@ -117,8 +117,18 @@ class MaintenanceFactsTest {
     }
 
     @Test
+    fun anItemDueByMilesAloneIsSaidWithItsMilesAlone() {
+        val facts = facts(gtiWithACatalystCode.setup.copy(due = listOf(ServiceDue.DueSoon(ServiceItem.OilChange, Miles(400), daysLeft = null))))
+        assertTrue("- Service due: oil change, due in about 400 miles." in facts, facts)
+    }
+
+    @Test
     fun aCarWithNothingDueGetsTheSameFactsAsBeforeServiceDue() {
-        val nothingDue = listOf(ServiceDue.NotDue(ServiceItem.OilChange, Miles(3_000), daysLeft = 90), ServiceDue.NoHistory(ServiceItem.BrakePads))
+        val nothingDue = listOf(
+            ServiceDue.NotDue(ServiceItem.OilChange, Miles(3_000), daysLeft = 90),
+            ServiceDue.MilesNotKnown(ServiceItem.TireRotation),
+            ServiceDue.NoHistory(ServiceItem.BrakePads),
+        )
         val setup = gtiWithACatalystCode.setup.copy(log = listOf(oil))
         assertEquals(facts(setup), facts(setup.copy(due = nothingDue)))
     }

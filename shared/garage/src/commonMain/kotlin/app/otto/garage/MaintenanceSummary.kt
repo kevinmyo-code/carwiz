@@ -20,12 +20,13 @@ private fun rank(due: ServiceDue): Int = when (due) {
     is ServiceDue.Overdue -> 0
     is ServiceDue.DueSoon -> 1
     is ServiceDue.NotDue -> 2
-    is ServiceDue.NoHistory -> 3
+    is ServiceDue.MilesNotKnown -> 3
+    is ServiceDue.NoHistory -> 4
 }
 
 private fun daysToGo(due: ServiceDue): Int = when (due) {
     is ServiceDue.Overdue -> -(due.daysOver ?: 0)
-    is ServiceDue.DueSoon -> due.daysLeft
-    is ServiceDue.NotDue -> due.daysLeft
-    is ServiceDue.NoHistory -> Int.MAX_VALUE
+    is ServiceDue.DueSoon -> due.daysLeft ?: Int.MAX_VALUE
+    is ServiceDue.NotDue -> due.daysLeft ?: Int.MAX_VALUE
+    is ServiceDue.MilesNotKnown, is ServiceDue.NoHistory -> Int.MAX_VALUE
 }
