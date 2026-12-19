@@ -66,6 +66,7 @@ kotlin {
         commonTest {
             kotlin.srcDir(embedFixtures)
             dependencies {
+                implementation(project(":shared:voicetest"))
                 implementation(libs.kotlin.test)
                 implementation(libs.kotlinx.coroutines.test)
             }

@@ -17,7 +17,10 @@ import app.otto.R
 import app.otto.theme.OttoSpace
 import app.otto.theme.OttoTheme
 import app.otto.voice.CallCard
+import app.otto.voice.FrameValue
 import app.otto.voice.GaugeReading
+import app.otto.voice.StoredFrame
+import app.otto.voice.readAmount
 
 private val codeGlyph = 28.dp
 
@@ -27,6 +30,7 @@ fun CallCardView(card: CallCard, modifier: Modifier = Modifier) {
         is CallCard.TroubleCode -> TroubleCodeCard(card, modifier)
         is CallCard.Gauge -> GaugeCard(card, modifier)
         is CallCard.ServiceHistory -> ServiceHistoryCard(card, modifier)
+        is CallCard.FreezeFrame -> FreezeFrameCard(card.frame, modifier)
     }
 }
 
@@ -75,6 +79,28 @@ private fun ServiceHistoryCard(card: CallCard.ServiceHistory, modifier: Modifier
         if (card.entries.isEmpty()) BlockLine(stringResource(R.string.card_service_empty))
         Column {
             Ruled(card.entries) { entry -> LogRow(doneText(entry.done), stringResource(itemName(entry.item)), entry.mileage, card.units) }
+        }
+    }
+}
+
+@Composable
+private fun FreezeFrameCard(frame: StoredFrame.Frame, modifier: Modifier) {
+    CardFrame(stringResource(R.string.card_frame_label), stringResource(R.string.card_from_the_car), modifier) {
+        Text(frame.code, style = OttoTheme.type.code, color = OttoTheme.colors.ink)
+        frame.meaning?.let { Text(it, style = OttoTheme.type.heading, color = OttoTheme.colors.ink) }
+        Column {
+            Ruled(frame.values) { value -> FrameRow(value) }
+        }
+    }
+}
+
+@Composable
+private fun FrameRow(value: FrameValue) {
+    BlockRow(horizontalArrangement = Arrangement.SpaceBetween) {
+        Text(value.name.replaceFirstChar { it.titlecase() }, style = OttoTheme.type.body, color = OttoTheme.colors.ink, modifier = Modifier.weight(1f))
+        when (val amount = value.readAmount) {
+            null -> Text(stringResource(R.string.card_not_read), style = OttoTheme.type.label, color = OttoTheme.colors.muted)
+            else -> Text(amount, style = OttoTheme.type.code, color = OttoTheme.colors.ink)
         }
     }
 }

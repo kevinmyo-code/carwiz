@@ -21,12 +21,16 @@ class CallCards {
     }
 
     fun userSaid(words: String, on: CarOnCall, units: Units) {
+        FreezeFrameTalk.asked(words, on.car)?.let { showFrame(it, on.owner) }
         if (!ServiceHistoryAsk.asked(words)) return
         val log = on.car.ownSetup?.log ?: return
         held.update { it.ownedBy(on.owner).showing(CallCard.ServiceHistory(log, units)) }
     }
 
-    fun ottoSaid(words: String, from: Int, on: CarOnCall) = settle { deck -> codes.said(deck, words, from, on) }
+    fun ottoSaid(words: String, from: Int, on: CarOnCall) {
+        settle { deck -> codes.said(deck, words, from, on) }
+        FreezeFrameTalk.told(words, on.car)?.let { showFrame(it, on.owner) }
+    }
 
     fun heard(chars: Int) = settle { deck -> codes.heard(deck, chars) }
 
@@ -45,6 +49,8 @@ class CallCards {
         if (call.name in READS_LIVE) showGauge(live, words)
     }
 
+    fun toolShowed(card: CallCard, owner: CardOwner) = held.update { it.ownedBy(owner).showing(card) }
+
     fun answeredFromLive(live: LiveWindow, words: String) {
         if (!gaugeThisTurn && live.state is LiveState.Sampling) showGauge(live, words)
     }
@@ -53,6 +59,11 @@ class CallCards {
         val series = GaugeLook.named(live, words) ?: return
         gaugeThisTurn = true
         held.update { it.showing(CallCard.Gauge(series.name, GaugeLook.of(live, series.name))) }
+    }
+
+    private fun showFrame(saved: StoredFrame.Frame, owner: CardOwner) = held.update { deck ->
+        val owned = deck.ownedBy(owner)
+        owned.showing(owned.cards.firstOrNull { it is CallCard.FreezeFrame } ?: CallCard.FreezeFrame(saved))
     }
 
     suspend fun keepFresh(live: () -> LiveWindow, owner: () -> CardOwner) {

@@ -6,6 +6,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import app.otto.garage.AdapterLamp
 import app.otto.garage.LinkState
 import app.otto.model.Units
 import app.otto.theme.OttoTheme
@@ -76,6 +77,8 @@ class HomeShownTest {
         callLive = callLive,
         look = HomeLook(dark = false, onToggleDark = {}),
         picks = CarPicks(onPick = {}, onAnotherCar = {}, onGarage = {}),
+        adapter = AdapterLamp.NoAdapter,
+        onAdapter = {},
         onCall = {},
         onSettings = {},
         onOpenCar = {},

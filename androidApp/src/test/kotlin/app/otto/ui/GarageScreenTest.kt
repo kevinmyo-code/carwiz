@@ -65,6 +65,7 @@ class GarageScreenTest {
     private var shared = 0
     private var pickedAnother = 0
     private var disconnected = 0
+    private var adapterOpened = 0
 
     private fun show(link: LinkState = LinkState.Idle, notificationsOff: Boolean = false, held: NearbyAdapter? = link.heldAdapter, garage: Garage = this.garage, callLive: Boolean = false) = compose.setContent {
         OttoTheme {
@@ -83,6 +84,7 @@ class GarageScreenTest {
                 onAdd = {},
                 onShareLog = { shared++ },
                 onDisconnect = { disconnected++ },
+                onOpenAdapter = { adapterOpened++ },
                 onBack = {},
                 notificationsOff = notificationsOff,
             )
@@ -229,6 +231,13 @@ class GarageScreenTest {
         showLink(LinkState.Reconnecting(obdLink, attempt = 1))
         compose.onNodeWithText("Disconnect").performClick()
         assertEquals(1, disconnected)
+    }
+
+    @Test
+    fun theAdapterBlockOpensTheAdapterScreen() {
+        showLink(LinkState.Connected(obdLink))
+        compose.onNodeWithText("Change adapter").performClick()
+        assertEquals(1, adapterOpened)
     }
 
     @Test
