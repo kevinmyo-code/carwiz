@@ -80,6 +80,8 @@
     <string name="logbook_mileage_wrong">Type the mileage as a whole number.</string>
     <string name="logbook_save">Save to logbook</string>
     <string name="logbook_saved">Saved to the logbook</string>
+    <string name="entry_saved">Entry saved</string>
+    <string name="entry_deleted">Entry deleted</string>
     <string name="codes_cleared">Codes cleared</string>
     <string name="codes_came_back">Codes cleared, some came back</string>
     <string name="clear_unconfirmed">Codes clear sent, not confirmed</string>

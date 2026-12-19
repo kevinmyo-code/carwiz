@@ -120,9 +120,37 @@ class GarageViewModelTest {
         viewModel.logService(gti, belt)
         runCurrent()
         assertEquals(listOf(belt), saved.garage.value?.car(gti)?.maintenance?.entries)
-        val shown = assertNotNull(viewModel.entryLogged.value)
-        viewModel.entryLoggedShown(shown)
-        assertNull(viewModel.entryLogged.value)
+        val shown = assertNotNull(viewModel.logbookNotice.value)
+        assertEquals(LogbookChange.Logged, shown.change)
+        viewModel.logbookNoticeGone(shown)
+        assertNull(viewModel.logbookNotice.value)
+    }
+
+    @Test
+    fun anEditedEntryReplacesItsOldSelfInPlaceThenSaysEntrySaved() = runTest(main) {
+        val viewModel = viewModelWithTheGti()
+        val oil = ServiceEntry(checkNotNull(ServiceWork.Described.of("Oil change")), DoneWhen.On(LocalDate(2026, 9, 1)), null, EntrySource.App)
+        val belt = ServiceEntry(checkNotNull(ServiceWork.Described.of("New belt")), DoneWhen.On(LocalDate(2026, 11, 2)), null, EntrySource.App)
+        val beltAndHoses = belt.copy(work = checkNotNull(ServiceWork.Described.of("New belt and hoses")), mileage = Miles(63_000))
+        viewModel.logService(gti, oil)
+        viewModel.logService(gti, belt)
+        viewModel.editService(gti, at = 1, beltAndHoses)
+        runCurrent()
+        assertEquals(listOf(oil, beltAndHoses), saved.garage.value?.car(gti)?.maintenance?.entries)
+        assertEquals(LogbookChange.Edited, viewModel.logbookNotice.value?.change)
+    }
+
+    @Test
+    fun aDeletedEntryLeavesTheLogThenSaysEntryDeleted() = runTest(main) {
+        val viewModel = viewModelWithTheGti()
+        val oil = ServiceEntry(checkNotNull(ServiceWork.Described.of("Oil change")), DoneWhen.On(LocalDate(2026, 9, 1)), null, EntrySource.App)
+        val belt = ServiceEntry(checkNotNull(ServiceWork.Described.of("New belt")), DoneWhen.On(LocalDate(2026, 11, 2)), null, EntrySource.App)
+        viewModel.logService(gti, oil)
+        viewModel.logService(gti, belt)
+        viewModel.deleteService(gti, at = 0)
+        runCurrent()
+        assertEquals(listOf(belt), saved.garage.value?.car(gti)?.maintenance?.entries)
+        assertEquals(LogbookChange.Deleted, viewModel.logbookNotice.value?.change)
     }
 
     @Test
