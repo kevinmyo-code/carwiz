@@ -317,6 +317,7 @@
   "MemoryFile": "Reads, writes and deletes the file that holds Otto's memory.",
   "Microphone": "A flow of mic audio windows.",
   "NameBook": "Reads and saves the name the user asked Otto to use.",
+  "AlertLedger": "Counts one spoken driving alert against the daily alert cap.",
   "PastCallsFile": "Reads and writes the saved call history.",
   "PortLocations": "Looks up where a car's OBD port is.",
   "SileroModel": "Runs the Silero voice activity model on one window.",
