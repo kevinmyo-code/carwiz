@@ -57,6 +57,7 @@ data class CarSetup(
     val due: List<ServiceDue> = emptyList(),
     val readFirst: List<CriticalDetail> = emptyList(),
     val intervals: Map<ServiceItem, ServiceInterval> = ServiceItem.entries.associateWith(ServiceIntervals::of),
+    val openDiagnoses: List<CallDiagnosis> = emptyList(),
 ) {
     val exact: ExactCar get() = ExactCar.of(details, candidates, decodeWarnings)
 }

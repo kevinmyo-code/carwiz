@@ -213,6 +213,7 @@ internal object BriefSections {
         BriefSection("maintenance", { true }) { MaintenanceFacts.guide(detailsMissing(it.car)) },
         BriefSection("logbook-changes", { MaintenanceFacts.changeable(it.car) }) { MaintenanceFacts.CHANGING },
         BriefSection("service-intervals", { MaintenanceFacts.intervalsSettable(it.car) }) { MaintenanceFacts.INTERVALS },
+        BriefSection("fix-links", { MaintenanceFacts.fixLinkable(it.car) }) { MaintenanceFacts.FIX_LINKS },
         BriefSection.always("consult", CONSULT),
         BriefSection.always("feedback", FEEDBACK),
         BriefSection.always("clear-codes", CLEAR_CODES),

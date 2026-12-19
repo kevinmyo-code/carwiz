@@ -8,6 +8,7 @@ import app.otto.garage.decodePending
 import app.otto.garage.lastClear
 import app.otto.garage.newestFrame
 import app.otto.garage.notKnownDetails
+import app.otto.garage.openDiagnoses
 import app.otto.garage.readFirst
 import app.otto.garage.scanHistory
 import app.otto.garage.serviceDue
@@ -21,6 +22,7 @@ import app.otto.obd.CodeMeaning
 import app.otto.obd.CodeMeanings
 import app.otto.obd.DtcCode
 import app.otto.obd.Reading
+import app.otto.voice.CallDiagnosis
 import app.otto.voice.CarCode
 import app.otto.voice.CarSetup
 import app.otto.voice.CarSnapshot
@@ -47,6 +49,7 @@ fun carSnapshot(garage: Garage?, now: Instant, units: Units): CarSnapshot {
         due = car.serviceDue(now),
         readFirst = readFirst,
         intervals = ServiceItem.entries.associateWith(car.maintenance::interval),
+        openDiagnoses = car.openDiagnoses.map { diagnosis -> CallDiagnosis(diagnosis.codes.map { it.value }.sorted(), diagnosis.kinds.take(CallDiagnosis.MOST_KINDS)) },
     )
     val history = car.scanHistory() ?: return CarSnapshot.NotScanned(car.name, setup, car.id, car.spokenName)
     val latest = car.scans.last()

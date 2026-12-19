@@ -25,6 +25,7 @@ class ToolRouteTest {
         "use_garage_car" to ToolRoute.Switch(CarSwitch.GarageCar),
         "clear_codes" to ToolRoute.ClearCodes,
         "set_service_interval" to ToolRoute.SetServiceInterval,
+        "link_fix" to ToolRoute.Task(CarTask.LinkFix),
     )
 
     private fun call(name: String) = ModelEvent.ToolCall(name, emptyMap())
