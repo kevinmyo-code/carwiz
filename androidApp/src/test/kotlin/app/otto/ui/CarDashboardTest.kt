@@ -1,5 +1,6 @@
 package app.otto.ui
 
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasSetTextAction
@@ -21,6 +22,7 @@ import app.otto.model.Miles
 import app.otto.model.OdometerReading
 import app.otto.model.OdometerReadings
 import app.otto.model.OdometerSource
+import app.otto.model.ServiceWork
 import app.otto.model.Units
 import app.otto.obd.CodeMeaning
 import app.otto.obd.CodeMeanings
@@ -55,6 +57,7 @@ class CarDashboardTest {
                 onBack = {},
                 onSwitch = { taps += "switch" },
                 onRename = { taps += "rename $it" },
+                onLog = { taps += "log ${(it.work as ServiceWork.Described).text} at ${it.mileage?.value}" },
                 onCall = { taps += "call" },
                 onLiveData = { taps += "live" },
                 onOpenCode = { taps += "open ${it.value}" },
@@ -180,6 +183,19 @@ class CarDashboardTest {
         compose.onNode(hasSetTextAction() and hasText("Name")).performTextReplacement("Daily ")
         compose.onNodeWithText("Save").performClick()
         assertEquals(listOf("rename Daily"), taps)
+    }
+
+    @Test
+    fun aLogbookEntryIsAddedByHandFromTheMaintenanceBlock() {
+        show(car("Corolla", reads()))
+        find("Add a logbook entry")
+        compose.onNodeWithText("Add a logbook entry").performClick()
+        compose.onNodeWithText("New entry").assertExists()
+        compose.onNodeWithText("Save to logbook").assertIsNotEnabled()
+        compose.onNode(hasSetTextAction() and hasText("What was done")).performTextReplacement(" Replaced the serpentine belt ")
+        compose.onNode(hasSetTextAction() and hasText("Mileage")).performTextReplacement("63,000")
+        compose.onNodeWithText("Save to logbook").performClick()
+        assertEquals(listOf("log Replaced the serpentine belt at 63000"), taps)
     }
 
     @Test

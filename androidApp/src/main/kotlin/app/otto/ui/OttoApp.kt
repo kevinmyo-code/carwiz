@@ -85,6 +85,7 @@ fun OttoApp(
     val garageProblems by viewModel.garageProblems.collectAsStateWithLifecycle()
     val memoryNotForgotten by viewModel.memoryNotForgotten.collectAsStateWithLifecycle()
     val carAdded by viewModel.carAdded.collectAsStateWithLifecycle()
+    val entryLogged by viewModel.entryLogged.collectAsStateWithLifecycle()
     val photos by viewModel.photos.collectAsStateWithLifecycle()
     val photoNotice by viewModel.photoNotice.collectAsStateWithLifecycle()
     val refused by backgroundRefused.collectAsStateWithLifecycle()
@@ -227,6 +228,7 @@ fun OttoApp(
                         onBack = { route = Route.Home },
                         onSwitch = { route = Route.Garage },
                         onRename = { viewModel.rename(car.id, it) },
+                        onLog = { viewModel.logService(car.id, it) },
                         onCall = {
                             if (callLive) {
                                 calls.showLiveCall()
@@ -265,6 +267,7 @@ fun OttoApp(
             }
             toast?.let { Toast(stringResource(it.notice.text), key = it.id, shownFor = it.notice.shownFor, onGone = { history.toastGone(it) }, Modifier.align(Alignment.BottomCenter)) }
             carAdded?.let { Toast(stringResource(R.string.car_added), key = it, shownFor = TOAST_SHOWN_FOR, onGone = { viewModel.carAddedShown(it) }, Modifier.align(Alignment.BottomCenter)) }
+            entryLogged?.let { Toast(stringResource(R.string.logbook_saved), key = it, shownFor = TOAST_SHOWN_FOR, onGone = { viewModel.entryLoggedShown(it) }, Modifier.align(Alignment.BottomCenter)) }
             photoNotice?.let { Toast(stringResource(it.trouble.text), key = it, shownFor = FAILURE_SHOWN_FOR, onGone = { viewModel.photoNoticeGone(it) }, Modifier.align(Alignment.BottomCenter)) }
             memoryNotForgotten?.let { Toast(stringResource(R.string.car_notes_not_cleared), key = it, shownFor = FAILURE_SHOWN_FOR, onGone = { viewModel.memoryNoticeGone(it) }, Modifier.align(Alignment.BottomCenter)) }
         }

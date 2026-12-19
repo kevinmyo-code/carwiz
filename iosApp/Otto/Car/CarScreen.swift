@@ -5,7 +5,10 @@ struct CarScreen: View {
     let scan: GarageShown.Scan
     let scanActions: ScanActions
     let callLive: Bool
+    let distanceSymbol: String
+    let wrongLogbookFields: (LogbookEntry) -> Set<String>
     let onRename: (String) -> Void
+    let onLog: (LogbookEntry) -> Void
     let onPhoto: (PhotoPick) -> Void
     let onRemovePhoto: () -> Void
     let onCall: () -> Void
@@ -14,6 +17,7 @@ struct CarScreen: View {
     let onOpenCode: (CarCodes.Row) -> Void
     let onBack: () -> Void
     @State private var renaming = false
+    @State private var logging = false
 
     var body: some View {
         ZStack(alignment: .bottom) {
@@ -34,7 +38,7 @@ struct CarScreen: View {
                         if !car.history.isEmpty {
                             HistorySection(history: car.history)
                         }
-                        MaintenanceSection(log: car.maintenance, due: car.due)
+                        MaintenanceSection(log: car.maintenance, due: car.due, onAdd: { logging = true })
                         LiveDataEntry(onOpen: onLiveData)
                         if let scan = car.lastScan {
                             ReadingsSection(scan: scan)
@@ -56,6 +60,17 @@ struct CarScreen: View {
                         onRename(name)
                     },
                     onDismiss: { renaming = false }
+                )
+            }
+            if logging {
+                LogbookEntrySheet(
+                    distanceSymbol: distanceSymbol,
+                    wrongFields: wrongLogbookFields,
+                    onSave: { entry in
+                        logging = false
+                        onLog(entry)
+                    },
+                    onDismiss: { logging = false }
                 )
             }
         }

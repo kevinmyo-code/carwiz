@@ -5,6 +5,7 @@ import app.otto.model.EntrySource
 import app.otto.model.Miles
 import app.otto.model.ServiceEntry
 import app.otto.model.ServiceItem
+import app.otto.model.ServiceWork
 import kotlin.time.Instant
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
@@ -36,7 +37,8 @@ internal data class MaintenanceRecord(
 
 @Serializable
 internal data class ServiceEntryRecord(
-    val item: String,
+    val item: String? = null,
+    val description: String? = null,
     val source: String,
     val doneOn: JsonPrimitive? = null,
     val monthsAgo: Int? = null,
@@ -50,7 +52,13 @@ internal data class ServiceEntryRecord(
             else -> return null
         }
         val from = EntrySource.entries.firstOrNull { it.name == source } ?: return null
-        return ServiceEntry(itemNamed(item) ?: return null, done, miles?.let(::Miles), from)
+        return ServiceEntry(work() ?: return null, done, miles?.let(::Miles), from)
+    }
+
+    private fun work(): ServiceWork? = when {
+        item != null && description == null -> itemNamed(item)?.let(ServiceWork::Listed)
+        item == null && description != null -> ServiceWork.Described.of(description)
+        else -> null
     }
 
     companion object {
@@ -58,7 +66,8 @@ internal data class ServiceEntryRecord(
             val on = entry.done as? DoneWhen.On
             val about = entry.done as? DoneWhen.About
             return ServiceEntryRecord(
-                item = entry.item.name,
+                item = (entry.work as? ServiceWork.Listed)?.item?.name,
+                description = (entry.work as? ServiceWork.Described)?.text,
                 source = entry.source.name,
                 doneOn = on?.let { JsonPrimitive(it.day.toString()) },
                 monthsAgo = about?.monthsAgo,

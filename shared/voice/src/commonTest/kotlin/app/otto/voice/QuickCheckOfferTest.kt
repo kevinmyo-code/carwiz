@@ -5,6 +5,7 @@ import app.otto.model.DoneWhen
 import app.otto.model.EntrySource
 import app.otto.model.ServiceEntry
 import app.otto.model.ServiceItem
+import app.otto.model.ServiceWork
 import app.otto.model.Units
 import kotlin.random.Random
 import kotlin.test.Test
@@ -17,7 +18,7 @@ import kotlinx.datetime.TimeZone
 
 class QuickCheckOfferTest {
     private val now = Instant.parse("2026-12-13T09:00:00Z")
-    private val oil = ServiceEntry(ServiceItem.OilChange, DoneWhen.About(2, now), null, EntrySource.Call)
+    private val oil = ServiceEntry(ServiceWork.Listed(ServiceItem.OilChange), DoneWhen.About(2, now), null, EntrySource.Call)
     private val reply = listOf(ModelEvent.Text("Sure."))
     private val logOil = ModelEvent.ToolCall("log_service", mapOf("item" to "oil_change", "months_ago" to "2"))
     private val offerLine = "- Maintenance quick check still to ask:"
@@ -43,8 +44,8 @@ class QuickCheckOfferTest {
         }
 
         override suspend fun run(call: ModelEvent.ToolCall, issues: KnownIssues): ToolAnswer {
-            setup = setup.copy(log = setup.log + oil, quickCheck = setup.quickCheck - oil.item)
-            return ToolAnswer.Saved("Saved to the maintenance log: oil change about 2 months ago.", CleanSave.ServiceLogged(oil.item, oil.done, null))
+            setup = setup.copy(log = setup.log + oil, quickCheck = setup.quickCheck - ServiceItem.OilChange)
+            return ToolAnswer.Saved("Saved to the maintenance log: oil change about 2 months ago.", CleanSave.ServiceLogged(ServiceWork.Listed(ServiceItem.OilChange), oil.done, null))
         }
     }
 

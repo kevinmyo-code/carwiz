@@ -8,6 +8,7 @@ import app.otto.model.DistanceUnit
 import app.otto.model.DoneWhen
 import app.otto.model.Engine
 import app.otto.model.ServiceItem
+import app.otto.model.ServiceWork
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -37,8 +38,14 @@ class SaveConfirmationsTest {
         assertEquals("Got it, saved your year, 2019, and engine, 2.0 litre.", said(details(yearAndEngine)))
         assertEquals("Got it, 48,200 miles.", said(details(odometer = miles)))
         assertEquals("No problem, we'll skip the engine.", said(details(skipped = setOf(CriticalDetail.Engine))))
-        assertEquals("Logged your oil change, about 3 months ago, at 45,000 miles.", said(CleanSave.ServiceLogged(ServiceItem.OilChange, DoneWhen.About(3, now), SaidDistance(45_000, DistanceUnit.Miles))))
+        assertEquals("Logged your oil change, about 3 months ago, at 45,000 miles.", said(CleanSave.ServiceLogged(ServiceWork.Listed(ServiceItem.OilChange), DoneWhen.About(3, now), SaidDistance(45_000, DistanceUnit.Miles))))
         assertEquals("No problem, I'll skip the oil change.", said(CleanSave.ServiceSkipped(ServiceItem.OilChange)))
+    }
+
+    @Test
+    fun otherWorkIsConfirmedInTheUsersOwnWords() {
+        val belt = checkNotNull(ServiceWork.Described.of("Replaced the serpentine belt"))
+        assertEquals("Logged it: Replaced the serpentine belt, on November 2, 2026.", said(CleanSave.ServiceLogged(belt, DoneWhen.On(LocalDate.parse("2026-11-02")), null)))
     }
 
     @Test
@@ -46,7 +53,7 @@ class SaveConfirmationsTest {
         assertEquals("Got it, 77,600 kilometres.", said(details(odometer = SaidDistance(77_600, DistanceUnit.Kilometres))))
         assertEquals(
             "Logged your brake pad replacement, on September 1, 2026.",
-            said(CleanSave.ServiceLogged(ServiceItem.BrakePads, DoneWhen.On(LocalDate.parse("2026-09-01")), null)),
+            said(CleanSave.ServiceLogged(ServiceWork.Listed(ServiceItem.BrakePads), DoneWhen.On(LocalDate.parse("2026-09-01")), null)),
         )
     }
 

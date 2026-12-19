@@ -159,6 +159,7 @@ class ThemedScreensTest {
         onBack = {},
         onSwitch = {},
         onRename = {},
+        onLog = {},
         onCall = {},
         onLiveData = {},
         onOpenCode = {},

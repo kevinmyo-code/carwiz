@@ -1,6 +1,9 @@
 package app.otto.gates
 
-import app.otto.gemini.GeminiLanguageModel
+import app.otto.bedrock.BedrockKey
+import app.otto.bedrock.BedrockKeys
+import app.otto.bedrock.BedrockLanguageModel
+import app.otto.bedrock.EventFrames
 import app.otto.model.Units
 import app.otto.model.UserName
 import app.otto.voice.AdapterAfterGuest
@@ -28,16 +31,15 @@ import app.otto.voice.SetupRetry
 import app.otto.voice.SetupTrigger
 import app.otto.voice.ToolAnswer
 import app.otto.voice.TurnTimer
+import app.otto.voice.VoiceLog
 import kotlin.random.Random
 import kotlin.time.TimeSource
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.addJsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
-import kotlinx.serialization.json.putJsonArray
 import kotlinx.serialization.json.putJsonObject
 
 object GateBody {
@@ -50,12 +52,12 @@ object GateBody {
 
     fun asked(case: GateCase): Asked = runBlocking {
         val rounds = case.history.flatMap { it.rounds } + case.turn + GateRound.Said(CLOSING_WORDS)
-        val stream = ScriptedGeminiStream(rounds.map(::reply))
+        val stream = ScriptedConverseStream(rounds.map(::reply))
         val answers = ArrayDeque(rounds.filterIsInstance<GateRound.Called>().flatMap { it.calls }.filter { it.response != null })
         val setup = case.carryOn?.let { ScriptedAdapterSetup(listOf(SetupResult.Stopped(it.stoppedOn), it.then)) }
         val retry = setup?.let(::SetupRetry)
         val car = ReplayedCar(case.car, answers, retry, case.guestRead)
-        val model = SeenRequests(GeminiLanguageModel(stream))
+        val model = SeenRequests(BedrockLanguageModel(stream, NO_KEY, TimeSource.Monotonic, VoiceLog {}))
         val answerer = ModelAndTools(
             model,
             CallCarTools(car, car, { GateCar.zone }, start = case.start),
@@ -89,29 +91,32 @@ object GateBody {
         override fun stream(request: ModelRequest): Flow<ModelEvent> = model.stream(request).also { last = request }
     }
 
-    private fun reply(round: GateRound): JsonObject = buildJsonObject {
-        putJsonArray("candidates") {
-            addJsonObject {
-                putJsonObject("content") {
-                    put("role", "model")
-                    putJsonArray("parts") { parts(round).forEach { add(it) } }
-                }
-                put("finishReason", "STOP")
-            }
-        }
+    private val NO_KEY = BedrockKeys { BedrockKey(key = "", region = "us-east-2") }
+
+    private fun reply(round: GateRound): ByteArray = when (round) {
+        is GateRound.Said -> event("contentBlockDelta", block(0, "delta", buildJsonObject { put("text", round.text) })) + stop("end_turn")
+        is GateRound.Called -> round.calls.withIndex().fold(ByteArray(0)) { frames, (index, call) -> frames + called(index, call) } + stop("tool_use")
     }
 
-    private fun parts(round: GateRound): List<JsonObject> = when (round) {
-        is GateRound.Said -> listOf(buildJsonObject { put("text", round.text) })
-        is GateRound.Called -> round.calls.map { call ->
-            buildJsonObject {
-                putJsonObject("functionCall") {
-                    put("name", call.tool)
-                    put("args", call.args)
-                }
+    private fun called(index: Int, call: GateCall): ByteArray {
+        val start = buildJsonObject {
+            putJsonObject("toolUse") {
+                put("toolUseId", "tooluse_$index")
+                put("name", call.tool)
             }
         }
+        val input = buildJsonObject { putJsonObject("toolUse") { put("input", call.args.toString()) } }
+        return event("contentBlockStart", block(index, "start", start)) + event("contentBlockDelta", block(index, "delta", input))
     }
+
+    private fun block(index: Int, field: String, content: JsonObject): JsonObject = buildJsonObject {
+        put("contentBlockIndex", index)
+        put(field, content)
+    }
+
+    private fun stop(reason: String): ByteArray = event("messageStop", buildJsonObject { put("stopReason", reason) })
+
+    private fun event(type: String, payload: JsonObject): ByteArray = EventFrames.event(type, payload.toString())
 
     private class ReplayedCar(
         private val car: GateCar,
