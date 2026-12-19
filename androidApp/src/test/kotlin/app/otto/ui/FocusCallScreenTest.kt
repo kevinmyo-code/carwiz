@@ -10,6 +10,12 @@ import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import app.otto.model.DoneWhen
+import app.otto.model.EntrySource
+import app.otto.model.Miles
+import app.otto.model.ServiceEntry
+import app.otto.model.ServiceItem
+import app.otto.model.Units
 import app.otto.theme.OttoTheme
 import app.otto.voice.AudioMode
 import app.otto.voice.CallCard
@@ -18,6 +24,7 @@ import app.otto.voice.GaugeReading
 import app.otto.voice.TranscriptLine
 import app.otto.voice.TranscriptLine.Who
 import kotlin.test.Test
+import kotlinx.datetime.LocalDate
 
 class FocusCallScreenTest : CallScreenRig() {
     private val catalyst = CallCard.TroubleCode("P0420", "Catalyst efficiency below threshold, bank 1")
@@ -42,6 +49,23 @@ class FocusCallScreenTest : CallScreenRig() {
         compose.onNodeWithText("Catalyst efficiency below threshold, bank 1").assertExists()
         compose.onNodeWithText("Severity").assertDoesNotExist()
         compose.onNodeWithText("Keep driving").assertDoesNotExist()
+    }
+
+    @Test
+    fun aServiceHistoryCardShowsTheLogInTheUsersUnits() {
+        val oil = ServiceEntry(ServiceItem.OilChange, DoneWhen.On(LocalDate.parse("2026-11-02")), Miles(41_000), EntrySource.Call)
+        show(pickedUp.copy(deck = CardDeck.Empty.showing(CallCard.ServiceHistory(listOf(oil), Units.Metric))))
+        compose.onNodeWithText("Service history").assertExists()
+        compose.onNodeWithText("From your log").assertExists()
+        compose.onNodeWithText("Oil change").assertExists()
+        compose.onNodeWithText("65,983 km").assertExists()
+        compose.onNodeWithContentDescription("Service history").assertIsSelected()
+    }
+
+    @Test
+    fun aServiceHistoryWithNothingLoggedSaysSo() {
+        show(pickedUp.copy(deck = CardDeck.Empty.showing(CallCard.ServiceHistory(emptyList(), Units.UsCustomary))))
+        compose.onNodeWithText("Nothing logged yet.").assertExists()
     }
 
     @Test

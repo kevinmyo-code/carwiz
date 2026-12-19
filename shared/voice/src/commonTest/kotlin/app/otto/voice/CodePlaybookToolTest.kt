@@ -3,6 +3,7 @@ package app.otto.voice
 import app.otto.model.Units
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import kotlin.time.Instant
 import kotlinx.coroutines.test.runTest
@@ -140,10 +141,31 @@ class CodePlaybookToolTest {
     }
 
     @Test
-    fun aCodeWithoutAPlaybookSendsOttoToGeneralKnowledgeAndSaysSo() = runTest {
+    fun aCodeWithoutAPlaybookNamesItsMeaningAndSendsOttoToGeneralKnowledge() = runTest {
         assertEquals(
-            "No checked playbook for P0300. Answer from general knowledge, and say it is general advice, not a checked playbook.",
-            told(PlaybookLookup.NoPlaybook("P0300")),
+            "No checked playbook for P0500, Vehicle Speed Sensor A Circuit. Answer from general knowledge, and say it is general advice, not a checked playbook.",
+            told(PlaybookLookup.NoPlaybook(CarCode("P0500", "Vehicle Speed Sensor A Circuit"))),
+        )
+    }
+
+    @Test
+    fun aMakerCodeWithoutAPlaybookAsksOttoToIdentifyItForTheMakeAsBestKnowledge() = runTest {
+        val told = told(PlaybookLookup.NoPlaybook(CarCode("P1450", "maker-specific code, in the auxiliary emission controls group", source = MeaningSource.MakerUnknown)))
+        assertTrue(told.startsWith("No checked playbook for P1450, maker-specific code, in the auxiliary emission controls group. "), told)
+        assertTrue("name the car's make and say what that code most likely means on it" in told, told)
+        assertTrue("not a checked meaning" in told, told)
+        assertTrue("a scan tool that reads maker codes, or a dealer, to confirm" in told, told)
+        assertFalse("general advice" in told, told)
+    }
+
+    @Test
+    fun aListedMakerCodeWithoutAPlaybookGivesItsTitleAsTheLikelyMeaningToConfirm() = runTest {
+        val code = CarCode("P1450", "Inability of Evaporative Emission Control System to Bleed Fuel Tank (Ford maker code, from a public list)", source = MeaningSource.MakerList)
+        assertEquals(
+            "No checked playbook for P1450, Inability of Evaporative Emission Control System to Bleed Fuel Tank (Ford maker code, from a public list). " +
+                "A meaning marked \"from a public list\" comes from a free public list of maker codes, not the maker's manual: give it as " +
+                "the likely meaning, and suggest a dealer or a scan tool that reads maker codes to confirm.",
+            told(PlaybookLookup.NoPlaybook(code)),
         )
     }
 

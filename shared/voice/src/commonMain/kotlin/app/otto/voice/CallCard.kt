@@ -1,5 +1,7 @@
 package app.otto.voice
 
+import app.otto.model.ServiceEntry
+import app.otto.model.Units
 import kotlin.math.roundToInt
 
 sealed interface CallCard {
@@ -11,6 +13,10 @@ sealed interface CallCard {
 
     data class Gauge(val name: String, val reading: GaugeReading) : CallCard {
         override val subject: String get() = name
+    }
+
+    data class ServiceHistory(val entries: List<ServiceEntry>, val units: Units) : CallCard {
+        override val subject: String get() = "service history"
     }
 }
 
