@@ -2,12 +2,13 @@ import SwiftUI
 
 struct CodesSection: View {
     let codes: CarCodes?
+    let onOpen: (CarCodes.Row) -> Void
 
     var body: some View {
         Block(head: "Codes", spacing: 0) {
             if let codes {
                 ForEach(Array(codes.rows.enumerated()), id: \.element.id) { index, row in
-                    CodeRow(row: row, ruled: index > 0)
+                    CodeRow(row: row, ruled: index > 0, onOpen: { onOpen(row) })
                 }
                 if codes.noCodes {
                     Quiet(text: "No codes.")
@@ -39,14 +40,27 @@ enum CodesWords {
         return failure.noAnswer ? "The car gave no answer for \(word) codes." : "Could not read the \(word) codes. Scan again."
     }
 
+    static func tone(_ kind: CarCodes.Kind) -> Chip.Tone {
+        kind == .pending ? .neutral : .alert
+    }
+
     static let unknownMeaning = "No generic meaning. It may be a maker-specific code."
 }
 
 private struct CodeRow: View {
     let row: CarCodes.Row
     let ruled: Bool
+    let onOpen: () -> Void
 
     var body: some View {
+        Button(action: onOpen) {
+            lines
+        }
+        .buttonStyle(.plain)
+        .accessibilityHint("Opens the freeze frame")
+    }
+
+    private var lines: some View {
         VStack(spacing: 0) {
             if ruled {
                 RowRule()
@@ -57,7 +71,7 @@ private struct CodeRow: View {
                     Spacer()
                     HStack(spacing: OttoSpace.tight) {
                         ForEach(row.kinds, id: \.self) { kind in
-                            Chip(text: CodesWords.tag(kind), tone: kind == .pending ? .neutral : .alert)
+                            Chip(text: CodesWords.tag(kind), tone: CodesWords.tone(kind))
                         }
                     }
                 }
@@ -68,6 +82,7 @@ private struct CodeRow: View {
             .padding(.vertical, OttoSpace.row)
             .accessibilityElement(children: .combine)
         }
+        .contentShape(Rectangle())
     }
 }
 
