@@ -6,15 +6,25 @@
 - Source: the English titles in `data/generic/*.yaml` of obdex, github.com/foerbsnavi/OBDex, at commit `9ba1ffa095f3140d9e21b985b322ddea3134bb60`.
 - License: CC0 1.0 Universal, a public domain dedication. It allows commercial use in a closed-source app and asks for no attribution. obdex's `LICENSE-DATA` is in [the license file](shared/obd/dtc/LICENSE-obdex-data.txt). obdex's MIT license covers only its tools, and carwiz uses none of them.
 - Changes: carwiz keeps the code and the English title of each of the 9,533 generic codes and drops the other fields. `tools/vendor/vendor_obdex_codes.py` writes the file from an obdex clone.
-- Coverage: the SAE-controlled code ranges P0, P2, P34, B0, C0, U0, and U3. Manufacturer-controlled codes are not in the list.
+- Coverage: the SAE-controlled code ranges P0, P2, P34, B0, C0, U0, and U3. Manufacturer-controlled codes are not in the list. The manufacturer trouble code list below covers some of them.
 
 obdex says that SAE J2012 itself is copyrighted and that obdex text is written independently. Many obdex titles still match the SAE J2012 titles word for word. Nobody has checked whether SAE can claim rights in these short titles.
 
 The list replaces the MIT-licensed list from github.com/mytrile/obd-trouble-codes, which had many titles shifted by one row. See [the LEGION reuse notes](docs/legion-reuse.md).
 
+## Manufacturer trouble code list
+
+- File: `shared/obd/dtc/maker-codes.csv`.
+- Source: the files `data/source-data/<make>_codes.txt` of dtc-database, github.com/Wal33D/dtc-database, at commit `04c43d72e7db7197658b6f72fe582c5076d9eee8`.
+- License: MIT, Copyright (c) 2024 Wal33D (Waleed Judah). The license text is in [the license file](shared/obd/dtc/LICENSE-dtc-database.txt). The MIT license asks that the notice ship with copies of the list. The app compiles the list into its code but does not yet show the notice in the app.
+- Changes: `tools/vendor/vendor_maker_codes.py` writes the file from a dtc-database clone. It groups the make files into 16 families, such as Ford for the Ford, Lincoln, and Mercury files. It keeps only the manufacturer ranges P1, P30 to P33, B1, B2, C1, C2, U1, and U2, and drops the generic files and `other_codes.txt`, which names no make. Where a family gives one code more than one title, the file keeps each title, joined by " / ". The script skips one malformed row, `PP2002` in `audi_codes.txt`.
+- Coverage: 2,944 codes, 228 of them with more than one title. Bmw 250, Chrysler 331, Ford 413, Geo 19, Gm 459, Honda 94, Jaguar 163, Kia 76, Mazda 233, Mercedes 32, Mitsubishi 33, Nissan 142, Subaru 93, Suzuki 17, Toyota 59, and Volkswagen 530.
+
+dtc-database does not say where its titles came from. Nobody has checked them against a maker's service manual, and some titles for one code disagree. For example, the Chrysler family gives P1390 both a wheel speed sensor title and a timing belt title. Otto gives a title from this list as the likely meaning, names the public list as its source, and suggests a dealer or a scan tool that reads maker codes to confirm it.
+
 ## Turn detection models
 
-The app bundles two ONNX models in `androidApp/src/main/assets/turn/`. Their license texts ship in the same folder, so they are inside the APK.
+The app bundles two ONNX models in `androidApp/src/main/assets/turn/`. Their license texts ship in the same folder, so they are inside the APK. The iPhone app bundles the same folder.
 
 | File | Bytes | SHA-256 | Source | License |
 | --- | --- | --- | --- | --- |
@@ -22,8 +32,8 @@ The app bundles two ONNX models in `androidApp/src/main/assets/turn/`. Their lic
 | `smart-turn-v3.2-cpu.onnx` | 8,679,182 | `2bb026316b14a660486a75b1733cd3fbab8c2fd0314dc9af7be49f8cca967e4f` | Pipecat Smart Turn v3.2, the int8 CPU build, huggingface.co/pipecat-ai/smart-turn-v3 | BSD 2-Clause, Copyright (c) 2024-2025 Daily. See [the license](androidApp/src/main/assets/turn/LICENSE-smart-turn.txt). |
 
 - Smart Turn v3 is built on the encoder of OpenAI's Whisper Tiny, which is MIT licensed. See [the Whisper license](androidApp/src/main/assets/turn/LICENSE-whisper.txt).
-- `voice/onnx/WhisperLogMel.kt` computes the same features as Hugging Face's `WhisperFeatureExtractor` (Apache-2.0). The code is a port of LEGION's `WhisperLogMel.kt`, which was written from the documented algorithm, not copied from the transformers source.
-- ONNX Runtime runs both models. It comes from Maven Central as `com.microsoft.onnxruntime:onnxruntime-android` 1.31.0, under the MIT license, Copyright (c) Microsoft Corporation.
+- `shared/voice`'s `turn/WhisperLogMel.kt` computes the same features as Hugging Face's `WhisperFeatureExtractor` (Apache-2.0). The code is a port of LEGION's `WhisperLogMel.kt`, which was written from the documented algorithm, not copied from the transformers source.
+- ONNX Runtime runs both models. It comes from Maven Central as `com.microsoft.onnxruntime:onnxruntime-android` 1.31.0 on Android, and from the Swift package github.com/microsoft/onnxruntime-swift-package-manager on the iPhone, under the MIT license, Copyright (c) Microsoft Corporation.
 - The test vectors in `androidApp/src/test/resources/turn/` are synthetic tones, not recorded voices. LEGION's `tools/turn/make_turn_golden.py` wrote them at LEGION commit `d5d0cd88624362a5f477b20ce9f568bd6b8531d3`.
 
 ## Red Hat fonts

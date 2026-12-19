@@ -14,6 +14,14 @@ struct CallCardView: View {
             switch card {
             case let .code(code, meaning, pendingOnly): CodeFace(code: code, meaning: meaning, pendingOnly: pendingOnly)
             case let .gauge(name, reading): GaugeFace(name: name, reading: reading)
+            case let .serviceHistory(log):
+                VStack(alignment: .leading, spacing: 0) {
+                    if log.isEmpty {
+                        OttoText("Nothing logged yet.", .heading, color: OttoColors.muted)
+                    }
+                    MaintenanceRows(log: log)
+                }
+            case let .freezeFrame(code, meaning, values): FrameFace(code: code, meaning: meaning, values: values)
             }
         }
         .padding(.top, OttoSpace.gutter)
@@ -28,13 +36,16 @@ struct CallCardView: View {
         switch card {
         case .code: "Trouble code"
         case .gauge: "Live"
+        case .serviceHistory: "Service history"
+        case .freezeFrame: "Freeze frame"
         }
     }
 
     private var source: String {
         switch card {
-        case .code, .gauge(_, .ended): "From the car"
+        case .code, .freezeFrame, .gauge(_, .ended): "From the car"
         case .gauge: "From the car, each second"
+        case .serviceHistory: "From your log"
         }
     }
 }
@@ -56,6 +67,34 @@ private struct CodeFace: View {
     }
 
     private static let glyph: CGFloat = 28
+}
+
+private struct FrameFace: View {
+    let code: String
+    let meaning: String?
+    let values: [ShownFrameValue]
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: OttoSpace.near) {
+            OttoText(code, .code)
+            if let meaning {
+                OttoText(meaning, .heading)
+            }
+            VStack(alignment: .leading, spacing: 0) {
+                ForEach(Array(values.enumerated()), id: \.offset) { index, value in
+                    LogRow(ruled: index > 0) {
+                        OttoText(value.name, .body)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                        if let amount = value.amount {
+                            OttoText(amount, .code)
+                        } else {
+                            OttoText("Not read", .label, color: OttoColors.muted)
+                        }
+                    }
+                }
+            }
+        }
+    }
 }
 
 private struct GaugeFace: View {

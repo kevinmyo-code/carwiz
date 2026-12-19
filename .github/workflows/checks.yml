@@ -57,8 +57,22 @@ jobs:
         run: python tools/feedback/read_feedback_selftest.py
       - name: Model gate runner self-test
         run: python tools/gates/run_gates_selftest.py
+      - name: Distil runner self-test
+        run: python tools/gates/run_distils_selftest.py
       - name: Code spelling counter self-test
         run: python tools/gates/code_spellings_selftest.py
+      - name: Architecture notes check
+        run: python tools/arch/check.py
+      - name: Architecture notes check self-test
+        run: python tools/arch/check_selftest.py
+      - name: Build the architecture page
+        run: python tools/arch/build_page.py build/arch/index.html
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: architecture-page
+          path: build/arch/index.html
+          retention-days: 7
+          if-no-files-found: error
 
   gradle-build:
     needs: changes

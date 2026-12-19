@@ -24,6 +24,7 @@ import app.otto.model.OdometerReading
 import app.otto.model.OdometerReadings
 import app.otto.model.OdometerSource
 import app.otto.model.ScanHistory
+import app.otto.model.ServiceDue
 import app.otto.model.ServiceEntry
 import app.otto.model.ServiceItem
 import app.otto.model.Units
@@ -40,6 +41,7 @@ import app.otto.voice.CarCode
 import app.otto.voice.CarSetup
 import app.otto.voice.CarSnapshot
 import app.otto.voice.FrameValue
+import app.otto.voice.MeaningSource
 import app.otto.voice.Measured
 import app.otto.voice.OdometerFacts
 import app.otto.voice.SavedFrame
@@ -53,8 +55,9 @@ import kotlin.time.Instant
 
 class CarSnapshotsTest {
     private val at = Instant.parse("2026-12-11T08:00:00Z")
+    private val noHistory = ServiceItem.entries.map(ServiceDue::NoHistory)
     private val nothingKnown =
-        CarSetup(CarDetails.None, odometer = null, gaps = CriticalDetail.entries.map { CriticalGap.Missing(it) }, quickCheck = ServiceItem.entries)
+        CarSetup(CarDetails.None, odometer = null, gaps = CriticalDetail.entries.map { CriticalGap.Missing(it) }, quickCheck = ServiceItem.entries, due = noHistory)
 
     @Test
     fun ottoGetsTheCarsDetailsItsOdometerAndWhatIsStillMissing() {
@@ -71,6 +74,7 @@ class CarSnapshotsTest {
                 OdometerFacts(OdometerReadings.of(oldReading), asOf = at),
                 listOf(CriticalGap.Missing(CriticalDetail.Engine), CriticalGap.StaleOdometer(oldReading)),
                 quickCheck = ServiceItem.entries,
+                due = noHistory,
             ),
             (carSnapshot(Garage(cars = listOf(corolla), selected = SelectedCar.Own(corolla.id)), at, Units.UsCustomary) as CarSnapshot.NotScanned).setup,
         )
@@ -115,12 +119,21 @@ class CarSnapshotsTest {
     fun theLatestScanGivesEachActiveCodeWithItsMeaningAndWhatWasNotRead() {
         val latest = Scan(at, reads(stored = codes("P0420"), pending = codes("P0420", "P1234"), permanent = Reading.NotRead.NoData))
         val gti = car("GTI").copy(scans = listOf(latest))
-        val active = listOf(CarCode("P0420", "Catalyst System Efficiency Below Threshold Bank 1"), CarCode("P1234", "Meaning not known"))
+        val active = listOf(CarCode("P0420", "Catalyst System Efficiency Below Threshold Bank 1"), CarCode("P1234", "Maker-specific code, not in the generic list, in the fuel and air metering group", source = MeaningSource.MakerUnknown))
         val marked = listOf(active[0], active[1].copy(pendingOnly = true))
         assertEquals(
             CarSnapshot.Scanned(car = "GTI", at = at, asOf = at, codes = marked, notRead = listOf("permanent codes (the car's computer did not answer that request; it may not support it)"), setup = nothingKnown, history = ScanHistory.ofOneScan(at, active), id = CarId("GTI")),
             carSnapshot(Garage(cars = listOf(gti), selected = SelectedCar.Own(gti.id)), at, Units.UsCustomary),
         )
+    }
+
+    @Test
+    fun aMakerCodeOnTheSelectedCarReadsTheListOfItsMakeInTheCodesAndTheHistory() {
+        val truck = car("F-150").copy(scans = listOf(Scan(at, reads(stored = codes("P1450")))), told = CarDetails("FORD", "F-150", 2021, null, Fuel.Gasoline))
+        val snapshot = carSnapshot(Garage(cars = listOf(truck), selected = SelectedCar.Own(truck.id)), at, Units.UsCustomary) as CarSnapshot.Scanned
+        val ford = CarCode("P1450", "Inability of Evaporative Emission Control System to Bleed Fuel Tank (Ford maker code, from a public list)", source = MeaningSource.MakerList)
+        assertEquals(listOf(ford), snapshot.codes)
+        assertEquals(ScanHistory.ofOneScan(at, listOf(ford)), snapshot.history)
     }
 
     @Test

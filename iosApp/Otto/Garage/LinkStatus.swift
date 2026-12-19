@@ -4,15 +4,33 @@ struct LinkStatus: View {
     let link: GarageShown.Link
     let held: Bool
     let onDisconnect: () -> Void
+    let onOpenAdapter: () -> Void
 
     var body: some View {
         Block(head: "Adapter") {
-            HStack(spacing: OttoSpace.row) {
-                line
+            HeldLink(link: link, held: held, release: "Disconnect", onRelease: onDisconnect)
+            ListRow(ruled: true, action: onOpenAdapter) {
+                OttoText(GarageWords.adapterChange, .heading)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                if held {
-                    TonalButton(text: "Disconnect", wide: false, action: onDisconnect)
-                }
+                Punched(icon: .next, size: OttoSize.chevron)
+                    .foregroundStyle(OttoColors.muted)
+            }
+        }
+    }
+}
+
+struct HeldLink: View {
+    let link: GarageShown.Link
+    let held: Bool
+    let release: String
+    let onRelease: () -> Void
+
+    var body: some View {
+        HStack(spacing: OttoSpace.row) {
+            line
+                .frame(maxWidth: .infinity, alignment: .leading)
+            if held {
+                TonalButton(text: release, wide: false, action: onRelease)
             }
         }
     }

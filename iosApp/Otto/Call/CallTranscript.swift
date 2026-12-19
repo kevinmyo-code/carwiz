@@ -9,6 +9,9 @@ struct CallTranscript: View {
                 ForEach(lines) { line in
                     VStack(alignment: .leading, spacing: OttoSpace.tight) {
                         OttoText(line.fromOtto ? "Otto" : "You", .label, color: OttoColors.onCall)
+                        if let photo = line.photo {
+                            PhotoThumb(photo: photo)
+                        }
                         if line.fromOtto {
                             OttoText(line.text, .speech, color: OttoColors.onCall)
                         } else {

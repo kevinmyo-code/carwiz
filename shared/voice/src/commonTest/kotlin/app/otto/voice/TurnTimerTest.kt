@@ -26,6 +26,27 @@ class TurnTimerTest {
     }
 
     @Test
+    fun theFirstAnswerTextIsTimedFromTheUsersLastWordOncePerTurn() {
+        timer.turnEnded(TurnEndReason.Finished, 352.milliseconds)
+        clock += 600.milliseconds
+        timer.answerTextHanded()
+        clock += 50.milliseconds
+        timer.answerTextHanded()
+        assertEquals(
+            listOf(TurnMark.EndOfTurn(TurnEndReason.Finished, 352.milliseconds), TurnMark.TtsFirstText(952.milliseconds)),
+            recorded.marks,
+        )
+    }
+
+    @Test
+    fun aTypedTurnMarksNoFirstAnswerText() {
+        timer.turnEnded(TurnEndReason.Finished, 352.milliseconds)
+        timer.typedTurnStarted()
+        timer.answerTextHanded()
+        assertTrue(recorded.marks.none { it is TurnMark.TtsFirstText })
+    }
+
+    @Test
     fun theFirstAnswerAudioIsTimedFromTheUsersLastWordOncePerTurn() {
         timer.turnEnded(TurnEndReason.Early, 320.milliseconds)
         clock += 900.milliseconds

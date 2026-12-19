@@ -56,7 +56,7 @@ class ModelAndTools(
     }
 
     override fun speculate(scope: CoroutineScope, guess: ModelMessage.UserSaid): Speculation {
-        tidyConversation()
+        tidyConversation(next = guess)
         val heard = heardConversation()
         val live = LiveBlock.of(tools.live())
         return Speculation.start(scope, model, guess, live, timer, request(heard + guess, live, toolsAllowed = true, UserCues.read(guess.text, heard, live, tools.car(), tools.adapter())?.cue))
@@ -68,7 +68,7 @@ class ModelAndTools(
     }
 
     override fun answer(turn: ModelMessage.FromUser, speculation: Speculation?): Flow<ReplyText> = flow {
-        tidyConversation()
+        tidyConversation(next = turn)
         keepOnlyWhatWasHeard()
         cards.turnStarted()
         emitted = 0
@@ -85,6 +85,7 @@ class ModelAndTools(
         conversation += turn
         if (fromUser) userTurns++
         userSaid = (turn as? ModelMessage.UserSaid)?.text
+        userSaid?.let { cards.userSaid(it, tools.onCall(), tools.units()) }
         if (fromUser) {
             val yes = feedback.answered(userTurns, userSaid) ?: clearCodes.answered(userTurns, userSaid)
             UNANSWERED.filterKeys { it != yes?.asked }.forEach { (asked, result) -> settle(asked, result) }
@@ -189,6 +190,10 @@ class ModelAndTools(
         cards.heard(heardChars)
     }
 
+    override fun played(turn: ModelMessage.FromUser, heardChars: Int) {
+        if (turn === answering) cards.heard(heardChars)
+    }
+
     private fun heardConversation(): List<ModelMessage> {
         val heard = heardThisTurn()
         return conversation.mapIndexedNotNull { index, message ->
@@ -248,14 +253,16 @@ class ModelAndTools(
         }
     }
 
-    private fun tidyConversation() {
+    private fun userLines(): List<String> = conversation.filterIsInstance<ModelMessage.UserSaid>().map { it.text }
+
+    private fun tidyConversation(next: ModelMessage.FromUser) {
         answerCutOffToolCalls()
-        forgetPhotoBytes()
+        forgetPhotoBytes(next)
     }
 
-    private fun forgetPhotoBytes() {
-        if (conversation.lastOrNull() is ModelMessage.UserShowed && !ottoSpokeThisTurn) conversation.removeAt(conversation.lastIndex)
-        conversation.indices.filter { conversation[it] is ModelMessage.UserShowed }.forEach {
+    private fun forgetPhotoBytes(next: ModelMessage.FromUser) {
+        val unanswered = conversation.lastIndex.takeIf { conversation.lastOrNull() is ModelMessage.UserShowed && !ottoSpokeThisTurn && next !is ModelMessage.UserShowed }
+        conversation.indices.filter { it != unanswered && conversation[it] is ModelMessage.UserShowed }.forEach {
             conversation[it] = ModelMessage.UserSaid(OttoBrief.PHOTO_SHOWN_EARLIER)
         }
     }
@@ -292,7 +299,7 @@ class ModelAndTools(
         try {
             return coroutineScope {
                 val switchesFirst = calls.withIndex().sortedBy { !it.value.switchesCar }.map { (at, call) ->
-                    at to toolAnswers.start(this, call, ottoSpokeThisTurn, userTurns, userSaid).also { if (call.switchesCar) it.outcome.await() }
+                    at to toolAnswers.start(this, call, ottoSpokeThisTurn, userTurns, userSaid, userLines()).also { if (call.switchesCar) it.outcome.await() }
                 }
                 sayOutcomes(calls, switchesFirst.sortedBy { it.first }.mapTo(answers) { it.second }, carBefore)
             }

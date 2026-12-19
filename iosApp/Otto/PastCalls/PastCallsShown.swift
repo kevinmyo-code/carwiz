@@ -102,7 +102,7 @@ extension PastCallsShown {
             id: index,
             fromUser: line.fromUser,
             label: [line.fromUser ? "You" : "Otto", line.clock].joined(separator: apart),
-            text: line.photo ? "Photo sent to Otto" : line.text
+            text: line.photo ? CallWords.photoSent : line.text
         )
     }
 

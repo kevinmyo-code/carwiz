@@ -39,6 +39,7 @@ internal class ReplySentences(private val guard: ToneGuard, private val toneGuar
     private var writtenTo = 0
     private var writing: ReplySentence.Written? = null
     private var wrote = false
+    private var firstPieceOut = false
 
     fun of(scope: CoroutineScope, reply: Flow<ReplyText>): ReceiveChannel<ReplySentence> = scope.produce(capacity = Channel.UNLIMITED) {
         val deltas = reply.buffer(Channel.UNLIMITED).produceIn(this)
@@ -99,11 +100,21 @@ internal class ReplySentences(private val guard: ToneGuard, private val toneGuar
     private fun writeWholeWords() {
         val written = writing ?: return
         val lastSpace = text.indexOfLast { it.isWhitespace() }
-        if (lastSpace >= writtenTo) write(written, lastSpace + 1)
+        if (lastSpace < writtenTo) return
+        if (firstPieceOut || readsAsFirstPiece(text.substring(writtenTo, lastSpace + 1))) write(written, lastSpace + 1)
+    }
+
+    private fun readsAsFirstPiece(words: String): Boolean {
+        val trimmed = words.trim().trimEnd { it in SentenceSplitter.CLOSERS }
+        if (trimmed.isEmpty()) return false
+        return trimmed.last() in PHRASE_ENDS || trimmed.split(WHITESPACE).size >= FIRST_PIECE_WORDS
     }
 
     private fun write(written: ReplySentence.Written, to: Int) {
-        if (to > writtenTo) written.pieces.trySend(text.substring(writtenTo, to))
+        if (to > writtenTo) {
+            written.pieces.trySend(text.substring(writtenTo, to))
+            firstPieceOut = true
+        }
         writtenTo = maxOf(writtenTo, to)
         written.end = writtenTo
     }
@@ -122,5 +133,8 @@ internal class ReplySentences(private val guard: ToneGuard, private val toneGuar
 
     companion object {
         val WRITING_STALL = 500.milliseconds
+        const val FIRST_PIECE_WORDS = 4
+        private const val PHRASE_ENDS = SentenceSplitter.SENTENCE_ENDS + SentenceSplitter.CLAUSE_MARKS
+        private val WHITESPACE = Regex("\\s+")
     }
 }

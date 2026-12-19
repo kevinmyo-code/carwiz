@@ -2,15 +2,19 @@ package app.otto.ui
 
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performScrollToNode
+import app.otto.garage.LogbookRow
 import app.otto.garage.MaintenanceLog
 import app.otto.garage.SavedCar
 import app.otto.garage.ScanState
 import app.otto.model.DoneWhen
 import app.otto.model.EntrySource
 import app.otto.model.Miles
+import app.otto.model.ServiceDue
 import app.otto.model.ServiceEntry
 import app.otto.model.ServiceItem
 import app.otto.model.Units
@@ -18,6 +22,7 @@ import app.otto.theme.OttoTheme
 import java.util.TimeZone
 import kotlin.test.Test
 import kotlin.test.assertTrue
+import kotlin.time.Clock
 import kotlin.time.Instant
 import kotlinx.datetime.LocalDate
 import org.junit.Rule
@@ -36,6 +41,8 @@ class MaintenanceSectionTest {
         OttoTheme {
             CarDashboard(
                 car = car,
+                photo = null,
+                photoActions = CarPhotoActions({}, {}, {}),
                 units = units,
                 scan = ScanState.Idle,
                 scanActions = ScanActions({}, {}, {}, {}, {}),
@@ -50,7 +57,7 @@ class MaintenanceSectionTest {
 
     private fun scrollTo(text: String) {
         compose.onNode(hasScrollAction()).performScrollToNode(hasText(text))
-        compose.onNodeWithText(text).assertExists()
+        compose.onAllNodesWithText(text).onFirst().assertExists()
     }
 
     private fun inCalifornia(check: () -> Unit) {
@@ -77,10 +84,9 @@ class MaintenanceSectionTest {
     @Test
     fun theNewestWorkIsListedFirstAndARoughTimeSaysAbout() {
         show(car("GTI").copy(maintenance = MaintenanceLog(listOf(oil, tires))))
-        scrollTo("Tire rotation")
         scrollTo("About Oct 2026")
-        scrollTo("Oil change")
-        assertTrue(top("Tire rotation") < top("Oil change"))
+        scrollTo("Sep 1, 2026")
+        assertTrue(top("About Oct 2026") < top("Sep 1, 2026"))
     }
 
     @Test
@@ -111,5 +117,36 @@ class MaintenanceSectionTest {
     fun aCarWithNoEntriesSaysHowEntriesGetThere() {
         show(car("GTI"))
         scrollTo("No entries yet. Tell Otto on a call when a service is done, and it lands here.")
+        compose.onNodeWithText("Due in about", substring = true).assertDoesNotExist()
+    }
+
+    @Test
+    fun eachLoggedItemGetsADueLineAndOnlyAnOverdueOrDueItemGetsAChip() {
+        val due = listOf(
+            ServiceDue.Overdue(ServiceItem.OilChange, Miles(200), daysOver = 48),
+            ServiceDue.DueSoon(ServiceItem.TireRotation, milesLeft = null, daysLeft = 13),
+            ServiceDue.NotDue(ServiceItem.BrakePads, Miles(15_000), daysLeft = 365),
+        )
+        compose.setContent { OttoTheme { MaintenanceSection(listOf(LogbookRow.Service(oil)), due, Units.UsCustomary) } }
+        compose.onNodeWithText("Overdue by about 200 mi and 48 days").assertExists()
+        compose.onNodeWithText("Overdue").assertExists()
+        compose.onNodeWithText("Due in about 13 days").assertExists()
+        compose.onNodeWithText("Due").assertExists()
+        compose.onNodeWithText("Brake pad check").assertExists()
+        compose.onNodeWithText("Due in about 15,000 mi or 12 months").assertExists()
+        assertTrue(top("Brake pad check") < top("Sep 1, 2026"))
+    }
+
+    @Test
+    fun anItemWithNoHistoryGetsNoDueLine() {
+        compose.setContent { OttoTheme { MaintenanceSection(emptyList(), ServiceItem.entries.map(ServiceDue::NoHistory), Units.UsCustomary) } }
+        compose.onNodeWithText("Oil change").assertDoesNotExist()
+    }
+
+    @Test
+    fun theCarScreenShowsAnOilChangeOverSixMonthsOldAsOverdue() {
+        val old = ServiceEntry(ServiceItem.OilChange, DoneWhen.About(7, Clock.System.now()), null, EntrySource.Call)
+        show(car("GTI").copy(maintenance = MaintenanceLog(listOf(old))))
+        scrollTo("Overdue")
     }
 }

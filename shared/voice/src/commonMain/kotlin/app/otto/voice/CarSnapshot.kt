@@ -9,6 +9,7 @@ import app.otto.model.DecodeWarning
 import app.otto.model.ExactCar
 import app.otto.model.OdometerReadings
 import app.otto.model.ScanHistory
+import app.otto.model.ServiceDue
 import app.otto.model.ServiceEntry
 import app.otto.model.ServiceItem
 import app.otto.model.known
@@ -51,6 +52,7 @@ data class CarSetup(
     val quickCheckAnsweredThisCall: Boolean = false,
     val vinDecodePending: Boolean = false,
     val lastClear: LastClear? = null,
+    val due: List<ServiceDue> = emptyList(),
 ) {
     val exact: ExactCar get() = ExactCar.of(details, candidates, decodeWarnings)
 }
@@ -87,6 +89,13 @@ val CarSnapshot.details: CarDetails
         is CarSnapshot.Guest -> guest.details
         is CarSnapshot.NotScanned -> setup.details
         is CarSnapshot.Scanned -> setup.details
+    }
+
+internal val CarSnapshot.ownSetup: CarSetup?
+    get() = when (this) {
+        CarSnapshot.NoCar, is CarSnapshot.Guest -> null
+        is CarSnapshot.NotScanned -> setup
+        is CarSnapshot.Scanned -> setup
     }
 
 internal val CarSnapshot.knownDetails: Set<CriticalDetail>

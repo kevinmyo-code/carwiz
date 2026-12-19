@@ -6,6 +6,8 @@ struct CarScreen: View {
     let scanActions: ScanActions
     let callLive: Bool
     let onRename: (String) -> Void
+    let onPhoto: (PhotoPick) -> Void
+    let onRemovePhoto: () -> Void
     let onCall: () -> Void
     let onSwitch: () -> Void
     let onBack: () -> Void
@@ -30,11 +32,11 @@ struct CarScreen: View {
                         if !car.history.isEmpty {
                             HistorySection(history: car.history)
                         }
-                        MaintenanceSection(log: car.maintenance)
+                        MaintenanceSection(log: car.maintenance, due: car.due)
                         if let scan = car.lastScan {
                             ReadingsSection(scan: scan)
                         }
-                        CarDetailsSection(about: car.about, onRename: { renaming = true })
+                        CarDetailsSection(about: car.about, photo: car.photo, onPhoto: onPhoto, onRemovePhoto: onRemovePhoto, onRename: { renaming = true })
                         ScanPanel(scan: scan, actions: scanActions)
                     }
                     .padding(.horizontal, OttoSpace.edge)

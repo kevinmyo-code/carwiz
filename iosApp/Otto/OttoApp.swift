@@ -8,18 +8,18 @@ struct OttoApp: App {
     @StateObject private var memory: MemoryModel
     @StateObject private var garage: GarageModel
     @StateObject private var pastCalls: PastCallsModel
-    @StateObject private var voice: VoiceChoiceModel
+    @StateObject private var homeWarmUp: HomeWarmUpModel
     @StateObject private var helpImprove: HelpImproveModel
     private let phone: OttoPhone
 
     init() {
-        let phone = OttoPhone(backendUrl: OttoApp.backendUrl, tokens: KeychainTokenStore())
+        let phone = OttoPhone(backendUrl: OttoApp.backendUrl, tokens: KeychainTokenStore(), onnx: OrtModels())
         self.phone = phone
         _call = StateObject(wrappedValue: CallModel(phone: phone))
         _memory = StateObject(wrappedValue: MemoryModel(phone: phone))
         _garage = StateObject(wrappedValue: GarageModel(phone: phone))
         _pastCalls = StateObject(wrappedValue: PastCallsModel(phone: phone))
-        _voice = StateObject(wrappedValue: VoiceChoiceModel(phone: phone))
+        _homeWarmUp = StateObject(wrappedValue: HomeWarmUpModel(phone: phone))
         _helpImprove = StateObject(wrappedValue: HelpImproveModel(phone: phone))
     }
 
@@ -30,7 +30,7 @@ struct OttoApp: App {
                 .environmentObject(memory)
                 .environmentObject(garage)
                 .environmentObject(pastCalls)
-                .environmentObject(voice)
+                .environmentObject(homeWarmUp)
                 .environmentObject(helpImprove)
         }
         .onChange(of: scenePhase, initial: true) { _, phase in
@@ -48,6 +48,7 @@ enum AppScreen {
     case garage
     case car(String)
     case addCar
+    case adapter
     case settings
     case memory
     case pastCalls
@@ -60,9 +61,10 @@ struct RootView: View {
     @EnvironmentObject private var memory: MemoryModel
     @EnvironmentObject private var garage: GarageModel
     @EnvironmentObject private var pastCalls: PastCallsModel
-    @EnvironmentObject private var voice: VoiceChoiceModel
+    @EnvironmentObject private var homeWarmUp: HomeWarmUpModel
     @EnvironmentObject private var helpImprove: HelpImproveModel
     @State private var screen = AppScreen.home
+    @State private var callChatOpen = false
     @AppStorage(Appearance.storageKey) private var appearanceKey = Appearance.light.rawValue
     @Environment(\.colorScheme) private var scheme
 
@@ -74,6 +76,9 @@ struct RootView: View {
             }
         }
         .preferredColorScheme(screenshot == nil ? appearance.scheme : nil)
+        .onChange(of: call.onCallScreen) { _, _ in
+            callChatOpen = false
+        }
     }
 
     private var appearance: Appearance {
@@ -89,7 +94,7 @@ struct RootView: View {
         if let fixed = screenshot.flatMap({ GarageShot.all[$0] }) {
             GarageShotView(shot: fixed)
         } else if let fixed = screenshot.flatMap({ CallShown.screenshots[$0] }) {
-            CallScreen(shown: fixed, car: "Daily driver", time: "1:24", demoVoice: false, onLeave: {}, onHangUp: {}, onSwitch: { _ in }, onMute: { _ in }, onType: { _ in })
+            CallScreen(shown: fixed, car: "Daily driver", time: "1:24", demoVoice: false, onLeave: {}, onHangUp: {}, onSwitch: { _ in }, onChat: { _ in }, onMute: { _ in }, onType: { _ in }, onPhoto: { _ in })
         } else if let fixed = screenshot.flatMap({ MemoryShown.screenshots[$0] }) {
             MemoryScreen(shown: fixed, onForget: { _ in }, onForgetEverything: {}, onUndo: { _ in }, onUndoGone: { _ in }, onBack: {})
         } else if screenshot == "settings" {
@@ -102,10 +107,6 @@ struct RootView: View {
                 onHelpImprove: { _ in },
                 remembers: true,
                 onRemembers: { _ in },
-                directVoice: true,
-                onDirectVoice: { _ in },
-                directStack: DirectStack.allgemini,
-                onDirectStack: { _ in },
                 onOpenMemory: {},
                 deleteUploads: .closed,
                 onAskDeleteUploads: {},
@@ -119,7 +120,7 @@ struct RootView: View {
             TranscriptScreen(call: PastCallsShown.fixedCall, callLive: false, onCall: {}, onDelete: {}, onBack: {}, startsAsking: screenshot == "delete-call")
         } else if call.onCallScreen {
             CallScreen(
-                shown: call.shown ?? CallShown.ringing,
+                shown: (call.shown ?? CallShown.ringing).chatting(callChatOpen),
                 car: callCar,
                 time: nil,
                 startedAt: call.startedAt,
@@ -127,8 +128,11 @@ struct RootView: View {
                 onLeave: call.leave,
                 onHangUp: call.hangUp,
                 onSwitch: call.switchTo,
+                onChat: { callChatOpen = $0 },
                 onMute: call.mute,
-                onType: call.type
+                onType: call.type,
+                onPhoto: call.photoChosen,
+                photoTrouble: call.photoTrouble
             )
         } else {
             ZStack(alignment: .bottom) {
@@ -157,7 +161,7 @@ struct RootView: View {
                     onGarage: { screen = .garage },
                     onSettings: { screen = .settings }
                 )
-                .onAppear(perform: voice.homeShown)
+                .onAppear(perform: homeWarmUp.homeShown)
             } else {
                 HomeScreen(
                     garage: garage.shown,
@@ -175,9 +179,10 @@ struct RootView: View {
                     },
                     onGarage: { screen = .garage },
                     onOpenCar: { screen = .car($0.id) },
+                    onAdapter: { screen = .adapter },
                     onSettings: { screen = .settings }
                 )
-                .onAppear(perform: voice.homeShown)
+                .onAppear(perform: homeWarmUp.homeShown)
             }
         case .garage:
             garageScreen
@@ -189,6 +194,8 @@ struct RootView: View {
                     scanActions: scanActions,
                     callLive: call.live,
                     onRename: { garage.rename(car, to: $0) },
+                    onPhoto: { garage.savePhoto($0, for: car) },
+                    onRemovePhoto: { garage.removePhoto(car) },
                     onCall: {
                         if !call.live {
                             garage.select(car)
@@ -208,6 +215,13 @@ struct RootView: View {
                 onAdd: { screen = .car(garage.addByHand($0)) },
                 onBack: { screen = .garage }
             )
+        case .adapter:
+            AdapterScreen(
+                shown: garage.shown,
+                actions: ScanActions(onStart: garage.scan, onPick: garage.use, onOpenAppSettings: garage.openAppSettings, onDismiss: garage.dismissScan),
+                onForget: garage.disconnect,
+                onBack: { screen = .home }
+            )
         case .settings:
             SettingsScreen(
                 appearance: appearance,
@@ -218,10 +232,6 @@ struct RootView: View {
                 onHelpImprove: helpImprove.choose,
                 remembers: memory.remembers,
                 onRemembers: memory.remember,
-                directVoice: voice.offered ? voice.direct : nil,
-                onDirectVoice: voice.choose,
-                directStack: voice.stack,
-                onDirectStack: voice.pick,
                 onOpenMemory: { screen = .memory },
                 deleteUploads: helpImprove.deleteUploads,
                 onAskDeleteUploads: helpImprove.ask,
@@ -288,6 +298,7 @@ struct RootView: View {
             onDelete: garage.delete,
             onAdd: { screen = .addCar },
             onDisconnect: garage.disconnect,
+            onOpenAdapter: { screen = .adapter },
             onBack: { screen = .home }
         )
     }

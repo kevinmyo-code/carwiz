@@ -200,7 +200,40 @@ class UsageTurnsTest < ActionDispatch::IntegrationTest
     assert_equal 0, Install.authenticate(@token).turns_on(Date.current)
   end
 
+  test "an alert turn counts against the alert cap and not the voice limit" do
+    post "/usage/turns", params: { turn_id: "alert-1", kind: "alert" }, headers: bearer(@token), as: :json
+
+    assert_response :created
+    assert_equal({ "alert_turns_today" => 1, "daily_alert_turn_limit" => TurnCap::ALERT_DAILY_LIMIT }, response.parsed_body)
+    get "/install", headers: bearer(@token)
+    assert_equal 0, response.parsed_body["turns_today"]
+  end
+
+  test "past the alert cap an alert turn is refused and the voice limit is untouched" do
+    TurnCap::ALERT_DAILY_LIMIT.times { |n| send_alert("alert-#{n}") }
+
+    send_alert("one-too-many")
+
+    assert_response :too_many_requests
+    assert_equal TurnCap::ALERT_DAILY_LIMIT, response.parsed_body["alert_turns_today"]
+    send_turn("turn-1")
+    assert_response :created
+    assert_equal 1, response.parsed_body["turns_today"]
+  end
+
+  test "a kind other than alert is a bad request" do
+    [ "user", "distil", "voice_key", "Alert", "", { "a" => 1 } ].each do |kind|
+      post "/usage/turns", params: { turn_id: "turn-1", kind: }, headers: bearer(@token), as: :json
+
+      assert_response :bad_request
+    end
+    get "/install", headers: bearer(@token)
+    assert_equal 0, response.parsed_body["turns_today"]
+  end
+
   private
+
+  def send_alert(turn_id) = post("/usage/turns", params: { turn_id:, kind: "alert" }, headers: bearer(@token), as: :json)
 
   def send_turn(turn_id) = post("/usage/turns", params: { turn_id: }, headers: bearer(@token), as: :json)
 end

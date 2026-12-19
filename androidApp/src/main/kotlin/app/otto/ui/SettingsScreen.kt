@@ -25,7 +25,6 @@ import app.otto.theme.OttoSize
 import app.otto.theme.OttoSpace
 import app.otto.theme.OttoStroke
 import app.otto.theme.OttoTheme
-import app.otto.voice.DirectStack
 import app.otto.voice.PastCalls
 
 @Composable
@@ -36,7 +35,6 @@ fun SettingsScreen(
     onHelpImprove: (Boolean) -> Unit,
     remembers: Boolean,
     onRemembers: (Boolean) -> Unit,
-    directVoice: DirectVoiceChoice?,
     onOpenMemory: () -> Unit,
     pastCalls: PastCalls,
     onPastCalls: () -> Unit,
@@ -61,7 +59,6 @@ fun SettingsScreen(
             }
             ListBlock(head = stringResource(R.string.settings_calls)) {
                 SwitchRow(stringResource(R.string.help_improve), stringResource(R.string.help_improve_about), helpImprove, onHelpImprove)
-                directVoice?.let { DirectVoiceRows(it) }
             }
             ListBlock(head = stringResource(R.string.settings_data)) {
                 SwitchRow(stringResource(R.string.remember_calls), stringResource(R.string.remember_calls_about), remembers, onRemembers)
@@ -77,24 +74,6 @@ fun SettingsScreen(
     }
     DeleteDataSheet(deleteData, deleteDataActions)
     DeleteUploadsSheet(deleteUploads, deleteUploadsActions)
-}
-
-@Composable
-private fun DirectVoiceRows(choice: DirectVoiceChoice) {
-    SwitchRow(stringResource(R.string.direct_voice), stringResource(R.string.direct_voice_about), choice.on, choice.onChoose)
-    if (!choice.on) return
-    Column(Modifier.selectableGroup()) {
-        DirectStack.entries.forEach { stack ->
-            val (name, about) = stackText(stack)
-            ChoiceRow(stringResource(name), stringResource(about), selected = stack == choice.stack, onClick = { choice.onChooseStack(stack) })
-        }
-    }
-}
-
-private fun stackText(stack: DirectStack): Pair<Int, Int> = when (stack) {
-    DirectStack.AllGemini -> R.string.direct_stack_all_gemini to R.string.direct_stack_all_gemini_about
-    DirectStack.GeminiWithCartesia -> R.string.direct_stack_gemini_cartesia to R.string.direct_stack_gemini_cartesia_about
-    DirectStack.GemmaWithCartesia -> R.string.direct_stack_gemma_cartesia to R.string.direct_stack_gemma_cartesia_about
 }
 
 @Composable
@@ -153,7 +132,6 @@ private fun SettingsPreview() {
             remembers = true,
             onRemembers = {},
             onOpenMemory = {},
-            directVoice = DirectVoiceChoice(on = true, stack = DirectStack.AllGemini, onChoose = {}, onChooseStack = {}),
             pastCalls = PastCalls.Kept(emptyList()),
             onPastCalls = {},
             deleteData = DeleteData.Closed,

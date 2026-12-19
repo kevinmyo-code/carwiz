@@ -51,6 +51,8 @@ sealed interface TurnMark {
 
     data class QuickCheckOfferNotSaved(val cause: String) : TurnMark
 
+    data class TtsFirstText(val afterLastWord: Duration) : TurnMark
+
     data class FirstAudio(val afterLastWord: Duration) : TurnMark
 
     data class BargeInStop(val took: Duration) : TurnMark
@@ -99,6 +101,8 @@ sealed interface TurnMark {
     data class ModelRewarmFailed(val quiet: Duration, val cause: String) : TurnMark
 
     data class SaidGoodbye(val goodbye: Goodbye) : TurnMark
+
+    data class CallStopped(val stop: AccountStop) : TurnMark
 
     data class ConfirmFixed(val tools: List<OttoTool>, val next: ConfirmNext) : TurnMark
 

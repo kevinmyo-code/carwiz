@@ -23,6 +23,7 @@ fun CallRoute(viewModel: CallViewModel, state: CallScreenState, modifier: Modifi
     val activity = checkNotNull(LocalActivity.current) { "the call screen needs an activity" }
     var mic by remember { mutableStateOf(activity.micAccess()) }
     var waitingFor by rememberSaveable { mutableStateOf<AudioMode?>(null) }
+    var chatOpen by rememberSaveable { mutableStateOf(false) }
     val askMic = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         waitingFor?.takeIf { granted }?.let(viewModel::switchTo)
         waitingFor = null
@@ -43,7 +44,7 @@ fun CallRoute(viewModel: CallViewModel, state: CallScreenState, modifier: Modifi
         viewModel::bluetoothUnanswered,
     )
     CallScreen(
-        state = state,
+        state = state.copy(chatOpen = chatOpen),
         onType = viewModel::type,
         onSwitch = { mode ->
             if (!mode.spoken || activity.micAllowed()) {
@@ -56,6 +57,7 @@ fun CallRoute(viewModel: CallViewModel, state: CallScreenState, modifier: Modifi
         onHangUp = viewModel::hangUp,
         modifier = modifier,
         onMute = viewModel::mute,
+        onChat = { chatOpen = it },
         onLeave = leave,
         carName = carName,
         callTime = rememberCallTime(state.length),

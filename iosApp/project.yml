@@ -11,6 +11,9 @@ settings:
     CURRENT_PROJECT_VERSION: "1"
     OTTO_BACKEND_URL: ""
     ENABLE_USER_SCRIPT_SANDBOXING: NO
+packages:
+  OnnxRuntime:
+    path: OnnxRuntime
 targets:
   Otto:
     type: application
@@ -40,6 +43,12 @@ targets:
       - path: ../androidApp/src/main/assets/fixed_clips_sonic
         type: folder
         buildPhase: resources
+      - path: ../androidApp/src/main/assets/turn
+        type: folder
+        buildPhase: resources
+    dependencies:
+      - package: OnnxRuntime
+        product: onnxruntime
     info:
       path: Otto/Info.plist
       properties:
@@ -50,6 +59,7 @@ targets:
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
         NSMicrophoneUsageDescription: Otto listens during a call so he can answer you.
         NSBluetoothAlwaysUsageDescription: Otto uses Bluetooth to find and connect to your OBD2 adapter.
+        NSCameraUsageDescription: Otto uses the camera to take a photo of your car, or one to show him during a call.
         ITSAppUsesNonExemptEncryption: false
         OttoBackendURL: $(OTTO_BACKEND_URL)
         UIAppFonts:

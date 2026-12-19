@@ -75,6 +75,7 @@ fun CallKey(
 fun CallKeys(
     state: CallScreenState,
     onSwitch: (AudioMode) -> Unit,
+    onChat: (Boolean) -> Unit,
     onMute: (Boolean) -> Unit,
     onApp: () -> Unit,
     photoKey: @Composable () -> Unit,
@@ -103,10 +104,15 @@ fun CallKeys(
         }
         Cell {
             CallKey(
-                stringResource(R.string.audio_mode_chat_only),
+                stringResource(R.string.call_chat),
                 OttoIcons.Chat,
-                onClick = { onSwitch(state.chatTap) },
-                on = state.mode == AudioMode.ChatOnly,
+                onClick = {
+                    when (val tap = state.chatTap) {
+                        is ChatTap.Voice -> onSwitch(tap.mode)
+                        is ChatTap.Chat -> onChat(tap.open)
+                    }
+                },
+                on = state.chatShown,
                 enabled = !over,
             )
         }

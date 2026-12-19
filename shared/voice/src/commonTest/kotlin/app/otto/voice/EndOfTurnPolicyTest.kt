@@ -11,8 +11,11 @@ class EndOfTurnPolicyTest {
     private val speech = 0.9f
     private val quiet = 0.05f
 
-    private fun said(windows: Int = 20, wordsFinished: Boolean = false): EndOfTurnPolicy {
-        val policy = EndOfTurnPolicy { wordsFinished }
+    private fun said(windows: Int = 20, wordsFinished: Boolean = false): EndOfTurnPolicy =
+        said(windows) { if (wordsFinished) WordsRead.Finished else WordsRead.Unknown }
+
+    private fun said(windows: Int = 20, words: () -> WordsRead): EndOfTurnPolicy {
+        val policy = EndOfTurnPolicy(words)
         repeat(windows) { policy.onWindow(speech) }
         assertTrue(policy.inActivity)
         return policy
@@ -77,20 +80,28 @@ class EndOfTurnPolicyTest {
     }
 
     @Test
-    fun theEarlyBarIsInclusiveAt095And094KeepsThe500MsRule() {
-        assertEquals(TurnEndReason.Early, assertIs<Action.EndActivity>(firstVerdict(said(), 352, 0.95f).single()).reason)
+    fun theEarlyBarIsInclusiveAt095And094KeepsTheFinishedRule() {
+        assertEquals(TurnEndReason.Early, assertIs<Action.EndActivity>(firstVerdict(said(), 256, 0.95f).single()).reason)
         val under = said()
-        assertTrue(firstVerdict(under, 352, 0.94f).isEmpty())
+        assertTrue(firstVerdict(under, 256, 0.94f).isEmpty())
         val end = ended(under, 400)
         assertEquals(TurnEndReason.Finished, end.reason)
-        assertEquals(512, end.silenceMs)
+        assertEquals(352, end.silenceMs)
     }
 
     @Test
-    fun aDoneLandingBetween500MsAndTheBaseEndsOnTheVerdict() {
-        val end = assertIs<Action.EndActivity>(firstVerdict(said(), 544, 0.9f).single())
+    fun anUnclearDoneWaitsPastThePauseMarkAndEndsAt352Ms() {
+        val policy = said()
+        assertTrue(firstVerdict(policy, 224, 0.6f).isEmpty())
+        val got = silence(policy, 400)
+        assertEquals(listOf(Action.Paused(320), Action.EndActivity(TurnEndReason.Finished, 352)), got)
+    }
+
+    @Test
+    fun aDoneLandingBetweenTheFinishedMarkAndTheBaseEndsOnTheVerdict() {
+        val end = assertIs<Action.EndActivity>(firstVerdict(said(), 384, 0.9f).single())
         assertEquals(TurnEndReason.Finished, end.reason)
-        assertEquals(544, end.silenceMs)
+        assertEquals(384, end.silenceMs)
     }
 
     @Test
@@ -101,7 +112,7 @@ class EndOfTurnPolicyTest {
         assertTrue(policy.onCheckResult(again.checkId, 0.99f).isEmpty())
         val end = ended(policy, 400)
         assertEquals(TurnEndReason.Finished, end.reason)
-        assertEquals(512, end.silenceMs)
+        assertEquals(352, end.silenceMs)
     }
 
     @Test
@@ -110,14 +121,14 @@ class EndOfTurnPolicyTest {
         val second = assertIs<Action.RequestCheck>(firstVerdict(policy, 400, 0.2f).single())
         assertTrue(silence(policy, 600).none { it is Action.EndActivity || it is Action.RequestCheck })
         val third = assertIs<Action.RequestCheck>(policy.onCheckResult(second.checkId, 0.3f).single())
-        silence(policy, 200)
+        silence(policy, 96)
         val end = assertIs<Action.EndActivity>(policy.onCheckResult(third.checkId, 0.8f).single())
         assertEquals(TurnEndReason.Extended, end.reason)
         assertTrue(end.silenceMs > EndOfTurnPolicy.BASE_MS)
     }
 
     @Test
-    fun aHeldTurnEndsAtTheCap() {
+    fun aHeldTurnEndsAtTheHoldCapOf1200Ms() {
         val policy = said()
         var id = assertIs<Action.RequestCheck>(firstVerdict(policy, 400, 0.1f).single()).checkId
         var end: Action.EndActivity? = null
@@ -129,7 +140,15 @@ class EndOfTurnPolicyTest {
                 id = assertIs<Action.RequestCheck>(policy.onCheckResult(id, 0.1f).single()).checkId
             }
         }
-        assertEquals(TurnEndReason.Cap, end?.reason)
+        assertEquals(Action.EndActivity(TurnEndReason.Cap, 1_216), end)
+    }
+
+    @Test
+    fun aDoneRecheckBeforeTheHoldCapStillEndsTheTurnOnTheVerdict() {
+        val policy = said()
+        val next = assertIs<Action.RequestCheck>(firstVerdict(policy, 400, 0.1f).single())
+        assertTrue(silence(policy, 704).none { it is Action.EndActivity })
+        assertEquals(listOf(Action.EndActivity(TurnEndReason.Extended, 1_120)), policy.onCheckResult(next.checkId, 0.6f))
     }
 
     @Test
@@ -255,9 +274,9 @@ class EndOfTurnPolicyTest {
     }
 
     @Test
-    fun aScoreOf080WaitsForThe500MsRuleWhenTheWordsReadUnfinished() {
+    fun aScoreOf080WaitsForTheFinishedRuleWhenTheWordsReadUnfinished() {
         val policy = said(wordsFinished = false)
-        assertTrue(firstVerdict(policy, 352, 0.85f).isEmpty())
+        assertTrue(firstVerdict(policy, 288, 0.85f).isEmpty())
         assertEquals(TurnEndReason.Finished, ended(policy, 400).reason)
     }
 
@@ -271,7 +290,49 @@ class EndOfTurnPolicyTest {
     @Test
     fun aScoreUnder080NeverEndsEarlyWhateverTheWords() {
         val policy = said(wordsFinished = true)
-        assertTrue(firstVerdict(policy, 352, 0.79f).isEmpty())
+        assertTrue(firstVerdict(policy, 288, 0.79f).isEmpty())
         assertEquals(TurnEndReason.Finished, ended(policy, 400).reason)
+    }
+
+    @Test
+    fun aFinishedVerdictOnWordsEndingOpenWaitsForTheBase() {
+        val policy = said { WordsRead.Open }
+        assertTrue(firstVerdict(policy, 288, 0.7f).isEmpty())
+        val end = ended(policy, 800)
+        assertEquals(TurnEndReason.OpenWords, end.reason)
+        assertEquals(704, end.silenceMs)
+    }
+
+    @Test
+    fun aClearVerdictOnWordsEndingOpenAlsoWaitsForTheBase() {
+        val policy = said { WordsRead.Open }
+        assertTrue(firstVerdict(policy, 192, 0.97f).isEmpty())
+        assertEquals(TurnEndReason.OpenWords, ended(policy, 800).reason)
+    }
+
+    @Test
+    fun wordsThatCatchUpClosedEndAnOpenWaitAtOnce() {
+        var read = WordsRead.Open
+        val policy = said { read }
+        assertTrue(firstVerdict(policy, 288, 0.7f).isEmpty())
+        assertTrue(silence(policy, 160).none { it is Action.EndActivity })
+        read = WordsRead.Finished
+        assertEquals(Action.EndActivity(TurnEndReason.Finished, 480), policy.onWindow(quiet).single())
+    }
+
+    @Test
+    fun speechResumingDuringAnOpenWaitKeepsTheTurn() {
+        val policy = said { WordsRead.Open }
+        assertTrue(firstVerdict(policy, 288, 0.7f).isEmpty())
+        assertTrue(silence(policy, 192).none { it is Action.EndActivity })
+        assertEquals(listOf(Action.KeptTalking), policy.onWindow(speech))
+        assertTrue(policy.speaking)
+    }
+
+    @Test
+    fun aShortStartOnWordsEndingOpenKeepsItsLongerWait() {
+        val policy = said(windows = 10) { WordsRead.Open }
+        assertTrue(firstVerdict(policy, 288, 0.7f).isEmpty())
+        assertEquals(TurnEndReason.Short, ended(policy, 2_000).reason)
     }
 }

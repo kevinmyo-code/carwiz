@@ -7,7 +7,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import app.otto.garage.Garage
 import app.otto.garage.LinkState
 import app.otto.garage.NearbyAdapter
@@ -20,6 +20,7 @@ import app.otto.model.Engine
 import app.otto.model.Fuel
 import app.otto.model.Units
 import app.otto.model.Vin
+import app.otto.storage.CarPhoto
 import app.otto.theme.OttoColors
 import app.otto.theme.OttoTheme
 import kotlin.test.Test
@@ -28,6 +29,8 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+
+private const val PHOTO_DECODED_MS = 10_000L
 
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -60,9 +63,12 @@ class GarageShotsTest {
         return compose.activity.screen(name)
     }
 
+    private val dailyDriver = CarId("Daily driver")
+
     @Composable
-    private fun Garage(shown: Garage = garage) = GarageScreen(
+    private fun Garage(shown: Garage = garage, photos: Map<CarId, CarPhoto> = emptyMap()) = GarageScreen(
         garage = shown,
+        photos = photos,
         link = LinkState.Connected(obdLink),
         held = obdLink,
         scan = ScanState.Idle,
@@ -75,7 +81,24 @@ class GarageShotsTest {
         onAdd = {},
         onShareLog = {},
         onDisconnect = {},
+        onOpenAdapter = {},
         onBack = {},
+        modifier = Modifier.fillMaxSize().background(OttoTheme.colors.page),
+    )
+
+    @Composable
+    private fun Car(photo: CarPhoto) = CarDashboard(
+        car = garage.cars.first(),
+        photo = photo,
+        photoActions = CarPhotoActions({}, {}, {}),
+        units = Units.UsCustomary,
+        scan = ScanState.Idle,
+        scanActions = ScanActions({}, {}, {}, {}, {}),
+        callLive = false,
+        onBack = {},
+        onSwitch = {},
+        onRename = {},
+        onCall = {},
         modifier = Modifier.fillMaxSize().background(OttoTheme.colors.page),
     )
 
@@ -94,6 +117,23 @@ class GarageShotsTest {
         assertShows(palette(dark).card)
         assertShows(palette(dark).fault)
         assertShowsNot(palette(dark).alert)
+        assertShowsNot(photoSky)
+    }
+
+    private fun shotWithPhoto(name: String, dark: Boolean, screen: @Composable () -> Unit): Bitmap {
+        shot(name, dark, screen)
+        compose.waitUntil(PHOTO_DECODED_MS) { compose.activity.screen(name).shows(photoSky) }
+        return compose.activity.screen(name)
+    }
+
+    private fun garageWithPhoto(dark: Boolean) = shotWithPhoto("garage-photo-${look(dark)}", dark) { Garage(photos = mapOf(dailyDriver to carPhoto())) }.apply {
+        assertCorner(palette(dark).page)
+        assertShows(palette(dark).card)
+    }
+
+    private fun carWithPhoto(dark: Boolean) = shotWithPhoto("car-photo-${look(dark)}", dark) { Car(carPhoto()) }.apply {
+        assertCorner(palette(dark).page)
+        assertShows(palette(dark).sunk)
     }
 
     private fun garageWithAnotherCar(dark: Boolean) = shot("garage-another-car-${look(dark)}", dark) { Garage(garage.selectAnotherCar()) }.apply {
@@ -124,6 +164,18 @@ class GarageShotsTest {
 
     @Test @Config(qualifiers = "w360dp-h1240dp-xhdpi")
     fun garageWithAnotherCarInDark() { garageWithAnotherCar(dark = true) }
+
+    @Test @Config(qualifiers = "w360dp-h1240dp-xhdpi")
+    fun garageWithPhotoInLight() { garageWithPhoto(dark = false) }
+
+    @Test @Config(qualifiers = "w360dp-h1240dp-xhdpi")
+    fun garageWithPhotoInDark() { garageWithPhoto(dark = true) }
+
+    @Test @Config(qualifiers = "w360dp-h1640dp-xhdpi")
+    fun carWithPhotoInLight() { carWithPhoto(dark = false) }
+
+    @Test @Config(qualifiers = "w360dp-h1640dp-xhdpi")
+    fun carWithPhotoInDark() { carWithPhoto(dark = true) }
 
     @Test fun firstRunInLight() { firstRun(dark = false) }
 

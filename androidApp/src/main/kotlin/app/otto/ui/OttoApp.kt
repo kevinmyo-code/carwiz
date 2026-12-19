@@ -35,6 +35,7 @@ import app.otto.cartools.callCar
 import app.otto.cartools.guestCall
 import app.otto.garage.ScanProblem
 import app.otto.garage.ScanState
+import app.otto.garage.lamp
 import app.otto.model.CarId
 import app.otto.model.Units
 import app.otto.settings.Appearance
@@ -66,7 +67,6 @@ fun OttoApp(
     onHelpImprove: (Boolean) -> Unit,
     remembers: Boolean,
     onRemembers: (Boolean) -> Unit,
-    directVoice: DirectVoiceChoice?,
     onShareLog: () -> Unit,
     onHomeShown: () -> Unit,
     modifier: Modifier = Modifier,
@@ -80,6 +80,8 @@ fun OttoApp(
     val garageProblems by viewModel.garageProblems.collectAsStateWithLifecycle()
     val memoryNotForgotten by viewModel.memoryNotForgotten.collectAsStateWithLifecycle()
     val carAdded by viewModel.carAdded.collectAsStateWithLifecycle()
+    val photos by viewModel.photos.collectAsStateWithLifecycle()
+    val photoNotice by viewModel.photoNotice.collectAsStateWithLifecycle()
     val refused by backgroundRefused.collectAsStateWithLifecycle()
     val pastCalls by history.calls.collectAsStateWithLifecycle()
     val toast by history.toast.collectAsStateWithLifecycle()
@@ -88,6 +90,7 @@ fun OttoApp(
     var route by rememberSaveable(stateSaver = Route.Saver) { mutableStateOf<Route>(Route.Home) }
     val openCar = (route as? Route.Car)?.id
     val scanActions = rememberScanActions(viewModel, target = openCar)
+    val adapterActions = remember(scanActions, viewModel) { scanActions.copy(onPick = viewModel::use) }
     val startCallOn = rememberCallStart(calls)
     val startCall = { startCallOn(garage.callCar()) }
     val callLive = callScreen != null && !callScreen.call.over
@@ -148,7 +151,6 @@ fun OttoApp(
                         onHelpImprove,
                         remembers,
                         onRemembers,
-                        directVoice,
                         onOpenMemory = { route = Route.Memory },
                         pastCalls,
                         onPastCalls = { route = Route.PastCalls },
@@ -160,6 +162,15 @@ fun OttoApp(
                         modifier = screen,
                     )
                     route == Route.Memory -> MemoryRoute(memory.edits, remembers, garage.cars.associate { it.id to it.name }, onBack = { route = Route.Settings }, modifier = screen)
+                    route == Route.Adapter -> AdapterScreen(
+                        link = link,
+                        held = held,
+                        scan = scan,
+                        actions = adapterActions,
+                        onForget = viewModel::disconnect,
+                        onBack = { route = Route.Home },
+                        modifier = screen,
+                    )
                     route == Route.AddCar -> AddCarScreen(
                         units = units,
                         onAdd = { viewModel.addByHand(it, units) },
@@ -168,6 +179,7 @@ fun OttoApp(
                     )
                     route == Route.Garage -> GarageScreen(
                         garage = garage,
+                        photos = photos,
                         link = link,
                         held = held,
                         scan = scan,
@@ -183,12 +195,15 @@ fun OttoApp(
                         onAdd = { route = Route.AddCar },
                         onShareLog = onShareLog,
                         onDisconnect = viewModel::disconnect,
+                        onOpenAdapter = { route = Route.Adapter },
                         onBack = { route = Route.Home },
                         modifier = screen,
                         notificationsOff = rememberNotificationsOff(),
                     )
                     car != null -> CarDashboard(
                         car = car,
+                        photo = photos[car.id],
+                        photoActions = rememberCarPhotoActions(viewModel, car.id),
                         units = units,
                         scan = scan,
                         scanActions = scanActions,
@@ -220,6 +235,8 @@ fun OttoApp(
                         callLive = callLive,
                         look = HomeLook(dark) { onChooseAppearance(if (dark) Appearance.Light else Appearance.Dark) },
                         picks = CarPicks(onPick = viewModel::select, onAnotherCar = viewModel::selectAnotherCar, onGarage = { route = Route.Garage }),
+                        adapter = link.lamp,
+                        onAdapter = { route = Route.Adapter },
                         onCall = { if (callLive) calls.showLiveCall() else startCall() },
                         onSettings = { route = Route.Settings },
                         onOpenCar = { route = Route.Car(it) },
@@ -230,6 +247,7 @@ fun OttoApp(
             }
             toast?.let { Toast(stringResource(it.notice.text), key = it.id, shownFor = it.notice.shownFor, onGone = { history.toastGone(it) }, Modifier.align(Alignment.BottomCenter)) }
             carAdded?.let { Toast(stringResource(R.string.car_added), key = it, shownFor = TOAST_SHOWN_FOR, onGone = { viewModel.carAddedShown(it) }, Modifier.align(Alignment.BottomCenter)) }
+            photoNotice?.let { Toast(stringResource(it.trouble.text), key = it, shownFor = FAILURE_SHOWN_FOR, onGone = { viewModel.photoNoticeGone(it) }, Modifier.align(Alignment.BottomCenter)) }
             memoryNotForgotten?.let { Toast(stringResource(R.string.car_notes_not_cleared), key = it, shownFor = FAILURE_SHOWN_FOR, onGone = { viewModel.memoryNoticeGone(it) }, Modifier.align(Alignment.BottomCenter)) }
         }
     }
@@ -259,6 +277,15 @@ private fun rememberCallStart(calls: CallViewModel): (CallCar) -> Unit {
             if (missing.isEmpty()) calls.start(AudioMode.Speaker, car) else ask.launch(missing.toTypedArray())
         }
     }
+}
+
+@Composable
+private fun rememberCarPhotoActions(viewModel: GarageViewModel, car: CarId): CarPhotoActions = remember(viewModel, car) {
+    CarPhotoActions(
+        onChosen = { viewModel.savePhoto(car, it) },
+        onRemove = { viewModel.removePhoto(car) },
+        onNoPhotoApp = { viewModel.photoFailed(CarPhotoTrouble.NoPhotoApp) },
+    )
 }
 
 @Composable

@@ -36,8 +36,12 @@ class CartesiaTextToSpeech(private val sockets: CartesiaSockets, private val tok
         val (context, replies) = socket.open()
         coroutineScope {
             val writing = launch {
-                pieces.collect { socket.write(context, it, tone, more = true) }
-                socket.write(context, "", tone, more = false)
+                var first = true
+                pieces.collect {
+                    socket.write(context, it, tone, more = true, first = first)
+                    first = false
+                }
+                socket.write(context, "", tone, more = false, first = first)
             }
             try {
                 audioOf(socket, context, replies)
@@ -59,7 +63,7 @@ class CartesiaTextToSpeech(private val sockets: CartesiaSockets, private val tok
                         sentAudio = true
                     }
                     is SonicMessage.Done -> break
-                    is SonicMessage.Refused -> throw CartesiaFailed("${CartesiaWire.TEXT_TO_SPEECH} refused: ${reply.reason}", reply.status)
+                    is SonicMessage.Refused -> throw CartesiaAccount.checked(CartesiaFailed("${CartesiaWire.TEXT_TO_SPEECH} refused: ${reply.reason}", reply.status))
                     is SonicMessage.Ignored, is SonicMessage.Unreadable -> Unit
                 }
             }

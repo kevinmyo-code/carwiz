@@ -1,8 +1,9 @@
 AWSTemplateFormatVersion: "2010-09-09"
 Description: >-
   Otto direct voice test stack. The IAM user whose access key lets the backend mint
-  short-term Bedrock keys for Gemma 4 31B, its access key kept in Secrets Manager,
-  and a monthly Bedrock budget with email alerts. Deploy in us-east-2.
+  short-term Bedrock keys for Claude Haiku 4.5, a second IAM user whose access key
+  lets only the backend run consults on Claude Opus 5.5, both access keys kept in
+  Secrets Manager, and a monthly Bedrock budget with email alerts. Deploy in us-east-2.
   See docs/direct-voice.md#set-it-up.
 
 Parameters:
@@ -14,20 +15,6 @@ Parameters:
     Default: 10
     MinValue: 1
     Description: Monthly Bedrock spend that triggers alerts at 50%, 80%, and 100%.
-  ModelId:
-    Type: String
-    Default: google.gemma-4-31b
-    Description: The only Bedrock model the minted keys may call.
-  LimitToModel:
-    Type: String
-    Default: "true"
-    AllowedValues: ["true", "false"]
-    Description: >-
-      Set to false if the first call fails with 403 on bedrock-mantle:CreateInference.
-      AWS does not document the value format of the bedrock-mantle:Model condition key.
-
-Conditions:
-  ModelLimited: !Equals [!Ref LimitToModel, "true"]
 
 Resources:
   VoiceKeysUser:
@@ -35,26 +22,25 @@ Resources:
     Properties:
       UserName: otto-voice-keys
       Policies:
-        - PolicyName: otto-voice-keys-gemma
+        - PolicyName: otto-voice-keys-haiku
           PolicyDocument:
             Version: "2012-10-17"
             Statement:
               - Sid: UseShortTermKeys
                 Effect: Allow
-                Action: bedrock-mantle:CallWithBearerToken
+                Action: bedrock:CallWithBearerToken
                 Resource: "*"
                 Condition:
                   StringEquals:
-                    bedrock-mantle:BearerTokenType: SHORT_TERM
-              - Sid: RunGemma
+                    bedrock:bearerTokenType: SHORT_TERM
+              - Sid: RunHaiku
                 Effect: Allow
-                Action: bedrock-mantle:CreateInference
-                Resource: !Sub arn:aws:bedrock-mantle:${AWS::Region}:${AWS::AccountId}:project/*
-                Condition: !If
-                  - ModelLimited
-                  - StringEquals:
-                      bedrock-mantle:Model: !Ref ModelId
-                  - !Ref AWS::NoValue
+                Action:
+                  - bedrock:InvokeModel
+                  - bedrock:InvokeModelWithResponseStream
+                Resource:
+                  - !Sub arn:aws:bedrock:${AWS::Region}:${AWS::AccountId}:inference-profile/us.anthropic.claude-haiku-4-5-20251001-v1:0
+                  - arn:aws:bedrock:*::foundation-model/anthropic.claude-haiku-4-5-20251001-v1:0
 
   VoiceKeysAccessKey:
     Type: AWS::IAM::AccessKey
@@ -67,6 +53,34 @@ Resources:
       Name: otto/voice-keys
       Description: Access key of otto-voice-keys. Copy both values into the BEDROCK_TOKEN_* GitHub secrets.
       SecretString: !Sub '{"BEDROCK_TOKEN_ACCESS_KEY_ID":"${VoiceKeysAccessKey}","BEDROCK_TOKEN_SECRET_ACCESS_KEY":"${VoiceKeysAccessKey.SecretAccessKey}"}'
+
+  ConsultUser:
+    Type: AWS::IAM::User
+    Properties:
+      UserName: otto-consult
+      Policies:
+        - PolicyName: otto-consult-opus
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Sid: RunOpusConsult
+                Effect: Allow
+                Action: bedrock:InvokeModel
+                Resource:
+                  - !Sub arn:aws:bedrock:${AWS::Region}:${AWS::AccountId}:inference-profile/us.anthropic.claude-opus-5-5
+                  - arn:aws:bedrock:*::foundation-model/anthropic.claude-opus-5-5
+
+  ConsultAccessKey:
+    Type: AWS::IAM::AccessKey
+    Properties:
+      UserName: !Ref ConsultUser
+
+  ConsultSecret:
+    Type: AWS::SecretsManager::Secret
+    Properties:
+      Name: otto/consult-key
+      Description: Access key of otto-consult. Copy both values into the BEDROCK_CONSULT_* GitHub secrets.
+      SecretString: !Sub '{"BEDROCK_CONSULT_ACCESS_KEY_ID":"${ConsultAccessKey}","BEDROCK_CONSULT_SECRET_ACCESS_KEY":"${ConsultAccessKey.SecretAccessKey}"}'
 
   BedrockBudget:
     Type: AWS::Budgets::Budget
@@ -111,3 +125,6 @@ Outputs:
   SecretName:
     Description: Read it with aws secretsmanager get-secret-value --secret-id otto/voice-keys
     Value: !Ref VoiceKeysSecret
+  ConsultSecretName:
+    Description: Read it with aws secretsmanager get-secret-value --secret-id otto/consult-key
+    Value: !Ref ConsultSecret

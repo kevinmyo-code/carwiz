@@ -4,7 +4,7 @@ import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithText
@@ -23,9 +23,9 @@ import app.otto.model.OdometerReadings
 import app.otto.model.OdometerSource
 import app.otto.model.Units
 import app.otto.obd.CodeMeaning
+import app.otto.obd.CodeMeanings
 import app.otto.obd.DtcCode
 import app.otto.obd.Reading
-import app.otto.obd.SaeCodeMeanings
 import app.otto.theme.OttoTheme
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -46,6 +46,8 @@ class CarDashboardTest {
         OttoTheme {
             CarDashboard(
                 car = car,
+                photo = null,
+                photoActions = CarPhotoActions({}, {}, {}),
                 units = Units.UsCustomary,
                 scan = ScanState.Idle,
                 scanActions = ScanActions({}, {}, {}, {}, {}),
@@ -63,7 +65,7 @@ class CarDashboardTest {
         compose.onAllNodesWithText(text).onFirst().assertExists()
     }
 
-    private fun meaning(code: String) = (SaeCodeMeanings.of(DtcCode.parse(code)!!) as CodeMeaning.Known).text
+    private fun meaning(code: String) = (CodeMeanings.of(DtcCode.parse(code)!!, null) as CodeMeaning.Known).text
 
     private fun known(car: SavedCar) = car.copy(
         vin = corollaVin,

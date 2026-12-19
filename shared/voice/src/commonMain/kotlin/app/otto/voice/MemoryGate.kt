@@ -12,7 +12,7 @@ object MemoryGate {
     private const val LEAST_VIN_DIGITS = 5
     private val mac = Regex("""\b(?:[0-9A-F]{2}(?::[0-9A-F]{2}){5}|[0-9A-F]{2}(?:-[0-9A-F]{2}){5}|[0-9A-F]{12})\b""", RegexOption.IGNORE_CASE)
 
-    data class Gated(val kept: List<MemoryChange>, val note: String?, val refused: List<String>)
+    data class Gated(val kept: List<MemoryChange>, val note: String?, val refused: List<String>, val profile: List<ProfileAnswer>)
 
     fun check(distilled: Distilled.Changes, sent: List<Remembered>, car: CarId?): Gated {
         val note = distilled.note.trim()
@@ -32,7 +32,17 @@ object MemoryGate {
             textOf(change)?.let { texts += it.key() }
             idOf(change)?.let { touched += it }
         }
-        return Gated(kept, note.takeIf { noteRefusal == null }, refused)
+        val bySlot = distilled.profile.distinct().groupBy { it.slot }
+        refused += bySlot.filterValues { it.size > 1 }.keys.map { "two answers for the profile field ${it.wire}" }
+        val single = bySlot.values.mapNotNull { it.singleOrNull() }
+        val answerRefusals = single.associateWith(::answerRefusal).filterValues { it != null }
+        refused += answerRefusals.map { (answer, refusal) -> "the profile field ${answer.slot.wire}: $refusal" }
+        return Gated(kept, note.takeIf { noteRefusal == null }, refused, single - answerRefusals.keys)
+    }
+
+    private fun answerRefusal(answer: ProfileAnswer): String? = when (answer) {
+        is ProfileChoice, is RepairBudget -> null
+        is PreferredShop -> listOfNotNull(answer.name, answer.place).firstNotNullOfOrNull(::textRefusal)
     }
 
     private fun refusal(change: MemoryChange, byId: Map<MemoryId, Remembered>, texts: Set<String>, touched: Set<MemoryId>, car: CarId?): String? {

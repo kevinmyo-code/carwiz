@@ -31,8 +31,23 @@ class GuestCardsTest {
     @Test
     fun aCodeFromTheGuestCarsScanShowsItsCard() {
         val cards = CallCards()
-        cards.ottoSaid("Your friend's Pacifica has P0300 stored.", 0, CarOnCall(CarSnapshot.Guest(pacifica), CardOwner.Guest(1)))
+        cards.heardSaying("Your friend's Pacifica has P0300 stored.", CarOnCall(CarSnapshot.Guest(pacifica), CardOwner.Guest(1)))
         assertEquals(CallCard.TroubleCode("P0300", misfire.meaning), cards.deck.value.shown)
+    }
+
+    @Test
+    fun readingTheGuestCarsFreezeFrameCarriesItsCard() = runTest {
+        val tools = CallCarTools(FakeCarTools(snapshot = gtiWithACatalystCode), FakeGuestReads(GuestRead.Read(scan.copy(frame = misfireFrame))), { TimeZone.UTC })
+        tools.run(switchTo("Chrysler", "Pacifica"), issues)
+        tools.run(connect, issues)
+        assertEquals(CallCard.FreezeFrame(misfireFrame), tools.run(ModelEvent.ToolCall("read_freeze_frame", emptyMap()), issues).card)
+    }
+
+    @Test
+    fun ottoTalkingAboutTheGuestCarsSavedFreezeFrameShowsIt() {
+        val cards = CallCards()
+        cards.ottoSaid("Its freeze frame shows 1726 rpm.", 0, CarOnCall(CarSnapshot.Guest(pacifica.copy(scan = scan.copy(frame = misfireFrame))), CardOwner.Guest(1)))
+        assertEquals(CallCard.FreezeFrame(misfireFrame), cards.deck.value.shown)
     }
 
     @Test
@@ -73,10 +88,10 @@ class GuestCardsTest {
         val cards = CallCards()
         tools.run(switchTo("Chrysler", "Pacifica"), issues)
         tools.run(connect, issues)
-        cards.ottoSaid("It has P0300.", 0, tools.onCall())
+        cards.heardSaying("It has P0300.", tools.onCall())
         reads.next = GuestRead.Read(scan.copy(codes = emptyList()))
         tools.run(connect, issues)
-        cards.ottoSaid("The codes are gone now.", 0, tools.onCall())
+        cards.heardSaying("The codes are gone now.", tools.onCall())
         assertEquals(emptyList(), cards.deck.value.cards)
     }
 
@@ -103,8 +118,8 @@ class GuestCardsTest {
     @Test
     fun movingToAnotherGuestDropsTheFirstGuestsCodeCards() {
         val cards = CallCards()
-        cards.ottoSaid("It has P0300.", 0, CarOnCall(CarSnapshot.Guest(pacifica), CardOwner.Guest(1)))
-        cards.ottoSaid("Now the Focus.", 0, CarOnCall(CarSnapshot.Guest(GuestCar.NoDetails), CardOwner.Guest(2)))
+        cards.heardSaying("It has P0300.", CarOnCall(CarSnapshot.Guest(pacifica), CardOwner.Guest(1)))
+        cards.heardSaying("Now the Focus.", CarOnCall(CarSnapshot.Guest(GuestCar.NoDetails), CardOwner.Guest(2)))
         assertEquals(emptyList(), cards.deck.value.cards)
     }
 }

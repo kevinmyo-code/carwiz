@@ -11,14 +11,13 @@ import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isToggleable
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import app.otto.settings.Appearance
 import app.otto.theme.OttoColors
 import app.otto.theme.OttoTheme
-import app.otto.voice.DirectStack
 import app.otto.voice.PastCalls
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -36,13 +35,10 @@ class SettingsScreenTest {
     private val chosen = mutableListOf<Appearance>()
     private val helpChoices = mutableListOf<Boolean>()
     private val rememberChoices = mutableListOf<Boolean>()
-    private val directVoiceChoices = mutableListOf<Boolean>()
-    private val stackChoices = mutableListOf<DirectStack>()
     private var memoryOpened = 0
     private var pastCallsOpened = 0
     private val helpImproveRow = isToggleable() and hasText("Help improve Otto")
     private val rememberRow = isToggleable() and hasText("Remember between calls")
-    private val directVoiceRow = isToggleable() and hasText("Test voice: straight from this phone")
     private var uploadAsks = 0
 
     private fun show(
@@ -50,7 +46,6 @@ class SettingsScreenTest {
         dark: Boolean = false,
         helpImprove: Boolean = true,
         remembers: Boolean = true,
-        directVoice: Boolean? = null,
         pastCalls: PastCalls = PastCalls.Kept(emptyList()),
         deleteUploads: DeleteUploads = DeleteUploads.Closed,
     ) = compose.setContent {
@@ -62,7 +57,6 @@ class SettingsScreenTest {
                 onHelpImprove = { helpChoices += it },
                 remembers = remembers,
                 onRemembers = { rememberChoices += it },
-                directVoice = directVoice?.let { DirectVoiceChoice(it, DirectStack.GeminiWithCartesia, { chosen -> directVoiceChoices += chosen }, { chosen -> stackChoices += chosen }) },
                 onOpenMemory = { memoryOpened++ },
                 pastCalls = pastCalls,
                 onPastCalls = { pastCallsOpened++ },
@@ -83,29 +77,6 @@ class SettingsScreenTest {
         compose.onNodeWithText("Mum's Corolla", substring = true).assertDoesNotExist()
         compose.onNodeWithText("Past calls").performClick()
         assertEquals(1, pastCallsOpened)
-    }
-
-    @Test
-    fun aBuildWithNoBackendShowsNoTestVoiceSwitch() {
-        show(Appearance.Dark)
-        compose.onNode(directVoiceRow).assertDoesNotExist()
-    }
-
-    @Test
-    fun theTestVoiceSwitchStartsOffAndTurnsOn() {
-        show(Appearance.Dark, directVoice = false)
-        compose.onNode(directVoiceRow).performScrollTo().assertIsOff().performClick()
-        assertEquals(listOf(true), directVoiceChoices)
-        compose.onNodeWithText("All Gemini").assertDoesNotExist()
-    }
-
-    @Test
-    fun withTheTestVoiceOnTheStackShowsPickedAndAllGeminiCanBePicked() {
-        show(Appearance.Dark, directVoice = true)
-        compose.onNodeWithText("Gemini with Cartesia").performScrollTo().assertIsSelected()
-        compose.onNodeWithText("Gemma with Cartesia").performScrollTo().assertIsNotSelected()
-        compose.onNodeWithText("All Gemini").performScrollTo().assertIsNotSelected().performClick()
-        assertEquals(listOf(DirectStack.AllGemini), stackChoices)
     }
 
     @Test

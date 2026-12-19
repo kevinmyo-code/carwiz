@@ -1,5 +1,7 @@
 package app.otto.cartesia
 
+import app.otto.voice.AccountRefused
+import app.otto.voice.AccountStop
 import app.otto.voice.AudioWindow
 import app.otto.voice.DailyLimitReached
 import app.otto.voice.SpeechToTextStep
@@ -150,6 +152,28 @@ class CartesiaSpeechToTextTest {
 
         assertEquals("speech to text refused: token expired", failed.message)
         assertEquals(401, failed.status)
+    }
+
+    @Test
+    fun aHandshakeRefusedForCreditsFailsTheTurnAsAnAccountStop() = runTest {
+        val stt = speechToText()
+        stt.send(window(1))
+        runCurrent()
+        sockets.opened.single().listener.failed(CartesiaFailed.refused(CartesiaWire.SPEECH_TO_TEXT, 402, """{"error_code":"quota_exceeded","title":"Model credits limit reached"}"""))
+
+        val refused = assertFailsWith<AccountRefused> { stt.finishTurn {} }
+
+        assertEquals(AccountStop.CartesiaCredits, refused.stop)
+    }
+
+    @Test
+    fun aWarmUpRefusedForCreditsFailsAsAnAccountStop() = runTest {
+        val stt = speechToText()
+        val warming = async { runCatching { stt.warmUp() } }
+        runCurrent()
+        sockets.opened.single().listener.failed(CartesiaFailed.refused(CartesiaWire.SPEECH_TO_TEXT, 402, ""))
+
+        assertEquals(AccountStop.CartesiaCredits, (warming.await().exceptionOrNull() as AccountRefused).stop)
     }
 
     @Test

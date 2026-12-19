@@ -62,7 +62,7 @@ class CallScreenTest : CallScreenRig() {
     @Test
     fun chatOnlyLetsTheUserTypeToOtto() {
         show(pickedUp.copy(mode = AudioMode.ChatOnly))
-        compose.onNodeWithText("Chat only").assertIsOn()
+        compose.onNodeWithText("Chat").assertIsOn()
         compose.onNodeWithText("Message Otto").performTextInput("Is it safe to drive? ")
         compose.onNodeWithContentDescription("Send").performClick()
         assertEquals(listOf("Is it safe to drive?"), typed)

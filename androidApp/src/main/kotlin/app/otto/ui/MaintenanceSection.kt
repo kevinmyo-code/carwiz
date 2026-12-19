@@ -13,6 +13,7 @@ import app.otto.garage.ClearEnd
 import app.otto.garage.LogbookRow
 import app.otto.model.DoneWhen
 import app.otto.model.Miles
+import app.otto.model.ServiceDue
 import app.otto.model.ServiceItem
 import app.otto.model.Units
 import app.otto.theme.OttoSpace
@@ -24,9 +25,12 @@ import kotlin.time.Instant
 import kotlinx.datetime.toJavaLocalDate
 
 @Composable
-fun MaintenanceSection(rows: List<LogbookRow>, units: Units, modifier: Modifier = Modifier) {
+fun MaintenanceSection(rows: List<LogbookRow>, due: List<ServiceDue>, units: Units, modifier: Modifier = Modifier) {
+    val logged = due.filterNot { it is ServiceDue.NoHistory }
     ListBlock(modifier, head = stringResource(R.string.maintenance)) {
         if (rows.isEmpty()) BlockLine(stringResource(R.string.maintenance_empty))
+        Ruled(logged) { ServiceDueRow(it, units) }
+        if (logged.isNotEmpty() && rows.isNotEmpty()) Rule()
         Ruled(rows) { row ->
             when (row) {
                 is LogbookRow.Service -> LogRow(doneText(row.entry.done), stringResource(itemName(row.entry.item)), row.entry.mileage, units)
@@ -37,7 +41,7 @@ fun MaintenanceSection(rows: List<LogbookRow>, units: Units, modifier: Modifier 
 }
 
 @Composable
-private fun LogRow(day: String, name: String, mileage: Miles?, units: Units) {
+internal fun LogRow(day: String, name: String, mileage: Miles?, units: Units) {
     BlockRow(horizontalArrangement = Arrangement.SpaceBetween) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(OttoSpace.tight)) {
             Text(day, style = OttoTheme.type.label, color = OttoTheme.colors.muted)
@@ -54,7 +58,7 @@ private fun LogRow(day: String, name: String, mileage: Miles?, units: Units) {
 }
 
 @Composable
-private fun doneText(done: DoneWhen): String = when (done) {
+internal fun doneText(done: DoneWhen): String = when (done) {
     is DoneWhen.On -> DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).format(done.day.toJavaLocalDate())
     is DoneWhen.About -> stringResource(R.string.maintenance_about, monthText(done.roughly))
 }
@@ -72,7 +76,7 @@ private fun clearName(end: ClearEnd): Int = when (end) {
 }
 
 @StringRes
-private fun itemName(item: ServiceItem): Int = when (item) {
+internal fun itemName(item: ServiceItem): Int = when (item) {
     ServiceItem.OilChange -> R.string.service_oil_change
     ServiceItem.TireRotation -> R.string.service_tire_rotation
     ServiceItem.BrakePads -> R.string.service_brake_pads

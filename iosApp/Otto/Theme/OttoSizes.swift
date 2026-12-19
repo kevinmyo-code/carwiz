@@ -44,6 +44,7 @@ enum OttoSize {
     static let optionRow: CGFloat = 60
     static let radio: CGFloat = 24
     static let marker: CGFloat = 56
+    static let thumbnail: CGFloat = 56
     static let foundRow: CGFloat = 56
     static let lamp: CGFloat = 10
     static let statusIcon: CGFloat = 30
@@ -59,6 +60,8 @@ enum OttoSize {
     static let menuPadding: CGFloat = 18
     static let callKey: CGFloat = 58
     static let callKeyIcon: CGFloat = 26
+    static let photoWidth: CGFloat = 168
+    static let photoHeight: CGFloat = 112
     static let hangUpPill: CGFloat = 68
     static let hangUpIcon: CGFloat = 32
     static let sendKey: CGFloat = 56

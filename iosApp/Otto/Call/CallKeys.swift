@@ -3,20 +3,26 @@ import SwiftUI
 struct CallKeys: View {
     let shown: CallShown
     let onSwitch: (CallMode) -> Void
+    let onChat: (Bool) -> Void
     let onMute: (Bool) -> Void
+    let onPhoto: (@escaping () async throws -> Data) -> Void
     let onApp: () -> Void
 
     var body: some View {
         HStack(alignment: .top, spacing: 0) {
             toggleKey("Mute", .mute, on: shown.showsMuted, enabled: shown.mode.spoken && !shown.over) { onMute(!shown.muted) }
             toggleKey("Speaker", .speaker, on: shown.mode == .speaker, enabled: !shown.over) { onSwitch(shown.speakerTap) }
-            toggleKey("Chat only", .chat, on: shown.mode == .chatOnly, enabled: !shown.over) { onSwitch(shown.chatTap) }
+            toggleKey("Chat", .chat, on: shown.chatShown, enabled: !shown.over) {
+                switch shown.chatTap {
+                case .voice(let mode): onSwitch(mode)
+                case .chat(let open): onChat(open)
+                }
+            }
             Group {
                 if shown.over {
                     Color.clear.frame(height: 0)
                 } else {
-                    CallKey(label: "Photo", icon: .photo, enabled: false, action: {})
-                        .accessibilityHint("Not in this build")
+                    PhotoKey(onChosen: onPhoto)
                 }
             }
             .frame(maxWidth: .infinity)
@@ -40,16 +46,26 @@ private struct CallKey: View {
 
     var body: some View {
         Button(action: action) {
-            VStack(spacing: OttoSpace.near) {
-                KeyDisc(icon: icon, on: on)
-                OttoText(label, .small, color: OttoColors.onCall)
-                    .lineLimit(1)
-            }
-            .opacity(enabled ? 1 : KeyDisc.disabledOpacity)
-            .frame(maxWidth: .infinity)
+            CallKeyFace(label: label, icon: icon, on: on)
+                .opacity(enabled ? 1 : KeyDisc.disabledOpacity)
         }
         .buttonStyle(.plain)
         .disabled(!enabled)
         .accessibilityLabel(label)
+    }
+}
+
+struct CallKeyFace: View {
+    let label: String
+    let icon: OttoIcon
+    var on = false
+
+    var body: some View {
+        VStack(spacing: OttoSpace.near) {
+            KeyDisc(icon: icon, on: on)
+            OttoText(label, .small, color: OttoColors.onCall)
+                .lineLimit(1)
+        }
+        .frame(maxWidth: .infinity)
     }
 }

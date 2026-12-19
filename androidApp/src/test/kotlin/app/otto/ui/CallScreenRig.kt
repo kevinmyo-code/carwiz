@@ -1,7 +1,7 @@
 package app.otto.ui
 
 import androidx.compose.material3.Text
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.junit4.v2.createComposeRule
 import app.otto.theme.OttoTheme
 import app.otto.voice.AudioMode
 import app.otto.voice.CallState
@@ -25,6 +25,7 @@ abstract class CallScreenRig {
     protected val typed = mutableListOf<String>()
     protected val switched = mutableListOf<AudioMode>()
     protected val mutes = mutableListOf<Boolean>()
+    protected val chats = mutableListOf<Boolean>()
     protected var hungUp = 0
     protected var openedSettings = 0
 
@@ -42,6 +43,7 @@ abstract class CallScreenRig {
                 onSwitch = { switched += it },
                 onHangUp = { hungUp++ },
                 onMute = { mutes += it },
+                onChat = { chats += it },
                 mic = mic,
                 notificationsOff = notificationsOff,
                 onOpenAppSettings = { openedSettings++ },

@@ -1,8 +1,8 @@
 # Build a release bundle for Google Play internal testing
 
-The `release-aab` workflow builds a signed Android App Bundle (AAB) of Otto and keeps it as a workflow artifact. It uploads nothing to Google Play. You download the bundle and upload it to the internal testing track yourself.
+The `release-aab` workflow builds a signed Android App Bundle (AAB) of Otto, keeps it as a workflow artifact, and releases it to the internal testing track on Google Play. Testers on that track get the update through the Play Store on their own. Moving a build to the closed test stays a manual step in Play Console.
 
-The workflow runs only when you start it. It reads four repository secrets and one repository variable. Commit none of the values on this page. The upload keystore and its passwords go only into GitHub secrets and your password manager.
+The workflow runs on every push to `dev`, which is every merged pull request, and when you start it by hand. It reads four repository secrets and three repository variables. Commit none of the values on this page. The upload keystore and its passwords go only into GitHub secrets and your password manager.
 
 ## The package id is permanent
 
@@ -79,6 +79,39 @@ A run fails in these cases:
 - A secret or the `OTTO_BACKEND_URL` variable is missing. The first step names each missing value.
 - The keystore secret is not base64, the keystore password is wrong, or the keystore holds no key with that alias. The decode step says which.
 - The bundle is not signed with the upload key. The signature check fails, and the run keeps no artifact.
+- Google Play refuses the release. The release step prints Google's error. A common cause is a version code that Play has already seen.
+
+## Let the workflow release to Google Play
+
+The workflow signs in to Google Play without a stored key. GitHub gives each run a short-lived OpenID Connect token, Google Cloud's workload identity federation trades it for an access token of a service account, and Play Console lets that service account release the app. Only runs on `dev` in this repository can take the service account's identity.
+
+The two repository variables hold names, not secrets:
+
+| Variable | What it holds |
+| --- | --- |
+| `PLAY_WORKLOAD_IDENTITY_PROVIDER` | The full name of the workload identity provider, `projects/<project number>/locations/global/workloadIdentityPools/github/providers/carwiz`. |
+| `PLAY_SERVICE_ACCOUNT` | The service account's email, `otto-play-release@<project id>.iam.gserviceaccount.com`. |
+
+Set them up once, with `gcloud` signed in to the Google Cloud project that holds Otto's other Google services:
+
+```
+project=<project id>
+number=$(gcloud projects describe "$project" --format='value(projectNumber)')
+gcloud services enable androidpublisher.googleapis.com iamcredentials.googleapis.com sts.googleapis.com --project "$project"
+gcloud iam service-accounts create otto-play-release --project "$project" --display-name "Otto Play release"
+gcloud iam workload-identity-pools create github --project "$project" --location global
+gcloud iam workload-identity-pools providers create-oidc carwiz --project "$project" --location global \
+  --workload-identity-pool github --issuer-uri https://token.actions.githubusercontent.com \
+  --attribute-mapping 'google.subject=assertion.sub,attribute.repository=assertion.repository,attribute.ref=assertion.ref' \
+  --attribute-condition "assertion.repository == 'kevinmyo-code/carwiz' && assertion.ref == 'refs/heads/dev'"
+gcloud iam service-accounts add-iam-policy-binding "otto-play-release@$project.iam.gserviceaccount.com" --project "$project" \
+  --role roles/iam.workloadIdentityUser \
+  --member "principalSet://iam.googleapis.com/projects/$number/locations/global/workloadIdentityPools/github/attribute.repository/kevinmyo-code/carwiz"
+gh variable set PLAY_WORKLOAD_IDENTITY_PROVIDER --repo kevinmyo-code/carwiz --body "projects/$number/locations/global/workloadIdentityPools/github/providers/carwiz"
+gh variable set PLAY_SERVICE_ACCOUNT --repo kevinmyo-code/carwiz --body "otto-play-release@$project.iam.gserviceaccount.com"
+```
+
+Then, in Play Console, open **Users and permissions**, invite the service account's email, give it access to Otto only, and allow **Release apps to testing tracks**. Nothing else.
 
 ## Download the bundle
 
@@ -90,7 +123,7 @@ gh run download <run ID> --repo kevinmyo-code/carwiz --name otto-release-aab-<ru
 
 In the browser, open the run and choose the artifact under **Artifacts**. GitHub delivers it as a zip file that holds `androidApp-release.aab`.
 
-To upload it, open the app in Play Console, open **Internal testing**, create a release, and add the `.aab` file.
+The workflow already released it to internal testing. Upload a bundle by hand only when the workflow cannot reach Google Play: open the app in Play Console, open **Internal testing**, create a release, and add the `.aab` file.
 
 ## Closed testing and production access
 
@@ -98,14 +131,14 @@ Otto's Play Console account is a personal account. Google Play lets a personal a
 
 Otto has two testing tracks:
 
-- **Internal testing**, for Kevin's own phone. Its tester list is "Otto testers". Builds reach testers within minutes and skip review.
+- **Internal testing**, for Kevin's own phone. Its tester list is "Otto testers". Every merge to `dev` lands here, reaches testers within minutes, and skips review.
 - **Closed testing - Alpha**, for Kevin's friends, in the United States. Its tester list is "Otto friends". Each release on it goes through Google's review.
 
 A closed test needs the store listing, the app content declarations, and a privacy policy link before it can go to review. [The store listing](play/store-listing.md) and [the data safety answers](play/data-safety.md) hold what was entered in Play Console.
 
 ## How the version code is set
 
-The version code is the run number of the `release-aab` workflow, passed to Gradle as `-Potto.versionCode`. Each new run gets a higher number. Google Play rejects a bundle whose version code it has seen before.
+The version code is the run number of the `release-aab` workflow, whether a push or a person started it, passed to Gradle as `-Potto.versionCode`. Each new run gets a higher number. Google Play rejects a bundle whose version code it has seen before.
 
 A re-run of a run keeps the old run number. If Google Play already has the bundle from that run, start a new run instead.
 
@@ -138,3 +171,5 @@ Sources:
 - Play App Signing, the two keys, upload key resets, and key validity: https://developer.android.com/studio/publish/app-signing
 - Manual runs: https://docs.github.com/en/actions/how-tos/manage-workflow-runs/manually-run-a-workflow
 - Workflow artifacts: https://docs.github.com/en/actions/how-tos/writing-workflows/choosing-what-your-workflow-does/storing-and-sharing-data-from-a-workflow
+- Workload identity federation with GitHub Actions: https://github.com/google-github-actions/auth
+- Play Developer API edits: https://developers.google.com/android-publisher/edits

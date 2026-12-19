@@ -16,14 +16,29 @@ class ConsultsController < ApplicationController
 
   def consult(ask, slot)
     saved = false
-    answer = NeonConsult.new.answer(ask.prompt)
+    answer = answer_of(ask.prompt)
     slot.consult.update!(answer:)
     saved = true
     reply(ask, slot, { answer:, reused: false, **counts(slot) })
-  rescue NeonConsult::NoAnswer, *GeminiRelay::UPSTREAM_DOWN => e
-    fail(ask, e, e.is_a?(NeonConsult::NoAnswer) ? :bad_gateway : :gateway_timeout)
+  rescue OpusConsult::NoAnswer, NeonConsult::NoAnswer => e
+    fail(ask, e, :bad_gateway)
+  rescue *GeminiRelay::UPSTREAM_DOWN => e
+    fail(ask, e, :gateway_timeout)
   ensure
     Consult.where(id: slot.consult.id).delete_all unless saved
+  end
+
+  def answer_of(prompt)
+    opus = OpusConsult.configured
+    return fall_back(prompt, "opus_unconfigured") unless opus
+    opus.answer(prompt)
+  rescue OpusConsult::Refused
+    fall_back(prompt, "opus_refused")
+  end
+
+  def fall_back(prompt, why)
+    Rails.logger.info("consult_fallback model=#{NeonConsult::MODEL} why=#{why}")
+    NeonConsult.new.answer(prompt)
   end
 
   def counts(slot) = { consults_today: slot.used, daily_consult_limit: slot.limit }
@@ -36,7 +51,7 @@ class ConsultsController < ApplicationController
 
   def fail(ask, error, status)
     log(ask, :failed, status, failed: error.class.name)
-    render json: { error: status == :bad_gateway ? "the consult model gave no answer" : "gemini did not answer" }, status:
+    render json: { error: status == :bad_gateway ? "the consult model gave no answer" : "the consult model did not answer" }, status:
   end
 
   def log(ask, outcome, status, **facts)

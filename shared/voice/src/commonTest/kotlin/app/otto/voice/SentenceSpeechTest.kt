@@ -90,6 +90,33 @@ class SentenceSpeechTest {
     }
 
     @Test
+    fun theFirstTextHandedToAVoiceThatTakesWholeSentencesIsMarkedOnce() = runTest {
+        val parts = parts()
+        parts.timer.turnEnded(TurnEndReason.Early, 300.milliseconds)
+        val reply = flow {
+            delay(100)
+            emit(ReplyText("One. Two.", Tone.Advisor))
+        }
+        parts.speech.speak(reply) {}
+        assertEquals(listOf(TurnMark.TtsFirstText(400.milliseconds)), marks.all<TurnMark.TtsFirstText>())
+    }
+
+    @Test
+    fun theFirstPieceHandedToAVoiceThatTakesWrittenTextIsMarkedOnce() = runTest {
+        val clock = TestClock(testScheduler.timeSource)
+        val timer = TurnTimer(testScheduler.timeSource, marks)
+        val speech = SentenceSpeech(FakeWrittenSpeech(clock, FakeTextToSpeech(clock)), FakeSpeaker(clock), ClipPicker(FakeClipLibrary(), Random(1)), timer)
+        timer.turnEnded(TurnEndReason.Finished, 352.milliseconds)
+        val reply = flow {
+            emit(ReplyText("Your car ", Tone.Advisor))
+            delay(60)
+            emit(ReplyText("has one code. It is P0420.", Tone.Advisor))
+        }
+        speech.speak(reply, asker = TurnAsker.Drive) {}
+        assertEquals(listOf(TurnMark.TtsFirstText(412.milliseconds)), marks.all<TurnMark.TtsFirstText>())
+    }
+
+    @Test
     fun aLateAnswerGetsOneRecordedFillerAndTheClockStillWaitsForTheAnswer() = runTest {
         val parts = parts()
         parts.timer.turnEnded(TurnEndReason.Early, 300.milliseconds)
@@ -367,13 +394,13 @@ class SentenceSpeechTest {
         val speaker = FakeSpeaker(clock)
         val speech = SentenceSpeech(writer, speaker, ClipPicker(FakeClipLibrary(), Random(1)), TurnTimer(testScheduler.timeSource, marks))
         val reply = flow {
-            emit(ReplyText("Your car ", Tone.Advisor))
+            emit(ReplyText("Your car has one ", Tone.Advisor))
             delay(400)
-            emit(ReplyText("has one code. It is P0420.", Tone.Advisor))
+            emit(ReplyText("code. It is P0420.", Tone.Advisor))
         }
         speech.speak(reply, asker = TurnAsker.Drive) {}
         assertEquals(100L, speaker.played.first().atMs)
-        assertEquals(listOf(listOf(0L to "Your car ", 400L to "has one code.")), writer.written)
+        assertEquals(listOf(listOf(0L to "Your car has one ", 400L to "code.")), writer.written)
         assertEquals(listOf("It is P0420."), tts.spoken)
     }
 

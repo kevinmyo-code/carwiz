@@ -1,6 +1,5 @@
 package app.otto
 
-import ai.onnxruntime.OrtSession
 import android.app.Application
 import app.otto.background.BackgroundControls
 import app.otto.background.BackgroundHost
@@ -44,10 +43,10 @@ import app.otto.photo.cameraShot
 import app.otto.privacy.DataDeletion
 import app.otto.privacy.SavedPhoneData
 import app.otto.settings.SavedAppearance
-import app.otto.settings.SavedDirectVoice
 import app.otto.settings.SavedHelpImprove
 import app.otto.settings.SavedRemembers
 import app.otto.settings.unitsFor
+import app.otto.storage.CarPhotoFolder
 import app.otto.storage.FileText
 import app.otto.storage.MemoryFolder
 import app.otto.storage.PastCallsFolder
@@ -71,9 +70,9 @@ import app.otto.voice.RaisedAlert
 import app.otto.voice.HomeWarmUp
 import app.otto.voice.VendorWiring
 import app.otto.voice.demo.NoCallMemory
-import app.otto.voice.onnx.TurnModels
-import app.otto.voice.onnx.onnxSession
+import app.otto.voice.onnx.OrtTurnModels
 import app.otto.voice.phoneCall
+import app.otto.voice.turn.TurnModels
 import app.otto.voice.voiceLog
 import java.io.File
 import java.util.Locale
@@ -103,23 +102,23 @@ open class OttoApplication : Application(), BackgroundHost {
 
     val savedRemembers: SavedRemembers by lazy { SavedRemembers(getSharedPreferences("settings", MODE_PRIVATE)) }
 
-    val savedDirectVoice: SavedDirectVoice by lazy { SavedDirectVoice(getSharedPreferences("settings", MODE_PRIVATE)) }
-
     val debugLog: AndroidDebugLog by lazy { AndroidDebugLog(RollingLogFile(File(filesDir, "logs"))) }
 
     protected open val geminiRoute: GeminiRoute? get() = GeminiRoute.of(BuildConfig.OTTO_BACKEND_URL, BuildConfig.GEMINI_API_KEY)
 
-    val vendorWiring: VendorWiring by lazy { VendorWiring(geminiRoute, savedDirectVoice::stackIfOn) }
+    val vendorWiring: VendorWiring by lazy { VendorWiring(geminiRoute) }
 
     private val clipSets: ClipSets by lazy { ClipSets({ vendorWiring.fixedClips(this, it, voiceLog(debugLog)) }, Random.Default) }
 
-    private val turnModels: TurnModels<OrtSession> by lazy { TurnModels(::openTurnModel, scope) }
+    private val turnModels: TurnModels by lazy { TurnModels(OrtTurnModels(::turnModelBytes), scope) }
 
-    protected open fun openTurnModel(path: String, threads: Int): OrtSession = onnxSession(assets.open(path).use { it.readBytes() }, threads)
+    protected open fun turnModelBytes(path: String): ByteArray = assets.open(path).use { it.readBytes() }
 
     private val garageCopies: SetAsideFolder by lazy { SetAsideFolder(filesDir, "garage-unreadable", Clock.System::now) }
 
     val garage: SavedGarage by lazy { SavedGarage(GarageStore(FileText(File(filesDir, "garage.json")), garageCopies, debugLog), debugLog) }
+
+    val carPhotos: CarPhotoFolder by lazy { CarPhotoFolder(filesDir) }
 
     private val heldAdapter: SavedHold by lazy { SavedHold(FileText(File(filesDir, "held-adapter.json")), debugLog) }
 
@@ -127,7 +126,7 @@ open class OttoApplication : Application(), BackgroundHost {
 
     val bluetoothRequest = BluetoothRequest()
 
-    private val adapterSetup: GarageAdapterSetup by lazy { GarageAdapterSetup(bluetoothRequest, carWatch.guided::connect) }
+    private val adapterSetup: GarageAdapterSetup by lazy { GarageAdapterSetup(bluetoothRequest, { garage.garage.value }, carWatch.guided::connect) }
 
     val setupRetry: SetupRetry by lazy { SetupRetry(adapterSetup) }
 
@@ -222,7 +221,7 @@ open class OttoApplication : Application(), BackgroundHost {
         DataDeletion(
             vendorWiring.installToken(this),
             vendorWiring.installRemoval(),
-            SavedPhoneData(carWatch::letGo, garage, heldAdapter, garageCopies, callHistory, callMemory, debugLog, sharedDebugLog(this), cameraShot(this).file),
+            SavedPhoneData(carWatch::letGo, garage, heldAdapter, garageCopies, callHistory, callMemory, debugLog, sharedDebugLog(this), cameraShot(this).file, carPhotos),
             callRunning = { currentCall.call.value?.state?.value?.over == false },
             log = debugLog,
             uploadsHeld = transcriptUploader::held,
@@ -241,9 +240,11 @@ open class OttoApplication : Application(), BackgroundHost {
     }
 
     private fun routeDriveAlert(alert: DriveAlert) {
-        val inCall = currentCall.alerted(RaisedAlert(alert.toCarAlert(units), DriveAlertNotice(alert, ::postUnsaidAlert)))
+        val inCall = currentCall.alerted(RaisedAlert(alert.toCarAlert(units, ownCarMake()), DriveAlertNotice(alert, ::postUnsaidAlert)))
         postDriveAlert(alert, units, debugLog, silent = inCall == AlertInCall.Spoken)
     }
+
+    private fun ownCarMake(): String? = garage.garage.value?.let { saved -> saved.ownCar?.let(saved::car) }?.details?.make
 
     private fun postUnsaidAlert(alert: DriveAlert, why: AlertUnsaid) {
         debugLog.write(LogTopic.Live, "Otto did not speak the alert (${why.name}), so it shows again with sound")

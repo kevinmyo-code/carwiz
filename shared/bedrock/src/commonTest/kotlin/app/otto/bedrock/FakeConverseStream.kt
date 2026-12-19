@@ -1,0 +1,23 @@
+package app.otto.bedrock
+
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.asFlow
+import kotlinx.coroutines.flow.flow
+
+class FakeConverseStream(private val chunks: List<ByteArray>) : ConverseStream {
+    class Asked(val url: String, val headers: Map<String, String>, val body: String)
+
+    val asked = mutableListOf<Asked>()
+    val preconnected = mutableListOf<String>()
+    var refusal: ConverseRefused? = null
+
+    override suspend fun preconnect(url: String) {
+        preconnected += url
+    }
+
+    override fun chunks(url: String, headers: Map<String, String>, body: String): Flow<ByteArray> = flow {
+        asked += Asked(url, headers, body)
+        refusal?.let { throw it }
+        chunks.asFlow().collect { emit(it) }
+    }
+}
