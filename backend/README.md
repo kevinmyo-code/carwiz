@@ -1,6 +1,6 @@
 # Otto backend
 
-A Rails API app. It registers installs of the phone app, checks them, deletes them on request, limits voice turns per install, stores call transcripts with their voice logs and user feedback, relays the voice cascade's Gemini calls with the Gemini key, runs consults on Claude Opus 5.5 on Amazon Bedrock, and serves each car's NHTSA recalls and complaint counts. See [the architecture](../docs/architecture.md#the-backend-holds-keys-and-limits).
+A Rails API app. It registers installs of the phone app, checks them, deletes them on request, limits voice turns per install, stores call transcripts with their voice logs, diagnosis outcomes, and user feedback, relays the voice cascade's Gemini calls with the Gemini key, runs consults on Claude Opus 5.5 on Amazon Bedrock, and serves each car's NHTSA recalls and complaint counts. See [the architecture](../docs/architecture.md#the-backend-holds-keys-and-limits).
 
 ## Endpoints
 
@@ -8,7 +8,7 @@ A Rails API app. It registers installs of the phone app, checks them, deletes th
 | --- | --- |
 | `POST /installs` | `201` with `install_id` and `token`. The token is shown once. The backend keeps only its SHA-256 digest. |
 | `GET /install` | `200` with `install_id`, `turns_today`, and `daily_turn_limit`. |
-| `DELETE /install` | `204` after the install, its usage turns, its consults, its feedback, and its call transcripts are deleted in one transaction. The token then stops working, so a repeat gets `401`. The server keeps no trace of a deleted token, so it cannot tell it from an unknown one. A phone that retries a delete and gets `401` can treat the install as gone. The phone calls it from **Delete my data** in Settings. |
+| `DELETE /install` | `204` after the install, its usage turns, its consults, its feedback, its call transcripts, and its diagnosis outcomes are deleted in one transaction. The token then stops working, so a repeat gets `401`. The server keeps no trace of a deleted token, so it cannot tell it from an unknown one. A phone that retries a delete and gets `401` can treat the install as gone. The phone calls it from **Delete my data** in Settings. |
 | `POST /usage/turns` with `turn_id`, and `kind: alert` for an [alert turn](#alert-turns) | `201` when the turn is counted, or when a repeat past its limits is charged again, `200` when that `turn_id` was already counted and may repeat free, `429` when today's limit is reached. Each answer holds `turns_today` and `daily_turn_limit`, or the numbers of the cap a turn was first counted against, such as `alert_turns_today` and `daily_alert_turn_limit` for an alert. See [repeated turn ids](#repeated-turn-ids). |
 | `GET /vehicle_knowledge?make=<make>&model=<model>&model_year=<year>` | `200` with the car's NHTSA recalls and complaint counts. `404` with `matched_as: none` when NHTSA lists no such model for that make and year. `503` with no copy cached: `status: loading` when NHTSA does not answer within 3 seconds, or another lookup of the car is fetching it, and `status: unavailable` when the fetch failed or could not start. `429` with `Retry-After` after 30 lookups by the install in this UTC hour. `400` when the make or model is empty or longer than 64 characters, or the year is not from 1950 to two years ahead. A lookup is not a voice turn. See [vehicle knowledge](#vehicle-knowledge). |
 | `POST /consults` with `why`, `question`, `car`, `codes`, and `facts` | `201` with `answer`, `reused` false, `consults_today`, and `daily_consult_limit` after Claude Opus 5.5 answers. `200` with the same fields and `reused` true when the same car and codes were answered in the last 7 days. `409` with `in_progress` true, `consults_today`, and `daily_consult_limit` while a consult on the same car and codes is still running. `429` with `consults_today` and `daily_consult_limit` at the daily cap. `502` when the model gives no answer, `504` when Bedrock does not answer, and `400` for a body that is not valid or holds a VIN. See [consults](#consults). |
@@ -18,6 +18,8 @@ A Rails API app. It registers installs of the phone app, checks them, deletes th
 | `DELETE /call_transcripts` | `204` after every transcript of the install is deleted. The install stays. The phone calls it from **Delete my uploaded transcripts** and **Delete all calls**. |
 | `DELETE /call_transcripts/<call_id>` | `204` after that call's transcript is deleted, or when the install has none with that id. The phone calls it when the user deletes one call. |
 | `GET /call_transcripts?since=<time>` and `GET /call_transcripts/<id>` with `X-Otto-Admin-Key` | `200` with a page of transcripts, or one transcript with its turns and its voice log, for the admin key. `404` without it. See [read the transcripts](#read-the-transcripts). |
+| `POST /diagnosis_outcomes` with one diagnosis outcome | `201` when it is stored, `200` when that `outcome_id` is already stored for the install, which keeps the first copy. `400` with `error` for a body that is not valid or holds a VIN, and nothing is stored. `429` with `outcomes_today` and `daily_outcome_limit` after 20 new outcomes in a UTC day. See [diagnosis outcomes](#diagnosis-outcomes). |
+| `GET /diagnosis_outcomes?since=<time>` with `X-Otto-Admin-Key` | `200` with a page of outcomes for the admin key. `404` without it. See [read the outcomes](#read-the-outcomes). |
 | `POST /voice_tokens` | `201` with `expires_in`, a Cartesia access token in `cartesia.token`, a Google access token for Vertex AI in `vertex.token` with its `vertex.project` and `vertex.region` when the deploy has the Vertex secrets, a Bedrock short-term key in `bedrock.key` with its `bedrock.region` when the deploy has the Bedrock secrets, a Gemini Live ephemeral token in `gemini_live.token` when the deploy has `GEMINI_API_KEY` and the Vertex secrets, `voice_keys_today`, `daily_voice_key_limit`, `talk_seconds_today`, `daily_talk_minutes`, and `resets_at`. `429` with `why` and `resets_at` once today's talk reaches the daily minutes (`talk_limit`) or after 48 keys in a UTC day (`daily_limit`). `502` when Cartesia, Google, or Gemini refuses or does not answer. `503` naming the missing secrets when the deploy has no `CARTESIA_API_KEY`, or neither the Vertex nor the Bedrock secrets. See [direct voice keys](#direct-voice-keys). |
 | `POST /voice_talk` with `call_id` and `seconds` | `200` with `talk_seconds_today`, `daily_talk_minutes`, and `resets_at`. The phone reports how long a direct voice call has talked so far. See [direct voice keys](#direct-voice-keys). |
 | `HEAD /gemini/` | `204` after Rails opens its connection to Gemini, so the first turn of a call does not wait for it. The app sends it when the Home screen opens and again at call start. It counts no turn and claims no speech socket. |
@@ -25,7 +27,7 @@ A Rails API app. It registers installs of the phone app, checks them, deletes th
 | `GET /gemini/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent` | A WebSocket to Gemini's speech-to-text, relayed frame by frame. |
 | `GET /up` | `200` when the app boots. |
 
-Every request except `POST /installs`, `GET /feedback`, `GET /call_transcripts`, `GET /call_transcripts/<id>`, and `GET /up` sends `Authorization: Bearer <token>`. A missing or unknown token gets `401`. So does a request whose install is deleted after its token is checked and before it writes, such as a second `DELETE /install`, a `POST /usage/turns`, a relayed model or speech call, a speech-to-text socket, or a `POST /call_transcripts` that races a delete. It leaves no row behind. `DELETE /install` also closes every speech-to-text socket the install holds open, and Gemini's socket behind it. See [the Gemini relay](#the-gemini-relay). A request body over 4,000,000 bytes gets `413` before it is parsed, or over 20,000,000 bytes under `/gemini/`, because a model call carries the call's photos. A day is a UTC day.
+Every request except `POST /installs`, `GET /feedback`, `GET /call_transcripts`, `GET /call_transcripts/<id>`, `GET /diagnosis_outcomes`, and `GET /up` sends `Authorization: Bearer <token>`. A missing or unknown token gets `401`. So does a request whose install is deleted after its token is checked and before it writes, such as a second `DELETE /install`, a `POST /usage/turns`, a relayed model or speech call, a speech-to-text socket, or a `POST /call_transcripts` that races a delete. It leaves no row behind. `DELETE /install` also closes every speech-to-text socket the install holds open, and Gemini's socket behind it. See [the Gemini relay](#the-gemini-relay). A request body over 4,000,000 bytes gets `413` before it is parsed, or over 20,000,000 bytes under `/gemini/`, because a model call carries the call's photos. A day is a UTC day.
 
 ## The Gemini relay
 
@@ -266,9 +268,35 @@ The phone posts each finished call made while the switch was on, once, as a JSON
 - `GET /call_transcripts/<id>` with the key answers `200` with the fields of a listed row except `turn_count`, `log_lines`, and `tool_answer_count`, and with `turns`, `log`, and `tool_answers`, or `404` for an id that is not there.
 - The key is `FEEDBACK_READ_KEY`, with the same rules as for feedback. Without it, both routes answer `404`.
 
+## Diagnosis outcomes
+
+The [eval-set plan](../docs/proposals/eval-set.md#e6-upload-outcomes-and-score-them) scores how often Otto's ranked repair kinds matched the fix that a later scan confirmed. Kevin agreed on 2026-12-19 that the phone sends each outcome under **Help improve Otto**. The phone posts each outcome once, as a JSON object with exactly these fields.
+
+| Field | Type |
+| --- | --- |
+| `outcome_id` | The phone's id for the outcome, a UUID such as `7f3c2a10-5b4e-4d8a-9c61-2e0f1a9b7c35`. |
+| `car` | An object with exactly `year`, `make`, `model`, `engine_liters`, and `fuel`, by the rules of the transcript `car`. Each may be `null`. It has no codes and no VIN. |
+| `codes` | The trouble codes of the diagnosis, 1 to 100, each 1 to 20 characters. |
+| `ranked` | The repair kinds that Otto ranked, most likely first, 1 to 5 different kinds. |
+| `fixed` | The repair kind of the logged fix. |
+| `result` | `confirmed` when a later scan showed none of the codes, or `failed` when one came back. |
+| `days_to_result` | Whole days from the fix to the scan that confirmed or failed it, from 0 to 3,650. |
+| `app_version`, `platform` | As for a transcript. |
+
+- A repair kind is snake case, such as `vacuum_leak`, at most 40 characters. The backend checks the form only, so it holds no copy of the phone's `RepairKind` table, and a kind added to the app needs no backend change.
+- A field outside this table gets `400`. A VIN in the car's `make` or `model` or in `codes` gets `400`.
+- The row in `diagnosis_outcomes` keeps the install id, the fields above, and `uploaded_at`. `(install_id, outcome_id)` is unique, so a retried upload stores nothing new.
+- Under the install's lock, a new outcome counts the install's outcomes uploaded today. At 20 it gets `429` and nothing is stored. A repeat of a stored outcome still answers `200`. The cap is `DiagnosisOutcome::DAILY_LIMIT`.
+- Each upload logs `diagnosis_outcome stored`, `diagnosis_outcome repeated`, or `diagnosis_outcome refused`. The log filter hides the car and the codes.
+- An outcome is kept for 1 year after it was uploaded, `DiagnosisOutcome::KEPT_FOR`. [The daily expiry](#the-daily-expiry) deletes it, and `DELETE /install` deletes it with the install.
+
+### Read the outcomes
+
+`GET /diagnosis_outcomes?since=<ISO 8601 time>` with `X-Otto-Admin-Key` answers `200` with `outcomes`, up to 200 rows uploaded from that time on, oldest first, and `next`, paged as [the feedback](#read-the-feedback) is. Each row holds `id`, `uploaded_at`, and the fields above, without the install id. The key is `FEEDBACK_READ_KEY`. `tools/evals/score.py` reads them and prints the score.
+
 ## The daily expiry
 
-`DailyExpiry`, in `app/jobs/daily_expiry.rb`, deletes expired feedback and expired call transcripts when the Rails server boots and every 24 hours after, from a thread in the Puma process. `config/initializers/daily_expiry.rb` starts it in a server, not in a console, a test, or a migration. Each kind logs `feedback_expiry deleted=<count>` or `transcript_expiry deleted=<count>`. A failed kind logs `<kind> failed error=<class>`, the other kind still runs, and the next run tries again. Any error but a shutdown keeps the loop alive. One thread is enough because the Lightsail service runs one process at scale 1. A deploy restarts the server, which runs it at once. No cron or second container is needed.
+`DailyExpiry`, in `app/jobs/daily_expiry.rb`, deletes expired feedback, expired call transcripts, and expired diagnosis outcomes when the Rails server boots and every 24 hours after, from a thread in the Puma process. `config/initializers/daily_expiry.rb` starts it in a server, not in a console, a test, or a migration. Each kind logs `feedback_expiry deleted=<count>`, `transcript_expiry deleted=<count>`, or `outcome_expiry deleted=<count>`. A failed kind logs `<kind> failed error=<class>`, the other kinds still run, and the next run tries again. Any error but a shutdown keeps the loop alive. One thread is enough because the Lightsail service runs one process at scale 1. A deploy restarts the server, which runs it at once. No cron or second container is needed.
 
 ## Configuration
 
@@ -279,7 +307,7 @@ The phone posts each finished call made while the switch was on, once, as a JSON
 | `DAILY_TURN_LIMIT` | Voice turns per install per day, at least 1. Production fails to boot without it or below 1. Kevin set it to 100 for the first testers on 2026-12-12. |
 | `VIN_HASH_KEY` | The key for VIN hashes, at least 64 characters, from `openssl rand -hex 32`. Production fails to boot without it. Keep it: a new key gives every car and its codes a new hash, so a consult after the change does not reuse an answer saved before it. Development and test use a fixed key that is not a secret. |
 | `GEMINI_API_KEY` | The Gemini key that the relay adds. Production fails to boot without it. |
-| `FEEDBACK_READ_KEY` | The admin key for `GET /feedback`, `GET /call_transcripts`, and `GET /call_transcripts/<id>`, from `openssl rand -hex 32`, at least 32 bytes. Optional. Without it, all three answer `404`. See [read the feedback](#read-the-feedback). |
+| `FEEDBACK_READ_KEY` | The admin key for `GET /feedback`, `GET /call_transcripts`, `GET /call_transcripts/<id>`, and `GET /diagnosis_outcomes`, from `openssl rand -hex 32`, at least 32 bytes. Optional. Without it, all four answer `404`. See [read the feedback](#read-the-feedback). |
 | `CARTESIA_API_KEY`, `GOOGLE_TOKEN_MINTER_KEY`, `VERTEX_CALLER_SERVICE_ACCOUNT`, `VERTEX_PROJECT` | The direct voice settings: the Cartesia API key, the JSON key of the Google service account that mints Vertex tokens, the email of the service account that the tokens act as, and the Google Cloud project id. Optional. Without all four, `POST /voice_tokens` answers `503`. See [direct voice](../docs/direct-voice.md#set-it-up). |
 | `VERTEX_REGION` | The Vertex AI location of the model calls. Optional, `global` when unset. |
 | `BEDROCK_TOKEN_ACCESS_KEY_ID`, `BEDROCK_TOKEN_SECRET_ACCESS_KEY` | The access key of the IAM user that signs Bedrock keys. Optional. Without both, `POST /voice_tokens` leaves out `bedrock`. |

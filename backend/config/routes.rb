@@ -14,6 +14,8 @@ Rails.application.routes.draw do
   delete "call_transcripts/:call_id" => "call_transcripts#destroy", constraints: { call_id: %r{[^/]+} }
   get "call_transcripts" => "call_transcript_reads#index"
   get "call_transcripts/:id" => "call_transcript_reads#show"
+  post "diagnosis_outcomes" => "diagnosis_outcomes#create"
+  get "diagnosis_outcomes" => "diagnosis_outcome_reads#index"
   post "voice_tokens" => "voice_tokens#create"
   post "voice_talk" => "voice_talks#create"
   mount GeminiRelay => "/gemini"
