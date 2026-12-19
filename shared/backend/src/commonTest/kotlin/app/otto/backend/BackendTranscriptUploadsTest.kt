@@ -1,5 +1,8 @@
 package app.otto.backend
 
+import app.otto.model.Fuel
+import app.otto.voice.AnsweredTool
+import app.otto.voice.CallStartCar
 import app.otto.voice.LoggedLine
 import app.otto.voice.PastCall
 import app.otto.voice.PastLine
@@ -7,6 +10,7 @@ import app.otto.voice.ServerAnswer
 import app.otto.voice.TranscriptLine.Who
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
@@ -15,6 +19,8 @@ import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.test.currentTime
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonObject
 
 class BackendTranscriptUploadsTest {
@@ -47,12 +53,39 @@ class BackendTranscriptUploadsTest {
               {"who":"user","at_ms":1000,"text":"Any codes?","photo":false},
               {"who":"user","at_ms":4000,"text":"","photo":true},
               {"who":"otto","at_ms":2000,"text":"One, P0420.","photo":false}],
-             "log":[{"at_ms":1500,"line":"end_of_turn reason=smart_turn after_last_word_ms=320"}]}
+             "log":[{"at_ms":1500,"line":"end_of_turn reason=smart_turn after_last_word_ms=320"}],
+             "car":null,"tool_answers":[]}
             """,
         )
-        val body = Json.parseToJsonElement(checkNotNull(sent.json))
-        assertEquals(expected, body)
-        assertTrue("car" !in body.jsonObject)
+        val body = checkNotNull(sent.json)
+        assertEquals(expected, Json.parseToJsonElement(body))
+        assertFalse("GTI" in body)
+    }
+
+    @Test
+    fun anUploadCarriesTheCarAtCallStartAndEachToolAnswer() = runTest {
+        http.answer(201)
+        val withCar = call.copy(
+            startCar = CallStartCar(2019, "Volkswagen", "GTI", 2.0, Fuel.Gasoline, listOf("P0420")),
+            toolAnswers = listOf(AnsweredTool(3.seconds, "read_freeze_frame", "P0420 frame: rpm 2100, coolant 92 C")),
+        )
+        uploads.upload(withCar)
+        val body = Json.parseToJsonElement(checkNotNull(http.sent.single().json)).jsonObject
+        val expected = Json.parseToJsonElement(
+            """
+            {"car":{"year":2019,"make":"Volkswagen","model":"GTI","engine_liters":2.0,"fuel":"Gasoline","codes":["P0420"]},
+             "tool_answers":[{"at_ms":3000,"tool":"read_freeze_frame","answer":"P0420 frame: rpm 2100, coolant 92 C"}]}
+            """,
+        ).jsonObject
+        assertEquals(expected, JsonObject(body.filterKeys { it in expected }))
+    }
+
+    @Test
+    fun aCarWithNoScanSendsNoCodesRatherThanAnEmptyList() = runTest {
+        http.answer(201)
+        uploads.upload(call.copy(startCar = CallStartCar(null, "Mazda", "Miata", null, null, null)))
+        val car = Json.parseToJsonElement(checkNotNull(http.sent.single().json)).jsonObject.getValue("car").jsonObject
+        assertEquals(JsonNull, car.getValue("codes"))
     }
 
     @Test

@@ -1,5 +1,7 @@
 package app.otto.backend
 
+import app.otto.voice.AnsweredTool
+import app.otto.voice.CallStartCar
 import app.otto.voice.LoggedLine
 import app.otto.voice.PastCall
 import app.otto.voice.PastLine
@@ -14,6 +16,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.add
 import kotlinx.serialization.json.buildJsonArray
@@ -78,6 +81,23 @@ class BackendTranscriptUploads(
         put("tools", buildJsonArray { call.tools.forEach { add(it) } })
         put("turns", buildJsonArray { call.lines.forEach { add(turn(it)) } })
         put("log", buildJsonArray { call.log.forEach { add(logged(it)) } })
+        put("car", call.startCar?.let(::car) ?: JsonNull)
+        put("tool_answers", buildJsonArray { call.toolAnswers.forEach { add(answered(it)) } })
+    }
+
+    private fun car(car: CallStartCar): JsonObject = buildJsonObject {
+        put("year", car.year)
+        put("make", car.make)
+        put("model", car.model)
+        put("engine_liters", car.engineLiters)
+        put("fuel", car.fuel?.name)
+        put("codes", car.codes?.let { codes -> buildJsonArray { codes.forEach { add(it) } } } ?: JsonNull)
+    }
+
+    private fun answered(answer: AnsweredTool): JsonObject = buildJsonObject {
+        put("at_ms", answer.at.inWholeMilliseconds)
+        put("tool", answer.tool)
+        put("answer", answer.answer)
     }
 
     private fun logged(line: LoggedLine): JsonObject = buildJsonObject {
