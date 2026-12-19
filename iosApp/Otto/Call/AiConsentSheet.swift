@@ -17,7 +17,7 @@ struct AiConsentSheet: View {
                 OttoText(line, .body)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            OttoText("Otto never sends your VIN to them and keeps no recordings of your voice. Cartesia may use what it receives to improve its models. Read more in Otto's privacy policy.", .small, color: OttoColors.muted)
+            OttoText("Otto does not send them the VIN it reads from your car, and keeps no recordings of your voice. Cartesia may use what it receives to improve its models. Read more in Otto's privacy policy.", .small, color: OttoColors.muted)
                 .fixedSize(horizontal: false, vertical: true)
         } buttons: {
             TonalButton(text: "Not now", action: onNotNow)
