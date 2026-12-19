@@ -234,7 +234,9 @@ struct RootView: View {
             }
         case let .freezeFrame(id, code):
             if let car = garage.shown.cars.first(where: { $0.id == id }), let row = car.codes?.rows.first(where: { $0.code == code }) {
-                FreezeFrameScreen(code: row, onBack: { screen = .car(id) })
+                FreezeFrameScreen(code: row, trend: driveHistory.trend, onBack: { screen = .car(id) })
+                    .onAppear { driveHistory.showTrend(car, code: code) }
+                    .onDisappear(perform: driveHistory.leaveTrend)
             } else {
                 garageScreen
             }

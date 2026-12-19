@@ -25,6 +25,10 @@ enum DriveWords {
         return drives == 1 ? "\(weekday), 1 drive" : "\(weekday), \(drives) drives"
     }
 
+    static func monthAndDay(_ parts: DateComponents) -> String {
+        date(parts).formatted(.dateTime.month(.abbreviated).day())
+    }
+
     static func month(_ parts: DateComponents) -> String {
         date(parts).formatted(.dateTime.month(.wide).year())
     }
