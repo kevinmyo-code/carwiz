@@ -10,6 +10,7 @@ import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 
@@ -17,8 +18,8 @@ import kotlinx.coroutines.test.runTest
 class TurnDetectorTest {
     private val marks = RecordedMarks()
 
-    private suspend fun TestScope.heard(voice: ScriptedVoice, model: TurnEndModel, playing: () -> Boolean = { false }): List<TurnEvent> {
-        val detector = TurnDetector(voice, model, TurnTimer(testScheduler.timeSource, marks))
+    private suspend fun TestScope.heard(voice: ScriptedVoice, model: TurnEndModel, playing: () -> Boolean = { false }, words: WordsSoFar = WordsSoFar()): List<TurnEvent> {
+        val detector = TurnDetector(voice, model, TurnTimer(testScheduler.timeSource, marks), words = words)
         return detector.events(voice.windows(), playing).toList()
     }
 
@@ -27,6 +28,18 @@ class TurnDetectorTest {
         val events = heard(ScriptedVoice(quiet(320), speech(640), quiet(1_000)), FakeTurnEndModel())
         assertEquals(listOf(TurnEvent.UserStarted(), TurnEvent.UserFinished(TurnEndReason.Early)), events)
         assertEquals(listOf(TurnMark.EndOfTurn(TurnEndReason.Early, 288.milliseconds)), marks.all<TurnMark.EndOfTurn>())
+    }
+
+    @Test
+    fun wordsThatStopOnAnOpenWordHoldAFinishedScoreUntilTheBase() = runTest {
+        val words = WordsSoFar()
+        launch {
+            delay(800)
+            words.heard("my car shakes when I brake and")
+        }
+        val events = heard(ScriptedVoice(speech(640), quiet(1_000)), FakeTurnEndModel(score = 0.7f), words = words)
+        assertEquals(TurnEvent.UserFinished(TurnEndReason.OpenWords), events.last())
+        assertEquals(listOf(TurnMark.EndOfTurn(TurnEndReason.OpenWords, 704.milliseconds)), marks.all<TurnMark.EndOfTurn>())
     }
 
     @Test

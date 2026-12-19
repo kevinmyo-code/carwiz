@@ -55,7 +55,7 @@ class TurnDetector(
     }
 
     private inner class Turn(private val out: ProducerScope<TurnEvent>, private val inputs: Channel<Input>) {
-        private val policy = EndOfTurnPolicy(words::lookFinished)
+        private val policy = EndOfTurnPolicy(words::read)
         private val gate = BargeInGate()
         private val recent = ArrayDeque<AudioWindow>()
         private val audio = mutableListOf<AudioWindow>()
