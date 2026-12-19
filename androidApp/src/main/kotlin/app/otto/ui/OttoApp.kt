@@ -68,6 +68,8 @@ fun OttoApp(
     onHelpImprove: (Boolean) -> Unit,
     remembers: Boolean,
     onRemembers: (Boolean) -> Unit,
+    aiAgreed: Boolean,
+    onAgreeToAi: () -> Unit,
     onShareLog: () -> Unit,
     onHomeShown: () -> Unit,
     modifier: Modifier = Modifier,
@@ -93,7 +95,10 @@ fun OttoApp(
     val openCar = (route as? Route.Car)?.id ?: (route as? Route.DriveHistory)?.car
     val scanActions = rememberScanActions(viewModel, target = openCar)
     val adapterActions = remember(scanActions, viewModel) { scanActions.copy(onPick = viewModel::use) }
-    val startCallOn = rememberCallStart(calls)
+    var heldStart by remember { mutableStateOf<(() -> Unit)?>(null) }
+    val askFirst = { start: () -> Unit -> if (aiAgreed) start() else heldStart = start }
+    val callStart = rememberCallStart(calls)
+    val startCallOn = { car: CallCar -> askFirst { callStart(car) } }
     val startCall = { startCallOn(garage.callCar()) }
     val callLive = callScreen != null && !callScreen.call.over
     val onCallScreen = callScreen != null && callShown
@@ -259,7 +264,7 @@ fun OttoApp(
                     )
                     garage.cars.isEmpty() && home != HomeCar.Another -> FirstRunScreen(
                         onCall = { if (callLive) calls.showLiveCall() else startCall() },
-                        onChat = { if (callLive) calls.showLiveCall() else calls.start(AudioMode.ChatOnly) },
+                        onChat = { if (callLive) calls.showLiveCall() else askFirst { calls.start(AudioMode.ChatOnly) } },
                         onGarage = { route = Route.Garage },
                         onSettings = { route = Route.Settings },
                         modifier = screen,
@@ -287,6 +292,16 @@ fun OttoApp(
             photoNotice?.let { Toast(stringResource(it.trouble.text), key = it, shownFor = FAILURE_SHOWN_FOR, onGone = { viewModel.photoNoticeGone(it) }, Modifier.align(Alignment.BottomCenter)) }
             memoryNotForgotten?.let { Toast(stringResource(R.string.car_notes_not_cleared), key = it, shownFor = FAILURE_SHOWN_FOR, onGone = { viewModel.memoryNoticeGone(it) }, Modifier.align(Alignment.BottomCenter)) }
         }
+    }
+    heldStart?.let { start ->
+        AiConsentSheet(
+            onAgree = {
+                onAgreeToAi()
+                heldStart = null
+                start()
+            },
+            onNotNow = { heldStart = null },
+        )
     }
     if (garageProblems.isNotEmpty()) GarageProblemsSheet(garageProblems, onDismiss = viewModel::dismissGarageProblems)
     (scan as? ScanState.NewCar)?.let { offer ->

@@ -157,6 +157,9 @@ struct RootView: View {
             ZStack(alignment: .bottom) {
                 appScreen
                 GarageOverlays(garage: garage, callLive: call.live, onJustCheck: call.justCheck)
+                if call.heldStart != nil {
+                    AiConsentSheet(onAgree: call.agreeToAi, onNotNow: call.notNow)
+                }
             }
             .onChange(of: garage.shown.found) { _, found in
                 guard found else { return }

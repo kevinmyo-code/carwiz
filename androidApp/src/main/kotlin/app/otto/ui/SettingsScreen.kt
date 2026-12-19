@@ -16,10 +16,12 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import app.otto.R
+import app.otto.model.PrivacyPolicy
 import app.otto.settings.Appearance
 import app.otto.theme.OttoSize
 import app.otto.theme.OttoSpace
@@ -46,6 +48,7 @@ fun SettingsScreen(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val links = LocalUriHandler.current
     Column(modifier.verticalScroll(rememberScrollState()).padding(bottom = OttoSpace.section)) {
         TopBar(onBack)
         ScreenTitle(stringResource(R.string.settings))
@@ -71,7 +74,11 @@ fun SettingsScreen(
                     DeleteChoice(stringResource(R.string.delete_uploads_about), stringResource(R.string.delete_uploads), deleteUploadsActions.onAsk)
                 }
             }
-            ListBlock(head = stringResource(R.string.settings_about)) { OpenRow(stringResource(R.string.notices), onNotices) }
+            ListBlock(head = stringResource(R.string.settings_about)) {
+                OpenRow(stringResource(R.string.privacy_policy)) { links.openUri(PrivacyPolicy.LINK) }
+                Rule()
+                OpenRow(stringResource(R.string.notices), onNotices)
+            }
         }
     }
     DeleteDataSheet(deleteData, deleteDataActions)

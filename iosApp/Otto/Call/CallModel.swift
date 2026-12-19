@@ -8,6 +8,7 @@ final class CallModel: ObservableObject {
     @Published private(set) var startedAt: Date?
     @Published var onCallScreen = false
     @Published private(set) var photoTrouble: PhotoTrouble?
+    @Published private(set) var heldStart: (() -> Void)?
 
     let demoVoice: Bool
     private let phone: OttoPhone
@@ -27,16 +28,41 @@ final class CallModel: ObservableObject {
     }
 
     func call() {
-        startCall { [weak self] mode in self?.phone.start(mode: mode) }
+        askFirst { [weak self] in
+            self?.startCall { mode in self?.phone.start(mode: mode) }
+        }
     }
 
     func justCheck() {
-        startCall { [weak self] mode in self?.phone.checkOnly(mode: mode) }
+        askFirst { [weak self] in
+            self?.startCall { mode in self?.phone.checkOnly(mode: mode) }
+        }
     }
 
     func chat() {
-        guard opensNewCall() else { return }
-        phone.start(mode: AudioMode.chatonly)
+        askFirst { [weak self] in
+            guard let self, self.opensNewCall() else { return }
+            self.phone.start(mode: AudioMode.chatonly)
+        }
+    }
+
+    func agreeToAi() {
+        phone.agreeToAi()
+        let start = heldStart
+        heldStart = nil
+        start?()
+    }
+
+    func notNow() {
+        heldStart = nil
+    }
+
+    private func askFirst(_ start: @escaping () -> Void) {
+        if phone.agreedToAi {
+            start()
+        } else {
+            heldStart = start
+        }
     }
 
     private func startCall(_ start: @escaping (AudioMode) -> Void) {

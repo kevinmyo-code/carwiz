@@ -93,6 +93,7 @@ class OttoPhone(backendUrl: String, tokens: TokenStore, onnx: OnnxModels) {
     private val remembering = DefaultsRemembers()
     private val memory: CallMemory = storedMemory() ?: NoCallMemory
     private val helping = DefaultsHelpImprove()
+    private val consent = DefaultsAiConsent()
     private val uploads = install?.let { BackendTranscriptUploads(backendCalls, it, backendUrl, appVersion(), Platform.Iphone) } ?: NoTranscriptServer
     private val uploader = TranscriptUploader(history, uploads, helping.on, log)
     private val pastCalls = PastCallEdits(history, uploader, memory, screen)
@@ -115,6 +116,8 @@ class OttoPhone(backendUrl: String, tokens: TokenStore, onnx: OnnxModels) {
     val remembers: Boolean get() = remembering.on.value
 
     val helpsImprove: Boolean get() = helping.on.value
+
+    val agreedToAi: Boolean get() = consent.agreed
 
     init {
         memory.start()
@@ -169,6 +172,8 @@ class OttoPhone(backendUrl: String, tokens: TokenStore, onnx: OnnxModels) {
     fun remember(on: Boolean) = remembering.choose(on)
 
     fun helpImprove(on: Boolean) = helping.choose(on)
+
+    fun agreeToAi() = consent.agree()
 
     fun deleteUploads(onDone: (DeleteOutcome) -> Unit) {
         screen.launch { onDone(uploader.deleteUploaded()) }

@@ -136,8 +136,32 @@ class OttoAppTest {
         launch()
         compose.onNodeWithText(FIRST_RUN).assertExists()
         compose.onNodeWithText("Chat with Otto").performClick()
+        compose.onNodeWithText(AGREE).performClick()
         compose.onNodeWithText(HANG_UP).assertExists()
         assertEquals(AudioMode.ChatOnly, app.currentCall.call.value?.mode?.value)
+        app.currentCall.close()
+    }
+
+    @Test
+    fun theFirstChatAsksBeforeSendingAnythingAndNotNowStartsNoCall() {
+        launch()
+        compose.onNodeWithText("Chat with Otto").performClick()
+        compose.onNodeWithText(AI_CONSENT).assertExists()
+        compose.onNodeWithText("Not now").performClick()
+        compose.onNodeWithText(AI_CONSENT).assertDoesNotExist()
+        compose.onNodeWithText(FIRST_RUN).assertExists()
+        assertEquals(null, app.currentCall.call.value)
+    }
+
+    @Test
+    fun afterAgreeingOnceTheNextChatStartsWithoutAsking() {
+        launch()
+        compose.onNodeWithText("Chat with Otto").performClick()
+        compose.onNodeWithText(AGREE).performClick()
+        compose.onNodeWithText(HANG_UP).performClick()
+        compose.onNodeWithText("Chat with Otto").performClick()
+        compose.onNodeWithText(AI_CONSENT).assertDoesNotExist()
+        compose.onNodeWithText(HANG_UP).assertExists()
         app.currentCall.close()
     }
 
@@ -198,6 +222,7 @@ class OttoAppTest {
         val activity = launch()
         compose.onNodeWithContentDescription("Open GTI").performClick()
         compose.onNodeWithText("About GTI").performClick()
+        compose.onNodeWithText(AGREE).performClick()
         val asked = shadowOf(activity.get()).lastRequestedPermission.requestedPermissions.toList()
         assertTrue(Manifest.permission.POST_NOTIFICATIONS in asked, "asked for $asked")
     }
@@ -349,6 +374,8 @@ class OttoAppTest {
         val statusBarOnly: WindowInsetsCompat = WindowInsetsCompat.Builder().setInsets(WindowInsetsCompat.Type.statusBars(), Insets.of(0, 48, 0, 0)).build()
         const val CALL_BAR = "On a call with Otto. Tap to return"
         const val HANG_UP = "Hang up"
+        const val AI_CONSENT = "Before you talk to Otto"
+        const val AGREE = "Agree and continue"
         const val CLOSE = "Close"
         const val SCAN = "Scan"
         const val HOME = "Call Otto"

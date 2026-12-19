@@ -44,6 +44,7 @@ import app.otto.model.Units
 import app.otto.photo.cameraShot
 import app.otto.privacy.DataDeletion
 import app.otto.privacy.SavedPhoneData
+import app.otto.settings.SavedAiConsent
 import app.otto.settings.SavedAppearance
 import app.otto.settings.SavedHelpImprove
 import app.otto.settings.SavedRemembers
@@ -104,6 +105,8 @@ open class OttoApplication : Application(), BackgroundHost {
     val savedHelpImprove: SavedHelpImprove by lazy { SavedHelpImprove(getSharedPreferences("settings", MODE_PRIVATE)) }
 
     val savedRemembers: SavedRemembers by lazy { SavedRemembers(getSharedPreferences("settings", MODE_PRIVATE)) }
+
+    val savedAiConsent: SavedAiConsent by lazy { SavedAiConsent(getSharedPreferences("settings", MODE_PRIVATE)) }
 
     val debugLog: AndroidDebugLog by lazy { AndroidDebugLog(RollingLogFile(File(filesDir, "logs"))) }
 
