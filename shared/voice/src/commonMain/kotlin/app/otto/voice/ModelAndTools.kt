@@ -29,6 +29,7 @@ class ModelAndTools(
     private val consult = ConsultTool(consultant, tools, issues, log, zone)
     private val quickCheck = QuickCheckCall()
     private val clearCodes = ClearCodesTool(tools, log)
+    private val background = BackgroundTools(log)
     private val toolAnswers = ToolAnswers(tools, issues, timer, consult, feedback, watch, cards, clearCodes)
     private val conversation = mutableListOf<ModelMessage>()
     private val turnSaid = mutableListOf<SaidAt>()
@@ -64,7 +65,10 @@ class ModelAndTools(
     override fun answers(turn: ModelMessage.AppNoticed): Boolean = when (turn) {
         ModelMessage.AppNoticed.BluetoothAllowed -> tools.setupDue(SetupTrigger.Allowed)
         is ModelMessage.AppNoticed.Drive -> true
+        ModelMessage.AppNoticed.ToolsBack -> background.hasBack
     }
+
+    override fun runToolsIn(call: CoroutineScope, back: () -> Unit) = background.runIn(call, back)
 
     override fun answer(turn: ModelMessage.FromUser, speculation: Speculation?): Flow<ReplyText> = flow {
         tidyConversation(next = turn)
@@ -90,8 +94,14 @@ class ModelAndTools(
             UNANSWERED.filterKeys { it != yes?.asked }.forEach { (asked, result) -> settle(asked, result) }
             if (yes != null) return@flow afterYes(yes)
         }
+        val toolsBack = background.tell(turn, tools.car().name)
+        if (turn is ModelMessage.AppNoticed.ToolsBack && toolsBack == null) {
+            conversation.removeAt(conversation.lastIndexOf(turn))
+            return@flow
+        }
+        toolsBack?.let { conversation += it }
         cue?.let(timer::userCue)
-        if (turn is ModelMessage.AppNoticed.Drive) {
+        if (turn is ModelMessage.AppNoticed.Drive || turn is ModelMessage.AppNoticed.ToolsBack) {
             timer.liveInTurn(heardLive)
             round(1, heardLive, toolsAllowed = false, speculation = null)
             return@flow
@@ -295,12 +305,14 @@ class ModelAndTools(
         try {
             return coroutineScope {
                 val switchesFirst = calls.withIndex().sortedBy { !it.value.switchesCar }.map { (at, call) ->
-                    at to toolAnswers.start(this, call, ottoSpokeThisTurn, userTurns, userSaid, userLines()).also { if (call.switchesCar) it.outcome.await() }
+                    at to background.answering(this, call, userSaid, carBefore.name) { scope -> toolAnswers.start(scope, call, ottoSpokeThisTurn, userTurns, userSaid, userLines()) }
+                        .also { if (call.switchesCar) it.outcome.await() }
                 }
                 sayOutcomes(calls, switchesFirst.sortedBy { it.first }.mapTo(answers) { it.second }, carBefore)
             }
         } catch (cutOff: Exception) {
-            answers.mapNotNull { it.consult }.filterNot { it.finished }.forEach { consult.cancelled() }
+            answers.mapNotNull { it.consult }.filterNot { it.finished || background.keeps(it) }.forEach { consult.cancelled() }
+            background.cutOff()
             throw cutOff
         }
     }
