@@ -21,6 +21,10 @@ enum OttoColors {
     static let callPage = tone(dark: 0x1E8469, light: 0x1E8469)
     static let callKey = tone(dark: 0x17705A, light: 0x17705A)
     static let hangUp = tone(dark: 0xC92A2A, light: 0xC92A2A)
+    static let paper = tone(dark: 0xFFFFFF, light: 0xFFFFFF)
+    static let onPaper = tone(dark: 0x101214, light: 0x101214)
+    static let paperMuted = tone(dark: 0x444B52, light: 0x444B52)
+    static let paperRule = tone(dark: 0xD0D4D7, light: 0xD0D4D7)
     static let scrim = Color(UIColor { traits in traits.userInterfaceStyle == .dark ? rgb(0x000000, alpha: 0.64) : rgb(0x0F1513, alpha: 0.48) })
 
     private static func tone(dark: UInt32, light: UInt32) -> Color {
