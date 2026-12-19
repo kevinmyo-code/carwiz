@@ -30,7 +30,8 @@ CASES = run_gates.REPO / "tools" / "gates" / "distil_cases"
 DEFAULT_CAP_USD = 0.40
 SPEND_BUCKET = "distils"
 TOOL = "remember_call"
-EXPECTS = {"profile", "profile_absent", "changes_not_matching", "most_changes"}
+CODE = re.compile(r"[PCBU][0-3][0-9A-F]{3}")
+EXPECTS = {"profile", "profile_absent", "changes_not_matching", "most_changes", "diagnosis_codes", "diagnosis_first_kinds", "diagnosis_absent"}
 
 
 def checked_expect(name: str, case: dict) -> dict:
@@ -50,6 +51,14 @@ def checked_expect(name: str, case: dict) -> dict:
     most = expect.get("most_changes")
     if most is not None and (type(most) is not int or most < 0):
         raise GateError(f"case {name}: most_changes must be a whole number from 0")
+    for field in ("diagnosis_codes", "diagnosis_first_kinds"):
+        listed = expect.get(field, [])
+        if not isinstance(listed, list) or not all(isinstance(value, str) for value in listed):
+            raise GateError(f"case {name}: {field} lists text")
+    if expect.get("diagnosis_absent", True) is not True:
+        raise GateError(f"case {name}: diagnosis_absent is true or left out")
+    if "diagnosis_absent" in expect and ("diagnosis_codes" in expect or "diagnosis_first_kinds" in expect):
+        raise GateError(f"case {name}: a case expects a diagnosis or its absence, not both")
     min_passes = case.get("min_passes")
     if min_passes is not None and (not isinstance(min_passes, int) or min_passes < 1):
         raise GateError(f"case {name}: min_passes must be a whole number from 1")
@@ -100,7 +109,17 @@ def answer_of(answer: dict) -> dict:
     if not isinstance(profile, dict):
         raise ValueError("the profile is not an object")
     return {"note": str(answer.get("note", "")), "changes": answer["changes"],
-            "profile": {slot: value for slot, value in profile.items() if value is not None}}
+            "profile": {slot: value for slot, value in profile.items() if value is not None},
+            "diagnosis": diagnosis_of(answer.get("diagnosis"))}
+
+
+def diagnosis_of(diagnosis) -> dict | None:
+    """The diagnosis as the app reads it: the codes, upper case, and the kinds in order; None when either list is empty."""
+    if not isinstance(diagnosis, dict):
+        return None
+    codes = [code.strip().upper() for code in diagnosis.get("codes") or [] if isinstance(code, str) and CODE.fullmatch(code.strip().upper())]
+    kinds = [kind for kind in diagnosis.get("kinds") or [] if isinstance(kind, str)]
+    return {"codes": codes, "kinds": kinds} if codes and kinds else None
 
 
 def failed(expect: dict, answer: dict) -> str | None:
@@ -121,13 +140,33 @@ def failed(expect: dict, answer: dict) -> str | None:
     most = expect.get("most_changes")
     if most is not None and len(answer["changes"]) > most:
         return f"{len(answer['changes'])} changes, wanted at most {most}"
+    return diagnosis_failed(expect, answer["diagnosis"])
+
+
+def diagnosis_failed(expect: dict, diagnosis: dict | None) -> str | None:
+    if expect.get("diagnosis_absent") and diagnosis is not None:
+        return f"kept a diagnosis {diagnosis_text(diagnosis)}"
+    if "diagnosis_codes" not in expect and "diagnosis_first_kinds" not in expect:
+        return None
+    if diagnosis is None:
+        return "no diagnosis"
+    codes = expect.get("diagnosis_codes")
+    if codes is not None and set(diagnosis["codes"]) != set(codes):
+        return f"diagnosis codes {','.join(diagnosis['codes'])}, wanted {','.join(codes)}"
+    first = expect.get("diagnosis_first_kinds", [])
+    if diagnosis["kinds"][:len(first)] != first:
+        return f"diagnosis kinds {','.join(diagnosis['kinds'])}, wanted first {','.join(first)}"
     return None
+
+
+def diagnosis_text(diagnosis: dict | None) -> str:
+    return "none" if diagnosis is None else f"{','.join(diagnosis['codes'])}:{','.join(diagnosis['kinds'])}"
 
 
 def one_run(case: dict, key: str, send, ledger: prices.Ledger) -> tuple[str | None, dict]:
     """One request, refused once the ledger is at its cap: why it failed or None, and the answer it read."""
     ledger.check()
-    empty = {"note": "", "changes": [], "profile": {}}
+    empty = {"note": "", "changes": [], "profile": {}, "diagnosis": None}
     try:
         reply, usage = send(case["url"], key, case["body"])
         ledger.charge(SPEND_BUCKET, case["model"], usage)
@@ -145,7 +184,7 @@ def one_run(case: dict, key: str, send, ledger: prices.Ledger) -> tuple[str | No
 def run_line(name: str, run: int, runs: int, why: str | None, answer: dict) -> str:
     profile = ",".join(f"{slot}={value}" for slot, value in sorted(answer["profile"].items())) or "none"
     return (f"{name} run {run}/{runs} {'PASS' if why is None else 'FAIL'} {why or 'ok'} | profile={profile} "
-            f"changes={len(answer['changes'])} | {answer['note'][:run_gates.SHOWN_CHARS]!r}")
+            f"changes={len(answer['changes'])} diagnosis={diagnosis_text(answer['diagnosis'])} | {answer['note'][:run_gates.SHOWN_CHARS]!r}")
 
 
 def run_case(case: dict, runs: int, key: str, send, ledger: prices.Ledger) -> bool:
