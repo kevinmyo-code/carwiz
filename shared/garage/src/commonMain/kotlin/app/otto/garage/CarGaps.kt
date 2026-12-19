@@ -11,6 +11,9 @@ internal val detailsFromTheVin = setOf(CriticalDetail.Make, CriticalDetail.Model
 fun SavedCar.criticalGaps(now: Instant): List<CriticalGap> =
     criticalGaps(details, odometers, notKnown, now).filterNot { decodePending && it.detail in detailsFromTheVin }
 
+fun SavedCar.readFirst(now: Instant): List<CriticalDetail> =
+    if (vin == null && decode == null && scans.isEmpty()) criticalGaps(now).map { it.detail }.filter { it in detailsFromTheVin } else emptyList()
+
 fun SavedCar.notKnownDetails(now: Instant): List<CriticalDetail> =
     notKnownDetails(details, odometers, notKnown, now)
 

@@ -14,6 +14,6 @@ internal object OpeningQuestion {
     private fun of(car: CarSnapshot, nameFirst: Boolean): String? = when {
         car == CarSnapshot.NoCar -> if (nameFirst) FIRST_CAR_NAME_FIRST else FIRST_CAR
         nameFirst && car !is CarSnapshot.Guest -> "$BEFORE_WE_START $NAME"
-        else -> GapQuestion.first(car)?.let { "$BEFORE_WE_START ${GapQuestion.of(it)}" }
+        else -> GapQuestion.ask(car)?.let { "$BEFORE_WE_START $it" }
     }
 }

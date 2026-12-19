@@ -108,7 +108,8 @@ class CarSnapshotsTest {
 
     @Test
     fun aSelectedCarWithNoScanIsNotScanned() {
-        assertEquals(CarSnapshot.NotScanned("GTI", nothingKnown, id = CarId("GTI")), carSnapshot(Garage(cars = listOf(car("GTI")), selected = SelectedCar.Own(CarId("GTI"))), at, Units.UsCustomary))
+        val notRead = nothingKnown.copy(gaps = listOf(CriticalGap.Missing(CriticalDetail.Odometer)), readFirst = CriticalDetail.entries - CriticalDetail.Odometer)
+        assertEquals(CarSnapshot.NotScanned("GTI", notRead, id = CarId("GTI")), carSnapshot(Garage(cars = listOf(car("GTI")), selected = SelectedCar.Own(CarId("GTI"))), at, Units.UsCustomary))
     }
 
     @Test
