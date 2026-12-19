@@ -53,6 +53,7 @@ data class CarSetup(
     val vinDecodePending: Boolean = false,
     val lastClear: LastClear? = null,
     val due: List<ServiceDue> = emptyList(),
+    val readFirst: List<CriticalDetail> = emptyList(),
 ) {
     val exact: ExactCar get() = ExactCar.of(details, candidates, decodeWarnings)
 }

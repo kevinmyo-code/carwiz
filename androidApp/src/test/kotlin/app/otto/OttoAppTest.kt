@@ -4,9 +4,11 @@ import android.Manifest
 import android.content.Intent
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToNode
 import androidx.core.graphics.Insets
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
@@ -205,7 +207,9 @@ class OttoAppTest {
         runBlocking { app.garage.update { it.add(CarId("gti"), "GTI") } }
         val activity = launch()
         compose.onNodeWithContentDescription("Open GTI").performClick()
-        compose.onNode(hasText(SCAN) and hasClickAction()).performScrollTo().performClick()
+        val scan = hasText(SCAN) and hasClickAction()
+        compose.onNode(hasScrollAction()).performScrollToNode(scan)
+        compose.onNode(hasText(SCAN) and hasClickAction()).performClick()
         val asked = shadowOf(activity.get()).lastRequestedPermission?.requestedPermissions?.toList().orEmpty()
         assertTrue(asked.containsAll(bluetoothPermissions()), "asked for $asked")
         assertEquals(ScanState.Idle, app.carWatch.scanning.state.value)
@@ -233,7 +237,7 @@ class OttoAppTest {
         compose.onNodeWithContentDescription(OPEN_PAST_CALL, substring = true).performClick()
         compose.onNodeWithText("Call about GTI").assertExists()
         compose.onAllNodesWithText("Otto · 0:00").assertCountEquals(2)
-        compose.onNodeWithText("Before we start, what make and model is your car?").assertExists()
+        compose.onNodeWithText("Before we start, is your adapter plugged in? I can read the rest from your car.").assertExists()
         compose.onNodeWithContentDescription("Back").performClick()
         compose.onNodeWithContentDescription(OPEN_PAST_CALL, substring = true).assertExists()
     }

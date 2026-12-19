@@ -1,0 +1,139 @@
+package app.otto.ui
+
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.hasScrollAction
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performTextReplacement
+import app.otto.garage.MaintenanceLog
+import app.otto.garage.SavedCar
+import app.otto.model.DoneWhen
+import app.otto.model.EntrySource
+import app.otto.model.ServiceEntry
+import app.otto.model.ServiceItem
+import app.otto.model.ServiceWork
+import app.otto.model.Units
+import app.otto.theme.OttoTheme
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.time.Clock
+import kotlinx.datetime.DatePeriod
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.minus
+import kotlinx.datetime.todayIn
+import org.junit.Rule
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+
+@RunWith(RobolectricTestRunner::class)
+class MaintenanceScreenTest {
+    @get:Rule
+    val compose = createComposeRule()
+
+    private val taps = mutableListOf<String>()
+    private val today = Clock.System.todayIn(TimeZone.UTC)
+
+    private fun done(item: ServiceItem, daysAgo: Int) = ServiceEntry(ServiceWork.Listed(item), DoneWhen.On(today.minus(DatePeriod(days = daysAgo))), null, EntrySource.App)
+
+    private fun show(car: SavedCar) = compose.setContent {
+        OttoTheme {
+            MaintenanceScreen(
+                car = car,
+                units = Units.UsCustomary,
+                onLog = { taps += "log ${(it.work as ServiceWork.Described).text} at ${it.mileage?.value}" },
+                onOpenLogbook = { taps += "logbook" },
+                onBack = { taps += "back" },
+            )
+        }
+    }
+
+    private fun find(text: String, substring: Boolean = false) {
+        compose.onNode(hasScrollAction()).performScrollToNode(hasText(text, substring = substring))
+        compose.onAllNodesWithText(text, substring = substring).onFirst().assertExists()
+    }
+
+    private fun logged(vararg entries: ServiceEntry) = car("GTI").copy(maintenance = MaintenanceLog(entries.toList()))
+
+    @Test
+    fun aCarWithNoRecordsSaysSoAndListsEveryItemWithNoRecordYet() {
+        show(car("GTI"))
+        compose.onNodeWithText("Maintenance").assertExists()
+        compose.onNodeWithText("GTI").assertExists()
+        compose.onNodeWithText("No records yet").assertExists()
+        compose.onNodeWithText("Next:", substring = true).assertDoesNotExist()
+        compose.onNodeWithText("Not known yet. Otto reads it at the next scan, or tell Otto on a call.").assertExists()
+        find("Brake pad check")
+        assertEquals(3, compose.onAllNodesWithText("No record yet").fetchSemanticsNodes().size)
+        find("No entries yet")
+    }
+
+    @Test
+    fun anEntryInTheUsersOwnWordsIsNoRecordOfAListedItem() {
+        val belt = ServiceEntry(checkNotNull(ServiceWork.Described.of("New belt")), DoneWhen.On(today), null, EntrySource.App)
+        show(logged(belt))
+        compose.onNodeWithText("No records yet").assertExists()
+        find("1 entry")
+    }
+
+    @Test
+    fun anOverdueItemLeavesOutTheZeroDuePartAndIsNext() {
+        show(logged(done(ServiceItem.OilChange, daysAgo = 200)))
+        compose.onNodeWithText("1 overdue").assertExists()
+        compose.onNodeWithText("Next: Oil change. Overdue by about", substring = true).assertExists()
+    }
+
+    @Test
+    fun overdueAndDueItemsAreCountedTogether() {
+        show(logged(done(ServiceItem.OilChange, daysAgo = 200), done(ServiceItem.TireRotation, daysAgo = 165)))
+        compose.onNodeWithText("1 overdue, 1 due").assertExists()
+        find("2 entries")
+    }
+
+    @Test
+    fun aDueItemAloneIsDue() {
+        show(logged(done(ServiceItem.TireRotation, daysAgo = 165)))
+        compose.onNodeWithText("1 due").assertExists()
+        compose.onNodeWithText("Next: Tire rotation. Due in about", substring = true).assertExists()
+    }
+
+    @Test
+    fun recentWorkIsNothingDueAndStillNamesTheNextItem() {
+        show(logged(done(ServiceItem.OilChange, daysAgo = 10), done(ServiceItem.BrakePads, daysAgo = 10)))
+        compose.onNodeWithText("Nothing due").assertExists()
+        compose.onNodeWithText("Next: Oil change. Due in about 6 months").assertExists()
+    }
+
+    @Test
+    fun theOdometerSaysWhereItCameFrom() {
+        show(car("GTI").drivenTo(93_342))
+        compose.onNodeWithText("93,342 mi").assertExists()
+        compose.onNodeWithText("From the car, ", substring = true).assertExists()
+    }
+
+    @Test
+    fun aLogbookEntryIsAddedByHand() {
+        show(car("GTI"))
+        find("Add a logbook entry")
+        compose.onNodeWithText("Add a logbook entry").performClick()
+        compose.onNodeWithText("New entry").assertExists()
+        compose.onNodeWithText("Save to logbook").assertIsNotEnabled()
+        compose.onNode(hasSetTextAction() and hasText("What was done")).performTextReplacement(" Replaced the serpentine belt ")
+        compose.onNode(hasSetTextAction() and hasText("Mileage")).performTextReplacement("63,000")
+        compose.onNodeWithText("Save to logbook").performClick()
+        assertEquals(listOf("log Replaced the serpentine belt at 63000"), taps)
+    }
+
+    @Test
+    fun theLogbookRowOpensTheLogbook() {
+        show(car("GTI"))
+        find("Logbook")
+        compose.onNodeWithText("Logbook").performClick()
+        assertEquals(listOf("logbook"), taps)
+    }
+}

@@ -6,10 +6,14 @@ struct CarScreen: View {
     let scanActions: ScanActions
     let callLive: Bool
     let onRename: (String) -> Void
+    let onMaintenance: () -> Void
     let onPhoto: (PhotoPick) -> Void
     let onRemovePhoto: () -> Void
     let onCall: () -> Void
+    let onLiveData: () -> Void
     let onSwitch: () -> Void
+    let onDriveHistory: () -> Void
+    let onOpenCode: (CarCodes.Row) -> Void
     let onBack: () -> Void
     @State private var renaming = false
 
@@ -28,11 +32,13 @@ struct CarScreen: View {
                         if !car.missing.isEmpty {
                             MissingDetailsMarker(missing: car.missing)
                         }
-                        CodesSection(codes: car.codes)
+                        CodesSection(codes: car.codes, onOpen: onOpenCode)
                         if !car.history.isEmpty {
                             HistorySection(history: car.history)
                         }
-                        MaintenanceSection(log: car.maintenance, due: car.due)
+                        MaintenanceSection(maintenance: car.maintenance, odometer: car.about.odometer, onOpen: onMaintenance)
+                        LiveDataEntry(onOpen: onLiveData)
+                        DriveHistoryRow(onOpen: onDriveHistory)
                         if let scan = car.lastScan {
                             ReadingsSection(scan: scan)
                         }
@@ -72,5 +78,38 @@ private struct CarTitle: View {
             OttoText(car.vin ?? "VIN not read yet", .small, color: OttoColors.muted)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+private struct LiveDataEntry: View {
+    let onOpen: () -> Void
+
+    var body: some View {
+        Block {
+            ListRow(action: onOpen) {
+                VStack(alignment: .leading, spacing: OttoSpace.lines) {
+                    OttoText(LiveWords.title, .heading)
+                    OttoText(LiveWords.about, .small, color: OttoColors.muted)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                Punched(icon: .next, size: OttoSize.chevron)
+                    .foregroundStyle(OttoColors.muted)
+            }
+        }
+    }
+}
+
+private struct DriveHistoryRow: View {
+    let onOpen: () -> Void
+
+    var body: some View {
+        Block(spacing: 0) {
+            ListRow(action: onOpen) {
+                OttoText(DriveWords.title, .heading)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                Punched(icon: .next, size: OttoSize.chevron)
+                    .foregroundStyle(OttoColors.muted)
+            }
+        }
     }
 }

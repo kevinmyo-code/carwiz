@@ -1,5 +1,6 @@
 package app.otto.voice
 
+import app.otto.model.Fuel
 import app.otto.voice.TranscriptLine.Who
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -294,16 +295,18 @@ class CallHistoryTest {
     }
 
     @Test
-    fun aDueCallKeepsItsLogUntilItIsSentAndThenDropsIt() = runTest {
+    fun aDueCallKeepsItsLogCarAndToolAnswersUntilItIsSentAndThenDropsThem() = runTest {
         val logged = listOf(LoggedLine(1.seconds, "end_of_turn reason=smart_turn after_last_word_ms=320"))
-        val call = aCall(today - 1.hours).copy(training = TrainingCopy.Due, log = logged)
+        val car = CallStartCar(2019, "Volkswagen", "GTI", 2.0, Fuel.Gasoline, listOf("P0420"))
+        val answers = listOf(AnsweredTool(2.seconds, "read_freeze_frame", "rpm 2100"))
+        val call = aCall(today - 1.hours).copy(training = TrainingCopy.Due, log = logged, startCar = car, toolAnswers = answers)
         val history = history()
         history.keep(call)
         val restarted = history()
         restarted.load()
         assertEquals(PastCalls.Kept(listOf(call)), restarted.calls.value)
         assertTrue(restarted.mark(call.started, TrainingCopy.Sent))
-        assertEquals(PastCalls.Kept(listOf(call.copy(training = TrainingCopy.Sent, log = emptyList()))), restarted.calls.value)
+        assertEquals(PastCalls.Kept(listOf(call.copy(training = TrainingCopy.Sent, log = emptyList(), startCar = null, toolAnswers = emptyList()))), restarted.calls.value)
     }
 
     @Test

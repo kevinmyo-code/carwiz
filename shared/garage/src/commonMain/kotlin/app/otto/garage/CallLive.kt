@@ -9,7 +9,7 @@ import kotlin.time.Duration
 data class LiveSample(val at: ComparableTimeMark, val reading: Reading<Double>)
 
 sealed interface LiveStatus {
-    data object NoCall : LiveStatus
+    data object Off : LiveStatus
     data object NoAdapter : LiveStatus
     data object Asking : LiveStatus
     data class CarSilent(val reason: Reading.NotRead) : LiveStatus
@@ -24,6 +24,6 @@ data class CallLive(
     val sweepTook: Duration = Duration.ZERO,
 ) {
     companion object {
-        val Off = CallLive(LiveStatus.NoCall, emptyMap())
+        val Off = CallLive(LiveStatus.Off, emptyMap())
     }
 }

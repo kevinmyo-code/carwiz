@@ -8,11 +8,25 @@ import androidx.compose.ui.graphics.toArgb
 import java.io.File
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import org.robolectric.shadows.ShadowDialog
 
 fun Activity.screen(name: String): Bitmap {
     val view = window.decorView
     val image = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
     view.draw(Canvas(image))
+    return saved(name, image)
+}
+
+fun Activity.screenWithSheet(name: String): Bitmap {
+    val view = window.decorView
+    val image = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
+    val canvas = Canvas(image)
+    view.draw(canvas)
+    checkNotNull(ShadowDialog.getLatestDialog()?.window) { "no sheet is open" }.decorView.draw(canvas)
+    return saved(name, image)
+}
+
+private fun saved(name: String, image: Bitmap): Bitmap {
     val folder = File("build/screens").apply { mkdirs() }
     File(folder, "$name.png").outputStream().use { image.compress(Bitmap.CompressFormat.PNG, 100, it) }
     return image

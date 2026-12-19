@@ -18,7 +18,6 @@ import app.otto.model.CarDetails
 import app.otto.model.DecodeWarning
 import app.otto.model.Engine
 import app.otto.model.Fuel
-import app.otto.model.OdometerReading
 import app.otto.model.Units
 import app.otto.storage.CarPhoto
 import app.otto.theme.OttoSize
@@ -51,7 +50,7 @@ fun CarDetailsSection(
                 foundDetails(decode.details).forEach { (label, value) -> FoundRow(label, value, fromVin) }
             }
         }
-        car.odometers.current?.let { FoundRow(R.string.detail_odometer, odometerText(it, units), whenText(it.at, now)) }
+        car.odometers.current?.let { FoundRow(R.string.detail_odometer, distanceText(it.miles, units), whenText(it.at, now)) }
         QuietButton(stringResource(R.string.rename), onRename)
     }
 }
@@ -79,10 +78,6 @@ private fun FoundRow(@StringRes label: Int, value: String, source: String) {
         }
     }
 }
-
-@Composable
-private fun odometerText(reading: OdometerReading, units: Units): String =
-    stringResource(R.string.odometer_reading, units.distance.fromMiles(reading.miles), units.distance.symbol)
 
 @Composable
 private fun Note(text: String) {

@@ -26,4 +26,6 @@ interface CarTools {
     suspend fun clearCheck(): ClearStart = ClearStart.Stopped(ClearStop.NoAdapter)
 
     suspend fun clearCodes(): ClearOutcome = ClearOutcome.Stopped(ClearStop.NoAdapter)
+
+    suspend fun deleteService(target: NumberedEntry): LogChange = LogChange.NoCar
 }

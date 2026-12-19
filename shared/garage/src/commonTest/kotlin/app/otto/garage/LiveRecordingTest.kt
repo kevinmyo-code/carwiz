@@ -45,6 +45,7 @@ class LiveRecordingTest {
         time = testScheduler.timeSource,
         newId = { CarId("new") },
         decoder = vinNeverDecodes,
+        drives = DriveBook(MemoryDriveFiles()),
     )
 
     private suspend fun TestScope.connectedWatch(): CarWatch {
@@ -137,6 +138,45 @@ class LiveRecordingTest {
         callUp.value = true
         testScheduler.advanceTimeBy(500.milliseconds)
         assertEquals(1, watch.samplesOf(LivePid.EngineSpeed).size)
+    }
+
+    @Test
+    fun theLiveScreenSamplesWithNoCallAndStopsWhenItCloses() = runTest {
+        val watch = connectedWatch()
+        watch.showLive(true)
+        testScheduler.advanceTimeBy(3.seconds + 500.milliseconds)
+        assertEquals(LiveStatus.Sampling(supported), watch.live.value.status)
+        assertEquals(4, watch.samplesOf(LivePid.EngineSpeed).size)
+        watch.showLive(false)
+        runCurrent()
+        assertEquals(CallLive.Off, watch.live.value)
+        val readsAtClose = sent("010C")
+        testScheduler.advanceTimeBy(30.seconds)
+        assertEquals(readsAtClose, sent("010C"))
+    }
+
+    @Test
+    fun aCallThatStartsAndEndsWhileTheLiveScreenIsOpenKeepsOneWindowRunning() = runTest {
+        val watch = connectedWatch()
+        watch.showLive(true)
+        testScheduler.advanceTimeBy(2.seconds + 500.milliseconds)
+        callUp.value = true
+        testScheduler.advanceTimeBy(2.seconds)
+        callUp.value = false
+        testScheduler.advanceTimeBy(2.seconds)
+        assertEquals(LiveStatus.Sampling(supported), watch.live.value.status)
+        assertEquals(7, watch.samplesOf(LivePid.EngineSpeed).size)
+    }
+
+    @Test
+    fun closingTheLiveScreenDuringACallKeepsTheCallSampling() = runTest {
+        val watch = connectedWatch()
+        callUp.value = true
+        watch.showLive(true)
+        testScheduler.advanceTimeBy(1.seconds + 500.milliseconds)
+        watch.showLive(false)
+        testScheduler.advanceTimeBy(2.seconds)
+        assertEquals(4, watch.samplesOf(LivePid.EngineSpeed).size)
     }
 
     @Test

@@ -166,8 +166,8 @@ internal object BriefSections {
     private fun detailsMissing(car: CarSnapshot): Boolean = when (car) {
         CarSnapshot.NoCar -> true
         is CarSnapshot.Guest -> false
-        is CarSnapshot.NotScanned -> car.setup.gaps.isNotEmpty()
-        is CarSnapshot.Scanned -> car.setup.gaps.isNotEmpty()
+        is CarSnapshot.NotScanned -> car.setup.gaps.isNotEmpty() || car.setup.readFirst.isNotEmpty()
+        is CarSnapshot.Scanned -> car.setup.gaps.isNotEmpty() || car.setup.readFirst.isNotEmpty()
     }
 
     private fun connectedNow(state: BriefState): Boolean = state.adapter is AdapterSeen.ConnectedNow
@@ -211,6 +211,7 @@ internal object BriefSections {
         BriefSection.always("save-reply", SAVE_REPLY),
         BriefSection("car-setup", { detailsMissing(it.car) }) { CAR_SETUP },
         BriefSection("maintenance", { true }) { MaintenanceFacts.guide(detailsMissing(it.car)) },
+        BriefSection("logbook-changes", { MaintenanceFacts.changeable(it.car) }) { MaintenanceFacts.CHANGING },
         BriefSection.always("consult", CONSULT),
         BriefSection.always("feedback", FEEDBACK),
         BriefSection.always("clear-codes", CLEAR_CODES),

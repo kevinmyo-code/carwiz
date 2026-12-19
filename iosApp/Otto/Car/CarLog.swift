@@ -10,16 +10,51 @@ struct CodeSighting: Identifiable {
 }
 
 struct LoggedService: Identifiable, Equatable {
+    enum Work: Equatable {
+        case listed(String)
+        case described(String)
+    }
+
     enum Done: Equatable {
         case on(DateComponents)
         case about(Date)
+
+        var day: Date {
+            switch self {
+            case let .on(parts):
+                guard let date = Calendar.current.date(from: parts) else {
+                    preconditionFailure("no date for \(parts)")
+                }
+                return date
+            case let .about(roughly):
+                return roughly
+            }
+        }
+    }
+
+    struct Stored: Equatable {
+        let at: Int
+        let addedOnCall: Bool
+        let source: StoredEntryView?
+    }
+
+    struct Details: Equatable {
+        var costCents: Int64?
+        var doneBy: String?
+        var note: String?
+
+        var isEmpty: Bool {
+            costCents == nil && doneBy == nil && note == nil
+        }
     }
 
     let id: Int
-    let item: String
+    let work: Work
     let done: Done
     let distance: Int?
     let symbol: String
+    var stored: Stored?
+    var details = Details()
 }
 
 struct DueService: Identifiable {
@@ -39,6 +74,21 @@ struct DueService: Identifiable {
     var id: String { item }
 }
 
+struct Maintenance {
+    enum Summary {
+        case noRecords
+        case logged(overdue: Int, dueSoon: Int, next: DueService)
+    }
+
+    let log: [LoggedService]
+    let logbook: Logbook
+    let due: [DueService]
+    let noRecord: [String]
+    let summary: Summary
+
+    static let empty = Maintenance(log: [], logbook: .empty, due: [], noRecord: [], summary: .noRecords)
+}
+
 extension CodeSighting {
     init(view: CodeSightingView) {
         self.init(code: view.code, meaning: view.meaning, lastSeen: Date(timeIntervalSince1970: view.lastSeenSeconds))
@@ -48,8 +98,34 @@ extension CodeSighting {
 extension LoggedService {
     static func all(_ views: [ServiceEntryView]) -> [LoggedService] {
         views.enumerated().map { index, view in
-            LoggedService(id: index, item: view.item, done: done(view.done), distance: view.distance.map { Int($0.intValue) }, symbol: view.symbol)
+            of(view, id: index)
         }
+    }
+
+    static func of(_ view: ServiceEntryView, id: Int) -> LoggedService {
+        LoggedService(
+            id: id,
+            work: work(view.work),
+            done: done(view.done),
+            distance: view.distance.map { Int($0.intValue) },
+            symbol: view.symbol,
+            stored: view.stored.map(stored),
+            details: Details(costCents: view.costCents?.int64Value, doneBy: view.doneBy, note: view.note)
+        )
+    }
+
+    private static func stored(_ stored: StoredEntryView) -> Stored {
+        Stored(at: Int(stored.at), addedOnCall: stored.addedOnCall, source: stored)
+    }
+
+    private static func work(_ work: WorkView) -> Work {
+        if let listed = work as? ListedWorkView {
+            return .listed(listed.key)
+        }
+        guard let described = work as? DescribedWorkView else {
+            preconditionFailure("no case for \(work)")
+        }
+        return .described(described.text)
     }
 
     private static func done(_ done: DoneView) -> Done {
@@ -79,5 +155,21 @@ extension DueService {
             preconditionFailure("no case for \(state)")
         }
         return .notDue
+    }
+}
+
+extension Maintenance {
+    init(view: MaintenanceView) {
+        self.init(log: LoggedService.all(view.log), logbook: Logbook(view: view.logbook), due: view.due.map(DueService.init(view:)), noRecord: view.noRecord, summary: Maintenance.summary(view.summary))
+    }
+
+    private static func summary(_ summary: MaintenanceSummaryView) -> Summary {
+        if let logged = summary as? LoggedSummaryView {
+            return .logged(overdue: Int(logged.overdue), dueSoon: Int(logged.dueSoon), next: DueService(view: logged.next))
+        }
+        guard summary is NoRecordsView else {
+            preconditionFailure("no case for \(summary)")
+        }
+        return .noRecords
     }
 }

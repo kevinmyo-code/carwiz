@@ -19,15 +19,18 @@ The tokens, the fonts, and the components of sections 2 and 3 are built on both 
 | Home | Switchboard | Switchboard |
 | Call | Switchboard | Switchboard |
 | Car | Switchboard | Switchboard |
-| Maintenance and the logbook screens | Not built | Not built |
+| Maintenance, Logbook, and Logbook entry | Switchboard | Switchboard |
+| Service intervals, the Odometer and Log sheets, and Share logbook | Not built | Not built |
 | Garage, First run, and Add car, by hand | Switchboard | Switchboard |
 | Add car, found by scan, and Car details | Not built | Not built |
 | Past calls, Transcript, Settings, and What Otto remembers | Switchboard | Switchboard |
 | OBD adapter | Switchboard | Switchboard |
+| Live data | Switchboard | Switchboard |
+| Drive history | Switchboard | Switchboard |
 
 Add car opens the by-hand form on both apps. It has no "Read the VIN from the car" button until the found-by-scan form is built, and a scan still adds a car through the new car sheet. The Missing details marker opens Car until the Car details form is built.
 
-The Car screen keeps two blocks that the Car list below leaves out, Last scan readings and About this car, under the Maintenance block. Its Maintenance block shows the log slice of #154 under a due row for each logged item, from the fixed intervals of #463. The Maintenance screen, the logbook screens, and the Service intervals screen of CP3 are not built.
+The Car screen keeps two blocks that the Car list below leaves out, Last scan readings and About this car, under the Maintenance block. Its Maintenance block follows #486 below. The Service intervals screen, the Odometer and Log sheets, receipts, and Share logbook of CP3 are not built.
 
 About this car opens with the car's photo (#23). With no photo it shows the tonal buttons "Take a photo", only on a phone with a camera, and "Choose a photo". With a photo it shows the photo at full width, its height from the aspect ratio, with the `field` radius, and a tonal "Remove photo" button under it. A failed save shows the toast "Couldn't save the photo. Try again.", and a failed remove shows "Couldn't remove the photo. Try again." Each app keeps one JPEG per car, 1600 px on the long edge, in the `car-photos` folder beside the garage. Deleting a car deletes its photo, and Delete my data deletes the folder. These words are proposals that Kevin has not signed off.
 
@@ -72,6 +75,7 @@ Amber shows on these items only.
 - The Due and Overdue chips, with their due lines.
 - The segments of an overdue item.
 - The maintenance summary when something is due or overdue.
+- The code block of the Freeze frame screen when the code is Stored or Permanent, and a freeze frame value outside its normal range, with its dot and its High or Low word.
 
 Amber never shows on these.
 
@@ -215,6 +219,7 @@ One component needs a size that no token has. It is an override, not a token. Co
 | Where | Token | Override |
 | --- | --- | --- |
 | The code on a trouble code card | `code` | 40 sp on a 44 sp line |
+| The Miles, Cost, and code cells of the logbook table | `code` | 15 sp on a 22 sp line |
 
 ### Shape and stroke
 
@@ -493,7 +498,9 @@ The spec gives no copy for these, so the build adds its own. Each one is a propo
 | Home | Built | The car picker, the status block, the tiles, and the call block. See the Home list below. | The call block | Call block to Call. The car picker picks a car or Another car, and its My garage row goes to Garage. Adapter key to OBD adapter. Light and dark toggle switches the appearance. Settings gear to Settings. Status block and Top code tile to Car. Another car block to Garage. Marker to Car details form. |
 | Garage | Built | The cars and the adapter. See the Garage list below. | The title | Back to Home. A car block selects the car and goes to Car. The Another car block selects another car and goes to Home. Add car to Add car, found by scan. Marker to Car details form. Change adapter row to OBD adapter. |
 | OBD adapter | Built | Title "OBD adapter". The adapter this phone uses, then a block that finds adapters. See the OBD adapter list below. | The title | Back to Home. |
-| Car | Built | The car's status block, its codes, maintenance, and scan. See the Car list below. | The health word in the status block, such as "Engine light on", "All clear", or "Not scanned yet" | Back to Home. Switch to Garage. Call pill to Call. Marker to Car details form. Maintenance row to Maintenance. |
+| Car | Built | The car's status block, its codes, maintenance, and scan. See the Car list below. | The health word in the status block, such as "Engine light on", "All clear", or "Not scanned yet" | Back to Home. Switch to Garage. Call pill to Call. Marker to Car details form. Maintenance row to Maintenance. Live data row to Live data. |
+| Live data | Built | The car's live readings, read once a second while the screen is open. See [Live data](#live-data). | The focus value's figure | Back to Car. |
+| Drive history | Built | Title "Drive history", a date button, the day's block with a chart, and the day's drives. See the Drive history list below. | The day's average | Back to Car. The date button opens the Pick a day sheet. |
 | Call | Built | See the call table below. | The state word | Back arrow and App key to Home. The call keeps running. Hang up ends the call, goes to Home, and shows the toast "Call saved to Past calls". |
 | Past calls | Built | Title. One block with a row for each call. A row has the time in `heading`, the car and the length in `small` and `muted` at the right, and a two-line gist in `body`. A "Delete all calls" tonal button sits under the block. A row has no chevron, and the whole row opens the call. When the car and the length do not fit beside the time, they wrap under it. | The title | Back to Settings. A row to Transcript. |
 | Transcript | Built | Title "Call about" and the car's name, with time and length in `small` and `muted`. Lines in time order, as chat bubbles. See the Chat line component. The foot holds the call pill. | The title | Back to Past calls. Call pill to Call. |
@@ -559,8 +566,41 @@ The adapter key on Home says how the link goes in one glance. Its lamp is the 10
 - A Codes block. A row for each code has the code in `code`, a chip at the right, and the meaning under them in `body`. The empty lines are "No codes." and "Not scanned yet."
 - A History block, when a code has history. A row has the code in `code`, the date at the right in `small` and `muted`, and the meaning under them in `body` and `muted`.
 - A Maintenance block (CP3). It lists the first three open items as checklist rows with no tick box, then a list row "Maintenance and logbook" whose second line gives the odometer and where it came from. When the odometer is not known, it says "Otto needs the odometer to work out what is due." and shows an "Add the odometer" tonal button that opens the Car details form.
+- A Live data block with one list row, "Live data" in `heading` over "Watch the car's readings as they come in" in `small` and `muted`, and a chevron. It opens Live data.
 - A Scan block with the line "Plug the adapter in, turn the ignition on, then scan." and a solid Scan button.
 - The foot holds the call pill, "Call Otto" over "About" and the car's name, or "Return to call".
+
+### Live data
+
+Kevin asked on 2026-12-19 for live data screens like those of LEGION's head unit. This screen is prototype A of three. Drive history and the freeze frame screen are B and C. Live data opens from the Car screen without a call. While it is on screen and the app is in front, the app reads the car's live values once a second, as a call does, and keeps the last 5 minutes. Leaving the screen or the app ends the window, unless a call is up. `CarWatch.showLive` switches the live recorder on, and `LiveBoard` in `shared/garage` turns the recorder's window into what both apps draw. A call that starts or ends while the screen is open keeps the same window.
+
+Live data shows these, top to bottom.
+
+- A top bar with the back arrow, and the title "Live data" in `title`.
+- A `small` line in `muted` under the title. While the car answers, it has an `ink` lamp and says "Reading N values from the car, once a second". While Otto asks the car what it can read, the lamp is `muted` and the line says "Asking the car what it can read". With no adapter, a silent car, or a car that supports no live value, the line has no lamp and says "No adapter connected. Connect one to see live data.", "The car is not answering. Turn the ignition on.", or "This car shares none of the values Otto reads".
+- The focus block, a block on `card`. It has the value's name as its head, in `label` and `muted`, then the newest value in `figure` with its unit in `subtitle` and `muted`, 4 dp apart. A value whose newest read failed shows "Not read" in `muted`, in the unit's style. Then a 150 dp line chart of the last 5 minutes, 14 dp below the figure and 6 dp above its labels, drawn in `ink` at 2.5 dp with three 1 dp `quiet` rules at its top, middle, and bottom. The line scales to the value's own low and high in the window. A failed read breaks the line. A steady value draws a flat line across the middle. Under the chart, "5 min ago" at the left and "Now" at the right, in `small` and `muted`. Then, 14 dp below, the stats Low, High, and Average, drawn as the status block's stats.
+- A tile for every other value, two to a row, 10 dp apart, as the Tile component. A tile has the name in `small` and `muted`, the newest value in `subtitle` with its unit in `small` and `muted`, 2 dp below, and a 34 dp sparkline in `ink` at 2 dp, 8 dp below. A lone last tile takes the whole row. Tapping a tile makes it the focus value. The focus starts on engine speed when the car supports it, and otherwise on the first value.
+- A solid "Pause" button at the foot, 52 dp high. It freezes what is drawn, while the app keeps reading, and becomes "Resume". The screen has no button until it has a value to draw.
+
+Values keep the names and units that the call uses, from `LivePid` and `LiveUnit`, with the first letter in capitals. Figures group thousands with a comma. The colour budget holds: the charts and the lamp are `ink` only, and the screen has no amber, because nothing on it is a fault.
+
+The words on this screen and on its Car row are proposals that Kevin has not signed off. Android holds them as `live_*` strings, and the iPhone holds them in `LiveWords`.
+
+### Drive history
+
+Kevin picked prototype B of the live data study (`live-data-protos/B-history-*.png`), with the date as a button that opens a calendar, and days with no drives grayed out. Otto records the readings at the 10-second sweep that the drive alerts already run, so recording adds no wakeups. It records only a car in the garage. Each drive is one file in the `drives` folder, named from the car and the start time, and saved every 2 minutes and when the drive ends. A file is deleted after 30 days, with its car, and by Delete my data. The folder is left out of Android backup and transfer and out of iPhone backups, because it is bulky and short-lived, like past calls. One hour of driving with all seven readings takes about 26 KB.
+
+The Car screen has a "Drive history" list row with a chevron under the Maintenance block. **Drive history** shows these.
+
+- The title "Drive history" and the line "What Otto recorded on each drive".
+- A date button in the car picker's style, with the day in `heading`, such as "Thursday 17 December", and the down chevron. Otto opens on the newest day with drives.
+- The day's block, headed "Thursday, 3 drives". It holds a chip for each reading that has data that day, the picked one in `ink`. A chip uses the reading's short name from the Live data screen, such as "Long trim, bank 1", "Coolant", or "Voltage". `LivePid.shortLabelIn` holds the names for both screens. Under the chips, the day's average in `figure` with "°C average" in `subtitle` and `muted`, in the user's units. Then one chart of the reading across the day's drives. Each drive gets a share of the width by its length, with a small gap between drives, so that a day with drives hours apart is not mostly empty. The line is `ink`. A code that the car set during a drive is a `warning` dot with a `fault` rule down the chart, and the legend "Code set" sits under it. Three times sit under the chart: the first drive's start, the middle, and the last drive's end.
+- A block with a row for each drive: the times in `heading`, such as "7:58 to 8:21", the length and distance in `small` and `muted`, such as "23 min, 14 km", and a line in `fault` for each code set, such as "P0171 set at 12:24". A row has no chevron yet.
+- With no drives, the block says "No drives yet. Otto records readings while the adapter is connected on a drive."
+
+The date button opens the **Pick a day** sheet. It shows a month, with arrows to earlier and later months that stop at the first month with drives and the current month. A day with drives is in `heading` and `ink`, and a tap picks it and closes the sheet. A day with no drives is in `body` and `line`, and cannot be tapped. The picked day is `onInk` on an `ink` circle. The foot holds a tonal "Close" button.
+
+The normal-range line and the sentence about time out of range in prototype B wait for a table of normal ranges. A tap on a code marker does nothing yet. These words are proposals that Kevin has not signed off.
 
 ### The adapter link while it waits (#178)
 
@@ -814,6 +854,8 @@ Due lines. Overdue shows the miles over. Due shows a date and how many days away
 
 Issue #154 builds the first slice of this section: the log, Otto filling it on a call, and the Car screen showing it. The Maintenance screen, the Log sheet, intervals, and sharing are not built yet. Until intervals exist, the Car screen's Maintenance block lists the log entries, newest first, instead of the first three open items. Each row follows the Logbook row: the date in `label`, the item in `heading`, and the mileage in `code`. A row has no receipt column, because the slice keeps no receipts.
 
+Issue #486 lets an entry hold the user's own words for the work, such as "Replaced the serpentine belt", as well as one of the three listed items. Only the listed items count toward the due rows. Otto saves such an entry on a call. By hand, the Maintenance block's tonal button "Add a logbook entry" opens a sheet with the `label` "Logbook" and the title "New entry". The sheet has the Log sheet's Date and Mileage fields, a "What was done" field with the placeholder "Oil change, new belt, who did the work", and the foot buttons Cancel and "Save to logbook". Save shows "Saved to the logbook".
+
 The spec gives no copy for these. Each one is a proposal for Kevin.
 
 | Key | Text |
@@ -843,6 +885,83 @@ The Car screen's Maintenance block lists a due row for each item that has a log 
 | `service_chip_overdue`, `service_chip_due` | "Overdue", "Due" |
 
 On a call, the facts gain one line, "- Service due:", with each overdue or due item, and Otto tells the user once, after the user's own question. With nothing overdue or due, the line is left out.
+
+#### Maintenance, Logbook, and Logbook entry (#486)
+
+Issue #486 builds the Maintenance screen, the Logbook screen, and the Logbook entry screen, with editing and deleting an entry. It leaves out the Odometer sheet, the tick on a checklist row and the Log sheet, receipt photos, the Service intervals screen, and Share logbook, so none of these screens shows a control for them. The words below are proposals that Kevin has not signed off.
+
+The Car screen's Maintenance block lists up to three due rows, most urgent first, then the list row "Maintenance and logbook". The list row's second line is the odometer with where it came from, such as "93,342 mi, from the car" or "93,342 mi, you told Otto", or "Odometer not known yet". With no entry the block opens with the `maintenance_empty` line. The "Add a logbook entry" button moves to the Maintenance and Logbook screens.
+
+**Maintenance** shows these, top to bottom.
+
+- The title "Maintenance" in `title`, with the car's name under it in `small` and `muted`.
+- The status block with no icon and no stats. The word is "N overdue, N due", with a zero part left out, or "Nothing due", or "No records yet" when no listed item has an entry. The `body` line is "Next:" with the most urgent logged item and its due line, such as "Next: Oil change. Due in about 400 mi or 5 months". It is left out with no records. The block is `alert` when an item is overdue or due, else `card`.
+- An Odometer block headed "Odometer". The reading in `title`, and under it in `small` and `muted` "From the car" or "You told Otto", a comma, and the date. With no reading the block holds the line "Not known yet. Otto reads it at the next scan, or tell Otto on a call."
+- An "Upcoming service" block with a due row for every service item. An item with no entry has the due line "No record yet" in `muted` and no chip. Under the rows sits the tonal "Add a logbook entry".
+- A block with the list row "Logbook", its second line "N entries" or "No entries yet".
+
+**Logbook** reads like a paper logbook: one table, newest first. Kevin picked the ledger prototype. It shows these, top to bottom.
+
+- The title "Logbook". Its line is the car's name, then " · " and "N entries" or "1 entry". N counts service entries, not code rows. With no entry the line is the car's name alone.
+- Filter chips All, Service, and Codes, 8 dp apart, each in a 48 dp target. The picked chip is `selected` and the others are neutral. Service shows service entries. Codes shows the code rows and the code clears. The chips are left out when the logbook is empty.
+- A list block holding the table. The head row has Date, Mileage, and Description in `label` and `muted`, with Mileage right-aligned. Kevin asked for these formal names on 2026-12-19. A Cost head, right-aligned, joins only when a shown entry has a cost. A 1.5 dp `ink` rule sits under the head, and 1 dp `quiet` rules split the rows.
+- A row for each entry, code row, and code clear. Date is 64 dp wide in `body` and `muted`: the month and day, or "About" and the month for an entry told as months ago. Miles is 72 dp wide and right-aligned, the number with no unit. What takes the rest and wraps. Cost, when shown, is the phone's currency format, with no cents for a whole amount. Miles and Cost use `code` at 15 sp on a 22 sp line.
+- A service row shows what was done in `strong`. The whole row is 48 dp high at least and opens Logbook entry. It has no chevron.
+- A code row shows the `alert` chip "Code", then the codes the scan found, in `code` at 15 sp. A clear row shows the neutral chip "Clear", then the cleared codes in `body`. A clear that came back adds "Some came back" in `small` and `muted`, and an unconfirmed clear adds "Not confirmed". Neither row opens anything or can be edited. When the codes do not fit beside the chip, they wrap under it.
+- When the table reaches a year before this one, each year opens with its number in `label`, 20 dp above it, and the date column leaves the year out. A logbook that sits within this year has no year heads. The prototype's year chip is left out.
+- Under the table, the solid "Add a logbook entry", then "Codes are written in by each scan. Tap an entry to open it." in `small` and `muted`.
+- With no rows, the line "No entries yet. Add one here, or tell Otto on a call when a service is done." in place of the table. A filter with no rows shows "No service entries yet." or "No codes yet. Each scan writes in the codes it finds."
+
+Each scan writes its codes in. A scan adds a code row when it found a code that the scan before it did not have, and the row lists only those new codes. A car's first scan with codes counts. A code that moves from pending to stored is not new. A scan that could not read a kind of code does not make the next scan write the same codes in again. The rows come from the saved scans, so nothing new is stored.
+
+**Logbook entry** shows these.
+
+- The title is what was done, with the car's name.
+- Tiles for Date, Mileage, and Cost, two to a row, with the values in `subtitle`. A tile with no value is left out, so a lone tile takes the whole row.
+- A block headed "Who did it", and a block headed "Note", each with its words in `body`, when the entry has them.
+- The line "Added on a call" or "Added by you" in `small` and `muted`.
+- The tonal buttons "Edit entry" and "Delete entry".
+
+An entry can hold three optional details: the cost, who did the work, and a note. The cost is kept as whole cents in the phone's currency. It reads what the user types: a currency sign is dropped, and one or two digits after the last point or comma are cents, so "62.50", "62,50", and "$1,234" all read. Who did it holds up to 60 characters, and the note up to 500. The garage file stores the details as optional fields, so a file from before them still loads.
+
+The entry sheet, for a new entry and for Edit entry, has the Date, "What was done", and Mileage fields. "What was done" has the placeholder "Oil change, new belt". Under them a text button "More details" opens three more fields: Cost, "Who did it" with the placeholder "A shop, or me", and Note with the placeholder "Oil grade, parts, anything to remember". The fields show open when the entry being edited has any detail.
+
+Edit entry opens the entry sheet with the label "Logbook", the title "Edit entry", the fields filled in, the mileage as plain digits, the cost as a plain number, no date help line, and the solid "Save changes". A field the user leaves alone keeps its value, so an entry from a call keeps its item, its rough date, and its exact miles, and a cost keeps its cents. Saving shows the toast "Entry saved".
+
+The table words and the details are proposals that Kevin has not signed off.
+
+| Key | Text |
+| --- | --- |
+| `logbook_title_line` | "%1$s · %2$s", the car's name and the entry count |
+| `logbook_filter_all`, `logbook_filter_service`, `logbook_filter_codes` | "All", "Service", "Codes" |
+| `logbook_mileage_head`, `logbook_description`, `logbook_cost` | "Mileage", "Description", "Cost" |
+| `logbook_tag_code`, `logbook_tag_clear` | "Code", "Clear" |
+| `logbook_clear_came_back`, `logbook_clear_unconfirmed` | "Some came back", "Not confirmed" |
+| `logbook_hint` | "Codes are written in by each scan. Tap an entry to open it." |
+| `logbook_no_service`, `logbook_no_codes` | "No service entries yet.", "No codes yet. Each scan writes in the codes it finds." |
+| `logbook_more_details` | "More details" |
+| `logbook_done_by`, `logbook_done_by_hint` | "Who did it", "A shop, or me" |
+| `logbook_note`, `logbook_note_hint` | "Note", "Oil grade, parts, anything to remember" |
+| `logbook_cost_wrong` | "Type the cost as an amount, such as 62.50." |
+| `logbook_done_by_wrong`, `logbook_note_wrong` | "Keep it to 60 characters.", "Keep it to 500 characters." |
+| `logbook_work_hint` | "Oil change, new belt". It was "Oil change, new belt, who did the work". |
+
+Delete entry opens a sheet with the label "Logbook", the title "Delete this entry?", the line "Otto stops counting it when it works out what is due.", and the buttons "Keep it" and the solid "Delete". Delete returns to Logbook and shows the toast "Entry deleted".
+
+Back goes from Logbook entry to Logbook, from Logbook to Maintenance, and from Maintenance to Car.
+
+#### Freeze frame screen
+
+Tapping a code on the Car screen opens its Freeze frame screen, on both apps. Back returns to the Car screen. The prototype is screen C of the live data protos.
+
+- The top bar holds only the back button. The screen title is "Freeze frame" with the line "What the car saw when the code set".
+- The code block is a status block. It is `alert` with `onAlert` content when the code is Stored or Permanent, else `card`. It holds the code at 40 sp on a 44 sp line, the code's chips at the right, the meaning in `strong`, and a `body` line that says whether the engine was idling or driving and when the scan read the frame. The car does not say when the code set, so the line names the scan, such as "Idling when the code set. Read by the scan on Dec 18, 2026, 4:22 AM." On the alert fill a Stored or Permanent chip swaps its colours, `onAlert` with `alert` text.
+- The block "At that moment" lists each value of the frame, fuel trims, coolant, engine speed, engine load, and mass air flow first. Each row has the name in `heading`, the figure in `subtitle` and the unit in `small` `muted` at the right, and a bar under them. A `small` `muted` line under the head says which normal range is shaded, for an idling engine, while driving, or whether idling or driving.
+- The bar is an 8 dp `segmentOff` pill with the normal range shaded in `muted` at 45%, and a 16 dp dot with a 3 dp `card` ring. A value outside its range has a `fault` dot, a `fault` figure, and the word High or Low in `label` `fault` after its name. A value with no range has a dot and no shading. A value the car could not read says "Not read" and has no bar.
+- A code with no saved frame shows one line in a block: "The car saved no freeze frame for this code." When the newest scan did not read a frame, it says "No scan has read a freeze frame for this code yet."
+- A block headed "Long trim, bank 1, over 3 weeks" shows one reading's daily average from the recorded drives over the last 21 days, as an `ink` line. The reading is the frame's first value out of its normal range that drives record, else the first value that drives record. A `fault` rule marks the day the code set, with "Code set" in `label` `fault` under it. That day comes from the drive that recorded the code setting, else the first scan that saw the code. The rule is left out when neither falls in the 3 weeks. The first day, such as "29 Nov", and "Today" sit under the chart in `small` `muted`, and either one hides when "Code set" would touch it. With fewer than 2 days of data for the reading, the block is left out. The prototype's "Back to normal since" sentence waits for a link to the logbook.
+
+The scales and normal ranges sit in one table, `shared/garage` `FrameRanges.kt`. They are a proposal for Kevin. The vehicle speed says whether the engine was idling or driving, and the engine speed decides when the speed was not read, idling below 1,100 rpm. With neither read, only ranges that hold for both are shaded.
 
 ## 5. Contrast and theme
 

@@ -165,7 +165,7 @@ class CallCarriesOnTest {
 
         override fun stream(request: ModelRequest): Flow<ModelEvent> {
             asked += request
-            return flowOf(ModelEvent.Text("You're connected."))
+            return flowOf(ModelEvent.Text("Okay."))
         }
     }
 }

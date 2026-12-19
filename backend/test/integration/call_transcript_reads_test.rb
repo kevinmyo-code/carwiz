@@ -4,6 +4,8 @@ class CallTranscriptReadsTest < ActionDispatch::IntegrationTest
   KEY = "test-admin-key-0123456789abcdef".freeze
   TURNS = [ { "who" => "user", "at_ms" => 1_200, "text" => "Any codes?", "photo" => false } ].freeze
   LOG = [ { "at_ms" => 0, "line" => "call start" }, { "at_ms" => 1_250, "line" => "turn end ms=420" } ].freeze
+  CAR = { "year" => 2019, "make" => "Volkswagen", "model" => "Golf GTI", "engine_liters" => 2.0, "fuel" => "Gasoline", "codes" => [ "P0420" ] }.freeze
+  ANSWERS = [ { "at_ms" => 900, "tool" => "read_freeze_frame", "answer" => "rpm 2100" } ].freeze
 
   setup do
     @kept_key = Rails.configuration.x.feedback_read_key
@@ -17,7 +19,8 @@ class CallTranscriptReadsTest < ActionDispatch::IntegrationTest
 
   def stored(install, call_id, at)
     install.call_transcripts.create!(call_id:, turns: TURNS, turns_withheld: 1, tools: [ "read_codes" ], started_at: at,
-      length_ms: 60_000, app_version: "0.4.1", platform: "android", uploaded_at: at, log: LOG, log_withheld: 3)
+      length_ms: 60_000, app_version: "0.4.1", platform: "android", uploaded_at: at, log: LOG, log_withheld: 3,
+      car: CAR, tool_answers: ANSWERS, tool_answers_withheld: 1)
   end
 
   def admin(key = KEY) = { "X-Otto-Admin-Key" => key }.compact
@@ -33,10 +36,13 @@ class CallTranscriptReadsTest < ActionDispatch::IntegrationTest
     rows = response.parsed_body.fetch("transcripts")
     assert_equal [ @old.id, @new.id ], rows.map { it["id"] }
     assert_equal({ "call_id" => "2", "length_ms" => 60_000, "tools" => [ "read_codes" ], "turns_withheld" => 1, "turn_count" => 1,
-      "log_lines" => 2, "log_withheld" => 3, "app_version" => "0.4.1", "platform" => "android" },
-      rows.last.slice("call_id", "length_ms", "tools", "turns_withheld", "turn_count", "log_lines", "log_withheld", "app_version", "platform"))
+      "log_lines" => 2, "log_withheld" => 3, "app_version" => "0.4.1", "platform" => "android", "car" => CAR,
+      "tool_answer_count" => 1, "tool_answers_withheld" => 1 },
+      rows.last.slice("call_id", "length_ms", "tools", "turns_withheld", "turn_count", "log_lines", "log_withheld", "app_version", "platform",
+        "car", "tool_answer_count", "tool_answers_withheld"))
     refute rows.last.key?("turns")
     refute rows.last.key?("log")
+    refute rows.last.key?("tool_answers")
     assert_nil response.parsed_body.fetch("next")
   end
 
@@ -58,12 +64,13 @@ class CallTranscriptReadsTest < ActionDispatch::IntegrationTest
     assert_equal CallTranscript.order(:uploaded_at, :id).pluck(:id), ids
   end
 
-  test "the admin key shows one transcript with its turns and its log" do
+  test "the admin key shows one transcript with its turns, its log, its car, and its tool answers" do
     get "/call_transcripts/#{@new.id}", headers: admin
 
     assert_response :ok
     assert_equal TURNS, response.parsed_body.fetch("turns")
     assert_equal [ LOG, 3 ], response.parsed_body.values_at("log", "log_withheld")
+    assert_equal [ CAR, ANSWERS, 1 ], response.parsed_body.values_at("car", "tool_answers", "tool_answers_withheld")
     assert_equal "2", response.parsed_body.fetch("call_id")
   end
 

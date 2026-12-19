@@ -48,6 +48,7 @@ class CallReadsTest {
         time = testScheduler.timeSource,
         newId = { CarId("new") },
         decoder = vinNeverDecodes,
+        drives = DriveBook(MemoryDriveFiles()),
     )
 
     private suspend fun TestScope.connectedWatch(): CarWatch = watch().also { it.scanning.read(obdLink, target = null) }
@@ -203,7 +204,7 @@ class CallReadsTest {
     fun eachCallReadsAgainAndHangingUpForgetsTheResults() = runTest {
         val watch = connectedWatch()
         callUp.value = true
-        testScheduler.advanceTimeBy(1.seconds)
+        testScheduler.advanceTimeBy(900.milliseconds)
         callUp.value = false
         runCurrent()
         assertEquals(CallRead.NoAdapter, watch.reads.freezeFrame(0.seconds))

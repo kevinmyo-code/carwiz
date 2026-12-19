@@ -4,12 +4,11 @@ import app.otto.model.Miles
 import app.otto.model.ServiceDue
 import app.otto.model.ServiceItem
 import app.otto.model.Units
-import app.otto.model.newestFirst
 import kotlinx.datetime.TimeZone
 
 internal object MaintenanceFacts {
     private val LOGGING =
-        "When the user tells you about a service, such as an oil change, save it with ${OttoTool.LogService.toolName} as soon as " +
+        "When the user tells you about a service or repair done on the car, such as an oil change or a new belt, save it with ${OttoTool.LogService.toolName} as soon as " +
             "you hear it, with the mileage if they know it. If the tool holds an entry, read it back and ask the user, then send it " +
             "again confirmed only if they say it is right."
 
@@ -31,11 +30,18 @@ internal object MaintenanceFacts {
     fun guide(detailsMissing: Boolean): String =
         listOfNotNull(LOGGING, QUICK_CHECK_OPEN, AFTER_SETUP.takeIf { detailsMissing }, QUICK_CHECK).joinToString(" ")
 
+    val CHANGING =
+        "When the user corrects an entry in the maintenance log, change it with ${OttoTool.EditService.toolName}. When they ask you " +
+            "to remove one, call ${OttoTool.DeleteService.toolName}, read the entry back, and ask \"Delete it?\". Name an entry to a " +
+            "tool by its number from the car facts, and never say the number to the user."
+
+    fun changeable(car: CarSnapshot): Boolean = !car.ownSetup?.log.isNullOrEmpty()
+
     private const val DUE_MENTION = "Tell the user once in this call, after you have helped with what they called about."
 
     fun lines(setup: CarSetup, units: Units, zone: TimeZone): List<String> = listOfNotNull(
-        setup.log.takeIf { it.isNotEmpty() }?.newestFirst()
-            ?.joinToString("; ", "- Maintenance log, newest first: ", ".") { ServiceWords.logged(it, units, zone) },
+        NumberedEntry.all(setup.log).takeIf { it.isNotEmpty() }?.sortedByDescending { it.entry.done.roughly }
+            ?.joinToString("; ", "- Maintenance log, newest first, each with its entry number: ", ".") { LogbookWords.listed(it, units, zone) },
         dueLine(setup.due, units),
     )
 

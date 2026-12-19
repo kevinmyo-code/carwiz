@@ -5,16 +5,22 @@ import androidx.lifecycle.viewModelScope
 import app.otto.car.newCarId
 import app.otto.garage.CarForm
 import app.otto.garage.CarWatch
+import app.otto.garage.DriveBook
 import app.otto.garage.Garage
 import app.otto.garage.LinkState
+import app.otto.garage.LiveBoard
 import app.otto.garage.GarageProblem
 import app.otto.garage.NearbyAdapter
 import app.otto.garage.ReadEnd
 import app.otto.garage.SavedGarage
 import app.otto.garage.addByHand
+import app.otto.garage.deleteService
+import app.otto.garage.editService
+import app.otto.garage.logService
 import app.otto.garage.SavedCar
 import app.otto.garage.ScanState
 import app.otto.model.CarId
+import app.otto.model.ServiceEntry
 import app.otto.model.Units
 import app.otto.storage.CarPhoto
 import app.otto.storage.CarPhotoFolder
@@ -23,6 +29,7 @@ import app.otto.voice.Photo
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Clock
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -39,11 +46,14 @@ class GarageViewModel(
     private val watch: CarWatch,
     private val memory: CallMemory,
     private val carPhotos: CarPhotoFolder,
+    private val drives: DriveBook,
 ) : ViewModel() {
     private val scanning = watch.scanning
     private var scanWork: Job? = null
     private val carNotForgotten = MutableStateFlow<Long?>(null)
     private val added = MutableStateFlow<CarId?>(null)
+    private val logbookChange = MutableStateFlow<LogbookNotice?>(null)
+    private var logbookChanges = 0L
     private var forgetsFailed = 0L
     private val photoEdits = MutableStateFlow(0L)
     private val photoTrouble = MutableStateFlow<CarPhotoNotice?>(null)
@@ -56,6 +66,7 @@ class GarageViewModel(
     val garageProblems: StateFlow<List<GarageProblem>> = saved.problems
     val memoryNotForgotten: StateFlow<Long?> = carNotForgotten.asStateFlow()
     val carAdded: StateFlow<CarId?> = added.asStateFlow()
+    val logbookNotice: StateFlow<LogbookNotice?> = logbookChange.asStateFlow()
     val photos: StateFlow<Map<CarId, CarPhoto>> = combine(saved.garage.map { it?.cars.orEmpty().map(SavedCar::id) }.distinctUntilChanged(), photoEdits) { cars, _ -> cars }
         .map { cars -> cars.mapNotNull { car -> carPhotos.photo(car)?.let { car to it } }.toMap() }
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptyMap())
@@ -79,11 +90,22 @@ class GarageViewModel(
 
     fun rename(id: CarId, name: String) = edit { it.rename(id, name) }
 
+    fun logService(id: CarId, entry: ServiceEntry) = changeLogbook(LogbookChange.Logged) { it.logService(id, entry) }
+
+    fun editService(id: CarId, at: Int, entry: ServiceEntry) = changeLogbook(LogbookChange.Edited) { it.editService(id, at, entry) }
+
+    fun deleteService(id: CarId, at: Int) = changeLogbook(LogbookChange.Deleted) { it.deleteService(id, at) }
+
+    fun logbookNoticeGone(shown: LogbookNotice) {
+        logbookChange.compareAndSet(shown, null)
+    }
+
     fun delete(id: CarId) {
         viewModelScope.launch {
             saved.update { it.delete(id) }
             if (!memory.forgetCar(id)) carNotForgotten.value = ++forgetsFailed
             photoAttempt(CarPhotoTrouble.NotRemoved) { carPhotos.remove(id) }
+            drives.forget(id)
         }
     }
 
@@ -159,10 +181,21 @@ class GarageViewModel(
 
     fun disconnect() = watch.disconnect()
 
+    fun liveBoard(units: Units): Flow<LiveBoard> = watch.liveBoard(units)
+
+    fun showLive(shown: Boolean) = watch.showLive(shown)
+
     private fun editPhotos(edit: suspend () -> Unit) {
         viewModelScope.launch {
             edit()
             photoEdits.update { it + 1 }
+        }
+    }
+
+    private fun changeLogbook(change: LogbookChange, edit: (Garage) -> Garage) {
+        viewModelScope.launch {
+            saved.update(edit)
+            logbookChange.value = LogbookNotice(change, ++logbookChanges)
         }
     }
 

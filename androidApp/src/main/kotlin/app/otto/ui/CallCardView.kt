@@ -78,7 +78,7 @@ private fun ServiceHistoryCard(card: CallCard.ServiceHistory, modifier: Modifier
     CardFrame(stringResource(R.string.card_service_label), stringResource(R.string.card_from_your_log), modifier) {
         if (card.entries.isEmpty()) BlockLine(stringResource(R.string.card_service_empty))
         Column {
-            Ruled(card.entries) { entry -> LogRow(doneText(entry.done), stringResource(itemName(entry.item)), entry.mileage, card.units) }
+            Ruled(card.entries) { entry -> LogRow(doneText(entry.done), workText(entry.work), entry.mileage, card.units) }
         }
     }
 }

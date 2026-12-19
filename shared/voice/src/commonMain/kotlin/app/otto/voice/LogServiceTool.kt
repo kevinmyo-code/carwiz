@@ -29,7 +29,7 @@ internal object LogServiceTool {
         }
 
     private suspend fun done(heard: HeardService.Done, book: MaintenanceBook, details: CarDetailsBook, units: Units, now: Instant, zone: TimeZone): ToolAnswer {
-        val words = ServiceWords.toldNow(heard.item, heard.done, heard.mileage?.told)
+        val words = ServiceWords.toldNow(heard.work, heard.done, heard.mileage?.told)
         val doubt = if (heard.confirmed) null else dateDoubt(heard, now) ?: mileageDoubt(heard, details, units, zone)
         if (doubt != null) {
             return ToolAnswer.Told(
@@ -37,8 +37,8 @@ internal object LogServiceTool {
                     "If they confirm it, send it again with ${ServiceArguments.CONFIRMED} true.",
             )
         }
-        val entry = ServiceEntry(heard.item, heard.done, heard.mileage?.miles, EntrySource.Call)
-        return saved(book.log(entry), CleanSave.ServiceLogged(heard.item, heard.done, heard.mileage)) { "Saved to the maintenance log: $words." }
+        val entry = ServiceEntry(heard.work, heard.done, heard.mileage?.miles, EntrySource.Call)
+        return saved(book.log(entry), CleanSave.ServiceLogged(heard.work, heard.done, heard.mileage)) { "Saved to the maintenance log: $words." }
     }
 
     private fun dateDoubt(heard: HeardService.Done, now: Instant): String? =

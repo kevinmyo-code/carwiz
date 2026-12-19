@@ -20,7 +20,7 @@ from collections import Counter, defaultdict
 from pathlib import Path
 
 import run_gates
-from run_gates import gemini_speech, spend_approval
+from run_gates import spend_approval
 
 ONES = "zero one two three four five six seven eight nine".split()
 TEENS = "ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen".split()
@@ -83,18 +83,20 @@ def tally(gates: list[dict], runs: int, key: str, send) -> tuple[Counter, dict, 
     return shapes, examples, replies
 
 
-def main(argv: list[str], send=run_gates.ask) -> int:
+def main(argv: list[str], bodies: Path = run_gates.BODIES, cases: Path = run_gates.CASES, send=run_gates.ask) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--case", action="append", default=[], help="run only this case; repeat for more")
     ap.add_argument("--runs", type=int, default=DEFAULT_RUNS, help=f"runs per case (default {DEFAULT_RUNS})")
     ap.add_argument("--properties", type=Path, default=run_gates.REPO / "local.properties")
+    ap.add_argument("--endpoint-url", help="send to this endpoint instead of Bedrock's in BEDROCK_REGION; https, or http on this machine")
     spend_approval.add_flag(ap)
     args = ap.parse_args(argv)
     spend_approval.require(ap, args)
     try:
-        gates = [g for g in run_gates.load(run_gates.BODIES, run_gates.CASES, args.case) if args.case or names_a_code(g)]
-        key = gemini_speech.read_key(args.properties)
-    except (run_gates.GateError, gemini_speech.SpeechRefused, OSError) as e:
+        endpoint = run_gates.endpoint(args.properties, args.endpoint_url)
+        gates = [g for g in run_gates.load(bodies, cases, args.case, endpoint) if args.case or names_a_code(g)]
+        key = run_gates.read_key(args.properties)
+    except (run_gates.GateError, OSError) as e:
         print(f"stopped: {e}")
         return 2
     print(f"{len(gates)} cases ({', '.join(g['name'] for g in gates)}), {args.runs} runs each")

@@ -59,8 +59,25 @@ class CarGapsTest {
     }
 
     @Test
+    fun aCarNeverReadHasTheVinDetailsItLacksToReadFirst() {
+        val neverRead = car(decode = null).copy(vin = null, told = CarDetails("Ford", "F-150", 2016, null, null))
+        assertEquals(listOf(CriticalDetail.Engine, CriticalDetail.Fuel), neverRead.readFirst(now))
+    }
+
+    @Test
+    fun aCarReadWithoutAVinHasNothingToReadFirst() {
+        val readWithoutVin = car(decode = null).copy(vin = null, scans = listOf(Scan(now, carScan())))
+        assertEquals(emptyList(), readWithoutVin.readFirst(now))
+    }
+
+    @Test
     fun aCarWithNoVinNeedsEveryDetail() {
         assertEquals(everyDetail, car(decode = null).copy(vin = null).criticalGaps(now))
+    }
+
+    @Test
+    fun aCarWithAVinHasNothingToReadFirst() {
+        assertEquals(emptyList(), car(VinDecode.UnknownVin).readFirst(now))
     }
 
     @Test

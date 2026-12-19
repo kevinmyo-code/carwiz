@@ -8,6 +8,7 @@ import app.otto.model.DistanceUnit
 import app.otto.model.DoneWhen
 import app.otto.model.Engine
 import app.otto.model.ServiceItem
+import app.otto.model.ServiceWork
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -24,6 +25,12 @@ class SaveConfirmationsTest {
     private val miles = SaidDistance(48_200, DistanceUnit.Miles)
     private val needsFuel = CarSnapshot.NotScanned("Civic", CarSetup(civic, odometer = null, gaps = listOf(CriticalGap.Missing(CriticalDetail.Fuel))), id = CarId("Civic"))
 
+    private val f150NotRead = CarSnapshot.NotScanned(
+        "F-150",
+        CarSetup(CarDetails("Ford", "F-150", 2016, null, null), odometer = null, gaps = listOf(CriticalGap.Missing(CriticalDetail.Odometer)), readFirst = listOf(CriticalDetail.Engine, CriticalDetail.Fuel)),
+        id = CarId("F-150"),
+    )
+
     private fun details(details: CarDetails = CarDetails.None, odometer: SaidDistance? = null, skipped: Set<CriticalDetail> = emptySet(), newCar: Boolean = false) =
         CleanSave.Details(newCar, details, odometer, skipped)
 
@@ -37,8 +44,14 @@ class SaveConfirmationsTest {
         assertEquals("Got it, saved your year, 2019, and engine, 2.0 litre.", said(details(yearAndEngine)))
         assertEquals("Got it, 48,200 miles.", said(details(odometer = miles)))
         assertEquals("No problem, we'll skip the engine.", said(details(skipped = setOf(CriticalDetail.Engine))))
-        assertEquals("Logged your oil change, about 3 months ago, at 45,000 miles.", said(CleanSave.ServiceLogged(ServiceItem.OilChange, DoneWhen.About(3, now), SaidDistance(45_000, DistanceUnit.Miles))))
+        assertEquals("Logged your oil change, about 3 months ago, at 45,000 miles.", said(CleanSave.ServiceLogged(ServiceWork.Listed(ServiceItem.OilChange), DoneWhen.About(3, now), SaidDistance(45_000, DistanceUnit.Miles))))
         assertEquals("No problem, I'll skip the oil change.", said(CleanSave.ServiceSkipped(ServiceItem.OilChange)))
+    }
+
+    @Test
+    fun otherWorkIsConfirmedInTheUsersOwnWords() {
+        val belt = checkNotNull(ServiceWork.Described.of("Replaced the serpentine belt"))
+        assertEquals("Logged it: Replaced the serpentine belt, on November 2, 2026.", said(CleanSave.ServiceLogged(belt, DoneWhen.On(LocalDate.parse("2026-11-02")), null)))
     }
 
     @Test
@@ -46,7 +59,7 @@ class SaveConfirmationsTest {
         assertEquals("Got it, 77,600 kilometres.", said(details(odometer = SaidDistance(77_600, DistanceUnit.Kilometres))))
         assertEquals(
             "Logged your brake pad replacement, on September 1, 2026.",
-            said(CleanSave.ServiceLogged(ServiceItem.BrakePads, DoneWhen.On(LocalDate.parse("2026-09-01")), null)),
+            said(CleanSave.ServiceLogged(ServiceWork.Listed(ServiceItem.BrakePads), DoneWhen.On(LocalDate.parse("2026-09-01")), null)),
         )
     }
 
@@ -107,5 +120,16 @@ class SaveConfirmationsTest {
         val lines = List(30) { confirmations.line(listOf(details(odometer = miles)), TurnWords.None) }
         assertEquals(emptyList(), lines.zipWithNext().filter { (before, after) -> before == after })
         assertEquals(SaveLine.Odometer.wordings.size, lines.toSet().size)
+    }
+
+    @Test
+    fun aNewCarNotReadYetAsksForTheAdapterBeforeTheEngine() {
+        assertEquals(FollowUp("Is your adapter plugged in? I can read the rest from your car.", ConfirmNext.GapQuestion), after(f150NotRead, carBefore = CarSnapshot.NoCar))
+    }
+
+    @Test
+    fun aSaveOnACarStillWaitingForItsReadNeitherRepeatsTheAdapterQuestionNorClosesSetup() {
+        val odometerSaved = f150NotRead.copy(setup = f150NotRead.setup.copy(gaps = emptyList()))
+        assertEquals(FollowUp(null, ConfirmNext.Wait), after(odometerSaved, carBefore = f150NotRead))
     }
 }

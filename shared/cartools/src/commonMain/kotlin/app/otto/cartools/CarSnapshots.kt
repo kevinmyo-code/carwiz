@@ -8,6 +8,7 @@ import app.otto.garage.decodePending
 import app.otto.garage.lastClear
 import app.otto.garage.newestFrame
 import app.otto.garage.notKnownDetails
+import app.otto.garage.readFirst
 import app.otto.garage.scanHistory
 import app.otto.garage.serviceDue
 import app.otto.garage.spokenName
@@ -30,18 +31,20 @@ import kotlin.time.Instant
 fun carSnapshot(garage: Garage?, now: Instant, units: Units): CarSnapshot {
     val car = garage?.ownCar?.let(garage::car) ?: return CarSnapshot.NoCar
     val odometer = car.odometers.current?.let { OdometerFacts(car.odometers, now) }
+    val readFirst = car.readFirst(now)
     val setup = CarSetup(
         car.details,
         odometer,
-        car.criticalGaps(now),
+        car.criticalGaps(now).filterNot { it.detail in readFirst },
         car.notKnownDetails(now),
-        car.maintenance.newestFirst(),
+        car.maintenance.entries,
         car.maintenance.quickCheck(now),
         decodeWarnings = (car.decode as? VinDecode.Decoded)?.warnings.orEmpty(),
         quickCheckOfferDue = car.maintenance.offerDue(),
         vinDecodePending = car.decodePending,
         lastClear = car.lastClear?.let(::lastClear),
         due = car.serviceDue(now),
+        readFirst = readFirst,
     )
     val history = car.scanHistory() ?: return CarSnapshot.NotScanned(car.name, setup, car.id, car.spokenName)
     val latest = car.scans.last()

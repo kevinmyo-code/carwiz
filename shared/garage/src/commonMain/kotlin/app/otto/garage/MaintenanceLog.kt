@@ -12,7 +12,11 @@ data class MaintenanceLog(
     val notKnown: Map<ServiceItem, Instant> = emptyMap(),
     val offeredAt: Instant? = null,
 ) {
-    fun logged(entry: ServiceEntry): MaintenanceLog = copy(entries = entries + entry, notKnown = notKnown - entry.item)
+    fun logged(entry: ServiceEntry): MaintenanceLog = copy(entries = entries + entry, notKnown = notKnown - setOfNotNull(entry.listedItem))
+
+    fun replaced(at: Int, entry: ServiceEntry): MaintenanceLog = copy(entries = entries.toMutableList().apply { set(at, entry) })
+
+    fun removed(at: Int): MaintenanceLog = copy(entries = entries.toMutableList().apply { removeAt(at) })
 
     fun notKnown(item: ServiceItem, at: Instant): MaintenanceLog = copy(notKnown = notKnown + (item to at))
 
@@ -23,10 +27,14 @@ data class MaintenanceLog(
     fun offerDue(): Boolean = offeredAt == null
 
     fun quickCheck(now: Instant): List<ServiceItem> =
-        ServiceItem.entries.filter { item -> entries.none { it.item == item } && !notKnown.stillNotKnown(item, now) }
+        ServiceItem.entries.filter { item -> entries.none { it.listedItem == item } && !notKnown.stillNotKnown(item, now) }
 }
 
 fun Garage.logService(id: CarId, entry: ServiceEntry): Garage = changeLog(id) { it.logged(entry) }
+
+fun Garage.editService(id: CarId, at: Int, entry: ServiceEntry): Garage = changeLog(id) { it.replaced(at, entry) }
+
+fun Garage.deleteService(id: CarId, at: Int): Garage = changeLog(id) { it.removed(at) }
 
 fun Garage.serviceNotKnown(id: CarId, item: ServiceItem, at: Instant): Garage = changeLog(id) { it.notKnown(item, at) }
 

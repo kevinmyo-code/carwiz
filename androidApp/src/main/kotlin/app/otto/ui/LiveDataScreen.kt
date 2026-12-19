@@ -1,0 +1,127 @@
+package app.otto.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.tooling.preview.PreviewLightDark
+import androidx.lifecycle.compose.LifecycleStartEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.otto.R
+import app.otto.garage.BoardStatus
+import app.otto.garage.LiveBoard
+import app.otto.garage.LiveValue
+import app.otto.garage.TracePoint
+import app.otto.garage.ValueStats
+import app.otto.model.Units
+import app.otto.obd.LivePid
+import app.otto.theme.OttoSize
+import app.otto.theme.OttoSpace
+import app.otto.theme.OttoTheme
+
+@Composable
+fun LiveDataRoute(viewModel: GarageViewModel, units: Units, onBack: () -> Unit, modifier: Modifier = Modifier) {
+    val board by remember(viewModel, units) { viewModel.liveBoard(units) }.collectAsStateWithLifecycle(LiveBoard.Starting)
+    var frozen by remember { mutableStateOf<LiveBoard?>(null) }
+    var focus by rememberSaveable { mutableStateOf<LivePid?>(null) }
+    LifecycleStartEffect(viewModel) {
+        viewModel.showLive(true)
+        onStopOrDispose { viewModel.showLive(false) }
+    }
+    LiveDataScreen(
+        board = frozen ?: board,
+        focus = focus,
+        paused = frozen != null,
+        onFocus = { focus = it },
+        onPause = { frozen = if (frozen == null) board else null },
+        onBack = onBack,
+        modifier = modifier,
+    )
+}
+
+@Composable
+fun LiveDataScreen(
+    board: LiveBoard,
+    focus: LivePid?,
+    paused: Boolean,
+    onFocus: (LivePid) -> Unit,
+    onPause: () -> Unit,
+    onBack: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val shown = board.focus(focus)
+    Column(modifier) {
+        TopBar(onBack)
+        StatusTitle(board.status)
+        LazyColumn(
+            modifier = Modifier.weight(1f),
+            contentPadding = PaddingValues(start = OttoSpace.row, end = OttoSpace.row, bottom = OttoSpace.section),
+            verticalArrangement = Arrangement.spacedBy(OttoSpace.apart),
+        ) {
+            shown?.let { item { FocusBlock(it) } }
+            items(board.others(focus).chunked(TILES_IN_A_ROW)) { row -> TileRow(row, onFocus) }
+        }
+        if (shown != null) {
+            Foot {
+                CompositionLocalProvider(LocalButtonHeight provides OttoSize.footButton) {
+                    MainButton(stringResource(if (paused) R.string.live_resume else R.string.live_pause), onPause, Modifier.fillMaxWidth())
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun StatusTitle(status: BoardStatus) {
+    val colors = OttoTheme.colors
+    val look: Pair<String, Color?> = when (status) {
+        is BoardStatus.Reading -> pluralStringResource(R.plurals.live_reading, status.values, status.values) to colors.ink
+        BoardStatus.Starting -> stringResource(R.string.live_starting) to colors.muted
+        BoardStatus.NoAdapter -> stringResource(R.string.live_no_adapter) to null
+        BoardStatus.CarSilent -> stringResource(R.string.live_car_silent) to null
+        BoardStatus.NothingSupported -> stringResource(R.string.live_nothing_supported) to null
+    }
+    ScreenTitle(stringResource(R.string.live_data), line = look.first, lamp = look.second)
+}
+
+@PreviewLightDark
+@Composable
+private fun LiveDataPreview() {
+    val rise = List(PREVIEW_POINTS) { TracePoint(it / (PREVIEW_POINTS - 1.0), it / (PREVIEW_POINTS - 1.0)) }
+    val gap = rise.mapIndexed { index, point -> if (index == PREVIEW_POINTS / 2) point.copy(y = null) else point }
+    OttoTheme {
+        LiveDataScreen(
+            board = LiveBoard(
+                BoardStatus.Reading(3),
+                listOf(
+                    LiveValue(LivePid.CoolantTemperature, "Coolant temperature", "°C", "91", ValueStats("86", "93", "90"), rise),
+                    LiveValue(LivePid.EngineSpeed, "Engine speed", "rpm", "820", ValueStats("760", "2,410", "1,040"), gap),
+                    LiveValue(LivePid.ControlModuleVoltage, "Control module voltage", "V", null, null, emptyList()),
+                ),
+            ),
+            focus = null,
+            paused = false,
+            onFocus = {},
+            onPause = {},
+            onBack = {},
+            modifier = Modifier.fillMaxSize().background(OttoTheme.colors.page),
+        )
+    }
+}
+
+private const val PREVIEW_POINTS = 12

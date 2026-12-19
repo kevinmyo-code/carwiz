@@ -7,6 +7,7 @@ import app.otto.model.Miles
 import app.otto.model.ServiceDue
 import app.otto.model.ServiceEntry
 import app.otto.model.ServiceItem
+import app.otto.model.ServiceWork
 import app.otto.model.Units
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -19,8 +20,8 @@ import kotlinx.datetime.TimeZone
 class MaintenanceFactsTest {
     private val nothingRemembered = Recall.Known.Nothing
     private val instructions = OttoBrief.compose(BriefState(CarSnapshot.NoCar, AdapterSeen.Never, Units.UsCustomary)).text
-    private val oil = ServiceEntry(ServiceItem.OilChange, DoneWhen.On(LocalDate.parse("2026-09-01")), Miles(61_500), EntrySource.Call)
-    private val tires = ServiceEntry(ServiceItem.TireRotation, DoneWhen.About(2, Instant.parse("2026-12-10T09:00:00Z")), null, EntrySource.Call)
+    private val oil = ServiceEntry(ServiceWork.Listed(ServiceItem.OilChange), DoneWhen.On(LocalDate.parse("2026-09-01")), Miles(61_500), EntrySource.Call)
+    private val tires = ServiceEntry(ServiceWork.Listed(ServiceItem.TireRotation), DoneWhen.About(2, Instant.parse("2026-12-10T09:00:00Z")), null, EntrySource.Call)
 
     private val everyItem = ServiceItem.entries
 
@@ -44,9 +45,16 @@ class MaintenanceFactsTest {
     fun theLogIsListedNewestFirstInThePhonesUnit() {
         val facts = facts(gtiNotSetUp.setup.copy(log = listOf(tires, oil)), Units.Metric)
         assertTrue(
-            "- Maintenance log, newest first: tire rotation about 2 months before 2026-12-10; oil change on 2026-09-01, at 98975 kilometres." in facts,
+            "- Maintenance log, newest first, each with its entry number: #1 tire rotation about 2 months before 2026-12-10; #2 oil change on 2026-09-01, at 98975 kilometres." in facts,
             facts,
         )
+    }
+
+    @Test
+    fun otherWorkIsListedInTheUsersOwnWords() {
+        val belt = ServiceEntry(checkNotNull(ServiceWork.Described.of("Replaced the serpentine belt")), DoneWhen.On(LocalDate.parse("2026-11-02")), null, EntrySource.App)
+        val facts = facts(gtiNotSetUp.setup.copy(log = listOf(belt, oil)))
+        assertTrue("- Maintenance log, newest first, each with its entry number: #1 Replaced the serpentine belt on 2026-11-02; #2 oil change on 2026-09-01, at 61500 miles." in facts, facts)
     }
 
     @Test

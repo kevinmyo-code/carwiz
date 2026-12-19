@@ -59,6 +59,7 @@ fun Sheet(
     title: String,
     onDismiss: () -> Unit,
     buttons: @Composable RowScope.() -> Unit,
+    label: String? = null,
     content: @Composable ColumnScope.() -> Unit = {},
 ) {
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
@@ -80,7 +81,10 @@ fun Sheet(
                                 Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()).padding(OttoSpace.block),
                                 verticalArrangement = Arrangement.spacedBy(OttoSpace.gutter),
                             ) {
-                                Text(title, style = OttoTheme.type.title, color = OttoTheme.colors.ink)
+                                Column(verticalArrangement = Arrangement.spacedBy(OttoSpace.lines)) {
+                                    label?.let { Text(it, style = OttoTheme.type.label, color = OttoTheme.colors.muted) }
+                                    Text(title, style = OttoTheme.type.title, color = OttoTheme.colors.ink)
+                                }
                                 content()
                             }
                             CompositionLocalProvider(LocalButtonHeight provides OttoSize.footButton) {

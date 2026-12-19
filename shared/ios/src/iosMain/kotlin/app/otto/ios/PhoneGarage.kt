@@ -1,6 +1,7 @@
 package app.otto.ios
 
 import app.otto.cartools.BluetoothRequest
+import app.otto.cartools.FrameLookup
 import app.otto.cartools.GarageAdapterSetup
 import app.otto.cartools.GarageCarChoice
 import app.otto.cartools.GarageCarTools
@@ -13,11 +14,15 @@ import app.otto.cartools.GaragePortLocations
 import app.otto.cartools.adapterSeen
 import app.otto.cartools.callCar
 import app.otto.cartools.carSnapshot
+import app.otto.cartools.frameFor
 import app.otto.cartools.guestCall
 import app.otto.garage.CarForm
 import app.otto.garage.CarWatch
+import app.otto.garage.DRIVE_FOLDER
+import app.otto.garage.DriveBook
 import app.otto.garage.Garage
 import app.otto.garage.GarageStore
+import app.otto.garage.LogbookFormRead
 import app.otto.garage.RadioPermission
 import app.otto.garage.SavedGarage
 import app.otto.garage.SavedHold
@@ -26,11 +31,19 @@ import app.otto.garage.VinDecoder
 import app.otto.garage.VinDecoding
 import app.otto.garage.addByHand
 import app.otto.garage.checkedPorts
+import app.otto.garage.deleteService
+import app.otto.garage.edit
+import app.otto.garage.editService
+import app.otto.garage.logService
+import app.otto.garage.read
+import app.otto.garage.trend
 import app.otto.garage.wrong
 import app.otto.model.CarId
 import app.otto.model.Fuel
+import app.otto.model.ServiceEntry
 import app.otto.model.Units
 import app.otto.obd.DebugLog
+import app.otto.obd.DtcCode
 import app.otto.obd.LogTopic
 import app.otto.voice.CallCar
 import app.otto.voice.CarChoice
@@ -50,6 +63,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.collectLatest
@@ -59,7 +73,9 @@ import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.todayIn
 import platform.Foundation.NSData
 
 class PhoneGarage internal constructor(
@@ -76,6 +92,7 @@ class PhoneGarage internal constructor(
     private var scanWork: Job? = null
     private val folder = PhoneFolder.backedUp(GARAGE)
     private val photos = CarPhotos(folder)
+    private val drives = DriveBook(PhoneDriveFolder(PhoneFolder.unbackedUp(DRIVE_FOLDER)), log)
     private val saved = SavedGarage(GarageStore(FoundationTextFile(folder, "garage.json"), FoundationUnreadableCopy(folder, UNREADABLE), log), log)
     internal val radio = CoreBluetoothRadio(log)
     private val watch = CarWatch(
@@ -90,6 +107,7 @@ class PhoneGarage internal constructor(
         TimeSource.Monotonic,
         ::newCarId,
         decoder,
+        drives,
         log,
     )
     internal val bluetooth = BluetoothRequest()
@@ -151,6 +169,23 @@ class PhoneGarage internal constructor(
         return id.value
     }
 
+    fun wrongLogbookFields(fields: LogbookFields): List<String> = wrongNames(fields.form().read(today(), units))
+
+    fun logService(car: GarageCarView, fields: LogbookFields) {
+        val entry = ready(fields.form().read(today(), units))
+        edit { it.logService(car.id, entry) }
+    }
+
+    fun wrongLogbookEdit(entry: StoredEntryView, start: LogbookFields, fields: LogbookFields): List<String> =
+        wrongNames(fields.form().edit(entry.entry, start.form(), today(), units))
+
+    fun editService(car: GarageCarView, entry: StoredEntryView, start: LogbookFields, fields: LogbookFields) {
+        val edited = ready(fields.form().edit(entry.entry, start.form(), today(), units))
+        edit { it.editService(car.id, entry.at, edited) }
+    }
+
+    fun deleteService(car: GarageCarView, entry: StoredEntryView) = edit { it.deleteService(car.id, entry.at) }
+
     fun select(car: GarageCarView) = edit { it.select(car.id) }
 
     fun rename(car: GarageCarView, name: String) = edit { it.rename(car.id, name.trim()) }
@@ -162,6 +197,7 @@ class PhoneGarage internal constructor(
             saved.update { it.delete(car.id) }
             if (!forgetCar(car.id)) notesNotCleared.value = ++forgetsFailed
             withContext(Dispatchers.IO) { removePhotoOfDeleted(car.id) }
+            drives.forget(car.id)
         }
     }
 
@@ -172,6 +208,19 @@ class PhoneGarage internal constructor(
 
     @Throws(IllegalStateException::class)
     fun removePhoto(car: GarageCarView) = photos.remove(car.id)
+
+    internal fun openDriveHistory(car: GarageCarView, scope: CoroutineScope, onChange: (DriveHistoryPageView) -> Unit): OpenDriveHistory =
+        OpenDriveHistory(drives, car.id, units, scope, onChange)
+
+    internal fun frameTrend(car: GarageCarView, code: String, scope: CoroutineScope, onLoaded: (FrameTrendView) -> Unit): CallWatch = CallWatch(
+        scope.launch {
+            val saved = saved.garage.value?.car(car.id) ?: return@launch
+            val dtc = DtcCode.parse(code) ?: return@launch
+            val reading = (saved.frameFor(dtc, units) as? FrameLookup.Saved)?.sheet?.trendReading ?: return@launch
+            val zone = TimeZone.currentSystemDefault()
+            drives.trend(saved, dtc, reading, Clock.System.todayIn(zone), zone)?.let { onLoaded(frameTrendView(it)) }
+        },
+    )
 
     fun notesNoticeGone(shown: Long) {
         notesNotCleared.compareAndSet(shown, null)
@@ -214,6 +263,9 @@ class PhoneGarage internal constructor(
 
     fun disconnect() = watch.disconnect()
 
+    fun openLive(onChange: (LiveBoardView) -> Unit): OpenLive =
+        OpenLive(watch, units, CoroutineScope(scope.coroutineContext + SupervisorJob(scope.coroutineContext[Job])), onChange)
+
     internal fun notMine(start: (CallCar) -> Unit) {
         scope.launch { watch.scanning.notMine()?.let { start(guestCall(it, units)) } }
     }
@@ -238,6 +290,18 @@ class PhoneGarage internal constructor(
 
 private fun handForm(name: String, vin: String, make: String, model: String, year: String, engine: String, fuel: String?, odometer: String): CarForm =
     CarForm(name, vin, make, model, year, engine, Fuel.entries.firstOrNull { it.name == fuel }, odometer)
+
+private fun wrongNames(read: LogbookFormRead): List<String> = when (read) {
+    is LogbookFormRead.Ready -> emptyList()
+    is LogbookFormRead.Wrong -> read.fields.map { it.name }
+}
+
+private fun ready(read: LogbookFormRead): ServiceEntry {
+    check(read is LogbookFormRead.Ready) { "the logbook entry has fields that do not read: $read" }
+    return read.entry
+}
+
+private fun today(): LocalDate = Clock.System.todayIn(TimeZone.currentSystemDefault())
 
 @OptIn(ExperimentalUuidApi::class)
 private fun newCarId(): CarId = CarId(Uuid.random().toString())

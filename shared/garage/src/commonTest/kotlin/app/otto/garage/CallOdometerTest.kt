@@ -49,6 +49,7 @@ class CallOdometerTest {
         time = testScheduler.timeSource,
         newId = { CarId("new") },
         decoder = vinNeverDecodes,
+        drives = DriveBook(MemoryDriveFiles()),
         log = DebugLog { _, message -> lines += message },
     )
 
@@ -143,7 +144,7 @@ class CallOdometerTest {
     fun eachCallReadsTheOdometerAgain() = runTest {
         connectedWatch()
         callUp.value = true
-        testScheduler.advanceTimeBy(1.seconds)
+        testScheduler.advanceTimeBy(900.milliseconds)
         callUp.value = false
         runCurrent()
         callUp.value = true

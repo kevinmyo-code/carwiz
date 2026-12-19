@@ -14,8 +14,18 @@ data class PastCall(
     val training: TrainingCopy = TrainingCopy.Withheld,
     val garageCar: PastCallCar = PastCallCar.NoCar,
     val log: List<LoggedLine> = emptyList(),
+    val startCar: CallStartCar? = null,
+    val toolAnswers: List<AnsweredTool> = emptyList(),
 ) {
-    fun trained(training: TrainingCopy): PastCall = copy(training = training, log = log.takeIf { training == TrainingCopy.Due }.orEmpty())
+    fun trained(training: TrainingCopy): PastCall {
+        val due = training == TrainingCopy.Due
+        return copy(
+            training = training,
+            log = log.takeIf { due }.orEmpty(),
+            startCar = startCar.takeIf { due },
+            toolAnswers = toolAnswers.takeIf { due }.orEmpty(),
+        )
+    }
 
     val carId: CarId? get() = (garageCar as? PastCallCar.Own)?.id
 
@@ -32,9 +42,10 @@ data class PastCall(
             length = call.length(),
             lines = call.transcript.value.map(PastLine::of),
             tools = call.toolsRan(),
-            training = training,
             garageCar = call.carToRemember(),
-            log = if (training == TrainingCopy.Due) call.logged() else emptyList(),
-        )
+            log = call.logged(),
+            startCar = call.carAtStart(),
+            toolAnswers = call.toolAnswers(),
+        ).trained(training)
     }
 }
