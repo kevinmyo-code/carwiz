@@ -4,6 +4,8 @@ import android.text.format.DateFormat
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -15,6 +17,7 @@ import app.otto.model.DoneWhen
 import app.otto.model.Miles
 import app.otto.model.ServiceDue
 import app.otto.model.ServiceItem
+import app.otto.model.ServiceWork
 import app.otto.model.Units
 import app.otto.theme.OttoSpace
 import app.otto.theme.OttoTheme
@@ -25,7 +28,7 @@ import kotlin.time.Instant
 import kotlinx.datetime.toJavaLocalDate
 
 @Composable
-fun MaintenanceSection(rows: List<LogbookRow>, due: List<ServiceDue>, units: Units, modifier: Modifier = Modifier) {
+fun MaintenanceSection(rows: List<LogbookRow>, due: List<ServiceDue>, units: Units, onAdd: () -> Unit, modifier: Modifier = Modifier) {
     val logged = due.filterNot { it is ServiceDue.NoHistory }
     ListBlock(modifier, head = stringResource(R.string.maintenance)) {
         if (rows.isEmpty()) BlockLine(stringResource(R.string.maintenance_empty))
@@ -33,10 +36,11 @@ fun MaintenanceSection(rows: List<LogbookRow>, due: List<ServiceDue>, units: Uni
         if (logged.isNotEmpty() && rows.isNotEmpty()) Rule()
         Ruled(rows) { row ->
             when (row) {
-                is LogbookRow.Service -> LogRow(doneText(row.entry.done), stringResource(itemName(row.entry.item)), row.entry.mileage, units)
+                is LogbookRow.Service -> LogRow(doneText(row.entry.done), workText(row.entry.work), row.entry.mileage, units)
                 is LogbookRow.Clear -> LogRow(dayText(row.clear.at), stringResource(clearName(row.clear.end)), row.clear.miles, units)
             }
         }
+        SecondButton(stringResource(R.string.logbook_add), onAdd, Modifier.fillMaxWidth().padding(top = OttoSpace.near, bottom = OttoSpace.row))
     }
 }
 
@@ -66,6 +70,12 @@ internal fun doneText(done: DoneWhen): String = when (done) {
 private fun monthText(at: Instant): String {
     val locale = Locale.getDefault()
     return DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(locale, "MMMyyyy"), locale).format(phoneDate(at))
+}
+
+@Composable
+internal fun workText(work: ServiceWork): String = when (work) {
+    is ServiceWork.Listed -> stringResource(itemName(work.item))
+    is ServiceWork.Described -> work.text
 }
 
 @StringRes

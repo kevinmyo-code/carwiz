@@ -16,6 +16,11 @@ struct GarageOverlays: View {
                 garage.addedShown(added)
             }
         }
+        if let logged = garage.logged {
+            Toast(text: "Saved to the logbook", key: logged, shownFor: garage.toastShownFor) {
+                garage.loggedShown(logged)
+            }
+        }
         if let failed = garage.photoFailed {
             Toast(text: failed.text, key: failed.key, shownFor: garage.toastShownFor) {
                 garage.photoFailureShown(failed.key)

@@ -7,6 +7,7 @@ import app.otto.model.OdometerReading
 import app.otto.model.OdometerSource
 import app.otto.model.ServiceEntry
 import app.otto.model.ServiceItem
+import app.otto.model.ServiceWork
 import app.otto.model.Units
 import app.otto.model.UserName
 import app.otto.voice.demo.PlaceholderClips
@@ -25,9 +26,9 @@ class FirstPersonTest {
     private val adapters = listOf(AdapterSeen.Unknown, AdapterSeen.Never, AdapterSeen.Before, AdapterSeen.ConnectedNow("OBDLink CX"), AdapterSeen.ConnectedNow(null))
     private val now = Instant.parse("2026-12-13T09:00:00Z")
     private val loggedServices = listOf(
-        ServiceEntry(ServiceItem.OilChange, DoneWhen.On(LocalDate.parse("2026-09-01")), Miles(61_500), EntrySource.Call),
-        ServiceEntry(ServiceItem.TireRotation, DoneWhen.About(0, now), null, EntrySource.App),
-        ServiceEntry(ServiceItem.BrakePads, DoneWhen.About(3, now), null, EntrySource.Call),
+        ServiceEntry(ServiceWork.Listed(ServiceItem.OilChange), DoneWhen.On(LocalDate.parse("2026-09-01")), Miles(61_500), EntrySource.Call),
+        ServiceEntry(ServiceWork.Listed(ServiceItem.TireRotation), DoneWhen.About(0, now), null, EntrySource.App),
+        ServiceEntry(ServiceWork.Listed(ServiceItem.BrakePads), DoneWhen.About(3, now), null, EntrySource.Call),
     )
     private val gtiWithALog = gtiWithACatalystCode.copy(setup = gtiWithACatalystCode.setup.copy(log = loggedServices, quickCheck = ServiceItem.entries))
     private val gtiNotSetUpWithAQuickCheck = gtiNotSetUp.copy(setup = gtiNotSetUp.setup.copy(log = loggedServices, quickCheck = ServiceItem.entries))
