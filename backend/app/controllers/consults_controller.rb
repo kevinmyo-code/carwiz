@@ -3,25 +3,27 @@ class ConsultsController < ApplicationController
 
   def create
     ask = ConsultAsk.parse(request.request_parameters)
+    model = OpusConsult.configured
+    return unconfigured(ask) unless model
     slot = install.reserve_consult(ask.findings_hmac(Rails.configuration.x.vin_hash_key), why: ask.why, day: Date.current)
     case slot.outcome
     when :refused then reply(ask, slot, counts(slot))
     when :in_progress then reply(ask, slot, { in_progress: true, **counts(slot) })
     when :reused then reply(ask, slot, { answer: slot.consult.answer, reused: true, **counts(slot) })
-    when :reserved then consult(ask, slot)
+    when :reserved then consult(model, ask, slot)
     end
   end
 
   private
 
-  def consult(ask, slot)
+  def consult(model, ask, slot)
     saved = false
-    answer = NeonConsult.new.answer(ask.prompt)
+    answer = model.answer(ask.prompt)
     slot.consult.update!(answer:)
     saved = true
     reply(ask, slot, { answer:, reused: false, **counts(slot) })
-  rescue NeonConsult::NoAnswer, *GeminiRelay::UPSTREAM_DOWN => e
-    fail(ask, e, e.is_a?(NeonConsult::NoAnswer) ? :bad_gateway : :gateway_timeout)
+  rescue OpusConsult::NoAnswer, *GeminiRelay::UPSTREAM_DOWN => e
+    fail(ask, e, e.is_a?(OpusConsult::NoAnswer) ? :bad_gateway : :gateway_timeout)
   ensure
     Consult.where(id: slot.consult.id).delete_all unless saved
   end
@@ -36,7 +38,12 @@ class ConsultsController < ApplicationController
 
   def fail(ask, error, status)
     log(ask, :failed, status, failed: error.class.name)
-    render json: { error: status == :bad_gateway ? "the consult model gave no answer" : "gemini did not answer" }, status:
+    render json: { error: status == :bad_gateway ? "the consult model gave no answer" : "the consult model did not answer" }, status:
+  end
+
+  def unconfigured(ask)
+    log(ask, :unconfigured, :service_unavailable)
+    render json: { error: "consults are not configured on this backend" }, status: :service_unavailable
   end
 
   def log(ask, outcome, status, **facts)
