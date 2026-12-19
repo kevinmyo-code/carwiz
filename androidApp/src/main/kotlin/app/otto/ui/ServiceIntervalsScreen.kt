@@ -27,7 +27,7 @@ import app.otto.garage.IntervalField
 import app.otto.garage.IntervalForm
 import app.otto.garage.IntervalFormRead
 import app.otto.garage.SavedCar
-import app.otto.garage.ServiceInterval
+import app.otto.model.ServiceInterval
 import app.otto.garage.intervalForms
 import app.otto.garage.intervals
 import app.otto.garage.read

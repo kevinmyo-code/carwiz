@@ -24,6 +24,7 @@ class ToolRouteTest {
         "use_another_car" to ToolRoute.Switch(CarSwitch.AnotherCar),
         "use_garage_car" to ToolRoute.Switch(CarSwitch.GarageCar),
         "clear_codes" to ToolRoute.ClearCodes,
+        "set_service_interval" to ToolRoute.SetServiceInterval,
     )
 
     private fun call(name: String) = ModelEvent.ToolCall(name, emptyMap())
@@ -41,7 +42,7 @@ class ToolRouteTest {
 
     @Test
     fun onCarRefusesTheToolsThatRunThroughTheirOwnPartOfTheCall() {
-        listOf("consult", "send_feedback", "watch_drive", "clear_codes", "delete_service").forEach { name ->
+        listOf("consult", "send_feedback", "watch_drive", "clear_codes", "delete_service", "set_service_interval").forEach { name ->
             assertFailsWith<IllegalStateException> { OttoTool.onCar(call(name)) }
         }
     }

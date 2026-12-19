@@ -5,6 +5,8 @@ import app.otto.model.Miles
 import app.otto.model.OdometerReading
 import app.otto.model.ServiceDue
 import app.otto.model.ServiceEntry
+import app.otto.model.ServiceInterval
+import app.otto.model.ServiceIntervals
 import app.otto.model.ServiceItem
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Instant

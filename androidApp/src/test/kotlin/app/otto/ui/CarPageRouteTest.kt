@@ -11,8 +11,8 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
 import app.otto.garage.MaintenanceLog
-import app.otto.garage.ServiceInterval
-import app.otto.garage.ServiceIntervals
+import app.otto.model.ServiceInterval
+import app.otto.model.ServiceIntervals
 import app.otto.model.DoneWhen
 import app.otto.model.EntrySource
 import app.otto.model.ServiceItem

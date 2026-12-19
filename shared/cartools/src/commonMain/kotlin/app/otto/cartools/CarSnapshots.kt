@@ -12,6 +12,7 @@ import app.otto.garage.readFirst
 import app.otto.garage.scanHistory
 import app.otto.garage.serviceDue
 import app.otto.garage.spokenName
+import app.otto.model.ServiceItem
 import app.otto.model.Units
 import app.otto.obd.CarScan
 import app.otto.obd.CodeArea
@@ -45,6 +46,7 @@ fun carSnapshot(garage: Garage?, now: Instant, units: Units): CarSnapshot {
         lastClear = car.lastClear?.let(::lastClear),
         due = car.serviceDue(now),
         readFirst = readFirst,
+        intervals = ServiceItem.entries.associateWith(car.maintenance::interval),
     )
     val history = car.scanHistory() ?: return CarSnapshot.NotScanned(car.name, setup, car.id, car.spokenName)
     val latest = car.scans.last()
