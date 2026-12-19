@@ -590,6 +590,14 @@
     <string name="drive_times">%1$s to %2$s</string>
     <string name="drive_length">%1$d min, %2$d %3$s</string>
     <string name="drive_code_set">%1$s set at %2$s</string>
+    <string name="ai_consent_title">Before you talk to Otto</string>
+    <string name="ai_consent_lead">Otto\'s voice and answers come from AI services run by other companies. To talk with Otto, the app sends them:</string>
+    <string name="ai_consent_cartesia">Cartesia: the sound of your voice during a call, to turn it into text, and Otto\'s replies, to speak them.</string>
+    <string name="ai_consent_claude">Anthropic\'s Claude, on Amazon Bedrock: what you say or type, photos you send, and your car\'s details, codes, and readings, to write Otto\'s answers.</string>
+    <string name="ai_consent_deeper_look">If you say yes to a deeper look, your car\'s facts and your question go through Otto\'s server to Claude, or to Google\'s Gemini when Claude is busy.</string>
+    <string name="ai_consent_footer">Otto does not send them the VIN it reads from your car, and keeps no recordings of your voice. Cartesia may use what it receives to improve its models.</string>
+    <string name="privacy_policy">Privacy policy</string>
+    <string name="ai_consent_agree">Agree and continue</string>
     <plurals name="drive_history_unreadable">
         <item quantity="one">%1$d drive could not be read.</item>
         <item quantity="other">%1$d drives could not be read.</item>

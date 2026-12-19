@@ -17,6 +17,7 @@ struct SettingsScreen: View {
     let onCloseDeleteUploads: () -> Void
     let onNotices: () -> Void
     let onBack: () -> Void
+    @Environment(\.openURL) private var openURL
 
     var body: some View {
         ZStack(alignment: .bottom) {
@@ -66,6 +67,8 @@ struct SettingsScreen: View {
                         )
                     }
                     Block(head: "About", spacing: 0) {
+                        OpenRow(title: "Privacy policy", ruled: true) { openPrivacyPolicy(openURL) }
+                        RowRule()
                         OpenRow(title: "Open source notices", onOpen: onNotices)
                     }
                 }
