@@ -104,7 +104,7 @@ class PhoneGarage internal constructor(
     private val folder = PhoneFolder.backedUp(GARAGE)
     private val photos = CarPhotos(folder)
     private val drives = DriveBook(PhoneDriveFolder(PhoneFolder.unbackedUp(DRIVE_FOLDER)), log)
-    private val saved = SavedGarage(GarageStore(FoundationTextFile(folder, "garage.json"), FoundationUnreadableCopy(folder, UNREADABLE), log), log)
+    internal val saved = SavedGarage(GarageStore(FoundationTextFile(folder, "garage.json"), FoundationUnreadableCopy(folder, UNREADABLE), log), log)
     internal val radio = CoreBluetoothRadio(log)
     private val watch = CarWatch(
         scope,
