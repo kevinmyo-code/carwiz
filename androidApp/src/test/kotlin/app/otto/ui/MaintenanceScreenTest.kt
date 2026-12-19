@@ -60,6 +60,7 @@ class MaintenanceScreenTest {
                 onOdometer = { taps += "odometer ${it.value}" },
                 onOpenLogbook = { taps += "logbook" },
                 onOpenIntervals = { taps += "intervals" },
+                onOpenShare = { taps += "share" },
                 onBack = { taps += "back" },
             )
         }
@@ -228,5 +229,14 @@ class MaintenanceScreenTest {
         find("Service intervals")
         compose.onNodeWithText("Service intervals").performClick()
         assertEquals(listOf("intervals"), taps)
+    }
+
+    @Test
+    fun theShareLogbookRowOpensShareLogbook() {
+        show(car("GTI"))
+        find("Share logbook")
+        compose.onNodeWithText("A PDF for a buyer").assertExists()
+        compose.onNodeWithText("Share logbook").performClick()
+        assertEquals(listOf("share"), taps)
     }
 }

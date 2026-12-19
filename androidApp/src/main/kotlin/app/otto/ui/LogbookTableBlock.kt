@@ -23,11 +23,9 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.sp
 import app.otto.R
-import app.otto.garage.ClearEnd
 import app.otto.garage.LogbookLine
 import app.otto.garage.LogbookRow
 import app.otto.garage.LogbookTable
-import app.otto.model.Miles
 import app.otto.model.ServiceEntry
 import app.otto.model.Units
 import app.otto.obd.DtcCode
@@ -35,7 +33,6 @@ import app.otto.theme.OttoSize
 import app.otto.theme.OttoSpace
 import app.otto.theme.OttoStroke
 import app.otto.theme.OttoTheme
-import java.text.NumberFormat
 
 @Composable
 fun LogbookTableBlock(table: LogbookTable, units: Units, onOpen: (ServiceEntry) -> Unit, modifier: Modifier = Modifier) {
@@ -122,20 +119,5 @@ private fun Tagged(tag: String, tone: ChipTone, words: @Composable () -> Unit) {
 
 @Composable
 private fun Codes(codes: List<DtcCode>, style: TextStyle) {
-    Text(codes.joinToString(", ") { it.value }, style = style, color = OttoTheme.colors.ink)
+    Text(codesText(codes), style = style, color = OttoTheme.colors.ink)
 }
-
-private fun rowMiles(row: LogbookRow): Miles? = when (row) {
-    is LogbookRow.Service -> row.entry.mileage
-    is LogbookRow.CodesFound -> row.miles
-    is LogbookRow.Clear -> row.clear.miles
-}
-
-private fun milesText(miles: Miles, units: Units): String = NumberFormat.getIntegerInstance().format(units.distance.fromMiles(miles))
-
-private fun clearLine(end: ClearEnd): Int? = when (end) {
-    ClearEnd.Cleared -> null
-    is ClearEnd.CameBack -> R.string.logbook_clear_came_back
-    ClearEnd.Unconfirmed -> R.string.logbook_clear_unconfirmed
-}
-

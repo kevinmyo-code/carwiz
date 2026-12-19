@@ -27,6 +27,7 @@ object OttoIcons {
     val Moon: ImageVector @Composable get() = punched(R.drawable.ic_moon)
     val Gauge: ImageVector @Composable get() = punched(R.drawable.ic_gauge)
     val Link: ImageVector @Composable get() = punched(R.drawable.ic_link)
+    val Share: ImageVector @Composable get() = punched(R.drawable.ic_share)
 }
 
 @Composable
