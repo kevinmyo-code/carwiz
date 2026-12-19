@@ -47,6 +47,8 @@ class FakeAnswerer(
         heard += spokenChars
     }
 
+    override fun played(turn: ModelMessage.FromUser, heardChars: Int) = Unit
+
     override fun speculate(scope: CoroutineScope, guess: ModelMessage.UserSaid): Speculation? = null
 
     override fun answers(turn: ModelMessage.AppNoticed): Boolean {
