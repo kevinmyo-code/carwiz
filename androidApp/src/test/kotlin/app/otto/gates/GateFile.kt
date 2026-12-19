@@ -1,7 +1,6 @@
 package app.otto.gates
 
-import app.otto.gemini.GeminiRoute
-import app.otto.gemini.GeminiTextRequest
+import app.otto.bedrock.ConverseRequest
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.add
 import kotlinx.serialization.json.buildJsonObject
@@ -12,7 +11,7 @@ object GateFile {
     fun of(case: GateCase): JsonObject = buildJsonObject {
         val asked = GateBody.asked(case)
         put("case", case.name)
-        put("url", GeminiRoute.Direct(key = "").streamUrl(GeminiTextRequest.MODEL))
+        put("model", ConverseRequest.MODEL)
         putJsonArray("topics") { asked.topics.forEach { add(it) } }
         put("body", asked.body)
     }
