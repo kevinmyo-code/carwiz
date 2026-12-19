@@ -21,6 +21,7 @@ kotlin {
 
     sourceSets {
         commonMain.dependencies {
+            api(project(":shared:garage"))
             api(project(":shared:voice"))
             implementation(libs.kotlinx.serialization.json)
         }
