@@ -14,11 +14,13 @@ class GateGuestCarTest {
 
     private fun case(fields: String) = GateCases.parse("X1", """{"name": "X1", "car": "accord_2016_setup", "recall": "off", $fields, "user": "It just clicks."}""")
 
-    private fun texts(body: JsonObject): List<String> = body.getValue("contents").jsonArray.flatMap { content ->
-        content.jsonObject.getValue("parts").jsonArray.mapNotNull { part ->
-            part.jsonObject["text"]?.jsonPrimitive?.content ?: part.jsonObject["functionResponse"]?.jsonObject?.getValue("response")?.jsonObject?.getValue("result")?.jsonPrimitive?.content
+    private fun texts(body: JsonObject): List<String> = body.getValue("messages").jsonArray.flatMap { message ->
+        message.jsonObject.getValue("content").jsonArray.mapNotNull { block ->
+            block.jsonObject["text"]?.jsonPrimitive?.content ?: block.jsonObject["toolResult"]?.jsonObject?.let(::result)
         }
     }
+
+    private fun result(answered: JsonObject) = answered.getValue("content").jsonArray.single().jsonObject.getValue("json").jsonObject.getValue("result").jsonPrimitive.content
 
     @Test
     fun aSwitchInTheHistoryIsAnsweredByTheAppAndPutsTheGuestCarInTheFacts() {
@@ -74,7 +76,7 @@ class GateGuestCarTest {
     @Test
     fun theAccordWithItsEngineMissingTurnsTheSetupGuideOn() {
         val body = GateBody.of(GateCases.parse("X1", """{"name": "X1", "car": "accord_2016_engine_missing", "recall": "off", "user": "Hi."}"""))
-        val instructions = body.getValue("systemInstruction").jsonObject.getValue("parts").jsonArray.single().jsonObject.getValue("text").jsonPrimitive.content
+        val instructions = body.getValue("system").jsonArray.first().jsonObject.getValue("text").jsonPrimitive.content
         assertTrue("Before we start" in instructions)
     }
 }

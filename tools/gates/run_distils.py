@@ -4,9 +4,11 @@
     python tools/gates/run_distils.py --confirm-spend       # every dumped case, 3 runs each
     python tools/gates/run_distils.py --confirm-spend --case CH1 --runs 5
 
-The request bodies come from the dump, which builds them with the app's own GeminiDistilRequest. The expectations
-come from tools/gates/distil_cases/<case>.json, so an edited expectation needs no new dump. The key, the URL check,
-the request and the spend cap are run_gates.py's. Without --confirm-spend the runner stops before it reads the key.
+The request bodies come from the dump, which builds them with the app's own GeminiDistilRequest, so the distil
+still runs on Gemini. The expectations come from tools/gates/distil_cases/<case>.json, so an edited expectation needs
+no new dump. The key is the GEMINI_API_KEY line of local.properties, and the runner sends it only to https (or to http
+on this machine) with no redirect followed, as run_gates.py does for Bedrock. The spend cap is run_gates.py's. Without
+--confirm-spend the runner stops before it reads the key.
 """
 
 from __future__ import annotations
@@ -17,15 +19,21 @@ import os
 import re
 import sys
 import urllib.error
+import urllib.request
 from pathlib import Path
 
 import run_gates
-from run_gates import GateError, gemini_speech, prices, spend_approval
+from run_gates import GateError, prices, spend_approval
+
+sys.path.insert(0, str(run_gates.REPO / "tools" / "fixed_clips"))
+import gemini_speech
 
 BODIES = run_gates.REPO / "build" / "distils"
 CASES = run_gates.REPO / "tools" / "gates" / "distil_cases"
 DEFAULT_CAP_USD = 0.10
 SPEND_BUCKET = "distils"
+KEY_HEADER = "x-goog-api-key"
+MODEL_IN_URL = re.compile(r"/models/([^/:]+):")
 EXPECTS = {"profile", "profile_absent", "changes_not_matching", "most_changes"}
 
 
@@ -67,9 +75,36 @@ def load(bodies: Path, cases: Path, wanted: list[str]) -> list[dict]:
         dump, spec = json.loads(dumped.read_text(encoding="utf-8")), json.loads(case.read_text(encoding="utf-8"))
         if not run_gates.safe(dump["url"]):
             raise GateError(f"{name}: refusing {dump['url']}; the key goes only to https")
-        loaded.append({"name": name, "url": dump["url"], "model": run_gates.priced_model(name, dump["url"]),
+        loaded.append({"name": name, "url": dump["url"], "model": priced_model(name, dump["url"]),
                        "body": dump["body"], "expect": checked_expect(name, spec), "min_passes": spec.get("min_passes")})
     return loaded
+
+
+def priced_model(name: str, url: str) -> str:
+    found = MODEL_IN_URL.search(url)
+    if not found:
+        raise GateError(f"{name}: no model in {url}")
+    return run_gates.priced_model(name, found.group(1))
+
+
+def ask(url: str, key: str, body: dict) -> tuple[str, dict]:
+    """One streamed Gemini request, as the app sends it: the reply's words and its usageMetadata."""
+    request = urllib.request.Request(url, data=json.dumps(body).encode("utf-8"), method="POST",
+                                     headers={"Content-Type": "application/json", KEY_HEADER: key})
+    text, usage = [], {}
+    with run_gates.OPENER.open(request, timeout=run_gates.TIMEOUT_S) as answer:
+        for raw in answer:
+            line = raw.decode("utf-8").strip()
+            if not line.startswith("data:"):
+                continue
+            event = json.loads(line[5:].strip())
+            if "error" in event:
+                raise ValueError(f"model refused: {event['error'].get('status', 'error')}")
+            usage = event.get("usageMetadata") or usage
+            for part in ((event.get("candidates") or [{}])[0].get("content") or {}).get("parts", []):
+                if "text" in part and not part.get("thought"):
+                    text.append(part["text"])
+    return "".join(text), usage
 
 
 def answer_of(reply: str) -> dict:
@@ -112,7 +147,7 @@ def one_run(case: dict, key: str, send, ledger: prices.Ledger) -> tuple[str | No
     ledger.check()
     empty = {"note": "", "changes": [], "profile": {}}
     try:
-        reply, _, usage = send(case["url"], key, case["body"])
+        reply, usage = send(case["url"], key, case["body"])
         ledger.charge(SPEND_BUCKET, case["model"], usage)
         answer = answer_of(reply)
     except urllib.error.HTTPError as e:
@@ -160,7 +195,7 @@ def arguments(argv: list[str]) -> argparse.Namespace:
     return args
 
 
-def main(argv: list[str], bodies: Path = BODIES, cases: Path = CASES, send=run_gates.ask) -> int:
+def main(argv: list[str], bodies: Path = BODIES, cases: Path = CASES, send=ask) -> int:
     args = arguments(argv)
     ledger = prices.Ledger(cap_usd=args.cap)
     try:

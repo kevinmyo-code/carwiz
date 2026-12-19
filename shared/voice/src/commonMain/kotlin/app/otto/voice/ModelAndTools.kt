@@ -305,7 +305,7 @@ class ModelAndTools(
         try {
             return coroutineScope {
                 val switchesFirst = calls.withIndex().sortedBy { !it.value.switchesCar }.map { (at, call) ->
-                    at to background.answering(this, call, userSaid, carBefore.name) { scope -> toolAnswers.start(scope, call, ottoSpokeThisTurn, userTurns, userSaid, userLines()) }
+                    at to background.answering(this, call, userSaid, carBefore.name) { scope -> toolAnswers.start(scope, call, ottoSpokeThisTurn, userTurns, userSaid, userLines(), photoInTurn = conversation.any { it is ModelMessage.UserShowed }) }
                         .also { if (call.switchesCar) it.outcome.await() }
                 }
                 sayOutcomes(calls, switchesFirst.sortedBy { it.first }.mapTo(answers) { it.second }, carBefore)
