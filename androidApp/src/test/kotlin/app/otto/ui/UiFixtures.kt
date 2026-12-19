@@ -11,8 +11,11 @@ import app.otto.model.Vin
 import app.otto.obd.CarOdometer
 import app.otto.obd.CarScan
 import app.otto.obd.DtcCode
+import app.otto.obd.FreezeFrame
+import app.otto.obd.LivePid
 import app.otto.obd.Monitor
 import app.otto.obd.MonitorState
+import app.otto.obd.OxygenSensorLayout
 import app.otto.obd.Readiness
 import app.otto.obd.Reading
 import kotlin.time.Clock
@@ -46,3 +49,21 @@ fun car(name: String, vararg scans: CarScan) = SavedCar(
 )
 
 fun SavedCar.drivenTo(miles: Int) = copy(odometers = OdometerReadings.of(OdometerReading(Miles(miles), Clock.System.now(), OdometerSource.Car)))
+
+val leanCode = DtcCode.parse("P0171")!!
+
+fun leanFrame(vararg values: Pair<LivePid, Reading<Double>>) = FreezeFrame.Stored(leanCode, values.toMap(), OxygenSensorLayout.Unknown)
+
+val idlingLeanFrame = leanFrame(
+    LivePid.LongTermFuelTrimBank1 to Reading.Read(14.1),
+    LivePid.ShortTermFuelTrimBank1 to Reading.Read(6.3),
+    LivePid.CoolantTemperature to Reading.Read(88.0),
+    LivePid.EngineSpeed to Reading.Read(780.0),
+    LivePid.EngineLoad to Reading.Read(19.0),
+    LivePid.MassAirFlow to Reading.Read(1.6),
+    LivePid.VehicleSpeed to Reading.Read(0.0),
+    LivePid.ThrottlePosition to Reading.NotRead.NoData,
+    LivePid.ControlModuleVoltage to Reading.Read(14.1),
+)
+
+fun CarScan.saving(frame: FreezeFrame) = copy(freezeFrame = Reading.Read(frame))

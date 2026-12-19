@@ -160,6 +160,7 @@ class ThemedScreensTest {
         onSwitch = {},
         onRename = {},
         onCall = {},
+        onOpenCode = {},
         modifier = Modifier.fillMaxSize().background(OttoTheme.colors.page),
     )
 

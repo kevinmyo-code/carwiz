@@ -32,12 +32,17 @@ import app.otto.R
 import app.otto.background.notificationPermissions
 import app.otto.ble.bluetoothPermissions
 import app.otto.cartools.callCar
+import app.otto.cartools.frameFor
 import app.otto.cartools.guestCall
+import app.otto.garage.SavedCar
 import app.otto.garage.ScanProblem
 import app.otto.garage.ScanState
+import app.otto.garage.activeCodes
 import app.otto.garage.lamp
 import app.otto.model.CarId
 import app.otto.model.Units
+import app.otto.obd.CodeKind
+import app.otto.obd.DtcCode
 import app.otto.settings.Appearance
 import app.otto.theme.OttoTheme
 import app.otto.voice.AudioMode
@@ -116,6 +121,8 @@ fun OttoApp(
         if (route is Route.Transcript && pastCalls !is PastCalls.Loading && transcript == null) route = Route.PastCalls
     }
     val car = openCar?.let(garage::car)
+    val frameRoute = route as? Route.FreezeFrame
+    val frameCar = frameRoute?.car?.let(garage::car)
     val home = garage.homeCar()
     val dark = appearance.isDark(isSystemInDarkTheme())
     CompositionLocalProvider(LocalReducedMotion provides rememberReducedMotion()) {
@@ -200,6 +207,13 @@ fun OttoApp(
                         modifier = screen,
                         notificationsOff = rememberNotificationsOff(),
                     )
+                    frameRoute != null && frameCar != null -> FreezeFrameScreen(
+                        code = frameRoute.code,
+                        kinds = frameCar.activeKinds(frameRoute.code),
+                        lookup = remember(frameCar, frameRoute.code, units) { frameCar.frameFor(frameRoute.code, units) },
+                        onBack = { route = Route.Car(frameCar.id) },
+                        modifier = screen,
+                    )
                     car != null -> CarDashboard(
                         car = car,
                         photo = photos[car.id],
@@ -219,6 +233,7 @@ fun OttoApp(
                                 startCallOn(CallCar.Garage)
                             }
                         },
+                        onOpenCode = { route = Route.FreezeFrame(car.id, it) },
                         modifier = screen,
                     )
                     garage.cars.isEmpty() && home != HomeCar.Another -> FirstRunScreen(
@@ -318,6 +333,9 @@ private fun rememberScanActions(viewModel: GarageViewModel, target: CarId?): Sca
         )
     }
 }
+
+private fun SavedCar.activeKinds(code: DtcCode): Set<CodeKind> =
+    scans.lastOrNull()?.reads?.activeCodes()?.firstOrNull { it.code == code }?.kinds.orEmpty()
 
 private fun PastCalls.call(started: Instant): PastCall? = (this as? PastCalls.Kept)?.calls?.firstOrNull { it.started == started }
 

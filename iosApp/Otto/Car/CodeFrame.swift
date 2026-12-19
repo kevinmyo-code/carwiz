@@ -1,0 +1,80 @@
+import Foundation
+import OttoShared
+
+enum CodeFrame {
+    case saved(Sheet)
+    case noneForCode
+    case notRead
+
+    enum Condition: String {
+        case idle = "Idle"
+        case driving = "Driving"
+        case unknown = "Unknown"
+    }
+
+    enum Verdict: String {
+        case inRange = "InRange"
+        case high = "High"
+        case low = "Low"
+    }
+
+    struct Normal {
+        let from: Double
+        let to: Double
+        let verdict: Verdict
+    }
+
+    struct Bar {
+        let dot: Double
+        let normal: Normal?
+
+        var outside: Bool {
+            normal.map { $0.verdict != .inRange } ?? false
+        }
+    }
+
+    struct Row {
+        let name: String
+        let figure: String?
+        let unit: String
+        let bar: Bar?
+    }
+
+    struct Sheet {
+        let read: Date
+        let condition: Condition
+        let rows: [Row]
+    }
+}
+
+extension CodeFrame {
+    init(view: FrameLookupView) {
+        if let saved = view as? FrameSavedView {
+            self = .saved(Sheet(read: Date(timeIntervalSince1970: saved.readSeconds), condition: CodeFrame.condition(saved.condition), rows: saved.rows.map(CodeFrame.row)))
+        } else if view is FrameNotReadView {
+            self = .notRead
+        } else {
+            self = .noneForCode
+        }
+    }
+
+    private static func row(_ view: FrameRowView) -> Row {
+        Row(name: view.name, figure: view.figure, unit: view.unit, bar: view.bar.map { bar in
+            Bar(dot: bar.dot, normal: bar.normal.map { Normal(from: $0.from, to: $0.to, verdict: verdict($0.verdict)) })
+        })
+    }
+
+    private static func condition(_ name: String) -> Condition {
+        guard let condition = Condition(rawValue: name) else {
+            preconditionFailure("no frame condition named \(name)")
+        }
+        return condition
+    }
+
+    private static func verdict(_ name: String) -> Verdict {
+        guard let verdict = Verdict(rawValue: name) else {
+            preconditionFailure("no frame verdict named \(name)")
+        }
+        return verdict
+    }
+}
