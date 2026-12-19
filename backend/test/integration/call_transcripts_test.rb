@@ -52,6 +52,77 @@ class CallTranscriptsTest < ActionDispatch::IntegrationTest
     assert_equal [ log.map(&:stringify_keys), 0 ], [ CallTranscript.sole.log, CallTranscript.sole.log_withheld ]
   end
 
+  CAR = { year: 2019, make: "Volkswagen", model: "Golf GTI", engine_liters: 2.0, fuel: "Gasoline", codes: [ "P0420" ] }.freeze
+
+  test "the car at call start and each tool answer are stored" do
+    answers = [ { at_ms: 3_100, tool: "read_freeze_frame", answer: "P0420 frame: rpm 2100, coolant 92 C" } ]
+
+    upload(transcript(car: CAR, tool_answers: answers))
+
+    assert_response :created
+    stored = CallTranscript.sole
+    assert_equal [ CAR.deep_stringify_keys, answers.map(&:stringify_keys), 0 ], [ stored.car, stored.tool_answers, stored.tool_answers_withheld ]
+  end
+
+  test "a transcript from an app that sends no car or tool answers is stored without them" do
+    upload
+
+    assert_response :created
+    assert_equal [ nil, [], 0 ], [ CallTranscript.sole.car, CallTranscript.sole.tool_answers, CallTranscript.sole.tool_answers_withheld ]
+  end
+
+  test "a car with no details known and no scan is stored as sent" do
+    blank = CAR.transform_values { nil }
+
+    upload(transcript(car: blank))
+
+    assert_response :created
+    assert_equal blank.stringify_keys, CallTranscript.sole.car
+  end
+
+  test "a tool answer that holds a VIN is withheld and counted, and the rest are stored" do
+    upload(transcript(tool_answers: [
+      { at_ms: 1, tool: "save_car_details", answer: "Saved VIN #{RAW_VIN}." },
+      { at_ms: 2, tool: "read_freeze_frame", answer: "rpm 2100" }
+    ]))
+
+    assert_response :created
+    stored = CallTranscript.sole
+    assert_equal [ [ "rpm 2100" ], 1 ], [ stored.tool_answers.map { it["answer"] }, stored.tool_answers_withheld ]
+    refute_includes stored.attributes.to_json, RAW_VIN
+  end
+
+  test "a VIN in the car or in a tool name refuses the whole transcript" do
+    [ transcript(car: CAR.merge(model: "GTI #{RAW_VIN}")), transcript(car: CAR.merge(codes: [ RAW_VIN ])),
+      transcript(tool_answers: [ { at_ms: 1, tool: RAW_VIN, answer: "ok" } ]) ].each do |body|
+      upload(body)
+      assert_response :bad_request
+    end
+    assert_equal 0, CallTranscript.count
+  end
+
+  test "a car or tool answer that breaks a rule is refused" do
+    [
+      transcript(car: CAR.except(:codes)),
+      transcript(car: CAR.merge(vin: "x")),
+      transcript(car: CAR.merge(year: "2019")),
+      transcript(car: CAR.merge(year: 1700)),
+      transcript(car: CAR.merge(engine_liters: 40)),
+      transcript(car: CAR.merge(fuel: "coal")),
+      transcript(car: CAR.merge(make: "a" * (CallTranscriptForm::CAR_TEXT_CHARS + 1))),
+      transcript(car: CAR.merge(codes: Array.new(CallTranscriptForm::CODES + 1) { "P0420" })),
+      transcript(car: "Golf GTI"),
+      transcript(tool_answers: [ { at_ms: 1, tool: "", answer: "ok" } ]),
+      transcript(tool_answers: [ { at_ms: 1, tool: "read_freeze_frame", answer: "a" * (CallTranscriptForm::ANSWER_CHARS + 1) } ]),
+      transcript(tool_answers: [ { at_ms: 1, tool: "read_freeze_frame" } ]),
+      transcript(tool_answers: Array.new(CallTranscriptForm::TOOL_ANSWERS + 1) { { at_ms: 1, tool: "t", answer: "a" } })
+    ].each_with_index do |body, n|
+      upload(body)
+      assert_response :bad_request, n.to_s
+    end
+    assert_equal 0, CallTranscript.count
+  end
+
   test "a transcript from an app that sends no log is stored with an empty log" do
     upload
 

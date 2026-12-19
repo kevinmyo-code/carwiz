@@ -44,7 +44,7 @@ struct SettingsScreen: View {
                     Block(head: "Calls", spacing: 0) {
                         SwitchRow(
                             title: "Help improve Otto",
-                            help: "Let Otto learn from your call transcripts. Otto keeps no audio.",
+                            help: "Your call transcripts, with your car and what Otto read from it, help test and improve Otto. Otto keeps no audio.",
                             on: helpImprove,
                             onChange: onHelpImprove
                         )
