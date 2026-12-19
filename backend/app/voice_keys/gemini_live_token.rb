@@ -1,17 +1,17 @@
 class GeminiLiveToken
   PATH = "/v1beta/auth_tokens"
-  MODEL = "models/gemini-transcribe-live-1"
 
   Refused = Class.new(StandardError)
 
-  def initialize(api_key, url:)
+  def initialize(api_key, url:, model:)
     @api_key = api_key
     @uri = URI("#{url}#{PATH}")
+    @model = "models/#{model}"
   end
 
   def mint(valid_for:, at: Time.now)
     expires = (at + valid_for).utc.iso8601
-    status, body = post({ uses: 0, expireTime: expires, newSessionExpireTime: expires, bidiGenerateContentSetup: { model: MODEL }, fieldMask: "model" }.to_json)
+    status, body = post({ uses: 0, expireTime: expires, newSessionExpireTime: expires, bidiGenerateContentSetup: { model: @model }, fieldMask: "model" }.to_json)
     raise Refused, "gemini auth tokens answered #{status}" unless status == 200
     token = JSON.parse(body).fetch("name")
     raise Refused, "gemini auth tokens answered with an empty token" unless token.is_a?(String) && token.present?

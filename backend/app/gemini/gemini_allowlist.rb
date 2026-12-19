@@ -4,7 +4,9 @@ module GeminiAllowlist
     "gemini-3.8-flash-lite-tts" => :speech,
     "gemini-3.8-flash-tts" => :speech
   }.freeze
-  LIVE_MODELS = ["gemini-transcribe-live-1", "gemini-3.5-transcribe-live"].freeze
+  TRANSCRIBE_MODEL = "gemini-transcribe-live-1"
+  VOICE_MODEL = "gemini-live-1"
+  LIVE_MODELS = [TRANSCRIBE_MODEL, "gemini-3.5-transcribe-live", VOICE_MODEL].freeze
   STREAM_PATH = %r{\A/v1beta/models/(?<model>[\w.\-]+):streamGenerateContent\z}
   LIVE_PATH = "/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent"
 
