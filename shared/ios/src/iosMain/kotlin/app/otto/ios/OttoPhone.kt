@@ -1,5 +1,6 @@
 package app.otto.ios
 
+import app.otto.backend.BackendAlertLedger
 import app.otto.backend.BackendRegistration
 import app.otto.backend.BackendTalkLedger
 import app.otto.backend.BackendTranscriptUploads
@@ -16,6 +17,7 @@ import app.otto.gemini.GeminiRoute
 import app.otto.model.Units
 import app.otto.obd.DebugLog
 import app.otto.voice.AccountStop
+import app.otto.voice.AlertCap
 import app.otto.voice.AudioMode
 import app.otto.voice.CallAudio
 import app.otto.voice.CallCar
@@ -84,6 +86,7 @@ class OttoPhone(backendUrl: String, tokens: TokenStore, onnx: OnnxModels) {
     private val direct = install?.let { PhoneDirectVoice(http, BackendVoiceKeys(BearerCalls(backendCalls, it), backendUrl), log) }
     private val calls = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val talkLedger = install?.let { BackendTalkLedger(BearerCalls(backendCalls, it), backendUrl, calls, log) }
+    private val alertCap = install?.let { AlertCap(BackendAlertLedger(BearerCalls(backendCalls, it), backendUrl), calls) }
     private val turnModels by lazy { TurnModels(NativeTurnModels(onnx), calls) }
     private val homeWarmUp = HomeWarmUp(homePreconnect(), calls, TimeSource.Monotonic, log)
     private val screen = MainScope()
@@ -227,12 +230,12 @@ class OttoPhone(backendUrl: String, tokens: TokenStore, onnx: OnnxModels) {
     }
 
     private fun vendors(callLog: VoiceLog): VoiceVendors {
-        if (direct == null || talkLedger == null) {
+        if (direct == null || talkLedger == null || alertCap == null) {
             callLog.write("DEMO VOICE: this build has no OTTO_BACKEND_URL, so Otto hears and speaks through the demo vendors")
             return VoiceVendors(DemoSpeechToText(), DemoLanguageModel(), SilentTextToSpeech(), SileroVoiceActivity(turnModels.silero), SmartTurnEnd(turnModels.smartTurn), NoConsultant, NoFeedbackBox)
         }
         callLog.write("voice route=backend")
-        return direct.vendors(talkLedger, turnModels, calls, callLog)
+        return direct.vendors(talkLedger, alertCap, turnModels, calls, callLog)
     }
 
     private fun homePreconnect(): SpeechPreconnect = direct?.preconnect() ?: SpeechPreconnect { Preconnect.Skipped(DEMO_VOICE) }
