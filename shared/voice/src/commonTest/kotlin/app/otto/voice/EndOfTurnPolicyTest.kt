@@ -118,14 +118,14 @@ class EndOfTurnPolicyTest {
         val second = assertIs<Action.RequestCheck>(firstVerdict(policy, 400, 0.2f).single())
         assertTrue(silence(policy, 600).none { it is Action.EndActivity || it is Action.RequestCheck })
         val third = assertIs<Action.RequestCheck>(policy.onCheckResult(second.checkId, 0.3f).single())
-        silence(policy, 200)
+        silence(policy, 96)
         val end = assertIs<Action.EndActivity>(policy.onCheckResult(third.checkId, 0.8f).single())
         assertEquals(TurnEndReason.Extended, end.reason)
         assertTrue(end.silenceMs > EndOfTurnPolicy.BASE_MS)
     }
 
     @Test
-    fun aHeldTurnEndsAtTheCap() {
+    fun aHeldTurnEndsAtTheHoldCapOf1200Ms() {
         val policy = said()
         var id = assertIs<Action.RequestCheck>(firstVerdict(policy, 400, 0.1f).single()).checkId
         var end: Action.EndActivity? = null
@@ -137,7 +137,15 @@ class EndOfTurnPolicyTest {
                 id = assertIs<Action.RequestCheck>(policy.onCheckResult(id, 0.1f).single()).checkId
             }
         }
-        assertEquals(TurnEndReason.Cap, end?.reason)
+        assertEquals(Action.EndActivity(TurnEndReason.Cap, 1_216), end)
+    }
+
+    @Test
+    fun aDoneRecheckBeforeTheHoldCapStillEndsTheTurnOnTheVerdict() {
+        val policy = said()
+        val next = assertIs<Action.RequestCheck>(firstVerdict(policy, 400, 0.1f).single())
+        assertTrue(silence(policy, 704).none { it is Action.EndActivity })
+        assertEquals(listOf(Action.EndActivity(TurnEndReason.Extended, 1_120)), policy.onCheckResult(next.checkId, 0.6f))
     }
 
     @Test
