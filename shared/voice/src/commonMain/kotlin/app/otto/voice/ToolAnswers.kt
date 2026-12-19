@@ -36,7 +36,10 @@ class ToolAnswers(
     private fun CoroutineScope.onCar(checked: YearChecked, userSaid: String?): Answering = Answering(
         async {
             val answer = answerOf(checked.call, VendorWait.Tool) { tools.run(checked.call, issues) }
-            outcomeOf(answer.noted(checked.note)).also { cards.toolRan(checked.call, tools.live(), userSaid.orEmpty()) }
+            outcomeOf(answer.noted(checked.note)).also {
+                cards.toolRan(checked.call, tools.live(), userSaid.orEmpty())
+                answer.card?.let { card -> cards.toolShowed(card, tools.cardOwner()) }
+            }
         },
     )
 

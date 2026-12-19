@@ -36,6 +36,21 @@ class GuestCardsTest {
     }
 
     @Test
+    fun readingTheGuestCarsFreezeFrameCarriesItsCard() = runTest {
+        val tools = CallCarTools(FakeCarTools(snapshot = gtiWithACatalystCode), FakeGuestReads(GuestRead.Read(scan.copy(frame = misfireFrame))), { TimeZone.UTC })
+        tools.run(switchTo("Chrysler", "Pacifica"), issues)
+        tools.run(connect, issues)
+        assertEquals(CallCard.FreezeFrame(misfireFrame), tools.run(ModelEvent.ToolCall("read_freeze_frame", emptyMap()), issues).card)
+    }
+
+    @Test
+    fun ottoTalkingAboutTheGuestCarsSavedFreezeFrameShowsIt() {
+        val cards = CallCards()
+        cards.ottoSaid("Its freeze frame shows 1726 rpm.", 0, CarOnCall(CarSnapshot.Guest(pacifica.copy(scan = scan.copy(frame = misfireFrame))), CardOwner.Guest(1)))
+        assertEquals(CallCard.FreezeFrame(misfireFrame), cards.deck.value.shown)
+    }
+
+    @Test
     fun aGuestCarWithNoScanNamesNoCode() {
         assertEquals(emptyList(), CodeMention.named("P0300 is a misfire code.", CarSnapshot.Guest(pacifica.copy(scan = null))))
     }
