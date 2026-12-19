@@ -6,6 +6,7 @@ import app.otto.model.EntrySource
 import app.otto.model.Miles
 import app.otto.model.ServiceEntry
 import app.otto.model.ServiceItem
+import app.otto.model.ServiceWork
 import app.otto.model.Units
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -23,8 +24,8 @@ class CallCardsTest {
     private val catalyst = CallCard.TroubleCode("P0420", "Catalyst efficiency below threshold, bank 1")
     private val summarize = ModelEvent.ToolCall(OttoTool.SummarizeLiveData.toolName, mapOf(OttoTool.SECONDS_ARGUMENT to "30"))
     private val log = listOf(
-        ServiceEntry(ServiceItem.OilChange, DoneWhen.On(LocalDate.parse("2026-11-02")), Miles(41_000), EntrySource.Call),
-        ServiceEntry(ServiceItem.TireRotation, DoneWhen.On(LocalDate.parse("2026-06-14")), null, EntrySource.App),
+        ServiceEntry(ServiceWork.Listed(ServiceItem.OilChange), DoneWhen.On(LocalDate.parse("2026-11-02")), Miles(41_000), EntrySource.Call),
+        ServiceEntry(ServiceWork.Listed(ServiceItem.TireRotation), DoneWhen.On(LocalDate.parse("2026-06-14")), null, EntrySource.App),
     )
     private val gtiWithALog = gtiWithACatalystCode.copy(setup = gtiWithACatalystCode.setup.copy(log = log))
     private val onTheGti = CarOnCall(gtiWithALog, CardOwner.of(gtiWithALog))

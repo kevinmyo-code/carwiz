@@ -21,6 +21,7 @@ import app.otto.model.EntrySource
 import app.otto.model.Miles
 import app.otto.model.ServiceEntry
 import app.otto.model.ServiceItem
+import app.otto.model.ServiceWork
 import app.otto.model.Units
 import app.otto.theme.OttoTheme
 import app.otto.voice.AudioMode
@@ -62,7 +63,7 @@ class FocusCallScreenTest : CallScreenRig() {
 
     @Test
     fun aServiceHistoryCardShowsTheLogInTheUsersUnits() {
-        val oil = ServiceEntry(ServiceItem.OilChange, DoneWhen.On(LocalDate.parse("2026-11-02")), Miles(41_000), EntrySource.Call)
+        val oil = ServiceEntry(ServiceWork.Listed(ServiceItem.OilChange), DoneWhen.On(LocalDate.parse("2026-11-02")), Miles(41_000), EntrySource.Call)
         show(pickedUp.copy(deck = CardDeck.Empty.showing(CallCard.ServiceHistory(listOf(oil), Units.Metric))))
         compose.onNodeWithText("Service history").assertExists()
         compose.onNodeWithText("From your log").assertExists()

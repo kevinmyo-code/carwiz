@@ -12,7 +12,7 @@ data class MaintenanceLog(
     val notKnown: Map<ServiceItem, Instant> = emptyMap(),
     val offeredAt: Instant? = null,
 ) {
-    fun logged(entry: ServiceEntry): MaintenanceLog = copy(entries = entries + entry, notKnown = notKnown - entry.item)
+    fun logged(entry: ServiceEntry): MaintenanceLog = copy(entries = entries + entry, notKnown = notKnown - setOfNotNull(entry.listedItem))
 
     fun notKnown(item: ServiceItem, at: Instant): MaintenanceLog = copy(notKnown = notKnown + (item to at))
 
@@ -23,7 +23,7 @@ data class MaintenanceLog(
     fun offerDue(): Boolean = offeredAt == null
 
     fun quickCheck(now: Instant): List<ServiceItem> =
-        ServiceItem.entries.filter { item -> entries.none { it.item == item } && !notKnown.stillNotKnown(item, now) }
+        ServiceItem.entries.filter { item -> entries.none { it.listedItem == item } && !notKnown.stillNotKnown(item, now) }
 }
 
 fun Garage.logService(id: CarId, entry: ServiceEntry): Garage = changeLog(id) { it.logged(entry) }

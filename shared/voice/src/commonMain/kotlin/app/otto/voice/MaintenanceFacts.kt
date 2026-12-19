@@ -9,7 +9,7 @@ import kotlinx.datetime.TimeZone
 
 internal object MaintenanceFacts {
     private val LOGGING =
-        "When the user tells you about a service, such as an oil change, save it with ${OttoTool.LogService.toolName} as soon as " +
+        "When the user tells you about a service or repair done on the car, such as an oil change or a new belt, save it with ${OttoTool.LogService.toolName} as soon as " +
             "you hear it, with the mileage if they know it. If the tool holds an entry, read it back and ask the user, then send it " +
             "again confirmed only if they say it is right."
 
