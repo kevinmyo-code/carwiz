@@ -1,6 +1,7 @@
 package app.otto.garage
 
 import app.otto.model.CarId
+import app.otto.model.Units
 import app.otto.obd.DebugLog
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
@@ -8,11 +9,13 @@ import kotlin.time.Instant
 import kotlin.time.TimeSource
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
@@ -26,7 +29,7 @@ class CarWatch(
     appShown: Flow<Boolean>,
     callUp: Flow<Boolean>,
     now: () -> Instant,
-    time: TimeSource.WithComparableMarks,
+    private val time: TimeSource.WithComparableMarks,
     newId: () -> CarId,
     decoder: VinDecoder,
     drives: DriveBook,
@@ -34,6 +37,8 @@ class CarWatch(
 ) {
     private val link = AdapterLink(radio, time, log, combine(foreground, callUp) { shown, calling -> shown || calling }, inUse(scope, appShown, callUp))
     private val recorder = LiveRecorder(time, log)
+    private val liveShown = MutableStateFlow(false)
+
     val scanning = Scanning(radio, garage, now, newId, link::scan, link::scanOpenLink, decoder::decode, log)
 
     private val drive = DriveWatch(time, DriveRecorder(drives, scanning::linkedOwnCar, { garage.load().car(it) != null }, now, log), log)
@@ -45,6 +50,8 @@ class CarWatch(
     val held: Flow<NearbyAdapter?> = link.held
 
     val live: StateFlow<CallLive> = recorder.state
+
+    fun liveBoard(units: Units): Flow<LiveBoard> = live.map { LiveBoard.of(it, time.markNow(), units) }
 
     val reads = CallReads(log)
 
@@ -58,7 +65,7 @@ class CarWatch(
         scope.launch { link.run() }
         scope.launch { keepFresh(link.state) { adapter -> if (scanning.refresh(adapter) == CarAnswered.Yes) drive.carFound() } }
         scope.launch { keepHeld(hold) }
-        scope.launch { recorder.run(callUp, link.ready) }
+        scope.launch { recorder.run(combine(callUp, liveShown) { calling, shown -> calling || shown }, link.ready) }
         scope.launch { reads.run(callUp, link.ready) }
         scope.launch { odometer.run(callUp, link.ready) }
         scope.launch { drive.run(link.state, link.ready) }
@@ -84,6 +91,10 @@ class CarWatch(
 
     private suspend fun refreshAfterClear() {
         (link.state.value as? LinkState.Connected)?.let { scanning.refresh(it.adapter) }
+    }
+
+    fun showLive(shown: Boolean) {
+        liveShown.value = shown
     }
 
     fun forgetCallReads() {

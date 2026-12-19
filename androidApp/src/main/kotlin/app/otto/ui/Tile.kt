@@ -3,6 +3,7 @@ package app.otto.ui
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -24,14 +25,7 @@ private const val LINE_ROWS = 2
 
 @Composable
 fun Tile(label: String, value: String, valueStyle: TextStyle, onClick: (() -> Unit)?, modifier: Modifier = Modifier, line: String? = null) {
-    Column(
-        modifier
-            .fillMaxWidth()
-            .background(OttoTheme.colors.card, OttoTheme.shapes.tile)
-            .then(onClick?.let { Modifier.clickable(role = Role.Button, onClick = it) } ?: Modifier)
-            .semantics(mergeDescendants = true) {}
-            .padding(start = OttoSize.tileSides, end = OttoSize.tileSides, top = OttoSize.tileTop, bottom = OttoSize.tileSides),
-    ) {
+    TileFace(onClick, modifier) {
         Text(label, style = OttoTheme.type.small, color = OttoTheme.colors.muted)
         Spacer(Modifier.height(valueGap))
         Text(value, style = valueStyle, color = OttoTheme.colors.ink)
@@ -40,4 +34,17 @@ fun Tile(label: String, value: String, valueStyle: TextStyle, onClick: (() -> Un
             Text(it, style = OttoTheme.type.small, color = OttoTheme.colors.ink, maxLines = LINE_ROWS, overflow = TextOverflow.Ellipsis)
         }
     }
+}
+
+@Composable
+fun TileFace(onClick: (() -> Unit)?, modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+    Column(
+        modifier
+            .fillMaxWidth()
+            .background(OttoTheme.colors.card, OttoTheme.shapes.tile)
+            .then(onClick?.let { Modifier.clickable(role = Role.Button, onClick = it) } ?: Modifier)
+            .semantics(mergeDescendants = true) {}
+            .padding(start = OttoSize.tileSides, end = OttoSize.tileSides, top = OttoSize.tileTop, bottom = OttoSize.tileSides),
+        content = content,
+    )
 }

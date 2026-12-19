@@ -204,7 +204,7 @@ class CallReadsTest {
     fun eachCallReadsAgainAndHangingUpForgetsTheResults() = runTest {
         val watch = connectedWatch()
         callUp.value = true
-        testScheduler.advanceTimeBy(1.seconds)
+        testScheduler.advanceTimeBy(900.milliseconds)
         callUp.value = false
         runCurrent()
         assertEquals(CallRead.NoAdapter, watch.reads.freezeFrame(0.seconds))

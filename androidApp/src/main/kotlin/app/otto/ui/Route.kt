@@ -20,6 +20,10 @@ sealed interface Route {
         override val back: Route = Home
     }
 
+    data class LiveData(val car: CarId) : Route {
+        override val back: Route = Car(car)
+    }
+
     data class DriveHistory(val car: CarId) : Route {
         override val back: Route = Car(car)
     }
@@ -75,6 +79,7 @@ sealed interface Route {
         private const val MAINTENANCE = "maintenance:"
         private const val LOGBOOK = "logbook:"
         private const val LOGBOOK_ENTRY = "logbook-entry:"
+        private const val LIVE_DATA = "live-data:"
         private const val DRIVE_HISTORY = "drive-history:"
         private const val FRAME = "frame:"
         private val savedNames: Map<String, Route> = mapOf("home" to Home, "garage" to Garage, "add-car" to AddCar, "adapter" to Adapter, "settings" to Settings, "memory" to Memory, "past-calls" to PastCalls)
@@ -83,6 +88,7 @@ sealed interface Route {
             save = { route ->
                 when (route) {
                     is Car -> CAR + route.id.value
+                    is LiveData -> LIVE_DATA + route.car.value
                     is Transcript -> TRANSCRIPT + route.started.toEpochMilliseconds()
                     is Maintenance -> MAINTENANCE + route.car.value
                     is Logbook -> LOGBOOK + route.car.value
@@ -95,6 +101,7 @@ sealed interface Route {
             restore = { saved ->
                 when {
                     saved.startsWith(CAR) -> Car(CarId(saved.removePrefix(CAR)))
+                    saved.startsWith(LIVE_DATA) -> LiveData(CarId(saved.removePrefix(LIVE_DATA)))
                     saved.startsWith(DRIVE_HISTORY) -> DriveHistory(CarId(saved.removePrefix(DRIVE_HISTORY)))
                     saved.startsWith(TRANSCRIPT) -> Transcript(Instant.fromEpochMilliseconds(saved.removePrefix(TRANSCRIPT).toLong()))
                     saved.startsWith(MAINTENANCE) -> Maintenance(CarId(saved.removePrefix(MAINTENANCE)))

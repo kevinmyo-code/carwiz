@@ -34,13 +34,8 @@ struct StatusBlock: View {
                     .padding(.top, OttoSpace.tight)
             }
             if !stats.isEmpty {
-                HStack(alignment: .top, spacing: StatusBlock.statGap) {
-                    ForEach(Array(stats.enumerated()), id: \.element.id) { index, stat in
-                        StatView(stat: stat, ruled: index > 0, ink: ink)
-                    }
-                    Spacer(minLength: 0)
-                }
-                .padding(.top, StatusBlock.statsGap)
+                StatRow(stats: stats, ink: ink)
+                    .padding(.top, StatusBlock.statsGap)
             }
         }
         .foregroundStyle(ink)
@@ -67,7 +62,22 @@ struct StatusBlock: View {
     static let sides: CGFloat = 22
     private static let iconGap: CGFloat = 10
     private static let statsGap: CGFloat = 18
-    private static let statGap: CGFloat = 24
+}
+
+struct StatRow: View {
+    let stats: [StatusBlock.Stat]
+    let ink: Color
+
+    var body: some View {
+        HStack(alignment: .top, spacing: StatRow.gap) {
+            ForEach(Array(stats.enumerated()), id: \.element.id) { index, stat in
+                StatView(stat: stat, ruled: index > 0, ink: ink)
+            }
+            Spacer(minLength: 0)
+        }
+    }
+
+    private static let gap: CGFloat = 24
 }
 
 private struct StatView: View {
