@@ -56,6 +56,7 @@ class CarDashboardTest {
                 onSwitch = { taps += "switch" },
                 onRename = { taps += "rename $it" },
                 onCall = { taps += "call" },
+                onDriveHistory = { taps += "drive history" },
             )
         }
     }
@@ -178,6 +179,14 @@ class CarDashboardTest {
         show(car("Corolla", reads(pending = Reading.NotRead.TimedOut)))
         find("Could not read the pending codes. Scan again.")
         compose.onNodeWithText("No codes.").assertDoesNotExist()
+    }
+
+    @Test
+    fun theDriveHistoryRowOpensTheDriveHistory() {
+        show(car("Corolla", reads()))
+        find("Drive history")
+        compose.onNodeWithText("Drive history").performClick()
+        assertEquals(listOf("drive history"), taps)
     }
 
     @Test

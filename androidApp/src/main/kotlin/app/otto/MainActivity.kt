@@ -19,6 +19,7 @@ import app.otto.theme.OttoTheme
 import app.otto.ui.CallViewModel
 import app.otto.ui.DeleteDataViewModel
 import app.otto.ui.DeleteUploadsViewModel
+import app.otto.ui.DriveHistoryViewModel
 import app.otto.ui.GarageViewModel
 import app.otto.ui.MemoryViewModel
 import app.otto.ui.OttoApp
@@ -71,6 +72,12 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    private val driveHistory: DriveHistoryViewModel by viewModels {
+        viewModelFactory {
+            initializer { DriveHistoryViewModel((application as OttoApplication).drives) }
+        }
+    }
+
     override fun onStart() {
         super.onStart()
         (application as OttoApplication).background.gate.appShown(true)
@@ -107,6 +114,7 @@ class MainActivity : ComponentActivity() {
                     memory,
                     deleteData,
                     deleteUploads,
+                    driveHistory,
                     app.units,
                     app.background.refusal.raised,
                     appearance = appearance,

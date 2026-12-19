@@ -59,6 +59,7 @@ fun OttoApp(
     memory: MemoryViewModel,
     deleteData: DeleteDataViewModel,
     deleteUploads: DeleteUploadsViewModel,
+    driveHistory: DriveHistoryViewModel,
     units: Units,
     backgroundRefused: StateFlow<Boolean>,
     appearance: Appearance,
@@ -88,7 +89,7 @@ fun OttoApp(
     val deleteDataState by deleteData.state.collectAsStateWithLifecycle()
     val deleteUploadsState by deleteUploads.state.collectAsStateWithLifecycle()
     var route by rememberSaveable(stateSaver = Route.Saver) { mutableStateOf<Route>(Route.Home) }
-    val openCar = (route as? Route.Car)?.id
+    val openCar = (route as? Route.Car)?.id ?: (route as? Route.DriveHistory)?.car
     val scanActions = rememberScanActions(viewModel, target = openCar)
     val adapterActions = remember(scanActions, viewModel) { scanActions.copy(onPick = viewModel::use) }
     val startCallOn = rememberCallStart(calls)
@@ -200,6 +201,12 @@ fun OttoApp(
                         modifier = screen,
                         notificationsOff = rememberNotificationsOff(),
                     )
+                    car != null && route is Route.DriveHistory -> DriveHistoryRoute(
+                        page = remember(car.id) { driveHistory.open(car.id) },
+                        units = units,
+                        onBack = { route = Route.Car(car.id) },
+                        modifier = screen,
+                    )
                     car != null -> CarDashboard(
                         car = car,
                         photo = photos[car.id],
@@ -219,6 +226,7 @@ fun OttoApp(
                                 startCallOn(CallCar.Garage)
                             }
                         },
+                        onDriveHistory = { route = Route.DriveHistory(car.id) },
                         modifier = screen,
                     )
                     garage.cars.isEmpty() && home != HomeCar.Another -> FirstRunScreen(

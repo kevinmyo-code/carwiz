@@ -51,6 +51,7 @@ class MaintenanceSectionTest {
                 onSwitch = {},
                 onRename = {},
                 onCall = {},
+                onDriveHistory = {},
             )
         }
     }
