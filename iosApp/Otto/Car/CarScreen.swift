@@ -34,6 +34,9 @@ struct CarScreen: View {
                             MissingDetailsMarker(missing: car.missing)
                         }
                         CodesSection(codes: car.codes, onOpen: onOpenCode)
+                        if let bmw = car.codes?.bmw {
+                            BmwCodesSection(codes: bmw)
+                        }
                         if !car.history.isEmpty {
                             HistorySection(history: car.history)
                         }

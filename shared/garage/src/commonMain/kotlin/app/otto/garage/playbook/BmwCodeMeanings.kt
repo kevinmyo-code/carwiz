@@ -2,22 +2,28 @@ package app.otto.garage.playbook
 
 import app.otto.obd.BmwCode
 
-enum class BmwBulletin(val source: Bulletin, val finding: String) {
+enum class BmwBulletin(val number: String, nhtsaId: Int, val finding: String) {
     VanosGearBolts(
-        Bulletin("BMW", "SI B12 14 12", 10149287),
+        "SI B12 14 12",
+        10149287,
         "the bolts on a VANOS gear can loosen or break on N51, N52, and N55 sixes built from September 2009 to as late as " +
             "April 2012, with a rattle, lost power, and the check engine light",
     ),
     EccentricShaftSensorOil(
-        Bulletin("BMW", "SI B11 06 16", 10151300),
+        "SI B11 06 16",
+        10151300,
         "on N51 and N52 sixes, oil leaks past the Valvetronic sensor gasket into the sensor plug or the engine computer's " +
             "plug, with rough running, a crank but no start, or the check engine light",
     ),
     LeakPump(
-        Bulletin("BMW", "SI B01 05 11", 10150364),
+        "SI B01 05 11",
+        10150364,
         "the fuel tank leak check pump (DMTL) wears out on 2007 to 2009 X5 3.0si cars with the N52K, and BMW extended " +
             "its emissions warranty",
     ),
+    ;
+
+    val source: Bulletin = Bulletin("BMW", number, nhtsaId)
 }
 
 data class BmwCodeMeaning(val text: String, val bulletin: BmwBulletin)

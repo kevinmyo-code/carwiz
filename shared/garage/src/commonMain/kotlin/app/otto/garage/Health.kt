@@ -1,5 +1,6 @@
 package app.otto.garage
 
+import app.otto.obd.BmwFaults
 import app.otto.obd.CarScan
 import app.otto.obd.CodeKind
 import app.otto.obd.DtcCode
@@ -22,7 +23,7 @@ data class MonitorCount(val complete: Int, val supported: Int)
 fun SavedCar.health(): Health {
     val last = scans.lastOrNull() ?: return Health.NotScanned
     val reads = last.reads
-    val active = reads.activeCodes().size
+    val active = reads.activeCodeCount()
     val engineLightOn = (reads.readiness as? Reading.Read)?.value?.checkEngineLightOn == true
     return when {
         active > 0 || engineLightOn -> Health.Trouble(last.at, engineLightOn, active)
@@ -39,6 +40,10 @@ fun CarScan.activeCodes(): List<ActiveCode> {
     }
     return kinds.map { (code, seenAs) -> ActiveCode(code, seenAs) }
 }
+
+fun CarScan.activeCodeCount(): Int = activeCodes().size + bmwEngineCodeCount()
+
+private fun CarScan.bmwEngineCodeCount(): Int = ((bmwEngine as? Reading.Read)?.value as? BmwFaults.Read)?.faults?.size ?: 0
 
 fun Readiness.monitorCount(): MonitorCount =
     MonitorCount(complete = monitors.values.count { it == MonitorState.Complete }, supported = monitors.size)
