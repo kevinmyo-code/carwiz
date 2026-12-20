@@ -52,7 +52,7 @@ class EndOfTurnPolicyTest {
     fun oneCheckStartsAtThe192MsGate() {
         val policy = said()
         assertTrue(silence(policy, EndOfTurnPolicy.GATE_MS - AudioWindow.MS).isEmpty())
-        assertIs<Action.RequestCheck>(policy.onWindow(quiet).single())
+        assertIs<Action.RequestCheck>(policy.onWindow(quiet).first())
         assertTrue(silence(policy, 300).none { it is Action.RequestCheck })
     }
 
@@ -90,11 +90,11 @@ class EndOfTurnPolicyTest {
     }
 
     @Test
-    fun anUnclearDoneWaitsPastThePauseMarkAndEndsAt352Ms() {
+    fun anUnclearDoneEndsAt352Ms() {
         val policy = said()
         assertTrue(firstVerdict(policy, 224, 0.6f).isEmpty())
         val got = silence(policy, 400)
-        assertEquals(listOf(Action.Paused(320), Action.EndActivity(TurnEndReason.Finished, 352)), got)
+        assertEquals(listOf(Action.EndActivity(TurnEndReason.Finished, 352)), got)
     }
 
     @Test
@@ -232,10 +232,10 @@ class EndOfTurnPolicyTest {
     }
 
     @Test
-    fun aPauseIsMarkedOnceAt300MsOfSilence() {
+    fun aPauseIsMarkedOnceAtTheGate() {
         val actions = silence(said(), 600)
         val paused = actions.filterIsInstance<Action.Paused>().single()
-        assertEquals(320, paused.silenceMs)
+        assertEquals(EndOfTurnPolicy.GATE_MS, paused.silenceMs)
     }
 
     @Test
@@ -248,7 +248,7 @@ class EndOfTurnPolicyTest {
     @Test
     fun speechAfterAGapShorterThanThePauseMarkIsNotMarked() {
         val policy = said()
-        silence(policy, 256)
+        silence(policy, 160)
         assertEquals(emptyList(), policy.onWindow(speech))
     }
 
