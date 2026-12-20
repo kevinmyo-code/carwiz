@@ -1,5 +1,6 @@
 package app.otto.voice
 
+import app.otto.model.CarDetails
 import app.otto.model.Units
 import app.otto.model.newestFirst
 import kotlin.time.Duration.Companion.seconds
@@ -21,8 +22,9 @@ class CallCards {
         gaugeThisTurn = false
     }
 
-    fun userSaid(words: String, on: CarOnCall, units: Units) {
+    fun userSaid(words: String, on: CarOnCall, units: Units, leaks: (CarDetails) -> LeakMap? = { null }) {
         FreezeFrameTalk.asked(words, on.car)?.let { showFrame(it, on.owner) }
+        if (LeakHuntAsk.asked(words)) leaks(on.car.details)?.let { toolShowed(CallCard.LeakHunt(it), on.owner) }
         if (!ServiceHistoryAsk.asked(words)) return
         val log = on.car.ownSetup?.log ?: return
         held.update { it.ownedBy(on.owner).showing(CallCard.ServiceHistory(log.newestFirst(), units)) }
