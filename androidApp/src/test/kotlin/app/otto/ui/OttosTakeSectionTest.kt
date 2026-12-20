@@ -1,9 +1,12 @@
 package app.otto.ui
 
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import app.otto.garage.Diagnosis
 import app.otto.garage.DiagnosisState
 import app.otto.garage.Fix
@@ -22,6 +25,7 @@ import app.otto.model.Units
 import app.otto.obd.DtcCode
 import app.otto.theme.OttoTheme
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.days
@@ -40,7 +44,11 @@ class OttosTakeSectionTest {
     private val p0174 = DtcCode.parse("P0174")!!
     private val vacuumFix = Fix(ServiceEntry(ServiceWork.Listed(ServiceItem.OilChange), DoneWhen.On(LocalDate(2026, 12, 1)), null, EntrySource.App), RepairKind.VacuumLeak)
 
-    private fun section(take: OttosTake, units: Units = Units.UsCustomary) = compose.setContent { OttoTheme { OttosTakeSection(take, units) } }
+    private val asked = mutableListOf<TakeStep>()
+
+    private fun section(take: OttosTake, units: Units = Units.UsCustomary) = compose.setContent { OttoTheme { OttosTakeSection(take, units, onAsk = { asked += it }) } }
+
+    private fun callKeys() = compose.onAllNodesWithContentDescription("Call Otto about this")
 
     private fun top(text: String): Float = compose.onNodeWithText(text).fetchSemanticsNode().positionInRoot.y
 
@@ -86,20 +94,31 @@ class OttosTakeSectionTest {
     }
 
     @Test
+    fun eachStepsCallKeyAsksOttoAboutThatStep() {
+        val unexplained = TakeStep.UnexplainedCode(listOf(p0174))
+        val oil = TakeStep.ServiceOverdue(ServiceDue.Overdue(ServiceItem.OilChange, Miles(200), daysOver = 48))
+        section(OttosTake.Steps(listOf(unexplained, oil)))
+        callKeys().assertCountEquals(2)
+        callKeys()[1].performClick()
+        callKeys()[0].performClick()
+        assertEquals(listOf<TakeStep>(oil, unexplained), asked)
+    }
+
+    @Test
     fun aCarNeverScannedIsAskedForAScan() {
         section(OttosTake.NeedsScan)
         compose.onNodeWithText("Scan the car so Otto can weigh in.").assertExists()
+        callKeys().assertCountEquals(0)
     }
 
     @Test
     fun aCarWithNothingToDoSaysSo() {
         section(OttosTake.AllClear)
         compose.onNodeWithText("Nothing needs you right now.").assertExists()
+        callKeys().assertCountEquals(0)
     }
 
-    @Test
-    @Config(qualifiers = "w360dp-h1640dp")
-    fun theCarScreenShowsTheTakeAboveTheCodesWithWhatOttoRemembers() {
+    private fun carScreen(callLive: Boolean) {
         val failed = Diagnosis(Clock.System.now() - 20.days, null, setOf(p0171), listOf(RepairKind.VacuumLeak), DiagnosisState.Failed(vacuumFix, Clock.System.now() - 1.days, setOf(p0171)))
         val gti = car("GTI", reads(stored = codes("P0171"))).copy(diagnoses = listOf(failed))
         compose.setContent {
@@ -112,12 +131,13 @@ class OttosTakeSectionTest {
                     units = Units.UsCustomary,
                     scan = ScanState.Idle,
                     scanActions = ScanActions({}, {}, {}, {}, {}),
-                    callLive = false,
+                    callLive = callLive,
                     onBack = {},
                     onSwitch = {},
                     onRename = {},
                     onMaintenance = {},
                     onCall = {},
+                    onAsk = { asked += it },
                     onLiveData = {},
                     onDriveHistory = {},
                     onGuides = {},
@@ -125,8 +145,31 @@ class OttosTakeSectionTest {
                 )
             }
         }
+    }
+
+    @Test
+    @Config(qualifiers = "w360dp-h1640dp")
+    fun theCarScreenShowsTheTakeAboveTheCodesWithWhatOttoRemembers() {
+        carScreen(callLive = false)
         val cameBack = "P0171 came back after the vacuum leak fix. Call Otto about what's next."
         assertTrue(top("Otto's take") < top(cameBack))
         assertTrue(top("Still open: Shakes above 60 mph") < compose.onAllNodesWithText("P0171").onFirst().fetchSemanticsNode().positionInRoot.y)
+    }
+
+    @Test
+    @Config(qualifiers = "w360dp-h1640dp")
+    fun theCarScreenOffersACallKeyOnEachStepUntilACallIsLive() {
+        carScreen(callLive = false)
+        callKeys().assertCountEquals(2)
+        callKeys()[0].performClick()
+        assertEquals(listOf<TakeStep>(TakeStep.CodeCameBack(listOf(p0171), RepairKind.VacuumLeak)), asked)
+    }
+
+    @Test
+    @Config(qualifiers = "w360dp-h1640dp")
+    fun theCarScreenHidesTheCallKeysWhileACallIsLive() {
+        carScreen(callLive = true)
+        compose.onNodeWithText("Still open: Shakes above 60 mph").assertExists()
+        callKeys().assertCountEquals(0)
     }
 }

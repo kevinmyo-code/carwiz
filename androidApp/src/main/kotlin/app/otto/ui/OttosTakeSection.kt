@@ -1,27 +1,58 @@
 package app.otto.ui
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import app.otto.R
 import app.otto.garage.OttosTake
 import app.otto.garage.TakeStep
 import app.otto.model.ServiceDue
 import app.otto.model.Units
 import app.otto.obd.DtcCode
+import app.otto.theme.OttoSize
 import app.otto.theme.OttoTheme
 
 @Composable
-fun OttosTakeSection(take: OttosTake, units: Units, modifier: Modifier = Modifier) {
+fun OttosTakeSection(take: OttosTake, units: Units, onAsk: ((TakeStep) -> Unit)?, modifier: Modifier = Modifier) {
     ListBlock(modifier, head = stringResource(R.string.ottos_take)) {
         when (take) {
             OttosTake.NeedsScan -> BlockLine(stringResource(R.string.take_needs_scan))
             OttosTake.AllClear -> BlockLine(stringResource(R.string.take_all_clear))
             is OttosTake.Steps -> Ruled(take.steps) { step ->
-                BlockRow { Text(stepLine(step, units), Modifier.weight(1f), style = OttoTheme.type.body, color = OttoTheme.colors.ink) }
+                BlockRow {
+                    Text(stepLine(step, units), Modifier.weight(1f), style = OttoTheme.type.body, color = OttoTheme.colors.ink)
+                    onAsk?.let { ask -> AskKey { ask(step) } }
+                }
             }
+        }
+    }
+}
+
+@Composable
+private fun AskKey(onClick: () -> Unit) {
+    val label = stringResource(R.string.take_call_about)
+    Box(
+        Modifier
+            .size(OttoSize.touch)
+            .clip(OttoTheme.shapes.key)
+            .clickable(role = Role.Button, onClick = onClick)
+            .semantics { contentDescription = label },
+        contentAlignment = Alignment.Center,
+    ) {
+        Box(Modifier.size(OttoSize.cardDot).background(OttoTheme.colors.sunk, OttoTheme.shapes.key), contentAlignment = Alignment.Center) {
+            Icon(OttoIcons.Dial, contentDescription = null, modifier = Modifier.size(OttoSize.cardDotIcon), tint = OttoTheme.colors.ink)
         }
     }
 }

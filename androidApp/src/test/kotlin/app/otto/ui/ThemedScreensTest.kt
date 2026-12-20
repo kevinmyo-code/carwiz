@@ -163,6 +163,7 @@ class ThemedScreensTest {
         onRename = {},
         onMaintenance = {},
         onCall = {},
+        onAsk = {},
         onLiveData = {},
         onDriveHistory = {},
         onGuides = {},

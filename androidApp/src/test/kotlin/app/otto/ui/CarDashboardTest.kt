@@ -58,6 +58,7 @@ class CarDashboardTest {
                 onRename = { taps += "rename $it" },
                 onMaintenance = { taps += "maintenance" },
                 onCall = { taps += "call" },
+                onAsk = {},
                 onLiveData = { taps += "live" },
                 onDriveHistory = { taps += "drive history" },
                 onGuides = { taps += "repair guides" },
