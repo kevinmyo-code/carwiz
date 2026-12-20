@@ -141,4 +141,19 @@ class PlaybookVariantsTest {
             assertEquals(emptyList(), Playbooks.variantsFor(code(code), x5Diesel), "2010 X5 diesel on $code")
         }
     }
+
+    @Test
+    fun anN52SixGetsTheOwnerReportsForItsLeanMisfireCamAndThermostatCodes() {
+        val e90 = car("BMW", "328i", 2008, 3.0, Fuel.Gasoline)
+        val n52Problems = "https://bmwtuning.co/bmw-n52-engine-problems/"
+        assertEquals(listOf("https://bmwinsights.com/bmw-n52-pcv-failure-symptoms/"), ownerReportsFor("P0171", e90))
+        assertEquals(listOf(n52Problems), ownerReportsFor("P0302", e90))
+        assertEquals(listOf(n52Problems), ownerReportsFor("P0014", e90))
+        assertEquals(listOf("https://rmeuropean.com/bmw-e90-thermostat-replacement.aspx"), ownerReportsFor("P0128", car("BMW", "X3", 2008, 3.0, Fuel.Gasoline)))
+    }
+
+    @Test
+    fun anE46SixStillGetsItsThermostatReportAndNoN52Report() {
+        assertEquals(listOf("https://catatwo.github.io/e46vault/problems/thermostat"), ownerReportsFor("P0128", car("BMW", "325i", 2004)))
+    }
 }
