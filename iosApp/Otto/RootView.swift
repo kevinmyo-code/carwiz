@@ -86,8 +86,15 @@ struct RootView: View {
                 onMute: call.mute,
                 onType: call.type,
                 onPhoto: call.photoChosen,
-                photoTrouble: call.photoTrouble
+                photoTrouble: call.photoTrouble,
+                mic: call.mic,
+                onOpenSettings: call.openSettings
             )
+            .onChange(of: scenePhase) { _, phase in
+                if phase == .active {
+                    call.checkMic()
+                }
+            }
         } else {
             ZStack(alignment: .bottom) {
                 appScreen
