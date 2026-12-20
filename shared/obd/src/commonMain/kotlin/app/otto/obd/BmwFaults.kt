@@ -13,12 +13,16 @@ value class BmwCode private constructor(val value: String) {
     }
 }
 
+private const val UDS_TEST_FAILED = 0x01
+
 enum class BmwFaultService { Kwp2000, Uds }
 
 data class BmwFault(val code: BmwCode, val status: Int)
 
 sealed interface BmwFaults {
-    data class Read(val service: BmwFaultService, val faults: List<BmwFault>) : BmwFaults
+    data class Read(val service: BmwFaultService, val faults: List<BmwFault>) : BmwFaults {
+        fun failingNow(fault: BmwFault): Boolean = service == BmwFaultService.Uds && fault.status and UDS_TEST_FAILED != 0
+    }
 
     data object AdapterCannotAddress : BmwFaults
 
