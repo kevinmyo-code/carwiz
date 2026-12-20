@@ -226,6 +226,6 @@ internal val BULLETIN_VARIANTS = listOf(
             "cam timing faults such as 2D5A, 2D5B, 2D60, 2D61, 2D9F, or 2DA1. BMW replaces the damaged VANOS gear, fits new " +
             "bolts to the other one, and removes any broken bolt pieces, which can mean taking the oil pan off. Ask a BMW " +
             "dealer to check for an open campaign first. With a rattle and these codes, don't drive it hard, and get it seen soon.",
-        Bulletin("BMW", "SI B12 14 12", 10149287),
+        BmwBulletin.VanosGearBolts.source,
     ),
 )

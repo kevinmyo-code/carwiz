@@ -11,6 +11,7 @@ data class GuestScan(
     val frame: StoredFrame,
     val odometerKilometres: Measured,
     val prePurchase: PrePurchaseRead? = null,
+    val bmwCodes: BmwEngineCodes? = null,
 )
 
 enum class GuestChecklist { None, PrePurchase }

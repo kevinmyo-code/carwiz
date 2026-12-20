@@ -16,10 +16,12 @@ class FakeAdapter(
     private val afterProtocolClose: Map<String, String> = emptyMap(),
     private val dropsOn: String? = null,
     private val onProtocol: Map<String, Map<String, String>> = emptyMap(),
+    private val bmwDme: Map<String, String> = emptyMap(),
 ) : ByteLink {
     private val output = Channel<ByteArray>(Channel.UNLIMITED)
     private var protocolClosed = false
     private var protocol: String? = null
+    private val addressing = OBD_ADDRESSING.toMutableMap()
     val sent = mutableListOf<String>()
 
     override val incoming: Flow<ByteArray> = output.receiveAsFlow()
@@ -34,10 +36,15 @@ class FakeAdapter(
         if (command == dropsOn) return drop()
         if (command == "ATPC") protocolClosed = true
         if (command.startsWith("ATTP") || command.startsWith("ATSP")) protocol = command
-        val answer = onProtocol[protocol]?.get(command)
-            ?: afterProtocolClose[command]?.takeIf { protocolClosed }
-            ?: replies[command]
-            ?: "?"
+        val answer = when {
+            command.startsWith("AT") || addressing == OBD_ADDRESSING -> onProtocol[protocol]?.get(command)
+                ?: afterProtocolClose[command]?.takeIf { protocolClosed }
+                ?: replies[command]
+                ?: "?"
+            addressing == BMW_DME_ADDRESSING -> bmwDme[command] ?: "NO DATA"
+            else -> "NO DATA"
+        }
+        if (answer == "OK") address(command)
         val reply = (if (echo) "$command\r" else "") + answer + "\r\r>"
         scope.launch {
             delay(delays[command] ?: Duration.ZERO)
@@ -45,8 +52,16 @@ class FakeAdapter(
         }
     }
 
+    private fun address(command: String) {
+        val setting = ADDRESSING_SETTINGS.firstOrNull(command::startsWith) ?: return
+        addressing[setting] = command.removePrefix(setting)
+    }
+
     private companion object {
         const val BLE_CHUNK = 20
+        val ADDRESSING_SETTINGS = listOf("ATSH", "ATCEA", "ATCRA", "ATFCSM")
+        val OBD_ADDRESSING = mapOf("ATSH" to "7DF", "ATCEA" to "", "ATCRA" to "", "ATFCSM" to "0")
+        val BMW_DME_ADDRESSING = mapOf("ATSH" to "6F1", "ATCEA" to "12", "ATCRA" to "612", "ATFCSM" to "1")
     }
 }
 

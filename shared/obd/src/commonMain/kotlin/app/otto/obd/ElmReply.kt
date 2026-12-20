@@ -1,7 +1,7 @@
 package app.otto.obd
 
 private const val RESPONSE_OFFSET = 0x40
-private const val NEGATIVE_RESPONSE = 0x7F
+internal const val NEGATIVE_RESPONSE = 0x7F
 private const val SEGMENT_INDICES = 16
 private val ADAPTER_ERRORS = listOf("UNABLE TO CONNECT", "BUS BUSY", "BUFFER FULL", "STOPPED", "LV RESET", "ACT ALERT", "ERR")
 private val LENGTH_LINE = Regex("[0-9A-F]{3}")
@@ -32,18 +32,19 @@ internal fun obdReply(lines: List<String>, request: List<Int>): Reading<List<Lis
         upper.any { "NO DATA" in it } -> Reading.NotRead.NoData
         messages.any { it.take(2) == listOf(NEGATIVE_RESPONSE, request.first()) } -> Reading.NotRead.NoData
         "?" in upper -> Reading.NotRead.Rejected
-        else -> upper.firstOrNull { line -> ADAPTER_ERRORS.any { it in line } }
-            ?.let(Reading.NotRead::AdapterError)
-            ?: Reading.NotRead.Garbled
+        else -> adapterErrorIn(lines) ?: Reading.NotRead.Garbled
     }
 }
+
+internal fun adapterErrorIn(lines: List<String>): Reading.NotRead.AdapterError? =
+    lines.map(String::uppercase).firstOrNull { line -> ADAPTER_ERRORS.any { it in line } }?.let(Reading.NotRead::AdapterError)
 
 private class Assembly(val length: Int) {
     val bytes = mutableListOf<Int>()
     var nextIndex = 0
 }
 
-private fun messages(lines: List<String>): List<List<Int>> {
+internal fun messages(lines: List<String>): List<List<Int>> {
     val complete = mutableListOf<List<Int>>()
     val open = mutableListOf<Assembly>()
     for (line in lines.map(::compact)) {

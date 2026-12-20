@@ -15,10 +15,15 @@ internal object ScanFacts {
         "A meaning marked \"from a public list\" comes from a free public list of maker codes, not the maker's manual: give it as " +
             "the likely meaning, and suggest a dealer or a scan tool that reads maker codes to confirm."
 
+    private const val MAKER_BULLETIN =
+        "A meaning marked \"named in a BMW bulletin\" comes from the maker's own service bulletin, so give it as the maker's " +
+            "meaning, say what the bulletin found, and suggest a BMW dealer check the car for that bulletin."
+
     fun noteOn(source: MeaningSource): String? = when (source) {
         MeaningSource.Generic -> null
         MeaningSource.MakerList -> MAKER_LIST
         MeaningSource.MakerUnknown -> MAKER_CODE
+        MeaningSource.MakerBulletin -> MAKER_BULLETIN
     }
 
     fun lines(codes: List<CarCode>?, notRead: List<String>): List<String> = withNotes("- Trouble codes: ${codesSaid(codes)}.", codes, notRead)
