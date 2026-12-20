@@ -4,9 +4,11 @@ require "rails/test_help"
 
 Dir[File.join(__dir__, "support", "*.rb")].each { require it }
 
-class ActionDispatch::IntegrationTest
+class ActiveSupport::TestCase
   setup { InstallsController::SIGN_UPS.clear }
+end
 
+class ActionDispatch::IntegrationTest
   def register
     post "/installs"
     response.parsed_body.fetch("token")
