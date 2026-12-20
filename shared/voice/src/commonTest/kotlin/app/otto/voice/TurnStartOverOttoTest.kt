@@ -267,6 +267,19 @@ internal class TurnStartOverOttoTest {
         )
     }
 
+    @Test
+    fun wordsOverOttoWhoseFinalTextIsStillComingWhenTheUserTalksAgainAreAskedWithTheNextTurn() = runTest {
+        val call = Call(
+            this,
+            turns(1_000L to 2_000L, 2_600L to 3_000L, 3_100L to 3_500L),
+            heard = listOf(QUESTION, FOLLOW_UP, AND_THEN),
+            finalTextMs = listOf(200, 600, 200),
+        )
+        call.wordsAt(3_050, "Is it")
+        call.coordinator.call()
+        assertEquals(listOf(QUESTION, "$FOLLOW_UP $AND_THEN"), call.answerer.asked)
+    }
+
     private fun user(text: String) = TranscriptLine(TranscriptLine.Who.User, text)
 
     private fun otto(text: String) = TranscriptLine(TranscriptLine.Who.Otto, text)
@@ -274,6 +287,7 @@ internal class TurnStartOverOttoTest {
     private companion object {
         const val QUESTION = "Any codes on my car?"
         const val FOLLOW_UP = "Is it safe to drive?"
+        const val AND_THEN = "And the brakes?"
         const val REPLY = "You have one code. It is P0420."
         const val PICKUP = "Otto says pickup_1"
         const val FINAL_NEVER_COMES_MS = 60_000L

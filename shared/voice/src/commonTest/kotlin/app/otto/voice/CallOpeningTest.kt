@@ -293,18 +293,18 @@ class CallOpeningTest {
 
     @Test
     fun aCarGreetingNotReadyWithinTheWindowOfThePickupIsSkippedAndOttoListens() = runTest {
-        val late = FOLLOW_UP_PICKUP_MS + CallCoordinator.FOLLOW_UP_WINDOW.inWholeMilliseconds + 100
+        val late = FOLLOW_UP_PICKUP_MS + CallLines.FOLLOW_UP_WINDOW.inWholeMilliseconds + 100
         val call = Call(this, gtiWithACatalystCode, firstAudioMs = listOf(FOLLOW_UP_PICKUP_MS, late - FOLLOW_UP_PICKUP_MS))
         call.coordinator.call()
         assertEquals(listOf(otto(call.greeting)), call.coordinator.transcript.value.untimed())
         assertEquals(listOf("ring_1", "audio"), call.speaker.played.map { it.what })
-        assertEquals(listOf(TurnMark.FollowUpMissed(CallCoordinator.FOLLOW_UP_WINDOW)), call.marks.all<TurnMark.FollowUpMissed>())
+        assertEquals(listOf(TurnMark.FollowUpMissed(CallLines.FOLLOW_UP_WINDOW)), call.marks.all<TurnMark.FollowUpMissed>())
         assertEquals(emptyList(), call.marks.all<TurnMark.OpeningSkipped>())
     }
 
     @Test
     fun aCarGreetingReadyJustInsideTheWindowIsSpoken() = runTest {
-        val inTime = FOLLOW_UP_PICKUP_MS + CallCoordinator.FOLLOW_UP_WINDOW.inWholeMilliseconds - 100
+        val inTime = FOLLOW_UP_PICKUP_MS + CallLines.FOLLOW_UP_WINDOW.inWholeMilliseconds - 100
         val call = Call(this, gtiWithACatalystCode, firstAudioMs = listOf(FOLLOW_UP_PICKUP_MS, inTime - FOLLOW_UP_PICKUP_MS))
         call.coordinator.call()
         assertEquals(2, call.coordinator.transcript.value.size)
