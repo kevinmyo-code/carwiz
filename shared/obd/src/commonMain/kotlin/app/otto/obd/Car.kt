@@ -108,6 +108,11 @@ class Car internal constructor(
     private suspend fun askData(request: List<Int>, hides: HiddenReply? = null): Reading<List<List<Int>>> =
         ask(request, hides).decode { messages -> messages.map { it.drop(request.size) } }
 
+    internal suspend fun bmwEngineFaults(): Reading<BmwFaults> {
+        beforeEachRequest()
+        return elm.bmwEngineFaults()
+    }
+
     internal fun waitingBeforeEachRequest(wait: suspend () -> Unit): Car = Car(elm, protocol, wait)
 
     private suspend fun ask(request: List<Int>, hides: HiddenReply? = null): Reading<List<List<Int>>> {

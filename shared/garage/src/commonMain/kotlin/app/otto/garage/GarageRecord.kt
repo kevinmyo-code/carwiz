@@ -224,6 +224,7 @@ internal data class ScanRecord(
     val readiness: ReadRecord<ReadinessRecord>,
     val odometer: ReadRecord<CarOdometerRecord>? = null,
     val freezeFrame: ReadRecord<FreezeFrameRecord>? = null,
+    val bmwEngine: ReadRecord<BmwFaultsRecord>? = null,
 ) {
     fun scan() = Scan(
         Instant.fromEpochMilliseconds(at),
@@ -235,6 +236,7 @@ internal data class ScanRecord(
             readiness = readiness.reading(ReadinessRecord::readiness),
             odometer = odometer?.reading(CarOdometerRecord::odometer),
             freezeFrame = freezeFrame?.reading(FreezeFrameRecord::frame),
+            bmwEngine = bmwEngine?.reading(BmwFaultsRecord::faults),
         ),
     )
 
@@ -249,6 +251,7 @@ internal data class ScanRecord(
                 readiness = ReadRecord.of(readiness, ReadinessRecord::of),
                 odometer = odometer?.let { ReadRecord.of(it, CarOdometerRecord::of) },
                 freezeFrame = freezeFrame?.let { ReadRecord.of(it, FreezeFrameRecord::of) },
+                bmwEngine = bmwEngine?.let { ReadRecord.of(it, BmwFaultsRecord::of) },
             )
         }
     }

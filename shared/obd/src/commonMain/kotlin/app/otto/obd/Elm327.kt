@@ -44,7 +44,13 @@ class Elm327 internal constructor(
     private var lastReplyHides: HiddenReply? = null
     private var failedReads = 0
 
-    internal suspend fun send(command: String, timeout: Duration, hides: HiddenReply? = null): List<String>? = lock.withLock {
+    internal suspend fun send(command: String, timeout: Duration, hides: HiddenReply? = null): List<String>? =
+        lock.withLock { sendHeld(command, timeout, hides) }
+
+    internal suspend fun <T> alone(block: suspend (send: suspend (String, Duration) -> List<String>?) -> T): T =
+        lock.withLock { block { command, timeout -> sendHeld(command, timeout, null) } }
+
+    private suspend fun sendHeld(command: String, timeout: Duration, hides: HiddenReply?): List<String>? {
         if (lastReplyLate) withTimeoutOrNull(LATE_REPLY_GRACE) { readUntilPrompt() }?.let { log("< late ${shown(it, lastReplyHides)}") }
         val stale = StringBuilder()
         while (true) stale.append(inbox.tryReceive().getOrNull()?.decodeToString() ?: break)
@@ -58,7 +64,7 @@ class Elm327 internal constructor(
         log(reply?.let { "< ${shown(it, hides)} ($took ms)" } ?: "< no reply after $took ms")
         lastReplyLate = reply == null
         lastReplyHides = hides
-        reply?.let { replyLines(it, command) }
+        return reply?.let { replyLines(it, command) }
     }
 
     internal suspend fun request(
