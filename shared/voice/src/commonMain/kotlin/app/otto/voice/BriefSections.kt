@@ -86,6 +86,12 @@ internal object BriefSections {
         "When the user asks how to fix or replace something on their car themselves, or what commonly goes wrong on their car, " +
             "call ${OttoTool.RepairGuide.toolName} for the app's checked do-it-yourself repair guides."
 
+    private val DRIVE_HISTORY =
+        "The app saves readings from each drive of the user's car made with the adapter linked. With no adapter connected, when " +
+            "the user asks about past drives or the history, or a code's cause would show over time, such as a slow warm-up, " +
+            "fuel trims, or battery voltage, call ${OttoTool.ReadDriveHistory.toolName}. Never say you can't see past data or " +
+            "ask the user to connect the adapter before you have called it."
+
     private const val NO_LIVE_DATA = "If the live values say live data is not available, say so in a few words and work from the codes."
 
     private const val DRIVING =
@@ -196,6 +202,9 @@ internal object BriefSections {
 
     private fun carReadable(state: BriefState): Boolean = liveReadable(state) || state.car is CarSnapshot.Scanned
 
+    private fun driveHistoryUsable(state: BriefState): Boolean =
+        !connectedNow(state) && (state.car is CarSnapshot.Scanned || state.car is CarSnapshot.NotScanned)
+
     private fun savedFrameUsable(state: BriefState): Boolean =
         !connectedNow(state) && (state.car as? CarSnapshot.Scanned)?.savedFrame != null
 
@@ -216,6 +225,7 @@ internal object BriefSections {
         BriefSection.always("code-playbook", CODE_PLAYBOOK),
         BriefSection.always("repair-guide", REPAIR_GUIDE),
         BriefSection("saved-frame", ::savedFrameUsable) { SavedFrameFacts.RULE },
+        BriefSection("drive-history", ::driveHistoryUsable) { DRIVE_HISTORY },
         BriefSection("units", { true }) {
             "Give distances in ${it.units.distance.spoken}, speeds in ${it.units.speed.spoken}, and temperatures in ${it.units.temperature.spoken}."
         },

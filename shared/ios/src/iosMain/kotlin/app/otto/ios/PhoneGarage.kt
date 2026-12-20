@@ -7,6 +7,7 @@ import app.otto.cartools.GarageCarChoice
 import app.otto.cartools.GarageCarTools
 import app.otto.cartools.GarageDetailsBook
 import app.otto.cartools.GarageDiagnosisBook
+import app.otto.cartools.GarageDriveHistory
 import app.otto.cartools.GarageGuestReads
 import app.otto.cartools.GarageIntroBook
 import app.otto.cartools.GarageNameBook
@@ -147,6 +148,7 @@ class PhoneGarage internal constructor(
         TimeZone::currentSystemDefault,
         ownCar = { saved.garage.value?.ownCar },
         clearing = watch.clearing,
+        history = GarageDriveHistory(drives, { saved.garage.value?.ownCar }, units, Clock.System::now, TimeZone::currentSystemDefault),
     )
 
     val distanceSymbol: String = units.distance.symbol

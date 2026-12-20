@@ -97,6 +97,16 @@ class BriefByStateTest {
     }
 
     @Test
+    fun theDriveHistoryRuleGoesOutForTheUsersOwnCarWhileNoAdapterIsConnected() {
+        val withTheRule = everyState().filter { (car, adapter) -> "drive-history" in topics(car, adapter) }
+        val expected = listOf(gtiNotSetUp, gtiWithACatalystCode, gtiWithASavedFrame).flatMap { car ->
+            listOf(AdapterSeen.Unknown, AdapterSeen.Never, AdapterSeen.Before).map { car to it }
+        }
+        assertEquals(expected, withTheRule)
+        assertTrue("call read_drive_history" in text(gtiWithACatalystCode, AdapterSeen.Before))
+    }
+
+    @Test
     fun theSavedFrameRuleGoesOutOnlyForAScannedCarWithASavedFrameAndNoAdapterConnected() {
         val withTheRule = everyState().filter { (car, adapter) -> "saved-frame" in topics(car, adapter) }
         val expected = listOf(AdapterSeen.Unknown, AdapterSeen.Never, AdapterSeen.Before).map { gtiWithASavedFrame to it }

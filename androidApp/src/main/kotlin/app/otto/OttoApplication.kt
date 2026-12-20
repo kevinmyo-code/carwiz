@@ -19,6 +19,7 @@ import app.otto.cartools.GarageCarChoice
 import app.otto.cartools.GarageCarTools
 import app.otto.cartools.GarageDetailsBook
 import app.otto.cartools.GarageDiagnosisBook
+import app.otto.cartools.GarageDriveHistory
 import app.otto.cartools.GarageGuestReads
 import app.otto.cartools.GarageIntroBook
 import app.otto.cartools.GarageNameBook
@@ -208,6 +209,7 @@ open class OttoApplication : Application(), BackgroundHost {
             TimeZone::currentSystemDefault,
             ownCar = { garage.garage.value?.ownCar },
             clearing = carWatch.clearing,
+            history = GarageDriveHistory(drives, { garage.garage.value?.ownCar }, units, Clock.System::now, TimeZone::currentSystemDefault),
         )
     }
 

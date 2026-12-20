@@ -58,6 +58,13 @@ class PausedSpeculationTest {
     }
 
     @Test
+    fun aPauseAsksSpeechToTextForItsFinalWordsSoFar() = runTest {
+        val call = Call(this, ScriptedTurns(2_000L to TurnEvent.UserStarted(), 2_900L to TurnEvent.UserPaused, 3_100L to TurnEvent.UserFinished(TurnEndReason.Finished)))
+        call.coordinator.call()
+        assertEquals(1, call.speechToText.flushes)
+    }
+
+    @Test
     fun theAnswerStartsSoonerThanAGuessAskedAtTheEndOfTheTurn() = runTest {
         suspend fun TestScope.firstAudio(turns: TurnDetection): Long {
             val call = Call(this, turns)

@@ -89,6 +89,7 @@ object OttoBrief {
         addAll(CarSetupFacts.lines(car.setup, units, zone))
         add("- Last scan: ${DayAge.dated(car.at, car.asOf, zone)}.")
         addAll(ScanFacts.lastScanLines(car.codes, car.notRead, live = adapter.readsThisCar))
+        addAll(BmwCodeFacts.lines(car.bmwCodes))
         addAll(ScanHistoryFacts.lines(car.history, units, zone))
     }
 }

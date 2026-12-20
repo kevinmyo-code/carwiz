@@ -17,6 +17,7 @@ import app.otto.voice.id
 import app.otto.voice.AdapterSetup
 import app.otto.voice.NoAdapterSetup
 import app.otto.voice.NoCodeClears
+import app.otto.voice.NoDriveHistory
 import app.otto.voice.NoDetailsBook
 import app.otto.voice.NoMaintenance
 import app.otto.voice.NoPortLocations
@@ -91,4 +92,5 @@ fun carTools(car: CarSnapshot = CarSnapshot.NoCar, setup: AdapterSetup = NoAdapt
     { TimeZone.UTC },
     ownCar = { car.id },
     clearing = NoCodeClears,
+    history = NoDriveHistory,
 )
