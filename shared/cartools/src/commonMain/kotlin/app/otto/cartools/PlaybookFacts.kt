@@ -48,7 +48,7 @@ internal fun playbookFacts(code: DtcCode, playbook: CodePlaybook, car: CarDetail
     test = playbook.test?.let { test -> result?.let { guidedTest(test, it, live.oxygenSensors, units) } },
     bulletins = variants(code, car) { it is Bulletin },
     ownerReports = variants(code, car) { it is OwnerReports },
-    leaks = leakMapOf(car).takeIf { playbook.namesVacuumLeak },
+    leaks = GarageLeakMaps.of(car).takeIf { playbook.namesVacuumLeak },
 )
 
 private fun variants(code: DtcCode, car: CarDetails, kind: (VariantSource) -> Boolean): List<CarBulletin> =

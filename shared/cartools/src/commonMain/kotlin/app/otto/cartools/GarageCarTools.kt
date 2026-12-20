@@ -69,7 +69,7 @@ class GarageCarTools(
 
     override fun units(): Units = units
 
-    override fun leakMap(car: CarDetails): LeakMap = leakMapOf(car)
+    override fun leakMap(car: CarDetails): LeakMap = GarageLeakMaps.of(car)
 
     private val playbooks = GarageCodePlaybooks({ snapshot().details }, { live.value }, tests, units)
 
