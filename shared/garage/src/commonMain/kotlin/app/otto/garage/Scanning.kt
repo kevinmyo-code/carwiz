@@ -223,7 +223,7 @@ class Scanning(
     }
 
     private suspend fun refreshOpenLink(adapter: NearbyAdapter, mark: EraseMark): CarAnswered =
-        when (val connection = readOpenLink(adapter, frameWantedFor(linked.own?.let(FilingTarget::LastRead)))) {
+        when (val connection = readOpenLink(adapter, refreshFrameWanted())) {
             is Connection.Failed -> CarAnswered.No.also { log("refresh failed: ${connection.problem}") }
             is Connection.Open -> when (val outcome = connection.value) {
                 is ScanOutcome.Scanned -> CarAnswered.Yes.also { refreshed(adapter, outcome, mark) }
@@ -233,28 +233,19 @@ class Scanning(
 
     private suspend fun refreshed(adapter: NearbyAdapter, outcome: ScanOutcome.Scanned, mark: EraseMark) {
         val scan = Scan(now(), outcome.scan)
-        val firstScanDecode = garage.load().takeUnless { it.keepsRefreshOut(scan, linked) }?.firstScanCar(scan)?.let { decodeVin((scan.reads.vin as Reading.Read).value) }
         val filing = garage.editUnlessErasedSince(mark) { before ->
-            val (after, filing) = before.refreshFiling(scan, linked, firstScanDecode)
+            val (after, filing) = before.refreshFiling(scan, linked)
             (if (filing == RefreshFiling.KeptOut) before else after.rememberAdapter(adapter.address, outcome.profile)) to filing
         } ?: return
-        when {
-            filing == RefreshFiling.KeptOut -> log("refresh dropped: the link reads a guest car, or the user picked another car")
-            filing == RefreshFiling.Filed -> logOdometerWithoutVin(scan, linked.own)
-            firstScanDecode != null -> offer(scan, firstScanDecode)
-            else -> log("refresh dropped: its VIN matches no car")
+        when (filing) {
+            RefreshFiling.KeptOut -> log("refresh dropped: the link reads a guest car, or the user picked another car")
+            RefreshFiling.CodesNotRead -> log("refresh filed nothing: the stored codes were not read")
+            RefreshFiling.NoCarTakesIt -> log("refresh dropped: no garage car takes it")
+            is RefreshFiling.Filed -> {
+                linked = LinkedCar.Own(filing.car)
+                logOdometerWithoutVin(scan, filing.car)
+            }
         }
-    }
-
-    private suspend fun offer(scan: Scan, decode: VinDecode) {
-        val couldBe = (garage.load().receive(scan, null) as? Received.UnknownCar)?.couldBe.orEmpty()
-        val offered = turn.withLock {
-            val free = readsInFlight.value == 0 && current.value.let { it is ScanState.Idle || it is ScanState.Found || it is ScanState.Failed }
-            if (free) current.value = ScanState.NewCar(scan, couldBe)
-            free
-        }
-        val why = if (decode is VinDecode.Decoded) "its VIN decodes to another car than the one the user told" else "its VIN could not be decoded"
-        log(if (offered) "first refresh offered as a new car: $why" else "first refresh dropped while a scan is under way: $why")
     }
 
     suspend fun readFromCar(read: OdometerFromCar) {
@@ -342,6 +333,10 @@ class Scanning(
     }
 
     private fun frameWantedFor(target: FilingTarget?) = FrameWanted { vin, stored -> garage.load().wantsFrame(vin, stored, target) }
+
+    private fun refreshFrameWanted() = FrameWanted { vin, stored ->
+        garage.load().let { it.wantsFrame(vin, stored, it.refreshTarget((vin as? Reading.Read)?.value, linked.own)) }
+    }
 
     private suspend fun remembered(adapter: NearbyAdapter, profile: AdapterProfile, mark: EraseMark): Boolean =
         garage.editUnlessErasedSince(mark) { it.rememberAdapter(adapter.address, profile) to Unit } != null
