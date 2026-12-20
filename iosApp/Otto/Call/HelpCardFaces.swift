@@ -20,7 +20,7 @@ struct GuidedTestFace: View {
                             OttoText(step.detail, .small, color: OttoColors.muted)
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
-                        OttoText(step.done ? "Done" : "To do", .label, color: step.done ? OttoColors.muted : OttoColors.ink)
+                        OttoText(step.done ? Words.cardStepDone : Words.cardStepToDo, .label, color: step.done ? OttoColors.muted : OttoColors.ink)
                     }
                 }
             }
@@ -43,7 +43,7 @@ struct LeakHuntFace: View {
         VStack(alignment: .leading, spacing: OttoSpace.near) {
             OttoText(engine, .heading)
             SketchCanvas(sketch: sketch)
-            OttoText("Top view, front of the car at the top.", .small, color: OttoColors.muted)
+            OttoText(Words.cardLeakTopView, .small, color: OttoColors.muted)
             VStack(alignment: .leading, spacing: 0) {
                 ForEach(Array(spots.enumerated()), id: \.offset) { index, spot in
                     LogRow(ruled: index > 0) {
@@ -56,7 +56,7 @@ struct LeakHuntFace: View {
                     }
                 }
             }
-            OttoText("Sources: \(sites.joined(separator: ", "))", .small, color: OttoColors.muted)
+            OttoText(Words.cardLeakSources(sites.joined(separator: ", ")), .small, color: OttoColors.muted)
         }
     }
 }

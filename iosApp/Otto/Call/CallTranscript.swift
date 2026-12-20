@@ -8,7 +8,7 @@ struct CallTranscript: View {
             VStack(alignment: .leading, spacing: OttoSpace.gutter) {
                 ForEach(lines) { line in
                     VStack(alignment: .leading, spacing: OttoSpace.tight) {
-                        OttoText(line.fromOtto ? "Otto" : "You", .label, color: OttoColors.onCall)
+                        OttoText(line.fromOtto ? Words.callTitle : Words.callYou, .label, color: OttoColors.onCall)
                         if let photo = line.photo {
                             PhotoThumb(photo: photo)
                         }

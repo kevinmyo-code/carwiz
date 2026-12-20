@@ -7,8 +7,8 @@ struct LinkStatus: View {
     let onOpenAdapter: () -> Void
 
     var body: some View {
-        Block(head: "Adapter") {
-            HeldLink(link: link, held: held, release: "Disconnect", onRelease: onDisconnect)
+        Block(head: Words.adapter) {
+            HeldLink(link: link, held: held, release: Words.disconnect, onRelease: onDisconnect)
             ListRow(ruled: true, action: onOpenAdapter) {
                 OttoText(GarageWords.adapterChange, .heading)
                     .frame(maxWidth: .infinity, alignment: .leading)

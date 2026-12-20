@@ -31,13 +31,13 @@ struct GarageCarRow: View {
                     .contentShape(RoundedRectangle(cornerRadius: OttoRadius.block))
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel("Open \(car.name)")
+                .accessibilityLabel(Words.openCar(car.name))
                 Button(action: onDelete) {
                     Punched(icon: .delete)
                         .foregroundStyle(OttoColors.muted)
                         .frame(width: OttoSize.touch, height: OttoSize.touch)
                 }
-                .accessibilityLabel("Delete \(car.name)")
+                .accessibilityLabel(Words.deleteCar(car.name))
                 .padding(.trailing, OttoSpace.near)
                 .padding(.bottom, OttoSpace.near)
             }

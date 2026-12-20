@@ -15,9 +15,9 @@ struct CarStatusBlock: View {
 
     private var stats: [StatusBlock.Stat] {
         let stats: [StatusBlock.Stat?] = [
-            facts.codes.map { StatusBlock.Stat(label: "Codes", value: String($0)) },
-            facts.monitors.map { StatusBlock.Stat(label: "Monitors", value: "\($0.ready) of \($0.total)") },
-            facts.odometer.map { StatusBlock.Stat(label: "Odometer, \($0.unit)", value: AboutCarWords.distance($0.reading)) },
+            facts.codes.map { StatusBlock.Stat(label: Words.homeStatCodes, value: String($0)) },
+            facts.monitors.map { StatusBlock.Stat(label: Words.homeStatMonitors, value: Words.homeStatMonitorsValue($0.ready, $0.total)) },
+            facts.odometer.map { StatusBlock.Stat(label: Words.homeStatOdometer($0.unit), value: AboutCarWords.distance($0.reading)) },
         ]
         return stats.compactMap { $0 }
     }

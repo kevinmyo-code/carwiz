@@ -27,7 +27,7 @@ struct OdometerSheet: View {
             }
         } buttons: {
             TonalButton(text: MaintenanceWords.odometerNotNow, action: onDismiss)
-            SolidButton(text: "Save", enabled: read != "Wrong" && read != "Empty") { onSave(typed) }
+            SolidButton(text: Words.save, enabled: read != "Wrong" && read != "Empty") { onSave(typed) }
         }
     }
 

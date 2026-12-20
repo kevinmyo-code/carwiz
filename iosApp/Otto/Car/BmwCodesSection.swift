@@ -4,10 +4,10 @@ struct BmwCodesSection: View {
     let codes: BmwCodes
 
     var body: some View {
-        Block(head: "BMW engine codes", spacing: 0) {
+        Block(head: Words.bmwCodes, spacing: 0) {
             switch codes {
             case .read(let rows) where rows.isEmpty:
-                Quiet(text: "No BMW engine codes.")
+                Quiet(text: Words.noBmwCodes)
             case .read(let rows):
                 ForEach(Array(rows.enumerated()), id: \.offset) { index, row in
                     BmwCodeRow(row: row, ruled: index > 0)
@@ -20,27 +20,27 @@ struct BmwCodesSection: View {
 }
 
 enum BmwCodesWords {
-    static let failingNow = "Failing now"
+    static let failingNow = Words.bmwFailingNow
 
     static func meaning(_ meaning: BmwCodes.Meaning) -> String {
         switch meaning {
         case .listed(let text, let bulletin):
-            return "\(text.prefix(1).uppercased())\(text.dropFirst()). From BMW bulletin \(bulletin)."
+            return Words.bmwCodeListed("\(text.prefix(1).uppercased())\(text.dropFirst())", bulletin)
         case .unlisted:
-            return "A BMW engine code that Otto's list doesn't cover. Ask Otto what it means."
+            return Words.bmwCodeUnlisted
         }
     }
 
     static func problem(_ problem: BmwCodes.Problem) -> String {
         switch problem {
         case .adapterCannotAddress:
-            return "This adapter can't reach the BMW engine computer."
+            return Words.bmwCodesCannotAddress
         case .dmeSilent:
-            return "The BMW engine computer didn't answer. BMWs built before March 2007 need a BMW cable."
+            return Words.bmwCodesDmeSilent
         case .dmeRefused:
-            return "The BMW engine computer refused to share its codes."
+            return Words.bmwCodesDmeRefused
         case .notRead:
-            return "Could not read the BMW engine codes. Scan again."
+            return Words.bmwCodesFailed
         }
     }
 }
