@@ -34,8 +34,7 @@ class ModelAndTools(
     private val background = BackgroundTools(log)
     private val toolAnswers = ToolAnswers(tools, issues, timer, consult, feedback, watch, cards, clearCodes, deleteService, setInterval)
     private val conversation = mutableListOf<ModelMessage>()
-    private val turnSaid = mutableListOf<SaidAt>()
-    private var turnHeard: Int? = null
+    private val heardTurn = HeardThisTurn()
     private var answering: ModelMessage.FromUser? = null
     private var emitted = 0
     private var ottoSpokeThisTurn = false
@@ -59,7 +58,7 @@ class ModelAndTools(
 
     override fun speculate(scope: CoroutineScope, guess: ModelMessage.UserSaid): Speculation {
         tidyConversation(next = guess)
-        val heard = heardConversation()
+        val heard = heardTurn.trimmed(conversation)
         val live = LiveBlock.of(tools.live())
         return Speculation.start(scope, model, guess, live, timer, request(heard + guess, live, toolsAllowed = true, UserCues.read(guess.text, heard, live, tools.car(), tools.adapter())?.cue))
     }
@@ -74,7 +73,7 @@ class ModelAndTools(
 
     override fun answer(turn: ModelMessage.FromUser, speculation: Speculation?): Flow<ReplyText> = flow {
         tidyConversation(next = turn)
-        keepOnlyWhatWasHeard()
+        heardTurn.keepOnlyHeard(conversation)
         cards.turnStarted()
         emitted = 0
         ottoSpokeThisTurn = false
@@ -151,7 +150,7 @@ class ModelAndTools(
         val saidFrom = emitted
         val calls = mutableListOf<ModelEvent.ToolCall>()
         var finish = ModelFinish.Unstated
-        val request = request(heardConversation(), live, toolsAllowed, cue?.cue)()
+        val request = request(heardTurn.trimmed(conversation), live, toolsAllowed, cue?.cue)()
         val tag = ToneTag()
         val hold = ClaimHold { it.backed(tools, conversation) }
         var unbacked: ToolClaim? = null
@@ -205,37 +204,12 @@ class ModelAndTools(
 
     override fun heard(turn: ModelMessage.FromUser, spokenChars: Int, heardChars: Int) {
         if (turn !== answering) return
-        turnHeard = spokenChars
+        heardTurn.heard(spokenChars)
         cards.heard(heardChars)
     }
 
     override fun played(turn: ModelMessage.FromUser, heardChars: Int) {
         if (turn === answering) cards.heard(heardChars)
-    }
-
-    private fun heardConversation(): List<ModelMessage> {
-        val heard = heardThisTurn()
-        return conversation.mapIndexedNotNull { index, message ->
-            if (index !in heard) return@mapIndexedNotNull message
-            HeardTrim.trimmed(conversation[index], heard.getValue(index))
-        }
-    }
-
-    private fun keepOnlyWhatWasHeard() {
-        heardThisTurn().entries.sortedByDescending { it.key }.forEach { (index, kept) ->
-            val message = HeardTrim.trimmed(conversation[index], kept)
-            if (message == null) conversation.removeAt(index) else conversation[index] = message
-        }
-        turnSaid.clear()
-        turnHeard = null
-    }
-
-    private fun heardThisTurn(): Map<Int, String> {
-        val chars = turnHeard ?: return emptyMap()
-        return turnSaid.associate { said ->
-            val full = HeardTrim.spoken(conversation[said.index])
-            said.index to full.take((chars - said.from).coerceIn(0, full.length))
-        }
     }
 
     private suspend fun FlowCollector<ReplyText>.say(text: String, tone: Tone) {
@@ -244,11 +218,9 @@ class ModelAndTools(
     }
 
     private fun addSaid(text: String, from: Int) {
-        turnSaid += SaidAt(conversation.size, from)
+        heardTurn.said(conversation.size, from)
         conversation += ModelMessage.OttoSaid(text)
     }
-
-    private class SaidAt(val index: Int, val from: Int)
 
     private fun request(conversation: List<ModelMessage>, live: LiveBlock, toolsAllowed: Boolean, cue: UserCue?): suspend () -> ModelRequest {
         val car = quickCheck.seen(tools.car())
@@ -362,7 +334,7 @@ class ModelAndTools(
         quickCheck.saved(saves)
         confirming = confirming?.plus(saves) ?: Confirming(saves.map { it.tool }, carBefore, before)
         conversation[index] = (conversation[index] as ModelMessage.ToolAnswered).copy(told = line)
-        turnSaid += SaidAt(index, emitted)
+        heardTurn.said(index, emitted)
         answeredThisTurn = true
         ottoSpokeThisTurn = true
         say(line, Tone.Advisor)
