@@ -10,12 +10,14 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.otto.R
 import app.otto.theme.OttoSpace
 import app.otto.theme.OttoTheme
+import app.otto.voice.AdapterPick
 import app.otto.voice.CallCard
 import app.otto.voice.FrameValue
 import app.otto.voice.GaugeReading
@@ -31,6 +33,9 @@ fun CallCardView(card: CallCard, modifier: Modifier = Modifier) {
         is CallCard.Gauge -> GaugeCard(card, modifier)
         is CallCard.ServiceHistory -> ServiceHistoryCard(card, modifier)
         is CallCard.FreezeFrame -> FreezeFrameCard(card.frame, modifier)
+        is CallCard.GuidedTest -> GuidedTestCard(card, modifier)
+        is CallCard.LeakHunt -> LeakHuntCard(card, modifier)
+        is CallCard.Adapter -> AdapterCard(card.pick, modifier)
     }
 }
 
@@ -91,6 +96,17 @@ private fun FreezeFrameCard(frame: StoredFrame.Frame, modifier: Modifier) {
         Column {
             Ruled(frame.values) { value -> FrameRow(value) }
         }
+    }
+}
+
+@Composable
+private fun AdapterCard(pick: AdapterPick, modifier: Modifier) {
+    val links = LocalUriHandler.current
+    CardFrame(stringResource(R.string.card_adapter_label), stringResource(R.string.card_works_with_otto), modifier) {
+        Text(pick.name, style = OttoTheme.type.heading, color = OttoTheme.colors.ink)
+        Text(stringResource(R.string.card_adapter_price, pick.dollars), style = OttoTheme.type.subtitle, color = OttoTheme.colors.ink)
+        Text(pick.note.replaceFirstChar { it.titlecase() }, style = OttoTheme.type.body, color = OttoTheme.colors.muted)
+        SecondButton(stringResource(R.string.card_view_on_amazon), { links.openUri(pick.listing) }, Modifier.fillMaxWidth())
     }
 }
 

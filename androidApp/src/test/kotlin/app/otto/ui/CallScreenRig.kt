@@ -1,6 +1,9 @@
 package app.otto.ui
 
 import androidx.compose.material3.Text
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.platform.UriHandler
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import app.otto.theme.OttoTheme
 import app.otto.voice.AudioMode
@@ -28,6 +31,12 @@ abstract class CallScreenRig {
     protected val chats = mutableListOf<Boolean>()
     protected var hungUp = 0
     protected var openedSettings = 0
+    protected val openedLinks = mutableListOf<String>()
+    private val links = object : UriHandler {
+        override fun openUri(uri: String) {
+            openedLinks += uri
+        }
+    }
 
     protected fun show(
         state: CallScreenState,
@@ -35,20 +44,22 @@ abstract class CallScreenRig {
         demoVoice: Boolean = false,
         notificationsOff: Boolean = false,
     ) = compose.setContent {
-        OttoTheme {
-            CallScreen(
-                state = state,
-                demoVoice = demoVoice,
-                onType = { typed += it },
-                onSwitch = { switched += it },
-                onHangUp = { hungUp++ },
-                onMute = { mutes += it },
-                onChat = { chats += it },
-                mic = mic,
-                notificationsOff = notificationsOff,
-                onOpenAppSettings = { openedSettings++ },
-                photoButton = { Text("Photo slot") },
-            )
+        CompositionLocalProvider(LocalUriHandler provides links) {
+            OttoTheme {
+                CallScreen(
+                    state = state,
+                    demoVoice = demoVoice,
+                    onType = { typed += it },
+                    onSwitch = { switched += it },
+                    onHangUp = { hungUp++ },
+                    onMute = { mutes += it },
+                    onChat = { chats += it },
+                    mic = mic,
+                    notificationsOff = notificationsOff,
+                    onOpenAppSettings = { openedSettings++ },
+                    photoButton = { Text("Photo slot") },
+                )
+            }
         }
     }
 

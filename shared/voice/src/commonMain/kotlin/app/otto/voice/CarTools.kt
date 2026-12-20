@@ -1,5 +1,6 @@
 package app.otto.voice
 
+import app.otto.model.CarDetails
 import app.otto.model.ServiceInterval
 import app.otto.model.ServiceItem
 import app.otto.model.Units
@@ -16,6 +17,8 @@ interface CarTools {
     fun cardOwner(): CardOwner = CardOwner.of(car())
 
     fun onCall(): CarOnCall = car().let { CarOnCall(it, CardOwner.of(it)) }
+
+    fun leakMap(car: CarDetails): LeakMap? = null
 
     suspend fun run(call: ModelEvent.ToolCall, issues: KnownIssues): ToolAnswer
 

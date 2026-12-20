@@ -88,7 +88,7 @@ enum class OttoTool(val toolName: String, val route: ToolRoute, val wait: ToolWa
         ToolRoute.Task(CarTask.FindObdPort),
         ToolWait.Background,
         "Look up where the OBD port is on the user's car, from its make, model, and year. It says whether the location " +
-            "is checked, or that the car is not in the table.",
+            "is checked, that the car has no OBD-II port, or that the car is not in the table.",
         { emptyList() },
     ),
     LookUpKnownIssues(
@@ -186,12 +186,22 @@ enum class OttoTool(val toolName: String, val route: ToolRoute, val wait: ToolWa
         "Link the repair just saved with ${LogService.toolName} to the open diagnosis for a trouble code, when the user says it was for that code.",
         { LinkFixTool.parameters },
     ),
+    RepairGuide(
+        "repair_guide",
+        ToolRoute.Task(CarTask.RepairGuide),
+        ToolWait.Inline,
+        "Look up the app's checked do-it-yourself repair guides for the user's car, by its make, model, year, and engine. " +
+            "Without a guide id, it lists the guides that fit the car, each with the problem and signs it fixes, how hard it is, " +
+            "and how long it takes. With an id from that list, it gives the full guide: tools, parts, cautions, and numbered steps.",
+        { listOf(ToolParameter(GUIDE_ARGUMENT, ParameterType.Text, "The id of a guide from the list. Leave it out to list the guides that fit the car.", required = false)) },
+    ),
     ;
 
     companion object {
         private val SECONDS = 10..300
         const val SECONDS_ARGUMENT = "seconds"
         const val CODE_ARGUMENT = "code"
+        const val GUIDE_ARGUMENT = "guide"
 
         fun named(name: String): OttoTool = entries.firstOrNull { it.toolName == name } ?: error("no tool is named $name")
 
@@ -216,8 +226,9 @@ enum class OttoTool(val toolName: String, val route: ToolRoute, val wait: ToolWa
                 CarTask.ConnectAdapter -> ToolAnswer.Told(SetupReport.of(setup.connect()))
                 CarTask.FindObdPort -> ToolAnswer.Told(PortReport.of(car(), locations))
                 CarTask.LookUpKnownIssues -> ToolAnswer.Told(issues.report(car(), zone))
-                CarTask.CodePlaybook -> ToolAnswer.Told(call.arguments[CODE_ARGUMENT]?.let { PlaybookReport.of(playbooks.lookUp(it)) } ?: PlaybookReport.NO_CODE)
+                CarTask.CodePlaybook -> call.arguments[CODE_ARGUMENT]?.let { PlaybookReport.answer(playbooks.lookUp(it)) } ?: ToolAnswer.Told(PlaybookReport.NO_CODE)
                 CarTask.LinkFix -> LinkFixTool.link(call.arguments, car(), maintenance)
+                CarTask.RepairGuide -> ToolAnswer.Told(RepairGuideReport.of(car(), guides, call.arguments[GUIDE_ARGUMENT]))
             }
         }
     }

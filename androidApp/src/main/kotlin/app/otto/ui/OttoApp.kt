@@ -259,6 +259,7 @@ fun OttoApp(
                         },
                         onLiveData = { route = Route.LiveData(car.id) },
                         onDriveHistory = { route = Route.DriveHistory(car.id) },
+                        onGuides = { route = Route.RepairGuides(car.id) },
                         onOpenCode = { route = Route.FreezeFrame(car.id, it) },
                         modifier = screen,
                     )

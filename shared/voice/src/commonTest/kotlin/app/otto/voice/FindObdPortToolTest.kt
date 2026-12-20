@@ -35,6 +35,16 @@ class FindObdPortToolTest {
     }
 
     @Test
+    fun aCarWithNoObd2PortIsSaidPlainlyWithWhatItHasInstead() = runTest {
+        val said = answer(FakePortLocations(PortLocation.NoObd2Port("a round 20-pin plug next to the battery")), gtiWithACatalystCode)
+        assertEquals(
+            "The 2019 VOLKSWAGEN Golf GTI has no standard OBD-II port. Instead it has a round 20-pin plug next to the battery. " +
+                "An OBD-II adapter cannot read this car. Say so plainly, and help from what the user describes.",
+            said,
+        )
+    }
+
+    @Test
     fun aCarWithoutItsMakeModelOrYearIsNotLookedUp() = runTest {
         val noYear = gtiWithACatalystCode.copy(setup = gtiWithACatalystCode.setup.copy(details = CarDetails("VOLKSWAGEN", "Golf GTI", null, null, null)))
         val said = answer(NoPortLocations, noYear)

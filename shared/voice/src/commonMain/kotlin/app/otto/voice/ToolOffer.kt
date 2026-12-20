@@ -25,6 +25,7 @@ object ToolOffer {
         OttoTool.UseAnotherCar,
         OttoTool.ClearCodes,
         OttoTool.CodePlaybook,
+        OttoTool.RepairGuide,
         -> true
     }
 }

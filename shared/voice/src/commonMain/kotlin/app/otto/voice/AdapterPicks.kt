@@ -1,7 +1,7 @@
 package app.otto.voice
 
-data class AdapterPick(val name: String, val price: String, val from: String, val note: String) {
-    val spoken: String get() = "the $name, $price from $from"
+data class AdapterPick(val name: String, val dollars: Int, val note: String, val listing: String) {
+    val spoken: String get() = "the $name, about $dollars US dollars on Amazon"
 }
 
 object AdapterPicks {
@@ -14,8 +14,8 @@ object AdapterPicks {
             "may miss some data."
 
     val proposed = listOf(
-        AdapterPick("OBDLink CX", "about 80 US dollars", "obdlink.com", "can stay plugged in for weeks"),
-        AdapterPick("Veepeak OBDCheck BLE Plus", "about 40 US dollars", "veepeak.com", "is better unplugged if the car sits for a week"),
+        AdapterPick("OBDLink CX", 80, "can stay plugged in for weeks", "https://www.amazon.com/dp/B08NFLL3NT"),
+        AdapterPick("Veepeak OBDCheck BLE Plus", 40, "is better unplugged if the car sits for a week", "https://www.amazon.com/dp/B076XVQMVS"),
     )
 
     val spoken: String get() = proposed.joinToString("; and ") { it.spoken }

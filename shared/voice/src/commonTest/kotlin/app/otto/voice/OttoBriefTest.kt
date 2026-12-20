@@ -472,8 +472,8 @@ class OttoBriefTest {
     @Test
     fun theInstructionsNameEachProposedAdapterWithItsPriceAndWhereToBuyIt() {
         assertTrue(
-            "name only these: the OBDLink CX, about 80 US dollars from obdlink.com; " +
-                "and the Veepeak OBDCheck BLE Plus, about 40 US dollars from veepeak.com." in instructions,
+            "name only these: the OBDLink CX, about 80 US dollars on Amazon; " +
+                "and the Veepeak OBDCheck BLE Plus, about 40 US dollars on Amazon." in instructions,
             instructions,
         )
         assertTrue("Vgate" !in instructions)
@@ -499,8 +499,8 @@ class OttoBriefTest {
         )
         assertTrue(
             "\"Two that work with me on Android and iPhone are the OBDLink CX, about 80 dollars, and the Veepeak OBDCheck BLE " +
-                "Plus, about 40, from the makers' sites. Cheap ELM327 clones work too, but they're slower and can miss data, so I " +
-                "don't recommend them.\"" in instructions,
+                "Plus, about 40, both on Amazon. I've put them on your screen. Cheap ELM327 clones work too, but they're slower " +
+                "and can miss data, so I don't recommend them.\"" in instructions,
             instructions,
         )
         assertFalse("tested" in instructions, instructions)
@@ -517,8 +517,15 @@ class OttoBriefTest {
     @Test
     fun theInstructionsKeepTheAdapterAdviceFromSoundingLikeAnAdvert() {
         assertTrue("work with me on Android and iPhone" in instructions, instructions)
-        assertTrue("do not praise a brand, compare features unless asked, or push a purchase, and never offer a link or a deal" in instructions)
-        assertTrue("if the user is outside the US, give no number" in instructions)
+        assertTrue("do not praise a brand, compare features unless asked, or push a purchase, and never read a link aloud or offer a deal" in instructions)
+        assertTrue("if the user is outside the US, give no number, and say the listing is on their screen" in instructions)
+    }
+
+    @Test
+    fun theInstructionsSayEachNamedAdapterShowsAsACardWithItsAmazonListing() {
+        assertTrue("Each adapter you name shows on the user's screen as a card with its Amazon listing" in instructions, instructions)
+        assertFalse("https://" in instructions, instructions)
+        assertFalse("maker's site" in instructions, instructions)
     }
 
     @Test

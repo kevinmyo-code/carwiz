@@ -1,5 +1,7 @@
 package app.otto.voice
 
+import app.otto.model.rounded
+
 data class PlaybookFacts(
     val code: String,
     val meaning: String?,
@@ -11,13 +13,16 @@ data class PlaybookFacts(
     val test: GuidedTest?,
     val bulletins: List<CarBulletin> = emptyList(),
     val ownerReports: List<CarBulletin> = emptyList(),
+    val leaks: LeakMap? = null,
 )
 
 data class CarBulletin(val finding: String, val source: String)
 
 data class GuidedTest(val name: String, val steps: List<TestStep>, val outcome: TestRun)
 
-data class Amount(val value: Double, val unit: String, val decimals: Int, val signed: Boolean = false)
+data class Amount(val value: Double, val unit: String, val decimals: Int, val signed: Boolean = false) {
+    val said: String get() = listOf(value.rounded(decimals, signed), unit).filter { it.isNotEmpty() }.joinToString(" ")
+}
 
 data class NamedAmount(val name: String, val amount: Amount)
 
@@ -45,4 +50,6 @@ sealed interface TestRun {
     data class Verdict(val banks: List<BankVerdict>) : TestRun
 }
 
-data class BankVerdict(val bank: Int?, val said: String, val measured: List<NamedAmount>)
+data class BankVerdict(val bank: Int?, val said: String, val measured: List<NamedAmount>) {
+    val where: String get() = bank?.let { "Bank $it" } ?: "Whole engine"
+}
