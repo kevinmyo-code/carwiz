@@ -37,4 +37,5 @@ private fun stop(why: ClearRefusal): ClearStop = when (why) {
     ClearRefusal.NothingStored -> ClearStop.NothingStored
     ClearRefusal.Moving -> ClearStop.Moving
     ClearRefusal.SpeedUnknown -> ClearStop.SpeedUnknown
+    ClearRefusal.CarRefused -> ClearStop.CarRefused
 }
