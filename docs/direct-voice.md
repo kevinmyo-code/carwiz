@@ -285,6 +285,8 @@ pip install websockets
 python tools/bench/turn_end/run.py --rounds 2 --confirm-spend
 ```
 
+To check a change to Otto's turn detector for free, `--replay-only` replays Otto's side on the clips that the last paid run saved in `build/turn_end_bench`.
+
 ## Read a call's log
 
 The voice log of a direct voice call starts with a line that names the vendors:
