@@ -19,11 +19,9 @@ import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 
-data class VertexGrant(val token: String, val project: String, val region: String)
-
 data class BedrockGrant(val key: String, val region: String)
 
-data class VoiceKeys(val cartesiaToken: String, val vertex: VertexGrant?, val bedrock: BedrockGrant?, val geminiLive: String?)
+data class VoiceKeys(val cartesiaToken: String, val bedrock: BedrockGrant?)
 
 class BackendVoiceKeys(
     private val http: Http,
@@ -39,16 +37,10 @@ class BackendVoiceKeys(
         held?.takeIf { it.isGood(now()) }?.keys ?: fetch().also { held = it }.keys
     }
 
-    suspend fun vertex(): VertexGrant = current().vertex ?: throw noBrainKey(VERTEX, VERTEX_SECRETS)
-
     suspend fun bedrockRegion(): String = fetching.withLock { held?.keys?.bedrock?.region } ?: bedrock().region
 
-    suspend fun bedrock(): BedrockGrant = current().bedrock ?: throw noBrainKey(BEDROCK, "BEDROCK_TOKEN_ACCESS_KEY_ID and BEDROCK_TOKEN_SECRET_ACCESS_KEY")
-
-    suspend fun geminiLive(): String = current().geminiLive ?: throw noBrainKey(GEMINI_LIVE, "GEMINI_API_KEY, $VERTEX_SECRETS")
-
-    private fun noBrainKey(vendor: String, secrets: String) =
-        BackendRefused("the backend sent no $vendor key for the voice picked in Settings, so its deploy needs $secrets")
+    suspend fun bedrock(): BedrockGrant =
+        current().bedrock ?: throw BackendRefused("the backend sent no bedrock key, so its deploy needs BEDROCK_TOKEN_ACCESS_KEY_ID and BEDROCK_TOKEN_SECRET_ACCESS_KEY")
 
     private suspend fun fetch(): Held {
         val answer = http.send(HttpRequest(HttpMethod.Post, url))
@@ -84,9 +76,7 @@ class BackendVoiceKeys(
         val lasts = keys["expires_in"]?.jsonPrimitive?.intOrNull?.seconds ?: throw BackendRefused("the backend sent voice keys with no expires_in")
         val minted = VoiceKeys(
             cartesiaToken = keys.field("cartesia", "token"),
-            vertex = keys.takeIf { VERTEX in it }?.run { VertexGrant(field(VERTEX, "token"), field(VERTEX, "project"), field(VERTEX, "region")) },
             bedrock = keys.takeIf { BEDROCK in it }?.run { BedrockGrant(field(BEDROCK, "key"), field(BEDROCK, "region")) },
-            geminiLive = keys.takeIf { GEMINI_LIVE in it }?.field(GEMINI_LIVE, "token"),
         )
         val goodFor = (lasts - REFRESH_BEFORE).coerceAtLeast(Duration.ZERO)
         return Held(minted, clock.markNow() + goodFor, now() + goodFor)
@@ -102,10 +92,7 @@ class BackendVoiceKeys(
 
     companion object {
         val REFRESH_BEFORE = 5.minutes
-        private const val VERTEX = "vertex"
         private const val BEDROCK = "bedrock"
-        private const val GEMINI_LIVE = "gemini_live"
-        private const val VERTEX_SECRETS = "GOOGLE_TOKEN_MINTER_KEY, VERTEX_PROJECT, and VERTEX_CALLER_SERVICE_ACCOUNT"
         private val MINTED = setOf(200, 201)
         private const val DAILY_CAP = 429
         private val LIMITS = mapOf(

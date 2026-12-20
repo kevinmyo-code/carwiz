@@ -96,7 +96,7 @@ private struct CallTitle: View {
 
 private struct DemoVoiceTag: View {
     var body: some View {
-        Chip(text: "Demo voice: this build has no backend", tone: .neutral)
+        Chip(text: Words.callDemoVoice, tone: .neutral)
     }
 }
 
