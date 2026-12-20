@@ -9,4 +9,5 @@ fun toolPorts(
     maintenance: MaintenanceBook = NoMaintenance,
     issues: KnownIssues = KnownIssues(FakeVehicleKnowledge()),
     playbooks: CodePlaybooks = FakeCodePlaybooks(),
-) = ToolPorts(readings, book, maintenance, setup, locations, issues, playbooks) { car }
+    guides: RepairGuideBook = NoRepairGuides,
+) = ToolPorts(readings, book, maintenance, setup, locations, issues, playbooks, guides) { car }
