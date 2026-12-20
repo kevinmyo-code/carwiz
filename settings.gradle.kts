@@ -16,4 +16,4 @@ dependencyResolutionManagement {
 
 rootProject.name = "otto"
 
-include(":androidApp", ":shared:model", ":shared:obd", ":shared:garage", ":shared:voice", ":shared:voicetest", ":shared:cartools", ":shared:graph", ":shared:gemini", ":shared:bedrock", ":shared:cartesia", ":shared:backend", ":shared:ios")
+include(":androidApp", ":shared:model", ":shared:obd", ":shared:garage", ":shared:voice", ":shared:voicetest", ":shared:cartools", ":shared:graph", ":shared:bedrock", ":shared:cartesia", ":shared:backend", ":shared:ios")

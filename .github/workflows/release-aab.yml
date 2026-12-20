@@ -52,7 +52,7 @@ jobs:
             fi
           done
           if [ -z "$OTTO_BACKEND_URL" ]; then
-            echo "::error::Missing repository variable OTTO_BACKEND_URL. A release build calls Gemini only through the backend. See docs/release.md."
+            echo "::error::Missing repository variable OTTO_BACKEND_URL. A release build reaches its voice keys only through the backend. See docs/release.md."
             missing=1
           fi
           if [ -n "$VERSION_NAME" ] && ! [[ "$VERSION_NAME" =~ ^[0-9A-Za-z][0-9A-Za-z.+-]*$ ]]; then

@@ -9,6 +9,7 @@ class FixedClips private constructor(private val recorded: Map<ClipKind, List<Cl
     override fun pcm(clip: Clip): ShortArray = sounds[clip.id] ?: PlaceholderClips.pcm(clip)
 
     companion object {
+        const val FOLDER = "fixed_clips"
         const val LINES = "lines.json"
         const val MANIFEST = "manifest.json"
         fun lines(files: ClipFiles): FixedLines = Json.decodeFromString(files.read(LINES).decodeToString())

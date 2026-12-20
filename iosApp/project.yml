@@ -40,9 +40,6 @@ targets:
       - path: ../androidApp/src/main/assets/fixed_clips
         type: folder
         buildPhase: resources
-      - path: ../androidApp/src/main/assets/fixed_clips_sonic
-        type: folder
-        buildPhase: resources
       - path: ../androidApp/src/main/assets/turn
         type: folder
         buildPhase: resources

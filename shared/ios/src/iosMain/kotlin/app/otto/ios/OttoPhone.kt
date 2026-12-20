@@ -32,7 +32,7 @@ import app.otto.voice.CallAudio
 import app.otto.voice.CallCar
 import app.otto.voice.CallLog
 import app.otto.voice.CardDeck
-import app.otto.voice.ClipSets
+import app.otto.voice.CallClips
 import app.otto.voice.DeleteOutcome
 import app.otto.voice.FixedClips
 import app.otto.voice.HomeWarmUp
@@ -88,7 +88,7 @@ class OttoPhone(backendUrl: String, tokens: TokenStore, onnx: OnnxModels) {
     private val turnModels by lazy { TurnModels(NativeTurnModels(onnx), calls) }
     private val homeWarmUp = HomeWarmUp(homePreconnect(), calls, TimeSource.Monotonic, log)
     private val screen = MainScope()
-    private val clipSets by lazy { ClipSets({ FixedClips.load(BundleClipFiles(it), log) }, Random.Default) }
+    private val clips by lazy { CallClips.of(FixedClips.load(BundleClipFiles(), log), Random.Default) }
     private val remembering = DefaultsRemembers()
     private val helping = DefaultsHelpImprove()
     private val consent = DefaultsAiConsent()
@@ -236,7 +236,6 @@ class OttoPhone(backendUrl: String, tokens: TokenStore, onnx: OnnxModels) {
     private fun newCall(mode: AudioMode, car: CallCar, parts: CallParts): OttoCall {
         val callLog = CallLog(log)
         val vendors = vendors(callLog)
-        val clips = clipSets.of(vendors.clips)
         val audioGraph = CallAudioGraph(callLog)
         val routing = AvAudioRouting(audioGraph, callLog)
         val audio = CallAudio(AvAudioMicrophone(audioGraph, callLog), AvAudioSpeaker(audioGraph, clips.sounds), routing, routing.holds)
