@@ -46,6 +46,16 @@ class ToolOfferTest {
     }
 
     @Test
+    fun aConnectedGarageCarWithNoScanIsOfferedTheConnectToolThatReadsIt() {
+        assertTrue(OttoTool.ConnectAdapter in offered(gtiNotSetUp, obdLinkConnected))
+    }
+
+    @Test
+    fun anAdapterPluggedIntoAnotherCarIsOfferedTheConnectToolThatAsksWhichCarItIs() {
+        assertTrue(OttoTool.ConnectAdapter in offered(gtiWithACatalystCode, AdapterSeen.ConnectedNow("OBDLink CX", AdapterReads.AnotherCar)))
+    }
+
+    @Test
     fun aGuestCarIsOfferedTheSwitchBackAndTheConnectToolThatReadsIt() {
         assertEquals(OttoTool.entries - ownCarOnly, offered(friendsCar, AdapterSeen.Never))
         assertEquals(OttoTool.entries - ownCarOnly - OttoTool.FindObdPort, offered(friendsCar, obdLinkConnected))
@@ -55,6 +65,13 @@ class ToolOfferTest {
     fun readsThatWaitForTheAdapterAreOfferedInEveryState() {
         everyCar.forEach { car ->
             everyAdapter.forEach { adapter -> assertTrue(offered(car, adapter).containsAll(readsThatWaitForTheAdapter), "$car $adapter") }
+        }
+    }
+
+    @Test
+    fun theDriveHistoryIsOfferedInEveryStateBecauseItNeedsNoAdapter() {
+        everyCar.forEach { car ->
+            everyAdapter.forEach { adapter -> assertTrue(OttoTool.ReadDriveHistory in offered(car, adapter), "$car $adapter") }
         }
     }
 

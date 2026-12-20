@@ -24,6 +24,8 @@ class SpeechToTextFeed(private val speechToText: SpeechToText, private val timer
         open = true
     }
 
+    suspend fun userPaused() = lock.withLock { if (open) speechToText.flushHeard() }
+
     suspend fun userFinished() = lock.withLock { open = false }
 
     suspend fun micCut() = lock.withLock { held.clear() }

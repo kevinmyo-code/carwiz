@@ -89,6 +89,7 @@ class GarageShotsTest {
     @Composable
     private fun Car(photo: CarPhoto) = CarDashboard(
         car = garage.cars.first(),
+        openIssues = emptyList(),
         photo = photo,
         photoActions = CarPhotoActions({}, {}, {}),
         units = Units.UsCustomary,
@@ -100,8 +101,10 @@ class GarageShotsTest {
         onRename = {},
         onMaintenance = {},
         onCall = {},
+        onAsk = {},
         onLiveData = {},
         onDriveHistory = {},
+        onGuides = {},
         onOpenCode = {},
         modifier = Modifier.fillMaxSize().background(OttoTheme.colors.page),
     )

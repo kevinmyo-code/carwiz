@@ -29,6 +29,7 @@ object SimScenarios {
     private val carKeys = setOf("vin", "stored", "pending", "permanent", "freeze_frame", "live", "odometer_km", "comes_back", "misfire_counts")
     private val turnKeys = setOf("user", "car_does", "expect")
     private val stepKeys = setOf("for_s", "live")
+    private val servedKeys = setOf("about", "car", "traces")
     private val expectKeys = setOf("reply_matches", "reply_not_matches", "tool_called", "no_tool_call", "tool_call_count")
     private val afterKeys = setOf("stored_codes", "pending_codes", "scans_at_least", "service_log", "service_not_known", "service_count", "engine_liters", "odometer_miles", "code_clears", "fix_linked")
     private val serviceKeys = setOf("item", "miles", "months_ago")
@@ -52,9 +53,7 @@ object SimScenarios {
             val turns = scenario.getValue("turns").jsonArray.map { turn(it.jsonObject) }
             require(turns.isNotEmpty()) { "a scenario has at least one turn" }
             val car = car(scenario.getValue("car").jsonObject)
-            turns.flatMap { it.carDoes }.flatMap { it.live.keys }.forEach { pid ->
-                require(pid in car.live) { "car_does plays ${pid.key}, which the car's \"live\" lacks; the app samples only the values the car reports at the start" }
-            }
+            requirePlayable(car, turns.flatMap { it.carDoes }, "car_does")
             SimScenario(
                 name,
                 garage(scenario.getValue("garage").jsonObject),
@@ -67,6 +66,23 @@ object SimScenarios {
         } catch (refused: IllegalArgumentException) {
             throw IllegalArgumentException("scenario $name: ${refused.message}", refused)
         }
+    }
+
+    fun served(file: File): ServedCar {
+        val served = Json.parseToJsonElement(file.readText()).jsonObject
+        return try {
+            served.only(servedKeys, "a served car")
+            val car = car(served.getValue("car").jsonObject)
+            val traces = served["traces"]?.jsonObject.orEmpty().mapValues { (_, steps) -> steps.jsonArray.map { step(it.jsonObject) } }
+            traces.forEach { (name, steps) -> requirePlayable(car, steps, "trace $name") }
+            ServedCar(car, traces)
+        } catch (refused: IllegalArgumentException) {
+            throw IllegalArgumentException("${file.name}: ${refused.message}", refused)
+        }
+    }
+
+    private fun requirePlayable(car: SimCar, steps: List<SimStep>, what: String) = steps.flatMap { it.live.keys }.forEach { pid ->
+        require(pid in car.live) { "$what plays ${pid.key}, which the car's \"live\" lacks; the app samples only the values the car reports at the start" }
     }
 
     private fun adapter(key: String): SimAdapter =

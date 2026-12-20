@@ -46,9 +46,10 @@ class BriefByStateTest {
     fun thePicksKeepTheBuyingGuardrailsOnceAnAdapterHasBeenSeen() {
         val brief = text(gtiWithACatalystCode, AdapterSeen.Before)
         assertTrue(
-            "If the user asks which adapter to buy, name only ${AdapterPicks.spoken}, say \"about\" for each price, and never offer a link or a deal." in brief,
+            "If the user asks which adapter to buy, name only ${AdapterPicks.spoken}, say \"about\" for each price, and never read a link aloud or offer a deal." in brief,
             brief,
         )
+        assertTrue("Each adapter you name shows on the user's screen as a card with its Amazon listing" in brief, brief)
         assertFalse("first ask whether they already have one" in brief, brief)
     }
 
@@ -93,6 +94,16 @@ class BriefByStateTest {
                 "$car $adapter",
             )
         }
+    }
+
+    @Test
+    fun theDriveHistoryRuleGoesOutForTheUsersOwnCarWhileNoAdapterIsConnected() {
+        val withTheRule = everyState().filter { (car, adapter) -> "drive-history" in topics(car, adapter) }
+        val expected = listOf(gtiNotSetUp, gtiWithACatalystCode, gtiWithASavedFrame).flatMap { car ->
+            listOf(AdapterSeen.Unknown, AdapterSeen.Never, AdapterSeen.Before).map { car to it }
+        }
+        assertEquals(expected, withTheRule)
+        assertTrue("call read_drive_history" in text(gtiWithACatalystCode, AdapterSeen.Before))
     }
 
     @Test

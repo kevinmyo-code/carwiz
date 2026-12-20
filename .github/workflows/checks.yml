@@ -71,6 +71,8 @@ jobs:
         run: python tools/gates/run_distils_selftest.py
       - name: Code spelling counter self-test
         run: python tools/gates/code_spellings_selftest.py
+      - name: BLE bridge self-test
+        run: python tools/promo/ble_bridge_selftest.py
       - name: Architecture notes check
         run: python tools/arch/check.py
       - name: Architecture notes check self-test

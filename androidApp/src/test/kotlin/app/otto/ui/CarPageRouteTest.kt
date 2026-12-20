@@ -11,6 +11,10 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
 import app.otto.garage.MaintenanceLog
+import app.otto.model.Fuel
+import app.otto.model.Engine
+import app.otto.model.CarDetails
+import app.otto.garage.VinDecode
 import app.otto.model.ServiceInterval
 import app.otto.model.ServiceIntervals
 import app.otto.model.DoneWhen
@@ -115,5 +119,21 @@ class CarPageRouteTest {
         assertEquals(Route.ShareLogbook(Route.Logbook(gti.id)), route)
         compose.onNodeWithContentDescription("Back").performClick()
         assertEquals(Route.Logbook(gti.id), route)
+    }
+
+    @Test
+    fun repairGuidesOpenAGuideThatFitsTheCar() {
+        val xj = car("XJ").copy(decode = VinDecode.Decoded(CarDetails("JEEP", "Cherokee", 1999, Engine.Combustion(4.0, 6), Fuel.Gasoline), warnings = emptySet()))
+        route = Route.RepairGuides(xj.id)
+        compose.setContent {
+            OttoTheme {
+                (route as? Route.CarPage)?.let { page ->
+                    CarPageRoute(page, xj, Units.UsCustomary, LogbookActions(onLog = {}, onEdit = { _, _ -> }, onDelete = {}, onIntervals = {}, onOdometer = {}), onGo = { route = it })
+                }
+            }
+        }
+        compose.onNodeWithText("Crankshaft position sensor").performClick()
+        assertEquals(Route.RepairGuide(xj.id, "xj-crank-position-sensor"), route)
+        compose.onNode(hasScrollAction()).performScrollToNode(hasText("Steps"))
     }
 }

@@ -35,12 +35,13 @@ Kevin asked on 2026-12-17 for common issues from what Claude knows plus forums, 
 | Honda K-series | P0171 on the 2003 Accord and 2007-2008 CR-V, P0420 on the 2003 Accord and Element | No bulletin for the Civic Si, RSX, or TSX names these codes. The FD2 Civic Type R was not sold in the US. |
 | Mazda MX-5 | P0171 for 2016-2023, P0172 for 2016-2018 | The NB and NC have EVAP bulletins only. |
 | Jeep Cherokee XJ | P0420 for 1996 | |
+| BMW N52 sixes | P0300 to P0306 from SI B12 18 14. P0011 to P0017, P0340, and P0341 from SI B12 14 12. | The generic codes are mapped from BMW's own fault codes. See [BMW bulletins](#bmw-bulletins). |
 | BMW E46, B48, B58 | None | No BMW communication in the files names a P0 code in its summary. BMW bulletins use BMW's own fault codes. |
 | Suzuki Swift Sport | None | Not sold in the US, so NHTSA has nothing. |
 
 ## Owner reports so far
 
-A search on 2026-12-17 checked the tester cars for P0171 to P0175, P0420, and P0430. Four patterns met the rules above. A second pass for the misfire and P0128 playbooks added three more.
+A search on 2026-12-17 checked the tester cars for P0171 to P0175, P0420, and P0430. Four patterns met the rules above. A second pass for the misfire and P0128 playbooks added three more. A pass for the BMW N52 on 2026-12-20 added four more.
 
 | Car | Codes | Pattern |
 | --- | --- | --- |
@@ -51,6 +52,10 @@ A search on 2026-12-17 checked the tester cars for P0171 to P0175, P0420, and P0
 | Ford F-150 3.5 EcoBoost, 2011-2020 | P0300 to P0306 | Worn or cracked spark plugs; owners change them near 50,000 miles |
 | Mitsubishi Lancer Evolution X | P0300 to P0304 | Stock plugs fail when overtightened |
 | Ford F-150 3.5 EcoBoost, 2011-2020 | P0420, P0430 | Aftermarket converters fail the monitor; Ford converters clear it |
+| BMW N52 sixes | P0171, P0174 | The crankcase vent diaphragm in the valve cover tears |
+| BMW N52 sixes | P0128 | The electric thermostat sticks open; owners often change the water pump with it |
+| BMW N52 sixes | P0011, P0012, P0014, P0015 | A dirty or sticking VANOS solenoid; swap the intake and exhaust solenoids to see if the code moves |
+| BMW N52 sixes | P0300 to P0306 | A leaking valve cover gasket fills the spark plug wells with oil |
 
 No pattern was found for the Outlander, the K-series Hondas, the Evo X, the Swift Sport, the MX-5, or the B48 and B58 on these codes. Forum knowledge for those cars is mostly about misfires, boost leaks, and EVAP, which come with those playbooks.
 
@@ -59,3 +64,23 @@ No pattern was found for the Outlander, the K-series Hondas, the Evo X, the Swif
 The misfire, EVAP, and P0128 playbooks landed on 2026-12-17, and these bulletins were read and added: Ford TSB 13-8-1 (2011-2012 3.5 EcoBoost charge air cooler misfire, read on Ford's own service page; no NHTSA id was found for it), Ford TSBs 19-2286 and 19-2384, Mitsubishi 10024797 and TSB-13-13-001REV, Ford 10177705, Mazda 10032546 and 10129576, Acura 10118837, and Chrysler 603111.
 
 Left out, because the summary gives no cause and no fix: Ford 10058096 (2011-2013 EcoBoost misfires), Acura 630973 (2002 RSX P0128), and Chrysler 609988 (1997-2000 Cherokee leak detection pump).
+
+## BMW bulletins
+
+BMW bulletins name BMW's own fault codes, such as 2D5A, not generic P codes. The generic codes on a BMW bulletin variant are inferred from what the BMW codes mean. No BMW bulletin states them. A variant keeps the BMW codes in its words when a shop would ask for them.
+
+`N52_CARS` in `shared/garage/.../playbook/BmwCars.kt` lists the US N52 sixes by the model names that vPIC decodes from a VIN. vPIC gives those cars a 3.0 liter size and no engine code. The list leaves out two groups, because the same model name and size also covers a turbo N54 or N55, and `CarMatch` cannot tell them apart:
+
+- The 2009 and later Z4.
+- The 2011 and later X3.
+
+The 2012 and 2013 328i matches only with a 3.0 liter engine, because the 2012 F30 328i has the 2.0 liter N20. The X5 matches only on gasoline, because the xDrive35d has a 3.0 liter diesel.
+
+| Bulletin | NHTSA id | Codes | Finding |
+| --- | --- | --- | --- |
+| SI B12 18 14, September 2015 | 10147237 | P0300 to P0306 | Bosch ignition coils on N51 and N52 engines built from April 2006 wear out and misfire. BMW fits Delphi coils, part 12 13 8 616 153. |
+| SI B12 14 12, October 2014 | 10149287 | P0011, P0012, P0014 to P0017, P0340, P0341 | VANOS gear bolts loosen or break on N51, N52, and N55 cars built from September 2009 to as late as April 2012. The bulletin names BMW faults 2D5A, 2D5B, 2D60, 2D61, 2D9F, and 2DA1. |
+
+The VANOS bulletin covers the 128i, 135i, 328i, 335i, 528i, 535i, X3, and X5 in their own build windows. Its variant lists each window in its words, because the app does not know the build date.
+
+BMW SI B11 03 08 (NHTSA 10145282) lists the N52 and says that faults in the crankcase vent system raise the mixture adaptations. It names no cars, so it is not a variant. It backs the N52 owner report for P0171 and P0174.

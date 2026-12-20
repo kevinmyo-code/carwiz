@@ -29,6 +29,13 @@ Two facts decide most rows:
 | Jeep Cherokee XJ, before 1996 | No | No | No | Chrysler's own protocol |
 | Ford F-150 with the 3.5 EcoBoost | Yes, over CAN | Yes | Not yet, wideband front sensor | Wideband sensor support |
 
+## BMW engine computer codes
+
+A scan of a BMW on D-CAN also reads BMW's own codes from the engine computer. See [BMW fault memory](bmw-fault-memory.md).
+
+- The B48 and B58 cars should answer over UDS. They are the first real check of that read.
+- The E36 and E46 use K-line, so an ELM327 cannot read their BMW codes. Otto gets their generic codes only.
+
 ## Follow-ups
 
 - Wideband front sensor support for the catalyst test. It covers most cars from about 2010 on, including the F-150, the B48 and B58, the K-series and the Evo X.

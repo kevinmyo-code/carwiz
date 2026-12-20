@@ -38,8 +38,9 @@ internal object ConsultFacts {
     private fun codesLine(car: CarSnapshot.Scanned, zone: TimeZone): String =
         "Trouble codes from the scan on ${DayAge.dated(car.at, car.asOf, zone)}: ${car.codesSaid}."
 
-    private fun adapterLine(adapter: AdapterSeen): String = when (adapter) {
-        is AdapterSeen.ConnectedNow -> "OBD adapter: connected now, so the readings below are from this call."
+    private fun adapterLine(adapter: AdapterSeen): String = when {
+        adapter.readsThisCar -> "OBD adapter: connected now, so the readings below are from this call."
+        adapter is AdapterSeen.ConnectedNow -> "OBD adapter: connected now, but it may be plugged into another car, so the readings below may not be this car's."
         else -> "OBD adapter: not connected now, so the readings below may be missing."
     }
 }

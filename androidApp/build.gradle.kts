@@ -152,9 +152,13 @@ val gateCases = rootProject.layout.projectDirectory.dir("tools/gates/cases")
 val distilDumpTest = "**/gates/DistilDump.class"
 val dumpDistilsTask = "dumpDistils"
 
+val turnEndReplayTest = "**/onnx/TurnEndReplay.class"
+val replayTurnEndsTask = "replayTurnEnds"
+
 val simulateCallsTest = "**/sims/SimulateCalls.class"
 val simulateCallsTask = "simulateCalls"
 val simScenarios = rootProject.layout.projectDirectory.dir("tools/sims/scenarios")
+val promoCars = rootProject.layout.projectDirectory.dir("tools/promo")
 val simCases = providers.gradleProperty("otto.sims.dir").map { rootProject.layout.projectDirectory.dir(it) }.getOrElse(simScenarios)
 
 class GateCasesFolder(@get:InputDirectory @get:PathSensitive(PathSensitivity.RELATIVE) val folder: Directory) : CommandLineArgumentProvider {
@@ -165,13 +169,19 @@ class SimScenariosFolder(@get:InputDirectory @get:PathSensitive(PathSensitivity.
     override fun asArguments() = listOf("-Dotto.sims.scenarios=${folder.asFile.absolutePath}")
 }
 
+class PromoCarsFolder(@get:InputDirectory @get:PathSensitive(PathSensitivity.RELATIVE) val folder: Directory) : CommandLineArgumentProvider {
+    override fun asArguments() = listOf("-Dotto.promo.cars=${folder.asFile.absolutePath}")
+}
+
 tasks.withType<Test>().configureEach {
     if (name != turnModelTestTask) exclude(turnModelTests)
     if (name != dumpGatesTask) exclude(gateDumpTest)
     if (name != dumpDistilsTask) exclude(distilDumpTest)
     if (name != simulateCallsTask) exclude(simulateCallsTest)
+    if (name != replayTurnEndsTask) exclude(turnEndReplayTest)
     jvmArgumentProviders += GateCasesFolder(gateCases)
     jvmArgumentProviders += SimScenariosFolder(if (name == simulateCallsTask) simCases else simScenarios)
+    jvmArgumentProviders += PromoCarsFolder(promoCars)
 }
 
 val turnModelTest = tasks.register<Test>(turnModelTestTask) {
@@ -196,6 +206,18 @@ tasks.register<Test>(dumpGatesTask) {
     outputs.doNotCacheIf("it writes the gate bodies outside its own outputs") { true }
 }
 
+tasks.register<Test>(replayTurnEndsTask) {
+    description = "Runs Otto's turn detector in real time over the clips of tools/bench/turn_end/run.py and writes when each turn ended."
+    val unitTest = tasks.named<Test>("testDebugUnitTest").get()
+    testClassesDirs = unitTest.testClassesDirs
+    classpath = unitTest.classpath
+    include(turnEndReplayTest)
+    systemProperty("otto.turnends.dir", rootProject.layout.buildDirectory.dir("turn_end_bench").get().asFile.absolutePath)
+    providers.gradleProperty("otto.turnends.rounds").orNull?.let { systemProperty("otto.turnends.rounds", it) }
+    outputs.upToDateWhen { false }
+    outputs.doNotCacheIf("it writes its results outside its own outputs") { true }
+}
+
 tasks.register<Test>(dumpDistilsTask) {
     description = "Writes the Bedrock Converse distil request body of every case in tools/gates/distil_cases to build/distils, for tools/gates/run_distils.py."
     val unitTest = tasks.named<Test>("testDebugUnitTest").get()
@@ -206,6 +228,15 @@ tasks.register<Test>(dumpDistilsTask) {
     systemProperty("otto.distils.out", rootProject.layout.buildDirectory.dir("distils").get().asFile.absolutePath)
     outputs.upToDateWhen { false }
     outputs.doNotCacheIf("it writes the distil bodies outside its own outputs") { true }
+}
+
+tasks.register<JavaExec>("serveSimCar") {
+    description = "Serves the simulated car in -Potto.car, tools/promo/xj_lean_vacuum_leak.json by default, as an ELM327 on 127.0.0.1:35000 for tools/promo/ble_bridge.py. See tools/promo/README.md."
+    classpath = tasks.named<Test>("testDebugUnitTest").get().classpath
+    mainClass.set("app.otto.sims.SimCarServerKt")
+    standardInput = System.`in`
+    val car = providers.gradleProperty("otto.car").getOrElse("tools/promo/xj_lean_vacuum_leak.json")
+    args(rootProject.layout.projectDirectory.file(car).asFile.absolutePath, providers.gradleProperty("otto.car.port").getOrElse("35000"))
 }
 
 tasks.register<Test>(simulateCallsTask) {

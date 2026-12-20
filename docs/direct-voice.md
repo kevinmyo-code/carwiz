@@ -16,7 +16,7 @@ When the backend has no key for Cartesia or Bedrock, the call fails at its warm-
 
 1. At call start, the phone asks `POST /voice_tokens` for keys, with its install token. The backend answers with a Cartesia access token and a Bedrock short-term key with its region. It also sends a Google access token for Vertex AI and a Gemini Live ephemeral token when its deploy has their secrets, and the phone ignores those two. A deploy that lacks one vendor's secrets leaves out that vendor's key. All the keys last 10 minutes, so that the [talk limit](#limits) reaches a phone within minutes. See [direct voice keys](../backend/README.md#direct-voice-keys).
 2. `BackendVoiceKeys` in `shared/backend` keeps the keys until 5 minutes before they expire. Every call and every turn in that time uses the same keys.
-3. Speech to text opens one Cartesia socket for each turn and streams the microphone's 16 kHz PCM to it. When Otto decides the turn has ended, the phone sends `finalize`. The text is final when Cartesia answers `flush_done`. A fresh socket opens for the next turn as soon as the last one finishes.
+3. Speech to text opens one Cartesia socket for each turn and streams the microphone's 16 kHz PCM to it. The phone also sends `finalize` at each pause of 192 ms, so the words so far come back final while Otto still waits on the end of turn, and the model can start on them. A pause that the user talks past just adds more words. When Otto decides the turn has ended, the phone sends `finalize` again. The text is final when Cartesia answers the `flush_done` for that one. A fresh socket opens for the next turn as soon as the last one finishes.
 4. The model request goes to `https://bedrock-runtime.us-east-2.amazonaws.com/model/us.anthropic.claude-haiku-4-5-20251001-v1:0/converse-stream`, with the Bedrock key as a bearer token. `ConverseRequest` builds the body. The answer comes back as AWS event-stream frames, which `EventStreamDecoder` reads and checks, and `ConverseReply` turns into text and tool calls.
 
 	The body has two cache points: one after the brief in `system`, and one after the last tool in `toolConfig.tools`. Haiku 4.5 caches only a prefix of 4,096 tokens or more, and the brief alone is about 3,200 tokens. With the tools, Kevin's test on 2026-12-18 cached about 5,800 tokens. A request that allows no tools declares none, because Converse has no tool choice that forbids a call. On 2026-12-18, a round that still declared the tools ended in `ToolCallNotAllowed` when Haiku called `connect_adapter`. Converse rejects `toolUse` and `toolResult` blocks without a `toolConfig`, so such a request tells the earlier tool rounds as text in the same roles: the call as assistant text, such as `(called read_freeze_frame)`, and the result as user text, such as `(read_freeze_frame returned) No freeze frame.` That round misses the cache, because the brief alone is under the 4,096 token minimum. It is the last of three rounds, or a turn the app starts while the car drives. `ModelAndTools` keeps its `ToolCallNotAllowed` guard for such a round.
@@ -277,6 +277,15 @@ AWS_PROFILE=carwiz GOOGLE_APPLICATION_CREDENTIALS=path/to/vertex-key.json python
 ```
 
 Put the Cartesia and Gemini keys on `CARTESIA_API_KEY=` and `GEMINI_API_KEY=` lines in `local.properties`, which git ignores. The laptop's own AWS identity makes the Bedrock key, and the Vertex service account key file signs the Vertex calls. The raw numbers go to `build/direct_voice_bench.json`.
+
+`tools/bench/turn_end/run.py` compares Otto's end of turn with Cartesia's own turn detection, the `/stt/turns/websocket` socket, on the same Sonic-spoken clips. Some clips pause in the middle of the turn, so the report counts turns cut off before the last word as well as the time from the last word to the end of turn and to final text. Otto's side runs the app's Silero and Smart Turn in real time through `./gradlew :androidApp:replayTurnEnds`, fed with Ink's partials. `--profiles` picks Cartesia's turn settings: its defaults, its Responsive preset, or the highest thresholds it allows. Two rounds with one profile cost about $0.08 of Cartesia credits, each extra profile about $0.03, and the run needs Kevin's approval first.
+
+```sh
+pip install websockets
+python tools/bench/turn_end/run.py --rounds 2 --profiles responsive fastest --confirm-spend
+```
+
+To check a change to Otto's turn detector for free, `--replay-only` replays Otto's side on the clips that the last paid run saved in `build/turn_end_bench`.
 
 ## Read a call's log
 

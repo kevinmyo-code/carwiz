@@ -6,6 +6,7 @@ import kotlin.math.roundToInt
 
 sealed interface CallCard {
     val subject: String
+    val ownedByCar: Boolean get() = true
 
     data class TroubleCode(val code: String, val meaning: String, val pendingOnly: Boolean = false) : CallCard {
         override val subject: String get() = code
@@ -13,6 +14,7 @@ sealed interface CallCard {
 
     data class Gauge(val name: String, val reading: GaugeReading) : CallCard {
         override val subject: String get() = name
+        override val ownedByCar: Boolean get() = false
     }
 
     data class ServiceHistory(val entries: List<ServiceEntry>, val units: Units) : CallCard {
@@ -21,6 +23,19 @@ sealed interface CallCard {
 
     data class FreezeFrame(val frame: StoredFrame.Frame) : CallCard {
         override val subject: String get() = "freeze frame"
+    }
+
+    data class GuidedTest(val code: String, val test: app.otto.voice.GuidedTest) : CallCard {
+        override val subject: String get() = code
+    }
+
+    data class LeakHunt(val map: LeakMap) : CallCard {
+        override val subject: String get() = "leak hunt"
+    }
+
+    data class Adapter(val pick: AdapterPick) : CallCard {
+        override val subject: String get() = pick.name
+        override val ownedByCar: Boolean get() = false
     }
 }
 

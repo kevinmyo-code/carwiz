@@ -16,12 +16,16 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import app.otto.R
 import app.otto.garage.SavedCar
 import app.otto.garage.ScanState
+import app.otto.garage.TakeStep
+import app.otto.garage.guide.checkedRepairGuides
+import app.otto.garage.ottosTake
 import app.otto.garage.serviceDue
 import app.otto.model.CarId
 import app.otto.model.Units
@@ -34,6 +38,7 @@ import kotlin.time.Clock
 @Composable
 fun CarDashboard(
     car: SavedCar,
+    openIssues: List<String>,
     photo: CarPhoto?,
     photoActions: CarPhotoActions,
     units: Units,
@@ -45,15 +50,19 @@ fun CarDashboard(
     onRename: (String) -> Unit,
     onMaintenance: () -> Unit,
     onCall: () -> Unit,
+    onAsk: (TakeStep) -> Unit,
     onLiveData: () -> Unit,
     onDriveHistory: () -> Unit,
+    onGuides: () -> Unit,
     onOpenCode: (DtcCode) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var renaming by rememberSaveable { mutableStateOf(false) }
     val facts = remember(car, units) { car.carFacts(units, Clock.System.now()) }
     val due = remember(car) { car.serviceDue(Clock.System.now()) }
+    val take = remember(car, openIssues) { car.ottosTake(Clock.System.now(), openIssues) }
     val last = car.scans.lastOrNull()
+    val guides = remember(car.details) { checkedRepairGuides.forCar(car.details).size }
     val below = Modifier.padding(top = OttoSpace.apart)
     Column(modifier) {
         TopBar(onBack) {
@@ -66,11 +75,14 @@ fun CarDashboard(
         ) {
             item { CarStatusBlock(facts) }
             item { MissingDetailsMarker(facts.gaps, below) }
+            item { OttosTakeSection(take, units, onAsk.takeUnless { callLive }, below) }
             item { CodesSection(last?.reads, car.details.make, onOpenCode, below) }
+            last?.reads?.bmwEngine?.let { item { BmwCodesSection(it, below) } }
             item { HistorySection(car, below) }
             item { MaintenanceSection(car, due, units, onMaintenance, below) }
             item { LiveDataEntry(onLiveData, below) }
             item { DriveHistoryRow(onDriveHistory, below) }
+            item { RepairGuidesRow(guides, onGuides, below) }
             last?.let { item { ReadingsSection(it.reads, below) } }
             item { CarDetailsSection(car, photo, photoActions, units, onRename = { renaming = true }, below) }
             item { ScanPanel(scan, scanActions, below) }
@@ -121,12 +133,24 @@ private fun DriveHistoryRow(onOpen: () -> Unit, modifier: Modifier = Modifier) {
     }
 }
 
+@Composable
+private fun RepairGuidesRow(guides: Int, onOpen: () -> Unit, modifier: Modifier = Modifier) {
+    ListBlock(modifier) {
+        OpenRow(
+            stringResource(R.string.repair_guides),
+            if (guides == 0) stringResource(R.string.repair_guides_none) else pluralStringResource(R.plurals.repair_guides_count, guides, guides),
+            onOpen,
+        )
+    }
+}
+
 @PreviewLightDark
 @Composable
 private fun CarPreview() {
     OttoTheme {
         CarDashboard(
             car = SavedCar(CarId("Daily driver"), "Daily driver", null, emptyList()),
+            openIssues = emptyList(),
             photo = null,
             photoActions = CarPhotoActions({}, {}, {}),
             units = Units.UsCustomary,
@@ -138,8 +162,10 @@ private fun CarPreview() {
             onRename = {},
             onMaintenance = {},
             onCall = {},
+            onAsk = {},
             onLiveData = {},
             onDriveHistory = {},
+            onGuides = {},
             onOpenCode = {},
             modifier = Modifier.fillMaxSize().background(OttoTheme.colors.page),
         )

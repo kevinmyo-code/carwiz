@@ -151,6 +151,7 @@ class ThemedScreensTest {
     @Composable
     private fun Car(shown: SavedCar = corollaWithHistory) = CarDashboard(
         car = shown,
+        openIssues = emptyList(),
         photo = null,
         photoActions = CarPhotoActions({}, {}, {}),
         units = Units.UsCustomary,
@@ -162,8 +163,10 @@ class ThemedScreensTest {
         onRename = {},
         onMaintenance = {},
         onCall = {},
+        onAsk = {},
         onLiveData = {},
         onDriveHistory = {},
+        onGuides = {},
         onOpenCode = {},
         modifier = Modifier.fillMaxSize().background(OttoTheme.colors.page),
     )

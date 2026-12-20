@@ -1,4 +1,5 @@
 import Foundation
+import OttoShared
 import SwiftUI
 
 enum GarageShot {
@@ -7,6 +8,8 @@ enum GarageShot {
     case car(GarageShown.Car)
     case maintenance(GarageShown.Car)
     case intervals(GarageShown.Car)
+    case guides(GarageShown.Car)
+    case guide(GarageShown.Car, RepairGuide)
     case logbook(GarageShown.Car, adding: Bool)
     case logbookEntry(GarageShown.Car, LogbookEntryScreen.Asking)
     case share(GarageShown.Car, SharedLogbook.Shows, SharedLogbook)
@@ -34,9 +37,13 @@ enum GarageShot {
         "adapterlost": .adapter(with(scan: .failed(problem: "BluetoothOff"), link: GarageShown.Link(stage: .lost(problem: "NotAllowed"), adapter: "OBDLink CX"), lamp: .stopped)),
         "car": .car(cars[0]),
         "carnew": .car(cars[1]),
+        "carclear": .car(clearCar),
+        "carbmw": .car(bmwCar),
         "maintenance": .maintenance(cars[0]),
         "maintenancenone": .maintenance(cars[1]),
         "service-intervals": .intervals(cars[0]),
+        "repair-guides": .guides(cars[0]),
+        "repair-guide": .guide(cars[0], beltGuide),
         "logbook": .logbook(cars[0], adding: false),
         "logbooknone": .logbook(cars[1], adding: false),
         "logbook-add": .logbook(cars[0], adding: true),
@@ -121,7 +128,8 @@ enum GarageShot {
             CarCodes.Row(code: "P1456", kinds: [.pending], meaning: CodesWords.makerSpecificMeaning, frame: .noneForCode),
         ],
         noCodes: false,
-        failures: []
+        failures: [],
+        bmw: nil
     )
 
     private static let misfireFrame = CodeFrame.Sheet(
@@ -156,9 +164,30 @@ enum GarageShot {
         )
     )
 
+    private static let beltGuide = RepairGuide(
+        id: "n52-drive-belt",
+        title: "Drive belt, tensioner, and idler pulley",
+        signs: "The belt squeals or chirps, looks cracked, or a pulley feels rough when you spin it.",
+        difficulty: .easy,
+        time: "1 to 2 hours",
+        tools: ["T60 Torx bit and a breaker bar", "Torque wrench"],
+        parts: ["Drive belt", "Belt tensioner and a new bolt", "Idler pulley"],
+        steps: ["With the engine off and cool, take a photo of how the belt runs.", "Turn the tensioner to take the tension off, and slip the belt off.", "Fit the new tensioner and idler pulley, then route the new belt to match your photo."],
+        cautions: ["The tensioner bolt is single use. Fit a new one and torque it to the factory value."],
+        source: URL(string: "https://www.e90post.com/forums/showthread.php?p=11091236")!
+    )
+
+    private static let asks = CallAsk.Companion.shared
+
+    private static let dailyTake = OttosTake.steps([
+        OttosTake.Row(step: .fixFirst(codes: "P0301", first: "spark plugs", then: "ignition coil"), ask: asks.checkFirst(codes: ["P0301"], first: RepairKind.sparkplugs)),
+        OttosTake.Row(step: .unexplained(codes: "P1456", count: 1), ask: asks.findCause(codes: ["P1456"])),
+        OttosTake.Row(step: .service(oilDue), ask: asks.service(item: ServiceItem.oilchange)),
+    ])
+
     private static let cars = [
-        GarageShown.Car(id: "c1", name: "Daily driver", vin: "1HGCM82633A004352", selected: true, health: .trouble(scanned: scanned, engineLight: true, codes: 2), missing: [], about: accord, codes: troubleCodes, lastScan: troubleScan, history: [CodeSighting(code: "P0301", meaning: "Cylinder 1 Misfire Detected", lastSeen: scanned)], maintenance: dailyMaintenance, photo: nil, source: nil),
-        GarageShown.Car(id: "c2", name: "Weekend car", vin: nil, selected: false, health: .notScanned, missing: ["make", "model", "year"], about: AboutCar(lookup: .needsVin, odometer: nil), codes: nil, lastScan: nil, history: [], maintenance: .empty, photo: nil, source: nil),
+        GarageShown.Car(id: "c1", name: "Daily driver", vin: "1HGCM82633A004352", selected: true, health: .trouble(scanned: scanned, engineLight: true, codes: 2), missing: [], about: accord, codes: troubleCodes, lastScan: troubleScan, history: [CodeSighting(code: "P0301", meaning: "Cylinder 1 Misfire Detected", lastSeen: scanned)], maintenance: dailyMaintenance, guides: [beltGuide], take: dailyTake, photo: nil, source: nil),
+        GarageShown.Car(id: "c2", name: "Weekend car", vin: nil, selected: false, health: .notScanned, missing: ["make", "model", "year"], about: AboutCar(lookup: .needsVin, odometer: nil), codes: nil, lastScan: nil, history: [], maintenance: .empty, guides: [], take: .needsScan, photo: nil, source: nil),
     ]
 
     private static let clearCar = GarageShown.Car(
@@ -169,7 +198,7 @@ enum GarageShot {
         health: .clear(scanned: scanned),
         missing: ["odometer"],
         about: AboutCar(lookup: .needsVin, odometer: nil),
-        codes: CarCodes(rows: [], noCodes: true, failures: []),
+        codes: CarCodes(rows: [], noCodes: true, failures: [], bmw: nil),
         lastScan: LastScan(
             scanned: scanned,
             activeCodes: 0,
@@ -178,6 +207,35 @@ enum GarageShot {
         ),
         history: [],
         maintenance: .empty,
+        guides: [],
+        take: .allClear,
+        photo: nil,
+        source: nil
+    )
+
+    private static let bmwCar = GarageShown.Car(
+        id: "c4",
+        name: "F30",
+        vin: "WBA8E9G50GNT00001",
+        selected: true,
+        health: .trouble(scanned: scanned, engineLight: true, codes: 1),
+        missing: [],
+        about: AboutCar(lookup: .needsVin, odometer: nil),
+        codes: CarCodes(
+            rows: [CarCodes.Row(code: "P0011", kinds: [.stored], meaning: "\"A\" Camshaft Position - Timing Over-Advanced or System Performance (Bank 1)", frame: .noneForCode)],
+            noCodes: false,
+            failures: [],
+            bmw: .read([
+                BmwCodes.Row(code: "130108", failingNow: true, meaning: .listed(text: "intake VANOS did not reach the cam position the engine computer asked for", bulletin: "SI B12 14 12")),
+                BmwCodes.Row(code: "134E08", failingNow: false, meaning: .listed(text: "Valvetronic eccentric shaft position does not make sense", bulletin: "SI B11 06 16")),
+                BmwCodes.Row(code: "480A12", failingNow: false, meaning: .unlisted),
+            ])
+        ),
+        lastScan: nil,
+        history: [],
+        maintenance: .empty,
+        guides: [],
+        take: .steps([OttosTake.Row(step: .unexplained(codes: "P0011", count: 1), ask: asks.findCause(codes: ["P0011"]))]),
         photo: nil,
         source: nil
     )
@@ -214,11 +272,15 @@ struct GarageShotView: View {
         case let .adapter(shown):
             AdapterScreen(shown: shown, actions: actions, onForget: {}, onBack: {})
         case let .car(car):
-            CarScreen(car: car, scan: .idle, scanActions: actions, callLive: false, onRename: { _ in }, onMaintenance: {}, onPhoto: { _ in }, onRemovePhoto: {}, onCall: {}, onLiveData: {}, onSwitch: {}, onDriveHistory: {}, onOpenCode: { _ in }, onBack: {})
+            CarScreen(car: car, scan: .idle, scanActions: actions, callLive: false, onRename: { _ in }, onMaintenance: {}, onPhoto: { _ in }, onRemovePhoto: {}, onCall: {}, onAsk: { _ in }, onLiveData: {}, onSwitch: {}, onDriveHistory: {}, onGuides: {}, onOpenCode: { _ in }, onBack: {})
         case let .maintenance(car):
             MaintenanceScreen(car: car, distanceSymbol: "mi", wrongLogbookFields: { _ in [] }, onLog: { _ in }, odometerCheck: { _ in "Empty" }, onOdometer: { _ in }, onLogbook: {}, onIntervals: {}, onShare: {}, onBack: {})
         case let .intervals(car):
             ServiceIntervalsScreen(car: car, distanceSymbol: "mi", distances: 100...100_000, problems: { _ in [] }, onSave: { _ in }, onBack: {})
+        case let .guides(car):
+            RepairGuidesScreen(car: car, onOpen: { _ in }, onBack: {})
+        case let .guide(car, guide):
+            RepairGuideScreen(car: car, guide: guide, onBack: {})
         case let .logbook(car, adding):
             LogbookScreen(car: car, distanceSymbol: "mi", wrongLogbookFields: { _ in [] }, onLog: { _ in }, onOpen: { _ in }, onShare: {}, onBack: {}, startsAdding: adding)
         case let .logbookEntry(car, asking):

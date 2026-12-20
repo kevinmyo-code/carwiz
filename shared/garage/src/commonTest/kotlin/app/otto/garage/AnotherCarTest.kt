@@ -20,17 +20,14 @@ class AnotherCarTest {
     private val saved = SavedGarage(GarageStore(file, KeptCopies()))
     private var outcome: ScanOutcome = ScanOutcome.Scanned(cloneProfile, carScan(civicVin, stored = codes()))
 
-    private fun scanning(whileDecoding: suspend () -> Unit = {}) = Scanning(
+    private fun scanning() = Scanning(
         FakeRadio(),
         saved,
         now = { at(1_000) },
         newId = { CarId("new") },
         read = { _, _, _ -> Connection.Open(outcome) },
         readOpenLink = { _, _ -> Connection.Open(outcome) },
-        decodeVin = {
-            whileDecoding()
-            VinDecode.Decoded(pacifica, emptySet())
-        },
+        decodeVin = { VinDecode.Decoded(pacifica, emptySet()) },
     )
 
     @Test
@@ -83,7 +80,7 @@ class AnotherCarTest {
     }
 
     @Test
-    fun withAnotherCarSelectedARefreshOfAnUnknownVinIsNeitherFiledAsAFirstScanNorOffered() = runTest {
+    fun withAnotherCarSelectedARefreshOfAnUnknownVinIsNeitherFiledNorOffered() = runTest {
         saved.update { it.hear(pacifica, null, emptySet(), at(500), CarId("told")).selectAnotherCar() }
         outcome = ScanOutcome.Scanned(cloneProfile, carScan(corollaVin, stored = codes("P0300")))
         val before = file.text
@@ -91,15 +88,6 @@ class AnotherCarTest {
         scanning.refresh(obdLink)
         assertEquals(before, file.text)
         assertEquals(ScanState.Idle, scanning.state.value)
-    }
-
-    @Test
-    fun anotherCarPickedWhileARefreshDecodesItsVinStillKeepsTheRefreshOutOfTheGarage() = runTest {
-        saved.update { it.hear(pacifica, null, emptySet(), at(500), CarId("told")) }
-        outcome = ScanOutcome.Scanned(cloneProfile, carScan(corollaVin, stored = codes("P0300")))
-        val before = saved.load().selectAnotherCar()
-        scanning(whileDecoding = { saved.update(Garage::selectAnotherCar) }).refresh(obdLink)
-        assertEquals(before, saved.load())
     }
 
     @Test

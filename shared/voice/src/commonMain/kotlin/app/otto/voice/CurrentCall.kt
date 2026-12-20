@@ -38,17 +38,17 @@ class CurrentCall(
 
     fun alerted(raised: RaisedAlert): AlertInCall = live.value?.takeIf { onACall }?.alerted(raised) ?: AlertInCall.NotSpoken
 
-    fun start(mode: AudioMode, car: CallCar = CallCar.Garage) {
+    fun start(mode: AudioMode, car: CallCar = CallCar.Garage, ask: CallAsk? = null) {
         if (onACall) return
         forgetLeftoverShot()
         val call = newCall(mode, car)
         val started = now()
         val trainingAtStart = training()
         live.value = call
-        log.write("call started in $mode")
+        log.write("call started in $mode" + if (ask == null) "" else " with an ask")
         running = scope.launch {
             try {
-                call.run()
+                call.run(ask)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {

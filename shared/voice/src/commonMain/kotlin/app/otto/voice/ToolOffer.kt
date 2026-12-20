@@ -7,7 +7,7 @@ object ToolOffer {
     }
 
     private fun offered(tool: OttoTool, state: BriefState): Boolean = when (tool) {
-        OttoTool.ConnectAdapter -> state.adapter !is AdapterSeen.ConnectedNow || state.car is CarSnapshot.Guest
+        OttoTool.ConnectAdapter -> !state.adapter.readsThisCar || state.car is CarSnapshot.Guest || state.car is CarSnapshot.NotScanned
         OttoTool.FindObdPort -> state.adapter !is AdapterSeen.ConnectedNow
         OttoTool.UseGarageCar -> state.car is CarSnapshot.Guest
         OttoTool.EditService, OttoTool.DeleteService -> MaintenanceFacts.changeable(state.car)
@@ -25,6 +25,8 @@ object ToolOffer {
         OttoTool.UseAnotherCar,
         OttoTool.ClearCodes,
         OttoTool.CodePlaybook,
+        OttoTool.RepairGuide,
+        OttoTool.ReadDriveHistory,
         -> true
     }
 }

@@ -100,13 +100,14 @@ class AnswerSpeedGateTest {
     }
 
     @Test
-    fun aStableInterimStartsTheModelAtTheTurnEndSoNoTurnWaitsForTheFinalText() = runTest {
+    fun aStableInterimStartsTheModelAtThePauseMarkSoNoTurnWaitsForTheFinalText() = runTest {
         val call = ScriptedCall(this, onBudget, interims = listOf("any codes on my car"))
         call.coordinator.call()
+        val pauseMark = 188L
         val endOfTurn = 288L
-        val expected = (0 until TURNS).map { turn -> (endOfTurn + onBudget.firstTokenMs[turn] + onBudget.firstAudioMs[turn]).milliseconds }
+        val expected = (0 until TURNS).map { turn -> (pauseMark + onBudget.firstTokenMs[turn] + onBudget.firstAudioMs[turn]).milliseconds }
         assertEquals(expected, call.answerFirstWords())
-        assertEquals(onBudget.finalTextMs.map { it.milliseconds }, call.marks.all<TurnMark.SpeculationKept>().map { it.saved })
+        assertEquals(onBudget.finalTextMs.map { (it + endOfTurn - pauseMark).milliseconds }, call.marks.all<TurnMark.SpeculationKept>().map { it.saved })
         assertEquals(TURNS, call.model.asked.size)
     }
 

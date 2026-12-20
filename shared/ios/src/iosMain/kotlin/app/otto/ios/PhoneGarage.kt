@@ -7,6 +7,7 @@ import app.otto.cartools.GarageCarChoice
 import app.otto.cartools.GarageCarTools
 import app.otto.cartools.GarageDetailsBook
 import app.otto.cartools.GarageDiagnosisBook
+import app.otto.cartools.GarageDriveHistory
 import app.otto.cartools.GarageGuestReads
 import app.otto.cartools.GarageIntroBook
 import app.otto.cartools.GarageNameBook
@@ -94,6 +95,7 @@ class PhoneGarage internal constructor(
     private val callUp: Flow<Boolean>,
     private val units: Units,
     private val forgetCar: suspend (CarId) -> Boolean,
+    private val openIssues: Flow<Map<CarId, List<String>>>,
     decoder: VinDecoder,
     private val log: DebugLog,
 ) {
@@ -133,7 +135,7 @@ class PhoneGarage internal constructor(
     internal val carNames: Flow<Map<CarId, String>> = saved.garage.filterNotNull().map { garage -> garage.cars.associate { it.id to it.name } }
     internal val carTools: CarTools = GarageCarTools(
         { carSnapshot(saved.garage.value, Clock.System.now(), units) },
-        { adapterSeen(saved.garage.value, watch.state.value) },
+        { adapterSeen(saved.garage.value, watch.state.value, watch.scanning.lastRefresh.value) },
         watch.live,
         GarageDetailsBook(saved, Clock.System::now, ::newCarId),
         GarageMaintenanceBook(saved, Clock.System::now),
@@ -147,6 +149,7 @@ class PhoneGarage internal constructor(
         TimeZone::currentSystemDefault,
         ownCar = { saved.garage.value?.ownCar },
         clearing = watch.clearing,
+        history = GarageDriveHistory(drives, { saved.garage.value?.ownCar }, units, Clock.System::now, TimeZone::currentSystemDefault),
     )
 
     val distanceSymbol: String = units.distance.symbol
@@ -167,7 +170,7 @@ class PhoneGarage internal constructor(
     fun watch(onChange: (GaragePageView) -> Unit): CallWatch = CallWatch(
         scope.launch {
             val inputs = combine(saved.garage.filterNotNull(), watch.state, watch.held, watch.scanning.state, saved.problems, ::GarageInputs)
-            combine(inputs, callUp, notesNotCleared) { now, calling, notes -> garagePage(now, calling, notes, Clock.System.now(), units) }.collect { onChange(it) }
+            combine(inputs, callUp, notesNotCleared, openIssues) { now, calling, notes, issues -> garagePage(now, calling, notes, issues, Clock.System.now(), units) }.collect { onChange(it) }
         },
     )
 

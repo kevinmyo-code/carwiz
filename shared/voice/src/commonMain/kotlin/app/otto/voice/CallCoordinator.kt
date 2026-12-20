@@ -64,10 +64,10 @@ class CallCoordinator(
     private val intro = IntroCall(intro, answerer, timer)
     private val resays = ResayAfterHold(timer, answerer, RESAY_WITHIN) { answer, count, asker, speaking -> replyUntilPaused(answer, count, asker, heard = null, speaking) }
 
-    suspend fun call() {
+    suspend fun call(ask: CallAsk? = null) {
         var end = CallState.Ended
         try {
-            route()
+            route(ask)
         } catch (limit: DailyLimitReached) {
             sayGoodbye(guard?.goodbye(limit) ?: Goodbye.DailyLimit)
         } catch (hangUp: OttoHangsUp) {
@@ -117,9 +117,9 @@ class CallCoordinator(
         holds.send(TurnEvent.Resumed)
     }
 
-    private suspend fun route() = coroutineScope {
+    private suspend fun route(ask: CallAsk?) = coroutineScope {
         timer.callStarted()
-        reply = opening()
+        if (ask == null) reply = opening() else type(ask.words)
         recovery.warmUp(this)
         val feed = SpeechToTextFeed(speechToText, timer)
         val heard = turns.events(microphone.windows().onEach(feed::heard).onEach { guard?.let { guarded(it) } }) { speechOut.playing }
@@ -151,6 +151,7 @@ class CallCoordinator(
                 }
                 TurnEvent.UserPaused -> {
                     userPaused = true
+                    feed.userPaused()
                     guessWhilePaused()
                 }
                 TurnEvent.UserKeptTalking -> stopGuessing(SpeculationLoss.KeptTalking)

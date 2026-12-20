@@ -80,8 +80,17 @@ class OttoBriefTest {
     }
 
     @Test
-    fun aCarWithNoScanSaysSo() {
-        assertTrue("- Car: GTI. It has not been scanned yet." in OttoBrief.facts(gtiNotSetUp, AdapterSeen.Before, issuesNotLookedUp, nothingRemembered, Units.UsCustomary, TimeZone.UTC))
+    fun anAdapterPluggedIntoAnotherCarSaysSoAndItsReadingsAreNotThisCarsLiveCodes() {
+        val facts = OttoBrief.facts(gtiWithACatalystCode, AdapterSeen.ConnectedNow("OBDLink CX", AdapterReads.AnotherCar), issuesNotLookedUp, nothingRemembered, Units.UsCustomary, TimeZone.UTC)
+        assertTrue("But it is plugged into another car: the VIN it read matches no car in the garage" in facts, facts)
+        assertTrue("these codes come from the last scan, not from the car now" in facts, facts)
+    }
+
+    @Test
+    fun aCarWithNoScanNeverSoundsCleanEvenWithTheAdapterConnected() {
+        val facts = OttoBrief.facts(gtiNotSetUp, obdLinkConnected, issuesNotLookedUp, nothingRemembered, Units.UsCustomary, TimeZone.UTC)
+        assertTrue("- Car: GTI. It has not been scanned yet, so you do not know its trouble codes. Never say it has no codes or scanned clean." in facts, facts)
+        assertFalse("Trouble codes" in facts, facts)
     }
 
     @Test
@@ -306,8 +315,9 @@ class OttoBriefTest {
     @Test
     fun ottoNeverClaimsToRememberAPastCallBeyondHisNotes() {
         assertTrue("You cannot see past calls. All you know of them is in the car facts: the scan history, the maintenance log, and the notes from earlier calls when the car facts list any." in instructions, instructions)
-        assertTrue("Never say you remember, recall, or know about a past call or conversation beyond what those notes say, even when the user says you talked before" in instructions, instructions)
-        assertTrue("say plainly that you can't see that call, and ask for what you need, such as which car and what is going on." in instructions, instructions)
+        assertTrue("Never say you remember, recall, or know about a past call or conversation beyond what those notes say." in instructions, instructions)
+        assertTrue("When the user asks about a past call and the notes cover it, answer from the notes in words like \"my notes say\"." in instructions, instructions)
+        assertTrue("When they do not, say plainly that you can't see that call, and ask for what you need, such as which car and what is going on." in instructions, instructions)
     }
 
     @Test
@@ -331,7 +341,7 @@ class OttoBriefTest {
         )
         assertTrue(
             "When the user reports a check engine light and has not said whether it is steady or flashing, your reply is one " +
-                "question that asks which it is, with no advice until they answer. Never give only the steady advice." in instructions,
+                "question that asks which it is, in [tone:concerned], with no advice until they answer. Never give only the steady advice." in instructions,
             instructions,
         )
         assertTrue(
@@ -357,7 +367,7 @@ class OttoBriefTest {
     fun ottoCitesRecordsOnlyForTheUsersCar() {
         assertTrue(
             "The recalls and owner reports in the car facts are for the user's car only. When the user asks about any other " +
-                "vehicle, answer from general knowledge as you would any car question: cite no records or agency data" in instructions,
+                "vehicle, even in a buying question that names none, open with the answer from general knowledge" in instructions,
             instructions,
         )
     }
@@ -438,6 +448,7 @@ class OttoBriefTest {
         val briefs = listOf(
             BriefState(CarSnapshot.NoCar, AdapterSeen.Never, Units.UsCustomary),
             BriefState(gtiWithACatalystCode, obdLinkConnected, Units.UsCustomary),
+            BriefState(gtiWithACatalystCode, AdapterSeen.Before, Units.UsCustomary),
             BriefState(gtiLogged(oilInSeptember), obdLinkConnected, Units.UsCustomary),
             BriefState(gtiWithAnOpenDiagnosis, obdLinkConnected, Units.UsCustomary),
             BriefState(CarSnapshot.Guest(GuestCar(CarDetails.None, GuestReason.Friend)), AdapterSeen.Before, Units.UsCustomary),
@@ -463,8 +474,8 @@ class OttoBriefTest {
     @Test
     fun theInstructionsNameEachProposedAdapterWithItsPriceAndWhereToBuyIt() {
         assertTrue(
-            "name only these: the OBDLink CX, about 80 US dollars from obdlink.com; " +
-                "and the Veepeak OBDCheck BLE Plus, about 40 US dollars from veepeak.com." in instructions,
+            "name only these: the OBDLink CX, about 80 US dollars on Amazon; " +
+                "and the Veepeak OBDCheck BLE Plus, about 40 US dollars on Amazon." in instructions,
             instructions,
         )
         assertTrue("Vgate" !in instructions)
@@ -490,8 +501,8 @@ class OttoBriefTest {
         )
         assertTrue(
             "\"Two that work with me on Android and iPhone are the OBDLink CX, about 80 dollars, and the Veepeak OBDCheck BLE " +
-                "Plus, about 40, from the makers' sites. Cheap ELM327 clones work too, but they're slower and can miss data, so I " +
-                "don't recommend them.\"" in instructions,
+                "Plus, about 40, both on Amazon. I've put them on your screen. Cheap ELM327 clones work too, but they're slower " +
+                "and can miss data, so I don't recommend them.\"" in instructions,
             instructions,
         )
         assertFalse("tested" in instructions, instructions)
@@ -508,8 +519,15 @@ class OttoBriefTest {
     @Test
     fun theInstructionsKeepTheAdapterAdviceFromSoundingLikeAnAdvert() {
         assertTrue("work with me on Android and iPhone" in instructions, instructions)
-        assertTrue("do not praise a brand, compare features unless asked, or push a purchase, and never offer a link or a deal" in instructions)
-        assertTrue("if the user is outside the US, give no number" in instructions)
+        assertTrue("do not praise a brand, compare features unless asked, or push a purchase, and never read a link aloud or offer a deal" in instructions)
+        assertTrue("if the user is outside the US, give no number, and say the listing is on their screen" in instructions)
+    }
+
+    @Test
+    fun theInstructionsSayEachNamedAdapterShowsAsACardWithItsAmazonListing() {
+        assertTrue("Each adapter you name shows on the user's screen as a card with its Amazon listing" in instructions, instructions)
+        assertFalse("https://" in instructions, instructions)
+        assertFalse("maker's site" in instructions, instructions)
     }
 
     @Test
@@ -522,8 +540,7 @@ class OttoBriefTest {
     fun theInstructionsWalkThroughPluggingInAndConfirmTheFirstRead() {
         assertTrue("turn the ignition on with the engine off, then call connect_adapter" in instructions)
         assertTrue("If the phone asks to pair, tell them to tap Pair" in instructions)
-        assertTrue("Tell them what the first read found" in instructions)
-        assertTrue("never say it is connected unless connect_adapter says the first read worked" in instructions)
+        assertTrue("When connect_adapter says the first read worked, say it is connected and what the read found. Never say it is connected otherwise." in instructions)
     }
 
     @Test
@@ -555,7 +572,7 @@ class OttoBriefTest {
         listOf(
             "call look_up_known_issues. Its answer marks each finding with its kind. Let the kind set how sure you sound",
             "GeneralKnowledge is what you know in general, with no record behind it.",
-            "\"I don't have a record on this for your car, but in general\"",
+            "\"I can't say for your car in particular, but in general\"",
             "never say the car has no recalls.",
         ).forEach { assertTrue(it in instructions, it) }
         assertFalse("A Recall is a safety recall" in instructions, instructions)

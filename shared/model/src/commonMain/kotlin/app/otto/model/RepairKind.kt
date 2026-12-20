@@ -8,6 +8,7 @@ enum class RepairKind(val wire: String, val said: String) {
     IntakeAirTempSensor("intake_air_temp_sensor", "intake air temperature sensor"),
     FuelPressure("fuel_pressure", "fuel pressure"),
     FuelInjector("fuel_injector", "fuel injector"),
+    FuelPumpRelay("fuel_pump_relay", "fuel pump relay"),
     ExhaustLeak("exhaust_leak", "exhaust leak"),
     FrontOxygenSensor("front_oxygen_sensor", "front oxygen sensor"),
     RearOxygenSensor("rear_oxygen_sensor", "rear oxygen sensor"),

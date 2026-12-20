@@ -24,6 +24,7 @@ SAME_TITLE_RATIO = 0.85
 TITLE_JOIN = "; or "
 MAKER_RANGES = ("P1", "P30", "P31", "P32", "P33", "B1", "B2", "C1", "C2", "U1", "U2")
 NOT_A_MAKE = {"other", "p", "b", "c", "u"}
+COPIED_FROM = {"chrysler": "Gm", "pontiac": "Chrysler"}
 FAMILIES = {
 	"Ford": ["ford", "lincoln", "mercury"],
 	"Chrysler": ["chrysler", "dodge", "jeep", "plymouth"],
@@ -81,10 +82,21 @@ def add_title(titles, title):
 	titles.append(title)
 
 
-def family_titles(source, stems, skipped):
+def copied_rows(source, stem, skipped):
+	family = COPIED_FROM.get(stem)
+	if family is None:
+		return set()
+	return {row for other in FAMILIES[family] if other not in COPIED_FROM for row in read_titles(source / f"{other}_codes.txt", skipped)}
+
+
+def family_titles(source, stems, skipped, dropped):
 	titles = {}
 	for stem in stems:
+		copied = copied_rows(source, stem, [])
 		for code, title in read_titles(source / f"{stem}_codes.txt", skipped):
+			if (code, title) in copied:
+				dropped[stem] += 1
+				continue
 			add_title(titles.setdefault(code, []), title)
 	return titles
 
@@ -95,9 +107,9 @@ def main():
 	clone = Path(sys.argv[1])
 	source = clone / "data/source-data"
 	check_every_file_is_placed(source)
-	skipped, rows, counts, joined = [], [], Counter(), 0
+	skipped, rows, counts, dropped, joined = [], [], Counter(), Counter(), 0
 	for family, stems in FAMILIES.items():
-		for code, titles in family_titles(source, stems, skipped).items():
+		for code, titles in family_titles(source, stems, skipped, dropped).items():
 			rows.append((family, code, TITLE_JOIN.join(titles)))
 			counts[family] += 1
 			joined += len(titles) > 1
@@ -108,6 +120,8 @@ def main():
 	for family, count in sorted(counts.items()):
 		print(f"{family}: {count}")
 	print(f"{len(rows)} codes, {joined} with more than one title")
+	for stem, count in sorted(dropped.items()):
+		print(f"dropped {count} rows of {stem}_codes.txt copied from the {COPIED_FROM[stem]} files")
 	for line in skipped:
 		print(f"skipped, not a code row: {line}")
 

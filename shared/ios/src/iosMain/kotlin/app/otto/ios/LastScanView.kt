@@ -2,7 +2,7 @@ package app.otto.ios
 
 import app.otto.garage.MonitorCount
 import app.otto.garage.SavedCar
-import app.otto.garage.activeCodes
+import app.otto.garage.activeCodeCount
 import app.otto.garage.monitorCount
 import app.otto.obd.CarScan
 import app.otto.obd.MonitorState
@@ -19,7 +19,7 @@ class MonitorsView internal constructor(private val count: MonitorCount, val row
 class MonitorRowView internal constructor(val monitor: String, val ready: Boolean)
 
 internal fun lastScanView(car: SavedCar): LastScanView? = car.scans.lastOrNull()?.let { scan ->
-    LastScanView(epochSeconds(scan.at), scan.reads.activeCodes().size, codesRead(scan.reads), (scan.reads.readiness as? Reading.Read)?.value?.let(::monitorsView))
+    LastScanView(epochSeconds(scan.at), scan.reads.activeCodeCount(), codesRead(scan.reads), (scan.reads.readiness as? Reading.Read)?.value?.let(::monitorsView))
 }
 
 private fun codesRead(reads: CarScan): Boolean = listOf(reads.stored, reads.pending).all { it is Reading.Read }

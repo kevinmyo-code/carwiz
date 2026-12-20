@@ -93,6 +93,48 @@ class CartesiaSpeechToTextTest {
     }
 
     @Test
+    fun aFlushAtAPauseFinalizesTheWordsSoFarWithoutEndingTheTurn() = runTest {
+        val stt = speechToText()
+        stt.send(window(1))
+        runCurrent()
+        val socket = sockets.opened.single()
+        socket.listener.opened()
+        val shown = async(start = CoroutineStart.UNDISPATCHED) { stt.heardSoFar.first { it == "Any codes" } }
+
+        stt.flushHeard()
+        assertEquals(InkWire.FINALIZE, socket.texts.single())
+        socket.listener.heard(transcript("Any codes", final = true))
+        socket.listener.heard("""{"type":"flush_done","request_id":"r"}""")
+        assertEquals("Any codes", shown.await())
+
+        val words = async { stt.finishTurn {} }
+        runCurrent()
+        assertEquals(2, socket.texts.size)
+        socket.listener.heard(transcript(" on my car?", final = true))
+        socket.listener.heard("""{"type":"flush_done","request_id":"r"}""")
+        assertEquals("Any codes on my car?", words.await())
+    }
+
+    @Test
+    fun aPauseFlushAnsweredAfterTheTurnEndsDoesNotCutTheFinalWordsShort() = runTest {
+        val stt = speechToText()
+        stt.send(window(1))
+        runCurrent()
+        val socket = sockets.opened.single()
+        socket.listener.opened()
+
+        stt.flushHeard()
+        val words = async { stt.finishTurn {} }
+        runCurrent()
+        socket.listener.heard(transcript("Any codes", final = true))
+        socket.listener.heard("""{"type":"flush_done","request_id":"r"}""")
+        assertTrue(words.isActive)
+        socket.listener.heard(transcript("?", final = true))
+        socket.listener.heard("""{"type":"flush_done","request_id":"r"}""")
+        assertEquals("Any codes?", words.await())
+    }
+
+    @Test
     fun theWordsAfterFinalizeArePassedOnBeforeFlushDone() = runTest {
         val stt = speechToText()
         stt.send(window(1))

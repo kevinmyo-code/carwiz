@@ -150,6 +150,21 @@ class CurrentCallTest {
     }
 
     @Test
+    fun aCallStartedWithAnAskSkipsTheGreetingAndAnswersTheAskFirst() = runTest {
+        val calls = calls(replies = listOf(listOf(ModelEvent.Text("Let's start with the rear oxygen sensor."))))
+        calls.start(AudioMode.Speaker, ask = CallAsk.findCause(listOf("P0420")))
+        delay(10_000)
+        val lines = checkNotNull(calls.call.value).transcript.value
+        assertEquals(
+            listOf(Who.User to "Help me find the cause of P0420.", Who.Otto to "Let's start with the rear oxygen sensor."),
+            lines.map { it.who to it.text },
+        )
+        calls.end()
+        delay(1)
+        assertEquals("Help me find the cause of P0420.", kept.single().gist)
+    }
+
+    @Test
     fun aCallWithNoCarIsKeptWithNoCar() = runTest {
         val calls = calls(car = CarSnapshot.NoCar)
         calls.start(AudioMode.ChatOnly)

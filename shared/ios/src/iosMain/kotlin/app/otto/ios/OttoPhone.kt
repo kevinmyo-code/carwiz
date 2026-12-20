@@ -20,6 +20,7 @@ import app.otto.obd.DebugLog
 import app.otto.voice.AccountStop
 import app.otto.voice.AlertCap
 import app.otto.voice.AudioMode
+import app.otto.voice.CallAsk
 import app.otto.voice.CallAudio
 import app.otto.voice.CallCar
 import app.otto.voice.CallHistory
@@ -52,6 +53,7 @@ import app.otto.voice.demo.NoCallMemory
 import app.otto.voice.demo.NoConsultant
 import app.otto.voice.demo.NoFeedbackBox
 import app.otto.voice.demo.SilentTextToSpeech
+import app.otto.voice.openIssues
 import app.otto.voice.turn.SileroVoiceActivity
 import app.otto.voice.turn.SmartTurnEnd
 import app.otto.voice.turn.TurnModels
@@ -112,7 +114,9 @@ class OttoPhone(backendUrl: String, tokens: TokenStore, onnx: OnnxModels) {
 
     private val garageLog = DebugLog { topic, message -> println("${topic.tag} $message") }
 
-    val garage = PhoneGarage(screen, current.calling, units, memory::forgetCar, FoundationVinDecoder(http), garageLog)
+    private val openIssues = combine(memory.shelf, remembering.on) { shelf, on -> if (on) shelf.openIssues() else emptyMap() }
+
+    val garage = PhoneGarage(screen, current.calling, units, memory::forgetCar, openIssues, FoundationVinDecoder(http), garageLog)
 
     private val outcomes = OutcomeUploader(
         garage.saved,
@@ -148,6 +152,8 @@ class OttoPhone(backendUrl: String, tokens: TokenStore, onnx: OnnxModels) {
     )
 
     fun start(mode: AudioMode) = startOn(mode, garage.callCar())
+
+    fun startAsking(mode: AudioMode, ask: CallAsk) = startOn(mode, garage.callCar(), ask)
 
     fun checkOnly(mode: AudioMode) = garage.notMine { car -> startOn(mode, car) }
 
@@ -202,12 +208,12 @@ class OttoPhone(backendUrl: String, tokens: TokenStore, onnx: OnnxModels) {
 
     fun frameTrend(car: GarageCarView, code: String, onLoaded: (FrameTrendView) -> Unit): CallWatch = garage.frameTrend(car, code, screen, onLoaded)
 
-    private fun startOn(mode: AudioMode, car: CallCar) {
+    private fun startOn(mode: AudioMode, car: CallCar, ask: CallAsk? = null) {
         if (current.onACall) return
         callBluetooth.newCall()
         screen.launch {
             install?.let { registered(it) }
-            current.start(mode, car)
+            current.start(mode, car, ask)
         }
     }
 

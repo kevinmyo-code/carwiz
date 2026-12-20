@@ -1,5 +1,6 @@
 package app.otto.voice
 
+import app.otto.model.CarDetails
 import app.otto.model.CarId
 import app.otto.model.ServiceInterval
 import app.otto.model.ServiceItem
@@ -57,6 +58,8 @@ class CallCarTools(
         CallCar.Garage -> garage.cardOwner()
         is CallCar.Guest -> CardOwner.Guest(guestNumber)
     }
+
+    override fun leakMap(car: CarDetails): LeakMap? = garage.leakMap(car)
 
     override fun adapter(): AdapterSeen = garage.adapter()
 
@@ -145,6 +148,8 @@ class CallCarTools(
         CarTask.ReadFreezeFrame -> guest.scan?.let { FreezeFrameReport.answer(it.frame) } ?: ToolAnswer.Told(NOT_READ)
         CarTask.SummarizeLiveData, CarTask.ReadMonitorTests, CarTask.CodePlaybook -> if (guest.scan == null) ToolAnswer.Told(NOT_READ) else garage.run(call, issues)
         CarTask.FindObdPort -> ToolAnswer.Told(NO_PORT_TABLE)
+        CarTask.RepairGuide -> ToolAnswer.Told(NO_GUIDES_FOR_GUEST)
+        CarTask.ReadDriveHistory -> ToolAnswer.Told(NO_HISTORY_FOR_GUEST)
     }
 
     private suspend fun read(guest: GuestCar): String = when (val read = guestReads.read(guest.reason.checklist)) {
@@ -193,5 +198,10 @@ class CallCarTools(
         const val NO_PORT_TABLE =
             "Not available: the port table looks up only the user's own car for now. Say the port is usually under the dashboard " +
                 "on the driver's side, and help the user find it there."
+
+        const val NO_HISTORY_FOR_GUEST =
+            "No drive history: this call is about a guest car, and the app records drives only of the user's own cars. Help from the codes and what the user describes."
+
+        const val NO_GUIDES_FOR_GUEST = "Not available: the repair guides look up only the user's own car for now. ${RepairGuideReport.GENERAL_ONLY}"
     }
 }

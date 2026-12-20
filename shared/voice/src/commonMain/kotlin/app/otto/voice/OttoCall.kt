@@ -91,7 +91,7 @@ class OttoCall(
     val voiceMode: StateFlow<AudioMode> = modes.voiceMode
     val deck: StateFlow<CardDeck> = cards.deck
 
-    suspend fun run() {
+    suspend fun run(ask: CallAsk? = null) {
         val looking = SupervisorJob(currentCoroutineContext()[Job])
         try {
             CoroutineScope(currentCoroutineContext() + looking).launch(start = CoroutineStart.UNDISPATCHED) { audio.bluetoothRefusals.collect { modes.bluetoothRefused() } }
@@ -102,7 +102,7 @@ class OttoCall(
             issues.want(carTools.car())
             CoroutineScope(currentCoroutineContext() + looking).launch { issues.keepLooking() }
             CoroutineScope(currentCoroutineContext() + looking).launch { cards.keepFresh(carTools::live, carTools::cardOwner) }
-            coordinator.call()
+            coordinator.call(ask)
         } finally {
             looking.cancel()
             cards.ended()

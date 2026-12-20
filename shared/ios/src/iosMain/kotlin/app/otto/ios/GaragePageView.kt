@@ -42,6 +42,8 @@ class GarageCarView internal constructor(
     val lastScan: LastScanView?,
     val history: List<CodeSightingView>,
     val maintenance: MaintenanceView,
+    val guides: List<RepairGuideView>,
+    val take: TakeView,
 ) {
     val key: String get() = id.value
 }
@@ -109,8 +111,8 @@ class DetailsNotReadView internal constructor(val carName: String, val savedText
 
 internal class GarageInputs(val garage: Garage, val link: LinkState, val held: NearbyAdapter?, val scan: ScanState, val problems: List<GarageProblem>)
 
-internal fun garagePage(inputs: GarageInputs, callLive: Boolean, notesNotCleared: Long?, now: Instant, units: Units): GaragePageView {
-    val cars = inputs.garage.cars.map { carView(it, inputs.garage.selected == SelectedCar.Own(it.id), now, units) }
+internal fun garagePage(inputs: GarageInputs, callLive: Boolean, notesNotCleared: Long?, openIssues: Map<CarId, List<String>>, now: Instant, units: Units): GaragePageView {
+    val cars = inputs.garage.cars.map { carView(it, inputs.garage.selected == SelectedCar.Own(it.id), openIssues[it.id].orEmpty(), now, units) }
     return GaragePageView(
         cars = cars,
         home = homeCar(inputs.garage, cars),
@@ -126,8 +128,8 @@ internal fun garagePage(inputs: GarageInputs, callLive: Boolean, notesNotCleared
     )
 }
 
-private fun carView(car: SavedCar, selected: Boolean, now: Instant, units: Units): GarageCarView =
-    GarageCarView(car.id, car.name, car.vin?.value, selected, healthView(car.health()), car.criticalGaps(now).map(::gapKey), aboutCar(car, units, now), codesView(car, units), lastScanView(car), historyView(car), maintenanceView(car, units, now))
+private fun carView(car: SavedCar, selected: Boolean, openIssues: List<String>, now: Instant, units: Units): GarageCarView =
+    GarageCarView(car.id, car.name, car.vin?.value, selected, healthView(car.health()), car.criticalGaps(now).map(::gapKey), aboutCar(car, units, now), codesView(car, units), lastScanView(car), historyView(car), maintenanceView(car, units, now), repairGuides(car), takeView(car, openIssues, units, now))
 
 private fun homeCar(garage: Garage, cars: List<GarageCarView>): HomeCarView = when (val picked = garage.selected) {
     is SelectedCar.AnotherCar -> HomeAnotherCarView

@@ -47,7 +47,7 @@ fun CodesSection(reads: CarScan?, make: String?, onOpen: (DtcCode) -> Unit, modi
 @Composable
 private fun CodeRow(active: ActiveCode, make: String?, onOpen: () -> Unit) {
     val open = Modifier.clickable(role = Role.Button, onClickLabel = stringResource(R.string.open_freeze_frame), onClick = onOpen)
-    CodeLines(active.code, make, OttoTheme.colors.ink, open) {
+    CodeLines(active.code.value, codeMeaning(active.code, make), OttoTheme.colors.ink, open) {
         Row(horizontalArrangement = Arrangement.spacedBy(OttoSpace.tight)) {
             active.kinds.sortedBy { it.ordinal }.forEach { kind -> Chip(stringResource(kindTag(kind)), chipTone(kind)) }
         }
@@ -55,14 +55,14 @@ private fun CodeRow(active: ActiveCode, make: String?, onOpen: () -> Unit) {
 }
 
 @Composable
-private fun CodeLines(code: DtcCode, make: String?, meaningColor: Color, modifier: Modifier = Modifier, end: @Composable () -> Unit) {
+fun CodeLines(code: String, meaning: String, meaningColor: Color, modifier: Modifier = Modifier, end: @Composable () -> Unit) {
     BlockRow(modifier) {
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(OttoSpace.tight)) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                Text(code.value, style = OttoTheme.type.code, color = OttoTheme.colors.ink)
+                Text(code, style = OttoTheme.type.code, color = OttoTheme.colors.ink)
                 end()
             }
-            Text(codeMeaning(code, make), style = OttoTheme.type.body, color = meaningColor)
+            Text(meaning, style = OttoTheme.type.body, color = meaningColor)
         }
     }
 }
@@ -78,7 +78,7 @@ fun HistorySection(car: SavedCar, modifier: Modifier = Modifier) {
     if (history.isEmpty()) return
     ListBlock(modifier, head = stringResource(R.string.history)) {
         Ruled(history) { sighting ->
-            CodeLines(sighting.code, car.details.make, OttoTheme.colors.muted) {
+            CodeLines(sighting.code.value, codeMeaning(sighting.code, car.details.make), OttoTheme.colors.muted) {
                 Text(dayText(sighting.lastSeen), style = OttoTheme.type.small, color = OttoTheme.colors.muted)
             }
         }

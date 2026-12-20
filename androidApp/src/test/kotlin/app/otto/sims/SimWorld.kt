@@ -4,6 +4,7 @@ import app.otto.cartools.BluetoothRequest
 import app.otto.cartools.GarageAdapterSetup
 import app.otto.cartools.GarageCarChoice
 import app.otto.cartools.GarageCarTools
+import app.otto.cartools.GarageDriveHistory
 import app.otto.cartools.GarageDetailsBook
 import app.otto.cartools.GarageGuestReads
 import app.otto.cartools.GarageMaintenanceBook
@@ -71,6 +72,7 @@ class SimWorld(private val scenario: SimScenario) {
     private val clock = SimClock()
     private val gauges = SimGauges(scenario.car.live)
     private val scope = CoroutineScope(SupervisorJob() + clock)
+    private val drives = DriveBook(DriveFolder(createTempDirectory("sim-drives").toFile()))
     private val watch = CarWatch(
         scope,
         SimRadio(scenario.car, gauges, pluggedIn = scenario.adapter != SimAdapter.Unplugged),
@@ -83,12 +85,12 @@ class SimWorld(private val scenario: SimScenario) {
         clock.time,
         { CarId("sim-new-car") },
         { VinDecode.UnknownVin },
-        DriveBook(DriveFolder(createTempDirectory("sim-drives").toFile())),
+        drives,
     )
     private val setup = GarageAdapterSetup(BluetoothRequest(), { saved.garage.value }, watch.guided::connect)
     private val carTools = GarageCarTools(
         { carSnapshot(saved.garage.value, Clock.System.now(), UNITS) },
-        { adapterSeen(saved.garage.value, watch.state.value) },
+        { adapterSeen(saved.garage.value, watch.state.value, watch.scanning.lastRefresh.value) },
         watch.live,
         GarageDetailsBook(saved, Clock.System::now) { CarId("sim-new-car") },
         GarageMaintenanceBook(saved, Clock.System::now),
@@ -102,6 +104,7 @@ class SimWorld(private val scenario: SimScenario) {
         { ZONE },
         ownCar = { saved.garage.value?.ownCar },
         clearing = watch.clearing,
+        history = GarageDriveHistory(drives, { saved.garage.value?.ownCar }, UNITS, Clock.System::now) { ZONE },
     )
 
     suspend fun call(model: LanguageModel): SimRecord = try {

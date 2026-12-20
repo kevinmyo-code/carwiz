@@ -3,6 +3,8 @@ package app.otto.cartools
 import app.otto.garage.CallLive
 import app.otto.garage.CallRead
 import app.otto.garage.ClearsCodes
+import app.otto.garage.guide.checkedRepairGuides
+import app.otto.model.CarDetails
 import app.otto.model.CarId
 import app.otto.model.ServiceInterval
 import app.otto.model.ServiceItem
@@ -17,8 +19,10 @@ import app.otto.voice.CarSnapshot
 import app.otto.voice.CarTools
 import app.otto.voice.ClearStart
 import app.otto.voice.ClearOutcome
+import app.otto.voice.DriveHistoryBook
 import app.otto.voice.CardOwner
 import app.otto.voice.KnownIssues
+import app.otto.voice.LeakMap
 import app.otto.voice.LiveWindow
 import app.otto.voice.LogChange
 import app.otto.voice.Logged
@@ -58,6 +62,7 @@ class GarageCarTools(
     private val zone: () -> TimeZone,
     private val ownCar: () -> CarId?,
     private val clearing: ClearsCodes,
+    private val history: DriveHistoryBook,
 ) : CarTools, CarReadings {
     override fun car(): CarSnapshot = snapshot()
 
@@ -67,10 +72,14 @@ class GarageCarTools(
 
     override fun units(): Units = units
 
+    override fun leakMap(car: CarDetails): LeakMap = GarageLeakMaps.of(car)
+
     private val playbooks = GarageCodePlaybooks({ snapshot().details }, { live.value }, tests, units)
 
+    private val guides = GarageRepairGuideBook(checkedRepairGuides)
+
     override suspend fun run(call: ModelEvent.ToolCall, issues: KnownIssues): ToolAnswer =
-        OttoTool.answer(call, ToolPorts(this, book, maintenance, setup, locations, issues, playbooks, snapshot), units, now(), zone())
+        OttoTool.answer(call, ToolPorts(this, book, maintenance, setup, locations, issues, playbooks, guides, history, snapshot), units, now(), zone())
 
     override fun live(): LiveWindow = liveWindow(live.value, time.markNow(), units)
 

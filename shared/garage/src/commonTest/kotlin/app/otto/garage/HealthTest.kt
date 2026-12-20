@@ -1,6 +1,10 @@
 package app.otto.garage
 
 import app.otto.model.CarId
+import app.otto.obd.BmwCode
+import app.otto.obd.BmwFault
+import app.otto.obd.BmwFaultService
+import app.otto.obd.BmwFaults
 import app.otto.obd.CodeKind
 import app.otto.obd.DtcCode
 import app.otto.obd.Monitor
@@ -27,6 +31,19 @@ class HealthTest {
     fun codesOrTheEngineLightAreTrouble() {
         val reads = carScan(stored = codes("P0420"), pending = codes("P0171", "P0420"), readiness = readiness(engineLight = true))
         assertEquals(Health.Trouble(at(10), engineLightOn = true, activeCodes = 2), car(scan(10, reads)).health())
+    }
+
+    @Test
+    fun bmwEngineCodesAreTroubleAndCountWithTheGenericCodes() {
+        val bmw = BmwFaults.Read(BmwFaultService.Uds, listOf(BmwFault(checkNotNull(BmwCode.parse("130108")), status = 0x08)))
+        val reads = carScan(stored = codes("P0011")).copy(bmwEngine = Reading.Read(bmw))
+        assertEquals(Health.Trouble(at(10), engineLightOn = false, activeCodes = 2), car(scan(10, reads)).health())
+        assertEquals(Health.Trouble(at(10), engineLightOn = false, activeCodes = 1), car(scan(10, carScan().copy(bmwEngine = Reading.Read(bmw)))).health())
+    }
+
+    @Test
+    fun aFailedBmwEngineReadLeavesACleanScanClear() {
+        assertEquals(Health.Clear(at(10)), car(scan(10, carScan().copy(bmwEngine = Reading.Read(BmwFaults.DmeSilent)))).health())
     }
 
     @Test
