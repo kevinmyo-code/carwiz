@@ -38,7 +38,6 @@ import app.otto.garage.SavedHold
 import app.otto.garage.checkedPorts
 import app.otto.garage.VinDecoding
 import app.otto.obd.LogTopic
-import app.otto.gemini.GeminiRoute
 import app.otto.log.AndroidDebugLog
 import app.otto.log.RollingLogFile
 import app.otto.log.sharedDebugLog
@@ -65,7 +64,7 @@ import app.otto.voice.MemoryBook
 import app.otto.voice.AlertInCall
 import app.otto.voice.AlertUnsaid
 import app.otto.voice.CarTools
-import app.otto.voice.ClipSets
+import app.otto.voice.CallClips
 import app.otto.voice.CurrentCall
 import app.otto.voice.DriveAlertNotice
 import app.otto.voice.SetupRetry
@@ -112,11 +111,11 @@ open class OttoApplication : Application(), BackgroundHost {
 
     val debugLog: AndroidDebugLog by lazy { AndroidDebugLog(RollingLogFile(File(filesDir, "logs"))) }
 
-    protected open val geminiRoute: GeminiRoute? get() = GeminiRoute.of(BuildConfig.OTTO_BACKEND_URL, BuildConfig.GEMINI_API_KEY)
+    protected open val backendUrl: String? get() = BuildConfig.OTTO_BACKEND_URL.ifBlank { null }
 
-    val vendorWiring: VendorWiring by lazy { VendorWiring(geminiRoute) }
+    val vendorWiring: VendorWiring by lazy { VendorWiring(backendUrl) }
 
-    private val clipSets: ClipSets by lazy { ClipSets({ vendorWiring.fixedClips(this, it, voiceLog(debugLog)) }, Random.Default) }
+    private val callClips: CallClips by lazy { CallClips.of(vendorWiring.fixedClips(this, voiceLog(debugLog)), Random.Default) }
 
     private val turnModels: TurnModels by lazy { TurnModels(OrtTurnModels(::turnModelBytes), scope) }
 
@@ -171,9 +170,9 @@ open class OttoApplication : Application(), BackgroundHost {
 
     protected open val memoryWork: CoroutineDispatcher get() = Dispatchers.IO
 
-    protected open val reachesGemini: Boolean get() = geminiRoute != null
+    protected open val reachesBackend: Boolean get() = backendUrl != null
 
-    val callMemory: CallMemory by lazy { if (reachesGemini) storedCallMemory() else NoCallMemory }
+    val callMemory: CallMemory by lazy { if (reachesBackend) storedCallMemory() else NoCallMemory }
 
     private fun storedCallMemory(): CallMemory {
         val log = voiceLog(debugLog)
@@ -218,7 +217,7 @@ open class OttoApplication : Application(), BackgroundHost {
             scope,
             { mode, car ->
                 setupRetry.newCall()
-                phoneCall(this, vendorWiring, carTools, guestReads, clipSets, turnModels, callMemory.recall, debugLog, mode, car, GarageCarChoice(garage), GarageIntroBook(garage), GarageNameBook(garage))
+                phoneCall(this, vendorWiring, carTools, guestReads, callClips, turnModels, callMemory.recall, debugLog, mode, car, GarageCarChoice(garage), GarageIntroBook(garage), GarageNameBook(garage))
             },
             voiceLog(debugLog),
             cameraShot(this)::delete,

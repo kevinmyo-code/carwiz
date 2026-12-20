@@ -25,7 +25,7 @@ SCRIPTS = (
 
 OBD = "shared/obd/src/commonMain/kotlin/app/otto/obd"
 MODEL = "shared/model/src/commonMain/kotlin/app/otto/model"
-GEMINI = "shared/gemini/src/commonMain/kotlin/app/otto/gemini"
+BEDROCK = "shared/bedrock/src/commonMain/kotlin/app/otto/bedrock"
 VOICE = "shared/voice/src/commonMain/kotlin/app/otto/voice"
 
 CASES = [
@@ -60,17 +60,17 @@ CASES = [
 	),
 	(
 		"shared/voice/src/commonMain/kotlin/app/otto/voice/Vendor.kt",
-		"package app.otto.voice\nimport app.otto.gemini.GeminiRoute\n",
+		"package app.otto.voice\nimport app.otto.bedrock.ConverseRequest\n",
 		{"shared/voice/src/commonMain/kotlin/app/otto/voice/Vendor.kt:2"},
 	),
 	(
 		"shared/ios/src/iosMain/kotlin/app/otto/ios/Phone.kt",
-		"package app.otto.ios\nimport app.otto.gemini.GeminiRoute\nimport app.otto.voice.AudioMode\n",
+		"package app.otto.ios\nimport app.otto.bedrock.ConverseRequest\nimport app.otto.voice.AudioMode\n",
 		set(),
 	),
 	(
 		"shared/cartools/src/commonMain/kotlin/app/otto/cartools/Glue.kt",
-		"package app.otto.cartools\nimport app.otto.garage.Garage\nimport app.otto.obd.DtcCode\nimport app.otto.voice.CarTools\nimport app.otto.gemini.GeminiRoute\n",
+		"package app.otto.cartools\nimport app.otto.garage.Garage\nimport app.otto.obd.DtcCode\nimport app.otto.voice.CarTools\nimport app.otto.bedrock.ConverseRequest\n",
 		{"shared/cartools/src/commonMain/kotlin/app/otto/cartools/Glue.kt:5"},
 	),
 	(
@@ -78,13 +78,10 @@ CASES = [
 		"package app.otto.ios\nimport app.otto.cartools.GarageCarTools\nimport app.otto.garage.CarWatch\nimport app.otto.obd.ByteLink\n",
 		set(),
 	),
-	("shared/gemini/src/commonTest/kotlin/app/otto/gemini/AskTest.kt", "package app.otto.gemini\nimport app.otto.voicetest.askedAbout\n", set()),
-	(f"{GEMINI}/Ask.kt", "package app.otto.gemini\nimport app.otto.voicetest.askedAbout\n", {f"{GEMINI}/Ask.kt:2"}),
+	("shared/bedrock/src/commonTest/kotlin/app/otto/bedrock/AskTest.kt", "package app.otto.bedrock\nimport app.otto.voicetest.askedAbout\n", set()),
+	(f"{BEDROCK}/Ask.kt", "package app.otto.bedrock\nimport app.otto.voicetest.askedAbout\n", {f"{BEDROCK}/Ask.kt:2"}),
 	("shared/voice/src/commonMain/kotlin/app/otto/voice/demo/Demo.kt", "package app.otto.voice.demo\n", set()),
-	(f"{GEMINI}/Misplaced.kt", "package app.otto.voice.gemini\n", {f"{GEMINI}/Misplaced.kt:1"}),
-	("backend/app/gemini/gemini_allowlist.rb", 'LEGS = { "gemini-relayed" => :model }\n', set()),
-	(f"{GEMINI}/Relayed.kt", 'object Relayed {\n    const val MODEL = "gemini-relayed"\n}\n', set()),
-	(f"{GEMINI}/Unrelayed.kt", 'object Unrelayed {\n    const val MODEL = "gemini-unrelayed"\n}\n', {f"{GEMINI}/Unrelayed.kt:2"}),
+	(f"{BEDROCK}/Misplaced.kt", "package app.otto.voice.bedrock\n", {f"{BEDROCK}/Misplaced.kt:1"}),
 	(
 		f"{OBD}/Commented.kt",
 		"package app.otto.obd\n"

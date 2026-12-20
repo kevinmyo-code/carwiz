@@ -4,16 +4,16 @@ import sys
 from pathlib import Path
 
 
-CLIP_SETS_NEED_CLIPS = {"fixed_clips": True, "fixed_clips_sonic": False}
+CLIPS = "fixed_clips"
 
 
-def missing_set(folder: Path, needs_clips: bool) -> list[str]:
+def missing_set(folder: Path) -> list[str]:
     manifest = folder / "manifest.json"
     if not manifest.is_file():
         return [f"{manifest} is not in the app bundle"]
     problems = []
     clips = json.loads(manifest.read_text())["clips"]
-    if needs_clips and not clips:
+    if not clips:
         problems.append(f"{manifest} lists no clips")
     for clip in clips:
         wav = folder / clip["file"]
@@ -25,11 +25,9 @@ def missing_set(folder: Path, needs_clips: bool) -> list[str]:
 
 
 def missing_clips(app: Path) -> list[str]:
-    lines = app / "fixed_clips" / "lines.json"
+    lines = app / CLIPS / "lines.json"
     problems = [] if lines.is_file() else [f"{lines} is not in the app bundle"]
-    for name, needs_clips in CLIP_SETS_NEED_CLIPS.items():
-        problems += missing_set(app / name, needs_clips)
-    return problems
+    return problems + missing_set(app / CLIPS)
 
 
 def main() -> int:
@@ -42,7 +40,7 @@ def main() -> int:
         print(problem, file=sys.stderr)
     if problems:
         return 1
-    print(f"{app}: every clip that a clip set's manifest lists is bundled")
+    print(f"{app}: every clip that the manifest lists is bundled")
     return 0
 
 
