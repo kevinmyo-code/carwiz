@@ -1,9 +1,14 @@
 package app.otto.voice
 
 internal object AdapterTalk {
-    private val named = AdapterPicks.proposed.associateWith { Regex("\\b${Regex.escape(it.name.substringBefore(' '))}\\b", RegexOption.IGNORE_CASE) }
-    private val buying = Regex("\\$|\\b(amazon|dollars?|buy|price|costs?|screen)\\b", RegexOption.IGNORE_CASE)
+    private val brands = AdapterPicks.proposed.associateWith { squeezed(it.name.substringBefore(' ')) }
+    private val linked = Regex("\\bconnected\\b", RegexOption.IGNORE_CASE)
 
-    fun told(words: String): List<AdapterPick> =
-        if (buying.containsMatchIn(words)) named.filterValues { it.containsMatchIn(words) }.keys.toList() else emptyList()
+    fun told(words: String): List<AdapterPick> {
+        if (linked.containsMatchIn(words)) return emptyList()
+        val said = squeezed(words)
+        return brands.filterValues { brand -> brand in said && "your$brand" !in said }.keys.toList()
+    }
+
+    private fun squeezed(words: String): String = words.lowercase().filter { it.isLetterOrDigit() }
 }

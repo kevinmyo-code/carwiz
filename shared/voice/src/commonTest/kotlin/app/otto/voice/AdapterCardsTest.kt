@@ -22,7 +22,7 @@ class AdapterCardsTest {
     @Test
     fun aBrandInAnyCaseShowsItsCard() {
         val cards = CallCards()
-        cards.ottoSaid("The veepeak costs about 40 dollars.", 0, onTheGti)
+        cards.ottoSaid("The veepeak is a good one.", 0, onTheGti)
         assertEquals(listOf("https://www.amazon.com/dp/B076XVQMVS"), cards.listings())
     }
 
@@ -34,9 +34,17 @@ class AdapterCardsTest {
     }
 
     @Test
-    fun aPickNamedWithNoWordOfBuyingShowsNoCard() {
+    fun aPickSpokenWithASpaceOrInSlangStillShowsItsCard() {
         val cards = CallCards()
-        cards.ottoSaid("Your OBDLink CX is connected, and the first read found one code.", 0, onTheGti)
+        cards.ottoSaid("I'd grab the OBD Link CX for around 80 bucks, or the Vee-peak for around 40.", 0, onTheGti)
+        assertEquals(listOf("https://www.amazon.com/dp/B08NFLL3NT", "https://www.amazon.com/dp/B076XVQMVS"), cards.listings())
+    }
+
+    @Test
+    fun theUsersOwnConnectedAdapterShowsNoCard() {
+        val cards = CallCards()
+        cards.ottoSaid("Your OBDLink CX is plugged in.", 0, onTheGti)
+        cards.ottoSaid("You're connected to the OBDLink CX, and the first read found one code.", 0, onTheGti)
         assertEquals(emptyList(), cards.deck.value.cards)
     }
 
