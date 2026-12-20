@@ -1,8 +1,33 @@
-# Build a release bundle for Google Play internal testing
+# Release Otto
 
-The `release-aab` workflow builds a signed Android App Bundle (AAB) of Otto, keeps it as a workflow artifact, and releases it to the internal testing track on Google Play. Testers on that track get the update through the Play Store on their own. Moving a build to the closed test stays a manual step in Play Console.
+Otto ships one build up a ladder of tracks and never rebuilds it. Kevin chose this flow on 2026-12-20, with a release starting only when he says ship.
+
+| Step | Who gets it | Android | iPhone |
+| --- | --- | --- | --- |
+| Every merge to `dev` | Kevin | Play internal testing | TestFlight internal group, once Kevin enrolls |
+| Each release, a merge to `master` | Kevin's friends | Play closed test, "Closed testing - Alpha" | TestFlight external group, not built yet |
+| Public launch | Everyone | Production, staged rollout | App Store phased release, not built yet |
+
+## How a build reaches internal testing
+
+The `release-aab` workflow builds a signed Android App Bundle (AAB) of Otto, keeps it as a workflow artifact, and releases it to the internal testing track on Google Play. Testers on that track get the update through the Play Store on their own.
 
 The workflow runs on every push to `dev`, which is every merged pull request, and when you start it by hand. It reads four repository secrets and three repository variables. Commit none of the values on this page. The upload keystore and its passwords go only into GitHub secrets and your password manager.
+
+## How a release ships
+
+A release starts only when Kevin says ship. A session then opens a pull request from `dev` into `master`. It merges on its own once CI passes, with a merge commit, never a squash or a rebase. A session opens the pull request, not a workflow, because GitHub runs no checks on a pull request that a workflow token opens.
+
+The merge to `master` starts the `release` workflow, which runs these jobs in order:
+
+1. `plan` finds the `dev` commit that the release ships, the second parent of the merge commit. It fails when the merge commit has no second parent.
+2. `backend` runs `deploy-backend` when `backend/` changed since the last release. It goes first, so that the backend is live before friends get the app that needs it.
+3. `android` waits for the `release-aab` run of that `dev` commit, then moves its version code to the closed test, which sends it to Google's review. The bundle is the one that Kevin already has from internal testing. Its "What's new" text lists the app changes since the last release.
+4. `tag` tags the merge commit `v<version name>`, such as `v0.1.312`, and publishes a GitHub release with notes that GitHub writes from the merged pull requests.
+
+To undo a release, revert the pull request on `dev` and ship again. Google Play has no way to take a build back from a track, so the fix is a newer build.
+
+There is one backend. A build on internal testing can need a backend change that is not on `master` yet, so a backend change must keep working with the app on the closed test.
 
 ## The package id is permanent
 
@@ -68,7 +93,7 @@ gh workflow run release-aab.yml --repo kevinmyo-code/carwiz --ref dev
 gh run watch --repo kevinmyo-code/carwiz
 ```
 
-To give testers a new version name, add `-f version_name=0.2.0`. With no version name, the run uses `otto.versionName` from `gradle.properties`.
+To give testers a different version name, add `-f version_name=0.2.0`. With no version name, the run takes the major and minor of `otto.versionName` from `gradle.properties` and adds the version code, such as `0.1.312`.
 
 In the browser, open **Actions**, choose **release-aab**, and choose **Run workflow**. Pick the branch, and fill in the version name if you want one.
 
@@ -83,7 +108,7 @@ A run fails in these cases:
 
 ## Let the workflow release to Google Play
 
-The workflow signs in to Google Play without a stored key. GitHub gives each run a short-lived OpenID Connect token, Google Cloud's workload identity federation trades it for an access token of a service account, and Play Console lets that service account release the app. Only runs on `dev` in this repository can take the service account's identity.
+The `release-aab` and `release` workflows sign in to Google Play without a stored key. GitHub gives each run a short-lived OpenID Connect token, Google Cloud's workload identity federation trades it for an access token of a service account, and Play Console lets that service account release the app. Only runs on `dev` and `master` in this repository can take the service account's identity.
 
 The two repository variables hold names, not secrets:
 
@@ -103,12 +128,20 @@ gcloud iam workload-identity-pools create github --project "$project" --location
 gcloud iam workload-identity-pools providers create-oidc carwiz --project "$project" --location global \
   --workload-identity-pool github --issuer-uri https://token.actions.githubusercontent.com \
   --attribute-mapping 'google.subject=assertion.sub,attribute.repository=assertion.repository,attribute.ref=assertion.ref' \
-  --attribute-condition "assertion.repository == 'kevinmyo-code/carwiz' && assertion.ref == 'refs/heads/dev'"
+  --attribute-condition "assertion.repository == 'kevinmyo-code/carwiz' && assertion.ref in ['refs/heads/dev', 'refs/heads/master']"
 gcloud iam service-accounts add-iam-policy-binding "otto-play-release@$project.iam.gserviceaccount.com" --project "$project" \
   --role roles/iam.workloadIdentityUser \
   --member "principalSet://iam.googleapis.com/projects/$number/locations/global/workloadIdentityPools/github/attribute.repository/kevinmyo-code/carwiz"
 gh variable set PLAY_WORKLOAD_IDENTITY_PROVIDER --repo kevinmyo-code/carwiz --body "projects/$number/locations/global/workloadIdentityPools/github/providers/carwiz"
 gh variable set PLAY_SERVICE_ACCOUNT --repo kevinmyo-code/carwiz --body "otto-play-release@$project.iam.gserviceaccount.com"
+```
+
+A provider made before 2026-12-20 lets only `dev` in, so the `release` workflow cannot promote a build. Widen it once:
+
+```
+gcloud iam workload-identity-pools providers update-oidc carwiz --project "$project" --location global \
+  --workload-identity-pool github \
+  --attribute-condition "assertion.repository == 'kevinmyo-code/carwiz' && assertion.ref in ['refs/heads/dev', 'refs/heads/master']"
 ```
 
 Then, in Play Console, open **Users and permissions**, invite the service account's email, give it access to Otto only, and allow **Release apps to testing tracks**. Nothing else.
@@ -132,9 +165,15 @@ Otto's Play Console account is a personal account. Google Play lets a personal a
 Otto has two testing tracks:
 
 - **Internal testing**, for Kevin's own phone. Its tester list is "Otto testers". Every merge to `dev` lands here, reaches testers within minutes, and skips review.
-- **Closed testing - Alpha**, for Kevin's friends, in the United States. Its tester list is "Otto friends". Each release on it goes through Google's review.
+- **Closed testing - Alpha**, for Kevin's friends, in the United States. Its tester list is "Otto friends". The `release` workflow fills it on each merge to `master`, and each release on it goes through Google's review.
 
 A closed test needs the store listing, the app content declarations, and a privacy policy link before it can go to review. [The store listing](play/store-listing.md) and [the data safety answers](play/data-safety.md) hold what was entered in Play Console.
+
+## What is not built yet
+
+- Production on Google Play. Google allows it only after the closed test has had 12 testers opted in for 14 days in a row. Then a production step promotes the same version code with a staged rollout, such as 10%, 50%, then 100%.
+- The iPhone steps. They wait for Kevin's Apple Developer Program enrollment. Then each `dev` merge uploads a TestFlight build for the internal group, as `ios-release` does by hand today, and the `release` workflow adds that build to an external group of friends, which Apple reviews. The App Store launch uses a phased release over 7 days.
+- A staging backend. A second Lightsail service would cost about $10 to $15 a month, so it waits for real users.
 
 ## How the version code is set
 
