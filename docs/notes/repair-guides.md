@@ -4,6 +4,8 @@ A repair guide tells Otto how to walk a user through one common do-it-yourself j
 
 Each guide is a `RepairGuide` in `shared/garage/.../guide/`, one file per make: `BmwRepairGuides.kt`, `JeepRepairGuides.kt`, `FordRepairGuides.kt`, and `HondaRepairGuides.kt`. A guide names the cars it fits as `CarMatch` values, the signs that point to the job, an honest difficulty, the time, the tools, the parts, 5 to 12 spoken steps, the cautions, and one source.
 
+The five N52 guides below are written, but they land with the BMW playbook change in PR 530, because they match cars with its `N52_CARS` table. Until then, `checkedRepairGuides` holds the Jeep, Ford, and Honda guides.
+
 ## Where guides show up
 
 Kevin picked both ways on 2026-12-20. On a call, the `repair_guide` tool lists the guides that fit the user's car, then gives one guide, and Otto walks the user through it one step at a time. On the Car screen of both apps, a Repair guides row opens the list of guides that fit the car, and each guide opens a page with its signs, cautions, tools, parts, steps, and source. A guide fits only when the car's make, model, and year are known, and its engine size too when the guide names one.
