@@ -149,9 +149,6 @@ class VendorWiring(private val backend: String?) {
         alertCap = alertCap,
     )
 
-    fun fixedClips(context: Context, log: VoiceLog): FixedClips =
-        FixedClips.load({ name -> context.assets.open("${FixedClips.FOLDER}/$name").use { it.readBytes() } }, log)
-
     fun callDistiller(context: Context, log: VoiceLog): CallDistiller =
         if (backend == null) CallDistiller { _, _, _ -> Distilled.Retry(NO_BEDROCK_KEY) } else directVoice(context, backend).distiller(log)
 }

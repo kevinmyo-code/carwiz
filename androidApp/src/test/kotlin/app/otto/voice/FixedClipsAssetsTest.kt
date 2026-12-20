@@ -24,8 +24,8 @@ class FixedClipsAssetsTest {
             val sha256 = MessageDigest.getInstance("SHA-256").digest(files.read(clip.file)).joinToString("") { "%02x".format(it) }
             assertEquals(clip.sha256, sha256, clip.file)
         }
-        val onDisk = folder.listFiles { file -> file.extension == "wav" }.orEmpty().map { it.name }.toSet()
-        assertEquals(onDisk, manifest.clips.map { it.file }.toSet(), "a WAV the manifest does not pin, or the reverse")
+        val onDisk = folder.listFiles { file -> file.isFile && file.name !in setOf(FixedClips.LINES, FixedClips.MANIFEST) }.orEmpty().map { it.name }.toSet()
+        assertEquals(onDisk, manifest.clips.map { it.file }.toSet(), "a clip file the manifest does not pin, or the reverse")
         assertEquals(manifest.clips.size, manifest.clips.map { it.id }.toSet().size, "two clips share an id")
     }
 
@@ -35,8 +35,9 @@ class FixedClipsAssetsTest {
         assertEquals(SonicVoice.VOICE, manifest.voice, "render the clips again for the phone's voice")
         assertEquals(ReplyAudio.SAMPLE_RATE_HZ, manifest.rate)
         for (clip in manifest.clips) {
-            val pcm = MonoWav.pcm(files.read(clip.file), manifest.rate)
-            assertEquals(clip.ms, (pcm.size * 1_000L / manifest.rate).toInt(), clip.file)
+            val bytes = files.read(clip.file)
+            assertTrue(clip.file.endsWith(".m4a") && bytes.decodeToString(4, 8) == "ftyp", "${clip.file} is not an M4A")
+            assertTrue("mp4a".encodeToByteArray().let { tag -> bytes.asList().windowed(tag.size).any { it == tag.asList() } }, "${clip.file} holds no AAC track")
             val (shortest, longest) = lines.gatesMs.getValue(clip.kind)
             assertTrue(clip.ms in shortest..longest, "${clip.file} lasts ${clip.ms} ms, outside $shortest..$longest")
         }
@@ -55,14 +56,6 @@ class FixedClipsAssetsTest {
         for ((kind, takes) in wanted.groupBy { it.kind }) {
             val renderedTakes = rendered.filter { it.kind == kind }.toSet()
             assertTrue(renderedTakes.isEmpty() || renderedTakes == takes.toSet(), "only part of $kind is rendered: ${takes.toSet() - renderedTakes}")
-        }
-    }
-
-    @Test
-    fun theAppLoadsTheBundledClips() {
-        val clips = FixedClips.load(files) {}
-        for (kind in lines.lines.map { it.kind }.distinct()) {
-            for (clip in clips.variants(kind)) assertTrue(clips.pcm(clip).isNotEmpty(), "$clip is silent")
         }
     }
 }

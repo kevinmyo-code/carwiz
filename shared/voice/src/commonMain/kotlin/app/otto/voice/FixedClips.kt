@@ -16,10 +16,10 @@ class FixedClips private constructor(private val recorded: Map<ClipKind, List<Cl
 
         fun manifest(files: ClipFiles): ClipManifest = Json.decodeFromString(files.read(MANIFEST).decodeToString())
 
-        fun load(files: ClipFiles, log: VoiceLog): FixedClips {
+        fun load(files: ClipFiles, decoder: ClipDecoder, log: VoiceLog): FixedClips {
             val manifest = manifest(files)
             check(manifest.rate == ReplyAudio.SAMPLE_RATE_HZ) { "fixed clips are at ${manifest.rate} Hz, the speaker plays ${ReplyAudio.SAMPLE_RATE_HZ} Hz" }
-            val sounds = manifest.clips.associate { it.id to MonoWav.pcm(files.read(it.file), manifest.rate) }
+            val sounds = manifest.clips.associate { clip -> clip.id to SpeakerRate.of(decoder.decode(clip.file), clip.file).also { check(it.isNotEmpty()) { "${clip.file} decoded to no audio" } } }
             val recorded = manifest.clips.groupBy({ it.kind }, { Clip(it.id, it.words) })
             reportMissing(lines(files), manifest, recorded.keys, log)
             return FixedClips(recorded, sounds)
