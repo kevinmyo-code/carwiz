@@ -136,6 +136,25 @@ class GarageCodePlaybooksTest {
     }
 
     @Test
+    fun aJeepsEngineColdTooLongCodeGetsTheThermostatTestAndAFordWithTheSameNumberGetsNoPlaybook() = runTest {
+        val cherokee = CarDetails("JEEP", "Cherokee", 1998, Engine.Combustion(4.0, 6), Fuel.Gasoline)
+        val found = (lookUp("P1281", car = cherokee) as PlaybookLookup.Found).playbook
+        assertEquals("Engine Operating Temp Below Acceptable Range (Chrysler maker code, from a public list)", found.meaning)
+        assertEquals("thermostat, from the coolant temperature on a steady drive", found.test?.name)
+        val truck = CarDetails("FORD", "F-150", 2021, Engine.Combustion(3.5, 6, induction = Induction.Turbocharged), Fuel.Gasoline)
+        assertTrue(lookUp("P1281", car = truck) is PlaybookLookup.NoPlaybook)
+        assertTrue(lookUp("P1281") is PlaybookLookup.NoPlaybook)
+    }
+
+    @Test
+    fun aJeepsFuelPumpRelayCodeGetsAPlaybookWithNoLiveTest() = runTest {
+        val cherokee = CarDetails("JEEP", "Cherokee", 1998, Engine.Combustion(4.0, 6), Fuel.Gasoline)
+        val found = (lookUp("P1282", car = cherokee) as PlaybookLookup.Found).playbook
+        assertEquals(null, found.test)
+        assertTrue(found.causes.any { "fuel pump relay" in it }, found.causes.toString())
+    }
+
+    @Test
     fun theCarOnTheCallGetsItsMakersBulletinForTheCodeWithItsSource() = runTest {
         val truck = CarDetails("FORD", "F-150", 2021, Engine.Combustion(3.5, 6, induction = Induction.Turbocharged), Fuel.Gasoline)
         val bulletin = (lookUp("P0430", car = truck) as PlaybookLookup.Found).playbook.bulletins.single()
