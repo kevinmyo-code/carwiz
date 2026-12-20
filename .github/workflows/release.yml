@@ -1,0 +1,166 @@
+name: release
+
+on:
+  push:
+    branches: [master]
+
+permissions:
+  actions: read
+  contents: write
+  id-token: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      dev_sha: ${{ steps.plan.outputs.dev_sha }}
+      previous_dev_sha: ${{ steps.plan.outputs.previous_dev_sha }}
+      backend_changed: ${{ steps.plan.outputs.backend_changed }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - name: Find the dev commit this release ships and whether the backend changed
+        id: plan
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          if ! dev_sha=$(git rev-parse --verify --quiet "$GITHUB_SHA^2"); then
+            echo "::error::$GITHUB_SHA is not a merge commit. Merge the release pull request from dev with a merge commit, not a squash or rebase. See docs/release.md."
+            exit 1
+          fi
+          previous_dev_sha=$(git rev-parse --verify --quiet "$BEFORE^2" || true)
+          backend_changed=true
+          if git cat-file -e "$BEFORE^{commit}" 2>/dev/null && git diff --quiet "$BEFORE" "$GITHUB_SHA" -- backend; then
+            backend_changed=false
+          fi
+          echo "Ships dev commit $dev_sha. Previous release shipped ${previous_dev_sha:-nothing known}. Backend changed: $backend_changed."
+          {
+            echo "dev_sha=$dev_sha"
+            echo "previous_dev_sha=$previous_dev_sha"
+            echo "backend_changed=$backend_changed"
+          } >> "$GITHUB_OUTPUT"
+
+  backend:
+    needs: plan
+    if: needs.plan.outputs.backend_changed == 'true'
+    uses: ./.github/workflows/deploy-backend.yml
+    secrets: inherit
+
+  android:
+    needs: [plan, backend]
+    if: ${{ !cancelled() && needs.plan.result == 'success' && needs.backend.result != 'failure' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    outputs:
+      version_code: ${{ steps.build.outputs.version_code }}
+      version_name: ${{ steps.build.outputs.version_name }}
+    steps:
+      - name: Check the variables
+        env:
+          PLAY_WORKLOAD_IDENTITY_PROVIDER: ${{ vars.PLAY_WORKLOAD_IDENTITY_PROVIDER }}
+          PLAY_SERVICE_ACCOUNT: ${{ vars.PLAY_SERVICE_ACCOUNT }}
+        run: |
+          missing=0
+          for name in PLAY_WORKLOAD_IDENTITY_PROVIDER PLAY_SERVICE_ACCOUNT; do
+            if [ -z "${!name}" ]; then
+              echo "::error::Missing repository variable $name. See docs/release.md."
+              missing=1
+            fi
+          done
+          exit "$missing"
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.plan.outputs.dev_sha }}
+          fetch-depth: 0
+
+      - name: Wait for the internal testing build of that dev commit
+        id: build
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          DEV_SHA: ${{ needs.plan.outputs.dev_sha }}
+        run: |
+          runs="$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/workflows/release-aab.yml/runs?branch=dev&event=push&head_sha=$DEV_SHA&per_page=1"
+          for _ in $(seq 90); do
+            run=$(curl --fail-with-body --silent --show-error -H "Authorization: Bearer $GITHUB_TOKEN" -H "Accept: application/vnd.github+json" "$runs" | jq '.workflow_runs[0] // empty')
+            status=$(jq -r '.status // "not started"' <<< "$run")
+            conclusion=$(jq -r '.conclusion // ""' <<< "$run")
+            echo "release-aab for $DEV_SHA is $status $conclusion."
+            if [ "$status" = completed ]; then
+              if [ "$conclusion" != success ]; then
+                echo "::error::release-aab for $DEV_SHA ended $conclusion, so there is no tested build to promote. Fix dev and ship again."
+                exit 1
+              fi
+              code=$(jq -r .run_number <<< "$run")
+              base=$(sed -n 's/^otto.versionName=//p' gradle.properties)
+              echo "version_code=$code" >> "$GITHUB_OUTPUT"
+              echo "version_name=${base%.*}.$code" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            sleep 30
+          done
+          echo "::error::release-aab for $DEV_SHA did not finish in 45 minutes."
+          exit 1
+
+      - name: Write the release notes from the app changes since the last release
+        env:
+          PREVIOUS_DEV_SHA: ${{ needs.plan.outputs.previous_dev_sha }}
+        run: |
+          since=()
+          if [ -n "$PREVIOUS_DEV_SHA" ]; then
+            since=(--since "$PREVIOUS_DEV_SHA")
+          fi
+          python tools/release/play_release_notes.py "${since[@]}" > "$RUNNER_TEMP/release-notes.txt"
+          cat "$RUNNER_TEMP/release-notes.txt"
+
+      - uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3.0.0
+        id: play-auth
+        with:
+          workload_identity_provider: ${{ vars.PLAY_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.PLAY_SERVICE_ACCOUNT }}
+          token_format: access_token
+          access_token_scopes: https://www.googleapis.com/auth/androidpublisher
+          create_credentials_file: false
+
+      - name: Promote that build to the closed test on Google Play
+        env:
+          PLAY_TOKEN: ${{ steps.play-auth.outputs.access_token }}
+          VERSION_CODE: ${{ steps.build.outputs.version_code }}
+        run: |
+          PACKAGE=$(sed -n 's/^otto.applicationId=//p' gradle.properties)
+          api="https://androidpublisher.googleapis.com/androidpublisher/v3/applications/$PACKAGE/edits"
+          play() { curl --fail-with-body --silent --show-error -H "Authorization: Bearer $PLAY_TOKEN" "$@"; }
+          edit=$(play -X POST "$api" | jq -r .id)
+          jq -n --arg code "$VERSION_CODE" --arg notes "$(cat "$RUNNER_TEMP/release-notes.txt")" \
+            '{track: "alpha", releases: [{versionCodes: [$code], status: "completed", releaseNotes: [{language: "en-US", text: $notes}]}]}' \
+            | play -X PUT -H "Content-Type: application/json" --data @- "$api/$edit/tracks/alpha" > /dev/null
+          play -X POST "$api/$edit:commit" > /dev/null
+          echo "Version code $VERSION_CODE is on the closed test and goes to Google's review."
+
+  tag:
+    needs: [plan, android]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Tag the release and publish its notes
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          TAG: v${{ needs.android.outputs.version_name }}
+          VERSION_CODE: ${{ needs.android.outputs.version_code }}
+          DEV_SHA: ${{ needs.plan.outputs.dev_sha }}
+        run: |
+          jq -n --arg tag "$TAG" --arg sha "$GITHUB_SHA" \
+            --arg body "Android version code $VERSION_CODE, built from dev commit $DEV_SHA and promoted from internal testing to the closed test." \
+            '{tag_name: $tag, target_commitish: $sha, name: $tag, body: $body, generate_release_notes: true}' \
+            | curl --fail-with-body --silent --show-error -X POST -H "Authorization: Bearer $GITHUB_TOKEN" -H "Accept: application/vnd.github+json" \
+              --data @- "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/releases" | jq -r .html_url

@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       version_name:
-        description: Version name shown to testers. Leave empty to use otto.versionName from gradle.properties.
+        description: Version name shown to testers. Leave empty for the major and minor of otto.versionName in gradle.properties, then the version code, such as 0.1.312.
         required: false
         default: ""
 
@@ -116,11 +116,11 @@ jobs:
           OTTO_BACKEND_URL: ${{ vars.OTTO_BACKEND_URL }}
           VERSION_NAME: ${{ inputs.version_name }}
         run: |
-          version_args=("-Potto.versionCode=$GITHUB_RUN_NUMBER")
-          if [ -n "$VERSION_NAME" ]; then
-            version_args+=("-Potto.versionName=$VERSION_NAME")
+          if [ -z "$VERSION_NAME" ]; then
+            base=$(sed -n 's/^otto.versionName=//p' gradle.properties)
+            VERSION_NAME="${base%.*}.$GITHUB_RUN_NUMBER"
           fi
-          ./gradlew :androidApp:bundleRelease "${version_args[@]}"
+          ./gradlew :androidApp:bundleRelease "-Potto.versionCode=$GITHUB_RUN_NUMBER" "-Potto.versionName=$VERSION_NAME"
 
       - name: Check that the bundle is signed with the upload key
         env:

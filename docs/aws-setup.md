@@ -461,7 +461,7 @@ The master user is `postgres` unless you changed it in step 6.
 
 ## Deploy the backend
 
-The `deploy-backend` workflow builds `backend/Dockerfile`, pushes the image to the Lightsail service, deploys it, and waits for the deployment to become active. It runs only when you start it, and only on `master`, because the deploy role trusts only `master`.
+The `deploy-backend` workflow builds `backend/Dockerfile`, pushes the image to the Lightsail service, deploys it, and waits for the deployment to become active. It runs on `master` only, because the deploy role trusts only `master`. The `release` workflow runs it on each release that changes `backend/`, as [the release guide](release.md#how-a-release-ships) says. Start it by hand for the first deploy, or to deploy again without a release.
 
 1. Set the eight values from [What to hand back](#what-to-hand-back), and pass the private path test in step 6.
 2. Merge `dev` into `master` by pull request. A run uses the workflow file and the backend code on the branch that you pick, so `master` must hold both.
