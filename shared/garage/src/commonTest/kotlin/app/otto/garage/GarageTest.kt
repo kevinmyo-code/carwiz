@@ -17,9 +17,7 @@ class GarageTest {
     private val corolla = CarId("corolla")
     private val civic = CarId("civic")
     private val twoCars = Garage().add(civic, "Daily driver", civicVin).add(corolla, "Mum's Corolla")
-    private val toldCorolla = Garage().add(corolla, "New car").tell(corolla, CarDetails("Toyota", "Corolla", 2018, null, null))
 
-    private fun decodedAs(make: String, model: String, year: Int) = VinDecode.Decoded(CarDetails(make, model, year, null, null), emptySet())
 
     @Test
     fun addedCarIsListedAndSelected() {
@@ -151,8 +149,9 @@ class GarageTest {
     }
 
     @Test
-    fun aRefreshOfAnUnknownCarIsNotFiled() {
-        assertEquals(twoCars, twoCars.refresh(scan(20, carScan(corollaVin)), lastRead = null))
+    fun aRefreshOfAnUnknownCarIsNotFiledWhileTheSelectedCarHasAVin() {
+        val civicSelected = twoCars.select(civic)
+        assertEquals(civicSelected, civicSelected.refresh(scan(20, carScan(corollaVin)), lastRead = civic))
     }
 
     @Test
@@ -229,33 +228,23 @@ class GarageTest {
     }
 
     @Test
-    fun theFirstRefreshOfTheOnlyCarWhoseVinDecodesToTheCarTheUserToldIsFiledOnItWithItsVin() {
-        val refreshed = toldCorolla.refresh(scan(20, carScan(corollaVin, stored = codes("P0171"))), lastRead = null, firstScanDecode = decodedAs("TOYOTA", "Corolla", 2018))
+    fun aRefreshWithAnUnknownVinIsFiledOnTheSelectedCarWithoutAVinAndGivesItThatVin() {
+        val refreshed = twoCars.refresh(scan(20, carScan(corollaVin, stored = codes("P0171"))), lastRead = null)
         assertEquals(corollaVin, refreshed.car(corolla)?.vin)
-        assertEquals(listOf(at(20)), refreshed.car(corolla)?.scans?.map { it.at })
+        assertEquals(listOf(codes("P0171")), refreshed.car(corolla)?.scans?.map { it.reads.stored })
+        assertEquals(SelectedCar.Own(corolla), refreshed.selected)
     }
 
     @Test
-    fun aFirstRefreshWhoseVinDecodesToAnotherCarIsNotFiled() {
-        assertEquals(toldCorolla, toldCorolla.refresh(scan(20, carScan(civicVin)), lastRead = null, firstScanDecode = decodedAs("HONDA", "Civic", 2016)))
-    }
-
-    @Test
-    fun aFirstRefreshWhoseVinCouldNotBeDecodedIsNotFiled() {
-        assertEquals(toldCorolla, toldCorolla.refresh(scan(20, carScan(corollaVin)), lastRead = null, firstScanDecode = VinDecode.Failed(LookupProblem.Unreachable)))
-    }
-
-    @Test
-    fun aFirstRefreshIsComparedOnlyWithWhatTheUserToldAndNeedsTheModelOrTheYear() {
-        val yearOnly = Garage().add(corolla, "New car").tell(corolla, CarDetails(null, null, 2018, null, null))
-        assertEquals(corollaVin, yearOnly.refresh(scan(20, carScan(corollaVin)), lastRead = null, firstScanDecode = decodedAs("TOYOTA", "Corolla", 2018)).car(corolla)?.vin)
-        val makeOnly = Garage().add(corolla, "New car").tell(corolla, CarDetails("Toyota", null, null, null, null))
-        assertEquals(makeOnly, makeOnly.refresh(scan(20, carScan(corollaVin)), lastRead = null, firstScanDecode = decodedAs("TOYOTA", "Corolla", 2018)))
-    }
-
-    @Test
-    fun aRefreshWithAnUnknownVinNeverGoesToTheOnlyCarOnceItHasBeenScanned() {
+    fun aRefreshWithAnUnknownVinGoesToTheSelectedCarEvenOnceItHasBeenScannedWithoutAVin() {
         val scanned = Garage().add(corolla, "New car", scans = listOf(scan(10)))
-        assertEquals(scanned, scanned.refresh(scan(20, carScan(civicVin)), lastRead = corolla))
+        assertEquals(corollaVin, scanned.refresh(scan(20, carScan(corollaVin)), lastRead = corolla).car(corolla)?.vin)
+    }
+
+    @Test
+    fun aRefreshWithAVinOfAnotherGarageCarStaysOnThatCarAndLeavesTheSelectedCarWithoutAVin() {
+        val refreshed = twoCars.refresh(scan(20, carScan(civicVin, stored = codes("P0420"))), lastRead = null)
+        assertEquals(null, refreshed.car(corolla)?.vin)
+        assertEquals(1, refreshed.car(civic)?.scans?.size)
     }
 }

@@ -133,7 +133,7 @@ class PhoneGarage internal constructor(
     internal val carNames: Flow<Map<CarId, String>> = saved.garage.filterNotNull().map { garage -> garage.cars.associate { it.id to it.name } }
     internal val carTools: CarTools = GarageCarTools(
         { carSnapshot(saved.garage.value, Clock.System.now(), units) },
-        { adapterSeen(saved.garage.value, watch.state.value) },
+        { adapterSeen(saved.garage.value, watch.state.value, watch.scanning.lastRefresh.value) },
         watch.live,
         GarageDetailsBook(saved, Clock.System::now, ::newCarId),
         GarageMaintenanceBook(saved, Clock.System::now),

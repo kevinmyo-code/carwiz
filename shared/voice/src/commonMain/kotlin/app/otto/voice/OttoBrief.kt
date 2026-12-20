@@ -43,6 +43,15 @@ object OttoBrief {
 
     const val FEEDBACK_NOT_SENT = "Sorry, I couldn't send that to the team just now. You can ask me to try again later."
 
+    private val NOT_SCANNED = "It has not been scanned yet, so you do not know its trouble codes. Never say it has no codes or scanned " +
+        "clean. To read them, call ${OttoTool.ConnectAdapter.toolName}, even if the adapter is connected now."
+
+    private const val READS_ANOTHER_CAR = "But it is plugged into another car: the VIN it read matches no car in the garage, so what it " +
+        "reads is not this car's. Tell the user, and say the app is asking whether to add it as a new car."
+
+    private const val READS_NO_VIN = "But it could not read the car's VIN, so you cannot confirm it is plugged into this car. If the " +
+        "readings do not fit this car, say so."
+
     const val LOOKING_INTO_IT = "Let me think this through properly. It takes about ten seconds."
 
     fun facts(car: CarSnapshot, adapter: AdapterSeen, knownIssues: String, recall: Recall, units: Units, zone: TimeZone): String = buildList {
@@ -60,7 +69,7 @@ object OttoBrief {
     private fun carLines(car: CarSnapshot, adapter: AdapterSeen, units: Units, zone: TimeZone): List<String> = when (car) {
         CarSnapshot.NoCar -> FIRST_CAR_LINES + CarSetupFacts.lines(firstCar, units, zone)
         is CarSnapshot.Guest -> GuestCarFacts.lines(car.guest, units, zone)
-        is CarSnapshot.NotScanned -> listOf("- Car: ${car.car}. It has not been scanned yet.") + CarSetupFacts.lines(car.setup, units, zone)
+        is CarSnapshot.NotScanned -> listOf("- Car: ${car.car}. $NOT_SCANNED") + CarSetupFacts.lines(car.setup, units, zone)
         is CarSnapshot.Scanned -> scannedLines(car, adapter, units, zone)
     }
 
@@ -68,14 +77,18 @@ object OttoBrief {
         AdapterSeen.Unknown -> "- OBD adapter: you cannot tell yet whether an adapter has connected on this phone. Do not offer the adapter guide until it is known."
         AdapterSeen.Never -> "- OBD adapter: none has ever connected to this phone."
         AdapterSeen.Before -> "- OBD adapter: one has connected before, but none is connected now."
-        is AdapterSeen.ConnectedNow -> "- OBD adapter: ${adapter.name ?: "the adapter"} is connected now."
+        is AdapterSeen.ConnectedNow -> "- OBD adapter: ${adapter.name ?: "the adapter"} is connected now." + when (adapter.reads) {
+            AdapterReads.ThisCar -> ""
+            AdapterReads.AnotherCar -> " $READS_ANOTHER_CAR"
+            AdapterReads.NoVin -> " $READS_NO_VIN"
+        }
     }
 
     private fun scannedLines(car: CarSnapshot.Scanned, adapter: AdapterSeen, units: Units, zone: TimeZone): List<String> = buildList {
         add("- Car: ${car.car}.")
         addAll(CarSetupFacts.lines(car.setup, units, zone))
         add("- Last scan: ${DayAge.dated(car.at, car.asOf, zone)}.")
-        addAll(ScanFacts.lastScanLines(car.codes, car.notRead, live = adapter is AdapterSeen.ConnectedNow))
+        addAll(ScanFacts.lastScanLines(car.codes, car.notRead, live = adapter.readsThisCar))
         addAll(ScanHistoryFacts.lines(car.history, units, zone))
     }
 }
