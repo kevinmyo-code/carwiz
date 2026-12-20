@@ -59,6 +59,7 @@ class CarDashboardTest {
                 onCall = { taps += "call" },
                 onLiveData = { taps += "live" },
                 onDriveHistory = { taps += "drive history" },
+                onGuides = { taps += "repair guides" },
                 onOpenCode = { taps += "open ${it.value}" },
             )
         }

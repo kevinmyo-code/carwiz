@@ -590,6 +590,25 @@
     <string name="open_past_call">Open the call of %1$s</string>
     <string name="call_length_minutes">%1$d min</string>
     <string name="call_length_seconds">%1$d s</string>
+    <string name="repair_guides">Repair guides</string>
+    <string name="repair_guides_none">No checked repair guides for this car yet.</string>
+    <string name="repair_guides_ask_otto">Call Otto and ask, and Otto walks you through a guide one step at a time.</string>
+    <plurals name="repair_guides_count">
+        <item quantity="one">%d do-it-yourself guide for this car</item>
+        <item quantity="other">%d do-it-yourself guides for this car</item>
+    </plurals>
+    <string name="repair_guide_signs">What it fixes</string>
+    <string name="repair_guide_cautions">Before you start</string>
+    <string name="repair_guide_tools">Tools</string>
+    <string name="repair_guide_parts">Parts</string>
+    <string name="repair_guide_steps">Steps</string>
+    <string name="repair_guide_source">Source</string>
+    <string name="repair_guide_no_tools">None named</string>
+    <string name="repair_guide_no_parts">None</string>
+    <string name="repair_guide_effort">%1$s, %2$s</string>
+    <string name="repair_guide_easy">Easy</string>
+    <string name="repair_guide_moderate">Moderate</string>
+    <string name="repair_guide_hard">Hard, a shop may be the better call</string>
     <string name="drive_history">Drive history</string>
     <string name="drive_history_line">What Otto recorded on each drive</string>
     <string name="drive_history_empty">No drives yet. Otto records readings while the adapter is connected on a drive.</string>

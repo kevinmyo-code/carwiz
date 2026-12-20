@@ -3,6 +3,7 @@ package app.otto.cartools
 import app.otto.garage.CallLive
 import app.otto.garage.CallRead
 import app.otto.garage.ClearsCodes
+import app.otto.garage.guide.checkedRepairGuides
 import app.otto.model.CarDetails
 import app.otto.model.CarId
 import app.otto.model.ServiceInterval
@@ -73,8 +74,10 @@ class GarageCarTools(
 
     private val playbooks = GarageCodePlaybooks({ snapshot().details }, { live.value }, tests, units)
 
+    private val guides = GarageRepairGuideBook(checkedRepairGuides)
+
     override suspend fun run(call: ModelEvent.ToolCall, issues: KnownIssues): ToolAnswer =
-        OttoTool.answer(call, ToolPorts(this, book, maintenance, setup, locations, issues, playbooks, snapshot), units, now(), zone())
+        OttoTool.answer(call, ToolPorts(this, book, maintenance, setup, locations, issues, playbooks, guides, snapshot), units, now(), zone())
 
     override fun live(): LiveWindow = liveWindow(live.value, time.markNow(), units)
 

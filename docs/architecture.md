@@ -347,6 +347,14 @@ Kevin asked on 2026-12-12, in #137, that Otto guide a user with no adapter insid
 - `shared/voice` reaches the playbooks through the `CodePlaybooks` port. `GarageCodePlaybooks` in `shared/cartools` implements it, and `GarageCarTools` builds it, so both apps get it with no wiring of their own. `PlaybookReport` words the steps with the safety rules: a rev step only parked, in Park or Neutral, with a foot on the brake, and a driver only holds a steady speed.
 - On a guest car the adapter has not read, or while the adapter sits in the guest car, `CallCarTools` answers the tool as it does the other live tools.
 
+## Repair guides
+
+`repair_guide` walks the user through a common do-it-yourself repair on their car, such as a drive belt and tensioner change.
+
+- The guides are a typed table in `shared/garage/.../guide`. `RepairGuide` holds the cars it fits, as `CarMatch` rows, the signs that point to the job, a difficulty, a time, tools, parts, steps, cautions, and one https source. `RepairGuides` refuses a repeated id, and `checkedRepairGuides` joins one list per make: `BmwRepairGuides.kt`, `JeepRepairGuides.kt`, `FordRepairGuides.kt`, and `HondaRepairGuides.kt`.
+- The voice tool reaches the table through the `RepairGuideBook` port, which `GarageRepairGuideBook` in `shared/cartools` implements. With no `guide` argument, the tool lists the guides that fit the car, so the model can match the user's problem by its signs. With a guide's id, it gives the full guide and tells Otto to say the cautions and tools first, then give one step at a time and wait for the user after each.
+- With no guide for the car, the tool says so, and Otto may give general steps only with a hedge and a pointer to a shop manual or a mechanic. Without the car's make, model, and year, the tool asks Otto to get them, as `find_obd_port` does. A guide whose match names an engine size stays silent until the car's engine is known. A guest car gets no guides yet.
+
 ## Known issues in a call
 
 Kevin ruled on 2026-12-13, in #153, that Otto cites recalls and owner complaint counts for the user's car from NHTSA, through the backend. The backend half came in #161, and [vehicle knowledge](../backend/README.md#vehicle-knowledge) in the backend readme describes it. The phone half works as follows.

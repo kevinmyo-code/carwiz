@@ -8,5 +8,6 @@ data class ToolPorts(
     val locations: PortLocations,
     val issues: KnownIssues,
     val playbooks: CodePlaybooks,
+    val guides: RepairGuideBook,
     val car: () -> CarSnapshot,
 )
