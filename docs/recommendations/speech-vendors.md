@@ -1,6 +1,6 @@
 # Recommendation: speech vendors for Otto's voice
 
-Status: reference only. On 2026-12-12 Kevin ruled to keep the whole voice cascade on Gemini, to keep the vendor count low (see #82). The recommendation below is not adopted. Speed work stays inside Gemini. The page keeps the vendor facts in case the choice comes back. Every figure was read on 2026-12-12 unless it says otherwise. Each number carries one of these labels:
+Status: reference only. On 2026-12-12 Kevin ruled to keep the whole voice cascade on Gemini, to keep the vendor count low (see #82). The recommendation below is not adopted. Speed work stays inside Gemini. The page keeps the vendor facts in case the choice comes back. Since 2026-12-20 the apps no longer call Gemini. Every call uses [direct voice](../direct-voice.md): Cartesia Ink and Sonic, and Claude Haiku 4.5 on Amazon Bedrock. Every figure was read on 2026-12-12 unless it says otherwise. Each number carries one of these labels:
 
 - **measured**: Otto's own logs.
 - **third-party measured**: a benchmark that the vendor did not run.
@@ -32,7 +32,7 @@ Otto now speaks with `gemini-3.8-flash-lite-tts`. It takes the same voice, the t
 
 On a phone run on 2026-12-17, the live-call model's first token took a median of 906 ms on the phone (measured). The relay's log split it: Gemini took 631 ms, the relay's own work 13 ms, and the trip between phone and relay about 190 ms. Two of seven turns spiked to 1,236 ms and 1,796 ms, and both spikes were Gemini's (measured).
 
-Three levers were tried from Kevin's laptop with `tools/bench/turn_first_token.py` and saved nothing (measured):
+Three levers were tried from Kevin's laptop with `tools/bench/turn_first_token.py`, a script deleted on 2026-12-20, and saved nothing (measured):
 
 | Lever | Standard | With the lever |
 | --- | --- | --- |

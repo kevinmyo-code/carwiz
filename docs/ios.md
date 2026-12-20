@@ -15,7 +15,6 @@ Home and the call screen use the Operator brand, as Android does: the dial on th
 | The `OttoShared` framework that Swift imports | `shared/ios` |
 | The mic, the speaker, and audio routing on one `AVAudioEngine` | `shared/ios`, `AvAudio*.kt` and `CallAudioGraph.kt` |
 | Direct voice over Foundation URL loading: Cartesia over WebSockets, Claude Haiku on Bedrock over the AWS event stream and, for the memory distil, over Bedrock's Converse API, and the `shared/backend` clients for install registration and recalls | `shared/ios`, `Foundation*.kt` and `PhoneDirectVoice.kt` |
-| The Gemini adapters, shared with Android | `shared/gemini` |
 
 An iPhone call looks up the car's NHTSA recalls through the backend, as an Android call does.
 
@@ -109,9 +108,9 @@ The store listing, the screenshots, the App Privacy answers, the review notes, e
 
 ## Recorded clips and the introduction
 
-The app bundles Android's `androidApp/src/main/assets/fixed_clips` and `fixed_clips_sonic` folders as folder resources: the WAVs, `manifest.json` and `lines.json`, one copy for both apps. `fixed_clips` holds the Gemini voice's clips, and `fixed_clips_sonic` holds Sonic's, which every iPhone call plays. `BundleClipFiles` reads a set from the app bundle. `OttoPhone` loads each set once, the first time a call's vendors name it, and hands it to `ClipPicker` and `AvAudioSpeaker`. The iPhone plays the same recorded pickups, fillers, apologies, daily-limit line and introduction as Android, in Sonic's voice. The ring is still the tone made in code, as on Android. `PhoneGarage` keeps the introduction mark in the iPhone's garage file through `GarageIntroBook`, as Android does, so Kevin's rule on #355 holds here too: a garage file from before the mark that holds a car counts as introduced.
+The app bundles Android's `androidApp/src/main/assets/fixed_clips` folder as a folder resource: the WAVs in Sonic's Wade voice, `manifest.json`, and `lines.json`, one copy for both apps. `BundleClipFiles` reads the clips from the app bundle. `OttoPhone` loads them once, the first time a call needs them, and hands them to `ClipPicker` and `AvAudioSpeaker`. The iPhone plays the same recorded pickups, fillers, apologies, daily-limit line and introduction as Android, in Sonic's voice. The ring is still the tone made in code, as on Android. `PhoneGarage` keeps the introduction mark in the iPhone's garage file through `GarageIntroBook`, as Android does, so Kevin's rule on #355 holds here too: a garage file from before the mark that holds a car counts as introduced.
 
-The simulator build fails unless the built `Otto.app` holds `fixed_clips/manifest.json`, `fixed_clips_sonic/manifest.json`, `lines.json`, and every WAV each manifest lists with a matching sha256. The Gemini manifest must list clips. The Sonic manifest may list none until the Sonic clips are rendered. `iosApp/scripts/check_bundled_clips.py` does the check. No Mac here can play audio, so the first TestFlight build is checked on Kevin's iPhone:
+The simulator build fails unless the built `Otto.app` holds `fixed_clips/manifest.json`, `fixed_clips/lines.json`, and every WAV the manifest lists with a matching sha256. The manifest must list clips. `iosApp/scripts/check_bundled_clips.py` does the check. No Mac here can play audio, so the first TestFlight build is checked on Kevin's iPhone:
 
 - On a new install, the first call plays the introduction in Otto's recorded voice, then asks what car you drive.
 - The next call plays a recorded pickup, not a chime or a spoken line.
