@@ -10,4 +10,5 @@ fun toolPorts(
     issues: KnownIssues = KnownIssues(FakeVehicleKnowledge()),
     playbooks: CodePlaybooks = FakeCodePlaybooks(),
     guides: RepairGuideBook = NoRepairGuides,
-) = ToolPorts(readings, book, maintenance, setup, locations, issues, playbooks, guides) { car }
+    history: DriveHistoryBook = NoDriveHistory,
+) = ToolPorts(readings, book, maintenance, setup, locations, issues, playbooks, guides, history) { car }

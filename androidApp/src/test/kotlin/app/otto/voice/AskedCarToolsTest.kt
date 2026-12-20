@@ -54,6 +54,7 @@ class AskedCarToolsTest {
         { TimeZone.UTC },
         ownCar = { null },
         clearing = NoCodeClears,
+        history = NoDriveHistory,
     )
 
     private val frame = FreezeFrame.Stored(

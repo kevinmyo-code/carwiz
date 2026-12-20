@@ -360,6 +360,15 @@ Kevin asked on 2026-12-12, in #137, that Otto guide a user with no adapter insid
 - The voice tool reaches the table through the `RepairGuideBook` port, which `GarageRepairGuideBook` in `shared/cartools` implements. With no `guide` argument, the tool lists the guides that fit the car, so the model can match the user's problem by its signs. With a guide's id, it gives the full guide and tells Otto to say the cautions and tools first, then give one step at a time and wait for the user after each.
 - With no guide for the car, the tool says so, and Otto may give general steps only with a hedge and a pointer to a shop manual or a mechanic. Without the car's make, model, and year, the tool asks Otto to get them, as `find_obd_port` does. A guide whose match names an engine size stays silent until the car's engine is known. A guest car gets no guides yet.
 
+## Drive history in a call
+
+`read_drive_history` lets Otto answer from the car's recorded drives, the data on the Drive history screen, when no adapter is connected. In call 97 on 2026-12-20, a 1998 Cherokee with P1281, Otto had no tool that read the drives, so he said he could not see the data from the day before.
+
+- The tool reaches the drives through the `DriveHistoryBook` port, which `GarageDriveHistory` in `shared/cartools` implements over `DriveBook` for the user's own car. It takes `days`, from 1 to 30, and 7 when the model leaves it out.
+- `RecordedDrives` names each answer: `NoCar`, `NoneRecorded`, `NoneReadable` when every drive file in the window failed to parse, and `Recorded`. A `DrivenDay` holds the drives, the time driven, the low, average, and high of each reading in `DriveDay.SHOWN_IN_ORDER`, in the phone's units, and the codes that set. `Recorded` also counts the files it could not read, and the tool says the history is missing them.
+- `DriveHistoryReport` lists at most 7 driven days, newest first, and counts the older ones. A guest car has no history.
+- The brief's `drive-history` section goes out for the user's own car while no adapter is connected. It tells Otto to call the tool before he says he cannot see past data or asks the user to connect.
+
 ## Known issues in a call
 
 Kevin ruled on 2026-12-13, in #153, that Otto cites recalls and owner complaint counts for the user's car from NHTSA, through the backend. The backend half came in #161, and [vehicle knowledge](../backend/README.md#vehicle-knowledge) in the backend readme describes it. The phone half works as follows.
@@ -608,7 +617,7 @@ LEGION's voice loop runs through `service/cascade/CascadeSession.kt`, which has 
 
 The call coordinator only routes audio, text, and events between the parts. It holds the call state, such as listening, thinking, or speaking. It does no audio math, calls no vendor, and holds no prompt text. A new behavior goes into a part, never into a branch in the coordinator.
 
-Most parts live in `shared/voice`, a Kotlin Multiplatform module, behind interfaces that `shared/voice` owns. Only audio I/O and vendor SDK glue are platform code. The coordinator depends on the interfaces only. `shared/cartools` implements the car's ports from the garage, so Android and iOS share them: `CarTools`, `CarReadings`, `AdapterSetup`, `GuestReads`, `CarDetailsBook`, `MaintenanceBook`, `PortLocations`, `CodePlaybooks`, `CarChoice`, `IntroBook`, `NameBook`, and `DiagnosisBook`. Each app implements `KnownCars` over its own garage.
+Most parts live in `shared/voice`, a Kotlin Multiplatform module, behind interfaces that `shared/voice` owns. Only audio I/O and vendor SDK glue are platform code. The coordinator depends on the interfaces only. `shared/cartools` implements the car's ports from the garage, so Android and iOS share them: `CarTools`, `CarReadings`, `AdapterSetup`, `GuestReads`, `CarDetailsBook`, `MaintenanceBook`, `PortLocations`, `CodePlaybooks`, `RepairGuideBook`, `DriveHistoryBook`, `CarChoice`, `IntroBook`, `NameBook`, and `DiagnosisBook`. Each app implements `KnownCars` over its own garage.
 
 | Part | Job | Platform code | LEGION source to adapt |
 | --- | --- | --- | --- |

@@ -69,6 +69,13 @@ class ToolOfferTest {
     }
 
     @Test
+    fun theDriveHistoryIsOfferedInEveryStateBecauseItNeedsNoAdapter() {
+        everyCar.forEach { car ->
+            everyAdapter.forEach { adapter -> assertTrue(OttoTool.ReadDriveHistory in offered(car, adapter), "$car $adapter") }
+        }
+    }
+
+    @Test
     fun aToolAlreadyCalledInThisCallStaysOfferedSoTheHistoryNamesNoUndeclaredTool() {
         val conversation = listOf(called(OttoTool.FindObdPort), called(OttoTool.ConnectAdapter), called(OttoTool.UseGarageCar))
         assertEquals(OttoTool.entries - logChanges - OttoTool.LinkFix, offered(gtiWithACatalystCode, obdLinkConnected, conversation))

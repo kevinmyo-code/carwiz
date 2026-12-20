@@ -447,6 +447,7 @@ class OttoBriefTest {
         val briefs = listOf(
             BriefState(CarSnapshot.NoCar, AdapterSeen.Never, Units.UsCustomary),
             BriefState(gtiWithACatalystCode, obdLinkConnected, Units.UsCustomary),
+            BriefState(gtiWithACatalystCode, AdapterSeen.Before, Units.UsCustomary),
             BriefState(gtiLogged(oilInSeptember), obdLinkConnected, Units.UsCustomary),
             BriefState(gtiWithAnOpenDiagnosis, obdLinkConnected, Units.UsCustomary),
             BriefState(CarSnapshot.Guest(GuestCar(CarDetails.None, GuestReason.Friend)), AdapterSeen.Before, Units.UsCustomary),
