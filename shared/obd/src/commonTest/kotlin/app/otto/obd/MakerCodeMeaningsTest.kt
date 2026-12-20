@@ -31,6 +31,13 @@ class MakerCodeMeaningsTest {
     }
 
     @Test
+    fun aJeepReadsTheChryslerTitlesNotTheGmTitlesTheSourceCopiedIntoTheChryslerFile() {
+        assertEquals(CodeMeaning.MakerKnown("Engine Operating Temp Below Acceptable Range", MakerFamily.Chrysler), meaningOf("P1281", "JEEP"))
+        assertEquals(CodeMeaning.MakerKnown("Fuel Pump Relay Control Circuit Open Or Shorted", MakerFamily.Chrysler), meaningOf("P1282", "JEEP"))
+        assertEquals(CodeMeaning.MakerKnown("Accelerator Pedal Position (APP) Sensor 2 Performance", MakerFamily.Gm), meaningOf("P1281", "CHEVROLET"))
+    }
+
+    @Test
     fun aMitsubishiCodeReadsTheMitsubishiList() {
         assertEquals(CodeMeaning.MakerKnown("Timing Belt Skipped One Tooth Or More", MakerFamily.Mitsubishi), meaningOf("P1390", "MITSUBISHI"))
     }
