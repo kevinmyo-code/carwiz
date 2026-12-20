@@ -52,6 +52,7 @@ import app.otto.voice.demo.NoCallMemory
 import app.otto.voice.demo.NoConsultant
 import app.otto.voice.demo.NoFeedbackBox
 import app.otto.voice.demo.SilentTextToSpeech
+import app.otto.voice.openIssues
 import app.otto.voice.turn.SileroVoiceActivity
 import app.otto.voice.turn.SmartTurnEnd
 import app.otto.voice.turn.TurnModels
@@ -112,7 +113,9 @@ class OttoPhone(backendUrl: String, tokens: TokenStore, onnx: OnnxModels) {
 
     private val garageLog = DebugLog { topic, message -> println("${topic.tag} $message") }
 
-    val garage = PhoneGarage(screen, current.calling, units, memory::forgetCar, FoundationVinDecoder(http), garageLog)
+    private val openIssues = combine(memory.shelf, remembering.on) { shelf, on -> if (on) shelf.openIssues() else emptyMap() }
+
+    val garage = PhoneGarage(screen, current.calling, units, memory::forgetCar, openIssues, FoundationVinDecoder(http), garageLog)
 
     private val outcomes = OutcomeUploader(
         garage.saved,

@@ -33,6 +33,7 @@ struct CarScreen: View {
                         if !car.missing.isEmpty {
                             MissingDetailsMarker(missing: car.missing)
                         }
+                        OttosTakeSection(take: car.take)
                         CodesSection(codes: car.codes, onOpen: onOpenCode)
                         if !car.history.isEmpty {
                             HistorySection(history: car.history)

@@ -106,7 +106,7 @@ private fun summaryView(summary: MaintenanceSummary, units: Units): MaintenanceS
     is MaintenanceSummary.Logged -> LoggedSummaryView(summary.overdue, summary.dueSoon, checkNotNull(dueView(summary.next, units)) { "the next service has a record" })
 }
 
-private fun dueView(due: ServiceDue, units: Units): ServiceDueView? = when (due) {
+internal fun dueView(due: ServiceDue, units: Units): ServiceDueView? = when (due) {
     is ServiceDue.Overdue -> dueView(due.item, OverdueStateView, due.milesOver, due.daysOver, units)
     is ServiceDue.DueSoon -> dueView(due.item, DueSoonStateView, due.milesLeft, due.daysLeft, units)
     is ServiceDue.NotDue -> dueView(due.item, NotDueStateView, due.milesLeft, due.daysLeft, units)
