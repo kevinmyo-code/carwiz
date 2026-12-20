@@ -26,6 +26,7 @@ object ToolOffer {
         OttoTool.ClearCodes,
         OttoTool.CodePlaybook,
         OttoTool.RepairGuide,
+        OttoTool.ReadDriveHistory,
         -> true
     }
 }

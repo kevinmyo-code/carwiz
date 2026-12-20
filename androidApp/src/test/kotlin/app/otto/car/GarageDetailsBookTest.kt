@@ -6,6 +6,7 @@ import app.otto.cartools.carSnapshot
 import app.otto.model.CarId
 import app.otto.voice.NoAdapterSetup
 import app.otto.voice.NoCodeClears
+import app.otto.voice.NoDriveHistory
 import app.otto.voice.NoMaintenance
 import app.otto.voice.NoPortLocations
 import app.otto.voice.AdapterSeen
@@ -70,6 +71,7 @@ class GarageDetailsBookTest {
         { TimeZone.UTC },
         ownCar = { garage.garage.value?.ownCar },
         clearing = NoCodeClears,
+        history = NoDriveHistory,
     )
 
     private fun save(vararg arguments: Pair<String, String>) = ModelEvent.ToolCall("save_car_details", mapOf(*arguments))
