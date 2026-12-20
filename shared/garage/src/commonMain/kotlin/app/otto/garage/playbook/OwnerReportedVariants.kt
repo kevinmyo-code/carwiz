@@ -2,11 +2,9 @@ package app.otto.garage.playbook
 
 import app.otto.model.Fuel
 
-private val E46_MODELS = setOf("323i", "323Ci", "325i", "325Ci", "325xi", "328i", "328Ci", "330i", "330Ci", "330xi")
-
 internal val OWNER_REPORTED_VARIANTS = listOf(
     PlaybookVariant(
-        listOf(CarMatch("BMW", E46_MODELS, 1999..2006), CarMatch("BMW", setOf("3 Series"), 2000..2005)),
+        E46_SIXES,
         codes("P0171", "P0174"),
         "On E46 3 Series sixes, these codes usually come from aged rubber leaking air: the intake boot between the MAF sensor and " +
             "the throttle, cracked on its underside; the crankcase vent (CCV) hoses; the DISA valve O-ring; the oil filler cap " +
@@ -56,7 +54,7 @@ internal val OWNER_REPORTED_VARIANTS = listOf(
         ),
     ),
     PlaybookVariant(
-        listOf(CarMatch("BMW", E46_MODELS, 1999..2006), CarMatch("BMW", setOf("3 Series"), 2000..2005)),
+        E46_SIXES,
         codes("P0128"),
         "On E46 sixes, the thermostat sticking open is the usual cause of P0128: slow warm-up, a lukewarm heater, and worse " +
             "fuel economy. Run the thermostat test. Fix: a new thermostat and gasket, then bleed the cooling system. If it sticks " +
