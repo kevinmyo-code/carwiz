@@ -87,6 +87,14 @@ sealed interface Route {
         override val back: Route = Maintenance(car)
     }
 
+    data class RepairGuides(override val car: CarId) : CarPage {
+        override val back: Route = Car(car)
+    }
+
+    data class RepairGuide(override val car: CarId, val guide: String) : CarPage {
+        override val back: Route = RepairGuides(car)
+    }
+
     companion object {
         private const val CAR = "car:"
         private const val TRANSCRIPT = "transcript:"
@@ -98,6 +106,8 @@ sealed interface Route {
         private const val LIVE_DATA = "live-data:"
         private const val DRIVE_HISTORY = "drive-history:"
         private const val FRAME = "frame:"
+        private const val REPAIR_GUIDES = "repair-guides:"
+        private const val REPAIR_GUIDE = "repair-guide:"
         private val savedNames: Map<String, Route> = mapOf("home" to Home, "garage" to Garage, "add-car" to AddCar, "adapter" to Adapter, "settings" to Settings, "memory" to Memory, "past-calls" to PastCalls, "notices" to Notices)
 
         val Saver: Saver<Route, String> = Saver(save = { saved(it) }, restore = { restored(it) })
@@ -113,6 +123,8 @@ sealed interface Route {
             is ShareLogbook -> SHARE_LOGBOOK + saved(route.back)
             is DriveHistory -> DRIVE_HISTORY + route.car.value
             is FreezeFrame -> FRAME + route.code.value + ":" + route.car.value
+            is RepairGuides -> REPAIR_GUIDES + route.car.value
+            is RepairGuide -> REPAIR_GUIDE + route.guide + ":" + route.car.value
             else -> savedNames.entries.first { it.value == route }.key
         }
 
@@ -127,6 +139,8 @@ sealed interface Route {
             saved.startsWith(SERVICE_INTERVALS) -> ServiceIntervals(CarId(saved.removePrefix(SERVICE_INTERVALS)))
             saved.startsWith(SHARE_LOGBOOK) -> ShareLogbook(restored(saved.removePrefix(SHARE_LOGBOOK)) as SharesLogbook)
             saved.startsWith(FRAME) -> frameRoute(saved.removePrefix(FRAME))
+            saved.startsWith(REPAIR_GUIDES) -> RepairGuides(CarId(saved.removePrefix(REPAIR_GUIDES)))
+            saved.startsWith(REPAIR_GUIDE) -> saved.removePrefix(REPAIR_GUIDE).split(":", limit = 2).let { (guide, car) -> RepairGuide(CarId(car), guide) }
             else -> savedNames.getValue(saved)
         }
 

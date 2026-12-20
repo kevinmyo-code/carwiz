@@ -5,6 +5,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
 import app.otto.garage.LogbookFormRead
 import app.otto.garage.SavedCar
+import app.otto.garage.guide.checkedRepairGuides
 import app.otto.model.ServiceInterval
 import app.otto.model.Miles
 import app.otto.model.ServiceEntry
@@ -53,6 +54,21 @@ fun CarPageRoute(page: Route.CarPage, car: SavedCar, units: Units, actions: Logb
             onBack = back,
             modifier = modifier,
         )
+        is Route.RepairGuides -> RepairGuidesScreen(
+            car.name,
+            checkedRepairGuides.forCar(car.details),
+            onOpen = { onGo(Route.RepairGuide(car.id, it.id)) },
+            onBack = back,
+            modifier = modifier,
+        )
+        is Route.RepairGuide -> {
+            val guide = checkedRepairGuides.forCar(car.details).firstOrNull { it.id == page.guide }
+            if (guide == null) {
+                LaunchedEffect(page) { back() }
+            } else {
+                RepairGuideScreen(car.name, guide, onBack = back, modifier = modifier)
+            }
+        }
         is Route.ShareLogbook -> ShareLogbookScreen(car, units, rememberLogbookPdfSharer(car.name), onBack = back, modifier = modifier)
         is Route.LogbookEntry -> {
             val entry = car.maintenance.entries.getOrNull(page.at)

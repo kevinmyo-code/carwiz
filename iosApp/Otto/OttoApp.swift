@@ -56,6 +56,8 @@ enum AppScreen {
     case maintenance(String, MaintenancePage)
     case liveData(car: String)
     case driveHistory(String)
+    case repairGuides(String)
+    case repairGuide(car: String, guide: String)
     case freezeFrame(car: String, code: String)
     case addCar
     case adapter
@@ -228,9 +230,22 @@ struct RootView: View {
                     onLiveData: { screen = .liveData(car: car.id) },
                     onSwitch: { screen = .garage },
                     onDriveHistory: { screen = .driveHistory(car.id) },
+                    onGuides: { screen = .repairGuides(car.id) },
                     onOpenCode: { screen = .freezeFrame(car: car.id, code: $0.code) },
                     onBack: { screen = .home }
                 )
+            } else {
+                garageScreen
+            }
+        case let .repairGuides(id):
+            if let car = garage.shown.cars.first(where: { $0.id == id }) {
+                RepairGuidesScreen(car: car, onOpen: { screen = .repairGuide(car: id, guide: $0.id) }, onBack: { screen = .car(id) })
+            } else {
+                garageScreen
+            }
+        case let .repairGuide(id, guideId):
+            if let car = garage.shown.cars.first(where: { $0.id == id }), let guide = car.guides.first(where: { $0.id == guideId }) {
+                RepairGuideScreen(car: car, guide: guide, onBack: { screen = .repairGuides(id) })
             } else {
                 garageScreen
             }

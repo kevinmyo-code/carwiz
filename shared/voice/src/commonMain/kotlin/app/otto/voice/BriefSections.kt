@@ -79,6 +79,10 @@ internal object BriefSections {
         "When the user asks what causes a trouble code or how to fix it, call ${OttoTool.CodePlaybook.toolName} " +
             "for the app's checked causes, fix, cost, and guided test."
 
+    private val REPAIR_GUIDE =
+        "When the user asks how to fix or replace something on their car themselves, or what commonly goes wrong on their car, " +
+            "call ${OttoTool.RepairGuide.toolName} for the app's checked do-it-yourself repair guides."
+
     private const val NO_LIVE_DATA = "If the live values say live data is not available, say so in a few words and work from the codes."
 
     private const val DRIVING =
@@ -203,6 +207,7 @@ internal object BriefSections {
         BriefSection("live-data", ::liveReadable) { LIVE_DATA },
         BriefSection("freeze-frame", ::carReadable) { FREEZE_FRAME },
         BriefSection.always("code-playbook", CODE_PLAYBOOK),
+        BriefSection.always("repair-guide", REPAIR_GUIDE),
         BriefSection("saved-frame", ::savedFrameUsable) { SavedFrameFacts.RULE },
         BriefSection("units", { true }) {
             "Give distances in ${it.units.distance.spoken}, speeds in ${it.units.speed.spoken}, and temperatures in ${it.units.temperature.spoken}."
