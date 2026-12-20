@@ -1,7 +1,7 @@
 {
-  "about": "A 2000 Jeep Cherokee Sport 4.0 L inline six with P0171 stored. It idles warm with total fuel trim near +20 percent. The rev trace holds 2,500 rpm, where the lean clears to about +4 percent, so Otto's P0171 test points to a vacuum leak, which XJ owners trace to injector O-rings, the crankcase vent hose, or the throttle body bellows. The car reports no odometer, as a 2000 Jeep does not.",
+  "about": "A 1998 Jeep Cherokee Sport 4.0 L inline six with P0171 stored. It idles warm with total fuel trim near +20 percent. The rev trace holds 2,500 rpm, where the lean clears to about +4 percent, so Otto's P0171 test points to a vacuum leak, which XJ owners trace to injector O-rings, the crankcase vent hose, or the throttle body bellows. The car reports no odometer, as a 1998 Jeep does not.",
   "car": {
-    "vin": "1J4FF48S0YL271828",
+    "vin": "1J4FT68S9WL271828",
     "stored": ["P0171"],
     "freeze_frame": {
       "code": "P0171",

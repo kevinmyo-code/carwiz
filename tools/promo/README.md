@@ -7,7 +7,7 @@ Two programs run on the laptop:
 - `./gradlew :androidApp:serveSimCar` runs the simulated car from the [call simulations](../sims/README.md) as an ELM327 on `127.0.0.1:35000`. It answers the same AT and OBD commands that the app sends, with echo, linefeeds and the `>` prompt as a real ELM327 frames them.
 - `tools/promo/ble_bridge.py` is a Bluetooth LE peripheral with service `FFE0` and characteristic `FFE1`, the layout of a common ELM327 clone. It passes the phone's writes to the car's port and sends the car's replies back as notifications.
 
-The car file `xj_lean_vacuum_leak.json` is a 2000 Jeep Cherokee Sport with the 4.0 L inline six, P0171 stored, and a freeze frame for P0171. An inline six has one bank, so it sets no P0174. Its VIN, `1J4FF48S0YL271828`, is made up, but its check digit is correct, and NHTSA vPIC decodes it as a 2000 Jeep Cherokee Sport 4x4 with a 4.0 L six. The car reports no odometer, as a 2000 Jeep does not, so Otto asks for the miles.
+The car file `xj_lean_vacuum_leak.json` is a 1998 Jeep Cherokee Sport with the 4.0 L inline six, P0171 stored, and a freeze frame for P0171. An inline six has one bank, so it sets no P0174. Its VIN, `1J4FT68S9WL271828`, is made up, but its check digit is correct, and NHTSA vPIC decodes it as a 1998 Jeep Cherokee Sport 4x2 with a 4.0 L six. The car reports no odometer, as a 1998 Jeep does not, so Otto asks for the miles.
 
 ## Set up the laptop once
 
