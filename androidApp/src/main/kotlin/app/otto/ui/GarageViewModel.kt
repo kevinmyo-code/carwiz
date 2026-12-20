@@ -2,7 +2,7 @@ package app.otto.ui
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import app.otto.car.newCarId
+import app.otto.garage.newCarId
 import app.otto.garage.CarForm
 import app.otto.garage.CarWatch
 import app.otto.garage.DriveBook

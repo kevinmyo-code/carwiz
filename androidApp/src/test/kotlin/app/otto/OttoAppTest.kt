@@ -68,16 +68,16 @@ class OttoAppTest {
     }
 
     private fun endTheCall() {
-        compose.runOnUiThread { app.currentCall.end() }
+        compose.runOnUiThread { app.graph.currentCall.end() }
         compose.waitForIdle()
     }
 
     private fun assertPastCalls(count: Int) {
         compose.waitForIdle()
-        assertEquals(count, (app.callHistory.calls.value as? PastCalls.Kept)?.calls?.size)
+        assertEquals(count, (app.graph.callHistory.calls.value as? PastCalls.Kept)?.calls?.size)
     }
 
-    private fun aCarSoHomeIsShown() = runBlocking { app.garage.update { it.add(CarId("gti"), "GTI") } }
+    private fun aCarSoHomeIsShown() = runBlocking { app.graph.garage.update { it.add(CarId("gti"), "GTI") } }
 
     private fun openPastCallsFromSettings() {
         compose.onNodeWithContentDescription(SETTINGS).performClick()
@@ -95,7 +95,7 @@ class OttoAppTest {
         compose.onNodeWithText(CALL_BAR).performClick()
         compose.onNodeWithText(HANG_UP).assertExists()
         compose.onNodeWithText(CALL_BAR).assertDoesNotExist()
-        app.currentCall.close()
+        app.graph.currentCall.close()
     }
 
     @Test
@@ -107,7 +107,7 @@ class OttoAppTest {
         }
         compose.waitForIdle()
         activity.get().screen("app-call-status-bar").assertTopCorner(OttoColors.Light.callPage)
-        app.currentCall.close()
+        app.graph.currentCall.close()
     }
 
     @Test
@@ -121,7 +121,7 @@ class OttoAppTest {
 
     @Test
     fun everyCallStartedFromACarHangsUpOntoHome() {
-        runBlocking { app.garage.update { it.add(CarId("gti"), "GTI") } }
+        runBlocking { app.graph.garage.update { it.add(CarId("gti"), "GTI") } }
         val calls = launch().calls()
         repeat(2) {
             compose.onNodeWithContentDescription("Open GTI").performClick()
@@ -138,8 +138,8 @@ class OttoAppTest {
         compose.onNodeWithText("Chat with Otto").performClick()
         compose.onNodeWithText(AGREE).performClick()
         compose.onNodeWithText(HANG_UP).assertExists()
-        assertEquals(AudioMode.ChatOnly, app.currentCall.call.value?.mode?.value)
-        app.currentCall.close()
+        assertEquals(AudioMode.ChatOnly, app.graph.currentCall.call.value?.mode?.value)
+        app.graph.currentCall.close()
     }
 
     @Test
@@ -150,7 +150,7 @@ class OttoAppTest {
         compose.onNodeWithText("Not now").performClick()
         compose.onNodeWithText(AI_CONSENT).assertDoesNotExist()
         compose.onNodeWithText(FIRST_RUN).assertExists()
-        assertEquals(null, app.currentCall.call.value)
+        assertEquals(null, app.graph.currentCall.call.value)
     }
 
     @Test
@@ -162,12 +162,12 @@ class OttoAppTest {
         compose.onNodeWithText("Chat with Otto").performClick()
         compose.onNodeWithText(AI_CONSENT).assertDoesNotExist()
         compose.onNodeWithText(HANG_UP).assertExists()
-        app.currentCall.close()
+        app.graph.currentCall.close()
     }
 
     @Test
     fun aGarageWithACarShowsHomeInsteadOfTheFirstRun() {
-        runBlocking { app.garage.update { it.add(CarId("gti"), "GTI") } }
+        runBlocking { app.graph.garage.update { it.add(CarId("gti"), "GTI") } }
         launch()
         compose.onNodeWithContentDescription("Open GTI").assertExists()
         compose.onNodeWithText(FIRST_RUN).assertDoesNotExist()
@@ -187,7 +187,7 @@ class OttoAppTest {
         activity.callHiddenBehindHome()
         activity.tapTheNotification()
         compose.onNodeWithText(HANG_UP).assertExists()
-        app.currentCall.close()
+        app.graph.currentCall.close()
     }
 
     @Test
@@ -217,7 +217,7 @@ class OttoAppTest {
 
     @Test
     fun callingOttoAsksToPostNotifications() {
-        runBlocking { app.garage.update { it.add(CarId("gti"), "GTI") } }
+        runBlocking { app.graph.garage.update { it.add(CarId("gti"), "GTI") } }
         shadowOf(app).grantPermissions(MIC_PERMISSION)
         val activity = launch()
         compose.onNodeWithContentDescription("Open GTI").performClick()
@@ -229,7 +229,7 @@ class OttoAppTest {
 
     @Test
     fun scanningAsksForNearbyDevicesBeforeItSearches() {
-        runBlocking { app.garage.update { it.add(CarId("gti"), "GTI") } }
+        runBlocking { app.graph.garage.update { it.add(CarId("gti"), "GTI") } }
         val activity = launch()
         compose.onNodeWithContentDescription("Open GTI").performClick()
         val scan = hasText(SCAN) and hasClickAction()
@@ -237,7 +237,7 @@ class OttoAppTest {
         compose.onNode(hasText(SCAN) and hasClickAction()).performClick()
         val asked = shadowOf(activity.get()).lastRequestedPermission?.requestedPermissions?.toList().orEmpty()
         assertTrue(asked.containsAll(bluetoothPermissions()), "asked for $asked")
-        assertEquals(ScanState.Idle, app.carWatch.scanning.state.value)
+        assertEquals(ScanState.Idle, app.graph.carWatch.scanning.state.value)
     }
 
     @Test
@@ -293,7 +293,7 @@ class OttoAppTest {
         assertPastCalls(1)
         openPastCallsFromSettings()
         compose.onNodeWithContentDescription(OPEN_PAST_CALL, substring = true).performClick()
-        runBlocking { app.callHistory.deleteAll() }
+        runBlocking { app.graph.callHistory.deleteAll() }
         assertPastCalls(0)
         compose.onNodeWithText("No calls yet.").assertExists()
         compose.runOnUiThread { activity.get().onBackPressedDispatcher.onBackPressed() }

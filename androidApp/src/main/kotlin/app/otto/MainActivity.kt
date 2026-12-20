@@ -31,7 +31,7 @@ class MainActivity : ComponentActivity() {
         viewModelFactory {
             initializer {
                 val app = application as OttoApplication
-                GarageViewModel(app.garage, app.carWatch, app.callMemory, app.carPhotos, app.drives)
+                GarageViewModel(app.graph.garage, app.graph.carWatch, app.graph.callMemory, app.carPhotos, app.graph.drives)
             }
         }
     }
@@ -40,7 +40,7 @@ class MainActivity : ComponentActivity() {
         viewModelFactory {
             initializer {
                 val app = application as OttoApplication
-                CallViewModel(app.currentCall, app.bluetoothRequest, app.setupRetry, voiceLog(app.debugLog))
+                CallViewModel(app.graph.currentCall, app.graph.bluetoothRequest, app.graph.setupRetry, voiceLog(app.debugLog))
             }
         }
     }
@@ -49,14 +49,14 @@ class MainActivity : ComponentActivity() {
         viewModelFactory {
             initializer {
                 val app = application as OttoApplication
-                PastCallsViewModel(app.callHistory, app.transcriptUploader, app.callMemory)
+                PastCallsViewModel(app.graph.callHistory, app.graph.transcriptUploader, app.graph.callMemory)
             }
         }
     }
 
     private val memory: MemoryViewModel by viewModels {
         viewModelFactory {
-            initializer { MemoryViewModel((application as OttoApplication).callMemory) }
+            initializer { MemoryViewModel((application as OttoApplication).graph.callMemory) }
         }
     }
 
@@ -68,13 +68,13 @@ class MainActivity : ComponentActivity() {
 
     private val deleteUploads: DeleteUploadsViewModel by viewModels {
         viewModelFactory {
-            initializer { DeleteUploadsViewModel((application as OttoApplication).transcriptUploader::deleteUploaded) }
+            initializer { DeleteUploadsViewModel((application as OttoApplication).graph.transcriptUploader::deleteUploaded) }
         }
     }
 
     private val driveHistory: DriveHistoryViewModel by viewModels {
         viewModelFactory {
-            initializer { DriveHistoryViewModel((application as OttoApplication).drives) }
+            initializer { DriveHistoryViewModel((application as OttoApplication).graph.drives) }
         }
     }
 

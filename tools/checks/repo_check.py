@@ -88,12 +88,13 @@ SHARED_MAY_IMPORT = {
 	"garage": ("garage", "obd", "model"),
 	"voice": ("voice", "model"),
 	"cartools": ("cartools", "garage", "obd", "voice", "model"),
+	"graph": ("graph", "cartools", "garage", "obd", "voice", "model"),
 	"gemini": ("gemini", "voice", "model"),
 	"bedrock": ("bedrock", "voice", "model"),
 	"cartesia": ("cartesia", "voice", "model"),
 	"backend": ("backend", "garage", "obd", "voice", "model"),
 	"voicetest": ("voicetest", "voice", "model"),
-	"ios": ("ios", "backend", "cartools", "garage", "obd", "gemini", "bedrock", "cartesia", "voice", "model"),
+	"ios": ("ios", "backend", "graph", "cartools", "garage", "obd", "gemini", "bedrock", "cartesia", "voice", "model"),
 }
 TEST_ONLY_MODULES = ("voicetest",)
 
