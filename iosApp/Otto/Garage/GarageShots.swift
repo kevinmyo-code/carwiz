@@ -7,6 +7,8 @@ enum GarageShot {
     case car(GarageShown.Car)
     case maintenance(GarageShown.Car)
     case intervals(GarageShown.Car)
+    case guides(GarageShown.Car)
+    case guide(GarageShown.Car, RepairGuide)
     case logbook(GarageShown.Car, adding: Bool)
     case logbookEntry(GarageShown.Car, LogbookEntryScreen.Asking)
     case share(GarageShown.Car, SharedLogbook.Shows, SharedLogbook)
@@ -37,6 +39,8 @@ enum GarageShot {
         "maintenance": .maintenance(cars[0]),
         "maintenancenone": .maintenance(cars[1]),
         "service-intervals": .intervals(cars[0]),
+        "repair-guides": .guides(cars[0]),
+        "repair-guide": .guide(cars[0], beltGuide),
         "logbook": .logbook(cars[0], adding: false),
         "logbooknone": .logbook(cars[1], adding: false),
         "logbook-add": .logbook(cars[0], adding: true),
@@ -156,9 +160,22 @@ enum GarageShot {
         )
     )
 
+    private static let beltGuide = RepairGuide(
+        id: "n52-drive-belt",
+        title: "Drive belt, tensioner, and idler pulley",
+        signs: "The belt squeals or chirps, looks cracked, or a pulley feels rough when you spin it.",
+        difficulty: .easy,
+        time: "1 to 2 hours",
+        tools: ["T60 Torx bit and a breaker bar", "Torque wrench"],
+        parts: ["Drive belt", "Belt tensioner and a new bolt", "Idler pulley"],
+        steps: ["With the engine off and cool, take a photo of how the belt runs.", "Turn the tensioner to take the tension off, and slip the belt off.", "Fit the new tensioner and idler pulley, then route the new belt to match your photo."],
+        cautions: ["The tensioner bolt is single use. Fit a new one and torque it to the factory value."],
+        source: URL(string: "https://www.e90post.com/forums/showthread.php?p=11091236")!
+    )
+
     private static let cars = [
-        GarageShown.Car(id: "c1", name: "Daily driver", vin: "1HGCM82633A004352", selected: true, health: .trouble(scanned: scanned, engineLight: true, codes: 2), missing: [], about: accord, codes: troubleCodes, lastScan: troubleScan, history: [CodeSighting(code: "P0301", meaning: "Cylinder 1 Misfire Detected", lastSeen: scanned)], maintenance: dailyMaintenance, photo: nil, source: nil),
-        GarageShown.Car(id: "c2", name: "Weekend car", vin: nil, selected: false, health: .notScanned, missing: ["make", "model", "year"], about: AboutCar(lookup: .needsVin, odometer: nil), codes: nil, lastScan: nil, history: [], maintenance: .empty, photo: nil, source: nil),
+        GarageShown.Car(id: "c1", name: "Daily driver", vin: "1HGCM82633A004352", selected: true, health: .trouble(scanned: scanned, engineLight: true, codes: 2), missing: [], about: accord, codes: troubleCodes, lastScan: troubleScan, history: [CodeSighting(code: "P0301", meaning: "Cylinder 1 Misfire Detected", lastSeen: scanned)], maintenance: dailyMaintenance, guides: [beltGuide], photo: nil, source: nil),
+        GarageShown.Car(id: "c2", name: "Weekend car", vin: nil, selected: false, health: .notScanned, missing: ["make", "model", "year"], about: AboutCar(lookup: .needsVin, odometer: nil), codes: nil, lastScan: nil, history: [], maintenance: .empty, guides: [], photo: nil, source: nil),
     ]
 
     private static let clearCar = GarageShown.Car(
@@ -178,6 +195,7 @@ enum GarageShot {
         ),
         history: [],
         maintenance: .empty,
+        guides: [],
         photo: nil,
         source: nil
     )
@@ -214,11 +232,15 @@ struct GarageShotView: View {
         case let .adapter(shown):
             AdapterScreen(shown: shown, actions: actions, onForget: {}, onBack: {})
         case let .car(car):
-            CarScreen(car: car, scan: .idle, scanActions: actions, callLive: false, onRename: { _ in }, onMaintenance: {}, onPhoto: { _ in }, onRemovePhoto: {}, onCall: {}, onLiveData: {}, onSwitch: {}, onDriveHistory: {}, onOpenCode: { _ in }, onBack: {})
+            CarScreen(car: car, scan: .idle, scanActions: actions, callLive: false, onRename: { _ in }, onMaintenance: {}, onPhoto: { _ in }, onRemovePhoto: {}, onCall: {}, onLiveData: {}, onSwitch: {}, onDriveHistory: {}, onGuides: {}, onOpenCode: { _ in }, onBack: {})
         case let .maintenance(car):
             MaintenanceScreen(car: car, distanceSymbol: "mi", wrongLogbookFields: { _ in [] }, onLog: { _ in }, odometerCheck: { _ in "Empty" }, onOdometer: { _ in }, onLogbook: {}, onIntervals: {}, onShare: {}, onBack: {})
         case let .intervals(car):
             ServiceIntervalsScreen(car: car, distanceSymbol: "mi", distances: 100...100_000, problems: { _ in [] }, onSave: { _ in }, onBack: {})
+        case let .guides(car):
+            RepairGuidesScreen(car: car, onOpen: { _ in }, onBack: {})
+        case let .guide(car, guide):
+            RepairGuideScreen(car: car, guide: guide, onBack: {})
         case let .logbook(car, adding):
             LogbookScreen(car: car, distanceSymbol: "mi", wrongLogbookFields: { _ in [] }, onLog: { _ in }, onOpen: { _ in }, onShare: {}, onBack: {}, startsAdding: adding)
         case let .logbookEntry(car, asking):

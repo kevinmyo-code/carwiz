@@ -13,6 +13,7 @@ struct CarScreen: View {
     let onLiveData: () -> Void
     let onSwitch: () -> Void
     let onDriveHistory: () -> Void
+    let onGuides: () -> Void
     let onOpenCode: (CarCodes.Row) -> Void
     let onBack: () -> Void
     @State private var renaming = false
@@ -39,6 +40,7 @@ struct CarScreen: View {
                         MaintenanceSection(maintenance: car.maintenance, odometer: car.about.odometer, onOpen: onMaintenance)
                         LiveDataEntry(onOpen: onLiveData)
                         DriveHistoryRow(onOpen: onDriveHistory)
+                        RepairGuidesRow(guides: car.guides.count, onOpen: onGuides)
                         if let scan = car.lastScan {
                             ReadingsSection(scan: scan)
                         }
@@ -90,6 +92,25 @@ private struct LiveDataEntry: View {
                 VStack(alignment: .leading, spacing: OttoSpace.lines) {
                     OttoText(LiveWords.title, .heading)
                     OttoText(LiveWords.about, .small, color: OttoColors.muted)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                Punched(icon: .next, size: OttoSize.chevron)
+                    .foregroundStyle(OttoColors.muted)
+            }
+        }
+    }
+}
+
+private struct RepairGuidesRow: View {
+    let guides: Int
+    let onOpen: () -> Void
+
+    var body: some View {
+        Block {
+            ListRow(action: onOpen) {
+                VStack(alignment: .leading, spacing: OttoSpace.lines) {
+                    OttoText(RepairGuideWords.title, .heading)
+                    OttoText(guides == 0 ? RepairGuideWords.none : RepairGuideWords.count(guides), .small, color: OttoColors.muted)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 Punched(icon: .next, size: OttoSize.chevron)
