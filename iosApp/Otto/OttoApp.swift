@@ -227,6 +227,12 @@ struct RootView: View {
                         }
                         call.call()
                     },
+                    onAsk: { ask in
+                        if !call.live {
+                            garage.select(car)
+                        }
+                        call.callAbout(ask)
+                    },
                     onLiveData: { screen = .liveData(car: car.id) },
                     onSwitch: { screen = .garage },
                     onDriveHistory: { screen = .driveHistory(car.id) },

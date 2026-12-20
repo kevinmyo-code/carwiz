@@ -11,6 +11,7 @@ import app.otto.voice.AccountStop
 import app.otto.voice.AdapterSetup
 import app.otto.voice.AudioMode
 import app.otto.voice.AudioWindow
+import app.otto.voice.CallAsk
 import app.otto.voice.CallAudio
 import app.otto.voice.CallCar
 import app.otto.voice.CallHold
@@ -136,10 +137,23 @@ class CallViewModelTest {
     fun theCarAskedForBeforeThePermissionPromptIsTheCarTheCallStartsOnAfterIt() = runTest(main) {
         val guest = CallCar.Guest(GuestCar(CarDetails.None, GuestReason.Friend))
         val calls = viewModel()
-        calls.askedToCall(guest)
+        calls.askedToCall(guest, null)
         calls.startAskedCall(AudioMode.ChatOnly)
         runCurrent()
         assertEquals(listOf<CallCar>(guest), startedOn)
+        calls.hangUp()
+    }
+
+    @Test
+    fun theAskGivenBeforeThePermissionPromptIsTheFirstTurnOfTheCallAfterIt() = runTest(main) {
+        val calls = viewModel()
+        calls.askedToCall(CallCar.Garage, CallAsk.findCause(listOf("P0420")))
+        calls.startAskedCall(AudioMode.ChatOnly)
+        advanceTimeBy(5_000)
+        assertEquals(
+            listOf(Who.User to "Help me find the cause of P0420.", Who.Otto to "The GTI has P0420."),
+            checkNotNull(calls.screen.value).transcript.map { it.who to it.text },
+        )
         calls.hangUp()
     }
 

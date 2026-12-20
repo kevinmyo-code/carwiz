@@ -42,6 +42,7 @@ class MaintenanceSectionTest {
         OttoTheme {
             CarDashboard(
                 car = car,
+                openIssues = emptyList(),
                 photo = null,
                 photoActions = CarPhotoActions({}, {}, {}),
                 units = Units.UsCustomary,
@@ -53,6 +54,7 @@ class MaintenanceSectionTest {
                 onRename = {},
                 onMaintenance = {},
                 onCall = {},
+                onAsk = {},
                 onLiveData = {},
                 onDriveHistory = {},
                 onGuides = {},

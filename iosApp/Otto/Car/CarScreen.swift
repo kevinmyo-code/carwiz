@@ -1,3 +1,4 @@
+import OttoShared
 import SwiftUI
 
 struct CarScreen: View {
@@ -10,6 +11,7 @@ struct CarScreen: View {
     let onPhoto: (PhotoPick) -> Void
     let onRemovePhoto: () -> Void
     let onCall: () -> Void
+    let onAsk: (CallAsk) -> Void
     let onLiveData: () -> Void
     let onSwitch: () -> Void
     let onDriveHistory: () -> Void
@@ -33,6 +35,7 @@ struct CarScreen: View {
                         if !car.missing.isEmpty {
                             MissingDetailsMarker(missing: car.missing)
                         }
+                        OttosTakeSection(take: car.take, onAsk: callLive ? nil : onAsk)
                         CodesSection(codes: car.codes, onOpen: onOpenCode)
                         if let bmw = car.codes?.bmw {
                             BmwCodesSection(codes: bmw)

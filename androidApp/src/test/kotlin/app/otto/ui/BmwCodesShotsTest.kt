@@ -55,6 +55,7 @@ class BmwCodesShotsTest {
                 CompositionLocalProvider(LocalReducedMotion provides true) {
                     CarDashboard(
                         car = f30,
+                        openIssues = emptyList(),
                         photo = null,
                         photoActions = CarPhotoActions({}, {}, {}),
                         units = Units.UsCustomary,
@@ -66,6 +67,7 @@ class BmwCodesShotsTest {
                         onRename = {},
                         onMaintenance = {},
                         onCall = {},
+                        onAsk = {},
                         onLiveData = {},
                         onDriveHistory = {},
                         onGuides = {},

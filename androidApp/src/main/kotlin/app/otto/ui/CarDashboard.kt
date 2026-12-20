@@ -23,7 +23,9 @@ import androidx.compose.ui.tooling.preview.PreviewLightDark
 import app.otto.R
 import app.otto.garage.SavedCar
 import app.otto.garage.ScanState
+import app.otto.garage.TakeStep
 import app.otto.garage.guide.checkedRepairGuides
+import app.otto.garage.ottosTake
 import app.otto.garage.serviceDue
 import app.otto.model.CarId
 import app.otto.model.Units
@@ -36,6 +38,7 @@ import kotlin.time.Clock
 @Composable
 fun CarDashboard(
     car: SavedCar,
+    openIssues: List<String>,
     photo: CarPhoto?,
     photoActions: CarPhotoActions,
     units: Units,
@@ -47,6 +50,7 @@ fun CarDashboard(
     onRename: (String) -> Unit,
     onMaintenance: () -> Unit,
     onCall: () -> Unit,
+    onAsk: (TakeStep) -> Unit,
     onLiveData: () -> Unit,
     onDriveHistory: () -> Unit,
     onGuides: () -> Unit,
@@ -56,6 +60,7 @@ fun CarDashboard(
     var renaming by rememberSaveable { mutableStateOf(false) }
     val facts = remember(car, units) { car.carFacts(units, Clock.System.now()) }
     val due = remember(car) { car.serviceDue(Clock.System.now()) }
+    val take = remember(car, openIssues) { car.ottosTake(Clock.System.now(), openIssues) }
     val last = car.scans.lastOrNull()
     val guides = remember(car.details) { checkedRepairGuides.forCar(car.details).size }
     val below = Modifier.padding(top = OttoSpace.apart)
@@ -70,6 +75,7 @@ fun CarDashboard(
         ) {
             item { CarStatusBlock(facts) }
             item { MissingDetailsMarker(facts.gaps, below) }
+            item { OttosTakeSection(take, units, onAsk.takeUnless { callLive }, below) }
             item { CodesSection(last?.reads, car.details.make, onOpenCode, below) }
             last?.reads?.bmwEngine?.let { item { BmwCodesSection(it, below) } }
             item { HistorySection(car, below) }
@@ -144,6 +150,7 @@ private fun CarPreview() {
     OttoTheme {
         CarDashboard(
             car = SavedCar(CarId("Daily driver"), "Daily driver", null, emptyList()),
+            openIssues = emptyList(),
             photo = null,
             photoActions = CarPhotoActions({}, {}, {}),
             units = Units.UsCustomary,
@@ -155,6 +162,7 @@ private fun CarPreview() {
             onRename = {},
             onMaintenance = {},
             onCall = {},
+            onAsk = {},
             onLiveData = {},
             onDriveHistory = {},
             onGuides = {},

@@ -95,6 +95,7 @@ class PhoneGarage internal constructor(
     private val callUp: Flow<Boolean>,
     private val units: Units,
     private val forgetCar: suspend (CarId) -> Boolean,
+    private val openIssues: Flow<Map<CarId, List<String>>>,
     decoder: VinDecoder,
     private val log: DebugLog,
 ) {
@@ -169,7 +170,7 @@ class PhoneGarage internal constructor(
     fun watch(onChange: (GaragePageView) -> Unit): CallWatch = CallWatch(
         scope.launch {
             val inputs = combine(saved.garage.filterNotNull(), watch.state, watch.held, watch.scanning.state, saved.problems, ::GarageInputs)
-            combine(inputs, callUp, notesNotCleared) { now, calling, notes -> garagePage(now, calling, notes, Clock.System.now(), units) }.collect { onChange(it) }
+            combine(inputs, callUp, notesNotCleared, openIssues) { now, calling, notes, issues -> garagePage(now, calling, notes, issues, Clock.System.now(), units) }.collect { onChange(it) }
         },
     )
 

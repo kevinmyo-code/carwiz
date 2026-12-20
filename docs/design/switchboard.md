@@ -567,6 +567,7 @@ The adapter key on Home says how the link goes in one glance. Its lamp is the 10
 - The title is the car's name in `title`, with its VIN under it in `small` and `muted`.
 - The status block, as on Home: the health icon, the health word in `state`, a `body` line, and the stats Codes, Monitors, and Odometer. The stats stay hidden until the car's first scan.
 - The Missing details marker.
+- An "Otto's take" block. See [Otto's take](#ottos-take-on-the-car-screen).
 - A Codes block. A row for each code has the code in `code`, a chip at the right, and the meaning under them in `body`. The empty lines are "No codes." and "Not scanned yet."
 - A History block, when a code has history. A row has the code in `code`, the date at the right in `small` and `muted`, and the meaning under them in `body` and `muted`.
 - A Maintenance block (CP3). It lists the first three open items as checklist rows with no tick box, then a list row "Maintenance and logbook" whose second line gives the odometer and where it came from. When the odometer is not known, it says "Otto needs the odometer to work out what is due." and shows an "Add the odometer" tonal button that opens the Car details form.
@@ -880,6 +881,37 @@ The spec gives no copy for these. Each one is a proposal for Kevin.
 | `delete_car_body` | "Its scans, code history, and maintenance log are deleted too." It was "Its scans and code history are deleted too." |
 
 Otto's quick check offer is a proposal too. The instructions give it as an example, so the model may vary it: "I can start your maintenance log with a few quick questions. It takes a minute. Want to?"
+
+#### Otto's take on the Car screen
+
+Kevin asked on 2026-12-20 for a short list of next steps on each car's Car screen, such as what to fix next and which service is coming up. The block sits under the Missing details marker, above Codes, on both apps. `SavedCar.ottosTake` in `shared/garage` builds it from data the app already saves: the last scan's codes, the diagnoses that Otto saved after code calls, the service due rows, and the open issues that Otto remembers. It makes no model call. Open issues are left out while Remember between calls is off.
+
+The block shows at most three steps, one `body` line each, split by rules, in this order. For each code, only its newest diagnosis counts.
+
+| Step | When | Text |
+| --- | --- | --- |
+| Code came back | A logged fix failed, and the code is on in the last scan | "P0171 came back after the vacuum leak fix. Call Otto about what's next." |
+| Fix first | An open diagnosis, and its code is on in the last scan | "For P0171, check the vacuum leak first, then the MAF sensor." |
+| Service overdue | Each overdue item | "Oil change. Overdue by about 200 mi and 48 days." |
+| Code with no diagnosis | The codes on in the last scan that no diagnosis step covers, in one line | "P0420 is on. Call Otto to find the cause." |
+| Confirm the fix | A logged fix that no scan has judged yet | "Scan in about two weeks to check the vacuum leak fix cleared P0171." |
+| Open issue | Each open issue Otto remembers about the car, newest first | "Still open: Shakes above 60 mph" |
+| Next service | The most urgent item that is not overdue | "Tire rotation. Due in about 400 mi or 13 days." |
+
+A fix logged as "something else" drops the fix's name, as in "P0171 came back after the fix." With no step, the block says "Nothing needs you right now." when the last scan read the codes and the monitors and found nothing, and "Scan the car so Otto can weigh in." otherwise. These words are proposals that Kevin has not signed off.
+
+Kevin asked on 2026-12-20 for a call button on each step. Each step row ends in a call key: a 44 dp `sunk` disc in a 48 dp target, with the 22 dp dial in `ink`. It stays off jade, because the colour budget keeps jade to the call surfaces. Its spoken label is "Call Otto about this". A tap selects the car and starts a call that opens with the step's ask in place of the greeting. The ask shows as the user's first line, and Otto answers it by voice. While the keys show, the head carries the note "Tap to call Otto about it". The keys and the note hide while a call is live, when the foot says "Return to call". The all clear and scan lines have no key. `TakeStep.callAsk` in `shared/cartools` picks the ask, and `CallAsk` in `shared/voice` holds its words.
+
+| Step | Ask |
+| --- | --- |
+| Code came back | "P0171 came back after the vacuum leak fix. What now?" |
+| Fix first | "Help me check the vacuum leak for P0171." |
+| Service overdue, next service | "Help me with the oil change. Log it if I've done it." |
+| Code with no diagnosis | "Help me find the cause of P0420." |
+| Confirm the fix | "Did the vacuum leak fix clear P0171?" |
+| Open issue | "Let's look at this: Shakes above 60 mph" |
+
+The asks and the key's label are proposals that Kevin has not signed off.
 
 #### Service due on the Car screen (#463)
 

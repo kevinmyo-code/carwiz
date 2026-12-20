@@ -31,6 +31,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.otto.R
 import app.otto.background.notificationPermissions
 import app.otto.ble.bluetoothPermissions
+import app.otto.cartools.callAsk
 import app.otto.cartools.callCar
 import app.otto.cartools.guestCall
 import app.otto.garage.ScanProblem
@@ -41,6 +42,7 @@ import app.otto.model.Units
 import app.otto.settings.Appearance
 import app.otto.theme.OttoTheme
 import app.otto.voice.AudioMode
+import app.otto.voice.CallAsk
 import app.otto.voice.CallCar
 import app.otto.voice.FAILURE_SHOWN_FOR
 import app.otto.voice.PastCall
@@ -48,6 +50,7 @@ import app.otto.voice.PastCalls
 import app.otto.voice.TOAST_SHOWN_FOR
 import app.otto.voice.callPermissions
 import app.otto.voice.micAllowed
+import app.otto.voice.openIssues
 import kotlin.time.Instant
 import kotlinx.coroutines.flow.StateFlow
 
@@ -91,6 +94,8 @@ fun OttoApp(
     val toast by history.toast.collectAsStateWithLifecycle()
     val deleteDataState by deleteData.state.collectAsStateWithLifecycle()
     val deleteUploadsState by deleteUploads.state.collectAsStateWithLifecycle()
+    val shelf by memory.edits.shelf.collectAsStateWithLifecycle()
+    val openIssues = remember(shelf, remembers) { if (remembers) shelf.openIssues() else emptyMap() }
     var route by rememberSaveable(stateSaver = Route.Saver) { mutableStateOf<Route>(Route.Home) }
     val openCar = (route as? Route.Car)?.id ?: (route as? Route.DriveHistory)?.car
     val scanActions = rememberScanActions(viewModel, target = openCar)
@@ -98,8 +103,8 @@ fun OttoApp(
     var heldStart by remember { mutableStateOf<(() -> Unit)?>(null) }
     val askFirst = { start: () -> Unit -> if (aiAgreed) start() else heldStart = start }
     val callStart = rememberCallStart(calls)
-    val startCallOn = { car: CallCar -> askFirst { callStart(car) } }
-    val startCall = { startCallOn(garage.callCar()) }
+    val startCallOn = { car: CallCar, ask: CallAsk? -> askFirst { callStart(car, ask) } }
+    val startCall = { startCallOn(garage.callCar(), null) }
     val callLive = callScreen != null && !callScreen.call.over
     val onCallScreen = callScreen != null && callShown
 
@@ -239,6 +244,7 @@ fun OttoApp(
                     )
                     car != null -> CarDashboard(
                         car = car,
+                        openIssues = openIssues[car.id].orEmpty(),
                         photo = photos[car.id],
                         photoActions = rememberCarPhotoActions(viewModel, car.id),
                         units = units,
@@ -254,8 +260,12 @@ fun OttoApp(
                                 calls.showLiveCall()
                             } else {
                                 viewModel.select(car.id)
-                                startCallOn(CallCar.Garage)
+                                startCallOn(CallCar.Garage, null)
                             }
+                        },
+                        onAsk = { step ->
+                            viewModel.select(car.id)
+                            startCallOn(CallCar.Garage, step.callAsk())
                         },
                         onLiveData = { route = Route.LiveData(car.id) },
                         onDriveHistory = { route = Route.DriveHistory(car.id) },
@@ -311,23 +321,23 @@ fun OttoApp(
             offer.couldBe,
             onClaim = viewModel::claimScannedCar,
             onAdd = viewModel::addScannedCar,
-            onJustCheck = { viewModel.notMine { looked -> startCallOn(guestCall(looked, units)) } }.takeUnless { callLive },
+            onJustCheck = { viewModel.notMine { looked -> startCallOn(guestCall(looked, units), null) } }.takeUnless { callLive },
             onDismiss = viewModel::dismissScan,
         )
     }
 }
 
 @Composable
-private fun rememberCallStart(calls: CallViewModel): (CallCar) -> Unit {
+private fun rememberCallStart(calls: CallViewModel): (CallCar, CallAsk?) -> Unit {
     val context = LocalContext.current
     val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
         calls.startAskedCall(if (context.micAllowed()) AudioMode.Speaker else AudioMode.ChatOnly)
     }
     return remember(calls, ask) {
-        { car ->
+        { car, callAsk ->
             val missing = context.missing(callPermissions())
-            calls.askedToCall(car)
-            if (missing.isEmpty()) calls.start(AudioMode.Speaker, car) else ask.launch(missing.toTypedArray())
+            calls.askedToCall(car, callAsk)
+            if (missing.isEmpty()) calls.start(AudioMode.Speaker, car, callAsk) else ask.launch(missing.toTypedArray())
         }
     }
 }

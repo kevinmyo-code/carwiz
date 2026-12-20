@@ -46,6 +46,7 @@ class CarDashboardTest {
         OttoTheme {
             CarDashboard(
                 car = car,
+                openIssues = emptyList(),
                 photo = null,
                 photoActions = CarPhotoActions({}, {}, {}),
                 units = Units.UsCustomary,
@@ -57,6 +58,7 @@ class CarDashboardTest {
                 onRename = { taps += "rename $it" },
                 onMaintenance = { taps += "maintenance" },
                 onCall = { taps += "call" },
+                onAsk = {},
                 onLiveData = { taps += "live" },
                 onDriveHistory = { taps += "drive history" },
                 onGuides = { taps += "repair guides" },
