@@ -380,6 +380,10 @@
     <string name="card_from_repair_sites">From repair sites</string>
     <string name="card_leak_top_view">Top view, front of the car at the top.</string>
     <string name="card_leak_sources">Sources: %1$s</string>
+    <string name="card_adapter_label">Adapter</string>
+    <string name="card_works_with_otto">Works with Otto</string>
+    <string name="card_adapter_price">About $%1$d</string>
+    <string name="card_view_on_amazon">View on Amazon</string>
     <string name="call_app">App</string>
     <string name="call_ended">Call ended</string>
     <string name="call_dropped">Call dropped</string>

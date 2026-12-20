@@ -59,6 +59,7 @@ private fun cardLabel(card: CallCard): String = when (card) {
     is CallCard.FreezeFrame -> "${stringResource(R.string.card_frame_label)} ${card.frame.code}"
     is CallCard.GuidedTest -> "${stringResource(R.string.card_test_label)} ${card.code}"
     is CallCard.LeakHunt -> "${stringResource(R.string.card_leak_label)} ${card.map.engine}"
+    is CallCard.Adapter -> "${stringResource(R.string.card_adapter_label)} ${card.pick.name}"
 }
 
 @Composable
@@ -69,4 +70,5 @@ private fun glyph(card: CallCard): ImageVector = when (card) {
     is CallCard.FreezeFrame -> OttoIcons.Gauge
     is CallCard.GuidedTest -> OttoIcons.Check
     is CallCard.LeakHunt -> OttoIcons.Engine
+    is CallCard.Adapter -> OttoIcons.Link
 }

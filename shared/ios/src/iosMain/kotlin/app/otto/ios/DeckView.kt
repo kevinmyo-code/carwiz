@@ -28,6 +28,7 @@ class FreezeFrameCardView internal constructor(val code: String, val meaning: St
 class GuidedTestCardView internal constructor(val code: String, val name: String, val steps: List<StepLook>, val result: List<String>) : CardView()
 
 class LeakHuntCardView internal constructor(val engine: String, val sketch: Sketch, val spots: List<LeakSpot>, val sites: List<String>) : CardView()
+class AdapterCardView internal constructor(val name: String, val dollars: Int, val note: String, val listing: String) : CardView()
 
 class FrameValueView internal constructor(val name: String, val amount: String?)
 
@@ -53,6 +54,7 @@ private fun cardView(card: CallCard): CardView = when (card) {
     is CallCard.FreezeFrame -> FreezeFrameCardView(card.frame.code, card.frame.meaning, card.frame.values.map(::frameValueView))
     is CallCard.GuidedTest -> GuidedTestLook.of(card.test).let { GuidedTestCardView(card.code, it.name, it.steps, it.result) }
     is CallCard.LeakHunt -> LeakHuntCardView(card.map.engine, LeakSketch.of(card.map), card.map.spots, card.map.sites)
+    is CallCard.Adapter -> AdapterCardView(card.pick.name, card.pick.dollars, card.pick.note.replaceFirstChar { it.titlecase() }, card.pick.listing)
 }
 
 private fun frameValueView(value: FrameValue): FrameValueView = FrameValueView(value.name.replaceFirstChar { it.titlecase() }, value.readAmount)

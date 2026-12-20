@@ -20,6 +20,7 @@ enum ShownCard: Equatable {
     case freezeFrame(String, meaning: String?, values: [ShownFrameValue])
     case guidedTest(String, name: String, steps: [ShownStep], result: [String])
     case leakHunt(String, sketch: ShownSketch, spots: [ShownSpot], sites: [String])
+    case adapter(String, dollars: Int, note: String, listing: String)
 
     var label: String {
         switch self {
@@ -29,6 +30,7 @@ enum ShownCard: Equatable {
         case let .freezeFrame(code, _, _): "Freeze frame \(code)"
         case let .guidedTest(code, _, _, _): "Guided test \(code)"
         case let .leakHunt(engine, _, _, _): "Where to look \(engine)"
+        case let .adapter(name, _, _, _): "Adapter \(name)"
         }
     }
 
@@ -40,6 +42,7 @@ enum ShownCard: Equatable {
         case .freezeFrame: .gauge
         case .guidedTest: .check
         case .leakHunt: .engine
+        case .adapter: .link
         }
     }
 }
@@ -74,6 +77,9 @@ extension ShownDeck {
         }
         if let hunt = card as? LeakHuntCardView {
             return .leakHunt(hunt.engine, sketch: ShownSketch(hunt.sketch), spots: hunt.spots.map(ShownSpot.init), sites: hunt.sites)
+        }
+        if let adapter = card as? AdapterCardView {
+            return .adapter(adapter.name, dollars: Int(adapter.dollars), note: adapter.note, listing: adapter.listing)
         }
         let gauge = card as! GaugeCardView
         return .gauge(gauge.name, reading(gauge.reading))

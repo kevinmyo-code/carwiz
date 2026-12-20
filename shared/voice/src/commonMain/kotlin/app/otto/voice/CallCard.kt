@@ -32,6 +32,11 @@ sealed interface CallCard {
     data class LeakHunt(val map: LeakMap) : CallCard {
         override val subject: String get() = "leak hunt"
     }
+
+    data class Adapter(val pick: AdapterPick) : CallCard {
+        override val subject: String get() = pick.name
+        override val ownedByCar: Boolean get() = false
+    }
 }
 
 sealed interface GaugeReading {

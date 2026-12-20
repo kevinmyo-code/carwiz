@@ -24,6 +24,7 @@ struct CallCardView: View {
             case let .freezeFrame(code, meaning, values): FrameFace(code: code, meaning: meaning, values: values)
             case let .guidedTest(code, name, steps, result): GuidedTestFace(code: code, name: name, steps: steps, result: result)
             case let .leakHunt(engine, sketch, spots, sites): LeakHuntFace(engine: engine, sketch: sketch, spots: spots, sites: sites)
+            case let .adapter(name, dollars, note, listing): AdapterFace(name: name, dollars: dollars, note: note, listing: listing)
             }
         }
         .padding(.top, OttoSpace.gutter)
@@ -42,6 +43,7 @@ struct CallCardView: View {
         case .freezeFrame: "Freeze frame"
         case .guidedTest: "Guided test"
         case .leakHunt: "Where to look"
+        case .adapter: "Adapter"
         }
     }
 
@@ -52,6 +54,7 @@ struct CallCardView: View {
         case .serviceHistory: "From your log"
         case .guidedTest: "From the live data"
         case .leakHunt: "From repair sites"
+        case .adapter: "Works with Otto"
         }
     }
 }
@@ -99,6 +102,28 @@ private struct FrameFace: View {
                     }
                 }
             }
+        }
+    }
+}
+
+private struct AdapterFace: View {
+    let name: String
+    let dollars: Int
+    let note: String
+    let listing: String
+    @Environment(\.openURL) private var openURL
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: OttoSpace.near) {
+            OttoText(name, .heading)
+            OttoText("About $\(dollars)", .subtitle)
+            OttoText(note, .body, color: OttoColors.muted)
+                .fixedSize(horizontal: false, vertical: true)
+            TonalButton(text: "View on Amazon") {
+                guard let link = URL(string: listing) else { return }
+                openURL(link)
+            }
+            .environment(\.ottoSurface, .card)
         }
     }
 }
