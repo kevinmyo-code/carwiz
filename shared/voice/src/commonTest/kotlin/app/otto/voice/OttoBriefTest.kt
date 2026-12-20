@@ -80,8 +80,10 @@ class OttoBriefTest {
     }
 
     @Test
-    fun aCarWithNoScanSaysSo() {
-        assertTrue("- Car: GTI. It has not been scanned yet." in OttoBrief.facts(gtiNotSetUp, AdapterSeen.Before, issuesNotLookedUp, nothingRemembered, Units.UsCustomary, TimeZone.UTC))
+    fun aCarWithNoScanNeverSoundsCleanEvenWithTheAdapterConnected() {
+        val facts = OttoBrief.facts(gtiNotSetUp, obdLinkConnected, issuesNotLookedUp, nothingRemembered, Units.UsCustomary, TimeZone.UTC)
+        assertTrue("- Car: GTI. It has not been scanned yet, so you do not know its trouble codes. Never say it has no codes or scanned clean." in facts, facts)
+        assertFalse("Trouble codes" in facts, facts)
     }
 
     @Test

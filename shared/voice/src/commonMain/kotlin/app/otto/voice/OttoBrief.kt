@@ -43,6 +43,9 @@ object OttoBrief {
 
     const val FEEDBACK_NOT_SENT = "Sorry, I couldn't send that to the team just now. You can ask me to try again later."
 
+    private val NOT_SCANNED = "It has not been scanned yet, so you do not know its trouble codes. Never say it has no codes or scanned " +
+        "clean. To read them, call ${OttoTool.ConnectAdapter.toolName}, even if the adapter is connected now."
+
     const val LOOKING_INTO_IT = "Let me think this through properly. It takes about ten seconds."
 
     fun facts(car: CarSnapshot, adapter: AdapterSeen, knownIssues: String, recall: Recall, units: Units, zone: TimeZone): String = buildList {
@@ -60,7 +63,7 @@ object OttoBrief {
     private fun carLines(car: CarSnapshot, adapter: AdapterSeen, units: Units, zone: TimeZone): List<String> = when (car) {
         CarSnapshot.NoCar -> FIRST_CAR_LINES + CarSetupFacts.lines(firstCar, units, zone)
         is CarSnapshot.Guest -> GuestCarFacts.lines(car.guest, units, zone)
-        is CarSnapshot.NotScanned -> listOf("- Car: ${car.car}. It has not been scanned yet.") + CarSetupFacts.lines(car.setup, units, zone)
+        is CarSnapshot.NotScanned -> listOf("- Car: ${car.car}. $NOT_SCANNED") + CarSetupFacts.lines(car.setup, units, zone)
         is CarSnapshot.Scanned -> scannedLines(car, adapter, units, zone)
     }
 
