@@ -40,7 +40,7 @@ internal object GuestCarFacts {
     private fun scanLines(scan: GuestScan?, zone: TimeZone): List<String> {
         scan ?: return emptyList()
         val frame = (scan.frame as? StoredFrame.Frame)?.let { SavedFrameFacts.line(SavedFrame(it, scan.at), scan.at, zone) }
-        return ScanFacts.lines(scan.codes, scan.notRead) + listOfNotNull(frame)
+        return ScanFacts.lines(scan.codes, scan.notRead) + BmwCodeFacts.lines(scan.bmwCodes) + listOfNotNull(frame)
     }
 
     private fun rule(scan: GuestScan?): String =
