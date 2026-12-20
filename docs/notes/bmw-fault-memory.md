@@ -56,6 +56,10 @@ Otto names any other BMW code as a BMW code that is not in the app's list, and g
 
 This change alters the call brief only for a scan that holds a BMW read, so no existing gate case changes. A gate case for a BMW with DME codes waits for the next paid gate batch, which Kevin approves.
 
+## What the owner sees
+
+Since 2026-12-20, the car screen on both apps shows a BMW engine codes block under Codes when the last scan asked the DME. `BmwCodesSection` in `androidApp/.../ui/BmwCodes.kt` draws it on Android, and `BmwCodesSection.swift` draws it on the iPhone from `BmwCodesView` in `shared/ios`. Each code shows its meaning from `BmwCodeMeanings` and the bulletin's SI number, or says that Otto's list does not cover it and sends the owner to Otto. A UDS code whose test is failing now carries a Failing now chip. `BmwFaults.Read.failingNow` in `shared/obd` holds that rule for the screens and for Otto. A read with no faults says "No BMW engine codes." Each failure in the table above gets one line that says why. The rows open nothing, because the scan reads no freeze frame for a DME code.
+
 ## Unverified until a real car
 
 Each item below comes from the sources above or from the KWP2000 and UDS standards, not from a read of a real car. The B48 and B58 tester cars in [the tester cars note](tester-cars.md) give the first real check, over UDS. An N52 E9x built from March 2007 would check the KWP2000 path.
@@ -70,6 +74,5 @@ On a real car, the adapter log (`Otto/Elm`) shows each command, each raw reply, 
 
 ## Not done yet
 
-- The codes screens on Android and iPhone still list only the generic codes. Both apps get the BMW codes together, in one follow-up.
 - Other BMW computers, such as the transmission and the DSC, use the same addressing with another target byte.
 - MINI cars, and K-line BMWs through a K+DCAN cable.
