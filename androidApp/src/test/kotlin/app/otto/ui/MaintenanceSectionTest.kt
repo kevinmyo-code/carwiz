@@ -55,6 +55,7 @@ class MaintenanceSectionTest {
                 onCall = {},
                 onLiveData = {},
                 onDriveHistory = {},
+                onGuides = {},
                 onOpenCode = {},
             )
         }
