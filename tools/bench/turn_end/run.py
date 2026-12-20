@@ -25,10 +25,12 @@ the turn detector:
 
 Needs: pip install websockets. CARTESIA_API_KEY in the environment or in local.properties.
 
-    python tools/bench/turn_end/run.py --rounds 2 --confirm-spend
+    python tools/bench/turn_end/run.py --rounds 2 --profiles responsive fastest --confirm-spend
 
-Cost for 2 rounds is about 1,600 Cartesia credits, about $0.08 on the $5 Pro plan: about 600 characters
-of Sonic, and about 330 s of Ink-2 at 3 credits a second.
+--profiles picks Cartesia's turn settings: default, responsive (its preset), fastest (the highest
+thresholds it allows). Cost for 2 rounds and one profile is about 1,600 Cartesia credits, about $0.08 on the
+$5 Pro plan: about 600 characters of Sonic and about 330 s of Ink-2 at 3 credits a second. Each extra
+profile adds about 500 credits.
 """
 
 import argparse
@@ -53,6 +55,12 @@ TAIL_MS = 2_500
 EXTRA_WAIT_MS = 3_000
 SPEECH_LEVEL = 600
 EDGE_MS = 20
+
+PROFILES: dict[str, dict[str, float]] = {
+    "default": {},
+    "responsive": {"turn_start_threshold": 0.7, "turn_eager_end_threshold": 0.6, "turn_end_threshold": 0.4},
+    "fastest": {"turn_start_threshold": 0.9, "turn_eager_end_threshold": 0.8, "turn_end_threshold": 0.5},
+}
 
 CLIPS: dict[str, list[str | int]] = {
     "question": ["Is it safe to drive with the check engine light on?"],
@@ -194,11 +202,12 @@ async def ink_finalize(key: str, clip: Clip, finalize_at_ms: int) -> int:
                 return round((time.perf_counter() - sent_at[0]) * 1_000)
 
 
-async def cartesia_turns(key: str, clip: Clip) -> list[dict]:
+async def cartesia_turns(key: str, clip: Clip, thresholds: dict[str, float]) -> list[dict]:
     """Every turn event with the ms of audio sent when it arrived. Keeps sending silence after the clip until turn.end."""
     import websockets
 
-    url = cartesia_url("stt/turns/websocket", key, f"&model={INK_MODEL}&encoding=pcm_s16le&sample_rate={SPEECH_RATE}")
+    tuning = "".join(f"&{name}={value}" for name, value in thresholds.items())
+    url = cartesia_url("stt/turns/websocket", key, f"&model={INK_MODEL}&encoding=pcm_s16le&sample_rate={SPEECH_RATE}{tuning}")
     extra = bytes(ms_to_bytes(EXTRA_WAIT_MS))
     events = []
     async with websockets.connect(url) as socket:
@@ -270,6 +279,8 @@ async def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--rounds", type=int, default=2)
     ap.add_argument("--properties", type=Path, default=Path(os.environ.get("OTTO_LOCAL_PROPERTIES", REPO / "local.properties")))
+    ap.add_argument("--profiles", nargs="+", choices=sorted(PROFILES), default=["default"],
+                    help="Cartesia turn settings to time: its defaults, its Responsive preset, or the fastest values it allows")
     ap.add_argument("--replay-only", action="store_true", help="replay Otto's detector on the saved clips, with no paid calls")
     spend_approval.add_flag(ap)
     args = ap.parse_args()
@@ -284,8 +295,10 @@ async def main() -> int:
     print(f"{len(clips)} clips made. Replaying Otto's detector, {args.rounds} rounds in real time...")
     ours = run_gradle(args.rounds)
 
-    rows = {clip.name: {"ours_cut": [], "ours_end": [], "ours_text": [], "ours_reason": [],
-                        "cartesia_cut": [], "cartesia_end": [], "cartesia_eager": [], "cartesia_events": []} for clip in clips}
+    rows = {clip.name: {"ours_cut": [], "ours_end": [], "ours_text": [], "ours_reason": []} for clip in clips}
+    for row in rows.values():
+        for profile in args.profiles:
+            row.update({f"{profile}_cut": [], f"{profile}_end": [], f"{profile}_eager": [], f"{profile}_events": []})
     for round_number in range(args.rounds):
         for clip in clips:
             row = rows[clip.name]
@@ -298,29 +311,33 @@ async def main() -> int:
             finalize_ms = await ink_finalize(key, clip, first_end) if first_end is not None else None
             row["ours_text"].append(end_ms + finalize_ms if end_ms is not None and not cut and finalize_ms is not None else None)
 
-            events = await cartesia_turns(key, clip)
-            ends = [event["at_ms"] for event in events if event["type"] == "turn.end"]
-            cut, end_ms = judged(ends, clip)
-            eager = [event["at_ms"] for event in events if event["type"] == "turn.eager_end" and event["at_ms"] >= clip.speech_end_ms]
-            row["cartesia_cut"].append(cut)
-            row["cartesia_end"].append(end_ms)
-            row["cartesia_eager"].append(eager[0] - clip.speech_end_ms if eager and not cut else None)
-            row["cartesia_events"].append(events)
+            for profile in args.profiles:
+                events = await cartesia_turns(key, clip, PROFILES[profile])
+                ends = [event["at_ms"] for event in events if event["type"] == "turn.end"]
+                cut, end_ms = judged(ends, clip)
+                eager = [event["at_ms"] for event in events if event["type"] == "turn.eager_end" and event["at_ms"] >= clip.speech_end_ms]
+                row[f"{profile}_cut"].append(cut)
+                row[f"{profile}_end"].append(end_ms)
+                row[f"{profile}_eager"].append(eager[0] - clip.speech_end_ms if eager and not cut else None)
+                row[f"{profile}_events"].append(events)
         print(f"round {round_number + 1} of {args.rounds} done")
 
-    print(f"\n{'clip':13} {'ours cut':>8} {'ours end':>9} {'ours text':>10}  {'ctsa cut':>8} {'ctsa end':>9} {'ctsa eager':>10}   ours reasons")
+    print(f"\n{'clip':13} {'ours cut':>8} {'ours end':>9}" + "".join(f" {profile[:10] + ' cut':>15} {'end':>5}" for profile in args.profiles) + "   ours reasons")
     for name, row in rows.items():
-        print(f"{name:13} {sum(row['ours_cut']):>8} {median(row['ours_end']):>9} {median(row['ours_text']):>10}  "
-              f"{sum(row['cartesia_cut']):>8} {median(row['cartesia_end']):>9} {median(row['cartesia_eager']):>10}   {row['ours_reason'][0]}")
+        print(f"{name:13} {sum(row['ours_cut']):>8} {median(row['ours_end']):>9}"
+              + "".join(f" {sum(row[f'{profile}_cut']):>15} {median(row[f'{profile}_end']):>5}" for profile in args.profiles)
+              + f"   {row['ours_reason'][0]}")
+
     def every(field: str) -> list:
         return [value for row in rows.values() for value in row[field]]
 
     total = len(clips) * args.rounds
     print(f"\nAll clips, {args.rounds} rounds (ms after the last word; median, range):")
-    print(f"  Otto      cuts {sum(every('ours_cut'))}/{total}  end {median(every('ours_end'))} ({spread(every('ours_end'))})  "
+    print(f"  Otto          cuts {sum(every('ours_cut'))}/{total}  end {median(every('ours_end'))} ({spread(every('ours_end'))})  "
           f"text {median(every('ours_text'))} ({spread(every('ours_text'))})")
-    print(f"  Cartesia  cuts {sum(every('cartesia_cut'))}/{total}  end = text {median(every('cartesia_end'))} ({spread(every('cartesia_end'))})  "
-          f"eager {median(every('cartesia_eager'))} ({spread(every('cartesia_eager'))})")
+    for profile in args.profiles:
+        print(f"  Cartesia {profile:12} cuts {sum(every(f'{profile}_cut'))}/{total}  end = text {median(every(f'{profile}_end'))} "
+              f"({spread(every(f'{profile}_end'))})  eager {median(every(f'{profile}_eager'))} ({spread(every(f'{profile}_eager'))})")
     (OUT / "results.json").write_text(json.dumps(rows, indent=1))
     print(f"raw numbers: {(OUT / 'results.json').relative_to(REPO)}")
     return 0
