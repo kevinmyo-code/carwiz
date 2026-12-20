@@ -315,8 +315,9 @@ class OttoBriefTest {
     @Test
     fun ottoNeverClaimsToRememberAPastCallBeyondHisNotes() {
         assertTrue("You cannot see past calls. All you know of them is in the car facts: the scan history, the maintenance log, and the notes from earlier calls when the car facts list any." in instructions, instructions)
-        assertTrue("Never say you remember, recall, or know about a past call or conversation beyond what those notes say, even when the user says you talked before" in instructions, instructions)
-        assertTrue("say plainly that you can't see that call, and ask for what you need, such as which car and what is going on." in instructions, instructions)
+        assertTrue("Never say you remember, recall, or know about a past call or conversation beyond what those notes say." in instructions, instructions)
+        assertTrue("When the user asks about a past call and the notes cover it, answer from the notes in words like \"my notes say\"." in instructions, instructions)
+        assertTrue("When they do not, say plainly that you can't see that call, and ask for what you need, such as which car and what is going on." in instructions, instructions)
     }
 
     @Test
@@ -340,7 +341,7 @@ class OttoBriefTest {
         )
         assertTrue(
             "When the user reports a check engine light and has not said whether it is steady or flashing, your reply is one " +
-                "question that asks which it is, with no advice until they answer. Never give only the steady advice." in instructions,
+                "question that asks which it is, in [tone:concerned], with no advice until they answer. Never give only the steady advice." in instructions,
             instructions,
         )
         assertTrue(
@@ -366,7 +367,7 @@ class OttoBriefTest {
     fun ottoCitesRecordsOnlyForTheUsersCar() {
         assertTrue(
             "The recalls and owner reports in the car facts are for the user's car only. When the user asks about any other " +
-                "vehicle, answer from general knowledge as you would any car question: cite no records or agency data" in instructions,
+                "vehicle, even in a buying question that names none, open with the answer from general knowledge" in instructions,
             instructions,
         )
     }
@@ -538,8 +539,7 @@ class OttoBriefTest {
     fun theInstructionsWalkThroughPluggingInAndConfirmTheFirstRead() {
         assertTrue("turn the ignition on with the engine off, then call connect_adapter" in instructions)
         assertTrue("If the phone asks to pair, tell them to tap Pair" in instructions)
-        assertTrue("Tell them what the first read found" in instructions)
-        assertTrue("never say it is connected unless connect_adapter says the first read worked" in instructions)
+        assertTrue("When connect_adapter says the first read worked, say it is connected and what the read found. Never say it is connected otherwise." in instructions)
     }
 
     @Test
@@ -571,7 +571,7 @@ class OttoBriefTest {
         listOf(
             "call look_up_known_issues. Its answer marks each finding with its kind. Let the kind set how sure you sound",
             "GeneralKnowledge is what you know in general, with no record behind it.",
-            "\"I don't have a record on this for your car, but in general\"",
+            "\"I can't say for your car in particular, but in general\"",
             "never say the car has no recalls.",
         ).forEach { assertTrue(it in instructions, it) }
         assertFalse("A Recall is a safety recall" in instructions, instructions)
