@@ -20,6 +20,8 @@ class ServiceHistoryCardView internal constructor(val entries: List<ServiceEntry
 
 class FreezeFrameCardView internal constructor(val code: String, val meaning: String?, val values: List<FrameValueView>) : CardView()
 
+class AdapterCardView internal constructor(val name: String, val dollars: Int, val note: String, val listing: String) : CardView()
+
 class FrameValueView internal constructor(val name: String, val amount: String?)
 
 sealed class GaugeView
@@ -42,6 +44,7 @@ private fun cardView(card: CallCard): CardView = when (card) {
     is CallCard.Gauge -> GaugeCardView(card.name, gaugeView(card.reading))
     is CallCard.ServiceHistory -> ServiceHistoryCardView(card.entries.map { entryView(it, card.units) })
     is CallCard.FreezeFrame -> FreezeFrameCardView(card.frame.code, card.frame.meaning, card.frame.values.map(::frameValueView))
+    is CallCard.Adapter -> AdapterCardView(card.pick.name, card.pick.dollars, card.pick.note.replaceFirstChar { it.titlecase() }, card.pick.listing)
 }
 
 private fun frameValueView(value: FrameValue): FrameValueView = FrameValueView(value.name.replaceFirstChar { it.titlecase() }, value.readAmount)
