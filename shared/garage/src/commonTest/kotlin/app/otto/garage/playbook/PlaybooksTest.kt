@@ -24,6 +24,15 @@ class PlaybooksTest {
     }
 
     @Test
+    fun everyMakerPlaybookCodeIsListedForItsFamilyAndHasOnePlaybook() {
+        Playbooks.makers.forEach { (family, playbooks) ->
+            val codes = playbooks.flatMap { it.codes }
+            assertEquals(codes, codes.distinct())
+            codes.forEach { code -> assertEquals(family, (CodeMeanings.of(code, family.name) as? CodeMeaning.MakerKnown)?.family, code.value) }
+        }
+    }
+
+    @Test
     fun leanAndRichCodesUseTheFuelTrimTestAndCatalystCodesTheCatalystTest() {
         listOf("P0171", "P0174", "P0172", "P0175").forEach { assertEquals(FuelTrims, Playbooks.of(code(it))?.test, it) }
         listOf("P0420", "P0430").forEach { assertEquals(Catalyst, Playbooks.of(code(it))?.test, it) }
