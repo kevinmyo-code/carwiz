@@ -89,6 +89,7 @@ class GarageShotsTest {
     @Composable
     private fun Car(photo: CarPhoto) = CarDashboard(
         car = garage.cars.first(),
+        openIssues = emptyList(),
         photo = photo,
         photoActions = CarPhotoActions({}, {}, {}),
         units = Units.UsCustomary,

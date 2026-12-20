@@ -53,6 +53,21 @@
     <string name="save">Save</string>
     <string name="vin_unknown">VIN not read yet</string>
     <string name="switch_car">Switch</string>
+    <string name="ottos_take">Otto\'s take</string>
+    <string name="take_needs_scan">Scan the car so Otto can weigh in.</string>
+    <string name="take_all_clear">Nothing needs you right now.</string>
+    <string name="take_came_back">%1$s came back after the %2$s fix. Call Otto about what\'s next.</string>
+    <string name="take_came_back_unnamed">%1$s came back after the fix. Call Otto about what\'s next.</string>
+    <string name="take_fix_first">For %1$s, check the %2$s first, then the %3$s.</string>
+    <string name="take_fix_only">For %1$s, check the %2$s.</string>
+    <string name="take_service">%1$s. %2$s.</string>
+    <plurals name="take_unexplained">
+        <item quantity="one">%1$s is on. Call Otto to find the cause.</item>
+        <item quantity="other">%1$s are on. Call Otto to find the cause.</item>
+    </plurals>
+    <string name="take_confirm">Scan in about two weeks to check the %2$s fix cleared %1$s.</string>
+    <string name="take_confirm_unnamed">Scan in about two weeks to check the fix cleared %1$s.</string>
+    <string name="take_open_issue">Still open: %1$s</string>
     <string name="codes">Codes</string>
     <string name="code_kind_stored">Stored</string>
     <string name="code_kind_pending">Pending</string>

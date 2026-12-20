@@ -48,6 +48,7 @@ import app.otto.voice.PastCalls
 import app.otto.voice.TOAST_SHOWN_FOR
 import app.otto.voice.callPermissions
 import app.otto.voice.micAllowed
+import app.otto.voice.openIssues
 import kotlin.time.Instant
 import kotlinx.coroutines.flow.StateFlow
 
@@ -91,6 +92,8 @@ fun OttoApp(
     val toast by history.toast.collectAsStateWithLifecycle()
     val deleteDataState by deleteData.state.collectAsStateWithLifecycle()
     val deleteUploadsState by deleteUploads.state.collectAsStateWithLifecycle()
+    val shelf by memory.edits.shelf.collectAsStateWithLifecycle()
+    val openIssues = remember(shelf, remembers) { if (remembers) shelf.openIssues() else emptyMap() }
     var route by rememberSaveable(stateSaver = Route.Saver) { mutableStateOf<Route>(Route.Home) }
     val openCar = (route as? Route.Car)?.id ?: (route as? Route.DriveHistory)?.car
     val scanActions = rememberScanActions(viewModel, target = openCar)
@@ -239,6 +242,7 @@ fun OttoApp(
                     )
                     car != null -> CarDashboard(
                         car = car,
+                        openIssues = openIssues[car.id].orEmpty(),
                         photo = photos[car.id],
                         photoActions = rememberCarPhotoActions(viewModel, car.id),
                         units = units,
