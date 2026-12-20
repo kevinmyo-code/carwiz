@@ -49,7 +49,10 @@ internal object GuestCarFacts {
             "If the user says they own it or bought it, offer to add it to their garage, which they do with Add car in the app. " +
             "When the user wants to talk about their own car again, call ${OttoTool.UseGarageCar.toolName}."
 
-    private const val READ_NOW = "The adapter reads this car now, and nothing from the read is saved."
+    private val READ_NOW =
+        "The adapter reads this car now, and nothing from the read is saved. When the user asks what the read found, " +
+            "answer from these facts and call no tool, not even ${OttoTool.CodePlaybook.toolName} or " +
+            "${OttoTool.ReadMonitorTests.toolName}, until they ask why or how to fix it."
 
     private val NOT_READ_YET =
         "Nothing about a guest car is saved. The adapter has not read it in this call, so help from what the user describes, " +
