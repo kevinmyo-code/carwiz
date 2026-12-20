@@ -84,7 +84,7 @@ class GuidedTestCardsTest {
         val look = GuidedTestLook.of(trims)
         assertEquals(listOf("Warm up" to true, "Idle, parked" to false, "Hold the revs, parked" to false), look.steps.map { it.title to it.done })
         assertEquals(listOf("Coolant at least 158 °F", "Below 1000 rpm for 10 s", "2200 to 2800 rpm for 10 s"), look.steps.map { it.detail })
-        assertEquals(listOf("Tell Otto when the steps are done."), look.result)
+        assertEquals(listOf("Say when you have done the steps."), look.result)
     }
 
     @Test

@@ -35,7 +35,7 @@ data class GuidedTestLook(val name: String, val steps: List<StepLook>, val resul
         private fun result(run: TestRun): List<String> = when (run) {
             is TestRun.CannotRun -> listOf("The test cannot run: ${run.reason}.")
             is TestRun.NotWarm -> listOf("The coolant reads ${run.coolant.said}. The test needs ${run.warmAt.said}.")
-            is TestRun.StepsLeft -> listOf("Tell Otto when the steps are done.")
+            is TestRun.StepsLeft -> listOf("Say when you have done the steps.")
             is TestRun.Verdict -> run.banks.map { "${it.where}: ${it.said}" }
         }
     }
