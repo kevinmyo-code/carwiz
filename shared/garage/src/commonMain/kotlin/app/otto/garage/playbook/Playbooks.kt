@@ -2,6 +2,7 @@ package app.otto.garage.playbook
 
 import app.otto.model.CarDetails
 import app.otto.obd.DtcCode
+import app.otto.obd.MakerFamily
 
 object Playbooks {
     val all: List<CodePlaybook> = FUEL_TRIM_PLAYBOOKS + CATALYST_PLAYBOOKS + MISFIRE_PLAYBOOKS + EVAP_PLAYBOOKS + THERMOSTAT_PLAYBOOKS + OXYGEN_SENSOR_PLAYBOOKS +
@@ -12,7 +13,14 @@ object Playbooks {
 
     private val byCode: Map<DtcCode, CodePlaybook> = all.flatMap { playbook -> playbook.codes.map { it to playbook } }.toMap()
 
+    val makers: Map<MakerFamily, List<CodePlaybook>> = mapOf(MakerFamily.Chrysler to CHRYSLER_PLAYBOOKS)
+
+    private val byMakerCode: Map<Pair<MakerFamily, DtcCode>, CodePlaybook> =
+        makers.flatMap { (family, playbooks) -> playbooks.flatMap { playbook -> playbook.codes.map { (family to it) to playbook } } }.toMap()
+
     fun of(code: DtcCode): CodePlaybook? = byCode[code]
+
+    fun forCar(code: DtcCode, make: String?): CodePlaybook? = of(code) ?: MakerFamily.of(make)?.let { byMakerCode[it to code] }
 
     fun variantsFor(code: DtcCode, car: CarDetails): List<PlaybookVariant> = variants.filter { it.covers(code, car) }
 }
