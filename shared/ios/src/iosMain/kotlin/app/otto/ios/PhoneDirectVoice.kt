@@ -31,7 +31,11 @@ import kotlinx.coroutines.CoroutineScope
 
 internal class PhoneDirectVoice(private val http: FoundationHttp, private val keys: BackendVoiceKeys, private val log: VoiceLog) {
     private val cartesia = CartesiaTokens { keys.current().cartesiaToken }
-    private val bedrock = BedrockKeys { keys.bedrock().let { BedrockKey(it.key, it.region) } }
+    private val bedrock = object : BedrockKeys {
+        override suspend fun current(): BedrockKey = keys.bedrock().let { BedrockKey(it.key, it.region) }
+
+        override suspend fun region(): String = keys.bedrockRegion()
+    }
 
     fun vendors(talk: TalkLedger, alerts: AlertCap, turn: TurnModels, calls: CoroutineScope, callLog: VoiceLog): VoiceVendors {
         callLog.write(VENDORS)

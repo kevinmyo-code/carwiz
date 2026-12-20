@@ -43,6 +43,17 @@ class BackendVoiceKeysTest {
     }
 
     @Test
+    fun theBedrockRegionIsKnownFromExpiredKeysWithoutFetchingNewOnes() = runTest {
+        http.answer(201, minted(1))
+
+        assertEquals("us-east-2", keys.bedrockRegion())
+        clock += 120.minutes
+        wall += 120.minutes
+        assertEquals("us-east-2", keys.bedrockRegion())
+        assertEquals(1, http.sent.size)
+    }
+
+    @Test
     fun keysHeldWhileThePhoneSleptAreFetchedAgain() = runTest {
         http.answer(201, minted(1))
         http.answer(201, minted(2))

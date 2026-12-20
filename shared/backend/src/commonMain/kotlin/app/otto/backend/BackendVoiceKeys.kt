@@ -40,6 +40,8 @@ class BackendVoiceKeys(
 
     suspend fun vertex(): VertexGrant = current().vertex ?: throw noBrainKey(VERTEX, VERTEX_SECRETS)
 
+    suspend fun bedrockRegion(): String = fetching.withLock { held?.keys?.bedrock?.region } ?: bedrock().region
+
     suspend fun bedrock(): BedrockGrant = current().bedrock ?: throw noBrainKey(BEDROCK, "BEDROCK_TOKEN_ACCESS_KEY_ID and BEDROCK_TOKEN_SECRET_ACCESS_KEY")
 
     suspend fun geminiLive(): String = current().geminiLive ?: throw noBrainKey(GEMINI_LIVE, "GEMINI_API_KEY, $VERTEX_SECRETS")
