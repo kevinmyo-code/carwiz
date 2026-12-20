@@ -82,7 +82,7 @@ class SimCarServerTest {
         val said = listOf(ModelEvent.Text("The lean clears at 2,500 rpm."), ModelEvent.Finished(ModelFinish.Stop))
         val scenario = SimScenario(
             "promo_xj",
-            SimGarageCar("2000 Jeep Cherokee", vinSaved = true, CarDetails("JEEP", "Cherokee", 2000, Engine.Combustion(4.0, 6), Fuel.Gasoline), 182_000, null),
+            SimGarageCar("1998 Jeep Cherokee", vinSaved = true, CarDetails("JEEP", "Cherokee", 1998, Engine.Combustion(4.0, 6), Fuel.Gasoline), 182_000, null),
             SimAdapter.Connected,
             served.car,
             listOf(SimTurn("I held it at 2,500.", listOf(SimStep(IDLE_SECONDS, emptyMap())) + served.traces.getValue("rev"), TurnExpect(emptyList(), emptyList(), listOf("code_playbook"), false, emptyMap()))),
