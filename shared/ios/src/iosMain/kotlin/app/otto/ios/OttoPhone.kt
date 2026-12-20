@@ -237,7 +237,9 @@ class OttoPhone(backendUrl: String, tokens: TokenStore, onnx: OnnxModels) {
         val callLog = CallLog(log)
         val vendors = vendors(callLog)
         val clips = clipSets.of(vendors.clips)
-        val audio = CallAudioGraph(callLog).let { audioGraph -> CallAudio(AvAudioMicrophone(audioGraph, callLog), AvAudioSpeaker(audioGraph, clips.sounds), AvAudioRouting(callLog)) }
+        val audioGraph = CallAudioGraph(callLog)
+        val routing = AvAudioRouting(audioGraph, callLog)
+        val audio = CallAudio(AvAudioMicrophone(audioGraph, callLog), AvAudioSpeaker(audioGraph, clips.sounds), routing, routing.holds)
         return parts.call(mode, audio, vendors, clips.picker, knowledge, callLog, car)
     }
 

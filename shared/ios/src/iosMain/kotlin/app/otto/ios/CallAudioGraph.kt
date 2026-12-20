@@ -45,8 +45,8 @@ internal class CallAudioGraph(private val log: VoiceLog) {
     }
 
     fun stop() = synchronized(lock) {
-        if (!engine.running) return@synchronized
         player.stop()
+        if (!engine.running) return@synchronized
         engine.stop()
         log.write("audio engine off")
     }
