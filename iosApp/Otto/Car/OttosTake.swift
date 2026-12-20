@@ -11,15 +11,20 @@ enum OttosTake {
         case openIssue(String)
     }
 
+    struct Row {
+        let step: Step
+        let ask: CallAsk
+    }
+
     case needsScan
     case allClear
-    case steps([Step])
+    case steps([Row])
 }
 
 extension OttosTake {
     init(view: TakeView) {
         if let steps = view as? TakeStepsView {
-            self = .steps(steps.steps.map(OttosTake.step))
+            self = .steps(steps.steps.map { Row(step: OttosTake.step($0), ask: $0.ask) })
         } else if view is TakeAllClearView {
             self = .allClear
         } else {
@@ -55,6 +60,7 @@ extension OttosTake {
 
 struct OttosTakeSection: View {
     let take: OttosTake
+    let onAsk: ((CallAsk) -> Void)?
 
     var body: some View {
         Block(head: TakeWords.head, spacing: 0) {
@@ -63,13 +69,9 @@ struct OttosTakeSection: View {
                 quiet(TakeWords.needsScan)
             case .allClear:
                 quiet(TakeWords.allClear)
-            case let .steps(steps):
-                ForEach(Array(steps.enumerated()), id: \.offset) { index, step in
-                    LogRow(ruled: index > 0) {
-                        OttoText(TakeWords.line(step), .body)
-                            .fixedSize(horizontal: false, vertical: true)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                    }
+            case let .steps(rows):
+                ForEach(Array(rows.enumerated()), id: \.offset) { index, row in
+                    StepRow(row: row, ruled: index > 0, onAsk: onAsk)
                 }
             }
         }
@@ -82,10 +84,52 @@ struct OttosTakeSection: View {
     }
 }
 
+private struct StepRow: View {
+    let row: OttosTake.Row
+    let ruled: Bool
+    let onAsk: ((CallAsk) -> Void)?
+
+    var body: some View {
+        VStack(spacing: 0) {
+            if ruled {
+                RowRule()
+            }
+            HStack(spacing: OttoSpace.row) {
+                OttoText(TakeWords.line(row.step), .body)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                if let onAsk {
+                    AskKey { onAsk(row.ask) }
+                }
+            }
+            .padding(.vertical, OttoSpace.near)
+            .frame(minHeight: OttoSize.listRow)
+        }
+    }
+}
+
+private struct AskKey: View {
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Punched(icon: .dial, size: OttoSize.cardDotIcon)
+                .foregroundStyle(OttoColors.ink)
+                .frame(width: OttoSize.cardDot, height: OttoSize.cardDot)
+                .background(OttoColors.sunk, in: Circle())
+                .frame(width: OttoSize.touch, height: OttoSize.touch)
+                .contentShape(Circle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(TakeWords.callAbout)
+    }
+}
+
 enum TakeWords {
     static let head = "Otto's take"
     static let needsScan = "Scan the car so Otto can weigh in."
     static let allClear = "Nothing needs you right now."
+    static let callAbout = "Call Otto about this"
 
     static func line(_ step: OttosTake.Step) -> String {
         switch step {

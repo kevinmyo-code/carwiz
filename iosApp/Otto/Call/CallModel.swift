@@ -33,6 +33,12 @@ final class CallModel: ObservableObject {
         }
     }
 
+    func callAbout(_ ask: CallAsk) {
+        askFirst { [weak self] in
+            self?.startCall { mode in self?.phone.startAsking(mode: mode, ask: ask) }
+        }
+    }
+
     func justCheck() {
         askFirst { [weak self] in
             self?.startCall { mode in self?.phone.checkOnly(mode: mode) }

@@ -20,6 +20,7 @@ import app.otto.obd.DebugLog
 import app.otto.voice.AccountStop
 import app.otto.voice.AlertCap
 import app.otto.voice.AudioMode
+import app.otto.voice.CallAsk
 import app.otto.voice.CallAudio
 import app.otto.voice.CallCar
 import app.otto.voice.CallHistory
@@ -152,6 +153,8 @@ class OttoPhone(backendUrl: String, tokens: TokenStore, onnx: OnnxModels) {
 
     fun start(mode: AudioMode) = startOn(mode, garage.callCar())
 
+    fun startAsking(mode: AudioMode, ask: CallAsk) = startOn(mode, garage.callCar(), ask)
+
     fun checkOnly(mode: AudioMode) = garage.notMine { car -> startOn(mode, car) }
 
     fun hangUp() = current.close()
@@ -205,12 +208,12 @@ class OttoPhone(backendUrl: String, tokens: TokenStore, onnx: OnnxModels) {
 
     fun frameTrend(car: GarageCarView, code: String, onLoaded: (FrameTrendView) -> Unit): CallWatch = garage.frameTrend(car, code, screen, onLoaded)
 
-    private fun startOn(mode: AudioMode, car: CallCar) {
+    private fun startOn(mode: AudioMode, car: CallCar, ask: CallAsk? = null) {
         if (current.onACall) return
         callBluetooth.newCall()
         screen.launch {
             install?.let { registered(it) }
-            current.start(mode, car)
+            current.start(mode, car, ask)
         }
     }
 
