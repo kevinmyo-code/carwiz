@@ -61,6 +61,19 @@ class DailyExpiryTest < ActiveSupport::TestCase
     assert_equal [ kept.id ], DiagnosisOutcome.pluck(:id)
   end
 
+  test "turn counts, talk seconds, and deeper looks from over a year ago are deleted and younger ones are kept" do
+    kept_turn = @install.usage_turns.create!(turn_id: "turn-364", day: 364.days.ago.to_date)
+    @install.usage_turns.create!(turn_id: "turn-366", day: 366.days.ago.to_date)
+    kept_talk = @install.voice_talks.create!(call_id: "call-364", day: 364.days.ago.to_date, seconds: 60)
+    @install.voice_talks.create!(call_id: "call-366", day: 366.days.ago.to_date, seconds: 60)
+    kept_consult = @install.consults.create!(why: "asked", day: 364.days.ago.to_date)
+    @install.consults.create!(why: "asked", day: 366.days.ago.to_date)
+
+    %w[turn_expiry talk_expiry consult_expiry].each { DailyExpiry.delete_expired(it) }
+
+    assert_equal [ [ kept_turn.id ], [ kept_talk.id ], [ kept_consult.id ] ], [ UsageTurn.pluck(:id), VoiceTalk.pluck(:id), Consult.pluck(:id) ]
+  end
+
   test "each run deletes every kind and logs how many of each it deleted" do
     feedback_from(200.days)
     transcript_from(uploaded: 400.days)

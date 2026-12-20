@@ -1,76 +1,43 @@
 package app.otto.ios
 
-import app.otto.cartools.BluetoothRequest
 import app.otto.cartools.FrameLookup
-import app.otto.cartools.GarageAdapterSetup
-import app.otto.cartools.GarageCarChoice
-import app.otto.cartools.GarageCarTools
-import app.otto.cartools.GarageDetailsBook
-import app.otto.cartools.GarageDiagnosisBook
-import app.otto.cartools.GarageDriveHistory
-import app.otto.cartools.GarageGuestReads
-import app.otto.cartools.GarageIntroBook
-import app.otto.cartools.GarageNameBook
-import app.otto.cartools.GarageMaintenanceBook
-import app.otto.cartools.GaragePortLocations
-import app.otto.cartools.adapterSeen
 import app.otto.cartools.callCar
-import app.otto.cartools.carSnapshot
 import app.otto.cartools.frameFor
 import app.otto.cartools.guestCall
 import app.otto.garage.CarForm
-import app.otto.garage.CarWatch
-import app.otto.garage.DRIVE_FOLDER
-import app.otto.garage.DriveBook
 import app.otto.garage.Garage
-import app.otto.garage.GarageStore
 import app.otto.garage.IntervalFormRead
 import app.otto.garage.LogbookFormRead
 import app.otto.garage.LogbookShare
 import app.otto.garage.OdometerFormRead
 import app.otto.garage.RadioPermission
-import app.otto.garage.SavedGarage
-import app.otto.garage.SavedHold
 import app.otto.garage.ScanState
-import app.otto.garage.VinDecoder
-import app.otto.garage.VinDecoding
 import app.otto.garage.addByHand
-import app.otto.garage.checkedPorts
 import app.otto.garage.deleteService
 import app.otto.garage.edit
 import app.otto.garage.editService
 import app.otto.garage.intervalDistances
 import app.otto.garage.intervals
 import app.otto.garage.logService
+import app.otto.garage.newCarId
 import app.otto.garage.read
 import app.otto.garage.readOdometerForm
 import app.otto.garage.setIntervals
 import app.otto.garage.trend
 import app.otto.garage.wrong
+import app.otto.graph.OttoGraph
 import app.otto.model.CarId
 import app.otto.model.Fuel
 import app.otto.model.OdometerCheck
 import app.otto.model.OdometerReading
 import app.otto.model.OdometerSource
-import app.otto.model.Units
 import app.otto.obd.DebugLog
 import app.otto.obd.DtcCode
 import app.otto.obd.LogTopic
 import app.otto.voice.CallCar
-import app.otto.voice.CarChoice
-import app.otto.voice.CarTools
-import app.otto.voice.GuestReads
-import app.otto.voice.IntroBook
-import app.otto.voice.DiagnosisBook
-import app.otto.voice.NameBook
-import app.otto.voice.KnownCars
-import app.otto.voice.SetupRetry
 import app.otto.voice.TOAST_SHOWN_FOR
 import kotlin.time.Clock
 import kotlin.time.DurationUnit
-import kotlin.time.TimeSource
-import kotlin.uuid.ExperimentalUuidApi
-import kotlin.uuid.Uuid
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
@@ -78,9 +45,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
@@ -91,66 +56,24 @@ import kotlinx.datetime.todayIn
 import platform.Foundation.NSData
 
 class PhoneGarage internal constructor(
+    graph: OttoGraph,
     private val scope: CoroutineScope,
-    private val callUp: Flow<Boolean>,
-    private val units: Units,
-    private val forgetCar: suspend (CarId) -> Boolean,
+    private val radio: CoreBluetoothRadio,
+    private val shown: MutableStateFlow<Boolean>,
+    private val photos: CarPhotos,
     private val openIssues: Flow<Map<CarId, List<String>>>,
-    decoder: VinDecoder,
     private val log: DebugLog,
 ) {
-    private val shown = MutableStateFlow(false)
     private val notesNotCleared = MutableStateFlow<Long?>(null)
     private var forgetsFailed = 0L
     private var scanWork: Job? = null
-    private val folder = PhoneFolder.backedUp(GARAGE)
-    private val photos = CarPhotos(folder)
-    private val drives = DriveBook(PhoneDriveFolder(PhoneFolder.unbackedUp(DRIVE_FOLDER)), log)
-    internal val saved = SavedGarage(GarageStore(FoundationTextFile(folder, "garage.json"), FoundationUnreadableCopy(folder, UNREADABLE), log), log)
-    internal val radio = CoreBluetoothRadio(log)
-    private val watch = CarWatch(
-        scope,
-        radio,
-        saved,
-        SavedHold(FoundationTextFile(folder, "held-adapter.json"), log),
-        shown,
-        shown,
-        callUp,
-        Clock.System::now,
-        TimeSource.Monotonic,
-        ::newCarId,
-        decoder,
-        drives,
-        log,
-    )
-    internal val bluetooth = BluetoothRequest()
-    private val setup = GarageAdapterSetup(bluetooth, { saved.garage.value }, watch.guided::connect)
-    internal val setupRetry = SetupRetry(setup)
-    internal val guestReads: GuestReads = GarageGuestReads(setup, { saved.garage.value }, units, watch.guided::readGuest, watch::callOnGuest, watch::callOnOwnCar)
-    internal val knownCars = KnownCars { saved.load().car(it) != null }
-    internal val choice: CarChoice = GarageCarChoice(saved)
-    internal val intro: IntroBook = GarageIntroBook(saved)
-    internal val names: NameBook = GarageNameBook(saved)
-    internal val diagnoses: DiagnosisBook = GarageDiagnosisBook(saved)
+    private val saved = graph.garage
+    private val watch = graph.carWatch
+    private val drives = graph.drives
+    private val units = graph.units
+    private val callUp = graph.currentCall.calling
+    private val forgetCar = graph.callMemory::forgetCar
     internal val carNames: Flow<Map<CarId, String>> = saved.garage.filterNotNull().map { garage -> garage.cars.associate { it.id to it.name } }
-    internal val carTools: CarTools = GarageCarTools(
-        { carSnapshot(saved.garage.value, Clock.System.now(), units) },
-        { adapterSeen(saved.garage.value, watch.state.value, watch.scanning.lastRefresh.value) },
-        watch.live,
-        GarageDetailsBook(saved, Clock.System::now, ::newCarId),
-        GarageMaintenanceBook(saved, Clock.System::now),
-        setupRetry,
-        GaragePortLocations(checkedPorts),
-        units,
-        TimeSource.Monotonic,
-        watch.reads::freezeFrame,
-        watch.reads::monitorTests,
-        Clock.System::now,
-        TimeZone::currentSystemDefault,
-        ownCar = { saved.garage.value?.ownCar },
-        clearing = watch.clearing,
-        history = GarageDriveHistory(drives, { saved.garage.value?.ownCar }, units, Clock.System::now, TimeZone::currentSystemDefault),
-    )
 
     val distanceSymbol: String = units.distance.symbol
 
@@ -158,7 +81,6 @@ class PhoneGarage internal constructor(
 
     init {
         scope.launch { saved.load() }
-        scope.launch { shown.filter { it }.collectLatest { VinDecoding(saved, decoder, log).run() } }
     }
 
     internal fun callCar(): CallCar = saved.garage.value?.callCar() ?: CallCar.Garage
@@ -335,8 +257,6 @@ class PhoneGarage internal constructor(
     }
 
     private companion object {
-        const val GARAGE = "garage"
-        const val UNREADABLE = "unreadable.json"
         const val EMPTY_INTERVAL = "Empty"
     }
 }
@@ -355,6 +275,3 @@ private fun ready(read: LogbookFormRead): LogbookFormRead.Ready {
 }
 
 private fun today(): LocalDate = Clock.System.todayIn(TimeZone.currentSystemDefault())
-
-@OptIn(ExperimentalUuidApi::class)
-private fun newCarId(): CarId = CarId(Uuid.random().toString())

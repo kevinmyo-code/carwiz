@@ -1,6 +1,7 @@
 class Consult < ApplicationRecord
   DAILY_LIMIT = 3
-  KEPT_FOR = 7.days
+  ANSWER_KEPT_FOR = 7.days
+  KEPT_FOR = CallTranscript::KEPT_FOR
   RUNS_FOR = 60.seconds
 
   belongs_to :install
@@ -8,5 +9,6 @@ class Consult < ApplicationRecord
   scope :answered, -> { where.not(answer: nil) }
   scope :running, -> { where(answer: nil, created_at: RUNS_FOR.ago..) }
   scope :counted, -> { answered.or(running) }
-  scope :expired, -> { where(created_at: ...KEPT_FOR.ago).where.not(answer: nil) }
+  scope :answer_expired, -> { where(created_at: ...ANSWER_KEPT_FOR.ago).where.not(answer: nil) }
+  scope :expired, ->(now = Time.current) { where(day: ...(now - KEPT_FOR).to_date) }
 end

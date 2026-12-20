@@ -223,6 +223,11 @@
    "why": "Both apps share one bridge from the call to the garage, so `shared/voice` never imports the garage.",
    "talks": "Imports garage, obd, voice and model. Each app builds it in its wiring."
   },
+  "graph": {
+   "what": "`OttoGraph`, the object graph both apps share: the garage, the adapter link, the car tools, past calls, memory, the uploaders and the current call.",
+   "why": "Each feature used to be wired twice, once per app. Each app now builds this graph with its own files, radio, scopes and call audio.",
+   "talks": "Imports cartools, garage, obd, voice and model. androidApp and shared/ios import it."
+  },
   "bedrock": {
    "what": "The call's language model and the memory distil: Claude Haiku 4.5 on Amazon Bedrock, over the ConverseStream API and its event-stream framing, and over the Converse API for the distil.",
    "why": "Every call with a backend asks it for each reply, and every finished call asks it what to remember. It sits behind `LanguageModel` and `CallDistiller`, so the call does not know the vendor.",

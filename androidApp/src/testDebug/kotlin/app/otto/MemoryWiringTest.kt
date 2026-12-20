@@ -37,7 +37,7 @@ class MemoryWiringTest : MemorySwitchChecks() {
     @Config(application = TestOttoApplication::class)
     fun aDemoBuildWithNoBackendRemembersNothing() = runBlocking {
         val demo = ApplicationProvider.getApplicationContext<OttoApplication>()
-        assertSame(NoCallMemory, demo.callMemory)
-        assertEquals(Recall.Off, demo.callMemory.recall.recall())
+        assertSame(NoCallMemory, demo.graph.callMemory)
+        assertEquals(Recall.Off, demo.graph.callMemory.recall.recall())
     }
 }

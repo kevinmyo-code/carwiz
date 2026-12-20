@@ -14,7 +14,14 @@ import app.otto.backend.NoOutcomeServer
 import app.otto.backend.NoTranscriptServer
 import app.otto.backend.Platform
 import app.otto.backend.TokenStore
-import app.otto.garage.OutcomeUploader
+import app.otto.garage.DRIVE_FOLDER
+import app.otto.graph.BackendPorts
+import app.otto.graph.CallParts
+import app.otto.graph.GraphScopes
+import app.otto.graph.MemoryFiles
+import app.otto.graph.OttoGraph
+import app.otto.graph.PhoneFiles
+import app.otto.graph.UserSwitches
 import app.otto.model.Units
 import app.otto.obd.DebugLog
 import app.otto.voice.AccountStop
@@ -23,33 +30,23 @@ import app.otto.voice.AudioMode
 import app.otto.voice.CallAsk
 import app.otto.voice.CallAudio
 import app.otto.voice.CallCar
-import app.otto.voice.CallHistory
 import app.otto.voice.CallLog
-import app.otto.voice.CallMemory
-import app.otto.voice.CallSave
 import app.otto.voice.CardDeck
 import app.otto.voice.CallClips
-import app.otto.voice.CurrentCall
 import app.otto.voice.DeleteOutcome
-import app.otto.voice.DistillJob
 import app.otto.voice.FixedClips
 import app.otto.voice.HomeWarmUp
-import app.otto.voice.KnownCars
-import app.otto.voice.MemoryBook
 import app.otto.voice.OttoCall
 import app.otto.voice.PastCallEdits
 import app.otto.voice.Photo
 import app.otto.voice.PhotoType
 import app.otto.voice.Preconnect
 import app.otto.voice.SpeechPreconnect
-import app.otto.voice.StoredCallMemory
-import app.otto.voice.TranscriptUploader
 import app.otto.voice.VehicleKnowledge
 import app.otto.voice.VoiceLog
 import app.otto.voice.VoiceVendors
 import app.otto.voice.demo.DemoLanguageModel
 import app.otto.voice.demo.DemoSpeechToText
-import app.otto.voice.demo.NoCallMemory
 import app.otto.voice.demo.NoConsultant
 import app.otto.voice.demo.NoFeedbackBox
 import app.otto.voice.demo.SilentTextToSpeech
@@ -59,7 +56,6 @@ import app.otto.voice.turn.SmartTurnEnd
 import app.otto.voice.turn.TurnModels
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.random.Random
-import kotlin.time.Clock
 import kotlin.time.TimeSource
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -68,11 +64,11 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
-import kotlinx.datetime.TimeZone
 import platform.Foundation.NSBundle
 import platform.Foundation.NSData
 import platform.Foundation.NSLocale
@@ -93,39 +89,39 @@ class OttoPhone(backendUrl: String, tokens: TokenStore, onnx: OnnxModels) {
     private val homeWarmUp = HomeWarmUp(homePreconnect(), calls, TimeSource.Monotonic, log)
     private val screen = MainScope()
     private val clips by lazy { CallClips.of(FixedClips.load(BundleClipFiles(), log), Random.Default) }
-    private val units = Units.ofRegion(NSLocale.currentLocale.countryCode.orEmpty())
-    private val history = PhoneFolder.unbackedUp(PAST_CALLS).let { CallHistory(FoundationTextFile(it, "calls.json"), FoundationUnreadableCopy(it, UNREADABLE), Clock.System::now, log) }
     private val remembering = DefaultsRemembers()
-    private val memory: CallMemory = storedMemory() ?: NoCallMemory
     private val helping = DefaultsHelpImprove()
     private val consent = DefaultsAiConsent()
-    private val uploads = install?.let { BackendTranscriptUploads(backendCalls, it, backendUrl, appVersion(), Platform.Iphone) } ?: NoTranscriptServer
-    private val uploader = TranscriptUploader(history, uploads, helping.on, log)
-    private val pastCalls = PastCallEdits(history, uploader, memory, screen)
-    private val current = CurrentCall(
-        calls,
-        ::newCall,
-        log,
-        forgetLeftoverShot = {},
-        keep = { if (history.keep(it) == CallSave.Saved) memory.kept(it) },
-        now = Clock.System::now,
-        training = { helping.on.value },
-    )
-
     private val garageLog = DebugLog { topic, message -> println("${topic.tag} $message") }
-
-    private val openIssues = combine(memory.shelf, remembering.on) { shelf, on -> if (on) shelf.openIssues() else emptyMap() }
-
-    val garage = PhoneGarage(screen, current.calling, units, memory::forgetCar, openIssues, FoundationVinDecoder(http), garageLog)
-
-    private val outcomes = OutcomeUploader(
-        garage.saved,
-        install?.let { BackendOutcomeUploads(backendCalls, it, backendUrl, appVersion(), Platform.Iphone) } ?: NoOutcomeServer,
-        helping.on,
+    private val shown = MutableStateFlow(false)
+    private val radio = CoreBluetoothRadio(garageLog)
+    private val garageFolder = PhoneFolder.backedUp(GARAGE)
+    private val graph = OttoGraph(
+        GraphScopes(screen = screen, calls = calls, work = calls),
+        phoneFiles(),
+        radio,
+        FoundationVinDecoder(http),
+        BackendPorts(
+            reachable = install != null,
+            transcripts = install?.let { BackendTranscriptUploads(backendCalls, it, backendUrl, appVersion(), Platform.Iphone) } ?: NoTranscriptServer,
+            outcomes = install?.let { BackendOutcomeUploads(backendCalls, it, backendUrl, appVersion(), Platform.Iphone) } ?: NoOutcomeServer,
+        ),
+        UserSwitches(remembering.on, helping.on),
+        shown,
+        shown,
+        Units.ofRegion(NSLocale.currentLocale.countryCode.orEmpty()),
+        ::newCall,
+        forgetLeftoverShot = {},
         garageLog,
+        log,
     )
+    private val current = graph.currentCall
+    private val pastCalls = PastCallEdits(graph.callHistory, graph.transcriptUploader, graph.callMemory, screen)
+    private val openIssues = combine(graph.callMemory.shelf, remembering.on) { shelf, on -> if (on) shelf.openIssues() else emptyMap() }
 
-    private val callBluetooth = CallBluetooth(garage.radio, garage.bluetooth, garage.setupRetry, current, log)
+    val garage = PhoneGarage(graph, screen, radio, shown, CarPhotos(garageFolder), openIssues, garageLog)
+
+    private val callBluetooth = CallBluetooth(radio, graph.bluetoothRequest, graph.setupRetry, current, log)
 
     val demoVoice: Boolean = install == null
 
@@ -136,9 +132,7 @@ class OttoPhone(backendUrl: String, tokens: TokenStore, onnx: OnnxModels) {
     val agreedToAi: Boolean get() = consent.agreed
 
     init {
-        memory.start()
-        if (install != null) calls.launch { uploader.run() }
-        if (install != null) calls.launch { outcomes.run() }
+        graph.start()
         screen.launch { callBluetooth.run() }
     }
 
@@ -195,12 +189,12 @@ class OttoPhone(backendUrl: String, tokens: TokenStore, onnx: OnnxModels) {
     fun agreeToAi() = consent.agree()
 
     fun deleteUploads(onDone: (DeleteOutcome) -> Unit) {
-        screen.launch { onDone(uploader.deleteUploaded()) }
+        screen.launch { onDone(graph.transcriptUploader.deleteUploaded()) }
     }
 
     fun homeShown() = homeWarmUp.homeShown()
 
-    fun openMemory(onChange: (MemoryPageView) -> Unit): OpenMemory = OpenMemory(memory, remembering.on, garage.carNames, screenChild(), onChange)
+    fun openMemory(onChange: (MemoryPageView) -> Unit): OpenMemory = OpenMemory(graph.callMemory, remembering.on, garage.carNames, screenChild(), onChange)
 
     fun openPastCalls(onChange: (PastCallsPageView) -> Unit): OpenPastCalls = OpenPastCalls(pastCalls, screenChild(), onChange)
 
@@ -210,7 +204,6 @@ class OttoPhone(backendUrl: String, tokens: TokenStore, onnx: OnnxModels) {
 
     private fun startOn(mode: AudioMode, car: CallCar, ask: CallAsk? = null) {
         if (current.onACall) return
-        callBluetooth.newCall()
         screen.launch {
             install?.let { registered(it) }
             current.start(mode, car, ask)
@@ -234,21 +227,28 @@ class OttoPhone(backendUrl: String, tokens: TokenStore, onnx: OnnxModels) {
         }
     }
 
-    private fun newCall(mode: AudioMode, car: CallCar): OttoCall {
+    private fun newCall(mode: AudioMode, car: CallCar, parts: CallParts): OttoCall {
         val callLog = CallLog(log)
         val vendors = vendors(callLog)
-        val graph = CallAudioGraph(callLog)
-        val audio = CallAudio(AvAudioMicrophone(graph, callLog), AvAudioSpeaker(graph, clips.sounds), AvAudioRouting(callLog))
-        return OttoCall(mode, audio, vendors, clips.picker, garage.carTools, garage.guestReads, knowledge, memory.recall, callLog, TimeZone::currentSystemDefault, start = car, choice = garage.choice, intro = garage.intro, names = garage.names)
+        val audio = CallAudioGraph(callLog).let { audioGraph -> CallAudio(AvAudioMicrophone(audioGraph, callLog), AvAudioSpeaker(audioGraph, clips.sounds), AvAudioRouting(callLog)) }
+        return parts.call(mode, audio, vendors, clips.picker, knowledge, callLog, car)
     }
 
-    private fun storedMemory(): CallMemory? {
-        val distiller = direct?.distiller() ?: return null
-        val folder = PhoneFolder.unbackedUp(MEMORY)
-        val book = MemoryBook(FoundationTextFile(folder, "memory.json"), FoundationUnreadableCopy(folder, UNREADABLE), Clock.System::now, log)
-        val knownCars = KnownCars { garage.knownCars.has(it) }
-        val distil = DistillJob(book, history, distiller, knownCars, { current.onACall }, log, garage.diagnoses, garage.names)
-        return StoredCallMemory(book, distil, knownCars, remembering.on, calls, log)
+    private fun phoneFiles(): PhoneFiles {
+        val pastCalls = PhoneFolder.unbackedUp(PAST_CALLS)
+        val memory = direct?.distiller()?.let { distiller ->
+            val folder = PhoneFolder.unbackedUp(MEMORY)
+            MemoryFiles(FoundationTextFile(folder, "memory.json"), FoundationUnreadableCopy(folder, UNREADABLE), distiller)
+        }
+        return PhoneFiles(
+            FoundationTextFile(garageFolder, "garage.json"),
+            FoundationUnreadableCopy(garageFolder, UNREADABLE),
+            FoundationTextFile(garageFolder, "held-adapter.json"),
+            PhoneDriveFolder(PhoneFolder.unbackedUp(DRIVE_FOLDER)),
+            FoundationTextFile(pastCalls, "calls.json"),
+            FoundationUnreadableCopy(pastCalls, UNREADABLE),
+            memory,
+        )
     }
 
     private fun vendors(callLog: VoiceLog): VoiceVendors {
@@ -266,6 +266,7 @@ class OttoPhone(backendUrl: String, tokens: TokenStore, onnx: OnnxModels) {
 
     private companion object {
         const val VERSION_KEY = "CFBundleShortVersionString"
+        const val GARAGE = "garage"
         const val PAST_CALLS = "past-calls"
         const val MEMORY = "memory"
         const val UNREADABLE = "unreadable.json"

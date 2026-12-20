@@ -26,7 +26,7 @@ class InjectedTurnReceiverTest {
 
     @AfterTest
     fun hangUp() {
-        app.currentCall.close()
+        app.graph.currentCall.close()
         idle()
     }
 
@@ -41,7 +41,7 @@ class InjectedTurnReceiverTest {
     @Test
     fun textSentWithNoCallIsLoggedAndIgnored() {
         receive(Intent().putExtra(InjectedTurnReceiver.TEXT, QUESTION))
-        assertNull(app.currentCall.call.value)
+        assertNull(app.graph.currentCall.call.value)
         assertEquals(listOf("debug_say ignored reason=no_call"), voiceLines().filter { it.startsWith("debug_say") })
     }
 
@@ -65,7 +65,7 @@ class InjectedTurnReceiverTest {
     }
 
     private fun startCall() {
-        app.currentCall.start(AudioMode.ChatOnly)
+        app.graph.currentCall.start(AudioMode.ChatOnly)
         idle()
     }
 
@@ -74,7 +74,7 @@ class InjectedTurnReceiverTest {
         idle()
     }
 
-    private fun userLines() = checkNotNull(app.currentCall.call.value).transcript.value.filter { it.who == TranscriptLine.Who.User }.map { it.text }
+    private fun userLines() = checkNotNull(app.graph.currentCall.call.value).transcript.value.filter { it.who == TranscriptLine.Who.User }.map { it.text }
 
     private fun voiceLines() = ShadowLog.getLogsForTag(LogTopic.Voice.tag).map { it.msg }
 

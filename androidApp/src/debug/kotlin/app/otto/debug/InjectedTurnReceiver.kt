@@ -11,7 +11,7 @@ class InjectedTurnReceiver : BroadcastReceiver() {
         val app = context.applicationContext as OttoApplication
         val log = voiceLog(app.debugLog)
         val words = intent.getStringExtra(TEXT)?.trim().orEmpty()
-        val call = app.currentCall.call.value?.takeIf { app.currentCall.onACall }
+        val call = app.graph.currentCall.call.value?.takeIf { app.graph.currentCall.onACall }
         when {
             words.isEmpty() -> log.write("debug_say ignored reason=no_text")
             call == null -> log.write("debug_say ignored reason=no_call")

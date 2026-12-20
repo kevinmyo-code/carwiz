@@ -16,11 +16,6 @@ internal class CallBluetooth(
     private val current: CurrentCall,
     private val log: VoiceLog,
 ) {
-    fun newCall() {
-        request.newCall()
-        setup.newCall()
-    }
-
     suspend fun run() {
         request.ask.collect { ask ->
             if (ask != BluetoothAsk.Prompt) return@collect
