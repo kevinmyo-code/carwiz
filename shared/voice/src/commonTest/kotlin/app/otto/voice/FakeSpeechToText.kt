@@ -20,6 +20,8 @@ class FakeSpeechToText(
     override val heardSoFar = MutableSharedFlow<String>(extraBufferCapacity = INTERIMS_HELD)
     var closes = 0
         private set
+    var flushes = 0
+        private set
     var listeningFor: () -> ExpectedWords = { ExpectedWords.None }
         private set
     private var turns = 0
@@ -38,6 +40,10 @@ class FakeSpeechToText(
     }
 
     override suspend fun awaitSetUp() = Unit
+
+    override fun flushHeard() {
+        flushes++
+    }
 
     override fun send(window: AudioWindow) {
         sent += window

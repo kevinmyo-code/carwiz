@@ -13,6 +13,8 @@ interface SpeechToText {
 
     fun send(window: AudioWindow)
 
+    fun flushHeard() {}
+
     suspend fun finishTurn(soFar: (String) -> Unit = {}, steps: (SpeechToTextStep) -> Unit): String
 
     fun close()
