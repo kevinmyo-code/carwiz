@@ -42,6 +42,12 @@ class VacuumLeakMapsTest {
     }
 
     @Test
+    fun aLateFourCylinder328iIsNotAnN52() {
+        assertEquals("BMW N52", engineOf(car("BMW", "328i", 2012, 3.0)))
+        assertEquals("Any engine", engineOf(car("BMW", "328i", 2012, 2.0, Induction.Turbocharged)))
+    }
+
+    @Test
     fun theSpotsKeepTheOrderOfTheNote() {
         val n52 = VacuumLeakMaps.of(car("BMW", "328i", 2009, 3.0))
         assertEquals(
