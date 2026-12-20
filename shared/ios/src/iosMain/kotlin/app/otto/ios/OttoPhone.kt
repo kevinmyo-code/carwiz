@@ -136,6 +136,7 @@ class OttoPhone(backendUrl: String, tokens: TokenStore, onnx: OnnxModels) {
     init {
         graph.start()
         screen.launch { callBluetooth.run() }
+        screen.launch { keepScreenOnDuringCalls(current.call) }
     }
 
     @OptIn(ExperimentalCoroutinesApi::class)
