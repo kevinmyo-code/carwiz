@@ -121,7 +121,7 @@ final class GarageModel: ObservableObject {
     }
 
     private static func fields(_ entry: LogbookEntry) -> LogbookFields {
-        let parts = Calendar.current.dateComponents([.year, .month, .day], from: entry.day)
+        let parts = Calendar.gregorian.dateComponents([.year, .month, .day], from: entry.day)
         guard let year = parts.year, let month = parts.month, let day = parts.day else {
             preconditionFailure("no calendar day for \(entry.day)")
         }
