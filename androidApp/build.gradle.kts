@@ -155,6 +155,7 @@ val dumpDistilsTask = "dumpDistils"
 val simulateCallsTest = "**/sims/SimulateCalls.class"
 val simulateCallsTask = "simulateCalls"
 val simScenarios = rootProject.layout.projectDirectory.dir("tools/sims/scenarios")
+val promoCars = rootProject.layout.projectDirectory.dir("tools/promo")
 val simCases = providers.gradleProperty("otto.sims.dir").map { rootProject.layout.projectDirectory.dir(it) }.getOrElse(simScenarios)
 
 class GateCasesFolder(@get:InputDirectory @get:PathSensitive(PathSensitivity.RELATIVE) val folder: Directory) : CommandLineArgumentProvider {
@@ -165,6 +166,10 @@ class SimScenariosFolder(@get:InputDirectory @get:PathSensitive(PathSensitivity.
     override fun asArguments() = listOf("-Dotto.sims.scenarios=${folder.asFile.absolutePath}")
 }
 
+class PromoCarsFolder(@get:InputDirectory @get:PathSensitive(PathSensitivity.RELATIVE) val folder: Directory) : CommandLineArgumentProvider {
+    override fun asArguments() = listOf("-Dotto.promo.cars=${folder.asFile.absolutePath}")
+}
+
 tasks.withType<Test>().configureEach {
     if (name != turnModelTestTask) exclude(turnModelTests)
     if (name != dumpGatesTask) exclude(gateDumpTest)
@@ -172,6 +177,7 @@ tasks.withType<Test>().configureEach {
     if (name != simulateCallsTask) exclude(simulateCallsTest)
     jvmArgumentProviders += GateCasesFolder(gateCases)
     jvmArgumentProviders += SimScenariosFolder(if (name == simulateCallsTask) simCases else simScenarios)
+    jvmArgumentProviders += PromoCarsFolder(promoCars)
 }
 
 val turnModelTest = tasks.register<Test>(turnModelTestTask) {
@@ -206,6 +212,15 @@ tasks.register<Test>(dumpDistilsTask) {
     systemProperty("otto.distils.out", rootProject.layout.buildDirectory.dir("distils").get().asFile.absolutePath)
     outputs.upToDateWhen { false }
     outputs.doNotCacheIf("it writes the distil bodies outside its own outputs") { true }
+}
+
+tasks.register<JavaExec>("serveSimCar") {
+    description = "Serves the simulated car in -Potto.car, tools/promo/xj_lean_vacuum_leak.json by default, as an ELM327 on 127.0.0.1:35000 for tools/promo/ble_bridge.py. See tools/promo/README.md."
+    classpath = tasks.named<Test>("testDebugUnitTest").get().classpath
+    mainClass.set("app.otto.sims.SimCarServerKt")
+    standardInput = System.`in`
+    val car = providers.gradleProperty("otto.car").getOrElse("tools/promo/xj_lean_vacuum_leak.json")
+    args(rootProject.layout.projectDirectory.file(car).asFile.absolutePath, providers.gradleProperty("otto.car.port").getOrElse("35000"))
 }
 
 tasks.register<Test>(simulateCallsTask) {
