@@ -278,6 +278,13 @@ AWS_PROFILE=carwiz GOOGLE_APPLICATION_CREDENTIALS=path/to/vertex-key.json python
 
 Put the Cartesia and Gemini keys on `CARTESIA_API_KEY=` and `GEMINI_API_KEY=` lines in `local.properties`, which git ignores. The laptop's own AWS identity makes the Bedrock key, and the Vertex service account key file signs the Vertex calls. The raw numbers go to `build/direct_voice_bench.json`.
 
+`tools/bench/turn_end/run.py` compares Otto's end of turn with Cartesia's own turn detection, the `/stt/turns/websocket` socket, on the same Sonic-spoken clips. Some clips pause in the middle of the turn, so the report counts turns cut off before the last word as well as the time from the last word to the end of turn and to final text. Otto's side runs the app's Silero and Smart Turn in real time through `./gradlew :androidApp:replayTurnEnds`, fed with Ink's partials. Two rounds cost about $0.08 of Cartesia credits, and the run needs Kevin's approval first.
+
+```sh
+pip install websockets
+python tools/bench/turn_end/run.py --rounds 2 --confirm-spend
+```
+
 ## Read a call's log
 
 The voice log of a direct voice call starts with a line that names the vendors:
