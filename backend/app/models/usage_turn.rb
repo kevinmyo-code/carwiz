@@ -1,10 +1,12 @@
 class UsageTurn < ApplicationRecord
   FRESH_FOR = 10.minutes
   REQUESTS_PER_TURN = 8
+  KEPT_FOR = CallTranscript::KEPT_FOR
 
   belongs_to :install
 
   scope :fresh, -> { where(updated_at: FRESH_FOR.ago..) }
+  scope :expired, ->(now = Time.current) { where(day: ...(now - KEPT_FOR).to_date) }
 
   def fresh? = updated_at >= FRESH_FOR.ago
 

@@ -4,7 +4,10 @@ module DailyExpiry
   EXPIRING = {
     "feedback_expiry" => -> { Feedback.expired },
     "transcript_expiry" => -> { CallTranscript.expired },
-    "outcome_expiry" => -> { DiagnosisOutcome.expired }
+    "outcome_expiry" => -> { DiagnosisOutcome.expired },
+    "turn_expiry" => -> { UsageTurn.expired },
+    "talk_expiry" => -> { VoiceTalk.expired },
+    "consult_expiry" => -> { Consult.expired }
   }.freeze
 
   module_function
