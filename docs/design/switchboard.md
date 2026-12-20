@@ -900,6 +900,19 @@ The block shows at most three steps, one `body` line each, split by rules, in th
 
 A fix logged as "something else" drops the fix's name, as in "P0171 came back after the fix." With no step, the block says "Nothing needs you right now." when the last scan read the codes and the monitors and found nothing, and "Scan the car so Otto can weigh in." otherwise. These words are proposals that Kevin has not signed off.
 
+Kevin asked on 2026-12-20 for a call button on each step. Each step row ends in a call key: a 44 dp `sunk` disc in a 48 dp target, with the 22 dp dial in `ink`. It stays off jade, because the colour budget keeps jade to the call surfaces. Its spoken label is "Call Otto about this". A tap selects the car and starts a call that opens with the step's ask in place of the greeting. The ask shows as the user's first line, and Otto answers it by voice. The keys hide while a call is live, when the foot says "Return to call". The all clear and scan lines have no key. `TakeStep.callAsk` in `shared/cartools` picks the ask, and `CallAsk` in `shared/voice` holds its words.
+
+| Step | Ask |
+| --- | --- |
+| Code came back | "P0171 came back after the vacuum leak fix. What now?" |
+| Fix first | "Help me check the vacuum leak for P0171." |
+| Service overdue, next service | "Help me with the oil change. Log it if I've done it." |
+| Code with no diagnosis | "Help me find the cause of P0420." |
+| Confirm the fix | "Did the vacuum leak fix clear P0171?" |
+| Open issue | "Let's look at this: Shakes above 60 mph" |
+
+The asks and the key's label are proposals that Kevin has not signed off.
+
 #### Service due on the Car screen (#463)
 
 Issue #463 works out when each item comes due, from one fixed table of intervals, whichever comes first: an oil change every 5,000 mi or 6 months, a tire rotation every 6,000 mi or 6 months, and a brake pad check every 25,000 mi or 24 months. An item is due soon within 500 mi or 30 days of its interval. The intervals are a proposal for Kevin. The Service intervals screen below lets a user change them for each car.
