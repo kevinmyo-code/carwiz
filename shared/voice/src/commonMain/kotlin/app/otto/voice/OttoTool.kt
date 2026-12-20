@@ -195,6 +195,16 @@ enum class OttoTool(val toolName: String, val route: ToolRoute, val wait: ToolWa
             "and how long it takes. With an id from that list, it gives the full guide: tools, parts, cautions, and numbered steps.",
         { listOf(ToolParameter(GUIDE_ARGUMENT, ParameterType.Text, "The id of a guide from the list. Leave it out to list the guides that fit the car.", required = false)) },
     ),
+    ReadDriveHistory(
+        "read_drive_history",
+        ToolRoute.Task(CarTask.ReadDriveHistory),
+        ToolWait.Background,
+        "Read the readings saved from the user's car on its recorded drives over the last few days: for each day, the drives " +
+            "and minutes driven, the low, high, and average of each reading, such as coolant temperature, fuel trims, and voltage, " +
+            "and the codes that set. It needs no adapter. Use it when the user asks about past drives or the history, or when a " +
+            "code's cause would show over time, such as a slow warm-up, a fuel trim, or battery voltage, and the adapter is not connected.",
+        { listOf(ToolParameter(DAYS_ARGUMENT, ParameterType.Integer, "How many days back to look, from ${DAYS.first} to ${DAYS.last}. Leave it out for the last ${DEFAULT_DAYS}.", required = false)) },
+    ),
     ;
 
     companion object {
@@ -202,6 +212,12 @@ enum class OttoTool(val toolName: String, val route: ToolRoute, val wait: ToolWa
         const val SECONDS_ARGUMENT = "seconds"
         const val CODE_ARGUMENT = "code"
         const val GUIDE_ARGUMENT = "guide"
+        private val DAYS = 1..30
+        private const val DEFAULT_DAYS = 7
+        const val DAYS_ARGUMENT = "days"
+
+        private fun historyDays(said: String?): Int? =
+            if (said == null) DEFAULT_DAYS else said.toDoubleOrNull()?.toInt()?.coerceIn(DAYS)
 
         fun named(name: String): OttoTool = entries.firstOrNull { it.toolName == name } ?: error("no tool is named $name")
 
@@ -229,6 +245,10 @@ enum class OttoTool(val toolName: String, val route: ToolRoute, val wait: ToolWa
                 CarTask.CodePlaybook -> call.arguments[CODE_ARGUMENT]?.let { PlaybookReport.answer(playbooks.lookUp(it)) } ?: ToolAnswer.Told(PlaybookReport.NO_CODE)
                 CarTask.LinkFix -> LinkFixTool.link(call.arguments, car(), maintenance)
                 CarTask.RepairGuide -> ToolAnswer.Told(RepairGuideReport.of(car(), guides, call.arguments[GUIDE_ARGUMENT]))
+                CarTask.ReadDriveHistory -> ToolAnswer.Told(
+                    historyDays(call.arguments[DAYS_ARGUMENT])?.let { DriveHistoryReport.of(history.lastDays(it), now, zone) }
+                        ?: "No history read: days must be a whole number from ${DAYS.first} to ${DAYS.last}.",
+                )
             }
         }
     }

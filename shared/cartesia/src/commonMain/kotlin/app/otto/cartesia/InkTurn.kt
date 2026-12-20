@@ -31,6 +31,7 @@ class InkTurn(
     private var soFar: (String) -> Unit = {}
     private var socket: CartesiaSocket? = null
     private var ending = false
+    private var flushesOwed = 0
 
     @Volatile
     private var listening: ExpectedWords? = null
@@ -72,6 +73,15 @@ class InkTurn(
         if (open == null) unsent += bytes else if (!open.sendBytes(bytes)) fail("send_refused")
     }
 
+    fun flush() {
+        synchronized(lock) {
+            val open = socket
+            if (broken || ending || open == null) return
+            if (!open.sendText(InkWire.FINALIZE)) return fail("send_refused")
+            flushesOwed++
+        }
+    }
+
     suspend fun finish(soFar: (String) -> Unit, steps: (SpeechToTextStep) -> Unit): String {
         synchronized(lock) {
             this.steps = steps
@@ -99,7 +109,10 @@ class InkTurn(
         if (broken) return@synchronized
         when (val message = InkWire.parse(text)) {
             is InkMessage.Transcript -> took(message)
-            InkMessage.FlushDone -> if (ending) flushed()
+            InkMessage.FlushDone -> when {
+                flushesOwed > 0 -> flushesOwed--
+                ending -> flushed()
+            }
             InkMessage.Done -> fail("done_before_final")
             is InkMessage.Refused -> fail(CartesiaFailed("${CartesiaWire.SPEECH_TO_TEXT} refused: ${message.reason}", message.status))
             is InkMessage.Unreadable -> {

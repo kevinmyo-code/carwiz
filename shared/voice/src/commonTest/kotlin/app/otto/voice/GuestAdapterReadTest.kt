@@ -128,6 +128,7 @@ class GuestAdapterReadTest {
         assertEquals(CallCarTools.NOT_READ, tools.run(ModelEvent.ToolCall("summarize_live_data", mapOf("seconds" to "60")), issues).told)
         assertEquals(CallCarTools.NO_PORT_TABLE, tools.run(ModelEvent.ToolCall("find_obd_port", emptyMap()), issues).told)
         assertEquals(CallCarTools.NO_GUIDES_FOR_GUEST, tools.run(ModelEvent.ToolCall("repair_guide", emptyMap()), issues).told)
+        assertEquals(CallCarTools.NO_HISTORY_FOR_GUEST, tools.run(ModelEvent.ToolCall("read_drive_history", emptyMap()), issues).told)
         assertEquals(LiveState.Guest, tools.live().state)
         assertEquals(emptyList(), garage.ran)
     }
