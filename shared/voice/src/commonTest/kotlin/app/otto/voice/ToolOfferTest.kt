@@ -51,6 +51,11 @@ class ToolOfferTest {
     }
 
     @Test
+    fun anAdapterPluggedIntoAnotherCarIsOfferedTheConnectToolThatAsksWhichCarItIs() {
+        assertTrue(OttoTool.ConnectAdapter in offered(gtiWithACatalystCode, AdapterSeen.ConnectedNow("OBDLink CX", AdapterReads.AnotherCar)))
+    }
+
+    @Test
     fun aGuestCarIsOfferedTheSwitchBackAndTheConnectToolThatReadsIt() {
         assertEquals(OttoTool.entries - ownCarOnly, offered(friendsCar, AdapterSeen.Never))
         assertEquals(OttoTool.entries - ownCarOnly - OttoTool.FindObdPort, offered(friendsCar, obdLinkConnected))

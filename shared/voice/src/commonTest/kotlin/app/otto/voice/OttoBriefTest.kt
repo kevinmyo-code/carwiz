@@ -80,6 +80,13 @@ class OttoBriefTest {
     }
 
     @Test
+    fun anAdapterPluggedIntoAnotherCarSaysSoAndItsReadingsAreNotThisCarsLiveCodes() {
+        val facts = OttoBrief.facts(gtiWithACatalystCode, AdapterSeen.ConnectedNow("OBDLink CX", AdapterReads.AnotherCar), issuesNotLookedUp, nothingRemembered, Units.UsCustomary, TimeZone.UTC)
+        assertTrue("But it is plugged into another car: the VIN it read matches no car in the garage" in facts, facts)
+        assertTrue("these codes come from the last scan, not from the car now" in facts, facts)
+    }
+
+    @Test
     fun aCarWithNoScanNeverSoundsCleanEvenWithTheAdapterConnected() {
         val facts = OttoBrief.facts(gtiNotSetUp, obdLinkConnected, issuesNotLookedUp, nothingRemembered, Units.UsCustomary, TimeZone.UTC)
         assertTrue("- Car: GTI. It has not been scanned yet, so you do not know its trouble codes. Never say it has no codes or scanned clean." in facts, facts)

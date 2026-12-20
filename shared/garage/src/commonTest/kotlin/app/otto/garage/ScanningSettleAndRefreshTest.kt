@@ -6,6 +6,7 @@ import app.otto.obd.DebugLog
 import app.otto.obd.ScanOutcome
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertIs
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -131,7 +132,7 @@ class ScanningSettleAndRefreshTest {
     }
 
     @Test
-    fun aRefreshWhoseVinMatchesNoCarIsLoggedAsDroppedWithoutTheVinWhileTheSelectedCarHasAVin() = runTest {
+    fun aRefreshWhoseVinMatchesNoCarIsLoggedWithoutTheVinWhileTheSelectedCarHasAVin() = runTest {
         saved.load()
         saved.update { it.add(corolla, "Corolla", corollaVin) }
         outcome = ScanOutcome.Scanned(cloneProfile, carScan(corollaVin))
@@ -141,8 +142,49 @@ class ScanningSettleAndRefreshTest {
         outcome = ScanOutcome.Scanned(cloneProfile, carScan(civicVin, stored = codes("P0420")))
         scanning.refresh(obdLink)
         assertEquals(before, saved.garage.value?.cars)
-        assertEquals(listOf("Otto/Scan refresh dropped: no garage car takes it"), lines.filter { it.startsWith("Otto/Scan refresh") })
+        assertEquals(listOf("Otto/Scan refresh offered as a new car: its VIN matches no car"), lines.filter { it.startsWith("Otto/Scan refresh") })
         assertEquals(emptyList(), lines.filter { civicVin.value in it || civicVin.value.takeLast(4) in it })
+    }
+
+    @Test
+    fun aRefreshOfAnotherCarWhileTheSelectedCarHasAVinIsOfferedAsANewCarOnceAndSaysTheLinkReadsAnotherCar() = runTest {
+        saved.load()
+        saved.update { it.add(corolla, "F-150", corollaVin) }
+        outcome = ScanOutcome.Scanned(cloneProfile, carScan(civicVin, stored = codes("P0171")))
+        val scanning = scanning()
+        scanning.refresh(obdLink)
+        assertIs<ScanState.NewCar>(scanning.state.value)
+        assertEquals(RefreshRead.OtherCar, scanning.lastRefresh.value)
+        scanning.dismiss()
+        scanning.refresh(obdLink)
+        assertEquals(ScanState.Idle, scanning.state.value)
+        scanning.refresh(obdLink)
+        assertEquals(ScanState.Idle, scanning.state.value)
+    }
+
+    @Test
+    fun addingTheOfferedCarSelectsItAndTheLinkReadsItsOwnCarAgain() = runTest {
+        saved.load()
+        saved.update { it.add(corolla, "F-150", corollaVin) }
+        outcome = ScanOutcome.Scanned(cloneProfile, carScan(civicVin, stored = codes("P0171")))
+        val scanning = scanning()
+        scanning.refresh(obdLink)
+        scanning.addCar("Cherokee")
+        assertEquals(civicVin, saved.load().car(CarId("new"))?.vin)
+        assertEquals(SelectedCar.Own(CarId("new")), saved.load().selected)
+        assertEquals(RefreshRead.OwnCar, scanning.lastRefresh.value)
+    }
+
+    @Test
+    fun aRefreshWithoutAVinWhileTheSelectedCarHasOneSaysTheVinWasNotRead() = runTest {
+        saved.load()
+        saved.update { it.add(corolla, "F-150", corollaVin) }
+        outcome = ScanOutcome.Scanned(cloneProfile, carScan(corollaVin))
+        val scanning = scanning()
+        scanning.read(obdLink, target = corolla)
+        outcome = ScanOutcome.Scanned(cloneProfile, carScan(stored = codes("P0420")))
+        scanning.refresh(obdLink)
+        assertEquals(RefreshRead.VinNotRead, scanning.lastRefresh.value)
     }
 
     @Test

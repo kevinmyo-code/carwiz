@@ -76,8 +76,12 @@ class Scanning(
     private val oneRead = Mutex()
     private var linked: LinkedCar = LinkedCar.Unknown
     private var guestCalls = 0
+    private val refreshRead = MutableStateFlow(RefreshRead.OwnCar)
+    private var offeredVin: Vin? = null
 
     val state: StateFlow<ScanState> = current.asStateFlow()
+
+    val lastRefresh: StateFlow<RefreshRead> = refreshRead.asStateFlow()
 
     suspend fun search(target: CarId?, pick: (List<NearbyAdapter>) -> NearbyAdapter? = { null }): SearchEnd = coroutineScope {
         val search = Search(async(start = CoroutineStart.LAZY) { searchFor(target, pick) })
@@ -178,6 +182,7 @@ class Scanning(
         garage.update { it.addScanned(id, name, offer.vin, offer.scan) }
         log("added car ${id.value}")
         linked = LinkedCar.Own(id)
+        refreshRead.value = RefreshRead.OwnCar
         current.value = ScanState.Found(id)
     }
 
@@ -233,19 +238,35 @@ class Scanning(
 
     private suspend fun refreshed(adapter: NearbyAdapter, outcome: ScanOutcome.Scanned, mark: EraseMark) {
         val scan = Scan(now(), outcome.scan)
-        val filing = garage.editUnlessErasedSince(mark) { before ->
+        val (filing, read) = garage.editUnlessErasedSince(mark) { before ->
             val (after, filing) = before.refreshFiling(scan, linked)
-            (if (filing == RefreshFiling.KeptOut) before else after.rememberAdapter(adapter.address, outcome.profile)) to filing
+            val kept = if (filing == RefreshFiling.KeptOut) before else after.rememberAdapter(adapter.address, outcome.profile)
+            kept to (filing to kept.refreshRead(scan, filing))
         } ?: return
+        read?.let { refreshRead.value = it }
         when (filing) {
             RefreshFiling.KeptOut -> log("refresh dropped: the link reads a guest car, or the user picked another car")
             RefreshFiling.CodesNotRead -> log("refresh filed nothing: the stored codes were not read")
-            RefreshFiling.NoCarTakesIt -> log("refresh dropped: no garage car takes it")
+            RefreshFiling.NoCarTakesIt -> dropped(scan)
             is RefreshFiling.Filed -> {
                 linked = LinkedCar.Own(filing.car)
+                offeredVin = null
                 logOdometerWithoutVin(scan, filing.car)
             }
         }
+    }
+
+    private suspend fun dropped(scan: Scan) {
+        val vin = (scan.reads.vin as? Reading.Read)?.value
+        if (vin == null || vin == offeredVin) return log("refresh dropped: no garage car takes it")
+        val couldBe = (garage.load().receive(scan, null) as? Received.UnknownCar)?.couldBe.orEmpty()
+        val offered = turn.withLock {
+            val free = readsInFlight.value == 0 && current.value.let { it is ScanState.Idle || it is ScanState.Found || it is ScanState.Failed }
+            if (free) current.value = ScanState.NewCar(scan, couldBe)
+            free
+        }
+        if (offered) offeredVin = vin
+        log(if (offered) "refresh offered as a new car: its VIN matches no car" else "refresh dropped while a scan is under way: its VIN matches no car")
     }
 
     suspend fun readFromCar(read: OdometerFromCar) {
@@ -351,6 +372,7 @@ class Scanning(
         } ?: return fail(ScanProblem.LinkLost, target)
         if (received is Received.Saved) {
             linked = LinkedCar.Own(received.car)
+            refreshRead.value = RefreshRead.OwnCar
             logOdometerWithoutVin(scan, received.car)
         }
         current.value = when (received) {

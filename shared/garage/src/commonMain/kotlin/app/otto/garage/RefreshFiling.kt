@@ -23,3 +23,15 @@ internal fun Garage.refreshFiling(scan: Scan, linked: LinkedCar): Pair<Garage, R
     val owner = filingFor(vin, refreshTarget(vin, linked.own))?.car?.id ?: return this to RefreshFiling.NoCarTakesIt
     return refresh(scan, linked.own) to RefreshFiling.Filed(owner)
 }
+
+enum class RefreshRead { OwnCar, OtherCar, VinNotRead }
+
+internal fun Garage.refreshRead(scan: Scan, filing: RefreshFiling): RefreshRead? {
+    val vinRead = scan.reads.vin is Reading.Read
+    return when {
+        filing == RefreshFiling.KeptOut || filing == RefreshFiling.CodesNotRead -> null
+        vinRead && filing == RefreshFiling.NoCarTakesIt -> RefreshRead.OtherCar
+        !vinRead && ownCar?.let(::car)?.vin != null -> RefreshRead.VinNotRead
+        else -> RefreshRead.OwnCar
+    }
+}
