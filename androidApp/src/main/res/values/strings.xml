@@ -69,6 +69,7 @@
     <string name="take_confirm_unnamed">Scan in about two weeks to check the fix cleared %1$s.</string>
     <string name="take_open_issue">Still open: %1$s</string>
     <string name="take_call_about">Call Otto about this</string>
+    <string name="take_tap_to_call">Tap to call Otto about it</string>
     <string name="codes">Codes</string>
     <string name="code_kind_stored">Stored</string>
     <string name="code_kind_pending">Pending</string>

@@ -26,7 +26,8 @@ import app.otto.theme.OttoTheme
 
 @Composable
 fun OttosTakeSection(take: OttosTake, units: Units, onAsk: ((TakeStep) -> Unit)?, modifier: Modifier = Modifier) {
-    ListBlock(modifier, head = stringResource(R.string.ottos_take)) {
+    val note = stringResource(R.string.take_tap_to_call).takeIf { take is OttosTake.Steps && onAsk != null }
+    ListBlock(modifier, head = stringResource(R.string.ottos_take), note = note) {
         when (take) {
             OttosTake.NeedsScan -> BlockLine(stringResource(R.string.take_needs_scan))
             OttosTake.AllClear -> BlockLine(stringResource(R.string.take_all_clear))

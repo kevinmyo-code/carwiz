@@ -63,7 +63,7 @@ struct OttosTakeSection: View {
     let onAsk: ((CallAsk) -> Void)?
 
     var body: some View {
-        Block(head: TakeWords.head, spacing: 0) {
+        Block(head: TakeWords.head, note: note, spacing: 0) {
             switch take {
             case .needsScan:
                 quiet(TakeWords.needsScan)
@@ -75,6 +75,11 @@ struct OttosTakeSection: View {
                 }
             }
         }
+    }
+
+    private var note: String? {
+        guard case .steps = take, onAsk != nil else { return nil }
+        return TakeWords.tapToCall
     }
 
     private func quiet(_ text: String) -> some View {
@@ -130,6 +135,7 @@ enum TakeWords {
     static let needsScan = "Scan the car so Otto can weigh in."
     static let allClear = "Nothing needs you right now."
     static let callAbout = "Call Otto about this"
+    static let tapToCall = "Tap to call Otto about it"
 
     static func line(_ step: OttosTake.Step) -> String {
         switch step {

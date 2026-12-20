@@ -99,6 +99,7 @@ class OttosTakeSectionTest {
         val oil = TakeStep.ServiceOverdue(ServiceDue.Overdue(ServiceItem.OilChange, Miles(200), daysOver = 48))
         section(OttosTake.Steps(listOf(unexplained, oil)))
         callKeys().assertCountEquals(2)
+        compose.onNodeWithText("Tap to call Otto about it").assertExists()
         callKeys()[1].performClick()
         callKeys()[0].performClick()
         assertEquals(listOf<TakeStep>(oil, unexplained), asked)
@@ -109,6 +110,7 @@ class OttosTakeSectionTest {
         section(OttosTake.NeedsScan)
         compose.onNodeWithText("Scan the car so Otto can weigh in.").assertExists()
         callKeys().assertCountEquals(0)
+        compose.onNodeWithText("Tap to call Otto about it").assertDoesNotExist()
     }
 
     @Test
@@ -116,6 +118,7 @@ class OttosTakeSectionTest {
         section(OttosTake.AllClear)
         compose.onNodeWithText("Nothing needs you right now.").assertExists()
         callKeys().assertCountEquals(0)
+        compose.onNodeWithText("Tap to call Otto about it").assertDoesNotExist()
     }
 
     private fun carScreen(callLive: Boolean) {
@@ -171,5 +174,6 @@ class OttosTakeSectionTest {
         carScreen(callLive = true)
         compose.onNodeWithText("Still open: Shakes above 60 mph").assertExists()
         callKeys().assertCountEquals(0)
+        compose.onNodeWithText("Tap to call Otto about it").assertDoesNotExist()
     }
 }
