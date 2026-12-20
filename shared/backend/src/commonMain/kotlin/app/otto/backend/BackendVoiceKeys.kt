@@ -1,6 +1,7 @@
 package app.otto.backend
 
 import app.otto.voice.DailyLimitReached
+import app.otto.voice.UsageLimit
 import kotlin.time.Clock
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
@@ -53,17 +54,23 @@ class BackendVoiceKeys(
         val answer = http.send(HttpRequest(HttpMethod.Post, url))
         when (answer.status) {
             in MINTED -> return held(answer.body)
-            DAILY_CAP -> throw DailyLimitReached(resetsAt(answer.body))
+            DAILY_CAP -> throw limitReached(answer.body)
             else -> throw BackendRefused("the backend answered ${answer.status} to voice keys: ${answer.body.take(REFUSAL_CHARS)}")
         }
     }
 
-    private fun resetsAt(body: String): Instant? = try {
-        (Json.parseToJsonElement(body) as? JsonObject)?.get("resets_at")?.jsonPrimitive?.contentOrNull?.let(Instant::parse)
-    } catch (unreadable: SerializationException) {
-        null
-    } catch (notATime: IllegalArgumentException) {
-        null
+    private fun limitReached(body: String): DailyLimitReached {
+        val refusal = try {
+            Json.parseToJsonElement(body) as? JsonObject
+        } catch (unreadable: SerializationException) {
+            null
+        }
+        val resetsAt = try {
+            refusal?.get("resets_at")?.jsonPrimitive?.contentOrNull?.let(Instant::parse)
+        } catch (notATime: IllegalArgumentException) {
+            null
+        }
+        return DailyLimitReached(resetsAt, LIMITS[refusal?.get("why")?.jsonPrimitive?.contentOrNull] ?: UsageLimit.TodaysTalk)
     }
 
     private fun held(body: String): Held {
@@ -101,6 +108,12 @@ class BackendVoiceKeys(
         private const val VERTEX_SECRETS = "GOOGLE_TOKEN_MINTER_KEY, VERTEX_PROJECT, and VERTEX_CALLER_SERVICE_ACCOUNT"
         private val MINTED = setOf(200, 201)
         private const val DAILY_CAP = 429
+        private val LIMITS = mapOf(
+            "talk_limit" to UsageLimit.TodaysTalk,
+            "daily_limit" to UsageLimit.TodaysKeys,
+            "all_installs_limit" to UsageLimit.TodaysKeys,
+            "spend_limit" to UsageLimit.ThisMonthsSpend,
+        )
         private const val REFUSAL_CHARS = 200
     }
 }

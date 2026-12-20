@@ -1,6 +1,7 @@
 package app.otto.backend
 
 import app.otto.voice.DailyLimitReached
+import app.otto.voice.UsageLimit
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -69,6 +70,17 @@ class BackendVoiceKeysTest {
         http.answer(429, """{"error":"today's talk minutes are used","why":"talk_limit","resets_at":"2026-12-19T00:00:00Z"}""")
 
         assertEquals(Instant.parse("2026-12-19T00:00:00Z"), assertFailsWith<DailyLimitReached> { keys.current() }.resetsAt)
+    }
+
+    @Test
+    fun eachRefusalReasonNamesItsLimit() = runTest {
+        http.answer(429, """{"why":"spend_limit","resets_at":"2027-01-01T00:00:00Z"}""")
+        http.answer(429, """{"why":"all_installs_limit","resets_at":"2026-12-21T00:00:00Z"}""")
+        http.answer(429, """{"why":"daily_limit"}""")
+
+        assertEquals(UsageLimit.ThisMonthsSpend, assertFailsWith<DailyLimitReached> { keys.current() }.limit)
+        assertEquals(UsageLimit.TodaysKeys, assertFailsWith<DailyLimitReached> { keys.current() }.limit)
+        assertEquals(UsageLimit.TodaysKeys, assertFailsWith<DailyLimitReached> { keys.current() }.limit)
     }
 
     @Test
