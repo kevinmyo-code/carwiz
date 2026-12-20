@@ -77,7 +77,7 @@ extension CallShown {
         over = view.state.over
         muted = view.muted
         voiceMode = CallShown.mode(view.voiceMode)
-        let look = mutedListening ? ("Muted", MeterMotion.still) : CallShown.look(view.state)
+        let look = mutedListening ? (Words.callMuted, MeterMotion.still) : CallShown.look(view.state)
         word = look.0
         motion = look.1
         lines = view.lines.enumerated().map { index, line in
@@ -89,12 +89,12 @@ extension CallShown {
 
     private static func look(_ state: CallState) -> (String, MeterMotion) {
         switch state {
-        case CallState.pickingup: ("Ringing", .ringing)
-        case CallState.listening: ("Listening", .listening)
-        case CallState.thinking: ("Thinking", .thinking)
-        case CallState.speaking: ("Talking", .talking)
-        case CallState.dropped: ("Call dropped", .still)
-        default: ("Call ended", .still)
+        case CallState.pickingup: (Words.callRinging, .ringing)
+        case CallState.listening: (Words.callListening, .listening)
+        case CallState.thinking: (Words.callThinking, .thinking)
+        case CallState.speaking: (Words.callTalking, .talking)
+        case CallState.dropped: (Words.callDropped, .still)
+        default: (Words.callEnded, .still)
         }
     }
 
@@ -106,7 +106,7 @@ extension CallShown {
         }
     }
 
-    static let ringing = CallShown(word: "Ringing", motion: .ringing, over: false, lines: [], mode: .speaker, muted: false, voiceMode: .speaker, deck: .empty)
+    static let ringing = CallShown(word: Words.callRinging, motion: .ringing, over: false, lines: [], mode: .speaker, muted: false, voiceMode: .speaker, deck: .empty)
 
     static let screenshots: [String: CallShown] = [
         "call": fixed(ShownDeck(cards: [ShownDeck.coolant, ShownDeck.catalyst], front: 1, shows: 2)),
@@ -116,7 +116,7 @@ extension CallShown {
     ]
 
     private static let chatOnly = CallShown(
-        word: "Listening",
+        word: Words.callListening,
         motion: .listening,
         over: false,
         lines: [
@@ -130,7 +130,7 @@ extension CallShown {
     )
 
     private static let voiceChat = CallShown(
-        word: "Talking",
+        word: Words.callTalking,
         motion: .talking,
         over: false,
         lines: chatOnly.lines,
@@ -143,7 +143,7 @@ extension CallShown {
 
     private static func fixed(_ deck: ShownDeck) -> CallShown {
         CallShown(
-            word: "Talking",
+            word: Words.callTalking,
             motion: .talking,
             over: false,
             lines: [],

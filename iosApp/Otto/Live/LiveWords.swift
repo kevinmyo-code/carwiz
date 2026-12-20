@@ -1,26 +1,26 @@
 import Foundation
 
 enum LiveWords {
-    static let title = "Live data"
-    static let about = "Watch the car's readings as they come in"
-    static let starting = "Asking the car what it can read"
-    static let noAdapter = "No adapter connected. Connect one to see live data."
-    static let carSilent = "The car is not answering. Turn the ignition on."
-    static let nothingSupported = "This car shares none of the values Otto reads"
-    static let notRead = "Not read"
-    static let now = "Now"
-    static let low = "Low"
-    static let high = "High"
-    static let average = "Average"
-    static let pause = "Pause"
-    static let resume = "Resume"
+    static let title = Words.liveData
+    static let about = Words.liveDataAbout
+    static let starting = Words.liveStarting
+    static let noAdapter = Words.liveNoAdapter
+    static let carSilent = Words.liveCarSilent
+    static let nothingSupported = Words.liveNothingSupported
+    static let notRead = Words.liveNotRead
+    static let now = Words.liveWindowEnd
+    static let low = Words.liveLow
+    static let high = Words.liveHigh
+    static let average = Words.liveAverage
+    static let pause = Words.livePause
+    static let resume = Words.liveResume
 
     static func reading(_ count: Int) -> String {
-        count == 1 ? "Reading 1 value from the car, once a second" : "Reading \(count) values from the car, once a second"
+        Words.liveReading(count)
     }
 
     static func windowStart(_ minutes: Int) -> String {
-        "\(minutes) min ago"
+        Words.liveWindowStart(minutes)
     }
 
     static func line(_ status: LiveShown.Status) -> String {

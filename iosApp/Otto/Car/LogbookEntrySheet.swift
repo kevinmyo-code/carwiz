@@ -64,11 +64,11 @@ struct LogbookEntrySheet: View {
 
     var body: some View {
         let wrong = wrongFields(entry)
-        Sheet(title: purpose.title, label: "Logbook", onDismiss: onDismiss) {
+        Sheet(title: purpose.title, label: Words.logbook, onDismiss: onDismiss) {
             VStack(alignment: .leading, spacing: OttoSpace.near) {
-                OttoText("Date", .label, color: OttoColors.muted)
+                OttoText(Words.logbookDate, .label, color: OttoColors.muted)
                     .accessibilityHidden(true)
-                DatePicker("Date", selection: $entry.day, in: ...Date(), displayedComponents: .date)
+                DatePicker(Words.logbookDate, selection: $entry.day, in: ...Date(), displayedComponents: .date)
                     .labelsHidden()
                     .tint(OttoColors.ink)
                 if let help = purpose.dayHelp {
@@ -77,21 +77,21 @@ struct LogbookEntrySheet: View {
                 }
             }
             if case .written = entry.work {
-                Field(label: "What was done", text: $entry.words, placeholder: "Oil change, new belt", capitals: .sentences)
+                Field(label: Words.logbookWork, text: $entry.words, placeholder: Words.logbookWorkHint, capitals: .sentences)
             }
-            Field(label: "Mileage", text: $entry.mileage, keyboard: .numberPad, unit: distanceSymbol, wrong: wrong.contains("Mileage") ? "Type the mileage as a whole number." : nil)
+            Field(label: Words.logbookMileage, text: $entry.mileage, keyboard: .numberPad, unit: distanceSymbol, wrong: wrong.contains("Mileage") ? Words.logbookMileageWrong : nil)
             if case .add = purpose, !problems.isEmpty {
                 FixChoice(problems: problems, entry: $entry)
             }
             if detailed {
-                Field(label: LogbookWords.costLabel, text: $entry.cost, keyboard: .decimalPad, wrong: wrong.contains("Cost") ? "Type the cost as an amount, such as 62.50." : nil)
-                Field(label: LogbookWords.doneBy, text: $entry.doneBy, placeholder: "A shop, or me", wrong: wrong.contains("DoneBy") ? "Keep it to 60 characters." : nil)
-                Field(label: LogbookWords.note, text: $entry.note, placeholder: "Oil grade, parts, anything to remember", capitals: .sentences, wrong: wrong.contains("Note") ? "Keep it to 500 characters." : nil)
+                Field(label: LogbookWords.costLabel, text: $entry.cost, keyboard: .decimalPad, wrong: wrong.contains("Cost") ? Words.logbookCostWrong : nil)
+                Field(label: LogbookWords.doneBy, text: $entry.doneBy, placeholder: Words.logbookDoneByHint, wrong: wrong.contains("DoneBy") ? Words.logbookDoneByWrong : nil)
+                Field(label: LogbookWords.note, text: $entry.note, placeholder: Words.logbookNoteHint, capitals: .sentences, wrong: wrong.contains("Note") ? Words.logbookNoteWrong : nil)
             } else {
                 TextButton(text: LogbookWords.moreDetails) { detailed = true }
             }
         } buttons: {
-            TonalButton(text: "Cancel", action: onDismiss)
+            TonalButton(text: Words.cancel, action: onDismiss)
             SolidButton(text: purpose.save, enabled: wrong.isEmpty) { onSave(entry) }
         }
     }
@@ -108,23 +108,23 @@ private extension LogbookEntrySheet.Purpose {
 
     var title: String {
         switch self {
-        case .add: "New entry"
+        case .add: Words.logbookNewEntry
         case let .serviceDone(item, _): CarLogWords.item(item)
-        case .edit: "Edit entry"
+        case .edit: Words.entryEdit
         }
     }
 
     var save: String {
         switch self {
-        case .add: "Save to logbook"
+        case .add: Words.logbookSave
         case .serviceDone: MaintenanceWords.logIt
-        case .edit: "Save changes"
+        case .edit: Words.entrySaveChanges
         }
     }
 
     var dayHelp: String? {
         switch self {
-        case .add, .serviceDone: "Starts on today. Change it if the work was done earlier."
+        case .add, .serviceDone: Words.logbookDateHelp
         case .edit: nil
         }
     }

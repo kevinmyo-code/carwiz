@@ -8,22 +8,22 @@ struct FoundDetail: Identifiable {
 }
 
 enum AboutCarWords {
-    static let title = "About this car"
-    static let notAsked = "Not asked"
-    static let fromVin = "From the VIN"
-    static let rename = "Rename"
-    static let renameTitle = "Rename the car"
-    static let takePhoto = "Take a photo"
-    static let choosePhoto = "Choose a photo"
-    static let removePhoto = "Remove photo"
-    static let photoNotSaved = "Couldn't save the photo. Try again."
-    static let photoNotRemoved = "Couldn't remove the photo. Try again."
+    static let title = Words.carDetails
+    static let notAsked = Words.notAsked
+    static let fromVin = Words.foundFromVin
+    static let rename = Words.rename
+    static let renameTitle = Words.renameTitle
+    static let takePhoto = Words.callPhotoCamera
+    static let choosePhoto = Words.callPhotoGallery
+    static let removePhoto = Words.removePhoto
+    static let photoNotSaved = Words.carPhotoNotSaved
+    static let photoNotRemoved = Words.carPhotoNotRemoved
 
-    static let needsVin = "Scan the car, and Otto reads its VIN to look up the make, model and engine."
-    static let pending = "Looking up this VIN."
-    static let unreachable = "Could not reach the VIN lookup. Otto tries again the next time the app opens."
-    static let badAnswer = "The VIN lookup gave an answer Otto could not read. Otto tries again the next time the app opens."
-    static let unknownVin = "The VIN lookup has no record of this VIN."
+    static let needsVin = Words.detailsNeedVin
+    static let pending = Words.detailsLookingUp
+    static let unreachable = Words.detailsUnreachable
+    static let badAnswer = Words.detailsBadAnswer
+    static let unknownVin = Words.detailsUnknownVin
 
     static func warning(_ key: String) -> String {
         guard let text = warnings[key] else {
@@ -35,16 +35,16 @@ enum AboutCarWords {
 
     static func found(_ decoded: AboutCar.Decoded) -> [FoundDetail] {
         let rows: [(String, String?)] = [
-            ("Make", decoded.make),
-            ("Model", decoded.model),
-            ("Year", decoded.year.map { String($0) }),
-            ("Engine", decoded.engine.map(engine)),
-            ("Fuel", decoded.fuel.map(fuel)),
+            (Words.detailMake, decoded.make),
+            (Words.detailModel, decoded.model),
+            (Words.detailYear, decoded.year.map { String($0) }),
+            (Words.detailEngine, decoded.engine.map(engine)),
+            (Words.detailFuel, decoded.fuel.map(fuel)),
         ]
         return rows.compactMap { row in row.1.map { FoundDetail(label: row.0, value: $0) } }
     }
 
-    static let odometerLabel = "Odometer"
+    static let odometerLabel = Words.detailOdometer
 
     static func odometer(_ reading: AboutCar.Odometer) -> String {
         "\(distance(reading.distance)) \(reading.symbol)"
@@ -61,11 +61,11 @@ enum AboutCarWords {
     private static func engine(_ engine: AboutCar.Engine) -> String {
         switch engine {
         case .electricMotor:
-            return "Electric motor"
+            return Words.engineElectricMotor
         case let .combustion(liters, cylinders?):
-            return "\(String(format: "%.1f", liters)) L, \(cylinders) cylinders"
+            return Words.engineLitersCylinders(liters, cylinders)
         case let .combustion(liters, nil):
-            return "\(String(format: "%.1f", liters)) L"
+            return Words.engineLiters(liters)
         }
     }
 
@@ -78,19 +78,19 @@ enum AboutCarWords {
     }
 
     private static let warnings = [
-        "CheckDigitWrong": "This VIN fails its check digit, so these details may belong to another car. Check the VIN.",
-        "ModelYearWrong": "The VIN lookup says the model year may be wrong, so these details may not fit this car. Check the year.",
+        "CheckDigitWrong": Words.detailsCheckDigit,
+        "ModelYearWrong": Words.detailsModelYear,
     ]
 
     private static let fuels = [
-        "Gasoline": "Gasoline",
-        "Diesel": "Diesel",
-        "Hybrid": "Hybrid",
-        "PlugInHybrid": "Plug-in hybrid",
-        "Electric": "Electric",
-        "FlexFuel": "Flex fuel",
-        "NaturalGas": "Natural gas",
-        "Propane": "Propane",
-        "Hydrogen": "Hydrogen",
+        "Gasoline": Words.fuelGasoline,
+        "Diesel": Words.fuelDiesel,
+        "Hybrid": Words.fuelHybrid,
+        "PlugInHybrid": Words.fuelPlugInHybrid,
+        "Electric": Words.fuelElectric,
+        "FlexFuel": Words.fuelFlexFuel,
+        "NaturalGas": Words.fuelNaturalGas,
+        "Propane": Words.fuelPropane,
+        "Hydrogen": Words.fuelHydrogen,
     ]
 }

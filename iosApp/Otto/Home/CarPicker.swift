@@ -21,7 +21,7 @@ struct CarPicker: View {
             .contentShape(Capsule())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("Car: \(name). Choose a car")
+        .accessibilityLabel(Words.chooseCar(name))
         .accessibilityValue(open ? "Open" : "")
     }
 

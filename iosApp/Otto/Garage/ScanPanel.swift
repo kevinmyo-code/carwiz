@@ -12,13 +12,13 @@ struct ScanPanel: View {
     let actions: ScanActions
 
     var body: some View {
-        Block(head: "Scan") {
+        Block(head: Words.scanTitle) {
             switch scan {
             case .idle:
-                OttoText("Plug the adapter in, turn the ignition on, then scan.", .small, color: OttoColors.muted)
-                SolidButton(text: "Scan", wide: false, action: actions.onStart)
+                OttoText(Words.scanIdle, .small, color: OttoColors.muted)
+                SolidButton(text: Words.scan, wide: false, action: actions.onStart)
             case let .searching(adapters):
-                ScanSearching(adapters: adapters, actions: actions, pickWord: "Scan")
+                ScanSearching(adapters: adapters, actions: actions, pickWord: Words.scan)
             case let .reading(adapter):
                 ScanReading(adapter: adapter)
             case let .failed(problem):
@@ -35,7 +35,7 @@ struct ScanSearching: View {
     var inUse: String? = nil
 
     var body: some View {
-        OttoText("Looking for adapters. Keep the ignition on.", .small, color: OttoColors.muted)
+        OttoText(Words.scanSearching, .small, color: OttoColors.muted)
         CallMeter(motion: .thinking)
         ForEach(adapters) { adapter in
             if adapter.id == inUse {
@@ -44,7 +44,7 @@ struct ScanSearching: View {
                 AdapterRow(adapter: adapter, word: pickWord) { actions.onPick(adapter) }
             }
         }
-        TextButton(text: "Close", action: actions.onDismiss)
+        TextButton(text: Words.close, action: actions.onDismiss)
     }
 }
 
@@ -52,7 +52,7 @@ struct ScanReading: View {
     let adapter: String
 
     var body: some View {
-        OttoText("Reading the VIN, codes and monitors with \(adapter). Keep the ignition on.", .small, color: OttoColors.muted)
+        OttoText(Words.scanReading(adapter), .small, color: OttoColors.muted)
             .fixedSize(horizontal: false, vertical: true)
         CallMeter(motion: .thinking)
     }
@@ -77,7 +77,7 @@ private struct AdapterRow: View {
     private func row(wordColor: Color) -> some View {
         HStack(spacing: OttoSpace.row) {
             VStack(alignment: .leading, spacing: OttoSpace.lines) {
-                OttoText(adapter.name ?? "Unnamed device", .strong)
+                OttoText(adapter.name ?? Words.adapterUnnamed, .strong)
                 OttoText(adapter.id, .small, color: OttoColors.muted)
                     .lineLimit(1)
                     .truncationMode(.middle)
@@ -103,13 +103,13 @@ struct ScanFailed: View {
             HStack(spacing: OttoSpace.row) {
                 switch problem {
                 case "NotAllowed":
-                    SolidButton(text: "App settings", wide: false, action: actions.onOpenAppSettings)
+                    SolidButton(text: Words.appSettings, wide: false, action: actions.onOpenAppSettings)
                 case "NewStandard":
                     EmptyView()
                 default:
-                    SolidButton(text: "Try again", wide: false, action: actions.onStart)
+                    SolidButton(text: Words.tryAgain, wide: false, action: actions.onStart)
                 }
-                TextButton(text: "Close", action: actions.onDismiss)
+                TextButton(text: Words.close, action: actions.onDismiss)
             }
         }
         if problem == "NoAdapterFound" {

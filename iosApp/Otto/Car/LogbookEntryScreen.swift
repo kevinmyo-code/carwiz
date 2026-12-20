@@ -37,8 +37,8 @@ struct LogbookEntryScreen: View {
                         OttoText(MaintenanceWords.added(onCall: stored.addedOnCall), .small, color: OttoColors.muted)
                             .padding(.horizontal, OttoSpace.section - OttoSpace.edge)
                         HStack(spacing: OttoSpace.apart) {
-                            TonalButton(text: "Edit entry") { asking = .edit }
-                            TonalButton(text: "Delete entry") { asking = .delete }
+                            TonalButton(text: Words.entryEdit) { asking = .edit }
+                            TonalButton(text: Words.entryDelete) { asking = .delete }
                         }
                     }
                     .padding(.horizontal, OttoSpace.edge)
@@ -55,8 +55,8 @@ struct LogbookEntryScreen: View {
 
     private var tiles: some View {
         let maybe: [(String, String)?] = [
-            ("Date", CarLogWords.done(entry.done)),
-            entry.distance.map { ("Mileage", CarLogWords.distance($0, entry.symbol)) },
+            (Words.logbookDate, CarLogWords.done(entry.done)),
+            entry.distance.map { (Words.logbookMileage, CarLogWords.distance($0, entry.symbol)) },
             entry.details.costCents.map { (LogbookWords.costLabel, LogbookWords.cost($0)) },
         ]
         let shown = maybe.compactMap { $0 }
@@ -97,11 +97,11 @@ struct LogbookEntryScreen: View {
             )
         case .delete:
             ConfirmSheet(
-                label: "Logbook",
-                title: "Delete this entry?",
-                message: "Otto stops counting it when it works out what is due.",
-                action: "Delete",
-                cancel: "Keep it",
+                label: Words.logbook,
+                title: Words.entryDeleteTitle,
+                message: Words.entryDeleteBody,
+                action: Words.delete,
+                cancel: Words.entryKeep,
                 onConfirm: {
                     asking = .nothing
                     onDelete()

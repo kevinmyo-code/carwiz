@@ -67,6 +67,8 @@ Kevin approved these limits on 2026-12-18 for the first testers of direct voice.
 | Longest call | 15 min | `CallLimits.LONGEST_CALL` | A code change and a new build. |
 | Spoken driving alerts for each install each UTC day | 30 | `TurnCap::ALERT_DAILY_LIMIT` on the backend | A code change and a deploy. |
 | Key requests for each install each UTC day | 48 | `TurnCap::VOICE_KEY_DAILY_LIMIT` on the backend | A code change and a deploy. It is a backstop for a phone that never reports its talk. |
+| Key requests for all installs together each UTC day | 500 | `TurnCap::ALL_INSTALLS_VOICE_KEY_DAILY_LIMIT` on the backend | A code change and a deploy. It is a backstop for installs signed up only to get more keys. |
+| Sign-ups from one address each hour | 10 | `InstallsController::SIGN_UPS_PER_HOUR` on the backend | A code change and a deploy. |
 
 ### Talk minutes
 

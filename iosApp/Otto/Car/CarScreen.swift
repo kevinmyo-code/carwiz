@@ -25,7 +25,7 @@ struct CarScreen: View {
             VStack(spacing: 0) {
                 TopBar(onBack: onBack) {
                     CarTitle(car: car)
-                    TonalButton(text: "Switch", wide: false, action: onSwitch)
+                    TonalButton(text: Words.switchCar, wide: false, action: onSwitch)
                         .padding(.leading, OttoSpace.near)
                 }
                 ScrollView {
@@ -83,7 +83,7 @@ private struct CarTitle: View {
                 .lineLimit(1)
                 .truncationMode(.tail)
                 .accessibilityAddTraits(.isHeader)
-            OttoText(car.vin ?? "VIN not read yet", .small, color: OttoColors.muted)
+            OttoText(car.vin ?? Words.vinUnknown, .small, color: OttoColors.muted)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }

@@ -5,18 +5,18 @@ struct DeleteUploadsSheet: View {
     let onDelete: () -> Void
     let onClose: () -> Void
 
-    private static let notDeleted = "Nothing was deleted. Otto could not save your request on this phone. Try again."
+    private static let notDeleted = Words.uploadsNotDeleted
 
     var body: some View {
         switch state {
         case .closed:
             EmptyView()
         case .deleted:
-            endSheet(title: "Your uploaded transcripts are deleted", line: "Otto deleted the call transcripts this phone sent to its server.")
+            endSheet(title: Words.uploadsDeletedTitle, line: Words.uploadsDeletedBody)
         case .deletedWhenOnline:
             endSheet(
-                title: "Your uploaded transcripts will be deleted",
-                line: "Otto could not reach its server just now. It deletes the call transcripts this phone sent the next time this phone is online. Calls already on this phone will not be sent."
+                title: Words.uploadsDeletedLaterTitle,
+                line: Words.uploadsDeletedLaterBody
             )
         case let .asking(failed):
             askSheet(failed: failed, deleting: false)
@@ -30,13 +30,13 @@ struct DeleteUploadsSheet: View {
             OttoText(line, .lead)
                 .fixedSize(horizontal: false, vertical: true)
         } buttons: {
-            SolidButton(text: "Done", action: onClose)
+            SolidButton(text: Words.done, action: onClose)
         }
     }
 
     private func askSheet(failed: Bool, deleting: Bool) -> some View {
-        Sheet(title: "Delete uploaded transcripts?", onDismiss: { if !deleting { onClose() } }) {
-            OttoText("Otto deletes every call transcript this phone sent to its server. Calls already on this phone will not be sent. Your Help improve Otto setting stays.", .lead)
+        Sheet(title: Words.deleteUploadsTitle, onDismiss: { if !deleting { onClose() } }) {
+            OttoText(Words.deleteUploadsBody, .lead)
                 .fixedSize(horizontal: false, vertical: true)
             if failed {
                 OttoText(DeleteUploadsSheet.notDeleted, .strong)
@@ -44,8 +44,8 @@ struct DeleteUploadsSheet: View {
                     .onAppear { AccessibilityNotification.Announcement(DeleteUploadsSheet.notDeleted).post() }
             }
         } buttons: {
-            TonalButton(text: "Cancel", enabled: !deleting, action: onClose)
-            SolidButton(text: deleting ? "Deleting" : failed ? "Try again" : "Delete", enabled: !deleting, action: onDelete)
+            TonalButton(text: Words.cancel, enabled: !deleting, action: onClose)
+            SolidButton(text: deleting ? Words.deletingMyData : failed ? Words.tryAgain : Words.delete, enabled: !deleting, action: onDelete)
         }
     }
 }

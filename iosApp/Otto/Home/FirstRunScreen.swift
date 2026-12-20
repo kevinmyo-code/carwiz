@@ -10,19 +10,19 @@ struct FirstRunScreen: View {
     var body: some View {
         VStack(spacing: 0) {
             HStack(spacing: 0) {
-                OttoText("Otto · your mechanic", .label, color: OttoColors.muted)
+                OttoText(Words.firstRunLabel, .label, color: OttoColors.muted)
                 Spacer(minLength: OttoSpace.near)
-                IconKey(icon: .settings, label: "Settings", action: onSettings)
+                IconKey(icon: .settings, label: Words.settings, action: onSettings)
             }
             .padding(.leading, OttoSpace.section)
             .padding(.trailing, OttoSize.backInset)
             .frame(minHeight: OttoSize.topBar)
             ScrollView {
                 VStack(alignment: .leading, spacing: OttoSpace.near) {
-                    OttoText("Set up your first car", .state)
+                    OttoText(Words.firstRunTitle, .state)
                         .fixedSize(horizontal: false, vertical: true)
                         .accessibilityAddTraits(.isHeader)
-                    OttoText("Otto asks what he needs to know about your car and saves your answers.", .lead, color: OttoColors.muted)
+                    OttoText(Words.firstRunLine, .lead, color: OttoColors.muted)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -35,17 +35,17 @@ struct FirstRunScreen: View {
 
     private var foot: some View {
         VStack(alignment: .leading, spacing: 0) {
-            OttoText("Do it with Otto", .label, color: OttoColors.muted)
+            OttoText(Words.firstRunWithOtto, .label, color: OttoColors.muted)
                 .padding(.horizontal, OttoSpace.section)
             CallPill(callLive: callLive, about: nil, action: onCall)
-            OttoText("Otto keeps a text transcript of your calls to get better. No audio. Turn it off in Settings.", .small, color: OttoColors.muted)
+            OttoText(Words.firstRunTranscripts, .small, color: OttoColors.muted)
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.horizontal, OttoSpace.section)
                 .padding(.bottom, OttoSpace.row)
-            TonalButton(text: "Chat with Otto", action: onChat)
+            TonalButton(text: Words.firstRunChat, action: onChat)
                 .environment(\.footButtons, true)
                 .padding(.horizontal, OttoSpace.edge)
-            TextButton(text: "Open the garage", action: onGarage)
+            TextButton(text: Words.firstRunGarage, action: onGarage)
                 .frame(maxWidth: .infinity)
         }
         .padding(.bottom, OttoSpace.near)

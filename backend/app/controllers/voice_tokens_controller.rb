@@ -7,6 +7,10 @@ class VoiceTokensController < ApplicationController
     month = MonthAllowance.of(install, day:)
     return refuse(:too_many_requests, :spend_limit, "this month's spend cap is used", **month.usage, resets_at: month.resets_at) if month.used_up?
 
+    if UsageTurn.where(kind: TurnCap::VOICE_KEY, day:).count >= TurnCap::ALL_INSTALLS_VOICE_KEY_DAILY_LIMIT
+      return refuse(:too_many_requests, :all_installs_limit, "today's voice keys for all installs are used", resets_at: TalkAllowance.resets_at(day))
+    end
+
     talk = TalkAllowance.of(install, day:)
     return refuse(:too_many_requests, :talk_limit, "today's talk minutes are used", **talk.usage) if talk.used_up?
 

@@ -12,7 +12,7 @@ struct Sheet<Content: View, Buttons: View>: View {
             OttoColors.scrim
                 .contentShape(Rectangle())
                 .onTapGesture(perform: onDismiss)
-                .accessibilityLabel("Close sheet")
+                .accessibilityLabel(Words.closeSheet)
                 .accessibilityAddTraits(.isButton)
                 .accessibilitySortPriority(-1)
             VStack(alignment: .leading, spacing: OttoSpace.gutter) {

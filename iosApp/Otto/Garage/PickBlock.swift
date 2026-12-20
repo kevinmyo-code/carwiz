@@ -11,7 +11,7 @@ struct CarNameLine: View {
                 .lineLimit(1)
                 .truncationMode(.tail)
             if selected {
-                Chip(text: "Selected", tone: .selected)
+                Chip(text: Words.selectedTag, tone: .selected)
             }
         }
     }

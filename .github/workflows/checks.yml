@@ -53,6 +53,8 @@ jobs:
         run: python tools/checks/ci_paths_selftest.py
       - name: Fixed clips renderer self-test
         run: python tools/fixed_clips/render_fixed_clips_selftest.py
+      - name: Shared words self-test
+        run: python tools/words/words_selftest.py
       - name: Feedback reader self-test
         run: python tools/feedback/read_feedback_selftest.py
       - name: Upload puller self-test

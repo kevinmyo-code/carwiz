@@ -32,44 +32,44 @@ struct SettingsScreen: View {
             TopBar(onBack: onBack) {
                 Spacer(minLength: 0)
             }
-            ScreenTitle("Settings")
+            ScreenTitle(Words.settings)
             ScrollView {
                 VStack(spacing: OttoSpace.apart) {
                     Block {
                         PastCallsRow(last: lastCall, onOpen: onPastCalls)
                     }
-                    Block(head: "Appearance", spacing: 0) {
+                    Block(head: Words.appearance, spacing: 0) {
                         ForEach(Array(Appearance.allCases.enumerated()), id: \.element.id) { index, option in
                             OptionRow(title: option.name, line: option.about, on: option == appearance, ruled: index > 0) { onChoose(option) }
                         }
                     }
-                    Block(head: "Calls", spacing: 0) {
+                    Block(head: Words.settingsCalls, spacing: 0) {
                         SwitchRow(
-                            title: "Help improve Otto",
-                            help: "Your call transcripts, with your car and what Otto read from it, and whether the fixes you log worked, help test and improve Otto. Otto keeps no audio.",
+                            title: Words.helpImprove,
+                            help: Words.helpImproveAbout,
                             on: helpImprove,
                             onChange: onHelpImprove
                         )
                     }
-                    Block(head: "Your data", spacing: 0) {
+                    Block(head: Words.settingsData, spacing: 0) {
                         SwitchRow(
-                            title: "Remember between calls",
-                            help: "Otto keeps short notes from your calls on this phone and uses them in your next calls.",
+                            title: Words.rememberCalls,
+                            help: Words.rememberCallsAbout,
                             on: remembers,
                             onChange: onRemembers
                         )
-                        OpenRow(title: "What Otto remembers", ruled: true, onOpen: onOpenMemory)
+                        OpenRow(title: Words.memoryOpen, ruled: true, onOpen: onOpenMemory)
                         RowRule()
                         DeleteChoice(
-                            about: "Deletes the call transcripts this phone sent to Otto's server to help improve Otto. Past calls on this phone stay.",
-                            action: "Delete my uploaded transcripts",
+                            about: Words.deleteUploadsAbout,
+                            action: Words.deleteUploads,
                             onAsk: onAskDeleteUploads
                         )
                     }
-                    Block(head: "About", spacing: 0) {
-                        OpenRow(title: "Privacy policy", ruled: true) { openPrivacyPolicy(openURL) }
+                    Block(head: Words.settingsAbout, spacing: 0) {
+                        OpenRow(title: Words.privacyPolicy, ruled: true) { openPrivacyPolicy(openURL) }
                         RowRule()
-                        OpenRow(title: "Open source notices", onOpen: onNotices)
+                        OpenRow(title: Words.notices, onOpen: onNotices)
                     }
                 }
                 .padding(.horizontal, OttoSpace.edge)
@@ -105,7 +105,7 @@ private struct PastCallsRow: View {
             Punched(icon: .history)
                 .foregroundStyle(OttoColors.ink)
             VStack(alignment: .leading, spacing: OttoSpace.lines) {
-                OttoText("Past calls", .heading)
+                OttoText(Words.pastCalls, .heading)
                 if let last {
                     OttoText(last, .small, color: OttoColors.muted)
                 }

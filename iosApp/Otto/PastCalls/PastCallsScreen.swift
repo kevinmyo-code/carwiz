@@ -14,7 +14,7 @@ struct PastCallsScreen: View {
                 TopBar(onBack: onBack) {
                     Spacer(minLength: 0)
                 }
-                ScreenTitle("Past calls")
+                ScreenTitle(Words.pastCalls)
                 ScrollView {
                     VStack(alignment: .leading, spacing: OttoSpace.apart) {
                         list
@@ -26,9 +26,9 @@ struct PastCallsScreen: View {
             }
             if asking {
                 ConfirmSheet(
-                    title: "Delete all calls?",
-                    message: "Otto deletes every call transcript from this phone and any copy sent to Otto's server, and forgets everything Otto learned from your calls.",
-                    action: "Delete",
+                    title: Words.deleteAllCallsTitle,
+                    message: Words.deleteAllCallsBody,
+                    action: Words.delete,
                     onConfirm: {
                         asking = false
                         onDeleteAll()
@@ -46,11 +46,11 @@ struct PastCallsScreen: View {
         case .loading:
             EmptyView()
         case .unreadable:
-            Note(text: "Otto could not read your past calls.", line: nil)
+            Note(text: Words.pastCallsUnreadable, line: nil)
             deleteAllButton
         case let .kept(kept):
             if kept.isEmpty {
-                Note(text: "No calls yet.", line: "Call Otto and the call lands here.")
+                Note(text: Words.pastCallsNone, line: Words.pastCallsNoneLine)
             } else {
                 Block(spacing: 0) {
                     ForEach(Array(kept.enumerated()), id: \.element.id) { index, call in
@@ -63,6 +63,6 @@ struct PastCallsScreen: View {
     }
 
     private var deleteAllButton: some View {
-        TonalButton(text: "Delete all calls", wide: false) { asking = true }
+        TonalButton(text: Words.deleteAllCalls, wide: false) { asking = true }
     }
 }

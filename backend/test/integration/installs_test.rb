@@ -50,4 +50,17 @@ class InstallsTest < ActionDispatch::IntegrationTest
     get "/install", headers: bearer(second)
     refute_equal first_id, response.parsed_body["install_id"]
   end
+
+  test "one address can sign up ten installs an hour and is refused after that" do
+    InstallsController::SIGN_UPS_PER_HOUR.times { post "/installs" }
+    assert_response :created
+
+    assert_no_difference("Install.count") { post "/installs" }
+    assert_response :too_many_requests
+
+    travel 61.minutes do
+      post "/installs"
+    end
+    assert_response :created
+  end
 end

@@ -20,7 +20,7 @@ struct TranscriptScreen: View {
                             .foregroundStyle(OttoColors.ink)
                             .frame(width: OttoSize.touch, height: OttoSize.touch)
                     }
-                    .accessibilityLabel("Delete this call")
+                    .accessibilityLabel(Words.deleteCall)
                 }
                 ScreenTitle(call.title, line: call.timeLine)
                 PastTranscript(lines: call.lines)
@@ -28,9 +28,9 @@ struct TranscriptScreen: View {
             }
             if asking {
                 ConfirmSheet(
-                    title: "Delete this call?",
-                    message: "Otto deletes its transcript from this phone and any copy sent to Otto's server, and forgets what Otto learned only from this call.",
-                    action: "Delete",
+                    title: Words.deleteCallTitle,
+                    message: Words.deleteCallBody,
+                    action: Words.delete,
                     onConfirm: {
                         asking = false
                         onDelete()
