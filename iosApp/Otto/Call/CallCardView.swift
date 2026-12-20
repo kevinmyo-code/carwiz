@@ -22,6 +22,7 @@ struct CallCardView: View {
                     MaintenanceRows(log: log)
                 }
             case let .freezeFrame(code, meaning, values): FrameFace(code: code, meaning: meaning, values: values)
+            case let .adapter(name, dollars, note, listing): AdapterFace(name: name, dollars: dollars, note: note, listing: listing)
             }
         }
         .padding(.top, OttoSpace.gutter)
@@ -38,6 +39,7 @@ struct CallCardView: View {
         case .gauge: "Live"
         case .serviceHistory: "Service history"
         case .freezeFrame: "Freeze frame"
+        case .adapter: "Adapter"
         }
     }
 
@@ -46,6 +48,7 @@ struct CallCardView: View {
         case .code, .freezeFrame, .gauge(_, .ended): "From the car"
         case .gauge: "From the car, each second"
         case .serviceHistory: "From your log"
+        case .adapter: "Works with Otto"
         }
     }
 }
@@ -93,6 +96,28 @@ private struct FrameFace: View {
                     }
                 }
             }
+        }
+    }
+}
+
+private struct AdapterFace: View {
+    let name: String
+    let dollars: Int
+    let note: String
+    let listing: String
+    @Environment(\.openURL) private var openURL
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: OttoSpace.near) {
+            OttoText(name, .heading)
+            OttoText("About $\(dollars)", .subtitle)
+            OttoText(note, .body, color: OttoColors.muted)
+                .fixedSize(horizontal: false, vertical: true)
+            TonalButton(text: "View on Amazon") {
+                guard let link = URL(string: listing) else { return }
+                openURL(link)
+            }
+            .environment(\.ottoSurface, .card)
         }
     }
 }
