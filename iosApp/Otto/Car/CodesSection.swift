@@ -92,7 +92,7 @@ private struct CodeRow: View {
     }
 }
 
-private struct Quiet: View {
+struct Quiet: View {
     let text: String
 
     var body: some View {

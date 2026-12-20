@@ -26,6 +26,7 @@ struct CarCodes {
     let rows: [Row]
     let noCodes: Bool
     let failures: [Failure]
+    let bmw: BmwCodes?
 }
 
 extension CarCodes {
@@ -33,6 +34,7 @@ extension CarCodes {
         rows = view.rows.map { Row(code: $0.code, kinds: $0.kinds.map(CarCodes.kind), meaning: CarCodes.meaning($0.meaning), frame: CodeFrame(view: $0.frame)) }
         noCodes = view.noCodes
         failures = view.failures.map { Failure(kind: CarCodes.kind($0.kind), noAnswer: $0.noAnswer) }
+        bmw = view.bmw.map(BmwCodes.init(view:))
     }
 
     static func meaning(_ view: CodeMeaningView) -> String {

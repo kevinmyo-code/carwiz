@@ -125,7 +125,8 @@ enum GarageShot {
             CarCodes.Row(code: "P1456", kinds: [.pending], meaning: CodesWords.makerSpecificMeaning, frame: .noneForCode),
         ],
         noCodes: false,
-        failures: []
+        failures: [],
+        bmw: nil
     )
 
     private static let misfireFrame = CodeFrame.Sheet(
@@ -186,7 +187,7 @@ enum GarageShot {
         health: .clear(scanned: scanned),
         missing: ["odometer"],
         about: AboutCar(lookup: .needsVin, odometer: nil),
-        codes: CarCodes(rows: [], noCodes: true, failures: []),
+        codes: CarCodes(rows: [], noCodes: true, failures: [], bmw: nil),
         lastScan: LastScan(
             scanned: scanned,
             activeCodes: 0,
