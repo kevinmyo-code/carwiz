@@ -21,7 +21,7 @@ class WordsSoFar {
         val last = lastWord(text)
         return when {
             last.isEmpty() -> WordsRead.Unknown
-            last in OPEN_ENDINGS || readsMidNumberOrCode(last) -> WordsRead.Open
+            last in OPEN_ENDINGS -> WordsRead.Open
             else -> WordsRead.Finished
         }
     }
@@ -34,18 +34,6 @@ class WordsSoFar {
             "which", "who", "whose", "when", "where", "while", "whether",
             "um", "uh", "uhm", "umm", "er", "erm", "hmm", "mm",
         )
-
-        private val NUMBER_WORDS = setOf(
-            "zero", "oh", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten",
-            "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen",
-            "twenty", "thirty", "forty", "fifty", "sixty", "seventy", "eighty", "ninety",
-            "hundred", "thousand", "million", "point",
-        )
-
-        private val CODE_SO_FAR = Regex("[pbcu][0-9][0-9a-f]{0,2}")
-
-        private fun readsMidNumberOrCode(last: String): Boolean =
-            last.length == 1 || last.all(Char::isDigit) || last in NUMBER_WORDS || CODE_SO_FAR.matches(last)
 
         private fun lastWord(text: String): String = text.lowercase().replace('\u2019', '\'')
             .trimEnd { !it.inWord() }

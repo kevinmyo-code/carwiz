@@ -25,20 +25,6 @@ class WordsSoFarTest {
     }
 
     @Test
-    fun wordsStoppingInsideANumberOrACodeReadOpen() {
-        listOf("the mileage is one hundred", "it has 112,000", "the code is P", "the code is P04.", "the VIN starts 1 F T E W").forEach { said ->
-            assertEquals(WordsRead.Open, fresh(said).read(), said)
-        }
-    }
-
-    @Test
-    fun aWholeTroubleCodeReadsFinished() {
-        listOf("the code is P0420", "I have a P0171.", "is U0100 bad").forEach { said ->
-            assertEquals(WordsRead.Finished, fresh(said).read(), said)
-        }
-    }
-
-    @Test
     fun aGuessWithNoWordsReadsUnknown() {
         listOf("", " ...").forEach { said -> assertEquals(WordsRead.Unknown, fresh(said).read(), said) }
     }
