@@ -18,6 +18,11 @@ Steps, all from one command:
   4. For each round, Cartesia's turn socket hears every clip, and the plain socket hears it again with
      `finalize` sent at Otto's end of turn.
 
+Otto's side alone can be replayed for free on the clips the last paid run saved, to check a change to
+the turn detector:
+
+    python tools/bench/turn_end/run.py --replay-only --rounds 2
+
 Needs: pip install websockets. CARTESIA_API_KEY in the environment or in local.properties.
 
     python tools/bench/turn_end/run.py --rounds 2 --confirm-spend
@@ -238,12 +243,38 @@ def spread(values: list[int | None]) -> str:
     return f"{min(present)}-{max(present)}" if present else "-"
 
 
+def saved_clips() -> list[Clip]:
+    rows = json.loads((OUT / "clips.json").read_text())
+    return [Clip(row["name"], (OUT / row["pcm"]).read_bytes(), row["speech_end_ms"], [tuple(pause) for pause in row["pauses"]]) for row in rows]
+
+
+def replay_only(rounds: int) -> int:
+    clips = saved_clips()
+    ours = run_gradle(rounds)
+    print(f"{'clip':13} {'cuts':>4} {'end ms':>7}   reasons")
+    cuts = 0
+    ends: list[int | None] = []
+    for clip in clips:
+        judgements = [judged([end["at_ms"] for end in ended], clip) for ended in ours[clip.name]]
+        clip_cuts = sum(cut for cut, _ in judgements)
+        clip_ends = [end_ms for _, end_ms in judgements]
+        cuts += clip_cuts
+        ends += clip_ends
+        reasons = " | ".join(",".join(end["reason"] for end in ended) for ended in ours[clip.name])
+        print(f"{clip.name:13} {clip_cuts:>4} {median(clip_ends):>7}   {reasons}")
+    print(f"\nOtto: cuts {cuts}/{len(clips) * rounds}, end {median(ends)} ms ({spread(ends)}) after the last word")
+    return 0
+
+
 async def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--rounds", type=int, default=2)
     ap.add_argument("--properties", type=Path, default=Path(os.environ.get("OTTO_LOCAL_PROPERTIES", REPO / "local.properties")))
+    ap.add_argument("--replay-only", action="store_true", help="replay Otto's detector on the saved clips, with no paid calls")
     spend_approval.add_flag(ap)
     args = ap.parse_args()
+    if args.replay_only:
+        return replay_only(args.rounds)
     spend_approval.require(ap, args)
 
     key = secret("CARTESIA_API_KEY", args.properties)
