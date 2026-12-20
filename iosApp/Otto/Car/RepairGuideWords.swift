@@ -1,20 +1,20 @@
 import Foundation
 
 enum RepairGuideWords {
-    static let title = "Repair guides"
-    static let none = "No checked repair guides for this car yet."
-    static let askOtto = "Call Otto and ask, and Otto walks you through a guide one step at a time."
-    static let signs = "What it fixes"
-    static let cautions = "Before you start"
-    static let tools = "Tools"
-    static let parts = "Parts"
-    static let steps = "Steps"
-    static let source = "Source"
-    static let noTools = "None named"
-    static let noParts = "None"
+    static let title = Words.repairGuides
+    static let none = Words.repairGuidesNone
+    static let askOtto = Words.repairGuidesAskOtto
+    static let signs = Words.repairGuideSigns
+    static let cautions = Words.repairGuideCautions
+    static let tools = Words.repairGuideTools
+    static let parts = Words.repairGuideParts
+    static let steps = Words.repairGuideSteps
+    static let source = Words.repairGuideSource
+    static let noTools = Words.repairGuideNoTools
+    static let noParts = Words.repairGuideNoParts
 
     static func count(_ guides: Int) -> String {
-        guides == 1 ? "1 do-it-yourself guide for this car" : "\(guides) do-it-yourself guides for this car"
+        Words.repairGuidesCount(guides)
     }
 
     static func effort(_ guide: RepairGuide) -> String {
@@ -23,10 +23,12 @@ enum RepairGuideWords {
 
     private static func difficulty(_ difficulty: RepairGuide.Difficulty) -> String {
         switch difficulty {
-        case .easy, .moderate:
-            return difficulty.rawValue
+        case .easy:
+            return Words.repairGuideEasy
+        case .moderate:
+            return Words.repairGuideModerate
         case .hard:
-            return "Hard, a shop may be the better call"
+            return Words.repairGuideHard
         }
     }
 }

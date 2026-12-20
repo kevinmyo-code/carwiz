@@ -10,7 +10,7 @@ struct FreezeFrameScreen: View {
             TopBar(onBack: onBack) {
                 Spacer(minLength: 0)
             }
-            ScreenTitle("Freeze frame", line: "What the car saw when the code set")
+            ScreenTitle(Words.freezeFrameTitle, line: Words.freezeFrameLine)
             ScrollView {
                 VStack(alignment: .leading, spacing: OttoSpace.apart) {
                     CodeHero(code: code)
@@ -18,9 +18,9 @@ struct FreezeFrameScreen: View {
                     case let .saved(sheet):
                         MomentBlock(sheet: sheet)
                     case .noneForCode:
-                        NoFrame(text: "The car saved no freeze frame for this code.")
+                        NoFrame(text: Words.freezeFrameNone)
                     case .notRead:
-                        NoFrame(text: "No scan has read a freeze frame for this code yet.")
+                        NoFrame(text: Words.freezeFrameNotRead)
                     }
                     if let trend {
                         FrameTrendBlock(trend: trend)
@@ -38,30 +38,30 @@ enum FreezeFrameWords {
     static func read(_ sheet: CodeFrame.Sheet) -> String {
         let day = sheet.read.formatted(date: .abbreviated, time: .shortened)
         switch sheet.condition {
-        case .idle: return "Idling when the code set. Read by the scan on \(day)."
-        case .driving: return "Driving when the code set. Read by the scan on \(day)."
-        case .unknown: return "Read by the scan on \(day)."
+        case .idle: return Words.freezeFrameReadIdle(day)
+        case .driving: return Words.freezeFrameReadDriving(day)
+        case .unknown: return Words.freezeFrameReadUnknown(day)
         }
     }
 
     static func normal(_ condition: CodeFrame.Condition) -> String {
         switch condition {
-        case .idle: "The shaded part is normal for an idling engine"
-        case .driving: "The shaded part is normal while driving"
-        case .unknown: "The shaded part is normal whether idling or driving"
+        case .idle: Words.freezeFrameNormalIdle
+        case .driving: Words.freezeFrameNormalDriving
+        case .unknown: Words.freezeFrameNormalUnknown
         }
     }
 
     static func trendHead(_ trend: CodeFrame.Trend) -> String {
-        "\(trend.name), over 3 weeks"
+        Words.freezeFrameTrend(trend.name)
     }
 
-    static let today = "Today"
+    static let today = Words.freezeFrameToday
 
     static func verdict(_ verdict: CodeFrame.Verdict) -> String? {
         switch verdict {
-        case .high: return "High"
-        case .low: return "Low"
+        case .high: return Words.freezeFrameHigh
+        case .low: return Words.freezeFrameLow
         case .inRange: return nil
         }
     }
@@ -107,7 +107,7 @@ private struct MomentBlock: View {
     let sheet: CodeFrame.Sheet
 
     var body: some View {
-        Block(head: "At that moment", spacing: 0) {
+        Block(head: Words.freezeFrameMoment, spacing: 0) {
             if sheet.rows.contains(where: { $0.bar?.normal != nil }) {
                 OttoText(FreezeFrameWords.normal(sheet.condition), .small, color: OttoColors.muted)
                     .fixedSize(horizontal: false, vertical: true)
@@ -141,7 +141,7 @@ private struct FrameValueRow: View {
                         OttoText(row.unit, .small, color: OttoColors.muted)
                     }
                 } else {
-                    OttoText("Not read", .label, color: OttoColors.muted)
+                    OttoText(Words.cardNotRead, .label, color: OttoColors.muted)
                 }
             }
             if let bar = row.bar {

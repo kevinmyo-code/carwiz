@@ -14,10 +14,10 @@ struct RenameSheet: View {
     var body: some View {
         let trimmed = name.trimmingCharacters(in: .whitespaces)
         Sheet(title: AboutCarWords.renameTitle, onDismiss: onDismiss) {
-            Field(label: "Name", text: $name)
+            Field(label: Words.carName, text: $name)
         } buttons: {
-            TonalButton(text: "Cancel", action: onDismiss)
-            SolidButton(text: "Save", enabled: !trimmed.isEmpty) { onRename(trimmed) }
+            TonalButton(text: Words.cancel, action: onDismiss)
+            SolidButton(text: Words.save, enabled: !trimmed.isEmpty) { onRename(trimmed) }
         }
     }
 }

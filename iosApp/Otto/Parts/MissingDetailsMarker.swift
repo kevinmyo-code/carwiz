@@ -21,7 +21,7 @@ struct MissingDetailsMarker: View {
 
     private func row(chevron: Bool) -> some View {
         HStack(spacing: OttoSpace.row) {
-            Chip(text: "Missing", tone: .neutral)
+            Chip(text: Words.missingTag, tone: .neutral)
             OttoText(GarageWords.missing(missing), .small, color: OttoColors.muted)
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity, alignment: .leading)

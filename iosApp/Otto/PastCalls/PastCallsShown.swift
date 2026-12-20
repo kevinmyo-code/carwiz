@@ -26,7 +26,7 @@ struct PastCallsShown {
         }
 
         var title: String {
-            car.map { "Call about \($0)" } ?? "Call with Otto"
+            car.map { Words.transcriptTitle($0) } ?? Words.transcriptTitleNoCar
         }
 
         var timeLine: String {
@@ -64,9 +64,9 @@ struct PastCallsShown {
         case .loading:
             return nil
         case .unreadable:
-            return "Otto could not read your past calls."
+            return Words.pastCallsUnreadable
         case let .kept(kept):
-            return kept.first?.line ?? "No calls yet."
+            return kept.first?.line ?? Words.pastCallsNone
         }
     }
 }
@@ -101,32 +101,32 @@ extension PastCallsShown {
         Line(
             id: index,
             fromUser: line.fromUser,
-            label: [line.fromUser ? "You" : "Otto", line.clock].joined(separator: apart),
+            label: [line.fromUser ? Words.callYou : Words.callTitle, line.clock].joined(separator: apart),
             text: line.photo ? CallWords.photoSent : line.text
         )
     }
 
     private static func length(_ count: Int64, inMinutes: Bool) -> String {
-        inMinutes ? "\(count) min" : "\(count) s"
+        inMinutes ? Words.callLengthMinutes(count) : Words.callLengthSeconds(count)
     }
 
     private static func words(_ notice: PastCallsNoticeView) -> String {
         switch notice {
         case is CallSavedNoticeView:
-            return "Call saved to Past calls"
+            return Words.callSaved
         case is CallNotSavedNoticeView:
-            return "Otto could not save this call"
+            return Words.callNotSaved
         case is CallNotDeletedNoticeView:
-            return "Otto could not delete this call"
+            return Words.callNotDeleted
         case is CallsNotDeletedNoticeView:
-            return "Otto could not delete your calls"
+            return Words.callsNotDeleted
         case is CallNotesNotClearedNoticeView:
-            return "Otto deleted the call but couldn't clear its notes."
+            return Words.callNotesNotCleared
         case is CallsNotesNotClearedNoticeView:
-            return "Otto deleted your calls but couldn't clear their notes."
+            return Words.callsNotesNotCleared
         default:
             assertionFailure("no words for the past calls notice \(notice)")
-            return "Otto could not delete your calls"
+            return Words.callsNotDeleted
         }
     }
 }
@@ -145,7 +145,7 @@ extension PastCallsShown {
         lines: [
             Line(id: 0, fromUser: false, label: "Otto · 0:00", text: "Otto here."),
             Line(id: 1, fromUser: true, label: "You · 0:03", text: "The engine light came on."),
-            Line(id: 2, fromUser: true, label: "You · 0:41", text: "Photo sent to Otto"),
+            Line(id: 2, fromUser: true, label: "You · 0:41", text: Words.callPhotoSent),
             Line(id: 3, fromUser: false, label: "Otto · 1:12", text: "An amber light that stays on is not an emergency. Book a check this week."),
         ],
         source: nil

@@ -4,7 +4,7 @@ struct HistorySection: View {
     let history: [CodeSighting]
 
     var body: some View {
-        Block(head: "History", spacing: 0) {
+        Block(head: Words.history, spacing: 0) {
             ForEach(Array(history.enumerated()), id: \.element.id) { index, sighting in
                 LogRow(ruled: index > 0) {
                     VStack(alignment: .leading, spacing: OttoSpace.tight) {
@@ -29,7 +29,7 @@ struct MaintenanceSection: View {
     let onOpen: () -> Void
 
     var body: some View {
-        Block(head: "Maintenance", spacing: 0) {
+        Block(head: Words.maintenance, spacing: 0) {
             if maintenance.log.isEmpty {
                 OttoText(MaintenanceWords.carEmpty, .small, color: OttoColors.muted)
                     .fixedSize(horizontal: false, vertical: true)
@@ -40,7 +40,7 @@ struct MaintenanceSection: View {
             }
             ListRow(ruled: !due.isEmpty, action: onOpen) {
                 VStack(alignment: .leading, spacing: OttoSpace.lines) {
-                    OttoText("Maintenance and logbook", .heading)
+                    OttoText(Words.maintenanceAndLogbook, .heading)
                     OttoText(MaintenanceWords.odometerRow(odometer), .small, color: OttoColors.muted)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -98,9 +98,9 @@ struct DueRow: View {
             Spacer(minLength: OttoSpace.near)
             switch state {
             case .overdue?:
-                Chip(text: "Overdue", tone: .overdue)
+                Chip(text: Words.serviceChipOverdue, tone: .overdue)
             case .dueSoon?:
-                Chip(text: "Due", tone: .alert)
+                Chip(text: Words.serviceChipDue, tone: .alert)
             case .notDue?, .milesNotKnown?, nil:
                 EmptyView()
             }
@@ -184,7 +184,7 @@ enum CarLogWords {
         case .on:
             return day(done.day)
         case let .about(roughly):
-            return "About \(roughly.formatted(.dateTime.month(.abbreviated).year()))"
+            return Words.maintenanceAbout(roughly.formatted(.dateTime.month(.abbreviated).year()))
         }
     }
 
@@ -209,16 +209,16 @@ enum CarLogWords {
     }
 
     static func dueItem(_ key: String) -> String {
-        key == "BrakePads" ? "Brake pad check" : item(key)
+        key == "BrakePads" ? Words.serviceBrakeCheck : item(key)
     }
 
     static func dueLine(_ due: DueService) -> String {
         let parts = [due.distance.map { distance($0, due.symbol) }, span(days: due.days, months: due.months)].compactMap { $0 }
         switch due.state {
         case .overdue:
-            return "Overdue by about \(parts.joined(separator: " and "))"
+            return Words.serviceOverdueBy(parts.joined(separator: " and "))
         case .dueSoon, .notDue:
-            return "Due in about \(parts.joined(separator: " or "))"
+            return Words.serviceDueIn(parts.joined(separator: " or "))
         case .milesNotKnown:
             return MaintenanceWords.milesNotKnown
         }
@@ -226,14 +226,14 @@ enum CarLogWords {
 
     private static func span(days: Int?, months: Int?) -> String? {
         if let days {
-            return days == 1 ? "1 day" : "\(days) days"
+            return Words.serviceDays(days)
         }
-        return months.map { $0 == 1 ? "1 month" : "\($0) months" }
+        return months.map { Words.serviceMonths($0) }
     }
 
     private static let items = [
-        "OilChange": "Oil change",
-        "TireRotation": "Tire rotation",
-        "BrakePads": "Brake pads",
+        "OilChange": Words.serviceOilChange,
+        "TireRotation": Words.serviceTireRotation,
+        "BrakePads": Words.serviceBrakePads,
     ]
 }

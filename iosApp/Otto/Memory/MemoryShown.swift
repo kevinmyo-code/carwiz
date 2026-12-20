@@ -80,28 +80,28 @@ extension MemoryShown {
 
     private static func label(_ tag: MemoryTagView) -> String? {
         if tag is OpenIssueTagView {
-            return "Open issue"
+            return Words.memoryIssueOpen
         }
         if tag is ClosedIssueTagView {
-            return "Closed"
+            return Words.memoryIssueClosed
         }
         if tag is HandsOnTagView {
-            return "Hands-on"
+            return Words.memoryProfileHandsOn
         }
         if tag is ToolsTagView {
-            return "Tools"
+            return Words.memoryProfileTools
         }
         if tag is AnswersTagView {
-            return "Answers"
+            return Words.memoryProfileAnswers
         }
         if tag is RepairsTagView {
-            return "Repairs"
+            return Words.memoryProfileRepairs
         }
         if tag is BudgetTagView {
-            return "Budget"
+            return Words.memoryProfileBudget
         }
         if tag is ShopTagView {
-            return "Shop"
+            return Words.memoryProfileShop
         }
         return (tag as? CallNoteTagView).map { note in
             [callStart(note.callSeconds), note.carName].compactMap { $0 }.joined(separator: " · ")
@@ -114,7 +114,7 @@ extension MemoryShown {
 
     private static func unreadWords(_ seconds: Double, waiting: Bool) -> String {
         let start = callStart(seconds)
-        return waiting ? "Notes from your call on \(start) are not ready yet." : "Otto could not take notes from your call on \(start)."
+        return waiting ? Words.memoryUnreadWaiting(start) : Words.memoryUnreadFailed(start)
     }
 }
 
@@ -129,7 +129,7 @@ extension MemoryShown {
     private static let fixedKept = Kept(
         empty: false,
         profile: [
-            Row(id: "p1", text: "Does their own repairs", label: "Hands-on", source: nil),
+            Row(id: "p1", text: "Does their own repairs", label: Words.memoryProfileHandsOn, source: nil),
         ],
         aboutYou: [
             Row(id: "u1", text: "Drives the highway to work", label: nil, source: nil),

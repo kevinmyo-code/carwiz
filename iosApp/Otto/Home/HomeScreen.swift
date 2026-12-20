@@ -45,8 +45,8 @@ struct HomeScreen: View {
             CarPicker(home: garage.home, open: menuOpen) { menuOpen.toggle() }
             Spacer(minLength: OttoSpace.near)
             AdapterLampKey(lamp: garage.lamp, action: onAdapter)
-            IconKey(icon: dark ? .sun : .moon, label: dark ? "Light mode" : "Dark mode", action: onToggleDark)
-            IconKey(icon: .settings, label: "Settings", action: onSettings)
+            IconKey(icon: dark ? .sun : .moon, label: dark ? Words.lookLight : Words.lookDark, action: onToggleDark)
+            IconKey(icon: .settings, label: Words.settings, action: onSettings)
         }
         .padding(.leading, OttoSpace.edge)
         .padding(.trailing, OttoSize.backInset)

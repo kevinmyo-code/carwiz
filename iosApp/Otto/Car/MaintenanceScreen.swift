@@ -20,14 +20,14 @@ struct MaintenanceScreen: View {
                 TopBar(onBack: onBack) {
                     Spacer(minLength: 0)
                 }
-                ScreenTitle("Maintenance", line: car.name)
+                ScreenTitle(Words.maintenance, line: car.name)
                 ScrollView {
                     VStack(alignment: .leading, spacing: OttoSpace.apart) {
                         summary
                         OdometerBlock(odometer: car.about.odometer) { reading = true }
                         upcoming
                         Block(spacing: 0) {
-                            OpenRow(name: "Logbook", line: MaintenanceWords.entries(car.maintenance.log.count), ruled: false, action: onLogbook)
+                            OpenRow(name: Words.logbook, line: MaintenanceWords.entries(car.maintenance.log.count), ruled: false, action: onLogbook)
                             OpenRow(name: MaintenanceWords.intervals, line: MaintenanceWords.intervalsLine, ruled: true, action: onIntervals)
                             OpenRow(name: ShareLogbookWords.title, line: ShareLogbookWords.openLine, ruled: true, action: onShare)
                         }
@@ -77,7 +77,7 @@ struct MaintenanceScreen: View {
     }
 
     private var upcoming: some View {
-        Block(head: "Upcoming service", spacing: 0) {
+        Block(head: Words.maintenanceUpcoming, spacing: 0) {
             ForEach(Array(car.maintenance.due.enumerated()), id: \.element.id) { index, item in
                 DueRow(due: item, ruled: index > 0, tick: tick(item.item))
             }

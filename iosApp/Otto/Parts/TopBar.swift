@@ -12,7 +12,7 @@ struct TopBar<Content: View>: View {
                     .foregroundStyle(ink)
                     .frame(width: OttoSize.touch, height: OttoSize.touch)
             }
-            .accessibilityLabel("Back")
+            .accessibilityLabel(Words.back)
             content
         }
         .padding(.leading, OttoSize.backInset)

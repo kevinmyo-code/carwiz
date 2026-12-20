@@ -55,7 +55,7 @@ final class GarageModel: ObservableObject {
     func log(_ entry: LogbookEntry, for car: GarageShown.Car) {
         guard let source = car.source else { return }
         garage.logService(car: source, fields: GarageModel.fields(entry))
-        logbookChanged("Saved to the logbook")
+        logbookChanged(Words.logbookSaved)
     }
 
     func wrongLogbookEdit(_ stored: LoggedService.Stored, start: LogbookEntry, entry: LogbookEntry) -> Set<String> {
@@ -66,13 +66,13 @@ final class GarageModel: ObservableObject {
     func editEntry(_ stored: LoggedService.Stored, for car: GarageShown.Car, start: LogbookEntry, entry: LogbookEntry) {
         guard let source = car.source, let entrySource = stored.source else { return }
         garage.editService(car: source, entry: entrySource, start: GarageModel.fields(start), fields: GarageModel.fields(entry))
-        logbookChanged("Entry saved")
+        logbookChanged(Words.entrySaved)
     }
 
     func deleteEntry(_ stored: LoggedService.Stored, for car: GarageShown.Car) {
         guard let source = car.source, let entrySource = stored.source else { return }
         garage.deleteService(car: source, entry: entrySource)
-        logbookChanged("Entry deleted")
+        logbookChanged(Words.entryDeleted)
     }
 
     func sharedLogbook(_ shows: SharedLogbook.Shows, for car: GarageShown.Car) -> SharedLogbook {

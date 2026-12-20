@@ -7,12 +7,12 @@ struct GarageOverlays: View {
 
     var body: some View {
         if let notice = garage.shown.notesNotCleared {
-            Toast(text: "Otto deleted the car but couldn't clear its notes.", key: notice, shownFor: GarageOverlays.failureShownFor) {
+            Toast(text: Words.carNotesNotCleared, key: notice, shownFor: GarageOverlays.failureShownFor) {
                 garage.notesNoticeGone(notice)
             }
         }
         if let added = garage.added {
-            Toast(text: "Car added", key: added, shownFor: garage.toastShownFor) {
+            Toast(text: Words.carAdded, key: added, shownFor: garage.toastShownFor) {
                 garage.addedShown(added)
             }
         }

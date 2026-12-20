@@ -1,5 +1,5 @@
 enum HomeWords {
-    static let noCar = "No car yet"
-    static let noCarLine = "Add one in the garage, or plug in an adapter and scan."
-    static let topCode = "Top code"
+    static let noCar = Words.homeNoCar
+    static let noCarLine = Words.homeNoCarLine
+    static let topCode = Words.homeTopCode
 }
