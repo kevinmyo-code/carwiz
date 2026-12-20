@@ -39,7 +39,11 @@ import app.otto.voice.TestStep
 
 internal fun playbookFacts(code: DtcCode, playbook: CodePlaybook, car: CarDetails, result: LiveTestResult?, live: CallLive, units: Units) = PlaybookFacts(
     code = code.value,
-    meaning = (CodeMeanings.of(code, car.make) as? CodeMeaning.Known)?.text,
+    meaning = when (val meaning = CodeMeanings.of(code, car.make)) {
+        is CodeMeaning.Known -> meaning.text
+        is CodeMeaning.MakerKnown -> makerListed(meaning)
+        is CodeMeaning.MakerSpecific, CodeMeaning.Unknown -> null
+    },
     alsoCovers = playbook.codes.filter { it != code }.map { it.value }.sorted(),
     causes = playbook.causes.map { it.text },
     fix = playbook.fix,

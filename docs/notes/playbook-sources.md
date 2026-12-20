@@ -1377,3 +1377,17 @@ Sources: https://www.kbb.com/obd-ii/p0700, https://www.kbb.com/obd-ii/p0715/, ht
 - The torque converter clutch codes share one playbook, though P0742, stuck on, ties more often to stalling at stops. The fix names both the stuck-off and the stuck-on symptoms.
 - KBB P0750 calls fluid the most common cause of P0750, while YM P0753 calls the solenoid the most common cause of P0753. The playbook ranks the solenoid first, as YM P0750 and YM P0751 do, and the fix checks the fluid first, since it is the cheaper check.
 - P0730 lists rebuild costs from other codes' pages. No fetched page gives a cost for P0730 to P0736 themselves.
+
+## Maker playbooks
+
+A maker playbook covers a code from a maker's own range, such as P1, for one family in `MakerFamily`. `Playbooks.forCar` uses it only when the car's make is in that family, since another maker gives the same number a different meaning. Ford's P1281, for example, is an injection control pressure fault. Pages were fetched on 2026-12-20.
+
+### BD. Chrysler P1281 engine is cold too long
+
+OBDA says the code sets when the engine runs for more than 20 minutes and the computer never sees the coolant rise above 176 °F (80 °C). It lists a thermostat stuck open, high resistance in the coolant temperature sensor circuit, a failed sensor, and low coolant or the wrong mix. It prices the repair at $80 to $310. CF names the thermostat as the likely cause and replaces it. The playbook reuses the P0128 thermostat test, since both codes mean that the coolant stays too cold.
+
+### BE. Chrysler P1282 fuel pump relay control circuit
+
+RPC says the code sets when, with the key on and the battery above 10.5 V, the computer sees an unexpected voltage on the fuel pump relay control circuit. It lists the control circuit open or shorted to ground, the relay's power circuit open, a failed relay, and the computer. A 2CP answer on a 1998 Cherokee checks for 12 V at the relay socket with the relay pulled and the key on, then the control wire. No fetched page gives a cost. The range runs from a relay alone to an hour of wiring work, and it is inferred. Generic service 01 has no PID for the relay, so the code has no live test.
+
+Sources: https://obdadvisor.com/codes/code/jeep-p1281 (OBDA), https://www.cherokeeforum.com/f5/p1281-code-16096/ (CF), https://repairpal.com/p1282-engine-code-283 (RPC), https://2carpros.com/questions/jeep-cherokee-1998-jeep-cherokee-manufacturing-code-error-p1282-quotfue (2CP)

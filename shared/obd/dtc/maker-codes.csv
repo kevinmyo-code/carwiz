@@ -248,61 +248,7 @@ Bmw,P1761,Shift Solenoid Malfunction
 Bmw,P1765,CAN Throttle Valve
 Bmw,P1770,CAN Torque Interface
 Bmw,P1780,CAN Torque Reduction
-Chrysler,P1031,HO2S Heater Current Monitor Control Circuit Sensors 1
-Chrysler,P1032,HO2S Heater Warm Up Control Circuit Sensors 1
-Chrysler,P1105,Secondary Vacuum Sensor Circuit; or Open Or Shorted Condition Detected In The Baro Read Solenoid Control Circuit
-Chrysler,P1106,MAP Sensor Circuit Intermittent High Voltage
-Chrysler,P1107,MAP Sensor Circuit Intermittent Low Voltage
-Chrysler,P1108,BARO To MAP Sensor Circuit Comparison Too High
-Chrysler,P1109,Secondary Port Throttle System
-Chrysler,P1111,Intake Air Temperature (IAT) Sensor Circuit Intermittent High Voltage
-Chrysler,P1112,Intake Air Temperature (IAT) Sensor Circuit Intermittent Low Voltage
-Chrysler,P1113,Intake Resonance Switchover Valve Circuit
-Chrysler,P1114,Engine Coolant Temperature (ECT) Sensor Circuit Intermittent Low Voltage
-Chrysler,P1115,Engine Coolant Temperature (ECT) Sensor Circuit Intermittent High Voltage
-Chrysler,P1116,ECT Signal Unstable Or Intermittent
-Chrysler,P1117,Engine Coolant Temp Signal Out-Of-Range Low
-Chrysler,P1118,Engine Coolant Temp Signal Out-Of Range High
-Chrysler,P1119,ECT Signal Out Of Rage With TFT Sensor
-Chrysler,P1120,Throttle Position (TP) Sensor 1 Circuit
-Chrysler,P1121,TP Sensor Circuit Intermittent High Voltage
-Chrysler,P1122,TP Sensor Circuit Intermittent Low Voltage
-Chrysler,P1125,Accelerator Pedal Position (APP) System
-Chrysler,P1130,HO2S Circuit Low Variance Bank 1 Sensor 1
-Chrysler,P1131,HO2S Circuit Low Variance Bank 1 Sensor 2
-Chrysler,P1132,H02S Circuit Low Variance Bank 2 Sensor 1
-Chrysler,P1133,HO2S Insufficient Switching
-Chrysler,P1134,HO2S Transition Time Ratio
-Chrysler,P1135,HO2S Lean Average Bank 1 Sensor 1
-Chrysler,P1136,HO2S Rich Average Bank 1 Sensor 1
-Chrysler,P1137,HO2S Bank 1 Sensor 2 Lean Or Low Voltage
-Chrysler,P1138,HO2S Bank 1 Sensor 2 Rich Or High Voltage
-Chrysler,P1139,HO2S Insufficient Switching Bank 1 Sensor 2
-Chrysler,P1140,HO2S Transition Time Ratio Bank 1 Sensor 2
-Chrysler,P1141,HO2S Bank 1 Sensor 2 Average Voltage Level
-Chrysler,P1143,HO2S Bank 1 Sensor 3 Lean Or Low Voltage
-Chrysler,P1144,HO2S Bank 1 Sensor 3 Rich Or High Voltage
-Chrysler,P1145,HO2S Cross Counts Bank 1 Sensor 3
-Chrysler,P1153,HO2S Insufficient Switching
-Chrysler,P1154,HO2S Transition Time Ratio
-Chrysler,P1155,HO2S Lean Average Bank 2 Sensor 1
-Chrysler,P1156,HO2S Rich Average Bank 2 Sensor 1
-Chrysler,P1157,HO2S Bank 2 Sensor 2 Lean System Or Low Voltage
-Chrysler,P1158,HO2S Bank 2 Sensor 2 Rich Or High Voltage
-Chrysler,P1159,HO2S Cross Counts Bank 2 Sensor 2
-Chrysler,P1161,HO2S Heater Power Stage Circuit Bank 2 Sensor 2
-Chrysler,P1163,HO2S Bank 2 Sensor 3 Lean System Or Low Voltage
-Chrysler,P1164,HO2S Bank 2 Sensor 3 Rich Or High Voltage
-Chrysler,P1165,HO2S Cross Counts Bank 2 Sensor 2
-Chrysler,P1170,Bank To Bank Fuel Trim Offset
-Chrysler,P1171,Fuel System Lean During Acceleration
-Chrysler,P1185,Engine Oil Temperature Circuit
-Chrysler,P1186,EOT Circuit Performance
-Chrysler,P1187,EOT Sensor Circuit Low Voltage
-Chrysler,P1188,EOT Sensor Circuit High Voltage
-Chrysler,P1189,Engine Oil Pressure Switch Circuit
-Chrysler,P1190,Engine Vacuum Leak
-Chrysler,P1191,Intake Air Duct Air Leak
+Chrysler,P1105,Open Or Shorted Condition Detected In The Baro Read Solenoid Control Circuit
 Chrysler,P1192,Inlet Air Temp. Circuit Low
 Chrysler,P1193,Inlet Air Temp. Circuit High
 Chrysler,P1194,Incorrect Or Irrational Performance Has Been Detected For The PWM
@@ -311,51 +257,16 @@ Chrysler,P1196,O2 Sensor 2/1 (Bank 2 Sensor 1) Slow During Catalyst Monitor
 Chrysler,P1197,O2 Sensor 1/2 (Bank 1 Sensor 2) Slow During Catalyst Monitor
 Chrysler,P1198,Radiator Temperature Sensor Voltage Too High
 Chrysler,P1199,Radiator Temperature Sensor Voltage Too Low
-Chrysler,P1200,Injector Control Circuit
-Chrysler,P1201,(Alternative Fuel) Gas Mass Sensor Circuit Range/Performance
-Chrysler,P1202,(Alternative Fuel) Gas Mass Sensor Circuit Low Frequency
-Chrysler,P1203,(Alternative Fuel) Gas Mass Sensor Circuit High Frequency
-Chrysler,P1211,Mass Air Flow Circuit Intermittent High
-Chrysler,P1212,Mass Air Flow Circuit Intermittent Low
-Chrysler,P1214,Injection Pump Timing Offset
-Chrysler,P1215,Ground Fault Detection Indicated
-Chrysler,P1216,Fuel Solenoid Response Time Too Short
-Chrysler,P1217,Fuel Solenoid Response Time Too Long
-Chrysler,P1218,Injection Pump Calibration Circuit
-Chrysler,P1219,Throttle Position Sensor Reference Voltage
-Chrysler,P1220,Throttle Position (TP) Sensor 2 Circuit
-Chrysler,P1221,Throttle Position (TP) Sensor 1-2 Correlation
-Chrysler,P1222,Injector Control Circuit Intermittent
-Chrysler,P1225,Injector Circuit Cylinder 2 Intermittent
-Chrysler,P1228,Injector Circuit Cylinder 3 Intermittent
-Chrysler,P1231,Injector Circuit Cylinder 4 Intermittent
-Chrysler,P1234,Injector Circuit Cylinder 5 Intermittent
-Chrysler,P1237,Injector Circuit Cylinder 6 Intermittent
-Chrysler,P1240,Injector Circuit Cylinder 7 Intermittent
-Chrysler,P1243,Injector Circuit Cylinder 8 Intermittent; or Open Or Shorted Condition Detected In The Turbocharger Surge Valve Solenoid Control
-Chrysler,P1245,Intake Plenum Switchover Valve
-Chrysler,P1250,Early Fuel Evaporation Heater Circuit
-Chrysler,P1257,Supercharger System Overboost
-Chrysler,P1258,Engine Coolant Overtemperature Protection Mode Active
-Chrysler,P1260,Last Test Failed SCC Or Theft Detected Vehicle Immobilized
-Chrysler,P1270,Accelerator Pedal Position Sensor A/D Converter Error
-Chrysler,P1271,APP Sensor 1-2 Performance
-Chrysler,P1272,Accelerator Pedal Position Sensor 2
-Chrysler,P1273,Accelerator Pedal Position Sensor 1
-Chrysler,P1274,Injectors Wired Incorrectly
-Chrysler,P1275,Accelerator Pedal Position (APP) Sensor 1 Circuit
-Chrysler,P1276,Accelerator Pedal Position (APP) Sensor 1 Performance
-Chrysler,P1277,Accelerator Pedal Position Sensor 1 Circuit Low Voltage
-Chrysler,P1278,Accelerator Pedal Position Sensor 1 Circuit High Voltage
-Chrysler,P1280,Accelerator Pedal Position (APP) Sensor 2 Circuit; or Open Or Shorted Condition Detected In The Fuel System Relay Control Circuit
-Chrysler,P1281,Accelerator Pedal Position (APP) Sensor 2 Performance; or Engine Operating Temp Below Acceptable Range
-Chrysler,P1282,Accelerator Pedal Position Sensor 2 Circuit Low Voltage; or Fuel Pump Relay Control Circuit Open Or Shorted
-Chrysler,P1283,Accelerator Pedal Position Sensor 2 Circuit High Voltage; or Idle Select Signal Invalid
+Chrysler,P1243,Open Or Shorted Condition Detected In The Turbocharger Surge Valve Solenoid Control
+Chrysler,P1280,Open Or Shorted Condition Detected In The Fuel System Relay Control Circuit
+Chrysler,P1281,Engine Operating Temp Below Acceptable Range
+Chrysler,P1282,Fuel Pump Relay Control Circuit Open Or Shorted
+Chrysler,P1283,Idle Select Signal Invalid
 Chrysler,P1284,Fuel Injection Pump Battery Voltage Out Of Range
-Chrysler,P1285,Accelerator Pedal Position (APP) Sensor 3 Circuit; or Fuel Injection Pump Controller Always On
-Chrysler,P1286,Accelerator Pedal Position (APP) Sensor 3 Performance; or Accelerator Pedal Position Sensor Supply Voltage Too High
-Chrysler,P1287,Accelerator Pedal Position Sensor 3 Circuit Low Voltage; or Fuel Injection Pump Controller Supply Voltage Low
-Chrysler,P1288,Accelerator Pedal Position Sensor 3 Circuit High Voltage; or Intake Manifold Short Runner Solenoid Circuit Open Or Shorted
+Chrysler,P1285,Fuel Injection Pump Controller Always On
+Chrysler,P1286,Accelerator Pedal Position Sensor Supply Voltage Too High
+Chrysler,P1287,Fuel Injection Pump Controller Supply Voltage Low
+Chrysler,P1288,Intake Manifold Short Runner Solenoid Circuit Open Or Shorted
 Chrysler,P1289,Manifold Tune Valve Solenoid Circuit Open Or Shorted
 Chrysler,P1290,CNG Fuel Pressure Too High
 Chrysler,P1291,No Temp Rise Seen From Fuel Heaters
@@ -367,60 +278,13 @@ Chrysler,P1296,Loss Of 5 Volts To MAP Sensor
 Chrysler,P1297,No Change In MAP From Start To Run
 Chrysler,P1298,Lean Operation At Wide Open Throttle
 Chrysler,P1299,Vacuum Leak Found (IAC Fully Seated)
-Chrysler,P1300,Ignitor Circuit
-Chrysler,P1305,Ignition Coil 2 Primary Feedback Circuit
-Chrysler,P1310,Ignition Coil 3 Primary Feedback Circuit
-Chrysler,P1315,Ignition Coil 4 Primary Feedback Circuit
-Chrysler,P1320,IC Module 4X Ref Circuit Intermittent No Pulses
-Chrysler,P1321,Electronic Ignition System Fault Line
-Chrysler,P1322,EI System Or Ignition Control Missing
-Chrysler,P1323,24X Reference Circuit Low Frequency
-Chrysler,P1324,Crank RPM Too Low
-Chrysler,P1335,CKP Circuit
-Chrysler,P1336,Crankshaft Position (CKP) System Variation Not Learned
-Chrysler,P1345,CKP/CMP Correlation
-Chrysler,P1346,Intake Camshaft Position (CMP) Sensor System Performance
-Chrysler,P1350,Ignition Control System
-Chrysler,P1351,IC Circuit High Voltage
-Chrysler,P1352,IC Output High Pulse Detected When Grounded Cyl 2
-Chrysler,P1353,IC Output High Pulse Detected When Grounded Cyl 3
-Chrysler,P1354,IC Output High Pulse Detected When Grounded Cyl 4
-Chrysler,P1355,IC Output High Pulse Detected When Grounded Cyl 5
-Chrysler,P1356,IC Output High Pulse Detected When Grounded Cyl 6
-Chrysler,P1357,IC Output High Pulse Detected When Grounded Cyl 7
-Chrysler,P1358,IC Output High Pulse Detected When Grounded Cyl 8
-Chrysler,P1359,Ignition Control Circuit Group A
-Chrysler,P1360,Ignition Control Circuit Group B
-Chrysler,P1361,IC Circuit Low Voltage
-Chrysler,P1362,IC Cylinder 2 Not Toggling After Enable
-Chrysler,P1363,IC Cylinder 3 Not Toggling After Enable
-Chrysler,P1364,IC Cylinder 4 Not Toggling After Enable
-Chrysler,P1365,IC Cylinder 5 Not Toggling After Enable
-Chrysler,P1366,IC Cylinder 6 Not Toggling After Enable
-Chrysler,P1367,IC Cylinder 7 Not Toggling After Enable
-Chrysler,P1368,IC Cylinder 8 Not Toggling After Enable
-Chrysler,P1370,IC Module 4X Reference Circuit Too Many Pulses
-Chrysler,P1371,DI Low Resolution Circuit
-Chrysler,P1372,Crankshaft Position Sensor Circuit Performance
-Chrysler,P1374,3X Reference Circuit
-Chrysler,P1375,24X Reference Circuit High Voltage
-Chrysler,P1376,Ignition Ground Circuit
-Chrysler,P1377,IC Module CAM Pulse To 4X Reference Pulse Comparison
-Chrysler,P1380,Misfire Detected Rough Road Data Not Available
-Chrysler,P1381,Misfire Detected No Communication with Brake Control Module
 Chrysler,P1388,Auto Shutdown (ASD) Relay Control Circuit Open Or Shorted
 Chrysler,P1389,No Auto Shutdown (ASD) Relay Output Voltage At PCM
-Chrysler,P1390,"Wheel Speed Sensor 1, G-Sensor Circuit; or Timing Belt Skipped One Tooth Or More"
-Chrysler,P1391,"Wheel Speed Sensor 1, G-Sensor Circuit Performance; or Intermittent Loss of CMP Or CKP"
-Chrysler,P1392,"Wheel Speed Sensor 1, G-Sensor Circuit Low Voltage"
-Chrysler,P1393,"Wheel Speed Sensor 1, G-Sensor Circuit High Voltage"
-Chrysler,P1394,"Wheel Speed Sensor 1, G-Sensor Circuit Intermittent"
-Chrysler,P1395,"Wheel Speed Sensor 2, G-Sensor Circuit"
-Chrysler,P1396,"Wheel Speed Sensor 2, G-Sensor Circuit Performance"
-Chrysler,P1397,"Wheel Speed Sensor 2, G-Sensor Circuit Low Voltage"
-Chrysler,P1398,"Wheel Speed Sensor 2, G-Sensor Circuit High Voltage; or PCM Is Unable To Learn The Crankshaft Position Sensor's Signal"
-Chrysler,P1399,"Wheel Speed Sensor 2, G-Sensor Circuit Intermittent; or Wait To Start Lamp Circuit Open Or Shorted"
-Chrysler,P1403,Exhaust Gas Recirculation System Valve 1; or Loss Of 5 Volts To EGR Sensor
+Chrysler,P1390,Timing Belt Skipped One Tooth Or More
+Chrysler,P1391,Intermittent Loss of CMP Or CKP
+Chrysler,P1398,PCM Is Unable To Learn The Crankshaft Position Sensor's Signal
+Chrysler,P1399,Wait To Start Lamp Circuit Open Or Shorted
+Chrysler,P1403,Loss Of 5 Volts To EGR Sensor
 Chrysler,P1404,Exhaust Gas Recirculation System Valve 2
 Chrysler,P1405,Exhaust Gas Recirculation System Valve 3
 Chrysler,P1406,EGR Valve Pintle Position Circuit
@@ -428,7 +292,7 @@ Chrysler,P1407,EGR Air Intrusion In Exhaust Supply To EGR Valve
 Chrysler,P1408,Intake Manifold Pressure Sensor Circuit
 Chrysler,P1409,EGR Vacuum System Leak
 Chrysler,P1410,Fuel Tank Pressure System
-Chrysler,P1415,Secondary Air Injection (AIR) System
+Chrysler,P1415,Secondary Air Injection AIR System
 Chrysler,P1416,AIR System Bank 1
 Chrysler,P1418,Secondary Air Injection System Relay A Control Circuit High
 Chrysler,P1420,Intake Air Low Pressure Switch Circuit Low Voltage
@@ -437,7 +301,7 @@ Chrysler,P1423,Intake Air High Pressure Switch Circuit High Voltage
 Chrysler,P1431,Fuel Level Sensor 2 Performance
 Chrysler,P1432,Fuel Level Sensor 2 Circuit Low Voltage
 Chrysler,P1433,Fuel Level Sensor 2 Circuit High Voltage
-Chrysler,P1441,Evaporative Emission (EVAP) System Flow During Non-Purge
+Chrysler,P1441,Evaporative Emission EVAP System Flow During Non-Purge
 Chrysler,P1442,EVAP Vacuum Switch High Voltage During Ignition On
 Chrysler,P1450,Barometric Pressure Sensor Circuit
 Chrysler,P1451,Barometric Pressure Sensor Performance
@@ -447,10 +311,10 @@ Chrysler,P1476,Too Little Secondary Air
 Chrysler,P1477,Too Much Secondary Air
 Chrysler,P1478,Battery Temp Sensor Voltage Out Of Limit
 Chrysler,P1479,Transmission Fan Relay Circuit Open Or Shorted
-Chrysler,P1480,Cooling Fan 1 Control Circuit High; or PCV Solenoid Valve Open Or Shorted; or Open Or Shorted Condition Detected In The Positive Crankcase Ventilation (PCV)
+Chrysler,P1480,PCV Solenoid Valve Open Or Shorted; or Open Or Shorted Condition Detected In The Positive Crankcase Ventilation (PCV)
 Chrysler,P1481,EATX RPM Pulse Generator Signal For Misfire Detection
 Chrysler,P1482,Catalyst Temperature Sensor Circuit Shorted Low
-Chrysler,P1483,Engine Coolilng System Performance; or Catalyst Temperature Sensor Circuit Shorted High
+Chrysler,P1483,Catalyst Temperature Sensor Circuit Shorted High
 Chrysler,P1484,Catalytic Converter Overheat Detected
 Chrysler,P1485,Air Injection Solenoid Circuit Open Or Shorted
 Chrysler,P1486,Evap Leak Monitor Pinched Hose
@@ -466,89 +330,12 @@ Chrysler,P1495,Leak Detection Pump Solenoid Circuit Open Or Shorted
 Chrysler,P1496,5 Volt Supply Output Too Low
 Chrysler,P1498,High Speed Rad Fan Ground CTRL Rly Circuit
 Chrysler,P1499,Open Or Shorted Condition Detected In The Hydraulic Cooling Fan Solenoid Control
-Chrysler,P1500,Starter Signal Circuit
-Chrysler,P1501,Vehicle Speed Sensor Circuit Intermittent
-Chrysler,P1502,Theft Deterrent System No Password Received
-Chrysler,P1503,Theft Deterrent System Password Incorrect
-Chrysler,P1504,Vehicle Speed Output Circuit
-Chrysler,P1508,IAC System Low RPM
-Chrysler,P1509,IAC System High RPM
-Chrysler,P1510,Back UP Power Supply
-Chrysler,P1511,Throttle Control System Backup System Performance
-Chrysler,P1514,Throttle Body Performance
-Chrysler,P1515,Control Module Throttle Actuator Position Performance
-Chrysler,P1516,Throttle Actuator Control (TAC) Module Throttle Actuator Position Performance
-Chrysler,P1517,Throttle Actuator Control (TAC) Module Performance
-Chrysler,P1518,Throttle Actuator Control (TAC) Module Serial Data Circuit
-Chrysler,P1519,Electronic Throttle Module Low Volts Communication Disable
-Chrysler,P1520,Gear Indicator System
-Chrysler,P1521,Transmission Engaged At High Throttle Angle
-Chrysler,P1522,Park Neutral To Drive Reverse At High RPM
-Chrysler,P1523,Electronic Throttle Control Throttle Return
-Chrysler,P1524,TP Sensor Learned CI Throttle Angle Out Of Range
-Chrysler,P1525,Throttle Body Service Required
-Chrysler,P1526,TP Sensor Learn Not Complete
-Chrysler,P1527,Transmission Range Pressure Switch Comparison
-Chrysler,P1528,Governor
-Chrysler,P1529,Heated Windshield Request Problem
-Chrysler,P1530,Ignition Timing Adjustment Switch Circuit
-Chrysler,P1531,A/C Low Side Temperature Sensor Fault
-Chrysler,P1532,A/C Evaporator Temperature Sensor Circuit Low Voltage
-Chrysler,P1533,A/C Evaporator Temperature Sensor Circuit High Voltage
-Chrysler,P1534,A/C High Side Temperature Sensor Low Voltage
-Chrysler,P1535,A/C High Side Temperature Sensor Circuit
-Chrysler,P1536,A/C System ECT Overtemperature
-Chrysler,P1537,A/C Request Circuit Low Voltage
-Chrysler,P1538,A/C Request Circuit High Voltage
-Chrysler,P1539,Air Conditioning (A/C) Clutch Feedback Circuit High Voltage
-Chrysler,P1540,A/C System High Pressure
-Chrysler,P1541,A/C High Side Over Temperature
-Chrysler,P1542,A/C System High Pressure High Temperature
-Chrysler,P1543,A/C System Performance
-Chrysler,P1544,A/C Refrigerant Condition Very Low
-Chrysler,P1545,A/C Clutch Relay Control Circuit
-Chrysler,P1546,Air Conditioning (A/C) Clutch Feedback Circuit Low Voltage
-Chrysler,P1547,A/C System Performance Degraded
-Chrysler,P1548,A/C Recirculation Circuit
-Chrysler,P1554,Cruise Engaged Circuit High Voltage
-Chrysler,P1555,Electronic Variable Orifice Output
-Chrysler,P1558,Cruise Control Servo Indicates Low
-Chrysler,P1559,Cruise Control Power Management Mode
-Chrysler,P1560,Cruise Control System Transaxle Not In Drive
-Chrysler,P1561,Cruise Vent Solenoid
-Chrysler,P1562,Cruise Vacuum Solenoid
-Chrysler,P1563,Cruise Vehicle Speed Set Speed Difference Too High
-Chrysler,P1564,Cruise Control System Vehicle Accel Too High
-Chrysler,P1565,Cruise Servo Position Sensor
-Chrysler,P1566,Cruise Control System Engine RPM Too High
-Chrysler,P1567,Cruise Control System Active Braking Control Active
-Chrysler,P1568,Cruise Servo Stroke Greater Than Commanded In Cruise
-Chrysler,P1569,Cruise Servo Stroke High While Not In Cruise
-Chrysler,P1570,Cruise Control System Traction Control Active
-Chrysler,P1571,TCS PWM Circuit No Frequency
-Chrysler,P1572,ASR Active Circuit Low Too Long
-Chrysler,P1573,PCM EBTCM Serial Data Circuit
-Chrysler,P1574,Stoplamp Switch Circuit
-Chrysler,P1575,Extended Travel Brake Switch Circuit
-Chrysler,P1576,BBV Sensor Circuit High Voltage
-Chrysler,P1577,BBV Sensor Circuit Low Voltage
-Chrysler,P1578,BBV Sensor Circuit Low Vacuum
-Chrysler,P1579,P/N To D/R At High Throttle Angle
-Chrysler,P1580,Cruise Move Circuit Low Voltage
-Chrysler,P1581,Cruise Move Circuit High Voltage
-Chrysler,P1582,Cruise Direction Circuit Low Voltage
-Chrysler,P1583,Cruise Direction Circuit High Volume
-Chrysler,P1584,Cruise Control Disabled
-Chrysler,P1585,Cruise Inhibit Control Circuit
-Chrysler,P1586,Cruise Control Brake Switch 2 Circuit
-Chrysler,P1587,Cruise Control Clutch Control Circuit Low
-Chrysler,P1588,Cruise Control Clutch Control Circuit High
 Chrysler,P1594,Charging System Voltage Too High
 Chrysler,P1595,Speed Control Solenoid Circuit Open Or Shorted
 Chrysler,P1596,Speed Control Switch Always High
 Chrysler,P1597,Speed Control Switch Always Low
 Chrysler,P1598,A/C Pressure Sensor Voltage Too High
-Chrysler,P1599,Engine Stall Or Near Stall Detected; or A/C Pressure Sensor Voltage Too Low
+Chrysler,P1599,A/C Pressure Sensor Voltage Too Low
 Chrysler,P1602,PCM Not Programmed
 Chrysler,P1680,Clutch Released Switch Circuit Open Or Shorted
 Chrysler,P1681,No Instrument Panel Cluster CCD J1850 Messages Received
@@ -1013,7 +800,7 @@ Geo,P1600,PCM Battery Circuit Fault
 Geo,P1656,Intake CMP Actuator Solenoid Control Circuit
 Gm,P1031,HO2S Heater Current Monitor Control Circuit Sensors 1
 Gm,P1032,HO2S Heater Warm Up Control Circuit Sensors 1
-Gm,P1105,Secondary Vacuum Sensor Circuit; or Open Or Shorted Condition Detected In The Baro Read Solenoid Control Circuit
+Gm,P1105,Secondary Vacuum Sensor Circuit
 Gm,P1106,MAP Sensor Circuit Intermittent High Voltage
 Gm,P1107,MAP Sensor Circuit Intermittent Low Voltage
 Gm,P1108,BARO To MAP Sensor Circuit Comparison Too High
@@ -1066,14 +853,6 @@ Gm,P1188,EOT Sensor Circuit High Voltage
 Gm,P1189,Engine Oil Pressure Switch Circuit
 Gm,P1190,Engine Vacuum Leak
 Gm,P1191,Intake Air Duct Air Leak
-Gm,P1192,Inlet Air Temp Circuit Low
-Gm,P1193,Inlet Air Temp Circuit High
-Gm,P1194,Incorrect Or Irrational Performance Has Been Detected For The PWM
-Gm,P1195,O2 Sensor 1/1 (Bank 1 Sensor 1) Slow During Catalyst Monitor
-Gm,P1196,O2 Sensor 2/1 (Bank 2 Sensor 1) Slow During Catalyst Monitor
-Gm,P1197,O2 Sensor 1/2 (Bank 1 Sensor 2) Slow During Catalyst Monitor
-Gm,P1198,Radiator Temperature Sensor Voltage Too High
-Gm,P1199,Radiator Temperature Sensor Voltage Too Low
 Gm,P1200,Injector Control Circuit
 Gm,P1201,(Alternative Fuel) Gas Mass Sensor Circuit Range/Performance
 Gm,P1202,(Alternative Fuel) Gas Mass Sensor Circuit Low Frequency
@@ -1095,7 +874,7 @@ Gm,P1231,Injector Circuit Cylinder 4 Intermittent
 Gm,P1234,Injector Circuit Cylinder 5 Intermittent
 Gm,P1237,Injector Circuit Cylinder 6 Intermittent
 Gm,P1240,Injector Circuit Cyllinder 7 Intermittent
-Gm,P1243,Injector Circuit Cylinder 8 Intermittent; or Open Or Shorted Condition Detected In The Turbocharger Surge Valve Solenoid Control
+Gm,P1243,Injector Circuit Cylinder 8 Intermittent
 Gm,P1245,Intake Plenum Switchover Valve
 Gm,P1250,Early Fuel Evaporation Heater Circuit
 Gm,P1257,Supercharger System Overboost
@@ -1110,26 +889,14 @@ Gm,P1275,Accelerator Pedal Position (APP) Sensor 1 Circuit
 Gm,P1276,Accelerator Pedal Position (APP) Sensor 1 Performance
 Gm,P1277,Accelerator Pedal Position Sensor 1 Circuit Low Voltage
 Gm,P1278,Accelerator Pedal Position Sensor 1 Circuit High Voltage
-Gm,P1280,Accelerator Pedal Position (APP) Sensor 2 Circuit; or Open Or Shorted Condition Detected In The Fuel System Relay Control Circuit
-Gm,P1281,Accelerator Pedal Position (APP) Sensor 2 Performance; or Engine Operating Temp Below Acceptable Range
-Gm,P1282,Accelerator Pedal Position Sensor 2 Circuit Low Voltage; or Fuel Pump Relay Control Circuit Open Or Shorted
-Gm,P1283,Accelerator Pedal Position Sensor 2 Circuit High Voltage; or Idle Select Signal Invalid
-Gm,P1284,Fuel Injection Pump Battery Voltage Out Of Range
-Gm,P1285,Accelerator Pedal Position (APP) Sensor 3 Circuit; or Fuel Injection Pump Controller Always On
-Gm,P1286,Accelerator Pedal Position (APP) Sensor 3 Performance; or Accelerator Pedal Position Sensor Supply Voltage Too High
-Gm,P1287,Accelerator Pedal Position Sensor 3 Circuit Low Voltage; or Fuel Injection Pump Controller Supply Voltage Low
-Gm,P1288,Accelerator Pedal Position Sensor 3 Circuit High Voltage; or Intake Manifold Short Runner Solenoid Circuit Open Or Shorted
-Gm,P1289,Manifold Tune Valve Solenoid Circuit Open Or Shorted
-Gm,P1290,CNG Fuel Pressure Too High
-Gm,P1291,No Temp Rise Seen From Fuel Heaters
-Gm,P1292,CNG Pressure Sensor Voltage Too High
-Gm,P1293,CNG Pressure Sensor Voltage Too Low
-Gm,P1294,Target Idle Not Reached
-Gm,P1295,Loss Of 5 Volts To TP Sensor
-Gm,P1296,Loss Of 5 Volts To MAP Sensor
-Gm,P1297,No Change In MAP From Start To Run
-Gm,P1298,Lean Operation At Wide Open Throttle
-Gm,P1299,Vacuum Leak Found IAC Fully Seated
+Gm,P1280,Accelerator Pedal Position (APP) Sensor 2 Circuit
+Gm,P1281,Accelerator Pedal Position (APP) Sensor 2 Performance
+Gm,P1282,Accelerator Pedal Position Sensor 2 Circuit Low Voltage
+Gm,P1283,Accelerator Pedal Position Sensor 2 Circuit High Voltage
+Gm,P1285,Accelerator Pedal Position (APP) Sensor 3 Circuit
+Gm,P1286,Accelerator Pedal Position (APP) Sensor 3 Performance
+Gm,P1287,Accelerator Pedal Position Sensor 3 Circuit Low Voltage
+Gm,P1288,Accelerator Pedal Position Sensor 3 Circuit High Voltage
 Gm,P1300,Ignitor Circuit
 Gm,P1305,Ignition Coil 2 Primary Feedback Circuit
 Gm,P1310,Ignition Coil 3 Primary Feedback Circuit
@@ -1171,19 +938,17 @@ Gm,P1376,Ignition Ground Circuit
 Gm,P1377,IC Module CAM Pulse To 4X Reference Pulse Comparison
 Gm,P1380,Misfire Detected Rough Road Data Not Available
 Gm,P1381,Misfire Detected No Communication with Brake Control Module
-Gm,P1388,Auto Shutdown ASD Relay Control Circuit Open Or Shorted
-Gm,P1389,No Auto Shutdown ASD Relay Output Voltage At PCM
-Gm,P1390,"Wheel Speed Sensor 1, G-Sensor Circuit; or Timing Belt Skipped One Tooth Or More"
-Gm,P1391,"Wheel Speed Sensor 1, G-Sensor Circuit Performance; or Intermittent Loss of CMP Or CKP"
+Gm,P1390,"Wheel Speed Sensor 1, G-Sensor Circuit"
+Gm,P1391,"Wheel Speed Sensor 1, G-Sensor Circuit Performance"
 Gm,P1392,"Wheel Speed Sensor 1, G-Sensor Circuit Low Voltage"
 Gm,P1393,"Wheel Speed Sensor 1, G-Sensor Circuit High Voltage"
 Gm,P1394,"Wheel Speed Sensor 1, G-Sensor Circuit Intermittent"
 Gm,P1395,"Wheel Speed Sensor 2, G-Sensor Circuit"
 Gm,P1396,"Wheel Speed Sensor 2, G-Sensor Circuit Performance"
 Gm,P1397,"Wheel Speed Sensor 2, G-Sensor Circuit Low Voltage"
-Gm,P1398,"Wheel Speed Sensor 2, G-Sensor Circuit High Voltage; or PCM Is Unable To Learn The Crankshaft Position Sensor's Signal"
-Gm,P1399,"Wheel Speed Sensor 2, G-Sensor Circuit Intermittent; or Wait To Start Lamp Circuit Open Or Shorted"
-Gm,P1403,Exhaust Gas Recirculation System Valve 1; or Loss Of 5 Volts To EGR Sensor
+Gm,P1398,"Wheel Speed Sensor 2, G-Sensor Circuit High Voltage"
+Gm,P1399,"Wheel Speed Sensor 2, G-Sensor Circuit Intermittent"
+Gm,P1403,Exhaust Gas Recirculation System Valve 1
 Gm,P1404,Exhaust Gas Recirculation System Valve 2
 Gm,P1405,Exhaust Gas Recirculation System Valve 3
 Gm,P1406,EGR Valve Pintle Position Circuit
@@ -1205,25 +970,8 @@ Gm,P1442,EVAP Vacuum Switch High Voltage During Ignition On
 Gm,P1450,Barometric Pressure Sensor Circuit
 Gm,P1451,Barometric Pressure Sensor Performance
 Gm,P1460,Cooling Fan Control System
-Gm,P1480,Cooling Fan 1 Control Circuit High; or PCV Solenoid Valve Open Or Shorted; or Open Or Shorted Condition Detected In The Positive Crankcase Ventilation (PCV)
-Gm,P1481,EATX RPM pulse generator signal for misfire detection
-Gm,P1482,Catalyst Temperature Sensor Circuit Shorted Low
-Gm,P1483,Engine Coolilng System Performance; or Catalyst Temperature Sensor Circuit Shorted High
-Gm,P1484,Catalytic Converter Overheat Detected
-Gm,P1485,Air Injection Solenoid Circuit Open Or Shorted
-Gm,P1486,Evap Leak Monitor Pinched Hose
-Gm,P1487,Hi Speed Rad Fan CTRL Relay Circuit Open Or Shorted
-Gm,P1488,Auxiliary 5 Volt Supply Output Too Low
-Gm,P1489,High Speed Fan CTRL Relay Circuit Open Or Shorted
-Gm,P1490,Low Speed Fan CTRL Relay Circuit Open Or Shorted
-Gm,P1491,Radiator Fan Control Relay Circuit Open Or Shorted
-Gm,P1492,Battery Temperature Sensor Voltage Too High
-Gm,P1493,Battery Temperature Sensor Voltage Too Low
-Gm,P1494,Leak Detection Pump Switch Or Mechanical Fault
-Gm,P1495,Leak Detection Pump Solenoid Circuit Open Or Shorted
-Gm,P1496,5 Volt Supply Output Too Low
-Gm,P1498,High speed Rad Fan Ground CTRL Rly Circuit
-Gm,P1499,Open Or Shorted Condition Detected In The Hydraulic Cooling Fan Solenoid Control
+Gm,P1480,Cooling Fan 1 Control Circuit High
+Gm,P1483,Engine Coolilng System Performance
 Gm,P1500,Starter Signal Circuit
 Gm,P1501,Vehicle Speed Sensor Circuit Intermittent
 Gm,P1502,Theft Deterrent System No Password Received
@@ -1301,15 +1049,10 @@ Gm,P1585,Cruise Inhibit Control Circuit
 Gm,P1586,Cruise Control Brake Switch 2 Circuit
 Gm,P1587,Cruise Control Clutch Control Circuit Low
 Gm,P1588,Cruise Control Clutch Control Circuit High
-Gm,P1594,Charging System Voltage Too High
-Gm,P1595,Speed Control Solenoid Circuit Open Or Shorted
-Gm,P1596,Speed Control Switch Always High
-Gm,P1597,Speed Control Switch Always Low
-Gm,P1598,A/C Pressure Sensor Voltage Too High
-Gm,P1599,Engine Stall Or Near Stall Detected; or A/C Pressure Sensor Voltage Too Low
+Gm,P1599,Engine Stall Or Near Stall Detected
 Gm,P1600,PCM Battery
 Gm,P1601,Serial Communication Problem With Device 1
-Gm,P1602,Loss Of EBTCM Serial Data; or PCM Not Programmed
+Gm,P1602,Loss Of EBTCM Serial Data
 Gm,P1603,Loss Of SDM Serial Data
 Gm,P1604,Loss Of IPC Serial Data
 Gm,P1605,Loss Of HVAX Serial Data
@@ -1379,39 +1122,28 @@ Gm,P1674,Tachometer Control Circuit
 Gm,P1675,EVAP Vent Solenoid Control Circuit
 Gm,P1676,Driver 4 Line 6
 Gm,P1677,Driver 4 Line 7
-Gm,P1680,Driver 5; or Clutch Released Switch Circuit Open Or Shorted
-Gm,P1681,Driver 5 Line 1; or No Instrument Panel Cluster CCD J1850 Messages Received
-Gm,P1682,Driver 5 Line 2; or Charging System Voltage Too Low
-Gm,P1683,Driver 5 Line 3; or Speed Control Power Relay Or Speed Control 12 Volt Driver Circuit Open Or Shorted
-Gm,P1684,Driver 5 Line 4; or Battery Disconnected Within Last 50 Starts
-Gm,P1685,Driver 5 Line 5; or Skim Invalid Key
-Gm,P1686,Driver 5 Line 6; or No SKIM Bus Message Received
-Gm,P1687,Driver 5 Line 7; or No Cluster Bus Message
-Gm,P1688,Internal Fuel Injection Pump Controller Failure
-Gm,P1689,Delivered Torque Circuit Fault; or No Communication Between ECM & Injection Pump Module
-Gm,P1690,ECM Loop Overrun; or Fuel Injection Pump CKP Sensor Does Not Agree With ECM CKP Sensor
-Gm,P1691,Coolant Gauge Circuit Low Voltage; or Fuel Injection Pump Controller Calibration Failure
+Gm,P1680,Driver 5
+Gm,P1681,Driver 5 Line 1
+Gm,P1682,Driver 5 Line 2
+Gm,P1683,Driver 5 Line 3
+Gm,P1684,Driver 5 Line 4
+Gm,P1685,Driver 5 Line 5
+Gm,P1686,Driver 5 Line 6
+Gm,P1687,Driver 5 Line 7
+Gm,P1689,Delivered Torque Circuit Fault
+Gm,P1690,ECM Loop Overrun
+Gm,P1691,Coolant Gauge Circuit Low Voltage
 Gm,P1692,Coolant Gauge Circuit High Voltage
-Gm,P1693,Tachometer Circuit Low Voltage; or DTC Detected In ECM Or PCM
-Gm,P1694,Tachometer Circuit High Voltage; or No CCD Messages Received From ECM
-Gm,P1695,Remote Keyless Entry Circuit Low; or TCM To ECM Torque Reduction Circuit; or No CCD J1850 Message From BCM
-Gm,P1696,Remote Keyless Entry Voltage High; or PCM Failure EEPROM Write Denied
-Gm,P1697,PCM Failure SRI Mile Not Stored
-Gm,P1698,No CCD Messages Received From PCM
-Gm,P1699,No CCD J1850 Messages Received From The Climate Control Module CCM
+Gm,P1693,Tachometer Circuit Low Voltage
+Gm,P1694,Tachometer Circuit High Voltage
+Gm,P1695,Remote Keyless Entry Circuit Low; or TCM To ECM Torque Reduction Circuit
+Gm,P1696,Remote Keyless Entry Voltage High
 Gm,P1700,Transmission MIL Request
 Gm,P1701,Transmission MIL Request Circuit
 Gm,P1705,P/N Signal Output Circuit
-Gm,P1719,Skip Shift Solenoid Circuit Open Or Shorted
-Gm,P1740,Transmission Torque Reduction Request Circuit; or TCC Or OD Solenoid Performance
+Gm,P1740,Transmission Torque Reduction Request Circuit
 Gm,P1743,TP Signal From ECM
-Gm,P1756,Governor Pressure Not Equal To Target At 15-20 PSI
-Gm,P1757,Governor Pressure Above 3 PSI When Request Is 0 PSI
 Gm,P1760,ECM Supply Voltage Interrupted
-Gm,P1762,Governor Pressure Sensor Offset Improper Voltage
-Gm,P1763,Governor Pressure Sensor Voltage Too High
-Gm,P1764,Governor Pressure Sensor Voltage Too Low
-Gm,P1765,Trans 12 Volt Supply Relay Control Circuit Open Or Shorted
 Gm,P1779,Engine Torque Delivered To TCM Signal
 Gm,P1780,Park Neutral Position (PNP) Switch Circuit Engine Torque Signal Circuit
 Gm,P1790,Transmission Control Module Checksum
@@ -1437,7 +1169,6 @@ Gm,P1822,Internal Mode Switch Circuit B High
 Gm,P1823,Internal Mode Switch Circuit P Low
 Gm,P1825,Internal Mode Switch Illegal Range
 Gm,P1826,Internal Mode Switch Circuit C High
-Gm,P1830,Open Or Shorted Condition Detected In The Clutch Pedal Switch Over-Ride Relay Control
 Gm,P1831,PC Solenoid Power Circuit Low Voltage
 Gm,P1833,A/T Solenoids Power Circuit Low Voltage
 Gm,P1835,Kick-Down Switch
@@ -1469,7 +1200,6 @@ Gm,P1892,Throttle Position Sensor PWM Signal High
 Gm,P1893,Engine Torque Signal Low Voltage
 Gm,P1894,Engine Torque Signal High Voltage
 Gm,P1895,TCM To ECM Torque Reduction Circuit
-Gm,P1899,Park Neutral Position Switch Stuck In Park or In Gear
 Honda,P1106,BARO Circuit Range Performance Malfunction
 Honda,P1107,BARO Circuit Low Input
 Honda,P1108,BARO Circuit High Input
