@@ -152,6 +152,9 @@ val gateCases = rootProject.layout.projectDirectory.dir("tools/gates/cases")
 val distilDumpTest = "**/gates/DistilDump.class"
 val dumpDistilsTask = "dumpDistils"
 
+val turnEndReplayTest = "**/onnx/TurnEndReplay.class"
+val replayTurnEndsTask = "replayTurnEnds"
+
 val simulateCallsTest = "**/sims/SimulateCalls.class"
 val simulateCallsTask = "simulateCalls"
 val simScenarios = rootProject.layout.projectDirectory.dir("tools/sims/scenarios")
@@ -175,6 +178,7 @@ tasks.withType<Test>().configureEach {
     if (name != dumpGatesTask) exclude(gateDumpTest)
     if (name != dumpDistilsTask) exclude(distilDumpTest)
     if (name != simulateCallsTask) exclude(simulateCallsTest)
+    if (name != replayTurnEndsTask) exclude(turnEndReplayTest)
     jvmArgumentProviders += GateCasesFolder(gateCases)
     jvmArgumentProviders += SimScenariosFolder(if (name == simulateCallsTask) simCases else simScenarios)
     jvmArgumentProviders += PromoCarsFolder(promoCars)
@@ -200,6 +204,18 @@ tasks.register<Test>(dumpGatesTask) {
     systemProperty("otto.gates.out", rootProject.layout.buildDirectory.dir("gates").get().asFile.absolutePath)
     outputs.upToDateWhen { false }
     outputs.doNotCacheIf("it writes the gate bodies outside its own outputs") { true }
+}
+
+tasks.register<Test>(replayTurnEndsTask) {
+    description = "Runs Otto's turn detector in real time over the clips of tools/bench/turn_end/run.py and writes when each turn ended."
+    val unitTest = tasks.named<Test>("testDebugUnitTest").get()
+    testClassesDirs = unitTest.testClassesDirs
+    classpath = unitTest.classpath
+    include(turnEndReplayTest)
+    systemProperty("otto.turnends.dir", rootProject.layout.buildDirectory.dir("turn_end_bench").get().asFile.absolutePath)
+    providers.gradleProperty("otto.turnends.rounds").orNull?.let { systemProperty("otto.turnends.rounds", it) }
+    outputs.upToDateWhen { false }
+    outputs.doNotCacheIf("it writes its results outside its own outputs") { true }
 }
 
 tasks.register<Test>(dumpDistilsTask) {
