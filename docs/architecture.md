@@ -223,6 +223,11 @@ Checks on a car, which unit tests cannot cover:
 - `ScanHistoryFacts` adds the history to the car facts when the car has two or more scans. The plan budgets 5 lines of about 140 characters, so the block holds a header with the count of codes left out and a reminder never to call a code fixed, at most `MOST_CODES` (3) codes, newest seen first, and the odometer span with the distance per day in the user's units. It lists fewer codes when the block would pass `MOST_CHARS` (700). A code in the latest scan carries no meaning, because the trouble codes line gives it. A code no longer present carries its meaning, so its line passes 140 characters when the meaning is long. Otto hears "may have been cleared" only after a monitor reset. The block gives no "last seen" date, because a refresh with nothing new files no scan, so that date can be weeks stale.
 - The facts carry the history, not a tool, because the lines are bounded and the codes already live in the facts. The preloaded facts rule in [Fast turns](#fast-turns) keeps code data in the context, so no turn waits on a fetch for it.
 
+### BMW engine computer codes
+
+- A scan of a BMW on 11-bit CAN at 500 kbaud also asks the engine computer for BMW's own fault codes, such as 2A82, through `bmwEngineFaults` in `shared/obd`. The result is `CarScan.bmwEngine`, which the garage saves with the scan.
+- `BmwCodeFacts` in `shared/voice` gives Otto the codes after the generic codes, with the meanings that `BmwCodeMeanings` in `shared/garage` takes from BMW bulletins. See [BMW fault memory](notes/bmw-fault-memory.md) for the cars, the protocol, and what is unverified.
+
 ## Live data in a call
 
 PRD item 12 has Otto diagnose from live data during a call, parked or driving. Kevin ruled on 2026-12-12, in #108, that road testing has no separate mode, toggle, or screen. It happens inside the normal call, and Otto can offer it by voice. Live values are sampled during every call while the adapter is connected. The app does not limit a call while the car moves.

@@ -29,6 +29,7 @@ fun guestScan(scan: Scan, decode: VinDecode?, units: Units): GuestScan {
         frame = frameOf(scan.reads.freezeFrame, units, decoded?.make),
         odometerKilometres = odometerOf(scan.reads.odometer),
         prePurchase = scan.reads.sinceCleared?.let { prePurchaseRead(scan.reads, it, decoded?.make) },
+        bmwCodes = scan.reads.bmwCodesForOtto(),
     )
 }
 
