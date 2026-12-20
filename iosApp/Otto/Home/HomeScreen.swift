@@ -10,6 +10,7 @@ struct HomeScreen: View {
     let onAnotherCar: () -> Void
     let onGarage: () -> Void
     let onOpenCar: (GarageShown.Car) -> Void
+    let onAdapter: () -> Void
     let onSettings: () -> Void
     @State private var menuOpen = false
 
@@ -43,6 +44,7 @@ struct HomeScreen: View {
         HStack(spacing: 0) {
             CarPicker(home: garage.home, open: menuOpen) { menuOpen.toggle() }
             Spacer(minLength: OttoSpace.near)
+            AdapterLampKey(lamp: garage.lamp, action: onAdapter)
             IconKey(icon: dark ? .sun : .moon, label: dark ? "Light mode" : "Dark mode", action: onToggleDark)
             IconKey(icon: .settings, label: "Settings", action: onSettings)
         }

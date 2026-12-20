@@ -1,5 +1,7 @@
 package app.otto.garage.playbook
 
+import app.otto.model.RepairKind
+
 private const val ELECTRONIC_THROTTLE =
     "Most newer cars have an electronic throttle and no separate idle air control valve: the throttle body sets the idle " +
         "itself, so the part to clean or replace is the throttle body."
@@ -18,12 +20,12 @@ internal val IDLE_PLAYBOOKS = listOf(
     CodePlaybook(
         codes = codes("P0505"),
         causes = listOf(
-            "a vacuum leak, such as a cracked intake or PCV hose",
-            "carbon in the throttle body or its idle air passages",
-            "a sticking or failed idle air control valve, or on most newer cars, the electronic throttle body",
-            "a damaged wire, or a loose or corroded connector, at the valve or the throttle body",
-            "an idle relearn still needed after the battery was disconnected",
-            "rarely, the engine computer",
+            Cause("a vacuum leak, such as a cracked intake or PCV hose", RepairKind.VacuumLeak),
+            Cause("carbon in the throttle body or its idle air passages", RepairKind.ThrottleBody),
+            Cause("a sticking or failed idle air control valve, or on most newer cars, the electronic throttle body", RepairKind.IdleAirControl, RepairKind.ThrottleBody),
+            Cause("a damaged wire, or a loose or corroded connector, at the valve or the throttle body", RepairKind.Wiring),
+            Cause("an idle relearn still needed after the battery was disconnected", RepairKind.Other),
+            Cause("rarely, the engine computer", RepairKind.Computer),
         ),
         test = IdleSpeed,
         fix = "$CLEAN_AND_LOOK $ELECTRONIC_THROTTLE $RELEARN",
@@ -32,12 +34,12 @@ internal val IDLE_PLAYBOOKS = listOf(
     CodePlaybook(
         codes = codes("P0506"),
         causes = listOf(
-            "carbon in the throttle body or its idle air passages",
-            "a vacuum leak, or a stuck PCV valve",
-            "a sticking idle air control valve, or on most newer cars, the electronic throttle body",
-            "a clogged air filter or a collapsed intake duct",
-            "a faulty power steering pressure switch",
-            "rarely, the engine computer",
+            Cause("carbon in the throttle body or its idle air passages", RepairKind.ThrottleBody),
+            Cause("a vacuum leak, or a stuck PCV valve", RepairKind.VacuumLeak),
+            Cause("a sticking idle air control valve, or on most newer cars, the electronic throttle body", RepairKind.IdleAirControl, RepairKind.ThrottleBody),
+            Cause("a clogged air filter or a collapsed intake duct", RepairKind.AirIntake),
+            Cause("a faulty power steering pressure switch", RepairKind.Other),
+            Cause("rarely, the engine computer", RepairKind.Computer),
         ),
         test = IdleSpeed,
         fix = "$CLEAN_AND_LOOK Check the air filter. $ELECTRONIC_THROTTLE $RELEARN",
@@ -46,12 +48,12 @@ internal val IDLE_PLAYBOOKS = listOf(
     CodePlaybook(
         codes = codes("P0507"),
         causes = listOf(
-            "a vacuum leak, such as a cracked intake, PCV or EVAP hose",
-            "a sticking idle air control valve, or carbon in the throttle body",
-            "on most newer cars, the electronic throttle body or its motor",
-            "a coolant temperature sensor that reads cold, so the engine computer holds a fast idle",
-            "a weak alternator or charging fault, which makes the engine computer raise the idle",
-            "a faulty power steering pressure switch",
+            Cause("a vacuum leak, such as a cracked intake, PCV or EVAP hose", RepairKind.VacuumLeak),
+            Cause("a sticking idle air control valve, or carbon in the throttle body", RepairKind.IdleAirControl, RepairKind.ThrottleBody),
+            Cause("on most newer cars, the electronic throttle body or its motor", RepairKind.ThrottleBody),
+            Cause("a coolant temperature sensor that reads cold, so the engine computer holds a fast idle", RepairKind.CoolantTempSensor),
+            Cause("a weak alternator or charging fault, which makes the engine computer raise the idle", RepairKind.Other),
+            Cause("a faulty power steering pressure switch", RepairKind.Other),
         ),
         test = IdleSpeed,
         fix = "$CLEAN_AND_LOOK If the idle stays high, a shop tests the charging system and the coolant temperature sensor. " +
@@ -61,11 +63,11 @@ internal val IDLE_PLAYBOOKS = listOf(
     CodePlaybook(
         codes = codes("P0508", "P0509"),
         causes = listOf(
-            "carbon in the throttle bore that makes the idle air control valve work too hard",
-            "a damaged wire, or a loose or corroded connector, at the idle air control valve",
-            "a failed idle air control valve",
-            "a vacuum leak",
-            "rarely, the engine computer",
+            Cause("carbon in the throttle bore that makes the idle air control valve work too hard", RepairKind.ThrottleBody),
+            Cause("a damaged wire, or a loose or corroded connector, at the idle air control valve", RepairKind.Wiring),
+            Cause("a failed idle air control valve", RepairKind.IdleAirControl),
+            Cause("a vacuum leak", RepairKind.VacuumLeak),
+            Cause("rarely, the engine computer", RepairKind.Computer),
         ),
         test = null,
         fix = "Clean the throttle bore with throttle body cleaner first, since shops often replace the valve when carbon was the " +

@@ -14,7 +14,7 @@ enum class ClearStop(val line: String) {
 }
 
 sealed interface ClearStart {
-    data object Ready : ClearStart
+    data class Ready(val codes: List<String>) : ClearStart
 
     data class Stopped(val why: ClearStop) : ClearStart
 }

@@ -5,6 +5,7 @@ import app.otto.BuildConfig
 import app.otto.backend.BackendConsultant
 import app.otto.backend.BackendFeedbackBox
 import app.otto.backend.BackendInstallRemoval
+import app.otto.backend.BackendOutcomeUploads
 import app.otto.backend.BackendRefused
 import app.otto.backend.BackendRegistration
 import app.otto.backend.BackendTranscriptUploads
@@ -14,12 +15,13 @@ import app.otto.backend.InstallRemoval
 import app.otto.backend.InstallToken
 import app.otto.backend.KeystoreCipher
 import app.otto.backend.NoBackendKnowledge
+import app.otto.backend.NoOutcomeServer
 import app.otto.backend.NoTranscriptServer
 import app.otto.backend.OkHttpCalls
 import app.otto.backend.Platform
 import app.otto.backend.PrefsTokenStore
 import app.otto.backend.Registration
-import app.otto.gemini.GeminiCallDistiller
+import app.otto.garage.OutcomeUploads
 import app.otto.gemini.GeminiLanguageModel
 import app.otto.gemini.GeminiPreconnect
 import app.otto.gemini.GeminiRoute
@@ -52,7 +54,7 @@ class VendorWiring(private val route: GeminiRoute?) {
         const val READ_TIMEOUT_S = 30L
         const val INSTALL_PREFS = "install"
         const val DEMO_VOICE = "demo_voice"
-        const val NO_ROUTE = "this build has no Gemini route"
+        const val NO_BEDROCK_KEY = "this build has no OTTO_BACKEND_URL, so it has no Bedrock key to distil with"
     }
 
     val demoVoice: Boolean = route == null
@@ -87,6 +89,13 @@ class VendorWiring(private val route: GeminiRoute?) {
             BackendTranscriptUploads(OkHttpCalls(http), installToken(context), route.backend, BuildConfig.VERSION_NAME, Platform.Android)
         } else {
             NoTranscriptServer
+        }
+
+    fun outcomeUploads(context: Context): OutcomeUploads =
+        if (route is GeminiRoute.ViaBackend) {
+            BackendOutcomeUploads(OkHttpCalls(http), installToken(context), route.backend, BuildConfig.VERSION_NAME, Platform.Android)
+        } else {
+            NoOutcomeServer
         }
 
     fun vehicleKnowledge(context: Context): VehicleKnowledge =
@@ -139,6 +148,7 @@ class VendorWiring(private val route: GeminiRoute?) {
                     BackendFeedbackBox(calls, route.backend, BuildConfig.VERSION_NAME, Platform.Android),
                     turnModels,
                     direct.talkLedger(log, background),
+                    direct.alertCap,
                     DirectVoice.CLIPS,
                 )
             }
@@ -153,6 +163,7 @@ class VendorWiring(private val route: GeminiRoute?) {
         feedback: FeedbackBox,
         turnModels: TurnModels,
         talkLedger: TalkLedger? = null,
+        alertCap: AlertCap? = null,
         clips: ClipSet = ClipSet.Gemini,
     ) = VoiceVendors(
         speechToText = speechToText,
@@ -163,6 +174,7 @@ class VendorWiring(private val route: GeminiRoute?) {
         consultant = consultant,
         feedback = feedback,
         talkLedger = talkLedger,
+        alertCap = alertCap,
         clips = clips,
     )
 
@@ -170,8 +182,7 @@ class VendorWiring(private val route: GeminiRoute?) {
         FixedClips.load({ name -> context.assets.open(set.path(name)).use { it.readBytes() } }, log)
 
     fun callDistiller(context: Context, log: VoiceLog): CallDistiller = when (route) {
-        null -> CallDistiller { _, _ -> Distilled.Retry(NO_ROUTE) }
-        is GeminiRoute.Direct -> GeminiCallDistiller(OkHttpGeminiStream(http, route, log), log)
-        is GeminiRoute.ViaBackend -> GeminiCallDistiller(OkHttpGeminiStream(backendClient(context), route, log), log)
+        null, is GeminiRoute.Direct -> CallDistiller { _, _, _ -> Distilled.Retry(NO_BEDROCK_KEY) }
+        is GeminiRoute.ViaBackend -> directVoice(context, route).distiller(log)
     }
 }

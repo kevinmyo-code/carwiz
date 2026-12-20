@@ -36,6 +36,7 @@ class CodeClearerTest {
             time = testScheduler.timeSource,
             newId = { CarId("new") },
             decoder = vinNeverDecodes,
+            drives = DriveBook(MemoryDriveFiles()),
         )
         if (connected) watch.scanning.read(obdLink, target = null)
         return watch

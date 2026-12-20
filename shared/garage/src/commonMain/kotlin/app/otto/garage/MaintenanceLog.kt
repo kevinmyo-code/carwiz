@@ -2,6 +2,8 @@ package app.otto.garage
 
 import app.otto.model.CarId
 import app.otto.model.ServiceEntry
+import app.otto.model.ServiceInterval
+import app.otto.model.ServiceIntervals
 import app.otto.model.ServiceItem
 import app.otto.model.newestFirst
 import app.otto.model.stillNotKnown
@@ -11,8 +13,13 @@ data class MaintenanceLog(
     val entries: List<ServiceEntry> = emptyList(),
     val notKnown: Map<ServiceItem, Instant> = emptyMap(),
     val offeredAt: Instant? = null,
+    val intervals: Map<ServiceItem, ServiceInterval> = emptyMap(),
 ) {
-    fun logged(entry: ServiceEntry): MaintenanceLog = copy(entries = entries + entry, notKnown = notKnown - entry.item)
+    fun logged(entry: ServiceEntry): MaintenanceLog = copy(entries = entries + entry, notKnown = notKnown - setOfNotNull(entry.listedItem))
+
+    fun replaced(at: Int, entry: ServiceEntry): MaintenanceLog = copy(entries = entries.toMutableList().apply { set(at, entry) })
+
+    fun removed(at: Int): MaintenanceLog = copy(entries = entries.toMutableList().apply { removeAt(at) })
 
     fun notKnown(item: ServiceItem, at: Instant): MaintenanceLog = copy(notKnown = notKnown + (item to at))
 
@@ -22,15 +29,32 @@ data class MaintenanceLog(
 
     fun offerDue(): Boolean = offeredAt == null
 
+    fun interval(item: ServiceItem): ServiceInterval = intervals[item] ?: ServiceIntervals.of(item)
+
+    fun withIntervals(set: Map<ServiceItem, ServiceInterval>): MaintenanceLog =
+        copy(intervals = (intervals + set).filter { (item, interval) -> interval != ServiceIntervals.of(item) })
+
     fun quickCheck(now: Instant): List<ServiceItem> =
-        ServiceItem.entries.filter { item -> entries.none { it.item == item } && !notKnown.stillNotKnown(item, now) }
+        ServiceItem.entries.filter { item -> entries.none { it.listedItem == item } && !notKnown.stillNotKnown(item, now) }
 }
 
 fun Garage.logService(id: CarId, entry: ServiceEntry): Garage = changeLog(id) { it.logged(entry) }
 
+fun Garage.editService(id: CarId, at: Int, entry: ServiceEntry): Garage =
+    changeCar(id) { it.copy(maintenance = it.maintenance.replaced(at, entry)).entryMoved(it.maintenance.entries[at], entry) }
+
+fun Garage.deleteService(id: CarId, at: Int): Garage = changeCar(id) { car ->
+    val was = car.maintenance.entries[at]
+    val log = car.maintenance.removed(at)
+    car.copy(maintenance = log).entryMoved(was, was.takeIf { it in log.entries })
+}
+
 fun Garage.serviceNotKnown(id: CarId, item: ServiceItem, at: Instant): Garage = changeLog(id) { it.notKnown(item, at) }
+
+fun Garage.setIntervals(id: CarId, intervals: Map<ServiceItem, ServiceInterval>): Garage = changeLog(id) { it.withIntervals(intervals) }
 
 fun Garage.quickCheckOffered(id: CarId, at: Instant): Garage = changeLog(id) { it.offered(at) }
 
-private fun Garage.changeLog(id: CarId, edit: (MaintenanceLog) -> MaintenanceLog): Garage =
-    copy(cars = cars.map { if (it.id == id) it.copy(maintenance = edit(it.maintenance)) else it })
+private fun Garage.changeLog(id: CarId, edit: (MaintenanceLog) -> MaintenanceLog): Garage = changeCar(id) { it.copy(maintenance = edit(it.maintenance)) }
+
+private fun Garage.changeCar(id: CarId, edit: (SavedCar) -> SavedCar): Garage = copy(cars = cars.map { if (it.id == id) edit(it) else it })

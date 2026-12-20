@@ -24,12 +24,14 @@ import app.otto.obd.Reading
 import app.otto.obd.SinceClearedAsk
 import app.otto.obd.SinceCodesCleared
 import app.otto.voice.AdapterSeen
+import app.otto.voice.CarCode
 import app.otto.voice.CarSnapshot
 import app.otto.voice.GuestCar
 import app.otto.voice.GuestChecklist
 import app.otto.voice.GuestRead
 import app.otto.voice.GuestReason
 import app.otto.voice.GuestScan
+import app.otto.voice.MeaningSource
 import app.otto.voice.Measured
 import app.otto.voice.MonitorTally
 import app.otto.voice.OttoBrief
@@ -72,7 +74,7 @@ class GarageGuestReadsTest {
 
     private suspend fun read(step: GuidedStep, checklist: GuestChecklist = GuestChecklist.None): GuestRead =
         GarageGuestReads(
-            GarageAdapterSetup(BluetoothRequest()) { error("a guest read never connects the user's car") },
+            GarageAdapterSetup(BluetoothRequest(), { null }) { error("a guest read never connects the user's car") },
             { garage },
             Units.UsCustomary,
             { _, ask -> step.also { asked += ask } },
@@ -145,6 +147,18 @@ class GarageGuestReadsTest {
         assertEquals(pacifica, scan.decoded)
         assertEquals(listOf("P0300"), scan.codes?.map { it.code })
         assertEquals(listOf("readiness monitors (the car's computer did not answer that request; it may not support it)"), scan.notRead)
+    }
+
+    @Test
+    fun aGuestMakerCodeReadsTheListOfTheMakeItsVinDecodedTo() = runTest {
+        val scan = looked(reads.copy(stored = Reading.Read(listOf(DtcCode.parse("P1390")!!)), sinceCleared = sinceCleared), GuestChecklist.PrePurchase)
+        val chrysler = CarCode(
+            "P1390",
+            "Wheel Speed Sensor 1, G-Sensor Circuit; or Timing Belt Skipped One Tooth Or More (Chrysler maker code, from a public list)",
+            source = MeaningSource.MakerList,
+        )
+        assertEquals(listOf(chrysler), scan.codes)
+        assertEquals(listOf(chrysler), scan.prePurchase?.stored)
     }
 
     @Test

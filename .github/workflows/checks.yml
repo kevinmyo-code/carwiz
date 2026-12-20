@@ -55,10 +55,36 @@ jobs:
         run: python tools/fixed_clips/render_fixed_clips_selftest.py
       - name: Feedback reader self-test
         run: python tools/feedback/read_feedback_selftest.py
+      - name: Upload puller self-test
+        run: python tools/evals/pull_selftest.py
+      - name: Case drafter self-test
+        run: python tools/evals/draft_case_selftest.py
+      - name: Eval A/B self-test
+        run: python tools/evals/ab_selftest.py
+      - name: Diagnosis score self-test
+        run: python tools/evals/score_selftest.py
+      - name: Play release notes self-test
+        run: python tools/release/play_release_notes_selftest.py
       - name: Model gate runner self-test
         run: python tools/gates/run_gates_selftest.py
+      - name: Distil runner self-test
+        run: python tools/gates/run_distils_selftest.py
       - name: Code spelling counter self-test
         run: python tools/gates/code_spellings_selftest.py
+      - name: BLE bridge self-test
+        run: python tools/promo/ble_bridge_selftest.py
+      - name: Architecture notes check
+        run: python tools/arch/check.py
+      - name: Architecture notes check self-test
+        run: python tools/arch/check_selftest.py
+      - name: Build the architecture page
+        run: python tools/arch/build_page.py build/arch/index.html
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: architecture-page
+          path: build/arch/index.html
+          retention-days: 7
+          if-no-files-found: error
 
   gradle-build:
     needs: changes

@@ -31,7 +31,7 @@ sealed interface ConsultGate {
                 ?: Refused(ConsultRefusal.NoExplicitAsk)
 
         fun offerOpen(car: CarSnapshot, adapter: AdapterSeen): Boolean =
-            adapter is AdapterSeen.ConnectedNow && car is CarSnapshot.Scanned && car.codes.orEmpty().map { it.code }.distinct().size >= CODES_FOR_AN_OFFER
+            adapter.readsThisCar && car is CarSnapshot.Scanned && car.codes.orEmpty().map { it.code }.distinct().size >= CODES_FOR_AN_OFFER
 
         private fun offer(ground: ConsultWhy, context: ConsultContext): ConsultGate =
             if (context.ottoSpokeThisTurn) Refused(ConsultRefusal.SpokeBeforeOffer) else OfferInstead(ground)

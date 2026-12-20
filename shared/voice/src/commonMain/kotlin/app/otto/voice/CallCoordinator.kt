@@ -1,6 +1,8 @@
 package app.otto.voice
 
 import app.otto.voice.demo.NoIntro
+import kotlin.coroutines.CoroutineContext
+import kotlin.coroutines.EmptyCoroutineContext
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
@@ -10,6 +12,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
@@ -33,6 +36,7 @@ class CallCoordinator(
     intro: IntroBook = NoIntro,
     private val guard: CallGuard? = null,
     private val words: WordsSoFar = WordsSoFar(),
+    private val alertAsked: () -> Unit = {},
 ) {
     private val callState = MutableStateFlow(CallState.PickingUp)
     val state: StateFlow<CallState> = callState.asStateFlow()
@@ -47,6 +51,7 @@ class CallCoordinator(
     private val rewarm = ModelRewarm(answerer, speechOut, timer)
     private var reply: OttoTalk? = null
     private var held: CutReason? = null
+    private var playedSoFar: CoroutineContext = EmptyCoroutineContext
     private var settling: Job? = null
     private var onHold = false
     private var greeting: OttoTalk? = null
@@ -119,6 +124,8 @@ class CallCoordinator(
         val feed = SpeechToTextFeed(speechToText, timer)
         val heard = turns.events(microphone.windows().onEach(feed::heard).onEach { guard?.let { guarded(it) } }) { speechOut.playing }
         val saying = launch { speechToText.heardSoFar.collect { this@coroutineScope.heardSoFar(it) } }
+        val following = Job(coroutineContext[Job]).also { playedSoFar = it }
+        val background = CoroutineScope(coroutineContext + Job(coroutineContext[Job])).also { answerer.runToolsIn(it) { holds.send(TurnEvent.ToolsBack) } }
         var last: TurnEvent? = null
         heardOrSent(heard).collect { event ->
             holds.handled(event)
@@ -196,10 +203,16 @@ class CallCoordinator(
                     noticed()
                 }
                 TurnEvent.NoticeDue -> noticed()
+                TurnEvent.ToolsBack -> {
+                    notices.toolsBack()
+                    noticed()
+                }
             }
             last = event
         }
         saying.cancel()
+        following.cancel()
+        background.cancel()
     }
 
     private fun CoroutineScope.guarded(guard: CallGuard) {
@@ -212,7 +225,7 @@ class CallCoordinator(
 
     private fun activity(): LineActivity = when {
         userTalking -> LineActivity.User
-        speechOut.playing -> LineActivity.Otto
+        speechOut.playing -> if (reply?.asker == TurnAsker.Drive) LineActivity.Alert else LineActivity.Otto
         reply?.active == true || settling?.isActive == true || held != null -> LineActivity.Answering
         else -> LineActivity.Quiet
     }
@@ -262,7 +275,12 @@ class CallCoordinator(
         val userBusy = userTalking || held != null || question.unasked || settling?.isActive == true || onHold
         val due = notices.due(this, userBusy, reply) ?: return
         timer.appTurnStarted()
-        reply = answer(TurnAsker.of(due.turn), { due.turn }).also { talk -> if (due is TakenAlerts) drives.watch(due, talk) }
+        reply = answer(TurnAsker.of(due.turn), { due.turn }).also { talk ->
+            if (due is TakenAlerts) {
+                drives.watch(due, talk)
+                alertAsked()
+            }
+        }
     }
 
     private fun reportUnsaid() {
@@ -398,6 +416,7 @@ class CallCoordinator(
                 if (count.isFrozen) voice.cancel()
             }
         }
+        launch(playedSoFar) { count.followHeard(replying, { speechOut.playing }, { seen(count.shownChars, count.heardChars) }) { heard -> answered?.let { answerer.played(it, heard) } } }
         if (early != null) {
             replying.invokeOnCompletion {
                 early.drop()

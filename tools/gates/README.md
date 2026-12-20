@@ -1,6 +1,6 @@
 # Model gates
 
-A model gate checks how the text model answers a question under the current brief. Each case is the request that the app would send, run several times against Gemini. Gemini bills every run, so the gates never run on each pull request, and every run waits for the owner's approval, as the [cost rule](#cost) says.
+A model gate checks how the text model answers a question under the current brief. Each case is the request that the app would send, run several times against Claude Haiku 4.5 on Amazon Bedrock, the model that Otto's calls use. Bedrock bills every run, so the gates never run on each pull request, and every run waits for the owner's approval, as the [cost rule](#cost) says.
 
 ## Run the gates
 
@@ -10,7 +10,7 @@ A model gate checks how the text model answers a question under the current brie
    ./gradlew :androidApp:dumpGates
    ```
 
-   This writes `build/gates/<case>.json` for every case. Each file holds the case name, the app's stream URL, the topics of the brief sections that the request carries, and the request body. The topics come from `OttoBrief.compose`, which picks each section by the state of the call, so an edit to one section changes only the dumps whose topics name it. `ModelAndTools` builds the body over `GeminiLanguageModel` with a scripted stream, so the brief, the car facts, the live block and the tools are the app's own. The dump is not part of `./gradlew build`.
+   This writes `build/gates/<case>.json` for every case. Each file holds the case name, the app's Bedrock model ID, the topics of the brief sections that the request carries, and the request body. The topics come from `OttoBrief.compose`, which picks each section by the state of the call, so an edit to one section changes only the dumps whose topics name it. `ModelAndTools` builds the body over `BedrockLanguageModel` with a scripted `ConverseStream`, which replays each scripted round as AWS event-stream frames. So the body is the `ConverseRequest` body that a call streams, and the brief, the car facts, the live block and the tools are the app's own. The dump is not part of `./gradlew build`.
 
 2. Once the owner has approved the run and its estimated cost, run them on a laptop with a key.
 
@@ -19,9 +19,22 @@ A model gate checks how the text model answers a question under the current brie
    python tools/gates/run_gates.py --confirm-spend --case A9 --runs 10
    ```
 
-   The key is the `GEMINI_API_KEY` line of `local.properties`. Set `OTTO_LOCAL_PROPERTIES` or pass `--properties` to read another file. The runner never prints the key. It sends the key only to https, or to http on this machine, and it follows no redirect.
+   The key is a Bedrock API key in `AWS_BEARER_TOKEN_BEDROCK`, and the region is `BEDROCK_REGION`, `us-east-2` by default. The runner reads each from its line of `local.properties`, or else from the environment variable of the same name, as the Gradle build does. Set `OTTO_LOCAL_PROPERTIES` or pass `--properties` to read another file. [Get a Bedrock key](#get-a-bedrock-key) says how to make one. The runner sends each body to Bedrock's non-streaming Converse API, `https://bedrock-runtime.<region>.amazonaws.com/model/<model ID>/converse`, which takes the same body as the app's stream. It never prints the key. It sends the key only to https, or to http on this machine through `--endpoint-url`, and it follows no redirect.
 
 The runner prints one line for each run: the case, the run, PASS or FAIL with the reason, the word count, the stock closers ("anything else", "let me know"), the tone tag, any tool calls, and the first 80 characters of the reply. After each case it prints how many runs passed, the closers, the mean and longest reply in words, and the tones. It exits 1 when a case passes fewer runs than its threshold, and 2 when it cannot run, such as with no key or no dump.
+
+## Get a Bedrock key
+
+A Bedrock API key carries the permissions of the AWS identity that made it. Use a short-term key when you can, because it expires on its own.
+
+- A short-term key lasts up to 12 hours, or until the credentials that signed it expire. Sign the AWS CLI in with the `carwiz` profile, as step 6 of [the AWS setup](../../docs/aws-setup.md) says, then make the key with Amazon's `aws-bedrock-token-generator` package. Keep it in the environment, not in `local.properties`, because a line in `local.properties` wins over the environment and would hold the key after it expires.
+
+  ```
+  pip install aws-bedrock-token-generator
+  export AWS_BEARER_TOKEN_BEDROCK=$(AWS_PROFILE=carwiz python3 -c 'from aws_bedrock_token_generator import provide_token; print(provide_token(region="us-east-2"))')
+  ```
+
+- A long-term key lasts until the date you set. Make it in the Bedrock console under **API keys**, in `us-east-2`, give it a short expiry, and put it on the `AWS_BEARER_TOKEN_BEDROCK` line of `local.properties`. Delete it in the console when the runs are done.
 
 ## Cost
 
@@ -29,8 +42,8 @@ The owner ruled on 2026-12-17 that testing spend stays low and need not be thoro
 
 - Do not run the gates or the simulations for each pull request. Ask before a batch over `dev`, and fix what it finds in one pull request.
 - The runner stops before it reads the key unless you pass `--confirm-spend`.
-- A request costs about $0.002 on `gemini-3.5-flash-lite`. Every case at 3 runs costs about $0.35.
-- The runner stops when its spend reaches `--cap`, $1.00 by default. It counts each reply's `usageMetadata` at the prices in `tools/bench/voice_ab/prices.py`.
+- Estimate, written on 2026-12-19: a dumped request holds about 19,000 characters, measured over the 55 cases. At about 3.8 characters a token, that is about 5,000 input tokens, and a reply is about 150 output tokens. At the Haiku 4.5 prices in `prices.py`, a request without a cache hit costs about $0.006. The body marks the brief and the tools for Bedrock's prompt cache, so the second and third runs of a case can read them from the cache, and such a run costs about $0.002. All 55 cases at 3 runs, 165 requests, cost about $0.60 with those cache hits, and about $1.25 if every request writes the cache instead.
+- The runner stops when its spend reaches `--cap`, $2.00 by default. It counts each reply's `usage`, with its cache reads and writes, at the prices in `tools/gates/prices.py`.
 - `--ab` skips a case whose two requests are the same, because both sides would be the same request.
 - Raise `--runs` only for a case that looks worse at 3 runs.
 
@@ -55,8 +68,6 @@ python tools/gates/run_gates.py --confirm-spend --ab /tmp/gates-old build/gates 
 ```
 
 For each run, the runner sends the old request and the new one, and swaps which goes first every run, so drift in the model over the session hits both sides alike. Both sides use the same expectations from `tools/gates/cases`. After each case it prints both pass rates, the difference, and the pooled two-proportion z, and it calls the new side clearly worse or better when z is past 1.96 either way. At 10 runs a side, that takes a gap of 4 passes near the top or bottom, such as 6 against 10, and 5 in the middle, such as 3 against 8. A smaller gap is noise unless more runs confirm it. Without `--case`, it compares every case dumped in both folders and names the ones dumped in only one. It exits 1 when the new side is clearly worse on any case.
-
-A replayed function call has no thought signature of its own. The runner adds `skip_thought_signature_validator` to the first function call of each model step that has none. Google documents this value for function calls that the model did not make, in the [thought signatures guide](https://ai.google.dev/gemini-api/docs/generate-content/thought-signatures). The guide says only the current turn is validated, and that the value can lower answer quality.
 
 ## Add a case
 
@@ -106,6 +117,32 @@ A `response` is a copy of the text the app gives the model for that tool, so it 
 
 K1 copies the `look_up_known_issues` answer for records that are still loading, the `KnowledgeLookup.Loading` branch of `KnownIssuesReport.of` for the 2016 HONDA Accord. No test checks this copy, so copy the text again by hand when that branch changes, and dump again.
 
+## Distil cases
+
+A distil case checks what the after-call distil keeps from one written call: the user profile, the memory rules, and the diagnosis. The distil runs on Claude Haiku 4.5 on Bedrock, as the gates do, so its cases take the same `AWS_BEARER_TOKEN_BEDROCK` and `BEDROCK_REGION` settings. Each case in `tools/gates/distil_cases` holds the car's name, or `null` for no car in the garage, the `known_profile`, and the call's `lines`, each a `user` or an `otto` line. `DistilDump` builds each body with the app's own `DistilRequest.body`, with no known memories.
+
+```
+./gradlew :androidApp:dumpDistils
+python tools/gates/run_distils.py --confirm-spend                     # every case, 3 runs each
+python tools/gates/run_distils.py --confirm-spend --case CH1 --runs 5
+```
+
+The runner sends each body to Bedrock's non-streaming Converse API, as the app does, only over https or to this machine through `--endpoint-url`, with no redirect followed. The body forces the `remember_call` tool, and the runner reads that tool's input as the answer. It prints one line for each run: the case, the run, PASS or FAIL with the reason, the profile the answer set, the number of changes, the diagnosis as codes and kinds, and the first 80 characters of the note. `expect` holds any of these rules.
+
+- `profile`: a map from a slot to the value it must hold.
+- `profile_absent`: the slots the answer must not set.
+- `changes_not_matching`: regexes that must not match the note or any change's text.
+- `most_changes`: the most changes the answer may hold.
+- `diagnosis_codes`: the trouble codes the diagnosis must hold, in any order.
+- `diagnosis_first_kinds`: the `RepairKind` wire names that the diagnosis's ranked kinds must start with, in order.
+- `diagnosis_absent`: `true` when the answer must hold no diagnosis. A case sets this or the two rules above, not both.
+
+The runner reads the diagnosis as `DistilAnswer` does, so an answer with no trouble code or no kind holds no diagnosis. `DistilCases` refuses a case whose expected codes or kinds the app could not produce.
+
+`min_passes` works as it does for the gates. The runner exits 1 when a case passes fewer runs than its threshold, and 2 when it cannot run.
+
+Cost, estimated on 2026-12-19: a body is about 3,500 characters, so about 900 input tokens, and the tool's schema and Bedrock's tool prompt add about 600 more. An answer is about 150 output tokens. At the Haiku 4.5 prices in `prices.py`, that is about $0.0025 a request. The diagnosis field adds about 550 input tokens, for about $0.0033 a request, so the 25 cases at 3 runs cost about $0.25. `--cap` defaults to $0.40 here. Nobody has measured a run yet.
+
 ## Test
 
-`GateBodyTest` builds every case in the normal unit tests. `python tools/gates/run_gates_selftest.py` tests the runner against a fake Gemini on localhost, and CI runs it.
+`GateBodyTest` builds every case in the normal unit tests. `python tools/gates/run_gates_selftest.py` tests the runner against a fake Bedrock Converse API on localhost, and `python tools/gates/code_spellings_selftest.py` runs the spelling counter against the same fake. `python tools/gates/run_distils_selftest.py` tests the distil runner against a fake Bedrock Converse API on localhost. CI runs all three.

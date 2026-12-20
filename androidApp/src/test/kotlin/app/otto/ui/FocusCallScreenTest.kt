@@ -7,17 +7,36 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasAnyDescendant
+import androidx.compose.ui.test.hasScrollToIndexAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeLeft
+import androidx.compose.ui.test.swipeRight
+import app.otto.model.DoneWhen
+import app.otto.model.EntrySource
+import app.otto.model.Miles
+import app.otto.model.ServiceEntry
+import app.otto.model.ServiceItem
+import app.otto.model.ServiceWork
+import app.otto.model.Units
 import app.otto.theme.OttoTheme
+import app.otto.voice.AdapterPicks
 import app.otto.voice.AudioMode
 import app.otto.voice.CallCard
 import app.otto.voice.CardDeck
+import app.otto.voice.FrameValue
 import app.otto.voice.GaugeReading
+import app.otto.voice.Measured
+import app.otto.voice.StoredFrame
 import app.otto.voice.TranscriptLine
 import app.otto.voice.TranscriptLine.Who
 import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlinx.datetime.LocalDate
 
 class FocusCallScreenTest : CallScreenRig() {
     private val catalyst = CallCard.TroubleCode("P0420", "Catalyst efficiency below threshold, bank 1")
@@ -42,6 +61,53 @@ class FocusCallScreenTest : CallScreenRig() {
         compose.onNodeWithText("Catalyst efficiency below threshold, bank 1").assertExists()
         compose.onNodeWithText("Severity").assertDoesNotExist()
         compose.onNodeWithText("Keep driving").assertDoesNotExist()
+    }
+
+    @Test
+    fun aServiceHistoryCardShowsTheLogInTheUsersUnits() {
+        val oil = ServiceEntry(ServiceWork.Listed(ServiceItem.OilChange), DoneWhen.On(LocalDate.parse("2026-11-02")), Miles(41_000), EntrySource.Call)
+        show(pickedUp.copy(deck = CardDeck.Empty.showing(CallCard.ServiceHistory(listOf(oil), Units.Metric))))
+        compose.onNodeWithText("Service history").assertExists()
+        compose.onNodeWithText("From your log").assertExists()
+        compose.onNodeWithText("Oil change").assertExists()
+        compose.onNodeWithText("65,983 km").assertExists()
+        compose.onNodeWithContentDescription("Service history").assertIsSelected()
+    }
+
+    @Test
+    fun aServiceHistoryWithNothingLoggedSaysSo() {
+        show(pickedUp.copy(deck = CardDeck.Empty.showing(CallCard.ServiceHistory(emptyList(), Units.UsCustomary))))
+        compose.onNodeWithText("Nothing logged yet.").assertExists()
+    }
+
+    @Test
+    fun aFreezeFrameCardShowsEachValueTheCarSaved() {
+        val frame = StoredFrame.Frame(
+            "P0301",
+            "Cylinder 1 misfire detected",
+            listOf(FrameValue("engine speed", "rpm", 0, Measured.Value(1726.0)), FrameValue("vehicle speed", "mph", 0, Measured.Failed("no data"))),
+            emptyList(),
+        )
+        show(pickedUp.copy(deck = CardDeck.Empty.showing(CallCard.FreezeFrame(frame))))
+        compose.onNodeWithText("Freeze frame").assertExists()
+        compose.onNodeWithText("Cylinder 1 misfire detected").assertExists()
+        compose.onNodeWithText("Engine speed").assertExists()
+        compose.onNodeWithText("1726 rpm").assertExists()
+        compose.onNodeWithText("Not read").assertExists()
+        compose.onNodeWithContentDescription("Freeze frame P0301").assertIsSelected()
+    }
+
+    @Test
+    fun anAdapterCardShowsThePickAndOpensItsAmazonListing() {
+        show(pickedUp.copy(deck = CardDeck.Empty.showing(CallCard.Adapter(AdapterPicks.proposed.first()))))
+        compose.onNodeWithText("Adapter").assertExists()
+        compose.onNodeWithText("Works with Otto").assertExists()
+        compose.onNodeWithText("OBDLink CX").assertExists()
+        compose.onNodeWithText("About $80").assertExists()
+        compose.onNodeWithText("Can stay plugged in for weeks").assertExists()
+        compose.onNodeWithContentDescription("Adapter OBDLink CX").assertIsSelected()
+        compose.onNodeWithText("View on Amazon").performClick()
+        assertEquals(listOf("https://www.amazon.com/dp/B08NFLL3NT"), openedLinks)
     }
 
     @Test
@@ -79,6 +145,39 @@ class FocusCallScreenTest : CallScreenRig() {
         compose.onNodeWithText("Coolant temperature").assertExists()
         compose.onNodeWithText("P0420").assertDoesNotExist()
         compose.onNodeWithContentDescription("Live coolant temperature").assertIsSelected()
+    }
+
+    @Test
+    fun swipingTheStageMovesBetweenCards() {
+        show(pickedUp.copy(deck = twoCards))
+        stageShowing("Coolant temperature").performTouchInput { swipeRight() }
+        compose.onNodeWithText("P0420").assertExists()
+        compose.onNodeWithText("Coolant temperature").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Trouble code P0420").assertIsSelected()
+        stageShowing("P0420").performTouchInput { swipeLeft() }
+        compose.onNodeWithText("Coolant temperature").assertExists()
+        compose.onNodeWithText("P0420").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Live coolant temperature").assertIsSelected()
+    }
+
+    @Test
+    fun ottoNamingACodeAgainShowsItWhenNoCardWasPicked() {
+        var state by mutableStateOf(pickedUp.copy(deck = twoCards))
+        compose.setContent { OttoTheme { CallScreen(state, onType = {}, onSwitch = {}, onHangUp = {}) } }
+        state = state.copy(deck = state.deck.showing(catalyst))
+        compose.onNodeWithText("P0420").assertExists()
+        compose.onNodeWithText("Coolant temperature").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Trouble code P0420").assertIsSelected()
+    }
+
+    @Test
+    fun ottoNamingACodeAfterASwipeKeepsTheSwipedCard() {
+        var state by mutableStateOf(pickedUp.copy(deck = twoCards.showing(CallCard.TroubleCode("P0171", "System too lean, bank 1"))))
+        compose.setContent { OttoTheme { CallScreen(state, onType = {}, onSwitch = {}, onHangUp = {}) } }
+        stageShowing("P0171").performTouchInput { swipeRight() }
+        state = state.copy(deck = state.deck.showing(catalyst))
+        compose.onNodeWithText("Coolant temperature").assertExists()
+        compose.onNodeWithText("P0420").assertDoesNotExist()
     }
 
     @Test
@@ -126,4 +225,6 @@ class FocusCallScreenTest : CallScreenRig() {
         compose.onNodeWithText("Call ended").assertExists()
         compose.onNodeWithText("From the car, each second").assertDoesNotExist()
     }
+
+    private fun stageShowing(text: String) = compose.onNode(hasScrollToIndexAction() and hasAnyDescendant(hasText(text)))
 }

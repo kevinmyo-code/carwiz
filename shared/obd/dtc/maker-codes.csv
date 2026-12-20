@@ -1,0 +1,2944 @@
+Bmw,P1083,Fuel Control Mixture Lean Bank 1 Sensor 1
+Bmw,P1084,Fuel Control Mixture Rich Bank 1 Sensor 1
+Bmw,P1085,Fuel Control Mixture Lean Bank 2 Sensor 1
+Bmw,P1086,Fuel Control Mixture Rich Bank 2 Sensor 1
+Bmw,P1087,O2 Sensor Circuit Slow Response in Lean Control Range Bank 1 Sensor 1
+Bmw,P1088,O2 Sensor Circuit Slow Response in Rich Control Range Bank 1 Sensor 1
+Bmw,P1089,O2 Sensor Circuit Slow Response in Lean Control Range Bank 1 Sensor 2
+Bmw,P1090,Pre-Catalyst Fuel Trim Too Lean Bank 1
+Bmw,P1091,Pre-Catalyst Fuel Trim Too Rich Bank 1
+Bmw,P1092,Pre-Catalyst Fuel Trim Too Lean Bank 2
+Bmw,P1093,Pre-Catalyst Fuel Trim Too Rich Bank 2
+Bmw,P1094,O2 Sensor Circuit Slow Response in Rich Control Range Bank 2 Sensor 1
+Bmw,P1095,O2 Sensor Circuit Slow Switching From Lean to Rich Bank 1 Sensor 1
+Bmw,P1096,O2 Sensor Circuit Slow Switching From Lean to Rich Bank 2 Sensor 1
+Bmw,P1097,O2 Sensor Circuit Slow Response After Coast Down Fuel Cut-off Bank 1 Sensor 2
+Bmw,P1098,O2 Sensor Circuit Slow Response After Coast Down Fuel Cutoff Bank 2 Sensor 2
+Bmw,P1111,Engine Coolant Temperature Radiator Outlet Sensor Low Input
+Bmw,P1112,Engine Coolant Temperature Radiator Outlet Sensor High Input
+Bmw,P1115,Coolant Temperature Sensor Plausibility
+Bmw,P1116,Mass Or Volume Air Flow Circuit Range Performance Problem Bank 2
+Bmw,P1117,Mass Or Volume Air Flow Circuit Low Input Bank 2
+Bmw,P1118,Mass Or Volume Air Flow Circuit High Input Bank 2
+Bmw,P1120,Pedal Position Sensor Circuit
+Bmw,P1121,Pedal Position Sensor 1 Range Performance Problem
+Bmw,P1122,Pedal Position Sensor 1 Low Input
+Bmw,P1123,Pedal Position Sensor 1 High Input
+Bmw,P1132,O2 Sensor Heater Control Circuit Bank 1 Sensor 1
+Bmw,P1133,O2 Sensor Heater Control Circuit Bank 2 Sensor 1
+Bmw,P1134,O2 Sensor Heater Circuit Signal Intermittent Bank 1 Sensor 1
+Bmw,P1135,O2 Sensor Heater Circuit Low Voltage Bank 1 Sensor 1
+Bmw,P1136,O2 Sensor Heater Circuit High Voltage Bank 1 Sensor 1
+Bmw,P1137,O2 Sensor Heater Circuit Signal Intermittent Bank 1 Sensor 2
+Bmw,P1138,O2 Sensor Heater Circuit Low Voltage Bank 1 Sensor 2
+Bmw,P1139,O2 Sensor Heater Circuit High Voltage Bank 1 Sensor 2
+Bmw,P1140,Mass Or Volume Air Flow Circuit Range Performance Problem
+Bmw,P1145,Solenoid Valve Running Losses Control Circuit Electrical
+Bmw,P1151,O2 Sensor Heater Circuit Signal Intermittent Bank 2 Sensor 1
+Bmw,P1152,O2 Sensor Heater Circuit Low Voltage Bank 2 Sensor 1
+Bmw,P1153,O2 Sensor Heater Circuit High Voltage Bank 2 Sensor 1
+Bmw,P1155,O2 Sensor Heater Circuit Intermittent Bank 2 Sensor 2
+Bmw,P1156,O2 Sensor Heater Circuit Low Voltage Bank 2 Sensor 2
+Bmw,P1157,O2 Sensor Heater Circuit High Voltage Bank 2 Sensor 2
+Bmw,P1158,Fuel Trim Adaptation Additive Bank 1 Low
+Bmw,P1159,Fuel Trim Adaptation Additive Bank 1 High
+Bmw,P1160,Fuel Trim Adaptation Additive Bank 2 Low
+Bmw,P1161,Fuel Trim Adaptation Additive Bank 2 High
+Bmw,P1162,Fuel Trim Adaptation Additive Per Ignition Bank 1 Low
+Bmw,P1163,Fuel Trim Adaptation Additive Per Ignition Bank 1 High
+Bmw,P1164,Fuel Trim Adaptation Additive Per Ignition Bank 2 Low
+Bmw,P1165,Fuel Trim Adaptation Additive Per Ignition Bank 2 High
+Bmw,P1174,Fuel Trim Adaptation Additive Bank 1 Malfunction
+Bmw,P1175,Fuel Trim Adaptation Additive Bank 2 Malfunction
+Bmw,P1176,O2 Sensor Slow Response Bank 1
+Bmw,P1177,O2 Sensor Slow Response Bank 2
+Bmw,P1178,O2 Sensor Signal Circuit Slow Switching From Rich to Lean Bank 1 Sensor 1
+Bmw,P1179,O2 Sensor Signal Circuit Slow Switching From Rich to Lean Bank 2 Sensor 1
+Bmw,P1180,O2 Sensor Signal Circuit Slow Switching From Rich to Lean Bank 1 Sensor 2
+Bmw,P1181,O2 Sensor Signal Circuit Slow Switching From Rich to Lean Bank 2 Sensor 2
+Bmw,P1182,O2 Sensor Bank 1 Sensor 2 Open Circuit During Coast Down Fuel Cut-off
+Bmw,P1183,O2 Sensor Bank 2 Sensor 2 Open Circuit During Coast Down Fuel Cut-off
+Bmw,P1186,O2 Sensor Heater Control Circuit Bank 1 Sensor 2
+Bmw,P1187,O2 Sensor Heater Control Circuit Bank 2 Sensor 2
+Bmw,P1188,Fuel Control Bank 1 Sensor 1
+Bmw,P1189,Fuel Control Bank 2 Sensor 1
+Bmw,P1190,Pre-Catalyst Fuel Trim System Bank 1
+Bmw,P1191,Pre-Catalyst Fuel Trim System Bank 2
+Bmw,P1192,Post-Catalyst Fuel Trim System Bank 1
+Bmw,P1193,Post-Catalyst Fuel Trim System Bank 2
+Bmw,P1221,Pedal Position Sensor 2 Range Performance Problem
+Bmw,P1222,Pedal Position Sensor 2 Low Input
+Bmw,P1223,Pedal Position Sensor 2 High Input
+Bmw,P1270,Control Module Self-Test Torque Monitoring
+Bmw,P1271,Ambient Air Pressure Sensor Electrical
+Bmw,P1283,Switching Solenoid for Air Assisted Injection Valves Bank 1 Control Circuit Electrical
+Bmw,P1284,Switching Solenoid for Air Assisted Injection Valves Bank 1 Control Circuit Signal Low
+Bmw,P1285,Switching Solenoid for Air Assisted Injection Valves Bank 1 Control Circuit Signal High
+Bmw,P1287,Switching Solenoid for Air Assisted Injection Valves Bank 2 Control Circuit Electrical
+Bmw,P1288,Switching Solenoid for Air Assisted Injection Valves Bank 2 Control Circuit Signal Low
+Bmw,P1289,Switching Solenoid for Air Assisted Injection Valves Bank 2 Control Circuit Signal High
+Bmw,P1313,A Camshaft Position Plausibility
+Bmw,P1317,B Camshaft Position Plausibility
+Bmw,P1327,Knock Sensor 2 Bank 1 Low Input
+Bmw,P1328,Knock Sensor 2 Bank 1 High Input
+Bmw,P1332,Knock Sensor 4 Low Input
+Bmw,P1333,Knock Sensor 4 High Input
+Bmw,P1340,Multiple Cylinder Misfire During Start
+Bmw,P1341,Multiple Cylinder Misfire With Fuel Cut-off
+Bmw,P1342,Misfire During Start Cylinder 1
+Bmw,P1343,Misfire Cylinder 1 With Fuel Cut-off
+Bmw,P1344,Misfire During Start Cylinder 2
+Bmw,P1345,Misfire Cylinder 2 With Fuel Cut-off
+Bmw,P1346,Misfire During Start Cylinder 3
+Bmw,P1347,Misfire Cylinder 3 With Fuel Cut-off
+Bmw,P1348,Misfire During Start Cylinder 4
+Bmw,P1349,Misfire Cylinder 4 With Fuel Cut-off
+Bmw,P1350,Misfire During Start Cylinder 5
+Bmw,P1351,Misfire Cylinder 5 With Fuel Cut-off
+Bmw,P1352,Misfire During Start Cylinder 6
+Bmw,P1353,Misfire Cylinder 6 With Fuel Cut-off
+Bmw,P1354,Misfire During Start Cylinder 7
+Bmw,P1355,Misfire Cylinder 7 With Fuel Cut-off
+Bmw,P1356,Misfire During Start Cylinder 8
+Bmw,P1357,Misfire Cylinder 8 With Fuel Cut-off
+Bmw,P1358,Misfire During Start Cylinder 9
+Bmw,P1359,Misfire Cylinder 9 With Fuel Cut-off
+Bmw,P1360,Misfire During Start Cylinder 10
+Bmw,P1361,Misfire Cylinder 10 With Fuel Cut-off
+Bmw,P1362,Misfire During Start Cylinder 11
+Bmw,P1363,Misfire Cylinder 11 With Fuel Cut-off
+Bmw,P1364,Misfire During Start Cylinder 12
+Bmw,P1365,Misfire Cylinder 12 With Fuel Cut-off
+Bmw,P1384,Knock Sensor 3 Circuit
+Bmw,P1385,Knock Sensor 4 Circuit
+Bmw,P1386,Control Module Self-test Knock Control Baseline Test Bank 1
+Bmw,P1396,Crankshaft Position Sensor Segment Timing Plausibility
+Bmw,P1397,Camshaft Position Sensor B Circuit Bank 1
+Bmw,P1400,Heated Catalyst Battery Voltage or Current Too Low During Heating Bank 1
+Bmw,P1401,Heated Catalyst Current Too High During Heating Bank 1
+Bmw,P1402,Heated Catalyst Power Switch Overtemperature Condition Bank 1
+Bmw,P1403,Carbon Canister Shut Off Valve Control Circuit Electrical
+Bmw,P1404,Heated Catalyst Current Too High During Heating Bank 2
+Bmw,P1405,Heated Catalyst Power Switch Overtemperature Condition Bank 2
+Bmw,P1406,Heated Catalyst Internal Control Module Checksum ROM Error
+Bmw,P1413,Secondary Air Injection Pump Relay Control Circuit Signal Low
+Bmw,P1414,Secondary Air Injection System Monitor Circuit High
+Bmw,P1420,Secondary Air Valve Control Circuit Electrical
+Bmw,P1421,Secondary Air System Bank 1
+Bmw,P1422,Secondary Air System Bank 2
+Bmw,P1432,Secondary Air Injection System Incorrect Flow Detected
+Bmw,P1438,Purge Control Valve Control Open Circuit
+Bmw,P1439,Purge Control Valve Control Circuit Signal Low
+Bmw,P1440,Purge Control Valve Control Circuit Signal High
+Bmw,P1441,Leakage Diagnostic Pump Control Open Circuit
+Bmw,P1442,Leakage Diagnostic Pump Control Circuit Signal Low
+Bmw,P1443,Leakage Diagnostic Pump Control Circuit Signal High
+Bmw,P1444,Diagnostic Module Tank Leakage DM-TL Pump Control Open Circuit
+Bmw,P1445,Diagnostic Module Tank Leakage DM-TL Pump Control Circuit Signal Low
+Bmw,P1446,Diagnostic Module Tank Leakage DM-TL Pump Control Circuit Signal High
+Bmw,P1447,Diagnostic Module Tank Leakage DM-TL Pump Too High During Switching
+Bmw,P1448,Diagnostic Module Tank Leakage DM-TL Pump Too Low During Switching
+Bmw,P1449,Diagnostic Module Tank Leakage DM-TL Pump Too High
+Bmw,P1450,Diagnostic Module Tank Leakage DM-TL Switching Solenoid Open Circuit
+Bmw,P1451,Diagnostic Module Tank Leakage DM-TL Switching Solenoid Control Circuit Signal Low
+Bmw,P1452,Diagnostic Module Tank Leakage DM-TL Switching Solenoid Control Circuit Signal High
+Bmw,P1453,Secondary Air Injection Pump Relay Control Circuit Electrical
+Bmw,P1454,Secondary Air Injection Pump With Series Resistor Control Circuit Electrical
+Bmw,P1456,Heated Catalyst Heater Power Supply Open Circuit Bank 1
+Bmw,P1457,Heated Catalyst Heater Power Switch Temperature Sensor Electrical Bank 1
+Bmw,P1459,Heated Catalyst Heater Power Supply Open Circuit Bank 2
+Bmw,P1460,Heated Catalyst Heater Power Switch Temperature Sensor Electrical Bank 2
+Bmw,P1461,Heated Catalyst Gate Voltage Signal Low
+Bmw,P1462,Heated Catalyst Internal Control Module Checksum ROM Error
+Bmw,P1463,Heated Catalyst Battery Temperature Sensor 1 Electrical
+Bmw,P1464,Heated Catalyst Battery Temperature Sensor 2 Electrical
+Bmw,P1465,Heated Catalyst Battery Temperature Sensor 1 or 2 Plausibility
+Bmw,P1466,Heated Catalyst Power Switch Temperature Sensor Plausibility
+Bmw,P1467,Heated Catalyst Comparison Battery Voltages of Power Switches Plausibility
+Bmw,P1468,Heated Catalyst Battery Disconnecting Switch Plausibility
+Bmw,P1470,Leakage Diagnostic Pump Control Circuit Electrical
+Bmw,P1472,Diagnostic Module Tank Leakage DM-TL Switching Solenoid Control Circuit Electrical
+Bmw,P1473,Diagnostic Module Tank Leakage DM-TL Pump Current Plausibility
+Bmw,P1475,Leakage Diagnostic Pump Reed Switch Did Not Close
+Bmw,P1476,Leakage Diagnostic Pump Clamped Tube
+Bmw,P1477,Leakage Diagnostic Pump Reed Switch Did Not Open
+Bmw,P1500,Idle Speed Control Valve Stuck Open
+Bmw,P1501,Idle Speed Control Valve Stuck Closed
+Bmw,P1502,Idle Speed Control Valve Closing Solenoid Control Circuit Signal High Or Low
+Bmw,P1503,Idle Speed Control Valve Closing Solenoid Control Circuit Signal Low
+Bmw,P1504,Idle Speed Control Valve Closing Solenoid Control Open Circuit
+Bmw,P1505,Idle Speed Control Valve Closing Solenoid Control Circuit Electrical
+Bmw,P1506,Idle Speed Control Valve Open Solenoid Control Circuit Signal High
+Bmw,P1507,Idle Speed Control Valve Open Solenoid Control Circuit Signal Low
+Bmw,P1508,Idle Speed Control Valve Opening Solenoid Control Open Circuit
+Bmw,P1509,Idle Speed Control Valve Opening Solenoid Control Circuit Electrical
+Bmw,P1510,Idle Speed Control Valve Stuck
+Bmw,P1511,DISA Control Circuit Electrical
+Bmw,P1512,DISA Control Circuit Signal Low
+Bmw,P1513,DISA Control Circuit Signal High
+Bmw,P1519,A Camshaft Position Actuator Bank 1
+Bmw,P1520,B Camshaft Position Actuator Bank 1
+Bmw,P1522,A Camshaft Position Actuator Bank 2
+Bmw,P1523,A Camshaft Position Actuator Signal Low Bank 1
+Bmw,P1524,A Camshaft Position Actuator Signal High Bank 1
+Bmw,P1525,A Camshaft Position Actuator Control Open Circuit Bank 1
+Bmw,P1526,A Camshaft Position Actuator Control Open Circuit Bank 2
+Bmw,P1527,A Camshaft Position Actuator Control Circuit Signal Low Bank 1
+Bmw,P1528,A Camshaft Position Actuator Control Circuit Signal High Bank 1
+Bmw,P1529,B Camshaft Position Actuator Control Circuit Signal Low Bank 1
+Bmw,P1530,B Camshaft Position Actuator Control Circuit Signal High Bank 1
+Bmw,P1531,B Camshaft Position Actuator Control Open Circuit Bank 1
+Bmw,P1532,B Camshaft Position Actuator Control Open Circuit Bank 2
+Bmw,P1533,B Camshaft Position Actuator Control Circuit Signal Low Bank 2
+Bmw,P1534,B Camshaft Position Actuator Control Circuit Signal High Bank 2
+Bmw,P1540,Pedal Position Sensor
+Bmw,P1541,Pedal Position Sensor Double Error
+Bmw,P1542,Pedal Position Sensor Electrical
+Bmw,P1543,Pedal Position Sensor
+Bmw,P1544,Pedal Position Sensor
+Bmw,P1545,Pedal Position Sensor
+Bmw,P1546,Pedal Position Sensor
+Bmw,P1550,Idle Speed Control Valve Closing Solenoid Control Circuit Electrical
+Bmw,P1551,A Camshaft Position Actuator Control Open Circuit Bank 1
+Bmw,P1552,A Camshaft Position Actuator Control Open Circuit Bank 1
+Bmw,P1556,A Camshaft Position Actuator Control Open Circuit Bank 1
+Bmw,P1560,B Camshaft Position Actuator Control Open Circuit Bank 1
+Bmw,P1564,Control Module Selection
+Bmw,P1565,B Camshaft Position Actuator Control Open Circuit Bank 1
+Bmw,P1569,A Camshaft Position Actuator Control Open Circuit Bank 2
+Bmw,P1580,Throttle Valve Mechanically Stuck
+Bmw,P1581,B Camshaft Position Actuator Control Open Circuit Bank 2
+Bmw,P1589,Control Module Self Test Knock Control Test Pulse Bank 1
+Bmw,P1593,DISA Control Circuit Electrical
+Bmw,P1594,B Camshaft Position Actuator Control Open Circuit Bank 2
+Bmw,P1602,Control Module Self Test Control Module Defective
+Bmw,P1603,Control Module Self Test Torque Monitoring
+Bmw,P1604,Control Module Self Test Speed Monitoring
+Bmw,P1607,CAN Version
+Bmw,P1608,Serial Communicating Link Control Module
+Bmw,P1609,Serial Communicating Link EML
+Bmw,P1611,Serial Communicating Link Transmission Control Module
+Bmw,P1619,MAP Cooling Control Circuit Signal Low
+Bmw,P1620,MAP Cooling Control Circuit Signal High
+Bmw,P1622,MAP Cooling Control Circuit Electrical
+Bmw,P1623,Pedal Position Sensor Potentiometer Supply
+Bmw,P1624,Pedal Position Sensor Potentiometer Supply Channel 1 Electrical
+Bmw,P1625,Pedal Position Sensor Potentiometer Supply Channel 2 Electrical
+Bmw,P1632,Throttle Valve Adaptation Adaptation Condition Not Met
+Bmw,P1633,Throttle Valve Adaptation Limp Home Position
+Bmw,P1634,Throttle Valve Adaptation Spring Test Failed
+Bmw,P1635,Throttle Valve Adaptation Lower Mechanical Stop Not Adapted
+Bmw,P1636,Throttle Valve Control Circuit
+Bmw,P1637,Throttle Valve Position Control Control Deviation
+Bmw,P1638,Throttle Valve Position Control Throttle Stuck Temporarily
+Bmw,P1639,Throttle Valve Position Control Throttle Stuck Permanently
+Bmw,P1640,Internal Control Module ROM RAM Error
+Bmw,P1690,Malfunction Indicator Lamp MIL Electrical
+Bmw,P1734,Pressure Control Solenoid B Electrical
+Bmw,P1738,Pressure Control Solenoid C Electrical
+Bmw,P1743,Pressure Control Solenoid E Electrical
+Bmw,P1744,Pressure Control Solenoid A Electrical
+Bmw,P1746,Transmission Control Module Output Stage
+Bmw,P1747,CAN Bus Monitoring
+Bmw,P1748,Transmission Control Module Self Test
+Bmw,P1749,Secondary Pressure Solenoid Communication Error
+Bmw,P1750,Secondary Pressure Solenoid Circuit Range Performance
+Bmw,P1751,Secondary Pressure Solenoid Open Circuit
+Bmw,P1761,Shift Solenoid Malfunction
+Bmw,P1765,CAN Throttle Valve
+Bmw,P1770,CAN Torque Interface
+Bmw,P1780,CAN Torque Reduction
+Chrysler,P1031,HO2S Heater Current Monitor Control Circuit Sensors 1
+Chrysler,P1032,HO2S Heater Warm Up Control Circuit Sensors 1
+Chrysler,P1105,Secondary Vacuum Sensor Circuit; or Open Or Shorted Condition Detected In The Baro Read Solenoid Control Circuit
+Chrysler,P1106,MAP Sensor Circuit Intermittent High Voltage
+Chrysler,P1107,MAP Sensor Circuit Intermittent Low Voltage
+Chrysler,P1108,BARO To MAP Sensor Circuit Comparison Too High
+Chrysler,P1109,Secondary Port Throttle System
+Chrysler,P1111,Intake Air Temperature (IAT) Sensor Circuit Intermittent High Voltage
+Chrysler,P1112,Intake Air Temperature (IAT) Sensor Circuit Intermittent Low Voltage
+Chrysler,P1113,Intake Resonance Switchover Valve Circuit
+Chrysler,P1114,Engine Coolant Temperature (ECT) Sensor Circuit Intermittent Low Voltage
+Chrysler,P1115,Engine Coolant Temperature (ECT) Sensor Circuit Intermittent High Voltage
+Chrysler,P1116,ECT Signal Unstable Or Intermittent
+Chrysler,P1117,Engine Coolant Temp Signal Out-Of-Range Low
+Chrysler,P1118,Engine Coolant Temp Signal Out-Of Range High
+Chrysler,P1119,ECT Signal Out Of Rage With TFT Sensor
+Chrysler,P1120,Throttle Position (TP) Sensor 1 Circuit
+Chrysler,P1121,TP Sensor Circuit Intermittent High Voltage
+Chrysler,P1122,TP Sensor Circuit Intermittent Low Voltage
+Chrysler,P1125,Accelerator Pedal Position (APP) System
+Chrysler,P1130,HO2S Circuit Low Variance Bank 1 Sensor 1
+Chrysler,P1131,HO2S Circuit Low Variance Bank 1 Sensor 2
+Chrysler,P1132,H02S Circuit Low Variance Bank 2 Sensor 1
+Chrysler,P1133,HO2S Insufficient Switching
+Chrysler,P1134,HO2S Transition Time Ratio
+Chrysler,P1135,HO2S Lean Average Bank 1 Sensor 1
+Chrysler,P1136,HO2S Rich Average Bank 1 Sensor 1
+Chrysler,P1137,HO2S Bank 1 Sensor 2 Lean Or Low Voltage
+Chrysler,P1138,HO2S Bank 1 Sensor 2 Rich Or High Voltage
+Chrysler,P1139,HO2S Insufficient Switching Bank 1 Sensor 2
+Chrysler,P1140,HO2S Transition Time Ratio Bank 1 Sensor 2
+Chrysler,P1141,HO2S Bank 1 Sensor 2 Average Voltage Level
+Chrysler,P1143,HO2S Bank 1 Sensor 3 Lean Or Low Voltage
+Chrysler,P1144,HO2S Bank 1 Sensor 3 Rich Or High Voltage
+Chrysler,P1145,HO2S Cross Counts Bank 1 Sensor 3
+Chrysler,P1153,HO2S Insufficient Switching
+Chrysler,P1154,HO2S Transition Time Ratio
+Chrysler,P1155,HO2S Lean Average Bank 2 Sensor 1
+Chrysler,P1156,HO2S Rich Average Bank 2 Sensor 1
+Chrysler,P1157,HO2S Bank 2 Sensor 2 Lean System Or Low Voltage
+Chrysler,P1158,HO2S Bank 2 Sensor 2 Rich Or High Voltage
+Chrysler,P1159,HO2S Cross Counts Bank 2 Sensor 2
+Chrysler,P1161,HO2S Heater Power Stage Circuit Bank 2 Sensor 2
+Chrysler,P1163,HO2S Bank 2 Sensor 3 Lean System Or Low Voltage
+Chrysler,P1164,HO2S Bank 2 Sensor 3 Rich Or High Voltage
+Chrysler,P1165,HO2S Cross Counts Bank 2 Sensor 2
+Chrysler,P1170,Bank To Bank Fuel Trim Offset
+Chrysler,P1171,Fuel System Lean During Acceleration
+Chrysler,P1185,Engine Oil Temperature Circuit
+Chrysler,P1186,EOT Circuit Performance
+Chrysler,P1187,EOT Sensor Circuit Low Voltage
+Chrysler,P1188,EOT Sensor Circuit High Voltage
+Chrysler,P1189,Engine Oil Pressure Switch Circuit
+Chrysler,P1190,Engine Vacuum Leak
+Chrysler,P1191,Intake Air Duct Air Leak
+Chrysler,P1192,Inlet Air Temp. Circuit Low
+Chrysler,P1193,Inlet Air Temp. Circuit High
+Chrysler,P1194,Incorrect Or Irrational Performance Has Been Detected For The PWM
+Chrysler,P1195,O2 Sensor 1/1 (Bank 1 Sensor 1) Slow During Catalyst Monitor
+Chrysler,P1196,O2 Sensor 2/1 (Bank 2 Sensor 1) Slow During Catalyst Monitor
+Chrysler,P1197,O2 Sensor 1/2 (Bank 1 Sensor 2) Slow During Catalyst Monitor
+Chrysler,P1198,Radiator Temperature Sensor Voltage Too High
+Chrysler,P1199,Radiator Temperature Sensor Voltage Too Low
+Chrysler,P1200,Injector Control Circuit
+Chrysler,P1201,(Alternative Fuel) Gas Mass Sensor Circuit Range/Performance
+Chrysler,P1202,(Alternative Fuel) Gas Mass Sensor Circuit Low Frequency
+Chrysler,P1203,(Alternative Fuel) Gas Mass Sensor Circuit High Frequency
+Chrysler,P1211,Mass Air Flow Circuit Intermittent High
+Chrysler,P1212,Mass Air Flow Circuit Intermittent Low
+Chrysler,P1214,Injection Pump Timing Offset
+Chrysler,P1215,Ground Fault Detection Indicated
+Chrysler,P1216,Fuel Solenoid Response Time Too Short
+Chrysler,P1217,Fuel Solenoid Response Time Too Long
+Chrysler,P1218,Injection Pump Calibration Circuit
+Chrysler,P1219,Throttle Position Sensor Reference Voltage
+Chrysler,P1220,Throttle Position (TP) Sensor 2 Circuit
+Chrysler,P1221,Throttle Position (TP) Sensor 1-2 Correlation
+Chrysler,P1222,Injector Control Circuit Intermittent
+Chrysler,P1225,Injector Circuit Cylinder 2 Intermittent
+Chrysler,P1228,Injector Circuit Cylinder 3 Intermittent
+Chrysler,P1231,Injector Circuit Cylinder 4 Intermittent
+Chrysler,P1234,Injector Circuit Cylinder 5 Intermittent
+Chrysler,P1237,Injector Circuit Cylinder 6 Intermittent
+Chrysler,P1240,Injector Circuit Cylinder 7 Intermittent
+Chrysler,P1243,Injector Circuit Cylinder 8 Intermittent; or Open Or Shorted Condition Detected In The Turbocharger Surge Valve Solenoid Control
+Chrysler,P1245,Intake Plenum Switchover Valve
+Chrysler,P1250,Early Fuel Evaporation Heater Circuit
+Chrysler,P1257,Supercharger System Overboost
+Chrysler,P1258,Engine Coolant Overtemperature Protection Mode Active
+Chrysler,P1260,Last Test Failed SCC Or Theft Detected Vehicle Immobilized
+Chrysler,P1270,Accelerator Pedal Position Sensor A/D Converter Error
+Chrysler,P1271,APP Sensor 1-2 Performance
+Chrysler,P1272,Accelerator Pedal Position Sensor 2
+Chrysler,P1273,Accelerator Pedal Position Sensor 1
+Chrysler,P1274,Injectors Wired Incorrectly
+Chrysler,P1275,Accelerator Pedal Position (APP) Sensor 1 Circuit
+Chrysler,P1276,Accelerator Pedal Position (APP) Sensor 1 Performance
+Chrysler,P1277,Accelerator Pedal Position Sensor 1 Circuit Low Voltage
+Chrysler,P1278,Accelerator Pedal Position Sensor 1 Circuit High Voltage
+Chrysler,P1280,Accelerator Pedal Position (APP) Sensor 2 Circuit; or Open Or Shorted Condition Detected In The Fuel System Relay Control Circuit
+Chrysler,P1281,Accelerator Pedal Position (APP) Sensor 2 Performance; or Engine Operating Temp Below Acceptable Range
+Chrysler,P1282,Accelerator Pedal Position Sensor 2 Circuit Low Voltage; or Fuel Pump Relay Control Circuit Open Or Shorted
+Chrysler,P1283,Accelerator Pedal Position Sensor 2 Circuit High Voltage; or Idle Select Signal Invalid
+Chrysler,P1284,Fuel Injection Pump Battery Voltage Out Of Range
+Chrysler,P1285,Accelerator Pedal Position (APP) Sensor 3 Circuit; or Fuel Injection Pump Controller Always On
+Chrysler,P1286,Accelerator Pedal Position (APP) Sensor 3 Performance; or Accelerator Pedal Position Sensor Supply Voltage Too High
+Chrysler,P1287,Accelerator Pedal Position Sensor 3 Circuit Low Voltage; or Fuel Injection Pump Controller Supply Voltage Low
+Chrysler,P1288,Accelerator Pedal Position Sensor 3 Circuit High Voltage; or Intake Manifold Short Runner Solenoid Circuit Open Or Shorted
+Chrysler,P1289,Manifold Tune Valve Solenoid Circuit Open Or Shorted
+Chrysler,P1290,CNG Fuel Pressure Too High
+Chrysler,P1291,No Temp Rise Seen From Fuel Heaters
+Chrysler,P1292,CNG Pressure Sensor Voltage Too High
+Chrysler,P1293,CNG Pressure Sensor Voltage Too Low
+Chrysler,P1294,Target Idle Not Reached
+Chrysler,P1295,Loss Of 5 Volts To TP Sensor
+Chrysler,P1296,Loss Of 5 Volts To MAP Sensor
+Chrysler,P1297,No Change In MAP From Start To Run
+Chrysler,P1298,Lean Operation At Wide Open Throttle
+Chrysler,P1299,Vacuum Leak Found (IAC Fully Seated)
+Chrysler,P1300,Ignitor Circuit
+Chrysler,P1305,Ignition Coil 2 Primary Feedback Circuit
+Chrysler,P1310,Ignition Coil 3 Primary Feedback Circuit
+Chrysler,P1315,Ignition Coil 4 Primary Feedback Circuit
+Chrysler,P1320,IC Module 4X Ref Circuit Intermittent No Pulses
+Chrysler,P1321,Electronic Ignition System Fault Line
+Chrysler,P1322,EI System Or Ignition Control Missing
+Chrysler,P1323,24X Reference Circuit Low Frequency
+Chrysler,P1324,Crank RPM Too Low
+Chrysler,P1335,CKP Circuit
+Chrysler,P1336,Crankshaft Position (CKP) System Variation Not Learned
+Chrysler,P1345,CKP/CMP Correlation
+Chrysler,P1346,Intake Camshaft Position (CMP) Sensor System Performance
+Chrysler,P1350,Ignition Control System
+Chrysler,P1351,IC Circuit High Voltage
+Chrysler,P1352,IC Output High Pulse Detected When Grounded Cyl 2
+Chrysler,P1353,IC Output High Pulse Detected When Grounded Cyl 3
+Chrysler,P1354,IC Output High Pulse Detected When Grounded Cyl 4
+Chrysler,P1355,IC Output High Pulse Detected When Grounded Cyl 5
+Chrysler,P1356,IC Output High Pulse Detected When Grounded Cyl 6
+Chrysler,P1357,IC Output High Pulse Detected When Grounded Cyl 7
+Chrysler,P1358,IC Output High Pulse Detected When Grounded Cyl 8
+Chrysler,P1359,Ignition Control Circuit Group A
+Chrysler,P1360,Ignition Control Circuit Group B
+Chrysler,P1361,IC Circuit Low Voltage
+Chrysler,P1362,IC Cylinder 2 Not Toggling After Enable
+Chrysler,P1363,IC Cylinder 3 Not Toggling After Enable
+Chrysler,P1364,IC Cylinder 4 Not Toggling After Enable
+Chrysler,P1365,IC Cylinder 5 Not Toggling After Enable
+Chrysler,P1366,IC Cylinder 6 Not Toggling After Enable
+Chrysler,P1367,IC Cylinder 7 Not Toggling After Enable
+Chrysler,P1368,IC Cylinder 8 Not Toggling After Enable
+Chrysler,P1370,IC Module 4X Reference Circuit Too Many Pulses
+Chrysler,P1371,DI Low Resolution Circuit
+Chrysler,P1372,Crankshaft Position Sensor Circuit Performance
+Chrysler,P1374,3X Reference Circuit
+Chrysler,P1375,24X Reference Circuit High Voltage
+Chrysler,P1376,Ignition Ground Circuit
+Chrysler,P1377,IC Module CAM Pulse To 4X Reference Pulse Comparison
+Chrysler,P1380,Misfire Detected Rough Road Data Not Available
+Chrysler,P1381,Misfire Detected No Communication with Brake Control Module
+Chrysler,P1388,Auto Shutdown (ASD) Relay Control Circuit Open Or Shorted
+Chrysler,P1389,No Auto Shutdown (ASD) Relay Output Voltage At PCM
+Chrysler,P1390,"Wheel Speed Sensor 1, G-Sensor Circuit; or Timing Belt Skipped One Tooth Or More"
+Chrysler,P1391,"Wheel Speed Sensor 1, G-Sensor Circuit Performance; or Intermittent Loss of CMP Or CKP"
+Chrysler,P1392,"Wheel Speed Sensor 1, G-Sensor Circuit Low Voltage"
+Chrysler,P1393,"Wheel Speed Sensor 1, G-Sensor Circuit High Voltage"
+Chrysler,P1394,"Wheel Speed Sensor 1, G-Sensor Circuit Intermittent"
+Chrysler,P1395,"Wheel Speed Sensor 2, G-Sensor Circuit"
+Chrysler,P1396,"Wheel Speed Sensor 2, G-Sensor Circuit Performance"
+Chrysler,P1397,"Wheel Speed Sensor 2, G-Sensor Circuit Low Voltage"
+Chrysler,P1398,"Wheel Speed Sensor 2, G-Sensor Circuit High Voltage; or PCM Is Unable To Learn The Crankshaft Position Sensor's Signal"
+Chrysler,P1399,"Wheel Speed Sensor 2, G-Sensor Circuit Intermittent; or Wait To Start Lamp Circuit Open Or Shorted"
+Chrysler,P1403,Exhaust Gas Recirculation System Valve 1; or Loss Of 5 Volts To EGR Sensor
+Chrysler,P1404,Exhaust Gas Recirculation System Valve 2
+Chrysler,P1405,Exhaust Gas Recirculation System Valve 3
+Chrysler,P1406,EGR Valve Pintle Position Circuit
+Chrysler,P1407,EGR Air Intrusion In Exhaust Supply To EGR Valve
+Chrysler,P1408,Intake Manifold Pressure Sensor Circuit
+Chrysler,P1409,EGR Vacuum System Leak
+Chrysler,P1410,Fuel Tank Pressure System
+Chrysler,P1415,Secondary Air Injection (AIR) System
+Chrysler,P1416,AIR System Bank 1
+Chrysler,P1418,Secondary Air Injection System Relay A Control Circuit High
+Chrysler,P1420,Intake Air Low Pressure Switch Circuit Low Voltage
+Chrysler,P1421,Intake Air Low Pressure Switch Circuit High Voltage
+Chrysler,P1423,Intake Air High Pressure Switch Circuit High Voltage
+Chrysler,P1431,Fuel Level Sensor 2 Performance
+Chrysler,P1432,Fuel Level Sensor 2 Circuit Low Voltage
+Chrysler,P1433,Fuel Level Sensor 2 Circuit High Voltage
+Chrysler,P1441,Evaporative Emission (EVAP) System Flow During Non-Purge
+Chrysler,P1442,EVAP Vacuum Switch High Voltage During Ignition On
+Chrysler,P1450,Barometric Pressure Sensor Circuit
+Chrysler,P1451,Barometric Pressure Sensor Performance
+Chrysler,P1460,Cooling Fan Control System
+Chrysler,P1475,Auxiliary 5 Volt Output Too High
+Chrysler,P1476,Too Little Secondary Air
+Chrysler,P1477,Too Much Secondary Air
+Chrysler,P1478,Battery Temp Sensor Voltage Out Of Limit
+Chrysler,P1479,Transmission Fan Relay Circuit Open Or Shorted
+Chrysler,P1480,Cooling Fan 1 Control Circuit High; or PCV Solenoid Valve Open Or Shorted; or Open Or Shorted Condition Detected In The Positive Crankcase Ventilation (PCV)
+Chrysler,P1481,EATX RPM Pulse Generator Signal For Misfire Detection
+Chrysler,P1482,Catalyst Temperature Sensor Circuit Shorted Low
+Chrysler,P1483,Engine Coolilng System Performance; or Catalyst Temperature Sensor Circuit Shorted High
+Chrysler,P1484,Catalytic Converter Overheat Detected
+Chrysler,P1485,Air Injection Solenoid Circuit Open Or Shorted
+Chrysler,P1486,Evap Leak Monitor Pinched Hose
+Chrysler,P1487,Hi Speed Rad Fan CTRL Relay Circuit Open Or Shorted
+Chrysler,P1488,Auxiliary 5 Volt Supply Output Too Low
+Chrysler,P1489,High Speed Fan CTRL Relay Circuit Open Or Shorted
+Chrysler,P1490,Low Speed Fan CTRL Relay Circuit Open Or Shorted
+Chrysler,P1491,Radiator Fan Control Relay Circuit Open Or Shorted
+Chrysler,P1492,Battery Temperature Sensor Voltage Too High
+Chrysler,P1493,Battery Temperature Sensor Voltage Too Low
+Chrysler,P1494,Leak Detection Pump Switch Or Mechanical Fault
+Chrysler,P1495,Leak Detection Pump Solenoid Circuit Open Or Shorted
+Chrysler,P1496,5 Volt Supply Output Too Low
+Chrysler,P1498,High Speed Rad Fan Ground CTRL Rly Circuit
+Chrysler,P1499,Open Or Shorted Condition Detected In The Hydraulic Cooling Fan Solenoid Control
+Chrysler,P1500,Starter Signal Circuit
+Chrysler,P1501,Vehicle Speed Sensor Circuit Intermittent
+Chrysler,P1502,Theft Deterrent System No Password Received
+Chrysler,P1503,Theft Deterrent System Password Incorrect
+Chrysler,P1504,Vehicle Speed Output Circuit
+Chrysler,P1508,IAC System Low RPM
+Chrysler,P1509,IAC System High RPM
+Chrysler,P1510,Back UP Power Supply
+Chrysler,P1511,Throttle Control System Backup System Performance
+Chrysler,P1514,Throttle Body Performance
+Chrysler,P1515,Control Module Throttle Actuator Position Performance
+Chrysler,P1516,Throttle Actuator Control (TAC) Module Throttle Actuator Position Performance
+Chrysler,P1517,Throttle Actuator Control (TAC) Module Performance
+Chrysler,P1518,Throttle Actuator Control (TAC) Module Serial Data Circuit
+Chrysler,P1519,Electronic Throttle Module Low Volts Communication Disable
+Chrysler,P1520,Gear Indicator System
+Chrysler,P1521,Transmission Engaged At High Throttle Angle
+Chrysler,P1522,Park Neutral To Drive Reverse At High RPM
+Chrysler,P1523,Electronic Throttle Control Throttle Return
+Chrysler,P1524,TP Sensor Learned CI Throttle Angle Out Of Range
+Chrysler,P1525,Throttle Body Service Required
+Chrysler,P1526,TP Sensor Learn Not Complete
+Chrysler,P1527,Transmission Range Pressure Switch Comparison
+Chrysler,P1528,Governor
+Chrysler,P1529,Heated Windshield Request Problem
+Chrysler,P1530,Ignition Timing Adjustment Switch Circuit
+Chrysler,P1531,A/C Low Side Temperature Sensor Fault
+Chrysler,P1532,A/C Evaporator Temperature Sensor Circuit Low Voltage
+Chrysler,P1533,A/C Evaporator Temperature Sensor Circuit High Voltage
+Chrysler,P1534,A/C High Side Temperature Sensor Low Voltage
+Chrysler,P1535,A/C High Side Temperature Sensor Circuit
+Chrysler,P1536,A/C System ECT Overtemperature
+Chrysler,P1537,A/C Request Circuit Low Voltage
+Chrysler,P1538,A/C Request Circuit High Voltage
+Chrysler,P1539,Air Conditioning (A/C) Clutch Feedback Circuit High Voltage
+Chrysler,P1540,A/C System High Pressure
+Chrysler,P1541,A/C High Side Over Temperature
+Chrysler,P1542,A/C System High Pressure High Temperature
+Chrysler,P1543,A/C System Performance
+Chrysler,P1544,A/C Refrigerant Condition Very Low
+Chrysler,P1545,A/C Clutch Relay Control Circuit
+Chrysler,P1546,Air Conditioning (A/C) Clutch Feedback Circuit Low Voltage
+Chrysler,P1547,A/C System Performance Degraded
+Chrysler,P1548,A/C Recirculation Circuit
+Chrysler,P1554,Cruise Engaged Circuit High Voltage
+Chrysler,P1555,Electronic Variable Orifice Output
+Chrysler,P1558,Cruise Control Servo Indicates Low
+Chrysler,P1559,Cruise Control Power Management Mode
+Chrysler,P1560,Cruise Control System Transaxle Not In Drive
+Chrysler,P1561,Cruise Vent Solenoid
+Chrysler,P1562,Cruise Vacuum Solenoid
+Chrysler,P1563,Cruise Vehicle Speed Set Speed Difference Too High
+Chrysler,P1564,Cruise Control System Vehicle Accel Too High
+Chrysler,P1565,Cruise Servo Position Sensor
+Chrysler,P1566,Cruise Control System Engine RPM Too High
+Chrysler,P1567,Cruise Control System Active Braking Control Active
+Chrysler,P1568,Cruise Servo Stroke Greater Than Commanded In Cruise
+Chrysler,P1569,Cruise Servo Stroke High While Not In Cruise
+Chrysler,P1570,Cruise Control System Traction Control Active
+Chrysler,P1571,TCS PWM Circuit No Frequency
+Chrysler,P1572,ASR Active Circuit Low Too Long
+Chrysler,P1573,PCM EBTCM Serial Data Circuit
+Chrysler,P1574,Stoplamp Switch Circuit
+Chrysler,P1575,Extended Travel Brake Switch Circuit
+Chrysler,P1576,BBV Sensor Circuit High Voltage
+Chrysler,P1577,BBV Sensor Circuit Low Voltage
+Chrysler,P1578,BBV Sensor Circuit Low Vacuum
+Chrysler,P1579,P/N To D/R At High Throttle Angle
+Chrysler,P1580,Cruise Move Circuit Low Voltage
+Chrysler,P1581,Cruise Move Circuit High Voltage
+Chrysler,P1582,Cruise Direction Circuit Low Voltage
+Chrysler,P1583,Cruise Direction Circuit High Volume
+Chrysler,P1584,Cruise Control Disabled
+Chrysler,P1585,Cruise Inhibit Control Circuit
+Chrysler,P1586,Cruise Control Brake Switch 2 Circuit
+Chrysler,P1587,Cruise Control Clutch Control Circuit Low
+Chrysler,P1588,Cruise Control Clutch Control Circuit High
+Chrysler,P1594,Charging System Voltage Too High
+Chrysler,P1595,Speed Control Solenoid Circuit Open Or Shorted
+Chrysler,P1596,Speed Control Switch Always High
+Chrysler,P1597,Speed Control Switch Always Low
+Chrysler,P1598,A/C Pressure Sensor Voltage Too High
+Chrysler,P1599,Engine Stall Or Near Stall Detected; or A/C Pressure Sensor Voltage Too Low
+Chrysler,P1602,PCM Not Programmed
+Chrysler,P1680,Clutch Released Switch Circuit Open Or Shorted
+Chrysler,P1681,No Instrument Panel Cluster CCD J1850 Messages Received
+Chrysler,P1682,Charging System Voltage Too Low
+Chrysler,P1683,Speed Control Power Relay Or Speed Control 12 Volt Driver Circuit Open Or Shorted
+Chrysler,P1684,Battery Disconnected Within Last 50 Starts
+Chrysler,P1685,Skim Invalid Key
+Chrysler,P1686,No SKIM Bus Message Received
+Chrysler,P1687,No Cluster Bus Message
+Chrysler,P1688,Internal Fuel Injection Pump Controller Failure
+Chrysler,P1689,No Communication Between ECM & Injection Pump Module
+Chrysler,P1690,Fuel Injection Pump CKP Sensor Does Not Agree With ECM CKP Sensor
+Chrysler,P1691,Fuel Injection Pump Controller Calibration Failure
+Chrysler,P1693,DTC Detected In ECM Or PCM
+Chrysler,P1694,No CCD Messages Received From ECM
+Chrysler,P1695,No CCD J1850 Message From BCM
+Chrysler,P1696,PCM Failure EEPROM Write Denied
+Chrysler,P1697,PCM Failure SRI Mile Not Stored
+Chrysler,P1698,No CCD Messages Received From PCM
+Chrysler,P1699,No CCD J1850 Messages Received From The Climate Control Module (CCM)
+Chrysler,P1719,Skip Shift Solenoid Circuit Open Or Shorted
+Chrysler,P1740,TCC Or OD Solenoid Performance
+Chrysler,P1756,Governor Pressure Not Equal To Target At 15-20 PSI
+Chrysler,P1757,Governor Pressure Above 3 PSI When Request Is 0 PSI
+Chrysler,P1762,Governor Pressure Sensor Offset Improper Voltage
+Chrysler,P1763,Governor Pressure Sensor Voltage Too High
+Chrysler,P1764,Governor Pressure Sensor Voltage Too Low
+Chrysler,P1765,Trans 12 Volt Supply Relay Control Circuit Open Or Shorted
+Chrysler,P1830,Open Or Shorted Condition Detected In The Clutch Pedal Switch Over-Ride Relay Control
+Chrysler,P1899,Park Neutral Position Switch Stuck In Park Or In Gear
+Ford,P1000,OBD System Readiness Test Not Complete
+Ford,P1001,KOER Test Cannot Be Completed
+Ford,P1039,Vehicle Speed Signal Missing or Improper
+Ford,P1051,Brake Switch Signal Missing or Improper
+Ford,P1100,Mass Air Flow Sensor Intermittent
+Ford,P1101,Mass Air Flow Sensor Out of Self-Test Range
+Ford,P1105,Dual Alternator Upper Fault
+Ford,P1106,Dual Alternator Lower Fault Manifold Absolute Pressure (MAP) Sensor Circuit Intermittent High Voltage
+Ford,P1107,Dual Alternator Lower Circuit Malfunction Manifold Absolute Pressure (MAP) Sensor Circuit Intermittent Low Voltage
+Ford,P1108,Dual Alternator Battery Lamp Circuit Malfunction
+Ford,P1109,IAT - B Sensor Intermittent
+Ford,P1111,System Pass
+Ford,P1112,Intake Air Temperature Sensor Intermittent
+Ford,P1114,Engine Coolant Temperature (ECT) Sensor Circuit Intermittent Low Voltage IAT - B Circuit Low Input
+Ford,P1115,Engine Coolant Temperature (ECT) Sensor Circuit Intermittent High Voltage IAT - B Circuit High Input
+Ford,P1116,Engine Coolant Temperature Sensor is Out of Self-Test Range
+Ford,P1117,Engine Coolant Temperature Sensor Intermittent
+Ford,P1118,Manifold Absolute Temperature Circuit Low Input
+Ford,P1119,Manifold Absolute Temperature Circuit High Input
+Ford,P1120,Throttle Position Sensor Out of Range
+Ford,P1121,Throttle Position Sensor Inconsistent with Mass Air Flow Sensor
+Ford,P1122,Throttle Position (TP) Sensor Circuit Intermittent Low Voltage
+Ford,P1123,Throttle Position Sensor In Range But Higher Than Expected
+Ford,P1124,Throttle Position Sensor Out of Self-Test Range
+Ford,P1125,Throttle Position Sensor Intermittent
+Ford,P1127,Exhaust Not Warm Enough Downstream O2 Sensor Not Tested
+Ford,P1128,Upstream Heated Oxygen Sensor Signals Reversed
+Ford,P1129,Downstream Heated Oxygen Sensor Signals Reversed
+Ford,P1130,Lack of Upstream Heated Oxygen Sensor Switch Adaptive Fuel Limit Bank 1
+Ford,P1131,Lack of Upstream Heated Oxygen Sensor Switch Sensor Indicates Lean Bank 1
+Ford,P1132,Lack of Upstream Heated Oxygen Sensor Switch Sensor Indicates Rich Bank 1
+Ford,P1133,Bank 1 Fuel Control Shifted Lean
+Ford,P1134,Bank 1 Fuel Control Shifted Rich
+Ford,P1135,Pedal Position Sensor A Circuit Intermittent
+Ford,P1137,Lack of Downstream Heated Oxygen Sensor Switch Sensor Indicates Lean Bank 1
+Ford,P1138,Lack of Downstream Heated Oxygen Sensor Switch Sensor Indicates Rich Bank 1
+Ford,P1139,Water In Fuel Indicator Circuit Malfunction
+Ford,P1140,Water In Fuel Condition
+Ford,P1141,Fuel Restriction Indicator Circuit Malfunction
+Ford,P1142,Fuel Restriction Condition
+Ford,P1150,Lack of Upstream Heated Oxygen Sensor Switch Adaptive Fuel Limit Bank 2
+Ford,P1151,Lack of Upstream Heated Oxygen Sensor Switch Sensor Indicates Lean Bank 2
+Ford,P1152,Lack of Upstream Heated Oxygen Sensor Switch Sensor Indicates Rich Bank 2
+Ford,P1153,Bank 2 Fuel Control Shifted Lean
+Ford,P1154,Bank 2 Fuel Control Shifted Rich
+Ford,P1155,Alternative Fuel Controller
+Ford,P1157,Lack of Downstream Heated Oxygen Sensor Switch Sensor Indicates Lean Bank 2
+Ford,P1158,Lack of Downstream Heated Oxygen Sensor Switch Sensor Indicates Rich Bank 2
+Ford,P1168,Fuel Rail Sensor In-Range Low Failure
+Ford,P1169,Fuel Rail Sensor In-Range High Failure
+Ford,P1170,ESO Engine Shut Off Solenoid Fault
+Ford,P1171,Rotor Sensor Fault
+Ford,P1172,Rotor Control Fault
+Ford,P1173,Rotor Calibration Fault
+Ford,P1174,Cam Sensor Fault
+Ford,P1175,Cam Control Fault
+Ford,P1176,Cam Calibration Fault
+Ford,P1177,Synchronization Fault
+Ford,P1180,Fuel Delivery System Malfunction Low
+Ford,P1181,Fuel Delivery System Malfunction High
+Ford,P1183,Engine Oil Temperature Circuit Malfunction
+Ford,P1184,Engine Oil Temperature Out Of Self Test Range
+Ford,P1185,FTS High Fuel Pump Temperature Sensor High
+Ford,P1186,FTS Low Fuel Pump Temperature Sensor Low
+Ford,P1187,Variant Selection
+Ford,P1188,Calibration Memory Fault
+Ford,P1189,Pump Speed Signal Fault
+Ford,P1190,Calibration Resistor Out Of Range
+Ford,P1191,Key Line Voltage
+Ford,P1192,Voltage External
+Ford,P1193,EGR Drive Overcurrent
+Ford,P1194,ECU A/D Converter
+Ford,P1195,SCP HBCC Failed To Initialize
+Ford,P1196,Key Off Voltage High
+Ford,P1197,Key Off Voltage Low
+Ford,P1198,Pump Rotor Control Underfueling
+Ford,P1209,Injector Control Pressure System Fault
+Ford,P1210,Injector Control Pressure Above Expected Level
+Ford,P1211,Injector Control Pressure Sensor Above Below Desired
+Ford,P1212,Injector Control Pressure Not Detected During Crank
+Ford,P1213,Start Injector Circuit Malfunction
+Ford,P1214,Pedal Position Sensor B Circuit Intermittent
+Ford,P1215,Pedal Position Sensor C Circuit Low Input
+Ford,P1216,Pedal Position Sensor C Circuit High Input
+Ford,P1217,Pedal Position Sensor C Circuit Intermittent
+Ford,P1218,CID High
+Ford,P1219,CID Low
+Ford,P1220,Series Throttle Control Fault
+Ford,P1221,Traction Control System Malfunction
+Ford,P1222,Traction Control Output Circuit Malfunction
+Ford,P1223,Pedal Demand Sensor B Circuit High Input
+Ford,P1224,Throttle Position Sensor B Out of Self-Test Range
+Ford,P1227,Wastegate Failed Closed Over Pressure
+Ford,P1228,Wastegate Failed Open Under Pressure
+Ford,P1229,Intercooler Pump Driver Fault
+Ford,P1230,Open Power to Fuel Pump Circuit
+Ford,P1231,High Speed Fuel Pump Relay Activated
+Ford,P1232,Low Speed Fuel Pump Primary Circuit Failure
+Ford,P1233,Fuel Pump Driver Module Off-Line
+Ford,P1234,Fuel Pump Driver Module Off-Line
+Ford,P1235,Fuel Pump Control Out of Range
+Ford,P1236,Fuel Pump Control Out of Range
+Ford,P1237,Fuel Pump Secondary Circuit Fault
+Ford,P1238,Fuel Pump Secondary Circuit Fault
+Ford,P1239,Speed Fuel Pump Positive Feed Fault
+Ford,P1243,Second Fuel Pump Faulty or Ground Fault
+Ford,P1244,Alternator Load Input Failed High
+Ford,P1245,Alternator Load Input Failed Low
+Ford,P1246,Alternator Load Input Failed
+Ford,P1247,Turbo Boost Pressure Low
+Ford,P1248,Turbo Boost Pressure Not Detected
+Ford,P1249,Wastegate Control Valve Performance
+Ford,P1250,Lack of Power to FPRC Solenoid
+Ford,P1252,Pedal Correlation PDS1 and LPDS High
+Ford,P1253,Pedal Correlation PDS1 and LPDS Low
+Ford,P1254,Pedal Correlation PDS2 and LPDS High
+Ford,P1255,Pedal Correlation PDS2 and LPDS Low
+Ford,P1256,Pedal Correlation PDS1 and HPDS
+Ford,P1257,Pedal Correlation PDS2 and HPDS
+Ford,P1258,Pedal Correlation PDS1 and PDS2
+Ford,P1260,Theft Detected Engine Disabled
+Ford,P1261,Cylinder #1 High To Low Side Short
+Ford,P1262,Cylinder #2 High To Low Side Short
+Ford,P1263,Cylinder #3 High To Low Side Short
+Ford,P1264,Cylinder #4 High To Low Side Short
+Ford,P1265,Cylinder #5 High To Low Side Short
+Ford,P1266,Cylinder #6 High To Low Side Short
+Ford,P1267,Cylinder #7 High To Low Side Short
+Ford,P1268,Cylinder #8 High To Low Side Short
+Ford,P1270,Engine RPM or Vehicle Speed Limiter Reached
+Ford,P1271,Cylinder #1 High To Low Side Open
+Ford,P1272,Cylinder #2 High To Low Side Open
+Ford,P1273,Cylinder #3 High To Low Side Open
+Ford,P1274,Cylinder #4 High To Low Side Open
+Ford,P1275,Cylinder #5 High To Low Side Open
+Ford,P1276,Cylinder #6 High To Low Side Open
+Ford,P1277,Cylinder #7 High To Low Side Open
+Ford,P1278,Cylinder #8 High To Low Side Open
+Ford,P1280,Injection Control Pressure Out Of Range Low
+Ford,P1281,Injection Control Pressure Out Of Range High
+Ford,P1282,Excessive Injection Control Pressure
+Ford,P1283,IPR Circuit Failure
+Ford,P1284,Aborted KOER ICP Failure
+Ford,P1285,Cylinder Head Over Temp Sensed
+Ford,P1286,Fuel Pulse In Range But Lower Than Expected
+Ford,P1287,Fuel Pulse In Range But Higher Than Expected
+Ford,P1288,Cylinder Head Temperature Sensor Out of Self-Test Range
+Ford,P1289,Cylinder Head Temperature Sensor Signal Greater Than Self-Test Range
+Ford,P1290,Cylinder Head Temperature Sensor Signal Less Than Self-Test Range
+Ford,P1291,Injector High Side Short To GND Or VBATT Bank 1
+Ford,P1292,Injector High Side Short To GND Or VBATT Bank 2
+Ford,P1293,Injector High Side Open Bank 1
+Ford,P1294,Injector High Side Open Bank 2 Target Idle Not Reached
+Ford,P1295,Multi-faults Bank 1 With Low Side Shorts
+Ford,P1296,Multi-faults Bank 2 With Low Side Shorts
+Ford,P1297,Injector High Sides Shorted Together
+Ford,P1298,IDM Failure
+Ford,P1299,Cylinder Head Temperature Sensor Detected Engine Overheating Condition
+Ford,P1300,Boost Calibration Fault
+Ford,P1301,Boost Calibration High
+Ford,P1302,Boost Calibration Low
+Ford,P1303,EGR Calibration Fault
+Ford,P1304,EGR Calibration High
+Ford,P1305,EGR Calibration Low
+Ford,P1306,Kickdown Relay Pull In Circuit Fault
+Ford,P1307,Kickdown Relay Hold Circuit Fault
+Ford,P1308,A/C Clutch Circuit Fault
+Ford,P1309,Misfire Detection Monitor Not Enabled
+Ford,P1316,Injector Circuit IDM Codes Detected
+Ford,P1317,Injector Circuit IDM Codes Not Updated
+Ford,P1340,Camshaft Position Sensor B Circuit Malfunction
+Ford,P1351,Ignition Diagnostic Monitor Circuit Input Fault
+Ford,P1352,Ignition Coil A Primary Circuit Fault
+Ford,P1353,Ignition Coil B Primary Circuit Fault
+Ford,P1354,Ignition Coil C Primary Circuit Fault
+Ford,P1355,Ignition Coil D Primary Circuit Fault
+Ford,P1356,Loss of Ignition Diagnostic Module Input to PCM
+Ford,P1357,Ignition Diagnostic Monitor Pulsewidth Not Defined
+Ford,P1358,Ignition Diagnostic Monitor Signal Out of Self-Test Range
+Ford,P1359,Spark Output Circuit Fault
+Ford,P1360,Ignition Coil A Secondary Circuit Malfunction
+Ford,P1361,Ignition Control (IC) Circuit Low Voltage
+Ford,P1362,Ignition Coil C Secondary Circuit Malfunction
+Ford,P1363,Ignition Coil D Secondary Circuit Malfunction
+Ford,P1364,Ignition Coil Primary Circuit Fault
+Ford,P1365,Ignition Coil Secondary Circuit Failure
+Ford,P1369,Engine Temperature Light Monitor Failure
+Ford,P1380,VCT Solenoid Valve Circuit Short or Open
+Ford,P1381,Cam Timing Advance is Excessive
+Ford,P1383,Cam Timing Advance is Excessive
+Ford,P1385,Variable Cam Timing Solenoid B Malfunction
+Ford,P1386,Variable Cam Timing Overadvanced Bank 2
+Ford,P1388,Variable Cam Timing Overretarded Bank 2
+Ford,P1389,Glow Plug Circuit High Side Low Input
+Ford,P1390,Octane Adjust Out of Self-Test Range
+Ford,P1391,Glow Plug Circuit Low Input Bank 1
+Ford,P1392,Glow Plug Circuit High Input Bank 1
+Ford,P1393,Glow Plug Circuit Low Input Bank 2
+Ford,P1394,Glow Plug Circuit High Input Bank 2
+Ford,P1395,Glow Plug Monitor Fault Bank 1
+Ford,P1396,Glow Plug Monitor Fault Bank 2
+Ford,P1397,System Voltage Out Of Self Test Range
+Ford,P1399,Glow Plug Circuit High Side High Input
+Ford,P1400,Differential Pressure Feedback Electronic Sensor Circuit Low Voltage
+Ford,P1401,Differential Pressure Feedback Electronic Sensor Circuit High Voltage
+Ford,P1402,EGR Metering Orifice Restricted
+Ford,P1403,Differential Pressure Feedback Electronic Sensor Hoses Reversed
+Ford,P1404,IAT - B Circuit Malfunction Exhaust Gas Recirculation Closed Position Performance
+Ford,P1405,Differential Pressure Feedback Electronic Sensor Circuit Upstream Hose
+Ford,P1406,Differential Pressure Feedback Electronic Sensor Circuit Downstream Hose
+Ford,P1407,EGR No Flow Detected
+Ford,P1408,EGR Flow Out of Self-Test Range
+Ford,P1409,EGR Vacuum Regulator Circuit Malfunction; or Electronic Vacuum Regulator Control Circuit Fault
+Ford,P1410,EGR Barometric Pressure Sensor VREF Voltage
+Ford,P1411,Secondary Air is Not Being Diverted
+Ford,P1413,Secondary Air Injection System Monitor Circuit Low Voltage
+Ford,P1414,Secondary Air Injection System Monitor Circuit High Voltage
+Ford,P1431,Misfire Monitor Disabled Unable to Learn Trigger Wheel Profile
+Ford,P1442,Secondary Air Injection System Monitor Circuit High Voltage
+Ford,P1443,Evaporative Emission Control System Vacuum System Purge Control Solenoid or Purge Control Valve Fault
+Ford,P1444,Purge Flow Sensor Circuit Input Low
+Ford,P1445,Purge Flow Sensor Circuit Input High
+Ford,P1450,Inability of Evaporative Emission Control System to Bleed Fuel Tank
+Ford,P1451,EVAP Control System Canister Vent Solenoid Circuit Malfunction
+Ford,P1452,Inability of Evaporative Emission Control System to Bleed Fuel Tank
+Ford,P1455,Substantial Leak or Blockage in Evaporative Emission Control System
+Ford,P1457,Unable To Pull Vacuum In Tank
+Ford,P1460,Wide Open Throttle Air Conditioning Cutoff Circuit Malfunction
+Ford,P1461,Air Conditioning Pressure Sensor Circuit Low Input
+Ford,P1462,Air Conditioning Pressure Sensor Circuit High Input
+Ford,P1463,Air Conditioning Pressure Sensor Insufficient Pressure Change
+Ford,P1464,ACCS to PCM High During Self-Test
+Ford,P1465,A/C Relay Circuit Malfunction
+Ford,P1466,A/C Refrigerant Temperature Sensor Circuit Malfunction
+Ford,P1469,Low Air Conditioning Cycling Period
+Ford,P1473,Fan Secondary High with Fans Off
+Ford,P1474,Low Fan Control Primary Circuit
+Ford,P1479,High Fan Control Primary Circuit
+Ford,P1480,Fan Secondary Low with Low Fans On
+Ford,P1481,Fan Secondary Low with High Fans On
+Ford,P1482,SCP
+Ford,P1483,Power to Cooling Fan Exceeded Normal Draw
+Ford,P1484,Variable Load Control Module Pin 1 Open
+Ford,P1485,EGRV Circuit Malfunction
+Ford,P1500,Vehicle Speed Sensor Intermittent
+Ford,P1501,Programmable Speedometer & Odometer Module Vehicle Speed Sensor Intermittent Circuit Failure
+Ford,P1502,Invalid or Missing Vehicle Speed Message or Brake Data
+Ford,P1504,Intake Air Control Circuit Malfunction
+Ford,P1505,Idle Air Control System at Adaptive Clip
+Ford,P1506,Idle Air Control Over Speed Error
+Ford,P1507,Idle Air Control Under Speed Error
+Ford,P1512,Intake Manifold Runner Control Stuck Closed
+Ford,P1513,Intake Manifold Runner Control Stuck Closed
+Ford,P1516,Intake Manifold Runner Control Input Error
+Ford,P1517,Intake Manifold Runner Control Input Error
+Ford,P1518,Intake Manifold Runner Control Fault Stuck Open
+Ford,P1519,Intake Manifold Runner Control Fault Stuck Closed
+Ford,P1520,Intake Manifold Runner Control Circuit Fault
+Ford,P1530,Open or Short to A/C Compressor Clutch Circuit
+Ford,P1531,Invalid Test Accelerator Pedal Movement
+Ford,P1532,IMCC Circuit Malfunction Bank B
+Ford,P1533,AAI Circuit Malfunction
+Ford,P1534,Inertia Switch Activated
+Ford,P1536,Parking Brake Switch Circuit Failure
+Ford,P1537,Intake Manifold Runner Control Stuck Open
+Ford,P1538,Intake Manifold Runner Control Stuck Open
+Ford,P1539,Power to A/C Compressor Clutch Circuit Exceeded Normal Current Draw
+Ford,P1549,Intake Manifold Temperature Valve Vacuum Actuator Connection
+Ford,P1550,Power Steering Pressure Sensor Out of Self-Test Range
+Ford,P1565,Speed Control Command Switch Out of Range High
+Ford,P1566,Speed Control Command Switch Out of Range Low
+Ford,P1567,Speed Control Output Circuit Continuity
+Ford,P1568,Speed Control Unable to Hold Speed
+Ford,P1572,Brake Pedal Switch Circuit Malfunction
+Ford,P1573,Throttle Position Not Available
+Ford,P1574,Throttle Position Sensor Disagreement Between Sensors
+Ford,P1575,Pedal Position Out of Self Test Range
+Ford,P1576,Pedal Position Not Available
+Ford,P1577,Pedal Position Sensor Disagreement Between Sensors
+Ford,P1578,ETC Power Less Than Demand
+Ford,P1579,ETC In Power Limiting Mode
+Ford,P1580,Electronic Throttle Monitor PCM Override
+Ford,P1581,Electronic Throttle Monitor Malfunction
+Ford,P1582,Electronic Throttle Monitor Data Available
+Ford,P1583,Electronic Throttle Monitor Cruise Disable
+Ford,P1584,Throttle Control Detected ETB Malfunction
+Ford,P1585,Throttle Control Unit Malfunction
+Ford,P1586,Throttle Control Unit Throttle Position Malfunction
+Ford,P1587,Throttle Control Unit Modulated Command Malfunction
+Ford,P1588,Throttle Control Unit Detected Loss of Return Spring
+Ford,P1589,Throttle Control Unit Unable To Control Desired Throttle Angle
+Ford,P1600,Loss of KAM Power Open Circuit
+Ford,P1605,PCM Keep Alive Memory Test Error
+Ford,P1625,Voltage to Vehicle Load Control Module Fan Circuit Not Detected
+Ford,P1626,Voltage to Vehicle Load Control Module Circuit Not Detected
+Ford,P1634,Data Output Link Circuit Failure
+Ford,P1635,Tire Axle Ratio Out of Acceptable Range
+Ford,P1636,Inductive Signature Chip Communication Error
+Ford,P1639,Vehicle ID Block Corrupted or Not Programmed
+Ford,P1640,Powertrain DTCs Available in Another Module
+Ford,P1641,Fuel Pump Primary Circuit Failure
+Ford,P1642,Fuel Pump Monitor Circuit High Input
+Ford,P1643,Fuel Pump Monitor Circuit Low Input
+Ford,P1644,Fuel Pump Speed Control Circuit Malfunction
+Ford,P1650,Power Steering Pressure Switch Out of Self-Test Range
+Ford,P1651,Power Steering Pressure Switch Input Fault
+Ford,P1656,CAN Link PCM PCM Circuit Network
+Ford,P1657,CAN Link Chip Malfunction
+Ford,P1660,Output Circuit Check Signal High
+Ford,P1661,Output Circuit Check Signal Low
+Ford,P1662,IDM_EN Circuit Failure
+Ford,P1663,Fuel Demand Command Signal Circuit Malfunction
+Ford,P1667,CI Circuit Malfunction
+Ford,P1668,PCM IDM Communications Error
+Ford,P1670,Electronic Feedback Signal Not Detected
+Ford,P1690,Wastegate Solenoid Circuit Malfunction
+Ford,P1700,Transmission system problems
+Ford,P1701,Reverse Engagement Error
+Ford,P1702,Transmission system problems
+Ford,P1703,Brake On Off Switch Out of Self-Test Range
+Ford,P1704,Transmission system problems
+Ford,P1705,Manual Lever Position Sensor Out of Self-Test Range
+Ford,P1706,High Vehicle Speed Observed in Park
+Ford,P1707,Transfer Case Neutral Indicator Hard Fault Present
+Ford,P1709,Park or Neutral Position Switch Out of Self-Test Range
+Ford,P1710,Transmission system problems
+Ford,P1711,Transmission Fluid Temperature Sensor Out of Self-Test Range
+Ford,P1712,Trans Torque Reduction Request Signal Malfunction
+Ford,P1713,TFT Sensor In Range Failure Low Value
+Ford,P1714,SSA Inductive Signature Malfunction
+Ford,P1715,SSB Inductive Signature Malfunction
+Ford,P1716,SSC Inductive Signature Malfunction
+Ford,P1717,SSD Inductive Signature Malfunction
+Ford,P1718,TFT Sensor In Range Failure High
+Ford,P1720,Vehicle Speed Meter Circuit Malfunction
+Ford,P1721,Gear 1 Incorrect Ratio
+Ford,P1722,Gear 2 Incorrect Ratio
+Ford,P1723,Gear 3 Incorrect Ratio
+Ford,P1724,Gear 4 Incorrect Ratio
+Ford,P1725,Insufficient Engine Speed Increase During Self Test
+Ford,P1726,Insufficient Engine Speed Decrease During Self Test
+Ford,P1727,Coast Clutch Solenoid Inductive Signature Malfunction
+Ford,P1728,Transmission Slip Error
+Ford,P1729,4x4 Low Switch Error
+Ford,P1731,1-2 Shift Malfunction
+Ford,P1732,2-3 Shift Malfunction
+Ford,P1733,3-4 Shift Malfunction
+Ford,P1740,Transmission system problems
+Ford,P1741,Torque Converter Clutch Control Error
+Ford,P1742,Torque Converter Clutch Solenoid Faulty
+Ford,P1743,Torque Converter Clutch Solenoid Faulty
+Ford,P1744,Torque Converter Clutch System Stuck in Off Position
+Ford,P1745,Transmission system problems
+Ford,P1746,Electronic Pressure Control Solenoid A Open Circuit
+Ford,P1747,Electronic Pressure Control Solenoid A Short Circuit
+Ford,P1748,EPC Malfunction
+Ford,P1749,Electronic Pressure Control Solenoid Failed Low
+Ford,P1751,Shift Solenoid A Performance
+Ford,P1754,Coast Clutch Solenoid Circuit Malfunction
+Ford,P1756,Shift Solenoid B Performance
+Ford,P1760,Transmission system problems
+Ford,P1761,Shift Solenoid C Performance
+Ford,P1762,Overdrive Band Failed Off
+Ford,P1766,Shift Solenoid D Performance
+Ford,P1767,Torque Converter Clutch Circuit Malfunction
+Ford,P1768,Performance Normal Winter Mode Input Malfunction
+Ford,P1770,Clutch Solenoid Circuit Malfunction
+Ford,P1779,Transmission Control Indicator Lamp Circuit Malfunction
+Ford,P1780,Transmission Control Switch Circuit is Out of Self-Test Range
+Ford,P1781,4x4 Low Switch is Out of Self-Test Range
+Ford,P1782,P/ES Circuit Out Of Self Test Range
+Ford,P1783,Transmission Over-Temperature Condition
+Ford,P1784,Transmission Mechanical Failure First And Reverse
+Ford,P1785,Transmission Mechanical Failure First And Second
+Ford,P1786,3-2 Downshift Error
+Ford,P1787,2-1 Downshift Error
+Ford,P1788,Pressure Control Solenoid B Open Circuit
+Ford,P1789,Pressure Control Solenoid B Short Circuit
+Ford,P1795,Idle Switch Circuit Malfunction
+Ford,P1804,Transmission 4-Wheel Drive High Indicator Circuit Failure
+Ford,P1806,Transmission 4-Wheel Drive High Indicator Short Circuit To Battery
+Ford,P1808,Transmission 4-Wheel Drive Low Indicator Circuit Failure
+Ford,P1810,TFP Valve Position Switch Circuit Transmission 4-Wheel Drive Low Indicator Short Circuit To Battery
+Ford,P1812,Transmission 4-Wheel Drive Mode Select Circuit Failure
+Ford,P1815,Transmission 4-Wheel Drive Mode Select Short Circuit To Ground
+Ford,P1819,Transmission Neutral Safety Switch Short Circuit To Ground
+Ford,P1820,Transmission Transfer Case Clockwise Shift Relay Coil Circuit Failure
+Ford,P1822,Transmission Transfer Case Clockwise Shift Relay Coil Short Circuit To Battery
+Ford,P1824,Transmission 4-Wheel Drive Clutch Relay Circuit Failure
+Ford,P1826,Transmission 4-Wheel Drive Low Clutch Relay Circuit To Battery
+Ford,P1828,Transmission Transfer Case Counter Clockwise Shift Relay Coil Circuit Failure
+Ford,P1830,Transmission Transfer Case Counter Clockwise Shift Relay Coil Short Circuit To Battery
+Ford,P1832,Transmission Transfer Case Differential Lock-Up Solenoid Circuit Failure
+Ford,P1834,Transmission Transfer Case Differential Lock-Up Solenoid Short Circuit To Battery
+Ford,P1838,Transmission Transfer Case Shift Motor Circuit Failure
+Ford,P1846,Transmission Transfer Case Contact Plate A Circuit Failure
+Ford,P1850,Transmission Transfer Case Contact Plate B Circuit Failure
+Ford,P1854,Transmission Transfer Case Contact Plate C Circuit Failure
+Ford,P1858,Transmission Transfer Case Contact Plate D Circuit Failure
+Ford,P1866,Transmission Transfer Case System Concern Servicing Required
+Ford,P1867,Transmission Transfer Case Contact Plate General Circuit Failure
+Ford,P1876,Transmission Transfer Case 2-Wheel Drive Solenoid Circuit Failure
+Ford,P1877,Transmission Transfer Case 2-Wheel Drive Solenoid Circuit Short To Battery
+Ford,P1881,Engine Coolant Level Switch Circuit Failure GEM
+Ford,P1882,Engine Coolant Level Switch Circuit Short to Ground
+Ford,P1883,Engine Coolant Level Switch Circuit Failure GEM
+Ford,P1884,Engine Coolant Level Lamp Circuit Short to Ground
+Ford,P1891,Transmission Transfer Case Contact Plate Ground Return Open Circuit
+Ford,P1900,Output Shaft Speed (OSS) Circuit Intermittent Malfunction
+Ford,P1901,Turbine Shaft Speed (TSS) Circuit Intermittent Malfunction
+Ford,P1902,Kickdown Solenoid Relay Control Circuit
+Ford,P1903,Kickdown Solenoid Circuit Low Voltage
+Ford,P1904,Kickdown Solenoid Circuit High Voltage
+Geo,P1250,Early Fuel Evaporation Heater Circuit Fault
+Geo,P1300,Ignition Coil 1 Primary Feedback Circuit
+Geo,P1305,Ignition Coil 2 Primary Feedback Circuit
+Geo,P1310,Ignition Coil 3 Primary Feedback Circuit
+Geo,P1315,Ignition Coil 4 Primary Feedback Circuit
+Geo,P1335,Crankshaft Position Sensor Circuit
+Geo,P1346,Intake Camshaft Position System Performance
+Geo,P1349,Intake Camshaft Position System
+Geo,P1408,MAP Sensor Circuit
+Geo,P1410,Fuel Tank Pressure System Fault
+Geo,P1450,Barometric Pressure Sensor Circuit Fault
+Geo,P1451,Barometric Pressure Sensor Performance
+Geo,P1460,Cooling Fan Control System Fault
+Geo,P1500,Starter Signal Circuit Fault
+Geo,P1510,Backup Power Supply Fault
+Geo,P1520,Stop Lamp Switch Circuit
+Geo,P1530,Ignition Timing Adjustment Switch Circuit
+Geo,P1600,PCM Battery Circuit Fault
+Geo,P1656,Intake CMP Actuator Solenoid Control Circuit
+Gm,P1031,HO2S Heater Current Monitor Control Circuit Sensors 1
+Gm,P1032,HO2S Heater Warm Up Control Circuit Sensors 1
+Gm,P1105,Secondary Vacuum Sensor Circuit; or Open Or Shorted Condition Detected In The Baro Read Solenoid Control Circuit
+Gm,P1106,MAP Sensor Circuit Intermittent High Voltage
+Gm,P1107,MAP Sensor Circuit Intermittent Low Voltage
+Gm,P1108,BARO To MAP Sensor Circuit Comparison Too High
+Gm,P1109,Secondary Port Throttle System
+Gm,P1111,Intake Air Temperature (IAT) Sensor Circuit Intermittent High Voltage
+Gm,P1112,Intake Air Temperature (IAT) Sensor Circuit Intermittent Low Voltage
+Gm,P1113,Intake Resonance Switchover Valve Circuit
+Gm,P1114,Engine Coolant Temperature ECT Sensor Circuit Intermittent Low Voltage IAT B Circuit Low Input
+Gm,P1115,Engine Coolant Temperature ECT Sensor Circuit Intermittent High Voltage IAT B Circuit High Input
+Gm,P1116,ECT Signal Unstable Or Intermittent
+Gm,P1117,Engine Coolant Temp Signal Out Of Range Low
+Gm,P1118,Engine Coolant Temp Signal Out Of Range High
+Gm,P1119,ECT Signal Out Of Range With TFT Sensor
+Gm,P1120,Throttle Position (TP) Sensor 1 Circuit
+Gm,P1121,TP Sensor Circuit Intermittent High Voltage
+Gm,P1122,TP Sensor Circuit Intermittent Low Voltage
+Gm,P1125,Accelerator Pedal Position (APP) System
+Gm,P1130,HO2S Circuit Low Variance Bank 1 Sensor 1
+Gm,P1131,HO2S Circuit Low Variance Bank 1 Sensor 2
+Gm,P1132,H02S Circuit Low Variance Bank 2 Sensor 1
+Gm,P1133,HO2S Insufficient Switching
+Gm,P1134,HO2S Transition Time Ratio
+Gm,P1135,HO2S Lean Average Bank 1 Sensor 1
+Gm,P1136,HO2S Rich Average Bank 1 Sensor 1
+Gm,P1137,HO2S Bank 1 Sensor 2 Lean Or Low Voltage
+Gm,P1138,HO2S Bank 1 Sensor 2 Rich Or High Voltage
+Gm,P1139,HO2S Insufficient Switching Bank 1 Sensor 2
+Gm,P1140,HO2S Transition Time Ratio Bank 1 Sensor 2
+Gm,P1141,HO2S Bank 1 Sensor 2 Average Voltage Level
+Gm,P1143,HO2S Bank 1 Sensor 3 Lean Or Low Voltage
+Gm,P1144,HO2S Bank 1 Sensor 3 Rich Or High Voltage
+Gm,P1145,HO2S Cross Counts Bank 1 Sensor 3
+Gm,P1153,HO2S Insufficient Switching
+Gm,P1154,HO2S Transition Time Ratio
+Gm,P1155,HO2S Lean Average Bank 2 Sensor 1
+Gm,P1156,HO2S Rich Average Bank 2 Sensor 1
+Gm,P1157,HO2S Bank 2 Sensor 2 Lean System Or Low Voltage
+Gm,P1158,HO2S Bank 2 Sensor 2 Rich Or High Voltage
+Gm,P1159,HO2S Cross Counts Bank 2 Sensor 2
+Gm,P1161,HO2S Heater Power Stage Circuit Bank 2 Sensor 2
+Gm,P1163,HO2S Bank 2 Sensor 3 Lean System Or Low Voltage
+Gm,P1164,HO2S Bank 2 Sensor 3 Rich Or High Voltage
+Gm,P1165,HO2S Cross Counts Bank 2 Sensor 2
+Gm,P1170,Bank To Bank Fuel Trim Offset
+Gm,P1171,Fuel System Lean During Acceleration
+Gm,P1185,Engine Oil Temperature Circuit
+Gm,P1186,EOT Circuit Performance
+Gm,P1187,EOT Sensor Circuit Low Voltage
+Gm,P1188,EOT Sensor Circuit High Voltage
+Gm,P1189,Engine Oil Pressure Switch Circuit
+Gm,P1190,Engine Vacuum Leak
+Gm,P1191,Intake Air Duct Air Leak
+Gm,P1192,Inlet Air Temp Circuit Low
+Gm,P1193,Inlet Air Temp Circuit High
+Gm,P1194,Incorrect Or Irrational Performance Has Been Detected For The PWM
+Gm,P1195,O2 Sensor 1/1 (Bank 1 Sensor 1) Slow During Catalyst Monitor
+Gm,P1196,O2 Sensor 2/1 (Bank 2 Sensor 1) Slow During Catalyst Monitor
+Gm,P1197,O2 Sensor 1/2 (Bank 1 Sensor 2) Slow During Catalyst Monitor
+Gm,P1198,Radiator Temperature Sensor Voltage Too High
+Gm,P1199,Radiator Temperature Sensor Voltage Too Low
+Gm,P1200,Injector Control Circuit
+Gm,P1201,(Alternative Fuel) Gas Mass Sensor Circuit Range/Performance
+Gm,P1202,(Alternative Fuel) Gas Mass Sensor Circuit Low Frequency
+Gm,P1203,(Alternative Fuel) Gas Mass Sensor Circuit High Frequency
+Gm,P1211,Mass Air Flow Circuit Intermittent High
+Gm,P1212,Mass Air Flow Circuit Intermittent Low
+Gm,P1214,Injection Pump Timing Offset
+Gm,P1215,Ground Fault Detection Indicated
+Gm,P1216,Fuel Solenoid Response Time Too Short
+Gm,P1217,Fuel Solenoid Response Time Too Long
+Gm,P1218,Injection Pump Calibration Circuit
+Gm,P1219,Throttle Position Sensor Reference Voltage
+Gm,P1220,Throttle Position (TP) Sensor 2 Circuit
+Gm,P1221,Throttle Position (TP) Sensor 1- 2 Correlation
+Gm,P1222,Injector Control Circuit Intermittent
+Gm,P1225,Injector Circuit Cylinder 2 Intermittent
+Gm,P1228,Injector Circuit Cylinder 3 Intermittent
+Gm,P1231,Injector Circuit Cylinder 4 Intermittent
+Gm,P1234,Injector Circuit Cylinder 5 Intermittent
+Gm,P1237,Injector Circuit Cylinder 6 Intermittent
+Gm,P1240,Injector Circuit Cyllinder 7 Intermittent
+Gm,P1243,Injector Circuit Cylinder 8 Intermittent; or Open Or Shorted Condition Detected In The Turbocharger Surge Valve Solenoid Control
+Gm,P1245,Intake Plenum Switchover Valve
+Gm,P1250,Early Fuel Evaporation Heater Circuit
+Gm,P1257,Supercharger System Overboost
+Gm,P1258,Engine Coolant Overtemperature Protection Mode Active
+Gm,P1260,"Last Test Failed SCC Or Theft Detected, Vehicle Immobilized"
+Gm,P1270,Accelerator Pedal Position Sensor A/D Converter Error
+Gm,P1271,APP Sensor 1 2 Performance
+Gm,P1272,Accelerator Pedal Position Sensor 2
+Gm,P1273,Accelerator Pedal Position Sensor 1
+Gm,P1274,Injectors Wired Incorrectly
+Gm,P1275,Accelerator Pedal Position (APP) Sensor 1 Circuit
+Gm,P1276,Accelerator Pedal Position (APP) Sensor 1 Performance
+Gm,P1277,Accelerator Pedal Position Sensor 1 Circuit Low Voltage
+Gm,P1278,Accelerator Pedal Position Sensor 1 Circuit High Voltage
+Gm,P1280,Accelerator Pedal Position (APP) Sensor 2 Circuit; or Open Or Shorted Condition Detected In The Fuel System Relay Control Circuit
+Gm,P1281,Accelerator Pedal Position (APP) Sensor 2 Performance; or Engine Operating Temp Below Acceptable Range
+Gm,P1282,Accelerator Pedal Position Sensor 2 Circuit Low Voltage; or Fuel Pump Relay Control Circuit Open Or Shorted
+Gm,P1283,Accelerator Pedal Position Sensor 2 Circuit High Voltage; or Idle Select Signal Invalid
+Gm,P1284,Fuel Injection Pump Battery Voltage Out Of Range
+Gm,P1285,Accelerator Pedal Position (APP) Sensor 3 Circuit; or Fuel Injection Pump Controller Always On
+Gm,P1286,Accelerator Pedal Position (APP) Sensor 3 Performance; or Accelerator Pedal Position Sensor Supply Voltage Too High
+Gm,P1287,Accelerator Pedal Position Sensor 3 Circuit Low Voltage; or Fuel Injection Pump Controller Supply Voltage Low
+Gm,P1288,Accelerator Pedal Position Sensor 3 Circuit High Voltage; or Intake Manifold Short Runner Solenoid Circuit Open Or Shorted
+Gm,P1289,Manifold Tune Valve Solenoid Circuit Open Or Shorted
+Gm,P1290,CNG Fuel Pressure Too High
+Gm,P1291,No Temp Rise Seen From Fuel Heaters
+Gm,P1292,CNG Pressure Sensor Voltage Too High
+Gm,P1293,CNG Pressure Sensor Voltage Too Low
+Gm,P1294,Target Idle Not Reached
+Gm,P1295,Loss Of 5 Volts To TP Sensor
+Gm,P1296,Loss Of 5 Volts To MAP Sensor
+Gm,P1297,No Change In MAP From Start To Run
+Gm,P1298,Lean Operation At Wide Open Throttle
+Gm,P1299,Vacuum Leak Found IAC Fully Seated
+Gm,P1300,Ignitor Circuit
+Gm,P1305,Ignition Coil 2 Primary Feedback Circuit
+Gm,P1310,Ignition Coil 3 Primary Feedback Circuit
+Gm,P1315,Ignition Coil 4 Primary Feedback Circuit
+Gm,P1320,"IC Module 4X Ref Circuit Intermittent, No Pulses"
+Gm,P1321,Electronic Ignition System Fault Line
+Gm,P1322,EI System Or Ignition Control Missing
+Gm,P1323,24X Reference Circuit Low Frequency
+Gm,P1324,Crank RPM Too Low
+Gm,P1335,CKP Circuit
+Gm,P1336,Crankshaft Position (CKP) System Variation Not Learned
+Gm,P1345,CKP/CMP Correlation
+Gm,P1346,Intake Camshaft Position (CMP) Sensor System Performance
+Gm,P1350,Ignition Control System
+Gm,P1351,IC Circuit High Voltage
+Gm,P1352,IC Output High Pulse Detected When Grounded Cyl 2
+Gm,P1353,IC Output High Pulse Detected When Grounded Cyl 3
+Gm,P1354,IC Output High Pulse Detected When Grounded Cyl 4
+Gm,P1355,IC Output High Pulse Detected When Grounded Cyl 5
+Gm,P1356,IC Output High Pulse Detected When Grounded Cyl 6
+Gm,P1357,IC Output High Pulse Detected When Grounded Cyl 7
+Gm,P1358,IC Output High Pulse Detected When Grounded Cyl 8
+Gm,P1359,Ignition Control Circuit Group A
+Gm,P1360,Ignition Control Circuit Group B
+Gm,P1361,IC Circuit Low Voltage
+Gm,P1362,IC Cylinder 2 Not Toggling After Enable
+Gm,P1363,IC Cylinder 3 Not Toggling After Enable
+Gm,P1364,IC Cylinder 4 Not Toggling After Enable
+Gm,P1365,IC Cylinder 5 Not Toggling After Enable
+Gm,P1366,IC Cylinder 6 Not Toggling After Enable
+Gm,P1367,IC Cylinder 7 Not Toggling After Enable
+Gm,P1368,IC Cylinder 8 Not Toggling After Enable
+Gm,P1370,"IC Module 4X Reference Circuit, Too Many Pulses"
+Gm,P1371,DI Low Resolution Circuit
+Gm,P1372,Crankshaft Position Sensor Circuit Performance
+Gm,P1374,3X Reference Circuit
+Gm,P1375,24X Reference Circuit High Voltage
+Gm,P1376,Ignition Ground Circuit
+Gm,P1377,IC Module CAM Pulse To 4X Reference Pulse Comparison
+Gm,P1380,Misfire Detected Rough Road Data Not Available
+Gm,P1381,Misfire Detected No Communication with Brake Control Module
+Gm,P1388,Auto Shutdown ASD Relay Control Circuit Open Or Shorted
+Gm,P1389,No Auto Shutdown ASD Relay Output Voltage At PCM
+Gm,P1390,"Wheel Speed Sensor 1, G-Sensor Circuit; or Timing Belt Skipped One Tooth Or More"
+Gm,P1391,"Wheel Speed Sensor 1, G-Sensor Circuit Performance; or Intermittent Loss of CMP Or CKP"
+Gm,P1392,"Wheel Speed Sensor 1, G-Sensor Circuit Low Voltage"
+Gm,P1393,"Wheel Speed Sensor 1, G-Sensor Circuit High Voltage"
+Gm,P1394,"Wheel Speed Sensor 1, G-Sensor Circuit Intermittent"
+Gm,P1395,"Wheel Speed Sensor 2, G-Sensor Circuit"
+Gm,P1396,"Wheel Speed Sensor 2, G-Sensor Circuit Performance"
+Gm,P1397,"Wheel Speed Sensor 2, G-Sensor Circuit Low Voltage"
+Gm,P1398,"Wheel Speed Sensor 2, G-Sensor Circuit High Voltage; or PCM Is Unable To Learn The Crankshaft Position Sensor's Signal"
+Gm,P1399,"Wheel Speed Sensor 2, G-Sensor Circuit Intermittent; or Wait To Start Lamp Circuit Open Or Shorted"
+Gm,P1403,Exhaust Gas Recirculation System Valve 1; or Loss Of 5 Volts To EGR Sensor
+Gm,P1404,Exhaust Gas Recirculation System Valve 2
+Gm,P1405,Exhaust Gas Recirculation System Valve 3
+Gm,P1406,EGR Valve Pintle Position Circuit
+Gm,P1407,EGR Air Intrusion In Exhaust Supply To EGR Valve
+Gm,P1408,Intake Manifold Pressure Sensor Circuit
+Gm,P1409,EGR Vacuum System Leak
+Gm,P1410,Fuel Tank Pressure System
+Gm,P1415,Secondary Air Injection (AIR) System
+Gm,P1416,AIR System Bank 1
+Gm,P1418,Secondary Air Injection System Relay A Control Circuit High
+Gm,P1420,Intake Air Low Pressure Switch Circuit Low Voltage
+Gm,P1421,Intake Air Low Pressure Switch Circuit High Voltage
+Gm,P1423,Intake Air High Pressure Switch Circuit High Voltage
+Gm,P1431,Fuel Level Sensor 2 Performance
+Gm,P1432,Fuel Level Sensor 2 Circuit Low Voltage
+Gm,P1433,Fuel Level Sensor 2 Circuit High Voltage
+Gm,P1441,Evaporative Emission (EVAP) System Flow During Non-Purge
+Gm,P1442,EVAP Vacuum Switch High Voltage During Ignition On
+Gm,P1450,Barometric Pressure Sensor Circuit
+Gm,P1451,Barometric Pressure Sensor Performance
+Gm,P1460,Cooling Fan Control System
+Gm,P1480,Cooling Fan 1 Control Circuit High; or PCV Solenoid Valve Open Or Shorted; or Open Or Shorted Condition Detected In The Positive Crankcase Ventilation (PCV)
+Gm,P1481,EATX RPM pulse generator signal for misfire detection
+Gm,P1482,Catalyst Temperature Sensor Circuit Shorted Low
+Gm,P1483,Engine Coolilng System Performance; or Catalyst Temperature Sensor Circuit Shorted High
+Gm,P1484,Catalytic Converter Overheat Detected
+Gm,P1485,Air Injection Solenoid Circuit Open Or Shorted
+Gm,P1486,Evap Leak Monitor Pinched Hose
+Gm,P1487,Hi Speed Rad Fan CTRL Relay Circuit Open Or Shorted
+Gm,P1488,Auxiliary 5 Volt Supply Output Too Low
+Gm,P1489,High Speed Fan CTRL Relay Circuit Open Or Shorted
+Gm,P1490,Low Speed Fan CTRL Relay Circuit Open Or Shorted
+Gm,P1491,Radiator Fan Control Relay Circuit Open Or Shorted
+Gm,P1492,Battery Temperature Sensor Voltage Too High
+Gm,P1493,Battery Temperature Sensor Voltage Too Low
+Gm,P1494,Leak Detection Pump Switch Or Mechanical Fault
+Gm,P1495,Leak Detection Pump Solenoid Circuit Open Or Shorted
+Gm,P1496,5 Volt Supply Output Too Low
+Gm,P1498,High speed Rad Fan Ground CTRL Rly Circuit
+Gm,P1499,Open Or Shorted Condition Detected In The Hydraulic Cooling Fan Solenoid Control
+Gm,P1500,Starter Signal Circuit
+Gm,P1501,Vehicle Speed Sensor Circuit Intermittent
+Gm,P1502,Theft Deterrent System No Password Received
+Gm,P1503,Theft Deterrent System Password Incorrect
+Gm,P1504,Vehicle Speed Output Circuit
+Gm,P1508,IAC System Low RPM
+Gm,P1509,IAC System High RPM
+Gm,P1510,Back UP Power Supply
+Gm,P1511,Throttle Control System Backup System Performance
+Gm,P1514,Throttle Body Performance
+Gm,P1515,Control Module Throttle Actuator Position Performance
+Gm,P1516,Throttle Actuator Control (TAC) Module Throttle Actuator Position Performance
+Gm,P1517,Throttle Actuator Control (TAC) Module Performance
+Gm,P1518,Throttle Actuator Control (TAC) Module Serial Data Circuit
+Gm,P1519,Electronic Throttle Module Low Volts Communication Disable
+Gm,P1520,Gear Indicator System
+Gm,P1521,Transmission Engaged At High Throttle Angle
+Gm,P1522,Park Neutral To Drive Reverse At High RPM
+Gm,P1523,Electronic Throttle Control Throttle Return
+Gm,P1524,"TP Sensor Learned CI, Throttle Angle Out Of Range"
+Gm,P1525,Throttle Body Service Required
+Gm,P1526,TP Sensor Learn Not Complete
+Gm,P1527,Transmission Range Pressure Switch Comparison
+Gm,P1528,Governor
+Gm,P1529,Heated Windshield Request Problem
+Gm,P1530,Ignition Timing Adjustment Switch Circuit
+Gm,P1531,A/C Low Side Temperature Sensor Fault
+Gm,P1532,A/C Evaporator Temperature Sensor Circuit Low Voltage
+Gm,P1533,A/C Evaporator Temperature Sensor Circuit High Voltage
+Gm,P1534,A/C High Side Temperature Sensor Low Voltage
+Gm,P1535,A/C High Side Temperature Sensor Circuit
+Gm,P1536,A/C System ECT Overtemperature
+Gm,P1537,A/C Request Circuit Low Voltage
+Gm,P1538,A/C Request Circuit High Voltage
+Gm,P1539,Air Conditioning (A/C) Clutch Feedback Circuit High Voltage
+Gm,P1540,A/C System High Pressure
+Gm,P1541,A/C High Side Over Temperature
+Gm,P1542,A/C System High Pressure High Temperature
+Gm,P1543,A/C System Performance
+Gm,P1544,A/C Refrigerant Condition Very Low
+Gm,P1545,A/C Clutch Relay Control Circuit
+Gm,P1546,Air Conditioning (A/C) Clutch Feedback Circuit Low Voltage
+Gm,P1547,A/C System Performance Degraded
+Gm,P1548,A/C Recirculation Circuit
+Gm,P1554,Cruise Engaged Circuit High Voltage
+Gm,P1555,Electronic Variable Orifice Output
+Gm,P1558,Cruise Control Servo Indicates Low
+Gm,P1559,Cruise Control Power Management Mode
+Gm,P1560,Cruise Control System Transaxle Not In Drive
+Gm,P1561,Cruise Vent Solenoid
+Gm,P1562,Cruise Vacuum Solenoid
+Gm,P1563,Cruise Vehicle Speed Set Speed Difference Too High
+Gm,P1564,Cruise Control System Vehicle Accel Too High
+Gm,P1565,Cruise Servo Position Sensor
+Gm,P1566,Cruise Control System Engine RPM Too High
+Gm,P1567,Cruise Control System Active Braking Control Active
+Gm,P1568,Cruise Servo Stroke Greater Than Commanded In Cruise
+Gm,P1569,Cruise Servo Stroke High While Not In Cruise
+Gm,P1570,Cruise Control System Traction Control Active
+Gm,P1571,TCS PWM Circuit No Frequency
+Gm,P1572,ASR Active Circuit Low Too Long
+Gm,P1573,PCM EBTCM Serial Data Circuit
+Gm,P1574,Stoplamp Switch Circuit
+Gm,P1575,Extended Travel Brake Switch Circuit
+Gm,P1576,BBV Sensor Circuit High Voltage
+Gm,P1577,BBV Sensor Circuit Low Voltage
+Gm,P1578,BBV Sensor Circuit Low Vacuum
+Gm,P1579,P/N To D/R At High Throttle Angle
+Gm,P1580,Cruise Move Circuit Low Voltage
+Gm,P1581,Cruise Move Circuit High Voltage
+Gm,P1582,Cruise Direction Circuit Low Voltage
+Gm,P1583,Cruise Direction Circuit High Volume
+Gm,P1584,Cruise Control Disabled
+Gm,P1585,Cruise Inhibit Control Circuit
+Gm,P1586,Cruise Control Brake Switch 2 Circuit
+Gm,P1587,Cruise Control Clutch Control Circuit Low
+Gm,P1588,Cruise Control Clutch Control Circuit High
+Gm,P1594,Charging System Voltage Too High
+Gm,P1595,Speed Control Solenoid Circuit Open Or Shorted
+Gm,P1596,Speed Control Switch Always High
+Gm,P1597,Speed Control Switch Always Low
+Gm,P1598,A/C Pressure Sensor Voltage Too High
+Gm,P1599,Engine Stall Or Near Stall Detected; or A/C Pressure Sensor Voltage Too Low
+Gm,P1600,PCM Battery
+Gm,P1601,Serial Communication Problem With Device 1
+Gm,P1602,Loss Of EBTCM Serial Data; or PCM Not Programmed
+Gm,P1603,Loss Of SDM Serial Data
+Gm,P1604,Loss Of IPC Serial Data
+Gm,P1605,Loss Of HVAX Serial Data
+Gm,P1606,Serial Communication Problem With Device 6
+Gm,P1607,Serial Communication Problem With Device 7
+Gm,P1608,Serial Communication Problem With Device 8
+Gm,P1609,Loss Of TCS Serial Data
+Gm,P1610,Loss Of PZM Serial Data
+Gm,P1611,Loss Of CVRTD Serial Data
+Gm,P1612,Loss Of IPM Serial Data
+Gm,P1613,Loss Of DIM Serial Data
+Gm,P1614,Loss Of RIM Serial Data
+Gm,P1615,Loss Of VTD Serial Data
+Gm,P1617,Engine Oil Level Switch Circuit
+Gm,P1619,Engine Oil Life Monitor Reset Circuit
+Gm,P1620,Low Coolant Circuit
+Gm,P1621,PCM Memory Performance
+Gm,P1622,Cylinder Select
+Gm,P1623,Transmission Temp Pull-Up Resistor
+Gm,P1624,Customer Snapshot Data Available
+Gm,P1625,PCM System Reset
+Gm,P1626,Theft Deterrent Fuel Enable Signal Lost
+Gm,P1627,A/D Performance
+Gm,P1628,ECT Pull-Up Resistor
+Gm,P1629,Theft Deterrent System Cranking Signal
+Gm,P1630,Theft Deterrent Learn Mode Active
+Gm,P1631,Theft Deterrent Start Enable Signal Not Correct
+Gm,P1632,Theft Deterrent System Fuel Disabled
+Gm,P1633,Ignition Supply Power Circuit Low Voltage
+Gm,P1634,Ignition 1 Power Circuit Low Voltage
+Gm,P1635,5 Volt Reference 1 Circuit
+Gm,P1636,PCM Stack Overrun
+Gm,P1637,Generator L-Terminal Circuit
+Gm,P1638,Generator F-Terminal Circuit
+Gm,P1639,5 Volt Reference 2 Circuit
+Gm,P1640,Driver 1 Input High Voltage
+Gm,P1641,FC Relay 1 Control Circuit
+Gm,P1642,FC Relay 2 And 3 Control Circuit
+Gm,P1643,Engine Speed Output Circuit
+Gm,P1644,TP Output Circuit
+Gm,P1645,EVAP Solenoid Output Circuit
+Gm,P1646,Driver 1 Line 6
+Gm,P1647,Driver 1 Line 7
+Gm,P1650,Driver 2 Input High Voltage
+Gm,P1651,Fan 1 Relay Control Circuit
+Gm,P1652,Powertrain Induced Chassis Pitch Output Circuit
+Gm,P1653,Oil Level Lamp Control Circuit
+Gm,P1654,Service Throttle Soon Lamp Control Circuit
+Gm,P1655,EVAP Purge Solenoid Control Circuit
+Gm,P1656,Driver 2 Line 6
+Gm,P1657,1 4 Upshift Solenoid Control Circuit
+Gm,P1658,Starter Enable Relay Control Circuit
+Gm,P1660,Cooling Fans Control Circuit
+Gm,P1661,MIL Control Circuit
+Gm,P1662,Cruise Control Inhibit Control Circuit
+Gm,P1663,Oil Life Lamp Control Circuit
+Gm,P1664,1 4 Upshift Lamp Control Circuit
+Gm,P1665,Driver 3 Line 5
+Gm,P1666,Driver 3 Line 6
+Gm,P1667,Reverse Inhibit Solenoid Control Circuit
+Gm,P1669,ABS Unit Expected
+Gm,P1670,Driver 4
+Gm,P1671,Driver 4 Line 1
+Gm,P1672,Low Engine Oil Level Lamp Control Circuit
+Gm,P1673,Engine Hot Lamp Control Circuit
+Gm,P1674,Tachometer Control Circuit
+Gm,P1675,EVAP Vent Solenoid Control Circuit
+Gm,P1676,Driver 4 Line 6
+Gm,P1677,Driver 4 Line 7
+Gm,P1680,Driver 5; or Clutch Released Switch Circuit Open Or Shorted
+Gm,P1681,Driver 5 Line 1; or No Instrument Panel Cluster CCD J1850 Messages Received
+Gm,P1682,Driver 5 Line 2; or Charging System Voltage Too Low
+Gm,P1683,Driver 5 Line 3; or Speed Control Power Relay Or Speed Control 12 Volt Driver Circuit Open Or Shorted
+Gm,P1684,Driver 5 Line 4; or Battery Disconnected Within Last 50 Starts
+Gm,P1685,Driver 5 Line 5; or Skim Invalid Key
+Gm,P1686,Driver 5 Line 6; or No SKIM Bus Message Received
+Gm,P1687,Driver 5 Line 7; or No Cluster Bus Message
+Gm,P1688,Internal Fuel Injection Pump Controller Failure
+Gm,P1689,Delivered Torque Circuit Fault; or No Communication Between ECM & Injection Pump Module
+Gm,P1690,ECM Loop Overrun; or Fuel Injection Pump CKP Sensor Does Not Agree With ECM CKP Sensor
+Gm,P1691,Coolant Gauge Circuit Low Voltage; or Fuel Injection Pump Controller Calibration Failure
+Gm,P1692,Coolant Gauge Circuit High Voltage
+Gm,P1693,Tachometer Circuit Low Voltage; or DTC Detected In ECM Or PCM
+Gm,P1694,Tachometer Circuit High Voltage; or No CCD Messages Received From ECM
+Gm,P1695,Remote Keyless Entry Circuit Low; or TCM To ECM Torque Reduction Circuit; or No CCD J1850 Message From BCM
+Gm,P1696,Remote Keyless Entry Voltage High; or PCM Failure EEPROM Write Denied
+Gm,P1697,PCM Failure SRI Mile Not Stored
+Gm,P1698,No CCD Messages Received From PCM
+Gm,P1699,No CCD J1850 Messages Received From The Climate Control Module CCM
+Gm,P1700,Transmission MIL Request
+Gm,P1701,Transmission MIL Request Circuit
+Gm,P1705,P/N Signal Output Circuit
+Gm,P1719,Skip Shift Solenoid Circuit Open Or Shorted
+Gm,P1740,Transmission Torque Reduction Request Circuit; or TCC Or OD Solenoid Performance
+Gm,P1743,TP Signal From ECM
+Gm,P1756,Governor Pressure Not Equal To Target At 15-20 PSI
+Gm,P1757,Governor Pressure Above 3 PSI When Request Is 0 PSI
+Gm,P1760,ECM Supply Voltage Interrupted
+Gm,P1762,Governor Pressure Sensor Offset Improper Voltage
+Gm,P1763,Governor Pressure Sensor Voltage Too High
+Gm,P1764,Governor Pressure Sensor Voltage Too Low
+Gm,P1765,Trans 12 Volt Supply Relay Control Circuit Open Or Shorted
+Gm,P1779,Engine Torque Delivered To TCM Signal
+Gm,P1780,Park Neutral Position (PNP) Switch Circuit Engine Torque Signal Circuit
+Gm,P1790,Transmission Control Module Checksum
+Gm,P1791,Transmission Control Module Loop
+Gm,P1792,Transmission Control Module Reprogrammable Memory
+Gm,P1793,Transmission Control Module Stack Overrun
+Gm,P1795,CAN Bus Throttle Body Position
+Gm,P1800,TCM Power Control Relay Circuit Open
+Gm,P1801,Performance Selector Switch Failure
+Gm,P1804,Ground Control Relay
+Gm,P1810,TFP Valve Position Switch Circuit
+Gm,P1811,Maximum Adapt And Long Shift
+Gm,P1812,Transmission Over Temperature Condition
+Gm,P1813,Torque Control
+Gm,P1814,Torque Converter Overstressed
+Gm,P1815,Transmission Range Switch Start In Wrong Range
+Gm,P1816,TFP Valve Position Switch Park Neutral With Drive Ratio
+Gm,P1817,TFP Valve Position Switch Reverse With Drive Ratio
+Gm,P1818,TFP Valve Position Switch Drive Without Drive Ratio
+Gm,P1819,"Internal Mode Swtich No Start, Wrong Range"
+Gm,P1820,Internal Mode Switch Circuit A Low
+Gm,P1822,Internal Mode Switch Circuit B High
+Gm,P1823,Internal Mode Switch Circuit P Low
+Gm,P1825,Internal Mode Switch Illegal Range
+Gm,P1826,Internal Mode Switch Circuit C High
+Gm,P1830,Open Or Shorted Condition Detected In The Clutch Pedal Switch Over-Ride Relay Control
+Gm,P1831,PC Solenoid Power Circuit Low Voltage
+Gm,P1833,A/T Solenoids Power Circuit Low Voltage
+Gm,P1835,Kick-Down Switch
+Gm,P1836,Kick-Down Switch Failed Open
+Gm,P1837,Kick-Down Switch Failed Short
+Gm,P1842,1 2 Shift Solenoid Circuit Low Voltage
+Gm,P1843,1 2 Shift Solenoid Circuit High Voltage
+Gm,P1844,Torque Reduction Signal Circuit Desired By TCM
+Gm,P1845,Transmission Gear Ratio Output Circuit
+Gm,P1847,2 3 Shift Solenoid Circuit High Voltage
+Gm,P1850,Brake Band Apply Solenoid Circuit
+Gm,P1851,Brake Band Apply Solenoid Performance
+Gm,P1852,Brake Band Apply Solenoid Low Voltage
+Gm,P1853,Brake Band Apply Solenoid High Voltage
+Gm,P1860,TCC PWM Solenoid Circuit Electrical
+Gm,P1864,Torque Converter Clutch Circuit
+Gm,P1868,Transmission Fluid Life
+Gm,P1870,Transmission Component Slipping
+Gm,P1871,Undefined Gear Ratio
+Gm,P1873,TCC Stator Temp. Switch Circuit Low
+Gm,P1874,TCC Stator Temp. Switch Circuit High
+Gm,P1875,4WD Low Switch Circuit
+Gm,P1884,TCC Enable Shift Light Circuit
+Gm,P1886,Shift Timing Solenoid
+Gm,P1887,TCC Release Switch Circuit
+Gm,P1890,ECM Data Input Circuit
+Gm,P1891,Throttle Position Sensor PWM Signal Low
+Gm,P1892,Throttle Position Sensor PWM Signal High
+Gm,P1893,Engine Torque Signal Low Voltage
+Gm,P1894,Engine Torque Signal High Voltage
+Gm,P1895,TCM To ECM Torque Reduction Circuit
+Gm,P1899,Park Neutral Position Switch Stuck In Park or In Gear
+Honda,P1106,BARO Circuit Range Performance Malfunction
+Honda,P1107,BARO Circuit Low Input
+Honda,P1108,BARO Circuit High Input
+Honda,P1121,Throttle Position Lower Than Expected
+Honda,P1122,Throttle Position Higher Than Expected
+Honda,P1128,MAP Lower Than Expected
+Honda,P1129,MAP Higher Than Expected
+Honda,P1162,HO2S11 Circuit Fault Bank 1 Sensor 1
+Honda,P1163,HO2S11 Slow Response Bank 1 Sensor 1
+Honda,P1164,HO2S11 Circuit Fault Bank 1 Sensor 1
+Honda,P1165,HO2S11 Slow Response Bank 1 Sensor 1
+Honda,P1166,HO2S11 Heater Circuit Fault Bank 1 Sensor 1
+Honda,P1167,HO2S11 Heater Circuit VS+ Fault Bank 1 Sensor 1
+Honda,P1168,HO2S11 Label Circuit Low Voltage Fault Bank 1 Sensor 1
+Honda,P1169,HO2S11 Label Circuit High Voltage Fault Bank 1 Sensor 1
+Honda,P1201,Cylinder 1 Misfire
+Honda,P1202,Cylinder 2 Misfire
+Honda,P1203,Cylinder 3 Misfire
+Honda,P1204,Cylinder 4 Misfire
+Honda,P1205,Cylinder 5 Misfire
+Honda,P1206,Cylinder 6 Misfire
+Honda,P1241,Throttle Vent Control Motor Circuit 1 Malfunction
+Honda,P1242,Throttle Vent Control Motor Circuit 2 Malfunction
+Honda,P1243,Throttle Position Insufficient
+Honda,P1244,Closed Throttle Position Insufficient
+Honda,P1246,Accelerator Position Sensor 1 Circuit Malfunction
+Honda,P1247,Accelerator Position Sensor 2 Circuit Malfunction
+Honda,P1248,Accelerator Position Sensors 1 & 2 Improper Correlation
+Honda,P1253,VTEC System Circuit Fault
+Honda,P1259,VTEC System Malfunction Rear Bank 1
+Honda,P1279,VTEC System Malfunction Front Bank 2
+Honda,P1297,ELD Circuit Low Input
+Honda,P1298,Electrical Load Detector Circuit High Voltage
+Honda,P1300,Random Misfire
+Honda,P1301,Cylinder 1 Misfire
+Honda,P1302,Cylinder 2 Misfire
+Honda,P1303,Cylinder 3 Misfire
+Honda,P1304,Cylinder 4 Misfire
+Honda,P1305,Cylinder 5 Misfire
+Honda,P1306,Cylinder 6 Misfire
+Honda,P1316,Spark Plug Voltage Detection Circuit Malfunction Front Bank
+Honda,P1317,Spark Plug Voltage Detection Circuit Malfunction Rear Bank
+Honda,P1318,Spark Plug Voltage Detection Module Reset Circuit Malfunction Front Bank
+Honda,P1319,Spark Plug Voltage Detection Module Reset Circuit Malfunction Rear Bank
+Honda,P1324,Knock Sensor Power Source Circuit Low Voltage
+Honda,P1336,CKP Sensor B Range Performance
+Honda,P1337,CKP Sensor B Low Input
+Honda,P1359,CKP TDC Sensor Circuit Connector Disconnection
+Honda,P1361,TDC Sensor Intermittent Interruption
+Honda,P1362,TDC1 Sensor No Signal
+Honda,P1366,TDC2 Sensor Intermittent
+Honda,P1367,TDC2 Sensor No Signal
+Honda,P1381,CYP Sensor A Intermittent Interruption
+Honda,P1382,CYP Sensor A No Signal
+Honda,P1386,CYP Sensor B Intermittent Interruption
+Honda,P1387,CYP Sensor B No Signal
+Honda,P1456,Evaporative Emission Control System Leak Detected Fuel Tank System
+Honda,P1457,Evaporative Emission Control System Leak Detected Control Canister System
+Honda,P1459,EVAP Purge Flow Switch Malfunction
+Honda,P1491,EGR Valve Lift Insufficient Detected
+Honda,P1498,EGR Valve Lift Sensor High Voltage
+Honda,P1508,IAC Valve Circuit Failure
+Honda,P1519,IAC Valve Circuit Failure
+Honda,P1607,ECM Internal Circuit Failure A
+Honda,P1608,ECM Internal Circuit Failure B
+Honda,P1655,TMA or TMB Signal Line Fault
+Honda,P1656,Automatic Transmission System Malfunction
+Honda,P1660,A/T FI Data Line Failure
+Honda,P1671,A/T FI Data Line No Signal
+Honda,P1672,A/T FI Data Line Failure
+Honda,P1676,Traction Control System FI Data Line No Signal
+Honda,P1677,Traction Control System FI Data Line Failure
+Honda,P1678,FPTDR Signal Line Failure
+Honda,P1681,A/T FI Signal A Low Input
+Honda,P1682,A/T FI Signal A High Input
+Honda,P1686,A/T FI Signal B Low Input
+Honda,P1687,A/T FI Signal B High Input
+Honda,P1690,Traction Control System STB Line Failure
+Honda,P1696,Traction Control Fuel Cut Signal Low Input
+Honda,P1697,Traction Control Fuel Cut Signal High Input
+Honda,P1705,TCM A/T Gear Position Switch Circuit Shorted
+Honda,P1706,TCM A/T Gear Position Switch Circuit Open
+Honda,P1709,Automatic Transmission System Malfunction
+Honda,P1738,Automatic Transmission System Malfunction
+Honda,P1739,Automatic Transmission System Malfunction
+Honda,P1753,"TCM A/T Lockup Solenoid Valve ""A"" Fault; or TCM A/T ECT Sensor Circuit Fault"
+Honda,P1758,"TCM A/T Lockup Solenoid Valve ""B"" Fault"
+Honda,P1768,Automatic Transmission System Malfunction
+Honda,P1773,Automatic Transmission System Malfunction
+Honda,P1788,Automatic Transmission System Malfunction
+Honda,P1790,TCM A/T TP Sensor Circuit Fault
+Honda,P1791,TCM A/T Vehicle Speed Sensor Circuit Fault
+Honda,P1793,Automatic Transmission System Malfunction
+Honda,P1795,Automatic Transmission System Malfunction
+Jaguar,P1000,OBD Systems Readiness Test Not Complete
+Jaguar,P1104,Mass Air Flow Sensor Circuit Ground
+Jaguar,P1111,System Pass
+Jaguar,P1121,Pedal Position Sensor A Circuit Range Performance
+Jaguar,P1122,Pedal Position Sensor A Circuit Low Input
+Jaguar,P1123,Pedal Position Sensor A Circuit High Input
+Jaguar,P1136,Control Box Fan Circuit
+Jaguar,P1137,Lack Of HO2S12 Switches Sensor Indicates Lean
+Jaguar,P1138,Lack Of HO2S12 Switches Sensor Indicates Rich
+Jaguar,P1143,Air Assisted Injector Control Valve Range Performance
+Jaguar,P1144,Air Assisted Injector Control Valve Circuit
+Jaguar,P1157,Lack Of HO2S22 Switches Sensor Indicates Lean
+Jaguar,P1158,Lack Of HO2S22 Switches Sensor Indicates Rich
+Jaguar,P1171,System Too Lean Banks 1 And 2 (Lean Fuel Fault)
+Jaguar,P1172,System Too Rich Banks 1 And 2 (Rich Fuel Fault)
+Jaguar,P1174,System Too Lean Banks 1 And 2 (Suspect HO2S)
+Jaguar,P1175,System Too Rich Banks 1 And 2 (Suspect HO2S)
+Jaguar,P1176,Long Term Fuel Trim Too Lean Banks 1 And 2 (FMFR)
+Jaguar,P1177,Long Term Fuel Trim Too Rich Banks 1 And 2 (FMFR)
+Jaguar,P1178,Long Term Fuel Trim Too Lean Banks 1 And 2 (AMFR)
+Jaguar,P1179,Long Term Fuel Trim Too Rich Banks 1 And 2 (AMFR)
+Jaguar,P1185,"O2 Sensor Heater Circuit Open, Hardware Fault"
+Jaguar,P1186,"O2 Sensor Heater Circuit Shorted, Hardware Fault"
+Jaguar,P1187,"O2 Sensor Heater Circuit Open, Inferred Fault"
+Jaguar,P1188,O2 Sensor Heater Circuit Resistance
+Jaguar,P1189,O2 Sensor Heater Circuit Low Resistance Fault 1
+Jaguar,P1190,O2 Sensor Heater Circuit Low Resistance Fault 2
+Jaguar,P1191,"O2 Sensor Heater Circuit Open, HArdware Fault"
+Jaguar,P1192,O2 Sensor Heater Circuit Shorted
+Jaguar,P1193,"O2 Sensor Heater Circuit Open, Inferred Fault"
+Jaguar,P1194,O2 Sensor Heater Circuit Resistance Fault
+Jaguar,P1195,O2 Sensor Heater Circuit Low Resistance Fault 1
+Jaguar,P1196,O2 Sensor Heater Circuit Low Resistance Fault 2
+Jaguar,P1198,Fuel Level Input Circuit High
+Jaguar,P1199,Fuel Level Input Circuit Low
+Jaguar,P1201,Cylinder 1 Injector Circuit Open/Shorted
+Jaguar,P1202,Cylinder 2 Injector Circuit Open/Shorted
+Jaguar,P1203,Cylinder 3 Injector Circuit Open/Shorted
+Jaguar,P1204,Cylinder 4 Injector Circuit Open/Shorted
+Jaguar,P1205,Cylinder 5 Injector Circuit Open/Shorted
+Jaguar,P1206,Cylinder 6 Injector Circuit Open/Shorted
+Jaguar,P1207,Cylinder 7 Injector Circuit Open/Shorted
+Jaguar,P1208,Cylinder 8 Injector Circuit Open/Shorted
+Jaguar,P1221,Pedal Demand Sensor B Circuit Range Performance
+Jaguar,P1224,Electronic Throttle Control Position Error
+Jaguar,P1226,Mechanical Guard Circuit Range Performance
+Jaguar,P1227,Mechanical Guard Circuit Low Input
+Jaguar,P1228,Mechanical Guard Circuit High Input
+Jaguar,P1229,Electronic Throttle Control Circuit
+Jaguar,P1230,Fuel Pump Relay
+Jaguar,P1235,VSV 1/2/3 Circuit Range Performance
+Jaguar,P1236,VSV 1 Circuit
+Jaguar,P1237,VSV 2 Circuit
+Jaguar,P1238,VSV 3 Circuit
+Jaguar,P1240,Sensor Power Supply
+Jaguar,P1241,Sensor Power Supply Low Input
+Jaguar,P1242,Sensor Power Supply High Input
+Jaguar,P1243,Analog Ground
+Jaguar,P1245,Crank Signal Low Input
+Jaguar,P1246,Crank Signal High Input
+Jaguar,P1250,Throttle Valve Spring
+Jaguar,P1251,Throttle Position
+Jaguar,P1252,VSV Stuck On VA/VV
+Jaguar,P1253,VSV Stuck On VR
+Jaguar,P1260,Theft Detected Vehicle Immobilized
+Jaguar,P1313,Misfire Rate Catalyst Damage Fault Bank 1
+Jaguar,P1314,Misfire Rate Catalyst Damage Fault Bank 2
+Jaguar,P1315,Persistent Misfire
+Jaguar,P1316,Misfire Rate Exceeds Emissions
+Jaguar,P1336,Crankshaft Camshaft Sensor Range Performance
+Jaguar,P1340,Camshaft Position Sensor B Circuit
+Jaguar,P1341,Camshaft Position Sensor B Circuit Range Performance
+Jaguar,P1361,Ignition Coil Cylinder 1 No Activation
+Jaguar,P1362,Ignition Coil Cylinder 2 No Activation
+Jaguar,P1363,Ignition Coil Cylinder 3 No Activation
+Jaguar,P1364,Ignition Coil Cylinder 4 No Activation
+Jaguar,P1365,Ignition Coil Cylinder 5 No Activation
+Jaguar,P1366,Ignition Coil Cylinder 6 No Activation
+Jaguar,P1367,Ignition System Failure Group 1
+Jaguar,P1368,Ignition System Failure Group 2
+Jaguar,P1370,Insufficient RPM Increase During Spark Test
+Jaguar,P1371,Ignition Coil Cylinder 1 Early Activation Fault
+Jaguar,P1372,Ignition Coil Cylinder 2 Early Activation Fault
+Jaguar,P1373,Ignition Coil Cylinder 3 Early Activation Fault
+Jaguar,P1374,Ignition Coil Cylinder 4 Early Activation Fault
+Jaguar,P1375,Ignition Coil Cylinder 5 Early Activation Fault
+Jaguar,P1376,Ignition Coil Cylinder 6 Early Activation Fault
+Jaguar,P1384,Variable Valve Timing Solenoid A Circuit
+Jaguar,P1392,Variable Valve Timing Solenoid A Circuit Low Input
+Jaguar,P1393,Variable Valve Timing Solenoid A Circuit High Input
+Jaguar,P1396,Variable Valve Timing Solenoid B Circuit
+Jaguar,P1397,Variable Valve Timing Solenoid B Circuit Low Input
+Jaguar,P1398,Variable Valve Timing Solenoid B Circuit High Input
+Jaguar,P1400,Exhaust Gas Recirculation Valve Postion Control
+Jaguar,P1401,Exhaust Gas Recirculation Valve Postion Circuit
+Jaguar,P1408,Exhaust Gas Recirculation Thermister
+Jaguar,P1409,Exhaust Gas Recirculation Valve Circuit
+Jaguar,P1440,Purge Valve Stuck Open
+Jaguar,P1441,ELC System 1
+Jaguar,P1447,ELC System Closure Valve Flow
+Jaguar,P1448,ELC System 2
+Jaguar,P1453,Fuel Tank Pressure Relief Valve Malfunction
+Jaguar,P1454,Evaporative Emission Control System Vacuum Test
+Jaguar,P1475,Fan Relay Low Circuit
+Jaguar,P1476,Fan Relay High Circuit
+Jaguar,P1508,Idle Air Control Circuit Open
+Jaguar,P1509,Idle Air Control Circuit Shorted
+Jaguar,P1514,High Load Neutral Drive Fault
+Jaguar,P1516,Gear Change Neutral Drive Fault
+Jaguar,P1517,Cranking Neutral Drive Fault
+Jaguar,P1534,Restraint Deployment Indicator Circuit
+Jaguar,P1565,Speed Control Command Switch Out Of Range High
+Jaguar,P1566,Speed Control Command Switch Out Range Low
+Jaguar,P1567,Speed Control Output Circuit
+Jaguar,P1568,Speed Control Unable To Hold Speed
+Jaguar,P1571,Brake Switch
+Jaguar,P1582,Electronic Throttle Monitor Data Available
+Jaguar,P1600,Loss Of Kam Power Circuit Open
+Jaguar,P1603,EEPROM Malfunction
+Jaguar,P1605,Keep Alive Memory Test Failure
+Jaguar,P1606,ECM Control Relay Output Circuit
+Jaguar,P1607,MIL Output Circuit
+Jaguar,P1608,Watchdog Malfunction
+Jaguar,P1609,Internal Control Module CPU To CPU Communication Failure
+Jaguar,P1611,Throttle Target Malfunction 1
+Jaguar,P1612,Throttle Offset Malfunction
+Jaguar,P1637,CAN Link ECM ABS Control Module Circuit Network
+Jaguar,P1638,CAN Link ECM INSTM Circuit Network
+Jaguar,P1641,Fuel Pump Primary Circuit
+Jaguar,P1642,CAN Link Circuit
+Jaguar,P1643,CAN Link Engine Control Module Transmission Control Module Circuit Network
+Jaguar,P1646,Linear O2 Sensor Control Chip Bank 1
+Jaguar,P1647,Linear O2 Sensor Control Chip Bank 2
+Jaguar,P1648,Knock Sensor Input Chip
+Jaguar,P1696,CAN Link Engine Control Module Cruise Control Module Circuit Network
+Jaguar,P1697,Cruise Control Distance Control Input Circuit
+Jaguar,P1700,Transmission Indeterminate Failure Failed To Neutral
+Jaguar,P1720,Vehicle Speed Meter Circuit
+Jaguar,P1722,Stall Speed
+Jaguar,P1726,Engine Overspeed
+Jaguar,P1730,Gear Control Malfunction 2 3 5
+Jaguar,P1731,Inconsistent Gear Ratio
+Jaguar,P1734,Gear Control Malfunction
+Jaguar,P1745,Pressure Regulator 1
+Jaguar,P1746,Pressure Regulator 2
+Jaguar,P1747,Pressure Regulator 3
+Jaguar,P1748,Pressure Regulator 5
+Jaguar,P1758,Pressure Solenoid Control System Incorrect Current
+Jaguar,P1775,Transmission System MIL Fault
+Jaguar,P1776,Ignition Retard Request Duration
+Jaguar,P1777,Ignition Retard Request Circuit
+Jaguar,P1778,Transmission Reverse IP Circuit
+Jaguar,P1779,Load Control
+Jaguar,P1789,Ignition Supply Malfunction
+Jaguar,P1790,Ignition Supply Malfunction
+Jaguar,P1791,Ignition Supply Malfunction
+Jaguar,P1792,Ignition Supply Malfunction
+Jaguar,P1793,Ignition Supply Malfunction
+Jaguar,P1794,Battery Voltage Circuit
+Jaguar,P1795,Inconsistent CAN Level
+Jaguar,P1796,CAN Controller Circuit Bus Off
+Jaguar,P1797,CAN TCM ECM Circuit Malfunction
+Jaguar,P1798,CAN TCM INST Circuit Malfunction
+Kia,P1102,HO2S11 Heater Circuit High Voltage
+Kia,P1105,HO2S12 Heater Circuit High Voltage
+Kia,P1115,H02S12 Heater Circuit Low Voltage
+Kia,P1117,HO2S12 Heater Circuit Low Voltage
+Kia,P1123,Long Term Fuel Trim Adaptive Air System Low
+Kia,P1124,Long Term Fuel Trim Adaptive Air System High
+Kia,P1127,Long Term Fuel Trim Multiplicative Air System Low
+Kia,P1128,Long Term Fuel Trim Multiplicative Air System High
+Kia,P1140,Load Calculation Cross Check
+Kia,P1170,HO2S11 Circuit Voltage Stuck At Mid-Range
+Kia,P1195,EGR Boost Or Pressure Sensor Circuit Fault
+Kia,P1196,Ignition Switch Start Circuit Fault
+Kia,P1213,Fuel Injector 1 Circuit High Voltage
+Kia,P1214,Fuel Injector 2 Circuit High Voltage
+Kia,P1215,Fuel Injector 3 Circuit High Voltage
+Kia,P1216,Fuel Injector 4 Circuit High Voltage
+Kia,P1225,Fuel Injector 1 Circuit Low Voltage
+Kia,P1226,Fuel Injector 2 Circuit Low Voltage
+Kia,P1227,Fuel Injector 3 Circuit Low Voltage
+Kia,P1228,Fuel Injector 4 Circuit Low Voltage
+Kia,P1250,Pressure Regulator Control Solenoid Valve Open Or Short
+Kia,P1252,Pressure Regulator Control Solenoid Valve No. 2 Circuit Malfunction
+Kia,P1307,Chassis Acceleration Sensor Signal Malfunction
+Kia,P1308,Chassis Acceleration Sensor Signal Low
+Kia,P1309,Chassis Acceleration Sensor Signal High
+Kia,P1345,No SGC Signal 1.6L
+Kia,P1386,Knock Sensor Control Zero Test
+Kia,P1401,EGR Control Solenoid Circuit Signal Low
+Kia,P1402,EGR Control Solenoid Circuit Signal High
+Kia,P1410,EVAP Purge Control Solenoid Circuit High Voltage
+Kia,P1412,EGR Differential Pressure Sensor Signal Low
+Kia,P1413,EGR Differential Pressure Sensor Signal High
+Kia,P1425,EVAP Purge Control Solenoid Circuit Low Voltage
+Kia,P1449,Canister Drain Cut Valve Open Or Short 1.8L
+Kia,P1450,Excessive Vacuum Leak
+Kia,P1455,Fuel Tank Sending Unit Open Or Short 1.8L
+Kia,P1457,Purge Solenoid Valve Low System Malfunction
+Kia,P1458,A/C Compressor Clutch Signal Fault
+Kia,P1485,EGR Vent Control Solenoid Circuit Fault
+Kia,P1486,EGR Vacuum Control Solenoid Circuit Fault
+Kia,P1487,EGR Boost Sensor Solenoid Circuit Fault
+Kia,P1496,EGR Stepper Motor Malfunction Circuit 1 1.8L
+Kia,P1497,EGR Stepper Motor Malfunction Circuit 2 1.8L
+Kia,P1498,EGR Stepper Motor Malfunction Circuit 3 1.8L
+Kia,P1499,EGR Stepper Motor Malfunction Circuit 4 1.8L
+Kia,P1500,No Vehicle Speed Signal to TCM
+Kia,P1505,Idle Air Control Valve Opening Coil Voltage Low
+Kia,P1506,Idle Air Control Valve Opening Coil Voltage High
+Kia,P1507,Idle Air Control Valve Closing Coil Voltage Low
+Kia,P1508,Idle Air Control Valve Closing Coil Voltage High
+Kia,P1510,Idle Air Control Valve Closing Coil High Voltage
+Kia,P1513,Idle Air Control Valve Closing Coil Low Voltage
+Kia,P1515,A/T To M/T Codification
+Kia,P1523,VICS Solenoid Valve
+Kia,P1552,Idle Air Control Valve Opening Coil Low Voltage
+Kia,P1553,Idle Air Control Valve Opening Coil High Voltage
+Kia,P1586,A/T To M/T Codification
+Kia,P1606,Chassis Accelerator Sensor Signal Circuit Fault
+Kia,P1608,PCM Malfunction
+Kia,P1611,MIL Request Circuit Voltage Low
+Kia,P1614,MIL Request Circuit Voltage High
+Kia,P1616,Chassis Accelerator Sensor Signal Low Voltage
+Kia,P1617,Chassis Accelerator Sensor Signal High Voltage
+Kia,P1624,TCM To PCM MIL Request Signal Circuit Fault
+Kia,P1631,Alternator T Open Or No Power Output 1.8L
+Kia,P1632,Battery Voltage Detection Circuit for Alternator Regulator 1.8L
+Kia,P1633,Battery Overcharge
+Kia,P1634,Alternator B Open 1.8L
+Kia,P1655,Unused Power Stage 'B'
+Kia,P1660,Power Stage Group 'B'
+Kia,P1665,Power Stage Group 'A'
+Kia,P1693,MIL Circuit Malfunction
+Kia,P1743,Torque Converter Clutch Solenoid Valve Open Or Short
+Kia,P1794,Battery Or Circuit Failure
+Kia,P1795,4WD Switch Signal Malfunction
+Kia,P1797,Clutch Pedal Switch MT Or P/N Switch Circuit Fault
+Mazda,P1000,OBD II Monitor Testing Not Completed
+Mazda,P1001,Unable to Achieve Self-Test Function Or SCP Error
+Mazda,P1100,Mass Air Flow Sensor Circuit Intermittent
+Mazda,P1101,Mass Air Flow Sensor Circuit Out Of Self-Test Range
+Mazda,P1102,Mass Air Flow Sensor Signal Inconsistent With Throttle Position Sensor
+Mazda,P1103,Mass Air Flow Sensor Signal Inconsistent With Engine Speed
+Mazda,P1110,Intake Air Temperature Sensor Signal Dynamic Chamber Circuit
+Mazda,P1112,Intake Air Temperature Sensor Circuit Intermittent
+Mazda,P1113,Intake Air Temperature Sensor Signal Dynamic Chamber Circuit
+Mazda,P1114,Intake Air Temperature Sensor Circuit Low Input
+Mazda,P1116,ECT Sensor Circuit Out Of Self Test Range
+Mazda,P1117,ECT Sensor Signal Intermittent
+Mazda,P1120,Throttle Position Sensor Out Of Range Low
+Mazda,P1121,Throttle Position Sensor Signal Not Consistent With Mass Air Flow Signal
+Mazda,P1122,Throttle Position Stuck Closed
+Mazda,P1123,Throttle Position Stuck Open
+Mazda,P1124,Throttle Position Sensor Signal Out Of Self Test Range
+Mazda,P1125,Throttle Position Sensor Signal Intermittent
+Mazda,P1126,Throttle Position Narrow Range Sensor Circuit
+Mazda,P1127,HO2S Bank 1 Sensor 2 Heater Not On During Key On Engine Running Self Test
+Mazda,P1128,HO2S Bank 1 Sensor 1 Signals Swapped In Key On Engine Running Self Test
+Mazda,P1129,Downstream H02S Sensors Swapped
+Mazda,P1130,HO2S Bank 1 Sensor 1 Not Switching Fuel Control Limit Reached
+Mazda,P1131,HO2S Bank 1 Sensor 1 Signal Below 0.45v AF Ratio Too Lean
+Mazda,P1132,HO2S Bank 1 Sensor 1 Signal Above 0.45v AF Ratio Too Rich
+Mazda,P1133,Bank 1 Fuel Control Shifted Lean
+Mazda,P1134,Bank 1 Fuel Control Shifted Rich
+Mazda,P1135,HO2S Bank 1 Sensor 1 Heater Circuit Low Input
+Mazda,P1136,HO2S Bank 1 Sensor 1 Heater Circuit High Input
+Mazda,P1137,HO2S Bank 1 Sensor 2 Not Switching Fuel Control Limit Reached
+Mazda,P1138,HO2S Bank 1 Sensor 2 Signal Above 0.45v AF Ratio Too Rich
+Mazda,P1141,HO2S Bank 1 Sensor 2 Heater Circuit Low Input
+Mazda,P1142,HO2S Bank 1 Sensor 2 Heater Circuit High Input
+Mazda,P1143,HO2S Bank 1 Sensor 3 Signal Below 0.45v AF Ratio Too Lean
+Mazda,P1144,HO2S Bank 1 Sensor 3 Signal Above 0.45v AF Ratio Too Rich
+Mazda,P1150,HO2S Bank 2 Sensor 1 Not Switching Fuel Control Limit Reached
+Mazda,P1151,HO2S Bank 2 Sensor 1 Signal Below 0.45v AF Ratio Too Lean
+Mazda,P1152,HO2S Bank 2 Sensor 1 Signal Above 0.45v AF Ratio Too Rich
+Mazda,P1153,Bank 2 Fuel Control Shifted Lean FAOSC
+Mazda,P1154,Bank 2 Fuel Control Shifted Rich FAOSC
+Mazda,P1169,HO2S Bank 1 Sensor 1 Circuit Fixed Bank 1 Sensor 1
+Mazda,P1170,HO2S Bank 1 Sensor 1 Circuit Fixed Bank 1 Sensor 1
+Mazda,P1173,HO2S Bank 2 Sensor 1 Circuit Fixed Bank 2 Sensor 1
+Mazda,P1182,Fuel Shut Off Solenoid Circuit
+Mazda,P1189,Pump Speed Signal
+Mazda,P1190,Calibration Resistor Out Of Range
+Mazda,P1191,TP Controlled Circuit
+Mazda,P1194,ECM PCM A D Converter
+Mazda,P1195,EGR Boost Sensor Circuit
+Mazda,P1196,Ignition Switch Start Circuit
+Mazda,P1197,Mileage Switch Circuit
+Mazda,P1213,Start Injector Circuit
+Mazda,P1221,Traction Control System
+Mazda,P1222,Traction Control Output Circuit
+Mazda,P1226,Control Sleeve Sensor Circuit
+Mazda,P1235,Fuel Pump Control Circuit
+Mazda,P1236,Fuel Pump Control Out Range
+Mazda,P1248,Turbo Boost Pressure Not Detected
+Mazda,P1250,Pressure Regulator Control Solenoid Circuit
+Mazda,P1251,Air Mixture Solenoid Circuit
+Mazda,P1252,Pressure Regulator Control Solenoid 2 Circuit Malfunction
+Mazda,P1260,Anti-Theft System Signal Detected Engine Disabled
+Mazda,P1270,Engine RPM or Vehicle Speed Limit Reached
+Mazda,P1279,Control Sleeve Sensor Circuit Range Performance
+Mazda,P1298,Injector Driver Module Failure
+Mazda,P1309,Misfire Detection Monitor
+Mazda,P1312,Injection Pump Timing Actuator Circuit
+Mazda,P1318,Injection Timing Piston Position Sensor Circuit
+Mazda,P1319,Injection Timing Piston Position Sensor Circuit Range Performance
+Mazda,P1345,No CMP or SGC Signal
+Mazda,P1351,Ignition Diagnostic Monitor Signal Lost To PCM Or Out Of Range
+Mazda,P1352,Ignition Coil A Primary Circuit
+Mazda,P1353,Ignition Coil B Primary Circuit
+Mazda,P1354,Ignition Coil C Primary Circuit
+Mazda,P1358,Ignition Diagnostic Monitor Signal Out Of Self Test Range
+Mazda,P1359,SPOUT Signal Lost To Powertrain Control Module Or Out Of Range
+Mazda,P1360,Ignition Coil A Secondary Circuit
+Mazda,P1361,Ignition Coil B Secondary Circuit
+Mazda,P1362,Ignition Coil C Secondary Circuit
+Mazda,P1364,Ignition Coil Primary Circuit
+Mazda,P1365,Ignition Coil Secondary Circuit
+Mazda,P1382,Camshaft Position Timing Solenoid 1 Circuit
+Mazda,P1387,Camshaft Position Timing Solenoid 2 Circuit
+Mazda,P1390,Octane Adjust Shorting Bar Out Or Circuit Open
+Mazda,P1400,DPFE Sensor Circuit Low Input
+Mazda,P1401,DPFE Sensor Circuit High Input
+Mazda,P1402,EGR Valve Position Sensor Circuit
+Mazda,P1405,DPFE Sensor Upstream Hose Off Or Plugged
+Mazda,P1406,DPFE Sensor Downstream Hose Off Or Plugged
+Mazda,P1407,No EGR Flow Detected
+Mazda,P1408,EGR System Flow Out Of Key On Engine Running Self Test Range
+Mazda,P1409,EGR Vacuum Regulator Solenoid Circuit
+Mazda,P1410,EGR Boost Solenoid Valve Stuck
+Mazda,P1412,Exhaust Gas Recirculation Valve Frozen
+Mazda,P1415,Air Pump Circuit
+Mazda,P1416,Port Air Circuit
+Mazda,P1417,Port Air Relief Circuit
+Mazda,P1418,Split Air 1 Circuit
+Mazda,P1419,Split Air 2 Circuit
+Mazda,P1439,Floor Temp Switch Circuit
+Mazda,P1443,EVAP System Purge Flow Fault
+Mazda,P1444,EVAP Purge Flow Sensor Circuit Low Voltage
+Mazda,P1445,EVAP Purge Flow Sensor Circuit High Voltage
+Mazda,P1446,Evaporative Vacuum Solenoid Circuit
+Mazda,P1449,Evaporative Check Solenoid Circuit
+Mazda,P1450,Unable To Bleed Up Fuel Tank Vacuum
+Mazda,P1451,Canister Vent Solenoid Circuit
+Mazda,P1455,Fuel Tank Level Sensor Circuit
+Mazda,P1456,Fuel Tank Temperature Sensor Circuit
+Mazda,P1457,Purge Solenoid Control System
+Mazda,P1458,A/C Compressor Clutch Signal Fault
+Mazda,P1475,Fan Relay Low Circuit
+Mazda,P1476,Fan Relay High Circuit
+Mazda,P1508,Idle Air Control Circuit Open
+Mazda,P1509,Idle Air Control Circuit Shorted
+Mazda,P1514,High Load Neutral Drive Fault
+Mazda,P1516,Gear Change Neutral Drive Fault
+Mazda,P1517,Cranking Neutral Drive Fault
+Mazda,P1534,Restraint Deployment Indicator Circuit
+Mazda,P1562,Powertrain Control Module +B Voltage Low
+Mazda,P1566,TCM B+ Voltage Low
+Mazda,P1569,IMRC Circuit Low
+Mazda,P1570,IMRC Circuit High
+Mazda,P1600,Loss Of KAM Power Circuit Open
+Mazda,P1601,Powertrain Control Module Communication Line To TCM Error
+Mazda,P1602,"Powertrain Control Module Communication Line To TCM Error, Immobilizer System Communication Error With Powertrain Control Module"
+Mazda,P1603,Immobilizer System Fault
+Mazda,P1604,Immobilizer System Fault
+Mazda,P1605,Powertrain Control Module Keep Alive Memory Test Error
+Mazda,P1608,Powertrain Control Module ECM CPU DTC Test Fault
+Mazda,P1609,Powertrain Control Module ECM CPU Knock Sensor Circuit
+Mazda,P1621,Immobilizer System Fault
+Mazda,P1622,Immobilizer System Fault
+Mazda,P1623,Immobilizer System Fault
+Mazda,P1624,Immobilizer System Fault
+Mazda,P1627,Powertrain Control Module ECM TCS Line Communication Error
+Mazda,P1628,Powertrain Control Module ECM TCS Any Line Communication Error
+Mazda,P1630,Alternator Regulator 1 Control Circuit
+Mazda,P1631,Generator Output Voltage Signal No Output
+Mazda,P1632,Battery Voltage Detection Circuit for Alternator Regulator
+Mazda,P1633,Battery Overcharge Fault
+Mazda,P1634,Generator Terminal B Circuit Open
+Mazda,P1645,Fuel Pump Resistor Switch Circuit
+Mazda,P1649,Fuel Injection Pump Module
+Mazda,P1650,Power Steering Pressure Switch Out Of Range Fault
+Mazda,P1651,Power Steering Pressure Switch Circuit
+Mazda,P1652,Power Steering Pressure Switch Circuit
+Mazda,P1680,Metering Oil Pump Failure
+Mazda,P1682,Metering Oil Pump Failure
+Mazda,P1683,Metering Oil Pump Temperature Sensor Circuit
+Mazda,P1684,Metering Oil Pump Position Sensor Circuit
+Mazda,P1685,Metering Oil Pump Stepping Motor Cont Circuit
+Mazda,P1686,Metering Oil Pump Stepping Motor Cont Circuit
+Mazda,P1687,Metering Oil Pump Stepping Motor Cont Circuit
+Mazda,P1688,Metering Oil Pump Stepping Motor Cont Circuit
+Mazda,P1689,Oil Pressure Control Solenoid Circuit
+Mazda,P1690,Wastegate Solenoid Circuit
+Mazda,P1691,Turbo Pressure Control Solenoid Circuit
+Mazda,P1692,Turbo Control Solenoid Circuit
+Mazda,P1693,Turbo Charge Control Circuit
+Mazda,P1694,Turbo Charge Relief Circuit
+Mazda,P1701,Transmission Range Sensor Reverse Engagement Error
+Mazda,P1702,Transmission Range Sensor Circuit Intermittent
+Mazda,P1703,Brake On Off Switch Out Of Self Test Range
+Mazda,P1705,Transmission Range Sensor Out Of Self Test Range
+Mazda,P1706,High Vehicle Speed Observed In Park
+Mazda,P1708,Clutch Switch Circuit
+Mazda,P1709,Clutch Pedal Position Switch Circuit
+Mazda,P1710,Transmission Control Module Solenoid Internal Ground Circuit
+Mazda,P1711,Transmission Fluid Temperature Sensor Circuit Out Of Self Test Range
+Mazda,P1713,Transmission Fluid Temperature Sensor Circuit
+Mazda,P1714,Shift Solenoid 1 Mechanical Fault
+Mazda,P1715,Shift Solenoid 2 Mechanical Fault
+Mazda,P1716,Shift Solenoid 3 Mechanical Fault
+Mazda,P1717,Shift Solenoid 4 Mechanical Fault
+Mazda,P1718,Transmission Fluid Temperature Sensor Circuit
+Mazda,P1719,Engine Torque Signal
+Mazda,P1720,Vehicle Speed Sensor 2 Signal Error
+Mazda,P1721,Gear 1 Incorrect Ratio
+Mazda,P1722,Gear 2 Incorrect Ratio
+Mazda,P1723,Gear 3 Incorrect Ratio
+Mazda,P1724,Gear 4 Incorrect Ratio
+Mazda,P1729,Transmission 4x4 Low Switch Error
+Mazda,P1735,First Gear Switch Circuit Failure
+Mazda,P1736,Second Gear Switch Circuit Failure
+Mazda,P1737,Lockup Solenoid
+Mazda,P1738,Shift Time Error
+Mazda,P1739,Slip Solenoid
+Mazda,P1740,Torque Converter Clutch Solenoid Mechanical Fault
+Mazda,P1741,Torque Converter Clutch Control Electrical Fault
+Mazda,P1742,Torque Converter Clutch Solenoid Shorted
+Mazda,P1743,Torque Converter Clutch Failed On TCIL Is On
+Mazda,P1744,Torque Converter Clutch Solenoid Mechanical Fault
+Mazda,P1745,Line Pressure Solenoid
+Mazda,P1746,Electronic Pressure Control Solenoid Circuit Open
+Mazda,P1747,Electronic Pressure Control Solenoid Circuit
+Mazda,P1748,Pressure Control Solenoid A
+Mazda,P1749,Electronic Pressure Control Solenoid Circuit Low
+Mazda,P1751,Transmission Shift Solenoid A Mechanical Fault
+Mazda,P1752,Transmission Shift Solenoid A Circuit Shorted
+Mazda,P1754,Transmission Coast Clutch Solenoid Electrical Fault
+Mazda,P1756,Transmission Shift Solenoid B Mechanical Fault
+Mazda,P1757,Transmission Shift Solenoid B Circuit Shorted
+Mazda,P1759,2-4 Brake Failsafe Valve Malfunction
+Mazda,P1761,Transmission Shift Solenoid 3 Mechanical Fault
+Mazda,P1762,Transmission SS3 SS4 OD Band Fault
+Mazda,P1763,Low And Reverse Brake Pressure Switch Circuit
+Mazda,P1764,Low And Reverse Brake Failsafe Valve Malfunction
+Mazda,P1765,Transmission 3-2 Timing Solenoid Valve
+Mazda,P1767,Torque Converter Clutch Solenoid Circuit
+Mazda,P1770,Clutch Solenoid Circuit
+Mazda,P1771,Throttle Position Sensor Circuit Open To Transmission Control Module
+Mazda,P1772,Throttle Position Sensor Circuit Shorted To Transmission Control Module
+Mazda,P1775,Torque Down Signal 1 Circuit
+Mazda,P1776,Torque Down Signal 2 Circuit
+Mazda,P1777,Torque Down Response Signal Circuit
+Mazda,P1780,"Transmission Control Switch Circuit, Overdrive Off Switch Not Cycled During The Self Test"
+Mazda,P1781,Transmission 4x4 Low Switch Out Of Range Fault
+Mazda,P1783,Transmission Fluid Temperature High Input
+Mazda,P1788,Pressure Control Solenoid B Circuit Open
+Mazda,P1789,Pressure Control Solenoid B Circuit Shorted
+Mazda,P1790,TP Mechanical Circuit
+Mazda,P1791,TP Electric Circuit
+Mazda,P1792,Barometer Pressure Circuit
+Mazda,P1793,Intake Air Volume Circuit
+Mazda,P1794,Powertrain Control Module Battery Direct Power Circuit
+Mazda,P1795,Idle Switch Circuit
+Mazda,P1796,Kick Down Switch Circuit
+Mazda,P1797,P/N Switch Open Or Short Circuit
+Mazda,P1798,Coolant Temperature Circuit
+Mazda,P1799,Hold Switch Circuit
+Mazda,P1900,Turbine Speed Sensor Circuit Intermittent
+Mazda,P1901,Torque Converter Clutch Circuit Intermittent
+Mercedes,P1105,Atmospheric Pressure Sensor In Control Module
+Mercedes,P1220,Fuel Quantity Actuator Y231
+Mercedes,P1221,CAN Communication ETC Or ETS Interrupted
+Mercedes,P1222,IFI Accelerator Pedal Position Sensor R252
+Mercedes,P1223,Fuel Rack Position Sensor Y2311
+Mercedes,P1335,CKP Sensor IFI
+Mercedes,P1350,Injection Sensor Solenoid
+Mercedes,P1351,Injection Sensor Circuit
+Mercedes,P1352,Needle Lift Sensor
+Mercedes,P1401,EGR Lifting Sender B283
+Mercedes,P1404,EGR Control
+Mercedes,P1465,EPW Power
+Mercedes,P1470,Pressure Control Flap Vacuum Transducer Y312
+Mercedes,P1475,Resonance Intake Line Switchover Valve Y227
+Mercedes,P1476,Resonance Intake Manifold Switchover Valve Y226
+Mercedes,P1480,Preglow Control
+Mercedes,P1481,Glow Plug Failure
+Mercedes,P1482,Preglow Control Module N142
+Mercedes,P1520,Cruise Control Switch S40
+Mercedes,P1610,Voltage Supply Missing Or Relay Module K40
+Mercedes,P1611,IFI Control Module N37
+Mercedes,P1612,IFI Control Module N37 Voltage Circuit 15
+Mercedes,P1613,IFI Control Module N37
+Mercedes,P1614,IFI Control Module N37 Voltage Or Fuel Metering Actuator Y231K1 Or Fuel Rack Position Sensor Y2311
+Mercedes,P1615,IFI Control Module N37 Supply Voltage
+Mercedes,P1617,Control Module Fault Or Control Module Not Coded
+Mercedes,P1622,Electrohydraulic Shut-Off Actuator Y11
+Mercedes,P1625,Check Engine MIL
+Mercedes,P1630,Drive Authorization Signal
+Mercedes,P1705,Starter Lock-Out Backup Lamp Switch S161
+Mercedes,P1780,Modulation Pressure Switchover Valve ATCC Y34 Or Upshift Delay Switchover Valve ATCC Y35
+Mercedes,P1781,Upshift Delay Switchover Valve ATCC Y35
+Mitsubishi,P1100,Induction Control Motor Position Sensor Fault
+Mitsubishi,P1101,Traction Control Vacuum Solenoid Circuit Fault
+Mitsubishi,P1102,Traction Control Ventilation Solenoid Circuit Fault
+Mitsubishi,P1103,Turbocharger Wastegate Actuator
+Mitsubishi,P1104,Turbocharger Wastegate Solenoid
+Mitsubishi,P1105,Fuel Pressure Solenoid
+Mitsubishi,P1294,Target Idle Speed Not Reached
+Mitsubishi,P1295,No 5 Volt Supply To TP Sensor
+Mitsubishi,P1296,No 5 Volt Supply To MAP Sensor
+Mitsubishi,P1297,No Charge In MAP From Start To Run
+Mitsubishi,P1300,Ignition Timing Adjustment Circuit
+Mitsubishi,P1390,Timing Belt Skipped One Tooth Or More
+Mitsubishi,P1391,Intermittent Loss Of CMP Or CKP Sensor Signals
+Mitsubishi,P1400,Manifold Differential Pressure Sensor Circuit
+Mitsubishi,P1443,EVAP Purge Control Solenoid 2 Circuit Fault
+Mitsubishi,P1486,EVAP Leak Monitor Pinched Hose Detected
+Mitsubishi,P1487,High Speed Radiator Fan Control Relay Circuit Fault
+Mitsubishi,P1489,High Speed Condenser Fan Control Relay Fault
+Mitsubishi,P1490,Low Speed Fan Control Relay Fault
+Mitsubishi,P1492,Battery Temperature Sensor High Voltage
+Mitsubishi,P1494,EVAP Ventilation Switch Or Mechanical Fault
+Mitsubishi,P1495,EVAP Ventilation Solenoid Circuit Fault
+Mitsubishi,P1496,5 Volt Supply Output Too Low
+Mitsubishi,P1500,Alternator FR Terminal Circuit
+Mitsubishi,P1600,Serial Communication Link
+Mitsubishi,P1696,PCM Failure EEPROM Write Denied
+Mitsubishi,P1698,No CCD Messages From TCM
+Mitsubishi,P1715,Pulse Generator Assembly
+Mitsubishi,P1750,Solenoid Assembly
+Mitsubishi,P1751,A/T Control Relay
+Mitsubishi,P1791,PCM ECT Level Signal To TCM Circuit Fault; or Engine Coolant Temperature Level Input Circuit
+Mitsubishi,P1795,Throttle Position Input Circuit To TCM
+Mitsubishi,P1899,P/N Position Transaxle Range Switch Circuit Fault
+Nissan,P1105,MAP BARO Pressure Switch Solenoid Valve
+Nissan,P1106,BARO Circuit Range Performance Malfunction
+Nissan,P1107,BARO Circuit Low Input
+Nissan,P1108,BARO Circuit High Input
+Nissan,P1110,Intake Valve Timing Control Solenoid
+Nissan,P1120,Secondary Throttle Position Sensor Circuit Fault
+Nissan,P1121,Throttle Position Lower Than Expected
+Nissan,P1122,Throttle Position Higher Than Expected
+Nissan,P1125,Tandem Throttle Position Sensor Circuit Fault
+Nissan,P1126,Thermostat Function
+Nissan,P1128,MAP Lower Than Expected
+Nissan,P1129,MAP Higher Than Expected
+Nissan,P1130,Swirl Control Valve Control Solenoid Valve
+Nissan,P1135,Intake Valve Timing Control Circuit Bank 2
+Nissan,P1140,Intake Valve Timing Control Position Sensor Bank 1
+Nissan,P1145,Intake Valve Timing Control Position Sensor Bank 2
+Nissan,P1148,Closed Loop Control Bank 1
+Nissan,P1162,HO2S11 Circuit Fault Bank 1 Sensor 1
+Nissan,P1163,HO2S11 Slow Response Bank 1 Sensor 1
+Nissan,P1164,HO2S11 Circuit Fault Bank 1 Sensor 1
+Nissan,P1165,Swirl Control Valve Control Vacuum Switch; or HO2S11 Slow Response Bank 1 Sensor 1
+Nissan,P1166,HO2S11 Heater Circuit Fault Bank 1 Sensor 1
+Nissan,P1167,HO2S11 Heater Circuit VS+ Fault Bank 1 Sensor 1
+Nissan,P1168,Closed Loop Control Bank 2; or HO2S11 Label Circuit Low Voltage Fault Bank 1 Sensor 1
+Nissan,P1169,HO2S11 Label Circuit High Voltage Fault Bank 1 Sensor 1
+Nissan,P1201,Cylinder 1 Misfire
+Nissan,P1202,Cylinder 2 Misfire
+Nissan,P1203,Cylinder 3 Misfire
+Nissan,P1204,Cylinder 4 Misfire
+Nissan,P1205,Cylinder 5 Misfire
+Nissan,P1206,Cylinder 6 Misfire
+Nissan,P1210,Traction Control System Signal Fault
+Nissan,P1211,ABS TCS Control Unit
+Nissan,P1212,ABS TCS Communication Line
+Nissan,P1217,Engine Over Temperature Overheat
+Nissan,P1220,Fuel Pump Control Signal Fault
+Nissan,P1241,Throttle Vent Control Motor Circuit 1 Malfunction
+Nissan,P1242,Throttle Vent Control Motor Circuit 2 Malfunction
+Nissan,P1243,Throttle Position Insufficient
+Nissan,P1244,Closed Throttle Position Insufficient
+Nissan,P1246,Accelerator Position Sensor 1 Circuit Malfunction
+Nissan,P1247,Accelerator Position Sensor 2 Circuit Malfunction
+Nissan,P1248,Accelerator Position Sensors 1 & 2 Improper Correlation
+Nissan,P1253,VTEC System Circuit Fault
+Nissan,P1259,VTEC System Malfunction Rear Bank 1
+Nissan,P1279,VTEC System Malfunction Front Bank 2
+Nissan,P1297,ELD Circuit Low Input
+Nissan,P1298,Electrical Load Detector Circuit High Voltage
+Nissan,P1300,Random Misfire
+Nissan,P1301,Cylinder 1 Misfire
+Nissan,P1302,Cylinder 2 Misfire
+Nissan,P1303,Cylinder 3 Misfire
+Nissan,P1304,Cylinder 4 Misfire
+Nissan,P1305,Cylinder 5 Misfire
+Nissan,P1306,Cylinder 6 Misfire
+Nissan,P1316,Spark Plug Voltage Detection Circuit Malfunction Front Bank
+Nissan,P1317,Spark Plug Voltage Detection Circuit Malfunction Rear Bank
+Nissan,P1318,Spark Plug Voltage Detection Module Reset Circuit Malfunction Front Bank
+Nissan,P1319,Spark Plug Voltage Detection Module Reset Circuit Malfunction Rear Bank
+Nissan,P1320,Ignition Signal
+Nissan,P1324,Knock Sensor Power Source Circuit Low Voltage
+Nissan,P1335,Crankshaft Position Sensor REF
+Nissan,P1336,Crankshaft Position Sensor CKPS; or CKP Sensor B Range Performance
+Nissan,P1337,CKP Sensor B Low Input
+Nissan,P1359,CKP TDC Sensor Circuit Connector Disconnection
+Nissan,P1361,TDC Sensor Intermittent Interruption
+Nissan,P1362,TDC1 Sensor No Signal
+Nissan,P1366,TDC2 Sensor Intermittent
+Nissan,P1367,TDC2 Sensor No Signal
+Nissan,P1381,CYP Sensor A Intermittent Interruption
+Nissan,P1382,CYP Sensor A No Signal
+Nissan,P1386,CYP Sensor B Intermittent Interruption
+Nissan,P1387,CYP Sensor B No Signal
+Nissan,P1400,EGRC Solenoid Valve
+Nissan,P1401,EGR Temperature Sensor
+Nissan,P1402,EGR System
+Nissan,P1440,EVAP Control System Small Leak
+Nissan,P1441,Vacuum Cut Valve Bypass Valve
+Nissan,P1443,EVAP Canister Control Vacuum Switch Circuit Fault
+Nissan,P1444,Canister Purge Volume Control Solenoid Valve
+Nissan,P1445,EVAP Canister Purge Volume Control Valve
+Nissan,P1446,EVAP Canister Vent Control Valve Closed
+Nissan,P1447,EVAP Control System Purge Flow Monitoring
+Nissan,P1448,EVAP Canister Vent Control Valve Open
+Nissan,P1456,Evaporative Emission Control System Leak Detected Fuel Tank System
+Nissan,P1457,Evaporative Emission Control System Leak Detected Control Canister System
+Nissan,P1459,EVAP Purge Flow Switch Malfunction
+Nissan,P1464,Fuel Level Sensor Circuit Ground Signal
+Nissan,P1490,Vacuum Cut Valve Bypass Valve Circuit
+Nissan,P1491,Vacuum Cut Valve Bypass Valve; or EGR Valve Lift Insufficient Detected
+Nissan,P1492,EVAP Canister Purge Control Solenoid Valve Circuit
+Nissan,P1493,EVAP Canister Purge Control Valve Solenoid Valve
+Nissan,P1498,EGR Valve Lift Sensor High Voltage
+Nissan,P1508,IAC Valve Circuit Failure
+Nissan,P1519,IAC Valve Circuit Failure
+Nissan,P1550,TCC Solenoid Valve
+Nissan,P1605,AT Diagnostic Communication Line
+Nissan,P1607,ECM Internal Circuit Failure A
+Nissan,P1608,ECM Internal Circuit Failure B
+Nissan,P1655,TMA or TMB Signal Line Fault
+Nissan,P1656,Automatic Transmission System Malfunction
+Nissan,P1660,A/T FI Data Line Failure
+Nissan,P1671,A/T FI Data Line No Signal
+Nissan,P1672,A/T FI Data Line Failure
+Nissan,P1676,Traction Control System FI Data Line No Signal
+Nissan,P1677,Traction Control System FI Data Line Failure
+Nissan,P1678,FPTDR Signal Line Failure
+Nissan,P1681,A/T FI Signal A Low Input
+Nissan,P1682,A/T FI Signal A High Input
+Nissan,P1686,A/T FI Signal B Low Input
+Nissan,P1687,A/T FI Signal B High Input
+Nissan,P1690,Traction Control System STB Line Failure
+Nissan,P1696,Traction Control Fuel Cut Signal Low Input
+Nissan,P1697,Traction Control Fuel Cut Signal High Input
+Nissan,P1701,Fuel Trim
+Nissan,P1705,Throttle Position Sensor Circuit AT; or TCM A/T Gear Position Switch Circuit Shorted
+Nissan,P1706,Park Neutral Position PNP Switch; or TCM A/T Gear Position Switch Circuit Open
+Nissan,P1709,Automatic Transmission System Malfunction
+Nissan,P1738,Automatic Transmission System Malfunction
+Nissan,P1739,Automatic Transmission System Malfunction
+Nissan,P1753,"TCM A/T Lockup Solenoid Valve ""A"" Fault; or TCM A/T ECT Sensor Circuit Fault"
+Nissan,P1758,"TCM A/T Lockup Solenoid Valve ""B"" Fault"
+Nissan,P1760,Overrun Clutch Solenoid Valve Circuit
+Nissan,P1768,Automatic Transmission System Malfunction
+Nissan,P1773,Automatic Transmission System Malfunction
+Nissan,P1780,Transmission Control Switch Circuit Overdrive Off Switch Not Cycled During The Self Test
+Nissan,P1781,Transmission 4x4 Low Switch Out Of Range Fault
+Nissan,P1783,Transmission Fluid Temperature High Input
+Nissan,P1788,Pressure Control Solenoid B Circuit Open; or Automatic Transmission System Malfunction
+Nissan,P1789,Pressure Control Solenoid B Circuit Shorted
+Nissan,P1790,TP Mechanical Circuit; or TCM A/T TP Sensor Circuit Fault
+Nissan,P1791,TP Electric Circuit; or TCM A/T Vehicle Speed Sensor Circuit Fault
+Nissan,P1792,Barometer Pressure Circuit
+Nissan,P1793,Intake Air Volume Circuit; or Automatic Transmission System Malfunction
+Nissan,P1794,Powertrain Control Module Battery Direct Power Circuit
+Nissan,P1795,Idle Switch Circuit; or Automatic Transmission System Malfunction
+Nissan,P1796,Kick Down Switch Circuit
+Nissan,P1797,P/N Switch Open Or Short Circuit
+Nissan,P1798,Coolant Temperature Circuit
+Nissan,P1799,Hold Switch Circuit
+Nissan,P1900,Turbine Speed Sensor Circuit Intermittent
+Nissan,P1901,Torque Converter Clutch Circuit Intermittent
+Subaru,P1086,Tumble Generator Valve #2 LH Position Sensor Circuit Low Input
+Subaru,P1087,Tumble Generator Valve #2 LH Position Sensor Circuit High Input
+Subaru,P1088,Tumble Generator Valve #1 RH Position Sensor Circuit Low Input
+Subaru,P1089,Tumble Generator Valve #1 RH Position Sensor Circuit High Input
+Subaru,P1090,Tumble Generator Valve #1 RH Malfunction Stuck Open
+Subaru,P1091,Tumble Generator Valve #1 RH Malfunction Stuck Close
+Subaru,P1092,Tumble Generator Valve #2 LH Malfunction Stuck Open
+Subaru,P1093,Tumble Generator Valve #2 LH Malfunction Stuck Close
+Subaru,P1094,Tumble Generator Valve Circuit #1 Open Circuit
+Subaru,P1095,Tumble Generator Valve Circuit #1 Over Current
+Subaru,P1096,Tumble Generator Valve Circuit #2 Open Circuit
+Subaru,P1097,Tumble Generator Valve Circuit #2 Over Current
+Subaru,P1100,Starter Switch Circuit Malfunction
+Subaru,P1101,Neutral Position Switch Circuit Malfunction M/T
+Subaru,P1102,Pressure Sources Solenoid Valve Circuit Malfunction
+Subaru,P1103,Pressure Sources Switching Solenoid Valve Circuit
+Subaru,P1104,Engine Torque Control Signal Circuit Malfunction
+Subaru,P1106,Engine Torque Control Signal 2 Circuit Malfunction
+Subaru,P1107,AIR System Diagnosis Solenoid Circuit Fault
+Subaru,P1110,Atmospheric Pressure Sensor Low Input
+Subaru,P1111,Atmospheric Pressure Sensor High Input
+Subaru,P1112,Atmospheric Pressure Sensor Range Performance Problem
+Subaru,P1115,Engine Torque Control Cut Signal Circuit High Input
+Subaru,P1116,Engine Torque Control Cut Signal Circuit Low Input
+Subaru,P1120,Starter Switch High Input
+Subaru,P1121,Neutral Position Switch Circuit Low Input AT Vehicles
+Subaru,P1122,Pressure Sources Switching Valve Circuit High Input
+Subaru,P1124,TCS Signal Circuit High Input
+Subaru,P1130,Front Oxygen Sensor Circuit Malfunction Open Circuit
+Subaru,P1131,Front Oxygen Sensor Circuit Malfunction Short Circuit
+Subaru,P1134,Front Oxygen AF Sensor Microcomputer Problem
+Subaru,P1137,Front Oxygen AF Sensor Circuit Range Performance Problem
+Subaru,P1139,Front Oxygen AF Sensor #1 Heater Circuit Performance Range Problem
+Subaru,P1141,Mass Air Flow Sensor Circuit High Input
+Subaru,P1142,Mass Air Flow Sensor Circuit Low Input
+Subaru,P1143,Pressure Sensor Circuit Low Input
+Subaru,P1144,Pressure Sensor Circuit High Input
+Subaru,P1146,Pressure Sensor Circuit Range Performance Problem High Input
+Subaru,P1150,Front Oxygen Sensor Heater Circuit High Input
+Subaru,P1151,Rear Oxygen Sensor Heater Circuit High Input
+Subaru,P1230,Fuel Pump Control Unit Malfunction
+Subaru,P1244,Wastegate Control Solenoid Valve Malfunction Low Input
+Subaru,P1245,Wastegate Control Solenoid Valve Malfunction Fail Safe
+Subaru,P1301,Fire Due To Increased Exhaust Temperature
+Subaru,P1312,Exhaust Temperature Sensor Malfunction
+Subaru,P1325,Knock Sensor Circuit Low Input
+Subaru,P1400,Fuel Tank Pressure Control Solenoid Low Input
+Subaru,P1401,Fuel Tank Pressure Control System Performance
+Subaru,P1402,Fuel Level Pressure Sensor Circuit Fault
+Subaru,P1420,Fuel Tank Pressure Control Solenoid High Input
+Subaru,P1421,Exhaust Gas Recirculation Circuit High Input
+Subaru,P1422,EVAP Purge Control Solenoid Valve Circuit High Input
+Subaru,P1423,EVAP Vent Control High Input
+Subaru,P1440,Fuel Tank Pressure Control System Low Input
+Subaru,P1441,Fuel Tank Pressure Control System High Input
+Subaru,P1442,Fuel Level Sensor Circuit Range Performance
+Subaru,P1443,EVAP Control System Vent Control Function Problem
+Subaru,P1480,Cooling Fan Relay 1 Circuit High Input
+Subaru,P1500,Radiator Fan Relay 1 Circuit Malfunction
+Subaru,P1501,Idle Control System Malfunction Fail Safe
+Subaru,P1502,Radiator Fan Function Problem
+Subaru,P1507,Idle Control System Malfunction Fail Safe
+Subaru,P1510,Idle Air Control Solenoid Signal 1 Circuit Low Input
+Subaru,P1511,Idle Air Control Solenoid Signal 1 Circuit High Input
+Subaru,P1512,Idle Air Control Solenoid Signal 2 Circuit Low Input
+Subaru,P1513,Idle Air Control Solenoid Signal 2 Circuit High Input
+Subaru,P1514,Idle Air Control Solenoid Signal 3 Circuit Low Input
+Subaru,P1515,Idle Air Control Solenoid Signal 3 Circuit High Input
+Subaru,P1516,Idle Air Control Solenoid Signal 4 Circuit Low Input
+Subaru,P1517,Idle Air Control Solenoid Signal 4 Circuit High Input
+Subaru,P1518,Starter Switch Circuit Low Input
+Subaru,P1520,Radiator Fan Relay 1 Circuit High Input
+Subaru,P1540,Vehicle Speed Sensor Malfunction
+Subaru,P1544,High Exhaust Temperature Detected
+Subaru,P1560,Back-Up Voltage Circuit Malfunction
+Subaru,P1590,Neutral Position Switch Circuit High Input
+Subaru,P1591,Neutral Position Switch Circuit Low Input
+Subaru,P1592,Neutral Position Switch Circuit MT Model
+Subaru,P1594,Automatic Transmission Diagnosis Input Signal Circuit Malfunction
+Subaru,P1595,Automatic Transmission Diagnosis Input Signal Circuit Low Input
+Subaru,P1596,Automatic Transmission Diagnosis Input Signal Circuit High Input
+Subaru,P1698,Engine Torque Control Cut Signal Circuit Low Input
+Subaru,P1699,Engine Torque Control Cut Signal Circuit High Input
+Subaru,P1700,Throttle Position Sensor Circuit Malfunction AT
+Subaru,P1701,Cruise Control Set Signal Circuit Malfunction AT
+Subaru,P1702,Auto Trans Diagnosis Input Signal Circuit
+Subaru,P1703,Low Clutch Timing Control Solenoid Valve Circuit Malfunction
+Subaru,P1704,2-4 Brake Timing Solenoid Valve Circuit Malfunction
+Subaru,P1705,2-4 Brake Pressure Solenoid Valve Solenoid D Circuit
+Subaru,P1711,Engine Torque Control Signal 1 Circuit Malfunction
+Subaru,P1712,Engine Torque Control Signal 2 Circuit Malfunction
+Subaru,P1722,Auto Trans Diagnosis Input Signal High Input
+Subaru,P1742,Auto Trans Diagnosis Input Signal Malfunction
+Suzuki,P1250,EFE Heater Circuit Fault
+Suzuki,P1408,Maniforld Differential Pressure Sensor Circuit Fault
+Suzuki,P1410,Fuel Tank Pressure Control Solenoid Circuit Fault
+Suzuki,P1450,Barometric Pressure Sensor Too Low Or Too High
+Suzuki,P1451,Barometric Pressure Sensor Performance
+Suzuki,P1460,Radiator Fan Control System Fault
+Suzuki,P1500,Engine Starter Signal Circuit Fault
+Suzuki,P1510,PCM Backup Power Supply Circuit Fault
+Suzuki,P1530,Ignition Timing Adjustment Switch Circuit Fault
+Suzuki,P1600,PCM TCM Serial Communication Circuit Fault
+Suzuki,P1700,TCM Throttle Position Sensor Circuit Fault
+Suzuki,P1705,TCM ECT Sensor Circuit Fault
+Suzuki,P1710,Back-Up Signal For Speed Sensor Circuit Malfunction
+Suzuki,P1715,PNP Switch Circuit Fault
+Suzuki,P1717,AT Drive Range Signal Circuit Fault
+Suzuki,P1875,4WD Low Switch Circuit Malfunction
+Suzuki,P1895,TCM To ECM Torque Reduction Circuit Malfunction
+Toyota,P1100,BARO Sensor Circuit Malfunction
+Toyota,P1120,Accelerator Pedal Position Sensor Circuit Malfunction
+Toyota,P1121,Accelerator Pedal Position Sensor Range Performance Problem
+Toyota,P1125,Throttle Control Motor Circuit Malfunction
+Toyota,P1126,Magnetic Clutch Circuit Malfunction
+Toyota,P1127,ETCS Actuator Power Source Circuit; or ECTS Actuator Power Source Circuit Malfunction
+Toyota,P1128,Throttle Control Motor Lock Malfunction
+Toyota,P1129,Electronic Throttle Control System
+Toyota,P1130,Air/Fuel Ratio Sensor Circuit Range Performance Malfunction Bank 1 Sensor 1
+Toyota,P1133,Air/Fuel Sensor Circuit Response Bank 1 Sensor 1; or Air/Fuel Ratio Sensor Circuit Response Malfunction Bank 1 Sensor 1
+Toyota,P1135,Air/Fuel Sensor Heater Circuit Response Bank 1 Sensor 1; or Air/Fuel Ratio Sensor Heater Circuit Malfunction Bank 1 Sensor 1
+Toyota,P1150,Air/Fuel Sensor Circuit Range Performance Bank 1 Sensor 2; or Air/Fuel Ratio Sensor Circuit Range Performance Malfunction Bank 2 Sensor 1
+Toyota,P1153,Air/Fuel Sensor Circuit Response Bank 1 Sensor 2; or Air/Fuel Ratio Sensor Circuit Response Malfunction Bank 2 Sensor 1
+Toyota,P1155,Air/Fuel Sensor Heater Circuit Bank 1 Sensor 2; or Air/Fuel Ratio Sensor Heater Circuit Malfunction Bank 1 Sensor 1
+Toyota,P1200,Fuel Pump Relay Circuit; or Fuel Pump Relay ECU Circuit Malfunction
+Toyota,P1300,Igniter Circuit Malfunction Bank 1 Or No 1
+Toyota,P1305,Igniter Circuit Malfunction Bank 2 Or No 2
+Toyota,P1310,Igniter Circuit Malfunction No 3
+Toyota,P1315,Igniter Circuit Malfunction No 4
+Toyota,P1320,Igniter Circuit Malfunction No 5
+Toyota,P1325,Igniter Circuit Malfunction No 6
+Toyota,P1330,Igniter Circuit Malfunction No 7
+Toyota,P1335,No Crankshaft Position Sensor Signal Engine Running; or CKP Sensor Circuit Malfunction During Engine Running
+Toyota,P1340,Igniter Circuit Malfunction No 8
+Toyota,P1345,VVT Sensor Circuit Malfunction Bank 1
+Toyota,P1346,VVT Sensor Range Performance Problem Bank 1
+Toyota,P1349,VVT System Malfunction Bank 1
+Toyota,P1350,VVT Sensor Circuit Malfunction Bank 2
+Toyota,P1351,VVT Sensor Range Performance Problem Bank 2
+Toyota,P1354,VVT System Malfunction Bank 2
+Toyota,P1400,Sub-Throttle Position Sensor; or Sub-TP Sensor Malfunction
+Toyota,P1401,Sub-Throttle Position Sensor Range Performance Problem; or EGR Valve Position Sensor Circuit Malfunction
+Toyota,P1405,Turbo Pressure Sensor Circuit
+Toyota,P1406,Turbo Pressure Sensor Range Performance Problem
+Toyota,P1410,EGR Valve Position Sensor Circuit Malfunction
+Toyota,P1411,EGR Valve Position Sensor Circuit Range Performance Malfunction
+Toyota,P1500,Starter Signal Circuit Malfunction
+Toyota,P1510,Boost Pressure Control Circuit; or Intake Air Volume Too Low With Supercharger On
+Toyota,P1511,Boost Pressure Low
+Toyota,P1512,Boost Pressure High
+Toyota,P1520,Stop Lamp Switch Signal Malfunction
+Toyota,P1565,Cruise Control Main Switch Circuit Malfunction
+Toyota,P1566,Cruise Control Main Switch Circuit Malfunction
+Toyota,P1600,ECM BATT Malfunction
+Toyota,P1605,Knock Control CPU Malfunction
+Toyota,P1630,Traction Control System
+Toyota,P1633,ECM Malfunction ETCS Circuit
+Toyota,P1645,Body ECU Malfunction
+Toyota,P1652,Idle Air Control Valve Control Circuit
+Toyota,P1656,OCV Circuit Malfunction Bank 1
+Toyota,P1658,Wastegate Valve Control Circuit
+Toyota,P1661,EGR Circuit
+Toyota,P1662,EGR Bypass Valve Control Circuit
+Toyota,P1663,OCV Circuit Malfunction Bank 2
+Toyota,P1700,Vehicle Speed Sensor 2 Circuit Fault
+Toyota,P1705,Direct Clutch Speed Circuit Fault
+Toyota,P1765,Linear Shift Solenoid Circuit Fault
+Toyota,P1780,Park Neutral Position Switch Malfunction Only For A/T; or PNP Switch Malfunction
+Toyota,P1895,TCM To ECM Torque Reduction Circuit Malfunction
+Volkswagen,P1101,Oxygen Sensor Circuit Bank 1 Sensor 1 Voltage Too Low/Air Leak
+Volkswagen,P1102,Oxygen Sensor Heating Circuit Bank 1 Sensor 1 Voltage Too Low/Air Leak
+Volkswagen,P1103,Oxygen Sensor Heating Circuit Bank 1 Sensor 1 Short To B+
+Volkswagen,P1104,Oxygen Sensor Bank 1 Sensor 2 Voltage Too Low/Air Leak
+Volkswagen,P1105,Oxygen Sensor Heating Circuit Bank 1 Sensor 2 Short To B+
+Volkswagen,P1106,Oxygen Sensor Circuit Bank 2 Sensor 1 Voltage Too Low/Air Leak
+Volkswagen,P1107,Oxygen Sensor Heating Circuit Bank 2 Sensor 1 Short To B+
+Volkswagen,P1108,Oxygen Sensor Heating Circuit Bank 2 Sensor 1 Output Too Low
+Volkswagen,P1109,Oxygen Sensor Circuit Bank 2 Sensor 2 Voltage Too Low/Air Leak
+Volkswagen,P1110,Oxygen Sensor Heating Circuit Bank 2 Sensor 2 Short To B+
+Volkswagen,P1111,Oxygen Sensor Control Bank 1 System Too Lean
+Volkswagen,P1112,Oxygen Sensor Control Bank 1 System Too Rich
+Volkswagen,P1113,Oxygen Sensor Heater Resistance Too High Bank 1 Sensor 1
+Volkswagen,P1114,Bank 1 Sensor 2 Resistance Too High
+Volkswagen,P1115,Oxygen Sensor Heater Circuit Short To Ground Bank 1 Sensor 1
+Volkswagen,P1116,Oxygen Sensor Heater Circuit Open Bank 1 Sensor 1
+Volkswagen,P1117,Oxygen Sensor Heater Circuit Short To Ground Bank 1 Sensor 2
+Volkswagen,P1118,Oxygen Sensor Heater Circuit Open Bank 1 Sensor 2
+Volkswagen,P1119,Oxygen Sensor Heater Circuit Bank 2 Sensor 1 Short To Ground
+Volkswagen,P1120,Oxygen Sensor Heater Circuit Bank 2 Sensor 1 Open
+Volkswagen,P1121,Oxygen Sensor Heater Circuit Bank 2 Sensor 2 Short To Ground
+Volkswagen,P1122,Oxygen Sensor Heater Circuit Bank 2 Sensor 2 Open
+Volkswagen,P1123,Long Term Fuel Trim Add Air Bank 1 System Too Rich
+Volkswagen,P1124,Long Term Fuel Trim Add Air Bank 1 System Too Lean
+Volkswagen,P1125,Long Term Fuel Trim Add Air Bank 2 System Too Rich
+Volkswagen,P1126,Long Term Fuel Trim Add Air Bank 2 System Too Lean
+Volkswagen,P1127,Long Term Fuel Trim Bank 1 System Too Rich
+Volkswagen,P1128,Long Term Fuel Trim Bank 1 System Too Lean
+Volkswagen,P1129,Long Term Fuel Trim Bank 2 System Too Rich
+Volkswagen,P1130,Long Term Fuel Trim Bank 2 System Too Lean
+Volkswagen,P1131,Bank 2 Sensor 1 Resistance Too High
+Volkswagen,P1132,Oxygen Sensor Heating Circuit Bank 1 + 2 Sensor 1 Short To B+
+Volkswagen,P1133,Oxygen Sensor Heating Circuit Bank 1 + 2 Sensor 1 Electrical Malfunction
+Volkswagen,P1134,Oxygen Sensor Heating Circuit Bank 1 + 2 Sensor 2 Short To B+
+Volkswagen,P1135,Oxygen Sensor Heating Circuit Bank 1 + 2 Sensor 2 Electrical Malfunction
+Volkswagen,P1136,Long Term Fuel Trim Add Fuel Bank 1 System Too Lean
+Volkswagen,P1137,Long Term Fuel Trim Add Fuel Bank 1 System Too Rich
+Volkswagen,P1138,Long Term Fuel Trim Add Fuel Bank 2 System Too Lean
+Volkswagen,P1139,Long Term Fuel Trim Add Fuel Bank 2 System Too Rich
+Volkswagen,P1140,Bank 2 Sensor 2 Resistance Too High
+Volkswagen,P1141,Load Calculation Cross Check Range Performance
+Volkswagen,P1142,Load Calculation Cross Check Lower Limit Exceeded
+Volkswagen,P1143,Load Calculation Cross Check Upper Limit Exceeded
+Volkswagen,P1144,Mass Or Volume Air Flow Circuit Open/Short To Ground
+Volkswagen,P1145,Mass Or Volume Air Flow Circuit Short To B+
+Volkswagen,P1146,Mass Or Volume Air Flow Circuit Power Supply Malfunction
+Volkswagen,P1147,Oxygen Sensor Control Bank 2 System Too Lean
+Volkswagen,P1148,Oxygen Sensor Control Bank 2 System Too Rich
+Volkswagen,P1149,Oxygen Sensor Control Bank 1 Out Of Range
+Volkswagen,P1150,Oxygen Sensor Control Bank 2 Out Of Range
+Volkswagen,P1151,Bank 1 Long Term Fuel Trim Range 1 Lower Lean Limit Exceeded
+Volkswagen,P1152,Bank 1 Long Term Fuel Trim Range 2 Lower Lean Limit Exceeded
+Volkswagen,P1154,Manifold Switch Over Malfunction
+Volkswagen,P1155,Manifold Absolute Pressure Sensor Circuit Short To B+
+Volkswagen,P1156,Manifold Absolute Pressure Sensor Circuit Open/Short To Ground
+Volkswagen,P1157,Manifold Absolute Pressure Sensor Circuit Power Supply Malfunction
+Volkswagen,P1158,Manifold Absolute Pressure Sensor Circuit Range Performance
+Volkswagen,P1160,Manifold Temperature Sensor Circuit Short To Ground
+Volkswagen,P1161,Manifold Temperature Sensor Circuit Open/Short To B+
+Volkswagen,P1162,Fuel Temperature Sensor Circuit Short To Ground
+Volkswagen,P1163,Fuel Temperature Sensor Circuit Open/Short To B+
+Volkswagen,P1164,Fuel Temperature Sensor Range Performance
+Volkswagen,P1165,Bank 1 Long Term Fuel Trim Range 1 Lower Lean Limit Exceeded
+Volkswagen,P1166,Bank 1 Long Term Fuel Trim Range 2 Upper Rich Limit Exceeded
+Volkswagen,P1171,Throttle Actuation Potentiometer Signal 2 Range Performance
+Volkswagen,P1172,Throttle Actuation Potentiometer Signal 2 Signal Too Low
+Volkswagen,P1173,Throttle Actuation Potentiometer Signal 2 Signal Too High
+Volkswagen,P1174,Fuel Trim Bank 1 Different Injection Times
+Volkswagen,P1176,Rear Oxygen Sensor Correction
+Volkswagen,P1177,Oxygen Sensor Correction Behind Catalyst Bank 1 Limit Attained
+Volkswagen,P1178,Linear Oxygen Sensor Pump Current Open
+Volkswagen,P1179,Linear Oxygen Sensor Pump Current Short To Ground
+Volkswagen,P1180,Linear Oxygen Sensor Pump Current Short To B+
+Volkswagen,P1181,Linear Oxygen Sensor Reference Voltage Open
+Volkswagen,P1182,Linear Oxygen Sensor Reference Voltage Short To Ground
+Volkswagen,P1183,Linear Oxygen Sensor Reference Voltage Short To B+
+Volkswagen,P1184,Linear Oxygen Sensor Common Ground Wire Open
+Volkswagen,P1185,Linear Oxygen Sensor Common Ground Wire Short To Ground
+Volkswagen,P1186,Linear Oxygen Sensor Common Ground Short To B+
+Volkswagen,P1187,Linear Oxygen Sensor Compensation Resistor Open
+Volkswagen,P1188,Linear Oxygen Sensor Compensation Resistor Short To Ground
+Volkswagen,P1189,Linear Oxygen Sensor Compensation Resistor Short To B+
+Volkswagen,P1190,Linear Oxygen Sensor Reference Voltage Incorrect Signal
+Volkswagen,P1196,Oxygen Sensor Heater Circuit Bank 1 Sensor 1 Electrical Malfunction
+Volkswagen,P1197,Oxygen Sensor Heater Circuit Bank 2 Sensor 1 Electrical Malfunction
+Volkswagen,P1198,Oxygen Sensor Heater Circuit Bank 1 Sensor 2 Electrical Malfunction
+Volkswagen,P1199,Oxygen Sensor Heater Circuit Bank 2 Sensor 2 Electrical Malfunction
+Volkswagen,P1201,Cylinder 1 Fuel Injector Circuit Electrical Malfunction
+Volkswagen,P1202,Cylinder 2 Fuel Injector Circuit Electrical Malfunction
+Volkswagen,P1203,Cylinder 3 Fuel Injector Circuit Electrical Malfunction
+Volkswagen,P1204,Cylinder 4 Fuel Injector Circuit Electrical Malfunction
+Volkswagen,P1205,Cylinder 5 Fuel Injector Circuit Electrical Malfunction
+Volkswagen,P1206,Cylinder 6 Fuel Injector Circuit Electrical Malfunction
+Volkswagen,P1207,Cylinder 7 Fuel Injector Circuit Electrical Malfunction
+Volkswagen,P1208,Cylinder 8 Fuel Injector Circuit Electrical Malfunction
+Volkswagen,P1209,Intake Valves For Cylinder Shut-Off Short Circuit To Ground
+Volkswagen,P1210,Intake Valves For Cylinder Shut-Off Short To B+
+Volkswagen,P1211,Intake Valves For Cylinder Shut-Off Open Circuit
+Volkswagen,P1213,Cylinder 1 Fuel Injector Circuit Short To B+
+Volkswagen,P1214,Cylinder 2 Fuel Injector Circuit Short To B+
+Volkswagen,P1215,Cylinder 3 Fuel Injector Circuit Short To B+
+Volkswagen,P1216,Cylinder 4 Fuel Injector Circuit Short To B+
+Volkswagen,P1217,Cylinder 5 Fuel Injector Circuit Short To B+
+Volkswagen,P1218,Cylinder 6 Fuel Injector Circuit Short To B+
+Volkswagen,P1219,Cylinder 7 Fuel Injector Circuit Short To B+
+Volkswagen,P1220,Cylinder 8 Fuel Injector Circuit Short To B+
+Volkswagen,P1225,Cylinder 1 Injector Circuit Short To Ground
+Volkswagen,P1226,Cylinder 2 Injector Circuit Short To Ground
+Volkswagen,P1227,Cylinder 3 Injector Circuit Short To Ground
+Volkswagen,P1228,Cylinder 4 Injector Circuit Short To Ground
+Volkswagen,P1229,Cylinder 5 Injector Circuit Short To Ground
+Volkswagen,P1230,Cylinder 6 Injector Circuit Short To Ground
+Volkswagen,P1231,Cylinder 7 Injector Circuit Short To Ground
+Volkswagen,P1232,Cylinder 8 Injector Circuit Short To Ground
+Volkswagen,P1237,Cylinder 1 Injector Circuit Open Circuit
+Volkswagen,P1238,Cylinder 2 Injector Circuit Open Circuit
+Volkswagen,P1239,Cylinder 3 Injector Circuit Open Circuit
+Volkswagen,P1240,Cylinder 4 Injector Circuit Open Circuit
+Volkswagen,P1241,Cylinder 5 Injector Circuit Open Circuit
+Volkswagen,P1242,Cylinder 6 Injector Circuit Open Circuit
+Volkswagen,P1243,Cylinder 7 Injector Circuit Open Circuit
+Volkswagen,P1244,Cylinder 8 Injector Circuit Open Circuit
+Volkswagen,P1245,Needle Lift Sensor Circuit Short To Ground
+Volkswagen,P1246,Needle Lift Sensor Circuit Range Performance
+Volkswagen,P1247,Needle Lift Sensor Circuit Open/Short To B+
+Volkswagen,P1248,Injection Start Control Deviation
+Volkswagen,P1249,Fuel Consumption Signal Electrical Fault In Circuit
+Volkswagen,P1250,Fuel Level Too Low
+Volkswagen,P1251,Start Of Injection Solenoid Circuit Short To B+
+Volkswagen,P1252,Start Of Injection Solenoid Circuit Open/Short To Ground
+Volkswagen,P1253,Fuel Consumption Signal Short To Ground
+Volkswagen,P1254,Fuel Consumption Signal Short To B+
+Volkswagen,P1255,Engine Coolant Temperature Circuit Short To Ground
+Volkswagen,P1256,Engine Coolant Temperature Circuit Open/Short To B+
+Volkswagen,P1257,Engine Coolant System Valve Open
+Volkswagen,P1258,Engine Coolant System Valve Short To B+
+Volkswagen,P1259,Engine Coolant System Valve Short To Ground
+Volkswagen,P1280,Fuel Injection Air Control Valve Circuit Flow Too Low
+Volkswagen,P1283,Fuel Injection Air Control Valve Circuit Electrical Malfunction
+Volkswagen,P1284,Fuel Injection Air Control Valve Circuit Open
+Volkswagen,P1285,Fuel Injection Air Control Valve Circuit Short To Ground
+Volkswagen,P1286,Fuel Injection Air Control Valve Circuit Short To B+
+Volkswagen,P1287,Turbocharge Bypass Valve Open
+Volkswagen,P1288,Turbocharge Bypass Valve Short To B+
+Volkswagen,P1289,Turbocharge Bypass Valve Short To Ground
+Volkswagen,P1300,Misfire Detected Fuel Level Too Low
+Volkswagen,P1319,Knock Sensor 1 Circuit Short To Ground
+Volkswagen,P1320,Knock Sensor 2 Circuit Short To Ground
+Volkswagen,P1321,Knock Sensor 3 Circuit Low Input
+Volkswagen,P1322,Knock Sensor 3 Circuit High Input
+Volkswagen,P1323,Knock Sensor 4 Circuit Low Input
+Volkswagen,P1324,Knock Sensor 4 Circuit High Input
+Volkswagen,P1325,Cylinder 1 Knock Control Limit Attained
+Volkswagen,P1326,Cylinder 2 Knock Control Limit Attained
+Volkswagen,P1327,Cylinder 3 Knock Control Limit Attained
+Volkswagen,P1328,Cylinder 4 Knock Control Limit Attained
+Volkswagen,P1329,Cylinder 5 Knock Control Limit Attained
+Volkswagen,P1330,Cylinder 6 Knock Control Limit Attained
+Volkswagen,P1331,Cylinder 7 Knock Control Limit Attained
+Volkswagen,P1332,Cylinder 8 Knock Control Limit Attained
+Volkswagen,P1335,Engine Torque Monitoring 2 Control Limit Exceeded
+Volkswagen,P1336,Engine Torque Adaptation At Limit
+Volkswagen,P1337,CMP Sensor Bank 1 Short To Ground
+Volkswagen,P1338,CMP Sensor Bank 1 Open Circuit Or Short To B+
+Volkswagen,P1339,Crankshaft Position Engine Speed Sensor Cross Connected
+Volkswagen,P1340,CKP CMP Sensor Signals Out Of Sequence
+Volkswagen,P1341,Ignition Coil Output Stage 1 Short To Ground
+Volkswagen,P1342,Ignition Coil Power Output State 1 Short To B+
+Volkswagen,P1343,Ignition Coil Output Stage 2 Short To Ground
+Volkswagen,P1345,Ignition Coil Output Stage 3 Short To Ground
+Volkswagen,P1346,Ignition Coil Power Output State 3 Short To B+
+Volkswagen,P1347,Bank 2 Crankshaft Camshaft Position Sensor Signal Out Of Sequence
+Volkswagen,P1348,Ignition Coil Power Output Stage 1 Open
+Volkswagen,P1349,Ignition Coil Power Output Stage 2 Open
+Volkswagen,P1350,Ignition Coil Power Output Stage 3 Open
+Volkswagen,P1354,Modulation Piston Displacement Sensor Circuit Malfunction
+Volkswagen,P1355,Cylinder 1 Ignition Circuit Open
+Volkswagen,P1356,Cylinder 1 Ignition Circuit Short To B+
+Volkswagen,P1357,Cylinder 1 Ignition Circuit Short To Ground
+Volkswagen,P1358,Cylinder 2 Ignition Circuit Open
+Volkswagen,P1359,Cylinder 2 Ignition Circuit Short To B+
+Volkswagen,P1360,Cylinder 2 Ignition Circuit Short To Ground
+Volkswagen,P1361,Cylinder 3 Ignition Circuit Open
+Volkswagen,P1362,Cylinder 3 Ignition Circuit Short To B+
+Volkswagen,P1363,Cylinder 3 Ignition Circuit Short To Ground
+Volkswagen,P1364,Cylinder 4 Ignition Circuit Open
+Volkswagen,P1365,Cylinder 4 Ignition Circuit Short To B+
+Volkswagen,P1366,Cylinder 4 Ignition Circuit Short To Ground
+Volkswagen,P1367,Cylinder 5 Ignition Circuit Open
+Volkswagen,P1368,Cylinder 5 Ignition Circuit Short To B+
+Volkswagen,P1369,Cylinder 5 Ignition Circuit Short To Ground
+Volkswagen,P1370,Cylinder 6 Ignition Circuit Open
+Volkswagen,P1371,Cylinder 6 Ignition Circuit Short To B+
+Volkswagen,P1372,Cylinder 6 Ignition Circuit Short To Ground
+Volkswagen,P1373,Cylinder 7 Ignition Circuit Open
+Volkswagen,P1374,Cylinder 7 Ignition Circuit Short To B+
+Volkswagen,P1375,Cylinder 7 Ignition Circuit Short To Ground
+Volkswagen,P1376,Cylinder 8 Ignition Circuit Open
+Volkswagen,P1377,Cylinder 8 Ignition Circuit Short To B+
+Volkswagen,P1378,Cylinder 8 Ignition Circuit Short To Ground
+Volkswagen,P1386,Internal Control Module Knock Control Error
+Volkswagen,P1387,Control Unit Internal Altitude Sensor
+Volkswagen,P1388,Control Unit Internal Throttle Control
+Volkswagen,P1391,CMP Sensor Bank 2 Short To Ground
+Volkswagen,P1392,CMP Sensor Bank 2 Open Circuit Short To B+
+Volkswagen,P1393,Ignition Coil Power Output Stage 1 Malfunction
+Volkswagen,P1394,Ignition Coil Power Output Stage 2 Malfunction
+Volkswagen,P1395,Ignition Coil Power Output Stage 3 Malfunction
+Volkswagen,P1396,Engine Speed Sensor Missing Tooth
+Volkswagen,P1397,Engine Speed Wheel Adaptation At Limit
+Volkswagen,P1398,Engine RPM Signal Short To Ground
+Volkswagen,P1399,Engine RPM Signal Short To B+
+Volkswagen,P1400,EGR Valve Circuit Electrical Malfunction
+Volkswagen,P1401,EGR Valve Power Stage Short To Ground
+Volkswagen,P1402,EGR Valve Circuit Short To B+
+Volkswagen,P1403,EGR Flow Deviation
+Volkswagen,P1404,EGR Flow Adaptation Not Carried Out
+Volkswagen,P1406,EGR Temperature Sensor Range Performance
+Volkswagen,P1407,EGR Temperature Sensor Signal Too Low
+Volkswagen,P1408,EGR Temperature Sensor Signal Too High
+Volkswagen,P1409,Tank Ventilation Valve Electrical Malfunction
+Volkswagen,P1410,Tank Ventilation Valve Circuit Short To B+
+Volkswagen,P1411,Secondary Air Injection System Bank 2 Flow Too Lean
+Volkswagen,P1412,EGR Differential Pressure Sensor Signal Too Low
+Volkswagen,P1413,EGR Differential Pressure Sensor Signal Too High
+Volkswagen,P1414,Secondary Air Injection System Bank 2 Leak Detected
+Volkswagen,P1417,Fuel Level Sensor Signal Too Low
+Volkswagen,P1418,Fuel Level Sensor Signal Too High
+Volkswagen,P1420,Secondary Air Injection Control Module Electrical Malfunction
+Volkswagen,P1421,Secondary Air Injection Valve Circuit Short To Ground
+Volkswagen,P1422,Secondary Air Injection Valve Circuit Short To B+
+Volkswagen,P1423,Secondary Air Injection System Bank 1 Flow Too Low
+Volkswagen,P1424,Secondary Air Injection System Bank 1 Leak Detected
+Volkswagen,P1425,Tank Ventilation Valve Short To Ground
+Volkswagen,P1426,Tank Ventilation Valve Open Circuit
+Volkswagen,P1432,Secondary Air Injection Valve Open
+Volkswagen,P1433,Secondary Air Injection Pump Relay Circuit Open
+Volkswagen,P1434,Secondary Air Injection Pump Relay Circuit Short To B+
+Volkswagen,P1435,Secondary Air Injection Pump Relay Circuit Short To Ground
+Volkswagen,P1436,Secondary Air Injection Pump Relay Circuit Electrical Malfunction
+Volkswagen,P1439,EGR Valve Position Sensor Adaptation At Limit
+Volkswagen,P1440,EGR Valve Power Stage Open
+Volkswagen,P1441,EGR Valve Circuit Open Short To Ground
+Volkswagen,P1442,EGR Valve Position Sensor Signal Too High
+Volkswagen,P1443,EGR Valve Position Sensor Signal Too Low
+Volkswagen,P1444,EGR Valve Position Sensor Range Performance
+Volkswagen,P1445,Catalyst Temperature Sensor 2 Circuit Range Performance
+Volkswagen,P1446,Catalyst Temperature Circuit Short To Ground
+Volkswagen,P1447,Catalyst Temperature Circuit Open Short To B+
+Volkswagen,P1448,Catalyst Temperature Sensor 2 Circuit Short To Ground
+Volkswagen,P1449,Catalyst Temperature Sensor 2 Circuit Open Short To B+
+Volkswagen,P1450,Secondary Air Injection System Circuit Short To B+
+Volkswagen,P1451,Secondary Air Injection Circuit Short To Ground
+Volkswagen,P1452,Secondary Air Injection System Circuit Open
+Volkswagen,P1453,Exhaust Gas Temperature Sensor 1 Open Short To B+
+Volkswagen,P1454,Exhaust Gas Temperature Sensor 1 Short To Ground
+Volkswagen,P1455,Exhaust Gas Temperature Sensor 1 Range Performance
+Volkswagen,P1456,Exhaust Gas Temperature Control Bank 1 Limit Attained
+Volkswagen,P1457,Exhaust Gas Temperature Sensor 2 Open Short To B+
+Volkswagen,P1458,Exhaust Gas Temperature Sensor 2 Short To Ground
+Volkswagen,P1459,Exhaust Gas Temperature Sensor 2 Range Performance
+Volkswagen,P1460,Exhaust Gas Temperature Control Bank 2 Limit Attained
+Volkswagen,P1461,Exhaust Gas Temperature Control Bank 1 Range Performance
+Volkswagen,P1462,Exhaust Gas Temperature Control Bank 2 Range Performance
+Volkswagen,P1465,Additive Pump Short To B+
+Volkswagen,P1466,Additive Pump Open Short To Ground
+Volkswagen,P1467,EVAP Canister Purge Solenoid Valve Short To B+
+Volkswagen,P1468,EVAP Canister Purge Solenoid Valve Short To Ground
+Volkswagen,P1469,EVAP Canister Purge Solenoid Valve Open
+Volkswagen,P1470,EVAP Emission Control System LDP Circuit Electrical Malfunction
+Volkswagen,P1471,EVAP Emission Control System LDP Circuit Short To B+
+Volkswagen,P1472,EVAP Emission Control System LDP Circuit Short To Ground
+Volkswagen,P1473,EVAP Emission Control System LDP Open Circuit
+Volkswagen,P1475,EVAP Emission Control System LDP Malfunction Signal Circuit Open
+Volkswagen,P1476,EVAP Emission Control System LDP Malfunction Insufficient Vacuum
+Volkswagen,P1477,EVAP Emission Control System LDP Malfunction
+Volkswagen,P1478,EVAP Emission Control System LDP Clamped Tube Detected
+Volkswagen,P1500,Fuel Pump Relay Electrical Circuit Malfunction
+Volkswagen,P1501,Fuel Pump Relay Circuit Short To Ground
+Volkswagen,P1502,Fuel Pump Relay Circuit Short To B+
+Volkswagen,P1503,Load Signal From Generator Range Performance
+Volkswagen,P1504,Intake Air System Bypass Leak Detected
+Volkswagen,P1505,Closed Throttle Position Does Not Close Open Circuit
+Volkswagen,P1506,Closed Throttle Position Switch Does Not Open Short To Ground
+Volkswagen,P1507,Idle System Learned Value Lower Limit Attained
+Volkswagen,P1508,Idle System Learned Value Upper Limit Attained
+Volkswagen,P1509,Idle Air Control Circuit Electrical Malfunction
+Volkswagen,P1510,Idle Air Control Circuit Short To B+
+Volkswagen,P1511,Intake Manifold Changeover Valve Circuit Electrical Malfunction
+Volkswagen,P1512,Intake Manifold Changeover Valve Circuit Short To B+
+Volkswagen,P1513,Intake Manifold Changeover Valve 2 Circuit Short To B+
+Volkswagen,P1514,Intake Manifold Changeover Valve 2 Circuit Short To Ground
+Volkswagen,P1515,Intake Manifold Changeover Valve Circuit Short To Ground
+Volkswagen,P1516,Intake Manifold Changeover Valve Circuit Open
+Volkswagen,P1517,Main Relay Circuit Electrical Malfunction
+Volkswagen,P1518,Main Relay Circuit Short To B+
+Volkswagen,P1519,Intake Camshaft Control Bank 1 Malfunction
+Volkswagen,P1520,Intake Manifold Changeover Valve 2 Circuit Open
+Volkswagen,P1521,Intake Manifold Changeover Valve 2 Circuit Electrical Malfunction
+Volkswagen,P1522,Intake Camshaft Control Bank 2 Malfunction
+Volkswagen,P1523,Crash Signal From Airbag Control Unit Range Performance
+Volkswagen,P1525,Intake Camshaft Control Circuit Bank 1 Electrical Malfunction
+Volkswagen,P1526,Intake Camshaft Control Circuit Bank 1 Short To B+
+Volkswagen,P1527,Intake Camshaft Control Circuit Bank 1 Short To Ground
+Volkswagen,P1528,Intake Camshaft Control Circuit Bank 1 Open
+Volkswagen,P1529,Intake Camshaft Control Circuit Short To B+
+Volkswagen,P1530,Intake Camshaft Control Circuit Short To Ground
+Volkswagen,P1531,Intake Camshaft Control Circuit Open
+Volkswagen,P1533,Intake Camshaft Control Circuit Bank 2 Electrical Malfunction
+Volkswagen,P1534,Intake Camshaft Control Circuit Bank 2 Short To B+
+Volkswagen,P1535,Intake Camshaft Control Circuit Bank 2 Short To Ground
+Volkswagen,P1536,Intake Camshaft Control Circuit Bank 2 Open
+Volkswagen,P1537,Engine Shutoff Solenoid Malfunction
+Volkswagen,P1538,Engine Shutoff Solenoid Open Short To Ground
+Volkswagen,P1539,Clutch Pedal Switch Signal Fault
+Volkswagen,P1540,Vehicle Speed Sensor High Input
+Volkswagen,P1541,Fuel Pump Relay Circuit Open
+Volkswagen,P1542,Throttle Actuation Potentiometer Range Performance
+Volkswagen,P1543,Throttle Actuation Potentiometer Signal Too Low
+Volkswagen,P1544,Throttle Actuation Potentiometer Signal Too High
+Volkswagen,P1545,Throttle Position Control Malfunction
+Volkswagen,P1546,Boost Pressure Control Valve Short To B+
+Volkswagen,P1547,Boost Pressure Control Valve Short To Ground
+Volkswagen,P1548,Boost Pressure Control Valve Open
+Volkswagen,P1549,Boost Pressure Control Valve Open Short To Ground
+Volkswagen,P1550,Charge Pressure Deviation
+Volkswagen,P1551,Barometric Pressure Sensor Circuit Short To B+
+Volkswagen,P1552,Barometric Pressure Sensor Circuit Open Short To Ground
+Volkswagen,P1553,Barometric Manifold Pressure Signal Ratio Out Of Range
+Volkswagen,P1554,Idle Speed Control Throttle Position Missing Adaptation Conditions
+Volkswagen,P1555,Charge Pressure Upper Limit Exceeded
+Volkswagen,P1556,Charge Pressure Negative Deviation
+Volkswagen,P1557,Charge Pressure Positive Deviation
+Volkswagen,P1558,Throttle Actuator Electrical Malfunction
+Volkswagen,P1559,Idle Speed Control Throttle Position Adaptation Malfunction
+Volkswagen,P1560,Maximum Engine Speed Exceeded
+Volkswagen,P1561,Quantity Adjuster Deviation
+Volkswagen,P1562,Quantity Adjuster Upper Limit Attained
+Volkswagen,P1563,Quantity Adjuster Lower Limit Attained
+Volkswagen,P1564,Idle Speed Control Throttle Position Low Voltage During Adaptation
+Volkswagen,P1565,Idle Speed Control Throttle Position Lower Limit Not Obtained
+Volkswagen,P1566,Load Signal From A/C Compressor Range Performance
+Volkswagen,P1567,Load Signal From A/C Compressor No Signal
+Volkswagen,P1568,Idle Speed Control Throttle Position Mechanical Malfunction
+Volkswagen,P1569,Switch For CCS Signal Faulty
+Volkswagen,P1570,Control Unit Locked
+Volkswagen,P1571,Left Engine Mount Solenoid Valve Short To B+
+Volkswagen,P1572,Left Engine Mount Solenoid Valve Short To Ground
+Volkswagen,P1573,Left Engine Mount Solenoid Valve Open Circuit
+Volkswagen,P1574,Left Engine Mount Solenoid Valve Electrical Fault In Circuit
+Volkswagen,P1575,Right Engine Mount Solenoid Valve Short To B+
+Volkswagen,P1576,Right Engine Mount Solenoid Valve Short To Ground
+Volkswagen,P1577,Right Engine Mount Solenoid Valve Open Circuit
+Volkswagen,P1578,Right Engine Mount Solenoid Valve Electrical Fault In Circuit
+Volkswagen,P1579,Idle Speed Control Throttle Position Adaptation Not Started
+Volkswagen,P1580,Throttle Actuator Bank 1 Malfunction
+Volkswagen,P1581,Idle Speed Control Throttle Position Adaptation Not Carried Out
+Volkswagen,P1582,Idle Adaptation At Limit
+Volkswagen,P1583,Transmission Mount Valves Short To B+
+Volkswagen,P1584,Transmission Mount Valves Short To Ground
+Volkswagen,P1585,Transmission Mount Valves Open Circuit
+Volkswagen,P1586,Engine Mount Solenoid Valves Short To B+
+Volkswagen,P1587,Engine Mount Solenoid Valves Short To Ground
+Volkswagen,P1588,Engine Mount Solenoid Valves Open Circuit
+Volkswagen,P1600,Power Supply Terminal No 15 Low Voltage
+Volkswagen,P1602,Power Supply Terminal No 30 Low Voltage
+Volkswagen,P1603,Internal Control Module Self Check
+Volkswagen,P1604,Internal Control Module Driver Error
+Volkswagen,P1605,Rough Road Acceleration Sensor Electrical Malfunction
+Volkswagen,P1606,Rough Road Spec Engine Torque ABS ECU Electrical Malfunction
+Volkswagen,P1607,Vehicle Speed Signal Error Message From Instrument Cluster
+Volkswagen,P1608,Steering Angle Signal Error Message From Steering Angle Sensor
+Volkswagen,P1609,Crash Shut Down Activated
+Volkswagen,P1611,MIL Call-Up Circuit TCM Short To Ground
+Volkswagen,P1612,Engine Control Module Incorrect Coding
+Volkswagen,P1613,MIL Call-Up Circuit Open Short To B+
+Volkswagen,P1614,MIL Call-Up Circuit Transmission Control Module Range Performance
+Volkswagen,P1615,Engine Oil Temperature Sensor Circuit Range Performance
+Volkswagen,P1616,Glow Plug Heater Indicator Circuit Short To B+
+Volkswagen,P1617,Glow Plug Heater Indicator Circuit Open Short To Ground
+Volkswagen,P1618,Glow Plug Heater Relay Circuit Short To B+
+Volkswagen,P1619,Glow Plug Heater Relay Circuit Open Short To Ground
+Volkswagen,P1620,Engine Coolant Temperature Signal Open Short To B+
+Volkswagen,P1621,Engine Coolant Temperature Signal Short To Ground
+Volkswagen,P1622,Engine Coolant Temperature Signal Range Performance
+Volkswagen,P1623,Data Bus Powertrain No Communication
+Volkswagen,P1624,MIL Request Signal Active
+Volkswagen,P1625,CAN Bus Unplausible Message From Transmission Control
+Volkswagen,P1626,Data Bus Drive Missing Command From M/T
+Volkswagen,P1627,Data Bus Powertrain Missing Message From Fuel Injection Pump
+Volkswagen,P1628,Data Bus Powertrain Missing Message From Distance Control
+Volkswagen,P1629,Data Bus Powertrain Missing Message From Distance Control
+Volkswagen,P1630,Accelerator Pedal Position Sensor 1 Signal Too Low
+Volkswagen,P1631,Accelerator Pedal Position Sensor 1 Signal Too High
+Volkswagen,P1632,Accelerator Pedal Position Sensor 1 Power Supply Malfunction
+Volkswagen,P1633,Accelerator Pedal Position Sensor 2 Signal Too Low
+Volkswagen,P1634,Accelerator Pedal Position Sensor 2 Signal Too High
+Volkswagen,P1635,Data Bus Powertrain Missing Message From Air Condition Control
+Volkswagen,P1636,Data Bus Powertrain Missing Message From Airbag Control
+Volkswagen,P1637,Data Bus Powertrain Missing Message From Central Electronic Control
+Volkswagen,P1638,Data Bus Powertrain Missing Message From Clutch Control
+Volkswagen,P1639,Accelerator Pedal Position Sensor 1/2 Range Performance
+Volkswagen,P1640,Internal Control Module EEPROM Error
+Volkswagen,P1641,Check DTC Memory Of Air Condition ECU
+Volkswagen,P1642,Check DTC Memory Of Airbag ECU
+Volkswagen,P1643,Check DTC Memory Of Central ECU
+Volkswagen,P1644,Check DTC Memory Of Clutch ECU
+Volkswagen,P1645,Data Bus Powertrain Defect
+Volkswagen,P1646,Check DTC Memory Of All Wheel Drive ECU
+Volkswagen,P1647,Check Coding Of ECUs In Data Bus Powertrain
+Volkswagen,P1648,Data Bus Powertrain Malfunction
+Volkswagen,P1649,Data Bus Powertrain Missing Message From Brake Controller
+Volkswagen,P1650,Data Bus Powertrain Missing Message From Instrument Panel ECU
+Volkswagen,P1651,Data Bus Powertrain Missing Messages
+Volkswagen,P1652,Check DTC Memory Of Transmissions ECU
+Volkswagen,P1653,Check DTC Memory Of Brake ECU
+Volkswagen,P1654,Check DTC Memory Of Control Panel ECU
+Volkswagen,P1655,Check DTC Memory Of Distance Control ECU
+Volkswagen,P1656,A/C Clutch Relays Circuit Short To Ground
+Volkswagen,P1657,A/C Clutch Relays Circuit Short To B+
+Volkswagen,P1658,Data Bus Powertrain Range Performance From Distance Control
+Volkswagen,P1676,Drive By Wire MIL Circuit Electrical Malfunction
+Volkswagen,P1677,Drive By Wire MIL Circuit Short To B+
+Volkswagen,P1678,Drive By Wire MIL Circuit Short To Ground
+Volkswagen,P1679,Drive By Wire MIL Circuit Open Circuit
+Volkswagen,P1681,Control Module Programming Not Finished
+Volkswagen,P1684,Control Unit Programming Communication Error
+Volkswagen,P1686,Control Unit Error Programming
+Volkswagen,P1690,MIL Malfunction
+Volkswagen,P1691,MIL Open Circuit
+Volkswagen,P1692,MIL Short To Ground
+Volkswagen,P1693,MIL Short To B+
+Volkswagen,P1694,MIL Open Short To Ground
+Volkswagen,P1704,Kick Down Switch Malfunction
+Volkswagen,P1711,Wheel Speed Signal 1 Range Performance
+Volkswagen,P1716,Wheel Speed Signal 2 Range Performance
+Volkswagen,P1721,Wheel Speed Signal 3 Range Performance
+Volkswagen,P1723,Starter Interlock Circuit Open
+Volkswagen,P1724,Starter Interlock Circuit Short To Ground
+Volkswagen,P1726,Wheel Speed Signal 4 Range Performance
+Volkswagen,P1728,Different Wheel Speed Signals Range Performance
+Volkswagen,P1729,Starter Interlock Circuit Short To B+
+Volkswagen,P1733,Tiptronic Switch Down Circuit Short To Ground
+Volkswagen,P1739,Tiptronic Switch Up Circuit Short To Ground
+Volkswagen,P1741,Clutch Pressure Adaptation At Limit
+Volkswagen,P1742,Clutch Torque Adaptation At Limit
+Volkswagen,P1743,Clutch Slip Control Signal Too High
+Volkswagen,P1744,Tiptronic Switch Recognition Circuit Short To Ground
+Volkswagen,P1745,Transmission Control Unit Relay Short To B+
+Volkswagen,P1746,Transmission Control Unit Relay Malfunction
+Volkswagen,P1747,Transmission Control Unit Relay Open Short To Ground
+Volkswagen,P1748,Transmission Control Unit Self-Check
+Volkswagen,P1749,Transmission Control Unit Incorrect Coding
+Volkswagen,P1750,Power Supply Voltage Low
+Volkswagen,P1751,Power Supply Voltage High
+Volkswagen,P1752,Power Supply Malfunction
+Volkswagen,P1760,Shift Lock Malfunction
+Volkswagen,P1761,Shift Lock Short To Ground
+Volkswagen,P1762,Shift Lock Short To B+
+Volkswagen,P1763,Shift Lock Open
+Volkswagen,P1765,Hydraulic Pressure Sensor 2 Adaptation At Limit
+Volkswagen,P1766,Throttle Angle Signal Stuck Off
+Volkswagen,P1767,Throttle Angle Signal Stuck On
+Volkswagen,P1768,Hydraulic Pressure Sensor 2 Too High
+Volkswagen,P1769,Hydraulic Pressure Sensor 2 Too Low
+Volkswagen,P1770,Load Signal Range Performance
+Volkswagen,P1771,Load Signal Stuck Off
+Volkswagen,P1772,Load Signal Stuck On
+Volkswagen,P1773,Hydraulic Pressure Sensor 1 Too High
+Volkswagen,P1774,Hydraulic Pressure Sensor 1 Too Low
+Volkswagen,P1775,Hydraulic Pressure Sensor 1 Adaptation At Limit
+Volkswagen,P1778,Solenoid EV7 Electrical Malfunction
+Volkswagen,P1780,Engine Intervention Readable
+Volkswagen,P1781,Engine Torque Reduction Open Short To Ground
+Volkswagen,P1782,Engine Torque Reduction Short To B+
+Volkswagen,P1784,Shift Up Down Wire Open Short To Ground
+Volkswagen,P1785,Shift Up Down Wire Short To B+
+Volkswagen,P1786,Reversing Light Circuit Open
+Volkswagen,P1787,Reversing Light Circuit Short To Ground
+Volkswagen,P1788,Reversing Light Circuit Short To B+
+Volkswagen,P1789,Idle Speed Intervention Circuit Error Message From Engine Control
+Volkswagen,P1790,Transmission Range Display Circuit Open
+Volkswagen,P1791,Transmission Range Display Circuit Short To Ground
+Volkswagen,P1792,Transmission Range Display Circuit Short To B+
+Volkswagen,P1793,Output Speed Sensor 2 Circuit No Signal
+Volkswagen,P1795,Vehicle Speed Signal Circuit Open
+Volkswagen,P1796,Vehicle Speed Signal Short To Ground
+Volkswagen,P1797,Vehicle Speed Signal Short To B+
+Volkswagen,P1798,Output Speed Sensor 2 Circuit Range Performance
+Volkswagen,P1799,Output Speed Sensor 2 Circuit RPM Too High
+Volkswagen,P1813,Pressure Control Solenoid 1 Electrical
+Volkswagen,P1814,Pressure Control Solenoid 1 Open Short To Ground
+Volkswagen,P1815,Pressure Control Solenoid 1 Short To B+
+Volkswagen,P1818,Pressure Control Solenoid 2 Electrical
+Volkswagen,P1819,Pressure Control Solenoid 2 Open Short To Ground
+Volkswagen,P1820,Pressure Control Solenoid 2 Short To B+
+Volkswagen,P1823,Pressure Control Solenoid 3 Electrical
+Volkswagen,P1824,Pressure Control Solenoid 3 Open Short To Ground
+Volkswagen,P1825,Pressure Control Solenoid 3 Short To B+
+Volkswagen,P1828,Pressure Control Solenoid 4 Electrical
+Volkswagen,P1829,Pressure Control Solenoid 4 Open Short To Ground
+Volkswagen,P1830,Pressure Control Solenoid 4 Short To B+
+Volkswagen,P1834,Pressure Control Solenoid 5 Open Short To Ground
+Volkswagen,P1835,Pressure Control Solenoid 5 Short To B+
+Volkswagen,P1841,Engine Transmission Control Do Not Match
+Volkswagen,P1842,Check DTC Memory Of Instrument Panel ECU
+Volkswagen,P1843,Check DTC Memory Of Distance Control ECU
+Volkswagen,P1844,Check DTC Memory Of Central Electronic Control ECU
+Volkswagen,P1847,Check DTC Memory Of Brake System ECU
+Volkswagen,P1848,Check DTC Memory Of Engine ECU
+Volkswagen,P1849,Check DTC Memory Of Transmission ECU
+Volkswagen,P1850,CAN Bus Missing Message From Engine Control
+Volkswagen,P1851,CAN Bus Missing Message From Brake Control
+Volkswagen,P1852,CAN Bus Unplausible Message From Engine Control
+Volkswagen,P1853,CAN Bus Unplausible Message From Brake Control
+Volkswagen,P1854,CAN Bus Hardware Defective
+Volkswagen,P1855,CAN Bus Software Version Control
+Volkswagen,P1856,Throttle Pedal Position Sensor A Circuit Error Message From Engine Control
+Volkswagen,P1857,Load Signal Error Message From Engine Control
+Volkswagen,P1858,Engine Speed Input Circuit Error Message From Engine Control
+Volkswagen,P1859,Brake Switch Circuit Error Message From Engine Control
+Volkswagen,P1860,Kick Down Switch Error Message From Engine Control
+Volkswagen,P1861,Throttle Position Sensor Error Message From ECM
+Volkswagen,P1862,Data Bus Powertrain Missing Message From Instrument Panel ECU
+Volkswagen,P1863,Data Bus Powertrain Missing Message From Steering Angle Sensor
+Volkswagen,P1864,Data Bus Powertrain Missing Message From ADR Control Module
+Volkswagen,P1865,Data Bus Powertrain Missing Message From Central Electronics
+Volkswagen,P1866,Data Bus Powertrain Missing Messages
+Volkswagen,P3000,"Fuel level is too low, High voltage battery assembly failure, High voltage battery is not sufficiently charged"
+Volkswagen,P3100,High voltage powertrain control module failure

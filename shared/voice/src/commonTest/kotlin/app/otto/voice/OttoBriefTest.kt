@@ -80,8 +80,17 @@ class OttoBriefTest {
     }
 
     @Test
-    fun aCarWithNoScanSaysSo() {
-        assertTrue("- Car: GTI. It has not been scanned yet." in OttoBrief.facts(gtiNotSetUp, AdapterSeen.Before, issuesNotLookedUp, nothingRemembered, Units.UsCustomary, TimeZone.UTC))
+    fun anAdapterPluggedIntoAnotherCarSaysSoAndItsReadingsAreNotThisCarsLiveCodes() {
+        val facts = OttoBrief.facts(gtiWithACatalystCode, AdapterSeen.ConnectedNow("OBDLink CX", AdapterReads.AnotherCar), issuesNotLookedUp, nothingRemembered, Units.UsCustomary, TimeZone.UTC)
+        assertTrue("But it is plugged into another car: the VIN it read matches no car in the garage" in facts, facts)
+        assertTrue("these codes come from the last scan, not from the car now" in facts, facts)
+    }
+
+    @Test
+    fun aCarWithNoScanNeverSoundsCleanEvenWithTheAdapterConnected() {
+        val facts = OttoBrief.facts(gtiNotSetUp, obdLinkConnected, issuesNotLookedUp, nothingRemembered, Units.UsCustomary, TimeZone.UTC)
+        assertTrue("- Car: GTI. It has not been scanned yet, so you do not know its trouble codes. Never say it has no codes or scanned clean." in facts, facts)
+        assertFalse("Trouble codes" in facts, facts)
     }
 
     @Test
@@ -179,6 +188,14 @@ class OttoBriefTest {
         val facts = OttoBrief.facts(CarSnapshot.NotScanned("Moose", setup, id = CarId("Moose")), AdapterSeen.Before, issuesNotLookedUp, nothingRemembered, Units.UsCustomary, TimeZone.UTC)
         assertTrue("- Details you still need, after any safety problem: fuel." in facts, facts)
         assertTrue("- Details the user did not know, so do not ask for them yet: engine, odometer." in facts, facts)
+    }
+
+    @Test
+    fun aCarTheAdapterHasNotReadTellsOttoToReadItBeforeAskingWhatTheVinGives() {
+        val setup = CarSetup(CarDetails("Ford", "F-150", 2016, null, null), null, emptyList(), readFirst = listOf(CriticalDetail.Engine, CriticalDetail.Fuel))
+        val facts = OttoBrief.facts(CarSnapshot.NotScanned("F-150", setup, id = CarId("F-150")), AdapterSeen.Before, issuesNotLookedUp, nothingRemembered, Units.UsCustomary, TimeZone.UTC)
+        assertTrue("Its VIN gives the engine, fuel. Do not ask for these yet." in facts, facts)
+        assertTrue("read the car with connect_adapter" in facts, facts)
     }
 
     @Test
@@ -430,6 +447,8 @@ class OttoBriefTest {
         val briefs = listOf(
             BriefState(CarSnapshot.NoCar, AdapterSeen.Never, Units.UsCustomary),
             BriefState(gtiWithACatalystCode, obdLinkConnected, Units.UsCustomary),
+            BriefState(gtiLogged(oilInSeptember), obdLinkConnected, Units.UsCustomary),
+            BriefState(gtiWithAnOpenDiagnosis, obdLinkConnected, Units.UsCustomary),
             BriefState(CarSnapshot.Guest(GuestCar(CarDetails.None, GuestReason.Friend)), AdapterSeen.Before, Units.UsCustomary),
         ).map { OttoBrief.compose(it).text }
         OttoTool.entries.forEach { tool -> assertTrue(briefs.any { tool.toolName in it }, tool.toolName) }
@@ -453,8 +472,8 @@ class OttoBriefTest {
     @Test
     fun theInstructionsNameEachProposedAdapterWithItsPriceAndWhereToBuyIt() {
         assertTrue(
-            "name only these: the OBDLink CX, about 80 US dollars from obdlink.com; " +
-                "and the Veepeak OBDCheck BLE Plus, about 40 US dollars from veepeak.com." in instructions,
+            "name only these: the OBDLink CX, about 80 US dollars on Amazon; " +
+                "and the Veepeak OBDCheck BLE Plus, about 40 US dollars on Amazon." in instructions,
             instructions,
         )
         assertTrue("Vgate" !in instructions)
@@ -480,8 +499,8 @@ class OttoBriefTest {
         )
         assertTrue(
             "\"Two that work with me on Android and iPhone are the OBDLink CX, about 80 dollars, and the Veepeak OBDCheck BLE " +
-                "Plus, about 40, from the makers' sites. Cheap ELM327 clones work too, but they're slower and can miss data, so I " +
-                "don't recommend them.\"" in instructions,
+                "Plus, about 40, both on Amazon. I've put them on your screen. Cheap ELM327 clones work too, but they're slower " +
+                "and can miss data, so I don't recommend them.\"" in instructions,
             instructions,
         )
         assertFalse("tested" in instructions, instructions)
@@ -498,8 +517,15 @@ class OttoBriefTest {
     @Test
     fun theInstructionsKeepTheAdapterAdviceFromSoundingLikeAnAdvert() {
         assertTrue("work with me on Android and iPhone" in instructions, instructions)
-        assertTrue("do not praise a brand, compare features unless asked, or push a purchase, and never offer a link or a deal" in instructions)
-        assertTrue("if the user is outside the US, give no number" in instructions)
+        assertTrue("do not praise a brand, compare features unless asked, or push a purchase, and never read a link aloud or offer a deal" in instructions)
+        assertTrue("if the user is outside the US, give no number, and say the listing is on their screen" in instructions)
+    }
+
+    @Test
+    fun theInstructionsSayEachNamedAdapterShowsAsACardWithItsAmazonListing() {
+        assertTrue("Each adapter you name shows on the user's screen as a card with its Amazon listing" in instructions, instructions)
+        assertFalse("https://" in instructions, instructions)
+        assertFalse("maker's site" in instructions, instructions)
     }
 
     @Test

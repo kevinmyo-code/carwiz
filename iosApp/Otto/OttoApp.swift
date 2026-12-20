@@ -7,7 +7,9 @@ struct OttoApp: App {
     @StateObject private var call: CallModel
     @StateObject private var memory: MemoryModel
     @StateObject private var garage: GarageModel
+    @StateObject private var live: LiveModel
     @StateObject private var pastCalls: PastCallsModel
+    @StateObject private var driveHistory: DriveHistoryModel
     @StateObject private var homeWarmUp: HomeWarmUpModel
     @StateObject private var helpImprove: HelpImproveModel
     private let phone: OttoPhone
@@ -18,7 +20,9 @@ struct OttoApp: App {
         _call = StateObject(wrappedValue: CallModel(phone: phone))
         _memory = StateObject(wrappedValue: MemoryModel(phone: phone))
         _garage = StateObject(wrappedValue: GarageModel(phone: phone))
+        _live = StateObject(wrappedValue: LiveModel(phone: phone))
         _pastCalls = StateObject(wrappedValue: PastCallsModel(phone: phone))
+        _driveHistory = StateObject(wrappedValue: DriveHistoryModel(phone: phone))
         _homeWarmUp = StateObject(wrappedValue: HomeWarmUpModel(phone: phone))
         _helpImprove = StateObject(wrappedValue: HelpImproveModel(phone: phone))
     }
@@ -29,7 +33,9 @@ struct OttoApp: App {
                 .environmentObject(call)
                 .environmentObject(memory)
                 .environmentObject(garage)
+                .environmentObject(live)
                 .environmentObject(pastCalls)
+                .environmentObject(driveHistory)
                 .environmentObject(homeWarmUp)
                 .environmentObject(helpImprove)
         }
@@ -47,9 +53,15 @@ enum AppScreen {
     case home
     case garage
     case car(String)
+    case maintenance(String, MaintenancePage)
+    case liveData(car: String)
+    case driveHistory(String)
+    case freezeFrame(car: String, code: String)
     case addCar
+    case adapter
     case settings
     case memory
+    case notices
     case pastCalls
     case transcript(String)
 }
@@ -59,13 +71,16 @@ struct RootView: View {
     @EnvironmentObject private var call: CallModel
     @EnvironmentObject private var memory: MemoryModel
     @EnvironmentObject private var garage: GarageModel
+    @EnvironmentObject private var live: LiveModel
     @EnvironmentObject private var pastCalls: PastCallsModel
+    @EnvironmentObject private var driveHistory: DriveHistoryModel
     @EnvironmentObject private var homeWarmUp: HomeWarmUpModel
     @EnvironmentObject private var helpImprove: HelpImproveModel
     @State private var screen = AppScreen.home
     @State private var callChatOpen = false
     @AppStorage(Appearance.storageKey) private var appearanceKey = Appearance.light.rawValue
     @Environment(\.colorScheme) private var scheme
+    @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
         ZStack(alignment: .bottom) {
@@ -93,7 +108,9 @@ struct RootView: View {
         if let fixed = screenshot.flatMap({ GarageShot.all[$0] }) {
             GarageShotView(shot: fixed)
         } else if let fixed = screenshot.flatMap({ CallShown.screenshots[$0] }) {
-            CallScreen(shown: fixed, car: "Daily driver", time: "1:24", demoVoice: false, onLeave: {}, onHangUp: {}, onSwitch: { _ in }, onChat: { _ in }, onMute: { _ in }, onType: { _ in })
+            CallScreen(shown: fixed, car: "Daily driver", time: "1:24", demoVoice: false, onLeave: {}, onHangUp: {}, onSwitch: { _ in }, onChat: { _ in }, onMute: { _ in }, onType: { _ in }, onPhoto: { _ in })
+        } else if let fixed = screenshot.flatMap({ LiveShots.all[$0] }) {
+            LiveDataScreen(shown: fixed, paused: false, onFocus: { _ in }, onPause: {}, onBack: {})
         } else if let fixed = screenshot.flatMap({ MemoryShown.screenshots[$0] }) {
             MemoryScreen(shown: fixed, onForget: { _ in }, onForgetEverything: {}, onUndo: { _ in }, onUndoGone: { _ in }, onBack: {})
         } else if screenshot == "settings" {
@@ -111,10 +128,13 @@ struct RootView: View {
                 onAskDeleteUploads: {},
                 onDeleteUploads: {},
                 onCloseDeleteUploads: {},
+                onNotices: {},
                 onBack: {}
             )
         } else if let fixed = screenshot.flatMap({ PastCallsShown.screenshots[$0] }) {
             PastCallsScreen(calls: fixed.calls, onOpen: { _ in }, onDeleteAll: {}, onBack: {})
+        } else if let fixed = screenshot.flatMap({ DriveHistoryShown.screenshots[$0] }) {
+            DriveHistoryScreen(shown: fixed, calendar: { _ in DriveHistoryShown.fixedCalendar }, onPickDay: { _ in }, onPickReading: { _ in }, onBack: {}, startsPicking: screenshot == "drive-history-calendar")
         } else if screenshot == "transcript" || screenshot == "delete-call" {
             TranscriptScreen(call: PastCallsShown.fixedCall, callLive: false, onCall: {}, onDelete: {}, onBack: {}, startsAsking: screenshot == "delete-call")
         } else if call.onCallScreen {
@@ -129,12 +149,17 @@ struct RootView: View {
                 onSwitch: call.switchTo,
                 onChat: { callChatOpen = $0 },
                 onMute: call.mute,
-                onType: call.type
+                onType: call.type,
+                onPhoto: call.photoChosen,
+                photoTrouble: call.photoTrouble
             )
         } else {
             ZStack(alignment: .bottom) {
                 appScreen
                 GarageOverlays(garage: garage, callLive: call.live, onJustCheck: call.justCheck)
+                if call.heldStart != nil {
+                    AiConsentSheet(onAgree: call.agreeToAi, onNotNow: call.notNow)
+                }
             }
             .onChange(of: garage.shown.found) { _, found in
                 guard found else { return }
@@ -176,6 +201,7 @@ struct RootView: View {
                     },
                     onGarage: { screen = .garage },
                     onOpenCar: { screen = .car($0.id) },
+                    onAdapter: { screen = .adapter },
                     onSettings: { screen = .settings }
                 )
                 .onAppear(perform: homeWarmUp.homeShown)
@@ -190,15 +216,66 @@ struct RootView: View {
                     scanActions: scanActions,
                     callLive: call.live,
                     onRename: { garage.rename(car, to: $0) },
+                    onMaintenance: { screen = .maintenance(car.id, .maintenance) },
+                    onPhoto: { garage.savePhoto($0, for: car) },
+                    onRemovePhoto: { garage.removePhoto(car) },
                     onCall: {
                         if !call.live {
                             garage.select(car)
                         }
                         call.call()
                     },
+                    onLiveData: { screen = .liveData(car: car.id) },
                     onSwitch: { screen = .garage },
+                    onDriveHistory: { screen = .driveHistory(car.id) },
+                    onOpenCode: { screen = .freezeFrame(car: car.id, code: $0.code) },
                     onBack: { screen = .home }
                 )
+            } else {
+                garageScreen
+            }
+        case let .maintenance(id, page):
+            if let car = garage.shown.cars.first(where: { $0.id == id }) {
+                MaintenancePages(car: car, page: page, garage: garage, onPage: { screen = .maintenance(id, $0) }, onCar: { screen = .car(id) })
+            } else {
+                garageScreen
+            }
+        case let .liveData(car):
+            LiveDataScreen(
+                shown: live.shown,
+                paused: live.paused,
+                onFocus: live.choose,
+                onPause: live.togglePause,
+                onBack: { screen = .car(car) }
+            )
+            .onAppear(perform: live.show)
+            .onDisappear(perform: live.leave)
+            .onChange(of: scenePhase) { _, phase in
+                if phase == .background {
+                    live.leave()
+                } else {
+                    live.show()
+                }
+            }
+        case let .driveHistory(id):
+            if let car = garage.shown.cars.first(where: { $0.id == id }) {
+                DriveHistoryScreen(
+                    shown: driveHistory.shown,
+                    calendar: driveHistory.calendar,
+                    onPickDay: driveHistory.pick,
+                    onPickReading: driveHistory.pick,
+                    onBack: { screen = .car(id) }
+                )
+                .onAppear { driveHistory.show(car) }
+                .onDisappear(perform: driveHistory.leave)
+            } else {
+                garageScreen
+            }
+        case let .freezeFrame(id, code):
+            if let car = garage.shown.cars.first(where: { $0.id == id }), let row = car.codes?.rows.first(where: { $0.code == code }) {
+                FreezeFrameScreen(code: row, trend: driveHistory.trend, onBack: { screen = .car(id) })
+                    .onAppear { driveHistory.showTrend(car, code: code) }
+                    .onDisappear(perform: driveHistory.leaveTrend)
             } else {
                 garageScreen
             }
@@ -208,6 +285,13 @@ struct RootView: View {
                 wrongFields: garage.wrongFields,
                 onAdd: { screen = .car(garage.addByHand($0)) },
                 onBack: { screen = .garage }
+            )
+        case .adapter:
+            AdapterScreen(
+                shown: garage.shown,
+                actions: ScanActions(onStart: garage.scan, onPick: garage.use, onOpenAppSettings: garage.openAppSettings, onDismiss: garage.dismissScan),
+                onForget: garage.disconnect,
+                onBack: { screen = .home }
             )
         case .settings:
             SettingsScreen(
@@ -224,8 +308,11 @@ struct RootView: View {
                 onAskDeleteUploads: helpImprove.ask,
                 onDeleteUploads: helpImprove.delete,
                 onCloseDeleteUploads: helpImprove.close,
+                onNotices: { screen = .notices },
                 onBack: { screen = .home }
             )
+        case .notices:
+            NoticesScreen(onBack: { screen = .settings })
         case .memory:
             MemoryScreen(
                 shown: memory.shown,
@@ -285,6 +372,7 @@ struct RootView: View {
             onDelete: garage.delete,
             onAdd: { screen = .addCar },
             onDisconnect: garage.disconnect,
+            onOpenAdapter: { screen = .adapter },
             onBack: { screen = .home }
         )
     }

@@ -4,23 +4,38 @@ import app.otto.garage.AdapterRadio
 import app.otto.garage.CarForm
 import app.otto.garage.CarWatch
 import app.otto.garage.Connection
+import app.otto.garage.DriveBook
+import app.otto.garage.DriveSample
 import app.otto.garage.GarageStore
 import app.otto.garage.NearbyAdapter
 import app.otto.garage.RadioReadiness
+import app.otto.garage.RecordedDrive
 import app.otto.garage.SavedGarage
 import app.otto.garage.SavedHold
 import app.otto.garage.SelectedCar
 import app.otto.garage.SetAside
 import app.otto.garage.TextFile
 import app.otto.model.CarId
+import app.otto.model.DoneWhen
+import app.otto.model.EntrySource
 import app.otto.model.Miles
+import app.otto.model.OdometerSource
+import app.otto.model.ServiceEntry
+import app.otto.model.ServiceWork
 import app.otto.model.Units
 import app.otto.obd.ByteLink
+import app.otto.obd.LivePid
+import app.otto.storage.CarPhotoFolder
+import app.otto.storage.DriveFolder
 import app.otto.voice.CallMemory
+import app.otto.voice.Photo
+import app.otto.voice.PhotoType
 import app.otto.voice.demo.NoCallMemory
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
+import kotlin.io.path.createTempDirectory
+import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
@@ -37,6 +52,7 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
+import kotlinx.datetime.LocalDate
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class GarageViewModelTest {
@@ -48,6 +64,9 @@ class GarageViewModelTest {
     private val memory = object : CallMemory by NoCallMemory {
         override suspend fun forgetCar(car: CarId): Boolean = forgets.also { forgotten += car }
     }
+    private val photoFolder = CarPhotoFolder(createTempDirectory("files").toFile(), main)
+    private val drives = DriveBook(DriveFolder(createTempDirectory("files").toFile(), main))
+    private val photo = Photo(byteArrayOf(1, 2, 3), PhotoType.Jpeg)
 
     @BeforeTest
     fun useTestMain() = Dispatchers.setMain(main)
@@ -60,8 +79,9 @@ class GarageViewModelTest {
         val watch = CarWatch(
             backgroundScope, NoRadio, saved, SavedHold(Text()), MutableStateFlow(true), appShown = flowOf(false), callUp = flowOf(false),
             now = { Instant.DISTANT_PAST }, time = testScheduler.timeSource, newId = { CarId("new") }, decoder = { error("no VIN is decoded here") },
+            drives = drives,
         )
-        return GarageViewModel(saved, watch, memory).also { runCurrent() }
+        return GarageViewModel(saved, watch, memory, photoFolder, drives).also { runCurrent() }
     }
 
     @Test
@@ -72,6 +92,19 @@ class GarageViewModelTest {
         assertEquals(listOf(gti), forgotten)
         assertNull(saved.garage.value?.car(gti))
         assertNull(viewModel.memoryNotForgotten.value)
+    }
+
+    @Test
+    fun deletingACarDeletesItsDrivesAndKeepsTheOthers() = runTest(main) {
+        val viewModel = viewModelWithTheGti()
+        val corolla = CarId("corolla")
+        val morning = Instant.parse("2026-12-17T08:00:00Z")
+        listOf(gti, corolla).forEach { car -> drives.save(RecordedDrive(car, morning, morning, mapOf(LivePid.VehicleSpeed to listOf(DriveSample(0, 40.0))), emptyList())) }
+        runCurrent()
+        viewModel.delete(gti)
+        runCurrent()
+        assertEquals(emptyList(), drives.startTimes(gti))
+        assertEquals(1, drives.startTimes(corolla).size)
     }
 
     @Test
@@ -99,6 +132,101 @@ class GarageViewModelTest {
         assertEquals(SelectedCar.Own(added), saved.garage.value?.selected)
         viewModel.carAddedShown(added)
         assertNull(viewModel.carAdded.value)
+    }
+
+    @Test
+    fun aLogbookEntryIsSavedOnItsCarThenAnnouncedOnce() = runTest(main) {
+        val viewModel = viewModelWithTheGti()
+        val belt = ServiceEntry(checkNotNull(ServiceWork.Described.of("New belt")), DoneWhen.On(LocalDate(2026, 11, 2)), null, EntrySource.App)
+        viewModel.logService(gti, belt)
+        runCurrent()
+        assertEquals(listOf(belt), saved.garage.value?.car(gti)?.maintenance?.entries)
+        val shown = assertNotNull(viewModel.logbookNotice.value)
+        assertEquals(LogbookChange.Logged, shown.change)
+        viewModel.logbookNoticeGone(shown)
+        assertNull(viewModel.logbookNotice.value)
+    }
+
+    @Test
+    fun anEditedEntryReplacesItsOldSelfInPlaceThenSaysEntrySaved() = runTest(main) {
+        val viewModel = viewModelWithTheGti()
+        val oil = ServiceEntry(checkNotNull(ServiceWork.Described.of("Oil change")), DoneWhen.On(LocalDate(2026, 9, 1)), null, EntrySource.App)
+        val belt = ServiceEntry(checkNotNull(ServiceWork.Described.of("New belt")), DoneWhen.On(LocalDate(2026, 11, 2)), null, EntrySource.App)
+        val beltAndHoses = belt.copy(work = checkNotNull(ServiceWork.Described.of("New belt and hoses")), mileage = Miles(63_000))
+        viewModel.logService(gti, oil)
+        viewModel.logService(gti, belt)
+        viewModel.editService(gti, at = 1, beltAndHoses)
+        runCurrent()
+        assertEquals(listOf(oil, beltAndHoses), saved.garage.value?.car(gti)?.maintenance?.entries)
+        assertEquals(LogbookChange.Edited, viewModel.logbookNotice.value?.change)
+    }
+
+    @Test
+    fun aDeletedEntryLeavesTheLogThenSaysEntryDeleted() = runTest(main) {
+        val viewModel = viewModelWithTheGti()
+        val oil = ServiceEntry(checkNotNull(ServiceWork.Described.of("Oil change")), DoneWhen.On(LocalDate(2026, 9, 1)), null, EntrySource.App)
+        val belt = ServiceEntry(checkNotNull(ServiceWork.Described.of("New belt")), DoneWhen.On(LocalDate(2026, 11, 2)), null, EntrySource.App)
+        viewModel.logService(gti, oil)
+        viewModel.logService(gti, belt)
+        viewModel.deleteService(gti, at = 0)
+        runCurrent()
+        assertEquals(listOf(belt), saved.garage.value?.car(gti)?.maintenance?.entries)
+        assertEquals(LogbookChange.Deleted, viewModel.logbookNotice.value?.change)
+    }
+
+    @Test
+    fun aTypedOdometerBecomesTheCarsToldReadingThenSaysOdometerSaved() = runTest(main) {
+        val viewModel = viewModelWithTheGti()
+        viewModel.saveOdometer(gti, Miles(61_250))
+        runCurrent()
+        val current = assertNotNull(saved.garage.value?.car(gti)?.odometers?.current)
+        assertEquals(Miles(61_250), current.miles)
+        assertEquals(OdometerSource.Told, current.source)
+        assertEquals(LogbookChange.OdometerSaved, viewModel.logbookNotice.value?.change)
+    }
+
+    @Test
+    fun aChosenPhotoIsSavedAndShownForItsCar() = runTest(main) {
+        val viewModel = viewModelWithTheGti()
+        assertEquals(emptyMap(), viewModel.photos.value)
+        viewModel.savePhoto(gti) { photo }
+        runCurrent()
+        assertContentEquals(photo.bytes, assertNotNull(viewModel.photos.value[gti]).file.readBytes())
+        assertNull(viewModel.photoNotice.value)
+    }
+
+    @Test
+    fun aPhotoThatCannotBeReadIsNotSavedAndSaysSo() = runTest(main) {
+        val viewModel = viewModelWithTheGti()
+        viewModel.savePhoto(gti) { error("the picked file is not an image") }
+        runCurrent()
+        assertNull(viewModel.photos.value[gti])
+        val shown = assertNotNull(viewModel.photoNotice.value)
+        assertEquals(CarPhotoTrouble.NotSaved, shown.trouble)
+        viewModel.photoNoticeGone(shown)
+        assertNull(viewModel.photoNotice.value)
+    }
+
+    @Test
+    fun aRemovedPhotoIsGoneFromTheCar() = runTest(main) {
+        val viewModel = viewModelWithTheGti()
+        viewModel.savePhoto(gti) { photo }
+        runCurrent()
+        viewModel.removePhoto(gti)
+        runCurrent()
+        assertNull(viewModel.photos.value[gti])
+        assertNull(photoFolder.photo(gti))
+    }
+
+    @Test
+    fun deletingACarDeletesItsPhoto() = runTest(main) {
+        val viewModel = viewModelWithTheGti()
+        viewModel.savePhoto(gti) { photo }
+        runCurrent()
+        viewModel.delete(gti)
+        runCurrent()
+        assertNull(viewModel.photos.value[gti])
+        assertNull(photoFolder.photo(gti))
     }
 
     private class Text(var text: String? = null) : TextFile {

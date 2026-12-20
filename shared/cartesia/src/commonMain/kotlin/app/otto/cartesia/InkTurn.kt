@@ -1,5 +1,6 @@
 package app.otto.cartesia
 
+import app.otto.voice.ExpectedWords
 import app.otto.voice.Pcm16
 import app.otto.voice.SpeechToTextStep
 import app.otto.voice.VoiceLog
@@ -15,6 +16,7 @@ class InkTurn(
     private val sockets: CartesiaSockets,
     tokens: CartesiaTokens,
     scope: CoroutineScope,
+    expected: () -> ExpectedWords,
     private val log: VoiceLog,
     private val heardSoFar: (String) -> Unit,
 ) : SocketListener {
@@ -31,6 +33,9 @@ class InkTurn(
     private var ending = false
 
     @Volatile
+    private var listening: ExpectedWords? = null
+
+    @Volatile
     var broken = false
         private set
 
@@ -40,19 +45,22 @@ class InkTurn(
 
     init {
         scope.launch {
-            val token = try {
-                tokens.current()
+            val (token, words) = try {
+                tokens.current() to expected()
             } catch (cut: CancellationException) {
                 throw cut
             } catch (failure: Exception) {
                 synchronized(lock) { fail(failure) }
                 return@launch
             }
-            synchronized(lock) { if (!broken) connect(token) }
+            listening = words
+            synchronized(lock) { if (!broken) connect(token, words) }
         }
     }
 
     suspend fun awaitReady() = ready.await()
+
+    fun listensFor(words: ExpectedWords) = !ready.isCompleted || listening == words
 
     suspend fun awaitSettled() = ready.join()
 
@@ -109,8 +117,8 @@ class InkTurn(
         if (!words.isCompleted) fail(failure)
     }
 
-    private fun connect(token: String) {
-        val opened = sockets.open(CartesiaWire.speechToTextUrl(token), this)
+    private fun connect(token: String, words: ExpectedWords) {
+        val opened = sockets.open(CartesiaWire.speechToTextUrl(token, words), this)
         socket = opened
         unsent.forEach { if (!opened.sendBytes(it)) return fail("send_refused") }
         unsent.clear()

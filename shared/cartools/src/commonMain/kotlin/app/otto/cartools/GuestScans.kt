@@ -19,19 +19,22 @@ import app.otto.voice.MonitorTally
 import app.otto.voice.PrePurchaseRead
 import app.otto.voice.StoredFrame
 
-fun guestScan(scan: Scan, decode: VinDecode?, units: Units) = GuestScan(
-    at = scan.at,
-    decoded = (decode as? VinDecode.Decoded)?.details,
-    codes = scan.reads.codesForOtto(),
-    notRead = scan.reads.notRead(),
-    frame = frameOf(scan.reads.freezeFrame, units),
-    odometerKilometres = odometerOf(scan.reads.odometer),
-    prePurchase = scan.reads.sinceCleared?.let { prePurchaseRead(scan.reads, it) },
-)
+fun guestScan(scan: Scan, decode: VinDecode?, units: Units): GuestScan {
+    val decoded = (decode as? VinDecode.Decoded)?.details
+    return GuestScan(
+        at = scan.at,
+        decoded = decoded,
+        codes = scan.reads.codesForOtto(decoded?.make),
+        notRead = scan.reads.notRead(),
+        frame = frameOf(scan.reads.freezeFrame, units, decoded?.make),
+        odometerKilometres = odometerOf(scan.reads.odometer),
+        prePurchase = scan.reads.sinceCleared?.let { prePurchaseRead(scan.reads, it, decoded?.make) },
+    )
+}
 
-private fun prePurchaseRead(reads: CarScan, since: SinceCodesCleared) = PrePurchaseRead(
-    stored = (reads.stored as? Reading.Read)?.value?.map(::carCode),
-    permanent = (reads.permanent as? Reading.Read)?.value?.map(::carCode),
+private fun prePurchaseRead(reads: CarScan, since: SinceCodesCleared, make: String?) = PrePurchaseRead(
+    stored = (reads.stored as? Reading.Read)?.value?.map { carCode(it, make) },
+    permanent = (reads.permanent as? Reading.Read)?.value?.map { carCode(it, make) },
     kilometresSinceCleared = measured(since.kilometres),
     warmUpsSinceCleared = measured(since.warmUps),
     monitors = (reads.readiness as? Reading.Read)?.value?.monitorCount()?.let { MonitorTally(incomplete = it.supported - it.complete, supported = it.supported) },
@@ -58,12 +61,12 @@ val anotherCarCall: CallCar = CallCar.Guest(unknownGuest)
 fun guestCall(looked: ReadEnd.Looked, units: Units): CallCar =
     CallCar.Guest(unknownGuest.scanned(guestScan(looked.scan, looked.decode, units)))
 
-private fun frameOf(read: Reading<FreezeFrame>?, units: Units): StoredFrame = when (read) {
+private fun frameOf(read: Reading<FreezeFrame>?, units: Units, make: String?): StoredFrame = when (read) {
     null -> StoredFrame.Unavailable(NOT_ASKED)
     is Reading.NotRead -> StoredFrame.Unavailable(reason(read))
     is Reading.Read -> when (val frame = read.value) {
         FreezeFrame.NoneStored -> StoredFrame.NoneStored
-        is FreezeFrame.Stored -> storedFrame(frame, units)
+        is FreezeFrame.Stored -> storedFrame(frame, units, make)
     }
 }
 

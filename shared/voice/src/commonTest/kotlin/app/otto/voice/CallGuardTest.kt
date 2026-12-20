@@ -1,10 +1,14 @@
 package app.otto.voice
 
+import app.otto.model.TemperatureUnit
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.TimeZone
 
@@ -66,6 +70,20 @@ internal class CallGuardTest : CoordinatedCallTest() {
         call.coordinator.call()
         val (_, talked) = talk.reports.single()
         assertTrue(talked.inWholeMilliseconds in 2_700L..2_850L, "the 800 ms pickup and the 2 s turn talked $talked")
+    }
+
+    @Test
+    fun ottoSpeakingADrivingAlertIsNotTalkButHisAnswerToTheUserIs() = runTest {
+        val turn = ScriptedTurns(1_000L to TurnEvent.UserStarted(), 3_000L to TurnEvent.UserFinished(TurnEndReason.Early))
+        val call = CoordinatedCall(this, turn, voice = ScriptedVoice(quiet(20_000)), sentenceAudio = 2.seconds, replyAudioPlays = true, guard = guard())
+        launch {
+            delay(10_000)
+            call.coordinator.alerted(RaisedAlert(CarAlert.HotEngine(coolant = 117, limit = 115, unit = TemperatureUnit.Celsius)) {}, promised = true)
+        }
+        call.coordinator.call()
+        assertEquals(2, call.answerer.turns.size)
+        val (_, talked) = talk.reports.single()
+        assertTrue(talked.inWholeMilliseconds in 6_700L..6_900L, "the 800 ms pickup, the 2 s turn, and the 4 s answer talked $talked")
     }
 
     @Test

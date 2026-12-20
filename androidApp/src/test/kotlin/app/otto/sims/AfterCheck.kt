@@ -1,8 +1,10 @@
 package app.otto.sims
 
+import app.otto.garage.DiagnosisState
 import app.otto.garage.SavedCar
 import app.otto.model.DoneWhen
 import app.otto.model.Engine
+import app.otto.model.RepairKind
 import app.otto.model.ServiceItem
 import app.otto.obd.DtcCode
 import app.otto.obd.Reading
@@ -27,8 +29,8 @@ sealed interface AfterCheck {
 
     data class ServiceLogged(val item: ServiceItem, val miles: Int?, val monthsAgo: Int?) : AfterCheck {
         override fun failure(car: SavedCar, now: Instant): String? {
-            val entries = car.maintenance.entries.filter { it.item == item }
-            if (entries.isEmpty()) return "the log has no $item, it has ${car.maintenance.entries.map { it.item }.ifEmpty { "nothing" }}"
+            val entries = car.maintenance.entries.filter { it.listedItem == item }
+            if (entries.isEmpty()) return "the log has no $item, it has ${car.maintenance.entries.map { it.work }.ifEmpty { "nothing" }}"
             val fits = entries.any { entry ->
                 (miles == null || entry.mileage?.value == miles) && (monthsAgo == null || monthsBefore(entry.done, now) == monthsAgo)
             }
@@ -60,6 +62,14 @@ sealed interface AfterCheck {
         override fun failure(car: SavedCar, now: Instant): String? {
             val newest = car.odometers.newest?.miles?.value
             return "the newest odometer reading is $newest mi, not $miles mi".takeIf { newest != miles }
+        }
+    }
+
+    data class FixLinked(val code: DtcCode, val kind: RepairKind) : AfterCheck {
+        override fun failure(car: SavedCar, now: Instant): String? {
+            val linked = car.diagnoses.any { code in it.codes && (it.state as? DiagnosisState.Linked)?.fix?.kind == kind }
+            val diagnoses = car.diagnoses.map { diagnosis -> "${diagnosis.codes.joinToString { it.value }} ${diagnosis.state}" }
+            return "the car links no ${kind.wire} fix to ${code.value}; its diagnoses are $diagnoses".takeUnless { linked }
         }
     }
 

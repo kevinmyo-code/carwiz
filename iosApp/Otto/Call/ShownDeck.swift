@@ -8,14 +8,25 @@ enum ShownGauge: Equatable {
     static let segments = 12
 }
 
+struct ShownFrameValue: Equatable {
+    let name: String
+    let amount: String?
+}
+
 enum ShownCard: Equatable {
     case code(String, meaning: String, pendingOnly: Bool = false)
     case gauge(String, ShownGauge)
+    case serviceHistory([LoggedService])
+    case freezeFrame(String, meaning: String?, values: [ShownFrameValue])
+    case adapter(String, dollars: Int, note: String, listing: String)
 
     var label: String {
         switch self {
         case let .code(code, _, _): "Trouble code \(code)"
         case let .gauge(name, _): "Live \(name)"
+        case .serviceHistory: "Service history"
+        case let .freezeFrame(code, _, _): "Freeze frame \(code)"
+        case let .adapter(name, _, _, _): "Adapter \(name)"
         }
     }
 
@@ -23,6 +34,9 @@ enum ShownCard: Equatable {
         switch self {
         case .code: .engine
         case .gauge: .gauge
+        case .serviceHistory: .history
+        case .freezeFrame: .gauge
+        case .adapter: .link
         }
     }
 }
@@ -45,6 +59,15 @@ extension ShownDeck {
     private static func card(_ card: CardView) -> ShownCard {
         if let code = card as? CodeCardView {
             return .code(code.code, meaning: code.meaning, pendingOnly: code.pendingOnly)
+        }
+        if let history = card as? ServiceHistoryCardView {
+            return .serviceHistory(LoggedService.all(history.entries))
+        }
+        if let frame = card as? FreezeFrameCardView {
+            return .freezeFrame(frame.code, meaning: frame.meaning, values: frame.values.map { ShownFrameValue(name: $0.name, amount: $0.amount) })
+        }
+        if let adapter = card as? AdapterCardView {
+            return .adapter(adapter.name, dollars: Int(adapter.dollars), note: adapter.note, listing: adapter.listing)
         }
         let gauge = card as! GaugeCardView
         return .gauge(gauge.name, reading(gauge.reading))

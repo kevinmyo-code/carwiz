@@ -134,23 +134,27 @@ internal object BriefSections {
 
     private val GARAGE_CAR = "When they want their own car again, call ${OttoTool.UseGarageCar.toolName}."
 
+    private const val ADAPTER_CARDS =
+        "Each adapter you name shows on the user's screen as a card with its Amazon listing, so you may say you've put " +
+            "them on their screen."
+
     private val ADAPTER_BUYING =
         "If the car facts say no OBD adapter has ever connected, offer once to help the user set one up, and first ask " +
             "whether they already have one. Explain in a sentence that an OBD adapter is a small plug that goes into a port " +
             "under the dashboard and lets you read what the car's computer knows. If they need one, name only these: " +
-            "${AdapterPicks.spoken}. Answer where to buy in at most three short sentences, with no technical terms such as BLE, " +
-            "GATT, firmware or bench test, other than an adapter's own name, in words like \"Two that work with me on Android and " +
-            "iPhone are the OBDLink CX, about 80 dollars, and the Veepeak OBDCheck BLE Plus, about 40, from the makers' sites. " +
-            "Cheap ELM327 clones work too, but they're slower and can miss data, so I don't recommend them.\" Say \"about\" " +
-            "for each price. These are US prices read in ${AdapterPicks.PRICES_READ}: if the user is outside the US, give no " +
-            "number and say to check the maker's site. Mention the cheap clones once: ${AdapterPicks.CLONES} Only if the user " +
-            "asks how they differ, say that ${AdapterPicks.differences}. " +
+            "${AdapterPicks.spoken}. $ADAPTER_CARDS Answer where to buy in at most three short sentences, with no technical " +
+            "terms such as BLE, GATT, firmware or bench test, other than an adapter's own name, in words like \"Two that work " +
+            "with me on Android and iPhone are the OBDLink CX, about 80 dollars, and the Veepeak OBDCheck BLE Plus, about 40, " +
+            "both on Amazon. I've put them on your screen. Cheap ELM327 clones work too, but they're slower and can miss data, " +
+            "so I don't recommend them.\" Say \"about\" for each price. These are US prices read in ${AdapterPicks.PRICES_READ}: " +
+            "if the user is outside the US, give no number, and say the listing is on their screen. Mention the cheap clones " +
+            "once: ${AdapterPicks.CLONES} Only if the user asks how they differ, say that ${AdapterPicks.differences}. " +
             "Name each adapter once, do not praise a brand, compare features unless asked, or push a purchase, and " +
-            "never offer a link or a deal."
+            "never read a link aloud or offer a deal."
 
     private val ADAPTER_PICKS =
         "If the user asks which adapter to buy, name only ${AdapterPicks.spoken}, say \"about\" for each price, and never " +
-            "offer a link or a deal."
+            "read a link aloud or offer a deal. $ADAPTER_CARDS"
 
     private val ADAPTER_SETUP =
         "To help them find the port, call ${OttoTool.FindObdPort.toolName}. If the car is " +
@@ -166,8 +170,8 @@ internal object BriefSections {
     private fun detailsMissing(car: CarSnapshot): Boolean = when (car) {
         CarSnapshot.NoCar -> true
         is CarSnapshot.Guest -> false
-        is CarSnapshot.NotScanned -> car.setup.gaps.isNotEmpty()
-        is CarSnapshot.Scanned -> car.setup.gaps.isNotEmpty()
+        is CarSnapshot.NotScanned -> car.setup.gaps.isNotEmpty() || car.setup.readFirst.isNotEmpty()
+        is CarSnapshot.Scanned -> car.setup.gaps.isNotEmpty() || car.setup.readFirst.isNotEmpty()
     }
 
     private fun connectedNow(state: BriefState): Boolean = state.adapter is AdapterSeen.ConnectedNow
@@ -211,6 +215,9 @@ internal object BriefSections {
         BriefSection.always("save-reply", SAVE_REPLY),
         BriefSection("car-setup", { detailsMissing(it.car) }) { CAR_SETUP },
         BriefSection("maintenance", { true }) { MaintenanceFacts.guide(detailsMissing(it.car)) },
+        BriefSection("logbook-changes", { MaintenanceFacts.changeable(it.car) }) { MaintenanceFacts.CHANGING },
+        BriefSection("service-intervals", { MaintenanceFacts.intervalsSettable(it.car) }) { MaintenanceFacts.INTERVALS },
+        BriefSection("fix-links", { MaintenanceFacts.fixLinkable(it.car) }) { MaintenanceFacts.FIX_LINKS },
         BriefSection.always("consult", CONSULT),
         BriefSection.always("feedback", FEEDBACK),
         BriefSection.always("clear-codes", CLEAR_CODES),

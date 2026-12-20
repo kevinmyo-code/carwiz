@@ -16,7 +16,7 @@ sealed class LiveTest {
 
     fun result(live: CallLive, misfires: MisfireCounts): LiveTestResult {
         val supported = when (val status = live.status) {
-            LiveStatus.NoCall, LiveStatus.NoAdapter -> return cannotRun(CannotRunWhy.NoAdapter)
+            LiveStatus.Off, LiveStatus.NoAdapter -> return cannotRun(CannotRunWhy.NoAdapter)
             LiveStatus.Asking -> return cannotRun(CannotRunWhy.Starting)
             is LiveStatus.CarSilent -> return cannotRun(CannotRunWhy.CarSilent(status.reason))
             LiveStatus.NothingSupported -> return cannotRun(CannotRunWhy.NothingSupported)

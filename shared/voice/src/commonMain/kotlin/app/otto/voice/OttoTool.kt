@@ -14,10 +14,11 @@ sealed interface ParameterType {
 
 data class ToolParameter(val name: String, val type: ParameterType, val description: String, val required: Boolean = true)
 
-enum class OttoTool(val toolName: String, val route: ToolRoute, val description: String, val parameters: (Units) -> List<ToolParameter>) {
+enum class OttoTool(val toolName: String, val route: ToolRoute, val wait: ToolWait, val description: String, val parameters: (Units) -> List<ToolParameter>) {
     SummarizeLiveData(
         "summarize_live_data",
         ToolRoute.Task(CarTask.SummarizeLiveData),
+        ToolWait.Background,
         "Summarize the car's live values over the last few seconds of this call: the lowest, the highest, and " +
             "the newest value of each, with when each happened. Use it after a road test or when the user " +
             "describes something the car just did.",
@@ -26,6 +27,7 @@ enum class OttoTool(val toolName: String, val route: ToolRoute, val description:
     SaveCarDetails(
         "save_car_details",
         ToolRoute.Task(CarTask.SaveCarDetails),
+        ToolWait.Inline,
         "Save details about the user's car that the user just told you, such as its make, model, year, engine, " +
             "fuel type, or what the odometer shows. Send only the details the user gave.",
         CarDetailsArguments::parameters,
@@ -33,13 +35,31 @@ enum class OttoTool(val toolName: String, val route: ToolRoute, val description:
     LogService(
         "log_service",
         ToolRoute.Task(CarTask.LogService),
-        "Save a service to the car's maintenance log, such as an oil change the user just told you about: what was done, " +
+        ToolWait.Inline,
+        "Save a service or repair to the car's maintenance log, such as an oil change the user just told you about: what was done, " +
             "when, and the mileage if they know it. Also note an item the user does not know or wants to skip.",
         ServiceArguments::parameters,
+    ),
+    EditService(
+        "edit_service",
+        ToolRoute.Task(CarTask.EditService),
+        ToolWait.Inline,
+        "Change an entry in the car's maintenance log when the user corrects it: what was done, when, or the mileage. Send " +
+            "only what the user changed; the rest of the entry stays as it is.",
+        ServiceArguments::editParameters,
+    ),
+    DeleteService(
+        "delete_service",
+        ToolRoute.DeleteService,
+        ToolWait.Inline,
+        "Delete an entry from the car's maintenance log when the user asks you to. The first call deletes nothing: it gives " +
+            "the entry to read back and ask about. Call it again for the same entry only if the user says yes on their next turn.",
+        { listOf(ServiceArguments.entryParameter("delete")) },
     ),
     ReadFreezeFrame(
         "read_freeze_frame",
         ToolRoute.Task(CarTask.ReadFreezeFrame),
+        ToolWait.Background,
         "Read the freeze frame: the snapshot of engine values the car saved when a trouble code set, such as engine " +
             "speed, load, coolant temperature, fuel trims, and vehicle speed at that moment. It is read from the car " +
             "when the call starts.",
@@ -48,6 +68,7 @@ enum class OttoTool(val toolName: String, val route: ToolRoute, val description:
     ReadMonitorTests(
         "read_monitor_tests",
         ToolRoute.Task(CarTask.ReadMonitorTests),
+        ToolWait.Background,
         "Read the car's on-board monitor test results: misfire counts per cylinder, and the catalyst, oxygen sensor, " +
             "EGR, and EVAP tests with their limits and whether each passed. It is read from the car when the call " +
             "starts. Use it for a misfire, a rough idle, an emissions test, or a code about one of these systems.",
@@ -56,6 +77,7 @@ enum class OttoTool(val toolName: String, val route: ToolRoute, val description:
     ConnectAdapter(
         "connect_adapter",
         ToolRoute.Task(CarTask.ConnectAdapter),
+        ToolWait.Inline,
         "Find the user's OBD adapter, connect to it, and read the car once to check that it works. Call it once the adapter " +
             "is plugged in and the ignition is on. It says whether the first read worked and what it found, or why it stopped " +
             "and what to do next.",
@@ -64,6 +86,7 @@ enum class OttoTool(val toolName: String, val route: ToolRoute, val description:
     FindObdPort(
         "find_obd_port",
         ToolRoute.Task(CarTask.FindObdPort),
+        ToolWait.Background,
         "Look up where the OBD port is on the user's car, from its make, model, and year. It says whether the location " +
             "is checked, that the car has no OBD-II port, or that the car is not in the table.",
         { emptyList() },
@@ -71,6 +94,7 @@ enum class OttoTool(val toolName: String, val route: ToolRoute, val description:
     LookUpKnownIssues(
         "look_up_known_issues",
         ToolRoute.Task(CarTask.LookUpKnownIssues),
+        ToolWait.Background,
         "Look up the safety recalls and owner complaints filed with NHTSA, the US safety agency, for the user's car, by its " +
             "make, model, and year. The records are loaded when the call starts. It marks each finding with its kind, and says " +
             "when the records are out of date, not available, or do not cover the car.",
@@ -79,6 +103,7 @@ enum class OttoTool(val toolName: String, val route: ToolRoute, val description:
     Consult(
         "consult",
         ToolRoute.Consult,
+        ToolWait.Background,
         "Get a deeper look at a hard diagnosis from a stronger model that reasons over all the car's facts together. It takes " +
             "about ten seconds. It reads the user's own words. When the user asks for a deeper look, it runs at once. Otherwise, when a " +
             "deeper look may help, it speaks a short offer to the user and ends your turn, and it runs only when the user answers that " +
@@ -88,6 +113,7 @@ enum class OttoTool(val toolName: String, val route: ToolRoute, val description:
     SendFeedback(
         "send_feedback",
         ToolRoute.Feedback,
+        ToolWait.Inline,
         "Send the user's suggestion or problem report about this app to the team. Call it only when the user asks to tell the " +
             "team something, never on your own, even when the user sounds frustrated. Call it as soon as you know what they want " +
             "to say. The app then reads your summary back and asks whether to send it, and sends it only if the user says yes on " +
@@ -98,6 +124,7 @@ enum class OttoTool(val toolName: String, val route: ToolRoute, val description:
     WatchDrive(
         "watch_drive",
         ToolRoute.WatchDrive,
+        ToolWait.Inline,
         "Turn the drive watch on when the user asks you to keep an eye on the car while they drive, or to tell them if " +
             "anything changes, and off when they ask you to stop. While it is on, the app tells you when a new trouble code " +
             "sets, the fuel trims move a lot, or the car stops answering, so you can tell the user. It stops when the call " +
@@ -115,12 +142,14 @@ enum class OttoTool(val toolName: String, val route: ToolRoute, val description:
     UseAnotherCar(
         "use_another_car",
         ToolRoute.Switch(CarSwitch.AnotherCar),
+        ToolWait.Inline,
         "Switch this call to a car that is not the user's own.",
         GuestCarArguments::parameters,
     ),
     UseGarageCar(
         "use_garage_car",
         ToolRoute.Switch(CarSwitch.GarageCar),
+        ToolWait.Inline,
         "Switch this call back to the user's own car when they want to talk about it again, such as \"back to my Accord\". " +
             "It says which car the call is about now.",
         { emptyList() },
@@ -128,6 +157,7 @@ enum class OttoTool(val toolName: String, val route: ToolRoute, val description:
     ClearCodes(
         "clear_codes",
         ToolRoute.ClearCodes,
+        ToolWait.Inline,
         "Clear the stored trouble codes and turn off the check engine light, when the user asks you to. The app warns the user " +
             "and asks them first.",
         { emptyList() },
@@ -135,10 +165,26 @@ enum class OttoTool(val toolName: String, val route: ToolRoute, val description:
     CodePlaybook(
         "code_playbook",
         ToolRoute.Task(CarTask.CodePlaybook),
+        ToolWait.Background,
         "Look up the app's checked playbook for a trouble code: likely causes in order, the fix, a rough cost, and a short guided " +
             "live test when there is one. Call it again after the user does the test steps; it reads the live data and gives the " +
             "verdict. A code without a playbook says so.",
         { listOf(ToolParameter(CODE_ARGUMENT, ParameterType.Text, "The trouble code, such as P0171.")) },
+    ),
+    SetServiceInterval(
+        "set_service_interval",
+        ToolRoute.SetServiceInterval,
+        ToolWait.Inline,
+        "Change how often a service is due on the user's car. The first call saves nothing: it gives the change to read back " +
+            "and ask about. Call it again with the same values only if the user says yes on their next turn.",
+        ServiceArguments::intervalParameters,
+    ),
+    LinkFix(
+        "link_fix",
+        ToolRoute.Task(CarTask.LinkFix),
+        ToolWait.Inline,
+        "Link the repair just saved with ${LogService.toolName} to the open diagnosis for a trouble code, when the user says it was for that code.",
+        { LinkFixTool.parameters },
     ),
     ;
 
@@ -163,16 +209,20 @@ enum class OttoTool(val toolName: String, val route: ToolRoute, val description:
                         ?: "No summary: seconds must be a whole number from ${SECONDS.first} to ${SECONDS.last}.",
                 )
                 CarTask.SaveCarDetails -> CarDetailsTool.save(call.arguments, book, car().knownDetails, units, now, zone)
-                CarTask.LogService -> LogServiceTool.log(call.arguments, maintenance, book, units, now, zone)
-                CarTask.ReadFreezeFrame -> ToolAnswer.Told(FreezeFrameReport.of(readings.freezeFrame()))
+                CarTask.LogService -> LogServiceTool.log(call.arguments, maintenance, book, car().ownSetup?.openDiagnoses.orEmpty(), units, now, zone)
+                CarTask.EditService -> EditServiceTool.edit(call.arguments, car().ownSetup?.log, maintenance, units, now, zone)
+                CarTask.ReadFreezeFrame -> FreezeFrameReport.answer(readings.freezeFrame())
                 CarTask.ReadMonitorTests -> ToolAnswer.Told(MonitorTestsReport.of(readings.monitorTests()))
                 CarTask.ConnectAdapter -> ToolAnswer.Told(SetupReport.of(setup.connect()))
                 CarTask.FindObdPort -> ToolAnswer.Told(PortReport.of(car(), locations))
                 CarTask.LookUpKnownIssues -> ToolAnswer.Told(issues.report(car(), zone))
                 CarTask.CodePlaybook -> ToolAnswer.Told(call.arguments[CODE_ARGUMENT]?.let { PlaybookReport.of(playbooks.lookUp(it)) } ?: PlaybookReport.NO_CODE)
+                CarTask.LinkFix -> LinkFixTool.link(call.arguments, car(), maintenance)
             }
         }
     }
 }
 
 val ModelEvent.ToolCall.switchesCar: Boolean get() = OttoTool.entries.firstOrNull { it.toolName == name }?.route is ToolRoute.Switch
+
+val ModelEvent.ToolCall.wait: ToolWait get() = OttoTool.entries.firstOrNull { it.toolName == name }?.wait ?: ToolWait.Inline

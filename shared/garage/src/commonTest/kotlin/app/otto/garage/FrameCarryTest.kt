@@ -101,7 +101,7 @@ class FrameCarryTest {
             "020400" to "42040033",
         )
         val saved = SavedGarage(GarageStore(MemoryFile(), KeptCopies()))
-        val watch = CarWatch(backgroundScope, radio, saved, SavedHold(MemoryFile()), MutableStateFlow(true), appShown = flowOf(false), callUp = flowOf(false), now = { at(1_000) }, time = testScheduler.timeSource, newId = { CarId("new") }, decoder = vinNeverDecodes)
+        val watch = CarWatch(backgroundScope, radio, saved, SavedHold(MemoryFile()), MutableStateFlow(true), appShown = flowOf(false), callUp = flowOf(false), now = { at(1_000) }, time = testScheduler.timeSource, newId = { CarId("new") }, decoder = vinNeverDecodes, drives = DriveBook(MemoryDriveFiles()))
         backgroundScope.launch { saved.update { garage } }
         return Triple(radio, saved, watch)
     }

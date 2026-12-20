@@ -10,7 +10,7 @@ enum class ServiceItem { OilChange, TireRotation, BrakePads }
 
 enum class EntrySource { Call, App }
 
-private const val DAYS_IN_A_MONTH = 30.44
+const val DAYS_IN_A_MONTH = 30.44
 
 sealed interface DoneWhen {
     val roughly: Instant
@@ -24,6 +24,27 @@ sealed interface DoneWhen {
     }
 }
 
-data class ServiceEntry(val item: ServiceItem, val done: DoneWhen, val mileage: Miles?, val source: EntrySource)
+sealed interface ServiceWork {
+    data class Listed(val item: ServiceItem) : ServiceWork
+
+    @ConsistentCopyVisibility
+    data class Described private constructor(val text: String) : ServiceWork {
+        companion object {
+            const val MOST_CHARS = 200
+
+            fun of(words: String): Described? = words.trim().takeIf { it.isNotEmpty() && it.length <= MOST_CHARS }?.let(::Described)
+        }
+    }
+}
+
+data class ServiceEntry(
+    val work: ServiceWork,
+    val done: DoneWhen,
+    val mileage: Miles?,
+    val source: EntrySource,
+    val details: EntryDetails = EntryDetails(),
+) {
+    val listedItem: ServiceItem? get() = (work as? ServiceWork.Listed)?.item
+}
 
 fun List<ServiceEntry>.newestFirst(): List<ServiceEntry> = sortedByDescending { it.done.roughly }

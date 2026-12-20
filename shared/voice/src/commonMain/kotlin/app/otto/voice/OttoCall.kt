@@ -33,18 +33,27 @@ class OttoCall(
     intro: IntroBook = NoIntro,
     names: NameBook = NoNameBook,
 ) {
+    private val alertCap = vendors.alertCap
     private val carTools = CallCarTools(car, guestReads, zone, start = start, choice = choice)
+
+    init {
+        vendors.speechToText.listenFor { ExpectedWords.of(carTools.car()) }
+    }
+
     private val started = clock.markNow()
     @Volatile private var lasted: Duration? = null
     private val recentMarks = RecentTurnMarks()
     private val markLog = TurnMarkLog(log::debugOnly)
     private val recordedMarks = TurnMarkLog.withFullArgs(log::record)
     private val tools = MutableStateFlow<Set<String>>(emptySet())
+    private val answers = ToolAnswerLog()
+    @Volatile private var startCar: CallStartCar? = null
     private val timer = TurnTimer(clock) { mark ->
         markLog.mark(mark)
         recordedMarks.mark(mark)
         recentMarks.mark(mark)
         if (mark is TurnMark.ToolArgs) tools.update { it + mark.tool }
+        if (mark is TurnMark.ToolAnswered) answers.add(started.elapsedNow(), mark.tool, mark.answer)
     }
     private val watch = DriveCallWatch()
     private val cards = CallCards()
@@ -69,6 +78,7 @@ class OttoCall(
         intro = intro,
         guard = vendors.talkLedger?.let { CallGuard(it, zone) },
         words = words,
+        alertAsked = { alertCap?.said(log) },
     )
 
     val car: String? get() = carTools.recorded()
@@ -88,6 +98,7 @@ class OttoCall(
             modes.begin()
             CoroutineScope(currentCoroutineContext() + looking).launch(start = CoroutineStart.UNDISPATCHED) { audio.holds.collect(::follow) }
             CoroutineScope(currentCoroutineContext() + looking).launch(start = CoroutineStart.UNDISPATCHED) { audio.bluetooth.collect(modes::bluetooth) }
+            startCar = CallStartCar.of(carTools.car())
             issues.want(carTools.car())
             CoroutineScope(currentCoroutineContext() + looking).launch { issues.keepLooking() }
             CoroutineScope(currentCoroutineContext() + looking).launch { cards.keepFresh(carTools::live, carTools::cardOwner) }
@@ -101,7 +112,7 @@ class OttoCall(
     }
 
     fun alerted(raised: RaisedAlert): AlertInCall {
-        if (!carTools.onGarageCar || !watch.speaks(raised.alert)) return AlertInCall.NotSpoken
+        if (!carTools.onGarageCar || !watch.speaks(raised.alert) || alertCap?.open == false) return AlertInCall.NotSpoken
         val spoken = modes.mode.value.spoken && modes.onHold.value == null
         val queued = coordinator.alerted(raised, promised = spoken)
         return if (spoken && queued) AlertInCall.Spoken else AlertInCall.NotSpoken
@@ -121,6 +132,10 @@ class OttoCall(
     fun toolsRan(): List<String> = tools.value.toList()
 
     fun logged(): List<LoggedLine> = log.lines()
+
+    fun carAtStart(): CallStartCar? = startCar
+
+    fun toolAnswers(): List<AnsweredTool> = answers.answers()
 
     fun type(text: String) = coordinator.type(text)
 

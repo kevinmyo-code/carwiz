@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_18_000003) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_19_000002) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -27,11 +27,15 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_18_000003) do
     t.datetime "uploaded_at", null: false
     t.jsonb "log", default: [], null: false
     t.integer "log_withheld", default: 0, null: false
+    t.jsonb "car"
+    t.jsonb "tool_answers", default: [], null: false
+    t.integer "tool_answers_withheld", default: 0, null: false
     t.index ["install_id", "call_id"], name: "index_call_transcripts_on_install_id_and_call_id", unique: true
     t.index ["started_at"], name: "index_call_transcripts_on_started_at"
     t.index ["uploaded_at"], name: "index_call_transcripts_on_uploaded_at"
     t.check_constraint "length_ms >= 0", name: "length_is_not_negative"
     t.check_constraint "log_withheld >= 0", name: "log_withheld_is_not_negative"
+    t.check_constraint "tool_answers_withheld >= 0", name: "tool_answers_withheld_is_not_negative"
     t.check_constraint "turns_withheld >= 0", name: "withheld_is_not_negative"
   end
 
@@ -46,6 +50,23 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_18_000003) do
     t.index ["install_id", "day"], name: "index_consults_on_install_id_and_day"
     t.index ["install_id", "findings_hmac"], name: "index_consults_on_install_id_and_findings_hmac"
     t.check_constraint "findings_hmac::text ~ '^[0-9a-f]{64}$'::text", name: "findings_hmac_is_a_digest"
+  end
+
+  create_table "diagnosis_outcomes", force: :cascade do |t|
+    t.uuid "install_id", null: false
+    t.string "outcome_id", limit: 36, null: false
+    t.jsonb "car", null: false
+    t.jsonb "codes", null: false
+    t.jsonb "ranked", null: false
+    t.string "fixed", limit: 40, null: false
+    t.string "result", limit: 20, null: false
+    t.integer "days_to_result", null: false
+    t.string "app_version", limit: 40, null: false
+    t.string "platform", limit: 20, null: false
+    t.datetime "uploaded_at", null: false
+    t.index ["install_id", "outcome_id"], name: "index_diagnosis_outcomes_on_install_id_and_outcome_id", unique: true
+    t.index ["uploaded_at"], name: "index_diagnosis_outcomes_on_uploaded_at"
+    t.check_constraint "days_to_result >= 0", name: "days_to_result_is_not_negative"
   end
 
   create_table "feedbacks", force: :cascade do |t|
@@ -153,6 +174,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_18_000003) do
 
   add_foreign_key "call_transcripts", "installs"
   add_foreign_key "consults", "installs"
+  add_foreign_key "diagnosis_outcomes", "installs"
   add_foreign_key "feedbacks", "installs"
   add_foreign_key "knowledge_lookup_hours", "installs"
   add_foreign_key "pack_complaint_counts", "vehicle_knowledge_packs", on_delete: :cascade

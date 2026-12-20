@@ -15,6 +15,8 @@ class ToolAnswers(
     private val watch: DriveCallWatch,
     private val cards: CallCards,
     private val clearCodes: ClearCodesTool,
+    private val deleteService: DeleteServiceTool,
+    private val setInterval: SetIntervalTool,
 ) {
     class Answering(val outcome: Deferred<ToolOutcome>, val consult: RunningConsult? = null)
 
@@ -22,16 +24,29 @@ class ToolAnswers(
         var finished = false
     }
 
-    fun start(scope: CoroutineScope, call: ModelEvent.ToolCall, ottoSpoke: Boolean, userTurns: Int, userSaid: String?): Answering {
+    fun start(scope: CoroutineScope, call: ModelEvent.ToolCall, ottoSpoke: Boolean, userTurns: Int, userSaid: String?, userLines: List<String>, photoInTurn: Boolean): Answering {
         timer.toolCalled(call)
         return when (OttoTool.entries.firstOrNull { it.toolName == call.name }?.route) {
             ToolRoute.Consult -> scope.consultAnswering(call, ottoSpoke, userTurns, userSaid)
             ToolRoute.Feedback -> Answering(CompletableDeferred(feedback.admit(call, userTurns, userSaid)))
             ToolRoute.WatchDrive -> Answering(CompletableDeferred(ToolOutcome.Told(watch.answer(call.arguments))))
             ToolRoute.ClearCodes -> Answering(scope.async { answerOf(call, VendorWait.Tool) { clearCodes.admit() } })
-            is ToolRoute.OnCar, null -> Answering(scope.async { outcomeOf(answerOf(call, VendorWait.Tool) { tools.run(call, issues) }).also { cards.toolRan(call, tools.live(), userSaid.orEmpty()) } })
+            ToolRoute.DeleteService -> Answering(scope.async { outcomeOf(answerOf(call, VendorWait.Tool) { deleteService.answer(call.arguments, userTurns, userSaid) }) })
+            ToolRoute.SetServiceInterval -> Answering(scope.async { outcomeOf(answerOf(call, VendorWait.Tool) { setInterval.answer(call.arguments, userTurns, userSaid) }) })
+            is ToolRoute.OnCar, null -> SaidYear.checked(call, userLines, tools.car()).let { year ->
+                scope.onCar(year, userSaid, PhotoOdometer.held(year.call)?.takeIf { photoInTurn })
+            }
         }
     }
+
+    private fun CoroutineScope.onCar(checked: YearChecked, userSaid: String?, held: PhotoOdometer?): Answering = Answering(
+        async {
+            val answer = answerOf(checked.call, VendorWait.Tool) { tools.run(held?.rest ?: checked.call, issues) }.noted(checked.note)
+            cards.toolRan(checked.call, tools.live(), userSaid.orEmpty())
+            answer.card?.let { card -> cards.toolShowed(card, tools.cardOwner()) }
+            held?.let { ToolOutcome.Told("${answer.told} ${it.told}") } ?: outcomeOf(answer)
+        },
+    )
 
     private fun CoroutineScope.consultAnswering(call: ModelEvent.ToolCall, ottoSpoke: Boolean, userTurns: Int, userSaid: String?): Answering =
         when (val gate = consult.admit(ottoSpoke, userTurns, userSaid)) {

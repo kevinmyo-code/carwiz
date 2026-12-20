@@ -6,11 +6,21 @@
 - Source: the English titles in `data/generic/*.yaml` of obdex, github.com/foerbsnavi/OBDex, at commit `9ba1ffa095f3140d9e21b985b322ddea3134bb60`.
 - License: CC0 1.0 Universal, a public domain dedication. It allows commercial use in a closed-source app and asks for no attribution. obdex's `LICENSE-DATA` is in [the license file](shared/obd/dtc/LICENSE-obdex-data.txt). obdex's MIT license covers only its tools, and carwiz uses none of them.
 - Changes: carwiz keeps the code and the English title of each of the 9,533 generic codes and drops the other fields. `tools/vendor/vendor_obdex_codes.py` writes the file from an obdex clone.
-- Coverage: the SAE-controlled code ranges P0, P2, P34, B0, C0, U0, and U3. Manufacturer-controlled codes are not in the list.
+- Coverage: the SAE-controlled code ranges P0, P2, P34, B0, C0, U0, and U3. Manufacturer-controlled codes are not in the list. The manufacturer trouble code list below covers some of them.
 
 obdex says that SAE J2012 itself is copyrighted and that obdex text is written independently. Many obdex titles still match the SAE J2012 titles word for word. Nobody has checked whether SAE can claim rights in these short titles.
 
 The list replaces the MIT-licensed list from github.com/mytrile/obd-trouble-codes, which had many titles shifted by one row. See [the LEGION reuse notes](docs/legion-reuse.md).
+
+## Manufacturer trouble code list
+
+- File: `shared/obd/dtc/maker-codes.csv`.
+- Source: the files `data/source-data/<make>_codes.txt` of dtc-database, github.com/Wal33D/dtc-database, at commit `04c43d72e7db7197658b6f72fe582c5076d9eee8`.
+- License: MIT, Copyright (c) 2024 Wal33D (Waleed Judah). The license text is in [the license file](shared/obd/dtc/LICENSE-dtc-database.txt). The MIT license asks that the notice ship with copies of the list. The build compiles the list and this license text into `shared/obd`. Both apps show the license text on the **Open source notices** screen, which opens from the About block in Settings.
+- Changes: `tools/vendor/vendor_maker_codes.py` writes the file from a dtc-database clone. It groups the make files into 16 families, such as Ford for the Ford, Lincoln, and Mercury files. It keeps only the manufacturer ranges P1, P30 to P33, B1, B2, C1, C2, U1, and U2, and drops the generic files and `other_codes.txt`, which names no make. Where a family gives one code more than one title, the script treats two titles as one when their words match at a ratio of 0.85 or more, or one starts with the other, and keeps the longer. It joins the titles that still differ with "; or ". The script skips one malformed row, `PP2002` in `audi_codes.txt`.
+- Coverage: 2,944 codes, 80 of them with more than one title. Bmw 250, Chrysler 331, Ford 413, Geo 19, Gm 459, Honda 94, Jaguar 163, Kia 76, Mazda 233, Mercedes 32, Mitsubishi 33, Nissan 142, Subaru 93, Suzuki 17, Toyota 59, and Volkswagen 530.
+
+dtc-database does not say where its titles came from. Nobody has checked them against a maker's service manual, and some titles for one code disagree. For example, the Chrysler family gives P1390 both a wheel speed sensor title and a timing belt title. Otto gives a title from this list as the likely meaning, names the public list as its source, and suggests a dealer or a scan tool that reads maker codes to confirm it.
 
 ## Turn detection models
 

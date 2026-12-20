@@ -14,6 +14,7 @@ import app.otto.model.EntrySource
 import app.otto.model.Miles
 import app.otto.model.ServiceEntry
 import app.otto.model.ServiceItem
+import app.otto.model.ServiceWork
 import app.otto.model.Units
 import app.otto.voice.AdapterSeen
 import app.otto.voice.KnownIssues
@@ -73,7 +74,7 @@ class GarageMaintenanceBookTest {
         garage.update { it.add(civic, "Civic").add(moose, "Moose") }
         val result = tools.run(log("item" to "oil_change", "done_on" to "2026-09-01", "mileage_miles" to "61500", "confirmed" to "true"), KnownIssues(NoKnowledge)).told
         assertEquals("Saved to the maintenance log: oil change on 2026-09-01, at 61500 miles.", result)
-        val entry = ServiceEntry(ServiceItem.OilChange, DoneWhen.On(LocalDate.parse("2026-09-01")), Miles(61_500), EntrySource.Call)
+        val entry = ServiceEntry(ServiceWork.Listed(ServiceItem.OilChange), DoneWhen.On(LocalDate.parse("2026-09-01")), Miles(61_500), EntrySource.Call)
         assertEquals(listOf(entry), savedLog(moose).entries)
         assertEquals(emptyList(), savedLog(civic).entries)
     }

@@ -52,7 +52,6 @@ class GeminiLanguageModel(private val gemini: GeminiStream) : LanguageModel {
         return when (val kind = GeminiTurn.Kind.of(asked.lastOrNull())) {
             GeminiTurn.Kind.User -> GeminiTurn(turn(asked.size - alerts), kind)
             GeminiTurn.Kind.Alert -> GeminiTurn("$call-alert-$alerts", kind)
-            GeminiTurn.Kind.Distil -> error("a call turn is never a distil")
         }
     }
 

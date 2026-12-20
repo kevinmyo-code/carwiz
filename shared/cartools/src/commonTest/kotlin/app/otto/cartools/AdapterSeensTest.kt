@@ -3,8 +3,10 @@ package app.otto.cartools
 import app.otto.garage.Garage
 import app.otto.garage.LinkState
 import app.otto.garage.NearbyAdapter
+import app.otto.garage.RefreshRead
 import app.otto.garage.ScanProblem
 import app.otto.obd.AdapterProfile
+import app.otto.voice.AdapterReads
 import app.otto.voice.AdapterSeen
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -16,23 +18,28 @@ class AdapterSeensTest {
 
     @Test
     fun anEmptyAdapterListWithNoLinkMeansNoAdapterHasEverConnected() {
-        assertEquals(AdapterSeen.Never, adapterSeen(Garage(), LinkState.Idle))
+        assertEquals(AdapterSeen.Never, adapterSeen(Garage(), LinkState.Idle, RefreshRead.OwnCar))
     }
 
     @Test
     fun aGarageNotLoadedYetIsNotKnownRatherThanNever() {
-        assertEquals(AdapterSeen.Unknown, adapterSeen(null, LinkState.Idle))
+        assertEquals(AdapterSeen.Unknown, adapterSeen(null, LinkState.Idle, RefreshRead.OwnCar))
     }
 
     @Test
     fun aRememberedAdapterThatIsNotConnectedNowMeansOneConnectedBefore() {
         listOf(LinkState.Idle, LinkState.Connecting(obdLink), LinkState.Reconnecting(obdLink, 2), LinkState.Paused(obdLink), LinkState.Lost(obdLink, ScanProblem.LinkLost))
-            .forEach { assertEquals(AdapterSeen.Before, adapterSeen(remembered, it), "$it") }
+            .forEach { assertEquals(AdapterSeen.Before, adapterSeen(remembered, it, RefreshRead.OwnCar), "$it") }
     }
 
     @Test
     fun aConnectedLinkNamesTheAdapter() {
-        assertEquals(AdapterSeen.ConnectedNow("OBDLink CX"), adapterSeen(remembered, LinkState.Connected(obdLink)))
-        assertEquals(AdapterSeen.ConnectedNow(null), adapterSeen(Garage(), LinkState.Connected(unnamed)))
+        assertEquals(AdapterSeen.ConnectedNow("OBDLink CX"), adapterSeen(remembered, LinkState.Connected(obdLink), RefreshRead.OwnCar))
+        assertEquals(AdapterSeen.ConnectedNow(null), adapterSeen(Garage(), LinkState.Connected(unnamed), RefreshRead.OwnCar))
+    }
+
+    @Test
+    fun aConnectedAdapterThatReadAnotherCarsVinSaysSo() {
+        assertEquals(AdapterSeen.ConnectedNow("OBDLink CX", AdapterReads.AnotherCar), adapterSeen(remembered, LinkState.Connected(obdLink), RefreshRead.OtherCar))
     }
 }

@@ -10,6 +10,7 @@ import app.otto.garage.ScanState
 import app.otto.garage.SelectedCar
 import app.otto.garage.criticalGaps
 import app.otto.garage.health
+import app.otto.garage.lamp
 import app.otto.model.CarId
 import app.otto.model.CriticalGap
 import app.otto.model.Units
@@ -20,7 +21,8 @@ class GaragePageView internal constructor(
     val home: HomeCarView,
     val callLive: Boolean,
     val link: LinkView?,
-    val held: Boolean,
+    val lamp: String,
+    val heldKey: String?,
     val scan: ScanView,
     val found: Boolean,
     val newCar: NewCarView?,
@@ -39,7 +41,7 @@ class GarageCarView internal constructor(
     val codes: CodesView?,
     val lastScan: LastScanView?,
     val history: List<CodeSightingView>,
-    val maintenance: List<ServiceEntryView>,
+    val maintenance: MaintenanceView,
 ) {
     val key: String get() = id.value
 }
@@ -114,7 +116,8 @@ internal fun garagePage(inputs: GarageInputs, callLive: Boolean, notesNotCleared
         home = homeCar(inputs.garage, cars),
         callLive = callLive,
         link = linkView(inputs.link),
-        held = inputs.held != null,
+        lamp = inputs.link.lamp.name,
+        heldKey = inputs.held?.address,
         scan = scanView(inputs.scan),
         found = inputs.scan is ScanState.Found,
         newCar = (inputs.scan as? ScanState.NewCar)?.let { offer -> NewCarView(offer.vin?.value, offer.couldBe.map { CouldBeCarView(it.id, it.name) }) },
@@ -124,7 +127,7 @@ internal fun garagePage(inputs: GarageInputs, callLive: Boolean, notesNotCleared
 }
 
 private fun carView(car: SavedCar, selected: Boolean, now: Instant, units: Units): GarageCarView =
-    GarageCarView(car.id, car.name, car.vin?.value, selected, healthView(car.health()), car.criticalGaps(now).map(::gapKey), aboutCar(car, units), codesView(car), lastScanView(car), historyView(car), maintenanceView(car, units))
+    GarageCarView(car.id, car.name, car.vin?.value, selected, healthView(car.health()), car.criticalGaps(now).map(::gapKey), aboutCar(car, units, now), codesView(car, units), lastScanView(car), historyView(car), maintenanceView(car, units, now))
 
 private fun homeCar(garage: Garage, cars: List<GarageCarView>): HomeCarView = when (val picked = garage.selected) {
     is SelectedCar.AnotherCar -> HomeAnotherCarView

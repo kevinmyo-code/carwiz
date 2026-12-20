@@ -19,6 +19,7 @@ import app.otto.theme.OttoTheme
 import app.otto.ui.CallViewModel
 import app.otto.ui.DeleteDataViewModel
 import app.otto.ui.DeleteUploadsViewModel
+import app.otto.ui.DriveHistoryViewModel
 import app.otto.ui.GarageViewModel
 import app.otto.ui.MemoryViewModel
 import app.otto.ui.OttoApp
@@ -30,7 +31,7 @@ class MainActivity : ComponentActivity() {
         viewModelFactory {
             initializer {
                 val app = application as OttoApplication
-                GarageViewModel(app.garage, app.carWatch, app.callMemory)
+                GarageViewModel(app.garage, app.carWatch, app.callMemory, app.carPhotos, app.drives)
             }
         }
     }
@@ -71,6 +72,12 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    private val driveHistory: DriveHistoryViewModel by viewModels {
+        viewModelFactory {
+            initializer { DriveHistoryViewModel((application as OttoApplication).drives) }
+        }
+    }
+
     override fun onStart() {
         super.onStart()
         (application as OttoApplication).background.gate.appShown(true)
@@ -93,6 +100,7 @@ class MainActivity : ComponentActivity() {
             val appearance by app.savedAppearance.appearance.collectAsStateWithLifecycle()
             val helpImprove by app.savedHelpImprove.on.collectAsStateWithLifecycle()
             val remembers by app.savedRemembers.on.collectAsStateWithLifecycle()
+            val aiAgreed by app.savedAiConsent.agreed.collectAsStateWithLifecycle()
             val dark = appearance.isDark(isSystemInDarkTheme())
             DisposableEffect(dark) {
                 val bars = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT) { dark }
@@ -107,6 +115,7 @@ class MainActivity : ComponentActivity() {
                     memory,
                     deleteData,
                     deleteUploads,
+                    driveHistory,
                     app.units,
                     app.background.refusal.raised,
                     appearance = appearance,
@@ -115,6 +124,8 @@ class MainActivity : ComponentActivity() {
                     onHelpImprove = app.savedHelpImprove::choose,
                     remembers = remembers,
                     onRemembers = app.savedRemembers::choose,
+                    aiAgreed = aiAgreed,
+                    onAgreeToAi = app.savedAiConsent::agree,
                     onShareLog = { shareDebugLog(this, app.debugLog) },
                     onHomeShown = app.homeWarmUp::homeShown,
                 )

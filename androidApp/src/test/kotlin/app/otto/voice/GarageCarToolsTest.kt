@@ -10,6 +10,7 @@ import app.otto.model.Units
 import app.otto.obd.LivePid
 import app.otto.obd.OxygenSensorLayout
 import app.otto.obd.Reading
+import app.otto.voicetest.nothingMissing
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith

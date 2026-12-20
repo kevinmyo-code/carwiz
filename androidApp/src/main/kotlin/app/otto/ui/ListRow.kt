@@ -1,12 +1,29 @@
 package app.otto.ui
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
+import app.otto.theme.OttoSpace
+import app.otto.theme.OttoTheme
 
 @Composable
 fun ListRow(onClick: () -> Unit, modifier: Modifier = Modifier, content: @Composable RowScope.() -> Unit) {
     BlockRow(modifier.clickable(role = Role.Button, onClick = onClick), content = content)
+}
+
+@Composable
+fun OpenRow(name: String, line: String, onOpen: () -> Unit, modifier: Modifier = Modifier) {
+    ListRow(onOpen, modifier) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(OttoSpace.lines)) {
+            Text(name, style = OttoTheme.type.heading, color = OttoTheme.colors.ink)
+            Muted(line)
+        }
+        Icon(OttoIcons.ChevronRight, contentDescription = null, tint = OttoTheme.colors.muted)
+    }
 }

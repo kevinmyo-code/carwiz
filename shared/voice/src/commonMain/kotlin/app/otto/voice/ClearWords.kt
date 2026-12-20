@@ -3,10 +3,12 @@ package app.otto.voice
 import kotlinx.datetime.TimeZone
 
 internal object ClearWords {
-    const val ASK =
-        "Clearing erases the stored trouble codes and the freeze frame, and resets the readiness monitors, so the car can fail " +
+    fun ask(codes: List<String>): String {
+        val them = if (codes.size == 1) "it" else "them"
+        return "The car stores ${spoken(codes)}. Clearing erases $them and the freeze frame, and resets the readiness monitors, so the car can fail " +
             "an emissions test until it has driven enough to finish them. If the fault is still there, the light will come back. " +
-            "Should I clear them?"
+            "Should I clear $them?"
+    }
 
     const val ASKED =
         "(not cleared yet: the app read the warning below to the user and asked whether to clear the codes. The user's answer " +

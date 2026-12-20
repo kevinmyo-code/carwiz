@@ -20,10 +20,16 @@ class FakeSpeechToText(
     override val heardSoFar = MutableSharedFlow<String>(extraBufferCapacity = INTERIMS_HELD)
     var closes = 0
         private set
+    var listeningFor: () -> ExpectedWords = { ExpectedWords.None }
+        private set
     private var turns = 0
     private var warmUps = 0
     var readyAtMs: Long? = null
         private set
+
+    override fun listenFor(words: () -> ExpectedWords) {
+        listeningFor = words
+    }
 
     override suspend fun warmUp() {
         delay(warmUpMs[warmUps++ % warmUpMs.size])

@@ -1,6 +1,6 @@
 # Otto backend
 
-A Rails API app. It registers installs of the phone app, checks them, deletes them on request, limits voice turns per install, stores call transcripts with their voice logs and user feedback, relays the voice cascade's Gemini calls with the Gemini key, runs consults on `gemini-4-neon`, and serves each car's NHTSA recalls and complaint counts. See [the architecture](../docs/architecture.md#the-backend-holds-keys-and-limits).
+A Rails API app. It registers installs of the phone app, checks them, deletes them on request, limits voice turns per install, stores call transcripts with their voice logs, diagnosis outcomes, and user feedback, relays the voice cascade's Gemini calls with the Gemini key, runs consults on Claude Opus 5.5 on Amazon Bedrock, and serves each car's NHTSA recalls and complaint counts. See [the architecture](../docs/architecture.md#the-backend-holds-keys-and-limits).
 
 ## Endpoints
 
@@ -8,24 +8,29 @@ A Rails API app. It registers installs of the phone app, checks them, deletes th
 | --- | --- |
 | `POST /installs` | `201` with `install_id` and `token`. The token is shown once. The backend keeps only its SHA-256 digest. |
 | `GET /install` | `200` with `install_id`, `turns_today`, and `daily_turn_limit`. |
-| `DELETE /install` | `204` after the install, its usage turns, its consults, its feedback, and its call transcripts are deleted in one transaction. The token then stops working, so a repeat gets `401`. The server keeps no trace of a deleted token, so it cannot tell it from an unknown one. A phone that retries a delete and gets `401` can treat the install as gone. The phone calls it from **Delete my data** in Settings. |
-| `POST /usage/turns` with `turn_id` | `201` when the turn is counted, or when a repeat past its limits is charged again, `200` when that `turn_id` was already counted and may repeat free, `429` when today's limit is reached. Each answer holds `turns_today` and `daily_turn_limit`, or the numbers of the cap a turn was first counted against, such as `alert_turns_today` and `daily_alert_turn_limit` for an alert. See [repeated turn ids](#repeated-turn-ids). |
+| `DELETE /install` | `204` after the install, its usage turns, its consults, its feedback, its call transcripts, and its diagnosis outcomes are deleted in one transaction. The token then stops working, so a repeat gets `401`. The server keeps no trace of a deleted token, so it cannot tell it from an unknown one. A phone that retries a delete and gets `401` can treat the install as gone. The phone calls it from **Delete my data** in Settings. |
+| `POST /usage/turns` with `turn_id`, and `kind: alert` for an [alert turn](#alert-turns) | `201` when the turn is counted, or when a repeat past its limits is charged again, `200` when that `turn_id` was already counted and may repeat free, `429` when today's limit is reached. Each answer holds `turns_today` and `daily_turn_limit`, or the numbers of the cap a turn was first counted against, such as `alert_turns_today` and `daily_alert_turn_limit` for an alert. See [repeated turn ids](#repeated-turn-ids). |
 | `GET /vehicle_knowledge?make=<make>&model=<model>&model_year=<year>` | `200` with the car's NHTSA recalls and complaint counts. `404` with `matched_as: none` when NHTSA lists no such model for that make and year. `503` with no copy cached: `status: loading` when NHTSA does not answer within 3 seconds, or another lookup of the car is fetching it, and `status: unavailable` when the fetch failed or could not start. `429` with `Retry-After` after 30 lookups by the install in this UTC hour. `400` when the make or model is empty or longer than 64 characters, or the year is not from 1950 to two years ahead. A lookup is not a voice turn. See [vehicle knowledge](#vehicle-knowledge). |
-| `POST /consults` with `why`, `question`, `car`, `codes`, and `facts` | `201` with `answer`, `reused` false, `consults_today`, and `daily_consult_limit` after `gemini-4-neon` answers. `200` with the same fields and `reused` true when the same car and codes were answered in the last 7 days. `409` with `in_progress` true, `consults_today`, and `daily_consult_limit` while a consult on the same car and codes is still running. `429` with `consults_today` and `daily_consult_limit` at the daily cap. `502` when the model gives no answer, `504` when Gemini does not answer, and `400` for a body that is not valid or holds a VIN. See [consults](#consults). |
+| `POST /consults` with `why`, `question`, `car`, `codes`, and `facts` | `201` with `answer`, `reused` false, `consults_today`, and `daily_consult_limit` after Claude Opus 5.5 answers. `200` with the same fields and `reused` true when the same car and codes were answered in the last 7 days. `409` with `in_progress` true, `consults_today`, and `daily_consult_limit` while a consult on the same car and codes is still running. `429` with `consults_today` and `daily_consult_limit` at the daily cap. `502` when the model gives no answer, `504` when Bedrock does not answer, and `400` for a body that is not valid or holds a VIN. See [consults](#consults). |
 | `POST /feedback` with `type`, `summary`, `user_said`, `app_version`, `platform`, and for a problem `turn_marks` | `201` with no body when the feedback is stored. `400` with `error` for a body that is not valid or holds a VIN, and nothing is stored. `429` with `feedback_today` and `daily_feedback_limit` after 10 in a UTC day. See [feedback](#feedback). |
 | `GET /feedback?since=<time>` with `X-Otto-Admin-Key` | `200` with `feedback` for the admin key. `404` without it. See [read the feedback](#read-the-feedback). |
 | `POST /call_transcripts` with one call's transcript | `201` when it is stored, `200` when that `call_id` is already stored for the install, which keeps the first copy. `400` with `error` for a body that is not valid, and nothing is stored. `429` with `transcripts_today` and `daily_transcript_limit` after 50 new calls in a UTC day. See [call transcripts](#call-transcripts). |
 | `DELETE /call_transcripts` | `204` after every transcript of the install is deleted. The install stays. The phone calls it from **Delete my uploaded transcripts** and **Delete all calls**. |
 | `DELETE /call_transcripts/<call_id>` | `204` after that call's transcript is deleted, or when the install has none with that id. The phone calls it when the user deletes one call. |
 | `GET /call_transcripts?since=<time>` and `GET /call_transcripts/<id>` with `X-Otto-Admin-Key` | `200` with a page of transcripts, or one transcript with its turns and its voice log, for the admin key. `404` without it. See [read the transcripts](#read-the-transcripts). |
-| `POST /voice_tokens` | `201` with `expires_in`, a Cartesia access token in `cartesia.token`, a Google access token for Vertex AI in `vertex.token` with its `vertex.project` and `vertex.region` when the deploy has the Vertex secrets, a Bedrock short-term key in `bedrock.key` with its `bedrock.region` when the deploy has the Bedrock secrets, a Gemini Live ephemeral token in `gemini_live.token` when the deploy has `GEMINI_API_KEY` and the Vertex secrets, `voice_keys_today`, `daily_voice_key_limit`, `talk_seconds_today`, `daily_talk_minutes`, and `resets_at`. `429` with `why` and `resets_at` once today's talk reaches the daily minutes (`talk_limit`) or after 48 keys in a UTC day (`daily_limit`). `502` when Cartesia, Google, or Gemini refuses or does not answer. `503` naming the missing secrets when the deploy has no `CARTESIA_API_KEY`, or neither the Vertex nor the Bedrock secrets. See [direct voice keys](#direct-voice-keys). |
+| `POST /diagnosis_outcomes` with one diagnosis outcome | `201` when it is stored, `200` when that `outcome_id` is already stored for the install, which keeps the first copy. `400` with `error` for a body that is not valid or holds a VIN, and nothing is stored. `429` with `outcomes_today` and `daily_outcome_limit` after 20 new outcomes in a UTC day. See [diagnosis outcomes](#diagnosis-outcomes). |
+| `GET /diagnosis_outcomes?since=<time>` with `X-Otto-Admin-Key` | `200` with a page of outcomes for the admin key. `404` without it. See [read the outcomes](#read-the-outcomes). |
+| `POST /voice_tokens` | `201` with `expires_in`, a Cartesia access token in `cartesia.token`, a Google access token for Vertex AI in `vertex.token` with its `vertex.project` and `vertex.region` when the deploy has the Vertex secrets, a Bedrock short-term key in `bedrock.key` with its `bedrock.region` when the deploy has the Bedrock secrets, a Gemini Live ephemeral token in `gemini_live.token` when the deploy has `GEMINI_API_KEY` and the Vertex secrets, `voice_keys_today`, `daily_voice_key_limit`, `talk_seconds_today`, `daily_talk_minutes`, and `resets_at`. `429` with `why` and `resets_at` once this month's estimated spend reaches the cap (`spend_limit`), today's talk reaches the daily minutes (`talk_limit`), or after 48 keys in a UTC day (`daily_limit`). A minted answer also holds `spend_cents_this_month` and `monthly_spend_cap_cents`. `502` when Cartesia, Google, or Gemini refuses or does not answer. `503` naming the missing secrets when the deploy has no `CARTESIA_API_KEY`, or neither the Vertex nor the Bedrock secrets. See [direct voice keys](#direct-voice-keys). |
 | `POST /voice_talk` with `call_id` and `seconds` | `200` with `talk_seconds_today`, `daily_talk_minutes`, and `resets_at`. The phone reports how long a direct voice call has talked so far. See [direct voice keys](#direct-voice-keys). |
 | `HEAD /gemini/` | `204` after Rails opens its connection to Gemini, so the first turn of a call does not wait for it. The app sends it when the Home screen opens and again at call start. It counts no turn and claims no speech socket. |
 | `POST /gemini/v1beta/models/<model>:streamGenerateContent?alt=sse` | Gemini's answer, relayed as it streams. See [the Gemini relay](#the-gemini-relay). |
 | `GET /gemini/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent` | A WebSocket to Gemini's speech-to-text, relayed frame by frame. |
+| `GET /admin/metrics` with `X-Otto-Admin-Key` | `200` with users, this month's calls and estimated spend, 30 days of daily counts, the heaviest users, feedback and diagnosis counts, and the caps. `404` without the key. See [the business dashboard](#the-business-dashboard). |
+| `GET /admin/bills` with `X-Otto-Admin-Key` | `200` with this month's Cartesia credits and AWS costs, each `ok`, `not_set_up`, or `unavailable` with its reason. `404` without the key. See [the business dashboard](#the-business-dashboard). |
+| `GET /admin` | `200` with the control center page. It holds no data until the admin key is typed in. |
 | `GET /up` | `200` when the app boots. |
 
-Every request except `POST /installs`, `GET /feedback`, `GET /call_transcripts`, `GET /call_transcripts/<id>`, and `GET /up` sends `Authorization: Bearer <token>`. A missing or unknown token gets `401`. So does a request whose install is deleted after its token is checked and before it writes, such as a second `DELETE /install`, a `POST /usage/turns`, a relayed model or speech call, a speech-to-text socket, or a `POST /call_transcripts` that races a delete. It leaves no row behind. `DELETE /install` also closes every speech-to-text socket the install holds open, and Gemini's socket behind it. See [the Gemini relay](#the-gemini-relay). A request body over 4,000,000 bytes gets `413` before it is parsed, or over 20,000,000 bytes under `/gemini/`, because a model call carries the call's photos. A day is a UTC day.
+Every request except `POST /installs`, `GET /admin`, `GET /admin/metrics`, `GET /admin/bills`, `GET /feedback`, `GET /call_transcripts`, `GET /call_transcripts/<id>`, `GET /diagnosis_outcomes`, and `GET /up` sends `Authorization: Bearer <token>`. A missing or unknown token gets `401`. So does a request whose install is deleted after its token is checked and before it writes, such as a second `DELETE /install`, a `POST /usage/turns`, a relayed model or speech call, a speech-to-text socket, or a `POST /call_transcripts` that races a delete. It leaves no row behind. `DELETE /install` also closes every speech-to-text socket the install holds open, and Gemini's socket behind it. See [the Gemini relay](#the-gemini-relay). A request body over 4,000,000 bytes gets `413` before it is parsed, or over 20,000,000 bytes under `/gemini/`, because a model call carries the call's photos. A day is a UTC day.
 
 ## The Gemini relay
 
@@ -58,6 +63,29 @@ Kevin ruled on 2026-12-12 that the phone reaches Gemini through Rails. Rails add
 - Each key also counts as a `voice_key` usage turn, capped at 48 a day, `TurnCap::VOICE_KEY_DAILY_LIMIT`. An install that never reports its talk still holds keys for at most 8 hours of each day. A key does not count against `DAILY_TURN_LIMIT`.
 - The phone's voice turns on this path do not pass through Rails, so Rails counts no voice turn for them.
 - Each request logs `voice_keys outcome=minted status=201` or `voice_keys outcome=refused why=<no_secrets|talk_limit|daily_limit|vendor> status=<status>`. No key or token is logged.
+
+## The monthly spend cap
+
+Each install may spend `MONTHLY_SPEND_CAP_CENTS` of estimated vendor cost each UTC month, 300 cents when the variable is unset. Rails cannot read the vendors' bills per install, so it estimates the spend from what it counts. `SpendRates` holds the rates.
+
+| Counted | Rate | Basis |
+| --- | --- | --- |
+| A talk minute, from `voice_talks` | 3.1 cents | Cartesia Pro at $5 for 100,000 credits and about 540 credits a talk minute, plus Claude Haiku 4.5 at about $0.02 for a 10-turn call. Measured on 2026-12-18. |
+| A consult, from `consults` | 10 cents | Claude Opus 5.5 on Bedrock at $4.40 in and $22 out per million tokens, for about 6,000 tokens in and 3,000 out. |
+
+- `POST /voice_tokens` checks the cap first. Once the month's estimate reaches it, the answer is `429` with `why: spend_limit`, `spend_cents_this_month`, `monthly_spend_cap_cents`, and `resets_at`, the first of the next UTC month. The phone already treats any `429` from `POST /voice_tokens` as out of minutes until `resets_at`, so the cap needs no new app.
+- A consult runs only inside a call, and a call needs voice keys, so the voice keys are the only place the cap is checked. A key lasts 10 minutes, so an install can pass the cap by at most one key's worth of talk.
+- A consult row older than 7 days keeps its install, `why`, and day, so it still counts toward the month. Its answer and `findings_hmac` are cleared at the install's next consult, so it is no longer reused.
+
+## The business dashboard
+
+`GET /admin` serves the [control center](../docs/control-center.md), one page that asks for the admin key, `FEEDBACK_READ_KEY`, keeps it in the browser's local storage, and reads `GET /admin/metrics` and `GET /admin/bills` every minute. It shows this month's vendor bills, installs, active installs, new and returning installs, calls, talk minutes, consults, estimated spend for the month and each of the last 30 days, the 10 installs with the most estimated spend this month, feedback by kind for 7 days, diagnosis outcomes by result for 30 days, and how many installs hit a cap.
+
+- An install is active on a day when it counted a usage turn or reported talk that day. Returning installs were made more than 7 days ago and were active in the last 7 days.
+- A call is one `call_id` in `voice_talks`, counted on the day of its first report.
+- The per-install spend is the estimate in [the monthly spend cap](#the-monthly-spend-cap), not a bill.
+- `GET /admin/bills` asks Cartesia's `GET /usage/credits` with `CARTESIA_ADMIN_API_KEY` and keeps the answer 10 minutes, and asks AWS Cost Explorer's `GetCostAndUsage` with the `otto-cost-reader` key, `AWS_COST_ACCESS_KEY_ID` and `AWS_COST_SECRET_ACCESS_KEY`, and keeps the answer 6 hours, because each Cost Explorer request costs $0.01. `VendorBills` holds the times. A failure is not kept, so the next read asks again.
+- An install shows as the first 8 characters of its id. The page shows no token, transcript, or car.
 
 ## Vehicle knowledge
 
@@ -136,26 +164,28 @@ The tests replay NHTSA answers from `test/fixtures/files/nhtsa/` and never call 
 
 ## Consults
 
-Kevin ruled on 2026-12-13, in #158, that Otto may send a hard diagnosis to `gemini-4-neon`. The phone's gate decides whether a consult runs. Rails holds the key, the daily cap, and the saved answers. See [a deeper look](../docs/architecture.md#a-deeper-look-on-gemini-4-neon).
+Kevin ruled on 2026-12-13, in #158, that Otto may send a hard diagnosis to a stronger model, then `gemini-4-neon`. The consult now runs on Claude Opus 5.5 on Amazon Bedrock. The phone's gate decides whether a consult runs. Rails holds the Bedrock key, the daily cap, and the saved answers. See [a deeper look](../docs/architecture.md#a-deeper-look-on-claude-opus).
 
 | Field | Type |
 | --- | --- |
-| `why` | Why the consult ran: `user_asked` for a direct ask, which runs with no offer, or the ground of the spoken offer that the user said yes to, `offer_after_codes` or `offer_after_pushback`. Rails trusts it and only logs it. The phone's other gate choices are marked [KEVIN] in [a deeper look](../docs/architecture.md#a-deeper-look-on-gemini-4-neon). |
+| `why` | Why the consult ran: `user_asked` for a direct ask, which runs with no offer, or the ground of the spoken offer that the user said yes to, `offer_after_codes` or `offer_after_pushback`. Rails trusts it and only logs it. The phone's other gate choices are marked [KEVIN] in [a deeper look](../docs/architecture.md#a-deeper-look-on-claude-opus). |
 | `question` | String, up to 1,000 characters, may be empty. |
 | `car` | The car's name as the user gave it, 1 to 100 characters. |
 | `codes` | Up to 50 trouble codes, such as `P0301`. May be empty. |
 | `facts` | The car's facts as text, 1 to 20,000 characters. |
 
-- Rails sends the facts and the question to `gemini-4-neon` with `generateContent`, at the low thinking level, with `maxOutputTokens` 8,192 and the instruction that the timing run in #158 used. It answers with the model's text, without its thoughts.
-- A finish other than `STOP` is a failure, and so is a blank answer. A `MAX_TOKENS` finish with a cut off answer is a failure too, so a partial diagnosis is never spoken. A failure gets `502` and gives the consult back. [KEVIN: any finish other than `STOP` fails, not only `MAX_TOKENS`.]
-- A consult that saves no answer gives its slot back in an `ensure`, so it does not count toward the cap. That covers a failure, a Gemini error, a reply that is not a JSON object, and a save that raises. A process killed mid-consult leaves its row, but the cap stops counting that row once it is 60 s old.
-- A hang-up on the phone cancels the request, but Rails does not notice. It may still finish the call to Gemini and save the answer, which counts as one of the day's consults and is reused if the same car and codes come back within 7 days.
+- Rails sends the facts and the question to Claude Opus 5.5 with the Bedrock Converse API, at `POST /model/us.anthropic.claude-opus-5-5/converse` on `bedrock-runtime` in `us-east-2`. It asks for the low effort level, with `maxTokens` 8,192 and the instruction that the timing run in #158 used. It answers with the model's text, without its reasoning.
+- Rails signs the request with SigV4 under the access key of the `otto-consult` IAM user, `BEDROCK_CONSULT_ACCESS_KEY_ID` and `BEDROCK_CONSULT_SECRET_ACCESS_KEY`. That user may call only Claude Opus 5.5, and the phones' Bedrock keys come from another user that cannot, so a phone cannot call Opus around the daily cap. See [direct voice](../docs/direct-voice.md#amazon-bedrock). Until AWS enables Opus 5.5 on the account, Bedrock refuses it. So when Bedrock answers with any error status, or the deploy has no consult secrets, Rails asks `gemini-4-neon` instead through `NeonConsult`, as it did before, and logs `consult_fallback model=gemini-4-neon why=<opus_refused|opus_unconfigured>`. A reply from Opus that holds no whole answer is a failure, not a fallback.
+- Rails waits up to 5 s to connect and 50 s for the answer. A dropped connection or a timeout gets `504`.
+- A stop reason other than `end_turn` is a failure, and so is a blank answer. A `max_tokens` stop with a cut off answer is a failure too, so a partial diagnosis is never spoken. A Bedrock error status and a reply that is not HTTP are failures as well. A failure gets `502` and gives the consult back. [KEVIN: any stop reason other than `end_turn` fails, not only `max_tokens`.]
+- A consult that saves no answer gives its slot back in an `ensure`, so it does not count toward the cap. That covers a failure, a Bedrock error, a reply that is not a JSON object, and a save that raises. A process killed mid-consult leaves its row, but the cap stops counting that row once it is 60 s old.
+- A hang-up on the phone cancels the request, but Rails does not notice. It may still finish the call to Bedrock and save the answer, which counts as one of the day's consults and is reused if the same car and codes come back within 7 days.
 - Under the same lock, an unanswered consult on the same car and codes created in the last 60 s, `Consult::RUNS_FOR`, answers `409` with `in_progress` true and uses no consult. So a redial after a hang-up does not pay for a second call. An older unanswered row is taken to be left by a dead process, and no longer blocks. [KEVIN: an unanswered consult counts as running for 60 s.]
 - A consult row keeps the install, the `why`, the UTC day, the answer, and `findings_hmac`, an HMAC-SHA256 under `VIN_HASH_KEY` of the car's name and its sorted codes. The same car and codes reuse an answer saved in the last 7 days, and a reuse uses no consult. A consult with no codes has no `findings_hmac`, so it is never reused. [KEVIN: a consult with no codes is never reused.]
-- Under the install's lock, a consult that is not a reuse counts today's answered consults and the unanswered ones still inside the 60 s running window. At 3 it gets `429`. The cap is `Consult::DAILY_LIMIT`. [KEVIN: the cap is a constant, not a setting like `DAILY_TURN_LIMIT`.] The call to Gemini runs after the lock is released.
-- Rows older than 7 days are deleted at the install's next consult. `DELETE /install` deletes them all. [KEVIN: an install that never consults again keeps its last answers until it is deleted.]
+- Under the install's lock, a consult that is not a reuse counts today's answered consults and the unanswered ones still inside the 60 s running window. At 3 it gets `429`. The cap is `Consult::DAILY_LIMIT`. [KEVIN: the cap is a constant, not a setting like `DAILY_TURN_LIMIT`.] The call to Bedrock runs after the lock is released.
+- Rows older than 7 days lose their answer and `findings_hmac` at the install's next consult, and keep the install, `why`, and day for [the monthly spend cap](#the-monthly-spend-cap). `DELETE /install` deletes them all. [KEVIN: an install that never consults again keeps its last answers until it is deleted.]
 - A body that holds a VIN anywhere gets `400`. See [the VIN check](#the-vin-check).
-- Each consult writes one log line, `consult`, with the `why`, the outcome (`reserved`, `reused`, `in_progress`, `refused`, or `failed`), and the status. The call to Gemini also writes a `gemini_relay` line with `leg=consult`. The log filter hides the car, the question, the facts, the codes, and the answer, so no line holds them or the key.
+- Each consult writes one log line, `consult`, with the `why`, the outcome (`reserved`, `reused`, `in_progress`, `refused`, or `failed`), and the status. The call to Bedrock also writes a `bedrock_consult` line with the model, the status, `total_ms`, and `input_tokens`, `output_tokens`, and `cache_read_tokens` from the reply's `usage`. A count missing from `usage` logs as 0, and a reply with no `usage` logs each count as `none`. A dropped connection logs `status=none` and the error's class in `failed`. The log filter hides the car, the question, the facts, the codes, and the answer, so no line holds them, the key, or the request's signature.
 
 ## Repeated turn ids
 
@@ -178,11 +208,14 @@ Kevin ruled on 2026-12-14, in #53, that the turns in which Otto speaks a driving
 - `TurnCap`, in `app/models/turn_cap.rb`, holds the two caps. `TurnCap::ALERT_DAILY_LIMIT` is the alert cap. It is a constant, not a setting like `DAILY_TURN_LIMIT`.
 - Each row of `usage_turns` keeps the `kind` its turn was first counted as, `user` or `alert`. A repeat or a charge again stays with that kind, whatever kind the later request names.
 - An alert turn past its cap gets `429` with `alert_turns_today` and `daily_alert_turn_limit`. That body does not hold `daily_turn_limit`, so the phone does not end the call with the limit line.
-- `POST /usage/turns` counts a new turn as a voice turn, and `GET /install` reports voice turns only. A `turn_id` already counted as an alert keeps its kind, and the answer holds `alert_turns_today` and `daily_alert_turn_limit` instead of the voice numbers.
+- `POST /usage/turns` counts a new turn as a voice turn, or as an alert turn when it sends `kind: alert`. Any other `kind` gets `400`. `GET /install` reports voice turns only. A `turn_id` already counted keeps its first kind, and the answer holds the numbers of that kind's cap.
+- On [direct voice](../docs/direct-voice.md), no model request passes through Rails. The phone posts `POST /usage/turns` with `kind: alert` once for each alert turn, and stops speaking alerts for the rest of the UTC day once the count reaches the cap or gets `429`.
 
 ## Memory distils
 
 Kevin ruled on 2026-12-15, on #290, that the memory distil after a call runs at most 20 times a day per install, and that a call beyond the cap that day is not remembered.
+
+Since step E4a of [the eval set plan](../docs/proposals/eval-set.md#e4-save-a-ranked-diagnosis-on-the-car), the phone sends the distil straight to Claude Haiku 4.5 on Bedrock with its [direct voice key](#direct-voice-keys), so a new build never sends a distil here. The distil leg below stays for older builds, until no phone runs one.
 
 - The phone sends `X-Otto-Turn-Kind: distil` and an `X-Otto-Turn` of `distil-` and the call's start in milliseconds on the model request of a distil. A distil has no speech, so the speech leg answers `400` to a request that names the distil kind.
 - `TurnCap::DISTIL_DAILY_LIMIT`, 20, is the distil cap. A distil counts against it alone, never against the voice limit or the alert cap. Only the exact value `distil` names a distil.
@@ -243,25 +276,53 @@ The phone posts each finished call made while the switch was on, once, as a JSON
 | `tools` | The names of the tools that ran in the call, up to 200, each 1 to 100 characters. |
 | `turns` | Up to 1,000 objects with exactly `who` (`user` or `otto`), `at_ms` (milliseconds into the call), `text` (at most 20,000 characters), and `photo` (`true` when the user sent a photo, with empty `text`). |
 | `log` | Optional. The call's voice log: up to 5,000 objects with exactly `at_ms` (milliseconds into the call, from 0 to one day, as for a turn) and `line` (at most 500 characters). Each line is one line that the phone wrote to its own log during the call, such as a step's timing, the voice and brain route, a tool call with its arguments, or an error. |
+| `car` | Optional. The car at the start of the call, or `null` for a call with no car. An object with exactly `year` (a whole number from 1886 to 2100), `make` and `model` (each at most 100 characters), `engine_liters` (a number from 0 to 20), `fuel` (one of `Gasoline`, `Diesel`, `Hybrid`, `PlugInHybrid`, `Electric`, `FlexFuel`, `NaturalGas`, `Propane`, or `Hydrogen`), and `codes` (up to 100 trouble codes from the latest scan, each 1 to 20 characters). Each may be `null` when it is not known. `codes` is `null` for a car that was never scanned and `[]` for a scan with no codes. |
+| `tool_answers` | Optional. What each tool answered the model: up to 200 objects with exactly `at_ms` (as for a turn), `tool` (1 to 100 characters), and `answer` (at most 4,000 characters). |
 
 - A field outside this table gets `400`, so an audio field is refused. No string may hold a null byte.
-- An upload with no `log` comes from an app built before the field, and its row keeps an empty log. A `log` that is `null` gets `400`.
+- An upload with no `log` comes from an app built before the field, and its row keeps an empty log. A `log` that is `null` gets `400`. The same holds for `tool_answers`. An upload with no `car` keeps `null`.
 - The 4,000,000-byte body cap applies. A transcript at every limit at once, 1,000 turns of 20,000 characters and 5,000 log lines of 500 characters, holds over 22,000,000 bytes and gets `413`. The phone must keep a call's upload under the cap.
-- A turn whose text holds a VIN, by [the VIN check](#the-vin-check), is withheld: the row keeps the other turns and counts the withheld ones in `turns_withheld`. A log line that holds a VIN is withheld in the same way and counted in `log_withheld`. A VIN in `call_id`, `app_version`, or a tool name refuses the upload. The phone sends no VIN, and the row keeps no VIN or VIN hash.
-- The row in `call_transcripts` keeps the install id, the fields above, `turns_withheld`, `log_withheld`, and `uploaded_at`. `(install_id, call_id)` is unique, so a retried upload stores nothing new.
+- A turn whose text holds a VIN, by [the VIN check](#the-vin-check), is withheld: the row keeps the other turns and counts the withheld ones in `turns_withheld`. A log line that holds a VIN is withheld in the same way and counted in `log_withheld`, and a tool answer in `tool_answers_withheld`. A VIN in `call_id`, `app_version`, a tool name, or the car's `make`, `model`, or `codes` refuses the upload. The phone sends no VIN, and the row keeps no VIN or VIN hash.
+- The row in `call_transcripts` keeps the install id, the fields above, `turns_withheld`, `log_withheld`, `tool_answers_withheld`, and `uploaded_at`. `(install_id, call_id)` is unique, so a retried upload stores nothing new.
 - Under the install's lock, a new call counts the install's transcripts uploaded today. At 50 it gets `429` and nothing is stored. A repeat of a stored call still answers `200`. The cap is `CallTranscript::DAILY_LIMIT`.
-- Each upload logs `call_transcript stored`, `call_transcript repeated`, or `call_transcript refused`, and each delete logs `call_transcripts deleted=<count>`. The log filter hides the turns and the voice log.
+- Each upload logs `call_transcript stored`, `call_transcript repeated`, or `call_transcript refused`, and each delete logs `call_transcripts deleted=<count>`. The log filter hides the turns, the voice log, the car, and the tool answers.
 - A transcript is kept until 1 year after it was uploaded or after its call started, whichever comes first, `CallTranscript::KEPT_FOR`. [The daily expiry](#the-daily-expiry) deletes it.
 
 ### Read the transcripts
 
-- `GET /call_transcripts?since=<ISO 8601 time>` with `X-Otto-Admin-Key` answers `200` with `transcripts`, up to 200 rows uploaded from that time on, oldest first, and `next`, paged as [the feedback](#read-the-feedback) is, in `uploaded_at` and then `id` order. Each row holds `id`, `uploaded_at`, `install_id`, `call_id`, `started_at`, `length_ms`, `app_version`, `platform`, `tools`, `turns_withheld`, `turn_count`, `log_withheld`, and `log_lines`, the number of log lines kept, without the turns or the log.
-- `GET /call_transcripts/<id>` with the key answers `200` with the fields of a listed row except `turn_count` and `log_lines`, and with `turns` and `log`, or `404` for an id that is not there.
+- `GET /call_transcripts?since=<ISO 8601 time>` with `X-Otto-Admin-Key` answers `200` with `transcripts`, up to 200 rows uploaded from that time on, oldest first, and `next`, paged as [the feedback](#read-the-feedback) is, in `uploaded_at` and then `id` order. Each row holds `id`, `uploaded_at`, `install_id`, `call_id`, `started_at`, `length_ms`, `app_version`, `platform`, `tools`, `car`, `turns_withheld`, `turn_count`, `log_withheld`, `log_lines`, the number of log lines kept, `tool_answers_withheld`, and `tool_answer_count`, without the turns, the log, or the tool answers.
+- `GET /call_transcripts/<id>` with the key answers `200` with the fields of a listed row except `turn_count`, `log_lines`, and `tool_answer_count`, and with `turns`, `log`, and `tool_answers`, or `404` for an id that is not there.
 - The key is `FEEDBACK_READ_KEY`, with the same rules as for feedback. Without it, both routes answer `404`.
+
+## Diagnosis outcomes
+
+The [eval-set plan](../docs/proposals/eval-set.md#e6-upload-outcomes-and-score-them) scores how often Otto's ranked repair kinds matched the fix that a later scan confirmed. Kevin agreed on 2026-12-19 that the phone sends each outcome under **Help improve Otto**. The phone posts each outcome once, as a JSON object with exactly these fields.
+
+| Field | Type |
+| --- | --- |
+| `outcome_id` | The phone's id for the outcome, a UUID such as `7f3c2a10-5b4e-4d8a-9c61-2e0f1a9b7c35`. |
+| `car` | An object with exactly `year`, `make`, `model`, `engine_liters`, and `fuel`, by the rules of the transcript `car`. Each may be `null`. It has no codes and no VIN. |
+| `codes` | The trouble codes of the diagnosis, 1 to 100, each 1 to 20 characters. |
+| `ranked` | The repair kinds that Otto ranked, most likely first, 1 to 5 different kinds. |
+| `fixed` | The repair kind of the logged fix. |
+| `result` | `confirmed` when a later scan showed none of the codes, or `failed` when one came back. |
+| `days_to_result` | Whole days from the fix to the scan that confirmed or failed it, from 0 to 3,650. |
+| `app_version`, `platform` | As for a transcript. |
+
+- A repair kind is snake case, such as `vacuum_leak`, at most 40 characters. The backend checks the form only, so it holds no copy of the phone's `RepairKind` table, and a kind added to the app needs no backend change.
+- A field outside this table gets `400`. A VIN in the car's `make` or `model` or in `codes` gets `400`.
+- The row in `diagnosis_outcomes` keeps the install id, the fields above, and `uploaded_at`. `(install_id, outcome_id)` is unique, so a retried upload stores nothing new.
+- Under the install's lock, a new outcome counts the install's outcomes uploaded today. At 20 it gets `429` and nothing is stored. A repeat of a stored outcome still answers `200`. The cap is `DiagnosisOutcome::DAILY_LIMIT`.
+- Each upload logs `diagnosis_outcome stored`, `diagnosis_outcome repeated`, or `diagnosis_outcome refused`. The log filter hides the car and the codes.
+- An outcome is kept for 1 year after it was uploaded, `DiagnosisOutcome::KEPT_FOR`. [The daily expiry](#the-daily-expiry) deletes it, and `DELETE /install` deletes it with the install.
+
+### Read the outcomes
+
+`GET /diagnosis_outcomes?since=<ISO 8601 time>` with `X-Otto-Admin-Key` answers `200` with `outcomes`, up to 200 rows uploaded from that time on, oldest first, and `next`, paged as [the feedback](#read-the-feedback) is. Each row holds `id`, `uploaded_at`, and the fields above, without the install id. The key is `FEEDBACK_READ_KEY`. `tools/evals/score.py` reads them and prints the score.
 
 ## The daily expiry
 
-`DailyExpiry`, in `app/jobs/daily_expiry.rb`, deletes expired feedback and expired call transcripts when the Rails server boots and every 24 hours after, from a thread in the Puma process. `config/initializers/daily_expiry.rb` starts it in a server, not in a console, a test, or a migration. Each kind logs `feedback_expiry deleted=<count>` or `transcript_expiry deleted=<count>`. A failed kind logs `<kind> failed error=<class>`, the other kind still runs, and the next run tries again. Any error but a shutdown keeps the loop alive. One thread is enough because the Lightsail service runs one process at scale 1. A deploy restarts the server, which runs it at once. No cron or second container is needed.
+`DailyExpiry`, in `app/jobs/daily_expiry.rb`, deletes expired feedback, expired call transcripts, and expired diagnosis outcomes when the Rails server boots and every 24 hours after, from a thread in the Puma process. `config/initializers/daily_expiry.rb` starts it in a server, not in a console, a test, or a migration. Each kind logs `feedback_expiry deleted=<count>`, `transcript_expiry deleted=<count>`, or `outcome_expiry deleted=<count>`. A failed kind logs `<kind> failed error=<class>`, the other kinds still run, and the next run tries again. Any error but a shutdown keeps the loop alive. One thread is enough because the Lightsail service runs one process at scale 1. A deploy restarts the server, which runs it at once. No cron or second container is needed.
 
 ## Configuration
 
@@ -272,10 +333,13 @@ The phone posts each finished call made while the switch was on, once, as a JSON
 | `DAILY_TURN_LIMIT` | Voice turns per install per day, at least 1. Production fails to boot without it or below 1. Kevin set it to 100 for the first testers on 2026-12-12. |
 | `VIN_HASH_KEY` | The key for VIN hashes, at least 64 characters, from `openssl rand -hex 32`. Production fails to boot without it. Keep it: a new key gives every car and its codes a new hash, so a consult after the change does not reuse an answer saved before it. Development and test use a fixed key that is not a secret. |
 | `GEMINI_API_KEY` | The Gemini key that the relay adds. Production fails to boot without it. |
-| `FEEDBACK_READ_KEY` | The admin key for `GET /feedback`, `GET /call_transcripts`, and `GET /call_transcripts/<id>`, from `openssl rand -hex 32`, at least 32 bytes. Optional. Without it, all three answer `404`. See [read the feedback](#read-the-feedback). |
+| `FEEDBACK_READ_KEY` | The admin key for `GET /feedback`, `GET /call_transcripts`, `GET /call_transcripts/<id>`, and `GET /diagnosis_outcomes`, from `openssl rand -hex 32`, at least 32 bytes. Optional. Without it, all four answer `404`. See [read the feedback](#read-the-feedback). |
 | `CARTESIA_API_KEY`, `GOOGLE_TOKEN_MINTER_KEY`, `VERTEX_CALLER_SERVICE_ACCOUNT`, `VERTEX_PROJECT` | The direct voice settings: the Cartesia API key, the JSON key of the Google service account that mints Vertex tokens, the email of the service account that the tokens act as, and the Google Cloud project id. Optional. Without all four, `POST /voice_tokens` answers `503`. See [direct voice](../docs/direct-voice.md#set-it-up). |
 | `VERTEX_REGION` | The Vertex AI location of the model calls. Optional, `global` when unset. |
 | `BEDROCK_TOKEN_ACCESS_KEY_ID`, `BEDROCK_TOKEN_SECRET_ACCESS_KEY` | The access key of the IAM user that signs Bedrock keys. Optional. Without both, `POST /voice_tokens` leaves out `bedrock`. |
+| `CARTESIA_ADMIN_API_KEY` | A Cartesia admin key, `sk_car_admin_...`, for this month's credits on the control center. Optional. See [the control center](../docs/control-center.md#set-it-up). |
+| `AWS_COST_ACCESS_KEY_ID`, `AWS_COST_SECRET_ACCESS_KEY` | The `otto-cost-reader` access key from `infra/cost-reader.yaml`, for this month's AWS cost on the control center. Optional. |
+| `MONTHLY_SPEND_CAP_CENTS` | The [monthly spend cap](#the-monthly-spend-cap) for each install, in cents. Optional, 300 when unset. A value below 1 refuses to boot. Set it with `gh variable set MONTHLY_SPEND_CAP_CENTS --repo kevinmyo-code/carwiz --body 1000` and run **Deploy backend**. |
 | `DAILY_TALK_MINUTES` | The direct voice talk minutes for each install each UTC day. Optional, 30 when unset. A value below 1 refuses to boot. Set it with `gh variable set DAILY_TALK_MINUTES --repo kevinmyo-code/carwiz --body 45` and run **Deploy backend**. |
 | `RAILS_MAX_THREADS` | Puma threads. The database gets 2 more connections, for the vehicle knowledge fetches. The deploy sets 16, because each relayed stream holds a Puma thread until it ends. |
 

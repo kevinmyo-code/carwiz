@@ -1,5 +1,7 @@
 package app.otto.voice
 
+import app.otto.model.ServiceInterval
+import app.otto.model.ServiceItem
 import app.otto.model.Units
 
 interface CarTools {
@@ -26,4 +28,8 @@ interface CarTools {
     suspend fun clearCheck(): ClearStart = ClearStart.Stopped(ClearStop.NoAdapter)
 
     suspend fun clearCodes(): ClearOutcome = ClearOutcome.Stopped(ClearStop.NoAdapter)
+
+    suspend fun deleteService(target: NumberedEntry): LogChange = LogChange.NoCar
+
+    suspend fun setInterval(item: ServiceItem, interval: ServiceInterval): Logged = Logged.NoCar
 }

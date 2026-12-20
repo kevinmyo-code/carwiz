@@ -1,9 +1,11 @@
 package app.otto.cartools
 
+import app.otto.garage.Garage
 import app.otto.garage.GuidedStage
 import app.otto.garage.GuidedStep
 import app.otto.garage.ScanProblem
 import app.otto.garage.SearchCut
+import app.otto.model.CarId
 import app.otto.voice.AdapterSetup
 import app.otto.voice.SetupResult
 import app.otto.voice.SetupStage
@@ -12,13 +14,14 @@ import kotlin.time.Duration
 
 class GarageAdapterSetup(
     private val bluetooth: BluetoothRequest,
+    private val garage: () -> Garage?,
     private val guided: suspend (within: Duration) -> GuidedStep,
 ) : AdapterSetup {
     override suspend fun connect(): SetupResult = resultOf(guided(READ_WITHIN))
 
     fun resultOf(step: GuidedStep): SetupResult = when (step) {
-        is GuidedStep.FirstRead -> SetupResult.Connected(step.adapter.name, step.codes.map { carCode(it.code) })
-        is GuidedStep.NeedsName -> SetupResult.NeedsName(step.adapter?.name, step.codes?.map { carCode(it.code) })
+        is GuidedStep.FirstRead -> SetupResult.Connected(step.adapter.name, step.codes.map { carCode(it.code, makeOf(step.car)) })
+        is GuidedStep.NeedsName -> SetupResult.NeedsName(step.adapter?.name, step.codes?.map { carCode(it.code, null) })
         is GuidedStep.CodesNotRead -> SetupResult.Stopped(SetupStop.CodesNotRead)
         is GuidedStep.NoneLikely -> SetupResult.Stopped(SetupStop.NoneNamedLikeAnAdapter)
         is GuidedStep.Stopped -> SetupResult.Stopped(stopFor(step.problem))
@@ -26,6 +29,8 @@ class GarageAdapterSetup(
         is GuidedStep.StillTrying -> SetupResult.StillTrying(stageFor(step.stage))
         is GuidedStep.OwnCar, is GuidedStep.Looked -> error("connect reads the user's own car, never a guest car")
     }
+
+    private fun makeOf(car: CarId): String? = garage()?.car(car)?.details?.make
 
     private fun stopFor(problem: ScanProblem): SetupStop = when (problem) {
         ScanProblem.NotAllowed -> permissionStop()

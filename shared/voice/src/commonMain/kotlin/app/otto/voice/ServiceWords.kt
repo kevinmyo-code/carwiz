@@ -1,18 +1,20 @@
 package app.otto.voice
 
 import app.otto.model.DoneWhen
+import app.otto.model.RoughSpan
 import app.otto.model.ServiceEntry
 import app.otto.model.ServiceItem
+import app.otto.model.ServiceWork
 import app.otto.model.Units
 import kotlinx.datetime.TimeZone
 
 internal object ServiceWords {
-    private class Names(val argument: String, val spoken: String)
+    private class Names(val argument: String, val spoken: String, val due: String)
 
     private val names = mapOf(
-        ServiceItem.OilChange to Names("oil_change", "oil change"),
-        ServiceItem.TireRotation to Names("tire_rotation", "tire rotation"),
-        ServiceItem.BrakePads to Names("brake_pads", "brake pad replacement"),
+        ServiceItem.OilChange to Names("oil_change", "oil change", "oil change"),
+        ServiceItem.TireRotation to Names("tire_rotation", "tire rotation", "tire rotation"),
+        ServiceItem.BrakePads to Names("brake_pads", "brake pad replacement", "brake pad check"),
     )
 
     val arguments: List<String> = ServiceItem.entries.map { names.getValue(it).argument }
@@ -21,13 +23,20 @@ internal object ServiceWords {
 
     fun spoken(item: ServiceItem): String = names.getValue(item).spoken
 
-    fun toldNow(item: ServiceItem, done: DoneWhen, mileage: String?): String = words(item, toldNow(done), mileage)
+    fun due(item: ServiceItem): String = names.getValue(item).due
+
+    fun spoken(work: ServiceWork): String = when (work) {
+        is ServiceWork.Listed -> spoken(work.item)
+        is ServiceWork.Described -> work.text
+    }
+
+    fun toldNow(work: ServiceWork, done: DoneWhen, mileage: String?): String = words(spoken(work), toldNow(done), mileage)
 
     fun logged(entry: ServiceEntry, units: Units, zone: TimeZone): String =
-        words(entry.item, logged(entry.done, zone), entry.mileage?.let { "${units.distance.fromMiles(it)} ${units.distance.spoken}" })
+        words(spoken(entry.work), logged(entry.done, zone), entry.mileage?.let { "${units.distance.fromMiles(it)} ${units.distance.spoken}" })
 
-    private fun words(item: ServiceItem, done: String, mileage: String?): String =
-        "${spoken(item)} $done" + mileage?.let { ", at $it" }.orEmpty()
+    private fun words(work: String, done: String, mileage: String?): String =
+        "$work $done" + mileage?.let { ", at $it" }.orEmpty()
 
     fun toldNow(done: DoneWhen): String = when (done) {
         is DoneWhen.On -> "on ${done.day}"
@@ -42,5 +51,10 @@ internal object ServiceWords {
         }
     }
 
-    private fun months(count: Int): String = if (count == 1) "1 month" else "$count months"
+    fun span(days: Int): String = when (val span = RoughSpan.of(days)) {
+        is RoughSpan.Days -> if (span.count == 1) "1 day" else "${span.count} days"
+        is RoughSpan.Months -> months(span.count)
+    }
+
+    fun months(count: Int): String = if (count == 1) "1 month" else "$count months"
 }

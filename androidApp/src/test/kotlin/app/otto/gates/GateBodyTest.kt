@@ -1,7 +1,6 @@
 package app.otto.gates
 
-import app.otto.gemini.GeminiRoute
-import app.otto.gemini.GeminiTextRequest
+import app.otto.bedrock.ConverseRequest
 import app.otto.voice.ModelMessage
 import app.otto.voice.SetupStop
 import kotlin.test.Test
@@ -15,11 +14,15 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 
 class GateBodyTest {
-    private fun contents(body: JsonObject) = body.getValue("contents").jsonArray.map { it.jsonObject }
+    private fun contents(body: JsonObject) = body.getValue("messages").jsonArray.map { it.jsonObject }
 
-    private fun parts(content: JsonObject) = content.getValue("parts").jsonArray.map { it.jsonObject }
+    private fun parts(content: JsonObject) = content.getValue("content").jsonArray.map { it.jsonObject }
 
-    private fun texts(content: JsonObject) = parts(content).mapNotNull { it["text"]?.jsonPrimitive?.content }
+    private fun texts(content: JsonObject) = parts(content).mapNotNull { it["text"]?.jsonPrimitive?.content }.flatMap { it.split(PARAGRAPH) }
+
+    private fun roles(contents: List<JsonObject>) = contents.map { it.getValue("role").jsonPrimitive.content }
+
+    private val PARAGRAPH = "\n\n"
 
     private val copiedStops = mapOf(
         "PA" to SetupStop.PermissionMissing,
@@ -47,15 +50,19 @@ class GateBodyTest {
 
     private val connectedNoCodes = """{"stopped_on": "PermissionMissing", "then": {"connected": "OBDLink CX", "codes": []}}"""
 
-    private fun calledName(content: JsonObject) = parts(content).single().getValue("functionCall").jsonObject.getValue("name").jsonPrimitive.content
+    private fun called(content: JsonObject) = parts(content).single().getValue("toolUse").jsonObject
 
-    private fun answered(content: JsonObject) = parts(content).single().getValue("functionResponse").jsonObject
+    private fun calledName(content: JsonObject) = called(content).getValue("name").jsonPrimitive.content
 
-    private fun answerText(content: JsonObject) = answered(content).getValue("response").jsonObject.getValue("result").jsonPrimitive.content
+    private fun answered(content: JsonObject) = parts(content).single().getValue("toolResult").jsonObject
 
-    private fun calledNames(content: JsonObject) = parts(content).map { it.getValue("functionCall").jsonObject.getValue("name").jsonPrimitive.content }
+    private fun result(answered: JsonObject) = answered.getValue("content").jsonArray.single().jsonObject.getValue("json").jsonObject.getValue("result").jsonPrimitive.content
 
-    private fun answerTexts(content: JsonObject) = parts(content).map { it.getValue("functionResponse").jsonObject.getValue("response").jsonObject.getValue("result").jsonPrimitive.content }
+    private fun answerText(content: JsonObject) = result(answered(content))
+
+    private fun calledNames(content: JsonObject) = parts(content).map { it.getValue("toolUse").jsonObject.getValue("name").jsonPrimitive.content }
+
+    private fun answerTexts(content: JsonObject) = parts(content).mapNotNull { it["toolResult"]?.jsonObject?.let(::result) }
 
     @Test
     fun everySeedCaseBuildsABodyThatEndsOnItsUserWordsOrItsLastToolAnswer() {
@@ -63,11 +70,11 @@ class GateBodyTest {
         assertTrue(cases.map { it.name }.containsAll(listOf("A1", "A4", "A9", "A10", "A11", "T1", "T2", "C3", "D2", "B1", "PA", "PC", "PB2", "PC2", "PD")), cases.map { it.name }.toString())
         cases.forEach { case ->
             val turns = contents(GateBody.of(case))
-            val userAt = turns.indexOfLast { case.ask.text in texts(it) }
+            val userAt = turns.indexOfLast { said -> texts(said).any { case.ask.text in it } }
             assertEquals("user", turns.last().getValue("role").jsonPrimitive.content, case.name)
             assertEquals(turns.lastIndex - 2 * case.turn.size, userAt, case.name)
             case.turn.lastOrNull()?.let { round ->
-                assertEquals(round.calls.map { it.response }, answerTexts(turns.last()).zip(round.calls) { told, call -> told.takeIf { call.response != null } }, case.name)
+                assertEquals(round.calls.mapNotNull { it.response }, answerTexts(turns.last()).zip(round.calls).mapNotNull { (told, call) -> told.takeIf { call.response != null } }, case.name)
             }
         }
     }
@@ -127,19 +134,17 @@ class GateBodyTest {
     }
 
     @Test
-    fun aToolCallInTheHistoryIsReplayedWithItsAnswerAndNoSignature() {
+    fun aToolCallInTheHistoryIsReplayedWithItsAnswerUnderTheCallsId() {
         val history = """[
             {"user": "Is my engine OK?"},
             {"tool": "read_freeze_frame", "args": {}, "response": "No freeze frame is stored."},
             {"otto": "Nothing is stored, so it looks fine."}
         ]"""
         val turns = contents(GateBody.of(case(history))).drop(1)
-        assertEquals(listOf("model", "user", "model", "user"), turns.map { it.getValue("role").jsonPrimitive.content })
-        val call = parts(turns[0]).single()
-        assertEquals("read_freeze_frame", call.getValue("functionCall").jsonObject.getValue("name").jsonPrimitive.content)
-        assertTrue("thoughtSignature" !in call, call.toString())
-        val answer = parts(turns[1]).single().getValue("functionResponse").jsonObject.getValue("response").jsonObject
-        assertEquals("No freeze frame is stored.", answer.getValue("result").jsonPrimitive.content)
+        assertEquals(listOf("assistant", "user", "assistant", "user"), roles(turns))
+        assertEquals("read_freeze_frame", calledName(turns[0]))
+        assertEquals(called(turns[0]).getValue("toolUseId"), answered(turns[1]).getValue("toolUseId"))
+        assertEquals("No freeze frame is stored.", answerText(turns[1]))
         assertEquals(listOf("Nothing is stored, so it looks fine."), texts(turns[2]))
         assertEquals("What does P0420 mean?", texts(turns[3]).first())
     }
@@ -153,8 +158,9 @@ class GateBodyTest {
             {"otto": "Got it."}
         ]"""
         val turns = contents(GateBody.of(case(history))).drop(1)
-        assertEquals(listOf("model", "user", "model", "user"), turns.map { it.getValue("role").jsonPrimitive.content })
-        assertEquals(listOf("Hi, I'm Otto.", "What do you drive?"), texts(turns[0]))
+        assertEquals(listOf("assistant", "user", "assistant", "user"), roles(turns))
+        val opening = texts(turns[0]).single()
+        assertTrue(opening.startsWith("Hi, I'm Otto.") && opening.endsWith("What do you drive?"), opening)
         assertEquals("A Civic.", texts(turns[1]).first())
     }
 
@@ -169,7 +175,7 @@ class GateBodyTest {
             {"otto": "The catalyst test failed."}
         ]"""
         val turns = contents(GateBody.of(case(history))).drop(1)
-        assertEquals(listOf("model", "user", "model", "user"), turns.map { it.getValue("role").jsonPrimitive.content })
+        assertEquals(listOf("assistant", "user", "assistant", "user"), roles(turns))
         assertEquals(listOf("read_freeze_frame", "read_monitor_tests"), calledNames(turns[0]))
         assertEquals(listOf("The frame.", "The tests."), answerTexts(turns[1]))
     }
@@ -200,22 +206,24 @@ class GateBodyTest {
     fun aTurnDumpsTheRequestAfterItsLastToolAnswer() {
         val turn = """[{"tool": "connect_adapter", "args": {}, "response": "The adapter is not connected."}]"""
         val turns = contents(GateBody.of(case("[]", turn = turn)))
-        assertEquals(listOf("user", "model", "user"), turns.map { it.getValue("role").jsonPrimitive.content })
+        assertEquals(listOf("user", "assistant", "user"), roles(turns))
         assertTrue("What does P0420 mean?" in texts(turns[0]), texts(turns[0]).toString())
         assertEquals("connect_adapter", calledName(turns[1]))
-        assertEquals("connect_adapter", answered(turns[2]).getValue("name").jsonPrimitive.content)
+        assertEquals(called(turns[1]).getValue("toolUseId"), answered(turns[2]).getValue("toolUseId"))
         assertEquals("The adapter is not connected.", answerText(turns[2]))
     }
 
     @Test
-    fun aTurnOfTwoCallsDumpsTheRequestAfterTheSecondAnswer() {
+    fun aTurnOfTwoCallsDumpsTheRequestAfterTheSecondAnswerWithToolsOffAndTheCallsAsText() {
         val turn = """[
             {"tool": "read_freeze_frame", "args": {}, "response": "No freeze frame is stored."},
             {"tool": "connect_adapter", "args": {}, "response": "The adapter is not connected."}
         ]"""
-        val turns = contents(GateBody.of(case("[]", turn = turn)))
-        assertEquals(listOf("read_freeze_frame", "connect_adapter"), listOf(calledName(turns[1]), calledName(turns[3])))
-        assertEquals("The adapter is not connected.", answerText(turns.last()))
+        val body = GateBody.of(case("[]", turn = turn))
+        val turns = contents(body)
+        assertEquals(listOf("(called read_freeze_frame)", "(called connect_adapter)"), listOf(texts(turns[1]).single(), texts(turns[3]).single()))
+        assertEquals("(connect_adapter returned) The adapter is not connected.", texts(turns.last()).single())
+        assertTrue("toolConfig" !in body, body.keys.toString())
     }
 
     @Test
@@ -330,8 +338,8 @@ class GateBodyTest {
         val last = texts(turns.last())
         assertTrue(last.first().startsWith("The app's drive watch raised this"), last.first())
         assertTrue("New pending code P0301 on this drive: Cylinder 1 Misfire Detected." in last.first(), last.first())
-        assertTrue(answerTexts(turns[2]).single().startsWith("Watching the drive"), turns[2].toString())
-        assertEquals("NONE", body.getValue("toolConfig").jsonObject.getValue("functionCallingConfig").jsonObject.getValue("mode").jsonPrimitive.content)
+        assertTrue(texts(turns[2]).single().startsWith("(watch_drive returned) Watching the drive"), turns[2].toString())
+        assertTrue("toolConfig" !in body, body.keys.toString())
     }
 
     @Test
@@ -435,9 +443,9 @@ class GateBodyTest {
     }
 
     @Test
-    fun theDumpCarriesTheAppsStreamUrl() {
+    fun theDumpNamesTheAppsModel() {
         val file = GateFile.of(case("[]"))
-        assertEquals(GeminiRoute.Direct(key = "").streamUrl(GeminiTextRequest.MODEL), file.getValue("url").jsonPrimitive.content)
+        assertEquals(ConverseRequest.MODEL, file.getValue("model").jsonPrimitive.content)
         assertEquals("X1", file.getValue("case").jsonPrimitive.content)
     }
 }

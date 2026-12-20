@@ -5,6 +5,13 @@ enum GarageShot {
     case garage(GarageShown)
     case home(GarageShown)
     case car(GarageShown.Car)
+    case maintenance(GarageShown.Car)
+    case intervals(GarageShown.Car)
+    case logbook(GarageShown.Car, adding: Bool)
+    case logbookEntry(GarageShown.Car, LogbookEntryScreen.Asking)
+    case share(GarageShown.Car, SharedLogbook.Shows, SharedLogbook)
+    case freezeFrame(CarCodes.Row, CodeFrame.Trend?)
+    case adapter(GarageShown)
     case addCar
     case firstRun
 
@@ -19,27 +26,118 @@ enum GarageShot {
         "addcar": .addCar,
         "firstrun": .firstRun,
         "homecar": .home(connected),
-        "homeclear": .home(GarageShown(loaded: true, cars: [clearCar], home: .own(clearCar), callLive: false, link: nil, held: false, scan: .idle, found: false, newCar: nil, problems: [], notesNotCleared: nil)),
-        "homenone": .home(GarageShown(loaded: true, cars: [], home: .none, callLive: false, link: nil, held: false, scan: .idle, found: false, newCar: nil, problems: [], notesNotCleared: nil)),
+        "homeclear": .home(GarageShown(loaded: true, cars: [clearCar], home: .own(clearCar), callLive: false, link: nil, lamp: .noAdapter, heldKey: nil, scan: .idle, found: false, newCar: nil, problems: [], notesNotCleared: nil)),
+        "homenone": .home(GarageShown(loaded: true, cars: [], home: .none, callLive: false, link: nil, lamp: .noAdapter, heldKey: nil, scan: .idle, found: false, newCar: nil, problems: [], notesNotCleared: nil)),
+        "homewaiting": .home(with(scan: .idle, link: GarageShown.Link(stage: .waiting, adapter: "OBDLink CX"), lamp: .waiting)),
+        "adapter": .adapter(with(scan: .searching(adapters), link: GarageShown.Link(stage: .connected, adapter: "OBDLink CX"))),
+        "adapternone": .adapter(with(scan: .idle)),
+        "adapterlost": .adapter(with(scan: .failed(problem: "BluetoothOff"), link: GarageShown.Link(stage: .lost(problem: "NotAllowed"), adapter: "OBDLink CX"), lamp: .stopped)),
         "car": .car(cars[0]),
         "carnew": .car(cars[1]),
+        "maintenance": .maintenance(cars[0]),
+        "maintenancenone": .maintenance(cars[1]),
+        "service-intervals": .intervals(cars[0]),
+        "logbook": .logbook(cars[0], adding: false),
+        "logbooknone": .logbook(cars[1], adding: false),
+        "logbook-add": .logbook(cars[0], adding: true),
+        "logbook-entry": .logbookEntry(cars[0], .nothing),
+        "edit-entry": .logbookEntry(cars[0], .edit),
+        "delete-entry": .logbookEntry(cars[0], .delete),
+        "share-logbook": .share(cars[0], SharedLogbook.Shows(), SharedLogbook(vin: nil, distance: 93_342, entries: 3, table: Logbook.Table(lines: [belt, tires, oil].map { Logbook.Line.service(withoutDetails($0)) }, showsCost: false))),
+        "share-logbook-all": .share(cars[0], SharedLogbook.Shows(vin: true, details: true, codes: true), SharedLogbook(vin: cars[0].vin, distance: 93_342, entries: 3, table: dailyMaintenance.logbook.all)),
+        "share-logbook-none": .share(cars[1], SharedLogbook.Shows(), .empty),
+        "freezeframe": .freezeFrame(troubleCodes.rows[0], nil),
+        "freezeframetrend": .freezeFrame(CarCodes.Row(code: "P0301", kinds: [.stored], meaning: "Cylinder 1 Misfire Detected", frame: .saved(shortFrame)), leanTrend),
+        "freezeframenone": .freezeFrame(troubleCodes.rows[1], nil),
     ]
+
+    private static let leanTrend = CodeFrame.Trend(
+        name: "Long trim, bank 1",
+        from: DateComponents(year: 2026, month: 11, day: 29),
+        line: [0.30, 0.34, nil, 0.31, 0.36, 0.28, nil, 0.24, 0.27, 0.74, 0.70, 0.76, nil, 0.72, 0.30, 0.26, 0.22, nil, 0.25, 0.29, 0.31].enumerated().compactMap { day, y in
+            y.map { CGPoint(x: Double(day) / 20, y: $0) }
+        },
+        codeSet: 10.0 / 20
+    )
 
     private static let scanned = Date(timeIntervalSince1970: 1_796_893_200)
 
     private static let accord = AboutCar(
         lookup: .decoded(AboutCar.Decoded(warnings: [], make: "Honda", model: "Accord", year: 2003, engine: .combustion(liters: 3.0, cylinders: 6), fuel: "Gasoline")),
-        odometer: AboutCar.Odometer(distance: 148_210, symbol: "mi", read: scanned)
+        odometer: AboutCar.Odometer(distance: 148_210, symbol: "mi", read: scanned, fromCar: true, old: false)
+    )
+
+    private static let oilDue = DueService(item: "OilChange", state: .dueSoon, distance: 400, symbol: "mi", days: 23, months: nil)
+
+    private static let belt = LoggedService(
+        id: 0,
+        work: .described("Replaced the serpentine belt"),
+        done: .on(DateComponents(year: 2026, month: 11, day: 9)),
+        distance: 92_870,
+        symbol: "mi",
+        stored: LoggedService.Stored(at: 2, addedOnCall: false, source: nil),
+        details: LoggedService.Details(costCents: 14_800, doneBy: "Midas on Main St", note: "Gates belt. The old one was cracked.")
+    )
+
+    private static let tires = LoggedService(id: 1, work: .listed("TireRotation"), done: .on(DateComponents(year: 2026, month: 7, day: 6)), distance: 89_400, symbol: "mi", stored: LoggedService.Stored(at: 1, addedOnCall: false, source: nil), details: LoggedService.Details(costCents: 4_000))
+
+    private static let oil = LoggedService(id: 2, work: .listed("OilChange"), done: .on(DateComponents(year: 2026, month: 5, day: 20)), distance: 88_120, symbol: "mi", stored: LoggedService.Stored(at: 0, addedOnCall: true, source: nil), details: LoggedService.Details(costCents: 6_200))
+
+    private static func withoutDetails(_ entry: LoggedService) -> LoggedService {
+        var shared = entry
+        shared.details = LoggedService.Details()
+        return shared
+    }
+
+    private static func day(_ month: Int, _ day: Int) -> Date {
+        Calendar.current.date(from: DateComponents(year: 2026, month: month, day: day, hour: 12)) ?? scanned
+    }
+
+    private static let catalyst = Logbook.Line.codes(Logbook.CodeRow(at: day(12, 14), codes: ["P0420", "P0171"], distance: 93_010))
+    private static let misfireCleared = Logbook.Line.clear(Logbook.CodeRow(at: day(10, 2), codes: ["P0300"], distance: 92_150), end: .cleared)
+    private static let misfire = Logbook.Line.codes(Logbook.CodeRow(at: day(9, 28), codes: ["P0300"], distance: 92_140))
+
+    private static let dailyMaintenance = Maintenance(
+        log: [belt, tires, oil],
+        logbook: Logbook(
+            all: Logbook.Table(lines: [catalyst, .service(belt), misfireCleared, misfire, .service(tires), .service(oil)], showsCost: true),
+            service: Logbook.Table(lines: [.service(belt), .service(tires), .service(oil)], showsCost: true),
+            codes: Logbook.Table(lines: [catalyst, misfireCleared, misfire], showsCost: false)
+        ),
+        due: [oilDue, DueService(item: "TireRotation", state: .notDue, distance: 2_100, symbol: "mi", days: nil, months: 3)],
+        noRecord: ["BrakePads"],
+        summary: .logged(overdue: 0, dueSoon: 1, next: oilDue),
+        intervals: [
+            IntervalEntry(item: "OilChange", every: "5000", orEvery: "6"),
+            IntervalEntry(item: "TireRotation", every: "6000", orEvery: "6"),
+            IntervalEntry(item: "BrakePads", every: "25000", orEvery: "24"),
+        ],
+        mileageNow: "93342"
     )
 
     private static let troubleCodes = CarCodes(
         rows: [
-            CarCodes.Row(code: "P0301", kinds: [.stored, .permanent], meaning: "Cylinder 1 Misfire Detected"),
-            CarCodes.Row(code: "P1456", kinds: [.pending], meaning: nil),
+            CarCodes.Row(code: "P0301", kinds: [.stored, .permanent], meaning: "Cylinder 1 Misfire Detected", frame: .saved(misfireFrame)),
+            CarCodes.Row(code: "P1456", kinds: [.pending], meaning: CodesWords.makerSpecificMeaning, frame: .noneForCode),
         ],
         noCodes: false,
         failures: []
     )
+
+    private static let misfireFrame = CodeFrame.Sheet(
+        read: scanned,
+        condition: .idle,
+        rows: [
+            CodeFrame.Row(name: "Long term fuel trim bank 1", figure: "+14.1", unit: "%", bar: CodeFrame.Bar(dot: 0.78, normal: CodeFrame.Normal(from: 0.3, to: 0.7, verdict: .high))),
+            CodeFrame.Row(name: "Coolant temperature", figure: "190", unit: "°F", bar: CodeFrame.Bar(dot: 0.68, normal: CodeFrame.Normal(from: 0.62, to: 0.81, verdict: .inRange))),
+            CodeFrame.Row(name: "Engine speed", figure: "780", unit: "rpm", bar: CodeFrame.Bar(dot: 0.11, normal: CodeFrame.Normal(from: 0.09, to: 0.14, verdict: .inRange))),
+            CodeFrame.Row(name: "Mass air flow", figure: "1.6", unit: "g/s", bar: CodeFrame.Bar(dot: 0.03, normal: CodeFrame.Normal(from: 0.04, to: 0.14, verdict: .low))),
+            CodeFrame.Row(name: "Vehicle speed", figure: "0", unit: "mph", bar: CodeFrame.Bar(dot: 0, normal: nil)),
+            CodeFrame.Row(name: "Throttle position", figure: nil, unit: "%", bar: nil),
+        ]
+    )
+
+    private static let shortFrame = CodeFrame.Sheet(read: scanned, condition: .idle, rows: Array(misfireFrame.rows.prefix(3)))
 
     private static let troubleScan = LastScan(
         scanned: scanned,
@@ -59,8 +157,8 @@ enum GarageShot {
     )
 
     private static let cars = [
-        GarageShown.Car(id: "c1", name: "Daily driver", vin: "1HGCM82633A004352", selected: true, health: .trouble(scanned: scanned, engineLight: true, codes: 2), missing: [], about: accord, codes: troubleCodes, lastScan: troubleScan, history: [CodeSighting(code: "P0301", meaning: "Cylinder 1 Misfire Detected", lastSeen: scanned)], maintenance: [LoggedService(id: 0, item: "OilChange", done: .on(DateComponents(year: 2026, month: 11, day: 2)), distance: 146_900, symbol: "mi")], source: nil),
-        GarageShown.Car(id: "c2", name: "Weekend car", vin: nil, selected: false, health: .notScanned, missing: ["make", "model", "year"], about: AboutCar(lookup: .needsVin, odometer: nil), codes: nil, lastScan: nil, history: [], maintenance: [], source: nil),
+        GarageShown.Car(id: "c1", name: "Daily driver", vin: "1HGCM82633A004352", selected: true, health: .trouble(scanned: scanned, engineLight: true, codes: 2), missing: [], about: accord, codes: troubleCodes, lastScan: troubleScan, history: [CodeSighting(code: "P0301", meaning: "Cylinder 1 Misfire Detected", lastSeen: scanned)], maintenance: dailyMaintenance, photo: nil, source: nil),
+        GarageShown.Car(id: "c2", name: "Weekend car", vin: nil, selected: false, health: .notScanned, missing: ["make", "model", "year"], about: AboutCar(lookup: .needsVin, odometer: nil), codes: nil, lastScan: nil, history: [], maintenance: .empty, photo: nil, source: nil),
     ]
 
     private static let clearCar = GarageShown.Car(
@@ -79,7 +177,8 @@ enum GarageShot {
             monitors: LastScan.Monitors(complete: 5, supported: 5, rows: [])
         ),
         history: [],
-        maintenance: [],
+        maintenance: .empty,
+        photo: nil,
         source: nil
     )
 
@@ -91,28 +190,45 @@ enum GarageShot {
 
     private static let connected = with(scan: .idle, link: GarageShown.Link(stage: .connected, adapter: "OBDLink CX"))
 
-    private static func with(scan: GarageShown.Scan, link: GarageShown.Link? = nil, newCar: GarageShown.NewCar? = nil) -> GarageShown {
-        GarageShown(loaded: true, cars: cars, home: .own(cars[0]), callLive: false, link: link, held: link != nil, scan: scan, found: false, newCar: newCar, problems: [], notesNotCleared: nil)
+    private static func with(scan: GarageShown.Scan, link: GarageShown.Link? = nil, lamp: GarageShown.Lamp = .connected, newCar: GarageShown.NewCar? = nil) -> GarageShown {
+        GarageShown(loaded: true, cars: cars, home: .own(cars[0]), callLive: false, link: link, lamp: link == nil ? .noAdapter : lamp, heldKey: link == nil ? nil : adapters[0].id, scan: scan, found: false, newCar: newCar, problems: [], notesNotCleared: nil)
     }
 }
 
 struct GarageShotView: View {
     let shot: GarageShot
     @Environment(\.colorScheme) private var scheme
+    private let actions = ScanActions(onStart: {}, onPick: { _ in }, onOpenAppSettings: {}, onDismiss: {})
 
     var body: some View {
         switch shot {
         case let .garage(shown):
             ZStack {
-                GarageScreen(shown: shown, scanActions: ScanActions(onStart: {}, onPick: { _ in }, onOpenAppSettings: {}, onDismiss: {}), onOpen: { _ in }, onAnotherCar: {}, onDelete: { _ in }, onAdd: {}, onDisconnect: {}, onBack: {})
+                GarageScreen(shown: shown, scanActions: actions, onOpen: { _ in }, onAnotherCar: {}, onDelete: { _ in }, onAdd: {}, onDisconnect: {}, onOpenAdapter: {}, onBack: {})
                 if let offer = shown.newCar {
                     NewCarSheet(offer: offer, onClaim: { _ in }, onAdd: { _ in }, onJustCheck: {}, onDismiss: {})
                 }
             }
         case let .home(shown):
-            HomeScreen(garage: shown, callLive: false, dark: scheme == .dark, onToggleDark: {}, onCall: {}, onPick: { _ in }, onAnotherCar: {}, onGarage: {}, onOpenCar: { _ in }, onSettings: {})
+            HomeScreen(garage: shown, callLive: false, dark: scheme == .dark, onToggleDark: {}, onCall: {}, onPick: { _ in }, onAnotherCar: {}, onGarage: {}, onOpenCar: { _ in }, onAdapter: {}, onSettings: {})
+        case let .adapter(shown):
+            AdapterScreen(shown: shown, actions: actions, onForget: {}, onBack: {})
         case let .car(car):
-            CarScreen(car: car, scan: .idle, scanActions: ScanActions(onStart: {}, onPick: { _ in }, onOpenAppSettings: {}, onDismiss: {}), callLive: false, onRename: { _ in }, onCall: {}, onSwitch: {}, onBack: {})
+            CarScreen(car: car, scan: .idle, scanActions: actions, callLive: false, onRename: { _ in }, onMaintenance: {}, onPhoto: { _ in }, onRemovePhoto: {}, onCall: {}, onLiveData: {}, onSwitch: {}, onDriveHistory: {}, onOpenCode: { _ in }, onBack: {})
+        case let .maintenance(car):
+            MaintenanceScreen(car: car, distanceSymbol: "mi", wrongLogbookFields: { _ in [] }, onLog: { _ in }, odometerCheck: { _ in "Empty" }, onOdometer: { _ in }, onLogbook: {}, onIntervals: {}, onShare: {}, onBack: {})
+        case let .intervals(car):
+            ServiceIntervalsScreen(car: car, distanceSymbol: "mi", distances: 100...100_000, problems: { _ in [] }, onSave: { _ in }, onBack: {})
+        case let .logbook(car, adding):
+            LogbookScreen(car: car, distanceSymbol: "mi", wrongLogbookFields: { _ in [] }, onLog: { _ in }, onOpen: { _ in }, onShare: {}, onBack: {}, startsAdding: adding)
+        case let .logbookEntry(car, asking):
+            if let entry = car.maintenance.log.first, let stored = entry.stored {
+                LogbookEntryScreen(car: car, entry: entry, stored: stored, distanceSymbol: "mi", wrongFields: { _, _ in [] }, onEdit: { _, _ in }, onDelete: {}, onBack: {}, startsAsking: asking)
+            }
+        case let .share(car, shows, logbook):
+            ShareLogbookScreen(car: car, distanceSymbol: "mi", logbook: { _ in logbook }, onBack: {}, startsShowing: shows)
+        case let .freezeFrame(code, trend):
+            FreezeFrameScreen(code: code, trend: trend, onBack: {})
         case .addCar:
             AddCarScreen(distanceSymbol: "mi", wrongFields: { _ in [] }, onAdd: { _ in }, onBack: {})
         case .firstRun:

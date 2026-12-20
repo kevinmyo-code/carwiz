@@ -1,5 +1,6 @@
 package app.otto.ui
 
+import android.content.res.Resources
 import android.icu.text.DisplayContext
 import android.icu.text.RelativeDateTimeFormatter
 import android.icu.text.RelativeDateTimeFormatter.AbsoluteUnit
@@ -8,6 +9,7 @@ import android.icu.util.ULocale
 import android.text.format.DateUtils
 import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import app.otto.R
@@ -15,9 +17,9 @@ import app.otto.garage.Health
 import app.otto.garage.ScanProblem
 import app.otto.obd.CodeKind
 import app.otto.obd.CodeMeaning
+import app.otto.obd.CodeMeanings
 import app.otto.obd.DtcCode
 import app.otto.obd.Monitor
-import app.otto.obd.SaeCodeMeanings
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -52,6 +54,9 @@ fun whenText(at: Instant, now: Instant = Clock.System.now()): String {
 }
 
 fun dayText(at: Instant): String = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).format(phoneDate(at))
+
+fun dayAndTimeText(at: Instant): String =
+    DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT).format(at.toJavaInstant().atZone(ZoneId.systemDefault()))
 
 fun phoneDate(at: Instant): LocalDate = at.toJavaInstant().atZone(ZoneId.systemDefault()).toLocalDate()
 
@@ -111,7 +116,11 @@ fun monitorName(monitor: Monitor): Int = when (monitor) {
 }
 
 @Composable
-fun codeMeaning(code: DtcCode): String = when (val known = SaeCodeMeanings.of(code)) {
-    is CodeMeaning.Known -> known.text
-    CodeMeaning.Unknown -> stringResource(R.string.code_meaning_unknown)
+fun codeMeaning(code: DtcCode, make: String?): String = LocalResources.current.codeMeaning(code, make)
+
+fun Resources.codeMeaning(code: DtcCode, make: String?): String = when (val meaning = CodeMeanings.of(code, make)) {
+    is CodeMeaning.Known -> meaning.text
+    is CodeMeaning.MakerKnown -> getString(R.string.code_meaning_maker_listed, meaning.text, meaning.family.said)
+    is CodeMeaning.MakerSpecific -> getString(R.string.code_meaning_maker_specific)
+    CodeMeaning.Unknown -> getString(R.string.code_meaning_unknown)
 }

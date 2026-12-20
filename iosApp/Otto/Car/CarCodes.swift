@@ -10,7 +10,8 @@ struct CarCodes {
     struct Row: Identifiable {
         let code: String
         let kinds: [Kind]
-        let meaning: String?
+        let meaning: String
+        let frame: CodeFrame
 
         var id: String { code }
     }
@@ -29,9 +30,25 @@ struct CarCodes {
 
 extension CarCodes {
     init(view: CodesView) {
-        rows = view.rows.map { Row(code: $0.code, kinds: $0.kinds.map(CarCodes.kind), meaning: $0.meaning) }
+        rows = view.rows.map { Row(code: $0.code, kinds: $0.kinds.map(CarCodes.kind), meaning: CarCodes.meaning($0.meaning), frame: CodeFrame(view: $0.frame)) }
         noCodes = view.noCodes
         failures = view.failures.map { Failure(kind: CarCodes.kind($0.kind), noAnswer: $0.noAnswer) }
+    }
+
+    static func meaning(_ view: CodeMeaningView) -> String {
+        if let known = view as? KnownMeaningView {
+            return known.text
+        }
+        if let listed = view as? MakerListedMeaningView {
+            return CodesWords.makerListed(listed.text, family: listed.family)
+        }
+        if view is MakerSpecificMeaningView {
+            return CodesWords.makerSpecificMeaning
+        }
+        guard view is UnknownMeaningView else {
+            preconditionFailure("no case for \(view)")
+        }
+        return CodesWords.unknownMeaning
     }
 
     private static func kind(_ name: String) -> Kind {

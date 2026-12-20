@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Otto control center</title>
+<style>
+  :root { --page:#EAEFEC; --card:#FFFFFF; --sunk:#E4EAE7; --ink:#0F1513; --muted:#4A5552; --quiet:#E1E7E4; --bar:#1E8469; --alert:#FCE2A9; --onAlert:#2E1E00; }
+  @media (prefers-color-scheme: dark) {
+    :root { --page:#0B100F; --card:#161D1B; --sunk:#222B28; --ink:#EFF4F2; --muted:#A2AEAA; --quiet:#252E2B; --bar:#3FB892; --alert:#3A2A08; --onAlert:#FFDD9C; }
+  }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--page); color:var(--ink); font:15px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  main { max-width:960px; margin:0 auto; padding:16px; }
+  header { display:flex; justify-content:space-between; align-items:baseline; gap:12px; flex-wrap:wrap; }
+  h1 { font-size:20px; margin:4px 0 12px; }
+  h2 { font-size:13px; text-transform:uppercase; letter-spacing:.06em; color:var(--muted); margin:20px 0 8px; }
+  .muted { color:var(--muted); font-size:13px; }
+  .tiles { display:grid; grid-template-columns:repeat(auto-fill, minmax(140px, 1fr)); gap:8px; }
+  .tile { background:var(--card); border-radius:12px; padding:12px; }
+  .tile .label { color:var(--muted); font-size:12px; }
+  .tile .value { font-size:24px; font-weight:600; font-variant-numeric:tabular-nums; }
+  .tile.warn { background:var(--alert); color:var(--onAlert); }
+  .tile.warn .label { color:var(--onAlert); }
+  .charts { display:grid; grid-template-columns:repeat(auto-fill, minmax(280px, 1fr)); gap:8px; }
+  .chart { background:var(--card); border-radius:12px; padding:12px; }
+  .chart .head { display:flex; justify-content:space-between; font-size:13px; margin-bottom:6px; }
+  .chart .head b { font-variant-numeric:tabular-nums; }
+  .bars { display:flex; align-items:flex-end; gap:2px; height:80px; border-bottom:1px solid var(--quiet); }
+  .bars div { flex:1; background:var(--bar); border-radius:2px 2px 0 0; min-height:1px; }
+  .bars div.zero { background:var(--quiet); }
+  .axis { display:flex; justify-content:space-between; font-size:11px; color:var(--muted); margin-top:4px; }
+  table { width:100%; border-collapse:collapse; background:var(--card); border-radius:12px; overflow:hidden; font-variant-numeric:tabular-nums; }
+  th, td { text-align:left; padding:8px 12px; border-bottom:1px solid var(--quiet); font-size:14px; }
+  th { color:var(--muted); font-weight:500; font-size:12px; }
+  td.num, th.num { text-align:right; }
+  form { background:var(--card); border-radius:12px; padding:16px; display:flex; gap:8px; flex-wrap:wrap; }
+  input { flex:1; min-width:200px; padding:10px; border-radius:8px; border:1px solid var(--muted); background:var(--sunk); color:var(--ink); font:inherit; }
+  button { padding:10px 16px; border-radius:8px; border:0; background:var(--ink); color:var(--page); font:inherit; cursor:pointer; }
+  button.link { background:none; color:var(--muted); padding:0; text-decoration:underline; font-size:13px; }
+  a { color:inherit; }
+  .tile a { font-size:14px; }
+  .error { color:#C92A2A; margin:8px 0; }
+  [hidden] { display:none !important; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Otto control center</h1>
+    <span class="muted"><span id="updated"></span> <button class="link" id="forget" type="button" hidden>Forget key</button></span>
+  </header>
+
+  <form id="sign-in" hidden>
+    <input id="key" type="password" autocomplete="current-password" placeholder="Admin key (FEEDBACK_READ_KEY)" aria-label="Admin key">
+    <button type="submit">Open</button>
+  </form>
+  <p class="error" id="error" hidden></p>
+
+  <section id="board" hidden>
+    <h2>Bills this month</h2>
+    <div class="tiles" id="bills"></div>
+    <div id="aws-services"></div>
+
+    <h2>Users</h2>
+    <div class="tiles" id="users"></div>
+
+    <h2>This month</h2>
+    <div class="tiles" id="month"></div>
+
+    <h2>Last 30 days</h2>
+    <div class="charts" id="charts"></div>
+
+    <h2>Top users by cost this month</h2>
+    <table>
+      <thead><tr><th>Install</th><th class="num">Est. cost</th><th class="num">Talk min</th><th class="num">Consults</th></tr></thead>
+      <tbody id="spenders"></tbody>
+    </table>
+
+    <h2>Signals</h2>
+    <div class="tiles" id="signals"></div>
+
+    <h2>Caps and rates</h2>
+    <div class="tiles" id="caps"></div>
+    <p class="muted">Bills come from each vendor: Cartesia every 10 minutes, AWS every 6 hours. Per-user costs are estimates from talk minutes and consults at the rates above. The page refreshes every minute.</p>
+  </section>
+</main>
+<script>
+(() => {
+  const KEY = "otto-admin-key";
+  const REFRESH_MS = 60000;
+  const $ = (id) => document.getElementById(id);
+  const dollars = (cents) => "$" + (cents / 100).toFixed(2);
+
+  function tile(parent, label, value, warn) {
+    const box = document.createElement("div");
+    box.className = warn ? "tile warn" : "tile";
+    const name = document.createElement("div");
+    name.className = "label";
+    name.textContent = label;
+    const number = document.createElement("div");
+    number.className = "value";
+    number.textContent = value;
+    box.append(name, number);
+    parent.append(box);
+  }
+
+  function link(parent, label, text, url) {
+    const box = document.createElement("div");
+    box.className = "tile";
+    const name = document.createElement("div");
+    name.className = "label";
+    name.textContent = label;
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.target = "_blank";
+    anchor.rel = "noopener";
+    anchor.textContent = text;
+    box.append(name, anchor);
+    parent.append(box);
+  }
+
+  function bill(parent, label, b, value) {
+    if (b.status === "ok") return tile(parent, label, value(b));
+    if (b.status === "not_set_up") return tile(parent, label, "not set up");
+    tile(parent, label, "unavailable", true);
+  }
+
+  function renderBills(b) {
+    $("bills").replaceChildren();
+    bill($("bills"), "Cartesia credits used", b.cartesia, (c) => Math.round(c.credits / 1000) + "K");
+    bill($("bills"), "AWS usage before credits", b.aws, (a) => dollars(a.cents));
+    link($("bills"), "Gemini (no spend API)", "Open AI Studio spend", b.gemini.spend_url);
+    $("aws-services").replaceChildren();
+    if (b.aws.status === "ok" && b.aws.services.length) {
+      const list = document.createElement("p");
+      list.className = "muted";
+      list.textContent = "AWS by service: " + b.aws.services.map((s) => s.name + " " + dollars(s.cents)).join(", ");
+      $("aws-services").append(list);
+    }
+    const failed = ["cartesia", "aws"].filter((v) => b[v].status === "unavailable").map((v) => v + ": " + b[v].error);
+    if (failed.length) {
+      const note = document.createElement("p");
+      note.className = "error";
+      note.textContent = failed.join(". ");
+      $("aws-services").append(note);
+    }
+  }
+
+  function chart(parent, title, days, field, format) {
+    const values = days.map((d) => d[field]);
+    const max = Math.max(...values, 0);
+    const box = document.createElement("div");
+    box.className = "chart";
+    const head = document.createElement("div");
+    head.className = "head";
+    const name = document.createElement("span");
+    name.textContent = title;
+    const total = document.createElement("b");
+    total.textContent = "today " + format(values[values.length - 1] ?? 0);
+    head.append(name, total);
+    const bars = document.createElement("div");
+    bars.className = "bars";
+    days.forEach((d) => {
+      const bar = document.createElement("div");
+      bar.style.height = max > 0 ? (100 * d[field] / max) + "%" : "0";
+      if (!d[field]) bar.className = "zero";
+      bar.title = d.day + ": " + format(d[field]);
+      bars.append(bar);
+    });
+    const axis = document.createElement("div");
+    axis.className = "axis";
+    const first = document.createElement("span");
+    first.textContent = days[0]?.day.slice(5) ?? "";
+    const peak = document.createElement("span");
+    peak.textContent = "max " + format(max);
+    const last = document.createElement("span");
+    last.textContent = days[days.length - 1]?.day.slice(5) ?? "";
+    axis.append(first, peak, last);
+    box.append(head, bars, axis);
+    parent.append(box);
+  }
+
+  function render(m) {
+    const u = m.users;
+    $("users").replaceChildren();
+    tile($("users"), "Installs", u.total);
+    tile($("users"), "Active today", u.active_today);
+    tile($("users"), "Active 7 days", u.active_7d);
+    tile($("users"), "Active 30 days", u.active_30d);
+    tile($("users"), "New 7 days", u.new_7d);
+    tile($("users"), "Returning 7 days", u.returning_7d);
+
+    const mo = m.month;
+    $("month").replaceChildren();
+    tile($("month"), "Est. cost", dollars(mo.estimated_cents));
+    tile($("month"), "Calls", mo.calls);
+    tile($("month"), "Talk minutes", mo.talk_minutes);
+    tile($("month"), "Consults", mo.consults);
+    tile($("month"), "Cost per active user", u.active_30d ? dollars(mo.estimated_cents / u.active_30d) : "-");
+    tile($("month"), "Users at cost cap", mo.installs_at_spend_cap, mo.installs_at_spend_cap > 0);
+
+    $("charts").replaceChildren();
+    const count = (n) => String(n);
+    chart($("charts"), "Active users", m.days, "active_installs", count);
+    chart($("charts"), "New installs", m.days, "new_installs", count);
+    chart($("charts"), "Calls", m.days, "calls", count);
+    chart($("charts"), "Talk minutes", m.days, "talk_minutes", count);
+    chart($("charts"), "Est. cost", m.days, "estimated_cents", dollars);
+    chart($("charts"), "Consults", m.days, "consults", count);
+
+    $("spenders").replaceChildren(...m.top_spenders.map((s) => {
+      const row = document.createElement("tr");
+      [s.install, dollars(s.estimated_cents), s.talk_minutes, s.consults].forEach((v, i) => {
+        const cell = document.createElement("td");
+        if (i > 0) cell.className = "num";
+        cell.textContent = v;
+        row.append(cell);
+      });
+      return row;
+    }));
+    if (!m.top_spenders.length) {
+      const row = document.createElement("tr");
+      const cell = document.createElement("td");
+      cell.colSpan = 4;
+      cell.className = "muted";
+      cell.textContent = "No calls this month yet.";
+      row.append(cell);
+      $("spenders").append(row);
+    }
+
+    $("signals").replaceChildren();
+    Object.entries(m.signals.feedback_7d).forEach(([kind, n]) => tile($("signals"), "Feedback 7d: " + kind, n));
+    Object.entries(m.signals.outcomes_30d).forEach(([result, n]) => tile($("signals"), "Diagnoses 30d: " + result, n));
+    if (!$("signals").children.length) tile($("signals"), "Feedback and diagnoses", "none yet");
+
+    const c = m.caps;
+    $("caps").replaceChildren();
+    tile($("caps"), "Monthly cost cap per user", dollars(c.monthly_spend_cap_cents));
+    tile($("caps"), "Talk minutes a day per user", c.daily_talk_minutes);
+    tile($("caps"), "Consults a day per user", c.daily_consult_limit);
+    tile($("caps"), "Users at talk cap today", c.installs_at_talk_cap_today, c.installs_at_talk_cap_today > 0);
+    tile($("caps"), "Rate per talk minute", "$" + (c.talk_cents_per_minute / 100).toFixed(3));
+    tile($("caps"), "Rate per consult", dollars(c.consult_cents));
+
+    $("updated").textContent = "Updated " + new Date(m.generated_at).toLocaleTimeString();
+  }
+
+  async function load() {
+    const key = localStorage.getItem(KEY);
+    if (!key) return showSignIn();
+    try {
+      const answer = await fetch("/admin/metrics", { headers: { "X-Otto-Admin-Key": key }, cache: "no-store" });
+      if (answer.status === 404) {
+        localStorage.removeItem(KEY);
+        return showSignIn("That key was refused.");
+      }
+      if (!answer.ok) throw new Error("the backend answered " + answer.status);
+      render(await answer.json());
+      const bills = await fetch("/admin/bills", { headers: { "X-Otto-Admin-Key": key }, cache: "no-store" });
+      if (!bills.ok) throw new Error("the backend answered " + bills.status + " for bills");
+      renderBills(await bills.json());
+      $("error").hidden = true;
+      $("board").hidden = false;
+      $("sign-in").hidden = true;
+      $("forget").hidden = false;
+    } catch (failure) {
+      $("error").textContent = "Could not refresh: " + failure.message;
+      $("error").hidden = false;
+    }
+  }
+
+  function showSignIn(message) {
+    $("board").hidden = true;
+    $("forget").hidden = true;
+    $("sign-in").hidden = false;
+    $("error").textContent = message ?? "";
+    $("error").hidden = !message;
+  }
+
+  $("sign-in").addEventListener("submit", (event) => {
+    event.preventDefault();
+    const key = $("key").value.trim();
+    if (!key) return;
+    localStorage.setItem(KEY, key);
+    $("key").value = "";
+    load();
+  });
+  $("forget").addEventListener("click", () => {
+    localStorage.removeItem(KEY);
+    showSignIn();
+  });
+
+  load();
+  setInterval(load, REFRESH_MS);
+})();
+</script>
+</body>
+</html>

@@ -1,5 +1,6 @@
 package app.otto.voice
 
+import app.otto.model.rounded
 import kotlin.time.Instant
 
 sealed interface Measured {
@@ -11,6 +12,10 @@ sealed interface Measured {
 data class FrameValue(val name: String, val unit: String, val decimals: Int, val measured: Measured, val signed: Boolean = false)
 
 internal fun FrameValue.amount(value: Double): String = "${value.rounded(decimals, signed)} $unit"
+
+val FrameValue.readAmount: String? get() = (measured as? Measured.Value)?.let { amount(it.value) }
+
+val FrameValue.readFigure: String? get() = (measured as? Measured.Value)?.value?.rounded(decimals, signed)
 
 sealed interface StoredFrame {
     data class Unavailable(val reason: String) : StoredFrame

@@ -26,7 +26,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
-class DriveWatch(private val time: TimeSource.WithComparableMarks, private val log: DebugLog = DebugLog.Off) {
+class DriveWatch(private val time: TimeSource.WithComparableMarks, private val recorder: DriveRecorder, private val log: DebugLog = DebugLog.Off) {
     private val raised = MutableSharedFlow<DriveAlert>(extraBufferCapacity = ALERTS_WAITING)
     private val carFoundAt = MutableStateFlow<ComparableTimeMark?>(null)
     private val hearing = Mutex()
@@ -94,7 +94,7 @@ class DriveWatch(private val time: TimeSource.WithComparableMarks, private val l
             is Reading.Read -> read.value
             is Reading.NotRead -> null.also { log("VIN not read for the drive, so the codes the car had stay as they were, and the next code read asks again: $read") }
         }
-        val car = hearing.withLock { baselines.follow(vin).also { if (it == CarRead.AnotherCar) trip = null } }
+        val car = hearing.withLock { baselines.follow(vin).also { if (it == CarRead.AnotherCar) closeTrip() } }
         if (car == CarRead.AnotherCar) log("the VIN is another car's, so the trip ends and the codes come from that car's own baseline")
         return vin != null
     }
@@ -121,7 +121,7 @@ class DriveWatch(private val time: TimeSource.WithComparableMarks, private val l
         while (true) {
             val at = time.markNow()
             when (val found = ready.supportedLive()) {
-                is Reading.Read -> return DriveRules.WATCHED intersect found.value.pids
+                is Reading.Read -> return DriveRecorder.RECORDED intersect found.value.pids
                 is Reading.NotRead -> {
                     log("car did not say which values it supports for the drive: $found")
                     delay(nextReadAfter(hear(DriveReading.NoAnswer, at) ?: return null))
@@ -148,6 +148,7 @@ class DriveWatch(private val time: TimeSource.WithComparableMarks, private val l
                 lastReadWithoutTrip = at
                 return null
             }
+            recorder.heard(reading, at)
             val alerts = current.hear(reading, at)
             current.silentFor(at) to alerts
         }
@@ -155,30 +156,37 @@ class DriveWatch(private val time: TimeSource.WithComparableMarks, private val l
         return silentFor
     }
 
-    private fun tripGoingOn(at: ComparableTimeMark): Trip? {
+    private suspend fun tripGoingOn(at: ComparableTimeMark): Trip? {
         val current = trip ?: return null
         if (!current.isOver(at)) return current
         log("the trip ended after ${DriveLimits.PARKED_AFTER_SILENT_FOR} without an answer from the car")
-        trip = null
+        closeTrip()
         return null
     }
 
-    private fun tripStartedBy(reading: DriveReading, at: ComparableTimeMark): Trip? {
+    private suspend fun tripStartedBy(reading: DriveReading, at: ComparableTimeMark): Trip? {
         if (reading == DriveReading.NoAnswer) return null
         log("a trip started")
         val codes = baselines.current
         codes.newTrip()
+        recorder.started(at)
         return Trip(at, codes).also { trip = it }
     }
 
+    private suspend fun closeTrip() {
+        if (trip == null) return
+        trip = null
+        recorder.ended()
+    }
+
     private suspend fun endTrip() {
-        hearing.withLock { trip = null }
+        hearing.withLock { closeTrip() }
     }
 
     private suspend fun forgetCar() {
         log("another adapter holds the link, so the trip and the codes it knows start over")
         hearing.withLock {
-            trip = null
+            closeTrip()
             baselines = CodeBaselines()
         }
     }

@@ -5,7 +5,7 @@ import android.os.Looper
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.lifecycle.Lifecycle
 import app.otto.ble.bluetoothPermissions
 import app.otto.cartools.BluetoothRequest
@@ -165,7 +165,7 @@ class CallCarriesOnTest {
 
         override fun stream(request: ModelRequest): Flow<ModelEvent> {
             asked += request
-            return flowOf(ModelEvent.Text("You're connected."))
+            return flowOf(ModelEvent.Text("Okay."))
         }
     }
 }

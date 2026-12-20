@@ -13,6 +13,10 @@ fun setting(name: String): String = localProperties.getProperty(name) ?: provide
 
 val geminiApiKey: String = setting("GEMINI_API_KEY")
 check(geminiApiKey.matches(Regex("[A-Za-z0-9._-]*"))) { "GEMINI_API_KEY holds characters an API key never has" }
+val bedrockApiKey: String = setting("AWS_BEARER_TOKEN_BEDROCK")
+check(bedrockApiKey.matches(Regex("[A-Za-z0-9+/=._-]*"))) { "AWS_BEARER_TOKEN_BEDROCK holds characters a Bedrock API key never has" }
+val bedrockRegion: String = setting("BEDROCK_REGION").ifEmpty { "us-east-2" }
+check(bedrockRegion.matches(Regex("[a-z]{2}(-[a-z]+)+-[0-9]+"))) { "BEDROCK_REGION must be an AWS region such as us-east-2, got $bedrockRegion" }
 val backendUrl: String = setting("OTTO_BACKEND_URL")
 check(backendUrl.isEmpty() || backendUrl.matches(Regex("https://[A-Za-z0-9.-]+(:[0-9]+)?/?"))) { "OTTO_BACKEND_URL must be an https:// origin, got $backendUrl" }
 val debugGeminiKey = if (backendUrl.isEmpty()) geminiApiKey else ""
@@ -115,6 +119,7 @@ dependencies {
     implementation(libs.onnxruntime.android)
     debugImplementation(libs.compose.ui.test.manifest)
     debugImplementation(libs.compose.ui.tooling)
+    testImplementation(project(":shared:voicetest"))
     testImplementation(libs.junit)
     testImplementation(libs.kotlin.test.junit)
     testImplementation(libs.kotlinx.coroutines.test)
@@ -144,9 +149,14 @@ val gateDumpTest = "**/gates/GateDump.class"
 val dumpGatesTask = "dumpGates"
 val gateCases = rootProject.layout.projectDirectory.dir("tools/gates/cases")
 
+val distilDumpTest = "**/gates/DistilDump.class"
+val dumpDistilsTask = "dumpDistils"
+
 val simulateCallsTest = "**/sims/SimulateCalls.class"
 val simulateCallsTask = "simulateCalls"
 val simScenarios = rootProject.layout.projectDirectory.dir("tools/sims/scenarios")
+val promoCars = rootProject.layout.projectDirectory.dir("tools/promo")
+val simCases = providers.gradleProperty("otto.sims.dir").map { rootProject.layout.projectDirectory.dir(it) }.getOrElse(simScenarios)
 
 class GateCasesFolder(@get:InputDirectory @get:PathSensitive(PathSensitivity.RELATIVE) val folder: Directory) : CommandLineArgumentProvider {
     override fun asArguments() = listOf("-Dotto.gates.cases=${folder.asFile.absolutePath}")
@@ -156,12 +166,18 @@ class SimScenariosFolder(@get:InputDirectory @get:PathSensitive(PathSensitivity.
     override fun asArguments() = listOf("-Dotto.sims.scenarios=${folder.asFile.absolutePath}")
 }
 
+class PromoCarsFolder(@get:InputDirectory @get:PathSensitive(PathSensitivity.RELATIVE) val folder: Directory) : CommandLineArgumentProvider {
+    override fun asArguments() = listOf("-Dotto.promo.cars=${folder.asFile.absolutePath}")
+}
+
 tasks.withType<Test>().configureEach {
     if (name != turnModelTestTask) exclude(turnModelTests)
     if (name != dumpGatesTask) exclude(gateDumpTest)
+    if (name != dumpDistilsTask) exclude(distilDumpTest)
     if (name != simulateCallsTask) exclude(simulateCallsTest)
     jvmArgumentProviders += GateCasesFolder(gateCases)
-    jvmArgumentProviders += SimScenariosFolder(simScenarios)
+    jvmArgumentProviders += SimScenariosFolder(if (name == simulateCallsTask) simCases else simScenarios)
+    jvmArgumentProviders += PromoCarsFolder(promoCars)
 }
 
 val turnModelTest = tasks.register<Test>(turnModelTestTask) {
@@ -176,7 +192,7 @@ val turnModelTest = tasks.register<Test>(turnModelTestTask) {
 tasks.named("check") { dependsOn(turnModelTest) }
 
 tasks.register<Test>(dumpGatesTask) {
-    description = "Writes the Gemini request body of every case in tools/gates/cases to build/gates, for tools/gates/run_gates.py."
+    description = "Writes the Bedrock Converse request body of every case in tools/gates/cases to build/gates, for tools/gates/run_gates.py."
     val unitTest = tasks.named<Test>("testDebugUnitTest").get()
     testClassesDirs = unitTest.testClassesDirs
     classpath = unitTest.classpath
@@ -186,8 +202,29 @@ tasks.register<Test>(dumpGatesTask) {
     outputs.doNotCacheIf("it writes the gate bodies outside its own outputs") { true }
 }
 
+tasks.register<Test>(dumpDistilsTask) {
+    description = "Writes the Bedrock Converse distil request body of every case in tools/gates/distil_cases to build/distils, for tools/gates/run_distils.py."
+    val unitTest = tasks.named<Test>("testDebugUnitTest").get()
+    testClassesDirs = unitTest.testClassesDirs
+    classpath = unitTest.classpath
+    include(distilDumpTest)
+    systemProperty("otto.distils.cases", rootProject.layout.projectDirectory.dir("tools/gates/distil_cases").asFile.absolutePath)
+    systemProperty("otto.distils.out", rootProject.layout.buildDirectory.dir("distils").get().asFile.absolutePath)
+    outputs.upToDateWhen { false }
+    outputs.doNotCacheIf("it writes the distil bodies outside its own outputs") { true }
+}
+
+tasks.register<JavaExec>("serveSimCar") {
+    description = "Serves the simulated car in -Potto.car, tools/promo/xj_lean_vacuum_leak.json by default, as an ELM327 on 127.0.0.1:35000 for tools/promo/ble_bridge.py. See tools/promo/README.md."
+    classpath = tasks.named<Test>("testDebugUnitTest").get().classpath
+    mainClass.set("app.otto.sims.SimCarServerKt")
+    standardInput = System.`in`
+    val car = providers.gradleProperty("otto.car").getOrElse("tools/promo/xj_lean_vacuum_leak.json")
+    args(rootProject.layout.projectDirectory.file(car).asFile.absolutePath, providers.gradleProperty("otto.car.port").getOrElse("35000"))
+}
+
 tasks.register<Test>(simulateCallsTask) {
-    description = "Runs every scenario in tools/sims/scenarios as a typed call against Gemini, over a simulated car and the app's own garage. See tools/sims/README.md."
+    description = "Runs every scenario in tools/sims/scenarios, or in the folder that -Potto.sims.dir names, as a typed call against Claude Haiku 4.5 on Amazon Bedrock, over a simulated car and the app's own garage. See tools/sims/README.md."
     val unitTest = tasks.named<Test>("testDebugUnitTest").get()
     testClassesDirs = unitTest.testClassesDirs
     classpath = unitTest.classpath
@@ -195,15 +232,16 @@ tasks.register<Test>(simulateCallsTask) {
     val spendConfirmed = providers.gradleProperty("otto.confirmSpend").isPresent
     doFirst {
         if (!spendConfirmed) {
-            throw GradleException("simulateCalls bills the owner's Gemini key. Ask him first, with the estimated cost, then pass -Potto.confirmSpend. See docs/cloud-agents.md#ask-before-any-paid-run")
+            throw GradleException("simulateCalls bills the owner's Amazon Bedrock key. Ask him first, with the estimated cost, then pass -Potto.confirmSpend. See docs/cloud-agents.md#ask-before-any-paid-run")
         }
     }
-    environment("OTTO_SIM_GEMINI_KEY", geminiApiKey)
+    environment("AWS_BEARER_TOKEN_BEDROCK", bedrockApiKey)
+    environment("BEDROCK_REGION", bedrockRegion)
     listOf("otto.sims.runs", "otto.sims.only", "otto.sims.parallel").forEach { name ->
         providers.gradleProperty(name).orNull?.let { systemProperty(name, it) }
     }
     systemProperty("otto.sims.out", rootProject.layout.buildDirectory.dir("sims").get().asFile.absolutePath)
     testLogging { showStandardStreams = true }
     outputs.upToDateWhen { false }
-    outputs.doNotCacheIf("it calls Gemini and writes outside its own outputs") { true }
+    outputs.doNotCacheIf("it calls Amazon Bedrock and writes outside its own outputs") { true }
 }

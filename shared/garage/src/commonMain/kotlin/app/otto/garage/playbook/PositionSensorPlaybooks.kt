@@ -1,5 +1,7 @@
 package app.otto.garage.playbook
 
+import app.otto.model.RepairKind
+
 private const val NO_LIVE_TEST =
     "Generic OBD gives no live value for this sensor's signal, and an engine that will not start sends no live data, so the " +
         "app has no live test for this code."
@@ -15,11 +17,11 @@ internal val POSITION_SENSOR_PLAYBOOKS = listOf(
     CodePlaybook(
         codes = codes("P0335", "P0337", "P0338", "P0339"),
         causes = listOf(
-            "a failed crankshaft position sensor",
-            "a damaged wire, or a loose or corroded connector, at the sensor",
-            "a damaged reluctor ring, the toothed wheel the sensor reads, or a damaged harmonic balancer",
-            "a broken timing belt or chain",
-            "rarely, the engine computer",
+            Cause("a failed crankshaft position sensor", RepairKind.CrankSensor),
+            Cause("a damaged wire, or a loose or corroded connector, at the sensor", RepairKind.Wiring),
+            Cause("a damaged reluctor ring, the toothed wheel the sensor reads, or a damaged harmonic balancer", RepairKind.EngineMechanical),
+            Cause("a broken timing belt or chain", RepairKind.TimingChain),
+            Cause("rarely, the engine computer", RepairKind.Computer),
         ),
         test = null,
         fix = "$MAY_NOT_START Look at the sensor's connector and wiring first. A shop checks the sensor's signal while the engine " +
@@ -29,11 +31,11 @@ internal val POSITION_SENSOR_PLAYBOOKS = listOf(
     CodePlaybook(
         codes = codes("P0336"),
         causes = listOf(
-            "a failed crankshaft position sensor, or metal shavings stuck on its tip",
-            "a worn, broken or loose reluctor ring, the toothed wheel the sensor reads",
-            "a damaged wire, or a loose or corroded connector",
-            "a failing camshaft position sensor, or engine misfires",
-            "rarely, the engine computer",
+            Cause("a failed crankshaft position sensor, or metal shavings stuck on its tip", RepairKind.CrankSensor),
+            Cause("a worn, broken or loose reluctor ring, the toothed wheel the sensor reads", RepairKind.EngineMechanical),
+            Cause("a damaged wire, or a loose or corroded connector", RepairKind.Wiring),
+            Cause("a failing camshaft position sensor, or engine misfires", RepairKind.CamSensor, RepairKind.SparkPlugs, RepairKind.IgnitionCoil),
+            Cause("rarely, the engine computer", RepairKind.Computer),
         ),
         test = null,
         fix = "$MAY_NOT_START Look at the connector and wiring. A shop cleans the sensor's tip, checks its gap to the reluctor ring " +
@@ -43,11 +45,11 @@ internal val POSITION_SENSOR_PLAYBOOKS = listOf(
     CodePlaybook(
         codes = codes("P0340", "P0342", "P0343", "P0344"),
         causes = listOf(
-            "a failed camshaft position sensor",
-            "a damaged wire, or a loose or corroded connector, at the sensor",
-            "a failing crankshaft position sensor",
-            "a timing belt or chain problem",
-            "rarely, the engine computer",
+            Cause("a failed camshaft position sensor", RepairKind.CamSensor),
+            Cause("a damaged wire, or a loose or corroded connector, at the sensor", RepairKind.Wiring),
+            Cause("a failing crankshaft position sensor", RepairKind.CrankSensor),
+            Cause("a timing belt or chain problem", RepairKind.TimingChain),
+            Cause("rarely, the engine computer", RepairKind.Computer),
         ),
         test = null,
         fix = "$MAY_NOT_START Look at the sensor's connector and wiring first, since they are often skipped. A shop checks the " +
@@ -57,12 +59,12 @@ internal val POSITION_SENSOR_PLAYBOOKS = listOf(
     CodePlaybook(
         codes = codes("P0341"),
         causes = listOf(
-            "a failed or badly fitted camshaft position sensor",
-            "a damaged wire, or a loose or corroded connector",
-            "a timing belt or chain that has stretched or jumped a tooth",
-            "a damaged reluctor wheel on the camshaft, or debris on the sensor",
-            "a variable valve timing fault",
-            "electrical noise from the ignition, such as a failing coil or plug wire",
+            Cause("a failed or badly fitted camshaft position sensor", RepairKind.CamSensor),
+            Cause("a damaged wire, or a loose or corroded connector", RepairKind.Wiring),
+            Cause("a timing belt or chain that has stretched or jumped a tooth", RepairKind.TimingChain),
+            Cause("a damaged reluctor wheel on the camshaft, or debris on the sensor", RepairKind.EngineMechanical),
+            Cause("a variable valve timing fault", RepairKind.ValveTiming),
+            Cause("electrical noise from the ignition, such as a failing coil or plug wire", RepairKind.IgnitionCoil, RepairKind.SparkPlugs),
         ),
         test = null,
         fix = "$MAY_NOT_START Look at the connector and wiring. Long cranking on a weak battery can also set this code, so test " +

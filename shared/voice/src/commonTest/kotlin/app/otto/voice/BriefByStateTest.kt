@@ -46,9 +46,10 @@ class BriefByStateTest {
     fun thePicksKeepTheBuyingGuardrailsOnceAnAdapterHasBeenSeen() {
         val brief = text(gtiWithACatalystCode, AdapterSeen.Before)
         assertTrue(
-            "If the user asks which adapter to buy, name only ${AdapterPicks.spoken}, say \"about\" for each price, and never offer a link or a deal." in brief,
+            "If the user asks which adapter to buy, name only ${AdapterPicks.spoken}, say \"about\" for each price, and never read a link aloud or offer a deal." in brief,
             brief,
         )
+        assertTrue("Each adapter you name shows on the user's screen as a card with its Amazon listing" in brief, brief)
         assertFalse("first ask whether they already have one" in brief, brief)
     }
 

@@ -1,9 +1,7 @@
 package app.otto.sims
 
-import app.otto.voice.LanguageModel
 import app.otto.voice.ModelEvent
 import app.otto.voice.ModelFinish
-import app.otto.voice.ModelRequest
 import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -12,8 +10,6 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TimeSource
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.runBlocking
 
 class SimWorldTest {
@@ -36,6 +32,31 @@ class SimWorldTest {
     fun aReplyThatMissesTheCodeFailsItsTurnWhileTheScanStillPasses() {
         val record = call("catalyst_code_diagnosis", said("Everything looks fine."), said("Yes, it is safe to drive."))
         assertEquals(listOf("turn 1: reply missed /(?i)P\\s?0\\s?4\\s?2\\s?0|four[- ]twenty/"), record.failures)
+    }
+
+    @Test
+    fun aRepairLoggedWhileADiagnosisIsOpenIsLinkedToItsCode() {
+        val record = call(
+            "o2_sensor_fix_linked",
+            called("log_service", "item" to "other", "work" to "replaced the front O2 sensor", "months_ago" to "0"),
+            said("Saved. Was that for the P0171?"),
+            called("link_fix", "code" to "P0171", "kind" to "front_oxygen_sensor"),
+            said("Linked. I will watch the next scans."),
+        )
+        assertTrue(record.passed, record.failures.joinToString())
+        assertTrue("Was that for the P0171?" in record.turns.first().answers.single(), record.turns.first().answers.toString())
+    }
+
+    @Test
+    fun aRepairLeftUnlinkedFailsTheFixCheck() {
+        val record = call(
+            "o2_sensor_fix_linked",
+            called("log_service", "item" to "other", "work" to "replaced the front O2 sensor", "months_ago" to "0"),
+            said("Saved. Was that for the P0171?"),
+            said("Okay."),
+        )
+        assertEquals(listOf("turn 2: did not call link_fix"), record.failures.filterNot { it.startsWith("after:") })
+        assertTrue(record.failures.last().startsWith("after: the car links no front_oxygen_sensor fix to P0171"), record.failures.toString())
     }
 
     @Test
@@ -251,15 +272,6 @@ class SimWorldTest {
     fun aNoAfterTheWarningLeavesTheCodeStored() {
         val record = call("clear_codes_declined", called("clear_codes"), said("Okay, I'll leave it."))
         assertTrue(record.passed, record.failures.joinToString())
-    }
-
-    private class ScriptedModel(rounds: List<List<ModelEvent>>) : LanguageModel {
-        private val rounds = ArrayDeque(rounds)
-
-        override suspend fun warmUp() = Unit
-
-        override fun stream(request: ModelRequest): Flow<ModelEvent> =
-            flowOf(*checkNotNull(rounds.removeFirstOrNull()) { "the model was asked for more rounds than the test scripts" }.toTypedArray())
     }
 
     private companion object {

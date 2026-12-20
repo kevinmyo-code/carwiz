@@ -10,6 +10,7 @@ import app.otto.model.Miles
 import app.otto.model.OdometerReading
 import app.otto.model.OdometerReadings
 import app.otto.model.OdometerSource
+import app.otto.model.RepairKind
 import app.otto.model.ScanHistory
 import kotlin.time.Instant
 
@@ -47,3 +48,20 @@ val civicWithTwoCodes = gtiWithACatalystCode.copy(
 val gtiWithTheSameCodeTwice = gtiWithACatalystCode.copy(codes = gtiWithACatalystCode.codes.orEmpty() + gtiWithACatalystCode.codes.orEmpty())
 
 val obdLinkConnected = AdapterSeen.ConnectedNow("OBDLink CX")
+
+val misfireFrame = StoredFrame.Frame(
+    code = "P0301",
+    meaning = "Cylinder 1 misfire detected",
+    values = listOf(
+        FrameValue("engine speed", "rpm", 0, Measured.Value(1726.0)),
+        FrameValue("coolant temperature", "°F", 0, Measured.Value(181.4)),
+        FrameValue("vehicle speed", "mph", 0, Measured.Failed("no data")),
+    ),
+    notInFrame = emptyList(),
+)
+
+val civicWithAMisfireFrame = civicWithTwoCodes.copy(id = CarId("Civic"), savedFrame = SavedFrame(misfireFrame, Instant.parse("2026-12-11T08:00:00Z")))
+
+val gtiWithAnOpenDiagnosis = gtiWithACatalystCode.copy(
+    setup = gtiWithACatalystCode.setup.copy(openDiagnoses = listOf(CallDiagnosis(listOf("P0420"), listOf(RepairKind.Catalyst)))),
+)

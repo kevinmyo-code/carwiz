@@ -3,11 +3,17 @@ package app.otto.voice
 import app.otto.model.UserName
 
 fun interface CallDistiller {
-    suspend fun distill(call: PastCall, known: List<Remembered>): Distilled
+    suspend fun distill(call: PastCall, known: List<Remembered>, profile: List<ProfileAnswer>): Distilled
 }
 
 sealed interface Distilled {
-    data class Changes(val note: String, val changes: List<MemoryChange>, val name: UserName? = null) : Distilled
+    data class Changes(
+        val note: String,
+        val changes: List<MemoryChange>,
+        val name: UserName? = null,
+        val profile: List<ProfileAnswer> = emptyList(),
+        val diagnosis: CallDiagnosis? = null,
+    ) : Distilled
 
     data class Retry(val reason: String) : Distilled
 

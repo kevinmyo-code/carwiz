@@ -12,6 +12,7 @@ import app.otto.cartools.GaragePortLocations
 import app.otto.cartools.adapterSeen
 import app.otto.cartools.carSnapshot
 import app.otto.garage.CarWatch
+import app.otto.garage.DriveBook
 import app.otto.garage.GarageStore
 import app.otto.garage.GuidedStep
 import app.otto.garage.LiveRecorder
@@ -21,12 +22,14 @@ import app.otto.garage.SavedHold
 import app.otto.garage.TextFile
 import app.otto.garage.VinDecode
 import app.otto.garage.checkedPorts
+import app.otto.garage.diagnosed
 import app.otto.model.CarId
 import app.otto.model.Miles
 import app.otto.model.OdometerReading
 import app.otto.model.OdometerSource
 import app.otto.model.Units
 import app.otto.model.Vin
+import app.otto.storage.DriveFolder
 import app.otto.voice.CallCarTools
 import app.otto.voice.FeedbackTool
 import app.otto.voice.KnownIssues
@@ -44,6 +47,7 @@ import app.otto.voice.SetupRetry
 import app.otto.voice.TurnTimer
 import app.otto.voice.demo.NoConsultant
 import app.otto.voice.demo.NoFeedbackBox
+import kotlin.io.path.createTempDirectory
 import kotlin.random.Random
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.days
@@ -79,11 +83,12 @@ class SimWorld(private val scenario: SimScenario) {
         clock.time,
         { CarId("sim-new-car") },
         { VinDecode.UnknownVin },
+        DriveBook(DriveFolder(createTempDirectory("sim-drives").toFile())),
     )
-    private val setup = GarageAdapterSetup(BluetoothRequest(), watch.guided::connect)
+    private val setup = GarageAdapterSetup(BluetoothRequest(), { saved.garage.value }, watch.guided::connect)
     private val carTools = GarageCarTools(
         { carSnapshot(saved.garage.value, Clock.System.now(), UNITS) },
-        { adapterSeen(saved.garage.value, watch.state.value) },
+        { adapterSeen(saved.garage.value, watch.state.value, watch.scanning.lastRefresh.value) },
         watch.live,
         GarageDetailsBook(saved, Clock.System::now) { CarId("sim-new-car") },
         GarageMaintenanceBook(saved, Clock.System::now),
@@ -112,7 +117,8 @@ class SimWorld(private val scenario: SimScenario) {
         val garage = scenario.garage
         saved.update { before ->
             val added = before.add(CAR, garage.name, Vin.parse(scenario.car.vin).takeIf { garage.vinSaved }).tell(CAR, garage.details)
-            garage.odometerMiles?.let { added.readOdometer(CAR, OdometerReading(Miles(it), Clock.System.now() - TOLD_BEFORE, OdometerSource.Told)) } ?: added
+            val read = garage.odometerMiles?.let { added.readOdometer(CAR, OdometerReading(Miles(it), Clock.System.now() - TOLD_BEFORE, OdometerSource.Told)) } ?: added
+            garage.diagnosis?.let { read.diagnosed(CAR, Clock.System.now() - TOLD_BEFORE, it.codes, it.kinds) } ?: read
         }
     }
 

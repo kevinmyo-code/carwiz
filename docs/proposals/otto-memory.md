@@ -9,7 +9,7 @@ Each claim about LEGION cites a path in the public LEGION repository at commit `
 ## Summary
 
 - Slice 0 shipped. Otto reads the scan history that the garage already keeps: when a code first appeared, when it stopped showing, when it came back, and how far the car went between scans.
-- After the call, not during it, the phone sends the call's transcript once more through the backend to the Gemini text model. The model proposes a few memories from the user's own words, and code checks each one before it is kept.
+- After the call, not during it, the phone sends the call's transcript once more to Claude Haiku 4.5 on Amazon Bedrock, the model that answers Otto's turns. The model proposes a few memories from the user's own words, and code checks each one before it is kept. Until step E4a of [the eval set plan](eval-set.md#e4-save-a-ranked-diagnosis-on-the-car), the distil went through the backend to the Gemini text model.
 - A memory is a fact about the user, a fact about a car, or an open issue on a car. Each call also gets a one-line note. The user sees every memory and deletes any of them.
 - A "Remember between calls" switch, on by default, turns memory off. Off means no distil and no recall.
 - Memories live in one JSON file on the phone, owned by `shared/voice`. Drive history comes later, in a second file owned by `shared/garage`.
@@ -153,7 +153,7 @@ sealed interface MemoryChange {
 }
 ```
 
-- `GeminiCallDistiller` in `shared/gemini` asks for JSON and parses the answer into these types. `Retry` is a request that never reached the server. `Skipped` is a distil refused at the daily cap. `Failed` is a server error, a 20 s timeout, or an answer that cannot be read. No Gemini type crosses the port.
+- `BedrockCallDistiller` in `shared/bedrock` sends one Converse request that forces the `remember_call` tool, and parses the tool's input into these types. `DistilRequest` holds the prompt and the transcript, and `DistilAnswer` holds the answer's schema and its parser. `Retry` is a distil with no key, or a request that never reached Bedrock. `Failed` is a refusal, a 20 s timeout, an answer cut off, or an answer that cannot be read. No Bedrock type crosses the port. Before E4a, `GeminiCallDistiller` in `shared/gemini` did this over the relay, and `Skipped` was a distil refused at the relay's daily cap.
 - `MemoryGate` in `shared/voice` is a pure function that checks each change. It drops an id that was not sent, text over 140 characters, an exact duplicate, a number that looks like a card, an account, or a phone number, and a change past the 5-item limit.
 
 ### Drive history, in `shared/garage`, for later slices
@@ -213,7 +213,7 @@ The store holds more than a call sees. The caps bound the file and the screen. T
 
 1. A call ends, and `CallHistory.keep` returns `Saved`. When "Remember between calls" is on, `MemoryBook` marks the call `Pending`.
 2. When no call runs, the distil job reads the call, the user facts, and that car's facts and issues.
-3. `CallDistiller` sends them to `gemini-3.5-flash-lite`, the model that answers Otto's turns, on the relay's model leg as a distil turn, `X-Otto-Turn-Kind: distil`, with its own daily cap of 20, as consult has 3 a day and feedback 10. A distil never counts as a voice turn, because pending distils run at app start and would otherwise spend the user's last turn. `GeminiCallDistiller` gets its own `GeminiStream` instance, because `OkHttpGeminiStream` keeps per-call turn state.
+3. `CallDistiller` sends them straight from the phone to Claude Haiku 4.5 on Bedrock, with the [direct voice](../direct-voice.md) key that calls use. A distil is not talk, so it spends none of the user's talk minutes. Before E4a, the distil went to `gemini-3.5-flash-lite` on the relay's model leg as a distil turn, with its own daily cap of 20.
 4. `MemoryGate` checks each change. `MemoryBook` applies them, keeps the note, marks the call `Done`, and writes the file.
 
 Triggers and failures:
@@ -224,7 +224,7 @@ Triggers and failures:
 - With the switch off, a saved call is never marked `Pending`, and no distil runs. Off deletes nothing. "Forget everything" does that.
 - Decided, Kevin 2026-12-15, on #327: turning the switch off discards the calls still waiting. It stops a running distil and marks every `Pending` call `Skipped`, so a call saved before that is never distilled. If the memory file cannot be read, it marks nothing and sets nothing aside, so turning the switch off never replaces a damaged file.
 - `Retry`, for a distil that never reached the server, leaves the call `Pending` and uses no attempt.
-- Decided, Kevin 2026-12-15, on #290: the distil runs at most 20 times a day per install, and a call beyond the cap that day is not remembered. The relay answers `429` with `daily_distil_limit`, the job marks the call `Skipped` and logs it, and the call is never sent again. The user never sees it, and the call itself is unaffected. See [memory distils](../../backend/README.md#memory-distils).
+- Decided, Kevin 2026-12-15, on #290: the distil runs at most 20 times a day per install, and a call beyond the cap that day is not remembered. The relay enforced it with `429` and `daily_distil_limit`. Since E4a, the phone sends the distil to Bedrock itself, so no server counts distils. The key is the guard. The backend hands out a key only while the day's talk minutes last, and at most 48 keys a day. A distil with no key returns `Retry`, so the call waits for the next day's key. See [memory distils](../../backend/README.md#memory-distils) for the relay, which older builds still use.
 - `Failed` uses one attempt. After 3, the call is `GaveUp` and logged by reason, with no words. It stays in `Known.unread`, so the user and Otto see the gap.
 - A deleted call whose distil is `Pending` becomes `Skipped`, and the job never sends it.
 - The ledger makes a second run of the same call do nothing. A killed app resumes the job on the next start.
@@ -235,11 +235,11 @@ The size and cost of one distil:
 - The transcript sent is capped at 16,000 characters. Past the cap, Otto's lines go first, then the user's oldest lines.
 - The largest request is about 25,400 characters: about 2,000 for the prompt, about 400 for the car, 7,000 for the known memories (50 at 140 characters), and 16,000 for the transcript. At 4 characters a token, a rule of thumb that was not measured on Gemini's tokenizer, that is about 6,400 input tokens.
 - A 5-minute call with an empty store is a guess of 1,000 words, about 6,000 characters. With the prompt and the car, that is about 8,400 characters, or about 2,100 input tokens. The answer is at most 5 changes and a note, about 1,000 characters of JSON, or about 250 output tokens.
-- Cost per distil is input tokens times the input price plus output tokens times the output price for `gemini-3.5-flash-lite`. This page did not check Google's price list. The distil logs `TokenUsage` as call turns do (#213), so a measured figure replaces this estimate.
+- Cost per distil is estimated at Claude Haiku 4.5's Bedrock prices in `tools/gates/prices.py`, $1.10 a million input tokens and $5.50 a million output tokens. The tool adds about 600 input tokens. So the largest request costs about $0.008 for its input and $0.0014 for a 250-token answer, and a 5-minute call costs about $0.004 in all. The distil logs its tokens in a `distil answered` line, so a measured figure replaces this estimate.
 
 What the summariser may keep:
 
-- Only what the user said. Otto's lines go in as context, marked as Otto's. An eval set of about 20 written transcripts checks this on the real model before each prompt change. It builds on `tools/gates`: a distil case dumps its request body as the turn cases do, and `run_gates.py` runs it by hand, because CI does not call Gemini.
+- Only what the user said. Otto's lines go in as context, marked as Otto's. An eval set of about 20 written transcripts checks this on the real model before each prompt change. It builds on `tools/gates`: a distil case dumps its request body as the turn cases do, and `run_distils.py` runs it by hand, because CI does not call a paid model.
 - Decided, Kevin 2026-12-14: Otto keeps car topics only, which are the user's car habits, the car's quirks, symptoms, and what to watch. He never keeps health, other people, or places, because Otto is a mechanic and the rest is not his to keep.
 - A repair or a service is not a memory. The maintenance log holds it, and Otto writes it during the call with `log_service`. When a call says an issue is fixed, the summariser resolves the issue and adds nothing else. The log wins over any memory.
 - Decided, Kevin 2026-12-14: all three kinds, because the issue asks for "what to watch", and a car's quirk is neither a user fact nor an open issue.
@@ -251,6 +251,27 @@ Corrections and expiry:
 - Decided, Kevin 2026-12-14: an open issue closes when the user says it is fixed, or after 90 days with no mention. A closed issue shows as closed for 30 days, then goes.
 - Decided, Kevin 2026-12-14: a memory expires with its source call at 1 year, when the call leaves call history, unless a later call replaced it. One retention rule covers calls and memory, and a fact nobody mentioned in a year may be stale.
 - Deleting a car deletes its memories, its call notes, and its drive history. `GarageViewModel.delete` (`GarageViewModel.kt:39`) also calls `MemoryBook.forgetCar(id)`. A distil that finishes later asks the `KnownCars` port, which androidApp implements over the garage, whether the car still exists, and drops memories for a car that does not.
+
+## The user profile
+
+Decided, Kevin 2026-12-18: Otto keeps a profile of fixed fields, so that each call fits the user better than the last. Free-text facts about the user stay as they are. The profile adds typed fields that the brief can rely on.
+
+| Field | Values |
+| --- | --- |
+| `hands_on` | new to working on cars, does basic jobs, does their own repairs, works as a mechanic |
+| `tools` | only the code reader, basic hand tools, hand tools with a jack and stands, a full garage or a lift |
+| `answer_style` | short and plain, step by step, technical detail |
+| `fix_preference` | fixes things themselves, prefers a shop, decides by cost |
+| `repair_budget` | roughly the most the user wants to spend on one repair, as a whole number in their own currency |
+| `preferred_shop` | the shop the user trusts: its name, and its town or street if they said it |
+
+- `ProfileChoice` in `shared/voice` is the one table of values for the first four fields. It holds each value's field, its wire id, and the words that the screen and the brief use.
+- `RepairBudget` and `PreferredShop` hold the last two fields, for #463. They and `ProfileChoice` are each a `ProfileAnswer`, and `ProfileTrait` keeps one answer with the call that set it, so the store, the file, the undo, and the expiry treat all six fields the same way. A shop's name and place pass the same check as a memory's text, so a shop with a phone number is refused.
+- The distil fills the profile. The request shows the known profile, and the answer's `profile` object sets a field only when the user said it plainly in this call, such as "I do my own brakes". The schema allows only each field's own values.
+- `MemoryStore.profile` keeps one value for each field, with the call that set it. The newest call wins a field. An answer that gives two values for one field keeps neither, and `MemoryGate` logs the refusal.
+- The brief adds one line, "- Profile: ...", right after the guide. An empty profile adds no line, so the brief stays as it was.
+- The memory screen lists the profile first, under "Your profile", one row for each set field. Each row has a delete button with the same undo as the other rows.
+- A field follows its call. Deleting that call forgets the field, and the field expires with the call at 1 year. Deleting a car keeps the profile, because the profile is about the user.
 
 ## Telemetry history, for later slices
 
@@ -273,7 +294,7 @@ Decided, Kevin 2026-12-14: after each call, the transcript goes to Gemini once m
 - [#202](https://github.com/kevinmyo-code/carwiz/issues/202) plans another outbound flow for transcripts, an upload for training when "Help improve Otto" is on. The policy must list the two flows apart, because they have different purposes and switches.
 - Decided, Kevin 2026-12-14: memory works when "Help improve Otto" is off, because memory serves the user's own calls and is not training.
 - Decided, Kevin 2026-12-14: a "Remember between calls" switch, on by default. Off means no distil and no recall. Kevin changed the pick here, which had no memory switch.
-- A distil never counts as a voice turn. It runs as a distil turn on the relay with its own daily cap of 20, as step 1 builds it. This replaces the approved pick that counted each distil as one voice turn, because a pending distil at app start would spend the user's last turn.
+- A distil never counts as a voice turn. It ran as a distil turn on the relay with its own daily cap of 20, as step 1 built it. This replaced the approved pick that counted each distil as one voice turn, because a pending distil at app start would spend the user's last turn. Since E4a, it goes from the phone to Bedrock and counts as no talk.
 - Drive digests never leave the phone on their own. No location is sampled or stored.
 
 The policy changes in step 2:
@@ -287,13 +308,13 @@ The policy changes in step 2:
 
 What each delete removes:
 
-| Delete | Memories | Call notes | Set-aside memory copy | Ledger |
-| --- | --- | --- | --- | --- |
-| One call | Those learned only from it | Its note | | Its entry becomes `Skipped` |
-| All calls | Every memory | Every note | Deleted | Every entry becomes `Skipped` |
-| "Forget everything" on the memory screen | Every memory | Every note | Deleted | Kept |
-| A car | That car's | That car's | | Kept |
-| Delete my data | Every memory | Every note | Deleted | Deleted |
+| Delete | Memories | Call notes | Profile fields | Set-aside memory copy | Ledger |
+| --- | --- | --- | --- | --- | --- |
+| One call | Those learned only from it | Its note | Those it set | | Its entry becomes `Skipped` |
+| All calls | Every memory | Every note | Every field | Deleted | Every entry becomes `Skipped` |
+| "Forget everything" on the memory screen | Every memory | Every note | Every field | Deleted | Kept |
+| A car | That car's | That car's | Kept | | Kept |
+| Delete my data | Every memory | Every note | Every field | Deleted | Deleted |
 
 - Step 2 picks, which Kevin accepted on 2026-12-15, on #327: deleting all calls also deletes the set-aside copy, because that copy holds notes from those calls. "Forget everything" also marks each unread call, `Pending` or `GaveUp`, `Skipped`, so a distil that has not run yet cannot bring a memory back and the screen is empty after it.
 - "Forget everything" keeps the ledger, which holds call times and states and no words, so the job does not distil the old calls again and bring the memories back.
@@ -334,7 +355,7 @@ Release builds wire `MemoryRecall` when these land:
 
 As built:
 
-- Every build with a Gemini route takes `StoredCallMemory`. `REMEMBERS_CALLS` is gone. The demo build keeps `NoCallMemory`. `SavedRemembers` keeps the switch in the app's settings, on for a new install.
+- Every build with a Gemini route takes `StoredCallMemory`. Since E4a, only a build with `OTTO_BACKEND_URL` can distil, because the Bedrock key comes from the backend. A debug build with only a `GEMINI_API_KEY` keeps its calls `Pending`, and its log says why. `REMEMBERS_CALLS` is gone. The demo build keeps `NoCallMemory`. `SavedRemembers` keeps the switch in the app's settings, on for a new install.
 - With the switch off, recall is `Off` without reading the file, no distil starts, and no call is tracked. Turning it off cancels a running distil and marks each `Pending` call `Skipped`, but only in a file that it can read. A file that failed to load is read again first. It never writes or sets aside a damaged file. It deletes no memory, as the switch ruling says. A call reads recall on each request to the model, so turning the switch off or forgetting a note mid-call reaches the next turn. A change that alters nothing writes no file. `MemorySwitchChecks` pins both switch states in `MemoryWiringTest` and in `ReleaseMemoryTest`.
 - Source tracking. Since step 1, each memory's `sources` holds the start time of every call that learned, replaced, mentioned, or resolved it, kept as `sourcesMs`. Deleting a call removes that time from each memory, and a memory with no source left goes. `MemoryStepOneFileTest` reads a literal step-1 file and deletes through it.
 - Decided, Kevin 2026-12-15, on #327: deleting a call undoes what that call changed. A memory it reworded goes back to the earlier wording, and an issue it resolved opens again. Each memory keeps a `CallWording` for each source call: the words and the issue state the memory had after that call, whether the call changed the words, and whether it changed the state. A call that learned the memory changed both. A rewording changed the words, and a resolve changed the state. A call that only mentioned it changed neither. The rule, in `MemoryHistory.kt`:

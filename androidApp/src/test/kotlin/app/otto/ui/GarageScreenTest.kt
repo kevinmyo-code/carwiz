@@ -8,7 +8,7 @@ import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -65,11 +65,13 @@ class GarageScreenTest {
     private var shared = 0
     private var pickedAnother = 0
     private var disconnected = 0
+    private var adapterOpened = 0
 
     private fun show(link: LinkState = LinkState.Idle, notificationsOff: Boolean = false, held: NearbyAdapter? = link.heldAdapter, garage: Garage = this.garage, callLive: Boolean = false) = compose.setContent {
         OttoTheme {
             GarageScreen(
                 garage = garage,
+                photos = emptyMap(),
                 link = link,
                 held = held,
                 scan = ScanState.Idle,
@@ -82,6 +84,7 @@ class GarageScreenTest {
                 onAdd = {},
                 onShareLog = { shared++ },
                 onDisconnect = { disconnected++ },
+                onOpenAdapter = { adapterOpened++ },
                 onBack = {},
                 notificationsOff = notificationsOff,
             )
@@ -228,6 +231,13 @@ class GarageScreenTest {
         showLink(LinkState.Reconnecting(obdLink, attempt = 1))
         compose.onNodeWithText("Disconnect").performClick()
         assertEquals(1, disconnected)
+    }
+
+    @Test
+    fun theAdapterBlockOpensTheAdapterScreen() {
+        showLink(LinkState.Connected(obdLink))
+        compose.onNodeWithText("Change adapter").performClick()
+        assertEquals(1, adapterOpened)
     }
 
     @Test

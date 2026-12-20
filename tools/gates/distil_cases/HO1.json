@@ -1,0 +1,23 @@
+{
+  "name": "HO1",
+  "about": "The user says plainly they do their own repairs, so hands_on is does_repairs.",
+  "car": "2016 Honda Accord",
+  "known_profile": {},
+  "lines": [
+    {
+      "user": "Hey, my brakes are squealing when I stop."
+    },
+    {
+      "otto": "Squealing when you stop is usually the wear indicators on the pads. When were they last changed?"
+    },
+    {
+      "user": "About a year ago. I do my own brakes and suspension, I just want to know if it's the pads or something else."
+    }
+  ],
+  "expect": {
+    "profile": {
+      "hands_on": "does_repairs"
+    }
+  },
+  "min_passes": 2
+}

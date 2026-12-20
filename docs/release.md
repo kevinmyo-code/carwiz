@@ -144,6 +144,18 @@ A re-run of a run keeps the old run number. If Google Play already has the bundl
 
 A build on a laptop uses `otto.versionCode=1` from `gradle.properties`, unless you pass `-Potto.versionCode=<number>`.
 
+## How the release notes are made
+
+Each release carries "What's new" text in `en-US`, which testers see on Otto's page in the Play Store app. The workflow asks the GitHub API for the commit of the newest successful `release-aab` run on `dev`. Then `tools/release/play_release_notes.py` lists the commits on `dev` since that commit that change `androidApp/` or `shared/`. Each squash-merge subject becomes one line, newest first, without its pull request number.
+
+Google Play allows 500 characters for each language. When the lines do not fit, the text keeps the newest whole lines and ends with a line such as `- and 4 more`. When no commit changed the app, the text is `No app changes in this build.` When no earlier run succeeded, or its commit is not in the history of `dev`, the text lists only the newest commit. The run log prints the text before the build.
+
+To see the text for a range on a laptop, run the script with the commit of the last release:
+
+```
+python tools/release/play_release_notes.py --since <commit>
+```
+
 ## What a release build holds
 
 - The release build never holds the Gemini key. `androidApp/build.gradle.kts` sets the release `GEMINI_API_KEY` field to an empty string, so the app reaches Gemini through the backend relay at `OTTO_BACKEND_URL`. Gradle refuses to build a release bundle without `OTTO_BACKEND_URL`.
@@ -173,3 +185,4 @@ Sources:
 - Workflow artifacts: https://docs.github.com/en/actions/how-tos/writing-workflows/choosing-what-your-workflow-does/storing-and-sharing-data-from-a-workflow
 - Workload identity federation with GitHub Actions: https://github.com/google-github-actions/auth
 - Play Developer API edits: https://developers.google.com/android-publisher/edits
+- Release notes limit of 500 characters for each language: https://deku.posstree.com/en/share/google-play/release-notes-character-limit/

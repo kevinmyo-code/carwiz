@@ -5,7 +5,10 @@ import app.otto.model.DoneWhen
 import app.otto.model.EntrySource
 import app.otto.model.Miles
 import app.otto.model.ServiceEntry
+import app.otto.model.ServiceInterval
+import app.otto.model.ServiceIntervals
 import app.otto.model.ServiceItem
+import app.otto.model.ServiceWork
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.time.Duration.Companion.days
@@ -17,8 +20,10 @@ class MaintenanceLogTest {
     private val civic = CarId("civic")
     private val corolla = CarId("corolla")
     private val garage = Garage().add(corolla, "Corolla").add(civic, "Civic")
-    private val oilInMarch = ServiceEntry(ServiceItem.OilChange, DoneWhen.On(LocalDate(2026, 3, 20)), Miles(58_000), EntrySource.Call)
-    private val tiresAboutTwoMonthsAgo = ServiceEntry(ServiceItem.TireRotation, DoneWhen.About(2, now), mileage = null, EntrySource.Call)
+    private val oilInMarch = ServiceEntry(ServiceWork.Listed(ServiceItem.OilChange), DoneWhen.On(LocalDate(2026, 3, 20)), Miles(58_000), EntrySource.Call)
+    private val tiresAboutTwoMonthsAgo = ServiceEntry(ServiceWork.Listed(ServiceItem.TireRotation), DoneWhen.About(2, now), mileage = null, EntrySource.Call)
+
+    private val belt = ServiceEntry(checkNotNull(ServiceWork.Described.of("Replaced the serpentine belt")), DoneWhen.On(LocalDate(2026, 4, 2)), null, EntrySource.App)
 
     private fun Garage.log(id: CarId) = checkNotNull(car(id)).maintenance
 
@@ -48,6 +53,14 @@ class MaintenanceLogTest {
     }
 
     @Test
+    fun aDescribedEntryJoinsTheLogAndLeavesTheQuickCheckAndTheSkipsAlone() {
+        val logged = garage.serviceNotKnown(civic, ServiceItem.OilChange, now).logService(civic, belt)
+        assertEquals(listOf(belt), logged.log(civic).entries)
+        assertEquals(listOf(ServiceItem.TireRotation, ServiceItem.BrakePads), logged.log(civic).quickCheck(now))
+        assertEquals(setOf(ServiceItem.OilChange), logged.log(civic).notKnown.keys)
+    }
+
+    @Test
     fun anItemTheUserSkippedOrDidNotKnowIsNotAskedForThirtyDays() {
         val skipped = garage.serviceNotKnown(civic, ServiceItem.BrakePads, now)
         assertEquals(listOf(ServiceItem.OilChange, ServiceItem.TireRotation), skipped.log(civic).quickCheck(now + 30.days))
@@ -66,5 +79,32 @@ class MaintenanceLogTest {
         val offered = garage.quickCheckOffered(civic, now)
         assertEquals(false, offered.log(civic).offerDue())
         assertEquals(true, offered.log(corolla).offerDue())
+    }
+
+    @Test
+    fun anEditReplacesTheEntryInPlaceAndADeleteRemovesOnlyThatEntry() {
+        val logged = garage.logService(civic, oilInMarch).logService(civic, belt).logService(corolla, oilInMarch)
+        val fixed = belt.copy(mileage = Miles(59_100))
+        assertEquals(listOf(oilInMarch, fixed), logged.editService(civic, 1, fixed).log(civic).entries)
+        assertEquals(listOf(belt), logged.deleteService(civic, 0).log(civic).entries)
+        assertEquals(listOf(oilInMarch), logged.deleteService(civic, 0).log(corolla).entries)
+    }
+
+    @Test
+    fun aCarUsesTheDefaultIntervalsUntilTheUserSetsItsOwn() {
+        val everyThreeThousand = checkNotNull(ServiceInterval.of(Miles(3_000), months = 3))
+        val changed = garage.setIntervals(civic, mapOf(ServiceItem.OilChange to everyThreeThousand))
+        assertEquals(ServiceIntervals.of(ServiceItem.OilChange), garage.log(civic).interval(ServiceItem.OilChange))
+        assertEquals(everyThreeThousand, changed.log(civic).interval(ServiceItem.OilChange))
+        assertEquals(ServiceIntervals.of(ServiceItem.BrakePads), changed.log(civic).interval(ServiceItem.BrakePads))
+        assertEquals(ServiceIntervals.of(ServiceItem.OilChange), changed.log(corolla).interval(ServiceItem.OilChange))
+    }
+
+    @Test
+    fun savingTheDefaultIntervalDropsTheCarsOwn() {
+        val everyThreeThousand = checkNotNull(ServiceInterval.of(Miles(3_000), months = 3))
+        val reset = garage.setIntervals(civic, mapOf(ServiceItem.OilChange to everyThreeThousand))
+            .setIntervals(civic, ServiceItem.entries.associateWith(ServiceIntervals::of))
+        assertEquals(MaintenanceLog(), reset.log(civic))
     }
 }

@@ -34,8 +34,14 @@ class OdometerWritePathsTest {
         Path("a refresh whose VIN matches a car", { it.refresh(scan(10, carScan(civicVin, stored = codes("P0420"), odometer = odometer)), lastRead = corolla) }, civic, mapOf(corolla to null)),
         Path("a refresh with no VIN", { it.refresh(scan(10, carScan(stored = codes("P0420"), odometer = odometer)), lastRead = corolla) }, null, mapOf(corolla to null)),
         Path(
-            "a refresh whose VIN matches no car",
-            { it.refresh(scan(10, carScan(strangerVin, stored = codes("P0420"), odometer = odometer)), lastRead = corolla) },
+            "a refresh whose VIN matches no car, on a selected car with no VIN",
+            { it.refresh(scan(10, carScan(strangerVin, stored = codes("P0420"), odometer = odometer)), lastRead = null) },
+            corolla,
+            mapOf(civic to civicVin, corolla to strangerVin),
+        ),
+        Path(
+            "a refresh whose VIN matches no car, on a selected car with a VIN",
+            { it.select(civic).refresh(scan(10, carScan(strangerVin, stored = codes("P0420"), odometer = odometer)), lastRead = corolla) },
             null,
             mapOf(civic to civicVin, corolla to null),
         ),
@@ -51,7 +57,7 @@ class OdometerWritePathsTest {
     )
 
     @Test
-    fun aCarReadingLandsOnlyOnACarThatHeldTheVinOrThatTheUserPicked() {
+    fun aCarReadingLandsOnlyOnACarThatHeldTheVinOrThatTheUserPickedOrSelected() {
         paths.forEach { path ->
             val after = path.write(twoCars)
             after.cars.forEach { car ->
@@ -63,8 +69,8 @@ class OdometerWritePathsTest {
     }
 
     @Test
-    fun aRefreshNeverGivesTheLastReadCarAnotherCarsVinOrMileage() {
-        val filed = received(twoCars, scan(10, carScan(odometer = odometer)), FilingTarget.UserPicked(corolla))
+    fun aRefreshNeverGivesALastReadCarThatIsNotSelectedAnotherCarsVinOrMileage() {
+        val filed = received(twoCars, scan(10, carScan(odometer = odometer)), FilingTarget.UserPicked(corolla)).select(civic)
         val refreshed = filed.refresh(scan(20, carScan(strangerVin, stored = codes("P0171"), odometer = kilometres(90_000.0))), lastRead = corolla)
         assertEquals(null, refreshed.car(corolla)?.vin)
         assertEquals(null, refreshed.car(corolla)?.odometers?.car)

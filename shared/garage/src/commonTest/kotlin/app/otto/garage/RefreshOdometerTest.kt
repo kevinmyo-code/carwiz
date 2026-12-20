@@ -41,6 +41,7 @@ class RefreshOdometerTest {
         time = testScheduler.timeSource,
         newId = { CarId("new") },
         decoder = vinNeverDecodes,
+        drives = DriveBook(MemoryDriveFiles()),
         log = DebugLog { _, message -> lines += message },
     )
 

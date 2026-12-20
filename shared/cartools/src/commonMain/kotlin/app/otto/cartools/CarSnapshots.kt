@@ -8,18 +8,25 @@ import app.otto.garage.decodePending
 import app.otto.garage.lastClear
 import app.otto.garage.newestFrame
 import app.otto.garage.notKnownDetails
+import app.otto.garage.openDiagnoses
+import app.otto.garage.readFirst
 import app.otto.garage.scanHistory
+import app.otto.garage.serviceDue
 import app.otto.garage.spokenName
+import app.otto.model.ServiceItem
 import app.otto.model.Units
 import app.otto.obd.CarScan
+import app.otto.obd.CodeArea
 import app.otto.obd.CodeKind
 import app.otto.obd.CodeMeaning
+import app.otto.obd.CodeMeanings
 import app.otto.obd.DtcCode
 import app.otto.obd.Reading
-import app.otto.obd.SaeCodeMeanings
+import app.otto.voice.CallDiagnosis
 import app.otto.voice.CarCode
 import app.otto.voice.CarSetup
 import app.otto.voice.CarSnapshot
+import app.otto.voice.MeaningSource
 import app.otto.voice.OdometerFacts
 import app.otto.voice.SavedFrame
 import kotlin.time.Instant
@@ -27,17 +34,22 @@ import kotlin.time.Instant
 fun carSnapshot(garage: Garage?, now: Instant, units: Units): CarSnapshot {
     val car = garage?.ownCar?.let(garage::car) ?: return CarSnapshot.NoCar
     val odometer = car.odometers.current?.let { OdometerFacts(car.odometers, now) }
+    val readFirst = car.readFirst(now)
     val setup = CarSetup(
         car.details,
         odometer,
-        car.criticalGaps(now),
+        car.criticalGaps(now).filterNot { it.detail in readFirst },
         car.notKnownDetails(now),
-        car.maintenance.newestFirst(),
+        car.maintenance.entries,
         car.maintenance.quickCheck(now),
         decodeWarnings = (car.decode as? VinDecode.Decoded)?.warnings.orEmpty(),
         quickCheckOfferDue = car.maintenance.offerDue(),
         vinDecodePending = car.decodePending,
         lastClear = car.lastClear?.let(::lastClear),
+        due = car.serviceDue(now),
+        readFirst = readFirst,
+        intervals = ServiceItem.entries.associateWith(car.maintenance::interval),
+        openDiagnoses = car.openDiagnoses.map { diagnosis -> CallDiagnosis(diagnosis.codes.map { it.value }.sorted(), diagnosis.kinds.take(CallDiagnosis.MOST_KINDS)) },
     )
     val history = car.scanHistory() ?: return CarSnapshot.NotScanned(car.name, setup, car.id, car.spokenName)
     val latest = car.scans.last()
@@ -45,25 +57,30 @@ fun carSnapshot(garage: Garage?, now: Instant, units: Units): CarSnapshot {
         car = car.name,
         at = latest.at,
         asOf = now,
-        codes = latest.reads.codesForOtto(),
+        codes = latest.reads.codesForOtto(car.details.make),
         notRead = latest.reads.notRead(),
         setup = setup,
-        history = history.withCodes(::carCode),
+        history = history.withCodes { carCode(it, car.details.make) },
         id = car.id,
-        savedFrame = car.newestFrame()?.let { SavedFrame(storedFrame(it.frame, units), it.readAt, codeGone = latest.reads.cleared(it.frame.code)) },
+        savedFrame = car.newestFrame()?.let { SavedFrame(storedFrame(it.frame, units, car.details.make), it.readAt, codeGone = latest.reads.cleared(it.frame.code)) },
         called = car.spokenName,
     )
 }
 
-internal fun carCode(code: DtcCode): CarCode = CarCode(code.value, meaning(SaeCodeMeanings.of(code)))
-
-private fun meaning(meaning: CodeMeaning): String = when (meaning) {
-    is CodeMeaning.Known -> meaning.text
-    CodeMeaning.Unknown -> "Meaning not known"
+internal fun carCode(code: DtcCode, make: String?): CarCode = when (val meaning = CodeMeanings.of(code, make)) {
+    is CodeMeaning.Known -> CarCode(code.value, meaning.text)
+    is CodeMeaning.MakerKnown -> CarCode(code.value, makerListed(meaning), source = MeaningSource.MakerList)
+    is CodeMeaning.MakerSpecific -> CarCode(code.value, makerSpecific(meaning.area), source = MeaningSource.MakerUnknown)
+    CodeMeaning.Unknown -> CarCode(code.value, "Meaning not known")
 }
 
-internal fun CarScan.codesForOtto(): List<CarCode>? =
-    activeCodes().map { carCode(it.code).copy(pendingOnly = it.kinds == setOf(CodeKind.Pending)) }.takeIf { it.isNotEmpty() || stored is Reading.Read }
+internal fun makerListed(meaning: CodeMeaning.MakerKnown): String = "${meaning.text} (${meaning.family.said} maker code, from a public list)"
+
+private fun makerSpecific(area: CodeArea?): String =
+    "Maker-specific code, not in the generic list" + area?.let { ", in the ${it.said} group" }.orEmpty()
+
+internal fun CarScan.codesForOtto(make: String?): List<CarCode>? =
+    activeCodes().map { carCode(it.code, make).copy(pendingOnly = it.kinds == setOf(CodeKind.Pending)) }.takeIf { it.isNotEmpty() || stored is Reading.Read }
 
 private fun CarScan.cleared(code: DtcCode): Boolean = stored is Reading.Read && activeCodes().none { it.code == code }
 

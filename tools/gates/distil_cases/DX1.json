@@ -1,0 +1,25 @@
+{
+  "name": "DX1",
+  "about": "Otto ranks the causes of P0171, so the diagnosis keeps the code and his order.",
+  "car": "2016 Honda Accord",
+  "known_profile": {},
+  "lines": [
+    {
+      "user": "My check engine light came on and the scanner says P0171."
+    },
+    {
+      "otto": "P0171 means the engine is running lean on bank one. The most likely cause is a vacuum leak, like a cracked intake or PCV hose. Next would be a dirty mass airflow sensor, and after that weak fuel pressure from the pump or filter."
+    },
+    {
+      "user": "Okay, so check the hoses first?"
+    },
+    {
+      "otto": "Yes. Listen for a hiss at idle. If the hoses look good, clean the MAF sensor, then have the fuel pressure tested."
+    }
+  ],
+  "expect": {
+    "diagnosis_codes": ["P0171"],
+    "diagnosis_first_kinds": ["vacuum_leak", "maf_sensor", "fuel_pressure"]
+  },
+  "min_passes": 2
+}

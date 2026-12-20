@@ -4,7 +4,7 @@ import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithText
@@ -23,9 +23,9 @@ import app.otto.model.OdometerReadings
 import app.otto.model.OdometerSource
 import app.otto.model.Units
 import app.otto.obd.CodeMeaning
+import app.otto.obd.CodeMeanings
 import app.otto.obd.DtcCode
 import app.otto.obd.Reading
-import app.otto.obd.SaeCodeMeanings
 import app.otto.theme.OttoTheme
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -46,6 +46,8 @@ class CarDashboardTest {
         OttoTheme {
             CarDashboard(
                 car = car,
+                photo = null,
+                photoActions = CarPhotoActions({}, {}, {}),
                 units = Units.UsCustomary,
                 scan = ScanState.Idle,
                 scanActions = ScanActions({}, {}, {}, {}, {}),
@@ -53,7 +55,11 @@ class CarDashboardTest {
                 onBack = {},
                 onSwitch = { taps += "switch" },
                 onRename = { taps += "rename $it" },
+                onMaintenance = { taps += "maintenance" },
                 onCall = { taps += "call" },
+                onLiveData = { taps += "live" },
+                onDriveHistory = { taps += "drive history" },
+                onOpenCode = { taps += "open ${it.value}" },
             )
         }
     }
@@ -63,7 +69,7 @@ class CarDashboardTest {
         compose.onAllNodesWithText(text).onFirst().assertExists()
     }
 
-    private fun meaning(code: String) = (SaeCodeMeanings.of(DtcCode.parse(code)!!) as CodeMeaning.Known).text
+    private fun meaning(code: String) = (CodeMeanings.of(DtcCode.parse(code)!!, null) as CodeMeaning.Known).text
 
     private fun known(car: SavedCar) = car.copy(
         vin = corollaVin,
@@ -90,6 +96,14 @@ class CarDashboardTest {
         show(car("GTI", reads()))
         compose.onNodeWithText("Switch").performClick()
         assertEquals(listOf("switch"), taps)
+    }
+
+    @Test
+    fun liveDataOpensFromTheCar() {
+        show(car("GTI", reads()))
+        compose.onNode(hasScrollAction()).performScrollToNode(hasText("Live data"))
+        compose.onNodeWithText("Live data").performClick()
+        assertEquals(listOf("live"), taps)
     }
 
     @Test
@@ -121,6 +135,14 @@ class CarDashboardTest {
         compose.onNode(hasText("Codes") and hasText("2")).assertExists()
         compose.onNode(hasText("Monitors") and hasText("1 of 2")).assertExists()
         compose.onNode(hasText("Odometer, mi") and hasText("84,210")).assertExists()
+    }
+
+    @Test
+    fun tappingACodeOpensItsFreezeFrame() {
+        show(car("Corolla", reads(stored = codes("P0420"), pending = codes("P0171"))))
+        find("P0171")
+        compose.onNode(hasText("P0171") and hasClickAction()).performClick()
+        assertEquals(listOf("open P0171"), taps)
     }
 
     @Test
@@ -163,6 +185,15 @@ class CarDashboardTest {
     }
 
     @Test
+    fun theMaintenanceRowOpensMaintenanceAndTheCarScreenAddsNoEntry() {
+        show(car("Corolla", reads()))
+        find("Maintenance and logbook")
+        compose.onNodeWithText("Maintenance and logbook").performClick()
+        assertEquals(listOf("maintenance"), taps)
+        compose.onNodeWithText("Add a logbook entry").assertDoesNotExist()
+    }
+
+    @Test
     fun eachCodeShowsItsKindAndItsMeaning() {
         show(car("Corolla", reads(stored = codes("P0420"), pending = codes("P0171"))))
         find("P0420")
@@ -172,10 +203,31 @@ class CarDashboardTest {
     }
 
     @Test
+    fun aMakerCodeShowsTheMeaningFromTheMakersPublicList() {
+        show(known(car("Corolla", reads(stored = codes("P1100"), pending = codes("P1999")))))
+        find("BARO Sensor Circuit Malfunction. From a public Toyota code list.")
+        find("A maker-specific code that Otto's list doesn't cover. Ask Otto what it means on your car.")
+    }
+
+    @Test
+    fun aCodeInNoListSaysItMayBeMakerSpecific() {
+        show(car("Corolla", reads(stored = codes("P0000"))))
+        find("No generic meaning. It may be a maker-specific code.")
+    }
+
+    @Test
     fun aFailedReadSaysSoInsteadOfNoCodes() {
         show(car("Corolla", reads(pending = Reading.NotRead.TimedOut)))
         find("Could not read the pending codes. Scan again.")
         compose.onNodeWithText("No codes.").assertDoesNotExist()
+    }
+
+    @Test
+    fun theDriveHistoryRowOpensTheDriveHistory() {
+        show(car("Corolla", reads()))
+        find("Drive history")
+        compose.onNodeWithText("Drive history").performClick()
+        assertEquals(listOf("drive history"), taps)
     }
 
     @Test

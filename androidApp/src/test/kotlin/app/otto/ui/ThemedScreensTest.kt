@@ -8,7 +8,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import app.otto.garage.AdapterLamp
 import app.otto.garage.SavedCar
 import app.otto.garage.ScanState
 import app.otto.model.CarId
@@ -63,6 +64,8 @@ class ThemedScreensTest {
         callLive = callLive,
         look = HomeLook(dark, onToggleDark = {}),
         picks = CarPicks(onPick = {}, onAnotherCar = {}, onGarage = {}),
+        adapter = AdapterLamp.Connected,
+        onAdapter = {},
         onCall = {},
         onSettings = {},
         onOpenCar = {},
@@ -85,6 +88,7 @@ class ThemedScreensTest {
         deleteDataActions = DeleteDataActions(onAsk = {}, onDelete = {}, onClose = {}),
         deleteUploads = DeleteUploads.Closed,
         deleteUploadsActions = DeleteDataActions(onAsk = {}, onDelete = {}, onClose = {}),
+        onNotices = {},
         onBack = {},
         modifier = Modifier.fillMaxSize().background(OttoTheme.colors.page),
     )
@@ -147,6 +151,8 @@ class ThemedScreensTest {
     @Composable
     private fun Car(shown: SavedCar = corollaWithHistory) = CarDashboard(
         car = shown,
+        photo = null,
+        photoActions = CarPhotoActions({}, {}, {}),
         units = Units.UsCustomary,
         scan = ScanState.Idle,
         scanActions = ScanActions({}, {}, {}, {}, {}),
@@ -154,7 +160,11 @@ class ThemedScreensTest {
         onBack = {},
         onSwitch = {},
         onRename = {},
+        onMaintenance = {},
         onCall = {},
+        onLiveData = {},
+        onDriveHistory = {},
+        onOpenCode = {},
         modifier = Modifier.fillMaxSize().background(OttoTheme.colors.page),
     )
 

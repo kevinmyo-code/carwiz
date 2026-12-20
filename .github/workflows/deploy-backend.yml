@@ -31,6 +31,7 @@ jobs:
           LIGHTSAIL_SERVICE_NAME: ${{ vars.LIGHTSAIL_SERVICE_NAME }}
           DAILY_TURN_LIMIT: ${{ vars.DAILY_TURN_LIMIT }}
           DAILY_TALK_MINUTES: ${{ vars.DAILY_TALK_MINUTES }}
+          MONTHLY_SPEND_CAP_CENTS: ${{ vars.MONTHLY_SPEND_CAP_CENTS }}
         run: |
           if [ "$GITHUB_REF" != refs/heads/master ]; then
             echo "::error::Run this workflow on master. The AWS deploy role trusts only refs/heads/master, and this run is on $GITHUB_REF."
@@ -55,6 +56,10 @@ jobs:
           fi
           if [ -n "$DAILY_TALK_MINUTES" ] && ! [[ "$DAILY_TALK_MINUTES" =~ ^[1-9][0-9]*$ ]]; then
             echo "::error::Variable DAILY_TALK_MINUTES must be a whole number of at least 1, with no leading zero, or unset for 30. The backend refuses to boot below 1."
+            missing=1
+          fi
+          if [ -n "$MONTHLY_SPEND_CAP_CENTS" ] && ! [[ "$MONTHLY_SPEND_CAP_CENTS" =~ ^[1-9][0-9]*$ ]]; then
+            echo "::error::Variable MONTHLY_SPEND_CAP_CENTS must be a whole number of at least 1, with no leading zero, or unset for 300. The backend refuses to boot below 1."
             missing=1
           fi
           if [ -n "$VIN_HASH_KEY" ] && [ "${#VIN_HASH_KEY}" -lt 64 ]; then
@@ -111,14 +116,20 @@ jobs:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           FEEDBACK_READ_KEY: ${{ secrets.FEEDBACK_READ_KEY }}
           CARTESIA_API_KEY: ${{ secrets.CARTESIA_API_KEY }}
+          CARTESIA_ADMIN_API_KEY: ${{ secrets.CARTESIA_ADMIN_API_KEY }}
+          AWS_COST_ACCESS_KEY_ID: ${{ secrets.AWS_COST_ACCESS_KEY_ID }}
+          AWS_COST_SECRET_ACCESS_KEY: ${{ secrets.AWS_COST_SECRET_ACCESS_KEY }}
           BEDROCK_TOKEN_ACCESS_KEY_ID: ${{ secrets.BEDROCK_TOKEN_ACCESS_KEY_ID }}
           BEDROCK_TOKEN_SECRET_ACCESS_KEY: ${{ secrets.BEDROCK_TOKEN_SECRET_ACCESS_KEY }}
+          BEDROCK_CONSULT_ACCESS_KEY_ID: ${{ secrets.BEDROCK_CONSULT_ACCESS_KEY_ID }}
+          BEDROCK_CONSULT_SECRET_ACCESS_KEY: ${{ secrets.BEDROCK_CONSULT_SECRET_ACCESS_KEY }}
           GOOGLE_TOKEN_MINTER_KEY: ${{ secrets.GOOGLE_TOKEN_MINTER_KEY }}
           VERTEX_CALLER_SERVICE_ACCOUNT: ${{ vars.VERTEX_CALLER_SERVICE_ACCOUNT }}
           VERTEX_PROJECT: ${{ vars.VERTEX_PROJECT }}
           VERTEX_REGION: ${{ vars.VERTEX_REGION }}
           DAILY_TURN_LIMIT: ${{ vars.DAILY_TURN_LIMIT }}
           DAILY_TALK_MINUTES: ${{ vars.DAILY_TALK_MINUTES }}
+          MONTHLY_SPEND_CAP_CENTS: ${{ vars.MONTHLY_SPEND_CAP_CENTS }}
         run: |
           jq --null-input '{backend: {
             image: env.IMAGE,
@@ -130,7 +141,7 @@ jobs:
               VIN_HASH_KEY: env.VIN_HASH_KEY,
               GEMINI_API_KEY: env.GEMINI_API_KEY,
               RAILS_MAX_THREADS: "16"
-            } + ([env | to_entries[] | select(.key | IN("FEEDBACK_READ_KEY", "CARTESIA_API_KEY", "BEDROCK_TOKEN_ACCESS_KEY_ID", "BEDROCK_TOKEN_SECRET_ACCESS_KEY", "GOOGLE_TOKEN_MINTER_KEY", "VERTEX_CALLER_SERVICE_ACCOUNT", "VERTEX_PROJECT", "VERTEX_REGION", "DAILY_TALK_MINUTES")) | select(.value != "")] | from_entries)),
+            } + ([env | to_entries[] | select(.key | IN("FEEDBACK_READ_KEY", "CARTESIA_API_KEY", "CARTESIA_ADMIN_API_KEY", "AWS_COST_ACCESS_KEY_ID", "AWS_COST_SECRET_ACCESS_KEY", "BEDROCK_TOKEN_ACCESS_KEY_ID", "BEDROCK_TOKEN_SECRET_ACCESS_KEY", "BEDROCK_CONSULT_ACCESS_KEY_ID", "BEDROCK_CONSULT_SECRET_ACCESS_KEY", "GOOGLE_TOKEN_MINTER_KEY", "VERTEX_CALLER_SERVICE_ACCOUNT", "VERTEX_PROJECT", "VERTEX_REGION", "DAILY_TALK_MINUTES", "MONTHLY_SPEND_CAP_CENTS")) | select(.value != "")] | from_entries)),
             ports: {"3000": "HTTP"}
           }}' > "$RUNNER_TEMP/containers.json"
           started=$(date +%s)

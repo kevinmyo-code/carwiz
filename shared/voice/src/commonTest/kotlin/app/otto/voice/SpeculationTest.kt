@@ -5,6 +5,7 @@ import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
@@ -143,6 +144,17 @@ class SpeculationTest {
         delay(100)
         answerer.answer(final, speculation).words()
         assertEquals(listOf(TurnMark.SpeculationDiscarded(SpeculationLoss.Changed)), marks.all<TurnMark.SpeculationDiscarded>())
+    }
+
+    @Test
+    fun aGuessOnAScannedCarIsKeptWhenOnlyTheSnapshotsClockMoved() = runTest {
+        val tools = FakeCarTools(snapshot = gtiWithACatalystCode)
+        val answerer = ModelAndTools(echo(), tools, KnownIssues(FakeVehicleKnowledge()), FakeMemory(), timer(), unusedConsultant, {}, SaveConfirmations(Random(1)), unusedFeedback, { TimeZone.UTC })
+        val speculation = answerer.speculate(this, ModelMessage.UserSaid("any codes on my car"))
+        tools.snapshot = gtiWithACatalystCode.copy(asOf = gtiWithACatalystCode.asOf + 1.seconds)
+        delay(100)
+        answerer.answer(final, speculation).words()
+        assertEquals(1, marks.all<TurnMark.SpeculationKept>().size)
     }
 
     @Test

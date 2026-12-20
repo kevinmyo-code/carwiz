@@ -5,15 +5,22 @@ import UIKit
 final class GarageModel: ObservableObject {
     @Published private(set) var shown = GarageShown.loading
     @Published private(set) var added: Int64?
+    @Published private(set) var logbookToast: GarageToast?
+    @Published private(set) var photoFailed: GarageToast?
 
     private let garage: PhoneGarage
     private var watch: CallWatch?
     private var adds: Int64 = 0
+    private var logs: Int64 = 0
+    private var page: GaragePageView?
+    private var photoEdits = 0
+    private var photoFailures: Int64 = 0
 
     init(phone: OttoPhone) {
         garage = phone.garage
         watch = garage.watch { [weak self] page in
-            self?.shown = GarageShown(page: page)
+            self?.page = page
+            self?.show()
         }
     }
 
@@ -41,6 +48,95 @@ final class GarageModel: ObservableObject {
         }
     }
 
+    func wrongLogbookFields(_ entry: LogbookEntry) -> Set<String> {
+        Set(garage.wrongLogbookFields(fields: GarageModel.fields(entry)))
+    }
+
+    func log(_ entry: LogbookEntry, for car: GarageShown.Car) {
+        guard let source = car.source else { return }
+        garage.logService(car: source, fields: GarageModel.fields(entry))
+        logbookChanged("Saved to the logbook")
+    }
+
+    func wrongLogbookEdit(_ stored: LoggedService.Stored, start: LogbookEntry, entry: LogbookEntry) -> Set<String> {
+        guard let source = stored.source else { return [] }
+        return Set(garage.wrongLogbookEdit(entry: source, start: GarageModel.fields(start), fields: GarageModel.fields(entry)))
+    }
+
+    func editEntry(_ stored: LoggedService.Stored, for car: GarageShown.Car, start: LogbookEntry, entry: LogbookEntry) {
+        guard let source = car.source, let entrySource = stored.source else { return }
+        garage.editService(car: source, entry: entrySource, start: GarageModel.fields(start), fields: GarageModel.fields(entry))
+        logbookChanged("Entry saved")
+    }
+
+    func deleteEntry(_ stored: LoggedService.Stored, for car: GarageShown.Car) {
+        guard let source = car.source, let entrySource = stored.source else { return }
+        garage.deleteService(car: source, entry: entrySource)
+        logbookChanged("Entry deleted")
+    }
+
+    func sharedLogbook(_ shows: SharedLogbook.Shows, for car: GarageShown.Car) -> SharedLogbook {
+        guard let source = car.source, let view = garage.sharedLogbook(car: source, vin: shows.vin, details: shows.details, codes: shows.codes) else { return .empty }
+        return SharedLogbook(view: view)
+    }
+
+    var intervalDistances: ClosedRange<Int> {
+        Int(garage.intervalDistanceLeast)...Int(garage.intervalDistanceMost)
+    }
+
+    func intervalProblems(_ form: IntervalEntry) -> Set<String> {
+        Set(garage.intervalProblems(fields: GarageModel.fields(form)))
+    }
+
+    func saveIntervals(_ forms: [IntervalEntry], for car: GarageShown.Car) {
+        guard let source = car.source else { return }
+        garage.saveIntervals(car: source, fields: forms.map { GarageModel.fields($0) })
+        logbookChanged(MaintenanceWords.intervalsSaved)
+    }
+
+    func odometerCheck(_ typed: String, for car: GarageShown.Car) -> String {
+        guard let source = car.source else { return "Wrong" }
+        return garage.odometerCheck(car: source, typed: typed)
+    }
+
+    func saveOdometer(_ typed: String, for car: GarageShown.Car) {
+        guard let source = car.source else { return }
+        garage.saveOdometer(car: source, typed: typed)
+        logbookChanged(MaintenanceWords.odometerSaved)
+    }
+
+    func logbookToastShown(_ key: Int64) {
+        if logbookToast?.key == key {
+            logbookToast = nil
+        }
+    }
+
+    private func logbookChanged(_ text: String) {
+        logs += 1
+        logbookToast = GarageToast(key: logs, text: text)
+    }
+
+    private static func fields(_ form: IntervalEntry) -> IntervalFields {
+        IntervalFields(item: form.item, every: form.every, orEvery: form.orEvery)
+    }
+
+    private static func fields(_ entry: LogbookEntry) -> LogbookFields {
+        let parts = Calendar.current.dateComponents([.year, .month, .day], from: entry.day)
+        guard let year = parts.year, let month = parts.month, let day = parts.day else {
+            preconditionFailure("no calendar day for \(entry.day)")
+        }
+        return LogbookFields(year: Int32(year), month: Int32(month), day: Int32(day), work: workField(entry.work), mileage: entry.mileage, cost: entry.cost, doneBy: entry.doneBy, note: entry.note, fixCode: entry.fixCode, fixKind: entry.fixKind)
+    }
+
+    private static func workField(_ work: LogbookEntry.Work) -> LogbookWorkField {
+        switch work {
+        case let .written(words):
+            return WrittenWorkField(words: words)
+        case let .listed(item):
+            return ListedWorkField(item: item)
+        }
+    }
+
     func select(_ car: GarageShown.Car) {
         guard let source = car.source else { return }
         garage.select(car: source)
@@ -60,6 +156,43 @@ final class GarageModel: ObservableObject {
         garage.delete(car: source)
     }
 
+    func savePhoto(_ pick: PhotoPick, for car: GarageShown.Car) {
+        guard let source = car.source else { return }
+        let garage = garage
+        Task { @MainActor [weak self] in
+            let saved = await Task.detached(priority: .userInitiated) { () -> Bool in
+                do {
+                    let jpeg = try await pick.jpeg()
+                    try garage.savePhoto(car: source, jpeg: jpeg)
+                    return true
+                } catch {
+                    return false
+                }
+            }.value
+            if saved {
+                self?.photoChanged()
+            } else {
+                self?.photoNotChanged(AboutCarWords.photoNotSaved)
+            }
+        }
+    }
+
+    func removePhoto(_ car: GarageShown.Car) {
+        guard let source = car.source else { return }
+        do {
+            try garage.removePhoto(car: source)
+            photoChanged()
+        } catch {
+            photoNotChanged(AboutCarWords.photoNotRemoved)
+        }
+    }
+
+    func photoFailureShown(_ key: Int64) {
+        if photoFailed?.key == key {
+            photoFailed = nil
+        }
+    }
+
     func notesNoticeGone(_ shown: Int64) {
         garage.notesNoticeGone(shown: shown)
     }
@@ -75,6 +208,11 @@ final class GarageModel: ObservableObject {
     func pick(_ adapter: GarageShown.Adapter) {
         guard let source = adapter.source else { return }
         garage.pick(adapter: source)
+    }
+
+    func use(_ adapter: GarageShown.Adapter) {
+        guard let source = adapter.source else { return }
+        garage.use(adapter: source)
     }
 
     func dismissScan() {
@@ -94,8 +232,31 @@ final class GarageModel: ObservableObject {
         garage.disconnect()
     }
 
+    private func photoChanged() {
+        photoEdits += 1
+        show()
+    }
+
+    private func photoNotChanged(_ text: String) {
+        photoFailures += 1
+        photoFailed = GarageToast(key: photoFailures, text: text)
+    }
+
+    private func show() {
+        guard let page else { return }
+        let edit = photoEdits
+        shown = GarageShown(page: page) { [garage] car in
+            garage.photo(car: car).map { CarPhoto(path: $0, edit: edit) }
+        }
+    }
+
     func openAppSettings() {
         guard let url = URL(string: UIApplication.openSettingsURLString) else { return }
         UIApplication.shared.open(url)
     }
+}
+
+struct GarageToast {
+    let key: Int64
+    let text: String
 }

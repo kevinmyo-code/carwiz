@@ -7,6 +7,8 @@ final class CallModel: ObservableObject {
     @Published private(set) var shown: CallShown?
     @Published private(set) var startedAt: Date?
     @Published var onCallScreen = false
+    @Published private(set) var photoTrouble: PhotoTrouble?
+    @Published private(set) var heldStart: (() -> Void)?
 
     let demoVoice: Bool
     private let phone: OttoPhone
@@ -26,16 +28,41 @@ final class CallModel: ObservableObject {
     }
 
     func call() {
-        startCall { [weak self] mode in self?.phone.start(mode: mode) }
+        askFirst { [weak self] in
+            self?.startCall { mode in self?.phone.start(mode: mode) }
+        }
     }
 
     func justCheck() {
-        startCall { [weak self] mode in self?.phone.checkOnly(mode: mode) }
+        askFirst { [weak self] in
+            self?.startCall { mode in self?.phone.checkOnly(mode: mode) }
+        }
     }
 
     func chat() {
-        guard opensNewCall() else { return }
-        phone.start(mode: AudioMode.chatonly)
+        askFirst { [weak self] in
+            guard let self, self.opensNewCall() else { return }
+            self.phone.start(mode: AudioMode.chatonly)
+        }
+    }
+
+    func agreeToAi() {
+        phone.agreeToAi()
+        let start = heldStart
+        heldStart = nil
+        start?()
+    }
+
+    func notNow() {
+        heldStart = nil
+    }
+
+    private func askFirst(_ start: @escaping () -> Void) {
+        if phone.agreedToAi {
+            start()
+        } else {
+            heldStart = start
+        }
     }
 
     private func startCall(_ start: @escaping (AudioMode) -> Void) {
@@ -51,6 +78,7 @@ final class CallModel: ObservableObject {
         onCallScreen = true
         guard !live else { return false }
         startedAt = Date()
+        photoTrouble = nil
         return true
     }
 
@@ -74,5 +102,24 @@ final class CallModel: ObservableObject {
 
     func type(_ text: String) {
         phone.type(text: text)
+    }
+
+    func photoChosen(_ read: @escaping () async throws -> Data) {
+        Task { @MainActor [weak self] in
+            do {
+                let jpeg = try await read()
+                self?.send(jpeg)
+            } catch {
+                self?.photoTrouble = .unreadable
+            }
+        }
+    }
+
+    private func send(_ jpeg: Data) {
+        switch phone.show(jpeg: jpeg) {
+        case PhotoOutcome.sent: photoTrouble = nil
+        case PhotoOutcome.callover: photoTrouble = .callOver
+        default: photoTrouble = .unreadable
+        }
     }
 }

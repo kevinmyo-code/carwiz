@@ -14,6 +14,15 @@ struct CallCardView: View {
             switch card {
             case let .code(code, meaning, pendingOnly): CodeFace(code: code, meaning: meaning, pendingOnly: pendingOnly)
             case let .gauge(name, reading): GaugeFace(name: name, reading: reading)
+            case let .serviceHistory(log):
+                VStack(alignment: .leading, spacing: 0) {
+                    if log.isEmpty {
+                        OttoText("Nothing logged yet.", .heading, color: OttoColors.muted)
+                    }
+                    MaintenanceRows(log: log)
+                }
+            case let .freezeFrame(code, meaning, values): FrameFace(code: code, meaning: meaning, values: values)
+            case let .adapter(name, dollars, note, listing): AdapterFace(name: name, dollars: dollars, note: note, listing: listing)
             }
         }
         .padding(.top, OttoSpace.gutter)
@@ -28,13 +37,18 @@ struct CallCardView: View {
         switch card {
         case .code: "Trouble code"
         case .gauge: "Live"
+        case .serviceHistory: "Service history"
+        case .freezeFrame: "Freeze frame"
+        case .adapter: "Adapter"
         }
     }
 
     private var source: String {
         switch card {
-        case .code, .gauge(_, .ended): "From the car"
+        case .code, .freezeFrame, .gauge(_, .ended): "From the car"
         case .gauge: "From the car, each second"
+        case .serviceHistory: "From your log"
+        case .adapter: "Works with Otto"
         }
     }
 }
@@ -56,6 +70,56 @@ private struct CodeFace: View {
     }
 
     private static let glyph: CGFloat = 28
+}
+
+private struct FrameFace: View {
+    let code: String
+    let meaning: String?
+    let values: [ShownFrameValue]
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: OttoSpace.near) {
+            OttoText(code, .code)
+            if let meaning {
+                OttoText(meaning, .heading)
+            }
+            VStack(alignment: .leading, spacing: 0) {
+                ForEach(Array(values.enumerated()), id: \.offset) { index, value in
+                    LogRow(ruled: index > 0) {
+                        OttoText(value.name, .body)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                        if let amount = value.amount {
+                            OttoText(amount, .code)
+                        } else {
+                            OttoText("Not read", .label, color: OttoColors.muted)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+private struct AdapterFace: View {
+    let name: String
+    let dollars: Int
+    let note: String
+    let listing: String
+    @Environment(\.openURL) private var openURL
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: OttoSpace.near) {
+            OttoText(name, .heading)
+            OttoText("About $\(dollars)", .subtitle)
+            OttoText(note, .body, color: OttoColors.muted)
+                .fixedSize(horizontal: false, vertical: true)
+            TonalButton(text: "View on Amazon") {
+                guard let link = URL(string: listing) else { return }
+                openURL(link)
+            }
+            .environment(\.ottoSurface, .card)
+        }
+    }
 }
 
 private struct GaugeFace: View {

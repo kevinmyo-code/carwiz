@@ -1,5 +1,7 @@
 package app.otto.voice
 
+import app.otto.model.rounded
+
 internal object PlaybookReport {
     const val NO_CODE = "No playbook: the code argument is missing. Call it again with the code, such as P0171."
 
@@ -23,10 +25,12 @@ internal object PlaybookReport {
     fun of(lookup: PlaybookLookup): String = when (lookup) {
         is PlaybookLookup.NotACode ->
             "No playbook: \"${lookup.said}\" is not a trouble code like P0171. Ask the user to read the code again, letter by letter."
-        is PlaybookLookup.NoPlaybook ->
-            "No checked playbook for ${lookup.code}. Answer from general knowledge, and say it is general advice, not a checked playbook."
+        is PlaybookLookup.NoPlaybook -> "No checked playbook for ${lookup.code.code}, ${lookup.code.meaning}. ${noPlaybook(lookup.code)}"
         is PlaybookLookup.Found -> found(lookup.playbook)
     }
+
+    private fun noPlaybook(code: CarCode): String =
+        ScanFacts.noteOn(code.source) ?: "Answer from general knowledge, and say it is general advice, not a checked playbook."
 
     private fun found(playbook: PlaybookFacts): String = buildList {
         add("The app's checked playbook for ${playbook.code}${playbook.meaning?.let { ", $it" }.orEmpty()}.")

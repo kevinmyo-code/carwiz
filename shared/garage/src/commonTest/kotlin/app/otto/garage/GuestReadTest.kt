@@ -268,5 +268,6 @@ class GuestReadTest {
         time = testScheduler.timeSource,
         newId = { CarId("new") },
         decoder = { VinDecode.Decoded(pacifica, emptySet()) },
+        drives = DriveBook(MemoryDriveFiles()),
     )
 }

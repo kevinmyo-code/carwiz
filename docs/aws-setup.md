@@ -453,6 +453,7 @@ gh secret set RAILS_S3_SECRET_ACCESS_KEY --repo kevinmyo-code/carwiz
 | Cartesia API key, and the key of the Google service account that mints Vertex AI tokens | [Direct voice](direct-voice.md#set-it-up) | Secrets `CARTESIA_API_KEY` and `GOOGLE_TOKEN_MINTER_KEY`, and variables `VERTEX_PROJECT`, `VERTEX_CALLER_SERVICE_ACCOUNT`, and `VERTEX_REGION`, `global` when unset. Optional. |
 | The access key of the `otto-voice-keys` IAM user, for Claude Haiku 4.5 on Bedrock, which every call uses | [Direct voice](direct-voice.md#amazon-bedrock) | Secrets `BEDROCK_TOKEN_ACCESS_KEY_ID` and `BEDROCK_TOKEN_SECRET_ACCESS_KEY`. Optional for the deploy. |
 | Direct voice talk minutes for each install each day, 30 when unset | [Direct voice limits](direct-voice.md#limits), approved by Kevin on 2026-12-18 | Variable `DAILY_TALK_MINUTES`. Optional. |
+| Estimated spend for each install each month, in cents, 300 when unset | [Direct voice limits](direct-voice.md#limits) | Variable `MONTHLY_SPEND_CAP_CENTS`. Optional. |
 | S3 bucket name | 8 | Variable `S3_BUCKET`. Checkpoint 3. |
 | S3 access key ID and secret | 8 | Secrets `RAILS_S3_ACCESS_KEY_ID` and `RAILS_S3_SECRET_ACCESS_KEY`. Checkpoint 3. |
 

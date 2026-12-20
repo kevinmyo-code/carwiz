@@ -1,6 +1,6 @@
 package app.otto.voice
 
-internal class EndOfTurnPolicy(private val wordsFinished: () -> Boolean = { false }) {
+internal class EndOfTurnPolicy(private val words: () -> WordsRead = { WordsRead.Unknown }) {
     sealed interface Action {
         data class StartActivity(val onsetWindows: Int) : Action
 
@@ -153,11 +153,19 @@ internal class EndOfTurnPolicy(private val wordsFinished: () -> Boolean = { fals
             else -> FINISHED_MS
         }
         finishAtMs = at
-        return if (silenceMs >= at) end(finishReason(at)) else emptyList()
+        return finishedEnd(at)?.let(::end) ?: emptyList()
     }
 
     private fun clearlyDone(score: Float): Boolean =
-        score >= EARLY_THRESHOLD || score >= EARLY_THRESHOLD_WORDS && speechMs >= SHORT_SPEECH_MS && wordsFinished()
+        score >= EARLY_THRESHOLD || score >= EARLY_THRESHOLD_WORDS && speechMs >= SHORT_SPEECH_MS && words() == WordsRead.Finished
+
+    private fun finishedEnd(at: Int): TurnEndReason? = when {
+        silenceMs < at -> null
+        words() != WordsRead.Open -> finishReason(at)
+        silenceMs < BASE_MS -> null
+        at >= BASE_MS -> finishReason(at)
+        else -> TurnEndReason.OpenWords
+    }
 
     private fun finishReason(at: Int) = when {
         at > FINISHED_MS -> TurnEndReason.Short
@@ -168,9 +176,8 @@ internal class EndOfTurnPolicy(private val wordsFinished: () -> Boolean = { fals
     private fun silenceEnd(): TurnEndReason? {
         val at = finishAtMs
         return when {
-            silenceMs >= CAP_MS -> TurnEndReason.Cap
-            hold -> null
-            at != null -> if (silenceMs >= at) finishReason(at) else null
+            hold -> TurnEndReason.Cap.takeIf { silenceMs >= HOLD_CAP_MS }
+            at != null -> finishedEnd(at)
             silenceMs < BASE_MS -> null
             extendedThisTurn -> TurnEndReason.Extended
             smartAvailable -> TurnEndReason.Base
@@ -212,7 +219,7 @@ internal class EndOfTurnPolicy(private val wordsFinished: () -> Boolean = { fals
         const val GATE_MS = 192
         const val BASE_MS = 700
         const val FINISHED_MS = 350
-        const val CAP_MS = 2_500
+        const val HOLD_CAP_MS = 1_200
         const val THRESHOLD = 0.5f
         const val EARLY_THRESHOLD = 0.95f
         const val EARLY_THRESHOLD_WORDS = 0.80f

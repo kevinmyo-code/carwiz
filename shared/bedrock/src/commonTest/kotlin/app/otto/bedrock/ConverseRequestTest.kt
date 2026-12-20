@@ -27,6 +27,15 @@ class ConverseRequestTest {
 
     private fun JsonObject.str(name: String): String = getValue(name).jsonPrimitive.content
 
+    private val toolRound = listOf(
+        ModelMessage.UserSaid("How hot is it?"),
+        ModelMessage.OttoSaid("Let me look."),
+        ModelMessage.ToolCalled(ModelEvent.ToolCall("summarize_live_data", mapOf("seconds" to "30"))),
+        ModelMessage.ToolCalled(ModelEvent.ToolCall("read_freeze_frame", emptyMap())),
+        ModelMessage.ToolAnswered("summarize_live_data", "Coolant 90 C."),
+        ModelMessage.ToolAnswered("read_freeze_frame", "No freeze frame.", told = "No freeze frame."),
+    )
+
     private fun tools(body: JsonObject): List<JsonObject> = body.getValue("toolConfig").jsonObject.getValue("tools").jsonArray.map { it.jsonObject }
 
     @Test
@@ -61,15 +70,21 @@ class ConverseRequestTest {
     }
 
     @Test
-    fun aRequestThatAllowsNoToolsStillDeclaresThemWhenTheHistoryHoldsAToolCall() {
-        val history = listOf(
-            ModelMessage.UserSaid("Hi"),
-            ModelMessage.ToolCalled(ModelEvent.ToolCall("read_freeze_frame", emptyMap())),
-            ModelMessage.ToolAnswered("read_freeze_frame", "none"),
-        )
-        val body = ConverseRequest.body(asked(history, toolsAllowed = false))
+    fun aRequestThatAllowsNoToolsDeclaresNoneEvenWhenTheHistoryHoldsAToolCall() {
+        val body = ConverseRequest.body(asked(toolRound, toolsAllowed = false))
 
-        assertEquals(OttoTool.entries.size + 1, tools(body).size)
+        assertFalse("toolConfig" in body)
+    }
+
+    @Test
+    fun aRequestThatAllowsNoToolsTellsPastToolRoundsAsTextInTheSameRoles() {
+        val sent = messages(ConverseRequest.body(asked(toolRound, toolsAllowed = false)))
+
+        assertEquals(listOf("user", "assistant", "user"), sent.map { it.str("role") })
+        assertEquals(listOf("text"), sent.flatMap { it.content() }.flatMap { it.keys }.distinct())
+        assertEquals(listOf("Let me look.", "(called summarize_live_data with seconds=30)", "(called read_freeze_frame)"), sent[1].content().map { it.str("text") })
+        val note = ModelMessage.ToolAnswered("read_freeze_frame", "No freeze frame.", told = "No freeze frame.").note
+        assertEquals(listOf("(summarize_live_data returned) Coolant 90 C.", "(read_freeze_frame returned) No freeze frame.\n$note"), sent[2].content().map { it.str("text") })
     }
 
     @Test
@@ -99,6 +114,22 @@ class ConverseRequestTest {
     }
 
     @Test
+    fun aCachePointClosesTheHistoryBeforeTheLatestUserMessage() {
+        val conversation = listOf(ModelMessage.UserSaid("Any codes?"), ModelMessage.OttoSaid("One, P0420."), ModelMessage.UserSaid("Say again?"))
+        val sent = messages(ConverseRequest.body(asked(conversation)))
+
+        assertEquals(listOf(JsonObject(mapOf("text" to JsonPrimitive("One, P0420."))), cachePoint), sent[1].content())
+        assertEquals(listOf(listOf("text"), listOf("text")), listOf(sent[0], sent[2]).map { m -> m.content().map { it.keys.single() } })
+    }
+
+    @Test
+    fun aFirstQuestionCarriesNoHistoryCachePoint() {
+        val sent = messages(ConverseRequest.body(asked(listOf(ModelMessage.UserSaid("Any codes?")))))
+
+        assertFalse(sent.single().content().contains(cachePoint))
+    }
+
+    @Test
     fun ottosWordsInARowJoinIntoOneBlockAndABlankLineAloneIsDropped() {
         val conversation = listOf(ModelMessage.UserSaid("Hi"), ModelMessage.OttoSaid(" "), ModelMessage.OttoSaid("Hey."), ModelMessage.OttoSaid("\n"), ModelMessage.OttoSaid("What's up?"))
         val sent = messages(ConverseRequest.body(asked(conversation)))
@@ -108,15 +139,7 @@ class ConverseRequestTest {
 
     @Test
     fun aToolRoundGoesBackAsAssistantToolUsesAndOneUserMessageOfResultsMatchedByOrder() {
-        val conversation = listOf(
-            ModelMessage.UserSaid("How hot is it?"),
-            ModelMessage.OttoSaid("Let me look."),
-            ModelMessage.ToolCalled(ModelEvent.ToolCall("summarize_live_data", mapOf("seconds" to "30"))),
-            ModelMessage.ToolCalled(ModelEvent.ToolCall("read_freeze_frame", emptyMap())),
-            ModelMessage.ToolAnswered("summarize_live_data", "Coolant 90 C."),
-            ModelMessage.ToolAnswered("read_freeze_frame", "No freeze frame.", told = "No freeze frame."),
-        )
-        val sent = messages(ConverseRequest.body(asked(conversation)))
+        val sent = messages(ConverseRequest.body(asked(toolRound)))
 
         assertEquals(listOf("user", "assistant", "user"), sent.map { it.str("role") })
         val otto = sent[1].content()

@@ -18,6 +18,7 @@ import app.otto.cartools.GarageAdapterSetup
 import app.otto.cartools.GarageCarChoice
 import app.otto.cartools.GarageCarTools
 import app.otto.cartools.GarageDetailsBook
+import app.otto.cartools.GarageDiagnosisBook
 import app.otto.cartools.GarageGuestReads
 import app.otto.cartools.GarageIntroBook
 import app.otto.cartools.GarageNameBook
@@ -27,8 +28,10 @@ import app.otto.cartools.adapterSeen
 import app.otto.cartools.carSnapshot
 import app.otto.cartools.toCarAlert
 import app.otto.garage.CarWatch
+import app.otto.garage.DriveBook
 import app.otto.garage.DriveAlert
 import app.otto.garage.GarageStore
+import app.otto.garage.OutcomeUploader
 import app.otto.garage.SavedGarage
 import app.otto.garage.SavedHold
 import app.otto.garage.checkedPorts
@@ -42,10 +45,13 @@ import app.otto.model.Units
 import app.otto.photo.cameraShot
 import app.otto.privacy.DataDeletion
 import app.otto.privacy.SavedPhoneData
+import app.otto.settings.SavedAiConsent
 import app.otto.settings.SavedAppearance
 import app.otto.settings.SavedHelpImprove
 import app.otto.settings.SavedRemembers
 import app.otto.settings.unitsFor
+import app.otto.storage.CarPhotoFolder
+import app.otto.storage.DriveFolder
 import app.otto.storage.FileText
 import app.otto.storage.MemoryFolder
 import app.otto.storage.PastCallsFolder
@@ -101,6 +107,8 @@ open class OttoApplication : Application(), BackgroundHost {
 
     val savedRemembers: SavedRemembers by lazy { SavedRemembers(getSharedPreferences("settings", MODE_PRIVATE)) }
 
+    val savedAiConsent: SavedAiConsent by lazy { SavedAiConsent(getSharedPreferences("settings", MODE_PRIVATE)) }
+
     val debugLog: AndroidDebugLog by lazy { AndroidDebugLog(RollingLogFile(File(filesDir, "logs"))) }
 
     protected open val geminiRoute: GeminiRoute? get() = GeminiRoute.of(BuildConfig.OTTO_BACKEND_URL, BuildConfig.GEMINI_API_KEY)
@@ -117,13 +125,17 @@ open class OttoApplication : Application(), BackgroundHost {
 
     val garage: SavedGarage by lazy { SavedGarage(GarageStore(FileText(File(filesDir, "garage.json")), garageCopies, debugLog), debugLog) }
 
+    val carPhotos: CarPhotoFolder by lazy { CarPhotoFolder(filesDir) }
+
+    val drives: DriveBook by lazy { DriveBook(DriveFolder(filesDir), debugLog) }
+
     private val heldAdapter: SavedHold by lazy { SavedHold(FileText(File(filesDir, "held-adapter.json")), debugLog) }
 
     private val linkGate = LinkGate()
 
     val bluetoothRequest = BluetoothRequest()
 
-    private val adapterSetup: GarageAdapterSetup by lazy { GarageAdapterSetup(bluetoothRequest, carWatch.guided::connect) }
+    private val adapterSetup: GarageAdapterSetup by lazy { GarageAdapterSetup(bluetoothRequest, { garage.garage.value }, carWatch.guided::connect) }
 
     val setupRetry: SetupRetry by lazy { SetupRetry(adapterSetup) }
 
@@ -144,6 +156,7 @@ open class OttoApplication : Application(), BackgroundHost {
             TimeSource.Monotonic,
             ::newCarId,
             vinDecoder,
+            drives,
             debugLog,
         )
     }
@@ -166,7 +179,7 @@ open class OttoApplication : Application(), BackgroundHost {
         val folder = MemoryFolder(filesDir, memoryWork)
         val book = MemoryBook(folder.memory, folder.unreadable, Clock.System::now, log)
         val knownCars = KnownCars { garage.load().car(it) != null }
-        val distil = DistillJob(book, callHistory, vendorWiring.callDistiller(this, log), knownCars, { currentCall.onACall }, log, GarageNameBook(garage))
+        val distil = DistillJob(book, callHistory, vendorWiring.callDistiller(this, log), knownCars, { currentCall.onACall }, log, GarageDiagnosisBook(garage), GarageNameBook(garage))
         return StoredCallMemory(book, distil, knownCars, savedRemembers.on, CoroutineScope(scope.coroutineContext + memoryWork), log)
     }
 
@@ -174,10 +187,14 @@ open class OttoApplication : Application(), BackgroundHost {
         TranscriptUploader(callHistory, vendorWiring.transcriptUploads(this), savedHelpImprove.on, voiceLog(debugLog))
     }
 
+    val outcomeUploader: OutcomeUploader by lazy {
+        OutcomeUploader(garage, vendorWiring.outcomeUploads(this), savedHelpImprove.on, debugLog)
+    }
+
     private val carTools: CarTools by lazy {
         GarageCarTools(
             { carSnapshot(garage.garage.value, Clock.System.now(), units) },
-            { adapterSeen(garage.garage.value, carWatch.state.value) },
+            { adapterSeen(garage.garage.value, carWatch.state.value, carWatch.scanning.lastRefresh.value) },
             carWatch.live,
             GarageDetailsBook(garage, Clock.System::now, ::newCarId),
             GarageMaintenanceBook(garage, Clock.System::now),
@@ -218,11 +235,15 @@ open class OttoApplication : Application(), BackgroundHost {
         DataDeletion(
             vendorWiring.installToken(this),
             vendorWiring.installRemoval(),
-            SavedPhoneData(carWatch::letGo, garage, heldAdapter, garageCopies, callHistory, callMemory, debugLog, sharedDebugLog(this), cameraShot(this).file),
+            SavedPhoneData(carWatch::letGo, garage, heldAdapter, garageCopies, callHistory, callMemory, debugLog, sharedDebugLog(this), cameraShot(this).file, carPhotos, drives),
             callRunning = { currentCall.call.value?.state?.value?.over == false },
             log = debugLog,
-            uploadsHeld = transcriptUploader::held,
-            withholdUnsent = callHistory::withholdDue,
+            uploadsHeld = { work -> transcriptUploader.held { outcomeUploader.held(work) } },
+            withholdUnsent = {
+                val calls = callHistory.withholdDue()
+                val outcomes = outcomeUploader.withholdUnsent()
+                calls && outcomes
+            },
         )
     }
 
@@ -237,13 +258,16 @@ open class OttoApplication : Application(), BackgroundHost {
     }
 
     private fun routeDriveAlert(alert: DriveAlert) {
-        val inCall = currentCall.alerted(RaisedAlert(alert.toCarAlert(units), DriveAlertNotice(alert, ::postUnsaidAlert)))
-        postDriveAlert(alert, units, debugLog, silent = inCall == AlertInCall.Spoken)
+        val make = ownCarMake()
+        val inCall = currentCall.alerted(RaisedAlert(alert.toCarAlert(units, make), DriveAlertNotice(alert, ::postUnsaidAlert)))
+        postDriveAlert(alert, make, units, debugLog, silent = inCall == AlertInCall.Spoken)
     }
+
+    private fun ownCarMake(): String? = garage.garage.value?.let { saved -> saved.ownCar?.let(saved::car) }?.details?.make
 
     private fun postUnsaidAlert(alert: DriveAlert, why: AlertUnsaid) {
         debugLog.write(LogTopic.Live, "Otto did not speak the alert (${why.name}), so it shows again with sound")
-        postDriveAlert(alert, units, debugLog)
+        postDriveAlert(alert, ownCarMake(), units, debugLog)
     }
 
     override fun onCreate() {
@@ -252,6 +276,7 @@ open class OttoApplication : Application(), BackgroundHost {
         createDriveAlertChannel()
         scope.launch { carWatch.alerts.collect(::routeDriveAlert) }
         if (vendorWiring.uploadsTranscripts) scope.launch(Dispatchers.IO) { transcriptUploader.run() }
+        if (vendorWiring.uploadsTranscripts) scope.launch(Dispatchers.IO) { outcomeUploader.run() }
         callMemory.start()
         scope.launch {
             keepServiceStarted(background.work, linkGate.appShown, start = { work -> startOttoService(work, background) }, stopped = background.refusal::clear)

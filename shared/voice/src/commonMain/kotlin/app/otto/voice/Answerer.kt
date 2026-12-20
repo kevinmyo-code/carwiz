@@ -18,5 +18,9 @@ interface Answerer {
 
     fun interrupted()
 
+    fun runToolsIn(call: CoroutineScope, back: () -> Unit) {}
+
     fun heard(turn: ModelMessage.FromUser, spokenChars: Int, heardChars: Int = spokenChars)
+
+    fun played(turn: ModelMessage.FromUser, heardChars: Int)
 }

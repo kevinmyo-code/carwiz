@@ -4,10 +4,13 @@ import app.otto.model.CarId
 import app.otto.model.DoneWhen
 import app.otto.model.EntrySource
 import app.otto.model.Miles
+import app.otto.model.ServiceDue
 import app.otto.model.ServiceEntry
 import app.otto.model.ServiceItem
+import app.otto.model.ServiceWork
 import app.otto.model.Units
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import kotlin.time.Instant
@@ -17,8 +20,8 @@ import kotlinx.datetime.TimeZone
 class MaintenanceFactsTest {
     private val nothingRemembered = Recall.Known.Nothing
     private val instructions = OttoBrief.compose(BriefState(CarSnapshot.NoCar, AdapterSeen.Never, Units.UsCustomary)).text
-    private val oil = ServiceEntry(ServiceItem.OilChange, DoneWhen.On(LocalDate.parse("2026-09-01")), Miles(61_500), EntrySource.Call)
-    private val tires = ServiceEntry(ServiceItem.TireRotation, DoneWhen.About(2, Instant.parse("2026-12-10T09:00:00Z")), null, EntrySource.Call)
+    private val oil = ServiceEntry(ServiceWork.Listed(ServiceItem.OilChange), DoneWhen.On(LocalDate.parse("2026-09-01")), Miles(61_500), EntrySource.Call)
+    private val tires = ServiceEntry(ServiceWork.Listed(ServiceItem.TireRotation), DoneWhen.About(2, Instant.parse("2026-12-10T09:00:00Z")), null, EntrySource.Call)
 
     private val everyItem = ServiceItem.entries
 
@@ -42,9 +45,16 @@ class MaintenanceFactsTest {
     fun theLogIsListedNewestFirstInThePhonesUnit() {
         val facts = facts(gtiNotSetUp.setup.copy(log = listOf(tires, oil)), Units.Metric)
         assertTrue(
-            "- Maintenance log, newest first: tire rotation about 2 months before 2026-12-10; oil change on 2026-09-01, at 98975 kilometres." in facts,
+            "- Maintenance log, newest first, each with its entry number: #1 tire rotation about 2 months before 2026-12-10; #2 oil change on 2026-09-01, at 98975 kilometres." in facts,
             facts,
         )
+    }
+
+    @Test
+    fun otherWorkIsListedInTheUsersOwnWords() {
+        val belt = ServiceEntry(checkNotNull(ServiceWork.Described.of("Replaced the serpentine belt")), DoneWhen.On(LocalDate.parse("2026-11-02")), null, EntrySource.App)
+        val facts = facts(gtiNotSetUp.setup.copy(log = listOf(belt, oil)))
+        assertTrue("- Maintenance log, newest first, each with its entry number: #1 Replaced the serpentine belt on 2026-11-02; #2 oil change on 2026-09-01, at 61500 miles." in facts, facts)
     }
 
     @Test
@@ -88,6 +98,39 @@ class MaintenanceFactsTest {
         assertTrue("Do not offer it in the same turn as the adapter offer." in due, due)
         val connected = facts(setup, adapter = AdapterSeen.ConnectedNow("OBDLink CX"))
         assertFalse("adapter offer" in connected, connected)
+    }
+
+    @Test
+    fun serviceDueListsOnlyWhatIsOverdueOrDueSoonInThePhonesUnit() {
+        val due = listOf(
+            ServiceDue.Overdue(ServiceItem.OilChange, Miles(200), daysOver = 48),
+            ServiceDue.NotDue(ServiceItem.TireRotation, Miles(3_000), daysLeft = 90),
+            ServiceDue.DueSoon(ServiceItem.BrakePads, milesLeft = null, daysLeft = 13),
+        )
+        val dueLine =
+            "- Service due: oil change, overdue by about 200 miles and 48 days; brake pad check, due in about 13 days. " +
+                "Tell the user once in this call, after you have helped with what they called about."
+        val facts = facts(gtiWithACatalystCode.setup.copy(due = due))
+        assertTrue(dueLine in facts, facts)
+        val metric = facts(gtiWithACatalystCode.setup.copy(due = listOf(ServiceDue.DueSoon(ServiceItem.OilChange, Miles(400), daysLeft = 152))), Units.Metric)
+        assertTrue("- Service due: oil change, due in about 644 kilometres or 5 months." in metric, metric)
+    }
+
+    @Test
+    fun anItemDueByMilesAloneIsSaidWithItsMilesAlone() {
+        val facts = facts(gtiWithACatalystCode.setup.copy(due = listOf(ServiceDue.DueSoon(ServiceItem.OilChange, Miles(400), daysLeft = null))))
+        assertTrue("- Service due: oil change, due in about 400 miles." in facts, facts)
+    }
+
+    @Test
+    fun aCarWithNothingDueGetsTheSameFactsAsBeforeServiceDue() {
+        val nothingDue = listOf(
+            ServiceDue.NotDue(ServiceItem.OilChange, Miles(3_000), daysLeft = 90),
+            ServiceDue.MilesNotKnown(ServiceItem.TireRotation),
+            ServiceDue.NoHistory(ServiceItem.BrakePads),
+        )
+        val setup = gtiWithACatalystCode.setup.copy(log = listOf(oil))
+        assertEquals(facts(setup), facts(setup.copy(due = nothingDue)))
     }
 
     @Test

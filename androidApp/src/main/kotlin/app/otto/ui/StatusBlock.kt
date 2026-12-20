@@ -85,7 +85,7 @@ fun StatusBlock(
 }
 
 @Composable
-private fun Stats(stats: List<Stat>, ink: Color) {
+fun Stats(stats: List<Stat>, ink: Color) {
     Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
         stats.forEachIndexed { index, stat ->
             val rule = if (index == 0) Modifier else Modifier.ruleOnLeft(ink).padding(start = statInset)

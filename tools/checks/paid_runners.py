@@ -1,14 +1,16 @@
 """Check that every tool that reads an API key asks for the spend flag before it runs.
 
-A runner is a tracked Python file under `tools/` that runs as a script and names a vendor key or reads one
-with `read_key(`. It must call `spend_approval.require`, so that it stops unless the owner approved the run.
+A runner is a tracked Python file under `tools/` that runs as a script and names a vendor key, such as
+`GEMINI_API_KEY` or the Bedrock key `AWS_BEARER_TOKEN_BEDROCK`, reads one with `read_key(`, or starts a paid Gradle
+task with `-Potto.confirmSpend`. It must call `spend_approval.require`, so that it stops unless the owner approved
+the run.
 """
 
 import re
 
 TOOLS = "tools/"
 SELFTEST_SUFFIX = "_selftest.py"
-READS_A_KEY = re.compile(r"\b(?:[A-Z]+_API_KEY|read_key\()")
+READS_A_KEY = re.compile(r"\b(?:[A-Z]+_API_KEY|AWS_BEARER_TOKEN_BEDROCK|read_key\()|-Potto\.confirmSpend\b")
 RUNS_AS_SCRIPT = '__name__ == "__main__"'
 APPROVAL_CALL = "spend_approval.require("
 

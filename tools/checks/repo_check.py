@@ -90,9 +90,11 @@ SHARED_MAY_IMPORT = {
 	"gemini": ("gemini", "voice", "model"),
 	"bedrock": ("bedrock", "voice", "model"),
 	"cartesia": ("cartesia", "voice", "model"),
-	"backend": ("backend", "voice", "model"),
+	"backend": ("backend", "garage", "obd", "voice", "model"),
+	"voicetest": ("voicetest", "voice", "model"),
 	"ios": ("ios", "backend", "cartools", "garage", "obd", "gemini", "bedrock", "cartesia", "voice", "model"),
 }
+TEST_ONLY_MODULES = ("voicetest",)
 
 
 def tracked_files():
@@ -259,7 +261,7 @@ def check_shared_imports(files, fail):
 		if not source:
 			continue
 		module, source_set = source.groups()
-		allowed = SHARED_MAY_IMPORT.get(module, (module, "model"))
+		allowed = SHARED_MAY_IMPORT.get(module, (module, "model")) + (TEST_ONLY_MODULES if source_set.endswith("Test") else ())
 		text = read(path)
 		if text is None:
 			continue

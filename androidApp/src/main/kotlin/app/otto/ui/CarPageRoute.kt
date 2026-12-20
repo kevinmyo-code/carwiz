@@ -1,0 +1,77 @@
+package app.otto.ui
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.Modifier
+import app.otto.garage.LogbookFormRead
+import app.otto.garage.SavedCar
+import app.otto.model.ServiceInterval
+import app.otto.model.Miles
+import app.otto.model.ServiceEntry
+import app.otto.model.ServiceItem
+import app.otto.model.Units
+
+class LogbookActions(
+    val onLog: (LogbookFormRead.Ready) -> Unit,
+    val onEdit: (Int, ServiceEntry) -> Unit,
+    val onDelete: (Int) -> Unit,
+    val onIntervals: (Map<ServiceItem, ServiceInterval>) -> Unit,
+    val onOdometer: (Miles) -> Unit,
+)
+
+@Composable
+fun CarPageRoute(page: Route.CarPage, car: SavedCar, units: Units, actions: LogbookActions, onGo: (Route) -> Unit, modifier: Modifier = Modifier) {
+    val back = { onGo(page.back) }
+    when (page) {
+        is Route.Maintenance -> MaintenanceScreen(
+            car,
+            units,
+            actions.onLog,
+            actions.onOdometer,
+            onOpenLogbook = { onGo(Route.Logbook(car.id)) },
+            onOpenIntervals = { onGo(Route.ServiceIntervals(car.id)) },
+            onOpenShare = { onGo(Route.ShareLogbook(page)) },
+            onBack = back,
+            modifier = modifier,
+        )
+        is Route.ServiceIntervals -> ServiceIntervalsScreen(
+            car,
+            units,
+            onSave = {
+                back()
+                actions.onIntervals(it)
+            },
+            onBack = back,
+            modifier = modifier,
+        )
+        is Route.Logbook -> LogbookScreen(
+            car,
+            units,
+            actions.onLog,
+            onOpen = { onGo(Route.LogbookEntry(car.id, it)) },
+            onShare = { onGo(Route.ShareLogbook(page)) },
+            onBack = back,
+            modifier = modifier,
+        )
+        is Route.ShareLogbook -> ShareLogbookScreen(car, units, rememberLogbookPdfSharer(car.name), onBack = back, modifier = modifier)
+        is Route.LogbookEntry -> {
+            val entry = car.maintenance.entries.getOrNull(page.at)
+            if (entry == null) {
+                LaunchedEffect(page) { back() }
+            } else {
+                LogbookEntryScreen(
+                    car.name,
+                    entry,
+                    units,
+                    onEdit = { actions.onEdit(page.at, it) },
+                    onDelete = {
+                        back()
+                        actions.onDelete(page.at)
+                    },
+                    onBack = back,
+                    modifier = modifier,
+                )
+            }
+        }
+    }
+}

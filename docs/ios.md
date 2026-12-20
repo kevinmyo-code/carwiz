@@ -14,7 +14,7 @@ Home and the call screen use the Operator brand, as Android does: the dial on th
 | The XcodeGen spec that makes the Xcode project | `iosApp/project.yml` |
 | The `OttoShared` framework that Swift imports | `shared/ios` |
 | The mic, the speaker, and audio routing on one `AVAudioEngine` | `shared/ios`, `AvAudio*.kt` and `CallAudioGraph.kt` |
-| Direct voice over Foundation URL loading: Cartesia over WebSockets, Claude Haiku on Bedrock over the AWS event stream, the backend relay for the memory distil, and the `shared/backend` clients for install registration and recalls | `shared/ios`, `Foundation*.kt` and `PhoneDirectVoice.kt` |
+| Direct voice over Foundation URL loading: Cartesia over WebSockets, Claude Haiku on Bedrock over the AWS event stream and, for the memory distil, over Bedrock's Converse API, and the `shared/backend` clients for install registration and recalls | `shared/ios`, `Foundation*.kt` and `PhoneDirectVoice.kt` |
 | The Gemini adapters, shared with Android | `shared/gemini` |
 
 An iPhone call looks up the car's NHTSA recalls through the backend, as an Android call does.
@@ -28,6 +28,8 @@ Swift sees each Kotlin enum entry in lower case, split into words only at unders
 The call screen uses the Focus layout from #318, as Android does. In a voice call with the chat closed, no words from the call show, and the card stage shows the code and live gauge cards with their row of squares. Chat only shows the transcript. During a voice call, the Chat key opens the transcript and the message field, and the call goes on with the same audio route. `RootView` holds whether the chat is open and closes it when the call screen goes away. The cards come from `OttoCall.deck` in `shared/voice`, through `DeckView` in `shared/ios`.
 
 The iPhone has a garage and reaches the adapter over Bluetooth LE (#335). Home has the same layout as Android: the car dropdown, the light and dark toggle, the Settings gear, the Call Otto key, and the selected car's card. The dropdown picks a car or Another car, and its My garage row opens Garage. Garage shows the adapter link. Garage lists the cars, adds one by name and VIN, picks Another car, deletes a car, and scans. A car row, and the Home car card, open the Car screen (#336). It shows the car's name, VIN, and health word, the Codes, Monitors, and Last scan gauges, the Codes, History, and Maintenance sections, the Last scan readings, About this car with the VIN lookup and odometer, the Scan section, and the wide call button, with Android's words. Its Rename opens the same rename sheet. A scan finds BLE adapters, connects to the one picked, and reads the car. The new car sheet offers to add a car that the scan found. `PhoneGarage` in `shared/ios` holds the garage, the link, and the car tools, which come from `shared/cartools` as on Android, so a call reads the car's codes and live data. See [Bluetooth LE on the iPhone](architecture.md#bluetooth-le-on-the-iphone). iOS asks for Bluetooth at the first scan, with the usage string in `iosApp/project.yml`. The link runs only while the app is on screen or a call is live.
+
+The Car screen's Maintenance block lists up to three due rows, most urgent first, and opens Maintenance (#486), as on Android. Maintenance shows the summary, the odometer, every service item's due row, and the Logbook row. Logbook is a table of the entries, the codes each scan found, and the code clears, newest first, with the All, Service, and Codes filters, and an entry opens Logbook entry, which edits or deletes it. An entry can hold a cost, who did the work, and a note. The ranking and the summary come from `shared/garage` through `MaintenanceView` in `shared/ios`, and an edit or delete names the entry by its place in the saved log, through `StoredEntryView`. Share logbook makes a PDF of the logbook for a buyer and opens the share sheet, as on Android. `PhoneGarage.sharedLogbook` gives Swift what `SharedLogbook` in `shared/garage` lets the buyer see.
 
 Otto remembers between calls on the iPhone, as on Android (#327). Home has the Settings gear. Settings has the Past calls row, the Appearance section with Android's three choices, and the "Your data" section with the "Remember between calls" switch, on for a new install, and the "What Otto remembers" row. The memory screen lists what Otto keeps, forgets one item with a single tap and a 6 s "Note forgotten" toast with Undo, and has Forget everything. Each call is kept on the phone after it ends, so that the distil can read it, and the distil goes through the backend as a `distil` turn. The memory and past-call folders are marked to be left out of iCloud and computer backups, which Apple calls guidance, not a guarantee. The garage folder is backed up, as Android backs up the garage. Car memories work too, because memory knows the garage's cars. Settings has no Help improve Otto, Delete my data, or Delete my uploaded transcripts yet. See Not built yet.
 
@@ -45,7 +47,7 @@ Both run `iosApp/scripts/build_simulator.sh`, which does these steps.
 2. Builds the app for the simulator, unsigned. A build phase in the project runs `./gradlew :shared:ios:embedAndSignAppleFrameworkForXcode`, which builds `OttoShared` for the simulator. The script saves the whole `xcodebuild` output as `xcodebuild.log`. When the build fails, it prints each error and deprecation warning from that log, with the three lines after it.
 3. Checks that every recorded clip is in the app bundle.
 
-Then `iosApp/scripts/screenshots.sh` starts a simulator and saves screenshots of Home, the garage and pairing states, four call screens, Settings, two memory screens, Past calls, Transcript, and the delete sheet, in dark and light. The simulator has no Bluetooth, so the garage screens are fixed states: `-OttoScreen homecar`, `garage`, `pick`, `reading`, `bluetoothoff`, `notallowed`, `newcar`, and `addcar`. `-OttoScreen firstrun` shows First run. The app shows a fixed call screen with a code card when it is launched with `-OttoScreen call`, and with a live gauge card when it is launched with `-OttoScreen gauge`, and in Chat only with a few lines when it is launched with `-OttoScreen chat`, and as a speaker call with the chat open when it is launched with `-OttoScreen voice-chat`. `-OttoScreen settings` shows Settings with the switch on, `-OttoScreen memory` shows a fixed memory screen, and `-OttoScreen forgotten` shows it with the undo toast. `-OttoScreen past-calls` shows three fixed calls, `-OttoScreen transcript` shows a fixed Transcript, and `-OttoScreen delete-call` shows that Transcript with the "Delete this call?" sheet open. A failed screenshot step does not fail the build.
+Then `iosApp/scripts/screenshots.sh` starts a simulator and saves screenshots of Home, the garage and pairing states, four call screens, Settings, two memory screens, Past calls, Transcript, and the delete sheet, in dark and light. The simulator has no Bluetooth, so the garage screens are fixed states: `-OttoScreen homecar`, `garage`, `pick`, `reading`, `bluetoothoff`, `notallowed`, `newcar`, and `addcar`. `-OttoScreen adapter`, `adapternone`, and `adapterlost` show the OBD adapter screen, and `homewaiting` shows Home while the adapter link waits. `-OttoScreen firstrun` shows First run. `-OttoScreen maintenance` and `maintenancenone` show Maintenance with and without records, `service-intervals` shows Service intervals, `logbook` and `logbooknone` show Logbook with and without entries, `logbook-add` shows it with the new entry sheet open, `logbook-entry` shows Logbook entry, and `edit-entry` and `delete-entry` show it with the edit sheet or the delete sheet open. `share-logbook`, `share-logbook-all`, and `share-logbook-none` show Share logbook with every switch off, every switch on, and no entries. The app shows a fixed call screen with a code card when it is launched with `-OttoScreen call`, and with a live gauge card when it is launched with `-OttoScreen gauge`, and in Chat only with a few lines when it is launched with `-OttoScreen chat`, and as a speaker call with the chat open when it is launched with `-OttoScreen voice-chat`. `-OttoScreen settings` shows Settings with the switch on, `-OttoScreen memory` shows a fixed memory screen, and `-OttoScreen forgotten` shows it with the undo toast. `-OttoScreen past-calls` shows three fixed calls, `-OttoScreen transcript` shows a fixed Transcript, and `-OttoScreen delete-call` shows that Transcript with the "Delete this call?" sheet open. A failed screenshot step does not fail the build.
 
 The `ios` workflow runs on every pull request and every push to `dev` that changes `iosApp/`, `shared/`, the Gradle build, or the workflow. The log and the screenshots are the `ios-simulator` artifact of the run. To build any branch by hand, run the workflow from the Actions tab, or with `gh api -X POST repos/kevinmyo-code/carwiz/actions/workflows/ios.yml/dispatches -f ref=dev -f inputs[ref]=<branch>`. The Linux `checks` workflow still compiles the iOS side of every shared module, so most Kotlin mistakes fail there first.
 
@@ -71,17 +73,37 @@ Kevin does this once, in the Codemagic web app.
 
 To point a build at the backend, add an environment variable group named `otto_backend` with `OTTO_BACKEND_URL` set to the backend's https origin, and add `groups: [otto_backend]` under `environment` in the `ios-simulator` workflow. Without it, the app uses the demo voice.
 
-## TestFlight
+## TestFlight and the App Store
 
-The `ios-testflight` workflow in `codemagic.yaml` is written but commented out. It needs these first. Kevin has none of them yet.
+The `ios-release` workflow in `.github/workflows/ios-release.yml` runs `iosApp/scripts/archive_release.sh`. It archives the Release build for a real iPhone. The build number is the workflow's run number.
 
-1. An Apple Developer Program membership, the individual kind, at $99 a year.
-2. A bundle id registered in the developer account. The app uses `com.kevinmyo.otto`. A bundle id cannot change after the first store release.
-3. An app record in App Store Connect for that bundle id.
-4. An App Store Connect API key with the App Manager role. Add it in Codemagic under **Teams > Integrations > Developer Portal**, named `Otto App Store Connect`. The key stays in Codemagic and is never committed.
-5. An `otto_backend` environment variable group, as above, because a TestFlight build must reach the backend.
+- On a pull request that changes the workflow, the script, `iosApp/project.yml`, or the privacy manifest, and on a manual run with `upload` off, it archives unsigned. That proves the Release build, the privacy manifest, and the bundled clips without an Apple account.
+- On a manual run with `upload` on, it signs the archive with automatic signing through an App Store Connect API key and uploads it to App Store Connect. TestFlight shows the build once Apple has processed it, usually within 30 minutes. Upload mode fails early and names each missing secret.
 
-Then uncomment the `ios-testflight` workflow and start it by hand. Codemagic signs the app with automatic signing through the integration, uploads it, and submits it to TestFlight. The app icon in `iosApp/Otto/Assets.xcassets` is Otto's Ring O mark, `docs/design/brand/mark/ios-1024.svg` rendered at 1024 by 1024 with no alpha.
+The store listing, the screenshots, the App Privacy answers, the review notes, export compliance, and the age rating are in [docs/app-store](app-store/store-listing.md). The app icon in `iosApp/Otto/Assets.xcassets` is Otto's Ring O mark, `docs/design/brand/mark/ios-1024.svg` rendered at 1024 by 1024 with no alpha.
+
+### What Kevin does once
+
+1. Join the Apple Developer Program at <https://developer.apple.com/programs/enroll/>, as an individual, for $99 a year. The App Store shows Kevin's legal name as the seller. Apple can take up to 2 days to approve.
+2. In [Certificates, Identifiers & Profiles](https://developer.apple.com/account/resources/identifiers/list), register the explicit App ID `com.kevinmyo.otto`, named Otto. A bundle id cannot change after the first upload.
+3. In the same place, under Devices, register Kevin's iPhone by its UDID. Automatic signing on a fresh runner can refuse to sign when the team has no device.
+4. In [App Store Connect](https://appstoreconnect.apple.com/apps), add a new iOS app: name Otto, primary language English (U.S.), bundle id `com.kevinmyo.otto`, SKU `otto-ios`, full access.
+5. In App Store Connect, under **Users and Access > Integrations > App Store Connect API**, make a **Team key** with the **Admin** role. Download the `.p8` file. Apple lets you download it once. Only an Admin key can use the cloud-managed distribution certificate that signs the upload.
+6. Add four repository secrets in GitHub under **Settings > Secrets and variables > Actions**. `OTTO_BACKEND_URL` is already a repository variable.
+
+   | Secret | Value |
+   | --- | --- |
+   | `APPLE_TEAM_ID` | The 10-character Team ID from the Membership page of the developer account |
+   | `ASC_KEY_ID` | The key's Key ID |
+   | `ASC_ISSUER_ID` | The Issuer ID above the keys list |
+   | `ASC_KEY_P8` | The whole text of the `.p8` file, with its BEGIN and END lines |
+
+7. Run the `ios-release` workflow on `dev` from the Actions tab with **upload** ticked.
+8. In App Store Connect, under TestFlight, add Kevin to an internal group to install the build in the TestFlight app. Internal testers need no review.
+9. For friends, make an external group, paste the "What to Test" text from the listing, and add the build. The first build goes through beta review, usually about a day. Then share the group's public link. Up to 10,000 testers, with no minimum.
+10. For the full App Store, fill in the listing, the screenshots, App Privacy, the age rating, and the review notes from [docs/app-store](app-store/store-listing.md), pick the build, and submit for review.
+
+[The review notes](app-store/review-notes.md#likely-review-issues) list what Apple's review is likely to ask about.
 
 ## Recorded clips and the introduction
 

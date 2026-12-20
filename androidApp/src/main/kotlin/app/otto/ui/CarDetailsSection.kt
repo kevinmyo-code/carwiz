@@ -18,8 +18,8 @@ import app.otto.model.CarDetails
 import app.otto.model.DecodeWarning
 import app.otto.model.Engine
 import app.otto.model.Fuel
-import app.otto.model.OdometerReading
 import app.otto.model.Units
+import app.otto.storage.CarPhoto
 import app.otto.theme.OttoSize
 import app.otto.theme.OttoSpace
 import app.otto.theme.OttoTheme
@@ -27,10 +27,19 @@ import kotlin.time.Clock
 import kotlin.time.Instant
 
 @Composable
-fun CarDetailsSection(car: SavedCar, units: Units, onRename: () -> Unit, modifier: Modifier = Modifier, now: Instant = Clock.System.now()) {
+fun CarDetailsSection(
+    car: SavedCar,
+    photo: CarPhoto?,
+    photoActions: CarPhotoActions,
+    units: Units,
+    onRename: () -> Unit,
+    modifier: Modifier = Modifier,
+    now: Instant = Clock.System.now(),
+) {
     val decode = car.decode
     val note = if (decode is VinDecode.Decoded) stringResource(R.string.not_asked) else null
     Block(modifier, head = stringResource(R.string.car_details), note = note) {
+        CarPhotoPart(photo, photoActions)
         when (decode) {
             null -> Muted(stringResource(if (car.vin == null) R.string.details_need_vin else R.string.details_looking_up))
             is VinDecode.Failed -> Note(stringResource(lookupFailure(decode.problem)))
@@ -41,7 +50,7 @@ fun CarDetailsSection(car: SavedCar, units: Units, onRename: () -> Unit, modifie
                 foundDetails(decode.details).forEach { (label, value) -> FoundRow(label, value, fromVin) }
             }
         }
-        car.odometers.current?.let { FoundRow(R.string.detail_odometer, odometerText(it, units), whenText(it.at, now)) }
+        car.odometers.current?.let { FoundRow(R.string.detail_odometer, distanceText(it.miles, units), whenText(it.at, now)) }
         QuietButton(stringResource(R.string.rename), onRename)
     }
 }
@@ -69,10 +78,6 @@ private fun FoundRow(@StringRes label: Int, value: String, source: String) {
         }
     }
 }
-
-@Composable
-private fun odometerText(reading: OdometerReading, units: Units): String =
-    stringResource(R.string.odometer_reading, units.distance.fromMiles(reading.miles), units.distance.symbol)
 
 @Composable
 private fun Note(text: String) {

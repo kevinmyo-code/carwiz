@@ -25,10 +25,10 @@ class LiveRecorder(private val time: TimeSource.WithComparableMarks, private val
 
     val state: StateFlow<CallLive> = current.asStateFlow()
 
-    suspend fun run(callUp: Flow<Boolean>, adapter: Flow<ReadyAdapter?>) {
-        callUp.distinctUntilChanged().collectLatest { up ->
-            current.value = if (up) CallLive(LiveStatus.NoAdapter, emptyMap()) else CallLive.Off
-            if (up) adapter.collectLatest { ready -> if (ready == null) status(LiveStatus.NoAdapter) else record(ready) }
+    suspend fun run(wanted: Flow<Boolean>, adapter: Flow<ReadyAdapter?>) {
+        wanted.distinctUntilChanged().collectLatest { on ->
+            current.value = if (on) CallLive(LiveStatus.NoAdapter, emptyMap()) else CallLive.Off
+            if (on) adapter.collectLatest { ready -> if (ready == null) status(LiveStatus.NoAdapter) else record(ready) }
         }
     }
 
