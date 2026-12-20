@@ -11,7 +11,7 @@ class OtherVehicleWordingTest {
     fun theRecordsDisclaimerIsForTheUsersOwnCarOnly() {
         listOf(
             "When the records do not cover a question about the user's own car, you may answer from it, but say so first, " +
-                "in words like \"I don't have a record on this for your car, but in general\".",
+                "in words like \"I can't say for your car in particular, but in general\".",
             "If recalls or complaints are not here yet or not available when the user asks about their own car, follow what " +
                 "the lookup result says, and never say the car has no recalls.",
         ).forEach { assertTrue(it in instructions, it) }
@@ -21,9 +21,10 @@ class OtherVehicleWordingTest {
     @Test
     fun anotherVehicleGetsAPlainAnswerWithNoWordAboutTheUsersCar() {
         listOf(
-            "When the user asks about any other vehicle, answer from general knowledge as you would any car question: cite no " +
-                "records or agency data, add no disclaimer about records or recalls, and never preface the answer with the car " +
-                "the user drives.",
+            "When the user asks about any other vehicle, even in a buying question that names none, open with the answer from " +
+                "general knowledge, as you would any car question, with a hedge such as \"from what I know\" or \"generally\", " +
+                "and name the vehicles you mean. Never name the US safety agency or its data for it, never say what you can't " +
+                "see, and never bring up the car the user drives.",
             "About another vehicle, answer from it with no such preface.",
         ).forEach { assertTrue(it in instructions, it) }
     }

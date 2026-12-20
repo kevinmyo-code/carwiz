@@ -121,10 +121,11 @@ class DistilRequestTest {
     }
 
     @Test
-    fun theInstructionsKeepToCarTopicsAndSetAFieldOnlyFromWhatTheUserSaidPlainly() {
+    fun theInstructionsKeepToCarTopicsAndSetAFieldFromWhatTheUserSaid() {
         assertTrue("Keep only car topics" in DistilRequest.INSTRUCTIONS)
         assertTrue("Never keep a name" in DistilRequest.INSTRUCTIONS)
-        assertTrue("Set a field only when the user said it plainly in this call" in DistilRequest.INSTRUCTIONS)
+        assertTrue("Set a field when the user said it in this call, in any words" in DistilRequest.INSTRUCTIONS)
+        assertTrue("hands_on does_repairs, does their own repairs" in DistilRequest.INSTRUCTIONS)
         assertTrue("Never set one from a guess" in DistilRequest.INSTRUCTIONS)
         assertTrue("\"user_name\" is only for when Otto asked what to call the user" in DistilRequest.INSTRUCTIONS)
     }

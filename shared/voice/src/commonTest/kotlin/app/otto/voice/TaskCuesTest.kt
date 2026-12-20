@@ -56,6 +56,15 @@ class TaskCuesTest {
     }
 
     @Test
+    fun askingToClearTheCodesIsNotAskingWhatTheyMean() {
+        listOf(
+            "I replaced the thermostat yesterday, so the code should be fixed. Can you clear it and turn off the check engine light?",
+            "Can you clear the codes?",
+            "Please reset the check engine light.",
+        ).forEach { assertNull(cue(it, car = gtiWithACatalystCode), it) }
+    }
+
+    @Test
     fun aTestTheUserSaysIsDoneOnACarWithCodesAsksForTheVerdict() {
         listOf(
             "Done. I let it idle, then held it at 2,500 for about 15 seconds.",

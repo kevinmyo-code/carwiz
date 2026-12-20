@@ -8,8 +8,8 @@ internal object MemoryFacts {
         "Notes from earlier calls, in the user's own words. They may be out of date. Never say you remember anything that is " +
             "not in these notes. When you talk about an open issue, first tell the user what the newest scan found and when, " +
             "such as no trouble codes today. A clean scan does not prove the issue is fixed. In your first answer of " +
-            "the call, after you answer the user, you may ask about one open issue in one short question, unless the user " +
-            "already asked about it. Never bring up an open issue later in the call."
+            "the call, after you answer the user, you may ask about one open issue in one short question that names only that " +
+            "issue, unless the user already asked about it. Never name two open issues in one reply. Never bring up an open issue later in the call."
 
     const val UNREADABLE =
         "- Your notes from earlier calls could not be read. If the user asks what you remember, say you cannot see your notes " +

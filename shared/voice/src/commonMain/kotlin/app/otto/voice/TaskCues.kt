@@ -6,7 +6,7 @@ internal object TaskCues {
         car !is CarSnapshot.Guest && ANOTHER_CAR.containsMatchIn(words) -> CueRead(UserCue.AnotherCarNamed, CueSource.Words)
         lastExchange != null && skipsTheService(words, lastExchange) -> CueRead(UserCue.ServiceSkipped, CueSource.History)
         hasCodes(car) && saysTestDone(words) -> CueRead(UserCue.TestDone, CueSource.Words)
-        hasCodes(car) && CODES_ASKED.containsMatchIn(words) -> CueRead(UserCue.CodesAsked, CueSource.Words)
+        hasCodes(car) && CODES_ASKED.containsMatchIn(words) && !CLEAR_ASKED.containsMatchIn(words) -> CueRead(UserCue.CodesAsked, CueSource.Words)
         lastExchange == null && car is CarSnapshot.Guest && car.guest.spoken == null && !NAMES_A_YEAR.containsMatchIn(words) -> CueRead(UserCue.GuestUnnamed, CueSource.Words)
         else -> null
     }
@@ -31,6 +31,7 @@ internal object TaskCues {
         SERVICES.count { it.containsMatchIn(lastExchange) } == 1 && NOT_KNOWN.containsMatchIn(words) && !SAYS_WHEN.containsMatchIn(words)
 
     private val CODES_ASKED = Regex("\\b(check engine|engine light|warning light|codes?|what's wrong|whats wrong|what is wrong|wrong with)\\b")
+    private val CLEAR_ASKED = Regex("\\b(clear|erase|reset|turn off)\\b")
 
     private val DONE = Regex("\\b(done|finished|did (it|that|the test)|i let it idle|held it|i held|i drove)\\b")
     private val TEST_STEP = Regex("\\b(idle|idled|held|rpm|2 500|2500|steady|test)\\b")
