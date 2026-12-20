@@ -33,11 +33,28 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ inputs.ref || '' }}
-      - name: Use this workflow's build script on a branch made before it
+      - name: Use this workflow's build scripts on a branch made before it
         if: inputs.ref != ''
         run: |
           git fetch --depth=1 origin "$GITHUB_SHA"
-          git checkout FETCH_HEAD -- iosApp/scripts/build_simulator.sh
+          git checkout FETCH_HEAD -- iosApp/scripts/build_simulator.sh iosApp/scripts/boot_simulator.sh iosApp/scripts/screenshots.sh
+      - name: Decide whether to take screenshots
+        id: shots
+        env:
+          EVENT: ${{ github.event_name }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          take=true
+          if [ "$EVENT" = pull_request ]; then
+            git fetch --depth=1 origin "$PR_BASE"
+            git diff --name-only "$PR_BASE" HEAD | grep -qE '^(iosApp/|shared/ios/|\.github/workflows/ios\.yml)' || take=false
+          fi
+          echo "take=$take" >> "$GITHUB_OUTPUT"
+          echo "screenshots: $take"
+      - name: Boot the simulator while the app builds
+        if: steps.shots.outputs.take == 'true'
+        continue-on-error: true
+        run: bash iosApp/scripts/boot_simulator.sh "$RUNNER_TEMP/simulator"
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
@@ -50,8 +67,9 @@ jobs:
       - name: Build the app for the simulator, unsigned, and check its clips
         run: bash iosApp/scripts/build_simulator.sh "$RUNNER_TEMP/ios"
       - name: Take screenshots in dark and light
+        if: steps.shots.outputs.take == 'true'
         continue-on-error: true
-        run: bash iosApp/scripts/screenshots.sh "$RUNNER_TEMP/ios/screenshots"
+        run: bash iosApp/scripts/screenshots.sh "$RUNNER_TEMP/ios/screenshots" "$RUNNER_TEMP/simulator"
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         if: always()
         with:
