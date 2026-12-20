@@ -224,6 +224,11 @@
    "why": "Both apps share one bridge from the call to the garage, so `shared/voice` never imports the garage.",
    "talks": "Imports garage, obd, voice and model. Each app builds it in its wiring."
   },
+  "graph": {
+   "what": "`OttoGraph`, the object graph both apps share: the garage, the adapter link, the car tools, past calls, memory, the uploaders and the current call.",
+   "why": "Each feature used to be wired twice, once per app. Each app now builds this graph with its own files, radio, scopes and call audio.",
+   "talks": "Imports cartools, garage, obd, voice and model. androidApp and shared/ios import it."
+  },
   "gemini": {
    "what": "The Gemini adapters: speech-to-text, the model and text-to-speech.",
    "why": "A debug build with no backend runs the whole call on it. Change the vendor, touch one module.",
