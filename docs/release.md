@@ -185,13 +185,17 @@ A build on a laptop uses `otto.versionCode=1` from `gradle.properties`, unless y
 
 ## How the release notes are made
 
-Each release carries "What's new" text in `en-US`, which testers see on Otto's page in the Play Store app. The workflow asks the GitHub API for the commit of the newest successful `release-aab` run on `dev`. Then `tools/release/play_release_notes.py` lists the commits on `dev` since that commit that change `androidApp/` or `shared/`. Each squash-merge subject becomes one line, newest first, without its pull request number.
+Each release carries "What's new" text in `en-US`, which testers see on Otto's page in the Play Store app. `tools/release/play_release_notes.py` builds it from the commits on `dev` that change `androidApp/` or `shared/`. Each squash-merge subject becomes one line, newest first, without its pull request number. Google Play allows 500 characters for each language.
 
-Google Play allows 500 characters for each language. When the lines do not fit, the text keeps the newest whole lines and ends with a line such as `- and 4 more`. When no commit changed the app, the text is `No app changes in this build.` When no earlier run succeeded, or its commit is not in the history of `dev`, the text lists only the newest commit. The run log prints the text before the build.
+- An internal testing build from `release-aab` lists the newest app changes that fit, whether or not the build itself changed the app. Play shows only the newest build's notes, and testers often skip builds, so a build that lists only its own changes would hide what changed since a tester last updated.
+- A closed test release from `release.yml` lists the app changes since the last release. When the lines do not fit, the text keeps the newest whole lines and ends with a line such as `- and 4 more`. When no commit changed the app, the text is `No app changes in this build.`
 
-To see the text for a range on a laptop, run the script with the commit of the last release:
+The run log prints the text.
+
+To see the text on a laptop, run the script, with the commit of the last release for a closed test release:
 
 ```
+python tools/release/play_release_notes.py
 python tools/release/play_release_notes.py --since <commit>
 ```
 

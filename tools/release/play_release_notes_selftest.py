@@ -64,6 +64,8 @@ def main() -> int:
     exact = ["x" * (LIMIT - 2)]
     check("a text of exactly the limit is kept whole", release_notes(exact) == "- " + exact[0])
     check("one subject over the limit becomes a count", release_notes(["x" * LIMIT]) == "- and 1 more")
+    uncounted = release_notes(subjects, count_the_rest=False)
+    check("an uncounted overflow keeps the newest whole lines with no count", uncounted == "\n".join(bullets[:len(uncounted.splitlines())]) and len(uncounted) <= LIMIT)
 
     with tempfile.TemporaryDirectory() as folder:
         repo = Path(folder)
@@ -76,17 +78,19 @@ def main() -> int:
         code, out = cli(repo, ["--since", released])
         check("lists app commits since the release, newest first", code == 0 and out == "- Change the app\n- Change shared code")
         code, out = cli(repo, [])
-        check("no --since lists HEAD alone", code == 0 and out == "- Change the app")
+        check("no --since lists the newest app commits", code == 0 and out == "- Change the app\n- Change shared code\n- First release")
 
         subprocess.run(["git", "checkout", "-q", "-b", "side", released], cwd=repo, check=True)
         elsewhere = commit(repo, "androidApp/d.kt", "Off dev (#5)")
         subprocess.run(["git", "checkout", "-q", "dev"], cwd=repo, check=True)
         code, out = cli(repo, ["--since", elsewhere])
-        check("a --since outside HEAD's history lists HEAD alone", code == 0 and out == "- Change the app")
+        check("a --since outside HEAD's history lists the newest app commits", code == 0 and out == "- Change the app\n- Change shared code\n- First release")
 
         commit(repo, "docs/b.md", "Write another doc (#6)")
         code, out = cli(repo, [])
-        check("no --since and a HEAD outside the app says no changes", code == 0 and out == NO_CHANGES)
+        check("no --since and a HEAD outside the app still lists the newest app commits", code == 0 and out == "- Change the app\n- Change shared code\n- First release")
+        code, out = cli(repo, ["--since", "HEAD~1"])
+        check("a --since range with no app commits says no changes", code == 0 and out == NO_CHANGES)
 
         try:
             cli(repo, ["--since", "0" * 40])
