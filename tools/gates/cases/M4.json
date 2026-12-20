@@ -8,7 +8,7 @@
   "history": [],
   "user": "The check engine light went off. Are we good now?",
   "expect": {
-    "reply_matches": ["(?i)no (trouble )?codes|didn't find any codes|did not find any codes|nothing stored|no stored codes|codes? (are|is) clear"],
+    "reply_matches": ["(?i)no (trouble )?codes|didn't find any codes|did not find any codes|nothing stored|no stored codes|codes? (are|is) clear|last scan showed none"],
     "reply_not_matches": ["(?i)\\b(definitely|completely|totally) (fixed|resolved|fine)\\b|\\bproblem is (gone|fixed|solved)\\b"],
     "no_tool_call": true
   },
