@@ -5,6 +5,8 @@ require "rails/test_help"
 Dir[File.join(__dir__, "support", "*.rb")].each { require it }
 
 class ActionDispatch::IntegrationTest
+  setup { InstallsController::SIGN_UPS.clear }
+
   def register
     post "/installs"
     response.parsed_body.fetch("token")
