@@ -1,26 +1,19 @@
-"""Render Otto's fixed clips in his own voices: the pickups, the fillers and the spoken failure lines.
+"""Render Otto's fixed clips in his own voice: the pickups, the fillers and the spoken failure lines.
 
-There are two clip sets with the same lines. The gemini set, in fixed_clips, is in the relay path's Gemini
-voice. The sonic set, in fixed_clips_sonic, is in the direct path's Cartesia Sonic voice, so a call does not
-change voice between a clip and a reply.
-
-The words come from androidApp/src/main/assets/fixed_clips/lines.json, the one list of them, and so does
-the tone of each kind. For the gemini set, the request comes from shared/gemini/speech-request.json and the
-style of each tone from shared/gemini/tone-styles.json, which FixedLinesTest pins to the phone's
-GeminiSpeechWire and GeminiToneStyle. For the sonic set, the voice, the model and each tone's emotion and
-speed come from shared/cartesia, as sonic_speech.py reads them. A clip is stale when its model, voice or
-style changes, and a run renders it again (#197).
+The clips are in the direct path's Cartesia Sonic voice, so a call does not change voice between a clip and
+a reply. The words come from androidApp/src/main/assets/fixed_clips/lines.json, the one list of them, and so
+does the tone of each kind. The voice, the model and each tone's emotion and speed come from
+shared/cartesia, as sonic_speech.py reads them. A clip is stale when its model, voice or style changes, and a
+run renders it again (#197).
 
     python tools/fixed_clips/render_fixed_clips.py --dry-run     # plan and estimate; no network, no files
     python tools/fixed_clips/render_fixed_clips.py --confirm-spend           # render missing or stale clips
     python tools/fixed_clips/render_fixed_clips.py --confirm-spend --force   # render every clip again
     python tools/fixed_clips/render_fixed_clips.py --manifest-only
-    python tools/fixed_clips/render_fixed_clips.py --voice sonic --cap-usd 0.40
 
-The gemini key is the GEMINI_API_KEY line of local.properties. The sonic key is CARTESIA_API_KEY in the
-environment, or its line in local.properties. local.properties is OTTO_LOCAL_PROPERTIES or --properties,
-default ./local.properties. No key is ever printed. The spend estimate prints before any request, and a
-worst case over --cap-usd stops the run before it starts.
+The key is CARTESIA_API_KEY in the environment, or its line in local.properties. local.properties is
+OTTO_LOCAL_PROPERTIES or --properties, default ./local.properties. No key is ever printed. The spend estimate
+prints before any request, and a worst case over --cap-usd stops the run before it starts.
 """
 
 from __future__ import annotations
@@ -38,7 +31,6 @@ from pathlib import Path
 from typing import Callable
 
 import clip_audio
-import gemini_speech
 import sonic_speech
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -47,9 +39,6 @@ import spend_approval
 REPO = Path(__file__).resolve().parents[2]
 ASSETS = REPO / "androidApp" / "src" / "main" / "assets"
 CLIPS = ASSETS / "fixed_clips"
-SONIC_CLIPS = ASSETS / "fixed_clips_sonic"
-REQUEST = REPO / "shared" / "gemini" / "speech-request.json"
-STYLES = REPO / "shared" / "gemini" / "tone-styles.json"
 REPLY_AUDIO = REPO / "shared" / "voice" / "src" / "commonMain" / "kotlin" / "app" / "otto" / "voice" / "ReplyAudio.kt"
 PROPERTIES_ENV = "OTTO_LOCAL_PROPERTIES"
 MAX_TRIES = 4
@@ -61,21 +50,11 @@ class Refused(Exception):
     """A refusal that a retry cannot fix, such as a bad key, a bad request or no credit left."""
 
 
-REFUSALS = (Refused, gemini_speech.SpeechRefused, sonic_speech.SpeechRefused)
-
-# docs/recommendations/running-costs.md: gemini-3.8-flash-tts at the 2027 price, the higher one, is
-# $0.043 for 1.6 minutes of audio, 25 audio tokens a second. Input is a few tokens a line. The clips use
-# gemini-3.8-flash-lite-tts, whose price was not found on 2026-12-17, so the flash-tts price is the cap.
-USD_PER_MTOK_AUDIO_OUT = 18.0
-USD_PER_MTOK_IN = 1.0
-AUDIO_TOKENS_PER_S = 25
-SECONDS_PER_CHAR = 60 / 750
-SILENCE_S = 0.4
-
+REFUSALS = (Refused, sonic_speech.SpeechRefused)
 
 @dataclass(frozen=True)
 class ClipVoice:
-    """One clip set: the folder it renders into, the voice it is in, and how it speaks one line in a style."""
+    """The clip set: the folder it renders into, the voice it is in, and how it speaks one line in a style."""
     folder: Path
     lines: Path
     model: str
@@ -87,17 +66,7 @@ class ClipVoice:
     expected_usd: Callable[[str], float]
 
 
-def gemini_voice(folder: Path = CLIPS, request_file: Path = REQUEST, styles_file: Path = STYLES, speak=gemini_speech.speak) -> ClipVoice:
-    request = gemini_speech.load_request(request_file)
-
-    def say(key: str, words: str, style: str) -> tuple[bytes, float]:
-        pcm, usage = speak(key, request, words, style)
-        return pcm, cost(usage)
-    return ClipVoice(folder, folder / "lines.json", request["model"], gemini_speech.voice(request), request["rate"],
-                     json.loads(styles_file.read_text(encoding="utf-8")), gemini_speech.read_key, say, expected_usd)
-
-
-def sonic_voice(folder: Path = SONIC_CLIPS, lines: Path = CLIPS / "lines.json", speak=sonic_speech.speak, environ=os.environ) -> ClipVoice:
+def sonic_voice(folder: Path = CLIPS, lines: Path = CLIPS / "lines.json", speak=sonic_speech.speak, environ=os.environ) -> ClipVoice:
     model = sonic_speech.constant(sonic_speech.CARTESIA / "SonicWire.kt", "MODEL")
     voice = sonic_speech.constant(sonic_speech.CARTESIA / "SonicVoice.kt", "VOICE")
     version = sonic_speech.constant(sonic_speech.CARTESIA / "CartesiaWire.kt", "VERSION")
@@ -108,8 +77,6 @@ def sonic_voice(folder: Path = SONIC_CLIPS, lines: Path = CLIPS / "lines.json", 
         return speak(key, version, sonic_speech.body(model, voice, rate, words, style)), sonic_speech.usd(words)
     return ClipVoice(folder, lines, model, voice, rate, styles, lambda properties: sonic_speech.read_key(properties, environ), say, sonic_speech.usd)
 
-
-VOICES = {"gemini": gemini_voice, "sonic": sonic_voice}
 
 
 def kind_name(kind: str) -> str:
@@ -131,15 +98,6 @@ def plan(lines: dict, styles: dict) -> list[dict]:
     if len(ids) != len(set(ids)):
         raise ValueError(f"two clips share an id: {sorted({i for i in ids if ids.count(i) > 1})}")
     return clips
-
-
-def expected_usd(words: str) -> float:
-    seconds = SILENCE_S + len(words) * SECONDS_PER_CHAR
-    return (seconds * AUDIO_TOKENS_PER_S * USD_PER_MTOK_AUDIO_OUT + (len(words) / 4 + 10) * USD_PER_MTOK_IN) / 1e6
-
-
-def cost(usage: dict) -> float:
-    return (usage.get("candidatesTokenCount", 0) * USD_PER_MTOK_AUDIO_OUT + usage.get("promptTokenCount", 0) * USD_PER_MTOK_IN) / 1e6
 
 
 def to_render(clips: list[dict], voice: ClipVoice, force: bool) -> tuple[list[dict], str]:
@@ -211,12 +169,11 @@ def write_manifest(voice: ClipVoice, clips: list[dict], fresh: set[str] = frozen
     return len(entries)
 
 
-def arguments(argv: list[str], voices: dict) -> argparse.Namespace:
+def arguments(argv: list[str]) -> argparse.Namespace:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    ap.add_argument("--voice", choices=sorted(voices), default="gemini", help="the clip set to render (default gemini)")
     ap.add_argument("--dry-run", action="store_true", help="plan, estimate and read the key; no request, no file written")
     ap.add_argument("--force", action="store_true", help="render every clip again, not only missing or stale ones")
-    ap.add_argument("--cap-usd", type=float, default=0.25, help="stop before the worst case can spend more than this")
+    ap.add_argument("--cap-usd", type=float, default=0.40, help="stop before the worst case can spend more than this")
     ap.add_argument("--manifest-only", action="store_true", help="rewrite manifest.json from the WAVs on disk; no key, no request")
     ap.add_argument("--properties", type=Path, default=Path(os.environ.get(PROPERTIES_ENV, "local.properties")),
                     help=f"the local.properties that holds the key (default ${PROPERTIES_ENV} or ./local.properties)")
@@ -227,9 +184,9 @@ def arguments(argv: list[str], voices: dict) -> argparse.Namespace:
     return args
 
 
-def main(argv: list[str], voices: dict = VOICES) -> int:
-    args = arguments(argv, voices)
-    voice = voices[args.voice]()
+def main(argv: list[str], clip_voice: Callable[[], ClipVoice] = sonic_voice) -> int:
+    args = arguments(argv)
+    voice = clip_voice()
     lines = json.loads(voice.lines.read_text(encoding="utf-8"))
     clips = plan(lines, voice.styles)
     if args.manifest_only:

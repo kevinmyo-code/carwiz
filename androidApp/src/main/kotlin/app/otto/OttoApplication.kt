@@ -14,7 +14,6 @@ import app.otto.ble.BleRadio
 import app.otto.car.VpicVinDecoder
 import app.otto.cartools.toCarAlert
 import app.otto.garage.DriveAlert
-import app.otto.gemini.GeminiRoute
 import app.otto.graph.BackendPorts
 import app.otto.graph.GraphScopes
 import app.otto.graph.MemoryFiles
@@ -42,7 +41,7 @@ import app.otto.storage.PastCallsFolder
 import app.otto.storage.SetAsideFolder
 import app.otto.voice.AlertInCall
 import app.otto.voice.AlertUnsaid
-import app.otto.voice.ClipSets
+import app.otto.voice.CallClips
 import app.otto.voice.DriveAlertNotice
 import app.otto.voice.HomeWarmUp
 import app.otto.voice.RaisedAlert
@@ -80,11 +79,11 @@ open class OttoApplication : Application(), BackgroundHost {
 
     val debugLog: AndroidDebugLog by lazy { AndroidDebugLog(RollingLogFile(File(filesDir, "logs"))) }
 
-    protected open val geminiRoute: GeminiRoute? get() = GeminiRoute.of(BuildConfig.OTTO_BACKEND_URL, BuildConfig.GEMINI_API_KEY)
+    protected open val backendUrl: String? get() = BuildConfig.OTTO_BACKEND_URL.ifBlank { null }
 
-    val vendorWiring: VendorWiring by lazy { VendorWiring(geminiRoute) }
+    val vendorWiring: VendorWiring by lazy { VendorWiring(backendUrl) }
 
-    private val clipSets: ClipSets by lazy { ClipSets({ vendorWiring.fixedClips(this, it, voiceLog(debugLog)) }, Random.Default) }
+    private val callClips: CallClips by lazy { CallClips.of(vendorWiring.fixedClips(this, voiceLog(debugLog)), Random.Default) }
 
     private val turnModels: TurnModels by lazy { TurnModels(OrtTurnModels(::turnModelBytes), scope) }
 
@@ -100,12 +99,12 @@ open class OttoApplication : Application(), BackgroundHost {
 
     protected open val memoryWork: CoroutineDispatcher get() = Dispatchers.IO
 
-    protected open val reachesGemini: Boolean get() = geminiRoute != null
+    protected open val reachesBackend: Boolean get() = backendUrl != null
 
     val graph: OttoGraph by lazy {
         val log = voiceLog(debugLog)
         val pastCalls = PastCallsFolder(filesDir, pastCallsWork)
-        val memory = if (reachesGemini) MemoryFolder(filesDir, memoryWork).let { MemoryFiles(it.memory, it.unreadable, vendorWiring.callDistiller(this, log)) } else null
+        val memory = if (reachesBackend) MemoryFolder(filesDir, memoryWork).let { MemoryFiles(it.memory, it.unreadable, vendorWiring.callDistiller(this, log)) } else null
         OttoGraph(
             GraphScopes(screen = scope, calls = scope, work = CoroutineScope(scope.coroutineContext + memoryWork)),
             PhoneFiles(FileText(File(filesDir, "garage.json")), garageCopies, FileText(File(filesDir, "held-adapter.json")), DriveFolder(filesDir), pastCalls.calls, pastCalls.unreadable, memory),
@@ -116,7 +115,7 @@ open class OttoApplication : Application(), BackgroundHost {
             linkGate.open,
             linkGate.appShown,
             units,
-            { mode, car, parts -> phoneCall(this, vendorWiring, parts, clipSets, turnModels, debugLog, mode, car) },
+            { mode, car, parts -> phoneCall(this, vendorWiring, parts, callClips, turnModels, debugLog, mode, car) },
             cameraShot(this)::delete,
             debugLog,
             log,
