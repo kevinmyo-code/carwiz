@@ -144,5 +144,6 @@ private suspend fun Car.scan(asks: ScanAsks): CarScan {
         readiness = readiness(),
         odometer = odometer(),
         sinceCleared = if (asks.sinceCleared == SinceClearedAsk.Read) sinceCodesCleared() else null,
+        bmwEngine = if (bmwDmeReadable(vin, protocol)) bmwEngineFaults() else null,
     )
 }
