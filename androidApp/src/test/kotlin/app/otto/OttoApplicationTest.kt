@@ -26,10 +26,10 @@ class OttoApplicationTest {
     }
 
     private fun pickupOfANewCall(): String {
-        app.currentCall.start(AudioMode.ChatOnly)
+        app.graph.currentCall.start(AudioMode.ChatOnly)
         shadowOf(Looper.getMainLooper()).idle()
-        val pickup = checkNotNull(app.currentCall.call.value).transcript.value.first().text
-        app.currentCall.close()
+        val pickup = checkNotNull(app.graph.currentCall.call.value).transcript.value.first().text
+        app.graph.currentCall.close()
         shadowOf(Looper.getMainLooper()).idle()
         return pickup
     }

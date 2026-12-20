@@ -20,14 +20,14 @@ abstract class MemorySwitchChecks {
     private fun idle() = shadowOf(Looper.getMainLooper()).idle()
 
     private fun aCallEnds() {
-        app.currentCall.start(AudioMode.ChatOnly)
+        app.graph.currentCall.start(AudioMode.ChatOnly)
         idle()
-        val call = checkNotNull(app.currentCall.call.value)
+        val call = checkNotNull(app.graph.currentCall.call.value)
         call.type("My car shakes above 60 on the highway")
         idle()
         call.type("It started last week")
         idle()
-        app.currentCall.close()
+        app.graph.currentCall.close()
         idle()
     }
 
@@ -38,14 +38,14 @@ abstract class MemorySwitchChecks {
 
     @Test
     fun withTheSwitchOnRecallReadsTheMemoryStore() = runBlocking {
-        assertIs<StoredCallMemory>(app.callMemory)
-        assertEquals(Recall.Known.Nothing, app.callMemory.recall.recall())
+        assertIs<StoredCallMemory>(app.graph.callMemory)
+        assertEquals(Recall.Known.Nothing, app.graph.callMemory.recall.recall())
     }
 
     @Test
     fun withTheSwitchOnACallThatEndsWaitsForItsDistil() = runBlocking {
         aCallEnds()
-        assertEquals(1, (app.callMemory.recall.recall() as Recall.Known).unread.size)
+        assertEquals(1, (app.graph.callMemory.recall.recall() as Recall.Known).unread.size)
     }
 
     @Test
@@ -53,7 +53,7 @@ abstract class MemorySwitchChecks {
         app.savedRemembers.choose(false)
         idle()
         aCallEnds()
-        assertEquals(Recall.Off, app.callMemory.recall.recall())
+        assertEquals(Recall.Off, app.graph.callMemory.recall.recall())
         assertFalse(File(app.filesDir, MemoryFolder.NAME).exists())
     }
 }
