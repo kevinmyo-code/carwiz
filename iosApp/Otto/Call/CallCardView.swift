@@ -22,6 +22,8 @@ struct CallCardView: View {
                     MaintenanceRows(log: log)
                 }
             case let .freezeFrame(code, meaning, values): FrameFace(code: code, meaning: meaning, values: values)
+            case let .guidedTest(code, name, steps, result): GuidedTestFace(code: code, name: name, steps: steps, result: result)
+            case let .leakHunt(engine, sketch, spots, sites): LeakHuntFace(engine: engine, sketch: sketch, spots: spots, sites: sites)
             }
         }
         .padding(.top, OttoSpace.gutter)
@@ -38,6 +40,8 @@ struct CallCardView: View {
         case .gauge: "Live"
         case .serviceHistory: "Service history"
         case .freezeFrame: "Freeze frame"
+        case .guidedTest: "Guided test"
+        case .leakHunt: "Where to look"
         }
     }
 
@@ -46,6 +50,8 @@ struct CallCardView: View {
         case .code, .freezeFrame, .gauge(_, .ended): "From the car"
         case .gauge: "From the car, each second"
         case .serviceHistory: "From your log"
+        case .guidedTest: "From the live data"
+        case .leakHunt: "From repair sites"
         }
     }
 }
