@@ -10,7 +10,7 @@ struct MemoryScreen: View {
 
     @State private var asking = false
 
-    private static let notChanged = "Otto could not change the notes. Try again."
+    private static let notChanged = Words.memoryNotChanged
 
     var body: some View {
         ZStack(alignment: .bottom) {
@@ -18,11 +18,11 @@ struct MemoryScreen: View {
                 TopBar(onBack: onBack) {
                     Spacer(minLength: 0)
                 }
-                ScreenTitle("What Otto remembers")
+                ScreenTitle(Words.memoryOpen)
                 ScrollView {
                     VStack(alignment: .leading, spacing: OttoSpace.apart) {
                         if !shown.remembers {
-                            Note(text: "Remember between calls is off.", line: "Otto learns nothing new from your calls and uses none of these notes. Turn it on in Settings.")
+                            Note(text: Words.memoryOff, line: Words.memoryOffLine)
                         }
                         if shown.failed {
                             OttoText(MemoryScreen.notChanged, .strong)
@@ -39,13 +39,13 @@ struct MemoryScreen: View {
                 }
             }
             if let undo = shown.undo {
-                UndoToast(text: "Note forgotten", action: "Undo", key: undo.id, shownFor: undo.shownFor, onUndo: { onUndo(undo) }, onGone: { onUndoGone(undo) })
+                UndoToast(text: Words.memoryForgotten, action: Words.undo, key: undo.id, shownFor: undo.shownFor, onUndo: { onUndo(undo) }, onGone: { onUndoGone(undo) })
             }
             if asking {
                 ConfirmSheet(
-                    title: "Forget everything?",
-                    message: "Otto forgets every note on this screen. Your past calls stay, and Otto does not take notes from them again.",
-                    action: "Forget",
+                    title: Words.forgetEverythingTitle,
+                    message: Words.forgetEverythingBody,
+                    action: Words.forget,
                     onConfirm: {
                         asking = false
                         onForgetEverything()
@@ -63,11 +63,11 @@ struct MemoryScreen: View {
         case .loading:
             EmptyView()
         case .unreadable:
-            Note(text: "Otto could not read the notes from your calls.", line: nil)
+            Note(text: Words.memoryUnreadable, line: nil)
             forgetEverythingButton
         case let .kept(kept):
             if kept.empty {
-                Note(text: "Nothing yet.", line: "After a call, Otto keeps short notes about you and your car here.")
+                Note(text: Words.memoryNone, line: Words.memoryNoneLine)
             } else {
                 keptList(kept)
                 forgetEverythingButton
@@ -78,19 +78,19 @@ struct MemoryScreen: View {
     @ViewBuilder
     private func keptList(_ kept: MemoryShown.Kept) -> some View {
         if !kept.profile.isEmpty {
-            group("Your profile", kept.profile)
+            group(Words.memoryProfile, kept.profile)
         }
         if !kept.aboutYou.isEmpty {
-            group("About you", kept.aboutYou)
+            group(Words.memoryAboutYou, kept.aboutYou)
         }
         ForEach(kept.cars) { car in
-            group(car.name ?? "A car no longer in your garage", car.rows)
+            group(car.name ?? Words.memoryOtherCar, car.rows)
         }
         if !kept.notes.isEmpty {
-            group("Call notes", kept.notes)
+            group(Words.memoryCallNotes, kept.notes)
         }
         if !kept.unread.isEmpty {
-            Block(head: "Notes not taken") {
+            Block(head: Words.memoryNotTaken) {
                 ForEach(kept.unread) { unread in
                     OttoText(unread.words, .lead)
                         .fixedSize(horizontal: false, vertical: true)
@@ -108,6 +108,6 @@ struct MemoryScreen: View {
     }
 
     private var forgetEverythingButton: some View {
-        TextButton(text: "Forget everything") { asking = true }
+        TextButton(text: Words.forgetEverything) { asking = true }
     }
 }

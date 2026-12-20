@@ -5,7 +5,7 @@ struct ConfirmSheet: View {
     let title: String
     let message: String
     let action: String
-    var cancel = "Cancel"
+    var cancel = Words.cancel
     let onConfirm: () -> Void
     let onDismiss: () -> Void
 

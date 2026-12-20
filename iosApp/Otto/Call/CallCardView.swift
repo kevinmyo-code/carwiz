@@ -17,7 +17,7 @@ struct CallCardView: View {
             case let .serviceHistory(log):
                 VStack(alignment: .leading, spacing: 0) {
                     if log.isEmpty {
-                        OttoText("Nothing logged yet.", .heading, color: OttoColors.muted)
+                        OttoText(Words.cardServiceEmpty, .heading, color: OttoColors.muted)
                     }
                     MaintenanceRows(log: log)
                 }
@@ -37,24 +37,24 @@ struct CallCardView: View {
 
     private var head: String {
         switch card {
-        case .code: "Trouble code"
-        case .gauge: "Live"
-        case .serviceHistory: "Service history"
-        case .freezeFrame: "Freeze frame"
-        case .guidedTest: "Guided test"
-        case .leakHunt: "Where to look"
-        case .adapter: "Adapter"
+        case .code: Words.cardCodeLabel
+        case .gauge: Words.cardLiveLabel
+        case .serviceHistory: Words.cardServiceLabel
+        case .freezeFrame: Words.cardFrameLabel
+        case .guidedTest: Words.cardTestLabel
+        case .leakHunt: Words.cardLeakLabel
+        case .adapter: Words.cardAdapterLabel
         }
     }
 
     private var source: String {
         switch card {
-        case .code, .freezeFrame, .gauge(_, .ended): "From the car"
-        case .gauge: "From the car, each second"
-        case .serviceHistory: "From your log"
-        case .guidedTest: "From the live data"
-        case .leakHunt: "From repair sites"
-        case .adapter: "Works with Otto"
+        case .code, .freezeFrame, .gauge(_, .ended): Words.cardFromTheCar
+        case .gauge: Words.cardEachSecond
+        case .serviceHistory: Words.cardFromYourLog
+        case .guidedTest: Words.cardFromLiveData
+        case .leakHunt: Words.cardFromRepairSites
+        case .adapter: Words.cardWorksWithOtto
         }
     }
 }
@@ -97,7 +97,7 @@ private struct FrameFace: View {
                         if let amount = value.amount {
                             OttoText(amount, .code)
                         } else {
-                            OttoText("Not read", .label, color: OttoColors.muted)
+                            OttoText(Words.cardNotRead, .label, color: OttoColors.muted)
                         }
                     }
                 }
@@ -116,10 +116,10 @@ private struct AdapterFace: View {
     var body: some View {
         VStack(alignment: .leading, spacing: OttoSpace.near) {
             OttoText(name, .heading)
-            OttoText("About $\(dollars)", .subtitle)
+            OttoText(Words.cardAdapterPrice(dollars), .subtitle)
             OttoText(note, .body, color: OttoColors.muted)
                 .fixedSize(horizontal: false, vertical: true)
-            TonalButton(text: "View on Amazon") {
+            TonalButton(text: Words.cardViewOnAmazon) {
                 guard let link = URL(string: listing) else { return }
                 openURL(link)
             }
@@ -138,8 +138,8 @@ private struct GaugeFace: View {
                 OttoText(name, .label, color: OttoColors.muted)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 switch reading {
-                case .notRead: OttoText("Not read", .heading, color: OttoColors.muted)
-                case .ended: OttoText("Call ended", .heading, color: OttoColors.muted)
+                case .notRead: OttoText(Words.cardNotRead, .heading, color: OttoColors.muted)
+                case .ended: OttoText(Words.callEnded, .heading, color: OttoColors.muted)
                 case let .read(value, unit, _, _, _):
                     HStack(alignment: .bottom, spacing: OttoSpace.tight) {
                         OttoText(value, .figure)
@@ -150,9 +150,9 @@ private struct GaugeFace: View {
             if case let .read(_, unit, low, high, lit) = reading {
                 SegmentBar(count: ShownGauge.segments, lit: lit, height: OttoSize.gaugeSegment)
                 HStack {
-                    OttoText("Low \(low) \(unit)", .small, color: OttoColors.muted)
+                    OttoText(Words.cardLow("\(low) \(unit)"), .small, color: OttoColors.muted)
                     Spacer(minLength: OttoSpace.near)
-                    OttoText("High \(high) \(unit)", .small, color: OttoColors.muted)
+                    OttoText(Words.cardHigh("\(high) \(unit)"), .small, color: OttoColors.muted)
                 }
             }
         }

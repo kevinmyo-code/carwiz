@@ -20,7 +20,7 @@ struct DriveCalendarSheet: View {
                 }
             }
         } buttons: {
-            TonalButton(text: "Close", action: onDismiss)
+            TonalButton(text: Words.close, action: onDismiss)
         }
     }
 }

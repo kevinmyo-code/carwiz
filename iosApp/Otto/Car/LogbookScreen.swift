@@ -19,7 +19,7 @@ struct LogbookScreen: View {
                     Spacer(minLength: 0)
                     TonalButton(text: ShareLogbookWords.share, wide: false, action: onShare)
                 }
-                ScreenTitle("Logbook", line: LogbookWords.titleLine(car.name, entries: car.maintenance.log.count))
+                ScreenTitle(Words.logbook, line: LogbookWords.titleLine(car.name, entries: car.maintenance.log.count))
                 ScrollView {
                     VStack(alignment: .leading, spacing: OttoSpace.apart) {
                         if !logbook.all.lines.isEmpty {

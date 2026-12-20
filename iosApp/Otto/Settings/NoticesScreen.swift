@@ -9,10 +9,10 @@ struct NoticesScreen: View {
             TopBar(onBack: onBack) {
                 Spacer(minLength: 0)
             }
-            ScreenTitle("Open source notices")
+            ScreenTitle(Words.notices)
             ScrollView {
-                Block(head: "Maker code meanings") {
-                    OttoText("The maker code meanings come from dtc-database (github.com/Wal33D/dtc-database), under this license.", .body)
+                Block(head: Words.noticesMakerCodes) {
+                    OttoText(Words.noticesMakerCodesSource, .body)
                         .fixedSize(horizontal: false, vertical: true)
                     ForEach(MakerCodeLicenseView.shared.paragraphs, id: \.self) { paragraph in
                         OttoText(paragraph, .small, color: OttoColors.muted)

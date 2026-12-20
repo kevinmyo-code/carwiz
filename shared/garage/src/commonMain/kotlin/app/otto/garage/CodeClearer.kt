@@ -16,7 +16,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 
-enum class ClearRefusal { NoAdapter, NoCar, AnotherCar, NotAnswering, NothingStored, Moving, SpeedUnknown }
+enum class ClearRefusal { NoAdapter, NoCar, AnotherCar, NotAnswering, NothingStored, Moving, SpeedUnknown, CarRefused }
 
 sealed interface ClearGate {
     data class Open(val stored: List<DtcCode>) : ClearGate
@@ -58,11 +58,15 @@ class CodeClearer internal constructor(
             is ClearGate.Open -> gate.stored
         }
         val clear = withContext(NonCancellable) {
-            CodeClear(now(), before, unlessLinkCloses { sent(start.adapter) } ?: ClearEnd.Unconfirmed, start.car.odometers.current?.miles).also { clear ->
+            val end = when (val answer = unlessLinkCloses { sent(start.adapter) } ?: CarAnswer.Ended(ClearEnd.Unconfirmed)) {
+                CarAnswer.TurnedDown -> return@withContext null
+                is CarAnswer.Ended -> answer.end
+            }
+            CodeClear(now(), before, end, start.car.odometers.current?.miles).also { clear ->
                 garage.update { it.cleared(start.car.id, clear) }
                 log("clear recorded on car ${start.car.id.value}: ${clear.end}")
             }
-        }
+        } ?: return refused(ClearRefusal.CarRefused)
         withTimeoutOrNull(REFRESH_WITHIN) { refresh() } ?: log("the refresh after the clear did not finish within $REFRESH_WITHIN")
         return ClearRun.Sent(clear)
     }
@@ -89,11 +93,16 @@ class CodeClearer internal constructor(
         }
     }
 
-    private suspend fun sent(adapter: ReadyAdapter): ClearEnd {
-        log("clear sent, the car answered ${adapter.clearCodes()}")
+    private suspend fun sent(adapter: ReadyAdapter): CarAnswer {
+        val answer = adapter.clearCodes()
+        log("clear sent, the car answered $answer")
         return when (val after = adapter.codes(CodeKind.Stored)) {
-            is Reading.NotRead -> ClearEnd.Unconfirmed
-            is Reading.Read -> if (after.value.isEmpty()) ClearEnd.Cleared else ClearEnd.CameBack(after.value)
+            is Reading.NotRead -> CarAnswer.Ended(ClearEnd.Unconfirmed)
+            is Reading.Read -> when {
+                after.value.isEmpty() -> CarAnswer.Ended(ClearEnd.Cleared)
+                answer is Reading.NotRead -> CarAnswer.TurnedDown
+                else -> CarAnswer.Ended(ClearEnd.CameBack(after.value))
+            }
         }
     }
 
@@ -107,6 +116,12 @@ class CodeClearer internal constructor(
     private fun refused(why: ClearRefusal): ClearRun = ClearRun.Refused(why).also { log("clear refused: $why") }
 
     private fun log(message: String) = log.write(LogTopic.Garage, message)
+
+    private sealed interface CarAnswer {
+        data class Ended(val end: ClearEnd) : CarAnswer
+
+        data object TurnedDown : CarAnswer
+    }
 
     private sealed interface Start {
         data class Shut(val gate: ClearGate.Shut) : Start

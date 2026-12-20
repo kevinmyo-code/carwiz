@@ -20,7 +20,7 @@ from pathlib import Path
 CHECKS = Path(__file__).resolve().parent
 SCRIPTS = (
 	"repo_check.py", "source_reading.py", "kotlin_lexer.py", "third_person.py", "ruby_source.rb",
-	"agent_models.py", "recordings.py", "master_base.py", "paid_runners.py",
+	"agent_models.py", "recordings.py", "master_base.py", "paid_runners.py", "shared_words.py",
 )
 
 OBD = "shared/obd/src/commonMain/kotlin/app/otto/obd"

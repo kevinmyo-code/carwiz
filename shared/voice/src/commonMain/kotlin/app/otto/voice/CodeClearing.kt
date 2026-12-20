@@ -11,6 +11,7 @@ enum class ClearStop(val line: String) {
     NothingStored("The car has no stored codes, so there's nothing to clear."),
     Moving("The car is moving, so I didn't clear anything. Ask me again once you're parked."),
     SpeedUnknown("The car didn't give its speed, so I can't tell that it's parked, and I didn't clear anything. Park with the ignition on and ask me again."),
+    CarRefused("The car turned the clear down, so nothing was erased. Many cars only clear with the engine off and the key on. Switch the engine off, leave the ignition on, and ask me again."),
 }
 
 sealed interface ClearStart {

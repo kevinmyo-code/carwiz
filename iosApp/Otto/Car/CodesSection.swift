@@ -5,19 +5,19 @@ struct CodesSection: View {
     let onOpen: (CarCodes.Row) -> Void
 
     var body: some View {
-        Block(head: "Codes", spacing: 0) {
+        Block(head: Words.codes, spacing: 0) {
             if let codes {
                 ForEach(Array(codes.rows.enumerated()), id: \.element.id) { index, row in
                     CodeRow(row: row, ruled: index > 0, onOpen: { onOpen(row) })
                 }
                 if codes.noCodes {
-                    Quiet(text: "No codes.")
+                    Quiet(text: Words.noCodes)
                 }
                 ForEach(codes.failures) { failure in
                     Quiet(text: CodesWords.failure(failure))
                 }
             } else {
-                Quiet(text: "Not scanned yet.")
+                Quiet(text: Words.codesNotScanned)
             }
         }
     }
@@ -27,17 +27,17 @@ enum CodesWords {
     static func tag(_ kind: CarCodes.Kind) -> String {
         switch kind {
         case .stored:
-            return "Stored"
+            return Words.codeKindStored
         case .pending:
-            return "Pending"
+            return Words.codeKindPending
         case .permanent:
-            return "Permanent"
+            return Words.codeKindPermanent
         }
     }
 
     static func failure(_ failure: CarCodes.Failure) -> String {
         let word = tag(failure.kind).lowercased()
-        return failure.noAnswer ? "The car gave no answer for \(word) codes." : "Could not read the \(word) codes. Scan again."
+        return failure.noAnswer ? Words.codesNoAnswer(word) : Words.codesFailed(word)
     }
 
     static func tone(_ kind: CarCodes.Kind) -> Chip.Tone {
@@ -45,12 +45,12 @@ enum CodesWords {
     }
 
     static func makerListed(_ text: String, family: String) -> String {
-        "\(text). From a public \(family) code list."
+        Words.codeMeaningMakerListed(text, family)
     }
 
-    static let makerSpecificMeaning = "A maker-specific code that Otto's list doesn't cover. Ask Otto what it means on your car."
+    static let makerSpecificMeaning = Words.codeMeaningMakerSpecific
 
-    static let unknownMeaning = "No generic meaning. It may be a maker-specific code."
+    static let unknownMeaning = Words.codeMeaningUnknown
 }
 
 private struct CodeRow: View {

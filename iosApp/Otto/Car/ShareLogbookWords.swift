@@ -1,22 +1,22 @@
 import Foundation
 
 enum ShareLogbookWords {
-    static let title = "Share logbook"
-    static let openLine = "A PDF for a buyer"
+    static let title = Words.shareLogbook
+    static let openLine = Words.shareLogbookLine
     static let share = "Share"
-    static let line = "A PDF for a buyer. You choose what it shows."
-    static let showHead = "Show to the buyer"
-    static let vin = "VIN"
-    static let vinHelp = "So a buyer can look up the car's history"
-    static let details = "Details"
-    static let detailsHelp = "Cost, who did the work, and your note on each entry"
-    static let codes = "Codes"
-    static let codesHelp = "Codes found by scans, and when they were cleared"
-    static let seesHead = "What the buyer sees"
-    static let pageLabel = "Service logbook"
-    static let vinNotShown = "VIN not shown"
-    static let noEntries = "No entries yet"
-    static let makePdf = "Make PDF"
+    static let line = Words.shareIntro
+    static let showHead = Words.shareShow
+    static let vin = Words.shareVinSwitch
+    static let vinHelp = Words.shareVinHelp
+    static let details = Words.shareDetailsSwitch
+    static let detailsHelp = Words.shareDetailsHelp
+    static let codes = Words.shareCodesSwitch
+    static let codesHelp = Words.shareCodesHelp
+    static let seesHead = Words.shareBuyerSees
+    static let pageLabel = Words.sharePageLabel
+    static let vinNotShown = Words.shareVinHidden
+    static let noEntries = Words.sharePageEmpty
+    static let makePdf = Words.shareMakePdf
     static let pdfFailed = "Couldn't make the PDF. Try again."
 
     static func model(_ car: GarageShown.Car) -> String {
@@ -26,20 +26,20 @@ enum ShareLogbookWords {
     }
 
     static func vinLine(_ vin: String?) -> String {
-        vin.map { "VIN \($0)" } ?? vinNotShown
+        vin.map { Words.shareVin($0) } ?? vinNotShown
     }
 
     static func facts(_ logbook: SharedLogbook, symbol: String, shared: Date) -> String {
         let parts: [String?] = [
             logbook.distance.map { CarLogWords.distance($0, symbol) },
             logbook.entries > 0 ? MaintenanceWords.entries(logbook.entries) : nil,
-            "Shared \(CarLogWords.day(shared))",
+            Words.shareSharedOn(CarLogWords.day(shared)),
         ]
         return parts.compactMap { $0 }.joined(separator: " · ")
     }
 
     static func more(_ count: Int) -> String {
-        "and \(count) more"
+        Words.shareMore(count)
     }
 
     static func date(_ line: Logbook.Line) -> String {
@@ -90,7 +90,7 @@ enum ShareLogbookWords {
         case .year, .codes:
             return nil
         case let .service(entry):
-            let parts = [entry.details.doneBy.map { "Done by \($0)" }, entry.details.note].compactMap { $0 }
+            let parts = [entry.details.doneBy.map { Words.shareDoneBy($0) }, entry.details.note].compactMap { $0 }
             return parts.isEmpty ? nil : parts.joined(separator: " · ")
         case let .clear(_, end):
             return LogbookWords.clearLine(end)
@@ -98,12 +98,12 @@ enum ShareLogbookWords {
     }
 
     static func footer(page: Int, of pages: Int) -> String {
-        "Made with Otto · Page \(page) of \(pages)"
+        Words.sharePdfFoot(page, pages)
     }
 
     static func fileName(_ car: String) -> String {
         let unsafe = CharacterSet(charactersIn: "/\\:?%*|\"<>").union(.controlCharacters).union(.newlines)
         let safe = car.components(separatedBy: unsafe).joined(separator: " ").trimmingCharacters(in: .whitespaces)
-        return "\(safe.isEmpty ? "Otto" : safe) logbook.pdf"
+        return Words.sharePdfName(safe.isEmpty ? Words.appName : safe)
     }
 }
