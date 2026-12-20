@@ -216,7 +216,7 @@ enum class OttoTool(val toolName: String, val route: ToolRoute, val wait: ToolWa
                 CarTask.ConnectAdapter -> ToolAnswer.Told(SetupReport.of(setup.connect()))
                 CarTask.FindObdPort -> ToolAnswer.Told(PortReport.of(car(), locations))
                 CarTask.LookUpKnownIssues -> ToolAnswer.Told(issues.report(car(), zone))
-                CarTask.CodePlaybook -> ToolAnswer.Told(call.arguments[CODE_ARGUMENT]?.let { PlaybookReport.of(playbooks.lookUp(it)) } ?: PlaybookReport.NO_CODE)
+                CarTask.CodePlaybook -> call.arguments[CODE_ARGUMENT]?.let { PlaybookReport.answer(playbooks.lookUp(it)) } ?: ToolAnswer.Told(PlaybookReport.NO_CODE)
                 CarTask.LinkFix -> LinkFixTool.link(call.arguments, car(), maintenance)
             }
         }

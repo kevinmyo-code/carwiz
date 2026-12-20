@@ -18,6 +18,8 @@ enum ShownCard: Equatable {
     case gauge(String, ShownGauge)
     case serviceHistory([LoggedService])
     case freezeFrame(String, meaning: String?, values: [ShownFrameValue])
+    case guidedTest(String, name: String, steps: [ShownStep], result: [String])
+    case leakHunt(String, sketch: ShownSketch, spots: [ShownSpot], sites: [String])
     case adapter(String, dollars: Int, note: String, listing: String)
 
     var label: String {
@@ -26,6 +28,8 @@ enum ShownCard: Equatable {
         case let .gauge(name, _): "Live \(name)"
         case .serviceHistory: "Service history"
         case let .freezeFrame(code, _, _): "Freeze frame \(code)"
+        case let .guidedTest(code, _, _, _): "Guided test \(code)"
+        case let .leakHunt(engine, _, _, _): "Where to look \(engine)"
         case let .adapter(name, _, _, _): "Adapter \(name)"
         }
     }
@@ -36,6 +40,8 @@ enum ShownCard: Equatable {
         case .gauge: .gauge
         case .serviceHistory: .history
         case .freezeFrame: .gauge
+        case .guidedTest: .check
+        case .leakHunt: .engine
         case .adapter: .link
         }
     }
@@ -65,6 +71,12 @@ extension ShownDeck {
         }
         if let frame = card as? FreezeFrameCardView {
             return .freezeFrame(frame.code, meaning: frame.meaning, values: frame.values.map { ShownFrameValue(name: $0.name, amount: $0.amount) })
+        }
+        if let test = card as? GuidedTestCardView {
+            return .guidedTest(test.code, name: test.name, steps: test.steps.map(ShownStep.init), result: test.result)
+        }
+        if let hunt = card as? LeakHuntCardView {
+            return .leakHunt(hunt.engine, sketch: ShownSketch(hunt.sketch), spots: hunt.spots.map(ShownSpot.init), sites: hunt.sites)
         }
         if let adapter = card as? AdapterCardView {
             return .adapter(adapter.name, dollars: Int(adapter.dollars), note: adapter.note, listing: adapter.listing)
