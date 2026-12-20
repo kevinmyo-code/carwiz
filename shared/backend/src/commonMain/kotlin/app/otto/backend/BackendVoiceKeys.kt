@@ -1,6 +1,7 @@
 package app.otto.backend
 
 import app.otto.voice.DailyLimitReached
+import kotlin.time.Clock
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
@@ -23,13 +24,18 @@ data class BedrockGrant(val key: String, val region: String)
 
 data class VoiceKeys(val cartesiaToken: String, val vertex: VertexGrant?, val bedrock: BedrockGrant?, val geminiLive: String?)
 
-class BackendVoiceKeys(private val http: Http, backend: String, private val clock: TimeSource = TimeSource.Monotonic) {
+class BackendVoiceKeys(
+    private val http: Http,
+    backend: String,
+    private val clock: TimeSource = TimeSource.Monotonic,
+    private val now: () -> Instant = { Clock.System.now() },
+) {
     private val url = "${backend.trimEnd('/')}/voice_tokens"
     private val fetching = Mutex()
     private var held: Held? = null
 
     suspend fun current(): VoiceKeys = fetching.withLock {
-        held?.takeIf { it.goodUntil.hasNotPassedNow() }?.keys ?: fetch().also { held = it }.keys
+        held?.takeIf { it.isGood(now()) }?.keys ?: fetch().also { held = it }.keys
     }
 
     suspend fun vertex(): VertexGrant = current().vertex ?: throw noBrainKey(VERTEX, VERTEX_SECRETS)
@@ -73,14 +79,17 @@ class BackendVoiceKeys(private val http: Http, backend: String, private val cloc
             bedrock = keys.takeIf { BEDROCK in it }?.run { BedrockGrant(field(BEDROCK, "key"), field(BEDROCK, "region")) },
             geminiLive = keys.takeIf { GEMINI_LIVE in it }?.field(GEMINI_LIVE, "token"),
         )
-        return Held(minted, clock.markNow() + (lasts - REFRESH_BEFORE).coerceAtLeast(Duration.ZERO))
+        val goodFor = (lasts - REFRESH_BEFORE).coerceAtLeast(Duration.ZERO)
+        return Held(minted, clock.markNow() + goodFor, now() + goodFor)
     }
 
     private fun JsonObject.field(vendor: String, name: String): String =
         (get(vendor) as? JsonObject)?.get(name)?.jsonPrimitive?.contentOrNull?.takeIf { it.isNotBlank() }
             ?: throw BackendRefused("the backend sent voice keys with no $vendor $name")
 
-    private class Held(val keys: VoiceKeys, val goodUntil: TimeMark)
+    private class Held(val keys: VoiceKeys, private val goodUntil: TimeMark, private val goodUntilOnTheWall: Instant) {
+        fun isGood(wall: Instant): Boolean = goodUntil.hasNotPassedNow() && wall < goodUntilOnTheWall
+    }
 
     companion object {
         val REFRESH_BEFORE = 5.minutes

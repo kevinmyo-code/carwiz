@@ -12,7 +12,8 @@ import kotlinx.coroutines.test.runTest
 class BackendVoiceKeysTest {
     private val http = FakeHttp()
     private val clock = TestTimeSource()
-    private val keys = BackendVoiceKeys(http, "https://otto.test/", clock)
+    private var wall = Instant.parse("2026-12-20T12:00:00Z")
+    private val keys = BackendVoiceKeys(http, "https://otto.test/", clock, now = { wall })
 
     private fun minted(n: Int) = """{"expires_in":3600,"cartesia":{"token":"cartesia-$n"},"vertex":{"token":"vertex-$n","project":"otto-test","region":"global"},"bedrock":{"key":"bedrock-$n","region":"us-east-2"},"gemini_live":{"token":"auth_tokens/live-$n"},"voice_keys_today":$n,"daily_voice_key_limit":24}"""
 
@@ -39,6 +40,17 @@ class BackendVoiceKeysTest {
         clock += 2.minutes
         assertEquals("vertex-2", keys.vertex().token)
         assertEquals(2, http.sent.size)
+    }
+
+    @Test
+    fun keysHeldWhileThePhoneSleptAreFetchedAgain() = runTest {
+        http.answer(201, minted(1))
+        http.answer(201, minted(2))
+
+        keys.current()
+        clock += 1.minutes
+        wall += 60.minutes
+        assertEquals("cartesia-2", keys.current().cartesiaToken)
     }
 
     @Test
