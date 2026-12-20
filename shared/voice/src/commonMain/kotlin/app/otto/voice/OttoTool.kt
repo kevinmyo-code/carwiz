@@ -88,7 +88,7 @@ enum class OttoTool(val toolName: String, val route: ToolRoute, val wait: ToolWa
         ToolRoute.Task(CarTask.FindObdPort),
         ToolWait.Background,
         "Look up where the OBD port is on the user's car, from its make, model, and year. It says whether the location " +
-            "is checked, or that the car is not in the table.",
+            "is checked, that the car has no OBD-II port, or that the car is not in the table.",
         { emptyList() },
     ),
     LookUpKnownIssues(
@@ -226,7 +226,7 @@ enum class OttoTool(val toolName: String, val route: ToolRoute, val wait: ToolWa
                 CarTask.ConnectAdapter -> ToolAnswer.Told(SetupReport.of(setup.connect()))
                 CarTask.FindObdPort -> ToolAnswer.Told(PortReport.of(car(), locations))
                 CarTask.LookUpKnownIssues -> ToolAnswer.Told(issues.report(car(), zone))
-                CarTask.CodePlaybook -> ToolAnswer.Told(call.arguments[CODE_ARGUMENT]?.let { PlaybookReport.of(playbooks.lookUp(it)) } ?: PlaybookReport.NO_CODE)
+                CarTask.CodePlaybook -> call.arguments[CODE_ARGUMENT]?.let { PlaybookReport.answer(playbooks.lookUp(it)) } ?: ToolAnswer.Told(PlaybookReport.NO_CODE)
                 CarTask.LinkFix -> LinkFixTool.link(call.arguments, car(), maintenance)
                 CarTask.RepairGuide -> ToolAnswer.Told(RepairGuideReport.of(car(), guides, call.arguments[GUIDE_ARGUMENT]))
             }

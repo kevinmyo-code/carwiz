@@ -4,6 +4,7 @@ import app.otto.garage.CallLive
 import app.otto.garage.CallRead
 import app.otto.garage.ClearsCodes
 import app.otto.garage.guide.checkedRepairGuides
+import app.otto.model.CarDetails
 import app.otto.model.CarId
 import app.otto.model.ServiceInterval
 import app.otto.model.ServiceItem
@@ -20,6 +21,7 @@ import app.otto.voice.ClearStart
 import app.otto.voice.ClearOutcome
 import app.otto.voice.CardOwner
 import app.otto.voice.KnownIssues
+import app.otto.voice.LeakMap
 import app.otto.voice.LiveWindow
 import app.otto.voice.LogChange
 import app.otto.voice.Logged
@@ -67,6 +69,8 @@ class GarageCarTools(
     override fun adapter(): AdapterSeen = adapterSeen()
 
     override fun units(): Units = units
+
+    override fun leakMap(car: CarDetails): LeakMap = GarageLeakMaps.of(car)
 
     private val playbooks = GarageCodePlaybooks({ snapshot().details }, { live.value }, tests, units)
 

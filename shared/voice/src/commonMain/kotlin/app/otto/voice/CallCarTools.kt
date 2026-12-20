@@ -1,5 +1,6 @@
 package app.otto.voice
 
+import app.otto.model.CarDetails
 import app.otto.model.CarId
 import app.otto.model.ServiceInterval
 import app.otto.model.ServiceItem
@@ -57,6 +58,8 @@ class CallCarTools(
         CallCar.Garage -> garage.cardOwner()
         is CallCar.Guest -> CardOwner.Guest(guestNumber)
     }
+
+    override fun leakMap(car: CarDetails): LeakMap? = garage.leakMap(car)
 
     override fun adapter(): AdapterSeen = garage.adapter()
 
