@@ -3,9 +3,10 @@ package app.otto.garage.playbook
 import app.otto.model.CarDetails
 import app.otto.model.Engine
 import app.otto.model.Fuel
+import app.otto.model.Induction
 import kotlin.math.abs
 
-data class CarMatch(val make: String, val models: Set<String>, val years: IntRange, val liters: Double? = null, val fuel: Fuel? = null) {
+data class CarMatch(val make: String, val models: Set<String>, val years: IntRange, val liters: Double? = null, val fuel: Fuel? = null, val induction: Induction? = null) {
     init {
         require(models.isNotEmpty()) { "a car match names at least one model of $make" }
     }
@@ -15,7 +16,8 @@ data class CarMatch(val make: String, val models: Set<String>, val years: IntRan
             models.any { car.model.sameName(it) } &&
             car.year?.let { it in years } == true &&
             (liters == null || (car.engine as? Engine.Combustion)?.liters?.let { abs(it - liters) < LITERS_TOLERANCE } == true) &&
-            (fuel == null || car.fuel == fuel)
+            (fuel == null || car.fuel == fuel) &&
+            (induction == null || (car.engine as? Engine.Combustion)?.induction == induction)
 
     private fun String?.sameName(other: String): Boolean = this != null && squeezed() == other.squeezed()
 

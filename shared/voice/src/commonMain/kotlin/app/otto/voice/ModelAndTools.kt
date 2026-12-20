@@ -90,7 +90,7 @@ class ModelAndTools(
         conversation += turn
         if (fromUser) userTurns++
         userSaid = (turn as? ModelMessage.UserSaid)?.text
-        userSaid?.let { cards.userSaid(it, tools.onCall(), tools.units()) }
+        userSaid?.let { cards.userSaid(it, tools.onCall(), tools.units(), tools::leakMap) }
         if (fromUser) {
             val yes = feedback.answered(userTurns, userSaid) ?: clearCodes.answered(userTurns, userSaid)
             UNANSWERED.filterKeys { it != yes?.asked }.forEach { (asked, result) -> settle(asked, result) }

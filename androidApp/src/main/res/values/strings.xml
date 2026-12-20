@@ -372,6 +372,14 @@
     <string name="card_not_read">Not read</string>
     <string name="card_low">Low %1$s</string>
     <string name="card_high">High %1$s</string>
+    <string name="card_test_label">Guided test</string>
+    <string name="card_from_live_data">From the live data</string>
+    <string name="card_step_done">Done</string>
+    <string name="card_step_to_do">To do</string>
+    <string name="card_leak_label">Where to look</string>
+    <string name="card_from_repair_sites">From repair sites</string>
+    <string name="card_leak_top_view">Top view, front of the car at the top.</string>
+    <string name="card_leak_sources">Sources: %1$s</string>
     <string name="card_adapter_label">Adapter</string>
     <string name="card_works_with_otto">Works with Otto</string>
     <string name="card_adapter_price">About $%1$d</string>

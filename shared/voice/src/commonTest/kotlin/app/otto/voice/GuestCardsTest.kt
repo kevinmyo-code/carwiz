@@ -40,7 +40,7 @@ class GuestCardsTest {
         val tools = CallCarTools(FakeCarTools(snapshot = gtiWithACatalystCode), FakeGuestReads(GuestRead.Read(scan.copy(frame = misfireFrame))), { TimeZone.UTC })
         tools.run(switchTo("Chrysler", "Pacifica"), issues)
         tools.run(connect, issues)
-        assertEquals(CallCard.FreezeFrame(misfireFrame), tools.run(ModelEvent.ToolCall("read_freeze_frame", emptyMap()), issues).card)
+        assertEquals(CallCard.FreezeFrame(misfireFrame), tools.run(ModelEvent.ToolCall("read_freeze_frame", emptyMap()), issues).cards.single())
     }
 
     @Test
