@@ -31,6 +31,7 @@ class CallCards {
     fun ottoSaid(words: String, from: Int, on: CarOnCall) {
         settle { deck -> codes.said(deck, words, from, on) }
         FreezeFrameTalk.told(words, on.car)?.let { showFrame(it, on.owner) }
+        AdapterTalk.told(words).forEach { pick -> held.update { it.showing(CallCard.Adapter(pick)) } }
     }
 
     fun heard(chars: Int) = settle { deck -> codes.heard(deck, chars) }

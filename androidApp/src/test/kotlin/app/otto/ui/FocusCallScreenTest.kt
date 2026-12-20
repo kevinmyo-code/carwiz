@@ -24,6 +24,7 @@ import app.otto.model.ServiceItem
 import app.otto.model.ServiceWork
 import app.otto.model.Units
 import app.otto.theme.OttoTheme
+import app.otto.voice.AdapterPicks
 import app.otto.voice.AudioMode
 import app.otto.voice.CallCard
 import app.otto.voice.CardDeck
@@ -34,6 +35,7 @@ import app.otto.voice.StoredFrame
 import app.otto.voice.TranscriptLine
 import app.otto.voice.TranscriptLine.Who
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlinx.datetime.LocalDate
 
 class FocusCallScreenTest : CallScreenRig() {
@@ -93,6 +95,19 @@ class FocusCallScreenTest : CallScreenRig() {
         compose.onNodeWithText("1726 rpm").assertExists()
         compose.onNodeWithText("Not read").assertExists()
         compose.onNodeWithContentDescription("Freeze frame P0301").assertIsSelected()
+    }
+
+    @Test
+    fun anAdapterCardShowsThePickAndOpensItsAmazonListing() {
+        show(pickedUp.copy(deck = CardDeck.Empty.showing(CallCard.Adapter(AdapterPicks.proposed.first()))))
+        compose.onNodeWithText("Adapter").assertExists()
+        compose.onNodeWithText("Works with Otto").assertExists()
+        compose.onNodeWithText("OBDLink CX").assertExists()
+        compose.onNodeWithText("About $80").assertExists()
+        compose.onNodeWithText("Can stay plugged in for weeks").assertExists()
+        compose.onNodeWithContentDescription("Adapter OBDLink CX").assertIsSelected()
+        compose.onNodeWithText("View on Amazon").performClick()
+        assertEquals(listOf("https://www.amazon.com/dp/B08NFLL3NT"), openedLinks)
     }
 
     @Test

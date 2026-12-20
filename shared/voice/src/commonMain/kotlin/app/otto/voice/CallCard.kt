@@ -22,6 +22,10 @@ sealed interface CallCard {
     data class FreezeFrame(val frame: StoredFrame.Frame) : CallCard {
         override val subject: String get() = "freeze frame"
     }
+
+    data class Adapter(val pick: AdapterPick) : CallCard {
+        override val subject: String get() = pick.name
+    }
 }
 
 sealed interface GaugeReading {
