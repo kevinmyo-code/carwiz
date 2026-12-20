@@ -10,7 +10,7 @@ import app.otto.obd.CodeKind
 import app.otto.obd.DtcCode
 import app.otto.obd.Reading
 
-class CodesView internal constructor(val rows: List<CodeRowView>, val noCodes: Boolean, val failures: List<CodesFailureView>)
+class CodesView internal constructor(val rows: List<CodeRowView>, val noCodes: Boolean, val failures: List<CodesFailureView>, val bmw: BmwCodesView?)
 
 class CodeRowView internal constructor(val code: String, val kinds: List<String>, val meaning: CodeMeaningView, val frame: FrameLookupView)
 
@@ -27,6 +27,7 @@ private fun codesView(reads: CarScan, make: String?, frame: (DtcCode) -> FrameLo
         rows = active.map { codeRowView(it, make, frame(it.code)) },
         noCodes = active.isEmpty() && failures.none { it.first != CodeKind.Permanent },
         failures = failures.map { (kind, failure) -> CodesFailureView(kind.name, failure == Reading.NotRead.NoData) },
+        bmw = reads.bmwEngine?.let(::bmwCodesView),
     )
 }
 

@@ -75,6 +75,7 @@ fun CarDashboard(
             item { MissingDetailsMarker(facts.gaps, below) }
             item { OttosTakeSection(take, units, below) }
             item { CodesSection(last?.reads, car.details.make, onOpenCode, below) }
+            last?.reads?.bmwEngine?.let { item { BmwCodesSection(it, below) } }
             item { HistorySection(car, below) }
             item { MaintenanceSection(car, due, units, onMaintenance, below) }
             item { LiveDataEntry(onLiveData, below) }

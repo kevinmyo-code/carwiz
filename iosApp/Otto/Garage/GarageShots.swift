@@ -37,6 +37,7 @@ enum GarageShot {
         "car": .car(cars[0]),
         "carnew": .car(cars[1]),
         "carclear": .car(clearCar),
+        "carbmw": .car(bmwCar),
         "maintenance": .maintenance(cars[0]),
         "maintenancenone": .maintenance(cars[1]),
         "service-intervals": .intervals(cars[0]),
@@ -126,7 +127,8 @@ enum GarageShot {
             CarCodes.Row(code: "P1456", kinds: [.pending], meaning: CodesWords.makerSpecificMeaning, frame: .noneForCode),
         ],
         noCodes: false,
-        failures: []
+        failures: [],
+        bmw: nil
     )
 
     private static let misfireFrame = CodeFrame.Sheet(
@@ -193,7 +195,7 @@ enum GarageShot {
         health: .clear(scanned: scanned),
         missing: ["odometer"],
         about: AboutCar(lookup: .needsVin, odometer: nil),
-        codes: CarCodes(rows: [], noCodes: true, failures: []),
+        codes: CarCodes(rows: [], noCodes: true, failures: [], bmw: nil),
         lastScan: LastScan(
             scanned: scanned,
             activeCodes: 0,
@@ -204,6 +206,33 @@ enum GarageShot {
         maintenance: .empty,
         guides: [],
         take: .allClear,
+        photo: nil,
+        source: nil
+    )
+
+    private static let bmwCar = GarageShown.Car(
+        id: "c4",
+        name: "F30",
+        vin: "WBA8E9G50GNT00001",
+        selected: true,
+        health: .trouble(scanned: scanned, engineLight: true, codes: 1),
+        missing: [],
+        about: AboutCar(lookup: .needsVin, odometer: nil),
+        codes: CarCodes(
+            rows: [CarCodes.Row(code: "P0011", kinds: [.stored], meaning: "\"A\" Camshaft Position - Timing Over-Advanced or System Performance (Bank 1)", frame: .noneForCode)],
+            noCodes: false,
+            failures: [],
+            bmw: .read([
+                BmwCodes.Row(code: "130108", failingNow: true, meaning: .listed(text: "intake VANOS did not reach the cam position the engine computer asked for", bulletin: "SI B12 14 12")),
+                BmwCodes.Row(code: "134E08", failingNow: false, meaning: .listed(text: "Valvetronic eccentric shaft position does not make sense", bulletin: "SI B11 06 16")),
+                BmwCodes.Row(code: "480A12", failingNow: false, meaning: .unlisted),
+            ])
+        ),
+        lastScan: nil,
+        history: [],
+        maintenance: .empty,
+        guides: [],
+        take: .steps([.unexplained(codes: "P0011", count: 1)]),
         photo: nil,
         source: nil
     )
