@@ -72,6 +72,22 @@ class CodeClearerTest {
     }
 
     @Test
+    fun aClearTheCarTurnsDownIsRefusedAndNotFiled() = runTest {
+        radio.replies += "04" to "7F0422"
+        radio.afterSent = emptyMap()
+        assertEquals(ClearRun.Refused(ClearRefusal.CarRefused), watch().clearing.clear())
+        assertEquals(1, sent("04"))
+        assertEquals(emptyList(), car().clears)
+    }
+
+    @Test
+    fun aClearWhoseAnswerIsLostButWhoseReReadFindsNothingIsCleared() = runTest {
+        radio.replies += "04" to "NO DATA"
+        val run = watch().clearing.clear() as ClearRun.Sent
+        assertEquals(ClearEnd.Cleared, run.clear.end)
+    }
+
+    @Test
     fun aReReadThatFailsLeavesTheClearUnconfirmedAndStillRecorded() = runTest {
         radio.afterSent = mapOf("04" to mapOf("03" to "NO DATA"))
         val run = watch().clearing.clear() as ClearRun.Sent

@@ -257,6 +257,22 @@ class VoiceTokensTest < ActionDispatch::IntegrationTest
     assert_empty @cartesia.requests
   end
 
+  test "once today's voice keys for all installs reach the cap any install is refused until tomorrow and cartesia is not asked" do
+    travel_to Time.utc(2026, 12, 18, 21, 30) do
+      other = Install.register.first
+      now = Time.current
+      UsageTurn.insert_all(Array.new(TurnCap::ALL_INSTALLS_VOICE_KEY_DAILY_LIMIT) do |n|
+        { install_id: other.id, turn_id: "voice-key-#{n}", day: Date.new(2026, 12, 18), kind: TurnCap::VOICE_KEY, created_at: now, updated_at: now }
+      end)
+
+      post "/voice_tokens", headers: bearer(@token)
+    end
+
+    assert_response :too_many_requests
+    assert_equal [ "all_installs_limit", "2026-12-19T00:00:00Z" ], response.parsed_body.values_at("why", "resets_at")
+    assert_empty @cartesia.requests
+  end
+
   test "last month's spend does not count against this month's cap" do
     vendors_mint
     travel_to Time.utc(2027, 1, 2, 9) do
