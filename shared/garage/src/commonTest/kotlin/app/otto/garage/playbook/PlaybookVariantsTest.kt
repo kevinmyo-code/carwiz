@@ -119,4 +119,41 @@ class PlaybookVariantsTest {
         assertEquals(listOf(cobb), ownerReportsFor("P0302", car("Mitsubishi", "Lancer Evolution", 2012, 2.0)))
         assertEquals(emptyList(), ownerReportsFor("P0302", car("Mitsubishi", "Lancer", 2012, 2.0)))
     }
+
+    @Test
+    fun anN52SixWithAMisfireGetsBmwsIgnitionCoilBulletin() {
+        assertEquals(listOf(10147237), bulletinsFor("P0302", car("BMW", "328i", 2008, 3.0, Fuel.Gasoline)))
+        assertEquals(listOf(10147237), bulletinsFor("P0306", car("BMW", "528i", 2009, 3.0, Fuel.Gasoline)))
+    }
+
+    @Test
+    fun anN52SixInTheBuildWindowWithACamTimingCodeGetsBmwsVanosBoltBulletin() {
+        assertEquals(listOf(10149287), bulletinsFor("P0014", car("BMW", "328i", 2010, 3.0, Fuel.Gasoline)))
+        assertEquals(emptyList(), bulletinsFor("P0014", car("BMW", "328i", 2008, 3.0, Fuel.Gasoline)))
+    }
+
+    @Test
+    fun aTurboFourOrADieselSoldUnderAnN52ModelNameGetsNoN52Variant() {
+        val f30 = car("BMW", "328i", 2012, 2.0, Fuel.Gasoline)
+        val x5Diesel = car("BMW", "X5", 2010, 3.0, Fuel.Diesel)
+        listOf("P0302", "P0171", "P0128", "P0014").forEach { code ->
+            assertEquals(emptyList(), Playbooks.variantsFor(code(code), f30), "2012 328i 2.0 on $code")
+            assertEquals(emptyList(), Playbooks.variantsFor(code(code), x5Diesel), "2010 X5 diesel on $code")
+        }
+    }
+
+    @Test
+    fun anN52SixGetsTheOwnerReportsForItsLeanMisfireCamAndThermostatCodes() {
+        val e90 = car("BMW", "328i", 2008, 3.0, Fuel.Gasoline)
+        val n52Problems = "https://bmwtuning.co/bmw-n52-engine-problems/"
+        assertEquals(listOf("https://bmwinsights.com/bmw-n52-pcv-failure-symptoms/"), ownerReportsFor("P0171", e90))
+        assertEquals(listOf(n52Problems), ownerReportsFor("P0302", e90))
+        assertEquals(listOf(n52Problems), ownerReportsFor("P0014", e90))
+        assertEquals(listOf("https://rmeuropean.com/bmw-e90-thermostat-replacement.aspx"), ownerReportsFor("P0128", car("BMW", "X3", 2008, 3.0, Fuel.Gasoline)))
+    }
+
+    @Test
+    fun anE46SixStillGetsItsThermostatReportAndNoN52Report() {
+        assertEquals(listOf("https://catatwo.github.io/e46vault/problems/thermostat"), ownerReportsFor("P0128", car("BMW", "325i", 2004)))
+    }
 }
