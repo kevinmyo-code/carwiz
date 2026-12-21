@@ -73,7 +73,7 @@ class OttoGraphTest {
             UserSwitches(MutableStateFlow(true), MutableStateFlow(true)),
             MutableStateFlow(false),
             MutableStateFlow(false),
-            Units.ofRegion("US"),
+            { Units.ofRegion("US") },
             { _, _, _ -> error("these tests start no call") },
             forgetLeftoverShot = {},
             DebugLog.Off,

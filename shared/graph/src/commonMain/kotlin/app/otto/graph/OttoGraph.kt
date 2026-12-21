@@ -65,7 +65,7 @@ class OttoGraph(
     switches: UserSwitches,
     linkOpen: Flow<Boolean>,
     private val appShown: Flow<Boolean>,
-    val units: Units,
+    val units: () -> Units,
     newCall: (AudioMode, CallCar, CallParts) -> OttoCall,
     forgetLeftoverShot: () -> Unit,
     private val garageLog: DebugLog,
@@ -131,7 +131,7 @@ class OttoGraph(
         GarageGuestReads(adapterSetup, { garage.garage.value }, units, carWatch.guided::readGuest, carWatch::callOnGuest, carWatch::callOnOwnCar)
 
     private val carTools: CarTools = GarageCarTools(
-        { carSnapshot(garage.garage.value, Clock.System.now(), units) },
+        { carSnapshot(garage.garage.value, Clock.System.now(), units()) },
         { adapterSeen(garage.garage.value, carWatch.state.value, carWatch.scanning.lastRefresh.value) },
         carWatch.live,
         GarageDetailsBook(garage, Clock.System::now, ::newCarId),

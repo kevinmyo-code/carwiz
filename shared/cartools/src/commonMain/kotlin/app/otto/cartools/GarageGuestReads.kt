@@ -15,7 +15,7 @@ import kotlin.time.Duration
 class GarageGuestReads(
     private val setup: GarageAdapterSetup,
     private val garage: () -> Garage?,
-    private val units: Units,
+    private val units: () -> Units,
     private val readGuest: suspend (within: Duration, sinceCleared: SinceClearedAsk) -> GuidedStep,
     private val onGuest: suspend () -> Unit,
     private val onOwnCar: suspend () -> AdapterPlace,
@@ -28,7 +28,7 @@ class GarageGuestReads(
     }
 
     override suspend fun read(checklist: GuestChecklist): GuestRead = when (val step = readGuest(READ_WITHIN, sinceClearedFor(checklist))) {
-        is GuidedStep.Looked -> GuestRead.Read(guestScan(step.scan, step.decode, units))
+        is GuidedStep.Looked -> GuestRead.Read(guestScan(step.scan, step.decode, units()))
         is GuidedStep.OwnCar -> ownCarRead(step)
         else -> when (val result = setup.resultOf(step)) {
             is SetupResult.StillTrying -> GuestRead.StillTrying(result.stage)

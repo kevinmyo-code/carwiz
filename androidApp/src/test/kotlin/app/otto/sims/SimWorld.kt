@@ -96,7 +96,7 @@ class SimWorld(private val scenario: SimScenario) {
         GarageMaintenanceBook(saved, Clock.System::now),
         SetupRetry(setup),
         GaragePortLocations(checkedPorts),
-        UNITS,
+        { UNITS },
         clock.time,
         watch.reads::freezeFrame,
         watch.reads::monitorTests,
@@ -104,7 +104,7 @@ class SimWorld(private val scenario: SimScenario) {
         { ZONE },
         ownCar = { saved.garage.value?.ownCar },
         clearing = watch.clearing,
-        history = GarageDriveHistory(drives, { saved.garage.value?.ownCar }, UNITS, Clock.System::now) { ZONE },
+        history = GarageDriveHistory(drives, { saved.garage.value?.ownCar }, { UNITS }, Clock.System::now) { ZONE },
     )
 
     suspend fun call(model: LanguageModel): SimRecord = try {
@@ -181,7 +181,7 @@ class SimWorld(private val scenario: SimScenario) {
         return scenario.after.mapNotNull { it.failure(car, Clock.System.now()) }
     }
 
-    private fun guestReads() = GarageGuestReads(setup, { saved.garage.value }, UNITS, watch.guided::readGuest, watch::callOnGuest, watch::callOnOwnCar)
+    private fun guestReads() = GarageGuestReads(setup, { saved.garage.value }, { UNITS }, watch.guided::readGuest, watch::callOnGuest, watch::callOnOwnCar)
 
     private class RecordedModel(private val model: LanguageModel) : LanguageModel by model {
         private val calls = mutableListOf<SimToolCall>()

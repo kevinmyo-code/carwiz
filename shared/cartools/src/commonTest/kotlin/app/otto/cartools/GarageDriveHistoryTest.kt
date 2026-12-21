@@ -27,7 +27,7 @@ class GarageDriveHistoryTest {
     private val files = DriveTexts()
     private val drives = DriveBook(files)
     private var ownCar: CarId? = jeep
-    private val history = GarageDriveHistory(drives, { ownCar }, Units.UsCustomary, { Instant.parse("2026-12-20T15:00:00Z") }, { TimeZone.UTC })
+    private val history = GarageDriveHistory(drives, { ownCar }, { Units.UsCustomary }, { Instant.parse("2026-12-20T15:00:00Z") }, { TimeZone.UTC })
     private val p1281At = Instant.parse("2026-12-19T08:14:00Z")
 
     private fun drive(started: String, minutes: Int, readings: Map<LivePid, List<Double>>, codesSet: List<CodeSet> = emptyList()) = RecordedDrive(

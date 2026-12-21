@@ -19,12 +19,12 @@ class GarageCodePlaybooks(
     private val car: () -> CarDetails,
     private val live: () -> CallLive,
     private val tests: suspend (within: Duration, fresh: Boolean) -> CallRead<MonitorTests>,
-    private val units: Units,
+    private val units: () -> Units,
 ) : CodePlaybooks {
     override suspend fun lookUp(code: String): PlaybookLookup {
         val dtc = DtcCode.parse(code.filterNot { it.isWhitespace() || it == '-' }.uppercase()) ?: return PlaybookLookup.NotACode(code)
         val playbook = Playbooks.forCar(dtc, car().make) ?: return PlaybookLookup.NoPlaybook(carCode(dtc, car().make))
-        return PlaybookLookup.Found(playbookFacts(dtc, playbook, car(), playbook.test?.let { result(it) }, live(), units))
+        return PlaybookLookup.Found(playbookFacts(dtc, playbook, car(), playbook.test?.let { result(it) }, live(), units()))
     }
 
     private suspend fun result(test: LiveTest): LiveTestResult {
