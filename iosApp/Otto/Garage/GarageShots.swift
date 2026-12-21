@@ -31,8 +31,8 @@ enum GarageShot {
         "addcar": .addCar,
         "firstrun": .firstRun,
         "homecar": .home(connected),
-        "homeclear": .home(GarageShown(loaded: true, cars: [clearCar], home: .own(clearCar), callLive: false, link: nil, lamp: .noAdapter, heldKey: nil, scan: .idle, found: false, newCar: nil, problems: [], notesNotCleared: nil)),
-        "homenone": .home(GarageShown(loaded: true, cars: [], home: .none, callLive: false, link: nil, lamp: .noAdapter, heldKey: nil, scan: .idle, found: false, newCar: nil, problems: [], notesNotCleared: nil)),
+        "homeclear": .home(GarageShown(loaded: true, cars: [clearCar], home: .own(clearCar), callLive: false, link: nil, lamp: .noAdapter, heldKey: nil, scan: .idle, foundCar: nil, newCar: nil, problems: [], notesNotCleared: nil)),
+        "homenone": .home(GarageShown(loaded: true, cars: [], home: .none, callLive: false, link: nil, lamp: .noAdapter, heldKey: nil, scan: .idle, foundCar: nil, newCar: nil, problems: [], notesNotCleared: nil)),
         "homewaiting": .home(with(scan: .idle, link: GarageShown.Link(stage: .waiting, adapter: "OBDLink CX"), lamp: .waiting)),
         "adapter": .adapter(with(scan: .searching(adapters), link: GarageShown.Link(stage: .connected, adapter: "OBDLink CX"))),
         "adapternone": .adapter(with(scan: .idle)),
@@ -251,12 +251,13 @@ enum GarageShot {
     private static let connected = with(scan: .idle, link: GarageShown.Link(stage: .connected, adapter: "OBDLink CX"))
 
     private static func with(scan: GarageShown.Scan, link: GarageShown.Link? = nil, lamp: GarageShown.Lamp = .connected, newCar: GarageShown.NewCar? = nil) -> GarageShown {
-        GarageShown(loaded: true, cars: cars, home: .own(cars[0]), callLive: false, link: link, lamp: link == nil ? .noAdapter : lamp, heldKey: link == nil ? nil : adapters[0].id, scan: scan, found: false, newCar: newCar, problems: [], notesNotCleared: nil)
+        GarageShown(loaded: true, cars: cars, home: .own(cars[0]), callLive: false, link: link, lamp: link == nil ? .noAdapter : lamp, heldKey: link == nil ? nil : adapters[0].id, scan: scan, foundCar: nil, newCar: newCar, problems: [], notesNotCleared: nil)
     }
 }
 
 struct GarageShotView: View {
     let shot: GarageShot
+    var callLive = false
     private let actions = ScanActions(onStart: {}, onPick: { _ in }, onOpenAppSettings: {}, onDismiss: {})
 
     var body: some View {
@@ -271,7 +272,7 @@ struct GarageShotView: View {
         case let .notificationsOff(shown):
             garage(shown, notificationsOff: true)
         case let .home(shown):
-            HomeScreen(garage: shown, callLive: false, onCall: {}, onPick: { _ in }, onAnotherCar: {}, onGo: { _ in })
+            HomeScreen(garage: shown, callLive: callLive, onCall: {}, onPick: { _ in }, onAnotherCar: {}, onGo: { _ in })
         case let .adapter(shown):
             AdapterScreen(shown: shown, actions: actions, onForget: {}, onBack: {})
         case let .car(car):
@@ -291,7 +292,7 @@ struct GarageShotView: View {
                 LogbookEntryScreen(car: car, entry: entry, stored: stored, distanceSymbol: "mi", wrongFields: { _, _ in [] }, onEdit: { _, _ in }, onDelete: {}, onBack: {}, startsAsking: asking)
             }
         case let .share(car, shows, logbook):
-            ShareLogbookScreen(car: car, distanceSymbol: "mi", logbook: { _ in logbook }, onBack: {}, startsShowing: shows)
+            ShareLogbookScreen(car: car, distanceSymbol: "mi", logbook: { _ in logbook }, pdfFile: { FileManager.default.temporaryDirectory.appendingPathComponent($0) }, onBack: {}, startsShowing: shows)
         case let .freezeFrame(code, trend):
             FreezeFrameScreen(code: code, trend: trend, onBack: {})
         case .addCar:
@@ -302,6 +303,6 @@ struct GarageShotView: View {
     }
 
     private func garage(_ shown: GarageShown, notificationsOff: Bool) -> some View {
-        GarageScreen(shown: shown, notificationsOff: notificationsOff, scanActions: actions, onOpen: { _ in }, onAnotherCar: {}, onDelete: { _ in }, onAdd: {}, onDisconnect: {}, onOpenAdapter: {}, onBack: {})
+        GarageScreen(shown: shown, notificationsOff: notificationsOff, scanActions: actions, onOpen: { _ in }, onAnotherCar: {}, onDelete: { _ in }, onAdd: {}, onDisconnect: {}, onOpenAdapter: {}, onShareLog: {}, onBack: {})
     }
 }

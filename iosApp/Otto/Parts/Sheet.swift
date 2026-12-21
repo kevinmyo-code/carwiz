@@ -10,27 +10,29 @@ struct Sheet<Content: View, Buttons: View>: View {
     var body: some View {
         VStack(spacing: 0) {
             OttoColors.scrim
+                .frame(minHeight: OttoSize.topBar)
                 .contentShape(Rectangle())
                 .onTapGesture(perform: onDismiss)
                 .accessibilityLabel(Words.closeSheet)
                 .accessibilityAddTraits(.isButton)
                 .accessibilitySortPriority(-1)
             VStack(alignment: .leading, spacing: OttoSpace.gutter) {
-                ScrollView {
-                    VStack(alignment: .leading, spacing: OttoSpace.gutter) {
-                        VStack(alignment: .leading, spacing: OttoSpace.lines) {
-                            if let label {
-                                OttoText(label, .label, color: OttoColors.muted)
+                HugsContent {
+                    ScrollView {
+                        VStack(alignment: .leading, spacing: OttoSpace.gutter) {
+                            VStack(alignment: .leading, spacing: OttoSpace.lines) {
+                                if let label {
+                                    OttoText(label, .label, color: OttoColors.muted)
+                                }
+                                OttoText(title, .title)
+                                    .fixedSize(horizontal: false, vertical: true)
+                                    .accessibilityAddTraits(.isHeader)
                             }
-                            OttoText(title, .title)
-                                .fixedSize(horizontal: false, vertical: true)
-                                .accessibilityAddTraits(.isHeader)
+                            content
                         }
-                        content
+                        .frame(maxWidth: .infinity, alignment: .leading)
                     }
-                    .frame(maxWidth: .infinity, alignment: .leading)
                 }
-                .fixedSize(horizontal: false, vertical: true)
                 HStack(spacing: OttoSpace.apart) {
                     buttons
                 }
@@ -43,6 +45,7 @@ struct Sheet<Content: View, Buttons: View>: View {
                     .ignoresSafeArea(edges: .bottom)
             )
             .environment(\.ottoSurface, .card)
+            .layoutPriority(1)
         }
         .ignoresSafeArea(edges: .top)
         .accessibilityAddTraits(.isModal)

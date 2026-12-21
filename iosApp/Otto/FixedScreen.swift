@@ -8,13 +8,16 @@ enum FixedScreen {
         if let fixed = CallShown.screenshots[name] {
             return AnyView(CallScreen(shown: fixed, car: "Daily driver", time: "1:24", demoVoice: false, onLeave: {}, onHangUp: {}, onSwitch: { _ in }, onChat: { _ in }, onMute: { _ in }, onType: { _ in }, onPhoto: { _ in }))
         }
+        if name == "call-bar", let home = GarageShot.all["homecar"] {
+            return AnyView(GarageShotView(shot: home, callLive: true).safeAreaInset(edge: .top, spacing: 0) { CallBar(word: Words.callListening, time: "1:24", onReturn: {}) })
+        }
         if let fixed = LiveShots.all[name] {
             return AnyView(LiveDataScreen(shown: fixed, paused: false, onFocus: { _ in }, onPause: {}, onBack: {}))
         }
         if let fixed = MemoryShown.screenshots[name] {
             return AnyView(MemoryScreen(shown: fixed, onForget: { _ in }, onForgetEverything: {}, onUndo: { _ in }, onUndoGone: { _ in }, onBack: {}))
         }
-        if name == "settings" {
+        if name == "settings" || name == "delete-data" {
             return AnyView(
                 SettingsScreen(
                     appearance: .light,
@@ -26,6 +29,10 @@ enum FixedScreen {
                     remembers: true,
                     onRemembers: { _ in },
                     onOpenMemory: {},
+                    deleteData: name == "delete-data" ? .asking(nil) : .closed,
+                    onAskDeleteData: {},
+                    onDeleteData: {},
+                    onCloseDeleteData: {},
                     deleteUploads: .closed,
                     onAskDeleteUploads: {},
                     onDeleteUploads: {},

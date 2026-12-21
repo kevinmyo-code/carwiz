@@ -66,7 +66,7 @@ private struct PillLabel: View {
 
     var body: some View {
         OttoText(text, .button, color: ink)
-            .lineLimit(1)
+            .oneLine()
             .padding(.horizontal, OttoSize.buttonPadding)
             .frame(maxWidth: wide ? .infinity : nil, minHeight: foot ? OttoSize.footButton : OttoSize.button)
             .background(fill, in: Capsule())

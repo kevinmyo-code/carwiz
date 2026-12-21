@@ -72,13 +72,15 @@ private struct CodeHero: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: OttoSpace.tight) {
-            HStack {
-                OttoText(code.code, OttoType.code.sized(40, line: 44), color: ink)
-                Spacer(minLength: OttoSpace.near)
-                HStack(spacing: OttoSpace.tight) {
-                    ForEach(code.kinds, id: \.self) { kind in
-                        Chip(text: CodesWords.tag(kind), tone: CodesWords.tone(kind) == .alert ? .onAlert : CodesWords.tone(kind))
-                    }
+            ViewThatFits(in: .horizontal) {
+                HStack {
+                    name
+                    Spacer(minLength: OttoSpace.near)
+                    kinds
+                }
+                VStack(alignment: .leading, spacing: OttoSpace.tight) {
+                    name
+                    kinds
                 }
             }
             OttoText(code.meaning, .strong, color: ink)
@@ -92,6 +94,18 @@ private struct CodeHero: View {
         .padding(OttoSpace.block)
         .background(loud ? OttoColors.alert : OttoColors.card, in: RoundedRectangle(cornerRadius: OttoRadius.block))
         .accessibilityElement(children: .combine)
+    }
+
+    private var name: some View {
+        OttoText(code.code, OttoType.code.sized(40, line: 44, style: .largeTitle), color: ink)
+    }
+
+    private var kinds: some View {
+        HStack(spacing: OttoSpace.tight) {
+            ForEach(code.kinds, id: \.self) { kind in
+                Chip(text: CodesWords.tag(kind), tone: CodesWords.tone(kind) == .alert ? .onAlert : CodesWords.tone(kind))
+            }
+        }
     }
 
     private var loud: Bool {

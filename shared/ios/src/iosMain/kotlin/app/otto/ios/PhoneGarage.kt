@@ -200,7 +200,7 @@ class PhoneGarage internal constructor(
 
     fun dismissProblems() = saved.dismissProblems()
 
-    fun scan() = actions.search(null) {
+    fun scan(target: GarageCarView?) = actions.search(target?.id) {
         if (radio.permission() == RadioPermission.NotAsked) radio.ask()
         notifications.ask()
     }

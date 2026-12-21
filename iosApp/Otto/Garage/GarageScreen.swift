@@ -10,6 +10,7 @@ struct GarageScreen: View {
     let onAdd: () -> Void
     let onDisconnect: () -> Void
     let onOpenAdapter: () -> Void
+    let onShareLog: () -> Void
     let onBack: () -> Void
     @State private var deleting: GarageShown.Car?
 
@@ -53,6 +54,7 @@ struct GarageScreen: View {
                             )
                         }
                         ScanPanel(scan: shown.scan, actions: scanActions)
+                        TextButton(text: Words.shareDebugLog, action: onShareLog)
                     }
                     .padding(.horizontal, OttoSpace.edge)
                     .padding(.top, OttoSpace.near)
