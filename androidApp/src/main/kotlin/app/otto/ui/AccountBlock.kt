@@ -11,10 +11,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import app.otto.R
 import app.otto.backend.Account
 import app.otto.backend.AccountState
 import app.otto.backend.SignInProvider
+import app.otto.sync.SyncState
 import app.otto.theme.OttoSize
 import app.otto.theme.OttoSpace
 import app.otto.theme.OttoTheme
@@ -22,7 +26,7 @@ import app.otto.voice.FAILURE_SHOWN_FOR
 import app.otto.voice.TOAST_SHOWN_FOR
 import kotlin.time.Duration
 
-data class AccountActions(val onSignIn: () -> Unit, val onSignOut: () -> Unit, val delete: DeleteDataActions)
+data class AccountActions(val onSignIn: () -> Unit, val onSignOut: () -> Unit, val onAddToAccount: () -> Unit, val delete: DeleteDataActions)
 
 @Composable
 fun AccountBlock(view: AccountView, actions: AccountActions) {
@@ -30,7 +34,7 @@ fun AccountBlock(view: AccountView, actions: AccountActions) {
         Column(Modifier.padding(top = OttoSpace.tight, bottom = OttoSpace.gutter), verticalArrangement = Arrangement.spacedBy(OttoSpace.gutter)) {
             when (val state = view.state) {
                 AccountState.SignedOut -> SignedOut(signingIn = view.work == AccountWork.SigningIn, actions.onSignIn)
-                is AccountState.SignedIn -> SignedIn(state.account, busy = view.work != AccountWork.None, actions)
+                is AccountState.SignedIn -> SignedIn(state.account, view.sync, busy = view.work != AccountWork.None, actions)
             }
         }
     }
@@ -50,14 +54,35 @@ private fun SignedOut(signingIn: Boolean, onSignIn: () -> Unit) {
 }
 
 @Composable
-private fun SignedIn(account: Account, busy: Boolean, actions: AccountActions) {
+private fun SignedIn(account: Account, sync: SyncState, busy: Boolean, actions: AccountActions) {
     Column(verticalArrangement = Arrangement.spacedBy(OttoSpace.lines)) {
         Text(account.name ?: stringResource(R.string.account_signed_in), style = OttoTheme.type.heading, color = OttoTheme.colors.ink)
         Muted(stringResource(account.provider.withText))
     }
+    sync.line?.let { SyncLine(stringResource(it), addable = sync == SyncState.AnotherAccount, busy, actions.onAddToAccount) }
     SecondButton(stringResource(R.string.sign_out), actions.onSignOut, enabled = !busy)
     DeleteChoice(stringResource(R.string.delete_account_about), stringResource(R.string.delete_account), actions.delete.onAsk, enabled = !busy)
 }
+
+@Composable
+private fun SyncLine(line: String, addable: Boolean, busy: Boolean, onAdd: () -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(OttoSpace.near)) {
+        Muted(line, Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+        if (addable) SecondButton(stringResource(R.string.sync_add_to_account), onAdd, enabled = !busy)
+    }
+}
+
+@get:StringRes
+private val SyncState.line: Int?
+    get() = when (this) {
+        SyncState.Off -> null
+        SyncState.Working -> R.string.sync_working
+        SyncState.InStep -> R.string.sync_in_step
+        SyncState.Waiting -> R.string.sync_waiting
+        SyncState.AnotherAccount -> R.string.sync_another_account
+        SyncState.Full -> R.string.sync_full
+        SyncState.NotSetUp -> R.string.sync_not_set_up
+    }
 
 @get:StringRes
 private val SignInProvider.withText: Int

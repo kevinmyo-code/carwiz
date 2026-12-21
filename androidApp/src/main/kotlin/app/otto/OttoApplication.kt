@@ -29,6 +29,8 @@ import app.otto.graph.GraphScopes
 import app.otto.graph.MemoryFiles
 import app.otto.graph.OttoGraph
 import app.otto.graph.PhoneFiles
+import app.otto.graph.PhoneSync
+import app.otto.graph.SyncPorts
 import app.otto.graph.UpdatePorts
 import app.otto.graph.UserSwitches
 import app.otto.log.AndroidDebugLog
@@ -52,6 +54,8 @@ import app.otto.storage.FileText
 import app.otto.storage.MemoryFolder
 import app.otto.storage.PastCallsFolder
 import app.otto.storage.SetAsideFolder
+import app.otto.sync.AesGcmCipher
+import app.otto.sync.SyncServer
 import app.otto.ui.sharedLogbooks
 import app.otto.update.PlayStore
 import app.otto.voice.AlertInCall
@@ -186,6 +190,10 @@ open class OttoApplication : Application(), BackgroundHost {
         )
     }
 
+    protected open val syncServer: SyncServer get() = vendorWiring.syncServer(this)
+
+    val phoneSync: PhoneSync by lazy { graph.phoneSync(BuildConfig.VERSION_CODE, account, SyncPorts(syncServer, AesGcmCipher(), carPhotos::remove)) }
+
     val dataDeletion: DataDeletion by lazy {
         DataDeletion(
             vendorWiring.installToken(this),
@@ -193,7 +201,7 @@ open class OttoApplication : Application(), BackgroundHost {
             SavedPhoneData(graph.carWatch::letGo, graph.garage, graph.heldAdapter, garageCopies, graph.callHistory, graph.callMemory, debugLog, sharedDebugLog(this), sharedLogbooks(this), cameraShot(this).file, carPhotos, graph.drives, account::forgetOnPhone),
             callRunning = { graph.currentCall.onACall },
             log = debugLog,
-            uploadsHeld = { work -> graph.transcriptUploader.held { graph.outcomeUploader.held { graph.logUploader.droppingUnsent(work) } } },
+            uploadsHeld = { work -> phoneSync.held { graph.transcriptUploader.held { graph.outcomeUploader.held { graph.logUploader.droppingUnsent(work) } } } },
             withholdUnsent = {
                 val calls = graph.callHistory.withholdDue()
                 val outcomes = graph.outcomeUploader.withholdUnsent()
@@ -236,6 +244,7 @@ open class OttoApplication : Application(), BackgroundHost {
         scope.launch { graph.carWatch.alerts.collect(::routeDriveAlert) }
         clips.decodeAhead()
         scope.launch { appUpdates.run() }
+        scope.launch(memoryWork) { phoneSync.run() }
         scope.launch {
             keepServiceStarted(background.work, linkGate.appShown, start = { work -> startOttoService(work, background) }, stopped = background.refusal::clear)
         }

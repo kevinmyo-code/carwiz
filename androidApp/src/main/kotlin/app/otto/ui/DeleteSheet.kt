@@ -16,6 +16,7 @@ fun DeleteSheet(
     action: String = stringResource(R.string.delete),
     label: String? = null,
     keep: String = stringResource(R.string.cancel),
+    onAllPhones: Boolean = false,
 ) {
     Sheet(
         title = title,
@@ -27,5 +28,6 @@ fun DeleteSheet(
         },
     ) {
         Text(body, style = OttoTheme.type.lead, color = OttoTheme.colors.ink)
+        if (onAllPhones) Text(stringResource(R.string.delete_on_all_phones), style = OttoTheme.type.lead, color = OttoTheme.colors.ink)
     }
 }

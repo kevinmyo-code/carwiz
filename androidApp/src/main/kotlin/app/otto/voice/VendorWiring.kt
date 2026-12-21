@@ -9,6 +9,7 @@ import app.otto.backend.BackendLogUploads
 import app.otto.backend.BackendOutcomeUploads
 import app.otto.backend.BackendRefused
 import app.otto.backend.BackendRegistration
+import app.otto.backend.BackendSyncServer
 import app.otto.backend.BackendTranscriptUploads
 import app.otto.backend.BackendVehicleKnowledge
 import app.otto.backend.BackendWantedBuilds
@@ -36,6 +37,7 @@ import app.otto.garage.OutcomeUploads
 import app.otto.graph.AppBuild
 import app.otto.graph.DirectVoice
 import app.otto.graph.VendorLinks
+import app.otto.sync.SyncServer
 import app.otto.voice.demo.DemoLanguageModel
 import app.otto.voice.demo.DemoSpeechToText
 import app.otto.voice.demo.NoConsultant
@@ -93,6 +95,9 @@ class VendorWiring(private val backend: String?) {
 
     fun accountServer(context: Context): AccountServer =
         BackendAccountServer(if (backend != null) BearerCalls(OkHttpCalls(http), installToken(context)) else Http { throw noBackend() }, backend.orEmpty())
+
+    fun syncServer(context: Context): SyncServer =
+        BackendSyncServer(if (backend != null) OkHttpCalls(http) else Http { throw noBackend() }, installToken(context), backend.orEmpty())
 
     fun transcriptUploads(context: Context): TranscriptUploads =
         if (backend != null) {

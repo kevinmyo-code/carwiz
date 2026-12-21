@@ -84,6 +84,7 @@ fun OttoApp(
     val pastCalls by history.calls.collectAsStateWithLifecycle()
     val toast by history.toast.collectAsStateWithLifecycle()
     val accountView by account.view.collectAsStateWithLifecycle()
+    val synced = accountView.sync.sharesWithAccount
     val accountNotice by account.notice.collectAsStateWithLifecycle()
     val deleteDataState by deleteData.state.collectAsStateWithLifecycle()
     val deleteUploadsState by deleteUploads.state.collectAsStateWithLifecycle()
@@ -171,7 +172,7 @@ fun OttoApp(
                         pastCalls,
                         onPastCalls = { route = Route.PastCalls },
                         accountView,
-                        remember(account) { AccountActions(account::signIn, account::signOut, DeleteDataActions(account::askDelete, account::delete, account::closeDelete)) },
+                        remember(account) { AccountActions(account::signIn, account::signOut, account::addToThisAccount, DeleteDataActions(account::askDelete, account::delete, account::closeDelete)) },
                         deleteDataState,
                         remember(deleteData) { DeleteDataActions(deleteData::ask, deleteData::delete, deleteData::close) },
                         deleteUploadsState,
@@ -182,7 +183,7 @@ fun OttoApp(
                         modifier = screen,
                     )
                     route == Route.Notices -> NoticesScreen(onBack = { route = Route.Settings }, modifier = screen)
-                    route == Route.Memory -> MemoryRoute(memory.edits, remembers, garage.cars.associate { it.id to it.name }, onBack = { route = Route.Settings }, modifier = screen)
+                    route == Route.Memory -> MemoryRoute(memory.edits, remembers, synced, garage.cars.associate { it.id to it.name }, onBack = { route = Route.Settings }, modifier = screen)
                     route == Route.Adapter -> AdapterScreen(
                         link = link,
                         held = held,
@@ -216,6 +217,7 @@ fun OttoApp(
                         scan = scan,
                         scanActions = scanActions,
                         callLive = callLive,
+                        synced = synced,
                         onSelect = viewModel::select,
                         onOpen = { route = Route.Car(it) },
                         onAnotherCar = {

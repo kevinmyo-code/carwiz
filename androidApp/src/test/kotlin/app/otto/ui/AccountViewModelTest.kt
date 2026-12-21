@@ -6,6 +6,7 @@ import app.otto.backend.NonceAnswer
 import app.otto.backend.ProviderToken
 import app.otto.backend.SignInAnswer
 import app.otto.backend.SignInProvider
+import app.otto.sync.SyncState
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -13,6 +14,7 @@ import kotlin.test.assertEquals
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
@@ -25,6 +27,9 @@ class AccountViewModelTest {
     private val server = FakeAccountServer()
     private val identity = HeldIdentity()
     private val store = MemoryAccountStore()
+    private val sync = MutableStateFlow(SyncState.Off)
+    private var marksDropped = 0
+    private var added = 0
     private val kevin = AccountState.SignedIn(Account(SignInProvider.Google, "Kevin"))
 
     @BeforeTest
@@ -33,7 +38,9 @@ class AccountViewModelTest {
     @AfterTest
     fun resetMainDispatcher() = Dispatchers.resetMain()
 
-    private fun viewModel() = AccountViewModel(accountLink(server, identity, store))
+    private fun viewModel() = accountLink(server, identity, store).let { link ->
+        accountViewModel(link, sync, deleteAccount = { link.deleteAccount().also { if (it) marksDropped++ } }, addToAccount = { added++ })
+    }
 
     private fun signedIn(): AccountViewModel {
         store.saved = kevin.account.saved()
@@ -92,12 +99,30 @@ class AccountViewModelTest {
             val otto = FakeAccountServer()
             val google = HeldIdentity()
             failure(otto, google)
-            val viewModel = AccountViewModel(accountLink(otto, google))
+            val viewModel = accountViewModel(accountLink(otto, google))
             viewModel.signIn()
             runCurrent()
             assertEquals(AccountView(AccountState.SignedOut), viewModel.view.value)
             assertEquals(toast, viewModel.notice.value?.toast)
         }
+    }
+
+    @Test
+    fun theSyncStateReachesTheView() = runTest(main) {
+        val viewModel = signedIn()
+        sync.value = SyncState.Full
+        runCurrent()
+        assertEquals(AccountView(kevin, sync = SyncState.Full), viewModel.view.value)
+    }
+
+    @Test
+    fun addThemToThisAccountActsAtOnceAndAsksNothing() = runTest(main) {
+        val viewModel = signedIn()
+        viewModel.addToThisAccount()
+        runCurrent()
+        assertEquals(1, added)
+        assertEquals(AccountView(kevin), viewModel.view.value)
+        assertEquals(null, viewModel.notice.value)
     }
 
     @Test
@@ -153,6 +178,7 @@ class AccountViewModelTest {
         assertEquals(DeleteAccount.Deleting, viewModel.view.value.delete)
         checkNotNull(server.deleteHold).complete(Unit)
         runCurrent()
+        assertEquals(1, marksDropped)
         assertEquals(AccountView(AccountState.SignedOut, delete = DeleteAccount.Deleted), viewModel.view.value)
         viewModel.closeDelete()
         runCurrent()
@@ -167,6 +193,7 @@ class AccountViewModelTest {
         viewModel.delete()
         runCurrent()
         assertEquals(AccountView(kevin, delete = DeleteAccount.Asking(failed = true)), viewModel.view.value)
+        assertEquals(0, marksDropped)
         server.reached = true
         viewModel.delete()
         runCurrent()

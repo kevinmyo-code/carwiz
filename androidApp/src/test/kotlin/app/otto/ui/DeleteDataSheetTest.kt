@@ -44,6 +44,7 @@ class DeleteDataSheetTest {
     private var phoneDeletions = 0
     private var phoneClears = true
     private var callRunning = false
+    private var synced = false
 
     private fun deletion() = DataDeletion(
         InstallToken(store, CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)) { "fresh-token" },
@@ -53,6 +54,7 @@ class DeleteDataSheetTest {
         },
         phone = {
             phoneDeletions++
+            synced = false
             phoneClears
         },
         callRunning = { callRunning },
@@ -61,7 +63,7 @@ class DeleteDataSheetTest {
     )
 
     private fun show() {
-        val viewModel = DeleteDataViewModel(deletion())
+        val viewModel = DeleteDataViewModel(deletion()) { synced }
         compose.setContent {
             val state by viewModel.state.collectAsStateWithLifecycle()
             OttoTheme {
@@ -127,6 +129,49 @@ class DeleteDataSheetTest {
         assertEquals(1, phoneDeletions)
         compose.onNodeWithText("Done").performClick()
         compose.onNodeWithText("Your data is deleted").assertDoesNotExist()
+    }
+
+    @Test
+    fun aSignedInPhoneIsToldBeforeAndAfterThatTheAccountKeepsItsCopy() {
+        synced = true
+        show()
+        compose.onNodeWithText("Delete my data").performScrollTo().performClick()
+        compose.onNodeWithText(ACCOUNT_STAYS).assertExists()
+        compose.onNodeWithText("Delete").performClick()
+        compose.onNodeWithText(DELETED_ACCOUNT_STAYS).assertExists()
+        compose.onNodeWithText("Otto deleted your data from its server and from this phone.").assertDoesNotExist()
+    }
+
+    @Test
+    fun aSignedOutPhoneHearsNothingOfAnAccount() {
+        show()
+        compose.onNodeWithText("Delete my data").performScrollTo().performClick()
+        compose.onNodeWithText(ACCOUNT_STAYS).assertDoesNotExist()
+        compose.onNodeWithText("Delete").performClick()
+        compose.onNodeWithText("Your data is deleted").assertExists()
+        compose.onNodeWithText(DELETED_ACCOUNT_STAYS).assertDoesNotExist()
+    }
+
+    @Test
+    fun aTryAgainAfterThePhoneSignedOutStillSaysTheAccountKeepsItsCopy() {
+        synced = true
+        phoneClears = false
+        show()
+        askAndDelete()
+        compose.onNodeWithText(ACCOUNT_STAYS).assertExists()
+        phoneClears = true
+        compose.onNodeWithText("Try again").performClick()
+        compose.onNodeWithText(DELETED_ACCOUNT_STAYS).assertExists()
+    }
+
+    @Test
+    fun anOldTokenThatStayedIsNamedBesideTheAccountsCopy() {
+        synced = true
+        store.clearFails = IllegalStateException("the install token could not be saved")
+        show()
+        askAndDelete()
+        compose.onNodeWithText(DELETED_ACCOUNT_STAYS).assertExists()
+        compose.onNodeWithText("Otto could not clear the code this phone uses to reach its server. The server no longer accepts that code.").assertExists()
     }
 
     @Test
@@ -210,5 +255,11 @@ class DeleteDataSheetTest {
         compose.onNodeWithText("Deleting").assertIsNotEnabled()
         compose.onNodeWithText("Cancel").assertIsNotEnabled()
         hold.countDown()
+    }
+
+    private companion object {
+        const val ACCOUNT_STAYS = "Your account keeps its copy of your cars and notes. Delete my account deletes that copy."
+        const val DELETED_ACCOUNT_STAYS =
+            "Otto deleted your data from this phone, and what its server kept about this phone. Your account keeps its copy of your cars and notes."
     }
 }

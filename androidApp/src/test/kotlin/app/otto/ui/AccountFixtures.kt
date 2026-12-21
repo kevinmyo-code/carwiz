@@ -12,6 +12,7 @@ import app.otto.backend.ProviderToken
 import app.otto.backend.SignInAnswer
 import app.otto.backend.SignInProvider
 import app.otto.model.UserName
+import app.otto.sync.SyncState
 import app.otto.voice.NameBook
 import app.otto.voice.VoiceLog
 import java.io.IOException
@@ -19,8 +20,10 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 
-val noAccountActions = AccountActions(onSignIn = {}, onSignOut = {}, delete = DeleteDataActions(onAsk = {}, onDelete = {}, onClose = {}))
+val noAccountActions = AccountActions(onSignIn = {}, onSignOut = {}, onAddToAccount = {}, delete = DeleteDataActions(onAsk = {}, onDelete = {}, onClose = {}))
 
 class FakeAccountServer : AccountServer {
     var nonceAnswer: NonceAnswer = NonceAnswer.Issued("nonce-1")
@@ -71,6 +74,13 @@ class HeldIdentity : IdentityTokens {
         return answer.await()
     }
 }
+
+fun accountViewModel(
+    link: AccountLink,
+    sync: StateFlow<SyncState> = MutableStateFlow(SyncState.Off),
+    deleteAccount: suspend () -> Boolean = link::deleteAccount,
+    addToAccount: suspend () -> Unit = {},
+) = AccountViewModel(link, sync, deleteAccount, addToAccount)
 
 fun accountLink(server: AccountServer, identity: IdentityTokens, store: AccountStore = MemoryAccountStore()) = AccountLink(
     server,

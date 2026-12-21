@@ -74,6 +74,7 @@ class GarageShotsTest {
         scan = ScanState.Idle,
         scanActions = ScanActions({}, {}, {}, {}, {}),
         callLive = false,
+        synced = false,
         onSelect = {},
         onOpen = {},
         onAnotherCar = {},

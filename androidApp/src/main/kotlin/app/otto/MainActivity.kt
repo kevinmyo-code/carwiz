@@ -68,13 +68,19 @@ class MainActivity : ComponentActivity() {
 
     private val account: AccountViewModel by viewModels {
         viewModelFactory {
-            initializer { AccountViewModel((application as OttoApplication).account) }
+            initializer {
+                val app = application as OttoApplication
+                AccountViewModel(app.account, app.phoneSync.state, app.phoneSync::deleteAccount, app.phoneSync::addToThisAccount)
+            }
         }
     }
 
     private val deleteData: DeleteDataViewModel by viewModels {
         viewModelFactory {
-            initializer { DeleteDataViewModel((application as OttoApplication).dataDeletion) }
+            initializer {
+                val app = application as OttoApplication
+                DeleteDataViewModel(app.dataDeletion) { app.phoneSync.state.value.sharesWithAccount }
+            }
         }
     }
 

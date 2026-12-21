@@ -27,9 +27,9 @@ class DataDeletion(
         data object Unreadable : Stored
     }
 
-    suspend fun delete(): DeletionEnd = uploadsHeld { deleteNow() }
+    suspend fun delete(accountKeepsCopy: Boolean): DeletionEnd = uploadsHeld { deleteNow(accountKeepsCopy) }
 
-    private suspend fun deleteNow(): DeletionEnd {
+    private suspend fun deleteNow(accountKeepsCopy: Boolean): DeletionEnd {
         if (callRunning()) return DeletionEnd.NotDone.CallRunning
         val read = attempt("install token not read") { token.stored()?.let(Stored::Token) ?: Stored.None } ?: Stored.Unreadable
         val stored = when (read) {
@@ -44,7 +44,7 @@ class DataDeletion(
         }
         val forgotten = attempt("old install token not cleared") { token.forget() } != null
         if (forgotten) attempt("fresh install not registered, the next call registers it") { token.value() }
-        return DeletionEnd.Deleted(server, oldTokenKept = !forgotten && server == ServerPart.Deleted)
+        return DeletionEnd.Deleted(server, oldTokenKept = !forgotten && server == ServerPart.Deleted, accountKeepsCopy = accountKeepsCopy)
     }
 
     private suspend fun removedFromServer(stored: String?): ServerPart? {

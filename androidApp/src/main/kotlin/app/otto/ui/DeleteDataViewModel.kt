@@ -12,34 +12,35 @@ import kotlinx.coroutines.launch
 sealed interface DeleteData {
     data object Closed : DeleteData
 
-    data class Asking(val problem: DeletionEnd.NotDone? = null) : DeleteData
+    data class Asking(val accountKeepsCopy: Boolean, val problem: DeletionEnd.NotDone? = null) : DeleteData
 
-    data object Deleting : DeleteData
+    data class Deleting(val accountKeepsCopy: Boolean) : DeleteData
 
     data class Deleted(val end: DeletionEnd.Deleted) : DeleteData
 }
 
-class DeleteDataViewModel(private val deletion: DataDeletion) : ViewModel() {
+class DeleteDataViewModel(private val deletion: DataDeletion, private val syncedNow: () -> Boolean) : ViewModel() {
     private val current = MutableStateFlow<DeleteData>(DeleteData.Closed)
 
     val state: StateFlow<DeleteData> = current.asStateFlow()
 
     fun ask() {
-        if (current.value == DeleteData.Closed) current.value = DeleteData.Asking()
+        if (current.value == DeleteData.Closed) current.value = DeleteData.Asking(syncedNow())
     }
 
     fun delete() {
-        if (current.value !is DeleteData.Asking) return
-        current.value = DeleteData.Deleting
+        val asking = current.value as? DeleteData.Asking ?: return
+        val accountKeepsCopy = if (asking.problem is DeletionEnd.NotDone.PhoneNotCleared) asking.accountKeepsCopy else syncedNow()
+        current.value = DeleteData.Deleting(accountKeepsCopy)
         viewModelScope.launch {
-            current.value = when (val end = deletion.delete()) {
+            current.value = when (val end = deletion.delete(accountKeepsCopy)) {
                 is DeletionEnd.Deleted -> DeleteData.Deleted(end)
-                is DeletionEnd.NotDone -> DeleteData.Asking(end)
+                is DeletionEnd.NotDone -> DeleteData.Asking(accountKeepsCopy, end)
             }
         }
     }
 
     fun close() {
-        if (current.value != DeleteData.Deleting) current.value = DeleteData.Closed
+        if (current.value !is DeleteData.Deleting) current.value = DeleteData.Closed
     }
 }
