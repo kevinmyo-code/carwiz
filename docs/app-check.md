@@ -17,6 +17,8 @@ With neither platform set up, the backend asks no phone for a proof.
 | `failed` | A proof came, and it did not check out. | With its next voice keys, an hour later at the earliest |
 | `undecided` | The phone had no proof to send, or the backend could not have it read. | With its next voice keys, an hour later at the earliest |
 
+Once [refusing](#refuse-phones-that-have-not-passed) is on, a phone that must pass and has not is asked each time it wants voice keys.
+
 Only voice keys and consults spend vendor credit, so only `POST /voice_tokens` and `POST /consults` can refuse a phone. The rest of Otto works for every phone.
 
 An app from before the check ignores `app_check` and works as before while the switch is off.
@@ -38,14 +40,14 @@ Kevin does these once. The button names come from [Google's guide](https://suppo
 
 	In the browser, open **Settings** on GitHub, choose **Secrets and variables**, choose **Actions**, and choose **New repository secret**.
 
-6. Deploy the backend. A release does it, or [start the deploy by hand](aws-setup.md#deploy-the-backend).
+6. [Start the deploy by hand](aws-setup.md#deploy-the-backend), so that the backend gets the secret. A release deploys the backend only when the backend changed, so do not wait for one.
 
 ## Set up the iPhone
 
 This waits for the Apple Developer Program, because App Attest needs an App ID. With only Android set up, an iPhone's check is recorded as `undecided` with the reason `not_set_up`.
 
 1. Set the secret `APPLE_TEAM_ID` to the 10-character Team ID. TestFlight needs the same secret. See [what Kevin does once](ios.md#what-kevin-does-once).
-2. Deploy the backend, as for Android.
+2. Start the deploy by hand, as for Android.
 
 ## Check that it records
 
@@ -74,7 +76,7 @@ gh variable set APP_CHECK_ENFORCED_FROM --repo kevinmyo-code/carwiz --body 2027-
 gh workflow run deploy-backend.yml --repo kevinmyo-code/carwiz --ref master
 ```
 
-The control center then also shows **Registered since switch** and **Of those, not passed**. A rise in the second number means that real people may be locked out. To turn the switch off, delete the variable and deploy again:
+The control center then also shows **Registered since switch** and **Of those, not passed**, with the commonest reasons in a line below. A rise in the second number means that real people may be locked out. A refused phone gets no voice keys, so it never counts as active. To turn the switch off, delete the variable and deploy again:
 
 ```sh
 gh variable delete APP_CHECK_ENFORCED_FROM --repo kevinmyo-code/carwiz
