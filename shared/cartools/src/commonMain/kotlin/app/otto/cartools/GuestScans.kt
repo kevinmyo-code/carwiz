@@ -4,6 +4,7 @@ import app.otto.garage.ReadEnd
 import app.otto.garage.Scan
 import app.otto.garage.VinDecode
 import app.otto.garage.monitorCount
+import app.otto.model.CarDetails
 import app.otto.model.Units
 import app.otto.obd.CarOdometer
 import app.otto.obd.CarScan
@@ -29,7 +30,7 @@ fun guestScan(scan: Scan, decode: VinDecode?, units: Units): GuestScan {
         frame = frameOf(scan.reads.freezeFrame, units, decoded?.make),
         odometerKilometres = odometerOf(scan.reads.odometer),
         prePurchase = scan.reads.sinceCleared?.let { prePurchaseRead(scan.reads, it, decoded?.make) },
-        bmwCodes = scan.reads.bmwCodesForOtto(),
+        bmwCodes = scan.reads.bmwCodesForOtto(decoded ?: CarDetails.None),
     )
 }
 

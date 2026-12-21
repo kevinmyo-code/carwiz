@@ -108,7 +108,7 @@ The store listing, the screenshots, the App Privacy answers, the review notes, e
 
    | Secret | Value |
    | --- | --- |
-   | `APPLE_TEAM_ID` | The 10-character Team ID from the Membership page of the developer account |
+   | `APPLE_TEAM_ID` | The 10-character Team ID from the Membership page of the developer account. The backend's [app check](app-check.md#set-up-the-iphone) reads it too |
    | `ASC_KEY_ID` | The key's Key ID |
    | `ASC_ISSUER_ID` | The Issuer ID above the keys list |
    | `ASC_KEY_P8` | The whole text of the `.p8` file, with its BEGIN and END lines |
@@ -138,6 +138,7 @@ The simulator build fails unless the built `Otto.app` holds `fixed_clips/manifes
 - Proof that the turn models run on a phone. The iPhone scores speech with Silero VAD and the end of a turn with Smart Turn, as Android does. `OrtModels.swift` runs them on ONNX Runtime from its Swift package, and the Kotlin in `app.otto.voice.turn` does the rest. Nobody has run them on an iPhone yet.
 - Proof that a hold works. The hold, the resume tap, the route-change guard, and the music coming back were built in a cloud session with no iPhone, so nobody has tried them on a phone.
 - Proof that a call works. Nobody has run a call on an iPhone or a simulator yet.
+- Proof that [the app check](app-check.md) works. Apple certifies a key only for an app with an App ID, and a simulator has no App Attest, so the first TestFlight build is the first try.
 
 ### What the first TestFlight build must show
 

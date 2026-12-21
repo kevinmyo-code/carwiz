@@ -99,7 +99,7 @@ open class OttoApplication : Application(), BackgroundHost {
 
     protected open val backendUrl: String? get() = BuildConfig.OTTO_BACKEND_URL.ifBlank { null }
 
-    val vendorWiring: VendorWiring by lazy { VendorWiring(backendUrl) }
+    val vendorWiring: VendorWiring by lazy { VendorWiring(backendUrl, voiceLog(debugLog)) }
 
     protected open val clipDecoder: ClipDecoder get() = MediaCodecClipDecoder(::clipBytes)
 

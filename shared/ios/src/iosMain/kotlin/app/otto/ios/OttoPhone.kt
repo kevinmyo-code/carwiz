@@ -1,6 +1,7 @@
 package app.otto.ios
 
 import app.otto.backend.AccountLink
+import app.otto.backend.AppAttestProver
 import app.otto.backend.BackendAccountServer
 import app.otto.backend.BackendInstallRemoval
 import app.otto.backend.BackendLogUploads
@@ -101,7 +102,7 @@ class OttoPhone(backendUrl: String, tokens: TokenStore, onnx: OnnxModels, notifi
     private val knowledge: VehicleKnowledge = install?.let { BackendVehicleKnowledge(BearerCalls(backendCalls, it), backendUrl) } ?: NoBackendKnowledge
     private val direct = install?.let {
         val links = VendorLinks(FoundationConverseStream(http)) { what, log -> FoundationCartesiaSockets(http, what, log) }
-        DirectVoice(BearerCalls(backendCalls, it), backendUrl, links, AppBuild(appVersion(), Platform.Iphone), calls)
+        DirectVoice(BearerCalls(backendCalls, it), backendUrl, links, AppBuild(appVersion(), Platform.Iphone), calls, AppAttestProver(DeviceCheckKeys()), log)
     }
     private val turnModels by lazy { TurnModels(NativeTurnModels(onnx), calls) }
     private val homeWarmUp = HomeWarmUp(homePreconnect(), calls, TimeSource.Monotonic, log)

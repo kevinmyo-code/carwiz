@@ -64,7 +64,7 @@ fun carSnapshot(garage: Garage?, now: Instant, units: Units): CarSnapshot {
         id = car.id,
         savedFrame = car.newestFrame()?.let { SavedFrame(storedFrame(it.frame, units, car.details.make), it.readAt, codeGone = latest.reads.cleared(it.frame.code)) },
         called = car.spokenName,
-        bmwCodes = latest.reads.bmwCodesForOtto(),
+        bmwCodes = latest.reads.bmwCodesForOtto(car.details),
     )
 }
 
