@@ -10,11 +10,17 @@ class SaidYearTest {
     fun hearsTheWaysAYearIsSaid() {
         val heard = mapOf(
             2003 to listOf("a 2003 M3", "it's an '03", "an 03 M3", "two thousand three", "two thousand and three", "twenty oh three", "an oh three"),
-            1998 to listOf("nineteen ninety eight", "a '98 Civic", "1998."),
+            1998 to listOf("nineteen ninety eight", "a '98 Civic", "1998.", "a ninety-eight Civic", "ninety eight"),
             2016 to listOf("twenty sixteen", "two thousand sixteen"),
             2000 to listOf("a two thousand Miata", "the year 2000"),
         )
         heard.forEach { (year, lines) -> lines.forEach { assertTrue(SaidYear.heardIn(year, it), "$year in \"$it\"") } }
+    }
+
+    @Test
+    fun aRoundTensOrATeenAloneIsNotAYear() {
+        assertFalse(SaidYear.heardIn(1990, "ninety thousand miles"))
+        assertFalse(SaidYear.heardIn(2015, "fifteen minutes ago"))
     }
 
     @Test

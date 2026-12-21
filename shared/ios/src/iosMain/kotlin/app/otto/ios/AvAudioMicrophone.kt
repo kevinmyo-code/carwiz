@@ -8,33 +8,50 @@ import kotlin.time.TimeSource
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.get
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.channels.ProducerScope
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.buffer
 import kotlinx.coroutines.flow.callbackFlow
+import platform.AVFAudio.AVAudioEngineConfigurationChangeNotification
 import platform.AVFAudio.AVAudioPCMBuffer
+import platform.Foundation.NSNotificationCenter
 
 internal class AvAudioMicrophone(private val graph: CallAudioGraph, private val log: VoiceLog) : Microphone {
     override fun windows(): Flow<AudioWindow> = callbackFlow {
         val input = graph.engine.inputNode
-        val format = input.outputFormatForBus(BUS)
-        val windows = MicWindows(format.sampleRate.toInt())
-        input.installTapOnBus(BUS, TAP_FRAMES, format) { buffer, _ ->
-            buffer?.firstChannel()?.let { samples -> windows.feed(samples, TimeSource.Monotonic.markNow()).forEach { trySend(it) } }
-        }
+        tap()
         try {
             graph.start()
         } catch (e: IllegalStateException) {
             input.removeTapOnBus(BUS)
             throw e
         }
-        log.write("mic on rate=${format.sampleRate.toInt()} window=${AudioWindow.SAMPLES}")
-        awaitClose {
+        val routeChanges = NSNotificationCenter.defaultCenter.addObserverForName(AVAudioEngineConfigurationChangeNotification, graph.engine, null) { _ ->
             input.removeTapOnBus(BUS)
-            graph.stop()
+            tap()
+            try {
+                graph.start()
+            } catch (e: IllegalStateException) {
+                log.write("mic waits for the audio to come back: ${e.message}")
+            }
+        }
+        awaitClose {
+            NSNotificationCenter.defaultCenter.removeObserver(routeChanges)
+            input.removeTapOnBus(BUS)
             log.write("mic off")
         }
     }.buffer(Channel.UNLIMITED)
+
+    private fun ProducerScope<AudioWindow>.tap() {
+        val input = graph.engine.inputNode
+        val format = input.outputFormatForBus(BUS)
+        val windows = MicWindows(format.sampleRate.toInt())
+        input.installTapOnBus(BUS, TAP_FRAMES, format) { buffer, _ ->
+            buffer?.firstChannel()?.let { samples -> windows.feed(samples, TimeSource.Monotonic.markNow()).forEach { trySend(it) } }
+        }
+        log.write("mic on rate=${format.sampleRate.toInt()} window=${AudioWindow.SAMPLES}")
+    }
 
     @OptIn(ExperimentalForeignApi::class)
     private fun AVAudioPCMBuffer.firstChannel(): FloatArray? {

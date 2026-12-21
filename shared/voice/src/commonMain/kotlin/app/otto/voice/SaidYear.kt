@@ -32,7 +32,8 @@ internal object SaidYear {
         val rest = year % 100
         val twoDigits = rest.toString().padStart(2, '0')
         val restWords = belowHundred(rest)
-        val digitForms = listOf("$year", "'$twoDigits", twoDigits)
+        val shortWords = listOfNotNull(restWords.takeIf { rest > 20 && rest % 10 != 0 })
+        val digitForms = listOf("$year", "'$twoDigits", twoDigits) + shortWords
         val centuryWords = CENTURIES[century] ?: return digitForms
         val spelled = when {
             rest == 0 -> listOf("$centuryWords hundred")
