@@ -19,6 +19,7 @@ kotlin {
     sourceSets {
         commonMain.dependencies {
             api(project(":shared:obd"))
+            implementation(libs.atomicfu)
             implementation(libs.kotlinx.serialization.json)
         }
         commonTest.dependencies {

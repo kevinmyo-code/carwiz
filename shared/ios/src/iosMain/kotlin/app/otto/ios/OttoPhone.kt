@@ -1,5 +1,6 @@
 package app.otto.ios
 
+import app.otto.backend.BackendLogUploads
 import app.otto.backend.BackendOutcomeUploads
 import app.otto.backend.BackendRegistration
 import app.otto.backend.BackendTranscriptUploads
@@ -8,11 +9,13 @@ import app.otto.backend.BearerCalls
 import app.otto.backend.InstallDevice
 import app.otto.backend.InstallToken
 import app.otto.backend.NoBackendKnowledge
+import app.otto.backend.NoLogServer
 import app.otto.backend.NoOutcomeServer
 import app.otto.backend.NoTranscriptServer
 import app.otto.backend.Platform
 import app.otto.backend.TokenStore
 import app.otto.garage.DRIVE_FOLDER
+import app.otto.garage.PendingLog
 import app.otto.graph.AppBuild
 import app.otto.graph.BackendPorts
 import app.otto.graph.CallParts
@@ -93,7 +96,11 @@ class OttoPhone(backendUrl: String, tokens: TokenStore, onnx: OnnxModels) {
     private val remembering = DefaultsRemembers()
     private val helping = DefaultsHelpImprove()
     private val consent = DefaultsAiConsent()
-    private val garageLog = DebugLog { topic, message -> println("${topic.tag} $message") }
+    private val pendingLog = PendingLog()
+    private val garageLog = DebugLog { topic, message ->
+        println("${topic.tag} $message")
+        pendingLog.write(topic, message)
+    }
     private val shown = MutableStateFlow(false)
     private val radio = CoreBluetoothRadio(garageLog)
     private val garageFolder = PhoneFolder.backedUp(GARAGE)
@@ -106,6 +113,7 @@ class OttoPhone(backendUrl: String, tokens: TokenStore, onnx: OnnxModels) {
             reachable = install != null,
             transcripts = install?.let { BackendTranscriptUploads(backendCalls, it, backendUrl, appVersion(), Platform.Iphone) } ?: NoTranscriptServer,
             outcomes = install?.let { BackendOutcomeUploads(backendCalls, it, backendUrl, appVersion(), Platform.Iphone) } ?: NoOutcomeServer,
+            logs = install?.let { BackendLogUploads(backendCalls, it, backendUrl, appVersion(), Platform.Iphone) } ?: NoLogServer,
             feedback = direct?.feedback ?: NoFeedbackBox,
         ),
         UserSwitches(remembering.on, helping.on),
@@ -115,6 +123,7 @@ class OttoPhone(backendUrl: String, tokens: TokenStore, onnx: OnnxModels) {
         ::newCall,
         forgetLeftoverShot = {},
         garageLog,
+        pendingLog,
         log,
     )
     private val current = graph.currentCall
@@ -136,6 +145,7 @@ class OttoPhone(backendUrl: String, tokens: TokenStore, onnx: OnnxModels) {
     val agreedToAi: Boolean get() = consent.agreed
 
     init {
+        catchCrashes(graph.logUploader::crashed)
         graph.start()
         screen.launch { callBluetooth.run() }
         clips.decodeAhead()
@@ -262,6 +272,7 @@ class OttoPhone(backendUrl: String, tokens: TokenStore, onnx: OnnxModels) {
             FoundationTextFile(pastCalls, "calls.json"),
             FoundationUnreadableCopy(pastCalls, UNREADABLE),
             memory,
+            FoundationTextFile(PhoneFolder.unbackedUp(LOGS), "crash.json"),
         )
     }
 
@@ -282,6 +293,7 @@ class OttoPhone(backendUrl: String, tokens: TokenStore, onnx: OnnxModels) {
         const val VERSION_KEY = "CFBundleShortVersionString"
         const val GARAGE = "garage"
         const val PAST_CALLS = "past-calls"
+        const val LOGS = "logs"
         const val MEMORY = "memory"
         const val UNREADABLE = "unreadable.json"
         const val DEMO_VOICE = "demo_voice"

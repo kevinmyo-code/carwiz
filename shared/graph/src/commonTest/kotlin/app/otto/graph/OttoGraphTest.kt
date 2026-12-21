@@ -3,8 +3,13 @@ package app.otto.graph
 import app.otto.garage.AdapterRadio
 import app.otto.garage.Connection
 import app.otto.garage.DriveFiles
+import app.otto.garage.LogBatch
+import app.otto.garage.LogDelete
+import app.otto.garage.LogSent
+import app.otto.garage.LogUploads
 import app.otto.garage.NearbyAdapter
 import app.otto.garage.OutcomeUploads
+import app.otto.garage.PendingLog
 import app.otto.garage.RadioReadiness
 import app.otto.garage.TextFile
 import app.otto.garage.VinDecode
@@ -13,6 +18,7 @@ import app.otto.model.Units
 import app.otto.obd.ByteLink
 import app.otto.obd.DebugLog
 import app.otto.voice.CallDistiller
+import app.otto.voice.DeleteOutcome
 import app.otto.voice.Distilled
 import app.otto.voice.Feedback
 import app.otto.voice.FeedbackBox
@@ -41,6 +47,7 @@ import kotlinx.coroutines.test.runTest
 
 class OttoGraphTest {
     private val transcripts = CountedUploads()
+    private val logs = CountedLogs()
     private val feedback = mutableListOf<Feedback>()
 
     @Test
@@ -66,6 +73,13 @@ class OttoGraphTest {
         graph(memory = null, reachable = false).start()
         advanceUntilIdle()
         assertEquals(0, transcripts.asked)
+        assertEquals(0, logs.asked)
+    }
+
+    @Test
+    fun deletingTheUploadedTranscriptsDeletesTheUploadedDiagnosticLogsToo() = runTest {
+        assertEquals(DeleteOutcome.Deleted, graph(memory = null).transcriptUploader.deleteUploaded())
+        assertEquals(1, logs.deletes)
     }
 
     @Test
@@ -80,13 +94,14 @@ class OttoGraphTest {
         val scope = backgroundScope
         return OttoGraph(
             GraphScopes(screen = scope, calls = scope, work = scope),
-            PhoneFiles(Text(), {}, Text(), NoDrives(), Calls(), Unreadable(), memory),
+            PhoneFiles(Text(), {}, Text(), NoDrives(), Calls(), Unreadable(), memory, Text()),
             NoRadio(),
             { VinDecode.UnknownVin },
             BackendPorts(
                 reachable,
                 transcripts,
                 OutcomeUploads { _ -> error("no outcome is due in these tests") },
+                logs,
                 FeedbackBox {
                     feedback += it
                     FeedbackSent.Sent
@@ -99,6 +114,7 @@ class OttoGraphTest {
             { _, _, _ -> error("these tests start no call") },
             forgetLeftoverShot = {},
             DebugLog.Off,
+            PendingLog(),
             VoiceLog {},
         )
     }
@@ -175,4 +191,19 @@ private class CountedUploads : TranscriptUploads {
     override suspend fun delete(started: Instant): ServerAnswer = ServerAnswer.Done
 
     override suspend fun deleteAll(): ServerAnswer = ServerAnswer.Done
+}
+
+private class CountedLogs : LogUploads {
+    var asked = 0
+    var deletes = 0
+
+    override suspend fun upload(batch: LogBatch): LogSent {
+        asked++
+        return LogSent.Stored
+    }
+
+    override suspend fun deleteAll(): LogDelete {
+        deletes++
+        return LogDelete.Done
+    }
 }

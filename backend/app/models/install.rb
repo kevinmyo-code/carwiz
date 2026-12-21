@@ -8,6 +8,7 @@ class Install < ApplicationRecord
   has_many :feedbacks, dependent: :delete_all
   has_many :call_transcripts, dependent: :delete_all
   has_many :diagnosis_outcomes, dependent: :delete_all
+  has_many :diagnostic_logs, dependent: :delete_all
   has_many :voice_talks, dependent: :delete_all
 
   enum :device, { phone: "phone", test_lab: "test_lab", likely_test_lab: "likely_test_lab" }, validate: true
@@ -128,6 +129,10 @@ class Install < ApplicationRecord
 
   def keep_transcript(fields, day:)
     keep_once(call_transcripts, "call_id", fields, day:, limit: CallTranscript::DAILY_LIMIT, all_installs_full: CallTranscript.all_installs_full?(day))
+  end
+
+  def keep_diagnostic_log(fields, day:)
+    keep_once(diagnostic_logs, "batch_id", fields, day:, limit: DiagnosticLog::DAILY_LIMIT, all_installs_full: DiagnosticLog.all_installs_full?(day))
   end
 
   def keep_outcome(fields, day:) = keep_once(diagnosis_outcomes, "outcome_id", fields, day:, limit: DiagnosisOutcome::DAILY_LIMIT)

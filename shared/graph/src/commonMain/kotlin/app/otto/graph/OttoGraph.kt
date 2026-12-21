@@ -16,10 +16,14 @@ import app.otto.cartools.adapterSeen
 import app.otto.cartools.carSnapshot
 import app.otto.garage.AdapterRadio
 import app.otto.garage.CarWatch
+import app.otto.garage.CrashKeeper
 import app.otto.garage.DriveBook
 import app.otto.garage.GarageStore
+import app.otto.garage.LogUploader
+import app.otto.garage.LogUploads
 import app.otto.garage.OutcomeUploader
 import app.otto.garage.OutcomeUploads
+import app.otto.garage.PendingLog
 import app.otto.garage.SavedGarage
 import app.otto.garage.SavedHold
 import app.otto.garage.VinDecoder
@@ -71,6 +75,7 @@ class OttoGraph(
     newCall: (AudioMode, CallCar, CallParts) -> OttoCall,
     forgetLeftoverShot: () -> Unit,
     private val garageLog: DebugLog,
+    pendingLog: PendingLog,
     voiceLog: VoiceLog,
 ) {
     val garage = SavedGarage(GarageStore(files.garage, files.garageSetAside, garageLog), garageLog)
@@ -83,7 +88,9 @@ class OttoGraph(
 
     val callHistory = CallHistory(files.pastCalls, files.pastCallsUnreadable, Clock.System::now, voiceLog)
 
-    val transcriptUploader = TranscriptUploader(callHistory, backend.transcripts, switches.helpImprove, voiceLog)
+    val logUploader = LogUploader(pendingLog, backend.logs, switches.helpImprove, appShown, garageLog, CrashKeeper(pendingLog, files.crash))
+
+    val transcriptUploader = TranscriptUploader(callHistory, LogsGoWithTranscripts(backend.transcripts, logUploader), switches.helpImprove, voiceLog)
 
     val outcomeUploader = OutcomeUploader(garage, backend.outcomes, switches.helpImprove, garageLog)
 
@@ -160,11 +167,12 @@ class OttoGraph(
         callMemory.start()
         if (backend.reachable) scopes.work.launch { transcriptUploader.run() }
         if (backend.reachable) scopes.work.launch { outcomeUploader.run() }
+        if (backend.reachable) scopes.work.launch { logUploader.run() }
     }
 }
 
 class GraphScopes(val screen: CoroutineScope, val calls: CoroutineScope, val work: CoroutineScope)
 
-class BackendPorts(val reachable: Boolean, val transcripts: TranscriptUploads, val outcomes: OutcomeUploads, val feedback: FeedbackBox)
+class BackendPorts(val reachable: Boolean, val transcripts: TranscriptUploads, val outcomes: OutcomeUploads, val logs: LogUploads, val feedback: FeedbackBox)
 
 class UserSwitches(val remembers: StateFlow<Boolean>, val helpImprove: StateFlow<Boolean>)

@@ -14,6 +14,7 @@ import app.otto.ble.BleRadio
 import app.otto.car.VpicVinDecoder
 import app.otto.cartools.toCarAlert
 import app.otto.garage.DriveAlert
+import app.otto.garage.PendingLog
 import app.otto.graph.BackendPorts
 import app.otto.graph.GraphScopes
 import app.otto.graph.MemoryFiles
@@ -21,6 +22,7 @@ import app.otto.graph.OttoGraph
 import app.otto.graph.PhoneFiles
 import app.otto.graph.UserSwitches
 import app.otto.log.AndroidDebugLog
+import app.otto.log.catchCrashes
 import app.otto.log.RollingLogFile
 import app.otto.log.sharedDebugLog
 import app.otto.model.Units
@@ -82,7 +84,9 @@ open class OttoApplication : Application(), BackgroundHost {
 
     val savedAiConsent: SavedAiConsent by lazy { SavedAiConsent(getSharedPreferences("settings", MODE_PRIVATE)) }
 
-    val debugLog: AndroidDebugLog by lazy { AndroidDebugLog(RollingLogFile(File(filesDir, "logs"))) }
+    private val pendingLog = PendingLog()
+
+    val debugLog: AndroidDebugLog by lazy { AndroidDebugLog(RollingLogFile(File(filesDir, "logs")), uploads = pendingLog) }
 
     protected open val backendUrl: String? get() = BuildConfig.OTTO_BACKEND_URL.ifBlank { null }
 
@@ -121,10 +125,10 @@ open class OttoApplication : Application(), BackgroundHost {
         val memory = if (reachesBackend) MemoryFolder(filesDir, memoryWork).let { MemoryFiles(it.memory, it.unreadable, vendorWiring.callDistiller(this, log)) } else null
         OttoGraph(
             GraphScopes(screen = scope, calls = scope, work = CoroutineScope(scope.coroutineContext + memoryWork)),
-            PhoneFiles(FileText(File(filesDir, "garage.json")), garageCopies, FileText(File(filesDir, "held-adapter.json")), DriveFolder(filesDir), pastCalls.calls, pastCalls.unreadable, memory),
+            PhoneFiles(FileText(File(filesDir, "garage.json")), garageCopies, FileText(File(filesDir, "held-adapter.json")), DriveFolder(filesDir), pastCalls.calls, pastCalls.unreadable, memory, FileText(File(filesDir, "logs/crash.json"))),
             BleRadio(this, debugLog),
             VpicVinDecoder(OkHttpClient()),
-            BackendPorts(vendorWiring.uploadsTranscripts, vendorWiring.transcriptUploads(this), vendorWiring.outcomeUploads(this), vendorWiring.feedback(this)),
+            BackendPorts(vendorWiring.uploadsTranscripts, vendorWiring.transcriptUploads(this), vendorWiring.outcomeUploads(this), vendorWiring.logUploads(this), vendorWiring.feedback(this)),
             UserSwitches(savedRemembers.on, savedHelpImprove.on),
             linkGate.open,
             linkGate.appShown,
@@ -132,6 +136,7 @@ open class OttoApplication : Application(), BackgroundHost {
             { mode, car, parts -> phoneCall(this, vendorWiring, parts, clips.decoded(), turnModels, debugLog, mode, car) },
             cameraShot(this)::delete,
             debugLog,
+            pendingLog,
             log,
         )
     }
@@ -148,7 +153,7 @@ open class OttoApplication : Application(), BackgroundHost {
             SavedPhoneData(graph.carWatch::letGo, graph.garage, graph.heldAdapter, garageCopies, graph.callHistory, graph.callMemory, debugLog, sharedDebugLog(this), sharedLogbooks(this), cameraShot(this).file, carPhotos, graph.drives),
             callRunning = { graph.currentCall.onACall },
             log = debugLog,
-            uploadsHeld = { work -> graph.transcriptUploader.held { graph.outcomeUploader.held(work) } },
+            uploadsHeld = { work -> graph.transcriptUploader.held { graph.outcomeUploader.held { graph.logUploader.droppingUnsent(work) } } },
             withholdUnsent = {
                 val calls = graph.callHistory.withholdDue()
                 val outcomes = graph.outcomeUploader.withholdUnsent()
@@ -180,8 +185,11 @@ open class OttoApplication : Application(), BackgroundHost {
         postDriveAlert(alert, ownCarMake(), units, debugLog)
     }
 
+    protected open fun keepCrashes() = catchCrashes(graph.logUploader::crashed)
+
     override fun onCreate() {
         super.onCreate()
+        keepCrashes()
         graph.start()
         createDriveAlertChannel()
         scope.launch { graph.carWatch.alerts.collect(::routeDriveAlert) }

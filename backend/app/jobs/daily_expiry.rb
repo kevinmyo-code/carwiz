@@ -5,6 +5,7 @@ module DailyExpiry
     "feedback_expiry" => -> { Feedback.expired },
     "transcript_expiry" => -> { CallTranscript.expired },
     "outcome_expiry" => -> { DiagnosisOutcome.expired },
+    "diagnostic_log_expiry" => -> { DiagnosticLog.expired },
     "turn_expiry" => -> { UsageTurn.expired },
     "talk_expiry" => -> { VoiceTalk.expired },
     "voice_key_day_expiry" => -> { VoiceKeyDay.expired },
