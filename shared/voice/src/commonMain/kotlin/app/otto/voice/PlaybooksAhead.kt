@@ -10,8 +10,12 @@ class PlaybooksAhead(private val calls: List<ModelEvent.ToolCall>, private val l
     private val asking = Mutex()
     private var held: List<LookedUp>? = null
 
-    suspend fun lookedUp(): List<LookedUp> = asking.withLock {
-        held ?: withTimeoutOrNull(AT_ONCE) { calls.map { lookUp(it) } }.orEmpty().also { held = it }
+    suspend fun lookedUp(): List<LookedUp> = asking.withLock { held ?: atOnce().also { held = it } }
+
+    private suspend fun atOnce(): List<LookedUp> = try {
+        withTimeoutOrNull(AT_ONCE) { calls.map { lookUp(it) } }.orEmpty()
+    } catch (_: VendorTrouble) {
+        emptyList()
     }
 
     suspend fun messages(): List<ModelMessage> = lookedUp().let { all ->

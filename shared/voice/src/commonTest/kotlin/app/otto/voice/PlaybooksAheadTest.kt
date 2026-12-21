@@ -146,6 +146,17 @@ class PlaybooksAheadTest {
     }
 
     @Test
+    fun aLookUpThatFailsIsLeftToTheModelWhichCallsItAsBefore() = runTest {
+        var asked = 0
+        val locked = FakeCodePlaybooks { if (++asked == 1) throw IllegalStateException("database is locked") else PlaybookLookup.NoPlaybook(CarCode(it, "Meaning not known")) }
+        val model = model(listOf(lookUp("P0420")), reply)
+        val said = otto(model, gtiWithACatalystCode, locked).answer(whatsWrong).words()
+        assertEquals(listOf("Your catalyst is wearing out."), said)
+        assertEquals(listOf(listOf(whatsWrong), listOf(whatsWrong) + lookedUp("P0420")), model.asked.map { it.conversation })
+        assertEquals(listOf(VendorWait.Tool), marks.all<TurnMark.VendorFailed>().map { it.wait })
+    }
+
+    @Test
     fun theAppsOwnLookUpDoesNotBackAClaimThatOttoSavedSomething() = runTest {
         val model = model(listOf(ModelEvent.Text("I've saved your oil change. Your catalyst is wearing out.")), reply)
         assertEquals(listOf("Your catalyst is wearing out."), otto(model, gtiWithACatalystCode).answer(whatsWrong).words())
