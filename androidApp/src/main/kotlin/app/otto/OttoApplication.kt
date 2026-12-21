@@ -13,6 +13,8 @@ import app.otto.background.startOttoService
 import app.otto.ble.BleRadio
 import app.otto.car.VpicVinDecoder
 import app.otto.cartools.toCarAlert
+import app.otto.crash.CrashCollection
+import app.otto.crash.FirebaseCrashCollection
 import app.otto.garage.DriveAlert
 import app.otto.graph.BackendPorts
 import app.otto.graph.GraphScopes
@@ -55,6 +57,7 @@ import app.otto.voice.onnx.OrtTurnModels
 import app.otto.voice.phoneCall
 import app.otto.voice.turn.TurnModels
 import app.otto.voice.voiceLog
+import com.google.firebase.FirebaseApp
 import java.io.File
 import java.util.Locale
 import kotlin.random.Random
@@ -81,6 +84,8 @@ open class OttoApplication : Application(), BackgroundHost {
     val savedRemembers: SavedRemembers by lazy { SavedRemembers(getSharedPreferences("settings", MODE_PRIVATE)) }
 
     val savedAiConsent: SavedAiConsent by lazy { SavedAiConsent(getSharedPreferences("settings", MODE_PRIVATE)) }
+
+    protected open fun crashCollection(): CrashCollection? = FirebaseCrashCollection.takeIf { FirebaseApp.getApps(this).isNotEmpty() }
 
     val debugLog: AndroidDebugLog by lazy { AndroidDebugLog(RollingLogFile(File(filesDir, "logs"))) }
 
@@ -182,6 +187,7 @@ open class OttoApplication : Application(), BackgroundHost {
 
     override fun onCreate() {
         super.onCreate()
+        crashCollection()?.let { crashes -> scope.launch { savedHelpImprove.on.collect(crashes::collect) } }
         graph.start()
         createDriveAlertChannel()
         scope.launch { graph.carWatch.alerts.collect(::routeDriveAlert) }
