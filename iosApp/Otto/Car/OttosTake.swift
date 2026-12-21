@@ -131,33 +131,29 @@ private struct AskKey: View {
 }
 
 enum TakeWords {
-    static let head = "Otto's take"
-    static let needsScan = "Scan the car so Otto can weigh in."
-    static let allClear = "Nothing needs you right now."
-    static let callAbout = "Call Otto about this"
-    static let tapToCall = "Tap to call Otto about it"
+    static let head = Words.ottosTake
+    static let needsScan = Words.takeNeedsScan
+    static let allClear = Words.takeAllClear
+    static let callAbout = Words.takeCallAbout
+    static let tapToCall = Words.takeTapToCall
 
     static func line(_ step: OttosTake.Step) -> String {
         switch step {
         case let .cameBack(codes, fix):
-            return "\(codes) came back after the \(fixed(fix)). Call Otto about what's next."
+            return fix.map { Words.takeCameBack(codes, $0) } ?? Words.takeCameBackUnnamed(codes)
         case let .fixFirst(codes, first, then):
             guard let then else {
-                return "For \(codes), check the \(first)."
+                return Words.takeFixOnly(codes, first)
             }
-            return "For \(codes), check the \(first) first, then the \(then)."
+            return Words.takeFixFirst(codes, first, then)
         case let .service(due):
-            return "\(CarLogWords.dueItem(due.item)). \(CarLogWords.dueLine(due))."
+            return Words.takeService(CarLogWords.dueItem(due.item), CarLogWords.dueLine(due))
         case let .unexplained(codes, count):
-            return "\(codes) \(count == 1 ? "is" : "are") on. Call Otto to find the cause."
+            return Words.takeUnexplained(count, codes)
         case let .confirm(codes, fix):
-            return "Scan in about two weeks to check the \(fixed(fix)) cleared \(codes)."
+            return fix.map { Words.takeConfirm(codes, $0) } ?? Words.takeConfirmUnnamed(codes)
         case let .openIssue(text):
-            return "Still open: \(text)"
+            return Words.takeOpenIssue(text)
         }
-    }
-
-    private static func fixed(_ fix: String?) -> String {
-        fix.map { "\($0) fix" } ?? "fix"
     }
 }

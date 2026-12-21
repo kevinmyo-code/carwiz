@@ -1,0 +1,8 @@
+iosApp/Otto/Garage/AddCarScreen.swift	["Gasoline", "Diesel", "Hybrid", "Electric"]	The fuel keys that AboutCarWords.fuel turns into words.
+iosApp/Otto/Garage/AddCarScreen.swift	wrongLine("Year"	The field key that wrongLines reads.
+iosApp/Otto/Garage/AddCarScreen.swift	wrongLine("Engine"	The field key that wrongLines reads.
+iosApp/Otto/Garage/AddCarScreen.swift	wrongLine("Odometer"	The field key that wrongLines reads.
+iosApp/Otto/Car/LogbookEntrySheet.swift	wrong.contains("Mileage")	The field key that the garage names in a wrong entry.
+iosApp/Otto/Car/LogbookEntrySheet.swift	wrong.contains("Cost")	The field key that the garage names in a wrong entry.
+iosApp/Otto/Car/LogbookEntrySheet.swift	wrong.contains("Note")	The field key that the garage names in a wrong entry.
+iosApp/Otto/Car/ServiceIntervalsScreen.swift	problems.contains("Every")	The field key that the garage names in a wrong interval.

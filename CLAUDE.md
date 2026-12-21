@@ -48,7 +48,7 @@ Follow [the team workflow](docs/proposals/team-workflow.md), which is decided. T
 | `.claude/rules/` | Rules that load in every session. |
 | `tools/` | The repository check and its self-tests, the hook script, the fixed clip renderer, the model gates, the call simulations, the simulated car for filming, and the vendoring scripts. The gates, the simulations, and the filming car each have a readme, [gates](tools/gates/README.md), [simulations](tools/sims/README.md), and [filming](tools/promo/README.md). |
 | `scripts/setup-android-sdk.sh` | Installs the Android SDK in a cloud session. |
-| `.github/workflows/` | CI, the direct-push flag, the backend deploy ([AWS setup](docs/aws-setup.md#deploy-the-backend)), and the Play bundle ([release guide](docs/release.md)). |
+| `.github/workflows/` | CI, the direct-push flag, the Play bundle for internal testing, the release on each merge to `master` ([release guide](docs/release.md)), and the backend deploy ([AWS setup](docs/aws-setup.md#deploy-the-backend)). |
 | `androidApp/` | The Android app, in Jetpack Compose. Its application id is `com.kevinmyo.otto`. The Kotlin packages stay under `app.otto`. |
 | `shared/` | The Kotlin Multiplatform modules. The module table in `.claude/rules/code-structure.md` says what each holds. |
 | `iosApp/`, `.github/workflows/ios.yml` | The SwiftUI iPhone app and its simulator build, on GitHub Actions. `codemagic.yaml` holds the same build for Codemagic. See [the iOS build](docs/ios.md). |

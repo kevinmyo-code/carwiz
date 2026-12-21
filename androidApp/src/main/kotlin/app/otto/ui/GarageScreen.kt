@@ -80,7 +80,7 @@ fun GarageScreen(
                     onOpen(car.id)
                 }
                 item(key = car.id.value) {
-                    GarageCarBlock(car, photos[car.id], selected = garage.selected == SelectedCar.Own(car.id), onOpen = open, onDelete = { deleting = car.id.value })
+                    GarageCarBlock(car, photos[car.id], selected = garage.selected == SelectedCar.Own(car.id), onOpen = open, onDelete = { deleting = car.id.value }.takeUnless { callLive })
                 }
                 val gaps = car.criticalGaps(Clock.System.now())
                 if (gaps.isNotEmpty()) item { MissingDetailsMarker(gaps, onOpen = open) }

@@ -24,7 +24,7 @@ class DriveHistoryPageTest {
         book.save(RecordedDrive(daily, at, at + 20.minutes, readings.associateWith { listOf(DriveSample(0, 1.0)) }, emptyList()))
     }
 
-    private fun TestScope.page() = DriveHistoryPage(book, daily, { TimeZone.UTC }, backgroundScope).also { runCurrent() }
+    private fun TestScope.page(picked: LocalDate? = null) = DriveHistoryPage(book, daily, { TimeZone.UTC }, backgroundScope, picked).also { runCurrent() }
 
     private fun DriveHistoryPage.shown() = assertIs<DriveHistory.Shown>(state.value)
 
@@ -58,6 +58,19 @@ class DriveHistoryPageTest {
         page.pick(LocalDate(2026, 12, 15))
         runCurrent()
         assertEquals(LivePid.VehicleSpeed, page.shown().reading)
+    }
+
+    @Test
+    fun aPageReopenedOnAPickedDayShowsThatDay() = runTest {
+        drove("2026-12-16T08:00:00Z", LivePid.VehicleSpeed)
+        drove("2026-12-17T08:00:00Z", LivePid.VehicleSpeed)
+        assertEquals(LocalDate(2026, 12, 16), page(picked = LocalDate(2026, 12, 16)).shown().day.date)
+    }
+
+    @Test
+    fun aPickedDayThatNoLongerHasDrivesOpensOnTheLatestDay() = runTest {
+        drove("2026-12-17T08:00:00Z", LivePid.VehicleSpeed)
+        assertEquals(LocalDate(2026, 12, 17), page(picked = LocalDate(2026, 12, 10)).shown().day.date)
     }
 
     @Test

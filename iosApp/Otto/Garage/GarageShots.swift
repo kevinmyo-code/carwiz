@@ -97,7 +97,7 @@ enum GarageShot {
     }
 
     private static func day(_ month: Int, _ day: Int) -> Date {
-        Calendar.current.date(from: DateComponents(year: 2026, month: month, day: day, hour: 12)) ?? scanned
+        Calendar.gregorian.date(from: DateComponents(year: 2026, month: month, day: day, hour: 12)) ?? scanned
     }
 
     private static let catalyst = Logbook.Line.codes(Logbook.CodeRow(at: day(12, 14), codes: ["P0420", "P0171"], distance: 93_010))

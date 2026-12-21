@@ -55,7 +55,7 @@ final class GarageModel: ObservableObject {
     func log(_ entry: LogbookEntry, for car: GarageShown.Car) {
         guard let source = car.source else { return }
         garage.logService(car: source, fields: GarageModel.fields(entry))
-        logbookChanged("Saved to the logbook")
+        logbookChanged(Words.logbookSaved)
     }
 
     func wrongLogbookEdit(_ stored: LoggedService.Stored, start: LogbookEntry, entry: LogbookEntry) -> Set<String> {
@@ -66,13 +66,13 @@ final class GarageModel: ObservableObject {
     func editEntry(_ stored: LoggedService.Stored, for car: GarageShown.Car, start: LogbookEntry, entry: LogbookEntry) {
         guard let source = car.source, let entrySource = stored.source else { return }
         garage.editService(car: source, entry: entrySource, start: GarageModel.fields(start), fields: GarageModel.fields(entry))
-        logbookChanged("Entry saved")
+        logbookChanged(Words.entrySaved)
     }
 
     func deleteEntry(_ stored: LoggedService.Stored, for car: GarageShown.Car) {
         guard let source = car.source, let entrySource = stored.source else { return }
         garage.deleteService(car: source, entry: entrySource)
-        logbookChanged("Entry deleted")
+        logbookChanged(Words.entryDeleted)
     }
 
     func sharedLogbook(_ shows: SharedLogbook.Shows, for car: GarageShown.Car) -> SharedLogbook {
@@ -121,7 +121,7 @@ final class GarageModel: ObservableObject {
     }
 
     private static func fields(_ entry: LogbookEntry) -> LogbookFields {
-        let parts = Calendar.current.dateComponents([.year, .month, .day], from: entry.day)
+        let parts = Calendar.gregorian.dateComponents([.year, .month, .day], from: entry.day)
         guard let year = parts.year, let month = parts.month, let day = parts.day else {
             preconditionFailure("no calendar day for \(entry.day)")
         }
@@ -251,8 +251,7 @@ final class GarageModel: ObservableObject {
     }
 
     func openAppSettings() {
-        guard let url = URL(string: UIApplication.openSettingsURLString) else { return }
-        UIApplication.shared.open(url)
+        AppSettings.open()
     }
 }
 

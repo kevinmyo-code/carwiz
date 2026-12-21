@@ -1,16 +1,16 @@
 import Foundation
 
 enum LogbookWords {
-    static let hint = "Codes are written in by each scan. Tap an entry to open it."
-    static let moreDetails = "More details"
-    static let dateLabel = "Date"
-    static let mileageLabel = "Mileage"
-    static let descriptionLabel = "Description"
-    static let costLabel = "Cost"
-    static let codeTag = "Code"
-    static let clearTag = "Clear"
-    static let doneBy = "Who did it"
-    static let note = "Note"
+    static let hint = Words.logbookHint
+    static let moreDetails = Words.logbookMoreDetails
+    static let dateLabel = Words.logbookDate
+    static let mileageLabel = Words.logbookMileageHead
+    static let descriptionLabel = Words.logbookDescription
+    static let costLabel = Words.logbookCost
+    static let codeTag = Words.logbookTagCode
+    static let clearTag = Words.logbookTagClear
+    static let doneBy = Words.logbookDoneBy
+    static let note = Words.logbookNote
 
     static func titleLine(_ car: String, entries: Int) -> String {
         entries == 0 ? car : "\(car) · \(MaintenanceWords.entries(entries))"
@@ -18,17 +18,17 @@ enum LogbookWords {
 
     static func filter(_ filter: Logbook.Filter) -> String {
         switch filter {
-        case .all: "All"
-        case .service: "Service"
-        case .codes: "Codes"
+        case .all: Words.logbookFilterAll
+        case .service: Words.logbookFilterService
+        case .codes: Words.logbookFilterCodes
         }
     }
 
     static func nothingShown(_ filter: Logbook.Filter) -> String {
         switch filter {
         case .all: MaintenanceWords.logbookEmpty
-        case .service: "No service entries yet."
-        case .codes: "No codes yet. Each scan writes in the codes it finds."
+        case .service: Words.logbookNoService
+        case .codes: Words.logbookNoCodes
         }
     }
 
@@ -41,15 +41,15 @@ enum LogbookWords {
         case .on:
             return day(done.day)
         case let .about(roughly):
-            return "About \(roughly.formatted(.dateTime.month(.abbreviated)))"
+            return Words.maintenanceAbout(roughly.formatted(.dateTime.month(.abbreviated)))
         }
     }
 
     static func clearLine(_ end: Logbook.ClearEnd) -> String? {
         switch end {
         case .cleared: nil
-        case .cameBack: "Some came back"
-        case .unconfirmed: "Not confirmed"
+        case .cameBack: Words.logbookClearCameBack
+        case .unconfirmed: Words.logbookClearUnconfirmed
         }
     }
 

@@ -22,6 +22,7 @@ from agent_models import check_agent_models
 from master_base import check_master_base
 from paid_runners import check_paid_runners
 from recordings import check_recordings
+from shared_words import check_shared_words
 from source_reading import read_sources
 from third_person import check_third_person
 
@@ -78,21 +79,18 @@ SHARED_SOURCE = re.compile(r"^shared/([\w\-]+)/src/(\w+)/.+\.kt$")
 IMPORT = re.compile(r"^\s*import\s+([\w.]+)")
 PACKAGE = re.compile(r"^\s*package\s+([\w.]+)")
 PLATFORM_IMPORTS = ("android.", "androidx.", "com.google.", "com.cartesia.", "com.openai.", "com.anthropic.")
-GEMINI_ADAPTERS = "shared/gemini/src/commonMain/kotlin/app/otto/gemini/"
-RELAY_ALLOWLIST = "backend/app/gemini/gemini_allowlist.rb"
-MODEL_CONSTANT = re.compile(r'\bconst val MODEL = "([^"]+)"')
 SHARED_MAY_IMPORT = {
 	"model": ("model",),
 	"obd": ("obd", "model"),
 	"garage": ("garage", "obd", "model"),
 	"voice": ("voice", "model"),
 	"cartools": ("cartools", "garage", "obd", "voice", "model"),
-	"gemini": ("gemini", "voice", "model"),
+	"graph": ("graph", "cartools", "garage", "obd", "voice", "model"),
 	"bedrock": ("bedrock", "voice", "model"),
 	"cartesia": ("cartesia", "voice", "model"),
 	"backend": ("backend", "garage", "obd", "voice", "model"),
 	"voicetest": ("voicetest", "voice", "model"),
-	"ios": ("ios", "backend", "cartools", "garage", "obd", "gemini", "bedrock", "cartesia", "voice", "model"),
+	"ios": ("ios", "backend", "graph", "cartools", "garage", "obd", "bedrock", "cartesia", "voice", "model"),
 }
 TEST_ONLY_MODULES = ("voicetest",)
 
@@ -292,19 +290,6 @@ def check_shared_packages(files, fail):
 			break
 
 
-def check_relayed_models(files, fail):
-	allowlist = read(RELAY_ALLOWLIST) if RELAY_ALLOWLIST in files else None
-	if allowlist is None:
-		return
-	for path in files:
-		if not (path.startswith(GEMINI_ADAPTERS) and path.endswith(".kt")):
-			continue
-		for number, line in enumerate((read(path) or "").splitlines(), 1):
-			found = MODEL_CONSTANT.search(line)
-			if found and f'"{found.group(1)}"' not in allowlist:
-				fail(path, number, f"names Gemini model `{found.group(1)}`, which {RELAY_ALLOWLIST} does not relay.")
-
-
 def comment_is_kept(comment):
 	return comment.directive or bool(KEPT_COMMENT.match(COMMENT_OPENER.sub("", comment.text, count=1)))
 
@@ -359,8 +344,8 @@ def main():
 	check_source_size(files, fail)
 	check_shared_packages(files, fail)
 	check_shared_imports(files, fail)
-	check_relayed_models(files, fail)
 	check_paid_runners(files, read, fail)
+	check_shared_words(files, fail)
 	in_scope = [path for path in files if not path.startswith(VENDORED_SOURCE)]
 	sources = list(read_sources(ROOT, in_scope, fail))
 	check_comments(sources, fail)

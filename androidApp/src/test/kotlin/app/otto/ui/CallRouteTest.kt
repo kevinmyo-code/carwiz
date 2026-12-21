@@ -136,6 +136,17 @@ class CallRouteTest {
     }
 
     @Test
+    fun aMinimisedCallStillShowsAndroidsBluetoothPrompt() {
+        val current = liveCallScreen()
+        routeShown.value = false
+        compose.waitForIdle()
+        bluetooth.missing()
+        compose.waitForIdle()
+        assertEquals(bluetoothPermissions(), shadowOf(compose.activity).lastRequestedPermission?.requestedPermissions?.toList())
+        current.close()
+    }
+
+    @Test
     fun aBluetoothPermissionTurnedDownForGoodOffersTheAppSettings() {
         val current = liveCallScreen()
         bluetooth.missing()
@@ -232,7 +243,10 @@ class CallRouteTest {
         calls.start(AudioMode.ChatOnly)
         compose.setContent {
             val screen by calls.screen.collectAsState()
-            OttoTheme { screen?.takeIf { routeShown.value }?.let { CallRoute(calls, it) } }
+            OttoTheme {
+                CallBluetoothPrompt(calls, screen)
+                screen?.takeIf { routeShown.value }?.let { CallRoute(calls, it) }
+            }
         }
         compose.waitForIdle()
         return current

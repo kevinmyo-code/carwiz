@@ -14,6 +14,8 @@ struct CallScreen: View {
     let onType: (String) -> Void
     let onPhoto: (@escaping () async throws -> Data) -> Void
     var photoTrouble: PhotoTrouble? = nil
+    var mic = MicAccess.allowed
+    var onOpenSettings: () -> Void = {}
 
     var body: some View {
         VStack(spacing: 0) {
@@ -28,6 +30,11 @@ struct CallScreen: View {
             stateBlock
             if let stopped = shown.stopped {
                 Banner(title: CallWords.cantTalk, line: stopped) { EmptyView() }
+                    .padding(.horizontal, OttoSpace.edge)
+                    .padding(.top, OttoSpace.gutter)
+            }
+            if mic != .allowed {
+                MicNotice(access: mic, onOpenSettings: onOpenSettings)
                     .padding(.horizontal, OttoSpace.edge)
                     .padding(.top, OttoSpace.gutter)
             }
@@ -48,7 +55,7 @@ struct CallScreen: View {
             }
             CallKeys(shown: shown, onSwitch: onSwitch, onChat: onChat, onMute: onMute, onPhoto: onPhoto, onApp: onLeave)
                 .padding(.top, OttoSpace.gutter)
-            HangUpPill(label: shown.over ? "Close" : "Hang up", action: onHangUp)
+            HangUpPill(label: shown.over ? Words.close : Words.hangUp, action: onHangUp)
                 .padding(.horizontal, OttoSpace.edge)
                 .padding(.top, CallScreen.pillGap)
                 .padding(.bottom, CallScreen.pillFoot)
@@ -80,7 +87,7 @@ private struct CallTitle: View {
     var body: some View {
         HStack(spacing: OttoSpace.near) {
             VStack(alignment: .leading, spacing: 0) {
-                OttoText("Otto", .subtitle, color: OttoColors.onCall)
+                OttoText(Words.callTitle, .subtitle, color: OttoColors.onCall)
                     .accessibilityAddTraits(.isHeader)
                 if let car {
                     OttoText(car, .small, color: OttoColors.onCall)
@@ -96,7 +103,7 @@ private struct CallTitle: View {
 
 private struct DemoVoiceTag: View {
     var body: some View {
-        Chip(text: "Demo voice: this build has no backend", tone: .neutral)
+        Chip(text: Words.callDemoVoice, tone: .neutral)
     }
 }
 

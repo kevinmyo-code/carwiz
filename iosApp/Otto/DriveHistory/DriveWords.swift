@@ -1,16 +1,16 @@
 import Foundation
 
 enum DriveWords {
-    static let title = "Drive history"
-    static let line = "What Otto recorded on each drive"
-    static let empty = "No drives yet. Otto records readings while the adapter is connected on a drive."
-    static let pickDay = "Pick a day"
-    static let earlierMonth = "Earlier month"
-    static let laterMonth = "Later month"
-    static let codeSetLegend = "Code set"
+    static let title = Words.driveHistory
+    static let line = Words.driveHistoryLine
+    static let empty = Words.driveHistoryEmpty
+    static let pickDay = Words.driveHistoryPickDay
+    static let earlierMonth = Words.driveHistoryEarlierMonth
+    static let laterMonth = Words.driveHistoryLaterMonth
+    static let codeSetLegend = Words.driveHistoryCodeSet
 
     static func date(_ parts: DateComponents) -> Date {
-        guard let date = Calendar.current.date(from: parts) else {
+        guard let date = Calendar.gregorian.date(from: parts) else {
             preconditionFailure("no date for \(parts)")
         }
         return date
@@ -22,7 +22,7 @@ enum DriveWords {
 
     static func dayHead(_ parts: DateComponents, drives: Int) -> String {
         let weekday = date(parts).formatted(.dateTime.weekday(.wide))
-        return drives == 1 ? "\(weekday), 1 drive" : "\(weekday), \(drives) drives"
+        return Words.driveHistoryDay(weekday, drives)
     }
 
     static func monthAndDay(_ parts: DateComponents) -> String {
@@ -38,22 +38,22 @@ enum DriveWords {
     }
 
     static func average(_ unit: String) -> String {
-        "\(unit) average"
+        Words.driveHistoryAverage(unit)
     }
 
     static func times(_ drive: DriveHistoryShown.Drive) -> String {
-        "\(clock(drive.started)) to \(clock(drive.ended))"
+        Words.driveTimes(clock(drive.started), clock(drive.ended))
     }
 
     static func length(_ drive: DriveHistoryShown.Drive, symbol: String) -> String {
-        "\(drive.minutes) min, \(drive.distance) \(symbol)"
+        Words.driveLength(drive.minutes, drive.distance, symbol)
     }
 
     static func codeSet(_ set: DriveHistoryShown.CodeSet) -> String {
-        "\(set.code) set at \(clock(set.at))"
+        Words.driveCodeSet(set.code, clock(set.at))
     }
 
     static func unreadable(_ count: Int) -> String {
-        count == 1 ? "1 drive could not be read." : "\(count) drives could not be read."
+        Words.driveHistoryUnreadable(count)
     }
 }

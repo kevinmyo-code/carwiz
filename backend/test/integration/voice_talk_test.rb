@@ -33,6 +33,15 @@ class VoiceTalkTest < ActionDispatch::IntegrationTest
     assert_equal 105, response.parsed_body["talk_seconds_today"]
   end
 
+  test "a call that runs past midnight books its later talk to the new day" do
+    travel_to(Time.utc(2026, 12, 18, 23, 55)) { report("call-1", 600) }
+
+    travel_to(Time.utc(2026, 12, 19, 0, 5)) { report("call-1", 1_000) }
+
+    assert_equal 400, response.parsed_body["talk_seconds_today"]
+    assert_equal({ Date.new(2026, 12, 18) => 600, Date.new(2026, 12, 19) => 400 }, Install.authenticate(@token).voice_talks.group(:day).sum(:seconds))
+  end
+
   test "talk from yesterday does not count today" do
     travel_to(1.day.ago) { report("call-1", 1_000) }
 

@@ -17,7 +17,7 @@ struct SwitchRow: View {
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
-                OttoText(on ? "On" : "Off", .label, color: on ? OttoColors.ink : OttoColors.muted)
+                OttoText(on ? Words.switchOn : Words.switchOff, .label, color: on ? OttoColors.ink : OttoColors.muted)
                 SwitchTrack(on: on)
             }
             .padding(.vertical, OttoSpace.row)
@@ -28,7 +28,7 @@ struct SwitchRow: View {
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(title)
         .accessibilityHint(help ?? "")
-        .accessibilityValue(on ? "On" : "Off")
+        .accessibilityValue(on ? Words.switchOn : Words.switchOff)
         .accessibilityAddTraits(.isToggle)
     }
 }

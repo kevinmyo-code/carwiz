@@ -23,7 +23,7 @@ struct PastCallRow: View {
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Open the call of \(call.line)")
+        .accessibilityLabel(Words.openPastCall(call.line))
         .accessibilityAddTraits(.isButton)
     }
 }

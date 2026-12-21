@@ -1,38 +1,48 @@
 import OttoShared
 
 enum CallWords {
-    static let start = "Call Otto"
-    static let back = "Return to call"
-    static let aboutAnother = "About another car"
+    static let start = Words.callOtto
+    static let back = Words.homeReturn
+    static let aboutAnother = Words.homeCallAboutAnother
 
     static func call(live: Bool) -> String {
         live ? back : start
     }
 
     static func about(_ name: String) -> String {
-        "About \(name)"
+        Words.homeCallAbout(name)
     }
 
-    static let cantTalk = "Otto can't talk right now"
+    static let cantTalk = Words.callAccountStopped
 
-    static let photo = "Photo"
-    static let takePhoto = "Take a photo"
-    static let choosePhoto = "Choose a photo"
-    static let photoSent = "Photo sent to Otto"
+    static let micOff = Words.callMicOff
+
+    static func micHowToAllow(_ access: MicAccess) -> String? {
+        switch access {
+        case .allowed: nil
+        case .askAgain: Words.callMicAskAgain
+        case .inSettings: "Allow the microphone for Otto in the app settings, then tap Speaker."
+        }
+    }
+
+    static let photo = Words.callPhoto
+    static let takePhoto = Words.callPhotoCamera
+    static let choosePhoto = Words.callPhotoGallery
+    static let photoSent = Words.callPhotoSent
 
     static func photoTrouble(_ trouble: PhotoTrouble) -> String {
         switch trouble {
-        case .unreadable: "Otto could not open that photo. Try another one."
-        case .callOver: "The call ended before the photo reached Otto. Call him again to send it."
+        case .unreadable: Words.callPhotoUnreadable
+        case .callOver: Words.callPhotoCallOver
         }
     }
 
     static func stopped(_ stop: AccountStop) -> String {
         switch stop {
-        case AccountStop.cartesiacredits: "The voice service (Cartesia) is out of credits. Top up at play.cartesia.ai."
-        case AccountStop.bedrockcredits: "The model service (Amazon Bedrock) is out of credits. Check billing in the AWS console."
-        case AccountStop.bedrockquota: "The model service (Amazon Bedrock) hit its usage limit. Check its quotas in the AWS console."
-        default: "The model service (Amazon Bedrock) refused Otto's key. Check model access in the AWS console."
+        case AccountStop.cartesiacredits: Words.callAccountCartesiaCredits
+        case AccountStop.bedrockcredits: Words.callAccountBedrockCredits
+        case AccountStop.bedrockquota: Words.callAccountBedrockQuota
+        default: Words.callAccountBedrockAccess
         }
     }
 }

@@ -17,28 +17,28 @@ struct GarageScreen: View {
             VStack(spacing: 0) {
                 TopBar(onBack: onBack) {
                     Spacer(minLength: 0)
-                    SolidButton(text: "Add car", wide: false, enabled: !shown.callLive, action: onAdd)
+                    SolidButton(text: Words.addCar, wide: false, enabled: !shown.callLive, action: onAdd)
                 }
                 ScrollView {
                     VStack(alignment: .leading, spacing: OttoSpace.apart) {
                         VStack(alignment: .leading, spacing: OttoSpace.near) {
                             OttoText(GarageWords.title, .title)
                                 .accessibilityAddTraits(.isHeader)
-                            OttoText("Pick the car you are working on. Otto talks about the selected car.", .body, color: OttoColors.muted)
+                            OttoText(Words.garageIntro, .body, color: OttoColors.muted)
                                 .fixedSize(horizontal: false, vertical: true)
                             if shown.callLive {
-                                OttoText("You can change the selected car after the call.", .small, color: OttoColors.muted)
+                                OttoText(Words.garageLockedInCall, .small, color: OttoColors.muted)
                                     .fixedSize(horizontal: false, vertical: true)
                             }
                             if shown.cars.isEmpty {
-                                OttoText("No cars yet. Add one, or plug in an adapter and scan. Otto reads the VIN.", .body, color: OttoColors.muted)
+                                OttoText(Words.garageEmpty, .body, color: OttoColors.muted)
                                     .fixedSize(horizontal: false, vertical: true)
                             }
                         }
                         .padding(.horizontal, OttoSpace.section - OttoSpace.edge)
                         .padding(.bottom, OttoSpace.near)
                         ForEach(shown.cars) { car in
-                            GarageCarRow(car: car, onOpen: { onOpen(car) }, onDelete: { deleting = car })
+                            GarageCarRow(car: car, onOpen: { onOpen(car) }, onDelete: shown.callLive ? nil : { deleting = car })
                         }
                         AnotherCarRow(selected: anotherCarSelected, enabled: !shown.callLive, onPick: onAnotherCar)
                         if let link = shown.link {
@@ -53,9 +53,9 @@ struct GarageScreen: View {
             }
             if let car = deleting {
                 ConfirmSheet(
-                    title: "Delete \(car.name)?",
-                    message: "Its scans, code history, maintenance log, and drives are deleted too.",
-                    action: "Delete",
+                    title: Words.deleteCarTitle(car.name),
+                    message: Words.deleteCarBody,
+                    action: Words.delete,
                     onConfirm: {
                         deleting = nil
                         onDelete(car)

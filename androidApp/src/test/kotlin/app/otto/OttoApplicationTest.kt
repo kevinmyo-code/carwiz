@@ -22,14 +22,14 @@ class OttoApplicationTest {
 
     @Test
     fun unitTestsTalkToTheDemoVendorsWhateverKeyTheBuildHolds() {
-        assertTrue(app.vendorWiring.demoVoice, "a unit test's app must never reach Gemini or the backend, even when the debug BuildConfig holds GEMINI_API_KEY")
+        assertTrue(app.vendorWiring.demoVoice, "a unit test's app must never reach the backend, even when the BuildConfig holds OTTO_BACKEND_URL")
     }
 
     private fun pickupOfANewCall(): String {
-        app.currentCall.start(AudioMode.ChatOnly)
+        app.graph.currentCall.start(AudioMode.ChatOnly)
         shadowOf(Looper.getMainLooper()).idle()
-        val pickup = checkNotNull(app.currentCall.call.value).transcript.value.first().text
-        app.currentCall.close()
+        val pickup = checkNotNull(app.graph.currentCall.call.value).transcript.value.first().text
+        app.graph.currentCall.close()
         shadowOf(Looper.getMainLooper()).idle()
         return pickup
     }

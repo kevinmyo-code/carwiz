@@ -4,6 +4,8 @@ LEGION solved several voice speed problems before Otto existed. Otto has re-lear
 
 The sources are LEGION at `d5d0cd8` (`kevinmyo-code/legion`, branch `dev`), Otto `dev` at `fb01e6a`, and the direct voice in [PR 423](https://github.com/kevinmyo-code/carwiz/pull/423) at `3dcbe6e`. A LEGION path with no prefix is under `app/src/main/java/com/kevin/legion/service/`. An Otto path with no prefix is under `shared/voice/src/commonMain/kotlin/app/otto/voice/`. Every fact was traced by reading code and comments. Nothing was run. A number is the one that the named file's comment records.
 
+Since 2026-12-20 the apps no longer call Gemini or the backend's Gemini relay. Every call uses [direct voice](../direct-voice.md). So the Otto column's relay and Gemini facts describe older builds.
+
 ## Side by side
 
 "Direct voice" means PR 423: Gemma 4 on Bedrock and Cartesia for speech-to-text and text-to-speech, called from the phone.

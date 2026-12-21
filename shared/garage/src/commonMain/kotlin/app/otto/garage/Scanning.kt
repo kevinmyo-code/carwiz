@@ -33,31 +33,6 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 
-enum class ScanProblem {
-    NotAllowed,
-    BluetoothOff,
-    LocationOff,
-    NoAdapterFound,
-    CouldNotConnect,
-    NotAnAdapter,
-    AdapterSilent,
-    NoCar,
-    NewStandard,
-    LinkLost,
-    Paused,
-}
-
-sealed interface ScanState {
-    data object Idle : ScanState
-    data class Searching(val adapters: List<NearbyAdapter>, val target: CarId?) : ScanState
-    data class ReadingCar(val adapter: NearbyAdapter, val target: CarId?) : ScanState
-    data class Found(val car: CarId) : ScanState
-    data class NewCar(val scan: Scan, val couldBe: List<SavedCar>) : ScanState {
-        val vin: Vin? get() = (scan.reads.vin as? Reading.Read)?.value
-    }
-    data class Failed(val problem: ScanProblem, val target: CarId?) : ScanState
-}
-
 class Scanning(
     private val radio: AdapterRadio,
     private val garage: SavedGarage,

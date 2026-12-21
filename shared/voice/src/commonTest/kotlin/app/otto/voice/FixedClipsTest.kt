@@ -14,27 +14,31 @@ class FixedClipsTest {
     """.trimIndent()
 
     private val fillers = """
-        {"id": "filler_one_sec_0", "kind": "Filler", "words": "One sec.", "take": 0, "file": "filler_one_sec_0.wav", "ms": 0, "sha256": ""},
-        {"id": "filler_one_sec_1", "kind": "Filler", "words": "One sec.", "take": 1, "file": "filler_one_sec_1.wav", "ms": 0, "sha256": ""}
+        {"id": "filler_one_sec_0", "kind": "Filler", "words": "One sec.", "take": 0, "file": "filler_one_sec_0.m4a", "ms": 0, "sha256": ""},
+        {"id": "filler_one_sec_1", "kind": "Filler", "words": "One sec.", "take": 1, "file": "filler_one_sec_1.m4a", "ms": 0, "sha256": ""}
     """.trimIndent()
 
     private fun manifest(clips: String, rate: Int = ReplyAudio.SAMPLE_RATE_HZ) = """{"model": "m", "voice": "v", "rate": $rate, "clips": [$clips]}"""
 
-    private fun files(manifest: String, wavs: Map<String, ByteArray> = emptyMap()) = ClipFiles { name ->
+    private fun files(manifest: String) = ClipFiles { name ->
         when (name) {
             FixedClips.LINES -> lines.encodeToByteArray()
             FixedClips.MANIFEST -> manifest.encodeToByteArray()
-            else -> wavs[name] ?: throw NoSuchElementException("no file $name")
+            else -> throw NoSuchElementException("no file $name")
         }
     }
 
+    private fun decoder(audio: Map<String, ShortArray> = emptyMap()) = ClipDecoder { DecodedClip(audio[it] ?: throw NoSuchElementException("no clip $it"), ReplyAudio.SAMPLE_RATE_HZ) }
+
+    private fun load(manifest: String, audio: Map<String, ShortArray> = emptyMap(), log: VoiceLog = VoiceLog {}) = FixedClips.load(files(manifest), decoder(audio), log)
+
     private val first = shortArrayOf(1, -2, 300)
     private val second = shortArrayOf(-4, 5)
-    private val bothFillers = mapOf("filler_one_sec_0.wav" to wav(first), "filler_one_sec_1.wav" to wav(second))
+    private val bothFillers = mapOf("filler_one_sec_0.m4a" to first, "filler_one_sec_1.m4a" to second)
 
     @Test
     fun aRenderedClipPlaysItsOwnSamplesUnderItsWords() {
-        val clips = FixedClips.load(files(manifest(fillers), bothFillers)) {}
+        val clips = load(manifest(fillers), bothFillers)
         val variants = clips.variants(ClipKind.Filler)
         assertEquals(listOf(Clip("filler_one_sec_0", "One sec."), Clip("filler_one_sec_1", "One sec.")), variants)
         assertContentEquals(first, clips.pcm(variants[0]))
@@ -44,7 +48,7 @@ class FixedClipsTest {
     @Test
     fun aKindWithNoRenderedClipPlaysThePlaceholderAndTheLogSaysSo() {
         val log = mutableListOf<String>()
-        val clips = FixedClips.load(files(manifest(fillers), bothFillers), log::add)
+        val clips = load(manifest(fillers), bothFillers, log::add)
         assertEquals(PlaceholderClips.variants(ClipKind.Apology), clips.variants(ClipKind.Apology))
         assertContentEquals(PlaceholderClips.pcm(PlaceholderClips.variants(ClipKind.Apology).single()), clips.pcm(clips.variants(ClipKind.Apology).single()))
         val line = log.single()
@@ -55,7 +59,7 @@ class FixedClipsTest {
     @Test
     fun withNothingRenderedThePickupHasNoClipSoOttoSpeaksHisGreeting() {
         val log = mutableListOf<String>()
-        val clips = FixedClips.load(files(manifest("")), log::add)
+        val clips = load(manifest(""), log = log::add)
         assertEquals(emptyList(), clips.variants(ClipKind.Pickup))
         assertEquals(PlaceholderClips.variants(ClipKind.Filler), clips.variants(ClipKind.Filler))
         assertTrue(log.single().startsWith("FIXED CLIPS MISSING: 3 of 3 clips"), log.single())
@@ -63,36 +67,32 @@ class FixedClipsTest {
 
     @Test
     fun everyLineRenderedLogsNothing() {
-        val apology = """{"id": "apology_0", "kind": "Apology", "words": "Sorry, say that again?", "take": 0, "file": "apology_0.wav", "ms": 0, "sha256": ""}"""
+        val apology = """{"id": "apology_0", "kind": "Apology", "words": "Sorry, say that again?", "take": 0, "file": "apology_0.m4a", "ms": 0, "sha256": ""}"""
         val log = mutableListOf<String>()
-        FixedClips.load(files(manifest("$fillers, $apology"), bothFillers + ("apology_0.wav" to wav(first))), log::add)
+        load(manifest("$fillers, $apology"), bothFillers + ("apology_0.m4a" to first), log::add)
         assertEquals(emptyList(), log)
     }
 
     @Test
     fun aClipRenderedInAStyleLoadsAndEachKindHasItsTone() {
         val styled = fillers.replace("\"sha256\": \"\"", "\"sha256\": \"\", \"style\": \"calm\"")
-        val clips = FixedClips.load(files(manifest(styled), bothFillers)) {}
+        val clips = load(manifest(styled), bothFillers)
         assertEquals(listOf("filler_one_sec_0", "filler_one_sec_1"), clips.variants(ClipKind.Filler).map { it.id })
         assertEquals(mapOf(ClipKind.Filler to Tone.Advisor, ClipKind.Apology to Tone.Sorry), FixedClips.lines(files(manifest(""))).tones)
     }
 
     @Test
     fun aClipTheManifestNamesButTheAppLacksFailsTheLoad() {
-        assertFailsWith<NoSuchElementException> { FixedClips.load(files(manifest(fillers), mapOf("filler_one_sec_0.wav" to wav(first)))) {} }
+        assertFailsWith<NoSuchElementException> { load(manifest(fillers), mapOf("filler_one_sec_0.m4a" to first)) }
     }
 
     @Test
     fun aManifestAtAnotherRateThanTheSpeakerFailsTheLoad() {
-        assertFailsWith<IllegalStateException> { FixedClips.load(files(manifest("", rate = 16_000))) {} }
+        assertFailsWith<IllegalStateException> { load(manifest("", rate = 16_000)) }
     }
 
     @Test
-    fun aClipInAnotherFormatThanTheSpeakerFailsTheLoad() {
-        val stereo = mapOf("filler_one_sec_0.wav" to wav(first, channels = 2), "filler_one_sec_1.wav" to wav(second))
-        assertFailsWith<IllegalArgumentException> { FixedClips.load(files(manifest(fillers), stereo)) {} }
-        val slow = mapOf("filler_one_sec_0.wav" to wav(first, rate = 16_000), "filler_one_sec_1.wav" to wav(second))
-        assertFailsWith<IllegalArgumentException> { FixedClips.load(files(manifest(fillers), slow)) {} }
-        assertFailsWith<IllegalArgumentException> { FixedClips.load(files(manifest(fillers), bothFillers + ("filler_one_sec_0.wav" to byteArrayOf(1, 2)))) {} }
+    fun aClipThatDecodesToNoAudioFailsTheLoad() {
+        assertFailsWith<IllegalStateException> { load(manifest(fillers), bothFillers + ("filler_one_sec_0.m4a" to ShortArray(0))) }
     }
 }

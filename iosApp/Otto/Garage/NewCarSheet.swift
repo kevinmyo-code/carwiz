@@ -11,26 +11,26 @@ struct NewCarSheet: View {
     var body: some View {
         let addIsMain = offer.couldBe.isEmpty
         let named = !name.trimmingCharacters(in: .whitespaces).isEmpty
-        Sheet(title: "New car found", onDismiss: onDismiss) {
+        Sheet(title: Words.newCarTitle, onDismiss: onDismiss) {
             OttoText(words(addIsMain), .lead)
                 .fixedSize(horizontal: false, vertical: true)
             ForEach(offer.couldBe) { car in
                 if offer.couldBe.count == 1 {
-                    SolidButton(text: "This is my \(car.name)") { onClaim(car) }
+                    SolidButton(text: Words.newCarIsMine(car.name)) { onClaim(car) }
                 } else {
-                    TonalButton(text: "This is my \(car.name)") { onClaim(car) }
+                    TonalButton(text: Words.newCarIsMine(car.name)) { onClaim(car) }
                 }
             }
-            Field(label: "Name", text: $name)
+            Field(label: Words.carName, text: $name)
             if let onJustCheck {
-                TonalButton(text: "Not mine, just check it", action: onJustCheck)
+                TonalButton(text: Words.newCarJustCheck, action: onJustCheck)
             }
         } buttons: {
-            TonalButton(text: "Not now", action: onDismiss)
+            TonalButton(text: Words.notNow, action: onDismiss)
             if addIsMain {
-                SolidButton(text: "Add", enabled: named) { onAdd(name) }
+                SolidButton(text: Words.add, enabled: named) { onAdd(name) }
             } else {
-                TonalButton(text: "Add a new car", enabled: named) { onAdd(name) }
+                TonalButton(text: Words.newCarAddNew, enabled: named) { onAdd(name) }
             }
         }
     }
@@ -38,13 +38,13 @@ struct NewCarSheet: View {
     private func words(_ addOnly: Bool) -> String {
         switch (addOnly, offer.vin) {
         case let (true, vin?):
-            return "VIN \(vin) is not in your garage. Name it to add it with this scan."
+            return Words.newCarBody(vin)
         case (true, nil):
-            return "The car did not give its VIN. Name it to add it with this scan."
+            return Words.newCarBodyNoVin
         case let (false, vin?):
-            return "VIN \(vin) is new to your garage. If it is a car you already have, pick it to give it this VIN and scan."
+            return Words.newCarPick(vin)
         case (false, nil):
-            return "The car did not give its VIN. If it is a car you already have, pick it to give it this scan."
+            return Words.newCarPickNoVin
         }
     }
 }

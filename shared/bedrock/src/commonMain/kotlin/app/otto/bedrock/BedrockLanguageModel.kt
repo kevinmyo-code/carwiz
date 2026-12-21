@@ -16,7 +16,7 @@ class BedrockLanguageModel(
     private val log: VoiceLog,
 ) : LanguageModel {
     override suspend fun warmUp() {
-        converse.preconnect(BedrockRoute.host(keys.current().region))
+        converse.preconnect(BedrockRoute.host(keys.region()))
     }
 
     override fun stream(request: ModelRequest): Flow<ModelEvent> = flow {

@@ -14,7 +14,6 @@ import app.otto.cartesia.InkWire
 import app.otto.cartesia.SonicWire
 import app.otto.voice.AlertCap
 import app.otto.voice.CallDistiller
-import app.otto.voice.ClipSet
 import app.otto.voice.LanguageModel
 import app.otto.voice.Preconnect
 import app.otto.voice.SpeechPreconnect
@@ -31,7 +30,11 @@ import kotlinx.coroutines.CoroutineScope
 
 internal class PhoneDirectVoice(private val http: FoundationHttp, private val keys: BackendVoiceKeys, private val log: VoiceLog) {
     private val cartesia = CartesiaTokens { keys.current().cartesiaToken }
-    private val bedrock = BedrockKeys { keys.bedrock().let { BedrockKey(it.key, it.region) } }
+    private val bedrock = object : BedrockKeys {
+        override suspend fun current(): BedrockKey = keys.bedrock().let { BedrockKey(it.key, it.region) }
+
+        override suspend fun region(): String = keys.bedrockRegion()
+    }
 
     fun vendors(talk: TalkLedger, alerts: AlertCap, turn: TurnModels, calls: CoroutineScope, callLog: VoiceLog): VoiceVendors {
         callLog.write(VENDORS)
@@ -45,7 +48,6 @@ internal class PhoneDirectVoice(private val http: FoundationHttp, private val ke
             NoFeedbackBox,
             talkLedger = talk,
             alertCap = alerts,
-            clips = CLIPS,
         )
     }
 
@@ -59,8 +61,7 @@ internal class PhoneDirectVoice(private val http: FoundationHttp, private val ke
     private fun model(log: VoiceLog): LanguageModel = BedrockLanguageModel(FoundationConverseStream(http), bedrock, TimeSource.Monotonic, log)
 
     private companion object {
-        val CLIPS = ClipSet.Sonic
         val VENDORS =
-            "voice vendors stt=${InkWire.MODEL} model=${ConverseRequest.MODEL} model_route=bedrock tts=${SonicWire.MODEL} route=direct fixed_clips=${CLIPS.name.lowercase()}"
+            "voice vendors stt=${InkWire.MODEL} model=${ConverseRequest.MODEL} model_route=bedrock tts=${SonicWire.MODEL} route=direct"
     }
 }

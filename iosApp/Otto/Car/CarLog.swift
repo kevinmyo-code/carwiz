@@ -22,7 +22,7 @@ struct LoggedService: Identifiable, Equatable {
         var day: Date {
             switch self {
             case let .on(parts):
-                guard let date = Calendar.current.date(from: parts) else {
+                guard let date = Calendar.gregorian.date(from: parts) else {
                     preconditionFailure("no date for \(parts)")
                 }
                 return date

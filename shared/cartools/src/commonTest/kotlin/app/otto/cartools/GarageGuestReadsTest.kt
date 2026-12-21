@@ -76,7 +76,7 @@ class GarageGuestReadsTest {
         GarageGuestReads(
             GarageAdapterSetup(BluetoothRequest(), { null }) { error("a guest read never connects the user's car") },
             { garage },
-            Units.UsCustomary,
+            { Units.UsCustomary },
             { _, ask -> step.also { asked += ask } },
             {},
             { AdapterPlace.NotInAGuestCar },

@@ -448,7 +448,7 @@ gh secret set RAILS_S3_SECRET_ACCESS_KEY --repo kevinmyo-code/carwiz
 | Rails secret key base, from `openssl rand -hex 64` | Backend | Secret `SECRET_KEY_BASE`. Production has no encrypted credentials file. |
 | VIN hash key, from `openssl rand -hex 32` | Backend | Secret `VIN_HASH_KEY`. Rails keys each stored VIN hash with it. |
 | Daily turn limit, 100 for the first testers | Kevin's decision on 2026-12-12 | Variable `DAILY_TURN_LIMIT`. |
-| Gemini API key | Google AI Studio | Secret `GEMINI_API_KEY`. The backend relays the voice cascade's calls with it. See [the Gemini relay](../backend/README.md#the-gemini-relay). |
+| Gemini API key | Google AI Studio | Secret `GEMINI_API_KEY`. The backend relays older builds' voice calls with it, and the consult falls back to it when Bedrock refuses Opus. See [the Gemini relay](../backend/README.md#the-gemini-relay). |
 | Feedback read key, from `openssl rand -hex 32` | Backend | Secret `FEEDBACK_READ_KEY`, and `local.properties` on Kevin's laptop. Optional. |
 | Cartesia API key, and the key of the Google service account that mints Vertex AI tokens | [Direct voice](direct-voice.md#set-it-up) | Secrets `CARTESIA_API_KEY` and `GOOGLE_TOKEN_MINTER_KEY`, and variables `VERTEX_PROJECT`, `VERTEX_CALLER_SERVICE_ACCOUNT`, and `VERTEX_REGION`, `global` when unset. Optional. |
 | The access key of the `otto-voice-keys` IAM user, for Claude Haiku 4.5 on Bedrock, which every call uses | [Direct voice](direct-voice.md#amazon-bedrock) | Secrets `BEDROCK_TOKEN_ACCESS_KEY_ID` and `BEDROCK_TOKEN_SECRET_ACCESS_KEY`. Optional for the deploy. |
@@ -461,7 +461,7 @@ The master user is `postgres` unless you changed it in step 6.
 
 ## Deploy the backend
 
-The `deploy-backend` workflow builds `backend/Dockerfile`, pushes the image to the Lightsail service, deploys it, and waits for the deployment to become active. It runs only when you start it, and only on `master`, because the deploy role trusts only `master`.
+The `deploy-backend` workflow builds `backend/Dockerfile`, pushes the image to the Lightsail service, deploys it, and waits for the deployment to become active. It runs on `master` only, because the deploy role trusts only `master`. The `release` workflow runs it on each release that changes `backend/`, as [the release guide](release.md#how-a-release-ships) says. Start it by hand for the first deploy, or to deploy again without a release.
 
 1. Set the eight values from [What to hand back](#what-to-hand-back), and pass the private path test in step 6.
 2. Merge `dev` into `master` by pull request. A run uses the workflow file and the backend code on the branch that you pick, so `master` must hold both.

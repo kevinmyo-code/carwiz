@@ -54,7 +54,7 @@ struct LogbookPdf {
         let format = UIGraphicsPDFRendererFormat()
         format.documentInfo = [
             kCGPDFContextTitle as String: "\(ShareLogbookWords.pageLabel), \(model)",
-            kCGPDFContextCreator as String: "Otto",
+            kCGPDFContextCreator as String: Words.appName,
         ]
         return format
     }

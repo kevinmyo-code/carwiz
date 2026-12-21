@@ -24,13 +24,13 @@ enum ShownCard: Equatable {
 
     var label: String {
         switch self {
-        case let .code(code, _, _): "Trouble code \(code)"
-        case let .gauge(name, _): "Live \(name)"
-        case .serviceHistory: "Service history"
-        case let .freezeFrame(code, _, _): "Freeze frame \(code)"
-        case let .guidedTest(code, _, _, _): "Guided test \(code)"
-        case let .leakHunt(engine, _, _, _): "Where to look \(engine)"
-        case let .adapter(name, _, _, _): "Adapter \(name)"
+        case let .code(code, _, _): "\(Words.cardCodeLabel) \(code)"
+        case let .gauge(name, _): "\(Words.cardLiveLabel) \(name)"
+        case .serviceHistory: Words.cardServiceLabel
+        case let .freezeFrame(code, _, _): "\(Words.cardFrameLabel) \(code)"
+        case let .guidedTest(code, _, _, _): "\(Words.cardTestLabel) \(code)"
+        case let .leakHunt(engine, _, _, _): "\(Words.cardLeakLabel) \(engine)"
+        case let .adapter(name, _, _, _): "\(Words.cardAdapterLabel) \(name)"
         }
     }
 

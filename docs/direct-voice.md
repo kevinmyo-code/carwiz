@@ -8,7 +8,7 @@ Direct voice is how Otto hears, thinks, and speaks in every call. The phone call
 | Language model | Amazon Bedrock, `us-east-2` | Claude Haiku 4.5, through the `us.anthropic.claude-haiku-4-5-20251001-v1:0` inference profile, on the `bedrock-runtime` ConverseStream API | `BedrockLanguageModel` in `shared/bedrock` |
 | Text to speech | Cartesia | Sonic 3.6, on the `/tts/websocket` socket | `CartesiaTextToSpeech` in `shared/cartesia` |
 
-Every build with an `OTTO_BACKEND_URL` uses direct voice, on Android and on the iPhone. `DirectVoice` in `androidApp` and `PhoneDirectVoice` in `shared/ios` wire the three vendors. A debug Android build with no `OTTO_BACKEND_URL` and a `GEMINI_API_KEY` still calls Gemini with the key built into the APK, and a build with neither uses the demo vendors. See the call assembly row in [the architecture](architecture.md).
+Every build with an `OTTO_BACKEND_URL` uses direct voice, on Android and on the iPhone. `DirectVoice` in `androidApp` and `PhoneDirectVoice` in `shared/ios` wire the three vendors. A build with no `OTTO_BACKEND_URL` uses the demo vendors. Since 2026-12-20 no app build calls Gemini. See the call assembly row in [the architecture](architecture.md).
 
 When the backend has no key for Cartesia or Bedrock, the call fails at its warm-up with `BackendRefused`, and Otto apologises. The voice log names the missing secrets in a `vendor_failed` line. The phone never falls back to the Gemini relay.
 
@@ -28,7 +28,7 @@ What stays the same:
 
 What changes:
 
-- The fixed clips, such as the pickup, the acknowledgements, and the fillers, come from their own set in Sonic's Wade voice, `androidApp/src/main/assets/fixed_clips_sonic`, so the voice does not change between a clip and a reply. The debug Gemini key path plays the Gemini set in Charon. Both sets say the lines in `fixed_clips/lines.json`. Until the Sonic set is rendered, its manifest lists no clips, and a direct call falls back as for any unrendered kind: Otto speaks the pickup and the introduction through Sonic, and the other clips play placeholder tones. See [render the Sonic clips](#render-the-sonic-clips).
+- The fixed clips, such as the pickup, the acknowledgements, and the fillers, are in Sonic's Wade voice, in `androidApp/src/main/assets/fixed_clips`, so the voice does not change between a clip and a reply. They say the lines in `fixed_clips/lines.json`. A kind with no rendered clip falls back: Otto speaks the pickup and the introduction through Sonic, and the other clips play placeholder tones. See [render the Sonic clips](#render-the-sonic-clips).
 
 - The backend counts no voice turn on this path, because no turn passes through it. `DAILY_TURN_LIMIT` does not apply. The [limits](#limits) below apply instead.
 
@@ -39,7 +39,7 @@ After a call, while no other call runs, `BedrockCallDistiller` in `shared/bedroc
 - The distil asks `BackendVoiceKeys` for its key, as a call does, so right after a call it reuses the call's key. When the backend refuses a key, such as after the day's talk minutes, the distil returns `Retry`, and the call waits to be distilled.
 - No server counts distils, so the relay's cap of 20 a day does not apply. The key is the guard. The backend hands one out only while the day's talk minutes last, and at most 48 times a day. Each key lasts 10 minutes and can call only Haiku.
 - A distil is a request of about 1,500 to 8,000 input tokens and at most 800 output tokens, so it costs from about $0.003 to about $0.013, estimated at the prices in `tools/gates/prices.py`. It logs its tokens in a `distil answered` line.
-- A debug build with only a `GEMINI_API_KEY` has no Bedrock key, so its calls wait to be distilled.
+- A build with no `OTTO_BACKEND_URL` has no Bedrock key, so its calls wait to be distilled.
 - When Otto discussed a trouble code and named its likely causes, the answer also holds a `diagnosis`: the codes, and up to 5 `RepairKind` wire names in Otto's order. `DistilAnswer` drops an unknown kind and a code that is not a trouble code, and leaves the diagnosis out when no code or no kind is left. The prompt lists the wire names from `RepairKind` in `shared/model`. The diagnosis adds about 550 input tokens and 40 output tokens, so about $0.0008, to each distil. This is an estimate from the characters added.
 - `DistillJob` saves the memory first. Then, for a call on a garage car, it hands the diagnosis to the `DiagnosisBook` port. `GarageDiagnosisBook` saves it on the car as an open `Diagnosis`, with the call's start time and the car's current odometer reading. A new diagnosis replaces the car's open one for the same codes, and a car keeps its newest 20. A failed save is logged as `diagnosis not saved from distil` and does not undo the memory.
 - Each playbook cause in `shared/garage` names its `RepairKind`s. The tool answer that Otto reads prints only the cause's text, so the kinds do not change what the model sees in a call.
@@ -56,7 +56,7 @@ The laptop bench on 2026-12-18 showed that a cold model request costs 380 to 670
 
 ## Limits
 
-Kevin approved these limits on 2026-12-18 for the first testers of direct voice. They apply to every direct voice call. The Gemini relay, which consults and other Gemini requests still use, keeps `DAILY_TURN_LIMIT`.
+Kevin approved these limits on 2026-12-18 for the first testers of direct voice. They apply to every direct voice call. The Gemini relay, which consults and older builds still use, keeps `DAILY_TURN_LIMIT`.
 
 | Limit | Default | Where it lives | How Kevin changes it |
 | --- | --- | --- | --- |
@@ -67,6 +67,8 @@ Kevin approved these limits on 2026-12-18 for the first testers of direct voice.
 | Longest call | 15 min | `CallLimits.LONGEST_CALL` | A code change and a new build. |
 | Spoken driving alerts for each install each UTC day | 30 | `TurnCap::ALERT_DAILY_LIMIT` on the backend | A code change and a deploy. |
 | Key requests for each install each UTC day | 48 | `TurnCap::VOICE_KEY_DAILY_LIMIT` on the backend | A code change and a deploy. It is a backstop for a phone that never reports its talk. |
+| Key requests for all installs together each UTC day | 500 | `TurnCap::ALL_INSTALLS_VOICE_KEY_DAILY_LIMIT` on the backend | A code change and a deploy. It is a backstop for installs signed up only to get more keys. |
+| Sign-ups from one address each hour | 10 | `InstallsController::SIGN_UPS_PER_HOUR` on the backend | A code change and a deploy. |
 
 ### Talk minutes
 
@@ -92,13 +94,13 @@ The new lines are in `lines.json`: one each for `StillThere`, `IdleGoodbye`, `Wr
 The direct path's clips are in Cartesia's Wade voice, at the speed and emotion `SonicVoice` gives each tone. Render them on the laptop, with `CARTESIA_API_KEY` in the environment or in `local.properties`:
 
 ```sh
-python tools/fixed_clips/render_fixed_clips.py --voice sonic --dry-run --cap-usd 0.40
-python tools/fixed_clips/render_fixed_clips.py --voice sonic --cap-usd 0.40 --confirm-spend
+python tools/fixed_clips/render_fixed_clips.py --dry-run
+python tools/fixed_clips/render_fixed_clips.py --confirm-spend
 ```
 
 The set of 57 clips was rendered on 2026-12-18 for about $0.09. Every paid run needs Kevin's approval of its estimated cost first, and `--confirm-spend` records that he gave it.
 
-The dry run on 2026-12-18 planned 57 clips at about $0.08, and $0.32 if every clip needs every retry, so the default cap of $0.25 is too low. A change to the voice, the model, or a tone's speed or emotion in `shared/cartesia` makes the clips stale, and the next run renders them again. Commit the WAVs and `manifest.json` in `fixed_clips_sonic`. `SonicClipsAssetsTest` fails if a kind is only partly rendered.
+The dry run on 2026-12-18 planned 57 clips at about $0.08, and $0.32 if every clip needs every retry, under the default cap of $0.40. A change to the voice, the model, or a tone's speed or emotion in `shared/cartesia` makes the clips stale, and the next run renders them again. The script needs `ffmpeg` on the PATH, because it saves each clip as 64 kbps AAC-LC in an M4A, which both phones decode natively. It cuts the encoder's 1,024 samples of priming out of the clip's leading silence, so a decoder that keeps the priming plays the same lead-in as before. It decodes each file back once and refuses one that comes out short or garbled. Commit the M4A files and `manifest.json` in `fixed_clips`. `FixedClipsAssetsTest` fails if a kind is only partly rendered.
 
 ## When an account runs out
 
@@ -133,7 +135,7 @@ Kevin does these steps once. Never put a key in the repository, in a chat, or in
 
 ### Google Cloud and Vertex AI
 
-Calls no longer use Vertex AI. The backend still hands out a Vertex token when it has these secrets, and the bench uses Vertex AI, so the setup stays here for them.
+Calls no longer use Vertex AI. The backend still hands out a Vertex token when it has these secrets, so the setup stays here for it.
 
 The backend holds the key of one service account, the minter, and turns it into a 10-minute token for a second service account, the caller. The caller may only call Vertex AI models. The minter may only make tokens for the caller. So a leaked phone token lasts 10 minutes and reaches Vertex AI and nothing else.
 
@@ -269,15 +271,6 @@ The update keeps the IAM user and its access key, so the GitHub secrets stay val
 
 ## Time it before the first call
 
-`tools/bench/direct_voice/run.py` times every part of the phone-direct voice from the laptop, on open connections. The parts are Ink-2 and Gemini Live for speech to text, Gemma on Bedrock and Gemini on Vertex AI for the model, and Sonic and Gemini text to speech on Vertex AI for the voice. It then ranks all eight mixes by the sum of their medians. The bench does not time Haiku yet. Twenty rounds cost about $0.50, and the run needs Kevin's approval first.
-
-```sh
-pip install websockets aws-bedrock-token-generator google-auth requests
-AWS_PROFILE=carwiz GOOGLE_APPLICATION_CREDENTIALS=path/to/vertex-key.json python tools/bench/direct_voice/run.py --rounds 20 --confirm-spend
-```
-
-Put the Cartesia and Gemini keys on `CARTESIA_API_KEY=` and `GEMINI_API_KEY=` lines in `local.properties`, which git ignores. The laptop's own AWS identity makes the Bedrock key, and the Vertex service account key file signs the Vertex calls. The raw numbers go to `build/direct_voice_bench.json`.
-
 `tools/bench/turn_end/run.py` compares Otto's end of turn with Cartesia's own turn detection, the `/stt/turns/websocket` socket, on the same Sonic-spoken clips. Some clips pause in the middle of the turn, so the report counts turns cut off before the last word as well as the time from the last word to the end of turn and to final text. Otto's side runs the app's Silero and Smart Turn in real time through `./gradlew :androidApp:replayTurnEnds`, fed with Ink's partials. `--profiles` picks Cartesia's turn settings: its defaults, its Responsive preset, or the highest thresholds it allows. Two rounds with one profile cost about $0.08 of Cartesia credits, each extra profile about $0.03, and the run needs Kevin's approval first.
 
 ```sh
@@ -292,7 +285,7 @@ To check a change to Otto's turn detector for free, `--replay-only` replays Otto
 The voice log of a direct voice call starts with a line that names the vendors:
 
 ```
-voice vendors stt=ink-2 model=us.anthropic.claude-haiku-4-5-20251001-v1:0 model_route=bedrock tts=sonic-3.6 route=direct fixed_clips=sonic
+voice vendors stt=ink-2 model=us.anthropic.claude-haiku-4-5-20251001-v1:0 model_route=bedrock tts=sonic-3.6 route=direct
 ```
 
 These lines are new on this path:
@@ -309,6 +302,6 @@ These lines are new on this path:
 | `alert_turn count failed why=…`, `alert_turn_limit reached, so alerts post as notifications until midnight UTC` | An alert turn's count did not reach the backend, or the day's alert cap is reached. See [alerts in a call](architecture.md#alerts-in-a-call). |
 | `stt_warm replaced reason=closed` | The waiting speech to text socket had closed, so the turn opened a new one. |
 | `tts_socket replaced reason=closed` | The text to speech socket had closed, so the next sentence opened a new one. |
-| `tts_first_text after_last_word_ms=…` | The reply's first text reached the text to speech, once per spoken turn. With Cartesia it is the first written piece, and with Gemini it is the first whole sentence or clause. |
+| `tts_first_text after_last_word_ms=…` | The reply's first text reached the text to speech, once per spoken turn. It is the first written piece. |
 
 The time from `end_of_turn` to `first_audio` is the reply delay. `stt_final` shows the speech to text part of it, and `model_request` and `model_first_token` show the model part. `tts_first_text` splits the rest. The time from `model_first_token` to `tts_first_text` is the wait for the first piece of text, and the time from `tts_first_text` to `first_audio` is the voice's own.

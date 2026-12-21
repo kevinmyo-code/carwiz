@@ -40,9 +40,6 @@ targets:
       - path: ../androidApp/src/main/assets/fixed_clips
         type: folder
         buildPhase: resources
-      - path: ../androidApp/src/main/assets/fixed_clips_sonic
-        type: folder
-        buildPhase: resources
       - path: ../androidApp/src/main/assets/turn
         type: folder
         buildPhase: resources
@@ -57,6 +54,7 @@ targets:
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         UILaunchScreen: {}
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        UIBackgroundModes: [audio]
         NSMicrophoneUsageDescription: Otto listens during a call so he can answer you.
         NSBluetoothAlwaysUsageDescription: Otto uses Bluetooth to find and connect to your OBD2 adapter.
         NSCameraUsageDescription: Otto uses the camera to take a photo of your car, or one to show him during a call.

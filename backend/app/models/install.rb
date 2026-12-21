@@ -52,8 +52,11 @@ class Install < ApplicationRecord
 
   def report_talk(call_id, seconds:, day:)
     held do
-      talk = voice_talks.find_or_initialize_by(call_id:) { it.day = day }
-      talk.update!(seconds: [ talk.seconds.to_i, seconds ].max)
+      unbooked = seconds - voice_talks.where(call_id:).sum(:seconds)
+      if unbooked.positive?
+        talk = voice_talks.find_or_initialize_by(call_id:, day:)
+        talk.update!(seconds: talk.seconds.to_i + unbooked)
+      end
       TalkAllowance.of(self, day:)
     end
   end
@@ -66,7 +69,7 @@ class Install < ApplicationRecord
 
   def reserve_consult(findings_hmac, why:, day:)
     held do
-      consults.expired.update_all(answer: nil, findings_hmac: nil)
+      consults.answer_expired.update_all(answer: nil, findings_hmac: nil)
       saved = findings_hmac && consults.answered.where(findings_hmac:).order(created_at: :desc).first
       running = findings_hmac && consults.running.exists?(findings_hmac:)
       outcome = ConsultSlot.decide(saved:, running:, used: consults.counted.where(day:).count, limit: Consult::DAILY_LIMIT)

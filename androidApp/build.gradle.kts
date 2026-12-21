@@ -11,18 +11,12 @@ val localProperties = Properties().apply {
 }
 fun setting(name: String): String = localProperties.getProperty(name) ?: providers.environmentVariable(name).orNull.orEmpty()
 
-val geminiApiKey: String = setting("GEMINI_API_KEY")
-check(geminiApiKey.matches(Regex("[A-Za-z0-9._-]*"))) { "GEMINI_API_KEY holds characters an API key never has" }
 val bedrockApiKey: String = setting("AWS_BEARER_TOKEN_BEDROCK")
 check(bedrockApiKey.matches(Regex("[A-Za-z0-9+/=._-]*"))) { "AWS_BEARER_TOKEN_BEDROCK holds characters a Bedrock API key never has" }
 val bedrockRegion: String = setting("BEDROCK_REGION").ifEmpty { "us-east-2" }
 check(bedrockRegion.matches(Regex("[a-z]{2}(-[a-z]+)+-[0-9]+"))) { "BEDROCK_REGION must be an AWS region such as us-east-2, got $bedrockRegion" }
 val backendUrl: String = setting("OTTO_BACKEND_URL")
 check(backendUrl.isEmpty() || backendUrl.matches(Regex("https://[A-Za-z0-9.-]+(:[0-9]+)?/?"))) { "OTTO_BACKEND_URL must be an https:// origin, got $backendUrl" }
-val debugGeminiKey = if (backendUrl.isEmpty()) geminiApiKey else ""
-if (debugGeminiKey.isNotEmpty()) {
-    tasks.configureEach { outputs.doNotCacheIf("its outputs can hold the Gemini key") { true } }
-}
 
 val playVersionCode: Int = providers.gradleProperty("otto.versionCode").get().let { raw ->
     checkNotNull(raw.toIntOrNull()?.takeIf { it in 1..2_100_000_000 }) { "otto.versionCode must be a whole number from 1 to 2100000000, got $raw" }
@@ -73,11 +67,12 @@ android {
     buildTypes {
         debug {
             ndk { abiFilters += "arm64-v8a" }
-            buildConfigField("String", "GEMINI_API_KEY", "\"$debugGeminiKey\"")
         }
         release {
             signingConfig = signingConfigs.findByName("upload")
-            buildConfigField("String", "GEMINI_API_KEY", "\"\"")
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
     }
 
@@ -89,8 +84,6 @@ android {
     testOptions {
         unitTests.isIncludeAndroidResources = true
     }
-
-    sourceSets.getByName("test").resources.directories += "../shared/gemini/src/commonTest/fixtures"
 }
 
 kotlin {
@@ -103,7 +96,7 @@ dependencies {
     implementation(project(":shared:garage"))
     implementation(project(":shared:voice"))
     implementation(project(":shared:cartools"))
-    implementation(project(":shared:gemini"))
+    implementation(project(":shared:graph"))
     implementation(project(":shared:bedrock"))
     implementation(project(":shared:cartesia"))
     implementation(project(":shared:backend"))

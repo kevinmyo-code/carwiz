@@ -16,7 +16,10 @@ internal object ClearWords {
 
     val NOT_CLEARED = "Not cleared: the user did not say yes, so nothing was sent to the car. If they still want it, call ${OttoTool.ClearCodes.toolName} again."
 
-    fun told(stop: ClearStop): String = "Not cleared, and nothing was sent to the car. Tell the user: ${stop.line}"
+    fun told(stop: ClearStop): String = when (stop) {
+        ClearStop.CarRefused -> "Not cleared: the clear was sent and the car turned it down, so its codes are unchanged. Tell the user: ${stop.line}"
+        else -> "Not cleared, and nothing was sent to the car. Tell the user: ${stop.line}"
+    }
 
     fun line(outcome: ClearOutcome): String = when (outcome) {
         is ClearOutcome.Stopped -> outcome.why.line

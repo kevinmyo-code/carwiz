@@ -6,7 +6,7 @@ struct MessageField: View {
 
     var body: some View {
         HStack(spacing: OttoSpace.near) {
-            TextField("Message Otto", text: $text, prompt: Text("Message Otto").foregroundStyle(OttoColors.muted))
+            TextField(Words.callMessage, text: $text, prompt: Text(Words.callMessage).foregroundStyle(OttoColors.muted))
                 .fieldInput()
                 .background(OttoColors.card, in: RoundedRectangle(cornerRadius: OttoRadius.field))
                 .submitLabel(.send)
@@ -17,7 +17,7 @@ struct MessageField: View {
             }
             .buttonStyle(.plain)
             .disabled(!ready)
-            .accessibilityLabel("Send")
+            .accessibilityLabel(Words.send)
         }
     }
 

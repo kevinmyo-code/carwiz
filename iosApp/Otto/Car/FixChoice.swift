@@ -22,15 +22,15 @@ struct FixChoice: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: OttoSpace.near) {
-            OttoText("For which problem?", .label, color: OttoColors.muted)
+            OttoText(Words.logbookFixProblem, .label, color: OttoColors.muted)
             ChipFlow(spacing: OttoSpace.near) {
-                PickChip(text: "Not for a code", on: picked == nil) { pick(nil) }
+                PickChip(text: Words.logbookFixNone, on: picked == nil) { pick(nil) }
                 ForEach(problems) { problem in
                     PickChip(text: problem.shown, on: problem.code == picked?.code) { pick(problem) }
                 }
             }
             if let picked {
-                OttoText("What fixed it?", .label, color: OttoColors.muted)
+                OttoText(Words.logbookFixKind, .label, color: OttoColors.muted)
                 ChipFlow(spacing: OttoSpace.near) {
                     ForEach(picked.kinds) { kind in
                         PickChip(text: kind.shown, on: kind.wire == entry.fixKind) { entry.fixKind = kind.wire }

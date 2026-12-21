@@ -61,7 +61,7 @@ class GuestReadOfOwnCarTest {
         NoMaintenance,
         NoAdapterSetup,
         NoPortLocations,
-        Units.UsCustomary,
+        { Units.UsCustomary },
         TimeSource.Monotonic,
         frame = { CallRead.NoAdapter },
         tests = { _, _ -> CallRead.NoAdapter },
@@ -74,7 +74,7 @@ class GuestReadOfOwnCarTest {
     private val guestReads = GarageGuestReads(
         GarageAdapterSetup(BluetoothRequest(), { null }) { error("a guest read never connects the user's car") },
         { garage.garage.value },
-        Units.UsCustomary,
+        { Units.UsCustomary },
         { _, _ ->
             val filed = garage.edit { before -> (before.receive(civicScan, null) as Received.Saved).let { it.garage to it.car } }
             GuidedStep.OwnCar(obdLink, filed, emptyList())

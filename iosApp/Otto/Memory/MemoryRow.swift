@@ -24,7 +24,7 @@ struct MemoryRow: View {
                         .foregroundStyle(OttoColors.muted)
                         .frame(width: OttoSize.touch, height: OttoSize.touch)
                 }
-                .accessibilityLabel("Forget \(row.text)")
+                .accessibilityLabel(Words.memoryForgetItem(row.text))
             }
             .padding(.vertical, OttoSpace.near)
             .frame(minHeight: OttoSize.listRow)

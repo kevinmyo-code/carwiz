@@ -10,9 +10,9 @@ struct CallKeys: View {
 
     var body: some View {
         HStack(alignment: .top, spacing: 0) {
-            toggleKey("Mute", .mute, on: shown.showsMuted, enabled: shown.mode.spoken && !shown.over) { onMute(!shown.muted) }
-            toggleKey("Speaker", .speaker, on: shown.mode == .speaker, enabled: !shown.over) { onSwitch(shown.speakerTap) }
-            toggleKey("Chat", .chat, on: shown.chatShown, enabled: !shown.over) {
+            toggleKey(Words.callMute, .mute, on: shown.showsMuted, enabled: shown.mode.spoken && !shown.over) { onMute(!shown.muted) }
+            toggleKey(Words.audioModeSpeaker, .speaker, on: shown.mode == .speaker, enabled: !shown.over) { onSwitch(shown.speakerTap) }
+            toggleKey(Words.callChat, .chat, on: shown.chatShown, enabled: !shown.over) {
                 switch shown.chatTap {
                 case .voice(let mode): onSwitch(mode)
                 case .chat(let open): onChat(open)
@@ -26,7 +26,7 @@ struct CallKeys: View {
                 }
             }
             .frame(maxWidth: .infinity)
-            CallKey(label: "App", icon: .app, action: onApp)
+            CallKey(label: Words.callApp, icon: .app, action: onApp)
         }
         .padding(.horizontal, OttoSpace.gutter)
     }

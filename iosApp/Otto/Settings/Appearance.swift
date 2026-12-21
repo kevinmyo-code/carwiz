@@ -23,22 +23,22 @@ enum Appearance: String, CaseIterable, Identifiable {
     var name: String {
         switch self {
         case .followSystem:
-            return "Follow system"
+            return Words.appearanceFollowSystem
         case .dark:
-            return "Dark"
+            return Words.appearanceDark
         case .light:
-            return "Light"
+            return Words.appearanceLight
         }
     }
 
     var about: String {
         switch self {
         case .followSystem:
-            return "Uses the dark or light setting of your phone"
+            return Words.appearanceFollowSystemAbout
         case .dark:
-            return "For night and the garage"
+            return Words.appearanceDarkAbout
         case .light:
-            return "For daylight"
+            return Words.appearanceLightAbout
         }
     }
 }
