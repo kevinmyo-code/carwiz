@@ -31,7 +31,7 @@ class GarageCarToolsTest {
     }
 
     private fun tools(live: CallLive, car: () -> CarSnapshot = { CarSnapshot.NoCar }, units: Units = Units.UsCustomary) =
-        GarageCarTools(car, { AdapterSeen.Never }, MutableStateFlow(live), NoDetailsBook, NoMaintenance, NoAdapterSetup, NoPortLocations, units, time, frame = { CallRead.NoAdapter }, tests = { _, _ -> CallRead.NoAdapter }, now = { Instant.DISTANT_PAST }, { TimeZone.UTC }, ownCar = { car().id }, clearing = NoCodeClears, history = NoDriveHistory)
+        GarageCarTools(car, { AdapterSeen.Never }, MutableStateFlow(live), NoDetailsBook, NoMaintenance, NoAdapterSetup, NoPortLocations, { units }, time, frame = { CallRead.NoAdapter }, tests = { _, _ -> CallRead.NoAdapter }, now = { Instant.DISTANT_PAST }, { TimeZone.UTC }, ownCar = { car().id }, clearing = NoCodeClears, history = NoDriveHistory)
 
     private fun second(s: Int) = callStart + s.seconds
 
@@ -45,7 +45,7 @@ class GarageCarToolsTest {
             NoMaintenance,
             NoAdapterSetup,
             NoPortLocations,
-            Units.UsCustomary,
+            { Units.UsCustomary },
             time,
             frame = { CallRead.NoAdapter },
             tests = { _, _ -> CallRead.NoAdapter },

@@ -66,7 +66,7 @@ class GarageCodePlaybooksTest {
     private val freshAsks = mutableListOf<Boolean>()
 
     private suspend fun lookUp(code: String, live: CallLive = CallLive.Off, units: Units = Units.UsCustomary, tests: CallRead<MonitorTests> = CallRead.NoAdapter, car: CarDetails = CarDetails.None) =
-        GarageCodePlaybooks({ car }, { live }, { _, fresh -> tests.also { freshAsks += fresh } }, units).lookUp(code)
+        GarageCodePlaybooks({ car }, { live }, { _, fresh -> tests.also { freshAsks += fresh } }, { units }).lookUp(code)
 
     private fun test(lookup: PlaybookLookup): GuidedTest = checkNotNull((lookup as PlaybookLookup.Found).playbook.test)
 

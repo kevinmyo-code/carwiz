@@ -25,7 +25,7 @@ import kotlinx.datetime.toLocalDateTime
 class GarageDriveHistory(
     private val drives: DriveBook,
     private val ownCar: () -> CarId?,
-    private val units: Units,
+    private val units: () -> Units,
     private val now: () -> Instant,
     private val zone: () -> TimeZone,
 ) : DriveHistoryBook {
@@ -54,7 +54,7 @@ class GarageDriveHistory(
     )
 
     private fun spread(pid: LivePid, drives: List<RecordedDrive>): ReadingSpread {
-        val shown = pid.unit.shownIn(units)
+        val shown = pid.unit.shownIn(units())
         val values = drives.flatMap { it.readings[pid].orEmpty() }.map { shown.of(it.value) }
         return ReadingSpread(pid.labelIn(OxygenSensorLayout.Unknown), shown.symbol, shown.decimals, values.min(), values.average(), values.max(), shown.signed)
     }

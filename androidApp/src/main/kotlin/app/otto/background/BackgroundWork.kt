@@ -2,6 +2,7 @@ package app.otto.background
 
 import android.annotation.SuppressLint
 import android.content.pm.ServiceInfo
+import android.os.Build
 import app.otto.garage.Garage
 import app.otto.garage.LinkState
 import app.otto.garage.activeAdapter
@@ -22,9 +23,10 @@ data class BackgroundWork(val call: AudioMode?, val watching: Watching?) {
     @SuppressLint("InlinedApi")
     val serviceTypes: Int =
         (if (call?.spoken == true) ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE else 0) or
-            (if (watching != null) ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE else 0)
+            (if (watching != null) ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE else 0) or
+            (if (call?.spoken == false && watching == null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) ServiceInfo.FOREGROUND_SERVICE_TYPE_SHORT_SERVICE else 0)
 
-    val running: Boolean get() = serviceTypes != 0
+    val running: Boolean get() = call != null || watching != null
 
     val topic: LogTopic get() = if (call != null) LogTopic.Voice else LogTopic.Ble
 

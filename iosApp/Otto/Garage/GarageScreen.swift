@@ -38,7 +38,7 @@ struct GarageScreen: View {
                         .padding(.horizontal, OttoSpace.section - OttoSpace.edge)
                         .padding(.bottom, OttoSpace.near)
                         ForEach(shown.cars) { car in
-                            GarageCarRow(car: car, onOpen: { onOpen(car) }, onDelete: { deleting = car })
+                            GarageCarRow(car: car, onOpen: { onOpen(car) }, onDelete: shown.callLive ? nil : { deleting = car })
                         }
                         AnotherCarRow(selected: anotherCarSelected, enabled: !shown.callLive, onPick: onAnotherCar)
                         if let link = shown.link {

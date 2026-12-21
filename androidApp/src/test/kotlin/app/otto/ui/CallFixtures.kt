@@ -84,7 +84,7 @@ fun carTools(car: CarSnapshot = CarSnapshot.NoCar, setup: AdapterSetup = NoAdapt
     NoMaintenance,
     setup,
     NoPortLocations,
-    Units.UsCustomary,
+    { Units.UsCustomary },
     TimeSource.Monotonic,
     frame = { CallRead.NoAdapter },
     tests = { _, _ -> CallRead.NoAdapter },

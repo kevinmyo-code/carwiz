@@ -9,6 +9,7 @@ final class CallModel: ObservableObject {
     @Published var onCallScreen = false
     @Published private(set) var photoTrouble: PhotoTrouble?
     @Published private(set) var heldStart: (() -> Void)?
+    @Published private(set) var mic = MicAccess.now
 
     let demoVoice: Bool
     private let phone: OttoPhone
@@ -73,11 +74,26 @@ final class CallModel: ObservableObject {
 
     private func startCall(_ start: @escaping (AudioMode) -> Void) {
         guard opensNewCall() else { return }
-        AVAudioApplication.requestRecordPermission { allowed in
+        askMic { allowed in
+            start(allowed ? AudioMode.speaker : AudioMode.chatonly)
+        }
+    }
+
+    private func askMic(_ then: @escaping (Bool) -> Void) {
+        AVAudioApplication.requestRecordPermission { [weak self] allowed in
             DispatchQueue.main.async {
-                start(allowed ? AudioMode.speaker : AudioMode.chatonly)
+                self?.mic = MicAccess.now
+                then(allowed)
             }
         }
+    }
+
+    func checkMic() {
+        mic = MicAccess.now
+    }
+
+    func openSettings() {
+        AppSettings.open()
     }
 
     private func opensNewCall() -> Bool {
@@ -99,7 +115,14 @@ final class CallModel: ObservableObject {
     }
 
     func switchTo(_ mode: CallMode) {
-        phone.switchTo(mode: mode.audioMode)
+        guard mode.spoken else {
+            phone.switchTo(mode: mode.audioMode)
+            return
+        }
+        askMic { [weak self] allowed in
+            guard allowed else { return }
+            self?.phone.switchTo(mode: mode.audioMode)
+        }
     }
 
     func mute(_ on: Bool) {

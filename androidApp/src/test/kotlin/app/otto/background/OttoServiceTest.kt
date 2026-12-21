@@ -7,6 +7,7 @@ import android.app.Service
 import android.content.ComponentName
 import android.content.ContextWrapper
 import android.content.Intent
+import android.content.pm.ServiceInfo
 import androidx.core.app.NotificationCompat
 import app.otto.MainActivity
 import app.otto.garage.LinkState
@@ -35,6 +36,7 @@ import org.robolectric.shadows.ShadowLooper
 class OttoServiceTest {
     private val app = RuntimeEnvironment.getApplication() as FakeBackgroundApp
     private val aCall = BackgroundWork(AudioMode.Speaker, watching = null)
+    private val aChat = BackgroundWork(AudioMode.ChatOnly, watching = null)
     private val aWatch = BackgroundWork(call = null, watching = Watching("GTI", "OBDLink CX", connected = true))
 
     @BeforeTest
@@ -66,6 +68,22 @@ class OttoServiceTest {
         assertEquals("Hang up", service.shown().action().title)
         assertTrue(service.shown().flags and Notification.FLAG_ONGOING_EVENT != 0)
         assertFalse(service.stopped())
+    }
+
+    @Test
+    fun aChatOnlyCallRunsAsAShortServiceWithAHangUpAction() {
+        val service = start(aChat)
+        assertEquals("Call with Otto", service.shown().title())
+        assertEquals("Hang up", service.shown().action().title)
+        assertEquals(ServiceInfo.FOREGROUND_SERVICE_TYPE_SHORT_SERVICE, service.get().foregroundServiceType)
+        assertFalse(service.stopped())
+    }
+
+    @Test
+    fun aShortServiceStopsWhenItsTimeRunsOut() {
+        val service = start(aChat)
+        service.get().onTimeout(1)
+        assertTrue(service.stopped())
     }
 
     @Test

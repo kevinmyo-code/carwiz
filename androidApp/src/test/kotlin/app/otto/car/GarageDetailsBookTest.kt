@@ -63,7 +63,7 @@ class GarageDetailsBookTest {
         NoMaintenance,
         NoAdapterSetup,
         NoPortLocations,
-        Units.UsCustomary,
+        { Units.UsCustomary },
         TimeSource.Monotonic,
         frame = { CallRead.NoAdapter },
         tests = { _, _ -> CallRead.NoAdapter },

@@ -15,6 +15,16 @@ enum CallWords {
 
     static let cantTalk = Words.callAccountStopped
 
+    static let micOff = Words.callMicOff
+
+    static func micHowToAllow(_ access: MicAccess) -> String? {
+        switch access {
+        case .allowed: nil
+        case .askAgain: Words.callMicAskAgain
+        case .inSettings: "Allow the microphone for Otto in the app settings, then tap Speaker."
+        }
+    }
+
     static let photo = Words.callPhoto
     static let takePhoto = Words.callPhotoCamera
     static let choosePhoto = Words.callPhotoGallery

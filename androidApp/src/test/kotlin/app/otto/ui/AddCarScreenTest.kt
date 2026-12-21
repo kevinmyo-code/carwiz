@@ -48,6 +48,23 @@ class AddCarScreenTest {
     }
 
     @Test
+    fun aDoubleTapAddsTheCarOnce() {
+        show()
+        addCar().performClick()
+        addCar().performClick()
+        assertEquals(listOf(empty), added)
+        addCar().assertIsNotEnabled()
+    }
+
+    @Test
+    fun aVinAlreadyInTheGarageSaysSoAndKeepsAddCarOff() {
+        compose.setContent { OttoTheme { AddCarScreen(Units.UsCustomary, onAdd = { added += it }, onBack = {}, vinInGarage = { it.vin == "2T1BURHE0JC000001" }) } }
+        field("VIN, optional").performTextInput("2T1BURHE0JC000001")
+        compose.onNodeWithText("This VIN is already in your garage.").assertExists()
+        addCar().assertIsNotEnabled()
+    }
+
+    @Test
     fun everyDetailTypedIsAddedWithTheCar() {
         show()
         field("VIN, optional").performTextInput("2t1burhe0jc000001")

@@ -46,7 +46,7 @@ class AskedCarToolsTest {
         NoMaintenance,
         NoAdapterSetup,
         NoPortLocations,
-        units,
+        { units },
         TimeSource.Monotonic,
         frame = { within -> frame.also { asked += within } },
         tests = { within, _ -> tests.also { asked += within } },

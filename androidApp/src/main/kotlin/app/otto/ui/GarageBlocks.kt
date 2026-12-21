@@ -33,7 +33,7 @@ import app.otto.theme.OttoStroke
 import app.otto.theme.OttoTheme
 
 @Composable
-fun GarageCarBlock(car: SavedCar, photo: CarPhoto?, selected: Boolean, onOpen: () -> Unit, onDelete: () -> Unit, modifier: Modifier = Modifier) {
+fun GarageCarBlock(car: SavedCar, photo: CarPhoto?, selected: Boolean, onOpen: () -> Unit, onDelete: (() -> Unit)?, modifier: Modifier = Modifier) {
     val health = car.health()
     val tone = healthColor(health)
     val openLabel = stringResource(R.string.open_car, car.name)
@@ -53,8 +53,10 @@ fun GarageCarBlock(car: SavedCar, photo: CarPhoto?, selected: Boolean, onOpen: (
                     healthIcon(health)?.let { Icon(it, contentDescription = null, modifier = Modifier.size(OttoSize.carHealthIcon), tint = tone) }
                     Text(healthWord(health), style = OttoTheme.type.label, color = tone)
                     Spacer(Modifier.weight(1f))
-                    IconButton(onClick = onDelete) {
-                        Icon(OttoIcons.Delete, contentDescription = stringResource(R.string.delete_car, car.name), tint = OttoTheme.colors.muted)
+                    onDelete?.let { delete ->
+                        IconButton(onClick = delete) {
+                            Icon(OttoIcons.Delete, contentDescription = stringResource(R.string.delete_car, car.name), tint = OttoTheme.colors.muted)
+                        }
                     }
                 }
             }

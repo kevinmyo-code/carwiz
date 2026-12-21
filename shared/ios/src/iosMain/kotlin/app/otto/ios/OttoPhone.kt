@@ -72,8 +72,8 @@ import kotlinx.coroutines.launch
 import platform.Foundation.NSBundle
 import platform.Foundation.NSData
 import platform.Foundation.NSLocale
+import platform.Foundation.autoupdatingCurrentLocale
 import platform.Foundation.countryCode
-import platform.Foundation.currentLocale
 
 class OttoPhone(backendUrl: String, tokens: TokenStore, onnx: OnnxModels) {
     private val log = VoiceLog { println("Otto/Voice $it") }
@@ -109,7 +109,7 @@ class OttoPhone(backendUrl: String, tokens: TokenStore, onnx: OnnxModels) {
         UserSwitches(remembering.on, helping.on),
         shown,
         shown,
-        Units.ofRegion(NSLocale.currentLocale.countryCode.orEmpty()),
+        { Units.ofRegion(NSLocale.autoupdatingCurrentLocale.countryCode.orEmpty()) },
         ::newCall,
         forgetLeftoverShot = {},
         garageLog,

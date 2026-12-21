@@ -52,10 +52,10 @@ private struct MonthBar: View {
 
     private func moved(by months: Int) -> DateComponents {
         let first = DriveWords.date(calendar.month)
-        guard let next = Calendar.current.date(byAdding: .month, value: months, to: first) else {
+        guard let next = Calendar.gregorian.date(byAdding: .month, value: months, to: first) else {
             preconditionFailure("no month \(months) from \(calendar.month)")
         }
-        return Calendar.current.dateComponents([.year, .month, .day], from: next)
+        return Calendar.gregorian.dateComponents([.year, .month, .day], from: next)
     }
 }
 

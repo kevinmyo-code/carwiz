@@ -31,6 +31,8 @@ private val LITERS = 0.5..10.0
 
 fun CarForm.wrong(): Set<FormField> = FormField.entries.filter { typed(it).isNotBlank() && read(it) == null }.toSet()
 
+fun Garage.hasVinOf(form: CarForm): Boolean = form.readVin()?.let(::carWith) != null
+
 fun Garage.addByHand(id: CarId, form: CarForm, units: Units, at: Instant): Garage {
     require(form.wrong().isEmpty()) { "the form has fields that do not parse: ${form.wrong()}" }
     val details = CarDetails(form.make.orNull(), form.model.orNull(), form.readYear(), form.readEngine(), form.fuel)

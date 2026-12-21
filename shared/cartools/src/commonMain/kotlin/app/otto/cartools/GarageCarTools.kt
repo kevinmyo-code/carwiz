@@ -54,7 +54,7 @@ class GarageCarTools(
     private val maintenance: MaintenanceBook,
     private val setup: AdapterSetup,
     private val locations: PortLocations,
-    private val units: Units,
+    private val unitsNow: () -> Units,
     private val time: TimeSource.WithComparableMarks,
     private val frame: suspend (within: Duration) -> CallRead<FreezeFrame>,
     private val tests: suspend (within: Duration, fresh: Boolean) -> CallRead<MonitorTests>,
@@ -70,18 +70,18 @@ class GarageCarTools(
 
     override fun adapter(): AdapterSeen = adapterSeen()
 
-    override fun units(): Units = units
+    override fun units(): Units = unitsNow()
 
     override fun leakMap(car: CarDetails): LeakMap = GarageLeakMaps.of(car)
 
-    private val playbooks = GarageCodePlaybooks({ snapshot().details }, { live.value }, tests, units)
+    private val playbooks = GarageCodePlaybooks({ snapshot().details }, { live.value }, tests, unitsNow)
 
     private val guides = GarageRepairGuideBook(checkedRepairGuides)
 
     override suspend fun run(call: ModelEvent.ToolCall, issues: KnownIssues): ToolAnswer =
-        OttoTool.answer(call, ToolPorts(this, book, maintenance, setup, locations, issues, playbooks, guides, history, snapshot), units, now(), zone())
+        OttoTool.answer(call, ToolPorts(this, book, maintenance, setup, locations, issues, playbooks, guides, history, snapshot), units(), now(), zone())
 
-    override fun live(): LiveWindow = liveWindow(live.value, time.markNow(), units)
+    override fun live(): LiveWindow = liveWindow(live.value, time.markNow(), units())
 
     override suspend fun quickCheckOffered() {
         maintenance.quickCheckOffered()
@@ -99,9 +99,9 @@ class GarageCarTools(
 
     override suspend fun clearCodes(): ClearOutcome = clearOutcome(clearing.clear())
 
-    override suspend fun freezeFrame(): StoredFrame = storedFrame(frame(READ_WITHIN), units, snapshot().details.make)
+    override suspend fun freezeFrame(): StoredFrame = storedFrame(frame(READ_WITHIN), units(), snapshot().details.make)
 
-    override suspend fun monitorTests(): TestResults = testResults(tests(READ_WITHIN, false), units)
+    override suspend fun monitorTests(): TestResults = testResults(tests(READ_WITHIN, false), units())
 }
 
 internal val READ_WITHIN = (TOOL_TIMEOUT_MS - 2_000).milliseconds

@@ -38,6 +38,7 @@ import app.otto.garage.DriveHistoryPage
 import app.otto.garage.RecordedDrive
 import app.otto.garage.driveFigure
 import app.otto.garage.readingName
+import app.otto.model.CarId
 import app.otto.model.Units
 import app.otto.obd.LivePid
 import app.otto.theme.OttoSize
@@ -49,9 +50,21 @@ import kotlinx.datetime.TimeZone
 import kotlinx.datetime.todayIn
 
 @Composable
-fun DriveHistoryRoute(page: DriveHistoryPage, units: Units, onBack: () -> Unit, modifier: Modifier = Modifier) {
+fun DriveHistoryRoute(car: CarId, open: (CarId, LocalDate?) -> DriveHistoryPage, units: Units, onBack: () -> Unit, modifier: Modifier = Modifier) {
+    var picked by rememberSaveable(car.value) { mutableStateOf<String?>(null) }
+    val page = remember(car) { open(car, picked?.let(LocalDate::parse)) }
     val history by page.state.collectAsStateWithLifecycle()
-    DriveHistoryScreen(history, units, onPickDay = page::pick, onPickReading = page::pick, onBack = onBack, modifier = modifier)
+    DriveHistoryScreen(
+        history,
+        units,
+        onPickDay = { day ->
+            picked = day.toString()
+            page.pick(day)
+        },
+        onPickReading = page::pick,
+        onBack = onBack,
+        modifier = modifier,
+    )
 }
 
 @Composable

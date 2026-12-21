@@ -182,12 +182,12 @@ class BackgroundWorkTest {
     }
 
     @Test
-    fun aChatOnlyCallKeepsNothingRunningUnlessTheLinkIsHeld() = runTest {
+    fun aChatOnlyCallKeepsTheServiceRunning() = runTest {
         val calls = calls()
         val work = work(calls)
         calls.start(AudioMode.ChatOnly)
         runCurrent()
-        assertFalse(work.value.running)
+        assertTrue(work.value.running)
         link.value = LinkState.Connected(obdLink)
         runCurrent()
         assertEquals(ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE, work.value.serviceTypes)

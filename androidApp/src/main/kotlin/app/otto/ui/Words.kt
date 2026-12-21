@@ -55,8 +55,8 @@ fun whenText(at: Instant, now: Instant = Clock.System.now()): String {
 
 fun dayText(at: Instant): String = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).format(phoneDate(at))
 
-fun dayAndTimeText(at: Instant): String =
-    DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT).format(at.toJavaInstant().atZone(ZoneId.systemDefault()))
+@Composable
+fun dayAndTimeText(at: Instant): String = phoneTimeFormat(dateSkeleton = "yMMMd").format(at.toJavaInstant().atZone(ZoneId.systemDefault()))
 
 fun phoneDate(at: Instant): LocalDate = at.toJavaInstant().atZone(ZoneId.systemDefault()).toLocalDate()
 

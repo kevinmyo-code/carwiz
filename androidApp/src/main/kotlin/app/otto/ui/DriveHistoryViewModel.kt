@@ -11,11 +11,12 @@ import app.otto.model.CarId
 import app.otto.obd.DtcCode
 import app.otto.obd.LivePid
 import kotlin.time.Clock
+import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.todayIn
 
 class DriveHistoryViewModel(private val book: DriveBook) : ViewModel() {
-    fun open(car: CarId): DriveHistoryPage = DriveHistoryPage(book, car, TimeZone::currentSystemDefault, viewModelScope)
+    fun open(car: CarId, picked: LocalDate?): DriveHistoryPage = DriveHistoryPage(book, car, TimeZone::currentSystemDefault, viewModelScope, picked)
 
     suspend fun trend(car: SavedCar, code: DtcCode, reading: LivePid): DriveTrend? {
         val zone = TimeZone.currentSystemDefault()
