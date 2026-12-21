@@ -1,0 +1,61 @@
+package app.otto.garage.guide
+
+import app.otto.model.CarDetails
+import app.otto.model.Engine
+import kotlin.test.Test
+import kotlin.test.assertEquals
+
+class XjAndS13RepairGuidesTest {
+    private fun guidesFor(make: String, model: String, year: Int, liters: Double) =
+        checkedRepairGuides.forCar(CarDetails(make, model, year, Engine.Combustion(liters, null), null)).map { it.id }.toSet()
+
+    @Test
+    fun aCherokeeGetsTheIgnitionGuideForItsOwnIgnition() {
+        val distributor = guidesFor("Jeep", "Cherokee", 1999, 4.0)
+        val coilRail = guidesFor("Jeep", "Cherokee", 2000, 4.0)
+        assertEquals(setOf("xj-cap-rotor-plugs-wires"), distributor - coilRail)
+        assertEquals(setOf("xj-coil-rail"), coilRail - distributor)
+    }
+
+    @Test
+    fun onlyThe2001CherokeeReadsItsCodesWithTheKey() {
+        assertEquals(setOf("xj-read-codes-with-key"), guidesFor("Jeep", "Cherokee", 2001, 4.0) - guidesFor("Jeep", "Cherokee", 2000, 4.0))
+    }
+
+    @Test
+    fun aFourCylinderCherokeeGetsOnlyTheGuidesThatFitEveryXj() {
+        assertEquals(setOf("xj-neutral-safety-switch"), guidesFor("Jeep", "Cherokee", 1998, 2.5))
+        assertEquals(emptySet(), guidesFor("Jeep", "Cherokee", 2015, 2.4))
+    }
+
+    @Test
+    fun anS13GetsTheGuidesForTheEngineInIt() {
+        assertEquals(setOf("s13-ka24e-flash-codes", "s13-ka24e-ignition-timing"), guidesFor("Nissan", "240SX", 1989, 2.4))
+        assertEquals(
+            setOf(
+                "s13-ka24de-flash-codes",
+                "s13-ka24de-ignition-timing",
+                "s13-ka24de-throttle-position-sensor",
+                "s13-ka24de-idle-air-valve",
+                "s13-ka24de-thermostat",
+                "s13-ka24de-fuel-filter",
+                "ka24de-upper-chain-guides",
+            ),
+            guidesFor("Nissan", "240SX", 1992, 2.4),
+        )
+    }
+
+    @Test
+    fun anImportedOrSwappedS13GetsTheSr20Guides() {
+        val sr20 = setOf("s13-sr20-flash-codes", "s13-sr20det-ignition-timing", "s13-sr20det-coolant-bleed")
+        assertEquals(sr20, guidesFor("Nissan", "Silvia", 1992, 2.0))
+        assertEquals(sr20, guidesFor("Nissan", "180SX", 1996, 2.0))
+        assertEquals(sr20, guidesFor("Nissan", "240SX", 1992, 2.0))
+        assertEquals(emptySet(), guidesFor("Nissan", "Silvia", 1989, 1.8))
+    }
+
+    @Test
+    fun aLater240SxGetsOnlyTheChainGuideJob() {
+        assertEquals(setOf("ka24de-upper-chain-guides"), guidesFor("Nissan", "240SX", 1997, 2.4))
+    }
+}
