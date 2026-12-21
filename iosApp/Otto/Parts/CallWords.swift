@@ -42,6 +42,7 @@ enum CallWords {
         case AccountStop.cartesiacredits: Words.callAccountCartesiaCredits
         case AccountStop.bedrockcredits: Words.callAccountBedrockCredits
         case AccountStop.bedrockquota: Words.callAccountBedrockQuota
+        case AccountStop.appunconfirmed: Words.callAccountAppUnconfirmed
         default: Words.callAccountBedrockAccess
         }
     }
