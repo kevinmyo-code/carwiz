@@ -54,9 +54,9 @@ class JeepVariantsTest {
 
     @Test
     fun aBulletinStaysWithinItsModelYears() {
-        assertEquals(listOf("18-07-99"), bulletinsFor("P1763", jeep(1998)))
+        assertEquals(listOf("21-04-00"), bulletinsFor("P1763", jeep(1998)))
         assertEquals(emptyList(), bulletinsFor("P1763", jeep(2000)))
-        assertEquals(listOf("18-03-99"), bulletinsFor("P0107", jeep(1998)))
+        assertEquals(listOf("18-08-00"), bulletinsFor("P0107", jeep(1998)))
         assertEquals(emptyList(), bulletinsFor("P0107", jeep(1999)))
         assertEquals(listOf("18-09-99"), bulletinsFor("P0135", jeep(1999)))
         assertEquals(emptyList(), bulletinsFor("P0135", jeep(1998)))

@@ -7,7 +7,7 @@ private val NISSAN_BULLETINS = listOf(
         s14(1997..1997),
         codes("P0300"),
         "On the 1997 240SX, Nissan found that P0300 can be stored with no roughness that the driver feels. If the normal misfire checks " +
-            "find nothing, the cause is the engine computer, part 23710-81F00 or a close variant. Test: check the plugs, cap, " +
+            "find nothing, the cause may be the engine computer, with a part number that starts 23710-81F. Test: check the plugs, cap, " +
             "wires and fuel first. Fix: Nissan's updated engine computer.",
         Bulletin("Nissan", "NTB97-025", 52161),
     ),

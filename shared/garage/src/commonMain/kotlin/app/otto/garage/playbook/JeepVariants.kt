@@ -34,18 +34,19 @@ private val JEEP_BULLETINS = listOf(
     PlaybookVariant(
         xj(1996..1998, liters = 4.0),
         codes(*MISFIRES),
-        "On the 1996-1998 4.0, when plugs, wires, cap, fuel and compression all check out, Chrysler's last step for a misfire code is " +
-            "to replace all 12 valve springs, part 53010388, and clean the carbon out of the engine. Leave it until the normal " +
-            "checks are done.",
+        "On the 1996-1998 4.0, when the normal misfire checks of plugs, wires, cap and fuel point to a fault inside the engine, " +
+            "Chrysler replaces all 12 valve springs with a revised one, part 53010388, and cleans the carbon out of the " +
+            "cylinders. Do the normal checks first.",
         Bulletin("Chrysler", "18-22-98", 601582),
     ),
     PlaybookVariant(
         xj(1996..1999),
         codes("P1763"),
-        "On a 1996-1999 Cherokee with the Chrysler governor-pressure automatic, not the usual Aisin AW4, built before December 18, " +
-            "1998, Chrysler found this code can be false and can hold the transmission in third gear for a while. Fix, at a " +
-            "transmission shop: rework the valve body, then reprogram the engine computer. Ask which automatic it has first.",
-        Bulletin("Chrysler", "18-07-99", 604971),
+        "On a 1996-1999 Cherokee with Chrysler's RE automatic, not the usual Aisin AW4, built before December 18, 1998, Chrysler found " +
+            "this code can be false. A valve body machined a new way from January 1998 raises the pressure, and the " +
+            "transmission may hold third gear until you switch the key off and on. Fix: a dealer reprograms the engine " +
+            "computer. Ask which automatic it has first.",
+        Bulletin("Chrysler", "21-04-00", null),
     ),
     PlaybookVariant(
         xj(1996..1998),
@@ -53,15 +54,15 @@ private val JEEP_BULLETINS = listOf(
         "On a 1996-1998 gasoline Cherokee, Chrysler found this code can be false. It sets while coasting downhill at altitude, or off " +
             "road, with the engine above 1,500 rpm. If it came on that way and the MAP sensor and its wiring check out, a dealer " +
             "reprograms the engine computer.",
-        Bulletin("Chrysler", "18-03-99", 604104),
+        Bulletin("Chrysler", "18-08-00", null),
     ),
     PlaybookVariant(
         xj(1999..1999),
-        codes("P0132", "P0135", "P0138", "P0141", "P1495"),
-        "On the 1999 Cherokee, Chrysler says one blown fuse can set these oxygen sensor codes and the leak detection pump code " +
-            "together, and they come back until it is fixed. Test: check the fuses under the hood and in the cabin before you buy a " +
-            "sensor. If one is blown, look for the short that blew it, such as a damaged oxygen sensor heater or a wire on the " +
-            "exhaust, or the new fuse will blow too.",
+        codes("P0132", "P0135", "P0138", "P0141", "P0443", "P0743", "P1495"),
+        "On the 1999 Cherokee, Chrysler says oxygen sensors, the leak detection pump, the purge solenoid and the lockup solenoid are often " +
+            "replaced for nothing, because a fuse that feeds them is blown or missing. Test: check the small fuse for that " +
+            "circuit under the hood and in the dash before you buy a part. If it is blown, look for the short that blew it. A " +
+            "damaged oxygen sensor heater can do it.",
         Bulletin("Chrysler", "18-09-99", 606055),
     ),
     PlaybookVariant(
@@ -76,8 +77,8 @@ private val JEEP_BULLETINS = listOf(
         xj(1996..1997),
         codes("P1398"),
         "On the 1996-1997 Cherokee, Chrysler found this code can be false, set when the engine computer's voltage drops for a moment. " +
-            "Test the battery and clean its terminals and grounds first. If the code comes back with a sound battery, a dealer " +
-            "reprograms the engine computer. Only then suspect the crank sensor.",
+            "Cold weather and a car left unused make it worse. Test the battery, and clean its terminals and grounds. If the " +
+            "computer still has its old software, a dealer reprograms it. If that does not cure it, suspect the crank sensor.",
         Bulletin("Chrysler", "25-003-01", null),
     ),
 )
