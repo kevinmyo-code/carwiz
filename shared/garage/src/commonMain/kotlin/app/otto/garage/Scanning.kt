@@ -156,41 +156,47 @@ class Scanning(
         return ReadEnd.Looked(scan, vin?.let { decodeVin(it) })
     }
 
-    suspend fun refresh(adapter: NearbyAdapter): CarAnswered {
+    suspend fun refresh(adapter: NearbyAdapter): CarAnswered =
+        if (refresh(adapter, RefreshAsk.Timer) == ScanNow.NoAnswer) CarAnswered.No else CarAnswered.Yes
+
+    internal suspend fun scanNow(adapter: NearbyAdapter): ScanNow = refresh(adapter, RefreshAsk.User)
+
+    private suspend fun refresh(adapter: NearbyAdapter, ask: RefreshAsk): ScanNow {
         val mark = garage.eraseMark()
         turn.withLock { refreshesInFlight.value++ }
         try {
-            return refreshOpenLink(adapter, mark)
+            return refreshOpenLink(adapter, mark, ask)
         } finally {
             withContext(NonCancellable) { turn.withLock { refreshesInFlight.value-- } }
         }
     }
 
-    private suspend fun refreshOpenLink(adapter: NearbyAdapter, mark: EraseMark): CarAnswered =
+    private suspend fun refreshOpenLink(adapter: NearbyAdapter, mark: EraseMark, ask: RefreshAsk): ScanNow =
         when (val connection = readOpenLink(adapter, refreshFrameWanted())) {
-            is Connection.Failed -> CarAnswered.No.also { log("refresh failed: ${connection.problem}") }
+            is Connection.Failed -> ScanNow.NoAnswer.also { log("refresh failed: ${connection.problem}") }
             is Connection.Open -> when (val outcome = connection.value) {
-                is ScanOutcome.Scanned -> CarAnswered.Yes.also { refreshed(adapter, outcome, mark) }
-                else -> CarAnswered.No.also { log("refresh got ${outcome::class.simpleName}") }
+                is ScanOutcome.Scanned -> refreshed(adapter, outcome, mark, ask)
+                else -> ScanNow.NoAnswer.also { log("refresh got ${outcome::class.simpleName}") }
             }
         }
 
-    private suspend fun refreshed(adapter: NearbyAdapter, outcome: ScanOutcome.Scanned, mark: EraseMark) {
+    private suspend fun refreshed(adapter: NearbyAdapter, outcome: ScanOutcome.Scanned, mark: EraseMark, ask: RefreshAsk): ScanNow {
         val scan = Scan(now(), outcome.scan)
         val (filing, read) = garage.editUnlessErasedSince(mark) { before ->
-            val (after, filing) = before.refreshFiling(scan, linked)
+            val (after, filing) = before.refreshFiling(scan, linked, ask)
             val kept = if (filing == RefreshFiling.KeptOut) before else after.rememberAdapter(adapter.address, outcome.profile)
             kept to (filing to kept.refreshRead(scan, filing))
-        } ?: return
+        } ?: return ScanNow.NotFiled
         read?.let { refreshRead.value = it }
-        when (filing) {
-            RefreshFiling.KeptOut -> log("refresh dropped: the link reads a guest car, or the user picked another car")
-            RefreshFiling.CodesNotRead -> log("refresh filed nothing: the stored codes were not read")
-            RefreshFiling.NoCarTakesIt -> dropped(scan)
+        return when (filing) {
+            RefreshFiling.KeptOut -> ScanNow.NotFiled.also { log("refresh dropped: the link reads a guest car, or the user picked another car") }
+            RefreshFiling.CodesNotRead -> ScanNow.CodesNotRead.also { log("refresh filed nothing: the stored codes were not read") }
+            RefreshFiling.NoCarTakesIt -> ScanNow.NotFiled.also { dropped(scan) }
             is RefreshFiling.Filed -> {
                 linked = LinkedCar.Own(filing.car)
                 offeredVin = null
                 logOdometerWithoutVin(scan, filing.car)
+                ScanNow.Filed(filing.car)
             }
         }
     }

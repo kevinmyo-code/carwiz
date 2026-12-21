@@ -16,12 +16,12 @@ internal sealed interface RefreshFiling {
 internal fun Garage.keepsRefreshOut(scan: Scan, linked: LinkedCar): Boolean =
     (linked == LinkedCar.Guest || selected is SelectedCar.AnotherCar) && !ownsVinOf(scan)
 
-internal fun Garage.refreshFiling(scan: Scan, linked: LinkedCar): Pair<Garage, RefreshFiling> {
+internal fun Garage.refreshFiling(scan: Scan, linked: LinkedCar, ask: RefreshAsk): Pair<Garage, RefreshFiling> {
     if (keepsRefreshOut(scan, linked)) return this to RefreshFiling.KeptOut
     if (scan.reads.stored !is Reading.Read) return this to RefreshFiling.CodesNotRead
     val vin = (scan.reads.vin as? Reading.Read)?.value
     val owner = filingFor(vin, refreshTarget(vin, linked.own))?.car?.id ?: return this to RefreshFiling.NoCarTakesIt
-    return refresh(scan, linked.own) to RefreshFiling.Filed(owner)
+    return refresh(scan, linked.own, ask) to RefreshFiling.Filed(owner)
 }
 
 enum class RefreshRead { OwnCar, OtherCar, VinNotRead }
