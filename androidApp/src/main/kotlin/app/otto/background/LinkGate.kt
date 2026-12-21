@@ -15,6 +15,8 @@ class LinkGate {
 
     val appShown: Flow<Boolean> = foreground.map { it.app }.distinctUntilChanged()
 
+    val appIsShown: Boolean get() = foreground.value.app
+
     fun appShown(shown: Boolean) = foreground.update { it.copy(app = shown) }
 
     fun serviceShows(work: BackgroundWork?) = foreground.update { it.copy(serviceHoldsLink = work?.watching != null) }

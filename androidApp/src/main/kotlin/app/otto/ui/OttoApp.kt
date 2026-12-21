@@ -1,13 +1,6 @@
 package app.otto.ui
 
-import android.bluetooth.BluetoothAdapter
-import android.content.Context
-import android.content.Intent
-import android.content.pm.PackageManager
-import android.provider.Settings
 import androidx.activity.compose.BackHandler
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
@@ -25,20 +18,15 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.otto.R
-import app.otto.background.notificationPermissions
-import app.otto.ble.bluetoothPermissions
 import app.otto.cartools.callAsk
 import app.otto.cartools.callCar
 import app.otto.cartools.guestCall
-import app.otto.garage.ScanProblem
 import app.otto.garage.ScanState
 import app.otto.garage.hasVinOf
 import app.otto.garage.lamp
-import app.otto.model.CarId
 import app.otto.model.Units
 import app.otto.settings.Appearance
 import app.otto.theme.OttoTheme
@@ -329,58 +317,4 @@ fun OttoApp(
     }
 }
 
-@Composable
-private fun rememberCarPhotoActions(viewModel: GarageViewModel, car: CarId): CarPhotoActions = remember(viewModel, car) {
-    CarPhotoActions(
-        onChosen = { viewModel.savePhoto(car, it) },
-        onRemove = { viewModel.removePhoto(car) },
-        onNoPhotoApp = { viewModel.photoFailed(CarPhotoTrouble.NoPhotoApp) },
-    )
-}
-
-@Composable
-private fun rememberLogbookActions(viewModel: GarageViewModel, car: CarId): LogbookActions = remember(viewModel, car) {
-    LogbookActions(
-        onLog = { viewModel.logService(car, it.entry, it.fix) },
-        onEdit = { at, entry -> viewModel.editService(car, at, entry) },
-        onDelete = { viewModel.deleteService(car, it) },
-        onIntervals = { viewModel.setIntervals(car, it) },
-        onOdometer = { viewModel.saveOdometer(car, it) },
-    )
-}
-
-@Composable
-private fun rememberScanActions(viewModel: GarageViewModel, target: CarId?): ScanActions {
-    val context = LocalContext.current
-    val askPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
-        viewModel.search(target)
-    }
-    val turnOnBluetooth = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
-        viewModel.search(target)
-    }
-    return remember(viewModel, target, askPermission, turnOnBluetooth) {
-        val start = {
-            val missing = context.missing(bluetoothPermissions() + notificationPermissions())
-            if (missing.isEmpty()) viewModel.search(target) else askPermission.launch(missing.toTypedArray())
-        }
-        ScanActions(
-            onStart = start,
-            onPick = viewModel::pick,
-            onFix = { problem ->
-                when (problem) {
-                    ScanProblem.NotAllowed -> askPermission.launch(bluetoothPermissions().toTypedArray())
-                    ScanProblem.BluetoothOff -> turnOnBluetooth.launch(Intent(BluetoothAdapter.ACTION_REQUEST_ENABLE))
-                    ScanProblem.LocationOff -> context.startActivity(Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS))
-                    else -> start()
-                }
-            },
-            onOpenAppSettings = context::openAppSettings,
-            onDismiss = viewModel::dismissScan,
-        )
-    }
-}
-
 private fun PastCalls.call(started: Instant): PastCall? = (this as? PastCalls.Kept)?.calls?.firstOrNull { it.started == started }
-
-internal fun Context.missing(permissions: List<String>): List<String> =
-    permissions.filterNot { checkSelfPermission(it) == PackageManager.PERMISSION_GRANTED }
