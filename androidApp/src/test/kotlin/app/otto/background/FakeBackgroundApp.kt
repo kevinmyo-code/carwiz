@@ -9,6 +9,7 @@ class FakeBackgroundApp : Application(), BackgroundHost {
     val lines = mutableListOf<String>()
     var hungUp = 0
     var disconnected = 0
+    val nearby = mutableListOf<String>()
 
     override val background = BackgroundControls(
         work = work,
@@ -20,6 +21,7 @@ class FakeBackgroundApp : Application(), BackgroundHost {
             disconnected++
             work.value = work.value.copy(watching = null)
         },
+        adapterNearby = { nearby += it },
         log = DebugLog { topic, message -> lines += "${topic.tag} $message" },
         gate = LinkGate(),
     )
