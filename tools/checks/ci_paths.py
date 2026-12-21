@@ -16,6 +16,7 @@ GRADLE_PATHS = (
     "tools/checks/ci_paths.py",
     "tools/gates/cases/",
     "tools/promo/",
+    "tools/sims/",
 )
 
 BACKEND_PATHS = (

@@ -6,6 +6,7 @@ CASES = [
     ("docs only skips both", decide("pull_request", "refs/pull/1/merge", ["docs/prd-v1.md"]), {"gradle": False, "backend": False}),
     ("backend only skips gradle", decide("pull_request", "refs/pull/1/merge", ["backend/app/models/install.rb"]), {"gradle": False, "backend": True}),
     ("shared code runs gradle", decide("pull_request", "refs/pull/1/merge", ["shared/voice/src/x.kt"]), {"gradle": True, "backend": False}),
+    ("a sim journey runs gradle", decide("pull_request", "refs/pull/1/merge", ["tools/sims/journeys/light_on_bmw.json"]), {"gradle": True, "backend": False}),
     ("a gate case runs gradle", decide("pull_request", "refs/pull/1/merge", ["tools/gates/cases/A9.json"]), {"gradle": True, "backend": False}),
     ("the workflow runs both", decide("push", "refs/heads/dev", [".github/workflows/checks.yml"]), {"gradle": True, "backend": True}),
     ("master always runs both", decide("push", "refs/heads/master", ["docs/prd-v1.md"]), {"gradle": True, "backend": True}),
