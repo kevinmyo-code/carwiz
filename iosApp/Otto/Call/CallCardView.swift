@@ -23,7 +23,8 @@ struct CallCardView: View {
                 }
             case let .freezeFrame(code, meaning, values): FrameFace(code: code, meaning: meaning, values: values)
             case let .guidedTest(code, name, steps, result): GuidedTestFace(code: code, name: name, steps: steps, result: result)
-            case let .leakHunt(engine, sketch, spots, sites): LeakHuntFace(engine: engine, sketch: sketch, spots: spots, sites: sites)
+            case let .leakHunt(engine, sketch, caption, spots, sites): LeakHuntFace(engine: engine, sketch: sketch, caption: caption, spots: spots, sites: sites)
+            case let .misfire(misfire): MisfireFace(misfire: misfire)
             case let .adapter(name, dollars, note, listing): AdapterFace(name: name, dollars: dollars, note: note, listing: listing)
             }
         }
@@ -43,13 +44,14 @@ struct CallCardView: View {
         case .freezeFrame: Words.cardFrameLabel
         case .guidedTest: Words.cardTestLabel
         case .leakHunt: Words.cardLeakLabel
+        case .misfire: Words.cardMisfireLabel
         case .adapter: Words.cardAdapterLabel
         }
     }
 
     private var source: String {
         switch card {
-        case .code, .freezeFrame, .gauge(_, .ended): Words.cardFromTheCar
+        case .code, .freezeFrame, .misfire, .gauge(_, .ended): Words.cardFromTheCar
         case .gauge: Words.cardEachSecond
         case .serviceHistory: Words.cardFromYourLog
         case .guidedTest: Words.cardFromLiveData

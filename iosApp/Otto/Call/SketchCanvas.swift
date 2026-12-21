@@ -2,6 +2,7 @@ import SwiftUI
 
 struct SketchCanvas: View {
     let sketch: ShownSketch
+    var said: String?
 
     var body: some View {
         Canvas { context, size in
@@ -10,7 +11,8 @@ struct SketchCanvas: View {
             }
         }
         .aspectRatio(1 / sketch.height, contentMode: .fit)
-        .accessibilityHidden(true)
+        .accessibilityHidden(said == nil)
+        .accessibilityLabel(said ?? "")
     }
 
     private static func paint(_ mark: ShownMark, in context: inout GraphicsContext, unit: CGFloat) {
@@ -24,6 +26,14 @@ struct SketchCanvas: View {
             context.fill(Path(roundedRect: box, cornerRadius: corner * unit), with: .color(color(tone)))
         case let .dot(center, radius, tone):
             context.fill(disc(scaled(center, unit), radius * unit), with: .color(color(tone)))
+        case let .fill(points, tone):
+            var path = Path()
+            path.addLines(points.map { scaled($0, unit) })
+            path.closeSubpath()
+            context.fill(path, with: .color(color(tone)))
+        case let .label(text, center, size, tone):
+            let words = Text(text).font(.custom(OttoType.heading.font, fixedSize: size * unit)).foregroundStyle(color(tone))
+            context.draw(words, at: scaled(center, unit), anchor: .center)
         case let .pin(center, radius, number):
             let middle = scaled(center, unit)
             context.fill(disc(middle, radius * unit), with: .color(OttoColors.ink))
@@ -46,6 +56,10 @@ struct SketchCanvas: View {
         case .muted: OttoColors.muted
         case .sunk: OttoColors.sunk
         case .off: OttoColors.segmentOff
+        case .mid: OttoColors.sketchEdge
+        case .card: OttoColors.card
+        case .fault: OttoColors.warning
+        case .onFault: OttoColors.onWarning
         }
     }
 

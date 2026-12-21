@@ -5,6 +5,8 @@ import app.otto.garage.CallRead
 import app.otto.model.CarDetails
 import app.otto.model.Engine
 import app.otto.model.EngineLayout
+import app.otto.model.EngineMount
+import app.otto.model.EnginePlan
 import app.otto.model.Fuel
 import app.otto.model.Induction
 import app.otto.model.Units
@@ -25,12 +27,12 @@ class PlaybookLeakMapTest {
     private val ecoBoost = CarDetails("Ford", "F-150", 2019, Engine.Combustion(3.5, 6, induction = Induction.Turbocharged), Fuel.Gasoline)
 
     private suspend fun leaksFor(code: String, car: CarDetails): LeakMap? =
-        (GarageCodePlaybooks({ car }, { CallLive.Off }, { _, _ -> CallRead.NoAdapter }, { Units.UsCustomary }).lookUp(code) as PlaybookLookup.Found).playbook.leaks
+        (GarageCodePlaybooks({ car }, { null }, { CallLive.Off }, { _, _ -> CallRead.NoAdapter }, { Units.UsCustomary }).lookUp(code) as PlaybookLookup.Found).playbook.leaks
 
     @Test
     fun aLeanCodeCarriesTheLeakSpotsOfTheCarsOwnEngine() = runTest {
         val leaks = checkNotNull(leaksFor("P0171", n52))
-        assertEquals(Triple("BMW N52", EngineLayout.Inline6, false), Triple(leaks.engine, leaks.layout, leaks.turbo))
+        assertEquals("BMW N52" to EnginePlan(EngineLayout.Inline6, EngineMount.Lengthwise), leaks.engine to leaks.plan)
         assertEquals("Crankcase vent (PCV) diaphragm built into the valve cover", leaks.spots.first().name)
         assertEquals(listOf("bmwinsights.com"), leaks.sites)
     }
@@ -38,12 +40,19 @@ class PlaybookLeakMapTest {
     @Test
     fun aTurboEngineSaysSo() = runTest {
         val leaks = checkNotNull(leaksFor("P0174", ecoBoost))
-        assertEquals(Triple("Ford 3.5 EcoBoost", EngineLayout.V6, true), Triple(leaks.engine, leaks.layout, leaks.turbo))
+        assertEquals("Ford 3.5 EcoBoost" to EnginePlan(EngineLayout.V6, EngineMount.Lengthwise, turbo = true), leaks.engine to leaks.plan)
+    }
+
+    @Test
+    fun theSameEngineSitsCrosswiseInAnExplorer() = runTest {
+        val explorer = ecoBoost.copy(model = "Explorer", year = 2015)
+        assertEquals(EngineMount.Crosswise, leaksFor("P0171", explorer)?.plan?.mount)
     }
 
     @Test
     fun aCarWithUnknownDetailsGetsTheSpotsForAnyEngine() = runTest {
-        assertEquals("Any engine", leaksFor("P0171", CarDetails.None)?.engine)
+        val leaks = checkNotNull(leaksFor("P0171", CarDetails.None))
+        assertEquals("Any engine" to "A typical engine from above, not a map of yours.", leaks.title to leaks.caption)
     }
 
     @Test
@@ -53,14 +62,15 @@ class PlaybookLeakMapTest {
 
     @Test
     fun everyEnginesPinsSitInsideItsSketchWithoutCoveringEachOther() {
-        (VacuumLeakMaps.engines + VacuumLeakMaps.anyEngine).forEach { row ->
-            val map = LeakMap(row.engine, row.layout, row.turbo, row.spots, row.source.links)
-            val pins = LeakSketch.of(map).marks.filterIsInstance<SketchMark.Pin>()
-            assertEquals(row.spots.indices.map { it + 1 }, pins.map { it.number }, row.engine)
+        val known = VacuumLeakMaps.engines.map { row -> row.family!!.let { LeakMap(it.name, it.engine.plan, row.spots, row.source.links) } }
+        (known + GarageLeakMaps.of(CarDetails.None)).forEach { map ->
+            val sketch = LeakSketch.of(map)
+            val pins = sketch.marks.filterIsInstance<SketchMark.Pin>()
+            assertEquals(map.spots.indices.map { it + 1 }, pins.map { it.number }, map.title)
             pins.forEach { pin ->
-                assertTrue(pin.center.x - pin.radius >= 0 && pin.center.x + pin.radius <= 1 && pin.center.y + pin.radius <= LeakSketch.HEIGHT, "${row.engine} pin ${pin.number}")
+                assertTrue(pin.center.x - pin.radius >= 0 && pin.center.x + pin.radius <= 1 && pin.center.y + pin.radius <= sketch.height, "${map.title} pin ${pin.number}")
                 pins.filter { it.number > pin.number }.forEach { other ->
-                    assertTrue(hypot(pin.center.x - other.center.x, pin.center.y - other.center.y) >= 2 * pin.radius, "${row.engine} pins ${pin.number} and ${other.number}")
+                    assertTrue(hypot(pin.center.x - other.center.x, pin.center.y - other.center.y) >= 2 * pin.radius, "${map.title} pins ${pin.number} and ${other.number}")
                 }
             }
         }

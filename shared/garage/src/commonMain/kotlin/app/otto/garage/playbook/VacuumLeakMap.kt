@@ -1,26 +1,25 @@
 package app.otto.garage.playbook
 
 import app.otto.model.CarDetails
-import app.otto.model.EngineLayout
 import app.otto.model.LeakSpot
 import app.otto.model.LeakZone
 import app.otto.model.RepairKind
 
 data class VacuumLeakMap(
-    val engine: String,
-    val cars: List<CarMatch>,
-    val layout: EngineLayout,
-    val turbo: Boolean,
+    val family: EngineFamily?,
     val spots: List<LeakSpot>,
     val source: OwnerReports,
 ) {
     init {
+        val engine = family?.name ?: "the list for any engine"
+        val turbo = family?.engine?.plan?.turbo == true
         require(spots.size >= MIN_SPOTS) { "$engine names at least $MIN_SPOTS spots to check" }
-        require(turbo || spots.none { it.zone == LeakZone.ChargePipe }) { "$engine has no turbo, so it has no charge pipe" }
+        require(turbo || spots.none { it.zone in TURBO_ONLY }) { "$engine has no turbo, so it has no charge pipe or intercooler" }
     }
 
     private companion object {
         const val MIN_SPOTS = 3
+        val TURBO_ONLY = setOf(LeakZone.ChargePipe, LeakZone.Intercooler)
     }
 }
 
@@ -28,10 +27,7 @@ object VacuumLeakMaps {
     val engines: List<VacuumLeakMap> = BMW_LEAK_MAPS + JEEP_LEAK_MAPS + FORD_LEAK_MAPS + HONDA_LEAK_MAPS
 
     val anyEngine = VacuumLeakMap(
-        engine = "Any engine",
-        cars = emptyList(),
-        layout = EngineLayout.Inline4,
-        turbo = false,
+        family = null,
         spots = listOf(
             LeakSpot(
                 "Intake manifold gasket",
@@ -63,7 +59,7 @@ object VacuumLeakMaps {
         ),
     )
 
-    fun of(car: CarDetails): VacuumLeakMap = engines.firstOrNull { map -> map.cars.any { it.fits(car) } } ?: anyEngine
+    fun of(car: CarDetails): VacuumLeakMap = EngineFamilies.of(car)?.let { family -> engines.firstOrNull { it.family == family } } ?: anyEngine
 }
 
 val CodePlaybook.namesVacuumLeak: Boolean get() = causes.any { RepairKind.VacuumLeak in it.kinds }

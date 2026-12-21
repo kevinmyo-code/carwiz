@@ -1,6 +1,8 @@
 package app.otto.voice
 
 import app.otto.model.EngineLayout
+import app.otto.model.EngineMount
+import app.otto.model.EnginePlan
 import app.otto.model.LeakSpot
 import app.otto.model.LeakZone
 import kotlin.math.hypot
@@ -9,27 +11,47 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 class LeakSketchTest {
-    private fun inside(point: SketchPoint, height: Double) =
-        point.x - LeakSketch.PIN_RADIUS >= 0.0 && point.x + LeakSketch.PIN_RADIUS <= 1.0 && point.y - LeakSketch.PIN_RADIUS >= 0.0 && point.y + LeakSketch.PIN_RADIUS <= height
+    private val plans = EngineLayout.entries.flatMap { layout -> EngineMount.entries.flatMap { mount -> listOf(false, true).map { EnginePlan(layout, mount, turbo = it) } } }
+
+    private fun pinsOf(plan: EnginePlan, zones: List<LeakZone>): Pair<Sketch, List<SketchMark.Pin>> {
+        val sketch = LeakSketch.of(LeakMap("Test engine", plan, zones.map { LeakSpot(it.name, it, "Look for cracks.") }, listOf("https://example.com/")))
+        return sketch to sketch.marks.filterIsInstance<SketchMark.Pin>()
+    }
 
     @Test
-    fun everyZoneHasAPlaceInsideTheSketchOfEveryLayout() {
-        EngineLayout.entries.forEach { layout ->
-            LeakZone.entries.forEach { zone ->
-                (0..2).forEach { nth -> assertTrue(inside(LeakSketch.spotAt(zone, layout, nth), LeakSketch.HEIGHT), "$zone #$nth on $layout") }
+    fun everyZoneHasAPlaceInsideTheSketchOfEveryEngine() {
+        plans.forEach { plan ->
+            val (sketch, pins) = pinsOf(plan, LeakZone.entries)
+            pins.forEach { pin ->
+                val spot = "${LeakZone.entries[pin.number - 1]} on $plan"
+                assertTrue(pin.center.x - pin.radius >= 0.0 && pin.center.x + pin.radius <= 1.0, spot)
+                assertTrue(pin.center.y - pin.radius >= NOSE_HEIGHT && pin.center.y + pin.radius <= sketch.height, spot)
             }
         }
     }
 
     @Test
     fun spotsInTheSameZoneGetTheirOwnPin() {
-        val pipes = (1..3).map { LeakSpot("Charge pipe $it", LeakZone.ChargePipe, "Boost leak test.") }
-        val sketch = LeakSketch.of(LeakMap("Ford 3.5 EcoBoost", EngineLayout.V6, turbo = true, pipes, listOf("https://example.com/")))
-        val pins = sketch.marks.filterIsInstance<SketchMark.Pin>()
-        assertEquals(listOf(1, 2, 3), pins.map { it.number })
-        pins.forEach { pin ->
-            pins.filter { it != pin }.forEach { other -> assertTrue(hypot(pin.center.x - other.center.x, pin.center.y - other.center.y) >= 2 * pin.radius, "$pin overlaps $other") }
+        plans.forEach { plan ->
+            LeakZone.entries.forEach { zone ->
+                val (_, pins) = pinsOf(plan, listOf(zone, zone, zone))
+                assertEquals(listOf(1, 2, 3), pins.map { it.number })
+                pins.forEach { pin ->
+                    pins.filter { it != pin }.forEach { other ->
+                        assertTrue(hypot(pin.center.x - other.center.x, pin.center.y - other.center.y) >= 2 * pin.radius, "$zone on $plan: $pin overlaps $other")
+                    }
+                }
+            }
         }
+    }
+
+    @Test
+    fun anEngineShowsAPartOnlyWhenItsListNamesOne() {
+        val plan = EnginePlan(EngineLayout.Inline6, EngineMount.Lengthwise)
+        val (bare, _) = pinsOf(plan, listOf(LeakZone.AirIntakeBoot))
+        val (withBooster, _) = pinsOf(plan, listOf(LeakZone.AirIntakeBoot, LeakZone.BrakeBoosterHose))
+        val pinAndHalo = 2
+        assertTrue(withBooster.marks.size > bare.marks.size + pinAndHalo)
     }
 
     @Test

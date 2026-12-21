@@ -5,5 +5,9 @@ import app.otto.model.CarDetails
 import app.otto.voice.LeakMap
 
 object GarageLeakMaps {
-    fun of(car: CarDetails): LeakMap = VacuumLeakMaps.of(car).let { LeakMap(it.engine, it.layout, it.turbo, it.spots, it.source.links) }
+    fun of(car: CarDetails): LeakMap {
+        val map = VacuumLeakMaps.of(car)
+        val family = map.family ?: return LeakMap.ofAnyEngine(map.spots, map.source.links)
+        return LeakMap(family.name, family.engine.plan, map.spots, map.source.links)
+    }
 }

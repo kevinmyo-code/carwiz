@@ -20,7 +20,9 @@ import app.otto.model.CarDetails
 import app.otto.model.Engine
 import app.otto.model.Fuel
 import app.otto.model.Induction
+import app.otto.model.ScanHistory
 import app.otto.model.Units
+import app.otto.obd.DtcCode
 import app.otto.obd.LivePid
 import app.otto.obd.OxygenSensorLayout
 import app.otto.obd.Reading
@@ -65,8 +67,8 @@ class GarageCodePlaybooksTest {
 
     private val freshAsks = mutableListOf<Boolean>()
 
-    private suspend fun lookUp(code: String, live: CallLive = CallLive.Off, units: Units = Units.UsCustomary, tests: CallRead<MonitorTests> = CallRead.NoAdapter, car: CarDetails = CarDetails.None) =
-        GarageCodePlaybooks({ car }, { live }, { _, fresh -> tests.also { freshAsks += fresh } }, { units }).lookUp(code)
+    private suspend fun lookUp(code: String, live: CallLive = CallLive.Off, units: Units = Units.UsCustomary, tests: CallRead<MonitorTests> = CallRead.NoAdapter, car: CarDetails = CarDetails.None, history: ScanHistory<DtcCode>? = null) =
+        GarageCodePlaybooks({ car }, { history }, { live }, { _, fresh -> tests.also { freshAsks += fresh } }, { units }).lookUp(code)
 
     private fun test(lookup: PlaybookLookup): GuidedTest = checkNotNull((lookup as PlaybookLookup.Found).playbook.test)
 

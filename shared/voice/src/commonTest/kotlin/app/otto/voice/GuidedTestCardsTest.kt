@@ -2,6 +2,8 @@ package app.otto.voice
 
 import app.otto.model.CarDetails
 import app.otto.model.EngineLayout
+import app.otto.model.EngineMount
+import app.otto.model.EnginePlan
 import app.otto.model.LeakSpot
 import app.otto.model.LeakZone
 import app.otto.model.Units
@@ -18,8 +20,7 @@ class GuidedTestCardsTest {
     private val trims = GuidedTest("fuel trims at idle and at a parked rpm hold", listOf(warm, idle, hold), TestRun.StepsLeft(listOf(idle, hold)))
     private val n52 = LeakMap(
         "BMW N52",
-        EngineLayout.Inline6,
-        turbo = false,
+        EnginePlan(EngineLayout.Inline6, EngineMount.Lengthwise),
         listOf(
             LeakSpot("Crankcase vent diaphragm", LeakZone.CrankcaseVent, "Loosen the oil cap at idle."),
             LeakSpot("Intake boots", LeakZone.AirIntakeBoot, "Squeeze the boots."),
@@ -27,7 +28,7 @@ class GuidedTestCardsTest {
         ),
         listOf("https://bmwinsights.com/bmw-n52-rough-idle-causes/", "https://www.bmwinsights.com/bmw-n52-pcv-failure-symptoms/"),
     )
-    private val anyEngine = n52.copy(engine = "Any engine", layout = EngineLayout.Inline4)
+    private val anyEngine = LeakMap.ofAnyEngine(n52.spots, n52.sources)
     private val gti = CarOnCall(gtiWithACatalystCode, CardOwner.of(gtiWithACatalystCode))
 
     private fun lean(test: GuidedTest?, leaks: LeakMap? = null) = PlaybookFacts(

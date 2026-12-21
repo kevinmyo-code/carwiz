@@ -409,9 +409,9 @@ enum Words {
     static let cardFromLiveData = "From the live data"
     static let cardStepDone = "Done"
     static let cardStepToDo = "To do"
+    static let cardMisfireLabel = "Which cylinder"
     static let cardLeakLabel = "Where to look"
     static let cardFromRepairSites = "From repair sites"
-    static let cardLeakTopView = "Top view, front of the car at the top."
     static func cardLeakSources(_ a1: some CustomStringConvertible) -> String { "Sources: \(a1)" }
     static let cardAdapterLabel = "Adapter"
     static let cardWorksWithOtto = "Works with Otto"

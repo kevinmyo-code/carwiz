@@ -15,7 +15,7 @@ class VacuumLeakMapsTest {
     private fun car(make: String, model: String, year: Int, liters: Double, induction: Induction? = null, fuel: Fuel = Fuel.Gasoline) =
         CarDetails(make, model, year, Engine.Combustion(liters, null, induction = induction), fuel)
 
-    private fun engineOf(car: CarDetails): String = VacuumLeakMaps.of(car).engine
+    private fun engineOf(car: CarDetails): String = VacuumLeakMaps.of(car).family?.name ?: "Any engine"
 
     @Test
     fun theOwnersPopularCarsGetTheirOwnEngine() {
@@ -51,7 +51,7 @@ class VacuumLeakMapsTest {
     fun theSpotsKeepTheOrderOfTheNote() {
         val n52 = VacuumLeakMaps.of(car("BMW", "328i", 2009, 3.0))
         assertEquals(
-            listOf(LeakZone.CrankcaseVent, LeakZone.AirIntakeBoot, LeakZone.IntakeRunnerValve, LeakZone.OilFillerCap, LeakZone.IntakeManifoldGasket, LeakZone.BrakeBoosterHose),
+            listOf(LeakZone.ValveCoverVent, LeakZone.AirIntakeBoot, LeakZone.IntakeRunnerValve, LeakZone.OilFillerCap, LeakZone.IntakeManifoldGasket, LeakZone.BrakeBoosterHose),
             n52.spots.map { it.zone },
         )
     }
@@ -59,20 +59,20 @@ class VacuumLeakMapsTest {
     @Test
     fun everyEngineNamesAtLeastThreeSpotsAndLinksItsSources() {
         (VacuumLeakMaps.engines + VacuumLeakMaps.anyEngine).forEach { map ->
-            assertTrue(map.spots.size >= 3, map.engine)
-            assertTrue(map.source.links.all { it.startsWith("https://") }, map.engine)
-            assertEquals(map.spots.map { it.name }, map.spots.map { it.name }.distinct(), map.engine)
+            assertTrue(map.spots.size >= 3, map.toString())
+            assertTrue(map.source.links.all { it.startsWith("https://") }, map.toString())
+            assertEquals(map.spots.map { it.name }, map.spots.map { it.name }.distinct())
         }
     }
 
     @Test
     fun noCarFitsTwoEngines() {
-        val rows = VacuumLeakMaps.engines.flatMap { map -> map.cars.map { map.engine to it } }
-        rows.forEach { (engine, match) ->
+        val rows = EngineFamilies.all.flatMap { family -> family.cars.map { family to it } }
+        rows.forEach { (family, match) ->
             match.years.forEach { year ->
                 match.models.forEach { model ->
-                    val fits = VacuumLeakMaps.engines.filter { other -> other.cars.any { it.fits(car(match.make, model, year, match.liters ?: 3.0, match.induction, match.fuel ?: Fuel.Gasoline)) } }
-                    assertEquals(listOf(engine), fits.map { it.engine }.distinct(), "$year ${match.make} $model")
+                    val fits = EngineFamilies.all.filter { other -> other.cars.any { it.fits(car(match.make, model, year, match.liters ?: 3.0, match.induction, match.fuel ?: Fuel.Gasoline)) } }
+                    assertEquals(listOf(family.name to family.engine), fits.map { it.name to it.engine }, "$year ${match.make} $model")
                 }
             }
         }

@@ -4,6 +4,7 @@ import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.cos
+import kotlin.math.hypot
 import kotlin.math.sin
 
 data class Sketch(val height: Double, val marks: List<SketchMark>)
@@ -11,10 +12,14 @@ data class Sketch(val height: Double, val marks: List<SketchMark>)
 data class SketchPoint(val x: Double, val y: Double) {
     operator fun plus(other: SketchPoint): SketchPoint = SketchPoint(x + other.x, y + other.y)
 
-    operator fun times(scale: Int): SketchPoint = SketchPoint(x * scale, y * scale)
+    operator fun minus(other: SketchPoint): SketchPoint = SketchPoint(x - other.x, y - other.y)
+
+    operator fun times(scale: Double): SketchPoint = SketchPoint(x * scale, y * scale)
+
+    val length: Double get() = hypot(x, y)
 }
 
-enum class SketchTone { Ink, Muted, Sunk, Off }
+enum class SketchTone { Ink, Muted, Mid, Sunk, Off, Card, Fault, OnFault }
 
 sealed interface SketchMark {
     data class Stroke(val points: List<SketchPoint>, val width: Double, val tone: SketchTone) : SketchMark
@@ -22,6 +27,10 @@ sealed interface SketchMark {
     data class Slab(val from: SketchPoint, val to: SketchPoint, val corner: Double, val tone: SketchTone) : SketchMark
 
     data class Dot(val center: SketchPoint, val radius: Double, val tone: SketchTone) : SketchMark
+
+    data class Fill(val points: List<SketchPoint>, val tone: SketchTone) : SketchMark
+
+    data class Label(val center: SketchPoint, val text: String, val size: Double, val tone: SketchTone) : SketchMark
 
     data class Pin(val center: SketchPoint, val radius: Double, val number: Int) : SketchMark
 }
