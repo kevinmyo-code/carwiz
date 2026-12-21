@@ -80,7 +80,7 @@ class BearerCallsTest {
     @Test
     fun aRegistrationThatCannotConnectFailsAsALostConnection() = runTest {
         http.unreachable = true
-        val registering = InstallToken(store, registrations(), BackendRegistration(http, "https://otto.test"))
+        val registering = InstallToken(store, registrations(), BackendRegistration(http, "https://otto.test", InstallDevice.Phone))
         val failure = assertFailsWith<TransportException> { BearerCalls(http, registering).send(request) }
         assertFalse(failure is BackendRefused)
     }

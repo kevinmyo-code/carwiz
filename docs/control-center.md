@@ -9,8 +9,9 @@ Kevin asked on 2026-12-19 for one dashboard that shows the health of the busines
 | Bills this month: Cartesia credits and their price, AWS usage by service | `GET /admin/bills`, which asks Cartesia and AWS Cost Explorer | Cartesia every 10 minutes, AWS every 6 hours |
 | Gemini | A link to the AI Studio spend page. Google has no spend API for AI Studio. | Not read |
 | Users, calls, talk minutes, consults, estimated cost per day and per user, caps hit, feedback, diagnosis outcomes | `GET /admin/metrics`, from the backend's own tables | Every minute |
+| Revenue, estimated cost, and estimated profit this month. Revenue reads "not charging yet" until Otto charges. | `GET /admin/metrics` | Every minute |
 
-A vendor without its key shows as not set up. A vendor that refuses or does not answer shows as unavailable with the reason, never as $0. The backend tables and the endpoints are described in [the backend readme](../backend/README.md#the-business-dashboard).
+Google Play's test devices are left out of the user counts and charts and shown as one Test devices count. See [test devices](../backend/README.md#test-devices). A vendor without its key shows as not set up. A vendor that refuses or does not answer shows as unavailable with the reason, never as $0. The backend tables and the endpoints are described in [the backend readme](../backend/README.md#the-business-dashboard).
 
 AWS usage is the cost before credits. On the Free plan the credits cover it, so the bill stays at $0 until the credits run out.
 

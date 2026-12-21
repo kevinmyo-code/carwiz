@@ -23,6 +23,7 @@ import app.otto.backend.OkHttpCalls
 import app.otto.backend.Platform
 import app.otto.backend.PrefsTokenStore
 import app.otto.backend.Registration
+import app.otto.backend.TestLabCheck
 import app.otto.bedrock.OkHttpConverseStream
 import app.otto.cartesia.OkHttpCartesiaSockets
 import app.otto.garage.OutcomeUploads
@@ -77,7 +78,7 @@ class VendorWiring(private val backend: String?) {
         install ?: InstallToken(
             PrefsTokenStore(context.applicationContext.getSharedPreferences(INSTALL_PREFS, Context.MODE_PRIVATE), KeystoreCipher()),
             CoroutineScope(SupervisorJob() + Dispatchers.IO),
-            if (backend != null) BackendRegistration(OkHttpCalls(registering), backend) else Registration { throw noBackend() },
+            if (backend != null) BackendRegistration(OkHttpCalls(registering), backend, TestLabCheck.deviceOf(context.contentResolver)) else Registration { throw noBackend() },
         ).also { install = it }
     }
 

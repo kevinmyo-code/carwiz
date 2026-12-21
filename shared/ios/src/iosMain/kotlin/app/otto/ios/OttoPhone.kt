@@ -7,6 +7,7 @@ import app.otto.backend.BackendRegistration
 import app.otto.backend.BackendTranscriptUploads
 import app.otto.backend.BackendVehicleKnowledge
 import app.otto.backend.BearerCalls
+import app.otto.backend.InstallDevice
 import app.otto.backend.InstallToken
 import app.otto.backend.NoBackendKnowledge
 import app.otto.backend.NoOutcomeServer
@@ -80,7 +81,7 @@ class OttoPhone(backendUrl: String, tokens: TokenStore, onnx: OnnxModels, signIn
     private val http = FoundationHttp()
     private val backendCalls = FoundationCalls(http)
     private val calls = CoroutineScope(SupervisorJob() + Dispatchers.Default)
-    private val install = backendUrl.takeIf { it.isNotBlank() }?.let { InstallToken(tokens, calls, BackendRegistration(backendCalls, it)) }
+    private val install = backendUrl.takeIf { it.isNotBlank() }?.let { InstallToken(tokens, calls, BackendRegistration(backendCalls, it, InstallDevice.Phone)) }
     private val knowledge: VehicleKnowledge = install?.let { BackendVehicleKnowledge(BearerCalls(backendCalls, it), backendUrl) } ?: NoBackendKnowledge
     private val direct = install?.let {
         val links = VendorLinks(FoundationConverseStream(http)) { what, log -> FoundationCartesiaSockets(http, what, log) }
