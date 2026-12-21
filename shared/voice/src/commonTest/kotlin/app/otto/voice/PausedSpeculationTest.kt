@@ -33,7 +33,7 @@ class PausedSpeculationTest {
             ScriptedVoice(quiet(5_000)),
             timedTurns,
             speechToText,
-            ModelAndTools(model, FakeCarTools(snapshot = gtiWithACatalystCode), KnownIssues(FakeVehicleKnowledge()), FakeMemory(), timer, unusedConsultant, {}, SaveConfirmations(Random(1)), unusedFeedback, { TimeZone.UTC }),
+            ModelAndTools(model, FakeCarTools(snapshot = gtiWithACatalystCode, takesMs = 0), KnownIssues(FakeVehicleKnowledge()), FakeMemory(), timer, unusedConsultant, {}, SaveConfirmations(Random(1)), unusedFeedback, { TimeZone.UTC }),
             SentenceSpeech(textToSpeech, FakeSpeaker(clock), ClipPicker(FakeClipLibrary(), Random(1)), timer),
             timer,
         )
@@ -121,7 +121,7 @@ class PausedSpeculationTest {
         call.coordinator.call()
         assertEquals(listOf(TurnMark.SpeculationDiscarded(SpeculationLoss.Changed)), call.marks.all<TurnMark.SpeculationDiscarded>())
         assertEquals(listOf(TurnMark.SpeculationKept(THE_WHOLE_MODEL_WAIT)), call.marks.all<TurnMark.SpeculationKept>())
-        assertEquals(listOf("any codes", "any codes on my car"), call.model.asked.map { (it.conversation.last() as ModelMessage.UserSaid).text })
+        assertEquals(listOf("any codes", "any codes on my car"), call.model.asked.map { it.latestUserWords() })
         assertEquals(REPLY, call.coordinator.transcript.value.last().text)
     }
 
@@ -151,7 +151,7 @@ class PausedSpeculationTest {
         call.guessAt(3_300, "any codes on my car")
         call.coordinator.call()
         assertEquals(listOf(TurnMark.SpeculationDiscarded(SpeculationLoss.KeptTalking)), call.marks.all<TurnMark.SpeculationDiscarded>())
-        assertEquals(listOf("any codes", "any codes on my car"), call.model.asked.map { (it.conversation.last() as ModelMessage.UserSaid).text })
+        assertEquals(listOf("any codes", "any codes on my car"), call.model.asked.map { it.latestUserWords() })
     }
 
     private companion object {

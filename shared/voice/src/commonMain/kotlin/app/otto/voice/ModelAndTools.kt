@@ -32,6 +32,7 @@ class ModelAndTools(
     private val deleteService = DeleteServiceTool(tools, zone, log)
     private val setInterval = SetIntervalTool(tools, log)
     private val background = BackgroundTools(log)
+    private val playbooks = PlaybookLookUps(tools, issues, timer, cards)
     private val toolAnswers = ToolAnswers(tools, issues, timer, consult, feedback, watch, cards, clearCodes, deleteService, setInterval)
     private val conversation = mutableListOf<ModelMessage>()
     private val heardTurn = HeardThisTurn()
@@ -60,7 +61,9 @@ class ModelAndTools(
         tidyConversation(next = guess)
         val heard = heardTurn.trimmed(conversation)
         val live = LiveBlock.of(tools.live())
-        return Speculation.start(scope, model, guess, live, timer, request(heard + guess, live, ToolUse.Allowed, UserCues.read(guess.text, heard, live, tools.car(), tools.adapter())?.cue))
+        val cue = UserCues.read(guess.text, heard, live, tools.car(), tools.adapter())?.cue
+        val ahead = playbooks.ahead(cue, guess.text, heard)
+        return Speculation.start(scope, model, guess, live, timer, ahead, request(heard + guess, live, ToolUse.Allowed, cue, ahead))
     }
 
     override fun answers(turn: ModelMessage.AppNoticed): Boolean = when (turn) {
@@ -115,6 +118,8 @@ class ModelAndTools(
         carried?.let { conversation += it }
         val live = if (carried == null) heardLive else LiveBlock.of(tools.live())
         timer.liveInTurn(live)
+        val ahead = speculation?.playbooksFor(turn)?.takeIf { carried == null } ?: playbooks.ahead(cue?.cue, userSaid.orEmpty(), conversation)
+        conversation += playbooks.told(ahead)
         try {
             if (answerInRounds(live, speculation)) confirming?.let { followUp(it) }
             if (answeredThisTurn) userSaid?.let { cards.answeredFromLive(tools.live(), it) }
@@ -227,14 +232,15 @@ class ModelAndTools(
         conversation += ModelMessage.OttoSaid(text)
     }
 
-    private fun request(conversation: List<ModelMessage>, live: LiveBlock, toolUse: ToolUse, cue: UserCue?): suspend () -> ModelRequest {
+    private fun request(conversation: List<ModelMessage>, live: LiveBlock, toolUse: ToolUse, cue: UserCue?, ahead: PlaybooksAhead = PlaybooksAhead.None): suspend () -> ModelRequest {
         val car = quickCheck.seen(tools.car())
         val state = BriefState(car, tools.adapter(), tools.units())
         val knownIssues = issues.glance(car)
         val zone = zone()
         return {
             val facts = OttoBrief.facts(car, state.adapter, knownIssues, memory.recall(), state.units, zone).let { facts -> name.facts()?.let { "$facts\n$it" } ?: facts }
-            ModelRequest(car, OttoBrief.compose(state), facts, state.units, conversation, live, ToolOffer.of(state, conversation), toolUse, cue)
+            val asked = conversation + ahead.messages()
+            ModelRequest(car, OttoBrief.compose(state), facts, state.units, asked, live, ToolOffer.of(state, asked), toolUse, cue)
         }
     }
 
