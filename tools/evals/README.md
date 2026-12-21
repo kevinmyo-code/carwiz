@@ -94,6 +94,18 @@ all             5    2/5  40%    4/5  80%       1
 - An outcome whose codes span two families, such as P0301 and P0171, counts in both rows and once in `all`.
 - The table above is the self-test's invented data. The friends beta logs few fixes, so expect months before a family's counts mean anything.
 
+## Replay a call's timing
+
+`replay_fixture.py` turns one upload's voice log into a fixture that `CallReplayTest` in `shared/voice` replays through the real call coordinator on every pull request. It spends nothing. The test plays the recorded turn starts, barge-ins, pauses, turn ends, and the arrival of words, with a scripted model that writes each reply at its recorded pace and a scripted speaker. It fails on four anomalies: Otto's audio after a barge-in before the turn settles, a user turn with words that is never answered, two answers to one turn, and a call stuck thinking or speaking at its end.
+
+```
+python tools/evals/replay_fixture.py ../otto-evals-uploads/124.json --name barge_in_while_writing
+```
+
+It writes `shared/voice/src/commonTest/kotlin/app/otto/voice/BargeInWhileWritingCall.kt`. Add the new value to `CallReplayTest`. Only the line kinds and keys in its `KEPT` table reach the fixture, and a value survives only as a number or a lowercase wire word. So a fixture holds no words, tool arguments, ids, URLs, or call times, and it can live in this public repository. Name a fixture after what the call shows, never after its upload id.
+
+The replay's text-to-speech writes audio at 12 ms per character. Kevin's calls of 2026-12-21 bound it between 7 and 15 ms: one reply of 644 characters was still being voiced 4.5 s after its first text, and one of 328 characters was done 5.1 s after. A playing speaker takes 65 ms per character.
+
 ## Test
 
 The self-tests use invented uploads and outcomes, a fake backend on this machine, and a fake Gradle. They spend nothing and run in CI.
@@ -101,6 +113,7 @@ The self-tests use invented uploads and outcomes, a fake backend on this machine
 ```
 python tools/evals/pull_selftest.py
 python tools/evals/draft_case_selftest.py
+python tools/evals/replay_fixture_selftest.py
 python tools/evals/ab_selftest.py
 python tools/evals/score_selftest.py
 ```

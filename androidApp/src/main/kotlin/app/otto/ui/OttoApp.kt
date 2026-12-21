@@ -50,6 +50,7 @@ fun OttoApp(
     account: AccountViewModel,
     deleteData: DeleteDataViewModel,
     deleteUploads: DeleteUploadsViewModel,
+    reportIssue: ReportIssueViewModel,
     driveHistory: DriveHistoryViewModel,
     units: Units,
     backgroundRefused: StateFlow<Boolean>,
@@ -86,6 +87,7 @@ fun OttoApp(
     val accountNotice by account.notice.collectAsStateWithLifecycle()
     val deleteDataState by deleteData.state.collectAsStateWithLifecycle()
     val deleteUploadsState by deleteUploads.state.collectAsStateWithLifecycle()
+    val issueReport by reportIssue.state.collectAsStateWithLifecycle()
     val shelf by memory.edits.shelf.collectAsStateWithLifecycle()
     val openIssues = remember(shelf, remembers) { if (remembers) shelf.openIssues() else emptyMap() }
     var route by rememberSaveable(stateSaver = Route.Saver) { mutableStateOf<Route>(Route.Home) }
@@ -174,6 +176,7 @@ fun OttoApp(
                         remember(deleteData) { DeleteDataActions(deleteData::ask, deleteData::delete, deleteData::close) },
                         deleteUploadsState,
                         remember(deleteUploads) { DeleteDataActions(deleteUploads::ask, deleteUploads::delete, deleteUploads::close) },
+                        onReportIssue = reportIssue::open,
                         onNotices = { route = Route.Notices },
                         onBack = { route = Route.Home },
                         modifier = screen,
@@ -323,6 +326,19 @@ fun OttoApp(
             onNotNow = { heldStart = null },
         )
     }
+    ReportIssueSheet(
+        issueReport,
+        ReportIssueActions(
+            onTalk = {
+                reportIssue.close()
+                if (callLive) calls.showLiveCall() else startCallOn(garage.callCar(), CallAsk.reportIssue())
+            },
+            onType = reportIssue::type,
+            onEdit = reportIssue::edit,
+            onSend = reportIssue::send,
+            onClose = reportIssue::close,
+        ),
+    )
     CallBluetoothPrompt(calls, callScreen)
     if (garageProblems.isNotEmpty()) GarageProblemsSheet(garageProblems, onDismiss = viewModel::dismissGarageProblems)
     (scan as? ScanState.NewCar)?.let { offer ->

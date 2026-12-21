@@ -65,7 +65,7 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Write the release notes from the newest app changes
+      - name: Write the release notes from the newest notes for users
         run: |
           python tools/release/play_release_notes.py > "$RUNNER_TEMP/release-notes.txt"
           cat "$RUNNER_TEMP/release-notes.txt"

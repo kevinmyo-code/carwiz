@@ -13,6 +13,7 @@ struct OttoApp: App {
     @StateObject private var driveHistory: DriveHistoryModel
     @StateObject private var homeWarmUp: HomeWarmUpModel
     @StateObject private var helpImprove: HelpImproveModel
+    @StateObject private var reportIssue: ReportIssueModel
     @StateObject private var account: AccountModel
     private let phone: OttoPhone
 
@@ -28,6 +29,7 @@ struct OttoApp: App {
         _driveHistory = StateObject(wrappedValue: DriveHistoryModel(phone: phone))
         _homeWarmUp = StateObject(wrappedValue: HomeWarmUpModel(phone: phone))
         _helpImprove = StateObject(wrappedValue: HelpImproveModel(phone: phone))
+        _reportIssue = StateObject(wrappedValue: ReportIssueModel(phone: phone))
         _account = StateObject(wrappedValue: AccountModel(phone: phone))
     }
 
@@ -43,6 +45,7 @@ struct OttoApp: App {
                 .environmentObject(driveHistory)
                 .environmentObject(homeWarmUp)
                 .environmentObject(helpImprove)
+                .environmentObject(reportIssue)
                 .environmentObject(account)
                 .onOpenURL(perform: GoogleAccountSignIn.handle)
         }
