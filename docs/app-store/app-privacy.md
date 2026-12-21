@@ -29,10 +29,11 @@ The answers cover the Android superset where the iPhone app is about to catch up
 | User Content: Customer Support | Yes | App Functionality | An issue report the user sends, in a call or typed, kept on Otto's server for 180 days. A copy goes to a private GitHub issue tracker. |
 | User Content: Other User Content | Yes | App Functionality, Analytics | The call's words, sent to the language model during a call. With **Help improve Otto** on, the call's text and its tool calls go to Otto's server, which keeps them for 1 year. The car's make, model, year, codes, freeze frame, monitors, live readings, and logbook go to the language model, and the VIN goes to NHTSA's VIN decoder. |
 | Identifiers: User ID | Yes | App Functionality | The random install id and the install token's fingerprint. The server uses them to check requests and to limit talk time each day. If the user signs in, the account also holds Apple's or Google's id for the user. |
+| Identifiers: Device ID | Yes | App Functionality | With **Recall alerts** on, the Firebase Cloud Messaging push token, kept on Otto's server with the phone's time zone and each garage car's year, make, and model to send recall notifications. |
 | Diagnostics: Performance Data | Yes | Analytics, App Functionality | With **Help improve Otto** on, how long each step of each turn took and which services answered. |
 | Diagnostics: Other Diagnostic Data | Yes | Analytics, App Functionality | With **Help improve Otto** on, the errors from each call, and the diagnostic log: Bluetooth searches and connections, adapter commands and replies, scan, live reading, and drive watch events, errors, and crash stack traces. Otto's server keeps each log batch for 90 days. |
 
-Otto collects no location, contacts, health, financial, browsing, search, purchase, or advertising data, and no device id. Otto contains no third-party analytics or ad code.
+Otto collects no location, contacts, health, financial, browsing, search, purchase, or advertising data. Its only device id is the push token for recall alerts. Otto contains no third-party analytics or ad code. Firebase Cloud Messaging delivers recall notifications, with Firebase's automatic data collection off.
 
 ## The privacy manifest
 
