@@ -33,7 +33,7 @@ class AccountViewModelTest {
     @AfterTest
     fun resetMainDispatcher() = Dispatchers.resetMain()
 
-    private fun viewModel() = AccountViewModel(accountSession(server, identity, store))
+    private fun viewModel() = AccountViewModel(accountLink(server, identity, store))
 
     private fun signedIn(): AccountViewModel {
         store.saved = kevin.account.saved()
@@ -92,7 +92,7 @@ class AccountViewModelTest {
             val otto = FakeAccountServer()
             val google = HeldIdentity()
             failure(otto, google)
-            val viewModel = AccountViewModel(accountSession(otto, google))
+            val viewModel = AccountViewModel(accountLink(otto, google))
             viewModel.signIn()
             runCurrent()
             assertEquals(AccountView(AccountState.SignedOut), viewModel.view.value)

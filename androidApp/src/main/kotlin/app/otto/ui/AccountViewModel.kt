@@ -2,7 +2,7 @@ package app.otto.ui
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import app.otto.backend.AccountSession
+import app.otto.backend.AccountLink
 import app.otto.backend.AccountState
 import app.otto.backend.SignInEnd
 import app.otto.backend.SignInProvider
@@ -32,7 +32,7 @@ sealed interface DeleteAccount {
 
 data class AccountView(val state: AccountState, val work: AccountWork = AccountWork.None, val delete: DeleteAccount = DeleteAccount.Closed)
 
-class AccountViewModel(private val session: AccountSession) : ViewModel() {
+class AccountViewModel(private val session: AccountLink) : ViewModel() {
     private val working = MutableStateFlow(AccountWork.None)
     private val deleting = MutableStateFlow<DeleteAccount>(DeleteAccount.Closed)
     private val shownNotice = MutableStateFlow<AccountNotice?>(null)

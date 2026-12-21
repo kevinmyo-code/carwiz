@@ -1,7 +1,7 @@
 package app.otto.ui
 
 import app.otto.backend.AccountServer
-import app.otto.backend.AccountSession
+import app.otto.backend.AccountLink
 import app.otto.backend.AccountStore
 import app.otto.backend.IdentityTokens
 import app.otto.backend.InstallToken
@@ -72,7 +72,7 @@ class HeldIdentity : IdentityTokens {
     }
 }
 
-fun accountSession(server: AccountServer, identity: IdentityTokens, store: AccountStore = MemoryAccountStore()) = AccountSession(
+fun accountLink(server: AccountServer, identity: IdentityTokens, store: AccountStore = MemoryAccountStore()) = AccountLink(
     server,
     identity,
     store,

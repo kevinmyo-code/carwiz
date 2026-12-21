@@ -1,6 +1,6 @@
 package app.otto.ios
 
-import app.otto.backend.AccountSession
+import app.otto.backend.AccountLink
 import app.otto.backend.BackendAccountServer
 import app.otto.backend.BackendOutcomeUploads
 import app.otto.backend.BackendRegistration
@@ -123,7 +123,7 @@ class OttoPhone(backendUrl: String, tokens: TokenStore, onnx: OnnxModels, signIn
     val garage = PhoneGarage(graph, screen, radio, shown, CarPhotos(garageFolder), openIssues, garageLog)
 
     val account = PhoneAccount(
-        install?.let { AccountSession(BackendAccountServer(BearerCalls(backendCalls, it), backendUrl), ProviderSignInTokens(signIn), DefaultsAccountStore(), GarageNameBook(graph.garage), it, log) },
+        install?.let { AccountLink(BackendAccountServer(BearerCalls(backendCalls, it), backendUrl), ProviderSignInTokens(signIn), DefaultsAccountStore(), GarageNameBook(graph.garage), it, log) },
         screen,
     )
 

@@ -7,7 +7,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlinx.coroutines.test.runTest
 
-class AccountSessionTest {
+class AccountLinkTest {
     private val server = FakeAccountServer()
     private val store = MemoryAccountStore()
     private val names = PhoneNames()
@@ -15,7 +15,7 @@ class AccountSessionTest {
     private var issued: (String) -> ProviderToken = { ProviderToken.Issued("id-token-for-$it") }
     private val logged = mutableListOf<String>()
 
-    private fun session() = AccountSession(
+    private fun session() = AccountLink(
         server,
         { _, nonce -> issued(nonce) },
         store,
@@ -167,7 +167,7 @@ class AccountSessionTest {
         assertEquals(listOf("saved account was unreadable"), logged)
     }
 
-    private suspend fun signedIn(): AccountSession = session().also { it.signIn(SignInProvider.Google) }
+    private suspend fun signedIn(): AccountLink = session().also { it.signIn(SignInProvider.Google) }
 
     private class PhoneNames(var name: UserName = UserName.NotAsked) : NameBook {
         override suspend fun name(): UserName = name

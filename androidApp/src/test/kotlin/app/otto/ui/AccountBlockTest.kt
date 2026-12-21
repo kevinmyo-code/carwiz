@@ -38,7 +38,7 @@ class AccountBlockTest {
 
     private fun show(saved: Account? = null) {
         store.saved = saved?.saved()
-        val viewModel = AccountViewModel(accountSession(server, identity, store))
+        val viewModel = AccountViewModel(accountLink(server, identity, store))
         compose.setContent {
             val view by viewModel.view.collectAsStateWithLifecycle()
             OttoTheme {

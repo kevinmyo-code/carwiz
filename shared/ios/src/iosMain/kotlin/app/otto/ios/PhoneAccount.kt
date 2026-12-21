@@ -1,6 +1,6 @@
 package app.otto.ios
 
-import app.otto.backend.AccountSession
+import app.otto.backend.AccountLink
 import app.otto.backend.AccountState
 import app.otto.backend.SignInEnd
 import app.otto.backend.SignInProvider
@@ -10,7 +10,7 @@ import kotlin.time.DurationUnit
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
-class PhoneAccount internal constructor(private val session: AccountSession?, private val screen: CoroutineScope) {
+class PhoneAccount internal constructor(private val session: AccountLink?, private val screen: CoroutineScope) {
     val toastShownForSeconds: Double = TOAST_SHOWN_FOR.toDouble(DurationUnit.SECONDS)
 
     val failureShownForSeconds: Double = FAILURE_SHOWN_FOR.toDouble(DurationUnit.SECONDS)

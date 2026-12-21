@@ -10,7 +10,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
-class AccountSession(
+class AccountLink(
     private val server: AccountServer,
     private val identity: IdentityTokens,
     private val store: AccountStore,

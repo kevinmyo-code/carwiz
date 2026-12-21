@@ -10,7 +10,7 @@ import app.otto.background.createDriveAlertChannel
 import app.otto.background.keepServiceStarted
 import app.otto.background.postDriveAlert
 import app.otto.background.startOttoService
-import app.otto.backend.AccountSession
+import app.otto.backend.AccountLink
 import app.otto.backend.GoogleIdentityTokens
 import app.otto.backend.PrefsAccountStore
 import app.otto.backend.ShownActivity
@@ -148,9 +148,9 @@ open class OttoApplication : Application(), BackgroundHost {
 
     val shownActivity = ShownActivity()
 
-    val account: AccountSession by lazy {
+    val account: AccountLink by lazy {
         val log = voiceLog(debugLog)
-        AccountSession(
+        AccountLink(
             vendorWiring.accountServer(this),
             GoogleIdentityTokens(BuildConfig.OTTO_GOOGLE_WEB_CLIENT_ID, shownActivity::current, log),
             PrefsAccountStore(getSharedPreferences(PrefsAccountStore.PREFS, MODE_PRIVATE)),
