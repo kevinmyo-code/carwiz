@@ -1,12 +1,9 @@
 package app.otto.ios
 
-import app.otto.backend.BackendAlertLedger
 import app.otto.backend.BackendOutcomeUploads
 import app.otto.backend.BackendRegistration
-import app.otto.backend.BackendTalkLedger
 import app.otto.backend.BackendTranscriptUploads
 import app.otto.backend.BackendVehicleKnowledge
-import app.otto.backend.BackendVoiceKeys
 import app.otto.backend.BearerCalls
 import app.otto.backend.InstallToken
 import app.otto.backend.NoBackendKnowledge
@@ -15,23 +12,23 @@ import app.otto.backend.NoTranscriptServer
 import app.otto.backend.Platform
 import app.otto.backend.TokenStore
 import app.otto.garage.DRIVE_FOLDER
+import app.otto.graph.AppBuild
 import app.otto.graph.BackendPorts
 import app.otto.graph.CallParts
+import app.otto.graph.DirectVoice
 import app.otto.graph.GraphScopes
 import app.otto.graph.MemoryFiles
 import app.otto.graph.OttoGraph
 import app.otto.graph.PhoneFiles
 import app.otto.graph.UserSwitches
+import app.otto.graph.VendorLinks
 import app.otto.model.Units
 import app.otto.obd.DebugLog
-import app.otto.voice.AccountStop
-import app.otto.voice.AlertCap
 import app.otto.voice.AudioMode
 import app.otto.voice.CallAsk
 import app.otto.voice.CallAudio
 import app.otto.voice.CallCar
 import app.otto.voice.CallLog
-import app.otto.voice.CardDeck
 import app.otto.voice.CallClips
 import app.otto.voice.ClipsAhead
 import app.otto.voice.DeleteOutcome
@@ -64,7 +61,6 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
@@ -83,9 +79,10 @@ class OttoPhone(backendUrl: String, tokens: TokenStore, onnx: OnnxModels) {
     private val calls = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val install = backendUrl.takeIf { it.isNotBlank() }?.let { InstallToken(tokens, calls, BackendRegistration(backendCalls, it)) }
     private val knowledge: VehicleKnowledge = install?.let { BackendVehicleKnowledge(BearerCalls(backendCalls, it), backendUrl) } ?: NoBackendKnowledge
-    private val direct = install?.let { PhoneDirectVoice(http, BackendVoiceKeys(BearerCalls(backendCalls, it), backendUrl), log) }
-    private val talkLedger = install?.let { BackendTalkLedger(BearerCalls(backendCalls, it), backendUrl, calls, log) }
-    private val alertCap = install?.let { AlertCap(BackendAlertLedger(BearerCalls(backendCalls, it), backendUrl), calls) }
+    private val direct = install?.let {
+        val links = VendorLinks(FoundationConverseStream(http)) { what, log -> FoundationCartesiaSockets(http, what, log) }
+        DirectVoice(BearerCalls(backendCalls, it), backendUrl, links, AppBuild(appVersion(), Platform.Iphone), calls)
+    }
     private val turnModels by lazy { TurnModels(NativeTurnModels(onnx), calls) }
     private val homeWarmUp = HomeWarmUp(homePreconnect(), calls, TimeSource.Monotonic, log)
     private val screen = MainScope()
@@ -145,7 +142,7 @@ class OttoPhone(backendUrl: String, tokens: TokenStore, onnx: OnnxModels) {
     fun watch(onChange: (CallView?) -> Unit): CallWatch = CallWatch(
         screen.launch {
             current.call
-                .flatMapLatest { call -> call?.let(::views) ?: flowOf(null) }
+                .flatMapLatest { call -> call?.views() ?: flowOf(null) }
                 .collect { onChange(it) }
         },
     )
@@ -221,11 +218,6 @@ class OttoPhone(backendUrl: String, tokens: TokenStore, onnx: OnnxModels) {
 
     private fun screenChild(): CoroutineScope = CoroutineScope(screen.coroutineContext + SupervisorJob(screen.coroutineContext[Job]))
 
-    private fun views(call: OttoCall): Flow<CallView> =
-        combine(call.state, call.transcript, call.mode, call.muted, call.voiceMode) { state, lines, mode, muted, voiceMode ->
-            { deck: CardDeck, stop: AccountStop? -> CallView(state, lines.map(::CallLine), mode, muted, voiceMode, DeckView(deck), stop) }
-        }.combine(combine(call.deck, call.stop, ::Pair)) { view, (deck, stop) -> view(deck, stop) }
-
     private suspend fun registered(install: InstallToken) {
         try {
             install.value()
@@ -248,7 +240,7 @@ class OttoPhone(backendUrl: String, tokens: TokenStore, onnx: OnnxModels) {
 
     private fun phoneFiles(): PhoneFiles {
         val pastCalls = PhoneFolder.unbackedUp(PAST_CALLS)
-        val memory = direct?.distiller()?.let { distiller ->
+        val memory = direct?.distiller(log)?.let { distiller ->
             val folder = PhoneFolder.unbackedUp(MEMORY)
             MemoryFiles(FoundationTextFile(folder, "memory.json"), FoundationUnreadableCopy(folder, UNREADABLE), distiller)
         }
@@ -264,15 +256,15 @@ class OttoPhone(backendUrl: String, tokens: TokenStore, onnx: OnnxModels) {
     }
 
     private fun vendors(callLog: VoiceLog): VoiceVendors {
-        if (direct == null || talkLedger == null || alertCap == null) {
+        if (direct == null) {
             callLog.write("DEMO VOICE: this build has no OTTO_BACKEND_URL, so Otto hears and speaks through the demo vendors")
             return VoiceVendors(DemoSpeechToText(), DemoLanguageModel(), SilentTextToSpeech(), SileroVoiceActivity(turnModels.silero), SmartTurnEnd(turnModels.smartTurn), NoConsultant, NoFeedbackBox)
         }
         callLog.write("voice route=backend")
-        return direct.vendors(talkLedger, alertCap, turnModels, calls, callLog)
+        return direct.vendors(turnModels, callLog)
     }
 
-    private fun homePreconnect(): SpeechPreconnect = direct?.preconnect() ?: SpeechPreconnect { Preconnect.Skipped(DEMO_VOICE) }
+    private fun homePreconnect(): SpeechPreconnect = direct?.preconnect(log) ?: SpeechPreconnect { Preconnect.Skipped(DEMO_VOICE) }
 
     private fun appVersion(): String = checkNotNull(NSBundle.mainBundle.objectForInfoDictionaryKey(VERSION_KEY) as? String) { "the app bundle has no $VERSION_KEY" }
 

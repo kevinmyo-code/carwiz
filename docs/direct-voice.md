@@ -8,7 +8,7 @@ Direct voice is how Otto hears, thinks, and speaks in every call. The phone call
 | Language model | Amazon Bedrock, `us-east-2` | Claude Haiku 4.5, through the `us.anthropic.claude-haiku-4-5-20251001-v1:0` inference profile, on the `bedrock-runtime` ConverseStream API | `BedrockLanguageModel` in `shared/bedrock` |
 | Text to speech | Cartesia | Sonic 3.6, on the `/tts/websocket` socket | `CartesiaTextToSpeech` in `shared/cartesia` |
 
-Every build with an `OTTO_BACKEND_URL` uses direct voice, on Android and on the iPhone. `DirectVoice` in `androidApp` and `PhoneDirectVoice` in `shared/ios` wire the three vendors. A build with no `OTTO_BACKEND_URL` uses the demo vendors. Since 2026-12-20 no app build calls Gemini. See the call assembly row in [the architecture](architecture.md).
+Every build with an `OTTO_BACKEND_URL` uses direct voice, on Android and on the iPhone. `DirectVoice` in `shared/graph` wires the three vendors, and the backend's consult and feedback, for both apps. Each app gives it its own HTTP and socket clients. A build with no `OTTO_BACKEND_URL` uses the demo vendors. Since 2026-12-20 no app build calls Gemini. See the call assembly row in [the architecture](architecture.md).
 
 When the backend has no key for Cartesia or Bedrock, the call fails at its warm-up with `BackendRefused`, and Otto apologises. The voice log names the missing secrets in a `vendor_failed` line. The phone has no fallback. The backend removed the Gemini relay on 2026-12-21.
 

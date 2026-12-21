@@ -4,6 +4,7 @@ import app.otto.voice.AudioMode
 import app.otto.voice.AudioRouting
 import app.otto.voice.CallHold
 import app.otto.voice.HoldCause
+import app.otto.voice.RouteHolds
 import app.otto.voice.VoiceLog
 import kotlinx.atomicfu.locks.SynchronizedObject
 import kotlinx.atomicfu.locks.synchronized
@@ -11,6 +12,7 @@ import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.launch
 import platform.AVFAudio.AVAudioSession
 import platform.AVFAudio.AVAudioSessionCategoryOptionAllowBluetooth
 import platform.AVFAudio.AVAudioSessionCategoryPlayAndRecord
@@ -21,21 +23,27 @@ import platform.AVFAudio.AVAudioSessionInterruptionTypeKey
 import platform.AVFAudio.AVAudioSessionModeVoiceChat
 import platform.AVFAudio.AVAudioSessionPortOverrideNone
 import platform.AVFAudio.AVAudioSessionPortOverrideSpeaker
+import platform.AVFAudio.AVAudioSessionSetActiveOptionNotifyOthersOnDeactivation
 import platform.AVFAudio.setActive
 import platform.Foundation.NSNotification
 import platform.Foundation.NSNotificationCenter
 import platform.Foundation.NSNumber
+import platform.UIKit.UIApplicationDidBecomeActiveNotification
 
 @OptIn(ExperimentalForeignApi::class)
 internal class AvAudioRouting(private val graph: CallAudioGraph, private val log: VoiceLog) : AudioRouting {
     private val lock = SynchronizedObject()
-    private var spokenMode: AudioMode? = null
+    private val tracked = RouteHolds(log)
 
     val holds: Flow<CallHold> = callbackFlow {
-        val interruptions = NSNotificationCenter.defaultCenter.addObserverForName(AVAudioSessionInterruptionNotification, AVAudioSession.sharedInstance(), null) { note ->
-            interrupted(note)?.let { trySend(it) }
+        val center = NSNotificationCenter.defaultCenter
+        val interruptions = center.addObserverForName(AVAudioSessionInterruptionNotification, AVAudioSession.sharedInstance(), null) { note -> interrupted(note) }
+        val returns = center.addObserverForName(UIApplicationDidBecomeActiveNotification, null, null) { _ -> bringBack("the app is on screen again") }
+        launch { tracked.holds.collect { send(it) } }
+        awaitClose {
+            center.removeObserver(interruptions)
+            center.removeObserver(returns)
         }
-        awaitClose { NSNotificationCenter.defaultCenter.removeObserver(interruptions) }
     }
 
     override fun route(mode: AudioMode): Boolean = synchronized(lock) {
@@ -51,8 +59,8 @@ internal class AvAudioRouting(private val graph: CallAudioGraph, private val log
             }
             tried("choosing the call audio output") { audio.overrideOutputAudioPort(port, it) }
             tried("starting the call audio") { audio.setActive(true, it) }
-            spokenMode = mode
             log.write("route mode=${mode.name}")
+            tracked.routed(mode)
             true
         } catch (e: IllegalStateException) {
             log.write("route failed: ${e.message}")
@@ -61,37 +69,34 @@ internal class AvAudioRouting(private val graph: CallAudioGraph, private val log
     }
 
     override fun release() = synchronized(lock) {
-        spokenMode = null
+        tracked.unrouted()
         graph.stop()
         try {
-            tried("releasing the call audio") { AVAudioSession.sharedInstance().setActive(false, it) }
+            tried("releasing the call audio") {
+                AVAudioSession.sharedInstance().setActive(false, withOptions = AVAudioSessionSetActiveOptionNotifyOthersOnDeactivation, error = it)
+            }
             log.write("route released")
         } catch (e: IllegalStateException) {
             log.write("route not released: ${e.message}")
         }
     }
 
-    private fun interrupted(note: NSNotification?): CallHold? = synchronized(lock) {
-        val mode = spokenMode
-        val type = (note?.userInfo?.get(AVAudioSessionInterruptionTypeKey) as? NSNumber)?.unsignedLongValue
-        when {
-            mode == null -> {
-                log.write("audio interruption type=$type after the call routed nothing")
-                null
-            }
-            type == AVAudioSessionInterruptionTypeBegan -> {
-                log.write("audio interrupted, holding the call")
-                graph.stop()
-                CallHold.Held(HoldCause.LossTransient)
-            }
-            type == AVAudioSessionInterruptionTypeEnded && route(mode) -> {
-                log.write("audio interruption over, rerouted mode=${mode.name}")
-                CallHold.Released
-            }
-            else -> {
-                log.write("audio interruption type=$type, the call stays held")
-                null
-            }
+    private fun interrupted(note: NSNotification?) = synchronized(lock) {
+        when (val type = (note?.userInfo?.get(AVAudioSessionInterruptionTypeKey) as? NSNumber)?.unsignedLongValue) {
+            AVAudioSessionInterruptionTypeBegan -> hold()
+            AVAudioSessionInterruptionTypeEnded -> bringBack("the audio interruption is over")
+            else -> log.write("audio interruption type=$type, nothing changes")
         }
+    }
+
+    private fun hold() {
+        if (!tracked.lost(HoldCause.Loss)) return log.write("audio interrupted after the call routed nothing")
+        log.write("audio interrupted, holding the call")
+        graph.stop()
+    }
+
+    private fun bringBack(why: String) = synchronized(lock) {
+        val mode = tracked.heldMode ?: return@synchronized
+        if (!route(mode)) log.write("$why, but the call audio did not come back, so the call stays held")
     }
 }

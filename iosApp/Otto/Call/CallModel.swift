@@ -114,14 +114,14 @@ final class CallModel: ObservableObject {
         onCallScreen = false
     }
 
-    func switchTo(_ mode: CallMode) {
+    func switchTo(_ mode: AudioMode) {
         guard mode.spoken else {
-            phone.switchTo(mode: mode.audioMode)
+            phone.switchTo(mode: mode)
             return
         }
         askMic { [weak self] allowed in
             guard allowed else { return }
-            self?.phone.switchTo(mode: mode.audioMode)
+            self?.phone.switchTo(mode: mode)
         }
     }
 
