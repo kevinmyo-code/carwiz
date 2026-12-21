@@ -10,7 +10,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import app.otto.R
-import app.otto.model.OdometerReading
+import app.otto.garage.SavedCar
+import app.otto.garage.reportsNoOdometer
 import app.otto.model.Units
 import app.otto.model.isOld
 import app.otto.theme.OttoSpace
@@ -18,11 +19,12 @@ import app.otto.theme.OttoTheme
 import kotlin.time.Clock
 
 @Composable
-fun OdometerBlock(reading: OdometerReading?, units: Units, onUpdate: () -> Unit) {
+fun OdometerBlock(car: SavedCar, units: Units, onUpdate: () -> Unit) {
+    val reading = car.odometers.current
     Block(head = stringResource(R.string.detail_odometer)) {
         when {
             reading == null -> {
-                Text(stringResource(R.string.odometer_not_known), style = OttoTheme.type.body, color = OttoTheme.colors.ink)
+                Text(stringResource(if (car.reportsNoOdometer) R.string.odometer_not_reported else R.string.odometer_not_known), style = OttoTheme.type.body, color = OttoTheme.colors.ink)
                 SecondButton(stringResource(R.string.odometer_add), onUpdate, Modifier.fillMaxWidth())
             }
             reading.isOld(Clock.System.now()) -> Banner(

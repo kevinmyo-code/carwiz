@@ -179,6 +179,7 @@
     <string name="odometer_from_car_on">From the car, %1$s</string>
     <string name="odometer_told_on">You told Otto, %1$s</string>
     <string name="odometer_not_known">Not known yet. Otto reads it at the next scan, or you can add it here.</string>
+    <string name="odometer_not_reported">This car does not report its odometer.</string>
     <string name="odometer_add">Add the odometer</string>
     <string name="odometer_update">Update</string>
     <string name="odometer_old">Is %1$s still right?</string>
@@ -514,6 +515,7 @@
     <string name="detail_fuel">Fuel</string>
     <string name="detail_odometer">Odometer</string>
     <string name="found_from_vin">From the VIN</string>
+    <string name="found_from_user">You told Otto</string>
     <string name="not_asked">Not asked</string>
     <string name="engine_liters">%1$.1f L</string>
     <string name="engine_liters_cylinders">%1$.1f L, %2$d cylinders</string>
