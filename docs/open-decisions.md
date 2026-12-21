@@ -28,6 +28,7 @@ The "What is known" column carries a label where the fact was not checked for th
 | --- | --- |
 | Name check | The app is named Otto. Before the first public release, run a trademark search on the name. |
 | Business model and price | Shape decided on 2026-12-12: a flat download price, plus about $3 a month for the AI mechanic. The download price, the exact subscription price, and a fair-use cap on voice wait until Otto ships and has test users on Android and iOS (Kevin, 2026-12-12). [The market research](recommendations/market-research.md#pricing-norms) lists what competitors charged on 2026-12-12. |
+| When to refuse phones that have not passed the app check | The backend records whether each install runs the real app and refuses nobody. `APP_CHECK_ENFORCED_FROM` turns refusals on. [The app check](app-check.md#refuse-phones-that-have-not-passed) lists what must be true first. The line that a refused call shows is a proposal. |
 | Store accounts | A Google Play developer account and an Apple developer account are needed. iOS builds run on Codemagic, so no Mac is needed. See [the iOS build](ios.md). |
 
 ## Design proposals

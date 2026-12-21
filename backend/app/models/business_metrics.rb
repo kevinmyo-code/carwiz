@@ -16,7 +16,8 @@ class BusinessMetrics
       top_spenders:,
       signals:,
       caps:,
-      money:
+      money:,
+      app_check: AppCheckMetrics.new(people:, active: active_on((today - 6)..today)).to_h
     }
   end
 
