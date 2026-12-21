@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_22_000007) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_22_000008) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -87,6 +87,12 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_000007) do
     t.index ["uploaded_at"], name: "index_diagnostic_logs_on_uploaded_at_when_crashed", where: "crashed"
     t.check_constraint "dropped >= 0", name: "dropped_is_not_negative"
     t.check_constraint "lines_withheld >= 0", name: "lines_withheld_is_not_negative"
+  end
+
+  create_table "feedback_issue_deletions", force: :cascade do |t|
+    t.integer "github_issue", null: false
+    t.datetime "created_at", null: false
+    t.index ["github_issue"], name: "index_feedback_issue_deletions_on_github_issue", unique: true
   end
 
   create_table "feedbacks", force: :cascade do |t|

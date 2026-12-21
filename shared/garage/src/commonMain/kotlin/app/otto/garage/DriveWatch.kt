@@ -17,7 +17,9 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -30,11 +32,14 @@ class DriveWatch(private val time: TimeSource.WithComparableMarks, private val r
     private val raised = MutableSharedFlow<DriveAlert>(extraBufferCapacity = ALERTS_WAITING)
     private val carFoundAt = MutableStateFlow<ComparableTimeMark?>(null)
     private val hearing = Mutex()
+    private val tripGoing = MutableStateFlow(false)
     private var trip: Trip? = null
     private var lastReadWithoutTrip: ComparableTimeMark? = null
     private var baselines = CodeBaselines()
 
     val alerts: SharedFlow<DriveAlert> = raised.asSharedFlow()
+
+    val driving: StateFlow<Boolean> = tripGoing.asStateFlow()
 
     fun carFound() {
         carFoundAt.value = time.markNow()
@@ -169,6 +174,7 @@ class DriveWatch(private val time: TimeSource.WithComparableMarks, private val r
         log("a trip started")
         val codes = baselines.current
         codes.newTrip()
+        tripGoing.value = true
         recorder.started(at)
         return Trip(at, codes).also { trip = it }
     }
@@ -176,6 +182,7 @@ class DriveWatch(private val time: TimeSource.WithComparableMarks, private val r
     private suspend fun closeTrip() {
         if (trip == null) return
         trip = null
+        tripGoing.value = false
         recorder.ended()
     }
 
