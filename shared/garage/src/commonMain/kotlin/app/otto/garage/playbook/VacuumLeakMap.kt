@@ -25,7 +25,8 @@ data class VacuumLeakMap(
 }
 
 object VacuumLeakMaps {
-    val engines: List<VacuumLeakMap> = BMW_LEAK_MAPS + JEEP_LEAK_MAPS + FORD_LEAK_MAPS + HONDA_LEAK_MAPS
+    val engines: List<VacuumLeakMap> = BMW_LEAK_MAPS + JEEP_LEAK_MAPS + FORD_LEAK_MAPS + HONDA_LEAK_MAPS +
+        MITSUBISHI_LEAK_MAPS + NISSAN_LEAK_MAPS
 
     val anyEngine = VacuumLeakMap(
         engine = "Any engine",
