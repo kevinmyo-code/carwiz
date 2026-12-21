@@ -27,6 +27,8 @@ These engines have a leak list, but no page here gives their numbering. Their le
 
 - Honda B-series and D-series. Their belt sits at the other end from the K-series, so do not reuse its row.
 - Mazda BP 1.8.
+- Mitsubishi 4B11T, 4B12, and 6B31.
+- Nissan KA24DE.
 
 To add one, find a page that says where cylinder 1 is, then add an `EngineFamily` and pass it to the engine's `VacuumLeakMap`.
 
