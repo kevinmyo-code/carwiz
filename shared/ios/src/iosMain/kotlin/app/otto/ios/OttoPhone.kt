@@ -24,13 +24,11 @@ import app.otto.graph.UserSwitches
 import app.otto.graph.VendorLinks
 import app.otto.model.Units
 import app.otto.obd.DebugLog
-import app.otto.voice.AccountStop
 import app.otto.voice.AudioMode
 import app.otto.voice.CallAsk
 import app.otto.voice.CallAudio
 import app.otto.voice.CallCar
 import app.otto.voice.CallLog
-import app.otto.voice.CardDeck
 import app.otto.voice.CallClips
 import app.otto.voice.DeleteOutcome
 import app.otto.voice.FixedClips
@@ -62,7 +60,6 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
@@ -152,7 +149,7 @@ class OttoPhone(backendUrl: String, tokens: TokenStore, onnx: OnnxModels) {
     fun watch(onChange: (CallView?) -> Unit): CallWatch = CallWatch(
         screen.launch {
             current.call
-                .flatMapLatest { call -> call?.let(::views) ?: flowOf(null) }
+                .flatMapLatest { call -> call?.views() ?: flowOf(null) }
                 .collect { onChange(it) }
         },
     )
@@ -226,11 +223,6 @@ class OttoPhone(backendUrl: String, tokens: TokenStore, onnx: OnnxModels) {
     }
 
     private fun screenChild(): CoroutineScope = CoroutineScope(screen.coroutineContext + SupervisorJob(screen.coroutineContext[Job]))
-
-    private fun views(call: OttoCall): Flow<CallView> =
-        combine(call.state, call.transcript, call.mode, call.muted, call.voiceMode) { state, lines, mode, muted, voiceMode ->
-            { deck: CardDeck, stop: AccountStop? -> CallView(state, lines.map(::CallLine), mode, muted, voiceMode, DeckView(deck), stop) }
-        }.combine(combine(call.deck, call.stop, ::Pair)) { view, (deck, stop) -> view(deck, stop) }
 
     private suspend fun registered(install: InstallToken) {
         try {

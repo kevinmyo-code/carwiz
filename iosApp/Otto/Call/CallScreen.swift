@@ -1,3 +1,4 @@
+import OttoShared
 import SwiftUI
 
 struct CallScreen: View {
@@ -8,7 +9,7 @@ struct CallScreen: View {
     let demoVoice: Bool
     let onLeave: () -> Void
     let onHangUp: () -> Void
-    let onSwitch: (CallMode) -> Void
+    let onSwitch: (AudioMode) -> Void
     let onChat: (Bool) -> Void
     let onMute: (Bool) -> Void
     let onType: (String) -> Void
@@ -43,12 +44,12 @@ struct CallScreen: View {
                     .padding(.horizontal, OttoSpace.edge)
                     .padding(.top, OttoSpace.gutter)
             }
-            if shown.focus {
+            if shown.controls.focus {
                 FocusStage(deck: shown.deck)
             } else {
                 CallTranscript(lines: shown.lines)
             }
-            if shown.typing {
+            if shown.controls.typing {
                 MessageField(onSend: onType)
                     .padding(.horizontal, OttoSpace.edge)
                     .padding(.vertical, OttoSpace.near)
@@ -68,6 +69,9 @@ struct CallScreen: View {
             OttoText(shown.word, .hero, color: OttoColors.onCall)
                 .accessibilityAddTraits(.updatesFrequently)
             CallMeter(motion: shown.motion)
+            if let hint = shown.holdHint {
+                OttoText(hint, .small, color: OttoColors.onCall)
+            }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, OttoSpace.section)
