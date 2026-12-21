@@ -80,4 +80,11 @@ class RepairGuidesTest {
     fun theShippedGuidesLoadWithEveryIdOnce() {
         assertTrue(checkedRepairGuides.all.isNotEmpty())
     }
+
+    @Test
+    fun everyGuideThatRaisesTheCarWarnsAgainstWorkingUnderAJackAlone() {
+        val raised = checkedRepairGuides.all.filter { guide -> guide.tools.any { "jack" in it.lowercase() } }
+        assertTrue(raised.isNotEmpty())
+        raised.forEach { guide -> assertTrue(guide.cautions.any { "on a jack alone" in it }, "${guide.id} raises the car without the jack warning") }
+    }
 }
