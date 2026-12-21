@@ -5,6 +5,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
@@ -110,5 +111,20 @@ class CarWatchWakeTest {
         val watch = watch()
         testScheduler.advanceTimeBy(30.minutes)
         assertIs<LinkState.Reconnecting>(watch.state.value)
+    }
+
+    @Test
+    fun anAdapterOutOfRangeMayBeADriveForOnlyTenSeconds() = runTest {
+        appShown.value = true
+        SavedHold(holdFile).write(obdLink)
+        val seen = mutableListOf<Boolean>()
+        val watch = watch()
+        backgroundScope.launch { watch.maybeDriving.collect { seen += it } }
+        testScheduler.advanceTimeBy(9.seconds)
+        assertEquals(true, seen.last())
+        testScheduler.advanceTimeBy(2.seconds)
+        assertEquals(false, seen.last())
+        testScheduler.advanceTimeBy(10.minutes)
+        assertEquals(false, seen.last())
     }
 }
