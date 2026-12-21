@@ -58,6 +58,7 @@ class AccountBlockTest {
                     deleteDataActions = DeleteDataActions(onAsk = {}, onDelete = {}, onClose = {}),
                     deleteUploads = DeleteUploads.Closed,
                     deleteUploadsActions = DeleteDataActions(onAsk = {}, onDelete = {}, onClose = {}),
+                    onReportIssue = {},
                     onNotices = {},
                     onBack = {},
                     modifier = Modifier.fillMaxSize().background(OttoTheme.colors.page),
