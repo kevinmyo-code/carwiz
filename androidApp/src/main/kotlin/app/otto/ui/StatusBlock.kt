@@ -1,7 +1,7 @@
 package app.otto.ui
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
@@ -15,13 +15,12 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
@@ -32,6 +31,8 @@ import app.otto.theme.OttoStroke
 import app.otto.theme.OttoTheme
 
 enum class StatusTone { Alert, Plain }
+
+enum class IconPlace { Above, Beside }
 
 @Immutable
 data class Stat(val label: String, val value: String)
@@ -47,11 +48,10 @@ fun StatusBlock(
     tone: StatusTone,
     word: String,
     modifier: Modifier = Modifier,
-    onClick: (() -> Unit)? = null,
     icon: ImageVector? = null,
+    iconPlace: IconPlace = IconPlace.Above,
     line: String? = null,
     stats: List<Stat> = emptyList(),
-    clickLabel: String? = null,
 ) {
     require(stats.size <= MOST_STATS) { "a status block shows at most $MOST_STATS stats, got ${stats.size}" }
     val colors = OttoTheme.colors
@@ -59,20 +59,25 @@ fun StatusBlock(
         StatusTone.Alert -> colors.alert to colors.onAlert
         StatusTone.Plain -> colors.card to colors.ink
     }
-    val press = onClick?.let { Modifier.clickable(role = Role.Button, onClick = it) } ?: Modifier
     Column(
         modifier
             .fillMaxWidth()
             .background(fill, OttoTheme.shapes.card)
-            .then(press)
-            .semantics { clickLabel?.let { contentDescription = it } }
             .padding(horizontal = OttoSize.statusSides, vertical = OttoSpace.block),
     ) {
-        icon?.let {
-            Icon(it, contentDescription = null, modifier = Modifier.size(OttoSize.statusIcon), tint = ink)
-            Spacer(Modifier.height(wordGap))
+        when (iconPlace) {
+            IconPlace.Above -> {
+                icon?.let {
+                    StatusIcon(it, ink)
+                    Spacer(Modifier.height(wordGap))
+                }
+                StatusWord(word, ink)
+            }
+            IconPlace.Beside -> Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(wordGap)) {
+                icon?.let { StatusIcon(it, ink) }
+                StatusWord(word, ink)
+            }
         }
-        Text(word, Modifier.semantics { heading() }, style = OttoTheme.type.state, color = ink)
         line?.let {
             Spacer(Modifier.height(OttoSpace.tight))
             Text(it, style = OttoTheme.type.body, color = ink)
@@ -82,6 +87,16 @@ fun StatusBlock(
             Stats(stats, ink)
         }
     }
+}
+
+@Composable
+private fun StatusIcon(icon: ImageVector, ink: Color) {
+    Icon(icon, contentDescription = null, modifier = Modifier.size(OttoSize.statusIcon), tint = ink)
+}
+
+@Composable
+private fun StatusWord(word: String, ink: Color) {
+    Text(word, Modifier.semantics { heading() }, style = OttoTheme.type.state, color = ink)
 }
 
 @Composable

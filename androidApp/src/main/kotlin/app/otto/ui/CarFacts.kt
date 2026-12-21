@@ -9,14 +9,12 @@ import app.otto.garage.health
 import app.otto.model.CriticalGap
 import app.otto.model.DistanceUnit
 import app.otto.model.Units
-import app.otto.obd.DtcCode
 import kotlin.time.Instant
 
 @Immutable
 data class CarFacts(
     val health: Health,
     val stats: List<CarStat>,
-    val topCode: DtcCode?,
     val gaps: List<CriticalGap>,
 )
 
@@ -39,5 +37,5 @@ fun SavedCar.carFacts(units: Units, now: Instant): CarFacts {
             odometers.current?.let { CarStat.Odometer(units.distance.fromMiles(it.miles), units.distance) },
         )
     }
-    return CarFacts(health(), stats, reads?.topCode()?.code, criticalGaps(now))
+    return CarFacts(health(), stats, criticalGaps(now))
 }

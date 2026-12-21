@@ -32,7 +32,7 @@ struct CarPicker: View {
         case .another:
             return GarageWords.anotherCar
         case .none:
-            return GarageWords.title
+            return Words.addCarTitle
         }
     }
 }
