@@ -8,12 +8,13 @@ import kotlinx.coroutines.flow.distinctUntilChangedBy
 
 suspend fun keepServiceStarted(work: Flow<BackgroundWork>, appShown: Flow<Boolean>, start: (BackgroundWork) -> Unit, stopped: () -> Unit) {
     var before = false to false
-    combine(work, appShown, ::Pair).distinctUntilChangedBy { (work, shown) -> work.running to shown }.collect { (work, shown) ->
-        val (wasRunning, wasShown) = before
-        before = work.running to shown
+    combine(work, appShown, ::Pair).distinctUntilChangedBy { (work, shown) -> Triple(work.running, work.needsServiceWhile(shown), shown) }.collect { (work, shown) ->
+        val needed = work.needsServiceWhile(shown)
+        val (wasNeeded, wasShown) = before
+        before = needed to shown
         when {
             !work.running -> stopped()
-            !wasRunning || (shown && !wasShown) -> start(work)
+            needed && (!wasNeeded || (shown && !wasShown)) -> start(work)
         }
     }
 }
