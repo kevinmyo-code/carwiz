@@ -7,7 +7,7 @@ require_relative "../lib/fcm_account"
 require_relative "../lib/feedback_issues_target"
 require_relative "../lib/feedback_read_key"
 require_relative "../lib/monthly_spend_cap"
-require_relative "../lib/play_integrity_account"
+require_relative "../lib/google_service_account"
 require_relative "../lib/request_body_limit"
 require_relative "../lib/request_logger"
 require_relative "../lib/sign_in_provider"
@@ -55,10 +55,11 @@ module Backend
     config.x.app_versions = AppVersions.table(ENV)
     config.x.google_oauth_url = "https://oauth2.googleapis.com"
     config.x.play_integrity_url = "https://playintegrity.googleapis.com"
-    config.x.play_integrity_account = PlayIntegrityAccount.parse(ENV["PLAY_INTEGRITY_SERVICE_ACCOUNT"])
+    config.x.play_integrity_account = GoogleServiceAccount.parse(ENV["PLAY_INTEGRITY_SERVICE_ACCOUNT"], name: "PLAY_INTEGRITY_SERVICE_ACCOUNT")
     config.x.app_attest_root = OpenSSL::X509::Certificate.new(File.read(File.expand_path("apple_app_attestation_root_ca.crt", __dir__)))
     config.x.apple_team_id = AppleTeamId.parse(ENV["APPLE_TEAM_ID"])
     config.x.app_check_enforced_from = AppCheckEnforcedFrom.parse(ENV["APP_CHECK_ENFORCED_FROM"], every_platform_set_up: [ config.x.play_integrity_account, config.x.apple_team_id ].all?)
+    config.x.fcm_url = "https://fcm.googleapis.com"
     config.x.fcm_account = FcmAccount.parse(ENV["FCM_SERVICE_ACCOUNT_JSON"])
   end
 end

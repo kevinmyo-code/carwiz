@@ -1,14 +1,13 @@
 require "json"
 require "openssl"
+require_relative "google_service_account"
 
-module FcmAccount
-  Account = Data.define(:project_id, :client_email, :private_key)
-
-  def self.parse(value)
-    return nil if value.blank?
-    json = JSON.parse(value)
-    Account.new(project_id: json.fetch("project_id"), client_email: json.fetch("client_email"), private_key: OpenSSL::PKey::RSA.new(json.fetch("private_key")))
-  rescue JSON::ParserError, KeyError, TypeError, OpenSSL::PKey::PKeyError => error
-    raise ArgumentError, "FCM_SERVICE_ACCOUNT_JSON must be a Google service account JSON key with project_id, client_email, and an RSA private_key: #{error.class}"
+FcmAccount = Data.define(:project_id, :service) do
+  def self.parse(value, name: "FCM_SERVICE_ACCOUNT_JSON")
+    service = GoogleServiceAccount.parse(value, name:)
+    return nil unless service
+    project_id = JSON.parse(value)["project_id"]
+    raise ArgumentError, "#{name} must name the Firebase project in project_id" unless project_id.is_a?(String) && project_id.present?
+    new(project_id:, service:)
   end
 end
