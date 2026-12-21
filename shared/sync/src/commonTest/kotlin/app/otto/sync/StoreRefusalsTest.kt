@@ -1,0 +1,198 @@
+package app.otto.sync
+
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertIs
+import kotlin.test.assertTrue
+import kotlinx.coroutines.test.runTest
+
+class StoreRefusalsTest : TwoPhones() {
+    @Test
+    fun aNewKeyStartsOverAndKeepsWhatBothSidesHave() = runTest {
+        here.add(listOf(car, fact))
+        here.syncs()
+        server.forgetEverything()
+        server.keyId = "key-2"
+
+        here.syncs()
+
+        assertEquals(setOf(car, fact), here.store.parts.keys)
+        assertEquals("key-2", here.store.marks?.keyId)
+        assertEquals(2, server.live(StoreName.Garage).size)
+        assertEquals(2, server.keysAsked)
+    }
+
+    @Test
+    fun aLineShorterThanThisPhonesMarksStartsOverUnderTheSameKey() = runTest {
+        here.add(listOf(car))
+        here.syncs()
+        here.add(listOf(fact))
+        here.syncs()
+        server.dropNewest(StoreName.Garage)
+
+        here.syncs()
+        there.syncs()
+
+        assertEquals(setOf(car, fact), there.store.parts.keys)
+        assertSame()
+    }
+
+    @Test
+    fun aShorterLineIsAlsoNoticedByAPhoneThatPullsEverythingAfterAnUpdate() = runTest {
+        here.add(listOf(car))
+        here.syncs()
+        here.add(listOf(fact))
+        here.syncs()
+        server.dropNewest(StoreName.Garage)
+        here.restart(build = "build-2")
+
+        here.syncs()
+
+        assertEquals(setOf(car, fact), here.store.parts.keys)
+        assertEquals(2, server.live(StoreName.Garage).size)
+    }
+
+    @Test
+    fun aBackendThatAlwaysSaysStartOverIsAFailure() = runTest {
+        here.add(listOf(fact))
+        server.beforeAnswer = { request -> SyncAnswer.StartOver.takeIf { request == "pull" } }
+
+        assertIs<RoundEnd.Failed>(here.sync())
+        assertEquals(2, server.keysAsked)
+        assertEquals(setOf(fact), here.store.parts.keys)
+    }
+
+    @Test
+    fun marksOfAnotherAccountSendNothingAndChangeNothing() = runTest {
+        here.add(listOf(fact))
+        here.syncs()
+        here.add(listOf(car))
+        val kept = here.store.kept
+        server.forgetEverything()
+        server.pulls.clear()
+        server.pushes.clear()
+        server.account = "user-2"
+        server.keyId = "key-2"
+        here.restart()
+
+        assertEquals(RoundEnd.AnotherAccount, here.sync())
+
+        assertEquals(kept, here.store.kept)
+        assertTrue(server.pulls.isEmpty() && server.pushes.isEmpty())
+        assertEquals(emptyMap(), here.waiting())
+    }
+
+    @Test
+    fun aFullAccountStillPullsAndKeepsWhatDidNotFitWaiting() = runTest {
+        server.mostLive = 2
+        here.add(listOf(car))
+        here.syncs()
+        there.syncs()
+        there.add(listOf(fact))
+        there.syncs()
+        here.add(listOf(partKey("fact", "2")))
+
+        assertEquals(RoundEnd.Full, here.sync())
+
+        assertTrue(fact in here.store.parts)
+        assertEquals(1, here.waiting()?.size)
+    }
+
+    @Test
+    fun deletesStillReachAFullAccountAndMakeRoomInTheSameRound() = runTest {
+        val old = List(100) { partKey("fact", "old $it") }
+        val new = List(100) { partKey("fact", "new $it") }
+        server.mostLive = 100
+        here.add(old)
+        here.syncs()
+        here.add(new)
+        assertEquals(RoundEnd.Full, here.sync())
+        old.forEach(here.store::delete)
+
+        here.syncs()
+        there.syncs()
+
+        assertEquals(new.toSet(), there.store.parts.keys)
+    }
+
+    @Test
+    fun aSaveThatFailsIsAFailureAndTheNextRoundHeals() = runTest {
+        here.add(listOf(car, fact))
+        here.store.canSave = false
+        assertIs<RoundEnd.Failed>(here.sync())
+        assertTrue(server.pushes.isEmpty())
+
+        here.store.canSave = true
+        server.beforePush = { here.store.canSave = false }
+        assertIs<RoundEnd.Failed>(here.sync())
+        here.store.canSave = true
+        server.beforePush = {}
+        here.syncs()
+
+        assertEquals(emptyMap(), here.waiting())
+        assertEquals(1, server.pushes.size)
+    }
+
+    @Test
+    fun aStoreThatCannotBeReadIsAFailureThatAsksTheBackendForNothingMore() = runTest {
+        here.store.canRead = false
+
+        assertIs<RoundEnd.Failed>(here.sync())
+        assertTrue(server.pulls.isEmpty())
+    }
+
+    @Test
+    fun aPartThatIsTooLargeStaysHereAndDoesNotCountAsWaiting() = runTest {
+        here.store.edit(fact, text("x".repeat(200_000)))
+        here.add(listOf(car))
+
+        here.syncs()
+        here.syncs()
+
+        assertEquals(1, server.live(StoreName.Garage).size)
+        assertEquals(1, server.pushes.size)
+        assertEquals(emptyMap(), here.waiting())
+        assertTrue(log.all { "too_large=1" in it })
+    }
+
+    @Test
+    fun aRecordAnOlderAppCannotReadIsLeftAloneAndPickedUpAfterAnUpdate() = runTest {
+        val newerApp = Phone(store = FakeStore(readsFormat = 2))
+        val both = partKey("fact", "2")
+        here.add(listOf(both))
+        here.syncs()
+        newerApp.syncs()
+        newerApp.store.edit(fact, format(2, "only the newer app"))
+        newerApp.store.edit(both, format(2, "changed by the newer app"))
+        newerApp.syncs()
+        val account = server.live(StoreName.Garage)
+
+        here.syncs()
+        here.store.edit(both, text("edited on the older app"))
+        here.syncs()
+        assertEquals(setOf(both), here.store.parts.keys)
+        assertEquals(account, server.live(StoreName.Garage))
+        assertEquals(emptyMap(), here.waiting())
+
+        here.store.readsFormat = 2
+        here.restart(build = "build-2")
+        here.syncs()
+
+        assertEquals(format(2, "only the newer app"), here.store.parts[fact])
+        assertEquals(text("edited on the older app"), here.store.parts[both])
+    }
+
+    @Test
+    fun aRecordThatDoesNotOpenIsCountedAndNeverNamed() = runTest {
+        here.add(listOf(fact))
+        here.syncs()
+        val id = server.rows(StoreName.Garage).keys.single()
+        server.append(StoreName.Garage, listOf(SealedRecord(id, ByteArray(60) { 2 })))
+
+        there.syncs()
+
+        assertTrue(there.store.parts.isEmpty())
+        assertTrue("unreadable=1" in log.last())
+        assertTrue(log.none { id in it || "fact" in it || "key-1" in it || "user-1" in it })
+    }
+}

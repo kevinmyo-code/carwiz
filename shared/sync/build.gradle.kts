@@ -27,3 +27,9 @@ kotlin {
         }
     }
 }
+
+tasks.withType<Test>().configureEach {
+    val vectors = rootProject.layout.projectDirectory.file("tools/sync/vectors.json")
+    inputs.file(vectors).withPropertyName("syncVectors").withPathSensitivity(PathSensitivity.NONE)
+    systemProperty("otto.sync.vectors", vectors.asFile.absolutePath)
+}
