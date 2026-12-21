@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_21_000002) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_21_000003) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -83,14 +83,16 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_21_000002) do
     t.index ["created_at"], name: "index_feedbacks_on_created_at"
     t.index ["install_id", "created_at"], name: "index_feedbacks_on_install_id_and_created_at"
     t.check_constraint "(kind::text = 'problem'::text) = (turn_marks IS NOT NULL)", name: "only_a_problem_has_turn_marks"
-    t.check_constraint "kind::text = ANY (ARRAY['suggestion'::character varying, 'problem'::character varying]::text[])", name: "kind_is_known"
+    t.check_constraint "kind::text = ANY (ARRAY['suggestion'::character varying::text, 'problem'::character varying::text])", name: "kind_is_known"
   end
 
   create_table "installs", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
     t.string "token_digest", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.string "device", default: "phone", null: false
     t.index ["token_digest"], name: "index_installs_on_token_digest", unique: true
+    t.check_constraint "device::text = ANY (ARRAY['phone'::character varying, 'test_lab'::character varying, 'likely_test_lab'::character varying]::text[])", name: "device_is_known"
   end
 
   create_table "knowledge_lookup_hours", force: :cascade do |t|

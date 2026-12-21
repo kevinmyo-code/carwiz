@@ -82,4 +82,18 @@ class InstallsTest < ActionDispatch::IntegrationTest
       assert_response :created, address
     end
   end
+
+  test "an install registers as a phone unless the app says it runs on a Google Play test device" do
+    post "/installs"
+    post "/installs", params: { device: "test_lab" }, as: :json
+
+    assert_equal %w[phone test_lab], Install.order(:created_at).pluck(:device)
+  end
+
+  test "an unknown device or a guessed one is refused" do
+    [ "tablet", "likely_test_lab" ].each do |device|
+      assert_no_difference("Install.count") { post "/installs", params: { device: }, as: :json }
+      assert_response :bad_request
+    end
+  end
 end

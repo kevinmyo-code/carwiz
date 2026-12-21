@@ -10,6 +10,8 @@ class VoiceTokensController < ApplicationController
     keys = VoiceKeys.configured
     return refuse(:service_unavailable, :no_secrets, "the backend has no direct voice secrets: #{VoiceKeys.missing.join(", ")}") unless keys
 
+    return refuse(:forbidden, :test_device, "this install is a Google Play test device, so it gets no voice keys") if install.test_lab?
+
     day = Date.current
     month = MonthAllowance.of(install, day:)
     return refuse(:too_many_requests, :spend_limit, "this month's spend cap is used", **month.usage, resets_at: month.resets_at) if month.used_up?
