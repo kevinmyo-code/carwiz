@@ -33,6 +33,14 @@ class BearerCallsTest {
     }
 
     @Test
+    fun aRefusalThatNamesAnErrorKeepsTheToken() = runTest {
+        store.token = "token-7"
+        http.answer(401, """{"error":"invalid_token"}""")
+        calls.send(request)
+        assertEquals("token-7", store.token)
+    }
+
+    @Test
     fun aRefusalOfATokenAlreadyReplacedKeepsTheFreshOne() = runTest {
         store.token = "old-token"
         val replacing = BearerCalls(
