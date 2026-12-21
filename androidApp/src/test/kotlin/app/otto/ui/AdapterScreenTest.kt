@@ -63,6 +63,15 @@ class AdapterScreenTest {
     }
 
     @Test
+    fun aSearchThatEndedKeepsItsAdaptersPickableAndCanSearchAgain() {
+        show(scan = ScanState.Seen(listOf(vLink), target = null))
+        compose.onNodeWithText("Looking for adapters. Keep the ignition on.").assertDoesNotExist()
+        compose.onNodeWithText("Use").performClick()
+        compose.onNodeWithText("Search again").performClick()
+        assertEquals(listOf("use 22:33", "start"), calls)
+    }
+
+    @Test
     fun aFailedSearchSaysWhatWentWrong() {
         show(scan = ScanState.Failed(ScanProblem.BluetoothOff, target = null))
         compose.onNodeWithText("Bluetooth is off.").assertExists()

@@ -39,6 +39,7 @@ fun AdapterScreen(
             Block(head = stringResource(R.string.adapter_find_title)) {
                 when (scan) {
                     is ScanState.Searching -> ScanSearching(scan.adapters, actions, pickWord = stringResource(R.string.adapter_use), inUse = held)
+                    is ScanState.Seen -> ScanSeen(scan.adapters, actions, pickWord = stringResource(R.string.adapter_use), inUse = held)
                     is ScanState.ReadingCar -> ScanReading(scan.adapter)
                     is ScanState.Failed -> ScanFailed(scan.problem, actions)
                     ScanState.Idle, is ScanState.Found, is ScanState.NewCar -> MainButton(stringResource(R.string.adapter_find), actions.onStart)
