@@ -7,7 +7,9 @@ internal val BULLETIN_VARIANTS = listOf(
         listOf(CarMatch("Ford", setOf("F-150"), 2018..2018, liters = 2.7)),
         codes("P0171", "P0174", "P0172", "P0175"),
         "On 2018 F-150s with the 2.7L EcoBoost, Ford traced these codes to engine computer software or to direct injection fuel " +
-            "injectors leaking down. A dealer reprograms the computer and replaces the injectors if needed.",
+            "injectors leaking down. A dealer updates the software when P2196, P2198, P130D, or a P2BE or P2BF code is also " +
+            "stored. Ford replaces the injectors only on trucks built before July 12, 2018 whose fuel rail pressure falls below " +
+            "10 psi within 30 seconds of shutting the engine off, so ask for that test before paying for injectors.",
         Bulletin("Ford", "TSB 20-2324", 10180534),
     ),
     PlaybookVariant(
@@ -15,15 +17,15 @@ internal val BULLETIN_VARIANTS = listOf(
         codes("P0171", "P0174", "P0172", "P0175"),
         "On 2019-2021 F-150s with the 5.0L built on or before March 4, 2021, Ford traced these codes to engine computer software. " +
             "A dealer reprograms the computer and resets its learned values.",
-        Bulletin("Ford", null, 10225455),
+        Bulletin("Ford", "TSB 22-2393", 10225455),
     ),
     PlaybookVariant(
         listOf(CarMatch("Ford", setOf("F-150"), 2018..2020, liters = 5.0, fuel = Fuel.FlexFuel)),
         codes("P0171", "P0174", "P0172", "P0175"),
-        "On 2018-2020 flex fuel F-150s with the 5.0L, Ford says these codes often come from the engine mislearning the ethanol " +
-            "blend, after refueling with only small amounts of fuel or with an EVAP purge valve stuck open, rather than from a " +
-            "failed fuel part. Check the purge valve first.",
-        Bulletin("Ford", "SSM 48573", 10171964),
+        "On 2018-2020 flex fuel F-150s with the 5.0L, Ford says these codes may come from the engine mislearning the ethanol " +
+            "blend, often after refueling with only small amounts of fuel, or from a failed part. An earlier Ford message named an " +
+            "EVAP purge valve stuck open. Ask how the user refuels, and check the purge valve before buying fuel parts.",
+        Bulletin("Ford", "SSM 49050", 10179316),
     ),
     PlaybookVariant(
         listOf(CarMatch("Ford", setOf("F-150"), 2021..2023, liters = 3.3)),
@@ -48,8 +50,9 @@ internal val BULLETIN_VARIANTS = listOf(
     PlaybookVariant(
         listOf(CarMatch("Ford", setOf("F-150"), 2018..2020, liters = 2.7)),
         codes("P0420", "P0430"),
-        "On 2018-2020 F-150s with the 2.7L EcoBoost, Ford traced these codes to how sensitive the converter monitor is, and to " +
-            "high sulfur fuel. A dealer runs a converter stabilization drive cycle before replacing anything.",
+        "On 2018-2020 F-150s with the 2.7L EcoBoost, Ford says these codes may come from how sensitive the converter monitor is. " +
+            "A dealer records each converter's reading, drives a set pattern for about an hour, once, and replaces a converter " +
+            "only if its reading does not improve. Ask for that drive before paying for a converter.",
         Bulletin("Ford", "TSB 24-2184", 11001582),
     ),
     PlaybookVariant(
@@ -89,7 +92,9 @@ internal val BULLETIN_VARIANTS = listOf(
         codes("P0172"),
         "On 2016-2018 MX-5s driven mostly on short trips that never warm the engine, fuel collects in the oil, which Mazda calls " +
             "normal for a direct injection engine. The first longer drive after that can set P0172. Ask about the user's trips, " +
-            "and check whether the oil level has risen.",
+            "and check whether the oil level has risen. Mazda says to check the oil and change it and the filter right away when " +
+            "the light comes on, and to change oil more often if the trips stay that short. Test: with the engine warm and " +
+            "idling, pull the dipstick out and watch short term fuel trim; a big change points to fuel in the oil.",
         Bulletin("Mazda", null, 10142533),
     ),
     PlaybookVariant(
@@ -175,25 +180,28 @@ internal val BULLETIN_VARIANTS = listOf(
         Bulletin("BMW", "SI B12 18 14", 10147237),
     ),
     PlaybookVariant(
-        listOf(CarMatch("Ford", setOf("F-150"), 2015..2020, liters = 2.7)),
+        listOf(CarMatch("Ford", setOf("F-150"), 2015..2017, liters = 2.7)),
         codes("P0128"),
-        "On 2015-2020 F-150s with the 2.7L EcoBoost, Ford traced P0128, often with other coolant temperature codes, to the " +
+        "On 2015-2017 F-150s with the 2.7L EcoBoost, Ford traced P0128, often with other coolant temperature codes, to the " +
             "coolant temperature sensor or the knock sensor wiring. A dealer replaces both sensors.",
-        Bulletin("Ford", null, 10177705),
+        Bulletin("Ford", "SSM 48991", 10177705),
     ),
     PlaybookVariant(
-        listOf(CarMatch("Mazda", setOf("MX-5", "MX-5 Miata", "Miata"), 2006..2007)),
-        codes("P0455"),
-        "On 2006-2007 MX-5s, Mazda found the fuel cap can seal poorly against the filler pipe and set P0455. Check the cap and " +
-            "the filler neck lip.",
-        Bulletin("Mazda", null, 10032546),
+        listOf(CarMatch("Ford", setOf("F-150"), 2018..2020, liters = 2.7)),
+        codes("P0128"),
+        "On 2018-2020 F-150s with the 2.7L EcoBoost, Ford says P0128, often with other coolant temperature codes or an engine " +
+            "over temperature warning, may come from the coolant temperature sensor's voltage dropping now and then. A dealer " +
+            "fits a heater hose that holds the sensor in a new spot, and a jumper harness. If the over temperature warning " +
+            "shows, treat it as real until the coolant has been checked.",
+        Bulletin("Ford", "TSB 21-2168", 10198582),
     ),
     PlaybookVariant(
         listOf(CarMatch("Mazda", setOf("MX-5", "MX-5 Miata", "Miata"), 2006..2015)),
         codes("P0441", "P0442", "P0455", "P0456"),
         "For 2006-2015 MX-5s, Mazda's leak hunt starts at the fuel cap, which often was not closed right after refueling, and " +
-            "can even set P0441. Mazda says not to touch the cap before a shop tests it, so the leak can be found.",
-        Bulletin("Mazda", null, 10129576),
+            "can even set P0441. If a shop will test the car, Mazda says not to touch the cap first, so the leak can be found. On " +
+            "some early 2006 and 2007 cars the cap itself seals poorly against the filler pipe.",
+        Bulletin("Mazda", "01-002/18", 10129576),
     ),
     PlaybookVariant(
         listOf(CarMatch("Acura", setOf("TSX"), 2011..2013), CarMatch("Acura", setOf("ILX"), 2013..2013)),
@@ -211,21 +219,26 @@ internal val BULLETIN_VARIANTS = listOf(
     ),
     PlaybookVariant(
         listOf(
-            CarMatch("BMW", setOf("128i"), 2010..2011),
-            CarMatch("BMW", setOf("135i"), 2011..2011),
+            CarMatch("BMW", setOf("128i"), 2010..2012),
+            CarMatch("BMW", setOf("135i"), 2011..2012),
             CarMatch("BMW", E9X_328, 2010..2012, liters = 3.0),
             CarMatch("BMW", setOf("335i", "335xi", "335i xDrive"), 2011..2012),
-            CarMatch("BMW", setOf("528i", "535i", "535i xDrive"), 2011..2011),
-            CarMatch("BMW", setOf("X3"), 2011..2011, liters = 3.0),
-            CarMatch("BMW", setOf("X5"), 2010..2010, liters = 3.0, fuel = Fuel.Gasoline),
+            CarMatch("BMW", setOf("528i", "528xi", "528i xDrive"), 2010..2011),
+            CarMatch("BMW", setOf("535i", "535i xDrive"), 2010..2012),
+            CarMatch("BMW", setOf("640i"), 2012..2012),
+            CarMatch("BMW", setOf("X3"), 2010..2011, liters = 3.0),
+            CarMatch("BMW", setOf("X5"), 2010..2012, liters = 3.0, fuel = Fuel.Gasoline),
+            CarMatch("BMW", setOf("X6"), 2011..2012, liters = 3.0),
+            CarMatch("BMW", setOf("Z4"), 2010..2011, liters = 3.0),
         ),
         codes("P0011", "P0012", "P0014", "P0015", "P0016", "P0017", "P0340", "P0341"),
-        "On some BMW sixes built from September 2009 to August 2011, to October 2011 for the X3, to April 2012 for the 3 " +
-            "Series, and from October 2009 to March 2010 for the X5, BMW found the bolts on the VANOS gears, the cam timing " +
-            "adjusters, can loosen or break. Signs are a rattle, lost power, and the check engine light; a BMW scanner shows " +
-            "cam timing faults such as 2D5A, 2D5B, 2D60, 2D61, 2D9F, or 2DA1. BMW replaces the damaged VANOS gear, fits new " +
-            "bolts to the other one, and removes any broken bolt pieces, which can mean taking the oil pan off. Ask a BMW " +
-            "dealer to check for an open campaign first. With a rattle and these codes, don't drive it hard, and get it seen soon.",
+        "BMW recalled some sixes built from September 2009 to July 2012 because the bolts on the VANOS gears, the cam timing " +
+            "adjusters, can loosen or break, so the engine can lose power, stall, or fail to restart. A dealer fits new bolts " +
+            "free under NHTSA recall 14V-176 or 23V-707. Have the user check their VIN at nhtsa.gov/recalls or with a BMW dealer " +
+            "before paying for anything. Signs are a rattle, lost power, and the check engine light; a BMW scanner shows cam " +
+            "timing faults such as 2D5A, 2D5B, 2D60, 2D61, 2D9F, or 2DA1. If a bolt is already loose or broken, BMW replaces " +
+            "that VANOS gear and removes any broken pieces, which can mean taking the oil pan off. With a rattle and these " +
+            "codes, don't drive it hard, and get it seen soon.",
         BmwBulletin.VanosGearBolts.source,
     ),
 )

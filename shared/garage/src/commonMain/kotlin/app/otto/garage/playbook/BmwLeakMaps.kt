@@ -44,7 +44,7 @@ internal val BMW_LEAK_MAPS = listOf(
             LeakSpot(
                 "Crankcase vent (PCV) diaphragm, built into a plastic valve cover",
                 LeakZone.CrankcaseVent,
-                "At idle, ease the oil cap off. Light suction is normal. Suction that holds the cap down, or an idle that nearly stalls, points here. So does a whistle near the valve cover. An early car with a metal cover has a separate valve.",
+                "At idle, ease the oil cap off. Light suction is normal. A cap that is hard to pull off points here. So does a whistle near the valve cover. An early car with a metal cover has a separate valve.",
             ),
             LeakSpot("Intake boots", LeakZone.AirIntakeBoot, "Squeeze the boots and look for cracks."),
             LeakSpot(
@@ -58,7 +58,7 @@ internal val BMW_LEAK_MAPS = listOf(
         source = OwnerReports(
             listOf(
                 "https://bmwinsights.com/bmw-n52-rough-idle-causes/",
-                "https://bmwinsights.com/bmw-n52-pcv-failure-symptoms/",
+                "https://www.motor.com/magazinepdfs/102010_02.pdf",
             ),
         ),
     ),

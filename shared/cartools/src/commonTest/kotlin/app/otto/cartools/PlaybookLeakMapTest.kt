@@ -32,7 +32,7 @@ class PlaybookLeakMapTest {
         val leaks = checkNotNull(leaksFor("P0171", n52))
         assertEquals(Triple("BMW N52", EngineLayout.Inline6, false), Triple(leaks.engine, leaks.layout, leaks.turbo))
         assertEquals("Crankcase vent (PCV) diaphragm, built into a plastic valve cover", leaks.spots.first().name)
-        assertEquals(listOf("bmwinsights.com"), leaks.sites)
+        assertEquals(listOf("bmwinsights.com", "motor.com"), leaks.sites)
     }
 
     @Test
