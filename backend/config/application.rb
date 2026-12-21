@@ -1,6 +1,7 @@
 require_relative "boot"
 require_relative "../lib/app_versions"
 require_relative "../lib/daily_talk_minutes"
+require_relative "../lib/fcm_account"
 require_relative "../lib/feedback_issues_target"
 require_relative "../lib/feedback_read_key"
 require_relative "../lib/monthly_spend_cap"
@@ -49,5 +50,6 @@ module Backend
     config.x.monthly_spend_cap_cents = MonthlySpendCap.parse(ENV.fetch("MONTHLY_SPEND_CAP_CENTS", MonthlySpendCap::DEFAULT))
     config.x.sign_in_providers = SignInProvider.table(ENV)
     config.x.app_versions = AppVersions.table(ENV)
+    config.x.fcm_account = FcmAccount.parse(ENV["FCM_SERVICE_ACCOUNT_JSON"])
   end
 end
