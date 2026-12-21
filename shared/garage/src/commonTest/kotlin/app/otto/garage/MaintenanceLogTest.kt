@@ -99,11 +99,25 @@ class MaintenanceLogTest {
     }
 
     @Test
-    fun anEditOfAnEntryThatMovedChangesNothing() {
-        val logged = garage.logService(civic, oilInMarch).logService(civic, belt)
-        val moved = logged.deleteService(civic, 0, oilInMarch)
-        assertEquals(moved, moved.editService(civic, 0, oilInMarch, oilInMarch.copy(mileage = Miles(1))))
-        assertEquals(moved, moved.editService(civic, 1, belt, belt.copy(mileage = Miles(1))))
+    fun anEditOrADeleteFindsAnEntryThatMoved() {
+        val fixed = belt.copy(mileage = Miles(59_100))
+        val moved = garage.logService(civic, oilInMarch).logService(civic, belt).logService(civic, tiresAboutTwoMonthsAgo).deleteService(civic, 0, oilInMarch)
+        assertEquals(listOf(fixed, tiresAboutTwoMonthsAgo), moved.editService(civic, 1, belt, fixed).log(civic).entries)
+        assertEquals(listOf(fixed, tiresAboutTwoMonthsAgo), moved.editService(civic, 7, belt, fixed).log(civic).entries)
+        assertEquals(listOf(tiresAboutTwoMonthsAgo), moved.deleteService(civic, 1, belt).log(civic).entries)
+    }
+
+    @Test
+    fun anEditOfOneOfTwoEqualEntriesChangesTheOneThatWasOpen() {
+        val fixed = belt.copy(mileage = Miles(59_100))
+        val twice = garage.logService(civic, belt).logService(civic, oilInMarch).logService(civic, belt)
+        assertEquals(listOf(belt, oilInMarch, fixed), twice.editService(civic, 2, belt, fixed).log(civic).entries)
+    }
+
+    @Test
+    fun anEditOfAnEntryThatIsGoneChangesNothing() {
+        val gone = garage.logService(civic, oilInMarch).logService(civic, belt).deleteService(civic, 0, oilInMarch)
+        assertEquals(gone, gone.editService(civic, 0, oilInMarch, oilInMarch.copy(mileage = Miles(1))))
     }
 
     @Test

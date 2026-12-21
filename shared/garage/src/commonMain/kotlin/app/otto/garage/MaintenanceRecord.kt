@@ -103,6 +103,8 @@ internal data class ServiceEntryRecord(
     }
 }
 
+internal fun ServiceEntry.savesAs(other: ServiceEntry): Boolean = ServiceEntryRecord.of(this) == ServiceEntryRecord.of(other)
+
 private fun dayOf(doneOn: JsonPrimitive): LocalDate? =
     if (doneOn.isString) writtenDay(doneOn.content) else doneOn.longOrNull?.let(::dayFromMidnightUtcMillis)
 

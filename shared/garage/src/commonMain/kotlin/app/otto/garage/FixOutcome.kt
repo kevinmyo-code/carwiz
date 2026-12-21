@@ -32,7 +32,7 @@ private fun Diagnosis.judged(scan: Scan, car: SavedCar): Diagnosis {
 
 private fun Diagnosis.entryMoved(was: ServiceEntry, now: ServiceEntry?): Diagnosis {
     val linked = state as? DiagnosisState.Linked ?: return this
-    if (linked.fix.entry != was || now == was) return this
+    if (!linked.fix.entry.savesAs(was) || now == was) return this
     val fix = now?.let { linked.fix.copy(entry = it) } ?: return copy(state = DiagnosisState.Open)
     return copy(
         state = when (linked) {
