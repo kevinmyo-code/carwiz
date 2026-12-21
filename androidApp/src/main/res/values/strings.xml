@@ -541,6 +541,27 @@
     <string name="settings_calls">Calls</string>
     <string name="help_improve">Help improve Otto</string>
     <string name="help_improve_about">Your call transcripts, with your car and what Otto read from it, whether the fixes you log worked, and Otto\'s adapter and connection logs help test and improve Otto. Otto keeps no audio.</string>
+    <string name="account">Account</string>
+    <string name="account_about">Sign in so Otto knows you on your next phone. Your cars and calls stay on this phone for now.</string>
+    <string name="account_google">Continue with Google</string>
+    <string name="account_signing_in">Signing in</string>
+    <string name="account_signed_in">Signed in</string>
+    <string name="account_with_google">With Google</string>
+    <string name="account_with_apple">With Apple</string>
+    <string name="sign_out">Sign out</string>
+    <string name="signed_out">Signed out</string>
+    <string name="sign_out_failed">Otto couldn\'t sign you out. Try again.</string>
+    <string name="sign_in_not_set_up">Google sign-in isn\'t set up yet.</string>
+    <string name="sign_in_too_many">Too many sign-in tries. Try again later.</string>
+    <string name="sign_in_unreachable">Otto couldn\'t reach its server. Try again.</string>
+    <string name="sign_in_failed">Otto couldn\'t sign you in. Try again.</string>
+    <string name="delete_account">Delete my account</string>
+    <string name="delete_account_about">Deletes your account and your name from Otto\'s server, and signs out every phone that uses it. What this phone keeps stays.</string>
+    <string name="delete_account_title">Delete your account?</string>
+    <string name="delete_account_body">Otto deletes your account, your name, and what its server keeps about every phone signed in to it, including uploaded call transcripts. Cars, calls, and notes on this phone stay.</string>
+    <string name="account_deleting">Deleting</string>
+    <string name="account_deleted">Your account is deleted</string>
+    <string name="account_not_deleted">Nothing was deleted. Otto couldn\'t reach its server.</string>
     <string name="settings_data">Your data</string>
     <string name="remember_calls">Remember between calls</string>
     <string name="remember_calls_about">Otto keeps short notes from your calls on this phone and uses them in your next calls.</string>
@@ -723,4 +744,5 @@
         <item quantity="one">%1$d drive could not be read.</item>
         <item quantity="other">%1$d drives could not be read.</item>
     </plurals>
+    <string name="sign_in_apple_not_set_up">Apple sign-in isn\'t set up yet.</string>
 </resources>

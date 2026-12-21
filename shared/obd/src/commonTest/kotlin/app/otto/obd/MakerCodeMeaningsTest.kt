@@ -2,6 +2,7 @@ package app.otto.obd
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 class MakerCodeMeaningsTest {
     private fun meaningOf(code: String, make: String?) = CodeMeanings.of(DtcCode.parse(code)!!, make)
@@ -71,5 +72,27 @@ class MakerCodeMeaningsTest {
         val catalyst = CodeMeaning.Known("Catalyst System Efficiency Below Threshold Bank 1")
         assertEquals(catalyst, meaningOf("P0420", "FORD"))
         assertEquals(catalyst, meaningOf("P0420", null))
+    }
+
+    @Test
+    fun aCheckedTitleReplacesThePublicListsTitleAndAddsCodesTheListMisses() {
+        assertEquals(CodeMeaning.MakerKnown("Air/Fuel Ratio (A/F) Sensor (Sensor 1) Slow Response", MakerFamily.Honda), meaningOf("P1162", "HONDA"))
+        assertEquals(CodeMeaning.MakerKnown("Intake Manifold Runner Control (IMRC) System Malfunction (Low rpm)", MakerFamily.Honda), meaningOf("P1077", "ACURA"))
+    }
+
+    @Test
+    fun aCodeWithNoCheckedTitleKeepsThePublicListsTitle() {
+        assertEquals(CodeMeaning.MakerKnown("Traction Control System STB Line Failure", MakerFamily.Honda), meaningOf("P1690", "HONDA"))
+    }
+
+    @Test
+    fun everyCheckedCodeIsAMakerCodeListedOnceWithItsSource() {
+        val rows = checkedMakerCodesCsv.lineSequence().filter(String::isNotEmpty).map { it.split(',', limit = 4) }.toList()
+        assertEquals(emptyList(), rows.groupBy { it.take(2) }.filterValues { it.size > 1 }.keys.toList())
+        rows.forEach { (family, code, source, title) ->
+            assertTrue(source.startsWith("https://"), "$family $code links $source")
+            assertTrue(title.isNotBlank(), "$family $code has no title")
+            assertEquals(MakerFamily.valueOf(family), (meaningOf(code, family) as? CodeMeaning.MakerKnown)?.family, "$family $code is generic, so its row is never read")
+        }
     }
 }

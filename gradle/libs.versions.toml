@@ -12,6 +12,8 @@ robolectric = "4.18.1"
 okhttp = "4.12.0"
 exifinterface = "1.4.2"
 onnxruntime = "1.31.0"
+credentials = "1.6.0"
+googleid = "1.2.1"
 playIntegrity = "1.7.0"
 
 [libraries]
@@ -40,6 +42,9 @@ onnxruntime-android = { module = "com.microsoft.onnxruntime:onnxruntime-android"
 onnxruntime-jvm = { module = "com.microsoft.onnxruntime:onnxruntime", version.ref = "onnxruntime" }
 play-integrity = { module = "com.google.android.play:integrity", version.ref = "playIntegrity" }
 androidx-activity-compose = { module = "androidx.activity:activity-compose", version.ref = "activityCompose" }
+androidx-credentials = { module = "androidx.credentials:credentials", version.ref = "credentials" }
+androidx-credentials-play-services = { module = "androidx.credentials:credentials-play-services-auth", version.ref = "credentials" }
+googleid = { module = "com.google.android.libraries.identity.googleid:googleid", version.ref = "googleid" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }

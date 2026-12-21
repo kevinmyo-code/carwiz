@@ -17,6 +17,8 @@ val bedrockRegion: String = setting("BEDROCK_REGION").ifEmpty { "us-east-2" }
 check(bedrockRegion.matches(Regex("[a-z]{2}(-[a-z]+)+-[0-9]+"))) { "BEDROCK_REGION must be an AWS region such as us-east-2, got $bedrockRegion" }
 val backendUrl: String = setting("OTTO_BACKEND_URL")
 check(backendUrl.isEmpty() || backendUrl.matches(Regex("https://[A-Za-z0-9.-]+(:[0-9]+)?/?"))) { "OTTO_BACKEND_URL must be an https:// origin, got $backendUrl" }
+val googleWebClientId: String = setting("OTTO_GOOGLE_WEB_CLIENT_ID")
+check(googleWebClientId.isEmpty() || googleWebClientId.matches(Regex("[0-9]+-[a-z0-9]+\\.apps\\.googleusercontent\\.com"))) { "OTTO_GOOGLE_WEB_CLIENT_ID must be a Google Web client id such as 123-abc.apps.googleusercontent.com, got $googleWebClientId" }
 
 val playVersionCode: Int = providers.gradleProperty("otto.versionCode").get().let { raw ->
     checkNotNull(raw.toIntOrNull()?.takeIf { it in 1..2_100_000_000 }) { "otto.versionCode must be a whole number from 1 to 2100000000, got $raw" }
@@ -50,6 +52,7 @@ android {
         versionCode = playVersionCode
         versionName = providers.gradleProperty("otto.versionName").get()
         buildConfigField("String", "OTTO_BACKEND_URL", "\"$backendUrl\"")
+        buildConfigField("String", "OTTO_GOOGLE_WEB_CLIENT_ID", "\"$googleWebClientId\"")
     }
 
     signingConfigs {
@@ -104,6 +107,9 @@ dependencies {
     implementation(libs.compose.material3)
     implementation(libs.compose.ui.tooling.preview)
     implementation(libs.androidx.activity.compose)
+    implementation(libs.androidx.credentials)
+    implementation(libs.androidx.credentials.play.services)
+    implementation(libs.googleid)
     implementation(libs.androidx.exifinterface)
     implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.androidx.lifecycle.viewmodel)
