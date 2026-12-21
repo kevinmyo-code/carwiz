@@ -93,13 +93,13 @@ struct GarageShown {
     let lamp: Lamp
     let heldKey: String?
     let scan: Scan
-    let found: Bool
+    let foundCar: String?
     let newCar: NewCar?
     let problems: [Problem]
     let notesNotCleared: Int64?
     var notSaved: Int64? = nil
 
-    static let loading = GarageShown(loaded: false, cars: [], home: .none, callLive: false, link: nil, lamp: .noAdapter, heldKey: nil, scan: .idle, found: false, newCar: nil, problems: [], notesNotCleared: nil)
+    static let loading = GarageShown(loaded: false, cars: [], home: .none, callLive: false, link: nil, lamp: .noAdapter, heldKey: nil, scan: .idle, foundCar: nil, newCar: nil, problems: [], notesNotCleared: nil)
 
     var held: Bool {
         heldKey != nil
@@ -116,7 +116,7 @@ extension GarageShown {
         lamp = GarageShown.lamp(page.lamp)
         heldKey = page.heldKey
         scan = GarageShown.scan(page.scan)
-        found = page.found
+        foundCar = page.foundCar
         newCar = page.newCar.map { offer in
             NewCar(vin: offer.vin, couldBe: offer.couldBe.map { CouldBe(id: $0.key, name: $0.name, source: $0) })
         }

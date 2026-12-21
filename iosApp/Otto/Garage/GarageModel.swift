@@ -211,8 +211,8 @@ final class GarageModel: ObservableObject {
         garage.dismissProblems()
     }
 
-    func scan() {
-        garage.scan()
+    func scan(for car: GarageShown.Car?) {
+        garage.scan(target: car?.source)
     }
 
     func pick(_ adapter: GarageShown.Adapter) {

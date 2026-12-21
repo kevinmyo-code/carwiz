@@ -25,6 +25,11 @@ struct RootView: View {
                 Toast(text: toast.text, key: toast.id, shownFor: toast.shownFor, onGone: { pastCalls.toastGone(toast) })
             }
         }
+        .onChange(of: garage.shown.foundCar, initial: true) { _, found in
+            guard let found else { return }
+            screen = .car(found)
+            garage.dismissScan()
+        }
         .preferredColorScheme(screenshot == nil ? appearance.scheme : nil)
     }
 
@@ -49,13 +54,6 @@ struct RootView: View {
                 if call.heldStart != nil {
                     AiConsentSheet(onAgree: call.agreeToAi, onNotNow: call.notNow)
                 }
-            }
-            .onChange(of: garage.shown.found) { _, found in
-                guard found else { return }
-                if case .car = screen {} else {
-                    screen = .home
-                }
-                garage.dismissScan()
             }
         }
     }
@@ -210,7 +208,7 @@ struct RootView: View {
         case .adapter:
             AdapterScreen(
                 shown: garage.shown,
-                actions: ScanActions(onStart: garage.scan, onPick: garage.use, onOpenAppSettings: garage.openAppSettings, onDismiss: garage.dismissScan),
+                actions: ScanActions(onStart: { garage.scan(for: nil) }, onPick: garage.use, onOpenAppSettings: garage.openAppSettings, onDismiss: garage.dismissScan),
                 onForget: garage.disconnect,
                 onBack: { screen = .home }
             )
@@ -305,7 +303,16 @@ struct RootView: View {
     }
 
     private var scanActions: ScanActions {
-        ScanActions(onStart: garage.scan, onPick: garage.pick, onOpenAppSettings: garage.openAppSettings, onDismiss: garage.dismissScan)
+        ScanActions(onStart: { garage.scan(for: openCar) }, onPick: garage.pick, onOpenAppSettings: garage.openAppSettings, onDismiss: garage.dismissScan)
+    }
+
+    private var openCar: GarageShown.Car? {
+        switch screen {
+        case let .car(id), let .driveHistory(id, _):
+            return garage.shown.cars.first { $0.id == id }
+        default:
+            return nil
+        }
     }
 
     private var pastCallsScreen: some View {
