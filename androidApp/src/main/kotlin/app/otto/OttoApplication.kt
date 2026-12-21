@@ -10,8 +10,13 @@ import app.otto.background.createDriveAlertChannel
 import app.otto.background.keepServiceStarted
 import app.otto.background.postDriveAlert
 import app.otto.background.startOttoService
+import app.otto.backend.AccountSession
+import app.otto.backend.GoogleIdentityTokens
+import app.otto.backend.PrefsAccountStore
+import app.otto.backend.ShownActivity
 import app.otto.ble.BleRadio
 import app.otto.car.VpicVinDecoder
+import app.otto.cartools.GarageNameBook
 import app.otto.cartools.toCarAlert
 import app.otto.garage.DriveAlert
 import app.otto.graph.BackendPorts
@@ -141,11 +146,25 @@ open class OttoApplication : Application(), BackgroundHost {
         HomeWarmUp(vendorWiring.speechPreconnect(this, log), CoroutineScope(scope.coroutineContext + Dispatchers.IO), TimeSource.Monotonic, log)
     }
 
+    val shownActivity = ShownActivity()
+
+    val account: AccountSession by lazy {
+        val log = voiceLog(debugLog)
+        AccountSession(
+            vendorWiring.accountServer(this),
+            GoogleIdentityTokens(BuildConfig.OTTO_GOOGLE_WEB_CLIENT_ID, shownActivity::current, log),
+            PrefsAccountStore(getSharedPreferences(PrefsAccountStore.PREFS, MODE_PRIVATE)),
+            GarageNameBook(graph.garage),
+            vendorWiring.installToken(this),
+            log,
+        )
+    }
+
     val dataDeletion: DataDeletion by lazy {
         DataDeletion(
             vendorWiring.installToken(this),
             vendorWiring.installRemoval(),
-            SavedPhoneData(graph.carWatch::letGo, graph.garage, graph.heldAdapter, garageCopies, graph.callHistory, graph.callMemory, debugLog, sharedDebugLog(this), sharedLogbooks(this), cameraShot(this).file, carPhotos, graph.drives),
+            SavedPhoneData(graph.carWatch::letGo, graph.garage, graph.heldAdapter, garageCopies, graph.callHistory, graph.callMemory, debugLog, sharedDebugLog(this), sharedLogbooks(this), cameraShot(this).file, carPhotos, graph.drives, account::forgetOnPhone),
             callRunning = { graph.currentCall.onACall },
             log = debugLog,
             uploadsHeld = { work -> graph.transcriptUploader.held { graph.outcomeUploader.held(work) } },

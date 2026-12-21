@@ -2,12 +2,16 @@ package app.otto.voice
 
 import android.content.Context
 import app.otto.BuildConfig
+import app.otto.backend.AccountServer
+import app.otto.backend.BackendAccountServer
 import app.otto.backend.BackendInstallRemoval
 import app.otto.backend.BackendOutcomeUploads
 import app.otto.backend.BackendRefused
 import app.otto.backend.BackendRegistration
 import app.otto.backend.BackendTranscriptUploads
 import app.otto.backend.BackendVehicleKnowledge
+import app.otto.backend.BearerCalls
+import app.otto.backend.Http
 import app.otto.backend.InstallBearer
 import app.otto.backend.InstallRemoval
 import app.otto.backend.InstallToken
@@ -79,6 +83,9 @@ class VendorWiring(private val backend: String?) {
 
     fun installRemoval(): InstallRemoval =
         if (backend != null) BackendInstallRemoval(OkHttpCalls(http), backend) else InstallRemoval { throw noBackend() }
+
+    fun accountServer(context: Context): AccountServer =
+        BackendAccountServer(if (backend != null) BearerCalls(OkHttpCalls(http), installToken(context)) else Http { throw noBackend() }, backend.orEmpty())
 
     fun transcriptUploads(context: Context): TranscriptUploads =
         if (backend != null) {
