@@ -91,7 +91,7 @@ extension ShownSketch {
         case SketchTone.sunk: .sunk
         case SketchTone.card: .card
         case SketchTone.fault: .fault
-        case SketchTone.onFault: .onFault
+        case SketchTone.onfault: .onFault
         default: .off
         }
     }
