@@ -73,6 +73,7 @@ import app.otto.voice.onnx.OrtTurnModels
 import app.otto.voice.phoneCall
 import app.otto.voice.turn.TurnModels
 import app.otto.voice.voiceLog
+import app.otto.push.fetchPushToken
 import com.google.android.play.core.appupdate.AppUpdateManager
 import com.google.android.play.core.appupdate.AppUpdateManagerFactory
 import com.google.firebase.FirebaseApp
@@ -244,6 +245,7 @@ open class OttoApplication : Application(), BackgroundHost {
         graph.start()
         createDriveAlertChannel()
         createRecallChannel()
+        fetchPushToken(graph.pushToken)
         scope.launch { graph.carWatch.alerts.collect(::routeDriveAlert) }
         clips.decodeAhead()
         scope.launch { appUpdates.run() }

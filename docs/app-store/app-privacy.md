@@ -38,7 +38,7 @@ Otto collects no location, contacts, health, financial, browsing, search, purcha
 
 ## The privacy manifest
 
-`iosApp/Otto/PrivacyInfo.xcprivacy` is the app's privacy manifest. It says that Otto does not track, and it gives Apple's reason for each API that needs one: UserDefaults (CA92.1), file timestamps (C617.1), and system boot time (35F9.1). It also declares Crash Data, not linked and not tracking, for Firebase Crashlytics. Firebase ships its own privacy manifests for its SDKs. After the first upload, App Store Connect emails Kevin if any linked code, such as ONNX Runtime, calls an API that the manifest does not list. Add that API and its reason, then upload again.
+`iosApp/Otto/PrivacyInfo.xcprivacy` is the app's privacy manifest. It says that Otto does not track, and it gives Apple's reason for each API that needs one: UserDefaults (CA92.1), file timestamps (C617.1), and system boot time (35F9.1). It also declares Crash Data, not linked and not tracking, for Firebase Crashlytics, and Device ID, linked and not tracking, for the recall alerts push token. Firebase ships its own privacy manifests for its SDKs. After the first upload, App Store Connect emails Kevin if any linked code, such as ONNX Runtime, calls an API that the manifest does not list. Add that API and its reason, then upload again.
 
 ## Open questions for Kevin
 
