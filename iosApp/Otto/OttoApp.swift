@@ -23,6 +23,7 @@ struct OttoApp: App {
     init() {
         let phone = OttoPhone(backendUrl: OttoApp.backendUrl, tokens: KeychainTokenStore(), onnx: OrtModels(), signIn: PhoneSignIn())
         self.phone = phone
+        CrashReports.start(collecting: phone.helpsImprove)
         _call = StateObject(wrappedValue: CallModel(phone: phone))
         _memory = StateObject(wrappedValue: MemoryModel(phone: phone))
         _garage = StateObject(wrappedValue: GarageModel(phone: phone))

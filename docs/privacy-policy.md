@@ -2,7 +2,7 @@
 
 # Otto privacy policy
 
-Effective date: December 20, 2026
+Effective date: December 21, 2026
 
 Otto is an app that turns your phone and an OBD2 adapter into a mechanic that you can talk to. This policy says what Otto collects, where it goes, how long it is kept, and what you can do about it.
 
@@ -22,7 +22,7 @@ Otto runs on Android phones and on iPhones. The iPhone app does less today: it c
 - To check recalls and owner complaints, Otto sends your car's make, model, and year through our server to the US government's NHTSA. It never sends the VIN for this.
 - Otto keeps the text of each call on your phone for 1 year, and you can delete any call sooner.
 - When **Remember between calls** is on, Otto keeps short notes from your calls on your phone, so that later calls can use them. After each call, the call's text goes from your phone to Amazon Bedrock once more to pick those notes. You see and delete every note in **What Otto remembers**, and you can turn the switch off.
-- Otto reads no location, shows no ads, and contains no analytics or advertising code.
+- Otto reads no location, shows no ads, and contains no analytics or advertising code. When **Help improve Otto** is on, Otto sends a report to Google's Firebase Crashlytics when it crashes. See [crash reports](#crash-reports).
 - **Delete my data** in Settings deletes what our server keeps about your phone, then what Otto keeps on your phone. The iPhone app does not have it yet.
 
 ## What Otto keeps on your phone
@@ -245,6 +245,16 @@ While the switch is on, Otto also sends its diagnostic log to our server, so our
 - **Delete my uploaded transcripts** deletes them, and so does **Delete my data**.
 - The iPhone app has the same switch and sends the same kind of log.
 
+### Crash reports
+
+While the switch is on, Otto also sends a report to Firebase Crashlytics, Google's crash reporting service, when the app crashes, so our team can find and fix the crash. Google processes the reports for us and does not use them for ads.
+
+- A report holds the stack trace, which names the code that failed, the app's version, the phone's model, its Android or iOS version, free memory and storage, whether the app was in front, and two random ids that Firebase makes for this install: a Crashlytics installation id and a Firebase installation id. Our team uses them to count how many installs a crash hits.
+- A report holds no words of your calls, no VIN, no names you gave your cars, no location, no photos, and no audio. Otto adds nothing of its own to a report, and it is not linked to your install id on our server.
+- Otto sends a crash report the next time it opens after the crash. While the switch is off, Otto sends no crash reports and deletes any report it kept on the phone.
+- Crashlytics keeps crash reports and their ids for 90 days, then Google starts deleting them. **Delete my data** and **Delete my uploaded transcripts** do not reach them, because the reports are not linked to your install id.
+- The iPhone app has the same switch and sends the same kind of report.
+
 Issue reports are separate from this switch. See [issue reports](#issue-reports-you-send-to-our-server-and-github).
 
 
@@ -264,6 +274,7 @@ Otto's memory is on your phone only. On Android it is not backed up and does not
 - **Uploaded call transcripts.** Our server deletes each one after 1 year. In **Settings**, tap **Delete my uploaded transcripts** to delete them sooner.
 - **Fix results.** Our server deletes each one after 1 year. **Delete my data** deletes them sooner.
 - **Uploaded diagnostic logs.** Our server deletes each batch after 90 days. **Delete my uploaded transcripts** and **Delete my data** delete them sooner.
+- **Crash reports.** Firebase Crashlytics keeps each one for 90 days. See [crash reports](#crash-reports).
 - **One call.** Open the call and tap **Delete this call**. This also deletes the copy on our server, the call's note, and each fact or issue that Otto learned only from that call. Deleting a call also undoes what it changed, when another call still on your phone gave the fact or issue its earlier form: a fact or issue that the call reworded goes back to its earlier words, and an issue that the call closed opens again. A fact or issue that another call also learned, changed, or mentioned stays until every call it came from is deleted.
 - **All calls.** In **Past calls**, tap **Delete all calls**. This also deletes the damaged-history copy, if there is one, the copies on our server, and all of Otto's notes with their damaged copy.
 - **A car.** Deleting a car deletes its scans, code history, maintenance log, and diagnoses too, and what Otto remembers about that car.
@@ -330,7 +341,7 @@ The iPhone app keeps no debug log file. While **Help improve Otto** is on, it ho
 - Before the first call, the app asks your permission, as in [during a call](#during-a-call-from-your-phone-to-cartesia-and-amazon-bedrock). Until you agree, it sends nothing to Cartesia or Amazon Bedrock.
 - During a call, the sound from your microphone goes to Cartesia, and your words and Otto's earlier replies go to Amazon Bedrock, straight from your phone, as in [during a call](#during-a-call-from-your-phone-to-cartesia-and-amazon-bedrock). Otto's replies go to Cartesia to be spoken. The iPhone app sends your selected car's facts, scans, maintenance log, and live readings, as the Android app does. Photos that you send in a call, from the camera or from your library, go to Amazon Bedrock, as on Android.
 - When **Remember between calls** is on, a call also sends some of Otto's notes from earlier calls, and after the call its text goes to Amazon Bedrock once more to pick notes, as in [after a call](#after-a-call-to-remember-it-from-your-phone-to-amazon-bedrock). Those notes can name the car the call was about.
-- When **Help improve Otto** is on, the app sends the text of each call to our server after it ends, as in [call transcripts](#call-transcripts-and-help-improve-otto), each fix result, as in [fix results](#fix-results), and its diagnostic log, as in [diagnostic logs](#diagnostic-logs). It is on by default, and the switch is in **Settings**.
+- When **Help improve Otto** is on, the app sends the text of each call to our server after it ends, as in [call transcripts](#call-transcripts-and-help-improve-otto), each fix result, as in [fix results](#fix-results), its diagnostic log, as in [diagnostic logs](#diagnostic-logs), and a report to Firebase Crashlytics when it crashes, as in [crash reports](#crash-reports). It is on by default, and the switch is in **Settings**.
 - During a call, Otto looks up recalls and owner complaint counts for your car through our server, with only its make, model, and year, as in [recall lookups](#recall-lookups-through-our-server-to-the-us-government).
 - When **Recall alerts** is on, the app sends our server a push token, your time zone, and each garage car's year, make, and model, and Apple's push service delivers recall notifications through Firebase, as in [recall alerts](#recall-alerts-from-your-phone-to-our-server-and-firebase).
 - When the home screen opens, the app sends our server one small request so that your next call connects faster, as in [when you open the home screen](#when-you-open-the-home-screen-to-our-server).
@@ -372,7 +383,7 @@ These are the Android app's permissions. For the iPhone, see [the iPhone app](#t
 - It does not record or keep audio.
 - It does not read your location.
 - It does not sell your data or show ads.
-- It contains no analytics, crash reporting, or advertising code.
+- It contains no analytics or advertising code. Its only third-party reporting code is Firebase Crashlytics, which sends crash reports only while **Help improve Otto** is on.
 
 ## Children
 
