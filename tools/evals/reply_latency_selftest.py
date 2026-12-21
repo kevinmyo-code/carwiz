@@ -1,0 +1,106 @@
+"""Self-test for reply_latency.py: invented voice logs in a temporary folder, no network.
+
+    python tools/evals/reply_latency_selftest.py
+
+Every line below is invented. Never paste a line of a real upload into this file, because the repository is public.
+"""
+
+from __future__ import annotations
+
+import contextlib
+import io
+import json
+import sys
+import tempfile
+from pathlib import Path
+
+import reply_latency
+
+SECRET = "invented-words-that-must-never-print"
+
+GUESS_KEPT = """
+1000 turn_start state=listening via=vad quiet_ms=640
+5000 speculation start on_pause after_last_word_ms=200 chars=12
+5150 speculation discarded reason=changed
+5150 speculation start on_pause after_last_word_ms=350 chars=20
+5200 end_of_turn reason=early after_last_word_ms=400
+5300 stt_final ms=100 chars=22
+5310 speculation kept saved_ms=0
+5660 model_first_token round=1 ms=350
+5800 tts_first_text after_last_word_ms=1000
+5950 first_audio after_last_word_ms=1150
+6160 bedrock_call model=some.model-1 status=ok first_chunk_ms=500 total_ms=1000 prompt_tokens=7000 cached_tokens=6500 output_tokens=30
+"""
+
+HELD_BY_THE_TURN_END = """
+11000 turn_start state=listening via=vad quiet_ms=640
+12200 speculation start on_pause after_last_word_ms=200 chars=9
+13200 end_of_turn reason=cap after_last_word_ms=1200
+13210 bedrock_call model=some.model-1 status=ok first_chunk_ms=600 total_ms=1000 prompt_tokens=7100 cached_tokens=7000 output_tokens=20
+13300 stt_final ms=100 chars=9
+13310 speculation kept saved_ms=500
+13340 tts_first_text after_last_word_ms=1340
+13500 first_audio after_last_word_ms=1500
+"""
+
+TOOL_FIRST = f"""
+20000 turn_start state=listening via=vad quiet_ms=640
+22000 end_of_turn reason=finished after_last_word_ms=400
+22100 stt_final ms=100 chars=15
+22100 model_request start ms=100
+22900 bedrock_call model=some.model-1 status=ok first_chunk_ms=600 total_ms=800 prompt_tokens=7200 cached_tokens=7100 output_tokens=40
+22900 tool_args name=log_service args={{"item":"{SECRET}"}}
+22950 tool name=log_service ms=50
+24000 tts_first_text after_last_word_ms=2400
+24150 first_audio after_last_word_ms=2550
+24400 bedrock_call model=some.model-1 status=ok first_chunk_ms=700 total_ms=1400 prompt_tokens=7300 cached_tokens=7200 output_tokens=50
+24500 call dropped: {SECRET}
+"""
+
+EXPECTED = [
+    "7 turn=1 audio=1150 ask=360 model=500 held=0 words=140 voice=150 end=400/early last_words=500 guesses=2 saved=0 cached=6500/7000",
+    "7 turn=2 audio=1500 ask=210 model=600 held=490 words=40 voice=160 end=1200/cap last_words=1300 guesses=1 saved=500 cached=7000/7100",
+    "7 turn=3 audio=2550 ask=500 model=600 held=0 words=1300 voice=150 end=400/finished last_words=500 guesses=0 saved=- cached=7100/7200 tools=log_service",
+    "no tool first: 2 turns, audio median=1325 best=1150 worst=1500, 0 under 800 ms, medians ask=285 model=550 held=245 words=90 voice=155",
+    "tool first: 1 turns, audio median=2550 best=2550 worst=2550, 0 under 800 ms, medians ask=500 model=600 held=0 words=1300 voice=150",
+]
+
+
+def upload(log: str, at: str) -> str:
+    entries = [line.partition(" ") for line in log.strip().splitlines() if line]
+    return json.dumps({"uploaded_at": at, "turns": [{"text": SECRET}], "log": [{"at_ms": int(ms), "line": line} for ms, _, line in entries]})
+
+
+def run(*argv: str) -> str:
+    out = io.StringIO()
+    with contextlib.redirect_stdout(out):
+        reply_latency.main(list(argv))
+    return out.getvalue()
+
+
+def main() -> int:
+    failures = []
+
+    def check(name, ok):
+        if not ok:
+            failures.append(name)
+
+    with tempfile.TemporaryDirectory() as folder:
+        Path(folder, "7.json").write_text(upload(GUESS_KEPT + HELD_BY_THE_TURN_END + TOOL_FIRST, "2026-12-03T09:00:00.000000Z"))
+        Path(folder, "3.json").write_text(upload(GUESS_KEPT, "2026-12-01T09:00:00.000000Z"))
+
+        printed = run(folder, "--since", "2026-12-02T00:00:00Z")
+        check("splits each turn into stages that add up to its first audio", printed.splitlines() == EXPECTED)
+        check("reads every upload in number order without --since", [line.split()[0] for line in run(folder).splitlines()[:4]] == ["3", "7", "7", "7"])
+        timeline = run(str(Path(folder, "7.json")), "--timeline")
+        check("the timeline keeps the timing lines", "5310 speculation kept saved_ms=0" in timeline and "22950 tool name=log_service ms=50" in timeline)
+        check("nothing prints a turn, a tool argument, or another log line", SECRET not in printed + timeline and "tool_args" not in timeline)
+
+    for name in failures:
+        print(f"FAIL: {name}")
+    print("reply_latency selftest: " + ("ok" if not failures else f"{len(failures)} failed"))
+    return 1 if failures else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
