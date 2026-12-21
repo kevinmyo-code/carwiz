@@ -126,7 +126,7 @@
     "tech": "Kotlin, Jetpack Compose",
     "link": "androidApp",
     "what": "The screens, Bluetooth, the mic and speaker, ONNX Runtime for the two turn models, and the HTTP and socket clients.",
-    "why": "It is the first platform. It wires the ports to their adapters in `OttoApplication`, `VendorWiring` and `DirectVoice`.",
+    "why": "It is the first platform. It wires the ports to their adapters in `OttoApplication` and `VendorWiring`.",
     "talks": "Every shared module except `shared/ios`, the dongle, the backend, Cartesia and Bedrock.",
     "short": "Kotlin, Compose"
    },
@@ -137,7 +137,7 @@
     "link": "iosApp",
     "what": "The screens in Swift: Home, the garage, a car, the call, past calls, memory and settings. `OttoPhone` in `shared/ios` builds the garage and the call.",
     "why": "Second platform. It reuses the shared core as one framework.",
-    "talks": "`shared/ios`, which pulls in the rest of the shared core. `CoreBluetoothRadio` reaches the dongle, and `PhoneDirectVoice` wires Cartesia and Bedrock.",
+    "talks": "`shared/ios`, which pulls in the rest of the shared core. `CoreBluetoothRadio` reaches the dongle, and `DirectVoice` in `shared/graph` wires Cartesia and Bedrock.",
     "short": "SwiftUI"
    },
    {
@@ -200,7 +200,7 @@
  "modules": {
   "androidApp": {
    "what": "Compose screens and Android glue: Bluetooth, audio, storage, the foreground service, ONNX Runtime, and the HTTP and socket clients.",
-   "why": "The composition root. It builds each port's adapter and wires the call in `OttoApplication`, `VendorWiring` and `DirectVoice`.",
+   "why": "The composition root. It builds each port's adapter and wires the call in `OttoApplication` and `VendorWiring`.",
    "talks": "Imports every shared module except `shared/ios`. Nothing imports it."
   },
   "iosApp": {
@@ -226,7 +226,7 @@
   "graph": {
    "what": "`OttoGraph`, the object graph both apps share: the garage, the adapter link, the car tools, past calls, memory, the uploaders and the current call.",
    "why": "Each feature used to be wired twice, once per app. Each app now builds this graph with its own files, radio, scopes and call audio.",
-   "talks": "Imports cartools, garage, obd, voice and model. androidApp and shared/ios import it."
+   "talks": "Imports cartools, garage, obd, voice and model, and backend, bedrock and cartesia for `DirectVoice`. androidApp and shared/ios import it."
   },
   "bedrock": {
    "what": "The call's language model and the memory distil: Claude Haiku 4.5 on Amazon Bedrock, over the ConverseStream API and its event-stream framing, and over the Converse API for the distil.",
@@ -345,7 +345,6 @@
  "classes": {
   "androidApp.OttoApplication": "The app's one object graph. It builds the garage, the adapter link, the clips, call history and the current call, lazily.",
   "androidApp.VendorWiring": "The one file that picks the vendors: direct voice with a backend, or the demo fakes.",
-  "androidApp.DirectVoice": "Wires Cartesia and Bedrock for a call, with keys from the backend.",
   "androidApp.OttoApp": "The root Compose screen. It holds the route and shows Home, the garage, a car, past calls or the call.",
   "androidApp.CallScreen": "The call screen: the meter, the transcript and the call keys.",
   "androidApp.CarDashboard": "One car's page: health, codes, details, history.",
@@ -449,8 +448,8 @@
   "backend.BackendTranscriptUploads": "The `TranscriptUploads`. It posts a finished call to `/call_transcripts` and deletes uploads.",
   "backend.BackendVehicleKnowledge": "The `VehicleKnowledge`. It asks the backend for a car's recalls and complaint counts.",
   "backend.TransportException": "The error for a network call that did not reach the server.",
+  "graph.DirectVoice": "Wires Cartesia, Bedrock and the backend's consult, feedback and ledgers for a call on either phone, with keys from the backend.",
   "ios.OttoPhone": "The iPhone's wiring. It builds the garage and the `OttoCall`, and gives Swift a view of the call.",
-  "ios.PhoneDirectVoice": "Wires Cartesia and Bedrock for an iPhone call, with keys from the backend.",
   "ios.PhoneGarage": "The iPhone's garage: the saved cars, scans and the adapter link, for the Swift screens.",
   "ios.CoreBluetoothRadio": "The iPhone `AdapterRadio`, on Core Bluetooth.",
   "ios.FoundationHttp": "HTTP and websockets on Foundation.",

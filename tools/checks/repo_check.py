@@ -85,7 +85,7 @@ SHARED_MAY_IMPORT = {
 	"garage": ("garage", "obd", "model"),
 	"voice": ("voice", "model"),
 	"cartools": ("cartools", "garage", "obd", "voice", "model"),
-	"graph": ("graph", "cartools", "garage", "obd", "voice", "model"),
+	"graph": ("graph", "backend", "bedrock", "cartesia", "cartools", "garage", "obd", "voice", "model"),
 	"bedrock": ("bedrock", "voice", "model"),
 	"cartesia": ("cartesia", "voice", "model"),
 	"backend": ("backend", "garage", "obd", "voice", "model"),
