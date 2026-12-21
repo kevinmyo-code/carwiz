@@ -105,6 +105,17 @@ internal val BMW_B_SERIES_BULLETIN_VARIANTS: List<PlaybookVariant> = listOf(
         Bulletin("BMW", "SI B01 02 25", 11018562),
     ),
     PlaybookVariant(
+        listOf(CarMatch("BMW", setOf("530e", "530e xDrive"), 2018..2020)),
+        codes("P0045", "P0046", "P0299"),
+        "On the 2018 to 2020 530e, BMW found that the plug on the turbo's electric wastegate motor can lose contact at a " +
+            "pin. The check engine light comes on, the dash may show a drivetrain malfunction, and the engine loses " +
+            "power. Test: with the engine cold and off, have a shop unplug that motor and look at the plug and the pins " +
+            "for discoloration. Fix: if they are discolored, a new plug, pins, and motor. If they look clean and the " +
+            "motor failed, only the motor. BMW extended its warranty to 15 years or 150,000 miles on the cars it lists " +
+            "by VIN, so ask a dealer before you pay.",
+        Bulletin("BMW", "SI B01 07 21", 10199286),
+    ),
+    PlaybookVariant(
         FROZEN_THROTTLE.cars,
         codes("P0638", "P2112"),
         "On X1, X2, 228i, and M235i cars built up to November 9, 2019, BMW found the throttle can freeze shut when the " +
