@@ -84,6 +84,16 @@ class AdapterLink(
     private fun comeIntoUse() {
         val held = wanted.value ?: return
         if (current.value is LinkState.Reconnecting) log(held.adapter, "trying now: the app opened or a call started")
+        tryNow(held)
+    }
+
+    fun nearby(address: String) {
+        val held = wanted.value?.takeIf { it.adapter.address.equals(address, ignoreCase = true) } ?: return
+        log(held.adapter, "seen nearby by the phone")
+        tryNow(held)
+    }
+
+    private fun tryNow(held: Hold) {
         held.tryNow()
         wake()
     }
@@ -171,7 +181,7 @@ class AdapterLink(
     }
 
     private suspend fun sleep(hold: Hold, problem: ScanProblem, failing: Duration) {
-        log(hold.adapter, "asleep after $failing of failed tries, until the app opens, a call starts, or a scan")
+        log(hold.adapter, "asleep after $failing of failed tries, until the app opens, a call starts, a scan, or the phone sees it nearby")
         settle(hold, problem, LinkState.Asleep(hold.adapter))
         sleeping.value = hold
     }

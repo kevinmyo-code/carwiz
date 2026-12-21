@@ -124,6 +124,7 @@ class MainActivity : ComponentActivity() {
                         driveHistory,
                         app.units,
                         app.background.refusal.raised,
+                        app.dongleCompanion,
                         appearance = appearance,
                         onChooseAppearance = app.savedAppearance::choose,
                         helpImprove = helpImprove,
