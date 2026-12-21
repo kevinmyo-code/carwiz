@@ -26,7 +26,7 @@ import kotlinx.serialization.json.jsonObject
 class BackendTranscriptUploadsTest {
     private val http = FakeHttp()
     private val store = MemoryTokenStore("install-token")
-    private val token = InstallToken(store) { error("no registration in this test") }
+    private val token = InstallToken(store, registrations()) { error("no registration in this test") }
     private val uploads = BackendTranscriptUploads(http, token, "https://otto.test/", appVersion = "0.4.1", Platform.Iphone)
     private val started = Instant.parse("2026-12-14T09:00:00.250Z")
     private val call = PastCall(
@@ -113,7 +113,7 @@ class BackendTranscriptUploadsTest {
     @Test
     fun anUploadWithNoInstallRegistersOneFirst() = runTest {
         val unregistered = MemoryTokenStore()
-        val registering = BackendTranscriptUploads(http, InstallToken(unregistered) { "new-token" }, "https://otto.test", "0.4.1", Platform.Iphone)
+        val registering = BackendTranscriptUploads(http, InstallToken(unregistered, registrations()) { "new-token" }, "https://otto.test", "0.4.1", Platform.Iphone)
         http.answer(201)
         assertEquals(ServerAnswer.Done, registering.upload(call))
         assertEquals("Bearer new-token", http.sent.single().headers["Authorization"])

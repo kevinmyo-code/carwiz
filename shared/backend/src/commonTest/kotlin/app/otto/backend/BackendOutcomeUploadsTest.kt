@@ -20,7 +20,7 @@ import kotlinx.serialization.json.jsonObject
 
 class BackendOutcomeUploadsTest {
     private val http = FakeHttp()
-    private val token = InstallToken(MemoryTokenStore("install-token")) { error("no registration in this test") }
+    private val token = InstallToken(MemoryTokenStore("install-token"), registrations()) { error("no registration in this test") }
     private val uploads = BackendOutcomeUploads(http, token, "https://otto.test/", appVersion = "0.5.0", Platform.Android)
     private val outcome = DiagnosisOutcome(
         id = "7f3c2a10-5b4e-4d8a-9c61-2e0f1a9b7c35",
