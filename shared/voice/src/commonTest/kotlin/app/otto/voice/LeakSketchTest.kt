@@ -1,5 +1,6 @@
 package app.otto.voice
 
+import app.otto.model.EngineDrawing
 import app.otto.model.EngineLayout
 import app.otto.model.EngineMount
 import app.otto.model.EnginePlan
@@ -12,12 +13,11 @@ import kotlin.test.assertTrue
 
 class LeakSketchTest {
     private val plans = EngineLayout.entries.flatMap { layout -> EngineMount.entries.flatMap { mount -> listOf(false, true).map { EnginePlan(layout, mount, turbo = it) } } }
-        .filterNot { it.turbo && it.mount == EngineMount.Crosswise && it.layout.banks == 1 }
 
     private fun zonesOf(plan: EnginePlan) = LeakZone.entries.filter { plan.turbo || it !in setOf(LeakZone.ChargePipe, LeakZone.Intercooler) }
 
     private fun pinsOf(plan: EnginePlan, zones: List<LeakZone>): Pair<Sketch, List<SketchMark.Pin>> {
-        val sketch = LeakSketch.of(LeakMap("Test engine", plan, zones.map { LeakSpot(it.name, it, "Look for cracks.") }, listOf("https://example.com/")))
+        val sketch = LeakSketch.of(LeakMap("Test engine", EngineDrawing(plan, ofThisCar = true), zones.map { LeakSpot(it.name, it, "Look for cracks.") }, listOf("https://example.com/")))
         return sketch to sketch.marks.filterIsInstance<SketchMark.Pin>()
     }
 

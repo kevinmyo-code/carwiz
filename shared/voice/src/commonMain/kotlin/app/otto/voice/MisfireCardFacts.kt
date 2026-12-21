@@ -23,12 +23,12 @@ internal object MisfireCardFacts {
         val plan = known.engine.plan
         val end = when (plan.mount) {
             EngineMount.Lengthwise -> "the front of the engine"
-            EngineMount.Crosswise -> "the belt end, on the car's passenger side"
+            EngineMount.Crosswise -> "the belt end, on the car's right side as seen from its seats"
         }
         val from = if (seat.row == 0) "the one nearest $end" else "number ${seat.row + 1} back from $end"
         if (plan.layout.banks == 1) return from
         val bank = when (plan.mount) {
-            EngineMount.Lengthwise -> listOf("passenger side", "driver side")
+            EngineMount.Lengthwise -> listOf("car's right side as seen from its seats", "car's left side as seen from its seats")
             EngineMount.Crosswise -> listOf("firewall side", "radiator side")
         }[seat.bank]
         return "$from, in the bank on the $bank"

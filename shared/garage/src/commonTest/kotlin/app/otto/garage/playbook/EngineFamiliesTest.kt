@@ -2,13 +2,15 @@ package app.otto.garage.playbook
 
 import app.otto.model.CarDetails
 import app.otto.model.Engine
+import app.otto.model.EngineDrawing
+import app.otto.model.EngineLayout
 import app.otto.model.EngineMount
+import app.otto.model.EnginePlan
 import app.otto.model.Fuel
 import app.otto.model.IgnitionCoils
 import app.otto.model.Induction
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 
 class EngineFamiliesTest {
@@ -33,6 +35,18 @@ class EngineFamiliesTest {
     }
 
     @Test
+    fun theTypeRSharesItsNumberingWithTheOtherKSeriesCars() {
+        assertEquals(engineOf("Honda", "CR-V", 2009, 2.4), engineOf("Honda", "Civic Type R", 2008, 2.0))
+    }
+
+    @Test
+    fun anEngineWithALeakListButNoNumberingIsDrawnAsATypicalOne() {
+        val civic = CarDetails("Honda", "Civic", 1998, Engine.Combustion(1.6, 4), Fuel.Gasoline)
+        assertNull(EngineFamilies.of(civic))
+        assertEquals(EngineDrawing(EnginePlan.typical(EngineLayout.Inline4), ofThisCar = false), VacuumLeakMaps.of(civic).drawing)
+    }
+
+    @Test
     fun anEngineWithNoSourceHasNoFamily() {
         assertNull(engineOf("Toyota", "Camry", 2016, 3.5))
         assertNull(EngineFamilies.of(CarDetails.None))
@@ -40,6 +54,8 @@ class EngineFamiliesTest {
 
     @Test
     fun everyFamilyHasItsOwnLeakList() {
-        EngineFamilies.all.forEach { family -> assertNotNull(VacuumLeakMaps.engines.singleOrNull { it.family == family }, family.name) }
+        EngineFamilies.all.forEach { family ->
+            assertEquals(1, VacuumLeakMaps.engines.count { it.drawing == EngineDrawing(family.engine.plan, ofThisCar = true) && it.cars == family.cars }, family.name)
+        }
     }
 }

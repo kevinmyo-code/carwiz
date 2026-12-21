@@ -7,7 +7,7 @@ object LeakSketch {
 
     fun of(map: LeakMap): Sketch {
         val pen = SketchPen()
-        val bay = EngineBay.of(EngineShape(map.plan), pen)
+        val bay = EngineBay.of(EngineShape(map.drawing.plan), pen)
         pen.carNose()
         bay.draw(map.spots.map { it.zone }.toSet())
         map.spots.forEachIndexed { index, spot ->

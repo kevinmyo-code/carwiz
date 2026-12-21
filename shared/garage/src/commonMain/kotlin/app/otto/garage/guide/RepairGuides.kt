@@ -13,4 +13,7 @@ class RepairGuides(val all: List<RepairGuide>) {
     fun named(id: String): RepairGuide? = all.firstOrNull { it.id == id }
 }
 
-val checkedRepairGuides = RepairGuides(BMW_REPAIR_GUIDES + JEEP_REPAIR_GUIDES + FORD_REPAIR_GUIDES + HONDA_REPAIR_GUIDES)
+val checkedRepairGuides = RepairGuides(
+    BMW_REPAIR_GUIDES + JEEP_REPAIR_GUIDES + FORD_REPAIR_GUIDES + HONDA_REPAIR_GUIDES +
+        HONDA_TUNER_REPAIR_GUIDES + MAZDA_REPAIR_GUIDES + SUZUKI_REPAIR_GUIDES,
+)

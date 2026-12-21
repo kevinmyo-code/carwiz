@@ -32,7 +32,7 @@ class PlaybookLeakMapTest {
     @Test
     fun aLeanCodeCarriesTheLeakSpotsOfTheCarsOwnEngine() = runTest {
         val leaks = checkNotNull(leaksFor("P0171", n52))
-        assertEquals("BMW N52" to EnginePlan(EngineLayout.Inline6, EngineMount.Lengthwise), leaks.engine to leaks.plan)
+        assertEquals("BMW N52" to EnginePlan(EngineLayout.Inline6, EngineMount.Lengthwise), leaks.title to leaks.drawing.plan)
         assertEquals("Crankcase vent (PCV) diaphragm built into the valve cover", leaks.spots.first().name)
         assertEquals(listOf("bmwinsights.com"), leaks.sites)
     }
@@ -40,13 +40,13 @@ class PlaybookLeakMapTest {
     @Test
     fun aTurboEngineSaysSo() = runTest {
         val leaks = checkNotNull(leaksFor("P0174", ecoBoost))
-        assertEquals("Ford 3.5 EcoBoost" to EnginePlan(EngineLayout.V6, EngineMount.Lengthwise, turbo = true), leaks.engine to leaks.plan)
+        assertEquals("Ford 3.5 EcoBoost" to EnginePlan(EngineLayout.V6, EngineMount.Lengthwise, turbo = true), leaks.title to leaks.drawing.plan)
     }
 
     @Test
     fun theSameEngineSitsCrosswiseInAnExplorer() = runTest {
         val explorer = ecoBoost.copy(model = "Explorer", year = 2015)
-        assertEquals(EngineMount.Crosswise, leaksFor("P0171", explorer)?.plan?.mount)
+        assertEquals(EngineMount.Crosswise, leaksFor("P0171", explorer)?.drawing?.plan?.mount)
     }
 
     @Test
@@ -62,7 +62,7 @@ class PlaybookLeakMapTest {
 
     @Test
     fun everyEnginesPinsSitInsideItsSketchWithoutCoveringEachOther() {
-        val known = VacuumLeakMaps.engines.map { row -> row.family!!.let { LeakMap(it.name, it.engine.plan, row.spots, row.source.links) } }
+        val known = VacuumLeakMaps.engines.map { LeakMap(it.engine, it.drawing, it.spots, it.source.links) }
         (known + GarageLeakMaps.of(CarDetails.None)).forEach { map ->
             val sketch = LeakSketch.of(map)
             val pins = sketch.marks.filterIsInstance<SketchMark.Pin>()

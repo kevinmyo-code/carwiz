@@ -129,7 +129,7 @@ class MisfireCardTest {
     fun ottoHearsWhichCoilsTheCardSwapsAndWhereTheCylinderSits() {
         assertEquals(
             listOf(
-                "The phone shows a card with the cylinders numbered. It marks cylinder 2. Cylinder 2 is number 2 back from the belt end, on the car's passenger side.",
+                "The phone shows a card with the cylinders numbered. It marks cylinder 2. Cylinder 2 is number 2 back from the belt end, on the car's right side as seen from its seats.",
                 "The card shows swapping the coils on cylinders 2 and 3. If you suggest the swap, name that pair.",
             ),
             MisfireCardFacts.lines(onTwo),

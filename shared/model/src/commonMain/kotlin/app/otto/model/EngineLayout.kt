@@ -20,4 +20,17 @@ data class EnginePlan(
     val turbo: Boolean = false,
     val coils: IgnitionCoils = IgnitionCoils.OnePerCylinder,
     val crossflow: Boolean = true,
-)
+) {
+    companion object {
+        fun typical(layout: EngineLayout, turbo: Boolean = false): EnginePlan = EnginePlan(
+            layout,
+            when (layout) {
+                EngineLayout.Inline4, EngineLayout.V6 -> EngineMount.Crosswise
+                EngineLayout.Inline6, EngineLayout.V8 -> EngineMount.Lengthwise
+            },
+            turbo,
+        )
+    }
+}
+
+data class EngineDrawing(val plan: EnginePlan, val ofThisCar: Boolean)

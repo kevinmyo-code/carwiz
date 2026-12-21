@@ -1,6 +1,6 @@
 # Vacuum leak spots
 
-Sourced data for the vacuum leak card. The card shows a top-down engine sketch with numbered spots. Each spot names one zone from this fixed list: AirIntakeBoot, ThrottleBody, IntakeManifoldGasket, IntakeManifold, CrankcaseVent, ValveCoverVent, BrakeBoosterHose, EvapPurgeLine, SmallVacuumHoses, IntakeRunnerValve, OilFillerCap, ChargePipe, Intercooler. How each engine sits in the car is in [the cylinder numbering note](cylinder-numbering.md).
+Sourced data for the vacuum leak card. The card shows a top-down engine sketch with numbered spots. Each spot names one zone from this fixed list: AirIntakeBoot, ThrottleBody, IntakeManifoldGasket, IntakeManifold, CrankcaseVent, ValveCoverVent, BrakeBoosterHose, EvapPurgeLine, SmallVacuumHoses, IntakeRunnerValve, OilFillerCap, ChargePipe, Intercooler. How each engine sits in the car, and which engines are drawn as a typical one, is in [the cylinder numbering note](cylinder-numbering.md).
 
 All pages were fetched on 2026-12-20. A spot is listed only when a fetched page names it for that engine. A location is given only when a page states it. Most pages do not rank their spots. Where a page ranks one, the table says so. Otherwise the order is a judgment from how strongly and how often the sources name the spot.
 
@@ -255,6 +255,10 @@ Sources:
 
 - https://www.go-parts.com/garage/obd-p0171-honda-pilot-2009-2015-j35z4-3-5l (all four spots, hose location and ranking, tests)
 - https://www.go-parts.com/garage/obd-p0171-honda-accord-2013-2017 (the same spots for the Accord V6)
+
+## Honda B-series and D-series, and Mazda BP
+
+See [the Honda, Mazda, and Suzuki sources](honda-mazda-suzuki-sources.md#leak-maps).
 
 ## Not covered
 

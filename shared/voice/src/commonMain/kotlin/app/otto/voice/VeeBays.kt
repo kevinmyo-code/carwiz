@@ -75,7 +75,7 @@ internal class CrosswiseVeeBay(shape: EngineShape, pen: SketchPen) :
         LeakZone.ValveCoverVent to listOf(coverVentAt),
         LeakZone.BrakeBoosterHose to listOf(at(0.235, 0.72)),
         LeakZone.EvapPurgeLine to listOf(at(0.955, 0.74)),
-        LeakZone.SmallVacuumHoses to listOf(at(0.75, frame.at(0.36, 0.0).y)),
+        LeakZone.SmallVacuumHoses to listOf(at(SMALL_HOSE_X, frame.at(0.36, 0.0).y)),
         LeakZone.IntakeRunnerValve to listOf(runnerValveAt),
         LeakZone.OilFillerCap to listOf(oilCapAt),
         LeakZone.ChargePipe to listOf(at(CHARGE_PIPE_X, 0.35), at(CHARGE_PIPE_X, 0.26), at(CHARGE_PIPE_X, 0.44)),
@@ -93,6 +93,7 @@ internal class CrosswiseVeeBay(shape: EngineShape, pen: SketchPen) :
             pen.hose(rounded(listOf(at(0.30, intake + 0.02), at(0.235, intake + 0.06), at(0.235, 0.87), at(0.18, 0.87)), 0.04), 0.020)
             pen.booster(at(0.115, 0.875), radius = 0.085)
         }
+        if (LeakZone.SmallVacuumHoses in zones) pen.hose(listOf(at(SMALL_HOSE_X, frame.at(0.32, 0.0).y), at(SMALL_HOSE_X, frame.at(0.46, 0.0).y)), 0.010)
         if (LeakZone.CrankcaseVent in zones) pen.hose(listOf(at(vent.x, frame.at(0.36, 0.0).y), at(vent.x, frame.at(0.46, 0.0).y)), 0.018)
         if (shape.plan.turbo) {
             pen.chargePipe(listOf(at(CHARGE_PIPE_X, 0.12), at(CHARGE_PIPE_X, intake), at(0.19, intake)))
@@ -106,5 +107,6 @@ internal class CrosswiseVeeBay(shape: EngineShape, pen: SketchPen) :
     private companion object {
         const val THROTTLE_X = 0.232
         const val CHARGE_PIPE_X = 0.13
+        const val SMALL_HOSE_X = 0.75
     }
 }

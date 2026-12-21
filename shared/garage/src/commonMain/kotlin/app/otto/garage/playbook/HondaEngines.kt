@@ -16,6 +16,8 @@ internal val HONDA_K20_K24 = EngineFamily(
         CarMatch("Honda", setOf("Element"), 2003..2011, liters = 2.4),
         CarMatch("Honda", setOf("Civic"), 2006..2011, liters = 2.0),
         CarMatch("Honda", setOf("Civic"), 2012..2015, liters = 2.4),
+        CarMatch("Honda", setOf("Civic Si"), 2006..2011, liters = 2.0),
+        civicTypeR(2006..2011),
         CarMatch("Acura", setOf("TSX"), 2004..2014, liters = 2.4),
         CarMatch("Acura", setOf("CSX"), 2006..2011),
     ),
