@@ -88,7 +88,7 @@ class OttoPhone(backendUrl: String, tokens: TokenStore, onnx: OnnxModels) {
     private val turnModels by lazy { TurnModels(NativeTurnModels(onnx), calls) }
     private val homeWarmUp = HomeWarmUp(homePreconnect(), calls, TimeSource.Monotonic, log)
     private val screen = MainScope()
-    private val clips by lazy { CallClips.of(FixedClips.load(BundleClipFiles(), log), Random.Default) }
+    private val clips by lazy { BundleClipFiles().let { CallClips.of(FixedClips.load(it, AvAudioClipDecoder(it), log), Random.Default) } }
     private val remembering = DefaultsRemembers()
     private val helping = DefaultsHelpImprove()
     private val consent = DefaultsAiConsent()
@@ -136,7 +136,16 @@ class OttoPhone(backendUrl: String, tokens: TokenStore, onnx: OnnxModels) {
     init {
         graph.start()
         screen.launch { callBluetooth.run() }
+        calls.launch { decodeClipsAhead() }
         screen.launch { keepScreenOnDuringCalls(current.call) }
+    }
+
+    private fun decodeClipsAhead() {
+        try {
+            clips
+        } catch (e: IllegalStateException) {
+            log.write("FIXED CLIPS UNREADABLE: ${e.message}; the next call tries again")
+        }
     }
 
     @OptIn(ExperimentalCoroutinesApi::class)

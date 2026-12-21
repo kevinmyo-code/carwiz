@@ -42,6 +42,9 @@ import app.otto.storage.SetAsideFolder
 import app.otto.voice.AlertInCall
 import app.otto.voice.AlertUnsaid
 import app.otto.voice.CallClips
+import app.otto.voice.ClipDecoder
+import app.otto.voice.FixedClips
+import app.otto.voice.MediaCodecClipDecoder
 import app.otto.voice.DriveAlertNotice
 import app.otto.voice.HomeWarmUp
 import app.otto.voice.RaisedAlert
@@ -83,7 +86,19 @@ open class OttoApplication : Application(), BackgroundHost {
 
     val vendorWiring: VendorWiring by lazy { VendorWiring(backendUrl) }
 
-    private val callClips: CallClips by lazy { CallClips.of(vendorWiring.fixedClips(this, voiceLog(debugLog)), Random.Default) }
+    protected open val clipDecoder: ClipDecoder get() = MediaCodecClipDecoder(::clipBytes)
+
+    private val callClips: CallClips by lazy { CallClips.of(FixedClips.load({ clipBytes(it) }, clipDecoder, voiceLog(debugLog)), Random.Default) }
+
+    private fun clipBytes(name: String): ByteArray = assets.open("${FixedClips.FOLDER}/$name").use { it.readBytes() }
+
+    private fun decodeClipsAhead() {
+        try {
+            callClips
+        } catch (e: IllegalStateException) {
+            voiceLog(debugLog).write("FIXED CLIPS UNREADABLE: ${e.message}; the next call tries again")
+        }
+    }
 
     private val turnModels: TurnModels by lazy { TurnModels(OrtTurnModels(::turnModelBytes), scope) }
 
@@ -171,6 +186,7 @@ open class OttoApplication : Application(), BackgroundHost {
         graph.start()
         createDriveAlertChannel()
         scope.launch { graph.carWatch.alerts.collect(::routeDriveAlert) }
+        scope.launch(Dispatchers.Default) { decodeClipsAhead() }
         scope.launch {
             keepServiceStarted(background.work, linkGate.appShown, start = { work -> startOttoService(work, background) }, stopped = background.refusal::clear)
         }

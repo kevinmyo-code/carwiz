@@ -6,6 +6,9 @@ does the tone of each kind. The voice, the model and each tone's emotion and spe
 shared/cartesia, as sonic_speech.py reads them. A clip is stale when its model, voice or style changes, and a
 run renders it again (#197).
 
+Each clip is saved as AAC-LC in an M4A, which ffmpeg encodes, so ffmpeg must be on the PATH. The
+encoder's priming is taken out of the clip's leading silence, and each file is decoded back once to check it.
+
     python tools/fixed_clips/render_fixed_clips.py --dry-run     # plan and estimate; no network, no files
     python tools/fixed_clips/render_fixed_clips.py --confirm-spend           # render missing or stale clips
     python tools/fixed_clips/render_fixed_clips.py --confirm-spend --force   # render every clip again
@@ -23,6 +26,7 @@ import hashlib
 import json
 import os
 import re
+import subprocess
 import sys
 import time
 import urllib.error
@@ -41,6 +45,7 @@ ASSETS = REPO / "androidApp" / "src" / "main" / "assets"
 CLIPS = ASSETS / "fixed_clips"
 REPLY_AUDIO = REPO / "shared" / "voice" / "src" / "commonMain" / "kotlin" / "app" / "otto" / "voice" / "ReplyAudio.kt"
 PROPERTIES_ENV = "OTTO_LOCAL_PROPERTIES"
+EXTENSION = "m4a"
 MAX_TRIES = 4
 RETRY_WAIT_S = 2
 FATAL_STATUS = {400, 401, 402, 403, 404}
@@ -64,9 +69,11 @@ class ClipVoice:
     read_key: Callable[[Path], str]
     speak: Callable[[str, str, str], tuple[bytes, float]]
     expected_usd: Callable[[str], float]
+    encode: Callable[[bytes, int], bytes] = clip_audio.m4a
 
 
-def sonic_voice(folder: Path = CLIPS, lines: Path = CLIPS / "lines.json", speak=sonic_speech.speak, environ=os.environ) -> ClipVoice:
+def sonic_voice(folder: Path = CLIPS, lines: Path = CLIPS / "lines.json", speak=sonic_speech.speak, environ=os.environ,
+                encode=clip_audio.m4a) -> ClipVoice:
     model = sonic_speech.constant(sonic_speech.CARTESIA / "SonicWire.kt", "MODEL")
     voice = sonic_speech.constant(sonic_speech.CARTESIA / "SonicVoice.kt", "VOICE")
     version = sonic_speech.constant(sonic_speech.CARTESIA / "CartesiaWire.kt", "VERSION")
@@ -75,7 +82,7 @@ def sonic_voice(folder: Path = CLIPS, lines: Path = CLIPS / "lines.json", speak=
 
     def say(key: str, words: str, style: str) -> tuple[bytes, float]:
         return speak(key, version, sonic_speech.body(model, voice, rate, words, style)), sonic_speech.usd(words)
-    return ClipVoice(folder, lines, model, voice, rate, styles, lambda properties: sonic_speech.read_key(properties, environ), say, sonic_speech.usd)
+    return ClipVoice(folder, lines, model, voice, rate, styles, lambda properties: sonic_speech.read_key(properties, environ), say, sonic_speech.usd, encode)
 
 
 
@@ -107,7 +114,7 @@ def to_render(clips: list[dict], voice: ClipVoice, force: bool) -> tuple[list[di
     stale_voice = (old.get("model"), old.get("voice")) != (voice.model, voice.voice)
     if force or (stale_voice and rendered):
         return clips, "every clip (--force)" if force else "every clip (the manifest is in another model or voice)"
-    todo = [c for c in clips if (c["kind"], c["words"], c["take"], c["style"]) not in rendered or not (voice.folder / f"{c['id']}.wav").is_file()]
+    todo = [c for c in clips if (c["kind"], c["words"], c["take"], c["style"]) not in rendered or not (voice.folder / f"{c['id']}.{EXTENSION}").is_file()]
     return todo, "missing clips, or stale in their style"
 
 
@@ -141,32 +148,48 @@ def render_one(clip: dict, lines: dict, voice: ClipVoice, key: str) -> tuple[byt
     return None, spent
 
 
-def write_manifest(voice: ClipVoice, clips: list[dict], fresh: set[str] = frozenset()) -> int:
-    """manifest.json for the clips on disk, and every WAV no line names removed. Returns the clip count.
+def write_manifest(voice: ClipVoice, clips: list[dict], fresh: dict[str, int] | None = None) -> int:
+    """manifest.json for the clips on disk, and every clip file no line names removed. Returns the clip count.
 
-    A clip rendered in this run (its id in fresh) records its planned style. Any other clip keeps the style
-    the old manifest gave the same bytes, or none, so a rewrite never claims a style the audio lacks."""
+    A clip rendered in this run (its id in fresh, with its length in ms) records its planned style. Any other
+    clip keeps the style and length the old manifest gave the same bytes, so a rewrite never claims a style
+    the audio lacks. A clip file the old manifest does not pin stops the rewrite: render it again."""
+    fresh = fresh or {}
     folder = voice.folder
     manifest_file = folder / "manifest.json"
     old = json.loads(manifest_file.read_text(encoding="utf-8")).get("clips", []) if manifest_file.is_file() else []
-    old_styles = {e["sha256"]: e.get("style") for e in old}
+    pinned = {e["sha256"]: e for e in old}
     entries = []
     for c in clips:
-        f = folder / f"{c['id']}.wav"
-        if f.is_file():
-            data = f.read_bytes()
-            sha256 = hashlib.sha256(data).hexdigest()
-            style = c["style"] if c["id"] in fresh else old_styles.get(sha256)
-            entries.append({**c, "style": style, "file": f.name, "ms": clip_audio.ms(clip_audio.wav_pcm(data), voice.rate),
-                            "sha256": sha256})
+        f = folder / f"{c['id']}.{EXTENSION}"
+        if not f.is_file():
+            continue
+        sha256 = hashlib.sha256(f.read_bytes()).hexdigest()
+        if c["id"] in fresh:
+            style, ms = c["style"], fresh[c["id"]]
+        elif sha256 in pinned:
+            style, ms = pinned[sha256].get("style"), pinned[sha256]["ms"]
+        else:
+            raise ValueError(f"{f.name} is not a clip this script rendered: render it again")
+        entries.append({**c, "style": style, "file": f.name, "ms": ms, "sha256": sha256})
     named = {e["file"] for e in entries}
-    for orphan in sorted(p for p in folder.glob("*.wav") if p.name not in named):
+    for orphan in sorted(p for p in folder.glob(f"*.{EXTENSION}") if p.name not in named):
         print(f"  removed {orphan.name}: no line in lines.json names it")
         orphan.unlink()
     manifest = {"model": voice.model, "voice": voice.voice, "rate": voice.rate, "clips": entries}
     with open(manifest_file, "w", encoding="utf-8", newline="\n") as f:
         f.write(json.dumps(manifest, indent=2) + "\n")
     return len(entries)
+
+
+def encoded_clip(clip: dict, pcm: bytes | None, voice: ClipVoice) -> bytes | None:
+    if pcm is None:
+        return None
+    try:
+        return voice.encode(pcm, voice.rate)
+    except (ValueError, OSError, subprocess.CalledProcessError) as e:
+        print(f"  {clip['id']}: encoding failed ({e})")
+        return None
 
 
 def arguments(argv: list[str]) -> argparse.Namespace:
@@ -213,17 +236,18 @@ def main(argv: list[str], clip_voice: Callable[[], ClipVoice] = sonic_voice) -> 
         return 0
     voice.folder.mkdir(parents=True, exist_ok=True)
     for c in todo:
-        (voice.folder / f"{c['id']}.wav").unlink(missing_ok=True)
-    spent, failed, fresh = 0.0, [], set()
+        (voice.folder / f"{c['id']}.{EXTENSION}").unlink(missing_ok=True)
+    spent, failed, fresh = 0.0, [], {}
     try:
         for c in todo:
             pcm, cost_usd = render_one(c, lines, voice, key)
             spent += cost_usd
-            if pcm is None:
+            encoded = encoded_clip(c, pcm, voice)
+            if encoded is None:
                 failed.append(c["id"])
             else:
-                (voice.folder / f"{c['id']}.wav").write_bytes(clip_audio.wav(pcm, voice.rate))
-                fresh.add(c["id"])
+                (voice.folder / f"{c['id']}.{EXTENSION}").write_bytes(encoded)
+                fresh[c["id"]] = clip_audio.ms(pcm, voice.rate)
             if spent > args.cap_usd:
                 print("the cap is reached: stopping")
                 break

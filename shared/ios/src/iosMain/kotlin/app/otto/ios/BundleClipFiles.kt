@@ -7,9 +7,13 @@ import platform.Foundation.NSData
 import platform.Foundation.dataWithContentsOfFile
 
 internal class BundleClipFiles : ClipFiles {
-    override fun read(name: String): ByteArray {
+    fun path(name: String): String {
         val folder = checkNotNull(NSBundle.mainBundle.resourcePath) { "the app bundle has no resource folder" }
-        val path = "$folder/${FixedClips.FOLDER}/$name"
+        return "$folder/${FixedClips.FOLDER}/$name"
+    }
+
+    override fun read(name: String): ByteArray {
+        val path = path(name)
         return checkNotNull(NSData.dataWithContentsOfFile(path)) { "the app bundle has no $path" }.toByteArray()
     }
 }

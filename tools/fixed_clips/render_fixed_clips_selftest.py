@@ -59,7 +59,7 @@ def workspace() -> tuple[Path, Path]:
 
 def run(argv, folder, voice, approved=True, environ=None) -> tuple[int, str]:
     def sonic():
-        return render.sonic_voice(folder, folder / "lines.json", speak=voice, environ=environ or {})
+        return render.sonic_voice(folder, folder / "lines.json", speak=voice, environ=environ or {}, encode=fake_m4a)
     out = io.StringIO()
     with contextlib.redirect_stdout(out), contextlib.redirect_stderr(out):
         try:
@@ -91,22 +91,64 @@ def check_plan_follows_lines_json(fail):
         fail(f"first id is {clips[0]['id']}")
 
 
-def check_trim_and_wav(fail):
+def fake_m4a(pcm: bytes, rate: int) -> bytes:
+    return b"fake-m4a" + clip_audio.shave_priming(pcm, rate)
+
+
+def check_trim(fail):
     pcm = clip_audio.trim(tone(500), RATE)
     took = clip_audio.ms(pcm, RATE)
     if not 500 <= took <= 500 + 2 * clip_audio.PAD_MS + 1:
         fail(f"trimmed tone lasts {took} ms")
-    if clip_audio.wav_pcm(clip_audio.wav(pcm, RATE)) != pcm:
-        fail("WAV round trip changed the samples")
     if clip_audio.trim(bytes(4800), RATE) != b"":
         fail("silence was not trimmed to nothing")
+
+
+def check_priming_is_cut_from_the_silence_and_never_from_the_voice(fail):
+    pcm = clip_audio.trim(tone(500), RATE)
+    shaved = clip_audio.samples(clip_audio.shave_priming(pcm, RATE))
+    if len(pcm) // 2 - len(shaved) != clip_audio.FFMPEG_AAC_PRIMING_SAMPLES:
+        fail(f"a clip with a full lead-in lost {len(pcm) // 2 - len(shaved)} samples, not the priming")
+    if shaved[0] != 0:
+        fail("the shaved clip does not fade in")
+    late_start = clip_audio.samples(clip_audio.shave_priming(clip_audio.trim(tone(500, silence_ms=20), RATE), RATE))
+    first_loud = next(i for i, v in enumerate(late_start) if abs(v) > clip_audio.SILENCE_LEVEL)
+    if first_loud < RATE * clip_audio.FADE_MS // 1000 - 1:
+        fail(f"a clip with a short lead-in was cut into its voice: first loud sample at {first_loud}")
+    try:
+        clip_audio.shave_priming(bytes(4800), RATE)
+        fail("a silent clip was encoded")
+    except ValueError:
+        pass
+
+
+def check_the_encoder_is_asked_for_aac_and_a_bad_round_trip_fails(fail):
+    command = clip_audio.aac_command("in.pcm", "out.m4a", RATE)
+    if command[:2] != ["ffmpeg", "-v"] or ["-c:a", "aac"] != command[command.index("-c:a"):command.index("-c:a") + 2] or command[-1] != "out.m4a":
+        fail(f"the encode command is {command}")
+    if "+bitexact" not in command:
+        fail("the encode is not bit-exact, so a re-encode would change every sha256")
+
+    class Ran:
+        def __init__(self, stdout=b""):
+            self.stdout = stdout
+
+    def short_decode(args, check, capture_output=False):
+        if args[-1].endswith(".m4a"):
+            Path(args[-1]).write_bytes(b"m4a")
+        return Ran(bytes(10))
+    try:
+        clip_audio.m4a(clip_audio.trim(tone(500), RATE), RATE, run=short_decode)
+        fail("an M4A that decodes to almost nothing was kept")
+    except ValueError:
+        pass
 
 
 def check_key_is_read_and_never_printed(fail):
     folder, props = workspace()
     voice = Voice()
     code, out = run(["--dry-run", "--properties", str(props)], folder, voice)
-    if code != 0 or voice.calls or list(folder.glob("*.wav")) or (folder / "manifest.json").exists():
+    if code != 0 or voice.calls or list(folder.glob("*.m4a")) or (folder / "manifest.json").exists():
         fail(f"dry run made a request or wrote a file (exit {code})")
     if FAKE_KEY in out:
         fail("dry run printed the key")
@@ -155,10 +197,10 @@ def check_render_writes_clips_and_manifest(fail):
     code, out = run(["--properties", str(props)], folder, voice)
     if code != 0 or voice.calls:
         fail(f"a second run rendered {len(voice.calls)} clips again")
-    (folder / "stray.wav").write_bytes(b"x")
+    (folder / "stray.m4a").write_bytes(b"x")
     run(["--manifest-only"], folder, voice)
-    if (folder / "stray.wav").exists():
-        fail("a WAV no line names was kept")
+    if (folder / "stray.m4a").exists():
+        fail("a clip file no line names was kept")
 
 
 def check_a_failed_clip_fails_the_run(fail):
@@ -271,7 +313,8 @@ def check_an_unrendered_set_gets_an_empty_manifest(fail):
 
 def main() -> int:
     failures = []
-    checks = [check_plan_follows_lines_json, check_trim_and_wav, check_key_is_read_and_never_printed,
+    checks = [check_plan_follows_lines_json, check_trim, check_priming_is_cut_from_the_silence_and_never_from_the_voice,
+              check_the_encoder_is_asked_for_aac_and_a_bad_round_trip_fails, check_key_is_read_and_never_printed,
               check_cap_stops_before_any_request, check_no_request_without_the_spend_flag,
               check_render_writes_clips_and_manifest, check_a_failed_clip_fails_the_run,
               check_a_style_change_marks_only_its_clips_stale, check_sonic_settings_are_read_from_the_kotlin_table,
