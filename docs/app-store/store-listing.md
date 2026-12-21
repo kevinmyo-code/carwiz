@@ -7,7 +7,7 @@ This page holds the text and the screenshots of Otto's App Store listing, so tha
 | Field | Limit | Value |
 | --- | --- | --- |
 | Name | 30 characters, unique on the store | Otto. If Apple says the name is taken, use "Otto: Car Mechanic". |
-| Subtitle | 30 characters | A mechanic you can talk to |
+| Subtitle | 30 characters | The mechanic you can call |
 | Bundle id | Fixed after the first upload | `com.kevinmyo.otto` |
 | SKU | Kevin's own id, never shown | `otto-ios` |
 | Primary category | | Utilities |
@@ -24,38 +24,54 @@ The App Store has no Auto & Vehicles category. Utilities fits a tool that reads 
 
 At most 170 characters. Kevin can change it without a new build.
 
-> Plug a Bluetooth OBD2 adapter into your car and call Otto. He reads the codes and live data while you talk, and answers in plain words.
+> Engine light on? Plug in a Bluetooth adapter and call Otto. He reads the car while you talk, tests it with you, and tells you what to check first.
 
 ## Description
 
-At most 4,000 characters. This is the Play description with the iPhone's differences: the iPhone app has no feedback by voice and no deeper look yet.
+At most 4,000 characters. This is the Play description with the iPhone's differences. It leaves out the line about testing, because Apple's guideline 2.2 keeps betas off the App Store.
 
-> Otto turns your iPhone and a Bluetooth LE OBD2 adapter into a mechanic you can talk to.
+> Engine light on? Call Otto and ask. He reads your car while you talk and tells you what's wrong in plain words.
 >
-> Plug the adapter into your car's OBD2 port, open Otto, and tap Call Otto. Ask about the check-engine light, a noise, or a warning on the dash, the way you would ask a friend who knows cars. Otto reads your car's trouble codes and live data while you talk, and answers in plain words.
+> Otto is an AI mechanic. Plug a Bluetooth LE OBD2 adapter into your car, tap Call Otto, and talk the way you would to a friend who knows cars. He reads the trouble codes and the live data during the call, so his answers are about your car.
 >
-> What Otto does
-> • Reads trouble codes and explains what they mean, how serious they are, and what to check first.
-> • Reads the freeze frame: what the car was doing when it stored a code.
-> • Shows readiness monitors, so you know whether the car is ready for an emissions test.
-> • Watches live data, such as engine speed, coolant temperature, and fuel trims, during the call.
-> • Walks you through simple live tests, one step at a time.
-> • Clears codes when you ask, after the repair is done, and tells you what clearing does.
-> • Decodes your VIN and keeps a garage of your cars, with each scan.
-> • Keeps a logbook of repairs and service, and shows when the next service is due.
-> • Keeps the text of each call on your iPhone, so you can read it again later.
+> FIND THE CAUSE
+> • Hear what a code means, how serious it is, and what to check first.
+> • See the freeze frame: what the engine was doing when the car stored the code.
+> • Run simple tests with Otto, one step at a time, while he watches the live readings.
+> • For some engines, see a map of the places that tend to leak.
+> • Get a rough cost range for many common codes, so you know what a repair could run to.
 >
-> What you need
-> • A Bluetooth LE OBD2 adapter based on ELM327. Adapters that pair in iPhone Settings with a PIN, such as 1234, use classic Bluetooth and do not work with iPhone.
+> FIX IT AND CLEAR IT
+> • Follow a step-by-step repair guide where Otto has one for your car.
+> • Ask Otto to clear the codes after the repair. He tells you what clearing does first.
+> • Check whether the car is ready for an emissions test.
+>
+> KEEP TRACK
+> • Keep a garage of your cars, with every scan.
+> • Log repairs and service, and see what's due next.
+> • Look back at recorded drives, reading by reading.
+> • Look up safety recalls and owner complaints for your make, model and year.
+> • Read any past call again. The text is saved on your iPhone.
+>
+> BUYING A CAR?
+> • Plug into a car that isn't yours and check it. Nothing is added to your garage.
+>
+> WHAT YOU NEED
+> • A Bluetooth LE OBD2 adapter based on ELM327. Adapters that pair in iPhone Settings with a PIN use classic Bluetooth and do not work with iPhone.
 > • A car with an OBD2 port. Most cars sold in the US since 1996 have one.
+> • No adapter yet? You can still call and ask about a noise, a smell or a warning light.
 >
-> Otto is in testing. Answers can be wrong. Do not use Otto while driving in a way that takes your eyes off the road, and ask a mechanic before a repair that affects safety.
+> GOOD TO KNOW
+> • Otto can be wrong. Ask a mechanic before any repair that affects safety, such as brakes or steering.
+> • Keep your eyes on the road. Park before you look at the screen or run a test.
+> • During a call, your voice goes to Cartesia to become text, and the words go to Anthropic's Claude on Amazon Bedrock for an answer. Otto asks for your permission first and keeps no recordings.
+> • While Help improve Otto is on, a copy of each call's text also goes to Otto's server. You can turn that off in Settings.
 
 ## Keywords
 
 At most 100 characters, commas with no spaces. The name and the subtitle already count, so these leave out "Otto" and "mechanic".
 
-> OBD2,OBD,check engine,car diagnostic,scanner,trouble code,ELM327,car repair,engine light,auto,DTC
+> OBD2,OBD,check engine,car scanner,diagnostic,trouble code,ELM327,repair,engine light,DTC,auto
 
 ## What to Test
 
@@ -65,7 +81,7 @@ TestFlight shows this to testers with each build. Up to 4,000 characters.
 
 ## Screenshots
 
-`python tools/release/app_store_screenshots.py SCREENSHOTS_DIR docs/app-store/screenshots` makes them from the `ios-simulator` artifact of the `ios` workflow. Each page has a one-line caption, as on Play, with the same captions. The simulator shots are 1170 x 2532 and show made-up car data.
+`python tools/release/store_screenshots.py app-store SCREENSHOTS_DIR docs/app-store/screenshots` makes them from the `ios-simulator` artifact of the `ios` workflow. The simulator shots are 1170 x 2532 and show made-up car data. Make them again before the first submission, because the iPhone screens are still changing.
 
 | App Store Connect slot | Folder | Size |
 | --- | --- | --- |
@@ -74,13 +90,13 @@ TestFlight shows this to testers with each build. Up to 4,000 characters.
 
 Apple's specification on 2026-12-19 lists the 6.3" slot, "iPhone with Dynamic Island (medium display)", as required, and scales the 6.9" set for the larger slots. Upload both folders, in file order:
 
-1. "See what your car is saying"
-2. "Just call and ask"
-3. "See what the car saw"
-4. "Watch live data"
-5. "Your car at a glance"
-6. "Keep your car's logbook"
-7. "Every call, saved"
-8. "Read any call again"
+1. "Engine light on? Call Otto."
+2. "Ask what the light means"
+3. "He watches the engine with you"
+4. "See what the car saw"
+5. "Watch the engine live"
+6. "Know what to do next"
+7. "Every repair, written down"
+8. "Look back at any drive"
 
 The app icon comes from the build, so App Store Connect asks for no icon file.
