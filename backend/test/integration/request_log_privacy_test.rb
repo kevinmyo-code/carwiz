@@ -40,6 +40,15 @@ class RequestLogPrivacyTest < ServerTestCase
     refute_includes log, IPV6
   end
 
+  test "a rate-limited request with conflicting client address headers is served and no line holds either address" do
+    response = nil
+    log = logged { response = send_request(Net::HTTP::Post, "/installs", "X-Forwarded-For" => IPV4, "Client-IP" => IPV6) }
+
+    assert_equal "201", response.code
+    refute_includes log, IPV4
+    refute_includes log, IPV6
+  end
+
   test "Puma's error line for a malformed request drops the client address" do
     port = @backend.connected_ports.first
     socket = TCPSocket.new("127.0.0.1", port)
