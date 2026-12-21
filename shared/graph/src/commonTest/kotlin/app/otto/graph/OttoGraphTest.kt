@@ -1,5 +1,6 @@
 package app.otto.graph
 
+import app.otto.backend.NoPushServer
 import app.otto.garage.AdapterRadio
 import app.otto.garage.Connection
 import app.otto.garage.DriveFiles
@@ -106,8 +107,9 @@ class OttoGraphTest {
                     feedback += it
                     FeedbackSent.Sent
                 },
+                NoPushServer,
             ),
-            UserSwitches(MutableStateFlow(true), MutableStateFlow(true)),
+            UserSwitches(MutableStateFlow(true), MutableStateFlow(true), MutableStateFlow(true)),
             MutableStateFlow(false),
             MutableStateFlow(false),
             { Units.ofRegion("US") },

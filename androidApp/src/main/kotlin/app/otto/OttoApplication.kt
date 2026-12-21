@@ -32,8 +32,8 @@ import app.otto.graph.PhoneFiles
 import app.otto.graph.UpdatePorts
 import app.otto.graph.UserSwitches
 import app.otto.log.AndroidDebugLog
-import app.otto.log.catchCrashes
 import app.otto.log.RollingLogFile
+import app.otto.log.catchCrashes
 import app.otto.log.sharedDebugLog
 import app.otto.model.Units
 import app.otto.obd.LogTopic
@@ -44,6 +44,7 @@ import app.otto.settings.SavedAiConsent
 import app.otto.settings.SavedAppearance
 import app.otto.settings.SavedDeclinedBuild
 import app.otto.settings.SavedHelpImprove
+import app.otto.settings.SavedRecallAlerts
 import app.otto.settings.SavedRemembers
 import app.otto.settings.unitsFor
 import app.otto.storage.CarPhotoFolder
@@ -59,10 +60,10 @@ import app.otto.voice.AlertUnsaid
 import app.otto.voice.CallClips
 import app.otto.voice.ClipDecoder
 import app.otto.voice.ClipsAhead
-import app.otto.voice.FixedClips
-import app.otto.voice.MediaCodecClipDecoder
 import app.otto.voice.DriveAlertNotice
+import app.otto.voice.FixedClips
 import app.otto.voice.HomeWarmUp
+import app.otto.voice.MediaCodecClipDecoder
 import app.otto.voice.RaisedAlert
 import app.otto.voice.VendorWiring
 import app.otto.voice.onnx.OrtTurnModels
@@ -93,6 +94,8 @@ open class OttoApplication : Application(), BackgroundHost {
     val savedAppearance: SavedAppearance by lazy { SavedAppearance(getSharedPreferences("settings", MODE_PRIVATE)) }
 
     val savedHelpImprove: SavedHelpImprove by lazy { SavedHelpImprove(getSharedPreferences("settings", MODE_PRIVATE)) }
+
+    val savedRecallAlerts: SavedRecallAlerts by lazy { SavedRecallAlerts(getSharedPreferences("settings", MODE_PRIVATE)) }
 
     val savedRemembers: SavedRemembers by lazy { SavedRemembers(getSharedPreferences("settings", MODE_PRIVATE)) }
 
@@ -144,8 +147,8 @@ open class OttoApplication : Application(), BackgroundHost {
             PhoneFiles(FileText(File(filesDir, "garage.json")), garageCopies, FileText(File(filesDir, "held-adapter.json")), DriveFolder(filesDir), pastCalls.calls, pastCalls.unreadable, memory, FileText(File(filesDir, "logs/crash.json"))),
             BleRadio(this, debugLog),
             VpicVinDecoder(OkHttpClient()),
-            BackendPorts(vendorWiring.uploadsTranscripts, vendorWiring.transcriptUploads(this), vendorWiring.outcomeUploads(this), vendorWiring.logUploads(this), vendorWiring.feedback(this)),
-            UserSwitches(savedRemembers.on, savedHelpImprove.on),
+            BackendPorts(vendorWiring.uploadsTranscripts, vendorWiring.transcriptUploads(this), vendorWiring.outcomeUploads(this), vendorWiring.logUploads(this), vendorWiring.feedback(this), vendorWiring.pushRegistrations(this)),
+            UserSwitches(savedRemembers.on, savedHelpImprove.on, savedRecallAlerts.on),
             linkGate.open,
             linkGate.appShown,
             ::units,

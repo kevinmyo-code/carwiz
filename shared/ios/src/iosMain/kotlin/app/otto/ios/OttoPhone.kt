@@ -4,6 +4,7 @@ import app.otto.backend.AccountLink
 import app.otto.backend.BackendAccountServer
 import app.otto.backend.BackendLogUploads
 import app.otto.backend.BackendOutcomeUploads
+import app.otto.backend.BackendPushRegistrations
 import app.otto.backend.BackendRegistration
 import app.otto.backend.BackendTranscriptUploads
 import app.otto.backend.BackendVehicleKnowledge
@@ -14,6 +15,7 @@ import app.otto.backend.InstallToken
 import app.otto.backend.NoBackendKnowledge
 import app.otto.backend.NoLogServer
 import app.otto.backend.NoOutcomeServer
+import app.otto.backend.NoPushServer
 import app.otto.backend.NoTranscriptServer
 import app.otto.backend.NoWantedBuilds
 import app.otto.backend.Platform
@@ -38,8 +40,8 @@ import app.otto.voice.AudioMode
 import app.otto.voice.CallAsk
 import app.otto.voice.CallAudio
 import app.otto.voice.CallCar
-import app.otto.voice.CallLog
 import app.otto.voice.CallClips
+import app.otto.voice.CallLog
 import app.otto.voice.ClipsAhead
 import app.otto.voice.DeleteOutcome
 import app.otto.voice.Feedback
@@ -101,6 +103,7 @@ class OttoPhone(backendUrl: String, tokens: TokenStore, onnx: OnnxModels, signIn
     private val clips = ClipsAhead(calls, log) { BundleClipFiles().let { CallClips.of(FixedClips.load(it, AvAudioClipDecoder(it), log), Random.Default) } }
     private val remembering = DefaultsRemembers()
     private val helping = DefaultsHelpImprove()
+    private val recallAlerting = DefaultsRecallAlerts()
     private val consent = DefaultsAiConsent()
     private val pendingLog = PendingLog()
     private val garageLog = DebugLog { topic, message ->
@@ -121,8 +124,9 @@ class OttoPhone(backendUrl: String, tokens: TokenStore, onnx: OnnxModels, signIn
             outcomes = install?.let { BackendOutcomeUploads(backendCalls, it, backendUrl, appVersion(), Platform.Iphone) } ?: NoOutcomeServer,
             logs = install?.let { BackendLogUploads(backendCalls, it, backendUrl, appVersion(), Platform.Iphone) } ?: NoLogServer,
             feedback = direct?.feedback ?: NoFeedbackBox,
+            push = install?.let { BackendPushRegistrations(backendCalls, it, backendUrl, appVersion(), Platform.Iphone) } ?: NoPushServer,
         ),
-        UserSwitches(remembering.on, helping.on),
+        UserSwitches(remembering.on, helping.on, recallAlerting.on),
         shown,
         shown,
         { Units.ofRegion(NSLocale.autoupdatingCurrentLocale.countryCode.orEmpty()) },
