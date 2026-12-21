@@ -1,6 +1,7 @@
 package app.otto.backend
 
 import app.otto.voice.DailyLimitReached
+import app.otto.voice.UsageLimit
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -12,7 +13,8 @@ import kotlinx.coroutines.test.runTest
 class BackendVoiceKeysTest {
     private val http = FakeHttp()
     private val clock = TestTimeSource()
-    private val keys = BackendVoiceKeys(http, "https://otto.test/", clock)
+    private var wall = Instant.parse("2026-12-20T12:00:00Z")
+    private val keys = BackendVoiceKeys(http, "https://otto.test/", clock, now = { wall })
 
     private fun minted(n: Int) = """{"expires_in":3600,"cartesia":{"token":"cartesia-$n"},"bedrock":{"key":"bedrock-$n","region":"us-east-2"},"voice_keys_today":$n,"daily_voice_key_limit":24}"""
 
@@ -42,10 +44,43 @@ class BackendVoiceKeysTest {
     }
 
     @Test
+    fun theBedrockRegionIsKnownFromExpiredKeysWithoutFetchingNewOnes() = runTest {
+        http.answer(201, minted(1))
+
+        assertEquals("us-east-2", keys.bedrockRegion())
+        clock += 120.minutes
+        wall += 120.minutes
+        assertEquals("us-east-2", keys.bedrockRegion())
+        assertEquals(1, http.sent.size)
+    }
+
+    @Test
+    fun keysHeldWhileThePhoneSleptAreFetchedAgain() = runTest {
+        http.answer(201, minted(1))
+        http.answer(201, minted(2))
+
+        keys.current()
+        clock += 1.minutes
+        wall += 60.minutes
+        assertEquals("cartesia-2", keys.current().cartesiaToken)
+    }
+
+    @Test
     fun theDailyCapIsTheDailyLimitWithTheTimeItResets() = runTest {
         http.answer(429, """{"error":"today's talk minutes are used","why":"talk_limit","resets_at":"2026-12-19T00:00:00Z"}""")
 
         assertEquals(Instant.parse("2026-12-19T00:00:00Z"), assertFailsWith<DailyLimitReached> { keys.current() }.resetsAt)
+    }
+
+    @Test
+    fun eachRefusalReasonNamesItsLimit() = runTest {
+        http.answer(429, """{"why":"spend_limit","resets_at":"2027-01-01T00:00:00Z"}""")
+        http.answer(429, """{"why":"all_installs_limit","resets_at":"2026-12-21T00:00:00Z"}""")
+        http.answer(429, """{"why":"daily_limit"}""")
+
+        assertEquals(UsageLimit.ThisMonthsSpend, assertFailsWith<DailyLimitReached> { keys.current() }.limit)
+        assertEquals(UsageLimit.TodaysKeys, assertFailsWith<DailyLimitReached> { keys.current() }.limit)
+        assertEquals(UsageLimit.TodaysKeys, assertFailsWith<DailyLimitReached> { keys.current() }.limit)
     }
 
     @Test

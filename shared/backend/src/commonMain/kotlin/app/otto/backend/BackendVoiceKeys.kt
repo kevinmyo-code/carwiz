@@ -1,6 +1,8 @@
 package app.otto.backend
 
 import app.otto.voice.DailyLimitReached
+import app.otto.voice.UsageLimit
+import kotlin.time.Clock
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
@@ -21,14 +23,21 @@ data class BedrockGrant(val key: String, val region: String)
 
 data class VoiceKeys(val cartesiaToken: String, val bedrock: BedrockGrant?)
 
-class BackendVoiceKeys(private val http: Http, backend: String, private val clock: TimeSource = TimeSource.Monotonic) {
+class BackendVoiceKeys(
+    private val http: Http,
+    backend: String,
+    private val clock: TimeSource = TimeSource.Monotonic,
+    private val now: () -> Instant = { Clock.System.now() },
+) {
     private val url = "${backend.trimEnd('/')}/voice_tokens"
     private val fetching = Mutex()
     private var held: Held? = null
 
     suspend fun current(): VoiceKeys = fetching.withLock {
-        held?.takeIf { it.goodUntil.hasNotPassedNow() }?.keys ?: fetch().also { held = it }.keys
+        held?.takeIf { it.isGood(now()) }?.keys ?: fetch().also { held = it }.keys
     }
+
+    suspend fun bedrockRegion(): String = fetching.withLock { held?.keys?.bedrock?.region } ?: bedrock().region
 
     suspend fun bedrock(): BedrockGrant =
         current().bedrock ?: throw BackendRefused("the backend sent no bedrock key, so its deploy needs BEDROCK_TOKEN_ACCESS_KEY_ID and BEDROCK_TOKEN_SECRET_ACCESS_KEY")
@@ -37,17 +46,23 @@ class BackendVoiceKeys(private val http: Http, backend: String, private val cloc
         val answer = http.send(HttpRequest(HttpMethod.Post, url))
         when (answer.status) {
             in MINTED -> return held(answer.body)
-            DAILY_CAP -> throw DailyLimitReached(resetsAt(answer.body))
+            DAILY_CAP -> throw limitReached(answer.body)
             else -> throw BackendRefused("the backend answered ${answer.status} to voice keys: ${answer.body.take(REFUSAL_CHARS)}")
         }
     }
 
-    private fun resetsAt(body: String): Instant? = try {
-        (Json.parseToJsonElement(body) as? JsonObject)?.get("resets_at")?.jsonPrimitive?.contentOrNull?.let(Instant::parse)
-    } catch (unreadable: SerializationException) {
-        null
-    } catch (notATime: IllegalArgumentException) {
-        null
+    private fun limitReached(body: String): DailyLimitReached {
+        val refusal = try {
+            Json.parseToJsonElement(body) as? JsonObject
+        } catch (unreadable: SerializationException) {
+            null
+        }
+        val resetsAt = try {
+            refusal?.get("resets_at")?.jsonPrimitive?.contentOrNull?.let(Instant::parse)
+        } catch (notATime: IllegalArgumentException) {
+            null
+        }
+        return DailyLimitReached(resetsAt, LIMITS[refusal?.get("why")?.jsonPrimitive?.contentOrNull] ?: UsageLimit.TodaysTalk)
     }
 
     private fun held(body: String): Held {
@@ -63,20 +78,29 @@ class BackendVoiceKeys(private val http: Http, backend: String, private val cloc
             cartesiaToken = keys.field("cartesia", "token"),
             bedrock = keys.takeIf { BEDROCK in it }?.run { BedrockGrant(field(BEDROCK, "key"), field(BEDROCK, "region")) },
         )
-        return Held(minted, clock.markNow() + (lasts - REFRESH_BEFORE).coerceAtLeast(Duration.ZERO))
+        val goodFor = (lasts - REFRESH_BEFORE).coerceAtLeast(Duration.ZERO)
+        return Held(minted, clock.markNow() + goodFor, now() + goodFor)
     }
 
     private fun JsonObject.field(vendor: String, name: String): String =
         (get(vendor) as? JsonObject)?.get(name)?.jsonPrimitive?.contentOrNull?.takeIf { it.isNotBlank() }
             ?: throw BackendRefused("the backend sent voice keys with no $vendor $name")
 
-    private class Held(val keys: VoiceKeys, val goodUntil: TimeMark)
+    private class Held(val keys: VoiceKeys, private val goodUntil: TimeMark, private val goodUntilOnTheWall: Instant) {
+        fun isGood(wall: Instant): Boolean = goodUntil.hasNotPassedNow() && wall < goodUntilOnTheWall
+    }
 
     companion object {
         val REFRESH_BEFORE = 5.minutes
         private const val BEDROCK = "bedrock"
         private val MINTED = setOf(200, 201)
         private const val DAILY_CAP = 429
+        private val LIMITS = mapOf(
+            "talk_limit" to UsageLimit.TodaysTalk,
+            "daily_limit" to UsageLimit.TodaysKeys,
+            "all_installs_limit" to UsageLimit.TodaysKeys,
+            "spend_limit" to UsageLimit.ThisMonthsSpend,
+        )
         private const val REFUSAL_CHARS = 200
     }
 }

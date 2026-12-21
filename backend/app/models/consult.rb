@@ -2,7 +2,7 @@ class Consult < ApplicationRecord
   DAILY_LIMIT = 3
   ANSWER_KEPT_FOR = 7.days
   KEPT_FOR = CallTranscript::KEPT_FOR
-  RUNS_FOR = 60.seconds
+  RUNS_FOR = 100.seconds
 
   belongs_to :install
 

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_19_000002) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_20_000001) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -167,7 +167,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_19_000002) do
     t.integer "seconds", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
-    t.index ["install_id", "call_id"], name: "index_voice_talks_on_install_id_and_call_id", unique: true
+    t.index ["install_id", "call_id", "day"], name: "index_voice_talks_on_install_id_and_call_id_and_day", unique: true
     t.index ["install_id", "day"], name: "index_voice_talks_on_install_id_and_day"
     t.check_constraint "seconds >= 0", name: "talk_is_not_negative"
   end

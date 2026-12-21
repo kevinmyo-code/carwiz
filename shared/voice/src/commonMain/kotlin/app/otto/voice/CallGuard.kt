@@ -22,7 +22,11 @@ class CallGuard(private val ledger: TalkLedger, private val zone: () -> TimeZone
         return if (activity == LineActivity.Quiet && callTime >= CallLimits.LONGEST_CALL) LineCheck.HangUp(Goodbye.LongCall) else idle()
     }
 
-    fun goodbye(limit: DailyLimitReached): Goodbye = limit.resetsAt?.let { Goodbye.OutOfMinutes(ResetHour.of(it, zone())) } ?: Goodbye.DailyLimit
+    fun goodbye(limit: DailyLimitReached): Goodbye = when (limit.limit) {
+        UsageLimit.TodaysTalk -> limit.resetsAt?.let { Goodbye.OutOfMinutes(ResetHour.of(it, zone())) } ?: Goodbye.DailyLimit
+        UsageLimit.TodaysKeys -> Goodbye.DailyLimit
+        UsageLimit.ThisMonthsSpend -> Goodbye.OutOfMinutes(resetsAt = null)
+    }
 
     fun ended() {
         if (talked > reported) report()
