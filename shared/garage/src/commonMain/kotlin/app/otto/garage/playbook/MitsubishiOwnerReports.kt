@@ -21,7 +21,8 @@ internal val MITSUBISHI_OWNER_REPORTS = listOf(
         listOf(evoX(2008..2015)) + ralliart(2009..2015),
         codes("P0171"),
         "On the Evo X and Ralliart, tuners often find the black fuel pump relay under the hood worn out. The pump then stays on low " +
-            "voltage, and the engine runs lean under boost and can be damaged. Test: watch the air-fuel ratio on a wideband gauge, or " +
+            "voltage, and the engine runs lean under boost and can be damaged. They describe the lean running, not this code, so " +
+            "treat it as one possible cause, most likely when the car is lean under boost. Test: watch the air-fuel ratio on a wideband gauge, or " +
             "swap the relay with the daytime running light relay and see if the fault moves. A relay that does not rattle can still " +
             "be bad. Fix: the blue relay, part 8627A024. Stay out of boost until it is changed. Late cars may already have a better one.",
         OwnerReports(

@@ -176,9 +176,10 @@ internal val MITSUBISHI_ENGINE_BULLETINS = listOf(
     PlaybookVariant(
         listOf(outlander(2026..2026)),
         codes("P0128", "P2096", "P050A"),
-        "On 2026 Outlanders, Mitsubishi found these codes can come from engine computer software, and has a final update out since " +
-            "June 26, 2026. Get the update before anyone replaces a part. Driver assistance features may be off while the light is on.",
-        Bulletin("Mitsubishi", "TSB-26-14-001", 11032443),
+        "On 2026 Outlanders, Mitsubishi traced these codes to faulty engine computer software and runs a service campaign to " +
+            "update it. Ask a dealer whether this car is in the campaign before anyone replaces a part. Driver assistance " +
+            "features may be off while the light is on.",
+        Bulletin("Mitsubishi", "SC-26-003", 11037166),
     ),
     PlaybookVariant(
         listOf(CarMatch("Mitsubishi", setOf("Lancer Evolution", "Lancer Evolution IX", "Evolution IX", "Evo IX", "Evo 9", "Evo"), 2006..2006)),

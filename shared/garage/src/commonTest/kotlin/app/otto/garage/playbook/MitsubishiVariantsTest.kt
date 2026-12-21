@@ -66,6 +66,14 @@ class MitsubishiVariantsTest {
         assertEquals(emptyList(), bulletins("P0776", car("Outlander", 2018, 3.0)))
         assertEquals(listOf(11013874), bulletins("P0401", car("Outlander", 2023, 2.5)))
         assertEquals(emptyList(), bulletins("P0401", car("Outlander", 2021, 2.4)))
+        assertEquals(listOf(11037166), bulletins("P0128", car("Outlander", 2026)))
+    }
+
+    @Test
+    fun theLargerOutlanderSportJoinsTheCvtBulletinIn2018() {
+        assertEquals(listOf(10252691), bulletins("P0776", car("Outlander Sport", 2016, 2.0)))
+        assertEquals(emptyList(), bulletins("P0776", car("Outlander Sport", 2016, 2.4)))
+        assertEquals(listOf(10252691), bulletins("P0776", car("Outlander Sport", 2018, 2.4)))
     }
 
     @Test

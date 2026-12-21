@@ -44,7 +44,7 @@ Each bulletin was read as a PDF with `tools/playbooks/read_bulletin.py`, except 
 | 11013874 | TSB-22-13-001REV | P0401, P0404 | Outlander 2022-2024 |
 | 10241921 | TSB-23-13-004 | P0400, P0401 | Outlander Sport 2019-2023 |
 | 10238884 | SC-23-001 | P0544 to P0546, P2081, P159F | Outlander 2022-2023 |
-| 11032443 | TSB-26-14-001 | P0128, P2096, P050A | Outlander 2026 |
+| 11037166 | SC-26-003 | P0128, P2096, P050A | Outlander 2026 |
 | 10173218 | SC-13-002 | P0420 | Evo 2006 |
 | 10021291 | 0711001, summary only | P0335, P0340 | Lancer 2002-2007 |
 | 10020043 | 0613006, summary only | P0335, P0340 | Lancer and Outlander 2005-2006 |
@@ -55,7 +55,7 @@ Each bulletin was read as a PDF with `tools/playbooks/read_bulletin.py`, except 
 | 10091782 | TSB-16-22-003 | The SST mechatronic list | Evo X and Ralliart |
 | 10172209 | TSB-13-22-002 | P0841, P0846 | Evo X and Ralliart 2008-2013 |
 | 10057510 | TSB-14-22-005 | C161E | Evo X and Ralliart |
-| 10252691 | TSB-20-23-001REV4 | P0776, P0730, P0741, P084A, P0969, P2719 | CVT-8 cars 2015-2024 |
+| 10252691 | TSB-20-23-001REV4 | P0776, P0730, P0741, P084A, P0969, P2719 | CVT-8 cars 2015-2024. The 2.4 Outlander Sport is covered only from 2018. |
 | 10182328 | TSB-20-23C-001 | P1740 | Outlander Sport 2015-2017 |
 | 10234022 | TSB-23-23-002 | P0780, P0706 | Outlander 2022-2023 |
 | 10204203 | TIN-21-23-001 | P0780 | Outlander 2022 |
@@ -70,7 +70,7 @@ The titles of TSB-13-13-008 and TSB-10-13-011 say P1241, but a note inside says 
 | Car | Codes | What the page confirmed | Source |
 | --- | --- | --- | --- |
 | Evo X, Ralliart | P0012, P0016, P0017 | The 4B11T chain stretches, the code alone does not prove it, and the indicator check settles it. | [Road Race Engineering](https://roadraceengineering.com/blog/2012/10/15/4b11-timing-chain-good-bad-and-ugly-mostly-ugly-not-so-much-good), [second article](https://roadraceengineering.com/blog/?p=4706) |
-| Evo X, Ralliart | P0171 | The black fuel pump relay fails and the engine runs lean. The pages describe the lean mixture. The link to P0171 is inferred. | [Road Race Engineering](https://roadraceengineering.com/blog/2012/10/11/black-relays-evo-xralliart/), [AMS](https://www.amsperformance.com/blog/2009/08/26/attention-evo-x-owners-potential-relay-issue-which-may-cause-your-car-to-run-lean/), [Cobb](https://cobbtuning.atlassian.net/wiki/spaces/PRS/pages/541917315/Evo+X+Fuel+Pump+Relay+Replacement) |
+| Evo X, Ralliart | P0171 | The black fuel pump relay fails and the engine runs lean. The pages describe a lean mixture under boost and never name P0171. The link is inferred, and Otto says so. | [Road Race Engineering](https://roadraceengineering.com/blog/2012/10/11/black-relays-evo-xralliart/), [AMS](https://www.amsperformance.com/blog/2009/08/26/attention-evo-x-owners-potential-relay-issue-which-may-cause-your-car-to-run-lean/), [Cobb](https://cobbtuning.atlassian.net/wiki/spaces/PRS/pages/541917315/Evo+X+Fuel+Pump+Relay+Replacement) |
 | Evo X, Ralliart | Shift fork codes from P1822 to P184B | Fork faults are often inside the gearbox, not in the mechatronic, and the lost gears tell which. | [Sinspeed](https://www.sinspeed.co.uk/?p=5920) |
 | Evo X, Ralliart | P1876 | A first gear lock-out has two causes, one in the gearbox and one in the mechatronic. | [Sinspeed](https://www.sinspeed.co.uk/?p=5920) |
 | Outlander 2014-2021 | P0458 | The purge valve or its wiring fails, and two T25 screws hold the valve. | [YouCanic](https://www.youcanic.com/diagnosing-a-mitsubishi-outlander/) |
@@ -100,6 +100,8 @@ The full playbooks take their causes and checks from the same manuals. Their cos
 | 2.4 4B12 | Outlander 2008-2013, Lancer and Sportback 2009-2015 | [2008 Outlander intake manifold pages](https://workshop-manuals.com/mitsubishi/outlander_2wd/l4-2.4l_(4b12)/engine_cooling_and_exhaust/engine/intake_manifold/component_information/service_and_repair/removal_and_installation/) |
 | 3.0 V6 6B31 | Outlander 2007-2013 | [2007 Outlander intake plenum pages](https://workshop-manuals.com/mitsubishi/outlander_2wd/v6-3.0l_(6b31)/powertrain_management/fuel_delivery_and_air_induction/intake_air_plenum/component_information/service_and_repair/page_3343/) |
 
+The gasket spots use a water mist, not carb cleaner, because carb cleaner catches fire easily on a hot engine. The mist check is general practice, not a step from the manual.
+
 A manual page covers one model year. That the other years in the row are laid out the same is inferred.
 
 ## Guides
@@ -118,7 +120,7 @@ A manual page covers one model year. That the other years in the row are laid ou
 | `outlander-2003-transmission-fluid-check` | Outlander 2003-2006 | [2003 manual page](https://workshop-manuals.com/mitsubishi/outlander_awd/l4-2.4l_sohc/maintenance/fluids/fluid_a/t/component_information/service_and_repair/a/t_fluid_check/): the temperature, the HOT mark, and the fluid. |
 | `outlander-v6-throttle-body-cleaning` | Outlander V6 2007-2013 | [2007 manual page](https://workshop-manuals.com/mitsubishi/outlander_2wd/v6-3.0l_(6b31)/powertrain_management/fuel_delivery_and_air_induction/throttle_body/component_information/service_and_repair/procedures/): the cloth method, the dark coating, and the reset. |
 | `outlander-purge-valve` | Outlander 2014-2021 | [YouCanic](https://www.youcanic.com/diagnosing-a-mitsubishi-outlander/): the hoses, the plug, and the T25 screws. |
-| `ck-lancer-flash-codes` | CK and CM Lancer | [1996 manual, group 00](https://tech.mirage-performance.com/Manuals/Lancer/Lancer_1996-99_AU_FSM/lancer/00/9600p232.pdf) for the method. The code list comes from [group 13A](https://tech.mirage-performance.com/Manuals/Lancer/Lancer_1996-99_AU_FSM/lancer/13/9613ap31.pdf). The [1999 supplement](https://tech.mirage-performance.com/Manuals/Lancer/Lancer_1996-99_AU_FSM/lancer/13/9913ap24.pdf) shows pins 4 and 5 as ground. |
+| `ck-lancer-flash-codes` | CK and CM Lancer | [1996 manual, group 00](https://tech.mirage-performance.com/Manuals/Lancer/Lancer_1996-99_AU_FSM/lancer/00/9600p232.pdf) for the method. The code list comes from [group 13A](https://tech.mirage-performance.com/Manuals/Lancer/Lancer_1996-99_AU_FSM/lancer/13/9613ap31.pdf). The [1999 supplement](https://tech.mirage-performance.com/Manuals/Lancer/Lancer_1996-99_AU_FSM/lancer/13/9913ap24.pdf) shows pins 4 and 5 as ground, and adds code 54, the immobilizer. |
 | `ck-lancer-throttle-body-cleaning` | CK and CM Lancer | [1996 manual, group 13A](https://tech.mirage-performance.com/Manuals/Lancer/Lancer_1996-99_AU_FSM/lancer/13/9613ap31.pdf): every step. |
 
 - The two automatic transmission checks tell the user to leave the engine running. The manual pages do not say so in words. The step is from general knowledge.

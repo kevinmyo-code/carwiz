@@ -40,7 +40,8 @@ internal val MITSUBISHI_DRIVETRAIN_BULLETINS = listOf(
             lancer(2016..2017),
             outlander(2016..2020, liters = 2.4),
             outlander(2022..2024, liters = 2.5),
-            outlanderSport(2015..2024),
+            outlanderSport(2015..2017, liters = 2.0),
+            outlanderSport(2018..2024),
         ),
         codes("P0776", "P0730", "P0741", "P084A", "P0969", "P2719"),
         "On these cars with the CVT-8, Mitsubishi traced a shudder or surge to slow hydraulic pressure. The belt then slips and puts " +
