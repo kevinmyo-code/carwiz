@@ -64,7 +64,7 @@ class CodePlaybookToolTest {
             3. Parked, in Park or Neutral, with a foot on the brake, hold the engine between 2200 and 2800 rpm for at least 10 seconds.
             Result now: verdict from the live data:
             - Bank 1: vacuum leak likely: lean at idle, and the lean clears at the rpm hold. (total fuel trim at idle +18.0 %, total fuel trim at the rpm hold +3.0 %)
-            How to run the test: give the user one step at a time, in plain words. Ask them to say when they are done, then call code_playbook again: the app reads the live data and gives the verdict. Rev the engine only parked, in Park or Neutral, with a foot on the brake. Never ask the user to rev the engine or to look at the phone while driving; while driving, they only hold a steady speed. Use only the thresholds here and never invent others.
+            How to run the test: give the user one step at a time, in plain words. Ask them to say when they are done, then call code_playbook again: the app reads the live data and gives the verdict. Rev the engine only parked, in Park or Neutral, with a foot on the brake. Run a parked car's engine only outdoors, never in a garage, even with the door open: the exhaust holds carbon monoxide, which can kill. Never ask the user to rev the engine or to look at the phone while driving; while driving, they only hold a steady speed. Use only the thresholds here and never invent others.
             The verdict comes from the app's reading of live data. Say so, and say it shows where to look, not that a part has failed.
             """.trimIndent(),
             told(PlaybookLookup.Found(lean(verdict))),
