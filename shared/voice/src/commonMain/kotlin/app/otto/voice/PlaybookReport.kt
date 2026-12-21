@@ -30,18 +30,25 @@ internal object PlaybookReport {
     fun of(lookup: PlaybookLookup): String = when (lookup) {
         is PlaybookLookup.NotACode ->
             "No playbook: \"${lookup.said}\" is not a trouble code like P0171. Ask the user to read the code again, letter by letter."
-        is PlaybookLookup.NoPlaybook -> "No checked playbook for ${lookup.code.code}, ${lookup.code.meaning}. ${noPlaybook(lookup.code)}"
+        is PlaybookLookup.NoPlaybook -> noPlaybook(lookup)
         is PlaybookLookup.Found -> found(lookup.playbook)
     }
 
-    private fun noPlaybook(code: CarCode): String =
-        ScanFacts.noteOn(code.source) ?: "Answer from general knowledge, and say it is general advice, not a checked playbook."
+    private fun noPlaybook(lookup: PlaybookLookup.NoPlaybook): String {
+        val missing = "No checked playbook for ${lookup.code.code}, ${lookup.code.meaning}."
+        val answerWith = ScanFacts.noteOn(lookup.code.source) ?: "Answer from general knowledge, and say it is general advice, not a checked playbook."
+        val known = known(lookup.bulletins, lookup.ownerReports)
+        if (known.isEmpty()) return "$missing $answerWith"
+        return (listOf(missing) + known + "For anything these do not cover: $answerWith").joinToString("\n")
+    }
+
+    private fun known(bulletins: List<CarBulletin>, ownerReports: List<CarBulletin>): List<String> =
+        listed(BULLETINS_INTRO, bulletins) + listed(OWNER_REPORTS_INTRO, ownerReports)
 
     private fun found(playbook: PlaybookFacts): String = buildList {
         add("The app's checked playbook for ${playbook.code}${playbook.meaning?.let { ", $it" }.orEmpty()}.")
         if (playbook.alsoCovers.isNotEmpty()) add("The same playbook covers ${playbook.alsoCovers.joinToString()}.")
-        addAll(listed(BULLETINS_INTRO, playbook.bulletins))
-        addAll(listed(OWNER_REPORTS_INTRO, playbook.ownerReports))
+        addAll(known(playbook.bulletins, playbook.ownerReports))
         add("Likely causes, most likely first:")
         playbook.causes.forEachIndexed { index, cause -> add("${index + 1}. $cause") }
         add("Fix: ${playbook.fix}")

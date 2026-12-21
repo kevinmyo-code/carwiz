@@ -1,0 +1,1 @@
+With Help improve Otto on, the app now shares its adapter log so we can fix connection problems.

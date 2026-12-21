@@ -61,12 +61,16 @@ jobs:
         run: python tools/evals/pull_selftest.py
       - name: Case drafter self-test
         run: python tools/evals/draft_case_selftest.py
+      - name: Replay fixture self-test
+        run: python tools/evals/replay_fixture_selftest.py
       - name: Eval A/B self-test
         run: python tools/evals/ab_selftest.py
       - name: Diagnosis score self-test
         run: python tools/evals/score_selftest.py
       - name: Play release notes self-test
         run: python tools/release/play_release_notes_selftest.py
+      - name: Play release notes check
+        run: python tools/release/play_release_notes.py
       - name: Model gate runner self-test
         run: python tools/gates/run_gates_selftest.py
       - name: Distil runner self-test
@@ -126,6 +130,7 @@ jobs:
         run: ./gradlew :androidApp:assembleDebug
         env:
           OTTO_BACKEND_URL: ${{ vars.OTTO_BACKEND_URL }}
+          OTTO_GOOGLE_WEB_CLIENT_ID: ${{ vars.GOOGLE_WEB_CLIENT_ID }}
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
           name: otto-debug-apk

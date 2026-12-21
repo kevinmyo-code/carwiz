@@ -1,0 +1,87 @@
+package app.otto.garage.playbook
+
+import app.otto.model.CarDetails
+import app.otto.model.Engine
+import app.otto.model.Fuel
+import app.otto.model.Induction
+import app.otto.obd.DtcCode
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+class JapaneseTunerPlaybooksTest {
+    private fun code(text: String) = DtcCode.parse(text)!!
+
+    private fun car(make: String, model: String, year: Int, liters: Double? = null, induction: Induction? = null) =
+        CarDetails(make, model, year, liters?.let { Engine.Combustion(it, 4, induction = induction) }, Fuel.Gasoline)
+
+    private fun bulletinsFor(code: String, car: CarDetails) =
+        Playbooks.variantsFor(code(code), car).map { it.source }.filterIsInstance<Bulletin>().map { it.number }
+
+    private fun ownerReportsFor(code: String, car: CarDetails) =
+        Playbooks.variantsFor(code(code), car).map { it.source }.filterIsInstance<OwnerReports>()
+
+    private val fd2TypeR = car("Honda", "Civic Type R", 2008)
+    private val ekCivic = car("Honda", "Civic", 1999, 1.6)
+
+    @Test
+    fun aHondaVtecCodeHasAPlaybookThatStartsWithTheOilLevel() {
+        val playbook = assertNotNull(Playbooks.forCar(code("P1259"), "Honda"))
+        assertTrue(playbook.fix.startsWith("Check the engine oil level"))
+        assertEquals(playbook, Playbooks.forCar(code("P1259"), "Acura"))
+    }
+
+    @Test
+    fun aMakersCodeHasNoPlaybookOnAnotherMake() {
+        assertNotNull(Playbooks.forCar(code("P1631"), "Mazda"))
+        assertNull(Playbooks.forCar(code("P1631"), "Honda"))
+        assertNull(Playbooks.forCar(code("P1259"), "Suzuki"))
+    }
+
+    @Test
+    fun anFd2TypeRGetsItsVtecAndCamTimingReportsBeforeItsEngineSizeIsKnown() {
+        assertEquals(1, ownerReportsFor("P2646", fd2TypeR).size)
+        assertEquals(1, ownerReportsFor("P1009", fd2TypeR).size)
+    }
+
+    @Test
+    fun aTurboTypeRBulletinStaysOffTheOlderTypeR() {
+        assertEquals(listOf("24-070"), bulletinsFor("P0011", car("Honda", "Civic Type R", 2023)))
+        assertEquals(emptyList(), bulletinsFor("P0011", fd2TypeR))
+    }
+
+    @Test
+    fun anEkCivicWithADistributorCodeGetsHondasNoiseCheckThenTheOwnersReport() {
+        val variants = Playbooks.variantsFor(code("P1381"), ekCivic)
+        assertEquals(listOf(Bulletin::class, OwnerReports::class), variants.map { it.source::class })
+    }
+
+    @Test
+    fun aCrankSensorBulletinForTheFourCylinderAccordStaysOffTheV6() {
+        assertEquals(listOf("16-011"), bulletinsFor("P0335", car("Honda", "Accord", 2014, 2.4)))
+        assertEquals(emptyList(), bulletinsFor("P0335", car("Honda", "Accord", 2014, 3.5)))
+    }
+
+    @Test
+    fun aMiataGetsTheReportsOfItsOwnGeneration() {
+        assertEquals(1, ownerReportsFor("P0012", car("Mazda", "MX-5 Miata", 2003, 1.8)).size)
+        assertEquals(emptyList(), ownerReportsFor("P0012", car("Mazda", "MX-5 Miata", 1999, 1.8)))
+        assertEquals(1, ownerReportsFor("P2009", car("Mazda", "MX-5", 2008, 2.0)).size)
+    }
+
+    @Test
+    fun aZc31SwiftSportWithACatalystCodeIsToldTheConverterIsMostlyNotTheAnswer() {
+        val findings = Playbooks.variantsFor(code("P0420"), car("Suzuki", "Swift Sport", 2008)).map { it.finding }
+        assertTrue(findings.single().contains("a new catalytic converter is mostly not the answer"))
+        assertEquals(emptyList(), Playbooks.variantsFor(code("P0420"), car("Suzuki", "Swift", 2008, 1.3)))
+    }
+
+    @Test
+    fun theTesterCarsGetTheLeakMapOfTheirEngine() {
+        assertEquals("Honda K20 or K24", VacuumLeakMaps.of(fd2TypeR).engine)
+        assertEquals("Honda B-series or D-series 1.6 or 1.8", VacuumLeakMaps.of(ekCivic).engine)
+        assertEquals("Mazda BP 1.8, second generation Miata", VacuumLeakMaps.of(car("Mazda", "MX-5 Miata", 2001, 1.8)).engine)
+    }
+}

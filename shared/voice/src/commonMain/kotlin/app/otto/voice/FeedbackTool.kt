@@ -1,6 +1,5 @@
 package app.otto.voice
 
-import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.withTimeoutOrNull
 
@@ -51,13 +50,8 @@ class FeedbackTool(private val box: FeedbackBox, private val marks: RecentTurnMa
         return ToolOutcome.Told(refusal.told)
     }
 
-    private suspend fun sending(feedback: Feedback): FeedbackSent = try {
-        withTimeoutOrNull(SEND_WITHIN) { box.send(feedback) } ?: FeedbackSent.Failed(TIMED_OUT)
-    } catch (cancelled: CancellationException) {
-        throw cancelled
-    } catch (failed: Exception) {
-        FeedbackSent.Failed(failed::class.simpleName ?: "Exception")
-    }
+    private suspend fun sending(feedback: Feedback): FeedbackSent =
+        withTimeoutOrNull(SEND_WITHIN) { box.sendOrFail(feedback) } ?: FeedbackSent.Failed(TIMED_OUT)
 
     private data class ReadBack(val turn: Int, val feedback: Feedback)
 

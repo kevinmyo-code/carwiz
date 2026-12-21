@@ -65,7 +65,7 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Write the release notes from the newest app changes
+      - name: Write the release notes from the newest notes for users
         run: |
           python tools/release/play_release_notes.py > "$RUNNER_TEMP/release-notes.txt"
           cat "$RUNNER_TEMP/release-notes.txt"
@@ -114,6 +114,7 @@ jobs:
           ANDROID_UPLOAD_KEY_ALIAS: ${{ secrets.ANDROID_UPLOAD_KEY_ALIAS }}
           ANDROID_UPLOAD_KEY_PASSWORD: ${{ secrets.ANDROID_UPLOAD_KEY_PASSWORD }}
           OTTO_BACKEND_URL: ${{ vars.OTTO_BACKEND_URL }}
+          OTTO_GOOGLE_WEB_CLIENT_ID: ${{ vars.GOOGLE_WEB_CLIENT_ID }}
           VERSION_NAME: ${{ inputs.version_name }}
         run: |
           if [ -z "$VERSION_NAME" ]; then
