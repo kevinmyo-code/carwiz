@@ -95,7 +95,8 @@ class OttoPhone(backendUrl: String, tokens: TokenStore, onnx: OnnxModels, notifi
     private val log = VoiceLog { garageLog.write(LogTopic.Voice, it) }
     private val http = FoundationHttp()
     private val backendCalls = FoundationCalls(http)
-    private val calls = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    private val background = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    private val calls = CoroutineScope(SupervisorJob() + Dispatchers.Default.limitedParallelism(1))
     private val install = backendUrl.takeIf { it.isNotBlank() }?.let { InstallToken(tokens, calls, BackendRegistration(backendCalls, it, InstallDevice.Phone)) }
     private val knowledge: VehicleKnowledge = install?.let { BackendVehicleKnowledge(BearerCalls(backendCalls, it), backendUrl) } ?: NoBackendKnowledge
     private val direct = install?.let {
@@ -105,7 +106,7 @@ class OttoPhone(backendUrl: String, tokens: TokenStore, onnx: OnnxModels, notifi
     private val turnModels by lazy { TurnModels(NativeTurnModels(onnx), calls) }
     private val homeWarmUp = HomeWarmUp(homePreconnect(), calls, TimeSource.Monotonic, log)
     private val screen = MainScope()
-    private val clips = ClipsAhead(calls, log) { BundleClipFiles().let { CallClips.of(FixedClips.load(it, AvAudioClipDecoder(it), log), Random.Default) } }
+    private val clips = ClipsAhead(background, log) { BundleClipFiles().let { CallClips.of(FixedClips.load(it, AvAudioClipDecoder(it), log), Random.Default) } }
     private val remembering = DefaultsRemembers()
     private val helping = DefaultsHelpImprove()
     private val consent = DefaultsAiConsent()
@@ -115,7 +116,7 @@ class OttoPhone(backendUrl: String, tokens: TokenStore, onnx: OnnxModels, notifi
     private val garageCopy = FoundationUnreadableCopy(garageFolder, UNREADABLE)
     private val carPhotos = CarPhotos(garageFolder)
     private val graph = OttoGraph(
-        GraphScopes(screen = screen, calls = calls, work = calls),
+        GraphScopes(screen = screen, calls = calls, work = background),
         phoneFiles(),
         radio,
         FoundationVinDecoder(http),
