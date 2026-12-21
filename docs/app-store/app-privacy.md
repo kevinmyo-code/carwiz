@@ -1,6 +1,6 @@
 # App Store privacy answers
 
-This page holds the answers for the App Privacy section of App Store Connect, the label that the store shows as "App Privacy". They follow [the Google Play data safety answers](../play/data-safety.md), [the privacy policy](../privacy-policy.md), and the iPhone code on `dev` on 2026-12-19. When the app changes what it sends off the phone, change this page, the Play page, and the policy together.
+This page holds the answers for the App Privacy section of App Store Connect, the label that the store shows as "App Privacy". They follow [the Google Play data safety answers](../play/data-safety.md), [the privacy policy](../privacy-policy.md), and the iPhone code on `dev` on 2026-12-19, with the app check of 2026-12-21. When the app changes what it sends off the phone, change this page, the Play page, and the policy together.
 
 Apple's definitions decide each answer:
 
@@ -28,7 +28,7 @@ The answers cover the Android superset where the iPhone app is about to catch up
 | User Content: Photos or Videos | No | App Functionality | A photo the user sends in a call, sent to the language model. |
 | User Content: Customer Support | Yes | App Functionality | An issue report the user sends, in a call or typed, kept on Otto's server for 180 days. A copy goes to a private GitHub issue tracker. |
 | User Content: Other User Content | Yes | App Functionality, Analytics | The call's words, sent to the language model during a call. With **Help improve Otto** on, the call's text and its tool calls go to Otto's server, which keeps them for 1 year. The car's make, model, year, codes, freeze frame, monitors, live readings, and logbook go to the language model, and the VIN goes to NHTSA's VIN decoder. |
-| Identifiers: User ID | Yes | App Functionality | The random install id and the install token's fingerprint. The server uses them to check requests and to limit talk time each day. If the user signs in, the account also holds Apple's or Google's id for the user. |
+| Identifiers: User ID | Yes | App Functionality | The random install id and the install token's fingerprint. The server uses them to check requests and to limit talk time each day. With them it keeps the result of [the app check](../app-check.md), in which Apple certifies that the app is real. If the user signs in, the account also holds Apple's or Google's id for the user. |
 | Identifiers: Device ID | Yes | App Functionality | With **Recall alerts** on, the Firebase Cloud Messaging push token, kept on Otto's server with the phone's time zone and each garage car's year, make, and model to send recall notifications. |
 | Diagnostics: Crash Data | No | App Functionality | With **Help improve Otto** on, a report to Firebase Crashlytics when the app crashes: the stack trace, the app and iOS versions, the iPhone model, and two random ids that Firebase makes for the install. Crashlytics keeps it for 90 days. Otto adds no user data to it and does not link it to the install id. |
 | Diagnostics: Performance Data | Yes | Analytics, App Functionality | With **Help improve Otto** on, how long each step of each turn took and which services answered. |

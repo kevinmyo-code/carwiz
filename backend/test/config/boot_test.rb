@@ -97,6 +97,53 @@ class BootTest < ActiveSupport::TestCase
     end
   end
 
+  test "the app check is off without its settings" do
+    out, err, status = boot(PRODUCTION.merge("PLAY_INTEGRITY_SERVICE_ACCOUNT" => "", "APPLE_TEAM_ID" => nil, "APP_CHECK_ENFORCED_FROM" => ""), "x = Rails.configuration.x; p [ x.play_integrity_account, x.apple_team_id, x.app_check_enforced_from ]")
+
+    assert status.success?, err
+    assert_equal "[nil, nil, nil]", out.strip
+  end
+
+  test "production reads the app check's service account, team, and date" do
+    out, err, status = boot(PRODUCTION.merge(app_check_settings), "x = Rails.configuration.x; p [ x.play_integrity_account.client_email, x.play_integrity_account.private_key_id, x.play_integrity_account.private_key.private?, x.apple_team_id, x.app_check_enforced_from.iso8601 ]")
+
+    assert status.success?, err
+    assert_equal [ "app-check@example.com", "key-1", true, "ABCDE12345", "2027-01-15" ].inspect, out.strip
+  end
+
+  test "a malformed app check setting refuses to boot, names itself, and never prints its value" do
+    key = JSON.parse(app_check_settings["PLAY_INTEGRITY_SERVICE_ACCOUNT"])
+    {
+      "PLAY_INTEGRITY_SERVICE_ACCOUNT" => [ "value-sentinel", key.except("private_key_id").to_json ],
+      "APPLE_TEAM_ID" => [ "value-sentinel" ],
+      "APP_CHECK_ENFORCED_FROM" => [ "2027-02-30" ]
+    }.each do |name, values|
+      values.each { |value| assert_refuses_to_boot(app_check_settings.merge(name => value), naming: name, hiding: [ value, "value-sentinel", key["private_key"] ]) }
+    end
+  end
+
+  test "the app check's date refuses to boot unless both phones are set up" do
+    %w[PLAY_INTEGRITY_SERVICE_ACCOUNT APPLE_TEAM_ID].each do |missing|
+      assert_refuses_to_boot(app_check_settings.merge(missing => nil), naming: "APP_CHECK_ENFORCED_FROM")
+    end
+  end
+
+  def app_check_settings
+    @app_check_settings ||= {
+      "PLAY_INTEGRITY_SERVICE_ACCOUNT" => { client_email: "app-check@example.com", private_key_id: "key-1", private_key: OpenSSL::PKey::RSA.generate(2048).to_pem }.to_json,
+      "APPLE_TEAM_ID" => "ABCDE12345",
+      "APP_CHECK_ENFORCED_FROM" => "2027-01-15"
+    }
+  end
+
+  def assert_refuses_to_boot(settings, naming:, hiding: [])
+    out, err, status = boot(PRODUCTION.merge(settings), "print :booted")
+
+    refute status.success?, naming
+    assert_match(/#{naming} (must|needs)/, err)
+    hiding.each { refute_includes out + err, it }
+  end
+
   test "production reads the feedback issue target from FEEDBACK_ISSUES_TOKEN and FEEDBACK_ISSUES_REPO, and boots without both" do
     { [ "test-issues-token", "owner/reports" ] => "owner/reports", [ nil, nil ] => "" }.each do |(token, repo), read|
       out, err, status = boot(PRODUCTION.merge("FEEDBACK_ISSUES_TOKEN" => token, "FEEDBACK_ISSUES_REPO" => repo), "print Rails.configuration.x.feedback_issues&.repo.to_s")

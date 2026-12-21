@@ -27,6 +27,7 @@ Rails.application.routes.draw do
   get "diagnostic_logs/:id" => "diagnostic_log_reads#show"
   post "diagnosis_outcomes" => "diagnosis_outcomes#create"
   get "diagnosis_outcomes" => "diagnosis_outcome_reads#index"
+  post "app_checks" => "app_checks#create"
   post "voice_tokens" => "voice_tokens#create"
   post "voice_talk" => "voice_talks#create"
   put "push_registration" => "push_registrations#update"
