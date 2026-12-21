@@ -25,7 +25,7 @@ private val NISSAN_BULLETINS = listOf(
         "On early 1996-1997 240SXs, Nissan traced fuel vapor codes to water getting into the charcoal canister and its valves. Test: take " +
             "the vent valve off the canister and look for rust and water. It should click and seal when it is powered. A canister " +
             "that holds water, or weighs over 4 pounds, is bad. Fix: replace the wet parts and fit Nissan's water separator kit.",
-        Bulletin("Nissan", "NTB97-078A", 600628),
+        Bulletin("Nissan", "NTB97-078", 600628),
     ),
     PlaybookVariant(
         s14(1996..1997),

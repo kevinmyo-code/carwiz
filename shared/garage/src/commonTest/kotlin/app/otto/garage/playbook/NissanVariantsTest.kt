@@ -26,8 +26,8 @@ class NissanVariantsTest {
 
     @Test
     fun aVaporCodeGetsTheBulletinsThatNameItForThatYear() {
-        assertEquals(listOf("NTB97-078A"), bulletinsFor("P0440", nissan(1996)))
-        assertEquals(listOf("NTB97-078A", "NTB98-029A", "NTB97-027"), bulletinsFor("P0446", nissan(1997)))
+        assertEquals(listOf("NTB97-078"), bulletinsFor("P0440", nissan(1996)))
+        assertEquals(listOf("NTB97-078", "NTB98-029A", "NTB97-027"), bulletinsFor("P0446", nissan(1997)))
         assertEquals(listOf("NTB98-029A"), bulletinsFor("P0450", nissan(1998)))
         assertEquals(listOf("NTB98-029A"), bulletinsFor("P1444", nissan(1998)))
         assertEquals(listOf("NTB02-033"), bulletinsFor("P1491", nissan(1998)))
