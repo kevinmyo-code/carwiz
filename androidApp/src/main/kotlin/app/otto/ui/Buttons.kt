@@ -2,6 +2,7 @@ package app.otto.ui
 
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Text
@@ -17,11 +18,14 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.style.TextAlign
 import app.otto.theme.OttoSize
+import app.otto.theme.OttoSpace
 import app.otto.theme.OttoStroke
 import app.otto.theme.OttoTheme
 
 private val buttonPadding = PaddingValues(horizontal = OttoSize.buttonPadding)
+private val quietPadding = PaddingValues(horizontal = OttoSpace.row, vertical = OttoSpace.near)
 
 val LocalButtonHeight = staticCompositionLocalOf { OttoSize.button }
 
@@ -55,9 +59,11 @@ private fun PillButton(text: String, onClick: () -> Unit, modifier: Modifier, en
         elevation = null,
         contentPadding = buttonPadding,
     ) {
-        Text(text, style = OttoTheme.type.button)
+        Text(text, style = OttoTheme.type.button, textAlign = TextAlign.Center)
     }
 }
+
+fun Modifier.wordsAtStart(): Modifier = offset(x = -OttoSpace.row)
 
 @Composable
 fun QuietButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
@@ -68,6 +74,7 @@ fun QuietButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier
         enabled = enabled,
         shape = OttoTheme.shapes.button,
         colors = ButtonDefaults.textButtonColors(contentColor = colors.ink, disabledContentColor = colors.line),
+        contentPadding = quietPadding,
     ) {
         var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
         Text(

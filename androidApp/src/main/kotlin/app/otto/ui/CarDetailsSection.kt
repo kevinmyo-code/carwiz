@@ -54,7 +54,7 @@ fun CarDetailsSection(
             FoundRow(known.label, known.value, stringResource(if (known.detail in told) R.string.found_from_user else R.string.found_from_vin))
         }
         car.odometers.current?.let { FoundRow(R.string.detail_odometer, distanceText(it.miles, units), whenText(it.at, now)) }
-        QuietButton(stringResource(R.string.rename), onRename)
+        QuietButton(stringResource(R.string.rename), onRename, Modifier.wordsAtStart())
     }
 }
 
