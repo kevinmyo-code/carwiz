@@ -60,11 +60,21 @@ class Install < ApplicationRecord
     User.transaction do
       owner = User.lock.find_by(id: user_id)
       linked = owner ? Install.where(user_id: owner.id).lock.order(:id).to_a : []
-      raise(self.class.exists?(id) ? User::NotSignedIn : Gone) unless linked.any? { it.id == id }
+      raise why_unlinked unless linked.any? { it.id == id }
       linked.each(&:destroy!)
       owner.destroy!
     end
   end
+
+  def with_account
+    User.transaction do
+      owner = User.lock.find_by(id: user_id)
+      raise why_unlinked unless owner && self.class.exists?(id:, user_id: owner.id)
+      yield owner
+    end
+  end
+
+  def why_unlinked = self.class.exists?(id) ? User::NotSignedIn : Gone
 
   def still_kept!
     raise Gone unless self.class.exists?(id)

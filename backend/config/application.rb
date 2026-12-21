@@ -5,6 +5,7 @@ require_relative "../lib/monthly_spend_cap"
 require_relative "../lib/request_body_limit"
 require_relative "../lib/request_logger"
 require_relative "../lib/sign_in_provider"
+require_relative "../lib/sync_key_secret"
 require_relative "../lib/vin_hash"
 
 require "rails"
@@ -44,5 +45,6 @@ module Backend
     config.x.daily_talk_minutes = DailyTalkMinutes.parse(ENV.fetch("DAILY_TALK_MINUTES", DailyTalkMinutes::DEFAULT))
     config.x.monthly_spend_cap_cents = MonthlySpendCap.parse(ENV.fetch("MONTHLY_SPEND_CAP_CENTS", MonthlySpendCap::DEFAULT))
     config.x.sign_in_providers = SignInProvider.table(ENV)
+    config.x.sync_key_secret = SyncKeySecret.parse(ENV["SYNC_KEY_SECRET"])
   end
 end
