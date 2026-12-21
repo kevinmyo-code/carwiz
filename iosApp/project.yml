@@ -14,6 +14,9 @@ settings:
 packages:
   OnnxRuntime:
     path: OnnxRuntime
+  Firebase:
+    url: https://github.com/firebase/firebase-ios-sdk
+    exactVersion: 13.3.0
 targets:
   Otto:
     type: application
@@ -46,6 +49,10 @@ targets:
     dependencies:
       - package: OnnxRuntime
         product: onnxruntime
+      - package: Firebase
+        product: FirebaseCore
+      - package: Firebase
+        product: FirebaseCrashlytics
     info:
       path: Otto/Info.plist
       properties:
@@ -60,6 +67,7 @@ targets:
         NSCameraUsageDescription: Otto uses the camera to take a photo of your car, or one to show him during a call.
         ITSAppUsesNonExemptEncryption: false
         OttoBackendURL: $(OTTO_BACKEND_URL)
+        FirebaseCrashlyticsCollectionEnabled: false
         UIAppFonts:
           - red_hat_display_black.ttf
           - red_hat_display_bold.ttf
