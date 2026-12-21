@@ -11,11 +11,15 @@ private const val ANY_BMW_SIX_ENDS_AT_THE_FIREWALL = "https://www.go-parts.com/g
 
 private fun six(turbo: Boolean) = NumberedEngine(EnginePlan(EngineLayout.Inline6, EngineMount.Lengthwise, turbo), CylinderOrder.BankByBank)
 
+private val M52_NUMBERING = OwnerReports(listOf(ANY_BMW_SIX_ENDS_AT_THE_FIREWALL))
+
+internal val BMW_M52 = EngineFamily(name = "BMW M52 or S52", cars = E36_SIXES + E36_M3, engine = six(turbo = false), numbering = M52_NUMBERING)
+
+internal val BMW_M52TU = EngineFamily(name = "BMW M52TU", cars = E46_M52TU, engine = six(turbo = false), numbering = M52_NUMBERING)
+
 internal val BMW_M54 = EngineFamily(
     name = "BMW M54",
-    cars = listOf(
-        CarMatch("BMW", setOf("325i", "325xi", "330i", "330xi"), 2001..2005),
-        CarMatch("BMW", setOf("325Ci", "330Ci"), 2001..2006),
+    cars = E46_M54 + listOf(
         CarMatch("BMW", setOf("Z3"), 2001..2002),
         CarMatch("BMW", setOf("Z4"), 2003..2005),
         CarMatch("BMW", setOf("X3"), 2004..2006),
@@ -49,16 +53,7 @@ internal val BMW_N54_N55 = EngineFamily(
 
 internal val BMW_B58 = EngineFamily(
     name = "BMW B58",
-    cars = listOf(
-        CarMatch("BMW", setOf("340i", "340i xDrive", "M340i", "M340i xDrive"), 2016..2026),
-        CarMatch("BMW", setOf("440i", "440i xDrive", "M440i", "M440i xDrive"), 2017..2026),
-        CarMatch("BMW", setOf("540i", "540i xDrive"), 2017..2026),
-        CarMatch("BMW", setOf("M240i", "M240i xDrive"), 2017..2026),
-        CarMatch("BMW", setOf("X3", "X4"), 2018..2026, liters = 3.0, fuel = Fuel.Gasoline),
-        CarMatch("BMW", setOf("X5"), 2019..2026, liters = 3.0, fuel = Fuel.Gasoline),
-        CarMatch("BMW", setOf("Z4"), 2019..2026, liters = 3.0),
-        CarMatch("Toyota", setOf("GR Supra", "Supra"), 2020..2026, liters = 3.0),
-    ),
+    cars = B58_CARS_AND_SUPRA,
     engine = six(turbo = true),
     numbering = OwnerReports(listOf(ANY_BMW_SIX_ENDS_AT_THE_FIREWALL, "https://www.go-parts.com/garage/obd-p0304-bmw-340i-2016-2019-b58-3-0l")),
 )

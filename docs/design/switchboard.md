@@ -703,6 +703,7 @@ When a voice vendor's account cannot serve calls, the call ends at once, the sta
 | `call_account_bedrock_credits` | "The model service (Amazon Bedrock) is out of credits. Check billing in the AWS console." |
 | `call_account_bedrock_quota` | "The model service (Amazon Bedrock) hit its usage limit. Check its quotas in the AWS console." |
 | `call_account_bedrock_access` | "The model service (Amazon Bedrock) refused Otto's key. Check model access in the AWS console." |
+| `call_account_app_unconfirmed` | "Otto couldn't confirm that this copy of the app is genuine. Check your connection, update Otto, and try again." It shows only when [the app check](../app-check.md) refuses the phone. |
 
 #### Cards in the Focus layout (#318)
 

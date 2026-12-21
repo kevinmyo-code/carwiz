@@ -84,6 +84,11 @@
     <h2>Signals</h2>
     <div class="tiles" id="signals"></div>
 
+    <h2>App check</h2>
+    <div class="tiles" id="app-check"></div>
+    <p class="muted" id="app-check-reasons"></p>
+    <p class="muted" id="app-check-refusals"></p>
+
     <h2>Caps and rates</h2>
     <div class="tiles" id="caps"></div>
     <p class="muted">Bills come from each vendor: Cartesia every 10 minutes, AWS every 6 hours. Per-user costs are estimates from talk minutes and consults at the rates above. Google Play test devices are left out of users, calls and charts, and counted under Test devices. Cost and profit count every install, test devices included. The page refreshes every minute.</p>
@@ -186,6 +191,27 @@
     parent.append(box);
   }
 
+  function renderAppCheck(a) {
+    const setUp = (platform) => a.platforms[platform] ? "set up" : "not set up";
+    const box = $("app-check");
+    box.replaceChildren();
+    tile(box, "Android", setUp("android"));
+    tile(box, "iPhone", setUp("ios"));
+    tile(box, "Refuses new installs from", a.enforced_from ?? "off");
+    tile(box, "Passed, active 7d", a.active_7d.passed);
+    tile(box, "Failed, active 7d", a.active_7d.failed);
+    tile(box, "Undecided, active 7d", a.active_7d.undecided);
+    tile(box, "Unchecked, active 7d", a.active_7d.unchecked);
+    const since = a.registered_since_enforced;
+    if (since) {
+      tile(box, "Registered since switch", since.phones);
+      tile(box, "Of those, not passed", since.phones - since.passed, since.phones > since.passed);
+    }
+    const listed = (reasons) => reasons.map((r) => r.reason + " " + r.phones).join(", ");
+    $("app-check-reasons").textContent = a.top_reasons_7d.length ? "Why active phones did not pass: " + listed(a.top_reasons_7d) : "";
+    $("app-check-refusals").textContent = since?.top_reasons.length ? "Why phones registered since the switch did not pass: " + listed(since.top_reasons) : "";
+  }
+
   function render(m) {
     const u = m.users;
     $("users").replaceChildren();
@@ -246,6 +272,8 @@
     Object.entries(m.signals.outcomes_30d).forEach(([result, n]) => tile($("signals"), "Diagnoses 30d: " + result, n));
     if (!$("signals").children.length) tile($("signals"), "Feedback and diagnoses", "none yet");
     tile($("signals"), "Diagnostic log batches today", m.signals.diagnostic_logs_today);
+
+    renderAppCheck(m.app_check);
 
     const c = m.caps;
     $("caps").replaceChildren();

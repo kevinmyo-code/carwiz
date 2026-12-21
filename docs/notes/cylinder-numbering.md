@@ -8,6 +8,7 @@ All pages were fetched on 2026-12-21. An engine is in the table only when a fetc
 
 | Engine | How it sits | Cylinder 1 | The rest | Source |
 | --- | --- | --- | --- | --- |
+| BMW M52, S52, M52TU | Lengthwise | Front | 2 to 6 toward the firewall | [M52 and M54](https://www.go-parts.com/garage/obd-p0206-bmw-3-series-1997-2006-m52-m54-inline) |
 | BMW M54 | Lengthwise | Front | 2 to 6 toward the firewall | [M52 and M54](https://www.go-parts.com/garage/obd-p0206-bmw-3-series-1997-2006-m52-m54-inline), [coils](https://catatwo.github.io/e46vault/engine/ignition/coil-packs) |
 | BMW N52 | Lengthwise | Front | 2 to 6 toward the firewall | [N52, N53, N54](https://rerev.com/firing-orders/bmw/3-0l/) |
 | BMW N54, N55 | Lengthwise | Front | 2 to 6 toward the firewall | [N55](https://www.go-parts.com/garage/obd-p0301-bmw-x5-2007-2013-n55-3-0l), [N54](https://rerev.com/firing-orders/bmw/3-0l/) |
@@ -34,6 +35,7 @@ To add one, find a page that says where cylinder 1 is, then add an `EngineFamily
 
 ## Less certain
 
+- The M52 and M54 page does not say that the M52, S52, and M52TU have one coil on each cylinder. That comes from general knowledge.
 - The B58 page tells an owner how to swap its coils and does not say where cylinder 1 is. The B58 relies on the statement about BMW inline 6 engines in general.
 - The EcoBoost page does not cover the crosswise cars by name. Their card puts bank 1 at the firewall, which is how Ford's crosswise V6 engines are built. No fetched page states it.
 - Which side the intake and exhaust sit on comes from general knowledge, not from a fetched page. The card says "Simplified top view."
