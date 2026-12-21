@@ -224,6 +224,7 @@ internal object BriefSections {
         BriefSection("freeze-frame", ::carReadable) { FREEZE_FRAME },
         BriefSection.always("code-playbook", CODE_PLAYBOOK),
         BriefSection.always("repair-guide", REPAIR_GUIDE),
+        BriefSection.always("leak-check", LeakCheckGuide.TEXT),
         BriefSection("saved-frame", ::savedFrameUsable) { SavedFrameFacts.RULE },
         BriefSection("drive-history", ::driveHistoryUsable) { DRIVE_HISTORY },
         BriefSection("units", { true }) {

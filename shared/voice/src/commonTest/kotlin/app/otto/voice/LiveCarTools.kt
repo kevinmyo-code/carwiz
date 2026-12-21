@@ -7,6 +7,8 @@ import kotlinx.datetime.TimeZone
 class LiveCarTools(private val readings: CarReadings, private val car: CarSnapshot = CarSnapshot.NoCar) : CarTools {
     constructor(live: LiveWindow, car: CarSnapshot = CarSnapshot.NoCar) : this(FakeCarReadings(live), car)
 
+    override val fluidLeaks: FluidLeakBook = NoFluidLeaks
+
     override fun car() = car
 
     override fun adapter() = AdapterSeen.ConnectedNow("OBDLink CX")

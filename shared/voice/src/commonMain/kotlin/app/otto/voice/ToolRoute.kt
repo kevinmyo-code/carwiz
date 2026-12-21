@@ -20,6 +20,6 @@ sealed interface ToolRoute {
     data object SetServiceInterval : ToolRoute
 }
 
-enum class CarTask { SummarizeLiveData, SaveCarDetails, LogService, EditService, ReadFreezeFrame, ReadMonitorTests, ConnectAdapter, FindObdPort, LookUpKnownIssues, CodePlaybook, LinkFix, RepairGuide, ReadDriveHistory }
+enum class CarTask { SummarizeLiveData, SaveCarDetails, LogService, EditService, ReadFreezeFrame, ReadMonitorTests, ConnectAdapter, FindObdPort, LookUpKnownIssues, CodePlaybook, LinkFix, RepairGuide, ReadDriveHistory, CheckFluidLeak }
 
 enum class CarSwitch { AnotherCar, GarageCar }

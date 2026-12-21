@@ -14,6 +14,7 @@ class FakeCarTools(
     private val carAfter: Map<String, CarSnapshot> = emptyMap(),
     private val adapterAfter: Map<String, AdapterSeen> = emptyMap(),
     private val windowAfter: Map<String, LiveWindow> = emptyMap(),
+    override val fluidLeaks: FluidLeakBook = NoFluidLeaks,
 ) : CarTools {
     val ran = mutableListOf<ModelEvent.ToolCall>()
     var quickCheckOffers = 0
