@@ -32,9 +32,9 @@ internal val VANOS_SOLENOIDS = BmwBulletin(
         CarMatch("BMW", setOf("X6"), 2008..2010, liters = 3.0),
     ),
     codes = bmwCodes("2A82", "2A87", "130108", "130308"),
-    finding = "on N51, N52, and N54 sixes built from March 2005 to January 2010, too little oil pressure reaches the VANOS units, " +
-        "and engine power drops until the ignition is cycled. BMW first checks that the insert in the oil filter cap is there, " +
-        "then replaces both VANOS solenoids and changes the oil",
+    finding = "on N51, N52, and N54 sixes built from March 2005 to January 2010, too little oil pressure can reach the intake VANOS " +
+        "unit, and engine power drops, usually until the ignition is cycled. BMW first checks that the insert in the oil filter " +
+        "cap is there, then replaces both VANOS solenoids and changes the oil",
 )
 
 private val ECCENTRIC_SHAFT_SENSOR_OIL = BmwBulletin(
@@ -45,17 +45,17 @@ private val ECCENTRIC_SHAFT_SENSOR_OIL = BmwBulletin(
         CarMatch("BMW", setOf("Z4"), 2009..2011, liters = 3.0),
     ),
     codes = bmwCodes("2A37", "2A47", "134E08"),
-    finding = "on N51 and N52 sixes, oil leaks past the Valvetronic sensor gasket into the sensor plug or the engine computer's " +
+    finding = "on N51 and N52 sixes, oil can leak past the Valvetronic sensor gasket into the sensor plug or the engine computer's " +
         "plug, with rough running, a crank but no start, or the check engine light",
 )
 
 private val LEAK_PUMP = BmwBulletin(
     number = "SI B01 05 11",
-    nhtsaId = 10150364,
+    nhtsaId = 10151160,
     cars = listOf(CarMatch("BMW", setOf("X5"), 2007..2009, liters = 3.0, fuel = Fuel.Gasoline)),
     codes = bmwCodes("2A17", "2B3A", "2B3B", "2B3C", "2B3D"),
-    finding = "the fuel tank leak check pump (DMTL) wears out on 2007 to 2009 X5 3.0si cars with the N52K, and BMW extended " +
-        "its emissions warranty",
+    finding = "the fuel tank leak check pump (DMTL) can fail on 2007 to 2009 X5 3.0si and xDrive30i cars, and BMW extended its " +
+        "warranty to 10 years or 120,000 miles, which has run out by now",
 )
 
 internal val BMW_SIX_BULLETINS = listOf(VANOS_GEAR_BOLTS, VANOS_SOLENOIDS, ECCENTRIC_SHAFT_SENSOR_OIL, LEAK_PUMP)
