@@ -250,7 +250,7 @@ def arguments(argv: list[str]) -> argparse.Namespace:
 def main(argv: list[str]) -> int:
     args = arguments(argv)
     try:
-        upload = json.loads(args.upload.expanduser().read_text())
+        upload = json.loads(args.upload.expanduser().read_text(encoding="utf-8"))
         car = checked_car(upload)
         name = args.name or default_name(car)
         rewrites = rewrites_for(upload)
@@ -268,8 +268,8 @@ def main(argv: list[str]) -> int:
         print(f"No draft: {', '.join(taken)} already in {args.out}. Pass another --name.", file=sys.stderr)
         return 2
     args.out.mkdir(mode=0o700, parents=True, exist_ok=True)
-    case.write_text(json.dumps(drafted, indent=2, ensure_ascii=False) + "\n")
-    sidecar.write_text(written)
+    case.write_text(json.dumps(drafted, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    sidecar.write_text(written, encoding="utf-8")
     print(f"wrote {case} and {sidecar}")
     return 0
 
