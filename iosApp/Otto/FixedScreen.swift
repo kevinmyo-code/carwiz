@@ -30,6 +30,7 @@ enum FixedScreen {
                     onAskDeleteUploads: {},
                     onDeleteUploads: {},
                     onCloseDeleteUploads: {},
+                    onReportIssue: {},
                     onNotices: {},
                     onBack: {}
                 )
