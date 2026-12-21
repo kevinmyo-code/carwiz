@@ -14,10 +14,11 @@ struct OttoApp: App {
     @StateObject private var homeWarmUp: HomeWarmUpModel
     @StateObject private var helpImprove: HelpImproveModel
     @StateObject private var reportIssue: ReportIssueModel
+    @StateObject private var account: AccountModel
     private let phone: OttoPhone
 
     init() {
-        let phone = OttoPhone(backendUrl: OttoApp.backendUrl, tokens: KeychainTokenStore(), onnx: OrtModels())
+        let phone = OttoPhone(backendUrl: OttoApp.backendUrl, tokens: KeychainTokenStore(), onnx: OrtModels(), signIn: PhoneSignIn())
         self.phone = phone
         _call = StateObject(wrappedValue: CallModel(phone: phone))
         _memory = StateObject(wrappedValue: MemoryModel(phone: phone))
@@ -29,6 +30,7 @@ struct OttoApp: App {
         _homeWarmUp = StateObject(wrappedValue: HomeWarmUpModel(phone: phone))
         _helpImprove = StateObject(wrappedValue: HelpImproveModel(phone: phone))
         _reportIssue = StateObject(wrappedValue: ReportIssueModel(phone: phone))
+        _account = StateObject(wrappedValue: AccountModel(phone: phone))
     }
 
     var body: some Scene {
@@ -44,6 +46,8 @@ struct OttoApp: App {
                 .environmentObject(homeWarmUp)
                 .environmentObject(helpImprove)
                 .environmentObject(reportIssue)
+                .environmentObject(account)
+                .onOpenURL(perform: GoogleAccountSignIn.handle)
         }
         .onChange(of: scenePhase, initial: true) { _, phase in
             phone.garage.shown(on: phase != .background)

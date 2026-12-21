@@ -29,6 +29,25 @@ Two facts decide most rows:
 | Jeep Cherokee XJ, before 1996 | No | No | No | Chrysler's own protocol |
 | Ford F-150 with the 3.5 EcoBoost | Yes, over CAN | Yes | Not yet, wideband front sensor | Wideband sensor support |
 
+## Cars an adapter cannot read
+
+Some of these cars can still blink their own codes on the check engine light. Otto has a repair guide that walks the user through it:
+
+- The 1992 to 1995 Honda Civic and del Sol, which covers the EG6.
+- The 1990 to 1995 Mazda Miata, in two guides, because the codes changed in 1994.
+- The CK and CM Mitsubishi Lancer.
+- The Nissan S13.
+
+The guides are steps for the user to follow. The app reads nothing from these cars. A Cherokee from before 1996 also cannot be read, and it gets the repair guides that need no reader.
+
+## What Otto knows about the Mitsubishis, the XJ, and the S13
+
+Each page lists the codes, bulletins, guides, and gaps:
+
+- [Mitsubishi](mitsubishi-coverage.md): the CK and CM Lancer, the Evolution X, and the Outlander. The tester Outlander is a 2020 2.4 with the CVT-8.
+- [Jeep Cherokee XJ](jeep-xj-coverage.md).
+- [Nissan S13 and 240SX](nissan-s13-coverage.md).
+
 ## BMW engine computer codes
 
 A scan of a BMW on D-CAN also reads BMW's own codes from the engine computer. See [BMW fault memory](bmw-fault-memory.md).

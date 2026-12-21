@@ -23,7 +23,8 @@ class GarageCodePlaybooks(
 ) : CodePlaybooks {
     override suspend fun lookUp(code: String): PlaybookLookup {
         val dtc = DtcCode.parse(code.filterNot { it.isWhitespace() || it == '-' }.uppercase()) ?: return PlaybookLookup.NotACode(code)
-        val playbook = Playbooks.forCar(dtc, car().make) ?: return PlaybookLookup.NoPlaybook(carCode(dtc, car().make))
+        val playbook = Playbooks.forCar(dtc, car().make)
+            ?: return PlaybookLookup.NoPlaybook(carCode(dtc, car().make), bulletins(dtc, car()), ownerReports(dtc, car()))
         return PlaybookLookup.Found(playbookFacts(dtc, playbook, car(), playbook.test?.let { result(it) }, live(), units()))
     }
 

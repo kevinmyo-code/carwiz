@@ -1,3 +1,4 @@
 Otto.xcodeproj/
 Otto/Info.plist
 build/
+Otto/Otto.entitlements

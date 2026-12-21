@@ -1,0 +1,109 @@
+package app.otto.garage.playbook
+
+import app.otto.model.CarDetails
+import app.otto.model.Engine
+import app.otto.model.Fuel
+import app.otto.model.Induction
+import app.otto.obd.DtcCode
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+class MitsubishiVariantsTest {
+    private fun code(text: String) = DtcCode.parse(text)!!
+
+    private fun car(model: String, year: Int, liters: Double? = null, turbo: Boolean = false) = CarDetails(
+        "Mitsubishi",
+        model,
+        year,
+        liters?.let { Engine.Combustion(it, 4, induction = if (turbo) Induction.Turbocharged else null) },
+        Fuel.Gasoline,
+    )
+
+    private fun bulletins(code: String, car: CarDetails): List<Int> =
+        MITSUBISHI_VARIANTS.filter { it.covers(code(code), car) }.mapNotNull { (it.source as? Bulletin)?.nhtsaId }
+
+    private fun ownerReports(code: String, car: CarDetails): Int =
+        MITSUBISHI_VARIANTS.count { it.covers(code(code), car) && it.source is OwnerReports }
+
+    @Test
+    fun theTimingChainKnowledgeReachesTheEvoXUnderEachNameAPersonTypes() {
+        listOf("Lancer Evolution", "Lancer Evolution X", "Evo X", "evo 10").forEach { name ->
+            assertEquals(listOf(10170691), bulletins("P0012", car(name, 2010)), name)
+            assertEquals(1, ownerReports("P0012", car(name, 2010)), name)
+        }
+    }
+
+    @Test
+    fun theTimingChainKnowledgeStaysOffTheOldEvoAndThePlainLancer() {
+        assertEquals(0, ownerReports("P0012", car("Lancer Evolution", 2006, 2.0, turbo = true)))
+        assertEquals(0, ownerReports("P0012", car("Lancer", 2010, 2.0)))
+        assertEquals(emptyList(), bulletins("P0012", car("Lancer", 2010, 2.0)))
+    }
+
+    @Test
+    fun aRalliartIsKnownByItsTypedNameOrItsTurbo() {
+        assertEquals(1, ownerReports("P0012", car("Lancer Ralliart", 2011)))
+        assertEquals(1, ownerReports("P0012", car("Lancer", 2011, 2.0, turbo = true)))
+    }
+
+    @Test
+    fun theAwcPumpBulletinIsForTheEvoXOnly() {
+        assertEquals(listOf(10057510), bulletins("C161E", car("Lancer Evolution", 2012)))
+        assertEquals(emptyList(), bulletins("C161E", car("Lancer Evolution", 2006)))
+        assertEquals(emptyList(), bulletins("C161E", car("Outlander", 2012, 3.0)))
+    }
+
+    @Test
+    fun eachOutlanderGenerationGetsItsOwnBulletins() {
+        assertEquals(listOf(10020043), bulletins("P0335", car("Outlander", 2005, 2.4)))
+        assertEquals(listOf(10052273), bulletins("P2100", car("Outlander", 2011, 3.0)))
+        assertEquals(emptyList(), bulletins("P2100", car("Outlander", 2011, 2.4)))
+        assertEquals(listOf(10252691), bulletins("P0776", car("Outlander", 2018, 2.4)))
+        assertEquals(emptyList(), bulletins("P0776", car("Outlander", 2018, 3.0)))
+        assertEquals(listOf(11013874), bulletins("P0401", car("Outlander", 2023, 2.5)))
+        assertEquals(emptyList(), bulletins("P0401", car("Outlander", 2021, 2.4)))
+        assertEquals(listOf(11037166), bulletins("P0128", car("Outlander", 2026)))
+    }
+
+    @Test
+    fun a2020OutlanderGetsItsEngineBulletinsOnlyOnceTheEngineSizeIsKnown() {
+        assertEquals(listOf(10246268), bulletins("P0302", car("Outlander", 2020, 2.4)))
+        assertEquals(listOf(10252691), bulletins("P084A", car("Outlander", 2020, 2.4)))
+        assertEquals(emptyList(), bulletins("P0302", car("Outlander", 2020)))
+        assertEquals(emptyList(), bulletins("P084A", car("Outlander", 2020)))
+    }
+
+    @Test
+    fun theLargerOutlanderSportJoinsTheCvtBulletinIn2018() {
+        assertEquals(listOf(10252691), bulletins("P0776", car("Outlander Sport", 2016, 2.0)))
+        assertEquals(emptyList(), bulletins("P0776", car("Outlander Sport", 2016, 2.4)))
+        assertEquals(listOf(10252691), bulletins("P0776", car("Outlander Sport", 2018, 2.4)))
+    }
+
+    @Test
+    fun theRevisedCoilsAreForTheCarsTheBulletinNames() {
+        assertEquals(listOf(10246268), bulletins("P0302", car("Outlander Sport", 2020)))
+        assertEquals(emptyList(), bulletins("P0302", car("Outlander Sport", 2017)))
+        assertEquals(emptyList(), bulletins("P0302", car("Outlander", 2020, 3.0)))
+    }
+
+    @Test
+    fun theMakerPlaybooksAnswerForMitsubishiOnly() {
+        assertNotNull(Playbooks.forCar(code("C161E"), "Mitsubishi"))
+        assertNotNull(Playbooks.forCar(code("P1235"), "Mitsubishi"))
+        assertNull(Playbooks.forCar(code("C161E"), "Honda"))
+    }
+
+    @Test
+    fun theBoostLeakMapIsForTheTurboCarsOnly() {
+        assertTrue(VacuumLeakMaps.of(car("Evo X", 2013)).turbo)
+        assertTrue(VacuumLeakMaps.of(car("Lancer", 2012, 2.0, turbo = true)).turbo)
+        assertFalse(VacuumLeakMaps.of(car("Lancer", 2012, 2.0)).turbo)
+        assertEquals("Mitsubishi 3.0 V6 6B31", VacuumLeakMaps.of(car("Outlander", 2010, 3.0)).engine)
+        assertEquals("Mitsubishi 2.4 4B12", VacuumLeakMaps.of(car("Outlander", 2010, 2.4)).engine)
+    }
+}

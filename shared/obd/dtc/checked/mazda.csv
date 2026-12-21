@@ -1,0 +1,65 @@
+Mazda,P1102,https://www.mellens.net/mazda/Mazda-Miata-1999-2001.pdf,Mass Air Flow Signal Lower Than Expected for the Throttle Position
+Mazda,P1103,https://www.mellens.net/mazda/Mazda-Miata-1999-2001.pdf,Mass Air Flow Signal Greater Than Expected for the Engine Speed
+Mazda,P1122,https://www.mellens.net/mazda/Mazda-Miata-1999-2001.pdf,Throttle Position Stuck Closed
+Mazda,P1123,https://www.mellens.net/mazda/Mazda-Miata-1999-2001.pdf,Throttle Position Stuck Open
+Mazda,P1135,https://www.mellens.net/mazda/Mazda-Miata-1999-2001.pdf,Front Heated Oxygen Sensor Heater Circuit Low
+Mazda,P1136,https://www.mellens.net/mazda/Mazda-Miata-1999-2001.pdf,Front Heated Oxygen Sensor Heater Circuit High
+Mazda,P1141,https://www.mellens.net/mazda/Mazda-Miata-1999-2001.pdf,Rear Heated Oxygen Sensor Heater Circuit Low
+Mazda,P1142,https://www.mellens.net/mazda/Mazda-Miata-1999-2001.pdf,Rear Heated Oxygen Sensor Heater Circuit High
+Mazda,P1170,https://www.mellens.net/mazda/Mazda-Miata-1999-2001.pdf,Front Heated Oxygen Sensor Signal Stuck
+Mazda,P1195,https://www.mellens.net/mazda/mazda_miata_extra_manual/mazda_trouble_codes.pdf,EGR Boost Sensor Circuit
+Mazda,P1250,https://www.mellens.net/mazda/mazda_miata_extra_manual/mazda_trouble_codes.pdf,Fuel Pressure Regulator Control Solenoid Circuit
+Mazda,P1252,https://www.mellens.net/mazda/mazda_miata_extra_manual/mazda_trouble_codes.pdf,Fuel Pressure Regulator Control Solenoid 2 Circuit
+Mazda,P1345,https://www.mellens.net/mazda/Mazda-Miata-1999-2001.pdf,No Signal From the Camshaft Position Sensor (SGC Signal)
+Mazda,P1449,https://www.mellens.net/mazda/Mazda-Miata-1999-2001.pdf,Canister Drain Cut Valve (CDCV) Circuit Open or Short
+Mazda,P1450,https://www.mellens.net/mazda/Mazda-Miata-1999-2001.pdf,Evaporative Emission Control System Malfunction (Too Much Vacuum in the Fuel Tank)
+Mazda,P1485,https://www.mellens.net/mazda/mazda_miata_extra_manual/mazda_trouble_codes.pdf,EGR Vacuum Solenoid Circuit
+Mazda,P1486,https://www.mellens.net/mazda/mazda_miata_extra_manual/mazda_trouble_codes.pdf,EGR Vent Solenoid Circuit
+Mazda,P1487,https://www.mellens.net/mazda/Mazda-Miata-1999-2001.pdf,EGR Boost Sensor Solenoid Valve Circuit Open or Short
+Mazda,P1496,https://www.mellens.net/mazda/Mazda-Miata-1999-2001.pdf,EGR Valve Motor Coil 1 Open or Short
+Mazda,P1497,https://www.mellens.net/mazda/Mazda-Miata-1999-2001.pdf,EGR Valve Motor Coil 2 Open or Short
+Mazda,P1498,https://www.mellens.net/mazda/Mazda-Miata-1999-2001.pdf,EGR Valve Motor Coil 3 Open or Short
+Mazda,P1499,https://www.mellens.net/mazda/Mazda-Miata-1999-2001.pdf,EGR Valve Motor Coil 4 Open or Short
+Mazda,P1504,https://www.mellens.net/mazda/Mazda-Miata-1999-2001.pdf,Idle Air Control Circuit Malfunction
+Mazda,P1505,https://www.mellens.net/mazda/mazda_miata_extra_manual/mazda_trouble_codes.pdf,Idle Air Control System at Its Learned Limit
+Mazda,P1506,https://www.mellens.net/mazda/mazda_miata_extra_manual/mazda_trouble_codes.pdf,Idle Speed Higher Than the Idle Air Control Can Correct
+Mazda,P1507,https://www.mellens.net/mazda/mazda_miata_extra_manual/mazda_trouble_codes.pdf,Idle Speed Lower Than the Idle Air Control Can Correct
+Mazda,P1508,https://www.mellens.net/mazda/mazda_miata_extra_manual/mazda_trouble_codes.pdf,Bypass Air Solenoid 1 Circuit
+Mazda,P1509,https://www.mellens.net/mazda/mazda_miata_extra_manual/mazda_trouble_codes.pdf,Bypass Air Solenoid 2 Circuit
+Mazda,P1512,https://ecuhacking101.blogspot.com/2011/01/nb-miata-obd-mode-3-and-dtcs.html,Intake Runner Control Valve (VTCS) Stuck Closed
+Mazda,P1518,https://ecuhacking101.blogspot.com/2011/01/nb-miata-obd-mode-3-and-dtcs.html,Intake Runner Control Valve (VTCS) Stuck Open
+Mazda,P1521,https://www.mellens.net/mazda/mazda_miata_extra_manual/mazda_trouble_codes.pdf,Variable Resonance Induction System (VRIS) Solenoid 1 Circuit
+Mazda,P1522,https://www.mellens.net/mazda/mazda_miata_extra_manual/mazda_trouble_codes.pdf,Variable Resonance Induction System (VRIS) Solenoid 2 Circuit
+Mazda,P1523,https://www.mellens.net/mazda/Mazda-Miata-1999-2001.pdf,Variable Inertia Charging System (VICS) Circuit Malfunction
+Mazda,P1524,https://www.mellens.net/mazda/mazda_miata_extra_manual/mazda_trouble_codes.pdf,Charge Air Cooler Bypass Solenoid Circuit
+Mazda,P1525,https://www.mellens.net/mazda/mazda_miata_extra_manual/mazda_trouble_codes.pdf,ABV Vacuum Solenoid Circuit
+Mazda,P1526,https://www.mellens.net/mazda/mazda_miata_extra_manual/mazda_trouble_codes.pdf,ABV Vent Solenoid Circuit
+Mazda,P1529,https://www.mellens.net/mazda/mazda_miata_extra_manual/mazda_trouble_codes.pdf,Atmospheric Balance Air Control Valve Circuit
+Mazda,P1540,https://www.mellens.net/mazda/mazda_miata_extra_manual/mazda_trouble_codes.pdf,ABV System Fault
+Mazda,P1562,https://www.mellens.net/mazda/Mazda-Miata-1999-2001.pdf,Engine Computer Backup Power Voltage Low
+Mazda,P1569,https://www.mellens.net/mazda/mazda_miata_extra_manual/mazda_trouble_codes.pdf,Variable Tumble Control System (VTCS) Circuit Low
+Mazda,P1570,https://www.mellens.net/mazda/mazda_miata_extra_manual/mazda_trouble_codes.pdf,Variable Tumble Control System (VTCS) Circuit High
+Mazda,P1601,https://www.mellens.net/mazda/Mazda-Miata-1999-2001.pdf,Engine Computer to Transmission Computer Communication Line Error
+Mazda,P1602,https://ecuhacking101.blogspot.com/2011/01/nb-miata-obd-mode-3-and-dtcs.html,Immobilizer and Engine Computer Communication Error
+Mazda,P1603,https://ecuhacking101.blogspot.com/2011/01/nb-miata-obd-mode-3-and-dtcs.html,Immobilizer ID Number Not Registered
+Mazda,P1604,https://ecuhacking101.blogspot.com/2011/01/nb-miata-obd-mode-3-and-dtcs.html,Immobilizer Code Word Not Registered
+Mazda,P1608,https://www.mellens.net/mazda/Mazda-Miata-1999-2001.pdf,Engine Computer Internal Circuit Malfunction
+Mazda,P1609,https://www.mellens.net/mazda/Mazda-Miata-1999-2001.pdf,Engine Computer Internal Circuit Malfunction (Knock Sensor Circuit)
+Mazda,P1621,https://ecuhacking101.blogspot.com/2011/01/nb-miata-obd-mode-3-and-dtcs.html,Immobilizer Code Words Do Not Match
+Mazda,P1622,https://ecuhacking101.blogspot.com/2011/01/nb-miata-obd-mode-3-and-dtcs.html,Immobilizer ID Does Not Match
+Mazda,P1623,https://ecuhacking101.blogspot.com/2011/01/nb-miata-obd-mode-3-and-dtcs.html,Immobilizer Code Word or ID Write Failure
+Mazda,P1624,https://ecuhacking101.blogspot.com/2011/01/nb-miata-obd-mode-3-and-dtcs.html,Immobilizer (Anti-Theft) Malfunction
+Mazda,P1631,https://www.mellens.net/mazda/Mazda-Miata-1999-2001.pdf,No Generator Output Voltage
+Mazda,P1632,https://www.mellens.net/mazda/Mazda-Miata-1999-2001.pdf,Battery Voltage Monitor Circuit Malfunction
+Mazda,P1633,https://www.mellens.net/mazda/Mazda-Miata-1999-2001.pdf,Battery Overcharge
+Mazda,P1634,https://www.mellens.net/mazda/Mazda-Miata-1999-2001.pdf,Generator Terminal B Circuit Open
+Mazda,P1738,https://static.nhtsa.gov/odi/tsbs/2019/MC-10160555-0001.pdf,"Shift Time Error or, on Skyactiv automatics, Automatic Transaxle Internal Malfunction"
+Mazda,P1740,https://www.mellens.net/mazda/Mazda-Miata-1999-2001.pdf,Torque Converter Clutch Control Solenoid Valve Circuit Open
+Mazda,P1742,https://www.mellens.net/mazda/Mazda-Miata-1999-2001.pdf,Torque Converter Clutch Control Solenoid Valve Circuit Short
+Mazda,P1751,https://www.mellens.net/mazda/Mazda-Miata-1999-2001.pdf,Shift Solenoid A Circuit Open
+Mazda,P1752,https://www.mellens.net/mazda/Mazda-Miata-1999-2001.pdf,Shift Solenoid A Circuit Short
+Mazda,P1756,https://www.mellens.net/mazda/Mazda-Miata-1999-2001.pdf,Shift Solenoid B Circuit Open
+Mazda,P1757,https://www.mellens.net/mazda/Mazda-Miata-1999-2001.pdf,Shift Solenoid B Circuit Short
+Mazda,P1771,https://www.mellens.net/mazda/Mazda-Miata-1999-2001.pdf,Throttle Position Sensor Signal to the Transmission Computer Open
+Mazda,P1772,https://www.mellens.net/mazda/Mazda-Miata-1999-2001.pdf,Throttle Position Sensor Signal to the Transmission Computer Short
+Mazda,P1794,https://static.nhtsa.gov/odi/tsbs/2013/MC-10110992-9999.pdf,"Powertrain Control Module Battery Direct Power Circuit or, on cars with i-ELOOP, Capacitor Malfunction"

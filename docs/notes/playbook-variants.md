@@ -1,8 +1,8 @@
 # Make and model playbook variants
 
-A playbook variant tells Otto what a carmaker's own bulletin says about one code on one car. When the user asks about a code, `code_playbook` adds every variant that fits the car on the call, before the general causes, with its source. The table is `BULLETIN_VARIANTS` in `shared/garage/.../playbook/BulletinVariants.kt`. Written 2026-12-17.
+A playbook variant tells Otto what a carmaker's own bulletin says about one code on one car. When the user asks about a code, `code_playbook` adds every variant that fits the car on the call, before the general causes, with its source. It does so for a code with no playbook too, such as P2096, and then Otto fills the gaps from general knowledge. A variant can name any code that has a meaning in Otto's code tables, a maker code included. The table is `BULLETIN_VARIANTS` in `shared/garage/.../playbook/BulletinVariants.kt`. Written 2026-12-17.
 
-Variants come from two kinds of source. A maker's bulletin is a fact about the car. An owner report is what owners and mechanics commonly find, and Otto says so, never states it as fact, and has the user run the test before buying parts. Bulletins are in `BulletinVariants.kt`, owner reports in `OwnerReportedVariants.kt`, and Otto gives bulletins first.
+Variants come from two kinds of source. A maker's bulletin is a fact about the car. An owner report is what owners and mechanics commonly find, and Otto says so, never states it as fact, and has the user run the test before buying parts. Bulletins are in `BulletinVariants.kt`, owner reports in `OwnerReportedVariants.kt`, and Otto gives bulletins first. The Honda, Mazda, and Suzuki entries added on 2026-12-21 sit in their own files, and [their sources](honda-mazda-suzuki-sources.md) say what each tester car got.
 
 ## Rules for a bulletin variant
 
@@ -23,7 +23,7 @@ Kevin asked on 2026-12-17 for common issues from what Claude knows plus forums, 
 
 ## How to find candidates
 
-`python tools/playbooks/find_bulletins.py --make FORD --model F-150 --codes P0420,P0430` lists every communication that names the codes. The bulletin PDF is usually at `https://static.nhtsa.gov/odi/tsbs/<year>/MC-<NHTSA id>-0001.pdf`. The year is often, but not always, the year NHTSA received it. Older communications have no PDF there.
+`python tools/playbooks/find_bulletins.py --make FORD --model F-150 --codes P0420,P0430` lists every communication that names the codes. Then `python tools/playbooks/read_bulletin.py 10170691` prints a communication's maker number, date, cars, and the text of its PDF. It takes the PDF's address from NHTSA's own API. Most communications from before about 2009 have no PDF, so only the summary can be read.
 
 ## What the tester cars got
 
@@ -38,6 +38,8 @@ Kevin asked on 2026-12-17 for common issues from what Claude knows plus forums, 
 | BMW N52 sixes | P0300 to P0306 from SI B12 18 14. P0011 to P0017, P0340, and P0341 from SI B12 14 12. | The generic codes are mapped from BMW's own fault codes. See [BMW bulletins](#bmw-bulletins). |
 | BMW E46, B48, B58 | None | No BMW communication in the files names a P0 code in its summary. BMW bulletins use BMW's own fault codes. |
 | Suzuki Swift Sport | None | Not sold in the US, so NHTSA has nothing. |
+
+Three of these cars got many more entries on 2026-12-21, in files of their own. See [Mitsubishi](mitsubishi-coverage.md), [Jeep Cherokee XJ](jeep-xj-coverage.md), and [Nissan S13 and 240SX](nissan-s13-coverage.md).
 
 ## Owner reports so far
 
