@@ -38,7 +38,7 @@ The app bundles two ONNX models in `androidApp/src/main/assets/turn/`. Their lic
 
 ## Red Hat fonts
 
-The app bundles seven font files of Red Hat Display, Red Hat Text, and Red Hat Mono, as font resources in `androidApp/src/main/res/font/`. The Switchboard design spec in `docs/design/switchboard.md` lists the weights.
+The app bundles seven font files of Red Hat Display, Red Hat Text, and Red Hat Mono, as font resources in `androidApp/src/main/res/font/`. The Switchboard design spec in `docs/design/switchboard.md` lists the weights. The website in `site/fonts/` carries four of them, cut down to Latin letters and saved as WOFF2, with the license text beside them in `OFL.txt`.
 
 | File | Upstream file | Bytes | SHA-256 |
 | --- | --- | --- | --- |
