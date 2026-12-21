@@ -19,6 +19,7 @@ enum GarageWords {
     static let adapterInUse = Words.adapterInUse
     static let adapterForget = Words.forget
     static let adapterChange = Words.adapterChange
+    static let debugLogNotShared = "Could not share the debug log. Try again."
 
     static func lamp(_ lamp: GarageShown.Lamp) -> String {
         switch lamp {

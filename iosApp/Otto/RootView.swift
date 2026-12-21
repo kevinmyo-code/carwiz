@@ -12,6 +12,7 @@ struct RootView: View {
     @EnvironmentObject private var driveHistory: DriveHistoryModel
     @EnvironmentObject private var homeWarmUp: HomeWarmUpModel
     @EnvironmentObject private var helpImprove: HelpImproveModel
+    @EnvironmentObject private var debugLog: DebugLogModel
     @State private var screen = AppScreen.home
     @AppStorage(Appearance.storageKey) private var appearanceKey = Appearance.light.rawValue
     @Environment(\.scenePhase) private var scenePhase
@@ -292,8 +293,10 @@ struct RootView: View {
             onAdd: { screen = .addCar(back: .garage) },
             onDisconnect: garage.disconnect,
             onOpenAdapter: { screen = .adapter },
+            onShareLog: debugLog.share,
             onBack: { screen = .home }
         )
+        .modifier(DebugLogSharing(debugLog: debugLog))
     }
 
     private var scanActions: ScanActions {

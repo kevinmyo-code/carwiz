@@ -16,6 +16,7 @@ import app.otto.backend.Platform
 import app.otto.backend.TokenStore
 import app.otto.garage.DRIVE_FOLDER
 import app.otto.garage.PendingLog
+import app.otto.garage.RollingLog
 import app.otto.graph.AppBuild
 import app.otto.graph.BackendPorts
 import app.otto.graph.CallParts
@@ -27,7 +28,7 @@ import app.otto.graph.PhoneFiles
 import app.otto.graph.UserSwitches
 import app.otto.graph.VendorLinks
 import app.otto.model.Units
-import app.otto.obd.DebugLog
+import app.otto.obd.LogTopic
 import app.otto.voice.AudioMode
 import app.otto.voice.CallAsk
 import app.otto.voice.CallAudio
@@ -77,7 +78,9 @@ import platform.Foundation.autoupdatingCurrentLocale
 import platform.Foundation.countryCode
 
 class OttoPhone(backendUrl: String, tokens: TokenStore, onnx: OnnxModels) {
-    private val log = VoiceLog { println("Otto/Voice $it") }
+    private val pendingLog = PendingLog()
+    private val garageLog = IphoneDebugLog(RollingLog(PhoneLogParts(PhoneFolder.unbackedUp(LOGS))), uploads = pendingLog)
+    private val log = VoiceLog { garageLog.write(LogTopic.Voice, it) }
     private val http = FoundationHttp()
     private val backendCalls = FoundationCalls(http)
     private val calls = CoroutineScope(SupervisorJob() + Dispatchers.Default)
@@ -94,14 +97,11 @@ class OttoPhone(backendUrl: String, tokens: TokenStore, onnx: OnnxModels) {
     private val remembering = DefaultsRemembers()
     private val helping = DefaultsHelpImprove()
     private val consent = DefaultsAiConsent()
-    private val pendingLog = PendingLog()
-    private val garageLog = DebugLog { topic, message ->
-        println("${topic.tag} $message")
-        pendingLog.write(topic, message)
-    }
     private val shown = MutableStateFlow(false)
     private val radio = CoreBluetoothRadio(garageLog)
     private val garageFolder = PhoneFolder.backedUp(GARAGE)
+    private val garageCopy = FoundationUnreadableCopy(garageFolder, UNREADABLE)
+    private val carPhotos = CarPhotos(garageFolder)
     private val graph = OttoGraph(
         GraphScopes(screen = screen, calls = calls, work = calls),
         phoneFiles(),
@@ -127,7 +127,9 @@ class OttoPhone(backendUrl: String, tokens: TokenStore, onnx: OnnxModels) {
     private val pastCalls = PastCallEdits(graph.callHistory, graph.transcriptUploader, graph.callMemory, screen)
     private val openIssues = combine(graph.callMemory.shelf, remembering.on) { shelf, on -> if (on) shelf.openIssues() else emptyMap() }
 
-    val garage = PhoneGarage(graph, screen, radio, shown, CarPhotos(garageFolder), openIssues, garageLog)
+    val sharedFiles = SharedFiles()
+
+    val garage = PhoneGarage(graph, screen, radio, shown, carPhotos, openIssues, garageLog)
 
     private val callBluetooth = CallBluetooth(radio, graph.bluetoothRequest, graph.setupRetry, current, log)
 
@@ -142,7 +144,11 @@ class OttoPhone(backendUrl: String, tokens: TokenStore, onnx: OnnxModels) {
     val agreedToAi: Boolean get() = consent.agreed
 
     init {
-        catchCrashes(graph.logUploader::crashed)
+        catchCrashes { crash ->
+            garageLog.crashed(crash)
+            graph.logUploader.crashed(crash)
+        }
+        garageLog.settleWhenTheAppLeaves()
         graph.start()
         screen.launch { callBluetooth.run() }
         clips.decodeAhead()
@@ -208,6 +214,10 @@ class OttoPhone(backendUrl: String, tokens: TokenStore, onnx: OnnxModels) {
         screen.launch { onDone(graph.transcriptUploader.deleteUploaded()) }
     }
 
+    fun shareDebugLog(onFile: (String?) -> Unit) {
+        screen.launch { onFile(sharedDebugLog()) }
+    }
+
     fun homeShown() = homeWarmUp.homeShown()
 
     fun openMemory(onChange: (MemoryPageView) -> Unit): OpenMemory = OpenMemory(graph.callMemory, remembering.on, garage.carNames, screenChild(), onChange)
@@ -227,6 +237,13 @@ class OttoPhone(backendUrl: String, tokens: TokenStore, onnx: OnnxModels) {
             clips.ready()
             current.start(mode, car, ask)
         }
+    }
+
+    private suspend fun sharedDebugLog(): String? = try {
+        sharedFiles.debugLog(garageLog)
+    } catch (e: IllegalStateException) {
+        garageLog.write(LogTopic.Garage, "debug log not shared: ${e.message}")
+        null
     }
 
     private fun screenChild(): CoroutineScope = CoroutineScope(screen.coroutineContext + SupervisorJob(screen.coroutineContext[Job]))
@@ -259,7 +276,7 @@ class OttoPhone(backendUrl: String, tokens: TokenStore, onnx: OnnxModels) {
         }
         return PhoneFiles(
             FoundationTextFile(garageFolder, "garage.json"),
-            FoundationUnreadableCopy(garageFolder, UNREADABLE),
+            garageCopy,
             FoundationTextFile(garageFolder, "held-adapter.json"),
             PhoneDriveFolder(PhoneFolder.unbackedUp(DRIVE_FOLDER)),
             FoundationTextFile(pastCalls, "calls.json"),
