@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_22_000004) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_22_000006) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -89,6 +89,12 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_000004) do
     t.check_constraint "lines_withheld >= 0", name: "lines_withheld_is_not_negative"
   end
 
+  create_table "feedback_issue_deletions", force: :cascade do |t|
+    t.integer "github_issue", null: false
+    t.datetime "created_at", null: false
+    t.index ["github_issue"], name: "index_feedback_issue_deletions_on_github_issue", unique: true
+  end
+
   create_table "feedbacks", force: :cascade do |t|
     t.uuid "install_id", null: false
     t.string "kind", limit: 20, null: false
@@ -99,6 +105,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_000004) do
     t.string "platform", limit: 20, null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.integer "github_issue"
     t.index ["created_at"], name: "index_feedbacks_on_created_at"
     t.index ["install_id", "created_at"], name: "index_feedbacks_on_install_id_and_created_at"
     t.check_constraint "(kind::text = 'problem'::text) = (turn_marks IS NOT NULL)", name: "only_a_problem_has_turn_marks"

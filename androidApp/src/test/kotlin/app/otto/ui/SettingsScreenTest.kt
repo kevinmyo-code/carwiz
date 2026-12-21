@@ -15,6 +15,7 @@ import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import app.otto.backend.AccountState
 import app.otto.settings.Appearance
 import app.otto.theme.OttoColors
 import app.otto.theme.OttoTheme
@@ -41,6 +42,7 @@ class SettingsScreenTest {
     private val rememberRow = isToggleable() and hasText("Remember between calls")
     private var uploadAsks = 0
     private var noticesOpened = 0
+    private var reportsOpened = 0
 
     private fun show(
         appearance: Appearance,
@@ -61,10 +63,13 @@ class SettingsScreenTest {
                 onOpenMemory = { memoryOpened++ },
                 pastCalls = pastCalls,
                 onPastCalls = { pastCallsOpened++ },
+                account = AccountView(AccountState.SignedOut),
+                accountActions = noAccountActions,
                 deleteData = DeleteData.Closed,
                 deleteDataActions = DeleteDataActions(onAsk = {}, onDelete = {}, onClose = {}),
                 deleteUploads = deleteUploads,
                 deleteUploadsActions = DeleteDataActions(onAsk = { uploadAsks++ }, onDelete = {}, onClose = {}),
+                onReportIssue = { reportsOpened++ },
                 onNotices = { noticesOpened++ },
                 onBack = {},
                 modifier = Modifier.fillMaxSize().background(OttoTheme.colors.page),
@@ -113,7 +118,7 @@ class SettingsScreenTest {
     @Test
     fun tappingAnOptionChoosesIt() {
         show(Appearance.FollowSystem)
-        compose.onNodeWithText("Light").performClick()
+        compose.onNodeWithText("Light").performScrollTo().performClick()
         assertEquals(listOf(Appearance.Light), chosen)
     }
 
@@ -201,6 +206,14 @@ class SettingsScreenTest {
         compose.onNodeWithText("About").performScrollTo().assertExists()
         compose.onNodeWithText("Open source notices").performScrollTo().performClick()
         assertEquals(1, noticesOpened)
+    }
+
+    @Test
+    fun reportAnIssueOpensFromHelp() {
+        show(Appearance.FollowSystem)
+        compose.onNodeWithText("Help").performScrollTo().assertExists()
+        compose.onNodeWithText("Report an issue").performScrollTo().performClick()
+        assertEquals(1, reportsOpened)
     }
 
     @Test

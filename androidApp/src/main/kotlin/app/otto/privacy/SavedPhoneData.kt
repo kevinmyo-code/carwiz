@@ -28,6 +28,7 @@ class SavedPhoneData(
     private val cameraPhoto: File,
     private val carPhotos: CarPhotoFolder,
     private val drives: DriveBook,
+    private val forgetAccount: suspend () -> Unit,
 ) : PhoneData {
     private val steps: List<Pair<String, suspend () -> Unit>> = listOf(
         "adapter link" to { letGo() },
@@ -41,6 +42,7 @@ class SavedPhoneData(
         "camera photo" to { deleteIfThere(cameraPhoto) },
         "car photos" to { carPhotos.removeAll() },
         "drives" to { drives.forgetAll() },
+        "account" to { forgetAccount() },
         "debug log" to { log.clear() },
     )
 

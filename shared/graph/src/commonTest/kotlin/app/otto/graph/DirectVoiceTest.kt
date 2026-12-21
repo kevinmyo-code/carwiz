@@ -45,11 +45,12 @@ class DirectVoiceTest {
         override fun smartTurn(path: String, threads: Int) = SmartTurnModel { 0f }
     }
 
-    private fun TestScope.vendors(platform: Platform): VoiceVendors {
+    private fun TestScope.direct(platform: Platform): DirectVoice {
         val links = VendorLinks(noBedrock) { _, _ -> CartesiaSockets { _, _ -> error("this test opens no Cartesia socket") } }
-        val direct = DirectVoice(backend, "https://otto.test/", links, AppBuild("1.4.2", platform), backgroundScope)
-        return direct.vendors(TurnModels(quietModels, backgroundScope), VoiceLog {})
+        return DirectVoice(backend, "https://otto.test/", links, AppBuild("1.4.2", platform), backgroundScope)
     }
+
+    private fun TestScope.vendors(platform: Platform): VoiceVendors = direct(platform).vendors(TurnModels(quietModels, backgroundScope), VoiceLog {})
 
     @Test
     fun aDeeperLookGoesToTheBackendOnEitherPhone() = runTest {
@@ -73,6 +74,19 @@ class DirectVoiceTest {
             assertEquals(FeedbackSent.Sent, outcome, "$platform")
             assertEquals(HttpMethod.Post to "https://otto.test/feedback", sent.last().let { it.method to it.url }, "$platform")
             assertContains(checkNotNull(sent.last().json), "\"${platform.wire}\"", message = "$platform")
+        }
+    }
+
+    @Test
+    fun aTypedReportGoesToTheSameFeedbackEndpointAsTheCalls() = runTest {
+        for (platform in Platform.entries) {
+            answers += HttpAnswer(201, "")
+
+            val outcome = direct(platform).feedback.send(Feedback.Problem("It froze.", "It froze.", turnMarks = emptyList()))
+
+            assertEquals(FeedbackSent.Sent, outcome, "$platform")
+            assertEquals(HttpMethod.Post to "https://otto.test/feedback", sent.last().let { it.method to it.url }, "$platform")
+            assertContains(checkNotNull(sent.last().json), "\"turn_marks\":[]", message = "$platform")
         }
     }
 }

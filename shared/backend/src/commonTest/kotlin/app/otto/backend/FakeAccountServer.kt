@@ -1,0 +1,44 @@
+package app.otto.backend
+
+class FakeAccountServer : AccountServer {
+    var nonce: NonceAnswer = NonceAnswer.Issued("nonce-1")
+    var signIn: SignInAnswer = SignInAnswer.SignedIn(name = null, newUser = true)
+    var profile: ProfileAnswer = ProfileAnswer.Kept(null)
+    var unreachable = false
+    val renamed = mutableListOf<String>()
+    val signedInWith = mutableListOf<Pair<SignInProvider, String>>()
+    var signedOut = 0
+    var deleted = 0
+
+    override suspend fun nonce(): NonceAnswer = reached { nonce }
+
+    override suspend fun signIn(provider: SignInProvider, idToken: String): SignInAnswer = reached {
+        signedInWith += provider to idToken
+        signIn
+    }
+
+    override suspend fun signOut() = reached { signedOut++ }.let {}
+
+    override suspend fun profile(): ProfileAnswer = reached { profile }
+
+    override suspend fun rename(name: String) = reached { renamed += name }.let {}
+
+    override suspend fun deleteAccount() = reached { deleted++ }.let {}
+
+    private fun <T> reached(answer: () -> T): T {
+        if (unreachable) throw TransportException("the connection dropped", null)
+        return answer()
+    }
+}
+
+class MemoryAccountStore(var saved: String? = null) : AccountStore {
+    override fun read(): String? = saved
+
+    override fun write(account: String) {
+        saved = account
+    }
+
+    override fun clear() {
+        saved = null
+    }
+}

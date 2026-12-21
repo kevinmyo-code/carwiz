@@ -1,5 +1,7 @@
 require_relative "boot"
+require_relative "../lib/app_versions"
 require_relative "../lib/daily_talk_minutes"
+require_relative "../lib/feedback_issues_target"
 require_relative "../lib/feedback_read_key"
 require_relative "../lib/monthly_spend_cap"
 require_relative "../lib/request_body_limit"
@@ -29,6 +31,8 @@ module Backend
     config.x.gemini_rest_url = "https://generativelanguage.googleapis.com"
     config.x.nhtsa_fetch_threads = 2
     config.x.feedback_read_key = FeedbackReadKey.parse(ENV["FEEDBACK_READ_KEY"])
+    config.x.github_api_url = "https://api.github.com"
+    config.x.feedback_issues = FeedbackIssuesTarget.parse(ENV["FEEDBACK_ISSUES_TOKEN"], ENV["FEEDBACK_ISSUES_REPO"])
     config.x.cartesia_url = "https://api.cartesia.ai"
     config.x.cartesia_api_key = ENV["CARTESIA_API_KEY"].presence
     config.x.cartesia_admin_api_key = ENV["CARTESIA_ADMIN_API_KEY"].presence
@@ -44,5 +48,6 @@ module Backend
     config.x.daily_talk_minutes = DailyTalkMinutes.parse(ENV.fetch("DAILY_TALK_MINUTES", DailyTalkMinutes::DEFAULT))
     config.x.monthly_spend_cap_cents = MonthlySpendCap.parse(ENV.fetch("MONTHLY_SPEND_CAP_CENTS", MonthlySpendCap::DEFAULT))
     config.x.sign_in_providers = SignInProvider.table(ENV)
+    config.x.app_versions = AppVersions.table(ENV)
   end
 end

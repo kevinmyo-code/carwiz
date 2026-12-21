@@ -1,10 +1,13 @@
 package app.otto.ios
 
+import app.otto.backend.AccountLink
+import app.otto.backend.BackendAccountServer
 import app.otto.backend.BackendLogUploads
 import app.otto.backend.BackendOutcomeUploads
 import app.otto.backend.BackendRegistration
 import app.otto.backend.BackendTranscriptUploads
 import app.otto.backend.BackendVehicleKnowledge
+import app.otto.backend.BackendWantedBuilds
 import app.otto.backend.BearerCalls
 import app.otto.backend.InstallDevice
 import app.otto.backend.InstallToken
@@ -12,8 +15,10 @@ import app.otto.backend.NoBackendKnowledge
 import app.otto.backend.NoLogServer
 import app.otto.backend.NoOutcomeServer
 import app.otto.backend.NoTranscriptServer
+import app.otto.backend.NoWantedBuilds
 import app.otto.backend.Platform
 import app.otto.backend.TokenStore
+import app.otto.cartools.GarageNameBook
 import app.otto.garage.DRIVE_FOLDER
 import app.otto.garage.PendingLog
 import app.otto.graph.AppBuild
@@ -24,6 +29,7 @@ import app.otto.graph.GraphScopes
 import app.otto.graph.MemoryFiles
 import app.otto.graph.OttoGraph
 import app.otto.graph.PhoneFiles
+import app.otto.graph.UpdatePorts
 import app.otto.graph.UserSwitches
 import app.otto.graph.VendorLinks
 import app.otto.model.Units
@@ -36,6 +42,8 @@ import app.otto.voice.CallLog
 import app.otto.voice.CallClips
 import app.otto.voice.ClipsAhead
 import app.otto.voice.DeleteOutcome
+import app.otto.voice.Feedback
+import app.otto.voice.FeedbackSent
 import app.otto.voice.FixedClips
 import app.otto.voice.HomeWarmUp
 import app.otto.voice.OttoCall
@@ -76,7 +84,7 @@ import platform.Foundation.NSLocale
 import platform.Foundation.autoupdatingCurrentLocale
 import platform.Foundation.countryCode
 
-class OttoPhone(backendUrl: String, tokens: TokenStore, onnx: OnnxModels) {
+class OttoPhone(backendUrl: String, tokens: TokenStore, onnx: OnnxModels, signIn: ProviderSignIn) {
     private val log = VoiceLog { println("Otto/Voice $it") }
     private val http = FoundationHttp()
     private val backendCalls = FoundationCalls(http)
@@ -112,6 +120,7 @@ class OttoPhone(backendUrl: String, tokens: TokenStore, onnx: OnnxModels) {
             transcripts = install?.let { BackendTranscriptUploads(backendCalls, it, backendUrl, appVersion(), Platform.Iphone) } ?: NoTranscriptServer,
             outcomes = install?.let { BackendOutcomeUploads(backendCalls, it, backendUrl, appVersion(), Platform.Iphone) } ?: NoOutcomeServer,
             logs = install?.let { BackendLogUploads(backendCalls, it, backendUrl, appVersion(), Platform.Iphone) } ?: NoLogServer,
+            feedback = direct?.feedback ?: NoFeedbackBox,
         ),
         UserSwitches(remembering.on, helping.on),
         shown,
@@ -123,11 +132,24 @@ class OttoPhone(backendUrl: String, tokens: TokenStore, onnx: OnnxModels) {
         pendingLog,
         log,
     )
+    private val updates = graph.appUpdates(
+        buildNumber(),
+        UpdatePorts(
+            wanted = if (install != null) BackendWantedBuilds(backendCalls, backendUrl, Platform.Iphone) else NoWantedBuilds,
+            store = { it.storeUrl != null },
+            declined = DefaultsDeclinedBuild(),
+        ),
+    )
     private val current = graph.currentCall
     private val pastCalls = PastCallEdits(graph.callHistory, graph.transcriptUploader, graph.callMemory, screen)
     private val openIssues = combine(graph.callMemory.shelf, remembering.on) { shelf, on -> if (on) shelf.openIssues() else emptyMap() }
 
     val garage = PhoneGarage(graph, screen, radio, shown, CarPhotos(garageFolder), openIssues, garageLog)
+
+    val account = PhoneAccount(
+        install?.let { AccountLink(BackendAccountServer(BearerCalls(backendCalls, it), backendUrl), ProviderSignInTokens(signIn), DefaultsAccountStore(), GarageNameBook(graph.garage), it, log) },
+        screen,
+    )
 
     private val callBluetooth = CallBluetooth(radio, graph.bluetoothRequest, graph.setupRetry, current, log)
 
@@ -146,6 +168,7 @@ class OttoPhone(backendUrl: String, tokens: TokenStore, onnx: OnnxModels) {
         graph.start()
         screen.launch { callBluetooth.run() }
         clips.decodeAhead()
+        screen.launch { updates.run() }
         screen.launch { keepScreenOnDuringCalls(current.call) }
     }
 
@@ -208,7 +231,17 @@ class OttoPhone(backendUrl: String, tokens: TokenStore, onnx: OnnxModels) {
         screen.launch { onDone(graph.transcriptUploader.deleteUploaded()) }
     }
 
+    fun sendReport(report: Feedback, onDone: (sent: Boolean) -> Unit) {
+        screen.launch { onDone(graph.reports.send(report) == FeedbackSent.Sent) }
+    }
+
     fun homeShown() = homeWarmUp.homeShown()
+
+    fun watchUpdates(onChange: (UpdateAsk?) -> Unit): CallWatch = CallWatch(
+        screen.launch { updates.prompt.collect { prompt -> onChange(prompt?.let(::updateAsk)) } },
+    )
+
+    fun updateNotNow() = updates.notNow()
 
     fun openMemory(onChange: (MemoryPageView) -> Unit): OpenMemory = OpenMemory(graph.callMemory, remembering.on, garage.carNames, screenChild(), onChange)
 
@@ -282,7 +315,11 @@ class OttoPhone(backendUrl: String, tokens: TokenStore, onnx: OnnxModels) {
 
     private fun appVersion(): String = checkNotNull(NSBundle.mainBundle.objectForInfoDictionaryKey(VERSION_KEY) as? String) { "the app bundle has no $VERSION_KEY" }
 
+    private fun buildNumber(): Int =
+        checkNotNull((NSBundle.mainBundle.objectForInfoDictionaryKey(BUILD_KEY) as? String)?.toIntOrNull()) { "the app bundle has no whole number in $BUILD_KEY" }
+
     private companion object {
+        const val BUILD_KEY = "CFBundleVersion"
         const val VERSION_KEY = "CFBundleShortVersionString"
         const val GARAGE = "garage"
         const val PAST_CALLS = "past-calls"

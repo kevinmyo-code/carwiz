@@ -10,6 +10,7 @@ struct Field: View {
     var help: String?
     var wrong: String?
     var face: OttoType = .lead
+    var axis: Axis = .horizontal
     @FocusState private var focused: Bool
 
     var body: some View {
@@ -17,7 +18,7 @@ struct Field: View {
             OttoText(label, .label, color: OttoColors.muted)
                 .accessibilityHidden(true)
             HStack(spacing: OttoSpace.near) {
-                TextField("", text: $text, prompt: Text(placeholder).foregroundStyle(OttoColors.muted))
+                TextField("", text: $text, prompt: Text(placeholder).foregroundStyle(OttoColors.muted), axis: axis)
                     .textInputAutocapitalization(capitals)
                     .keyboardType(keyboard)
                     .autocorrectionDisabled()

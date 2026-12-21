@@ -2,7 +2,7 @@
 
 A repair guide tells Otto how to walk a user through one common do-it-yourself job on one family of cars, by voice, one step at a time. Kevin asked on 2026-12-20 for the common problems on popular BMW, Jeep, Ford, and Honda models and their DIY fixes, with the N52 belt, tensioner, and pulley job as his example. Written 2026-12-20.
 
-Each guide is a `RepairGuide` in `shared/garage/.../guide/`, one file per make: `BmwRepairGuides.kt`, `JeepRepairGuides.kt`, `FordRepairGuides.kt`, and `HondaRepairGuides.kt`. A guide names the cars it fits as `CarMatch` values, the signs that point to the job, an honest difficulty, the time, the tools, the parts, 5 to 12 spoken steps, the cautions, and one source.
+Each guide is a `RepairGuide` in `shared/garage/.../guide/`, one file per make: `BmwRepairGuides.kt`, `JeepRepairGuides.kt`, `FordRepairGuides.kt`, and `HondaRepairGuides.kt`. The 18 guides for older Hondas, the K20, the Miata, and the Swift Sport are listed in [their own source page](honda-mazda-suzuki-sources.md#repair-guides). A guide names the cars it fits as `CarMatch` values, the signs that point to the job, an honest difficulty, the time, the tools, the parts, 5 to 12 spoken steps, the cautions, and one source.
 
 ## Where guides show up
 
@@ -40,6 +40,8 @@ Guides follow Kevin's bar for owner-reported knowledge from 2026-12-17, the same
 | `k24-vtc-actuator` | Honda Accord 2008-2012 and CR-V 2007-2012, 2.4 liter | [Honda bulletin 09-010, NHTSA 10041669](https://static.nhtsa.gov/odi/tsbs/2012/SB-10041669-6712.pdf) | The two-second cold start rattle, the procedure, the stopper pin, the 113 newton meter actuator bolt with no impact gun, the valve clearances, and the three hour wait. Honda wrote it for technicians, so the guide is Hard. |
 | `k24-spark-plugs` | Honda Accord 2008-2012, 2.4 liter | [Paul's Travel Pictures](https://www.paulstravelpictures.com/Honda-Accord-K24Z2-I4-Engine-Spark-Plugs-Replacement-Guide) | The cover and coil removal, the 10 millimeter and 5/8 inch sockets, the Denso and Honda part numbers, and the 0.044 inch gap. It gives no torque value and says to stop just past the crush washer. |
 | `k24-valve-adjustment` | Honda Accord 2003-2007, 2.4 liter | [iFixit](https://www.ifixit.com/Guide/How+to+Adjust+Valves+2003+2004+2005+2006+2007+Honda+Accord/95598) | The intake clearance of 0.21 to 0.25 millimeters, the exhaust clearance of 0.28 to 0.32 millimeters, and the 180 degree crank turns between cylinders. Its locknut torques disagree with Honda's bulletin, so the guide leaves them out. |
+
+The guides for the Mitsubishis, the older Jeep Cherokee jobs, and the Nissan 240SX are listed on their own pages: [Mitsubishi](mitsubishi-coverage.md#guides), [Jeep Cherokee XJ](jeep-xj-coverage.md#guides), and [Nissan S13](nissan-s13-coverage.md#guides).
 
 ## Candidates that were dropped
 

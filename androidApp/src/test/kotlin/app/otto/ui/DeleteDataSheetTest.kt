@@ -11,6 +11,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.otto.backend.AccountState
 import app.otto.backend.BackendRefused
 import app.otto.backend.InstallToken
 import app.otto.backend.MemoryTokenStore
@@ -74,10 +75,13 @@ class DeleteDataSheetTest {
                     onOpenMemory = {},
                     pastCalls = PastCalls.Kept(emptyList()),
                     onPastCalls = {},
+                    account = AccountView(AccountState.SignedOut),
+                    accountActions = noAccountActions,
                     deleteData = state,
                     deleteDataActions = DeleteDataActions(viewModel::ask, viewModel::delete, viewModel::close),
                     deleteUploads = DeleteUploads.Closed,
                     deleteUploadsActions = DeleteDataActions(onAsk = {}, onDelete = {}, onClose = {}),
+                    onReportIssue = {},
                     onNotices = {},
                     onBack = {},
                     modifier = Modifier.fillMaxSize().background(OttoTheme.colors.page),
