@@ -114,14 +114,15 @@ class OttoPhone(backendUrl: String, tokens: TokenStore, onnx: OnnxModels) {
             logs = install?.let { BackendLogUploads(backendCalls, it, backendUrl, appVersion(), Platform.Iphone) } ?: NoLogServer,
         ),
         UserSwitches(remembering.on, helping.on),
-        shown,
-        shown,
+        linkOpen = flowOf(true),
+        appShown = shown,
         { Units.ofRegion(NSLocale.autoupdatingCurrentLocale.countryCode.orEmpty()) },
         ::newCall,
         forgetLeftoverShot = {},
         garageLog,
         pendingLog,
         log,
+        suspendsOffScreen = true,
     )
     private val current = graph.currentCall
     private val pastCalls = PastCallEdits(graph.callHistory, graph.transcriptUploader, graph.callMemory, screen)
@@ -144,6 +145,7 @@ class OttoPhone(backendUrl: String, tokens: TokenStore, onnx: OnnxModels) {
     init {
         catchCrashes(graph.logUploader::crashed)
         graph.start()
+        BackgroundLink(radio, graph.carWatch, garageLog).start(screen)
         screen.launch { callBluetooth.run() }
         clips.decodeAhead()
         screen.launch { keepScreenOnDuringCalls(current.call) }

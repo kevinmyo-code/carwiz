@@ -1,5 +1,6 @@
 import OttoShared
 import SwiftUI
+import UIKit
 
 @main
 struct OttoApp: App {
@@ -43,7 +44,7 @@ struct OttoApp: App {
                 .environmentObject(helpImprove)
         }
         .onChange(of: scenePhase, initial: true) { _, phase in
-            phone.garage.shown(on: phase != .background)
+            phone.garage.shown(on: phase != .background && UIApplication.shared.applicationState != .background)
         }
     }
 

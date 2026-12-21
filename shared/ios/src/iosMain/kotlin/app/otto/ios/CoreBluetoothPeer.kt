@@ -71,10 +71,11 @@ internal class CoreBluetoothPeer(
 
     fun close() {
         queue.post {
-            central.detach(address, events)
+            val stillUp = central.detach(address, events)
             manager.cancelPeripheralConnection(peripheral)
             events.dropped()
             if (peripheral.delegate === events) peripheral.delegate = null
+            central.standing.attemptEnded(address, inReach = stillUp)
         }
     }
 
