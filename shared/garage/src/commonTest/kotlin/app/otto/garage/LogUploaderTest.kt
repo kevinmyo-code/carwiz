@@ -1,0 +1,152 @@
+package app.otto.garage
+
+import app.otto.obd.LogTopic
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.hours
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Instant
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
+
+class LogUploaderTest {
+    private val pending = PendingLog(now = { Instant.parse("2026-12-21T09:30:00Z") })
+    private val server = FakeLogUploads()
+    private val helping = MutableStateFlow(true)
+    private val shown = MutableStateFlow(true)
+    private val notes = mutableListOf<String>()
+    private var ids = 0
+    private val uploader = LogUploader(pending, server, helping, shown, { _, message -> notes += message }, newId = { "batch-${++ids}" })
+
+    private fun TestScope.running() {
+        backgroundScope.launch { uploader.run() }
+        runCurrent()
+    }
+
+    private fun TestScope.after(time: Duration) {
+        advanceTimeBy(time)
+        runCurrent()
+    }
+
+    @Test
+    fun whileTheAppIsOpenTheLinesGoUpEveryHalfHour() = runTest {
+        running()
+        pending.write(LogTopic.Ble, "adapter lost")
+
+        after(29.minutes)
+        assertEquals(emptyList(), server.sent)
+        after(1.minutes)
+        assertEquals(listOf(listOf("adapter lost")), server.sent.map { batch -> batch.lines.map { it.text } })
+
+        pending.write(LogTopic.Ble, "adapter found")
+        after(30.minutes)
+        assertEquals(listOf("batch-1", "batch-2"), server.sent.map { it.id })
+    }
+
+    @Test
+    fun leavingTheAppSendsTheLinesOnceTenMinutesHavePassed() = runTest {
+        running()
+        pending.write(LogTopic.Elm, "> 0902")
+
+        after(5.minutes)
+        shown.value = false
+        runCurrent()
+        assertEquals(emptyList(), server.sent)
+        after(5.minutes)
+        assertEquals(1, server.sent.size)
+    }
+
+    @Test
+    fun aFailedUploadSendsTheSameBatchAgainLaterAndNewLinesWaitForTheNext() = runTest {
+        server.answers += LogSent.Failed("network: IOException")
+        running()
+        pending.write(LogTopic.Scan, "scan failed")
+
+        after(30.minutes)
+        pending.write(LogTopic.Scan, "scan done")
+        after(15.seconds)
+
+        assertEquals(listOf("batch-1", "batch-1"), server.sent.map { it.id })
+        assertEquals(listOf("scan failed"), server.sent.last().lines.map { it.text })
+        assertEquals(listOf("diagnostic log upload failed, retry in 15s: network: IOException"), notes)
+        after(30.minutes)
+        assertEquals(listOf("scan done"), server.sent.last().lines.map { it.text })
+    }
+
+    @Test
+    fun aRefusedBatchIsDroppedAndSaidOnce() = runTest {
+        server.answers += LogSent.Refused("http_429")
+        running()
+        pending.write(LogTopic.Live, "drive watch started")
+
+        after(2.hours)
+
+        assertEquals(listOf("batch-1"), server.sent.map { it.id })
+        assertEquals(listOf("diagnostic log upload refused, not sent again: http_429"), notes)
+    }
+
+    @Test
+    fun withHelpImproveOffNothingIsCollectedOrSent() = runTest {
+        helping.value = false
+        running()
+        pending.write(LogTopic.Ble, "adapter lost")
+
+        after(2.hours)
+
+        assertEquals(emptyList(), server.sent)
+    }
+
+    @Test
+    fun turningHelpImproveOffDropsABatchThatWasWaitingToBeSentAgain() = runTest {
+        server.answers += LogSent.Failed("http_503")
+        running()
+        pending.write(LogTopic.Ble, "adapter lost")
+        after(30.minutes)
+
+        helping.value = false
+        runCurrent()
+        helping.value = true
+        runCurrent()
+        pending.write(LogTopic.Ble, "adapter found")
+        after(30.minutes)
+
+        assertEquals(listOf(listOf("adapter lost"), listOf("adapter found")), server.sent.map { batch -> batch.lines.map { it.text } })
+    }
+
+    @Test
+    fun deletingForgetsUnsentLinesAndAsksTheServerToDeleteItsCopies() = runTest {
+        server.answers += LogSent.Failed("http_503")
+        running()
+        pending.write(LogTopic.Ble, "adapter lost")
+        after(30.minutes)
+        pending.write(LogTopic.Ble, "adapter found")
+
+        assertEquals(LogDelete.Done, uploader.deleteAll())
+        after(2.hours)
+
+        assertEquals(1, server.deletes)
+        assertEquals(listOf("batch-1"), server.sent.map { it.id })
+    }
+}
+
+private class FakeLogUploads : LogUploads {
+    val sent = mutableListOf<LogBatch>()
+    val answers = ArrayDeque<LogSent>()
+    var deletes = 0
+
+    override suspend fun upload(batch: LogBatch): LogSent {
+        sent += batch
+        return answers.removeFirstOrNull() ?: LogSent.Stored
+    }
+
+    override suspend fun deleteAll(): LogDelete {
+        deletes++
+        return LogDelete.Done
+    }
+}

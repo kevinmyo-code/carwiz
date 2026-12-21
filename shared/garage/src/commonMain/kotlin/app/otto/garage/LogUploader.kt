@@ -1,0 +1,96 @@
+package app.otto.garage
+
+import app.otto.obd.DebugLog
+import app.otto.obd.LogTopic
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
+import kotlin.uuid.ExperimentalUuidApi
+import kotlin.uuid.Uuid
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withTimeoutOrNull
+
+class LogUploader(
+    private val pending: PendingLog,
+    private val server: LogUploads,
+    private val allowed: StateFlow<Boolean>,
+    private val appShown: Flow<Boolean>,
+    private val log: DebugLog,
+    private val newId: () -> String = ::randomBatchId,
+    private val cadence: LogCadence = LogCadence(),
+) {
+    private enum class Step { Sent, Retry }
+
+    private val sending = Mutex()
+    private var unsent: LogBatch? = null
+
+    suspend fun run() {
+        allowed.collectLatest { on ->
+            pending.collect(on)
+            if (on) keepSending() else sending.withLock { unsent = null }
+        }
+    }
+
+    suspend fun deleteAll(): LogDelete = sending.withLock {
+        forgetUnsent()
+        server.deleteAll()
+    }
+
+    suspend fun <T> droppingUnsent(work: suspend () -> T): T = sending.withLock {
+        forgetUnsent()
+        work()
+    }
+
+    private fun forgetUnsent() {
+        unsent = null
+        pending.clear()
+    }
+
+    private suspend fun keepSending() {
+        while (true) {
+            delay(cadence.soonest)
+            withTimeoutOrNull(cadence.latest - cadence.soonest) { appShown.first { !it } }
+            sendUntilAnswered()
+        }
+    }
+
+    private suspend fun sendUntilAnswered() {
+        var wait = cadence.firstRetry
+        while (sending.withLock { sendNext(wait) } == Step.Retry) {
+            delay(wait)
+            wait = (wait * 2).coerceAtMost(cadence.longestRetry)
+        }
+    }
+
+    private suspend fun sendNext(wait: Duration): Step {
+        val batch = unsent ?: pending.take(newId())?.also { unsent = it } ?: return Step.Sent
+        when (val sent = server.upload(batch)) {
+            LogSent.Stored -> unsent = null
+            is LogSent.Refused -> {
+                unsent = null
+                log.write(LogTopic.Garage, "diagnostic log upload refused, not sent again: ${sent.why}")
+            }
+            is LogSent.Failed -> {
+                log.write(LogTopic.Garage, "diagnostic log upload failed, retry in $wait: ${sent.why}")
+                return Step.Retry
+            }
+        }
+        return Step.Sent
+    }
+}
+
+data class LogCadence(
+    val soonest: Duration = 10.minutes,
+    val latest: Duration = 30.minutes,
+    val firstRetry: Duration = 15.seconds,
+    val longestRetry: Duration = 30.minutes,
+)
+
+@OptIn(ExperimentalUuidApi::class)
+private fun randomBatchId(): String = Uuid.random().toString()
