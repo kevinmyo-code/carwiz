@@ -4,6 +4,7 @@ class MemoryTokenStore(var token: String? = null) : TokenStore {
     var readFails: Exception? = null
     var writeFails: Exception? = null
     var clearFails: Exception? = null
+    var dropsWrites = false
 
     override fun read(): String? {
         readFails?.let { throw it }
@@ -12,7 +13,7 @@ class MemoryTokenStore(var token: String? = null) : TokenStore {
 
     override fun write(token: String) {
         writeFails?.let { throw it }
-        this.token = token
+        if (!dropsWrites) this.token = token
     }
 
     override fun clear() {

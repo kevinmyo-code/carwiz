@@ -124,7 +124,7 @@ The simulator build fails unless the built `Otto.app` holds `fixed_clips/manifes
 - A scan from the Car screen during a call files on the selected car, not the open car. Android files on the open car.
 - Classic Bluetooth adapters. The iPhone reaches BLE adapters only.
 - Drive alerts, part 3 of #335. Kevin ruled that they come later, in the foreground or during a call only.
-- Background calls and a background link. Kevin ruled them out of #335. A call stops when the app leaves the screen, and so does the link.
+- A background link. Kevin ruled it out of #335. On 2026-12-20 he asked for background audio, so a spoken call now goes on when the screen locks or the app leaves the screen. A chat-only call has no audio running, so iOS still suspends it. The adapter link runs only while the app runs.
 - The debug log share, and the in-call notice when Bluetooth is off or not allowed.
 - Proof that Bluetooth works. Nobody has connected an adapter to an iPhone yet.
 - Proof that the turn models run on a phone. The iPhone scores speech with Silero VAD and the end of a turn with Smart Turn, as Android does. `OrtModels.swift` runs them on ONNX Runtime from its Swift package, and the Kotlin in `app.otto.voice.turn` does the rest. Nobody has run them on an iPhone yet.
