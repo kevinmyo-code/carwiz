@@ -22,6 +22,7 @@ class LogUploader(
     private val allowed: StateFlow<Boolean>,
     private val appShown: Flow<Boolean>,
     private val log: DebugLog,
+    private val crashes: CrashKeeper,
     private val newId: () -> String = ::randomBatchId,
     private val cadence: LogCadence = LogCadence(),
 ) {
@@ -29,13 +30,16 @@ class LogUploader(
 
     private val sending = Mutex()
     private var unsent: LogBatch? = null
+    private var crashId: String? = null
 
     suspend fun run() {
         allowed.collectLatest { on ->
             pending.collect(on)
-            if (on) keepSending() else sending.withLock { unsent = null }
+            if (on) sendCrashThenKeepSending() else sending.withLock { forgetUnsent() }
         }
     }
+
+    suspend fun crashed(crash: Throwable) = crashes.keep(newId(), crash)
 
     suspend fun deleteAll(): LogDelete = sending.withLock {
         forgetUnsent()
@@ -47,9 +51,17 @@ class LogUploader(
         work()
     }
 
-    private fun forgetUnsent() {
+    private suspend fun forgetUnsent() {
         unsent = null
+        crashId = null
         pending.clear()
+        crashes.forget()
+    }
+
+    private suspend fun sendCrashThenKeepSending() {
+        val crash = sending.withLock { crashes.saved()?.takeIf { unsent == null }?.also { unsent = it; crashId = it.id } }
+        if (crash != null) sendUntilAnswered()
+        keepSending()
     }
 
     private suspend fun keepSending() {
@@ -71,9 +83,9 @@ class LogUploader(
     private suspend fun sendNext(wait: Duration): Step {
         val batch = unsent ?: pending.take(newId())?.also { unsent = it } ?: return Step.Sent
         when (val sent = server.upload(batch)) {
-            LogSent.Stored -> unsent = null
+            LogSent.Stored -> answered(batch)
             is LogSent.Refused -> {
-                unsent = null
+                answered(batch)
                 log.write(LogTopic.Garage, "diagnostic log upload refused, not sent again: ${sent.why}")
             }
             is LogSent.Failed -> {
@@ -82,6 +94,14 @@ class LogUploader(
             }
         }
         return Step.Sent
+    }
+
+    private suspend fun answered(batch: LogBatch) {
+        unsent = null
+        if (batch.id == crashId) {
+            crashId = null
+            crashes.forget()
+        }
     }
 }
 

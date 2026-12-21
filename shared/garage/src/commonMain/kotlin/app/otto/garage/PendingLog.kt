@@ -37,6 +37,12 @@ class PendingLog(private val now: () -> Instant = Clock.System::now, private val
         LogBatch(id, lines.toList(), dropped).also { emptied() }
     }
 
+    fun takeWithCrash(id: String, crash: List<LogLine>): LogBatch? = synchronized(lock) {
+        if (!collecting) return null
+        val kept = lines.toList().takeLast(mostLines - crash.size)
+        LogBatch(id, kept + crash, dropped + lines.size - kept.size).also { emptied() }
+    }
+
     private fun emptied() {
         lines.clear()
         dropped = 0

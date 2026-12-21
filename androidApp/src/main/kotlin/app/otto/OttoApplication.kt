@@ -22,6 +22,7 @@ import app.otto.graph.OttoGraph
 import app.otto.graph.PhoneFiles
 import app.otto.graph.UserSwitches
 import app.otto.log.AndroidDebugLog
+import app.otto.log.catchCrashes
 import app.otto.log.RollingLogFile
 import app.otto.log.sharedDebugLog
 import app.otto.model.Units
@@ -124,7 +125,7 @@ open class OttoApplication : Application(), BackgroundHost {
         val memory = if (reachesBackend) MemoryFolder(filesDir, memoryWork).let { MemoryFiles(it.memory, it.unreadable, vendorWiring.callDistiller(this, log)) } else null
         OttoGraph(
             GraphScopes(screen = scope, calls = scope, work = CoroutineScope(scope.coroutineContext + memoryWork)),
-            PhoneFiles(FileText(File(filesDir, "garage.json")), garageCopies, FileText(File(filesDir, "held-adapter.json")), DriveFolder(filesDir), pastCalls.calls, pastCalls.unreadable, memory),
+            PhoneFiles(FileText(File(filesDir, "garage.json")), garageCopies, FileText(File(filesDir, "held-adapter.json")), DriveFolder(filesDir), pastCalls.calls, pastCalls.unreadable, memory, FileText(File(filesDir, "logs/crash.json"))),
             BleRadio(this, debugLog),
             VpicVinDecoder(OkHttpClient()),
             BackendPorts(vendorWiring.uploadsTranscripts, vendorWiring.transcriptUploads(this), vendorWiring.outcomeUploads(this), vendorWiring.logUploads(this)),
@@ -186,6 +187,7 @@ open class OttoApplication : Application(), BackgroundHost {
 
     override fun onCreate() {
         super.onCreate()
+        catchCrashes(graph.logUploader::crashed)
         graph.start()
         createDriveAlertChannel()
         scope.launch { graph.carWatch.alerts.collect(::routeDriveAlert) }

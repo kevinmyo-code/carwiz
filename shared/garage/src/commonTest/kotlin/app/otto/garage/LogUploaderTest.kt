@@ -3,6 +3,7 @@ package app.otto.garage
 import app.otto.obd.LogTopic
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
@@ -22,7 +23,10 @@ class LogUploaderTest {
     private val shown = MutableStateFlow(true)
     private val notes = mutableListOf<String>()
     private var ids = 0
-    private val uploader = LogUploader(pending, server, helping, shown, { _, message -> notes += message }, newId = { "batch-${++ids}" })
+    private val crashFile = MemoryFile()
+    private val uploader = LogUploader(pending, server, helping, shown, { _, message -> notes += message }, CrashKeeper(pending, crashFile), newId = { "batch-${++ids}" })
+
+    private fun restarted() = LogUploader(pending, server, helping, shown, { _, _ -> }, CrashKeeper(pending, crashFile), newId = { "batch-${++ids}" })
 
     private fun TestScope.running() {
         backgroundScope.launch { uploader.run() }
@@ -132,6 +136,48 @@ class LogUploaderTest {
 
         assertEquals(1, server.deletes)
         assertEquals(listOf("batch-1"), server.sent.map { it.id })
+    }
+
+    @Test
+    fun aCrashKeepsTheRecentLinesWithItsTraceAndTheNextLaunchSendsThemAtOnce() = runTest {
+        running()
+        pending.write(LogTopic.Ble, "adapter lost")
+        uploader.crashed(IllegalStateException("gatt closed"))
+
+        backgroundScope.launch { restarted().run() }
+        runCurrent()
+
+        val batch = server.sent.single()
+        assertEquals(listOf(LogTopic.Ble, LogTopic.Crash), batch.lines.map { it.topic }.distinct())
+        assertEquals("adapter lost", batch.lines.first().text)
+        assertTrue(batch.lines[1].text.endsWith("IllegalStateException: gatt closed"))
+        assertEquals("", crashFile.text)
+    }
+
+    @Test
+    fun aCrashThatFailsToSendStaysSavedForTheNextTry() = runTest {
+        running()
+        pending.write(LogTopic.Ble, "adapter lost")
+        uploader.crashed(IllegalStateException("gatt closed"))
+        server.answers += LogSent.Failed("network: IOException")
+
+        backgroundScope.launch { restarted().run() }
+        runCurrent()
+
+        assertEquals(1, server.sent.size)
+        assertEquals(server.sent.single().id, CrashKeeper(pending, crashFile).saved()?.id)
+        after(15.seconds)
+        assertEquals(2, server.sent.size)
+        assertEquals("", crashFile.text)
+    }
+
+    @Test
+    fun withHelpImproveOffACrashIsNotKept() = runTest {
+        helping.value = false
+        running()
+        uploader.crashed(IllegalStateException("gatt closed"))
+
+        assertEquals(null, CrashKeeper(pending, crashFile).saved())
     }
 }
 

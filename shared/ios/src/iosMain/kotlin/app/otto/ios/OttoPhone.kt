@@ -142,6 +142,7 @@ class OttoPhone(backendUrl: String, tokens: TokenStore, onnx: OnnxModels) {
     val agreedToAi: Boolean get() = consent.agreed
 
     init {
+        catchCrashes(graph.logUploader::crashed)
         graph.start()
         screen.launch { callBluetooth.run() }
         clips.decodeAhead()
@@ -264,6 +265,7 @@ class OttoPhone(backendUrl: String, tokens: TokenStore, onnx: OnnxModels) {
             FoundationTextFile(pastCalls, "calls.json"),
             FoundationUnreadableCopy(pastCalls, UNREADABLE),
             memory,
+            FoundationTextFile(PhoneFolder.unbackedUp(LOGS), "crash.json"),
         )
     }
 
@@ -284,6 +286,7 @@ class OttoPhone(backendUrl: String, tokens: TokenStore, onnx: OnnxModels) {
         const val VERSION_KEY = "CFBundleShortVersionString"
         const val GARAGE = "garage"
         const val PAST_CALLS = "past-calls"
+        const val LOGS = "logs"
         const val MEMORY = "memory"
         const val UNREADABLE = "unreadable.json"
         const val DEMO_VOICE = "demo_voice"

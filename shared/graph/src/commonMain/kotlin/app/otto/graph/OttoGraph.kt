@@ -16,6 +16,7 @@ import app.otto.cartools.adapterSeen
 import app.otto.cartools.carSnapshot
 import app.otto.garage.AdapterRadio
 import app.otto.garage.CarWatch
+import app.otto.garage.CrashKeeper
 import app.otto.garage.DriveBook
 import app.otto.garage.GarageStore
 import app.otto.garage.LogUploader
@@ -85,7 +86,7 @@ class OttoGraph(
 
     val callHistory = CallHistory(files.pastCalls, files.pastCallsUnreadable, Clock.System::now, voiceLog)
 
-    val logUploader = LogUploader(pendingLog, backend.logs, switches.helpImprove, appShown, garageLog)
+    val logUploader = LogUploader(pendingLog, backend.logs, switches.helpImprove, appShown, garageLog, CrashKeeper(pendingLog, files.crash))
 
     val transcriptUploader = TranscriptUploader(callHistory, LogsGoWithTranscripts(backend.transcripts, logUploader), switches.helpImprove, voiceLog)
 

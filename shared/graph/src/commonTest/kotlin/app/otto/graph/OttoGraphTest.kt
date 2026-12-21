@@ -80,7 +80,7 @@ class OttoGraphTest {
         val scope = backgroundScope
         return OttoGraph(
             GraphScopes(screen = scope, calls = scope, work = scope),
-            PhoneFiles(Text(), {}, Text(), NoDrives(), Calls(), Unreadable(), memory),
+            PhoneFiles(Text(), {}, Text(), NoDrives(), Calls(), Unreadable(), memory, Text()),
             NoRadio(),
             { VinDecode.UnknownVin },
             BackendPorts(reachable, transcripts, OutcomeUploads { _ -> error("no outcome is due in these tests") }, logs),
