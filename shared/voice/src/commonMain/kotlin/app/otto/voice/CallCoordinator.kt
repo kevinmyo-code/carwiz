@@ -146,7 +146,10 @@ class CallCoordinator(
                     feed.userPaused()
                     guessWhilePaused()
                 }
-                TurnEvent.UserKeptTalking -> stopGuessing(SpeculationLoss.KeptTalking)
+                TurnEvent.UserKeptTalking -> {
+                    stopGuessing(SpeculationLoss.KeptTalking)
+                    feed.userKeptTalking()
+                }
                 TurnEvent.MicCut -> {
                     stopGuessing()
                     feed.micCut()

@@ -31,7 +31,9 @@ class InkTurn(
     private var soFar: (String) -> Unit = {}
     private var socket: CartesiaSocket? = null
     private var ending = false
+    private var finalizing = false
     private var flushesOwed = 0
+    private var windowsSinceFlush: Int? = null
 
     @Volatile
     private var listening: ExpectedWords? = null
@@ -68,6 +70,7 @@ class InkTurn(
     fun hear(pcm: ShortArray) = synchronized(lock) {
         if (broken) return@synchronized
         heard = true
+        windowsSinceFlush = windowsSinceFlush?.inc()
         val bytes = Pcm16.littleEndian(pcm)
         val open = socket
         if (open == null) unsent += bytes else if (!open.sendBytes(bytes)) fail("send_refused")
@@ -79,15 +82,21 @@ class InkTurn(
             if (broken || ending || open == null) return
             if (!open.sendText(InkWire.FINALIZE)) return fail("send_refused")
             flushesOwed++
+            windowsSinceFlush = 0
         }
     }
+
+    fun heardMore() = synchronized(lock) { windowsSinceFlush = null }
 
     suspend fun finish(soFar: (String) -> Unit, steps: (SpeechToTextStep) -> Unit): String {
         synchronized(lock) {
             this.steps = steps
             this.soFar = soFar
             ending = true
-            socket?.let(::finalize)
+            when {
+                !flushHeardItAll() -> socket?.let(::finalize)
+                flushesOwed == 0 -> endOnTheFlush()
+            }
         }
         return try {
             words.await()
@@ -110,7 +119,10 @@ class InkTurn(
         when (val message = InkWire.parse(text)) {
             is InkMessage.Transcript -> took(message)
             InkMessage.FlushDone -> when {
-                flushesOwed > 0 -> flushesOwed--
+                flushesOwed > 0 -> {
+                    flushesOwed--
+                    if (ending && !finalizing && flushesOwed == 0) endOnTheFlush()
+                }
                 ending -> flushed()
             }
             InkMessage.Done -> fail("done_before_final")
@@ -138,7 +150,14 @@ class InkTurn(
         if (ending) finalize(opened)
     }
 
+    private fun flushHeardItAll() = windowsSinceFlush.let { it != null && it <= WINDOWS_TOO_SHORT_FOR_A_WORD }
+
+    private fun endOnTheFlush() {
+        if (finals.isBlank() || interim.isNotEmpty()) socket?.let(::finalize) else flushed()
+    }
+
     private fun finalize(open: CartesiaSocket) {
+        finalizing = true
         if (!open.sendText(InkWire.FINALIZE)) return fail("send_refused")
         steps(SpeechToTextStep.EndSent)
     }
@@ -171,9 +190,10 @@ class InkTurn(
         socket?.close()
     }
 
-    private companion object {
-        val SPACES = Regex("\\s+")
+    companion object {
+        const val WINDOWS_TOO_SHORT_FOR_A_WORD = 10
+        private val SPACES = Regex("\\s+")
 
-        fun tidy(text: String) = text.replace(SPACES, " ").trim()
+        private fun tidy(text: String) = text.replace(SPACES, " ").trim()
     }
 }
