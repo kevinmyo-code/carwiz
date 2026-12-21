@@ -288,6 +288,8 @@ enum Words {
     static let scanTitle = "Scan"
     static let scanIdle = "Plug the adapter in, turn the ignition on, then scan."
     static let scanSearching = "Looking for adapters. Keep the ignition on."
+    static let scanSeen = "Pick your adapter. Not listed? Turn the ignition on and search again."
+    static let searchAgain = "Search again"
     static func scanReading(_ a1: some CustomStringConvertible) -> String { "Reading the VIN, codes and monitors with \(a1). Keep the ignition on." }
     static let adapterUnnamed = "Unnamed device"
     static func linkConnecting(_ a1: some CustomStringConvertible) -> String { "Connecting to \(a1)" }

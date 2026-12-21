@@ -11,6 +11,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 import app.otto.background.notificationPermissions
+import app.otto.ble.DongleCompanion
 import app.otto.ble.bluetoothPermissions
 import app.otto.garage.ScanProblem
 import app.otto.model.CarId
@@ -36,22 +37,23 @@ internal fun rememberLogbookActions(viewModel: GarageViewModel, car: CarId): Log
 }
 
 @Composable
-internal fun rememberScanActions(viewModel: GarageViewModel, target: CarId?): ScanActions {
+internal fun rememberScanActions(viewModel: GarageViewModel, target: CarId?, companion: DongleCompanion): ScanActions {
     val context = LocalContext.current
+    val pick = rememberCompanionFirst(companion, viewModel::pick)
     val askPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
         viewModel.search(target)
     }
     val turnOnBluetooth = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
         viewModel.search(target)
     }
-    return remember(viewModel, target, askPermission, turnOnBluetooth) {
+    return remember(viewModel, target, askPermission, turnOnBluetooth, pick) {
         val start = {
             val missing = context.missing(bluetoothPermissions() + notificationPermissions())
             if (missing.isEmpty()) viewModel.search(target) else askPermission.launch(missing.toTypedArray())
         }
         ScanActions(
             onStart = start,
-            onPick = viewModel::pick,
+            onPick = pick,
             onFix = { problem ->
                 when (problem) {
                     ScanProblem.NotAllowed -> askPermission.launch(bluetoothPermissions().toTypedArray())

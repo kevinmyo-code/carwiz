@@ -63,6 +63,7 @@ struct GarageShown {
     enum Scan {
         case idle
         case searching([Adapter])
+        case seen([Adapter])
         case reading(adapter: String)
         case failed(problem: String)
     }
@@ -181,6 +182,9 @@ extension GarageShown {
     private static func scan(_ scan: ScanView) -> Scan {
         if let searching = scan as? ScanSearchingView {
             return .searching(searching.adapters.map { Adapter(id: $0.key, name: $0.name, source: $0) })
+        }
+        if let seen = scan as? ScanSeenView {
+            return .seen(seen.adapters.map { Adapter(id: $0.key, name: $0.name, source: $0) })
         }
         if let reading = scan as? ScanReadingView {
             return .reading(adapter: reading.adapter)

@@ -11,6 +11,8 @@ import app.otto.background.keepServiceStarted
 import app.otto.background.postDriveAlert
 import app.otto.background.startOttoService
 import app.otto.ble.BleRadio
+import app.otto.ble.DongleCompanion
+import app.otto.ble.dongleCompanion
 import app.otto.car.VpicVinDecoder
 import app.otto.cartools.toCarAlert
 import app.otto.garage.DriveAlert
@@ -87,6 +89,8 @@ open class OttoApplication : Application(), BackgroundHost {
     private val pendingLog = PendingLog()
 
     val debugLog: AndroidDebugLog by lazy { AndroidDebugLog(RollingLogFile(File(filesDir, "logs")), uploads = pendingLog) }
+
+    val dongleCompanion: DongleCompanion by lazy { dongleCompanion(this, debugLog) }
 
     protected open val backendUrl: String? get() = BuildConfig.OTTO_BACKEND_URL.ifBlank { null }
 
@@ -167,6 +171,7 @@ open class OttoApplication : Application(), BackgroundHost {
             work = backgroundWork(graph.currentCall.call, graph.carWatch.state, graph.garage.garage).stateIn(scope, SharingStarted.Eagerly, BackgroundWork.None),
             hangUp = graph.currentCall::end,
             disconnect = graph.carWatch::disconnect,
+            adapterNearby = graph.carWatch::adapterNearby,
             log = debugLog,
             gate = linkGate,
         )

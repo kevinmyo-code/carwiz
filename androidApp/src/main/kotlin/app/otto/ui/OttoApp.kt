@@ -20,6 +20,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.otto.R
+import app.otto.ble.DongleCompanion
 import app.otto.cartools.callAsk
 import app.otto.cartools.callCar
 import app.otto.cartools.guestCall
@@ -52,6 +53,7 @@ fun OttoApp(
     driveHistory: DriveHistoryViewModel,
     units: Units,
     backgroundRefused: StateFlow<Boolean>,
+    companion: DongleCompanion,
     appearance: Appearance,
     onChooseAppearance: (Appearance) -> Unit,
     helpImprove: Boolean,
@@ -88,8 +90,9 @@ fun OttoApp(
     var route by rememberSaveable(stateSaver = Route.Saver) { mutableStateOf<Route>(Route.Home) }
     val driveRoute = route as? Route.DriveHistory
     val openCar = (route as? Route.Car)?.id ?: driveRoute?.car
-    val scanActions = rememberScanActions(viewModel, target = openCar)
-    val adapterActions = remember(scanActions, viewModel) { scanActions.copy(onPick = viewModel::use) }
+    val scanActions = rememberScanActions(viewModel, target = openCar, companion)
+    val use = rememberCompanionFirst(companion, viewModel::use)
+    val adapterActions = remember(scanActions, use) { scanActions.copy(onPick = use) }
     var heldStart by remember { mutableStateOf<(() -> Unit)?>(null) }
     val askFirst = { start: () -> Unit -> if (aiAgreed) start() else heldStart = start }
     val callStart = rememberCallStart(calls)

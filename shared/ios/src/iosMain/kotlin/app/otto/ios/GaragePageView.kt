@@ -87,6 +87,8 @@ object ScanIdleView : ScanView()
 
 class ScanSearchingView internal constructor(val adapters: List<FoundAdapterView>) : ScanView()
 
+class ScanSeenView internal constructor(val adapters: List<FoundAdapterView>) : ScanView()
+
 class ScanReadingView internal constructor(val adapter: String) : ScanView()
 
 class ScanFailedView internal constructor(val problem: String) : ScanView()
@@ -166,6 +168,7 @@ private fun linkView(link: LinkState): LinkView? = when (link) {
 private fun scanView(scan: ScanState): ScanView = when (scan) {
     ScanState.Idle, is ScanState.Found, is ScanState.NewCar -> ScanIdleView
     is ScanState.Searching -> ScanSearchingView(scan.adapters.map(::FoundAdapterView))
+    is ScanState.Seen -> ScanSeenView(scan.adapters.map(::FoundAdapterView))
     is ScanState.ReadingCar -> ScanReadingView(scan.adapter.label)
     is ScanState.Failed -> ScanFailedView(scan.problem.name)
 }

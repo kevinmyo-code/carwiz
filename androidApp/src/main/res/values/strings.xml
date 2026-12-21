@@ -319,6 +319,8 @@
     <string name="scan_title">Scan</string>
     <string name="scan_idle">Plug the adapter in, turn the ignition on, then scan.</string>
     <string name="scan_searching">Looking for adapters. Keep the ignition on.</string>
+    <string name="scan_seen">Pick your adapter. Not listed? Turn the ignition on and search again.</string>
+    <string name="search_again">Search again</string>
     <string name="scan_reading">Reading the VIN, codes and monitors with %1$s. Keep the ignition on.</string>
     <string name="adapter_unnamed">Unnamed device</string>
     <string name="link_connecting">Connecting to %1$s</string>
