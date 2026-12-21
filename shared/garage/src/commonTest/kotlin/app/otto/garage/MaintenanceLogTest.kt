@@ -12,6 +12,7 @@ import app.otto.model.ServiceWork
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.time.Duration.Companion.days
+import kotlin.time.Duration.Companion.nanoseconds
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.datetime.LocalDate
 
@@ -85,39 +86,57 @@ class MaintenanceLogTest {
     fun anEditReplacesTheEntryInPlaceAndADeleteRemovesOnlyThatEntry() {
         val logged = garage.logService(civic, oilInMarch).logService(civic, belt).logService(corolla, oilInMarch)
         val fixed = belt.copy(mileage = Miles(59_100))
-        assertEquals(listOf(oilInMarch, fixed), logged.editService(civic, 1, belt, fixed).log(civic).entries)
-        assertEquals(listOf(belt), logged.deleteService(civic, 0, oilInMarch).log(civic).entries)
-        assertEquals(listOf(oilInMarch), logged.deleteService(civic, 0, oilInMarch).log(corolla).entries)
+        assertEquals(listOf(oilInMarch, fixed), logged.editService(civic, belt, fixed).log(civic).entries)
+        assertEquals(listOf(belt), logged.deleteService(civic, oilInMarch).log(civic).entries)
+        assertEquals(listOf(oilInMarch), logged.deleteService(civic, oilInMarch).log(corolla).entries)
     }
 
     @Test
     fun aSecondDeleteOfTheSameEntryRemovesNothingMore() {
         val logged = garage.logService(civic, oilInMarch).logService(civic, belt)
-        val twice = logged.deleteService(civic, 0, oilInMarch).deleteService(civic, 0, oilInMarch)
+        val twice = logged.deleteService(civic, oilInMarch).deleteService(civic, oilInMarch)
         assertEquals(listOf(belt), twice.log(civic).entries)
-        assertEquals(listOf(oilInMarch), logged.deleteService(civic, 1, belt).deleteService(civic, 1, belt).log(civic).entries)
     }
 
     @Test
-    fun anEditOrADeleteFindsAnEntryThatMoved() {
+    fun anEditOrADeleteAfterAnEarlierEntryWentChangesTheSameEntry() {
         val fixed = belt.copy(mileage = Miles(59_100))
-        val moved = garage.logService(civic, oilInMarch).logService(civic, belt).logService(civic, tiresAboutTwoMonthsAgo).deleteService(civic, 0, oilInMarch)
-        assertEquals(listOf(fixed, tiresAboutTwoMonthsAgo), moved.editService(civic, 1, belt, fixed).log(civic).entries)
-        assertEquals(listOf(fixed, tiresAboutTwoMonthsAgo), moved.editService(civic, 7, belt, fixed).log(civic).entries)
-        assertEquals(listOf(tiresAboutTwoMonthsAgo), moved.deleteService(civic, 1, belt).log(civic).entries)
+        val moved = garage.logService(civic, oilInMarch).logService(civic, belt).logService(civic, tiresAboutTwoMonthsAgo).deleteService(civic, oilInMarch)
+        assertEquals(listOf(fixed, tiresAboutTwoMonthsAgo), moved.editService(civic, belt, fixed).log(civic).entries)
+        assertEquals(listOf(tiresAboutTwoMonthsAgo), moved.deleteService(civic, belt).log(civic).entries)
     }
 
     @Test
-    fun anEditOfOneOfTwoEqualEntriesChangesTheOneThatWasOpen() {
+    fun anEditOrADeleteOfAnEntryLoggedTwiceChangesOneOfThem() {
         val fixed = belt.copy(mileage = Miles(59_100))
         val twice = garage.logService(civic, belt).logService(civic, oilInMarch).logService(civic, belt)
-        assertEquals(listOf(belt, oilInMarch, fixed), twice.editService(civic, 2, belt, fixed).log(civic).entries)
+        assertEquals(listOf(fixed, oilInMarch, belt), twice.editService(civic, belt, fixed).log(civic).entries)
+        assertEquals(listOf(oilInMarch, belt), twice.deleteService(civic, belt).log(civic).entries)
+    }
+
+    @Test
+    fun anEntryKeepsItsNameWhenOthersComeAndGoAndLosesItWithAnEdit() {
+        val logged = garage.logService(civic, oilInMarch).logService(civic, belt)
+        val alone = logged.deleteService(civic, oilInMarch)
+        assertEquals(belt, logged.log(civic).entryNamed(belt.entryName))
+        assertEquals(belt, alone.log(civic).entryNamed(belt.entryName))
+        assertEquals(null, alone.log(civic).entryNamed(oilInMarch.entryName))
+        val fixed = belt.copy(mileage = Miles(59_100))
+        val edited = alone.editService(civic, belt, fixed).log(civic)
+        assertEquals(null, edited.entryNamed(belt.entryName))
+        assertEquals(fixed, edited.entryNamed(fixed.entryName))
+    }
+
+    @Test
+    fun anEntryReadBackFromItsFileKeepsItsName() {
+        val told = tiresAboutTwoMonthsAgo.copy(done = DoneWhen.About(2, now + 1.nanoseconds))
+        assertEquals(tiresAboutTwoMonthsAgo.entryName, told.entryName)
     }
 
     @Test
     fun anEditOfAnEntryThatIsGoneChangesNothing() {
-        val gone = garage.logService(civic, oilInMarch).logService(civic, belt).deleteService(civic, 0, oilInMarch)
-        assertEquals(gone, gone.editService(civic, 0, oilInMarch, oilInMarch.copy(mileage = Miles(1))))
+        val gone = garage.logService(civic, oilInMarch).logService(civic, belt).deleteService(civic, oilInMarch)
+        assertEquals(gone, gone.editService(civic, oilInMarch, oilInMarch.copy(mileage = Miles(1))))
     }
 
     @Test

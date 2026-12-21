@@ -2,6 +2,7 @@ package app.otto.ui
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import app.otto.garage.LogbookFormRead
 import app.otto.garage.SavedCar
@@ -14,8 +15,8 @@ import app.otto.model.Units
 
 class LogbookActions(
     val onLog: (LogbookFormRead.Ready) -> Unit,
-    val onEdit: (Int, ServiceEntry) -> Unit,
-    val onDelete: (Int) -> Unit,
+    val onEdit: (was: ServiceEntry, entry: ServiceEntry) -> Unit,
+    val onDelete: (ServiceEntry) -> Unit,
     val onIntervals: (Map<ServiceItem, ServiceInterval>) -> Unit,
     val onOdometer: (Miles) -> Unit,
 )
@@ -71,7 +72,7 @@ fun CarPageRoute(page: Route.CarPage, car: SavedCar, units: Units, actions: Logb
         }
         is Route.ShareLogbook -> ShareLogbookScreen(car, units, rememberLogbookPdfSharer(car.name), onBack = back, modifier = modifier)
         is Route.LogbookEntry -> {
-            val entry = car.maintenance.entries.getOrNull(page.at)
+            val entry = remember(car.maintenance, page) { page.shownIn(car.maintenance) }
             if (entry == null) {
                 LaunchedEffect(page) { back() }
             } else {
@@ -79,10 +80,13 @@ fun CarPageRoute(page: Route.CarPage, car: SavedCar, units: Units, actions: Logb
                     car.name,
                     entry,
                     units,
-                    onEdit = { actions.onEdit(page.at, it) },
+                    onEdit = {
+                        actions.onEdit(entry, it)
+                        onGo(page.edited(entry, it))
+                    },
                     onDelete = {
                         back()
-                        actions.onDelete(page.at)
+                        actions.onDelete(entry)
                     },
                     onBack = back,
                     modifier = modifier,

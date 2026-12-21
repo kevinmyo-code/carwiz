@@ -50,8 +50,8 @@ private class Driver(private val random: Random) {
             3 -> garage.notKnown(car.id, setOf(CriticalDetail.entries.random(random)), later())
             4 -> garage.readOdometer(car.id, OdometerReading(Miles(random.nextInt(200_000)), later(), OdometerSource.entries.random(random)))
             5, 6 -> garage.logService(car.id, entry())
-            7 -> car.maintenance.entries.randomOrNull(random)?.let { garage.deleteService(car.id, 0, it) } ?: garage
-            8 -> car.maintenance.entries.randomOrNull(random)?.let { garage.editService(car.id, 0, it, entry()) } ?: garage
+            7 -> car.maintenance.entries.randomOrNull(random)?.let { garage.deleteService(car.id, it) } ?: garage
+            8 -> car.maintenance.entries.randomOrNull(random)?.let { garage.editService(car.id, it, entry()) } ?: garage
             9 -> garage.setIntervals(car.id, mapOf(ServiceItem.entries.random(random) to ServiceInterval.of(Miles(random.nextInt(200, 300)), null)!!))
                 .quickCheckOffered(car.id, later())
             10 -> (garage.receive(Scan(later(), carScan(stored = codes(code.value), odometer = kilometres(random.nextDouble(1.0, 200_000.0)))), FilingTarget.UserPicked(car.id)) as Received.Saved).garage

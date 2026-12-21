@@ -16,6 +16,7 @@ import app.otto.garage.SavedHold
 import app.otto.garage.SelectedCar
 import app.otto.garage.SetAside
 import app.otto.garage.TextFile
+import app.otto.garage.logService
 import app.otto.model.CarId
 import app.otto.model.DoneWhen
 import app.otto.model.EntrySource
@@ -161,10 +162,22 @@ class GarageViewModelTest {
         viewModel.logService(gti, oil)
         viewModel.logService(gti, belt)
         runCurrent()
-        viewModel.editService(gti, at = 1, beltAndHoses)
+        viewModel.editService(gti, belt, beltAndHoses)
         runCurrent()
         assertEquals(listOf(oil, beltAndHoses), saved.garage.value?.car(gti)?.maintenance?.entries)
         assertEquals(LogbookChange.Edited, viewModel.logbookNotice.value?.change)
+    }
+
+    @Test
+    fun anEditOfAnEntryThatIsGoneChangesNothingAndDoesNotSayItWasSaved() = runTest(main) {
+        val viewModel = viewModelWithTheGti()
+        val oil = ServiceEntry(checkNotNull(ServiceWork.Described.of("Oil change")), DoneWhen.On(LocalDate(2026, 9, 1)), null, EntrySource.App)
+        val belt = ServiceEntry(checkNotNull(ServiceWork.Described.of("New belt")), DoneWhen.On(LocalDate(2026, 11, 2)), null, EntrySource.App)
+        saved.update { it.logService(gti, oil) }
+        viewModel.editService(gti, belt, belt.copy(mileage = Miles(63_000)))
+        runCurrent()
+        assertEquals(listOf(oil), saved.garage.value?.car(gti)?.maintenance?.entries)
+        assertNull(viewModel.logbookNotice.value)
     }
 
     @Test
@@ -175,7 +188,7 @@ class GarageViewModelTest {
         viewModel.logService(gti, oil)
         viewModel.logService(gti, belt)
         runCurrent()
-        viewModel.deleteService(gti, at = 0)
+        viewModel.deleteService(gti, oil)
         runCurrent()
         assertEquals(listOf(belt), saved.garage.value?.car(gti)?.maintenance?.entries)
         assertEquals(LogbookChange.Deleted, viewModel.logbookNotice.value?.change)
@@ -190,8 +203,8 @@ class GarageViewModelTest {
         viewModel.logService(gti, belt)
         runCurrent()
         file.slow = true
-        viewModel.deleteService(gti, at = 0)
-        viewModel.deleteService(gti, at = 0)
+        viewModel.deleteService(gti, oil)
+        viewModel.deleteService(gti, oil)
         advanceUntilIdle()
         assertEquals(listOf(belt), saved.garage.value?.car(gti)?.maintenance?.entries)
     }

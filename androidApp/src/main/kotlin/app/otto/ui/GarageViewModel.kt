@@ -19,6 +19,7 @@ import app.otto.garage.SavedGarage
 import app.otto.garage.addByHand
 import app.otto.garage.deleteService
 import app.otto.garage.editService
+import app.otto.garage.entryName
 import app.otto.garage.setIntervals
 import app.otto.garage.logService
 import app.otto.garage.SavedCar
@@ -97,9 +98,9 @@ class GarageViewModel(
 
     fun logService(id: CarId, entry: ServiceEntry, fix: FixFor? = null) = changeLogbook(LogbookChange.Logged) { it.logService(id, entry, fix) }
 
-    fun editService(id: CarId, at: Int, entry: ServiceEntry) = changeEntry(LogbookChange.Edited, id, at) { garage, was -> garage.editService(id, at, was, entry) }
+    fun editService(id: CarId, was: ServiceEntry, entry: ServiceEntry) = changeEntry(LogbookChange.Edited, id, was) { it.editService(id, was, entry) }
 
-    fun deleteService(id: CarId, at: Int) = changeEntry(LogbookChange.Deleted, id, at) { garage, was -> garage.deleteService(id, at, was) }
+    fun deleteService(id: CarId, was: ServiceEntry) = changeEntry(LogbookChange.Deleted, id, was) { it.deleteService(id, was) }
 
     fun setIntervals(id: CarId, intervals: Map<ServiceItem, ServiceInterval>) = changeLogbook(LogbookChange.IntervalsSaved) { it.setIntervals(id, intervals) }
 
@@ -175,9 +176,8 @@ class GarageViewModel(
         }
     }
 
-    private fun changeEntry(change: LogbookChange, id: CarId, at: Int, edit: (Garage, ServiceEntry) -> Garage) {
-        val shown = garage.value?.car(id)?.maintenance?.entries?.getOrNull(at) ?: return
-        changeLogbook(change) { edit(it, shown) }
+    private fun changeEntry(change: LogbookChange, id: CarId, was: ServiceEntry, edit: (Garage) -> Garage) {
+        if (garage.value?.car(id)?.maintenance?.entryNamed(was.entryName) != null) changeLogbook(change, edit)
     }
 
     private fun changeLogbook(change: LogbookChange, edit: (Garage) -> Garage) =

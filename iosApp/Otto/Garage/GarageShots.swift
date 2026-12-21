@@ -82,13 +82,13 @@ enum GarageShot {
         done: .on(DateComponents(year: 2026, month: 11, day: 9)),
         distance: 92_870,
         symbol: "mi",
-        stored: LoggedService.Stored(at: 2, addedOnCall: false, source: nil),
+        stored: LoggedService.Stored(name: "belt", addedOnCall: false, source: nil),
         details: LoggedService.Details(costCents: 14_800, doneBy: "Midas on Main St", note: "Gates belt. The old one was cracked.")
     )
 
-    private static let tires = LoggedService(id: 1, work: .listed("TireRotation"), done: .on(DateComponents(year: 2026, month: 7, day: 6)), distance: 89_400, symbol: "mi", stored: LoggedService.Stored(at: 1, addedOnCall: false, source: nil), details: LoggedService.Details(costCents: 4_000))
+    private static let tires = LoggedService(id: 1, work: .listed("TireRotation"), done: .on(DateComponents(year: 2026, month: 7, day: 6)), distance: 89_400, symbol: "mi", stored: LoggedService.Stored(name: "tires", addedOnCall: false, source: nil), details: LoggedService.Details(costCents: 4_000))
 
-    private static let oil = LoggedService(id: 2, work: .listed("OilChange"), done: .on(DateComponents(year: 2026, month: 5, day: 20)), distance: 88_120, symbol: "mi", stored: LoggedService.Stored(at: 0, addedOnCall: true, source: nil), details: LoggedService.Details(costCents: 6_200))
+    private static let oil = LoggedService(id: 2, work: .listed("OilChange"), done: .on(DateComponents(year: 2026, month: 5, day: 20)), distance: 88_120, symbol: "mi", stored: LoggedService.Stored(name: "oil", addedOnCall: true, source: nil), details: LoggedService.Details(costCents: 6_200))
 
     private static func withoutDetails(_ entry: LoggedService) -> LoggedService {
         var shared = entry

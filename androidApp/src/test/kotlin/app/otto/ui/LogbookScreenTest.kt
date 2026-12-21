@@ -10,9 +10,11 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import app.otto.garage.ClearEnd
 import app.otto.garage.CodeClear
+import app.otto.garage.EntryName
 import app.otto.garage.MaintenanceLog
 import app.otto.garage.SavedCar
 import app.otto.garage.Scan
+import app.otto.garage.entryName
 import app.otto.model.DoneWhen
 import app.otto.model.EntryDetails
 import app.otto.model.EntrySource
@@ -39,7 +41,7 @@ class LogbookScreenTest {
     @get:Rule
     val compose = createComposeRule()
 
-    private val opened = mutableListOf<Int>()
+    private val opened = mutableListOf<EntryName>()
     private var shared = 0
     private val oil = ServiceEntry(ServiceWork.Listed(ServiceItem.OilChange), DoneWhen.On(LocalDate.parse("2026-09-01")), Miles(61_500), EntrySource.Call)
     private val tires = ServiceEntry(ServiceWork.Listed(ServiceItem.TireRotation), DoneWhen.About(2, Instant.parse("2026-12-13T09:00:00Z")), null, EntrySource.Call)
@@ -113,11 +115,11 @@ class LogbookScreenTest {
     }
 
     @Test
-    fun tappingAnEntryOpensItByItsPlaceInTheLog() {
+    fun tappingAnEntryOpensItByItsName() {
         show(logged(oil, belt))
         compose.onNode(hasClickAction() and hasText("Replaced the serpentine belt", substring = true)).performClick()
         compose.onNode(hasClickAction() and hasText("Oil change", substring = true)).performClick()
-        assertEquals(listOf(1, 0), opened)
+        assertEquals(listOf(belt.entryName, oil.entryName), opened)
     }
 
     @Test

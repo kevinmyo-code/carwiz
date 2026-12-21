@@ -21,8 +21,9 @@ data class MaintenanceLog(
 
     fun removed(at: Int): MaintenanceLog = copy(entries = entries.toMutableList().apply { removeAt(at) })
 
-    fun placeOf(entry: ServiceEntry, guess: Int): Int? =
-        guess.takeIf { entries.getOrNull(it)?.savesAs(entry) == true } ?: entries.indexOfFirst { it.savesAs(entry) }.takeIf { it >= 0 }
+    internal fun placeOf(entry: ServiceEntry): Int? = entries.indexOfFirst { it.savesAs(entry) }.takeIf { it >= 0 }
+
+    fun entryNamed(name: EntryName): ServiceEntry? = entries.firstOrNull { it.entryName == name }
 
     fun notKnown(item: ServiceItem, at: Instant): MaintenanceLog = copy(notKnown = notKnown + (item to at))
 
@@ -43,10 +44,10 @@ data class MaintenanceLog(
 
 fun Garage.logService(id: CarId, entry: ServiceEntry): Garage = changeLog(id) { it.logged(entry) }
 
-fun Garage.editService(id: CarId, at: Int, was: ServiceEntry, entry: ServiceEntry): Garage =
-    changeEntry(id, at, was) { car, place -> car.copy(maintenance = car.maintenance.replaced(place, entry)).entryMoved(was, entry) }
+fun Garage.editService(id: CarId, was: ServiceEntry, entry: ServiceEntry): Garage =
+    changeEntry(id, was) { car, place -> car.copy(maintenance = car.maintenance.replaced(place, entry)).entryMoved(was, entry) }
 
-fun Garage.deleteService(id: CarId, at: Int, was: ServiceEntry): Garage = changeEntry(id, at, was) { car, place ->
+fun Garage.deleteService(id: CarId, was: ServiceEntry): Garage = changeEntry(id, was) { car, place ->
     val log = car.maintenance.removed(place)
     car.copy(maintenance = log).entryMoved(was, was.takeIf { log.entries.any(was::savesAs) })
 }
@@ -59,7 +60,7 @@ fun Garage.quickCheckOffered(id: CarId, at: Instant): Garage = changeLog(id) { i
 
 private fun Garage.changeLog(id: CarId, edit: (MaintenanceLog) -> MaintenanceLog): Garage = changeCar(id) { it.copy(maintenance = edit(it.maintenance)) }
 
-private fun Garage.changeEntry(id: CarId, at: Int, was: ServiceEntry, edit: (SavedCar, Int) -> SavedCar): Garage =
-    changeCar(id) { car -> car.maintenance.placeOf(was, guess = at)?.let { edit(car, it) } ?: car }
+private fun Garage.changeEntry(id: CarId, was: ServiceEntry, edit: (SavedCar, Int) -> SavedCar): Garage =
+    changeCar(id) { car -> car.maintenance.placeOf(was)?.let { edit(car, it) } ?: car }
 
 internal fun Garage.changeCar(id: CarId, edit: (SavedCar) -> SavedCar): Garage = copy(cars = cars.map { if (it.id == id) edit(it) else it })

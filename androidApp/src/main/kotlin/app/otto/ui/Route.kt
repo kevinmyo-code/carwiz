@@ -1,9 +1,18 @@
 package app.otto.ui
 
 import androidx.compose.runtime.saveable.Saver
+import app.otto.garage.EntryName
+import app.otto.garage.MaintenanceLog
+import app.otto.garage.entryName
 import app.otto.model.CarId
+import app.otto.model.ServiceEntry
 import app.otto.obd.DtcCode
 import kotlin.time.Instant
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonPrimitive
 
 enum class CameFrom {
     Home,
@@ -96,8 +105,12 @@ sealed interface Route {
         override val car: CarId = back.car
     }
 
-    data class LogbookEntry(override val car: CarId, val at: Int, override val from: CameFrom = CameFrom.Car) : CarPage, Opened {
+    data class LogbookEntry(override val car: CarId, val entry: EntryName, override val from: CameFrom = CameFrom.Car, val untilSaved: EntryName? = null) : CarPage, Opened {
         override val back: Route = Logbook(car, from)
+
+        fun shownIn(log: MaintenanceLog): ServiceEntry? = log.entryNamed(entry) ?: untilSaved?.let(log::entryNamed)
+
+        fun edited(was: ServiceEntry, now: ServiceEntry): LogbookEntry = copy(entry = now.entryName, untilSaved = was.entryName)
     }
 
     data class ServiceIntervals(override val car: CarId, override val from: CameFrom = CameFrom.Car) : CarPage, Opened {
@@ -118,7 +131,7 @@ sealed interface Route {
         private const val TRANSCRIPT = "transcript:"
         private const val MAINTENANCE = "maintenance:"
         private const val LOGBOOK = "logbook:"
-        private const val LOGBOOK_ENTRY = "logbook-entry:"
+        private const val LOGBOOK_ENTRY = "entry:"
         private const val SERVICE_INTERVALS = "service-intervals:"
         private const val SHARE_LOGBOOK = "share-logbook:"
         private const val LIVE_DATA = "live-data:"
@@ -139,7 +152,7 @@ sealed interface Route {
             is Transcript -> TRANSCRIPT + route.started.toEpochMilliseconds()
             is Maintenance -> MAINTENANCE + route.car.value
             is Logbook -> LOGBOOK + route.car.value
-            is LogbookEntry -> LOGBOOK_ENTRY + route.at + ":" + route.car.value
+            is LogbookEntry -> LOGBOOK_ENTRY + listOfNotNull(route.car.value, route.entry.value, route.untilSaved?.value).joined()
             is ServiceIntervals -> SERVICE_INTERVALS + route.car.value
             is ShareLogbook -> SHARE_LOGBOOK + saved(route.back)
             is DriveHistory -> DRIVE_HISTORY + route.car.value
@@ -150,24 +163,31 @@ sealed interface Route {
             else -> savedNames.entries.first { it.value == route }.key
         }
 
-        private fun restored(saved: String): Route =
+        private fun restored(saved: String): Route? =
             if (saved.startsWith(FROM_HOME)) restoredPlace(saved.removePrefix(FROM_HOME), CameFrom.Home) else restoredPlace(saved, CameFrom.Car)
 
-        private fun restoredPlace(saved: String, from: CameFrom): Route = when {
+        private fun restoredPlace(saved: String, from: CameFrom): Route? = when {
             saved.startsWith(CAR) -> Car(CarId(saved.removePrefix(CAR)))
             saved.startsWith(LIVE_DATA) -> LiveData(CarId(saved.removePrefix(LIVE_DATA)), from)
             saved.startsWith(DRIVE_HISTORY) -> DriveHistory(CarId(saved.removePrefix(DRIVE_HISTORY)), from)
             saved.startsWith(CODES) -> Codes(CarId(saved.removePrefix(CODES)))
             saved.startsWith(TRANSCRIPT) -> Transcript(Instant.fromEpochMilliseconds(saved.removePrefix(TRANSCRIPT).toLong()))
             saved.startsWith(MAINTENANCE) -> Maintenance(CarId(saved.removePrefix(MAINTENANCE)), from)
-            saved.startsWith(LOGBOOK_ENTRY) -> saved.removePrefix(LOGBOOK_ENTRY).split(":", limit = 2).let { (at, car) -> LogbookEntry(CarId(car), at.toInt(), from) }
+            saved.startsWith(LOGBOOK_ENTRY) -> entryRoute(saved.removePrefix(LOGBOOK_ENTRY), from)
             saved.startsWith(LOGBOOK) -> Logbook(CarId(saved.removePrefix(LOGBOOK)), from)
             saved.startsWith(SERVICE_INTERVALS) -> ServiceIntervals(CarId(saved.removePrefix(SERVICE_INTERVALS)), from)
             saved.startsWith(SHARE_LOGBOOK) -> ShareLogbook(restored(saved.removePrefix(SHARE_LOGBOOK)) as SharesLogbook)
             saved.startsWith(FRAME) -> frameRoute(saved.removePrefix(FRAME))
             saved.startsWith(REPAIR_GUIDES) -> RepairGuides(CarId(saved.removePrefix(REPAIR_GUIDES)))
             saved.startsWith(REPAIR_GUIDE) -> saved.removePrefix(REPAIR_GUIDE).split(":", limit = 2).let { (guide, car) -> RepairGuide(CarId(car), guide) }
-            else -> savedNames.getValue(saved)
+            else -> savedNames[saved]
+        }
+
+        private fun List<String>.joined(): String = JsonArray(map(::JsonPrimitive)).toString()
+
+        private fun entryRoute(saved: String, from: CameFrom): LogbookEntry {
+            val names = Json.parseToJsonElement(saved).jsonArray.map { it.jsonPrimitive.content }
+            return LogbookEntry(CarId(names[0]), EntryName(names[1]), from, names.getOrNull(2)?.let(::EntryName))
         }
 
         private fun frameRoute(saved: String): FreezeFrame {

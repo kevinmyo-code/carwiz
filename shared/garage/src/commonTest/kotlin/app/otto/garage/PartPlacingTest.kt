@@ -184,7 +184,7 @@ class PartPlacingTest {
         val fine = wipersAWhileAgo.copy(done = DoneWhen.About(2, ms(1_700_000_000_123) + 456.microseconds))
         val phone = SyncedPhone().holds(Garage(listOf(bareCar.copy(id = civic, maintenance = MaintenanceLog(listOf(fine))))))
         phone.take(partsOf(wholeCivic.copy(diagnoses = listOf(failedDiagnosis))).filterKeys { "diagnosis" in it.names })
-        phone.saved.update { it.deleteService(civic, 0, fine) }
+        phone.saved.update { it.deleteService(civic, fine) }
         assertEquals(DiagnosisState.Open, phone.civic().diagnoses.single().state)
     }
 

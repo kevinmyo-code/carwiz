@@ -33,7 +33,7 @@ struct LoggedService: Identifiable, Equatable {
     }
 
     struct Stored: Equatable {
-        let at: Int
+        let name: String
         let addedOnCall: Bool
         let source: StoredEntryView?
     }
@@ -98,6 +98,10 @@ struct Maintenance {
     let mileageNow: String
     var fixProblems: [FixProblem] = []
 
+    func entry(named name: String) -> LoggedService? {
+        log.first { $0.stored?.name == name }
+    }
+
     static let empty = Maintenance(log: [], logbook: .empty, due: [], noRecord: [], summary: .noRecords, intervals: [], mileageNow: "")
 }
 
@@ -127,7 +131,7 @@ extension LoggedService {
     }
 
     private static func stored(_ stored: StoredEntryView) -> Stored {
-        Stored(at: Int(stored.at), addedOnCall: stored.addedOnCall, source: stored)
+        Stored(name: stored.name, addedOnCall: stored.addedOnCall, source: stored)
     }
 
     private static func work(_ work: WorkView) -> Work {

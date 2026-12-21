@@ -3,7 +3,7 @@ import SwiftUI
 enum MaintenancePage {
     case maintenance
     case logbook
-    case entry(at: Int)
+    case entry(name: String, untilSaved: String? = nil)
     case intervals
     indirect case share(back: MaintenancePage)
 }
@@ -51,15 +51,19 @@ struct MaintenancePages: View {
                 logbook: { garage.sharedLogbook($0, for: car) },
                 onBack: { onPage(back) }
             )
-        case let .entry(at):
-            if let entry = car.maintenance.log.first(where: { $0.stored?.at == at }), let stored = entry.stored {
+        case let .entry(name, untilSaved):
+            if let entry = car.maintenance.entry(named: name) ?? untilSaved.flatMap(car.maintenance.entry(named:)), let stored = entry.stored {
                 LogbookEntryScreen(
                     car: car,
                     entry: entry,
                     stored: stored,
                     distanceSymbol: garage.distanceSymbol,
                     wrongFields: { garage.wrongLogbookEdit(stored, start: $0, entry: $1) },
-                    onEdit: { garage.editEntry(stored, for: car, start: $0, entry: $1) },
+                    onEdit: { start, entry in
+                        if let edited = garage.editEntry(stored, for: car, start: start, entry: entry) {
+                            onPage(.entry(name: edited, untilSaved: stored.name))
+                        }
+                    },
                     onDelete: {
                         garage.deleteEntry(stored, for: car)
                         onPage(.logbook)
@@ -78,7 +82,7 @@ struct MaintenancePages: View {
             distanceSymbol: garage.distanceSymbol,
             wrongLogbookFields: garage.wrongLogbookFields,
             onLog: { garage.log($0, for: car) },
-            onOpen: { onPage(.entry(at: $0.at)) },
+            onOpen: { onPage(.entry(name: $0.name)) },
             onShare: { onPage(.share(back: .logbook)) },
             onBack: { onPage(.maintenance) }
         )
