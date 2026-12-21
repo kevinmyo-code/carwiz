@@ -23,25 +23,6 @@ internal val BMW_CLASSIC_LEAK_MAPS = listOf(
         source = OwnerReports(listOf(INTAKE_MANIFOLD_ARTICLE)),
     ),
     VacuumLeakMap(
-        engine = "BMW M44",
-        cars = M44_FOURS,
-        layout = EngineLayout.Inline4,
-        turbo = false,
-        spots = listOf(
-            LeakSpot("Crankcase vent valve and its hose", LeakZone.CrankcaseVent, "Feel the hose for soft or split rubber."),
-            LeakSpot("Rubber tubing around the idle control valve", LeakZone.SmallVacuumHoses, "Look for tubing that is crumbling or loose at the clamps."),
-            LeakSpot("DISA valve diaphragm", LeakZone.IntakeRunnerValve, "Take the valve out and check its rubber diaphragm for a tear."),
-            LeakSpot("Small vacuum lines at the fuel injectors", LeakZone.SmallVacuumHoses, "These are hard to see. A smoke test finds them."),
-        ),
-        source = OwnerReports(
-            listOf(
-                "https://bimmersport.co.nz/topic/65287-m44-engine-vacuum-leak-help",
-                "https://www.unixnerd.co.uk/m42.html",
-                "https://www.bimmerforums.com/forum/showthread.php?p=28711977",
-            ),
-        ),
-    ),
-    VacuumLeakMap(
         engine = "BMW M52TU",
         cars = E46_M52TU,
         layout = EngineLayout.Inline6,

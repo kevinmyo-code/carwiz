@@ -3,7 +3,7 @@ package app.otto.garage.playbook
 internal val BMW_E46_OWNER_REPORTS = listOf(
     PlaybookVariant(
         E46_SIXES,
-        codes("P0171", "P0174"),
+        codes("P0171", "P0174", "P1083", "P1085"),
         "On E46 3 Series sixes, these codes usually come from aged rubber leaking air: the intake boot between the MAF sensor and " +
             "the throttle, cracked on its underside; the crankcase vent (CCV) hoses; the DISA valve O-ring; the oil filler cap " +
             "seal; or the brake booster hose. Test: look under the intake boot, check the oil cap seal, and listen for a hiss at " +
@@ -11,6 +11,7 @@ internal val BMW_E46_OWNER_REPORTS = listOf(
         OwnerReports(
             listOf(
                 "https://catatwo.github.io/e46vault/problems/vacuum-leaks",
+                "https://xoutpost.com/x5-e53-forum/107838-p1083-p1085-p0171-print.html",
                 "https://www.zhpmafia.com/forums/archive/index.php/t-8303.html",
             ),
         ),
@@ -41,7 +42,7 @@ internal val BMW_E46_OWNER_REPORTS = listOf(
     ),
     PlaybookVariant(
         E46_SIXES,
-        codes("P0011", "P0012", "P0014", "P0015", "P1519", "P1520"),
+        codes("P0011", "P0012", "P0014", "P0015", "P1519", "P1520", "P1523"),
         "On E46 sixes, owners trace these codes to hardened seals inside the VANOS unit, which moves the camshafts. Signs " +
             "are weak pull at low rpm, a rough cold idle, and hesitation. Test: check the oil first, since low or old oil makes " +
             "it worse. On a 1999 or 2000 car that jolts after a cold start, unplug the intake VANOS solenoid. If the jolts " +
@@ -148,6 +149,15 @@ internal val BMW_E46_OWNER_REPORTS = listOf(
                 "https://nam3forum.com/forums/forum/main-forum/e46-2001-2006/26646-feedback-on-codes-engine-mis-fire",
             ),
         ),
+    ),
+    PlaybookVariant(
+        E46_M3,
+        codes("P0010", "P0013", "P1525", "P1531"),
+        "On the E46 M3, a VANOS specialist finds that these codes usually mean cracked solder joints inside the VANOS solenoid " +
+            "pack, the black box on the VANOS unit. Test: with the engine off, unplug the pack, clean both halves of the connector " +
+            "with electronic contact cleaner, plug it back in, and clear the code. The fault often comes and goes, so drive the " +
+            "car before you trust the result. Fix: a new or repaired solenoid pack if the code returns.",
+        OwnerReports(listOf("https://beisansystems.com/?p=130")),
     ),
     PlaybookVariant(
         E46_SIXES,

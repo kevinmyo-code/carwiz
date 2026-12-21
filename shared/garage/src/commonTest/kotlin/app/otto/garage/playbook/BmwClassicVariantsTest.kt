@@ -41,7 +41,7 @@ class BmwClassicVariantsTest {
     @Test
     fun anE46SixGetsE46Reports() {
         (m52tuCars + m54Cars).forEach { car ->
-            listOf("P0174", "P0011", "P0102", "P0128", "P0303", "P0335", "P0365", "P0456", "P0491", "P0507", "P1397")
+            listOf("P0174", "P0011", "P0102", "P0128", "P0303", "P0335", "P0365", "P0456", "P0491", "P0507", "P1083", "P1397", "P1523")
                 .forEach { assertOnlyReport(BMW_E46_OWNER_REPORTS, it, car) }
         }
     }
@@ -56,7 +56,7 @@ class BmwClassicVariantsTest {
     fun aFourCylinderE36GetsNoSixCylinderReport() {
         m44Fours.forEach { car ->
             assertEquals(emptyList(), ownerFindings("P0302", car))
-            assertTrue(ownerFindings("P0171", car).single().finding.contains("M44"))
+            assertEquals(emptyList(), ownerFindings("P0171", car))
             assertTrue(ownerFindings("P0340", car).single().finding.contains("M44"))
         }
     }
@@ -118,9 +118,28 @@ class BmwClassicVariantsTest {
     fun eachClassicEngineGetsItsOwnLeakMap() {
         fun enginesFor(car: CarDetails) = VacuumLeakMaps.engines.filter { map -> map.cars.any { it.fits(car) } }.map { it.engine }
         (e36Sixes + e36M3).forEach { assertEquals(listOf("BMW M52 or S52"), enginesFor(it)) }
-        m44Fours.forEach { assertEquals(listOf("BMW M44"), enginesFor(it)) }
         m52tuCars.forEach { assertEquals(listOf("BMW M52TU"), enginesFor(it)) }
         m54Cars.forEach { assertEquals(listOf("BMW M54"), enginesFor(it)) }
-        assertEquals(emptyList(), enginesFor(e46M3))
+        (m44Fours + e46M3).forEach { assertEquals(emptyList(), enginesFor(it)) }
+    }
+
+    @Test
+    fun theE46M3GetsItsSolenoidPackReport() {
+        listOf("P0010", "P1525", "P1531").forEach { assertTrue(ownerFindings(it, e46M3).single().finding.contains("solenoid pack"), it) }
+        assertEquals(emptyList(), ownerFindings("P1525", bmw("330i", 2004)))
+    }
+
+    @Test
+    fun theSecondaryAirHoseBulletinIsForTheFirstE46Sedans() {
+        assertEquals(listOf(602474), bulletins("P1421", bmw("328i", 1999)))
+        assertEquals(emptyList(), bulletins("P1421", bmw("328i", 2000)))
+        assertEquals(emptyList(), bulletins("P1421", bmw("328iS", 1999)))
+    }
+
+    @Test
+    fun theLeakCheckPumpBulletinIsForThe2001M54Cars() {
+        assertEquals(listOf(616140), bulletins("P1447", bmw("330Ci", 2001)))
+        assertEquals(emptyList(), bulletins("P1447", bmw("330Ci", 2002)))
+        assertEquals(emptyList(), bulletins("P1447", bmw("323i", 2000)))
     }
 }

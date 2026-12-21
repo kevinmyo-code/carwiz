@@ -21,6 +21,22 @@ internal val BMW_CLASSIC_BULLETIN_VARIANTS = listOf(
         Bulletin("BMW", null, 633492),
     ),
     PlaybookVariant(
+        listOf(CarMatch("BMW", setOf("323i", "328i"), 1999..1999)),
+        codes("P0411", "P0491", "P0492", "P1421", "P1422", "P1423", "P1432"),
+        "In September 1998, BMW told its dealers that on the then new E46, the vacuum hose to the secondary air check valve may " +
+            "be routed wrong. Test: with the engine off and cool, follow that thin hose from the check valve and look for a kink, " +
+            "a pinch, a crack, or damage where it touches other parts, before you replace the pump.",
+        Bulletin("BMW", "SI B12 04 98", 602474),
+    ),
+    PlaybookVariant(
+        listOf(CarMatch("BMW", setOf("325i", "325xi", "325Ci", "330i", "330xi", "330Ci"), 2001..2001)),
+        codes("P1444", "P1445", "P1446", "P1447", "P1448", "P1449", "P1473"),
+        "On some E46 cars with the M54 engine built from January to August 2000, BMW found that the fuel tank leak check pump " +
+            "can set its own fault when nothing leaks. A BMW scanner shows it as fault 142. If the car was built in those months, " +
+            "suspect the pump before you look for a leak.",
+        Bulletin("BMW", "SI B16 03 00", 616140),
+    ),
+    PlaybookVariant(
         listOf(CarMatch("BMW", setOf("325Ci"), 2005..2006)),
         codes("P0411", "P0491"),
         "This applies only to the SULEV version of the 325Ci, with the M56 engine, built from June 2005 to May 2006. BMW found " +

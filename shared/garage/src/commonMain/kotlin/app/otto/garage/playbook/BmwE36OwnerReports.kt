@@ -59,21 +59,6 @@ internal val BMW_E36_OWNER_REPORTS = listOf(
     ),
     PlaybookVariant(
         M44_FOURS,
-        codes("P0171"),
-        "On the 1.9 liter M44 four, owners point to the crankcase vent valve and its hose, and one BMW site has seen the " +
-            "rubber tubing around the idle control valve fall apart. One owner's idle got much smoother after a new vent valve. " +
-            "Test: watch the fuel trims at idle and at 2,500 rpm. If they are high only at idle, air is leaking in. Then get a " +
-            "smoke test, because these leaks are hard to see. Fix: a new vent valve with its hose, and any tubing that is soft " +
-            "or split.",
-        OwnerReports(
-            listOf(
-                "https://bimmersport.co.nz/topic/65287-m44-engine-vacuum-leak-help",
-                "https://www.unixnerd.co.uk/m42.html",
-            ),
-        ),
-    ),
-    PlaybookVariant(
-        M44_FOURS,
         codes("P0340", "P0341", "P0344"),
         "On the 1.9 liter M44 four, owners call the cam sensor a known weak spot. A bad one brings a rough idle and high " +
             "fuel use, and it can fail before any code sets. One owner replaced cheap aftermarket sensors again and again. " +
