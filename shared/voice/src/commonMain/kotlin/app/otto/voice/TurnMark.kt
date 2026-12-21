@@ -35,6 +35,8 @@ sealed interface TurnMark {
 
     data class ModelRoundEmpty(val round: Int, val finish: ModelFinish) : TurnMark
 
+    data class ToolRefused(val round: Int, val tool: String) : TurnMark
+
     data class ToolTime(val tool: String, val took: Duration) : TurnMark
 
     data class ToolArgs(val tool: String, val arguments: Map<String, String>) : TurnMark

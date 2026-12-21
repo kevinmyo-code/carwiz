@@ -12,9 +12,9 @@ import kotlinx.coroutines.yield
 class InstallTokenTest {
     private var registered = 0
     private val store = MemoryTokenStore()
-    private val token = InstallToken(store) { "token-${++registered}" }
+    private val token = InstallToken(store, registrations()) { "token-${++registered}" }
     private val registrationAnswers = CompletableDeferred<Unit>()
-    private val slow = InstallToken(store) {
+    private val slow = InstallToken(store, registrations()) {
         registrationAnswers.await()
         "token-${++registered}"
     }
@@ -37,7 +37,7 @@ class InstallTokenTest {
 
     @Test
     fun askingTwiceAtOnceRegistersOnce() = runTest {
-        val yielding = InstallToken(store) {
+        val yielding = InstallToken(store, registrations()) {
             yield()
             "token-${++registered}"
         }
@@ -98,5 +98,33 @@ class InstallTokenTest {
         refused.await()
         assertEquals("token-1", registering.await())
         assertEquals("token-1", store.token)
+    }
+
+    @Test
+    fun aKnownTokenIsReadFromTheStoreOnce() = runTest {
+        store.token = "saved-token"
+        repeat(3) { assertEquals("saved-token", token.value()) }
+        assertEquals("saved-token", token.stored())
+        assertEquals(1, store.reads)
+    }
+
+    @Test
+    fun aTokenForgottenAfterItWasReadIsNotServedFromMemory() = runTest {
+        store.token = "saved-token"
+        token.value()
+        token.forget()
+        assertEquals("token-1", token.value())
+    }
+
+    @Test
+    fun anAskerThatGivesUpMidRegistrationStillLeavesTheNewTokenSaved() = runTest {
+        val asking = async { slow.value() }
+        yield()
+        asking.cancel()
+        yield()
+        registrationAnswers.complete(Unit)
+        assertEquals("token-1", store.token)
+        assertEquals("token-1", slow.value())
+        assertEquals(1, registered)
     }
 }

@@ -72,6 +72,7 @@ class VendorWiring(private val backend: String?) {
     fun installToken(context: Context): InstallToken = install ?: synchronized(this) {
         install ?: InstallToken(
             PrefsTokenStore(context.applicationContext.getSharedPreferences(INSTALL_PREFS, Context.MODE_PRIVATE), KeystoreCipher()),
+            CoroutineScope(SupervisorJob() + Dispatchers.IO),
             if (backend != null) BackendRegistration(OkHttpCalls(registering), backend) else Registration { throw noBackend() },
         ).also { install = it }
     }

@@ -25,6 +25,10 @@ class CartesiaTextToSpeech(private val sockets: CartesiaSockets, private val tok
 
     override val writing = WrittenSpeech { pieces, tone -> written(pieces, tone) }
 
+    override fun close() {
+        socket?.close()
+    }
+
     override fun speak(sentence: String, tone: Tone): Flow<ReplyAudio> = flow {
         val socket = open()
         val (context, replies) = socket.start(sentence, tone)

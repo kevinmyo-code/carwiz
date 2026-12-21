@@ -14,6 +14,8 @@ class SilentTextToSpeech : TextToSpeech {
         return flowOf(ReplyAudio(ShortArray(words * SAMPLES_PER_WORD)))
     }
 
+    override fun close() = Unit
+
     private companion object {
         const val SAMPLES_PER_WORD = ReplyAudio.SAMPLE_RATE_HZ / 4
     }

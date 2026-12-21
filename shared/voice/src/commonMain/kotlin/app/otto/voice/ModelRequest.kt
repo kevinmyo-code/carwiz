@@ -10,6 +10,10 @@ data class ModelRequest(
     val conversation: List<ModelMessage>,
     val live: LiveBlock,
     val tools: List<OttoTool>,
-    val toolsAllowed: Boolean = true,
+    val toolUse: ToolUse = ToolUse.Allowed,
     val cue: UserCue? = null,
-)
+) {
+    val toolsAllowed: Boolean get() = toolUse == ToolUse.Allowed
+}
+
+enum class ToolUse { Allowed, Withheld, Undeclared }

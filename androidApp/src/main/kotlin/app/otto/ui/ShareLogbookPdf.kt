@@ -17,8 +17,10 @@ enum class PdfOutcome { Shared, Failed }
 
 private val notInFileNames = Regex("""[\\/:*?"<>|\p{Cntrl}]""")
 
+fun sharedLogbooks(context: Context) = File(context.cacheDir, "logbooks")
+
 fun logbookPdfFile(context: Context, carName: String): File =
-    File(File(context.cacheDir, "logbooks"), context.getString(R.string.share_pdf_name, carName).replace(notInFileNames, "-"))
+    File(sharedLogbooks(context), context.getString(R.string.share_pdf_name, carName).replace(notInFileNames, "-"))
 
 fun writeLogbookPdf(pdf: LogbookPdf, file: File) {
     file.parentFile?.mkdirs()

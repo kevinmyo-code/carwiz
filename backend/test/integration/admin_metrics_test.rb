@@ -40,6 +40,21 @@ class AdminMetricsTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "a call that talks across midnight UTC is one call for the month and counts on each day it talked" do
+    travel_to Time.utc(2026, 12, 19, 15) do
+      install = Install.create!(token_digest: "night")
+      other = Install.create!(token_digest: "other")
+      install.voice_talks.create!(call_id: "late", day: Date.new(2026, 12, 18), seconds: 300)
+      install.voice_talks.create!(call_id: "late", day: Date.new(2026, 12, 19), seconds: 120)
+      other.voice_talks.create!(call_id: "late", day: Date.new(2026, 12, 19), seconds: 60)
+
+      body = metrics
+
+      assert_equal 2, body.dig("month", "calls")
+      assert_equal [ 1, 2 ], body["days"].last(2).map { it["calls"] }
+    end
+  end
+
   test "no key or a wrong key is not found" do
     [ nil, "wrong" ].each do |key|
       metrics(key:)

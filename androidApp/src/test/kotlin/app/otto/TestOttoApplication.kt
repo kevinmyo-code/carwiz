@@ -11,6 +11,8 @@ open class TestOttoApplication : OttoApplication() {
 
     override val clipDecoder: ClipDecoder get() = ClipDecoder { DecodedClip(ShortArray(ReplyAudio.SAMPLE_RATE_HZ / 10) { 1 }, ReplyAudio.SAMPLE_RATE_HZ) }
 
+    override val clipWork: CoroutineDispatcher get() = Dispatchers.Unconfined
+
     override val pastCallsWork: CoroutineDispatcher get() = Dispatchers.Unconfined
 
     override val memoryWork: CoroutineDispatcher get() = Dispatchers.Unconfined

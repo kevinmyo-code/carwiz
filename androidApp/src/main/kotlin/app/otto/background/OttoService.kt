@@ -7,6 +7,7 @@ import androidx.core.app.ServiceCompat
 import app.otto.obd.LogTopic
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 
 class OttoService : Service() {
@@ -19,7 +20,7 @@ class OttoService : Service() {
     override fun onCreate() {
         super.onCreate()
         createBackgroundChannel()
-        scope.launch { controls.work.collect(::show) }
+        scope.launch { combine(controls.work, controls.gate.appShown) { work, _ -> work }.collect(::show) }
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -49,8 +50,8 @@ class OttoService : Service() {
     }
 
     private fun show(work: BackgroundWork) {
+        if (!work.needsServiceWhile(controls.gate.appIsShown)) return stop(work, "background service stopped")
         if (work == shown) return
-        if (!work.running) return stop(work, "background service stopped")
         val started = controls.refusal.tryTwice(work, "background service") {
             ServiceCompat.startForeground(this, NOTIFICATION_ID, backgroundNotification(work), work.serviceTypes)
         }

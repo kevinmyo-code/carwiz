@@ -21,5 +21,4 @@ Rails.application.routes.draw do
   get "admin" => "admin_dashboard#show"
   get "admin/metrics" => "admin_metrics#show"
   get "admin/bills" => "admin_bills#show"
-  mount GeminiRelay => "/gemini"
 end

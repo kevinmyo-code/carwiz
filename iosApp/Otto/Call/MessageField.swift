@@ -1,3 +1,4 @@
+import OttoShared
 import SwiftUI
 
 struct MessageField: View {
@@ -11,6 +12,10 @@ struct MessageField: View {
                 .background(OttoColors.card, in: RoundedRectangle(cornerRadius: OttoRadius.field))
                 .submitLabel(.send)
                 .onSubmit(send)
+                .onChange(of: text) { _, typed in
+                    let capped = TypedMessage.shared.capped(text: typed)
+                    if capped != typed { text = capped }
+                }
             Button(action: send) {
                 KeyDisc(icon: .send, on: true, size: OttoSize.sendKey, iconSize: OttoSize.icon)
                     .opacity(ready ? 1 : KeyDisc.disabledOpacity)

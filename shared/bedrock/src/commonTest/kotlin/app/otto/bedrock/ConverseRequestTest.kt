@@ -3,10 +3,12 @@ package app.otto.bedrock
 import app.otto.model.Units
 import app.otto.voice.ModelEvent
 import app.otto.voice.ModelMessage
+import app.otto.voice.ModelPrompt
 import app.otto.voice.OttoTool
 import app.otto.voice.Photo
 import app.otto.voice.PhotoType
 import app.otto.voice.ToolSchema
+import app.otto.voice.ToolUse
 import app.otto.voice.UserCue
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -63,22 +65,42 @@ class ConverseRequestTest {
     }
 
     @Test
-    fun aRequestThatAllowsNoToolsDeclaresNoneWhenNoToolWasCalled() {
-        val body = ConverseRequest.body(asked(listOf(ModelMessage.UserSaid("Hi")), toolsAllowed = false))
+    fun aRequestThatWithholdsToolsSharesItsCachedStartWithOneThatAllowsThem() {
+        val allowed = ConverseRequest.body(asked(toolRound))
+        val withheld = ConverseRequest.body(asked(toolRound, toolUse = ToolUse.Withheld))
+
+        assertEquals(allowed.getValue("system"), withheld.getValue("system"))
+        assertEquals(allowed.getValue("toolConfig"), withheld.getValue("toolConfig"))
+        assertEquals(messages(allowed).dropLast(1), messages(withheld).dropLast(1))
+    }
+
+    @Test
+    fun aRequestThatWithholdsToolsKeepsPastToolRoundsAsToolBlocksAndEndsWithTheNote() {
+        val sent = messages(ConverseRequest.body(asked(toolRound, toolUse = ToolUse.Withheld)))
+
+        assertEquals(listOf("user", "assistant", "user"), sent.map { it.str("role") })
+        assertEquals(listOf("text", "toolUse", "toolUse"), sent[1].content().map { it.keys.single() })
+        assertEquals(listOf("toolResult", "toolResult", "text"), sent[2].content().map { it.keys.single() })
+        assertEquals(ModelPrompt.ANSWER_WITHOUT_TOOLS, sent[2].content().last().str("text"))
+    }
+
+    @Test
+    fun aRequestThatWithholdsToolsBeforeAnyToolRoundAddsTheNoteToTheLatestUserMessage() {
+        val sent = messages(ConverseRequest.body(asked(listOf(ModelMessage.UserSaid("Hi")), toolUse = ToolUse.Withheld)))
+
+        assertEquals("$FACTS\n\nHi\n\n$LIVE\n\n${ModelPrompt.ANSWER_WITHOUT_TOOLS}", sent.single().content().single().str("text"))
+    }
+
+    @Test
+    fun aRequestThatDeclaresNoToolsSendsNoToolConfigEvenWhenTheHistoryHoldsAToolCall() {
+        val body = ConverseRequest.body(asked(toolRound, toolUse = ToolUse.Undeclared))
 
         assertFalse("toolConfig" in body)
     }
 
     @Test
-    fun aRequestThatAllowsNoToolsDeclaresNoneEvenWhenTheHistoryHoldsAToolCall() {
-        val body = ConverseRequest.body(asked(toolRound, toolsAllowed = false))
-
-        assertFalse("toolConfig" in body)
-    }
-
-    @Test
-    fun aRequestThatAllowsNoToolsTellsPastToolRoundsAsTextInTheSameRoles() {
-        val sent = messages(ConverseRequest.body(asked(toolRound, toolsAllowed = false)))
+    fun aRequestThatDeclaresNoToolsTellsPastToolRoundsAsTextInTheSameRoles() {
+        val sent = messages(ConverseRequest.body(asked(toolRound, toolUse = ToolUse.Undeclared)))
 
         assertEquals(listOf("user", "assistant", "user"), sent.map { it.str("role") })
         assertEquals(listOf("text"), sent.flatMap { it.content() }.flatMap { it.keys }.distinct())

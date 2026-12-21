@@ -37,7 +37,7 @@
     "name": "Otto backend",
     "kind": "system",
     "link": "rails",
-    "what": "A Rails API. It registers installs, hands out short-lived voice keys, counts talk minutes, relays Gemini calls, and stores transcripts and feedback.",
+    "what": "A Rails API. It registers installs, hands out short-lived voice keys, counts talk minutes, and stores transcripts and feedback.",
     "why": "No vendor key ships in the app. The backend holds the keys.",
     "talks": "The phone, Cartesia and AWS to make the voice keys, Gemini, NHTSA and its Postgres database.",
     "sub": "Rails API, holds the keys"
@@ -66,9 +66,9 @@
     "id": "gemini",
     "name": "Gemini",
     "kind": "vendor",
-    "what": "Google's models. The backend asks a stronger Gemini model for a deeper look when Bedrock refuses, and relays the memory distil of older builds.",
+    "what": "Google's models. The backend asks a stronger Gemini model for a deeper look when Bedrock refuses.",
     "why": "Kevin ruled to stop calling Gemini. Until AWS lifts the Opus quota, only the backend still calls it.",
-    "talks": "The backend. `GeminiRelay` forwards the phone's calls, and `OpusConsult` asks for the deeper look, with `NeonConsult` when Bedrock refuses.",
+    "talks": "The backend. `OpusConsult` asks for the deeper look, with `NeonConsult` when Bedrock refuses.",
     "sub": "Google's models"
    },
    {
@@ -106,7 +106,7 @@
    {"from": "phone", "to": "cartesia", "verb": "streams speech"},
    {"from": "phone", "to": "bedrock", "verb": "asks for replies"},
    {"from": "phone", "to": "backend", "verb": "gets keys, sends transcripts"},
-   {"from": "backend", "to": "gemini", "verb": "relays with the key"},
+   {"from": "backend", "to": "gemini", "verb": "asks for the deeper look"},
    {"from": "backend", "to": "nhtsa", "verb": "fetches recalls"},
    {"from": "phone", "to": "nhtsa", "verb": "decodes a VIN"},
    {"from": "ci", "to": "backend", "verb": "deploys"},
@@ -155,7 +155,7 @@
     "name": "Backend API",
     "tech": "Rails 8 on Puma",
     "link": "rails",
-    "what": "The API routes, the voice keys and the Gemini relay, mounted at `/gemini`.",
+    "what": "The API routes, the voice keys and the consult.",
     "why": "Holds the vendor keys, the talk limit and the uploaded data.",
     "talks": "Postgres, Cartesia and AWS for the voice keys, Gemini and NHTSA.",
     "short": "Rails on Puma"
@@ -191,7 +191,7 @@
    {"from": "shared", "to": "cartesia", "verb": "streams speech"},
    {"from": "shared", "to": "bedrock", "verb": "asks for replies"},
    {"from": "backend", "to": "database", "verb": "reads and writes"},
-   {"from": "backend", "to": "gemini", "verb": "relays with the key"},
+   {"from": "backend", "to": "gemini", "verb": "asks for the deeper look"},
    {"from": "backend", "to": "nhtsa", "verb": "fetches recalls"},
    {"from": "tools", "to": "backend", "verb": "tests and deploys"}
   ],
@@ -512,15 +512,10 @@
   "obd.ElmReply": "Helpers that read an adapter's reply lines."
  },
  "backend": {
-  "GeminiRelay": "The relay. It checks the install token, counts or checks the turn, and forwards the call to Gemini with the key.",
-  "RelayAdmission": "Decides whether a relayed call may run: a valid turn id, a fresh turn, under the daily limit.",
-  "GeminiAllowlist": "The only Gemini models and paths the relay will forward.",
   "GeminiUpstream": "The backend's connection to Gemini.",
-  "LiveRelay": "Relays a Gemini Live websocket in both directions.",
-  "LiveSlots": "Lets one install hold two live sockets at most.",
   "NeonConsult": "Asks Gemini for a deeper look when Bedrock refuses Opus.",
   "OpusConsult": "Asks the stronger model for a deeper look.",
-  "VoiceKeys": "Makes the short-lived voice keys: a Cartesia access token and a Bedrock short-term key, plus Vertex and Gemini Live tokens when their secrets are set.",
+  "VoiceKeys": "Makes the short-lived voice keys: a Cartesia access token and a Bedrock short-term key.",
   "CartesiaAccessToken": "Asks Cartesia for an access token that lasts 10 minutes.",
   "BedrockShortTermKey": "Signs a Bedrock short-term key with the backend's AWS key.",
   "Install": "One app install and its token digest. It counts turns and talk, reserves consults, and owns every row an install made.",
@@ -529,11 +524,11 @@
   "CallTranscript": "One uploaded call.",
   "Feedback": "One piece of user feedback.",
   "Consult": "One deeper look and its saved answer.",
-  "TurnCap": "The daily limits on relayed turns, by kind: user turns, alerts and memory distils.",
+  "TurnCap": "The daily limits on counted turns, by kind: alerts and voice keys.",
   "NhtsaApi": "Calls NHTSA for recalls, complaints and model lists.",
   "VehicleKnowledgeLookup": "Finds or fetches the recall and complaint pack for a car.",
   "VehicleKnowledgePack": "One car's cached NHTSA data.",
-  "ApplicationController": "Authenticates the install token for the controllers that inherit from it. `InstallsController` skips it to register, the two read controllers take an admin key, and `GeminiRelay` checks the token itself.",
+  "ApplicationController": "Authenticates the install token for the controllers that inherit from it. `InstallsController` skips it to register, and the two read controllers take an admin key.",
   "InstallsController": "Registers an install, shows it, and deletes it with all its data.",
   "UsageTurnsController": "Counts one turn against the daily limit.",
   "VoiceTokensController": "Hands the phone its voice keys, or says which secrets the backend lacks.",
@@ -567,7 +562,6 @@
   {"term": "KMP", "plain": "Kotlin Multiplatform. One Kotlin codebase compiled for Android and for iPhone."},
   {"term": "commonMain", "plain": "The source folder of a KMP module that every platform compiles. It may not import Android or iOS code."},
   {"term": "Direct voice", "plain": "How a call with a backend hears, thinks and speaks. The phone calls Cartesia and Bedrock itself, with short-lived keys from the backend's voice tokens route."},
-  {"term": "Relay", "plain": "The backend's `GeminiRelay`. It checks the install token, counts the turn, adds the Gemini key and forwards the call. Older builds send the memory distil through it."},
   {"term": "Gate", "plain": "Three things use the word. A model gate in `tools/gates/run_gates.py` replays a request against a model and passes or fails the reply. `BargeInGate` decides whether speech over Otto is loud enough to interrupt him. `ConsultGate` decides whether a deeper look may run."},
   {"term": "Turn", "plain": "One go at talking. A user turn runs from `turn_start` to `end_of_turn`, and Otto's reply follows."}
  ]

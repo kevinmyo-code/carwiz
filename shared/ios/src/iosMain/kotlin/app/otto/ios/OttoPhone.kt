@@ -30,6 +30,7 @@ import app.otto.voice.CallAudio
 import app.otto.voice.CallCar
 import app.otto.voice.CallLog
 import app.otto.voice.CallClips
+import app.otto.voice.ClipsAhead
 import app.otto.voice.DeleteOutcome
 import app.otto.voice.FixedClips
 import app.otto.voice.HomeWarmUp
@@ -75,9 +76,9 @@ class OttoPhone(backendUrl: String, tokens: TokenStore, onnx: OnnxModels) {
     private val log = VoiceLog { println("Otto/Voice $it") }
     private val http = FoundationHttp()
     private val backendCalls = FoundationCalls(http)
-    private val install = backendUrl.takeIf { it.isNotBlank() }?.let { InstallToken(tokens, BackendRegistration(backendCalls, it)) }
-    private val knowledge: VehicleKnowledge = install?.let { BackendVehicleKnowledge(BearerCalls(backendCalls, it), backendUrl) } ?: NoBackendKnowledge
     private val calls = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    private val install = backendUrl.takeIf { it.isNotBlank() }?.let { InstallToken(tokens, calls, BackendRegistration(backendCalls, it)) }
+    private val knowledge: VehicleKnowledge = install?.let { BackendVehicleKnowledge(BearerCalls(backendCalls, it), backendUrl) } ?: NoBackendKnowledge
     private val direct = install?.let {
         val links = VendorLinks(FoundationConverseStream(http)) { what, log -> FoundationCartesiaSockets(http, what, log) }
         DirectVoice(BearerCalls(backendCalls, it), backendUrl, links, AppBuild(appVersion(), Platform.Iphone), calls)
@@ -85,7 +86,7 @@ class OttoPhone(backendUrl: String, tokens: TokenStore, onnx: OnnxModels) {
     private val turnModels by lazy { TurnModels(NativeTurnModels(onnx), calls) }
     private val homeWarmUp = HomeWarmUp(homePreconnect(), calls, TimeSource.Monotonic, log)
     private val screen = MainScope()
-    private val clips by lazy { BundleClipFiles().let { CallClips.of(FixedClips.load(it, AvAudioClipDecoder(it), log), Random.Default) } }
+    private val clips = ClipsAhead(calls, log) { BundleClipFiles().let { CallClips.of(FixedClips.load(it, AvAudioClipDecoder(it), log), Random.Default) } }
     private val remembering = DefaultsRemembers()
     private val helping = DefaultsHelpImprove()
     private val consent = DefaultsAiConsent()
@@ -133,16 +134,8 @@ class OttoPhone(backendUrl: String, tokens: TokenStore, onnx: OnnxModels) {
     init {
         graph.start()
         screen.launch { callBluetooth.run() }
-        calls.launch { decodeClipsAhead() }
+        clips.decodeAhead()
         screen.launch { keepScreenOnDuringCalls(current.call) }
-    }
-
-    private fun decodeClipsAhead() {
-        try {
-            clips
-        } catch (e: IllegalStateException) {
-            log.write("FIXED CLIPS UNREADABLE: ${e.message}; the next call tries again")
-        }
     }
 
     @OptIn(ExperimentalCoroutinesApi::class)
@@ -218,6 +211,7 @@ class OttoPhone(backendUrl: String, tokens: TokenStore, onnx: OnnxModels) {
         if (current.onACall || starting?.isActive == true) return
         starting = screen.launch {
             install?.let { registered(it) }
+            clips.ready()
             current.start(mode, car, ask)
         }
     }
@@ -239,8 +233,9 @@ class OttoPhone(backendUrl: String, tokens: TokenStore, onnx: OnnxModels) {
         val vendors = vendors(callLog)
         val audioGraph = CallAudioGraph(callLog)
         val routing = AvAudioRouting(audioGraph, callLog)
-        val audio = CallAudio(AvAudioMicrophone(audioGraph, callLog), AvAudioSpeaker(audioGraph, clips.sounds), routing, routing.holds)
-        return parts.call(mode, audio, vendors, clips.picker, knowledge, callLog, car)
+        val decoded = clips.decoded()
+        val audio = CallAudio(AvAudioMicrophone(audioGraph, callLog), AvAudioSpeaker(audioGraph, decoded.sounds), routing, routing.holds)
+        return parts.call(mode, audio, vendors, decoded.picker, knowledge, callLog, car)
     }
 
     private fun phoneFiles(): PhoneFiles {

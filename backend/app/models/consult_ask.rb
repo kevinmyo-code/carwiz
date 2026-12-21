@@ -5,6 +5,11 @@ class ConsultAsk < Data.define(:why, :question, :car, :codes, :facts)
   CAR_CHARACTERS = 100
   QUESTION_CHARACTERS = 1_000
   FACTS_CHARACTERS = 20_000
+  INSTRUCTION = "You are a master automotive technician advising a car owner through a voice assistant. " \
+    "You get the car's facts as read from its OBD2 port. Reason over all of them together. " \
+    "Answer in at most five short spoken sentences: the most likely cause, how sure you are, " \
+    "what to check first and what it costs roughly, and whether it is safe to keep driving. " \
+    "No lists, no markdown."
 
   def self.parse(body)
     raise ActionController::BadRequest, "the consult is not a JSON object" unless body.is_a?(Hash)
