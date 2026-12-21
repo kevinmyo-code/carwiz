@@ -1,6 +1,8 @@
 class PlayIntegrity
   PACKAGE = "com.kevinmyo.otto"
   SCOPE = "https://www.googleapis.com/auth/playintegrity"
+  CHECKS_AT_ONCE = 4
+  SLOTS = Concurrent::Semaphore.new(CHECKS_AT_ONCE)
   UNDECIDED = {
     GoogleApi::Refused => "google_refused",
     GoogleApi::Busy => "google_busy",
@@ -18,7 +20,7 @@ class PlayIntegrity
   end
 
   def judge(proof, nonce:)
-    PlayIntegrityPayload.new(decode(proof.token)).verdict(nonce)
+    SLOTS.try_acquire { PlayIntegrityPayload.new(decode(proof.token)).verdict(nonce) } || AppCheckVerdict.undecided("backend_busy")
   rescue GoogleApi::Malformed
     AppCheckVerdict.judged([ "token_unreadable" ])
   rescue *UNDECIDED.keys => e

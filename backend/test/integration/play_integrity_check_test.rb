@@ -94,19 +94,21 @@ class PlayIntegrityCheckTest < ActionDispatch::IntegrationTest
       [ [ 400, { error: "invalid_grant", error_description: "message-sentinel" }.to_json ] ] => %w[google_refused invalid_grant],
       [ [ 401, "{}" ] ] => %w[google_refused unknown],
       [ [ 503, "down" ] ] => %w[google_unreachable unknown],
+      [ [ 204, "" ] ] => %w[google_unreachable unknown],
       [ [ 200, "{}" ] ] => %w[google_unreachable],
       [ grant, [ 401, api_error["UNAUTHENTICATED"] ] ] => %w[google_refused UNAUTHENTICATED],
       [ grant, [ 403, api_error["PERMISSION_DENIED"] ] ] => %w[google_refused PERMISSION_DENIED],
       [ grant, [ 429, api_error["RESOURCE_EXHAUSTED"] ] ] => %w[google_busy RESOURCE_EXHAUSTED],
       [ grant, [ 500, api_error["odd word!"] ] ] => %w[google_unreachable unknown],
       [ grant, [ "garbled", "{}" ] ] => %w[google_unreachable Net::HTTPBadResponse],
+      [ grant, [ 200, "not gzip", { "content-encoding" => "gzip" } ] ] => %w[google_unreachable Zlib::DataError],
       [ grant, [ 200, "<html>" ] ] => %w[google_unreachable],
       [ grant, [ 200, "[]" ] ] => %w[google_unreachable],
       [ grant, [ 200, { tokenPayloadExternal: "odd" }.to_json ] ] => %w[google_unreachable]
     }.each do |replies, (reason, logged)|
       token = Install.register.last
       challenge = offer_to(token)["challenge"]
-      replies.each { |status, body| @google.reply(status, body) }
+      replies.each { @google.reply(*it) }
 
       log = capture_log { assert_equal({ "outcome" => "undecided" }, prove(token, { platform: "android", challenge:, integrity_token: "t" }), replies.inspect) }
 
@@ -114,5 +116,18 @@ class PlayIntegrityCheckTest < ActionDispatch::IntegrationTest
       assert_match(/app_check_google call=\w+ status=\w+ error=#{logged}$/, log) if logged
       assert_not_includes log, "message-sentinel"
     end
+  end
+
+  test "a stalled google holds four checks and no more, and lets go of them when it answers" do
+    verdicts = Thread::Queue.new
+    integrity = PlayIntegrity.configured
+    checks = Array.new(5) { Thread.new { verdicts << integrity.judge(AppCheckClaim::IntegrityToken.new(token: "t"), nonce: "n") } }
+
+    assert_equal AppCheckVerdict.undecided("backend_busy"), verdicts.pop(timeout: 2)
+    4.times { @google.reply(503, "down") }
+    checks.each(&:join)
+
+    assert_equal [ AppCheckVerdict.undecided("google_unreachable") ] * 4, Array.new(4) { verdicts.pop }
+    assert_equal({ "outcome" => "passed" }, prove_android(@token))
   end
 end

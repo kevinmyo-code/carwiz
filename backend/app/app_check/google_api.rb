@@ -5,12 +5,14 @@ module GoogleApi
   Busy = Class.new(Failure)
   Unreachable = Class.new(Failure)
 
+  OPEN_TIMEOUT_S = 2
+  READ_TIMEOUT_S = 5
   ERROR_WORD = /\A[A-Za-z_]{1,60}\z/
 
   module_function
 
   def post(call, uri, body, headers)
-    status, answer = VendorHttp.post(uri, body, headers)
+    status, answer = VendorHttp.post(uri, body, headers, open_timeout_s: OPEN_TIMEOUT_S, read_timeout_s: READ_TIMEOUT_S)
     return fields(answer) if status == 200
     log(call, status, error_word(answer))
     raise failure(status), "google answered #{status}"
@@ -29,7 +31,7 @@ module GoogleApi
   end
 
   def fields(answer)
-    parsed = JSON.parse(answer)
+    parsed = JSON.parse(answer.to_s)
     raise Unreachable, "google answered with no JSON object" unless parsed.is_a?(Hash)
     parsed
   rescue JSON::ParserError
