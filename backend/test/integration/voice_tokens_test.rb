@@ -187,6 +187,20 @@ class VoiceTokensTest < ActionDispatch::IntegrationTest
     assert_equal 0, Install.authenticate(@token).turns_on(Date.current, TurnCap::VOICE_KEY)
   end
 
+  test "past 120 requests in an hour from one address, voice keys are refused with why address_limit and cartesia is not asked" do
+    120.times do |n|
+      vendors_mint if n < TurnCap::VOICE_KEY_DAILY_LIMIT
+      post "/voice_tokens", headers: bearer(@token), env: { "REMOTE_ADDR" => "198.51.100.23" }
+    end
+    vendors_mint
+
+    post "/voice_tokens", headers: bearer(Install.register.last), env: { "REMOTE_ADDR" => "198.51.100.23" }
+
+    assert_response :too_many_requests
+    assert_equal "address_limit", response.parsed_body["why"]
+    assert_equal TurnCap::VOICE_KEY_DAILY_LIMIT, @cartesia.requests.size
+  end
+
   test "a refused cartesia token answers bad gateway" do
     @cartesia.reply(401, { error: "bad key" }.to_json)
 
