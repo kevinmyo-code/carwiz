@@ -111,7 +111,9 @@ internal object BriefSections {
     private const val LIMITS =
         "On " +
             "their own, live values, the freeze frame, and test results rarely prove that a part has failed, so say " +
-            "when a mechanic should look further, such as for misfires on one cylinder or a failed or borderline test."
+            "when a mechanic should look further, such as for misfires on one cylinder or a failed or borderline test. A positive fuel " +
+            "trim means the engine is adding fuel to correct a lean mixture, and a negative one means it is cutting fuel to correct a rich " +
+            "one. Within about 10 percent of zero is normal."
 
     private val SAVE_REPLY =
         "When the user tells you a detail of their car, such as its engine or mileage, save it with " +
