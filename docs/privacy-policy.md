@@ -6,14 +6,14 @@ Effective date: December 21, 2026
 
 Otto is an app that turns your phone and an OBD2 adapter into a mechanic that you can talk to. This policy says what Otto collects, where it goes, how long it is kept, and what you can do about it.
 
-Otto runs on Android phones and on iPhones. The iPhone app does less today: it connects only to Bluetooth LE adapters, offers no deeper look and no feedback, and has no **Delete my data** yet. Where the two apps differ, [the iPhone app](#the-iphone-app) says how.
+Otto runs on Android phones and on iPhones. The iPhone app does less today: it connects only to Bluetooth LE adapters, offers no deeper look, and has no **Delete my data** yet. Where the two apps differ, [the iPhone app](#the-iphone-app) says how.
 
 "We" means the developer of Otto, who publishes it on Google Play as KevinWin. "You" means the person who uses the app.
 
 ## The short version
 
-- You do not need an account to use Otto. Otto asks once what to call you, and you can decline. It keeps that name in your garage on your phone. Otto asks for no email address or phone number.
-- Your cars, scans, maintenance log, and call transcripts are stored on your phone. When **Help improve Otto** is on, Otto also sends the text of each call and its log of timings, tools, and errors to our server, and whether a repair you linked to one of Otto's diagnoses fixed the problem. Our server keeps them for 1 year. It also sends Otto's diagnostic log of adapter and connection events, which our server keeps for 90 days. Our server keeps none of the rest, except the words in feedback you ask Otto to send. It keeps the answer to a deeper look for up to 7 days, and feedback you ask Otto to send for 180 days.
+- You do not need an account to use Otto. You can sign in with Google or Apple if you choose. Otto asks once what to call you, and you can decline. It keeps that name in your garage on your phone, and on our server if you sign in. Otto asks for no email address or phone number, and our server keeps none.
+- Your cars, scans, maintenance log, and call transcripts are stored on your phone. When **Help improve Otto** is on, Otto also sends the text of each call and its log of timings, tools, and errors to our server, and whether a repair you linked to one of Otto's diagnoses fixed the problem. Our server keeps them for 1 year. It also sends Otto's diagnostic log of adapter and connection events, which our server keeps for 90 days. Our server keeps none of the rest, except the words in an issue report you send. It keeps the answer to a deeper look for up to 7 days, and an issue report for 180 days. Each issue report is also copied to a private issue tracker on GitHub.
 - Android backup copies your cars, scans, maintenance log, and Otto's diagnoses to your Google account. Otto keeps your call transcripts, its notes from your calls, its drive recordings, and its debug log out of that backup. On an iPhone, iCloud and computer backups copy your cars, scans, maintenance log, Otto's diagnoses, and adapters, and Otto asks iOS to leave your call transcripts, its notes from your calls, and its drive recordings out.
 - Before your first call, Otto asks your permission to send your voice and words to the AI services below. Until you agree, it sends them nothing. If you say **Not now**, no call starts.
 - During a call, your voice goes from your phone to Cartesia, which turns it into text, and Otto's replies go to Cartesia to be spoken. Your words, the photos you send, and your car's trouble codes, scans, saved freeze frames, and live readings go from your phone to a language model on Amazon Bedrock, which writes Otto's answers. Cartesia may use what it receives to train its models. Our server does not see or keep any of it.
@@ -155,11 +155,18 @@ Google or Apple sees your phone's network address. Otto sends them nothing about
 
 Our server keeps the result, not the signed answer or the certificate. See [what our server keeps](#what-our-server-keeps).
 
-### Feedback you ask Otto to send, to our server
+### Issue reports you send, to our server and GitHub
 
-You can tell Otto that you have a suggestion or a problem with the app. Otto reads back a one-line summary and asks whether to send it. Only when your next answer is a plain yes does the app send our server the summary, the text of what you said when you asked to send it, the app's version, and that the phone runs Android. For a problem, it also sends the debug-log marks of your last 5 turns, which time each step of a turn and hold no words and no audio. The app adds no VIN, name, or location, though your own words may hold a name or a place if you said one. Our server refuses feedback whose words hold a VIN, written as one code or split by spaces or dashes, and Otto tells you it could not send it. An install can send 10 a day.
+You can report a problem with the app or share an idea in two ways, on Android and on iPhone:
 
-Our team reads the feedback. Nobody replies to it. The **Help improve Otto** switch does not affect feedback: you choose each time by saying yes. Feedback is a copy, so deleting the call on your phone does not delete it. **Delete my data** does.
+- **In a call.** Tell Otto, or tap **Report an issue** in **Settings** and then **Talk to Otto**. Otto may first try to help. To send a report, Otto reads back a one-line summary and asks whether to send it. Only when your next answer is a plain yes does the app send it. The report holds the summary, the text of what you said when you asked to send it, the app's version, and whether the phone runs Android or iOS. For a problem, it also holds the debug-log marks of your last 5 turns, which time each step of a turn and hold no words and no audio.
+- **Typed.** Tap **Report an issue** in **Settings**, then **Type it**. You choose problem or idea and type it. The app sends what you typed, the app's version, and whether the phone runs Android or iOS when you tap **Send**.
+
+The app adds no VIN, name, or location, though your own words may hold a name or a place if you wrote or said one. Our server refuses a report whose words hold a VIN, written as one code or split by spaces or dashes, and the app tells you it could not send it. An install can send 10 a day.
+
+Our server copies each report it keeps into an issue in a private GitHub repository that only our team can read. The issue holds the report, the time, and a short code made one way from the install id, which cannot be turned back into it. It holds no install token. GitHub, owned by Microsoft, stores it under its own terms.
+
+Our team reads the reports. Nobody replies to them. The **Help improve Otto** switch does not affect reports: you choose each time. A report is a copy, so deleting the call on your phone does not delete it. **Delete my data** deletes the report on our server, but not its GitHub issue. To delete the issue too, email us at the address in [contact](#contact), and tell us roughly when you sent it.
 
 ### A debug log, only when you choose
 
@@ -177,7 +184,7 @@ Our server runs on Amazon Web Services in Ohio, in the United States. Its databa
 | For each call: the install id, a random call id, the day, and how many seconds you talked | To limit talk time each day. | 1 year, then deleted by a daily job, or sooner if the install is deleted. |
 | For each call that an earlier version of the app sent to be remembered: the install id, an id made from the time the call started, the day, and how many requests and charges it used | To limit these to 20 a day for each install. | 1 year, then deleted by a daily job, or sooner if the install is deleted. |
 | For each deeper look: the install id, why it ran, the day, the answer, and a keyed one-way code made from the car's name and its trouble codes | To give the same answer again for the same car and codes without a second charge, and to limit deeper looks to 3 a day. The server never stores the car's name, the codes, the facts, or your question. | The answer and the keyed code: 7 days. Older ones are deleted at the install's next deeper look. An install that never asks again keeps its last answers until it is deleted. The rest: 1 year, then deleted by a daily job. |
-| Feedback you asked Otto to send: the install id, whether it is a suggestion or a problem, the summary you said yes to, the text of what you said when you asked to send it, the app's version, the platform, the time, and for a problem the debug-log marks of the last 5 turns | So that our team can read it and improve Otto. Nobody replies to it. | 180 days, then deleted by a daily job. |
+| Issue reports you sent: the install id, whether it is a problem or an idea, the summary, the text of what you said or typed, the app's version, the platform, the time, the number of its GitHub issue, and for a problem sent in a call the debug-log marks of the last 5 turns | So that our team can read it and improve Otto. Nobody replies to it. | 180 days, then deleted by a daily job. Its copy as a GitHub issue stays until our team deletes it. See [issue reports](#issue-reports-you-send-to-our-server-and-github). |
 | Call transcripts sent while **Help improve Otto** was on: the install id, the call's start time and length, each line that you or Otto said with when it was said, a note where you sent a photo, the names of the tools Otto used, the app's version, the platform, the time it was sent, the call's log, the car at the start of the call, each tool's answer, and how many lines and answers were dropped because they looked like they held a VIN. The call's log holds how long each step of each turn took, which speech and language services answered, each tool Otto used with what it was asked, and any errors. The car holds its year, make, model, engine size, fuel, and the trouble codes from its latest scan. It holds no audio, no location, no VIN, and no name you gave the car. | To train and improve Otto, and to check the quality of Otto's answers and how fast he answers. See [call transcripts](#call-transcripts-and-help-improve-otto). | 1 year from when it was sent or when the call started, whichever is earlier, then deleted by a daily job. |
 | Fix results sent while **Help improve Otto** was on: the install id, a random id for the result, the car's year, make, model, engine size, and fuel, the trouble codes of the diagnosis, the kinds of repair Otto named in his order, the kind of repair you logged, whether the codes stayed gone or came back, the whole days from the repair to that scan, the app's version, the platform, and the time it was sent. It holds no VIN, no name you gave the car, no words, and no dates of the repair or the scan. | To measure how often Otto's first guess and his first three guesses were right, by kind of trouble code. See [fix results](#fix-results). | 1 year from when it was sent, then deleted by a daily job. |
 | Diagnostic logs sent while **Help improve Otto** was on: the install id, a random id for each batch, the app's version, the platform, how many lines the phone dropped, the time it was sent, and each line with its time and kind. See [diagnostic logs](#diagnostic-logs) for what a line holds. | To find and fix problems with adapters, Bluetooth connections, scans, and drive watching across all phones. | 90 days from when it was sent, then deleted by a daily job. |
@@ -185,9 +192,9 @@ Our server runs on Amazon Web Services in Ohio, in the United States. Its databa
 | Request logs: the time, the address requested, and how long each step took. For a recall lookup, the address holds the car's make, model, and year. The logs hold no IP address. | To run and fix the server. | Up to 4 days. Amazon Lightsail, which runs our server, keeps the latest 3 days of logs and replaces older entries. |
 | NHTSA's recalls and complaint counts for each make, model, and year that any install asked about. The counts hold no complaint text, VIN, place, or name. | To answer the next lookup of the same car without asking NHTSA again. These records are not linked to any install. | Refreshed after 7 days. Kept until replaced. |
 
-The install id is not linked to your name, email address, or Google account. The server never receives the audio, words, or photos of a call. It does not log the call text or notes that earlier versions of the app sent through it to Gemini, or the car's facts, the question, or the answer of a deeper look.
+Unless you sign in, the install id is not linked to your name or to a Google or Apple account. If you sign in, our server links the install to an account that holds the provider, the provider's id for you, and the name, and no email address. The server never receives the audio, words, or photos of a call. It does not log the call text or notes that earlier versions of the app sent through it to Gemini, or the car's facts, the question, or the answer of a deeper look.
 
-**Delete my data** in Settings deletes your install, with all of its voice turns, deeper looks, feedback, call transcripts, diagnostic logs, and fix results, and the result of its app check, in one step. Request logs are not part of that deletion. See [Delete my data](#delete-my-data).
+**Delete my data** in Settings deletes your install, with all of its voice turns, deeper looks, issue reports, call transcripts, diagnostic logs, and fix results, and the result of its app check, in one step. Request logs are not part of that deletion. See [Delete my data](#delete-my-data).
 
 ## Call transcripts and "Help improve Otto"
 
@@ -235,7 +242,7 @@ While the switch is on, Otto also sends its diagnostic log to our server, so our
 - **Delete my uploaded transcripts** deletes them, and so does **Delete my data**.
 - The iPhone app has the same switch and sends the same kind of log.
 
-Feedback you ask Otto to send is separate from this switch. See [feedback you ask Otto to send](#feedback-you-ask-otto-to-send-to-our-server).
+Issue reports are separate from this switch. See [issue reports](#issue-reports-you-send-to-our-server-and-github).
 
 
 ## Otto's memory
@@ -265,7 +272,7 @@ Otto's memory is on your phone only. On Android it is not backed up and does not
 
 **Delete my data** is in **Settings**. It asks first. Then it works in this order, so that the server never keeps data that you think is gone:
 
-1. Our server deletes your install: the install id, the token fingerprint, every voice turn, every deeper look, all of your feedback, every call transcript, every diagnostic log, every fix result, the result of the app check, and the count of recall lookups.
+1. Our server deletes your install: the install id, the token fingerprint, every voice turn, every deeper look, all of your issue reports, every call transcript, every diagnostic log, every fix result, the result of the app check, and the count of recall lookups.
 2. Otto deletes from your phone: your garage, with your cars, their scans, code history, maintenance logs, and diagnoses, and your adapters; the adapter that Otto reconnects to; your past calls; Otto's notes from your calls, with the record of which calls were sent to be remembered; the damaged-file copies; a camera photo left behind; and the debug log, with the copy made when you shared it. Otto first disconnects from your adapter and waits for any scan to finish, and stops any call being sent to be remembered, so that nothing writes your data back.
 3. Otto forgets its install token and registers as a new install. The new install id has no link to the old one. If Otto cannot clear the token, it says so. The server no longer accepts that token.
 
@@ -325,7 +332,7 @@ The iPhone app keeps no debug log file. While **Help improve Otto** is on, it ho
 - When the home screen opens, the app gets ready for your next call, as in [when you open the home screen](#when-you-open-the-home-screen-to-our-server-and-amazon-bedrock).
 - When the app asks our server for the keys of a call, which it also does when the home screen opens, it may ask Apple to certify that it is the real Otto app, as in [checking that the app is real](#checking-that-the-app-is-real-with-google-or-apple).
 
-The iPhone app does not send deeper looks or feedback. For an iPhone install, our server keeps what [what our server keeps](#what-our-server-keeps) describes for those parts. Like the Android app, it sends a car's VIN straight to NHTSA's vPIC service, not through our server.
+The iPhone app does not send deeper looks. It sends issue reports as the Android app does. For an iPhone install, our server keeps what [what our server keeps](#what-our-server-keeps) describes for those parts. Like the Android app, it sends a car's VIN straight to NHTSA's vPIC service, not through our server.
 
 ### What you can do on an iPhone
 
@@ -357,7 +364,7 @@ These are the Android app's permissions. For the iPhone, see [the iPhone app](#t
 
 ## What Otto does not do
 
-- It does not ask you to sign in.
+- It does not require you to sign in. Signing in with Google or Apple is optional.
 - It does not record or keep audio.
 - It does not read your location.
 - It does not sell your data or show ads.
