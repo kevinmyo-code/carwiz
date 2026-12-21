@@ -16,7 +16,7 @@ internal object MisfireCardFacts {
     private fun place(map: MisfireMap): String = when (val engine = map.engine) {
         is MisfireEngine.Unmapped ->
             "The app does not know how this engine is laid out, so the card is only a numbered row. Do not say where a cylinder sits; have the user check it for their engine."
-        is MisfireEngine.Known -> map.spot.now.mapNotNull { cylinder -> engine.engine.seatOf(cylinder)?.let { "Cylinder $cylinder is ${seat(it, engine)}." } }.joinToString(" ")
+        is MisfireEngine.Known -> map.spot.now.joinToString(" ") { "Cylinder $it is ${seat(checkNotNull(engine.engine.seatOf(it)), engine)}." }
     }
 
     private fun seat(seat: CylinderSeat, known: MisfireEngine.Known): String {

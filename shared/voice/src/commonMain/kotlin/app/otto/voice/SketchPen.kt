@@ -45,9 +45,9 @@ internal class SketchPen {
         marks += SketchMark.Label(center, text, size, tone)
     }
 
-    fun tube(points: List<SketchPoint>, width: Double, edge: SketchTone, rim: Double = TUBE_RIM) {
+    fun tube(points: List<SketchPoint>, width: Double, edge: SketchTone) {
         stroke(points, width, edge)
-        stroke(points, width - 2 * rim, SketchTone.Off)
+        stroke(points, width - 2 * TUBE_RIM, SketchTone.Off)
     }
 
     fun hose(points: List<SketchPoint>, width: Double = HOSE) {
@@ -69,7 +69,7 @@ internal class SketchPen {
     companion object {
         private const val EDGE = 0.005
         const val RIM = 0.011
-        const val TUBE_RIM = 0.009
+        private const val TUBE_RIM = 0.009
         const val HOSE = 0.014
         const val HALO = 0.012
     }

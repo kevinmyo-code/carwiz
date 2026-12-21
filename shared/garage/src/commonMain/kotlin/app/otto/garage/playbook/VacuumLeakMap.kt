@@ -1,6 +1,7 @@
 package app.otto.garage.playbook
 
 import app.otto.model.CarDetails
+import app.otto.model.EngineMount
 import app.otto.model.LeakSpot
 import app.otto.model.LeakZone
 import app.otto.model.RepairKind
@@ -12,9 +13,11 @@ data class VacuumLeakMap(
 ) {
     init {
         val engine = family?.name ?: "the list for any engine"
-        val turbo = family?.engine?.plan?.turbo == true
+        val plan = family?.engine?.plan
+        val turbo = plan?.turbo == true
         require(spots.size >= MIN_SPOTS) { "$engine names at least $MIN_SPOTS spots to check" }
         require(turbo || spots.none { it.zone in TURBO_ONLY }) { "$engine has no turbo, so it has no charge pipe or intercooler" }
+        require(!turbo || plan.mount == EngineMount.Lengthwise || plan.layout.banks > 1) { "$engine is a crosswise inline turbo, which the leak drawing does not cover" }
     }
 
     private companion object {

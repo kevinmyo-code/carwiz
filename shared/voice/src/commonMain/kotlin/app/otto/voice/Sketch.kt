@@ -39,8 +39,6 @@ internal fun at(x: Double, y: Double): SketchPoint = SketchPoint(x, y)
 
 internal fun line(vararg points: SketchPoint, width: Double, tone: SketchTone): SketchMark = SketchMark.Stroke(points.toList(), width, tone)
 
-internal fun ring(center: SketchPoint, radius: Double, width: Double, tone: SketchTone): SketchMark = arc(center, radius, 0.0, FULL_TURN, width, tone)
-
 internal fun arc(center: SketchPoint, radius: Double, fromDegrees: Double, sweepDegrees: Double, width: Double, tone: SketchTone): SketchMark {
     val steps = ceil(abs(sweepDegrees) / DEGREES_PER_STEP).toInt().coerceAtLeast(1)
     return SketchMark.Stroke((0..steps).map { onCircle(center, radius, fromDegrees + sweepDegrees * it / steps) }, width, tone)
@@ -51,11 +49,5 @@ internal fun onCircle(center: SketchPoint, radius: Double, degrees: Double): Ske
     return at(center.x + radius * cos(radians), center.y + radius * sin(radians))
 }
 
-internal fun part(from: SketchPoint, to: SketchPoint, edge: Double): List<SketchMark> = listOf(
-    SketchMark.Slab(from, to, 0.0, SketchTone.Sunk),
-    line(from, at(to.x, from.y), to, at(from.x, to.y), from, width = edge, tone = SketchTone.Muted),
-)
-
-private const val FULL_TURN = 360.0
 private const val HALF_TURN = 180.0
 private const val DEGREES_PER_STEP = 6.0

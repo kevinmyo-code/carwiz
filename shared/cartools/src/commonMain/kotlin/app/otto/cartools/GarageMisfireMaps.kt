@@ -20,11 +20,10 @@ object GarageMisfireMaps {
 
     private fun engine(car: CarDetails, spot: MisfireSpot): MisfireEngine {
         val family = EngineFamilies.of(car)?.takeIf { family -> spot.cylinders.all { family.engine.seatOf(it) != null } }
-        return family?.let { MisfireEngine.Known(it.name, it.engine) } ?: MisfireEngine.Unmapped((car.engine as? Engine.Combustion)?.cylinders)
+        return family?.let { MisfireEngine.Known(it.engine) } ?: MisfireEngine.Unmapped((car.engine as? Engine.Combustion)?.cylinders)
     }
 
     private fun count(counts: MisfireCounts, spot: MisfireSpot): MisfireCount? =
         listOf(CountSpan.ThisDrive to MisfireTally.thisDrive(counts), CountSpan.LastTenDrives to MisfireTally.lastTenDrives(counts))
-            .firstOrNull { (_, tally) -> tally != null && tally.misfiring == spot.now }
-            ?.let { (span, tally) -> tally?.let { MisfireCount(span, it.byCylinder) } }
+            .firstNotNullOfOrNull { (span, tally) -> tally?.takeIf { it.misfiring == spot.now }?.let { MisfireCount(span, it.byCylinder) } }
 }

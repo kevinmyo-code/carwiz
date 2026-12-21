@@ -12,6 +12,9 @@ import kotlin.test.assertTrue
 
 class LeakSketchTest {
     private val plans = EngineLayout.entries.flatMap { layout -> EngineMount.entries.flatMap { mount -> listOf(false, true).map { EnginePlan(layout, mount, turbo = it) } } }
+        .filterNot { it.turbo && it.mount == EngineMount.Crosswise && it.layout.banks == 1 }
+
+    private fun zonesOf(plan: EnginePlan) = LeakZone.entries.filter { plan.turbo || it !in setOf(LeakZone.ChargePipe, LeakZone.Intercooler) }
 
     private fun pinsOf(plan: EnginePlan, zones: List<LeakZone>): Pair<Sketch, List<SketchMark.Pin>> {
         val sketch = LeakSketch.of(LeakMap("Test engine", plan, zones.map { LeakSpot(it.name, it, "Look for cracks.") }, listOf("https://example.com/")))
@@ -21,9 +24,9 @@ class LeakSketchTest {
     @Test
     fun everyZoneHasAPlaceInsideTheSketchOfEveryEngine() {
         plans.forEach { plan ->
-            val (sketch, pins) = pinsOf(plan, LeakZone.entries)
+            val (sketch, pins) = pinsOf(plan, zonesOf(plan))
             pins.forEach { pin ->
-                val spot = "${LeakZone.entries[pin.number - 1]} on $plan"
+                val spot = "${zonesOf(plan)[pin.number - 1]} on $plan"
                 assertTrue(pin.center.x - pin.radius >= 0.0 && pin.center.x + pin.radius <= 1.0, spot)
                 assertTrue(pin.center.y - pin.radius >= NOSE_HEIGHT && pin.center.y + pin.radius <= sketch.height, spot)
             }
@@ -33,7 +36,7 @@ class LeakSketchTest {
     @Test
     fun spotsInTheSameZoneGetTheirOwnPin() {
         plans.forEach { plan ->
-            LeakZone.entries.forEach { zone ->
+            zonesOf(plan).forEach { zone ->
                 val (_, pins) = pinsOf(plan, listOf(zone, zone, zone))
                 assertEquals(listOf(1, 2, 3), pins.map { it.number })
                 pins.forEach { pin ->

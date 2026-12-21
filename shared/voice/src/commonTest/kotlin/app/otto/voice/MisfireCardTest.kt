@@ -13,14 +13,14 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class MisfireCardTest {
-    private val k24 = known("Honda K20 or K24", EnginePlan(EngineLayout.Inline4, EngineMount.Crosswise))
-    private val jeep = known("Jeep 4.0", EnginePlan(EngineLayout.Inline6, EngineMount.Lengthwise, coils = IgnitionCoils.Shared, crossflow = false))
-    private val coyote = known("Ford 5.0 Coyote", EnginePlan(EngineLayout.V8, EngineMount.Lengthwise))
+    private val k24 = known(EnginePlan(EngineLayout.Inline4, EngineMount.Crosswise))
+    private val jeep = known(EnginePlan(EngineLayout.Inline6, EngineMount.Lengthwise, coils = IgnitionCoils.Shared, crossflow = false))
+    private val coyote = known(EnginePlan(EngineLayout.V8, EngineMount.Lengthwise))
     private val onTwo = MisfireMap("P0302", MisfireSpot.One(2), k24, MisfireCount(CountSpan.ThisDrive, mapOf(1 to 0, 2 to 214, 3 to 0, 4 to 0)))
     private val movedToThree = MisfireMap("P0303", MisfireSpot.Moved(2, 3), k24, MisfireCount(CountSpan.ThisDrive, mapOf(1 to 0, 2 to 0, 3 to 96, 4 to 0)))
     private val idle = TestStep.Idle(belowRpm = 1000, seconds = 30)
 
-    private fun known(name: String, plan: EnginePlan) = MisfireEngine.Known(name, NumberedEngine(plan, CylinderOrder.BankByBank))
+    private fun known(plan: EnginePlan) = MisfireEngine.Known(NumberedEngine(plan, CylinderOrder.BankByBank))
 
     private fun playbook(map: MisfireMap?, outcome: TestRun) = PlaybookFacts(
         code = "P0302",
@@ -101,7 +101,7 @@ class MisfireCardTest {
 
     @Test
     fun everyMarkStaysInsideTheSketchEvenWithALongCount() {
-        listOf(k24, jeep, coyote, known("V6", EnginePlan(EngineLayout.V6, EngineMount.Crosswise)), MisfireEngine.Unmapped(8)).forEach { engine ->
+        listOf(k24, jeep, coyote, known(EnginePlan(EngineLayout.V6, EngineMount.Crosswise)), MisfireEngine.Unmapped(8)).forEach { engine ->
             listOf(7, 214, 1_214, 65_535).forEach { misfires ->
                 val sketch = MisfireSketch.of(MisfireMap("P0302", MisfireSpot.One(2), engine, MisfireCount(CountSpan.ThisDrive, mapOf(1 to 0, 2 to misfires))))
                 sketch.marks.filterIsInstance<SketchMark.Slab>().forEach { slab ->

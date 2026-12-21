@@ -80,8 +80,6 @@ internal class CrosswiseInlineBay(shape: EngineShape, pen: SketchPen) :
         LeakZone.SmallVacuumHoses to listOf(at(0.75, 0.235)),
         LeakZone.IntakeRunnerValve to listOf(runnerValveAt),
         LeakZone.OilFillerCap to listOf(oilCapAt),
-        LeakZone.ChargePipe to listOf(at(0.095, 0.225)),
-        LeakZone.Intercooler to listOf(at(0.095, 0.32)),
     )
 
     override fun draw(zones: Set<LeakZone>) {

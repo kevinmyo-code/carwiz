@@ -32,7 +32,7 @@ class GarageMisfireMapsTest {
     @Test
     fun aKnownEngineBringsItsOwnLayoutAndACoilToSwapWith() {
         val map = checkNotNull(mapFor("P0302", crv))
-        assertEquals(MisfireEngine.Known("Honda K20 or K24", NumberedEngine(EnginePlan(EngineLayout.Inline4, EngineMount.Crosswise), CylinderOrder.BankByBank)), map.engine)
+        assertEquals(MisfireEngine.Known(NumberedEngine(EnginePlan(EngineLayout.Inline4, EngineMount.Crosswise), CylinderOrder.BankByBank)), map.engine)
         assertEquals(2 to 3, map.swap)
     }
 

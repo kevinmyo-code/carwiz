@@ -69,7 +69,7 @@ private class EngineCloseUp(private val map: MisfireMap, private val engine: Num
     }
 
     private fun moved(moved: MisfireSpot.Moved) {
-        val seat = seatOf(moved.from) ?: return
+        val seat = seatOf(moved.from)
         when (engine.plan.coils) {
             IgnitionCoils.Shared -> pen.dashedRing(seat, at(coilHalf.y, coilHalf.y), coilHalf.y, SketchTone.Fault)
             IgnitionCoils.OnePerCylinder -> {
@@ -80,13 +80,11 @@ private class EngineCloseUp(private val map: MisfireMap, private val engine: Num
     }
 
     private fun hop(from: Int, to: Int, side: Int) {
-        val start = seatOf(from) ?: return
-        val end = seatOf(to) ?: return
         val edge = frame.box(side * (coilHalf.x + ARROW_GAP), 0.0)
-        pen.arrow(start + edge, end + edge, frame.box(side * ARROW_BULGE, 0.0))
+        pen.arrow(seatOf(from) + edge, seatOf(to) + edge, frame.box(side * ARROW_BULGE, 0.0))
     }
 
-    private fun seatOf(cylinder: Int): SketchPoint? = engine.seatOf(cylinder)?.let { parts.seat(shape.banks[it.bank], it.row) }
+    private fun seatOf(cylinder: Int): SketchPoint = checkNotNull(engine.seatOf(cylinder)).let { parts.seat(shape.banks[it.bank], it.row) }
 
     private companion object {
         const val WIDEST_COIL = 0.165
