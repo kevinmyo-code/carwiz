@@ -63,6 +63,8 @@ jobs:
         run: python tools/evals/draft_case_selftest.py
       - name: Replay fixture self-test
         run: python tools/evals/replay_fixture_selftest.py
+      - name: Reply latency self-test
+        run: python tools/evals/reply_latency_selftest.py
       - name: Eval A/B self-test
         run: python tools/evals/ab_selftest.py
       - name: Diagnosis score self-test

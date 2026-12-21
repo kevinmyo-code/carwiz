@@ -94,6 +94,23 @@ all             5    2/5  40%    4/5  80%       1
 - An outcome whose codes span two families, such as P0301 and P0171, counts in both rows and once in `all`.
 - The table above is the self-test's invented data. The friends beta logs few fixes, so expect months before a family's counts mean anything.
 
+## See where each reply's delay goes
+
+`reply_latency.py` splits every spoken turn of the uploads into the stages between the user's last word and the first audio of Otto's answer. It prints one line for each turn, then the medians. It spends nothing and sends no request.
+
+```
+python tools/evals/reply_latency.py ../otto-evals-uploads --since 2026-12-21T00:00:00Z
+python tools/evals/reply_latency.py ../otto-evals-uploads/124.json --timeline
+```
+
+- The five stages add up to `audio`, the time to the first audio of the answer. The script's help says what each stage covers.
+- `ack` is the time to the short clip that plays while the answer is on its way. The summary counts the turns whose first sound came in under 800 ms, and separately the turns whose answer did.
+- `cached` shows the prompt tokens that the model read from its cache, and the whole prompt. A first turn with `cached=0` paid for a cold cache.
+- `ahead` names the look-ups that the app ran before it asked the model. `tools` names the look-ups that the model asked for before Otto spoke, which cost a second model request.
+- `--timeline` prints every timing line of a call instead.
+
+It prints the upload's id, numbers, and wire words. It never prints a turn, a tool argument, or an error's text, so its output is safe to paste.
+
 ## Replay a call's timing
 
 `replay_fixture.py` turns one upload's voice log into a fixture that `CallReplayTest` in `shared/voice` replays through the real call coordinator on every pull request. It spends nothing. The test plays the recorded turn starts, barge-ins, pauses, turn ends, and the arrival of words, with a scripted model that writes each reply at its recorded pace and a scripted speaker. It fails on four anomalies: Otto's audio after a barge-in before the turn settles, a user turn with words that is never answered, two answers to one turn, and a call stuck thinking or speaking at its end.
@@ -114,6 +131,7 @@ The self-tests use invented uploads and outcomes, a fake backend on this machine
 python tools/evals/pull_selftest.py
 python tools/evals/draft_case_selftest.py
 python tools/evals/replay_fixture_selftest.py
+python tools/evals/reply_latency_selftest.py
 python tools/evals/ab_selftest.py
 python tools/evals/score_selftest.py
 ```

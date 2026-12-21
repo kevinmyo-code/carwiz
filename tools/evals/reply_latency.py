@@ -13,6 +13,10 @@ of a turn add up to its first audio:
     words   the model's first chunk, or the last words, to the first text handed to the voice
     voice   the first text to the first audio
 
+A turn also shows its ack, the short clip that plays while the answer is on its way. The first sound is the ack or the
+answer, whichever came first. tools lists the look-ups that the model asked for before Otto spoke, and ahead lists the
+ones that the app ran before it asked the model.
+
 It prints only numbers and the wire words in TIMING, never a turn, a tool argument or another log line, so its output
 is safe to paste. It spends nothing and sends no request.
 """
@@ -30,16 +34,17 @@ from statistics import median
 
 TARGET_MS = 800
 STAGES = ("ask", "model", "held", "words", "voice")
+NOT_SPOKEN = ("typed_turn", "app_turn")
 SAFE_VALUE = re.compile(r"-?\d+|[A-Za-z][A-Za-z_]*")
 TIMING = frozenset({
-    "ack_played", "apology_played", "barge_in_stop", "bedrock_call", "cartesia_open", "end_of_turn", "filler_played",
-    "filler_skipped", "first_audio", "greeting_cut", "greeting_heard", "heard_no_words", "mic off", "mic on",
-    "model_first_token", "model_request start", "model_rewarm", "model_rewarm failed", "model_round_empty",
-    "model_tool_refused", "opening_skipped", "pickup", "playback_end", "reply_cut", "resume_resay",
-    "resume_resay dropped", "route", "speaker off", "speaker on", "speculation discarded", "speculation kept",
-    "speculation start", "speculation start on_pause", "still_there", "stt_activity_end sent", "stt_final",
-    "stt_final_from_interim", "stt_final_piece", "stt_interim", "stt_set_up_wait", "stt_warm replaced", "timed_out",
-    "tone", "tone_guard", "tool", "tool_answer", "tts_first_text", "tts_socket replaced", "turn_dropped",
+    "ack_played", "apology_played", "barge_in_stop", "bedrock_call", "bedrock_prime", "cartesia_open", "end_of_turn",
+    "filler_played", "filler_skipped", "first_audio", "greeting_cut", "greeting_heard", "heard_no_words", "mic off",
+    "mic on", "model_first_token", "model_prime", "model_prime failed", "model_request start", "model_rewarm",
+    "model_rewarm failed", "model_round_empty", "model_tool_refused", "opening_skipped", "pickup", "playback_end",
+    "reply_cut", "resume_resay", "resume_resay dropped", "route", "speaker off", "speaker on", "speculation discarded",
+    "speculation kept", "speculation start", "speculation start on_pause", "still_there", "stt_activity_end sent",
+    "stt_final", "stt_final_from_interim", "stt_final_piece", "stt_interim", "stt_set_up_wait", "stt_warm replaced",
+    "timed_out", "tone", "tone_guard", "tool", "tool_answer", "tts_first_text", "tts_socket replaced", "turn_dropped",
     "turn_end_check_failed", "turn_let_go", "turn_start", "typed_turn", "user_cue", "vendor_failed",
 })
 
@@ -69,12 +74,18 @@ class Turn:
     last_word: int
     end: int
     final: int | None = None
+    ack: int | None = None
     text: int | None = None
     audio: int | None = None
     saved: int | None = None
     guesses: int = 0
+    model_answered: bool = False
+    ahead: list[str] = field(default_factory=list)
     tools: list[str] = field(default_factory=list)
     asked: Asked | None = None
+
+    def first_sound(self) -> int:
+        return min(at for at in (self.ack, self.audio) if at is not None) - self.last_word
 
     def stages(self) -> dict[str, int] | None:
         if self.asked is None or None in (self.final, self.text, self.audio):
@@ -110,9 +121,9 @@ def answers(lines: list[Line]) -> list[Asked]:
 
 def turns(lines: list[Line]) -> list[Turn]:
     found: list[Turn] = []
+    turn: Turn | None = None
     guesses = 0
     for line in lines:
-        turn = found[-1] if found else None
         if line.kind == "turn_start":
             guesses = 0
         elif line.kind.startswith("speculation start"):
@@ -120,15 +131,22 @@ def turns(lines: list[Line]) -> list[Turn]:
             if turn and line.kind == "speculation start":
                 turn.guesses = guesses
         elif line.kind == "end_of_turn":
-            found.append(Turn(line.values["reason"], line.at - line.ms("after_last_word_ms"), line.at, guesses=guesses))
+            turn = Turn(line.values["reason"], line.at - line.ms("after_last_word_ms"), line.at, guesses=guesses)
+            found.append(turn)
+        elif line.kind in NOT_SPOKEN:
+            turn = None
         elif turn is None:
             continue
         elif line.kind == "stt_final" and turn.final is None:
             turn.final = line.at
         elif line.kind == "speculation kept":
             turn.saved = line.ms("saved_ms")
+        elif line.kind == "ack_played" and turn.ack is None:
+            turn.ack = turn.last_word + line.ms("after_last_word_ms")
+        elif line.kind == "model_first_token":
+            turn.model_answered = True
         elif line.kind == "tool" and turn.text is None:
-            turn.tools.append(line.values.get("name", ""))
+            (turn.tools if turn.model_answered else turn.ahead).append(line.values.get("name", ""))
         elif line.kind == "tts_first_text" and turn.text is None:
             turn.text = turn.last_word + line.ms("after_last_word_ms")
         elif line.kind == "first_audio" and turn.audio is None:
@@ -143,24 +161,30 @@ def turns(lines: list[Line]) -> list[Turn]:
 def shown(name: str, number: int, turn: Turn) -> str:
     stages = turn.stages()
     spent = " ".join(f"{stage}={'-' if stages is None else stages[stage]}" for stage in STAGES)
-    audio = "-" if turn.audio is None else turn.audio - turn.last_word
-    final = "-" if turn.final is None else turn.final - turn.last_word
+    audio, ack, final = ("-" if at is None else at - turn.last_word for at in (turn.audio, turn.ack, turn.final))
     cached = "-" if turn.asked is None else f"{turn.asked.cached}/{turn.asked.prompt}"
-    tools = f" tools={'+'.join(turn.tools)}" if turn.tools else ""
+    looked_up = "".join(f" {when}={'+'.join(names)}" for when, names in (("ahead", turn.ahead), ("tools", turn.tools)) if names)
     return (
-        f"{name} turn={number} audio={audio} {spent} end={turn.end - turn.last_word}/{turn.reason} last_words={final} "
-        f"guesses={turn.guesses} saved={'-' if turn.saved is None else turn.saved} cached={cached}{tools}"
+        f"{name} turn={number} audio={audio} ack={ack} {spent} end={turn.end - turn.last_word}/{turn.reason} "
+        f"last_words={final} guesses={turn.guesses} saved={'-' if turn.saved is None else turn.saved} cached={cached}{looked_up}"
     )
 
 
 def summary(label: str, found: list[Turn]) -> str:
-    measured = [(turn.audio - turn.last_word, stages) for turn in found if (stages := turn.stages())]
+    measured = [(turn, stages) for turn in found if (stages := turn.stages())]
     if not measured:
         return f"{label}: no measured turns"
-    audio = [ms for ms, _ in measured]
+    audio = [turn.audio - turn.last_word for turn, _ in measured]
+    sound = [turn.first_sound() for turn, _ in measured]
     middle = " ".join(f"{stage}={median(stages[stage] for _, stages in measured):.0f}" for stage in STAGES)
-    fast = sum(ms < TARGET_MS for ms in audio)
-    return f"{label}: {len(audio)} turns, audio median={median(audio):.0f} best={min(audio)} worst={max(audio)}, {fast} under {TARGET_MS} ms, medians {middle}"
+    return (
+        f"{label}: {len(audio)} turns, audio median={median(audio):.0f} best={min(audio)} worst={max(audio)}, {under_target(audio)}, "
+        f"first sound median={median(sound):.0f}, {under_target(sound)}, medians {middle}"
+    )
+
+
+def under_target(times: list[int]) -> str:
+    return f"{sum(ms < TARGET_MS for ms in times)} under {TARGET_MS} ms"
 
 
 def timeline(lines: list[Line]) -> list[str]:
