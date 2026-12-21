@@ -12,7 +12,7 @@ enum FixedScreen {
             return AnyView(LiveDataScreen(shown: fixed, paused: false, onFocus: { _ in }, onPause: {}, onBack: {}))
         }
         if let fixed = MemoryShown.screenshots[name] {
-            return AnyView(MemoryScreen(shown: fixed, onForget: { _ in }, onForgetEverything: {}, onUndo: { _ in }, onUndoGone: { _ in }, onBack: {}))
+            return AnyView(MemoryScreen(shown: fixed, synced: false, onForget: { _ in }, onForgetEverything: {}, onUndo: { _ in }, onUndoGone: { _ in }, onBack: {}))
         }
         if let account = AccountShots.all[name] {
             return AnyView(

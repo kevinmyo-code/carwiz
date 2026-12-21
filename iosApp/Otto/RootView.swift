@@ -257,6 +257,7 @@ struct RootView: View {
         case .memory:
             MemoryScreen(
                 shown: memory.shown,
+                synced: account.shown.synced,
                 onForget: memory.forget,
                 onForgetEverything: memory.forgetEverything,
                 onUndo: memory.undo,
@@ -299,6 +300,7 @@ struct RootView: View {
     private var garageScreen: some View {
         GarageScreen(
             shown: garage.shown,
+            synced: account.shown.synced,
             scanActions: scanActions,
             onOpen: { car in
                 if !garage.shown.callLive {

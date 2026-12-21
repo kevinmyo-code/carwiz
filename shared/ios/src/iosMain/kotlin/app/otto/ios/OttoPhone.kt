@@ -5,6 +5,7 @@ import app.otto.backend.BackendAccountServer
 import app.otto.backend.BackendLogUploads
 import app.otto.backend.BackendOutcomeUploads
 import app.otto.backend.BackendRegistration
+import app.otto.backend.BackendSyncServer
 import app.otto.backend.BackendTranscriptUploads
 import app.otto.backend.BackendVehicleKnowledge
 import app.otto.backend.BackendWantedBuilds
@@ -29,6 +30,7 @@ import app.otto.graph.GraphScopes
 import app.otto.graph.MemoryFiles
 import app.otto.graph.OttoGraph
 import app.otto.graph.PhoneFiles
+import app.otto.graph.SyncPorts
 import app.otto.graph.UpdatePorts
 import app.otto.graph.UserSwitches
 import app.otto.graph.VendorLinks
@@ -84,7 +86,7 @@ import platform.Foundation.NSLocale
 import platform.Foundation.autoupdatingCurrentLocale
 import platform.Foundation.countryCode
 
-class OttoPhone(backendUrl: String, tokens: TokenStore, onnx: OnnxModels, signIn: ProviderSignIn) {
+class OttoPhone(backendUrl: String, tokens: TokenStore, onnx: OnnxModels, signIn: ProviderSignIn, cipher: PhoneCipher) {
     private val log = VoiceLog { println("Otto/Voice $it") }
     private val http = FoundationHttp()
     private val backendCalls = FoundationCalls(http)
@@ -110,6 +112,7 @@ class OttoPhone(backendUrl: String, tokens: TokenStore, onnx: OnnxModels, signIn
     private val shown = MutableStateFlow(false)
     private val radio = CoreBluetoothRadio(garageLog)
     private val garageFolder = PhoneFolder.backedUp(GARAGE)
+    private val photos = CarPhotos(garageFolder)
     private val graph = OttoGraph(
         GraphScopes(screen = screen, calls = calls, work = calls),
         phoneFiles(),
@@ -144,12 +147,14 @@ class OttoPhone(backendUrl: String, tokens: TokenStore, onnx: OnnxModels, signIn
     private val pastCalls = PastCallEdits(graph.callHistory, graph.transcriptUploader, graph.callMemory, screen)
     private val openIssues = combine(graph.callMemory.shelf, remembering.on) { shelf, on -> if (on) shelf.openIssues() else emptyMap() }
 
-    val garage = PhoneGarage(graph, screen, radio, shown, CarPhotos(garageFolder), openIssues, garageLog)
+    val garage = PhoneGarage(graph, screen, radio, shown, photos, openIssues, garageLog)
 
-    val account = PhoneAccount(
-        install?.let { AccountLink(BackendAccountServer(BearerCalls(backendCalls, it), backendUrl), ProviderSignInTokens(signIn), DefaultsAccountStore(), GarageNameBook(graph.garage), it, log) },
-        screen,
-    )
+    private val synced = install?.let {
+        val link = AccountLink(BackendAccountServer(BearerCalls(backendCalls, it), backendUrl), ProviderSignInTokens(signIn), DefaultsAccountStore(), GarageNameBook(graph.garage), it, log)
+        SyncedAccount(link, graph.phoneSync(buildNumber(), link, SyncPorts(BackendSyncServer(backendCalls, it, backendUrl), NativeSyncCipher(cipher), photos::remove)))
+    }
+
+    val account = PhoneAccount(synced, screen)
 
     private val callBluetooth = CallBluetooth(radio, graph.bluetoothRequest, graph.setupRetry, current, log)
 
@@ -166,6 +171,7 @@ class OttoPhone(backendUrl: String, tokens: TokenStore, onnx: OnnxModels, signIn
     init {
         catchCrashes(graph.logUploader::crashed)
         graph.start()
+        synced?.let { calls.launch { it.sync.run() } }
         screen.launch { callBluetooth.run() }
         clips.decodeAhead()
         screen.launch { updates.run() }

@@ -261,7 +261,7 @@ struct GarageShotView: View {
         switch shot {
         case let .garage(shown):
             ZStack {
-                GarageScreen(shown: shown, scanActions: actions, onOpen: { _ in }, onAnotherCar: {}, onDelete: { _ in }, onAdd: {}, onDisconnect: {}, onOpenAdapter: {}, onBack: {})
+                GarageScreen(shown: shown, synced: false, scanActions: actions, onOpen: { _ in }, onAnotherCar: {}, onDelete: { _ in }, onAdd: {}, onDisconnect: {}, onOpenAdapter: {}, onBack: {})
                 if let offer = shown.newCar {
                     NewCarSheet(offer: offer, onClaim: { _ in }, onAdd: { _ in }, onJustCheck: {}, onDismiss: {})
                 }
