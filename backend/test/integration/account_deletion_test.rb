@@ -4,7 +4,7 @@ class AccountDeletionTest < ActionDispatch::IntegrationTest
   include SignInFlow
   include DeletionRace
 
-  TABLES = [ UsageTurn, CallTranscript, DiagnosticLog, KnowledgeLookupHour ].freeze
+  TABLES = [ UsageTurn, CallTranscript, DiagnosticLog, KnowledgeLookupHour, PushRegistration, WatchedCar ].freeze
 
   setup do
     use_fake_providers
@@ -23,6 +23,8 @@ class AccountDeletionTest < ActionDispatch::IntegrationTest
     assert_response :created
     post "/diagnostic_logs", params: { batch_id: "batch-0001", app_version: "0.6.0", platform: "android", dropped: 0, lines: [ { at: "2026-12-21T09:00:00Z", topic: "ble", line: "connect" } ] }, headers: bearer(token), as: :json
     assert_response :created
+    put "/push_registration", params: { token: "fcm-#{token}", platform: "android", time_zone: "America/Chicago", app_version: "0.6.0", recall_alerts: true, cars: [ { make: "Ford", model: "F-150", model_year: 2015 } ] }, headers: bearer(token), as: :json
+    assert_response :no_content
     Install.authenticate(token).count_knowledge_lookup(at: Time.current)
   end
 
@@ -36,7 +38,7 @@ class AccountDeletionTest < ActionDispatch::IntegrationTest
 
     assert_response :no_content
     assert_not User.exists?(@user_id)
-    assert_equal [ [ 0, 0, 0, 0, 0 ] ] * 2, [ rows_of(@phone), rows_of(@tablet) ]
+    assert_equal [ [ 0 ] * (TABLES.size + 1) ] * 2, [ rows_of(@phone), rows_of(@tablet) ]
     get "/install", headers: bearer(@tablet)
     assert_response :unauthorized
   end
@@ -45,7 +47,7 @@ class AccountDeletionTest < ActionDispatch::IntegrationTest
     delete "/account", headers: bearer(@phone)
 
     assert User.exists?(@stranger_id)
-    assert_equal [ 1, 1, 1, 1, 1 ], rows_of(@stranger)
+    assert_equal [ 1 ] * (TABLES.size + 1), rows_of(@stranger)
     get "/profile", headers: bearer(@stranger)
     assert_equal @stranger_id, response.parsed_body["user_id"]
   end
@@ -55,7 +57,7 @@ class AccountDeletionTest < ActionDispatch::IntegrationTest
 
     delete "/account", headers: bearer(@phone)
 
-    assert_equal [ 1, 1, 1, 1, 1 ], rows_of(@tablet)
+    assert_equal [ 1 ] * (TABLES.size + 1), rows_of(@tablet)
   end
 
   test "a user id in the request does not pick the account" do
@@ -80,7 +82,7 @@ class AccountDeletionTest < ActionDispatch::IntegrationTest
 
     assert_response :unauthorized
     assert User.exists?(@user_id)
-    assert_equal [ 1, 1, 1, 1, 1 ], rows_of(@tablet)
+    assert_equal [ 1 ] * (TABLES.size + 1), rows_of(@tablet)
   end
 
   test "the same account signs in as a new user after it is deleted" do

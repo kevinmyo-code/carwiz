@@ -11,6 +11,9 @@ class Install < ApplicationRecord
   has_many :diagnosis_outcomes, dependent: :delete_all
   has_many :diagnostic_logs, dependent: :delete_all
   has_many :voice_talks, dependent: :delete_all
+  has_one :push_registration, dependent: :delete
+  has_many :watched_cars, dependent: :delete_all
+  has_many :push_sends, dependent: :delete_all
 
   enum :device, { phone: "phone", test_lab: "test_lab", likely_test_lab: "likely_test_lab" }, validate: true
 
@@ -110,6 +113,16 @@ class Install < ApplicationRecord
       TalkAllowance.of(self, day:)
     end
   end
+
+  def register_push(registration, cars)
+    held do
+      PushRegistration.forget(PushRegistration.holding(registration["token"]).where.not(install_id: id).pluck(:install_id))
+      (push_registration || build_push_registration).update!(registration)
+      WatchedCar.replace(id, cars)
+    end
+  end
+
+  def forget_push = held { PushRegistration.forget(id) }
 
   def count_knowledge_lookup(at:)
     KnowledgeLookupHour.count!(id, at:)
