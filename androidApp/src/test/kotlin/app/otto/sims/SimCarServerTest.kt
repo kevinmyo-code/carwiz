@@ -6,6 +6,7 @@ import app.otto.model.Fuel
 import app.otto.model.Vin
 import app.otto.obd.AdapterStart
 import app.otto.obd.ByteLink
+import app.otto.obd.ClearReply
 import app.otto.obd.CodeKind
 import app.otto.obd.DtcCode
 import app.otto.obd.FreezeFrame
@@ -43,7 +44,7 @@ class SimCarServerTest {
         assertEquals<Reading<Vin>>(Reading.Read(requireNotNull(Vin.parse(served.car.vin))), scan.vin)
         assertEquals(Reading.Read(lean), scan.stored)
         assertEquals(lean.first(), (adapter.freezeFrame() as Reading.Read).value.let { (it as FreezeFrame.Stored).code })
-        assertEquals(Reading.Read(Unit), adapter.clearCodes())
+        assertEquals(ClearReply.Accepted, adapter.clearCodes())
         assertEquals(Reading.Read(emptyList()), adapter.codes(CodeKind.Stored))
         server.command("reset")
         assertEquals(Reading.Read(lean), adapter.codes(CodeKind.Stored))

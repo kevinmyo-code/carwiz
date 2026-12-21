@@ -39,10 +39,12 @@ import app.otto.storage.FileText
 import app.otto.storage.MemoryFolder
 import app.otto.storage.PastCallsFolder
 import app.otto.storage.SetAsideFolder
+import app.otto.ui.sharedLogbooks
 import app.otto.voice.AlertInCall
 import app.otto.voice.AlertUnsaid
 import app.otto.voice.CallClips
 import app.otto.voice.ClipDecoder
+import app.otto.voice.ClipsAhead
 import app.otto.voice.FixedClips
 import app.otto.voice.MediaCodecClipDecoder
 import app.otto.voice.DriveAlertNotice
@@ -88,17 +90,14 @@ open class OttoApplication : Application(), BackgroundHost {
 
     protected open val clipDecoder: ClipDecoder get() = MediaCodecClipDecoder(::clipBytes)
 
-    private val callClips: CallClips by lazy { CallClips.of(FixedClips.load({ clipBytes(it) }, clipDecoder, voiceLog(debugLog)), Random.Default) }
+    protected open val clipWork: CoroutineDispatcher get() = Dispatchers.Default
+
+    val clips: ClipsAhead by lazy {
+        val log = voiceLog(debugLog)
+        ClipsAhead(CoroutineScope(scope.coroutineContext + clipWork), log) { CallClips.of(FixedClips.load({ clipBytes(it) }, clipDecoder, log), Random.Default) }
+    }
 
     private fun clipBytes(name: String): ByteArray = assets.open("${FixedClips.FOLDER}/$name").use { it.readBytes() }
-
-    private fun decodeClipsAhead() {
-        try {
-            callClips
-        } catch (e: IllegalStateException) {
-            voiceLog(debugLog).write("FIXED CLIPS UNREADABLE: ${e.message}; the next call tries again")
-        }
-    }
 
     private val turnModels: TurnModels by lazy { TurnModels(OrtTurnModels(::turnModelBytes), scope) }
 
@@ -130,7 +129,7 @@ open class OttoApplication : Application(), BackgroundHost {
             linkGate.open,
             linkGate.appShown,
             ::units,
-            { mode, car, parts -> phoneCall(this, vendorWiring, parts, callClips, turnModels, debugLog, mode, car) },
+            { mode, car, parts -> phoneCall(this, vendorWiring, parts, clips.decoded(), turnModels, debugLog, mode, car) },
             cameraShot(this)::delete,
             debugLog,
             log,
@@ -146,7 +145,7 @@ open class OttoApplication : Application(), BackgroundHost {
         DataDeletion(
             vendorWiring.installToken(this),
             vendorWiring.installRemoval(),
-            SavedPhoneData(graph.carWatch::letGo, graph.garage, graph.heldAdapter, garageCopies, graph.callHistory, graph.callMemory, debugLog, sharedDebugLog(this), cameraShot(this).file, carPhotos, graph.drives),
+            SavedPhoneData(graph.carWatch::letGo, graph.garage, graph.heldAdapter, garageCopies, graph.callHistory, graph.callMemory, debugLog, sharedDebugLog(this), sharedLogbooks(this), cameraShot(this).file, carPhotos, graph.drives),
             callRunning = { graph.currentCall.onACall },
             log = debugLog,
             uploadsHeld = { work -> graph.transcriptUploader.held { graph.outcomeUploader.held(work) } },
@@ -186,7 +185,7 @@ open class OttoApplication : Application(), BackgroundHost {
         graph.start()
         createDriveAlertChannel()
         scope.launch { graph.carWatch.alerts.collect(::routeDriveAlert) }
-        scope.launch(Dispatchers.Default) { decodeClipsAhead() }
+        clips.decodeAhead()
         scope.launch {
             keepServiceStarted(background.work, linkGate.appShown, start = { work -> startOttoService(work, background) }, stopped = background.refusal::clear)
         }

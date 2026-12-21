@@ -85,9 +85,25 @@ class MaintenanceLogTest {
     fun anEditReplacesTheEntryInPlaceAndADeleteRemovesOnlyThatEntry() {
         val logged = garage.logService(civic, oilInMarch).logService(civic, belt).logService(corolla, oilInMarch)
         val fixed = belt.copy(mileage = Miles(59_100))
-        assertEquals(listOf(oilInMarch, fixed), logged.editService(civic, 1, fixed).log(civic).entries)
-        assertEquals(listOf(belt), logged.deleteService(civic, 0).log(civic).entries)
-        assertEquals(listOf(oilInMarch), logged.deleteService(civic, 0).log(corolla).entries)
+        assertEquals(listOf(oilInMarch, fixed), logged.editService(civic, 1, belt, fixed).log(civic).entries)
+        assertEquals(listOf(belt), logged.deleteService(civic, 0, oilInMarch).log(civic).entries)
+        assertEquals(listOf(oilInMarch), logged.deleteService(civic, 0, oilInMarch).log(corolla).entries)
+    }
+
+    @Test
+    fun aSecondDeleteOfTheSameEntryRemovesNothingMore() {
+        val logged = garage.logService(civic, oilInMarch).logService(civic, belt)
+        val twice = logged.deleteService(civic, 0, oilInMarch).deleteService(civic, 0, oilInMarch)
+        assertEquals(listOf(belt), twice.log(civic).entries)
+        assertEquals(listOf(oilInMarch), logged.deleteService(civic, 1, belt).deleteService(civic, 1, belt).log(civic).entries)
+    }
+
+    @Test
+    fun anEditOfAnEntryThatMovedChangesNothing() {
+        val logged = garage.logService(civic, oilInMarch).logService(civic, belt)
+        val moved = logged.deleteService(civic, 0, oilInMarch)
+        assertEquals(moved, moved.editService(civic, 0, oilInMarch, oilInMarch.copy(mileage = Miles(1))))
+        assertEquals(moved, moved.editService(civic, 1, belt, belt.copy(mileage = Miles(1))))
     }
 
     @Test

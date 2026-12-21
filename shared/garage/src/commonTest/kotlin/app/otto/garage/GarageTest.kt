@@ -26,6 +26,15 @@ class GarageTest {
     }
 
     @Test
+    fun aCarKeepsOnlyItsNewestScans() {
+        val scans = (1..SavedCar.SCANS_KEPT + 5).map { Scan(at(it * 60L), carScan()) }
+        val car = Garage().add(civic, "Daily driver", scans = scans).car(civic)!!
+        assertEquals(SavedCar.SCANS_KEPT, car.scans.size)
+        assertEquals(scans.last(), car.scans.last())
+        assertEquals(scans[5], car.scans.first())
+    }
+
+    @Test
     fun renameKeepsTheCarAndItsPlace() {
         val renamed = twoCars.rename(civic, "Work car")
         assertEquals(listOf("Work car", "Mum's Corolla"), renamed.cars.map { it.name })

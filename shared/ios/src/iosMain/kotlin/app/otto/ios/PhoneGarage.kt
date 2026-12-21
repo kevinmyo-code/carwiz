@@ -6,12 +6,12 @@ import app.otto.cartools.frameFor
 import app.otto.cartools.guestCall
 import app.otto.garage.CarForm
 import app.otto.garage.Garage
+import app.otto.garage.GarageActions
 import app.otto.garage.IntervalFormRead
 import app.otto.garage.LogbookFormRead
 import app.otto.garage.LogbookShare
 import app.otto.garage.OdometerFormRead
 import app.otto.garage.RadioPermission
-import app.otto.garage.ScanState
 import app.otto.garage.addByHand
 import app.otto.garage.deleteService
 import app.otto.garage.edit
@@ -66,16 +66,13 @@ class PhoneGarage internal constructor(
     private val openIssues: Flow<Map<CarId, List<String>>>,
     private val log: DebugLog,
 ) {
-    private val notesNotCleared = MutableStateFlow<Long?>(null)
-    private var forgetsFailed = 0L
-    private var scanWork: Job? = null
     private val saved = graph.garage
     private val watch = graph.carWatch
     private val drives = graph.drives
+    private val actions = GarageActions(scope, saved, watch, drives, graph.callMemory::forgetCar, log)
     private val unitsNow = graph.units
     private val units: Units get() = unitsNow()
     private val callUp = graph.currentCall.calling
-    private val forgetCar = graph.callMemory::forgetCar
     internal val carNames: Flow<Map<CarId, String>> = saved.garage.filterNotNull().map { garage -> garage.cars.associate { it.id to it.name } }
 
     val distanceSymbol: String get() = units.distance.symbol
@@ -83,7 +80,7 @@ class PhoneGarage internal constructor(
     val toastShownForSeconds: Double = TOAST_SHOWN_FOR.toDouble(DurationUnit.SECONDS)
 
     init {
-        scope.launch { saved.load() }
+        actions.load()
     }
 
     internal fun callCar(): CallCar = saved.garage.value?.callCar() ?: CallCar.Garage
@@ -95,7 +92,8 @@ class PhoneGarage internal constructor(
     fun watch(onChange: (GaragePageView) -> Unit): CallWatch = CallWatch(
         scope.launch {
             val inputs = combine(saved.garage.filterNotNull(), watch.state, watch.held, watch.scanning.state, saved.problems, ::GarageInputs)
-            combine(inputs, callUp, notesNotCleared, openIssues) { now, calling, notes, issues -> garagePage(now, calling, notes, issues, Clock.System.now(), units) }.collect { onChange(it) }
+            val notices = combine(actions.notesNotCleared, saved.notSaved, ::GarageNotices)
+            combine(inputs, callUp, notices, openIssues) { now, calling, told, issues -> garagePage(now, calling, told, issues, Clock.System.now(), units) }.collect { onChange(it) }
         },
     )
 
@@ -124,10 +122,10 @@ class PhoneGarage internal constructor(
 
     fun editService(car: GarageCarView, entry: StoredEntryView, start: LogbookFields, fields: LogbookFields) {
         val edited = ready(fields.form().edit(entry.entry, start.form(), today(), units)).entry
-        edit { it.editService(car.id, entry.at, edited) }
+        edit { it.editService(car.id, entry.at, entry.entry, edited) }
     }
 
-    fun deleteService(car: GarageCarView, entry: StoredEntryView) = edit { it.deleteService(car.id, entry.at) }
+    fun deleteService(car: GarageCarView, entry: StoredEntryView) = edit { it.deleteService(car.id, entry.at, entry.entry) }
 
     fun sharedLogbook(car: GarageCarView, vin: Boolean, details: Boolean, codes: Boolean): SharedLogbookView? =
         saved.garage.value?.car(car.id)?.let { sharedLogbookView(it, LogbookShare(vin, details, codes), units, Clock.System.now()) }
@@ -172,14 +170,7 @@ class PhoneGarage internal constructor(
 
     fun selectAnotherCar() = edit(Garage::selectAnotherCar)
 
-    fun delete(car: GarageCarView) {
-        scope.launch {
-            saved.update { it.delete(car.id) }
-            if (!forgetCar(car.id)) notesNotCleared.value = ++forgetsFailed
-            withContext(Dispatchers.IO) { removePhotoOfDeleted(car.id) }
-            drives.forget(car.id)
-        }
-    }
+    fun delete(car: GarageCarView) = actions.delete(car.id) { withContext(Dispatchers.IO) { removePhotoOfDeleted(car.id) } }
 
     fun photo(car: GarageCarView): String? = photos.existing(car.id)
 
@@ -202,53 +193,30 @@ class PhoneGarage internal constructor(
         },
     )
 
-    fun notesNoticeGone(shown: Long) {
-        notesNotCleared.compareAndSet(shown, null)
-    }
+    fun notesNoticeGone(shown: Long) = actions.notesNoticeGone(shown)
+
+    fun notSavedGone(shown: Long) = saved.notSavedShown(shown)
 
     fun dismissProblems() = saved.dismissProblems()
 
-    fun scan() {
-        scanWork?.cancel()
-        scanWork = scope.launch {
-            if (radio.permission() == RadioPermission.NotAsked) radio.ask()
-            watch.scanning.search(null)
-        }
-    }
+    fun scan() = actions.search(null) { if (radio.permission() == RadioPermission.NotAsked) radio.ask() }
 
-    fun pick(adapter: FoundAdapterView) {
-        val searching = watch.scanning.state.value as? ScanState.Searching ?: return
-        scanWork?.cancel()
-        scanWork = scope.launch { watch.scanning.read(adapter.adapter, searching.target) }
-    }
+    fun pick(adapter: FoundAdapterView) = actions.pick(adapter.adapter)
 
-    fun use(adapter: FoundAdapterView) {
-        scanWork?.cancel()
-        scope.launch { watch.use(adapter.adapter) }
-    }
+    fun use(adapter: FoundAdapterView) = actions.use(adapter.adapter)
 
-    fun dismissScan() {
-        if (watch.scanning.state.value is ScanState.ReadingCar) return
-        scanWork?.cancel()
-        scope.launch { watch.scanning.dismiss() }
-    }
+    fun dismissScan() = actions.dismissScan()
 
-    fun addScannedCar(name: String) {
-        scope.launch { watch.scanning.addCar(name.trim()) }
-    }
+    fun addScannedCar(name: String) = actions.addScannedCar(name.trim())
 
-    fun claimScannedCar(car: CouldBeCarView) {
-        scope.launch { watch.scanning.claim(car.id) }
-    }
+    fun claimScannedCar(car: CouldBeCarView) = actions.claimScannedCar(car.id)
 
     fun disconnect() = watch.disconnect()
 
     fun openLive(onChange: (LiveBoardView) -> Unit): OpenLive =
         OpenLive(watch, units, CoroutineScope(scope.coroutineContext + SupervisorJob(scope.coroutineContext[Job])), onChange)
 
-    internal fun notMine(start: (CallCar) -> Unit) {
-        scope.launch { watch.scanning.notMine()?.let { start(guestCall(it, units)) } }
-    }
+    internal fun notMine(start: (CallCar) -> Unit) = actions.notMine { start(guestCall(it, units)) }
 
     private fun removePhotoOfDeleted(car: CarId) {
         try {
@@ -258,9 +226,7 @@ class PhoneGarage internal constructor(
         }
     }
 
-    private fun edit(change: (Garage) -> Garage) {
-        scope.launch { saved.update(change) }
-    }
+    private fun edit(change: (Garage) -> Garage) = actions.change(change)
 
     private companion object {
         const val EMPTY_INTERVAL = "Empty"

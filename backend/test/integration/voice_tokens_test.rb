@@ -1,28 +1,19 @@
 require "test_helper"
 
 class VoiceTokensTest < ActionDispatch::IntegrationTest
-  VENDOR_URLS = %i[cartesia_url google_oauth_url google_iam_url gemini_rest_url].freeze
-
   setup do
     @cartesia = FakeVendor.new
-    @google = FakeVendor.new
-    @gemini = FakeVendor.new
-    @kept_urls = VENDOR_URLS.index_with { Rails.configuration.x.public_send(it) }
+    @kept_url = Rails.configuration.x.cartesia_url
     Rails.configuration.x.cartesia_url = @cartesia.url
-    Rails.configuration.x.google_oauth_url = @google.url
-    Rails.configuration.x.google_iam_url = @google.url
-    Rails.configuration.x.gemini_rest_url = @gemini.url
     @token = register
   end
 
   teardown do
-    @kept_urls.each { |name, url| Rails.configuration.x.public_send("#{name}=", url) }
+    Rails.configuration.x.cartesia_url = @kept_url
     @cartesia.close
-    @google.close
-    @gemini.close
   end
 
-  test "an install gets a cartesia token, a vertex token, a bedrock key, and a gemini live token that last ten minutes" do
+  test "an install gets a cartesia token and a bedrock key that last ten minutes, and nothing else" do
     vendors_mint
 
     post "/voice_tokens", headers: bearer(@token)
@@ -31,10 +22,9 @@ class VoiceTokensTest < ActionDispatch::IntegrationTest
     body = response.parsed_body
     assert_equal 600, body["expires_in"]
     assert_equal "cartesia-access-token", body.dig("cartesia", "token")
-    assert_equal({ "token" => "vertex-access-token", "project" => "otto-test", "region" => "global" }, body["vertex"])
     assert_equal "us-east-2", body.dig("bedrock", "region")
     assert_match(/\Abedrock-api-key-/, body.dig("bedrock", "key"))
-    assert_equal({ "token" => "auth_tokens/gemini-live-token" }, body["gemini_live"])
+    assert_equal [ nil, nil ], body.values_at("vertex", "gemini_live")
     assert_equal [ 1, 48 ], body.values_at("voice_keys_today", "daily_voice_key_limit")
     assert_equal [ 0, 30 ], body.values_at("talk_seconds_today", "daily_talk_minutes")
   end
@@ -49,161 +39,6 @@ class VoiceTokensTest < ActionDispatch::IntegrationTest
     assert_equal "Bearer test-cartesia-key", asked.headers["authorization"]
     assert_equal "2026-08-14", asked.headers["cartesia-version"]
     assert_equal({ "grants" => { "tts" => true, "stt" => true }, "expires_in" => 600 }, JSON.parse(asked.body))
-  end
-
-  test "the minter signs in to google with its own key and asks for a ten minute cloud platform token for the caller" do
-    vendors_mint
-
-    travel_to(Time.utc(2026, 12, 18, 12)) { post "/voice_tokens", headers: bearer(@token) }
-
-    signed_in, minted = @google.requests.pop, @google.requests.pop
-    form = URI.decode_www_form(signed_in.body).to_h
-    assert_equal [ "/token", "urn:ietf:params:oauth:grant-type:jwt-bearer" ], [ signed_in.target, form["grant_type"] ]
-    claims = verified_claims(form["assertion"])
-    assert_equal({ "iss" => "otto-token-minter@otto-test.iam.gserviceaccount.com", "scope" => "https://www.googleapis.com/auth/cloud-platform", "aud" => "#{@google.url}/token" },
-      claims.slice("iss", "scope", "aud"))
-    assert_equal Time.utc(2026, 12, 18, 12).to_i, claims["iat"]
-    assert_equal "/v1/projects/-/serviceAccounts/otto-vertex-caller@otto-test.iam.gserviceaccount.com:generateAccessToken", minted.target
-    assert_equal "Bearer minter-access-token", minted.headers["authorization"]
-    assert_equal({ "scope" => [ "https://www.googleapis.com/auth/cloud-platform" ], "lifetime" => "600s" }, JSON.parse(minted.body))
-  end
-
-  test "the gemini live token is asked for with the server's key, locked to the transcribe model, and lasts ten minutes for any number of sockets" do
-    vendors_mint
-
-    travel_to(Time.utc(2026, 12, 18, 12)) { post "/voice_tokens", headers: bearer(@token) }
-
-    asked = @gemini.requests.pop
-    assert_equal "/v1beta/auth_tokens", asked.target
-    assert_equal "test-gemini-key", asked.headers["x-goog-api-key"]
-    assert_equal({ "uses" => 0, "expireTime" => "2026-12-18T12:10:00Z", "newSessionExpireTime" => "2026-12-18T12:10:00Z",
-      "bidiGenerateContentSetup" => { "model" => "models/gemini-transcribe-live-1" }, "fieldMask" => "model" }, JSON.parse(asked.body))
-  end
-
-  test "a deploy without the vertex secrets sends no gemini live token, because the all gemini stack needs both" do
-    kept = Rails.configuration.x.vertex_project
-    Rails.configuration.x.vertex_project = nil
-    @cartesia.reply(200, { token: "cartesia-access-token" }.to_json)
-
-    post "/voice_tokens", headers: bearer(@token)
-
-    assert_response :created
-    assert_nil response.parsed_body["gemini_live"]
-    assert_empty @gemini.requests
-  ensure
-    Rails.configuration.x.vertex_project = kept
-  end
-
-  test "a deploy without the gemini api key still gets the other keys" do
-    kept = Rails.configuration.x.gemini_api_key
-    Rails.configuration.x.gemini_api_key = nil
-    vendors_mint
-
-    post "/voice_tokens", headers: bearer(@token)
-
-    assert_response :created
-    assert_equal %w[cartesia vertex bedrock], response.parsed_body.slice("cartesia", "vertex", "bedrock", "gemini_live").keys
-  ensure
-    Rails.configuration.x.gemini_api_key = kept
-  end
-
-  test "a refused gemini live token answers bad gateway" do
-    @cartesia.reply(200, { token: "cartesia-access-token" }.to_json)
-    @google.reply(200, { access_token: "minter-access-token" }.to_json)
-    @google.reply(200, { accessToken: "vertex-access-token" }.to_json)
-    @gemini.reply(403, { error: { status: "PERMISSION_DENIED" } }.to_json)
-
-    post "/voice_tokens", headers: bearer(@token)
-
-    assert_response :bad_gateway
-    assert_equal "gemini auth tokens answered 403", response.parsed_body["error"]
-  end
-
-  test "the vertex region comes from the deploy" do
-    kept = Rails.configuration.x.vertex_region
-    Rails.configuration.x.vertex_region = "us-central1"
-    vendors_mint
-
-    post "/voice_tokens", headers: bearer(@token)
-
-    assert_equal "us-central1", response.parsed_body.dig("vertex", "region")
-  ensure
-    Rails.configuration.x.vertex_region = kept
-  end
-
-  test "a deploy without the bedrock secrets still gets the other keys" do
-    kept = Rails.configuration.x.bedrock_token_access_key_id
-    Rails.configuration.x.bedrock_token_access_key_id = nil
-    vendors_mint
-
-    post "/voice_tokens", headers: bearer(@token)
-
-    assert_response :created
-    assert_equal %w[cartesia vertex gemini_live], response.parsed_body.slice("cartesia", "vertex", "bedrock", "gemini_live").keys
-  ensure
-    Rails.configuration.x.bedrock_token_access_key_id = kept
-  end
-
-  test "a deploy without the vertex secrets still gets the cartesia token and the bedrock key, and google is not asked" do
-    kept = Rails.configuration.x.google_token_minter_key
-    Rails.configuration.x.google_token_minter_key = nil
-    @cartesia.reply(200, { token: "cartesia-access-token" }.to_json)
-
-    post "/voice_tokens", headers: bearer(@token)
-
-    assert_response :created
-    assert_equal %w[cartesia bedrock], response.parsed_body.slice("cartesia", "vertex", "bedrock").keys
-    assert_empty @google.requests
-  ensure
-    Rails.configuration.x.google_token_minter_key = kept
-  end
-
-  test "a deploy with cartesia but neither model's secrets answers service unavailable and names the vertex ones" do
-    kept = Rails.configuration.x.vertex_project, Rails.configuration.x.bedrock_token_access_key_id
-    Rails.configuration.x.vertex_project = nil
-    Rails.configuration.x.bedrock_token_access_key_id = nil
-
-    post "/voice_tokens", headers: bearer(@token)
-
-    assert_response :service_unavailable
-    assert_equal "the backend has no direct voice secrets: VERTEX_PROJECT", response.parsed_body["error"]
-  ensure
-    Rails.configuration.x.vertex_project, Rails.configuration.x.bedrock_token_access_key_id = kept
-  end
-
-  test "a refused google sign in answers bad gateway" do
-    @cartesia.reply(200, { token: "cartesia-access-token" }.to_json)
-    @google.reply(400, { error: "invalid_grant" }.to_json)
-
-    post "/voice_tokens", headers: bearer(@token)
-
-    assert_response :bad_gateway
-    assert_equal "google oauth answered 400", response.parsed_body["error"]
-  end
-
-  test "a refused vertex token answers bad gateway" do
-    @cartesia.reply(200, { token: "cartesia-access-token" }.to_json)
-    @google.reply(200, { access_token: "minter-access-token" }.to_json)
-    @google.reply(403, { error: { status: "PERMISSION_DENIED" } }.to_json)
-
-    post "/voice_tokens", headers: bearer(@token)
-
-    assert_response :bad_gateway
-    assert_equal "google iam credentials answered 403", response.parsed_body["error"]
-  end
-
-  test "a minter key that is not a service account key answers bad gateway and google is not asked" do
-    kept = Rails.configuration.x.google_token_minter_key
-    Rails.configuration.x.google_token_minter_key = "not json"
-    @cartesia.reply(200, { token: "cartesia-access-token" }.to_json)
-
-    post "/voice_tokens", headers: bearer(@token)
-
-    assert_response :bad_gateway
-    assert_equal "GOOGLE_TOKEN_MINTER_KEY is not a service account key", response.parsed_body["error"]
-    assert_empty @google.requests
-  ensure
-    Rails.configuration.x.google_token_minter_key = kept
   end
 
   test "a request without an install token is refused" do
@@ -258,19 +93,53 @@ class VoiceTokensTest < ActionDispatch::IntegrationTest
   end
 
   test "once today's voice keys for all installs reach the cap any install is refused until tomorrow and cartesia is not asked" do
+    other = Install.register.last
     travel_to Time.utc(2026, 12, 18, 21, 30) do
-      other = Install.register.first
-      now = Time.current
-      UsageTurn.insert_all(Array.new(TurnCap::ALL_INSTALLS_VOICE_KEY_DAILY_LIMIT) do |n|
-        { install_id: other.id, turn_id: "voice-key-#{n}", day: Date.new(2026, 12, 18), kind: TurnCap::VOICE_KEY, created_at: now, updated_at: now }
-      end)
+      with_all_installs_limit(1) do
+        vendors_mint
+        post "/voice_tokens", headers: bearer(other)
+        assert_response :created
+
+        post "/voice_tokens", headers: bearer(@token)
+      end
+    end
+
+    assert_response :too_many_requests
+    assert_equal [ "all_installs_limit", "2026-12-19T00:00:00Z" ], response.parsed_body.values_at("why", "resets_at")
+    assert_equal 1, @cartesia.requests.size
+  end
+
+  test "deleting an install does not give its keys back to the all installs cap" do
+    deleted = Install.register.last
+    with_all_installs_limit(2) do
+      vendors_mint
+      post "/voice_tokens", headers: bearer(deleted)
+      delete "/install", headers: bearer(deleted)
+      vendors_mint
+      post "/voice_tokens", headers: bearer(@token)
+      assert_response :created
+      vendors_mint
 
       post "/voice_tokens", headers: bearer(@token)
     end
 
     assert_response :too_many_requests
-    assert_equal [ "all_installs_limit", "2026-12-19T00:00:00Z" ], response.parsed_body.values_at("why", "resets_at")
-    assert_empty @cartesia.requests
+    assert_equal "all_installs_limit", response.parsed_body["why"]
+    assert_equal 2, @cartesia.requests.size
+  end
+
+  test "a key that cartesia fails to mint counts against neither the install nor all installs" do
+    with_all_installs_limit(1) do
+      @cartesia.reply(502, { error: "upstream" }.to_json)
+      post "/voice_tokens", headers: bearer(@token)
+      assert_response :bad_gateway
+      vendors_mint
+
+      post "/voice_tokens", headers: bearer(@token)
+    end
+
+    assert_response :created
+    assert_equal 1, response.parsed_body["voice_keys_today"]
   end
 
   test "last month's spend does not count against this month's cap" do
@@ -308,13 +177,28 @@ class VoiceTokensTest < ActionDispatch::IntegrationTest
     assert_equal [ "daily_limit", "2026-12-19T00:00:00Z" ], response.parsed_body.values_at("why", "resets_at")
   end
 
-  test "voice keys do not count against the daily turn limit" do
-    vendors_mint
+  test "a cartesia answer that is not HTTP answers bad gateway and counts no key" do
+    @cartesia.reply("garbled", "{}")
+
     post "/voice_tokens", headers: bearer(@token)
 
-    get "/install", headers: bearer(@token)
+    assert_response :bad_gateway
+    assert_equal "cartesia did not answer: Net::HTTPBadResponse", response.parsed_body["error"]
+    assert_equal 0, Install.authenticate(@token).turns_on(Date.current, TurnCap::VOICE_KEY)
+  end
 
-    assert_equal 0, response.parsed_body["turns_today"]
+  test "past 120 requests in an hour from one address, voice keys are refused with why address_limit and cartesia is not asked" do
+    120.times do |n|
+      vendors_mint if n < TurnCap::VOICE_KEY_DAILY_LIMIT
+      post "/voice_tokens", headers: bearer(@token), env: { "REMOTE_ADDR" => "198.51.100.23" }
+    end
+    vendors_mint
+
+    post "/voice_tokens", headers: bearer(Install.register.last), env: { "REMOTE_ADDR" => "198.51.100.23" }
+
+    assert_response :too_many_requests
+    assert_equal "address_limit", response.parsed_body["why"]
+    assert_equal TurnCap::VOICE_KEY_DAILY_LIMIT, @cartesia.requests.size
   end
 
   test "a refused cartesia token answers bad gateway" do
@@ -324,6 +208,20 @@ class VoiceTokensTest < ActionDispatch::IntegrationTest
 
     assert_response :bad_gateway
     assert_equal "cartesia answered 401", response.parsed_body["error"]
+  end
+
+  test "a deploy without the bedrock secrets answers service unavailable, names them, and cartesia is not asked" do
+    kept = Rails.configuration.x.bedrock_token_access_key_id, Rails.configuration.x.bedrock_token_secret_access_key
+    Rails.configuration.x.bedrock_token_access_key_id = nil
+    Rails.configuration.x.bedrock_token_secret_access_key = nil
+
+    post "/voice_tokens", headers: bearer(@token)
+
+    assert_response :service_unavailable
+    assert_equal "the backend has no direct voice secrets: BEDROCK_TOKEN_ACCESS_KEY_ID, BEDROCK_TOKEN_SECRET_ACCESS_KEY", response.parsed_body["error"]
+    assert_empty @cartesia.requests
+  ensure
+    Rails.configuration.x.bedrock_token_access_key_id, Rails.configuration.x.bedrock_token_secret_access_key = kept
   end
 
   test "a deploy without the cartesia key answers service unavailable and names it" do
@@ -342,17 +240,15 @@ class VoiceTokensTest < ActionDispatch::IntegrationTest
 
   def vendors_mint
     @cartesia.reply(200, { token: "cartesia-access-token" }.to_json)
-    @google.reply(200, { access_token: "minter-access-token", expires_in: 3599, token_type: "Bearer" }.to_json)
-    @google.reply(200, { accessToken: "vertex-access-token", expireTime: "2026-12-18T12:10:00Z" }.to_json)
-    @gemini.reply(200, { name: "auth_tokens/gemini-live-token" }.to_json)
   end
 
-  def verified_claims(jwt)
-    signed, signature = jwt.rpartition(".").then { [ it[0], Base64.urlsafe_decode64(it[2]) ] }
-    minter = JSON.parse(Rails.configuration.x.google_token_minter_key)
-    assert OpenSSL::PKey::RSA.new(minter["private_key"]).public_key.verify(OpenSSL::Digest.new("SHA256"), signature, signed), "the assertion is signed with the minter's key"
-    header, claims = signed.split(".").map { JSON.parse(Base64.urlsafe_decode64(it)) }
-    assert_equal({ "alg" => "RS256", "typ" => "JWT", "kid" => "test-key-id" }, header)
-    claims
+  def with_all_installs_limit(limit)
+    kept = TurnCap::ALL_INSTALLS_VOICE_KEY_DAILY_LIMIT
+    TurnCap.send(:remove_const, :ALL_INSTALLS_VOICE_KEY_DAILY_LIMIT)
+    TurnCap.const_set(:ALL_INSTALLS_VOICE_KEY_DAILY_LIMIT, limit)
+    yield
+  ensure
+    TurnCap.send(:remove_const, :ALL_INSTALLS_VOICE_KEY_DAILY_LIMIT)
+    TurnCap.const_set(:ALL_INSTALLS_VOICE_KEY_DAILY_LIMIT, kept)
   end
 end

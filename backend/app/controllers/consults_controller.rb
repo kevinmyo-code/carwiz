@@ -22,7 +22,7 @@ class ConsultsController < ApplicationController
     reply(ask, slot, { answer:, reused: false, **counts(slot) })
   rescue OpusConsult::NoAnswer, NeonConsult::NoAnswer => e
     fail(ask, e, :bad_gateway)
-  rescue *GeminiRelay::UPSTREAM_DOWN => e
+  rescue *VendorHttp::UPSTREAM_DOWN => e
     fail(ask, e, :gateway_timeout)
   ensure
     Consult.where(id: slot.consult.id).delete_all unless saved

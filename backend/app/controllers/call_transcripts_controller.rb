@@ -5,13 +5,17 @@ class CallTranscriptsController < ApplicationController
     render json: { error: error.message }, status: :bad_request
   end
 
-  STATUS = { stored: :created, repeated: :ok, refused: :too_many_requests }.freeze
+  STATUS = { stored: :created, repeated: :ok, refused: :too_many_requests, all_installs_refused: :too_many_requests }.freeze
 
   def create
     count = install.keep_transcript(CallTranscriptForm.parse(request.request_parameters), day: Date.current)
     Rails.logger.info("call_transcript #{count.outcome}")
-    return head(STATUS.fetch(count.outcome)) unless count.outcome == :refused
-    render json: { transcripts_today: count.used, daily_transcript_limit: count.limit }, status: STATUS.fetch(count.outcome)
+    status = STATUS.fetch(count.outcome)
+    case count.outcome
+    when :refused then render json: { transcripts_today: count.used, daily_transcript_limit: count.limit }, status:
+    when :all_installs_refused then render json: { why: "all_installs_limit", all_installs_daily_transcript_limit: CallTranscript::ALL_INSTALLS_DAILY_LIMIT }, status:
+    else head status
+    end
   end
 
   def destroy_all

@@ -91,6 +91,8 @@ class TurnTimer(private val clock: TimeSource, private val marks: TurnMarks) {
 
     fun modelRoundEmpty(round: Int, finish: ModelFinish) = marks.mark(TurnMark.ModelRoundEmpty(round, finish))
 
+    fun toolRefused(round: Int, tool: String) = marks.mark(TurnMark.ToolRefused(round, tool))
+
     fun toolRan(tool: String, since: TimeMark) = marks.mark(TurnMark.ToolTime(tool, since.elapsedNow()))
 
     fun quickCheckOffered() = marks.mark(TurnMark.QuickCheckOffered)

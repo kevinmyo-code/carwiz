@@ -96,6 +96,7 @@ struct GarageShown {
     let newCar: NewCar?
     let problems: [Problem]
     let notesNotCleared: Int64?
+    var notSaved: Int64? = nil
 
     static let loading = GarageShown(loaded: false, cars: [], home: .none, callLive: false, link: nil, lamp: .noAdapter, heldKey: nil, scan: .idle, found: false, newCar: nil, problems: [], notesNotCleared: nil)
 
@@ -120,6 +121,7 @@ extension GarageShown {
         }
         problems = page.problems.map(GarageShown.problem)
         notesNotCleared = page.notesNotCleared?.int64Value
+        notSaved = page.notSaved?.int64Value
     }
 
     private static func car(_ car: GarageCarView, photo: (GarageCarView) -> CarPhoto?) -> Car {

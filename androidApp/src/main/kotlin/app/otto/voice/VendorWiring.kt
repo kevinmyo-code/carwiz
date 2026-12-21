@@ -2,8 +2,6 @@ package app.otto.voice
 
 import android.content.Context
 import app.otto.BuildConfig
-import app.otto.backend.BackendConsultant
-import app.otto.backend.BackendFeedbackBox
 import app.otto.backend.BackendInstallRemoval
 import app.otto.backend.BackendOutcomeUploads
 import app.otto.backend.BackendRefused
@@ -21,7 +19,12 @@ import app.otto.backend.OkHttpCalls
 import app.otto.backend.Platform
 import app.otto.backend.PrefsTokenStore
 import app.otto.backend.Registration
+import app.otto.bedrock.OkHttpConverseStream
+import app.otto.cartesia.OkHttpCartesiaSockets
 import app.otto.garage.OutcomeUploads
+import app.otto.graph.AppBuild
+import app.otto.graph.DirectVoice
+import app.otto.graph.VendorLinks
 import app.otto.voice.demo.DemoLanguageModel
 import app.otto.voice.demo.DemoSpeechToText
 import app.otto.voice.demo.NoConsultant
@@ -41,6 +44,7 @@ class VendorWiring(private val backend: String?) {
     private companion object {
         const val CONNECT_TIMEOUT_S = 10L
         const val READ_TIMEOUT_S = 30L
+        const val SOCKET_PING_EVERY_S = 20L
         const val INSTALL_PREFS = "install"
         const val DEMO_VOICE = "demo_voice"
         const val NO_BEDROCK_KEY = "this build has no OTTO_BACKEND_URL, so it has no Bedrock key to distil with"
@@ -57,6 +61,8 @@ class VendorWiring(private val backend: String?) {
     // CONSTRAINT: InstallBearer registers from inside a backend call that holds one of the shared dispatcher's per-host slots, so registration gets its own dispatcher, or calls waiting on it could take every slot and deadlock.
     private val registering by lazy { http.newBuilder().dispatcher(Dispatcher()).build() }
 
+    private val sockets by lazy { http.newBuilder().readTimeout(0, TimeUnit.SECONDS).pingInterval(SOCKET_PING_EVERY_S, TimeUnit.SECONDS).build() }
+
     @Volatile
     private var install: InstallToken? = null
 
@@ -66,6 +72,7 @@ class VendorWiring(private val backend: String?) {
     fun installToken(context: Context): InstallToken = install ?: synchronized(this) {
         install ?: InstallToken(
             PrefsTokenStore(context.applicationContext.getSharedPreferences(INSTALL_PREFS, Context.MODE_PRIVATE), KeystoreCipher()),
+            CoroutineScope(SupervisorJob() + Dispatchers.IO),
             if (backend != null) BackendRegistration(OkHttpCalls(registering), backend) else Registration { throw noBackend() },
         ).also { install = it }
     }
@@ -98,7 +105,13 @@ class VendorWiring(private val backend: String?) {
         if (backend == null) SpeechPreconnect { Preconnect.Skipped(DEMO_VOICE) } else directVoice(context, backend).preconnect(log)
 
     private fun directVoice(context: Context, backend: String): DirectVoice = direct ?: synchronized(this) {
-        direct ?: DirectVoice(OkHttpCalls(backendClient(context)), backend, http).also { direct = it }
+        direct ?: DirectVoice(
+            OkHttpCalls(backendClient(context)),
+            backend,
+            VendorLinks(OkHttpConverseStream(http)) { what, log -> OkHttpCartesiaSockets(sockets, what, log) },
+            AppBuild(BuildConfig.VERSION_NAME, Platform.Android),
+            CoroutineScope(SupervisorJob() + Dispatchers.Default),
+        ).also { direct = it }
     }
 
     private fun backendClient(context: Context): OkHttpClient = http.newBuilder().addInterceptor(InstallBearer(installToken(context))).build()
@@ -109,45 +122,11 @@ class VendorWiring(private val backend: String?) {
         log.write("turn models vad=${TurnModels.SILERO} turn_end=${TurnModels.SMART_TURN}")
         if (backend == null) {
             log.write("DEMO VOICE: this build has no OTTO_BACKEND_URL, so Otto hears and speaks through the demo vendors")
-            return voices(DemoSpeechToText(), DemoLanguageModel(), SilentTextToSpeech(), NoConsultant, NoFeedbackBox, turnModels)
+            return VoiceVendors(DemoSpeechToText(), DemoLanguageModel(), SilentTextToSpeech(), SileroVoiceActivity(turnModels.silero), SmartTurnEnd(turnModels.smartTurn), NoConsultant, NoFeedbackBox)
         }
         log.write("voice route=backend url=$backend")
-        log.write(DirectVoice.VENDORS)
-        val background = CoroutineScope(SupervisorJob() + Dispatchers.Default)
-        val calls = OkHttpCalls(backendClient(context))
-        val direct = directVoice(context, backend)
-        return voices(
-            direct.speechToText(log, background),
-            direct.model(log),
-            direct.textToSpeech(log),
-            BackendConsultant(calls, backend),
-            BackendFeedbackBox(calls, backend, BuildConfig.VERSION_NAME, Platform.Android),
-            turnModels,
-            direct.talkLedger(log, background),
-            direct.alertCap,
-        )
+        return directVoice(context, backend).vendors(turnModels, log)
     }
-
-    private fun voices(
-        speechToText: SpeechToText,
-        model: LanguageModel,
-        textToSpeech: TextToSpeech,
-        consultant: Consultant,
-        feedback: FeedbackBox,
-        turnModels: TurnModels,
-        talkLedger: TalkLedger? = null,
-        alertCap: AlertCap? = null,
-    ) = VoiceVendors(
-        speechToText = speechToText,
-        model = model,
-        textToSpeech = textToSpeech,
-        voiceActivity = SileroVoiceActivity(turnModels.silero),
-        turnEndModel = SmartTurnEnd(turnModels.smartTurn),
-        consultant = consultant,
-        feedback = feedback,
-        talkLedger = talkLedger,
-        alertCap = alertCap,
-    )
 
     fun callDistiller(context: Context, log: VoiceLog): CallDistiller =
         if (backend == null) CallDistiller { _, _, _ -> Distilled.Retry(NO_BEDROCK_KEY) } else directVoice(context, backend).distiller(log)

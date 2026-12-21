@@ -55,12 +55,22 @@ class BleRadio(private val context: Context, private val log: DebugLog) : Adapte
             }
         }
         log.write(LogTopic.Ble, "scan start")
-        @SuppressLint("MissingPermission")
-        scanner.startScan(null, ScanSettings.Builder().setScanMode(ScanSettings.SCAN_MODE_LOW_LATENCY).build(), callback)
+        try {
+            @SuppressLint("MissingPermission")
+            scanner.startScan(null, ScanSettings.Builder().setScanMode(ScanSettings.SCAN_MODE_LOW_LATENCY).build(), callback)
+        } catch (e: IllegalStateException) {
+            log.write(LogTopic.Ble, "scan not started, Bluetooth went off: $e")
+            close()
+            return@callbackFlow
+        }
         awaitClose {
             log.write(LogTopic.Ble, "scan stop")
-            @SuppressLint("MissingPermission")
-            scanner.stopScan(callback)
+            try {
+                @SuppressLint("MissingPermission")
+                scanner.stopScan(callback)
+            } catch (e: IllegalStateException) {
+                log.write(LogTopic.Ble, "scan already stopped, Bluetooth went off: $e")
+            }
         }
     }
 

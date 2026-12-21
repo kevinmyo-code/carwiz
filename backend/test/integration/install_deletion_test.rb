@@ -10,7 +10,7 @@ class InstallDeletionTest < ActionDispatch::IntegrationTest
   end
 
   def use(token)
-    post "/usage/turns", params: { turn_id: "turn-1" }, headers: bearer(token), as: :json
+    post "/usage/turns", params: { turn_id: "turn-1", kind: "alert" }, headers: bearer(token), as: :json
   end
 
   def rows_of(install)

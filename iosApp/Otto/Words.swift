@@ -561,6 +561,7 @@ enum Words {
     static let forgetEverythingBody = "Otto forgets every note on this screen. Your past calls stay, and Otto does not take notes from them again."
     static let forget = "Forget"
     static let memoryForgotten = "Note forgotten"
+    static let garageNotSaved = "Otto couldn't save that. It will try again with your next change."
     static let carNotesNotCleared = "Otto deleted the car but couldn't clear its notes."
     static let callNotesNotCleared = "Otto deleted the call but couldn't clear its notes."
     static let callsNotesNotCleared = "Otto deleted your calls but couldn't clear their notes."

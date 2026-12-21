@@ -42,7 +42,7 @@ class BusinessMetrics
     consults = Consult.where(day: range).count
     {
       starts_on: range.first.iso8601,
-      calls: VoiceTalk.where(day: range).count,
+      calls: VoiceTalk.where(day: range).distinct.count(Arel.sql("(install_id, call_id)")),
       talk_minutes: (talk_s / 60.0).round(1),
       consults:,
       estimated_cents: SpendRates.cents(talk_s:, consults:),

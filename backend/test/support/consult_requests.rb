@@ -15,7 +15,7 @@ module ConsultRequests
 
   def consult(token, codes: %w[P0301 P0171], car: "Civic", **fields)
     body = { why: "offer_after_codes", question: "Why does it shake at idle?", car:, codes:, facts: "Car: #{car}.\nFreeze frame: idle, cold engine.", **fields }
-    relay(Net::HTTP::Post, "/consults", { "Authorization" => token && "Bearer #{token}", "Content-Type" => "application/json" }.compact, body.to_json)
+    send_request(Net::HTTP::Post, "/consults", { "Authorization" => token && "Bearer #{token}", "Content-Type" => "application/json" }.compact, body.to_json)
   end
 
   def opus_answers(text = ANSWER, stop: "end_turn", status: 200, usage: nil)

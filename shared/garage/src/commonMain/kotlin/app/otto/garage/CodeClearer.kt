@@ -1,6 +1,7 @@
 package app.otto.garage
 
 import app.otto.model.Vin
+import app.otto.obd.ClearReply
 import app.otto.obd.CodeKind
 import app.otto.obd.DebugLog
 import app.otto.obd.DtcCode
@@ -94,15 +95,15 @@ class CodeClearer internal constructor(
     }
 
     private suspend fun sent(adapter: ReadyAdapter): CarAnswer {
-        val answer = adapter.clearCodes()
-        log("clear sent, the car answered $answer")
-        return when (val after = adapter.codes(CodeKind.Stored)) {
-            is Reading.NotRead -> CarAnswer.Ended(ClearEnd.Unconfirmed)
-            is Reading.Read -> when {
-                after.value.isEmpty() -> CarAnswer.Ended(ClearEnd.Cleared)
-                answer is Reading.NotRead -> CarAnswer.TurnedDown
-                else -> CarAnswer.Ended(ClearEnd.CameBack(after.value))
-            }
+        val reply = adapter.clearCodes()
+        log("clear sent, the car answered $reply")
+        val after = (adapter.codes(CodeKind.Stored) as? Reading.Read)?.value
+        return when {
+            after?.isEmpty() == true -> CarAnswer.Ended(ClearEnd.Cleared)
+            reply == ClearReply.Refused -> CarAnswer.TurnedDown
+            after == null -> CarAnswer.Ended(ClearEnd.Unconfirmed)
+            reply is ClearReply.NotAnswered -> CarAnswer.TurnedDown
+            else -> CarAnswer.Ended(ClearEnd.CameBack(after))
         }
     }
 

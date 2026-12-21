@@ -80,7 +80,7 @@ class CallCoordinator(
     }
 
     fun type(text: String) {
-        sent.trySend(ModelMessage.UserSaid(text))
+        sent.trySend(ModelMessage.UserSaid(TypedMessage.capped(text)))
     }
 
     fun inject(words: String) {

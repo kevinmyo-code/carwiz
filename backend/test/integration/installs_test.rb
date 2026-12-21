@@ -16,14 +16,14 @@ class InstallsTest < ActionDispatch::IntegrationTest
     refute Install.where(token_digest: token).exists?
   end
 
-  test "an install checks itself with its token and sees today's usage" do
-    token = register
+  test "an install checks itself with its token and sees its id" do
+    post "/installs"
+    install_id, token = response.parsed_body.values_at("install_id", "token")
 
     get "/install", headers: bearer(token)
 
     assert_response :ok
-    assert_equal 0, response.parsed_body["turns_today"]
-    assert_equal Rails.configuration.x.daily_turn_limit, response.parsed_body["daily_turn_limit"]
+    assert_equal({ "install_id" => install_id }, response.parsed_body)
   end
 
   test "a missing token is unauthorized" do
@@ -62,5 +62,24 @@ class InstallsTest < ActionDispatch::IntegrationTest
       post "/installs"
     end
     assert_response :created
+  end
+
+  test "IPv6 addresses in one /64 share the sign-up limit" do
+    InstallsController::SIGN_UPS_PER_HOUR.times { |n| post "/installs", env: { "REMOTE_ADDR" => "2001:db8:0:1::#{n + 1}" } }
+    assert_response :created
+
+    post "/installs", env: { "REMOTE_ADDR" => "2001:db8:0:1:ffff:ffff:ffff:ffff" }
+
+    assert_response :too_many_requests
+  end
+
+  test "IPv6 addresses in another /64 and other IPv4 addresses keep their own sign-up limits" do
+    InstallsController::SIGN_UPS_PER_HOUR.times { post "/installs", env: { "REMOTE_ADDR" => "2001:db8:0:1::1" } }
+
+    [ "2001:db8:0:2::1", "198.51.100.24" ].each do |address|
+      post "/installs", env: { "REMOTE_ADDR" => address }
+
+      assert_response :created, address
+    end
   end
 end

@@ -1,5 +1,6 @@
 package app.otto.ui
 
+import java.io.IOException
 import app.otto.garage.AdapterRadio
 import app.otto.garage.CarForm
 import app.otto.garage.CarWatch
@@ -39,15 +40,18 @@ import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -58,7 +62,8 @@ import kotlinx.datetime.LocalDate
 class GarageViewModelTest {
     private val main = StandardTestDispatcher()
     private val gti = CarId("gti")
-    private val saved = SavedGarage(GarageStore(Text(), SetAside { }))
+    private val file = Text()
+    private val saved = SavedGarage(GarageStore(file, SetAside { }))
     private var forgets = true
     private val forgotten = mutableListOf<CarId>()
     private val memory = object : CallMemory by NoCallMemory {
@@ -155,6 +160,7 @@ class GarageViewModelTest {
         val beltAndHoses = belt.copy(work = checkNotNull(ServiceWork.Described.of("New belt and hoses")), mileage = Miles(63_000))
         viewModel.logService(gti, oil)
         viewModel.logService(gti, belt)
+        runCurrent()
         viewModel.editService(gti, at = 1, beltAndHoses)
         runCurrent()
         assertEquals(listOf(oil, beltAndHoses), saved.garage.value?.car(gti)?.maintenance?.entries)
@@ -168,10 +174,38 @@ class GarageViewModelTest {
         val belt = ServiceEntry(checkNotNull(ServiceWork.Described.of("New belt")), DoneWhen.On(LocalDate(2026, 11, 2)), null, EntrySource.App)
         viewModel.logService(gti, oil)
         viewModel.logService(gti, belt)
+        runCurrent()
         viewModel.deleteService(gti, at = 0)
         runCurrent()
         assertEquals(listOf(belt), saved.garage.value?.car(gti)?.maintenance?.entries)
         assertEquals(LogbookChange.Deleted, viewModel.logbookNotice.value?.change)
+    }
+
+    @Test
+    fun aDoubleTapOnDeleteRemovesOneEntry() = runTest(main) {
+        val viewModel = viewModelWithTheGti()
+        val oil = ServiceEntry(checkNotNull(ServiceWork.Described.of("Oil change")), DoneWhen.On(LocalDate(2026, 9, 1)), null, EntrySource.App)
+        val belt = ServiceEntry(checkNotNull(ServiceWork.Described.of("New belt")), DoneWhen.On(LocalDate(2026, 11, 2)), null, EntrySource.App)
+        viewModel.logService(gti, oil)
+        viewModel.logService(gti, belt)
+        runCurrent()
+        file.slow = true
+        viewModel.deleteService(gti, at = 0)
+        viewModel.deleteService(gti, at = 0)
+        advanceUntilIdle()
+        assertEquals(listOf(belt), saved.garage.value?.car(gti)?.maintenance?.entries)
+    }
+
+    @Test
+    fun aChangeThePhoneCannotWriteShowsANoticeAndStaysOnScreen() = runTest(main) {
+        val viewModel = viewModelWithTheGti()
+        file.full = true
+        viewModel.rename(gti, "Golf")
+        runCurrent()
+        assertEquals("Golf", saved.garage.value?.car(gti)?.name)
+        val notice = assertNotNull(viewModel.garageNotSaved.value)
+        viewModel.garageNotSavedShown(notice)
+        assertNull(viewModel.garageNotSaved.value)
     }
 
     @Test
@@ -230,9 +264,14 @@ class GarageViewModelTest {
     }
 
     private class Text(var text: String? = null) : TextFile {
+        var full = false
+        var slow = false
+
         override suspend fun read(): String? = text
 
         override suspend fun write(text: String) {
+            if (slow) delay(1.seconds)
+            if (full) throw IOException("No space left on device")
             this.text = text
         }
     }

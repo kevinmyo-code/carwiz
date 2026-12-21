@@ -28,6 +28,8 @@ import app.otto.theme.OttoSize
 import app.otto.theme.OttoSpace
 import app.otto.theme.OttoTheme
 import app.otto.voice.AudioMode
+import app.otto.voice.ShowChat
+import app.otto.voice.SwitchToVoice
 
 const val OFF_KEY_ALPHA = 0.5f
 
@@ -108,8 +110,8 @@ fun CallKeys(
                 OttoIcons.Chat,
                 onClick = {
                     when (val tap = state.chatTap) {
-                        is ChatTap.Voice -> onSwitch(tap.mode)
-                        is ChatTap.Chat -> onChat(tap.open)
+                        is SwitchToVoice -> onSwitch(tap.mode)
+                        is ShowChat -> onChat(tap.open)
                     }
                 },
                 on = state.chatShown,

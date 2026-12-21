@@ -80,6 +80,18 @@ class CurrentCallTest {
     }
 
     @Test
+    fun aHugeTypedMessageReachesTheCallCutAtTheCap() = runTest {
+        val calls = calls()
+        calls.start(AudioMode.ChatOnly)
+        delay(1_000)
+        calls.call.value?.type("a".repeat(TypedMessage.MAX_CHARS * 3))
+        delay(1_000)
+        val typed = checkNotNull(calls.call.value).transcript.value.single { it.who == Who.User }
+        assertEquals(TypedMessage.MAX_CHARS, typed.text.length)
+        calls.end()
+    }
+
+    @Test
     fun anEndedCallIsKeptWithItsStartItsCarItsLengthAndItsLines() = runTest {
         val calls = calls()
         calls.start(AudioMode.ChatOnly)

@@ -1,9 +1,10 @@
 class InstallsController < ApplicationController
+  include AddressRateLimit
+
   SIGN_UPS_PER_HOUR = 10
-  SIGN_UPS = ActiveSupport::Cache::MemoryStore.new
 
   skip_before_action :authenticate_install, only: :create
-  rate_limit to: SIGN_UPS_PER_HOUR, within: 1.hour, only: :create, store: SIGN_UPS
+  rate_limit_by_address to: SIGN_UPS_PER_HOUR, within: 1.hour, only: :create
 
   def create
     registered, token = Install.register
@@ -11,16 +12,11 @@ class InstallsController < ApplicationController
   end
 
   def show
-    render json: {
-      install_id: install.id,
-      turns_today: install.turns_on(Date.current),
-      daily_turn_limit: TurnCap.user.limit
-    }
+    render json: { install_id: install.id }
   end
 
   def destroy
     install.forget!
-    LiveSlots::SHARED.reclaim_all(install.id)
     head :no_content
   end
 end

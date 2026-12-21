@@ -60,7 +60,7 @@ class ModelAndTools(
         tidyConversation(next = guess)
         val heard = heardTurn.trimmed(conversation)
         val live = LiveBlock.of(tools.live())
-        return Speculation.start(scope, model, guess, live, timer, request(heard + guess, live, toolsAllowed = true, UserCues.read(guess.text, heard, live, tools.car(), tools.adapter())?.cue))
+        return Speculation.start(scope, model, guess, live, timer, request(heard + guess, live, ToolUse.Allowed, UserCues.read(guess.text, heard, live, tools.car(), tools.adapter())?.cue))
     }
 
     override fun answers(turn: ModelMessage.AppNoticed): Boolean = when (turn) {
@@ -104,7 +104,7 @@ class ModelAndTools(
         cue?.let(timer::userCue)
         if (turn is ModelMessage.AppNoticed.Drive || turn is ModelMessage.AppNoticed.ToolsBack) {
             timer.liveInTurn(heardLive)
-            round(1, heardLive, toolsAllowed = false, speculation = null)
+            round(1, heardLive, ToolUse.Withheld, speculation = null)
             return@flow
         }
         val carried = SetupCarryOn.of(tools, turn) { checkIn(OttoBrief.CHECKING_THE_CAR) }
@@ -126,7 +126,7 @@ class ModelAndTools(
     private suspend fun FlowCollector<ReplyText>.answerInRounds(live: LiveBlock, speculation: Speculation?): Boolean {
         for (round in 1..MAX_ROUNDS) {
             val (calls, unbacked) = try {
-                round(round, live, toolsAllowed = round < MAX_ROUNDS, speculation.takeIf { round == 1 })
+                round(round, live, if (round < MAX_ROUNDS) ToolUse.Allowed else ToolUse.Withheld, speculation.takeIf { round == 1 })
             } catch (trouble: VendorTrouble) {
                 if (confirming == null) throw trouble
                 return true
@@ -143,20 +143,21 @@ class ModelAndTools(
         return true
     }
 
-    private suspend fun FlowCollector<ReplyText>.round(round: Int, live: LiveBlock, toolsAllowed: Boolean, speculation: Speculation?): RoundEnd {
+    private suspend fun FlowCollector<ReplyText>.round(round: Int, live: LiveBlock, toolUse: ToolUse, speculation: Speculation?): RoundEnd {
         val sent = timer.stopwatch()
         var firstToken = true
         val said = StringBuilder()
         val saidFrom = emitted
         val calls = mutableListOf<ModelEvent.ToolCall>()
         var finish = ModelFinish.Unstated
-        val request = request(heardTurn.trimmed(conversation), live, toolsAllowed, cue?.cue)()
+        var refused: String? = null
+        val request = request(heardTurn.trimmed(conversation), live, toolUse, cue?.cue)()
         val tag = ToneTag()
         val hold = ClaimHold { it.backed(tools, conversation) }
         var unbacked: ToolClaim? = null
         var modelSpoke = false
         try {
-            (speculation?.take(request) ?: model.stream(request).also { timer.modelRequested() }).refusingToolCallsUnless(toolsAllowed).eachWithin(VendorWait.ModelFirstToken, VendorWait.ModelNextToken, timer).collect { event ->
+            (speculation?.take(request) ?: model.stream(request).also { timer.modelRequested() }).refusingToolCallsUnless(toolUse != ToolUse.Undeclared).eachWithin(VendorWait.ModelFirstToken, VendorWait.ModelNextToken, timer).collect { event ->
                 if (firstToken && event !is ModelEvent.Finished) {
                     timer.firstToken(round, sent)
                     firstToken = false
@@ -166,7 +167,7 @@ class ModelAndTools(
                         modelSpoke = true
                         sayModelWords(hold.feed(tag.feed(event.delta)), tag, said)
                     }
-                    is ModelEvent.ToolCall -> calls += event
+                    is ModelEvent.ToolCall -> if (toolUse == ToolUse.Allowed) calls += event else refused = event.name
                     is ModelEvent.Finished -> finish = event.reason
                 }
             }
@@ -179,7 +180,11 @@ class ModelAndTools(
             if (said.isNotEmpty()) addSaid(said.toString(), saidFrom)
             if (said.isNotEmpty()) cards.ottoSaid(said.toString(), saidFrom, tools.onCall())
         }
-        if (said.isBlank() && calls.isEmpty() && (unbacked == null || !toolsAllowed)) emptyRound(round, finish)
+        refused?.let { tool ->
+            timer.toolRefused(round, tool)
+            if (said.isBlank()) return round(round, live, ToolUse.Undeclared, speculation = null)
+        }
+        if (said.isBlank() && calls.isEmpty() && (unbacked == null || toolUse != ToolUse.Allowed)) emptyRound(round, finish)
         answeredThisTurn = answeredThisTurn || said.isNotBlank()
         if (said.isNotBlank()) quickCheck.spoke(tools, timer)
         if (said.isNotBlank()) confirming?.modelAdded = true
@@ -222,14 +227,14 @@ class ModelAndTools(
         conversation += ModelMessage.OttoSaid(text)
     }
 
-    private fun request(conversation: List<ModelMessage>, live: LiveBlock, toolsAllowed: Boolean, cue: UserCue?): suspend () -> ModelRequest {
+    private fun request(conversation: List<ModelMessage>, live: LiveBlock, toolUse: ToolUse, cue: UserCue?): suspend () -> ModelRequest {
         val car = quickCheck.seen(tools.car())
         val state = BriefState(car, tools.adapter(), tools.units())
         val knownIssues = issues.glance(car)
         val zone = zone()
         return {
             val facts = OttoBrief.facts(car, state.adapter, knownIssues, memory.recall(), state.units, zone).let { facts -> name.facts()?.let { "$facts\n$it" } ?: facts }
-            ModelRequest(car, OttoBrief.compose(state), facts, state.units, conversation, live, ToolOffer.of(state, conversation), toolsAllowed, cue)
+            ModelRequest(car, OttoBrief.compose(state), facts, state.units, conversation, live, ToolOffer.of(state, conversation), toolUse, cue)
         }
     }
 

@@ -2,6 +2,8 @@ package app.otto.voice
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.TimeSource
@@ -42,5 +44,12 @@ class MicWindowsTest {
 
     private companion object {
         const val HALF_SCALE: Short = 16_384
+    }
+
+    @Test
+    fun anInputWithNoRateOrNoChannelsGivesNoWindows() {
+        assertNull(MicWindows.forInput(rateHz = 0, channels = 1))
+        assertNull(MicWindows.forInput(rateHz = 48_000, channels = 0))
+        assertNotNull(MicWindows.forInput(rateHz = 48_000, channels = 1))
     }
 }

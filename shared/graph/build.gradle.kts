@@ -18,6 +18,9 @@ kotlin {
     sourceSets {
         commonMain.dependencies {
             api(project(":shared:cartools"))
+            api(project(":shared:backend"))
+            api(project(":shared:bedrock"))
+            api(project(":shared:cartesia"))
         }
         commonTest.dependencies {
             implementation(libs.kotlin.test)

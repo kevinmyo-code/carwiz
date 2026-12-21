@@ -74,6 +74,14 @@ class DailyExpiryTest < ActiveSupport::TestCase
     assert_equal [ [ kept_turn.id ], [ kept_talk.id ], [ kept_consult.id ] ], [ UsageTurn.pluck(:id), VoiceTalk.pluck(:id), Consult.pluck(:id) ]
   end
 
+  test "the all installs voice key count of a day over a year ago is deleted and a younger one is kept" do
+    [ 364, 366 ].each { VoiceKeyDay.take(it.days.ago.to_date) }
+
+    DailyExpiry.delete_expired("voice_key_day_expiry")
+
+    assert_equal [ 364.days.ago.to_date ], VoiceKeyDay.pluck(:day)
+  end
+
   test "each run deletes every kind and logs how many of each it deleted" do
     feedback_from(200.days)
     transcript_from(uploaded: 400.days)
