@@ -1,3 +1,4 @@
 package app.otto.garage.guide
 
-internal val MITSUBISHI_REPAIR_GUIDES: List<RepairGuide> = emptyList()
+internal val MITSUBISHI_REPAIR_GUIDES: List<RepairGuide> =
+    EVO_X_REPAIR_GUIDES + OUTLANDER_REPAIR_GUIDES + CLASSIC_LANCER_REPAIR_GUIDES
