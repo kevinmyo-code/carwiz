@@ -206,6 +206,8 @@ class OttoPhone(backendUrl: String, tokens: TokenStore, onnx: OnnxModels) {
 
     fun openDriveHistory(car: GarageCarView, onChange: (DriveHistoryPageView) -> Unit): OpenDriveHistory = garage.openDriveHistory(car, screenChild(), onChange)
 
+    fun openCodes(car: GarageCarView, onChange: (CodesStepView) -> Unit): OpenCodes = garage.openCodes(car, screenChild(), onChange)
+
     fun frameTrend(car: GarageCarView, code: String, onLoaded: (FrameTrendView) -> Unit): CallWatch = garage.frameTrend(car, code, screen, onLoaded)
 
     private fun startOn(mode: AudioMode, car: CallCar, ask: CallAsk? = null) {

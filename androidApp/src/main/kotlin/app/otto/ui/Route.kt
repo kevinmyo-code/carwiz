@@ -24,6 +24,10 @@ sealed interface Route {
         override val back: Route = Car(car)
     }
 
+    data class Codes(val car: CarId) : Route {
+        override val back: Route = Car(car)
+    }
+
     data class DriveHistory(val car: CarId) : Route {
         override val back: Route = Car(car)
     }
@@ -105,6 +109,7 @@ sealed interface Route {
         private const val SHARE_LOGBOOK = "share-logbook:"
         private const val LIVE_DATA = "live-data:"
         private const val DRIVE_HISTORY = "drive-history:"
+        private const val CODES = "codes:"
         private const val FRAME = "frame:"
         private const val REPAIR_GUIDES = "repair-guides:"
         private const val REPAIR_GUIDE = "repair-guide:"
@@ -122,6 +127,7 @@ sealed interface Route {
             is ServiceIntervals -> SERVICE_INTERVALS + route.car.value
             is ShareLogbook -> SHARE_LOGBOOK + saved(route.back)
             is DriveHistory -> DRIVE_HISTORY + route.car.value
+            is Codes -> CODES + route.car.value
             is FreezeFrame -> FRAME + route.code.value + ":" + route.car.value
             is RepairGuides -> REPAIR_GUIDES + route.car.value
             is RepairGuide -> REPAIR_GUIDE + route.guide + ":" + route.car.value
@@ -132,6 +138,7 @@ sealed interface Route {
             saved.startsWith(CAR) -> Car(CarId(saved.removePrefix(CAR)))
             saved.startsWith(LIVE_DATA) -> LiveData(CarId(saved.removePrefix(LIVE_DATA)))
             saved.startsWith(DRIVE_HISTORY) -> DriveHistory(CarId(saved.removePrefix(DRIVE_HISTORY)))
+            saved.startsWith(CODES) -> Codes(CarId(saved.removePrefix(CODES)))
             saved.startsWith(TRANSCRIPT) -> Transcript(Instant.fromEpochMilliseconds(saved.removePrefix(TRANSCRIPT).toLong()))
             saved.startsWith(MAINTENANCE) -> Maintenance(CarId(saved.removePrefix(MAINTENANCE)))
             saved.startsWith(LOGBOOK_ENTRY) -> saved.removePrefix(LOGBOOK_ENTRY).split(":", limit = 2).let { (at, car) -> LogbookEntry(CarId(car), at.toInt()) }

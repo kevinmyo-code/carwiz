@@ -89,8 +89,15 @@ class CarWatch(
         return if (guestLink) AdapterPlace.InTheGuestCar else AdapterPlace.NotInAGuestCar
     }
 
+    suspend fun scanNow(): ScanNow {
+        val adapter = (link.state.value as? LinkState.Connected)?.adapter ?: return ScanNow.NoAdapter
+        return scanning.scanNow(adapter).also { if (it != ScanNow.NoAnswer) drive.carFound() }
+    }
+
+    fun codesPage(car: CarId, scope: CoroutineScope): CodesPage = CodesPage(car, scope, ::scanNow, clearing)
+
     private suspend fun refreshAfterClear() {
-        (link.state.value as? LinkState.Connected)?.let { scanning.refresh(it.adapter) }
+        scanNow()
     }
 
     fun showLive(shown: Boolean) {

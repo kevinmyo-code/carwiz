@@ -14,7 +14,7 @@ class RouteTest {
     fun everyRouteSurvivesBeingSaved() {
         listOf(
             Route.Home, Route.Garage, Route.AddCar, Route.Adapter, Route.Settings, Route.Notices, Route.Car(CarId("car:1")), Route.FreezeFrame(CarId("car:1"), DtcCode.parse("P0171")!!), Route.PastCalls, Route.Transcript(Instant.parse("2026-12-12T09:00:00.123Z")),
-            Route.Maintenance(CarId("car:1")), Route.Logbook(CarId("car:1")), Route.LogbookEntry(CarId("car:1"), 12), Route.ServiceIntervals(CarId("car:1")), Route.DriveHistory(CarId("drive-history:car")),
+            Route.Maintenance(CarId("car:1")), Route.Logbook(CarId("car:1")), Route.LogbookEntry(CarId("car:1"), 12), Route.ServiceIntervals(CarId("car:1")), Route.DriveHistory(CarId("drive-history:car")), Route.Codes(CarId("codes:car")),
             Route.RepairGuides(CarId("car:1")), Route.RepairGuide(CarId("car:1"), "n52-drive-belt"),
             Route.ShareLogbook(Route.Maintenance(CarId("car:1"))), Route.ShareLogbook(Route.Logbook(CarId("logbook:car"))),
         ).forEach { route ->
@@ -35,6 +35,7 @@ class RouteTest {
         assertEquals(Route.Settings, Route.Notices.back)
         assertEquals(Route.PastCalls, Route.Transcript(Instant.parse("2026-12-12T09:00:00Z")).back)
         assertEquals(Route.Car(CarId("a")), Route.DriveHistory(CarId("a")).back)
+        assertEquals(Route.Car(CarId("a")), Route.Codes(CarId("a")).back)
         assertEquals(Route.Car(CarId("a")), Route.FreezeFrame(CarId("a"), DtcCode.parse("P0171")!!).back)
     }
 

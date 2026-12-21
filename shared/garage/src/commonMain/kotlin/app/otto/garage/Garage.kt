@@ -117,11 +117,12 @@ data class Garage(
         return Received.Saved(garage.copy(selected = scannedSelection(owner)), owner)
     }
 
-    fun refresh(scan: Scan, lastRead: CarId?): Garage {
+    fun refresh(scan: Scan, lastRead: CarId?, ask: RefreshAsk = RefreshAsk.Timer): Garage {
         if (scan.reads.stored !is Reading.Read) return this
         val saved = receive(scan, refreshTarget((scan.reads.vin as? Reading.Read)?.value, lastRead)) as? Received.Saved ?: return this
-        val nothingNew = car(saved.car)?.scans?.lastOrNull()?.reads?.findings() == saved.garage.car(saved.car)?.scans?.lastOrNull()?.reads?.findings()
-        val filed = if (nothingNew) change(saved.car) { it.readFromCar(scan).judged(scan) } else saved.garage
+        val keepsLastScan = ask == RefreshAsk.Timer &&
+            car(saved.car)?.scans?.lastOrNull()?.reads?.findings() == saved.garage.car(saved.car)?.scans?.lastOrNull()?.reads?.findings()
+        val filed = if (keepsLastScan) change(saved.car) { it.readFromCar(scan).judged(scan) } else saved.garage
         return filed.copy(selected = selected)
     }
 

@@ -60,6 +60,7 @@ class CarDashboardTest {
                 onCall = { taps += "call" },
                 onAsk = {},
                 onLiveData = { taps += "live" },
+                onCodes = { taps += "codes" },
                 onDriveHistory = { taps += "drive history" },
                 onGuides = { taps += "repair guides" },
                 onOpenCode = { taps += "open ${it.value}" },
@@ -99,6 +100,14 @@ class CarDashboardTest {
         show(car("GTI", reads()))
         compose.onNodeWithText("Switch").performClick()
         assertEquals(listOf("switch"), taps)
+    }
+
+    @Test
+    fun scanAndClearCodesOpensFromTheCar() {
+        show(car("GTI", reads(stored = codes("P0171"))))
+        compose.onNode(hasScrollAction()).performScrollToNode(hasText("Scan and clear codes"))
+        compose.onNodeWithText("Scan and clear codes").performClick()
+        assertEquals(listOf("codes"), taps)
     }
 
     @Test

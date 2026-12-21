@@ -30,6 +30,7 @@ The tokens, the fonts, and the components of sections 2 and 3 are built on both 
 | OBD adapter | Switchboard | Switchboard |
 | Live data | Switchboard | Switchboard |
 | Drive history | Switchboard | Switchboard |
+| Codes, scan and clear | Switchboard | Switchboard |
 
 Add car opens the by-hand form on both apps. It has no "Read the VIN from the car" button until the found-by-scan form is built, and a scan still adds a car through the new car sheet. The Missing details marker opens Car until the Car details form is built.
 
