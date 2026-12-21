@@ -81,16 +81,17 @@ PACKAGE = re.compile(r"^\s*package\s+([\w.]+)")
 PLATFORM_IMPORTS = ("android.", "androidx.", "com.google.", "com.cartesia.", "com.openai.", "com.anthropic.")
 SHARED_MAY_IMPORT = {
 	"model": ("model",),
+	"sync": ("sync",),
 	"obd": ("obd", "model"),
-	"garage": ("garage", "obd", "model"),
-	"voice": ("voice", "model"),
+	"garage": ("garage", "obd", "sync", "model"),
+	"voice": ("voice", "sync", "model"),
 	"cartools": ("cartools", "garage", "obd", "voice", "model"),
-	"graph": ("graph", "backend", "bedrock", "cartesia", "cartools", "garage", "obd", "voice", "model"),
+	"graph": ("graph", "backend", "bedrock", "cartesia", "cartools", "garage", "obd", "sync", "voice", "model"),
 	"bedrock": ("bedrock", "voice", "model"),
 	"cartesia": ("cartesia", "voice", "model"),
-	"backend": ("backend", "garage", "obd", "voice", "model"),
+	"backend": ("backend", "garage", "obd", "sync", "voice", "model"),
 	"voicetest": ("voicetest", "voice", "model"),
-	"ios": ("ios", "backend", "graph", "cartools", "garage", "obd", "bedrock", "cartesia", "voice", "model"),
+	"ios": ("ios", "backend", "graph", "cartools", "garage", "obd", "sync", "bedrock", "cartesia", "voice", "model"),
 }
 TEST_ONLY_MODULES = ("voicetest",)
 

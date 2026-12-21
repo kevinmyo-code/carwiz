@@ -243,10 +243,15 @@
    "why": "Both phones share one copy of each request and each answer.",
    "talks": "Imports voice and model. Reaches the network only through `Http`, and keeps the token through `TokenStore`."
   },
+  "sync": {
+   "what": "Account sync: the keys of the pieces that sync, the marks that say what a phone last agreed on, the rules for two phones that differ, the seal, and when to sync.",
+   "why": "The garage and Otto's memory sync by the same rules, so the rules sit below both and know neither.",
+   "talks": "Imports no other module. Reaches the data through `SyncedStore`, the backend through `SyncServer`, and the platform's encryption through `SyncCipher`."
+  },
   "voice": {
    "what": "The call: the coordinator, turn detection and its two models, the tools, the prompt, speech out, memory, timing marks and call history.",
    "why": "The largest module. The call is split into one-job parts so that no file grows into a catch-all.",
-   "talks": "Imports model only. Everything else arrives through its ports."
+   "talks": "Imports model, and sync to offer the memory as a `SyncedStore`. Everything else arrives through its ports."
   },
   "garage": {
    "what": "The user's cars, their scans, the adapter link over Bluetooth LE, guided connect, code clearing, code playbooks and driving alerts.",
@@ -284,6 +289,9 @@
   "CartesiaTokens": "Gives the current Cartesia access token.",
   "SocketListener": "Hears what a Cartesia socket says: open, a message, a close, or a failure.",
   "Http": "Sends one HTTP request and returns its status and body.",
+  "SyncedStore": "One saved file that syncs, cut into keyed pieces: the garage or Otto's memory.",
+  "SyncServer": "Hands out the user's sync key, and pulls and pushes sealed records.",
+  "SyncCipher": "The phone's own AES-GCM and HMAC. javax.crypto on Android, CryptoKit on iPhone.",
   "InstallRemoval": "Asks the backend to delete this install and all its data.",
   "Registration": "Registers the install with the backend and returns its token.",
   "TokenStore": "Reads, writes and clears the install token.",

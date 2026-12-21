@@ -20,6 +20,7 @@ kotlin {
         commonMain.dependencies {
             api(libs.kotlinx.coroutines.core)
             api(project(":shared:model"))
+            api(project(":shared:sync"))
             api(libs.kotlinx.datetime)
             api(libs.kotlinx.serialization.json)
             implementation(libs.atomicfu)
