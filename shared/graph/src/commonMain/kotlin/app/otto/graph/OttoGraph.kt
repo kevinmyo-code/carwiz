@@ -40,6 +40,7 @@ import app.otto.voice.CallSave
 import app.otto.voice.CarTools
 import app.otto.voice.CurrentCall
 import app.otto.voice.DistillJob
+import app.otto.voice.FeedbackBox
 import app.otto.voice.GuestReads
 import app.otto.voice.KnownCars
 import app.otto.voice.MemoryBook
@@ -48,6 +49,7 @@ import app.otto.voice.SetupRetry
 import app.otto.voice.StoredCallMemory
 import app.otto.voice.TranscriptUploader
 import app.otto.voice.TranscriptUploads
+import app.otto.voice.TypedReports
 import app.otto.voice.VoiceLog
 import app.otto.voice.demo.NoCallMemory
 import kotlin.time.Clock
@@ -92,6 +94,8 @@ class OttoGraph(
     val transcriptUploader = TranscriptUploader(callHistory, LogsGoWithTranscripts(backend.transcripts, logUploader), switches.helpImprove, voiceLog)
 
     val outcomeUploader = OutcomeUploader(garage, backend.outcomes, switches.helpImprove, garageLog)
+
+    val reports = TypedReports(backend.feedback, voiceLog)
 
     val knownCars = KnownCars { garage.load().car(it) != null }
 
@@ -173,6 +177,6 @@ class OttoGraph(
 
 class GraphScopes(val screen: CoroutineScope, val calls: CoroutineScope, val work: CoroutineScope)
 
-class BackendPorts(val reachable: Boolean, val transcripts: TranscriptUploads, val outcomes: OutcomeUploads, val logs: LogUploads)
+class BackendPorts(val reachable: Boolean, val transcripts: TranscriptUploads, val outcomes: OutcomeUploads, val logs: LogUploads, val feedback: FeedbackBox)
 
 class UserSwitches(val remembers: StateFlow<Boolean>, val helpImprove: StateFlow<Boolean>)

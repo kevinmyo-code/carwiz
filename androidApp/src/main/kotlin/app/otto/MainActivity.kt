@@ -24,6 +24,7 @@ import app.otto.ui.GarageViewModel
 import app.otto.ui.MemoryViewModel
 import app.otto.ui.OttoApp
 import app.otto.ui.PastCallsViewModel
+import app.otto.ui.ReportIssueViewModel
 import app.otto.ui.UpdateGate
 import app.otto.update.UpdateFlow
 import app.otto.voice.voiceLog
@@ -76,6 +77,12 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    private val reportIssue: ReportIssueViewModel by viewModels {
+        viewModelFactory {
+            initializer { ReportIssueViewModel((application as OttoApplication).graph.reports::send) }
+        }
+    }
+
     private val driveHistory: DriveHistoryViewModel by viewModels {
         viewModelFactory {
             initializer { DriveHistoryViewModel((application as OttoApplication).graph.drives) }
@@ -121,6 +128,7 @@ class MainActivity : ComponentActivity() {
                         memory,
                         deleteData,
                         deleteUploads,
+                        reportIssue,
                         driveHistory,
                         app.units,
                         app.background.refusal.raised,

@@ -17,6 +17,8 @@ class CallAsk private constructor(val words: String) {
 
         fun openIssue(text: String): CallAsk = CallAsk("Let's look at this: ${text.trim()}")
 
+        fun reportIssue(): CallAsk = CallAsk("Something in the app isn't working right. Help me sort it out, or send it to the team.")
+
         private fun joined(codes: List<String>): String {
             require(codes.isNotEmpty()) { "an ask about codes names at least one" }
             return codes.joinToString()
