@@ -25,43 +25,45 @@ struct StatusBlock: View {
                 Punched(icon: icon, size: OttoSize.statusIcon)
                     .padding(.bottom, StatusBlock.iconGap)
             }
-            OttoText(word, .state, color: ink)
+            OttoText(word, .state, color: tone.ink)
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityAddTraits(.isHeader)
             if let line {
-                OttoText(line, .body, color: ink)
+                OttoText(line, .body, color: tone.ink)
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.top, OttoSpace.tight)
             }
             if !stats.isEmpty {
-                StatRow(stats: stats, ink: ink)
+                StatRow(stats: stats, ink: tone.ink)
                     .padding(.top, StatusBlock.statsGap)
             }
         }
-        .foregroundStyle(ink)
+        .foregroundStyle(tone.ink)
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.vertical, OttoSpace.block)
         .padding(.horizontal, StatusBlock.sides)
-        .background(fill, in: RoundedRectangle(cornerRadius: OttoRadius.block))
-    }
-
-    private var fill: Color {
-        switch tone {
-        case .alert: OttoColors.alert
-        case .plain: OttoColors.card
-        }
-    }
-
-    private var ink: Color {
-        switch tone {
-        case .alert: OttoColors.onAlert
-        case .plain: OttoColors.ink
-        }
+        .background(tone.fill, in: RoundedRectangle(cornerRadius: OttoRadius.block))
     }
 
     static let sides: CGFloat = 22
     private static let iconGap: CGFloat = 10
     private static let statsGap: CGFloat = 18
+}
+
+extension StatusBlock.Tone {
+    var fill: Color {
+        switch self {
+        case .alert: OttoColors.alert
+        case .plain: OttoColors.card
+        }
+    }
+
+    var ink: Color {
+        switch self {
+        case .alert: OttoColors.onAlert
+        case .plain: OttoColors.ink
+        }
+    }
 }
 
 struct StatRow: View {
