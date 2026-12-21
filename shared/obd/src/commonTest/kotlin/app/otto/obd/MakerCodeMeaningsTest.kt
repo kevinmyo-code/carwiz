@@ -28,7 +28,7 @@ class MakerCodeMeaningsTest {
     @Test
     fun eachMakeReadsItsOwnFamilysTitleForTheSameCode() {
         assertEquals(CodeMeaning.MakerKnown("Barometric Pressure Sensor Too Low Or Too High", MakerFamily.Suzuki), meaningOf("P1450", "SUZUKI"))
-        assertEquals(CodeMeaning.MakerKnown("Barometric Pressure Sensor Circuit", MakerFamily.Chrysler), meaningOf("P1450", "JEEP"))
+        assertEquals(CodeMeaning.MakerKnown("Barometric Pressure Sensor Circuit", MakerFamily.Gm), meaningOf("P1450", "CHEVROLET"))
     }
 
     @Test
@@ -36,6 +36,37 @@ class MakerCodeMeaningsTest {
         assertEquals(CodeMeaning.MakerKnown("Engine Operating Temp Below Acceptable Range", MakerFamily.Chrysler), meaningOf("P1281", "JEEP"))
         assertEquals(CodeMeaning.MakerKnown("Fuel Pump Relay Control Circuit Open Or Shorted", MakerFamily.Chrysler), meaningOf("P1282", "JEEP"))
         assertEquals(CodeMeaning.MakerKnown("Accelerator Pedal Position (APP) Sensor 2 Performance", MakerFamily.Gm), meaningOf("P1281", "CHEVROLET"))
+    }
+
+    @Test
+    fun aJeepDoesNotReadTheGmTitlesTheSourceCopiedIntoThePlymouthFile() {
+        val copied = listOf("P1405", "P1406", "P1407", "P1408", "P1409", "P1410", "P1415", "P1416", "P1418", "P1420", "P1421", "P1423", "P1431", "P1432", "P1433", "P1441", "P1442", "P1450", "P1460")
+        copied.forEach { code -> assertEquals(CodeMeaning.MakerSpecific(CodeArea.AuxiliaryEmissions), meaningOf(code, "JEEP"), code) }
+    }
+
+    @Test
+    fun aNissanOrInfinitiDoesNotReadHondasOrMazdasTitles() {
+        listOf("NISSAN", "INFINITI").forEach { make ->
+            assertEquals(CodeMeaning.MakerSpecific(CodeArea.FuelAndAir), meaningOf("P1259", make), make)
+            assertEquals(CodeMeaning.MakerSpecific(CodeArea.Transmission), meaningOf("P1795", make), make)
+            assertEquals(CodeMeaning.MakerKnown("Closed Loop Control Bank 2", MakerFamily.Nissan), meaningOf("P1168", make), make)
+        }
+    }
+
+    @Test
+    fun aFordReadsFordsOwnTitleWhereThePublicListHadAnotherMakersOrTheOppositeSense() {
+        assertEquals(CodeMeaning.MakerKnown("Evaporative Emission System Control Leak Detected", MakerFamily.Ford), meaningOf("P1442", "FORD"))
+        assertEquals(CodeMeaning.MakerKnown("Camshaft Position Timing Over Retarded (Bank 1)", MakerFamily.Ford), meaningOf("P1383", "FORD"))
+        assertEquals(CodeMeaning.MakerKnown("A/C Pressure Sensor Circuit High", MakerFamily.Ford), meaningOf("P1461", "FORD"))
+        assertEquals(CodeMeaning.MakerKnown("A/C Pressure Sensor Circuit Low", MakerFamily.Ford), meaningOf("P1462", "FORD"))
+    }
+
+    @Test
+    fun aToyotaSecondBankCodeNamesTheSecondBank() {
+        listOf("P1150", "P1153", "P1155").forEach { code ->
+            val meaning = meaningOf(code, "TOYOTA") as CodeMeaning.MakerKnown
+            assertTrue(meaning.text.endsWith("(Bank 2 Sensor 1)"), "$code ${meaning.text}")
+        }
     }
 
     @Test

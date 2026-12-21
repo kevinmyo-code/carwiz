@@ -1,6 +1,6 @@
 # Maker code titles
 
-Otto names a manufacturer code, such as P1259 on a Honda, from two places. `shared/obd/dtc/maker-codes.csv` is the public dtc-database list, which nobody has checked against a maker's own documents. `shared/obd/dtc/checked/` holds the titles that were checked. A checked title wins.
+Otto names a manufacturer code, such as P1259 on a Honda, from two places. `shared/obd/dtc/maker-codes.csv` is the public dtc-database list, which nobody has checked in full against the makers' own documents. The [2026-12-21 fact-check](fact-check-2026-12-21.md) compared parts of it, and dropped the rows that one make's file had copied from another maker's. `shared/obd/dtc/checked/` holds the titles that were checked. A checked title wins.
 
 ## Rules for a checked title
 
@@ -20,3 +20,6 @@ Otto names a manufacturer code, such as P1259 on a Honda, from two places. `shar
 | `mazda.csv` | [An owner's dump of the 1999 Miata's engine computer](https://ecuhacking101.blogspot.com/2011/01/nb-miata-obd-mode-3-and-dtcs.html) | Nine codes that the manual leaves out. |
 | `mazda.csv` | Mazda bulletins, NHTSA 10160555 and 10110992 | What P1738 and P1794 mean on Skyactiv cars. |
 | `suzuki.csv` | [The Swift Sport manual](https://www.manualslib.com/manual/1067391/Suzuki-Swift-Sport-2004.html) and the SX4, Jimny, and Ignis manuals on ManualsLib | Suzuki's own code tables. P1610 to P1614 come from the Ignis manual and may be for its diesel engine. |
+| `ford.csv` | [Ford's code list of October 2007](https://cdn.shopify.com/s/files/1/0067/5813/7919/files/Ford_Master_DTC_List.pdf) | Ford's own list of every code. Read as a copy on a parts shop's site. The file holds only the 20 codes where the public list gave another maker's title or the opposite sense, such as high for low. |
+| `gm.csv` | GM's 2000 Express van manual on manuals.autorepairshq.com, GM bulletin PIP5729 (NHTSA 10176315), and NHTSA's summary of GM's message about the 2002 Sunfire | P1114, P1115, and P1404 come from the manual, P1682 from the bulletin, and P1683 from the message. The site is a public third-party copy of GM's manuals. |
+| `toyota.csv` | Toyota's 2001 Avalon and Lexus ES 300 manuals on manuals.autorepairshq.com, and Toyota bulletin T-SB-0058-13 (NHTSA 10134184) | P1150, P1153, and P1155 are about bank 2, not bank 1. P1605 means rough idling on newer cars. |
