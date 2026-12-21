@@ -105,7 +105,7 @@ python tools/evals/reply_latency.py ../otto-evals-uploads/124.json --timeline
 
 - The five stages add up to `audio`, the time to the first audio of the answer. The script's help says what each stage covers.
 - `ack` is the time to the short clip that plays while the answer is on its way. The summary counts the turns whose first sound came in under 800 ms, and separately the turns whose answer did.
-- `cached` shows the prompt tokens that the model read from its cache, and the whole prompt. A first turn with `cached=0` paid for a cold cache.
+- `cached` shows the prompt tokens that the model read from its cache, and the whole prompt. `cached=0` means that the turn found no cached prompt, so its model request took longer.
 - `ahead` names the look-ups that the app ran before it asked the model. `tools` names the look-ups that the model asked for before Otto spoke, which cost a second model request.
 - `--timeline` prints every timing line of a call instead.
 
