@@ -1,0 +1,1 @@
+Otto reconnects to your adapter on its own when it powers up, and faster when you open the app.
