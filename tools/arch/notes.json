@@ -301,6 +301,7 @@
   "TokenStore": "Reads, writes and clears the install token.",
   "OnnxModels": "Loads an ONNX model on the iPhone. Swift implements it over ONNX Runtime.",
   "OnnxModel": "Runs one loaded ONNX model on the iPhone.",
+  "PhoneCipher": "Seals, opens and authenticates bytes on the iPhone. Swift implements it over CryptoKit.",
   "ByteLink": "Raw bytes to and from the adapter. It is all the OBD code knows about Bluetooth.",
   "DebugLog": "Writes one log line under a topic such as Otto/Elm.",
   "FrameWanted": "Says whether a scan should also read the freeze frame.",

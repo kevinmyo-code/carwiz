@@ -61,6 +61,8 @@ Both phones follow one format, version 1.
 4. The seal is AES-256-GCM under the seal key, with a random 12-byte nonce. The additional data is `otto-sync/1/<store>/<record id>`, so a record that is moved to another id or store does not open.
 5. The record is one byte `0x01`, the nonce, the ciphertext, and the 16-byte tag.
 
+Each app does the cryptography with its platform's own library, in `AesGcmCipher.kt` on Android and `SealedBytes.swift` on the iPhone. `tools/sync/vectors.json` was made without app code, and CI checks both phones against it.
+
 ## The order of changes
 
 Each store of an account has one line of changes, numbered from 1. A push adds changes at the end of the line only when the phone has already seen every change before them. So two phones never write past each other, and the backend never has to merge data it cannot read.
