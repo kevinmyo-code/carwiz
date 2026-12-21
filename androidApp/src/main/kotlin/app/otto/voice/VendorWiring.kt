@@ -11,6 +11,7 @@ import app.otto.backend.BackendRefused
 import app.otto.backend.BackendRegistration
 import app.otto.backend.BackendTranscriptUploads
 import app.otto.backend.BackendVehicleKnowledge
+import app.otto.backend.BackendWantedBuilds
 import app.otto.backend.BearerCalls
 import app.otto.backend.Http
 import app.otto.backend.InstallBearer
@@ -21,12 +22,14 @@ import app.otto.backend.NoBackendKnowledge
 import app.otto.backend.NoLogServer
 import app.otto.backend.NoOutcomeServer
 import app.otto.backend.NoTranscriptServer
+import app.otto.backend.NoWantedBuilds
 import app.otto.backend.OkHttpCalls
 import app.otto.backend.Platform
 import app.otto.backend.PlayIntegrityProver
 import app.otto.backend.PrefsTokenStore
 import app.otto.backend.Registration
 import app.otto.backend.TestLabCheck
+import app.otto.backend.WantedBuildsSource
 import app.otto.bedrock.OkHttpConverseStream
 import app.otto.cartesia.OkHttpCartesiaSockets
 import app.otto.garage.LogUploads
@@ -106,6 +109,9 @@ class VendorWiring(private val backend: String?, private val appLog: VoiceLog) {
         } else {
             NoOutcomeServer
         }
+
+    fun wantedBuilds(): WantedBuildsSource =
+        if (backend != null) BackendWantedBuilds(OkHttpCalls(http), backend, Platform.Android) else NoWantedBuilds
 
     fun logUploads(context: Context): LogUploads =
         if (backend != null) {

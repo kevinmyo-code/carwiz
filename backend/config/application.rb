@@ -1,5 +1,6 @@
 require_relative "boot"
 require_relative "../lib/app_check_enforced_from"
+require_relative "../lib/app_versions"
 require_relative "../lib/apple_team_id"
 require_relative "../lib/daily_talk_minutes"
 require_relative "../lib/feedback_issues_target"
@@ -50,6 +51,7 @@ module Backend
     config.x.daily_talk_minutes = DailyTalkMinutes.parse(ENV.fetch("DAILY_TALK_MINUTES", DailyTalkMinutes::DEFAULT))
     config.x.monthly_spend_cap_cents = MonthlySpendCap.parse(ENV.fetch("MONTHLY_SPEND_CAP_CENTS", MonthlySpendCap::DEFAULT))
     config.x.sign_in_providers = SignInProvider.table(ENV)
+    config.x.app_versions = AppVersions.table(ENV)
     config.x.google_oauth_url = "https://oauth2.googleapis.com"
     config.x.play_integrity_url = "https://playintegrity.googleapis.com"
     config.x.play_integrity_account = PlayIntegrityAccount.parse(ENV["PLAY_INTEGRITY_SERVICE_ACCOUNT"])

@@ -1,6 +1,7 @@
 Rails.application.routes.draw do
   get "up" => "rails/health#show", as: :rails_health_check
 
+  get "app_versions/:platform" => "app_versions#show", constraints: { platform: /android|ios/ }
   post "installs" => "installs#create"
   get "install" => "installs#show"
   delete "install" => "installs#destroy"
