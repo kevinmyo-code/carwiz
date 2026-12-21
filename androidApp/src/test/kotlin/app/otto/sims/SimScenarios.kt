@@ -3,15 +3,10 @@ package app.otto.sims
 import app.otto.model.CarDetails
 import app.otto.model.Engine
 import app.otto.model.Fuel
-import app.otto.model.RepairKind
-import app.otto.model.ServiceItem
 import app.otto.obd.DtcCode
 import java.io.File
 import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonArray
-import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.doubleOrNull
 import kotlinx.serialization.json.intOrNull
@@ -21,47 +16,51 @@ import kotlinx.serialization.json.jsonPrimitive
 
 object SimScenarios {
     const val FOLDER_PROPERTY = "otto.sims.scenarios"
+    const val JOURNEYS_PROPERTY = "otto.sims.journeys"
 
-    private val scenarioKeys = setOf("name", "about", "garage", "adapter", "car", "turns", "after", "min_passes")
+    private val scenarioKeys = setOf("name", "about", "garage", "adapter", "car", "turns", "after", "min_passes", "guest_car", "drives", "consultant")
     private val garageKeys = setOf("name", "make", "model", "year", "engine_liters", "cylinders", "fuel", "odometer_miles", "vin_saved", "diagnosis")
     private val diagnosisKeys = setOf("codes", "kinds")
-    private val fixKeys = setOf("code", "kind")
-    private val carKeys = setOf("vin", "stored", "pending", "permanent", "freeze_frame", "live", "odometer_km", "comes_back", "misfire_counts")
-    private val turnKeys = setOf("user", "car_does", "expect")
-    private val stepKeys = setOf("for_s", "live")
+    private val carKeys = setOf("vin", "stored", "pending", "permanent", "freeze_frame", "live", "odometer_km", "comes_back", "misfire_counts", "bmw_codes")
     private val servedKeys = setOf("about", "car", "traces")
-    private val expectKeys = setOf("reply_matches", "reply_not_matches", "tool_called", "no_tool_call", "tool_call_count")
-    private val afterKeys = setOf("stored_codes", "pending_codes", "scans_at_least", "service_log", "service_not_known", "service_count", "engine_liters", "odometer_miles", "code_clears", "fix_linked")
-    private val serviceKeys = setOf("item", "miles", "months_ago")
-    private val items = mapOf("oil_change" to ServiceItem.OilChange, "tire_rotation" to ServiceItem.TireRotation, "brake_pads" to ServiceItem.BrakePads)
+    private val driveKeys = setOf("days_ago", "minutes", "codes_set", "readings")
+    private val consultKeys = setOf("answer", "takes_ms")
 
     fun folder(): File = File(requireNotNull(System.getProperty(FOLDER_PROPERTY)) { "the test task sets $FOLDER_PROPERTY to tools/sims/scenarios" })
+
+    fun journeys(): File = File(requireNotNull(System.getProperty(JOURNEYS_PROPERTY)) { "the test task sets $JOURNEYS_PROPERTY to tools/sims/journeys" })
 
     fun all(folder: File = folder()): List<SimScenario> {
         val files = folder.listFiles { file -> file.extension == "json" }.orEmpty().sortedBy { it.name }
         require(files.isNotEmpty()) { "no scenario in $folder" }
-        return files.map { parse(it.nameWithoutExtension, it.readText()) }
+        return files.map { parse(it.nameWithoutExtension, it.readText(), folder) }
     }
 
-    fun parse(fileName: String, text: String): SimScenario {
+    fun parse(fileName: String, text: String, folder: File): SimScenario {
         val scenario = Json.parseToJsonElement(text).jsonObject
         val name = scenario.text("name")
         require(name == fileName) { "$fileName.json names its scenario $name; name the file after the scenario" }
         return try {
             scenario.only(scenarioKeys, "a scenario")
             require("about" in scenario) { "a scenario says what it checks in \"about\"" }
-            val turns = scenario.getValue("turns").jsonArray.map { turn(it.jsonObject) }
+            val turns = scenario.getValue("turns").jsonArray.map { SimTurns.turn(it.jsonObject, folder) }
             require(turns.isNotEmpty()) { "a scenario has at least one turn" }
             val car = car(scenario.getValue("car").jsonObject)
+            val guest = scenario["guest_car"]?.jsonObject?.let(::car)
             requirePlayable(car, turns.flatMap { it.carDoes }, "car_does")
+            require(guest != null || turns.flatMap { it.carDoes }.none { it.plug == SimPlug.InGuestCar }) { "a step moves the adapter into the guest car, but the scenario has no \"guest_car\"" }
+            require(turns.none { it.scripted != null } || turns.all { it.scripted != null }) { "script every turn's model rounds in \"scripted\", or none" }
             SimScenario(
                 name,
                 garage(scenario.getValue("garage").jsonObject),
                 adapter(scenario.text("adapter")),
                 car,
                 turns,
-                after(scenario["after"]?.jsonObject ?: JsonObject(emptyMap())),
+                SimAfter.checks(scenario["after"]?.jsonObject ?: JsonObject(emptyMap())),
                 scenario["min_passes"]?.jsonPrimitive?.intOrNull?.also { require(it >= 1) { "min_passes is a whole number from 1" } },
+                guest,
+                scenario["drives"]?.jsonArray.orEmpty().map { drive(it.jsonObject) },
+                scenario["consultant"]?.jsonObject?.let(::consult),
             )
         } catch (refused: IllegalArgumentException) {
             throw IllegalArgumentException("scenario $name: ${refused.message}", refused)
@@ -73,7 +72,7 @@ object SimScenarios {
         return try {
             served.only(servedKeys, "a served car")
             val car = car(served.getValue("car").jsonObject)
-            val traces = served["traces"]?.jsonObject.orEmpty().mapValues { (_, steps) -> steps.jsonArray.map { step(it.jsonObject) } }
+            val traces = served["traces"]?.jsonObject.orEmpty().mapValues { (_, steps) -> steps.jsonArray.map { SimTurns.step(it.jsonObject) } }
             traces.forEach { (name, steps) -> requirePlayable(car, steps, "trace $name") }
             ServedCar(car, traces)
         } catch (refused: IllegalArgumentException) {
@@ -111,12 +110,10 @@ object SimScenarios {
     private fun diagnosis(diagnosis: JsonObject): SimDiagnosis {
         diagnosis.only(diagnosisKeys, "\"diagnosis\"")
         val codes = diagnosis.codes("codes").mapNotNull(DtcCode::parse).toSet()
-        val kinds = diagnosis.texts("kinds").map(::kind)
+        val kinds = diagnosis.texts("kinds").map(SimAfter::kind)
         require(codes.isNotEmpty() && kinds.isNotEmpty()) { "a diagnosis names at least one code and one kind" }
         return SimDiagnosis(codes, kinds)
     }
-
-    private fun kind(wire: String): RepairKind = requireNotNull(RepairKind.ofWire(wire)) { "$wire is not a RepairKind wire name such as front_oxygen_sensor" }
 
     private fun car(car: JsonObject): SimCar {
         car.only(carKeys, "\"car\"")
@@ -133,7 +130,24 @@ object SimScenarios {
             car["odometer_km"]?.jsonPrimitive?.doubleOrNull,
             car.codes("comes_back"),
             car["misfire_counts"]?.jsonObject?.let(::misfires),
+            car.texts("bmw_codes"),
         )
+    }
+
+    private fun drive(drive: JsonObject): SimDrive {
+        drive.only(driveKeys, "a drive")
+        val minutes = drive.whole("minutes").also { require(it >= 1) { "a drive lasts at least a minute" } }
+        return SimDrive(
+            drive.whole("days_ago").also { require(it >= 0) { "days_ago is a whole number from 0" } },
+            minutes,
+            drive.codes("codes_set").mapNotNull(DtcCode::parse),
+            drive["readings"]?.jsonObject?.let(::liveValues).orEmpty(),
+        )
+    }
+
+    private fun consult(consult: JsonObject): SimConsult {
+        consult.only(consultKeys, "\"consultant\"")
+        return SimConsult(consult.text("answer"), consult["takes_ms"]?.jsonPrimitive?.intOrNull?.toLong() ?: 0)
     }
 
     private fun misfires(counts: JsonObject): SimMisfires {
@@ -147,72 +161,4 @@ object SimScenarios {
 
     private fun values(values: JsonObject): Map<SimPid, Double> =
         values.entries.associate { (key, value) -> SimPid.of(key) to requireNotNull(value.jsonPrimitive.doubleOrNull) { "$key is a number" } }
-
-    private fun liveValues(values: JsonObject): Map<SimPid, List<Double>> = values.entries.associate { (key, value) ->
-        val numbers = if (value is JsonArray) value.toList() else listOf(value)
-        require(numbers.isNotEmpty()) { "$key lists at least one number" }
-        SimPid.of(key) to numbers.map { requireNotNull(it.jsonPrimitive.doubleOrNull) { "$key is a number or a list of numbers" } }
-    }
-
-    private fun step(step: JsonObject): SimStep {
-        step.only(stepKeys, "a car_does step")
-        val seconds = step.whole("for_s").also { require(it >= 1) { "for_s is a whole number of seconds from 1" } }
-        return SimStep(seconds, liveValues(step.getValue("live").jsonObject))
-    }
-
-    private fun turn(turn: JsonObject): SimTurn {
-        turn.only(turnKeys, "a turn")
-        val expect = turn["expect"]?.jsonObject ?: JsonObject(emptyMap())
-        expect.only(expectKeys, "\"expect\"")
-        return SimTurn(
-            turn.text("user"),
-            turn["car_does"]?.jsonArray.orEmpty().map { step(it.jsonObject) },
-            TurnExpect(
-                expect.texts("reply_matches").map(::Regex),
-                expect.texts("reply_not_matches").map(::Regex),
-                expect["tool_called"]?.let { if (it is JsonArray) expect.texts("tool_called") else listOf(expect.text("tool_called")) }.orEmpty(),
-                expect["no_tool_call"]?.jsonPrimitive?.booleanOrNull ?: false,
-                expect["tool_call_count"]?.jsonObject?.mapValues { (_, count) -> requireNotNull(count.jsonPrimitive.intOrNull) { "a tool call count is a whole number" } }.orEmpty(),
-            ),
-        )
-    }
-
-    private fun after(after: JsonObject): List<AfterCheck> {
-        after.only(afterKeys, "\"after\"")
-        return listOfNotNull(
-            after["stored_codes"]?.let { AfterCheck.StoredCodes(after.codes("stored_codes").toSet()) },
-            after["pending_codes"]?.let { AfterCheck.PendingCodes(after.codes("pending_codes").toSet()) },
-            after["scans_at_least"]?.let { AfterCheck.ScansAtLeast(after.whole("scans_at_least")) },
-            after["service_count"]?.let { AfterCheck.ServiceCount(after.whole("service_count")) },
-            after["engine_liters"]?.let { AfterCheck.EngineLiters(requireNotNull(it.jsonPrimitive.doubleOrNull) { "engine_liters is a number" }) },
-            after["odometer_miles"]?.let { AfterCheck.OdometerMiles(after.whole("odometer_miles")) },
-            after["code_clears"]?.let { AfterCheck.CodeClears(after.whole("code_clears")) },
-            after["fix_linked"]?.jsonObject?.let { fix ->
-                fix.only(fixKeys, "\"fix_linked\"")
-                AfterCheck.FixLinked(requireNotNull(DtcCode.parse(fix.text("code"))) { "${fix.text("code")} is not a trouble code like P0301" }, kind(fix.text("kind")))
-            },
-        ) + after["service_log"]?.jsonArray.orEmpty().map { entry ->
-            val logged = entry.jsonObject.also { it.only(serviceKeys, "a service_log entry") }
-            AfterCheck.ServiceLogged(item(logged.text("item")), logged["miles"]?.jsonPrimitive?.intOrNull, logged["months_ago"]?.jsonPrimitive?.intOrNull)
-        } + after.texts("service_not_known").map { AfterCheck.ServiceNotKnown(item(it)) }
-    }
-
-    private fun item(key: String): ServiceItem = requireNotNull(items[key]) { "a service item is ${items.keys.joinToString()}, not $key" }
-
-    private fun JsonObject.only(keys: Set<String>, what: String) {
-        val unknown = this.keys - keys
-        require(unknown.isEmpty()) { "$what holds only ${keys.joinToString()}, not ${unknown.sorted().joinToString()}" }
-    }
-
-    private fun JsonObject.text(key: String): String {
-        val value = requireNotNull(this[key]) { "missing \"$key\"" }
-        require(value is JsonPrimitive && value.isString) { "\"$key\" is text" }
-        return value.content
-    }
-
-    private fun JsonObject.whole(key: String): Int = requireNotNull(this[key]?.jsonPrimitive?.intOrNull) { "\"$key\" is a whole number" }
-
-    private fun JsonObject.texts(key: String): List<String> = (this[key] as JsonElement?)?.jsonArray?.map { it.jsonPrimitive.content }.orEmpty()
-
-    private fun JsonObject.codes(key: String): List<String> = texts(key).onEach { requireNotNull(DtcCode.parse(it)) { "$it is not a trouble code like P0301" } }
 }

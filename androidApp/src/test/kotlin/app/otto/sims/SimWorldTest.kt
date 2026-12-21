@@ -258,8 +258,22 @@ class SimWorldTest {
     @Test
     fun aTraceThatPlaysAValueTheCarNeverReportsIsRefused() {
         val text = File(SimScenarios.folder(), "lean_vacuum_leak_test.json").readText().replace("\"engine_load_percent\": 30", "\"throttle_percent\": 30")
-        val refused = assertFailsWith<IllegalArgumentException> { SimScenarios.parse("lean_vacuum_leak_test", text) }
+        val refused = assertFailsWith<IllegalArgumentException> { SimScenarios.parse("lean_vacuum_leak_test", text, SimScenarios.folder()) }
         assertTrue(refused.message.orEmpty().contains("throttle_percent"), refused.message)
+    }
+
+    @Test
+    fun aTurnThatCoversAFeatureTheListLacksIsRefused() {
+        val text = File(SimScenarios.folder(), "oil_change_logbook.json").readText().replace("\"expect\": {", "\"expect\": {\"covers\": [\"oil_wizardry\"], ")
+        val refused = assertFailsWith<IllegalArgumentException> { SimScenarios.parse("oil_change_logbook", text, SimScenarios.folder()) }
+        assertTrue(refused.message.orEmpty().contains("oil_wizardry is not a feature"), refused.message)
+    }
+
+    @Test
+    fun aStepThatMovesTheAdapterIntoAGuestCarTheScenarioLacksIsRefused() {
+        val text = File(SimScenarios.folder(), "lean_vacuum_leak_test.json").readText().replace("\"for_s\": 10,", "\"for_s\": 10, \"adapter\": \"in_guest_car\",")
+        val refused = assertFailsWith<IllegalArgumentException> { SimScenarios.parse("lean_vacuum_leak_test", text, SimScenarios.folder()) }
+        assertTrue(refused.message.orEmpty().contains("no \"guest_car\""), refused.message)
     }
 
     @Test

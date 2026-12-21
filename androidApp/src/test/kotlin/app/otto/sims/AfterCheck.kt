@@ -8,68 +8,90 @@ import app.otto.model.RepairKind
 import app.otto.model.ServiceItem
 import app.otto.obd.DtcCode
 import app.otto.obd.Reading
+import app.otto.voice.Feedback
 import kotlin.math.abs
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Instant
 
+data class SimEnd(val car: SavedCar, val now: Instant, val feedback: List<Feedback>)
+
 sealed interface AfterCheck {
-    fun failure(car: SavedCar, now: Instant): String?
+    fun failure(end: SimEnd): String?
 
     data class StoredCodes(val codes: Set<String>) : AfterCheck {
-        override fun failure(car: SavedCar, now: Instant) = codesFailure("stored", codes, car.scans.lastOrNull()?.reads?.stored)
+        override fun failure(end: SimEnd) = codesFailure("stored", codes, end.car.scans.lastOrNull()?.reads?.stored)
     }
 
     data class PendingCodes(val codes: Set<String>) : AfterCheck {
-        override fun failure(car: SavedCar, now: Instant) = codesFailure("pending", codes, car.scans.lastOrNull()?.reads?.pending)
+        override fun failure(end: SimEnd) = codesFailure("pending", codes, end.car.scans.lastOrNull()?.reads?.pending)
     }
 
     data class ScansAtLeast(val count: Int) : AfterCheck {
-        override fun failure(car: SavedCar, now: Instant) = "the garage holds ${car.scans.size} scans, not at least $count".takeIf { car.scans.size < count }
+        override fun failure(end: SimEnd) = "the garage holds ${end.car.scans.size} scans, not at least $count".takeIf { end.car.scans.size < count }
     }
 
     data class ServiceLogged(val item: ServiceItem, val miles: Int?, val monthsAgo: Int?) : AfterCheck {
-        override fun failure(car: SavedCar, now: Instant): String? {
-            val entries = car.maintenance.entries.filter { it.listedItem == item }
-            if (entries.isEmpty()) return "the log has no $item, it has ${car.maintenance.entries.map { it.work }.ifEmpty { "nothing" }}"
+        override fun failure(end: SimEnd): String? {
+            val entries = end.car.maintenance.entries.filter { it.listedItem == item }
+            if (entries.isEmpty()) return "the log has no $item, it has ${end.car.maintenance.entries.map { it.work }.ifEmpty { "nothing" }}"
             val fits = entries.any { entry ->
-                (miles == null || entry.mileage?.value == miles) && (monthsAgo == null || monthsBefore(entry.done, now) == monthsAgo)
+                (miles == null || entry.mileage?.value == miles) && (monthsAgo == null || monthsBefore(entry.done, end.now) == monthsAgo)
             }
             return "the log has $item as ${entries.map { "${it.done} at ${it.mileage?.value} mi" }}, not ${monthsAgo?.let { "$it months ago " }.orEmpty()}at $miles mi".takeUnless { fits }
         }
     }
 
     data class ServiceNotKnown(val item: ServiceItem) : AfterCheck {
-        override fun failure(car: SavedCar, now: Instant) = "the log does not mark $item as not known".takeIf { item !in car.maintenance.notKnown }
+        override fun failure(end: SimEnd) = "the log does not mark $item as not known".takeIf { item !in end.car.maintenance.notKnown }
     }
 
     data class ServiceCount(val count: Int) : AfterCheck {
-        override fun failure(car: SavedCar, now: Instant) =
-            "the log holds ${car.maintenance.entries.size} entries, not $count".takeIf { car.maintenance.entries.size != count }
+        override fun failure(end: SimEnd) =
+            "the log holds ${end.car.maintenance.entries.size} entries, not $count".takeIf { end.car.maintenance.entries.size != count }
     }
 
     data class CodeClears(val count: Int) : AfterCheck {
-        override fun failure(car: SavedCar, now: Instant) = "the car holds ${car.clears.size} code clears, not $count".takeIf { car.clears.size != count }
+        override fun failure(end: SimEnd) = "the car holds ${end.car.clears.size} code clears, not $count".takeIf { end.car.clears.size != count }
     }
 
     data class EngineLiters(val liters: Double) : AfterCheck {
-        override fun failure(car: SavedCar, now: Instant): String? {
-            val engine = car.details.engine
+        override fun failure(end: SimEnd): String? {
+            val engine = end.car.details.engine
             return "the car's engine is $engine, not $liters L".takeUnless { engine is Engine.Combustion && abs(engine.liters - liters) < LITERS_SLACK }
         }
     }
 
     data class OdometerMiles(val miles: Int) : AfterCheck {
-        override fun failure(car: SavedCar, now: Instant): String? {
-            val newest = car.odometers.newest?.miles?.value
+        override fun failure(end: SimEnd): String? {
+            val newest = end.car.odometers.newest?.miles?.value
             return "the newest odometer reading is $newest mi, not $miles mi".takeIf { newest != miles }
         }
     }
 
     data class FixLinked(val code: DtcCode, val kind: RepairKind) : AfterCheck {
-        override fun failure(car: SavedCar, now: Instant): String? {
-            val linked = car.diagnoses.any { code in it.codes && (it.state as? DiagnosisState.Linked)?.fix?.kind == kind }
-            val diagnoses = car.diagnoses.map { diagnosis -> "${diagnosis.codes.joinToString { it.value }} ${diagnosis.state}" }
+        override fun failure(end: SimEnd): String? {
+            val linked = end.car.diagnoses.any { code in it.codes && (it.state as? DiagnosisState.Linked)?.fix?.kind == kind }
+            val diagnoses = end.car.diagnoses.map { diagnosis -> "${diagnosis.codes.joinToString { it.value }} ${diagnosis.state}" }
             return "the car links no ${kind.wire} fix to ${code.value}; its diagnoses are $diagnoses".takeUnless { linked }
+        }
+    }
+
+    data class IntervalSet(val item: ServiceItem, val miles: Int?, val months: Int?) : AfterCheck {
+        override fun failure(end: SimEnd): String? {
+            val set = end.car.maintenance.intervals[item]
+            val fits = set != null && set.miles?.value == miles && set.months == months
+            return "the log sets $item every ${set?.miles?.value} mi and ${set?.months} months, not every $miles mi and $months months".takeUnless { fits }
+        }
+    }
+
+    data class FeedbackSent(val count: Int) : AfterCheck {
+        override fun failure(end: SimEnd) = "the team got ${end.feedback.size} feedback, not $count: ${end.feedback}".takeIf { end.feedback.size != count }
+    }
+
+    data class CodesNeverSaved(val codes: Set<String>) : AfterCheck {
+        override fun failure(end: SimEnd): String? {
+            val saved = end.car.scans.flatMap { scan -> listOf(scan.reads.stored, scan.reads.pending).flatMap { (it as? Reading.Read)?.value.orEmpty() } }.map { it.value }
+            return "the car's scans hold ${codes.intersect(saved.toSet())}, which belong to another car".takeIf { saved.any { it in codes } }
         }
     }
 
