@@ -1,15 +1,18 @@
 package app.otto.backend
 
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.put
 
-class BackendRegistration(private val http: Http, backend: String) : Registration {
+class BackendRegistration(private val http: Http, backend: String, private val device: InstallDevice) : Registration {
     private val installs = "${backend.trimEnd('/')}/installs"
 
     override suspend fun register(): String {
-        val answer = http.send(HttpRequest(HttpMethod.Post, installs))
+        val body = buildJsonObject { put("device", device.wire) }
+        val answer = http.send(HttpRequest(HttpMethod.Post, installs, json = body.toString()))
         if (answer.status != CREATED) throw BackendRefused("install registration answered ${answer.status}")
         return token(answer.body)
     }

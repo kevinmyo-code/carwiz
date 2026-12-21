@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_22_000002) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_22_000003) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -93,9 +93,11 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_000002) do
     t.uuid "user_id"
     t.string "sign_in_nonce_digest", limit: 64
     t.datetime "sign_in_nonce_expires_at"
+    t.string "device", default: "phone", null: false
     t.index ["token_digest"], name: "index_installs_on_token_digest", unique: true
     t.index ["user_id"], name: "index_installs_on_user_id"
     t.check_constraint "(sign_in_nonce_digest IS NULL) = (sign_in_nonce_expires_at IS NULL)", name: "sign_in_nonce_is_whole"
+    t.check_constraint "device::text = ANY (ARRAY['phone'::character varying, 'test_lab'::character varying, 'likely_test_lab'::character varying]::text[])", name: "device_is_known"
   end
 
   create_table "knowledge_lookup_hours", force: :cascade do |t|
