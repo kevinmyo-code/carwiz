@@ -33,12 +33,12 @@ object CodeMeanings {
             .toMap()
     }
 
-    private val makerLists: Map<MakerFamily, Map<DtcCode, String>> by lazy {
-        makerCodesCsv.lineSequence()
-            .filter(String::isNotEmpty)
-            .map { it.split(',', limit = 3) }
-            .groupBy({ (family) -> MakerFamily.valueOf(family) }, { (_, code, title) -> codeIn(code) to unquoted(title) })
-            .mapValues { (_, rows) -> rows.toMap() }
+    private val listed: Map<Pair<MakerFamily, DtcCode>, String> by lazy {
+        rows(makerCodesCsv, 3).associate { (family, code, title) -> makerCode(family, code) to unquoted(title) }
+    }
+
+    private val checked: Map<Pair<MakerFamily, DtcCode>, String> by lazy {
+        rows(checkedMakerCodesCsv, 4).associate { (family, code, _, title) -> makerCode(family, code) to unquoted(title) }
     }
 
     fun of(code: DtcCode, make: String?): CodeMeaning =
@@ -46,7 +46,7 @@ object CodeMeanings {
 
     private fun makerListed(code: DtcCode, family: MakerFamily?): CodeMeaning.MakerKnown? {
         family ?: return null
-        return makerLists[family]?.get(code)?.let { CodeMeaning.MakerKnown(it, family) }
+        return (checked[family to code] ?: listed[family to code])?.let { CodeMeaning.MakerKnown(it, family) }
     }
 
     private fun makerSpecific(code: DtcCode): CodeMeaning.MakerSpecific? = when {
@@ -55,7 +55,11 @@ object CodeMeanings {
         else -> CodeMeaning.MakerSpecific(null)
     }
 
-    private fun codeIn(field: String): DtcCode = checkNotNull(DtcCode.parse(field)) { "maker-codes.csv has a bad code: $field" }
+    private fun rows(csv: String, columns: Int): Sequence<List<String>> =
+        csv.lineSequence().filter(String::isNotEmpty).map { it.split(',', limit = columns) }
+
+    private fun makerCode(family: String, code: String): Pair<MakerFamily, DtcCode> =
+        MakerFamily.valueOf(family) to checkNotNull(DtcCode.parse(code)) { "a maker code list has a bad code: $code" }
 
     private fun unquoted(field: String): String =
         if (field.startsWith('"')) field.removeSurrounding("\"").replace("\"\"", "\"") else field

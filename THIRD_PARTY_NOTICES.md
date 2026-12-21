@@ -22,6 +22,8 @@ The list replaces the MIT-licensed list from github.com/mytrile/obd-trouble-code
 
 dtc-database does not say where its titles came from. Nobody has checked them against a maker's service manual, and some titles for one code disagree. For example, the Mitsubishi family gives P1791 two different coolant temperature titles. Otto gives a title from this list as the likely meaning, names the public list as its source, and suggests a dealer or a scan tool that reads maker codes to confirm it.
 
+carwiz also keeps its own checked titles in `shared/obd/dtc/checked/`, one CSV file for each make family. They are not part of dtc-database. Each row names the family, the code, the page that was read, and the title. A checked title replaces the dtc-database title for the same code, and `tools/vendor/vendor_maker_codes.py` never touches the folder. See [maker code titles](docs/notes/maker-codes.md).
+
 ## Turn detection models
 
 The app bundles two ONNX models in `androidApp/src/main/assets/turn/`. Their license texts ship in the same folder, so they are inside the APK. The iPhone app bundles the same folder.
