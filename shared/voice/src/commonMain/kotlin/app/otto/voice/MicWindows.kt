@@ -42,7 +42,9 @@ class MicWindows(private val fromHz: Int) {
 
     private fun pcm(level: Float): Short = (level.coerceIn(-1f, 1f) * Short.MAX_VALUE).roundToInt().toShort()
 
-    private companion object {
-        const val NANOS_PER_SECOND = 1_000_000_000L
+    companion object {
+        private const val NANOS_PER_SECOND = 1_000_000_000L
+
+        fun forInput(rateHz: Int, channels: Int): MicWindows? = if (rateHz > 0 && channels > 0) MicWindows(rateHz) else null
     }
 }

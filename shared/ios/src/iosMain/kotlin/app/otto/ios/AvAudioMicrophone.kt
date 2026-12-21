@@ -20,7 +20,7 @@ import platform.Foundation.NSNotificationCenter
 internal class AvAudioMicrophone(private val graph: CallAudioGraph, private val log: VoiceLog) : Microphone {
     override fun windows(): Flow<AudioWindow> = callbackFlow {
         val input = graph.engine.inputNode
-        tap()
+        check(tap()) { "the mic has no input to listen on" }
         try {
             graph.start()
         } catch (e: IllegalStateException) {
@@ -29,11 +29,12 @@ internal class AvAudioMicrophone(private val graph: CallAudioGraph, private val 
         }
         val routeChanges = NSNotificationCenter.defaultCenter.addObserverForName(AVAudioEngineConfigurationChangeNotification, graph.engine, null) { _ ->
             input.removeTapOnBus(BUS)
-            tap()
-            try {
-                graph.start()
-            } catch (e: IllegalStateException) {
-                log.write("mic waits for the audio to come back: ${e.message}")
+            if (tap()) {
+                try {
+                    graph.start()
+                } catch (e: IllegalStateException) {
+                    log.write("mic waits for the audio to come back: ${e.message}")
+                }
             }
         }
         awaitClose {
@@ -43,14 +44,19 @@ internal class AvAudioMicrophone(private val graph: CallAudioGraph, private val 
         }
     }.buffer(Channel.UNLIMITED)
 
-    private fun ProducerScope<AudioWindow>.tap() {
+    private fun ProducerScope<AudioWindow>.tap(): Boolean {
         val input = graph.engine.inputNode
         val format = input.outputFormatForBus(BUS)
-        val windows = MicWindows(format.sampleRate.toInt())
+        val windows = MicWindows.forInput(format.sampleRate.toInt(), format.channelCount.toInt())
+        if (windows == null) {
+            log.write("MIC HAS NO INPUT rate=${format.sampleRate.toInt()} channels=${format.channelCount}, so it waits for the next route change")
+            return false
+        }
         input.installTapOnBus(BUS, TAP_FRAMES, format) { buffer, _ ->
             buffer?.firstChannel()?.let { samples -> windows.feed(samples, TimeSource.Monotonic.markNow()).forEach { trySend(it) } }
         }
         log.write("mic on rate=${format.sampleRate.toInt()} window=${AudioWindow.SAMPLES}")
+        return true
     }
 
     @OptIn(ExperimentalForeignApi::class)
