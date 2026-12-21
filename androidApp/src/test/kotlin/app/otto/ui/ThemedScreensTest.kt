@@ -77,6 +77,8 @@ class ThemedScreensTest {
         onChoose = {},
         helpImprove = false,
         onHelpImprove = {},
+        recallAlerts = true,
+        onRecallAlerts = {},
         remembers = true,
         onRemembers = {},
         onOpenMemory = {},

@@ -538,6 +538,11 @@
     <string name="settings">Settings</string>
     <string name="appearance">Appearance</string>
     <string name="settings_calls">Calls</string>
+    <string name="settings_notifications">Notifications</string>
+    <string name="recall_alerts">Recall alerts</string>
+    <string name="recall_alerts_about">Get a notification when a new safety recall is issued for a car in your garage. Otto shares each car\'s year, make, and model, never its VIN.</string>
+    <string name="recall_channel">Recall alerts</string>
+    <string name="recall_channel_about">New safety recalls for the cars in your garage.</string>
     <string name="help_improve">Help improve Otto</string>
     <string name="help_improve_about">Your call transcripts, with your car and what Otto read from it, whether the fixes you log worked, and Otto\'s adapter and connection logs help test and improve Otto. Otto keeps no audio.</string>
     <string name="account">Account</string>

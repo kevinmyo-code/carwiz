@@ -41,6 +41,7 @@ class SettingsScreenTest {
     private val helpImproveRow = isToggleable() and hasText("Help improve Otto")
     private val rememberRow = isToggleable() and hasText("Remember between calls")
     private var uploadAsks = 0
+    private val recallChoices = mutableListOf<Boolean>()
     private var noticesOpened = 0
     private var reportsOpened = 0
 
@@ -48,6 +49,7 @@ class SettingsScreenTest {
         appearance: Appearance,
         dark: Boolean = false,
         helpImprove: Boolean = true,
+        recallAlerts: Boolean = true,
         remembers: Boolean = true,
         pastCalls: PastCalls = PastCalls.Kept(emptyList()),
         deleteUploads: DeleteUploads = DeleteUploads.Closed,
@@ -58,6 +60,8 @@ class SettingsScreenTest {
                 onChoose = { chosen += it },
                 helpImprove = helpImprove,
                 onHelpImprove = { helpChoices += it },
+                recallAlerts = recallAlerts,
+                onRecallAlerts = { recallChoices += it },
                 remembers = remembers,
                 onRemembers = { rememberChoices += it },
                 onOpenMemory = { memoryOpened++ },
@@ -127,6 +131,13 @@ class SettingsScreenTest {
         show(Appearance.FollowSystem, helpImprove = true)
         compose.onNodeWithText("Help improve Otto").performScrollTo()
         compose.onNode(helpImproveRow).assertIsOn().assert(hasText("On"))
+    }
+
+    @Test
+    fun tappingRecallAlertsWhenOnTurnsThemOff() {
+        show(Appearance.FollowSystem, recallAlerts = true)
+        compose.onNode(isToggleable() and hasText("Recall alerts")).performScrollTo().assertIsOn().performClick()
+        assertEquals(listOf(false), recallChoices)
     }
 
     @Test

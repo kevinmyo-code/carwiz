@@ -8,6 +8,7 @@ import app.otto.background.BackgroundWork
 import app.otto.background.LinkGate
 import app.otto.background.backgroundWork
 import app.otto.background.createDriveAlertChannel
+import app.otto.background.createRecallChannel
 import app.otto.background.keepServiceStarted
 import app.otto.background.postDriveAlert
 import app.otto.background.startOttoService
@@ -236,6 +237,7 @@ open class OttoApplication : Application(), BackgroundHost {
         keepCrashes()
         graph.start()
         createDriveAlertChannel()
+        createRecallChannel()
         scope.launch { graph.carWatch.alerts.collect(::routeDriveAlert) }
         clips.decodeAhead()
         scope.launch { appUpdates.run() }
