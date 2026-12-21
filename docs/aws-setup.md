@@ -482,7 +482,7 @@ A good run is green. Its last step prints `Deployment <n> is ACTIVE.`, calls `/u
 A run fails in these cases:
 
 - The run is not on `master`, or a secret or variable is missing. The first step fails and names each missing value.
-- The deployment ends `FAILED`. The run prints the backend container's log. Lightsail keeps the previous deployment serving.
+- The deployment ends `FAILED`. Lightsail keeps the previous deployment serving. Anyone can read the run, and the container log shows which cars people ask about, so the run prints the command that reads the log. Run that command on the laptop, signed in as [step 2](#2-protect-the-root-user) says.
 - The deployment is not active after 20 minutes.
 
 The container runs `bin/rails db:prepare` before the server starts, so each deploy brings the database schema up to date first. A failed schema change stops the container, and the deployment fails. The previous deployment keeps serving while the new container starts, so a schema change must not break the code that is already running. Add a column in one deploy, and remove the old one in a later deploy.
