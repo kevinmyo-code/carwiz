@@ -94,6 +94,8 @@ class CarWatch(
         return scanning.scanNow(adapter).also { if (it != ScanNow.NoAnswer) drive.carFound() }
     }
 
+    fun codesPage(car: CarId, scope: CoroutineScope): CodesPage = CodesPage(car, scope, ::scanNow, clearing)
+
     private suspend fun refreshAfterClear() {
         scanNow()
     }
