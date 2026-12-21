@@ -61,6 +61,7 @@ class PhoneGarage internal constructor(
     graph: OttoGraph,
     private val scope: CoroutineScope,
     private val radio: CoreBluetoothRadio,
+    private val notifications: NotificationPrompt,
     private val shown: MutableStateFlow<Boolean>,
     private val photos: CarPhotos,
     private val openIssues: Flow<Map<CarId, List<String>>>,
@@ -199,7 +200,10 @@ class PhoneGarage internal constructor(
 
     fun dismissProblems() = saved.dismissProblems()
 
-    fun scan() = actions.search(null) { if (radio.permission() == RadioPermission.NotAsked) radio.ask() }
+    fun scan() = actions.search(null) {
+        if (radio.permission() == RadioPermission.NotAsked) radio.ask()
+        notifications.ask()
+    }
 
     fun pick(adapter: FoundAdapterView) = actions.pick(adapter.adapter)
 

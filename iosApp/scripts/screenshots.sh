@@ -18,7 +18,7 @@ shoot() {
 look=dark
 other=light
 xcrun simctl ui "$device" appearance "$look"
-for screen in home homecar homeclear homenone homewaiting car carnew carclear carbmw livedata freezeframe freezeframetrend freezeframenone maintenance maintenancenone service-intervals logbook logbooknone logbook-add logbook-entry edit-entry delete-entry share-logbook share-logbook-all share-logbook-none garage pick reading bluetoothoff notallowed noadapter newcar addcar adapter adapternone adapterlost firstrun call gauge chat voice-chat on-hold settings memory forgotten past-calls transcript delete-call drive-history drive-history-calendar drive-history-empty; do
+for screen in home homecar homeclear homenone homewaiting car carnew carclear carbmw livedata freezeframe freezeframetrend freezeframenone maintenance maintenancenone service-intervals logbook logbooknone logbook-add logbook-entry edit-entry delete-entry share-logbook share-logbook-all share-logbook-none garage notificationsoff pick reading bluetoothoff notallowed noadapter newcar addcar adapter adapternone adapterlost firstrun call gauge chat voice-chat on-hold settings memory forgotten past-calls transcript delete-call drive-history drive-history-calendar drive-history-empty; do
   xcrun simctl launch --terminate-running-process "$device" com.kevinmyo.otto -OttoScreen "$screen"
   sleep 4
   shoot "$screen" "$look"

@@ -76,7 +76,7 @@ import platform.Foundation.NSLocale
 import platform.Foundation.autoupdatingCurrentLocale
 import platform.Foundation.countryCode
 
-class OttoPhone(backendUrl: String, tokens: TokenStore, onnx: OnnxModels) {
+class OttoPhone(backendUrl: String, tokens: TokenStore, onnx: OnnxModels, notifications: NotificationPrompt, alerts: DriveAlertPoster) {
     private val log = VoiceLog { println("Otto/Voice $it") }
     private val http = FoundationHttp()
     private val backendCalls = FoundationCalls(http)
@@ -128,9 +128,13 @@ class OttoPhone(backendUrl: String, tokens: TokenStore, onnx: OnnxModels) {
     private val pastCalls = PastCallEdits(graph.callHistory, graph.transcriptUploader, graph.callMemory, screen)
     private val openIssues = combine(graph.callMemory.shelf, remembering.on) { shelf, on -> if (on) shelf.openIssues() else emptyMap() }
 
-    val garage = PhoneGarage(graph, screen, radio, shown, CarPhotos(garageFolder), openIssues, garageLog)
+    val garage = PhoneGarage(graph, screen, radio, notifications, shown, CarPhotos(garageFolder), openIssues, garageLog)
 
-    private val callBluetooth = CallBluetooth(radio, graph.bluetoothRequest, graph.setupRetry, current, log)
+    private val callBluetooth = CallBluetooth(radio, notifications, graph.bluetoothRequest, graph.setupRetry, current, log)
+
+    private val driveAlerts = graph.driveAlerts { alert, make, silent ->
+        alerts.post(DriveAlertNotice(alert, driveAlertView(alert, make, graph.units()), silent, garageLog))
+    }
 
     private var starting: Job? = null
 
@@ -146,6 +150,7 @@ class OttoPhone(backendUrl: String, tokens: TokenStore, onnx: OnnxModels) {
         catchCrashes(graph.logUploader::crashed)
         graph.start()
         BackgroundLink(radio, graph.carWatch, garageLog).start(screen)
+        screen.launch { driveAlerts.run() }
         screen.launch { callBluetooth.run() }
         clips.decodeAhead()
         screen.launch { keepScreenOnDuringCalls(current.call) }

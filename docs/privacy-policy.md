@@ -290,7 +290,7 @@ Otto keeps these in its Application Support folder, which other apps cannot read
 | Otto's notes from your calls | Your profile, short facts about you, and a one-line note for each call, with the calls each note came from, and facts and open issues about each car in your garage, as on Android. |
 | Your garage | The name you asked Otto to call you, as on Android. Your cars, with the names you give them and their VINs, their scans: trouble codes, monitor readiness, and the odometer the car reports, and each car's maintenance log, as on Android. |
 | Car photos | A photo you choose for a car in your garage. It stays on your iPhone and is never sent. It is deleted with its car. |
-| Your adapters | For each adapter: the identifier iOS gives it, its name, the identity text it reports, and how it answered Otto's set-up commands. Otto also remembers which adapter you connected last, so it can reconnect when you open the app. iOS hides an adapter's Bluetooth address, so the iPhone app never sees it. |
+| Your adapters | For each adapter: the identifier iOS gives it, its name, the identity text it reports, and how it answered Otto's set-up commands. Otto also remembers which adapter you connected last, so it can reconnect when that adapter is in range, also while Otto is off screen. iOS hides an adapter's Bluetooth address, so the iPhone app never sees it. |
 | Damaged-file copies | If Otto finds your call history or its notes damaged, it keeps one copy of each and deletes it after 30 days. |
 
 Your garage and adapters are part of your iPhone backup, as Android backs them up. Otto asks iOS to leave the folders that hold your past calls, its notes, and its drive recordings out of iCloud and computer backups, so a restore should not bring back a call or a note that you deleted, or that expired. Apple describes this request as guidance to iOS, not a guarantee. Apple does not say whether moving straight from your old iPhone to a new one, with Quick Start's transfer from iPhone, also leaves them out. Until we check it, assume that a direct transfer may copy your past calls and Otto's notes to the new iPhone. See [our notes on iPhone backup and transfer](notes/ios-backup-and-transfer.md).
@@ -322,10 +322,11 @@ The iPhone app does not send deeper looks or feedback. For an iPhone install, ou
 - Deleting the app deletes the files that Otto keeps on the iPhone.
 - The iPhone app does not have **Delete my data** yet. Until it does, the iPhone app can delete only its uploaded transcripts and diagnostic logs from our server, not its fix results or the rest of what our server keeps about its install. For the rest, email us at the address in [contact](#contact). The app does not show its install id, so tell us roughly when you used Otto, and we will do what we can.
 
-The iPhone app asks for three permissions:
+The iPhone app asks for four permissions:
 
 - The microphone, so that Otto can hear you during a call. Without it, a call works as typed chat only.
-- Bluetooth, to find and connect to your OBD2 adapter. iOS asks at your first scan. Otto never uses Bluetooth to find your location.
+- Bluetooth, to find and connect to your OBD2 adapter, also while Otto is off screen. iOS asks at your first scan. Otto never uses Bluetooth to find your location.
+- Notifications, to show you car alerts, such as a new trouble code or an engine running hot. iOS asks when you look for an adapter. Your iPhone makes these alerts itself, so they do not go through our server.
 - The camera, to take a photo of your car, or one to show Otto during a call. iOS asks the first time you open the camera. Choosing a photo from your library needs no permission, because iOS shows its own picker.
 
 ## Permissions
