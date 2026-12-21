@@ -25,6 +25,8 @@ enum FixedScreen {
                     onPastCalls: {},
                     helpImprove: true,
                     onHelpImprove: { _ in },
+                    recallAlerts: true,
+                    onRecallAlerts: { _ in },
                     remembers: true,
                     onRemembers: { _ in },
                     onOpenMemory: {},

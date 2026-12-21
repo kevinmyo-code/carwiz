@@ -3,6 +3,7 @@ import SwiftUI
 
 @main
 struct OttoApp: App {
+    @UIApplicationDelegateAdaptor private var pushDelegate: PushDelegate
     @Environment(\.scenePhase) private var scenePhase
     @StateObject private var call: CallModel
     @StateObject private var memory: MemoryModel
@@ -16,6 +17,7 @@ struct OttoApp: App {
     @StateObject private var update: UpdateModel
     @StateObject private var reportIssue: ReportIssueModel
     @StateObject private var account: AccountModel
+    @StateObject private var push: PushModel
     private let phone: OttoPhone
 
     init() {
@@ -33,6 +35,7 @@ struct OttoApp: App {
         _update = StateObject(wrappedValue: UpdateModel(phone: phone))
         _reportIssue = StateObject(wrappedValue: ReportIssueModel(phone: phone))
         _account = StateObject(wrappedValue: AccountModel(phone: phone))
+        _push = StateObject(wrappedValue: PushModel(phone: phone))
     }
 
     var body: some Scene {
@@ -51,6 +54,8 @@ struct OttoApp: App {
                 .environmentObject(reportIssue)
                 .environmentObject(account)
                 .onOpenURL(perform: GoogleAccountSignIn.handle)
+                .environmentObject(push)
+                .onAppear { pushDelegate.attach(push) }
         }
         .onChange(of: scenePhase, initial: true) { _, phase in
             phone.garage.shown(on: phase != .background)

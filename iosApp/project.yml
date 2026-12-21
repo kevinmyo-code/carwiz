@@ -57,6 +57,7 @@ targets:
       path: Otto/Otto.entitlements
       properties:
         com.apple.developer.applesignin: [Default]
+        aps-environment: development
     info:
       path: Otto/Info.plist
       properties:

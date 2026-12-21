@@ -32,6 +32,7 @@ import app.otto.graph.MemoryFiles
 import app.otto.graph.OttoGraph
 import app.otto.graph.PhoneFiles
 import app.otto.graph.UpdatePorts
+import app.otto.graph.RecallTap
 import app.otto.graph.UserSwitches
 import app.otto.graph.VendorLinks
 import app.otto.model.Units
@@ -165,6 +166,8 @@ class OttoPhone(backendUrl: String, tokens: TokenStore, onnx: OnnxModels, signIn
 
     val helpsImprove: Boolean get() = helping.on.value
 
+    val recallAlerts: Boolean get() = recallAlerting.on.value
+
     val agreedToAi: Boolean get() = consent.agreed
 
     init {
@@ -228,6 +231,17 @@ class OttoPhone(backendUrl: String, tokens: TokenStore, onnx: OnnxModels, signIn
     fun remember(on: Boolean) = remembering.choose(on)
 
     fun helpImprove(on: Boolean) = helping.choose(on)
+
+    fun recallAlert(on: Boolean) = recallAlerting.choose(on)
+
+    fun pushToken(token: String) {
+        graph.pushToken.value = token
+    }
+
+    fun recallCar(data: Map<Any?, *>): String? {
+        val tap = RecallTap.of(data.entries.associate { (key, value) -> key.toString() to value?.toString() }) ?: return null
+        return graph.garage.garage.value?.let(tap::carIn)?.value
+    }
 
     fun agreeToAi() = consent.agree()
 
