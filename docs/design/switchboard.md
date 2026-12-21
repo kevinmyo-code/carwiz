@@ -225,6 +225,17 @@ One component needs a size that no token has. It is an override, not a token. Co
 | The code on a trouble code card | `code` | 40 sp on a 44 sp line |
 | The Miles, Cost, and code cells of the logbook table | `code` | 15 sp on a 22 sp line |
 
+### Large text
+
+Android scales all text with the phone's font size setting. When the screen is less than 280 dp wide for each 1.0 of that setting, two things no longer fit side by side, and these layouts change. A 360 dp phone reaches this point just above 1.28.
+
+- Tiles stack in one column on Home, Live data, and Logbook entry.
+- The two fields of a service interval stack.
+- A segmented choice stacks its parts in a `sunk` block with the `card` corners.
+- The Disconnect button drops below the adapter line, and the "Selected" chip drops below the car's name.
+
+At any size, a block's note drops below its head, and a code's tags drop below the code, when both do not fit on one line. A readiness state keeps its line, and the monitor's name wraps. A Home tile's name shrinks to stay on one line. The call key labels stop growing at 1.2 times, so that all five stay one size. `pairsFit` in `LargeText.kt` holds the rule.
+
 ### Shape and stroke
 
 | Token | `OttoShapes` name | Value | Used for |
@@ -408,7 +419,7 @@ The wordmark, `docs/design/brand/wordmark.svg`, spells OTTO in drawn letters on 
 | Status block | A block with 20 dp padding, 22 dp at the sides. A 30 dp icon, the word 10 dp below, a line 4 dp below, and the stats 18 dp below. | 28 dp, no edge | `alert` with `onAlert` content when the car or its maintenance needs attention. Otherwise `card` with `ink` content. | The word in `state`. The line in `body`. A stat is a `small` label over a `subtitle` value. | Up to three stats in one row, from the left, 24 dp apart. Each stat after the first has 14 dp of left padding and a 1.5 dp rule on its left, in the content colour. A stat with no value is left out. |
 | Tile | 16 dp padding above, 18 dp at the sides and below. Two tiles share a row, 10 dp apart. One tile takes the whole row. | 24 dp, no edge | `card` | A `small` label in `muted`, the value 6 dp below, and a line 2 dp below in `small` | A tile opens the screen that holds its value. A tile with no value is left out. |
 | Chip | 24 dp high, 10 dp side padding | Pill, no edge | Overdue is `warning` with `onWarning`. Due, Stored, and Permanent are `alert` with `onAlert`. Soon and Pending are `sunk` with `ink`. Selected is `ink` with `onInk`. | `label` | Not a control. Permanent has no screen in the prototype. |
-| Button | 48 dp high. 52 dp at the foot of a screen or a sheet. | Pill, no edge | A solid button is `ink` with `onInk`. A tonal button is `sunk` with `ink` inside a block, and `card` with `ink` on `page`. | `button` | A disabled button is `sunk` with `line` text. A text button is 48 dp high with no fill, underlined 4 dp off, in `button`. |
+| Button | 48 dp high. 52 dp at the foot of a screen or a sheet. | Pill, no edge | A solid button is `ink` with `onInk`. A tonal button is `sunk` with `ink` inside a block, and `card` with `ink` on `page`. | `button` | A disabled button is `sunk` with `line` text. A text button is 48 dp high with no fill, underlined 4 dp off, in `button`. When it stands alone in a block or a sheet, its words start on the same left edge as the text above it. |
 | Call pill | 76 dp high, 12 dp from each side. The dial at 46 dp, then two lines. | Pill | `call` fill, `onCall` content | The first line in `subtitle`, the second in `small` | It says "Call Otto" over "About" and the car's name, or "Return to call". It sits at the foot of a screen, on `page`, 14 dp from the bottom. |
 | Call block | Home only. It fills the height that Home has left. | 28 dp | `call` fill, `onCall` content | `hero` over `body` | See Home in section 4. |
 | Call bar | 52 dp high, 12 dp from each side. It sits above every screen but the call. | Pill. A 10 dp round lamp. | `call` fill, `onCall` text | `strong`, `small` | Shows "On a call with Otto. Tap to return", then the state word and the call time. A tap returns to the call. |
@@ -532,7 +543,7 @@ Kevin simplified Home on 2026-12-16, to as few choices as possible, with Call Ot
 - Back from a page that a tile opened returns to Home. Back from Maintenance's own pages returns to Maintenance, and from there to Home. Back from Add car returns to the screen that opened it.
 - When Another car is picked in the garage, the block says "Another car" in `subtitle`, with the line "Not in your garage. Otto saves nothing about it." in `body` and `muted`. It is `card`, with no icon, no tiles, and no tap. The car picker says "Another car". The call block then starts a call about a car that is not in the garage, with no details and the reason "other", and changes nothing in the garage. Otto asks about the car and fills in its details with `use_another_car`. Kevin moved Another car from a Home button into the car picker on 2026-12-14, in #210. Kevin signed off "Another car" and "Not in your garage. Otto saves nothing about it." (`another_car_line`) on 2026-12-14, in #312.
 - With no car selected, the block says "No car yet" in `subtitle`, with the line "Pick Add a car at the top, or plug in an adapter and scan." in `body` and `muted`. It has no tap.
-- The call block. It fills the height that is left, and it is 168 dp high at least. When the content is taller than the screen, Home scrolls and the call block keeps its 168 dp. The dial mark, 248 dp, sits at the top right in `onCall`, and the block cuts it off 44 dp past its right edge and 52 dp past its top edge. At the bottom left, "Call Otto" or "Return to call" in `hero`, and under it "About" and the car's name in `body`. Another car says "About another car". With no car, the second line is left out. The words are `home_call_about` and `home_call_about_another`. The whole block is one button.
+- The call block. It fills the height that is left, and it is 168 dp high at least. When the content is taller than the screen, Home scrolls and the call block keeps its 168 dp. The dial mark, 248 dp, sits at the top right in `onCall`, and the block cuts it off 44 dp past its right edge and 52 dp past its top edge. On a short block the dial slides up, so that it always ends 8 dp above the words. In large text the block grows to fit its words. At the bottom left, "Call Otto" or "Return to call" in `hero`, and under it "About" and the car's name in `body`. Another car says "About another car". With no car, the second line is left out. The words are `home_call_about` and `home_call_about_another`. The whole block is one button.
 - The blocks sit 12 dp from each side of the screen and 10 dp apart. The call block sits 12 dp above the bottom of the screen.
 
 The tile lines other than Codes' are proposals that Kevin has not signed off. The mockups showed "Oil due in 400 mi" and "Last drive 2 days ago"; the built tiles use the words the app already has, because those two need new reads.
