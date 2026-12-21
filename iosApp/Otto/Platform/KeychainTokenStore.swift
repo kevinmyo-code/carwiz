@@ -16,7 +16,7 @@ final class KeychainTokenStore: NSObject, TokenStore {
         kSecAttrAccount as String: "token",
     ]
 
-    func read() throws -> String? {
+    func read_() throws -> String? {
         var search = item
         search[kSecReturnData as String] = true
         search[kSecMatchLimit as String] = kSecMatchLimitOne
@@ -31,7 +31,7 @@ final class KeychainTokenStore: NSObject, TokenStore {
     }
 
     func write(token: String) throws {
-        try clear()
+        try clear_()
         var saved = item
         saved[kSecValueData as String] = Data(token.utf8)
         saved[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
@@ -39,7 +39,7 @@ final class KeychainTokenStore: NSObject, TokenStore {
         guard status == errSecSuccess else { throw KeychainFailed(step: "write", status: status) }
     }
 
-    func clear() throws {
+    func clear_() throws {
         let status = SecItemDelete(item as CFDictionary)
         guard status == errSecSuccess || status == errSecItemNotFound else { throw KeychainFailed(step: "clear", status: status) }
     }
