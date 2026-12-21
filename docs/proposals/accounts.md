@@ -79,7 +79,7 @@ Step 4, Apple revocation:
 
 - `shared/sync` holds the rules: what changed on each side, what to do when two phones differ, how a part is sealed, and when to sync.
 - The garage and the memory sync as small sealed parts, such as one logbook entry or one fact, so an edit sends only what changed.
-- `PhoneSync` in `shared/graph` runs sync for both apps. It also runs Delete my account and the name refresh, so the apps no longer call `AccountLink` for those.
+- `PhoneSync` in `shared/graph` runs sync for both apps. It also runs Delete my account, and refreshes the name when the app comes to the screen.
 - Settings shows one line about sync in the Account block, and asks before it adds a phone's cars to a second account.
 - A sheet that deletes a car or the whole memory says that it happens on all the user's phones.
 - The backend keeps the sealed records and each user's wrapped key, and never opens a record.
