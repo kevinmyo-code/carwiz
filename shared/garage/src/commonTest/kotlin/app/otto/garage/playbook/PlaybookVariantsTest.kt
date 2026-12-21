@@ -23,7 +23,9 @@ class PlaybookVariantsTest {
 
     @Test
     fun everyVariantCodeHasAPlaybook() {
-        Playbooks.variants.flatMap { it.codes }.forEach { assertTrue(Playbooks.of(it) != null, "${it.value} has no playbook") }
+        Playbooks.variants.forEach { variant ->
+            variant.codes.forEach { code -> assertTrue(Playbooks.forCar(code, variant.cars.first().make) != null, "${code.value} has no playbook") }
+        }
     }
 
     @Test
