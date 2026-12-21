@@ -2,6 +2,7 @@ package app.otto.garage
 
 import app.otto.obd.DebugLog
 import app.otto.obd.LogTopic
+import kotlin.coroutines.cancellation.CancellationException
 import kotlin.jvm.JvmInline
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -21,14 +22,22 @@ class SavedGarage(private val store: GarageStore, private val log: DebugLog = De
     private val loadProblems = MutableStateFlow<List<GarageProblem>>(emptyList())
     private val erasesAsked = MutableStateFlow(0)
     private var erasesDone = 0
+    private var unwritten = false
+    private val failedSaves = MutableStateFlow<Long?>(null)
+    private var savesFailed = 0L
 
     val garage: StateFlow<Garage?> = current.asStateFlow()
     val problems: StateFlow<List<GarageProblem>> = loadProblems.asStateFlow()
+    val notSaved: StateFlow<Long?> = failedSaves.asStateFlow()
 
     suspend fun load(): Garage = locked { loaded() }
 
     fun dismissProblems() {
         loadProblems.value = emptyList()
+    }
+
+    fun notSavedShown(shown: Long) {
+        failedSaves.compareAndSet(shown, null)
     }
 
     suspend fun update(change: (Garage) -> Garage) {
@@ -67,10 +76,23 @@ class SavedGarage(private val store: GarageStore, private val log: DebugLog = De
     }
 
     private suspend fun <T> saved(change: (Garage) -> Pair<Garage, T>): T {
-        val (next, result) = change(loaded())
-        store.save(next)
+        val before = loaded()
+        val (next, result) = change(before)
+        val changed = next != before
+        if (changed || unwritten) unwritten = !written(next, tellUser = changed)
         if (eraseOwed()) eraseAgain("save") else current.value = next
         return result
+    }
+
+    private suspend fun written(garage: Garage, tellUser: Boolean): Boolean = try {
+        store.save(garage)
+        true
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        log.write(LogTopic.Garage, "the garage was not written, so it is kept in memory until the next save: ${e::class.simpleName} ${e.message}")
+        if (tellUser) failedSaves.value = ++savesFailed
+        false
     }
 
     private fun eraseOwed() = erasesDone != erasesAsked.value
@@ -83,6 +105,7 @@ class SavedGarage(private val store: GarageStore, private val log: DebugLog = De
     private suspend fun eraseNow() {
         val asked = erasesAsked.value
         store.save(Garage())
+        unwritten = false
         current.value = Garage()
         loadProblems.value = emptyList()
         erasesDone = asked

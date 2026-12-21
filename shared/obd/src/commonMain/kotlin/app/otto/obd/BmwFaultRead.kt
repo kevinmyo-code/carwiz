@@ -10,7 +10,6 @@ private typealias HeldSend = suspend (String, Duration) -> List<String>?
 private val DME_ADDRESSING = listOf("ATSH6F1", "ATCEA12", "ATCRA612", "ATFCSH6F1", "ATFCSD12300000", "ATFCSM1", "ATAL")
 private val OBD_ADDRESSING = listOf("ATSH7DF", "ATCEA", "ATCRA", "ATFCSM0", "ATNL")
 private const val TESTER_ADDRESS = 0xF1
-private const val RESPONSE_PENDING = 0x78
 
 private enum class FaultMemoryAsk(val service: BmwFaultService, val request: List<Int>, val reply: List<Int>, val codeBytes: Int) {
     Kwp(BmwFaultService.Kwp2000, listOf(0x18, 0x02, 0xFF, 0xFF), listOf(0x58), codeBytes = 2),

@@ -31,7 +31,8 @@ data class SavedCar(
     val details: CarDetails
         get() = told.orElse((decode as? VinDecode.Decoded)?.details ?: CarDetails.None)
 
-    internal fun scanned(scan: Scan): SavedCar = copy(scans = scans + scan.carryingFrameFrom(scans.lastOrNull())).readFromCar(scan).judged(scan)
+    internal fun scanned(scan: Scan): SavedCar =
+        copy(scans = (scans + scan.carryingFrameFrom(scans.lastOrNull())).takeLast(SCANS_KEPT)).readFromCar(scan).judged(scan)
 
     internal fun readFromCar(scan: Scan): SavedCar = scan.odometerFromCar()?.let { readFromCar(it, scan.at) } ?: this
 
@@ -39,6 +40,10 @@ data class SavedCar(
         if (read.vin != vin) return this
         val reading = carReading(read.odometer, at) ?: return this
         return copy(odometers = odometers + reading, notKnown = notKnown - CriticalDetail.Odometer)
+    }
+
+    companion object {
+        const val SCANS_KEPT = 200
     }
 }
 
