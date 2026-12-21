@@ -136,9 +136,10 @@ class PlaybookVariantsTest {
     }
 
     @Test
-    fun anN52SixInTheBuildWindowWithACamTimingCodeGetsBmwsVanosBoltBulletin() {
-        assertEquals(listOf(10149287), bulletinsFor("P0014", car("BMW", "328i", 2010, 3.0, Fuel.Gasoline)))
-        assertEquals(emptyList(), bulletinsFor("P0014", car("BMW", "328i", 2008, 3.0, Fuel.Gasoline)))
+    fun anN52SixWithACamTimingCodeGetsTheVanosBulletinsForItsBuildYear() {
+        assertEquals(listOf(10181214), bulletinsFor("P0014", car("BMW", "328i", 2008, 3.0, Fuel.Gasoline)))
+        assertEquals(listOf(10149287, 10181214), bulletinsFor("P0014", car("BMW", "328i", 2010, 3.0, Fuel.Gasoline)))
+        assertEquals(listOf(10149287), bulletinsFor("P0014", car("BMW", "328i", 2011, 3.0, Fuel.Gasoline)))
     }
 
     @Test
@@ -163,6 +164,8 @@ class PlaybookVariantsTest {
 
     @Test
     fun anE46SixStillGetsItsThermostatReportAndNoN52Report() {
-        assertEquals(listOf("https://catatwo.github.io/e46vault/problems/thermostat"), ownerReportsFor("P0128", car("BMW", "325i", 2004)))
+        val e46 = "https://www.pelicanparts.com/BMW/techarticles/BMW-3-Series-E46/30-WATER-Removing_Your_Thermostat/" +
+            "30-WATER-Removing_Your_Thermostat.htm"
+        assertEquals(listOf(e46), ownerReportsFor("P0128", car("BMW", "325i", 2004)))
     }
 }
