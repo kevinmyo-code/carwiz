@@ -177,3 +177,23 @@ jobs:
           done
           echo "::error::Deployment $version did not reach ACTIVE in 20 minutes."
           exit 1
+
+  mark-live:
+    needs: deploy
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    continue-on-error: true
+    permissions:
+      contents: write
+    steps:
+      - name: Move the backend-live tag to the commit that deployed
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if ! gh api --silent -X PATCH "repos/$GITHUB_REPOSITORY/git/refs/tags/backend-live" -f sha="$GITHUB_SHA" -F force=true; then
+            gh api --silent -X POST "repos/$GITHUB_REPOSITORY/git/refs" -f ref=refs/tags/backend-live -f sha="$GITHUB_SHA" || {
+              echo "::warning::The backend deployed, but backend-live could not move to $GITHUB_SHA. The next release deploys the backend again."
+              exit 1
+            }
+          fi
+          echo "backend-live is $GITHUB_SHA."

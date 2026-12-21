@@ -21,7 +21,7 @@ A release starts only when Kevin says ship. A session then opens a pull request 
 The merge to `master` starts the `release` workflow, which runs these jobs in order:
 
 1. `plan` finds the `dev` commit that the release ships, the second parent of the merge commit. It fails when the merge commit has no second parent.
-2. `backend` runs `deploy-backend` when `backend/` changed since the last release. It goes first, so that the backend is live before friends get the app that needs it.
+2. `backend` runs `deploy-backend` when `backend/` or `deploy-backend.yml` changed since the commit that the tag `backend-live` names. It goes first, so that the backend is live before friends get the app that needs it. After a deploy that reaches ACTIVE, `deploy-backend` moves `backend-live` to the commit it deployed, whether a release or a person started it. A failed deploy leaves the tag where it was, so the next release deploys the backend again even if it changes only the app. Without the tag, the release deploys the backend. When the tag cannot move, the deploy still counts, and the workflow warns that the next release deploys again.
 3. `android` waits for the `release-aab` run of that `dev` commit, then moves its version code to the closed test, which sends it to Google's review. The bundle is the one that Kevin already has from internal testing. Its "What's new" text lists the app changes since the last release.
 4. `tag` tags the merge commit `v<version name>`, such as `v0.1.312`, and publishes a GitHub release with notes that GitHub writes from the merged pull requests.
 
