@@ -27,10 +27,10 @@ class AppAttestTest < ActiveSupport::TestCase
     assert_equal "1cb9823ba28ba6ad2d33a006941de2ae4f513ef1d4e831b9f7e0fa7b6242c932", OpenSSL::Digest::SHA256.hexdigest(APPLE_ROOT.to_der)
   end
 
-  test "Apple's own sample passes against Apple's root" do
+  test "Apple's own sample passes against Apple's root in all but the store, because it came from none" do
     verdict = judge_sample
 
-    assert_equal [ :passed, [] ], [ verdict.outcome, verdict.reasons ]
+    assert_equal [ :failed, %w[not_a_store_build] ], [ verdict.outcome, verdict.reasons ]
     assert_equal({ environment: "production", validation_category: 1, bundle_version: "1" }, verdict.evidence)
   end
 
@@ -41,9 +41,7 @@ class AppAttestTest < ActiveSupport::TestCase
       { nonce: "another_challenge".b } => %w[wrong_nonce],
       { key_id: "k".b * 32 } => %w[wrong_key wrong_credential]
     }.each do |change, reasons|
-      verdict = judge_sample(**change)
-
-      assert_equal [ :failed, reasons ], [ verdict.outcome, verdict.reasons ], change.keys.inspect
+      assert_equal reasons, judge_sample(**change).reasons - %w[not_a_store_build], change.keys.inspect
     end
   end
 
@@ -65,6 +63,18 @@ class AppAttestTest < ActiveSupport::TestCase
 
       assert_equal [ :failed, reasons ], [ verdict.outcome, verdict.reasons ], change.keys.inspect
     end
+  end
+
+  test "only a build that iOS launched as TestFlight's or the App Store's passes" do
+    phone = AppAttestPhone.new(TEST_APPLE, app_id: "TEAM.app")
+
+    passed = (0..10).select do |category|
+      verdict = judge_object(phone.attest(NONCE, tail: phone.cose_key + { "apple_validation_category_01" => [ category ].pack("L<") }.to_cbor), key_id: phone.key_id)
+      assert_includes [ [], %w[not_a_store_build] ], verdict.reasons
+      verdict.outcome == :passed
+    end
+
+    assert_equal [ 2, 4 ], passed
   end
 
   test "a leaf that a genuine leaf signed is not trusted" do

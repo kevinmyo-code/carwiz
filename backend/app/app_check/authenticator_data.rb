@@ -6,6 +6,8 @@ class AuthenticatorData < Data.define(:bytes, :app_id_digest, :counter, :environ
   ENVIRONMENTS = { "appattest#{"\0" * 7}".b => PRODUCTION, "appattestdevelop".b => DEVELOPMENT }.freeze
   CATEGORY = "apple_validation_category_01"
   CATEGORY_BYTES = 4
+  TESTFLIGHT = 2
+  APP_STORE = 4
   BUNDLE_VERSION = "apple_bundle_version_01"
   VERSION = /\A[0-9A-Za-z.+_-]{1,40}\z/
 
@@ -27,6 +29,8 @@ class AuthenticatorData < Data.define(:bytes, :app_id_digest, :counter, :environ
   end
 
   def evidence = { environment:, validation_category:, bundle_version: }.compact
+
+  def store_build? = [ nil, TESTFLIGHT, APP_STORE ].include?(validation_category)
 
   private
 
