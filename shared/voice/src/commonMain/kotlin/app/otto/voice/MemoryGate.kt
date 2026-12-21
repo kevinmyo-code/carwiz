@@ -5,10 +5,12 @@ import app.otto.model.CarId
 object MemoryGate {
     const val MOST_CHANGES = 5
     const val MOST_CHARS = 140
+    const val MOST_ASK_CHARS = 90
 
     private val longNumber = Regex("""\d(?:[ .()\-]{0,2}\d){6,}""")
     private val vin = Regex("""\b(?=[A-HJ-NPR-Z0-9]*\d)[A-HJ-NPR-Z0-9]{17}\b""", RegexOption.IGNORE_CASE)
     private val spacedVin = Regex("""\b(?:[A-HJ-NPR-Z0-9][ -]?){16}[A-HJ-NPR-Z0-9]\b""")
+    private val oneQuestion = Regex("""[^.!?\n]+\?""")
     private const val LEAST_VIN_DIGITS = 5
     private val mac = Regex("""\b(?:[0-9A-F]{2}(?::[0-9A-F]{2}){5}|[0-9A-F]{2}(?:-[0-9A-F]{2}){5}|[0-9A-F]{12})\b""", RegexOption.IGNORE_CASE)
 
@@ -28,7 +30,9 @@ object MemoryGate {
                 refused += refusal
                 return@forEach
             }
-            kept += change
+            val askRefusal = askOf(change)?.let { askRefusal(it, change, byId) }
+            askRefusal?.let { refused += "the follow-up question: $it" }
+            kept += if (askRefusal == null) change else withoutAsk(change)
             textOf(change)?.let { texts += it.key() }
             idOf(change)?.let { touched += it }
         }
@@ -72,6 +76,31 @@ object MemoryGate {
         vin.containsMatchIn(text) || spacedVin.findAll(text).any(::looksLikeAVin) -> "a VIN"
         mac.containsMatchIn(text) -> "a MAC address"
         else -> null
+    }
+
+    private fun askRefusal(ask: String, change: MemoryChange, byId: Map<MemoryId, Remembered>): String? = when {
+        !aboutAnIssue(change, byId) -> "not about an issue"
+        ask.length > MOST_ASK_CHARS -> "over $MOST_ASK_CHARS characters"
+        !oneQuestion.matches(ask.trim()) -> "not one question"
+        else -> textRefusal(ask)
+    }
+
+    private fun aboutAnIssue(change: MemoryChange, byId: Map<MemoryId, Remembered>): Boolean = when (change) {
+        is MemoryChange.Learn -> change.kind == MemoryKind.OpenIssue
+        is MemoryChange.Replace -> byId[change.id] is Remembered.OpenIssue
+        is MemoryChange.Mentioned, is MemoryChange.Resolve -> false
+    }
+
+    private fun askOf(change: MemoryChange): String? = when (change) {
+        is MemoryChange.Learn -> change.ask
+        is MemoryChange.Replace -> change.ask
+        is MemoryChange.Mentioned, is MemoryChange.Resolve -> null
+    }
+
+    private fun withoutAsk(change: MemoryChange): MemoryChange = when (change) {
+        is MemoryChange.Learn -> change.copy(ask = null)
+        is MemoryChange.Replace -> change.copy(ask = null)
+        is MemoryChange.Mentioned, is MemoryChange.Resolve -> change
     }
 
     private fun textOf(change: MemoryChange): String? = when (change) {

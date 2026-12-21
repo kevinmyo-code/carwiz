@@ -15,4 +15,4 @@ sealed interface Recall {
     }
 }
 
-data class CarRecall(val facts: List<Remembered.AboutCar>, val issues: List<Remembered.OpenIssue>, val lastCalls: List<CallNote>)
+data class CarRecall(val facts: List<Remembered.AboutCar>, val issues: List<Remembered.OpenIssue>, val lastCalls: List<CallNote>, val followUp: String? = null)

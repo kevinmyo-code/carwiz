@@ -50,7 +50,7 @@ Kevin decided that Otto has a memory. After each call, Otto saves:
 - A few short facts about the user, such as "does their own oil changes".
 - Open issues for each car, such as a vibration that the user reported.
 
-In his first answer of the next call, never in the fixed opening, Otto may ask about one open issue and check it against a fresh scan. He skips it when the user's question already covers it, and he does not bring it up again later in the call. For example: "Hey, how did that vibration on the GTI go? Still vibrating? I don't see any codes." The memory stays small, so the prompt stays small and turns stay fast. Users can see and delete what Otto remembers.
+Otto opens the next call by asking about the newest open issue, such as "Hey Sam. Did you get that thermostat sorted?" The distil after the last call wrote the question, so the greeting waits for nothing. `RecallSlice` leaves it out when that call ended less than 12 hours ago, when a later call about the car did not raise the issue, or when a call is still unread. When the opening asked nothing, Otto may ask about one open issue in his first answer and check it against a fresh scan. He skips it when the user's question already covers it, and he does not bring it up again later in the call. For example: "Hey, how did that vibration on the GTI go? Still vibrating? I don't see any codes." The memory stays small, so the prompt stays small and turns stay fast. Users can see and delete what Otto remembers.
 
 ## Voice turn records
 

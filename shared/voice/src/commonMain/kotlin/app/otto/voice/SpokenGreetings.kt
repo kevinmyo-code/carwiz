@@ -22,8 +22,11 @@ object SpokenGreetings {
 
     fun followUps(opening: Opening): List<String> = when (opening) {
         is Opening.OttoAsks -> listOf(opening.question)
-        is Opening.UserLeads -> opening.car?.takeIf(String::isNotBlank)?.let { car -> carFollowUps.map { it(car) } }.orEmpty()
+        is Opening.UserLeads -> questions(opening).map { question -> opening.name?.let { "Hey $it. $question" } ?: question }
     }
+
+    private fun questions(opening: Opening.UserLeads): List<String> =
+        opening.followUp?.let(::listOf) ?: opening.car?.takeIf(String::isNotBlank)?.let { car -> carFollowUps.map { it(car) } }.orEmpty()
 
     fun asks(words: String): Boolean = words.trimEnd().endsWith(QUESTION)
 

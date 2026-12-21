@@ -37,6 +37,7 @@ sealed interface Remembered {
         val car: CarId,
         val state: IssueState,
         override val wordings: List<CallWording> = emptyList(),
+        val nextCallAsk: NextCallAsk? = null,
     ) : Remembered
 }
 

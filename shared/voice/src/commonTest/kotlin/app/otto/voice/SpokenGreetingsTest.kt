@@ -51,6 +51,15 @@ class SpokenGreetingsTest {
     }
 
     @Test
+    fun aFollowUpReplacesTheCarQuestionAndGreetsTheUserByName() {
+        val asks = Opening.UserLeads("Moose", "Sam", "Did you get that thermostat sorted?")
+        assertEquals(listOf("Hey Sam. Did you get that thermostat sorted?"), SpokenGreetings.followUps(asks))
+        assertEquals(listOf("Did you get that thermostat sorted?"), SpokenGreetings.followUps(asks.copy(name = null)))
+        assertEquals(listOf("Hey Sam. How's Moose doing?", "Hey Sam. What's going on with Moose?"), SpokenGreetings.followUps(asks.copy(followUp = null)))
+        assertEquals(hellos, pickups(asks).toSet())
+    }
+
+    @Test
     fun beforeOttosOwnQuestionThePickupAsksNothing() {
         assertEquals(hellos, pickups(setup).toSet())
         assertTrue(greetings(setup).all { it.followUp == OttoLine.Spoken(setup.question, Tone.Advisor) })

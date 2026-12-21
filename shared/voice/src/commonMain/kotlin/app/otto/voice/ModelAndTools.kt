@@ -50,7 +50,10 @@ class ModelAndTools(
 
     override suspend fun warmUp() = model.warmUp()
 
-    override suspend fun opening(): Opening = OpeningQuestion.opening(tools.car(), name.read().takeIf { memory.recall() != Recall.Off })
+    override suspend fun opening(): Opening {
+        val recall = memory.recall()
+        return OpeningQuestion.opening(tools.car(), name.read().takeIf { recall != Recall.Off }, recall)
+    }
 
     override fun said(words: String) {
         conversation += ModelMessage.OttoSaid(words)
