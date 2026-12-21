@@ -1,6 +1,6 @@
 require "test_helper"
 
-class ConsultFallbackTest < RelayTestCase
+class ConsultFallbackTest < ServerTestCase
   include ConsultRequests
 
   NEON_PATH = "/v1beta/models/gemini-4-neon:generateContent".freeze

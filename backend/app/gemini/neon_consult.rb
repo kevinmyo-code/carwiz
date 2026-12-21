@@ -4,11 +4,6 @@ class NeonConsult
   THINKING_LEVEL = "low"
   MAX_OUTPUT_TOKENS = 8_192
   ANSWERED = "STOP"
-  INSTRUCTION = "You are a master automotive technician advising a car owner through a voice assistant. " \
-    "You get the car's facts as read from its OBD2 port. Reason over all of them together. " \
-    "Answer in at most five short spoken sentences: the most likely cause, how sure you are, " \
-    "what to check first and what it costs roughly, and whether it is safe to keep driving. " \
-    "No lists, no markdown."
 
   NoAnswer = Class.new(StandardError)
 
@@ -36,7 +31,7 @@ class NeonConsult
 
   def body(prompt)
     {
-      systemInstruction: { parts: [ { text: INSTRUCTION } ] },
+      systemInstruction: { parts: [ { text: ConsultAsk::INSTRUCTION } ] },
       contents: [ { role: "user", parts: [ { text: prompt } ] } ],
       generationConfig: { maxOutputTokens: MAX_OUTPUT_TOKENS, thinkingConfig: { thinkingLevel: THINKING_LEVEL } }
     }

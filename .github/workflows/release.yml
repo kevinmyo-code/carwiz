@@ -29,7 +29,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
-      - name: Find the dev commit this release ships and whether the backend changed
+          fetch-tags: true
+      - name: Find the dev commit this release ships and whether the backend changed since it last deployed
         id: plan
         env:
           BEFORE: ${{ github.event.before }}
@@ -39,11 +40,12 @@ jobs:
             exit 1
           fi
           previous_dev_sha=$(git rev-parse --verify --quiet "$BEFORE^2" || true)
+          live=$(git rev-parse --verify --quiet "refs/tags/backend-live^{commit}" || true)
           backend_changed=true
-          if git cat-file -e "$BEFORE^{commit}" 2>/dev/null && git diff --quiet "$BEFORE" "$GITHUB_SHA" -- backend; then
+          if [ -n "$live" ] && git diff --quiet "$live" "$GITHUB_SHA" -- backend .github/workflows/deploy-backend.yml; then
             backend_changed=false
           fi
-          echo "Ships dev commit $dev_sha. Previous release shipped ${previous_dev_sha:-nothing known}. Backend changed: $backend_changed."
+          echo "Ships dev commit $dev_sha. Previous release shipped ${previous_dev_sha:-nothing known}. Backend live at ${live:-no backend-live tag}. Backend changed: $backend_changed."
           {
             echo "dev_sha=$dev_sha"
             echo "previous_dev_sha=$previous_dev_sha"

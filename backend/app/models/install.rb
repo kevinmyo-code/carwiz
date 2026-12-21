@@ -30,20 +30,29 @@ class Install < ApplicationRecord
     raise Gone unless self.class.exists?(id)
   end
 
-  def turns_on(day, kind = TurnCap::USER)
+  def turns_on(day, kind)
     usage_turns.where(day:, kind:).sum(:charges)
   end
 
   def count_turn(turn_id, day:, cap:)
     held do
       counted = usage_turns.find_by(turn_id:)
-      cap = cap.for_turn(counted)
+      raise TurnCap::OtherKind, "turn_id was counted as a #{counted.kind} turn" if counted && counted.kind != cap.kind
       outcome = TurnCount.decide(counted:, used: turns_on(day, cap.kind), limit: cap.limit)
       case outcome
       when :counted then usage_turns.create!(turn_id:, day:, kind: cap.kind)
       when :repeated then counted.repeat!
       when :recharged then counted.recharge!(day)
       end
+      TurnCount.new(outcome:, used: turns_on(day, cap.kind), cap:)
+    end
+  end
+
+  def take_voice_key(day:)
+    cap = TurnCap.voice_key
+    held do
+      outcome = voice_key_outcome(day, cap)
+      usage_turns.create!(turn_id: "voice-key-#{SecureRandom.uuid}", day:, kind: cap.kind) if outcome == :counted
       TurnCount.new(outcome:, used: turns_on(day, cap.kind), cap:)
     end
   end
@@ -78,7 +87,9 @@ class Install < ApplicationRecord
     end
   end
 
-  def keep_transcript(fields, day:) = keep_once(call_transcripts, "call_id", fields, day:, limit: CallTranscript::DAILY_LIMIT)
+  def keep_transcript(fields, day:)
+    keep_once(call_transcripts, "call_id", fields, day:, limit: CallTranscript::DAILY_LIMIT, all_installs_full: CallTranscript.all_installs_full?(day))
+  end
 
   def keep_outcome(fields, day:) = keep_once(diagnosis_outcomes, "outcome_id", fields, day:, limit: DiagnosisOutcome::DAILY_LIMIT)
 
@@ -91,12 +102,17 @@ class Install < ApplicationRecord
     end
   end
 
-  def keep_once(uploads, key, fields, day:, limit:)
+  def keep_once(uploads, key, fields, day:, limit:, all_installs_full: false)
     held do
-      outcome = UploadCount.decide(repeated: uploads.exists?(key => fields[key]), used: uploads.uploaded_on(day).count, limit:)
+      outcome = UploadCount.decide(repeated: uploads.exists?(key => fields[key]), used: uploads.uploaded_on(day).count, limit:, all_installs_full:)
       uploads.create!(fields.merge("uploaded_at" => Time.current)) if outcome == :stored
       UploadCount.new(outcome:, used: uploads.uploaded_on(day).count, limit:)
     end
+  end
+
+  def voice_key_outcome(day, cap)
+    return :daily_limit if turns_on(day, cap.kind) >= cap.limit
+    VoiceKeyDay.take(day) ? :counted : :all_installs_limit
   end
 
   def held(&)
