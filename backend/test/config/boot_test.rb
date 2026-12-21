@@ -96,4 +96,23 @@ class BootTest < ActiveSupport::TestCase
       assert_equal read, out
     end
   end
+
+  test "production reads the feedback issue target from FEEDBACK_ISSUES_TOKEN and FEEDBACK_ISSUES_REPO, and boots without both" do
+    { [ "test-issues-token", "owner/reports" ] => "owner/reports", [ nil, nil ] => "" }.each do |(token, repo), read|
+      out, err, status = boot(PRODUCTION.merge("FEEDBACK_ISSUES_TOKEN" => token, "FEEDBACK_ISSUES_REPO" => repo), "print Rails.configuration.x.feedback_issues&.repo.to_s")
+
+      assert status.success?, err
+      assert_equal read, out
+    end
+  end
+
+  test "a feedback issue token without an owner/name repo refuses to boot and does not print the token" do
+    [ nil, "reports" ].each do |repo|
+      _, err, status = boot(PRODUCTION.merge("FEEDBACK_ISSUES_TOKEN" => "test-issues-token", "FEEDBACK_ISSUES_REPO" => repo), "print 1")
+
+      refute status.success?, repo.inspect
+      assert_match "FEEDBACK_ISSUES_REPO", err
+      refute_includes err, "test-issues-token"
+    end
+  end
 end
