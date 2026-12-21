@@ -45,12 +45,12 @@
     "ResetTime": "Sorry"
   },
   "lines": [
-    {"kind": "Pickup", "words": "Hi, this is Otto."},
+    {"kind": "Pickup", "words": "Hey, it's Otto."},
     {"kind": "Pickup", "words": "Otto here."},
-    {"kind": "Pickup", "words": "Hi, Otto speaking."},
-    {"kind": "Pickup", "words": "Hi, this is Otto. How can I help?"},
-    {"kind": "Pickup", "words": "Otto here. What can I do for you?"},
-    {"kind": "Pickup", "words": "Hi, Otto speaking. What's going on with the car?"},
+    {"kind": "Pickup", "words": "Hey, this is Otto."},
+    {"kind": "Pickup", "words": "Hey, it's Otto. What's up?"},
+    {"kind": "Pickup", "words": "Otto here. What's going on?"},
+    {"kind": "Pickup", "words": "Hey, Otto here. How's the car?"},
     {"kind": "Filler", "words": "One sec."},
     {"kind": "Filler", "words": "Mm."},
     {"kind": "Ack", "words": "Mm-hm."},
