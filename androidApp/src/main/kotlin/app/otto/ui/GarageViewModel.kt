@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import app.otto.garage.newCarId
 import app.otto.garage.CarForm
 import app.otto.garage.CarWatch
+import app.otto.garage.CodesPage
 import app.otto.garage.DriveBook
 import app.otto.garage.Garage
 import app.otto.garage.GarageActions
@@ -164,6 +165,8 @@ class GarageViewModel(
     fun liveBoard(units: Units): Flow<LiveBoard> = watch.liveBoard(units)
 
     fun showLive(shown: Boolean) = watch.showLive(shown)
+
+    fun codesPage(car: CarId): CodesPage = watch.codesPage(car, viewModelScope)
 
     private fun editPhotos(edit: suspend () -> Unit) {
         viewModelScope.launch {

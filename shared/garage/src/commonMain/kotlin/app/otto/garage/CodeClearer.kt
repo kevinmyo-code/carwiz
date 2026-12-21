@@ -1,5 +1,6 @@
 package app.otto.garage
 
+import app.otto.model.CarId
 import app.otto.model.Vin
 import app.otto.obd.ClearReply
 import app.otto.obd.CodeKind
@@ -14,6 +15,8 @@ import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 
@@ -44,13 +47,25 @@ class CodeClearer internal constructor(
     private val refresh: suspend () -> Unit,
     private val log: DebugLog = DebugLog.Off,
 ) : ClearsCodes {
-    override suspend fun check(): ClearGate = when (val start = start()) {
+    private val oneClear = Mutex()
+
+    override suspend fun check(): ClearGate = gateOn(shown = null)
+
+    override suspend fun clear(): ClearRun = clearOn(shown = null)
+
+    suspend fun check(car: CarId): ClearGate = gateOn(car)
+
+    suspend fun clear(car: CarId): ClearRun = clearOn(car)
+
+    private suspend fun gateOn(shown: CarId?): ClearGate = when (val start = start(shown)) {
         is Start.Shut -> start.gate
         is Start.Ready -> gate(start)
     }.also { log("clear check: $it") }
 
-    override suspend fun clear(): ClearRun {
-        val start = when (val start = start()) {
+    private suspend fun clearOn(shown: CarId?): ClearRun = oneClear.withLock { runClear(shown) }
+
+    private suspend fun runClear(shown: CarId?): ClearRun {
+        val start = when (val start = start(shown)) {
             is Start.Shut -> return refused(start.gate.why)
             is Start.Ready -> start
         }
@@ -72,10 +87,10 @@ class CodeClearer internal constructor(
         return ClearRun.Sent(clear)
     }
 
-    private suspend fun start(): Start {
+    private suspend fun start(shown: CarId?): Start {
         val adapter = ready.value ?: return Start.Shut(ClearGate.Shut(ClearRefusal.NoAdapter))
         val saved = garage.load()
-        val car = saved.ownCar?.let(saved::car) ?: return Start.Shut(ClearGate.Shut(ClearRefusal.NoCar))
+        val car = saved.ownCar?.takeIf { shown == null || it == shown }?.let(saved::car) ?: return Start.Shut(ClearGate.Shut(ClearRefusal.NoCar))
         return Start.Ready(adapter, saved, car)
     }
 

@@ -17,6 +17,7 @@ struct CarScreen: View {
     let onDriveHistory: () -> Void
     let onGuides: () -> Void
     let onOpenCode: (CarCodes.Row) -> Void
+    let onCodes: () -> Void
     let onBack: () -> Void
     @State private var renaming = false
 
@@ -37,6 +38,7 @@ struct CarScreen: View {
                         }
                         OttosTakeSection(take: car.take, onAsk: callLive ? nil : onAsk)
                         CodesSection(codes: car.codes, onOpen: onOpenCode)
+                        CodesEntry(onOpen: onCodes)
                         if let bmw = car.codes?.bmw {
                             BmwCodesSection(codes: bmw)
                         }
@@ -98,6 +100,24 @@ private struct LiveDataEntry: View {
                 VStack(alignment: .leading, spacing: OttoSpace.lines) {
                     OttoText(LiveWords.title, .heading)
                     OttoText(LiveWords.about, .small, color: OttoColors.muted)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                Punched(icon: .next, size: OttoSize.chevron)
+                    .foregroundStyle(OttoColors.muted)
+            }
+        }
+    }
+}
+
+private struct CodesEntry: View {
+    let onOpen: () -> Void
+
+    var body: some View {
+        Block {
+            ListRow(action: onOpen) {
+                VStack(alignment: .leading, spacing: OttoSpace.lines) {
+                    OttoText(Words.codesEntry, .heading)
+                    OttoText(Words.codesEntryAbout, .small, color: OttoColors.muted)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 Punched(icon: .next, size: OttoSize.chevron)

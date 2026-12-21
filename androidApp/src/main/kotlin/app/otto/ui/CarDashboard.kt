@@ -55,6 +55,7 @@ fun CarDashboard(
     onDriveHistory: () -> Unit,
     onGuides: () -> Unit,
     onOpenCode: (DtcCode) -> Unit,
+    onCodes: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var renaming by rememberSaveable { mutableStateOf(false) }
@@ -77,6 +78,7 @@ fun CarDashboard(
             item { MissingDetailsMarker(facts.gaps, below) }
             item { OttosTakeSection(take, units, onAsk.takeUnless { callLive }, below) }
             item { CodesSection(last?.reads, car.details.make, onOpenCode, below) }
+            item { ListBlock(below) { OpenRow(stringResource(R.string.codes_entry), stringResource(R.string.codes_entry_about), onCodes) } }
             last?.reads?.bmwEngine?.let { item { BmwCodesSection(it, below) } }
             item { HistorySection(car, below) }
             item { MaintenanceSection(car, due, units, onMaintenance, below) }
@@ -167,6 +169,7 @@ private fun CarPreview() {
             onDriveHistory = {},
             onGuides = {},
             onOpenCode = {},
+            onCodes = {},
             modifier = Modifier.fillMaxSize().background(OttoTheme.colors.page),
         )
     }

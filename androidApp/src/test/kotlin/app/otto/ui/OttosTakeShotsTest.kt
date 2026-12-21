@@ -63,6 +63,7 @@ class OttosTakeShotsTest {
                         onCall = {},
                         onAsk = {},
                         onLiveData = {},
+                        onCodes = {},
                         onDriveHistory = {},
                         onGuides = {},
                         onOpenCode = {},

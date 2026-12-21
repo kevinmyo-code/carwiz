@@ -7,6 +7,7 @@ struct RootView: View {
     @EnvironmentObject private var memory: MemoryModel
     @EnvironmentObject private var garage: GarageModel
     @EnvironmentObject private var live: LiveModel
+    @EnvironmentObject private var codes: CodesModel
     @EnvironmentObject private var pastCalls: PastCallsModel
     @EnvironmentObject private var driveHistory: DriveHistoryModel
     @EnvironmentObject private var homeWarmUp: HomeWarmUpModel
@@ -123,6 +124,7 @@ struct RootView: View {
                     onDriveHistory: { screen = .driveHistory(car.id) },
                     onGuides: { screen = .repairGuides(car.id) },
                     onOpenCode: { screen = .freezeFrame(car: car.id, code: $0.code) },
+                    onCodes: { screen = .codes(car.id) },
                     onBack: { screen = .home }
                 )
             } else {
@@ -162,6 +164,23 @@ struct RootView: View {
                 } else {
                     live.show()
                 }
+            }
+        case let .codes(id):
+            if let car = garage.shown.cars.first(where: { $0.id == id }) {
+                CodesScreen(
+                    car: car,
+                    step: codes.step,
+                    onScan: codes.scan,
+                    onClear: codes.askToClear,
+                    onConfirm: codes.confirm,
+                    onCancel: codes.cancel,
+                    onOpenCode: { screen = .freezeFrame(car: id, code: $0.code) },
+                    onBack: { screen = .car(id) }
+                )
+                .onAppear { codes.show(car) }
+                .onDisappear(perform: codes.leave)
+            } else {
+                garageScreen
             }
         case let .driveHistory(id):
             if let car = garage.shown.cars.first(where: { $0.id == id }) {
