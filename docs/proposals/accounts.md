@@ -17,7 +17,7 @@ The plan was rewritten on 2026-12-21, when the backend step was built. Each step
 | 0 | The name on the phone, and Otto asks for it. Done on 2026-12-16. | Nothing. |
 | 1 | Backend: the `users` table, `POST /sign_in/nonce`, `POST /sign_in`, `DELETE /sign_in`, `GET` and `PATCH /profile`, and `DELETE /account`. Rails checks the Google and Apple identity tokens itself. See [sign-in](../../backend/README.md#sign-in). Built on 2026-12-21. | Nothing. Google sign-in answers `503` until Kevin sets `GOOGLE_CLIENT_IDS`. |
 | 2 | `shared/backend`: an `AccountClient` and an `Account` domain type behind the `Http` port. Android: Google sign-in with Credential Manager. iPhone: Sign in with Apple and Google sign-in. Both apps get an Account row in Settings with the name, sign out, and Delete my account, and ship together by the parity rule. The name the phone holds goes to the profile on first sign-in, and the profile's name comes back on a new phone. | Step 1, Kevin's client ids, the Apple Developer Program, and a UI spec in `design/switchboard.md` that Kevin approves. |
-| 3 | Sync of the garage, the logbook, Otto's memory, and the profile between the phones of one user. The apps encrypt the synced data before they upload it. Where the key lives is not designed yet. | Step 2, and a design that Kevin approves. |
+| 3 | Sync of the garage, the logbook, Otto's memory, and the profile between the phones of one user. The apps seal the synced data before they upload it, and the backend holds the key. See [account sync](../account-sync.md). | Step 2, and `SYNC_KEY_SECRET`, which Kevin sets. |
 | 4 | The privacy policy names the account data and what Delete my account erases. Delete my account also revokes the user's Apple token with Apple's `/auth/revoke`, which App Store Review Guideline 5.1.1(v) asks for. | Steps 1 to 3. |
 
 Sign-in stays optional. A user who never signs in keeps today's app, with the name only on the phone.
@@ -52,8 +52,8 @@ Step 2, the phone client:
 
 Step 3, sync:
 
-- Scope every synced row to the user from the caller's install, as step 1 does. No request names a user id.
-- Encrypt on the phone before upload. Where the key lives, and how a new phone gets it, needs a design that Kevin approves.
+- [Account sync](../account-sync.md) has the design. Kevin picked on 2026-12-21 that the backend holds the key.
+- Past calls, drive recordings, and car photos do not sync yet.
 
 Step 4, Apple revocation:
 
