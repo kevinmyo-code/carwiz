@@ -58,7 +58,7 @@ class ModelAndTools(
     }
 
     override fun speculate(scope: CoroutineScope, guess: ModelMessage.UserSaid): Speculation {
-        tidyConversation(next = guess)
+        ConversationTidy.before(guess, conversation, ottoSpokeThisTurn)
         val heard = heardTurn.trimmed(conversation)
         val live = LiveBlock.of(tools.live())
         val cue = UserCues.read(guess.text, heard, live, tools.car(), tools.adapter())?.cue
@@ -75,7 +75,7 @@ class ModelAndTools(
     override fun runToolsIn(call: CoroutineScope, back: () -> Unit) = background.runIn(call, back)
 
     override fun answer(turn: ModelMessage.FromUser, speculation: Speculation?): Flow<ReplyText> = flow {
-        tidyConversation(next = turn)
+        ConversationTidy.before(turn, conversation, ottoSpokeThisTurn)
         heardTurn.keepOnlyHeard(conversation)
         cards.turnStarted()
         emitted = 0
@@ -95,7 +95,7 @@ class ModelAndTools(
         userSaid?.let { cards.userSaid(it, tools.onCall(), tools.units(), tools::leakMap) }
         if (fromUser) {
             val yes = feedback.answered(userTurns, userSaid) ?: clearCodes.answered(userTurns, userSaid)
-            UNANSWERED.filterKeys { it != yes?.asked }.forEach { (asked, result) -> settle(asked, result) }
+            UNANSWERED.filterKeys { it != yes?.asked }.forEach { (asked, result) -> ConversationTidy.settle(asked, result, conversation) }
             if (yes != null) return@flow afterYes(yes)
         }
         val toolsBack = background.tell(turn, tools.car().name)
@@ -246,24 +246,6 @@ class ModelAndTools(
 
     private fun userLines(): List<String> = conversation.filterIsInstance<ModelMessage.UserSaid>().map { it.text }
 
-    private fun tidyConversation(next: ModelMessage.FromUser) {
-        answerCutOffToolCalls()
-        forgetPhotoBytes(next)
-    }
-
-    private fun forgetPhotoBytes(next: ModelMessage.FromUser) {
-        val unanswered = conversation.lastIndex.takeIf { conversation.lastOrNull() is ModelMessage.UserShowed && !ottoSpokeThisTurn && next !is ModelMessage.UserShowed }
-        conversation.indices.filter { it != unanswered && conversation[it] is ModelMessage.UserShowed }.forEach {
-            conversation[it] = ModelMessage.UserSaid(OttoBrief.PHOTO_SHOWN_EARLIER)
-        }
-    }
-
-    private fun answerCutOffToolCalls() {
-        val answered = conversation.count { it is ModelMessage.ToolAnswered }
-        val cutOff = conversation.filterIsInstance<ModelMessage.ToolCalled>().drop(answered)
-        conversation += cutOff.map { ModelMessage.ToolAnswered(it.call.name, OttoBrief.TOOL_GAVE_NO_ANSWER) }
-    }
-
     override fun interrupted() {
         consult.interrupted()
         feedback.interrupted()
@@ -276,14 +258,8 @@ class ModelAndTools(
         val running = async { yes.run() }
         checkInIfSlow({ running.await() }) { checkIn(yes.checkIn) }
         val settled = running.await()
-        settle(yes.asked, settled.result)
+        ConversationTidy.settle(yes.asked, settled.result, conversation)
         speak(settled.line)
-    }
-
-    private fun settle(asked: String, result: String) {
-        conversation.indices.filter { (conversation[it] as? ModelMessage.ToolAnswered)?.result == asked }.forEach {
-            conversation[it] = (conversation[it] as ModelMessage.ToolAnswered).copy(result = result)
-        }
     }
 
     private suspend fun FlowCollector<ReplyText>.runAll(calls: List<ModelEvent.ToolCall>): Boolean {
