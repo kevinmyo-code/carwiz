@@ -52,6 +52,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.launch
 import kotlinx.datetime.TimeZone
@@ -69,7 +70,7 @@ class OttoGraph(
     newCall: (AudioMode, CallCar, CallParts) -> OttoCall,
     forgetLeftoverShot: () -> Unit,
     private val garageLog: DebugLog,
-    voiceLog: VoiceLog,
+    private val voiceLog: VoiceLog,
 ) {
     val garage = SavedGarage(GarageStore(files.garage, files.garageSetAside, garageLog), garageLog)
 
@@ -150,6 +151,9 @@ class OttoGraph(
     )
 
     private val callParts = CallParts(carTools, guestReads, callMemory.recall, GarageCarChoice(garage), GarageIntroBook(garage), GarageNameBook(garage))
+
+    fun appUpdates(build: Int, ports: UpdatePorts): AppUpdates =
+        AppUpdates(build, ports, appShown, combine(currentCall.calling, carWatch.maybeDriving) { calling, driving -> calling || driving }, voiceLog)
 
     fun start() {
         scopes.screen.launch { appShown.filter { it }.collectLatest { VinDecoding(garage, vinDecoder, garageLog).run() } }

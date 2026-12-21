@@ -12,6 +12,8 @@ struct RootView: View {
     @EnvironmentObject private var driveHistory: DriveHistoryModel
     @EnvironmentObject private var homeWarmUp: HomeWarmUpModel
     @EnvironmentObject private var helpImprove: HelpImproveModel
+    @EnvironmentObject private var update: UpdateModel
+    @Environment(\.openURL) private var openURL
     @State private var screen = AppScreen.home
     @AppStorage(Appearance.storageKey) private var appearanceKey = Appearance.light.rawValue
     @Environment(\.scenePhase) private var scenePhase
@@ -34,18 +36,28 @@ struct RootView: View {
         appearanceKey = chosen.rawValue
     }
 
+    private func openStore(_ ask: UpdateAsk) {
+        guard let store = URL(string: ask.storeUrl) else { return }
+        openURL(store)
+    }
+
     @ViewBuilder
     private var shownScreen: some View {
         if let fixed = screenshot.flatMap(FixedScreen.named) {
             fixed
         } else if call.onCallScreen {
             LiveCallScreen()
+        } else if let ask = update.ask, ask.mustUpdate {
+            UpdateScreen(onUpdate: { openStore(ask) })
         } else {
             ZStack(alignment: .bottom) {
                 appScreen
                 GarageOverlays(garage: garage, callLive: call.live, onJustCheck: call.justCheck)
                 if call.heldStart != nil {
                     AiConsentSheet(onAgree: call.agreeToAi, onNotNow: call.notNow)
+                }
+                if let ask = update.ask {
+                    UpdateSheet(onUpdate: { openStore(ask) }, onNotNow: update.notNow)
                 }
             }
             .onChange(of: garage.shown.found) { _, found in
