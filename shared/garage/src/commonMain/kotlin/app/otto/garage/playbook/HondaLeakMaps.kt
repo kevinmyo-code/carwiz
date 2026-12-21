@@ -23,7 +23,7 @@ internal val HONDA_LEAK_MAPS = listOf(
             LeakSpot(
                 "PCV hose, which runs under the intake manifold",
                 LeakZone.CrankcaseVent,
-                "Wiggle the hose at idle and listen for an idle change. Or pinch it and watch the short-term fuel trim drop.",
+                "Wiggle the hose at idle and listen for an idle change. $PINCH_THE_PCV_HOSE",
             ),
             LeakSpot(
                 "Intake manifold plenum cracks and its gasket",
@@ -49,12 +49,8 @@ internal val HONDA_LEAK_MAPS = listOf(
         turbo = false,
         spots = listOf(
             LeakSpot("Clean air intake hose, also called the intake boot", LeakZone.AirIntakeBoot, "Feel and look for cracks on the underside of the hose."),
-            LeakSpot("PCV valve stuck open", LeakZone.CrankcaseVent, "Pull the valve and shake it. Look for a cracked hose."),
-            LeakSpot(
-                "Intake manifold gaskets, brittle on high mileage cars",
-                LeakZone.IntakeManifoldGasket,
-                "At idle, spray carb cleaner along the manifold edge and listen for an idle change.",
-            ),
+            LeakSpot("PCV valve stuck open", LeakZone.CrankcaseVent, "Look for a cracked hose. $PINCH_THE_PCV_HOSE"),
+            LeakSpot("Intake manifold gaskets, brittle on high mileage cars", LeakZone.IntakeManifoldGasket, MIST_WATER),
         ),
         source = OwnerReports(
             listOf(
@@ -80,8 +76,8 @@ internal val HONDA_LEAK_MAPS = listOf(
                 LeakZone.AirIntakeBoot,
                 "Flex the hose and look for cracks, mainly on the underside near the throttle body.",
             ),
-            LeakSpot("Intake manifold gaskets", LeakZone.IntakeManifoldGasket, "At idle, spray brake cleaner around the manifold gaskets and listen for an idle change."),
-            LeakSpot("PCV valve hose", LeakZone.CrankcaseVent, "Look for a cracked hose. Shake the valve and listen for a rattle."),
+            LeakSpot("Intake manifold gaskets", LeakZone.IntakeManifoldGasket, MIST_WATER),
+            LeakSpot("PCV valve hose", LeakZone.CrankcaseVent, "Look for a cracked hose. $PINCH_THE_PCV_HOSE"),
             LeakSpot("Brake booster or its vacuum hose", LeakZone.BrakeBoosterHose, "Pump the brake at idle and watch the short-term fuel trim. A spike points here."),
         ),
         source = OwnerReports(

@@ -51,9 +51,26 @@ class VacuumLeakMapsTest {
     fun theSpotsKeepTheOrderOfTheNote() {
         val n52 = VacuumLeakMaps.of(car("BMW", "328i", 2009, 3.0))
         assertEquals(
-            listOf(LeakZone.CrankcaseVent, LeakZone.AirIntakeBoot, LeakZone.IntakeRunnerValve, LeakZone.OilFillerCap, LeakZone.IntakeManifoldGasket, LeakZone.BrakeBoosterHose),
+            listOf(LeakZone.CrankcaseVent, LeakZone.AirIntakeBoot, LeakZone.IntakeRunnerValve, LeakZone.OilFillerCap, LeakZone.IntakeManifoldGasket),
             n52.spots.map { it.zone },
         )
+    }
+
+    @Test
+    fun noCheckSpraysAFlammableCleanerAtARunningEngine() {
+        (VacuumLeakMaps.engines + VacuumLeakMaps.anyEngine).forEach { map ->
+            map.spots.forEach { spot -> assertFalse("cleaner" in spot.check, "${map.engine}: ${spot.check}") }
+        }
+    }
+
+    @Test
+    fun everyBoostLeakTestStartsWithTheEngineOffAndTheOilCapOff() {
+        val testers = VacuumLeakMaps.engines.map { map -> map.spots.map { it.check }.filter { "oost leak test" in it } }.filter { it.isNotEmpty() }
+        assertEquals(2, testers.size)
+        testers.forEach { checks ->
+            assertTrue("with the engine off and the oil filler cap off" in checks.first(), checks.first())
+            assertTrue("never past its maker's limit" in checks.first(), checks.first())
+        }
     }
 
     @Test

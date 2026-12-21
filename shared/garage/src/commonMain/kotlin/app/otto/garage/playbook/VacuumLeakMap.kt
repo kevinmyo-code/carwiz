@@ -33,11 +33,7 @@ object VacuumLeakMaps {
         layout = EngineLayout.Inline4,
         turbo = false,
         spots = listOf(
-            LeakSpot(
-                "Intake manifold gasket",
-                LeakZone.IntakeManifoldGasket,
-                "At idle, spray short bursts of carb cleaner along the gasket edge. An idle change marks the leak.",
-            ),
+            LeakSpot("Intake manifold gasket", LeakZone.IntakeManifoldGasket, MIST_WATER),
             LeakSpot(
                 "PCV valve and its hose",
                 LeakZone.CrankcaseVent,
