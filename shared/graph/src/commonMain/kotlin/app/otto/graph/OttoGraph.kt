@@ -1,5 +1,7 @@
 package app.otto.graph
 
+import app.otto.backend.AccountLink
+import app.otto.backend.AccountState
 import app.otto.cartools.BluetoothRequest
 import app.otto.cartools.GarageAdapterSetup
 import app.otto.cartools.GarageCarChoice
@@ -26,12 +28,14 @@ import app.otto.garage.OutcomeUploads
 import app.otto.garage.PendingLog
 import app.otto.garage.SavedGarage
 import app.otto.garage.SavedHold
+import app.otto.garage.SyncedGarage
 import app.otto.garage.VinDecoder
 import app.otto.garage.VinDecoding
 import app.otto.garage.checkedPorts
 import app.otto.garage.newCarId
 import app.otto.model.Units
 import app.otto.obd.DebugLog
+import app.otto.sync.AccountSync
 import app.otto.voice.AudioMode
 import app.otto.voice.CallCar
 import app.otto.voice.CallHistory
@@ -47,6 +51,7 @@ import app.otto.voice.MemoryBook
 import app.otto.voice.OttoCall
 import app.otto.voice.SetupRetry
 import app.otto.voice.StoredCallMemory
+import app.otto.voice.SyncedMemory
 import app.otto.voice.TranscriptUploader
 import app.otto.voice.TranscriptUploads
 import app.otto.voice.TypedReports
@@ -56,10 +61,15 @@ import kotlin.time.Clock
 import kotlin.time.TimeSource
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.datetime.TimeZone
 
@@ -99,11 +109,13 @@ class OttoGraph(
 
     val knownCars = KnownCars { garage.load().car(it) != null }
 
-    val callMemory: CallMemory = files.memory?.let { memory ->
+    private val remembered: Remembering? = files.memory?.let { memory ->
         val book = MemoryBook(memory.file, memory.unreadable, Clock.System::now, voiceLog)
         val distil = DistillJob(book, callHistory, memory.distiller, knownCars, { currentCall.onACall }, voiceLog, GarageDiagnosisBook(garage), GarageNameBook(garage))
-        StoredCallMemory(book, distil, knownCars, switches.remembers, scopes.work, voiceLog)
-    } ?: NoCallMemory
+        Remembering(StoredCallMemory(book, distil, knownCars, switches.remembers, scopes.work, voiceLog), SyncedMemory(book, GarageAccountCars(garage), voiceLog))
+    }
+
+    val callMemory: CallMemory = remembered?.calls ?: NoCallMemory
 
     val currentCall: CurrentCall = CurrentCall(
         scopes.calls,
@@ -166,6 +178,18 @@ class OttoGraph(
     fun appUpdates(build: Int, ports: UpdatePorts): AppUpdates =
         AppUpdates(build, ports, appShown, combine(currentCall.calling, carWatch.maybeDriving) { calling, driving -> calling || driving }, voiceLog)
 
+    fun phoneSync(build: Int, account: AccountLink, ports: SyncPorts): PhoneSync {
+        val leftovers = CarLeftovers(callMemory, drives, ports.removeCarPhoto, garageLog)
+        val stores = listOfNotNull(SyncedGarage(garage, garageLog, leftovers::forget), remembered?.synced)
+        val signedIn = account.state.map { it is AccountState.SignedIn }.stateIn(scopes.work, SharingStarted.Eagerly, account.state.value is AccountState.SignedIn)
+        val nameDue = combine(signedIn, appShown, currentCall.calling, garage.garage) { on, shown, calling, saved -> saved?.userName.takeIf { on && shown && !calling } }
+        return PhoneSync(
+            account,
+            AccountSync(stores, ports.server, ports.cipher, build.toString(), signedIn, appShown, currentCall.calling, account::refresh, voiceLog::write),
+            nameDue.distinctUntilChanged().filterNotNull().map { },
+        )
+    }
+
     fun start() {
         scopes.screen.launch { appShown.filter { it }.collectLatest { VinDecoding(garage, vinDecoder, garageLog).run() } }
         callMemory.start()
@@ -174,6 +198,8 @@ class OttoGraph(
         if (backend.reachable) scopes.work.launch { logUploader.run() }
     }
 }
+
+private class Remembering(val calls: CallMemory, val synced: SyncedMemory)
 
 class GraphScopes(val screen: CoroutineScope, val calls: CoroutineScope, val work: CoroutineScope)
 
