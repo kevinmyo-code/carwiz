@@ -2,6 +2,8 @@ class GithubIssues
   API_VERSION = "2022-11-28"
   OPEN_TIMEOUT_S = 3
   READ_TIMEOUT_S = 5
+  DELETE_ISSUE = { query: "mutation($id: ID!) { deleteIssue(input: { issueId: $id }) { clientMutationId } }" }.freeze
+  GONE = [ 404, 410 ].freeze
 
   Refused = Class.new(StandardError)
 
@@ -12,6 +14,7 @@ class GithubIssues
   def initialize(target, url:)
     @token = target.token
     @uri = URI("#{url}/repos/#{target.repo}/issues")
+    @graphql = URI("#{url}/graphql")
   end
 
   def open(issue)
@@ -24,10 +27,30 @@ class GithubIssues
     raise Refused, "github answered with no issue number"
   end
 
+  def delete(number)
+    node_id = node_id(number) or return
+    status, body = post(DELETE_ISSUE.merge(variables: { id: node_id }).to_json, to: @graphql)
+    raise Refused, "github answered #{status} to the delete" unless status == 200
+    raise Refused, "github refused the delete" if JSON.parse(body)["errors"].present?
+  rescue JSON::ParserError
+    raise Refused, "github answered the delete with no json"
+  end
+
   private
 
-  def post(body)
-    VendorHttp.post(@uri, body, headers, open_timeout_s: OPEN_TIMEOUT_S, read_timeout_s: READ_TIMEOUT_S)
+  def node_id(number)
+    status, body = VendorHttp.call(URI("#{@uri}/#{number}"), open_timeout_s: OPEN_TIMEOUT_S, read_timeout_s: READ_TIMEOUT_S) { it.get("#{@uri.path}/#{number}", headers) }
+    return nil if GONE.include?(status)
+    raise Refused, "github answered #{status} for issue #{number}" unless status == 200
+    JSON.parse(body).fetch("node_id")
+  rescue VendorHttp::Down => e
+    raise Refused, "github did not answer: #{e.message}"
+  rescue KeyError
+    raise Refused, "github answered issue #{number} with no node id"
+  end
+
+  def post(body, to: @uri)
+    VendorHttp.post(to, body, headers, open_timeout_s: OPEN_TIMEOUT_S, read_timeout_s: READ_TIMEOUT_S)
   rescue VendorHttp::Down => e
     raise Refused, "github did not answer: #{e.message}"
   end
