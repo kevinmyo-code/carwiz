@@ -32,7 +32,7 @@ The tokens, the fonts, and the components of sections 2 and 3 are built on both 
 | Drive history | Switchboard | Switchboard |
 | Codes, scan and clear | Switchboard | Switchboard |
 
-Add car opens the by-hand form on both apps. It has no "Read the VIN from the car" button until the found-by-scan form is built, and a scan still adds a car through the new car sheet. The Missing details marker opens Car until the Car details form is built.
+Add car opens the by-hand form on both apps. It has no "Read the VIN from the car" button until the found-by-scan form is built, and a scan still adds a car through the new car sheet. The name on that sheet is optional, as it is on the form. A car added without one is "New car" until the VIN lookup names it. The Missing details marker opens Car until the Car details form is built.
 
 The Car screen keeps two blocks that the Car list below leaves out, Last scan readings and About this car, under the Maintenance block. Its Maintenance block follows #486 below. The Log sheet of CP3 is not built, and receipts were dropped (Kevin, 2026-12-19).
 
