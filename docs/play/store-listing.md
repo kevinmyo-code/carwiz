@@ -84,4 +84,6 @@ Make the screenshots again after the app's look changes:
 1. Run `./gradlew :androidApp:testDebugUnitTest --tests '*StoreShotsTest'`. It writes `store-*.png` to `androidApp/build/screens`.
 2. Run `python tools/release/store_screenshots.py play androidApp/build/screens docs/play/graphics`. It adds the captions and a plain status bar.
 
-The feature graphic is a 1024 x 500 browser screenshot of `tools/release/play_banner.html`. Play wants it with no transparency, no phone frame, and no copy of the app icon.
+Show only what the app shows. Kevin ruled this on 2026-12-21. Each image uses a real app screen, and each line of text names a feature that works today.
+
+The feature graphic is a 1024 x 500 browser screenshot of `tools/release/play_banner.html`. It puts the tagline beside a real call screen. The version sent to Google on 2026-12-21 had made-up chat bubbles, so this one replaces it once Kevin approves the swap. Play wants it with no transparency, no phone frame, and no copy of the app icon.
