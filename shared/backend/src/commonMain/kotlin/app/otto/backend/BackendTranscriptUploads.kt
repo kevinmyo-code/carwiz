@@ -8,13 +8,9 @@ import app.otto.voice.PastLine
 import app.otto.voice.ServerAnswer
 import app.otto.voice.TranscriptLine.Who
 import app.otto.voice.TranscriptUploads
-import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.IO
-import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
@@ -56,16 +52,9 @@ class BackendTranscriptUploads(
 
     override suspend fun deleteAll(): ServerAnswer = deleting(transcripts)
 
-    private suspend fun deleting(url: String): ServerAnswer {
-        val stored = try {
-            withContext(Dispatchers.IO) { token.stored() }
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            return ServerAnswer.Failed("install token not read: ${e::class.simpleName}")
-        } ?: return ServerAnswer.Done
-        val request = HttpRequest(HttpMethod.Delete, url, headers = mapOf(BearerHeader.header(stored)), answer = AnswerUse.StatusOnly)
-        return answered({ http.send(request) }) { status -> if (status in GONE) ServerAnswer.Done else ServerAnswer.Failed("http_$status") }
+    private suspend fun deleting(url: String): ServerAnswer = when (val deleted = deleteWithStoredToken(http, token, url)) {
+        StoredTokenDelete.Gone -> ServerAnswer.Done
+        is StoredTokenDelete.Failed -> ServerAnswer.Failed(deleted.why)
     }
 
     private suspend fun answered(send: suspend () -> HttpAnswer, read: (Int) -> ServerAnswer): ServerAnswer {
@@ -125,7 +114,6 @@ class BackendTranscriptUploads(
     private companion object {
         val STORED = setOf(200, 201)
         val REFUSED = setOf(400, 413)
-        val GONE = setOf(204, BearerHeader.REFUSED)
         val UPLOAD_TIMEOUT = 20.seconds
     }
 }

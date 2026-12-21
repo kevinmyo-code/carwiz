@@ -120,6 +120,8 @@ class CarWatch(
 
     fun disconnect() = link.release()
 
+    fun adapterNearby(address: String) = link.nearby(address)
+
     suspend fun letGo() {
         link.release()
         val settled = withTimeoutOrNull(LET_GO_WITHIN) {

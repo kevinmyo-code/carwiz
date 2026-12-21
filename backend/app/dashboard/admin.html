@@ -245,6 +245,7 @@
     Object.entries(m.signals.feedback_7d).forEach(([kind, n]) => tile($("signals"), "Feedback 7d: " + kind, n));
     Object.entries(m.signals.outcomes_30d).forEach(([result, n]) => tile($("signals"), "Diagnoses 30d: " + result, n));
     if (!$("signals").children.length) tile($("signals"), "Feedback and diagnoses", "none yet");
+    tile($("signals"), "Diagnostic log batches today", m.signals.diagnostic_logs_today);
 
     const c = m.caps;
     $("caps").replaceChildren();
