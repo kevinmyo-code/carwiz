@@ -28,11 +28,13 @@ None of these is timed on a phone yet. The savings are estimates from the record
 
 | Fix | Turns it helps | Saves |
 | --- | --- | --- |
-| The app looks up a code's playbook before it asks the model. See [code playbooks](../architecture.md#code-playbooks). | Questions about the car's codes, and "done" after a live test | One model request, about 1.3 s |
+| The app looks up a code's playbook before it asks the model. See [code playbooks](../architecture.md#code-playbooks). | Questions about the car's codes, "what causes that?" right after Otto names one, and "done" after a live test | One model request, about 1.3 s |
 | The call start fills the prompt cache while the greeting plays. See [warm connections](../direct-voice.md#warm-connections). | The first turn of a call with no call in the 5 minutes before it | 0.2 to 1.3 s |
 | A turn ends on the words that its last pause already flushed. See [how a call runs](../direct-voice.md#how-a-call-runs). | About 80% of turns | About 0.16 s on the acknowledgement. The answer itself gains only when its guess had to wait for the last words. |
 | Voice keys renew behind the turn that needs them | One turn in each 5 minutes of a call | About 0.2 s |
 | The voice starts on the first 4 words that no claim can hold, not at the end of the first clause. See [live data in a call](../architecture.md#live-data-in-a-call). | Replies with a long first clause, about one in three | About 0.1 s there, and 0.04 s on average |
+
+No recorded look-up was a "what causes that?" follow-up. That rule is there for the first question after the car is read, which the longer test calls of [PR 582](https://github.com/kevinmyo-code/carwiz/pull/582) ask.
 
 The numbers for the 4-word start come from the text of 84 recorded replies. The voice starts 14 characters sooner on average, and 36 characters sooner on 27 of them. Haiku writes a character in about 3 ms.
 

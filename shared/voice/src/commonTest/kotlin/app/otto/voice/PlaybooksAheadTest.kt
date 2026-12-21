@@ -176,6 +176,20 @@ class PlaybooksAheadTest {
     }
 
     @Test
+    fun askingWhatCausesTheCodeOttoJustNamedIsAnsweredInOneModelRound() = runTest {
+        val model = model(listOf(ModelEvent.Text("Your GTI has P0420.")), reply)
+        val otto = otto(model, gtiWithACatalystCode)
+        val causes = ModelMessage.UserSaid("What usually causes that?")
+        otto.answer(ModelMessage.UserSaid("Okay, it's plugged in.")).toList()
+        val guess = otto.speculate(this, causes)
+        delay(200)
+        assertEquals(listOf("Your catalyst is wearing out."), otto.answer(causes, guess).words())
+        assertEquals(2, model.asked.size)
+        assertEquals(1, marks.all<TurnMark.SpeculationKept>().size)
+        assertEquals(listOf(causes) + lookedUp("P0420"), model.asked.last().conversation.takeLast(3))
+    }
+
+    @Test
     fun aTestDoneWithNoLookUpInTheCallIsLeftToTheModel() = runTest {
         val model = model(reply)
         val done = ModelMessage.UserSaid("Done, I held it at 2,500.")
