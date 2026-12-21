@@ -12,6 +12,7 @@ struct RootView: View {
     @EnvironmentObject private var driveHistory: DriveHistoryModel
     @EnvironmentObject private var homeWarmUp: HomeWarmUpModel
     @EnvironmentObject private var helpImprove: HelpImproveModel
+    @EnvironmentObject private var reportIssue: ReportIssueModel
     @State private var screen = AppScreen.home
     @AppStorage(Appearance.storageKey) private var appearanceKey = Appearance.light.rawValue
     @Environment(\.scenePhase) private var scenePhase
@@ -44,6 +45,7 @@ struct RootView: View {
             ZStack(alignment: .bottom) {
                 appScreen
                 GarageOverlays(garage: garage, callLive: call.live, onJustCheck: call.justCheck)
+                ReportIssueSheet(state: reportIssue.state, actions: reportActions)
                 if call.heldStart != nil {
                     AiConsentSheet(onAgree: call.agreeToAi, onNotNow: call.notNow)
                 }
@@ -227,6 +229,7 @@ struct RootView: View {
                 onAskDeleteUploads: helpImprove.ask,
                 onDeleteUploads: helpImprove.delete,
                 onCloseDeleteUploads: helpImprove.close,
+                onReportIssue: reportIssue.open,
                 onNotices: { screen = .notices },
                 onBack: { screen = .home }
             )
@@ -293,6 +296,19 @@ struct RootView: View {
             onDisconnect: garage.disconnect,
             onOpenAdapter: { screen = .adapter },
             onBack: { screen = .home }
+        )
+    }
+
+    private var reportActions: ReportIssueActions {
+        ReportIssueActions(
+            onTalk: {
+                reportIssue.close()
+                call.callAbout(CallAsk.Companion.shared.reportIssue())
+            },
+            onType: reportIssue.type,
+            onEdit: reportIssue.edit,
+            onSend: reportIssue.send,
+            onClose: reportIssue.close
         )
     }
 

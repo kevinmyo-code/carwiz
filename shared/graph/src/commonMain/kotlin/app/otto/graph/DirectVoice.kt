@@ -24,6 +24,7 @@ import app.otto.cartesia.InkWire
 import app.otto.cartesia.SonicWire
 import app.otto.voice.AlertCap
 import app.otto.voice.CallDistiller
+import app.otto.voice.FeedbackBox
 import app.otto.voice.LanguageModel
 import app.otto.voice.Preconnect
 import app.otto.voice.SpeechPreconnect
@@ -57,6 +58,8 @@ class DirectVoice(
     }
     private val alertCap = AlertCap(BackendAlertLedger(backend, backendUrl), work)
 
+    val feedback: FeedbackBox = BackendFeedbackBox(backend, backendUrl, app.version, app.platform)
+
     fun vendors(turn: TurnModels, log: VoiceLog): VoiceVendors {
         log.write(VENDORS)
         return VoiceVendors(
@@ -66,7 +69,7 @@ class DirectVoice(
             voiceActivity = SileroVoiceActivity(turn.silero),
             turnEndModel = SmartTurnEnd(turn.smartTurn),
             consultant = BackendConsultant(backend, backendUrl),
-            feedback = BackendFeedbackBox(backend, backendUrl, app.version, app.platform),
+            feedback = feedback,
             talkLedger = BackendTalkLedger(backend, backendUrl, work, log),
             alertCap = alertCap,
         )

@@ -148,10 +148,8 @@ class Install < ApplicationRecord
 
   def keep_feedback(fields, day:)
     held do
-      used = feedbacks.on(day).count
-      kept = used < Feedback::DAILY_LIMIT
-      feedbacks.create!(fields) if kept
-      FeedbackCount.new(kept:, used: feedbacks.on(day).count, limit: Feedback::DAILY_LIMIT)
+      feedback = feedbacks.create!(fields) if feedbacks.on(day).count < Feedback::DAILY_LIMIT
+      FeedbackCount.new(feedback:, used: feedbacks.on(day).count, limit: Feedback::DAILY_LIMIT)
     end
   end
 
