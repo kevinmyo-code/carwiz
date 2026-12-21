@@ -410,7 +410,6 @@ Send the values marked "Tell the agent" in chat. Set each secret yourself, so th
 ```
 gh variable set AWS_REGION --repo kevinmyo-code/carwiz --body us-east-2
 gh variable set LIGHTSAIL_SERVICE_NAME --repo kevinmyo-code/carwiz --body carwiz-api
-gh variable set DAILY_TURN_LIMIT --repo kevinmyo-code/carwiz --body 100
 gh secret set AWS_DEPLOY_ROLE_ARN --repo kevinmyo-code/carwiz
 gh secret set DATABASE_URL --repo kevinmyo-code/carwiz
 openssl rand -hex 64 | gh secret set SECRET_KEY_BASE --repo kevinmyo-code/carwiz
@@ -419,7 +418,7 @@ gh secret set GEMINI_API_KEY --repo kevinmyo-code/carwiz
 openssl rand -hex 32 | tee /dev/stderr | gh secret set FEEDBACK_READ_KEY --repo kevinmyo-code/carwiz
 ```
 
-`gh secret set` asks for the value, so it stays out of the shell history. The `SECRET_KEY_BASE` and `VIN_HASH_KEY` lines make a new random key and pipe it in, so nobody sees it. The `FEEDBACK_READ_KEY` line also prints its key once, to your terminal, because you need it on your laptop too. Set `VIN_HASH_KEY` once and keep it: a new key gives every car a new hash, so a deeper look stored under the old key is not reused. The deploy workflow reads these nine names. On 2026-12-12 the first eight were set. Run a line again only to change its value.
+`gh secret set` asks for the value, so it stays out of the shell history. The `SECRET_KEY_BASE` and `VIN_HASH_KEY` lines make a new random key and pipe it in, so nobody sees it. The `FEEDBACK_READ_KEY` line also prints its key once, to your terminal, because you need it on your laptop too. Set `VIN_HASH_KEY` once and keep it: a new key gives every car a new hash, so a deeper look stored under the old key is not reused. The deploy workflow reads these eight names. All but `FEEDBACK_READ_KEY` were set on 2026-12-12. The backend stopped reading `DAILY_TURN_LIMIT` on 2026-12-21, when the Gemini relay went, so `gh variable delete DAILY_TURN_LIMIT --repo kevinmyo-code/carwiz` removes a value nothing uses. Run a line again only to change its value.
 
 `FEEDBACK_READ_KEY` is optional. It is the admin key for `GET /feedback`, which Kevin ruled on 2026-12-13, in #200, is the way to read feedback, and for `GET /call_transcripts`, which is how he reads uploaded call transcripts, ruled on 2026-12-13 in #202. Put the value its line printed in `local.properties` on your laptop as `FEEDBACK_READ_KEY=<key>`, for `tools/feedback/read_feedback.py`. Without the secret, the deploy sets no key and `GET /feedback` answers `404` to everyone. See [read the feedback](../backend/README.md#read-the-feedback).
 
@@ -447,10 +446,9 @@ gh secret set RAILS_S3_SECRET_ACCESS_KEY --repo kevinmyo-code/carwiz
 | Deploy role ARN | 7 | Secret `AWS_DEPLOY_ROLE_ARN`. |
 | Rails secret key base, from `openssl rand -hex 64` | Backend | Secret `SECRET_KEY_BASE`. Production has no encrypted credentials file. |
 | VIN hash key, from `openssl rand -hex 32` | Backend | Secret `VIN_HASH_KEY`. Rails keys each stored VIN hash with it. |
-| Daily turn limit, 100 for the first testers | Kevin's decision on 2026-12-12 | Variable `DAILY_TURN_LIMIT`. |
-| Gemini API key | Google AI Studio | Secret `GEMINI_API_KEY`. The backend relays older builds' voice calls with it, and the consult falls back to it when Bedrock refuses Opus. See [the Gemini relay](../backend/README.md#the-gemini-relay). |
+| Gemini API key | Google AI Studio | Secret `GEMINI_API_KEY`. The consult falls back to it when Bedrock refuses Opus. See [consults](../backend/README.md#consults). |
 | Feedback read key, from `openssl rand -hex 32` | Backend | Secret `FEEDBACK_READ_KEY`, and `local.properties` on Kevin's laptop. Optional. |
-| Cartesia API key, and the key of the Google service account that mints Vertex AI tokens | [Direct voice](direct-voice.md#set-it-up) | Secrets `CARTESIA_API_KEY` and `GOOGLE_TOKEN_MINTER_KEY`, and variables `VERTEX_PROJECT`, `VERTEX_CALLER_SERVICE_ACCOUNT`, and `VERTEX_REGION`, `global` when unset. Optional. |
+| Cartesia API key | [Direct voice](direct-voice.md#set-it-up) | Secret `CARTESIA_API_KEY`. Optional for the deploy, but every call needs it. |
 | The access key of the `otto-voice-keys` IAM user, for Claude Haiku 4.5 on Bedrock, which every call uses | [Direct voice](direct-voice.md#amazon-bedrock) | Secrets `BEDROCK_TOKEN_ACCESS_KEY_ID` and `BEDROCK_TOKEN_SECRET_ACCESS_KEY`. Optional for the deploy. |
 | Direct voice talk minutes for each install each day, 30 when unset | [Direct voice limits](direct-voice.md#limits), approved by Kevin on 2026-12-18 | Variable `DAILY_TALK_MINUTES`. Optional. |
 | Estimated spend for each install each month, in cents, 300 when unset | [Direct voice limits](direct-voice.md#limits) | Variable `MONTHLY_SPEND_CAP_CENTS`. Optional. |

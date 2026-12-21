@@ -7,6 +7,7 @@ module DailyExpiry
     "outcome_expiry" => -> { DiagnosisOutcome.expired },
     "turn_expiry" => -> { UsageTurn.expired },
     "talk_expiry" => -> { VoiceTalk.expired },
+    "voice_key_day_expiry" => -> { VoiceKeyDay.expired },
     "consult_expiry" => -> { Consult.expired }
   }.freeze
 

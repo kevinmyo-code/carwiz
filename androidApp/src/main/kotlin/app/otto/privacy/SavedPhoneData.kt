@@ -24,6 +24,7 @@ class SavedPhoneData(
     private val memory: CallMemory,
     private val log: AndroidDebugLog,
     private val sharedLog: File,
+    private val sharedLogbooks: File,
     private val cameraPhoto: File,
     private val carPhotos: CarPhotoFolder,
     private val drives: DriveBook,
@@ -36,6 +37,7 @@ class SavedPhoneData(
         "memory" to { check(memory.wipe()) { "memory not deleted" } },
         "past calls" to { check(history.deleteAll()) { "past calls not deleted" } },
         "shared debug log" to { deleteIfThere(sharedLog) },
+        "shared logbooks" to { deleteFolder(sharedLogbooks) },
         "camera photo" to { deleteIfThere(cameraPhoto) },
         "car photos" to { carPhotos.removeAll() },
         "drives" to { drives.forgetAll() },
@@ -50,6 +52,10 @@ class SavedPhoneData(
 
     private suspend fun deleteIfThere(file: File) {
         withContext(Dispatchers.IO) { Files.deleteIfExists(file.toPath()) }
+    }
+
+    private suspend fun deleteFolder(folder: File) {
+        withContext(Dispatchers.IO) { check(folder.deleteRecursively()) { "$folder not deleted" } }
     }
 
     private suspend fun attempt(name: String, step: suspend () -> Unit): String? = try {

@@ -10,11 +10,11 @@ Direct voice is how Otto hears, thinks, and speaks in every call. The phone call
 
 Every build with an `OTTO_BACKEND_URL` uses direct voice, on Android and on the iPhone. `DirectVoice` in `androidApp` and `PhoneDirectVoice` in `shared/ios` wire the three vendors. A build with no `OTTO_BACKEND_URL` uses the demo vendors. Since 2026-12-20 no app build calls Gemini. See the call assembly row in [the architecture](architecture.md).
 
-When the backend has no key for Cartesia or Bedrock, the call fails at its warm-up with `BackendRefused`, and Otto apologises. The voice log names the missing secrets in a `vendor_failed` line. The phone never falls back to the Gemini relay.
+When the backend has no key for Cartesia or Bedrock, the call fails at its warm-up with `BackendRefused`, and Otto apologises. The voice log names the missing secrets in a `vendor_failed` line. The phone has no fallback. The backend removed the Gemini relay on 2026-12-21.
 
 ## How a call runs
 
-1. At call start, the phone asks `POST /voice_tokens` for keys, with its install token. The backend answers with a Cartesia access token and a Bedrock short-term key with its region. It also sends a Google access token for Vertex AI and a Gemini Live ephemeral token when its deploy has their secrets, and the phone ignores those two. A deploy that lacks one vendor's secrets leaves out that vendor's key. All the keys last 10 minutes, so that the [talk limit](#limits) reaches a phone within minutes. See [direct voice keys](../backend/README.md#direct-voice-keys).
+1. At call start, the phone asks `POST /voice_tokens` for keys, with its install token. The backend answers with a Cartesia access token and a Bedrock short-term key with its region, and nothing else. A deploy that lacks the Cartesia key or the Bedrock secrets answers `503` and names them. All the keys last 10 minutes, so that the [talk limit](#limits) reaches a phone within minutes. See [direct voice keys](../backend/README.md#direct-voice-keys).
 2. `BackendVoiceKeys` in `shared/backend` keeps the keys until 5 minutes before they expire. Every call and every turn in that time uses the same keys.
 3. Speech to text opens one Cartesia socket for each turn and streams the microphone's 16 kHz PCM to it. The phone also sends `finalize` at each pause of 192 ms, so the words so far come back final while Otto still waits on the end of turn, and the model can start on them. A pause that the user talks past just adds more words. When Otto decides the turn has ended, the phone sends `finalize` again. The text is final when Cartesia answers the `flush_done` for that one. A fresh socket opens for the next turn as soon as the last one finishes.
 4. The model request goes to `https://bedrock-runtime.us-east-2.amazonaws.com/model/us.anthropic.claude-haiku-4-5-20251001-v1:0/converse-stream`, with the Bedrock key as a bearer token. `ConverseRequest` builds the body. The answer comes back as AWS event-stream frames, which `EventStreamDecoder` reads and checks, and `ConverseReply` turns into text and tool calls.
@@ -30,14 +30,14 @@ What changes:
 
 - The fixed clips, such as the pickup, the acknowledgements, and the fillers, are in Sonic's Wade voice, in `androidApp/src/main/assets/fixed_clips`, so the voice does not change between a clip and a reply. They say the lines in `fixed_clips/lines.json`. A kind with no rendered clip falls back: Otto speaks the pickup and the introduction through Sonic, and the other clips play placeholder tones. See [render the Sonic clips](#render-the-sonic-clips).
 
-- The backend counts no voice turn on this path, because no turn passes through it. `DAILY_TURN_LIMIT` does not apply. The [limits](#limits) below apply instead.
+- The backend counts no voice turn on this path, because no turn passes through it. The [limits](#limits) below apply instead.
 
 ## The memory distil
 
 After a call, while no other call runs, `BedrockCallDistiller` in `shared/bedrock` sends the call's text to the same Haiku model with the same key, to pick what Otto remembers. It sends one request to the non-streaming Converse API, `/model/<profile>/converse`, and forces the `remember_call` tool, so the answer comes back as that tool's input. `DistilRequest` holds the prompt and the 16,000-character transcript cap. `DistilAnswer` holds the answer's schema and its parser, so it is the one place that defines the answer.
 
 - The distil asks `BackendVoiceKeys` for its key, as a call does, so right after a call it reuses the call's key. When the backend refuses a key, such as after the day's talk minutes, the distil returns `Retry`, and the call waits to be distilled.
-- No server counts distils, so the relay's cap of 20 a day does not apply. The key is the guard. The backend hands one out only while the day's talk minutes last, and at most 48 times a day. Each key lasts 10 minutes and can call only Haiku.
+- No server counts distils. The key is the guard. The backend hands one out only while the day's talk minutes last, and at most 48 times a day. Each key lasts 10 minutes and can call only Haiku.
 - A distil is a request of about 1,500 to 8,000 input tokens and at most 800 output tokens, so it costs from about $0.003 to about $0.013, estimated at the prices in `tools/gates/prices.py`. It logs its tokens in a `distil answered` line.
 - A build with no `OTTO_BACKEND_URL` has no Bedrock key, so its calls wait to be distilled.
 - When Otto discussed a trouble code and named its likely causes, the answer also holds a `diagnosis`: the codes, and up to 5 `RepairKind` wire names in Otto's order. `DistilAnswer` drops an unknown kind and a code that is not a trouble code, and leaves the diagnosis out when no code or no kind is left. The prompt lists the wire names from `RepairKind` in `shared/model`. The diagnosis adds about 550 input tokens and 40 output tokens, so about $0.0008, to each distil. This is an estimate from the characters added.
@@ -56,7 +56,7 @@ The laptop bench on 2026-12-18 showed that a cold model request costs 380 to 670
 
 ## Limits
 
-Kevin approved these limits on 2026-12-18 for the first testers of direct voice. They apply to every direct voice call. The Gemini relay, which consults and older builds still use, keeps `DAILY_TURN_LIMIT`.
+Kevin approved these limits on 2026-12-18 for the first testers of direct voice. They apply to every direct voice call.
 
 | Limit | Default | Where it lives | How Kevin changes it |
 | --- | --- | --- | --- |
@@ -67,8 +67,9 @@ Kevin approved these limits on 2026-12-18 for the first testers of direct voice.
 | Longest call | 15 min | `CallLimits.LONGEST_CALL` | A code change and a new build. |
 | Spoken driving alerts for each install each UTC day | 30 | `TurnCap::ALERT_DAILY_LIMIT` on the backend | A code change and a deploy. |
 | Key requests for each install each UTC day | 48 | `TurnCap::VOICE_KEY_DAILY_LIMIT` on the backend | A code change and a deploy. It is a backstop for a phone that never reports its talk. |
-| Key requests for all installs together each UTC day | 500 | `TurnCap::ALL_INSTALLS_VOICE_KEY_DAILY_LIMIT` on the backend | A code change and a deploy. It is a backstop for installs signed up only to get more keys. |
-| Sign-ups from one address each hour | 10 | `InstallsController::SIGN_UPS_PER_HOUR` on the backend | A code change and a deploy. |
+| Key requests for all installs together each UTC day | 500 | `TurnCap::ALL_INSTALLS_VOICE_KEY_DAILY_LIMIT` on the backend | A code change and a deploy. It is a backstop for installs signed up only to get more keys. Its count lives in `voice_key_days`, so deleting an install does not lower it, and a key counts only once it is minted. |
+| Key requests from one address each hour | 120 | `VoiceTokensController::REQUESTS_PER_HOUR` on the backend | A code change and a deploy. IPv6 counts by its `/64`. A live call asks 12 an hour. |
+| Sign-ups from one address each hour | 10 | `InstallsController::SIGN_UPS_PER_HOUR` on the backend | A code change and a deploy. IPv6 counts by its `/64`. |
 
 ### Talk minutes
 
@@ -133,87 +134,24 @@ Kevin does these steps once. Never put a key in the repository, in a chat, or in
 	gh secret set CARTESIA_API_KEY --repo kevinmyo-code/carwiz
 	```
 
-### Google Cloud and Vertex AI
+### Retire the Google Cloud setup
 
-Calls no longer use Vertex AI. The backend still hands out a Vertex token when it has these secrets, so the setup stays here for it.
-
-The backend holds the key of one service account, the minter, and turns it into a 10-minute token for a second service account, the caller. The caller may only call Vertex AI models. The minter may only make tokens for the caller. So a leaked phone token lasts 10 minutes and reaches Vertex AI and nothing else.
-
-Run these on the laptop with the [gcloud CLI](https://cloud.google.com/sdk/docs/install). Set the project id and the billing account first. `gcloud billing accounts list` shows the billing account.
+The backend stopped minting Vertex AI and Gemini Live tokens on 2026-12-21, because no app read them and each one could call Vertex AI on Kevin's project. The deploy no longer passes the Google secrets. Kevin can remove them and cut off the minter. These commands delete things, so run them only when nothing else uses the project.
 
 ```sh
-gcloud auth login
-PROJECT_ID=otto-voice-<pick a suffix>
-BILLING_ACCOUNT=<XXXXXX-XXXXXX-XXXXXX>
-CALLER=otto-vertex-caller@$PROJECT_ID.iam.gserviceaccount.com
-MINTER=otto-token-minter@$PROJECT_ID.iam.gserviceaccount.com
+gh secret delete GOOGLE_TOKEN_MINTER_KEY --repo kevinmyo-code/carwiz
+gh variable delete VERTEX_PROJECT --repo kevinmyo-code/carwiz
+gh variable delete VERTEX_CALLER_SERVICE_ACCOUNT --repo kevinmyo-code/carwiz
+gh variable delete VERTEX_REGION --repo kevinmyo-code/carwiz
+gcloud iam service-accounts keys list --iam-account=otto-token-minter@<project id>.iam.gserviceaccount.com
+gcloud iam service-accounts keys disable <key id> --iam-account=otto-token-minter@<project id>.iam.gserviceaccount.com
 ```
 
-1. Make the project, or skip this step and set `PROJECT_ID` to a project you have. Link it to billing.
-
-	```sh
-	gcloud projects create "$PROJECT_ID" --name="Otto voice"
-	gcloud config set project "$PROJECT_ID"
-	gcloud billing projects link "$PROJECT_ID" --billing-account="$BILLING_ACCOUNT"
-	```
-
-2. Turn on the Vertex AI, IAM Credentials, and budget APIs.
-
-	```sh
-	gcloud services enable aiplatform.googleapis.com iamcredentials.googleapis.com billingbudgets.googleapis.com
-	```
-
-3. Make the two service accounts. Give the caller the Vertex AI User role on the project. Give the minter the Service Account Token Creator role on the caller only, not on the project.
-
-	```sh
-	gcloud iam service-accounts create otto-vertex-caller --display-name="Otto Vertex caller"
-	gcloud iam service-accounts create otto-token-minter --display-name="Otto token minter"
-	gcloud projects add-iam-policy-binding "$PROJECT_ID" --member="serviceAccount:$CALLER" --role=roles/aiplatform.user --condition=None
-	gcloud iam service-accounts add-iam-policy-binding "$CALLER" --member="serviceAccount:$MINTER" --role=roles/iam.serviceAccountTokenCreator
-	```
-
-4. Check that the model answers in the project. This uses your own sign-in, not the service accounts, and prints only the model's answer.
-
-	```sh
-	curl -sS -X POST -H "Authorization: Bearer $(gcloud auth print-access-token)" -H "Content-Type: application/json" \
-	  "https://aiplatform.googleapis.com/v1/projects/$PROJECT_ID/locations/global/publishers/google/models/gemini-3.5-flash-lite:generateContent" \
-	  -d '{"contents":[{"role":"user","parts":[{"text":"Say hi in three words."}]}]}'
-	```
-
-5. Make a key for the minter and put it in a GitHub secret. The key goes to a temporary file, then through a pipe to GitHub, and is never shown. `jq -c` puts it on one line. Then the file is deleted.
-
-	```sh
-	key=$(mktemp)
-	gcloud iam service-accounts keys create "$key" --iam-account="$MINTER"
-	jq -c . "$key" | gh secret set GOOGLE_TOKEN_MINTER_KEY --repo kevinmyo-code/carwiz
-	rm "$key"
-	unset key
-	```
-
-	If `keys create` fails with `constraints/iam.disableServiceAccountKeyCreation`, the project sits under a Google Cloud organization that forbids keys. An organization policy admin can turn the rule off for this project with `gcloud resource-manager org-policies disable-enforce iam.disableServiceAccountKeyCreation --project="$PROJECT_ID"`.
-
-6. Name the project and the caller in GitHub variables. These are not secrets.
-
-	```sh
-	gh variable set VERTEX_PROJECT --repo kevinmyo-code/carwiz --body "$PROJECT_ID"
-	gh variable set VERTEX_CALLER_SERVICE_ACCOUNT --repo kevinmyo-code/carwiz --body "$CALLER"
-	```
-
-	`VERTEX_REGION` is optional. Without it the calls go to `global`. To pin a region, such as `us-central1`, set the variable to it.
-
-7. Make a budget of $10 a month on the project, with email alerts at 50%, 80%, and 100%. Google sends them to the billing account's admins. A budget only alerts. It does not stop the calls.
-
-	```sh
-	gcloud billing budgets create --billing-account="$BILLING_ACCOUNT" --display-name=otto-vertex-monthly \
-	  --budget-amount=10USD --filter-projects="projects/$PROJECT_ID" \
-	  --threshold-rule=percent=0.5 --threshold-rule=percent=0.8 --threshold-rule=percent=1.0
-	```
-
-To cut off every phone at once, disable the minter's key with `gcloud iam service-accounts keys disable <key id> --iam-account="$MINTER"`. `gcloud iam service-accounts keys list --iam-account="$MINTER"` shows the key id. Tokens already handed out stop within 10 minutes.
+A variable that was never set makes its delete fail, which is harmless. `GEMINI_API_KEY` stays, because the consult falls back to `gemini-4-neon` when Bedrock refuses Opus.
 
 ### Amazon Bedrock
 
-Every call needs this section. Without the two Bedrock secrets, `POST /voice_tokens` leaves out the Bedrock key, and every call fails at its warm-up.
+Every call needs this section. Without the two Bedrock secrets, `POST /voice_tokens` answers `503`, and every call fails at its warm-up.
 
 `infra/direct-voice.yaml` makes the IAM user `otto-voice-keys` with the least-privilege policy, its access key, kept in Secrets Manager as `otto/voice-keys`, and the budget `otto-bedrock-monthly`, $10 a month with email alerts at 50%, 80%, and 100%. The key that the backend makes carries this user's permissions, so a phone can call Claude Haiku 4.5 and nothing else. The template also makes a second IAM user, `otto-consult`, whose access key is kept as `otto/consult-key`. It may call only Claude Opus 5.5, and only the backend holds it, to sign its own [consult](../backend/README.md#consults) requests. So a phone's key cannot call Opus around the backend's cap of 3 consults a day. Each secret costs about $0.40 a month.
 

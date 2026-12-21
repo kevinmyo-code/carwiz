@@ -1,6 +1,6 @@
 require "test_helper"
 
-class ConsultsTest < RelayTestCase
+class ConsultsTest < ServerTestCase
   include ConsultRequests
 
   test "a consult sends the car's facts to Claude Opus on Bedrock at low effort, signed with the IAM key, and answers without its reasoning" do

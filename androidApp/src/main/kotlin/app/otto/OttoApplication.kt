@@ -39,6 +39,7 @@ import app.otto.storage.FileText
 import app.otto.storage.MemoryFolder
 import app.otto.storage.PastCallsFolder
 import app.otto.storage.SetAsideFolder
+import app.otto.ui.sharedLogbooks
 import app.otto.voice.AlertInCall
 import app.otto.voice.AlertUnsaid
 import app.otto.voice.CallClips
@@ -144,7 +145,7 @@ open class OttoApplication : Application(), BackgroundHost {
         DataDeletion(
             vendorWiring.installToken(this),
             vendorWiring.installRemoval(),
-            SavedPhoneData(graph.carWatch::letGo, graph.garage, graph.heldAdapter, garageCopies, graph.callHistory, graph.callMemory, debugLog, sharedDebugLog(this), cameraShot(this).file, carPhotos, graph.drives),
+            SavedPhoneData(graph.carWatch::letGo, graph.garage, graph.heldAdapter, garageCopies, graph.callHistory, graph.callMemory, debugLog, sharedDebugLog(this), sharedLogbooks(this), cameraShot(this).file, carPhotos, graph.drives),
             callRunning = { graph.currentCall.onACall },
             log = debugLog,
             uploadsHeld = { work -> graph.transcriptUploader.held { graph.outcomeUploader.held(work) } },

@@ -1,8 +1,11 @@
 class UsageTurnsController < ApplicationController
   STATUS = { counted: :created, repeated: :ok, recharged: :created, refused: :too_many_requests }.freeze
 
+  rescue_from(TurnCap::OtherKind) { render json: { error: it.message }, status: :conflict }
+
   def create
-    count = install.count_turn(turn_id, day: Date.current, cap:)
+    raise ActionController::BadRequest, "kind must be alert" unless params[:kind] == TurnCap::ALERT
+    count = install.count_turn(turn_id, day: Date.current, cap: TurnCap.alert)
     render json: count.usage, status: STATUS.fetch(count.outcome)
   end
 
@@ -12,13 +15,5 @@ class UsageTurnsController < ApplicationController
     id = params.expect(:turn_id)
     raise ActionController::BadRequest, "turn_id is not a valid turn id" unless TurnId.valid?(id)
     id
-  end
-
-  def cap
-    case params[:kind]
-    when nil then TurnCap.user
-    when TurnCap::ALERT then TurnCap.alert
-    else raise ActionController::BadRequest, "kind must be alert or absent"
-    end
   end
 end
