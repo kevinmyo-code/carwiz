@@ -2,7 +2,7 @@
 
 A playbook variant tells Otto what a carmaker's own bulletin says about one code on one car. When the user asks about a code, `code_playbook` adds every variant that fits the car on the call, before the general causes, with its source. It does so for a code with no playbook too, such as P2096, and then Otto fills the gaps from general knowledge. A variant can name any code that has a meaning in Otto's code tables, a maker code included. The table is `BULLETIN_VARIANTS` in `shared/garage/.../playbook/BulletinVariants.kt`. Written 2026-12-17.
 
-Variants come from two kinds of source. A maker's bulletin is a fact about the car. An owner report is what owners and mechanics commonly find, and Otto says so, never states it as fact, and has the user run the test before buying parts. Bulletins are in `BulletinVariants.kt`, owner reports in `OwnerReportedVariants.kt`, and Otto gives bulletins first. The Honda, Mazda, and Suzuki entries added on 2026-12-21 sit in their own files, and [their sources](honda-mazda-suzuki-sources.md) say what each tester car got.
+Variants come from two kinds of source. A maker's bulletin is a fact about the car. An owner report is what owners and mechanics commonly find, and Otto says so, never states it as fact, and has the user run the test before buying parts. Bulletins are in `BulletinVariants.kt`, owner reports in `OwnerReportedVariants.kt`, and Otto gives bulletins first. The Honda, Mazda, and Suzuki entries added on 2026-12-21 sit in their own files, and [their sources](honda-mazda-suzuki-sources.md) say what each tester car got. BMW has its own files too, which `BmwVariants.kt` joins.
 
 ## Rules for a bulletin variant
 
@@ -36,14 +36,15 @@ Kevin asked on 2026-12-17 for common issues from what Claude knows plus forums, 
 | Mazda MX-5 | P0171 for 2016-2023, P0172 for 2016-2018 | The NB and NC have EVAP bulletins only. |
 | Jeep Cherokee XJ | P0420 for 1996 | |
 | BMW N52 sixes | P0300 to P0306 from SI B12 18 14. P0011 to P0017, P0340, and P0341 from SI B12 14 12. | The generic codes are mapped from BMW's own fault codes. See [BMW bulletins](#bmw-bulletins). |
-| BMW E46, B48, B58 | None | No BMW communication in the files names a P0 code in its summary. BMW bulletins use BMW's own fault codes. |
+| BMW E36 and E46 | 9 bulletins since 2026-12-21 | See [the E36 and E46 note](bmw-e36-e46.md#bulletins). |
+| BMW B46, B48, B58 | 21 findings from 23 bulletins since 2026-12-21 | See [the B46, B48, and B58 note](bmw-b48-b58.md#findings-from-bmw-bulletins). |
 | Suzuki Swift Sport | None | Not sold in the US, so NHTSA has nothing. |
 
 Three of these cars got many more entries on 2026-12-21, in files of their own. See [Mitsubishi](mitsubishi-coverage.md), [Jeep Cherokee XJ](jeep-xj-coverage.md), and [Nissan S13 and 240SX](nissan-s13-coverage.md).
 
 ## Owner reports so far
 
-A search on 2026-12-17 checked the tester cars for P0171 to P0175, P0420, and P0430. Four patterns met the rules above. A second pass for the misfire and P0128 playbooks added three more. A pass for the BMW N52 on 2026-12-20 added four more.
+A search on 2026-12-17 checked the tester cars for P0171 to P0175, P0420, and P0430. Four patterns met the rules above. A second pass for the misfire and P0128 playbooks added three more. A pass for the BMW N52 on 2026-12-20 added four more. A pass on 2026-12-21 for the BMW [E36 and E46](bmw-e36-e46.md#owner-reports) and the [B46, B48, and B58](bmw-b48-b58.md#owner-reports) added the reports that those notes list.
 
 | Car | Codes | Pattern |
 | --- | --- | --- |
@@ -59,7 +60,7 @@ A search on 2026-12-17 checked the tester cars for P0171 to P0175, P0420, and P0
 | BMW N52 sixes | P0011, P0012, P0014, P0015 | A dirty or sticking VANOS solenoid; swap the intake and exhaust solenoids to see if the code moves |
 | BMW N52 sixes | P0300 to P0306 | A leaking valve cover gasket fills the spark plug wells with oil |
 
-No pattern was found for the Outlander, the K-series Hondas, the Evo X, the Swift Sport, the MX-5, or the B48 and B58 on these codes. Forum knowledge for those cars is mostly about misfires, boost leaks, and EVAP, which come with those playbooks.
+No pattern was found for the Outlander, the K-series Hondas, the Evo X, the Swift Sport, or the MX-5 on these codes. Forum knowledge for those cars is mostly about misfires, boost leaks, and EVAP, which come with those playbooks.
 
 ## Bulletins for misfire, EVAP, and P0128
 
@@ -81,6 +82,7 @@ The 2012 and 2013 328i matches only with a 3.0 liter engine, because the 2012 F3
 | Bulletin | NHTSA id | Codes | Finding |
 | --- | --- | --- | --- |
 | SI B12 18 14, September 2015 | 10147237 | P0300 to P0306 | Bosch ignition coils on N51 and N52 engines built from April 2006 wear out and misfire. BMW fits Delphi coils, part 12 13 8 616 153. |
+| SI B11 02 08, 2020 | 10181214 | P0011, P0012, P0014, P0015 | Too little oil pressure reaches the intake VANOS unit on N51, N52, and N54 cars built from March 2005 to January 2010. BMW checks the insert in the oil filter cap, then replaces both VANOS solenoids. |
 | SI B12 14 12, October 2014 | 10149287 | P0011, P0012, P0014 to P0017, P0340, P0341 | VANOS gear bolts loosen or break on N51, N52, and N55 cars built from September 2009 to as late as April 2012. The bulletin names BMW faults 2D5A, 2D5B, 2D60, 2D61, 2D9F, and 2DA1. |
 
 The VANOS bulletin covers the 128i, 135i, 328i, 335i, 528i, 535i, X3, and X5 in their own build windows. Its variant lists each window in its words, because the app does not know the build date.

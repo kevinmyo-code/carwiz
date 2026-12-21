@@ -111,4 +111,44 @@ class RequestLogPrivacyTest < ServerTestCase
     secrets = [ token, user_id, given["key_id"], given["key"], SyncKey.sole.wrapped_key, *sent.map { it[:id] }, sent.first[:sealed].first(16), "car".unpack1("H*") + "2e" * 4 ]
     secrets.each { refute_includes log, it }
   end
+
+  test "an app check logs its outcome, platform, and reasons, and none of its proof" do
+    token = register
+    install_id = Install.authenticate(token).id
+    offer = AppCheckChallenge.issue(install_id).offer
+    key_id, attestation = [ "key-id-sentinel-#{"k" * 16}", "attestation-sentinel" ].map { Base64.strict_encode64(it) }
+    json = { "Authorization" => "Bearer #{token}", "Content-Type" => "application/json" }
+    with_app_check do |google|
+      google.reply(200, { access_token: "access-token-sentinel" }.to_json)
+      google.reply(200, { tokenPayloadExternal: {} }.to_json)
+
+      log = logged do
+        [
+          { platform: "android", challenge: offer[:challenge], integrity_token: "integrity-token-sentinel" },
+          { platform: "ios", challenge: offer[:challenge], key_id:, attestation: },
+          { platform: "ios", challenge: "challenge-sentinel", unproven: "gave_up" }
+        ].each { |body| send_request(Net::HTTP::Post, "/app_checks", json, body.to_json) }
+      end
+
+      assert_includes log, "app_check outcome=failed platform=android reasons=wrong_package,wrong_nonce,app_not_recognized,device_not_trusted status=200"
+      assert_includes log, "app_check outcome=failed platform=ios reasons=attestation_unreadable status=200"
+      assert_includes log, "app_check outcome=refused why=challenge status=400"
+      assert_empty log.lines.grep(/app_check outcome=/).grep(/#{install_id}/)
+      [ token, offer[:challenge], offer[:nonce], key_id, attestation, "integrity-token-sentinel", "access-token-sentinel", "challenge-sentinel" ].each { refute_includes log, it }
+    end
+  end
+
+  def with_app_check
+    google = FakeVendor.new
+    settings = Rails.configuration.x
+    names = %i[play_integrity_account apple_team_id google_oauth_url play_integrity_url]
+    kept = names.to_h { [ it, settings.public_send(it) ] }
+    settings.play_integrity_account = PlayIntegrityAccount.new(client_email: "a@example.com", private_key_id: "k", private_key: KEY)
+    settings.apple_team_id = "ABCDE12345"
+    settings.google_oauth_url = settings.play_integrity_url = google.url
+    yield google
+  ensure
+    kept&.each { |name, value| settings.public_send("#{name}=", value) }
+    google&.close
+  end
 end

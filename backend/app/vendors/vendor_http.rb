@@ -1,7 +1,7 @@
 module VendorHttp
   OPEN_TIMEOUT_S = 5
   READ_TIMEOUT_S = 10
-  UPSTREAM_DOWN = [ EOFError, IOError, OpenSSL::SSL::SSLError, Net::OpenTimeout, Net::ReadTimeout, SocketError, SystemCallError ].freeze
+  UPSTREAM_DOWN = [ EOFError, IOError, OpenSSL::SSL::SSLError, Net::OpenTimeout, Net::ReadTimeout, SocketError, SystemCallError, Zlib::Error ].freeze
 
   Down = Class.new(StandardError)
   Reply = Data.define(:status, :body, :cache_control)

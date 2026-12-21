@@ -11,6 +11,7 @@ class Install < ApplicationRecord
   has_many :diagnosis_outcomes, dependent: :delete_all
   has_many :diagnostic_logs, dependent: :delete_all
   has_many :voice_talks, dependent: :delete_all
+  has_one :app_check, dependent: :delete
 
   enum :device, { phone: "phone", test_lab: "test_lab", likely_test_lab: "likely_test_lab" }, validate: true
 
@@ -135,6 +136,14 @@ class Install < ApplicationRecord
       outcome = ConsultSlot.decide(saved:, running:, used: consults.counted.where(day:).count, limit: Consult::DAILY_LIMIT)
       consult = outcome == :reserved ? consults.create!(findings_hmac:, why:, day:) : saved
       ConsultSlot.new(outcome:, consult:, used: consults.counted.where(day:).count, limit: Consult::DAILY_LIMIT)
+    end
+  end
+
+  def keep_app_check(verdict, platform:, at:)
+    held do
+      check = app_check || build_app_check
+      check.update!(platform:, **verdict.to_h, checked_at: at) unless check.passed?
+      check
     end
   end
 
