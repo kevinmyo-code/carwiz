@@ -17,6 +17,7 @@ The numbers come from the voice logs of Kevin's 4 newest spoken calls, all with 
 The medians of the stages do not add up to the median of the whole.
 
 - A turn with a look-up took a median 2,726 ms, because it needs two model requests.
+- Code questions are half of the slow turns. In all 59 recorded calls, up to app version 0.1.93, 20 of 153 spoken turns waited for a look-up, and 10 of the 20 waited for a code's playbook. In 9 of those 10 the user asked about the codes or the light, which the app can tell from the words. Saving a car detail came next, with 5. The others came up once each.
 - An acknowledgement clip played on 13 of the 24 turns. On 12 of them it came 473 to 756 ms after the last word. The other one had to wait for a late end of turn. With the clips, the first sound came under 800 ms on 11 of the 24 turns.
 - Two plain turns were ready before the end of the turn was decided, and waited 456 and 871 ms for it. One reached the 1,200 ms cap on a hold, and one was a short start, which waits 1,800 ms.
 - A call's first model request that found no cached prompt took 739, 860, and 1,861 ms to its first chunk. Every later request read the cached brief and tools, about 6,900 tokens, and took 521 to 1,098 ms.
