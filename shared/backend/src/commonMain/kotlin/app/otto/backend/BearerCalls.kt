@@ -6,7 +6,7 @@ class BearerCalls(private val http: Http, private val token: InstallToken) : Htt
     override suspend fun send(request: HttpRequest): HttpAnswer {
         val sent = tokenStep { token.value() }
         val answer = http.send(request.copy(headers = request.headers + BearerHeader.header(sent)))
-        if (answer.status == BearerHeader.REFUSED) tokenStep { token.forgetRefused(sent) }
+        if (answer.status == BearerHeader.REFUSED && answer.body.isBlank()) tokenStep { token.forgetRefused(sent) }
         return answer
     }
 
