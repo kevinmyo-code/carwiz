@@ -87,6 +87,7 @@
     <h2>App check</h2>
     <div class="tiles" id="app-check"></div>
     <p class="muted" id="app-check-reasons"></p>
+    <p class="muted" id="app-check-refusals"></p>
 
     <h2>Caps and rates</h2>
     <div class="tiles" id="caps"></div>
@@ -206,9 +207,9 @@
       tile(box, "Registered since switch", since.phones);
       tile(box, "Of those, not passed", since.phones - since.passed, since.phones > since.passed);
     }
-    $("app-check-reasons").textContent = a.top_reasons_7d.length
-      ? "Why active phones did not pass: " + a.top_reasons_7d.map((r) => r.reason + " " + r.phones).join(", ")
-      : "";
+    const listed = (reasons) => reasons.map((r) => r.reason + " " + r.phones).join(", ");
+    $("app-check-reasons").textContent = a.top_reasons_7d.length ? "Why active phones did not pass: " + listed(a.top_reasons_7d) : "";
+    $("app-check-refusals").textContent = since?.top_reasons.length ? "Why phones registered since the switch did not pass: " + listed(since.top_reasons) : "";
   }
 
   function render(m) {

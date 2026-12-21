@@ -140,7 +140,7 @@ Each install may spend `MONTHLY_SPEND_CAP_CENTS` of estimated vendor cost each U
 - A call is one `call_id` of one install in `voice_talks`. A call that talks across midnight UTC counts once in the month and on each day it talked.
 - The per-install spend is the estimate in [the monthly spend cap](#the-monthly-spend-cap), not a bill.
 - Google Play test devices stay out of users, calls, charts, top users, signals, and caps, and show only as the `test_devices` count. See [test devices](#test-devices).
-- `app_check` holds which platforms are set up, the switch's date, the phones active in the last 7 days by outcome, and their five commonest reasons. With a date set, it also counts the phones registered since then and how many of them passed.
+- `app_check` holds which platforms are set up, the switch's date, the phones active in the last 7 days by outcome, and their five commonest reasons. With a date set, it also counts the phones registered since then, how many of them passed, and the five commonest reasons why the others did not.
 - `money` holds this month's revenue, estimated cost, and estimated profit. Otto charges nothing yet, so `charging` is `false` and `revenue_cents` is `0`. The cost counts every install, test devices included, because their calls were paid for.
 
 ## Test devices

@@ -54,7 +54,7 @@ class AppCheckMetricsTest < ActionDispatch::IntegrationTest
     assert_equal [ [ "device_not_trusted", 4 ], [ "wrong_nonce", 3 ], [ "a_word", 1 ], [ "b_word", 1 ], [ "c_word", 1 ] ], block["top_reasons_7d"].map { it.values_at("reason", "phones") }
   end
 
-  test "once the switch has a date, people registered from that day on count with how many passed" do
+  test "once the switch has a date, people registered from that day on count with how many passed and why the others did not" do
     set_up_app_check(enforced_from: Date.new(2027, 1, 15))
     phone(:passed, active: nil, created_at: Time.utc(2027, 1, 14, 23, 59, 59))
     phone(:passed, active: nil, created_at: Time.utc(2027, 1, 15))
@@ -62,7 +62,17 @@ class AppCheckMetricsTest < ActionDispatch::IntegrationTest
     phone(active: nil, created_at: Time.utc(2027, 1, 16))
     phone(:passed, active: nil, device: :test_lab, created_at: Time.utc(2027, 1, 16))
 
-    assert_equal [ "2027-01-15", { "phones" => 3, "passed" => 1 } ], app_check.values_at("enforced_from", "registered_since_enforced")
+    assert_equal [ "2027-01-15", { "phones" => 3, "passed" => 1, "top_reasons" => [ { "reason" => "wrong_app", "phones" => 1 } ] } ], app_check.values_at("enforced_from", "registered_since_enforced")
+  end
+
+  test "a phone that the switch refuses is never active, and still shows with its reason" do
+    set_up_app_check(enforced_from: TODAY)
+    report(register, "play_store_not_found")
+
+    block = app_check
+
+    assert_equal 0, block["active_7d"].values.sum
+    assert_equal({ "phones" => 1, "passed" => 0, "top_reasons" => [ { "reason" => "phone_play_store_not_found", "phones" => 1 } ] }, block["registered_since_enforced"])
   end
 
   test "the dashboard page has an app check section" do
