@@ -12,6 +12,7 @@ struct RootView: View {
     @EnvironmentObject private var driveHistory: DriveHistoryModel
     @EnvironmentObject private var homeWarmUp: HomeWarmUpModel
     @EnvironmentObject private var helpImprove: HelpImproveModel
+    @EnvironmentObject private var account: AccountModel
     @State private var screen = AppScreen.home
     @AppStorage(Appearance.storageKey) private var appearanceKey = Appearance.light.rawValue
     @Environment(\.colorScheme) private var scheme
@@ -22,6 +23,9 @@ struct RootView: View {
             shownScreen
             if screenshot == nil, let toast = pastCalls.shown.toast {
                 Toast(text: toast.text, key: toast.id, shownFor: toast.shownFor, onGone: { pastCalls.toastGone(toast) })
+            }
+            if screenshot == nil, let toast = account.toast {
+                Toast(text: toast.text, key: toast.key, shownFor: toast.shownFor, onGone: { account.toastGone(toast) })
             }
         }
         .preferredColorScheme(screenshot == nil ? appearance.scheme : nil)
@@ -220,6 +224,8 @@ struct RootView: View {
             )
         case .settings:
             SettingsScreen(
+                account: account.shown,
+                accountActions: account.actions,
                 appearance: appearance,
                 onChoose: choose,
                 lastCall: pastCalls.shown.lastLine,
@@ -236,6 +242,7 @@ struct RootView: View {
                 onNotices: { screen = .notices },
                 onBack: { screen = .home }
             )
+            .onAppear(perform: account.refresh)
         case .notices:
             NoticesScreen(onBack: { screen = .settings })
         case .memory:
