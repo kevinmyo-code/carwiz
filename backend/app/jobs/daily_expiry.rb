@@ -24,11 +24,12 @@ module DailyExpiry
   end
 
   def run_once
-    EXPIRING.each_key { run(it) }
+    EXPIRING.each_key { |name| run(name) { delete_expired(name) } }
+    run("feedback_issues") { FeedbackFiling.file_unfiled }
   end
 
   def run(name)
-    delete_expired(name)
+    yield
   rescue SignalException, SystemExit
     raise
   rescue Exception => error

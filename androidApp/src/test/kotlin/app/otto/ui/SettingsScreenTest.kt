@@ -41,6 +41,7 @@ class SettingsScreenTest {
     private val rememberRow = isToggleable() and hasText("Remember between calls")
     private var uploadAsks = 0
     private var noticesOpened = 0
+    private var reportsOpened = 0
 
     private fun show(
         appearance: Appearance,
@@ -65,6 +66,7 @@ class SettingsScreenTest {
                 deleteDataActions = DeleteDataActions(onAsk = {}, onDelete = {}, onClose = {}),
                 deleteUploads = deleteUploads,
                 deleteUploadsActions = DeleteDataActions(onAsk = { uploadAsks++ }, onDelete = {}, onClose = {}),
+                onReportIssue = { reportsOpened++ },
                 onNotices = { noticesOpened++ },
                 onBack = {},
                 modifier = Modifier.fillMaxSize().background(OttoTheme.colors.page),
@@ -201,6 +203,14 @@ class SettingsScreenTest {
         compose.onNodeWithText("About").performScrollTo().assertExists()
         compose.onNodeWithText("Open source notices").performScrollTo().performClick()
         assertEquals(1, noticesOpened)
+    }
+
+    @Test
+    fun reportAnIssueOpensFromHelp() {
+        show(Appearance.FollowSystem)
+        compose.onNodeWithText("Help").performScrollTo().assertExists()
+        compose.onNodeWithText("Report an issue").performScrollTo().performClick()
+        assertEquals(1, reportsOpened)
     }
 
     @Test
