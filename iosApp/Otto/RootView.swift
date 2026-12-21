@@ -12,7 +12,10 @@ struct RootView: View {
     @EnvironmentObject private var driveHistory: DriveHistoryModel
     @EnvironmentObject private var homeWarmUp: HomeWarmUpModel
     @EnvironmentObject private var helpImprove: HelpImproveModel
+    @EnvironmentObject private var update: UpdateModel
+    @Environment(\.openURL) private var openURL
     @EnvironmentObject private var reportIssue: ReportIssueModel
+    @EnvironmentObject private var account: AccountModel
     @State private var screen = AppScreen.home
     @AppStorage(Appearance.storageKey) private var appearanceKey = Appearance.light.rawValue
     @Environment(\.scenePhase) private var scenePhase
@@ -22,6 +25,9 @@ struct RootView: View {
             shownScreen
             if screenshot == nil, let toast = pastCalls.shown.toast {
                 Toast(text: toast.text, key: toast.id, shownFor: toast.shownFor, onGone: { pastCalls.toastGone(toast) })
+            }
+            if screenshot == nil, let toast = account.toast {
+                Toast(text: toast.text, key: toast.key, shownFor: toast.shownFor, onGone: { account.toastGone(toast) })
             }
         }
         .preferredColorScheme(screenshot == nil ? appearance.scheme : nil)
@@ -35,12 +41,19 @@ struct RootView: View {
         appearanceKey = chosen.rawValue
     }
 
+    private func openStore(_ ask: UpdateAsk) {
+        guard let store = URL(string: ask.storeUrl) else { return }
+        openURL(store)
+    }
+
     @ViewBuilder
     private var shownScreen: some View {
         if let fixed = screenshot.flatMap(FixedScreen.named) {
             fixed
         } else if call.onCallScreen {
             LiveCallScreen()
+        } else if let ask = update.ask, ask.mustUpdate {
+            UpdateScreen(onUpdate: { openStore(ask) })
         } else {
             ZStack(alignment: .bottom) {
                 appScreen
@@ -48,6 +61,9 @@ struct RootView: View {
                 ReportIssueSheet(state: reportIssue.state, actions: reportActions)
                 if call.heldStart != nil {
                     AiConsentSheet(onAgree: call.agreeToAi, onNotNow: call.notNow)
+                }
+                if let ask = update.ask {
+                    UpdateSheet(onUpdate: { openStore(ask) }, onNotNow: update.notNow)
                 }
             }
             .onChange(of: garage.shown.found) { _, found in
@@ -216,6 +232,8 @@ struct RootView: View {
             )
         case .settings:
             SettingsScreen(
+                account: account.shown,
+                accountActions: account.actions,
                 appearance: appearance,
                 onChoose: choose,
                 lastCall: pastCalls.shown.lastLine,
@@ -233,6 +251,7 @@ struct RootView: View {
                 onNotices: { screen = .notices },
                 onBack: { screen = .home }
             )
+            .onAppear(perform: account.refresh)
         case .notices:
             NoticesScreen(onBack: { screen = .settings })
         case .memory:

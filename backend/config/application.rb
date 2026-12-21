@@ -1,4 +1,5 @@
 require_relative "boot"
+require_relative "../lib/app_versions"
 require_relative "../lib/daily_talk_minutes"
 require_relative "../lib/feedback_issues_target"
 require_relative "../lib/feedback_read_key"
@@ -47,5 +48,6 @@ module Backend
     config.x.daily_talk_minutes = DailyTalkMinutes.parse(ENV.fetch("DAILY_TALK_MINUTES", DailyTalkMinutes::DEFAULT))
     config.x.monthly_spend_cap_cents = MonthlySpendCap.parse(ENV.fetch("MONTHLY_SPEND_CAP_CENTS", MonthlySpendCap::DEFAULT))
     config.x.sign_in_providers = SignInProvider.table(ENV)
+    config.x.app_versions = AppVersions.table(ENV)
   end
 end

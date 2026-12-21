@@ -88,8 +88,9 @@ class SavedPhoneDataTest {
     private val drives = DriveBook(DriveFolder(folder))
     private var lettingGo: suspend () -> Unit = {}
     private var letGo = 0
+    private var accountForgotten = 0
 
-    private val phone = SavedPhoneData({ lettingGo().also { letGo++ } }, garage, hold, garageCopies, history, memory, log, sharedLog, sharedLogbooks, cameraPhoto, carPhotos, drives)
+    private val phone = SavedPhoneData({ lettingGo().also { letGo++ } }, garage, hold, garageCopies, history, memory, log, sharedLog, sharedLogbooks, cameraPhoto, carPhotos, drives, { accountForgotten++ })
 
     private class StuckWrites(private val file: TextFile) : TextFile by file {
         override suspend fun write(text: String): Unit = awaitCancellation()
@@ -133,6 +134,7 @@ class SavedPhoneDataTest {
         assertFalse(cameraPhoto.exists())
         assertEquals(null, carPhotos.photo(CarId("civic")))
         assertEquals(emptyList(), drives.startTimes(CarId("civic")))
+        assertEquals(1, accountForgotten)
     }
 
     @Test
@@ -190,7 +192,7 @@ class SavedPhoneDataTest {
     fun aGarageSaveThatNeverEndsIsReportedWithinFiveSecondsAndTheRestIsStillDeleted() = runTest {
         fillThePhone()
         val stuck = SavedGarage(GarageStore(StuckWrites(garageFile), garageCopies))
-        val stuckPhone = SavedPhoneData({}, stuck, hold, garageCopies, history, memory, log, sharedLog, sharedLogbooks, cameraPhoto, carPhotos, drives)
+        val stuckPhone = SavedPhoneData({}, stuck, hold, garageCopies, history, memory, log, sharedLog, sharedLogbooks, cameraPhoto, carPhotos, drives, { accountForgotten++ })
         backgroundScope.launch { stuck.update { it.add(CarId("civic"), "Dad's Civic") } }
         runCurrent()
         val started = currentTime

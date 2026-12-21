@@ -14,9 +14,11 @@ enum FixedScreen {
         if let fixed = MemoryShown.screenshots[name] {
             return AnyView(MemoryScreen(shown: fixed, onForget: { _ in }, onForgetEverything: {}, onUndo: { _ in }, onUndoGone: { _ in }, onBack: {}))
         }
-        if name == "settings" {
+        if let account = AccountShots.all[name] {
             return AnyView(
                 SettingsScreen(
+                    account: account,
+                    accountActions: .ignored,
                     appearance: .light,
                     onChoose: { _ in },
                     lastCall: "Yesterday · Daily driver · 4 min",
@@ -44,6 +46,15 @@ enum FixedScreen {
         }
         if name == "transcript" || name == "delete-call" {
             return AnyView(TranscriptScreen(call: PastCallsShown.fixedCall, callLive: false, onCall: {}, onDelete: {}, onBack: {}, startsAsking: name == "delete-call"))
+        }
+        if name == "update-required" {
+            return AnyView(UpdateScreen(onUpdate: {}))
+        }
+        if name == "update-recommended" {
+            return AnyView(ZStack {
+                OttoColors.page.ignoresSafeArea()
+                UpdateSheet(onUpdate: {}, onNotNow: {})
+            })
         }
         return nil
     }

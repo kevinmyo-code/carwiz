@@ -370,7 +370,7 @@ Kevin asked on 2026-12-12, in #137, that Otto guide a user with no adapter insid
 
 `repair_guide` walks the user through a common do-it-yourself repair on their car, such as a drive belt and tensioner change.
 
-- The guides are a typed table in `shared/garage/.../guide`. `RepairGuide` holds the cars it fits, as `CarMatch` rows, the signs that point to the job, a difficulty, a time, tools, parts, steps, cautions, and one https source. `RepairGuides` refuses a repeated id, and `checkedRepairGuides` joins one list per make: `BmwRepairGuides.kt`, `JeepRepairGuides.kt`, `FordRepairGuides.kt`, and `HondaRepairGuides.kt`.
+- The guides are a typed table in `shared/garage/.../guide`. `RepairGuide` holds the cars it fits, as `CarMatch` rows, the signs that point to the job, a difficulty, a time, tools, parts, steps, cautions, and one https source. `RepairGuides` refuses a repeated id, and `checkedRepairGuides` joins one list per make: `BmwRepairGuides.kt`, `JeepRepairGuides.kt`, `FordRepairGuides.kt`, `HondaRepairGuides.kt`, `MitsubishiRepairGuides.kt`, and `NissanRepairGuides.kt`. The Jeep and Mitsubishi lists join smaller files, one per car.
 - The voice tool reaches the table through the `RepairGuideBook` port, which `GarageRepairGuideBook` in `shared/cartools` implements. With no `guide` argument, the tool lists the guides that fit the car, so the model can match the user's problem by its signs. With a guide's id, it gives the full guide and tells Otto to say the cautions and tools first, then give one step at a time and wait for the user after each.
 - With no guide for the car, the tool says so, and Otto may give general steps only with a hedge and a pointer to a shop manual or a mechanic. Without the car's make, model, and year, the tool asks Otto to get them, as `find_obd_port` does. A guide whose match names an engine size stays silent until the car's engine is known. A guest car gets no guides yet.
 
@@ -522,6 +522,19 @@ Checks on a phone, which unit tests cannot cover:
 - With the link held and no call, leave the app and kill its process on a debug build with `adb shell run-as com.kevinmyo.otto kill $(adb shell pidof com.kevinmyo.otto)`. The link comes back with its notification, or stays `Paused` with no BLE traffic until the app opens.
 - With the link held and no call, take the phone away from the car, leave the app, and turn the screen off for 15 minutes. `Otto/Ble` logs `asleep after`, the BLE tries stop, and the notification is gone when the screen comes back on. The 10 minutes count awake time only, so if the notification is still there, check the log times before calling it a failure. Open the app: `Otto/Ble` logs `woken` and tries again at once. Measure the battery drain over a day away from the car, before and after #180.
 - Repeat a Speaker call, Back, the notification tap, Hang up and Disconnect on one phone with Android 8, 9 or 10. These versions route audio through `SpeakerphoneRouting`, and Android 8 and 9 start the service with no foreground service type.
+
+## App updates
+
+`AppUpdates` in `shared/graph` decides on both phones whether to ask for an update. Kevin asked for forced updates on 2026-12-21. [Make people update](release.md#make-people-update) says what each phone shows and how to raise the minimum.
+
+- Each time the app opens, it reads `GET /app_versions/<platform>` and compares the build numbers with its own. A check that fails shows no prompt, and no minimum is saved, so a phone that is offline is never blocked.
+- `AppStore` then says whether the phone can get a newer build. On Android `PlayStore` asks Google Play. On the iPhone it is whether the backend sent a store page.
+- The prompt waits for the end of a call and of a drive. `CarWatch.maybeDriving` is true while a trip is going. It is also true while the link tries the adapter for the first two times, and for 20 seconds after it connects, because a moving car needs a few seconds to answer. While the link keeps trying after that, each opening of the app holds the prompt for 10 seconds, because the link tries again at once. An adapter that stays out of range does not hold the prompt longer than that.
+
+Checks on a phone, which unit tests cannot cover:
+
+- With an Android build from internal testing and a newer one on the track, set the minimum to the newer build. Otto shows the update screen, and Update runs Play's update and restarts Otto.
+- Press Back in Play's update screen. Otto's update screen is still there, and Update works again.
 
 ## The call's audio route
 

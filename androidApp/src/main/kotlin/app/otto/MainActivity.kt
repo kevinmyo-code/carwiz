@@ -16,6 +16,7 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import app.otto.log.shareDebugLog
 import app.otto.theme.OttoTheme
+import app.otto.ui.AccountViewModel
 import app.otto.ui.CallViewModel
 import app.otto.ui.DeleteDataViewModel
 import app.otto.ui.DeleteUploadsViewModel
@@ -25,9 +26,13 @@ import app.otto.ui.MemoryViewModel
 import app.otto.ui.OttoApp
 import app.otto.ui.PastCallsViewModel
 import app.otto.ui.ReportIssueViewModel
+import app.otto.ui.UpdateGate
+import app.otto.update.UpdateFlow
 import app.otto.voice.voiceLog
 
 class MainActivity : ComponentActivity() {
+    private val updateFlow = UpdateFlow(this, store = { (application as OttoApplication).playStore }, log = { voiceLog((application as OttoApplication).debugLog) })
+
     private val garage: GarageViewModel by viewModels {
         viewModelFactory {
             initializer {
@@ -61,6 +66,12 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    private val account: AccountViewModel by viewModels {
+        viewModelFactory {
+            initializer { AccountViewModel((application as OttoApplication).account) }
+        }
+    }
+
     private val deleteData: DeleteDataViewModel by viewModels {
         viewModelFactory {
             initializer { DeleteDataViewModel((application as OttoApplication).dataDeletion) }
@@ -87,11 +98,15 @@ class MainActivity : ComponentActivity() {
 
     override fun onStart() {
         super.onStart()
-        (application as OttoApplication).background.gate.appShown(true)
+        val app = application as OttoApplication
+        app.background.gate.appShown(true)
+        app.shownActivity.shown(this)
     }
 
     override fun onStop() {
-        if (!isChangingConfigurations) (application as OttoApplication).background.gate.appShown(false)
+        val app = application as OttoApplication
+        app.shownActivity.hidden(this)
+        if (!isChangingConfigurations) app.background.gate.appShown(false)
         super.onStop()
     }
 
@@ -108,6 +123,7 @@ class MainActivity : ComponentActivity() {
             val helpImprove by app.savedHelpImprove.on.collectAsStateWithLifecycle()
             val remembers by app.savedRemembers.on.collectAsStateWithLifecycle()
             val aiAgreed by app.savedAiConsent.agreed.collectAsStateWithLifecycle()
+            val update by app.appUpdates.prompt.collectAsStateWithLifecycle(initialValue = null)
             val dark = appearance.isDark(isSystemInDarkTheme())
             DisposableEffect(dark) {
                 val bars = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT) { dark }
@@ -115,29 +131,32 @@ class MainActivity : ComponentActivity() {
                 onDispose {}
             }
             OttoTheme(dark) {
-                OttoApp(
-                    garage,
-                    calls,
-                    history,
-                    memory,
-                    deleteData,
-                    deleteUploads,
-                    reportIssue,
-                    driveHistory,
-                    app.units,
-                    app.background.refusal.raised,
-                    app.dongleCompanion,
-                    appearance = appearance,
-                    onChooseAppearance = app.savedAppearance::choose,
-                    helpImprove = helpImprove,
-                    onHelpImprove = app.savedHelpImprove::choose,
-                    remembers = remembers,
-                    onRemembers = app.savedRemembers::choose,
-                    aiAgreed = aiAgreed,
-                    onAgreeToAi = app.savedAiConsent::agree,
-                    onShareLog = { shareDebugLog(this, app.debugLog) },
-                    onHomeShown = app.homeWarmUp::homeShown,
-                )
+                UpdateGate(update?.need, onUpdate = updateFlow::start, onNotNow = app.appUpdates::notNow) {
+                    OttoApp(
+                        garage,
+                        calls,
+                        history,
+                        memory,
+                        account,
+                        deleteData,
+                        deleteUploads,
+                        reportIssue,
+                        driveHistory,
+                        app.units,
+                        app.background.refusal.raised,
+                        app.dongleCompanion,
+                        appearance = appearance,
+                        onChooseAppearance = app.savedAppearance::choose,
+                        helpImprove = helpImprove,
+                        onHelpImprove = app.savedHelpImprove::choose,
+                        remembers = remembers,
+                        onRemembers = app.savedRemembers::choose,
+                        aiAgreed = aiAgreed,
+                        onAgreeToAi = app.savedAiConsent::agree,
+                        onShareLog = { shareDebugLog(this, app.debugLog) },
+                        onHomeShown = app.homeWarmUp::homeShown,
+                    )
+                }
             }
         }
     }

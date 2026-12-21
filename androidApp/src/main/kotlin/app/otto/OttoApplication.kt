@@ -1,6 +1,7 @@
 package app.otto
 
 import android.app.Application
+import app.otto.backend.WantedBuildsSource
 import app.otto.background.BackgroundControls
 import app.otto.background.BackgroundHost
 import app.otto.background.BackgroundWork
@@ -10,18 +11,25 @@ import app.otto.background.createDriveAlertChannel
 import app.otto.background.keepServiceStarted
 import app.otto.background.postDriveAlert
 import app.otto.background.startOttoService
+import app.otto.backend.AccountLink
+import app.otto.backend.GoogleIdentityTokens
+import app.otto.backend.PrefsAccountStore
+import app.otto.backend.ShownActivity
 import app.otto.ble.BleRadio
 import app.otto.ble.DongleCompanion
 import app.otto.ble.dongleCompanion
 import app.otto.car.VpicVinDecoder
+import app.otto.cartools.GarageNameBook
 import app.otto.cartools.toCarAlert
 import app.otto.garage.DriveAlert
 import app.otto.garage.PendingLog
+import app.otto.graph.AppUpdates
 import app.otto.graph.BackendPorts
 import app.otto.graph.GraphScopes
 import app.otto.graph.MemoryFiles
 import app.otto.graph.OttoGraph
 import app.otto.graph.PhoneFiles
+import app.otto.graph.UpdatePorts
 import app.otto.graph.UserSwitches
 import app.otto.log.AndroidDebugLog
 import app.otto.log.catchCrashes
@@ -34,6 +42,7 @@ import app.otto.privacy.DataDeletion
 import app.otto.privacy.SavedPhoneData
 import app.otto.settings.SavedAiConsent
 import app.otto.settings.SavedAppearance
+import app.otto.settings.SavedDeclinedBuild
 import app.otto.settings.SavedHelpImprove
 import app.otto.settings.SavedRemembers
 import app.otto.settings.unitsFor
@@ -44,6 +53,7 @@ import app.otto.storage.MemoryFolder
 import app.otto.storage.PastCallsFolder
 import app.otto.storage.SetAsideFolder
 import app.otto.ui.sharedLogbooks
+import app.otto.update.PlayStore
 import app.otto.voice.AlertInCall
 import app.otto.voice.AlertUnsaid
 import app.otto.voice.CallClips
@@ -59,6 +69,8 @@ import app.otto.voice.onnx.OrtTurnModels
 import app.otto.voice.phoneCall
 import app.otto.voice.turn.TurnModels
 import app.otto.voice.voiceLog
+import com.google.android.play.core.appupdate.AppUpdateManager
+import com.google.android.play.core.appupdate.AppUpdateManagerFactory
 import java.io.File
 import java.util.Locale
 import kotlin.random.Random
@@ -145,16 +157,40 @@ open class OttoApplication : Application(), BackgroundHost {
         )
     }
 
+    protected open val wantedBuilds: WantedBuildsSource get() = vendorWiring.wantedBuilds()
+
+    protected open val playUpdates: AppUpdateManager get() = AppUpdateManagerFactory.create(this)
+
+    val playStore: PlayStore by lazy { PlayStore(playUpdates) }
+
+    val appUpdates: AppUpdates by lazy {
+        graph.appUpdates(BuildConfig.VERSION_CODE, UpdatePorts(wantedBuilds, { playStore.canUpdate(it) }, SavedDeclinedBuild(getSharedPreferences("settings", MODE_PRIVATE))))
+    }
+
     val homeWarmUp: HomeWarmUp by lazy {
         val log = voiceLog(debugLog)
         HomeWarmUp(vendorWiring.speechPreconnect(this, log), CoroutineScope(scope.coroutineContext + Dispatchers.IO), TimeSource.Monotonic, log)
+    }
+
+    val shownActivity = ShownActivity()
+
+    val account: AccountLink by lazy {
+        val log = voiceLog(debugLog)
+        AccountLink(
+            vendorWiring.accountServer(this),
+            GoogleIdentityTokens(BuildConfig.OTTO_GOOGLE_WEB_CLIENT_ID, shownActivity::current, log),
+            PrefsAccountStore(getSharedPreferences(PrefsAccountStore.PREFS, MODE_PRIVATE)),
+            GarageNameBook(graph.garage),
+            vendorWiring.installToken(this),
+            log,
+        )
     }
 
     val dataDeletion: DataDeletion by lazy {
         DataDeletion(
             vendorWiring.installToken(this),
             vendorWiring.installRemoval(),
-            SavedPhoneData(graph.carWatch::letGo, graph.garage, graph.heldAdapter, garageCopies, graph.callHistory, graph.callMemory, debugLog, sharedDebugLog(this), sharedLogbooks(this), cameraShot(this).file, carPhotos, graph.drives),
+            SavedPhoneData(graph.carWatch::letGo, graph.garage, graph.heldAdapter, garageCopies, graph.callHistory, graph.callMemory, debugLog, sharedDebugLog(this), sharedLogbooks(this), cameraShot(this).file, carPhotos, graph.drives, account::forgetOnPhone),
             callRunning = { graph.currentCall.onACall },
             log = debugLog,
             uploadsHeld = { work -> graph.transcriptUploader.held { graph.outcomeUploader.held { graph.logUploader.droppingUnsent(work) } } },
@@ -199,6 +235,7 @@ open class OttoApplication : Application(), BackgroundHost {
         createDriveAlertChannel()
         scope.launch { graph.carWatch.alerts.collect(::routeDriveAlert) }
         clips.decodeAhead()
+        scope.launch { appUpdates.run() }
         scope.launch {
             keepServiceStarted(background.work, linkGate.appShown, start = { work -> startOttoService(work, background) }, stopped = background.refusal::clear)
         }
