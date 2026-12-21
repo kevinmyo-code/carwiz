@@ -138,7 +138,20 @@ internal val NISSAN_PLAYBOOKS: List<CodePlaybook> = listOf(
         cost = VAPOR_VALVE_COST,
     ),
     CodePlaybook(
-        codes = codes("P1441", "P1490", "P1491"),
+        codes = codes("P1441"),
+        causes = listOf(
+            Cause("on a 2000s car, a very small vapor leak, often a loose or worn gas cap", RepairKind.FuelCap, RepairKind.EvapLeak),
+            Cause("on a 1990s car, a failed vacuum cut bypass valve, on the vapor line between the tank and the canister", RepairKind.Other),
+            Cause("a cracked, loose or misrouted vapor hose", RepairKind.EvapLeak),
+            Cause("damaged wiring at the valve", RepairKind.Wiring),
+        ),
+        test = null,
+        fix = "Nissan used this code for two faults, so go by the car's year. Tighten or replace the gas cap first, since it is the " +
+            "cheapest check. Then look over the vapor hoses, or have a shop find the leak with smoke. $VAPOR_FAULT_IS_SAFE_TO_DRIVE",
+        cost = VAPOR_VALVE_COST,
+    ),
+    CodePlaybook(
+        codes = codes("P1490", "P1491"),
         causes = listOf(
             Cause("a failed vacuum cut bypass valve, on the vapor line between the tank and the canister", RepairKind.Other),
             Cause("damaged wiring at the valve", RepairKind.Wiring),

@@ -217,7 +217,7 @@ internal val NISSAN_REPAIR_GUIDES: List<RepairGuide> = listOf(
             "Warm the engine fully and let it idle.",
             "Find the sensor on the side of the throttle body.",
             "Without unplugging it, touch the voltmeter to the sensor's signal wire at the back of its connector, and to a clean ground.",
-            "Read the voltage with your foot off the pedal. The factory range is 0.45 to 0.55 volts.",
+            "Read the voltage with your foot off the pedal. The factory manual gives 0.45 to 0.55 volts on one page and 0.4 to 0.5 on another, so aim for 0.45 to 0.5.",
             "If it is outside that, loosen the sensor's screws and turn the sensor slowly until it is inside, then tighten the screws and check again.",
             "Unplug the sensor for a few seconds and plug it back in, so the computer learns the new idle position.",
             "Switch off, turn the key on, and open the throttle slowly by hand. The voltage should climb smoothly with no jumps.",
