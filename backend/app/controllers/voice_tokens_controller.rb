@@ -12,6 +12,9 @@ class VoiceTokensController < ApplicationController
 
     return refuse(:forbidden, :test_device, "this install is a Google Play test device, so it gets no voice keys") if install.test_lab?
 
+    app_check = AppCheckPolicy.for(install)
+    return refuse(:forbidden, :app_check, "this install has not passed the app check, so it gets no voice keys", **app_check.offer) unless app_check.keys?
+
     day = Date.current
     month = MonthAllowance.of(install, day:)
     return refuse(:too_many_requests, :spend_limit, "this month's spend cap is used", **month.usage, resets_at: month.resets_at) if month.used_up?
@@ -31,7 +34,7 @@ class VoiceTokensController < ApplicationController
     when :all_installs_limit then refuse_all_installs(day)
     else
       log(:created, outcome: :minted)
-      render json: minted.merge(count.usage, talk.usage, month.usage), status: :created
+      render json: minted.merge(count.usage, talk.usage, month.usage, app_check.offer), status: :created
     end
   rescue VoiceKeys::Unavailable => e
     refuse(:bad_gateway, :vendor, e.message)

@@ -3,6 +3,8 @@ class ConsultsController < ApplicationController
 
   def create
     ask = ConsultAsk.parse(request.request_parameters)
+    return refuse_unchecked(ask) unless AppCheckPolicy.for(install).keys?
+
     slot = install.reserve_consult(ask.findings_hmac(Rails.configuration.x.vin_hash_key), why: ask.why, day: Date.current)
     case slot.outcome
     when :refused then reply(ask, slot, counts(slot))
@@ -39,6 +41,11 @@ class ConsultsController < ApplicationController
   def fall_back(prompt, why)
     Rails.logger.info("consult_fallback model=#{NeonConsult::MODEL} why=#{why}")
     NeonConsult.new.answer(prompt)
+  end
+
+  def refuse_unchecked(ask)
+    log(ask, :refused, :forbidden, refused_for: :app_check)
+    render json: { error: "this install has not passed the app check, so it gets no consults", why: :app_check }, status: :forbidden
   end
 
   def counts(slot) = { consults_today: slot.used, daily_consult_limit: slot.limit }
