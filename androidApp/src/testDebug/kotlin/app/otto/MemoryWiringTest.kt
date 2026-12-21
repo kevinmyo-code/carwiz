@@ -24,12 +24,12 @@ import org.robolectric.annotation.Config
 class MemoryWiringTest : MemorySwitchChecks() {
     @Test
     fun aBuildWithTheBackendDistilsThroughBedrock() {
-        assertIs<BedrockCallDistiller>(VendorWiring("http://127.0.0.1:9").callDistiller(app, VoiceLog {}))
+        assertIs<BedrockCallDistiller>(VendorWiring("http://127.0.0.1:9", VoiceLog {}).callDistiller(app, VoiceLog {}))
     }
 
     @Test
     fun aBuildWithNoBackendHasNoBedrockKeySoItsCallsWaitToBeDistilled() = runBlocking<Unit> {
-        val distiller = VendorWiring(null).callDistiller(app, VoiceLog {})
+        val distiller = VendorWiring(null, VoiceLog {}).callDistiller(app, VoiceLog {})
         assertIs<Distilled.Retry>(distiller.distill(PastCall(Instant.parse("2026-12-15T09:00:00Z"), null, 1.minutes, emptyList()), emptyList(), emptyList()))
     }
 

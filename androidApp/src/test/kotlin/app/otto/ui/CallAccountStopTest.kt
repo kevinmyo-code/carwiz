@@ -22,6 +22,13 @@ class CallAccountStopTest : CallScreenRig() {
     }
 
     @Test
+    fun aCallTheBackendRefusesBecauseOfTheAppSaysWhatToTry() {
+        show(pickedUp.copy(call = CallState.Ended, stop = AccountStop.AppUnconfirmed))
+        compose.onNodeWithText("Otto can't talk right now").assertIsDisplayed()
+        compose.onNodeWithText("Otto couldn't confirm that this copy of the app is genuine. Check your connection, update Otto, and try again.").assertIsDisplayed()
+    }
+
+    @Test
     fun aCallThatEndsForAnyOtherReasonShowsNoAccountNotice() {
         show(pickedUp.copy(call = CallState.Ended))
         compose.onNodeWithText("Otto can't talk right now").assertDoesNotExist()
