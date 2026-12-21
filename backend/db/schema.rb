@@ -78,11 +78,13 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_000004) do
     t.integer "dropped", null: false
     t.jsonb "lines", null: false
     t.integer "lines_withheld", null: false
+    t.boolean "crashed", default: false, null: false
     t.datetime "first_at", null: false
     t.datetime "last_at", null: false
     t.datetime "uploaded_at", null: false
     t.index ["install_id", "batch_id"], name: "index_diagnostic_logs_on_install_id_and_batch_id", unique: true
     t.index ["uploaded_at"], name: "index_diagnostic_logs_on_uploaded_at"
+    t.index ["uploaded_at"], name: "index_diagnostic_logs_on_uploaded_at_when_crashed", where: "crashed"
     t.check_constraint "dropped >= 0", name: "dropped_is_not_negative"
     t.check_constraint "lines_withheld >= 0", name: "lines_withheld_is_not_negative"
   end

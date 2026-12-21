@@ -15,8 +15,8 @@ class DiagnosticLogReadsTest < ActionDispatch::IntegrationTest
 
   teardown { Rails.configuration.x.feedback_read_key = @kept_key }
 
-  def stored(install, batch_id, at)
-    install.diagnostic_logs.create!(batch_id:, app_version: "0.6.0", platform: "android", dropped: 4, lines: LINES, lines_withheld: 1,
+  def stored(install, batch_id, at, crashed: false)
+    install.diagnostic_logs.create!(batch_id:, app_version: "0.6.0", platform: "android", dropped: 4, lines: LINES, lines_withheld: 1, crashed:,
       first_at: at - 60, last_at: at, uploaded_at: at)
   end
 
@@ -37,6 +37,15 @@ class DiagnosticLogReadsTest < ActionDispatch::IntegrationTest
       rows.last.slice("install_id", "device", "app_version", "platform", "dropped", "lines_withheld", "line_count", "first_at", "last_at"))
     refute rows.last.key?("lines")
     assert_nil response.parsed_body.fetch("next")
+  end
+
+  test "crashed=true lists only batches that hold a crash" do
+    crash = stored(@phone, "batch-crash", Time.utc(2026, 12, 10, 9), crashed: true)
+    list(crashed: "true")
+
+    assert_response :ok
+    rows = response.parsed_body.fetch("diagnostic_logs")
+    assert_equal [ [ crash.id, true ] ], rows.map { [ it["id"], it["crashed"] ] }
   end
 
   test "install_id lists only that install's batches" do

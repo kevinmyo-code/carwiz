@@ -44,6 +44,13 @@ class DiagnosticLogsTest < ActionDispatch::IntegrationTest
     assert_equal DiagnosticLogForm::TOPICS, DiagnosticLog.sole.lines.map { it["topic"] }
   end
 
+  test "a batch with a crash line is marked crashed, and one without is not" do
+    upload(batch("batch-crash", lines: [ line("ble lost"), line("IllegalStateException: gatt closed", topic: "crash") ]))
+    upload(batch("batch-plain"))
+
+    assert_equal({ "batch-crash" => true, "batch-plain" => false }, DiagnosticLog.pluck(:batch_id, :crashed).to_h)
+  end
+
   test "a full batch of the longest lines is stored" do
     upload(batch(lines: Array.new(DiagnosticLogForm::LINES.max) { line("a" * DiagnosticLogForm::LINE_CHARS) }))
 

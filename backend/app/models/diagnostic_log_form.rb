@@ -2,7 +2,7 @@ module DiagnosticLogForm
   BATCH_ID = /\A[A-Za-z0-9_-]{8,64}\z/
   LINES = 1..1_500
   LINE_CHARS = 300
-  TOPICS = %w[ble elm scan live garage].freeze
+  TOPICS = %w[ble elm scan live garage crash].freeze
   LINE_FIELDS = %w[at line topic].freeze
   DROPPED = 0..1_000_000_000
   YEARS = 1970..2100
@@ -26,7 +26,7 @@ module DiagnosticLogForm
     raise Invalid, "app_version holds a VIN" if VinHash.in_text?(body["app_version"])
     times = body["lines"].map { Time.iso8601(it["at"]) }
     kept = body["lines"].reject { VinHash.in_text?(it["line"]) }
-    body.slice(*RULES.keys).merge("lines" => kept, "lines_withheld" => body["lines"].size - kept.size, "first_at" => times.min, "last_at" => times.max)
+    body.slice(*RULES.keys).merge("lines" => kept, "lines_withheld" => body["lines"].size - kept.size, "first_at" => times.min, "last_at" => times.max, "crashed" => body["lines"].any? { it["topic"] == "crash" })
   end
 
   def batch_id?(value) = value.is_a?(String) && value.match?(BATCH_ID)

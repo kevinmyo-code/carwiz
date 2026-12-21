@@ -8,6 +8,7 @@ class CreateDiagnosticLogs < ActiveRecord::Migration[8.1]
       t.integer :dropped, null: false
       t.jsonb :lines, null: false
       t.integer :lines_withheld, null: false
+      t.boolean :crashed, default: false, null: false
       t.datetime :first_at, null: false
       t.datetime :last_at, null: false
       t.datetime :uploaded_at, null: false
@@ -16,5 +17,6 @@ class CreateDiagnosticLogs < ActiveRecord::Migration[8.1]
     end
     add_index :diagnostic_logs, [ :install_id, :batch_id ], unique: true
     add_index :diagnostic_logs, :uploaded_at
+    add_index :diagnostic_logs, :uploaded_at, where: "crashed", name: "index_diagnostic_logs_on_uploaded_at_when_crashed"
   end
 end

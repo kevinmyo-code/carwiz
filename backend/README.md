@@ -335,11 +335,11 @@ The phone uploads its own log of the adapter and the car outside calls, so the t
 | `batch_id` | The phone's random id for the batch, 8 to 64 characters of `A-Z`, `a-z`, `0-9`, `_`, and `-`. |
 | `app_version`, `platform` | As for a transcript. |
 | `dropped` | How many lines the phone dropped before this batch, a whole number from 0. |
-| `lines` | 1 to 1,500 objects with exactly `at` (an ISO 8601 time with a zone, from 1970 to 2100), `topic` (`ble`, `elm`, `scan`, `live`, or `garage`), and `line` (at most 300 characters). |
+| `lines` | 1 to 1,500 objects with exactly `at` (an ISO 8601 time with a zone, from 1970 to 2100), `topic` (`ble`, `elm`, `scan`, `live`, `garage`, or `crash`), and `line` (at most 300 characters). |
 
 - A field outside this table gets `400`. No string may hold a null byte.
 - A line that holds a VIN, by [the VIN check](#the-vin-check), is withheld and counted in `lines_withheld`. A VIN in `app_version` refuses the batch. `batch_id` is not checked, because a random id can look like a VIN by chance.
-- The row in `diagnostic_logs` keeps the install id, the fields above, `lines_withheld`, `first_at` and `last_at`, the earliest and latest `at` of the batch, withheld lines included, and `uploaded_at`. `(install_id, batch_id)` is unique, so a retried upload stores nothing new.
+- The row in `diagnostic_logs` keeps the install id, the fields above, `lines_withheld`, `first_at` and `last_at`, the earliest and latest `at` of the batch, withheld lines included, `crashed`, true when a line has the `crash` topic, and `uploaded_at`. `(install_id, batch_id)` is unique, so a retried upload stores nothing new.
 - Under the install's lock, a new batch counts the install's batches uploaded today. At 60, `DiagnosticLog::DAILY_LIMIT`, it gets `429`. All installs together may store 20,000 new batches in a UTC day, `DiagnosticLog::ALL_INSTALLS_DAILY_LIMIT`. A repeat still answers `200`. A full batch of 1,500 lines of 300 characters is under 1 MB, inside the body cap.
 - A Google Play test device's batch is stored like any other. The admin read names each install's device, so a reader can leave test devices out.
 - Each upload logs `diagnostic_log stored`, `diagnostic_log repeated`, `diagnostic_log refused`, or `diagnostic_log all_installs_refused`, and each delete logs `diagnostic_logs deleted=<count>`. The log filter hides the lines.
@@ -347,7 +347,7 @@ The phone uploads its own log of the adapter and the car outside calls, so the t
 
 ### Read the diagnostic logs
 
-- `GET /diagnostic_logs?since=<ISO 8601 time>` with `X-Otto-Admin-Key` answers `200` with `diagnostic_logs`, up to 200 rows uploaded from that time on, oldest first, and `next`, paged as [the feedback](#read-the-feedback) is. Add `install_id=<id>` for one install's batches. Each row holds `id`, `uploaded_at`, `install_id`, the install's `device`, `batch_id`, `app_version`, `platform`, `first_at`, `last_at`, `line_count`, the number of lines kept, `dropped`, and `lines_withheld`, without the lines.
+- `GET /diagnostic_logs?since=<ISO 8601 time>` with `X-Otto-Admin-Key` answers `200` with `diagnostic_logs`, up to 200 rows uploaded from that time on, oldest first, and `next`, paged as [the feedback](#read-the-feedback) is. Add `install_id=<id>` for one install's batches, and `crashed=true` for crash batches only. Each row holds `id`, `uploaded_at`, `install_id`, the install's `device`, `batch_id`, `app_version`, `platform`, `first_at`, `last_at`, `line_count`, the number of lines kept, `dropped`, `lines_withheld`, and `crashed`, without the lines.
 - `GET /diagnostic_logs/<id>` with the key answers `200` with the fields of a listed row except `line_count`, and with `lines`, or `404` for an id that is not there.
 - The key is `FEEDBACK_READ_KEY`, with the same rules as for feedback.
 
