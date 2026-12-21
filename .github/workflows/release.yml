@@ -114,7 +114,7 @@ jobs:
           echo "::error::release-aab for $DEV_SHA did not finish in 45 minutes."
           exit 1
 
-      - name: Write the release notes from the app changes since the last release
+      - name: Write the release notes from the notes for users since the last release
         env:
           PREVIOUS_DEV_SHA: ${{ needs.plan.outputs.previous_dev_sha }}
         run: |
