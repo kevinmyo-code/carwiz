@@ -17,7 +17,7 @@ internal class LengthwiseVeeBay(shape: EngineShape, pen: SketchPen) :
         LeakZone.ValveCoverVent to listOf(coverVentAt),
         LeakZone.BrakeBoosterHose to listOf(at(0.36, 1.03)),
         LeakZone.EvapPurgeLine to listOf(at(0.80, 0.19)),
-        LeakZone.SmallVacuumHoses to listOf(at(0.38, 0.275)),
+        LeakZone.SmallVacuumHoses to listOf(at(0.66, 0.955)),
         LeakZone.IntakeRunnerValve to listOf(runnerValveAt),
         LeakZone.OilFillerCap to listOf(oilCapAt),
         LeakZone.ChargePipe to listOf(at(0.95, 0.36), at(0.05, 0.36), at(0.5, 0.18)),
@@ -28,10 +28,10 @@ internal class LengthwiseVeeBay(shape: EngineShape, pen: SketchPen) :
         if (shape.plan.turbo) pen.intercooler()
         engine(zones)
         if (LeakZone.CrankcaseVent in zones) {
-            pen.hose(rounded(listOf(at(0.47, rear - 0.02), at(0.47, 0.955), at(0.29, 0.955), at(0.29, rear - 0.02)), 0.04), 0.018)
+            pen.hose(rounded(listOf(at(0.455, rear - 0.02), at(0.455, 0.955), at(0.29, 0.955), at(0.29, rear - 0.02)), 0.04), 0.018)
         }
         if (LeakZone.BrakeBoosterHose in zones) {
-            pen.hose(rounded(listOf(at(0.53, rear - 0.02), at(0.53, 1.03), at(0.16, 1.03)), 0.04), 0.020)
+            pen.hose(rounded(listOf(at(0.50, rear - 0.02), at(0.50, 1.03), at(0.16, 1.03)), 0.04), 0.020)
             pen.booster(at(0.10, 0.995), radius = 0.085)
         }
         if (LeakZone.EvapPurgeLine in zones) {
@@ -39,8 +39,8 @@ internal class LengthwiseVeeBay(shape: EngineShape, pen: SketchPen) :
             pen.purgeValve(at(0.90, 0.19), upright = false)
         }
         if (LeakZone.SmallVacuumHoses in zones) {
-            pen.hose(rounded(listOf(at(0.455, 0.36), at(0.455, 0.275), at(0.33, 0.275)), 0.04), 0.010)
-            pen.dot(at(0.325, 0.275), 0.012, SketchTone.Muted)
+            pen.hose(rounded(listOf(at(0.545, rear - 0.02), at(0.545, 0.955), at(0.72, 0.955)), 0.04), 0.010)
+            pen.dot(at(0.725, 0.955), 0.012, SketchTone.Muted)
         }
         if (shape.plan.turbo) turboPlumbing() else airIntake()
         pen.throttleBody(throttle)

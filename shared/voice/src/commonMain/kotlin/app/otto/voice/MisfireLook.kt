@@ -35,7 +35,11 @@ data class MisfireLook(val code: String, val heading: String, val sketch: Sketch
         private fun steps(map: MisfireMap): List<MisfireStep> = when (val spot = map.spot) {
             is MisfireSpot.One -> oneCylinder(map, spot)
             is MisfireSpot.Moved -> listOf(
-                MisfireStep(null, "If you swapped those coils, the coil is bad", "Replace the coil that is now on cylinder ${spot.to}."),
+                if (map.coilsShared) {
+                    MisfireStep(null, "Check the spark plug on ${spot.to}", "The cylinders share ignition coils here, so a coil swap cannot explain the move.")
+                } else {
+                    MisfireStep(null, "If you swapped those coils, the coil is bad", "Replace the coil that is now on cylinder ${spot.to}.")
+                },
             )
             is MisfireSpot.Several -> listOf(
                 MisfireStep(null, "More than one cylinder, so one bad coil is less likely", "Look for a vacuum leak or low fuel pressure, then worn spark plugs."),

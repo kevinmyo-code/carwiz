@@ -17,9 +17,12 @@ import app.otto.obd.TestId
 import app.otto.obd.TestScale
 import app.otto.obd.TestVerdict
 import app.otto.model.CarDetails
+import app.otto.model.CodeHistory
 import app.otto.model.Engine
 import app.otto.model.Fuel
+import app.otto.model.InLatestScan
 import app.otto.model.Induction
+import app.otto.model.MisfireSpot
 import app.otto.model.ScanHistory
 import app.otto.model.Units
 import app.otto.obd.DtcCode
@@ -37,8 +40,11 @@ import app.otto.voice.TestRun
 import app.otto.voice.TestStep
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Instant
 import kotlin.time.TestTimeSource
 import kotlinx.coroutines.test.runTest
 
@@ -111,6 +117,29 @@ class GarageCodePlaybooksTest {
     fun aCarWithoutAnOxygenSensorPairSaysTheCatalystTestCannotRunAndWhy() = runTest {
         val outcome = test(lookUp("P0430", live(parked(30, 2_000.0, 0.0), OxygenSensorLayout.TwoBanksOfFour))).outcome
         assertTrue(outcome is TestRun.CannotRun && "narrowband rear oxygen sensor" in outcome.reason, outcome.toString())
+    }
+
+    @Test
+    fun aMisfireCodeCarriesTheCylinderItNamesEvenWithNoAdapter() = runTest {
+        val found = (lookUp("P0302") as PlaybookLookup.Found).playbook
+        assertEquals(MisfireSpot.One(2), found.misfire?.spot)
+        assertNull((lookUp("P0171") as PlaybookLookup.Found).playbook.misfire)
+    }
+
+    @Test
+    fun aMisfireCodeReadsTheCarsScanHistoryForAMove() = runTest {
+        val scan = Instant.parse("2026-12-21T15:00:00Z")
+        val history = ScanHistory(
+            2,
+            scan - 1.hours,
+            scan,
+            listOf(
+                CodeHistory(DtcCode.parse("P0303")!!, scan, scan, cameBack = null, InLatestScan.Present),
+                CodeHistory(DtcCode.parse("P0302")!!, scan - 1.hours, scan - 1.hours, cameBack = null, InLatestScan.NotPresent(scan, monitorsReset = true)),
+            ),
+            odometer = null,
+        )
+        assertEquals(MisfireSpot.Moved(2, 3), (lookUp("P0303", history = history) as PlaybookLookup.Found).playbook.misfire?.spot)
     }
 
     @Test

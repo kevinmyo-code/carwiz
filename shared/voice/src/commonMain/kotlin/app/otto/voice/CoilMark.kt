@@ -37,10 +37,19 @@ internal fun SketchPen.cylinderDisc(center: SketchPoint, radius: Double, number:
 }
 
 internal fun SketchPen.count(center: SketchPoint, misfires: Int, bad: Boolean) {
-    val said = misfires.toString()
-    if (bad) centered(center, at((0.052 + 0.028 * said.length) / 2, COUNT_PILL), COUNT_PILL, SketchTone.Fault)
-    label(center, said, COUNT_SIZE, if (bad) SketchTone.OnFault else SketchTone.Muted)
+    val said = if (misfires < TOO_LONG_TO_SPELL) misfires.toString() else "${misfires / THOUSAND}k"
+    val size = if (said.length > ROOMY_DIGITS) TIGHT_COUNT else COUNT_SIZE
+    val half = at((PILL_ENDS + PILL_PER_DIGIT * size * said.length) / 2, COUNT_PILL)
+    val inside = at(center.x.coerceIn(half.x, 1 - half.x), center.y)
+    if (bad) centered(inside, half, COUNT_PILL, SketchTone.Fault)
+    label(inside, said, size, if (bad) SketchTone.OnFault else SketchTone.Muted)
 }
 
 private const val COUNT_PILL = 0.034
 private const val COUNT_SIZE = 0.05
+private const val TIGHT_COUNT = 0.04
+private const val ROOMY_DIGITS = 3
+private const val PILL_ENDS = 0.052
+private const val PILL_PER_DIGIT = 0.56
+private const val THOUSAND = 1_000
+private const val TOO_LONG_TO_SPELL = 10 * THOUSAND

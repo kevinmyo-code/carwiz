@@ -71,10 +71,12 @@ private class EngineCloseUp(private val map: MisfireMap, private val engine: Num
     private fun moved(moved: MisfireSpot.Moved) {
         val seat = seatOf(moved.from) ?: return
         when (engine.plan.coils) {
-            IgnitionCoils.OnePerCylinder -> pen.dashedRing(seat, frame.box(coilHalf.x, coilHalf.y), coilHalf.y * 0.62, SketchTone.Fault)
             IgnitionCoils.Shared -> pen.dashedRing(seat, at(coilHalf.y, coilHalf.y), coilHalf.y, SketchTone.Fault)
+            IgnitionCoils.OnePerCylinder -> {
+                pen.dashedRing(seat, frame.box(coilHalf.x, coilHalf.y), coilHalf.y * 0.62, SketchTone.Fault)
+                if (engine.seatOf(moved.from)?.bank == engine.seatOf(moved.to)?.bank) hop(moved.from, moved.to, side = -1)
+            }
         }
-        if (engine.seatOf(moved.from)?.bank == engine.seatOf(moved.to)?.bank) hop(moved.from, moved.to, side = -1)
     }
 
     private fun hop(from: Int, to: Int, side: Int) {

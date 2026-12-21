@@ -38,10 +38,11 @@ internal object MisfireCardFacts {
         val swap = map.swap
         val spot = map.spot
         return when {
+            map.coilsShared && spot !is MisfireSpot.Several ->
+                "The cylinders of this engine share ignition coils, so never suggest swapping one cylinder's coil. Start with the spark plug."
             spot is MisfireSpot.Moved ->
                 "Ask if the user swapped the coils on cylinders ${spot.from} and ${spot.to}. If they did, the coil now on cylinder ${spot.to} is bad. If they did not, do not blame the coil."
             swap != null -> "The card shows swapping the coils on cylinders ${pair(swap)}. If you suggest the swap, name that pair."
-            map.coilsShared && spot is MisfireSpot.One -> "The cylinders of this engine share ignition coils, so never suggest swapping one cylinder's coil. Start with the spark plug."
             else -> null
         }
     }
