@@ -15,6 +15,8 @@ onnxruntime = "1.31.0"
 firebaseBom = "35.3.0"
 googleServices = "4.6.0"
 crashlyticsPlugin = "3.0.8"
+playAppUpdate = "2.1.0"
+fragment = "1.8.9"
 credentials = "1.6.0"
 googleid = "1.2.1"
 
@@ -44,6 +46,8 @@ onnxruntime-jvm = { module = "com.microsoft.onnxruntime:onnxruntime", version.re
 androidx-activity-compose = { module = "androidx.activity:activity-compose", version.ref = "activityCompose" }
 firebase-bom = { module = "com.google.firebase:firebase-bom", version.ref = "firebaseBom" }
 firebase-crashlytics = { module = "com.google.firebase:firebase-crashlytics" }
+androidx-fragment = { module = "androidx.fragment:fragment", version.ref = "fragment" }
+play-app-update = { module = "com.google.android.play:app-update", version.ref = "playAppUpdate" }
 androidx-credentials = { module = "androidx.credentials:credentials", version.ref = "credentials" }
 androidx-credentials-play-services = { module = "androidx.credentials:credentials-play-services-auth", version.ref = "credentials" }
 googleid = { module = "com.google.android.libraries.identity.googleid:googleid", version.ref = "googleid" }

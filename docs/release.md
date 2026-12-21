@@ -170,6 +170,41 @@ Otto has two testing tracks:
 
 A closed test needs the store listing, the app content declarations, and a privacy policy link before it can go to review. [The store listing](play/store-listing.md) and [the data safety answers](play/data-safety.md) hold what was entered in Play Console.
 
+## Make people update
+
+Kevin asked for forced updates on 2026-12-21. The backend holds two build numbers for each phone. Nobody is asked to update until one is set.
+
+| Variable | What a phone on an older build shows |
+| --- | --- |
+| `ANDROID_MINIMUM_BUILD`, `IOS_MINIMUM_BUILD` | A full screen that says "Update Otto to keep going", with one Update button. The rest of the app is closed. |
+| `ANDROID_RECOMMENDED_BUILD`, `IOS_RECOMMENDED_BUILD` | A sheet that says "A new version of Otto is ready", with Update and Not now. Not now keeps it away until a higher build is recommended. |
+| `IOS_STORE_URL` | The page that Update opens on the iPhone, on `testflight.apple.com` or `apps.apple.com`. The iPhone numbers need it. |
+
+The Android number is the version code, the last part of a version name such as `0.1.312`. The iPhone number is the run number of the `ios-release` workflow.
+
+To raise the minimum:
+
+1. Check that the new build is live on the track that people use. For friends on Android, that is the closed test, after Google's review.
+2. Set the variable, and run the backend deploy on `master`:
+
+	```
+	gh variable set ANDROID_MINIMUM_BUILD --repo kevinmyo-code/carwiz --body 312
+	gh workflow run deploy-backend.yml --repo kevinmyo-code/carwiz --ref master
+	```
+
+3. A phone learns of it the next time someone opens Otto.
+
+To undo it, delete the variable with `gh variable delete ANDROID_MINIMUM_BUILD --repo kevinmyo-code/carwiz` and deploy again. In the browser, the variables are under **Settings**, **Secrets and variables**, **Actions**, **Variables**, and the deploy is under **Actions**, **deploy-backend**.
+
+These rules keep a phone from being locked out:
+
+- A phone that cannot reach the backend, or gets an answer it cannot read, runs as usual.
+- An Android phone shows the prompt only when Google Play says it has a newer build for that phone. A minimum above the newest build on a tester's track therefore blocks nobody who is on that newest build. A build that Play did not install, such as a debug APK, is never asked.
+- An iPhone cannot ask its store. An iPhone minimum above the newest TestFlight or App Store build blocks everyone below it until you lower it.
+- Neither prompt shows during a call or a drive. It comes after.
+
+On Android, Update opens Google Play's own full-screen update, which installs the build and restarts Otto. When Play cannot do that, Update opens Otto's page in the Play Store.
+
 ## What is not built yet
 
 - Production on Google Play. Google allows it only after the closed test has had 12 testers opted in for 14 days in a row. Then a production step promotes the same version code with a staged rollout, such as 10%, 50%, then 100%.

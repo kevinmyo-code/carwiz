@@ -523,6 +523,19 @@ Checks on a phone, which unit tests cannot cover:
 - With the link held and no call, take the phone away from the car, leave the app, and turn the screen off for 15 minutes. `Otto/Ble` logs `asleep after`, the BLE tries stop, and the notification is gone when the screen comes back on. The 10 minutes count awake time only, so if the notification is still there, check the log times before calling it a failure. Open the app: `Otto/Ble` logs `woken` and tries again at once. Measure the battery drain over a day away from the car, before and after #180.
 - Repeat a Speaker call, Back, the notification tap, Hang up and Disconnect on one phone with Android 8, 9 or 10. These versions route audio through `SpeakerphoneRouting`, and Android 8 and 9 start the service with no foreground service type.
 
+## App updates
+
+`AppUpdates` in `shared/graph` decides on both phones whether to ask for an update. Kevin asked for forced updates on 2026-12-21. [Make people update](release.md#make-people-update) says what each phone shows and how to raise the minimum.
+
+- Each time the app opens, it reads `GET /app_versions/<platform>` and compares the build numbers with its own. A check that fails shows no prompt, and no minimum is saved, so a phone that is offline is never blocked.
+- `AppStore` then says whether the phone can get a newer build. On Android `PlayStore` asks Google Play. On the iPhone it is whether the backend sent a store page.
+- The prompt waits for the end of a call and of a drive. `CarWatch.maybeDriving` is true while a trip is going. It is also true while the link tries the adapter for the first two times, and for 20 seconds after it connects, because a moving car needs a few seconds to answer. While the link keeps trying after that, each opening of the app holds the prompt for 10 seconds, because the link tries again at once. An adapter that stays out of range does not hold the prompt longer than that.
+
+Checks on a phone, which unit tests cannot cover:
+
+- With an Android build from internal testing and a newer one on the track, set the minimum to the newer build. Otto shows the update screen, and Update runs Play's update and restarts Otto.
+- Press Back in Play's update screen. Otto's update screen is still there, and Update works again.
+
 ## The call's audio route
 
 Kevin ruled on #195, on 2026-12-13, that a call plays through the car's Bluetooth when the car is connected and pauses the music, like a phone call. All of it is platform code in `androidApp/src/main/kotlin/app/otto/voice/`, behind the `AudioRouting` port that `shared/voice` already owns.
