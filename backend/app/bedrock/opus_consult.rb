@@ -9,11 +9,6 @@ class OpusConsult
   OPEN_TIMEOUT_S = 5
   READ_TIMEOUT_S = 50
   USAGE = { input_tokens: "inputTokens", output_tokens: "outputTokens", cache_read_tokens: "cacheReadInputTokens" }.freeze
-  INSTRUCTION = "You are a master automotive technician advising a car owner through a voice assistant. " \
-    "You get the car's facts as read from its OBD2 port. Reason over all of them together. " \
-    "Answer in at most five short spoken sentences: the most likely cause, how sure you are, " \
-    "what to check first and what it costs roughly, and whether it is safe to keep driving. " \
-    "No lists, no markdown."
 
   SECRETS = %i[bedrock_consult_access_key_id bedrock_consult_secret_access_key].freeze
 
@@ -48,7 +43,7 @@ class OpusConsult
 
   def request_body(prompt)
     {
-      system: [ { text: INSTRUCTION } ],
+      system: [ { text: ConsultAsk::INSTRUCTION } ],
       messages: [ { role: "user", content: [ { text: prompt } ] } ],
       inferenceConfig: { maxTokens: MAX_TOKENS },
       additionalModelRequestFields: { output_config: { effort: EFFORT } }
