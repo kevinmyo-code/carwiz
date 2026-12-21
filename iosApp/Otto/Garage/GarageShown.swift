@@ -45,6 +45,15 @@ struct GarageShown {
     struct Link {
         let stage: LinkStage
         let adapter: String
+
+        var active: Bool {
+            switch stage {
+            case .connecting, .connected, .waiting, .paused:
+                return true
+            case .asleep, .lost:
+                return false
+            }
+        }
     }
 
     enum Lamp: String {

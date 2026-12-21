@@ -1,5 +1,7 @@
 import OttoShared
 import SwiftUI
+import UIKit
+import UserNotifications
 
 @main
 struct OttoApp: App {
@@ -13,11 +15,24 @@ struct OttoApp: App {
     @StateObject private var driveHistory: DriveHistoryModel
     @StateObject private var homeWarmUp: HomeWarmUpModel
     @StateObject private var helpImprove: HelpImproveModel
+    @StateObject private var notifications: NotificationAccess
+    private let notificationPresenter: NotificationPresenter
     private let phone: OttoPhone
 
     init() {
-        let phone = OttoPhone(backendUrl: OttoApp.backendUrl, tokens: KeychainTokenStore(), onnx: OrtModels())
+        let presenter = NotificationPresenter()
+        UNUserNotificationCenter.current().delegate = presenter
+        notificationPresenter = presenter
+        let notifications = NotificationAccess()
+        let phone = OttoPhone(
+            backendUrl: OttoApp.backendUrl,
+            tokens: KeychainTokenStore(),
+            onnx: OrtModels(),
+            notifications: notifications,
+            alerts: DriveAlertNotifications()
+        )
         self.phone = phone
+        _notifications = StateObject(wrappedValue: notifications)
         _call = StateObject(wrappedValue: CallModel(phone: phone))
         _memory = StateObject(wrappedValue: MemoryModel(phone: phone))
         _garage = StateObject(wrappedValue: GarageModel(phone: phone))
@@ -41,9 +56,13 @@ struct OttoApp: App {
                 .environmentObject(driveHistory)
                 .environmentObject(homeWarmUp)
                 .environmentObject(helpImprove)
+                .environmentObject(notifications)
         }
         .onChange(of: scenePhase, initial: true) { _, phase in
-            phone.garage.shown(on: phase != .background)
+            phone.garage.shown(on: phase != .background && UIApplication.shared.applicationState != .background)
+            if phase == .active {
+                notifications.refresh()
+            }
         }
     }
 

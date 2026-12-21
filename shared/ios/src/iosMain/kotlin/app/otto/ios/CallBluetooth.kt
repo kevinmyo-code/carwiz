@@ -11,6 +11,7 @@ import app.otto.voice.VoiceLog
 
 internal class CallBluetooth(
     private val radio: CoreBluetoothRadio,
+    private val notifications: NotificationPrompt,
     private val request: BluetoothRequest,
     private val setup: SetupRetry,
     private val current: CurrentCall,
@@ -29,6 +30,7 @@ internal class CallBluetooth(
             log.write("bluetooth permission: $access")
             request.answered(access)
             if (access != BluetoothAccess.Allowed) return@collect setup.refused()
+            notifications.ask()
             setup.allowed()
             current.call.value?.bluetoothAllowed()
         }

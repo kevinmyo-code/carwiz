@@ -4,6 +4,7 @@ import SwiftUI
 
 enum GarageShot {
     case garage(GarageShown)
+    case notificationsOff(GarageShown)
     case home(GarageShown)
     case car(GarageShown.Car)
     case maintenance(GarageShown.Car)
@@ -20,6 +21,7 @@ enum GarageShot {
 
     static let all: [String: GarageShot] = [
         "garage": .garage(connected),
+        "notificationsoff": .notificationsOff(connected),
         "pick": .garage(with(scan: .searching(adapters))),
         "reading": .garage(with(scan: .reading(adapter: "OBDLink CX"))),
         "bluetoothoff": .garage(with(scan: .failed(problem: "BluetoothOff"))),
@@ -261,11 +263,13 @@ struct GarageShotView: View {
         switch shot {
         case let .garage(shown):
             ZStack {
-                GarageScreen(shown: shown, scanActions: actions, onOpen: { _ in }, onAnotherCar: {}, onDelete: { _ in }, onAdd: {}, onDisconnect: {}, onOpenAdapter: {}, onBack: {})
+                garage(shown, notificationsOff: false)
                 if let offer = shown.newCar {
                     NewCarSheet(offer: offer, onClaim: { _ in }, onAdd: { _ in }, onJustCheck: {}, onDismiss: {})
                 }
             }
+        case let .notificationsOff(shown):
+            garage(shown, notificationsOff: true)
         case let .home(shown):
             HomeScreen(garage: shown, callLive: false, onCall: {}, onPick: { _ in }, onAnotherCar: {}, onGo: { _ in })
         case let .adapter(shown):
@@ -295,5 +299,9 @@ struct GarageShotView: View {
         case .firstRun:
             FirstRunScreen(callLive: false, onCall: {}, onChat: {}, onGarage: {}, onSettings: {})
         }
+    }
+
+    private func garage(_ shown: GarageShown, notificationsOff: Bool) -> some View {
+        GarageScreen(shown: shown, notificationsOff: notificationsOff, scanActions: actions, onOpen: { _ in }, onAnotherCar: {}, onDelete: { _ in }, onAdd: {}, onDisconnect: {}, onOpenAdapter: {}, onBack: {})
     }
 }

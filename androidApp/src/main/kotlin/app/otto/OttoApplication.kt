@@ -14,8 +14,6 @@ import app.otto.ble.BleRadio
 import app.otto.ble.DongleCompanion
 import app.otto.ble.dongleCompanion
 import app.otto.car.VpicVinDecoder
-import app.otto.cartools.toCarAlert
-import app.otto.garage.DriveAlert
 import app.otto.garage.PendingLog
 import app.otto.graph.BackendPorts
 import app.otto.graph.GraphScopes
@@ -28,7 +26,6 @@ import app.otto.log.catchCrashes
 import app.otto.log.RollingLogFile
 import app.otto.log.sharedDebugLog
 import app.otto.model.Units
-import app.otto.obd.LogTopic
 import app.otto.photo.cameraShot
 import app.otto.privacy.DataDeletion
 import app.otto.privacy.SavedPhoneData
@@ -44,16 +41,12 @@ import app.otto.storage.MemoryFolder
 import app.otto.storage.PastCallsFolder
 import app.otto.storage.SetAsideFolder
 import app.otto.ui.sharedLogbooks
-import app.otto.voice.AlertInCall
-import app.otto.voice.AlertUnsaid
 import app.otto.voice.CallClips
 import app.otto.voice.ClipDecoder
 import app.otto.voice.ClipsAhead
 import app.otto.voice.FixedClips
 import app.otto.voice.MediaCodecClipDecoder
-import app.otto.voice.DriveAlertNotice
 import app.otto.voice.HomeWarmUp
-import app.otto.voice.RaisedAlert
 import app.otto.voice.VendorWiring
 import app.otto.voice.onnx.OrtTurnModels
 import app.otto.voice.phoneCall
@@ -177,19 +170,6 @@ open class OttoApplication : Application(), BackgroundHost {
         )
     }
 
-    private fun routeDriveAlert(alert: DriveAlert) {
-        val make = ownCarMake()
-        val inCall = graph.currentCall.alerted(RaisedAlert(alert.toCarAlert(units, make), DriveAlertNotice(alert, ::postUnsaidAlert)))
-        postDriveAlert(alert, make, units, debugLog, silent = inCall == AlertInCall.Spoken)
-    }
-
-    private fun ownCarMake(): String? = graph.garage.garage.value?.let { saved -> saved.ownCar?.let(saved::car) }?.details?.make
-
-    private fun postUnsaidAlert(alert: DriveAlert, why: AlertUnsaid) {
-        debugLog.write(LogTopic.Live, "Otto did not speak the alert (${why.name}), so it shows again with sound")
-        postDriveAlert(alert, ownCarMake(), units, debugLog)
-    }
-
     protected open fun keepCrashes() = catchCrashes(graph.logUploader::crashed)
 
     override fun onCreate() {
@@ -197,7 +177,7 @@ open class OttoApplication : Application(), BackgroundHost {
         keepCrashes()
         graph.start()
         createDriveAlertChannel()
-        scope.launch { graph.carWatch.alerts.collect(::routeDriveAlert) }
+        scope.launch { graph.driveAlerts { alert, make, silent -> postDriveAlert(alert, make, units, debugLog, silent) }.run() }
         clips.decodeAhead()
         scope.launch {
             keepServiceStarted(background.work, linkGate.appShown, start = { work -> startOttoService(work, background) }, stopped = background.refusal::clear)

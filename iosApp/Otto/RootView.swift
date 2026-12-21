@@ -12,6 +12,7 @@ struct RootView: View {
     @EnvironmentObject private var driveHistory: DriveHistoryModel
     @EnvironmentObject private var homeWarmUp: HomeWarmUpModel
     @EnvironmentObject private var helpImprove: HelpImproveModel
+    @EnvironmentObject private var notifications: NotificationAccess
     @State private var screen = AppScreen.home
     @AppStorage(Appearance.storageKey) private var appearanceKey = Appearance.light.rawValue
     @Environment(\.scenePhase) private var scenePhase
@@ -277,6 +278,7 @@ struct RootView: View {
     private var garageScreen: some View {
         GarageScreen(
             shown: garage.shown,
+            notificationsOff: notifications.denied,
             scanActions: scanActions,
             onOpen: { car in
                 if !garage.shown.callLive {

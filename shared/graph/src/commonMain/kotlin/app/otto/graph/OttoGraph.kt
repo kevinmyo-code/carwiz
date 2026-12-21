@@ -75,6 +75,7 @@ class OttoGraph(
     private val garageLog: DebugLog,
     pendingLog: PendingLog,
     voiceLog: VoiceLog,
+    suspendsOffScreen: Boolean = false,
 ) {
     val garage = SavedGarage(GarageStore(files.garage, files.garageSetAside, garageLog), garageLog)
 
@@ -128,6 +129,7 @@ class OttoGraph(
         vinDecoder,
         drives,
         garageLog,
+        suspendsOffScreen,
     )
 
     private val adapterSetup = GarageAdapterSetup(bluetoothRequest, { garage.garage.value }, carWatch.guided::connect)
@@ -157,6 +159,10 @@ class OttoGraph(
     )
 
     private val callParts = CallParts(carTools, guestReads, callMemory.recall, GarageCarChoice(garage), GarageIntroBook(garage), GarageNameBook(garage))
+
+    fun driveAlerts(post: DriveAlertPost): DriveAlerts = DriveAlerts(carWatch.alerts, currentCall::alerted, ::ownCarMake, units, post, garageLog)
+
+    private fun ownCarMake(): String? = garage.garage.value?.let { saved -> saved.ownCar?.let(saved::car) }?.details?.make
 
     fun start() {
         scopes.screen.launch { appShown.filter { it }.collectLatest { VinDecoding(garage, vinDecoder, garageLog).run() } }
