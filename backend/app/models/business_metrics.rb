@@ -17,7 +17,8 @@ class BusinessMetrics
       diagnoses: DiagnosisScoreboard.new(of_people(DiagnosisOutcome), today:).to_h,
       signals:,
       caps:,
-      money:
+      money:,
+      app_check: AppCheckMetrics.new(people:, active: active_on((today - 6)..today)).to_h
     }
   end
 

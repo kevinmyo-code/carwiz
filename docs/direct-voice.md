@@ -14,7 +14,7 @@ When the backend has no key for Cartesia or Bedrock, the call fails at its warm-
 
 ## How a call runs
 
-1. At call start, the phone asks `POST /voice_tokens` for keys, with its install token. The backend answers with a Cartesia access token and a Bedrock short-term key with its region, and nothing else. A deploy that lacks the Cartesia key or the Bedrock secrets answers `503` and names them. All the keys last 10 minutes, so that the [talk limit](#limits) reaches a phone within minutes. See [direct voice keys](../backend/README.md#direct-voice-keys).
+1. At call start, the phone asks `POST /voice_tokens` for keys, with its install token. The backend answers with a Cartesia access token and a Bedrock short-term key with its region. For an install that has not passed the [app check](app-check.md), the answer can also hold a challenge, which the phone answers in the background. A deploy that lacks the Cartesia key or the Bedrock secrets answers `503` and names them. All the keys last 10 minutes, so that the [talk limit](#limits) reaches a phone within minutes. See [direct voice keys](../backend/README.md#direct-voice-keys).
 2. `BackendVoiceKeys` in `shared/backend` keeps the keys until 5 minutes before they expire. Every call and every turn in that time uses the same keys.
 3. Speech to text opens one Cartesia socket for each turn and streams the microphone's 16 kHz PCM to it. The phone also sends `finalize` at each pause of 192 ms, so the words so far come back final while Otto still waits on the end of turn, and the model can start on them. A pause that the user talks past just adds more words. When Otto decides the turn has ended, the phone sends `finalize` again. The text is final when Cartesia answers the `flush_done` for that one. A fresh socket opens for the next turn as soon as the last one finishes.
 4. The model request goes to `https://bedrock-runtime.us-east-2.amazonaws.com/model/us.anthropic.claude-haiku-4-5-20251001-v1:0/converse-stream`, with the Bedrock key as a bearer token. `ConverseRequest` builds the body. The answer comes back as AWS event-stream frames, which `EventStreamDecoder` reads and checks, and `ConverseReply` turns into text and tool calls.
@@ -70,6 +70,7 @@ Kevin approved these limits on 2026-12-18 for the first testers of direct voice.
 | Key requests for all installs together each UTC day | 500 | `TurnCap::ALL_INSTALLS_VOICE_KEY_DAILY_LIMIT` on the backend | A code change and a deploy. It is a backstop for installs signed up only to get more keys. Its count lives in `voice_key_days`, so deleting an install does not lower it, and a key counts only once it is minted. |
 | Key requests from one address each hour | 120 | `VoiceTokensController::REQUESTS_PER_HOUR` on the backend | A code change and a deploy. IPv6 counts by its `/64`. A live call asks 12 an hour. |
 | Sign-ups from one address each hour | 10 | `InstallsController::SIGN_UPS_PER_HOUR` on the backend | A code change and a deploy. IPv6 counts by its `/64`. |
+| New installs that have not passed the [app check](app-check.md) | Not refused | `APP_CHECK_ENFORCED_FROM` on the backend | See [refuse phones that have not passed](app-check.md#refuse-phones-that-have-not-passed). |
 
 ### Talk minutes
 
@@ -113,8 +114,9 @@ On 2026-12-18 the Cartesia account ran out of credits mid-call. Every turn faile
 | Bedrock | HTTP 402 | `BedrockCredits` | "The model service (Amazon Bedrock) is out of credits. Check billing in the AWS console." |
 | Bedrock | A service quota, or a daily token limit such as "Too many tokens per day" | `BedrockQuota` | "The model service (Amazon Bedrock) hit its usage limit. Check its quotas in the AWS console." |
 | Bedrock | HTTP 403 or `accessDeniedException` | `BedrockAccess` | "The model service (Amazon Bedrock) refused Otto's key. Check model access in the AWS console." |
+| Otto's backend | HTTP 403 with `why: app_check`, again after a new proof | `AppUnconfirmed` | "Otto couldn't confirm that this copy of the app is genuine. Check your connection, update Otto, and try again." |
 
-`CartesiaAccount` in `shared/cartesia` and `BedrockAccount` in `shared/bedrock` read the refusal and throw `AccountRefused` with an `AccountStop` from `shared/voice`. A call part or a warm-up that fails this way ends the call, as `DailyLimitReached` does, and `OttoCall.stop` holds the reason for the screens. Any other failure, such as a timeout, a closed socket, or throttling that clears, still costs only its turn and an apology.
+`CartesiaAccount` in `shared/cartesia` and `BedrockAccount` in `shared/bedrock` read the refusal and throw `AccountRefused` with an `AccountStop` from `shared/voice`. A call part or a warm-up that fails this way ends the call, as `DailyLimitReached` does, and `OttoCall.stop` holds the reason for the screens. Any other failure, such as a timeout, a closed socket, or throttling that clears, still costs only its turn and an apology. `AppUnconfirmed` is not about a vendor's account. `BackendVoiceKeys` in `shared/backend` throws it when the backend refuses the phone's [app check](app-check.md), which it does only once Kevin turns that on. A check that a passing trouble cut short costs only its turn.
 
 A Cartesia 401 or 403 stays a passing failure. The phone's Cartesia token comes from the backend, so a 401 there means the token, not the account. When the backend's own Cartesia key is refused, `POST /voice_tokens` fails, and the call fails at its warm-up with `BackendRefused`.
 
@@ -235,7 +237,7 @@ These lines are new on this path:
 | `model_rewarm quiet_ms=… ms=…`, `model_rewarm failed quiet_ms=… cause=…` | A turn started after 30 seconds or more of quiet, so the phone warmed the model's connection again. |
 | `cartesia_open what=speech_to_text handshake_ms=…`, `cartesia_open what=text_to_speech handshake_ms=…` | A Cartesia socket opened. Android only. |
 | `still_there` | Otto asked "Still there?" after 30 seconds of quiet. |
-| `call_stopped account=<cartesia\|bedrock> reason=<credits\|quota\|access>` | A vendor's account refused the call, so the call ended with no apology. See [when an account runs out](#when-an-account-runs-out). |
+| `call_stopped account=<cartesia\|bedrock\|otto> reason=<credits\|quota\|access\|app_check>` | A vendor's account, or Otto's own app check, refused the call, so the call ended with no apology. See [when an account runs out](#when-an-account-runs-out). |
 | `goodbye why=<idle\|long_call\|out_of_minutes\|daily_limit> [reset_hour=<0-23\|none>]` | Otto ended the call with a goodbye. `reset_hour` is the local hour that he named, or `none`. |
 | `voice_talk report failed seconds=… why=…`, `voice_talk report refused seconds=… status=…` | A talk report did not reach the backend. The next report carries the call's whole total. |
 | `alert_turn count failed why=…`, `alert_turn_limit reached, so alerts post as notifications until midnight UTC` | An alert turn's count did not reach the backend, or the day's alert cap is reached. See [alerts in a call](architecture.md#alerts-in-a-call). |

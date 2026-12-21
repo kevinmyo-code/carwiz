@@ -10,6 +10,7 @@ Kevin asked on 2026-12-19 for one dashboard that shows the health of the busines
 | Bills this month: Cartesia credits and their price, AWS usage by service | `GET /admin/bills`, which asks Cartesia and AWS Cost Explorer | Cartesia every 10 minutes, AWS every 6 hours |
 | Gemini | A link to the AI Studio spend page. Google has no spend API for AI Studio. | Not read |
 | Users, calls, talk minutes, consults, estimated cost per day and per user, caps hit, feedback, diagnostic log batches today | `GET /admin/metrics`, from the backend's own tables | Every minute |
+| [App check](app-check.md): which platforms are set up, the switch, how many active phones passed, and the commonest reasons why the others did not | `GET /admin/metrics` | Every minute |
 | Revenue, estimated cost, and estimated profit this month. Revenue reads "not charging yet" until Otto charges. | `GET /admin/metrics` | Every minute |
 
 "7 of 9" means that 9 repairs settled whether Otto's first guess was right, and that it was right 7 times. The page says "Too few to quote yet" until 30 are settled. [The scoring rule](../backend/README.md#the-scoring-rule) says which cases count.
