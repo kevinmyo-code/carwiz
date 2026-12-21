@@ -30,6 +30,46 @@ class SavedGarageTest {
     }
 
     @Test
+    fun aChangeThatChangesNothingIsNotWritten() = runTest {
+        val saved = SavedGarage(store())
+        saved.update { it.add(CarId("civic"), "Daily driver", civicVin) }
+        saved.update { it.rename(CarId("civic"), "Daily driver") }
+        saved.update { it }
+        assertEquals(1, file.writes)
+    }
+
+    @Test
+    fun aRefreshThatFindsNothingNewIsNotWritten() = runTest {
+        val civic = CarId("civic")
+        val saved = SavedGarage(store())
+        saved.update { it.add(civic, "Daily driver", civicVin, listOf(Scan(at(100), carScan(civicVin, stored = codes("P0171"))))) }
+        saved.update { it.refresh(Scan(at(400), carScan(civicVin, stored = codes("P0171"))), civic) }
+        assertEquals(1, file.writes)
+        saved.update { it.refresh(Scan(at(700), carScan(civicVin, stored = codes("P0171", "P0300"))), civic) }
+        assertEquals(2, file.writes)
+    }
+
+    @Test
+    fun aChangeThePhoneCouldNotWriteIsKeptToldOnceAndWrittenByTheNextSave() = runTest {
+        val civic = CarId("civic")
+        val saved = SavedGarage(store())
+        saved.load()
+        file.full = true
+        saved.update { it.add(civic, "Daily driver", civicVin) }
+        assertEquals("Daily driver", saved.garage.value?.car(civic)?.name)
+        assertEquals(1L, saved.notSaved.value)
+        saved.update { it }
+        assertEquals(1L, saved.notSaved.value)
+        saved.notSavedShown(1L)
+        assertNull(saved.notSaved.value)
+        file.full = false
+        saved.update { it }
+        val reloaded = SavedGarage(store())
+        assertEquals(saved.garage.value, reloaded.load())
+        assertNull(saved.notSaved.value)
+    }
+
+    @Test
     fun aGarageThatCouldNotBeReadIsReportedUntilDismissed() = runTest {
         file.text = "{ not json"
         val saved = SavedGarage(store())
