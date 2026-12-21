@@ -179,6 +179,32 @@ internal val NISSAN_REPAIR_GUIDES: List<RepairGuide> = listOf(
         source = "https://forums.nicoclub.com/checking-your-sr-timing-t59684.html",
     ),
     RepairGuide(
+        id = "s13-ka24e-chain-rattle",
+        title = "Check for a broken timing chain guide, KA24E",
+        cars = S13_KA24E,
+        signs = "A rattle or knock at the front of the KA24E, weak running, or a hard start or no start can mean a broken timing " +
+            "chain guide. Nissan issued a bulletin and a stronger, steel-backed guide for the 1989 and 1990 240SX.",
+        difficulty = Difficulty.Moderate,
+        time = "1 hour to check",
+        tools = listOf("Sockets for the valve cover", "Flashlight", "Long screwdriver to listen with"),
+        parts = listOf("Valve cover gasket"),
+        steps = listOf(
+            "Check the oil level first. Low oil makes the chain noisy too.",
+            "Start the engine cold and listen at the front. Hold a long screwdriver on the timing cover and put your ear to its handle, clear of the belts.",
+            "If the rattle comes from the timing cover and follows engine speed, switch off and stop driving the car.",
+            "Let the engine cool and remove the valve cover.",
+            "Shine a light down the front, beside the chain. Look for a loose or missing guide, bits of plastic, and grooves where the chain has rubbed the cover.",
+            "If the guide is broken, plan on the chain, both guides and the tensioner together. Ask for the steel-backed guide and its new-style bolts, since the old bolts do not fit it.",
+            "The full job takes the oil pan and the front cover off, so most owners use a shop.",
+        ),
+        cautions = listOf(
+            "Do not keep driving with a loud chain rattle. Nissan warns that a failed guide can cause severe engine damage.",
+            "Keep hair, sleeves and tools away from the belts and the fan.",
+            "Oil pan debris can block the oil pickup, so have the pan cleaned out as part of the repair.",
+        ),
+        source = "https://charm.li/Nissan-Datsun/1989/240SX%20L4-2389cc%202.4L%20SOHC%20MFI%20%28KA24E%29/Repair%20and%20Diagnosis/Technical%20Service%20Bulletins/Customer%20Interest/Engine%20-%20Rattle%20or%20Knock%2FPoor%20Performance%2C%20Hard%2FNo%20Start/",
+    ),
+    RepairGuide(
         id = "s13-ka24de-throttle-position-sensor",
         title = "Set the throttle position sensor, KA24DE",
         cars = S13_KA24DE,

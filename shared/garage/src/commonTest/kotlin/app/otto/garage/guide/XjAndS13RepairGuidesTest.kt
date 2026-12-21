@@ -30,7 +30,7 @@ class XjAndS13RepairGuidesTest {
 
     @Test
     fun anS13GetsTheGuidesForTheEngineInIt() {
-        assertEquals(setOf("s13-ka24e-flash-codes", "s13-ka24e-ignition-timing"), guidesFor("Nissan", "240SX", 1989, 2.4))
+        assertEquals(setOf("s13-ka24e-flash-codes", "s13-ka24e-ignition-timing", "s13-ka24e-chain-rattle"), guidesFor("Nissan", "240SX", 1989, 2.4))
         assertEquals(
             setOf(
                 "s13-ka24de-flash-codes",
