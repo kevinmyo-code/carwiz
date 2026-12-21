@@ -19,6 +19,7 @@ enum GarageWords {
     static let adapterInUse = Words.adapterInUse
     static let adapterForget = Words.forget
     static let adapterChange = Words.adapterChange
+    static let bluetoothHowToAllow = "Allow Bluetooth for Otto in the app settings."
     static let debugLogNotShared = "Could not share the debug log. Try again."
 
     static func lamp(_ lamp: GarageShown.Lamp) -> String {
@@ -112,7 +113,7 @@ enum GarageWords {
     ]
 
     private static let problems = [
-        "NotAllowed": ProblemText(what: Words.problemNotAllowed, tip: "Allow Bluetooth for Otto in the app settings."),
+        "NotAllowed": ProblemText(what: Words.problemNotAllowed, tip: bluetoothHowToAllow),
         "BluetoothOff": ProblemText(what: Words.problemBluetoothOff, tip: Words.problemBluetoothOffTip),
         "LocationOff": ProblemText(what: Words.problemLocationOff, tip: "Turn it on, then try again."),
         "NoAdapterFound": ProblemText(what: Words.problemNoAdapter, tip: Words.problemNoAdapterTip),

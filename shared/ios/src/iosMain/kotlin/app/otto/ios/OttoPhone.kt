@@ -135,7 +135,7 @@ class OttoPhone(backendUrl: String, tokens: TokenStore, onnx: OnnxModels) {
 
     val garage = PhoneGarage(graph, screen, radio, shown, carPhotos, openIssues, garageLog)
 
-    private val callBluetooth = CallBluetooth(radio, graph.bluetoothRequest, graph.setupRetry, current, log)
+    private val callBluetooth = CallBluetooth(radio, graph.bluetoothRequest, graph.setupRetry, current, shown, log)
 
     private val dataDeletion = graph.dataDeletion(
         install ?: InstallToken(tokens, calls) { throw noBackend() },
@@ -170,7 +170,7 @@ class OttoPhone(backendUrl: String, tokens: TokenStore, onnx: OnnxModels) {
     fun watch(onChange: (CallView?) -> Unit): CallWatch = CallWatch(
         screen.launch {
             current.call
-                .flatMapLatest { call -> call?.views() ?: flowOf(null) }
+                .flatMapLatest { call -> call?.views(graph.bluetoothRequest.ask) ?: flowOf(null) }
                 .collect { onChange(it) }
         },
     )

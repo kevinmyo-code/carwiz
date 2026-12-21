@@ -39,6 +39,11 @@ struct CallScreen: View {
                     .padding(.horizontal, OttoSpace.edge)
                     .padding(.top, OttoSpace.gutter)
             }
+            if shown.bluetoothInSettings {
+                BluetoothNotice(onOpenSettings: onOpenSettings)
+                    .padding(.horizontal, OttoSpace.edge)
+                    .padding(.top, OttoSpace.gutter)
+            }
             if let photoTrouble {
                 Banner(title: CallWords.photoTrouble(photoTrouble), line: nil) { EmptyView() }
                     .padding(.horizontal, OttoSpace.edge)
