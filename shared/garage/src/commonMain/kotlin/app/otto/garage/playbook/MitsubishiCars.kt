@@ -1,0 +1,36 @@
+package app.otto.garage.playbook
+
+import app.otto.model.Induction
+
+private const val MITSUBISHI = "Mitsubishi"
+
+private val EVO_X_NAMES = setOf(
+    "Lancer Evolution",
+    "Lancer Evolution X",
+    "Lancer Evo",
+    "Lancer Evo X",
+    "Evolution",
+    "Evolution X",
+    "Evo",
+    "Evo X",
+    "Evo 10",
+)
+
+internal fun evoX(years: IntRange) = CarMatch(MITSUBISHI, EVO_X_NAMES, years)
+
+internal fun ralliart(years: IntRange) = listOf(
+    CarMatch(MITSUBISHI, setOf("Lancer Ralliart", "Lancer Sportback Ralliart", "Ralliart"), years),
+    CarMatch(MITSUBISHI, setOf("Lancer", "Lancer Sportback"), years, liters = 2.0, induction = Induction.Turbocharged),
+)
+
+internal fun lancer(years: IntRange, liters: Double? = null) = CarMatch(MITSUBISHI, setOf("Lancer"), years, liters)
+
+internal fun lancerAndSportback(years: IntRange, liters: Double? = null) =
+    CarMatch(MITSUBISHI, setOf("Lancer", "Lancer Sportback"), years, liters)
+
+internal fun outlander(years: IntRange, liters: Double? = null) = CarMatch(MITSUBISHI, setOf("Outlander"), years, liters)
+
+internal fun outlanderSport(years: IntRange, liters: Double? = null) =
+    CarMatch(MITSUBISHI, setOf("Outlander Sport", "RVR"), years, liters)
+
+internal fun mitsubishi(model: String, years: IntRange, liters: Double? = null) = CarMatch(MITSUBISHI, setOf(model), years, liters)

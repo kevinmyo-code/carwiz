@@ -6,10 +6,12 @@ This page holds the text and the graphics of Otto's Google Play store listing, s
 
 | Field | Value |
 | --- | --- |
-| App name | Otto |
+| App name | Otto's Car Diagnostics |
 | Category | Auto & Vehicles |
 | Tags | Car maintenance, Vehicle diagnostics |
 | Contact email | Kevin's developer account email, set in Play Console |
+
+Kevin picked the app name on 2026-12-21. Only the store title is longer. The label under the app's icon and the assistant's name stay "Otto".
 
 ## Short description
 

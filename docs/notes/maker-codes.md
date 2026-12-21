@@ -20,3 +20,6 @@ Otto names a manufacturer code, such as P1259 on a Honda, from two places. `shar
 | `mazda.csv` | [An owner's dump of the 1999 Miata's engine computer](https://ecuhacking101.blogspot.com/2011/01/nb-miata-obd-mode-3-and-dtcs.html) | Nine codes that the manual leaves out. |
 | `mazda.csv` | Mazda bulletins, NHTSA 10160555 and 10110992 | What P1738 and P1794 mean on Skyactiv cars. |
 | `suzuki.csv` | [The Swift Sport manual](https://www.manualslib.com/manual/1067391/Suzuki-Swift-Sport-2004.html) and the SX4, Jimny, and Ignis manuals on ManualsLib | Suzuki's own code tables. P1610 to P1614 come from the Ignis manual and may be for its diesel engine. |
+| `mitsubishi.csv` | The 2008 and 2010 Evo X service manuals, a Road Race Engineering code list, and two bulletins | Linked in [the Mitsubishi page](mitsubishi-coverage.md#maker-codes-and-full-playbooks). Most titles come from the Evo X and are inferred for the other cars. |
+| `chrysler.csv` | The factory manuals of the 2000 and 2001 Cherokee, read on charm.li | Linked in [the Jeep XJ page](jeep-xj-coverage.md). |
+| `nissan.csv` | The factory manuals of the 1996 to 1998 240SX, read on charm.li | Linked in [the Nissan S13 page](nissan-s13-coverage.md#maker-codes). |
