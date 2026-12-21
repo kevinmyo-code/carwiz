@@ -7,7 +7,7 @@ private const val FACTORY_PAGES = "https://workshop-manuals.com/mitsubishi"
 private const val PICTURE_GUIDES = "https://www.paulstravelpictures.com/2014-2021-Mitsubishi-Outlander"
 
 private val MIVEC_24 = listOf(outlander(2014..2020, liters = 2.4))
-private val CVT_8 = listOf(outlander(2016..2020, liters = 2.4))
+internal val CVT_8 = listOf(outlander(2016..2020, liters = 2.4))
 
 internal val OUTLANDER_REPAIR_GUIDES = listOf(
     RepairGuide(
