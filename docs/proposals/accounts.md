@@ -61,13 +61,13 @@ Step 4, Apple revocation:
 
 ## What step 2 built
 
-- `AccountLink` in `shared/backend` runs sign-in, sign-out, the profile refresh, and Delete my account for both apps. It asks `POST /sign_in/nonce` first, passes the nonce to the provider unchanged, and sends the provider's token to `POST /sign_in`. It moves the name once, as [the spec](../design/switchboard.md#account) says.
+- `AccountLink` in `shared/backend` runs sign-in, sign-out, the profile refresh, and Delete my account for both apps. It asks `POST /sign_in/nonce` first, passes the nonce to the provider unchanged, and sends the provider's token to `POST /sign_in`. At sign-in it moves the name as [the spec](../design/switchboard.md#account) says.
 - `BearerCalls` keeps the install token on a `401` whose body names an `error`, and drops it only on a bare `401`, so a refused provider token never costs the phone its install.
 - Android gets the Google ID token from Credential Manager in `GoogleIdentityTokens`, with the Web client id from `OTTO_GOOGLE_WEB_CLIENT_ID`. The saved account is left out of backups, because a restored phone gets a new install.
 - The iPhone gets Apple's token from `ASAuthorizationAppleIDButton` and Google's from GoogleSignIn-iOS, with the iOS client id from `OTTO_GOOGLE_IOS_CLIENT_ID`. It signs out of the Google SDK once it has the token, so no Google token stays on the phone.
 - The install token stays in the Android Keystore and the iPhone Keychain, as before. The Keychain store now throws when a write or a clear fails, so the app never believes it saved a token it lost. A failed read still reads as no token, because Objective-C cannot throw from a method that returns an optional. The new install that follows cannot be saved either, so the old token stays in the Keychain for the next launch.
 - A build with no client id answers "isn't set up yet" and never opens the provider's sheet.
-- Not done: the name moves only at sign-in. A name the user gives Otto later reaches the account with sync, in step 3.
+- The profile refresh keeps the name in step after sign-in. The phone remembers the name it last agreed on with the account. A phone whose name differs from that one sends its name up, so a name the user gives Otto later reaches the account. A phone whose name did not change takes a name that another phone gave the account. A user who declined to give Otto a name stays declined on that phone.
 
 ## What only Kevin can set up
 

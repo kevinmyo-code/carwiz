@@ -5,6 +5,8 @@ class FakeAccountServer : AccountServer {
     var signIn: SignInAnswer = SignInAnswer.SignedIn(name = null, newUser = true)
     var profile: ProfileAnswer = ProfileAnswer.Kept(null)
     var unreachable = false
+    var refusesRenames = false
+    var profileReads = 0
     val renamed = mutableListOf<String>()
     val signedInWith = mutableListOf<Pair<SignInProvider, String>>()
     var signedOut = 0
@@ -19,9 +21,13 @@ class FakeAccountServer : AccountServer {
 
     override suspend fun signOut() = reached { signedOut++ }.let {}
 
-    override suspend fun profile(): ProfileAnswer = reached { profile }
+    override suspend fun profile(): ProfileAnswer = reached { profile.also { profileReads++ } }
 
-    override suspend fun rename(name: String) = reached { renamed += name }.let {}
+    override suspend fun rename(name: String) = reached {
+        if (refusesRenames) throw BackendRefused("profile rename answered 503")
+        renamed += name
+        profile = ProfileAnswer.Kept(name)
+    }
 
     override suspend fun deleteAccount() = reached { deleted++ }.let {}
 

@@ -1,7 +1,6 @@
 package app.otto.backend
 
 import app.otto.model.UserName
-import app.otto.voice.NameBook
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -168,12 +167,4 @@ class AccountLinkTest {
     }
 
     private suspend fun signedIn(): AccountLink = session().also { it.signIn(SignInProvider.Google) }
-
-    private class PhoneNames(var name: UserName = UserName.NotAsked) : NameBook {
-        override suspend fun name(): UserName = name
-
-        override suspend fun save(name: UserName) {
-            this.name = name
-        }
-    }
 }

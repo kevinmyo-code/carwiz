@@ -53,7 +53,10 @@ class AccountLink(
     suspend fun refresh() = working.withLock {
         val held = (shown.value as? AccountState.SignedIn)?.account ?: return@withLock
         when (val answer = attempt("profile not read") { server.profile() }) {
-            is ProfileAnswer.Kept -> if (answer.name != held.name) keep(held.copy(name = answer.name))
+            is ProfileAnswer.Kept -> {
+                val agreed = agreedName(held.name, answer.name)
+                if (agreed != held.name) keep(held.copy(name = agreed))
+            }
             ProfileAnswer.SignedOut -> forgetHere()
             null -> Unit
         }
@@ -90,10 +93,25 @@ class AccountLink(
             onAccount != null -> onAccount
             else -> given?.let(UserName::heard)?.text
         }
-        if (name != null && name != onAccount) attempt("account name not sent") { server.rename(name) }
-        if (name != null && onPhone == UserName.NotAsked) attempt("account name not kept on the phone") { names.save(UserName.Known(name)) }
-        return name
+        if (name != null && onPhone == UserName.NotAsked) keptOnPhone(name)
+        return if (name == null || name == onAccount) onAccount else sent(name, onAccount)
     }
+
+    private suspend fun agreedName(agreed: String?, onAccount: String?): String? {
+        val onPhone = attempt("phone name not read") { names.name() } ?: return agreed
+        val known = (onPhone as? UserName.Known)?.text
+        return when {
+            onPhone == UserName.Declined || known == onAccount -> onAccount
+            known != null && (known != agreed || onAccount == null) -> sent(known, onAccount)
+            onAccount != null && keptOnPhone(onAccount) -> onAccount
+            else -> agreed
+        }
+    }
+
+    private suspend fun sent(name: String, onAccount: String?): String? =
+        if (reached("account rename") { server.rename(name) }) name else onAccount
+
+    private suspend fun keptOnPhone(name: String): Boolean = attempt("account name not kept on the phone") { names.save(UserName.Known(name)) } != null
 
     private fun keep(account: Account) {
         shown.value = AccountState.SignedIn(account)
