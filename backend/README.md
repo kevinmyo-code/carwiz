@@ -1,6 +1,6 @@
 # Otto backend
 
-A Rails API app. It registers installs of the phone app, checks them, deletes them on request, links them to Google and Apple accounts, hands out direct voice keys under daily and monthly caps, counts alert turns, stores call transcripts with their voice logs, diagnosis outcomes, and user feedback, runs consults on Claude Opus 5.5 on Amazon Bedrock, and serves each car's NHTSA recalls and complaint counts. See [the architecture](../docs/architecture.md#the-backend-holds-keys-and-limits).
+A Rails API app. It registers installs of the phone app, checks them, deletes them on request, links them to Google and Apple accounts, hands out direct voice keys under daily and monthly caps, counts alert turns, stores call transcripts with their voice logs, the phone's diagnostic logs, diagnosis outcomes, and user feedback, runs consults on Claude Opus 5.5 on Amazon Bedrock, and serves each car's NHTSA recalls and complaint counts. See [the architecture](../docs/architecture.md#the-backend-holds-keys-and-limits).
 
 ## Endpoints
 
@@ -8,7 +8,7 @@ A Rails API app. It registers installs of the phone app, checks them, deletes th
 | --- | --- |
 | `POST /installs` | Takes an optional `device`, `phone` or `test_lab`, and `phone` when it is missing. `400` for any other value. `201` with `install_id` and `token`. The token is shown once. The backend keeps only its SHA-256 digest. `429` after 10 sign-ups from one address in an hour, `InstallsController::SIGN_UPS_PER_HOUR`. See [limits by address](#limits-by-address). |
 | `GET /install` | `200` with `install_id`. No app calls it. It checks a token by hand. |
-| `DELETE /install` | `204` after the install, its usage turns, its consults, its feedback, its call transcripts, and its diagnosis outcomes are deleted in one transaction. The token then stops working, so a repeat gets `401`. The server keeps no trace of a deleted token, so it cannot tell it from an unknown one. A phone that retries a delete and gets `401` can treat the install as gone. The phone calls it from **Delete my data** in Settings. |
+| `DELETE /install` | `204` after the install, its usage turns, its consults, its feedback, its call transcripts, its diagnostic logs, and its diagnosis outcomes are deleted in one transaction. The token then stops working, so a repeat gets `401`. The server keeps no trace of a deleted token, so it cannot tell it from an unknown one. A phone that retries a delete and gets `401` can treat the install as gone. The phone calls it from **Delete my data** in Settings. |
 | `POST /sign_in/nonce` | `201` with `nonce` and `expires_in`, 600 seconds. A new nonce replaces the install's last one. `429` after 20 in an hour from the install or 60 from one address. See [sign-in](#sign-in). |
 | `POST /sign_in` with `provider`, `google` or `apple`, and `id_token` | `200` with `user_id`, `name`, and `new_user` once the token checks out and the install is linked to the user. It uses up the install's nonce whatever the answer. `401` with `error: no_nonce` when the install holds no live nonce, and with `error: invalid_token` when the token fails a check. `400` with `error: unknown_provider`. `503` with `error: provider_not_configured` when the provider has no client id, and with `error: provider_unavailable` when its keys cannot be fetched. `429` like `POST /sign_in/nonce`. See [sign-in](#sign-in). |
 | `DELETE /sign_in` | `204` after the install is unlinked from its user. The user and its other installs stay. A repeat also answers `204`. |
@@ -24,6 +24,9 @@ A Rails API app. It registers installs of the phone app, checks them, deletes th
 | `DELETE /call_transcripts` | `204` after every transcript of the install is deleted. The install stays. The phone calls it from **Delete my uploaded transcripts** and **Delete all calls**. |
 | `DELETE /call_transcripts/<call_id>` | `204` after that call's transcript is deleted, or when the install has none with that id. The phone calls it when the user deletes one call. |
 | `GET /call_transcripts?since=<time>` and `GET /call_transcripts/<id>` with `X-Otto-Admin-Key` | `200` with a page of transcripts, or one transcript with its turns and its voice log, for the admin key. `404` without it. See [read the transcripts](#read-the-transcripts). |
+| `POST /diagnostic_logs` with one batch of the phone's diagnostic log | `201` when it is stored, `200` when that `batch_id` is already stored for the install, which keeps the first copy. `400` with `error` for a body that is not valid, and nothing is stored. `429` with `diagnostic_logs_today` and `daily_diagnostic_log_limit` after 60 new batches in a UTC day, or with `why: all_installs_limit` after 20,000 new batches for all installs together. See [diagnostic logs](#diagnostic-logs). |
+| `DELETE /diagnostic_logs` | `204` after every diagnostic log batch of the install is deleted. The install stays. |
+| `GET /diagnostic_logs?since=<time>` and `GET /diagnostic_logs/<id>` with `X-Otto-Admin-Key` | `200` with a page of batches, or one batch with its lines, for the admin key. `404` without it. See [read the diagnostic logs](#read-the-diagnostic-logs). |
 | `POST /diagnosis_outcomes` with one diagnosis outcome | `201` when it is stored, `200` when that `outcome_id` is already stored for the install, which keeps the first copy. `400` with `error` for a body that is not valid or holds a VIN, and nothing is stored. `429` with `outcomes_today` and `daily_outcome_limit` after 20 new outcomes in a UTC day. See [diagnosis outcomes](#diagnosis-outcomes). |
 | `GET /diagnosis_outcomes?since=<time>` with `X-Otto-Admin-Key` | `200` with a page of outcomes for the admin key. `404` without it. See [read the outcomes](#read-the-outcomes). |
 | `POST /voice_tokens` | `201` with `expires_in`, a Cartesia access token in `cartesia.token`, a Bedrock short-term key in `bedrock.key` with its `bedrock.region`, `voice_keys_today`, `daily_voice_key_limit`, `talk_seconds_today`, `daily_talk_minutes`, and `resets_at`. A minted answer also holds `spend_cents_this_month` and `monthly_spend_cap_cents`. `429` with `why` once this month's estimated spend reaches the cap (`spend_limit`), today's talk reaches the daily minutes (`talk_limit`), after 48 keys in a UTC day (`daily_limit`), after 500 keys for all installs together in a UTC day (`all_installs_limit`), each with `resets_at`, or after 120 requests from one address in an hour (`address_limit`). `502` when Cartesia refuses or does not answer. `503` naming the missing secrets when the deploy lacks `CARTESIA_API_KEY` or the Bedrock secrets. See [direct voice keys](#direct-voice-keys). |
@@ -33,7 +36,7 @@ A Rails API app. It registers installs of the phone app, checks them, deletes th
 | `GET /admin` | `200` with the control center page. It holds no data until the admin key is typed in. |
 | `GET /up` | `200` when the app boots. |
 
-Every request except `POST /installs`, `GET /admin`, `GET /admin/metrics`, `GET /admin/bills`, `GET /feedback`, `GET /call_transcripts`, `GET /call_transcripts/<id>`, `GET /diagnosis_outcomes`, and `GET /up` sends `Authorization: Bearer <token>`. A missing or unknown token gets `401`. So does a request whose install is deleted after its token is checked and before it writes, such as a second `DELETE /install`, a `POST /usage/turns`, a `POST /voice_tokens`, or a `POST /call_transcripts` that races a delete. It leaves no row behind. A request body over 4,000,000 bytes gets `413` before it is parsed, chunked or not. A day is a UTC day.
+Every request except `POST /installs`, `GET /admin`, `GET /admin/metrics`, `GET /admin/bills`, `GET /feedback`, `GET /call_transcripts`, `GET /call_transcripts/<id>`, `GET /diagnostic_logs`, `GET /diagnostic_logs/<id>`, `GET /diagnosis_outcomes`, and `GET /up` sends `Authorization: Bearer <token>`. A missing or unknown token gets `401`. So does a request whose install is deleted after its token is checked and before it writes, such as a second `DELETE /install`, a `POST /usage/turns`, a `POST /voice_tokens`, or a `POST /call_transcripts` that races a delete. It leaves no row behind. A request body over 4,000,000 bytes gets `413` before it is parsed, chunked or not. A day is a UTC day.
 
 The Gemini relay under `/gemini/` is gone. No app has called it since PR 549, and any install could stream Gemini on the owner's key through it. Only the [consult](#consults) fallback still calls Gemini, from Rails, with `GEMINI_API_KEY`.
 
@@ -323,6 +326,31 @@ The phone posts each finished call made while the switch was on, once, as a JSON
 - `GET /call_transcripts/<id>` with the key answers `200` with the fields of a listed row except `turn_count`, `log_lines`, and `tool_answer_count`, and with `turns`, `log`, and `tool_answers`, or `404` for an id that is not there.
 - The key is `FEEDBACK_READ_KEY`, with the same rules as for feedback. Without it, both routes answer `404`.
 
+## Diagnostic logs
+
+The phone uploads its own log of the adapter and the car outside calls, so the team can find adapter problems across every install without asking a user to share a log. The phone posts each batch once, as a JSON object with exactly these fields.
+
+| Field | Type |
+| --- | --- |
+| `batch_id` | The phone's random id for the batch, 8 to 64 characters of `A-Z`, `a-z`, `0-9`, `_`, and `-`. |
+| `app_version`, `platform` | As for a transcript. |
+| `dropped` | How many lines the phone dropped before this batch, a whole number from 0. |
+| `lines` | 1 to 1,500 objects with exactly `at` (an ISO 8601 time with a zone, from 1970 to 2100), `topic` (`ble`, `elm`, `scan`, `live`, or `garage`), and `line` (at most 300 characters). |
+
+- A field outside this table gets `400`. No string may hold a null byte.
+- A line that holds a VIN, by [the VIN check](#the-vin-check), is withheld and counted in `lines_withheld`. A VIN in `app_version` refuses the batch. `batch_id` is not checked, because a random id can look like a VIN by chance.
+- The row in `diagnostic_logs` keeps the install id, the fields above, `lines_withheld`, `first_at` and `last_at`, the earliest and latest `at` of the batch, withheld lines included, and `uploaded_at`. `(install_id, batch_id)` is unique, so a retried upload stores nothing new.
+- Under the install's lock, a new batch counts the install's batches uploaded today. At 60, `DiagnosticLog::DAILY_LIMIT`, it gets `429`. All installs together may store 20,000 new batches in a UTC day, `DiagnosticLog::ALL_INSTALLS_DAILY_LIMIT`. A repeat still answers `200`. A full batch of 1,500 lines of 300 characters is under 1 MB, inside the body cap.
+- A Google Play test device's batch is stored like any other. The admin read names each install's device, so a reader can leave test devices out.
+- Each upload logs `diagnostic_log stored`, `diagnostic_log repeated`, `diagnostic_log refused`, or `diagnostic_log all_installs_refused`, and each delete logs `diagnostic_logs deleted=<count>`. The log filter hides the lines.
+- A batch is kept for 90 days after it was uploaded, `DiagnosticLog::KEPT_FOR`. [The daily expiry](#the-daily-expiry) deletes it, and `DELETE /install` deletes it with the install.
+
+### Read the diagnostic logs
+
+- `GET /diagnostic_logs?since=<ISO 8601 time>` with `X-Otto-Admin-Key` answers `200` with `diagnostic_logs`, up to 200 rows uploaded from that time on, oldest first, and `next`, paged as [the feedback](#read-the-feedback) is. Add `install_id=<id>` for one install's batches. Each row holds `id`, `uploaded_at`, `install_id`, the install's `device`, `batch_id`, `app_version`, `platform`, `first_at`, `last_at`, `line_count`, the number of lines kept, `dropped`, and `lines_withheld`, without the lines.
+- `GET /diagnostic_logs/<id>` with the key answers `200` with the fields of a listed row except `line_count`, and with `lines`, or `404` for an id that is not there.
+- The key is `FEEDBACK_READ_KEY`, with the same rules as for feedback.
+
 ## Diagnosis outcomes
 
 The [eval-set plan](../docs/proposals/eval-set.md#e6-upload-outcomes-and-score-them) scores how often Otto's ranked repair kinds matched the fix that a later scan confirmed. Kevin agreed on 2026-12-19 that the phone sends each outcome under **Help improve Otto**. The phone posts each outcome once, as a JSON object with exactly these fields.
@@ -351,7 +379,7 @@ The [eval-set plan](../docs/proposals/eval-set.md#e6-upload-outcomes-and-score-t
 
 ## The daily expiry
 
-`DailyExpiry`, in `app/jobs/daily_expiry.rb`, deletes expired feedback, call transcripts, diagnosis outcomes, usage turns, talk, consults, and all-installs voice key counts when the Rails server boots and every 24 hours after, from a thread in the Puma process. `config/initializers/daily_expiry.rb` starts it in a server, not in a console, a test, or a migration. Each kind logs `<kind> deleted=<count>`, such as `feedback_expiry deleted=3` or `voice_key_day_expiry deleted=1`. Usage turns, talk, and consults are deleted by day, each through an index on `day`. A failed kind logs `<kind> failed error=<class>`, the other kinds still run, and the next run tries again. Any error but a shutdown keeps the loop alive. One thread is enough because the Lightsail service runs one process at scale 1. A deploy restarts the server, which runs it at once. No cron or second container is needed.
+`DailyExpiry`, in `app/jobs/daily_expiry.rb`, deletes expired feedback, call transcripts, diagnostic logs, diagnosis outcomes, usage turns, talk, consults, and all-installs voice key counts when the Rails server boots and every 24 hours after, from a thread in the Puma process. `config/initializers/daily_expiry.rb` starts it in a server, not in a console, a test, or a migration. Each kind logs `<kind> deleted=<count>`, such as `feedback_expiry deleted=3` or `voice_key_day_expiry deleted=1`. Usage turns, talk, and consults are deleted by day, each through an index on `day`. A failed kind logs `<kind> failed error=<class>`, the other kinds still run, and the next run tries again. Any error but a shutdown keeps the loop alive. One thread is enough because the Lightsail service runs one process at scale 1. A deploy restarts the server, which runs it at once. No cron or second container is needed.
 
 ## Configuration
 
@@ -361,7 +389,7 @@ The [eval-set plan](../docs/proposals/eval-set.md#e6-upload-outcomes-and-score-t
 | `SECRET_KEY_BASE` | Rails' own secret. Production has no `credentials.yml.enc`. |
 | `VIN_HASH_KEY` | The key for VIN hashes, at least 64 characters, from `openssl rand -hex 32`. Production fails to boot without it. Keep it: a new key gives every car and its codes a new hash, so a consult after the change does not reuse an answer saved before it. Development and test use a fixed key that is not a secret. |
 | `GEMINI_API_KEY` | The Gemini key of the consult fallback to `gemini-4-neon`. Production fails to boot without it. |
-| `FEEDBACK_READ_KEY` | The admin key for `GET /feedback`, `GET /call_transcripts`, `GET /call_transcripts/<id>`, and `GET /diagnosis_outcomes`, from `openssl rand -hex 32`, at least 32 bytes. Optional. Without it, all four answer `404`. See [read the feedback](#read-the-feedback). |
+| `FEEDBACK_READ_KEY` | The admin key for `GET /feedback`, `GET /call_transcripts`, `GET /call_transcripts/<id>`, `GET /diagnostic_logs`, `GET /diagnostic_logs/<id>`, and `GET /diagnosis_outcomes`, from `openssl rand -hex 32`, at least 32 bytes. Optional. Without it, all six answer `404`. See [read the feedback](#read-the-feedback). |
 | `CARTESIA_API_KEY` | The Cartesia API key for voice keys. Optional. Without it, `POST /voice_tokens` answers `503`. See [direct voice](../docs/direct-voice.md#set-it-up). |
 | `BEDROCK_TOKEN_ACCESS_KEY_ID`, `BEDROCK_TOKEN_SECRET_ACCESS_KEY` | The access key of the IAM user that signs Bedrock keys. Optional. Without both, `POST /voice_tokens` answers `503`. |
 | `CARTESIA_ADMIN_API_KEY` | A Cartesia admin key, `sk_car_admin_...`, for this month's credits on the control center. Optional. See [the control center](../docs/control-center.md#set-it-up). |

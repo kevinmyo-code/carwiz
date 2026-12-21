@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_22_000003) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_22_000004) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -68,6 +68,23 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_000003) do
     t.index ["install_id", "outcome_id"], name: "index_diagnosis_outcomes_on_install_id_and_outcome_id", unique: true
     t.index ["uploaded_at"], name: "index_diagnosis_outcomes_on_uploaded_at"
     t.check_constraint "days_to_result >= 0", name: "days_to_result_is_not_negative"
+  end
+
+  create_table "diagnostic_logs", force: :cascade do |t|
+    t.uuid "install_id", null: false
+    t.string "batch_id", limit: 64, null: false
+    t.string "app_version", limit: 40, null: false
+    t.string "platform", limit: 20, null: false
+    t.integer "dropped", null: false
+    t.jsonb "lines", null: false
+    t.integer "lines_withheld", null: false
+    t.datetime "first_at", null: false
+    t.datetime "last_at", null: false
+    t.datetime "uploaded_at", null: false
+    t.index ["install_id", "batch_id"], name: "index_diagnostic_logs_on_install_id_and_batch_id", unique: true
+    t.index ["uploaded_at"], name: "index_diagnostic_logs_on_uploaded_at"
+    t.check_constraint "dropped >= 0", name: "dropped_is_not_negative"
+    t.check_constraint "lines_withheld >= 0", name: "lines_withheld_is_not_negative"
   end
 
   create_table "feedbacks", force: :cascade do |t|
@@ -201,6 +218,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_000003) do
   add_foreign_key "call_transcripts", "installs"
   add_foreign_key "consults", "installs"
   add_foreign_key "diagnosis_outcomes", "installs"
+  add_foreign_key "diagnostic_logs", "installs"
   add_foreign_key "feedbacks", "installs"
   add_foreign_key "installs", "users"
   add_foreign_key "knowledge_lookup_hours", "installs"
