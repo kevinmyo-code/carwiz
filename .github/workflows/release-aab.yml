@@ -97,6 +97,17 @@ jobs:
           fi
           echo "ANDROID_UPLOAD_KEYSTORE_FILE=$keystore" >> "$GITHUB_ENV"
 
+      - name: Write the Firebase config
+        env:
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        run: |
+          if [ -z "$GOOGLE_SERVICES_JSON" ]; then
+            echo "::warning::Missing repository secret GOOGLE_SERVICES_JSON, so this bundle sends no crash reports. See docs/crash-reports.md."
+            exit 0
+          fi
+          umask 077
+          printf '%s' "$GOOGLE_SERVICES_JSON" > androidApp/google-services.json
+
       - name: Build the signed release bundle
         env:
           ANDROID_UPLOAD_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_PASSWORD }}
@@ -128,6 +139,10 @@ jobs:
       - name: Delete the upload keystore
         if: always()
         run: rm -f "$RUNNER_TEMP/upload-keystore.jks"
+
+      - name: Delete the Firebase config
+        if: always()
+        run: rm -f androidApp/google-services.json
 
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
