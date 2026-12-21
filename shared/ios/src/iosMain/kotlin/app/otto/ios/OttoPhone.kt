@@ -1,5 +1,7 @@
 package app.otto.ios
 
+import app.otto.backend.AccountSession
+import app.otto.backend.BackendAccountServer
 import app.otto.backend.BackendOutcomeUploads
 import app.otto.backend.BackendRegistration
 import app.otto.backend.BackendTranscriptUploads
@@ -11,6 +13,7 @@ import app.otto.backend.NoOutcomeServer
 import app.otto.backend.NoTranscriptServer
 import app.otto.backend.Platform
 import app.otto.backend.TokenStore
+import app.otto.cartools.GarageNameBook
 import app.otto.garage.DRIVE_FOLDER
 import app.otto.graph.AppBuild
 import app.otto.graph.BackendPorts
@@ -72,7 +75,7 @@ import platform.Foundation.NSLocale
 import platform.Foundation.autoupdatingCurrentLocale
 import platform.Foundation.countryCode
 
-class OttoPhone(backendUrl: String, tokens: TokenStore, onnx: OnnxModels) {
+class OttoPhone(backendUrl: String, tokens: TokenStore, onnx: OnnxModels, signIn: ProviderSignIn) {
     private val log = VoiceLog { println("Otto/Voice $it") }
     private val http = FoundationHttp()
     private val backendCalls = FoundationCalls(http)
@@ -118,6 +121,11 @@ class OttoPhone(backendUrl: String, tokens: TokenStore, onnx: OnnxModels) {
     private val openIssues = combine(graph.callMemory.shelf, remembering.on) { shelf, on -> if (on) shelf.openIssues() else emptyMap() }
 
     val garage = PhoneGarage(graph, screen, radio, shown, CarPhotos(garageFolder), openIssues, garageLog)
+
+    val account = PhoneAccount(
+        install?.let { AccountSession(BackendAccountServer(BearerCalls(backendCalls, it), backendUrl), ProviderSignInTokens(signIn), DefaultsAccountStore(), GarageNameBook(graph.garage), it, log) },
+        screen,
+    )
 
     private val callBluetooth = CallBluetooth(radio, graph.bluetoothRequest, graph.setupRetry, current, log)
 
