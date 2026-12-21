@@ -8,15 +8,19 @@ import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 import kotlin.time.TimeSource
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.transformLatest
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 
@@ -56,6 +60,18 @@ class CarWatch(
     val reads = CallReads(log)
 
     val alerts: SharedFlow<DriveAlert> = drive.alerts
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val maybeDriving: StateFlow<Boolean> = combine(drive.driving, link.state, appShown) { driving, state, shown -> Triple(driving, state.carReach, shown) }
+        .distinctUntilChanged()
+        .transformLatest { (driving, reach) ->
+            emit(driving || reach != CarReach.Away)
+            val settlesWithin = reach.settlesWithin
+            if (driving || settlesWithin == null) return@transformLatest
+            delay(settlesWithin)
+            emit(false)
+        }
+        .stateIn(scope, SharingStarted.Eagerly, false)
 
     private val odometer = CallOdometer(scanning::readFromCar, log)
 
