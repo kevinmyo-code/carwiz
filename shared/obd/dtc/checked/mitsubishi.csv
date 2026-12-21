@@ -1,0 +1,156 @@
+Mitsubishi,C1000,https://roadraceengineering.com/evo/tech/manual/Manual%20-%20EVO%20X/EVO%20X%20Repair%20Manual/GR00003600-22A.pdf,Stoplight Switch System
+Mitsubishi,C100A,https://roadraceengineering.com/evo/tech/manual/Manual%20-%20EVO%20X/EVO%20X%20Repair%20Manual/GR00003600-22A.pdf,Front Left Wheel Speed Sensor Circuit
+Mitsubishi,C1011,https://roadraceengineering.com/evo/tech/manual/Manual%20-%20EVO%20X/EVO%20X%20Repair%20Manual/GR00003600-22A.pdf,Front Left Wheel Speed Sensor Faulty Signal
+Mitsubishi,C1014,https://roadraceengineering.com/evo/tech/manual/Manual%20-%20EVO%20X/EVO%20X%20Repair%20Manual/GR00003600-22A.pdf,Front Left Wheel Speed Sensor Characteristics Abnormality
+Mitsubishi,C1015,https://roadraceengineering.com/evo/tech/manual/Manual%20-%20EVO%20X/EVO%20X%20Repair%20Manual/GR00003600-22A.pdf,Front Right Wheel Speed Sensor Circuit
+Mitsubishi,C101C,https://roadraceengineering.com/evo/tech/manual/Manual%20-%20EVO%20X/EVO%20X%20Repair%20Manual/GR00003600-22A.pdf,Front Right Wheel Speed Sensor Faulty Signal
+Mitsubishi,C101F,https://roadraceengineering.com/evo/tech/manual/Manual%20-%20EVO%20X/EVO%20X%20Repair%20Manual/GR00003600-22A.pdf,Front Right Wheel Speed Sensor Characteristics Abnormality
+Mitsubishi,C1020,https://roadraceengineering.com/evo/tech/manual/Manual%20-%20EVO%20X/EVO%20X%20Repair%20Manual/GR00003600-22A.pdf,Rear Left Wheel Speed Sensor Circuit
+Mitsubishi,C1027,https://roadraceengineering.com/evo/tech/manual/Manual%20-%20EVO%20X/EVO%20X%20Repair%20Manual/GR00003600-22A.pdf,Rear Left Wheel Speed Sensor Faulty Signal
+Mitsubishi,C102A,https://roadraceengineering.com/evo/tech/manual/Manual%20-%20EVO%20X/EVO%20X%20Repair%20Manual/GR00003600-22A.pdf,Rear Left Wheel Speed Sensor Characteristics Abnormality
+Mitsubishi,C102B,https://roadraceengineering.com/evo/tech/manual/Manual%20-%20EVO%20X/EVO%20X%20Repair%20Manual/GR00003600-22A.pdf,Rear Right Wheel Speed Sensor Circuit
+Mitsubishi,C1032,https://roadraceengineering.com/evo/tech/manual/Manual%20-%20EVO%20X/EVO%20X%20Repair%20Manual/GR00003600-22A.pdf,Rear Right Wheel Speed Sensor Faulty Signal
+Mitsubishi,C1035,https://roadraceengineering.com/evo/tech/manual/Manual%20-%20EVO%20X/EVO%20X%20Repair%20Manual/GR00003600-22A.pdf,Rear Right Wheel Speed Sensor Characteristics Abnormality
+Mitsubishi,C1078,https://roadraceengineering.com/evo/tech/manual/Manual%20-%20EVO%20X/EVO%20X%20Repair%20Manual/GR00003600-22A.pdf,Tire Turning Malfunction
+Mitsubishi,C1219,https://roadraceengineering.com/evo/tech/manual/Manual%20-%20EVO%20X/EVO%20X%20Repair%20Manual/GR00003600-22A.pdf,Steering Wheel Sensor System (Faulty Signal)
+Mitsubishi,C121A,https://roadraceengineering.com/evo/tech/manual/Manual%20-%20EVO%20X/EVO%20X%20Repair%20Manual/GR00003600-22A.pdf,Steering Wheel Sensor System (Neutral Learning Abnormality)
+Mitsubishi,C123C,https://roadraceengineering.com/evo/tech/manual/Manual%20-%20EVO%20X/EVO%20X%20Repair%20Manual/GR00003600-22A.pdf,G and Yaw Rate Sensor System (Faulty Signal)
+Mitsubishi,C1242,https://roadraceengineering.com/evo/tech/manual/Manual%20-%20EVO%20X/EVO%20X%20Repair%20Manual/GR00003600-22A.pdf,G and Yaw Rate Sensor System (Longitudinal G Sensor Output Abnormality)
+Mitsubishi,C1610,https://roadraceengineering.com/evo/tech/manual/Manual%20-%20EVO%20X/EVO%20X%20Repair%20Manual/GR00003600-22A.pdf,AWC Actuator Power Supply Electronic Relay Abnormality
+Mitsubishi,C1611,https://roadraceengineering.com/evo/tech/manual/Manual%20-%20EVO%20X/EVO%20X%20Repair%20Manual/GR00003600-22A.pdf,AWC Pressure Sensor System (Low Voltage)
+Mitsubishi,C1612,https://roadraceengineering.com/evo/tech/manual/Manual%20-%20EVO%20X/EVO%20X%20Repair%20Manual/GR00003600-22A.pdf,AWC Pressure Sensor System (High Voltage)
+Mitsubishi,C1613,https://roadraceengineering.com/evo/tech/manual/Manual%20-%20EVO%20X/EVO%20X%20Repair%20Manual/GR00003600-22A.pdf,AWC Switch System (Stuck On)
+Mitsubishi,C1614,https://roadraceengineering.com/evo/tech/manual/Manual%20-%20EVO%20X/EVO%20X%20Repair%20Manual/GR00003600-22A.pdf,Parking Brake Switch System (Stuck On)
+Mitsubishi,C1615,https://roadraceengineering.com/evo/tech/manual/Manual%20-%20EVO%20X/EVO%20X%20Repair%20Manual/GR00003600-22A.pdf,Brake Control Prohibition Request
+Mitsubishi,C1616,https://roadraceengineering.com/evo/tech/manual/Manual%20-%20EVO%20X/EVO%20X%20Repair%20Manual/GR00003600-22A.pdf,Cranking Signal System (Stuck On)
+Mitsubishi,C1617,https://roadraceengineering.com/evo/tech/manual/Manual%20-%20EVO%20X/EVO%20X%20Repair%20Manual/GR00003600-22A.pdf,AWC CAN Main Data System (Data Not Received)
+Mitsubishi,C1618,https://roadraceengineering.com/evo/tech/manual/Manual%20-%20EVO%20X/EVO%20X%20Repair%20Manual/GR00003600-22A.pdf,AWC CAN Local Data System (Data Not Received)
+Mitsubishi,C1619,https://roadraceengineering.com/evo/tech/manual/Manual%20-%20EVO%20X/EVO%20X%20Repair%20Manual/GR00003600-22A.pdf,AYC Current Value Abnormal
+Mitsubishi,C161A,https://roadraceengineering.com/evo/tech/manual/Manual%20-%20EVO%20X/EVO%20X%20Repair%20Manual/GR00003600-22A.pdf,AYC Direction Valve (Right) Output Abnormality
+Mitsubishi,C161B,https://roadraceengineering.com/evo/tech/manual/Manual%20-%20EVO%20X/EVO%20X%20Repair%20Manual/GR00003600-22A.pdf,AYC Direction Valve (Left) Output Abnormality
+Mitsubishi,C161C,https://roadraceengineering.com/evo/tech/manual/Manual%20-%20EVO%20X/EVO%20X%20Repair%20Manual/GR00003600-22A.pdf,ACD Proportioning Valve System Malfunction
+Mitsubishi,C161D,https://roadraceengineering.com/evo/tech/manual/Manual%20-%20EVO%20X/EVO%20X%20Repair%20Manual/GR00003600-22A.pdf,AWC Electric Pump Relay System (Faulty Circuit)
+Mitsubishi,C161E,https://roadraceengineering.com/evo/tech/manual/Manual%20-%20EVO%20X/EVO%20X%20Repair%20Manual/GR00003600-22A.pdf,AWC Electric Pump System (Pump Stuck or Pressure Not Reached)
+Mitsubishi,C161F,https://roadraceengineering.com/evo/tech/manual/Manual%20-%20EVO%20X/EVO%20X%20Repair%20Manual/GR00003600-22A.pdf,AWC Actuator Protection 1 (Control Paused in Severe Driving)
+Mitsubishi,C1620,https://roadraceengineering.com/evo/tech/manual/Manual%20-%20EVO%20X/EVO%20X%20Repair%20Manual/GR00003600-22A.pdf,AYC Control System Abnormal
+Mitsubishi,C1621,https://roadraceengineering.com/evo/tech/manual/Manual%20-%20EVO%20X/EVO%20X%20Repair%20Manual/GR00003600-22A.pdf,AWC Actuator Protection 2 (Control Paused in Severe Driving)
+Mitsubishi,C1622,https://roadraceengineering.com/evo/tech/manual/Manual%20-%20EVO%20X/EVO%20X%20Repair%20Manual/GR00003600-22A.pdf,ACD Control System Abnormal
+Mitsubishi,C1623,https://roadraceengineering.com/evo/tech/manual/Manual%20-%20EVO%20X/EVO%20X%20Repair%20Manual/GR00003600-22A.pdf,Brake Control System Abnormal
+Mitsubishi,C1624,https://roadraceengineering.com/evo/tech/manual/Manual%20-%20EVO%20X/EVO%20X%20Repair%20Manual/GR00003600-22A.pdf,AWC Computer Internal Error
+Mitsubishi,C1625,https://roadraceengineering.com/evo/tech/manual/Manual%20-%20EVO%20X/EVO%20X%20Repair%20Manual/GR00003600-22A.pdf,AWC Pressure Sensor Power Supply Voltage Abnormality
+Mitsubishi,C2100,https://roadraceengineering.com/evo/tech/manual/Manual%20-%20EVO%20X/EVO%20X%20Repair%20Manual/GR00003600-22A.pdf,Battery Voltage Malfunction (Low Voltage)
+Mitsubishi,C2101,https://roadraceengineering.com/evo/tech/manual/Manual%20-%20EVO%20X/EVO%20X%20Repair%20Manual/GR00003600-22A.pdf,Battery Voltage Malfunction (High Voltage)
+Mitsubishi,C2114,https://roadraceengineering.com/evo/tech/manual/Manual%20-%20EVO%20X/EVO%20X%20Repair%20Manual/GR00003600-22A.pdf,G and Yaw Rate Sensor Power Supply (Low Voltage)
+Mitsubishi,C2115,https://roadraceengineering.com/evo/tech/manual/Manual%20-%20EVO%20X/EVO%20X%20Repair%20Manual/GR00003600-22A.pdf,G and Yaw Rate Sensor Power Supply (High Voltage)
+Mitsubishi,C2203,https://roadraceengineering.com/evo/tech/manual/Manual%20-%20EVO%20X/EVO%20X%20Repair%20Manual/GR00003600-22A.pdf,VIN Not Recorded
+Mitsubishi,C2204,https://roadraceengineering.com/evo/tech/manual/Manual%20-%20EVO%20X/EVO%20X%20Repair%20Manual/GR00003600-22A.pdf,G and Yaw Rate Sensor System (Internal Error)
+Mitsubishi,C2205,https://roadraceengineering.com/evo/tech/manual/Manual%20-%20EVO%20X/EVO%20X%20Repair%20Manual/GR00003600-22A.pdf,Steering Wheel Sensor System (Internal Error)
+Mitsubishi,P1021,https://roadraceengineering.com/evox/tech/evox-mil-dtccodes.htm,Intake Engine Oil Control Valve Circuit
+Mitsubishi,P1025,https://roadraceengineering.com/evox/tech/evox-mil-dtccodes.htm,Exhaust Engine Oil Control Valve Circuit
+Mitsubishi,P1231,https://roadraceengineering.com/evo/tech/manual/Manual%202010%20EVO%20X/10_GS41EVO_MMNA_SM/GR00004200C-13A.pdf,Active Stability Control Plausibility
+Mitsubishi,P1232,https://roadraceengineering.com/evo/tech/manual/Manual%202010%20EVO%20X/10_GS41EVO_MMNA_SM/GR00004200C-13A.pdf,Fail Safe System
+Mitsubishi,P1233,https://roadraceengineering.com/evo/tech/manual/Manual%202010%20EVO%20X/10_GS41EVO_MMNA_SM/GR00004200C-13A.pdf,Throttle Position Sensor (Main) Plausibility
+Mitsubishi,P1234,https://roadraceengineering.com/evo/tech/manual/Manual%202010%20EVO%20X/10_GS41EVO_MMNA_SM/GR00004200C-13A.pdf,Throttle Position Sensor (Sub) Plausibility
+Mitsubishi,P1235,https://roadraceengineering.com/evo/tech/manual/Manual%202010%20EVO%20X/10_GS41EVO_MMNA_SM/GR00004200C-13A.pdf,Mass Airflow Sensor Plausibility
+Mitsubishi,P1236,https://roadraceengineering.com/evo/tech/manual/Manual%202010%20EVO%20X/10_GS41EVO_MMNA_SM/GR00004200C-13A.pdf,A/D Converter
+Mitsubishi,P1237,https://roadraceengineering.com/evo/tech/manual/Manual%202010%20EVO%20X/10_GS41EVO_MMNA_SM/GR00004200C-13A.pdf,Accelerator Pedal Position Sensor Plausibility
+Mitsubishi,P1238,https://roadraceengineering.com/evo/tech/manual/Manual%202010%20EVO%20X/10_GS41EVO_MMNA_SM/GR00004200C-13A.pdf,Mass Airflow Sensor Plausibility (Torque Monitor)
+Mitsubishi,P1239,https://roadraceengineering.com/evo/tech/manual/Manual%202010%20EVO%20X/10_GS41EVO_MMNA_SM/GR00004200C-13A.pdf,Engine RPM Plausibility
+Mitsubishi,P1240,https://roadraceengineering.com/evo/tech/manual/Manual%202010%20EVO%20X/10_GS41EVO_MMNA_SM/GR00004200C-13A.pdf,Ignition Angle
+Mitsubishi,P1241,https://roadraceengineering.com/evo/tech/manual/Manual%202010%20EVO%20X/10_GS41EVO_MMNA_SM/GR00004200C-13A.pdf,Torque Monitor
+Mitsubishi,P1242,https://roadraceengineering.com/evo/tech/manual/Manual%202010%20EVO%20X/10_GS41EVO_MMNA_SM/GR00004200C-13A.pdf,Fail Safe Control Monitor
+Mitsubishi,P1243,https://roadraceengineering.com/evo/tech/manual/Manual%202010%20EVO%20X/10_GS41EVO_MMNA_SM/GR00004200C-13A.pdf,Inquiry/Response Error
+Mitsubishi,P1244,https://roadraceengineering.com/evo/tech/manual/Manual%202010%20EVO%20X/10_GS41EVO_MMNA_SM/GR00004200C-13A.pdf,RAM Test For All Area
+Mitsubishi,P1245,https://roadraceengineering.com/evo/tech/manual/Manual%202010%20EVO%20X/10_GS41EVO_MMNA_SM/GR00004200C-13A.pdf,Cycle RAM Test (Engine)
+Mitsubishi,P1247,https://roadraceengineering.com/evo/tech/manual/Manual%202010%20EVO%20X/10_GS41EVO_MMNA_SM/GR00004200C-13A.pdf,TC-SST Plausibility
+Mitsubishi,P1320,https://roadraceengineering.com/evox/tech/evox-mil-dtccodes.htm,Ignition Timing Retard Insufficient
+Mitsubishi,P1506,https://roadraceengineering.com/evo/tech/manual/Manual%202010%20EVO%20X/10_GS41EVO_MMNA_SM/GR00004200C-13A.pdf,Idle Control System RPM Lower than Expected at Low Temperature
+Mitsubishi,P1507,https://roadraceengineering.com/evo/tech/manual/Manual%202010%20EVO%20X/10_GS41EVO_MMNA_SM/GR00004200C-13A.pdf,Idle Control System RPM Higher than Expected at Low Temperature
+Mitsubishi,P1590,https://roadraceengineering.com/evo/tech/manual/Manual%202010%20EVO%20X/10_GS41EVO_MMNA_SM/GR00004200C-13A.pdf,TCM to ECM Communication Error in Torque Reduction Request
+Mitsubishi,P159F,https://static.nhtsa.gov/odi/tsbs/2023/MC-10238884-0001.pdf,Active Grille Air Shutter A
+Mitsubishi,P1603,https://roadraceengineering.com/evo/tech/manual/Manual%202010%20EVO%20X/10_GS41EVO_MMNA_SM/GR00004200C-13A.pdf,Battery Backup Circuit Malfunction
+Mitsubishi,P1637,https://roadraceengineering.com/evo/tech/manual/Manual%20-%20EVO%20X/EVO%20X%20Repair%20Manual/GR00003800-22C.pdf,EEPROM System (DTC Storing Malfunction)
+Mitsubishi,P1676,https://roadraceengineering.com/evo/tech/manual/Manual%20-%20EVO%20X/EVO%20X%20Repair%20Manual/GR00003800-22C.pdf,Variant Coding Not Complete (Engine Computer or TC-SST Computer)
+Mitsubishi,P1740,https://static.nhtsa.gov/odi/tsbs/2020/MC-10182328-0001.pdf,CVT Solenoid Valve Monitoring Fault
+Mitsubishi,P1802,https://roadraceengineering.com/evo/tech/manual/Manual%20-%20EVO%20X/EVO%20X%20Repair%20Manual/GR00003800-22C.pdf,Shift Lever System (LIN Communication Malfunction)
+Mitsubishi,P1803,https://roadraceengineering.com/evo/tech/manual/Manual%20-%20EVO%20X/EVO%20X%20Repair%20Manual/GR00003800-22C.pdf,Shift Lever System (CAN or LIN Time-out Error)
+Mitsubishi,P1804,https://roadraceengineering.com/evo/tech/manual/Manual%20-%20EVO%20X/EVO%20X%20Repair%20Manual/GR00003800-22C.pdf,Shift Fork Position Sensor 1 and 2 System (Power Supply Voltage Low Range Out)
+Mitsubishi,P1805,https://roadraceengineering.com/evo/tech/manual/Manual%20-%20EVO%20X/EVO%20X%20Repair%20Manual/GR00003800-22C.pdf,Shift Fork Position Sensor 1 and 2 System (Power Supply Voltage High Range Out)
+Mitsubishi,P1806,https://roadraceengineering.com/evo/tech/manual/Manual%20-%20EVO%20X/EVO%20X%20Repair%20Manual/GR00003800-22C.pdf,Shift Fork Position Sensor 3 and 4 System (Power Supply Voltage Low Range Out)
+Mitsubishi,P1807,https://roadraceengineering.com/evo/tech/manual/Manual%20-%20EVO%20X/EVO%20X%20Repair%20Manual/GR00003800-22C.pdf,Shift Fork Position Sensor 3 and 4 System (Power Supply Voltage High Range Out)
+Mitsubishi,P1808,https://roadraceengineering.com/evo/tech/manual/Manual%20-%20EVO%20X/EVO%20X%20Repair%20Manual/GR00003800-22C.pdf,"TC-SST-ECU Temperature, Fluid Temperature Sensor System (Correlation Error)"
+Mitsubishi,P180C,https://roadraceengineering.com/evo/tech/manual/Manual%20-%20EVO%20X/EVO%20X%20Repair%20Manual/GR00003800-22C.pdf,Clutch Pressure Cut Spool Sticking
+Mitsubishi,P181B,https://roadraceengineering.com/evo/tech/manual/Manual%20-%20EVO%20X/EVO%20X%20Repair%20Manual/GR00003800-22C.pdf,Clutch 1 (Pressure Low Range Out)
+Mitsubishi,P181C,https://roadraceengineering.com/evo/tech/manual/Manual%20-%20EVO%20X/EVO%20X%20Repair%20Manual/GR00003800-22C.pdf,Clutch 1 (Pressure High Range Out)
+Mitsubishi,P181E,https://roadraceengineering.com/evo/tech/manual/Manual%20-%20EVO%20X/EVO%20X%20Repair%20Manual/GR00003800-22C.pdf,Clutch 2 (Pressure Low Range Out)
+Mitsubishi,P181F,https://roadraceengineering.com/evo/tech/manual/Manual%20-%20EVO%20X/EVO%20X%20Repair%20Manual/GR00003800-22C.pdf,Clutch 2 (Pressure High Range Out)
+Mitsubishi,P1820,https://roadraceengineering.com/evo/tech/manual/Manual%20-%20EVO%20X/EVO%20X%20Repair%20Manual/GR00003800-22C.pdf,Shift Fork Position Sensor 1 System (Voltage Low Range Out)
+Mitsubishi,P1821,https://roadraceengineering.com/evo/tech/manual/Manual%20-%20EVO%20X/EVO%20X%20Repair%20Manual/GR00003800-22C.pdf,Shift Fork Position Sensor 1 System (Voltage High Range Out)
+Mitsubishi,P1822,https://roadraceengineering.com/evo/tech/manual/Manual%20-%20EVO%20X/EVO%20X%20Repair%20Manual/GR00003800-22C.pdf,Shift Fork Position Sensor 1 System (Output Range Out)
+Mitsubishi,P1823,https://roadraceengineering.com/evo/tech/manual/Manual%20-%20EVO%20X/EVO%20X%20Repair%20Manual/GR00003800-22C.pdf,Shift Fork Position Sensor 1 System (Neutral)
+Mitsubishi,P1824,https://roadraceengineering.com/evo/tech/manual/Manual%20-%20EVO%20X/EVO%20X%20Repair%20Manual/GR00003800-22C.pdf,Shift Fork Position Sensor 1 System (Poor Performance)
+Mitsubishi,P1825,https://roadraceengineering.com/evo/tech/manual/Manual%20-%20EVO%20X/EVO%20X%20Repair%20Manual/GR00003800-22C.pdf,Shift Fork Position Sensor 2 System (Voltage Low Range Out)
+Mitsubishi,P1826,https://roadraceengineering.com/evo/tech/manual/Manual%20-%20EVO%20X/EVO%20X%20Repair%20Manual/GR00003800-22C.pdf,Shift Fork Position Sensor 2 System (Voltage High Range Out)
+Mitsubishi,P1827,https://roadraceengineering.com/evo/tech/manual/Manual%20-%20EVO%20X/EVO%20X%20Repair%20Manual/GR00003800-22C.pdf,Shift Fork Position Sensor 2 System (Output Range Out)
+Mitsubishi,P1828,https://roadraceengineering.com/evo/tech/manual/Manual%20-%20EVO%20X/EVO%20X%20Repair%20Manual/GR00003800-22C.pdf,Shift Fork Position Sensor 2 System (Neutral)
+Mitsubishi,P1829,https://roadraceengineering.com/evo/tech/manual/Manual%20-%20EVO%20X/EVO%20X%20Repair%20Manual/GR00003800-22C.pdf,Shift Fork Position Sensor 2 System (Poor Performance)
+Mitsubishi,P182A,https://roadraceengineering.com/evo/tech/manual/Manual%20-%20EVO%20X/EVO%20X%20Repair%20Manual/GR00003800-22C.pdf,Shift Fork Position Sensor 3 System (Voltage Low Range Out)
+Mitsubishi,P182B,https://roadraceengineering.com/evo/tech/manual/Manual%20-%20EVO%20X/EVO%20X%20Repair%20Manual/GR00003800-22C.pdf,Shift Fork Position Sensor 3 System (Voltage High Range Out)
+Mitsubishi,P182C,https://roadraceengineering.com/evo/tech/manual/Manual%20-%20EVO%20X/EVO%20X%20Repair%20Manual/GR00003800-22C.pdf,Shift Fork Position Sensor 3 System (Output Range Out)
+Mitsubishi,P182D,https://roadraceengineering.com/evo/tech/manual/Manual%20-%20EVO%20X/EVO%20X%20Repair%20Manual/GR00003800-22C.pdf,Shift Fork Position Sensor 3 System (Neutral)
+Mitsubishi,P182E,https://roadraceengineering.com/evo/tech/manual/Manual%20-%20EVO%20X/EVO%20X%20Repair%20Manual/GR00003800-22C.pdf,Shift Fork Position Sensor 3 System (Poor Performance)
+Mitsubishi,P1831,https://roadraceengineering.com/evo/tech/manual/Manual%20-%20EVO%20X/EVO%20X%20Repair%20Manual/GR00003800-22C.pdf,Shift Fork Position Sensor 4 System (Voltage Low Range Out)
+Mitsubishi,P1832,https://roadraceengineering.com/evo/tech/manual/Manual%20-%20EVO%20X/EVO%20X%20Repair%20Manual/GR00003800-22C.pdf,Shift Fork Position Sensor 4 System (Voltage High Range Out)
+Mitsubishi,P1833,https://roadraceengineering.com/evo/tech/manual/Manual%20-%20EVO%20X/EVO%20X%20Repair%20Manual/GR00003800-22C.pdf,Shift Fork Position Sensor 4 System (Output Range Out)
+Mitsubishi,P1834,https://roadraceengineering.com/evo/tech/manual/Manual%20-%20EVO%20X/EVO%20X%20Repair%20Manual/GR00003800-22C.pdf,Shift Fork Position Sensor 4 System (Neutral)
+Mitsubishi,P1835,https://roadraceengineering.com/evo/tech/manual/Manual%20-%20EVO%20X/EVO%20X%20Repair%20Manual/GR00003800-22C.pdf,Shift Fork Position Sensor 4 System (Poor Performance)
+Mitsubishi,P1836,https://roadraceengineering.com/evo/tech/manual/Manual%20-%20EVO%20X/EVO%20X%20Repair%20Manual/GR00003800-22C.pdf,Shift Fork 1 Malfunction
+Mitsubishi,P183D,https://roadraceengineering.com/evo/tech/manual/Manual%20-%20EVO%20X/EVO%20X%20Repair%20Manual/GR00003800-22C.pdf,Shift Fork 2 Malfunction
+Mitsubishi,P1844,https://roadraceengineering.com/evo/tech/manual/Manual%20-%20EVO%20X/EVO%20X%20Repair%20Manual/GR00003800-22C.pdf,Shift Fork 3 Malfunction
+Mitsubishi,P184B,https://roadraceengineering.com/evo/tech/manual/Manual%20-%20EVO%20X/EVO%20X%20Repair%20Manual/GR00003800-22C.pdf,Shift Fork 4 Malfunction
+Mitsubishi,P1852,https://roadraceengineering.com/evo/tech/manual/Manual%20-%20EVO%20X/EVO%20X%20Repair%20Manual/GR00003800-22C.pdf,Shift Fork 1 or 2 Opposite Direction Movement
+Mitsubishi,P1855,https://roadraceengineering.com/evo/tech/manual/Manual%20-%20EVO%20X/EVO%20X%20Repair%20Manual/GR00003800-22C.pdf,Shift Fork 3 or 4 Opposite Direction Movement
+Mitsubishi,P1857,https://roadraceengineering.com/evo/tech/manual/Manual%20-%20EVO%20X/EVO%20X%20Repair%20Manual/GR00003800-22C.pdf,Odd Number Gear Axle Interlock
+Mitsubishi,P1858,https://roadraceengineering.com/evo/tech/manual/Manual%20-%20EVO%20X/EVO%20X%20Repair%20Manual/GR00003800-22C.pdf,Even Number Gear Axle Interlock
+Mitsubishi,P1859,https://roadraceengineering.com/evo/tech/manual/Manual%20-%20EVO%20X/EVO%20X%20Repair%20Manual/GR00003800-22C.pdf,Disengagement Too Late with Clutch 1
+Mitsubishi,P185A,https://roadraceengineering.com/evo/tech/manual/Manual%20-%20EVO%20X/EVO%20X%20Repair%20Manual/GR00003800-22C.pdf,Engagement Too Late with Clutch 1
+Mitsubishi,P185B,https://roadraceengineering.com/evo/tech/manual/Manual%20-%20EVO%20X/EVO%20X%20Repair%20Manual/GR00003800-22C.pdf,Disengagement Too Late with Clutch 2
+Mitsubishi,P185C,https://roadraceengineering.com/evo/tech/manual/Manual%20-%20EVO%20X/EVO%20X%20Repair%20Manual/GR00003800-22C.pdf,Engagement Too Late with Clutch 2
+Mitsubishi,P185D,https://roadraceengineering.com/evo/tech/manual/Manual%20-%20EVO%20X/EVO%20X%20Repair%20Manual/GR00003800-22C.pdf,Clutch Open Not Possible
+Mitsubishi,P1862,https://roadraceengineering.com/evo/tech/manual/Manual%20-%20EVO%20X/EVO%20X%20Repair%20Manual/GR00003800-22C.pdf,TC-SST High Side 1 System (Overcurrent)
+Mitsubishi,P1863,https://roadraceengineering.com/evo/tech/manual/Manual%20-%20EVO%20X/EVO%20X%20Repair%20Manual/GR00003800-22C.pdf,TC-SST High Side 1 System (Open Circuit)
+Mitsubishi,P1864,https://roadraceengineering.com/evo/tech/manual/Manual%20-%20EVO%20X/EVO%20X%20Repair%20Manual/GR00003800-22C.pdf,TC-SST High Side 1 System (Short to Power Supply)
+Mitsubishi,P1866,https://roadraceengineering.com/evo/tech/manual/Manual%20-%20EVO%20X/EVO%20X%20Repair%20Manual/GR00003800-22C.pdf,TC-SST High Side 2 System (Overcurrent)
+Mitsubishi,P1867,https://roadraceengineering.com/evo/tech/manual/Manual%20-%20EVO%20X/EVO%20X%20Repair%20Manual/GR00003800-22C.pdf,TC-SST High Side 2 System (Open Circuit)
+Mitsubishi,P1868,https://roadraceengineering.com/evo/tech/manual/Manual%20-%20EVO%20X/EVO%20X%20Repair%20Manual/GR00003800-22C.pdf,TC-SST High Side 2 System (Short to Power Supply)
+Mitsubishi,P186A,https://roadraceengineering.com/evo/tech/manual/Manual%20-%20EVO%20X/EVO%20X%20Repair%20Manual/GR00003800-22C.pdf,TC-SST High Side 3 System (Overcurrent)
+Mitsubishi,P186B,https://roadraceengineering.com/evo/tech/manual/Manual%20-%20EVO%20X/EVO%20X%20Repair%20Manual/GR00003800-22C.pdf,TC-SST High Side 3 System (Open Circuit)
+Mitsubishi,P186C,https://roadraceengineering.com/evo/tech/manual/Manual%20-%20EVO%20X/EVO%20X%20Repair%20Manual/GR00003800-22C.pdf,TC-SST High Side 3 System (Short to Power Supply)
+Mitsubishi,P186D,https://roadraceengineering.com/evo/tech/manual/Manual%20-%20EVO%20X/EVO%20X%20Repair%20Manual/GR00003800-22C.pdf,TC-SST High Side 1 System (Voltage Low Range Out)
+Mitsubishi,P186E,https://roadraceengineering.com/evo/tech/manual/Manual%20-%20EVO%20X/EVO%20X%20Repair%20Manual/GR00003800-22C.pdf,TC-SST High Side 2 System (Voltage Low Range Out)
+Mitsubishi,P186F,https://roadraceengineering.com/evo/tech/manual/Manual%20-%20EVO%20X/EVO%20X%20Repair%20Manual/GR00003800-22C.pdf,TC-SST High Side 3 System (Voltage Low Range Out)
+Mitsubishi,P1870,https://roadraceengineering.com/evo/tech/manual/Manual%20-%20EVO%20X/EVO%20X%20Repair%20Manual/GR00003800-22C.pdf,Engine Torque Signal Abnormality
+Mitsubishi,P1871,https://roadraceengineering.com/evo/tech/manual/Manual%20-%20EVO%20X/EVO%20X%20Repair%20Manual/GR00003800-22C.pdf,APS System (Signal Abnormality)
+Mitsubishi,P1872,https://roadraceengineering.com/evo/tech/manual/Manual%20-%20EVO%20X/EVO%20X%20Repair%20Manual/GR00003800-22C.pdf,Shift Lever to TC-SST System (Q-A Function Abnormality)
+Mitsubishi,P1873,https://roadraceengineering.com/evo/tech/manual/Manual%20-%20EVO%20X/EVO%20X%20Repair%20Manual/GR00003800-22C.pdf,Clutch 1 System (Pressure Abnormality)
+Mitsubishi,P1874,https://roadraceengineering.com/evo/tech/manual/Manual%20-%20EVO%20X/EVO%20X%20Repair%20Manual/GR00003800-22C.pdf,Clutch 2 System (Pressure Abnormality)
+Mitsubishi,P1875,https://roadraceengineering.com/evo/tech/manual/Manual%20-%20EVO%20X/EVO%20X%20Repair%20Manual/GR00003800-22C.pdf,Damper Speed Sensor System (Poor Performance)
+Mitsubishi,P1876,https://roadraceengineering.com/evo/tech/manual/Manual%20-%20EVO%20X/EVO%20X%20Repair%20Manual/GR00003800-22C.pdf,Gear Block 1st Gear
+Mitsubishi,P1877,https://roadraceengineering.com/evo/tech/manual/Manual%20-%20EVO%20X/EVO%20X%20Repair%20Manual/GR00003800-22C.pdf,Gear Block 2nd Gear
+Mitsubishi,P1878,https://roadraceengineering.com/evo/tech/manual/Manual%20-%20EVO%20X/EVO%20X%20Repair%20Manual/GR00003800-22C.pdf,Gear Block 3rd Gear
+Mitsubishi,P1879,https://roadraceengineering.com/evo/tech/manual/Manual%20-%20EVO%20X/EVO%20X%20Repair%20Manual/GR00003800-22C.pdf,Gear Block 4th Gear
+Mitsubishi,P187A,https://roadraceengineering.com/evo/tech/manual/Manual%20-%20EVO%20X/EVO%20X%20Repair%20Manual/GR00003800-22C.pdf,Gear Block 5th Gear
+Mitsubishi,P187B,https://roadraceengineering.com/evo/tech/manual/Manual%20-%20EVO%20X/EVO%20X%20Repair%20Manual/GR00003800-22C.pdf,Gear Block 6th Gear
+Mitsubishi,P187C,https://roadraceengineering.com/evo/tech/manual/Manual%20-%20EVO%20X/EVO%20X%20Repair%20Manual/GR00003800-22C.pdf,Gear Block Reverse Gear
+Mitsubishi,P1880,https://roadraceengineering.com/evo/tech/manual/Manual%20-%20EVO%20X/EVO%20X%20Repair%20Manual/GR00003800-22C.pdf,EOL Mode Active
+Mitsubishi,P1881,https://roadraceengineering.com/evo/tech/manual/Manual%20-%20EVO%20X/EVO%20X%20Repair%20Manual/GR00003800-22C.pdf,Twin Clutch SST Control Mode Switch System (Malfunction)
+Mitsubishi,P198D,https://roadraceengineering.com/evo/tech/manual/Manual%20-%20EVO%20X/EVO%20X%20Repair%20Manual/GR00003800-22C.pdf,EEPROM System
+Mitsubishi,P198E,https://roadraceengineering.com/evo/tech/manual/Manual%20-%20EVO%20X/EVO%20X%20Repair%20Manual/GR00003800-22C.pdf,Lever Position Sensor System
+Mitsubishi,P198F,https://roadraceengineering.com/evo/tech/manual/Manual%20-%20EVO%20X/EVO%20X%20Repair%20Manual/GR00003800-22C.pdf,Lever Position Sensor System
+Mitsubishi,U1003,https://roadraceengineering.com/evo/tech/manual/Manual%20-%20EVO%20X/EVO%20X%20Repair%20Manual/GR00003600-22A.pdf,Bus Off (Local CAN)
+Mitsubishi,U1415,https://roadraceengineering.com/evo/tech/manual/Manual%20-%20EVO%20X/EVO%20X%20Repair%20Manual/GR00003600-22A.pdf,Coding Incomplete or Failed
+Mitsubishi,U1417,https://roadraceengineering.com/evo/tech/manual/Manual%20-%20EVO%20X/EVO%20X%20Repair%20Manual/GR00003600-22A.pdf,Coding Data Malfunction
+Mitsubishi,U1425,https://roadraceengineering.com/evo/tech/manual/Manual%20-%20EVO%20X/EVO%20X%20Repair%20Manual/GR00003600-22A.pdf,TC-SST Data Error
+Mitsubishi,U1426,https://roadraceengineering.com/evo/tech/manual/Manual%20-%20EVO%20X/EVO%20X%20Repair%20Manual/GR00003600-22A.pdf,ASC Data Error
+Mitsubishi,U1427,https://roadraceengineering.com/evo/tech/manual/Manual%20-%20EVO%20X/EVO%20X%20Repair%20Manual/GR00003600-22A.pdf,Wheel Speed Sensor Data Error
+Mitsubishi,U1428,https://roadraceengineering.com/evo/tech/manual/Manual%20-%20EVO%20X/EVO%20X%20Repair%20Manual/GR00003600-22A.pdf,G and Yaw Rate Sensor Data Error

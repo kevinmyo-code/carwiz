@@ -5,8 +5,7 @@
 
 It downloads the yearly MFR_COMMS_RECEIVED files from static.nhtsa.gov into a cache folder outside the
 repository, then prints each matching communication once: its NHTSA id, models and years, codes, and summary.
-Read the bulletin itself before writing a variant from it:
-https://static.nhtsa.gov/odi/tsbs/<year>/MC-<NHTSA id>-0001.pdf, where the year is often the year NHTSA got it.
+Read the bulletin itself with read_bulletin.py before writing a variant from it.
 """
 
 from __future__ import annotations
