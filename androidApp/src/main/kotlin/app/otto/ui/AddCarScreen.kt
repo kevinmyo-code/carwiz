@@ -48,9 +48,11 @@ private val FormSaver = listSaver<CarForm, String>(
 )
 
 @Composable
-fun AddCarScreen(units: Units, onAdd: (CarForm) -> Unit, onBack: () -> Unit, modifier: Modifier = Modifier) {
+fun AddCarScreen(units: Units, onAdd: (CarForm) -> Unit, onBack: () -> Unit, modifier: Modifier = Modifier, vinInGarage: (CarForm) -> Boolean = { false }) {
     var form by rememberSaveable(stateSaver = FormSaver) { mutableStateOf(NO_FORM) }
+    var sent by rememberSaveable { mutableStateOf(false) }
     val wrong = form.wrong()
+    val known = vinInGarage(form)
     Column(modifier) {
         TopBar(onBack) {
             Column(Modifier.weight(1f).padding(start = OttoSpace.tight)) {
@@ -69,7 +71,7 @@ fun AddCarScreen(units: Units, onAdd: (CarForm) -> Unit, onBack: () -> Unit, mod
                 color = OttoTheme.colors.ink,
             )
             Block(head = stringResource(R.string.add_car_needs), note = stringResource(R.string.add_car_leave_empty), spacing = OttoSpace.gutter) {
-                DetailFields(form, wrong, units, onChange = { form = it })
+                DetailFields(form, wrong, known, units, onChange = { form = it })
             }
             Block {
                 Field(
@@ -83,15 +85,34 @@ fun AddCarScreen(units: Units, onAdd: (CarForm) -> Unit, onBack: () -> Unit, mod
         }
         Foot {
             CompositionLocalProvider(LocalButtonHeight provides OttoSize.footButton) {
-                MainButton(stringResource(R.string.add_car), { onAdd(form) }, Modifier.fillMaxWidth(), enabled = wrong.isEmpty())
+                MainButton(
+                    stringResource(R.string.add_car),
+                    {
+                        if (!sent) {
+                            sent = true
+                            onAdd(form)
+                        }
+                    },
+                    Modifier.fillMaxWidth(),
+                    enabled = wrong.isEmpty() && !known && !sent,
+                )
             }
         }
     }
 }
 
 @Composable
-private fun DetailFields(form: CarForm, wrong: Set<FormField>, units: Units, onChange: (CarForm) -> Unit) {
-    FormTextField(form.vin, { onChange(form.copy(vin = it)) }, R.string.vin_optional, R.string.vin_help, R.string.vin_invalid, FormField.Vin in wrong, VIN_KEYS, textStyle = OttoTheme.type.code)
+private fun DetailFields(form: CarForm, wrong: Set<FormField>, vinInGarage: Boolean, units: Units, onChange: (CarForm) -> Unit) {
+    FormTextField(
+        form.vin,
+        { onChange(form.copy(vin = it)) },
+        R.string.vin_optional,
+        R.string.vin_help,
+        if (vinInGarage) R.string.vin_in_garage else R.string.vin_invalid,
+        FormField.Vin in wrong || vinInGarage,
+        VIN_KEYS,
+        textStyle = OttoTheme.type.code,
+    )
     FormTextField(form.make, { onChange(form.copy(make = it)) }, R.string.detail_make, R.string.make_help, keys = WORD_KEYS)
     FormTextField(form.model, { onChange(form.copy(model = it)) }, R.string.detail_model, R.string.model_help, keys = WORD_KEYS)
     FormTextField(form.year, { onChange(form.copy(year = it)) }, R.string.detail_year, R.string.year_help, R.string.year_wrong, FormField.Year in wrong, NUMBER_KEYS)

@@ -34,6 +34,7 @@ enum Words {
     static let vinOptional = "VIN, optional"
     static let vinHelp = "17 characters, on the door jamb or under the windscreen. Otto fills in what the VIN gives."
     static let vinInvalid = "A VIN has 17 letters and digits, with no I, O or Q."
+    static let vinInGarage = "This VIN is already in your garage."
     static let makeHelp = "Who built it. For example, Subaru."
     static let modelHelp = "For example, Outback."
     static let yearHelp = "The model year."

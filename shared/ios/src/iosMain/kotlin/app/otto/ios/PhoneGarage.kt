@@ -16,6 +16,7 @@ import app.otto.garage.addByHand
 import app.otto.garage.deleteService
 import app.otto.garage.edit
 import app.otto.garage.editService
+import app.otto.garage.hasVinOf
 import app.otto.garage.intervalDistances
 import app.otto.garage.intervals
 import app.otto.garage.logService
@@ -96,8 +97,11 @@ class PhoneGarage internal constructor(
         },
     )
 
-    fun wrongFields(name: String, vin: String, make: String, model: String, year: String, engine: String, fuel: String?, odometer: String): List<String> =
-        handForm(name, vin, make, model, year, engine, fuel, odometer).wrong().map { it.name }
+    fun wrongFields(name: String, vin: String, make: String, model: String, year: String, engine: String, fuel: String?, odometer: String): List<String> {
+        val form = handForm(name, vin, make, model, year, engine, fuel, odometer)
+        val known = if (saved.garage.value?.hasVinOf(form) == true) listOf(VIN_IN_GARAGE) else emptyList()
+        return form.wrong().map { it.name } + known
+    }
 
     fun addByHand(name: String, vin: String, make: String, model: String, year: String, engine: String, fuel: String?, odometer: String): String {
         val id = newCarId()
@@ -258,6 +262,7 @@ class PhoneGarage internal constructor(
 
     private companion object {
         const val EMPTY_INTERVAL = "Empty"
+        const val VIN_IN_GARAGE = "VinInGarage"
     }
 }
 
