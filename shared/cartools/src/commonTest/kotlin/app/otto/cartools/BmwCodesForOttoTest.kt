@@ -48,7 +48,7 @@ class BmwCodesForOttoTest {
         val code = assertIs<BmwEngineCodes.Read>(bmwCodes(read)).codes.single()
         assertEquals("2A82", code.code)
         assertEquals(MeaningSource.MakerBulletin, code.source)
-        assertTrue(code.meaning.startsWith("intake VANOS failed the engine computer's cam timing test"), code.meaning)
+        assertTrue(code.meaning.startsWith("intake VANOS stiff or jammed"), code.meaning)
         assertTrue("SI B12 14 12" in code.meaning && "VANOS gear can loosen or break" in code.meaning, code.meaning)
     }
 

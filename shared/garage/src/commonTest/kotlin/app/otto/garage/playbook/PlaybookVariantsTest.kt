@@ -136,9 +136,10 @@ class PlaybookVariantsTest {
     }
 
     @Test
-    fun anN52SixInTheBuildWindowWithACamTimingCodeGetsBmwsVanosBoltBulletin() {
-        assertEquals(listOf(10149287), bulletinsFor("P0014", car("BMW", "328i", 2010, 3.0, Fuel.Gasoline)))
-        assertEquals(emptyList(), bulletinsFor("P0014", car("BMW", "328i", 2008, 3.0, Fuel.Gasoline)))
+    fun anN52SixWithACamTimingCodeGetsTheVanosBulletinsForItsBuildYear() {
+        assertEquals(listOf(10181214), bulletinsFor("P0014", car("BMW", "328i", 2008, 3.0, Fuel.Gasoline)))
+        assertEquals(listOf(10149287, 10181214), bulletinsFor("P0014", car("BMW", "328i", 2010, 3.0, Fuel.Gasoline)))
+        assertEquals(listOf(10149287), bulletinsFor("P0014", car("BMW", "328i", 2011, 3.0, Fuel.Gasoline)))
     }
 
     @Test

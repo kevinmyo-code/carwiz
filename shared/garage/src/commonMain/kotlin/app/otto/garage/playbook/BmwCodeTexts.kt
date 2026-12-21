@@ -4,9 +4,10 @@ import app.otto.obd.BmwCode
 
 internal val BMW_CODE_TEXTS: Map<BmwCode, String> = listOf(
     text("intake VANOS did not reach its cam position in a cold start", "2A7C", "130709"),
-    text("intake VANOS failed the engine computer's cam timing test", "2A82"),
+    text("intake VANOS stiff or jammed", "2A82"),
+    text("exhaust VANOS stiff or jammed", "2A87"),
     text("exhaust VANOS did not reach its cam position in a cold start", "2A7A", "13070A"),
-    text("intake camshaft sticking, so VANOS cannot move it as asked", "2A87", "2D5A", "130104", "130715"),
+    text("intake camshaft sticking, so VANOS cannot move it as asked", "2D5A", "130104", "130715"),
     text("intake VANOS did not reach the cam position the engine computer asked for", "2D5B", "130108", "130713"),
     text("exhaust VANOS could not be controlled in a cold start", "2D54", "13070C"),
     text("intake VANOS could not be controlled in a cold start", "2D55", "13070B"),

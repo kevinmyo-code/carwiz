@@ -22,6 +22,21 @@ internal val VANOS_GEAR_BOLTS = BmwBulletin(
         "April 2012, with a rattle, lost power, and the check engine light",
 )
 
+internal val VANOS_SOLENOIDS = BmwBulletin(
+    number = "SI B11 02 08",
+    nhtsaId = 10181214,
+    cars = N52_CARS.madeIn(2006..2010) + listOf(
+        CarMatch("BMW", setOf("135i"), 2008..2010),
+        CarMatch("BMW", setOf("335i", "335xi", "335i xDrive"), 2007..2010),
+        CarMatch("BMW", setOf("535i", "535xi", "535i xDrive"), 2008..2010),
+        CarMatch("BMW", setOf("X6"), 2008..2010, liters = 3.0),
+    ),
+    codes = bmwCodes("2A82", "2A87", "130108", "130308"),
+    finding = "on N51, N52, and N54 sixes built from March 2005 to January 2010, too little oil pressure reaches the VANOS units, " +
+        "and engine power drops until the ignition is cycled. BMW first checks that the insert in the oil filter cap is there, " +
+        "then replaces both VANOS solenoids and changes the oil",
+)
+
 private val ECCENTRIC_SHAFT_SENSOR_OIL = BmwBulletin(
     number = "SI B11 06 16",
     nhtsaId = 10151300,
@@ -43,4 +58,4 @@ private val LEAK_PUMP = BmwBulletin(
         "its emissions warranty",
 )
 
-internal val BMW_SIX_BULLETINS = listOf(VANOS_GEAR_BOLTS, ECCENTRIC_SHAFT_SENSOR_OIL, LEAK_PUMP)
+internal val BMW_SIX_BULLETINS = listOf(VANOS_GEAR_BOLTS, VANOS_SOLENOIDS, ECCENTRIC_SHAFT_SENSOR_OIL, LEAK_PUMP)

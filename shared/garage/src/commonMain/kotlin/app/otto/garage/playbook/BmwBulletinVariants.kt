@@ -21,4 +21,15 @@ internal val BMW_BULLETIN_VARIANTS = listOf(
             "dealer to check for an open campaign first. With a rattle and these codes, don't drive it hard, and get it seen soon.",
         VANOS_GEAR_BOLTS.source,
     ),
+    PlaybookVariant(
+        VANOS_SOLENOIDS.cars,
+        codes("P0010", "P0011", "P0012", "P0013", "P0014", "P0015"),
+        "On BMW sixes with the N51, N52, or N54 engine built from March 2005 to January 2010, BMW found that too little oil " +
+            "pressure can reach the VANOS units, the cam timing adjusters. The car loses power after a long drive, then runs " +
+            "normally once the ignition is switched off and on. A BMW scanner shows 2A82, 2A87, 130108, or 130308. Test: take " +
+            "out the oil filter cap and check that its insert is there, since it can be thrown out with the old filter. Without " +
+            "it, unfiltered oil can clog the VANOS solenoids, and BMW replaces the whole cap. Fix: BMW replaces both VANOS " +
+            "solenoids and changes the oil and filter.",
+        VANOS_SOLENOIDS.source,
+    ),
 )

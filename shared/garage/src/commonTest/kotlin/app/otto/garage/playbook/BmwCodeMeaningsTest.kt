@@ -39,7 +39,7 @@ class BmwCodeMeaningsTest {
     @Test
     fun aCarWithNoDetailsGetsEveryBulletinNumberButNoneThatCoversIt() {
         val shared = meaning("130108", CarDetails.None)
-        assertEquals("SI B12 14 12, SI B12 08 18", shared.bulletinNumbers)
+        assertEquals("SI B12 14 12, SI B11 02 08, SI B12 08 18", shared.bulletinNumbers)
         assertFalse(shared.coversCar)
     }
 
@@ -49,6 +49,14 @@ class BmwCodeMeaningsTest {
         assertTrue("SI B01 04 24" in meaning("191C02", car("530i", 2017, 2.0)).bulletinNumbers)
         assertEquals("SI B01 03 24", meaning("191C02", car("M340i", 2022, 3.0)).bulletinNumbers)
         assertFalse(meaning("191C02", car("335i", 2015, 3.0)).coversCar)
+    }
+
+    @Test
+    fun theVanosSolenoidBulletinCoversSixesBuiltBeforeTheGearBoltOne() {
+        val n54 = car("335i", 2008, 3.0)
+        assertEquals("SI B11 02 08", meaning("2A87", n54).bulletinNumbers)
+        assertTrue(meaning("2A87", n54).text.startsWith("exhaust VANOS"))
+        assertEquals("SI B12 14 12", meaning("2A87", car("335i", 2011, 3.0)).bulletinNumbers)
     }
 
     @Test
