@@ -143,6 +143,7 @@ class PlaybooksAheadTest {
         val said = otto(model, gtiWithACatalystCode, slow).answer(whatsWrong).words()
         assertEquals(listOf("Your catalyst is wearing out."), said)
         assertEquals(listOf(listOf(whatsWrong), listOf(whatsWrong) + lookedUp("P0420")), model.asked.map { it.conversation })
+        assertEquals(emptyList(), marks.all<TurnMark.VendorFailed>())
     }
 
     @Test
