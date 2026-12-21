@@ -29,7 +29,7 @@ Kevin does these once. The button names come from [Google's guide](https://suppo
 
 1. In Play Console, open Otto and choose **Protected with Play** in the left menu. Scroll to **Play Integrity API**.
 2. Choose **Get started**, then **Link existing project**. Pick the Google Cloud project that already publishes Otto, and choose **Link cloud project**. This turns the API on in that project and accepts [Google's terms](https://developer.android.com/google/play/integrity/terms).
-3. In the Google Cloud console, open the same project. Open **IAM & Admin**, choose **Service Accounts**, and choose **Create service account**. Name it `otto-play-integrity`, give it no role, and choose **Done**.
+3. In the Google Cloud console, open the same project. Open **IAM & Admin**, choose **Service Accounts**, and choose **Create service account**. Name it `otto-play-integrity` and choose **Create and continue**. Under **Permissions**, choose the role **Service Usage Consumer**, then **Continue** and **Done**. Google's guide names no role, but [a developer without this one](https://stackoverflow.com/questions/75906280) got `You are not authorized to decode the requested integrity token`.
 4. Open the new account. On **Keys**, choose **Add key**, **Create new key**, **JSON**, and **Create**. The browser downloads the key file.
 5. Put the whole file in a repository secret, then delete the file:
 
@@ -115,7 +115,7 @@ An `undecided` check has one of these when the backend could not decide:
 | Reason | Meaning |
 | --- | --- |
 | `not_set_up` | The secret for that phone's platform is not set. |
-| `google_refused` | Google refused the backend. The key, the linked project, or the API is likely wrong. Read the `app_check_google` log line. |
+| `google_refused` | Google refused the backend. The key, the account's role, the linked project, or the API is likely wrong. Read the `app_check_google` log line. |
 | `google_busy` | The day's quota is used up. |
 | `google_unreachable` | Google did not answer in time, or answered with an error of its own. |
 | `backend_busy` | Google was already reading 4 other proofs. When it keeps coming back, Google is slow or something is flooding the check. |
