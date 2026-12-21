@@ -177,6 +177,16 @@ class VoiceTokensTest < ActionDispatch::IntegrationTest
     assert_equal [ "daily_limit", "2026-12-19T00:00:00Z" ], response.parsed_body.values_at("why", "resets_at")
   end
 
+  test "a cartesia answer that is not HTTP answers bad gateway and counts no key" do
+    @cartesia.reply("garbled", "{}")
+
+    post "/voice_tokens", headers: bearer(@token)
+
+    assert_response :bad_gateway
+    assert_equal "cartesia did not answer: Net::HTTPBadResponse", response.parsed_body["error"]
+    assert_equal 0, Install.authenticate(@token).turns_on(Date.current, TurnCap::VOICE_KEY)
+  end
+
   test "a refused cartesia token answers bad gateway" do
     @cartesia.reply(401, { error: "bad key" }.to_json)
 
