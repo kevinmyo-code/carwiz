@@ -44,7 +44,14 @@ The garage saves the result with the scan. A scan saved before this change loads
 
 ## What Otto hears
 
-`BmwCodeFacts` in `shared/voice` adds a line after the generic codes, for the user's own car and for a guest car. Each code carries its meaning when `BmwCodeMeanings` in `shared/garage/.../playbook/BmwCodeMeanings.kt` has it. That table holds only the codes that these BMW bulletins on NHTSA name, with the meanings in our own words:
+`BmwCodeFacts` in `shared/voice` adds a line after the generic codes, for the user's own car and for a guest car. Each code carries its meaning when `BmwCodeMeanings` in `shared/garage/.../playbook/BmwCodeMeanings.kt` has it. The meanings, in our own words, are in `BmwCodeTexts.kt`. They hold only the codes that BMW bulletins on NHTSA name.
+
+One code can be in more than one bulletin. SI B12 14 12 names 130108 for loose bolts on older sixes, and SI B12 08 18 names it for a software error on the B46, B48, and B58. So each bulletin lists the cars it covers, and the lookup takes the car:
+
+- When one or more bulletins cover the car, Otto hears what each of them found.
+- When none covers the car, Otto hears the meaning and the bulletin numbers, and he is told not to say what those bulletins found. The same holds for a car whose details are unknown.
+
+`BmwSixBulletins.kt` holds the bulletins for the older sixes:
 
 | Bulletin | NHTSA id | Codes | Finding |
 | --- | --- | --- | --- |
@@ -52,13 +59,45 @@ The garage saves the result with the scan. A scan saved before this change loads
 | SI B11 06 16, May 2016 | 10151300 | 2A37, 2A47, and on the F10 and F25 134E08 | Oil leaks past the Valvetronic sensor gasket into the sensor plug or the DME plug on N51 and N52 sixes. |
 | SI B01 05 11, December 2012 | 10150364 | 2A17, 2B3A, 2B3B, 2B3C, and 2B3D | The fuel tank leak check pump (DMTL) wears out on 2007 to 2009 X5 3.0si cars with the N52K. |
 
+`BmwBSeriesBulletins.kt` holds the bulletins for the B46, B48, and B58:
+
+| Bulletin | NHTSA id | Codes | Finding |
+| --- | --- | --- | --- |
+| SI B01 03 24, SI B01 04 19, SI B01 04 24 | 11035497, 11008102, 11009011 | 118001, 118401, 190F08, 191C02, 195014 | The purge valve leaks or sticks with age. The warranty is 15 years or 150,000 miles. |
+| SI B13 04 20 | 10176363 | 118001, 118401, 191C02, 195014 | The purge valve breaks inside. |
+| SI B16 03 22 | 10227547 | 190F08, 191C02 | A vent line in the fuel tank comes loose on the X3 and X4. |
+| SI B16 04 17 | 10146755 | 190302, 194006 | A loose fuel cap, a vapor leak, or a failed leak detector (NVLD). |
+| SI B11 07 17 | 10161546 | 118002 | Fuel builds up in the oil on short winter trips. |
+| SI B12 08 18 | 10136333 | 130104, 130108, 130304, 130308, 130709, 13070A, 13070B, 13070C, 130713 to 130716, 130E20, 130F20 | A software error sets cam timing faults. |
+| SI B12 13 18 | 10188938 | 21A02D | A software error makes the engine run rough or hesitate. |
+| SI B12 28 16 | 10146784 | 123401, 123411, 123412, 123437 | Noise in the engine sensor harness upsets the wastegate signal. |
+| SI B11 04 24 | 11008988 | 123432, 123433, 123511 | The wastegate lever corrodes on all-wheel-drive cars. |
+| SI B12 10 17 | 10149230 | 1E0001 | A software error lets the idle climb at altitude. |
+| SI B12 04 20 | 10172489 | 100213, 10170C | The throttle freezes in the cold. |
+| SI B12 31 16 | 10150963 | 10170F | Leaving the ignition on before starting puts the engine in limp mode. |
+| SI B12 21 17 | 10176362 | 151001 | A software error makes a cold start rough on the X1 and X2. |
+| SI B11 12 19 | 10171479 | 213A2B | The check for the crankshaft sensor wheel was too strict. |
+| SI B12 10 21 | 10212786 | 140110, 140210, 140310, 140410 | Software logs false misfires on the 330e and 530e. |
+| SI B12 11 25 | 11025668 | 033812 to 033819, 034AA5, 034AA8 | Software sets false faults on the newest 5 and 7 Series. |
+| SI B12 23 19 | 10163995 | 11A002, 160001, 160020, 180001, 180101 | A lost crankshaft signal can damage the catalytic converter. It also covers N20, N26, and N55 cars. |
+| SI B12 07 21 | 10252038 | 21B209 | The belt to the 48-volt starter generator slips. |
+| SI B11 18 16 | 10146810 | 1D2401, 1D2402, 1D2404 | Coolant gets into the thermostat wiring on the X1. |
+| SI B17 02 20 | 10224198 | 20A201 | Old coolant makes gas in the charge air cooling circuit. |
+| SI B17 03 20 | 10176366 | 20A201, 20A209 | The coolant line connectors leak in the cold. |
+| SI B11 22 16 | 10146628 | 1C2002, 1FB801 | An oil pressure warning that is false only below 60 miles. |
+| SI B12 07 18 | 10138375 | 1C0102 | A software error sets an oil pressure fault. |
+| SI B12 27 17 | 10136715 | 10501D | A software error sets a processor fault. |
+| SI B51 12 19 | 11005449 | 138206, 138207, 21B042, 21B043 | The air flaps behind the grille are blocked or broken. |
+
+[The B46, B48, and B58 note](bmw-b48-b58.md) says which of these also give Otto a finding for a generic code.
+
 Otto names any other BMW code as a BMW code that is not in the app's list, and gives his own best knowledge of it as such, as he does for an unlisted P1 code. For a UDS fault whose status says that the test is failing now, the line says so. The KWP2000 status byte is kept but not explained, because BMW's bit layout for it is not confirmed.
 
 This change alters the call brief only for a scan that holds a BMW read, so no existing gate case changes. A gate case for a BMW with DME codes waits for the next paid gate batch, which Kevin approves.
 
 ## What the owner sees
 
-Since 2026-12-20, the car screen on both apps shows a BMW engine codes block under Codes when the last scan asked the DME. `BmwCodesSection` in `androidApp/.../ui/BmwCodes.kt` draws it on Android, and `BmwCodesSection.swift` draws it on the iPhone from `BmwCodesView` in `shared/ios`. Each code shows its meaning from `BmwCodeMeanings` and the bulletin's SI number, or says that Otto's list does not cover it and sends the owner to Otto. A UDS code whose test is failing now carries a Failing now chip. `BmwFaults.Read.failingNow` in `shared/obd` holds that rule for the screens and for Otto. A read with no faults says "No BMW engine codes." Each failure in the table above gets one line that says why. The rows open nothing, because the scan reads no freeze frame for a DME code.
+Since 2026-12-20, the car screen on both apps shows a BMW engine codes block under Codes when the last scan asked the DME. `BmwCodesSection` in `androidApp/.../ui/BmwCodes.kt` draws it on Android, and `BmwCodesSection.swift` draws it on the iPhone from `BmwCodesView` in `shared/ios`. Each code shows its meaning from `BmwCodeMeanings` and the SI number of each bulletin that covers the car, joined with commas. When no bulletin covers the car, the row shows the number of every bulletin that names the code. A code that Otto's list does not cover sends the owner to Otto. A UDS code whose test is failing now carries a Failing now chip. `BmwFaults.Read.failingNow` in `shared/obd` holds that rule for the screens and for Otto. A read with no faults says "No BMW engine codes." Each failure in the table above gets one line that says why. The rows open nothing, because the scan reads no freeze frame for a DME code.
 
 ## Unverified until a real car
 
