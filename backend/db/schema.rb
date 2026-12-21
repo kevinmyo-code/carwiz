@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_21_000002) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_22_000002) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -90,7 +90,12 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_21_000002) do
     t.string "token_digest", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.uuid "user_id"
+    t.string "sign_in_nonce_digest", limit: 64
+    t.datetime "sign_in_nonce_expires_at"
     t.index ["token_digest"], name: "index_installs_on_token_digest", unique: true
+    t.index ["user_id"], name: "index_installs_on_user_id"
+    t.check_constraint "(sign_in_nonce_digest IS NULL) = (sign_in_nonce_expires_at IS NULL)", name: "sign_in_nonce_is_whole"
   end
 
   create_table "knowledge_lookup_hours", force: :cascade do |t|
@@ -151,6 +156,17 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_21_000002) do
     t.index ["install_id", "turn_id"], name: "index_usage_turns_on_install_id_and_turn_id", unique: true
   end
 
+  create_table "users", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.string "provider", limit: 20, null: false
+    t.string "subject", limit: 255, null: false
+    t.string "name", limit: 80
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["provider", "subject"], name: "index_users_on_provider_and_subject", unique: true
+    t.check_constraint "provider::text = ANY (ARRAY['google'::character varying, 'apple'::character varying]::text[])", name: "provider_is_known"
+    t.check_constraint "subject::text <> ''::text", name: "subject_is_not_empty"
+  end
+
   create_table "vehicle_knowledge_packs", force: :cascade do |t|
     t.string "make", limit: 64, null: false
     t.integer "model_year", null: false
@@ -184,6 +200,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_21_000002) do
   add_foreign_key "consults", "installs"
   add_foreign_key "diagnosis_outcomes", "installs"
   add_foreign_key "feedbacks", "installs"
+  add_foreign_key "installs", "users"
   add_foreign_key "knowledge_lookup_hours", "installs"
   add_foreign_key "pack_complaint_counts", "vehicle_knowledge_packs", on_delete: :cascade
   add_foreign_key "pack_recalls", "vehicle_knowledge_packs", on_delete: :cascade
