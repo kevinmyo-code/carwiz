@@ -16,6 +16,7 @@ data class PastCall(
     val log: List<LoggedLine> = emptyList(),
     val startCar: CallStartCar? = null,
     val toolAnswers: List<AnsweredTool> = emptyList(),
+    val rating: CallRating? = null,
 ) {
     fun trained(training: TrainingCopy): PastCall {
         val due = training == TrainingCopy.Due
