@@ -84,7 +84,10 @@ internal class AdapterSearch(
             return SearchEnd.Picked(it)
         }
         log("search ended, found ${seen.size}")
-        if (seen.isNotEmpty()) return SearchEnd.Seen(seen)
+        if (seen.isNotEmpty()) {
+            writeIfRunning(me, ScanState.Seen(seen, target))
+            return SearchEnd.Seen(seen)
+        }
         return searchFailed(me, radio.readiness().problem() ?: ScanProblem.NoAdapterFound, target)
     }
 
