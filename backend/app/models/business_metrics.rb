@@ -95,7 +95,8 @@ class BusinessMetrics
   def signals
     {
       feedback_7d: of_people(Feedback).where(created_at: (today - 6).beginning_of_day..).group(:kind).count,
-      outcomes_30d: of_people(DiagnosisOutcome).where(uploaded_at: days.first.beginning_of_day..).group(:result).count
+      outcomes_30d: of_people(DiagnosisOutcome).where(uploaded_at: days.first.beginning_of_day..).group(:result).count,
+      diagnostic_logs_today: of_people(DiagnosticLog).uploaded_on(today).count
     }
   end
 
