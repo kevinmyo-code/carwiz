@@ -6,10 +6,9 @@ internal val BMW_B_SERIES_OWNER_REPORTS: List<PlaybookVariant> = listOf(
         codes("P0217"),
         "On B46 and B48 fours, owners report coolant loss from plastic parts. One owner's oil filter housing cracked " +
             "at about 52,000 miles and dumped all the coolant, and a 2018 430i owner had the car towed after the same " +
-            "part cracked. The first owner expects the plastic coolant flange under the intake manifold to be next. " +
-            "Test: with the engine cold, check the coolant level, then pressure test the system and look below the oil " +
-            "filter housing. Fix: the leaking part with new seals, and bleed the system. If the temperature climbs, " +
-            "stop the engine.",
+            "part cracked. Test: with the engine cold, check the coolant level, then pressure test the system and look " +
+            "below the oil filter housing. Fix: the leaking part with new seals, and bleed the system. If the " +
+            "temperature climbs, stop the engine.",
         OwnerReports(
             listOf(
                 "https://f30.bimmerpost.com/forums/showthread.php?p=31024481",
