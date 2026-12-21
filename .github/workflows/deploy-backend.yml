@@ -65,8 +65,11 @@ jobs:
             echo "::error::Secret VIN_HASH_KEY must be at least 64 characters. The backend refuses to boot with a shorter key. Make it with openssl rand -hex 32."
             missing=1
           fi
-          if [ -n "$PLAY_INTEGRITY_SERVICE_ACCOUNT" ] && ! jq --exit-status 'type == "object" and ([.client_email, .private_key_id, .private_key] | all(type == "string" and length > 0))' <<< "$PLAY_INTEGRITY_SERVICE_ACCOUNT" > /dev/null 2>&1; then
-            echo "::error::Secret PLAY_INTEGRITY_SERVICE_ACCOUNT must be the JSON key of a Google service account, with client_email, private_key_id, and private_key. The backend refuses to boot without them. See docs/app-check.md."
+          if [ -n "$PLAY_INTEGRITY_SERVICE_ACCOUNT" ] && ! {
+            jq --slurp --exit-status 'length == 1 and (.[0] | type == "object" and ([.client_email, .private_key_id, .private_key] | all(type == "string" and length > 0)))' <<< "$PLAY_INTEGRITY_SERVICE_ACCOUNT" &&
+              jq --raw-output .private_key <<< "$PLAY_INTEGRITY_SERVICE_ACCOUNT" | openssl rsa -check -noout -passin pass:
+          } > /dev/null 2>&1; then
+            echo "::error::Secret PLAY_INTEGRITY_SERVICE_ACCOUNT must be the JSON key of a Google service account, with client_email, private_key_id, and a whole RSA private_key. The backend refuses to boot with anything else. See docs/app-check.md."
             missing=1
           fi
           if [ -n "$APPLE_TEAM_ID" ] && ! [[ "$APPLE_TEAM_ID" =~ ^[A-Z0-9]{10}$ ]]; then
