@@ -1,7 +1,9 @@
 package app.otto.ui
 
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Text
@@ -18,6 +20,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextLayoutResult
 import app.otto.theme.OttoSize
+import app.otto.theme.OttoSpace
 import app.otto.theme.OttoStroke
 import app.otto.theme.OttoTheme
 
@@ -32,14 +35,14 @@ fun MainButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier,
 }
 
 @Composable
-fun SecondButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
+fun SecondButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, leading: (@Composable () -> Unit)? = null) {
     val colors = OttoTheme.colors
     val fill = if (LocalSurface.current == Surface.Block) colors.sunk else colors.card
-    PillButton(text, onClick, modifier, enabled, fill = fill, ink = colors.ink)
+    PillButton(text, onClick, modifier, enabled, fill = fill, ink = colors.ink, leading = leading)
 }
 
 @Composable
-private fun PillButton(text: String, onClick: () -> Unit, modifier: Modifier, enabled: Boolean, fill: Color, ink: Color) {
+private fun PillButton(text: String, onClick: () -> Unit, modifier: Modifier, enabled: Boolean, fill: Color, ink: Color, leading: (@Composable () -> Unit)? = null) {
     val colors = OttoTheme.colors
     Button(
         onClick = onClick,
@@ -55,6 +58,10 @@ private fun PillButton(text: String, onClick: () -> Unit, modifier: Modifier, en
         elevation = null,
         contentPadding = buttonPadding,
     ) {
+        leading?.let {
+            it()
+            Spacer(Modifier.width(OttoSpace.near))
+        }
         Text(text, style = OttoTheme.type.button)
     }
 }

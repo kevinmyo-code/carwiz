@@ -19,12 +19,13 @@ struct TonalButton: View {
     let text: String
     var wide = true
     var enabled = true
+    var mark: Image?
     let action: () -> Void
     @Environment(\.ottoSurface) private var surface
 
     var body: some View {
         Button(action: action) {
-            PillLabel(text: text, wide: wide, ink: enabled ? OttoColors.ink : OttoColors.line, fill: enabled ? surface.control : OttoColors.sunk)
+            PillLabel(text: text, wide: wide, ink: enabled ? OttoColors.ink : OttoColors.line, fill: enabled ? surface.control : OttoColors.sunk, mark: mark)
         }
         .buttonStyle(.plain)
         .disabled(!enabled)
@@ -62,14 +63,23 @@ private struct PillLabel: View {
     let wide: Bool
     let ink: Color
     let fill: Color
+    var mark: Image?
     @Environment(\.footButtons) private var foot
 
     var body: some View {
-        OttoText(text, .button, color: ink)
-            .lineLimit(1)
-            .padding(.horizontal, OttoSize.buttonPadding)
-            .frame(maxWidth: wide ? .infinity : nil, minHeight: foot ? OttoSize.footButton : OttoSize.button)
-            .background(fill, in: Capsule())
-            .contentShape(Capsule())
+        HStack(spacing: OttoSpace.apart) {
+            if let mark {
+                mark
+                    .resizable()
+                    .frame(width: OttoSize.buttonMark, height: OttoSize.buttonMark)
+                    .accessibilityHidden(true)
+            }
+            OttoText(text, .button, color: ink)
+                .lineLimit(1)
+        }
+        .padding(.horizontal, OttoSize.buttonPadding)
+        .frame(maxWidth: wide ? .infinity : nil, minHeight: foot ? OttoSize.footButton : OttoSize.button)
+        .background(fill, in: Capsule())
+        .contentShape(Capsule())
     }
 }
