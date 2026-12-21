@@ -69,6 +69,8 @@ jobs:
         run: python tools/evals/score_selftest.py
       - name: Play release notes self-test
         run: python tools/release/play_release_notes_selftest.py
+      - name: Play release notes check
+        run: python tools/release/play_release_notes.py
       - name: Model gate runner self-test
         run: python tools/gates/run_gates_selftest.py
       - name: Distil runner self-test
