@@ -18,6 +18,7 @@ import tempfile
 from pathlib import Path
 
 CHECKS = Path(__file__).resolve().parent
+SIM_COVERAGE = CHECKS.parents[1] / "tools" / "sims" / "coverage.py"
 SCRIPTS = (
 	"repo_check.py", "source_reading.py", "kotlin_lexer.py", "third_person.py", "ruby_source.rb",
 	"agent_models.py", "recordings.py", "master_base.py", "paid_runners.py", "shared_words.py",
@@ -299,7 +300,14 @@ CASES = [
 	("tools/device.log", "otto started\n", {"tools/device.log"}),
 	("androidApp/src/main/assets/fixed_clips/filler_mm_0.wav", b"RIFF", set()),
 	("androidApp/src/main/kotlin/app/otto/ui/LogcatReader.kt", "class LogcatReader\n", set()),
+	("tools/sims/coverage.py", SIM_COVERAGE.read_text(encoding="utf-8"), set()),
+	("tools/sims/features.json", '{"features": {"read_codes": "", "photos": "", "feedback": ""}}', {"tools/sims/features.json"}),
+	("tools/sims/journeys/one.json", '{"turns": [{"expect": {"covers": ["read_codes"]}}, {"expect": {"covers": ["photos", "wizardry"]}}]}', set()),
 ]
+SIM_COVERAGE_FAILURES = {
+	"tools/sims/features.json: feature feedback has no journey",
+	"tools/sims/features.json: journey one covers wizardry, which tools/sims/features.json lacks",
+}
 
 
 MISSING = ("backend/app/models/gone.rb", f"{MODEL}/Gone.kt")
@@ -376,6 +384,7 @@ def main():
 	failures, listed = mismatches(result, CASES, MISSING)
 	if not any(line.startswith(f"{OBD}/OverCap.kt: 801 lines") for line in listed):
 		failures.append("the over-cap Kotlin file was not listed with its 801 lines")
+	failures += [f"sim coverage did not list `{wanted}`" for wanted in sorted(SIM_COVERAGE_FAILURES) if not any(line.startswith(wanted) for line in listed)]
 	failures += [f"without ruby: {line}" for line in mismatches(without_ruby, WITHOUT_RUBY)[0]]
 	for head, expected, run in master_runs:
 		listed_locations = {line.strip().split(": ", 1)[0] for line in run.stdout.splitlines()[1:]}
