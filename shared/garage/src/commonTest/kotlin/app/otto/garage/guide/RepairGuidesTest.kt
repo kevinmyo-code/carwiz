@@ -85,6 +85,7 @@ class RepairGuidesTest {
     fun everyGuideThatRaisesTheCarWarnsAgainstWorkingUnderAJackAlone() {
         val raised = checkedRepairGuides.all.filter { guide -> guide.tools.any { "jack" in it.lowercase() } }
         assertTrue(raised.isNotEmpty())
-        raised.forEach { guide -> assertTrue(guide.cautions.any { "on a jack alone" in it }, "${guide.id} raises the car without the jack warning") }
+        val warning = Regex("never .*\\bjack\\b", RegexOption.IGNORE_CASE)
+        raised.forEach { guide -> assertTrue(guide.cautions.any { warning.containsMatchIn(it) }, "${guide.id} raises the car without the jack warning") }
     }
 }
