@@ -6,6 +6,8 @@ build_number="${BUILD_NUMBER:-}"
 archive="$out_dir/Otto.xcarchive"
 app="$archive/Products/Applications/Otto.app"
 log="$out_dir/xcodebuild-archive.log"
+packages="$out_dir/SourcePackages"
+firebase_plist=iosApp/Otto/GoogleService-Info.plist
 
 if ! [[ "$build_number" =~ ^[0-9]+$ ]]; then
   echo "Set BUILD_NUMBER to a whole number, not '$build_number'." >&2
@@ -18,7 +20,7 @@ case "${OTTO_UPLOAD:-}" in
     ;;
   true)
     missing=""
-    for name in APPLE_TEAM_ID ASC_KEY_ID ASC_ISSUER_ID ASC_KEY_P8 OTTO_BACKEND_URL; do
+    for name in APPLE_TEAM_ID ASC_KEY_ID ASC_ISSUER_ID ASC_KEY_P8 OTTO_BACKEND_URL GOOGLE_SERVICE_INFO_PLIST; do
       if [ -z "${!name:-}" ]; then
         missing="$missing $name"
       fi
@@ -60,6 +62,10 @@ mkdir -p "$out_dir"
 rm -rf "$archive" "$out_dir/export"
 : > "$log"
 
+if [ -n "${GOOGLE_SERVICE_INFO_PLIST:-}" ]; then
+  printf '%s' "$GOOGLE_SERVICE_INFO_PLIST" > "$firebase_plist"
+fi
+
 command -v xcodegen >/dev/null || brew install xcodegen
 xcodegen generate --spec iosApp/project.yml
 
@@ -69,6 +75,7 @@ run_logged xcodebuild archive \
   -configuration Release \
   -destination 'generic/platform=iOS' \
   -archivePath "$archive" \
+  -clonedSourcePackagesDirPath "$packages" \
   CURRENT_PROJECT_VERSION="$build_number" \
   OTTO_BACKEND_URL="${OTTO_BACKEND_URL:-}" \
   "${signing[@]}"
@@ -80,6 +87,8 @@ fi
 python3 iosApp/scripts/check_bundled_clips.py "$app"
 
 if [ "$OTTO_UPLOAD" = true ]; then
+  run_logged "$packages/checkouts/firebase-ios-sdk/Crashlytics/upload-symbols" -gsp "$firebase_plist" -p ios "$archive/dSYMs"
+
   options="$upload_dir/ExportOptions.plist"
   plutil -create xml1 "$options"
   plutil -insert method -string app-store-connect "$options"
