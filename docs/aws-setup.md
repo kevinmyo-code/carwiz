@@ -448,7 +448,7 @@ gh secret set RAILS_S3_SECRET_ACCESS_KEY --repo kevinmyo-code/carwiz
 | VIN hash key, from `openssl rand -hex 32` | Backend | Secret `VIN_HASH_KEY`. Rails keys each stored VIN hash with it. |
 | Gemini API key | Google AI Studio | Secret `GEMINI_API_KEY`. The consult falls back to it when Bedrock refuses Opus. See [consults](../backend/README.md#consults). |
 | Feedback read key, from `openssl rand -hex 32` | Backend | Secret `FEEDBACK_READ_KEY`, and `local.properties` on Kevin's laptop. Optional. |
-| A fine-grained GitHub token with Issues read and write on the feedback repository, and that repository as `owner/name` | [Feedback issues](../backend/README.md#feedback-issues) | Secret `FEEDBACK_ISSUES_TOKEN` and variable `FEEDBACK_ISSUES_REPO`. Optional. Set both or neither. |
+| A fine-grained GitHub token with Issues and Administration read and write on the feedback repository only, and that repository as `owner/name` | [Feedback issues](../backend/README.md#feedback-issues) | Secret `FEEDBACK_ISSUES_TOKEN` and variable `FEEDBACK_ISSUES_REPO`. Optional. Set both or neither. |
 | Cartesia API key | [Direct voice](direct-voice.md#set-it-up) | Secret `CARTESIA_API_KEY`. Optional for the deploy, but every call needs it. |
 | The access key of the `otto-voice-keys` IAM user, for Claude Haiku 4.5 on Bedrock, which every call uses | [Direct voice](direct-voice.md#amazon-bedrock) | Secrets `BEDROCK_TOKEN_ACCESS_KEY_ID` and `BEDROCK_TOKEN_SECRET_ACCESS_KEY`. Optional for the deploy. |
 | Direct voice talk minutes for each install each day, 30 when unset | [Direct voice limits](direct-voice.md#limits), approved by Kevin on 2026-12-18 | Variable `DAILY_TALK_MINUTES`. Optional. |
