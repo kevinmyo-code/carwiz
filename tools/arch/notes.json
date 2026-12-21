@@ -239,9 +239,9 @@
    "talks": "Imports voice and model. Reaches the network only through `CartesiaSockets`, and gets its token through `CartesiaTokens`."
   },
   "backend": {
-   "what": "The clients for Otto's own backend: install registration and its token, voice keys, talk minutes, recalls, consults, feedback, transcripts and install removal.",
+   "what": "The clients for Otto's own backend: install registration and its token, voice keys, the app check, talk minutes, recalls, consults, feedback, transcripts and install removal.",
    "why": "Both phones share one copy of each request and each answer.",
-   "talks": "Imports voice and model. Reaches the network only through `Http`, and keeps the token through `TokenStore`."
+   "talks": "Imports voice and model. Reaches the network only through `Http`, keeps the token through `TokenStore`, and proves the app through `AppProver`."
   },
   "voice": {
    "what": "The call: the coordinator, turn detection and its two models, the tools, the prompt, speech out, memory, timing marks and call history.",
@@ -284,6 +284,8 @@
   "CartesiaTokens": "Gives the current Cartesia access token.",
   "SocketListener": "Hears what a Cartesia socket says: open, a message, a close, or a failure.",
   "Http": "Sends one HTTP request and returns its status and body.",
+  "AppProver": "Gets a proof from Google or Apple that this is the real Otto app on a real phone.",
+  "AppAttestKeys": "Makes a key on the iPhone and has Apple attest it.",
   "InstallRemoval": "Asks the backend to delete this install and all its data.",
   "Registration": "Registers the install with the backend and returns its token.",
   "TokenStore": "Reads, writes and clears the install token.",
