@@ -255,7 +255,6 @@ enum GarageShot {
 
 struct GarageShotView: View {
     let shot: GarageShot
-    @Environment(\.colorScheme) private var scheme
     private let actions = ScanActions(onStart: {}, onPick: { _ in }, onOpenAppSettings: {}, onDismiss: {})
 
     var body: some View {
@@ -268,7 +267,7 @@ struct GarageShotView: View {
                 }
             }
         case let .home(shown):
-            HomeScreen(garage: shown, callLive: false, dark: scheme == .dark, onToggleDark: {}, onCall: {}, onPick: { _ in }, onAnotherCar: {}, onGarage: {}, onOpenCar: { _ in }, onAdapter: {}, onSettings: {})
+            HomeScreen(garage: shown, callLive: false, onCall: {}, onPick: { _ in }, onAnotherCar: {}, onGo: { _ in })
         case let .adapter(shown):
             AdapterScreen(shown: shown, actions: actions, onForget: {}, onBack: {})
         case let .car(car):

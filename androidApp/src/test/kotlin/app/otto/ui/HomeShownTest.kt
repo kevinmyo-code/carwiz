@@ -75,13 +75,10 @@ class HomeShownTest {
         car = HomeCar.Own(car("Daily driver", reads())),
         units = Units.UsCustomary,
         callLive = callLive,
-        look = HomeLook(dark = false, onToggleDark = {}),
-        picks = CarPicks(onPick = {}, onAnotherCar = {}, onGarage = {}),
+        picks = CarPicks(onPick = {}, onAnotherCar = {}, onAddCar = {}),
         adapter = AdapterLamp.NoAdapter,
-        onAdapter = {},
         onCall = {},
-        onSettings = {},
-        onOpenCar = {},
+        onGo = {},
         onShown = onShown,
     )
 }

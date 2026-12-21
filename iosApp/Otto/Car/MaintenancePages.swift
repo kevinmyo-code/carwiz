@@ -13,7 +13,7 @@ struct MaintenancePages: View {
     let page: MaintenancePage
     @ObservedObject var garage: GarageModel
     let onPage: (MaintenancePage) -> Void
-    let onCar: () -> Void
+    let onBack: () -> Void
 
     var body: some View {
         switch page {
@@ -28,7 +28,7 @@ struct MaintenancePages: View {
                 onLogbook: { onPage(.logbook) },
                 onIntervals: { onPage(.intervals) },
                 onShare: { onPage(.share(back: .maintenance)) },
-                onBack: onCar
+                onBack: onBack
             )
         case .logbook:
             logbook
