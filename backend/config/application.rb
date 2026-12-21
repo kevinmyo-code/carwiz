@@ -4,6 +4,7 @@ require_relative "../lib/feedback_read_key"
 require_relative "../lib/monthly_spend_cap"
 require_relative "../lib/request_body_limit"
 require_relative "../lib/request_logger"
+require_relative "../lib/sign_in_provider"
 require_relative "../lib/vin_hash"
 
 require "rails"
@@ -42,5 +43,6 @@ module Backend
     config.x.bedrock_consult_secret_access_key = ENV["BEDROCK_CONSULT_SECRET_ACCESS_KEY"].presence
     config.x.daily_talk_minutes = DailyTalkMinutes.parse(ENV.fetch("DAILY_TALK_MINUTES", DailyTalkMinutes::DEFAULT))
     config.x.monthly_spend_cap_cents = MonthlySpendCap.parse(ENV.fetch("MONTHLY_SPEND_CAP_CENTS", MonthlySpendCap::DEFAULT))
+    config.x.sign_in_providers = SignInProvider.table(ENV)
   end
 end
