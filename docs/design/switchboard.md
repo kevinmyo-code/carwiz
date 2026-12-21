@@ -475,7 +475,7 @@ The spec gives no copy for these, so the build adds its own. Each one is a propo
 [The memory plan](../proposals/otto-memory.md#step-2-the-screen-the-deletes-the-policy-and-the-switch) places this screen in Settings, beside Delete my data, with the "Remember between calls" switch beside its entry. Kevin approved the wording as shown in the memory prototype on 2026-12-15, on #327, with every pick in it.
 
 - "Your data" in Settings gains two controls above "Delete my data".
-  - A switch row "Remember between calls" (`remember_calls`) with the `muted` line "Otto keeps short notes from your calls on this phone and uses them in your next calls." (`remember_calls_about`). It is on for a new install, as the plan says.
+  - A switch row "Remember between calls" (`remember_calls`) with the `muted` line "Otto keeps short notes from your calls and uses them in your next calls." (`remember_calls_about`). It is on for a new install, as the plan says.
   - A "What Otto remembers" list row (`memory_open`) with a chevron, between two rules. It opens the screen. The prototype that Kevin picked on 2026-12-18 showed a list row in place of the tonal button.
 - The screen's title is "What Otto remembers". Back goes to Settings.
 - The list has a `label` heading for each group, in this order: "Your profile" (`memory_profile`), "About you" (`memory_about_you`), one group for each car under the car's name, "Call notes" (`memory_call_notes`), and "Notes not taken" (`memory_not_taken`). A car that is no longer in the garage is headed "A car no longer in your garage" (`memory_other_car`).
@@ -587,23 +587,38 @@ The adapter key on Home says how the link goes in one glance. Its lamp is the 10
 
 ### Account
 
-Sign-in is optional and lives only in Settings. It links this phone's install to a user on Otto's server, so that the user's name comes back on a new phone. Cars, scans, calls, and notes stay on the phone until sync is built. See [the accounts plan](../proposals/accounts.md). Kevin approved this section as written on 2026-12-21.
+Sign-in is optional and lives only in Settings. It links this phone's install to a user on Otto's server. The user's name, cars, logbook, and Otto's notes then stay the same on every phone that is signed in. Past calls, drives, and car photos stay on each phone. See [the accounts plan](../proposals/accounts.md) and [account sync](../account-sync.md). Kevin approved the sign-in part of this section as written on 2026-12-21.
+
+[KEVIN: the words about sync are new. They are `account_about`, the `sync_*` lines, `delete_on_all_phones`, `delete_account_about`, `delete_account_body`, `remember_calls_about`, `delete_my_data_account_stays`, and `my_data_deleted_account_stays_body`.]
 
 - An "Account" block (`account`) is the first block in Settings, above the Past calls block.
-- Signed out, the block shows the `muted` line "Sign in so Otto knows you on your next phone. Your cars and calls stay on this phone for now." (`account_about`), then the sign-in buttons, 10 dp apart.
+- Signed out, the block shows the `muted` line "Sign in to keep your cars, logbook and Otto's notes the same on all your phones. Past calls stay on this phone." (`account_about`), then the sign-in buttons, 10 dp apart.
   - Android shows one tonal button, "Continue with Google" (`account_google`), with Google's four-colour G mark, 20 dp, at the left of the words. Google's branding rules ask for the mark.
   - The iPhone shows "Sign in with Apple" first, then "Continue with Google". The Apple button is Apple's own `SignInWithAppleButton`, 52 dp high, with the pill radius, black in light and white in dark, as Apple's rules ask. The Google button is the tonal button with the G mark. App Store Guideline 4.8 asks for Apple sign-in beside Google sign-in.
   - While a sign-in runs, both buttons are off and the one pressed says "Signing in" (`account_signing_in`).
-- Signed in, the block shows a row with the name in `heading`, or "Signed in" (`account_signed_in`) when there is no name, over "With Google" or "With Apple" (`account_with_google`, `account_with_apple`) in `small` and `muted`. Under the row sit a tonal "Sign out" button (`sign_out`), then the `muted` line "Deletes your account and your name from Otto's server, and signs out every phone that uses it. What this phone keeps stays." (`delete_account_about`), then a tonal "Delete my account" button (`delete_account`).
+- Signed in, the block shows a row with the name in `heading`, or "Signed in" (`account_signed_in`) when there is no name, over "With Google" or "With Apple" (`account_with_google`, `account_with_apple`) in `small` and `muted`. Under the row sit the sync line, a tonal "Sign out" button (`sign_out`), then the `muted` line "Deletes your account, your name and your synced cars and notes from Otto's server, and signs out every phone that uses it. What this phone keeps stays." (`delete_account_about`), then a tonal "Delete my account" button (`delete_account`).
+- The sync line is `small` and `muted`. It says how sync goes, and it changes in place, with no toast.
+
+| Sync | Line |
+| --- | --- |
+| The first sync since the app started | "Syncing your cars and notes" (`sync_working`) |
+| Everything is the same | "Your cars, logbook and Otto's notes are the same on all your phones." (`sync_in_step`) |
+| The last try failed, such as with no signal | "Otto couldn't sync just now. It tries again by itself." (`sync_waiting`) |
+| The account holds as much as it can | "Your account is full, so new cars and notes stay on this phone." (`sync_full`) |
+| The server has no sync key secret | "Sync isn't set up yet. Your cars and notes stay on this phone." (`sync_not_set_up`) |
+| The phone's data was synced with another account | "The cars and notes on this phone came from another account, so Otto doesn't sync them." (`sync_another_account`), then a tonal "Add them to this account" button (`sync_add_to_account`) |
+
+- "Add them to this account" acts at once, with no sheet. The line then says that Otto syncs. Nothing goes to the account before that press.
+- While signed in, the sheets that delete a car and that forget everything add "You're signed in, so this happens on all your phones." (`delete_on_all_phones`) to their body.
 - Sign out acts at once, with no sheet, and shows the toast "Signed out" (`signed_out`). When the server cannot be reached, the app stays signed in and shows the failure toast "Otto couldn't sign you out. Try again." (`sign_out_failed`).
-- "Delete my account" opens a sheet that works as the Delete my data sheet does. Title "Delete your account?" (`delete_account_title`). Body "Otto deletes your account, your name, and what its server keeps about every phone signed in to it, including uploaded call transcripts. Cars, calls, and notes on this phone stay." (`delete_account_body`). Cancel, and a solid "Delete" (`delete`). While it deletes, both buttons are off and the solid one says "Deleting". When it works, the sheet says "Your account is deleted" (`account_deleted`) with Done, and Settings shows the signed-out block. When it fails, the sheet stays open, says "Nothing was deleted. Otto couldn't reach its server." (`account_not_deleted`) in `strong`, and the solid button says "Try again".
+- "Delete my account" opens a sheet that works as the Delete my data sheet does. Title "Delete your account?" (`delete_account_title`). Body "Otto deletes your account, your name, your synced cars and notes, and what its server keeps about every phone signed in to it, including uploaded call transcripts. Cars, calls, and notes on this phone stay." (`delete_account_body`). Cancel, and a solid "Delete" (`delete`). While it deletes, both buttons are off and the solid one says "Deleting". When it works, the sheet says "Your account is deleted" (`account_deleted`) with Done, and Settings shows the signed-out block. When it fails, the sheet stays open, says "Nothing was deleted. Otto couldn't reach its server." (`account_not_deleted`) in `strong`, and the solid button says "Try again".
 - A sign-in that fails shows a failure toast, and the block stays signed out. A sign-in that the user cancels shows nothing.
   - "Google sign-in isn't set up yet." (`sign_in_not_set_up`), or "Apple sign-in isn't set up yet." on the iPhone, when the build has no client id or the server answers `provider_not_configured`.
   - "Too many sign-in tries. Try again later." (`sign_in_too_many`) when the server answers `429`.
   - "Otto couldn't reach its server. Try again." (`sign_in_unreachable`) when the server cannot be reached or answers `provider_unavailable`.
   - "Otto couldn't sign you in. Try again." (`sign_in_failed`) for any other failure.
-- On sign-in, the name moves once. A phone that knows the user's name sends it to the account. A phone that does not takes the account's name. Apple gives the name only on the first sign-in, and the app sends it to the account when the phone has none.
-- Delete my data signs this phone out too, and the account stays. Its signed-off lines do not change.
+- On sign-in, a phone that knows the user's name sends it to the account. A phone that does not takes the account's name. Apple gives the name only on the first sign-in, and the app sends it to the account when the phone has none. After sign-in, a name that changes on one phone reaches the others.
+- Delete my data signs this phone out too, and the account stays. Its signed-off lines do not change. While signed in, its sheet adds "Your account keeps its copy of your cars and notes. Delete my account deletes that copy." (`delete_my_data_account_stays`). When it works, the sheet then says "Otto deleted your data from this phone, and what its server kept about this phone. Your account keeps its copy of your cars and notes." (`my_data_deleted_account_stays_body`).
 
 ### Live data
 
