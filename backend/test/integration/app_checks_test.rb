@@ -29,12 +29,12 @@ class AppChecksTest < ActionDispatch::IntegrationTest
     assert_equal OpenSSL::Digest::SHA256.digest(offer["challenge"]), nonce_bytes(offer)
   end
 
-  test "a phone that could not make a proof is undecided in its own word" do
-    %w[android ios].each do |platform|
+  test "a phone that could not make a proof is undecided in its own word, which never reads as the backend's" do
+    { "android" => "api_not_available", "ios" => "google_refused" }.each do |platform, why|
       token = Install.register.last
 
-      assert_equal({ "outcome" => "undecided" }, report(token, "api_not_available", platform:))
-      assert_equal [ "undecided", %w[api_not_available] ], judged(token)
+      assert_equal({ "outcome" => "undecided" }, report(token, why, platform:))
+      assert_equal [ "undecided", [ "phone_#{why}" ] ], judged(token)
     end
   end
 
