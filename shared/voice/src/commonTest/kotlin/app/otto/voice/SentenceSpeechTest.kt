@@ -337,6 +337,8 @@ class SentenceSpeechTest {
             override suspend fun warmUp() = Unit
 
             override fun speak(sentence: String, tone: Tone): Flow<ReplyAudio> = emptyFlow()
+
+            override fun close() = Unit
         }
         val speech = SentenceSpeech(silent, FakeSpeaker(clock), ClipPicker(FakeClipLibrary(), Random(1)), TurnTimer(testScheduler.timeSource, marks))
         val spoken = mutableListOf<Int>()

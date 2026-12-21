@@ -350,13 +350,14 @@ class ModelAndToolsTest {
     }
 
     @Test
-    fun aModelThatCallsAToolWhenToldToAnswerWithoutFailsAsAVendorFailure() = runTest {
-        val model = model(listOf(ModelEvent.Text("Checking."), clearCodes))
+    fun aModelThatCallsAToolWithNoWordsEvenWithNoneDeclaredFailsAsAVendorFailure() = runTest {
+        val model = model(listOf(clearCodes))
         val tools = FakeCarTools(mapOf("reset_light" to "cleared"))
         val failure = assertFailsWith<VendorFailure> { answerer(model, tools).answer(ModelMessage.UserSaid("Clear my codes.")).words() }
-        assertEquals(VendorWait.ModelNextToken, failure.wait)
+        assertEquals(VendorWait.ModelFirstToken, failure.wait)
         assertEquals(ModelAndTools.MAX_ROUNDS - 1, tools.ran.size)
-        assertEquals(VendorWait.ModelNextToken, marks.all<TurnMark.VendorFailed>().single().wait)
+        assertEquals(listOf(ToolUse.Allowed, ToolUse.Allowed, ToolUse.Withheld, ToolUse.Undeclared), model.asked.map { it.toolUse })
+        assertEquals(VendorWait.ModelFirstToken, marks.all<TurnMark.VendorFailed>().single().wait)
     }
 
     @Test

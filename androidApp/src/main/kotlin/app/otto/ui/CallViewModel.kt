@@ -13,7 +13,9 @@ import app.otto.voice.Photo
 import app.otto.voice.SetupRetry
 import app.otto.voice.VoiceLog
 import kotlin.coroutines.cancellation.CancellationException
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -30,7 +32,9 @@ class CallViewModel(
     private val bluetooth: BluetoothRequest,
     private val setup: SetupRetry,
     private val log: VoiceLog,
+    private val clipsReady: suspend () -> Unit = {},
 ) : ViewModel() {
+    private var starting: Job? = null
     private val photoTrouble = MutableStateFlow<PhotoTrouble?>(null)
     private val onScreen = MutableStateFlow(current.onACall)
     private var carAsked: CallCar = CallCar.Garage
@@ -57,7 +61,11 @@ class CallViewModel(
         photoTrouble.value = null
         bluetooth.newCall()
         onScreen.value = true
-        current.start(mode, car, ask)
+        starting?.cancel()
+        starting = viewModelScope.launch(start = CoroutineStart.UNDISPATCHED) {
+            clipsReady()
+            current.start(mode, car, ask)
+        }
     }
 
     fun askedToCall(car: CallCar, ask: CallAsk?) {
@@ -136,6 +144,7 @@ class CallViewModel(
     }
 
     fun hangUp() {
+        starting?.cancel()
         onScreen.value = false
         current.close()
     }

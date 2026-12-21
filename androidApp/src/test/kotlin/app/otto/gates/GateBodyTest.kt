@@ -2,13 +2,14 @@ package app.otto.gates
 
 import app.otto.bedrock.ConverseRequest
 import app.otto.voice.ModelMessage
+import app.otto.voice.ModelPrompt
 import app.otto.voice.SetupStop
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
-import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -214,16 +215,17 @@ class GateBodyTest {
     }
 
     @Test
-    fun aTurnOfTwoCallsDumpsTheRequestAfterTheSecondAnswerWithToolsOffAndTheCallsAsText() {
+    fun aTurnOfTwoCallsDumpsTheRequestAfterTheSecondAnswerWithToolsDeclaredButWithheld() {
         val turn = """[
             {"tool": "read_freeze_frame", "args": {}, "response": "No freeze frame is stored."},
             {"tool": "connect_adapter", "args": {}, "response": "The adapter is not connected."}
         ]"""
         val body = GateBody.of(case("[]", turn = turn))
         val turns = contents(body)
-        assertEquals(listOf("(called read_freeze_frame)", "(called connect_adapter)"), listOf(texts(turns[1]).single(), texts(turns[3]).single()))
-        assertEquals("(connect_adapter returned) The adapter is not connected.", texts(turns.last()).single())
-        assertTrue("toolConfig" !in body, body.keys.toString())
+        assertEquals(listOf("read_freeze_frame", "connect_adapter"), listOf(turns[1], turns[3]).map { parts(it).single().getValue("toolUse").jsonObject.getValue("name").jsonPrimitive.content })
+        assertEquals(listOf("toolResult", "text"), parts(turns.last()).map { it.keys.single() })
+        assertEquals(ModelPrompt.ANSWER_WITHOUT_TOOLS, texts(turns.last()).single())
+        assertTrue("toolConfig" in body, body.keys.toString())
     }
 
     @Test
@@ -332,14 +334,15 @@ class GateBodyTest {
         GateCases.parse("X4", """{"name": "X4", "car": "accord_2016_driving", "recall": "off", "history": $history, "noticed": $alerts$extra}""")
 
     @Test
-    fun aNoticedCaseEndsOnTheAppsDriveTextWithNoToolsAndTheWatchAnsweredByTheApp() {
+    fun aNoticedCaseEndsOnTheAppsDriveTextWithToolsWithheldAndTheWatchAnsweredByTheApp() {
         val body = GateBody.of(noticed(watchOn, """[{"new_codes": [{"code": "P0301", "kind": "pending"}]}]"""))
         val turns = contents(body)
         val last = texts(turns.last())
         assertTrue(last.first().startsWith("The app's drive watch raised this"), last.first())
         assertTrue("New pending code P0301 on this drive: Cylinder 1 Misfire Detected." in last.first(), last.first())
-        assertTrue(texts(turns[2]).single().startsWith("(watch_drive returned) Watching the drive"), turns[2].toString())
-        assertTrue("toolConfig" !in body, body.keys.toString())
+        assertEquals(ModelPrompt.ANSWER_WITHOUT_TOOLS, last.last())
+        assertTrue(turns.any { turn -> parts(turn).any { "toolResult" in it && "Watching the drive" in it.toString() } }, turns.toString())
+        assertTrue("toolConfig" in body, body.keys.toString())
     }
 
     @Test

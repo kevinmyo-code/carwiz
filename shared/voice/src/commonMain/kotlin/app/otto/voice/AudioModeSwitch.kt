@@ -50,6 +50,8 @@ class AudioModeSwitch(
         override fun speak(sentence: String, tone: Tone): Flow<ReplyAudio> = if (spoken) voice.speak(sentence, tone) else emptyFlow()
 
         override val writing: WrittenSpeech? = voice.writing?.let { written -> WrittenSpeech { pieces, tone -> if (spoken) written.speak(pieces, tone) else emptyFlow() } }
+
+        override fun close() = voice.close()
     }
 
     val speaker = object : Speaker {
@@ -133,6 +135,7 @@ class AudioModeSwitch(
     fun end() {
         ended = true
         if (held.value != null) log.write("hold_end reason=call_end")
+        voice.close()
         routing.release()
     }
 }

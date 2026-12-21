@@ -48,6 +48,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -91,9 +92,10 @@ class CallViewModelTest {
         speaker: Speaker = this@CallViewModelTest.speaker,
         setup: SetupRetry = SetupRetry(NoAdapterSetup),
         vendors: VoiceVendors = fakeVendors(),
+        clipsReady: suspend () -> Unit = {},
     ): CallViewModel {
         if (!::current.isInitialized) current = currentCall(microphone, speaker, vendors)
-        return CallViewModel(current, BluetoothRequest(), setup, VoiceLog { log += it })
+        return CallViewModel(current, BluetoothRequest(), setup, VoiceLog { log += it }, clipsReady)
     }
 
     private fun TestScope.currentCall(microphone: Flow<AudioWindow>, speaker: Speaker, vendors: VoiceVendors) = CurrentCall(
@@ -119,6 +121,29 @@ class CallViewModelTest {
         keep = {},
         now = { Instant.DISTANT_PAST },
     )
+
+    @Test
+    fun aCallStartedWhileTheClipsStillDecodeBeginsOnceTheyAreReady() = runTest(main) {
+        val decoded = CompletableDeferred<Unit>()
+        val calls = viewModel(clipsReady = decoded::await)
+        calls.start(AudioMode.ChatOnly)
+        assertNull(current.call.value)
+        decoded.complete(Unit)
+        runCurrent()
+        assertTrue(current.onACall)
+        calls.hangUp()
+    }
+
+    @Test
+    fun hangingUpWhileTheClipsStillDecodeStartsNoCall() = runTest(main) {
+        val decoded = CompletableDeferred<Unit>()
+        val calls = viewModel(clipsReady = decoded::await)
+        calls.start(AudioMode.ChatOnly)
+        calls.hangUp()
+        decoded.complete(Unit)
+        runCurrent()
+        assertNull(current.call.value)
+    }
 
     @Test
     fun allowingThePermissionOwesTheNextTurnAConnectEvenWhenTheStopDidNot() = runTest(main) {

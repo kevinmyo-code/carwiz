@@ -19,12 +19,14 @@ import app.otto.privacy.DataDeletion
 import app.otto.settings.Appearance
 import app.otto.theme.OttoTheme
 import app.otto.voice.PastCalls
-import kotlin.test.Test
-import kotlin.test.assertEquals
 import java.security.ProviderException
 import java.util.concurrent.CountDownLatch
+import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -43,7 +45,7 @@ class DeleteDataSheetTest {
     private var callRunning = false
 
     private fun deletion() = DataDeletion(
-        InstallToken(store) { "fresh-token" },
+        InstallToken(store, CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)) { "fresh-token" },
         server = {
             serverHolds?.await()
             if (!serverAnswers) throw BackendRefused("install deletion answered 503")

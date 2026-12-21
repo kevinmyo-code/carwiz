@@ -22,6 +22,7 @@ import androidx.compose.ui.text.input.ImeAction
 import app.otto.R
 import app.otto.theme.OttoSize
 import app.otto.theme.OttoSpace
+import app.otto.voice.TypedMessage
 
 @Composable
 fun MessageField(onSend: (String) -> Unit, modifier: Modifier = Modifier) {
@@ -35,7 +36,7 @@ fun MessageField(onSend: (String) -> Unit, modifier: Modifier = Modifier) {
     Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(OttoSpace.near)) {
         Field(
             value = message,
-            onValueChange = { message = it },
+            onValueChange = { message = TypedMessage.capped(it) },
             modifier = Modifier.weight(1f),
             placeholder = stringResource(R.string.call_message),
             singleLine = false,
