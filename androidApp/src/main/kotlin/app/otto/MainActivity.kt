@@ -40,7 +40,7 @@ class MainActivity : ComponentActivity() {
         viewModelFactory {
             initializer {
                 val app = application as OttoApplication
-                CallViewModel(app.graph.currentCall, app.graph.bluetoothRequest, app.graph.setupRetry, voiceLog(app.debugLog))
+                CallViewModel(app.graph.currentCall, app.graph.bluetoothRequest, app.graph.setupRetry, voiceLog(app.debugLog)) { app.clips.ready() }
             }
         }
     }
