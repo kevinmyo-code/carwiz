@@ -18,6 +18,7 @@ import app.otto.cartools.toCarAlert
 import app.otto.garage.DriveAlert
 import app.otto.garage.PendingLog
 import app.otto.graph.BackendPorts
+import app.otto.graph.DataDeletion
 import app.otto.graph.GraphScopes
 import app.otto.graph.MemoryFiles
 import app.otto.graph.OttoGraph
@@ -30,8 +31,7 @@ import app.otto.log.sharedDebugLog
 import app.otto.model.Units
 import app.otto.obd.LogTopic
 import app.otto.photo.cameraShot
-import app.otto.privacy.DataDeletion
-import app.otto.privacy.SavedPhoneData
+import app.otto.privacy.androidFiles
 import app.otto.settings.SavedAiConsent
 import app.otto.settings.SavedAppearance
 import app.otto.settings.SavedHelpImprove
@@ -151,19 +151,8 @@ open class OttoApplication : Application(), BackgroundHost {
     }
 
     val dataDeletion: DataDeletion by lazy {
-        DataDeletion(
-            vendorWiring.installToken(this),
-            vendorWiring.installRemoval(),
-            SavedPhoneData(graph.carWatch::letGo, graph.garage, graph.heldAdapter, garageCopies, graph.callHistory, graph.callMemory, debugLog, sharedDebugLog(this), sharedLogbooks(this), cameraShot(this).file, carPhotos, graph.drives),
-            callRunning = { graph.currentCall.onACall },
-            log = debugLog,
-            uploadsHeld = { work -> graph.transcriptUploader.held { graph.outcomeUploader.held { graph.logUploader.droppingUnsent(work) } } },
-            withholdUnsent = {
-                val calls = graph.callHistory.withholdDue()
-                val outcomes = graph.outcomeUploader.withholdUnsent()
-                calls && outcomes
-            },
-        )
+        val own = androidFiles(garageCopies, sharedDebugLog(this), sharedLogbooks(this), cameraShot(this).file, carPhotos, debugLog)
+        graph.dataDeletion(vendorWiring.installToken(this), vendorWiring.installRemoval(), own, Dispatchers.IO)
     }
 
     override val background: BackgroundControls by lazy {

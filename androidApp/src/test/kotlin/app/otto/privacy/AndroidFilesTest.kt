@@ -8,17 +8,10 @@ import app.otto.garage.NearbyAdapter
 import app.otto.garage.RecordedDrive
 import app.otto.garage.SavedGarage
 import app.otto.garage.SavedHold
-import app.otto.garage.TextFile
-import app.otto.garage.logService
+import app.otto.graph.SavedPhoneData
 import app.otto.log.AndroidDebugLog
 import app.otto.log.RollingLogFile
 import app.otto.model.CarId
-import app.otto.model.DoneWhen
-import app.otto.model.EntrySource
-import app.otto.model.Miles
-import app.otto.model.ServiceEntry
-import app.otto.model.ServiceItem
-import app.otto.model.ServiceWork
 import app.otto.model.Vin
 import app.otto.obd.LivePid
 import app.otto.obd.LogTopic
@@ -52,21 +45,13 @@ import kotlin.time.Instant
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.awaitCancellation
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.test.currentTime
-import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
-import kotlinx.datetime.LocalDate
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
-@OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(RobolectricTestRunner::class)
-class SavedPhoneDataTest {
+class AndroidFilesTest {
     private val folder = createTempDirectory("phone").toFile()
     private val now = Instant.parse("2026-12-13T09:00:00Z")
     private val garageCopies = SetAsideFolder(folder, "garage-unreadable") { now }
@@ -86,14 +71,8 @@ class SavedPhoneDataTest {
     private val cameraPhoto = File(folder, "cache/camera/shot.jpg")
     private val carPhotos = CarPhotoFolder(folder)
     private val drives = DriveBook(DriveFolder(folder))
-    private var lettingGo: suspend () -> Unit = {}
-    private var letGo = 0
-
-    private val phone = SavedPhoneData({ lettingGo().also { letGo++ } }, garage, hold, garageCopies, history, memory, log, sharedLog, sharedLogbooks, cameraPhoto, carPhotos, drives)
-
-    private class StuckWrites(private val file: TextFile) : TextFile by file {
-        override suspend fun write(text: String): Unit = awaitCancellation()
-    }
+    private val own = androidFiles(garageCopies, sharedLog, sharedLogbooks, cameraPhoto, carPhotos, log)
+    private val phone = SavedPhoneData({}, hold, garage, memory, history, drives, own, log)
 
     @AfterTest
     fun cleanUp() {
@@ -119,7 +98,6 @@ class SavedPhoneDataTest {
     fun everythingTheUserKeptOnThePhoneIsDeleted() = runTest {
         fillThePhone()
         assertTrue(phone.delete())
-        assertEquals(1, letGo)
         assertEquals(Garage(), GarageStore(garageFile, garageCopies).load().garage)
         assertEquals(null, hold.read())
         assertEquals(emptyList(), folder.listFiles().orEmpty().filter { it.name.startsWith("garage-unreadable") })
@@ -136,46 +114,6 @@ class SavedPhoneDataTest {
     }
 
     @Test
-    fun theMaintenanceLogIsDeletedWithTheGarage() = runTest {
-        val oil = ServiceEntry(ServiceWork.Listed(ServiceItem.OilChange), DoneWhen.On(LocalDate(2026, 9, 1)), Miles(61_500), EntrySource.Call)
-        garage.update { it.add(CarId("civic"), "Dad's Civic").logService(CarId("civic"), oil) }
-        assertTrue("OilChange" in garageFile.read().orEmpty())
-        assertTrue(phone.delete())
-        assertFalse("OilChange" in garageFile.read().orEmpty())
-        assertEquals(Garage(), GarageStore(garageFile, garageCopies).load().garage)
-    }
-
-    @Test
-    fun deletingTwiceEndsTheSame() = runTest {
-        fillThePhone()
-        assertTrue(phone.delete())
-        assertTrue(phone.delete())
-        assertEquals(Garage(), GarageStore(garageFile, garageCopies).load().garage)
-    }
-
-    @Test
-    fun theLinkIsLetGoBeforeAnyStepAndTheDebugLogIsClearedLast() = runTest {
-        fillThePhone()
-        lettingGo = {
-            delay(1.seconds)
-            hold.write(NearbyAdapter("00:11", "OBDLink CX"))
-            log.write(LogTopic.Ble, "link 00:11 released")
-        }
-        assertTrue(phone.delete())
-        assertEquals(null, hold.read())
-        assertEquals("", logFile.exportTo(File(folder, "check.log")).readText())
-    }
-
-    @Test
-    fun aLinkThatWillNotLetGoIsReportedAndTheRestIsStillDeleted() = runTest {
-        fillThePhone()
-        lettingGo = { error("the adapter link did not stop") }
-        assertFalse(phone.delete())
-        assertEquals(Garage(), GarageStore(garageFile, garageCopies).load().garage)
-        assertEquals(null, hold.read())
-    }
-
-    @Test
     fun aPartThatCannotBeDeletedIsReportedAndTheRestIsStillDeleted() = runTest {
         fillThePhone()
         holdFile.delete()
@@ -183,20 +121,6 @@ class SavedPhoneDataTest {
         File(holdFile, "blocker").writeText("")
         assertFalse(phone.delete())
         assertEquals(Garage(), GarageStore(garageFile, garageCopies).load().garage)
-        assertFalse(sharedLog.exists())
-    }
-
-    @Test
-    fun aGarageSaveThatNeverEndsIsReportedWithinFiveSecondsAndTheRestIsStillDeleted() = runTest {
-        fillThePhone()
-        val stuck = SavedGarage(GarageStore(StuckWrites(garageFile), garageCopies))
-        val stuckPhone = SavedPhoneData({}, stuck, hold, garageCopies, history, memory, log, sharedLog, sharedLogbooks, cameraPhoto, carPhotos, drives)
-        backgroundScope.launch { stuck.update { it.add(CarId("civic"), "Dad's Civic") } }
-        runCurrent()
-        val started = currentTime
-        assertFalse(stuckPhone.delete())
-        assertEquals(5_000, currentTime - started)
-        assertEquals(null, hold.read())
         assertFalse(sharedLog.exists())
     }
 }
