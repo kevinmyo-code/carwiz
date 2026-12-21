@@ -79,7 +79,7 @@ fun CarDashboard(
             item { OttosTakeSection(take, units, onAsk.takeUnless { callLive }, below) }
             item { CodesSection(last?.reads, car.details.make, onOpenCode, below) }
             item { ListBlock(below) { OpenRow(stringResource(R.string.codes_entry), stringResource(R.string.codes_entry_about), onCodes) } }
-            last?.reads?.bmwEngine?.let { item { BmwCodesSection(it, below) } }
+            last?.reads?.bmwEngine?.let { item { BmwCodesSection(it, car.details, below) } }
             item { HistorySection(car, below) }
             item { MaintenanceSection(car, due, units, onMaintenance, below) }
             item { LiveDataEntry(onLiveData, below) }
