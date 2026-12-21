@@ -1,0 +1,123 @@
+name: probe-release
+
+on:
+  push:
+    branches: [claude/project-thread-496s44]
+
+permissions:
+  contents: read
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: sleep 20
+
+  deploy-in-progress:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    concurrency:
+      group: probe-deploy
+      cancel-in-progress: false
+    steps:
+      - run: sleep 150
+
+  backend:
+    needs: plan
+    uses: ./.github/workflows/probe-deploy.yml
+
+  hand-start-delay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: sleep 75
+
+  hand-started-deploy:
+    needs: hand-start-delay
+    uses: ./.github/workflows/probe-deploy.yml
+
+  read-backend:
+    needs: [plan, backend]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: echo "backend.result is ${{ needs.backend.result }}"
+
+  app-old-rule:
+    needs: [plan, backend]
+    if: ${{ !cancelled() && needs.plan.result == 'success' && needs.backend.result != 'failure' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: echo "The app ships. backend.result is ${{ needs.backend.result }}"
+
+  app-new-rule:
+    needs: [plan, backend]
+    if: ${{ !cancelled() && needs.plan.result == 'success' && (needs.backend.result == 'success' || needs.backend.result == 'skipped') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: echo "The app ships. backend.result is ${{ needs.backend.result }}"
+
+  slow-deploy:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 1
+    steps:
+      - run: sleep 150
+
+  read-slow-deploy:
+    needs: slow-deploy
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: echo "slow-deploy.result is ${{ needs.slow-deploy.result }}"
+
+  app-old-rule-after-timeout:
+    needs: [plan, slow-deploy]
+    if: ${{ !cancelled() && needs.plan.result == 'success' && needs.slow-deploy.result != 'failure' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: echo "The app ships. slow-deploy.result is ${{ needs.slow-deploy.result }}"
+
+  unchanged-backend:
+    needs: plan
+    if: ${{ needs.plan.result != 'success' }}
+    uses: ./.github/workflows/probe-deploy.yml
+
+  app-without-deploy:
+    needs: [plan, unchanged-backend]
+    if: ${{ !cancelled() && needs.plan.result == 'success' && (needs.unchanged-backend.result == 'success' || needs.unchanged-backend.result == 'skipped') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: echo "The app ships. unchanged-backend.result is ${{ needs.unchanged-backend.result }}"
+
+  tag-as-today:
+    needs: [plan, app-without-deploy]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: echo "Tagged."
+
+  tag-with-rule:
+    needs: [plan, app-without-deploy]
+    if: ${{ !cancelled() && needs.app-without-deploy.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: echo "Tagged."
+
+  slim-runner:
+    runs-on: ubuntu-slim
+    timeout-minutes: 5
+    steps:
+      - run: |
+          for tool in bash curl jq gh python python3 git; do
+            printf '%s: ' "$tool"
+            if command -v "$tool" > /dev/null; then "$tool" --version | head -1; else echo missing; fi
+          done
