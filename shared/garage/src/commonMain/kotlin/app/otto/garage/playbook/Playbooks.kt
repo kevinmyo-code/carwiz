@@ -10,13 +10,16 @@ object Playbooks {
         TRANSMISSION_PLAYBOOKS
 
     val variants: List<PlaybookVariant> = BULLETIN_VARIANTS + OWNER_REPORTED_VARIANTS +
-        BMW_VARIANTS
+        BMW_VARIANTS +
+        HONDA_BULLETIN_VARIANTS + MAZDA_BULLETIN_VARIANTS + HONDA_OWNER_REPORTS + MAZDA_OWNER_REPORTS + SUZUKI_OWNER_REPORTS
 
     private val byCode: Map<DtcCode, CodePlaybook> = all.flatMap { playbook -> playbook.codes.map { it to playbook } }.toMap()
 
     val makers: Map<MakerFamily, List<CodePlaybook>> = mapOf(
         MakerFamily.Chrysler to CHRYSLER_PLAYBOOKS,
         MakerFamily.Bmw to BMW_PLAYBOOKS,
+        MakerFamily.Honda to HONDA_PLAYBOOKS,
+        MakerFamily.Mazda to MAZDA_PLAYBOOKS,
     )
 
     private val byMakerCode: Map<Pair<MakerFamily, DtcCode>, CodePlaybook> =

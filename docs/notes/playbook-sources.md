@@ -1380,7 +1380,7 @@ Sources: https://www.kbb.com/obd-ii/p0700, https://www.kbb.com/obd-ii/p0715/, ht
 
 ## Maker playbooks
 
-A maker playbook covers a code from a maker's own range, such as P1, for one family in `MakerFamily`. `Playbooks.forCar` uses it only when the car's make is in that family, since another maker gives the same number a different meaning. Ford's P1281, for example, is an injection control pressure fault. Pages were fetched on 2026-12-20.
+A maker playbook covers a code from a maker's own range, such as P1, for one family in `MakerFamily`. `Playbooks.forCar` uses it only when the car's make is in that family, since another maker gives the same number a different meaning. Ford's P1281, for example, is an injection control pressure fault. Pages were fetched on 2026-12-20. The Honda and Mazda maker playbooks have [their own source page](honda-mazda-suzuki-sources.md).
 
 ### BD. Chrysler P1281 engine is cold too long
 
