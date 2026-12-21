@@ -50,8 +50,8 @@ internal val BMW_CLASSIC_BULLETIN_VARIANTS = listOf(
         codes("P0300", "P0301", "P0302", "P0303", "P0304", "P0305", "P0306"),
         "On the E46 M3 built from March 2001 to November 2002, BMW found that the insulation inside Bremi ignition coils breaks " +
             "down, which weakens the spark and causes misfires. Test: look at the coils. Bremi coils have a shiny all-black " +
-            "housing, and the last four digits on it are the week and year they were made. If one fails and it is from week 42 " +
-            "of 2002 or earlier, BMW replaces all six. Bosch coils, with a silver housing, are not part of this.",
+            "housing, and the last four digits on it are the week and year they were made. If one Bremi coil fails and the others " +
+            "are dated week 42 of 2002 or earlier, BMW says to replace all six. Bosch coils, with a silver housing, are not part of this.",
         Bulletin("BMW", "SI B12 08 03", 10002150),
     ),
     PlaybookVariant(

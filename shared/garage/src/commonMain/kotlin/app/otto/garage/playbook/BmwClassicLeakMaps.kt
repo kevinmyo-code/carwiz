@@ -38,6 +38,8 @@ internal val BMW_CLASSIC_LEAK_MAPS = listOf(
             listOf(
                 "https://www.fcpeuro.com/blog/how-to-replace-a-bmw-330xi-pcv-system-m52tu-and-m54",
                 "https://www.pelicanparts.com/BMW/techarticles/BMW-3-Series-E46/23-FUEL-Air_Intake_Ducts_Replacement/23-FUEL-Air_Intake_Ducts_Replacement.htm",
+                "https://www.zhpmafia.com/forums/archive/index.php/t-8303.html",
+                "https://xoutpost.com/x5-e53-forum/107838-p1083-p1085-p0171-print.html",
                 INTAKE_MANIFOLD_ARTICLE,
             ),
         ),

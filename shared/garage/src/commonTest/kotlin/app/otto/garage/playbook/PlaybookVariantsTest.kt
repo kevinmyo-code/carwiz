@@ -164,6 +164,8 @@ class PlaybookVariantsTest {
 
     @Test
     fun anE46SixStillGetsItsThermostatReportAndNoN52Report() {
-        assertEquals(listOf("https://catatwo.github.io/e46vault/problems/thermostat"), ownerReportsFor("P0128", car("BMW", "325i", 2004)))
+        val e46 = "https://www.pelicanparts.com/BMW/techarticles/BMW-3-Series-E46/30-WATER-Removing_Your_Thermostat/" +
+            "30-WATER-Removing_Your_Thermostat.htm"
+        assertEquals(listOf(e46), ownerReportsFor("P0128", car("BMW", "325i", 2004)))
     }
 }

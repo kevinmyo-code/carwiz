@@ -43,7 +43,7 @@ internal val BMW_ENGINE_PLAYBOOKS = listOf(
         ),
         test = null,
         fix = "The engine still runs with this fault, but with less pull, because the engine computer stops moving the camshafts. " +
-            "Unplug the exhaust camshaft sensor and look for oil or damage in the connector. Replace the sensor with a genuine BMW " +
+            "With the ignition off, unplug the exhaust camshaft sensor and look for oil or damage in the connector. Replace the sensor with a genuine BMW " +
             "one first, because it is the smaller job. If the code returns, have a shop check the VANOS unit.",
         cost = CostRange(lowUsd = 100, highUsd = 1_950),
     ),
@@ -70,7 +70,7 @@ internal val BMW_ENGINE_PLAYBOOKS = listOf(
         ),
         test = null,
         fix = "The engine computer found an open or a short in the circuit of the idle control valve. Check the valve's connector and " +
-            "wires before you buy a valve. One owner fitted a new valve and the code came back, which points to the wiring. A shop " +
+            "wires before you buy a valve. One owner fitted a new valve and the code came back, so do not rule out the wiring. A shop " +
             "measures the resistance of the valve's windings and replaces the valve if one is open or shorted.",
         cost = CostRange(lowUsd = 20, highUsd = 630),
     ),
@@ -113,8 +113,8 @@ internal val BMW_ENGINE_PLAYBOOKS = listOf(
         ),
         test = null,
         fix = "The engine computer found an open or a short in the circuit of a VANOS solenoid, which moves a camshaft. With the engine " +
-            "off, unplug the solenoid, clean both halves of the connector with electronic contact cleaner, plug it back in, and " +
-            "clear the code. If the code returns, a shop checks the wire and replaces the solenoid.",
+            "off and cold, unplug the solenoid, clean both halves of the connector with electronic contact cleaner, let them " +
+            "dry, plug it back in, and clear the code. If the code returns, a shop checks the wire and replaces the solenoid.",
         cost = CostRange(lowUsd = 20, highUsd = 500),
     ),
     CodePlaybook(

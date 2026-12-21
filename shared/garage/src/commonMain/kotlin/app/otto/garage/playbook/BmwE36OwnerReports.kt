@@ -16,8 +16,8 @@ internal val BMW_E36_OWNER_REPORTS = listOf(
         codes("P0340", "P0341", "P0344"),
         "On E36 sixes, owners trace this code to the cam sensor, and some report that a new aftermarket sensor brought the " +
             "code back within a few starts or a few weeks. A genuine BMW sensor fixed it. Test: ask whether the sensor was ever " +
-            "replaced, and with what brand. Then check the wires where they leave the sensor, because the insulation crumbles " +
-            "and they touch. Fix: a genuine sensor and a new O-ring. If the car still stalls, suspect the crankshaft sensor " +
+            "replaced, and with what brand. Then check the sensor's wires near its plug, because the insulation crumbles and " +
+            "they touch. Fix: a genuine sensor and a new O-ring. If the car still stalls, suspect the crankshaft sensor " +
             "next, which was the cause on one 1998 328.",
         OwnerReports(
             listOf(
@@ -30,9 +30,10 @@ internal val BMW_E36_OWNER_REPORTS = listOf(
         E36_SIXES + E36_M3,
         codes("P0300", "P0301", "P0302", "P0303", "P0304", "P0305", "P0306"),
         "On E36 sixes, a leaking valve cover gasket fills the spark plug wells with oil, which fouls the plugs. After " +
-            "recent plug or coil work, also check the grounds: two of the six coils have small ground straps that must go back " +
-            "on the cylinder head. Test: pull the misfiring cylinder's coil, look for oil in the well, and check that both " +
-            "straps are tight. Then swap that coil with a neighbor and see if the misfire count moves with it. Fix: the gasket " +
+            "recent plug or coil work, also check the grounds: the coils for cylinders 1 and 6 have small ground straps that " +
+            "must go back on. Test: with the ignition off, pull the misfiring cylinder's coil, look for oil in the well, and " +
+            "check that every strap is tight. Then swap that coil with a neighbor and see if the misfire count moves with it. " +
+            "Fix: the gasket " +
             "with its two plug well seals, new plugs, or the bad coil.",
         OwnerReports(
             listOf(
@@ -47,8 +48,9 @@ internal val BMW_E36_OWNER_REPORTS = listOf(
         codes("P0505", "P0506", "P0507"),
         "E36 sixes have a cable throttle and a separate idle control valve. Owners find that dirt builds up in the valve " +
             "until it sticks, so the idle hunts, sputters, or stalls. Test: read the fuel trims at a warm idle. High trims mean " +
-            "a vacuum leak, so find that first, starting with the intake boot. If the trims are normal, take the valve out and " +
-            "see if it is stuck or full of carbon. It is awkward to reach. Fix: clean the valve, or replace it if it still " +
+            "a vacuum leak, so find that first, starting with the intake boot. If the trims are normal, switch the engine off, let " +
+            "it cool, and take the valve out to see if it is stuck or full of carbon. " +
+            "It is awkward to reach. Fix: clean the valve, or replace it if it still " +
             "sticks.",
         OwnerReports(
             listOf(

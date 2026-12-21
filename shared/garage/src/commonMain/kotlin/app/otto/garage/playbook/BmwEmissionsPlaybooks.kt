@@ -3,7 +3,7 @@ package app.otto.garage.playbook
 import app.otto.model.RepairKind
 
 private const val LISTEN_FOR_THE_AIR_PUMP =
-    "For up to about 90 seconds after a cold start, an electric pump blows fresh air into the exhaust, and the front oxygen " +
+    "For up to about 105 seconds after a cold start, an electric pump blows fresh air into the exhaust, and the front oxygen " +
         "sensors must see it. Start the engine cold and listen for the pump."
 
 internal val BMW_EMISSIONS_PLAYBOOKS = listOf(
@@ -20,7 +20,7 @@ internal val BMW_EMISSIONS_PLAYBOOKS = listOf(
         fix = "$LISTEN_FOR_THE_AIR_PUMP BMW's own fault guide says the pump is usually not the part that fails first. If the pump " +
             "runs, stop the engine, let it cool, and check the small rubber vacuum hoses to the check valve for cracks, then have " +
             "the valve tested with a hand vacuum pump. If the pump is silent, check its fuse, relay, and power. Do not fit a new " +
-            "pump next to a leaking check valve, because hot exhaust gets back through the valve and ruins the pump.",
+            "pump next to a leaking check valve, because hot exhaust can get back through the valve and damage the pump.",
         cost = CostRange(lowUsd = 25, highUsd = 850),
     ),
     CodePlaybook(
@@ -49,8 +49,8 @@ internal val BMW_EMISSIONS_PLAYBOOKS = listOf(
         test = null,
         fix = "This car checks its fuel tank for leaks with a pump that runs on engine vacuum. The code says the pump did not move " +
             "as expected, so it does not prove a leak. With the engine off, check the vacuum line and its T fitting at the engine " +
-            "first. BMW replaces a blocked T with a changed part, 11 72 1 439 973. Then check the hoses, the connector, and the " +
-            "wiring at the pump. Fit a new pump last. One owner replaced the pump twice and the code still came back.",
+            "first. On the 1999 and 2000 M52TU engine, BMW replaces a blocked T with a changed part, 11 72 1 439 973. Then check " +
+            "the hoses, the connector, and the wiring at the pump. Fit a new pump last.",
         cost = CostRange(lowUsd = 20, highUsd = 500),
     ),
     CodePlaybook(
