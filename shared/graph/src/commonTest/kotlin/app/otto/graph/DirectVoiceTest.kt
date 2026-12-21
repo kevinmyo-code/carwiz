@@ -1,5 +1,7 @@
 package app.otto.graph
 
+import app.otto.backend.AppProof
+import app.otto.backend.AppProver
 import app.otto.backend.Http
 import app.otto.backend.HttpAnswer
 import app.otto.backend.HttpMethod
@@ -7,6 +9,8 @@ import app.otto.backend.HttpRequest
 import app.otto.backend.Platform
 import app.otto.bedrock.ConverseStream
 import app.otto.cartesia.CartesiaSockets
+import app.otto.voice.AccountRefused
+import app.otto.voice.AccountStop
 import app.otto.voice.ConsultReply
 import app.otto.voice.ConsultRequest
 import app.otto.voice.ConsultWhy
@@ -22,11 +26,17 @@ import app.otto.voice.turn.TurnModels
 import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.currentTime
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class DirectVoiceTest {
     private val sent = mutableListOf<HttpRequest>()
     private val answers = ArrayDeque<HttpAnswer>()
@@ -34,8 +44,11 @@ class DirectVoiceTest {
         sent += request
         answers.removeFirst()
     }
+    private val warmedRegions = mutableListOf<String>()
     private val noBedrock = object : ConverseStream {
-        override suspend fun preconnect(url: String) = error("this test opens no Bedrock connection")
+        override suspend fun preconnect(url: String) {
+            warmedRegions += url.substringAfter("bedrock-runtime.").substringBefore(".")
+        }
 
         override fun chunks(url: String, headers: Map<String, String>, body: String): Flow<ByteArray> = emptyFlow()
     }
@@ -45,9 +58,9 @@ class DirectVoiceTest {
         override fun smartTurn(path: String, threads: Int) = SmartTurnModel { 0f }
     }
 
-    private fun TestScope.vendors(platform: Platform): VoiceVendors {
+    private fun TestScope.vendors(platform: Platform, prover: AppProver = AppProver { error("the backend offered no check") }): VoiceVendors {
         val links = VendorLinks(noBedrock) { _, _ -> CartesiaSockets { _, _ -> error("this test opens no Cartesia socket") } }
-        val direct = DirectVoice(backend, "https://otto.test/", links, AppBuild("1.4.2", platform), backgroundScope)
+        val direct = DirectVoice(backend, "https://otto.test/", links, AppBuild("1.4.2", platform), backgroundScope, prover, VoiceLog {})
         return direct.vendors(TurnModels(quietModels, backgroundScope), VoiceLog {})
     }
 
@@ -74,5 +87,38 @@ class DirectVoiceTest {
             assertEquals(HttpMethod.Post to "https://otto.test/feedback", sent.last().let { it.method to it.url }, "$platform")
             assertContains(checkNotNull(sent.last().json), "\"${platform.wire}\"", message = "$platform")
         }
+    }
+
+    @Test
+    fun anAppTheBackendCannotConfirmStopsEveryVendorThatNeedsAKey() = runTest {
+        val refusal = HttpAnswer(403, """{"why":"app_check",$OFFER}""")
+        val refused = vendors(Platform.Iphone) { AppProof.Missing("app_attest_unsupported", tryAgain = false) }
+
+        for (warmUp in listOf<suspend () -> Unit>(refused.speechToText::warmUp, refused.model::warmUp, refused.textToSpeech::warmUp)) {
+            answers += listOf(refusal, HttpAnswer(200, """{"outcome":"undecided"}"""), refusal)
+
+            assertEquals(AccountStop.AppUnconfirmed, assertFailsWith<AccountRefused> { warmUp() }.stop)
+        }
+    }
+
+    @Test
+    fun aCheckThatNeverEndsHoldsUpNoVendor() = runTest {
+        answers += HttpAnswer(201, """{"expires_in":3600,"cartesia":{"token":"c"},"bedrock":{"key":"b","region":"us-east-2"},$OFFER}""")
+        val asked = mutableListOf<String>()
+        val vendors = vendors(Platform.Android) { nonce ->
+            asked += nonce
+            awaitCancellation()
+        }
+
+        vendors.model.warmUp()
+
+        assertEquals(listOf("us-east-2"), warmedRegions)
+        assertEquals(0, currentTime)
+        runCurrent()
+        assertEquals(listOf("the-nonce"), asked)
+    }
+
+    private companion object {
+        const val OFFER = """"app_check":{"challenge":"the-challenge","nonce":"the-nonce"}"""
     }
 }
