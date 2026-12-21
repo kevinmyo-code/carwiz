@@ -13,7 +13,7 @@ internal val B46_B48_CARS = listOf(
 )
 
 internal val B58_CARS = listOf(
-    CarMatch("BMW", setOf("340i", "340i xDrive"), 2016..2019),
+    CarMatch("BMW", setOf("340i", "340i xDrive"), 2016..2024),
     CarMatch("BMW", setOf("M340i", "M340i xDrive"), 2020..LATEST),
     CarMatch("BMW", setOf("440i", "440i xDrive"), 2017..2020),
     CarMatch("BMW", setOf("M440i", "M440i xDrive"), 2021..LATEST),
@@ -25,6 +25,12 @@ internal val B58_CARS = listOf(
     CarMatch("BMW", setOf("X6"), 2020..LATEST, liters = 3.0, fuel = Fuel.Gasoline),
     CarMatch("BMW", setOf("Z4"), 2020..LATEST, liters = 3.0),
 )
+
+internal val M340I_BY_EITHER_NAME = B58_CARS.named("M340i") + B58_CARS.named("340i").madeIn(2023..2024)
+
+internal val FIRST_B58_CARS = B58_CARS.named("340i", "740i", "740Li").madeIn(2016..2019) + B58_CARS.named("440i").madeIn(2017..2020) +
+    B58_CARS.named("M240i").madeIn(2017..2021) + B58_CARS.named("540i").madeIn(2017..2019) + B58_CARS.named("X3").madeIn(2018..2019) +
+    B58_CARS.named("X4").madeIn(2019..2019)
 
 internal val B58_SUPRA = CarMatch("Toyota", setOf("GR Supra", "Supra"), 2020..LATEST, liters = 3.0)
 

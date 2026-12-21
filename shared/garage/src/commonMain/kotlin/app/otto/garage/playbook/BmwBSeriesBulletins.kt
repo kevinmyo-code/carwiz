@@ -9,7 +9,7 @@ private val B58_IN_2_3_4_SERIES = B58_CARS.named("340i", "440i", "M240i")
 private val B58_7_SERIES = B58_CARS.named("740i", "740Li")
 private val X3_AND_X4 = (B46_B48_CARS + B58_CARS).named("X3", "X4")
 private val B58_X5_TO_X7 = B58_CARS.named("X5", "X6", "X7")
-private val G20_3_SERIES = B46_B48_CARS.named("330i").madeIn(2019..2026) + B58_CARS.named("M340i")
+private val G20_3_SERIES = B46_B48_CARS.named("330i").madeIn(2019..2026) + M340I_BY_EITHER_NAME
 
 private val FIRST_B46_B48 = (B46_IN_2_3_4_SERIES + B46_530I + B46_X1).madeIn(2016..2018)
 private val FIRST_B58 = (B58_IN_2_3_4_SERIES + B58_7_SERIES + B58_CARS.named("540i")).madeIn(2016..2018)
@@ -23,8 +23,9 @@ internal val PURGE_VALVE_WARRANTY = BmwBulletin(
     number = "SI B01 03 24",
     nhtsaId = 11035497,
     cars = X3_AND_X4.named("X3").madeIn(2018..2024) + X3_AND_X4.named("X4").madeIn(2019..2025) +
-        B58_CARS.named("X5", "X6").madeIn(2019..2023) + B58_CARS.named("X7").madeIn(2019..2022) + B58_7_SERIES.madeIn(2020..2022) + G20_3_SERIES.madeIn(2019..2024) + (B46_B48_CARS + B58_CARS).named("Z4").madeIn(2019..2025) +
-        B46_530I.madeIn(2018..2023) + B58_CARS.named("540i").madeIn(2017..2023),
+        B58_CARS.named("X5", "X6").madeIn(2019..2023) + B58_CARS.named("X7").madeIn(2019..2022) +
+        B58_7_SERIES.madeIn(2020..2022) + G20_3_SERIES.madeIn(2019..2024) +
+        (B46_B48_CARS + B58_CARS).named("Z4").madeIn(2019..2025) + B46_530I.madeIn(2018..2023) + B58_CARS.named("540i").madeIn(2017..2023),
     codes = PURGE_VALVE_CODES,
     finding = PURGE_VALVE_WEARS,
 )
@@ -65,7 +66,7 @@ internal val TANK_VENT_LINE = BmwBulletin(
         "charcoal canister and the leak detector",
 )
 
-internal val LEAK_DETECTOR = BmwBulletin(
+private val LEAK_DETECTOR = BmwBulletin(
     number = "SI B16 04 17",
     nhtsaId = 10146755,
     cars = (B46_530I + B58_CARS.named("540i")).madeIn(2017..2017),
@@ -115,7 +116,7 @@ internal val WASTEGATE_HARNESS = BmwBulletin(
 internal val WASTEGATE_CORROSION = BmwBulletin(
     number = "SI B11 04 24",
     nhtsaId = 11008988,
-    cars = B58_CARS.named("M340i", "M440i").madeIn(2020..2024) + B58_CARS.named("M240i").madeIn(2022..2024),
+    cars = (M340I_BY_EITHER_NAME + B58_CARS.named("M440i")).madeIn(2020..2024) + B58_CARS.named("M240i").madeIn(2022..2024),
     codes = bmwCodes("123432", "123433", "123511"),
     finding = "on all-wheel-drive M340i, M440i, and M240i cars built before June 1, 2024, the turbo's wastegate lever can corrode and " +
         "bind; a binding lever means a new turbo and a better splash cover",
@@ -188,7 +189,7 @@ internal val G60_G70_SOFTWARE = BmwBulletin(
     finding = "on the newest 5 and 7 Series, an engine computer software error sets these faults, and the fix is a software update",
 )
 
-private val LOST_CRANK_SIGNAL = BmwBulletin(
+internal val LOST_CRANK_SIGNAL = BmwBulletin(
     number = "SI B12 23 19",
     nhtsaId = 10163995,
     cars = B46_IN_2_3_4_SERIES.madeIn(2017..2018) + B46_X1.madeIn(2016..2019) + B46_X2.madeIn(2018..2019) + listOf(
@@ -206,22 +207,22 @@ private val LOST_CRANK_SIGNAL = BmwBulletin(
 private val STARTER_BELT = BmwBulletin(
     number = "SI B12 07 21",
     nhtsaId = 10252038,
-    cars = B58_X5_TO_X7.madeIn(2019..2024) + B58_CARS.named("M340i", "M440i", "540i").madeIn(2020..2023),
+    cars = B58_X5_TO_X7.madeIn(2019..2024) + (M340I_BY_EITHER_NAME + B58_CARS.named("M440i", "540i")).madeIn(2020..2023),
     codes = bmwCodes("21B209"),
     finding = "on B58 cars with the 48-volt system, the belt to the starter generator slips and wears, with noise, a smell, or smoke; " +
         "the fix is a new belt after checking the tensioner and every pulley",
 )
 
-private val THERMOSTAT_WIRING = BmwBulletin(
+internal val THERMOSTAT_WIRING = BmwBulletin(
     number = "SI B11 18 16",
     nhtsaId = 10146810,
-    cars = B46_X1.madeIn(2016..2016),
+    cars = B46_X1.madeIn(2016..2017),
     codes = bmwCodes("1D2401", "1D2402", "1D2404"),
     finding = "on the X1, damaged thermostat wiring lets coolant into the harness and the engine can overheat; BMW replaces the " +
         "thermostat with its bracket and water pump, and checks for corrosion",
 )
 
-internal val CHARGE_COOLING_GAS = BmwBulletin(
+private val CHARGE_COOLING_GAS = BmwBulletin(
     number = "SI B17 02 20",
     nhtsaId = 10224198,
     cars = B58_X5_TO_X7.madeIn(2019..2020),
@@ -230,7 +231,7 @@ internal val CHARGE_COOLING_GAS = BmwBulletin(
         "down and makes gas, so coolant is lost; the fix is to drain and refill that circuit twice",
 )
 
-internal val COOLANT_LINES_IN_COLD = BmwBulletin(
+private val COOLANT_LINES_IN_COLD = BmwBulletin(
     number = "SI B17 03 20",
     nhtsaId = 10176366,
     cars = X3_AND_X4.madeIn(2018..2019) + B58_CARS.named("X5", "X7").madeIn(2019..2019),
