@@ -617,6 +617,11 @@
     <string name="appearance_light_about">For daylight</string>
     <string name="choose_car">Car: %1$s. Choose a car</string>
     <string name="home_return">Return to call</string>
+    <string name="update_required_title">Update Otto to keep going</string>
+    <string name="update_required_line">This version is too old to work. Your garage and past calls stay on your phone.</string>
+    <string name="update_ready_title">A new version of Otto is ready</string>
+    <string name="update_ready_line">Get the latest fixes. Your garage and past calls stay on your phone.</string>
+    <string name="update_now">Update</string>
     <string name="first_run_label">Otto · your mechanic</string>
     <string name="first_run_title">Set up your first car</string>
     <string name="first_run_line">Otto asks what he needs to know about your car and saves your answers.</string>
