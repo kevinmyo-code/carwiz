@@ -38,6 +38,7 @@ class AdapterLink(
     private val log: DebugLog = DebugLog.Off,
     private val allowed: Flow<Boolean> = flowOf(true),
     private val inUse: StateFlow<Boolean> = MutableStateFlow(false),
+    private val sleepsWhileBluetoothIsOff: Boolean = false,
 ) {
     private val current = MutableStateFlow<LinkState>(LinkState.Idle)
     private val open = MutableStateFlow<ReadyAdapter?>(null)
@@ -162,6 +163,7 @@ class AdapterLink(
                 attempt = 0
                 failingSince = null
             }
+            if (problem == ScanProblem.BluetoothOff && sleepsWhileBluetoothIsOff && hold.hasWorked && !inUse.value) return sleep(hold, problem, "Bluetooth went off")
             val after = if (hold.hasWorked) stopping[problem] ?: AfterFailure.Retry else AfterFailure.StopAndForget
             if (after != AfterFailure.Retry) {
                 log(adapter, "lost: $problem")
@@ -171,7 +173,7 @@ class AdapterLink(
                 return
             }
             val failing = (failingSince ?: time.markNow().also { failingSince = it }).elapsedNow()
-            if (failing >= SLEEP_AFTER_FAILING_FOR && !inUse.value) return sleep(hold, problem, failing)
+            if (failing >= SLEEP_AFTER_FAILING_FOR && !inUse.value) return sleep(hold, problem, "$failing of failed tries")
             attempt++
             val wait = reconnectDelay(attempt)
             log(adapter, "attempt $attempt in $wait after $problem")
@@ -180,8 +182,8 @@ class AdapterLink(
         }
     }
 
-    private suspend fun sleep(hold: Hold, problem: ScanProblem, failing: Duration) {
-        log(hold.adapter, "asleep after $failing of failed tries, until the app opens, a call starts, a scan, or the phone sees it nearby")
+    private suspend fun sleep(hold: Hold, problem: ScanProblem, why: String) {
+        log(hold.adapter, "asleep after $why, until the app opens, a call starts, a scan, or the phone sees it nearby")
         settle(hold, problem, LinkState.Asleep(hold.adapter))
         sleeping.value = hold
     }

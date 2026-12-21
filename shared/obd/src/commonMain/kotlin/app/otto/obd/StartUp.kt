@@ -54,13 +54,15 @@ internal suspend fun Elm327.setUp(known: AdapterProfile?): AdapterProfile? {
         }
     }
     val profile = AdapterProfile(
-        identity = send("ATI", Elm327.AT_REPLY).text(),
+        identity = askIdentity().text(),
         stnIdentity = send("STI", Elm327.AT_REPLY).text()?.takeIf { it.startsWith("STN", ignoreCase = true) },
         replies = replies,
     )
     log("profile identity=${profile.identity} stn=${profile.stnIdentity} accepted=${profile.accepted.joinToString(",")}")
     return profile
 }
+
+internal suspend fun Elm327.askIdentity(): List<String>? = send("ATI", Elm327.AT_REPLY)
 
 internal suspend fun Elm327.findCar(): Reading<Car> = when (val probe = request(Elm327.CAR_PROBE, Elm327.FIRST_OBD_REPLY)) {
     is Reading.Read -> {
