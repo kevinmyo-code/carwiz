@@ -32,7 +32,7 @@ internal val MITSUBISHI_LEAK_MAPS: List<VacuumLeakMap> = listOf(
             LeakSpot(
                 "Intake manifold gasket",
                 LeakZone.IntakeManifoldGasket,
-                "At idle, spray short bursts of carb cleaner along the gasket edge and listen for an idle change. Keep it away from the turbo and exhaust.",
+                "At idle, mist a little water along the gasket edge and listen for an idle change. Keep it off the turbo, the exhaust and the wiring.",
             ),
         ),
         source = OwnerReports(
@@ -48,7 +48,7 @@ internal val MITSUBISHI_LEAK_MAPS: List<VacuumLeakMap> = listOf(
             LeakSpot(
                 "Intake manifold gaskets, one ring per cylinder",
                 LeakZone.IntakeManifoldGasket,
-                "At idle, spray short bursts of carb cleaner where the manifold meets the head and listen for an idle change.",
+                "At idle, mist a little water where the manifold meets the head and listen for an idle change.",
             ),
             LeakSpot("Rocker cover PCV hose", LeakZone.CrankcaseVent, "Look for a cracked or loose hose. Wiggle it at idle and listen for a change."),
             LeakSpot("Brake booster vacuum hose", LeakZone.BrakeBoosterHose, "Look for cracks and listen for a hiss that changes with the brake pedal."),
@@ -74,7 +74,7 @@ internal val MITSUBISHI_LEAK_MAPS: List<VacuumLeakMap> = listOf(
             LeakSpot(
                 "Intake plenum gasket, under the big manifold on top of the engine",
                 LeakZone.IntakeManifoldGasket,
-                "At idle, spray short bursts of carb cleaner along the plenum's lower edge and listen for an idle change.",
+                "At idle, mist a little water along the plenum's lower edge and listen for an idle change.",
             ),
             LeakSpot(
                 "Vacuum hoses to the small vacuum tank and the variable intake valve",
