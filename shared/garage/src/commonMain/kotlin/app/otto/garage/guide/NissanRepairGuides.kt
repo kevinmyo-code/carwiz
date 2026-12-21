@@ -337,6 +337,7 @@ internal val NISSAN_REPAIR_GUIDES: List<RepairGuide> = listOf(
             "Never turn the crank or the cams separately with the chain off. The valves can hit the pistons.",
             "Do not drop a bolt into the chain case. Stuff rags in the openings.",
             "The head is aluminum, so its threads strip easily. Tighten small bolts gently.",
+            "This job leaves both upper guides out for good, as many owners do. If you would rather fit new ones, buy them before you start.",
             "If the rattle stays, the lower guide or the tensioner may be worn. That needs the front cover off, so use a shop.",
         ),
         source = "https://www.nicoclub.com/?p=4833",
