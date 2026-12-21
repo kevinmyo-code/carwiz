@@ -35,6 +35,7 @@ struct RootView: View {
             screen = .car(found)
             garage.dismissScan()
         }
+        .dynamicTypeSize(...TextSizeLimit.app)
         .preferredColorScheme(screenshot == nil ? appearance.scheme : nil)
     }
 

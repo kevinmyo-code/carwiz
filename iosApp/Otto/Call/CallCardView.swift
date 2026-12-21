@@ -69,7 +69,7 @@ private struct CodeFace: View {
             HStack(spacing: OttoSpace.near) {
                 Punched(icon: .engine, size: CodeFace.glyph)
                     .foregroundStyle(pendingOnly ? OttoColors.ink : OttoColors.fault)
-                OttoText(code, OttoType.code.sized(40, line: 44))
+                OttoText(code, OttoType.code.sized(40, line: 44, style: .largeTitle))
             }
             OttoText(meaning, .heading)
         }
