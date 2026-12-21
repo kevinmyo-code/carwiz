@@ -35,6 +35,15 @@ class MitsubishiRepairGuidesTest {
         assertTrue("outlander-cvt-fluid" in guides("Outlander", 2010, 2.4))
         assertFalse("outlander-cvt-fluid" in guides("Outlander", 2010, 3.0))
         assertTrue("outlander-v6-transmission-fluid-check" in guides("Outlander", 2010, 3.0))
-        assertEquals(listOf("outlander-purge-valve"), guides("Outlander", 2018, 2.4))
+    }
+
+    @Test
+    fun theFourCylinderOutlanderWithTheCvt8GetsItsOwnGuides() {
+        val cvt8 = listOf("outlander-cvt-8-fluid", "outlander-cvt-water-hose")
+        val engine = listOf("outlander-2014-spark-plugs", "outlander-pcv-valve", "outlander-maf-sensor", "outlander-purge-valve")
+        assertEquals((cvt8 + engine).toSet(), guides("Outlander", 2020, 2.4).toSet())
+        assertEquals(engine.toSet(), guides("Outlander", 2015, 2.4).toSet())
+        assertEquals(listOf("outlander-purge-valve"), guides("Outlander", 2020, 3.0))
+        assertEquals(listOf("outlander-purge-valve"), guides("Outlander", 2020))
     }
 }

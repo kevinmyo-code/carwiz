@@ -33,7 +33,7 @@ Two facts decide most rows:
 
 The CK and CM Lancer, the S13, and a Cherokee from before 1996 cannot be read, but Otto has repair guides for them. For the Lancer and the S13, the guides include blinking the car's own codes on the check engine light. Each page lists the codes, bulletins, guides, and gaps:
 
-- [Mitsubishi](mitsubishi-coverage.md): the CK and CM Lancer, the Evolution X, and the Outlander.
+- [Mitsubishi](mitsubishi-coverage.md): the CK and CM Lancer, the Evolution X, and the Outlander. The tester Outlander is a 2020 2.4 with the CVT-8.
 - [Jeep Cherokee XJ](jeep-xj-coverage.md).
 - [Nissan S13 and 240SX](nissan-s13-coverage.md).
 

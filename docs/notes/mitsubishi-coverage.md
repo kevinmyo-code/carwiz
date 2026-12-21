@@ -13,7 +13,7 @@ The code lives in `shared/garage`, in the files whose names start with `Mitsubis
 | Outlander 2003-2006, 2.4 | 2 | None | None | Transmission fluid check |
 | Outlander 2007-2013, 2.4 | 5 | None | 4B12 | Plugs and coils, CVT fluid |
 | Outlander 2007-2013, 3.0 V6 | 4 | None | 6B31 | Transmission fluid check, throttle body cleaning |
-| Outlander 2014-2021 | 7 | Purge valve | None | Purge valve |
+| Outlander 2014-2021 | 7 | Purge valve | None | Purge valve. The 2.4 also gets plugs and coils, PCV valve, and air flow sensor. From 2016 it gets CVT fluid and the CVT water hose leak too. |
 | Outlander 2022 on | 6 | None | None | None |
 | Lancer 2002-2017, not turbo | 12 | None | 4B12 for the 2.4 | CVT fluid for the 2008-2015 2.0 |
 | CK and CM Lancer, 1996-2001 | None | None | None | Flash codes, throttle body cleaning |
@@ -120,10 +120,18 @@ A manual page covers one model year. That the other years in the row are laid ou
 | `outlander-2003-transmission-fluid-check` | Outlander 2003-2006 | [2003 manual page](https://workshop-manuals.com/mitsubishi/outlander_awd/l4-2.4l_sohc/maintenance/fluids/fluid_a/t/component_information/service_and_repair/a/t_fluid_check/): the temperature, the HOT mark, and the fluid. |
 | `outlander-v6-throttle-body-cleaning` | Outlander V6 2007-2013 | [2007 manual page](https://workshop-manuals.com/mitsubishi/outlander_2wd/v6-3.0l_(6b31)/powertrain_management/fuel_delivery_and_air_induction/throttle_body/component_information/service_and_repair/procedures/): the cloth method, the dark coating, and the reset. |
 | `outlander-purge-valve` | Outlander 2014-2021 | [YouCanic](https://www.youcanic.com/diagnosing-a-mitsubishi-outlander/): the hoses, the plug, and the T25 screws. |
+| `outlander-2014-spark-plugs` | Outlander 2.4 2014-2020 | [Paul's Travel Pictures](https://www.paulstravelpictures.com/2014-2021-Mitsubishi-Outlander-Spark-Plugs-Replacement-Guide/index.html), done on a 2020 Outlander SEL 2.4: the bolts, the plug and coil part numbers, and the torque. The advice to replace all four coils is from bulletin 10246268. |
+| `outlander-cvt-8-fluid` | Outlander 2.4 2016-2020 | [2017 manual page](https://mmc-manuals.ru/manuals/outlander_iii/online/Service_Manual_2013/2017/23/html/M123121180098700ENG.HTM): the fluid, the amount, the torque, the temperature, and the reset. |
+| `outlander-cvt-water-hose` | Outlander 2.4 2016-2020 | [Bulletin 10179518, TSB-20-14-002](https://static.nhtsa.gov/odi/tsbs/2020/MC-10179518-0001.pdf): the cause, the revised clamp, and the marks. |
+| `outlander-pcv-valve` | Outlander 2.4 2014-2020 | [Paul's Travel Pictures](https://www.paulstravelpictures.com/2014-2021-Mitsubishi-Outlander-PCV-Valve-Replacement-Guide/index.html): the place, the rattle test, the part number, and the low torque. |
+| `outlander-maf-sensor` | Outlander 2.4 2014-2020 | [Paul's Travel Pictures](https://www.paulstravelpictures.com/2014-2021-Mitsubishi-Outlander-Mass-Air-Flow-Sensor-Replacement-Guide/index.html): the place, the T20 screws, the part number, and the cleaning rules. |
 | `ck-lancer-flash-codes` | CK and CM Lancer | [1996 manual, group 00](https://tech.mirage-performance.com/Manuals/Lancer/Lancer_1996-99_AU_FSM/lancer/00/9600p232.pdf) for the method. The code list comes from [group 13A](https://tech.mirage-performance.com/Manuals/Lancer/Lancer_1996-99_AU_FSM/lancer/13/9613ap31.pdf). The [1999 supplement](https://tech.mirage-performance.com/Manuals/Lancer/Lancer_1996-99_AU_FSM/lancer/13/9913ap24.pdf) shows pins 4 and 5 as ground, and adds code 54, the immobilizer. |
 | `ck-lancer-throttle-body-cleaning` | CK and CM Lancer | [1996 manual, group 13A](https://tech.mirage-performance.com/Manuals/Lancer/Lancer_1996-99_AU_FSM/lancer/13/9613ap31.pdf): every step. |
 
 - The two automatic transmission checks tell the user to leave the engine running. The manual pages do not say so in words. The step is from general knowledge.
+- The CVT-8 fluid guide tells the user to measure what drains and pour the same amount back, because the sources disagree on the amount. The 2017 Outlander page says about 3.5 L. Two other Mitsubishi pages that do not name their model say [4.8 L](https://mitsubishitechinfo.com/data/NS/2019/23/HTML/M123121180121400USA.htm) and [3.5 L](https://mitsubishitechinfo.com/data/ZC/2021/23/HTML/M12312118A001100USA.htm), and an owner measured about 5.5 L. All agree on CVTF-J4.
+- An owner thread says that the 2014 and 2015 Outlander 2.4 have an older CVT than the CVT-8, so the fluid guide starts at 2016, like bulletin 10252691.
+- The water hose bulletin names every 2016-2020 Outlander. The guide is limited to the 2.4, because the V6 has no CVT.
 - Times and difficulty ratings are the author's estimates.
 - The CK manual is for Australian cars. That a Japanese-market car flashes the same codes is inferred.
 - The flash code guide matches the name "Lancer" only through 2001, because a US 2002 Lancer speaks OBD-II. A 2002 or 2003 CK owner gets it by typing "Lancer CK" or "Lancer CM". The US Mirage of 1997-2002 is left out for the same reason.
@@ -133,7 +141,7 @@ A manual page covers one model year. That the other years in the row are laid ou
 | Reason | Bulletins |
 | --- | --- |
 | The bulletin describes a noise or a feel, or names no code. | 10103146, 10183862, and 10194166 (2014-2016 Outlander V6 hard restart), 10028738 (2008 Lancer cold hesitation), 10037325, 10039585, and 10024887 (Evo idle and hesitation), 10098878 (CVT bearing noise), 10056298, 10191961, 11018002, TSB-07-13-007, TSB-05-23-004REVII (2-3 shift flare), TSB-04-13-005 |
-| It is a leak with no code. | 10179678, 10176672, 10144156 |
+| It is a leak with no code. | 10176672, 10144156. Bulletin 10179518, sent again as 10179678, is a guide instead. |
 | NHTSA has no PDF, and the summary gives no cause or fix. | 10003121 and 10015711 (P0181), 10003122 (P0421), 10019922 and 10015626 (Evo misfire), 10019927 (P0171), 10015710, 10014353, 10011773, 10015210, 10018361, 10015211, 10018362, 10019921 |
 | It only corrects the service manual. | 10035144, 10175781, 10017672, 10098877, 10098881, 10235611, 10228925, 10117841, 10248382, 11003535, 10039589, 10172184, 10173215, 10231410, 10163697, 10166281 |
 
@@ -150,6 +158,8 @@ A manual page covers one model year. That the other years in the row are laid ou
 ## Gaps
 
 - The Outlander PHEV has only the coil bulletin.
-- The 2014-2021 and 2022-on Outlanders have no leak map and no fluid guide.
+- The 2014-2021 and 2022-on Outlanders have no leak map.
+- The Outlander V6 of 2014-2020 and the 2022-on Outlander have no fluid guide.
+- A 2020 Outlander came with a 2.4 or a 3.0 V6. Until the VIN read or the user gives the engine size, Otto shows only the purge valve report and guide.
 - The CVT fluid guide for the Lancer 2.0 also reaches a Ralliart that is known only as "Lancer", so its signs say that it is for the CVT.
 - Forums such as evolutionm.net, outlanderforums.com, and lancerregister.com refused the request, so no forum thread is cited.
