@@ -1,8 +1,13 @@
 package app.otto.voice
 
 import app.otto.model.CarId
+import app.otto.sync.SyncMarks
 import kotlin.time.Instant
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonElement
+
+internal val memoryJson = Json { ignoreUnknownKeys = true }
 
 @Serializable
 internal data class MemoryRecord(
@@ -10,6 +15,7 @@ internal data class MemoryRecord(
     val notes: List<CallNoteRecord>,
     val ledger: List<LedgerRecord>,
     val profile: List<ProfileRecord> = emptyList(),
+    val sync: JsonElement? = null,
 ) {
     fun store(): MemoryStore {
         val traits = profile.map(ProfileRecord::trait)
@@ -23,11 +29,12 @@ internal data class MemoryRecord(
     }
 
     companion object {
-        fun of(store: MemoryStore) = MemoryRecord(
+        fun of(store: MemoryStore, marks: SyncMarks? = null) = MemoryRecord(
             store.memories.map(RememberedRecord::of),
             store.notes.map(CallNoteRecord::of),
             store.ledger.map { (call, state) -> LedgerRecord.of(call, state) },
             store.profile.values.sortedBy { it.answer.slot }.map(ProfileRecord::of),
+            marks?.let { memoryJson.encodeToJsonElement(SyncMarks.serializer(), it) },
         )
     }
 }

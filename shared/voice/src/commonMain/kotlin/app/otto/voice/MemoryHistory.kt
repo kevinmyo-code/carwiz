@@ -12,9 +12,17 @@ internal object MemoryHistory {
     fun resolved(issue: Remembered.OpenIssue, at: Instant): Remembered = shown(issue, CallWording(at, issue.text, at, wordsChanged = false, stateChanged = true))
 
     fun withoutCall(memory: Remembered, call: Instant): Remembered? {
+        if (call !in memory.sources) return memory
         val left = wordings(memory).filterNot { it.call == call }
         if (left.isEmpty()) return null
         return memory.showing(left)
+    }
+
+    fun joined(older: Remembered, newer: Remembered): Remembered {
+        if (older == newer) return newer
+        val recordedLast = listOf(older, newer).sortedBy { it.wordings.isNotEmpty() }
+        val byCall = recordedLast.flatMap(::wordings).associateBy { it.call }
+        return newer.showing(byCall.values.sortedBy { it.call })
     }
 
     fun pruned(memory: Remembered, oldest: Instant): Remembered {

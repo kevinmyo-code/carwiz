@@ -34,7 +34,7 @@ data class MemoryStore(
         memories = memories.mapNotNull { MemoryHistory.withoutCall(it, call) },
         notes = notes.filterNot { it.call == call },
         profile = profile.filterValues { it.learned != call },
-        ledger = if (call in ledger) ledger + (call to DistillState.Skipped(CALL_DELETED)) else ledger,
+        ledger = ledger + (call to DistillState.Skipped(CALL_DELETED)),
     )
 
     fun forgotAllCalls(): MemoryStore = MemoryStore(emptyList(), emptyList(), ledger).skippedAll(CALL_DELETED)
@@ -65,7 +65,7 @@ data class MemoryStore(
         }
     }
 
-    private fun gone(call: Instant): Boolean = ledger[call].let { it == null || it == DistillState.Skipped(CALL_DELETED) }
+    private fun gone(call: Instant): Boolean = ledger[call] == DistillState.Skipped(CALL_DELETED)
 
     private fun <T> List<T>.inserted(at: Int, item: T): List<T> = toMutableList().apply { add(at.coerceIn(0, size), item) }
 
