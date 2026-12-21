@@ -1,0 +1,153 @@
+# Mitsubishi coverage
+
+This page records what Otto knows about three Mitsubishis: the CK and CM Lancer (1996 to about 2003, Asian and Japanese market), the Lancer Evolution X, and the Outlander in every US generation. It lists each source, what the source confirmed, what was left out, and the gaps. Written 2026-12-21. No car on this page has been connected to Otto yet.
+
+The code lives in `shared/garage`, in the files whose names start with `Mitsubishi`, and in `EvoXRepairGuides.kt`, `OutlanderRepairGuides.kt`, and `ClassicLancerRepairGuides.kt`. The maker code titles are in `shared/obd/dtc/checked/mitsubishi.csv`. See [playbook variants](playbook-variants.md), [repair guides](repair-guides.md), and [maker codes](maker-codes.md) for the rules.
+
+## What each car got
+
+| Car | Bulletins | Owner and shop reports | Leak map | Guides |
+| --- | --- | --- | --- | --- |
+| Lancer Evolution X, 2008-2015 | 8 | Chain, fuel pump relay, shift forks, first gear lock-out | 4B11T | Plugs, relay, chain check, SST fluid, all-wheel control fluid |
+| Lancer Ralliart, 2009-2015 | 6 | The same | 4B11T | Relay, chain check |
+| Outlander 2003-2006, 2.4 | 2 | None | None | Transmission fluid check |
+| Outlander 2007-2013, 2.4 | 5 | None | 4B12 | Plugs and coils, CVT fluid |
+| Outlander 2007-2013, 3.0 V6 | 4 | None | 6B31 | Transmission fluid check, throttle body cleaning |
+| Outlander 2014-2021 | 7 | Purge valve | None | Purge valve |
+| Outlander 2022 on | 6 | None | None | None |
+| Lancer 2002-2017, not turbo | 12 | None | 4B12 for the 2.4 | CVT fluid for the 2008-2015 2.0 |
+| CK and CM Lancer, 1996-2001 | None | None | None | Flash codes, throttle body cleaning |
+
+A bulletin count is the number of bulletins below that reach at least one year and engine in the row. The bulletins that `BulletinVariants.kt` already held are not counted. The maker code titles and the full playbooks apply to every Mitsubishi.
+
+A Ralliart decodes from its VIN as a plain "Lancer" with a 2.0 and no word about the turbo. Its entries therefore reach a car whose typed name says Ralliart, or a 2.0 Lancer that is known to be turbocharged. A plain "Lancer" 2.0 gets none of them.
+
+## Bulletins
+
+Each bulletin was read as a PDF with `tools/playbooks/read_bulletin.py`, except the ones marked "summary only", where NHTSA holds no PDF. Those say only what the summary says.
+
+| NHTSA id | Number | Codes | Cars |
+| --- | --- | --- | --- |
+| 10170691 | TSB-12-13-006 | P0012 | Evo X 2008-2011, Ralliart 2009-2011 |
+| 10039588 | TSB-11-13-008REVII | P0016, P0017 | Four-cylinders 2010-2011 |
+| 10173900 | TSB-13-13-009 | P1235, P0068 | Evo X 2008-2014 |
+| 10174064 | SC-13-004 | P1241, P061A | Evo X and Ralliart 2008-2014 |
+| 10054444 | TSB-13-13-008 | P1235, P1241, P061A, P0068 | Outlander, Lancer, Outlander Sport, 2007-2015 |
+| 10056331 | TSB-14-13-001 | P061A, P0068 | Outlander Sport 2.0 2014 |
+| 10098762 | TSB-15-13-002 | P2097 | Four-cylinders 2011-2014 |
+| 10053648 | TSB-13-13-007 | P2096, P2097 | Outlander V6 2014 |
+| 10052273 | TSB-13-13-005REV | P2100 | Outlander V6 2010-2012 |
+| 10172187 | TSB-13-13-002REV | P0145 | Lancer and Outlander Sport 2.0 2011 |
+| 10133197 | TIN-18-13-001 | P0657 | Outlander, Outlander Sport, Mirage, 2013-2018 |
+| 10152871 | TSB-18-13-003 | U0100, U0101, P0657 | Most cars 2007-2019 |
+| 10246268 | TSB-22-16-001REV2 | P0300 to P0304 | Outlander 2.4, Outlander Sport, Eclipse Cross, 2019-2022 |
+| 11013874 | TSB-22-13-001REV | P0401, P0404 | Outlander 2022-2024 |
+| 10241921 | TSB-23-13-004 | P0400, P0401 | Outlander Sport 2019-2023 |
+| 10238884 | SC-23-001 | P0544 to P0546, P2081, P159F | Outlander 2022-2023 |
+| 11032443 | TSB-26-14-001 | P0128, P2096, P050A | Outlander 2026 |
+| 10173218 | SC-13-002 | P0420 | Evo 2006 |
+| 10021291 | 0711001, summary only | P0335, P0340 | Lancer 2002-2007 |
+| 10020043 | 0613006, summary only | P0335, P0340 | Lancer and Outlander 2005-2006 |
+| 10019920 | 0613007, summary only | P0134, P0154 | Lancer and Outlander 2006 |
+| 10008812 | 0413007, summary only | P0300 | Lancer 2003-2004 |
+| 10005270 | 0313009, summary only | P0507 | Lancer 2002-2003 |
+| 10024799 | 08-13-006, summary only | P1320 | Lancer 2008 |
+| 10091782 | TSB-16-22-003 | The SST mechatronic list | Evo X and Ralliart |
+| 10172209 | TSB-13-22-002 | P0841, P0846 | Evo X and Ralliart 2008-2013 |
+| 10057510 | TSB-14-22-005 | C161E | Evo X and Ralliart |
+| 10252691 | TSB-20-23-001REV4 | P0776, P0730, P0741, P084A, P0969, P2719 | CVT-8 cars 2015-2024 |
+| 10182328 | TSB-20-23C-001 | P1740 | Outlander Sport 2015-2017 |
+| 10234022 | TSB-23-23-002 | P0780, P0706 | Outlander 2022-2023 |
+| 10204203 | TIN-21-23-001 | P0780 | Outlander 2022 |
+| 10022412 | 0723006, summary only | P0712, P0713 | Outlander 2007 |
+| 10142737 | TSB-18-23-001 | U0431 | Outlander 2014-2018 |
+| 10098938 | TSB-17-23-001 | P0317 | Outlander V6 2017 |
+
+The titles of TSB-13-13-008 and TSB-10-13-011 say P1241, but a note inside says P1240. The table uses the title.
+
+## Owner and shop reports
+
+| Car | Codes | What the page confirmed | Source |
+| --- | --- | --- | --- |
+| Evo X, Ralliart | P0012, P0016, P0017 | The 4B11T chain stretches, the code alone does not prove it, and the indicator check settles it. | [Road Race Engineering](https://roadraceengineering.com/blog/2012/10/15/4b11-timing-chain-good-bad-and-ugly-mostly-ugly-not-so-much-good), [second article](https://roadraceengineering.com/blog/?p=4706) |
+| Evo X, Ralliart | P0171 | The black fuel pump relay fails and the engine runs lean. The pages describe the lean mixture. The link to P0171 is inferred. | [Road Race Engineering](https://roadraceengineering.com/blog/2012/10/11/black-relays-evo-xralliart/), [AMS](https://www.amsperformance.com/blog/2009/08/26/attention-evo-x-owners-potential-relay-issue-which-may-cause-your-car-to-run-lean/), [Cobb](https://cobbtuning.atlassian.net/wiki/spaces/PRS/pages/541917315/Evo+X+Fuel+Pump+Relay+Replacement) |
+| Evo X, Ralliart | Shift fork codes from P1822 to P184B | Fork faults are often inside the gearbox, not in the mechatronic, and the lost gears tell which. | [Sinspeed](https://www.sinspeed.co.uk/?p=5920) |
+| Evo X, Ralliart | P1876 | A first gear lock-out has two causes, one in the gearbox and one in the mechatronic. | [Sinspeed](https://www.sinspeed.co.uk/?p=5920) |
+| Outlander 2014-2021 | P0458 | The purge valve or its wiring fails, and two T25 screws hold the valve. | [YouCanic](https://www.youcanic.com/diagnosing-a-mitsubishi-outlander/) |
+
+The shift fork codes that report a sensor voltage out of range are not in the Sinspeed entry, because the factory manual blames the transmission computer for them.
+
+## Maker codes and full playbooks
+
+| Titles | Source |
+| --- | --- |
+| C10xx to C16xx, C2100 to C2205, U1003, U1415 to U1428 | [2008 Evo X manual, group 22A](https://roadraceengineering.com/evo/tech/manual/Manual%20-%20EVO%20X/EVO%20X%20Repair%20Manual/GR00003600-22A.pdf) |
+| P1637, P1676, P1802 to P1881, P198D to P198F | [2008 Evo X manual, group 22C](https://roadraceengineering.com/evo/tech/manual/Manual%20-%20EVO%20X/EVO%20X%20Repair%20Manual/GR00003800-22C.pdf) |
+| P1231 to P1247, P1506, P1507, P1590, P1603 | [2010 Evo X manual, group 13A](https://roadraceengineering.com/evo/tech/manual/Manual%202010%20EVO%20X/10_GS41EVO_MMNA_SM/GR00004200C-13A.pdf) |
+| P1021, P1025, P1320 | [Road Race Engineering code list](https://roadraceengineering.com/evox/tech/evox-mil-dtccodes.htm) |
+| P1740 | [NHTSA 10182328](https://static.nhtsa.gov/odi/tsbs/2020/MC-10182328-0001.pdf) |
+| P159F | [NHTSA 10238884](https://static.nhtsa.gov/odi/tsbs/2023/MC-10238884-0001.pdf) |
+
+These titles come mostly from Evo X manuals, and the app shows them for every Mitsubishi. That the Outlander and Lancer of the same years use the same meanings is inferred. On a 1990s Mitsubishi, a P1xxx code can mean something else.
+
+The full playbooks take their causes and checks from the same manuals. Their cost ranges are estimates by the author, not from a source.
+
+## Leak maps
+
+| Engine | Cars | Source |
+| --- | --- | --- |
+| 4B11T | Evo X 2008-2015, Ralliart 2009-2015 | [2010 Evo X manual, group 15](https://roadraceengineering.com/evo/tech/manual/Manual%202010%20EVO%20X/10_GS41EVO_MMNA_SM/GR00003200-15.pdf) |
+| 2.4 4B12 | Outlander 2008-2013, Lancer and Sportback 2009-2015 | [2008 Outlander intake manifold pages](https://workshop-manuals.com/mitsubishi/outlander_2wd/l4-2.4l_(4b12)/engine_cooling_and_exhaust/engine/intake_manifold/component_information/service_and_repair/removal_and_installation/) |
+| 3.0 V6 6B31 | Outlander 2007-2013 | [2007 Outlander intake plenum pages](https://workshop-manuals.com/mitsubishi/outlander_2wd/v6-3.0l_(6b31)/powertrain_management/fuel_delivery_and_air_induction/intake_air_plenum/component_information/service_and_repair/page_3343/) |
+
+A manual page covers one model year. That the other years in the row are laid out the same is inferred.
+
+## Guides
+
+| Guide | Cars | Source and what it confirmed |
+| --- | --- | --- |
+| `evo-x-spark-plugs` | Evo X 2008-2015 | [2010 manual, group 16](https://roadraceengineering.com/evo/tech/manual/Manual%202010%20EVO%20X/10_GS41EVO_MMNA_SM/GR00003300-16.pdf): the gap, both torques, and the rule not to adjust the gap. |
+| `evo-x-fuel-pump-relay` | Evo X, Ralliart | [Road Race Engineering](https://roadraceengineering.com/blog/2012/10/11/black-relays-evo-xralliart/): the location, the colors, and the part number. |
+| `evo-x-timing-chain-check` | Evo X, Ralliart | [Road Race Engineering](https://roadraceengineering.com/blog/2012/10/15/4b11-timing-chain-good-bad-and-ugly-mostly-ugly-not-so-much-good), which prints the factory check: the indicator, the sealant, and the torques. |
+| `evo-x-sst-fluid` | Evo X 2008-2015 | [2008 manual, group 22C](https://roadraceengineering.com/evo/tech/manual/Manual%20-%20EVO%20X/EVO%20X%20Repair%20Manual/GR00003800-22C.pdf): the fluid, the amounts, and the torques. It does not cover the filter. |
+| `evo-x-awc-fluid-check` | Evo X 2008-2015 | [2008 manual, group 27](https://roadraceengineering.com/evo/tech/manual/Manual%20-%20EVO%20X/EVO%20X%20Repair%20Manual/GR00001900-27.pdf): the 90 minute rest, the marks, and the fluid. Bleeding needs the factory scan tool. |
+| `outlander-24-spark-plugs` | Outlander 2.4 2008-2013 | [1A Auto](https://www.1aauto.com/how-to-replace-spark-plug-2007-2013-mitsubishi-outlander/video/58165): the sockets and the torque. |
+| `outlander-cvt-fluid` | Outlander 2.4 2008-2013 | [2008 manual page](https://workshop-manuals.com/mitsubishi/outlander_2wd/l4-2.4l_(4b12)/maintenance/fluids/fluid_cvt/component_information/service_and_repair/procedures/): the temperature, the fluid, the amount, and the torque. |
+| `lancer-cvt-fluid` | Lancer 2.0 2008-2015 | [2011 manual page](https://manuals.autorepairshq.com/Mitsubishi/2011/Lancer%20L4-2.0L%20%284B11%29/Repair%20and%20Diagnosis/Maintenance/Fluids/Fluid%20-%20CVT/Service%20and%20Repair/Procedures): the same facts for the 2.0. The page was read as a stored copy. |
+| `outlander-v6-transmission-fluid-check` | Outlander V6 2007-2013 | [2007 manual page](https://workshop-manuals.com/mitsubishi/outlander_2wd/v6-3.0l_(6b31)/maintenance/fluids/fluid_a/t/component_information/service_and_repair/procedures/): the temperature, the H mark, and the fluid. |
+| `outlander-2003-transmission-fluid-check` | Outlander 2003-2006 | [2003 manual page](https://workshop-manuals.com/mitsubishi/outlander_awd/l4-2.4l_sohc/maintenance/fluids/fluid_a/t/component_information/service_and_repair/a/t_fluid_check/): the temperature, the HOT mark, and the fluid. |
+| `outlander-v6-throttle-body-cleaning` | Outlander V6 2007-2013 | [2007 manual page](https://workshop-manuals.com/mitsubishi/outlander_2wd/v6-3.0l_(6b31)/powertrain_management/fuel_delivery_and_air_induction/throttle_body/component_information/service_and_repair/procedures/): the cloth method, the dark coating, and the reset. |
+| `outlander-purge-valve` | Outlander 2014-2021 | [YouCanic](https://www.youcanic.com/diagnosing-a-mitsubishi-outlander/): the hoses, the plug, and the T25 screws. |
+| `ck-lancer-flash-codes` | CK and CM Lancer | [1996 manual, group 00](https://tech.mirage-performance.com/Manuals/Lancer/Lancer_1996-99_AU_FSM/lancer/00/9600p232.pdf) for the method. The code list comes from [group 13A](https://tech.mirage-performance.com/Manuals/Lancer/Lancer_1996-99_AU_FSM/lancer/13/9613ap31.pdf). The [1999 supplement](https://tech.mirage-performance.com/Manuals/Lancer/Lancer_1996-99_AU_FSM/lancer/13/9913ap24.pdf) shows pins 4 and 5 as ground. |
+| `ck-lancer-throttle-body-cleaning` | CK and CM Lancer | [1996 manual, group 13A](https://tech.mirage-performance.com/Manuals/Lancer/Lancer_1996-99_AU_FSM/lancer/13/9613ap31.pdf): every step. |
+
+- The two automatic transmission checks tell the user to leave the engine running. The manual pages do not say so in words. The step is from general knowledge.
+- Times and difficulty ratings are the author's estimates.
+- The CK manual is for Australian cars. That a Japanese-market car flashes the same codes is inferred.
+- The flash code guide matches the name "Lancer" only through 2001, because a US 2002 Lancer speaks OBD-II. A 2002 or 2003 CK owner gets it by typing "Lancer CK" or "Lancer CM". The US Mirage of 1997-2002 is left out for the same reason.
+
+## Bulletins left out
+
+| Reason | Bulletins |
+| --- | --- |
+| The bulletin describes a noise or a feel, or names no code. | 10103146, 10183862, and 10194166 (2014-2016 Outlander V6 hard restart), 10028738 (2008 Lancer cold hesitation), 10037325, 10039585, and 10024887 (Evo idle and hesitation), 10098878 (CVT bearing noise), 10056298, 10191961, 11018002, TSB-07-13-007, TSB-05-23-004REVII (2-3 shift flare), TSB-04-13-005 |
+| It is a leak with no code. | 10179678, 10176672, 10144156 |
+| NHTSA has no PDF, and the summary gives no cause or fix. | 10003121 and 10015711 (P0181), 10003122 (P0421), 10019922 and 10015626 (Evo misfire), 10019927 (P0171), 10015710, 10014353, 10011773, 10015210, 10018361, 10015211, 10018362, 10019921 |
+| It only corrects the service manual. | 10035144, 10175781, 10017672, 10098877, 10098881, 10235611, 10228925, 10117841, 10248382, 11003535, 10039589, 10172184, 10173215, 10231410, 10163697, 10166281 |
+
+## Dropped candidates
+
+- **Evo X boost codes P0234, P0299, and P2263.** The factory manual covers them, but no owner or shop page was opened for them, and an owner report must not present a factory manual as one. The leak map covers the hoses.
+- **Outlander V6 oil in the spark plug wells, V6 plugs, and the V6 timing belt interval.** No acceptable page was found.
+- **Outlander 2003-2006 timing belt and cam sensor reports.** The pages that describe the fix are behind a paywall. The bulletins cover the sensor codes.
+- **CVT overheating.** The one page found had only a headline. The CVT fluid guides cover the check that an owner can do.
+- **A cam sensor guide for the 4G engines and a drive belt guide.** No page for these cars was read.
+- **P1871.** The factory title is an abnormal pedal position signal, but Sinspeed calls it a slip code. The factory title stays, and the owner report leaves the code out.
+- **Titles for P1850, P1561, C121C, C1290, C1632, C1633, C1707, U15A2, and U15A4.** No page that gives a title was read.
+
+## Gaps
+
+- The Outlander PHEV has only the coil bulletin.
+- The 2014-2021 and 2022-on Outlanders have no leak map and no fluid guide.
+- The CVT fluid guide for the Lancer 2.0 also reaches a Ralliart that is known only as "Lancer", so its signs say that it is for the CVT.
+- Forums such as evolutionm.net, outlanderforums.com, and lancerregister.com refused the request, so no forum thread is cited.
