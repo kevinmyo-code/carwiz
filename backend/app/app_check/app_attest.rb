@@ -29,7 +29,7 @@ class AppAttest
       ("wrong_app" unless authenticator.app_id_digest == OpenSSL::Digest::SHA256.digest(@app_id)),
       ("counter_not_zero" unless authenticator.counter.zero?),
       ("development_build" if authenticator.environment == AuthenticatorData::DEVELOPMENT),
-      ("not_a_store_build" unless authenticator.store_build?),
+      ("not_a_store_build" if authenticator.from_outside_the_stores?),
       ("wrong_credential" unless authenticator.credential_id == key_id)
     ].compact
   end

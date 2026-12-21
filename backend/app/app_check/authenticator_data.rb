@@ -4,10 +4,9 @@ class AuthenticatorData < Data.define(:bytes, :app_id_digest, :counter, :environ
   PRODUCTION = "production"
   DEVELOPMENT = "development"
   ENVIRONMENTS = { "appattest#{"\0" * 7}".b => PRODUCTION, "appattestdevelop".b => DEVELOPMENT }.freeze
-  CATEGORY = "apple_validation_category_01"
-  CATEGORY_BYTES = 4
-  TESTFLIGHT = 2
-  APP_STORE = 4
+  VALIDATION_CATEGORY = "apple_validation_category_01"
+  VALIDATION_CATEGORY_BYTES = 4
+  STORE_CATEGORIES = { testflight: 2, app_store: 4 }.freeze
   BUNDLE_VERSION = "apple_bundle_version_01"
   VERSION = /\A[0-9A-Za-z.+_-]{1,40}\z/
 
@@ -30,13 +29,13 @@ class AuthenticatorData < Data.define(:bytes, :app_id_digest, :counter, :environ
 
   def evidence = { environment:, validation_category:, bundle_version: }.compact
 
-  def store_build? = [ nil, TESTFLIGHT, APP_STORE ].include?(validation_category)
+  def from_outside_the_stores? = !validation_category.nil? && !STORE_CATEGORIES.value?(validation_category)
 
   private
 
   def validation_category
-    value = extensions[CATEGORY]
-    value.unpack1("L<") if value.is_a?(String) && value.bytesize == CATEGORY_BYTES
+    value = extensions[VALIDATION_CATEGORY]
+    value.unpack1("L<") if value.is_a?(String) && value.bytesize == VALIDATION_CATEGORY_BYTES
   end
 
   def bundle_version

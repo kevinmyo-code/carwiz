@@ -55,6 +55,6 @@ module Backend
     config.x.play_integrity_account = PlayIntegrityAccount.parse(ENV["PLAY_INTEGRITY_SERVICE_ACCOUNT"])
     config.x.app_attest_root = OpenSSL::X509::Certificate.new(File.read(File.expand_path("apple_app_attestation_root_ca.crt", __dir__)))
     config.x.apple_team_id = AppleTeamId.parse(ENV["APPLE_TEAM_ID"])
-    config.x.app_check_enforced_from = AppCheckEnforcedFrom.parse(ENV["APP_CHECK_ENFORCED_FROM"], platforms_set_up: [ config.x.play_integrity_account, config.x.apple_team_id ].all?)
+    config.x.app_check_enforced_from = AppCheckEnforcedFrom.parse(ENV["APP_CHECK_ENFORCED_FROM"], every_platform_set_up: [ config.x.play_integrity_account, config.x.apple_team_id ].all?)
   end
 end

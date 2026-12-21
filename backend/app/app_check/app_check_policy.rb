@@ -5,7 +5,7 @@ class AppCheckPolicy < Data.define(:install, :check, :enforced_from, :any_platfo
     new(install:, check: install.app_check, enforced_from: Rails.configuration.x.app_check_enforced_from, any_platform_set_up: AppCheckVerifiers.set_up.value?(true), now:)
   end
 
-  def keys? = passed? || !enforced?
+  def allowed? = passed? || !enforced?
 
   def offer? = any_platform_set_up && !passed? && (enforced? || check_due?)
 

@@ -13,7 +13,7 @@ class VoiceTokensController < ApplicationController
     return refuse(:forbidden, :test_device, "this install is a Google Play test device, so it gets no voice keys") if install.test_lab?
 
     app_check = AppCheckPolicy.for(install)
-    return refuse(:forbidden, :app_check, "this install has not passed the app check, so it gets no voice keys", **app_check.offer) unless app_check.keys?
+    return refuse(:forbidden, :app_check, "this install has not passed the app check, so it gets no voice keys", **app_check.offer) unless app_check.allowed?
 
     day = Date.current
     month = MonthAllowance.of(install, day:)

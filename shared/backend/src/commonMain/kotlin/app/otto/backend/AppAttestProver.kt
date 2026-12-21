@@ -16,7 +16,7 @@ class AppAttestProver(private val keys: AppAttestKeys) : AppProver {
     }
 
     private suspend fun attested(nonce: String): AppProof {
-        val clientDataHash = NONCE.decode(nonce)
+        val clientDataHash = NONCE_ENCODING.decode(nonce)
         val key = unattested?.takeIf { it.nonce == nonce } ?: UnattestedKey(keys.generate(), nonce).also { unattested = it }
         val attestation = keys.attest(key.id, clientDataHash)
         unattested = null
@@ -27,6 +27,6 @@ class AppAttestProver(private val keys: AppAttestKeys) : AppProver {
 
     private companion object {
         const val UNSUPPORTED = "app_attest_unsupported"
-        val NONCE = Base64.UrlSafe.withPadding(Base64.PaddingOption.ABSENT)
+        val NONCE_ENCODING = Base64.UrlSafe.withPadding(Base64.PaddingOption.ABSENT)
     }
 }

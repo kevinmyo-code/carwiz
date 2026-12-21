@@ -3,7 +3,7 @@ class ConsultsController < ApplicationController
 
   def create
     ask = ConsultAsk.parse(request.request_parameters)
-    return refuse_unchecked(ask) unless AppCheckPolicy.for(install).keys?
+    return refuse_unchecked(ask) unless AppCheckPolicy.for(install).allowed?
 
     slot = install.reserve_consult(ask.findings_hmac(Rails.configuration.x.vin_hash_key), why: ask.why, day: Date.current)
     case slot.outcome

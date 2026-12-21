@@ -4,14 +4,12 @@ import app.otto.backend.AppAttestFailed
 import app.otto.backend.AppAttestKeys
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
-import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.coroutines.suspendCancellableCoroutine
 import platform.DeviceCheck.DCAppAttestService
 import platform.DeviceCheck.DCError
 import platform.DeviceCheck.DCErrorDomain
 import platform.Foundation.NSError
 
-@OptIn(ExperimentalForeignApi::class)
 internal class DeviceCheckKeys : AppAttestKeys {
     private val service get() = DCAppAttestService.sharedService
 
