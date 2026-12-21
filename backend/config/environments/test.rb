@@ -14,7 +14,4 @@ Rails.application.configure do
   config.x.bedrock_token_secret_access_key = "test-bedrock-secret"
   config.x.bedrock_consult_access_key_id = "AKIDCONSULTEXAMPLE"
   config.x.bedrock_consult_secret_access_key = "test-bedrock-consult-secret"
-  config.x.google_token_minter_key = { type: "service_account", client_email: "otto-token-minter@otto-test.iam.gserviceaccount.com", private_key_id: "test-key-id", private_key: OpenSSL::PKey::RSA.new(2048).to_pem }.to_json
-  config.x.vertex_caller_service_account = "otto-vertex-caller@otto-test.iam.gserviceaccount.com"
-  config.x.vertex_project = "otto-test"
 end
