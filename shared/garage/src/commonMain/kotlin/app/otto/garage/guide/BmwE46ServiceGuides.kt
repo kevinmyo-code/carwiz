@@ -8,52 +8,63 @@ internal val BMW_E46_SERVICE_GUIDES = listOf(
         id = "e46-cooling-overhaul",
         title = "Cooling system overhaul",
         cars = E46_M54,
-        signs = "On the E46, the plastic and rubber cooling parts fail with age, so the coolant level drops, you smell coolant, or " +
-            "the temperature climbs. Owners replace the pump, thermostat, hoses, and expansion tank together every 60,000 to " +
-            "80,000 miles.",
+        signs = "On the E46, the plastic expansion tank turns brittle with age and cracks, and other cooling parts wear out, so " +
+            "the coolant level drops, you smell coolant, or the temperature climbs.",
         difficulty = Difficulty.Moderate,
         time = "Plan most of a day",
         tools = listOf(
-            "32 millimeter fan wrench and a pulley holder",
+            "32 millimeter fan wrench and a pulley holder, if the car has a belt-driven fan",
             "Socket set and a torque wrench",
             "Hose clamp tools",
+            "Two M6 screws, to push the pump out",
+            "Jack stands or ramps",
             "Drain pan",
-            "Cooling system pressure tester",
         ),
         parts = listOf(
-            "Water pump with a new O-ring, BMW 11517527910",
-            "Thermostat, BMW 11537509227, and its gasket",
-            "Expansion tank, BMW 17117573781, and a new cap",
-            "Upper hose, BMW 17127510952, and lower hose, BMW 11531436408",
-            "8.4 liters of BMW coolant mixed with distilled water",
+            "Water pump with a new O-ring",
+            "Thermostat, which comes as one piece with its housing, and a new seal",
+            "Expansion tank and cap",
+            "Upper and lower radiator hoses",
+            "New sealing rings for both drain plugs",
+            "BMW coolant and distilled water",
         ),
         steps = listOf(
-            "With the engine fully cold, open the expansion tank cap, then drain the radiator and the engine block into a pan.",
-            "Remove the fan and its clutch with the 32 millimeter wrench. The nut has a left-hand thread, so turn it clockwise to loosen it.",
-            "Remove the drive belt and the fan shroud.",
-            "Remove the four water pump bolts and pull the pump out. Fit the new pump with a new O-ring, and tighten the bolts to 10 newton meters.",
-            "Replace the thermostat and its gasket.",
-            "Replace the upper and lower radiator hoses, and then the expansion tank.",
-            "Refit the shroud, belt, fan, and clutch.",
-            "Fill the expansion tank to the maximum mark, and open the bleed screw on the expansion tank.",
-            "Start the engine with the heater on full hot. Keep adding coolant, and close the bleed screw when a steady stream comes out with no bubbles.",
-            "Let the engine reach full temperature so the thermostat opens. Watch the temperature gauge and look for leaks.",
-            "When the engine is completely cold again, check the level and top it up.",
+            "Start only with the engine fully cold. Set the front on jack stands or ramps, open the expansion tank cap, and remove " +
+                "the reinforcement plate and the front underbody panel.",
+            "Drain the radiator at its bottom plug, and the engine block at its plug on the exhaust side, by cylinder 2.",
+            "If the car has a belt-driven fan, remove it and its shroud. The fan nut has a left-hand thread, so turn it clockwise to " +
+                "loosen it.",
+            "Remove the drive belt, the pump pulley, and the pump fasteners. Turn two M6 screws into the threaded holes in the pump " +
+                "evenly to push it out.",
+            "Coat the new O-ring with coolant, fit the pump, and tighten its M6 fasteners to 10 newton meters.",
+            "Pull off the thermostat hoses, unplug it, and remove the housing. Fit the new one with a new seal, at 10 newton meters.",
+            "Replace the radiator hoses and the expansion tank. The tank comes out with the air filter box removed and its level " +
+                "sensor unplugged. Never put anti-seize on its O-rings.",
+            "Fit new sealing rings to the drain plugs. BMW gives 2.5 newton meters for the radiator plug and 25 for the block plug. " +
+                "Then refit the pulley, belt, fan, and panels.",
+            "To bleed it, open the tank cap and the plastic vent screw by the tank. Switch the ignition on with the engine off, set " +
+                "the heater to its hottest, and set the fan on low.",
+            "Fill slowly until coolant with no bubbles comes out of the vent screw, and snug the screw lightly. Fill to the maximum " +
+                "cold mark and close the cap.",
+            "Run the engine until the thermostat opens. Watch the temperature gauge and look for leaks.",
+            "Check the level again when the coolant is 30 degrees Celsius or cooler, and top it up.",
         ),
         cautions = listOf(
-            "Never open the cap or the bleed screw on a hot engine.",
+            "Never open the cap or the vent screw on a hot engine.",
+            "Never work under the car on a jack alone. Use jack stands or ramps.",
             "If the temperature climbs past normal, switch the engine off. Air may be trapped in the system.",
+            "The vent screw is plastic. BMW gives it only 2 newton meters.",
             "Coolant is poisonous to pets and children. Catch all of it.",
-            "Check the part numbers against your VIN.",
         ),
-        source = "https://catatwo.github.io/e46vault/maintenance/diy/cooling-system-overhaul/",
+        source = "https://workshop-manuals.com/bmw/3_series_e46/330i_m54_sal/2_repair_instructions/17__cooling_system_(m54)/" +
+            "0__coolant_checking_cooling_system/6_ra__venting_cooling_system_and_checking_for_leaks_(m54___m56)/",
     ),
     RepairGuide(
         id = "e46-spark-plugs",
         title = "Spark plugs and ignition coils",
         cars = E46_M54,
         signs = "On the M54 engine, worn spark plugs and old coils cause a rough idle, a stumble under load, and misfire codes. " +
-            "Plugs are due every 100,000 miles.",
+            "BMW's interval for the plugs is every 100,000 miles.",
         difficulty = Difficulty.Easy,
         time = "About 1 hour",
         tools = listOf(
@@ -61,35 +72,37 @@ internal val BMW_E46_SERVICE_GUIDES = listOf(
             "10 millimeter socket",
             "Ratchet and extension",
             "Torque wrench",
-            "Compressed air",
         ),
         parts = listOf(
-            "Six spark plugs, NGK BKR6EQUP or Bosch FGR7DQP+",
+            "Six spark plugs of the type listed for your car, often NGK BKR6EQUP or Bosch FGR7DQP",
             "New coils for any that are cracked or burned",
         ),
         steps = listOf(
-            "Let the engine cool, and pull the engine cover off.",
-            "Unplug all six ignition coils.",
-            "Remove the 10 millimeter bolts, if your coils have them, and pull the coils straight out. Later coils have no bolts.",
+            "Switch the ignition off, let the engine cool completely, and pull the engine cover off.",
+            "Unlock and unplug all six ignition coils. Note where every ground strap goes.",
+            "Remove the 10 millimeter bolts, if your coils have them, and pull the coils straight up. Later coils have no bolts.",
             "Look at each coil and its boot for cracks, burn marks, or oil. Oil means the valve cover gasket leaks.",
-            "Blow the dirt out of the spark plug wells before you loosen a plug.",
+            "Clean any dirt or oil out of a plug well before you loosen its plug.",
             "Remove the old plugs with the 16 millimeter socket, and keep them in order, so you can match a bad one to its cylinder.",
-            "Start each new plug by hand. Then tighten it to 25 newton meters.",
-            "Refit the coils, their plugs, any ground straps, and the engine cover. Then start the engine and check that it idles smoothly.",
+            "Start each new plug by hand, dry, with no anti-seize. BMW gives 30 newton meters, give or take 3, which is about " +
+                "22 foot-pounds.",
+            "Refit the coils, their plugs, every ground strap, and the engine cover. Then start the engine and check that it idles " +
+                "smoothly.",
         ),
         cautions = listOf(
-            "Do not adjust the gap on these plugs. They come set from the factory.",
+            "Work only on a cold engine.",
             "The cylinder head is aluminum. A cross-threaded or over-tightened plug damages it.",
-            "Wear eye protection when you use compressed air.",
+            "Put every ground strap back. BMW shows them at cylinder 1 and between cylinders 2 and 3.",
         ),
-        source = "https://catatwo.github.io/e46vault/maintenance/diy/spark-plugs/",
+        source = "https://www.pelicanparts.com/BMW/techarticles/BMW-3-Series-E46/10-ENGINE-Replacing_Your_Spark_Plugs_and_Coils/" +
+            "10-ENGINE-Replacing_Your_Spark_Plugs_and_Coils.htm",
     ),
     RepairGuide(
         id = "e46-camshaft-sensor",
         title = "Camshaft position sensors",
         cars = E46_SIXES,
-        signs = "On E46 sixes, a failing camshaft sensor sets a camshaft code, and the engine may stall or start slowly. Oil inside " +
-            "the sensor's plug is a sign that it is failing.",
+        signs = "On E46 sixes, a failing camshaft sensor sets a camshaft code, and the engine may lose power, run rough, or stall. " +
+            "Oil inside the sensor's plug is a sign that it is failing.",
         difficulty = Difficulty.Moderate,
         time = "About 3 hours for the intake sensor, less for the exhaust sensor",
         tools = listOf(
@@ -112,10 +125,11 @@ internal val BMW_E46_SERVICE_GUIDES = listOf(
             "Remove the sensor's 5 millimeter hex bolt. Find its plug below the throttle and behind the alternator, and disconnect it.",
             "Pull the sensor out, and note how its wire runs. Run the new wire the same way.",
             "Oil the new O-ring, push the sensor in until it sits flush, and tighten the bolt to the factory torque.",
-            "Refit everything you removed, clear the code, and drive the car to see if it comes back.",
+            "Refit everything you removed, with a new seal ring on the VANOS solenoid at 30 newton meters. Clear the code, and " +
+                "drive the car to see if it comes back.",
         ),
         cautions = listOf(
-            "Buy a genuine sensor. Owners report that cheap ones bring the code back or make the car stall.",
+            "Buy an original equipment sensor. Owners warn that these engines are fussy about aftermarket ones.",
             "Do not force the sensor in with the bolt. Push it flush by hand first.",
         ),
         source = "https://www.pelicanparts.com/BMW/techarticles/BMW-3-Series-E46/19-FUEL-Camshaft_Sensor_Replacement/19-FUEL-Camshaft_Sensor_Replacement.htm",

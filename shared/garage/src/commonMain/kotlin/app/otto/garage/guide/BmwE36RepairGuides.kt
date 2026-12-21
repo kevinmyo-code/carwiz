@@ -30,19 +30,25 @@ internal val BMW_E36_REPAIR_GUIDES = listOf(
         steps = listOf(
             "With the engine fully cold, get the radio code, disconnect the battery, and remove the radiator cover, the air filter box, and the alternator air duct.",
             "Drain the radiator at its Phillips screw, and the engine block at its 19 millimeter plug. On some cars an oxygen sensor is in the way of the block plug.",
-            "Remove the upper and lower hoses, and the fan with the 32 millimeter wrench and the pulley holder. Then release the two rivets on the fan shroud.",
+            "Remove the upper and lower hoses, and the fan with the 32 millimeter wrench and the pulley holder. The fan nut has a left-hand " +
+                "thread, so turn it clockwise to loosen it. Then release the two rivets on the fan shroud.",
             "Take off the drive belts, and remove the four 10 millimeter bolts on the water pump pulley.",
             "Remove the four 10 millimeter nuts on the pump. Turn the two long M6 bolts into the pump evenly to push it out.",
             "Remove the thermostat housing. It has three 10 millimeter bolts and a 13 millimeter bolt that also holds the lift hook. Note which way the old thermostat faces.",
-            "Clean the sealing faces, and fit the new pump and O-ring, then the new thermostat and gasket, facing the same way as the old one.",
-            "Refit the pulley, belts, hoses, shroud, and fan.",
+            "Clean the sealing faces. Fit the new pump and O-ring, then the new thermostat and gasket, facing the same way as the old one. " +
+                "BMW says the thermostat vent goes with the arrow facing up. Tighten the pump nuts and the 10 millimeter thermostat " +
+                "bolts to 10 newton meters.",
+            "Refit the drain screw and the block plug with new seals. BMW gives 2.5 newton meters for the screw and 25 for the plug. " +
+                "Then refit the pulley, belts, hoses, shroud, and fan.",
             "To bleed the system, put the front of the car on ramps, switch the ignition on with the engine off, and set the heater to its hottest with the fan on low.",
-            "Open the reservoir cap and take out the bleed screw. Add coolant slowly until no more bubbles come out of the bleed hole, then refit the screw and the cap.",
+            "Open the reservoir cap and take out the bleed screw. BMW says M52 engines have a second vent screw, so open that one too. " +
+                "Add coolant slowly until no more bubbles come out, then refit the screws and the cap.",
             "Run the engine at 1,000 to 1,500 rpm until it is fully warm, and watch the gauge. It should settle in the middle.",
             "Let the engine cool completely, then check the level and top it up.",
         ),
         cautions = listOf(
             "Never open the cap or the bleed screw on a hot engine.",
+            "If you go under the car, it must sit on ramps or jack stands. Never work under it on a jack alone.",
             "If the gauge climbs past the middle, switch the engine off at once.",
             "An aluminum thermostat housing may need sealant on its outer edge. If you use it, wait 24 hours before you add coolant.",
             "Coolant is poisonous to pets and children. Catch all of it.",
@@ -72,14 +78,16 @@ internal val BMW_E36_REPAIR_GUIDES = listOf(
             "Let the engine go cold. Pry the two small caps out of each plastic engine cover, remove the four nuts, and lift the covers off.",
             "Lift the metal clip on each coil plug, and slide the plug out. Bend the wiring as little as you can.",
             "Release the clip that holds the wires in the middle channel.",
-            "Remove the two fasteners on each coil, and pull the coils out. Two of the coils have a ground strap to the cylinder head. Note which ones.",
+            "Remove the two fasteners on each coil, and pull the coils out. BMW shows a ground strap at the coils for cylinders 1 and 6, " +
+                "and on metal covers one between cylinders 2 and 3. Note where every strap goes.",
             "If there is oil in a plug well, soak it up with paper towels before you loosen the plug.",
             "Remove the old plugs, and keep them in order. Light brown and dry is good. A wet, oily, or white plug points to a problem in that cylinder.",
-            "Start each new plug by hand, without anti-seize. Then tighten it to 25 newton meters, which is about 18 foot-pounds.",
-            "Refit the coils and both ground straps, then the plugs, the wire clip, and the covers.",
+            "Start each new plug by hand, without anti-seize. Then tighten it to 30 newton meters, give or take 3, which is about " +
+                "22 foot-pounds.",
+            "Refit the coils and every ground strap, then the plugs, the wire clip, and the covers.",
         ),
         cautions = listOf(
-            "Put both ground straps back exactly where they were. The engine can run badly without them.",
+            "Put every ground strap back exactly where it was. The engine can run badly without them.",
             "The cylinder head is aluminum. A cross-threaded plug damages it.",
             "Do not drop the small cover caps into the engine bay.",
         ),
@@ -108,18 +116,19 @@ internal val BMW_E36_REPAIR_GUIDES = listOf(
         steps = listOf(
             "Let the engine go cold. Pry the caps out of the plastic engine covers, remove the four nuts, and lift the covers off.",
             "Unclip and unplug the six coils, and release the wire clip in the middle.",
-            "Remove the coils. Note which two have ground straps to the cylinder head.",
-            "Open the wiring box, and move the wiring aside.",
+            "Remove the coils. Note which ones have ground straps to the cylinder head.",
+            "Open the wiring box, move the wiring aside, and unclip the vent hose from the cover.",
             "Remove the 15 cover nuts, and note which ones hold ground straps. The rear nut, under the wipers, may need a small ratchet.",
             "Tap the cover with a rubber mallet to free it, and lift it off.",
             "Clean the old gasket off both faces without scratching them.",
             "Put sealant on the seam where the VANOS unit or front timing cover meets the head, and a small bead at the rear of the cover.",
             "Set the new gasket on the head, and the two inner gaskets around the middle plug wells.",
-            "Lower the cover, fit new rubber washers, and tighten the nuts a little at a time, from the center outward, to 89 inch-pounds, which is 10 newton meters.",
+            "Lower the cover, fit new rubber washers, and tighten the nuts a little at a time, crosswise from the center outward, " +
+                "to 10 newton meters, which is about 89 inch-pounds.",
             "Refit the coils, every ground strap, the wiring, and the covers. Run the engine and look for leaks.",
         ),
         cautions = listOf(
-            "The torque is in inch-pounds. At 89 foot-pounds the studs would break.",
+            "89 is the inch-pound figure. Never set a foot-pound wrench to 89.",
             "Put every ground strap back where it was. The engine can run badly without them.",
             "Keep old gasket pieces out of the engine.",
         ),

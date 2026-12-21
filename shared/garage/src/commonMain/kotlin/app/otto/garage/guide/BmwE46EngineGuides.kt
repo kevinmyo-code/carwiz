@@ -52,7 +52,7 @@ internal val BMW_E46_ENGINE_GUIDES = listOf(
         difficulty = Difficulty.Easy,
         time = "1 to 2 hours",
         tools = listOf(
-            "T40 Torx bit and a ratchet",
+            "T30 and T40 Torx bits and a ratchet",
             "Flat and Phillips screwdrivers",
             "Hose clamp pliers",
             "Torque wrench",
@@ -66,7 +66,7 @@ internal val BMW_E46_ENGINE_GUIDES = listOf(
             "Unplug the airflow sensor, loosen the clamp, and pull the intake boot off the sensor.",
             "Pull the air tube out of the lid and out of the intake at the cowl, then lift the lid out of the car.",
             "Pull the breather hose off the intake boot and move it aside.",
-            "Press the clip on the DISA valve's plug, pull the plug off, and remove the two T40 bolts.",
+            "Press the clip on the DISA valve's plug, pull the plug off, and remove the two Torx bolts.",
             "Slide the valve out about one inch, and turn the flap down with a finger until it is closed.",
             "Turn the valve slightly to clear the parts around it, and slide it out.",
             "Wipe the sealing face inside the manifold clean with a lint-free towel.",
@@ -104,13 +104,16 @@ internal val BMW_E46_ENGINE_GUIDES = listOf(
             "With the engine cold, disconnect the battery and take off the engine cover.",
             "Lift the lock on each ignition coil plug, and pull all six plugs off.",
             "Remove the two 10 millimeter bolts on each coil, and pull the coils straight up. Later coils have no bolts and just pull out.",
-            "Remove the 8 millimeter nut and the ground strap at the center of the cover.",
+            "Press the lock on the breather hose and pull it off the cover. Then remove the 8 millimeter nut and the ground strap " +
+                "at the center of the cover. Some cars have a second strap.",
             "Unclip the coil wiring and lay it on the left side of the engine. Move the oxygen sensor plugs and the secondary air vacuum hose out of their holders.",
             "Remove the fifteen 10 millimeter cover bolts, and lift the cover off. If it sticks, look for a missed bolt.",
             "Check the cover for cracks near the bolt holes and near the VANOS unit. Replace a cracked cover.",
             "Clean the groove and the sealing faces, and fit the new gasket, well gaskets, and grommets.",
-            "Put a small dab of sealant on the seams where the VANOS unit meets the cylinder head, and at the curved corners of the head.",
-            "Lower the cover, start every bolt by hand, and tighten them evenly in small steps to the factory torque.",
+            "Put a small bead of sealant where the VANOS unit meets the cylinder head, and at the half-moon corners at the front " +
+                "and rear.",
+            "Lower the cover and start every bolt by hand. Tighten them in small steps, crosswise from the inside out, to 10 newton " +
+                "meters.",
             "Refit the wiring, the ground strap, the coils, and the engine cover, then run the engine and look for leaks.",
         ),
         cautions = listOf(
@@ -143,7 +146,8 @@ internal val BMW_E46_ENGINE_GUIDES = listOf(
             "Oil filter and engine oil",
         ),
         steps = listOf(
-            "With the engine cold, disconnect the battery and remove the alternator. Put a drain pan under the left side of the engine.",
+            "With the engine cold, disconnect the battery. Remove the air filter box, the fan and its clutch, the drive belt, and " +
+                "the alternator. Put a drain pan under the left side of the engine.",
             "Unbolt the power steering reservoir, and move it toward the left headlight with its hoses attached.",
             "Pull the purge valve off its bracket, and unplug the oil sensors on the housing.",
             "Loosen the oil filter lid with the 36 millimeter socket until you see its O-ring, and let the oil drain down.",
@@ -152,14 +156,16 @@ internal val BMW_E46_ENGINE_GUIDES = listOf(
             "Remove the six 13 millimeter housing bolts, mark where each goes, and pull the housing off.",
             "Pick the old gasket out, clean both sealing faces, and check that the alignment dowels are in place.",
             "Fit the new gasket dry or with a little clean engine oil, set the housing on the dowels, and put every bolt back in its own hole.",
-            "Tighten the bolts evenly to the factory torque.",
-            "Refit the pump, the oil line with new sealing washers, the reservoir, the sensors, and the alternator.",
-            "Fit a new oil filter, top up the oil, run the engine, and look for leaks.",
+            "Tighten the bolts evenly to 22 newton meters.",
+            "Refit the pump, the oil line with new sealing washers at 32 newton meters, the reservoir, the sensors, the alternator, " +
+                "the belt, and the fan.",
+            "Fit a new oil filter and tighten its lid to 25 newton meters. Top up the oil, run the engine, and look for leaks.",
         ),
         cautions = listOf(
             "Do not use sealant or grease on the gasket. Grease can let it slip.",
-            "The housing bolts thread into soft metal, and one owner stripped them. Look up the factory torque for your engine, because the figures owners quote do not agree.",
-            "One owner found a power steering pump bolt that he could reach only from below.",
+            "The housing bolts thread into soft metal, and one owner stripped them. BMW gives 22 newton meters, so do not go past it.",
+            "One owner found a power steering pump bolt that he could reach only from below. If you go under the car, use ramps or " +
+                "jack stands, never a jack alone.",
         ),
         source = "https://www.pelicanparts.com/BMW/techarticles/BMW-3-Series-E46/11-ENGINE-Oil_Filter_Housing_Gasket_Replacement/11-ENGINE-Oil_Filter_Housing_Gasket_Replacement.htm",
     ),
@@ -176,7 +182,7 @@ internal val BMW_E46_ENGINE_GUIDES = listOf(
             "8 millimeter hex bit",
             "8, 10, 11, and 13 millimeter sockets, and a 19 millimeter wrench",
             "32 millimeter wrench and a pulley holder, if the car has a mechanical fan",
-            "Torque wrenches for 8 and 50 newton meters",
+            "Torque wrench for 8 to 50 newton meters",
             "Razor knife and a pick",
         ),
         parts = listOf(
@@ -196,13 +202,17 @@ internal val BMW_E46_ENGINE_GUIDES = listOf(
             "Cut the four old rings off each piston without nicking the metal. Fit the new O-rings first, then the new black seals over them.",
             "Oil the seals and the cylinders, and work each piston into its cylinder to press the seals to size. Leave each one in for two minutes.",
             "Put the unit back together, and tighten the cover bolts evenly to 10 newton meters. Fit new O-rings on the two small caps.",
-            "Fit the new gasket and the unit, and tighten the nuts and the bolt evenly to 8 newton meters. Tighten the two left-hand bolts to 8 newton meters, turning them counterclockwise.",
+            "Fit the new gasket and the unit, and tighten the nuts and the bolt evenly to 8 newton meters. Tighten the two left-hand " +
+                "bolts to 10 newton meters, turning them counterclockwise.",
             "Refit the caps, the front plugs at 50 newton meters, the lift bracket, the oil line with two new washers at 32 newton meters, and the plugs.",
-            "Put sealant where the unit meets the head and at the half-moon corners, and refit the valve cover, coils, and fan. Wait at least an hour, then check the oil.",
+            "Put sealant where the unit meets the head and at the half-moon corners. Refit the valve cover at 10 newton meters, then " +
+                "the coils and fan. Wait at least an hour, then check the oil.",
         ),
         cautions = listOf(
             "Many torque wrenches do not work on left-hand threads, and the bolts will break. Check yours first.",
             "Keep the T30 bit square to the bolt when you first loosen it, or the head strips.",
+            "BMW does this job with tools that lock the camshafts and crankshaft, and warns that turning the engine with the unit " +
+                "off can let the valves hit the pistons. If anything moved, have the timing checked before you start it.",
             "The seals need about 200 miles of driving to bed in.",
             "If you have not worked inside an engine before, give this job to a shop.",
         ),
@@ -234,16 +244,21 @@ internal val BMW_E46_ENGINE_GUIDES = listOf(
         steps = listOf(
             "With the engine cold, disconnect the battery and remove the cabin filter and its housing, which is held by four T30 screws.",
             "Remove the four 13 millimeter nuts and the strut brace. Then remove the vent hose and the plastic engine cover, and put the oil cap back on.",
-            "Unplug the exhaust camshaft sensor and all six coils. Take photos as you unclip the wiring, then lay it on the intake side.",
+            "Unplug the exhaust camshaft sensor and all six coils, and unbolt the coil ground strap from the cylinder head. Take " +
+                "photos as you unclip the wiring and the oxygen sensor plugs, then lay them aside.",
             "Pull the six coils straight up.",
             "Remove the hollow bolt on the oil line. Hold its two washers with a pick, so they do not fall into the engine bay.",
             "Remove the 15 cap nuts and their washers, and lift the cover straight up.",
             "Remove the old gasket and the six tube seals, and wipe both faces clean.",
-            "Put gasket maker only on the seams where the VANOS and timing cover meet the cylinder head.",
-            "Set the new gasket and the six tube seals in place, lower the cover without sliding it, and tighten the 15 cap nuts by hand with new washers.",
-            "After about an hour, tighten the cap nuts in a crisscross pattern to 20 inch-pounds. After another hour, go to 55, and then to 89 inch-pounds.",
-            "Refit the oil line bolt with new washers, and tighten it to 18 foot-pounds.",
-            "Refit the coils, wiring, covers, and strut brace. Let the sealant cure for 24 hours before you start the engine.",
+            "Put gasket maker only where the VANOS unit meets the cylinder head, on both sides, and at the half-moon corners at the " +
+                "rear of the head.",
+            "Set the new gasket and the six tube seals in place. Lower the cover without sliding it, so the guide pins go into their " +
+                "holes, and tighten the 15 cap nuts by hand with new washers.",
+            "After about an hour, tighten the cap nuts diagonally, from the inside out, to 20 inch-pounds. After another hour, go to " +
+                "55, and then to 89 inch-pounds, which is 10 newton meters.",
+            "Refit the oil line bolt with new washers, and tighten it to 25 newton meters, which is about 18 foot-pounds.",
+            "Refit the coils, the ground strap, wiring, covers, and strut brace. Let the sealant cure for 24 hours before you start " +
+                "the engine.",
         ),
         cautions = listOf(
             "The torque for the cover is in inch-pounds, not foot-pounds.",
