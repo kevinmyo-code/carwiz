@@ -1,6 +1,6 @@
 # Vacuum leak spots
 
-Sourced data for the vacuum leak card. The card shows a top-down engine sketch with numbered spots. Each spot names one zone from this fixed list: AirIntakeBoot, ThrottleBody, IntakeManifoldGasket, CrankcaseVent, BrakeBoosterHose, EvapPurgeLine, SmallVacuumHoses, IntakeRunnerValve, OilFillerCap, ChargePipe.
+Sourced data for the vacuum leak card. The card shows a top-down engine sketch with numbered spots. Each spot names one zone from this fixed list: AirIntakeBoot, ThrottleBody, IntakeManifoldGasket, IntakeManifold, CrankcaseVent, ValveCoverVent, BrakeBoosterHose, EvapPurgeLine, SmallVacuumHoses, IntakeRunnerValve, OilFillerCap, ChargePipe, Intercooler. How each engine sits in the car is in [the cylinder numbering note](cylinder-numbering.md).
 
 All pages were fetched on 2026-12-20. A spot is listed only when a fetched page names it for that engine. A location is given only when a page states it. Most pages do not rank their spots. Where a page ranks one, the table says so. Otherwise the order is a judgment from how strongly and how often the sources name the spot.
 
@@ -50,7 +50,7 @@ Sources:
 
 | # | Spot | Zone | Check at home |
 | --- | --- | --- | --- |
-| 1 | Crankcase vent (PCV) diaphragm built into the valve cover | CrankcaseVent | At idle, loosen the oil cap. Strong suction, or an idle that smooths with the cap off, points here. Listen for a whistle near the valve cover that changes with RPM. |
+| 1 | Crankcase vent (PCV) diaphragm built into the valve cover | ValveCoverVent | At idle, loosen the oil cap. Strong suction, or an idle that smooths with the cap off, points here. Listen for a whistle near the valve cover that changes with RPM. |
 | 2 | Intake boots | AirIntakeBoot | Squeeze the boots and look for cracks. |
 | 3 | DISA valve seals | IntakeRunnerValve | At idle, spray carb cleaner around the DISA valve and listen for an idle change. |
 | 4 | Oil cap seal | OilFillerCap | Check the cap's rubber seal for cracks or flattening. |
@@ -71,9 +71,9 @@ Sources:
 | # | Spot | Zone | Check at home |
 | --- | --- | --- | --- |
 | 1 | Plastic charge pipe, which splits | ChargePipe | Look for cracks along the pipe. Run a boost leak test with a tester. |
-| 2 | Intercooler connections and O-rings | ChargePipe | Boost leak test. Listen for a hiss at the intercooler joints. |
+| 2 | Intercooler connections and O-rings | Intercooler | Boost leak test. Listen for a hiss at the intercooler joints. |
 | 3 | Diverter valves with a torn diaphragm | ChargePipe | Boost leak test. Listen for a hiss at each diverter valve. |
-| 4 | PCV check valve in the valve cover | CrankcaseVent | Boost leak test. Air escaping inside the valve cover points here. |
+| 4 | PCV check valve in the valve cover | ValveCoverVent | Boost leak test. Air escaping inside the valve cover points here. |
 | 5 | Charge pipe to throttle body joint, and the throttle body gasket | ThrottleBody | Boost leak test. Listen at the throttle body. |
 | 6 | Small vacuum lines from the brake booster to the boost canisters, solenoids, and wastegates, and from the diverter valves to the intake manifold | SmallVacuumHoses | Look for cracked lines. The source says cracks can be hard to spot. |
 
@@ -94,10 +94,10 @@ Sources:
 | # | Spot | Zone | Check at home |
 | --- | --- | --- | --- |
 | 1 | Charge pipe connections and clamps | ChargePipe | Listen for a hiss or whistle under boost. A sound in the engine bay points to the charge pipe or throttle body. Look for loose clamps and oil residue. |
-| 2 | Intercooler couplers and end tanks | ChargePipe | A sound near the front bumper points to the intercooler or lower piping. With the undertray off, look for a split coupler or loose clamp. |
+| 2 | Intercooler couplers and end tanks | Intercooler | A sound near the front bumper points to the intercooler or lower piping. With the undertray off, look for a split coupler or loose clamp. |
 | 3 | Throttle body seal | ThrottleBody | Smoke or pressure test, listening at the throttle body. |
 | 4 | Vacuum and pressure reference lines | SmallVacuumHoses | Look for cracked or loose lines. |
-| 5 | PCV system built into the valve cover | CrankcaseVent | Listen for a whistle near the valve cover. Rough running with no other cause points here. |
+| 5 | PCV system built into the valve cover | ValveCoverVent | Listen for a whistle near the valve cover. Rough running with no other cause points here. |
 
 With a scan tool, compare requested and actual boost. The source says a large gap strongly supports a leak.
 
@@ -151,10 +151,10 @@ Sources:
 
 | # | Spot | Zone | Check at home |
 | --- | --- | --- | --- |
-| 1 | Intercooler silicone boots, which join the hard charge pipes to the intercooler and intake manifold. The source calls them the most common leak point. | ChargePipe | Boost leak test. While pressurized, flex each boot to open hidden cracks. |
+| 1 | Intercooler silicone boots, which join the hard charge pipes to the intercooler and intake manifold. The source calls them the most common leak point. | Intercooler | Boost leak test. While pressurized, flex each boot to open hidden cracks. |
 | 2 | Charge pipe joints: turbo to pipe, pipe to intercooler, intercooler to intake manifold | ChargePipe | Boost leak test. Listen and feel at each joint. Check each clamp is tight. |
-| 3 | Intercooler core, which a stone can puncture | ChargePipe | Boost leak test. Look for damaged fins on the core. |
-| 4 | Cracked plastic intake manifold. Ranked high probability for vacuum leaks. | IntakeManifoldGasket | Smoke test, or listen for a hiss at idle around the manifold. |
+| 3 | Intercooler core, which a stone can puncture | Intercooler | Boost leak test. Look for damaged fins on the core. |
+| 4 | Cracked plastic intake manifold. Ranked high probability for vacuum leaks. | IntakeManifold | Smoke test, or listen for a hiss at idle around the manifold. |
 | 5 | Vacuum hoses or PCV system. Ranked medium. | CrankcaseVent | Look for cracked hoses. Listen for a hiss at idle. |
 | 6 | Throttle body gasket. Ranked low. | ThrottleBody | Listen for a hiss at the throttle body. |
 
@@ -172,7 +172,7 @@ Sources:
 | --- | --- | --- | --- |
 | 1 | Intake manifold gaskets. Ranked high probability. | IntakeManifoldGasket | At idle, spray brake cleaner along the gasket edge and listen for an idle change. |
 | 2 | PCV hoses at the back of the intake manifold and on the driver side valve cover | CrankcaseVent | Look for cracked or loose hoses. Listen for a hiss near the driver side valve cover. |
-| 3 | PCV valve inside the valve cover, with a failed diaphragm | CrankcaseVent | Block the PCV inlet at the intake manifold. If fuel trims fall toward zero, the valve cover PCV leaks. |
+| 3 | PCV valve inside the valve cover, with a failed diaphragm | ValveCoverVent | Block the PCV inlet at the intake manifold. If fuel trims fall toward zero, the valve cover PCV leaks. |
 | 4 | Air intake tube between the airflow sensor and the throttle body | AirIntakeBoot | Look for cracks or a loose clamp. |
 | 5 | Brake booster hose | BrakeBoosterHose | Listen for a hiss near the booster. Watch fuel trims while you press the brake. |
 | 6 | Intake runner control (IMRC) shafts at the rear of the manifold, 2018 and later | IntakeRunnerValve | Smoke test around the IMRC shafts. |
@@ -193,7 +193,7 @@ Sources:
 | 2 | Brake booster hose at the rear of the intake manifold. On 2004 and 2005 it has no clamp and can fall off. A torn booster diaphragm also leaks. | BrakeBoosterHose | Check the hose is on. Watch fuel trims while you press the brake. A jump points to the booster. |
 | 3 | Vacuum line at the back of the engine that came off | SmallVacuumHoses | Look for disconnected lines at the back of the engine. |
 | 4 | Intake manifold gaskets | IntakeManifoldGasket | With the engine cold, start it and spray carb cleaner along the gaskets. An RPM change marks the leak. Do not spray a hot engine. |
-| 5 | Cracked or porous plastic intake manifold | IntakeManifoldGasket | Smoke test. A clue is trims that improve as the engine warms. |
+| 5 | Cracked or porous plastic intake manifold | IntakeManifold | Smoke test. A clue is trims that improve as the engine warms. |
 
 Sources:
 
