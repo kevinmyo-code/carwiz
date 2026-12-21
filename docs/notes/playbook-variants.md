@@ -23,7 +23,7 @@ Kevin asked on 2026-12-17 for common issues from what Claude knows plus forums, 
 
 ## How to find candidates
 
-`python tools/playbooks/find_bulletins.py --make FORD --model F-150 --codes P0420,P0430` lists every communication that names the codes. The bulletin PDF is usually at `https://static.nhtsa.gov/odi/tsbs/<year>/MC-<NHTSA id>-0001.pdf`. The year is often, but not always, the year NHTSA received it. Older communications have no PDF there.
+`python tools/playbooks/find_bulletins.py --make FORD --model F-150 --codes P0420,P0430` lists every communication that names the codes. Then `python tools/playbooks/read_bulletin.py 10170691` prints a communication's maker number, date, cars, and the text of its PDF. It takes the PDF's address from NHTSA's own API. Most communications from before about 2009 have no PDF, so only the summary can be read.
 
 ## What the tester cars got
 
@@ -39,6 +39,8 @@ Kevin asked on 2026-12-17 for common issues from what Claude knows plus forums, 
 | BMW E36 and E46 | 9 bulletins since 2026-12-21 | See [the E36 and E46 note](bmw-e36-e46.md#bulletins). |
 | BMW B46, B48, B58 | 21 findings from 23 bulletins since 2026-12-21 | See [the B46, B48, and B58 note](bmw-b48-b58.md#findings-from-bmw-bulletins). |
 | Suzuki Swift Sport | None | Not sold in the US, so NHTSA has nothing. |
+
+Three of these cars got many more entries on 2026-12-21, in files of their own. See [Mitsubishi](mitsubishi-coverage.md), [Jeep Cherokee XJ](jeep-xj-coverage.md), and [Nissan S13 and 240SX](nissan-s13-coverage.md).
 
 ## Owner reports so far
 

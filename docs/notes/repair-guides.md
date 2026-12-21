@@ -43,6 +43,8 @@ Guides follow Kevin's bar for owner-reported knowledge from 2026-12-17, the same
 
 The 17 guides added on 2026-12-21 are in the BMW notes: 12 for the [E36 and E46](bmw-e36-e46.md#repair-guides) and 5 for the [B48 and B58](bmw-b48-b58.md#repair-guides).
 
+The guides for the Mitsubishis, the older Jeep Cherokee jobs, and the Nissan 240SX are listed on their own pages: [Mitsubishi](mitsubishi-coverage.md#guides), [Jeep Cherokee XJ](jeep-xj-coverage.md#guides), and [Nissan S13](nissan-s13-coverage.md#guides).
+
 ## Candidates that were dropped
 
 - **BMW E46 cooling system overhaul.** Back since 2026-12-21, from [BMW's own procedures](bmw-e36-e46.md#why-the-e46-cooling-guide-is-back). It was dropped first because the only full write-up found, the E46 Vault page, says to bleed at a screw on the thermostat housing. On the M54 E46 the bleed screw sits on top of the expansion tank, so the page does not agree with what Claude knows. A ZHP Mafia thread on the expansion tank alone had no bleeding steps.

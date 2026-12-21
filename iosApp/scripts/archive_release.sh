@@ -56,6 +56,7 @@ run_logged() {
   fi
 }
 
+google_url_scheme=$(bash iosApp/scripts/google_url_scheme.sh "${OTTO_GOOGLE_IOS_CLIENT_ID:-}")
 mkdir -p "$out_dir"
 rm -rf "$archive" "$out_dir/export"
 : > "$log"
@@ -71,6 +72,8 @@ run_logged xcodebuild archive \
   -archivePath "$archive" \
   CURRENT_PROJECT_VERSION="$build_number" \
   OTTO_BACKEND_URL="${OTTO_BACKEND_URL:-}" \
+  OTTO_GOOGLE_IOS_CLIENT_ID="${OTTO_GOOGLE_IOS_CLIENT_ID:-}" \
+  OTTO_GOOGLE_IOS_URL_SCHEME="$google_url_scheme" \
   "${signing[@]}"
 
 if [ ! -f "$app/PrivacyInfo.xcprivacy" ]; then
