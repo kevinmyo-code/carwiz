@@ -15,7 +15,6 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 
 object SimScenarios {
-    const val FOLDER_PROPERTY = "otto.sims.scenarios"
     const val JOURNEYS_PROPERTY = "otto.sims.journeys"
 
     private val scenarioKeys = setOf("name", "about", "garage", "adapter", "car", "turns", "after", "min_passes", "guest_car", "drives", "consultant")
@@ -26,11 +25,9 @@ object SimScenarios {
     private val driveKeys = setOf("days_ago", "minutes", "codes_set", "readings")
     private val consultKeys = setOf("answer", "takes_ms")
 
-    fun folder(): File = File(requireNotNull(System.getProperty(FOLDER_PROPERTY)) { "the test task sets $FOLDER_PROPERTY to tools/sims/scenarios" })
-
     fun journeys(): File = File(requireNotNull(System.getProperty(JOURNEYS_PROPERTY)) { "the test task sets $JOURNEYS_PROPERTY to tools/sims/journeys" })
 
-    fun all(folder: File = folder()): List<SimScenario> {
+    fun all(folder: File = journeys()): List<SimScenario> {
         val files = folder.listFiles { file -> file.extension == "json" }.orEmpty().sortedBy { it.name }
         require(files.isNotEmpty()) { "no scenario in $folder" }
         return files.map { parse(it.nameWithoutExtension, it.readText(), folder) }
