@@ -2,6 +2,7 @@ package app.otto.ui
 
 import android.text.format.DateFormat
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import app.otto.R
 import app.otto.garage.RecordedDrive
@@ -9,7 +10,6 @@ import app.otto.garage.kilometres
 import app.otto.model.Units
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
-import java.time.format.FormatStyle
 import java.util.Locale
 import kotlin.math.roundToInt
 import kotlin.time.Instant
@@ -17,7 +17,15 @@ import kotlin.time.toJavaInstant
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.toJavaLocalDate
 
-fun clockTime(at: Instant): String = DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).format(at.toJavaInstant().atZone(ZoneId.systemDefault()))
+@Composable
+fun clockTime(at: Instant): String = phoneTimeFormat().format(at.toJavaInstant().atZone(ZoneId.systemDefault()))
+
+@Composable
+fun phoneTimeFormat(dateSkeleton: String = ""): DateTimeFormatter {
+    val locale = Locale.getDefault()
+    val hours = if (DateFormat.is24HourFormat(LocalContext.current)) "Hm" else "hm"
+    return DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(locale, dateSkeleton + hours), locale)
+}
 
 fun weekday(date: LocalDate): String = DateTimeFormatter.ofPattern("EEEE", Locale.getDefault()).format(date.toJavaLocalDate())
 

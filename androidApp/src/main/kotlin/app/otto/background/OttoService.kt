@@ -38,6 +38,10 @@ class OttoService : Service() {
         return START_STICKY
     }
 
+    override fun onTimeout(startId: Int) {
+        stop(shown ?: controls.work.value, "background service ran out of its short-service time")
+    }
+
     override fun onDestroy() {
         controls.gate.serviceShows(null)
         scope.cancel()

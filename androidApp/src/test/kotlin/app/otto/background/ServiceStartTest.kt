@@ -57,10 +57,10 @@ class ServiceStartTest {
     }
 
     @Test
-    fun aChatOnlyCallWithNoLinkStartsNothing() = runTest {
+    fun aChatOnlyCallWithNoLinkStartsTheService() = runTest {
         backgroundScope.launch { keepServiceStarted(work, shown, start = { started += it }, stopped = { stops++ }) }
         work.value = BackgroundWork(AudioMode.ChatOnly, watching = null)
         runCurrent()
-        assertEquals(emptyList(), started)
+        assertEquals(listOf(BackgroundWork(AudioMode.ChatOnly, watching = null)), started)
     }
 }

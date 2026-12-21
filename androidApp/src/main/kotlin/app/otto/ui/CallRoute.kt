@@ -37,12 +37,6 @@ fun CallRoute(viewModel: CallViewModel, state: CallScreenState, modifier: Modifi
     BackHandler(onBack = leave)
     KeepScreenOn()
     LightBarIcons(activity.window)
-    BluetoothPrompt(
-        state.bluetooth.takeUnless { state.call.over },
-        viewModel::bluetoothPrompted,
-        viewModel::bluetoothAnswered,
-        viewModel::bluetoothUnanswered,
-    )
     CallScreen(
         state = state.copy(chatOpen = chatOpen),
         onType = viewModel::type,

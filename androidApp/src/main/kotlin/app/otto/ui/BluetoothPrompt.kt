@@ -12,7 +12,12 @@ import app.otto.cartools.BluetoothAccess
 import app.otto.cartools.BluetoothAsk
 
 @Composable
-fun BluetoothPrompt(ask: BluetoothAsk?, onPrompted: () -> Unit, onAnswered: (BluetoothAccess) -> Unit, onUnanswered: () -> Unit) {
+fun CallBluetoothPrompt(calls: CallViewModel, screen: CallScreenState?) {
+    BluetoothPrompt(screen?.takeUnless { it.call.over }?.bluetooth, calls::bluetoothPrompted, calls::bluetoothAnswered, calls::bluetoothUnanswered)
+}
+
+@Composable
+private fun BluetoothPrompt(ask: BluetoothAsk?, onPrompted: () -> Unit, onAnswered: (BluetoothAccess) -> Unit, onUnanswered: () -> Unit) {
     val activity = checkNotNull(LocalActivity.current) { "the Bluetooth prompt needs an activity" }
     val prompt = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { answers ->
         if (answers.isEmpty()) onUnanswered() else onAnswered(activity.bluetoothAccess())

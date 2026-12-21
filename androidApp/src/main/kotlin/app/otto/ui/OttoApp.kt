@@ -36,6 +36,7 @@ import app.otto.cartools.callCar
 import app.otto.cartools.guestCall
 import app.otto.garage.ScanProblem
 import app.otto.garage.ScanState
+import app.otto.garage.hasVinOf
 import app.otto.garage.lamp
 import app.otto.model.CarId
 import app.otto.model.Units
@@ -48,8 +49,6 @@ import app.otto.voice.FAILURE_SHOWN_FOR
 import app.otto.voice.PastCall
 import app.otto.voice.PastCalls
 import app.otto.voice.TOAST_SHOWN_FOR
-import app.otto.voice.callPermissions
-import app.otto.voice.micAllowed
 import app.otto.voice.openIssues
 import kotlin.time.Instant
 import kotlinx.coroutines.flow.StateFlow
@@ -194,6 +193,7 @@ fun OttoApp(
                     route == Route.AddCar -> AddCarScreen(
                         units = units,
                         onAdd = { viewModel.addByHand(it, units) },
+                        vinInGarage = garage::hasVinOf,
                         onBack = { route = Route.Garage },
                         modifier = screen,
                     )
@@ -229,7 +229,8 @@ fun OttoApp(
                         modifier = screen,
                     )
                     car != null && route is Route.DriveHistory -> DriveHistoryRoute(
-                        page = remember(car.id) { driveHistory.open(car.id) },
+                        car = car.id,
+                        open = driveHistory::open,
                         units = units,
                         onBack = { route = Route.Car(car.id) },
                         modifier = screen,
@@ -314,6 +315,7 @@ fun OttoApp(
             onNotNow = { heldStart = null },
         )
     }
+    CallBluetoothPrompt(calls, callScreen)
     if (garageProblems.isNotEmpty()) GarageProblemsSheet(garageProblems, onDismiss = viewModel::dismissGarageProblems)
     (scan as? ScanState.NewCar)?.let { offer ->
         NewCarSheet(
@@ -324,21 +326,6 @@ fun OttoApp(
             onJustCheck = { viewModel.notMine { looked -> startCallOn(guestCall(looked, units), null) } }.takeUnless { callLive },
             onDismiss = viewModel::dismissScan,
         )
-    }
-}
-
-@Composable
-private fun rememberCallStart(calls: CallViewModel): (CallCar, CallAsk?) -> Unit {
-    val context = LocalContext.current
-    val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
-        calls.startAskedCall(if (context.micAllowed()) AudioMode.Speaker else AudioMode.ChatOnly)
-    }
-    return remember(calls, ask) {
-        { car, callAsk ->
-            val missing = context.missing(callPermissions())
-            calls.askedToCall(car, callAsk)
-            if (missing.isEmpty()) calls.start(AudioMode.Speaker, car, callAsk) else ask.launch(missing.toTypedArray())
-        }
     }
 }
 
@@ -395,5 +382,5 @@ private fun rememberScanActions(viewModel: GarageViewModel, target: CarId?): Sca
 
 private fun PastCalls.call(started: Instant): PastCall? = (this as? PastCalls.Kept)?.calls?.firstOrNull { it.started == started }
 
-private fun Context.missing(permissions: List<String>): List<String> =
+internal fun Context.missing(permissions: List<String>): List<String> =
     permissions.filterNot { checkSelfPermission(it) == PackageManager.PERMISSION_GRANTED }
