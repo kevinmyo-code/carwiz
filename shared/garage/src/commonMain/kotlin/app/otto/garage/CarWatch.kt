@@ -62,15 +62,15 @@ class CarWatch(
     val alerts: SharedFlow<DriveAlert> = drive.alerts
 
     @OptIn(ExperimentalCoroutinesApi::class)
-    val maybeDriving: Flow<Boolean> = combine(drive.driving, link.state) { driving, state -> driving to (state.activeAdapter != null) }
+    val maybeDriving: StateFlow<Boolean> = combine(drive.driving, link.state) { driving, state -> driving to state.carReach }
         .distinctUntilChanged()
-        .transformLatest { (driving, linked) ->
-            emit(driving || linked)
-            if (driving || !linked) return@transformLatest
+        .transformLatest { (driving, reach) ->
+            emit(driving || reach != CarReach.Away)
+            if (driving || reach != CarReach.Linked) return@transformLatest
             delay(CAR_ANSWERS_WITHIN)
             emit(false)
         }
-        .distinctUntilChanged()
+        .stateIn(scope, SharingStarted.Eagerly, false)
 
     private val odometer = CallOdometer(scanning::readFromCar, log)
 
@@ -147,7 +147,7 @@ class CarWatch(
     private companion object {
         val LET_GO_WITHIN = 10.seconds
         val FIRST_READ_WITHIN = 1.minutes
-        val CAR_ANSWERS_WITHIN = 10.seconds
+        val CAR_ANSWERS_WITHIN = 20.seconds
 
         fun inUse(scope: CoroutineScope, appShown: Flow<Boolean>, callUp: Flow<Boolean>): StateFlow<Boolean> =
             combine(appShown, callUp) { shown, calling -> shown || calling }.stateIn(scope, SharingStarted.Eagerly, false)

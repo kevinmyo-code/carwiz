@@ -4,7 +4,10 @@ import app.otto.backend.WantedBuilds
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
@@ -16,6 +19,7 @@ class AppUpdatesTest {
     private var wanted = WantedBuilds(minimum = null, recommended = null, storeUrl = STORE)
     private var backendDown = false
     private var storeHasIt = true
+    private var storeAnswersAfter = Duration.ZERO
     private val declined = MemoryDeclinedBuild()
     private val appShown = MutableStateFlow(true)
     private val busy = MutableStateFlow(false)
@@ -23,7 +27,11 @@ class AppUpdatesTest {
     private val seen = mutableListOf<UpdatePrompt?>()
 
     private fun TestScope.updates(build: Int = 10): AppUpdates {
-        val ports = UpdatePorts({ if (backendDown) error("no network") else wanted }, { storeHasIt }, declined)
+        val store = AppStore {
+            delay(storeAnswersAfter)
+            storeHasIt
+        }
+        val ports = UpdatePorts({ if (backendDown) error("no network") else wanted }, store, declined)
         val updates = AppUpdates(build, ports, appShown, busy) { log += it }
         backgroundScope.launch { updates.run() }
         backgroundScope.launch { updates.prompt.collect { seen += it } }
@@ -93,6 +101,26 @@ class AppUpdatesTest {
         storeHasIt = true
         openTheAppAgain()
         assertEquals(required, seen.last())
+    }
+
+    @Test
+    fun aBlockedPhoneThatGoesOfflineIsLetBackIn() = runTest {
+        wanted = wanted.copy(minimum = 11)
+        updates()
+        backendDown = true
+        openTheAppAgain()
+        assertEquals(null, seen.last())
+    }
+
+    @Test
+    fun notNowHoldsWhileAnotherCheckIsStillRunning() = runTest {
+        wanted = wanted.copy(recommended = 12)
+        val updates = updates()
+        storeAnswersAfter = 5.seconds
+        openTheAppAgain()
+        updates.notNow()
+        testScheduler.advanceTimeBy(6.seconds)
+        assertEquals(null, seen.last())
     }
 
     @Test

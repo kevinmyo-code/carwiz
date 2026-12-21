@@ -114,17 +114,14 @@ class CarWatchWakeTest {
     }
 
     @Test
-    fun anAdapterOutOfRangeMayBeADriveForOnlyTenSeconds() = runTest {
+    fun anAdapterOutOfRangeMayBeADriveOnlyUntilItsSecondTryFails() = runTest {
         appShown.value = true
         SavedHold(holdFile).write(obdLink)
-        val seen = mutableListOf<Boolean>()
         val watch = watch()
-        backgroundScope.launch { watch.maybeDriving.collect { seen += it } }
-        testScheduler.advanceTimeBy(9.seconds)
-        assertEquals(true, seen.last())
-        testScheduler.advanceTimeBy(2.seconds)
-        assertEquals(false, seen.last())
+        testScheduler.advanceTimeBy(1.seconds)
+        assertEquals(LinkState.Reconnecting(obdLink, attempt = 1), watch.state.value)
+        assertEquals(true, watch.maybeDriving.value)
         testScheduler.advanceTimeBy(10.minutes)
-        assertEquals(false, seen.last())
+        assertEquals(false, watch.maybeDriving.value)
     }
 }

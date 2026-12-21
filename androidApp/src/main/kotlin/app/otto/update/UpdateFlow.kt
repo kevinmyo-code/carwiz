@@ -9,6 +9,7 @@ import androidx.lifecycle.lifecycleScope
 import app.otto.voice.VoiceLog
 import com.google.android.play.core.install.model.ActivityResult
 import kotlin.coroutines.cancellation.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
 class UpdateFlow(private val activity: ComponentActivity, private val store: () -> PlayStore, private val log: () -> VoiceLog) {
@@ -16,8 +17,11 @@ class UpdateFlow(private val activity: ComponentActivity, private val store: () 
         if (result.resultCode == ActivityResult.RESULT_IN_APP_UPDATE_FAILED) openPlayListing("Play's update screen failed")
     }
 
+    private var starting: Job? = null
+
     fun start() {
-        activity.lifecycleScope.launch {
+        if (starting?.isActive == true) return
+        starting = activity.lifecycleScope.launch {
             val started = try {
                 store().startUpdate(launcher)
             } catch (e: CancellationException) {
