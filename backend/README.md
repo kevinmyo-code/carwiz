@@ -1,6 +1,6 @@
 # Otto backend
 
-A Rails API app. It registers installs of the phone app, checks them, deletes them on request, hands out direct voice keys under daily and monthly caps, counts alert turns, stores call transcripts with their voice logs, diagnosis outcomes, and user feedback, runs consults on Claude Opus 5.5 on Amazon Bedrock, and serves each car's NHTSA recalls and complaint counts. See [the architecture](../docs/architecture.md#the-backend-holds-keys-and-limits).
+A Rails API app. It registers installs of the phone app, checks them, deletes them on request, links them to Google and Apple accounts, hands out direct voice keys under daily and monthly caps, counts alert turns, stores call transcripts with their voice logs, diagnosis outcomes, and user feedback, runs consults on Claude Opus 5.5 on Amazon Bedrock, and serves each car's NHTSA recalls and complaint counts. See [the architecture](../docs/architecture.md#the-backend-holds-keys-and-limits).
 
 ## Endpoints
 
@@ -9,6 +9,12 @@ A Rails API app. It registers installs of the phone app, checks them, deletes th
 | `POST /installs` | Takes an optional `device`, `phone` or `test_lab`, and `phone` when it is missing. `400` for any other value. `201` with `install_id` and `token`. The token is shown once. The backend keeps only its SHA-256 digest. `429` after 10 sign-ups from one address in an hour, `InstallsController::SIGN_UPS_PER_HOUR`. See [limits by address](#limits-by-address). |
 | `GET /install` | `200` with `install_id`. No app calls it. It checks a token by hand. |
 | `DELETE /install` | `204` after the install, its usage turns, its consults, its feedback, its call transcripts, and its diagnosis outcomes are deleted in one transaction. The token then stops working, so a repeat gets `401`. The server keeps no trace of a deleted token, so it cannot tell it from an unknown one. A phone that retries a delete and gets `401` can treat the install as gone. The phone calls it from **Delete my data** in Settings. |
+| `POST /sign_in/nonce` | `201` with `nonce` and `expires_in`, 600 seconds. A new nonce replaces the install's last one. `429` after 20 in an hour from the install or 60 from one address. See [sign-in](#sign-in). |
+| `POST /sign_in` with `provider`, `google` or `apple`, and `id_token` | `200` with `user_id`, `name`, and `new_user` once the token checks out and the install is linked to the user. It uses up the install's nonce whatever the answer. `401` with `error: no_nonce` when the install holds no live nonce, and with `error: invalid_token` when the token fails a check. `400` with `error: unknown_provider`. `503` with `error: provider_not_configured` when the provider has no client id, and with `error: provider_unavailable` when its keys cannot be fetched. `429` like `POST /sign_in/nonce`. See [sign-in](#sign-in). |
+| `DELETE /sign_in` | `204` after the install is unlinked from its user. The user and its other installs stay. A repeat also answers `204`. |
+| `GET /profile` | `200` with `user_id` and `name`. `403` with `error: not_signed_in` when the install has no user. |
+| `PATCH /profile` with `name` | `200` with `user_id` and the new `name`. `400` with `error` when the name, with spaces trimmed, is not 1 to 80 characters or holds a control character, a line break, or a bidirectional override. `403` when the install has no user. |
+| `DELETE /account` | `204` after the user and every install linked to it are deleted in one transaction, each install with all its data, as `DELETE /install` deletes it. An install that signed out of the user keeps its data. `403` when the install has no user. |
 | `POST /usage/turns` with `turn_id` and `kind: alert` | `201` when the [alert turn](#alert-turns) is counted, or when a repeat past its limits is charged again, `200` when that `turn_id` was already counted and may repeat free, `429` when today's alert cap is reached. Each answer holds `alert_turns_today` and `daily_alert_turn_limit`. `400` without `kind: alert`. `409` when that `turn_id` was counted as a voice key. See [repeated turn ids](#repeated-turn-ids). |
 | `GET /vehicle_knowledge?make=<make>&model=<model>&model_year=<year>` | `200` with the car's NHTSA recalls and complaint counts. `404` with `matched_as: none` when NHTSA lists no such model for that make and year. `503` with no copy cached: `status: loading` when NHTSA does not answer within 3 seconds, or another lookup of the car is fetching it, and `status: unavailable` when the fetch failed or could not start. `429` with `Retry-After` after 30 lookups by the install in this UTC hour. `400` when the make or model is empty or longer than 64 characters, or the year is not from 1950 to two years ahead. A lookup is not a voice turn. See [vehicle knowledge](#vehicle-knowledge). |
 | `POST /consults` with `why`, `question`, `car`, `codes`, and `facts` | `201` with `answer`, `reused` false, `consults_today`, and `daily_consult_limit` after Claude Opus 5.5 answers. `200` with the same fields and `reused` true when the same car and codes were answered in the last 7 days. `409` with `in_progress` true, `consults_today`, and `daily_consult_limit` while a consult on the same car and codes is still running. `429` with `consults_today` and `daily_consult_limit` at the daily cap. `502` when the model gives no answer, `504` when Bedrock does not answer, and `400` for a body that is not valid or holds a VIN. See [consults](#consults). |
@@ -31,14 +37,48 @@ Every request except `POST /installs`, `GET /admin`, `GET /admin/metrics`, `GET 
 
 The Gemini relay under `/gemini/` is gone. No app has called it since PR 549, and any install could stream Gemini on the owner's key through it. Only the [consult](#consults) fallback still calls Gemini, from Rails, with `GEMINI_API_KEY`.
 
+## Sign-in
+
+Sign-in is optional. It links an install to a user, so that a second phone of the same person reaches the same profile. The install stays the identity of the phone, and every request still sends the install's token. Rails checks Google and Apple identity tokens itself, with no Cognito or Firebase in between.
+
+A user row holds the provider, the provider's subject id, and the name the user gives. Rails keeps no email, and never finds a user by email. A user is unique by provider and subject id, so one person who signs in with Google and with Apple is two users.
+
+The phone signs in in three steps.
+
+1. The phone asks `POST /sign_in/nonce` for a nonce.
+2. The phone passes the nonce, as it is, to Google's Credential Manager or to Sign in with Apple, which put it in the identity token.
+3. The phone sends the token to `POST /sign_in`.
+
+`IdentityToken`, in `app/sign_in/`, accepts a token only when every check below passes. A failed check answers `401` with `error: invalid_token`.
+
+| Check | Rule |
+| --- | --- |
+| Algorithm | The header's `alg` is exactly `RS256`. `none`, `HS256`, and other algorithms are refused, and so is `rs256`. A header with `crit` is refused. |
+| Key | The header's `kid` names an RSA key that the provider's key list holds, with no `use` other than `sig` and no `alg` other than `RS256`. The signature verifies with that key. |
+| Issuer | `iss` is one of the provider's issuers in `SignInProvider`, exactly. |
+| Audience | `aud` holds one of the provider's client ids. A token with several audiences must also name a listed client id in `azp`. |
+| Times | `exp` has not passed and `iat` is not in the future, each with 60 seconds of leeway, `IdentityToken::LEEWAY_S`. A `nbf` claim must have passed. |
+| Subject | `sub` is a string of 1 to 255 characters. |
+| Nonce | `nonce` is the install's live nonce. Rails keeps only the nonce's SHA-256 digest, compares digests in constant time, and clears the nonce before it checks the token, so a nonce works once. A nonce lasts 10 minutes, `SignInNonce::VALID_FOR`. |
+| Size | The token is at most 8,192 bytes. |
+
+- `SignInProvider`, in `lib/sign_in_provider.rb`, holds each provider's issuers, key list address, and client ids. Google reads its client ids from `GOOGLE_CLIENT_IDS`, a comma-separated list of the web, Android, and iOS client ids. Apple uses the bundle id `com.kevinmyo.otto`, or the list in `APPLE_CLIENT_IDS` when it is set. A provider with no client id answers `503` with `error: provider_not_configured`.
+- `JwksCache`, in `app/sign_in/`, fetches each provider's key list through `VendorHttp` and keeps it in memory for the `max-age` of its `Cache-Control` header, at least 5 minutes and at most 24 hours. A token whose `kid` is not on the list fetches the list again, at most once a minute. A fetch that fails answers `503` with `error: provider_unavailable`, not `401`, and the next fetch waits a minute.
+- `POST /sign_in` finds the user or makes it with one insert on the unique index of provider and subject id, so two installs that sign in at the same moment get the same user. Signing in to another account moves the install to that account.
+- No endpoint reads a user id from the request. The user is always the one linked to the install whose token the request sends.
+- `DELETE /account` locks the user, then every install linked to it, and deletes them in one transaction. A request whose install is deleted before the lock answers `401` and deletes nothing. Rails does not yet revoke the Apple token when an account is deleted. See [the accounts plan](../docs/proposals/accounts.md#the-plan).
+- `POST /sign_in/nonce` and `POST /sign_in` each allow 20 requests an hour from one install, `SignInRateLimit::PER_INSTALL_PER_HOUR`, and 60 from one address, `SignInRateLimit::PER_ADDRESS_PER_HOUR`. Past either limit they answer `429` with `error: too_many_sign_in_requests`.
+- The log filter hides `id_token`, `nonce`, `name`, and `subject`. Each sign-in logs `sign_in outcome=signed_in provider=<provider> new_user=<true|false> status=200` or `sign_in outcome=refused why=<error> status=<status>`, with no token, nonce, subject id, or name.
+
 ## Limits by address
 
-`AddressRateLimit`, in `app/controllers/concerns/`, keys a limit on the full address for IPv4 and on the `/64` prefix for IPv6, because one IPv6 phone can rotate through its `/64`. Both limits live in one memory store, so a deploy resets them.
+`AddressRateLimit`, in `app/controllers/concerns/`, keys a limit on the full address for IPv4 and on the `/64` prefix for IPv6, because one IPv6 phone can rotate through its `/64`. The limits live in one memory store, so a deploy resets them.
 
 | Request | Limit | Constant |
 | --- | --- | --- |
 | `POST /installs` | 10 an hour | `InstallsController::SIGN_UPS_PER_HOUR` |
 | `POST /voice_tokens` | 120 an hour | `VoiceTokensController::REQUESTS_PER_HOUR` |
+| `POST /sign_in/nonce`, `POST /sign_in` | 60 an hour each | `SignInRateLimit::PER_ADDRESS_PER_HOUR` |
 
 A live call asks for a key every 5 minutes, 12 an hour, so 120 leaves room for about ten calls at once behind one carrier address. `request.remote_ip` gives the address: the last hop of `X-Forwarded-For` that is not a trusted proxy, so a phone behind the Lightsail load balancer cannot choose its own. `config.action_dispatch.ip_spoofing_check` is off, so a request whose `X-Forwarded-For` and `Client-IP` disagree is served instead of raising an error that names both addresses.
 
@@ -85,7 +125,7 @@ Google Play runs each new build on Firebase Test Lab devices for its pre-launch 
 
 - `phone` is the default. The Android app sends `test_lab` when the system setting `firebase.test.lab` is `true`. The iPhone app always sends `phone`, because Apple's review devices carry no such mark.
 - A `test_lab` install gets `403` with `why: test_device` from `POST /voice_tokens`, so it never spends Cartesia or Bedrock.
-- `likely_test_lab` marks the installs made before the app sent its device whose usage all fell on the UTC day they registered. Migration `20261221000003` set it once. It is a guess, so these installs still get voice keys, and a person who used Otto on a single day is counted among them.
+- `likely_test_lab` marks the installs made before the app sent its device whose usage all fell on the UTC day they registered. Migration `20261222000003` set it once. It is a guess, so these installs still get voice keys, and a person who used Otto on a single day is counted among them.
 - `GET /admin/bills` asks Cartesia's `GET /usage/credits` with `CARTESIA_ADMIN_API_KEY` and keeps the answer 10 minutes, and asks AWS Cost Explorer's `GetCostAndUsage` with the `otto-cost-reader` key, `AWS_COST_ACCESS_KEY_ID` and `AWS_COST_SECRET_ACCESS_KEY`, and keeps the answer 6 hours, because each Cost Explorer request costs $0.01. `VendorBills` holds the times. A failure is not kept, so the next read asks again.
 - An install shows as the first 8 characters of its id. The page shows no token, transcript, or car.
 
@@ -328,6 +368,8 @@ The [eval-set plan](../docs/proposals/eval-set.md#e6-upload-outcomes-and-score-t
 | `AWS_COST_ACCESS_KEY_ID`, `AWS_COST_SECRET_ACCESS_KEY` | The `otto-cost-reader` access key from `infra/cost-reader.yaml`, for this month's AWS cost on the control center. Optional. |
 | `MONTHLY_SPEND_CAP_CENTS` | The [monthly spend cap](#the-monthly-spend-cap) for each install, in cents. Optional, 300 when unset. A value below 1 refuses to boot. Set it with `gh variable set MONTHLY_SPEND_CAP_CENTS --repo kevinmyo-code/carwiz --body 1000` and run **Deploy backend**. |
 | `DAILY_TALK_MINUTES` | The direct voice talk minutes for each install each UTC day. Optional, 30 when unset. A value below 1 refuses to boot. Set it with `gh variable set DAILY_TALK_MINUTES --repo kevinmyo-code/carwiz --body 45` and run **Deploy backend**. |
+| `GOOGLE_CLIENT_IDS` | The Google OAuth client ids that may be a token's audience, separated by commas. Optional. Without it, a Google sign-in answers `503`. Client ids are not secret. Set it with `gh variable set GOOGLE_CLIENT_IDS --repo kevinmyo-code/carwiz --body "<web id>,<android id>,<ios id>"` and run **Deploy backend**. See [sign-in](#sign-in). |
+| `APPLE_CLIENT_IDS` | The Apple client ids that may be a token's audience, separated by commas. Optional, `com.kevinmyo.otto` when unset. |
 | `RAILS_MAX_THREADS` | Puma threads. The database gets 2 more connections, for the vehicle knowledge fetches. The deploy sets 16, because a consult holds a Puma thread for up to 50 seconds while Bedrock answers. |
 
 Production logs at `info` and ignores `RAILS_LOG_LEVEL`. At `debug`, Rails would log SQL and the body of a request that does not parse.

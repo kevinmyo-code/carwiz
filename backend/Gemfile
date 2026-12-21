@@ -4,6 +4,7 @@ gem "rails", "~> 8.1.4", ">= 8.1.4.1"
 gem "pg", "~> 1.1"
 gem "puma", ">= 5.0"
 gem "aws-sigv4", "~> 1.12"
+gem "jwt", "~> 3.5"
 
 gem "tzinfo-data", platforms: %i[ windows jruby ]
 

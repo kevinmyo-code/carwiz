@@ -109,6 +109,8 @@ GEM
       rdoc (>= 4.0.0)
       reline (>= 0.4.2)
     json (3.3.0)
+    jwt (3.5.0)
+      base64
     logger (1.7.0)
     loofah (2.25.3)
       crass (~> 1.0.2)
@@ -225,6 +227,7 @@ DEPENDENCIES
   brakeman
   bundler-audit
   debug
+  jwt (~> 3.5)
   pg (~> 1.1)
   puma (>= 5.0)
   rails (~> 8.1.4, >= 8.1.4.1)

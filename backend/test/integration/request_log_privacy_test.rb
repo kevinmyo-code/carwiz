@@ -2,6 +2,7 @@ require "test_helper"
 require "socket"
 
 class RequestLogPrivacyTest < ServerTestCase
+  include IdentityTokens
   IPV4 = "198.51.100.23".freeze
   IPV6 = "2001:db8::23".freeze
 
@@ -59,5 +60,29 @@ class RequestLogPrivacyTest < ServerTestCase
     refute_includes @puma_log.string, IPV4
   ensure
     socket&.close
+  end
+
+  test "sign-in, its nonce, the identity token, and the profile name reach no log line" do
+    key_server = FakeVendor.new
+    kept = Rails.configuration.x.sign_in_providers
+    Rails.configuration.x.sign_in_providers = fake_providers(key_server.url)
+    key_server.reply(200, jwks)
+    token = register
+    json = { "Authorization" => "Bearer #{token}", "Content-Type" => "application/json" }
+    id_token = nonce = signed_in = nil
+
+    log = logged do
+      nonce = JSON.parse(send_request(Net::HTTP::Post, "/sign_in/nonce", json).body).fetch("nonce")
+      id_token = signed(claims_for("google", nonce:, sub: "subject-sentinel-7f3a"))
+      signed_in = send_request(Net::HTTP::Post, "/sign_in", json, { provider: "google", id_token:, nonce: }.to_json)
+      send_request(Net::HTTP::Patch, "/profile", json, { name: "Name Sentinel" }.to_json)
+    end
+
+    assert_equal "200", signed_in.code
+    assert_includes log, "sign_in outcome=signed_in provider=google new_user=true status=200"
+    [ token, nonce, id_token, id_token.split(".")[1], "subject-sentinel-7f3a", "Name Sentinel" ].each { refute_includes log, it }
+  ensure
+    Rails.configuration.x.sign_in_providers = kept
+    key_server&.close
   end
 end

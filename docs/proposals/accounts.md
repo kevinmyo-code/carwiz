@@ -2,32 +2,83 @@
 
 Kevin chose on 2026-12-16 to build Google and Apple sign-in now, instead of at Checkpoint 3, so that Otto has a user profile like other apps. This plan splits the work into pull requests that each ship on their own. Sync of the garage, the calls, and the memory stays as [the architecture](../architecture.md#accounts-and-sync) describes it, and comes after sign-in.
 
-## What exists on 2026-12-16
+## What existed on 2026-12-16
 
-- The backend knows each phone only as an anonymous install, with a token. The `installs` table holds no name, email, or provider id.
+- The backend knew each phone only as an anonymous install, with a token. The `installs` table held no name, email, or provider id.
 - The phone keeps the user's name in the garage file, through `GarageNameBook`. The app asks for it in the opening of each call until the user answers, with a fixed line, while Remember between calls is on. The after-call notes step reads the answer from the transcript and saves it. The user can decline, and Otto then never asks again. **Delete my data** erases it with the garage.
 - Otto's memory keeps short "About you" facts, which are separate from the name.
 
 ## The plan
 
-| Step | Pull request | Depends on |
+The plan was rewritten on 2026-12-21, when the backend step was built. Each step is one or more pull requests that ship on their own.
+
+| Step | What ships | Depends on |
 | --- | --- | --- |
-| 1 | The name on the phone, and Otto asks for it. Done in this pull request. | Nothing. |
-| 2 | Backend: a `users` table with the provider, the provider's subject id, the name, and the email when the provider gives one. `POST /v1/sign_in` checks a Google or Apple identity token, finds or makes the user, and links the install to it. `GET` and `PATCH /v1/profile` read and change the name. `DELETE /v1/account` erases the user and unlinks the installs. | Kevin's client ids. |
-| 3 | `shared/backend`: an `AccountClient` and an `Account` domain type behind the `Http` port. The name the phone holds goes to the profile on first sign-in, and the profile's name comes back on a new phone. | Step 2. |
-| 4 | Android: Google sign-in with Credential Manager, an Account row in Settings with the name, sign out, and Delete my account. | Step 3, and a UI spec in `design/switchboard.md` that Kevin approves. |
-| 5 | iPhone: Sign in with Apple and Google sign-in, with the same Settings rows. Ships with step 4, by the parity rule. | Step 3, and the Apple Developer Program. |
-| 6 | The privacy policy names the account data, and what Delete my account erases. | Steps 2 to 5. |
+| 0 | The name on the phone, and Otto asks for it. Done on 2026-12-16. | Nothing. |
+| 1 | Backend: the `users` table, `POST /sign_in/nonce`, `POST /sign_in`, `DELETE /sign_in`, `GET` and `PATCH /profile`, and `DELETE /account`. Rails checks the Google and Apple identity tokens itself. See [sign-in](../../backend/README.md#sign-in). Built on 2026-12-21. | Nothing. Google sign-in answers `503` until Kevin sets `GOOGLE_CLIENT_IDS`. |
+| 2 | `shared/backend`: an `AccountClient` and an `Account` domain type behind the `Http` port. Android: Google sign-in with Credential Manager. iPhone: Sign in with Apple and Google sign-in. Both apps get an Account row in Settings with the name, sign out, and Delete my account, and ship together by the parity rule. The name the phone holds goes to the profile on first sign-in, and the profile's name comes back on a new phone. | Step 1, Kevin's client ids, the Apple Developer Program, and a UI spec in `design/switchboard.md` that Kevin approves. |
+| 3 | Sync of the garage, the logbook, Otto's memory, and the profile between the phones of one user. The apps encrypt the synced data before they upload it. Where the key lives is not designed yet. | Step 2, and a design that Kevin approves. |
+| 4 | The privacy policy names the account data and what Delete my account erases. Delete my account also revokes the user's Apple token with Apple's `/auth/revoke`, which App Store Review Guideline 5.1.1(v) asks for. | Steps 1 to 3. |
 
 Sign-in stays optional. A user who never signs in keeps today's app, with the name only on the phone.
 
+## No email is kept
+
+Proposed on 2026-12-21. Kevin may change it.
+
+The backend keeps the provider, the provider's subject id, and the name the user gives. It does not keep the email that Google or Apple puts in the token, and it never finds a user by email. Two reasons favor this.
+
+- Otto needs no email. It sends no mail, and a user is found by provider and subject id.
+- An email that the backend does not hold cannot leak, and the privacy policy has one less item to explain.
+
+The cost is that one person who signs in with Google on one phone and with Apple on another is two users. A later step can let a signed-in user link a second provider.
+
+## No Cognito or Firebase
+
+Kevin decided on 2026-12-21 that the backend checks the Google and Apple tokens itself, over Amazon Cognito and Firebase Auth. Cognito takes Apple and Google sign-in only through its hosted web page, so each sign-in would open a browser sheet.
+
+Rails checks each identity token against the provider's published keys with the `jwt` gem. A Cognito user pool or Firebase Auth would add a vendor, a second user id, and a second place to delete an account, and would still need the same install link in Rails. The checks are listed in [sign-in](../../backend/README.md#sign-in).
+
+## Notes for steps 2 to 4
+
+Step 2, the phone client:
+
+- The install token stays the only bearer credential after sign-in, so whoever holds it acts as the user. Keep it in the Android Keystore and the iPhone Keychain, and check where each app keeps it today before step 2 ships.
+- Sign-in is three requests: `POST /sign_in/nonce`, then the provider's sign-in with that nonce passed verbatim, then `POST /sign_in` with `provider` and `id_token`. A nonce lasts 10 minutes and works once, so ask for a fresh one on each try.
+- `POST /sign_in` answers `401` with an `error` body for a refused token. A bare `401` with no body still means the install is gone. The client must tell the two apart and must not re-register on the first.
+- Android asks Credential Manager for a Google ID token with the Web client id as the server client id. iPhone uses Sign in with Apple, and Google Sign-In with the iOS client id.
+- Apple sends the user's name only on the first sign-in, to the phone and not in the token. The app sends it with `PATCH /profile` at once.
+- **Delete my data** on a signed-in phone deletes only that install. **Delete my account** deletes the user and every linked install.
+
+Step 3, sync:
+
+- Scope every synced row to the user from the caller's install, as step 1 does. No request names a user id.
+- Encrypt on the phone before upload. Where the key lives, and how a new phone gets it, needs a design that Kevin approves.
+
+Step 4, Apple revocation:
+
+- `/auth/revoke` needs a refresh or access token, which only Apple's token exchange returns. The app must send the authorization code from Sign in with Apple at sign-in, and the backend must exchange it with a client secret signed by a Sign in with Apple key. That key is a secret. It goes in with `gh secret set`, never in the repository.
+
 ## What only Kevin can set up
 
-- **Google Cloud.** In the Gemini key's Cloud project, or a new one, set up the OAuth consent screen. Then create three OAuth client ids: a Web client, whose id the backend checks as the token's audience; an Android client, with the package id and the SHA-1 of the debug and release signing keys; and an iOS client, with the bundle id.
-- **Apple.** Sign in with Apple needs a paid Apple Developer Program membership, which is US$99 a year. It is the "Store accounts" open decision. An iPhone app that offers Google sign-in must also offer Sign in with Apple, by App Store Review Guideline 4.8.
-- **The backend.** Each client id goes in the backend's settings as a network secret or an environment variable, never in the repository.
+Google sign-in works once these steps are done.
+
+1. In the Google Cloud console, open the Gemini key's project, or make a new project.
+2. Under **APIs & Services**, set up the **OAuth consent screen**. Choose **External** and give the app name Otto. The default scopes are enough.
+3. Under **Credentials**, create an OAuth client id of type **Web application**. The phones ask for tokens with this id as the audience.
+4. Create an OAuth client id of type **Android**, with the package name `com.kevinmyo.otto` and the SHA-1 fingerprint of each signing key, debug and release. The Play Console shows the release key's fingerprint under **App integrity**.
+5. Create an OAuth client id of type **iOS**, with the bundle id `com.kevinmyo.otto`.
+6. Set the three ids as one repository variable. Client ids are not secret, so a variable is enough.
+
+	```
+	gh variable set GOOGLE_CLIENT_IDS --repo kevinmyo-code/carwiz --body "<web id>,<android id>,<ios id>"
+	```
+
+7. Run **Deploy backend** on `master`, or merge a release. Until the variable is set, `POST /sign_in` with `provider: google` answers `503`.
+
+Sign in with Apple needs a paid Apple Developer Program membership, which is US$99 a year. It is the "Store accounts" open decision. An iPhone app that offers Google sign-in must also offer Sign in with Apple, by App Store Review Guideline 4.8. The backend accepts Apple tokens for the bundle id `com.kevinmyo.otto` with no setting. Set `APPLE_CLIENT_IDS` only to accept another Apple client id, such as a Services ID for sign-in on the web.
 
 ## Open questions for Kevin
 
 - Should the app ask a new user to sign in on first launch, or only offer it in Settings?
-- Should the backend keep the email that Google or Apple gives, or only the provider's subject id and the name?
+- Is it right to keep no email, as [no email is kept](#no-email-is-kept) proposes?
