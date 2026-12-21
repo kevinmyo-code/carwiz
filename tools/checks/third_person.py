@@ -17,7 +17,7 @@ THIRD_PERSON_ALLOWED = {
 	VOICE + "BriefSections.kt": {
 		"You are Otto,": "The instructions tell the model who it is. The model reads this line and never says it.",
 	},
-	VOICE + "SpokenGreetings.kt": {"this is Otto": GREETING, "Otto here": GREETING, "Otto speaking": GREETING, "I'm Otto": GREETING},
+	VOICE + "SpokenGreetings.kt": {"this is Otto": GREETING, "it's Otto": GREETING, "Otto here": GREETING, "I'm Otto": GREETING},
 	VOICE + "ExpectedWords.kt": {"Otto": "Speech-to-text listens for his name when the user says it. He never says this word."},
 }
 
