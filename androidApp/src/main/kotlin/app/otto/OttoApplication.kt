@@ -124,7 +124,7 @@ open class OttoApplication : Application(), BackgroundHost {
             PhoneFiles(FileText(File(filesDir, "garage.json")), garageCopies, FileText(File(filesDir, "held-adapter.json")), DriveFolder(filesDir), pastCalls.calls, pastCalls.unreadable, memory),
             BleRadio(this, debugLog),
             VpicVinDecoder(OkHttpClient()),
-            BackendPorts(vendorWiring.uploadsTranscripts, vendorWiring.transcriptUploads(this), vendorWiring.outcomeUploads(this)),
+            BackendPorts(vendorWiring.uploadsTranscripts, vendorWiring.transcriptUploads(this), vendorWiring.outcomeUploads(this), vendorWiring.feedback(this)),
             UserSwitches(savedRemembers.on, savedHelpImprove.on),
             linkGate.open,
             linkGate.appShown,

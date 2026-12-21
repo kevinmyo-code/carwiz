@@ -33,6 +33,8 @@ import app.otto.voice.CallLog
 import app.otto.voice.CallClips
 import app.otto.voice.ClipsAhead
 import app.otto.voice.DeleteOutcome
+import app.otto.voice.Feedback
+import app.otto.voice.FeedbackSent
 import app.otto.voice.FixedClips
 import app.otto.voice.HomeWarmUp
 import app.otto.voice.OttoCall
@@ -104,6 +106,7 @@ class OttoPhone(backendUrl: String, tokens: TokenStore, onnx: OnnxModels) {
             reachable = install != null,
             transcripts = install?.let { BackendTranscriptUploads(backendCalls, it, backendUrl, appVersion(), Platform.Iphone) } ?: NoTranscriptServer,
             outcomes = install?.let { BackendOutcomeUploads(backendCalls, it, backendUrl, appVersion(), Platform.Iphone) } ?: NoOutcomeServer,
+            feedback = direct?.feedback ?: NoFeedbackBox,
         ),
         UserSwitches(remembering.on, helping.on),
         shown,
@@ -196,6 +199,10 @@ class OttoPhone(backendUrl: String, tokens: TokenStore, onnx: OnnxModels) {
 
     fun deleteUploads(onDone: (DeleteOutcome) -> Unit) {
         screen.launch { onDone(graph.transcriptUploader.deleteUploaded()) }
+    }
+
+    fun sendReport(report: Feedback, onDone: (sent: Boolean) -> Unit) {
+        screen.launch { onDone(graph.reports.send(report) == FeedbackSent.Sent) }
     }
 
     fun homeShown() = homeWarmUp.homeShown()
