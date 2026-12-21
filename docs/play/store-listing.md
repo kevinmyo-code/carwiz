@@ -1,6 +1,6 @@
 # Google Play store listing
 
-This page holds the text and the graphics of Otto's Google Play store listing, so that a session can fill in Play Console from the repository. Kevin approves each change before it goes into Play Console. The text and images below are a new draft from 2026-12-21. Play still shows the version from 2026-12-19. Testers in a closed test see the listing, and the public sees it only after production access.
+This page holds the text and the graphics of Otto's Google Play store listing, so that a session can fill in Play Console from the repository. Kevin approves each change before it goes into Play Console. The text and images below went to Google for review on 2026-12-21. Testers in a closed test see the listing, and the public sees it only after production access.
 
 ## App details
 
@@ -76,6 +76,8 @@ The images are in `docs/play/graphics/`. The screenshots tell one story: a 1998 
 | Phone screenshot 6 | `graphics/6-live-data.png` | 1080 x 1920 | "Watch the engine live" | Live engine readings with graphs |
 | Phone screenshot 7 | `graphics/7-logbook.png` | 1080 x 1920 | "Every repair, written down" | Logbook with repairs, service and codes |
 | Phone screenshot 8 | `graphics/8-home-clear.png` | 1080 x 1920 | "Clear the light once it's fixed" | Home screen that says All clear |
+
+Play Console asks which images were made or edited with AI. Kevin chose to label the feature graphic and all eight screenshots, because Claude designed the graphic and the caption pages. The app screens inside them are real renders of the app. The video field is empty until the new promo is ready.
 
 Make the screenshots again after the app's look changes:
 
