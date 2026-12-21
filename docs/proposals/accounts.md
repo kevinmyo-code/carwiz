@@ -35,9 +35,29 @@ The cost is that one person who signs in with Google on one phone and with Apple
 
 ## No Cognito or Firebase
 
-Proposed on 2026-12-21. Kevin may change it.
+Kevin decided on 2026-12-21 that the backend checks the Google and Apple tokens itself, over Amazon Cognito and Firebase Auth. Cognito takes Apple and Google sign-in only through its hosted web page, so each sign-in would open a browser sheet.
 
 Rails checks each identity token against the provider's published keys with the `jwt` gem. A Cognito user pool or Firebase Auth would add a vendor, a second user id, and a second place to delete an account, and would still need the same install link in Rails. The checks are listed in [sign-in](../../backend/README.md#sign-in).
+
+## Notes for steps 2 to 4
+
+Step 2, the phone client:
+
+- The install token stays the only bearer credential after sign-in, so whoever holds it acts as the user. Keep it in the Android Keystore and the iPhone Keychain, and check where each app keeps it today before step 2 ships.
+- Sign-in is three requests: `POST /sign_in/nonce`, then the provider's sign-in with that nonce passed verbatim, then `POST /sign_in` with `provider` and `id_token`. A nonce lasts 10 minutes and works once, so ask for a fresh one on each try.
+- `POST /sign_in` answers `401` with an `error` body for a refused token. A bare `401` with no body still means the install is gone. The client must tell the two apart and must not re-register on the first.
+- Android asks Credential Manager for a Google ID token with the Web client id as the server client id. iPhone uses Sign in with Apple, and Google Sign-In with the iOS client id.
+- Apple sends the user's name only on the first sign-in, to the phone and not in the token. The app sends it with `PATCH /profile` at once.
+- **Delete my data** on a signed-in phone deletes only that install. **Delete my account** deletes the user and every linked install.
+
+Step 3, sync:
+
+- Scope every synced row to the user from the caller's install, as step 1 does. No request names a user id.
+- Encrypt on the phone before upload. Where the key lives, and how a new phone gets it, needs a design that Kevin approves.
+
+Step 4, Apple revocation:
+
+- `/auth/revoke` needs a refresh or access token, which only Apple's token exchange returns. The app must send the authorization code from Sign in with Apple at sign-in, and the backend must exchange it with a client secret signed by a Sign in with Apple key. That key is a secret. It goes in with `gh secret set`, never in the repository.
 
 ## What only Kevin can set up
 
