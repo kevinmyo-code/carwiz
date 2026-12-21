@@ -114,7 +114,7 @@ class CarWatchWakeTest {
     }
 
     @Test
-    fun anAdapterOutOfRangeMayBeADriveOnlyUntilItsSecondTryFails() = runTest {
+    fun anAdapterOutOfRangeStopsLookingLikeADriveAfterItsFirstTries() = runTest {
         appShown.value = true
         SavedHold(holdFile).write(obdLink)
         val watch = watch()
@@ -122,6 +122,20 @@ class CarWatchWakeTest {
         assertEquals(LinkState.Reconnecting(obdLink, attempt = 1), watch.state.value)
         assertEquals(true, watch.maybeDriving.value)
         testScheduler.advanceTimeBy(10.minutes)
+        assertEquals(false, watch.maybeDriving.value)
+    }
+
+    @Test
+    fun openingTheAppHoldsForTenSecondsWhileTheLinkTriesAgain() = runTest {
+        callUp.value = true
+        SavedHold(holdFile).write(obdLink)
+        val watch = watch()
+        testScheduler.advanceTimeBy(10.minutes)
+        assertEquals(false, watch.maybeDriving.value)
+        appShown.value = true
+        testScheduler.advanceTimeBy(1.seconds)
+        assertEquals(true, watch.maybeDriving.value)
+        testScheduler.advanceTimeBy(10.seconds)
         assertEquals(false, watch.maybeDriving.value)
     }
 }

@@ -528,7 +528,7 @@ Checks on a phone, which unit tests cannot cover:
 
 - Each time the app opens, it reads `GET /app_versions/<platform>` and compares the build numbers with its own. A check that fails shows no prompt, and no minimum is saved, so a phone that is offline is never blocked.
 - `AppStore` then says whether the phone can get a newer build. On Android `PlayStore` asks Google Play. On the iPhone it is whether the backend sent a store page.
-- The prompt waits for the end of a call and of a drive. `CarWatch.maybeDriving` is true while a trip is going. It is also true while the link tries the adapter for the first two times, and for 20 seconds after it connects, because a moving car needs a few seconds to answer. An adapter that stays out of range does not hold the prompt longer than that.
+- The prompt waits for the end of a call and of a drive. `CarWatch.maybeDriving` is true while a trip is going. It is also true while the link tries the adapter for the first two times, and for 20 seconds after it connects, because a moving car needs a few seconds to answer. While the link keeps trying after that, each opening of the app holds the prompt for 10 seconds, because the link tries again at once. An adapter that stays out of range does not hold the prompt longer than that.
 
 Checks on a phone, which unit tests cannot cover:
 

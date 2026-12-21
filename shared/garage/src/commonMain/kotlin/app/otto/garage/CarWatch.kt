@@ -62,12 +62,13 @@ class CarWatch(
     val alerts: SharedFlow<DriveAlert> = drive.alerts
 
     @OptIn(ExperimentalCoroutinesApi::class)
-    val maybeDriving: StateFlow<Boolean> = combine(drive.driving, link.state) { driving, state -> driving to state.carReach }
+    val maybeDriving: StateFlow<Boolean> = combine(drive.driving, link.state, appShown) { driving, state, shown -> Triple(driving, state.carReach, shown) }
         .distinctUntilChanged()
         .transformLatest { (driving, reach) ->
             emit(driving || reach != CarReach.Away)
-            if (driving || reach != CarReach.Linked) return@transformLatest
-            delay(CAR_ANSWERS_WITHIN)
+            val settlesWithin = reach.settlesWithin
+            if (driving || settlesWithin == null) return@transformLatest
+            delay(settlesWithin)
             emit(false)
         }
         .stateIn(scope, SharingStarted.Eagerly, false)
@@ -147,7 +148,6 @@ class CarWatch(
     private companion object {
         val LET_GO_WITHIN = 10.seconds
         val FIRST_READ_WITHIN = 1.minutes
-        val CAR_ANSWERS_WITHIN = 20.seconds
 
         fun inUse(scope: CoroutineScope, appShown: Flow<Boolean>, callUp: Flow<Boolean>): StateFlow<Boolean> =
             combine(appShown, callUp) { shown, calling -> shown || calling }.stateIn(scope, SharingStarted.Eagerly, false)
