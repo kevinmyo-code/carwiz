@@ -154,7 +154,7 @@ class GarageGuestReadsTest {
         val scan = looked(reads.copy(stored = Reading.Read(listOf(DtcCode.parse("P1390")!!)), sinceCleared = sinceCleared), GuestChecklist.PrePurchase)
         val chrysler = CarCode(
             "P1390",
-            "Timing Belt Skipped One Tooth Or More (Chrysler maker code, from a public list)",
+            "Timing Belt Skipped One Tooth or More (Chrysler maker code, from a public list)",
             source = MeaningSource.MakerList,
         )
         assertEquals(listOf(chrysler), scan.codes)

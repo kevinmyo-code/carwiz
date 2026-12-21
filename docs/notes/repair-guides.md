@@ -74,6 +74,8 @@ A guide holds one source link. These facts came from other pages, which were rea
 | `k24-valve-adjustment` | Locknuts at 14 foot pounds intake and 10 exhaust, with oiled threads | [2005 Accord manual](https://workshop-manuals.com/honda/accord/l4-2.4l/engine_cooling_and_exhaust/engine/cylinder_head_assembly/valve_clearance/system_information/specifications/page_1923/) |
 | `k24-valve-adjustment` | Tight valves are quiet and can burn, and Honda gaps tend to tighten | [Motor magazine, August 2007](https://www.motor.com/magazine-summary/tame-ticking-tappets-valve-adjustment-techniques-august-2007/) |
 
+The guides for the Mitsubishis, the older Jeep Cherokee jobs, and the Nissan 240SX are listed on their own pages: [Mitsubishi](mitsubishi-coverage.md#guides), [Jeep Cherokee XJ](jeep-xj-coverage.md#guides), and [Nissan S13](nissan-s13-coverage.md#guides).
+
 ## Candidates that were dropped
 
 - **BMW E46 cooling system overhaul.** The only full write-up found, the E46 Vault page, says to bleed at a screw on the thermostat housing. On the M54 E46 the bleed screw sits on top of the expansion tank, so the page does not agree with what Claude knows. A ZHP Mafia thread on the expansion tank alone had no bleeding steps.
