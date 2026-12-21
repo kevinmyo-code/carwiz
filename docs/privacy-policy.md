@@ -6,7 +6,7 @@ Effective date: December 20, 2026
 
 Otto is an app that turns your phone and an OBD2 adapter into a mechanic that you can talk to. This policy says what Otto collects, where it goes, how long it is kept, and what you can do about it.
 
-Otto runs on Android phones and on iPhones. The iPhone app does less today: it connects only to Bluetooth LE adapters, offers no deeper look and no feedback, and has no **Delete my data** yet. Where the two apps differ, [the iPhone app](#the-iphone-app) says how.
+Otto runs on Android phones and on iPhones. The iPhone app does less today: it connects only to Bluetooth LE adapters. Where the two apps differ, [the iPhone app](#the-iphone-app) says how.
 
 "We" means the developer of Otto, who publishes it on Google Play as KevinWin. "You" means the person who uses the app.
 
@@ -14,7 +14,7 @@ Otto runs on Android phones and on iPhones. The iPhone app does less today: it c
 
 - You do not need an account to use Otto. Otto asks once what to call you, and you can decline. It keeps that name in your garage on your phone. Otto asks for no email address or phone number.
 - Your cars, scans, maintenance log, and call transcripts are stored on your phone. When **Help improve Otto** is on, Otto also sends the text of each call and its log of timings, tools, and errors to our server, and whether a repair you linked to one of Otto's diagnoses fixed the problem. Our server keeps them for 1 year. It also sends Otto's diagnostic log of adapter and connection events, which our server keeps for 90 days. Our server keeps none of the rest, except the words in feedback you ask Otto to send. It keeps the answer to a deeper look for up to 7 days, and feedback you ask Otto to send for 180 days.
-- Android backup copies your cars, scans, maintenance log, and Otto's diagnoses to your Google account. Otto keeps your call transcripts, its notes from your calls, its drive recordings, and its debug log out of that backup. On an iPhone, iCloud and computer backups copy your cars, scans, maintenance log, Otto's diagnoses, and adapters, and Otto asks iOS to leave your call transcripts, its notes from your calls, and its drive recordings out.
+- Android backup copies your cars, scans, maintenance log, and Otto's diagnoses to your Google account. Otto keeps your call transcripts, its notes from your calls, its drive recordings, and its debug log out of that backup. On an iPhone, iCloud and computer backups copy your cars, scans, maintenance log, Otto's diagnoses, and adapters, and Otto asks iOS to leave your call transcripts, its notes from your calls, its drive recordings, and its debug log out.
 - Before your first call, Otto asks your permission to send your voice and words to the AI services below. Until you agree, it sends them nothing. If you say **Not now**, no call starts.
 - During a call, your voice goes from your phone to Cartesia, which turns it into text, and Otto's replies go to Cartesia to be spoken. Your words, the photos you send, and your car's trouble codes, scans, saved freeze frames, and live readings go from your phone to a language model on Amazon Bedrock, which writes Otto's answers. Cartesia may use what it receives to train its models. Our server does not see or keep any of it.
 - When you say yes to Otto's offer of a deeper look, your car's facts and your question go through our server to a stronger language model, Claude Opus 5.5, on Amazon Bedrock.
@@ -23,7 +23,7 @@ Otto runs on Android phones and on iPhones. The iPhone app does less today: it c
 - Otto keeps the text of each call on your phone for 1 year, and you can delete any call sooner.
 - When **Remember between calls** is on, Otto keeps short notes from your calls on your phone, so that later calls can use them. After each call, the call's text goes from your phone to Amazon Bedrock once more to pick those notes. You see and delete every note in **What Otto remembers**, and you can turn the switch off.
 - Otto reads no location, shows no ads, and contains no analytics or advertising code.
-- **Delete my data** in Settings deletes what our server keeps about your phone, then what Otto keeps on your phone. The iPhone app does not have it yet.
+- **Delete my data** in Settings deletes what our server keeps about your phone, then what Otto keeps on your phone.
 
 ## What Otto keeps on your phone
 
@@ -151,7 +151,7 @@ Our team reads the feedback. Nobody replies to it. The **Help improve Otto** swi
 
 ### A debug log, only when you choose
 
-The garage screen has a **Share debug log** button. It opens Android's share menu with the log file, and you choose the app and the person who receives it. Otto never sends the log file on its own. While **Help improve Otto** is on, Otto sends some of the same lines to our server. See [diagnostic logs](#diagnostic-logs).
+The garage screen has a **Share debug log** button. It opens your phone's share menu with the log file, and you choose the app and the person who receives it. Otto never sends the log file on its own. While **Help improve Otto** is on, Otto sends some of the same lines to our server. See [diagnostic logs](#diagnostic-logs).
 
 ## What our server keeps
 
@@ -289,7 +289,7 @@ Otto keeps these in its Application Support folder, which other apps cannot read
 | Past calls | The text of each call: what you said or typed, what Otto said, when each line was said, and a note where you sent a photo. Each call also records when it started, how long it lasted, and the car it was about. |
 | Otto's notes from your calls | Your profile, short facts about you, and a one-line note for each call, with the calls each note came from, and facts and open issues about each car in your garage, as on Android. |
 | Your garage | The name you asked Otto to call you, as on Android. Your cars, with the names you give them and their VINs, their scans: trouble codes, monitor readiness, and the odometer the car reports, and each car's maintenance log, as on Android. |
-| Car photos | A photo you choose for a car in your garage. It stays on your iPhone and is never sent. It is deleted with its car. |
+| Car photos | A photo you choose for a car in your garage. It stays on your iPhone and is never sent. It is deleted with its car and by **Delete my data**. |
 | Your adapters | For each adapter: the identifier iOS gives it, its name, the identity text it reports, and how it answered Otto's set-up commands. Otto also remembers which adapter you connected last, so it can reconnect when that adapter is in range, also while Otto is off screen. iOS hides an adapter's Bluetooth address, so the iPhone app never sees it. |
 | Damaged-file copies | If Otto finds your call history or its notes damaged, it keeps one copy of each and deletes it after 30 days. |
 
@@ -299,7 +299,7 @@ Otto keeps your **Remember between calls** and **Help improve Otto** choices, an
 
 Otto keeps its install token in the iPhone's keychain, marked to stay on this device. A backup restored to another iPhone does not bring the token, so that iPhone registers as a new install. A backup restored to the same iPhone brings the token back. Apple does not say whether a direct transfer with Quick Start copies the token, and an Apple engineer has said that keychain items do move that way. So a new iPhone set up by a direct transfer may keep the old iPhone's install token. iOS can keep a keychain item after the app is deleted, so the token may stay on the iPhone after you delete Otto.
 
-The iPhone app keeps no debug log file. While **Help improve Otto** is on, it holds the diagnostic log lines that are not sent yet in memory only. A photo that you send in a call stays in memory only until the call ends. A camera photo is never saved as a file, and a photo you choose from your library is read, not copied or changed. Otto shrinks each photo and saves it again as a new JPEG before sending it, which is meant to drop its metadata, such as where it was taken.
+The iPhone app keeps the same debug log as Android, at most about 3 MB, and asks iOS to leave it out of backups. When you share the log, or a logbook as a PDF, Otto writes a copy to its temporary folder. **Delete my data** deletes the log and both kinds of copy. A photo that you send in a call stays in memory only until the call ends. A camera photo is never saved as a file, and a photo you choose from your library is read, not copied or changed. Otto shrinks each photo and saves it again as a new JPEG before sending it, which is meant to drop its metadata, such as where it was taken.
 
 ### What the iPhone app sends
 
@@ -311,7 +311,7 @@ The iPhone app keeps no debug log file. While **Help improve Otto** is on, it ho
 - During a call, Otto looks up recalls and owner complaint counts for your car through our server, with only its make, model, and year, as in [recall lookups](#recall-lookups-through-our-server-to-the-us-government).
 - When the home screen opens, the app sends our server one small request so that your next call connects faster, as in [when you open the home screen](#when-you-open-the-home-screen-to-our-server).
 
-The iPhone app does not send deeper looks or feedback. For an iPhone install, our server keeps what [what our server keeps](#what-our-server-keeps) describes for those parts. Like the Android app, it sends a car's VIN straight to NHTSA's vPIC service, not through our server.
+The iPhone app also sends deeper looks and the feedback you ask Otto to send, as the Android app does. For an iPhone install, our server keeps what [what our server keeps](#what-our-server-keeps) describes. Like the Android app, it sends a car's VIN straight to NHTSA's vPIC service, not through our server.
 
 ### What you can do on an iPhone
 
@@ -320,7 +320,8 @@ The iPhone app does not send deeper looks or feedback. For an iPhone install, ou
 - **What Otto remembers** and **Remember between calls**, in **Settings**, work as on Android. See [Otto's memory](#ottos-memory).
 - Otto deletes each call once it is 1 year old, and expires its notes, as on Android. See [how long Otto keeps your data](#how-long-otto-keeps-your-data).
 - Deleting the app deletes the files that Otto keeps on the iPhone.
-- The iPhone app does not have **Delete my data** yet. Until it does, the iPhone app can delete only its uploaded transcripts and diagnostic logs from our server, not its fix results or the rest of what our server keeps about its install. For the rest, email us at the address in [contact](#contact). The app does not show its install id, so tell us roughly when you used Otto, and we will do what we can.
+- **Delete my data**, in **Settings**, deletes what our server keeps about this iPhone, then what Otto keeps on it, as on Android. See [Delete my data](#delete-my-data). A backup that iCloud or your computer already made keeps your garage until the next backup replaces it.
+- **Share debug log**, on the garage screen, opens the iPhone's share menu with the log. Otto never sends the file on its own.
 
 The iPhone app asks for four permissions:
 
