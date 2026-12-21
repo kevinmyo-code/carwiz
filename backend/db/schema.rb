@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_20_000001) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_21_000001) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -158,6 +158,11 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_20_000001) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.index ["make", "model_year", "nhtsa_models"], name: "index_vehicle_knowledge_packs_on_vehicle", unique: true
+  end
+
+  create_table "voice_key_days", primary_key: "day", id: :date, force: :cascade do |t|
+    t.integer "minted", null: false
+    t.check_constraint "minted > 0", name: "minted_is_positive"
   end
 
   create_table "voice_talks", force: :cascade do |t|

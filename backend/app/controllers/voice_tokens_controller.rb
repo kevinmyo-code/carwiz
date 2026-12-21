@@ -6,25 +6,33 @@ class VoiceTokensController < ApplicationController
     day = Date.current
     month = MonthAllowance.of(install, day:)
     return refuse(:too_many_requests, :spend_limit, "this month's spend cap is used", **month.usage, resets_at: month.resets_at) if month.used_up?
-
-    if UsageTurn.where(kind: TurnCap::VOICE_KEY, day:).count >= TurnCap::ALL_INSTALLS_VOICE_KEY_DAILY_LIMIT
-      return refuse(:too_many_requests, :all_installs_limit, "today's voice keys for all installs are used", resets_at: TalkAllowance.resets_at(day))
-    end
+    return refuse_all_installs(day) if VoiceKeyDay.used_up?(day)
 
     talk = TalkAllowance.of(install, day:)
     return refuse(:too_many_requests, :talk_limit, "today's talk minutes are used", **talk.usage) if talk.used_up?
 
-    count = install.count_turn("voice-key-#{SecureRandom.uuid}", day:, cap: TurnCap.voice_key)
-    return refuse(:too_many_requests, :daily_limit, "today's voice key limit is reached", **count.usage, **talk.usage) if count.outcome == :refused
+    cap = TurnCap.voice_key
+    used = install.turns_on(day, cap.kind)
+    return refuse_daily(cap.usage(used), talk) if used >= cap.limit
 
     minted = keys.mint
-    log(:created, outcome: :minted)
-    render json: minted.merge(count.usage, talk.usage, month.usage), status: :created
+    count = install.take_voice_key(day:)
+    case count.outcome
+    when :daily_limit then refuse_daily(count.usage, talk)
+    when :all_installs_limit then refuse_all_installs(day)
+    else
+      log(:created, outcome: :minted)
+      render json: minted.merge(count.usage, talk.usage, month.usage), status: :created
+    end
   rescue VoiceKeys::Unavailable => e
     refuse(:bad_gateway, :vendor, e.message)
   end
 
   private
+
+  def refuse_daily(usage, talk) = refuse(:too_many_requests, :daily_limit, "today's voice key limit is reached", **usage, **talk.usage)
+
+  def refuse_all_installs(day) = refuse(:too_many_requests, :all_installs_limit, "today's voice keys for all installs are used", resets_at: TalkAllowance.resets_at(day))
 
   def refuse(status, why, error, **usage)
     log(status, outcome: :refused, why:)

@@ -48,6 +48,15 @@ class Install < ApplicationRecord
     end
   end
 
+  def take_voice_key(day:)
+    cap = TurnCap.voice_key
+    held do
+      outcome = voice_key_outcome(day, cap)
+      usage_turns.create!(turn_id: "voice-key-#{SecureRandom.uuid}", day:, kind: cap.kind) if outcome == :counted
+      TurnCount.new(outcome:, used: turns_on(day, cap.kind), cap:)
+    end
+  end
+
   def talk_seconds_on(day) = voice_talks.where(day:).sum(:seconds)
 
   def report_talk(call_id, seconds:, day:)
@@ -97,6 +106,11 @@ class Install < ApplicationRecord
       uploads.create!(fields.merge("uploaded_at" => Time.current)) if outcome == :stored
       UploadCount.new(outcome:, used: uploads.uploaded_on(day).count, limit:)
     end
+  end
+
+  def voice_key_outcome(day, cap)
+    return :daily_limit if turns_on(day, cap.kind) >= cap.limit
+    VoiceKeyDay.take(day) ? :counted : :all_installs_limit
   end
 
   def held(&)

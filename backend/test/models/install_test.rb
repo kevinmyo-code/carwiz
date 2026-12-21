@@ -22,4 +22,13 @@ class InstallTest < ActiveSupport::TestCase
     assert_equal [ :counted, :recharged, :recharged, :recharged, :recharged ], outcomes
     assert_equal 5, install.turns_on(Date.current, TurnCap::ALERT)
   end
+
+  test "a voice key refused at the all installs cap leaves the install's count unchanged" do
+    install, = Install.register
+    VoiceKeyDay.take(Date.current, limit: TurnCap::ALL_INSTALLS_VOICE_KEY_DAILY_LIMIT) until VoiceKeyDay.used_up?(Date.current)
+
+    count = install.take_voice_key(day: Date.current)
+
+    assert_equal [ :all_installs_limit, 0 ], [ count.outcome, count.used ]
+  end
 end
