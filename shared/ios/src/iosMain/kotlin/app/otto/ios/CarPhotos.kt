@@ -23,5 +23,7 @@ internal class CarPhotos(garageFolder: PhoneFolder) {
 
     fun remove(car: CarId) = removeIfThere(path(car))
 
+    fun removeAll() = removeIfThere(folder.path)
+
     private fun path(car: CarId): String = folder.file(carPhotoFileName(car))
 }

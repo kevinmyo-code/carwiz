@@ -1,12 +1,15 @@
 package app.otto.ios
 
+import app.otto.backend.BackendInstallRemoval
 import app.otto.backend.BackendLogUploads
 import app.otto.backend.BackendOutcomeUploads
+import app.otto.backend.BackendRefused
 import app.otto.backend.BackendRegistration
 import app.otto.backend.BackendTranscriptUploads
 import app.otto.backend.BackendVehicleKnowledge
 import app.otto.backend.BearerCalls
 import app.otto.backend.InstallDevice
+import app.otto.backend.InstallRemoval
 import app.otto.backend.InstallToken
 import app.otto.backend.NoBackendKnowledge
 import app.otto.backend.NoLogServer
@@ -63,6 +66,7 @@ import kotlin.time.TimeSource
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.IO
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.SupervisorJob
@@ -132,6 +136,13 @@ class OttoPhone(backendUrl: String, tokens: TokenStore, onnx: OnnxModels) {
     val garage = PhoneGarage(graph, screen, radio, shown, carPhotos, openIssues, garageLog)
 
     private val callBluetooth = CallBluetooth(radio, graph.bluetoothRequest, graph.setupRetry, current, log)
+
+    private val dataDeletion = graph.dataDeletion(
+        install ?: InstallToken(tokens, calls) { throw noBackend() },
+        if (install != null) BackendInstallRemoval(backendCalls, backendUrl) else InstallRemoval { throw noBackend() },
+        iphoneFiles(garageCopy, sharedFiles, carPhotos, garageLog),
+        Dispatchers.IO,
+    )
 
     private var starting: Job? = null
 
@@ -212,6 +223,10 @@ class OttoPhone(backendUrl: String, tokens: TokenStore, onnx: OnnxModels) {
 
     fun deleteUploads(onDone: (DeleteOutcome) -> Unit) {
         screen.launch { onDone(graph.transcriptUploader.deleteUploaded()) }
+    }
+
+    fun deleteMyData(onDone: (DataDeletionOutcome) -> Unit) {
+        screen.launch { onDone(outcomeOf(dataDeletion.delete())) }
     }
 
     fun shareDebugLog(onFile: (String?) -> Unit) {
@@ -296,6 +311,8 @@ class OttoPhone(backendUrl: String, tokens: TokenStore, onnx: OnnxModels) {
     }
 
     private fun homePreconnect(): SpeechPreconnect = direct?.preconnect(log) ?: SpeechPreconnect { Preconnect.Skipped(DEMO_VOICE) }
+
+    private fun noBackend() = BackendRefused("this build has no OTTO_BACKEND_URL, so it has no Otto backend")
 
     private fun appVersion(): String = checkNotNull(NSBundle.mainBundle.objectForInfoDictionaryKey(VERSION_KEY) as? String) { "the app bundle has no $VERSION_KEY" }
 

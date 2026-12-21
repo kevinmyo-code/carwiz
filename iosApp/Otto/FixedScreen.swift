@@ -14,7 +14,7 @@ enum FixedScreen {
         if let fixed = MemoryShown.screenshots[name] {
             return AnyView(MemoryScreen(shown: fixed, onForget: { _ in }, onForgetEverything: {}, onUndo: { _ in }, onUndoGone: { _ in }, onBack: {}))
         }
-        if name == "settings" {
+        if name == "settings" || name == "delete-data" {
             return AnyView(
                 SettingsScreen(
                     appearance: .light,
@@ -26,6 +26,10 @@ enum FixedScreen {
                     remembers: true,
                     onRemembers: { _ in },
                     onOpenMemory: {},
+                    deleteData: name == "delete-data" ? .asking(nil) : .closed,
+                    onAskDeleteData: {},
+                    onDeleteData: {},
+                    onCloseDeleteData: {},
                     deleteUploads: .closed,
                     onAskDeleteUploads: {},
                     onDeleteUploads: {},

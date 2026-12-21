@@ -13,6 +13,7 @@ struct RootView: View {
     @EnvironmentObject private var homeWarmUp: HomeWarmUpModel
     @EnvironmentObject private var helpImprove: HelpImproveModel
     @EnvironmentObject private var debugLog: DebugLogModel
+    @EnvironmentObject private var deleteData: DeleteDataModel
     @State private var screen = AppScreen.home
     @AppStorage(Appearance.storageKey) private var appearanceKey = Appearance.light.rawValue
     @Environment(\.scenePhase) private var scenePhase
@@ -224,6 +225,10 @@ struct RootView: View {
                 remembers: memory.remembers,
                 onRemembers: memory.remember,
                 onOpenMemory: { screen = .memory },
+                deleteData: deleteData.state,
+                onAskDeleteData: deleteData.ask,
+                onDeleteData: deleteData.delete,
+                onCloseDeleteData: deleteData.close,
                 deleteUploads: helpImprove.deleteUploads,
                 onAskDeleteUploads: helpImprove.ask,
                 onDeleteUploads: helpImprove.delete,

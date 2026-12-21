@@ -14,6 +14,7 @@ struct OttoApp: App {
     @StateObject private var homeWarmUp: HomeWarmUpModel
     @StateObject private var helpImprove: HelpImproveModel
     @StateObject private var debugLog: DebugLogModel
+    @StateObject private var deleteData: DeleteDataModel
     private let phone: OttoPhone
 
     init() {
@@ -29,6 +30,7 @@ struct OttoApp: App {
         _homeWarmUp = StateObject(wrappedValue: HomeWarmUpModel(phone: phone))
         _helpImprove = StateObject(wrappedValue: HelpImproveModel(phone: phone))
         _debugLog = StateObject(wrappedValue: DebugLogModel(phone: phone))
+        _deleteData = StateObject(wrappedValue: DeleteDataModel(phone: phone))
     }
 
     var body: some Scene {
@@ -44,6 +46,7 @@ struct OttoApp: App {
                 .environmentObject(homeWarmUp)
                 .environmentObject(helpImprove)
                 .environmentObject(debugLog)
+                .environmentObject(deleteData)
         }
         .onChange(of: scenePhase, initial: true) { _, phase in
             phone.garage.shown(on: phase != .background)

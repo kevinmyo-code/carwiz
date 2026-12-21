@@ -11,6 +11,10 @@ struct SettingsScreen: View {
     let remembers: Bool
     let onRemembers: (Bool) -> Void
     let onOpenMemory: () -> Void
+    let deleteData: DeleteData
+    let onAskDeleteData: () -> Void
+    let onDeleteData: () -> Void
+    let onCloseDeleteData: () -> Void
     let deleteUploads: DeleteUploads
     let onAskDeleteUploads: () -> Void
     let onDeleteUploads: () -> Void
@@ -22,6 +26,7 @@ struct SettingsScreen: View {
     var body: some View {
         ZStack(alignment: .bottom) {
             page
+            DeleteDataSheet(state: deleteData, onDelete: onDeleteData, onClose: onCloseDeleteData)
             DeleteUploadsSheet(state: deleteUploads, onDelete: onDeleteUploads, onClose: onCloseDeleteUploads)
         }
         .background(OttoColors.page.ignoresSafeArea())
@@ -60,11 +65,12 @@ struct SettingsScreen: View {
                         )
                         OpenRow(title: Words.memoryOpen, ruled: true, onOpen: onOpenMemory)
                         RowRule()
-                        DeleteChoice(
-                            about: Words.deleteUploadsAbout,
-                            action: Words.deleteUploads,
-                            onAsk: onAskDeleteUploads
-                        )
+                        VStack(alignment: .leading, spacing: OttoSpace.gutter) {
+                            DeleteChoice(about: Words.deleteMyDataAbout, action: Words.deleteMyData, onAsk: onAskDeleteData)
+                            DeleteChoice(about: Words.deleteUploadsAbout, action: Words.deleteUploads, onAsk: onAskDeleteUploads)
+                        }
+                        .padding(.top, OttoSpace.row)
+                        .padding(.bottom, OttoSpace.gutter)
                     }
                     Block(head: Words.settingsAbout, spacing: 0) {
                         OpenRow(title: Words.privacyPolicy, ruled: true) { openPrivacyPolicy(openURL) }
@@ -91,8 +97,6 @@ private struct DeleteChoice: View {
                 .fixedSize(horizontal: false, vertical: true)
             TonalButton(text: action, action: onAsk)
         }
-        .padding(.top, OttoSpace.row)
-        .padding(.bottom, OttoSpace.gutter)
     }
 }
 
