@@ -36,6 +36,7 @@ Follow [the team workflow](docs/proposals/team-workflow.md), which is decided. T
 
 - Work lands on `dev` by pull request. Never push to `dev` or `master` directly.
 - GitHub deletes a branch when its pull request merges. Delete your branch yourself when its pull request is abandoned. Never leave a finished branch on GitHub, and never hold more than 10 branches besides `dev` and `master`. If you cannot delete one, ask Kevin to.
+- A pull request that changes something Android users can notice adds one plain sentence for them in `docs/play/whats-new/`, which becomes Google Play's "What's new". See [the release notes](docs/release.md#how-the-release-notes-are-made).
 - Make one logical change in each commit. Add files by path, not with `git add -A`.
 - Android and iPhone ship the same features at the same time. A user-facing feature lands on both apps before a release. A pull request for one app names its partner pull request or issue, and the release waits for both. See [parity](docs/proposals/team-workflow.md#android-and-iphone-parity).
 

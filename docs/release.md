@@ -22,7 +22,7 @@ The merge to `master` starts the `release` workflow, which runs these jobs in or
 
 1. `plan` finds the `dev` commit that the release ships, the second parent of the merge commit. It fails when the merge commit has no second parent.
 2. `backend` runs `deploy-backend` when `backend/` or `deploy-backend.yml` changed since the commit that the tag `backend-live` names. It goes first, so that the backend is live before friends get the app that needs it. After a deploy that reaches ACTIVE, `deploy-backend` moves `backend-live` to the commit it deployed, whether a release or a person started it. A failed deploy leaves the tag where it was, so the next release deploys the backend again even if it changes only the app. Without the tag, the release deploys the backend. When the tag cannot move, the deploy still counts, and the workflow warns that the next release deploys again.
-3. `android` waits for the `release-aab` run of that `dev` commit, then moves its version code to the closed test, which sends it to Google's review. The bundle is the one that Kevin already has from internal testing. Its "What's new" text lists the app changes since the last release.
+3. `android` waits for the `release-aab` run of that `dev` commit, then moves its version code to the closed test, which sends it to Google's review. The bundle is the one that Kevin already has from internal testing. Its "What's new" text lists the notes for users added since the last release.
 4. `tag` tags the merge commit `v<version name>`, such as `v0.1.312`, and publishes a GitHub release with notes that GitHub writes from the merged pull requests.
 
 To undo a release, revert the pull request on `dev` and ship again. Google Play has no way to take a build back from a track, so the fix is a newer build.
@@ -185,10 +185,20 @@ A build on a laptop uses `otto.versionCode=1` from `gradle.properties`, unless y
 
 ## How the release notes are made
 
-Each release carries "What's new" text in `en-US`, which testers see on Otto's page in the Play Store app. `tools/release/play_release_notes.py` builds it from the commits on `dev` that change `androidApp/` or `shared/`. Each squash-merge subject becomes one line, newest first, without its pull request number. Google Play allows 500 characters for each language.
+Each release carries "What's new" text in `en-US`, which testers see on Otto's page in the Play Store app. Kevin ruled on 2026-12-21 that the text is for consumers. So it never comes from commit or pull request titles. `tools/release/play_release_notes.py` builds it from the notes in `docs/play/whats-new/`.
 
-- An internal testing build from `release-aab` lists the newest app changes that fit, whether or not the build itself changed the app. Play shows only the newest build's notes, and testers often skip builds, so a build that lists only its own changes would hide what changed since a tester last updated.
-- A closed test release from `release.yml` lists the app changes since the last release. When the lines do not fit, the text keeps the newest whole lines and ends with a line such as `- and 4 more`. When no commit changed the app, the text is `No app changes in this build.`
+A pull request that changes something a person using the Android app can notice adds one file there, named `<YYYY-MM-DD>-<words>.txt`. The file holds one sentence of at most 120 characters that ends with a period. Write it this way:
+
+- Say what the person can do now, or what works better, in words a driver uses. Write "Otto stops talking right away when you cut in.", not "Fix barge-in".
+- Leave out class names, protocols, and pull request numbers.
+- Add no file for a refactor, a test, a tool, a backend change, or a fix that nobody would notice.
+
+The newest date comes first. Google Play allows 500 characters for each language, so older notes drop off, and the text then ends with `- Plus other fixes and improvements.`
+
+- An internal testing build from `release-aab` lists the newest notes that fit, whether or not the build itself added one. Play shows only the newest build's notes, and testers often skip builds.
+- A closed test release from `release.yml` lists the notes added since the last release. When there are none, the text is `Small fixes and improvements.` When the last release is not in the history of the commit, it lists the newest notes instead.
+
+CI fails when a file breaks the format. It cannot tell that a pull request forgot its note, so a reviewer checks that.
 
 The run log prints the text.
 
