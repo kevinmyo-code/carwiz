@@ -39,7 +39,7 @@ def upload_id(row: dict) -> int:
 
 def save(folder: Path, number: int, upload: dict) -> None:
     part = folder / f"{number}.json.part"
-    part.write_text(json.dumps(upload, indent=2, ensure_ascii=False) + "\n")
+    part.write_text(json.dumps(upload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     part.chmod(0o600)
     part.replace(folder / f"{number}.json")
 
