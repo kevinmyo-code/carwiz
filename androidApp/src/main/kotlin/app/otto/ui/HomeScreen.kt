@@ -102,8 +102,9 @@ private fun FillBelow(above: @Composable () -> Unit, fill: @Composable () -> Uni
         val width = constraints.maxWidth
         val top = aboveParts.single().measure(Constraints(minWidth = width, maxWidth = width))
         val gapPx = gap.roundToPx()
-        val fillHeight = maxOf(least.roundToPx(), constraints.minHeight - top.height - gapPx)
-        val bottom = fillParts.single().measure(Constraints.fixed(width, fillHeight))
+        val fill = fillParts.single()
+        val fillHeight = maxOf(least.roundToPx(), fill.minIntrinsicHeight(width), constraints.minHeight - top.height - gapPx)
+        val bottom = fill.measure(Constraints.fixed(width, fillHeight))
         layout(width, top.height + gapPx + fillHeight) {
             top.place(0, 0)
             bottom.place(0, top.height + gapPx)
