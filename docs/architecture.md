@@ -452,6 +452,16 @@ Kevin asked on 2026-12-17 for Otto to clear trouble codes by voice, as LEGION's 
 - The car facts of a later call name the newest clear, so Otto knows that the user cleared the codes and not a seller. The Maintenance list on both apps shows each clear as a row beside the services.
 - The call simulations `clear_codes_confirmed` and `clear_codes_declined` run this path over the simulated car. See [the simulations readme](../tools/sims/README.md).
 
+### The Codes screen
+
+Kevin asked on 2026-12-21 for a screen that scans the car and clears its codes without a call. Both apps open it from the "Scan and clear codes" row under the Codes block on the Car screen.
+
+- `CodesPage` in `shared/garage` holds the screen's step, so both apps show the same steps: idle, scanning, scan failed, checking, asking, clearing, refused, and ended. Android's `GarageViewModel.codesPage` and the iPhone's `OpenCodes` build it with `CarWatch.codesPage`. It runs one action at a time and ignores a tap while one runs.
+- Scan now calls `CarWatch.scanNow`, which reads the car over the open link. A scan the user asks for files its read even when it finds what the last scan found, so the screen's "Scanned" time is the time of that scan. The 5-minute refresh still drops a read with nothing new. A read that the garage files on another car, or keeps out, says that the adapter reads a different car.
+- Clear codes runs the same `CodeClearer` as the voice tool, with the same checks, the same read after the send, and the same saved `CodeClear`. The screen passes its car, and `CodeClearer` refuses with `NoCar` unless that car is the selected car when the check runs and again when the clear starts. So the screen never clears a car other than the one it shows. Only the selected car shows the Clear codes button. Any other car shows a line that says to select it in the garage.
+- Before a clear, a sheet lists the stored codes that the check just read, each with its meaning, and gives the same warning as the voice tool: the clear erases the codes and the freeze frame and resets the readiness monitors, so the car can fail an emissions test until it has driven enough, and the light comes back if the fault is still there. Cancel sends nothing.
+- `CodeClearer` runs one clear at a time, so a clear from a call and one from the screen cannot both send service 04.
+
 ## Units
 
 Kevin ruled on 2026-12-12, in #118, that units follow the phone's region, with no unit setting. A phone set to the United States gets miles, mph, and degrees Fahrenheit. A phone set to the United Kingdom gets miles, mph, and degrees Celsius. Every other region gets kilometres, km/h, and degrees Celsius. Otto speaks and the app shows the same units.
