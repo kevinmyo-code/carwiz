@@ -16,7 +16,7 @@ final class KeychainTokenStore: NSObject, TokenStore {
         kSecAttrAccount as String: "token",
     ]
 
-    func read_() throws -> String? {
+    func read() -> String? {
         var search = item
         search[kSecReturnData as String] = true
         search[kSecMatchLimit as String] = kSecMatchLimitOne
@@ -25,8 +25,10 @@ final class KeychainTokenStore: NSObject, TokenStore {
         if status == errSecItemNotFound {
             return nil
         }
-        guard status == errSecSuccess else { throw KeychainFailed(step: "read", status: status) }
-        guard let data = found as? Data, let token = String(data: data, encoding: .utf8) else { throw KeychainFailed(step: "read", status: errSecDecode) }
+        guard status == errSecSuccess, let data = found as? Data, let token = String(data: data, encoding: .utf8) else {
+            NSLog("Otto/Install %@", KeychainFailed(step: "read", status: status).description)
+            return nil
+        }
         return token
     }
 
