@@ -69,32 +69,3 @@ for (const button of document.querySelectorAll('[data-play]')) {
     } else if (button === play) sound.pause()
   })
 }
-
-const IDLE = [19.5, 21.1, 18.7, 21.9, 20.3]
-const HOLD = [3.2, 3.9, 2.4, 4.7]
-const trims = Array.from({ length: 41 }, (_, second) => {
-  const held = HOLD[second % HOLD.length]
-  const idle = IDLE[second % IDLE.length]
-  const share = Math.min(1, Math.max(0, (second - 16) / 4))
-  return idle + (held - idle) * share
-})
-const chart = byId('trim')
-
-function draw() {
-  const wide = chart.clientWidth
-  const high = chart.clientHeight
-  const left = 48
-  const x = (second) => left + (wide - left) * second / 40
-  const y = (percent) => 14 + (high - 44) * (25 - percent) / 37
-  const path = trims.map((percent, second) => `${second ? 'L' : 'M'}${x(second).toFixed(1)} ${y(percent).toFixed(1)}`).join('')
-  const tick = (percent) => `<text x="0" y="${y(percent) + 5}" fill="currentColor">${percent > 0 ? '+' : ''}${percent}%</text>`
-  chart.innerHTML = `
-    <rect x="${left}" y="${y(10)}" width="${wide - left}" height="${y(-10) - y(10)}" rx="12" fill="currentColor" opacity=".12"/>
-    ${tick(20)}${tick(10)}${tick(0)}${tick(-10)}
-    <text x="${left + 14}" y="${y(-10) - 12}" fill="currentColor">Normal</text>
-    <path d="${path}" fill="none" stroke="currentColor" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
-    <text x="${wide}" y="${y(7.5)}" text-anchor="end" fill="currentColor">Holding 2,500 rpm</text>
-    <text x="${left}" y="${high}" fill="currentColor">Idling</text>
-    <text x="${wide}" y="${high}" text-anchor="end" fill="currentColor">40 seconds</text>`
-}
-new ResizeObserver(draw).observe(chart)

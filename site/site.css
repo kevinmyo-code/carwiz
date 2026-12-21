@@ -62,9 +62,7 @@ nav div a:hover{text-decoration:underline}
 .pair .phone{padding:7px;border-radius:32px}
 .pair img{border-radius:26px}
 figure{margin:0}
-.proof figure{margin-top:36px}
 figcaption{font-size:14px;margin-top:10px}
-#trim{display:block;width:100%;height:240px;overflow:visible;font:700 15px Words,sans-serif}
 
 .does{padding-block:clamp(72px,9vw,136px) 0}
 dl{display:grid;grid-template-columns:1fr 1fr;column-gap:clamp(32px,6vw,96px);margin:44px 0 0}
