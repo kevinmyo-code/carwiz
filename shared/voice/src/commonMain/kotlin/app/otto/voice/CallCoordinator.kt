@@ -121,6 +121,7 @@ class CallCoordinator(
             when (event) {
                 TurnEvent.BargeIn -> {
                     answerer.interrupted()
+                    reply?.takeIf { it.resumable }?.pause(timer.stopwatch())
                     speechOut.stop()
                     reply?.let { it.tellHeard(it.spokenChars, it.count.heardChars) }
                 }
@@ -347,17 +348,13 @@ class CallCoordinator(
             letOttoGo()
             timer.turnLetGo(missing)
             question.forget()
-            if (reason == CutReason.BargeIn) reply?.let(::heardWholeAtEnd)
+            reply?.takeIf { it.paused }?.let { reply = resays.start(scope, it) }
         } else {
             reason?.let(::cutHeld)
             reply = replies.answer(scope, TurnAsker.User, question::whole, question::asked, acknowledged = true)
         }
         if ((turn as? UserTurn.Settling)?.job === coroutineContext[Job]) turn = UserTurn.Quiet
     }.also { it.invokeOnCompletion { notices.quiet() } }
-
-    private fun heardWholeAtEnd(talk: OttoTalk) = talk.onEnd { cause ->
-        if (cause == null && !talk.count.isFrozen) talk.tellHeard(talk.count.shownChars, talk.count.shownChars)
-    }
 
     private fun cutHeld(reason: CutReason) {
         letOttoGo()
