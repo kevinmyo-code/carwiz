@@ -1,5 +1,7 @@
 package app.otto.ios
 
+import app.otto.backend.AccountLink
+import app.otto.backend.BackendAccountServer
 import app.otto.backend.BackendLogUploads
 import app.otto.backend.BackendOutcomeUploads
 import app.otto.backend.BackendRegistration
@@ -14,6 +16,7 @@ import app.otto.backend.NoOutcomeServer
 import app.otto.backend.NoTranscriptServer
 import app.otto.backend.Platform
 import app.otto.backend.TokenStore
+import app.otto.cartools.GarageNameBook
 import app.otto.garage.DRIVE_FOLDER
 import app.otto.garage.PendingLog
 import app.otto.graph.AppBuild
@@ -36,6 +39,8 @@ import app.otto.voice.CallLog
 import app.otto.voice.CallClips
 import app.otto.voice.ClipsAhead
 import app.otto.voice.DeleteOutcome
+import app.otto.voice.Feedback
+import app.otto.voice.FeedbackSent
 import app.otto.voice.FixedClips
 import app.otto.voice.HomeWarmUp
 import app.otto.voice.OttoCall
@@ -76,7 +81,7 @@ import platform.Foundation.NSLocale
 import platform.Foundation.autoupdatingCurrentLocale
 import platform.Foundation.countryCode
 
-class OttoPhone(backendUrl: String, tokens: TokenStore, onnx: OnnxModels) {
+class OttoPhone(backendUrl: String, tokens: TokenStore, onnx: OnnxModels, signIn: ProviderSignIn) {
     private val log = VoiceLog { println("Otto/Voice $it") }
     private val http = FoundationHttp()
     private val backendCalls = FoundationCalls(http)
@@ -112,6 +117,7 @@ class OttoPhone(backendUrl: String, tokens: TokenStore, onnx: OnnxModels) {
             transcripts = install?.let { BackendTranscriptUploads(backendCalls, it, backendUrl, appVersion(), Platform.Iphone) } ?: NoTranscriptServer,
             outcomes = install?.let { BackendOutcomeUploads(backendCalls, it, backendUrl, appVersion(), Platform.Iphone) } ?: NoOutcomeServer,
             logs = install?.let { BackendLogUploads(backendCalls, it, backendUrl, appVersion(), Platform.Iphone) } ?: NoLogServer,
+            feedback = direct?.feedback ?: NoFeedbackBox,
         ),
         UserSwitches(remembering.on, helping.on),
         shown,
@@ -128,6 +134,11 @@ class OttoPhone(backendUrl: String, tokens: TokenStore, onnx: OnnxModels) {
     private val openIssues = combine(graph.callMemory.shelf, remembering.on) { shelf, on -> if (on) shelf.openIssues() else emptyMap() }
 
     val garage = PhoneGarage(graph, screen, radio, shown, CarPhotos(garageFolder), openIssues, garageLog)
+
+    val account = PhoneAccount(
+        install?.let { AccountLink(BackendAccountServer(BearerCalls(backendCalls, it), backendUrl), ProviderSignInTokens(signIn), DefaultsAccountStore(), GarageNameBook(graph.garage), it, log) },
+        screen,
+    )
 
     private val callBluetooth = CallBluetooth(radio, graph.bluetoothRequest, graph.setupRetry, current, log)
 
@@ -206,6 +217,10 @@ class OttoPhone(backendUrl: String, tokens: TokenStore, onnx: OnnxModels) {
 
     fun deleteUploads(onDone: (DeleteOutcome) -> Unit) {
         screen.launch { onDone(graph.transcriptUploader.deleteUploaded()) }
+    }
+
+    fun sendReport(report: Feedback, onDone: (sent: Boolean) -> Unit) {
+        screen.launch { onDone(graph.reports.send(report) == FeedbackSent.Sent) }
     }
 
     fun homeShown() = homeWarmUp.homeShown()

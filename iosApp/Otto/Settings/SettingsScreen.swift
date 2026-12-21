@@ -2,6 +2,8 @@ import OttoShared
 import SwiftUI
 
 struct SettingsScreen: View {
+    let account: AccountShown
+    let accountActions: AccountActions
     let appearance: Appearance
     let onChoose: (Appearance) -> Void
     let lastCall: String?
@@ -15,6 +17,7 @@ struct SettingsScreen: View {
     let onAskDeleteUploads: () -> Void
     let onDeleteUploads: () -> Void
     let onCloseDeleteUploads: () -> Void
+    let onReportIssue: () -> Void
     let onNotices: () -> Void
     let onBack: () -> Void
     @Environment(\.openURL) private var openURL
@@ -23,6 +26,7 @@ struct SettingsScreen: View {
         ZStack(alignment: .bottom) {
             page
             DeleteUploadsSheet(state: deleteUploads, onDelete: onDeleteUploads, onClose: onCloseDeleteUploads)
+            DeleteAccountSheet(state: account.deleting, onDelete: accountActions.onDelete, onClose: accountActions.onCloseDelete)
         }
         .background(OttoColors.page.ignoresSafeArea())
     }
@@ -35,6 +39,7 @@ struct SettingsScreen: View {
             ScreenTitle(Words.settings)
             ScrollView {
                 VStack(spacing: OttoSpace.apart) {
+                    AccountBlock(shown: account, actions: accountActions)
                     Block {
                         PastCallsRow(last: lastCall, onOpen: onPastCalls)
                     }
@@ -65,6 +70,9 @@ struct SettingsScreen: View {
                             action: Words.deleteUploads,
                             onAsk: onAskDeleteUploads
                         )
+                    }
+                    Block(head: Words.settingsHelp, spacing: 0) {
+                        OpenRow(title: Words.reportIssue, onOpen: onReportIssue)
                     }
                     Block(head: Words.settingsAbout, spacing: 0) {
                         OpenRow(title: Words.privacyPolicy, ruled: true) { openPrivacyPolicy(openURL) }

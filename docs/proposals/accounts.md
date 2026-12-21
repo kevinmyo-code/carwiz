@@ -16,7 +16,7 @@ The plan was rewritten on 2026-12-21, when the backend step was built. Each step
 | --- | --- | --- |
 | 0 | The name on the phone, and Otto asks for it. Done on 2026-12-16. | Nothing. |
 | 1 | Backend: the `users` table, `POST /sign_in/nonce`, `POST /sign_in`, `DELETE /sign_in`, `GET` and `PATCH /profile`, and `DELETE /account`. Rails checks the Google and Apple identity tokens itself. See [sign-in](../../backend/README.md#sign-in). Built on 2026-12-21. | Nothing. Google sign-in answers `503` until Kevin sets `GOOGLE_CLIENT_IDS`. |
-| 2 | `shared/backend`: an `AccountClient` and an `Account` domain type behind the `Http` port. Android: Google sign-in with Credential Manager. iPhone: Sign in with Apple and Google sign-in. Both apps get an Account row in Settings with the name, sign out, and Delete my account, and ship together by the parity rule. The name the phone holds goes to the profile on first sign-in, and the profile's name comes back on a new phone. | Step 1, Kevin's client ids, the Apple Developer Program, and a UI spec in `design/switchboard.md` that Kevin approves. |
+| 2 | `shared/backend`: an `AccountClient` and an `Account` domain type behind the `Http` port. Android: Google sign-in with Credential Manager. iPhone: Sign in with Apple and Google sign-in. Both apps get an Account row in Settings with the name, sign out, and Delete my account, and ship together by the parity rule. The name the phone holds goes to the profile on first sign-in, and the profile's name comes back on a new phone. | Step 1, Kevin's client ids, and the Apple Developer Program. Built on 2026-12-21 to the Account section of [the Switchboard spec](../design/switchboard.md#account), which Kevin approved that day. See [what step 2 built](#what-step-2-built). |
 | 3 | Sync of the garage, the logbook, Otto's memory, and the profile between the phones of one user. The apps seal the synced data before they upload it, and the backend holds the key. See [account sync](../account-sync.md). | Step 2, and `SYNC_KEY_SECRET`, which Kevin sets. |
 | 4 | The privacy policy names the account data and what Delete my account erases. Delete my account also revokes the user's Apple token with Apple's `/auth/revoke`, which App Store Review Guideline 5.1.1(v) asks for. | Steps 1 to 3. |
 
@@ -59,6 +59,16 @@ Step 4, Apple revocation:
 
 - `/auth/revoke` needs a refresh or access token, which only Apple's token exchange returns. The app must send the authorization code from Sign in with Apple at sign-in, and the backend must exchange it with a client secret signed by a Sign in with Apple key. That key is a secret. It goes in with `gh secret set`, never in the repository.
 
+## What step 2 built
+
+- `AccountLink` in `shared/backend` runs sign-in, sign-out, the profile refresh, and Delete my account for both apps. It asks `POST /sign_in/nonce` first, passes the nonce to the provider unchanged, and sends the provider's token to `POST /sign_in`. It moves the name once, as [the spec](../design/switchboard.md#account) says.
+- `BearerCalls` keeps the install token on a `401` whose body names an `error`, and drops it only on a bare `401`, so a refused provider token never costs the phone its install.
+- Android gets the Google ID token from Credential Manager in `GoogleIdentityTokens`, with the Web client id from `OTTO_GOOGLE_WEB_CLIENT_ID`. The saved account is left out of backups, because a restored phone gets a new install.
+- The iPhone gets Apple's token from `ASAuthorizationAppleIDButton` and Google's from GoogleSignIn-iOS, with the iOS client id from `OTTO_GOOGLE_IOS_CLIENT_ID`. It signs out of the Google SDK once it has the token, so no Google token stays on the phone.
+- The install token stays in the Android Keystore and the iPhone Keychain, as before. The Keychain store now throws when a write or a clear fails, so the app never believes it saved a token it lost. A failed read still reads as no token, because Objective-C cannot throw from a method that returns an optional. The new install that follows cannot be saved either, so the old token stays in the Keychain for the next launch.
+- A build with no client id answers "isn't set up yet" and never opens the provider's sheet.
+- Not done: the name moves only at sign-in. A name the user gives Otto later reaches the account with sync, in step 3.
+
 ## What only Kevin can set up
 
 Google sign-in works once these steps are done.
@@ -74,9 +84,16 @@ Google sign-in works once these steps are done.
 	gh variable set GOOGLE_CLIENT_IDS --repo kevinmyo-code/carwiz --body "<web id>,<android id>,<ios id>"
 	```
 
+	The apps need two of them at build time too.
+
+	```
+	gh variable set GOOGLE_WEB_CLIENT_ID --repo kevinmyo-code/carwiz --body "<web id>"
+	gh variable set GOOGLE_IOS_CLIENT_ID --repo kevinmyo-code/carwiz --body "<ios id>"
+	```
+
 7. Run **Deploy backend** on `master`, or merge a release. Until the variable is set, `POST /sign_in` with `provider: google` answers `503`.
 
-Sign in with Apple needs a paid Apple Developer Program membership, which is US$99 a year. It is the "Store accounts" open decision. An iPhone app that offers Google sign-in must also offer Sign in with Apple, by App Store Review Guideline 4.8. The backend accepts Apple tokens for the bundle id `com.kevinmyo.otto` with no setting. Set `APPLE_CLIENT_IDS` only to accept another Apple client id, such as a Services ID for sign-in on the web.
+Sign in with Apple needs a paid Apple Developer Program membership, and the **Sign in with Apple** capability ticked on the App ID `com.kevinmyo.otto` under **Certificates, Identifiers & Profiles**. The app's entitlement asks for it already. The membership costs US$99 a year, and is the "Store accounts" open decision. An iPhone app that offers Google sign-in must also offer Sign in with Apple, by App Store Review Guideline 4.8. The backend accepts Apple tokens for the bundle id `com.kevinmyo.otto` with no setting. Set `APPLE_CLIENT_IDS` only to accept another Apple client id, such as a Services ID for sign-in on the web.
 
 ## Open questions for Kevin
 

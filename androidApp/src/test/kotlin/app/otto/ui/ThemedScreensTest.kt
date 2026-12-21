@@ -9,6 +9,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import app.otto.backend.AccountState
 import app.otto.garage.AdapterLamp
 import app.otto.garage.SavedCar
 import app.otto.garage.ScanState
@@ -81,10 +82,13 @@ class ThemedScreensTest {
         onOpenMemory = {},
         pastCalls = PastCalls.Kept(listOf(pastCall())),
         onPastCalls = {},
+        account = AccountView(AccountState.SignedOut),
+        accountActions = noAccountActions,
         deleteData = DeleteData.Closed,
         deleteDataActions = DeleteDataActions(onAsk = {}, onDelete = {}, onClose = {}),
         deleteUploads = DeleteUploads.Closed,
         deleteUploadsActions = DeleteDataActions(onAsk = {}, onDelete = {}, onClose = {}),
+        onReportIssue = {},
         onNotices = {},
         onBack = {},
         modifier = Modifier.fillMaxSize().background(OttoTheme.colors.page),

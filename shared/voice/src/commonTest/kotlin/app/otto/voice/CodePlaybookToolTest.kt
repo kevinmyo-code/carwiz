@@ -148,6 +148,25 @@ class CodePlaybookToolTest {
     }
 
     @Test
+    fun aCodeWithoutAPlaybookStillGivesTheCarsBulletinsAndOwnerReportsBeforeGeneralKnowledge() = runTest {
+        val told = told(
+            PlaybookLookup.NoPlaybook(
+                CarCode("P2096", "Post Catalyst Fuel Trim System Too Lean Bank 1"),
+                bulletins = listOf(CarBulletin("Mitsubishi traced it to engine computer software.", "Mitsubishi TSB-1")),
+                ownerReports = listOf(CarBulletin("Owners find an exhaust leak.", "owner and mechanic reports, such as https://example.com")),
+            ),
+        )
+        val parts = listOf(
+            "No checked playbook for P2096",
+            "- Mitsubishi traced it to engine computer software. (Mitsubishi TSB-1)",
+            "- Owners find an exhaust leak.",
+            "For anything these do not cover: Answer from general knowledge",
+        )
+        assertEquals(parts.map(told::indexOf).sorted(), parts.map(told::indexOf), told)
+        assertTrue(parts.all { it in told }, told)
+    }
+
+    @Test
     fun aMakerCodeWithoutAPlaybookAsksOttoToIdentifyItForTheMakeAsBestKnowledge() = runTest {
         val told = told(PlaybookLookup.NoPlaybook(CarCode("P1450", "maker-specific code, in the auxiliary emission controls group", source = MeaningSource.MakerUnknown)))
         assertTrue(told.startsWith("No checked playbook for P1450, maker-specific code, in the auxiliary emission controls group. "), told)

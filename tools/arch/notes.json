@@ -271,6 +271,10 @@
  },
  "modules_caption": "Each arrow is real import lines, counted in main code. Nothing imports upward: model is at the bottom, and the apps are at the top. A red dashed arrow is an import the rules forbid.",
  "ports": {
+  "AccountServer": "Otto's backend for sign-in: the nonce, the provider token check, the profile name, sign-out, and Delete my account.",
+  "AccountStore": "Keeps which provider this phone signed in with, and the name, on the phone. SharedPreferences on Android, user defaults on iPhone.",
+  "IdentityTokens": "Asks Google or Apple for an identity token that carries the server's nonce. Credential Manager on Android, AuthenticationServices and GoogleSignIn on iPhone.",
+  "ProviderSignIn": "The iPhone's Swift sign-in sheets, called with the nonce and a completion, which shared/ios turns into IdentityTokens.",
   "AdapterRadio": "Finds nearby OBD adapters and opens a link to one.",
   "ClearsCodes": "Checks whether the car's codes may be cleared, and clears them.",
   "ClipDecoder": "Turns one bundled clip file into mono PCM and its sample rate. MediaCodec on Android, AVAudioFile on iPhone.",

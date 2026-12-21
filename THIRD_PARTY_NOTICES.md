@@ -22,6 +22,8 @@ The list replaces the MIT-licensed list from github.com/mytrile/obd-trouble-code
 
 dtc-database does not say where its titles came from. Nobody has checked them against a maker's service manual, and some titles for one code disagree. For example, the Mitsubishi family gives P1791 two different coolant temperature titles. Otto gives a title from this list as the likely meaning, names the public list as its source, and suggests a dealer or a scan tool that reads maker codes to confirm it.
 
+carwiz also keeps its own checked titles in `shared/obd/dtc/checked/`, one CSV file for each make family. They are not part of dtc-database. Each row names the family, the code, the page that was read, and the title. A checked title replaces the dtc-database title for the same code, and `tools/vendor/vendor_maker_codes.py` never touches the folder. See [maker code titles](docs/notes/maker-codes.md).
+
 ## Turn detection models
 
 The app bundles two ONNX models in `androidApp/src/main/assets/turn/`. Their license texts ship in the same folder, so they are inside the APK. The iPhone app bundles the same folder.
@@ -38,7 +40,7 @@ The app bundles two ONNX models in `androidApp/src/main/assets/turn/`. Their lic
 
 ## Red Hat fonts
 
-The app bundles seven font files of Red Hat Display, Red Hat Text, and Red Hat Mono, as font resources in `androidApp/src/main/res/font/`. The Switchboard design spec in `docs/design/switchboard.md` lists the weights.
+The app bundles seven font files of Red Hat Display, Red Hat Text, and Red Hat Mono, as font resources in `androidApp/src/main/res/font/`. The Switchboard design spec in `docs/design/switchboard.md` lists the weights. The website in `site/fonts/` carries four of them, cut down to Latin letters and saved as WOFF2, with the license text beside them in `OFL.txt`.
 
 | File | Upstream file | Bytes | SHA-256 |
 | --- | --- | --- | --- |

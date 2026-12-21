@@ -10,10 +10,15 @@ import app.otto.background.createDriveAlertChannel
 import app.otto.background.keepServiceStarted
 import app.otto.background.postDriveAlert
 import app.otto.background.startOttoService
+import app.otto.backend.AccountLink
+import app.otto.backend.GoogleIdentityTokens
+import app.otto.backend.PrefsAccountStore
+import app.otto.backend.ShownActivity
 import app.otto.ble.BleRadio
 import app.otto.ble.DongleCompanion
 import app.otto.ble.dongleCompanion
 import app.otto.car.VpicVinDecoder
+import app.otto.cartools.GarageNameBook
 import app.otto.cartools.toCarAlert
 import app.otto.garage.DriveAlert
 import app.otto.garage.PendingLog
@@ -132,7 +137,7 @@ open class OttoApplication : Application(), BackgroundHost {
             PhoneFiles(FileText(File(filesDir, "garage.json")), garageCopies, FileText(File(filesDir, "held-adapter.json")), DriveFolder(filesDir), pastCalls.calls, pastCalls.unreadable, memory, FileText(File(filesDir, "logs/crash.json"))),
             BleRadio(this, debugLog),
             VpicVinDecoder(OkHttpClient()),
-            BackendPorts(vendorWiring.uploadsTranscripts, vendorWiring.transcriptUploads(this), vendorWiring.outcomeUploads(this), vendorWiring.logUploads(this)),
+            BackendPorts(vendorWiring.uploadsTranscripts, vendorWiring.transcriptUploads(this), vendorWiring.outcomeUploads(this), vendorWiring.logUploads(this), vendorWiring.feedback(this)),
             UserSwitches(savedRemembers.on, savedHelpImprove.on),
             linkGate.open,
             linkGate.appShown,
@@ -150,11 +155,25 @@ open class OttoApplication : Application(), BackgroundHost {
         HomeWarmUp(vendorWiring.speechPreconnect(this, log), CoroutineScope(scope.coroutineContext + Dispatchers.IO), TimeSource.Monotonic, log)
     }
 
+    val shownActivity = ShownActivity()
+
+    val account: AccountLink by lazy {
+        val log = voiceLog(debugLog)
+        AccountLink(
+            vendorWiring.accountServer(this),
+            GoogleIdentityTokens(BuildConfig.OTTO_GOOGLE_WEB_CLIENT_ID, shownActivity::current, log),
+            PrefsAccountStore(getSharedPreferences(PrefsAccountStore.PREFS, MODE_PRIVATE)),
+            GarageNameBook(graph.garage),
+            vendorWiring.installToken(this),
+            log,
+        )
+    }
+
     val dataDeletion: DataDeletion by lazy {
         DataDeletion(
             vendorWiring.installToken(this),
             vendorWiring.installRemoval(),
-            SavedPhoneData(graph.carWatch::letGo, graph.garage, graph.heldAdapter, garageCopies, graph.callHistory, graph.callMemory, debugLog, sharedDebugLog(this), sharedLogbooks(this), cameraShot(this).file, carPhotos, graph.drives),
+            SavedPhoneData(graph.carWatch::letGo, graph.garage, graph.heldAdapter, garageCopies, graph.callHistory, graph.callMemory, debugLog, sharedDebugLog(this), sharedLogbooks(this), cameraShot(this).file, carPhotos, graph.drives, account::forgetOnPhone),
             callRunning = { graph.currentCall.onACall },
             log = debugLog,
             uploadsHeld = { work -> graph.transcriptUploader.held { graph.outcomeUploader.held { graph.logUploader.droppingUnsent(work) } } },
