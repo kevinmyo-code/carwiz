@@ -2,76 +2,72 @@ import SwiftUI
 
 struct HomeCarBlocks: View {
     let home: GarageShown.Home
-    let onOpenCar: (GarageShown.Car) -> Void
-    let onGarage: () -> Void
+    let onGo: (AppScreen) -> Void
 
     var body: some View {
         switch home {
         case let .own(car):
-            OwnCarBlocks(car: car, facts: CarFacts(car: car)) { onOpenCar(car) }
+            VStack(spacing: OttoSpace.apart) {
+                HomeStatusBlock(car: car)
+                if !car.missing.isEmpty {
+                    MissingDetailsMarker(missing: car.missing, onOpen: { onGo(.car(car.id)) })
+                }
+                HomeTiles(tiles: HomeTile.all(for: car), onGo: onGo)
+            }
         case .another:
-            NoteBlock(word: GarageWords.anotherCar, line: GarageWords.anotherCarLine, onOpen: onGarage)
+            NoteBlock(word: GarageWords.anotherCar, line: GarageWords.anotherCarLine)
         case .none:
-            NoteBlock(word: HomeWords.noCar, line: HomeWords.noCarLine, onOpen: onGarage)
+            NoteBlock(word: HomeWords.noCar, line: HomeWords.noCarLine)
         }
     }
 }
 
-private struct OwnCarBlocks: View {
+private struct HomeStatusBlock: View {
     let car: GarageShown.Car
-    let facts: CarFacts
-    let onOpen: () -> Void
 
     var body: some View {
-        VStack(spacing: OttoSpace.apart) {
-            status
-            if !car.missing.isEmpty {
-                MissingDetailsMarker(missing: car.missing, onOpen: onOpen)
-            }
-            if let top = facts.topCode {
-                Button(action: onOpen) {
-                    Tile(label: HomeWords.topCode, value: top.code, valueType: .code, line: top.meaning)
-                        .contentShape(RoundedRectangle(cornerRadius: OttoRadius.tile))
+        VStack(alignment: .leading, spacing: OttoSpace.tight) {
+            HStack(spacing: OttoSpace.row) {
+                if let icon = car.health.icon {
+                    Punched(icon: icon, size: OttoSize.statusIcon)
                 }
-                .buttonStyle(.plain)
-                .accessibilityAddTraits(.isButton)
+                OttoText(GarageWords.health(car.health), .state, color: tone.ink)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityAddTraits(.isHeader)
+            }
+            if let line = HomeWords.status(car) {
+                OttoText(line, .body, color: tone.ink)
+                    .fixedSize(horizontal: false, vertical: true)
             }
         }
+        .foregroundStyle(tone.ink)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.vertical, OttoSpace.block)
+        .padding(.horizontal, StatusBlock.sides)
+        .background(tone.fill, in: RoundedRectangle(cornerRadius: OttoRadius.block))
+        .accessibilityElement(children: .combine)
     }
 
-    private var status: some View {
-        Button(action: onOpen) {
-            CarStatusBlock(facts: facts)
-                .contentShape(RoundedRectangle(cornerRadius: OttoRadius.block))
-        }
-        .buttonStyle(.plain)
-        .accessibilityElement(children: .combine)
-        .accessibilityAddTraits(.isButton)
-        .accessibilityHint("Opens the car")
+    private var tone: StatusBlock.Tone {
+        car.health.inTrouble ? .alert : .plain
     }
 }
 
 private struct NoteBlock: View {
     let word: String
     let line: String
-    let onOpen: () -> Void
 
     var body: some View {
-        Button(action: onOpen) {
-            VStack(alignment: .leading, spacing: OttoSpace.tight) {
-                OttoText(word, .subtitle)
-                    .accessibilityAddTraits(.isHeader)
-                OttoText(line, .body, color: OttoColors.muted)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.vertical, OttoSpace.block)
-            .padding(.horizontal, StatusBlock.sides)
-            .background(OttoColors.card, in: RoundedRectangle(cornerRadius: OttoRadius.block))
-            .contentShape(RoundedRectangle(cornerRadius: OttoRadius.block))
+        VStack(alignment: .leading, spacing: OttoSpace.tight) {
+            OttoText(word, .subtitle)
+                .accessibilityAddTraits(.isHeader)
+            OttoText(line, .body, color: OttoColors.muted)
+                .fixedSize(horizontal: false, vertical: true)
         }
-        .buttonStyle(.plain)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.vertical, OttoSpace.block)
+        .padding(.horizontal, StatusBlock.sides)
+        .background(OttoColors.card, in: RoundedRectangle(cornerRadius: OttoRadius.block))
         .accessibilityElement(children: .combine)
-        .accessibilityHint("Opens the garage")
     }
 }
