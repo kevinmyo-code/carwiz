@@ -91,6 +91,7 @@ enum Words {
     static let codesEntryAbout = "Read the car now, or clear its stored codes"
     static let codesTitle = "Trouble codes"
     static func codesScanned(_ a1: some CustomStringConvertible) -> String { "Scanned \(a1)" }
+    static let justNow = "just now"
     static let codesScanning = "Scanning. Keep the ignition on."
     static let codesChecking = "Checking the car before the clear."
     static let codesClearing = "Clearing. Keep the ignition on."

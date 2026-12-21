@@ -99,6 +99,7 @@
     <string name="codes_entry_about">Read the car now, or clear its stored codes</string>
     <string name="codes_title">Trouble codes</string>
     <string name="codes_scanned">Scanned %1$s</string>
+    <string name="just_now">just now</string>
     <string name="codes_scanning">Scanning. Keep the ignition on.</string>
     <string name="codes_checking">Checking the car before the clear.</string>
     <string name="codes_clearing">Clearing. Keep the ignition on.</string>

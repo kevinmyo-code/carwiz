@@ -57,7 +57,7 @@ enum AboutCarWords {
     }
 
     static func read(_ reading: AboutCar.Odometer) -> String {
-        RelativeDateTimeFormatter().localizedString(for: reading.read, relativeTo: Date())
+        GarageWords.ago(reading.read)
     }
 
     private static func engine(_ engine: AboutCar.Engine) -> String {
