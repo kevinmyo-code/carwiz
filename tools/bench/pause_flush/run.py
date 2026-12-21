@@ -51,6 +51,7 @@ TAIL_WINDOWS = 40
 RUNS = (192, 96, 128, 192)
 CREDITS_A_SECOND = 3
 TIMEOUT_S = 30
+SPELLED = {"1": "one", "10": "ten"}
 
 
 @dataclass(frozen=True)
@@ -121,7 +122,7 @@ async def hear(url: str, audio: list[bytes], marks: list[int], pause_ms: int) ->
 
 
 def words(text: str) -> list[str]:
-    return re.findall(r"[a-z0-9']+", text.lower().replace("-", " "))
+    return [SPELLED.get(word, word) for word in re.findall(r"[a-z0-9']+", text.lower().replace("-", " "))]
 
 
 def different(before: list[str], after: list[str]) -> int:
