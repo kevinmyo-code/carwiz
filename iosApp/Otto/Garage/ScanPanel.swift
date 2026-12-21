@@ -19,6 +19,8 @@ struct ScanPanel: View {
                 SolidButton(text: Words.scan, wide: false, action: actions.onStart)
             case let .searching(adapters):
                 ScanSearching(adapters: adapters, actions: actions, pickWord: Words.scan)
+            case let .seen(adapters):
+                ScanSeen(adapters: adapters, actions: actions, pickWord: Words.scan)
             case let .reading(adapter):
                 ScanReading(adapter: adapter)
             case let .failed(problem):
@@ -37,6 +39,35 @@ struct ScanSearching: View {
     var body: some View {
         OttoText(Words.scanSearching, .small, color: OttoColors.muted)
         CallMeter(motion: .thinking)
+        AdapterRows(adapters: adapters, actions: actions, pickWord: pickWord, inUse: inUse)
+        TextButton(text: Words.close, action: actions.onDismiss)
+    }
+}
+
+struct ScanSeen: View {
+    let adapters: [GarageShown.Adapter]
+    let actions: ScanActions
+    let pickWord: String
+    var inUse: String? = nil
+
+    var body: some View {
+        OttoText(Words.scanSeen, .small, color: OttoColors.muted)
+            .fixedSize(horizontal: false, vertical: true)
+        AdapterRows(adapters: adapters, actions: actions, pickWord: pickWord, inUse: inUse)
+        HStack(spacing: OttoSpace.row) {
+            SolidButton(text: Words.searchAgain, wide: false, action: actions.onStart)
+            TextButton(text: Words.close, action: actions.onDismiss)
+        }
+    }
+}
+
+private struct AdapterRows: View {
+    let adapters: [GarageShown.Adapter]
+    let actions: ScanActions
+    let pickWord: String
+    let inUse: String?
+
+    var body: some View {
         ForEach(adapters) { adapter in
             if adapter.id == inUse {
                 AdapterRow(adapter: adapter, word: GarageWords.adapterInUse, onPick: nil)
@@ -44,7 +75,6 @@ struct ScanSearching: View {
                 AdapterRow(adapter: adapter, word: pickWord) { actions.onPick(adapter) }
             }
         }
-        TextButton(text: Words.close, action: actions.onDismiss)
     }
 }
 

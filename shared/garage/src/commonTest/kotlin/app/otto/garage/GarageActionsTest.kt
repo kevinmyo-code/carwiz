@@ -4,11 +4,15 @@ import app.otto.model.CarId
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 
@@ -19,12 +23,13 @@ class GarageActionsTest {
     private val saved = SavedGarage(GarageStore(file, KeptCopies()))
     private val driveFiles = MemoryDriveFiles()
     private var notesForgotten = true
+    private val radio = FakeRadio()
 
     private suspend fun TestScope.actions(drives: DriveFiles = driveFiles): GarageActions {
         saved.update { it.add(civic, "Civic", civicVin) }
         val book = DriveBook(drives)
         val watch = CarWatch(
-            backgroundScope, FakeRadio(), saved, SavedHold(MemoryFile()), MutableStateFlow(true), appShown = flowOf(false), callUp = flowOf(false),
+            backgroundScope, radio, saved, SavedHold(MemoryFile()), MutableStateFlow(true), appShown = flowOf(false), callUp = flowOf(false),
             now = { Instant.fromEpochMilliseconds(testScheduler.currentTime) }, time = testScheduler.timeSource, newId = { CarId("new") }, decoder = vinNeverDecodes, drives = book,
         )
         return GarageActions(this, saved, watch, book, forgetNotes = { notesForgotten })
@@ -71,6 +76,21 @@ class GarageActionsTest {
         assertEquals(1L, actions.notesNotCleared.value)
         actions.notesNoticeGone(1L)
         assertNull(actions.notesNotCleared.value)
+    }
+
+    @Test
+    fun anAdapterListedByASearchThatEndedCanStillBePicked() = runTest {
+        val obdLink = NearbyAdapter("00:11", "OBDLink CX")
+        radio.sightings = flow {
+            emit(obdLink)
+            awaitCancellation()
+        }
+        val actions = actions()
+        actions.search(civic)
+        advanceTimeBy(31.seconds)
+        actions.pick(obdLink)
+        runCurrent()
+        assertEquals(listOf(obdLink), radio.connected)
     }
 
     @Test

@@ -120,14 +120,14 @@ class ScanningTest {
     }
 
     @Test
-    fun searchThatFoundAdaptersKeepsThemListedWhenItStops() = runTest {
+    fun searchThatFoundAdaptersKeepsThemListedWhenItEnds() = runTest {
         radio.sightings = flow {
             emit(obdLink)
             awaitCancellation()
         }
         val scanning = scanning()
         scanning.search(target = null)
-        assertEquals(ScanState.Searching(listOf(obdLink), target = null), scanning.state.value)
+        assertEquals(ScanState.Seen(listOf(obdLink), target = null), scanning.state.value)
     }
 
     @Test

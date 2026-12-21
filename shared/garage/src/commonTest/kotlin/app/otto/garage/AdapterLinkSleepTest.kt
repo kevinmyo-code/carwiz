@@ -154,6 +154,19 @@ class AdapterLinkSleepTest {
     }
 
     @Test
+    fun aLinkThatComesIntoUseWhileWaitingToReconnectTriesAtOnce() = runTest {
+        val (radio, link) = awayAfterAConnect()
+        testScheduler.advanceTimeBy(3.minutes)
+        assertIs<LinkState.Reconnecting>(link.state.value)
+        val tried = radio.attemptsAt.size
+        radio.refuse = null
+        inUse.value = true
+        testScheduler.runCurrent()
+        assertEquals(tried + 1, radio.attemptsAt.size)
+        assertEquals(LinkState.Connected(obdLink), link.state.value)
+    }
+
+    @Test
     fun aReleasedSleepingLinkIsNotWokenLater() = runTest {
         val (_, link) = awayAfterAConnect()
         testScheduler.advanceTimeBy(11.minutes)
