@@ -16,9 +16,11 @@ class AndroidDebugLog(
     val file: RollingLogFile,
     private val now: () -> Instant = Clock.System::now,
     private val writer: Executor = Executors.newSingleThreadExecutor(),
+    private val uploads: DebugLog = DebugLog.Off,
 ) : DebugLog {
     override fun write(topic: LogTopic, message: String) {
         Log.d(topic.tag, message)
+        uploads.write(topic, message)
         val line = logLine(now(), topic, message)
         writer.execute { file.append(line) }
     }

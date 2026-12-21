@@ -25,6 +25,8 @@ class AdminMetricsTest < ActionDispatch::IntegrationTest
       old.consults.create!(why: "user_asked", day: Date.new(2026, 12, 19), answer: "Injector.")
       fresh.usage_turns.create!(turn_id: "t1", day: Date.new(2026, 12, 19))
       fresh.feedbacks.create!(kind: "problem", summary: "Cut out.", user_said: "It cut out.", turn_marks: [], app_version: "1", platform: "android")
+      fresh.diagnostic_logs.create!(batch_id: "batch-0001", app_version: "1", platform: "android", dropped: 0, lines: [], lines_withheld: 0,
+        first_at: Time.current, last_at: Time.current, uploaded_at: Time.current)
 
       body = metrics
 
@@ -36,6 +38,7 @@ class AdminMetricsTest < ActionDispatch::IntegrationTest
       assert_equal({ "day" => "2026-12-19", "new_installs" => 1, "active_installs" => 2, "calls" => 1, "talk_minutes" => 10.0, "consults" => 1, "estimated_cents" => 41 }, today)
       assert_equal [ { "install" => old.id.first(8), "estimated_cents" => 103, "talk_minutes" => 30.0, "consults" => 1 } ], body["top_spenders"]
       assert_equal({ "problem" => 1 }, body.dig("signals", "feedback_7d"))
+      assert_equal 1, body.dig("signals", "diagnostic_logs_today")
       assert_equal 300, body.dig("caps", "monthly_spend_cap_cents")
     end
   end

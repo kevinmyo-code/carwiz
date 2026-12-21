@@ -3,6 +3,7 @@ package app.otto.voice
 import android.content.Context
 import app.otto.BuildConfig
 import app.otto.backend.BackendInstallRemoval
+import app.otto.backend.BackendLogUploads
 import app.otto.backend.BackendOutcomeUploads
 import app.otto.backend.BackendRefused
 import app.otto.backend.BackendRegistration
@@ -14,6 +15,7 @@ import app.otto.backend.InstallRemoval
 import app.otto.backend.InstallToken
 import app.otto.backend.KeystoreCipher
 import app.otto.backend.NoBackendKnowledge
+import app.otto.backend.NoLogServer
 import app.otto.backend.NoOutcomeServer
 import app.otto.backend.NoTranscriptServer
 import app.otto.backend.NoWantedBuilds
@@ -25,6 +27,7 @@ import app.otto.backend.TestLabCheck
 import app.otto.backend.WantedBuildsSource
 import app.otto.bedrock.OkHttpConverseStream
 import app.otto.cartesia.OkHttpCartesiaSockets
+import app.otto.garage.LogUploads
 import app.otto.garage.OutcomeUploads
 import app.otto.graph.AppBuild
 import app.otto.graph.DirectVoice
@@ -100,6 +103,13 @@ class VendorWiring(private val backend: String?) {
 
     fun wantedBuilds(): WantedBuildsSource =
         if (backend != null) BackendWantedBuilds(OkHttpCalls(http), backend, Platform.Android) else NoWantedBuilds
+
+    fun logUploads(context: Context): LogUploads =
+        if (backend != null) {
+            BackendLogUploads(OkHttpCalls(http), installToken(context), backend, BuildConfig.VERSION_NAME, Platform.Android)
+        } else {
+            NoLogServer
+        }
 
     fun vehicleKnowledge(context: Context): VehicleKnowledge =
         if (backend != null) {
