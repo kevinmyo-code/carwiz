@@ -20,12 +20,17 @@ import app.otto.obd.DebugLog
 import app.otto.voice.CallDistiller
 import app.otto.voice.DeleteOutcome
 import app.otto.voice.Distilled
+import app.otto.voice.Feedback
+import app.otto.voice.FeedbackBox
+import app.otto.voice.FeedbackSent
+import app.otto.voice.FeedbackType
 import app.otto.voice.MemoryFile
 import app.otto.voice.PastCall
 import app.otto.voice.PastCallsFile
 import app.otto.voice.ServerAnswer
 import app.otto.voice.StoredCallMemory
 import app.otto.voice.TranscriptUploads
+import app.otto.voice.TypedReports
 import app.otto.voice.UnreadableCopy
 import app.otto.voice.VoiceLog
 import app.otto.voice.demo.NoCallMemory
@@ -43,6 +48,7 @@ import kotlinx.coroutines.test.runTest
 class OttoGraphTest {
     private val transcripts = CountedUploads()
     private val logs = CountedLogs()
+    private val feedback = mutableListOf<Feedback>()
 
     @Test
     fun aPhoneWithNoDistillerRemembersNothing() = runTest {
@@ -76,6 +82,14 @@ class OttoGraphTest {
         assertEquals(1, logs.deletes)
     }
 
+    @Test
+    fun aTypedReportGoesToTheBackendsFeedbackPort() = runTest {
+        val report = checkNotNull(TypedReports.of(FeedbackType.Problem, "The adapter drops after a minute."))
+
+        assertEquals(FeedbackSent.Sent, graph(memory = null).reports.send(report))
+        assertEquals(listOf(report), feedback)
+    }
+
     private fun TestScope.graph(memory: MemoryFiles?, reachable: Boolean = false): OttoGraph {
         val scope = backgroundScope
         return OttoGraph(
@@ -83,7 +97,16 @@ class OttoGraphTest {
             PhoneFiles(Text(), {}, Text(), NoDrives(), Calls(), Unreadable(), memory, Text()),
             NoRadio(),
             { VinDecode.UnknownVin },
-            BackendPorts(reachable, transcripts, OutcomeUploads { _ -> error("no outcome is due in these tests") }, logs),
+            BackendPorts(
+                reachable,
+                transcripts,
+                OutcomeUploads { _ -> error("no outcome is due in these tests") },
+                logs,
+                FeedbackBox {
+                    feedback += it
+                    FeedbackSent.Sent
+                },
+            ),
             UserSwitches(MutableStateFlow(true), MutableStateFlow(true)),
             MutableStateFlow(false),
             MutableStateFlow(false),

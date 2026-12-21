@@ -36,6 +36,7 @@ Follow [the team workflow](docs/proposals/team-workflow.md), which is decided. T
 
 - Work lands on `dev` by pull request. Never push to `dev` or `master` directly.
 - GitHub deletes a branch when its pull request merges. Delete your branch yourself when its pull request is abandoned. Never leave a finished branch on GitHub, and never hold more than 10 branches besides `dev` and `master`. If you cannot delete one, ask Kevin to.
+- A pull request that changes something Android users can notice adds one plain sentence for them in `docs/play/whats-new/`, which becomes Google Play's "What's new". See [the release notes](docs/release.md#how-the-release-notes-are-made).
 - Make one logical change in each commit. Add files by path, not with `git add -A`.
 - Android and iPhone ship the same features at the same time. A user-facing feature lands on both apps before a release. A pull request for one app names its partner pull request or issue, and the release waits for both. See [parity](docs/proposals/team-workflow.md#android-and-iphone-parity).
 
@@ -53,6 +54,7 @@ Follow [the team workflow](docs/proposals/team-workflow.md), which is decided. T
 | `shared/` | The Kotlin Multiplatform modules. The module table in `.claude/rules/code-structure.md` says what each holds. |
 | `iosApp/`, `.github/workflows/ios.yml` | The SwiftUI iPhone app and its simulator build, on GitHub Actions. `codemagic.yaml` holds the same build for Codemagic. See [the iOS build](docs/ios.md). |
 | `backend/` | The Rails API app on Postgres. Its readme lists the endpoints. |
+| `site/` | Otto's website, a static page. It is a draft until Kevin approves it. See [its readme](site/README.md). |
 | `infra/` | CloudFormation that Kevin applies from the laptop, such as the direct voice key user and budget. See [direct voice](docs/direct-voice.md#set-it-up). |
 | `.scratch/` | Maps and tickets from `/wayfinder`. It does not exist until the first map. |
 
