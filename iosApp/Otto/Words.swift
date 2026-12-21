@@ -583,6 +583,11 @@ enum Words {
     static let appearanceLightAbout = "For daylight"
     static func chooseCar(_ a1: some CustomStringConvertible) -> String { "Car: \(a1). Choose a car" }
     static let homeReturn = "Return to call"
+    static let updateRequiredTitle = "Update Otto to keep going"
+    static let updateRequiredLine = "This version is too old to work. Your garage and past calls stay on your phone."
+    static let updateReadyTitle = "A new version of Otto is ready"
+    static let updateReadyLine = "Get the latest fixes. Your garage and past calls stay on your phone."
+    static let updateNow = "Update"
     static let firstRunLabel = "Otto · your mechanic"
     static let firstRunTitle = "Set up your first car"
     static let firstRunLine = "Otto asks what he needs to know about your car and saves your answers."
