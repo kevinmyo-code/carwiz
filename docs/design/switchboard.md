@@ -586,6 +586,26 @@ The adapter key on Home says how the link goes in one glance. Its lamp is the 10
 - A Scan block with the line "Plug the adapter in, turn the ignition on, then scan." and a solid Scan button.
 - The foot holds the call pill, "Call Otto" over "About" and the car's name, or "Return to call".
 
+### Account
+
+Sign-in is optional and lives only in Settings. It links this phone's install to a user on Otto's server, so that the user's name comes back on a new phone. Cars, scans, calls, and notes stay on the phone until sync is built. See [the accounts plan](../proposals/accounts.md). Kevin approved this section as written on 2026-12-21.
+
+- An "Account" block (`account`) is the first block in Settings, above the Past calls block.
+- Signed out, the block shows the `muted` line "Sign in so Otto knows you on your next phone. Your cars and calls stay on this phone for now." (`account_about`), then the sign-in buttons, 10 dp apart.
+  - Android shows one tonal button, "Continue with Google" (`account_google`), with Google's four-colour G mark, 20 dp, at the left of the words. Google's branding rules ask for the mark.
+  - The iPhone shows "Sign in with Apple" first, then "Continue with Google". The Apple button is Apple's own `SignInWithAppleButton`, 52 dp high, with the pill radius, black in light and white in dark, as Apple's rules ask. The Google button is the tonal button with the G mark. App Store Guideline 4.8 asks for Apple sign-in beside Google sign-in.
+  - While a sign-in runs, both buttons are off and the one pressed says "Signing in" (`account_signing_in`).
+- Signed in, the block shows a row with the name in `heading`, or "Signed in" (`account_signed_in`) when there is no name, over "With Google" or "With Apple" (`account_with_google`, `account_with_apple`) in `small` and `muted`. Under the row sit a tonal "Sign out" button (`sign_out`), then the `muted` line "Deletes your account and your name from Otto's server, and signs out every phone that uses it. What this phone keeps stays." (`delete_account_about`), then a tonal "Delete my account" button (`delete_account`).
+- Sign out acts at once, with no sheet, and shows the toast "Signed out" (`signed_out`). When the server cannot be reached, the app stays signed in and shows the failure toast "Otto couldn't sign you out. Try again." (`sign_out_failed`).
+- "Delete my account" opens a sheet that works as the Delete my data sheet does. Title "Delete your account?" (`delete_account_title`). Body "Otto deletes your account, your name, and what its server keeps about every phone signed in to it, including uploaded call transcripts. Cars, calls, and notes on this phone stay." (`delete_account_body`). Cancel, and a solid "Delete" (`delete`). While it deletes, both buttons are off and the solid one says "Deleting". When it works, the sheet says "Your account is deleted" (`account_deleted`) with Done, and Settings shows the signed-out block. When it fails, the sheet stays open, says "Nothing was deleted. Otto couldn't reach its server." (`account_not_deleted`) in `strong`, and the solid button says "Try again".
+- A sign-in that fails shows a failure toast, and the block stays signed out. A sign-in that the user cancels shows nothing.
+  - "Google sign-in isn't set up yet." (`sign_in_not_set_up`), or "Apple sign-in isn't set up yet." on the iPhone, when the build has no client id or the server answers `provider_not_configured`.
+  - "Too many sign-in tries. Try again later." (`sign_in_too_many`) when the server answers `429`.
+  - "Otto couldn't reach its server. Try again." (`sign_in_unreachable`) when the server cannot be reached or answers `provider_unavailable`.
+  - "Otto couldn't sign you in. Try again." (`sign_in_failed`) for any other failure.
+- On sign-in, the name moves once. A phone that knows the user's name sends it to the account. A phone that does not takes the account's name. Apple gives the name only on the first sign-in, and the app sends it to the account when the phone has none.
+- Delete my data signs this phone out too, and the account stays. Its signed-off lines do not change.
+
 ### Live data
 
 Kevin asked on 2026-12-19 for live data screens like those of LEGION's head unit. This screen is prototype A of three. Drive history and the freeze frame screen are B and C. Live data opens from the Car screen without a call. While it is on screen and the app is in front, the app reads the car's live values once a second, as a call does, and keeps the last 5 minutes. Leaving the screen or the app ends the window, unless a call is up. `CarWatch.showLive` switches the live recorder on, and `LiveBoard` in `shared/garage` turns the recorder's window into what both apps draw. A call that starts or ends while the screen is open keeps the same window.

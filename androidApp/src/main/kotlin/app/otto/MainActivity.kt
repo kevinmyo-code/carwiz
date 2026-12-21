@@ -16,6 +16,7 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import app.otto.log.shareDebugLog
 import app.otto.theme.OttoTheme
+import app.otto.ui.AccountViewModel
 import app.otto.ui.CallViewModel
 import app.otto.ui.DeleteDataViewModel
 import app.otto.ui.DeleteUploadsViewModel
@@ -61,6 +62,12 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    private val account: AccountViewModel by viewModels {
+        viewModelFactory {
+            initializer { AccountViewModel((application as OttoApplication).account) }
+        }
+    }
+
     private val deleteData: DeleteDataViewModel by viewModels {
         viewModelFactory {
             initializer { DeleteDataViewModel((application as OttoApplication).dataDeletion) }
@@ -87,11 +94,15 @@ class MainActivity : ComponentActivity() {
 
     override fun onStart() {
         super.onStart()
-        (application as OttoApplication).background.gate.appShown(true)
+        val app = application as OttoApplication
+        app.background.gate.appShown(true)
+        app.shownActivity.shown(this)
     }
 
     override fun onStop() {
-        if (!isChangingConfigurations) (application as OttoApplication).background.gate.appShown(false)
+        val app = application as OttoApplication
+        app.shownActivity.hidden(this)
+        if (!isChangingConfigurations) app.background.gate.appShown(false)
         super.onStop()
     }
 
@@ -120,6 +131,7 @@ class MainActivity : ComponentActivity() {
                     calls,
                     history,
                     memory,
+                    account,
                     deleteData,
                     deleteUploads,
                     reportIssue,
