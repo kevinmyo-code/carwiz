@@ -11,11 +11,7 @@ class InstallsController < ApplicationController
   end
 
   def show
-    render json: {
-      install_id: install.id,
-      turns_today: install.turns_on(Date.current),
-      daily_turn_limit: TurnCap.user.limit
-    }
+    render json: { install_id: install.id }
   end
 
   def destroy

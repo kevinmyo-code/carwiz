@@ -143,15 +143,6 @@ class VoiceTokensTest < ActionDispatch::IntegrationTest
     assert_equal [ "daily_limit", "2026-12-19T00:00:00Z" ], response.parsed_body.values_at("why", "resets_at")
   end
 
-  test "voice keys do not count against the daily turn limit" do
-    vendors_mint
-    post "/voice_tokens", headers: bearer(@token)
-
-    get "/install", headers: bearer(@token)
-
-    assert_equal 0, response.parsed_body["turns_today"]
-  end
-
   test "a refused cartesia token answers bad gateway" do
     @cartesia.reply(401, { error: "bad key" }.to_json)
 

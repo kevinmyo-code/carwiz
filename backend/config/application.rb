@@ -1,6 +1,5 @@
 require_relative "boot"
 require_relative "../lib/daily_talk_minutes"
-require_relative "../lib/daily_turn_limit"
 require_relative "../lib/feedback_read_key"
 require_relative "../lib/monthly_spend_cap"
 require_relative "../lib/request_body_limit"

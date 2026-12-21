@@ -16,14 +16,14 @@ class InstallsTest < ActionDispatch::IntegrationTest
     refute Install.where(token_digest: token).exists?
   end
 
-  test "an install checks itself with its token and sees today's usage" do
-    token = register
+  test "an install checks itself with its token and sees its id" do
+    post "/installs"
+    install_id, token = response.parsed_body.values_at("install_id", "token")
 
     get "/install", headers: bearer(token)
 
     assert_response :ok
-    assert_equal 0, response.parsed_body["turns_today"]
-    assert_equal Rails.configuration.x.daily_turn_limit, response.parsed_body["daily_turn_limit"]
+    assert_equal({ "install_id" => install_id }, response.parsed_body)
   end
 
   test "a missing token is unauthorized" do

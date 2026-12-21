@@ -174,13 +174,6 @@ class VehicleKnowledgeTest < ActionDispatch::IntegrationTest
     assert_equal [ 1 ], KnowledgeLookupHour.where(install_id: Install.authenticate(@token).id).pluck(:lookups)
   end
 
-  test "a lookup is not a voice turn" do
-    look_up("BMW", "M3", 2011)
-    get "/install", headers: bearer(@token)
-
-    assert_equal 0, response.parsed_body["turns_today"]
-  end
-
   test "a lookup without a known install token is refused before NHTSA is called" do
     look_up("BMW", "M3", 2011, token: "not-a-token")
 

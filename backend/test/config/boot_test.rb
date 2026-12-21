@@ -6,7 +6,6 @@ class BootTest < ActiveSupport::TestCase
     "RAILS_ENV" => "production",
     "DATABASE_URL" => "postgres://postgres@127.0.0.1:1/backend_production",
     "SECRET_KEY_BASE" => "test-only-not-a-secret",
-    "DAILY_TURN_LIMIT" => "5",
     "VIN_HASH_KEY" => "test-only-not-a-secret-" * 3,
     "GEMINI_API_KEY" => "test-only-not-a-key"
   }.freeze
@@ -29,22 +28,6 @@ class BootTest < ActiveSupport::TestCase
 
     refute status.success?
     assert_match "DATABASE_URL", err
-  end
-
-  test "production reads the daily turn limit from DAILY_TURN_LIMIT" do
-    out, err, status = boot(PRODUCTION.merge("DAILY_TURN_LIMIT" => "7"), "print Rails.configuration.x.daily_turn_limit")
-
-    assert status.success?, err
-    assert_equal "7", out
-  end
-
-  test "a daily turn limit below 1 refuses to boot" do
-    %w[0 -1].each do |limit|
-      _, err, status = boot(PRODUCTION.merge("DAILY_TURN_LIMIT" => limit), "print Rails.configuration.x.daily_turn_limit")
-
-      refute status.success?, limit
-      assert_match "DAILY_TURN_LIMIT", err
-    end
   end
 
   test "production reads the daily talk minutes from DAILY_TALK_MINUTES and gives 30 without it" do
