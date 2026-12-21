@@ -2,6 +2,7 @@ package app.otto.ui
 
 import android.text.format.DateFormat
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import app.otto.R
@@ -22,7 +23,7 @@ fun clockTime(at: Instant): String = phoneTimeFormat().format(at.toJavaInstant()
 
 @Composable
 fun phoneTimeFormat(dateSkeleton: String = ""): DateTimeFormatter {
-    val locale = Locale.getDefault()
+    val locale = LocalConfiguration.current.locales[0]
     val hours = if (DateFormat.is24HourFormat(LocalContext.current)) "Hm" else "hm"
     return DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(locale, dateSkeleton + hours), locale)
 }
