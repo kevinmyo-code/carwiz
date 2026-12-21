@@ -68,9 +68,7 @@ class ReadyAdapter internal constructor(private val elm: Elm327, val profile: Ad
 
     suspend fun vin(): Reading<Vin> = withCar { it.behindScans().vin() }
 
-    suspend fun nudge() {
-        elm.askIdentity()
-    }
+    suspend fun nudge() = elm.sendUnloggedIfAnswered(ASK_IDENTITY, Elm327.AT_REPLY)
 
     private fun Car.behindScans(): Car = waitingBeforeEachRequest { scansRunning.first { it == 0 } }
 

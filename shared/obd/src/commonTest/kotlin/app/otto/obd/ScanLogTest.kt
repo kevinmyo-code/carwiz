@@ -2,6 +2,8 @@ package app.otto.obd
 
 import kotlin.test.Test
 import kotlin.test.assertContains
+import kotlin.test.assertEquals
+import kotlin.test.assertIs
 import kotlin.test.assertTrue
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
@@ -53,6 +55,21 @@ class ScanLogTest {
     fun aCommandWithNoReplyIsLoggedWithItsWait() = runTest {
         scan(obdLinkCx, delays = mapOf("0902" to 10.minutes))
         assertContains(lines, "Otto/Elm < no reply after 5000 ms")
+    }
+
+    @Test
+    fun aNudgeIsLoggedOnlyWhenTheAdapterDoesNotAnswer() = runTest {
+        val adapter = FakeAdapter(backgroundScope, obdLinkCx)
+        adapter.openAdapter(log = log, time = testScheduler.timeSource) { start ->
+            val ready = assertIs<AdapterStart.Open>(start).adapter
+            lines.clear()
+            ready.nudge()
+            assertEquals(emptyList(), lines)
+            adapter.delays = mapOf("ATI" to 10.minutes)
+            ready.nudge()
+            assertEquals(listOf("Otto/Elm < no reply to ATI after 2000 ms"), lines)
+        }
+        assertEquals(3, adapter.sent.count { it == "ATI" })
     }
 
     @Test

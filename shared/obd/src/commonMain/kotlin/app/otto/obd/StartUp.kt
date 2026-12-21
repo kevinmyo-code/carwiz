@@ -62,7 +62,9 @@ internal suspend fun Elm327.setUp(known: AdapterProfile?): AdapterProfile? {
     return profile
 }
 
-internal suspend fun Elm327.askIdentity(): List<String>? = send("ATI", Elm327.AT_REPLY)
+internal const val ASK_IDENTITY = "ATI"
+
+internal suspend fun Elm327.askIdentity(): List<String>? = send(ASK_IDENTITY, Elm327.AT_REPLY)
 
 internal suspend fun Elm327.findCar(): Reading<Car> = when (val probe = request(Elm327.CAR_PROBE, Elm327.FIRST_OBD_REPLY)) {
     is Reading.Read -> {
