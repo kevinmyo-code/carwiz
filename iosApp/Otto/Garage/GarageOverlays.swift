@@ -11,6 +11,11 @@ struct GarageOverlays: View {
                 garage.notesNoticeGone(notice)
             }
         }
+        if let notice = garage.shown.notSaved {
+            Toast(text: Words.garageNotSaved, key: notice, shownFor: GarageOverlays.failureShownFor) {
+                garage.notSavedGone(notice)
+            }
+        }
         if let added = garage.added {
             Toast(text: Words.carAdded, key: added, shownFor: garage.toastShownFor) {
                 garage.addedShown(added)

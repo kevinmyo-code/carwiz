@@ -28,6 +28,7 @@ class GaragePageView internal constructor(
     val newCar: NewCarView?,
     val problems: List<GarageProblemView>,
     val notesNotCleared: Long?,
+    val notSaved: Long?,
 )
 
 class GarageCarView internal constructor(
@@ -111,7 +112,9 @@ class DetailsNotReadView internal constructor(val carName: String, val savedText
 
 internal class GarageInputs(val garage: Garage, val link: LinkState, val held: NearbyAdapter?, val scan: ScanState, val problems: List<GarageProblem>)
 
-internal fun garagePage(inputs: GarageInputs, callLive: Boolean, notesNotCleared: Long?, openIssues: Map<CarId, List<String>>, now: Instant, units: Units): GaragePageView {
+internal class GarageNotices(val notesNotCleared: Long?, val notSaved: Long?)
+
+internal fun garagePage(inputs: GarageInputs, callLive: Boolean, notices: GarageNotices, openIssues: Map<CarId, List<String>>, now: Instant, units: Units): GaragePageView {
     val cars = inputs.garage.cars.map { carView(it, inputs.garage.selected == SelectedCar.Own(it.id), openIssues[it.id].orEmpty(), now, units) }
     return GaragePageView(
         cars = cars,
@@ -124,7 +127,8 @@ internal fun garagePage(inputs: GarageInputs, callLive: Boolean, notesNotCleared
         found = inputs.scan is ScanState.Found,
         newCar = (inputs.scan as? ScanState.NewCar)?.let { offer -> NewCarView(offer.vin?.value, offer.couldBe.map { CouldBeCarView(it.id, it.name) }) },
         problems = inputs.problems.map(::problemView),
-        notesNotCleared = notesNotCleared,
+        notesNotCleared = notices.notesNotCleared,
+        notSaved = notices.notSaved,
     )
 }
 

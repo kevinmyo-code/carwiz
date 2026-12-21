@@ -197,6 +197,10 @@ final class GarageModel: ObservableObject {
         garage.notesNoticeGone(shown: shown)
     }
 
+    func notSavedGone(_ shown: Int64) {
+        garage.notSavedGone(shown: shown)
+    }
+
     func dismissProblems() {
         garage.dismissProblems()
     }

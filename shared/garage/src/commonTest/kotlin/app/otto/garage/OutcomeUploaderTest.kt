@@ -151,7 +151,7 @@ class OutcomeUploaderTest {
     @Test
     fun deletingTheFixEntryDropsItsOutcomeCopy() {
         val sent = confirmed().decideOutcomes(send = true) { "id-1" }.outcomeCopied("id-1", OutcomeCopy.Sent)
-        val reopened = sent.deleteService(civic, 0)
+        val reopened = sent.deleteService(civic, 0, sent.car(civic)!!.maintenance.entries[0])
 
         assertEquals(DiagnosisState.Open, reopened.car(civic)!!.diagnoses.single().state)
         assertEquals(false, reopened.undecidedOutcomes())
