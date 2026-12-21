@@ -1,6 +1,7 @@
 class Install < ApplicationRecord
   class Gone < StandardError; end
 
+  belongs_to :user, optional: true
   has_many :usage_turns, dependent: :delete_all
   has_many :knowledge_lookup_hours, dependent: :delete_all
   has_many :consults, dependent: :delete_all
@@ -24,6 +25,40 @@ class Install < ApplicationRecord
 
   def forget!
     held { destroy! }
+  end
+
+  def issue_sign_in_nonce(now)
+    nonce = SignInNonce.issue
+    held { update!(sign_in_nonce_digest: SignInNonce.digest(nonce), sign_in_nonce_expires_at: now + SignInNonce::VALID_FOR) }
+    nonce
+  end
+
+  def take_sign_in_nonce(now)
+    held do
+      digest = sign_in_nonce_digest if sign_in_nonce_expires_at&.after?(now)
+      update!(sign_in_nonce_digest: nil, sign_in_nonce_expires_at: nil)
+      digest
+    end
+  end
+
+  def sign_in_as(identity, attempts: 2)
+    found = User.signed_in_as(identity)
+    held { update!(user: found.user) }
+    found
+  rescue ActiveRecord::InvalidForeignKey
+    (attempts -= 1).positive? ? retry : raise
+  end
+
+  def sign_out = held { update!(user: nil) }
+
+  def forget_account!
+    User.transaction do
+      owner = User.lock.find_by(id: user_id)
+      linked = owner ? Install.where(user_id: owner.id).lock.order(:id).to_a : []
+      raise(self.class.exists?(id) ? User::NotSignedIn : Gone) unless linked.any? { it.id == id }
+      linked.each(&:destroy!)
+      owner.destroy!
+    end
   end
 
   def still_kept!
