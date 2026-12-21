@@ -1,7 +1,7 @@
 package app.otto.garage.playbook
 
 private const val PURGE_VALVE_UNDER_WARRANTY =
-    "After years of use, the purge valve on these BMWs, which feeds fuel tank vapor to the engine, can leak or stick, " +
+    "After years of use, the purge valve on these BMWs, which feeds fuel tank vapor to the engine, can develop faults, " +
         "BMW found. Signs are a hard start, a rough idle, and a metallic noise from the valve. Test: with the engine " +
         "warm and idling, close off the line from that valve to the engine for a moment; if the short-term fuel trim " +
         "falls back toward zero, the valve leaks. Fix: a new valve. BMW extended the warranty on this valve to 15 years " +
@@ -12,7 +12,7 @@ internal val BMW_B_SERIES_BULLETIN_VARIANTS: List<PlaybookVariant> = listOf(
     PlaybookVariant(PURGE_VALVE_WARRANTY_2017.cars, codes("P0171", "P0441"), PURGE_VALVE_UNDER_WARRANTY, PURGE_VALVE_WARRANTY_2017.source),
     PlaybookVariant(PURGE_VALVE_WARRANTY_530I.cars, codes("P0171", "P0441"), PURGE_VALVE_UNDER_WARRANTY, PURGE_VALVE_WARRANTY_530I.source),
     PlaybookVariant(
-        (B46_B48_CARS.named("230i", "330i", "430i").madeIn(2018..2018) + B46_B48_CARS.named("X1", "X2").madeIn(2018..2019) +
+        (B46_B48_CARS.named("330i").madeIn(2018..2018) + B46_B48_CARS.named("230i", "430i", "X1", "X2").madeIn(2018..2019) +
             B58_CARS.named("340i", "440i", "M240i", "740i", "740Li").madeIn(2016..2019)),
         codes("P0171", "P0441"),
         "On B46, B48, and B58 BMWs built up to March 2019, BMW found the purge valve, which feeds fuel tank vapor to the " +
@@ -24,8 +24,8 @@ internal val BMW_B_SERIES_BULLETIN_VARIANTS: List<PlaybookVariant> = listOf(
     ),
     PlaybookVariant(
         listOf(
-            CarMatch("BMW", setOf("X3"), 2018..2019),
-            CarMatch("BMW", setOf("X4"), 2019..2019),
+            CarMatch("BMW", setOf("X3"), 2018..2020),
+            CarMatch("BMW", setOf("X4"), 2019..2020),
             CarMatch("BMW", setOf("530i", "530i xDrive"), 2017..2020),
             CarMatch("BMW", setOf("540i", "540i xDrive"), 2018..2020),
         ),
@@ -35,34 +35,34 @@ internal val BMW_B_SERIES_BULLETIN_VARIANTS: List<PlaybookVariant> = listOf(
             "replace the fuel cap first and clear the code. If it comes back, ask for a smoke test that includes the " +
             "leak detector and its hose. Fix: a new leak detector with its hose. BMW extended the warranty on that part " +
             "to 15 years or 150,000 miles on the cars it lists by VIN, so ask a dealer to check yours first.",
-        Bulletin("BMW", "SI B01 09 21", 10224185),
+        Bulletin("BMW", "SI B01 09 21", 11035498),
     ),
     PlaybookVariant(
         TANK_VENT_LINE.cars,
         codes("P0441"),
-        "On X3 and X4 cars built up to March 10, 2021, BMW found that the vent line inside the fuel tank can come loose, " +
-            "so raw fuel runs into the charcoal canister and the leak detector. Test: ask whether the car smells of fuel " +
-            "near the right rear wheel or after a fill-up, then have a shop open the vapor lines there and look for " +
-            "liquid fuel. A BMW scanner may show 190F08 or 191C02. Fix: a shop lifts the fuel pump unit out, clips the " +
-            "vent line back in, and replaces any vapor part that got soaked. With a strong fuel smell, don't park it in " +
-            "a garage.",
+        "On X3 and X4 cars built up to March 10, 2021, BMW found that the vent line inside the fuel tank can come " +
+            "loose, so raw fuel runs into the charcoal canister and the leak detector. Test: have a shop check for " +
+            "liquid fuel in the charcoal canister and in the leak detector's pressure switch in the right rear wheel " +
+            "well. A BMW scanner may show 190F08 or 191C02. Fix: a shop lifts the fuel pump unit out, clips the vent " +
+            "line back in, and replaces any vapor part that got soaked. With a strong fuel smell, don't park it in a " +
+            "garage.",
         TANK_VENT_LINE.source,
     ),
     PlaybookVariant(
         RICH_IN_WINTER.cars,
         codes("P0172"),
-        "On B46 four-cylinder BMWs built up to July 15, 2018, BMW traced a rich code in cold weather to short trips. The " +
-            "oil never gets hot enough to boil off fuel, the fuel vapor goes back into the engine, and the computer's " +
-            "check was too sensitive. A BMW scanner shows 118002. Test: ask about cold starts and short drives, then " +
-            "read the fuel trims with the engine fully warm; if they are close to zero, nothing is broken. Fix: change " +
-            "the oil and filter with the engine warm, then have a dealer update the software. BMW says to replace no " +
-            "parts unless a test finds a real failure.",
+        "On B46 four-cylinder BMWs built up to July 15, 2018, BMW traced a rich code in cold weather to cold starts " +
+            "and short trips. The engine never warms fully, so fuel-heavy vapor isn't all drawn off, and the " +
+            "computer's check was too sensitive. A BMW scanner shows 118002. Test: ask about short drives, and have a " +
+            "shop check the mixture at warm idle, since other rich causes are possible. Fix: change the oil and filter " +
+            "with the engine warm, then have a dealer update the software. BMW says to replace no parts unless a test " +
+            "finds a real failure.",
         RICH_IN_WINTER.source,
     ),
     PlaybookVariant(
         VANOS_SOFTWARE.cars,
         codes("P0011", "P0012", "P0014", "P0015", "P0016", "P0017"),
-        "On B46, B48, and B58 BMWs built up to March 14, 2018, BMW found an engine computer software error that logs cam " +
+        "On B46 and B58 BMWs built up to March 14, 2018, BMW found an engine computer software error that logs cam " +
             "timing faults and makes the engine run rough at idle and on the road. A BMW scanner shows codes such as " +
             "130104, 130108, 130304, 130308, or 130E20. Only software versions 17-07-5 and 17-11-5 have the error. Test: " +
             "ask a dealer or a BMW shop to read the car's software level before anyone buys a VANOS part. Fix: a " +
@@ -107,12 +107,12 @@ internal val BMW_B_SERIES_BULLETIN_VARIANTS: List<PlaybookVariant> = listOf(
     PlaybookVariant(
         listOf(CarMatch("BMW", setOf("530e", "530e xDrive"), 2018..2020)),
         codes("P0045", "P0046", "P0299"),
-        "On the 2018 to 2020 530e, BMW found that the plug on the turbo's electric wastegate motor can lose contact at a " +
-            "pin. The check engine light comes on, the dash may show a drivetrain malfunction, and the engine loses " +
-            "power. Test: with the engine cold and off, have a shop unplug that motor and look at the plug and the pins " +
-            "for discoloration. Fix: if they are discolored, a new plug, pins, and motor. If they look clean and the " +
-            "motor failed, only the motor. BMW extended its warranty to 15 years or 150,000 miles on the cars it lists " +
-            "by VIN, so ask a dealer before you pay.",
+        "On the 2018 to 2020 530e, BMW found that the plug on the turbo's electric wastegate motor can lose contact at " +
+            "a pin. The engine loses power and warning lights come on. Test: first ask a dealer whether a software " +
+            "campaign is still open, since BMW does that one instead. If not, with the engine cold and off, have a " +
+            "shop look at the motor's plug and pins for discoloration. Fix: if they are discolored, a new plug, pins, " +
+            "and motor. If they look clean and the motor failed, only the motor. BMW extended its warranty to 15 years " +
+            "or 150,000 miles on the cars it lists by VIN.",
         Bulletin("BMW", "SI B01 07 21", 10199286),
     ),
     PlaybookVariant(
@@ -121,8 +121,9 @@ internal val BMW_B_SERIES_BULLETIN_VARIANTS: List<PlaybookVariant> = listOf(
         "On X1, X2, 228i, and M235i cars built up to November 9, 2019, BMW found the throttle can freeze shut when the " +
             "car sits at 23 degrees Fahrenheit or colder. After the start, the engine light comes on and the engine " +
             "won't go past about 800 to 1,200 rpm. A BMW scanner shows 10170C or 100213. Test: ask how cold it was. If " +
-            "the fault came right after a cold start and is gone once the engine is warm, ice is the likely cause, not a " +
-            "bad throttle. Fix: a dealer software update that shakes the throttle free at each cold start.",
+            "the fault came right after a cold start and is gone once the engine is warm, ice is the likely cause, not " +
+            "a bad throttle. Fix: a dealer software update that moves the throttle several times during a cold start " +
+            "to break the ice.",
         FROZEN_THROTTLE.source,
     ),
     PlaybookVariant(
@@ -148,23 +149,22 @@ internal val BMW_B_SERIES_BULLETIN_VARIANTS: List<PlaybookVariant> = listOf(
     PlaybookVariant(
         HYBRID_MISFIRE_SOFTWARE.cars,
         codes("P0300", "P0301", "P0302", "P0303", "P0304"),
-        "On the 330e and 530e plug-in hybrids, BMW found engine computer software that logs misfires under moderate " +
-            "throttle, or as the car slows after it. Cylinder 1 is always in the list, and the other three show up at " +
-            "times. A BMW scanner shows 140110. Test: look at the freeze frame; a cylinder 1 misfire at medium load on a " +
-            "car that runs smoothly fits this. Ask a dealer for the software level, since versions from October 2021 on " +
-            "have the fix. Fix: a software update first. If the misfire returns, test the coil and the plug on that " +
-            "cylinder.",
+        "On the 330e and 530e plug-in hybrids, BMW found engine computer software that can misjudge the mixture as too " +
+            "rich, which can lead to misfires under moderate throttle. Cylinder 1 is always in the list. A BMW scanner " +
+            "shows 140110. Test: look at the freeze frame; a cylinder 1 misfire at medium load on a car that otherwise " +
+            "runs smoothly fits this. Fix: newer software. BMW made it a free service action, so ask a dealer if yours " +
+            "is still open. If the misfire returns after it, have the dealer take it up with BMW.",
         HYBRID_MISFIRE_SOFTWARE.source,
     ),
     PlaybookVariant(
         G60_G70_SOFTWARE.cars,
-        codes("P0171", "P0172", "P0300", "P0301", "P0302", "P0303", "P0304", "P0305", "P0306"),
+        codes("P0171", "P0172"),
         "On the newest 540i and 740i, the 2024 and later 5 Series and the 2023 and later 7 Series, BMW found engine " +
-            "computer software that logs a lean or a rich mixture, sometimes with misfires, when nothing is broken. A " +
-            "BMW scanner shows 034AA5 or 034AA8. Test: if the idle is smooth and the fuel trims sit close to zero with " +
-            "the engine warm, suspect the software. Fix: a dealer update, released in July 2025 for the 7 Series and in " +
-            "November 2025 for the 5 Series. Most of these cars are still under warranty, so let the dealer diagnose it " +
-            "before anyone buys parts.",
+            "computer software that logs a lean or a rich mixture, sometimes with uneven combustion. A BMW scanner " +
+            "shows 034AA5 or 034AA8. Test: ask a dealer for the car's software level, and read the freeze frame for " +
+            "when the fault set. Fix: a dealer update, released in July 2025 for the 7 Series and in November 2025 for " +
+            "the 5 Series. These are newer cars, so check the warranty and let the dealer diagnose it before anyone " +
+            "buys parts.",
         G60_G70_SOFTWARE.source,
     ),
     PlaybookVariant(
@@ -193,21 +193,21 @@ internal val BMW_B_SERIES_BULLETIN_VARIANTS: List<PlaybookVariant> = listOf(
         codes("P0597", "P0598", "P0599"),
         "On the early X1 28i, from 2016 and 2017, BMW found the wiring to the electrically heated thermostat can get " +
             "damaged, and coolant can creep into the harness. The dash may warn that the engine is overheating. A BMW " +
-            "scanner shows 1D2401, 1D2402, or 1D2404. Test: with the engine cold, unplug the thermostat and look for " +
-            "coolant or green crust in the plug, and check the coolant for an odd color. Fix: the thermostat comes with " +
-            "its bracket and water pump as one part. If there is corrosion inside, get a BMW shop's opinion first. If " +
-            "the temperature climbs, stop the engine.",
+            "scanner shows 1D2401, 1D2402, or 1D2404. Test: with the engine cold, unplug the thermostat, look for " +
+            "coolant in the plug, and check the coolant for an odd color. Fix: the thermostat comes with its bracket " +
+            "and water pump as one part. If those show corrosion, BMW's bulletin calls for a new engine, so have a BMW " +
+            "shop check first. If the temperature climbs, stop the engine.",
         THERMOSTAT_WIRING.source,
     ),
     PlaybookVariant(
         B46_B48_CARS.named("230i", "430i").madeIn(2017..2019) + B46_B48_CARS.named("330i").madeIn(2017..2018),
-        codes("P0128", "P0217"),
-        "On 2, 3, and 4 Series cars built from April 4, 2015 to October 1, 2018, BMW found that the plastic coolant vent " +
-            "line can break where it clips onto the cylinder head, and the coolant runs out. Low coolant can set a " +
-            "thermostat code, and then the engine overheats. Test: with the engine cold, check the coolant level, then " +
-            "follow the thin hose from the expansion tank to the cylinder head and look for white crust, wetness, or a " +
-            "cracked clip. Fix: the updated vent line. BMW ran a free service action, so ask a dealer if yours is still " +
-            "open. If the temperature climbs, stop the engine.",
+        codes("P0217"),
+        "On 2, 3, and 4 Series cars built from April 4, 2015 to October 1, 2018, BMW found that the coolant vent line " +
+            "can break at its quick coupling on the cylinder head, and the coolant runs out. Lost coolant can overheat " +
+            "the engine. Test: with the engine cold, check the coolant level, then follow the thin hose from the " +
+            "expansion tank to the cylinder head and look for white crust, wetness, or a cracked coupling. Fix: a new " +
+            "vent line. BMW ran a free service action, so ask a dealer if yours is still open. If the temperature " +
+            "climbs, stop the engine.",
         Bulletin("BMW", "SI B17 01 21", 10214256),
     ),
     PlaybookVariant(
@@ -216,25 +216,25 @@ internal val BMW_B_SERIES_BULLETIN_VARIANTS: List<PlaybookVariant> = listOf(
             CarMatch("BMW", setOf("530e", "530e xDrive"), 2018..2020),
             CarMatch("BMW", setOf("740e", "740e xDrive"), 2017..2019),
         ),
-        codes("P0128", "P0217"),
-        "On the 2017 to 2019 530i and 740e and the 2018 to 2020 530e, BMW found that the plastic clip on the breathing " +
-            "line from the cylinder head to the coolant expansion tank gets brittle, cracks, and leaks coolant. Low " +
-            "coolant can set a thermostat code, and then the engine overheats. Test: with the engine cold, check the " +
-            "coolant level and look for crust or drips along that thin line and under the car. Fix: a new line. BMW " +
-            "extended the warranty on it to 10 years or 120,000 miles on the cars it lists by VIN, so ask a dealer. If " +
-            "the temperature climbs, stop the engine.",
+        codes("P0217"),
+        "On the 2017 to 2019 530i and 740e and the 2018 to 2020 530e, BMW found that the plastic quick connector on " +
+            "the breathing line from the cylinder head to the coolant expansion tank can get brittle, crack, and leak " +
+            "coolant. Lost coolant can overheat the engine. Test: with the engine cold, check the coolant level and " +
+            "look for crust or drips along that thin line and under the car. Fix: a new line. BMW extended the " +
+            "warranty on it to 10 years or 120,000 miles on the cars it lists by VIN, so ask a dealer. If the " +
+            "temperature climbs, stop the engine.",
         Bulletin("BMW", "SI B01 05 25", 11018561),
     ),
     PlaybookVariant(
         (B46_B48_CARS.named("330i", "Z4").madeIn(2019..2026) + B46_B48_CARS.named("430i").madeIn(2021..2026) +
             B46_B48_CARS.named("X3", "X4", "530i").madeIn(2020..2026)),
-        codes("P0128", "P0217"),
-        "On newer four-cylinder 3, 4, and 5 Series, X3, X4, and Z4 cars, BMW found that coolant can leak from the oil " +
-            "filter housing. The seal presses too hard on a small insert in the housing, and the insert cracks. Low " +
-            "coolant can set a thermostat code, and then the engine overheats. Test: with the engine cold, check the " +
-            "coolant level, then look with a light below the oil filter for wetness or dried crust. A shop can pressure " +
-            "test the system. Fix: BMW fits new seals and a redesigned insert, not a whole new housing. If the " +
-            "temperature climbs, stop the engine.",
+        codes("P0217"),
+        "On newer four-cylinder 3, 4, and 5 Series, X3, X4, and Z4 cars, BMW found coolant can leak from the oil " +
+            "filter housing. The seal can press too hard on a small insert, which deforms and leaks. Only the B46D and " +
+            "B48P engine versions are listed, so check the engine code. Test: with the engine cold, check the coolant " +
+            "level, then look with a light below the oil filter for wetness or dried crust. A shop can pressure test " +
+            "the system. Fix: BMW fits new seals and a redesigned insert, not a whole new housing. If the temperature " +
+            "climbs, stop the engine.",
         Bulletin("BMW", "SI B11 10 25", 11026946),
     ),
 )

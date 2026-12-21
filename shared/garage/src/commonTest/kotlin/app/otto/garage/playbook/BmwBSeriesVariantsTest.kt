@@ -35,10 +35,10 @@ class BmwBSeriesVariantsTest {
 
     @Test
     fun aB46GetsTheCoolantLeakThatBmwFoundOnItsModel() {
-        assertEquals(setOf("SI B17 01 21"), bulletins("P0128", car("330i", 2017, 2.0)))
-        assertEquals(setOf("SI B01 05 25"), bulletins("P0128", car("530i", 2018, 2.0)))
-        assertEquals(setOf("SI B11 10 25"), bulletins("P0128", car("X3", 2022, 2.0)))
-        assertEquals(emptySet(), bulletins("P0128", car("X3", 2022, 3.0)))
+        assertEquals(setOf("SI B17 01 21"), bulletins("P0217", car("330i", 2017, 2.0)))
+        assertEquals(setOf("SI B01 05 25"), bulletins("P0217", car("530i", 2018, 2.0)))
+        assertEquals(setOf("SI B11 10 25"), bulletins("P0217", car("X3", 2022, 2.0)))
+        assertEquals(emptySet(), bulletins("P0217", car("X3", 2022, 3.0)))
     }
 
     @Test
@@ -76,7 +76,7 @@ class BmwBSeriesVariantsTest {
     @Test
     fun anM340iThatVpicCallsA340iGetsTheSameFindings() {
         val byVpic = car("340i", 2023, 3.0)
-        listOf("P0171", "P0299", "P0128").forEach { code ->
+        listOf("P0171", "P0299", "P0217").forEach { code ->
             assertEquals(variants(code, car("M340i", 2023, 3.0)), variants(code, byVpic), code)
         }
     }

@@ -1,5 +1,7 @@
 package app.otto.garage.playbook
 
+import app.otto.model.Fuel
+
 private val B46_IN_2_3_4_SERIES = B46_B48_CARS.named("230i", "330i", "430i")
 private val B46_X1 = B46_B48_CARS.named("X1")
 private val B46_X2 = B46_B48_CARS.named("X2")
@@ -16,7 +18,7 @@ private val FIRST_B58 = (B58_IN_2_3_4_SERIES + B58_7_SERIES + B58_CARS.named("54
 
 private val PURGE_VALVE_CODES = bmwCodes("118001", "118401", "190F08", "191C02", "195014")
 private const val PURGE_VALVE_WEARS =
-    "the purge valve, which feeds fuel tank vapor to the engine, can leak or stick with age, with hard starts, a rough idle, " +
+    "the purge valve, which feeds fuel tank vapor to the engine, can develop faults with age, with hard starts, a rough idle, " +
         "and a metallic noise from the valve, and BMW extended its warranty to 15 years or 150,000 miles on the cars it lists by VIN"
 
 internal val PURGE_VALVE_WARRANTY = BmwBulletin(
@@ -79,8 +81,8 @@ internal val RICH_IN_WINTER = BmwBulletin(
     nhtsaId = 10161546,
     cars = (FIRST_B46_B48 + (B46_B48_CARS.named("X2", "X3"))).madeIn(2016..2018),
     codes = bmwCodes("118002"),
-    finding = "on B46 cars built up to July 15, 2018, cold starts and short winter trips let fuel build up in the oil, and the engine " +
-        "computer's check was too sensitive; the fix is an oil change and new software, with no parts unless a real failure is found",
+    finding = "on B46 cars built up to July 15, 2018, cold starts and short winter trips leave fuel-heavy vapor in the engine, and the " +
+        "engine computer's check was too sensitive; the fix is an oil change and new software, with no parts unless a real failure is found",
 )
 
 internal val VANOS_SOFTWARE = BmwBulletin(
@@ -91,7 +93,7 @@ internal val VANOS_SOFTWARE = BmwBulletin(
         "130E20", "130F20", "130104", "130715", "130108", "130713", "130308", "130714", "130304", "130716", "13070B", "130709", "13070C",
         "13070A",
     ),
-    finding = "on B46, B48, and B58 cars built up to March 14, 2018, two versions of the engine computer's software set these cam " +
+    finding = "on B46 and B58 cars built up to March 14, 2018, two versions of the engine computer's software set these cam " +
         "timing faults and make the engine run rough, and the fix is a software update",
 )
 
@@ -172,11 +174,11 @@ internal val CRANK_WHEEL_SOFTWARE = BmwBulletin(
 
 internal val HYBRID_MISFIRE_SOFTWARE = BmwBulletin(
     number = "SI B12 10 21",
-    nhtsaId = 10212786,
+    nhtsaId = 10228426,
     cars = listOf(CarMatch("BMW", setOf("330e", "330e xDrive", "530e", "530e xDrive"), 2021..2022)),
     codes = bmwCodes("140110", "140210", "140310", "140410"),
-    finding = "on the 330e and 530e plug-in hybrids, the engine computer's software logs misfires under moderate throttle or as the car " +
-        "slows, and the fix is a software update",
+    finding = "on the 330e and 530e plug-in hybrids, the engine computer's software can misjudge the mixture as too rich, which can " +
+        "lead to misfires, and the fix is a software update",
 )
 
 internal val G60_G70_SOFTWARE = BmwBulletin(
@@ -196,7 +198,7 @@ internal val LOST_CRANK_SIGNAL = BmwBulletin(
         CarMatch("BMW", setOf("228i", "228i xDrive", "428i", "428i xDrive", "M235i", "M235i xDrive", "435i", "435i xDrive"), 2014..2016),
         CarMatch("BMW", setOf("320i", "320i xDrive", "328i", "328i xDrive", "528i", "528i xDrive"), 2012..2017, liters = 2.0),
         CarMatch("BMW", setOf("335i", "335i xDrive", "535i", "535i xDrive"), 2012..2016),
-        CarMatch("BMW", setOf("X3"), 2013..2017),
+        CarMatch("BMW", setOf("X3"), 2013..2017, fuel = Fuel.Gasoline),
         CarMatch("BMW", setOf("X4"), 2015..2018),
     ),
     codes = bmwCodes("160001", "160020", "11A002", "180001", "180101"),

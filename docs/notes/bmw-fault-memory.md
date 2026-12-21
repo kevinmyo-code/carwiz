@@ -46,7 +46,7 @@ The garage saves the result with the scan. A scan saved before this change loads
 
 `BmwCodeFacts` in `shared/voice` adds a line after the generic codes, for the user's own car and for a guest car. Each code carries its meaning when `BmwCodeMeanings` in `shared/garage/.../playbook/BmwCodeMeanings.kt` has it. The meanings, in our own words, are in `BmwCodeTexts.kt`. They hold only the codes that BMW bulletins on NHTSA name.
 
-One code can be in more than one bulletin. SI B12 14 12 names 130108 for loose bolts on older sixes, and SI B12 08 18 names it for a software error on the B46, B48, and B58. So each bulletin lists the cars it covers, and the lookup takes the car:
+One code can be in more than one bulletin. SI B12 14 12 names 130108 for loose bolts on older sixes, and SI B12 08 18 names it for a software error on the B46 and B58. So each bulletin lists the cars it covers, and the lookup takes the car:
 
 - When one or more bulletins cover the car, Otto hears what each of them found.
 - When none covers the car, Otto hears the meaning and the bulletin numbers, and he is told not to say what those bulletins found. The same holds for a car whose details are unknown.
@@ -57,17 +57,17 @@ One code can be in more than one bulletin. SI B12 14 12 names 130108 for loose b
 | --- | --- | --- | --- |
 | SI B12 14 12, October 2014 | 10149287 | 2A7A, 2A7C, 2A82, 2A87, 2D54, 2D55, 2D5A, 2D5B, 2D60, 2D61, 2D9F, 2DA1, 300C to 300F, and on F-series cars 130104, 130108, 130304, 130308, 130E11, 130F11, 164020, 164021, 164030, and 164031 | VANOS gear bolts loosen or break on N51, N52, and N55 sixes built from September 2009 to as late as April 2012. |
 | SI B11 06 16, May 2016 | 10151300 | 2A37, 2A47, and on the F10 and F25 134E08 | Oil leaks past the Valvetronic sensor gasket into the sensor plug or the DME plug on N51 and N52 sixes. |
-| SI B01 05 11, December 2012 | 10150364 | 2A17, 2B3A, 2B3B, 2B3C, and 2B3D | The fuel tank leak check pump (DMTL) wears out on 2007 to 2009 X5 3.0si cars with the N52K. |
+| SI B01 05 11, March 2016 | 10151160 | 2A17, 2B3A, 2B3B, 2B3C, and 2B3D | The fuel tank leak check pump (DMTL) can fail on 2007 to 2009 X5 3.0si and xDrive30i cars. The warranty of 10 years has run out. |
 
 `BmwBSeriesBulletins.kt` holds the bulletins for the B46, B48, and B58:
 
 | Bulletin | NHTSA id | Codes | Finding |
 | --- | --- | --- | --- |
-| SI B01 03 24, SI B01 04 19, SI B01 04 24 | 11035497, 11008102, 11009011 | 118001, 118401, 190F08, 191C02, 195014 | The purge valve leaks or sticks with age. The warranty is 15 years or 150,000 miles. |
+| SI B01 03 24, SI B01 04 19, SI B01 04 24 | 11035497, 11008102, 11009011 | 118001, 118401, 190F08, 191C02, 195014 | The purge valve develops faults with age. The warranty is 15 years or 150,000 miles. |
 | SI B13 04 20 | 10176363 | 118001, 118401, 191C02, 195014 | The purge valve breaks inside. |
 | SI B16 03 22 | 10227547 | 190F08, 191C02 | A vent line in the fuel tank comes loose on the X3 and X4. |
 | SI B16 04 17 | 10146755 | 190302, 194006 | A loose fuel cap, a vapor leak, or a failed leak detector (NVLD). |
-| SI B11 07 17 | 10161546 | 118002 | Fuel builds up in the oil on short winter trips. |
+| SI B11 07 17 | 10161546 | 118002 | Fuel vapor stays in the engine on short winter trips. |
 | SI B12 08 18 | 10136333 | 130104, 130108, 130304, 130308, 130709, 13070A, 13070B, 13070C, 130713 to 130716, 130E20, 130F20 | A software error sets cam timing faults. |
 | SI B12 13 18 | 10188938 | 21A02D | A software error makes the engine run rough or hesitate. |
 | SI B12 28 16 | 10146784 | 123401, 123411, 123412, 123437 | Noise in the engine sensor harness upsets the wastegate signal. |
@@ -77,8 +77,8 @@ One code can be in more than one bulletin. SI B12 14 12 names 130108 for loose b
 | SI B12 31 16 | 10150963 | 10170F | Leaving the ignition on before starting puts the engine in limp mode. |
 | SI B12 21 17 | 10176362 | 151001 | A software error makes a cold start rough on the X1 and X2. |
 | SI B11 12 19 | 10171479 | 213A2B | The check for the crankshaft sensor wheel was too strict. |
-| SI B12 10 21 | 10212786 | 140110, 140210, 140310, 140410 | Software logs false misfires on the 330e and 530e. |
-| SI B12 11 25 | 11025668 | 033812 to 033819, 034AA5, 034AA8 | Software sets false faults on the newest 5 and 7 Series. |
+| SI B12 10 21 | 10228426 | 140110, 140210, 140310, 140410 | Software can misjudge the mixture and cause misfires on the 330e and 530e. The codes are in Rev 1 (10212786). |
+| SI B12 11 25 | 11025668 | 033812 to 033819, 034AA5, 034AA8 | A software error sets mixture and combustion faults on the newest 5 and 7 Series. |
 | SI B12 23 19 | 10163995 | 11A002, 160001, 160020, 180001, 180101 | A lost crankshaft signal can damage the catalytic converter. It also covers N20, N26, and N55 cars. |
 | SI B12 07 21 | 10252038 | 21B209 | The belt to the 48-volt starter generator slips. |
 | SI B11 18 16 | 10146810 | 1D2401, 1D2402, 1D2404 | Coolant gets into the thermostat wiring on the X1. |
