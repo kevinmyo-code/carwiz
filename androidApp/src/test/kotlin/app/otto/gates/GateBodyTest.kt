@@ -256,7 +256,7 @@ class GateBodyTest {
         val last = texts(contents(GateBody.of(carried(connectedNoCodes))).last())
         assertEquals("Nothing popped up.", last.first())
         assertTrue(last.last().startsWith("The app ran connect_adapter by itself"), last.last())
-        assertTrue("Connected to OBDLink CX, and the first read worked. No trouble codes are stored." in last.last(), last.last())
+        assertTrue("Connected to OBDLink CX, and the first read worked. Tell the user it is connected. No trouble codes are stored." in last.last(), last.last())
     }
 
     @Test
