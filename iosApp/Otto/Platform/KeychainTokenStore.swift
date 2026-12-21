@@ -2,6 +2,13 @@ import Foundation
 import OttoShared
 import Security
 
+struct KeychainFailed: Error, CustomStringConvertible {
+    let step: String
+    let status: OSStatus
+
+    var description: String { "keychain \(step) failed with status \(status)" }
+}
+
 final class KeychainTokenStore: NSObject, TokenStore {
     private let item: [String: Any] = [
         kSecClass as String: kSecClassGenericPassword,
@@ -9,27 +16,31 @@ final class KeychainTokenStore: NSObject, TokenStore {
         kSecAttrAccount as String: "token",
     ]
 
-    func read() -> String? {
+    func read() throws -> String? {
         var search = item
         search[kSecReturnData as String] = true
         search[kSecMatchLimit as String] = kSecMatchLimitOne
         var found: CFTypeRef?
-        guard SecItemCopyMatching(search as CFDictionary, &found) == errSecSuccess, let data = found as? Data else { return nil }
-        return String(data: data, encoding: .utf8)
+        let status = SecItemCopyMatching(search as CFDictionary, &found)
+        if status == errSecItemNotFound {
+            return nil
+        }
+        guard status == errSecSuccess else { throw KeychainFailed(step: "read", status: status) }
+        guard let data = found as? Data, let token = String(data: data, encoding: .utf8) else { throw KeychainFailed(step: "read", status: errSecDecode) }
+        return token
     }
 
-    func write(token: String) {
-        clear()
+    func write(token: String) throws {
+        try clear()
         var saved = item
         saved[kSecValueData as String] = Data(token.utf8)
         saved[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
         let status = SecItemAdd(saved as CFDictionary, nil)
-        if status != errSecSuccess {
-            NSLog("Otto/Install keychain write failed with status %d", status)
-        }
+        guard status == errSecSuccess else { throw KeychainFailed(step: "write", status: status) }
     }
 
-    func clear() {
-        SecItemDelete(item as CFDictionary)
+    func clear() throws {
+        let status = SecItemDelete(item as CFDictionary)
+        guard status == errSecSuccess || status == errSecItemNotFound else { throw KeychainFailed(step: "clear", status: status) }
     }
 }
