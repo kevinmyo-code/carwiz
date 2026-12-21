@@ -93,19 +93,53 @@ class VoiceTokensTest < ActionDispatch::IntegrationTest
   end
 
   test "once today's voice keys for all installs reach the cap any install is refused until tomorrow and cartesia is not asked" do
+    other = Install.register.last
     travel_to Time.utc(2026, 12, 18, 21, 30) do
-      other = Install.register.first
-      now = Time.current
-      UsageTurn.insert_all(Array.new(TurnCap::ALL_INSTALLS_VOICE_KEY_DAILY_LIMIT) do |n|
-        { install_id: other.id, turn_id: "voice-key-#{n}", day: Date.new(2026, 12, 18), kind: TurnCap::VOICE_KEY, created_at: now, updated_at: now }
-      end)
+      with_all_installs_limit(1) do
+        vendors_mint
+        post "/voice_tokens", headers: bearer(other)
+        assert_response :created
+
+        post "/voice_tokens", headers: bearer(@token)
+      end
+    end
+
+    assert_response :too_many_requests
+    assert_equal [ "all_installs_limit", "2026-12-19T00:00:00Z" ], response.parsed_body.values_at("why", "resets_at")
+    assert_equal 1, @cartesia.requests.size
+  end
+
+  test "deleting an install does not give its keys back to the all installs cap" do
+    deleted = Install.register.last
+    with_all_installs_limit(2) do
+      vendors_mint
+      post "/voice_tokens", headers: bearer(deleted)
+      delete "/install", headers: bearer(deleted)
+      vendors_mint
+      post "/voice_tokens", headers: bearer(@token)
+      assert_response :created
+      vendors_mint
 
       post "/voice_tokens", headers: bearer(@token)
     end
 
     assert_response :too_many_requests
-    assert_equal [ "all_installs_limit", "2026-12-19T00:00:00Z" ], response.parsed_body.values_at("why", "resets_at")
-    assert_empty @cartesia.requests
+    assert_equal "all_installs_limit", response.parsed_body["why"]
+    assert_equal 2, @cartesia.requests.size
+  end
+
+  test "a key that cartesia fails to mint counts against neither the install nor all installs" do
+    with_all_installs_limit(1) do
+      @cartesia.reply(502, { error: "upstream" }.to_json)
+      post "/voice_tokens", headers: bearer(@token)
+      assert_response :bad_gateway
+      vendors_mint
+
+      post "/voice_tokens", headers: bearer(@token)
+    end
+
+    assert_response :created
+    assert_equal 1, response.parsed_body["voice_keys_today"]
   end
 
   test "last month's spend does not count against this month's cap" do
@@ -182,5 +216,15 @@ class VoiceTokensTest < ActionDispatch::IntegrationTest
 
   def vendors_mint
     @cartesia.reply(200, { token: "cartesia-access-token" }.to_json)
+  end
+
+  def with_all_installs_limit(limit)
+    kept = TurnCap::ALL_INSTALLS_VOICE_KEY_DAILY_LIMIT
+    TurnCap.send(:remove_const, :ALL_INSTALLS_VOICE_KEY_DAILY_LIMIT)
+    TurnCap.const_set(:ALL_INSTALLS_VOICE_KEY_DAILY_LIMIT, limit)
+    yield
+  ensure
+    TurnCap.send(:remove_const, :ALL_INSTALLS_VOICE_KEY_DAILY_LIMIT)
+    TurnCap.const_set(:ALL_INSTALLS_VOICE_KEY_DAILY_LIMIT, kept)
   end
 end
