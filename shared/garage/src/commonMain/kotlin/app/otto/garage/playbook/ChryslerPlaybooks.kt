@@ -11,9 +11,10 @@ internal val CHRYSLER_PLAYBOOKS = listOf(
             Cause("low coolant or the wrong coolant mix", RepairKind.CoolingSystem),
         ),
         test = Thermostat,
-        fix = "The engine computer sets this when the coolant stays at or below 80 °C (176 °F) after more than 20 minutes of " +
-            "running. Check the coolant level with the engine cold. If the engine stays cold on a drive, test the coolant " +
-            "temperature sensor and its wiring first, since a sensor that reads low sets the same code, then replace the thermostat.",
+        fix = "The engine computer sets this when the coolant stays below about 80 °C (176 °F) on a drive. How long it waits depends " +
+            "on the load and on how cold the engine started, and very cold weather alone can set it. Check the coolant level with " +
+            "the engine cold. If the engine stays cold on a drive, test the coolant temperature sensor and its wiring first, since a " +
+            "sensor that reads low sets the same code, then replace the thermostat.",
         cost = CostRange(lowUsd = 80, highUsd = 310),
     ),
     CodePlaybook(

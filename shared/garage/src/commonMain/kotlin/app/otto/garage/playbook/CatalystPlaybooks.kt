@@ -13,8 +13,9 @@ internal val CATALYST_PLAYBOOKS = listOf(
         ),
         test = Catalyst,
         fix = "Fix any misfire or fuel trim fault first, or a new converter fails too. Check for exhaust leaks and test the rear " +
-            "oxygen sensor before buying a converter. Buy one that is legal where the user lives: California and some other states " +
-            "require a CARB-approved converter.",
+            "oxygen sensor before buying a converter. In the US, the maker's emissions warranty covers the converter for 8 years or " +
+            "80,000 miles, whichever comes first, so ask a dealer before paying. Buy one that is legal where the user lives: " +
+            "California and some other states require a CARB-approved converter.",
         cost = CostRange(lowUsd = 100, highUsd = 2_500),
     ),
 )

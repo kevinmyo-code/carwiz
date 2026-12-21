@@ -18,8 +18,9 @@ enum class ThermostatFinding(override val said: String) : Finding {
             "coolant temperature sensor that reads low. Check the coolant level, and have the sensor checked before buying a thermostat.",
     ),
     Borderline(
-        "the coolant warms up but stays below 85 °C (185 °F) on a steady drive, under the normal 90 to 105 °C (194 to 221 °F). The " +
-            "thermostat may open early. Retest after a 15-minute drive, ideally on a cold day.",
+        "the coolant warms up but stays below 85 °C (185 °F) on a steady drive. That can be normal on a car whose thermostat opens " +
+            "near 76 °C (169 °F), as on many Hondas; on most others the thermostat may open early. Compare with the opening " +
+            "temperature of this car's thermostat, and retest after a 15-minute drive, ideally on a cold day.",
     ),
 }
 

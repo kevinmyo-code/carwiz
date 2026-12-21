@@ -300,6 +300,9 @@ Numbers:
 | Thermostat starts opening | 180 to 195 F, fully open about 20 F higher | Advance Auto Parts |
 | Example thermostat | opens about 185 F (85 C) | Samarins |
 | Fully open | 190 to 210 F | eBay Motors blog |
+| Thermostat starts opening, Honda | 169 to 176 F (76 to 80 C) on the [1998 Accord 2.3](https://workshop-manuals.com/honda/accord_lx_sedan/l4-2254cc_2.3l_sohc_(vtec)_mfi/engine_cooling_and_exhaust/cooling_system/thermostat_engine_cooling/component_information/specifications/), [2004 Pilot](https://workshop-manuals.com/honda/pilot/v6-3.5l/engine_cooling_and_exhaust/cooling_system/thermostat_engine_cooling/component_information/specifications/), and [2005 TSX](https://workshop-manuals.com/acura/tsx/l4-2.4l/engine_cooling_and_exhaust/cooling_system/thermostat_housing_engine_cooling/component_information/specifications/) | Honda specifications |
+| Thermostat starts opening, Toyota | 176 to 183 F (80 to 84 C) on the [2001 Celica 1.8](https://workshop-manuals.com/toyota/celica_gt/l4-1.8l_(1zz-fe)/engine_cooling_and_exhaust/cooling_system/thermostat_engine_cooling/component_information/specifications/) | Toyota specifications |
+| Coolant target, BMW N52 | 105 C in normal running, 112 C in economy, 80 to 95 C under load | [BMW training ST501, MSV70](https://archive.org/download/BMWTechnicalTrainingDocuments/ST501%20New%20Engine%20Technology%20(Archive%201)/05_MSV70%20Engine%20Electronics.pdf) |
 | Normal warm coolant | 194 to 221 F (90 to 105 C) | Samarins |
 | Normal warm coolant | 195 to 220 F (90 to 105 C) | EngineerFix |
 | Normal warm coolant | about 200 F | AAA, KBB, YM |
@@ -308,6 +311,8 @@ Numbers:
 | Warm-up to regulated temperature | about 5 to 10 minutes of driving | EngineerFix |
 | Warm-up for decent heater output in many new cars | up to 20 to 25 minutes | Samarins |
 | RP code set rule | fails on two consecutive startups | RP P0128 |
+
+No single normal range fits every car. A Honda thermostat that opens at 76 to 80 C can hold the coolant under 85 C, and BMW aims for up to 112 C on the N52. Since 2026-12-21 the P0128 advice compares the coolant with the opening temperature of the car's own thermostat. The live test still uses one line for every car, 85 C. See [the fact-check](fact-check-2026-12-21.md#left-for-kevin).
 
 Stall temperature of a stuck-open thermostat: no fetched source gives a number. Samarins says temperature drops below normal while driving, especially on the highway in cold weather, and that near 194 F in cold weather the thermostat closes again. Advance says the engine never reaches optimal temperature. Do not state a specific stall figure to users. The RP target of 160 to 170 F implies a stuck-open engine sits below that when the code sets (inference).
 
@@ -735,6 +740,7 @@ More short names:
 | IAT | -40 °C (-40 °F) | 140 °C (284 °F) or more | TOY 2UZ-FE P0110, P0112, P0113, and TOY Prius P0113 |
 | MAF | about 0.0 g/s, for an open power or signal circuit | 271.0 g/s or more, for an open sensor ground | TOY 3rd generation Prius P0102 |
 | TPS | 0 % with 0 to 0.2 V, for an open supply or a short to ground | 100 % with 4.5 to 5.0 V, for an open ground | TOY 2UZ-FE P0120 to P2135 |
+| TPS, broken signal wire | 0 % on a Toyota | above 4.5 V on a 2010 Wrangler, with the connector unplugged | [Toyota P0120/41](https://lc100e.github.io/pdf/rm/rm630e/m_di_0045.pdf), [Chrysler P0122](https://s3.amazonaws.com/jeepwranglerjk2010/7c0333dd.html) |
 
 Set points in the same manuals: ECT below 0.14 V or above 4.91 V, IAT below 0.18 V or above 4.91 V, MAF below 0.2 V or above 4.9 V for 3 s, and TPS at 0.2 V or less, or at 4.8 V or more. The Prius TPS page uses 4.535 V for the high code. Healthy TPS readings at closed throttle are 10 to 24 % (2UZ-FE) and 8 to 20 % (Prius), and 64 to 98 % with the pedal down. The Chrysler P0118 page sets the code above 4.93 V and gives no scan tool reading.
 
@@ -1385,6 +1391,8 @@ A maker playbook covers a code from a maker's own range, such as P1, for one fam
 ### BD. Chrysler P1281 engine is cold too long
 
 OBDA says the code sets when the engine runs for more than 20 minutes and the computer never sees the coolant rise above 176 °F (80 °C). It lists a thermostat stuck open, high resistance in the coolant temperature sensor circuit, a failed sensor, and low coolant or the wrong mix. It prices the repair at $80 to $310. CF names the thermostat as the likely cause and replaces it. The playbook reuses the P0128 thermostat test, since both codes mean that the coolant stays too cold.
+
+The 20 minutes do not hold for every car. A 2CarPros mechanic gives Chrysler's own rule for [a 2003 Liberty](https://2carpros.com/questions/jeep-liberty-2003-jeep-liberty-code-p1281): the code sets when the coolant does not reach 181 °F (83 °C) after 3 minutes to one hour of driving, depending on the load and the starting temperature. The same rule says that extreme cold alone can set it. The playbook now says so.
 
 ### BE. Chrysler P1282 fuel pump relay control circuit
 
