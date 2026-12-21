@@ -21,6 +21,7 @@ import app.otto.voice.PastCalls
 import app.otto.voice.PastLine
 import app.otto.voice.TrainingCopy
 import app.otto.voice.TranscriptLine.Who
+import app.otto.voice.demo.NoFeedbackBox
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -61,7 +62,7 @@ class SavedPhoneDataTest {
 
     private fun TestScope.graph(): OttoGraph = phoneGraph(
         PhoneFiles(garageFile, {}, holdFile, drives, callsFile, callsCopy, MemoryFiles(memoryFile, memoryCopy, CallDistiller { _, _, _ -> Distilled.Retry("test") }), Text()),
-        BackendPorts(reachable = false, transcripts, OutcomeUploads { _ -> error("no outcome is due in these tests") }, CountedLogs()),
+        BackendPorts(reachable = false, transcripts, OutcomeUploads { _ -> error("no outcome is due in these tests") }, CountedLogs(), NoFeedbackBox),
         DebugLog { _, message -> logged += message },
     )
 

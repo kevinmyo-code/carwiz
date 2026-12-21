@@ -19,6 +19,7 @@ struct SettingsScreen: View {
     let onAskDeleteUploads: () -> Void
     let onDeleteUploads: () -> Void
     let onCloseDeleteUploads: () -> Void
+    let onReportIssue: () -> Void
     let onNotices: () -> Void
     let onBack: () -> Void
     @Environment(\.openURL) private var openURL
@@ -71,6 +72,9 @@ struct SettingsScreen: View {
                         }
                         .padding(.top, OttoSpace.row)
                         .padding(.bottom, OttoSpace.gutter)
+                    }
+                    Block(head: Words.settingsHelp, spacing: 0) {
+                        OpenRow(title: Words.reportIssue, onOpen: onReportIssue)
                     }
                     Block(head: Words.settingsAbout, spacing: 0) {
                         OpenRow(title: Words.privacyPolicy, ruled: true) { openPrivacyPolicy(openURL) }

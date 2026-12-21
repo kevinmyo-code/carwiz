@@ -44,6 +44,7 @@ fun SettingsScreen(
     deleteDataActions: DeleteDataActions,
     deleteUploads: DeleteUploads,
     deleteUploadsActions: DeleteDataActions,
+    onReportIssue: () -> Unit,
     onNotices: () -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
@@ -73,6 +74,9 @@ fun SettingsScreen(
                     DeleteChoice(stringResource(R.string.delete_my_data_about), stringResource(R.string.delete_my_data), deleteDataActions.onAsk)
                     DeleteChoice(stringResource(R.string.delete_uploads_about), stringResource(R.string.delete_uploads), deleteUploadsActions.onAsk)
                 }
+            }
+            ListBlock(head = stringResource(R.string.settings_help)) {
+                OpenRow(stringResource(R.string.report_issue), onReportIssue)
             }
             ListBlock(head = stringResource(R.string.settings_about)) {
                 OpenRow(stringResource(R.string.privacy_policy)) { links.openUri(PrivacyPolicy.LINK) }
@@ -147,6 +151,7 @@ private fun SettingsPreview() {
             deleteDataActions = DeleteDataActions(onAsk = {}, onDelete = {}, onClose = {}),
             deleteUploads = DeleteUploads.Closed,
             deleteUploadsActions = DeleteDataActions(onAsk = {}, onDelete = {}, onClose = {}),
+            onReportIssue = {},
             onNotices = {},
             onBack = {},
             modifier = Modifier.fillMaxSize().background(OttoTheme.colors.page),

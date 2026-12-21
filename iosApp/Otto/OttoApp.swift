@@ -19,6 +19,7 @@ struct OttoApp: App {
     private let notificationPresenter: NotificationPresenter
     @StateObject private var debugLog: DebugLogModel
     @StateObject private var deleteData: DeleteDataModel
+    @StateObject private var reportIssue: ReportIssueModel
     private let phone: OttoPhone
 
     init() {
@@ -46,6 +47,7 @@ struct OttoApp: App {
         _helpImprove = StateObject(wrappedValue: HelpImproveModel(phone: phone))
         _debugLog = StateObject(wrappedValue: DebugLogModel(phone: phone))
         _deleteData = StateObject(wrappedValue: DeleteDataModel(phone: phone))
+        _reportIssue = StateObject(wrappedValue: ReportIssueModel(phone: phone))
     }
 
     var body: some Scene {
@@ -63,6 +65,7 @@ struct OttoApp: App {
                 .environmentObject(notifications)
                 .environmentObject(debugLog)
                 .environmentObject(deleteData)
+                .environmentObject(reportIssue)
         }
         .onChange(of: scenePhase, initial: true) { _, phase in
             phone.garage.shown(on: phase != .background && UIApplication.shared.applicationState != .background)

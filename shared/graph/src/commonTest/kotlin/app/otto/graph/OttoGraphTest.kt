@@ -5,7 +5,12 @@ import app.otto.model.CarId
 import app.otto.voice.CallDistiller
 import app.otto.voice.DeleteOutcome
 import app.otto.voice.Distilled
+import app.otto.voice.Feedback
+import app.otto.voice.FeedbackBox
+import app.otto.voice.FeedbackSent
+import app.otto.voice.FeedbackType
 import app.otto.voice.StoredCallMemory
+import app.otto.voice.TypedReports
 import app.otto.voice.demo.NoCallMemory
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -18,6 +23,7 @@ import kotlinx.coroutines.test.runTest
 class OttoGraphTest {
     private val transcripts = CountedUploads()
     private val logs = CountedLogs()
+    private val feedback = mutableListOf<Feedback>()
 
     @Test
     fun aPhoneWithNoDistillerRemembersNothing() = runTest {
@@ -51,6 +57,25 @@ class OttoGraphTest {
         assertEquals(1, logs.deletes)
     }
 
-    private fun TestScope.graph(memory: MemoryFiles?, reachable: Boolean = false): OttoGraph =
-        phoneGraph(PhoneFiles(Text(), {}, Text(), Drives(), Calls(), Unreadable(), memory, Text()), BackendPorts(reachable, transcripts, OutcomeUploads { _ -> error("no outcome is due in these tests") }, logs))
+    @Test
+    fun aTypedReportGoesToTheBackendsFeedbackPort() = runTest {
+        val report = checkNotNull(TypedReports.of(FeedbackType.Problem, "The adapter drops after a minute."))
+
+        assertEquals(FeedbackSent.Sent, graph(memory = null).reports.send(report))
+        assertEquals(listOf(report), feedback)
+    }
+
+    private fun TestScope.graph(memory: MemoryFiles?, reachable: Boolean = false): OttoGraph = phoneGraph(
+        PhoneFiles(Text(), {}, Text(), Drives(), Calls(), Unreadable(), memory, Text()),
+        BackendPorts(
+            reachable,
+            transcripts,
+            OutcomeUploads { _ -> error("no outcome is due in these tests") },
+            logs,
+            FeedbackBox {
+                feedback += it
+                FeedbackSent.Sent
+            },
+        ),
+    )
 }
