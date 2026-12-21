@@ -19,6 +19,7 @@ struct OttoApp: App {
     private let notificationPresenter: NotificationPresenter
     @StateObject private var debugLog: DebugLogModel
     @StateObject private var deleteData: DeleteDataModel
+    @StateObject private var update: UpdateModel
     @StateObject private var reportIssue: ReportIssueModel
     @StateObject private var account: AccountModel
     private let phone: OttoPhone
@@ -49,6 +50,7 @@ struct OttoApp: App {
         _helpImprove = StateObject(wrappedValue: HelpImproveModel(phone: phone))
         _debugLog = StateObject(wrappedValue: DebugLogModel(phone: phone))
         _deleteData = StateObject(wrappedValue: DeleteDataModel(phone: phone))
+        _update = StateObject(wrappedValue: UpdateModel(phone: phone))
         _reportIssue = StateObject(wrappedValue: ReportIssueModel(phone: phone))
         _account = StateObject(wrappedValue: AccountModel(phone: phone))
     }
@@ -68,6 +70,7 @@ struct OttoApp: App {
                 .environmentObject(notifications)
                 .environmentObject(debugLog)
                 .environmentObject(deleteData)
+                .environmentObject(update)
                 .environmentObject(reportIssue)
                 .environmentObject(account)
                 .onOpenURL(perform: GoogleAccountSignIn.handle)

@@ -5,6 +5,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
@@ -110,5 +111,31 @@ class CarWatchWakeTest {
         val watch = watch()
         testScheduler.advanceTimeBy(30.minutes)
         assertIs<LinkState.Reconnecting>(watch.state.value)
+    }
+
+    @Test
+    fun anAdapterOutOfRangeStopsLookingLikeADriveAfterItsFirstTries() = runTest {
+        appShown.value = true
+        SavedHold(holdFile).write(obdLink)
+        val watch = watch()
+        testScheduler.advanceTimeBy(1.seconds)
+        assertEquals(LinkState.Reconnecting(obdLink, attempt = 1), watch.state.value)
+        assertEquals(true, watch.maybeDriving.value)
+        testScheduler.advanceTimeBy(10.minutes)
+        assertEquals(false, watch.maybeDriving.value)
+    }
+
+    @Test
+    fun openingTheAppHoldsForTenSecondsWhileTheLinkTriesAgain() = runTest {
+        callUp.value = true
+        SavedHold(holdFile).write(obdLink)
+        val watch = watch()
+        testScheduler.advanceTimeBy(10.minutes)
+        assertEquals(false, watch.maybeDriving.value)
+        appShown.value = true
+        testScheduler.advanceTimeBy(1.seconds)
+        assertEquals(true, watch.maybeDriving.value)
+        testScheduler.advanceTimeBy(10.seconds)
+        assertEquals(false, watch.maybeDriving.value)
     }
 }

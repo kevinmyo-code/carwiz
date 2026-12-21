@@ -9,6 +9,7 @@ import app.otto.backend.BackendRefused
 import app.otto.backend.BackendRegistration
 import app.otto.backend.BackendTranscriptUploads
 import app.otto.backend.BackendVehicleKnowledge
+import app.otto.backend.BackendWantedBuilds
 import app.otto.backend.BearerCalls
 import app.otto.backend.InstallDevice
 import app.otto.backend.InstallRemoval
@@ -17,6 +18,7 @@ import app.otto.backend.NoBackendKnowledge
 import app.otto.backend.NoLogServer
 import app.otto.backend.NoOutcomeServer
 import app.otto.backend.NoTranscriptServer
+import app.otto.backend.NoWantedBuilds
 import app.otto.backend.Platform
 import app.otto.backend.TokenStore
 import app.otto.cartools.GarageNameBook
@@ -31,6 +33,7 @@ import app.otto.graph.GraphScopes
 import app.otto.graph.MemoryFiles
 import app.otto.graph.OttoGraph
 import app.otto.graph.PhoneFiles
+import app.otto.graph.UpdatePorts
 import app.otto.graph.UserSwitches
 import app.otto.graph.VendorLinks
 import app.otto.model.Units
@@ -134,6 +137,14 @@ class OttoPhone(backendUrl: String, tokens: TokenStore, onnx: OnnxModels, notifi
         log,
         suspendsOffScreen = true,
     )
+    private val updates = graph.appUpdates(
+        buildNumber(),
+        UpdatePorts(
+            wanted = if (install != null) BackendWantedBuilds(backendCalls, backendUrl, Platform.Iphone) else NoWantedBuilds,
+            store = { it.storeUrl != null },
+            declined = DefaultsDeclinedBuild(),
+        ),
+    )
     private val current = graph.currentCall
     private val pastCalls = PastCallEdits(graph.callHistory, graph.transcriptUploader, graph.callMemory, screen)
     private val openIssues = combine(graph.callMemory.shelf, remembering.on) { shelf, on -> if (on) shelf.openIssues() else emptyMap() }
@@ -183,6 +194,7 @@ class OttoPhone(backendUrl: String, tokens: TokenStore, onnx: OnnxModels, notifi
         screen.launch { driveAlerts.run() }
         screen.launch { callBluetooth.run() }
         clips.decodeAhead()
+        screen.launch { updates.run() }
         screen.launch { keepScreenOnDuringCalls(current.call) }
     }
 
@@ -258,6 +270,12 @@ class OttoPhone(backendUrl: String, tokens: TokenStore, onnx: OnnxModels, notifi
     }
 
     fun homeShown() = homeWarmUp.homeShown()
+
+    fun watchUpdates(onChange: (UpdateAsk?) -> Unit): CallWatch = CallWatch(
+        screen.launch { updates.prompt.collect { prompt -> onChange(prompt?.let(::updateAsk)) } },
+    )
+
+    fun updateNotNow() = updates.notNow()
 
     fun openMemory(onChange: (MemoryPageView) -> Unit): OpenMemory = OpenMemory(graph.callMemory, remembering.on, garage.carNames, screenChild(), onChange)
 
@@ -340,7 +358,11 @@ class OttoPhone(backendUrl: String, tokens: TokenStore, onnx: OnnxModels, notifi
 
     private fun appVersion(): String = checkNotNull(NSBundle.mainBundle.objectForInfoDictionaryKey(VERSION_KEY) as? String) { "the app bundle has no $VERSION_KEY" }
 
+    private fun buildNumber(): Int =
+        checkNotNull((NSBundle.mainBundle.objectForInfoDictionaryKey(BUILD_KEY) as? String)?.toIntOrNull()) { "the app bundle has no whole number in $BUILD_KEY" }
+
     private companion object {
+        const val BUILD_KEY = "CFBundleVersion"
         const val VERSION_KEY = "CFBundleShortVersionString"
         const val GARAGE = "garage"
         const val PAST_CALLS = "past-calls"

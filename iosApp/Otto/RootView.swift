@@ -15,6 +15,8 @@ struct RootView: View {
     @EnvironmentObject private var notifications: NotificationAccess
     @EnvironmentObject private var debugLog: DebugLogModel
     @EnvironmentObject private var deleteData: DeleteDataModel
+    @EnvironmentObject private var update: UpdateModel
+    @Environment(\.openURL) private var openURL
     @EnvironmentObject private var reportIssue: ReportIssueModel
     @EnvironmentObject private var account: AccountModel
     @State private var screen = AppScreen.home
@@ -53,12 +55,19 @@ struct RootView: View {
         appearanceKey = chosen.rawValue
     }
 
+    private func openStore(_ ask: UpdateAsk) {
+        guard let store = URL(string: ask.storeUrl) else { return }
+        openURL(store)
+    }
+
     @ViewBuilder
     private var shownScreen: some View {
         if let fixed = screenshot.flatMap(FixedScreen.named) {
             fixed
         } else if call.onCallScreen {
             LiveCallScreen()
+        } else if let ask = update.ask, ask.mustUpdate {
+            UpdateScreen(onUpdate: { openStore(ask) })
         } else {
             ZStack(alignment: .bottom) {
                 appScreen
@@ -71,6 +80,9 @@ struct RootView: View {
                 ReportIssueSheet(state: reportIssue.state, actions: reportActions)
                 if call.heldStart != nil {
                     AiConsentSheet(onAgree: call.agreeToAi, onNotNow: call.notNow)
+                }
+                if let ask = update.ask {
+                    UpdateSheet(onUpdate: { openStore(ask) }, onNotNow: update.notNow)
                 }
             }
         }
