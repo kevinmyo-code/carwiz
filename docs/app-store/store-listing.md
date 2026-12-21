@@ -6,7 +6,7 @@ This page holds the text and the screenshots of Otto's App Store listing, so tha
 
 | Field | Limit | Value |
 | --- | --- | --- |
-| Name | 30 characters, unique on the store | Otto. If Apple says the name is taken, use "Otto: Car Mechanic". |
+| Name | 30 characters, unique on the store | Otto's Car Diagnostics, the same as on Google Play. The label under the icon stays "Otto". |
 | Subtitle | 30 characters | The mechanic you can call |
 | Bundle id | Fixed after the first upload | `com.kevinmyo.otto` |
 | SKU | Kevin's own id, never shown | `otto-ios` |
@@ -69,9 +69,9 @@ At most 4,000 characters. This is the Play description with the iPhone's differe
 
 ## Keywords
 
-At most 100 characters, commas with no spaces. The name and the subtitle already count, so these leave out "Otto" and "mechanic".
+At most 100 characters, commas with no spaces. The name and the subtitle already count, so these leave out "Otto", "car", "diagnostics", and "mechanic".
 
-> OBD2,OBD,check engine,car scanner,diagnostic,trouble code,ELM327,repair,engine light,DTC,auto
+> OBD2,OBD,check engine,scanner,trouble code,ELM327,repair,engine light,DTC,auto
 
 ## What to Test
 

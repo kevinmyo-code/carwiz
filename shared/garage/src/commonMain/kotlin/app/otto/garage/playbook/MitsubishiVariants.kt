@@ -1,0 +1,4 @@
+package app.otto.garage.playbook
+
+internal val MITSUBISHI_VARIANTS: List<PlaybookVariant> =
+    MITSUBISHI_ENGINE_BULLETINS + MITSUBISHI_DRIVETRAIN_BULLETINS + MITSUBISHI_OWNER_REPORTS
