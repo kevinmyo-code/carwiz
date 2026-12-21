@@ -105,6 +105,7 @@ E1 and E2 branch from `dev` and do not depend on each other. E3 waits for E1 and
 - [x] Adds `tools/evals/score.py`, which reads the outcomes on the laptop and prints top-1 and top-3 hit rates by code family, with counts.
 - [x] Unit: backend form tests. Score self-tests over fixed outcomes. Garage tests for the upload queue, and client tests for the request.
 - [x] The privacy policy names the outcome upload before the release that sends it.
+- [x] Since 2026-12-21 the phone sends every stage of a diagnosis, not only the judged ones, and problems with no code count too. The control center shows the score and the open cases. See [the backend readme](../../backend/README.md#diagnosis-outcomes).
 - [ ] Live: a fix that a scan confirms on Kevin's phone shows in `score.py`. A confirm needs a clean scan 14 days after the fix.
 
 ## What stays unproven
