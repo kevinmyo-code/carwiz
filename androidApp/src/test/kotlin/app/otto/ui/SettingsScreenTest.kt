@@ -15,6 +15,7 @@ import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import app.otto.backend.AccountState
 import app.otto.settings.Appearance
 import app.otto.theme.OttoColors
 import app.otto.theme.OttoTheme
@@ -62,6 +63,8 @@ class SettingsScreenTest {
                 onOpenMemory = { memoryOpened++ },
                 pastCalls = pastCalls,
                 onPastCalls = { pastCallsOpened++ },
+                account = AccountView(AccountState.SignedOut),
+                accountActions = noAccountActions,
                 deleteData = DeleteData.Closed,
                 deleteDataActions = DeleteDataActions(onAsk = {}, onDelete = {}, onClose = {}),
                 deleteUploads = deleteUploads,
@@ -115,7 +118,7 @@ class SettingsScreenTest {
     @Test
     fun tappingAnOptionChoosesIt() {
         show(Appearance.FollowSystem)
-        compose.onNodeWithText("Light").performClick()
+        compose.onNodeWithText("Light").performScrollTo().performClick()
         assertEquals(listOf(Appearance.Light), chosen)
     }
 
