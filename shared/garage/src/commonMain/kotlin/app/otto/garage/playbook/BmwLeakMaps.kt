@@ -57,7 +57,7 @@ internal val BMW_LEAK_MAPS = listOf(
         ),
         source = OwnerReports(
             listOf(
-                "https://bmwinsights.com/bmw-n52-rough-idle-causes/",
+                "https://g42.bimmerpost.com/forums/showthread.php?p=27157512",
                 "https://www.motor.com/magazinepdfs/102010_02.pdf",
             ),
         ),

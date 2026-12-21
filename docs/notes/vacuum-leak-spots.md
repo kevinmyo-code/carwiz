@@ -58,7 +58,7 @@ Sources:
 
 | # | Spot | Zone | Check at home |
 | --- | --- | --- | --- |
-| 1 | Crankcase vent (PCV) diaphragm, built into a plastic valve cover. An early car with a metal cover has a separate valve. | CrankcaseVent | At idle, ease the oil cap off. Light suction is normal. Suction that holds the cap down, or an idle that nearly stalls, points here. So does a whistle near the valve cover. |
+| 1 | Crankcase vent (PCV) diaphragm, built into a plastic valve cover. An early car with a metal cover has a separate valve. | CrankcaseVent | At idle, ease the oil cap off. Light suction is normal. A cap that is hard to pull off points here. So does a whistle near the valve cover. |
 | 2 | Intake boots | AirIntakeBoot | Squeeze the boots and look for cracks. |
 | 3 | DISA valve seals, if the car has the valves. Most 128i, 325i, 328i, and 528i have none. | IntakeRunnerValve | Smoke test around the valve. |
 | 4 | Oil cap seal | OilFillerCap | Check the cap's rubber seal for cracks or flattening. |
@@ -68,8 +68,8 @@ The brake booster hose is not a spot. On this engine a vacuum pump feeds the boo
 
 Sources:
 
-- https://bmwinsights.com/bmw-n52-rough-idle-causes/ (the spots, models)
-- https://bmwinsights.com/bmw-n52-pcv-failure-symptoms/ (PCV in the valve cover, oil cap test, whistle)
+- https://g42.bimmerpost.com/forums/showthread.php?p=27157512 (an E90 owner's hunt: loose intake boot clamps, hard manifold gaskets, a cracked vent hose, the oil cap test)
+- [MOTOR magazine, October 2010](https://www.motor.com/magazinepdfs/102010_02.pdf) (a cap that is hard to pull off points to the vent valve)
 - [BMW training ST501, engine mechanical](https://archive.org/download/BMWTechnicalTrainingDocuments/ST501%20New%20Engine%20Technology/04_Engine%20Mechanical.pdf) (little vacuum in the intake manifold, a vacuum pump for the brake booster)
 - [BMW training ST613, engine mechanical](https://archive.org/download/BMWTechnicalTrainingDocuments/ST613%202007%20NG6%20Engines/03_2007%2520Engine%2520Mechanical.pdf) (the vent valve built into the plastic cover of the N52KP and N51)
 - [BMW SI B11 03 08](https://static.nhtsa.gov/odi/tsbs/2018/MC-10145282-9999.pdf) (a good valve keeps a slight vacuum in the crankcase)
@@ -285,4 +285,4 @@ All engines in the brief made it. These gaps remain.
 - No fetched page names the Civic Si, the TSX, the Odyssey, or the Ridgeline. Their rows rest on the shared engine.
 - No fetched page names the TJ or WJ for the 4.0. Their rows rest on XJ sources.
 - Forum threads on wranglerforum.com, f150ecoboost.net, and 8thcivic.com refused the fetch, so they are not used.
-- The go-parts.com pages credit an AI research assistant, and bmwinsights.com reads as a content farm. Neither meets the source bar for repair guides. These spots rest on them alone: all of the B58, the 5.0 PCV block test and runner shafts, the 3.5 EcoBoost manifold, PCV, and throttle gasket, the K24 and J35 manifold and booster, and the Jeep 3.6 intake tube.
+- The go-parts.com pages credit an AI research assistant, and bmwinsights.com reads as a content farm. Neither meets the source bar for repair guides. These spots rest on them alone: the N52 DISA valve seals, all of the B58, the 5.0 PCV block test and runner shafts, the 3.5 EcoBoost manifold, PCV, and throttle gasket, the K24 and J35 manifold and booster, and the Jeep 3.6 intake tube.

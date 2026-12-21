@@ -41,27 +41,29 @@ Kevin asked on 2026-12-17 for common issues from what Claude knows plus forums, 
 
 ## Owner reports so far
 
-A search on 2026-12-17 checked the tester cars for P0171 to P0175, P0420, and P0430. Four patterns met the rules above. A second pass for the misfire and P0128 playbooks added three more. A pass for the BMW N52 on 2026-12-20 added four more.
+A search on 2026-12-17 checked the tester cars for P0171 to P0175, P0420, and P0430. Four patterns met the rules above. A second pass for the misfire and P0128 playbooks added three more. A pass for the BMW N52 on 2026-12-20 added four more. The [2026-12-21 fact-check](fact-check-2026-12-21.md) corrected six of the eleven.
 
 | Car | Codes | Pattern |
 | --- | --- | --- |
 | BMW E46 3 Series sixes, 1999-2006 | P0171, P0174 | Vacuum leaks: intake boot, CCV hoses, DISA O-ring, oil cap seal |
 | Jeep Cherokee XJ 4.0, 1996-2001 | P0171, P0174 | Injector O-rings, CCV hose, throttle body bellows |
-| Ford F-150 and Explorer 3.5 EcoBoost, 2011-2020 | P0171, P0174 | Fuel rail pressure sensor reads wrong |
+| Ford F-150 3.5 EcoBoost, 2011-2020, and Explorer 3.5 EcoBoost, 2013-2019 | P0171, P0174 | Fuel rail pressure sensor reads wrong, seen on two Explorers |
 | BMW E46 3 Series sixes, 1999-2006 | P0128 | Thermostat stuck open |
 | Ford F-150 3.5 EcoBoost, 2011-2020 | P0300 to P0306 | Worn or cracked spark plugs; owners change them near 50,000 miles |
 | Mitsubishi Lancer Evolution X | P0300 to P0304 | Stock plugs fail when overtightened |
-| Ford F-150 3.5 EcoBoost, 2011-2020 | P0420, P0430 | Aftermarket converters fail the monitor; Ford converters clear it |
-| BMW N52 sixes | P0171, P0174 | The crankcase vent diaphragm in the valve cover tears |
+| Ford F-150 3.5 EcoBoost, 2011-2020 | P0420, P0430 | Aftermarket converters often fail the monitor; one 2016 truck cleared only with Ford converters |
+| BMW N52 sixes | P0171, P0174 | The crankcase vent diaphragm in the plastic valve cover tears; an early metal cover has a separate valve |
 | BMW N52 sixes | P0128 | The electric thermostat sticks open; owners often change the water pump with it |
 | BMW N52 sixes | P0011, P0012, P0014, P0015 | A dirty or sticking VANOS solenoid; swap the intake and exhaust solenoids to see if the code moves |
 | BMW N52 sixes | P0300 to P0306 | A leaking valve cover gasket fills the spark plug wells with oil |
+
+The 2015 and 2016 F-150 also came with a 3.5 V6 without turbos. vPIC says that a 2017 truck has the turbos, and says nothing for 2011 to 2016. So the EcoBoost reports on those trucks ask the user which engine it is, and the 2017 match needs the turbo flag. `ECOBOOST_35_F150` in `FordCars.kt` holds the match.
 
 No pattern was found for the Outlander, the K-series Hondas, the Evo X, the Swift Sport, the MX-5, or the B48 and B58 on these codes. Forum knowledge for those cars is mostly about misfires, boost leaks, and EVAP, which come with those playbooks.
 
 ## Bulletins for misfire, EVAP, and P0128
 
-The misfire, EVAP, and P0128 playbooks landed on 2026-12-17, and these bulletins were read and added: Ford TSB 13-8-1 (2011-2012 3.5 EcoBoost charge air cooler misfire, read on Ford's own service page; no NHTSA id was found for it), Ford TSBs 19-2286 and 19-2384, Mitsubishi 10024797 and TSB-13-13-001REV, Ford 10177705, Mazda 10032546 and 10129576, Acura 10118837, and Chrysler 603111.
+The misfire, EVAP, and P0128 playbooks landed on 2026-12-17, and these bulletins were read and added: Ford TSB 13-8-1 (2011-2012 3.5 EcoBoost charge air cooler misfire, read on Ford's own service page; no NHTSA id was found for it), Ford TSBs 19-2286 and 19-2384, Mitsubishi 10024797 and TSB-13-13-001REV, Ford SSM 48991 (10177705) and TSB 21-2168 (10198582), Mazda 01-002/18 (10129576), Acura 10118837, and Chrysler 603111. Mazda 10032546, about the fuel caps of the 2006 and 2007 cars, is folded into the entry for 01-002/18, which covers the same cars and codes.
 
 Left out, because the summary gives no cause and no fix: Ford 10058096 (2011-2013 EcoBoost misfires), Acura 630973 (2002 RSX P0128), and Chrysler 609988 (1997-2000 Cherokee leak detection pump).
 
@@ -79,8 +81,8 @@ The 2012 and 2013 328i matches only with a 3.0 liter engine, because the 2012 F3
 | Bulletin | NHTSA id | Codes | Finding |
 | --- | --- | --- | --- |
 | SI B12 18 14, September 2015 | 10147237 | P0300 to P0306 | Bosch ignition coils on N51 and N52 engines built from April 2006 wear out and misfire. BMW fits Delphi coils, part 12 13 8 616 153. |
-| SI B12 14 12, October 2014 | 10149287 | P0011, P0012, P0014 to P0017, P0340, P0341 | VANOS gear bolts loosen or break on N51, N52, and N55 cars built from September 2009 to as late as April 2012. The bulletin names BMW faults 2D5A, 2D5B, 2D60, 2D61, 2D9F, and 2DA1. |
+| SI B12 14 12, October 2014 | 10149287 | P0011, P0012, P0014 to P0017, P0340, P0341 | VANOS gear bolts loosen or break on N51, N52, and N55 cars built from September 2009. NHTSA recalls 14V-176 and 23V-707 now cover them, free, up to July 2012. The bulletin names BMW faults 2D5A, 2D5B, 2D60, 2D61, 2D9F, and 2DA1. |
 
-The VANOS bulletin covers the 128i, 135i, 328i, 335i, 528i, 535i, X3, and X5 in their own build windows. Its variant lists each window in its words, because the app does not know the build date.
+The car list of the VANOS variant follows the two recalls, not the bulletin, so it adds the 640i, the X6, and the Z4. It comes from NHTSA's recall data and [BMW's own recall sheet](https://static.nhtsa.gov/odi/rcl/2023/RCRIT-23V707-7601.pdf). The app does not know the build date, so the variant sends the user to nhtsa.gov/recalls or a dealer with their VIN before they pay for anything.
 
 BMW SI B11 03 08 (NHTSA 10145282) lists the N52 and says that faults in the crankcase vent system raise the mixture adaptations. It names no cars, so it is not a variant. It backs the N52 owner report for P0171 and P0174.
