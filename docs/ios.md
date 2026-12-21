@@ -40,6 +40,8 @@ Otto remembers between calls on the iPhone, as on Android (#327). Home has the S
 
 Past calls works as on Android. Settings has the Past calls row with the last call. Past calls lists each call and has Delete all calls, and a call opens its Transcript, which has the delete icon and the wide call button. Each delete asks first in the same sheet as Android, with the same words, and forgets the call's notes. The deletes and their toasts are `PastCallEdits` in `shared/voice`, shared with Android. With Help improve Otto on, the iPhone uploads a call's transcript, as Android does.
 
+Settings starts with the Account block, as on Android: sign-in with Apple or Google, the line that says how sync goes, Sign out, and Delete my account. `PhoneAccount` in `shared/ios` carries the account and the sync state to Swift. A signed-in phone keeps its cars, logbook, and memory in step with the account through `PhoneSync` in `shared/graph`. Swift adds only the encryption, `CryptoKitCipher`, over CryptoKit. See [account sync](account-sync.md).
+
 A build with no `OTTO_BACKEND_URL` uses the demo voice vendors, as Android does, and the call screen shows a "Demo voice" tag. The app never holds a Gemini key.
 
 ## How it builds
