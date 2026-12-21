@@ -4,7 +4,7 @@ import SwiftUI
 
 enum GarageShot {
     case garage(GarageShown)
-    case home(GarageShown)
+    case home(GarageShown, rateAsk: PastCallsShown.RateAsk? = nil)
     case car(GarageShown.Car)
     case maintenance(GarageShown.Car)
     case intervals(GarageShown.Car)
@@ -31,6 +31,8 @@ enum GarageShot {
         "homecar": .home(connected),
         "homeclear": .home(GarageShown(loaded: true, cars: [clearCar], home: .own(clearCar), callLive: false, link: nil, lamp: .noAdapter, heldKey: nil, scan: .idle, found: false, newCar: nil, problems: [], notesNotCleared: nil)),
         "homenone": .home(GarageShown(loaded: true, cars: [], home: .none, callLive: false, link: nil, lamp: .noAdapter, heldKey: nil, scan: .idle, found: false, newCar: nil, problems: [], notesNotCleared: nil)),
+        "homerate": .home(connected, rateAsk: PastCallsShown.RateAsk(question: .howItWent, source: nil)),
+        "homeratewhy": .home(connected, rateAsk: PastCallsShown.RateAsk(question: .whatWentWrong, source: nil)),
         "homewaiting": .home(with(scan: .idle, link: GarageShown.Link(stage: .waiting, adapter: "OBDLink CX"), lamp: .waiting)),
         "adapter": .adapter(with(scan: .searching(adapters), link: GarageShown.Link(stage: .connected, adapter: "OBDLink CX"))),
         "adapternone": .adapter(with(scan: .idle)),
@@ -266,8 +268,8 @@ struct GarageShotView: View {
                     NewCarSheet(offer: offer, onClaim: { _ in }, onAdd: { _ in }, onJustCheck: {}, onDismiss: {})
                 }
             }
-        case let .home(shown):
-            HomeScreen(garage: shown, callLive: false, onCall: {}, onPick: { _ in }, onAnotherCar: {}, onGo: { _ in })
+        case let .home(shown, rateAsk):
+            HomeScreen(garage: shown, callLive: false, rateAsk: rateAsk, onRate: { _, _ in }, onCall: {}, onPick: { _ in }, onAnotherCar: {}, onGo: { _ in })
         case let .adapter(shown):
             AdapterScreen(shown: shown, actions: actions, onForget: {}, onBack: {})
         case let .car(car):

@@ -48,8 +48,19 @@ struct PastCallsShown {
         let source: PastCallsToastView?
     }
 
+    struct RateAsk {
+        enum Question {
+            case howItWent
+            case whatWentWrong
+        }
+
+        let question: Question
+        let source: RateAskView?
+    }
+
     let calls: Calls
     let toast: Toast?
+    var rateAsk: RateAsk? = nil
 
     static let loading = PastCallsShown(calls: .loading, toast: nil)
     static let apart = " · "
@@ -75,6 +86,7 @@ extension PastCallsShown {
     init(page: PastCallsPageView) {
         calls = PastCallsShown.calls(page.calls)
         toast = page.toast.map { Toast(id: $0.id, text: PastCallsShown.words($0.notice), shownFor: $0.shownForSeconds, source: $0) }
+        rateAsk = page.rateAsk.map { RateAsk(question: $0.asksWhy ? .whatWentWrong : .howItWent, source: $0) }
     }
 
     private static func calls(_ calls: PastCallsListView) -> Calls {
@@ -124,6 +136,8 @@ extension PastCallsShown {
             return Words.callNotesNotCleared
         case is CallsNotesNotClearedNoticeView:
             return Words.callsNotesNotCleared
+        case is RatingNotSavedNoticeView:
+            return Words.ratingNotSaved
         default:
             assertionFailure("no words for the past calls notice \(notice)")
             return Words.callsNotDeleted
