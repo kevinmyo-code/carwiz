@@ -13,4 +13,5 @@ val PastCallsNotice.text: Int
         PastCallsNotice.CallsNotDeleted -> R.string.calls_not_deleted
         PastCallsNotice.CallNotesNotCleared -> R.string.call_notes_not_cleared
         PastCallsNotice.CallsNotesNotCleared -> R.string.calls_notes_not_cleared
+        PastCallsNotice.RatingNotSaved -> R.string.rating_not_saved
     }

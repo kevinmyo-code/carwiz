@@ -607,6 +607,14 @@ enum Words {
     static func homeStatOdometer(_ a1: some CustomStringConvertible) -> String { "Odometer, \(a1)" }
     static func homeCallAbout(_ a1: some CustomStringConvertible) -> String { "About \(a1)" }
     static let homeCallAboutAnother = "About another car"
+    static let rateCall = "How did Otto do?"
+    static let rateCallGood = "Thumbs up"
+    static let rateCallBad = "Thumbs down"
+    static let rateCallWhy = "What went wrong?"
+    static let rateCallMisheard = "Misheard me"
+    static let rateCallWrongDiagnosis = "Wrong diagnosis"
+    static let rateCallTooSlow = "Too slow"
+    static let rateCallSomethingElse = "Something else"
     static let healthWordClear = "All clear"
     static let healthWordIncomplete = "Scan incomplete"
     static func homeClearScanned(_ a1: some CustomStringConvertible) -> String { "No codes. Scanned \(a1)" }
@@ -651,6 +659,7 @@ enum Words {
     static let callNotSaved = "Otto could not save this call"
     static let callNotDeleted = "Otto could not delete this call"
     static let callsNotDeleted = "Otto could not delete your calls"
+    static let ratingNotSaved = "Otto could not save your rating"
     static let deleteCall = "Delete this call"
     static let deleteCallTitle = "Delete this call?"
     static let deleteCallBody = "Otto deletes its transcript from this phone and any copy sent to Otto's server, and forgets what Otto learned only from this call."

@@ -63,6 +63,8 @@ class AdapterShotsTest {
         callLive = false,
         picks = CarPicks(onPick = {}, onAnotherCar = {}, onAddCar = {}),
         adapter = lamp,
+        rateAsk = null,
+        onRate = { _, _ -> },
         onCall = {},
         onGo = {},
         onShown = {},

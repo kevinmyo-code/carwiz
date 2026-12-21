@@ -82,6 +82,7 @@ fun OttoApp(
     val photoNotice by viewModel.photoNotice.collectAsStateWithLifecycle()
     val refused by backgroundRefused.collectAsStateWithLifecycle()
     val pastCalls by history.calls.collectAsStateWithLifecycle()
+    val rateAsk by history.rateAsk.collectAsStateWithLifecycle()
     val toast by history.toast.collectAsStateWithLifecycle()
     val accountView by account.view.collectAsStateWithLifecycle()
     val accountNotice by account.notice.collectAsStateWithLifecycle()
@@ -300,6 +301,8 @@ fun OttoApp(
                         callLive = callLive,
                         picks = CarPicks(onPick = viewModel::select, onAnotherCar = viewModel::selectAnotherCar, onAddCar = { route = Route.AddCar(Route.Home) }),
                         adapter = link.lamp,
+                        rateAsk = rateAsk,
+                        onRate = history::rate,
                         onCall = { if (callLive) calls.showLiveCall() else startCall() },
                         onGo = { route = it },
                         onShown = onHomeShown,
