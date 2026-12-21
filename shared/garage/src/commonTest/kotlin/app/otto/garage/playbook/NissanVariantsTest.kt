@@ -49,4 +49,12 @@ class NissanVariantsTest {
             assertEquals(emptyList(), codes.flatMap { variantsFor(it.value, neighbor) }, "${neighbor.year} ${neighbor.model}")
         }
     }
+
+    @Test
+    fun onlyAnS13WithItsOwnTwinCamEngineGetsTheKa24deLeakMap() {
+        assertEquals("Nissan KA24DE", VacuumLeakMaps.of(nissan(1992)).engine)
+        listOf(nissan(1990), nissan(1996), nissan(1992, liters = 2.0)).forEach { car ->
+            assertEquals("Any engine", VacuumLeakMaps.of(car).engine, "${car.year} ${car.engine}")
+        }
+    }
 }
