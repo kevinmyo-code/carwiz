@@ -6,11 +6,13 @@ import app.otto.sync.AccountSync
 import app.otto.sync.SyncCipher
 import app.otto.sync.SyncServer
 import app.otto.sync.SyncState
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 class SyncPorts(val server: SyncServer, val cipher: SyncCipher, val removeCarPhoto: suspend (CarId) -> Unit)
 
@@ -26,5 +28,5 @@ class PhoneSync internal constructor(private val account: AccountLink, private v
 
     suspend fun addToThisAccount() = sync.addToThisAccount()
 
-    suspend fun deleteAccount(): Boolean = account.deleteAccount().also { deleted -> if (deleted) sync.forgetAccount() }
+    suspend fun deleteAccount(): Boolean = account.deleteAccount().also { deleted -> if (deleted) withContext(NonCancellable) { sync.forgetAccount() } }
 }
