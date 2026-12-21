@@ -72,7 +72,7 @@ class AndroidFilesTest {
     private val carPhotos = CarPhotoFolder(folder)
     private val drives = DriveBook(DriveFolder(folder))
     private val own = androidFiles(garageCopies, sharedLog, sharedLogbooks, cameraPhoto, carPhotos, log)
-    private val phone = SavedPhoneData({}, hold, garage, memory, history, drives, own, log)
+    private val phone = SavedPhoneData({}, hold, garage, memory, history, drives, {}, own, log)
 
     @AfterTest
     fun cleanUp() {

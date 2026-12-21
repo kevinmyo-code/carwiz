@@ -10,10 +10,15 @@ import app.otto.background.createDriveAlertChannel
 import app.otto.background.keepServiceStarted
 import app.otto.background.postDriveAlert
 import app.otto.background.startOttoService
+import app.otto.backend.AccountLink
+import app.otto.backend.GoogleIdentityTokens
+import app.otto.backend.PrefsAccountStore
+import app.otto.backend.ShownActivity
 import app.otto.ble.BleRadio
 import app.otto.ble.DongleCompanion
 import app.otto.ble.dongleCompanion
 import app.otto.car.VpicVinDecoder
+import app.otto.cartools.GarageNameBook
 import app.otto.garage.PendingLog
 import app.otto.graph.BackendPorts
 import app.otto.graph.DataDeletion
@@ -143,9 +148,23 @@ open class OttoApplication : Application(), BackgroundHost {
         HomeWarmUp(vendorWiring.speechPreconnect(this, log), CoroutineScope(scope.coroutineContext + Dispatchers.IO), TimeSource.Monotonic, log)
     }
 
+    val shownActivity = ShownActivity()
+
+    val account: AccountLink by lazy {
+        val log = voiceLog(debugLog)
+        AccountLink(
+            vendorWiring.accountServer(this),
+            GoogleIdentityTokens(BuildConfig.OTTO_GOOGLE_WEB_CLIENT_ID, shownActivity::current, log),
+            PrefsAccountStore(getSharedPreferences(PrefsAccountStore.PREFS, MODE_PRIVATE)),
+            GarageNameBook(graph.garage),
+            vendorWiring.installToken(this),
+            log,
+        )
+    }
+
     val dataDeletion: DataDeletion by lazy {
         val own = androidFiles(garageCopies, sharedDebugLog(this), sharedLogbooks(this), cameraShot(this).file, carPhotos, debugLog)
-        graph.dataDeletion(vendorWiring.installToken(this), vendorWiring.installRemoval(), own, Dispatchers.IO)
+        graph.dataDeletion(vendorWiring.installToken(this), vendorWiring.installRemoval(), account::forgetOnPhone, own, Dispatchers.IO)
     }
 
     override val background: BackgroundControls by lazy {

@@ -17,9 +17,11 @@ enum FixedScreen {
         if let fixed = MemoryShown.screenshots[name] {
             return AnyView(MemoryScreen(shown: fixed, onForget: { _ in }, onForgetEverything: {}, onUndo: { _ in }, onUndoGone: { _ in }, onBack: {}))
         }
-        if name == "settings" || name == "delete-data" {
+        if let account = AccountShots.all[name == "delete-data" ? "settings" : name] {
             return AnyView(
                 SettingsScreen(
+                    account: account,
+                    accountActions: .ignored,
                     appearance: .light,
                     onChoose: { _ in },
                     lastCall: "Yesterday · Daily driver · 4 min",

@@ -67,7 +67,7 @@ class SavedPhoneDataTest {
     )
 
     private fun phoneOf(graph: OttoGraph) =
-        SavedPhoneData({ letGo() }, graph.heldAdapter, graph.garage, graph.callMemory, graph.callHistory, graph.drives, own) { _, message -> logged += message }
+        SavedPhoneData({ letGo() }, graph.heldAdapter, graph.garage, graph.callMemory, graph.callHistory, graph.drives, { order += "account" }, own) { _, message -> logged += message }
 
     private suspend fun OttoGraph.filled() = apply {
         garage.update { it.add(CIVIC, "Dad's Civic") }
@@ -84,7 +84,7 @@ class SavedPhoneDataTest {
         assertEquals(PastCalls.Kept(emptyList()), (graph.callHistory.calls.value as PastCalls.Kept).copy(serverDeletes = emptyList()))
         assertEquals(listOf(null, null, null), listOf(callsCopy.text, memoryFile.text, memoryCopy.text))
         assertEquals(emptyMap(), drives.texts)
-        assertEquals(listOf("link", "own", "debug log"), order)
+        assertEquals(listOf("link", "account", "own", "debug log"), order)
     }
 
     @Test
@@ -129,7 +129,7 @@ class SavedPhoneDataTest {
         assertFalse(phoneOf(graph).delete())
         assertEquals("delete my data: not deleted: car photos (IllegalStateException)", logged.last())
         assertEquals(Garage(), graph.garage.load())
-        assertEquals(listOf("link", "debug log"), order)
+        assertEquals(listOf("link", "account", "debug log"), order)
     }
 
     @Test
@@ -142,7 +142,7 @@ class SavedPhoneDataTest {
         assertFalse(phoneOf(graph).delete())
         assertEquals(5_000, currentTime - started)
         assertEquals(null, graph.heldAdapter.read())
-        assertEquals(listOf("link", "own", "debug log"), order)
+        assertEquals(listOf("link", "account", "own", "debug log"), order)
     }
 
     @Test
@@ -170,7 +170,7 @@ class SavedPhoneDataTest {
     }
 
     private fun deletionOf(graph: OttoGraph): DataDeletion =
-        graph.dataDeletion(InstallToken(NoToken, CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)) { error("this build has no backend") }, { error("this phone is not registered") }, own, Dispatchers.Unconfined)
+        graph.dataDeletion(InstallToken(NoToken, CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)) { error("this build has no backend") }, { error("this phone is not registered") }, { order += "account" }, own, Dispatchers.Unconfined)
 
     private fun dueCall() = PastCall(
         started = Clock.System.now(),

@@ -16,6 +16,7 @@ class SavedPhoneData(
     memory: CallMemory,
     history: CallHistory,
     drives: DriveBook,
+    forgetAccount: suspend () -> Unit,
     own: OwnFiles,
     private val log: DebugLog,
 ) : PhoneData {
@@ -26,6 +27,7 @@ class SavedPhoneData(
         EraseStep("memory") { check(memory.wipe()) { "memory not deleted" } },
         EraseStep("past calls") { check(history.deleteAll()) { "past calls not deleted" } },
         EraseStep("drives") { drives.forgetAll() },
+        EraseStep("account", forgetAccount),
     ) + own.steps + EraseStep("debug log", own.clearDebugLog)
 
     override suspend fun delete(): Boolean {

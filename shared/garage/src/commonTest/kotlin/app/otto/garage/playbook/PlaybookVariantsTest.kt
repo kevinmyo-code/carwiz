@@ -4,6 +4,8 @@ import app.otto.model.CarDetails
 import app.otto.model.Engine
 import app.otto.model.Fuel
 import app.otto.model.Induction
+import app.otto.obd.CodeMeaning
+import app.otto.obd.CodeMeanings
 import app.otto.obd.DtcCode
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -22,8 +24,15 @@ class PlaybookVariantsTest {
         Playbooks.variantsFor(code(code), car).mapNotNull { (it.source as? OwnerReports)?.links?.first() }
 
     @Test
-    fun everyVariantCodeHasAPlaybook() {
-        Playbooks.variants.flatMap { it.codes }.forEach { assertTrue(Playbooks.of(it) != null, "${it.value} has no playbook") }
+    fun everyVariantCodeHasAMeaningOnEachCarItNames() {
+        Playbooks.variants.forEach { variant ->
+            variant.cars.map { it.make }.distinct().forEach { make ->
+                variant.codes.forEach { code ->
+                    val meaning = CodeMeanings.of(code, make)
+                    assertTrue(meaning is CodeMeaning.Known || meaning is CodeMeaning.MakerKnown, "${code.value} on a $make has no meaning")
+                }
+            }
+        }
     }
 
     @Test

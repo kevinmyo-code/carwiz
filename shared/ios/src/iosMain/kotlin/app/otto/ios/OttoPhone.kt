@@ -1,5 +1,7 @@
 package app.otto.ios
 
+import app.otto.backend.AccountLink
+import app.otto.backend.BackendAccountServer
 import app.otto.backend.BackendInstallRemoval
 import app.otto.backend.BackendLogUploads
 import app.otto.backend.BackendOutcomeUploads
@@ -17,6 +19,7 @@ import app.otto.backend.NoOutcomeServer
 import app.otto.backend.NoTranscriptServer
 import app.otto.backend.Platform
 import app.otto.backend.TokenStore
+import app.otto.cartools.GarageNameBook
 import app.otto.garage.DRIVE_FOLDER
 import app.otto.garage.PendingLog
 import app.otto.garage.RollingLog
@@ -83,7 +86,7 @@ import platform.Foundation.NSLocale
 import platform.Foundation.autoupdatingCurrentLocale
 import platform.Foundation.countryCode
 
-class OttoPhone(backendUrl: String, tokens: TokenStore, onnx: OnnxModels, notifications: NotificationPrompt, alerts: DriveAlertPoster) {
+class OttoPhone(backendUrl: String, tokens: TokenStore, onnx: OnnxModels, notifications: NotificationPrompt, alerts: DriveAlertPoster, signIn: ProviderSignIn) {
     private val pendingLog = PendingLog()
     private val garageLog = IphoneDebugLog(RollingLog(PhoneLogParts(PhoneFolder.unbackedUp(LOGS))), uploads = pendingLog)
     private val log = VoiceLog { garageLog.write(LogTopic.Voice, it) }
@@ -139,11 +142,18 @@ class OttoPhone(backendUrl: String, tokens: TokenStore, onnx: OnnxModels, notifi
 
     val garage = PhoneGarage(graph, screen, radio, notifications, shown, carPhotos, openIssues, garageLog)
 
+    private val accountLink = install?.let {
+        AccountLink(BackendAccountServer(BearerCalls(backendCalls, it), backendUrl), ProviderSignInTokens(signIn), DefaultsAccountStore(), GarageNameBook(graph.garage), it, log)
+    }
+
+    val account = PhoneAccount(accountLink, screen)
+
     private val callBluetooth = CallBluetooth(radio, notifications, graph.bluetoothRequest, graph.setupRetry, current, shown, log)
 
     private val dataDeletion = graph.dataDeletion(
         install ?: InstallToken(tokens, calls) { throw noBackend() },
         if (install != null) BackendInstallRemoval(backendCalls, backendUrl) else InstallRemoval { throw noBackend() },
+        forgetAccount = { accountLink?.forgetOnPhone() },
         iphoneFiles(garageCopy, sharedFiles, carPhotos, garageLog),
         Dispatchers.IO,
     )

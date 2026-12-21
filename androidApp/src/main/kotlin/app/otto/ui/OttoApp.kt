@@ -47,6 +47,7 @@ fun OttoApp(
     calls: CallViewModel,
     history: PastCallsViewModel,
     memory: MemoryViewModel,
+    account: AccountViewModel,
     deleteData: DeleteDataViewModel,
     deleteUploads: DeleteUploadsViewModel,
     reportIssue: ReportIssueViewModel,
@@ -82,6 +83,8 @@ fun OttoApp(
     val refused by backgroundRefused.collectAsStateWithLifecycle()
     val pastCalls by history.calls.collectAsStateWithLifecycle()
     val toast by history.toast.collectAsStateWithLifecycle()
+    val accountView by account.view.collectAsStateWithLifecycle()
+    val accountNotice by account.notice.collectAsStateWithLifecycle()
     val deleteDataState by deleteData.state.collectAsStateWithLifecycle()
     val deleteUploadsState by deleteUploads.state.collectAsStateWithLifecycle()
     val issueReport by reportIssue.state.collectAsStateWithLifecycle()
@@ -108,6 +111,9 @@ fun OttoApp(
     }
     LaunchedEffect(carAdded) {
         carAdded?.let { route = Route.Car(it) }
+    }
+    LaunchedEffect(route) {
+        if (route == Route.Settings) account.refresh()
     }
     LaunchedEffect(callShown) {
         if (callShown) route = Route.Home
@@ -164,6 +170,8 @@ fun OttoApp(
                         onOpenMemory = { route = Route.Memory },
                         pastCalls,
                         onPastCalls = { route = Route.PastCalls },
+                        accountView,
+                        remember(account) { AccountActions(account::signIn, account::signOut, DeleteDataActions(account::askDelete, account::delete, account::closeDelete)) },
                         deleteDataState,
                         remember(deleteData) { DeleteDataActions(deleteData::ask, deleteData::delete, deleteData::close) },
                         deleteUploadsState,
@@ -299,6 +307,7 @@ fun OttoApp(
                     )
                 }
             }
+            accountNotice?.let { Toast(stringResource(it.toast.text), key = it, shownFor = it.toast.shownFor, onGone = { account.noticeGone(it) }, Modifier.align(Alignment.BottomCenter)) }
             toast?.let { Toast(stringResource(it.notice.text), key = it.id, shownFor = it.notice.shownFor, onGone = { history.toastGone(it) }, Modifier.align(Alignment.BottomCenter)) }
             carAdded?.let { Toast(stringResource(R.string.car_added), key = it, shownFor = TOAST_SHOWN_FOR, onGone = { viewModel.carAddedShown(it) }, Modifier.align(Alignment.BottomCenter)) }
             logbookNotice?.let { Toast(stringResource(it.change.text), key = it, shownFor = TOAST_SHOWN_FOR, onGone = { viewModel.logbookNoticeGone(it) }, Modifier.align(Alignment.BottomCenter)) }

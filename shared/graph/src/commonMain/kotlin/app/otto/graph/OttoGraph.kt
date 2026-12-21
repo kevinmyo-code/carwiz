@@ -171,10 +171,10 @@ class OttoGraph(
 
     private fun ownCarMake(): String? = garage.garage.value?.let { saved -> saved.ownCar?.let(saved::car) }?.details?.make
 
-    fun dataDeletion(token: InstallToken, server: InstallRemoval, own: OwnFiles, io: CoroutineDispatcher): DataDeletion = DataDeletion(
+    fun dataDeletion(token: InstallToken, server: InstallRemoval, forgetAccount: suspend () -> Unit, own: OwnFiles, io: CoroutineDispatcher): DataDeletion = DataDeletion(
         token,
         server,
-        SavedPhoneData(carWatch::letGo, heldAdapter, garage, callMemory, callHistory, drives, own, garageLog),
+        SavedPhoneData(carWatch::letGo, heldAdapter, garage, callMemory, callHistory, drives, forgetAccount, own, garageLog),
         GraphUploads(callHistory, transcriptUploader, outcomeUploader, logUploader),
         callRunning = { currentCall.onACall },
         garageLog,

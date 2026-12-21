@@ -41,6 +41,7 @@ object OttoSize {
     val pickerEnd = 14.dp
     val pickerChevron = 18.dp
     val chevron = 20.dp
+    val brandMark = 20.dp
     val statusIcon = 30.dp
     val statusSides = 22.dp
     val tileTop = 16.dp

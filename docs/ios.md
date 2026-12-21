@@ -104,7 +104,7 @@ The store listing, the screenshots, the App Privacy answers, the review notes, e
 3. In the same place, under Devices, register Kevin's iPhone by its UDID. Automatic signing on a fresh runner can refuse to sign when the team has no device.
 4. In [App Store Connect](https://appstoreconnect.apple.com/apps), add a new iOS app: name Otto, primary language English (U.S.), bundle id `com.kevinmyo.otto`, SKU `otto-ios`, full access.
 5. In App Store Connect, under **Users and Access > Integrations > App Store Connect API**, make a **Team key** with the **Admin** role. Download the `.p8` file. Apple lets you download it once. Only an Admin key can use the cloud-managed distribution certificate that signs the upload.
-6. Add four repository secrets in GitHub under **Settings > Secrets and variables > Actions**. `OTTO_BACKEND_URL` is already a repository variable.
+6. Add four repository secrets in GitHub under **Settings > Secrets and variables > Actions**. `OTTO_BACKEND_URL` is already a repository variable. `GOOGLE_IOS_CLIENT_ID`, a variable, turns on Google sign-in. See [the accounts plan](proposals/accounts.md#what-only-kevin-can-set-up).
 
    | Secret | Value |
    | --- | --- |
