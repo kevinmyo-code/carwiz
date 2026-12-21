@@ -4,7 +4,7 @@ The app check asks Google or Apple whether a request comes from the real Otto ap
 
 ## How it works
 
-1. The phone asks `POST /voice_tokens` for its voice keys. When the install has not passed yet, the answer also holds `app_check`, a challenge with its nonce.
+1. The phone asks `POST /voice_tokens` for its voice keys, during a call and when the home screen opens. When the install has not passed yet, the answer also holds `app_check`, a challenge with its nonce.
 2. In the background, the phone gives the nonce to Play Integrity on Android or to App Attest on the iPhone. It sends the proof to `POST /app_checks`. No call waits for this.
 3. The backend asks Google to read an Android proof. It checks an iPhone's proof itself, against Apple's root certificate in `backend/config/apple_app_attestation_root_ca.crt`.
 4. The backend keeps the outcome and its reasons.
@@ -15,7 +15,7 @@ With neither platform set up, the backend asks no phone for a proof.
 | --- | --- | --- |
 | `passed` | Google or Apple vouched for the app and the phone. | Never |
 | `failed` | A proof came, and it did not check out. | With its next voice keys, an hour later at the earliest |
-| `undecided` | The phone had no proof to send, or Google did not answer. | With its next voice keys, an hour later at the earliest |
+| `undecided` | The phone had no proof to send, or the backend could not have it read. | With its next voice keys, an hour later at the earliest |
 
 Only voice keys and consults spend vendor credit, so only `POST /voice_tokens` and `POST /consults` can refuse a phone. The rest of Otto works for every phone.
 
@@ -58,7 +58,7 @@ A line under the tiles gives the commonest reasons why active phones did not pas
 
 The repository variable `APP_CHECK_ENFORCED_FROM` is the switch. It holds a UTC date, such as `2027-01-15`. An install registered on or after that day gets voice keys and consults only once it has passed. Unset, nobody is refused.
 
-A refused phone proves itself and asks for its keys once more. If it is refused again, the call ends and Otto says that it couldn't confirm that this copy of the app is genuine.
+A refused phone proves itself and asks for its keys once more. If it is refused again, the call ends and Otto says that it couldn't confirm that this copy of the app is genuine. A passing trouble, such as a lost connection or a busy Google, costs only that turn, and the next turn tries again.
 
 Kevin decides when to set it. Before he does, all of these must be true:
 
@@ -83,7 +83,8 @@ gh workflow run deploy-backend.yml --repo kevinmyo-code/carwiz --ref master
 
 ## Limits
 
-- One install may send 20 proofs an hour, and one address 60, `InstallRateLimit`. Past either, `POST /app_checks` answers `429` with `error: too_many_app_checks`. A refused phone sends about one proof for each call it tries.
+- One install may send 20 proofs an hour, and one address 60, `InstallRateLimit`. Past either, `POST /app_checks` answers `429` with `error: too_many_app_checks`. A refused phone sends one proof when the home screen opens and about two in each call it tries.
+- The backend has Google read at most 4 proofs at once, `PlayIntegrity::CHECKS_AT_ONCE`, so that a slow Google cannot hold up the other requests. A proof past that is `undecided`.
 - A challenge works for one install and lasts 10 minutes, `AppCheckChallenge::VALID_FOR`.
 - Google allows 10,000 new proofs and 10,000 reads a day. Play Console shows the count under **Protected with Play**, and [Google's guide](https://support.google.com/googleplay/android-developer/answer/11395166) links the form to ask for more.
 
@@ -103,7 +104,8 @@ A `failed` check has one or more of these:
 | `wrong_app` | The proof is for another App ID. When every iPhone shows it, `APPLE_TEAM_ID` is wrong. |
 | `wrong_key`, `wrong_credential` | The key in the proof is not the key that the phone named. |
 | `counter_not_zero` | The key was used before. |
-| `development_build` | The app came from Xcode, not from TestFlight or the App Store. |
+| `development_build` | The key is one of App Attest's test keys, so the app came from Xcode. |
+| `not_a_store_build` | iOS says that the app came from neither TestFlight nor the App Store. |
 | `attestation_unreadable` | The backend could not read the iPhone's proof. When every iPhone shows it, Apple changed the format. |
 
 An `undecided` check has one of these when the backend could not decide:
@@ -113,21 +115,22 @@ An `undecided` check has one of these when the backend could not decide:
 | `not_set_up` | The secret for that phone's platform is not set. |
 | `google_refused` | Google refused the backend. The key, the linked project, or the API is likely wrong. Read the `app_check_google` log line. |
 | `google_busy` | The day's quota is used up. |
-| `google_unreachable` | Google did not answer, or answered with an error of its own. |
+| `google_unreachable` | Google did not answer in time, or answered with an error of its own. |
+| `backend_busy` | Google was already reading 4 other proofs. When it keeps coming back, Google is slow or something is flooding the check. |
 
-Any other `undecided` reason is the phone's own word for why it has no proof:
+Any other `undecided` reason is the phone's own word for why it has no proof. The backend puts `phone_` in front of it, so `phone_network_error` is `network_error` here:
 
 | Reason | Meaning |
 | --- | --- |
-| `prover_threw`, `prover_timed_out` | The proof failed in a way that Otto does not know, or took over 60 seconds. |
-| `network_error`, `too_many_requests`, `google_server_unavailable`, `client_transient_error`, `internal_error` | A passing trouble on Android. The phone tried four times. |
+| `prover_threw`, `prover_timed_out` | The proof failed in a way that Otto does not know, or took over 60 seconds, all tries together. |
+| `network_error`, `too_many_requests`, `google_server_unavailable`, `client_transient_error`, `internal_error` | A passing trouble on Android. The phone tried up to four times. |
 | `api_not_available` | The Play Store app is too old, or the API is not on. When many phones show it, check step 2 of the Android set-up. |
 | `cloud_project_number_is_invalid` | Google does not know the linked project. Check step 2 of the Android set-up. |
 | `play_store_not_found`, `play_store_account_not_found`, `play_store_version_outdated`, `play_services_not_found`, `play_services_version_outdated`, `cannot_bind_to_service` | The phone lacks a current Google Play, or nobody is signed in to it. |
 | `app_not_installed`, `app_uid_mismatch`, `nonce_too_short`, `nonce_too_long`, `nonce_is_not_base64` | A fault in Otto or in the phone. |
 | `play_integrity_error_<number>` | An Android error that Otto has no word for. |
 | `app_attest_unsupported`, `feature_unsupported` | App Attest does not work on this iPhone. |
-| `server_unavailable` | Apple's server did not answer. The phone tried four times. |
+| `server_unavailable` | Apple's server did not answer. The phone tried up to four times. |
 | `invalid_input`, `invalid_key`, `unknown_system_failure`, `app_attest_no_answer`, `app_attest_error_<number>` | The iPhone could not make or certify a key. |
 
 ## Logs

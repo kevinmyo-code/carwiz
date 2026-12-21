@@ -113,9 +113,11 @@ The app check asks Google or Apple whether an install runs the real Otto app on 
 - `AppCheckPolicy` is the one place that reads the switch. It says whether an install gets voice keys and consults, and whether the answer offers a check. It offers none when neither platform is set up, and none to an install that passed.
 - `AppCheckChallenge` signs the install's id into a challenge that lasts 10 minutes. The nonce is the challenge's SHA-256 digest, in base64url with no padding. Rails stores neither.
 - `PlayIntegrity` gets an access token with the service account's key, then has Google's `decodeIntegrityToken` read the phone's token. `PlayIntegrityPayload` passes a token that names Otto's package, holds the nonce, and reports `PLAY_RECOGNIZED` and `MEETS_DEVICE_INTEGRITY`. It keeps Google's licensing word and does not judge it.
-- `AppAttest` follows [Apple's steps](https://developer.apple.com/documentation/devicecheck/validating-apps-that-connect-to-your-server) to check an attestation, with no call to Apple. `config/apple_app_attestation_root_ca.crt` is Apple's public root certificate.
+- `PlayIntegrity` has at most 4 checks with Google at once, and answers any more with `undecided`, so a slow Google cannot hold every thread.
+- `AppAttest` checks an attestation itself, by [Apple's steps for an iPhone](https://developer.apple.com/documentation/devicecheck/validating-apps-that-connect-to-your-server). When iOS says where the build came from, it passes only TestFlight and the App Store. `config/apple_app_attestation_root_ca.crt` is Apple's public root certificate.
 - `Install#keep_app_check` writes the install's one row in `app_checks` under the install's lock. A pass is final, so a late or repeated proof cannot undo it.
 - A Google failure gives `undecided`, not `failed`, and the answer is still `200`.
+- The backend records a phone's `unproven` word with `phone_` in front, so it never reads as one of the backend's own reasons.
 
 ## The monthly spend cap
 
