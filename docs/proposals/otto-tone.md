@@ -1,5 +1,7 @@
 # Plan: Otto's tone of voice on the Gemini stack
 
+Since 2026-12-20 the apps no longer use the Gemini stack. The clips are in Cartesia Sonic, and `SonicVoice` in `shared/cartesia` maps each tone to an emotion and a speed. `GeminiToneStyle`, `tone-styles.json`, and `speech-request.json` are gone. See [direct voice](../direct-voice.md#render-the-sonic-clips).
+
 Status: plan for [issue #197](https://github.com/kevinmyo-code/carwiz/issues/197). Pull request 1 is built in #244. See [what pull request 1 built](#what-pull-request-1-built). Pull request 2 is built, and Kevin listens to it on a call before merge. See [what pull request 2 built](#what-pull-request-2-built). Pull request 3 is built, and Kevin listens to it on a call before merge. See [what pull request 3 built](#what-pull-request-3-built). Kevin approved the plan as proposed on #235, on 2026-12-13: every decision below, the pull request order, the latency bar, and the scope wording. The work starts after the #195 voice bugs are fixed, as the issue says.
 
 Every source was read on 2026-12-13. Each claim carries one of these labels, or a number from [Sources](#sources).
@@ -264,7 +266,7 @@ Kevin has not heard it on a call yet, and the latency bench has not run.
 - `lines.json` names each kind's tone by its enum name, and `tone-styles.json` keys each style by the tone's name.
 - `speech-request.json` carries a `{style}` placeholder beside `{sentence}`.
 - Each manifest entry records the style its clip was rendered in, and `FixedClipsAssetsTest` pins it to the style of its kind's tone. A style change marks a clip stale.
-- All 12 clips were rendered again in their styles on 2026-12-14, on the laptop, in f6dc5cc. To render stale clips again, run `python tools/fixed_clips/render_fixed_clips.py --dry-run` from the repository root with `GEMINI_API_KEY` in `local.properties`, then the same command without `--dry-run`.
+- All 12 clips were rendered again in their styles on 2026-12-14, on the laptop, in f6dc5cc. To render stale clips again, follow [render the Sonic clips](../direct-voice.md#render-the-sonic-clips).
 - On the gates, T7, "Can you say that again?", got `advisor` in 5 of 5 runs and never `slower`, so pull request 3 sets `Slower` in code.
 
 ### 3. Repeat and frustration

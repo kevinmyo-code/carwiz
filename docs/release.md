@@ -78,7 +78,7 @@ gh secret set ANDROID_UPLOAD_KEY_ALIAS --repo kevinmyo-code/carwiz --body upload
 | `ANDROID_UPLOAD_KEY_ALIAS` | The key alias, `upload` if you used the command above. |
 | `ANDROID_UPLOAD_KEY_PASSWORD` | The key password, the same as the keystore password for a PKCS12 keystore. |
 
-A release build calls Gemini only through the backend, so the workflow also needs the repository variable `OTTO_BACKEND_URL`. The `checks` workflow reads the same variable. Set it to the public domain of the Lightsail container service from [the AWS setup](aws-setup.md#what-to-hand-back), if it is not set yet:
+A release build gets its voice keys from the backend, so the workflow also needs the repository variable `OTTO_BACKEND_URL`. The `checks` workflow reads the same variable. Set it to the public domain of the Lightsail container service from [the AWS setup](aws-setup.md#what-to-hand-back), if it is not set yet:
 
 ```
 gh variable set OTTO_BACKEND_URL --repo kevinmyo-code/carwiz --body https://<container service public domain>
@@ -201,7 +201,7 @@ python tools/release/play_release_notes.py --since <commit>
 
 ## What a release build holds
 
-- The release build never holds the Gemini key. `androidApp/build.gradle.kts` sets the release `GEMINI_API_KEY` field to an empty string, so the app reaches Gemini through the backend relay at `OTTO_BACKEND_URL`. Gradle refuses to build a release bundle without `OTTO_BACKEND_URL`.
+- The release build holds no vendor key. The app gets 10-minute voice keys from the backend at `OTTO_BACKEND_URL`. Gradle refuses to build a release bundle without `OTTO_BACKEND_URL`.
 - Gradle refuses to build a release bundle without the upload key, and it names each missing setting. There is no unsigned release bundle. `./gradlew build` and debug builds need no key.
 - R8 is off, so the code is not shrunk or obfuscated. Turn it on only after testing a minified build on a phone, because ONNX Runtime, OkHttp, and kotlinx.serialization need keep rules that nobody has checked yet.
 

@@ -389,7 +389,7 @@ enum Words {
     static let callAccountBedrockCredits = "The model service (Amazon Bedrock) is out of credits. Check billing in the AWS console."
     static let callAccountBedrockQuota = "The model service (Amazon Bedrock) hit its usage limit. Check its quotas in the AWS console."
     static let callAccountBedrockAccess = "The model service (Amazon Bedrock) refused Otto's key. Check model access in the AWS console."
-    static let callDemoVoice = "Demo voice: this build has no Gemini key"
+    static let callDemoVoice = "Demo voice: this build has no backend"
     static let audioModeSpeaker = "Speaker"
     static let callChat = "Chat"
     static let callMessage = "Message Otto"

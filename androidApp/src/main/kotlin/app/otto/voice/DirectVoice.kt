@@ -51,9 +51,7 @@ class DirectVoice(private val backend: Http, private val backendUrl: String, pri
     companion object {
         private const val PING_EVERY_S = 20L
 
-        val CLIPS = ClipSet.Sonic
-
         val VENDORS =
-            "voice vendors stt=${InkWire.MODEL} model=${ConverseRequest.MODEL} model_route=bedrock tts=${SonicWire.MODEL} route=direct fixed_clips=${CLIPS.name.lowercase()}"
+            "voice vendors stt=${InkWire.MODEL} model=${ConverseRequest.MODEL} model_route=bedrock tts=${SonicWire.MODEL} route=direct"
     }
 }

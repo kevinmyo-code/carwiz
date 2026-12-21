@@ -22,7 +22,7 @@ class OttoApplicationTest {
 
     @Test
     fun unitTestsTalkToTheDemoVendorsWhateverKeyTheBuildHolds() {
-        assertTrue(app.vendorWiring.demoVoice, "a unit test's app must never reach Gemini or the backend, even when the debug BuildConfig holds GEMINI_API_KEY")
+        assertTrue(app.vendorWiring.demoVoice, "a unit test's app must never reach the backend, even when the BuildConfig holds OTTO_BACKEND_URL")
     }
 
     private fun pickupOfANewCall(): String {

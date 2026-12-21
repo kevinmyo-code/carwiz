@@ -82,7 +82,7 @@ LEGION built memory twice. Midnight AI and early LEGION kept it on the phone. Me
 - `CallHistory` keeps each call's transcript for 1 year (`TRANSCRIPT_KEPT_FOR`). A call has no id. It is keyed by `PastCall.started`, as `CallHistory.delete(started)` shows.
 - `PastCall.car` is the car's name, a `String?` (`shared/voice/.../PastCall.kt:7`), so a call cannot be tied to a car that was renamed.
 - `CarId` is in `shared/model` (#208), but `CarSnapshot` still has no car id, only the name (`CarSnapshot.kt:16`). `Memory.recall()` takes no argument and returns `Recall(facts, openIssues)`, empty from `NothingRemembered`.
-- Each Gemini call logs its token counts (`shared/gemini/.../TokenUsage.kt`, #213).
+- Each Gemini call logs its token counts (`shared/gemini/.../TokenUsage.kt`, #213). Since 2026-12-20 the apps make no Gemini call, and each `bedrock_call` line logs the counts through `ConverseUsage` in `shared/bedrock`.
 
 ## The data shape
 
@@ -355,7 +355,7 @@ Release builds wire `MemoryRecall` when these land:
 
 As built:
 
-- Every build with a Gemini route takes `StoredCallMemory`. Since E4a, only a build with `OTTO_BACKEND_URL` can distil, because the Bedrock key comes from the backend. A debug build with only a `GEMINI_API_KEY` keeps its calls `Pending`, and its log says why. `REMEMBERS_CALLS` is gone. The demo build keeps `NoCallMemory`. `SavedRemembers` keeps the switch in the app's settings, on for a new install.
+- Every build with a Gemini route takes `StoredCallMemory`. Since E4a, only a build with `OTTO_BACKEND_URL` can distil, because the Bedrock key comes from the backend. A debug build with only a `GEMINI_API_KEY` keeps its calls `Pending`, and its log says why. Since 2026-12-20 no build has a Gemini route, so a build with `OTTO_BACKEND_URL` takes `StoredCallMemory`. `REMEMBERS_CALLS` is gone. The demo build keeps `NoCallMemory`. `SavedRemembers` keeps the switch in the app's settings, on for a new install.
 - With the switch off, recall is `Off` without reading the file, no distil starts, and no call is tracked. Turning it off cancels a running distil and marks each `Pending` call `Skipped`, but only in a file that it can read. A file that failed to load is read again first. It never writes or sets aside a damaged file. It deletes no memory, as the switch ruling says. A call reads recall on each request to the model, so turning the switch off or forgetting a note mid-call reaches the next turn. A change that alters nothing writes no file. `MemorySwitchChecks` pins both switch states in `MemoryWiringTest` and in `ReleaseMemoryTest`.
 - Source tracking. Since step 1, each memory's `sources` holds the start time of every call that learned, replaced, mentioned, or resolved it, kept as `sourcesMs`. Deleting a call removes that time from each memory, and a memory with no source left goes. `MemoryStepOneFileTest` reads a literal step-1 file and deletes through it.
 - Decided, Kevin 2026-12-15, on #327: deleting a call undoes what that call changed. A memory it reworded goes back to the earlier wording, and an issue it resolved opens again. Each memory keeps a `CallWording` for each source call: the words and the issue state the memory had after that call, whether the call changed the words, and whether it changed the state. A call that learned the memory changed both. A rewording changed the words, and a resolve changed the state. A call that only mentioned it changed neither. The rule, in `MemoryHistory.kt`:

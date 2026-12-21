@@ -1,21 +1,13 @@
 package app.otto.voice
 
-import app.otto.gemini.GeminiSpeechWire
-import app.otto.gemini.GeminiToneStyle
 import app.otto.voice.demo.PlaceholderClips
 import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
-import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.int
-import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.jsonPrimitive
 
 class FixedLinesTest {
-    private val lines = FixedClips.lines { File("src/main/assets/${ClipSet.Gemini.path(it)}").readBytes() }
-    private val speechRequest = Json.parseToJsonElement(File("../shared/gemini/speech-request.json").readText()).jsonObject
-    private val toneStyles = Json.parseToJsonElement(File("../shared/gemini/tone-styles.json").readText()).jsonObject
+    private val lines = FixedClips.lines { File("src/main/assets/${FixedClips.FOLDER}/$it").readBytes() }
 
     @Test
     fun theSpokenGreetingsAreThePickupLinesInTheirOrder() {
@@ -56,19 +48,5 @@ class FixedLinesTest {
         val sorry = listOf(ClipKind.Apology, ClipKind.AppTurnApology, ClipKind.LimitReached, ClipKind.OutOfMinutes, ClipKind.ResetTime)
         val tones = advisor.associateWith { Tone.Advisor } + sorry.associateWith { Tone.Sorry }
         assertEquals(tones, lines.tones)
-    }
-
-    @Test
-    fun theToneStylesFileIsThePhonesStyleForEveryTone() {
-        assertEquals(Tone.entries.associate { it.name to GeminiToneStyle.of(it) }, toneStyles.mapValues { it.value.jsonPrimitive.content })
-    }
-
-    @Test
-    fun theRenderScriptAsksForSpeechExactlyAsThePhoneDoes() {
-        assertEquals(GeminiSpeechWire.MODEL, speechRequest.getValue("model").jsonPrimitive.content)
-        assertEquals(ReplyAudio.SAMPLE_RATE_HZ, speechRequest.getValue("rate").jsonPrimitive.int)
-        val sentence = speechRequest.getValue("sentence").jsonPrimitive.content
-        val style = speechRequest.getValue("style").jsonPrimitive.content
-        assertEquals(GeminiSpeechWire.body(sentence, style), speechRequest.getValue("body"))
     }
 }
