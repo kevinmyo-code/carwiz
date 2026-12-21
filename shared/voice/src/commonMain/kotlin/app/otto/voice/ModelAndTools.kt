@@ -51,6 +51,8 @@ class ModelAndTools(
 
     override suspend fun warmUp() = model.warmUp()
 
+    override suspend fun prime() = model.prime(PromptStart.of(BriefState(tools.car(), tools.adapter(), tools.units()), conversation))
+
     override suspend fun opening(): Opening = OpeningQuestion.opening(tools.car(), name.read().takeIf { memory.recall() != Recall.Off })
 
     override fun said(words: String) {
@@ -240,7 +242,8 @@ class ModelAndTools(
         return {
             val facts = OttoBrief.facts(car, state.adapter, knownIssues, memory.recall(), state.units, zone).let { facts -> name.facts()?.let { "$facts\n$it" } ?: facts }
             val asked = conversation + ahead.messages()
-            ModelRequest(car, OttoBrief.compose(state), facts, state.units, asked, live, ToolOffer.of(state, asked), toolUse, cue)
+            val start = PromptStart.of(state, asked)
+            ModelRequest(car, start.brief, facts, start.units, asked, live, start.tools, toolUse, cue)
         }
     }
 

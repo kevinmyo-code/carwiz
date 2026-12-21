@@ -158,6 +158,10 @@ class TurnTimer(private val clock: TimeSource, private val marks: TurnMarks) {
 
     fun askedStillThere() = marks.mark(TurnMark.AskedStillThere)
 
+    fun modelPrimed(since: TimeMark) = marks.mark(TurnMark.ModelPrimed(since.elapsedNow()))
+
+    fun modelPrimeFailed(failed: Exception) = marks.mark(TurnMark.ModelPrimeFailed(failed::class.simpleName ?: "Exception"))
+
     fun modelRewarmed(quiet: Duration, since: TimeMark) = marks.mark(TurnMark.ModelRewarmed(quiet, since.elapsedNow()))
 
     fun modelRewarmFailed(quiet: Duration, failed: Exception) = marks.mark(TurnMark.ModelRewarmFailed(quiet, failed::class.simpleName ?: "Exception"))
