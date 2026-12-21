@@ -50,10 +50,13 @@ class BackendVoiceKeys(
         val answer = ask()
         if (!refusesTheApp(answer)) return read(answer)
         val offer = offerIn(answer) ?: throw appUnconfirmed()
-        appCheck.finish(offer)
+        val check = appCheck.finish(offer)
         val second = ask()
-        if (refusesTheApp(second)) throw appUnconfirmed()
-        return read(second)
+        if (!refusesTheApp(second)) return read(second)
+        throw when (check) {
+            AppCheckEnd.Settled -> appUnconfirmed()
+            AppCheckEnd.Interrupted -> BackendRefused("the backend refuses voice keys until the app check gets through")
+        }
     }
 
     private suspend fun ask(): HttpAnswer = http.send(HttpRequest(HttpMethod.Post, url))

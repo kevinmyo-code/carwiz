@@ -11,6 +11,7 @@ import kotlin.time.ExperimentalTime
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.currentTime
@@ -77,6 +78,25 @@ class AppCheckTest {
     }
 
     @Test
+    fun onlyAJudgedProofOrAPhoneThatCanMakeNoneSettlesTheCheck() = runTest {
+        suspend fun end(proof: AppProof, status: Int, body: String): AppCheckEnd {
+            http.answer(status, body)
+            return check(FakeProver().apply { repeat(4) { answers(proof) } }).finish(offer)
+        }
+        val undecided = """{"outcome":"undecided"}"""
+
+        assertEquals(AppCheckEnd.Settled, end(token, 200, """{"outcome":"passed"}"""))
+        assertEquals(AppCheckEnd.Settled, end(token, 200, """{"outcome":"failed"}"""))
+        assertEquals(AppCheckEnd.Settled, end(AppProof.Missing("play_store_not_found", tryAgain = false), 200, undecided))
+        assertEquals(AppCheckEnd.Settled, end(AppProof.Missing("play_store_not_found", tryAgain = false), 503, "down"))
+        assertEquals(AppCheckEnd.Interrupted, end(networkError, 200, undecided))
+        assertEquals(AppCheckEnd.Interrupted, end(token, 200, undecided))
+        assertEquals(AppCheckEnd.Interrupted, end(token, 200, "<html>"))
+        assertEquals(AppCheckEnd.Interrupted, end(token, 429, """{"error":"too_many_app_checks"}"""))
+        assertEquals(AppCheckEnd.Interrupted, end(token, 503, "down"))
+    }
+
+    @Test
     fun aProofThatComesOnASecondTryIsTheOnlyOnePosted() = runTest {
         http.answer(200, """{"outcome":"passed"}""")
 
@@ -128,12 +148,26 @@ class AppCheckTest {
     }
 
     @Test
+    fun allTheTriesTogetherTakeAMinuteAtMost() = runTest {
+        http.answer(200, """{"outcome":"undecided"}""")
+        val slow = AppProver {
+            delay(20.seconds)
+            networkError
+        }
+
+        assertEquals(AppCheckEnd.Interrupted, check(slow).finish(offer))
+
+        assertEquals(60.seconds.inWholeMilliseconds, currentTime)
+        assertEquals("""{"platform":"android","challenge":"the-challenge","unproven":"prover_timed_out"}""", http.sent.single().json)
+    }
+
+    @Test
     fun aProverThatNeverAnswersIsReportedSoTheNextCheckCanRun() = runTest {
         val prover = FakeProver().apply { waitsFor(CompletableDeferred()); answers(token) }
         val check = check(prover)
         repeat(2) { http.answer(200, """{"outcome":"undecided"}""") }
 
-        check.finish(offer)
+        assertEquals(AppCheckEnd.Interrupted, check.finish(offer))
         assertEquals(60.seconds.inWholeMilliseconds, currentTime)
         check.finish(offer)
 
@@ -149,7 +183,7 @@ class AppCheckTest {
     @Test
     fun aPostThatFailsOrIsRefusedEndsTheCheckWithALogLine() = runTest {
         http.unreachable = true
-        check(FakeProver().apply { answers(token) }).finish(offer)
+        assertEquals(AppCheckEnd.Interrupted, check(FakeProver().apply { answers(token) }).finish(offer))
         http.unreachable = false
         for (answer in listOf(HttpAnswer(400, """{"error":"the-challenge has expired"}"""), HttpAnswer(429, "slow down"), HttpAnswer(200, "the-challenge"))) {
             http.answer(answer.status, answer.body)

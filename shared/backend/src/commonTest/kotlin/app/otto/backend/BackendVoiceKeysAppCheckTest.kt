@@ -98,6 +98,33 @@ class BackendVoiceKeysAppCheckTest {
     }
 
     @Test
+    fun aCheckThatDidNotGetThroughCostsOneTryAndTheNextOneCanStillPass() = runTest {
+        prover.answers(token)
+        prover.answers(token)
+        val voiceKeys = voiceKeys()
+        http.answer(403, refusal)
+        http.answer(200, """{"outcome":"undecided"}""")
+        http.answer(403, refusal)
+
+        assertFailsWith<BackendRefused> { voiceKeys.current() }
+
+        http.answer(403, refusal)
+        http.answer(200, """{"outcome":"passed"}""")
+        http.answer(201, keysWith())
+        assertEquals("c", voiceKeys.current().cartesiaToken)
+    }
+
+    @Test
+    fun aProofWhoseAnswerWasLostStillCountsWhenTheBackendKeptIt() = runTest {
+        prover.answers(token)
+        http.answer(403, refusal)
+        http.answer(502, "bad gateway")
+        http.answer(201, keysWith())
+
+        assertEquals("c", voiceKeys().current().cartesiaToken)
+    }
+
+    @Test
     fun aRefusalWithNoReadableOfferStopsTheCall() = runTest {
         http.answer(403, """{"error":"this app is not confirmed","why":"app_check"}""")
 

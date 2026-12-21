@@ -3,11 +3,11 @@ package app.otto.backend
 import app.otto.voice.VoiceLog
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Job
+import kotlinx.coroutines.Deferred
+import kotlinx.coroutines.async
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
@@ -29,31 +29,45 @@ class AppCheck(
 ) {
     private val url = "${backend.trimEnd('/')}/app_checks"
     private val starting = Mutex()
-    private var running: Job? = null
+    private var running: Deferred<AppCheckEnd>? = null
 
     suspend fun start(offer: AppCheckOffer) {
         joinOrLaunch(offer)
     }
 
-    suspend fun finish(offer: AppCheckOffer) = joinOrLaunch(offer).join()
+    suspend fun finish(offer: AppCheckOffer): AppCheckEnd = joinOrLaunch(offer).await()
 
-    private suspend fun joinOrLaunch(offer: AppCheckOffer): Job = starting.withLock {
-        running?.takeIf { it.isActive } ?: work.launch { check(offer) }.also { running = it }
+    private suspend fun joinOrLaunch(offer: AppCheckOffer): Deferred<AppCheckEnd> = starting.withLock {
+        running?.takeIf { it.isActive } ?: work.async { check(offer) }.also { running = it }
     }
 
-    private suspend fun check(offer: AppCheckOffer) {
+    private suspend fun check(offer: AppCheckOffer): AppCheckEnd {
         val proof = proof(offer.nonce)
+        val outcome = post(offer.challenge, proof)
+        val settled = if (proof is AppProof.Missing) !proof.tryAgain else outcome in JUDGED
+        return if (settled) AppCheckEnd.Settled else AppCheckEnd.Interrupted
+    }
+
+    private suspend fun post(challenge: String, proof: AppProof): String? {
         val sent = if (proof is AppProof.Missing) "unproven=${proof.why}" else "proven"
-        val ended = try {
-            outcome(http.send(HttpRequest(HttpMethod.Post, url, json = body(offer.challenge, proof).toString())))
+        val answer = try {
+            http.send(HttpRequest(HttpMethod.Post, url, json = body(challenge, proof).toString()))
         } catch (failed: Exception) {
             currentCoroutineContext().ensureActive()
-            "not_sent reason=${failed::class.simpleName}"
+            log.write("app_check $sent not_sent reason=${failed::class.simpleName}")
+            return null
         }
-        log.write("app_check $sent $ended")
+        if (answer.status != ANSWERED) {
+            log.write("app_check $sent refused reason=http_${answer.status}")
+            return null
+        }
+        return outcome(answer.body).also { log.write("app_check $sent outcome=${it ?: "unreadable"}") }
     }
 
-    private suspend fun proof(nonce: String): AppProof {
+    private suspend fun proof(nonce: String): AppProof =
+        withTimeoutOrNull(PROOF_TIMEOUT) { triedProof(nonce) } ?: AppProof.Missing(PROVER_TIMED_OUT, tryAgain = true)
+
+    private suspend fun triedProof(nonce: String): AppProof {
         for (wait in TRY_AGAIN_AFTER) {
             val proof = attempt(nonce)
             if (proof !is AppProof.Missing || !proof.tryAgain) return proof
@@ -63,7 +77,7 @@ class AppCheck(
     }
 
     private suspend fun attempt(nonce: String): AppProof = try {
-        withTimeoutOrNull(PROOF_TIMEOUT) { prover.prove(nonce) } ?: AppProof.Missing(PROVER_TIMED_OUT, tryAgain = false)
+        prover.prove(nonce)
     } catch (thrown: Exception) {
         currentCoroutineContext().ensureActive()
         log.write("app_check prover_threw reason=${thrown::class.simpleName}")
@@ -83,14 +97,10 @@ class AppCheck(
         }
     }
 
-    private fun outcome(answer: HttpAnswer): String {
-        if (answer.status != JUDGED) return "refused reason=http_${answer.status}"
-        val said = try {
-            ((Json.parseToJsonElement(answer.body) as? JsonObject)?.get("outcome") as? JsonPrimitive)?.contentOrNull
-        } catch (unreadable: SerializationException) {
-            null
-        }
-        return "outcome=${said?.takeIf { it in OUTCOMES } ?: "unreadable"}"
+    private fun outcome(body: String): String? = try {
+        ((Json.parseToJsonElement(body) as? JsonObject)?.get("outcome") as? JsonPrimitive)?.contentOrNull?.takeIf { it in OUTCOMES }
+    } catch (unreadable: SerializationException) {
+        null
     }
 
     companion object {
@@ -98,7 +108,8 @@ class AppCheck(
         val PROOF_TIMEOUT = 60.seconds
         private const val PROVER_THREW = "prover_threw"
         private const val PROVER_TIMED_OUT = "prover_timed_out"
-        private const val JUDGED = 200
-        private val OUTCOMES = setOf("passed", "failed", "undecided")
+        private const val ANSWERED = 200
+        private val JUDGED = setOf("passed", "failed")
+        private val OUTCOMES = JUDGED + "undecided"
     }
 }
