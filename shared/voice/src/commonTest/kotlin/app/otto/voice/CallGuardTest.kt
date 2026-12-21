@@ -118,6 +118,22 @@ internal class CallGuardTest : CoordinatedCallTest() {
     }
 
     @Test
+    fun theMonthlyCapNeverSaysAnHourToday() = runTest {
+        val refusal = DailyLimitReached(Instant.parse("2027-01-01T00:00:00Z"), UsageLimit.ThisMonthsSpend)
+        val call = CoordinatedCall(this, twoTurns, modelRefusal = refusal, guard = guard(california))
+        call.coordinator.call()
+        assertEquals(listOf<Goodbye>(Goodbye.OutOfMinutes(resetsAt = null)), call.speechOut.goodbyes)
+    }
+
+    @Test
+    fun aKeyCapSaysTodaysLimitNotTodaysMinutes() = runTest {
+        val refusal = DailyLimitReached(Instant.parse("2026-12-19T00:00:00Z"), UsageLimit.TodaysKeys)
+        val call = CoordinatedCall(this, twoTurns, modelRefusal = refusal, guard = guard(california))
+        call.coordinator.call()
+        assertEquals(listOf<Goodbye>(Goodbye.DailyLimit), call.speechOut.goodbyes)
+    }
+
+    @Test
     fun aResetThatIsNotOnTheHourInThePhonesZoneSaysNoTime() = runTest {
         val call = CoordinatedCall(this, twoTurns, modelRefusal = DailyLimitReached(Instant.parse("2026-12-19T00:00:00Z")), guard = guard(TimeZone.of("Asia/Kolkata")))
         call.coordinator.call()
