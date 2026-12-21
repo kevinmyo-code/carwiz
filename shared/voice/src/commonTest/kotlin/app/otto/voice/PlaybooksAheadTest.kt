@@ -146,6 +146,13 @@ class PlaybooksAheadTest {
     }
 
     @Test
+    fun theAppsOwnLookUpDoesNotBackAClaimThatOttoSavedSomething() = runTest {
+        val model = model(listOf(ModelEvent.Text("I've saved your oil change. Your catalyst is wearing out.")), reply)
+        assertEquals(listOf("Your catalyst is wearing out."), otto(model, gtiWithACatalystCode).answer(whatsWrong).words())
+        assertEquals(ToolClaim.Saved.note, model.asked.last().conversation.last())
+    }
+
+    @Test
     fun aTestTheUserSaysIsDoneLooksUpTheSameCodeAgain() = runTest {
         val model = model(reply)
         val otto = otto(model, codes("P0301", "P0171"))
