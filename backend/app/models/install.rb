@@ -87,7 +87,9 @@ class Install < ApplicationRecord
     end
   end
 
-  def keep_transcript(fields, day:) = keep_once(call_transcripts, "call_id", fields, day:, limit: CallTranscript::DAILY_LIMIT)
+  def keep_transcript(fields, day:)
+    keep_once(call_transcripts, "call_id", fields, day:, limit: CallTranscript::DAILY_LIMIT, all_installs_full: CallTranscript.all_installs_full?(day))
+  end
 
   def keep_outcome(fields, day:) = keep_once(diagnosis_outcomes, "outcome_id", fields, day:, limit: DiagnosisOutcome::DAILY_LIMIT)
 
@@ -100,9 +102,9 @@ class Install < ApplicationRecord
     end
   end
 
-  def keep_once(uploads, key, fields, day:, limit:)
+  def keep_once(uploads, key, fields, day:, limit:, all_installs_full: false)
     held do
-      outcome = UploadCount.decide(repeated: uploads.exists?(key => fields[key]), used: uploads.uploaded_on(day).count, limit:)
+      outcome = UploadCount.decide(repeated: uploads.exists?(key => fields[key]), used: uploads.uploaded_on(day).count, limit:, all_installs_full:)
       uploads.create!(fields.merge("uploaded_at" => Time.current)) if outcome == :stored
       UploadCount.new(outcome:, used: uploads.uploaded_on(day).count, limit:)
     end
