@@ -7,21 +7,19 @@ struct HomeCallBlock: View {
 
     var body: some View {
         Button(action: onCall) {
-            VStack(alignment: .leading, spacing: OttoSpace.lines) {
-                OttoText(CallWords.call(live: callLive), .hero, color: OttoColors.onCall)
-                    .fixedSize(horizontal: false, vertical: true)
-                if let about {
-                    OttoText(about, .body, color: OttoColors.onCall)
-                        .lineLimit(1)
-                        .truncationMode(.tail)
-                }
-            }
-            .padding(OttoSize.callBlockPadding)
-            .frame(maxWidth: .infinity, minHeight: OttoSize.callBlock, maxHeight: .infinity, alignment: .bottomLeading)
-            .background(alignment: .topTrailing) {
+            DialOverWords {
                 Punched(icon: .dial, size: OttoSize.dialMark)
                     .foregroundStyle(OttoColors.onCall)
-                    .offset(x: HomeCallBlock.pastRight, y: -HomeCallBlock.pastTop)
+                VStack(alignment: .leading, spacing: OttoSpace.lines) {
+                    OttoText(CallWords.call(live: callLive), .hero, color: OttoColors.onCall)
+                        .fixedSize(horizontal: false, vertical: true)
+                    if let about {
+                        OttoText(about, .body, color: OttoColors.onCall)
+                            .lineLimit(1)
+                            .truncationMode(.tail)
+                    }
+                }
+                .padding([.horizontal, .bottom], OttoSize.callBlockPadding)
             }
             .background(OttoColors.call)
             .clipShape(RoundedRectangle(cornerRadius: OttoRadius.block))
@@ -31,7 +29,34 @@ struct HomeCallBlock: View {
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isButton)
     }
+}
 
+private struct DialOverWords: Layout {
     private static let pastRight: CGFloat = 44
     private static let pastTop: CGFloat = 52
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let width = proposal.replacingUnspecifiedDimensions().width
+        let least = max(OttoSize.callBlock, wordsHeight(subviews, width: width))
+        return CGSize(width: width, height: max(least, proposal.height ?? 0))
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        let words = wordsHeight(subviews, width: bounds.width)
+        let dialTop = min(-DialOverWords.pastTop, bounds.height - words - OttoSize.dialMark)
+        subviews[0].place(
+            at: CGPoint(x: bounds.maxX + DialOverWords.pastRight, y: bounds.minY + dialTop),
+            anchor: .topTrailing,
+            proposal: .unspecified
+        )
+        subviews[1].place(
+            at: CGPoint(x: bounds.minX, y: bounds.maxY),
+            anchor: .bottomLeading,
+            proposal: ProposedViewSize(width: bounds.width, height: words)
+        )
+    }
+
+    private func wordsHeight(_ subviews: Subviews, width: CGFloat) -> CGFloat {
+        subviews[1].sizeThatFits(ProposedViewSize(width: width, height: nil)).height
+    }
 }
