@@ -18,6 +18,7 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -45,6 +46,7 @@ import app.otto.theme.OttoSize
 import app.otto.theme.OttoSpace
 import app.otto.theme.OttoTheme
 import kotlin.time.Clock
+import kotlinx.coroutines.flow.first
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.todayIn
@@ -52,8 +54,14 @@ import kotlinx.datetime.todayIn
 @Composable
 fun DriveHistoryRoute(car: CarId, open: (CarId, LocalDate?) -> DriveHistoryPage, units: Units, onBack: () -> Unit, modifier: Modifier = Modifier) {
     var picked by rememberSaveable(car.value) { mutableStateOf<String?>(null) }
+    var reading by rememberSaveable(car.value) { mutableStateOf<LivePid?>(null) }
     val page = remember(car) { open(car, picked?.let(LocalDate::parse)) }
     val history by page.state.collectAsStateWithLifecycle()
+    LaunchedEffect(page) {
+        val kept = reading ?: return@LaunchedEffect
+        page.state.first { it is DriveHistory.Shown }
+        page.pick(kept)
+    }
     DriveHistoryScreen(
         history,
         units,
@@ -61,7 +69,10 @@ fun DriveHistoryRoute(car: CarId, open: (CarId, LocalDate?) -> DriveHistoryPage,
             picked = day.toString()
             page.pick(day)
         },
-        onPickReading = page::pick,
+        onPickReading = { pid ->
+            reading = pid
+            page.pick(pid)
+        },
         onBack = onBack,
         modifier = modifier,
     )
