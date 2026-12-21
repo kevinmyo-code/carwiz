@@ -306,7 +306,8 @@ class CallCoordinator(
                 cut(reason)
                 null
             }
-            answering || speechOut.playing -> reason
+            answering && !speechOut.playing -> reason.also { holdSilentReply() }
+            answering || speechOut.playing || reply?.paused == true -> reason
             else -> {
                 cut(reason)
                 null
@@ -314,6 +315,10 @@ class CallCoordinator(
         }
         turn = UserTurn.Talking(paused = false, overOtto = overOtto)
         question.resumed(stillUnasked = overOtto != null || answering || settling != null)
+    }
+
+    private fun holdSilentReply() {
+        reply?.takeIf { it.resumable }?.pause(timer.stopwatch())
     }
 
     private fun CoroutineScope.opening(): OttoTalk {
@@ -368,7 +373,7 @@ class CallCoordinator(
     }
 
     private fun cutOff() {
-        if (reply?.active == true || speechOut.playing) answerer.interrupted()
+        if (reply?.active == true || reply?.paused == true || speechOut.playing) answerer.interrupted()
     }
 
     private fun heardOrSent(heard: Flow<TurnEvent>): Flow<TurnEvent> = channelFlow {
