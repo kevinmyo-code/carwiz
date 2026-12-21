@@ -15,7 +15,11 @@ class ScriptedTurns(scenario: SimScenario) : LanguageModel {
     override fun stream(request: ModelRequest): Flow<ModelEvent> {
         val turn = request.conversation.count { it is ModelMessage.UserSaid || it is ModelMessage.UserShowed } - 1
         val rounds = checkNotNull(turns.getOrNull(turn)) { "the model was asked about turn ${turn + 1}, which the scenario lacks" }
-        return flowOf(*checkNotNull(rounds.removeFirstOrNull()) { "the model was asked for more rounds in turn ${turn + 1} than the scenario scripts" }.toTypedArray())
+        return flowOf(*checkNotNull(rounds.removeFirstOrNull()) { "the model was asked for more rounds in turn ${turn + 1} than the scenario scripts, after ${request.conversation.takeLast(SHOWN)}" }.toTypedArray())
+    }
+
+    private companion object {
+        const val SHOWN = 4
     }
 
     fun unplayed(): List<String> = turns.mapIndexedNotNull { index, rounds -> "turn ${index + 1} left ${rounds.size} scripted rounds unplayed".takeIf { rounds.isNotEmpty() } }

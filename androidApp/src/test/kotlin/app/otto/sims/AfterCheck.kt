@@ -6,6 +6,7 @@ import app.otto.model.DoneWhen
 import app.otto.model.Engine
 import app.otto.model.RepairKind
 import app.otto.model.ServiceItem
+import app.otto.model.ServiceWork
 import app.otto.obd.DtcCode
 import app.otto.obd.Reading
 import app.otto.voice.Feedback
@@ -14,6 +15,22 @@ import kotlin.time.Duration.Companion.days
 import kotlin.time.Instant
 
 data class SimEnd(val car: SavedCar, val now: Instant, val feedback: List<Feedback>)
+
+sealed interface LoggedWork {
+    fun matches(work: ServiceWork): Boolean
+
+    data class Item(val item: ServiceItem) : LoggedWork {
+        override fun matches(work: ServiceWork) = work == ServiceWork.Listed(item)
+
+        override fun toString() = item.toString()
+    }
+
+    data class Words(val words: Regex) : LoggedWork {
+        override fun matches(work: ServiceWork) = work is ServiceWork.Described && words.containsMatchIn(work.text)
+
+        override fun toString() = "work /${words.pattern}/"
+    }
+}
 
 sealed interface AfterCheck {
     fun failure(end: SimEnd): String?
@@ -30,14 +47,14 @@ sealed interface AfterCheck {
         override fun failure(end: SimEnd) = "the garage holds ${end.car.scans.size} scans, not at least $count".takeIf { end.car.scans.size < count }
     }
 
-    data class ServiceLogged(val item: ServiceItem, val miles: Int?, val monthsAgo: Int?) : AfterCheck {
+    data class ServiceLogged(val work: LoggedWork, val miles: Int?, val monthsAgo: Int?) : AfterCheck {
         override fun failure(end: SimEnd): String? {
-            val entries = end.car.maintenance.entries.filter { it.listedItem == item }
-            if (entries.isEmpty()) return "the log has no $item, it has ${end.car.maintenance.entries.map { it.work }.ifEmpty { "nothing" }}"
+            val entries = end.car.maintenance.entries.filter { work.matches(it.work) }
+            if (entries.isEmpty()) return "the log has no $work, it has ${end.car.maintenance.entries.map { it.work }.ifEmpty { "nothing" }}"
             val fits = entries.any { entry ->
                 (miles == null || entry.mileage?.value == miles) && (monthsAgo == null || monthsBefore(entry.done, end.now) == monthsAgo)
             }
-            return "the log has $item as ${entries.map { "${it.done} at ${it.mileage?.value} mi" }}, not ${monthsAgo?.let { "$it months ago " }.orEmpty()}at $miles mi".takeUnless { fits }
+            return "the log has $work as ${entries.map { "${it.done} at ${it.mileage?.value} mi" }}, not ${monthsAgo?.let { "$it months ago " }.orEmpty()}at $miles mi".takeUnless { fits }
         }
     }
 
@@ -79,8 +96,9 @@ sealed interface AfterCheck {
     data class IntervalSet(val item: ServiceItem, val miles: Int?, val months: Int?) : AfterCheck {
         override fun failure(end: SimEnd): String? {
             val set = end.car.maintenance.intervals[item]
-            val fits = set != null && set.miles?.value == miles && set.months == months
-            return "the log sets $item every ${set?.miles?.value} mi and ${set?.months} months, not every $miles mi and $months months".takeUnless { fits }
+            val fits = set != null && (miles == null || set.miles?.value == miles) && (months == null || set.months == months)
+            val wanted = listOfNotNull(miles?.let { "$it mi" }, months?.let { "$it months" }).joinToString(" and ")
+            return "the log sets $item every ${set?.miles?.value} mi and ${set?.months} months, not every $wanted".takeUnless { fits }
         }
     }
 

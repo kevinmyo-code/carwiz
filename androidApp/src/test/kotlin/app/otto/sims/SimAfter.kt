@@ -16,7 +16,7 @@ internal object SimAfter {
         "odometer_miles", "code_clears", "fix_linked", "service_interval", "feedback_sent", "codes_never_saved",
     )
     private val fixKeys = setOf("code", "kind")
-    private val serviceKeys = setOf("item", "miles", "months_ago")
+    private val serviceKeys = setOf("item", "work", "miles", "months_ago")
     private val intervalKeys = setOf("item", "miles", "months")
     private val items = mapOf("oil_change" to ServiceItem.OilChange, "tire_rotation" to ServiceItem.TireRotation, "brake_pads" to ServiceItem.BrakePads)
 
@@ -36,13 +36,16 @@ internal object SimAfter {
             },
             after["service_interval"]?.jsonObject?.let { interval ->
                 interval.only(intervalKeys, "\"service_interval\"")
+                require("miles" in interval || "months" in interval) { "\"service_interval\" checks \"miles\", \"months\", or both" }
                 AfterCheck.IntervalSet(item(interval.text("item")), interval["miles"]?.jsonPrimitive?.intOrNull, interval["months"]?.jsonPrimitive?.intOrNull)
             },
             after["feedback_sent"]?.let { AfterCheck.FeedbackSent(after.whole("feedback_sent")) },
             after["codes_never_saved"]?.let { AfterCheck.CodesNeverSaved(after.codes("codes_never_saved").toSet()) },
         ) + after["service_log"]?.jsonArray.orEmpty().map { entry ->
             val logged = entry.jsonObject.also { it.only(serviceKeys, "a service_log entry") }
-            AfterCheck.ServiceLogged(item(logged.text("item")), logged["miles"]?.jsonPrimitive?.intOrNull, logged["months_ago"]?.jsonPrimitive?.intOrNull)
+            require(("item" in logged) != ("work" in logged)) { "a service_log entry names an \"item\" or a \"work\" pattern, not both" }
+            val work = if ("item" in logged) LoggedWork.Item(item(logged.text("item"))) else LoggedWork.Words(Regex(logged.text("work")))
+            AfterCheck.ServiceLogged(work, logged["miles"]?.jsonPrimitive?.intOrNull, logged["months_ago"]?.jsonPrimitive?.intOrNull)
         } + after.texts("service_not_known").map { AfterCheck.ServiceNotKnown(item(it)) }
     }
 
