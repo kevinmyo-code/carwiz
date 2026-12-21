@@ -77,6 +77,7 @@ private struct CodeHero: View {
                     name
                     Spacer(minLength: OttoSpace.near)
                     kinds
+                        .layoutPriority(1)
                 }
                 VStack(alignment: .leading, spacing: OttoSpace.tight) {
                     name
