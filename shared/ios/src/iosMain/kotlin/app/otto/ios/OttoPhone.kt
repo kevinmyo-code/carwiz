@@ -123,6 +123,8 @@ class OttoPhone(backendUrl: String, tokens: TokenStore, onnx: OnnxModels) {
 
     private val callBluetooth = CallBluetooth(radio, graph.bluetoothRequest, graph.setupRetry, current, log)
 
+    private var starting: Job? = null
+
     val demoVoice: Boolean = install == null
 
     val remembers: Boolean get() = remembering.on.value
@@ -134,6 +136,7 @@ class OttoPhone(backendUrl: String, tokens: TokenStore, onnx: OnnxModels) {
     init {
         graph.start()
         screen.launch { callBluetooth.run() }
+        screen.launch { keepScreenOnDuringCalls(current.call) }
     }
 
     @OptIn(ExperimentalCoroutinesApi::class)
@@ -151,7 +154,10 @@ class OttoPhone(backendUrl: String, tokens: TokenStore, onnx: OnnxModels) {
 
     fun checkOnly(mode: AudioMode) = garage.notMine { car -> startOn(mode, car) }
 
-    fun hangUp() = current.close()
+    fun hangUp() {
+        starting?.cancel()
+        current.close()
+    }
 
     fun type(text: String) {
         current.call.value?.type(text)
@@ -203,8 +209,8 @@ class OttoPhone(backendUrl: String, tokens: TokenStore, onnx: OnnxModels) {
     fun frameTrend(car: GarageCarView, code: String, onLoaded: (FrameTrendView) -> Unit): CallWatch = garage.frameTrend(car, code, screen, onLoaded)
 
     private fun startOn(mode: AudioMode, car: CallCar, ask: CallAsk? = null) {
-        if (current.onACall) return
-        screen.launch {
+        if (current.onACall || starting?.isActive == true) return
+        starting = screen.launch {
             install?.let { registered(it) }
             current.start(mode, car, ask)
         }
@@ -230,7 +236,9 @@ class OttoPhone(backendUrl: String, tokens: TokenStore, onnx: OnnxModels) {
     private fun newCall(mode: AudioMode, car: CallCar, parts: CallParts): OttoCall {
         val callLog = CallLog(log)
         val vendors = vendors(callLog)
-        val audio = CallAudioGraph(callLog).let { audioGraph -> CallAudio(AvAudioMicrophone(audioGraph, callLog), AvAudioSpeaker(audioGraph, clips.sounds), AvAudioRouting(callLog)) }
+        val audioGraph = CallAudioGraph(callLog)
+        val routing = AvAudioRouting(audioGraph, callLog)
+        val audio = CallAudio(AvAudioMicrophone(audioGraph, callLog), AvAudioSpeaker(audioGraph, clips.sounds), routing, routing.holds)
         return parts.call(mode, audio, vendors, clips.picker, knowledge, callLog, car)
     }
 

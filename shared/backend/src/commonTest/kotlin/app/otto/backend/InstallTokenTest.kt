@@ -57,6 +57,22 @@ class InstallTokenTest {
     }
 
     @Test
+    fun aTokenTheStoreCouldNotKeepIsReusedWithoutRegisteringAgain() = runTest {
+        store.dropsWrites = true
+        assertEquals("token-1", token.value())
+        assertEquals("token-1", token.value())
+        assertEquals(1, registered)
+    }
+
+    @Test
+    fun aRefusedTokenTheStoreCouldNotKeepIsReplaced() = runTest {
+        store.dropsWrites = true
+        token.value()
+        token.forgetRefused("token-1")
+        assertEquals("token-2", token.value())
+    }
+
+    @Test
     fun aRefusedTokenIsForgotten() = runTest {
         token.value()
         token.forgetRefused("token-1")

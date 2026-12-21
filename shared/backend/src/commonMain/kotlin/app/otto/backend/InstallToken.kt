@@ -9,12 +9,25 @@ fun interface Registration {
 
 class InstallToken(private val store: TokenStore, private val registration: Registration) {
     private val registering = Mutex()
+    private var held: String? = null
 
-    suspend fun value(): String = registering.withLock { store.read() ?: registration.register().also(store::write) }
+    suspend fun value(): String = registering.withLock {
+        known() ?: registration.register().also {
+            held = it
+            store.write(it)
+        }
+    }
 
-    suspend fun stored(): String? = registering.withLock { store.read() }
+    suspend fun stored(): String? = registering.withLock { known() }
 
-    suspend fun forget() = registering.withLock { store.clear() }
+    suspend fun forget() = registering.withLock { dropped() }
 
-    suspend fun forgetRefused(refused: String) = registering.withLock { if (store.read() == refused) store.clear() }
+    suspend fun forgetRefused(refused: String) = registering.withLock { if (known() == refused) dropped() }
+
+    private fun known(): String? = store.read() ?: held
+
+    private fun dropped() {
+        held = null
+        store.clear()
+    }
 }
