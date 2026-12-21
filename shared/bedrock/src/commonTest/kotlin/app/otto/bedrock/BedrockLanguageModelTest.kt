@@ -53,6 +53,20 @@ class BedrockLanguageModelTest {
     }
 
     @Test
+    fun warmingUpAsksForTheRegionAndNeverForAKey() = runTest {
+        val converse = FakeConverseStream(said)
+        val keys = object : BedrockKeys {
+            override suspend fun current(): BedrockKey = error("a warm-up must not mint a key")
+
+            override suspend fun region(): String = "us-west-2"
+        }
+
+        BedrockLanguageModel(converse, keys, TestTimeSource(), VoiceLog {}).warmUp()
+
+        assertEquals(listOf("https://bedrock-runtime.us-west-2.amazonaws.com/"), converse.preconnected)
+    }
+
+    @Test
     fun eachCallLogsItsStatusAndTokensWithTheCacheReadsAndWrites() = runTest {
         model(FakeConverseStream(said)).stream(asked(listOf(ModelMessage.UserSaid("Hi")))).toList()
 

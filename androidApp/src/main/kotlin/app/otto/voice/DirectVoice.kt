@@ -28,7 +28,11 @@ class DirectVoice(private val backend: Http, private val backendUrl: String, pri
     private val keys = BackendVoiceKeys(backend, backendUrl)
     private val sockets by lazy { http.newBuilder().readTimeout(0, TimeUnit.SECONDS).pingInterval(PING_EVERY_S, TimeUnit.SECONDS).build() }
     private val cartesia = CartesiaTokens { keys.current().cartesiaToken }
-    private val bedrock = BedrockKeys { keys.bedrock().let { BedrockKey(it.key, it.region) } }
+    private val bedrock = object : BedrockKeys {
+        override suspend fun current(): BedrockKey = keys.bedrock().let { BedrockKey(it.key, it.region) }
+
+        override suspend fun region(): String = keys.bedrockRegion()
+    }
     val alertCap = AlertCap(BackendAlertLedger(backend, backendUrl), CoroutineScope(SupervisorJob() + Dispatchers.IO))
 
     fun speechToText(log: VoiceLog, scope: CoroutineScope): SpeechToText =
