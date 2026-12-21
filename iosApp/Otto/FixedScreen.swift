@@ -47,6 +47,15 @@ enum FixedScreen {
         if name == "transcript" || name == "delete-call" {
             return AnyView(TranscriptScreen(call: PastCallsShown.fixedCall, callLive: false, onCall: {}, onDelete: {}, onBack: {}, startsAsking: name == "delete-call"))
         }
+        if name == "update-required" {
+            return AnyView(UpdateScreen(onUpdate: {}))
+        }
+        if name == "update-recommended" {
+            return AnyView(ZStack {
+                OttoColors.page.ignoresSafeArea()
+                UpdateSheet(onUpdate: {}, onNotNow: {})
+            })
+        }
         return nil
     }
 }
