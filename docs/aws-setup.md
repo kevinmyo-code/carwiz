@@ -416,9 +416,10 @@ openssl rand -hex 64 | gh secret set SECRET_KEY_BASE --repo kevinmyo-code/carwiz
 openssl rand -hex 32 | gh secret set VIN_HASH_KEY --repo kevinmyo-code/carwiz
 gh secret set GEMINI_API_KEY --repo kevinmyo-code/carwiz
 openssl rand -hex 32 | tee /dev/stderr | gh secret set FEEDBACK_READ_KEY --repo kevinmyo-code/carwiz
+openssl rand -hex 32 | gh secret set SYNC_KEY_SECRET --repo kevinmyo-code/carwiz
 ```
 
-`gh secret set` asks for the value, so it stays out of the shell history. The `SECRET_KEY_BASE` and `VIN_HASH_KEY` lines make a new random key and pipe it in, so nobody sees it. The `FEEDBACK_READ_KEY` line also prints its key once, to your terminal, because you need it on your laptop too. Set `VIN_HASH_KEY` once and keep it: a new key gives every car a new hash, so a deeper look stored under the old key is not reused. The deploy workflow reads these eight names. All but `FEEDBACK_READ_KEY` were set on 2026-12-12. The backend stopped reading `DAILY_TURN_LIMIT` on 2026-12-21, when the Gemini relay went, so `gh variable delete DAILY_TURN_LIMIT --repo kevinmyo-code/carwiz` removes a value nothing uses. Run a line again only to change its value.
+`gh secret set` asks for the value, so it stays out of the shell history. The `SECRET_KEY_BASE`, `VIN_HASH_KEY`, and `SYNC_KEY_SECRET` lines make a new random key and pipe it in, so nobody sees it. The `FEEDBACK_READ_KEY` line also prints its key once, to your terminal, because you need it on your laptop too. Set `VIN_HASH_KEY` once and keep it: a new key gives every car a new hash, so a deeper look stored under the old key is not reused. Set `SYNC_KEY_SECRET` once and keep it too: the backend wraps each user's sync key with it, and no phone can sync those accounts with another secret. The deploy workflow reads these nine names. All but `FEEDBACK_READ_KEY` and `SYNC_KEY_SECRET` were set on 2026-12-12. The backend stopped reading `DAILY_TURN_LIMIT` on 2026-12-21, when the Gemini relay went, so `gh variable delete DAILY_TURN_LIMIT --repo kevinmyo-code/carwiz` removes a value nothing uses. Run a line again only to change its value, and never run the `SYNC_KEY_SECRET` line again.
 
 `FEEDBACK_READ_KEY` is optional. It is the admin key for `GET /feedback`, which Kevin ruled on 2026-12-13, in #200, is the way to read feedback, and for `GET /call_transcripts`, which is how he reads uploaded call transcripts, ruled on 2026-12-13 in #202. Put the value its line printed in `local.properties` on your laptop as `FEEDBACK_READ_KEY=<key>`, for `tools/feedback/read_feedback.py`. Without the secret, the deploy sets no key and `GET /feedback` answers `404` to everyone. See [read the feedback](../backend/README.md#read-the-feedback).
 
@@ -448,6 +449,7 @@ gh secret set RAILS_S3_SECRET_ACCESS_KEY --repo kevinmyo-code/carwiz
 | VIN hash key, from `openssl rand -hex 32` | Backend | Secret `VIN_HASH_KEY`. Rails keys each stored VIN hash with it. |
 | Gemini API key | Google AI Studio | Secret `GEMINI_API_KEY`. The consult falls back to it when Bedrock refuses Opus. See [consults](../backend/README.md#consults). |
 | Feedback read key, from `openssl rand -hex 32` | Backend | Secret `FEEDBACK_READ_KEY`, and `local.properties` on Kevin's laptop. Optional. |
+| Sync key secret, from `openssl rand -hex 32` | Backend | Secret `SYNC_KEY_SECRET`. Optional for the deploy, but [account sync](account-sync.md#set-it-up) needs it. |
 | Cartesia API key | [Direct voice](direct-voice.md#set-it-up) | Secret `CARTESIA_API_KEY`. Optional for the deploy, but every call needs it. |
 | The access key of the `otto-voice-keys` IAM user, for Claude Haiku 4.5 on Bedrock, which every call uses | [Direct voice](direct-voice.md#amazon-bedrock) | Secrets `BEDROCK_TOKEN_ACCESS_KEY_ID` and `BEDROCK_TOKEN_SECRET_ACCESS_KEY`. Optional for the deploy. |
 | Direct voice talk minutes for each install each day, 30 when unset | [Direct voice limits](direct-voice.md#limits), approved by Kevin on 2026-12-18 | Variable `DAILY_TALK_MINUTES`. Optional. |
@@ -461,7 +463,7 @@ The master user is `postgres` unless you changed it in step 6.
 
 The `deploy-backend` workflow builds `backend/Dockerfile`, pushes the image to the Lightsail service, deploys it, and waits for the deployment to become active. It runs on `master` only, because the deploy role trusts only `master`. The `release` workflow runs it on each release that changes `backend/`, as [the release guide](release.md#how-a-release-ships) says. Start it by hand for the first deploy, or to deploy again without a release.
 
-1. Set the eight values from [What to hand back](#what-to-hand-back), and pass the private path test in step 6.
+1. Set the values from [What to hand back](#what-to-hand-back), and pass the private path test in step 6.
 2. Merge `dev` into `master` by pull request. A run uses the workflow file and the backend code on the branch that you pick, so `master` must hold both.
 3. Start the workflow on `master`, and watch it:
 
