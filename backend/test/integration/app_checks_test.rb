@@ -47,6 +47,15 @@ class AppChecksTest < ActionDispatch::IntegrationTest
     assert_empty @google.requests
   end
 
+  test "a backend from before the check can still delete an install that has one" do
+    install = Install.authenticate(@token)
+    install.create_app_check!(platform: "ios", outcome: :undecided, reasons: %w[phone_gave_up], evidence: {}, checked_at: Time.current)
+
+    Install.where(id: install.id).delete_all
+
+    assert_equal 0, AppCheck.count
+  end
+
   test "a pass survives a later failure, and the answer says it still stands" do
     offer = offer_to(@token)
     prove_iphone(@token, offer:)

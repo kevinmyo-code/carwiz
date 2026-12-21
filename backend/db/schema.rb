@@ -233,7 +233,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_000020) do
     t.check_constraint "seconds >= 0", name: "talk_is_not_negative"
   end
 
-  add_foreign_key "app_checks", "installs"
+  add_foreign_key "app_checks", "installs", on_delete: :cascade
   add_foreign_key "call_transcripts", "installs"
   add_foreign_key "consults", "installs"
   add_foreign_key "diagnosis_outcomes", "installs"

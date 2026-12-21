@@ -1,7 +1,7 @@
 class CreateAppChecks < ActiveRecord::Migration[8.1]
   def change
     create_table :app_checks do |t|
-      t.references :install, type: :uuid, null: false, foreign_key: true, index: { unique: true }
+      t.references :install, type: :uuid, null: false, foreign_key: { on_delete: :cascade }, index: { unique: true }
       t.string :platform, null: false, limit: 20
       t.string :outcome, null: false, limit: 20
       t.jsonb :reasons, null: false
