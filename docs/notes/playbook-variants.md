@@ -2,7 +2,7 @@
 
 A playbook variant tells Otto what a carmaker's own bulletin says about one code on one car. When the user asks about a code, `code_playbook` adds every variant that fits the car on the call, before the general causes, with its source. It does so for a code with no playbook too, such as P2096, and then Otto fills the gaps from general knowledge. A variant can name any code that has a meaning in Otto's code tables, a maker code included. The table is `BULLETIN_VARIANTS` in `shared/garage/.../playbook/BulletinVariants.kt`. Written 2026-12-17.
 
-Variants come from two kinds of source. A maker's bulletin is a fact about the car. An owner report is what owners and mechanics commonly find, and Otto says so, never states it as fact, and has the user run the test before buying parts. Bulletins are in `BulletinVariants.kt`, owner reports in `OwnerReportedVariants.kt`, and Otto gives bulletins first.
+Variants come from two kinds of source. A maker's bulletin is a fact about the car. An owner report is what owners and mechanics commonly find, and Otto says so, never states it as fact, and has the user run the test before buying parts. Bulletins are in `BulletinVariants.kt`, owner reports in `OwnerReportedVariants.kt`, and Otto gives bulletins first. The Honda, Mazda, and Suzuki entries added on 2026-12-21 sit in their own files, and [their sources](honda-mazda-suzuki-sources.md) say what each tester car got.
 
 ## Rules for a bulletin variant
 
