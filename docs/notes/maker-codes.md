@@ -25,4 +25,5 @@ Otto names a manufacturer code, such as P1259 on a Honda, from two places. `shar
 | `toyota.csv` | Toyota's 2001 Avalon and Lexus ES 300 manuals on manuals.autorepairshq.com, and Toyota bulletin T-SB-0058-13 (NHTSA 10134184) | P1150, P1153, and P1155 are about bank 2, not bank 1. P1605 means rough idling on newer cars. |
 | `mitsubishi.csv` | The 2008 and 2010 Evo X service manuals, a Road Race Engineering code list, and two bulletins | Linked in [the Mitsubishi page](mitsubishi-coverage.md#maker-codes-and-full-playbooks). Most titles come from the Evo X and are inferred for the other cars. |
 | `chrysler.csv` | The factory manuals of the 2000 and 2001 Cherokee, read on charm.li | Linked in [the Jeep XJ page](jeep-xj-coverage.md). |
+| `chrysler.csv` | Chrysler bulletins, NHTSA 10169244, 10139637, and 10138979 | P1404 on the 3.6 V6, and P1451 and P1477 on the 6.7 diesel. The older meaning of P1477 comes from the public list. |
 | `nissan.csv` | The factory manuals of the 1996 to 1998 240SX, read on charm.li | Linked in [the Nissan S13 page](nissan-s13-coverage.md#maker-codes). |

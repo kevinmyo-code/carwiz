@@ -45,6 +45,12 @@ class MakerCodeMeaningsTest {
     }
 
     @Test
+    fun aJeepReadsTheTitlesOfChryslersOwnBulletins() {
+        assertEquals(CodeMeaning.MakerKnown("EGR Valve Closed Position Performance", MakerFamily.Chrysler), meaningOf("P1404", "JEEP"))
+        assertEquals(CodeMeaning.MakerKnown("Diesel Particulate Filter System Performance", MakerFamily.Chrysler), meaningOf("P1451", "RAM"))
+    }
+
+    @Test
     fun aNissanOrInfinitiDoesNotReadHondasOrMazdasTitles() {
         listOf("NISSAN", "INFINITI").forEach { make ->
             assertEquals(CodeMeaning.MakerSpecific(CodeArea.FuelAndAir), meaningOf("P1259", make), make)
