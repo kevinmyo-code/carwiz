@@ -39,6 +39,7 @@ class DiagnosisOutcomesTest < ActionDispatch::IntegrationTest
     assert_response :created
     stored = DiagnosisOutcome.sole
     assert_equal outcome.deep_stringify_keys, stored.attributes.slice(*outcome.deep_stringify_keys.keys)
+    assert_equal [ "scan", nil ], [ stored.proof, stored.symptom ]
     assert_in_delta Time.current, stored.uploaded_at, 5
   end
 

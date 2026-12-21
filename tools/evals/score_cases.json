@@ -1,0 +1,16 @@
+[
+  {"name": "the scan confirmed the first guess", "codes": ["P0301"], "symptom": null, "ranked": ["ignition_coil", "spark_plugs"], "result": "confirmed", "fixed": "ignition_coil", "proof": "scan", "first_guess": "right", "top_three": "right"},
+  {"name": "the driver confirmed the first guess", "codes": [], "symptom": "leak", "ranked": ["valve_cover_gasket"], "result": "confirmed", "fixed": "valve_cover_gasket", "proof": "driver", "first_guess": "right", "top_three": "right"},
+  {"name": "the third guess was the fix", "codes": ["P0171"], "symptom": null, "ranked": ["vacuum_leak", "maf_sensor", "fuel_pressure"], "result": "confirmed", "fixed": "fuel_pressure", "proof": "scan", "first_guess": "wrong", "top_three": "right"},
+  {"name": "the fourth guess was the fix", "codes": ["P0172"], "symptom": null, "ranked": ["fuel_injector", "fuel_pressure", "front_oxygen_sensor", "purge_valve"], "result": "confirmed", "fixed": "purge_valve", "proof": "scan", "first_guess": "wrong", "top_three": "wrong"},
+  {"name": "the fix was never guessed", "codes": ["P0420"], "symptom": null, "ranked": ["catalyst"], "result": "confirmed", "fixed": "exhaust_leak", "proof": "scan", "first_guess": "wrong", "top_three": "wrong"},
+  {"name": "the first guess was done and failed", "codes": ["P0301"], "symptom": null, "ranked": ["spark_plugs", "ignition_coil"], "result": "failed", "fixed": "spark_plugs", "proof": "scan", "first_guess": "wrong", "top_three": "undecided"},
+  {"name": "another guess was done and failed", "codes": ["P0301"], "symptom": null, "ranked": ["spark_plugs", "ignition_coil"], "result": "failed", "fixed": "ignition_coil", "proof": "driver", "first_guess": "undecided", "top_three": "undecided"},
+  {"name": "other confirmed against a first guess of other", "codes": [], "symptom": "noise", "ranked": ["other", "wheel_bearing"], "result": "confirmed", "fixed": "other", "proof": "driver", "first_guess": "undecided", "top_three": "undecided"},
+  {"name": "other failed against a first guess of other", "codes": [], "symptom": "noise", "ranked": ["other"], "result": "failed", "fixed": "other", "proof": "driver", "first_guess": "undecided", "top_three": "undecided"},
+  {"name": "a named fix confirmed against a first guess of other", "codes": [], "symptom": "noise", "ranked": ["other", "wheel_bearing"], "result": "confirmed", "fixed": "wheel_bearing", "proof": "driver", "first_guess": "wrong", "top_three": "right"},
+  {"name": "other confirmed against a named first guess", "codes": [], "symptom": "smell", "ranked": ["evap_leak"], "result": "confirmed", "fixed": "other", "proof": "driver", "first_guess": "wrong", "top_three": "wrong"},
+  {"name": "no repair is logged yet", "codes": ["P0442"], "symptom": null, "ranked": ["gas_cap"], "result": "open", "fixed": null, "proof": null, "first_guess": "waiting", "top_three": "waiting"},
+  {"name": "the first guess was done and nothing proves it yet", "codes": ["P0442"], "symptom": null, "ranked": ["gas_cap"], "result": "fixed", "fixed": "gas_cap", "proof": null, "first_guess": "waiting", "top_three": "waiting"},
+  {"name": "the driver says the first guess worked and no scan proves it yet", "codes": ["P0442"], "symptom": null, "ranked": ["gas_cap"], "result": "fixed", "fixed": "gas_cap", "proof": "driver", "first_guess": "waiting", "top_three": "waiting"}
+]

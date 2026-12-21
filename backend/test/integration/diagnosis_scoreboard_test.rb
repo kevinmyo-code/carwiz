@@ -1,0 +1,107 @@
+require "test_helper"
+
+class DiagnosisScoreboardTest < ActionDispatch::IntegrationTest
+  KEY = "test-admin-key-0123456789abcdef".freeze
+  SCORE_CASES = JSON.parse(Rails.root.join("../tools/evals/score_cases.json").read).freeze
+  BMW = { "year" => 2006, "make" => "BMW", "model" => "330i", "engine_liters" => 3.0, "fuel" => "Gasoline" }.freeze
+  NO_CAR = BMW.transform_values { nil }.freeze
+  SCORES = {
+    "right" => { "right" => 1, "decided" => 1 },
+    "wrong" => { "right" => 0, "decided" => 1 },
+    "undecided" => { "right" => 0, "decided" => 0 },
+    "waiting" => { "right" => 0, "decided" => 0 }
+  }.freeze
+
+  setup do
+    @kept_key = Rails.configuration.x.feedback_read_key
+    Rails.configuration.x.feedback_read_key = KEY
+    travel_to Time.utc(2026, 12, 19, 15)
+    @phone = Install.register.first
+  end
+
+  teardown { Rails.configuration.x.feedback_read_key = @kept_key }
+
+  def keep(install = @phone, at: Time.current, uploaded_at: at, **fields)
+    install.diagnosis_outcomes.create!({ outcome_id: SecureRandom.uuid, car: BMW, codes: [ "P0301" ], ranked: [ "ignition_coil", "spark_plugs" ], fixed: "ignition_coil",
+      result: "confirmed", proof: "scan", days_to_result: 15, app_version: "0.9.0", platform: "android", created_at: at, uploaded_at: }.merge(fields))
+  end
+
+  def keep_open(**) = keep(result: "open", fixed: nil, proof: nil, days_to_result: nil, **)
+
+  def diagnoses
+    get "/admin/metrics", headers: { "X-Otto-Admin-Key" => KEY }
+    response.parsed_body.fetch("diagnoses")
+  end
+
+  SCORE_CASES.each do |score_case|
+    test "scores the shared case: #{score_case["name"]}" do
+      keep(**score_case.slice("codes", "symptom", "ranked", "result", "fixed", "proof").symbolize_keys)
+
+      board = diagnoses
+
+      assert_equal SCORES.values_at(*score_case.values_at("first_guess", "top_three")), board.values_at("first_guess", "top_three")
+      assert_equal score_case["first_guess"] == "waiting" ? 1 : 0, board["open"].size
+    end
+  end
+
+  test "no outcomes yet is nothing decided, and a rate is quotable from 30" do
+    none = { "right" => 0, "decided" => 0 }
+
+    assert_equal({ "first_guess" => none, "top_three" => none, "by_car" => [], "by_problem" => [], "open" => [], "quotable_at" => 30 }, diagnoses)
+  end
+
+  test "scores show by car and by problem, the most decided first, and a case with codes in two families counts in each" do
+    keep
+    keep(codes: [ "P0301", "P0302", "P0171" ], fixed: "spark_plugs")
+    keep(car: NO_CAR, codes: [], symptom: "leak", ranked: [ "valve_cover_gasket" ], fixed: "valve_cover_gasket")
+    keep(car: BMW.merge("model" => nil), codes: [ "p0420" ], result: "failed")
+    keep_open(car: BMW.merge("model" => "X5"), codes: [ "P0700" ])
+
+    board = diagnoses
+
+    assert_equal({ "right" => 2, "decided" => 4 }, board["first_guess"])
+    assert_equal({ "right" => 3, "decided" => 3 }, board["top_three"])
+    assert_equal [ [ "2006 BMW 330i", 1, 2 ], [ "2006 BMW", 0, 1 ], [ "Unknown car", 1, 1 ] ], board["by_car"].map { it.values_at("name", "right", "decided") }
+    assert_equal [ [ "P03", 1, 2 ], [ "P01", 0, 1 ], [ "P04", 0, 1 ], [ "leak", 1, 1 ] ], board["by_problem"].map { it.values_at("name", "right", "decided") }
+  end
+
+  test "open cases list the oldest first with what each one waits for, and name no install" do
+    keep(at: Time.utc(2026, 12, 10, 9), codes: [], symptom: "leak", ranked: [ "valve_cover_gasket" ], fixed: "valve_cover_gasket", result: "fixed", proof: "driver", days_to_result: nil)
+    keep_open(at: Time.utc(2026, 12, 1, 23), uploaded_at: Time.utc(2026, 12, 18))
+    keep
+
+    board = diagnoses
+
+    assert_equal [
+      { "car" => "2006 BMW 330i", "codes" => [ "P0301" ], "symptom" => nil, "first_guess" => "ignition_coil", "result" => "open", "fixed" => nil,
+        "driver_says_fixed" => false, "opened_on" => "2026-12-01", "days_open" => 18 },
+      { "car" => "2006 BMW 330i", "codes" => [], "symptom" => "leak", "first_guess" => "valve_cover_gasket", "result" => "fixed", "fixed" => "valve_cover_gasket",
+        "driver_says_fixed" => true, "opened_on" => "2026-12-10", "days_open" => 9 }
+    ], board["open"]
+    refute_includes board.to_json, @phone.id.first(8)
+  end
+
+  test "an open case leaves the list 90 days after its last upload, and a judged one still counts" do
+    keep_open(at: 200.days.ago, uploaded_at: 89.days.ago)
+    keep_open(at: 91.days.ago)
+    keep(at: 200.days.ago)
+
+    board = diagnoses
+
+    assert_equal [ 200 ], board["open"].map { it["days_open"] }
+    assert_equal({ "right" => 1, "decided" => 1 }, board["first_guess"])
+  end
+
+  test "test devices stay out of the scores and the open cases" do
+    %i[test_lab likely_test_lab].each do |device|
+      robot = Install.register(device:).first
+      keep(robot)
+      robot.diagnosis_outcomes.create!(DiagnosisOutcome.last.attributes.except("id").merge("outcome_id" => SecureRandom.uuid, "result" => "open", "fixed" => nil, "proof" => nil))
+    end
+    keep(fixed: "spark_plugs")
+
+    board = diagnoses
+
+    assert_equal [ { "right" => 0, "decided" => 1 }, [] ], board.values_at("first_guess", "open")
+  end
+end

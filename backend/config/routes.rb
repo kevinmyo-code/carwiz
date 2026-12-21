@@ -26,6 +26,7 @@ Rails.application.routes.draw do
   get "diagnostic_logs" => "diagnostic_log_reads#index"
   get "diagnostic_logs/:id" => "diagnostic_log_reads#show"
   post "diagnosis_outcomes" => "diagnosis_outcomes#create"
+  put "diagnosis_outcomes/:outcome_id" => "diagnosis_outcomes#replace", constraints: { outcome_id: %r{[^/]+} }
   get "diagnosis_outcomes" => "diagnosis_outcome_reads#index"
   post "voice_tokens" => "voice_tokens#create"
   post "voice_talk" => "voice_talks#create"

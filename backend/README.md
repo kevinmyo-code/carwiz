@@ -28,11 +28,12 @@ A Rails API app. It registers installs of the phone app, checks them, deletes th
 | `POST /diagnostic_logs` with one batch of the phone's diagnostic log | `201` when it is stored, `200` when that `batch_id` is already stored for the install, which keeps the first copy. `400` with `error` for a body that is not valid, and nothing is stored. `429` with `diagnostic_logs_today` and `daily_diagnostic_log_limit` after 60 new batches in a UTC day, or with `why: all_installs_limit` after 20,000 new batches for all installs together. See [diagnostic logs](#diagnostic-logs). |
 | `DELETE /diagnostic_logs` | `204` after every diagnostic log batch of the install is deleted. The install stays. |
 | `GET /diagnostic_logs?since=<time>` and `GET /diagnostic_logs/<id>` with `X-Otto-Admin-Key` | `200` with a page of batches, or one batch with its lines, for the admin key. `404` without it. See [read the diagnostic logs](#read-the-diagnostic-logs). |
-| `POST /diagnosis_outcomes` with one diagnosis outcome | `201` when it is stored, `200` when that `outcome_id` is already stored for the install, which keeps the first copy. `400` with `error` for a body that is not valid or holds a VIN, and nothing is stored. `429` with `outcomes_today` and `daily_outcome_limit` after 20 new outcomes in a UTC day. See [diagnosis outcomes](#diagnosis-outcomes). |
+| `PUT /diagnosis_outcomes/<outcome_id>` with one diagnosis case | `201` when the case is new, `200` when it replaces the install's stored copy. `400` with `error` for a body that is not valid or holds a VIN, and nothing changes. `429` with `outcomes_today` and `daily_outcome_limit` for a new case after 20 new ones in a UTC day. See [diagnosis outcomes](#diagnosis-outcomes). |
+| `POST /diagnosis_outcomes` with one judged outcome | The route of app versions before the `PUT`. `201` when it is stored, `200` when that `outcome_id` is already stored for the install, which keeps the first copy. `400` with `error` for a body that is not valid or holds a VIN, and nothing is stored. `429` with `outcomes_today` and `daily_outcome_limit` after 20 new outcomes in a UTC day. See [diagnosis outcomes](#diagnosis-outcomes). |
 | `GET /diagnosis_outcomes?since=<time>` with `X-Otto-Admin-Key` | `200` with a page of outcomes for the admin key. `404` without it. See [read the outcomes](#read-the-outcomes). |
 | `POST /voice_tokens` | `201` with `expires_in`, a Cartesia access token in `cartesia.token`, a Bedrock short-term key in `bedrock.key` with its `bedrock.region`, `voice_keys_today`, `daily_voice_key_limit`, `talk_seconds_today`, `daily_talk_minutes`, and `resets_at`. A minted answer also holds `spend_cents_this_month` and `monthly_spend_cap_cents`. `429` with `why` once this month's estimated spend reaches the cap (`spend_limit`), today's talk reaches the daily minutes (`talk_limit`), after 48 keys in a UTC day (`daily_limit`), after 500 keys for all installs together in a UTC day (`all_installs_limit`), each with `resets_at`, or after 120 requests from one address in an hour (`address_limit`). `502` when Cartesia refuses or does not answer. `503` naming the missing secrets when the deploy lacks `CARTESIA_API_KEY` or the Bedrock secrets. See [direct voice keys](#direct-voice-keys). |
 | `POST /voice_talk` with `call_id` and `seconds` | `200` with `talk_seconds_today`, `daily_talk_minutes`, and `resets_at`. The phone reports how long a direct voice call has talked so far. See [direct voice keys](#direct-voice-keys). |
-| `GET /admin/metrics` with `X-Otto-Admin-Key` | `200` with users, this month's calls and estimated spend, 30 days of daily counts, the heaviest users, feedback and diagnosis counts, and the caps. `404` without the key. See [the business dashboard](#the-business-dashboard). |
+| `GET /admin/metrics` with `X-Otto-Admin-Key` | `200` with users, this month's calls and estimated spend, 30 days of daily counts, the heaviest users, how often Otto's diagnoses were right, the open cases, feedback counts, and the caps. `404` without the key. See [the business dashboard](#the-business-dashboard). |
 | `GET /admin/bills` with `X-Otto-Admin-Key` | `200` with this month's Cartesia credits and AWS costs, each `ok`, `not_set_up`, or `unavailable` with its reason. `404` without the key. See [the business dashboard](#the-business-dashboard). |
 | `GET /admin` | `200` with the control center page. It holds no data until the admin key is typed in. |
 | `GET /up` | `200` when the app boots. |
@@ -115,12 +116,15 @@ Each install may spend `MONTHLY_SPEND_CAP_CENTS` of estimated vendor cost each U
 
 ## The business dashboard
 
-`GET /admin` serves the [control center](../docs/control-center.md), one page that asks for the admin key, `FEEDBACK_READ_KEY`, keeps it in the browser's local storage, and reads `GET /admin/metrics` and `GET /admin/bills` every minute. It shows this month's vendor bills, installs, active installs, new and returning installs, calls, talk minutes, consults, estimated spend for the month and each of the last 30 days, the 10 installs with the most estimated spend this month, feedback by kind for 7 days, diagnosis outcomes by result for 30 days, diagnostic log batches uploaded today, and how many installs hit a cap.
+`GET /admin` serves the [control center](../docs/control-center.md), one page that asks for the admin key, `FEEDBACK_READ_KEY`, keeps it in the browser's local storage, and reads `GET /admin/metrics` and `GET /admin/bills` every minute. It shows how often Otto's diagnoses were right, the cases that still wait for a repair or its proof, this month's vendor bills, installs, active installs, new and returning installs, calls, talk minutes, consults, estimated spend for the month and each of the last 30 days, the 10 installs with the most estimated spend this month, feedback by kind for 7 days, diagnostic log batches uploaded today, and how many installs hit a cap.
 
 - An install is active on a day when it counted a usage turn or reported talk that day. Returning installs were made more than 7 days ago and were active in the last 7 days.
 - A call is one `call_id` of one install in `voice_talks`. A call that talks across midnight UTC counts once in the month and on each day it talked.
 - The per-install spend is the estimate in [the monthly spend cap](#the-monthly-spend-cap), not a bill.
-- Google Play test devices stay out of users, calls, charts, top users, signals, and caps, and show only as the `test_devices` count. See [test devices](#test-devices).
+- `diagnoses` comes from `DiagnosisScoreboard`, over every outcome that the backend keeps. `first_guess` and `top_three` each hold `right` and `decided`, by [the scoring rule](#the-scoring-rule). `by_car` and `by_problem` hold the first guess's `right` and `decided` for each `name`, the most decided first, without the names that have nothing decided. A problem is a code family, the first three characters of a code, such as `P03`, or the symptom of a case with no codes. A case with codes in two families counts in each. A car with no make is `Unknown car`.
+- `diagnoses.open` lists the cases whose `result` is `open` or `fixed`, oldest first. Each holds `car`, `codes`, `symptom`, `first_guess`, `result`, `fixed`, `driver_says_fixed`, `opened_on`, and `days_open`, and no install id. A case leaves the list 90 days after its last upload, `DiagnosisScoreboard::OPEN_FOR`.
+- `diagnoses.quotable_at` is 30. Until that many first guesses are decided, the page says that the rate is too early to quote.
+- Google Play test devices stay out of users, calls, charts, top users, diagnoses, signals, and caps, and show only as the `test_devices` count. See [test devices](#test-devices).
 - `money` holds this month's revenue, estimated cost, and estimated profit. Otto charges nothing yet, so `charging` is `false` and `revenue_cents` is `0`. The cost counts every install, test devices included, because their calls were paid for.
 
 ## Test devices
@@ -131,7 +135,7 @@ Google Play runs each new build on Firebase Test Lab devices for its pre-launch 
 - A `test_lab` install gets `403` with `why: test_device` from `POST /voice_tokens`, so it never spends Cartesia or Bedrock.
 - `likely_test_lab` marks the installs made before the app sent its device whose usage all fell on the UTC day they registered. Migration `20261222000003` set it once. It is a guess, so these installs still get voice keys, and a person who used Otto on a single day is counted among them.
 - `GET /admin/bills` asks Cartesia's `GET /usage/credits` with `CARTESIA_ADMIN_API_KEY` and keeps the answer 10 minutes, and asks AWS Cost Explorer's `GetCostAndUsage` with the `otto-cost-reader` key, `AWS_COST_ACCESS_KEY_ID` and `AWS_COST_SECRET_ACCESS_KEY`, and keeps the answer 6 hours, because each Cost Explorer request costs $0.01. `VendorBills` holds the times. A failure is not kept, so the next read asks again.
-- An install shows as the first 8 characters of its id. The page shows no token, transcript, or car.
+- An install shows as the first 8 characters of its id. The open cases and the scores by car show a car's year, make, and model, with no install. The page shows no token, transcript, or VIN.
 
 ## Vehicle knowledge
 
@@ -368,29 +372,57 @@ The phone uploads its own log of the adapter and the car outside calls, so the t
 
 ## Diagnosis outcomes
 
-The [eval-set plan](../docs/proposals/eval-set.md#e6-upload-outcomes-and-score-them) scores how often Otto's ranked repair kinds matched the fix that a later scan confirmed. Kevin agreed on 2026-12-19 that the phone sends each outcome under **Help improve Otto**. The phone posts each outcome once, as a JSON object with exactly these fields.
+A diagnosis outcome is one case: a car's problem, the repair kinds that Otto ranked for it, and what came of the repair. The backend scores how often Otto was right from these cases, as [the eval-set plan](../docs/proposals/eval-set.md#e6-upload-outcomes-and-score-them) describes. Kevin agreed on 2026-12-19 that the phone sends each outcome under **Help improve Otto**.
+
+The phone sends a case with `PUT /diagnosis_outcomes/<outcome_id>` when Otto makes the diagnosis, and again each time the case changes. The `outcome_id` is the phone's id for the case, a UUID such as `7f3c2a10-5b4e-4d8a-9c61-2e0f1a9b7c35`. The body is a JSON object with exactly these fields, and a field with no value is `null`, never left out.
 
 | Field | Type |
 | --- | --- |
-| `outcome_id` | The phone's id for the outcome, a UUID such as `7f3c2a10-5b4e-4d8a-9c61-2e0f1a9b7c35`. |
 | `car` | An object with exactly `year`, `make`, `model`, `engine_liters`, and `fuel`, by the rules of the transcript `car`. Each may be `null`. It has no codes and no VIN. |
-| `codes` | The trouble codes of the diagnosis, 1 to 100, each 1 to 20 characters. |
+| `codes` | The trouble codes of the diagnosis, up to 100, each 1 to 20 characters. Empty only when `symptom` is set. |
+| `symptom` | The problem when there is no code, such as `leak`, `smell`, or `noise`. `null` when `codes` holds a code. |
 | `ranked` | The repair kinds that Otto ranked, most likely first, 1 to 5 different kinds. |
-| `fixed` | The repair kind of the logged fix. |
-| `result` | `confirmed` when a later scan showed none of the codes, or `failed` when one came back. |
-| `days_to_result` | Whole days from the fix to the scan that confirmed or failed it, from 0 to 3,650. |
+| `result` | `open`, `fixed`, `confirmed`, or `failed`. |
+| `fixed`, `proof`, `days_to_result` | What the result allows, as in the next table. |
 | `app_version`, `platform` | As for a transcript. |
 
-- A repair kind is snake case, such as `vacuum_leak`, at most 40 characters. The backend checks the form only, so it holds no copy of the phone's `RepairKind` table, and a kind added to the app needs no backend change.
-- A field outside this table gets `400`. A VIN in the car's `make` or `model` or in `codes` gets `400`.
-- The row in `diagnosis_outcomes` keeps the install id, the fields above, and `uploaded_at`. `(install_id, outcome_id)` is unique, so a retried upload stores nothing new.
-- Under the install's lock, a new outcome counts the install's outcomes uploaded today. At 20 it gets `429` and nothing is stored. A repeat of a stored outcome still answers `200`. The cap is `DiagnosisOutcome::DAILY_LIMIT`.
-- Each upload logs `diagnosis_outcome stored`, `diagnosis_outcome repeated`, or `diagnosis_outcome refused`. The log filter hides the car and the codes.
-- An outcome is kept for 1 year after it was uploaded, `DiagnosisOutcome::KEPT_FOR`. [The daily expiry](#the-daily-expiry) deletes it, and `DELETE /install` deletes it with the install.
+| `result` | Meaning | `fixed` | `proof` | `days_to_result` |
+| --- | --- | --- | --- | --- |
+| `open` | No repair is logged. | `null` | `null` | `null` |
+| `fixed` | A repair is logged, and nothing has proved it yet. | A repair kind | `driver` when the driver says that it worked, else `null` | `null` |
+| `confirmed` | The repair worked. | A repair kind | `scan` or `driver` | Whole days from the repair to the result, from 0 to 3,650 |
+| `failed` | The problem came back. | A repair kind | `scan` or `driver` | As for `confirmed` |
+
+- The latest copy wins, whatever its result. A phone may send a confirmed case as `open` again when the user deletes the repair from the log.
+- A repair kind or a symptom is snake case, such as `vacuum_leak`, at most 40 characters. The backend checks the form only, so it holds no copy of the phone's tables, and a kind added to the app needs no backend change.
+- A field outside the first table, a missing field, or a combination that the second table does not allow gets `400`. The combinations are `DiagnosisOutcomeForm::RESULT_RULES`. A VIN in the car's `make` or `model` or in `codes` also gets `400`.
+- The row in `diagnosis_outcomes` keeps the install id, the `outcome_id`, the fields above, `created_at`, and `uploaded_at`. `created_at` is when the backend first stored the case, and a replacement keeps it. `uploaded_at` moves on each replacement. `(install_id, outcome_id)` is unique, so two installs never share a case.
+- Under the install's lock, a new case counts the install's cases first stored today. At 20 it gets `429` and nothing is stored. The cap is `DiagnosisOutcome::DAILY_LIMIT`. A replacement has no limit and does not count.
+- Each upload logs `diagnosis_outcome stored`, `diagnosis_outcome replaced`, `diagnosis_outcome repeated`, or `diagnosis_outcome refused`. The log filter hides the car, the codes, and the symptom.
+- A case is kept for 1 year after its last upload, `DiagnosisOutcome::KEPT_FOR`. [The daily expiry](#the-daily-expiry) deletes it, and `DELETE /install` deletes it with the install.
+
+App versions from before the `PUT` send `POST /diagnosis_outcomes` once, when a scan has confirmed or failed a repair. Its body also holds `outcome_id`, has no `symptom` or `proof`, needs at least one code, and allows only `confirmed` and `failed`. The backend stores it with the proof `scan`. A repeat answers `200` and keeps the first copy.
+
+### The scoring rule
+
+The first guess is the first kind in `ranked`. `DiagnosisOutcome` gives each case one verdict on it.
+
+| Case | Verdict on the first guess |
+| --- | --- |
+| `open` or `fixed` | Waiting |
+| The first guess and `fixed` are both `other` | Undecided, because they may be two different repairs |
+| `confirmed`, and `fixed` is the first guess | Right |
+| `confirmed`, and `fixed` is another kind | Wrong |
+| `failed`, and `fixed` is the first guess | Wrong |
+| `failed`, and `fixed` is another kind | Undecided, because it says nothing about the first guess |
+
+The top three count confirmed cases only, without those where the first guess and `fixed` are both `other`. A case is right when `fixed` is among the first three kinds. `decided` is right plus wrong.
+
+`tools/evals/score.py` holds the same rule in Python. `tools/evals/score_cases.json` lists cases with their expected verdicts, and `test/integration/diagnosis_scoreboard_test.rb` and `tools/evals/score_selftest.py` both run it. Change the rule in both places and in that file together.
 
 ### Read the outcomes
 
-`GET /diagnosis_outcomes?since=<ISO 8601 time>` with `X-Otto-Admin-Key` answers `200` with `outcomes`, up to 200 rows uploaded from that time on, oldest first, and `next`, paged as [the feedback](#read-the-feedback) is. Each row holds `id`, `uploaded_at`, and the fields above, without the install id. The key is `FEEDBACK_READ_KEY`. `tools/evals/score.py` reads them and prints the score.
+`GET /diagnosis_outcomes?since=<ISO 8601 time>` with `X-Otto-Admin-Key` answers `200` with `outcomes`, up to 200 rows uploaded from that time on, oldest first, and `next`, paged as [the feedback](#read-the-feedback) is. Each row holds `id`, `uploaded_at`, `created_at`, `outcome_id`, and the fields above, without the install id. A replaced case moves to its new `uploaded_at`, so a reader that continues from its last `since` gets the new copy. The key is `FEEDBACK_READ_KEY`. `tools/evals/score.py` reads the rows, prints the score, and saves them with `--save`.
 
 ## The daily expiry
 

@@ -19,11 +19,12 @@ from urllib.parse import parse_qs, urlparse
 
 import score
 
+CASES = json.loads((Path(__file__).resolve().parent / "score_cases.json").read_text(encoding="utf-8"))
 KEY = "fake-admin-key-for-the-score-self-test"
 
 
-def outcome(codes: list[str], ranked: list[str], fixed: str, result: str = "confirmed") -> dict:
-    return {"codes": codes, "ranked": ranked, "fixed": fixed, "result": result, "car": {"year": 2014, "make": "Toyota"}, "days_to_result": 15}
+def outcome(codes: list[str], ranked: list[str], fixed: str | None, result: str = "confirmed", symptom: str | None = None) -> dict:
+    return {"codes": codes, "symptom": symptom, "ranked": ranked, "fixed": fixed, "result": result, "car": {"year": 2014, "make": "Toyota"}}
 
 
 OUTCOMES = [
@@ -33,13 +34,17 @@ OUTCOMES = [
     outcome(["P0171"], ["vacuum_leak"], "vacuum_leak", result="failed"),
     outcome(["P0301", "P0171"], ["spark_plugs", "ignition_coil", "vacuum_leak"], "ignition_coil"),
     outcome(["P0420"], ["catalyst", "rear_oxygen_sensor"], "catalyst"),
+    outcome([], ["valve_cover_gasket"], "valve_cover_gasket", symptom="leak"),
+    outcome([], ["valve_cover_gasket"], None, result="open", symptom="leak"),
+    outcome(["P0420"], ["catalyst"], "catalyst", result="fixed"),
 ]
 
-EXPECTED = """family  confirmed       top-1       top-3  failed
-P01             4    1/4  25%    3/4  75%       1
-P03             1    0/1   0%    1/1 100%       0
-P04             1    1/1 100%    1/1 100%       0
-all             5    2/5  40%    4/5  80%       1"""
+EXPECTED = """problem  first guess    top three
+P01         1/5  20%     3/4  75%
+P03         0/1   0%     1/1 100%
+P04         1/1 100%     1/1 100%
+leak        1/1 100%     1/1 100%
+all         3/7  43%     5/6  83%"""
 
 
 class Backend(BaseHTTPRequestHandler):
@@ -67,7 +72,10 @@ class Backend(BaseHTTPRequestHandler):
 def run(argv: list[str], properties: Path) -> tuple[int, str]:
     out, err = io.StringIO(), io.StringIO()
     with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
-        code = score.main(argv, properties)
+        try:
+            code = score.main(argv, properties)
+        except SystemExit as stopped:
+            code = stopped.code
     return code, out.getvalue() + err.getvalue()
 
 
@@ -80,11 +88,13 @@ def main() -> int:
         if not ok:
             failures.append(name)
 
-    check("a hit counts the first guess for top-1 and the first three for top-3, by family, with failed fixes apart",
-          score.table(score.tallies(OUTCOMES)) == EXPECTED)
-    check("an outcome with two codes of one family counts once in it", score.tallies(OUTCOMES[1:2])["P01"].confirmed == 1)
-    check("a family with only failed fixes shows no rate", "0/0  -" in score.table(score.tallies(OUTCOMES[3:4])))
-    check("no outcomes still prints the all row", score.table(score.tallies([])).splitlines()[1].split() == ["all", "0", "0/0", "-", "0/0", "-", "0"])
+    for case in CASES:
+        verdicts = (score.first_guess_verdict(case), score.top_three_verdict(case))
+        check(f"{case['name']}: {verdicts}", verdicts == (case["first_guess"], case["top_three"]))
+    check("each problem and all show right over decided, without the open and fixed cases", score.table(score.tallies(OUTCOMES)) == EXPECTED)
+    check("a case with two codes of one family counts once in it", score.tallies(OUTCOMES[1:2])["P01"].first_guess.decided == 1)
+    check("a problem with nothing decided shows no rate", "0/0    -" in score.table(score.tallies(OUTCOMES[3:4])))
+    check("no outcomes still prints the all row", score.table(score.tallies([])).splitlines()[1].split() == ["all", "0/0", "-", "0/0", "-"])
 
     with tempfile.TemporaryDirectory() as temporary:
         folder = Path(temporary)
@@ -92,7 +102,7 @@ def main() -> int:
         saved.write_text(json.dumps(OUTCOMES))
         code, printed = run(["--file", str(saved)], folder / "absent.properties")
         check("a file of outcomes is scored with no settings and no request", code == 0 and EXPECTED in printed and not Backend.seen)
-        check("the heading says how many outcomes it scored", "over 6 outcomes" in printed)
+        check("the heading says how many cases it scored and left out", "over 7 judged cases" in printed and "2 open or fixed" in printed)
 
         page = folder / "page.json"
         page.write_text(json.dumps({"outcomes": OUTCOMES, "next": None}))
@@ -111,6 +121,17 @@ def main() -> int:
         check("asks for the next page from where the last ended",
               ("/diagnosis_outcomes", {"since": ["2026-12-02T09:00:00.000000Z"], "after_id": ["3"]}) in Backend.seen)
         check("never prints the key", KEY not in printed)
+
+        kept = folder / "kept.json"
+        code, printed = run(["--save", str(kept)], good)
+        check("--save writes the outcomes read as a JSON list", code == 0 and json.loads(kept.read_text()) == OUTCOMES)
+        code, printed = run(["--file", str(kept)], folder / "absent.properties")
+        check("--file reads back what --save wrote", code == 0 and EXPECTED in printed)
+        code, printed = run(["--save", str(folder / "absent" / "kept.json")], good)
+        check("a save that fails says so", code == 1 and "Could not save" in printed)
+        inside = Path(__file__).resolve().parent / "kept.json"
+        code, printed = run(["--save", str(inside)], good)
+        check("--save refuses a file inside the public repository", code == 2 and "public" in printed and not inside.exists())
 
         wrong = folder / "wrong.properties"
         wrong.write_text(f"OTTO_BACKEND_URL=http://127.0.0.1:{server.server_port}\nFEEDBACK_READ_KEY=not-the-key\n")

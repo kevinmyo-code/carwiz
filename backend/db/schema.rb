@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_22_000005) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_22_000006) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -59,12 +59,15 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_000005) do
     t.jsonb "car", null: false
     t.jsonb "codes", null: false
     t.jsonb "ranked", null: false
-    t.string "fixed", limit: 40, null: false
+    t.string "fixed", limit: 40
     t.string "result", limit: 20, null: false
-    t.integer "days_to_result", null: false
+    t.integer "days_to_result"
     t.string "app_version", limit: 40, null: false
     t.string "platform", limit: 20, null: false
     t.datetime "uploaded_at", null: false
+    t.string "symptom", limit: 40
+    t.string "proof", limit: 20
+    t.datetime "created_at", null: false
     t.index ["install_id", "outcome_id"], name: "index_diagnosis_outcomes_on_install_id_and_outcome_id", unique: true
     t.index ["uploaded_at"], name: "index_diagnosis_outcomes_on_uploaded_at"
     t.check_constraint "days_to_result >= 0", name: "days_to_result_is_not_negative"
