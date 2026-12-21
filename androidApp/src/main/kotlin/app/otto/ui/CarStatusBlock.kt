@@ -9,19 +9,19 @@ import app.otto.garage.Health
 import java.text.NumberFormat
 
 @Composable
-fun CarStatusBlock(facts: CarFacts, modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, clickLabel: String? = null) {
+fun CarStatusBlock(facts: CarFacts, modifier: Modifier = Modifier) {
     val health = facts.health
     StatusBlock(
-        tone = if (health is Health.Trouble) StatusTone.Alert else StatusTone.Plain,
+        tone = healthTone(health),
         word = healthWord(health),
         modifier = modifier,
-        onClick = onClick,
         icon = healthIcon(health),
         line = scanLine(health),
         stats = facts.stats.map { statOf(it) },
-        clickLabel = clickLabel,
     )
 }
+
+fun healthTone(health: Health): StatusTone = if (health is Health.Trouble) StatusTone.Alert else StatusTone.Plain
 
 @Composable
 fun healthIcon(health: Health): ImageVector? = when (health) {
