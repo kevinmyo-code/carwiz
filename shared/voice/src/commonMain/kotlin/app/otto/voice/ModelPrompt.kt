@@ -8,11 +8,13 @@ sealed interface PromptTurn {
 
 object ModelPrompt {
     const val MAX_OUTPUT_TOKENS = 800
+    const val ANSWER_WITHOUT_TOOLS = "Answer in words now. Do not call a tool in this reply."
 
     fun turns(request: ModelRequest): List<PromptTurn> {
         val conversation = request.conversation.map(PromptTurn::Said)
         val afterLatestUserMessage = request.conversation.indexOfLast { it is ModelMessage.FromUser } + 1
         val notes = listOfNotNull(request.live.text, request.cue?.line).map(PromptTurn::Note)
-        return listOf(PromptTurn.Note(request.facts)) + conversation.take(afterLatestUserMessage) + notes + conversation.drop(afterLatestUserMessage)
+        val toolsWithheld = listOfNotNull(ANSWER_WITHOUT_TOOLS.takeIf { request.toolUse == ToolUse.Withheld && request.tools.isNotEmpty() }).map(PromptTurn::Note)
+        return listOf(PromptTurn.Note(request.facts)) + conversation.take(afterLatestUserMessage) + notes + conversation.drop(afterLatestUserMessage) + toolsWithheld
     }
 }

@@ -13,7 +13,9 @@ import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -29,7 +31,7 @@ class DataDeletionTest {
     private val store = MemoryTokenStore("old-token")
     private var registrations = 0
     private var registrationFails = false
-    private val token = InstallToken(store) {
+    private val token = InstallToken(store, CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)) {
         if (registrationFails) throw BackendRefused("offline")
         registrations++
         "fresh-token-$registrations"
@@ -208,7 +210,7 @@ class DataDeletionTest {
         store.token = null
         val registrationStarted = CompletableDeferred<Unit>()
         val registrationAnswers = CompletableDeferred<Unit>()
-        val firstUse = InstallToken(store) {
+        val firstUse = InstallToken(store, CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)) {
             registrationStarted.complete(Unit)
             registrationAnswers.await()
             "fresh-token-${++registrations}"

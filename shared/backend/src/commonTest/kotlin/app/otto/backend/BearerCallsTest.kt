@@ -12,7 +12,7 @@ import kotlinx.coroutines.test.runTest
 class BearerCallsTest {
     private val store = MemoryTokenStore()
     private var registered = 0
-    private val token = InstallToken(store) { "token-${++registered}" }
+    private val token = InstallToken(store, registrations()) { "token-${++registered}" }
     private val http = FakeHttp()
     private val calls = BearerCalls(http, token)
     private val request = HttpRequest(HttpMethod.Get, "https://otto.test/vehicle_knowledge", headers = mapOf("Accept" to "application/json"))
@@ -37,13 +37,14 @@ class BearerCallsTest {
         store.token = "old-token"
         val replacing = BearerCalls(
             Http {
-                store.token = "fresh-token"
+                token.forget()
+                token.value()
                 HttpAnswer(401, "")
             },
             token,
         )
         replacing.send(request)
-        assertEquals("fresh-token", store.token)
+        assertEquals("token-1", store.token)
     }
 
     @Test
@@ -71,7 +72,7 @@ class BearerCallsTest {
     @Test
     fun aRegistrationThatCannotConnectFailsAsALostConnection() = runTest {
         http.unreachable = true
-        val registering = InstallToken(store, BackendRegistration(http, "https://otto.test"))
+        val registering = InstallToken(store, registrations(), BackendRegistration(http, "https://otto.test"))
         val failure = assertFailsWith<TransportException> { BearerCalls(http, registering).send(request) }
         assertFalse(failure is BackendRefused)
     }

@@ -5,6 +5,7 @@ import app.otto.voice.ModelPrompt
 import app.otto.voice.ModelRequest
 import app.otto.voice.OttoTool
 import app.otto.voice.ToolSchema
+import app.otto.voice.ToolUse
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
@@ -20,7 +21,7 @@ object ConverseRequest {
             add(buildJsonObject { put("text", request.brief.text) })
             add(ConverseMessages.CACHE_POINT)
         }
-        val declaresTools = request.toolsAllowed && request.tools.isNotEmpty()
+        val declaresTools = request.toolUse != ToolUse.Undeclared && request.tools.isNotEmpty()
         put("messages", JsonArray(ConverseMessages.of(ModelPrompt.turns(request), toolBlocks = declaresTools).map { it.json() }))
         if (declaresTools) {
             putJsonObject("toolConfig") {

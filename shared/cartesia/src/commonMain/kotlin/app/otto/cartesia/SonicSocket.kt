@@ -70,7 +70,7 @@ class SonicSocket(sockets: CartesiaSockets, token: String, private val log: Voic
                 log.write("tts_unreadable kind=${message.kind} chars=${text.length}")
                 fail(CartesiaFailed("${CartesiaWire.TEXT_TO_SPEECH} refused: unreadable_message"))
             }
-            is SonicMessage.Refused -> message.context?.let { contexts[it]?.trySend(message) } ?: fail(CartesiaFailed("${CartesiaWire.TEXT_TO_SPEECH} refused: ${message.reason}", message.status))
+            is SonicMessage.Refused -> if (message.context == null) fail(CartesiaFailed("${CartesiaWire.TEXT_TO_SPEECH} refused: ${message.reason}", message.status)) else contexts[message.context]?.trySend(message)
             else -> message.context?.let { contexts[it]?.trySend(message) }
         }
         Unit

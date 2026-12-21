@@ -37,6 +37,15 @@ class AudioModeSwitchTest {
     }
 
     @Test
+    fun endingTheCallClosesTheVoice() = runTest {
+        val parts = Parts(this)
+        parts.switch.begin()
+        assertFalse(parts.textToSpeech.closed)
+        parts.switch.end()
+        assertTrue(parts.textToSpeech.closed)
+    }
+
+    @Test
     fun chatOnlyTurnsTheMicrophoneOffAndAVoiceModeTurnsItBackOn() = runTest {
         val parts = Parts(this)
         val heardAtMs = mutableListOf<Long>()

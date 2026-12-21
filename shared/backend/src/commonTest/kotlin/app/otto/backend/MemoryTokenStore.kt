@@ -5,8 +5,11 @@ class MemoryTokenStore(var token: String? = null) : TokenStore {
     var writeFails: Exception? = null
     var clearFails: Exception? = null
     var dropsWrites = false
+    var reads = 0
+        private set
 
     override fun read(): String? {
+        reads++
         readFails?.let { throw it }
         return token
     }

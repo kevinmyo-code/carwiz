@@ -17,6 +17,12 @@ class FakeTextToSpeech(
     val warmUpsAtMs = mutableListOf<Long>()
     var readyAtMs: Long? = null
         private set
+    var closed = false
+        private set
+
+    override fun close() {
+        closed = true
+    }
 
     override suspend fun warmUp() {
         warmUpsAtMs += clock.nowMs

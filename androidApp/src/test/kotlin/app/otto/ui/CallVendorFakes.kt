@@ -70,4 +70,6 @@ private class SilentVoice : TextToSpeech {
     override suspend fun warmUp() = Unit
 
     override fun speak(sentence: String, tone: Tone): Flow<ReplyAudio> = flowOf(ReplyAudio(ShortArray(0)))
+
+    override fun close() = Unit
 }

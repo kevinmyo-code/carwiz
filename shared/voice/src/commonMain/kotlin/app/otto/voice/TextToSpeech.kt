@@ -8,6 +8,8 @@ interface TextToSpeech {
     fun speak(sentence: String, tone: Tone): Flow<ReplyAudio>
 
     val writing: WrittenSpeech? get() = null
+
+    fun close()
 }
 
 fun interface WrittenSpeech {

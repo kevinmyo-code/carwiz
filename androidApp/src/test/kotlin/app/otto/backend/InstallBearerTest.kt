@@ -7,6 +7,10 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertNull
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.runBlocking
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.mockwebserver.Dispatcher
@@ -28,26 +32,30 @@ class InstallBearerTest {
     @Test
     fun eachRequestCarriesTheInstallToken() {
         server.enqueue(MockResponse())
-        call(InstallToken(store) { error("no registration expected") })
+        call(InstallToken(store, CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)) { error("no registration expected") })
         assertEquals("Bearer saved-token", checkNotNull(server.takeRequest(5, TimeUnit.SECONDS)).getHeader("Authorization"))
     }
 
     @Test
     fun aRefusedTokenIsForgottenSoTheNextCallRegistersAgain() {
         server.enqueue(MockResponse().setResponseCode(401))
-        assertEquals(401, call(InstallToken(store) { "new-token" }))
+        assertEquals(401, call(InstallToken(store, CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)) { "new-token" }))
         assertNull(store.token)
     }
 
     @Test
     fun aRefusalThatArrivesAfterANewRegistrationKeepsTheNewToken() {
+        val token = InstallToken(store, CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)) { "fresh-token" }
         server.dispatcher = object : Dispatcher() {
             override fun dispatch(request: RecordedRequest): MockResponse {
-                store.token = "fresh-token"
+                runBlocking {
+                    token.forget()
+                    token.value()
+                }
                 return MockResponse().setResponseCode(401)
             }
         }
-        assertEquals(401, call(InstallToken(store) { error("no registration expected") }))
+        assertEquals(401, call(token))
         assertEquals("fresh-token", store.token)
     }
 
@@ -59,7 +67,7 @@ class InstallBearerTest {
             override fun write(token: String) = Unit
 
             override fun clear() = Unit
-        }) { "unused" }
+        }, CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)) { "unused" }
         assertFailsWith<IOException> { call(broken) }
         assertEquals(0, server.requestCount)
     }

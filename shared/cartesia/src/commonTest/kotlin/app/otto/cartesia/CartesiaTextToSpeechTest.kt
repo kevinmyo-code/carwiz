@@ -139,6 +139,51 @@ class CartesiaTextToSpeechTest {
     }
 
     @Test
+    fun aLateErrorForASentenceCutOffLeavesTheSocketAndTheNextSentenceAlone() = runTest {
+        val cut = async { tts.speak("One code.", Tone.Advisor).toList() }
+        runCurrent()
+        cut.cancel()
+        runCurrent()
+        val next = async { tts.speak("Hi.", Tone.Advisor).toList() }
+        runCurrent()
+        val socket = sockets.opened.single()
+
+        socket.listener.heard("""{"type":"error","status_code":400,"message":"context was cancelled","context_id":"otto-0"}""")
+        socket.listener.heard(chunk("otto-1", 1, 0))
+        socket.listener.heard(done("otto-1"))
+
+        assertEquals(listOf(listOf<Short>(1)), next.await().map { it.pcm.toList() })
+        assertFalse(socket.closed)
+    }
+
+    @Test
+    fun anErrorWithNoContextStillFailsEverySentenceOnTheSocket() = runTest {
+        val audio = async { runCatching { tts.speak("One code.", Tone.Advisor).toList() } }
+        runCurrent()
+        sockets.opened.single().listener.heard("""{"type":"error","status_code":500,"message":"internal error"}""")
+
+        assertEquals("text to speech refused: internal error", audio.await().exceptionOrNull()?.message)
+        assertTrue(sockets.opened.single().closed)
+    }
+
+    @Test
+    fun closingTheVoiceClosesItsSocket() = runTest {
+        val audio = async { tts.speak("One code.", Tone.Advisor).toList() }
+        runCurrent()
+        tts.close()
+
+        assertTrue(sockets.opened.single().closed)
+        audio.cancel()
+    }
+
+    @Test
+    fun closingAVoiceThatNeverSpokeOpensNoSocket() = runTest {
+        tts.close()
+
+        assertEquals(emptyList(), sockets.opened)
+    }
+
+    @Test
     fun aSentenceWithNoAudioFailsLoudly() = runTest {
         val audio = async { runCatching { tts.speak("Hi.", Tone.Advisor).toList() } }
         runCurrent()
