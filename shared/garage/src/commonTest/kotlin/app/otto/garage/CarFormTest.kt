@@ -11,6 +11,8 @@ import app.otto.model.Units
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 import kotlin.time.Clock
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
@@ -43,6 +45,14 @@ class CarFormTest {
     fun aVinIsReadInAnyCaseAndWithSpaceAround() {
         assertEquals(emptySet(), empty.copy(vin = " 2t1burhe0jc000001 ").wrong())
         assertEquals(corollaVin, added(empty.copy(vin = " 2t1burhe0jc000001 ")).vin)
+    }
+
+    @Test
+    fun aVinAlreadyInTheGarageIsFoundInAnyCase() {
+        val garage = Garage().addByHand(id, empty.copy(vin = "2T1BURHE0JC000001"), Units.UsCustomary, now)
+        assertTrue(garage.hasVinOf(empty.copy(vin = " 2t1burhe0jc000001 ")))
+        assertFalse(garage.hasVinOf(empty.copy(vin = "2T1BURHE0JC000002")))
+        assertFalse(garage.hasVinOf(empty))
     }
 
     @Test

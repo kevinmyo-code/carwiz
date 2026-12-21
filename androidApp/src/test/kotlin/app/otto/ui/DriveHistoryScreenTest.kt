@@ -1,5 +1,6 @@
 package app.otto.ui
 
+import android.provider.Settings
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsSelected
@@ -20,6 +21,7 @@ import kotlinx.datetime.LocalDate
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
@@ -52,6 +54,15 @@ class DriveHistoryScreenTest {
         compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasText("P0171 set at 12:24"))
         compose.onNodeWithText("07:58 to 08:21").assertExists()
         compose.onNodeWithText("23 min", substring = true).assertExists()
+    }
+
+    @Test
+    fun timesFollowThePhonesTwelveHourSetting() {
+        Settings.System.putString(RuntimeEnvironment.getApplication().contentResolver, Settings.System.TIME_12_24, "12")
+        show(shownDrives)
+        compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasText("P0171 set at", substring = true))
+        compose.onNodeWithText("to 8:21", substring = true, useUnmergedTree = true).assertExists()
+        compose.onNodeWithText("07:58", substring = true, useUnmergedTree = true).assertDoesNotExist()
     }
 
     @Test

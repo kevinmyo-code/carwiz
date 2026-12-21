@@ -14,6 +14,8 @@ struct CallScreen: View {
     let onType: (String) -> Void
     let onPhoto: (@escaping () async throws -> Data) -> Void
     var photoTrouble: PhotoTrouble? = nil
+    var mic = MicAccess.allowed
+    var onOpenSettings: () -> Void = {}
 
     var body: some View {
         VStack(spacing: 0) {
@@ -28,6 +30,11 @@ struct CallScreen: View {
             stateBlock
             if let stopped = shown.stopped {
                 Banner(title: CallWords.cantTalk, line: stopped) { EmptyView() }
+                    .padding(.horizontal, OttoSpace.edge)
+                    .padding(.top, OttoSpace.gutter)
+            }
+            if mic != .allowed {
+                MicNotice(access: mic, onOpenSettings: onOpenSettings)
                     .padding(.horizontal, OttoSpace.edge)
                     .padding(.top, OttoSpace.gutter)
             }

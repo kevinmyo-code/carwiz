@@ -70,7 +70,7 @@ import okhttp3.OkHttpClient
 open class OttoApplication : Application(), BackgroundHost {
     private val scope = MainScope()
 
-    val units: Units by lazy { unitsFor(Locale.getDefault(Locale.Category.FORMAT)) }
+    val units: Units get() = unitsFor(Locale.getDefault(Locale.Category.FORMAT))
 
     val savedAppearance: SavedAppearance by lazy { SavedAppearance(getSharedPreferences("settings", MODE_PRIVATE)) }
 
@@ -129,7 +129,7 @@ open class OttoApplication : Application(), BackgroundHost {
             UserSwitches(savedRemembers.on, savedHelpImprove.on),
             linkGate.open,
             linkGate.appShown,
-            units,
+            ::units,
             { mode, car, parts -> phoneCall(this, vendorWiring, parts, callClips, turnModels, debugLog, mode, car) },
             cameraShot(this)::delete,
             debugLog,

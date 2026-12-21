@@ -120,7 +120,10 @@ class CallCarriesOnTest {
         calls.start(AudioMode.ChatOnly)
         compose.setContent {
             val screen by calls.screen.collectAsState()
-            OttoTheme { screen?.let { CallRoute(calls, it) } }
+            OttoTheme {
+                CallBluetoothPrompt(calls, screen)
+                screen?.let { CallRoute(calls, it) }
+            }
         }
         compose.waitForIdle()
     }

@@ -4,7 +4,7 @@ import UIKit
 struct GarageCarRow: View {
     let car: GarageShown.Car
     let onOpen: () -> Void
-    let onDelete: () -> Void
+    let onDelete: (() -> Void)?
 
     var body: some View {
         VStack(spacing: OttoSpace.apart) {
@@ -32,14 +32,16 @@ struct GarageCarRow: View {
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel(Words.openCar(car.name))
-                Button(action: onDelete) {
-                    Punched(icon: .delete)
-                        .foregroundStyle(OttoColors.muted)
-                        .frame(width: OttoSize.touch, height: OttoSize.touch)
+                if let onDelete {
+                    Button(action: onDelete) {
+                        Punched(icon: .delete)
+                            .foregroundStyle(OttoColors.muted)
+                            .frame(width: OttoSize.touch, height: OttoSize.touch)
+                    }
+                    .accessibilityLabel(Words.deleteCar(car.name))
+                    .padding(.trailing, OttoSpace.near)
+                    .padding(.bottom, OttoSpace.near)
                 }
-                .accessibilityLabel(Words.deleteCar(car.name))
-                .padding(.trailing, OttoSpace.near)
-                .padding(.bottom, OttoSpace.near)
             }
             .pickBlock(selected: car.selected)
             if !car.missing.isEmpty {

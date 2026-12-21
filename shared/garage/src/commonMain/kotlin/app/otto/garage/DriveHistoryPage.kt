@@ -22,14 +22,14 @@ sealed interface DriveHistory {
     }
 }
 
-class DriveHistoryPage(private val book: DriveBook, val car: CarId, private val zone: () -> TimeZone, private val scope: CoroutineScope) {
+class DriveHistoryPage(private val book: DriveBook, val car: CarId, private val zone: () -> TimeZone, private val scope: CoroutineScope, picked: LocalDate? = null) {
     private val current = MutableStateFlow<DriveHistory>(DriveHistory.Loading)
     private var loading: Job? = null
 
     val state: StateFlow<DriveHistory> = current.asStateFlow()
 
     init {
-        load(picked = null)
+        load(picked)
     }
 
     fun pick(date: LocalDate) {

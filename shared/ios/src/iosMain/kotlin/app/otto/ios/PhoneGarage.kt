@@ -16,6 +16,7 @@ import app.otto.garage.addByHand
 import app.otto.garage.deleteService
 import app.otto.garage.edit
 import app.otto.garage.editService
+import app.otto.garage.hasVinOf
 import app.otto.garage.intervalDistances
 import app.otto.garage.intervals
 import app.otto.garage.logService
@@ -31,6 +32,7 @@ import app.otto.model.Fuel
 import app.otto.model.OdometerCheck
 import app.otto.model.OdometerReading
 import app.otto.model.OdometerSource
+import app.otto.model.Units
 import app.otto.obd.DebugLog
 import app.otto.obd.DtcCode
 import app.otto.obd.LogTopic
@@ -70,12 +72,13 @@ class PhoneGarage internal constructor(
     private val saved = graph.garage
     private val watch = graph.carWatch
     private val drives = graph.drives
-    private val units = graph.units
+    private val unitsNow = graph.units
+    private val units: Units get() = unitsNow()
     private val callUp = graph.currentCall.calling
     private val forgetCar = graph.callMemory::forgetCar
     internal val carNames: Flow<Map<CarId, String>> = saved.garage.filterNotNull().map { garage -> garage.cars.associate { it.id to it.name } }
 
-    val distanceSymbol: String = units.distance.symbol
+    val distanceSymbol: String get() = units.distance.symbol
 
     val toastShownForSeconds: Double = TOAST_SHOWN_FOR.toDouble(DurationUnit.SECONDS)
 
@@ -96,8 +99,11 @@ class PhoneGarage internal constructor(
         },
     )
 
-    fun wrongFields(name: String, vin: String, make: String, model: String, year: String, engine: String, fuel: String?, odometer: String): List<String> =
-        handForm(name, vin, make, model, year, engine, fuel, odometer).wrong().map { it.name }
+    fun wrongFields(name: String, vin: String, make: String, model: String, year: String, engine: String, fuel: String?, odometer: String): List<String> {
+        val form = handForm(name, vin, make, model, year, engine, fuel, odometer)
+        val known = if (saved.garage.value?.hasVinOf(form) == true) listOf(VIN_IN_GARAGE) else emptyList()
+        return form.wrong().map { it.name } + known
+    }
 
     fun addByHand(name: String, vin: String, make: String, model: String, year: String, engine: String, fuel: String?, odometer: String): String {
         val id = newCarId()
@@ -126,9 +132,9 @@ class PhoneGarage internal constructor(
     fun sharedLogbook(car: GarageCarView, vin: Boolean, details: Boolean, codes: Boolean): SharedLogbookView? =
         saved.garage.value?.car(car.id)?.let { sharedLogbookView(it, LogbookShare(vin, details, codes), units, Clock.System.now()) }
 
-    val intervalDistanceLeast: Int = intervalDistances(units).first
+    val intervalDistanceLeast: Int get() = intervalDistances(units).first
 
-    val intervalDistanceMost: Int = intervalDistances(units).last
+    val intervalDistanceMost: Int get() = intervalDistances(units).last
 
     fun intervalProblems(fields: IntervalFields): List<String> = when (val read = fields.form().read(units)) {
         is IntervalFormRead.Ready -> emptyList()
@@ -258,6 +264,7 @@ class PhoneGarage internal constructor(
 
     private companion object {
         const val EMPTY_INTERVAL = "Empty"
+        const val VIN_IN_GARAGE = "VinInGarage"
     }
 }
 

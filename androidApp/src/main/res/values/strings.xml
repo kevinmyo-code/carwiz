@@ -4,7 +4,7 @@
 
     <string name="garage_title">My garage</string>
     <string name="garage_intro">Pick the car you are working on. Otto talks about the selected car.</string>
-    <string name="garage_locked_in_call">You can change the selected car after the call.</string>
+    <string name="garage_locked_in_call">You can change the selected car or delete a car after the call.</string>
     <string name="garage_empty">No cars yet. Add one, or plug in an adapter and scan. Otto reads the VIN.</string>
     <string name="add_car">Add car</string>
     <string name="selected_tag">Selected</string>
@@ -38,6 +38,7 @@
     <string name="vin_optional">VIN, optional</string>
     <string name="vin_help">17 characters, on the door jamb or under the windscreen. Otto fills in what the VIN gives.</string>
     <string name="vin_invalid">A VIN has 17 letters and digits, with no I, O or Q.</string>
+    <string name="vin_in_garage">This VIN is already in your garage.</string>
     <string name="make_help">Who built it. For example, Subaru.</string>
     <string name="model_help">For example, Outback.</string>
     <string name="year_help">The model year.</string>
