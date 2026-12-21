@@ -1,5 +1,7 @@
 package app.otto.backend
 
+import app.otto.voice.AccountRefused
+import app.otto.voice.AccountStop
 import app.otto.voice.DailyLimitReached
 import app.otto.voice.UsageLimit
 import kotlin.concurrent.Volatile
@@ -19,6 +21,7 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonObject
@@ -31,6 +34,7 @@ data class VoiceKeys(val cartesiaToken: String, val bedrock: BedrockGrant?)
 class BackendVoiceKeys(
     private val http: Http,
     backend: String,
+    private val appCheck: AppCheck,
     scope: CoroutineScope,
     private val clock: TimeSource = TimeSource.Monotonic,
     private val now: () -> Instant = { Clock.System.now() },
@@ -64,20 +68,41 @@ class BackendVoiceKeys(
     }
 
     private suspend fun fetch(): Held {
-        val answer = http.send(HttpRequest(HttpMethod.Post, url))
-        when (answer.status) {
-            in MINTED -> return held(answer.body)
-            DAILY_CAP -> throw limitReached(answer.body)
-            else -> throw BackendRefused("the backend answered ${answer.status} to voice keys: ${answer.body.take(REFUSAL_CHARS)}")
+        val answer = ask()
+        if (!refusesTheApp(answer)) return read(answer)
+        val offer = offerIn(answer) ?: throw appUnconfirmed()
+        val check = appCheck.finish(offer)
+        val second = ask()
+        if (!refusesTheApp(second)) return read(second)
+        throw when (check) {
+            AppCheckEnd.Settled -> appUnconfirmed()
+            AppCheckEnd.Interrupted -> BackendRefused("the backend refuses voice keys until the app check gets through")
         }
     }
 
+    private suspend fun ask(): HttpAnswer = http.send(HttpRequest(HttpMethod.Post, url))
+
+    private suspend fun read(answer: HttpAnswer): Held = when (answer.status) {
+        in MINTED -> held(answer.body).also { offerIn(answer)?.let { offer -> appCheck.start(offer) } }
+        DAILY_CAP -> throw limitReached(answer.body)
+        else -> throw BackendRefused("the backend answered ${answer.status} to voice keys: ${answer.body.take(REFUSAL_CHARS)}")
+    }
+
+    private fun refusesTheApp(answer: HttpAnswer): Boolean =
+        answer.status == FORBIDDEN && (jsonObjectIn(answer.body)?.get("why") as? JsonPrimitive)?.contentOrNull == APP_CHECK
+
+    private fun offerIn(answer: HttpAnswer): AppCheckOffer? = jsonObjectIn(answer.body)?.let(AppCheckOffer::inside)
+
+    private fun appUnconfirmed() = AccountRefused(AccountStop.AppUnconfirmed, BackendRefused("the backend could not confirm that this app is genuine"))
+
+    private fun jsonObjectIn(body: String): JsonObject? = try {
+        Json.parseToJsonElement(body) as? JsonObject
+    } catch (unreadable: SerializationException) {
+        null
+    }
+
     private fun limitReached(body: String): DailyLimitReached {
-        val refusal = try {
-            Json.parseToJsonElement(body) as? JsonObject
-        } catch (unreadable: SerializationException) {
-            null
-        }
+        val refusal = jsonObjectIn(body)
         val resetsAt = try {
             refusal?.get("resets_at")?.jsonPrimitive?.contentOrNull?.let(Instant::parse)
         } catch (notATime: IllegalArgumentException) {
@@ -115,6 +140,8 @@ class BackendVoiceKeys(
         val TOO_OLD_BEFORE = 1.minutes
         private const val BEDROCK = "bedrock"
         private val MINTED = setOf(200, 201)
+        private const val FORBIDDEN = 403
+        private const val APP_CHECK = "app_check"
         private const val DAILY_CAP = 429
         private val LIMITS = mapOf(
             "talk_limit" to UsageLimit.TodaysTalk,

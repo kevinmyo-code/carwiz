@@ -2,6 +2,7 @@ package app.otto.backend
 
 import app.otto.voice.DailyLimitReached
 import app.otto.voice.UsageLimit
+import app.otto.voice.VoiceLog
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -22,8 +23,9 @@ class BackendVoiceKeysTest {
     private val http = FakeHttp()
     private val clock = TestTimeSource()
     private var wall = Instant.parse("2026-12-20T12:00:00Z")
+    private val noCheck = AppCheck(http, "https://otto.test/", Platform.Android, { error("no answer here offers a check") }, registrations(), VoiceLog {})
 
-    private fun TestScope.voiceKeys() = BackendVoiceKeys(http, "https://otto.test/", backgroundScope, clock, now = { wall })
+    private fun TestScope.voiceKeys() = BackendVoiceKeys(http, "https://otto.test/", noCheck, backgroundScope, clock, now = { wall })
 
     private fun minted(n: Int) = """{"expires_in":3600,"cartesia":{"token":"cartesia-$n"},"bedrock":{"key":"bedrock-$n","region":"us-east-2"},"voice_keys_today":$n,"daily_voice_key_limit":24}"""
 
