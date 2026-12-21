@@ -1,4 +1,11 @@
 class VoiceTokensController < ApplicationController
+  include AddressRateLimit
+
+  REQUESTS_PER_HOUR = 120
+
+  rate_limit_by_address to: REQUESTS_PER_HOUR, within: 1.hour, only: :create,
+    with: -> { refuse(:too_many_requests, :address_limit, "this address asked for too many voice keys this hour") }
+
   def create
     keys = VoiceKeys.configured
     return refuse(:service_unavailable, :no_secrets, "the backend has no direct voice secrets: #{VoiceKeys.missing.join(", ")}") unless keys
