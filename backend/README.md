@@ -6,7 +6,7 @@ A Rails API app. It registers installs of the phone app, checks them, deletes th
 
 | Request | Answer |
 | --- | --- |
-| `POST /installs` | `201` with `install_id` and `token`. The token is shown once. The backend keeps only its SHA-256 digest. `429` after 10 sign-ups from one address in an hour, `InstallsController::SIGN_UPS_PER_HOUR`. See [limits by address](#limits-by-address). |
+| `POST /installs` | Takes an optional `device`, `phone` or `test_lab`, and `phone` when it is missing. `400` for any other value. `201` with `install_id` and `token`. The token is shown once. The backend keeps only its SHA-256 digest. `429` after 10 sign-ups from one address in an hour, `InstallsController::SIGN_UPS_PER_HOUR`. See [limits by address](#limits-by-address). |
 | `GET /install` | `200` with `install_id`. No app calls it. It checks a token by hand. |
 | `DELETE /install` | `204` after the install, its usage turns, its consults, its feedback, its call transcripts, and its diagnosis outcomes are deleted in one transaction. The token then stops working, so a repeat gets `401`. The server keeps no trace of a deleted token, so it cannot tell it from an unknown one. A phone that retries a delete and gets `401` can treat the install as gone. The phone calls it from **Delete my data** in Settings. |
 | `POST /usage/turns` with `turn_id` and `kind: alert` | `201` when the [alert turn](#alert-turns) is counted, or when a repeat past its limits is charged again, `200` when that `turn_id` was already counted and may repeat free, `429` when today's alert cap is reached. Each answer holds `alert_turns_today` and `daily_alert_turn_limit`. `400` without `kind: alert`. `409` when that `turn_id` was counted as a voice key. See [repeated turn ids](#repeated-turn-ids). |
@@ -54,7 +54,7 @@ A live call asks for a key every 5 minutes, 12 an hour, so 120 leaves room for a
 - The all-installs count lives in `voice_key_days`, one row for each UTC day, not in `usage_turns`, so deleting an install does not hand its keys back. `VoiceKeyDay.take` adds a key with one `INSERT ... ON CONFLICT ... WHERE minted < limit`, so keys asked for at the same moment never pass the limit.
 - Rails checks every cap without writing, then mints, then counts. The key is counted for the install and for all installs in one transaction under the install's lock. A mint that Cartesia refuses or does not answer counts nothing. A mint that loses the day's last key to another install, or the install's 48th to its own other request, is refused with `429` and its key is dropped unsent.
 - The phone's voice turns on this path do not pass through Rails, so Rails counts no voice turn for them.
-- Each request logs `voice_keys outcome=minted status=201` or `voice_keys outcome=refused why=<no_secrets|spend_limit|talk_limit|daily_limit|all_installs_limit|address_limit|vendor> status=<status>`. No key or token is logged.
+- Each request logs `voice_keys outcome=minted status=201` or `voice_keys outcome=refused why=<no_secrets|test_device|spend_limit|talk_limit|daily_limit|all_installs_limit|address_limit|vendor> status=<status>`. No key or token is logged.
 
 ## The monthly spend cap
 
@@ -76,6 +76,16 @@ Each install may spend `MONTHLY_SPEND_CAP_CENTS` of estimated vendor cost each U
 - An install is active on a day when it counted a usage turn or reported talk that day. Returning installs were made more than 7 days ago and were active in the last 7 days.
 - A call is one `call_id` of one install in `voice_talks`. A call that talks across midnight UTC counts once in the month and on each day it talked.
 - The per-install spend is the estimate in [the monthly spend cap](#the-monthly-spend-cap), not a bill.
+- Google Play test devices stay out of users, calls, charts, top users, signals, and caps, and show only as the `test_devices` count. See [test devices](#test-devices).
+- `money` holds this month's revenue, estimated cost, and estimated profit. Otto charges nothing yet, so `charging` is `false` and `revenue_cents` is `0`. The cost counts every install, test devices included, because their calls were paid for.
+
+## Test devices
+
+Google Play runs each new build on Firebase Test Lab devices for its pre-launch report. Each one registers an install and often taps the call button. `installs.device` tells them apart from people.
+
+- `phone` is the default. The Android app sends `test_lab` when the system setting `firebase.test.lab` is `true`. The iPhone app always sends `phone`, because Apple's review devices carry no such mark.
+- A `test_lab` install gets `403` with `why: test_device` from `POST /voice_tokens`, so it never spends Cartesia or Bedrock.
+- `likely_test_lab` marks the installs made before the app sent its device whose usage all fell on the UTC day they registered. Migration `20261221000003` set it once. It is a guess, so these installs still get voice keys, and a person who used Otto on a single day is counted among them.
 - `GET /admin/bills` asks Cartesia's `GET /usage/credits` with `CARTESIA_ADMIN_API_KEY` and keeps the answer 10 minutes, and asks AWS Cost Explorer's `GetCostAndUsage` with the `otto-cost-reader` key, `AWS_COST_ACCESS_KEY_ID` and `AWS_COST_SECRET_ACCESS_KEY`, and keeps the answer 6 hours, because each Cost Explorer request costs $0.01. `VendorBills` holds the times. A failure is not kept, so the next read asks again.
 - An install shows as the first 8 characters of its id. The page shows no token, transcript, or car.
 

@@ -69,6 +69,9 @@
     <h2>This month</h2>
     <div class="tiles" id="month"></div>
 
+    <h2>Revenue, cost and profit this month</h2>
+    <div class="tiles" id="money"></div>
+
     <h2>Last 30 days</h2>
     <div class="charts" id="charts"></div>
 
@@ -83,7 +86,7 @@
 
     <h2>Caps and rates</h2>
     <div class="tiles" id="caps"></div>
-    <p class="muted">Bills come from each vendor: Cartesia every 10 minutes, AWS every 6 hours. Per-user costs are estimates from talk minutes and consults at the rates above. The page refreshes every minute.</p>
+    <p class="muted">Bills come from each vendor: Cartesia every 10 minutes, AWS every 6 hours. Per-user costs are estimates from talk minutes and consults at the rates above. Google Play test devices are left out of users, calls and charts, and counted under Test devices. Cost and profit count every install, test devices included. The page refreshes every minute.</p>
   </section>
 </main>
 <script>
@@ -91,7 +94,8 @@
   const KEY = "otto-admin-key";
   const REFRESH_MS = 60000;
   const $ = (id) => document.getElementById(id);
-  const dollars = (cents) => "$" + (cents / 100).toFixed(2);
+  const dollars = (cents) => (cents < 0 ? "-$" : "$") + (Math.abs(cents) / 100).toFixed(2);
+  const fineDollars = (cents) => Math.abs(cents) < 10 ? "$" + (cents / 100).toFixed(3) : dollars(cents);
 
   function tile(parent, label, value, warn) {
     const box = document.createElement("div");
@@ -191,6 +195,7 @@
     tile($("users"), "Active 30 days", u.active_30d);
     tile($("users"), "New 7 days", u.new_7d);
     tile($("users"), "Returning 7 days", u.returning_7d);
+    tile($("users"), "Test devices", u.test_devices);
 
     const mo = m.month;
     $("month").replaceChildren();
@@ -198,8 +203,14 @@
     tile($("month"), "Calls", mo.calls);
     tile($("month"), "Talk minutes", mo.talk_minutes);
     tile($("month"), "Consults", mo.consults);
-    tile($("month"), "Cost per active user", u.active_30d ? dollars(mo.estimated_cents / u.active_30d) : "-");
+    tile($("month"), "Cost per active user", u.active_30d ? fineDollars(mo.estimated_cents / u.active_30d) : "-");
     tile($("month"), "Users at cost cap", mo.installs_at_spend_cap, mo.installs_at_spend_cap > 0);
+
+    const money = m.money;
+    $("money").replaceChildren();
+    tile($("money"), "Revenue", money.charging ? dollars(money.revenue_cents) : "not charging yet");
+    tile($("money"), "Est. cost, all installs", dollars(money.estimated_cost_cents));
+    tile($("money"), "Est. profit", dollars(money.estimated_profit_cents));
 
     $("charts").replaceChildren();
     const count = (n) => String(n);
