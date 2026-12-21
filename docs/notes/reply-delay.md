@@ -36,6 +36,16 @@ None of these is timed on a phone yet. The savings are estimates from the record
 
 The numbers for the 4-word start come from the text of 84 recorded replies. The voice starts 14 characters sooner on average, and 36 characters sooner on 27 of them. Haiku writes a character in about 3 ms.
 
+A "done" after the misfire test also has to read the misfire counts from the car, which takes 11 requests. The app now starts that read when the turn starts, not when the model asks for it. One run on the simulated car, with a model as slow as on Kevin's calls, gave these times from the start of the turn to the answer's first word:
+
+| Adapter's time for one request | Before | After |
+| --- | --- | --- |
+| 0 ms | 1.9 s | 0.6 s |
+| 50 ms | 2.5 s | 2.0 s |
+| 100 ms | 4.1 s | 2.0 s |
+| 200 ms | 6.2 s | 4.0 s |
+| 400 ms | 9.9 s | 8.2 s |
+
 Together these bring a plain turn to about 1.3 s. The free changes that are left cannot reach 800 ms, because Ink's last words and Haiku's first chunk alone take about 950 ms.
 
 ## What is left, and needs a paid test first

@@ -53,7 +53,7 @@ class CarWatch(
 
     fun liveBoard(units: Units): Flow<LiveBoard> = live.map { LiveBoard.of(it, time.markNow(), units) }
 
-    val reads = CallReads(log)
+    val reads = CallReads(time, log)
 
     val alerts: SharedFlow<DriveAlert> = drive.alerts
 
