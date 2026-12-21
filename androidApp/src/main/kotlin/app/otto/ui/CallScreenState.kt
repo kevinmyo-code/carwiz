@@ -3,8 +3,11 @@ package app.otto.ui
 import app.otto.cartools.BluetoothAsk
 import app.otto.voice.AccountStop
 import app.otto.voice.AudioMode
+import app.otto.voice.CallControls
+import app.otto.voice.CallFace
 import app.otto.voice.CallState
 import app.otto.voice.CardDeck
+import app.otto.voice.ChatTap
 import app.otto.voice.HoldCause
 import app.otto.voice.TranscriptLine
 import kotlin.time.Duration
@@ -23,34 +26,25 @@ data class CallScreenState(
     val chatOpen: Boolean = false,
     val stop: AccountStop? = null,
 ) {
-    val heldCause: HoldCause? get() = hold?.takeIf { mode.spoken && !call.over }
+    private val controls: CallControls get() = CallControls(call, mode, hold, muted, voiceMode, chatOpen)
 
-    val resumesOnTap: Boolean get() = when (heldCause) {
-        HoldCause.Loss, HoldCause.Refused -> true
-        HoldCause.LossTransient, null -> false
-    }
+    val heldCause: HoldCause? get() = controls.heldCause
+
+    val resumesOnTap: Boolean get() = controls.resumesOnTap
 
     val bluetoothInSettings: Boolean get() = bluetooth == BluetoothAsk.InSettings && !call.over
 
-    val showsMuted: Boolean get() = muted && mode.spoken && !call.over
+    val showsMuted: Boolean get() = controls.showsMuted
 
-    val chatShown: Boolean get() = chatOpen || mode == AudioMode.ChatOnly
+    val chatShown: Boolean get() = controls.chatShown
 
-    val typing: Boolean get() = chatShown || showsMuted
+    val typing: Boolean get() = controls.typing
 
-    val focus: Boolean get() = !chatShown
+    val focus: Boolean get() = controls.focus
 
-    val speakerTap: AudioMode get() = when {
-        resumesOnTap -> mode
-        mode == AudioMode.Speaker -> AudioMode.Handset
-        else -> AudioMode.Speaker
-    }
+    val face: CallFace get() = controls.face
 
-    val chatTap: ChatTap get() = if (mode == AudioMode.ChatOnly) ChatTap.Voice(voiceMode) else ChatTap.Chat(open = !chatOpen)
-}
+    val speakerTap: AudioMode get() = controls.speakerTap
 
-sealed interface ChatTap {
-    data class Voice(val mode: AudioMode) : ChatTap
-
-    data class Chat(val open: Boolean) : ChatTap
+    val chatTap: ChatTap get() = controls.chatTap
 }
