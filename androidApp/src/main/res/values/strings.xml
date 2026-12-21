@@ -4,7 +4,7 @@
 
     <string name="garage_title">My garage</string>
     <string name="garage_intro">Pick the car you are working on. Otto talks about the selected car.</string>
-    <string name="garage_locked_in_call">You can change the selected car after the call.</string>
+    <string name="garage_locked_in_call">You can change the selected car or delete a car after the call.</string>
     <string name="garage_empty">No cars yet. Add one, or plug in an adapter and scan. Otto reads the VIN.</string>
     <string name="add_car">Add car</string>
     <string name="selected_tag">Selected</string>

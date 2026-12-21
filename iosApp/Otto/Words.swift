@@ -5,7 +5,7 @@ enum Words {
     static let appName = "Otto"
     static let garageTitle = "My garage"
     static let garageIntro = "Pick the car you are working on. Otto talks about the selected car."
-    static let garageLockedInCall = "You can change the selected car after the call."
+    static let garageLockedInCall = "You can change the selected car or delete a car after the call."
     static let garageEmpty = "No cars yet. Add one, or plug in an adapter and scan. Otto reads the VIN."
     static let addCar = "Add car"
     static let selectedTag = "Selected"
