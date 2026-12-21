@@ -318,7 +318,7 @@ class CallCoordinator(
     }
 
     private fun holdSilentReply() {
-        reply?.takeIf { it.resumable }?.pause(timer.stopwatch())
+        reply?.takeIf { it.resumable && it.asker != TurnAsker.Drive }?.pause(timer.stopwatch())
     }
 
     private fun CoroutineScope.opening(): OttoTalk {
