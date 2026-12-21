@@ -46,7 +46,8 @@ internal val MITSUBISHI_DRIVETRAIN_BULLETINS = listOf(
         codes("P0776", "P0730", "P0741", "P084A", "P0969", "P2719"),
         "On these cars with the CVT-8, Mitsubishi traced a shudder or surge to slow hydraulic pressure. The belt then slips and puts " +
             "metal powder in the fluid. Ask a dealer to check that recall SR-16-006 was done on a 2015-2016 car, and to inspect the " +
-            "belt before anyone sells you a transmission. Until it is fixed, drive gently, since each slip wears the belt.",
+            "belt with a borescope before anyone sells you a transmission. With a good belt, the valve body alone is replaced. With " +
+            "slip marks, the belt, pulleys, and valve body are. Until it is fixed, drive gently, since each slip wears the belt.",
         Bulletin("Mitsubishi", "TSB-20-23-001REV4", 10252691),
     ),
     PlaybookVariant(

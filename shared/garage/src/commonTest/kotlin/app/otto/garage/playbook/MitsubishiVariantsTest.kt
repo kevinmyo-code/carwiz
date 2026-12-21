@@ -70,6 +70,14 @@ class MitsubishiVariantsTest {
     }
 
     @Test
+    fun a2020OutlanderGetsItsEngineBulletinsOnlyOnceTheEngineSizeIsKnown() {
+        assertEquals(listOf(10246268), bulletins("P0302", car("Outlander", 2020, 2.4)))
+        assertEquals(listOf(10252691), bulletins("P084A", car("Outlander", 2020, 2.4)))
+        assertEquals(emptyList(), bulletins("P0302", car("Outlander", 2020)))
+        assertEquals(emptyList(), bulletins("P084A", car("Outlander", 2020)))
+    }
+
+    @Test
     fun theLargerOutlanderSportJoinsTheCvtBulletinIn2018() {
         assertEquals(listOf(10252691), bulletins("P0776", car("Outlander Sport", 2016, 2.0)))
         assertEquals(emptyList(), bulletins("P0776", car("Outlander Sport", 2016, 2.4)))
