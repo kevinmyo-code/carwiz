@@ -41,6 +41,17 @@ class VoiceTokensTest < ActionDispatch::IntegrationTest
     assert_equal({ "grants" => { "tts" => true, "stt" => true }, "expires_in" => 600 }, JSON.parse(asked.body))
   end
 
+  test "a Google Play test device gets no voice keys and cartesia is not asked" do
+    post "/installs", params: { device: "test_lab" }, as: :json
+    robot = response.parsed_body["token"]
+
+    post "/voice_tokens", headers: bearer(robot)
+
+    assert_response :forbidden
+    assert_equal "test_device", response.parsed_body["why"]
+    assert_empty @cartesia.requests
+  end
+
   test "a request without an install token is refused" do
     post "/voice_tokens"
 

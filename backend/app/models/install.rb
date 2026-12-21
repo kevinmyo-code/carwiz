@@ -10,9 +10,13 @@ class Install < ApplicationRecord
   has_many :diagnosis_outcomes, dependent: :delete_all
   has_many :voice_talks, dependent: :delete_all
 
-  def self.register
+  enum :device, { phone: "phone", test_lab: "test_lab", likely_test_lab: "likely_test_lab" }, validate: true
+
+  scope :test_devices, -> { where.not(device: :phone) }
+
+  def self.register(device: :phone)
     token = SecureRandom.base58(32)
-    [ create!(token_digest: digest(token)), token ]
+    [ create!(token_digest: digest(token), device:), token ]
   end
 
   def self.authenticate(token)
