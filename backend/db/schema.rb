@@ -92,6 +92,12 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_000006) do
     t.check_constraint "lines_withheld >= 0", name: "lines_withheld_is_not_negative"
   end
 
+  create_table "feedback_issue_deletions", force: :cascade do |t|
+    t.integer "github_issue", null: false
+    t.datetime "created_at", null: false
+    t.index ["github_issue"], name: "index_feedback_issue_deletions_on_github_issue", unique: true
+  end
+
   create_table "feedbacks", force: :cascade do |t|
     t.uuid "install_id", null: false
     t.string "kind", limit: 20, null: false

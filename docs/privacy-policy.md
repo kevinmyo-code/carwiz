@@ -154,7 +154,7 @@ The app adds no VIN, name, or location, though your own words may hold a name or
 
 Our server copies each report it keeps into an issue in a private GitHub repository that only our team can read. The issue holds the report, the time, and a short code made one way from the install id, which cannot be turned back into it. It holds no install token. GitHub, owned by Microsoft, stores it under its own terms.
 
-Our team reads the reports. Nobody replies to them. The **Help improve Otto** switch does not affect reports: you choose each time. A report is a copy, so deleting the call on your phone does not delete it. **Delete my data** deletes the report on our server, but not its GitHub issue. To delete the issue too, email us at the address in [contact](#contact), and tell us roughly when you sent it.
+Our team reads the reports. Nobody replies to them. The **Help improve Otto** switch does not affect reports: you choose each time. A report is a copy, so deleting the call on your phone does not delete it. **Delete my data** and **Delete my account** delete the report on our server at once, and our server deletes its GitHub issue within a day. If GitHub does not answer, our server tries again each day until the issue is gone.
 
 ### A debug log, only when you choose
 
@@ -260,7 +260,7 @@ Otto's memory is on your phone only. On Android it is not backed up and does not
 
 **Delete my data** is in **Settings**. It asks first. Then it works in this order, so that the server never keeps data that you think is gone:
 
-1. Our server deletes your install: the install id, the token fingerprint, every voice turn, every deeper look, all of your issue reports, every call transcript, every diagnostic log, every fix result, and the count of recall lookups.
+1. Our server deletes your install: the install id, the token fingerprint, every voice turn, every deeper look, all of your issue reports and, within a day, their GitHub issues, every call transcript, every diagnostic log, every fix result, and the count of recall lookups.
 2. Otto deletes from your phone: your garage, with your cars, their scans, code history, maintenance logs, and diagnoses, and your adapters; the adapter that Otto reconnects to; your past calls; Otto's notes from your calls, with the record of which calls were sent to be remembered; the damaged-file copies; a camera photo left behind; and the debug log, with the copy made when you shared it. Otto first disconnects from your adapter and waits for any scan to finish, and stops any call being sent to be remembered, so that nothing writes your data back.
 3. Otto forgets its install token and registers as a new install. The new install id has no link to the old one. If Otto cannot clear the token, it says so. The server no longer accepts that token.
 

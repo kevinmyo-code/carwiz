@@ -26,6 +26,7 @@ module DailyExpiry
   def run_once
     EXPIRING.each_key { |name| run(name) { delete_expired(name) } }
     run("feedback_issues") { FeedbackFiling.file_unfiled }
+    run("feedback_issue_deletes") { FeedbackIssueRemoval.remove_queued }
   end
 
   def run(name)

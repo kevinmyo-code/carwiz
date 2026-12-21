@@ -2,6 +2,7 @@ class Install < ApplicationRecord
   class Gone < StandardError; end
 
   belongs_to :user, optional: true
+  before_destroy :queue_report_issue_deletions, prepend: true
   has_many :usage_turns, dependent: :delete_all
   has_many :knowledge_lookup_hours, dependent: :delete_all
   has_many :consults, dependent: :delete_all
@@ -167,6 +168,8 @@ class Install < ApplicationRecord
     return :daily_limit if turns_on(day, cap.kind) >= cap.limit
     VoiceKeyDay.take(day) ? :counted : :all_installs_limit
   end
+
+  def queue_report_issue_deletions = FeedbackIssueDeletion.queue(feedbacks.where.not(github_issue: nil).pluck(:github_issue))
 
   def held(&)
     with_lock(&)
