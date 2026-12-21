@@ -44,7 +44,7 @@ class DirectVoice(
     private val app: AppBuild,
     private val work: CoroutineScope,
 ) {
-    private val keys = BackendVoiceKeys(backend, backendUrl)
+    private val keys = BackendVoiceKeys(backend, backendUrl, work)
     private val cartesia = CartesiaTokens { keys.current().cartesiaToken }
     private val bedrock = object : BedrockKeys {
         override suspend fun current(): BedrockKey = keys.bedrock().let { BedrockKey(it.key, it.region) }
