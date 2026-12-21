@@ -9,29 +9,15 @@ import app.otto.obd.LogTopic
 import app.otto.obd.Reading
 import app.otto.obd.ScanAsks
 import app.otto.obd.ScanOutcome
-import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
-import kotlin.coroutines.cancellation.CancellationException
-import kotlinx.coroutines.CoroutineStart
-import kotlinx.coroutines.Deferred
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
-import kotlinx.coroutines.async
-import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.currentCoroutineContext
-import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.runningFold
-import kotlinx.coroutines.flow.transformWhile
-import kotlinx.coroutines.job
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
-import kotlinx.coroutines.withTimeoutOrNull
 
 class Scanning(
     private val radio: AdapterRadio,
@@ -45,7 +31,7 @@ class Scanning(
 ) {
     private val current = MutableStateFlow<ScanState>(ScanState.Idle)
     private val turn = Mutex()
-    private var running: Search? = null
+    private val searches = AdapterSearch(radio, turn, current, log)
     private val readsInFlight = MutableStateFlow(0)
     private val refreshesInFlight = MutableStateFlow(0)
     private val oneRead = Mutex()
@@ -58,30 +44,8 @@ class Scanning(
 
     val lastRefresh: StateFlow<RefreshRead> = refreshRead.asStateFlow()
 
-    suspend fun search(target: CarId?, pick: (List<NearbyAdapter>) -> NearbyAdapter? = { null }): SearchEnd = coroutineScope {
-        val search = Search(async(start = CoroutineStart.LAZY) { searchFor(target, pick) })
-        val refused = turn.withLock {
-            val reading = readsInFlight.value > 0
-            if (!reading) {
-                cut(SearchCut.NewSearch)
-                running = search
-            }
-            reading
-        }
-        if (refused) {
-            search.job.cancel()
-            log("search refused: a read is running")
-            return@coroutineScope SearchEnd.CutShort(SearchCut.Read)
-        }
-        try {
-            search.job.await()
-        } catch (cancelled: CancellationException) {
-            ensureActive()
-            SearchEnd.CutShort(checkNotNull(search.cutBy) { "a search was cancelled by nobody" })
-        } finally {
-            withContext(NonCancellable) { turn.withLock { if (running === search) running = null } }
-        }
-    }
+    suspend fun search(target: CarId?, pick: (List<NearbyAdapter>) -> NearbyAdapter? = { null }): SearchEnd =
+        searches.search(target, readRunning = { readsInFlight.value > 0 }, pick)
 
     suspend fun read(adapter: NearbyAdapter, target: CarId?): ReadEnd = read(adapter, ScanUse.Own(target))
 
@@ -93,7 +57,7 @@ class Scanning(
         val mark = garage.eraseMark()
         turn.withLock {
             readsInFlight.value++
-            cut(SearchCut.Read)
+            searches.cut(SearchCut.Read)
         }
         try {
             return oneRead.withLock { readUnlessNamePending(adapter, use, mark, since) }
@@ -254,7 +218,7 @@ class Scanning(
 
     suspend fun dismiss() = turn.withLock {
         if (readsInFlight.value > 0) return@withLock
-        cut(SearchCut.Dismissed)
+        searches.cut(SearchCut.Dismissed)
         current.value = ScanState.Idle
     }
 
@@ -265,67 +229,13 @@ class Scanning(
             val settled = turn.withLock {
                 val idle = readsInFlight.value == 0 && refreshesInFlight.value == 0
                 if (idle) {
-                    cut(SearchCut.Dismissed)
+                    searches.cut(SearchCut.Dismissed)
                     current.value = ScanState.Idle
                 }
                 idle
             }
             if (settled) return
         }
-    }
-
-    private suspend fun searchFor(target: CarId?, pick: (List<NearbyAdapter>) -> NearbyAdapter?): SearchEnd {
-        val me = currentCoroutineContext().job
-        val readiness = radio.readiness()
-        log("search for ${target?.value}: radio $readiness")
-        readiness.problem()?.let { return searchFailed(me, it, target) }
-        var seen = emptyList<NearbyAdapter>()
-        var picked: NearbyAdapter? = null
-        withTimeoutOrNull(SEARCH_TIME) {
-            radio.sightings()
-                .runningFold(emptyMap<String, NearbyAdapter>()) { known, sighting ->
-                    val before = known[sighting.address]
-                    if (before == null || (before.name == null && sighting.name != null)) log("seen ${sighting.address} ${sighting.name}")
-                    known + (sighting.address to (sighting.takeIf { it.name != null } ?: before ?: sighting))
-                }
-                .transformWhile { known ->
-                    seen = ranked(known.values)
-                    writeIfRunning(me, ScanState.Searching(seen, target))
-                    picked = pick(seen)
-                    emit(Unit)
-                    picked == null
-                }
-                .collect()
-        }
-        picked?.let {
-            log("search picked ${it.address}")
-            return SearchEnd.Picked(it)
-        }
-        log("search ended, found ${seen.size}")
-        if (seen.isNotEmpty()) return SearchEnd.Seen(seen)
-        return searchFailed(me, radio.readiness().problem() ?: ScanProblem.NoAdapterFound, target)
-    }
-
-    private suspend fun searchFailed(me: Job, problem: ScanProblem, target: CarId?): SearchEnd {
-        log("failed: $problem")
-        writeIfRunning(me, ScanState.Failed(problem, target))
-        return SearchEnd.Failed(problem)
-    }
-
-    private suspend fun writeIfRunning(me: Job, next: ScanState) = turn.withLock {
-        if (running?.job === me) current.value = next
-    }
-
-    private fun cut(by: SearchCut) {
-        val search = running ?: return
-        log("search cut short by $by")
-        search.cutBy = by
-        search.job.cancel()
-        running = null
-    }
-
-    private class Search(val job: Deferred<SearchEnd>) {
-        var cutBy: SearchCut? = null
     }
 
     private fun frameWantedFor(target: FilingTarget?) = FrameWanted { vin, stored -> garage.load().wantsFrame(vin, stored, target) }
@@ -372,10 +282,5 @@ class Scanning(
         return ReadEnd.Failed(problem)
     }
 
-    private fun ranked(adapters: Collection<NearbyAdapter>): List<NearbyAdapter> =
-        adapters.sortedWith(compareByDescending<NearbyAdapter> { it.looksLikeAdapter() }.thenByDescending { it.name != null })
 
-    private companion object {
-        val SEARCH_TIME = 30.seconds
-    }
 }
