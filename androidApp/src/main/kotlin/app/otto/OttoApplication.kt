@@ -185,9 +185,11 @@ open class OttoApplication : Application(), BackgroundHost {
         postDriveAlert(alert, ownCarMake(), units, debugLog)
     }
 
+    protected open fun keepCrashes() = catchCrashes(graph.logUploader::crashed)
+
     override fun onCreate() {
         super.onCreate()
-        catchCrashes(graph.logUploader::crashed)
+        keepCrashes()
         graph.start()
         createDriveAlertChannel()
         scope.launch { graph.carWatch.alerts.collect(::routeDriveAlert) }
