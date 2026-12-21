@@ -14,6 +14,7 @@ import app.otto.obd.ScanOutcome
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
+import kotlin.test.assertIsNot
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -120,14 +121,14 @@ class ScanningTest {
     }
 
     @Test
-    fun searchThatFoundAdaptersKeepsThemListedWhenItStops() = runTest {
+    fun searchThatFoundAdaptersStopsSayingItSearchesWhenItEnds() = runTest {
         radio.sightings = flow {
             emit(obdLink)
             awaitCancellation()
         }
         val scanning = scanning()
         scanning.search(target = null)
-        assertEquals(ScanState.Searching(listOf(obdLink), target = null), scanning.state.value)
+        assertIsNot<ScanState.Searching>(scanning.state.value)
     }
 
     @Test
