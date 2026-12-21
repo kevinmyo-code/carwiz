@@ -46,7 +46,7 @@ A "done" after the misfire test also has to read the misfire counts from the car
 | 200 ms | 6.2 s | 4.0 s |
 | 400 ms | 9.9 s | 8.2 s |
 
-Together these bring a plain turn to about 1.3 s. The free changes that are left cannot reach 800 ms, because Ink's last words and Haiku's first chunk alone take about 950 ms.
+Together the fixes bring a plain turn to about 1.3 s. The free changes that are left cannot reach 800 ms, because Ink's last words and Haiku's first chunk alone take about 950 ms.
 
 ## What is left, and needs a paid test first
 
