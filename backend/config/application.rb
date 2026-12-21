@@ -23,6 +23,7 @@ module Backend
     config.api_only = true
     config.middleware.insert_before 0, RequestBodyLimit
     config.log_tags = [ :request_id ]
+    config.action_dispatch.ip_spoofing_check = false
     config.middleware.swap Rails::Rack::Logger, RequestLogger, config.log_tags
     config.x.gemini_rest_url = "https://generativelanguage.googleapis.com"
     config.x.nhtsa_fetch_threads = 2
