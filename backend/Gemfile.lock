@@ -229,7 +229,6 @@ DEPENDENCIES
   puma (>= 5.0)
   rails (~> 8.1.4, >= 8.1.4.1)
   tzinfo-data
-  websocket-driver (~> 0.9)
 
 BUNDLED WITH
    2.6.9

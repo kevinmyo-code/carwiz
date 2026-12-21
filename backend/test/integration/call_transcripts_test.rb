@@ -294,6 +294,28 @@ class CallTranscriptsTest < ActionDispatch::IntegrationTest
     assert_response :created
   end
 
+  test "once all installs together store 2,000 transcripts in a UTC day, a new one is refused with 429 so the phone retries later, and a repeat still answers ok" do
+    upload(transcript("kept"))
+    others = Array.new(40) { Install.register.first }
+    now = Time.current
+    CallTranscript.insert_all(Array.new(1_999) do |n|
+      { install_id: others[n % 40].id, call_id: "other-#{n}", turns: [], turns_withheld: 0, tools: [], started_at: now, length_ms: 1_000,
+        app_version: "0.4.1", platform: "android", uploaded_at: now }
+    end)
+
+    upload(transcript("one-too-many"))
+
+    assert_response :too_many_requests
+    assert_equal "all_installs_limit", response.parsed_body["why"]
+    assert_equal 2_000, CallTranscript.count
+    upload(transcript("kept"))
+    assert_response :ok
+
+    travel_to Time.utc(2026, 12, 15, 0, 1)
+    upload(transcript("one-too-many"))
+    assert_response :created
+  end
+
   test "one install's daily transcript cap leaves another install free" do
     50.times { upload(transcript("call-#{it}")) }
 

@@ -14,27 +14,17 @@ class GeminiUpstream
 
     def from_config
       config = Rails.configuration.x
-      key = config.gemini_api_key.presence || raise(KeyError, "GEMINI_API_KEY is not set, so the Gemini relay cannot run")
-      new(rest: config.gemini_rest_url, live: config.gemini_live_url, key:)
+      key = config.gemini_api_key.presence || raise(KeyError, "GEMINI_API_KEY is not set, so the consult fallback cannot run")
+      new(rest: config.gemini_rest_url, key:)
     end
   end
 
-  def initialize(rest:, live:, key:)
+  def initialize(rest:, key:)
     @rest = URI(rest)
-    @live = live
     @key = key
     @idle = Thread::Queue.new
     @opening = 0
     @lock = Mutex.new
-  end
-
-  def live_url = "#{@live}#{GeminiAllowlist::LIVE_PATH}?#{URI.encode_www_form(key: @key)}"
-
-  def warm_up
-    attempt do |http|
-      http.head("/")
-      release(http, true)
-    end
   end
 
   def stream(path, body, timing)
