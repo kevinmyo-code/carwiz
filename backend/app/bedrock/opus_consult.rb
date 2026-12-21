@@ -39,7 +39,7 @@ class OpusConsult
   rescue Net::HTTPBadResponse => e
     log(started, "none", failed: e.class.name)
     raise NoAnswer, "bedrock answered with a response that is not HTTP"
-  rescue *GeminiRelay::UPSTREAM_DOWN => e
+  rescue *VendorHttp::UPSTREAM_DOWN => e
     log(started, "none", failed: e.class.name)
     raise
   end

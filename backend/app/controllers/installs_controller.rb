@@ -20,7 +20,6 @@ class InstallsController < ApplicationController
 
   def destroy
     install.forget!
-    LiveSlots::SHARED.reclaim_all(install.id)
     head :no_content
   end
 end

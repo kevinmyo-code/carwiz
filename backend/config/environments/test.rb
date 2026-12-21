@@ -17,6 +17,4 @@ Rails.application.configure do
   config.x.google_token_minter_key = { type: "service_account", client_email: "otto-token-minter@otto-test.iam.gserviceaccount.com", private_key_id: "test-key-id", private_key: OpenSSL::PKey::RSA.new(2048).to_pem }.to_json
   config.x.vertex_caller_service_account = "otto-vertex-caller@otto-test.iam.gserviceaccount.com"
   config.x.vertex_project = "otto-test"
-  config.x.speech_socket_ping_s = 0.2
-  config.x.speech_socket_silent_s = 1
 end

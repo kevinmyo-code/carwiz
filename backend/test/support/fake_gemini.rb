@@ -17,30 +17,21 @@ class FakeGemini
     def cut = @io.close
   end
 
-  attr_reader :requests, :live_in, :live_closed
+  attr_reader :requests
 
   def initialize
     @server = TCPServer.new("127.0.0.1", 0)
     @requests = Thread::Queue.new
     @replies = Thread::Queue.new
-    @live_in = Thread::Queue.new
-    @live_closed = Thread::Queue.new
-    @lock = Monitor.new
     @clients = []
     @threads = [ Thread.new { accept } ]
   end
 
-  def url(scheme = "http") = "#{scheme}://127.0.0.1:#{@server.addr[1]}"
+  def url = "http://127.0.0.1:#{@server.addr[1]}"
 
   def reply(&script) = @replies << script
 
   def connections = @clients.size
-
-  def refuse_live(status) = @live_refusal = status
-
-  def live_send(text) = @lock.synchronize { @live.text(text) }
-
-  def live_close(code, reason) = @lock.synchronize { @live.close(reason, code) }
 
   def stop
     @server.close
@@ -62,10 +53,8 @@ class FakeGemini
 
   def serve(io)
     while (head = io.gets("\r\n\r\n"))
-      return live(io, head) if head.match?(/^upgrade: websocket/i)
       request = parse(io, head)
       @requests << request
-      next io.write("HTTP/1.1 404 Fake\r\ncontent-length: 0\r\n\r\n") if request.method == "HEAD"
       @replies.pop.call(Reply.new(io))
     end
   rescue IOError, SystemCallError
@@ -77,20 +66,5 @@ class FakeGemini
     method, target = line.split(" ")
     headers = fields.to_h { it.split(": ", 2).then { |name, value| [ name.downcase, value ] } }
     Request.new(method, target, headers, io.read(headers["content-length"].to_i))
-  end
-
-  def live(io, head)
-    @requests << parse(io, head)
-    return io.write("HTTP/1.1 #{@live_refusal} Fake\r\ncontent-length: 0\r\n\r\n") if @live_refusal
-    driver = WebSocket::Driver.server(SocketEnd.new(io:, url: nil))
-    @live = driver
-    driver.on(:connect) { driver.start }
-    driver.on(:message) { @live_in << it.data }
-    driver.on(:close) { @live_closed << it.code }
-    @lock.synchronize { driver.parse(head) }
-    loop do
-      data = io.readpartial(16_384)
-      @lock.synchronize { driver.parse(data) }
-    end
   end
 end

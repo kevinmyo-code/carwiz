@@ -26,9 +26,6 @@ module Backend
     config.log_tags = [ :request_id ]
     config.middleware.swap Rails::Rack::Logger, RequestLogger, config.log_tags
     config.x.gemini_rest_url = "https://generativelanguage.googleapis.com"
-    config.x.gemini_live_url = "wss://generativelanguage.googleapis.com"
-    config.x.speech_socket_ping_s = 5
-    config.x.speech_socket_silent_s = 15
     config.x.nhtsa_fetch_threads = 2
     config.x.feedback_read_key = FeedbackReadKey.parse(ENV["FEEDBACK_READ_KEY"])
     config.x.cartesia_url = "https://api.cartesia.ai"

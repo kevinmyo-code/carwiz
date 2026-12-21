@@ -1,14 +1,14 @@
 require "test_helper"
 require "socket"
 
-class RequestLogPrivacyTest < RelayTestCase
+class RequestLogPrivacyTest < ServerTestCase
   IPV4 = "198.51.100.23".freeze
   IPV6 = "2001:db8::23".freeze
 
   Puma::Configuration.new(config_files: [ Rails.root.join("config/puma.rb").to_s ]).load
 
   def get(path, headers)
-    relay(Net::HTTP::Get, path, headers)
+    send_request(Net::HTTP::Get, path, headers)
   end
 
   def logged
@@ -38,19 +38,6 @@ class RequestLogPrivacyTest < RelayTestCase
     assert_includes log, %(Started GET "/install")
     refute_includes log, IPV4
     refute_includes log, IPV6
-  end
-
-  test "the speech socket's request line drops the client address" do
-    phone = nil
-    log = logged do
-      phone = PhoneSocket.new(backend_url(LIVE).sub("http", "ws"), "Authorization" => "Bearer #{register}", "X-Forwarded-For" => IPV4)
-      assert phone.opened?
-    end
-
-    assert_includes log, %(Started GET "#{LIVE}")
-    refute_includes log, IPV4
-  ensure
-    phone&.hang_up
   end
 
   test "Puma's error line for a malformed request drops the client address" do
