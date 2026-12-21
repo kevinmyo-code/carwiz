@@ -21,6 +21,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import app.otto.R
+import app.otto.backend.AccountState
 import app.otto.model.PrivacyPolicy
 import app.otto.settings.Appearance
 import app.otto.theme.OttoSize
@@ -40,6 +41,8 @@ fun SettingsScreen(
     onOpenMemory: () -> Unit,
     pastCalls: PastCalls,
     onPastCalls: () -> Unit,
+    account: AccountView,
+    accountActions: AccountActions,
     deleteData: DeleteData,
     deleteDataActions: DeleteDataActions,
     deleteUploads: DeleteUploads,
@@ -54,6 +57,7 @@ fun SettingsScreen(
         TopBar(onBack)
         ScreenTitle(stringResource(R.string.settings))
         Column(Modifier.padding(horizontal = OttoSpace.row), verticalArrangement = Arrangement.spacedBy(OttoSpace.apart)) {
+            AccountBlock(account, accountActions)
             ListBlock { PastCallsRow(pastCalls, onPastCalls) }
             ListBlock(head = stringResource(R.string.appearance)) {
                 Column(Modifier.selectableGroup()) {
@@ -85,6 +89,7 @@ fun SettingsScreen(
             }
         }
     }
+    DeleteAccountSheet(account.delete, accountActions.delete)
     DeleteDataSheet(deleteData, deleteDataActions)
     DeleteUploadsSheet(deleteUploads, deleteUploadsActions)
 }
@@ -98,10 +103,10 @@ private fun OpenRow(name: String, onOpen: () -> Unit) {
 }
 
 @Composable
-private fun DeleteChoice(about: String, action: String, onAsk: () -> Unit) {
+fun DeleteChoice(about: String, action: String, onAsk: () -> Unit, enabled: Boolean = true) {
     Column(verticalArrangement = Arrangement.spacedBy(OttoSpace.near)) {
         Muted(about)
-        SecondButton(action, onAsk)
+        SecondButton(action, onAsk, enabled = enabled)
     }
 }
 
@@ -147,6 +152,8 @@ private fun SettingsPreview() {
             onOpenMemory = {},
             pastCalls = PastCalls.Kept(emptyList()),
             onPastCalls = {},
+            account = AccountView(AccountState.SignedOut),
+            accountActions = AccountActions(onSignIn = {}, onSignOut = {}, delete = DeleteDataActions(onAsk = {}, onDelete = {}, onClose = {})),
             deleteData = DeleteData.Closed,
             deleteDataActions = DeleteDataActions(onAsk = {}, onDelete = {}, onClose = {}),
             deleteUploads = DeleteUploads.Closed,

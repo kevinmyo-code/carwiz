@@ -256,6 +256,10 @@ Sources:
 - https://www.go-parts.com/garage/obd-p0171-honda-pilot-2009-2015-j35z4-3-5l (all four spots, hose location and ranking, tests)
 - https://www.go-parts.com/garage/obd-p0171-honda-accord-2013-2017 (the same spots for the Accord V6)
 
+## Honda B-series and D-series, and Mazda BP
+
+See [the Honda, Mazda, and Suzuki sources](honda-mazda-suzuki-sources.md#leak-maps).
+
 ## Not covered
 
 All engines in the brief made it. These gaps remain.

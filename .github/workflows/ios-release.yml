@@ -15,6 +15,7 @@ on:
     paths:
       - ".github/workflows/ios-release.yml"
       - "iosApp/scripts/archive_release.sh"
+      - "iosApp/scripts/google_url_scheme.sh"
       - "iosApp/project.yml"
       - "iosApp/Otto/PrivacyInfo.xcprivacy"
 
@@ -47,6 +48,7 @@ jobs:
           BUILD_NUMBER: ${{ github.run_number }}
           OTTO_UPLOAD: ${{ github.event_name == 'workflow_dispatch' && inputs.upload }}
           OTTO_BACKEND_URL: ${{ vars.OTTO_BACKEND_URL }}
+          OTTO_GOOGLE_IOS_CLIENT_ID: ${{ vars.GOOGLE_IOS_CLIENT_ID }}
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
