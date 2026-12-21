@@ -147,6 +147,7 @@ No test here can run these, so Kevin checks them on an iPhone with an adapter.
 - Clear a code, or let one set, with the phone locked. The alert shows on the lock screen.
 - Park, walk out of range for an hour, and come back. Otto reconnects before the app is opened. `Otto/Ble` in the shared debug log says when.
 - Turn Bluetooth off for Otto in the iPhone's settings, start a call, and ask for a scan. The notice shows. Turn Bluetooth back on and return. The notice goes away.
+- Turn the iPhone's Bluetooth off for a minute with Otto open, then turn it on. Otto reconnects to the same adapter without a new search.
 - Leave the call screen during a call. The call bar shows, also with the keyboard up, and returns to the call.
 - Set the text size to its largest step without the accessibility sizes. No button loses its word.
 - Share the debug log after the app was suspended. The lines from before are in it.

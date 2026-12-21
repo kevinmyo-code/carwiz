@@ -102,11 +102,56 @@ class CarWatchOffScreenTest {
     }
 
     @Test
-    fun bluetoothOffWhileTheAppIsShownStillEndsTheLink() = runTest {
+    fun openingTheAppWithBluetoothOffKeepsTheAdapterAndItsReturnReconnects() = runTest {
         radio.refuse = ScanProblem.BluetoothOff
         appShown.value = true
         val watch = watch()
         testScheduler.advanceTimeBy(1.minutes)
-        assertIs<LinkState.Lost>(watch.state.value)
+        assertHeldUntilBluetoothReturns(watch)
+    }
+
+    @Test
+    fun bluetoothTurnedOffWhileTheAppIsShownKeepsTheAdapterAndItsReturnReconnects() = runTest {
+        appShown.value = true
+        val watch = watch()
+        runCurrent()
+        assertEquals(LinkState.Connected(obdLink), watch.state.value)
+        radio.refuse = ScanProblem.BluetoothOff
+        radio.links.last().drop()
+        testScheduler.advanceTimeBy(1.minutes)
+        assertHeldUntilBluetoothReturns(watch)
+    }
+
+    @Test
+    fun openingTheAppBeforeBluetoothIsBackKeepsTheAdapter() = runTest {
+        radio.refuse = ScanProblem.BluetoothOff
+        val watch = watch()
+        testScheduler.advanceTimeBy(1.minutes)
+        assertEquals(LinkState.Asleep(obdLink), watch.state.value)
+        appShown.value = true
+        testScheduler.advanceTimeBy(1.minutes)
+        assertHeldUntilBluetoothReturns(watch)
+    }
+
+    @Test
+    fun aNewlyPickedAdapterIsNotSavedWhileBluetoothIsOff() = runTest {
+        radio.refuse = ScanProblem.BluetoothOff
+        appShown.value = true
+        val watch = watch()
+        val other = NearbyAdapter("00:22", "Another")
+        watch.scanning.read(other, target = null)
+        testScheduler.advanceTimeBy(1.minutes)
+        assertEquals(LinkState.Lost(other, ScanProblem.BluetoothOff), watch.state.value)
+        assertEquals(null, SavedHold(holdFile).read())
+    }
+
+    private suspend fun TestScope.assertHeldUntilBluetoothReturns(watch: CarWatch) {
+        assertIs<LinkState.Reconnecting>(watch.state.value)
+        assertEquals(obdLink, SavedHold(holdFile).read())
+        assertEquals(obdLink, watch.adapterToReach.first())
+        radio.refuse = null
+        watch.adapterNearby(obdLink.address)
+        runCurrent()
+        assertEquals(LinkState.Connected(obdLink), watch.state.value)
     }
 }
