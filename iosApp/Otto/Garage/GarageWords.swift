@@ -96,7 +96,7 @@ enum GarageWords {
         Words.healthCodes(codes)
     }
 
-    private static func ago(_ date: Date) -> String {
+    static func ago(_ date: Date) -> String {
         RelativeDateTimeFormatter().localizedString(for: date, relativeTo: Date())
     }
 

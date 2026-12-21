@@ -541,8 +541,6 @@ enum Words {
     static let appearanceDarkAbout = "For night and the garage"
     static let appearanceLight = "Light"
     static let appearanceLightAbout = "For daylight"
-    static let lookDark = "Dark mode"
-    static let lookLight = "Light mode"
     static func chooseCar(_ a1: some CustomStringConvertible) -> String { "Car: \(a1). Choose a car" }
     static let homeReturn = "Return to call"
     static let firstRunLabel = "Otto · your mechanic"
@@ -555,12 +553,16 @@ enum Words {
     static let homeNoCar = "No car yet"
     static let anotherCar = "Another car"
     static let anotherCarLine = "Not in your garage. Otto saves nothing about it."
-    static let homeNoCarLine = "Add one in the garage, or plug in an adapter and scan."
+    static let homeNoCarLine = "Pick Add a car at the top, or plug in an adapter and scan."
+    static func homeScannedOdometer(_ a1: some CustomStringConvertible, _ a2: some CustomStringConvertible) -> String { "Scanned \(a1). \(a2)" }
+    static let homeNoCodes = "No codes"
+    static let homeCodesNotRead = "Codes not read"
+    static let homeLiveDataLine = "Watch readings now"
+    static let homeDriveHistoryLine = "Your recorded drives"
     static let homeStatCodes = "Codes"
     static let homeStatMonitors = "Monitors"
     static func homeStatMonitorsValue(_ a1: some BinaryInteger, _ a2: some BinaryInteger) -> String { "\(a1) of \(a2)" }
     static func homeStatOdometer(_ a1: some CustomStringConvertible) -> String { "Odometer, \(a1)" }
-    static let homeTopCode = "Top code"
     static func homeCallAbout(_ a1: some CustomStringConvertible) -> String { "About \(a1)" }
     static let homeCallAboutAnother = "About another car"
     static let healthWordClear = "All clear"

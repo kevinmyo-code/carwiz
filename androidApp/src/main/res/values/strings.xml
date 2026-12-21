@@ -578,8 +578,6 @@
     <string name="appearance_dark_about">For night and the garage</string>
     <string name="appearance_light">Light</string>
     <string name="appearance_light_about">For daylight</string>
-    <string name="look_dark">Dark mode</string>
-    <string name="look_light">Light mode</string>
     <string name="choose_car">Car: %1$s. Choose a car</string>
     <string name="home_return">Return to call</string>
     <string name="first_run_label">Otto · your mechanic</string>
@@ -592,12 +590,16 @@
     <string name="home_no_car">No car yet</string>
     <string name="another_car">Another car</string>
     <string name="another_car_line">Not in your garage. Otto saves nothing about it.</string>
-    <string name="home_no_car_line">Add one in the garage, or plug in an adapter and scan.</string>
+    <string name="home_no_car_line">Pick Add a car at the top, or plug in an adapter and scan.</string>
+    <string name="home_scanned_odometer">Scanned %1$s. %2$s</string>
+    <string name="home_no_codes">No codes</string>
+    <string name="home_codes_not_read">Codes not read</string>
+    <string name="home_live_data_line">Watch readings now</string>
+    <string name="home_drive_history_line">Your recorded drives</string>
     <string name="home_stat_codes">Codes</string>
     <string name="home_stat_monitors">Monitors</string>
     <string name="home_stat_monitors_value">%1$d of %2$d</string>
     <string name="home_stat_odometer">Odometer, %1$s</string>
-    <string name="home_top_code">Top code</string>
     <string name="home_call_about">About %1$s</string>
     <string name="home_call_about_another">About another car</string>
     <string name="health_word_clear">All clear</string>

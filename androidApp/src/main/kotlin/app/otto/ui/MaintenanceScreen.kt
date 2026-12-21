@@ -86,14 +86,16 @@ fun MaintenanceScreen(
 private fun MaintenanceStatus(summary: MaintenanceSummary, units: Units) = when (summary) {
     MaintenanceSummary.NoRecords -> StatusBlock(StatusTone.Plain, stringResource(R.string.maintenance_no_records))
     is MaintenanceSummary.Logged -> StatusBlock(
-        tone = if (summary.overdue + summary.dueSoon > 0) StatusTone.Alert else StatusTone.Plain,
+        tone = if (summary.needsWork()) StatusTone.Alert else StatusTone.Plain,
         word = summaryWord(summary),
         line = stringResource(R.string.maintenance_next, stringResource(dueName(summary.next.item)), dueLine(summary.next, units)),
     )
 }
 
+fun MaintenanceSummary.Logged.needsWork(): Boolean = overdue + dueSoon > 0
+
 @Composable
-private fun summaryWord(summary: MaintenanceSummary.Logged): String = when {
+fun summaryWord(summary: MaintenanceSummary.Logged): String = when {
     summary.overdue > 0 && summary.dueSoon > 0 -> stringResource(R.string.maintenance_overdue_and_due, summary.overdue, summary.dueSoon)
     summary.overdue > 0 -> stringResource(R.string.maintenance_overdue, summary.overdue)
     summary.dueSoon > 0 -> stringResource(R.string.maintenance_due, summary.dueSoon)
