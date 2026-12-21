@@ -56,8 +56,11 @@ One code can be in more than one bulletin. SI B12 14 12 names 130108 for loose b
 | Bulletin | NHTSA id | Codes | Finding |
 | --- | --- | --- | --- |
 | SI B12 14 12, October 2014 | 10149287 | 2A7A, 2A7C, 2A82, 2A87, 2D54, 2D55, 2D5A, 2D5B, 2D60, 2D61, 2D9F, 2DA1, 300C to 300F, and on F-series cars 130104, 130108, 130304, 130308, 130E11, 130F11, 164020, 164021, 164030, and 164031 | VANOS gear bolts loosen or break on N51, N52, and N55 sixes built from September 2009 to as late as April 2012. |
+| SI B11 02 08, 2020 | 10181214 | 2A82, 2A87, 130108, 130308 | Too little oil pressure reaches the intake VANOS unit on N51, N52, and N54 sixes built from March 2005 to January 2010. BMW checks the insert in the oil filter cap, then replaces both VANOS solenoids. |
 | SI B11 06 16, May 2016 | 10151300 | 2A37, 2A47, and on the F10 and F25 134E08 | Oil leaks past the Valvetronic sensor gasket into the sensor plug or the DME plug on N51 and N52 sixes. |
 | SI B01 05 11, March 2016 | 10151160 | 2A17, 2B3A, 2B3B, 2B3C, and 2B3D | The fuel tank leak check pump (DMTL) can fail on 2007 to 2009 X5 3.0si and xDrive30i cars. The warranty of 10 years has run out. |
+
+The two VANOS bulletins disagree on 2A87. SI B12 14 12 lists it with the intake side. SI B11 02 08 is newer and lists it as the exhaust side, next to 2A82 for the intake side, so Otto calls 2A87 the exhaust side.
 
 `BmwBSeriesBulletins.kt` holds the bulletins for the B46, B48, and B58:
 

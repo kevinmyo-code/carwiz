@@ -1391,3 +1391,65 @@ OBDA says the code sets when the engine runs for more than 20 minutes and the co
 RPC says the code sets when, with the key on and the battery above 10.5 V, the computer sees an unexpected voltage on the fuel pump relay control circuit. It lists the control circuit open or shorted to ground, the relay's power circuit open, a failed relay, and the computer. A 2CP answer on a 1998 Cherokee checks for 12 V at the relay socket with the relay pulled and the key on, then the control wire. No fetched page gives a cost. The range runs from a relay alone to an hour of wiring work, and it is inferred. Generic service 01 has no PID for the relay, so the code has no live test.
 
 Sources: https://obdadvisor.com/codes/code/jeep-p1281 (OBDA), https://www.cherokeeforum.com/f5/p1281-code-16096/ (CF), https://repairpal.com/p1282-engine-code-283 (RPC), https://2carpros.com/questions/jeep-cherokee-1998-jeep-cherokee-manufacturing-code-error-p1282-quotfue (2CP)
+
+### BF. BMW codes, shared sources
+
+BMW's P1 codes for the E36 and E46 were added on 2026-12-21. The titles come from [the maker code tables](maker-codes.md). These sources back more than one section:
+
+- TRAIN = [BMW technical training documents](https://archive.org/details/BMWTechnicalTrainingDocuments) for the MS41, MS42, MS43, and M5.2.1 engine computers, with BMW's own OBD fault list for model year 2001.
+- SAG = BMW service information 11 05 02 (888), "Failure of secondary air system (fault analysis guide)", from 2002 and 2004, as a [copy of BMW's TIS](https://workshop-manuals.com/bmw/3_series_e36/m3_s52_sal/1_service_information/11__engine_(s52)/3_si__failure_of_secondary_air_system_(fault_analysis_guide)_e34_e36_e38_e39_e46_e52_e/).
+- BEI = Beisan Systems, which repairs VANOS units, on [the VANOS seals](https://beisansystems.com/?p=120) and [the S54 solenoid pack](https://beisansystems.com/?p=130).
+
+TRAIN says that a "final stage" fault means a short to ground, a short to battery, or a disconnected wire. That is the basis for every playbook that says "an open or a short in the circuit". The computer is last in those playbooks, and that rank is inferred.
+
+These codes reuse the playbook of the generic code with the same meaning, with its causes, test, and cost:
+
+| BMW codes | Playbook |
+| --- | --- |
+| P1083, P1085 | P0171, too lean |
+| P1084, P1086 | P0172, too rich |
+| P1340, P1341 | P0300, misfires on several cylinders |
+| P1342 to P1359 | P0301, a misfire on one cylinder |
+| P1396 | P0336, crankshaft sensor signal |
+| P1313, P1317 | P0341, camshaft sensor signal |
+| P1438 to P1440 | P0443, purge valve circuit |
+
+P1341 and the odd codes from P1343 to P1359 mean a misfire with the fuel cut off. TRAIN says that the computer shuts the injector off to protect the converter.
+
+### BG. BMW P1174, P1175, P1188, P1189 fuel correction
+
+The titles do not say lean or rich, so the playbook runs the fuel trim test first. TRAIN gives separate check lists for lean and rich. The cost reuses P0171 and P0172.
+
+### BH. BMW P1421, P1422, P1423, P1432 secondary air flow, and P1413, P1420, P1453 its circuits
+
+SAG says that the pump is usually not the part at fault, and that the check valve or the relay is. It says that the check valve is open between 2.5 and 105 seconds after the start, and that exhaust that passes a bad check valve can damage the pump. Owners find crumbled vacuum hoses first, in the [BMW CCA write-up](https://www.bmwcca.org/node/109276) on an M54, which puts the hose at about $25.
+
+RPE gives $256 to $322 for a check valve on a 325xi and $622 to $850 on a 645Ci. ECS Tuning lists pumps from $202 to $585. The circuit range, $20 to $250, is inferred from a relay and an hour or two of wiring work.
+
+### BI. BMW P1475 to P1477, P1441 to P1443, P1470 leak check pump, and P1444 to P1452, P1472, P1473 leak check module
+
+TRAIN describes both systems. The older pump runs on engine vacuum, and BMW replaces its blocked T fitting with part 11 72 1 439 973 on the M52TU. The later module, the DMTL, has an electric motor. BMW's fault list asks for a check for pinched hoses.
+
+An E53 owner with P1447 says that most threads on the code end with a [new module](https://xoutpost.com/x5-e53-forum/99279-print.html). For [another owner](https://xoutpost.com/x5-e53-forum/107332-print.html) the code came back after a used module, so the playbook checks the connector and the wires first. On a 1999 528i, a new pump did not clear P1477, so the pump comes last. BimmerWorld lists the module at $224.99. The upper limit of $500 adds inferred labor.
+
+### BJ. BMW P1500 to P1510 and P1550 idle control valve
+
+TRAIN lists the checks: dirt in the valve and its passages, the gasket, the mounting, the hose clamps, and the resistance of the windings. The codes for a stuck valve reuse the P0505 idle test. On a 1998 M Roadster with P1505, a 2CarPros owner fitted a new valve and the code came back, so the circuit playbook checks the wiring first. The cost reuses P0505.
+
+### BK. BMW P1511 to P1513 and P1593 DISA circuit
+
+BMW Tuning's page on the DISA valve and two Z4 Forum threads (121792 and 123109) describe the loose pin, the rattle, and the flat seal. BimmerWorld lists the unit at $132.46. The upper limit of $500 adds inferred labor.
+
+### BL. BMW P1397, P1519 to P1523, and P1525 to P1534 VANOS
+
+BEI names P1397, P1520, P1523, P1525, and P1531, and gives the worn seals, the exhaust camshaft sensor, and the cracked solder joints in the solenoid pack. TRAIN says that VANOS runs on engine oil pressure and stops when a camshaft sensor fails. The upper cost reuses the generic camshaft timing playbook.
+
+### BM. BMW P1619, P1620, P1622 thermostat heater
+
+"MAP" in these titles means the map-controlled thermostat, not the MAP sensor. TRAIN says that the computer heats the thermostat to open it early, that it opens on its own at 103 °C, and that BMW's fault 123 covers its circuit. Owners cleared [P1622](https://www.zroadster.org/threads/7b-activation-map-cooling-odbii-p1622.79567/) with a thermostat, and an [Xoutpost thread](https://xoutpost.com/x5-e53-forum/101497-fault-code-p1619-print.html) covers P1619. The cost reuses P0128.
+
+### Uncertain for BMW codes
+
+- Which bank P1421 and P1423 name differs between pages, so neither title names one.
+- No page prices BMW's circuit repairs. Those ranges are inferred.
+- The order of causes follows TRAIN and SAG where they give one. In the circuit playbooks, the order is inferred.

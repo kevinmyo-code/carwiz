@@ -31,7 +31,7 @@ Two facts decide most rows:
 
 ## BMW engine computer codes
 
-A scan of a BMW on D-CAN also reads BMW's own codes from the engine computer. See [BMW fault memory](bmw-fault-memory.md).
+A scan of a BMW on D-CAN also reads BMW's own codes from the engine computer. See [BMW fault memory](bmw-fault-memory.md). What Otto knows about each car is in [the E36 and E46 note](bmw-e36-e46.md) and [the B46, B48, and B58 note](bmw-b48-b58.md).
 
 - The B48 and B58 cars should answer over UDS. They are the first real check of that read.
 - The E36 and E46 use K-line, so an ELM327 cannot read their BMW codes. Otto gets their generic codes only.

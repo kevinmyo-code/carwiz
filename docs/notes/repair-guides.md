@@ -2,7 +2,7 @@
 
 A repair guide tells Otto how to walk a user through one common do-it-yourself job on one family of cars, by voice, one step at a time. Kevin asked on 2026-12-20 for the common problems on popular BMW, Jeep, Ford, and Honda models and their DIY fixes, with the N52 belt, tensioner, and pulley job as his example. Written 2026-12-20.
 
-Each guide is a `RepairGuide` in `shared/garage/.../guide/`, one file per make: `BmwRepairGuides.kt`, `JeepRepairGuides.kt`, `FordRepairGuides.kt`, and `HondaRepairGuides.kt`. A guide names the cars it fits as `CarMatch` values, the signs that point to the job, an honest difficulty, the time, the tools, the parts, 5 to 12 spoken steps, the cautions, and one source.
+Each guide is a `RepairGuide` in `shared/garage/.../guide/`, in files named for the make, and for BMW also for the car or engine. A guide names the cars it fits as `CarMatch` values, the signs that point to the job, an honest difficulty, the time, the tools, the parts, 5 to 12 spoken steps, the cautions, and one source.
 
 ## Where guides show up
 
@@ -14,7 +14,7 @@ Guides follow Kevin's bar for owner-reported knowledge from 2026-12-17, the same
 
 - Link one public page that was opened and read, that covers this job on these cars, and that agrees with what Claude knows. A how-to from a parts seller, an enthusiast wiki or blog, a forum write-up, or a maker's service bulletin counts. A content farm that writes the same page for every car does not. A video alone does not, because it cannot be read.
 - Write every field in our own words. Never paste text from the page. Forum posts belong to their writers.
-- Give a torque value or a part number only when the linked page states it. Otherwise the step says to use the factory torque.
+- Give a torque value or a part number only when the linked page states it, or when the maker's own procedure or torque table states it and the notes link that page. Where the two differ, the maker wins. Otherwise the step says to use the factory torque.
 - Write steps for a person in a driveway, spoken aloud. Keep each step short and concrete, in order, with no markdown.
 - Put real safety in the cautions: a cool engine, jack stands and never a jack alone, the battery, a photo of the belt route, and the coolant bleed.
 - Mark the difficulty honestly. A job that needs a lift or tools beyond a good home kit is Hard, and its cautions say when to go to a shop.
@@ -41,9 +41,11 @@ Guides follow Kevin's bar for owner-reported knowledge from 2026-12-17, the same
 | `k24-spark-plugs` | Honda Accord 2008-2012, 2.4 liter | [Paul's Travel Pictures](https://www.paulstravelpictures.com/Honda-Accord-K24Z2-I4-Engine-Spark-Plugs-Replacement-Guide) | The cover and coil removal, the 10 millimeter and 5/8 inch sockets, the Denso and Honda part numbers, and the 0.044 inch gap. It gives no torque value and says to stop just past the crush washer. |
 | `k24-valve-adjustment` | Honda Accord 2003-2007, 2.4 liter | [iFixit](https://www.ifixit.com/Guide/How+to+Adjust+Valves+2003+2004+2005+2006+2007+Honda+Accord/95598) | The intake clearance of 0.21 to 0.25 millimeters, the exhaust clearance of 0.28 to 0.32 millimeters, and the 180 degree crank turns between cylinders. Its locknut torques disagree with Honda's bulletin, so the guide leaves them out. |
 
+The 17 guides added on 2026-12-21 are in the BMW notes: 12 for the [E36 and E46](bmw-e36-e46.md#repair-guides) and 5 for the [B48 and B58](bmw-b48-b58.md#repair-guides).
+
 ## Candidates that were dropped
 
-- **BMW E46 cooling system overhaul.** The only full write-up found, the E46 Vault page, says to bleed at a screw on the thermostat housing. On the M54 E46 the bleed screw sits on top of the expansion tank, so the page does not agree with what Claude knows. A ZHP Mafia thread on the expansion tank alone had no bleeding steps.
+- **BMW E46 cooling system overhaul.** Back since 2026-12-21, from [BMW's own procedures](bmw-e36-e46.md#why-the-e46-cooling-guide-is-back). It was dropped first because the only full write-up found, the E46 Vault page, says to bleed at a screw on the thermostat housing. On the M54 E46 the bleed screw sits on top of the expansion tank, so the page does not agree with what Claude knows. A ZHP Mafia thread on the expansion tank alone had no bleeding steps.
 - **Jeep XJ 4.0 water pump.** The one readable write-up, on Way A Life, has more than 40 steps, including the grille, the headlight bezels, the power steering pump, and the fan clutch. Twelve spoken steps would drop parts of the job, so the thermostat guide covers the common cooling job instead.
 - **Honda Civic 2006-2011 engine mount.** The 1A Auto page for it has no readable steps, and no forum write-up was found that could be read.
 - **Ford 3.5 EcoBoost spark plugs, other sources.** The Torque News and 1A Auto pages hold only video. The ford-trucks.com how-to covers the 4.6 and 5.4 engines, not the EcoBoost.
