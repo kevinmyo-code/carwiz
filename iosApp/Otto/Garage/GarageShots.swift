@@ -255,6 +255,7 @@ enum GarageShot {
 
 struct GarageShotView: View {
     let shot: GarageShot
+    var callLive = false
     private let actions = ScanActions(onStart: {}, onPick: { _ in }, onOpenAppSettings: {}, onDismiss: {})
 
     var body: some View {
@@ -267,7 +268,7 @@ struct GarageShotView: View {
                 }
             }
         case let .home(shown):
-            HomeScreen(garage: shown, callLive: false, onCall: {}, onPick: { _ in }, onAnotherCar: {}, onGo: { _ in })
+            HomeScreen(garage: shown, callLive: callLive, onCall: {}, onPick: { _ in }, onAnotherCar: {}, onGo: { _ in })
         case let .adapter(shown):
             AdapterScreen(shown: shown, actions: actions, onForget: {}, onBack: {})
         case let .car(car):

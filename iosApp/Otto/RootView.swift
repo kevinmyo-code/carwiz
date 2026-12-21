@@ -25,6 +25,11 @@ struct RootView: View {
                 Toast(text: toast.text, key: toast.id, shownFor: toast.shownFor, onGone: { pastCalls.toastGone(toast) })
             }
         }
+        .onChange(of: call.onCallScreen) { _, open in
+            if open {
+                screen = .home
+            }
+        }
         .onChange(of: garage.shown.foundCar, initial: true) { _, found in
             guard let found else { return }
             screen = .car(found)
@@ -50,6 +55,11 @@ struct RootView: View {
         } else {
             ZStack(alignment: .bottom) {
                 appScreen
+                    .safeAreaInset(edge: .top, spacing: 0) {
+                        if call.live, let shown = call.shown {
+                            CallBar(word: shown.word, startedAt: call.startedAt, onReturn: call.returnToCall)
+                        }
+                    }
                 GarageOverlays(garage: garage, callLive: call.live, onJustCheck: call.justCheck)
                 if call.heldStart != nil {
                     AiConsentSheet(onAgree: call.agreeToAi, onNotNow: call.notNow)
@@ -254,10 +264,7 @@ struct RootView: View {
                 TranscriptScreen(
                     call: found,
                     callLive: call.live,
-                    onCall: {
-                        screen = .home
-                        call.call()
-                    },
+                    onCall: call.live ? call.returnToCall : call.call,
                     onDelete: {
                         pastCalls.delete(found)
                         screen = .pastCalls

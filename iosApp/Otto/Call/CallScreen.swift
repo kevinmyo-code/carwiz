@@ -105,7 +105,11 @@ private struct CallTitle: View {
                 }
             }
             Spacer(minLength: 0)
-            CallTime(fixed: time, startedAt: startedAt)
+            CallClock(fixed: time, startedAt: startedAt) { clock in
+                if let clock {
+                    OttoText(clock, .subtitle, color: OttoColors.onCall)
+                }
+            }
         }
     }
 }
@@ -113,25 +117,5 @@ private struct CallTitle: View {
 private struct DemoVoiceTag: View {
     var body: some View {
         Chip(text: Words.callDemoVoice, tone: .neutral)
-    }
-}
-
-private struct CallTime: View {
-    let fixed: String?
-    let startedAt: Date?
-
-    var body: some View {
-        if let fixed {
-            OttoText(fixed, .subtitle, color: OttoColors.onCall)
-        } else if let startedAt {
-            TimelineView(.periodic(from: startedAt, by: 1)) { context in
-                OttoText(CallTime.clock(context.date.timeIntervalSince(startedAt)), .subtitle, color: OttoColors.onCall)
-            }
-        }
-    }
-
-    private static func clock(_ seconds: TimeInterval) -> String {
-        let whole = max(0, Int(seconds))
-        return String(format: "%d:%02d", whole / 60, whole % 60)
     }
 }
