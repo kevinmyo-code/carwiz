@@ -87,8 +87,10 @@ internal val TRANSMISSION_PLAYBOOKS = listOf(
         fix = "Brake switch B tells the engine computer that the brake pedal is down, so it can release the torque converter " +
             "clutch and the cruise control. The fault is almost always in the brake light switch, its fuse or its wiring, not " +
             "in the transmission. Have someone watch the brake lights while you press the pedal: lights that never come on or " +
-            "never go off confirm it. If the engine stalls when the car stops, get it fixed " +
-            "before driving much. Generic OBD gives no live value for the brake switch, so the app has no live test for this code.",
+            "never go off confirm it. If they never come on, do not drive the car until they work, since drivers behind get no " +
+            "warning. If they never go off, some cars can be shifted out of Park without a foot on the brake, so always set the " +
+            "parking brake. If the engine stalls when the car stops, get it fixed before driving much. Generic OBD gives no live " +
+            "value for the brake switch, so the app has no live test for this code.",
         cost = CostRange(lowUsd = 100, highUsd = 150),
     ),
     CodePlaybook(
