@@ -32,7 +32,7 @@ val SavedCar.openCodedDiagnoses: List<Diagnosis> get() = diagnoses.filter { it.s
 fun Garage.diagnosed(id: CarId, call: Instant, codes: Set<DtcCode>, kinds: List<RepairKind>, symptom: Symptom? = null): Garage =
     changeCar(id) { it.diagnosed(Diagnosis(call, it.odometers.current?.miles, codes, kinds, DiagnosisState.Open, symptom)) }
 
-fun Garage.fixed(id: CarId, code: DtcCode, fix: Fix): Garage = changeCar(id) { it.fixed(code, fix) }
+fun Garage.fixed(id: CarId, code: DtcCode, fix: Fix): Garage = changeCar(id) { car -> car.requeueing { it.fixed(code, fix) } }
 
 fun Garage.repairAnswered(id: CarId, diagnosedOn: Instant, kind: RepairKind, answer: DriverAnswer): Garage =
     changeDiagnosis(id, diagnosedOn) { it.answered(kind, answer) }
@@ -42,7 +42,7 @@ fun Garage.repairAsked(id: CarId, diagnosedOn: Instant, at: Instant): Garage = c
 private fun Garage.changeCar(id: CarId, change: (SavedCar) -> SavedCar): Garage = copy(cars = cars.map { if (it.id == id) change(it) else it })
 
 private fun Garage.changeDiagnosis(id: CarId, diagnosedOn: Instant, change: (Diagnosis) -> Diagnosis): Garage =
-    changeCar(id) { car -> car.copy(diagnoses = car.diagnoses.map { if (it.call == diagnosedOn) change(it) else it }) }
+    changeCar(id) { car -> car.requeueing { it.copy(diagnoses = it.diagnoses.map { case -> if (case.call == diagnosedOn) change(case) else case }) } }
 
 private fun SavedCar.diagnosed(diagnosis: Diagnosis): SavedCar {
     val (replaced, kept) = diagnoses.partition { it.state == DiagnosisState.Open && it.codes == diagnosis.codes && it.symptom == diagnosis.symptom }

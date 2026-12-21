@@ -28,6 +28,8 @@ internal data class DiagnosisRecord(
     val answer: DriverAnswerRecord? = null,
     val asks: List<Long> = emptyList(),
     val proof: String? = null,
+    val monitorsFinished: Boolean = false,
+    val scansStayClean: Boolean = false,
 ) {
     fun diagnosis(): Diagnosis? {
         val codes = codes.map { DtcCode.parse(it) ?: return null }.toSet()
@@ -47,15 +49,17 @@ internal data class DiagnosisRecord(
         val proof = if (proof == null) FixProof.Scan else FixProof.entries.firstOrNull { it.name == proof } ?: return null
         return when {
             asks.isNotEmpty() -> null
-            state == CONFIRMED && back.isEmpty() -> DiagnosisState.Confirmed(fix, ended, proof, answer)
-            state == FAILED && back.isEmpty() == (proof == FixProof.Driver) -> DiagnosisState.Failed(fix, ended, back, proof, answer)
+            state == CONFIRMED && back.isEmpty() && !scansStayClean && (proof == FixProof.Scan || !monitorsFinished) ->
+                DiagnosisState.Confirmed(fix, ended, proof, answer, monitorsFinished)
+            state == FAILED && back.isEmpty() == (proof == FixProof.Driver) && !monitorsFinished && (proof == FixProof.Driver || !scansStayClean) ->
+                DiagnosisState.Failed(fix, ended, back, proof, answer, scansStayClean)
             else -> null
         }
     }
 
     private fun notFixed(): Boolean = answer == null && asks.isEmpty()
 
-    private fun notJudged(): Boolean = endedAt == null && codesBack.isEmpty() && proof == null
+    private fun notJudged(): Boolean = endedAt == null && codesBack.isEmpty() && proof == null && !monitorsFinished && !scansStayClean
 
     private fun source(): FixSource? = when {
         fix != null && fixToldAt == null -> fix.entry()?.let(FixSource::Logged)
@@ -95,8 +99,8 @@ internal data class DiagnosisRecord(
             DiagnosisState.Open -> this
             is DiagnosisState.Fixed ->
                 withFix(state.fix).copy(state = FIXED, answer = state.answer?.let(DriverAnswerRecord::of), asks = state.asks.map { it.toEpochMilliseconds() })
-            is DiagnosisState.Confirmed -> withEnd(state).copy(state = CONFIRMED)
-            is DiagnosisState.Failed -> withEnd(state).copy(state = FAILED, codesBack = state.codesBack.map { it.value })
+            is DiagnosisState.Confirmed -> withEnd(state).copy(state = CONFIRMED, monitorsFinished = state.monitorsFinished)
+            is DiagnosisState.Failed -> withEnd(state).copy(state = FAILED, codesBack = state.codesBack.map { it.value }, scansStayClean = state.scansStayClean)
         }
 
         private fun DiagnosisRecord.withFix(fix: Fix): DiagnosisRecord = when (val source = fix.source) {

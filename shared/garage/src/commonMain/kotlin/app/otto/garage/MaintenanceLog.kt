@@ -54,9 +54,9 @@ fun Garage.setIntervals(id: CarId, intervals: Map<ServiceItem, ServiceInterval>)
 
 fun Garage.quickCheckOffered(id: CarId, at: Instant): Garage = changeLog(id) { it.offered(at) }
 
-private fun Garage.changeLog(id: CarId, edit: (MaintenanceLog) -> MaintenanceLog): Garage = changeCar(id) { it.copy(maintenance = edit(it.maintenance)) }
+private fun Garage.changeLog(id: CarId, edit: (MaintenanceLog) -> MaintenanceLog): Garage = changeCar(id) { car -> car.requeueing { it.copy(maintenance = edit(it.maintenance)) } }
 
 private fun Garage.changeEntry(id: CarId, at: Int, was: ServiceEntry, edit: (SavedCar) -> SavedCar): Garage =
-    changeCar(id) { if (it.maintenance.entries.getOrNull(at) == was) edit(it) else it }
+    changeCar(id) { if (it.maintenance.entries.getOrNull(at) == was) it.requeueing(edit) else it }
 
 private fun Garage.changeCar(id: CarId, edit: (SavedCar) -> SavedCar): Garage = copy(cars = cars.map { if (it.id == id) edit(it) else it })

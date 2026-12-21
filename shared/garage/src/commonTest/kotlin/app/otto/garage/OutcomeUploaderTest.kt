@@ -71,7 +71,7 @@ class OutcomeUploaderTest {
         return started()
     }
 
-    private fun sent(stage: OutcomeStage) = DiagnosisOutcome("id-1", details, setOf(p0171), null, ranked, stage)
+    private fun sent(stage: OutcomeStage, grade: FixGrade?) = DiagnosisOutcome("id-1", details, setOf(p0171), null, ranked, stage, grade)
 
     private suspend fun TestScope.change(phone: Phone, change: (Garage) -> Garage) {
         phone.saved.update(change)
@@ -84,7 +84,7 @@ class OutcomeUploaderTest {
     fun aConfirmedFixIsSentOnceWithTheCarCodesRankingFixAndDays() = runTest {
         val phone = started(confirmed())
 
-        assertEquals(listOf(sent(OutcomeStage.Judged(RepairKind.FrontOxygenSensor, FixResult.Confirmed, FixProof.Scan, 16))), server.sent)
+        assertEquals(listOf(sent(OutcomeStage.Judged(RepairKind.FrontOxygenSensor, FixResult.Confirmed, FixProof.Scan, 16), FixGrade.Silver)), server.sent)
         assertEquals(OutcomeCopy.Sent("id-1"), phone.copy())
         restarted(phone)
         assertEquals(1, server.sent.size)
@@ -94,7 +94,7 @@ class OutcomeUploaderTest {
     fun aFailedFixIsSentWithTheDaysUntilTheCodeCameBack() = runTest {
         started(fixed().scanned(daysAfterFix = 2).scanned(daysAfterFix = 5, "P0171"))
 
-        assertEquals(listOf(sent(OutcomeStage.Judged(RepairKind.FrontOxygenSensor, FixResult.Failed, FixProof.Scan, 5))), server.sent)
+        assertEquals(listOf(sent(OutcomeStage.Judged(RepairKind.FrontOxygenSensor, FixResult.Failed, FixProof.Scan, 5), FixGrade.Gold)), server.sent)
     }
 
     @Test
@@ -170,14 +170,14 @@ class OutcomeUploaderTest {
         change(phone) { it.deleteService(civic, 0, o2Sensor) }
 
         val stages = listOf(
-            OutcomeStage.Open,
-            OutcomeStage.Open,
-            OutcomeStage.Fixed(RepairKind.FrontOxygenSensor, driverSaysItWorked = false),
-            OutcomeStage.Fixed(RepairKind.FrontOxygenSensor, driverSaysItWorked = true),
-            OutcomeStage.Judged(RepairKind.FrontOxygenSensor, FixResult.Confirmed, FixProof.Scan, 16),
-            OutcomeStage.Open,
+            sent(OutcomeStage.Open, null),
+            sent(OutcomeStage.Open, null),
+            sent(OutcomeStage.Fixed(RepairKind.FrontOxygenSensor, driverSaysItWorked = false), null),
+            sent(OutcomeStage.Fixed(RepairKind.FrontOxygenSensor, driverSaysItWorked = true), FixGrade.Bronze),
+            sent(OutcomeStage.Judged(RepairKind.FrontOxygenSensor, FixResult.Confirmed, FixProof.Scan, 16), FixGrade.Silver),
+            sent(OutcomeStage.Open, null),
         )
-        assertEquals(stages.map(::sent), server.sent)
+        assertEquals(stages, server.sent)
         assertEquals(OutcomeCopy.Sent("id-1"), phone.copy())
     }
 
@@ -187,7 +187,7 @@ class OutcomeUploaderTest {
         change(phone) { it.repairAsked(civic, fixedOn - 3.days, fixedOn + 1.days) }
         change(phone) { it.repairAnswered(civic, fixedOn - 3.days, RepairKind.FrontOxygenSensor, DriverAnswer(RepairWorked.NotSure, fixedOn + 2.days, AnsweredBy.Voice)) }
 
-        assertEquals(listOf(sent(OutcomeStage.Fixed(RepairKind.FrontOxygenSensor, driverSaysItWorked = false))), server.sent)
+        assertEquals(listOf(sent(OutcomeStage.Fixed(RepairKind.FrontOxygenSensor, driverSaysItWorked = false), null)), server.sent)
     }
 
     @Test
@@ -213,8 +213,8 @@ class OutcomeUploaderTest {
 
         assertEquals(
             listOf(
-                sent(OutcomeStage.Fixed(RepairKind.FrontOxygenSensor, driverSaysItWorked = false)),
-                sent(OutcomeStage.Judged(RepairKind.FrontOxygenSensor, FixResult.Confirmed, FixProof.Scan, 16)),
+                sent(OutcomeStage.Fixed(RepairKind.FrontOxygenSensor, driverSaysItWorked = false), null),
+                sent(OutcomeStage.Judged(RepairKind.FrontOxygenSensor, FixResult.Confirmed, FixProof.Scan, 16), FixGrade.Silver),
             ),
             server.sent,
         )

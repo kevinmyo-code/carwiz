@@ -22,6 +22,7 @@ data class DiagnosisOutcome(
     val symptom: Symptom?,
     val ranked: List<RepairKind>,
     val stage: OutcomeStage,
+    val grade: FixGrade?,
 )
 
 sealed interface OutcomeSent {

@@ -46,7 +46,12 @@ sealed interface DiagnosisState {
         override val at: Instant,
         override val proof: FixProof,
         override val answer: DriverAnswer? = null,
+        val monitorsFinished: Boolean = false,
     ) : Judged {
+        init {
+            require(proof == FixProof.Scan || !monitorsFinished) { "only a scan reads the monitors" }
+        }
+
         override val result: FixResult get() = FixResult.Confirmed
     }
 
@@ -56,9 +61,11 @@ sealed interface DiagnosisState {
         val codesBack: Set<DtcCode>,
         override val proof: FixProof,
         override val answer: DriverAnswer? = null,
+        val scansStayClean: Boolean = false,
     ) : Judged {
         init {
             require(codesBack.isEmpty() == (proof == FixProof.Driver)) { "a scan names the codes that came back, and a driver names none" }
+            require(proof == FixProof.Driver || !scansStayClean) { "scans that found the code did not stay clean of it" }
         }
 
         override val result: FixResult get() = FixResult.Failed

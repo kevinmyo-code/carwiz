@@ -6,6 +6,7 @@ import app.otto.model.RepairWorked
 import app.otto.model.ServiceEntry
 import app.otto.obd.CarScan
 import app.otto.obd.DtcCode
+import app.otto.obd.MonitorState
 import app.otto.obd.Reading
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Instant
@@ -14,7 +15,7 @@ object FixCheck {
     val CLEAN_FOR = 14.days
 }
 
-internal fun Diagnosis.linked(fix: Fix): Diagnosis = if (state == DiagnosisState.Open) moved(DiagnosisState.Fixed(fix)) else this
+internal fun Diagnosis.linked(fix: Fix): Diagnosis = if (state == DiagnosisState.Open) copy(state = DiagnosisState.Fixed(fix)) else this
 
 internal fun Diagnosis.answered(kind: RepairKind, answer: DriverAnswer): Diagnosis {
     val told = Fix(FixSource.Told(answer.at), kind)
@@ -23,8 +24,8 @@ internal fun Diagnosis.answered(kind: RepairKind, answer: DriverAnswer): Diagnos
         is DiagnosisState.Fixed -> if (state.fix.kind == kind) state else state.copy(fix = told).takeIf { answer.worked == RepairWorked.Yes }
         is DiagnosisState.Judged -> null
     } ?: return this
-    return moved(
-        when {
+    return copy(
+        state = when {
             answer.worked == RepairWorked.No -> DiagnosisState.Failed(fixed.fix, answer.at, emptySet(), FixProof.Driver, answer)
             answer.worked == RepairWorked.Yes && codes.isEmpty() -> DiagnosisState.Confirmed(fixed.fix, answer.at, FixProof.Driver, answer)
             else -> fixed.copy(answer = answer)
@@ -32,35 +33,56 @@ internal fun Diagnosis.answered(kind: RepairKind, answer: DriverAnswer): Diagnos
     )
 }
 
-internal fun Diagnosis.asked(at: Instant): Diagnosis = (state as? DiagnosisState.Fixed)?.let { moved(it.copy(asks = (it.asks + at).distinct())) } ?: this
+internal fun Diagnosis.asked(at: Instant): Diagnosis = (state as? DiagnosisState.Fixed)?.let { copy(state = it.copy(asks = (it.asks + at).distinct())) } ?: this
 
-internal fun SavedCar.judged(scan: Scan): SavedCar = copy(diagnoses = diagnoses.map { it.judged(scan, this) })
+internal fun SavedCar.judged(scan: Scan): SavedCar = requeueing { car -> car.copy(diagnoses = car.diagnoses.map { it.judged(scan, car) }) }
 
 internal fun SavedCar.entryMoved(was: ServiceEntry, now: ServiceEntry?): SavedCar = copy(diagnoses = diagnoses.map { it.entryMoved(was, now) })
 
-private fun Diagnosis.moved(to: DiagnosisState): Diagnosis = copy(state = to, upload = if (to.outcomeStage() == state.outcomeStage()) upload else upload.changed())
+private fun Diagnosis.judged(scan: Scan, car: SavedCar): Diagnosis = when (val state = state) {
+    DiagnosisState.Open -> this
+    is DiagnosisState.Fixed -> copy(state = judged(state, scan, car))
+    is DiagnosisState.Confirmed -> copy(state = raised(state, scan, car))
+    is DiagnosisState.Failed -> copy(state = doubted(state, scan, car))
+}
 
-private fun Diagnosis.judged(scan: Scan, car: SavedCar): Diagnosis {
-    val fixed = state as? DiagnosisState.Fixed ?: return this
+private fun Diagnosis.judged(fixed: DiagnosisState.Fixed, scan: Scan, car: SavedCar): DiagnosisState {
     val since = fixed.fix.at
-    if (scan.at <= since) return this
+    if (scan.at <= since) return fixed
     val back = scan.reads.found(codes)
-    val clears = car.clears.filter { it.at > since }
-    val goneSince = clears.any { it.end == ClearEnd.Cleared } || car.scans.any { it.at > since && it.at < scan.at && it.reads.cleanOf(codes) }
+    val goneSince = car.clears.any { it.at > since && it.end == ClearEnd.Cleared } || car.scans.any { it.at > since && it.at < scan.at && it.reads.cleanOf(codes) }
     return when {
-        back.isNotEmpty() && goneSince -> moved(DiagnosisState.Failed(fixed.fix, scan.at, back, FixProof.Scan, fixed.answer))
-        scan.reads.cleanOf(codes) && scan.at - (clears.maxOfOrNull { it.at } ?: since) >= FixCheck.CLEAN_FOR ->
-            moved(DiagnosisState.Confirmed(fixed.fix, scan.at, FixProof.Scan, fixed.answer))
-        else -> this
+        back.isNotEmpty() && goneSince -> DiagnosisState.Failed(fixed.fix, scan.at, back, FixProof.Scan, fixed.answer)
+        staysClean(fixed.fix, scan, car) -> DiagnosisState.Confirmed(fixed.fix, scan.at, FixProof.Scan, fixed.answer, scan.reads.monitorsFinished())
+        else -> fixed
     }
 }
+
+private fun Diagnosis.raised(confirmed: DiagnosisState.Confirmed, scan: Scan, car: SavedCar): DiagnosisState {
+    val stillClean = confirmed.proof == FixProof.Scan && scan.at > confirmed.at && scan.reads.cleanOf(codes) && !foundSince(confirmed.at, car)
+    return if (stillClean && scan.reads.monitorsFinished()) confirmed.copy(monitorsFinished = true) else confirmed
+}
+
+private fun Diagnosis.doubted(failed: DiagnosisState.Failed, scan: Scan, car: SavedCar): DiagnosisState = when {
+    failed.proof == FixProof.Scan || scan.at <= failed.fix.at -> failed
+    scan.reads.found(codes).isNotEmpty() -> failed.copy(scansStayClean = false)
+    staysClean(failed.fix, scan, car) && !foundSince(failed.fix.at + FixCheck.CLEAN_FOR, car) -> failed.copy(scansStayClean = true)
+    else -> failed
+}
+
+private fun Diagnosis.staysClean(fix: Fix, scan: Scan, car: SavedCar): Boolean {
+    val lastTouched = car.clears.map { it.at }.filter { it > fix.at }.maxOrNull() ?: fix.at
+    return scan.reads.cleanOf(codes) && scan.at - lastTouched >= FixCheck.CLEAN_FOR
+}
+
+private fun Diagnosis.foundSince(at: Instant, car: SavedCar): Boolean = car.scans.any { it.at >= at && it.reads.found(codes).isNotEmpty() }
 
 private fun Diagnosis.entryMoved(was: ServiceEntry, now: ServiceEntry?): Diagnosis {
     val linked = state as? DiagnosisState.Linked ?: return this
     if ((linked.fix.source as? FixSource.Logged)?.entry != was) return this
-    val fix = now?.let { linked.fix.copy(source = FixSource.Logged(it)) } ?: return moved(DiagnosisState.Open)
-    return moved(
-        when (linked) {
+    val fix = now?.let { linked.fix.copy(source = FixSource.Logged(it)) } ?: return copy(state = DiagnosisState.Open)
+    return copy(
+        state = when (linked) {
             is DiagnosisState.Fixed -> linked.copy(fix = fix)
             is DiagnosisState.Confirmed -> linked.copy(fix = fix)
             is DiagnosisState.Failed -> linked.copy(fix = fix)
@@ -72,3 +94,8 @@ private fun CarScan.found(codes: Set<DtcCode>): Set<DtcCode> = listOf(stored, pe
 
 private fun CarScan.cleanOf(codes: Set<DtcCode>): Boolean =
     codes.isNotEmpty() && stored is Reading.Read && pending is Reading.Read && found(codes).isEmpty()
+
+private fun CarScan.monitorsFinished(): Boolean {
+    val monitors = (readiness as? Reading.Read)?.value?.monitors.orEmpty()
+    return monitors.isNotEmpty() && monitors.values.all { it == MonitorState.Complete }
+}
