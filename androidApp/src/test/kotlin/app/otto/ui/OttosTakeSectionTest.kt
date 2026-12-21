@@ -142,6 +142,7 @@ class OttosTakeSectionTest {
                     onCall = {},
                     onAsk = { asked += it },
                     onLiveData = {},
+                    onCodes = {},
                     onDriveHistory = {},
                     onGuides = {},
                     onOpenCode = {},

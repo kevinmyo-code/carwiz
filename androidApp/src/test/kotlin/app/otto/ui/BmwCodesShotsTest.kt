@@ -69,6 +69,7 @@ class BmwCodesShotsTest {
                         onCall = {},
                         onAsk = {},
                         onLiveData = {},
+                        onCodes = {},
                         onDriveHistory = {},
                         onGuides = {},
                         onOpenCode = {},

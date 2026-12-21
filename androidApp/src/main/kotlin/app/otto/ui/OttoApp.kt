@@ -119,6 +119,7 @@ fun OttoApp(
     val page = route as? Route.CarPage
     val pageCar = page?.car?.let(garage::car)
     val liveCar = (route as? Route.LiveData)?.car
+    val codesCar = (route as? Route.Codes)?.car?.let(garage::car)
     val frameRoute = route as? Route.FreezeFrame
     val frameCar = frameRoute?.car?.let(garage::car)
     val home = garage.homeCar()
@@ -179,6 +180,14 @@ fun OttoApp(
                         modifier = screen,
                     )
                     liveCar != null -> LiveDataRoute(viewModel, units, onBack = { route = Route.Car(liveCar) }, modifier = screen)
+                    codesCar != null -> CodesRoute(
+                        car = codesCar,
+                        picked = garage.ownCar == codesCar.id,
+                        open = viewModel::codesPage,
+                        onOpenCode = { route = Route.FreezeFrame(codesCar.id, it) },
+                        onBack = { route = Route.Car(codesCar.id) },
+                        modifier = screen,
+                    )
                     route == Route.AddCar -> AddCarScreen(
                         units = units,
                         onAdd = { viewModel.addByHand(it, units) },
@@ -261,6 +270,7 @@ fun OttoApp(
                         onDriveHistory = { route = Route.DriveHistory(car.id) },
                         onGuides = { route = Route.RepairGuides(car.id) },
                         onOpenCode = { route = Route.FreezeFrame(car.id, it) },
+                        onCodes = { route = Route.Codes(car.id) },
                         modifier = screen,
                     )
                     garage.cars.isEmpty() && home != HomeCar.Another -> FirstRunScreen(
