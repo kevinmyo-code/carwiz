@@ -21,11 +21,11 @@ private fun Diagnosis.judged(scan: Scan, car: SavedCar): Diagnosis {
     val since = fixed.fix.at
     if (scan.at <= since) return this
     val back = scan.reads.found(codes)
-    val clears = car.clears.map { it.at }.filter { it > since }
-    val goneSince = clears.isNotEmpty() || car.scans.any { it.at > since && it.at < scan.at && it.reads.cleanOf(codes) }
+    val clears = car.clears.filter { it.at > since }
+    val goneSince = clears.any { it.end == ClearEnd.Cleared } || car.scans.any { it.at > since && it.at < scan.at && it.reads.cleanOf(codes) }
     return when {
         back.isNotEmpty() && goneSince -> copy(state = DiagnosisState.Failed(fixed.fix, scan.at, back))
-        scan.reads.cleanOf(codes) && scan.at - (clears.maxOrNull() ?: since) >= FixCheck.CLEAN_FOR -> copy(state = DiagnosisState.Confirmed(fixed.fix, scan.at))
+        scan.reads.cleanOf(codes) && scan.at - (clears.maxOfOrNull { it.at } ?: since) >= FixCheck.CLEAN_FOR -> copy(state = DiagnosisState.Confirmed(fixed.fix, scan.at))
         else -> this
     }
 }

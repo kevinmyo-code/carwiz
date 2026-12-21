@@ -2,6 +2,7 @@ package app.otto.obd
 
 private const val RESPONSE_OFFSET = 0x40
 internal const val NEGATIVE_RESPONSE = 0x7F
+internal const val RESPONSE_PENDING = 0x78
 private const val SEGMENT_INDICES = 16
 private val ADAPTER_ERRORS = listOf("UNABLE TO CONNECT", "BUS BUSY", "BUFFER FULL", "STOPPED", "LV RESET", "ACT ALERT", "ERR")
 private val LENGTH_LINE = Regex("[0-9A-F]{3}")

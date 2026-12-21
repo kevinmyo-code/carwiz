@@ -34,7 +34,8 @@ class FixLinkTest {
         return (receive(scan, FilingTarget.UserPicked(civic)) as Received.Saved).garage
     }
 
-    private fun Garage.clearedAt(daysAfterFix: Int): Garage = cleared(civic, CodeClear(fixedOn + daysAfterFix.days, listOf(p0171), ClearEnd.Cleared, null))
+    private fun Garage.clearedAt(daysAfterFix: Int, end: ClearEnd = ClearEnd.Cleared): Garage =
+        cleared(civic, CodeClear(fixedOn + daysAfterFix.days, listOf(p0171), end, null))
 
     @Test
     fun aFixForOneOfItsCodesLinksTheOpenDiagnosisAndClosesIt() {
@@ -78,6 +79,14 @@ class FixLinkTest {
     @Test
     fun aCodeLeftStoredFromBeforeTheFixIsNotACodeComingBack() {
         assertEquals(DiagnosisState.Fixed(fix), fixed().scanned(daysAfterFix = 30, "P0171").state())
+    }
+
+    @Test
+    fun aClearThatDidNotTakeTheCodeAwayDoesNotFailTheFix() {
+        for (end in listOf(ClearEnd.CameBack(listOf(p0171)), ClearEnd.Unconfirmed)) {
+            val garage = fixed().clearedAt(daysAfterFix = 1, end).scanned(daysAfterFix = 6, "P0171")
+            assertEquals(DiagnosisState.Fixed(fix), garage.state(), "$end")
+        }
     }
 
     @Test
