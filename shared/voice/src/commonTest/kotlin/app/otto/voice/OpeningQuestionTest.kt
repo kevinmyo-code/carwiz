@@ -4,6 +4,7 @@ import app.otto.model.CarDetails
 import app.otto.model.CarId
 import app.otto.model.CriticalDetail
 import app.otto.model.CriticalGap
+import app.otto.model.RepairKind
 import app.otto.model.UserName
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -47,6 +48,26 @@ class OpeningQuestionTest {
         assertEquals(Opening.OttoAsks("Before we start, what should I call you?"), OpeningQuestion.opening(gtiWithACatalystCode, UserName.NotAsked, asked))
         assertEquals(OpeningQuestion.opening(gtiNotSetUp, sam), OpeningQuestion.opening(gtiNotSetUp, sam, asked))
         assertEquals(Opening.UserLeads(gtiWithACatalystCode.name, "Sam"), OpeningQuestion.opening(gtiWithACatalystCode, sam, Recall.Unreadable))
+    }
+
+    @Test
+    fun aRepairToAskAboutComesAheadOfTheMemoryQuestion() {
+        val repaired = gtiWithACatalystCode.copy(setup = gtiWithACatalystCode.setup.copy(repairToAsk = RepairDone(RepairKind.IgnitionCoil)))
+        val asked = Recall.Known(emptyList(), mapOf(gtiId to CarRecall(emptyList(), emptyList(), emptyList(), "Is it still shaking?")), emptyList())
+        val sam = UserName.Known("Sam")
+        val opening = Opening.UserLeads(repaired.name, "Sam", "So, did the ignition coil fix it?")
+        assertEquals(opening, OpeningQuestion.opening(repaired, sam, asked))
+        assertEquals(opening, OpeningQuestion.opening(repaired, sam, Recall.Known.Nothing))
+        assertEquals(listOf("Hey Sam. So, did the ignition coil fix it?"), SpokenGreetings.followUps(opening))
+    }
+
+    @Test
+    fun aRepairIsNotAskedAboutWhenTheAnswerCouldNotBeSavedOrSetupComesFirst() {
+        val setup = gtiWithACatalystCode.setup.copy(repairToAsk = RepairDone(RepairKind.IgnitionCoil))
+        val repaired = gtiWithACatalystCode.copy(setup = setup)
+        assertEquals(Opening.UserLeads(repaired.name), OpeningQuestion.opening(repaired, null, Recall.Off))
+        assertEquals(Opening.UserLeads(repaired.name), OpeningQuestion.opening(repaired, null, Recall.Unreadable))
+        assertEquals(Opening.OttoAsks("Before we start, what should I call you?"), OpeningQuestion.opening(repaired, UserName.NotAsked, Recall.Known.Nothing))
     }
 
     @Test

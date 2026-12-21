@@ -1,11 +1,14 @@
 package app.otto.garage
 
 import app.otto.model.CarDetails
+import app.otto.model.AnsweredBy
 import app.otto.model.CarId
+import app.otto.model.DriverAnswer
 import app.otto.model.DoneWhen
 import app.otto.model.EntrySource
 import app.otto.model.Fuel
 import app.otto.model.RepairKind
+import app.otto.model.RepairWorked
 import app.otto.model.ServiceEntry
 import app.otto.model.ServiceWork
 import app.otto.obd.DebugLog
@@ -15,6 +18,7 @@ import kotlin.test.assertEquals
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
@@ -40,7 +44,7 @@ class OutcomeUploaderTest {
         val garage = Garage().add(civic, "Civic")
             .diagnosed(civic, fixedOn - 3.days, setOf(p0171), ranked)
             .logService(civic, o2Sensor)
-            .fixed(civic, p0171, Fix(o2Sensor, RepairKind.FrontOxygenSensor))
+            .fixed(civic, p0171, Fix(FixSource.Logged(o2Sensor), RepairKind.FrontOxygenSensor))
         return garage.copy(cars = garage.cars.map { it.copy(told = details) })
     }
 
@@ -67,14 +71,21 @@ class OutcomeUploaderTest {
         return started()
     }
 
-    private fun Phone.copy(): OutcomeCopy = (saved.garage.value!!.car(civic)!!.diagnoses.single().state as DiagnosisState.Judged).copy
+    private fun sent(stage: OutcomeStage) = DiagnosisOutcome("id-1", details, setOf(p0171), null, ranked, stage)
+
+    private suspend fun TestScope.change(phone: Phone, change: (Garage) -> Garage) {
+        phone.saved.update(change)
+        runCurrent()
+    }
+
+    private fun Phone.copy(): OutcomeCopy = saved.garage.value!!.car(civic)!!.diagnoses.single().upload
 
     @Test
     fun aConfirmedFixIsSentOnceWithTheCarCodesRankingFixAndDays() = runTest {
         val phone = started(confirmed())
 
-        assertEquals(listOf(DiagnosisOutcome("id-1", details, setOf(p0171), ranked, RepairKind.FrontOxygenSensor, FixResult.Confirmed, 16)), server.sent)
-        assertEquals(OutcomeCopy.Sent, phone.copy())
+        assertEquals(listOf(sent(OutcomeStage.Judged(RepairKind.FrontOxygenSensor, FixResult.Confirmed, FixProof.Scan, 16))), server.sent)
+        assertEquals(OutcomeCopy.Sent("id-1"), phone.copy())
         restarted(phone)
         assertEquals(1, server.sent.size)
     }
@@ -83,7 +94,7 @@ class OutcomeUploaderTest {
     fun aFailedFixIsSentWithTheDaysUntilTheCodeCameBack() = runTest {
         started(fixed().scanned(daysAfterFix = 2).scanned(daysAfterFix = 5, "P0171"))
 
-        assertEquals(listOf(FixResult.Failed to 5L), server.sent.map { it.result to it.daysToResult })
+        assertEquals(listOf(sent(OutcomeStage.Judged(RepairKind.FrontOxygenSensor, FixResult.Failed, FixProof.Scan, 5))), server.sent)
     }
 
     @Test
@@ -149,22 +160,116 @@ class OutcomeUploaderTest {
     }
 
     @Test
-    fun deletingTheFixEntryDropsItsOutcomeCopy() {
-        val sent = confirmed().decideOutcomes(send = true) { "id-1" }.outcomeCopied("id-1", OutcomeCopy.Sent)
-        val reopened = sent.deleteService(civic, 0, sent.car(civic)!!.maintenance.entries[0])
+    fun everyStageOfACaseIsSentUnderOneId() = runTest {
+        val open = Garage().add(civic, "Civic").diagnosed(civic, fixedOn - 3.days, setOf(p0171), ranked)
+        val phone = started(open.copy(cars = open.cars.map { it.copy(told = details) }))
+        change(phone) { it.diagnosed(civic, fixedOn - 2.days, setOf(p0171), ranked) }
+        change(phone) { it.logService(civic, o2Sensor, FixFor(p0171, RepairKind.FrontOxygenSensor)) }
+        change(phone) { it.repairAnswered(civic, fixedOn - 2.days, RepairKind.FrontOxygenSensor, DriverAnswer(RepairWorked.Yes, fixedOn + 2.days, AnsweredBy.Voice)) }
+        change(phone) { it.scanned(daysAfterFix = 16) }
+        change(phone) { it.deleteService(civic, 0, o2Sensor) }
 
-        assertEquals(DiagnosisState.Open, reopened.car(civic)!!.diagnoses.single().state)
-        assertEquals(false, reopened.undecidedOutcomes())
+        val stages = listOf(
+            OutcomeStage.Open,
+            OutcomeStage.Open,
+            OutcomeStage.Fixed(RepairKind.FrontOxygenSensor, driverSaysItWorked = false),
+            OutcomeStage.Fixed(RepairKind.FrontOxygenSensor, driverSaysItWorked = true),
+            OutcomeStage.Judged(RepairKind.FrontOxygenSensor, FixResult.Confirmed, FixProof.Scan, 16),
+            OutcomeStage.Open,
+        )
+        assertEquals(stages.map(::sent), server.sent)
+        assertEquals(OutcomeCopy.Sent("id-1"), phone.copy())
+    }
+
+    @Test
+    fun askingAboutARepairSendsNothing() = runTest {
+        val phone = started(fixed())
+        change(phone) { it.repairAsked(civic, fixedOn - 3.days, fixedOn + 1.days) }
+        change(phone) { it.repairAnswered(civic, fixedOn - 3.days, RepairKind.FrontOxygenSensor, DriverAnswer(RepairWorked.NotSure, fixedOn + 2.days, AnsweredBy.Voice)) }
+
+        assertEquals(listOf(sent(OutcomeStage.Fixed(RepairKind.FrontOxygenSensor, driverSaysItWorked = false))), server.sent)
+    }
+
+    @Test
+    fun aCaseThatChangesWhileTheSwitchIsOffIsNeverSentAgain() = runTest {
+        val phone = started(fixed())
+        helping.value = false
+        runCurrent()
+        change(phone) { it.scanned(daysAfterFix = 16) }
+        helping.value = true
+        change(phone) { it.deleteService(civic, 0, o2Sensor) }
+
+        assertEquals(1, server.sent.size)
+        assertEquals(OutcomeCopy.Withheld, phone.copy())
+    }
+
+    @Test
+    fun aCaseThatChangesWhileItIsBeingSentIsSentAgain() = runTest {
+        server.answering = CompletableDeferred()
+        val phone = started(fixed())
+        change(phone) { it.scanned(daysAfterFix = 16) }
+        server.answering?.complete(Unit)
+        runCurrent()
+
+        assertEquals(
+            listOf(
+                sent(OutcomeStage.Fixed(RepairKind.FrontOxygenSensor, driverSaysItWorked = false)),
+                sent(OutcomeStage.Judged(RepairKind.FrontOxygenSensor, FixResult.Confirmed, FixProof.Scan, 16)),
+            ),
+            server.sent,
+        )
+        assertEquals(OutcomeCopy.Sent("id-1"), phone.copy())
+    }
+
+    @Test
+    fun aSentCaseIsNotSentAgainAfterTheUserAskedToDeleteTheirData() = runTest {
+        val phone = started(fixed())
+        phone.uploader.withholdUnsent()
+        change(phone) { it.scanned(daysAfterFix = 16) }
+
+        assertEquals(1, server.sent.size)
+        assertEquals(OutcomeCopy.Withheld, phone.copy())
+    }
+
+    private fun savedBefore(rest: String) =
+        """{"cars":[{"id":"civic","name":"Civic","diagnoses":[{"call":1,"codes":["P0171"],"kinds":["vacuum_leak"],$rest}]}]}"""
+
+    private val oldFix = """"fix":{"description":"New hose","source":"App","doneOn":"2027-01-10"},"fixKind":"vacuum_leak""""
+
+    @Test
+    fun aCaseSavedBeforeEveryStageWasSentStaysOnThePhoneUntilItChanges() = runTest {
+        listOf(""""state":"Open"""", """"state":"Fixed",$oldFix""").forEach { rest ->
+            file.text = savedBefore(rest)
+            started().running.cancel()
+        }
+        assertEquals(emptyList(), server.sent)
+
+        change(started()) { it.scanned(daysAfterFix = 14) }
+        assertEquals(listOf(OutcomeStage.Judged(RepairKind.VacuumLeak, FixResult.Confirmed, FixProof.Scan, 14)), server.sent.map { it.stage })
+    }
+
+    @Test
+    fun aResultSavedByAnOlderAppKeepsItsPlaceInTheQueue() = runTest {
+        val confirmed = """"state":"Confirmed",$oldFix,"endedAt":1801000000000"""
+        val copies = listOf("", ""","outcome":"Due","outcomeId":"id-7"""", ""","outcome":"Sent"""", ""","outcome":"Withheld"""").map { outcome ->
+            file.text = savedBefore(confirmed + outcome)
+            val load = GarageStore(file, KeptCopies()).load()
+            assertEquals(emptyList(), load.problems)
+            load.garage.car(civic)!!.diagnoses.single().upload
+        }
+        assertEquals(listOf(OutcomeCopy.Undecided(), OutcomeCopy.Due("id-7"), OutcomeCopy.Withheld, OutcomeCopy.Withheld), copies)
     }
 
     @Test
     fun eachOutcomeCopyComesBackAfterARestart() = runTest {
         val due = confirmed().decideOutcomes(send = true) { "id-7" }
-        val failed = fixed().scanned(daysAfterFix = 2).scanned(daysAfterFix = 5, "P0171")
-        listOf(confirmed(), due, due.outcomeCopied("id-7", OutcomeCopy.Sent), failed.decideOutcomes(send = false) { "unused" }).forEach { garage ->
+        val sent = due.outcomeCopied(due.dueOutcomes().single(), OutcomeCopy.Sent("id-7"))
+        val changed = sent.deleteService(civic, 0, o2Sensor)
+        listOf(confirmed(), due, sent, changed, confirmed().decideOutcomes(send = false) { "unused" }).forEach { garage ->
             GarageStore(file, KeptCopies()).save(garage)
             assertEquals(LoadedGarage(garage, problems = emptyList()), GarageStore(file, KeptCopies()).load())
         }
+        assertEquals(OutcomeCopy.Undecided("id-7"), changed.car(civic)!!.diagnoses.single().upload)
     }
 }
 
@@ -173,9 +278,11 @@ private class FakeOutcomeUploads : OutcomeUploads {
     val sent = mutableListOf<DiagnosisOutcome>()
     var failing = false
     var refusing = false
+    var answering: CompletableDeferred<Unit>? = null
 
     override suspend fun upload(outcome: DiagnosisOutcome): OutcomeSent {
         tried += outcome.id
+        answering?.await()
         return when {
             failing -> OutcomeSent.Failed("network")
             refusing -> OutcomeSent.Refused("http_400")

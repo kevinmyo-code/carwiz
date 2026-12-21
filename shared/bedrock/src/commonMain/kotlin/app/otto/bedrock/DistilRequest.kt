@@ -1,6 +1,8 @@
 package app.otto.bedrock
 
 import app.otto.model.RepairKind
+import app.otto.model.RepairWorked
+import app.otto.model.Symptom
 import app.otto.voice.CallDiagnosis
 import app.otto.voice.IssueState
 import app.otto.voice.MemoryGate
@@ -12,6 +14,7 @@ import app.otto.voice.ProfileChoice
 import app.otto.voice.ProfileSlot
 import app.otto.voice.Remembered
 import app.otto.voice.RepairBudget
+import app.otto.voice.RepairCase
 import app.otto.voice.TranscriptLine.Who
 import app.otto.voice.kind
 import kotlinx.serialization.json.JsonObject
@@ -40,16 +43,17 @@ object DistilRequest {
         "${DistilAnswer.USER_NAME}" is only for when Otto asked what to call the user and the user answered, or when the user asked Otto to call them something: the name as they want to be called. Set "${DistilAnswer.NAME_DECLINED}" to true instead when they would rather not give a name. Leave both out otherwise.
         "${DistilAnswer.PROFILE}" holds how the driver deals with their car: ${ProfileSlot.entries.joinToString(", ") { it.wire }}. The choices: ${ProfileChoice.entries.joinToString("; ") { "${it.slot.wire} ${it.wire}, ${it.words}" }}. A brake job or any part the user replaced is ${ProfileChoice.DoesRepairs.wire}. Set a field when the user said it in this call, in any words, such as "I do my own brakes", "I always take it to the shop", "I work at a dealer", "just give me the short version", or "I don't have tools". Never set one from a guess: a question, such as how to change the oil, or weighing a choice the user has not made, sets nothing. Leave out a field the known profile already holds, unless the user changed it.
         "${ProfileSlot.RepairBudget.wire}" is roughly the most the user wants to spend on one repair, as a whole number in their own currency, such as 500 for "I try to keep repairs under about 500 bucks". "${ProfileSlot.PreferredShop.wire}" is the repair shop the user said they trust or always use, with its "${DistilAnswer.SHOP_NAME}" and, only if they said it, its "${DistilAnswer.SHOP_PLACE}": a town or a street. A shop's name and place are the only name and place you may keep, and only there. A budget goes only in the profile.
-        "${DistilAnswer.DIAGNOSIS}" is only for a call where Otto discussed a trouble code, such as P0171, and named or ranked its likely causes. Unlike the changes, it comes from Otto's lines. "${DistilAnswer.DIAGNOSIS_CODES}" holds the codes discussed. "${DistilAnswer.DIAGNOSIS_KINDS}" holds the kinds of repair Otto named, in his order, most likely first, at most ${CallDiagnosis.MOST_KINDS}, from: ${RepairKind.entries.joinToString(", ") { it.wire }}. Use other for a cause none of them fits. Leave "${DistilAnswer.DIAGNOSIS}" out otherwise.
+        "${DistilAnswer.DIAGNOSIS}" is only for a call where Otto discussed a trouble code, such as P0171, or a problem with no code, such as an oil leak, and named or ranked its likely causes. Unlike the changes, it comes from Otto's lines. "${DistilAnswer.DIAGNOSIS_CODES}" holds the codes discussed. Only when there is no code, set "${DistilAnswer.DIAGNOSIS_SYMPTOM}" instead, to one of: ${Symptom.entries.joinToString(", ") { it.wire }}. "${DistilAnswer.DIAGNOSIS_KINDS}" holds the kinds of repair Otto named, in his order, most likely first, at most ${CallDiagnosis.MOST_KINDS}, from: ${RepairKind.entries.joinToString(", ") { it.wire }}. Use other for a cause none of them fits. Leave "${DistilAnswer.DIAGNOSIS}" out otherwise.
+        "${DistilAnswer.REPAIRS}" says which listed diagnoses the user has now had repaired. It comes only from what the user said in this call, such as their answer when Otto asks if a repair fixed it, never from a cause or a repair only Otto named. For each one, give the "${DistilAnswer.REPAIR_NUMBER}" of the diagnosis, the "${DistilAnswer.REPAIR_KIND}" of repair that was done, and "${DistilAnswer.REPAIR_WORKED}": ${RepairWorked.Yes.wire} when the user says the problem is gone, ${RepairWorked.No.wire} when it is still there, ${RepairWorked.NotSure.wire} when they do not know yet or did not say. A plan, such as "I'm going to replace it", is not a repair. Leave "${DistilAnswer.REPAIRS}" out otherwise.
         Each text is one short sentence of at most ${MemoryGate.MOST_CHARS} characters, and so is the note. Never learn what a known memory already says. A call with no car in the garage learns only user facts. With nothing worth keeping, send no changes.
     """.trimIndent()
 
-    fun body(call: PastCall, known: List<Remembered>, profile: List<ProfileAnswer>): JsonObject = buildJsonObject {
+    fun body(call: PastCall, known: List<Remembered>, profile: List<ProfileAnswer>, cases: List<RepairCase>): JsonObject = buildJsonObject {
         putJsonArray("system") { addJsonObject { put("text", INSTRUCTIONS) } }
         putJsonArray("messages") {
             addJsonObject {
                 put("role", "user")
-                putJsonArray("content") { addJsonObject { put("text", asked(call, known, profile)) } }
+                putJsonArray("content") { addJsonObject { put("text", asked(call, known, profile, cases)) } }
             }
         }
         putJsonObject("toolConfig") {
@@ -80,12 +84,18 @@ object DistilRequest {
         return all.filterIndexed { index, _ -> index !in dropped }.joinToString("\n") { it.second }
     }
 
-    private fun asked(call: PastCall, known: List<Remembered>, profile: List<ProfileAnswer>): String = listOf(
+    private fun asked(call: PastCall, known: List<Remembered>, profile: List<ProfileAnswer>, cases: List<RepairCase>): String = listOf(
         "Car: ${call.car?.takeIf { call.carId != null } ?: "none in the garage"}",
         "Known memories:\n${known.joinToString("\n") { known(it) }.ifEmpty { "none" }}",
         "Known profile:\n${profile.joinToString("\n") { "- ${it.slot.wire}: ${held(it)}" }.ifEmpty { "none" }}",
+        "Diagnoses not settled:\n${cases.withIndex().joinToString("\n") { (at, case) -> listed(at + 1, case) }.ifEmpty { "none" }}",
         "The call:\n${transcript(call.lines)}",
     ).joinToString("\n\n")
+
+    private fun listed(number: Int, case: RepairCase): String {
+        val problem = case.diagnosis.symptom?.said ?: case.diagnosis.codes.joinToString(" and ")
+        return "$number. $problem, likely ${case.diagnosis.kinds.joinToString(", ") { it.wire }}. Repair done: ${case.repair?.wire ?: "none yet"}"
+    }
 
     private fun held(answer: ProfileAnswer): String = when (answer) {
         is ProfileChoice -> answer.wire

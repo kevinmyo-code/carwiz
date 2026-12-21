@@ -17,7 +17,7 @@ class DistilDump {
             val dumped = buildJsonObject {
                 put("case", case.name)
                 put("model", ConverseRequest.MODEL)
-                put("body", DistilRequest.body(case.call, emptyList(), case.profile))
+                put("body", DistilRequest.body(case.call, emptyList(), case.profile, case.diagnoses))
             }
             File(folder, "${case.name}.json").writeText(dumped.toString())
         }

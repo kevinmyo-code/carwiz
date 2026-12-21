@@ -10,6 +10,8 @@ import androidx.compose.ui.test.performClick
 import app.otto.garage.Diagnosis
 import app.otto.garage.DiagnosisState
 import app.otto.garage.Fix
+import app.otto.garage.FixProof
+import app.otto.garage.FixSource
 import app.otto.garage.OttosTake
 import app.otto.garage.ScanState
 import app.otto.garage.TakeStep
@@ -42,7 +44,7 @@ class OttosTakeSectionTest {
 
     private val p0171 = DtcCode.parse("P0171")!!
     private val p0174 = DtcCode.parse("P0174")!!
-    private val vacuumFix = Fix(ServiceEntry(ServiceWork.Listed(ServiceItem.OilChange), DoneWhen.On(LocalDate(2026, 12, 1)), null, EntrySource.App), RepairKind.VacuumLeak)
+    private val vacuumFix = Fix(FixSource.Logged(ServiceEntry(ServiceWork.Listed(ServiceItem.OilChange), DoneWhen.On(LocalDate(2026, 12, 1)), null, EntrySource.App)), RepairKind.VacuumLeak)
 
     private val asked = mutableListOf<TakeStep>()
 
@@ -122,7 +124,7 @@ class OttosTakeSectionTest {
     }
 
     private fun carScreen(callLive: Boolean) {
-        val failed = Diagnosis(Clock.System.now() - 20.days, null, setOf(p0171), listOf(RepairKind.VacuumLeak), DiagnosisState.Failed(vacuumFix, Clock.System.now() - 1.days, setOf(p0171)))
+        val failed = Diagnosis(Clock.System.now() - 20.days, null, setOf(p0171), listOf(RepairKind.VacuumLeak), DiagnosisState.Failed(vacuumFix, Clock.System.now() - 1.days, setOf(p0171), FixProof.Scan))
         val gti = car("GTI", reads(stored = codes("P0171"))).copy(diagnoses = listOf(failed))
         compose.setContent {
             OttoTheme {

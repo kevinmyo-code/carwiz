@@ -1,34 +1,48 @@
 package app.otto.garage
 
-private data class JudgedDiagnosis(val car: SavedCar, val diagnosis: Diagnosis, val state: DiagnosisState.Judged)
+sealed interface OutcomeCopy {
+    data object KeptOnPhone : OutcomeCopy
 
-internal fun Garage.undecidedOutcomes(): Boolean = judged().any { it.state.copy == OutcomeCopy.Undecided }
+    data class Undecided(val id: String? = null) : OutcomeCopy
 
-internal fun Garage.dueOutcomes(): List<DiagnosisOutcome> = judged().mapNotNull { (car, diagnosis, judged) ->
-    val due = judged.copy as? OutcomeCopy.Due ?: return@mapNotNull null
-    DiagnosisOutcome(due.id, car.details, diagnosis.codes, diagnosis.kinds, judged.fix.kind, judged.result, (judged.at - judged.fix.at).inWholeDays)
+    data class Due(val id: String) : OutcomeCopy
+
+    data class Sent(val id: String) : OutcomeCopy
+
+    data object Withheld : OutcomeCopy
 }
 
-internal fun Garage.decideOutcomes(send: Boolean, newId: () -> String): Garage = copyEach { copy ->
-    when {
-        copy != OutcomeCopy.Undecided -> copy
-        send -> OutcomeCopy.Due(newId())
-        else -> OutcomeCopy.Withheld
+internal fun OutcomeCopy.changed(): OutcomeCopy = when (this) {
+    OutcomeCopy.KeptOnPhone -> OutcomeCopy.Undecided()
+    is OutcomeCopy.Undecided, OutcomeCopy.Withheld -> this
+    is OutcomeCopy.Due -> OutcomeCopy.Undecided(id)
+    is OutcomeCopy.Sent -> OutcomeCopy.Undecided(id)
+}
+
+internal fun Garage.undecidedOutcomes(): Boolean = cars.any { car -> car.diagnoses.any { it.upload is OutcomeCopy.Undecided } }
+
+internal fun Garage.dueOutcomes(): List<DiagnosisOutcome> = cars.flatMap { car -> car.diagnoses.mapNotNull { it.dueOutcome(car) } }
+
+internal fun Garage.decideOutcomes(send: Boolean, newId: () -> String): Garage = copyEach { _, diagnosis ->
+    when (val copy = diagnosis.upload) {
+        is OutcomeCopy.Undecided -> if (send) OutcomeCopy.Due(copy.id ?: newId()) else OutcomeCopy.Withheld
+        else -> copy
     }
 }
 
-internal fun Garage.outcomeCopied(id: String, now: OutcomeCopy): Garage = copyEach { if (it == OutcomeCopy.Due(id)) now else it }
+internal fun Garage.outcomeCopied(sent: DiagnosisOutcome, now: OutcomeCopy): Garage =
+    copyEach { car, diagnosis -> if (diagnosis.dueOutcome(car) == sent) now else diagnosis.upload }
 
-internal fun Garage.withholdUnsentOutcomes(): Garage = copyEach { if (it is OutcomeCopy.Due || it == OutcomeCopy.Undecided) OutcomeCopy.Withheld else it }
+internal fun Garage.withholdOutcomes(): Garage = copyEach { _, _ -> OutcomeCopy.Withheld }
 
-private fun Garage.judged(): List<JudgedDiagnosis> =
-    cars.flatMap { car -> car.diagnoses.mapNotNull { diagnosis -> (diagnosis.state as? DiagnosisState.Judged)?.let { JudgedDiagnosis(car, diagnosis, it) } } }
+private fun Diagnosis.dueOutcome(car: SavedCar): DiagnosisOutcome? =
+    (upload as? OutcomeCopy.Due)?.let { DiagnosisOutcome(it.id, car.details, codes, symptom, kinds, state.outcomeStage()) }
 
-private fun Garage.copyEach(change: (OutcomeCopy) -> OutcomeCopy): Garage =
-    copy(cars = cars.map { car -> car.copy(diagnoses = car.diagnoses.map { it.withCopy(change) }) })
-
-private fun Diagnosis.withCopy(change: (OutcomeCopy) -> OutcomeCopy): Diagnosis = when (val judged = state) {
-    is DiagnosisState.Confirmed -> copy(state = judged.copy(copy = change(judged.copy)))
-    is DiagnosisState.Failed -> copy(state = judged.copy(copy = change(judged.copy)))
-    else -> this
+internal fun DiagnosisState.outcomeStage(): OutcomeStage = when (this) {
+    DiagnosisState.Open -> OutcomeStage.Open
+    is DiagnosisState.Fixed -> OutcomeStage.Fixed(fix.kind, driverSaysItWorked)
+    is DiagnosisState.Judged -> OutcomeStage.Judged(fix.kind, result, proof, (at - fix.at).inWholeDays.coerceAtLeast(0))
 }
+
+private fun Garage.copyEach(change: (SavedCar, Diagnosis) -> OutcomeCopy): Garage =
+    copy(cars = cars.map { car -> car.copy(diagnoses = car.diagnoses.map { it.copy(upload = change(car, it)) }) })

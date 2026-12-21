@@ -1,5 +1,6 @@
 package app.otto.privacy
 
+import app.otto.cartools.GarageDiagnosisBook
 import app.otto.garage.DriveBook
 import app.otto.garage.DriveSample
 import app.otto.garage.Garage
@@ -78,7 +79,7 @@ class SavedPhoneDataTest {
     private val history = CallHistory(pastCalls.calls, pastCalls.unreadable, { now }, VoiceLog {})
     private val memoryFolder = MemoryFolder(folder, Dispatchers.IO)
     private val memoryBook = MemoryBook(memoryFolder.memory, memoryFolder.unreadable, { now }, VoiceLog {})
-    private val memory = StoredCallMemory(memoryBook, DistillJob(memoryBook, history, { _, _, _ -> error("these tests never distil") }, { true }, { true }, VoiceLog {}, { _, _, _ -> error("these tests never distil") }), { true }, MutableStateFlow(true), CoroutineScope(SupervisorJob()), VoiceLog {})
+    private val memory = StoredCallMemory(memoryBook, DistillJob(memoryBook, history, { _, _, _, _ -> error("these tests never distil") }, { true }, { true }, VoiceLog {}, GarageDiagnosisBook(garage)), { true }, MutableStateFlow(true), CoroutineScope(SupervisorJob()), VoiceLog {})
     private val logFile = RollingLogFile(File(folder, "logs"))
     private val log = AndroidDebugLog(logFile, writer = { it.run() })
     private val sharedLog = File(folder, "cache/logs/otto-debug.log")

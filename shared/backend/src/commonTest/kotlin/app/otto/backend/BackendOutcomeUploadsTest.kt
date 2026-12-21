@@ -1,12 +1,15 @@
 package app.otto.backend
 
 import app.otto.garage.DiagnosisOutcome
+import app.otto.garage.FixProof
 import app.otto.garage.FixResult
 import app.otto.garage.OutcomeSent
+import app.otto.garage.OutcomeStage
 import app.otto.model.CarDetails
 import app.otto.model.Engine
 import app.otto.model.Fuel
 import app.otto.model.RepairKind
+import app.otto.model.Symptom
 import app.otto.obd.DtcCode
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -15,6 +18,8 @@ import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonObject
 
@@ -26,45 +31,65 @@ class BackendOutcomeUploadsTest {
         id = "7f3c2a10-5b4e-4d8a-9c61-2e0f1a9b7c35",
         car = CarDetails("Toyota", "Corolla", 2014, Engine.Combustion(1.8, 4), Fuel.Gasoline),
         codes = setOf(DtcCode.parse("P0171")!!),
+        symptom = null,
         ranked = listOf(RepairKind.VacuumLeak, RepairKind.MafSensor),
-        fixed = RepairKind.MafSensor,
-        result = FixResult.Confirmed,
-        daysToResult = 15,
+        stage = OutcomeStage.Judged(RepairKind.MafSensor, FixResult.Confirmed, FixProof.Scan, daysToResult = 15),
     )
 
+    private suspend fun sentBody(outcome: DiagnosisOutcome): JsonObject {
+        http.answer(201)
+        uploads.upload(outcome)
+        return Json.parseToJsonElement(checkNotNull(http.sent.last().json)).jsonObject
+    }
+
     @Test
-    fun anOutcomePostsTheCarWithoutAVinTheCodesTheRankingAndTheResultWithTheInstallToken() = runTest {
+    fun aCaseIsPutUnderItsIdWithTheCarWithoutAVinAndTheInstallToken() = runTest {
         http.answer(201)
 
         assertEquals(OutcomeSent.Stored, uploads.upload(outcome))
         val sent = http.sent.single()
-        assertEquals("https://otto.test/diagnosis_outcomes", sent.url)
+        assertEquals(HttpMethod.Put to "https://otto.test/diagnosis_outcomes/7f3c2a10-5b4e-4d8a-9c61-2e0f1a9b7c35", sent.method to sent.url)
         assertEquals("Bearer install-token", sent.headers["Authorization"])
         val expected = Json.parseToJsonElement(
             """
-            {"outcome_id":"7f3c2a10-5b4e-4d8a-9c61-2e0f1a9b7c35",
-             "car":{"year":2014,"make":"Toyota","model":"Corolla","engine_liters":1.8,"fuel":"Gasoline"},
-             "codes":["P0171"],"ranked":["vacuum_leak","maf_sensor"],"fixed":"maf_sensor","result":"confirmed",
-             "days_to_result":15,"app_version":"0.5.0","platform":"android"}
+            {"car":{"year":2014,"make":"Toyota","model":"Corolla","engine_liters":1.8,"fuel":"Gasoline"},
+             "codes":["P0171"],"symptom":null,"ranked":["vacuum_leak","maf_sensor"],"result":"confirmed","fixed":"maf_sensor",
+             "proof":"scan","days_to_result":15,"app_version":"0.5.0","platform":"android"}
             """,
         )
         assertEquals(expected, Json.parseToJsonElement(checkNotNull(sent.json)))
     }
 
     @Test
-    fun aFailedFixWithNoCarDetailsSendsNulls() = runTest {
-        http.answer(201)
-
-        uploads.upload(outcome.copy(car = CarDetails.None, result = FixResult.Failed))
-
-        val body = Json.parseToJsonElement(checkNotNull(http.sent.single().json)).jsonObject
-        assertEquals(Json.parseToJsonElement("""{"year":null,"make":null,"model":null,"engine_liters":null,"fuel":null}"""), body["car"])
-        assertEquals(JsonPrimitive("failed"), body["result"])
+    fun eachStageSaysWhatWasFixedHowItIsKnownAndHowLongItTook() = runTest {
+        val stages = mapOf(
+            OutcomeStage.Open to """{"result":"open","fixed":null,"proof":null,"days_to_result":null}""",
+            OutcomeStage.Fixed(RepairKind.MafSensor, driverSaysItWorked = false) to """{"result":"fixed","fixed":"maf_sensor","proof":null,"days_to_result":null}""",
+            OutcomeStage.Fixed(RepairKind.MafSensor, driverSaysItWorked = true) to """{"result":"fixed","fixed":"maf_sensor","proof":"driver","days_to_result":null}""",
+            OutcomeStage.Judged(RepairKind.MafSensor, FixResult.Failed, FixProof.Driver, 0) to """{"result":"failed","fixed":"maf_sensor","proof":"driver","days_to_result":0}""",
+        )
+        stages.forEach { (stage, expected) ->
+            val body = sentBody(outcome.copy(stage = stage))
+            assertEquals(Json.parseToJsonElement(expected).jsonObject, body.filterKeys { it in setOf("result", "fixed", "proof", "days_to_result") }, expected)
+        }
     }
 
     @Test
-    fun aRepeatIsStoredABadBodyIsRefusedAndAnythingElseFails() = runTest {
-        listOf(200 to OutcomeSent.Stored, 400 to OutcomeSent.Refused("http_400"), 429 to OutcomeSent.Failed("http_429"), 500 to OutcomeSent.Failed("http_500"))
+    fun aProblemWithNoCodeSendsItsSymptomAndNoCodes() = runTest {
+        val body = sentBody(outcome.copy(codes = emptySet(), symptom = Symptom.Leak, stage = OutcomeStage.Open))
+        assertEquals(JsonArray(emptyList()), body["codes"])
+        assertEquals(JsonPrimitive("leak"), body["symptom"])
+    }
+
+    @Test
+    fun aCarWithNoDetailsSendsNulls() = runTest {
+        val body = sentBody(outcome.copy(car = CarDetails.None))
+        assertEquals(Json.parseToJsonElement("""{"year":null,"make":null,"model":null,"engine_liters":null,"fuel":null}"""), body["car"])
+    }
+
+    @Test
+    fun aReplacementIsStoredABadBodyIsRefusedAndAnythingElseIsTriedLaterEvenOnABackendWithoutTheRoute() = runTest {
+        listOf(200 to OutcomeSent.Stored, 400 to OutcomeSent.Refused("http_400"), 404 to OutcomeSent.Failed("http_404"), 429 to OutcomeSent.Failed("http_429"), 500 to OutcomeSent.Failed("http_500"))
             .forEach { (status, expected) ->
                 http.answer(status)
                 assertEquals(expected, uploads.upload(outcome), status.toString())

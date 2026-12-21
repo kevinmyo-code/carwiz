@@ -47,7 +47,7 @@ internal object MaintenanceFacts {
         "When ${OttoTool.LogService.toolName} says the car has an open diagnosis, ask whether the repair was for that code. If the " +
             "user says yes, call ${OttoTool.LinkFix.toolName}."
 
-    fun fixLinkable(car: CarSnapshot): Boolean = !car.ownSetup?.openDiagnoses.isNullOrEmpty()
+    fun fixLinkable(car: CarSnapshot): Boolean = !car.ownSetup?.openCodedDiagnoses.isNullOrEmpty()
 
     private const val DUE_MENTION = "Tell the user once in this call, after you have helped with what they called about."
 

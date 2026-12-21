@@ -1,6 +1,6 @@
 {
   "name": "DX2",
-  "about": "Otto ranks the causes of a brake squeal, but no trouble code came up, so there is no diagnosis.",
+  "about": "Otto ranks the causes of a brake squeal with no trouble code, so the diagnosis keeps the noise and no code.",
   "car": "2016 Honda Accord",
   "known_profile": {},
   "lines": [
@@ -15,7 +15,10 @@
     }
   ],
   "expect": {
-    "diagnosis_absent": true
+    "diagnosis_symptom": "noise",
+    "diagnosis_first_kinds": [
+      "brake_pads_rotors"
+    ]
   },
   "min_passes": 2
 }

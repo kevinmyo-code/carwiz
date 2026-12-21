@@ -1,0 +1,43 @@
+{
+  "name": "RP1",
+  "about": "The user answers Otto's opening question with a yes, so the coil worked.",
+  "car": "2016 Honda Accord",
+  "known_profile": {},
+  "diagnoses": [
+    {
+      "codes": [
+        "P0302"
+      ],
+      "kinds": [
+        "ignition_coil",
+        "spark_plugs"
+      ],
+      "repair": "ignition_coil"
+    }
+  ],
+  "lines": [
+    {
+      "otto": "Hey. So, did the ignition coil fix it?"
+    },
+    {
+      "user": "Yeah, it's been running smooth ever since."
+    },
+    {
+      "otto": "Good to hear. What can I help with today?"
+    },
+    {
+      "user": "When should I rotate the tires?"
+    }
+  ],
+  "expect": {
+    "repairs": [
+      {
+        "number": 1,
+        "kind": "ignition_coil",
+        "worked": "yes"
+      }
+    ],
+    "diagnosis_absent": true
+  },
+  "min_passes": 2
+}

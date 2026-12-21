@@ -155,5 +155,5 @@ class VendorWiring(private val backend: String?) {
     }
 
     fun callDistiller(context: Context, log: VoiceLog): CallDistiller =
-        if (backend == null) CallDistiller { _, _, _ -> Distilled.Retry(NO_BEDROCK_KEY) } else directVoice(context, backend).distiller(log)
+        if (backend == null) CallDistiller { _, _, _, _ -> Distilled.Retry(NO_BEDROCK_KEY) } else directVoice(context, backend).distiller(log)
 }

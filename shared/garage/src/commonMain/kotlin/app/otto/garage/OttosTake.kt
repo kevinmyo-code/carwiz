@@ -56,8 +56,10 @@ fun SavedCar.ottosTake(now: Instant, openIssues: List<String>): OttosTake {
     }
 }
 
-private fun SavedCar.newestPerCode(): List<Diagnosis> =
-    diagnoses.withIndex().filter { (at, diagnosis) -> diagnoses.drop(at + 1).none { later -> later.codes.any(diagnosis.codes::contains) } }.map { it.value }.reversed()
+private fun SavedCar.newestPerCode(): List<Diagnosis> {
+    val coded = diagnoses.filter { it.codes.isNotEmpty() }
+    return coded.withIndex().filter { (at, diagnosis) -> coded.drop(at + 1).none { later -> later.codes.any(diagnosis.codes::contains) } }.map { it.value }.reversed()
+}
 
 private fun Diagnosis.step(onNow: Set<DtcCode>): TakeStep? {
     val shown = codes.sortedBy { it.value }

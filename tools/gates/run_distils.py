@@ -31,7 +31,9 @@ DEFAULT_CAP_USD = 0.40
 SPEND_BUCKET = "distils"
 TOOL = "remember_call"
 CODE = re.compile(r"[PCBU][0-3][0-9A-F]{3}")
-EXPECTS = {"profile", "profile_absent", "changes_not_matching", "most_changes", "diagnosis_codes", "diagnosis_first_kinds", "diagnosis_absent"}
+EXPECTS = {"profile", "profile_absent", "changes_not_matching", "most_changes", "diagnosis_codes", "diagnosis_first_kinds", "diagnosis_symptom", "diagnosis_absent", "repairs"}
+DIAGNOSIS_EXPECTS = ("diagnosis_codes", "diagnosis_first_kinds", "diagnosis_symptom")
+REPAIR_FIELDS = ("number", "kind", "worked")
 
 
 def checked_expect(name: str, case: dict) -> dict:
@@ -57,8 +59,11 @@ def checked_expect(name: str, case: dict) -> dict:
             raise GateError(f"case {name}: {field} lists text")
     if expect.get("diagnosis_absent", True) is not True:
         raise GateError(f"case {name}: diagnosis_absent is true or left out")
-    if "diagnosis_absent" in expect and ("diagnosis_codes" in expect or "diagnosis_first_kinds" in expect):
+    if "diagnosis_absent" in expect and any(field in expect for field in DIAGNOSIS_EXPECTS):
         raise GateError(f"case {name}: a case expects a diagnosis or its absence, not both")
+    repairs = expect.get("repairs", [])
+    if not isinstance(repairs, list) or not all(isinstance(repair, dict) and set(repair) == set(REPAIR_FIELDS) for repair in repairs):
+        raise GateError(f"case {name}: repairs lists objects with {', '.join(REPAIR_FIELDS)}")
     min_passes = case.get("min_passes")
     if min_passes is not None and (not isinstance(min_passes, int) or min_passes < 1):
         raise GateError(f"case {name}: min_passes must be a whole number from 1")
@@ -110,16 +115,23 @@ def answer_of(answer: dict) -> dict:
         raise ValueError("the profile is not an object")
     return {"note": str(answer.get("note", "")), "changes": answer["changes"],
             "profile": {slot: value for slot, value in profile.items() if value is not None},
-            "diagnosis": diagnosis_of(answer.get("diagnosis"))}
+            "diagnosis": diagnosis_of(answer.get("diagnosis")), "repairs": repairs_of(answer.get("repairs"))}
 
 
 def diagnosis_of(diagnosis) -> dict | None:
-    """The diagnosis as the app reads it: the codes, upper case, and the kinds in order; None when either list is empty."""
+    """The diagnosis as the app reads it: the kinds in order, with the codes, upper case, or the symptom when there is no code."""
     if not isinstance(diagnosis, dict):
         return None
     codes = [code.strip().upper() for code in diagnosis.get("codes") or [] if isinstance(code, str) and CODE.fullmatch(code.strip().upper())]
     kinds = [kind for kind in diagnosis.get("kinds") or [] if isinstance(kind, str)]
-    return {"codes": codes, "kinds": kinds} if codes and kinds else None
+    symptom = None if codes else diagnosis.get("symptom")
+    return {"codes": codes, "symptom": symptom, "kinds": kinds} if kinds and (codes or symptom) else None
+
+
+def repairs_of(repairs) -> list[dict]:
+    """The repairs the answer says were done, each with its case number, its kind and whether it worked."""
+    listed = repairs if isinstance(repairs, list) else []
+    return [{field: repair.get(field) for field in REPAIR_FIELDS} for repair in listed if isinstance(repair, dict)]
 
 
 def failed(expect: dict, answer: dict) -> str | None:
@@ -140,19 +152,28 @@ def failed(expect: dict, answer: dict) -> str | None:
     most = expect.get("most_changes")
     if most is not None and len(answer["changes"]) > most:
         return f"{len(answer['changes'])} changes, wanted at most {most}"
+    if "repairs" in expect and answer["repairs"] != expect["repairs"]:
+        return f"repairs {repairs_text(answer['repairs'])}, wanted {repairs_text(expect['repairs'])}"
     return diagnosis_failed(expect, answer["diagnosis"])
+
+
+def repairs_text(repairs: list[dict]) -> str:
+    return ",".join(":".join(str(repair[field]) for field in REPAIR_FIELDS) for repair in repairs) or "none"
 
 
 def diagnosis_failed(expect: dict, diagnosis: dict | None) -> str | None:
     if expect.get("diagnosis_absent") and diagnosis is not None:
         return f"kept a diagnosis {diagnosis_text(diagnosis)}"
-    if "diagnosis_codes" not in expect and "diagnosis_first_kinds" not in expect:
+    if not any(field in expect for field in DIAGNOSIS_EXPECTS):
         return None
     if diagnosis is None:
         return "no diagnosis"
     codes = expect.get("diagnosis_codes")
     if codes is not None and set(diagnosis["codes"]) != set(codes):
         return f"diagnosis codes {','.join(diagnosis['codes'])}, wanted {','.join(codes)}"
+    symptom = expect.get("diagnosis_symptom")
+    if symptom is not None and diagnosis["symptom"] != symptom:
+        return f"diagnosis {diagnosis_text(diagnosis)}, wanted the symptom {symptom}"
     first = expect.get("diagnosis_first_kinds", [])
     if diagnosis["kinds"][:len(first)] != first:
         return f"diagnosis kinds {','.join(diagnosis['kinds'])}, wanted first {','.join(first)}"
@@ -160,13 +181,13 @@ def diagnosis_failed(expect: dict, diagnosis: dict | None) -> str | None:
 
 
 def diagnosis_text(diagnosis: dict | None) -> str:
-    return "none" if diagnosis is None else f"{','.join(diagnosis['codes'])}:{','.join(diagnosis['kinds'])}"
+    return "none" if diagnosis is None else f"{','.join(diagnosis['codes']) or diagnosis['symptom']}:{','.join(diagnosis['kinds'])}"
 
 
 def one_run(case: dict, key: str, send, ledger: prices.Ledger) -> tuple[str | None, dict]:
     """One request, refused once the ledger is at its cap: why it failed or None, and the answer it read."""
     ledger.check()
-    empty = {"note": "", "changes": [], "profile": {}, "diagnosis": None}
+    empty = {"note": "", "changes": [], "profile": {}, "diagnosis": None, "repairs": []}
     try:
         reply, usage = send(case["url"], key, case["body"])
         ledger.charge(SPEND_BUCKET, case["model"], usage)

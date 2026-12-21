@@ -539,7 +539,7 @@
     <string name="appearance">Appearance</string>
     <string name="settings_calls">Calls</string>
     <string name="help_improve">Help improve Otto</string>
-    <string name="help_improve_about">Your call transcripts, with your car and what Otto read from it, whether the fixes you log worked, and Otto\'s adapter and connection logs help test and improve Otto. Otto keeps no audio.</string>
+    <string name="help_improve_about">Your call transcripts, with your car and what Otto read from it, what Otto thinks is wrong and whether the repair worked, and Otto\'s adapter and connection logs help test and improve Otto. Otto keeps no audio.</string>
     <string name="account">Account</string>
     <string name="account_about">Sign in so Otto knows you on your next phone. Your cars and calls stay on this phone for now.</string>
     <string name="account_google">Continue with Google</string>
@@ -586,7 +586,7 @@
     <string name="delete_my_data">Delete my data</string>
     <string name="delete_my_data_about">Deletes your cars, scans, past calls and notes from this phone, and what Otto\'s server keeps about this phone.</string>
     <string name="delete_my_data_title">Delete my data?</string>
-    <string name="delete_my_data_body">Otto deletes your cars, scans, adapters, past calls, notes from your calls and debug log from this phone. It also deletes this phone\'s install, voice turn records, uploaded call transcripts, diagnostic logs and fix results from Otto\'s server. Your appearance, Help improve Otto and Remember between calls settings stay.</string>
+    <string name="delete_my_data_body">Otto deletes your cars, scans, adapters, past calls, notes from your calls and debug log from this phone. It also deletes this phone\'s install, voice turn records, uploaded call transcripts, diagnostic logs, diagnoses and fix results from Otto\'s server. Your appearance, Help improve Otto and Remember between calls settings stay.</string>
     <string name="deleting_my_data">Deleting</string>
     <string name="delete_uploads">Delete my uploaded transcripts</string>
     <string name="delete_uploads_about">Deletes the call transcripts and diagnostic logs this phone sent to Otto\'s server to help improve Otto. Past calls on this phone stay.</string>

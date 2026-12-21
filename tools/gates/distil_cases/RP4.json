@@ -1,0 +1,30 @@
+{
+  "name": "RP4",
+  "about": "The user only plans the repair, so no repair is saved.",
+  "car": "2016 Honda Accord",
+  "known_profile": {},
+  "diagnoses": [
+    {
+      "symptom": "leak",
+      "kinds": [
+        "valve_cover_gasket",
+        "oil_pan_gasket"
+      ]
+    }
+  ],
+  "lines": [
+    {
+      "user": "About that oil leak, I'm going to replace the valve cover gasket this weekend."
+    },
+    {
+      "otto": "Good plan. Let the engine cool first, and clean the sealing surface well."
+    },
+    {
+      "user": "Will do, thanks."
+    }
+  ],
+  "expect": {
+    "repairs": []
+  },
+  "min_passes": 2
+}

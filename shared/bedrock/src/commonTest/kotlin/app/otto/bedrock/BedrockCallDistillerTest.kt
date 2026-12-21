@@ -42,7 +42,7 @@ class BedrockCallDistillerTest {
 
     private fun answering(text: String) = FakeConverseStream(text.encodeToByteArray().toList().chunked(7).map { it.toByteArray() })
 
-    private suspend fun distilled(converse: ConverseStream) = distiller(converse).distill(call, emptyList(), emptyList())
+    private suspend fun distilled(converse: ConverseStream) = distiller(converse).distill(call, emptyList(), emptyList(), emptyList())
 
     @Test
     fun aDistilIsOneConverseRequestWhoseToolInputBecomesTheChanges() = runTest {
@@ -62,7 +62,7 @@ class BedrockCallDistillerTest {
     fun aDistilWithNoKeyIsTriedAgainLaterWithNothingSent() = runTest {
         val converse = answering(answered("""{"note": "n", "changes": []}"""))
 
-        val distilled = distiller(converse, keys = { throw DailyLimitReached() }).distill(call, emptyList(), emptyList())
+        val distilled = distiller(converse, keys = { throw DailyLimitReached() }).distill(call, emptyList(), emptyList(), emptyList())
 
         assertEquals(Distilled.Retry(BedrockCallDistiller.NO_KEY), distilled)
         assertEquals(emptyList(), converse.asked)
@@ -137,7 +137,7 @@ class BedrockCallDistillerTest {
     fun theLogNamesTheCallTheSizeAndTheTokensButNoWordsFromIt() = runTest {
         distilled(answering(answered("""{"note": "Asked about a shake", "changes": []}""")))
 
-        assertTrue(logged.any { it.startsWith("distil sent call=${call.started.toEpochMilliseconds()} known=0 profile=0 transcript_chars=") }, logged.toString())
+        assertTrue(logged.any { it.startsWith("distil sent call=${call.started.toEpochMilliseconds()} known=0 profile=0 diagnoses=0 transcript_chars=") }, logged.toString())
         assertTrue("distil answered stop=tool_use prompt_tokens=900 cached_tokens=0 cache_write_tokens=0 output_tokens=60" in logged, logged.toString())
         assertTrue(logged.none { "shake" in it }, logged.toString())
     }

@@ -2,6 +2,8 @@ package app.otto.bedrock
 
 import app.otto.model.CarId
 import app.otto.model.RepairKind
+import app.otto.model.Symptom
+import app.otto.voice.CallDiagnosis
 import app.otto.voice.IssueState
 import app.otto.voice.MemoryId
 import app.otto.voice.PastCall
@@ -12,6 +14,7 @@ import app.otto.voice.ProfileAnswer
 import app.otto.voice.ProfileChoice
 import app.otto.voice.Remembered
 import app.otto.voice.RepairBudget
+import app.otto.voice.RepairCase
 import app.otto.voice.TranscriptLine.Who
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -33,14 +36,14 @@ class DistilRequestTest {
 
     private fun call(lines: List<PastLine>, garageCar: PastCallCar = PastCallCar.Own(gti)) = PastCall(at, "GTI", 3.minutes, lines, garageCar = garageCar)
 
-    private fun asked(call: PastCall, known: List<Remembered> = emptyList(), profile: List<ProfileAnswer> = emptyList()): String {
-        val message = DistilRequest.body(call, known, profile).getValue("messages").jsonArray.single().jsonObject
+    private fun asked(call: PastCall, known: List<Remembered> = emptyList(), profile: List<ProfileAnswer> = emptyList(), cases: List<RepairCase> = emptyList()): String {
+        val message = DistilRequest.body(call, known, profile, cases).getValue("messages").jsonArray.single().jsonObject
         assertEquals("user", message.getValue("role").jsonPrimitive.content)
         return message.getValue("content").jsonArray.single().jsonObject.getValue("text").jsonPrimitive.content
     }
 
     private fun profileSchema(): JsonObject {
-        val tool = DistilRequest.body(call(listOf(said(Who.User, "Hi"))), emptyList(), emptyList()).getValue("toolConfig").jsonObject
+        val tool = DistilRequest.body(call(listOf(said(Who.User, "Hi"))), emptyList(), emptyList(), emptyList()).getValue("toolConfig").jsonObject
         val schema = tool.getValue("tools").jsonArray.single().jsonObject.getValue("toolSpec").jsonObject.getValue("inputSchema").jsonObject.getValue("json").jsonObject
         return schema.getValue("properties").jsonObject.getValue("profile").jsonObject.getValue("properties").jsonObject
     }
@@ -93,7 +96,7 @@ class DistilRequestTest {
 
     @Test
     fun theRequestForcesTheOneAnswerTool() {
-        val tools = DistilRequest.body(call(listOf(said(Who.User, "Hi"))), emptyList(), emptyList()).getValue("toolConfig").jsonObject
+        val tools = DistilRequest.body(call(listOf(said(Who.User, "Hi"))), emptyList(), emptyList(), emptyList()).getValue("toolConfig").jsonObject
         assertEquals(listOf(DistilAnswer.TOOL), tools.getValue("tools").jsonArray.map { it.jsonObject.getValue("toolSpec").jsonObject.getValue("name").jsonPrimitive.content })
         assertEquals(DistilAnswer.TOOL, tools.getValue("toolChoice").jsonObject.getValue("tool").jsonObject.getValue("name").jsonPrimitive.content)
     }
@@ -111,13 +114,29 @@ class DistilRequestTest {
 
     @Test
     fun theDiagnosisOffersEveryRepairKindAndTheInstructionsNameThem() {
-        val tool = DistilRequest.body(call(listOf(said(Who.User, "Hi"))), emptyList(), emptyList()).getValue("toolConfig").jsonObject
+        val tool = DistilRequest.body(call(listOf(said(Who.User, "Hi"))), emptyList(), emptyList(), emptyList()).getValue("toolConfig").jsonObject
         val schema = tool.getValue("tools").jsonArray.single().jsonObject.getValue("toolSpec").jsonObject.getValue("inputSchema").jsonObject.getValue("json").jsonObject
         val kinds = schema.getValue("properties").jsonObject.getValue("diagnosis").jsonObject.getValue("properties").jsonObject.getValue("kinds").jsonObject
         val offered = kinds.getValue("items").jsonObject.getValue("enum").jsonArray.map { it.jsonPrimitive.content }
         assertEquals(RepairKind.entries.map { it.wire }, offered)
         assertTrue(offered.joinToString(", ") in DistilRequest.INSTRUCTIONS)
-        assertTrue("\"diagnosis\" is only for a call where Otto discussed a trouble code" in DistilRequest.INSTRUCTIONS)
+        assertTrue("\"diagnosis\" is only for a call where Otto discussed a trouble code, such as P0171, or a problem with no code" in DistilRequest.INSTRUCTIONS)
+    }
+
+    @Test
+    fun theRequestNumbersEachUnsettledDiagnosisWithItsProblemKindsAndRepair() {
+        val misfire = RepairCase(at, CallDiagnosis(listOf("P0302"), listOf(RepairKind.IgnitionCoil, RepairKind.SparkPlugs)), RepairKind.IgnitionCoil)
+        val leak = RepairCase(at, CallDiagnosis(emptyList(), listOf(RepairKind.OilPanGasket), Symptom.Leak))
+        val call = call(listOf(said(Who.User, "Hi")))
+        val listed = "Diagnoses not settled:\n1. P0302, likely ignition_coil, spark_plugs. Repair done: ignition_coil\n2. a leak, likely oil_pan_gasket. Repair done: none yet\n\nThe call:"
+        assertTrue(listed in asked(call, cases = listOf(misfire, leak)), asked(call, cases = listOf(misfire, leak)))
+        assertTrue("Diagnoses not settled:\nnone\n\nThe call:" in asked(call))
+    }
+
+    @Test
+    fun aRepairComesOnlyFromTheUserAndNeverFromAPlan() {
+        assertTrue("It comes only from what the user said in this call" in DistilRequest.INSTRUCTIONS)
+        assertTrue("A plan, such as \"I'm going to replace it\", is not a repair" in DistilRequest.INSTRUCTIONS)
     }
 
     @Test

@@ -30,7 +30,7 @@ class MemoryWiringTest : MemorySwitchChecks() {
     @Test
     fun aBuildWithNoBackendHasNoBedrockKeySoItsCallsWaitToBeDistilled() = runBlocking<Unit> {
         val distiller = VendorWiring(null).callDistiller(app, VoiceLog {})
-        assertIs<Distilled.Retry>(distiller.distill(PastCall(Instant.parse("2026-12-15T09:00:00Z"), null, 1.minutes, emptyList()), emptyList(), emptyList()))
+        assertIs<Distilled.Retry>(distiller.distill(PastCall(Instant.parse("2026-12-15T09:00:00Z"), null, 1.minutes, emptyList()), emptyList(), emptyList(), emptyList()))
     }
 
     @Test
