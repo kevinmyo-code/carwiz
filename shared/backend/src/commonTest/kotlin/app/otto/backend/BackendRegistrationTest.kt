@@ -3,21 +3,27 @@ package app.otto.backend
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
-import kotlin.test.assertNull
 import kotlinx.coroutines.test.runTest
 
 class BackendRegistrationTest {
     private val http = FakeHttp()
-    private val registration = BackendRegistration(http, "https://otto.test/")
+    private val registration = BackendRegistration(http, "https://otto.test/", InstallDevice.Phone)
 
     @Test
-    fun registeringPostsAnEmptyBodyToInstallsAndReturnsTheToken() = runTest {
+    fun registeringPostsTheDeviceToInstallsAndReturnsTheToken() = runTest {
         http.answer(201, """{"install_id": "abc", "token": "fresh-token"}""")
         assertEquals("fresh-token", registration.register())
         val sent = http.sent.single()
         assertEquals(HttpMethod.Post to "https://otto.test/installs", sent.method to sent.url)
         assertEquals(emptyMap(), sent.headers)
-        assertNull(sent.json)
+        assertEquals("""{"device":"phone"}""", sent.json)
+    }
+
+    @Test
+    fun aGooglePlayTestDeviceSaysSoWhenItRegisters() = runTest {
+        http.answer(201, """{"install_id": "abc", "token": "robot-token"}""")
+        BackendRegistration(http, "https://otto.test", InstallDevice.TestLab).register()
+        assertEquals("""{"device":"test_lab"}""", http.sent.single().json)
     }
 
     @Test
