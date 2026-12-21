@@ -15,3 +15,6 @@ Otto names a manufacturer code, such as P1259 on a Honda, from two places. `shar
 | File | Source | What it is |
 | --- | --- | --- |
 | `honda.csv` | [Honda Service Bulletin 03-020](https://www.s2000.club/recalls/Service%20Bulletin%2003-020%20OBD%20II%20DTCs%20and%20Their%20Associated%20Monitors.pdf), March 2003 | Honda's own list of every code on its OBD II models up to 2003, except the Passport. Read as a copy on an owners' club site. |
+| `mitsubishi.csv` | The 2008 and 2010 Evo X service manuals, a Road Race Engineering code list, and two bulletins | Linked in [the Mitsubishi page](mitsubishi-coverage.md#maker-codes-and-full-playbooks). Most titles come from the Evo X and are inferred for the other cars. |
+| `chrysler.csv` | The factory manuals of the 2000 and 2001 Cherokee, read on charm.li | Linked in [the Jeep XJ page](jeep-xj-coverage.md). |
+| `nissan.csv` | The factory manuals of the 1996 to 1998 240SX, read on charm.li | Linked in [the Nissan S13 page](nissan-s13-coverage.md#maker-codes). |

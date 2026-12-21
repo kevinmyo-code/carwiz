@@ -41,6 +41,8 @@ Guides follow Kevin's bar for owner-reported knowledge from 2026-12-17, the same
 | `k24-spark-plugs` | Honda Accord 2008-2012, 2.4 liter | [Paul's Travel Pictures](https://www.paulstravelpictures.com/Honda-Accord-K24Z2-I4-Engine-Spark-Plugs-Replacement-Guide) | The cover and coil removal, the 10 millimeter and 5/8 inch sockets, the Denso and Honda part numbers, and the 0.044 inch gap. It gives no torque value and says to stop just past the crush washer. |
 | `k24-valve-adjustment` | Honda Accord 2003-2007, 2.4 liter | [iFixit](https://www.ifixit.com/Guide/How+to+Adjust+Valves+2003+2004+2005+2006+2007+Honda+Accord/95598) | The intake clearance of 0.21 to 0.25 millimeters, the exhaust clearance of 0.28 to 0.32 millimeters, and the 180 degree crank turns between cylinders. Its locknut torques disagree with Honda's bulletin, so the guide leaves them out. |
 
+The guides for the Mitsubishis, the older Jeep Cherokee jobs, and the Nissan 240SX are listed on their own pages: [Mitsubishi](mitsubishi-coverage.md#guides), [Jeep Cherokee XJ](jeep-xj-coverage.md#guides), and [Nissan S13](nissan-s13-coverage.md#guides).
+
 ## Candidates that were dropped
 
 - **BMW E46 cooling system overhaul.** The only full write-up found, the E46 Vault page, says to bleed at a screw on the thermostat housing. On the M54 E46 the bleed screw sits on top of the expansion tank, so the page does not agree with what Claude knows. A ZHP Mafia thread on the expansion tank alone had no bleeding steps.

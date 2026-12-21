@@ -256,6 +256,10 @@ Sources:
 - https://www.go-parts.com/garage/obd-p0171-honda-pilot-2009-2015-j35z4-3-5l (all four spots, hose location and ranking, tests)
 - https://www.go-parts.com/garage/obd-p0171-honda-accord-2013-2017 (the same spots for the Accord V6)
 
+## Mitsubishi and Nissan KA24DE
+
+See [the Mitsubishi page](mitsubishi-coverage.md#leak-maps) and [the Nissan S13 page](nissan-s13-coverage.md#owner-reports-and-the-leak-map).
+
 ## Not covered
 
 All engines in the brief made it. These gaps remain.

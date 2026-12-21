@@ -39,6 +39,8 @@ Kevin asked on 2026-12-17 for common issues from what Claude knows plus forums, 
 | BMW E46, B48, B58 | None | No BMW communication in the files names a P0 code in its summary. BMW bulletins use BMW's own fault codes. |
 | Suzuki Swift Sport | None | Not sold in the US, so NHTSA has nothing. |
 
+Three of these cars got many more entries on 2026-12-21, in files of their own. See [Mitsubishi](mitsubishi-coverage.md), [Jeep Cherokee XJ](jeep-xj-coverage.md), and [Nissan S13 and 240SX](nissan-s13-coverage.md).
+
 ## Owner reports so far
 
 A search on 2026-12-17 checked the tester cars for P0171 to P0175, P0420, and P0430. Four patterns met the rules above. A second pass for the misfire and P0128 playbooks added three more. A pass for the BMW N52 on 2026-12-20 added four more.

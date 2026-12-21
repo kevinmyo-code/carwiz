@@ -29,6 +29,14 @@ Two facts decide most rows:
 | Jeep Cherokee XJ, before 1996 | No | No | No | Chrysler's own protocol |
 | Ford F-150 with the 3.5 EcoBoost | Yes, over CAN | Yes | Not yet, wideband front sensor | Wideband sensor support |
 
+## What Otto knows about the Mitsubishis, the XJ, and the S13
+
+The CK and CM Lancer, the S13, and a Cherokee from before 1996 cannot be read, but Otto has repair guides for them. For the Lancer and the S13, the guides include blinking the car's own codes on the check engine light. Each page lists the codes, bulletins, guides, and gaps:
+
+- [Mitsubishi](mitsubishi-coverage.md): the CK and CM Lancer, the Evolution X, and the Outlander.
+- [Jeep Cherokee XJ](jeep-xj-coverage.md).
+- [Nissan S13 and 240SX](nissan-s13-coverage.md).
+
 ## BMW engine computer codes
 
 A scan of a BMW on D-CAN also reads BMW's own codes from the engine computer. See [BMW fault memory](bmw-fault-memory.md).
