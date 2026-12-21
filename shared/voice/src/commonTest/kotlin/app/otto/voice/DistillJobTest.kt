@@ -131,7 +131,7 @@ class DistillJobTest {
     @Test
     fun theRepairOttoAskedAboutIsRecordedEvenWhenTheDistilHasToWait() = runTest {
         diagnoses.cases = listOf(coilReplaced)
-        val asked = shake.openedWith("Hey Sam. So, did the ignition coil fix it?")
+        val asked = shake.openedWith("Sam, did the ignition coil fix it?")
         job(FakeCallDistiller(Distilled.Retry("daily cap")), onPhone = listOf(asked, brakes)).run()
         assertEquals(listOf(shake.started to coilReplaced), diagnoses.asked)
     }
@@ -139,7 +139,7 @@ class DistillJobTest {
     @Test
     fun aRepairThatWasNotTheOneToAskAboutIsNotRecordedAsAsked() = runTest {
         diagnoses.cases = listOf(coilReplaced.copy(toAsk = false), openLeak)
-        job(FakeCallDistiller(brakesOnly, brakesOnly), onPhone = listOf(shake.openedWith("So, did the ignition coil fix it?"), brakes)).run()
+        job(FakeCallDistiller(brakesOnly, brakesOnly), onPhone = listOf(shake.openedWith("Did the ignition coil fix it?"), brakes)).run()
         assertEquals(emptyList(), diagnoses.asked)
     }
 

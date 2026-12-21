@@ -10,7 +10,7 @@ import kotlin.test.Test
 class DistilCasesTest {
     private fun case(expect: String) = DistilCases.parse(
         "RP1",
-        """{"name": "RP1", "car": "2016 Honda Accord", "lines": [{"otto": "So, did the ignition coil fix it?"}, {"user": "Yep"}], "expect": $expect, "diagnoses": [
+        """{"name": "RP1", "car": "2016 Honda Accord", "lines": [{"otto": "Did the ignition coil fix it?"}, {"user": "Yep"}], "expect": $expect, "diagnoses": [
             {"codes": ["P0302"], "kinds": ["ignition_coil", "spark_plugs"], "repair": "ignition_coil"},
             {"symptom": "leak", "kinds": ["oil_pan_gasket"]}
         ]}""",

@@ -55,10 +55,10 @@ class OpeningQuestionTest {
         val repaired = gtiWithACatalystCode.copy(setup = gtiWithACatalystCode.setup.copy(repairToAsk = RepairDone(RepairKind.IgnitionCoil)))
         val asked = Recall.Known(emptyList(), mapOf(gtiId to CarRecall(emptyList(), emptyList(), emptyList(), "Is it still shaking?")), emptyList())
         val sam = UserName.Known("Sam")
-        val opening = Opening.UserLeads(repaired.name, "Sam", "So, did the ignition coil fix it?")
+        val opening = Opening.UserLeads(repaired.name, "Sam", "Did the ignition coil fix it?")
         assertEquals(opening, OpeningQuestion.opening(repaired, sam, asked))
         assertEquals(opening, OpeningQuestion.opening(repaired, sam, Recall.Known.Nothing))
-        assertEquals(listOf("Hey Sam. So, did the ignition coil fix it?"), SpokenGreetings.followUps(opening))
+        assertEquals(listOf("Sam, did the ignition coil fix it?"), SpokenGreetings.followUps(opening))
     }
 
     @Test

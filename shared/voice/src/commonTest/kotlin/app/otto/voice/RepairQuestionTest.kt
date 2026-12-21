@@ -9,77 +9,77 @@ class RepairQuestionTest {
     @Test
     fun eachKindOfRepairIsAskedAboutInItsOwnWords() {
         val questions = """
-            vacuum_leak: So, did fixing the vacuum leak take care of it?
-            air_intake: So, did fixing the air intake take care of it?
-            maf_sensor: So, did the MAF sensor fix it?
-            map_sensor: So, did the MAP sensor fix it?
-            intake_air_temp_sensor: So, did the intake air temperature sensor fix it?
-            fuel_pressure: So, did fixing the fuel pressure take care of it?
-            fuel_injector: So, did the fuel injector fix it?
-            fuel_pump_relay: So, did the fuel pump relay fix it?
-            exhaust_leak: So, did fixing the exhaust leak take care of it?
-            front_oxygen_sensor: So, did the front oxygen sensor fix it?
-            rear_oxygen_sensor: So, did the rear oxygen sensor fix it?
-            catalyst: So, did the catalytic converter fix it?
-            coolant_temp_sensor: So, did the coolant temperature sensor fix it?
-            thermostat: So, did the thermostat fix it?
-            cooling_system: So, did fixing the cooling system take care of it?
-            throttle_body: So, did the throttle body fix it?
-            idle_air_control: So, did the idle air control valve fix it?
-            throttle_position_sensor: So, did the throttle position sensor fix it?
-            spark_plugs: So, did the spark plugs fix it?
-            ignition_coil: So, did the ignition coil fix it?
-            engine_mechanical: So, did the engine mechanical repair fix it?
-            engine_oil: So, did the engine oil fix it?
-            valve_timing: So, did fixing the valve timing take care of it?
-            timing_chain: So, did the timing chain fix it?
-            crank_sensor: So, did the crankshaft sensor fix it?
-            cam_sensor: So, did the camshaft sensor fix it?
-            knock_sensor: So, did the knock sensor fix it?
-            egr_valve: So, did the EGR valve fix it?
-            egr_sensor: So, did the EGR sensor fix it?
-            purge_valve: So, did the purge valve fix it?
-            vent_valve: So, did the vent valve fix it?
-            evap_leak: So, did fixing the EVAP leak take care of it?
-            fuel_cap: So, did the fuel cap fix it?
-            tank_pressure_sensor: So, did the tank pressure sensor fix it?
-            wiring: So, did fixing the wiring take care of it?
-            computer: So, did the engine computer fix it?
-            brake_light_switch: So, did the brake light switch fix it?
-            transmission_fluid: So, did the transmission fluid fix it?
-            transmission_solenoid: So, did the transmission solenoid fix it?
-            valve_body: So, did the valve body fix it?
-            torque_converter: So, did the torque converter fix it?
-            transmission_speed_sensor: So, did the transmission speed sensor fix it?
-            transmission_internal: So, did fixing the transmission internals take care of it?
-            other: So, did that repair fix it?
-            valve_cover_gasket: So, did the valve cover gasket fix it?
-            oil_filter_housing_gasket: So, did the oil filter housing gasket fix it?
-            oil_pan_gasket: So, did the oil pan gasket fix it?
-            rear_main_seal: So, did the rear main seal fix it?
-            head_gasket: So, did the head gasket fix it?
-            coolant_hose: So, did the coolant hose fix it?
-            water_pump: So, did the water pump fix it?
-            radiator: So, did the radiator fix it?
-            cooling_fan: So, did the cooling fan fix it?
-            heater_core: So, did the heater core fix it?
-            fuel_line: So, did the fuel line fix it?
-            power_steering: So, did fixing the power steering take care of it?
-            wheel_bearing: So, did the wheel bearing fix it?
-            brake_pads_rotors: So, did the brake pads and rotors fix it?
-            brake_caliper: So, did the brake caliper fix it?
-            suspension: So, did fixing the suspension take care of it?
-            cv_axle: So, did the CV axle fix it?
-            tires: So, did the tires fix it?
-            wheel_balance: So, did fixing the wheel balance take care of it?
-            engine_mount: So, did the engine mount fix it?
-            drive_belt: So, did the drive belt fix it?
-            heat_shield: So, did the heat shield fix it?
-            clutch: So, did the clutch fix it?
-            cabin_filter: So, did the cabin air filter fix it?
-            battery: So, did the battery fix it?
-            alternator: So, did the alternator fix it?
-            starter: So, did the starter fix it?
+            vacuum_leak: Did fixing the vacuum leak take care of it?
+            air_intake: Did fixing the air intake take care of it?
+            maf_sensor: Did the MAF sensor fix it?
+            map_sensor: Did the MAP sensor fix it?
+            intake_air_temp_sensor: Did the intake air temperature sensor fix it?
+            fuel_pressure: Did fixing the fuel pressure take care of it?
+            fuel_injector: Did the fuel injector fix it?
+            fuel_pump_relay: Did the fuel pump relay fix it?
+            exhaust_leak: Did fixing the exhaust leak take care of it?
+            front_oxygen_sensor: Did the front oxygen sensor fix it?
+            rear_oxygen_sensor: Did the rear oxygen sensor fix it?
+            catalyst: Did the catalytic converter fix it?
+            coolant_temp_sensor: Did the coolant temperature sensor fix it?
+            thermostat: Did the thermostat fix it?
+            cooling_system: Did fixing the cooling system take care of it?
+            throttle_body: Did the throttle body fix it?
+            idle_air_control: Did the idle air control valve fix it?
+            throttle_position_sensor: Did the throttle position sensor fix it?
+            spark_plugs: Did the spark plugs fix it?
+            ignition_coil: Did the ignition coil fix it?
+            engine_mechanical: Did the engine mechanical repair fix it?
+            engine_oil: Did the engine oil fix it?
+            valve_timing: Did fixing the valve timing take care of it?
+            timing_chain: Did the timing chain fix it?
+            crank_sensor: Did the crankshaft sensor fix it?
+            cam_sensor: Did the camshaft sensor fix it?
+            knock_sensor: Did the knock sensor fix it?
+            egr_valve: Did the EGR valve fix it?
+            egr_sensor: Did the EGR sensor fix it?
+            purge_valve: Did the purge valve fix it?
+            vent_valve: Did the vent valve fix it?
+            evap_leak: Did fixing the EVAP leak take care of it?
+            fuel_cap: Did the fuel cap fix it?
+            tank_pressure_sensor: Did the tank pressure sensor fix it?
+            wiring: Did fixing the wiring take care of it?
+            computer: Did the engine computer fix it?
+            brake_light_switch: Did the brake light switch fix it?
+            transmission_fluid: Did the transmission fluid fix it?
+            transmission_solenoid: Did the transmission solenoid fix it?
+            valve_body: Did the valve body fix it?
+            torque_converter: Did the torque converter fix it?
+            transmission_speed_sensor: Did the transmission speed sensor fix it?
+            transmission_internal: Did fixing the transmission internals take care of it?
+            other: Did that repair fix it?
+            valve_cover_gasket: Did the valve cover gasket fix it?
+            oil_filter_housing_gasket: Did the oil filter housing gasket fix it?
+            oil_pan_gasket: Did the oil pan gasket fix it?
+            rear_main_seal: Did the rear main seal fix it?
+            head_gasket: Did the head gasket fix it?
+            coolant_hose: Did the coolant hose fix it?
+            water_pump: Did the water pump fix it?
+            radiator: Did the radiator fix it?
+            cooling_fan: Did the cooling fan fix it?
+            heater_core: Did the heater core fix it?
+            fuel_line: Did the fuel line fix it?
+            power_steering: Did fixing the power steering take care of it?
+            wheel_bearing: Did the wheel bearing fix it?
+            brake_pads_rotors: Did the brake pads and rotors fix it?
+            brake_caliper: Did the brake caliper fix it?
+            suspension: Did fixing the suspension take care of it?
+            cv_axle: Did the CV axle fix it?
+            tires: Did the tires fix it?
+            wheel_balance: Did fixing the wheel balance take care of it?
+            engine_mount: Did the engine mount fix it?
+            drive_belt: Did the drive belt fix it?
+            heat_shield: Did the heat shield fix it?
+            clutch: Did the clutch fix it?
+            cabin_filter: Did the cabin air filter fix it?
+            battery: Did the battery fix it?
+            alternator: Did the alternator fix it?
+            starter: Did the starter fix it?
         """.trimIndent()
         assertEquals(questions.lines(), RepairKind.entries.map { "${it.wire}: ${RepairQuestion.about(RepairDone(it))}" })
     }
@@ -87,13 +87,13 @@ class RepairQuestionTest {
     @Test
     fun aProblemWithNoCodeIsNamedInTheQuestion() {
         val questions = listOf(
-            "So, did the oil pan gasket fix that leak?",
-            "So, did the oil pan gasket fix that smell?",
-            "So, did the oil pan gasket fix that noise?",
-            "So, did the oil pan gasket fix that vibration?",
-            "So, did the oil pan gasket fix the overheating?",
-            "So, did the oil pan gasket fix the trouble starting?",
-            "So, did the oil pan gasket fix it?",
+            "Did the oil pan gasket fix that leak?",
+            "Did the oil pan gasket fix that smell?",
+            "Did the oil pan gasket fix that noise?",
+            "Did the oil pan gasket fix that vibration?",
+            "Did the oil pan gasket fix the overheating?",
+            "Did the oil pan gasket fix the trouble starting?",
+            "Did the oil pan gasket fix it?",
         )
         assertEquals(questions, Symptom.entries.map { RepairQuestion.about(RepairDone(RepairKind.OilPanGasket, it)) })
     }
