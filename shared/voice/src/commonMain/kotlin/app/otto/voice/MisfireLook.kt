@@ -65,7 +65,7 @@ data class MisfireLook(val code: String, val heading: String, val sketch: Sketch
             }
         }
 
-        private val CLEAR_AND_DRIVE = MisfireStep(2, "Clear the code, then drive", "Ask Otto to clear it.")
+        private val CLEAR_AND_DRIVE = MisfireStep(2, "Clear the code, then drive", "Ask me to clear it.")
     }
 }
 
