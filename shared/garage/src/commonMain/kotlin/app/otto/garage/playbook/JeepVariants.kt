@@ -115,10 +115,10 @@ private val JEEP_OWNER_REPORTS = listOf(
         xj(2000..2001, liters = 4.0),
         codes("P0300", "P0303", "P0304"),
         "The 2000-2001 4.0 with the 0331 cylinder head is known to crack between cylinders 3 and 4, under the valve cover, so coolant " +
-            "leaks into the oil. Test with the engine cold: look for a falling coolant level and milky oil on the cap or dipstick. " +
-            "The casting number is on top of the head, near the middle, on the driver side. A shop confirms it with a cooling " +
-            "system pressure test with the valve cover off. If there is coolant in the oil, stop driving, since it ruins the " +
-            "bearings. Fix: a replacement head.",
+            "leaks into the oil. Many of these cracks never cause a misfire, so check the plugs and the coil rail too. Test with the " +
+            "engine cold: look for a falling coolant level and milky oil on the cap or dipstick. The casting number is on top of " +
+            "the head, near the middle, on the driver side. A shop confirms it with a cooling system pressure test with the valve " +
+            "cover off. If there is coolant in the oil, stop driving, since it ruins the bearings. Fix: a replacement head.",
         OwnerReports(listOf("https://www.cherokeeforum.com/f2/00-01-xj-cracked-cylinder-head-overview-118922/")),
     ),
     PlaybookVariant(
