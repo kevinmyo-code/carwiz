@@ -27,6 +27,7 @@ data class SavedCar(
     val maintenance: MaintenanceLog = MaintenanceLog(),
     val clears: List<CodeClear> = emptyList(),
     val diagnoses: List<Diagnosis> = emptyList(),
+    val syncedAs: AccountCarId? = null,
 ) {
     val details: CarDetails
         get() = told.orElse((decode as? VinDecode.Decoded)?.details ?: CarDetails.None)

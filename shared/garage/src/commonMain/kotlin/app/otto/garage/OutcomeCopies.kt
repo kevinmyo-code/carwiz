@@ -27,7 +27,7 @@ private fun Garage.judged(): List<JudgedDiagnosis> =
 private fun Garage.copyEach(change: (OutcomeCopy) -> OutcomeCopy): Garage =
     copy(cars = cars.map { car -> car.copy(diagnoses = car.diagnoses.map { it.withCopy(change) }) })
 
-private fun Diagnosis.withCopy(change: (OutcomeCopy) -> OutcomeCopy): Diagnosis = when (val judged = state) {
+internal fun Diagnosis.withCopy(change: (OutcomeCopy) -> OutcomeCopy): Diagnosis = when (val judged = state) {
     is DiagnosisState.Confirmed -> copy(state = judged.copy(copy = change(judged.copy)))
     is DiagnosisState.Failed -> copy(state = judged.copy(copy = change(judged.copy)))
     else -> this
