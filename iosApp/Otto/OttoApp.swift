@@ -8,6 +8,7 @@ struct OttoApp: App {
     @StateObject private var memory: MemoryModel
     @StateObject private var garage: GarageModel
     @StateObject private var live: LiveModel
+    @StateObject private var codes: CodesModel
     @StateObject private var pastCalls: PastCallsModel
     @StateObject private var driveHistory: DriveHistoryModel
     @StateObject private var homeWarmUp: HomeWarmUpModel
@@ -21,6 +22,7 @@ struct OttoApp: App {
         _memory = StateObject(wrappedValue: MemoryModel(phone: phone))
         _garage = StateObject(wrappedValue: GarageModel(phone: phone))
         _live = StateObject(wrappedValue: LiveModel(phone: phone))
+        _codes = StateObject(wrappedValue: CodesModel(phone: phone))
         _pastCalls = StateObject(wrappedValue: PastCallsModel(phone: phone))
         _driveHistory = StateObject(wrappedValue: DriveHistoryModel(phone: phone))
         _homeWarmUp = StateObject(wrappedValue: HomeWarmUpModel(phone: phone))
@@ -34,6 +36,7 @@ struct OttoApp: App {
                 .environmentObject(memory)
                 .environmentObject(garage)
                 .environmentObject(live)
+                .environmentObject(codes)
                 .environmentObject(pastCalls)
                 .environmentObject(driveHistory)
                 .environmentObject(homeWarmUp)
@@ -55,6 +58,7 @@ enum AppScreen {
     case car(String)
     case maintenance(String, MaintenancePage)
     case liveData(car: String)
+    case codes(String)
     case driveHistory(String)
     case repairGuides(String)
     case repairGuide(car: String, guide: String)

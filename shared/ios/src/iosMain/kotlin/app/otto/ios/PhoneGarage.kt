@@ -216,6 +216,9 @@ class PhoneGarage internal constructor(
     fun openLive(onChange: (LiveBoardView) -> Unit): OpenLive =
         OpenLive(watch, units, CoroutineScope(scope.coroutineContext + SupervisorJob(scope.coroutineContext[Job])), onChange)
 
+    internal fun openCodes(car: GarageCarView, scope: CoroutineScope, onChange: (CodesStepView) -> Unit): OpenCodes =
+        OpenCodes(watch.codesPage(car.id, scope), saved.garage.value?.car(car.id)?.details?.make, scope, onChange)
+
     internal fun notMine(start: (CallCar) -> Unit) = actions.notMine { start(guestCall(it, units)) }
 
     private fun removePhotoOfDeleted(car: CarId) {
