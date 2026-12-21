@@ -60,14 +60,14 @@ enum AppScreen {
     case home
     case garage
     case car(String)
-    case maintenance(String, MaintenancePage)
-    case liveData(car: String)
+    indirect case maintenance(String, MaintenancePage, back: AppScreen)
+    indirect case liveData(back: AppScreen)
     case codes(String)
-    case driveHistory(String)
+    indirect case driveHistory(String, back: AppScreen)
     case repairGuides(String)
     case repairGuide(car: String, guide: String)
     case freezeFrame(car: String, code: String)
-    case addCar
+    indirect case addCar(back: AppScreen)
     case adapter
     case settings
     case memory

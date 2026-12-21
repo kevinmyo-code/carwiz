@@ -154,6 +154,56 @@ class AdapterLinkSleepTest {
     }
 
     @Test
+    fun aLinkThatComesIntoUseWhileWaitingToReconnectTriesAtOnce() = runTest {
+        val (radio, link) = awayAfterAConnect()
+        testScheduler.advanceTimeBy(3.minutes)
+        assertIs<LinkState.Reconnecting>(link.state.value)
+        val tried = radio.attemptsAt.size
+        radio.refuse = null
+        inUse.value = true
+        testScheduler.runCurrent()
+        assertEquals(tried + 1, radio.attemptsAt.size)
+        assertEquals(LinkState.Connected(obdLink), link.state.value)
+    }
+
+    @Test
+    fun aSleepingLinkSeenNearbyByThePhoneTriesAtOnceAndReconnects() = runTest {
+        val (radio, link) = awayAfterAConnect()
+        testScheduler.advanceTimeBy(11.minutes)
+        val tried = radio.attemptsAt.size
+        radio.refuse = null
+        link.nearby("00:11")
+        testScheduler.runCurrent()
+        assertEquals(tried + 1, radio.attemptsAt.size)
+        assertEquals(LinkState.Connected(obdLink), link.state.value)
+        assertTrue("Otto/Ble link 00:11 seen nearby by the phone" in lines, lines.joinToString("\n"))
+    }
+
+    @Test
+    fun anotherAdapterSeenNearbyLeavesASleepingLinkAsleep() = runTest {
+        val (radio, link) = awayAfterAConnect()
+        testScheduler.advanceTimeBy(11.minutes)
+        val tried = radio.attemptsAt.size
+        link.nearby("22:33")
+        testScheduler.advanceTimeBy(1.minutes)
+        assertEquals(tried, radio.attemptsAt.size)
+        assertEquals(LinkState.Asleep(obdLink), link.state.value)
+    }
+
+    @Test
+    fun aLinkWaitingToReconnectSeenNearbyTriesAtOnce() = runTest {
+        val (radio, link) = awayAfterAConnect()
+        testScheduler.advanceTimeBy(3.minutes)
+        assertIs<LinkState.Reconnecting>(link.state.value)
+        val tried = radio.attemptsAt.size
+        radio.refuse = null
+        link.nearby("00:11")
+        testScheduler.runCurrent()
+        assertEquals(tried + 1, radio.attemptsAt.size)
+        assertEquals(LinkState.Connected(obdLink), link.state.value)
+    }
+
+    @Test
     fun aReleasedSleepingLinkIsNotWokenLater() = runTest {
         val (_, link) = awayAfterAConnect()
         testScheduler.advanceTimeBy(11.minutes)

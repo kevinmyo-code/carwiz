@@ -41,6 +41,8 @@ struct AdapterScreen: View {
             SolidButton(text: GarageWords.adapterFind, wide: false, action: actions.onStart)
         case let .searching(adapters):
             ScanSearching(adapters: adapters, actions: actions, pickWord: GarageWords.adapterUse, inUse: shown.heldKey)
+        case let .seen(adapters):
+            ScanSeen(adapters: adapters, actions: actions, pickWord: GarageWords.adapterUse, inUse: shown.heldKey)
         case let .reading(adapter):
             ScanReading(adapter: adapter)
         case let .failed(problem):

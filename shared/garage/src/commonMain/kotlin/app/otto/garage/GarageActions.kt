@@ -59,9 +59,13 @@ class GarageActions(
     }
 
     fun pick(adapter: NearbyAdapter) {
-        val searching = scanning.state.value as? ScanState.Searching ?: return
+        val target = when (val state = scanning.state.value) {
+            is ScanState.Searching -> state.target
+            is ScanState.Seen -> state.target
+            else -> return
+        }
         scanWork?.cancel()
-        scanWork = scope.launch { scanning.read(adapter, searching.target) }
+        scanWork = scope.launch { scanning.read(adapter, target) }
     }
 
     fun use(adapter: NearbyAdapter) {

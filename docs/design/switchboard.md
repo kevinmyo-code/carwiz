@@ -326,8 +326,8 @@ The source of each icon is an SVG in `docs/design/brand/icons/`. `OttoIcons` rea
 | `Check` | `check.svg` | `ic_check` |
 | `PastCalls` | `history.svg` | `ic_history` |
 | `Settings` | `settings.svg` | `ic_settings`. A gear. Kevin asked for a gear on 2026-12-16, because the sliders read as a filter. |
-| `Sun` | `sun.svg` | `ic_sun`. The Home toggle in dark, which switches to light. |
-| `Moon` | `moon.svg` | `ic_moon`. The Home toggle in light, which switches to dark. |
+| `Garage` | `garage.svg` | `ic_garage`. The Garage key on Home. |
+| `Plus` | `plus.svg` | `ic_plus`. The mark of the Add a car row in the car picker. |
 | `Engine` | `engine.svg` | `ic_engine` |
 | `Dial` | `../mark/notification-24.svg` | `ic_otto_dial`. The mark in one colour, on the call block, the call pill, and every jade key. |
 | `HangUp` | `hang-up.svg` | `ic_hang_up`. A handset turned cups down. |
@@ -500,7 +500,7 @@ The spec gives no copy for these, so the build adds its own. Each one is a propo
 
 | Screen | Status | Shows | Loud thing | Goes to |
 | --- | --- | --- | --- | --- |
-| Home | Built | The car picker, the status block, the tiles, and the call block. See the Home list below. | The call block | Call block to Call. The car picker picks a car or Another car, and its My garage row goes to Garage. Adapter key to OBD adapter. Light and dark toggle switches the appearance. Settings gear to Settings. Status block and Top code tile to Car. Another car block to Garage. Marker to Car details form. |
+| Home | Built | The car picker, the status block, the four car tiles, and the call block. See the Home list below. | The call block | Call block to Call. The car picker picks a car or Another car, and its Add a car row goes to Add car. Adapter key to OBD adapter. Garage key to Garage. Settings gear to Settings. Codes tile to Car. Maintenance tile to Maintenance. Live data tile to Live data. Drive history tile to Drive history. Marker to Car details form. The status block opens nothing. |
 | Garage | Built | The cars and the adapter. See the Garage list below. | The title | Back to Home. A car block selects the car and goes to Car. The Another car block selects another car and goes to Home. Add car to Add car, found by scan. Marker to Car details form. Change adapter row to OBD adapter. |
 | OBD adapter | Built | Title "OBD adapter". The adapter this phone uses, then a block that finds adapters. See the OBD adapter list below. | The title | Back to Home. |
 | Car | Built | The car's status block, its codes, maintenance, and scan. See the Car list below. | The health word in the status block, such as "Engine light on", "All clear", or "Not scanned yet" | Back to Home. Switch to Garage. Call pill to Call. Marker to Car details form. Maintenance row to Maintenance. Live data row to Live data. |
@@ -515,19 +515,27 @@ The spec gives no copy for these, so the build adds its own. Each one is a propo
 
 **Home** shows these, top to bottom.
 
-Kevin simplified Home on 2026-12-16, to as few choices as possible, with Call Otto as the star. Switchboard keeps the call as the largest thing on Home and adds the selected car's status above it, so that Home answers "how is my car" without a tap. Home adds no new choice: the status block and the tile open the Car screen, as the car card did. The link line stays in Garage, and Past calls opens from Settings. Kevin asked for the adapter key in the top bar on 2026-12-18.
+Kevin simplified Home on 2026-12-16, to as few choices as possible, with Call Otto as the star. On 2026-12-21 he asked for Home to be the picked car's own one-page overview, with no scrolling, because the way into the car's pages was hidden behind a tap on the status block that he found by chance. Every way deeper is now a labeled tile with a chevron, and the status block opens nothing. He signed off the mockups on 2026-12-21. The link line stays in Garage, and Past calls opens from Settings.
 
-- A top bar. The car picker is at the left. It names the selected car and opens a menu of the garage's cars, then Another car, then a My garage row that opens Garage. The picked car carries a check. During a call, the cars and Another car are disabled, as in Garage. At the right, the adapter key, then a light and dark toggle, a moon in light and a sun in dark, then the Settings gear. The toggle saves Light or Dark, the same choice as Settings. The adapter key is the link icon with the lamp at its top left corner. See the OBD adapter list below.
-- The status block of the selected car. It has the health icon, the health word in `state`, and a `body` line such as the count of codes and the last scan. A car in trouble takes the engine icon and the `alert` fill. A clear car takes the check and the `card` fill. A car with no scan has no icon and no line. A tap opens Car.
-- In the status block, a row of stats once the car has a scan: "Codes" with the count, "Monitors" with the ready count "of" the total, and "Odometer" and the unit word, such as "Odometer, mi", with the reading as digits, when the app knows it. The words are `home_stat_codes`, `home_stat_monitors`, `home_stat_monitors_value`, and `home_stat_odometer`.
-- When Another car is picked in the garage, the block says "Another car" in `subtitle`, with the line "Not in your garage. Otto saves nothing about it." in `body` and `muted`. It is `card`, with no icon and no stats, and a tap opens Garage. The car picker says "Another car". The call block then starts a call about a car that is not in the garage, with no details and the reason "other", and changes nothing in the garage. Otto asks about the car and fills in its details with `use_another_car`. Kevin moved Another car from a Home button into the car picker on 2026-12-14, in #210. Kevin signed off "Another car" and "Not in your garage. Otto saves nothing about it." (`another_car_line`) on 2026-12-14, in #312.
-- With no car selected, the block says "No car yet" in `subtitle`, with the line "Add one in the garage, or plug in an adapter and scan." in `body` and `muted`. A tap opens Garage.
+- A top bar. The car picker is at the left. It names the selected car and opens a menu of the garage's cars, then Another car, then a rule, then an "Add a car" row with the plus mark that opens Add car. The picked car carries a check. During a call, the cars, Another car, and Add a car are disabled, as in Garage. With no car the picker says "Add a car". At the right, the adapter key, then the Garage key, labelled "My garage", then the Settings gear. The adapter key is the link icon with the lamp at its top left corner. See the OBD adapter list below. The light and dark choice lives in Settings only.
+- The status block of the selected car. The health icon sits beside the health word in `state`, and a `body` line under them gives the last scan and the odometer, such as "Scanned yesterday. 148,210 mi" (`home_scanned_odometer`). A car in trouble takes the engine icon and the `alert` fill. A clear car takes the check and the `card` fill. It has no stats row; the stats stay on Car. It is not a button.
 - The Missing details marker, 10 dp under the status block, when a detail is missing. Until the Car details form is built, the marker opens Car.
-- A "Top code" tile, when the last scan holds a code. It shows the first code as the Car screen lists them, in `code`, and the code's meaning in `small`, on two lines at most. A tap opens Car. The label is `home_top_code`.
+- Four car tiles, two in a row, 10 dp apart. Each is one button, `card` fill, `tile` shape, with its name in `heading`, a chevron at its top right, and a line in `small` and `muted` at its foot.
+
+| Tile | Line | Opens |
+| --- | --- | --- |
+| Codes | "2 active codes" in `fault`, "No codes" (`home_no_codes`), "Codes not read" (`home_codes_not_read`), or "Not scanned yet" | Car |
+| Maintenance | The maintenance summary word, such as "1 overdue, 2 due", in `fault` when something is due, "Nothing due", or "No records yet" | Maintenance |
+| Live data | "Watch readings now" (`home_live_data_line`) | Live data |
+| Drive history | "Your recorded drives" (`home_drive_history_line`) | Drive history |
+
+- Back from a page that a tile opened returns to Home. Back from Maintenance's own pages returns to Maintenance, and from there to Home. Back from Add car returns to the screen that opened it.
+- When Another car is picked in the garage, the block says "Another car" in `subtitle`, with the line "Not in your garage. Otto saves nothing about it." in `body` and `muted`. It is `card`, with no icon, no tiles, and no tap. The car picker says "Another car". The call block then starts a call about a car that is not in the garage, with no details and the reason "other", and changes nothing in the garage. Otto asks about the car and fills in its details with `use_another_car`. Kevin moved Another car from a Home button into the car picker on 2026-12-14, in #210. Kevin signed off "Another car" and "Not in your garage. Otto saves nothing about it." (`another_car_line`) on 2026-12-14, in #312.
+- With no car selected, the block says "No car yet" in `subtitle`, with the line "Pick Add a car at the top, or plug in an adapter and scan." in `body` and `muted`. It has no tap.
 - The call block. It fills the height that is left, and it is 168 dp high at least. When the content is taller than the screen, Home scrolls and the call block keeps its 168 dp. The dial mark, 248 dp, sits at the top right in `onCall`, and the block cuts it off 44 dp past its right edge and 52 dp past its top edge. At the bottom left, "Call Otto" or "Return to call" in `hero`, and under it "About" and the car's name in `body`. Another car says "About another car". With no car, the second line is left out. The words are `home_call_about` and `home_call_about_another`. The whole block is one button.
 - The blocks sit 12 dp from each side of the screen and 10 dp apart. The call block sits 12 dp above the bottom of the screen.
 
-The four stat words, "Top code", and the two "About" lines are new with Switchboard. The prototype that Kevin picked showed "Codes", "Monitors", "5 of 7", "Odometer, mi", "Top code", and "About" with the car's name. "About another car" is a proposal.
+The tile lines other than Codes' are proposals that Kevin has not signed off. The mockups showed "Oil due in 400 mi" and "Last drive 2 days ago"; the built tiles use the words the app already has, because those two need new reads.
 
 **Garage** shows these, top to bottom.
 

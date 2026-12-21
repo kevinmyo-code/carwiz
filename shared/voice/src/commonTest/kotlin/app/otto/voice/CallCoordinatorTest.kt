@@ -108,6 +108,37 @@ internal class CallCoordinatorTest : CoordinatedCallTest() {
     }
 
     @Test
+    fun ottoSaysNothingMoreWhileABargeInWaitsForTheUsersWords() = runTest {
+        val turns = ScriptedTurns(
+            1_000L to TurnEvent.UserStarted(),
+            2_000L to TurnEvent.UserFinished(TurnEndReason.Early),
+            2_600L to TurnEvent.BargeIn,
+            2_600L to TurnEvent.UserStarted(),
+        )
+        val call = CoordinatedCall(this, turns, reply = listOf("One.", " Two.", " Three."))
+        launch {
+            delay(3_500)
+            call.speechToText.heardSoFar.emit("Wait")
+        }
+        call.coordinator.call()
+        assertEquals(listOf("One."), call.speechOut.spoken)
+    }
+
+    @Test
+    fun aBargeInThatHearsNoWordsLetsOttoSayTheRestOfTheReply() = runTest {
+        val turns = ScriptedTurns(
+            1_000L to TurnEvent.UserStarted(),
+            2_000L to TurnEvent.UserFinished(TurnEndReason.Early),
+            2_600L to TurnEvent.BargeIn,
+            2_600L to TurnEvent.UserStarted(),
+            2_900L to TurnEvent.UserFinished(TurnEndReason.Early),
+        )
+        val call = CoordinatedCall(this, turns, reply = listOf("One.", " Two.", " Three."), heard = listOf("Any codes on my car?", ""))
+        call.coordinator.call()
+        assertEquals("One. Two. Three.", call.speechOut.spoken.joinToString(""))
+    }
+
+    @Test
     fun aBargeInTellsTheModelHowMuchOfTheReplyWasHeard() = runTest {
         val turns = ScriptedTurns(
             1_000L to TurnEvent.UserStarted(),

@@ -30,7 +30,7 @@ The answers cover the Android superset where the iPhone app is about to catch up
 | User Content: Other User Content | Yes | App Functionality, Analytics | The call's words, sent to the language model during a call. With **Help improve Otto** on, the call's text and its tool calls go to Otto's server, which keeps them for 1 year. The car's make, model, year, codes, freeze frame, monitors, live readings, and logbook go to the language model, and the VIN goes to NHTSA's VIN decoder. |
 | Identifiers: User ID | Yes | App Functionality | The random install id and the install token's fingerprint. The server uses them to check requests and to limit talk time each day. |
 | Diagnostics: Performance Data | Yes | Analytics, App Functionality | With **Help improve Otto** on, how long each step of each turn took and which services answered. |
-| Diagnostics: Other Diagnostic Data | Yes | Analytics, App Functionality | With **Help improve Otto** on, the errors from each call. |
+| Diagnostics: Other Diagnostic Data | Yes | Analytics, App Functionality | With **Help improve Otto** on, the errors from each call, and the diagnostic log: Bluetooth searches and connections, adapter commands and replies, scan, live reading, and drive watch events, errors, and crash stack traces. Otto's server keeps each log batch for 90 days. |
 
 Otto collects no location, contacts, health, financial, browsing, search, purchase, or advertising data, and no device id. Otto contains no third-party analytics or ad code.
 
@@ -42,3 +42,4 @@ Otto collects no location, contacts, health, financial, browsing, search, purcha
 
 - Apple's guideline 5.1.2(i) asks an app to get the user's permission before it sends personal data to a third-party AI service. Otto sends the user's voice to Cartesia and the call's words to Claude on Amazon Bedrock. Otto asks no such permission today. See [the review notes](review-notes.md#likely-review-issues).
 - [The privacy policy's iPhone section](../privacy-policy.md#the-iphone-app) says that the iPhone app sends no photos and no transcripts. The iPhone app now has the Photo key and **Help improve Otto**, so that section must be updated before submission.
+- The diagnostic log names the user's adapter and the identifier iOS gives it. That identifier belongs to the adapter, not to the iPhone, so this page does not count it as a device id. Kevin decides.

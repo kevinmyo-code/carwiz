@@ -59,7 +59,7 @@ class AdapterLink(
     }.distinctUntilChanged()
 
     suspend fun run() = coroutineScope {
-        launch { inUse.filter { it }.collect { wake() } }
+        launch { inUse.filter { it }.collect { comeIntoUse() } }
         combine(wanted, allowed.distinctUntilChanged(), sleeping) { hold, open, asleep ->
             Triple(hold, open, hold != null && hold === asleep)
         }.distinctUntilChanged().onEach { (hold, open, asleep) ->
@@ -79,6 +79,23 @@ class AdapterLink(
         if (!restorable) return
         log(adapter, "held again after a restart")
         replace(Hold(adapter, known, restored = true))
+    }
+
+    private fun comeIntoUse() {
+        val held = wanted.value ?: return
+        if (current.value is LinkState.Reconnecting) log(held.adapter, "trying now: the app opened or a call started")
+        tryNow(held)
+    }
+
+    fun nearby(address: String) {
+        val held = wanted.value?.takeIf { it.adapter.address.equals(address, ignoreCase = true) } ?: return
+        log(held.adapter, "seen nearby by the phone")
+        tryNow(held)
+    }
+
+    private fun tryNow(held: Hold) {
+        held.tryNow()
+        wake()
     }
 
     fun wake() {
@@ -159,12 +176,12 @@ class AdapterLink(
             val wait = reconnectDelay(attempt)
             log(adapter, "attempt $attempt in $wait after $problem")
             settle(hold, problem, LinkState.Reconnecting(adapter, attempt))
-            hold.awaitScanOr(wait)
+            hold.awaitTryOr(wait)
         }
     }
 
     private suspend fun sleep(hold: Hold, problem: ScanProblem, failing: Duration) {
-        log(hold.adapter, "asleep after $failing of failed tries, until the app opens, a call starts, or a scan")
+        log(hold.adapter, "asleep after $failing of failed tries, until the app opens, a call starts, a scan, or the phone sees it nearby")
         settle(hold, problem, LinkState.Asleep(hold.adapter))
         sleeping.value = hold
     }
@@ -212,7 +229,7 @@ class AdapterLink(
         private val requests = Channel<ScanAsk>(Channel.UNLIMITED) {
             it.reply.complete(Connection.Failed(ScanProblem.LinkLost))
         }
-        private val scanAsked = Channel<Unit>(Channel.CONFLATED)
+        private val tryAsked = Channel<Unit>(Channel.CONFLATED)
 
         val ended: Boolean get() = requests.isClosedForSend
 
@@ -224,14 +241,14 @@ class AdapterLink(
 
         fun ask(asked: ScanAsk): Boolean {
             val taken = requests.trySend(asked).isSuccess
-            if (taken) scanAsked.trySend(Unit)
+            if (taken) tryNow()
             return taken
         }
 
         suspend fun serve(ready: ReadyAdapter) = coroutineScope {
             val answering = launch {
                 for (asked in requests) {
-                    scanAsked.tryReceive()
+                    tryAsked.tryReceive()
                     try {
                         asked.reply.complete(Connection.Open(ready.scan(asked.asks)))
                     } finally {
@@ -243,13 +260,17 @@ class AdapterLink(
             answering.cancel()
         }
 
-        suspend fun awaitScanOr(wait: Duration) {
-            withTimeoutOrNull(wait) { scanAsked.receive() }
+        fun tryNow() {
+            tryAsked.trySend(Unit)
+        }
+
+        suspend fun awaitTryOr(wait: Duration) {
+            withTimeoutOrNull(wait) { tryAsked.receive() }
         }
 
         fun failWaiting(problem: ScanProblem) {
             while (true) requests.tryReceive().getOrNull()?.reply?.complete(Connection.Failed(problem)) ?: break
-            scanAsked.tryReceive()
+            tryAsked.tryReceive()
         }
 
         fun end() {

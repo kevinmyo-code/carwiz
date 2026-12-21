@@ -2,7 +2,6 @@ package app.otto.ui
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -21,6 +20,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.otto.R
+import app.otto.ble.DongleCompanion
 import app.otto.cartools.callAsk
 import app.otto.cartools.callCar
 import app.otto.cartools.guestCall
@@ -53,6 +53,7 @@ fun OttoApp(
     driveHistory: DriveHistoryViewModel,
     units: Units,
     backgroundRefused: StateFlow<Boolean>,
+    companion: DongleCompanion,
     appearance: Appearance,
     onChooseAppearance: (Appearance) -> Unit,
     helpImprove: Boolean,
@@ -88,9 +89,11 @@ fun OttoApp(
     val shelf by memory.edits.shelf.collectAsStateWithLifecycle()
     val openIssues = remember(shelf, remembers) { if (remembers) shelf.openIssues() else emptyMap() }
     var route by rememberSaveable(stateSaver = Route.Saver) { mutableStateOf<Route>(Route.Home) }
-    val openCar = (route as? Route.Car)?.id ?: (route as? Route.DriveHistory)?.car
-    val scanActions = rememberScanActions(viewModel, target = openCar)
-    val adapterActions = remember(scanActions, viewModel) { scanActions.copy(onPick = viewModel::use) }
+    val driveRoute = route as? Route.DriveHistory
+    val openCar = (route as? Route.Car)?.id ?: driveRoute?.car
+    val scanActions = rememberScanActions(viewModel, target = openCar, companion)
+    val use = rememberCompanionFirst(companion, viewModel::use)
+    val adapterActions = remember(scanActions, use) { scanActions.copy(onPick = use) }
     var heldStart by remember { mutableStateOf<(() -> Unit)?>(null) }
     val askFirst = { start: () -> Unit -> if (aiAgreed) start() else heldStart = start }
     val callStart = rememberCallStart(calls)
@@ -124,12 +127,11 @@ fun OttoApp(
     val car = openCar?.let(garage::car)
     val page = route as? Route.CarPage
     val pageCar = page?.car?.let(garage::car)
-    val liveCar = (route as? Route.LiveData)?.car
+    val liveRoute = route as? Route.LiveData
     val codesCar = (route as? Route.Codes)?.car?.let(garage::car)
     val frameRoute = route as? Route.FreezeFrame
     val frameCar = frameRoute?.car?.let(garage::car)
     val home = garage.homeCar()
-    val dark = appearance.isDark(isSystemInDarkTheme())
     CompositionLocalProvider(LocalReducedMotion provides rememberReducedMotion()) {
         Box(modifier.fillMaxSize().background(if (onCallScreen) OttoTheme.colors.callPage else OttoTheme.colors.page).safeDrawingPadding()) {
             Column(Modifier.fillMaxSize()) {
@@ -187,7 +189,7 @@ fun OttoApp(
                         onBack = { route = Route.Home },
                         modifier = screen,
                     )
-                    liveCar != null -> LiveDataRoute(viewModel, units, onBack = { route = Route.Car(liveCar) }, modifier = screen)
+                    liveRoute != null -> LiveDataRoute(viewModel, units, onBack = { route = liveRoute.back }, modifier = screen)
                     codesCar != null -> CodesRoute(
                         car = codesCar,
                         picked = garage.ownCar == codesCar.id,
@@ -196,11 +198,11 @@ fun OttoApp(
                         onBack = { route = Route.Car(codesCar.id) },
                         modifier = screen,
                     )
-                    route == Route.AddCar -> AddCarScreen(
+                    route is Route.AddCar -> AddCarScreen(
                         units = units,
                         onAdd = { viewModel.addByHand(it, units) },
                         vinInGarage = garage::hasVinOf,
-                        onBack = { route = Route.Garage },
+                        onBack = { route = route.back ?: Route.Home },
                         modifier = screen,
                     )
                     route == Route.Garage -> GarageScreen(
@@ -218,7 +220,7 @@ fun OttoApp(
                             route = Route.Home
                         },
                         onDelete = viewModel::delete,
-                        onAdd = { route = Route.AddCar },
+                        onAdd = { route = Route.AddCar() },
                         onShareLog = onShareLog,
                         onDisconnect = viewModel::disconnect,
                         onOpenAdapter = { route = Route.Adapter },
@@ -234,11 +236,11 @@ fun OttoApp(
                         onGo = { route = it },
                         modifier = screen,
                     )
-                    car != null && route is Route.DriveHistory -> DriveHistoryRoute(
+                    car != null && driveRoute != null -> DriveHistoryRoute(
                         car = car.id,
                         open = driveHistory::open,
                         units = units,
-                        onBack = { route = Route.Car(car.id) },
+                        onBack = { route = driveRoute.back },
                         modifier = screen,
                     )
                     frameRoute != null && frameCar != null -> FreezeFrameRoute(
@@ -293,13 +295,10 @@ fun OttoApp(
                         car = home,
                         units = units,
                         callLive = callLive,
-                        look = HomeLook(dark) { onChooseAppearance(if (dark) Appearance.Light else Appearance.Dark) },
-                        picks = CarPicks(onPick = viewModel::select, onAnotherCar = viewModel::selectAnotherCar, onGarage = { route = Route.Garage }),
+                        picks = CarPicks(onPick = viewModel::select, onAnotherCar = viewModel::selectAnotherCar, onAddCar = { route = Route.AddCar(Route.Home) }),
                         adapter = link.lamp,
-                        onAdapter = { route = Route.Adapter },
                         onCall = { if (callLive) calls.showLiveCall() else startCall() },
-                        onSettings = { route = Route.Settings },
-                        onOpenCar = { route = Route.Car(it) },
+                        onGo = { route = it },
                         onShown = onHomeShown,
                         modifier = screen,
                     )

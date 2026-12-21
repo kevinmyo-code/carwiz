@@ -20,6 +20,11 @@ class DailyExpiryTest < ActiveSupport::TestCase
       result: "confirmed", days_to_result: 14, app_version: "0.5.0", platform: "android", uploaded_at: age.ago)
   end
 
+  def diagnostic_log_from(age)
+    @install.diagnostic_logs.create!(batch_id: SecureRandom.uuid, app_version: "0.6.0", platform: "android", dropped: 0, lines: [], lines_withheld: 0,
+      first_at: age.ago, last_at: age.ago, uploaded_at: age.ago)
+  end
+
   def with_expired_failing(model, error)
     failing = model.method(:expired)
     calls = 0
@@ -61,6 +66,15 @@ class DailyExpiryTest < ActiveSupport::TestCase
     assert_equal [ kept.id ], DiagnosisOutcome.pluck(:id)
   end
 
+  test "a diagnostic log batch uploaded over 90 days ago is deleted and a younger one is kept" do
+    kept = diagnostic_log_from(89.days)
+    diagnostic_log_from(91.days)
+
+    DailyExpiry.delete_expired("diagnostic_log_expiry")
+
+    assert_equal [ kept.id ], DiagnosticLog.pluck(:id)
+  end
+
   test "turn counts, talk seconds, and deeper looks from over a year ago are deleted and younger ones are kept" do
     kept_turn = @install.usage_turns.create!(turn_id: "turn-364", day: 364.days.ago.to_date)
     @install.usage_turns.create!(turn_id: "turn-366", day: 366.days.ago.to_date)
@@ -87,13 +101,15 @@ class DailyExpiryTest < ActiveSupport::TestCase
     transcript_from(uploaded: 400.days)
     transcript_from(uploaded: 400.days)
     outcome_from(400.days)
+    diagnostic_log_from(100.days)
 
     log = capture_log { DailyExpiry.run_once }
 
     assert_match(/feedback_expiry deleted=1/, log)
     assert_match(/transcript_expiry deleted=2/, log)
     assert_match(/outcome_expiry deleted=1/, log)
-    assert_equal [ 0, 0, 0 ], [ Feedback.count, CallTranscript.count, DiagnosisOutcome.count ]
+    assert_match(/diagnostic_log_expiry deleted=1/, log)
+    assert_equal [ 0, 0, 0, 0 ], [ Feedback.count, CallTranscript.count, DiagnosisOutcome.count, DiagnosticLog.count ]
   end
 
   test "a failed kind logs its failure, the other kind still runs, and the next run deletes it" do

@@ -5,15 +5,21 @@ struct CarMenu: View {
     let locked: Bool
     let onPick: (GarageShown.Car) -> Void
     let onAnotherCar: () -> Void
-    let onGarage: () -> Void
+    let onAddCar: () -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             ForEach(garage.cars) { car in
-                MenuRow(text: car.name, picked: picked(car), enabled: !locked) { onPick(car) }
+                MenuRow(text: car.name, mark: picked(car) ? .picked : .unpicked, enabled: !locked) { onPick(car) }
             }
-            MenuRow(text: GarageWords.anotherCar, picked: anotherPicked, enabled: !locked, action: onAnotherCar)
-            MenuRow(text: GarageWords.title, picked: false, enabled: true, action: onGarage)
+            MenuRow(text: GarageWords.anotherCar, mark: anotherPicked ? .picked : .unpicked, enabled: !locked, action: onAnotherCar)
+            Rectangle()
+                .fill(OttoColors.line)
+                .frame(height: OttoStroke.rule)
+                .padding(.horizontal, OttoSize.menuPadding)
+                .padding(.vertical, OttoSpace.near)
+                .accessibilityHidden(true)
+            MenuRow(text: Words.addCarTitle, mark: .add, enabled: !locked, action: onAddCar)
         }
         .padding(.vertical, OttoSpace.near)
         .frame(minWidth: OttoSize.menuWidth, alignment: .leading)
@@ -39,8 +45,14 @@ struct CarMenu: View {
 }
 
 private struct MenuRow: View {
+    enum Mark {
+        case picked
+        case unpicked
+        case add
+    }
+
     let text: String
-    let picked: Bool
+    let mark: Mark
     let enabled: Bool
     let action: () -> Void
 
@@ -52,9 +64,9 @@ private struct MenuRow: View {
                     .truncationMode(.tail)
                     .frame(maxWidth: MenuRow.longest, alignment: .leading)
                 Spacer(minLength: 0)
-                Punched(icon: .check)
+                Punched(icon: mark == .add ? .plus : .check)
                     .foregroundStyle(OttoColors.onInk)
-                    .opacity(picked ? 1 : 0)
+                    .opacity(mark == .unpicked ? 0 : 1)
             }
             .padding(.horizontal, OttoSize.menuPadding)
             .frame(maxWidth: .infinity, minHeight: OttoSize.menuRow, alignment: .leading)
@@ -63,7 +75,7 @@ private struct MenuRow: View {
         .buttonStyle(.plain)
         .disabled(!enabled)
         .opacity(enabled ? 1 : MenuRow.offOpacity)
-        .accessibilityAddTraits(picked ? .isSelected : [])
+        .accessibilityAddTraits(mark == .picked ? .isSelected : [])
     }
 
     private static let longest: CGFloat = 260

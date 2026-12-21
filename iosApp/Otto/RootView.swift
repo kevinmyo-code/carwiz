@@ -15,7 +15,6 @@ struct RootView: View {
     @EnvironmentObject private var account: AccountModel
     @State private var screen = AppScreen.home
     @AppStorage(Appearance.storageKey) private var appearanceKey = Appearance.light.rawValue
-    @Environment(\.colorScheme) private var scheme
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
@@ -80,8 +79,6 @@ struct RootView: View {
                 HomeScreen(
                     garage: garage.shown,
                     callLive: call.live,
-                    dark: scheme == .dark,
-                    onToggleDark: { choose(scheme == .dark ? .light : .dark) },
                     onCall: call.call,
                     onPick: { car in
                         guard !call.live else { return }
@@ -91,10 +88,7 @@ struct RootView: View {
                         guard !call.live else { return }
                         garage.selectAnotherCar()
                     },
-                    onGarage: { screen = .garage },
-                    onOpenCar: { screen = .car($0.id) },
-                    onAdapter: { screen = .adapter },
-                    onSettings: { screen = .settings }
+                    onGo: { screen = $0 }
                 )
                 .onAppear(perform: homeWarmUp.homeShown)
             }
@@ -108,7 +102,7 @@ struct RootView: View {
                     scanActions: scanActions,
                     callLive: call.live,
                     onRename: { garage.rename(car, to: $0) },
-                    onMaintenance: { screen = .maintenance(car.id, .maintenance) },
+                    onMaintenance: { screen = .maintenance(car.id, .maintenance, back: .car(car.id)) },
                     onPhoto: { garage.savePhoto($0, for: car) },
                     onRemovePhoto: { garage.removePhoto(car) },
                     onCall: {
@@ -123,9 +117,9 @@ struct RootView: View {
                         }
                         call.callAbout(ask)
                     },
-                    onLiveData: { screen = .liveData(car: car.id) },
+                    onLiveData: { screen = .liveData(back: .car(car.id)) },
                     onSwitch: { screen = .garage },
-                    onDriveHistory: { screen = .driveHistory(car.id) },
+                    onDriveHistory: { screen = .driveHistory(car.id, back: .car(car.id)) },
                     onGuides: { screen = .repairGuides(car.id) },
                     onOpenCode: { screen = .freezeFrame(car: car.id, code: $0.code) },
                     onCodes: { screen = .codes(car.id) },
@@ -146,19 +140,19 @@ struct RootView: View {
             } else {
                 garageScreen
             }
-        case let .maintenance(id, page):
+        case let .maintenance(id, page, back):
             if let car = garage.shown.cars.first(where: { $0.id == id }) {
-                MaintenancePages(car: car, page: page, garage: garage, onPage: { screen = .maintenance(id, $0) }, onCar: { screen = .car(id) })
+                MaintenancePages(car: car, page: page, garage: garage, onPage: { screen = .maintenance(id, $0, back: back) }, onBack: { screen = back })
             } else {
                 garageScreen
             }
-        case let .liveData(car):
+        case let .liveData(back):
             LiveDataScreen(
                 shown: live.shown,
                 paused: live.paused,
                 onFocus: live.choose,
                 onPause: live.togglePause,
-                onBack: { screen = .car(car) }
+                onBack: { screen = back }
             )
             .onAppear(perform: live.show)
             .onDisappear(perform: live.leave)
@@ -186,14 +180,14 @@ struct RootView: View {
             } else {
                 garageScreen
             }
-        case let .driveHistory(id):
+        case let .driveHistory(id, back):
             if let car = garage.shown.cars.first(where: { $0.id == id }) {
                 DriveHistoryScreen(
                     shown: driveHistory.shown,
                     calendar: driveHistory.calendar,
                     onPickDay: driveHistory.pick,
                     onPickReading: driveHistory.pick,
-                    onBack: { screen = .car(id) }
+                    onBack: { screen = back }
                 )
                 .onAppear { driveHistory.show(car) }
                 .onDisappear(perform: driveHistory.leave)
@@ -208,12 +202,12 @@ struct RootView: View {
             } else {
                 garageScreen
             }
-        case .addCar:
+        case let .addCar(back):
             AddCarScreen(
                 distanceSymbol: garage.distanceSymbol,
                 wrongFields: garage.wrongFields,
                 onAdd: { screen = .car(garage.addByHand($0)) },
-                onBack: { screen = .garage }
+                onBack: { screen = back }
             )
         case .adapter:
             AdapterScreen(
@@ -302,7 +296,7 @@ struct RootView: View {
                 screen = .home
             },
             onDelete: garage.delete,
-            onAdd: { screen = .addCar },
+            onAdd: { screen = .addCar(back: .garage) },
             onDisconnect: garage.disconnect,
             onOpenAdapter: { screen = .adapter },
             onBack: { screen = .home }
