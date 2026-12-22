@@ -73,6 +73,13 @@ class FrameSheetsTest {
     }
 
     @Test
+    fun aVoltageIsNeverCalledHighOrLowBecauseSmartChargingMovesItOnHealthyCars() {
+        listOf(12.4, 14.2, 15.1).forEach { volts ->
+            assertNull(sheet(*idling, LivePid.ControlModuleVoltage to Reading.Read(volts)).bar("control module voltage")?.normal, "$volts V")
+        }
+    }
+
+    @Test
     fun withNoSpeedReadOnlyRangesThatHoldBothIdlingAndDrivingAreShaded() {
         val shown = sheet(LivePid.LongTermFuelTrimBank1 to Reading.Read(0.0), LivePid.EngineLoad to Reading.Read(20.0))
         assertEquals(FrameCondition.Unknown, shown.condition)

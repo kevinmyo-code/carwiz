@@ -35,7 +35,7 @@ private val PERCENT = noNormal(scale = 0.0..100.0)
 private val TIMING_ADVANCE = atIdle(scale = -10.0..50.0, normal = 0.0..20.0)
 private val NARROWBAND_VOLTS = always(scale = 0.0..1.1, normal = 0.1..0.9)
 private val WIDEBAND_LAMBDA = atIdle(scale = 0.6..1.4, normal = 0.97..1.03)
-private val MODULE_VOLTAGE = always(scale = 10.0..16.0, normal = 13.2..14.8)
+private val MODULE_VOLTAGE = noNormal(scale = 10.0..16.0)
 
 val LivePid.frameRange: FrameRange
     get() = when (this) {
