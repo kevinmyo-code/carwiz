@@ -1,5 +1,6 @@
 package app.otto.graph
 
+import app.otto.backend.NoPushServer
 import app.otto.garage.NearbyAdapter
 import app.otto.garage.OutcomeUploads
 import app.otto.garage.PendingLog
@@ -51,8 +52,8 @@ internal class CallPhone(private val test: TestScope, plugged: FakeCar) {
         PhoneFiles(Text(), {}, Text(), Drives(), Calls(), Unreadable(), null, Text()),
         dongle,
         { VinDecode.UnknownVin },
-        BackendPorts(false, CountedUploads(), OutcomeUploads { _ -> error("no outcome is due in these tests") }, CountedLogs(), NoFeedbackBox),
-        UserSwitches(MutableStateFlow(true), MutableStateFlow(true)),
+        BackendPorts(false, CountedUploads(), OutcomeUploads { _ -> error("no outcome is due in these tests") }, CountedLogs(), NoFeedbackBox, NoPushServer),
+        UserSwitches(MutableStateFlow(true), MutableStateFlow(true), MutableStateFlow(true)),
         MutableStateFlow(true),
         MutableStateFlow(true),
         { Units.Metric },
