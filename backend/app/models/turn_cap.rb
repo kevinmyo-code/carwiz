@@ -3,7 +3,6 @@ class TurnCap < Data.define(:kind, :limit, :used_key, :limit_key)
   VOICE_KEY = "voice_key"
   ALERT_DAILY_LIMIT = 30
   VOICE_KEY_DAILY_LIMIT = 48
-  ALL_INSTALLS_VOICE_KEY_DAILY_LIMIT = 500
 
   OtherKind = Class.new(StandardError)
 

@@ -68,7 +68,7 @@ Kevin approved these limits on 2026-12-18 for the first testers of direct voice.
 | Longest call | 15 min | `CallLimits.LONGEST_CALL` | A code change and a new build. |
 | Spoken driving alerts for each install each UTC day | 30 | `TurnCap::ALERT_DAILY_LIMIT` on the backend | A code change and a deploy. |
 | Key requests for each install each UTC day | 48 | `TurnCap::VOICE_KEY_DAILY_LIMIT` on the backend | A code change and a deploy. It is a backstop for a phone that never reports its talk. |
-| Key requests for all installs together each UTC day | 500 | `TurnCap::ALL_INSTALLS_VOICE_KEY_DAILY_LIMIT` on the backend | A code change and a deploy. It is a backstop for installs signed up only to get more keys. Its count lives in `voice_key_days`, so deleting an install does not lower it, and a key counts only once it is minted. |
+| Key requests for all installs together each UTC day | 500 | `VoiceKeyDay::LIMIT` on the backend | A code change and a deploy. It is a backstop for installs signed up only to get more keys. Its count lives in `voice_key_days`, so deleting an install does not lower it, and a key counts only once it is minted. |
 | Key requests from one address each hour | 120 | `VoiceTokensController::REQUESTS_PER_HOUR` on the backend | A code change and a deploy. IPv6 counts by its `/64`. A live call asks 12 an hour. |
 | Sign-ups from one address each hour | 10 | `InstallsController::SIGN_UPS_PER_HOUR` on the backend | A code change and a deploy. IPv6 counts by its `/64`. |
 | New installs that have not passed the [app check](app-check.md) | Not refused | `APP_CHECK_ENFORCED_FROM` on the backend | See [refuse phones that have not passed](app-check.md#refuse-phones-that-have-not-passed). |

@@ -254,12 +254,12 @@ class VoiceTokensTest < ActionDispatch::IntegrationTest
   end
 
   def with_all_installs_limit(limit)
-    kept = TurnCap::ALL_INSTALLS_VOICE_KEY_DAILY_LIMIT
-    TurnCap.send(:remove_const, :ALL_INSTALLS_VOICE_KEY_DAILY_LIMIT)
-    TurnCap.const_set(:ALL_INSTALLS_VOICE_KEY_DAILY_LIMIT, limit)
+    kept = VoiceKeyDay::LIMIT
+    VoiceKeyDay.send(:remove_const, :LIMIT)
+    VoiceKeyDay.const_set(:LIMIT, limit)
     yield
   ensure
-    TurnCap.send(:remove_const, :ALL_INSTALLS_VOICE_KEY_DAILY_LIMIT)
-    TurnCap.const_set(:ALL_INSTALLS_VOICE_KEY_DAILY_LIMIT, kept)
+    VoiceKeyDay.send(:remove_const, :LIMIT)
+    VoiceKeyDay.const_set(:LIMIT, kept)
   end
 end

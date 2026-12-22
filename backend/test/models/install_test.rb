@@ -25,7 +25,7 @@ class InstallTest < ActiveSupport::TestCase
 
   test "a voice key refused at the all installs cap leaves the install's count unchanged" do
     install, = Install.register
-    VoiceKeyDay.take(Date.current, limit: TurnCap::ALL_INSTALLS_VOICE_KEY_DAILY_LIMIT) until VoiceKeyDay.used_up?(Date.current)
+    VoiceKeyDay.take(Date.current) until VoiceKeyDay.used_up?(Date.current)
 
     count = install.take_voice_key(day: Date.current)
 
