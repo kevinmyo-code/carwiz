@@ -3,7 +3,7 @@ import SwiftUI
 struct ConfirmSheet: View {
     var label: String? = nil
     let title: String
-    let message: String
+    let message: String?
     var secondMessage: String? = nil
     let action: String
     var cancel = Words.cancel
@@ -12,8 +12,10 @@ struct ConfirmSheet: View {
 
     var body: some View {
         Sheet(title: title, label: label, onDismiss: onDismiss) {
-            OttoText(message, .lead)
-                .fixedSize(horizontal: false, vertical: true)
+            if let message {
+                OttoText(message, .lead)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
             if let secondMessage {
                 OttoText(secondMessage, .lead)
                     .fixedSize(horizontal: false, vertical: true)
