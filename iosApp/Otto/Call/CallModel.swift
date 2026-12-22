@@ -12,6 +12,7 @@ final class CallModel: ObservableObject {
     @Published private(set) var mic = MicAccess.now
 
     let demoVoice: Bool
+    private(set) var opensNew = false
     private let phone: OttoPhone
     private var watch: CallWatch?
 
@@ -97,8 +98,9 @@ final class CallModel: ObservableObject {
     }
 
     private func opensNewCall() -> Bool {
+        opensNew = !live
         onCallScreen = true
-        guard !live else { return false }
+        guard opensNew else { return false }
         startedAt = Date()
         photoTrouble = nil
         return true
@@ -111,6 +113,7 @@ final class CallModel: ObservableObject {
     }
 
     func returnToCall() {
+        opensNew = false
         onCallScreen = true
     }
 

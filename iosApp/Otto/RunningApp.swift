@@ -1,0 +1,137 @@
+import OttoShared
+import SwiftUI
+
+struct RunningApp: View {
+    @EnvironmentObject private var call: CallModel
+    @EnvironmentObject private var garage: GarageModel
+    @EnvironmentObject private var pastCalls: PastCallsModel
+    @EnvironmentObject private var notifications: NotificationAccess
+    @EnvironmentObject private var update: UpdateModel
+    @EnvironmentObject private var reportIssue: ReportIssueModel
+    @EnvironmentObject private var push: PushModel
+    @Environment(\.openURL) private var openURL
+    @Environment(\.moves) private var moves
+    @Environment(\.loops) private var loops
+    @State private var visit = PageVisit.first
+    @State private var settledOpen = false
+    @State private var openedByBar = false
+
+    var body: some View {
+        ZStack(alignment: .bottom) {
+            underCall
+        }
+        .overlayPreferenceValue(CallSpots.self) { spots in
+            CallLayer(spots: spots, cover: cover, openedByBar: openedByBar)
+        }
+        .onChange(of: garage.shown.foundCar, initial: true) { _, found in
+            guard let found else { return }
+            go(to: .car(found), from: page.screen)
+            garage.dismissScan()
+        }
+        .task(id: call.onCallScreen) { await settle(open: call.onCallScreen) }
+    }
+
+    private var page: PageVisit {
+        visit.fallingBack(to: visit.screen.orFallback(garage: garage.shown, pastCalls: pastCalls.shown))
+    }
+
+    private var cover: CallCover {
+        CallCover(open: call.onCallScreen, settledOpen: settledOpen)
+    }
+
+    private func go(to next: AppScreen, from shown: AppScreen) {
+        visit.go(to: next, from: shown)
+    }
+
+    private func settle(open: Bool) async {
+        if moves {
+            try? await Task.sleep(for: .seconds(open ? OttoMotion.callOpen : OttoMotion.callClose))
+        }
+        guard !Task.isCancelled else { return }
+        settledOpen = open
+        openedByBar = false
+        if open {
+            go(to: .home, from: page.screen)
+        }
+    }
+
+    @ViewBuilder
+    private var underCall: some View {
+        if let ask = update.ask, ask.mustUpdate {
+            UpdateScreen(onUpdate: { openStore(ask) })
+                .allowsHitTesting(!call.onCallScreen)
+                .accessibilityHidden(call.onCallScreen)
+        } else {
+            pages
+                .environment(\.loops, loops && cover != .full)
+                .allowsHitTesting(!call.onCallScreen)
+                .accessibilityHidden(call.onCallScreen)
+                .ignoresSafeArea(.keyboard, edges: cover == .none ? [] : .bottom)
+                .onChange(of: push.tappedCar) { _, car in
+                    guard let car else { return }
+                    go(to: .car(car), from: page.screen)
+                    push.tapOpened()
+                }
+                .onChange(of: garage.added) { _, added in
+                    if added != nil {
+                        notifications.ask()
+                    }
+                }
+        }
+    }
+
+    private var pages: some View {
+        let page = page
+        return ZStack(alignment: .bottom) {
+            PageStack(page: page, onGo: { go(to: $0, from: page.screen) })
+                .safeAreaInset(edge: .top, spacing: 0) {
+                    if showsCallBar, let shown = call.shown {
+                        CallBar(word: shown.word, startedAt: call.startedAt, onReturn: returnByBar)
+                    }
+                }
+                .modifier(PageModels(onShow: cover == .full ? nil : page))
+            if cover != .full {
+                sheets
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var sheets: some View {
+        GarageOverlays(garage: garage, callLive: call.live, onJustCheck: call.justCheck)
+        ReportIssueSheet(state: reportIssue.state, actions: reportActions)
+        if call.heldStart != nil {
+            AiConsentSheet(onAgree: call.agreeToAi, onNotNow: call.notNow)
+        }
+        if let ask = update.ask {
+            UpdateSheet(onUpdate: { openStore(ask) }, onNotNow: update.notNow)
+        }
+    }
+
+    private var showsCallBar: Bool {
+        call.live && !(cover == .growing && call.opensNew)
+    }
+
+    private func returnByBar() {
+        openedByBar = true
+        call.returnToCall()
+    }
+
+    private func openStore(_ ask: UpdateAsk) {
+        guard let store = URL(string: ask.storeUrl) else { return }
+        openURL(store)
+    }
+
+    private var reportActions: ReportIssueActions {
+        ReportIssueActions(
+            onTalk: {
+                reportIssue.close()
+                call.callAbout(CallAsk.Companion.shared.reportIssue())
+            },
+            onType: reportIssue.type,
+            onEdit: reportIssue.edit,
+            onSend: reportIssue.send,
+            onClose: reportIssue.close
+        )
+    }
+}

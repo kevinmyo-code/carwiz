@@ -97,25 +97,3 @@ struct OttoApp: App {
         Bundle.main.object(forInfoDictionaryKey: "OttoBackendURL") as? String ?? ""
     }
 }
-
-enum AppScreen {
-    case home
-    case garage
-    case car(String)
-    indirect case maintenance(String, MaintenancePage, back: AppScreen)
-    indirect case liveData(back: AppScreen)
-    case codes(String)
-    indirect case shareScan(String, back: AppScreen)
-    indirect case driveHistory(String, back: AppScreen)
-    case healthHistory(String)
-    case repairGuides(String)
-    case repairGuide(car: String, guide: String)
-    case freezeFrame(car: String, code: String)
-    indirect case addCar(back: AppScreen)
-    case adapter
-    case settings
-    case memory
-    case notices
-    case pastCalls
-    case transcript(String)
-}
