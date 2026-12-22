@@ -27,7 +27,19 @@ class JapaneseTunerRepairGuidesTest {
 
     @Test
     fun aTypeRGetsTheGuidesOfItsOwnEngineBeforeItsSizeIsKnown() {
-        assertEquals(listOf("honda-k20-vtec-pressure-switch", "honda-k20-vtc-strainer"), guidesFor("Honda", "Civic Type R", 2008))
+        assertEquals(
+            listOf(
+                "honda-k20-vtec-pressure-switch",
+                "honda-k20-vtc-strainer",
+                "honda-k20-spark-plugs",
+                "honda-k20-valve-adjustment",
+                "honda-valve-cover-oil-leak",
+                "honda-k-series-oil-use-check",
+                "honda-k20-manual-gearbox-fluid",
+                "honda-k20-clutch-bleed",
+            ),
+            guidesFor("Honda", "Civic Type R", 2008),
+        )
         assertEquals(
             listOf("honda-vtec-solenoid-gasket", "honda-distributor-igniter", "honda-idle-air-valve-cleaning"),
             guidesFor("Honda", "Civic Type R", 1998),
