@@ -180,6 +180,25 @@ A car history PDF carries a seal, so that a buyer can see whether anyone changed
 - The request logs filter `sha256` and `seal`.
 - The signing key comes from `SECRET_KEY_BASE`. After a change to it, every older report answers `unknown_seal`, so keep the old secret as a rotation of `ReportSeal.verifier`.
 
+## Car transfers
+
+A seller can hand a car's history to its new owner with a link. The seller's phone seals the car with a key that only the link carries, so the backend holds bytes that it cannot open. `CarTransfer` holds the rules.
+
+| Request | Who | What it does |
+| --- | --- | --- |
+| `POST /car_transfers` with `claim` and `sealed` | Seller | Stores the sealed car and answers its `code` and `expires_at`. An install can have 10 waiting cars. |
+| `GET /car_transfers/:code` | Seller | Answers `waiting`, `taken` once a buyer's phone claimed the car, or `received` once that phone saved it. |
+| `DELETE /car_transfers/:code` | Seller | Cancels the transfer and deletes the car. Answers `409` once a buyer took it. |
+| `GET /car/:code` | Anyone | The page behind the link, which opens the app. It is the same page for every code. |
+| `POST /car_transfers/:code/open` with `claim` | Buyer | Answers the sealed car, when it was sent, and whether the seller's install had passed the [app check](#app-check). |
+| `POST /car_transfers/:code/take` with `claim` | Buyer | Gives the car to this install alone. The seller's install, and any install signed in to the same account, gets `403` here and from `open`, so a seller cannot use up their own link. |
+| `POST /car_transfers/:code/received` with `claim` | Buyer | Says that the phone saved the car. The backend then deletes the sealed car. |
+
+- The link is `/car/<code>#<key>`. A browser does not send the part after `#`, so the key reaches neither the backend nor its logs. The phone derives `claim` from the key, and the backend keeps only the SHA-256 of `claim`. So a code from a log opens nothing.
+- A phone that stops between `take` and `received` can open and take the car again. No other phone can.
+- A link works for 6 days. `DailyExpiry` then deletes the row, so a sealed car is gone within 7 days. **Delete my data** on the seller's phone deletes it at once.
+- The request logs filter `claim` and `sealed`.
+
 ## The monthly spend cap
 
 Each install may spend `MONTHLY_SPEND_CAP_CENTS` of estimated vendor cost each UTC month, 300 cents when the variable is unset. Rails cannot read the vendors' bills per install, so it estimates the spend from what it counts. `SpendRates` holds the rates.
