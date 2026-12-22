@@ -79,12 +79,15 @@ class BleRadio(private val context: Context, private val log: DebugLog) : Adapte
         if (!context.grants(permissionsFor(BluetoothUse.Connect))) return Connection.Failed(ScanProblem.NotAllowed)
         @SuppressLint("MissingPermission")
         val peer = BluetoothGattPeer.connectGatt(context, device, log) ?: return Connection.Failed(ScanProblem.CouldNotConnect)
+        val bluetoothOff = BluetoothOffReceiver(peer::bluetoothWentOff)
+        context.registerReceiver(bluetoothOff, BluetoothOffReceiver.changes)
         return try {
             when (val opened = GattLink.open(peer, log)) {
                 is Connection.Failed -> opened
                 is Connection.Open -> Connection.Open(use(opened.value))
             }
         } finally {
+            context.unregisterReceiver(bluetoothOff)
             @SuppressLint("MissingPermission")
             peer.close()
         }

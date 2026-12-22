@@ -87,6 +87,8 @@ internal class BluetoothGattPeer private constructor(
         return status == BluetoothGatt.GATT_SUCCESS
     }
 
+    fun bluetoothWentOff() = events.bluetoothWentOff()
+
     @RequiresPermission(Manifest.permission.BLUETOOTH_CONNECT)
     fun close() = current.close()
 
