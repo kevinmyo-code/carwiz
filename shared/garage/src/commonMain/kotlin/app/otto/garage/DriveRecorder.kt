@@ -14,6 +14,7 @@ class DriveRecorder(
     private val linkedCar: () -> CarId?,
     private val kept: suspend (CarId) -> Boolean,
     private val now: () -> Instant,
+    private val drove: suspend (RecordedDrive) -> Unit,
     private val log: DebugLog = DebugLog.Off,
 ) {
     private var tape: DriveTape? = null
@@ -42,6 +43,7 @@ class DriveRecorder(
         val drive = current.drive(car) ?: return
         try {
             book.save(drive, kept)
+            drove(drive)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {

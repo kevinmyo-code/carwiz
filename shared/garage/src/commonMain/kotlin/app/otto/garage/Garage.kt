@@ -4,6 +4,7 @@ import app.otto.model.CarDetails
 import app.otto.model.CarId
 import app.otto.model.CriticalDetail
 import app.otto.model.DistanceCount
+import app.otto.model.DriveSince
 import app.otto.model.OdometerReading
 import app.otto.model.OdometerReadings
 import app.otto.model.UserName
@@ -44,6 +45,11 @@ data class SavedCar(
     private fun counting(scan: Scan): SavedCar {
         val counted = scan.reads.kilometresCounted?.takeIf { scan.vin != null && scan.vin == vin } ?: return this
         return copy(odometers = odometers.counting(DistanceCount(counted.highest, scan.at, counted.computers)))
+    }
+
+    internal fun drove(drive: RecordedDrive): SavedCar {
+        val told = odometers.told ?: return this
+        return copy(odometers = odometers.driving(DriveSince(told.at, drive.started, drive.ended, drive.kilometresSince(told.at))))
     }
 
     internal fun readFromCar(read: OdometerFromCar, at: Instant): SavedCar {
@@ -102,6 +108,8 @@ data class Garage(
         val owner = carWith(read.vin) ?: return this
         return change(owner.id) { it.readFromCar(read, at) }
     }
+
+    internal fun drove(drive: RecordedDrive): Garage = change(drive.car) { it.drove(drive) }
 
     fun carWith(vin: Vin): SavedCar? = cars.firstOrNull { it.vin == vin }
 

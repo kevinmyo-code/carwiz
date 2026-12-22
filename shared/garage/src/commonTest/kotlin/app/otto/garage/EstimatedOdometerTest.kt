@@ -92,6 +92,12 @@ class EstimatedOdometerTest {
     }
 
     @Test
+    fun aServiceFromBeforeTheEstimateWithAHigherMileageShowsTheEstimateRanLow() {
+        val brakes = ServiceEntry(ServiceWork.Listed(ServiceItem.BrakePads), DoneWhen.On(LocalDate(2026, 12, 3)), Miles(50_400), EntrySource.App)
+        assertEquals(Miles(50_400), driven.logService(civic, brakes, null, start + 4.days, TimeZone.UTC).odometers.current?.miles)
+    }
+
+    @Test
     fun aNoteAddedToAServiceSavedAtTheEstimateLeavesTheMileageAlone() {
         val later = driven.loggedToday(50_200).refreshed(counting(1_483, 5))
         val entry = later.car(civic)!!.maintenance.entries.single()

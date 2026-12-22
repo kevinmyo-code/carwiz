@@ -16,7 +16,7 @@ import kotlinx.datetime.plus
 internal fun SavedCar.odometerMovedBy(entry: ServiceEntry, now: Instant, zone: TimeZone): SavedCar {
     val miles = entry.mileage?.takeIf { it != odometers.estimate?.miles } ?: return this
     val reading = OdometerReading(miles, minOf(entry.done.span(zone).endInclusive, now), OdometerSource.Told)
-    val estimatedSince = odometers.estimate?.let { it.at > reading.at } ?: false
+    val estimatedSince = odometers.estimate?.let { it.at > reading.at && it.miles.value >= miles.value } ?: false
     return if (!estimatedSince && !reading.isOld(now) && reading.movesOn(odometers.lastRead)) readOdometer(reading) else this
 }
 

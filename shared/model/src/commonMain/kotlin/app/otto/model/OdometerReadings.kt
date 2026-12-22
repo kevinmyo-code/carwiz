@@ -1,6 +1,12 @@
 package app.otto.model
 
+import kotlin.time.Instant
+
 data class OdometerConflict(val told: OdometerReading, val car: OdometerReading, val confirmed: Boolean)
+
+enum class EstimateBasis { DistanceCount, RecordedDrives }
+
+data class OdometerEstimate(val reading: OdometerReading, val basis: EstimateBasis)
 
 @ConsistentCopyVisibility
 data class OdometerReadings private constructor(
@@ -8,6 +14,7 @@ data class OdometerReadings private constructor(
     val car: OdometerReading?,
     val conflictConfirmed: Boolean,
     val counted: CountedDistance? = null,
+    val driven: DrivenDistance? = null,
 ) {
     val newest: OdometerReading?
         get() = listOfNotNull(told, car).maxByOrNull { it.at }
@@ -24,18 +31,34 @@ data class OdometerReadings private constructor(
     val lastRead: OdometerReading?
         get() = if (conflict != null) car else newest
 
-    val estimate: OdometerReading?
+    private val estimateFromCount: OdometerEstimate?
         get() {
-            val told = told?.takeIf { car == null } ?: return null
-            val counted = counted?.takeIf { it.startsAt(told) && it.kilometres > 0 && it.last.at > told.at } ?: return null
-            return OdometerReading(Miles(told.miles.value + DistanceUnit.Kilometres.toMiles(counted.kilometres).value), counted.last.at, OdometerSource.Estimated)
+            val told = told ?: return null
+            val counted = counted?.takeIf { it.startsAt(told) } ?: return null
+            return estimate(told, counted.kilometres, counted.last.at, EstimateBasis.DistanceCount)
         }
+
+    private val estimateFromDrives: OdometerEstimate?
+        get() {
+            val told = told ?: return null
+            val driven = driven?.takeIf { it.startsAt(told) } ?: return null
+            return estimate(told, driven.kilometres.toInt(), driven.lastDrive.heard, EstimateBasis.RecordedDrives)
+        }
+
+    val estimated: OdometerEstimate?
+        get() = listOfNotNull(estimateFromCount, estimateFromDrives).maxByOrNull { it.reading.miles.value }
+
+    val estimate: OdometerReading?
+        get() = estimated?.reading
+
+    internal val lastKnownInFull: OdometerReading?
+        get() = estimateFromCount?.reading ?: newest
 
     val current: OdometerReading?
         get() = estimate ?: lastRead
 
     operator fun plus(reading: OdometerReading): OdometerReadings = when (reading.source) {
-        OdometerSource.Car -> copy(car = reading, conflictConfirmed = conflictConfirmed && inLineWithLastCarReading(reading), counted = null).settled()
+        OdometerSource.Car -> copy(car = reading, conflictConfirmed = conflictConfirmed && inLineWithLastCarReading(reading), counted = null, driven = null).settled()
         OdometerSource.Told -> copy(told = reading, conflictConfirmed = true).settled()
         OdometerSource.Estimated -> error("an estimate is worked out from the told reading and never saved as one")
     }
@@ -43,7 +66,16 @@ data class OdometerReadings private constructor(
     fun counting(count: DistanceCount): OdometerReadings =
         if (car != null) this else copy(counted = counted?.plus(count, told) ?: CountedDistance.first(count, told))
 
-    fun notCounted(): OdometerReadings = copy(counted = null)
+    fun driving(drive: DriveSince): OdometerReadings =
+        if (car != null || told?.at != drive.reading) this else copy(driven = driven?.plus(drive) ?: DrivenDistance(drive))
+
+    fun withoutDistances(): OdometerReadings = copy(counted = null, driven = null)
+
+    private fun estimate(told: OdometerReading, kilometres: Int, at: Instant, basis: EstimateBasis): OdometerEstimate? {
+        if (car != null || kilometres <= 0 || at <= told.at) return null
+        val miles = Miles(told.miles.value + DistanceUnit.Kilometres.toMiles(kilometres).value)
+        return OdometerEstimate(OdometerReading(miles, at, OdometerSource.Estimated), basis)
+    }
 
     private fun inLineWithLastCarReading(reading: OdometerReading): Boolean =
         car?.let { checkOdometer(reading.miles, it, reading.at) == OdometerCheck.Plausible } ?: false
@@ -57,7 +89,13 @@ data class OdometerReadings private constructor(
 
         fun of(vararg readings: OdometerReading?): OdometerReadings = readings.filterNotNull().fold(None, OdometerReadings::plus)
 
-        fun saved(told: OdometerReading?, car: OdometerReading?, conflictConfirmed: Boolean, counted: CountedDistance? = null): OdometerReadings =
-            OdometerReadings(told?.takeIf { it.source == OdometerSource.Told }, car?.takeIf { it.source == OdometerSource.Car }, conflictConfirmed, counted).settled()
+        fun saved(
+            told: OdometerReading?,
+            car: OdometerReading?,
+            conflictConfirmed: Boolean,
+            counted: CountedDistance? = null,
+            driven: DrivenDistance? = null,
+        ): OdometerReadings =
+            OdometerReadings(told?.takeIf { it.source == OdometerSource.Told }, car?.takeIf { it.source == OdometerSource.Car }, conflictConfirmed, counted, driven).settled()
     }
 }

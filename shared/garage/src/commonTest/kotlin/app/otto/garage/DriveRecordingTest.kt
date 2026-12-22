@@ -1,6 +1,10 @@
 package app.otto.garage
 
 import app.otto.model.CarId
+import app.otto.model.EstimateBasis
+import app.otto.model.Miles
+import app.otto.model.OdometerReading
+import app.otto.model.OdometerSource
 import app.otto.obd.DtcCode
 import app.otto.obd.LivePid
 import app.otto.obd.SinceClearedAsk
@@ -8,6 +12,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.days
+import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
@@ -132,5 +137,60 @@ internal class DriveRecordingTest : WatchedDriveTest() {
         testScheduler.advanceTimeBy(3.minutes)
         assertEquals(wallClock - 800.days, book.startTimes(civic).first())
         assertEquals(2, book.startTimes(civic).size)
+    }
+
+    private suspend fun mileage() = garage.load().car(civic)?.odometers
+
+    private suspend fun tellTheMileage(at: Instant) =
+        garage.update { it.readOdometer(civic, OdometerReading(Miles(200_000), at, OdometerSource.Told)) }
+
+    @Test
+    fun aDriveMovesTheMileageOfACarThatGivesNoVin() = runTest {
+        carSays(movingAt60)
+        val watch = drivingTheCivic()
+        tellTheMileage(wallClock - 1.days)
+        testScheduler.advanceTimeBy(60.minutes)
+        assertEquals(EstimateBasis.RecordedDrives, mileage()?.estimated?.basis)
+        watch.disconnect()
+        runCurrent()
+        assertEquals(OdometerSource.Estimated, mileage()?.current?.source)
+        assertTrue(checkNotNull(mileage()?.current).miles.value in 200_036..200_037, "at ${mileage()?.current}")
+    }
+
+    @Test
+    fun onlyThePartOfTheDriveAfterTheMileageWasGivenCounts() = runTest {
+        carSays(movingAt60)
+        val watch = drivingTheCivic()
+        tellTheMileage(wallClock + 30.minutes)
+        testScheduler.advanceTimeBy(60.minutes)
+        watch.disconnect()
+        runCurrent()
+        assertTrue(checkNotNull(mileage()?.current).miles.value in 200_017..200_018, "at ${mileage()?.current}")
+    }
+
+    @Test
+    fun aDriveInAGuestCarLeavesTheMileageAlone() = runTest {
+        garage.update { it.add(civic, "Civic") }
+        tellTheMileage(wallClock - 1.days)
+        carSays(movingAt60)
+        val watch = watch()
+        watch.scanning.read(obdLink, ScanUse.Guest(SinceClearedAsk.Skip))
+        testScheduler.advanceTimeBy(20.minutes)
+        watch.disconnect()
+        runCurrent()
+        assertEquals(Miles(200_000), mileage()?.current?.miles)
+    }
+
+    @Test
+    fun theDrivenDistanceOutlivesARestart() = runTest {
+        val file = MemoryFile()
+        val speeds = (0..360).map { DriveSample(it * 10, 80.5) }
+        fun drive(started: Instant) = RecordedDrive(civic, started, started + 1.hours, mapOf(LivePid.VehicleSpeed to speeds), emptyList())
+        val told = OdometerReading(Miles(200_000), wallClock, OdometerSource.Told)
+        SavedGarage(GarageStore(file, KeptCopies())).update { it.add(civic, "Civic").readOdometer(civic, told).drove(drive(wallClock + 1.days)) }
+        val restarted = SavedGarage(GarageStore(file, KeptCopies())).load()
+        assertEquals(Miles(200_050), restarted.car(civic)?.odometers?.current?.miles)
+        assertEquals(Miles(200_050), restarted.drove(drive(wallClock + 1.days)).car(civic)?.odometers?.current?.miles)
+        assertEquals(Miles(200_100), restarted.drove(drive(wallClock + 2.days)).car(civic)?.odometers?.current?.miles)
     }
 }
