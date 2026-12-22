@@ -22,6 +22,7 @@ class OttoService : Service() {
         super.onCreate()
         createBackgroundChannel()
         scope.launch { combine(controls.workOnceKnown.filterNotNull(), controls.gate.appShown) { work, _ -> work }.collect(::show) }
+        scope.launch { DriveWakeLock(this@OttoService, controls.log).holdWhileDriving(controls.lastDriveRead) }
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {

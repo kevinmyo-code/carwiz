@@ -3,6 +3,7 @@ package app.otto.garage
 import app.otto.model.CarId
 import app.otto.model.Units
 import app.otto.obd.DebugLog
+import kotlin.time.ComparableTimeMark
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
@@ -70,6 +71,8 @@ class CarWatch(
     val reads = CallReads(time, log)
 
     val alerts: SharedFlow<DriveAlert> = drive.alerts
+
+    val lastDriveRead: StateFlow<ComparableTimeMark?> = drive.lastReadInTrip
 
     @OptIn(ExperimentalCoroutinesApi::class)
     val maybeDriving: StateFlow<Boolean> = combine(drive.driving, link.state, appShown) { driving, state, shown -> Triple(driving, state.carReach, shown) }

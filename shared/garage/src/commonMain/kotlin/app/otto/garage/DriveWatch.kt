@@ -33,6 +33,7 @@ class DriveWatch(private val time: TimeSource.WithComparableMarks, private val r
     private val carFoundAt = MutableStateFlow<ComparableTimeMark?>(null)
     private val hearing = Mutex()
     private val tripGoing = MutableStateFlow(false)
+    private val readInTrip = MutableStateFlow<ComparableTimeMark?>(null)
     private var trip: Trip? = null
     private var lastReadWithoutTrip: ComparableTimeMark? = null
     private var baselines = CodeBaselines()
@@ -40,6 +41,8 @@ class DriveWatch(private val time: TimeSource.WithComparableMarks, private val r
     val alerts: SharedFlow<DriveAlert> = raised.asSharedFlow()
 
     val driving: StateFlow<Boolean> = tripGoing.asStateFlow()
+
+    val lastReadInTrip: StateFlow<ComparableTimeMark?> = readInTrip.asStateFlow()
 
     fun carFound() {
         carFoundAt.value = time.markNow()
@@ -153,6 +156,7 @@ class DriveWatch(private val time: TimeSource.WithComparableMarks, private val r
                 lastReadWithoutTrip = at
                 return null
             }
+            readInTrip.value = at
             recorder.heard(reading, at)
             val alerts = current.hear(reading, at)
             current.silentFor(at) to alerts
@@ -183,6 +187,7 @@ class DriveWatch(private val time: TimeSource.WithComparableMarks, private val r
         if (trip == null) return
         trip = null
         tripGoing.value = false
+        readInTrip.value = null
         recorder.ended()
     }
 
