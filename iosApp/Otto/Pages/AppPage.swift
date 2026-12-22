@@ -178,6 +178,8 @@ struct AppPage: View {
                 onHelpImprove: helpImprove.choose,
                 recallAlerts: push.recallAlerts,
                 onRecallAlerts: push.chooseRecallAlerts,
+                carAlerts: push.carAlerts,
+                onCarAlerts: push.chooseCarAlerts,
                 remembers: memory.remembers,
                 onRemembers: memory.remember,
                 onOpenMemory: { onGo(.memory) },

@@ -33,6 +33,8 @@ enum FixedScreen {
                     onHelpImprove: { _ in },
                     recallAlerts: true,
                     onRecallAlerts: { _ in },
+                    carAlerts: true,
+                    onCarAlerts: { _ in },
                     remembers: true,
                     onRemembers: { _ in },
                     onOpenMemory: {},
