@@ -587,7 +587,7 @@ The tile lines other than Codes' are proposals that Kevin has not signed off. Th
 
 #### The car check
 
-Kevin picked "Screen plus call" from four mockups on 2026-12-22. The user types the VIN of a car they may buy, or plugs in the adapter, and Home shows what is known about it. The words are proposals that Kevin has not signed off, except where the Home list says so. The Android app has the check. The iPhone app needs it before the release.
+Kevin picked "Screen plus call" from four mockups on 2026-12-22. The user types the VIN of a car they may buy, or plugs in the adapter, and Home shows what is known about it. The words are proposals that Kevin has not signed off, except where the Home list says so. Both apps have the check, with the same blocks and the same words. The iPhone's was built with no Mac at hand, so nobody has looked at its screenshots yet.
 
 The start is one `card` block.
 
