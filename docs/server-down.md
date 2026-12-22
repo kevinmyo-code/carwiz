@@ -48,6 +48,8 @@ The database keeps its newer schema. The older server works with it, because [a 
 
 Restore when data was deleted or damaged, or when the instance does not start. RDS builds a new instance from its backups and leaves the old one as it is. The new instance holds everything up to the time that you pick, and nothing after it.
 
+These steps go back to any minute of the last day. For older damage, [start from a nightly copy](#start-from-a-nightly-copy) instead of items 1 and 2.
+
 Run the commands in [AWS CloudShell](https://console.aws.amazon.com/cloudshell/) with the console set to US East (Ohio), or on the laptop.
 
 1. Read the earliest and the latest time that you can go back to. The latest is a few minutes ago, because RDS saves the changes every 5 minutes.
@@ -97,19 +99,91 @@ Run the commands in [AWS CloudShell](https://console.aws.amazon.com/cloudshell/)
 6. When `carwiz-db` is `available`, ask the server the two questions again. The server connects again on its own.
 7. Keep `carwiz-db-old` until you are sure that nothing is missing. Only the old instance holds what was written after the time that you picked. It costs about $14 a month. To remove it, turn off its deletion protection and delete it.
 
+### Start from a nightly copy
+
+1. List the copies, and pick the newest one from before the damage:
+
+	```
+	aws rds describe-db-snapshots --db-instance-identifier carwiz-db --snapshot-type awsbackup \
+		--query "sort_by(DBSnapshots,&SnapshotCreateTime)[].[SnapshotCreateTime,DBSnapshotIdentifier]" --output text
+	```
+
+2. Build the new instance from that copy, with its identifier in place of `<copy>`:
+
+	```
+	group=$(aws ec2 describe-security-groups --filters Name=group-name,Values=carwiz-db \
+		--query "SecurityGroups[0].GroupId" --output text)
+	aws rds restore-db-instance-from-db-snapshot \
+		--db-instance-identifier carwiz-db-restored \
+		--db-snapshot-identifier <copy> \
+		--vpc-security-group-ids "$group" \
+		--no-publicly-accessible \
+		--deletion-protection
+	```
+
+3. Wait until `carwiz-db-restored` is `available`, as in item 3 above. Then set the limit that its disk may grow to, because the restore command has no option for it:
+
+	```
+	aws rds modify-db-instance --db-instance-identifier carwiz-db-restored \
+		--max-allocated-storage 40 --apply-immediately
+	```
+
+4. Go on with item 4 above.
+
 ## How far back the backups go
 
-RDS keeps 1 day of backups, because the AWS Free plan refuses more. After the upgrade to the Paid plan, keep 7 days. The change does not interrupt the database.
+| Who saves it | How far back | What you can go back to |
+| --- | --- | --- |
+| RDS | 1 day | Any minute |
+| AWS Backup, in the stack `otto-nightly-copies` from `infra/nightly-copies.yaml` | 7 days | The copy of each night, saved between 11:00 and 12:00 UTC |
+
+RDS keeps 1 day, because the AWS Free plan refuses more. The Free plan includes AWS Backup. The nightly copies run only after Kevin [turns them on](#turn-on-the-nightly-copies).
+
+- **Cost.** Nothing, while all backups together stay under 20 GB, the size of the database's disk. Each copy holds only what changed since the one before it.
+- **Time.** RDS does its own backup and maintenance between 03:00 and 11:00 UTC. A copy that starts in those windows, or in the hour before one, can fail, so the copies start at 11:00. Like RDS's own daily backup, a copy can pause the database for a few seconds, or for minutes when the database is large.
+- **When a copy is missed.** After 36 hours without a finished copy, Kevin gets an email whose title starts with `ALARM: "Otto's nightly copy"`. Otto still works then. This command shows why the copy failed:
+
+	```
+	aws backup list-backup-jobs --by-backup-vault-name otto-nightly-copies \
+		--query "BackupJobs[].[CreationDate,State,StatusMessage]" --output text
+	```
+
+Before a risky change, save a copy yourself. RDS keeps it until you delete it.
+
+```
+aws rds create-db-snapshot --db-instance-identifier carwiz-db --db-snapshot-identifier before-<change>
+```
+
+After an upgrade to the Paid plan, RDS can keep 7 days itself, and then you can go back to any minute of them. The change does not interrupt the database.
 
 ```
 aws rds modify-db-instance --db-instance-identifier carwiz-db --backup-retention-period 7 --apply-immediately
 ```
 
-Until then, take a snapshot before a risky change. RDS keeps a snapshot until you delete it.
+### Turn on the nightly copies
 
-```
-aws rds create-db-snapshot --db-instance-identifier carwiz-db --db-snapshot-identifier before-<change>
-```
+[Turn on the alarm on AWS](#turn-on-the-alarm-on-aws) first, because the copies use its email address. Run the commands on the laptop, in the folder of this repository, after `export AWS_PROFILE=carwiz AWS_REGION=us-east-2`.
+
+1. Deploy the template:
+
+	```
+	topic=$(aws cloudformation describe-stack-resource --stack-name otto-server-alarm \
+		--logical-resource-id Emails --query StackResourceDetail.PhysicalResourceId --output text)
+	aws cloudformation deploy --stack-name otto-nightly-copies --template-file infra/nightly-copies.yaml \
+		--capabilities CAPABILITY_IAM --parameter-overrides AlertTopic="$topic"
+	```
+
+2. Save the first copy now. Kevin can get one `ALARM` email before it is finished, so tell Kevin first.
+
+	```
+	database=$(aws rds describe-db-instances --db-instance-identifier carwiz-db \
+		--query "DBInstances[0].DBInstanceArn" --output text)
+	role=$(aws iam list-roles --query "Roles[?starts_with(RoleName, 'otto-nightly-copies')].Arn" --output text)
+	aws backup start-backup-job --backup-vault-name otto-nightly-copies --lifecycle DeleteAfterDays=7 \
+		--resource-arn "$database" --iam-role-arn "$role"
+	```
+
+3. Run the `list-backup-jobs` command above until the state is `COMPLETED`.
 
 ## How the alarms work
 
@@ -179,6 +253,12 @@ Sources:
 - Renaming an instance: https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_RenameInstance.html
 - Backup retention: https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_WorkingWithAutomatedBackups.BackupRetention.html
 - The end of the Free plan: https://docs.aws.amazon.com/awsaccountbilling/latest/aboutv2/free-tier-plans.html
+- AWS Backup on the Free plan: https://docs.aws.amazon.com/accounts/latest/reference/supported-services-sign-up-new.html
+- Nightly copies of RDS, and the free 20 GB that they share with RDS's own backups: https://docs.aws.amazon.com/aws-backup/latest/devguide/rds-backup.html
+- Why a copy fails near the RDS windows, and what the alarm counts: https://docs.aws.amazon.com/aws-backup/latest/devguide/cloudwatch.html
+- The hours of the RDS windows: https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_UpgradeDBInstance.Maintenance.html
+- The pause while a copy starts: https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_CreateSnapshot.html
+- Restore from a copy: https://docs.aws.amazon.com/cli/latest/reference/rds/restore-db-instance-from-db-snapshot.html
 - Scheduled workflows: https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule
 - The count of scheduled workflows, by a company that sells another scheduler: https://runwisp.com/blog/github-actions-cron-every-5-minutes/
 - Test an alarm on AWS: https://docs.aws.amazon.com/AmazonCloudWatch/latest/APIReference/API_SetAlarmState.html
