@@ -150,7 +150,7 @@ Google Play runs each new build on Firebase Test Lab devices for its pre-launch 
 
 - `phone` is the default. The Android app sends `test_lab` when the system setting `firebase.test.lab` is `true`. The iPhone app always sends `phone`, because Apple's review devices carry no such mark.
 - A `test_lab` install gets `403` with `why: test_device` from `POST /voice_tokens`, so it never spends Cartesia or Bedrock.
-- `likely_test_lab` marks the installs made before the app sent its device whose usage all fell on the UTC day they registered. Migration `20261222000003` set it once. It is a guess, so these installs still get voice keys, and a person who used Otto on a single day is counted among them.
+- `likely_test_lab` marks the installs made before the app sent its device whose usage all fell on the UTC day they registered. Migration `20261222000003` set it once. It is a guess, so these installs still get voice keys. The first request that such an install sends more than a day after it registered, `Install::TEST_DEVICE_GONE_AFTER`, turns it into a `phone`, because a test device registers a new install on each run. A person who used Otto on a single day stays counted among the test devices.
 - `GET /admin/bills` asks Cartesia's `GET /usage/credits` with `CARTESIA_ADMIN_API_KEY` and keeps the answer 10 minutes, and asks AWS Cost Explorer's `GetCostAndUsage` with the `otto-cost-reader` key, `AWS_COST_ACCESS_KEY_ID` and `AWS_COST_SECRET_ACCESS_KEY`, and keeps the answer 6 hours, because each Cost Explorer request costs $0.01. `VendorBills` holds the times. A failure is not kept, so the next read asks again.
 - An install shows as the first 8 characters of its id. The page shows no token, transcript, or car.
 

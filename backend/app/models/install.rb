@@ -1,4 +1,6 @@
 class Install < ApplicationRecord
+  TEST_DEVICE_GONE_AFTER = 1.day
+
   class Gone < StandardError; end
 
   belongs_to :user, optional: true
@@ -28,6 +30,10 @@ class Install < ApplicationRecord
 
   def self.digest(token)
     OpenSSL::Digest::SHA256.hexdigest(token)
+  end
+
+  def settle_device_guess
+    phone! if likely_test_lab? && created_at.before?(TEST_DEVICE_GONE_AFTER.ago)
   end
 
   def forget!
