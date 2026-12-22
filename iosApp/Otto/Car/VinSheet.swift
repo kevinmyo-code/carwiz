@@ -29,7 +29,7 @@ struct VinSheet: View {
             )
         } buttons: {
             TonalButton(text: Words.cancel, action: onDismiss)
-            SolidButton(text: Words.save, enabled: read == "Ready") { onSave(typed) }
+            SolidButton(text: Words.save, enabled: read == "CanSave") { onSave(typed) }
         }
     }
 

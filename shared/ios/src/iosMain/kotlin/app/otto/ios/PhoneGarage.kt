@@ -183,7 +183,7 @@ class PhoneGarage internal constructor(
         null, TypedVin.Empty -> "Empty"
         TypedVin.NotAVin -> "NotAVin"
         TypedVin.InGarage -> "InGarage"
-        is TypedVin.Ready -> "Ready"
+        is TypedVin.Ready -> "CanSave"
     }
 
     fun typeVin(car: GarageCarView, typed: String) = edit { it.typeVin(car.id, typed) }
