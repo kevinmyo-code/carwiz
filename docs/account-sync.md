@@ -22,6 +22,7 @@ The phone keeps the main copy. It saves locally first and syncs in the backgroun
 | --- | --- | --- |
 | `garage` | `["introduced"]` | That Otto has introduced himself. |
 | `garage` | `["car", id]` | That the car exists, and its VIN when it is known. |
+| `garage` | `["car", id, "received"]` | When the car, or history for it, came from an earlier owner. |
 | `garage` | `["car", id, "name"]` | The car's name, and whether Otto made it. |
 | `garage` | `["car", id, "told", field]` | One thing that the user told Otto: the make, model, year, engine, fuel, or build. |
 | `garage` | `["car", id, "notKnown", detail]` | When the user said that they do not know this detail. |

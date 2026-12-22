@@ -1,4 +1,4 @@
-> Kevin published this policy for the Google Play test of Otto on December 18, 2026. It is not legal advice, and no lawyer has read it. It describes the app and the backend on `dev` on 2026-12-19, the check that the app is real, added on 2026-12-21, and accounts and shared car histories, the details of how a car was built, and the website's sign-up form, added on 2026-12-22.
+> Kevin published this policy for the Google Play test of Otto on December 18, 2026. It is not legal advice, and no lawyer has read it. It describes the app and the backend on `dev` on 2026-12-19, the check that the app is real, added on 2026-12-21, and accounts, shared car histories, cars given to a new owner, the details of how a car was built, and the website's sign-up form, added on 2026-12-22.
 
 # Otto privacy policy
 
@@ -14,7 +14,7 @@ Otto runs on Android phones and on iPhones. The iPhone app does less today: it c
 
 - You do not need an account to use Otto. Otto asks once what to call you, and you can decline. It keeps that name in your garage on your phone. The app asks for no email address or phone number. Our server keeps an email address only if you [ask on our website to join the test](#if-you-ask-to-join-the-test-on-our-website).
 - Sign-in with Google or Apple is built but not switched on yet. Once it is, you can sign in if you choose. Our server then keeps your name and an encrypted copy of your cars, scans, maintenance log, Otto's diagnoses, and Otto's notes, so that they are the same on all your phones. Our server also holds the key to that copy. **Delete my account** deletes both. See [your account](#your-account-if-you-sign-in).
-- Your cars, scans, maintenance log, and call transcripts are stored on your phone. When **Help improve Otto** is on, Otto also sends the text of each call and its log of timings, tools, and errors to our server, your rating of a call, and a repair case for each diagnosis. A repair case says what Otto thought was wrong, what the car read before and after the repair, and whether the repair worked. Our server keeps them for 1 year. It also sends Otto's diagnostic log of adapter and connection events, which our server keeps for 90 days. If you do not sign in, our server keeps none of the rest, except the words in an issue report you send. It keeps the answer to a deeper look for up to 7 days, and an issue report for 180 days. Each issue report is also copied to a private issue tracker on GitHub.
+- Your cars, scans, maintenance log, and call transcripts are stored on your phone. When **Help improve Otto** is on, Otto also sends the text of each call and its log of timings, tools, and errors to our server, your rating of a call, and a repair case for each diagnosis. A repair case says what Otto thought was wrong, what the car read before and after the repair, and whether the repair worked. Our server keeps them for 1 year. It also sends Otto's diagnostic log of adapter and connection events, which our server keeps for 90 days. If you do not sign in, our server keeps none of the rest, except the words in an issue report you send and the locked copy of a car that you give to its new owner. It keeps the answer to a deeper look for up to 7 days, and an issue report for 180 days. Each issue report is also copied to a private issue tracker on GitHub.
 - Android backup copies your cars, scans, maintenance log, and Otto's diagnoses, with the summary of readings that each diagnosis keeps, to your Google account. Otto keeps your call transcripts, its notes from your calls, its drive recordings, and its debug log out of that backup. On an iPhone, iCloud and computer backups copy your cars, scans, maintenance log, Otto's diagnoses, and adapters, and Otto asks iOS to leave your call transcripts, its notes from your calls, its drive recordings, and its debug log out.
 - Before your first call, Otto asks your permission to send your voice and words to the AI services below. Until you agree, it sends them nothing. If you say **Not now**, no call starts.
 - During a call, your voice goes from your phone to Cartesia, which turns it into text, and Otto's replies go to Cartesia to be spoken. Your words, the photos you send, and your car's trouble codes, scans, saved freeze frames, and live readings go from your phone to a language model on Amazon Bedrock, which writes Otto's answers. We have turned off Cartesia's use of new calls to train its models. Our server does not see or keep any of it.
@@ -23,6 +23,7 @@ Otto runs on Android phones and on iPhones. The iPhone app does less today: it c
 - To check recalls and owner complaints, Otto sends your car's make, model, and year through our server to the US government's NHTSA. It never sends the VIN for this.
 - Otto keeps the text of each call on your phone for 1 year, and you can delete any call sooner.
 - When **Remember between calls** is on, Otto keeps short notes from your calls on your phone, so that later calls can use them. After each call, the call's text goes from your phone to Amazon Bedrock once more to pick those notes. You see and delete every note in **What Otto remembers**, and you can turn the switch off.
+- When you give a car to its new owner with a link, our server holds a locked copy of the car's history for up to 7 days. The key is only in the link, so our server cannot open the copy. See [when you give a car to its new owner](#when-you-give-a-car-to-its-new-owner-through-our-server).
 - To keep scripts from posing as phones and using up Otto's paid services, the app asks Google or Apple to confirm that it is the real Otto app on a real phone, and sends the answer to our server. See [checking that the app is real](#checking-that-the-app-is-real-with-google-or-apple).
 - Otto reads no location, shows no ads, and contains no analytics or advertising code. When **Help improve Otto** is on, Otto sends a report to Google's Firebase Crashlytics when it crashes. See [crash reports](#crash-reports).
 - **Delete my data** in Settings deletes what our server keeps about your phone, then what Otto keeps on your phone. It does not delete your account.
@@ -181,6 +182,21 @@ Anyone you give the PDF to can check on our website that it has not been changed
 
 You choose what the PDF shows and who gets it. It shows the VIN unless you turn that off.
 
+### When you give a car to its new owner, through our server
+
+When you sell a car, you can send its history to the new owner's Otto with a link. Nothing is sent until you tap **Make the link**.
+
+Your phone first locks a copy of the car with a key that it makes for this link. Then it sends the locked copy to our server. The key is only in the link, and the link's page never passes the key to our server. Your phone keeps the link with the car, so that you can send it again, and a [backup of your phone](#backup-and-a-new-phone) can hold it too. We cannot see that backup. So our server holds a copy that it cannot open.
+
+- **What the new owner gets:** the VIN, the car's make, model, year, and other details, its mileage, how often you set each service to come due, its scans with their trouble codes and freeze frames (only the newest ones when there are thousands), when codes were cleared, and the repairs and services in the maintenance log, with their dates and mileage. If you typed something personal as the name of a repair, it goes too.
+- **What stays with you:** your name for the car, what you paid, who did the work, your notes, Otto's diagnoses, what Otto remembers, your calls, your photos, and your drive recordings.
+
+The link works once, for 6 days. Anyone who has the link can take the history, so send it only to the new owner. The app you send it with, such as your messages, sees the whole link.
+
+Our server deletes the locked copy when the new owner's phone has saved the car, when you tap **Cancel the link**, or when you use **Delete my data**. It deletes any other copy within 7 days. Deleting the car from your garage does not cancel a link that you already sent. A [nightly copy of our database](#what-our-server-keeps) can hold the locked copy for up to 8 more days, and nobody can open it there either.
+
+Our server tells the new owner's app when you sent the car and whether your phone passed the check that it runs the real Otto app. It does not tell the new owner who you are, or tell you who took the car. It tells you when their phone has saved it. If you sign in, our server also makes sure that you do not use up the link on another phone of yours. Once the new owner has the history, it is theirs, and we cannot take it back.
+
 ### Issue reports you send, to our server and GitHub
 
 You can report a problem with the app or share an idea in two ways, on Android and on iPhone:
@@ -227,6 +243,7 @@ Our server runs on Amazon Web Services in Ohio, in the United States. Its databa
 | For each recall lookup: the install id, the hour, and how many lookups the install made in that hour | To limit recall lookups to 30 an hour for each install. | Until the install's next lookup in a later hour, or until the install is deleted. |
 | Request logs: the time, the address requested, and how long each step took. For a recall lookup, the address holds the car's make, model, and year. The logs hold no IP address. | To run and fix the server. | Up to 4 days. Amazon Lightsail, which runs our server, keeps the latest 3 days of logs and replaces older entries. |
 | For recall alerts: the install id, the push token, the platform, the phone's time zone, the app's version, whether **Recall alerts** is on, each garage car's year, make, and model, the NHTSA campaign numbers already known for each car, and the time of each notification sent | To send a notification only for a recall that is new for that car, at most once a day and not at night. See [recall alerts](#recall-alerts-from-your-phone-to-our-server-and-firebase). | Until the app sends a new list, Firebase says the push token no longer works, or the install is deleted. |
+| For each car you give to its new owner: a random code, the install id of your phone and of the phone that took it, a one-way code that lets the server check the link, when it was sent and taken, and the locked copy of the car, which our server cannot open | To hand the car to its new owner. See [when you give a car to its new owner](#when-you-give-a-car-to-its-new-owner-through-our-server). | The locked copy: until the new owner's phone has saved the car, or you cancel. All of it: within 7 days, or sooner if the install that sent it is deleted. If the new owner deletes their install first, its id stays in this row until then. |
 | If you sign in: your account and the encrypted copy of your cars and Otto's notes | To keep them the same on all your phones. See [what our server keeps for your account](#what-our-server-keeps-for-your-account). | Until you use **Delete my account**. |
 | A copy of our database, made each night. It holds everything that our server keeps, except the request logs, and it is encrypted. | To bring the data back after a fault or a mistake. | 7 days. What you delete, or what expires, is gone from every copy within 8 days. |
 | NHTSA's recalls and complaint counts for each make, model, and year that any install asked about. The counts hold no complaint text, VIN, place, or name. | To answer the next lookup of the same car without asking NHTSA again. These records are not linked to any install. | Refreshed after 7 days. Kept until replaced. |
@@ -392,6 +409,7 @@ These stay:
 - **Uploaded call transcripts.** Our server deletes each one, with its rating, after 1 year. In **Settings**, tap **Delete my uploaded transcripts** to delete them sooner.
 - **Repair cases.** Our server deletes each one after 1 year. **Delete my data** deletes them sooner.
 - **Uploaded diagnostic logs.** Our server deletes each batch after 90 days. **Delete my uploaded transcripts** and **Delete my data** delete them sooner.
+- **A car you give to its new owner.** Our server deletes the locked copy once the new owner's phone has saved it, when you cancel the link, or within 7 days.
 - **Crash reports.** Firebase Crashlytics keeps each one for 90 days. See [crash reports](#crash-reports).
 - **Your request to join the test.** We delete what you sent through the website's form when the test ends, after 1 year at the latest, or sooner if you email us and ask.
 - **One call.** Open the call and tap **Delete this call**. This also deletes the copy on our server, the call's note, and each fact or issue that Otto learned only from that call. Deleting a call also undoes what it changed, when another call still on your phone gave the fact or issue its earlier form: a fact or issue that the call reworded goes back to its earlier words, and an issue that the call closed opens again. A fact or issue that another call also learned, changed, or mentioned stays until every call it came from is deleted.
@@ -405,7 +423,7 @@ These stay:
 
 **Delete my data** is in **Settings**. It asks first. Then it works in this order, so that the server never keeps data that you think is gone:
 
-1. Our server deletes your install: the install id, the token fingerprint, every voice turn, every deeper look, all of your issue reports and, within a day, their GitHub issues, every call transcript, every diagnostic log, every repair case, the result of the app check, and the count of recall lookups.
+1. Our server deletes your install: the install id, the token fingerprint, every voice turn, every deeper look, all of your issue reports and, within a day, their GitHub issues, every call transcript, every diagnostic log, every repair case, every car waiting for a new owner, the result of the app check, and the count of recall lookups.
 2. Otto deletes from your phone: your garage, with your cars, their scans, code history, maintenance logs, and diagnoses, and your adapters; the adapter that Otto reconnects to; your past calls; Otto's notes from your calls, with the record of which calls were sent to be remembered; the damaged-file copies; a camera photo left behind; a crash report not sent yet; and the debug log, with the copy made when you shared it. On Android 13 and later, Otto also tells Android to stop watching for your adapter. Otto first disconnects from your adapter and waits for any scan to finish, and stops any call being sent to be remembered, so that nothing writes your data back.
 3. Otto forgets its install token and registers as a new install. The new install id has no link to the old one. If Otto cannot clear the token, it says so. The server no longer accepts that token.
 
@@ -422,6 +440,7 @@ It does not delete:
 - A debug log that you already shared with someone.
 - What Cartesia, Amazon, and Google received during or after your calls, which their own terms cover. See [what leaves your phone](#what-leaves-your-phone).
 - A VIN that Otto already sent to NHTSA.
+- A car's history that a new owner already took.
 
 ## Backup and a new phone
 
@@ -464,6 +483,7 @@ The iPhone app keeps the same debug log as Android, at most about 3 MB, and asks
 - When **Remember between calls** is on, a call also sends some of Otto's notes from earlier calls, and after the call its text goes to Amazon Bedrock once more to pick notes, as in [after a call](#after-a-call-to-remember-it-from-your-phone-to-amazon-bedrock). Those notes can name the car the call was about.
 - When **Help improve Otto** is on, the app sends the text of each call to our server after it ends, as in [call transcripts](#call-transcripts-and-help-improve-otto), your rating of a call, as in [call ratings](#call-ratings), a repair case for each diagnosis, as in [repair cases](#repair-cases), its diagnostic log, as in [diagnostic logs](#diagnostic-logs), and a report to Firebase Crashlytics when it crashes, as in [crash reports](#crash-reports). It is on by default, and the switch is in **Settings**.
 - When you share a car's history as a PDF, the app sends our server a fingerprint of the file, as in [when you share a car's history](#when-you-share-a-cars-history-to-our-server).
+- When you give a car to its new owner, the app sends our server a locked copy that our server cannot open, as in [when you give a car to its new owner](#when-you-give-a-car-to-its-new-owner-through-our-server).
 - During a call, Otto looks up recalls and owner complaint counts for your car through our server, with only its make, model, and year, as in [recall lookups](#recall-lookups-through-our-server-to-the-us-government).
 - When **Recall alerts** is on, the app sends our server a push token, your time zone, and each garage car's year, make, and model, and Apple's push service delivers recall notifications through Firebase, as in [recall alerts](#recall-alerts-from-your-phone-to-our-server-and-firebase).
 - When the home screen opens, the app gets ready for your next call, as in [when you open the home screen](#when-you-open-the-home-screen-to-our-server-and-amazon-bedrock).

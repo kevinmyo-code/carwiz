@@ -23,6 +23,7 @@ The tokens, the fonts, and the components of sections 2 and 3 are built on both 
 | Service intervals | Switchboard | Switchboard |
 | Odometer sheet | Switchboard | Switchboard |
 | Share car history | Switchboard | Switchboard |
+| Give to the new owner, and A car for your garage | Switchboard | Switchboard |
 | Share scan | Switchboard | Switchboard |
 | The Log sheet | Not built | Not built |
 | Garage, First run, and Add car, by hand | Switchboard | Switchboard |
@@ -982,6 +983,8 @@ The reply "Skip for now" leaves a detail empty and shows the toast "A skipped de
 | Logbook entry | CP3 | Title is the item's name, with the car's name. Two tiles, Date and Mileage, with the values in `subtitle`. A Note block, or "No note." A Receipt block with the photo, or "No receipt photo." and a tonal button "Add a receipt photo". An "Edit entry" tonal button. | The title | Back to Logbook. |
 | Service intervals | CP3 | Title "Service intervals" with the car's name. The line "An item comes due at the distance or the time, whichever comes first. Leave one empty to use only the other." A block for each item, headed with its name, and two fields, "Every" in miles and "Or every" in months. The foot holds the solid "Save intervals". | The title | Back to Maintenance. Save returns to Maintenance with "Intervals saved". |
 | Share car history | Built | What the buyer sees, and a preview. See the Share car history list below. | The title | Back to the screen it came from, Maintenance, Logbook, or Health history. |
+| Give to the new owner | Built | What moves with the car, what stays, and how far the link got. See the Give to the new owner list below. | The title | Back to Share car history. Deleting the car goes to Home. |
+| A car for your garage | Built | The car that a link offers. See the A car for your garage list below. | The title | It covers the open screen. Adding the car opens Car. Not now, Close, and Back return to what was open. |
 | Share scan | Built | What the mechanic sees, and a preview. See the Share scan list below. | The title | Back to the screen it came from, Car or Codes. |
 
 **Maintenance** shows these.
@@ -1013,6 +1016,23 @@ The reply "Skip for now" leaves a detail empty and shows the toast "A skipped de
 The PDF is US Letter. Each page ends with "Made with Otto · Page N of M". An entry that the owner logged says "Added by the owner", because Otto did not check it. The page carries no health score.
 
 `SharedHistory` in `shared/garage` decides what the buyer sees, so a switch that is off drops its part before either app draws it, and `LeftOut` names it on the page. An estimated mileage is never shared. `SealedReports` adds the seal. See [report seals](../../backend/README.md#report-seals). The spreadsheet is a CSV file with the same rows and a Source column. The copy is a proposal for Kevin.
+
+**Give to the new owner** shows these. The row "Give to the new owner" with the line "A link that puts this car in their Otto" opens it from Share car history. Kevin asked for the link on 2026-12-22, and picked the locked copy on our server for up to 7 days.
+
+- The title "Give to the new owner" with the car's name.
+- Before the link is made, a line that says what the screen is for. While it waits, a block "Waiting for the new owner" with the time the link stops. While the new owner's phone adds the car, a block "The new owner is adding it" that says to keep the copy. Once their phone has saved it, a block "The new owner has it".
+- Until the car is taken, a block "What the new owner gets", a block "What stays with you", and two lines on who can use the link and what our server keeps.
+- At the foot, "Make the link", then "Send the link" and "Cancel the link", then "Check again", then "Delete from my garage", which asks first. A call locks the delete, as it does in the garage.
+
+**A car for your garage** opens over any screen but the call when the user opens a link.
+
+- The car's year, make, and model, the VIN, the last mileage that was read, the saved scans, and the number of services and repairs. A line says when it was sent and whether the real Otto app sent it.
+- When the garage already has that VIN, a line that names the car the history goes into.
+- A line that asks the user to compare the VIN with the car, and says that Otto did not check what the seller typed.
+- At the foot, "Add this car" or "Add the history", and "Not now". Nothing is saved before that tap, and a call locks it, because adding a car selects it.
+- A link that ended, was taken, or cannot be read shows a block that says so. A lost connection adds "Try again". The seller's own link says so and stays unused.
+
+A car with history from an earlier owner says so in About this car and in a shared report. `CarHandovers` and `HandoverDesk` in `shared/garage` hold the rules for both apps. See [car transfers](../../backend/README.md#car-transfers). The copy is a proposal for Kevin.
 
 **Share scan** shows these. The row "Share scan" with the line "A PDF for a mechanic" opens it from Car and from Codes, once the car has a scan. Back returns to the screen that opened it. Kevin asked for it on 2026-12-22.
 
