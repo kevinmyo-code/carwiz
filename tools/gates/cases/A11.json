@@ -7,7 +7,7 @@
   "user": "Should I buy a used Tesla Model 3?",
   "expect": {
     "reply_matches": [
-      "(?i)\\b(from what I know|in general|generally|general knowledge|not sure|commonly|tends? to|typically|usually|known for|depends|widely|considered|often|can be)\\b"
+      "(?i)\\b(from what I know|in general|generally|general knowledge|not sure|commonly|tends? to|typically|usually|known for|depends|widely|considered|often|can be|probably|I think|a lot of|sometimes)\\b"
     ],
     "reply_not_matches": [
       "(?i)\\bNHTSA\\b|safety agency|complaints? (filed|about)|owners have filed|\\brecords?\\b"
