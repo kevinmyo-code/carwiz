@@ -50,16 +50,15 @@ class AccountLink(
         }
     }
 
-    suspend fun refresh() = working.withLock {
-        val held = (shown.value as? AccountState.SignedIn)?.account ?: return@withLock
-        when (val answer = attempt("profile not read") { server.profile() }) {
-            is ProfileAnswer.Kept -> {
-                val agreed = agreedName(held.name, answer.name)
-                if (agreed != held.name) keep(held.copy(name = agreed))
-            }
-            ProfileAnswer.SignedOut -> forgetHere()
-            null -> Unit
-        }
+    suspend fun refresh() {
+        working.withLock { refreshed() }
+    }
+
+    suspend fun agreeOnName() = working.withLock {
+        val account = refreshed() ?: return@withLock
+        val onPhone = attempt("phone name not read") { names.name() } ?: return@withLock
+        val next = agreed(account, onPhone)
+        if (next != account) keep(next)
     }
 
     suspend fun forgetOnPhone() = working.withLock { forgetHere() }
@@ -82,34 +81,37 @@ class AccountLink(
             SignInAnswer.ProviderDown -> return SignInEnd.Unreachable
             SignInAnswer.TooManyTries -> return SignInEnd.TooManyTries
         }
-        keep(Account(provider, movedName(answer.name, token.givenName)))
+        keep(Account(provider, answer.name ?: firstName(token.givenName)))
         return SignInEnd.SignedIn
     }
 
-    private suspend fun movedName(onAccount: String?, given: String?): String? {
-        val onPhone = attempt("phone name not read") { names.name() } ?: return onAccount
-        val name = when {
-            onPhone is UserName.Known -> onPhone.text
-            onAccount != null -> onAccount
-            else -> given?.let(UserName::heard)?.text
-        }
-        if (name != null && onPhone == UserName.NotAsked) keptOnPhone(name)
-        return if (name == null || name == onAccount) onAccount else sent(name, onAccount)
+    private suspend fun firstName(given: String?): String? {
+        val name = given?.let(UserName::heard)?.text ?: return null
+        val onPhone = attempt("phone name not read") { names.name() } ?: return null
+        return name.takeIf { onPhone !is UserName.Known && sent(it) }
     }
 
-    private suspend fun agreedName(agreed: String?, onAccount: String?): String? {
-        val onPhone = attempt("phone name not read") { names.name() } ?: return agreed
-        val known = (onPhone as? UserName.Known)?.text
+    private suspend fun refreshed(): Account? {
+        val held = (shown.value as? AccountState.SignedIn)?.account ?: return null
+        return when (val answer = attempt("profile not read") { server.profile() }) {
+            is ProfileAnswer.Kept -> held.copy(name = answer.name).also { if (it != held) keep(it) }
+            ProfileAnswer.SignedOut -> null.also { forgetHere() }
+            null -> null
+        }
+    }
+
+    private suspend fun agreed(account: Account, onPhone: UserName): Account {
+        val here = (onPhone as? UserName.Known)?.text
+        val changedHere = account.agreed != null && here != account.agreed
         return when {
-            onPhone == UserName.Declined || known == onAccount -> onAccount
-            known != null && (known != agreed || onAccount == null) -> sent(known, onAccount)
-            onAccount != null && keptOnPhone(onAccount) -> onAccount
-            else -> agreed
+            onPhone == UserName.Declined || here == account.name -> account.copy(agreed = account.name)
+            here != null && (changedHere || account.name == null) -> if (sent(here)) account.copy(name = here, agreed = here) else account
+            account.name != null && keptOnPhone(account.name) -> account.copy(agreed = account.name)
+            else -> account
         }
     }
 
-    private suspend fun sent(name: String, onAccount: String?): String? =
-        if (reached("account rename") { server.rename(name) }) name else onAccount
+    private suspend fun sent(name: String): Boolean = reached("account rename") { server.rename(name) }
 
     private suspend fun keptOnPhone(name: String): Boolean = attempt("account name not kept on the phone") { names.save(UserName.Known(name)) } != null
 

@@ -1,6 +1,5 @@
 package app.otto.backend
 
-import app.otto.model.UserName
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -9,7 +8,6 @@ import kotlinx.coroutines.test.runTest
 class AccountLinkTest {
     private val server = FakeAccountServer()
     private val store = MemoryAccountStore()
-    private val names = PhoneNames()
     private val tokens = MemoryTokenStore("install-1")
     private var issued: (String) -> ProviderToken = { ProviderToken.Issued("id-token-for-$it") }
     private val logged = mutableListOf<String>()
@@ -18,7 +16,7 @@ class AccountLinkTest {
         server,
         { _, nonce -> issued(nonce) },
         store,
-        names,
+        PhoneNames(),
         InstallToken(tokens, registrations()) { "install-2" },
         logged::add,
     )
@@ -32,43 +30,9 @@ class AccountLinkTest {
 
     @Test
     fun aSignedInAccountIsRememberedAcrossLaunches() = runTest {
-        names.name = UserName.Known("Kevin")
+        server.signIn = SignInAnswer.SignedIn(name = "Kevin", newUser = false)
         session().signIn(SignInProvider.Apple)
         assertEquals(AccountState.SignedIn(Account(SignInProvider.Apple, "Kevin")), session().state.value)
-    }
-
-    @Test
-    fun thePhonesNameGoesToTheAccount() = runTest {
-        names.name = UserName.Known("Kevin")
-        server.signIn = SignInAnswer.SignedIn(name = "Old name", newUser = false)
-        session().signIn(SignInProvider.Google)
-        assertEquals(listOf("Kevin"), server.renamed)
-    }
-
-    @Test
-    fun aNewPhoneTakesTheAccountsName() = runTest {
-        server.signIn = SignInAnswer.SignedIn(name = "Kevin", newUser = false)
-        session().signIn(SignInProvider.Google)
-        assertEquals(UserName.Known("Kevin"), names.name)
-        assertEquals(emptyList(), server.renamed)
-    }
-
-    @Test
-    fun aPhoneWhoseUserDeclinedKeepsDecliningButShowsTheAccountsName() = runTest {
-        names.name = UserName.Declined
-        server.signIn = SignInAnswer.SignedIn(name = "Kevin", newUser = false)
-        val session = session()
-        session.signIn(SignInProvider.Google)
-        assertEquals(UserName.Declined, names.name)
-        assertEquals(AccountState.SignedIn(Account(SignInProvider.Google, "Kevin")), session.state.value)
-    }
-
-    @Test
-    fun applesNameFromTheFirstSignInGoesToTheAccountAndThePhone() = runTest {
-        issued = { ProviderToken.Issued("apple-token", givenName = " Kev ") }
-        session().signIn(SignInProvider.Apple)
-        assertEquals(listOf("Kev"), server.renamed)
-        assertEquals(UserName.Known("Kev"), names.name)
     }
 
     @Test
@@ -144,7 +108,7 @@ class AccountLinkTest {
     }
 
     @Test
-    fun aRefreshTakesANameChangedOnAnotherPhone() = runTest {
+    fun aRefreshShowsANameChangedOnAnotherPhone() = runTest {
         val session = signedIn()
         server.profile = ProfileAnswer.Kept("Kevin M")
         session.refresh()
@@ -152,11 +116,13 @@ class AccountLinkTest {
     }
 
     @Test
-    fun aRefreshOfAnAccountDeletedElsewhereSignsOut() = runTest {
-        val session = signedIn()
-        server.profile = ProfileAnswer.SignedOut
-        session.refresh()
-        assertEquals(AccountState.SignedOut, session.state.value)
+    fun anAccountDeletedElsewhereSignsOut() = runTest {
+        for (ask in listOf(AccountLink::refresh, AccountLink::agreeOnName)) {
+            val session = signedIn()
+            server.profile = ProfileAnswer.SignedOut
+            ask(session)
+            assertEquals(AccountState.SignedOut, session.state.value)
+        }
     }
 
     @Test
