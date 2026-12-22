@@ -21,6 +21,8 @@ internal object CodeMention {
         return said.mapNotNull { named -> codes.firstOrNull { it.code.equals(named, ignoreCase = true) } }.distinct()
     }
 
+    fun codesIn(text: String): List<String> = spelled(text).map { it.uppercase() }.distinct()
+
     fun says(text: String, code: String): Boolean = spelled(text).any { it.equals(code, ignoreCase = true) }
 
     private fun spelled(text: String): List<String> = text.lowercase().split(pause).flatMap { clause ->

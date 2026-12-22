@@ -81,13 +81,13 @@ object UserCues {
         return listOfNotNull((before.getOrNull(asked) as? ModelMessage.UserSaid)?.text, ottoLast).joinToString(" ")
     }
 
-    private fun ottoWords(message: ModelMessage): String? = when (message) {
+    internal fun ottoWords(message: ModelMessage): String? = when (message) {
         is ModelMessage.OttoSaid -> message.text
         is ModelMessage.ToolAnswered -> message.told
         else -> null
     }?.takeIf { it.isNotBlank() }
 
-    private fun wordsOf(said: String): String = said.lowercase()
+    internal fun wordsOf(said: String): String = said.lowercase()
         .map { if (it in APOSTROPHES) '\'' else it }
         .map { if (it.isLetterOrDigit() || it == '\'') it else ' ' }
         .joinToString("")

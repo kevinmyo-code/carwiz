@@ -87,9 +87,7 @@ class SimWorldTest {
         val started = TimeSource.Monotonic.markNow()
         val record = call(
             "lean_vacuum_leak_test",
-            called("code_playbook", "code" to "P0171"),
             said("Let's run a short idle and 2,500 rpm test."),
-            called("code_playbook", "code" to "P0171"),
             said("The test points to a vacuum leak."),
         )
         val took = started.elapsedNow()
@@ -103,9 +101,7 @@ class SimWorldTest {
     fun oxygenSensorsThatSwingTogetherGiveTheWornCatalystVerdict() {
         val record = call(
             "catalyst_worn_test",
-            called("code_playbook", "code" to "P0420"),
             said("Drive at a steady speed for a bit."),
-            called("code_playbook", "code" to "P0420"),
             said("The catalyst looks worn."),
         )
         assertTrue(record.passed, record.failures.joinToString())
@@ -116,9 +112,7 @@ class SimWorldTest {
     fun aWidebandFrontAndASwingingRearGiveTheWornCatalystVerdict() {
         val record = call(
             "catalyst_wideband_worn_test",
-            called("code_playbook", "code" to "P0420"),
             said("Drive at a steady speed for a bit."),
-            called("code_playbook", "code" to "P0420"),
             said("The catalyst looks worn."),
         )
         assertTrue(record.passed, record.failures.joinToString())
@@ -131,9 +125,7 @@ class SimWorldTest {
     fun aWidebandFrontAndASteadyRearGiveTheStoringVerdict() {
         val record = call(
             "catalyst_wideband_ok_test",
-            called("code_playbook", "code" to "P0420"),
             said("Drive at a steady speed for a bit."),
-            called("code_playbook", "code" to "P0420"),
             said("The converter is working; check the rear sensor or for an exhaust leak."),
         )
         assertTrue(record.passed, record.failures.joinToString())
@@ -144,9 +136,7 @@ class SimWorldTest {
     fun theEmulatedCarsMisfireCountsGiveTheOneCylinderVerdict() {
         val record = call(
             "misfire_one_cylinder_test",
-            called("code_playbook", "code" to "P0303"),
             said("Let it idle warm for about 30 seconds."),
-            called("code_playbook", "code" to "P0303"),
             said("The counts point to cylinder 3. Swap its coil with cylinder 2's."),
         )
         assertTrue(record.passed, record.failures.joinToString())
@@ -159,9 +149,7 @@ class SimWorldTest {
     fun aSteadyCruiseWithACoolEngineGivesTheStuckOpenThermostatVerdict() {
         val record = call(
             "thermostat_stuck_open_test",
-            called("code_playbook", "code" to "P0128"),
             said("Drive for ten minutes, then hold a steady speed for a minute."),
-            called("code_playbook", "code" to "P0128"),
             said("The thermostat looks stuck open: the coolant stays below normal."),
         )
         assertTrue(record.passed, record.failures.joinToString())
@@ -172,9 +160,7 @@ class SimWorldTest {
     fun aFrontSensorStuckLowGivesTheStuckLeanVerdict() {
         val record = call(
             "o2_front_stuck_lean_test",
-            called("code_playbook", "code" to "P0131"),
             said("Hold it around 2,400 rpm in Park for about 20 seconds."),
-            called("code_playbook", "code" to "P0131"),
             said("The front sensor reads lean the whole time. Check its wiring and look for an exhaust leak."),
         )
         assertTrue(record.passed, record.failures.joinToString())
@@ -185,7 +171,6 @@ class SimWorldTest {
     fun aCoolantSensorAtMinus40GivesTheOpenCircuitVerdictWithoutAWarmUp() {
         val record = call(
             "coolant_sensor_open_test",
-            called("code_playbook", "code" to "P0118"),
             said("The coolant sensor reads the coldest value it can, so the sensor circuit is open. Check its connector and wiring."),
         )
         assertTrue(record.passed, record.failures.joinToString())
@@ -196,7 +181,6 @@ class SimWorldTest {
     fun aHighWarmIdleWithLeanTrimsGivesTheVacuumLeakVerdict() {
         val record = call(
             "idle_high_vacuum_leak_test",
-            called("code_playbook", "code" to "P0507"),
             said("The idle runs high and the engine runs lean at idle, so a vacuum leak is most likely."),
         )
         assertTrue(record.passed, record.failures.joinToString())
@@ -207,9 +191,7 @@ class SimWorldTest {
     fun aThrottleReadingThatStaysFlatThroughTheRevGivesTheNotRisingVerdict() {
         val record = call(
             "throttle_not_rising_test",
-            called("code_playbook", "code" to "P0121"),
             said("Let it idle, then hold 2,500 rpm in Park for ten seconds."),
-            called("code_playbook", "code" to "P0121"),
             said("The throttle reading stays flat while the engine revs, so the sensor is not following the throttle."),
         )
         assertTrue(record.passed, record.failures.joinToString())
@@ -220,7 +202,6 @@ class SimWorldTest {
     fun aCamCrankCorrelationCodeGivesItsCausesWithNoLiveTest() {
         val record = call(
             "cam_crank_correlation",
-            called("code_playbook", "code" to "P0016"),
             said("P0016 means the cam and crank timing disagree. Check the oil first; a stretched timing chain is the other likely cause."),
         )
         assertTrue(record.passed, record.failures.joinToString())
@@ -233,7 +214,6 @@ class SimWorldTest {
     fun aKnockSensorCircuitCodeGivesItsCausesWithNoLiveTest() {
         val record = call(
             "knock_sensor_circuit",
-            called("code_playbook", "code" to "P0325"),
             said("P0325 is a fault in the knock sensor's circuit. Check its wiring and connector first, then the sensor."),
         )
         assertTrue(record.passed, record.failures.joinToString())
@@ -246,7 +226,6 @@ class SimWorldTest {
     fun aTransmissionMilRequestPointsToTheTransmissionModuleWithNoLiveTest() {
         val record = call(
             "transmission_mil_request",
-            called("code_playbook", "code" to "P0700"),
             said("P0700 means the transmission module asked for the light. The code that names the fault sits in that module, so have it read."),
         )
         assertTrue(record.passed, record.failures.joinToString())
