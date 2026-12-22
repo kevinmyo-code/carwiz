@@ -95,6 +95,7 @@ class GarageAdapterSetupTest {
         )
         assertEquals(ScanProblem.entries.toSet(), stops.keys)
         stops.forEach { (problem, stop) -> assertEquals(SetupResult.Stopped(stop), result(GuidedStep.Stopped(problem)), "$problem") }
+        stops.forEach { (problem, stop) -> assertEquals(ReadTrouble.Problem(problem), stop.trouble) }
     }
 
     @Test
