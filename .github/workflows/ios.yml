@@ -1,17 +1,7 @@
 name: ios
 
 on:
-  push:
-    branches: [dev]
-    paths: &ios-paths
-      - "iosApp/**"
-      - "shared/**"
-      - "tools/sync/**"
-      - "gradle/**"
-      - "*.gradle.kts"
-      - ".github/workflows/ios.yml"
-  pull_request:
-    paths: *ios-paths
+  workflow_call:
   workflow_dispatch:
     inputs:
       ref:

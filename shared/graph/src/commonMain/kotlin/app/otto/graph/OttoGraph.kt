@@ -16,6 +16,8 @@ import app.otto.cartools.GarageNameBook
 import app.otto.cartools.GaragePortLocations
 import app.otto.cartools.adapterSeen
 import app.otto.cartools.carSnapshot
+import app.otto.backend.InstallRemoval
+import app.otto.backend.InstallToken
 import app.otto.garage.AdapterRadio
 import app.otto.garage.CarWatch
 import app.otto.garage.CrashKeeper
@@ -60,6 +62,7 @@ import app.otto.voice.VoiceLog
 import app.otto.voice.demo.NoCallMemory
 import kotlin.time.Clock
 import kotlin.time.TimeSource
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
@@ -90,6 +93,7 @@ class OttoGraph(
     private val garageLog: DebugLog,
     pendingLog: PendingLog,
     private val voiceLog: VoiceLog,
+    suspendsOffScreen: Boolean = false,
 ) {
     val garage = SavedGarage(GarageStore(files.garage, files.garageSetAside, garageLog), garageLog)
 
@@ -147,6 +151,7 @@ class OttoGraph(
         vinDecoder,
         drives,
         garageLog,
+        suspendsOffScreen,
     )
 
     private val adapterSetup = GarageAdapterSetup(bluetoothRequest, { garage.garage.value }, carWatch.guided::connect)
@@ -176,6 +181,21 @@ class OttoGraph(
     )
 
     private val callParts = CallParts(carTools, guestReads, callMemory.recall, GarageCarChoice(garage), GarageIntroBook(garage), GarageNameBook(garage))
+
+    fun driveAlerts(post: DriveAlertPost): DriveAlerts = DriveAlerts(carWatch.alerts, currentCall::alerted, ::ownCarMake, units, post, garageLog)
+
+    private fun ownCarMake(): String? = garage.garage.value?.let { saved -> saved.ownCar?.let(saved::car) }?.details?.make
+
+    fun dataDeletion(token: InstallToken, server: InstallRemoval, sync: PhoneSync?, own: OwnFiles, io: CoroutineDispatcher): DataDeletion = DataDeletion(
+        token,
+        server,
+        SavedPhoneData(carWatch::letGo, heldAdapter, garage, callMemory, callHistory, drives, { sync?.forgetAccount() }, own, garageLog),
+        GraphUploads(callHistory, transcriptUploader, outcomeUploader, logUploader, sync),
+        callRunning = { currentCall.onACall },
+        sharesWithAccount = { sync?.state?.value?.sharesWithAccount == true },
+        garageLog,
+        io,
+    )
 
     fun appUpdates(build: Int, ports: UpdatePorts): AppUpdates =
         AppUpdates(build, ports, appShown, combine(currentCall.calling, carWatch.maybeDriving) { calling, driving -> calling || driving }, voiceLog)

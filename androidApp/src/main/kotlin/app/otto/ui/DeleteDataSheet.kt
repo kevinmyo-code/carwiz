@@ -9,8 +9,8 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import app.otto.R
-import app.otto.privacy.DeletionEnd
-import app.otto.privacy.ServerPart
+import app.otto.graph.DeletionEnd
+import app.otto.graph.ServerPart
 import app.otto.theme.OttoTheme
 
 data class DeleteDataActions(val onAsk: () -> Unit, val onDelete: () -> Unit, val onClose: () -> Unit)

@@ -2,8 +2,8 @@ package app.otto.ui
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import app.otto.privacy.DataDeletion
-import app.otto.privacy.DeletionEnd
+import app.otto.graph.DataDeletion
+import app.otto.graph.DeletionEnd
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -19,23 +19,22 @@ sealed interface DeleteData {
     data class Deleted(val end: DeletionEnd.Deleted) : DeleteData
 }
 
-class DeleteDataViewModel(private val deletion: DataDeletion, private val syncedNow: () -> Boolean) : ViewModel() {
+class DeleteDataViewModel(private val deletion: DataDeletion) : ViewModel() {
     private val current = MutableStateFlow<DeleteData>(DeleteData.Closed)
 
     val state: StateFlow<DeleteData> = current.asStateFlow()
 
     fun ask() {
-        if (current.value == DeleteData.Closed) current.value = DeleteData.Asking(syncedNow())
+        if (current.value == DeleteData.Closed) current.value = DeleteData.Asking(deletion.accountKeepsCopy)
     }
 
     fun delete() {
-        val asking = current.value as? DeleteData.Asking ?: return
-        val accountKeepsCopy = if (asking.problem is DeletionEnd.NotDone.PhoneNotCleared) asking.accountKeepsCopy else syncedNow()
-        current.value = DeleteData.Deleting(accountKeepsCopy)
+        if (current.value !is DeleteData.Asking) return
+        current.value = DeleteData.Deleting(deletion.accountKeepsCopy)
         viewModelScope.launch {
-            current.value = when (val end = deletion.delete(accountKeepsCopy)) {
+            current.value = when (val end = deletion.delete()) {
                 is DeletionEnd.Deleted -> DeleteData.Deleted(end)
-                is DeletionEnd.NotDone -> DeleteData.Asking(accountKeepsCopy, end)
+                is DeletionEnd.NotDone -> DeleteData.Asking(deletion.accountKeepsCopy, end)
             }
         }
     }

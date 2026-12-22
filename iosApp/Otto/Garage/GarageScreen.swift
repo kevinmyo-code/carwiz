@@ -3,6 +3,7 @@ import SwiftUI
 struct GarageScreen: View {
     let shown: GarageShown
     let synced: Bool
+    let notificationsOff: Bool
     let scanActions: ScanActions
     let onOpen: (GarageShown.Car) -> Void
     let onAnotherCar: () -> Void
@@ -10,6 +11,7 @@ struct GarageScreen: View {
     let onAdd: () -> Void
     let onDisconnect: () -> Void
     let onOpenAdapter: () -> Void
+    let onShareLog: () -> Void
     let onBack: () -> Void
     @State private var deleting: GarageShown.Car?
 
@@ -43,9 +45,17 @@ struct GarageScreen: View {
                         }
                         AnotherCarRow(selected: anotherCarSelected, enabled: !shown.callLive, onPick: onAnotherCar)
                         if let link = shown.link {
-                            LinkStatus(link: link, held: shown.held, onDisconnect: onDisconnect, onOpenAdapter: onOpenAdapter)
+                            LinkStatus(
+                                link: link,
+                                held: shown.held,
+                                notificationsOff: notificationsOff,
+                                onDisconnect: onDisconnect,
+                                onOpenAppSettings: scanActions.onOpenAppSettings,
+                                onOpenAdapter: onOpenAdapter
+                            )
                         }
                         ScanPanel(scan: shown.scan, actions: scanActions)
+                        TextButton(text: Words.shareDebugLog, action: onShareLog)
                     }
                     .padding(.horizontal, OttoSpace.edge)
                     .padding(.top, OttoSpace.near)

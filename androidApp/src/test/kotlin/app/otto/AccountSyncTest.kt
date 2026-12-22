@@ -8,9 +8,9 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.test.core.app.ApplicationProvider
 import app.otto.backend.AccountState
+import app.otto.graph.DeletionEnd
+import app.otto.graph.ServerPart
 import app.otto.model.CarId
-import app.otto.privacy.DeletionEnd
-import app.otto.privacy.ServerPart
 import app.otto.sync.SyncAnswer
 import app.otto.sync.SyncState
 import kotlin.test.Test
@@ -84,7 +84,7 @@ class AccountSyncTest {
     fun deleteMyDataStopsASyncThatGetsNoAnswerThenDeletesAndSignsOut() {
         idle()
         runBlocking { app.graph.garage.update { it.add(CarId("gti"), "GTI") } }
-        val deleting = CoroutineScope(Dispatchers.Default).async { app.dataDeletion.delete(accountKeepsCopy = true) }
+        val deleting = CoroutineScope(Dispatchers.Default).async { app.dataDeletion.delete() }
         assertEquals(DeletionEnd.Deleted(ServerPart.NoInstallKnown, accountKeepsCopy = true), deleting.awaited())
         idle()
         assertEquals(AccountState.SignedOut, app.account.state.value)

@@ -100,9 +100,9 @@ class MitsubishiVariantsTest {
 
     @Test
     fun theBoostLeakMapIsForTheTurboCarsOnly() {
-        assertTrue(VacuumLeakMaps.of(car("Evo X", 2013)).turbo)
-        assertTrue(VacuumLeakMaps.of(car("Lancer", 2012, 2.0, turbo = true)).turbo)
-        assertFalse(VacuumLeakMaps.of(car("Lancer", 2012, 2.0)).turbo)
+        assertTrue(VacuumLeakMaps.of(car("Evo X", 2013)).drawing.plan.turbo)
+        assertTrue(VacuumLeakMaps.of(car("Lancer", 2012, 2.0, turbo = true)).drawing.plan.turbo)
+        assertFalse(VacuumLeakMaps.of(car("Lancer", 2012, 2.0)).drawing.plan.turbo)
         assertEquals("Mitsubishi 3.0 V6 6B31", VacuumLeakMaps.of(car("Outlander", 2010, 3.0)).engine)
         assertEquals("Mitsubishi 2.4 4B12", VacuumLeakMaps.of(car("Outlander", 2010, 2.4)).engine)
     }

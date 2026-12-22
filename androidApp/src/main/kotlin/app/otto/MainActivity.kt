@@ -77,10 +77,7 @@ class MainActivity : ComponentActivity() {
 
     private val deleteData: DeleteDataViewModel by viewModels {
         viewModelFactory {
-            initializer {
-                val app = application as OttoApplication
-                DeleteDataViewModel(app.dataDeletion) { app.phoneSync.state.value.sharesWithAccount }
-            }
+            initializer { DeleteDataViewModel((application as OttoApplication).dataDeletion) }
         }
     }
 

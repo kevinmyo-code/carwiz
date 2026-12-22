@@ -12,6 +12,9 @@ struct RootView: View {
     @EnvironmentObject private var driveHistory: DriveHistoryModel
     @EnvironmentObject private var homeWarmUp: HomeWarmUpModel
     @EnvironmentObject private var helpImprove: HelpImproveModel
+    @EnvironmentObject private var notifications: NotificationAccess
+    @EnvironmentObject private var debugLog: DebugLogModel
+    @EnvironmentObject private var deleteData: DeleteDataModel
     @EnvironmentObject private var update: UpdateModel
     @Environment(\.openURL) private var openURL
     @EnvironmentObject private var reportIssue: ReportIssueModel
@@ -30,6 +33,17 @@ struct RootView: View {
                 Toast(text: toast.text, key: toast.key, shownFor: toast.shownFor, onGone: { account.toastGone(toast) })
             }
         }
+        .onChange(of: call.onCallScreen) { _, open in
+            if open {
+                screen = .home
+            }
+        }
+        .onChange(of: garage.shown.foundCar, initial: true) { _, found in
+            guard let found else { return }
+            screen = .car(found)
+            garage.dismissScan()
+        }
+        .dynamicTypeSize(...TextSizeLimit.app)
         .preferredColorScheme(screenshot == nil ? appearance.scheme : nil)
     }
 
@@ -57,6 +71,11 @@ struct RootView: View {
         } else {
             ZStack(alignment: .bottom) {
                 appScreen
+                    .safeAreaInset(edge: .top, spacing: 0) {
+                        if call.live, let shown = call.shown {
+                            CallBar(word: shown.word, startedAt: call.startedAt, onReturn: call.returnToCall)
+                        }
+                    }
                 GarageOverlays(garage: garage, callLive: call.live, onJustCheck: call.justCheck)
                 ReportIssueSheet(state: reportIssue.state, actions: reportActions)
                 if call.heldStart != nil {
@@ -65,13 +84,6 @@ struct RootView: View {
                 if let ask = update.ask {
                     UpdateSheet(onUpdate: { openStore(ask) }, onNotNow: update.notNow)
                 }
-            }
-            .onChange(of: garage.shown.found) { _, found in
-                guard found else { return }
-                if case .car = screen {} else {
-                    screen = .home
-                }
-                garage.dismissScan()
             }
         }
     }
@@ -226,7 +238,7 @@ struct RootView: View {
         case .adapter:
             AdapterScreen(
                 shown: garage.shown,
-                actions: ScanActions(onStart: garage.scan, onPick: garage.use, onOpenAppSettings: garage.openAppSettings, onDismiss: garage.dismissScan),
+                actions: ScanActions(onStart: { garage.scan(for: nil) }, onPick: garage.use, onOpenAppSettings: garage.openAppSettings, onDismiss: garage.dismissScan),
                 onForget: garage.disconnect,
                 onBack: { screen = .home }
             )
@@ -243,6 +255,10 @@ struct RootView: View {
                 remembers: memory.remembers,
                 onRemembers: memory.remember,
                 onOpenMemory: { screen = .memory },
+                deleteData: deleteData.state,
+                onAskDeleteData: deleteData.ask,
+                onDeleteData: deleteData.delete,
+                onCloseDeleteData: deleteData.close,
                 deleteUploads: helpImprove.deleteUploads,
                 onAskDeleteUploads: helpImprove.ask,
                 onDeleteUploads: helpImprove.delete,
@@ -273,10 +289,7 @@ struct RootView: View {
                 TranscriptScreen(
                     call: found,
                     callLive: call.live,
-                    onCall: {
-                        screen = .home
-                        call.call()
-                    },
+                    onCall: call.live ? call.returnToCall : call.call,
                     onDelete: {
                         pastCalls.delete(found)
                         screen = .pastCalls
@@ -301,6 +314,7 @@ struct RootView: View {
         GarageScreen(
             shown: garage.shown,
             synced: account.shown.synced,
+            notificationsOff: notifications.denied,
             scanActions: scanActions,
             onOpen: { car in
                 if !garage.shown.callLive {
@@ -316,8 +330,10 @@ struct RootView: View {
             onAdd: { screen = .addCar(back: .garage) },
             onDisconnect: garage.disconnect,
             onOpenAdapter: { screen = .adapter },
+            onShareLog: debugLog.share,
             onBack: { screen = .home }
         )
+        .modifier(DebugLogSharing(debugLog: debugLog))
     }
 
     private var reportActions: ReportIssueActions {
@@ -334,7 +350,16 @@ struct RootView: View {
     }
 
     private var scanActions: ScanActions {
-        ScanActions(onStart: garage.scan, onPick: garage.pick, onOpenAppSettings: garage.openAppSettings, onDismiss: garage.dismissScan)
+        ScanActions(onStart: { garage.scan(for: openCar) }, onPick: garage.pick, onOpenAppSettings: garage.openAppSettings, onDismiss: garage.dismissScan)
+    }
+
+    private var openCar: GarageShown.Car? {
+        switch screen {
+        case let .car(id), let .driveHistory(id, _):
+            return garage.shown.cars.first { $0.id == id }
+        default:
+            return nil
+        }
     }
 
     private var pastCallsScreen: some View {

@@ -9,10 +9,6 @@ import app.otto.backend.SignInProvider
 import app.otto.backend.TokenStore
 import app.otto.cartools.GarageNameBook
 import app.otto.garage.Garage
-import app.otto.garage.LogBatch
-import app.otto.garage.LogDelete
-import app.otto.garage.LogSent
-import app.otto.garage.LogUploads
 import app.otto.garage.OutcomeUploads
 import app.otto.garage.RecordedDrive
 import app.otto.model.CarId
@@ -24,15 +20,13 @@ import app.otto.model.ServiceItem
 import app.otto.model.ServiceWork
 import app.otto.voice.CallDistiller
 import app.otto.voice.Distilled
-import app.otto.voice.FeedbackBox
 import app.otto.voice.MemoryShelf
 import app.otto.voice.PastCall
 import app.otto.voice.PastCallCar
 import app.otto.voice.PastLine
-import app.otto.voice.ServerAnswer
 import app.otto.voice.TranscriptLine
-import app.otto.voice.TranscriptUploads
 import app.otto.voice.VoiceLog
+import app.otto.voice.demo.NoFeedbackBox
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import kotlin.time.Clock
@@ -40,6 +34,7 @@ import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.filterIsInstance
@@ -58,13 +53,19 @@ internal class SyncedPhone(private val test: TestScope, cloud: Cloud, remembers:
     private var identity = SAM
     private var calls = 0
     private val distiller = CallDistiller { call, _, _ -> Distilled.Changes(note = (call.lines.first() as PastLine.Said).text, changes = emptyList()) }
-    private val graph = test.phoneGraph(if (remembers) MemoryFiles(MemoryText(), NoCopies(), distiller) else null, noUploads, appShown)
+    private val memory = MemoryFiles(Memory(), Unreadable(), distiller).takeIf { remembers }
+    private val graph = test.phoneGraph(
+        PhoneFiles(Text(), {}, Text(), Drives(), Calls(), Unreadable(), memory, Text()),
+        BackendPorts(reachable = false, CountedUploads(), OutcomeUploads { _ -> error("no outcome is due in these tests") }, CountedLogs(), NoFeedbackBox),
+        appShown = appShown,
+    )
+    private val token = InstallToken(SavedToken(), test.backgroundScope) { "install" }
     val account = AccountLink(
         install,
         { _, _ -> ProviderToken.Issued(identity) },
         SavedAccount(),
         GarageNameBook(graph.garage),
-        InstallToken(SavedToken(), test.backgroundScope) { "install" },
+        token,
         VoiceLog {},
     )
     val sync = graph.phoneSync(build = 1, account, SyncPorts(install, OpenCipher, photosRemoved::add))
@@ -89,6 +90,8 @@ internal class SyncedPhone(private val test: TestScope, cloud: Cloud, remembers:
         assertTrue(sync.signOut())
         test.runCurrent()
     }
+
+    suspend fun deletesItsData(): DeletionEnd = graph.dataDeletion(token, {}, sync, OwnFiles(emptyList()) {}, Dispatchers.Unconfined).delete()
 
     suspend fun garage(): Garage = graph.garage.load()
 
@@ -133,24 +136,6 @@ internal fun driveIn(car: CarId) = RecordedDrive(car, now, now + 20.minutes, emp
 
 @OptIn(ExperimentalCoroutinesApi::class)
 internal fun TestScope.aWhilePasses() = advanceTimeBy(6.minutes)
-
-private val noUploads = BackendPorts(
-    reachable = false,
-    object : TranscriptUploads {
-        override suspend fun upload(call: PastCall): ServerAnswer = error("no call is uploaded in these tests")
-
-        override suspend fun delete(started: Instant): ServerAnswer = ServerAnswer.Done
-
-        override suspend fun deleteAll(): ServerAnswer = ServerAnswer.Done
-    },
-    OutcomeUploads { _ -> error("no outcome is due in these tests") },
-    object : LogUploads {
-        override suspend fun upload(batch: LogBatch): LogSent = error("no log is uploaded in these tests")
-
-        override suspend fun deleteAll(): LogDelete = LogDelete.Done
-    },
-    FeedbackBox { error("no report is sent in these tests") },
-)
 
 private class SavedAccount : AccountStore {
     private var saved: String? = null

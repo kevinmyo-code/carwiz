@@ -2,6 +2,7 @@ package app.otto.graph
 
 import app.otto.garage.deleteService
 import app.otto.garage.logService
+import app.otto.model.CarId
 import app.otto.sync.StoreName
 import app.otto.sync.SyncState
 import kotlin.test.Test
@@ -61,6 +62,23 @@ class PhoneDeleteSyncTest {
         there.opensTheApp()
 
         assertEquals(emptyList(), there.cars())
+    }
+
+    @Test
+    fun deleteMyDataEmptiesOnlyThisPhoneAndSigningInAgainBringsItAllBack() = runTest {
+        val (here, there) = twoPhones { callsAbout(gti, "It shakes above sixty") }
+        val notes = there.notes()
+
+        assertEquals(DeletionEnd.Deleted(ServerPart.NoInstallKnown, accountKeepsCopy = true), here.deletesItsData())
+        aWhilePasses()
+        there.opensTheApp()
+        assertEquals(emptyList<CarId>() to emptySet(), here.cars() to here.notes())
+        assertEquals(SyncState.Off, here.sync.state.value)
+        assertEquals(listOf(gti) to notes, there.cars() to there.notes())
+
+        here.signIn()
+        assertEquals(listOf(gti) to notes, here.cars() to here.notes())
+        assertEquals(1, notes.size)
     }
 
     private suspend fun TestScope.landsWithNoAnswer(here: SyncedPhone, there: SyncedPhone, change: suspend SyncedPhone.() -> Unit) {

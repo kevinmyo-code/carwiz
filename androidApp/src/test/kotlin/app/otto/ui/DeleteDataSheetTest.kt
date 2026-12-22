@@ -15,8 +15,9 @@ import app.otto.backend.AccountState
 import app.otto.backend.BackendRefused
 import app.otto.backend.InstallToken
 import app.otto.backend.MemoryTokenStore
+import app.otto.graph.DataDeletion
+import app.otto.graph.UnsentUploads
 import app.otto.obd.DebugLog
-import app.otto.privacy.DataDeletion
 import app.otto.settings.Appearance
 import app.otto.theme.OttoTheme
 import app.otto.voice.PastCalls
@@ -31,6 +32,12 @@ import kotlinx.coroutines.SupervisorJob
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+
+private object NothingUnsent : UnsentUploads {
+    override suspend fun <T> held(work: suspend () -> T): T = work()
+
+    override suspend fun withhold() = Unit
+}
 
 @RunWith(RobolectricTestRunner::class)
 class DeleteDataSheetTest {
@@ -57,13 +64,15 @@ class DeleteDataSheetTest {
             synced = false
             phoneClears
         },
+        NothingUnsent,
         callRunning = { callRunning },
+        sharesWithAccount = { synced },
         log = DebugLog.Off,
         io = io,
     )
 
     private fun show() {
-        val viewModel = DeleteDataViewModel(deletion()) { synced }
+        val viewModel = DeleteDataViewModel(deletion())
         compose.setContent {
             val state by viewModel.state.collectAsStateWithLifecycle()
             OttoTheme {

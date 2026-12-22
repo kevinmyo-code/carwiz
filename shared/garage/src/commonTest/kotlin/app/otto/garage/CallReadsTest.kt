@@ -96,6 +96,31 @@ class CallReadsTest {
     }
 
     @Test
+    fun aFreshAskThatGaveUpIsPickedUpByTheNextOneInsteadOfReadTwice() = runTest {
+        val watch = connectedWatch()
+        callUp.value = true
+        testScheduler.advanceTimeBy(1.minutes)
+        assertEquals(CallRead.InProgress, watch.reads.monitorTests(Duration.ZERO, fresh = true))
+        testScheduler.advanceTimeBy(2.seconds)
+        assertIs<CallRead.Done<MonitorTests>>(watch.reads.monitorTests(within, fresh = true))
+        assertEquals(2, sent("0600"))
+        testScheduler.advanceTimeBy(1.minutes)
+        assertIs<CallRead.Done<MonitorTests>>(watch.reads.monitorTests(within, fresh = true))
+        assertEquals(3, sent("0600"))
+    }
+
+    @Test
+    fun aFreshAskReadsAgainWhenTheLastReadJustFailed() = runTest {
+        val watch = connectedWatch()
+        callUp.value = true
+        testScheduler.advanceTimeBy(1.minutes)
+        radio.links.single().replies = car + ("0600" to "NO DATA")
+        assertEquals(CallRead.Done(Reading.NotRead.NoData), watch.reads.monitorTests(within, fresh = true))
+        radio.links.single().replies = car
+        assertIs<Reading.Read<MonitorTests>>(assertIs<CallRead.Done<MonitorTests>>(watch.reads.monitorTests(within, fresh = true)).reading)
+    }
+
+    @Test
     fun aFreshAskWithNoCallUpAnswersNoAdapterAndReadsNothing() = runTest {
         connectedWatch().let { watch ->
             assertEquals(CallRead.NoAdapter, watch.reads.monitorTests(within, fresh = true))

@@ -43,7 +43,6 @@ The "What is known" column carries a label where the fact was not checked for th
 
 | Decision | What is known |
 | --- | --- |
-| Branch protection on `dev` and `master` | Today a ruleset blocks force-pushes and deletion on the default branch only. The decided [team workflow](proposals/team-workflow.md) requires a pull request and the `checks` workflow on both. The ruleset change is not made yet. |
 | `@claude` in issues and pull requests | The Claude GitHub Action is not installed. It needs an API key or an OAuth token stored as a repository secret. |
 | Android toolchain in cloud sessions | No setup script exists yet, because there is no Android project. The guide lists what the script must do. |
 
@@ -158,3 +157,4 @@ These rows come from [the power-user tooling proposal](proposals/power-user-tool
 - 2026-12-13. Otto speaks every reply in one of six tones: Advisor (the default), Concerned, Steady, Relaxed, Sorry and Slower. The model tags each reply, and rules override the tag for a repeat request, a frustrated user and the app's own lines. One tone per reply. A missing or unknown tag falls back to Advisor. Otto talks about anything to do with cars and driving, with a warm steer-back for anything else. Kevin approved the plan on #235. See [Otto's tone](proposals/otto-tone.md).
 - 2026-12-18. The Android application id and the iOS bundle id are `com.kevinmyo.otto`, in reverse-domain form under Kevin's name. The Kotlin packages stay under `app.otto`. Neither store id can change after the first store release. See [the release guide](release.md#the-package-id-is-permanent).
 - 2026-12-21. Synced data is sealed on the phone, and Otto's backend holds each user's key, wrapped under a secret that is not in the database. A user who signs in on a new phone gets everything back with no code to keep. Kevin picked it over a key that only the user's phones hold. See [account sync](account-sync.md#the-key).
+- 2026-12-21. GitHub blocks a merge into `dev` or `master` until every test that the change needs has passed. The ruleset requires the `all-checks` job for this. See [the branches](proposals/team-workflow.md#branching).

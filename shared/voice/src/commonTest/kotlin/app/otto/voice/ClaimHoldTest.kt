@@ -4,7 +4,9 @@ import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertIs
 import kotlin.test.assertTrue
+import kotlinx.coroutines.flow.consumeAsFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.test.TestScope
@@ -24,6 +26,8 @@ class ClaimHoldTest {
 
     private fun connecting(adapterAfter: AdapterSeen = obdLinkConnected) =
         FakeCarTools(mapOf("connect_adapter" to "connected"), adapter = AdapterSeen.Never, adapterAfter = mapOf("connect_adapter" to adapterAfter))
+
+    private fun wordByWord(text: String) = Regex("\\S+\\s*").findAll(text).map { ModelEvent.Text(it.value) }.toList()
 
     private fun ModelRequest.ottoSaid() = conversation.filterIsInstance<ModelMessage.OttoSaid>().map { it.text }
 
@@ -47,6 +51,30 @@ class ClaimHoldTest {
         val model = model(listOf(ModelEvent.Text("Let me check. "), connect), listOf(ModelEvent.Text("You're connected.")), nextTokenMs = 500)
         val said = answerer(model, connecting()).answer(pluggedIn).map { it.words to testScheduler.currentTime }.toList()
         assertEquals("Let me check. " to 350L, said.first())
+    }
+
+    @Test
+    fun theVoiceGetsTheFirstClauseFromItsFourthWordOnAsTheModelWritesIt() = runTest {
+        val model = model(wordByWord("That code points to a lean mix."), nextTokenMs = 100)
+        val reply = answerer(model, FakeCarTools()).answer(ModelMessage.UserSaid("What does it mean?"))
+        val first = assertIs<ReplySentence.Written>(ReplySentences(ToneGuard(), { _, _ -> }, writeFirst = true).of(this, reply).receive())
+        val pieces = first.pieces.consumeAsFlow().map { it to testScheduler.currentTime }.toList()
+        assertEquals(listOf("That code points to " to 650L, "a " to 750L, "lean " to 850L, "mix." to 950L), pieces)
+    }
+
+    @Test
+    fun theFirstWordsWaitWhileTheLastOfThemMayBeginAClaim() = runTest {
+        val model = model(wordByWord("The code on your truck means a misfire."), nextTokenMs = 100)
+        val said = answerer(model, FakeCarTools()).answer(ModelMessage.UserSaid("What does it mean?")).map { it.words to testScheduler.currentTime }.toList()
+        assertEquals(listOf("The code on your truck " to 750L, "means " to 850L, "a " to 950L, "misfire." to 1_050L), said)
+    }
+
+    @Test
+    fun aFirstClauseThatTurnsIntoAnUnbackedClaimStopsBeforeTheClaim() = runTest {
+        val model = model(wordByWord("From here it looks like your adapter's connected now."), listOf(connect), listOf(ModelEvent.Text("You're connected.")))
+        val said = answerer(model, connecting()).answer(pluggedIn).words()
+        assertEquals(listOf("From here it looks ", "like ", "\n", "You're connected."), said)
+        assertEquals(listOf("From here it looks like "), model.asked[1].ottoSaid())
     }
 
     @Test
