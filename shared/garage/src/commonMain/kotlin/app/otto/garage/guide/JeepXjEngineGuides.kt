@@ -1,0 +1,126 @@
+package app.otto.garage.guide
+
+import app.otto.garage.playbook.CarMatch
+
+private val XJ_FOUR_PLUGS = listOf(CarMatch("Jeep", setOf("Cherokee"), 1993..2000, liters = 2.5))
+private val XJ_FOUR_VALVE_COVER = listOf(CarMatch("Jeep", setOf("Cherokee"), 1997..2000, liters = 2.5))
+
+internal val JEEP_XJ_ENGINE_GUIDES = listOf(
+    RepairGuide(
+        id = "xj-valve-cover-gasket",
+        title = "Valve cover gasket, 4.0",
+        cars = XJ_SIX,
+        signs = "Oil along the edge of the valve cover, mostly at the back, means its gasket leaks. The oil runs down to the bell housing " +
+            "and looks like a rear main seal leak. It can also smell burnt where it drips on the exhaust.",
+        difficulty = Difficulty.Moderate,
+        time = "2 to 3 hours",
+        tools = listOf("Metric socket set with a deep socket and extensions", "Torque wrench that reads inch pounds", "Pliers", "Plastic scraper", "Clean rags", "Zip ties or string", "Masking tape and a marker"),
+        parts = listOf("Molded rubber valve cover gasket", "The two rubber grommets for the vent hoses, if they are hard"),
+        steps = listOf(
+            "Let the engine cool completely, then disconnect the negative battery cable.",
+            "Pull the two vent hoses off the valve cover, one at the front and one at the back. Work them loose gently, since old plastic snaps.",
+            "Unhook the throttle, transmission and cruise cables from the throttle body. Take a photo first.",
+            "Remove the three bolts that hold the cable bracket to the intake manifold, free the cables from the clip on the cover, and tie them out of the way.",
+            "Remove the cover bolts and mark where each one came from. The one at the very back is hard to reach. Keep any metal spacers.",
+            "Lift the cover off with its gasket. If it sticks, tap it with your hand. Do not pry on the sealing edge.",
+            "Clean the cover and the top of the head until both faces are dry. Keep dirt and old gasket out of the engine.",
+            "Check the cover for cracks. If you fit a new one, move the vent grommet and the oil cap over to it.",
+            "Set the new gasket in place. Two of the head bolts have pins that locate it. A molded rubber gasket needs no sealer.",
+            "Lower the cover on, start every bolt by hand, and tighten them a little at a time from the middle outward. The final torque is 85 inch pounds from 1997 on, and 55 inch pounds up to 1996.",
+            "Bolt the cable bracket back on, to 77 inch pounds. Hook up the cables, clip them to the cover, and refit both vent hoses.",
+            "Check that the throttle opens fully and snaps shut. Then connect the battery, start the engine, and look for leaks once it is warm.",
+        ),
+        cautions = listOf(
+            "Work on a cold engine. The exhaust manifold sits right beside the cover.",
+            "The torque is in inch pounds, not foot pounds. Too much crushes the gasket or snaps a bolt.",
+            "If the leak comes back soon, check the vent hoses. A clogged one lets pressure build and pushes oil out.",
+        ),
+        source = "https://charm.li/Jeep/1999/Cherokee%204WD%20L6-4.0L%20VIN%20S/Repair%20and%20Diagnosis/Engine%2C%20Cooling%20and%20Exhaust/Engine/Cylinder%20Head%20Assembly/Valve%20Cover/Service%20and%20Repair/Removal%20and%20Installation/",
+    ),
+    RepairGuide(
+        id = "xj-crankcase-vent-hoses",
+        title = "Check and clean the crankcase vent hoses, 4.0",
+        cars = XJ_SIX,
+        signs = "Oil in the air filter box, or oil leaks that keep coming back, often mean the vent at the back of the 4.0's valve cover is " +
+            "clogged. A cracked vent hose instead leaks air, so the idle is rough or the engine runs lean.",
+        difficulty = Difficulty.Easy,
+        time = "30 minutes to 1 hour",
+        tools = listOf("Pliers", "Stiff wire", "Parts cleaning solvent", "Rags", "A sheet of paper"),
+        parts = listOf("Molded vent hose and its fitting, if they are cracked or stay clogged", "Rubber grommets, if they are hard", "Air filter, if it is oily"),
+        steps = listOf(
+            "Open the hood and find the two hoses on the valve cover. The one at the back, near the firewall, goes to the intake manifold. The one at the front goes to the air filter box.",
+            "Look at both for cracks, soft spots and loose ends.",
+            "Start the engine and let it idle in Park, or in Neutral with a manual, with the parking brake on.",
+            "Pull the rear fitting out of the valve cover. You should hear a hiss, and feel strong suction with a finger over the end. If not, it is clogged.",
+            "Push the rear fitting back in. Pull the front hose off the air filter box and hold a sheet of paper loosely over its open end.",
+            "Wait about a minute. The paper should get sucked against the hose. If it does not, the vent is not working.",
+            "Switch the engine off and let it cool.",
+            "Take the rear hose and its fitting off. The small hole in the fitting must be open, so clean it with solvent.",
+            "Clear the port on the intake manifold too, where that hose ends. Carbon can block it, and a stiff wire opens it.",
+            "Refit the hoses, or fit new ones. Then do the hiss and paper tests again.",
+            "If it still fails, replace the rear hose and clean its port again. Replace the air filter if it is oily.",
+        ),
+        cautions = listOf(
+            "Keep hands, hair and sleeves away from the belt and the fan while the engine runs.",
+            "Solvent burns easily. Use it only with the engine off and cool.",
+            "Do not drill the small hole bigger. Its size sets how much air gets in.",
+        ),
+        source = "https://charm.li/Jeep/1995/Cherokee%204WD%20L6-242%204.0L%20VIN%20S%20MFI/Repair%20and%20Diagnosis/Powertrain%20Management/Emission%20Control%20Systems/Positive%20Crankcase%20Ventilation/Testing%20and%20Inspection/",
+    ),
+    RepairGuide(
+        id = "xj-four-plugs-cap-rotor",
+        title = "Distributor cap, rotor, plugs and wires, 2.5",
+        cars = XJ_FOUR_PLUGS,
+        signs = "Worn plugs, wires, cap or rotor make the 2.5 four-cylinder misfire, start hard in the wet, or stumble under load.",
+        difficulty = Difficulty.Easy,
+        time = "1 to 2 hours",
+        tools = listOf("Spark plug socket and extensions", "Screwdriver or small socket for the cap", "Torque wrench", "Compressed air", "Plug gap gauge"),
+        parts = listOf("Distributor cap and rotor", "Four spark plugs", "Plug wire set"),
+        steps = listOf(
+            "Switch the engine off and let it cool.",
+            "Work on one plug wire at a time, or number each one with tape, so they cannot get mixed up.",
+            "Twist each boot half a turn to break it loose, then pull on the boot, never on the wire.",
+            "Blow the dirt away from each plug, then remove it. Keep the plugs in order, since one that looks different points to a problem in its cylinder.",
+            "Gap each new plug to 0.035 inch by bending only the side electrode.",
+            "Start each plug by hand, then tighten it to 26 to 30 foot pounds.",
+            "Undo the two screws that hold the distributor cap, and lift it off with its wires still on.",
+            "Look inside for cracks, thin black carbon lines, and white or burnt posts. Replace it if you see any.",
+            "Pull the old rotor off and push the new one on fully.",
+            "Fit the new cap and snug its two screws, to only 26 inch pounds. Move the wires across one at a time, each to the same place.",
+            "Clip the wires into their holders, start the engine, and check that it idles smoothly.",
+        ),
+        cautions = listOf(
+            "Work on a cool engine, so you do not burn yourself.",
+            "Do not turn the distributor to set the timing. The engine computer sets it.",
+        ),
+        source = "https://charm.li/Jeep/1999/Cherokee%204WD%20L4-2.5L%20VIN%20P/Repair%20and%20Diagnosis/Engine%2C%20Cooling%20and%20Exhaust/Engine/Tune-up%20and%20Engine%20Performance%20Checks/Spark%20Plug/Service%20and%20Repair/",
+    ),
+    RepairGuide(
+        id = "xj-four-valve-cover",
+        title = "Valve cover seal, 2.5",
+        cars = XJ_FOUR_VALVE_COVER,
+        signs = "Oil along the edge of the 2.5 four-cylinder's valve cover means its seal leaks. On these years the seal is dark gray " +
+            "material bonded to the cover, not a gasket you peel off.",
+        difficulty = Difficulty.Moderate,
+        time = "1 to 2 hours",
+        tools = listOf("Socket set", "Torque wrench that reads inch pounds", "Clean lint-free cloths"),
+        parts = listOf("Valve cover, if the bonded seal is torn or flattened", "Gasket maker for small repairs, of a type made for valve covers"),
+        steps = listOf(
+            "Let the engine cool, then disconnect the negative battery cable.",
+            "Pull the crankcase vent hose and the fresh air hose off the valve cover.",
+            "Remove the cover bolts and lift the cover off.",
+            "Look at the dark gray seal on the cover. Leave it on. Do not scrape it off.",
+            "If parts of it are missing or flattened, or the cover is cracked, replace the cover.",
+            "Fill small nicks and cracks with gasket maker, smooth it to the same height, and let it cure before you go on.",
+            "Wipe old sealer and oil off the edge of the head with a clean, dry cloth.",
+            "If you fit a new cover, move the vent grommet and the oil cap over to it.",
+            "Set the cover on, start every bolt by hand, and tighten them evenly to 115 inch pounds.",
+            "Refit both hoses, connect the battery, start the engine, and look for leaks.",
+        ),
+        cautions = listOf(
+            "Work on a cold engine, so you do not burn yourself.",
+            "115 inch pounds is under 10 foot pounds. Do not mix up the two.",
+        ),
+        source = "https://charm.li/Jeep/1998/Cherokee%204WD%20L4-150%202.5L%20VIN%20P%20MFI/Repair%20and%20Diagnosis/Engine%2C%20Cooling%20and%20Exhaust/Engine/Cylinder%20Head%20Assembly/Valve%20Cover/Service%20and%20Repair/",
+    ),
+)

@@ -23,9 +23,38 @@ class XjAndS13RepairGuidesTest {
     }
 
     @Test
-    fun aFourCylinderCherokeeGetsOnlyTheGuidesThatFitEveryXj() {
-        assertEquals(setOf("xj-neutral-safety-switch"), guidesFor("Jeep", "Cherokee", 1998, 2.5))
+    fun aFourCylinderCherokeeGetsItsOwnEngineGuidesAndTheOnesThatFitEveryXj() {
+        assertEquals(
+            setOf(
+                "xj-neutral-safety-switch",
+                "xj-oxygen-sensor",
+                "xj-steering-wobble",
+                "xj-blower-resistor",
+                "xj-four-plugs-cap-rotor",
+                "xj-four-valve-cover",
+            ),
+            guidesFor("Jeep", "Cherokee", 1998, 2.5),
+        )
+        assertEquals(
+            setOf("xj-neutral-safety-switch", "xj-oxygen-sensor", "xj-steering-wobble", "xj-flash-codes", "xj-four-plugs-cap-rotor"),
+            guidesFor("Jeep", "Cherokee", 1995, 2.5),
+        )
         assertEquals(emptySet(), guidesFor("Jeep", "Cherokee", 2015, 2.4))
+    }
+
+    @Test
+    fun onlyA1991To1996CherokeeFlashesItsCodes() {
+        val flashing = (1987..2001).filter { "xj-flash-codes" in guidesFor("Jeep", "Cherokee", it, 4.0) }
+        assertEquals((1991..1996).toList(), flashing)
+    }
+
+    @Test
+    fun aSixCylinderCherokeeGetsTheValveCoverVentAndFluidGuidesForItsYears() {
+        val added = setOf("xj-valve-cover-gasket", "xj-crankcase-vent-hoses", "xj-aw4-fluid", "xj-blower-resistor")
+        assertEquals(added, guidesFor("Jeep", "Cherokee", 1999, 4.0) intersect added)
+        assertEquals(added - "xj-aw4-fluid" - "xj-blower-resistor", guidesFor("Jeep", "Cherokee", 1996, 4.0) intersect added)
+        assertEquals(emptySet(), guidesFor("Jeep", "Cherokee", 1990, 4.0) intersect added)
+        assertEquals(emptySet(), guidesFor("Jeep", "Grand Cherokee", 1999, 4.0) intersect added)
     }
 
     @Test
