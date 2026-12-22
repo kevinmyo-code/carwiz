@@ -11,6 +11,7 @@ enum OttoColors {
     static let line = tone(dark: 0x7B8783, light: 0x66716D)
     static let quiet = tone(dark: 0x252E2B, light: 0xE1E7E4)
     static let segmentOff = tone(dark: 0x2B3532, light: 0xD5DDD9)
+    static let sketchEdge = tone(dark: 0x515A57, light: 0xB3B8B6)
     static let alert = tone(dark: 0x3A2A08, light: 0xFCE2A9)
     static let onAlert = tone(dark: 0xFFDD9C, light: 0x2E1E00)
     static let fault = tone(dark: 0xF5B546, light: 0x8A4B00)
