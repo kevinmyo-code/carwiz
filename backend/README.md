@@ -376,7 +376,7 @@ The phone posts each finished call made while the switch was on, once, as a JSON
 | Field | Type |
 | --- | --- |
 | `call_id` | The phone's id for the call, 1 to 100 characters. The Android app sends the call's start time in epoch milliseconds. |
-| `started_at` | When the call started, an ISO 8601 time with a zone, such as `Z` or `+02:00`, from 365 days ago to 1 day ahead. |
+| `started_at` | When the call started, an ISO 8601 time with seconds, at most nine decimals, and a zone, such as `2026-12-14T09:00:00.120Z` or `2026-12-14T11:00:00+02:00`, from 365 days ago to 1 day ahead. |
 | `length_ms` | How long the call lasted, whole milliseconds from 0 to one day. |
 | `app_version` | The app's version name, 1 to 40 characters. |
 | `platform` | `android` or `ios`. |
@@ -411,7 +411,7 @@ The phone uploads its own log of the adapter and the car outside calls, so the t
 | `batch_id` | The phone's random id for the batch, 8 to 64 characters of `A-Z`, `a-z`, `0-9`, `_`, and `-`. |
 | `app_version`, `platform` | As for a transcript. |
 | `dropped` | How many lines the phone dropped before this batch, a whole number from 0. |
-| `lines` | 1 to 1,500 objects with exactly `at` (an ISO 8601 time with a zone, from 1970 to 2100), `topic` (`ble`, `elm`, `scan`, `live`, `garage`, or `crash`), and `line` (at most 300 characters). |
+| `lines` | 1 to 1,500 objects with exactly `at` (an ISO 8601 time as for a transcript's `started_at`, from 1970 to 2100), `topic` (`ble`, `elm`, `scan`, `live`, `garage`, or `crash`), and `line` (at most 300 characters). |
 
 - A field outside this table gets `400`. No string may hold a null byte.
 - A line that holds a VIN, by [the VIN check](#the-vin-check), is withheld and counted in `lines_withheld`. A VIN in `app_version` refuses the batch. `batch_id` is not checked, because a random id can look like a VIN by chance.

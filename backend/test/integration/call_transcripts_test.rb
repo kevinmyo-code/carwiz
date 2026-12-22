@@ -259,7 +259,7 @@ class CallTranscriptsTest < ActionDispatch::IntegrationTest
     assert_equal 0, CallTranscript.count
   end
 
-  test "started_at needs a zone and a time from a year ago to a day ahead" do
+  test "started_at needs a zone, at most nine decimals, and a time from a year ago to a day ahead" do
     {
       "2026-12-14T09:00:00" => :bad_request,
       "2026-12-14 09:00:00Z" => :bad_request,
@@ -268,7 +268,9 @@ class CallTranscriptsTest < ActionDispatch::IntegrationTest
       "300000-01-01T00:00:00Z" => :bad_request,
       "2025-12-14T12:01:00Z" => :created,
       "2026-12-15T11:59:00Z" => :created,
-      "2026-12-14T14:00:00+02:00" => :created
+      "2026-12-14T14:00:00+02:00" => :created,
+      "2026-12-14T09:00:00.123456789Z" => :created,
+      "2026-12-14T09:00:00.1234567891Z" => :bad_request
     }.each_with_index do |(started_at, status), index|
       upload(transcript(index.to_s, started_at:))
 
