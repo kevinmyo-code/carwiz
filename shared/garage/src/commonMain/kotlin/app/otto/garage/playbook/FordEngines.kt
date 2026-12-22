@@ -9,7 +9,10 @@ import app.otto.model.Induction
 import app.otto.model.NumberedEngine
 
 private const val ECOBOOST = "Ford 3.5 EcoBoost"
-private val ECOBOOST_NUMBERING = OwnerReports(listOf("https://fordmasterx.com/ford-3-5-ecoboost-firing-order-diagram/"))
+
+private const val FIRING_ORDER = "Repair%20and%20Diagnosis/Specifications/Mechanical%20Specifications/Ignition%20System/Firing%20Order"
+
+private fun cylindersInThe2012ManualOf(car: String) = "https://charm.li/Ford/2012/$car/$FIRING_ORDER/Engine%20Cylinder%20Identification/"
 
 private fun vee(layout: EngineLayout, mount: EngineMount, turbo: Boolean) = NumberedEngine(EnginePlan(layout, mount, turbo), CylinderOrder.BankByBank)
 
@@ -22,14 +25,14 @@ internal val FORD_ECOBOOST_TRUCK = EngineFamily(
         CarMatch("Ford", setOf("Expedition"), 2015..2026, liters = 3.5),
     ),
     engine = vee(EngineLayout.V6, EngineMount.Lengthwise, turbo = true),
-    numbering = ECOBOOST_NUMBERING,
+    numbering = OwnerReports(listOf(cylindersInThe2012ManualOf("F%20150%204WD%20V6-3.5L%20Turbo"))),
 )
 
 internal val FORD_ECOBOOST_CAR = EngineFamily(
     name = ECOBOOST,
     cars = listOf(CarMatch("Ford", setOf("Taurus", "Explorer"), 2010..2019, liters = 3.5, induction = Induction.Turbocharged)),
     engine = vee(EngineLayout.V6, EngineMount.Crosswise, turbo = true),
-    numbering = ECOBOOST_NUMBERING,
+    numbering = OwnerReports(listOf(cylindersInThe2012ManualOf("Taurus%20AWD%20V6-3.5L%20Turbo"))),
 )
 
 internal val FORD_COYOTE = EngineFamily(
@@ -39,7 +42,7 @@ internal val FORD_COYOTE = EngineFamily(
         CarMatch("Ford", setOf("F-150"), 2011..2026, liters = 5.0),
     ),
     engine = vee(EngineLayout.V8, EngineMount.Lengthwise, turbo = false),
-    numbering = OwnerReports(listOf("https://ricksfreeautorepairadvice.com/ford-5-0-v8-engine-firing-order/")),
+    numbering = OwnerReports(listOf(cylindersInThe2012ManualOf("F%20150%204WD%20V8-5.0L"))),
 )
 
 internal val FORD_TRITON = EngineFamily(
@@ -49,5 +52,10 @@ internal val FORD_TRITON = EngineFamily(
         CarMatch("Ford", setOf("Expedition"), 2005..2014, liters = 5.4),
     ),
     engine = vee(EngineLayout.V8, EngineMount.Lengthwise, turbo = false),
-    numbering = OwnerReports(listOf("https://cartipsdaily.com/5-4-triton-firing-order", "https://ahgautoservice.com/what-is-the-cylinder-order-for-a-ford-f150")),
+    numbering = OwnerReports(
+        listOf(
+            "https://charm.li/Ford/2006/F%20150%202WD%20Pickup%20V8-5.4L%20VIN%205/Repair%20and%20Diagnosis/Specifications/" +
+                "Mechanical%20Specifications/Firing%20Order/",
+        ),
+    ),
 )
