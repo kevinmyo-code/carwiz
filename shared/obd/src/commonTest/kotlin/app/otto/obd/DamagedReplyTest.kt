@@ -116,6 +116,18 @@ class DamagedReplyTest {
     }
 
     @Test
+    fun aCleanAnswerThatComesOneRequestLateDoesNotHideTheCodes() = runTest {
+        val kLineCar = obdLinkCx + mapOf("ATDPN" to "A3", "ATPC" to "OK", "0902" to "NO DATA", "03" to "43013304200000", "0101" to "410102076100")
+        val adapter = FakeAdapter(backgroundScope, kLineCar, firstReplies = mapOf("03" to "NO DATA", "0101" to "43000000000000"))
+        val read = adapter.elm327 {
+            val car = (startUp() as StartUp.Ready).car
+            car.vin()
+            car.codes(CodeKind.Stored)
+        }
+        assertEquals(codes("P0133", "P0420"), read)
+    }
+
+    @Test
     fun anEmptyListIsNotReadWhileTheCarCountsACode() = runTest {
         assertEquals(Reading.NotRead.Garbled, stored("03" to gearboxHasNone, countsOne))
     }
