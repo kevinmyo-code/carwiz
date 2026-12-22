@@ -86,7 +86,7 @@ internal val HONDA_LEAK_MAPS = listOf(
             LeakSpot(
                 "Intake manifold gasket, or manifold bolts that have worked loose",
                 LeakZone.IntakeManifoldGasket,
-                "Check that the bolts are tight. At idle, mist a little water where the manifold meets the head and listen for the idle to change.",
+                "Check that the bolts are tight. $MIST_WATER",
             ),
             LeakSpot(
                 "Brake booster or its vacuum hose",
