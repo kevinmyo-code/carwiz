@@ -19,6 +19,7 @@ class RouteTest {
             Route.Maintenance(CarId("car:1")), Route.Logbook(CarId("car:1")), Route.LogbookEntry(CarId("car:1"), belt), Route.ServiceIntervals(CarId("car:1")), Route.DriveHistory(CarId("drive-history:car")), Route.Codes(CarId("codes:car")),
             Route.RepairGuides(CarId("car:1")), Route.RepairGuide(CarId("car:1"), "n52-drive-belt"),
             Route.ShareLogbook(Route.Maintenance(CarId("car:1"))), Route.ShareLogbook(Route.Logbook(CarId("logbook:car"))),
+            Route.ShareScan(Route.Car(CarId("codes:car"))), Route.ShareScan(Route.Codes(CarId("car:1"))),
             Route.LiveData(CarId("from-home:car"), CameFrom.Home), Route.DriveHistory(CarId("car:1"), CameFrom.Home), Route.Maintenance(CarId("car:1"), CameFrom.Home),
             Route.Logbook(CarId("car:1"), CameFrom.Home), Route.LogbookEntry(CarId("car:1"), belt, CameFrom.Home), Route.ServiceIntervals(CarId("car:1"), CameFrom.Home),
             Route.ShareLogbook(Route.Logbook(CarId("car:1"), CameFrom.Home)),
@@ -77,6 +78,14 @@ class RouteTest {
         assertEquals(Route.Maintenance(car, CameFrom.Home), Route.Logbook(car, CameFrom.Home).back)
         assertEquals(Route.Logbook(car, CameFrom.Home), Route.LogbookEntry(car, belt, CameFrom.Home).back)
         assertEquals(Route.Maintenance(car, CameFrom.Home), Route.ServiceIntervals(car, CameFrom.Home).back)
+    }
+
+    @Test
+    fun shareScanGoesBackWhereItCameFrom() {
+        val car = CarId("a")
+        assertEquals(Route.Car(car), Route.ShareScan(Route.Car(car)).back)
+        assertEquals(Route.Codes(car), Route.ShareScan(Route.Codes(car)).back)
+        assertEquals(car, Route.ShareScan(Route.Codes(car)).car)
     }
 
     @Test

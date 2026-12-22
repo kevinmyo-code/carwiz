@@ -6,7 +6,7 @@ import kotlin.time.Instant
 internal fun SavedCar.placing(pieces: List<CarPiece>): SavedCar {
     val placed = pieces.fold(this, SavedCar::placing)
     return placed.copy(
-        odometers = odometers.placing(pieces),
+        odometers = placed.odometers.placing(pieces),
         maintenance = placed.maintenance.holding(pieces.filterIsInstance<CarPiece.Logged>().associate { it.entry to it.copies }),
         scans = if (pieces.any { it is CarPiece.Scanned }) placed.scans.sortedBy(Scan::at) else scans,
     )
@@ -29,7 +29,7 @@ private fun SavedCar.placing(piece: CarPiece): SavedCar = when (piece) {
 private fun OdometerReadings.placing(pieces: List<CarPiece>): OdometerReadings {
     val toldNow = pieces.filterIsInstance<CarPiece.OdometerTold>().lastOrNull()
     val readNow = pieces.filterIsInstance<CarPiece.OdometerRead>().lastOrNull()
-    return OdometerReadings.saved(toldNow?.reading ?: told, readNow?.reading ?: car, readNow?.conflictConfirmed ?: conflictConfirmed)
+    return OdometerReadings.saved(toldNow?.reading ?: told, readNow?.reading ?: car, readNow?.conflictConfirmed ?: conflictConfirmed, counted)
 }
 
 private fun SavedCar.withDiagnosis(arrived: Diagnosis): SavedCar {

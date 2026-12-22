@@ -60,7 +60,7 @@ fun CarDetailsSection(
         knownDetails(car.details).forEach { known ->
             FoundRow(known.label, known.value, stringResource(if (known.detail in told) R.string.found_from_user else R.string.found_from_vin))
         }
-        car.odometers.current?.let { FoundRow(R.string.detail_odometer, distanceText(it.miles, units), whenText(it.at, now)) }
+        car.odometers.current?.let { FoundRow(R.string.detail_odometer, readingText(it, units), whenText(it.at, now)) }
         FlowRow(Modifier.wordsAtStart()) {
             QuietButton(stringResource(R.string.rename), onRename)
             if (car.vinSource != VinSource.Car) QuietButton(stringResource(if (car.vin == null) R.string.vin_type else R.string.vin_change), onTypeVin)
@@ -107,7 +107,7 @@ private fun Note(text: String) {
 }
 
 @Composable
-private fun engineText(engine: Engine): String = when (engine) {
+fun engineText(engine: Engine): String = when (engine) {
     Engine.ElectricMotor -> stringResource(R.string.engine_electric_motor)
     is Engine.Combustion -> engine.cylinders?.let { stringResource(R.string.engine_liters_cylinders, engine.liters, it) }
         ?: stringResource(R.string.engine_liters, engine.liters)

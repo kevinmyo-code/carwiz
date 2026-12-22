@@ -75,7 +75,7 @@ fun MaintenanceScreen(
         }
     }
     val today = Clock.System.todayIn(TimeZone.currentSystemDefault())
-    if (reading) OdometerSheet(car.odometers.current, units, onSave = { onOdometer(it); reading = false }, onDismiss = { reading = false })
+    if (reading) OdometerSheet(car.odometers.lastRead, units, onSave = { onOdometer(it); reading = false }, onDismiss = { reading = false })
     if (logging) LogbookEntrySheet(LogbookStart.New, today, units, onSave = { onLog(it); logging = false }, onDismiss = { logging = false }, car.fixProblems())
     ticked?.let { item ->
         LogbookEntrySheet(LogbookStart.ServiceDone(item, car.odometers.current?.miles), today, units, onSave = { onLog(it); ticked = null }, onDismiss = { ticked = null })

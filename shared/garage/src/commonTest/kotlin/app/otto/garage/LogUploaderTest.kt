@@ -10,7 +10,6 @@ import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
@@ -29,7 +28,7 @@ class LogUploaderTest {
     private fun restarted() = LogUploader(pending, server, helping, shown, { _, message -> notes += message }, CrashKeeper(pending, crashFile), newId = { "batch-${++ids}" })
 
     private fun TestScope.running() {
-        backgroundScope.launch { uploader.run() }
+        uploader.start(backgroundScope)
         runCurrent()
     }
 
@@ -51,6 +50,16 @@ class LogUploaderTest {
         pending.write(LogTopic.Ble, "adapter found")
         after(30.minutes)
         assertEquals(listOf("batch-1", "batch-2"), server.sent.map { it.id })
+    }
+
+    @Test
+    fun aLineWrittenRightAfterTheStartGoesUpWithTheFirstBatch() = runTest {
+        uploader.start(backgroundScope)
+        pending.write(LogTopic.Ble, "background service started again by Android")
+
+        after(30.minutes)
+
+        assertEquals(listOf(listOf("background service started again by Android")), server.sent.map { batch -> batch.lines.map { it.text } })
     }
 
     @Test
@@ -144,7 +153,7 @@ class LogUploaderTest {
         pending.write(LogTopic.Ble, "adapter lost")
         uploader.crashed(IllegalStateException("gatt closed"))
 
-        backgroundScope.launch { restarted().run() }
+        restarted().start(backgroundScope)
         runCurrent()
 
         val batch = server.sent.single()
@@ -161,7 +170,7 @@ class LogUploaderTest {
         uploader.crashed(IllegalStateException("gatt closed"))
         server.answers += LogSent.Failed("network: IOException")
 
-        backgroundScope.launch { restarted().run() }
+        restarted().start(backgroundScope)
         runCurrent()
 
         assertEquals(1, server.sent.size)
@@ -173,13 +182,13 @@ class LogUploaderTest {
 
     @Test
     fun aSentCrashThatAFullPhoneCannotClearDoesNotStopTheUploads() = runTest {
-        val crashed = backgroundScope.launch { uploader.run() }
+        val crashed = uploader.start(backgroundScope)
         runCurrent()
         uploader.crashed(IllegalStateException("gatt closed"))
         crashed.cancel()
         crashFile.full = true
 
-        backgroundScope.launch { restarted().run() }
+        restarted().start(backgroundScope)
         runCurrent()
         pending.write(LogTopic.Ble, "adapter found")
         after(30.minutes)

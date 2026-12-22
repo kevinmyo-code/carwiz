@@ -7,13 +7,12 @@ import app.otto.garage.reportsNoOdometer
 import app.otto.garage.wantsVin
 import app.otto.model.Engine
 import app.otto.model.OdometerReading
-import app.otto.model.OdometerSource
 import app.otto.model.Units
 import app.otto.model.isOld
 import app.otto.model.known
 import kotlin.time.Instant
 
-class AboutCarView internal constructor(val lookup: VinLookupView, val details: KnownDetailsView, val odometer: OdometerView?, val reportsNoOdometer: Boolean)
+class AboutCarView internal constructor(val lookup: VinLookupView, val details: KnownDetailsView, val odometer: OdometerView?, val lastRead: OdometerView?, val reportsNoOdometer: Boolean)
 
 sealed class VinLookupView
 
@@ -46,10 +45,16 @@ object ElectricMotorView : EngineView()
 
 class CombustionView internal constructor(val liters: Double, val cylinders: Int?) : EngineView()
 
-class OdometerView internal constructor(val distance: Int, val symbol: String, val readSeconds: Double, val fromCar: Boolean, val old: Boolean)
+class OdometerView internal constructor(val distance: Int, val symbol: String, val readSeconds: Double, val source: String, val old: Boolean)
 
 internal fun aboutCar(car: SavedCar, units: Units, now: Instant): AboutCarView =
-    AboutCarView(lookupView(car), knownDetails(car), car.odometers.current?.let { odometerView(it, units, now) }, car.reportsNoOdometer)
+    AboutCarView(
+        lookupView(car),
+        knownDetails(car),
+        car.odometers.current?.let { odometerView(it, units, now) },
+        car.odometers.lastRead?.let { odometerView(it, units, now) },
+        car.reportsNoOdometer,
+    )
 
 private fun lookupView(car: SavedCar): VinLookupView = when (val decode = car.decode) {
     null -> when {
@@ -76,4 +81,4 @@ internal fun engineView(engine: Engine): EngineView = when (engine) {
 }
 
 private fun odometerView(reading: OdometerReading, units: Units, now: Instant): OdometerView =
-    OdometerView(units.distance.fromMiles(reading.miles), units.distance.symbol, epochSeconds(reading.at), reading.source == OdometerSource.Car, reading.isOld(now))
+    OdometerView(units.distance.fromMiles(reading.miles), units.distance.symbol, epochSeconds(reading.at), reading.source.name, reading.isOld(now))

@@ -2,6 +2,7 @@ package app.otto.garage
 
 import app.otto.model.CarDetails
 import app.otto.model.CarId
+import app.otto.model.CountedDistance
 import app.otto.model.CriticalDetail
 import app.otto.model.OdometerReading
 import app.otto.model.OdometerReadings
@@ -114,7 +115,7 @@ internal fun Json.decodeGarage(text: String): DecodedGarage {
     val introduced = optional("introduction", loose.introduced, Boolean.serializer().nullable, synced = true) ?: loose.cars.isNotEmpty()
     val user = optional("user name", loose.user, UserNameRecord.serializer().nullable)
     val marks = optional("sync marks", loose.sync, SyncMarks.serializer().nullable) ?: loose.sync.ownerOfUnreadableMarks()
-    dropped += loose.cars.mapNotNull(CarRecord::droppedDecode)
+    dropped += loose.cars.flatMap(CarRecord::dropped)
     return DecodedGarage(GarageRecord(loose.cars, selected, adapters, introduced, user, marks), dropped)
 }
 
@@ -160,6 +161,7 @@ internal data class CarRecord(
     val diagnoses: JsonElement? = null,
     val syncedAs: String? = null,
     val nameByOtto: Boolean? = null,
+    val counted: JsonElement? = null,
     val buildFactsToldAt: Long? = null,
 ) {
     fun car() = SavedCar(
@@ -168,7 +170,7 @@ internal data class CarRecord(
         vin?.let(Vin::parse),
         scans.map(ScanRecord::scan),
         decode(),
-        OdometerReadings.saved(odometer.odometerReading(OdometerSource.Told), carOdometer.odometerReading(OdometerSource.Car), odometerConflictConfirmed),
+        OdometerReadings.saved(odometer.odometerReading(OdometerSource.Told), carOdometer.odometerReading(OdometerSource.Car), odometerConflictConfirmed, counted()),
         told() ?: CarDetails.None,
         notKnown() ?: emptyMap(),
         maintenance() ?: MaintenanceLog(),
@@ -181,9 +183,16 @@ internal data class CarRecord(
     fun problems(): List<GarageProblem> =
         listOfNotNull(vinNotRead(), odometer.odometerNotRead(), carOdometer.odometerNotRead(), toldNotRead(), notKnownNotRead(), maintenanceNotRead(), clearsNotRead(), diagnosesNotRead())
 
-    fun droppedDecode(): DroppedPart? = decode?.takeIf { decode() == null }?.let { DroppedPart("VIN decode of car $id") }
+    fun dropped(): List<DroppedPart> = listOfNotNull(
+        decode?.takeIf { decode() == null }?.let { DroppedPart("VIN decode of car $id") },
+        counted?.takeIf { counted() == null }?.let { DroppedPart("counted distance of car $id") },
+    )
 
-    fun losesSyncedParts(): Boolean = of(car()).copy(decode = null, nameByOtto = null) != copy(decode = null, nameByOtto = null)
+    fun losesSyncedParts(): Boolean = of(car()).synced() != synced()
+
+    private fun synced() = copy(decode = null, nameByOtto = null, counted = null)
+
+    private fun counted(): CountedDistance? = counted.readOrNull(CountedDistanceRecord.serializer())?.counted()
 
     private fun decode(): VinDecode? = decode.readOrNull(DecodeRecord.serializer())?.decode()
 
@@ -235,6 +244,7 @@ internal data class CarRecord(
             car.diagnoses.takeIf { it.isNotEmpty() }?.let { recordJson.encodeToJsonElement(diagnosisRecords, it.map(DiagnosisRecord::of)) },
             car.syncedAs?.value,
             car.nameByOtto.takeIf { car.name != UNNAMED_CAR },
+            car.odometers.counted?.let { recordJson.encodeToJsonElement(CountedDistanceRecord.serializer(), CountedDistanceRecord.of(it)) },
             car.buildFactsToldAt?.toEpochMilliseconds(),
         )
     }

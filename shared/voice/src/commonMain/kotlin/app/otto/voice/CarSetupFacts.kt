@@ -6,6 +6,7 @@ import app.otto.model.CriticalGap
 import app.otto.model.Fuel
 import app.otto.model.OdometerConflict
 import app.otto.model.OdometerReading
+import app.otto.model.OdometerReadings
 import app.otto.model.OdometerSource
 import app.otto.model.Units
 import kotlinx.datetime.TimeZone
@@ -47,8 +48,15 @@ internal object CarSetupFacts {
     private fun name(details: CarDetails): String? =
         listOfNotNull(details.year?.toString(), details.make, details.model).joinToString(" ").ifEmpty { null }
 
-    private fun odometerLine(odometer: OdometerFacts, units: Units, zone: TimeZone): String? =
-        odometer.readings.current?.let { "- Odometer: ${spokenReading(it, units, zone)}, ${DayAge.age(it.at, odometer.asOf, zone)}." }
+    private fun odometerLine(odometer: OdometerFacts, units: Units, zone: TimeZone): String? = odometer.readings.current?.let {
+        "- Odometer: ${spokenReading(it, units, zone)}, ${DayAge.age(it.at, odometer.asOf, zone)}." + estimateNote(odometer.readings, units, zone)
+    }
+
+    private fun estimateNote(readings: OdometerReadings, units: Units, zone: TimeZone): String {
+        if (readings.estimate == null) return ""
+        val told = checkNotNull(readings.told) { "an estimate starts at a told reading" }
+        return " This is an estimate: ${spokenReading(told, units, zone)}, plus the distance the car reports since. Say \"about\" with it."
+    }
 
     private fun conflictLine(conflict: OdometerConflict, units: Units, zone: TimeZone): String =
         if (conflict.confirmed) confirmedLine(conflict, units, zone) else disagreeLine(conflict, units, zone)
@@ -82,6 +90,7 @@ internal object CarSetupFacts {
 private val odometerSources = mapOf(
     OdometerSource.Car to "read from the car",
     OdometerSource.Told to "told by the user",
+    OdometerSource.Estimated to "estimated",
 )
 
 internal fun spokenReading(reading: OdometerReading, units: Units, zone: TimeZone): String =

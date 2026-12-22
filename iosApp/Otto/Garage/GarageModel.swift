@@ -83,8 +83,17 @@ final class GarageModel: ObservableObject {
         return SharedLogbook(view: view)
     }
 
+    func hasGuessToShare(_ car: GarageShown.Car) -> Bool {
+        car.source.map { garage.hasGuessToShare(car: $0) } ?? false
+    }
+
+    func sharedScan(_ shows: SharedScan.Shows, for car: GarageShown.Car) -> SharedScan? {
+        guard let source = car.source else { return nil }
+        return garage.sharedScan(car: source, vin: shows.vin, guesses: shows.guess).map(SharedScan.init(view:))
+    }
+
     func pdfFile(_ name: String) throws -> URL {
-        URL(fileURLWithPath: try sharedFiles.logbook(name: name))
+        URL(fileURLWithPath: try sharedFiles.pdf(name: name))
     }
 
     var intervalDistances: ClosedRange<Int> {

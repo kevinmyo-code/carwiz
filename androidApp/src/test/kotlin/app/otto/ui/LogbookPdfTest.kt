@@ -69,7 +69,7 @@ class LogbookPdfTest {
 
     @Test
     fun theFileIsNamedForTheCarAndServedToOtherApps() {
-        val file = logbookPdfFile(context, "Mum's: Corolla/2")
+        val file = pdfFile(context, "Mum's: Corolla/2 logbook.pdf")
         assertEquals("Mum's- Corolla-2 logbook.pdf", file.name)
         assertEquals("content", sharedFileUri(context, file).scheme)
     }

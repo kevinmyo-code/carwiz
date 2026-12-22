@@ -334,9 +334,9 @@ class ScanningTest {
         assertEquals(
             listOf(
                 "Otto/Scan search for null: radio Ready",
-                "Otto/Scan seen 00:11 null",
-                "Otto/Scan seen 00:11 OBDLink CX",
-                "Otto/Scan search ended, found 1",
+                "Otto/Nearby seen 00:11 null",
+                "Otto/Nearby seen 00:11 OBDLink CX",
+                "Otto/Scan search ended, found 1, 1 named like an adapter",
                 "Otto/Scan connect 00:11 OBDLink CX",
                 "Otto/Scan scan ended: Found",
             ),

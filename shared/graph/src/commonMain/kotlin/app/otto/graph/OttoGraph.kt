@@ -235,7 +235,7 @@ class OttoGraph(
         if (backend.reachable) scopes.work.launch { transcriptUploader.run() }
         if (backend.reachable) scopes.work.launch { ratingUploader.run() }
         if (backend.reachable) scopes.work.launch { outcomeUploader.run() }
-        if (backend.reachable) scopes.work.launch { logUploader.run() }
+        if (backend.reachable) logUploader.start(scopes.work)
         if (backend.reachable) scopes.work.launch { garage.load(); pushSync.run() }
     }
 }

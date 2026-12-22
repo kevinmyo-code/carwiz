@@ -105,6 +105,7 @@ enum AppScreen {
     indirect case maintenance(String, MaintenancePage, back: AppScreen)
     indirect case liveData(back: AppScreen)
     case codes(String)
+    indirect case shareScan(String, back: AppScreen)
     indirect case driveHistory(String, back: AppScreen)
     case repairGuides(String)
     case repairGuide(car: String, guide: String)

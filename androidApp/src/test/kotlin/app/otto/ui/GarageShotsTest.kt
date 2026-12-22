@@ -107,6 +107,7 @@ class GarageShotsTest {
         onRepairAnswer = { _, _ -> },
         onLiveData = {},
         onCodes = {},
+        onShareScan = {},
         onDriveHistory = {},
         onGuides = {},
         onOpenCode = {},

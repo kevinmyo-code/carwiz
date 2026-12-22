@@ -17,3 +17,5 @@ internal fun kilometresIn(data: List<Int>): CarOdometer.Kilometres? {
     val tenths = data.take(ODOMETER_BYTES).fold(0L) { total, byte -> total * 256 + byte }
     return CarOdometer.Kilometres(tenths / TENTHS)
 }
+
+internal fun Reading<CarOdometer>.sharesTheMileage(): Boolean = ((this as? Reading.Read)?.value as? CarOdometer.Kilometres)?.let { it.value > 0 } ?: false
