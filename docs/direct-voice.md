@@ -57,7 +57,7 @@ The laptop bench on 2026-12-18 showed that a cold model request costs 380 to 670
 
 ## Limits
 
-Kevin approved these limits on 2026-12-18 for the first testers of direct voice. They apply to every direct voice call. The two limits for a call that is muted or in chat only are proposed, and Kevin may change them.
+Kevin approved these limits on 2026-12-18 for the first testers of direct voice. They apply to every direct voice call. He picked the two limits for a call that is muted or in chat only on 2026-12-22.
 
 | Limit | Default | Where it lives | How Kevin changes it |
 | --- | --- | --- | --- |
