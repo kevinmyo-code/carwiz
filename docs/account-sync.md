@@ -266,10 +266,17 @@ The tests in `shared/garage` and `shared/voice` hold the exact JSON of each part
 
 ## How it was checked
 
+These run in CI:
+
 - `tools/sync/vectors.json` checks both phones' encryption against bytes that no app code made.
-- `PhoneSyncTest` in `shared/graph` runs whole phones against an account in memory: a second phone that gets everything, one car on both phones, a deleted car, a new name, sign-out, another account, and Delete my account. The tests in `shared/sync` cover edits at the same time, lost answers, and records that do not open.
-- On 2026-12-21, three phones ran Android's real encryption and requests against a local copy of the backend. Each made 45 random edits while the others synced. They agreed after one more round each, and no record in the database held readable text.
-- On the same day, a new phone sent a garage of 4,010 parts in 4.4 seconds, and a second phone fetched it in 0.7 seconds. The network was the same computer, so a phone takes longer.
+- `SyncSimulationTest` in `shared/sync` lets phones share an account through 1,000 random histories, with lost answers, pushes that land late, failed saves, sign-outs, restarts, and app updates. No edit may get lost, and nothing deleted may come back. On 2026-12-22 it passed 20,000 more.
+- `GarageExchangeTest` and `MemoryExchangeTest` do the same with random edits of a real garage and a real memory.
+- The tests of whole phones in `shared/graph` cover a second phone that gets everything, one car on both phones, a deleted car, names, sign-out, another account, and each kind of delete.
+
+These ran once, by hand:
+
+- On 2026-12-22, three phones ran Android's real encryption and requests against a local copy of the backend, through 240 random histories of 90 steps each. Requests and answers got lost, pushes landed late, and the phones signed out, restarted, and ran **Delete my data**. After each history, every phone held the same cars, logbook, memory, and name. No logbook entry got lost, and a deleted one came back only as [the known limits](#known-limits) say. No record in the database held readable text.
+- On 2026-12-21, a new phone sent a garage of 4,010 parts in 4.4 seconds, and a second phone fetched it in 0.7 seconds. The network was the same computer, so a phone takes longer.
 
 ## Known limits
 
