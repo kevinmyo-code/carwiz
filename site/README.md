@@ -1,6 +1,6 @@
 # Otto's website
 
-One static page for Otto, with no build step, no framework, no cookies, and no analytics. It is a draft. Kevin decides when it goes on the public web and where it is hosted.
+One static page for Otto, with no build step, no framework, no cookies, and no analytics. It is online at <https://otto.kevinwin.dev>. Kevin approved it on 2026-12-22.
 
 To see it, run `python -m http.server --directory site` and open <http://localhost:8000>.
 
@@ -12,6 +12,8 @@ To see it, run `python -m http.server --directory site` and open <http://localho
 | `motion.js` | What scrolling drives. Each section is a scene: the repair, the sample call, and the features stay pinned while they play, the cards stack, the questions light up, and the form opens. With reduced motion on, or without JavaScript, the page shows the same content standing still, except that the sample call needs JavaScript. |
 | `sign-up.js` | The form that asks for a place in the test, and `SIGN_UP`, the address it sends to. While `SIGN_UP` is empty, the form says that the page is a draft and sends nothing. |
 | `screens/` | App screens, 720 pixels wide. `StoreShotsTest` makes them, and `SiteStoryShotsTest` makes the `story-` ones. `recalls`, `emissions` and `garage` are stills of the app from the promo video. The two engine drawings are 1440 pixels wide, because the page zooms in on them. |
+| `_headers` | A rule that Cloudflare Pages reads. `no-transform` stops Cloudflare from adding its Web Analytics script, which is on for all of `kevinwin.dev`. The page and the privacy policy say that there is no analytics. |
+| `share.jpg` | The picture that LinkedIn and chat apps show beside a link to the page. It is a screenshot of the opening. |
 | `sound/call.mp3` | The sample call. Otto speaks in his Cartesia voice, and the driver is re-voiced in another. |
 | `fonts/` | Red Hat Display and Red Hat Text, cut down to Latin letters. `OFL.txt` is their license, and [the notices](../THIRD_PARTY_NOTICES.md) name the source. |
 
@@ -25,11 +27,11 @@ Kevin chose Otto's own server on 2026-12-22. The form sends to [`POST /tester_re
 
 ## The web address
 
-Kevin chose `otto.kevinwin.dev` on 2026-12-22. Nothing is online until Kevin says go. Cloudflare already runs the DNS of `kevinwin.dev`, so the proposal is to host the page there too, on Cloudflare Pages.
+Kevin chose `otto.kevinwin.dev` on 2026-12-22. The page is the Cloudflare Pages project `otto-site`, in the same Cloudflare account as `kevinwin.dev`, on the free plan. A merge does not change the live page. To update it:
 
-1. In Cloudflare, make a Pages project named `otto` and upload a copy of the `site/` folder with `SIGN_UP` set.
-2. Under Custom domains, add `otto.kevinwin.dev`. When the domain is in the same Cloudflare account, Cloudflare adds the DNS record. Otherwise add a `CNAME` record from `otto` to the project's `pages.dev` address.
-3. Open the page, and send one request through the form.
+1. Copy the `site/` folder, set `SIGN_UP` in the copy, and leave out this readme.
+2. In Cloudflare, open the Pages project, choose **Create deployment**, and upload the whole copy. An upload replaces every file.
+3. Open the page, and check that it loads no script from `cloudflareinsights.com`. Send one request through the form. Then delete that request in the control center.
 
 ## What the page may say
 
