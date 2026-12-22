@@ -137,7 +137,7 @@ Run the commands in [AWS CloudShell](https://console.aws.amazon.com/cloudshell/)
 | RDS | 1 day | Any minute |
 | AWS Backup, in the stack `otto-nightly-copies` from `infra/nightly-copies.yaml` | 7 days | The copy of each night, saved between 11:00 and 12:00 UTC |
 
-RDS keeps 1 day, because the AWS Free plan refuses more. The Free plan includes AWS Backup. The nightly copies run only after Kevin [turns them on](#turn-on-the-nightly-copies).
+RDS keeps 1 day, because the AWS Free plan refuses more. The Free plan includes AWS Backup. The nightly copies have run since 2026-12-22. To set them up again, follow [Turn on the nightly copies](#turn-on-the-nightly-copies).
 
 - **Cost.** Nothing, while all backups together stay under 20 GB, the size of the database's disk. Each copy holds only what changed since the one before it.
 - **Time.** AWS Backup does not start a copy during RDS's own daily backup or weekly maintenance, or in the hour before them. RDS puts both between 03:00 and 11:00 UTC, so the copies start at 11:00. On the live database, the daily backup runs between 06:46 and 07:16 UTC. Like that backup, a copy can pause the database for a few seconds, or for minutes when the database is large.
@@ -190,7 +190,7 @@ aws rds modify-db-instance --db-instance-identifier carwiz-db --backup-retention
 
 Two alarms ask the server the `/install` question above. Anything but a 401 counts as down.
 
-The alarm on AWS runs only after Kevin [deploys its stack](#turn-on-the-alarm-on-aws). Step 3 there shows whether it runs.
+The alarm on AWS has run since 2026-12-22. Step 3 of [Turn on the alarm on AWS](#turn-on-the-alarm-on-aws) shows whether it still runs.
 
 | | On AWS | On GitHub |
 | --- | --- | --- |
