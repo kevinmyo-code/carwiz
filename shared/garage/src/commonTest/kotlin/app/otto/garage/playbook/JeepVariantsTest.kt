@@ -5,6 +5,7 @@ import app.otto.model.Engine
 import app.otto.obd.DtcCode
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 class JeepVariantsTest {
     private fun jeep(year: Int, liters: Double? = 4.0, model: String = "Cherokee") =
@@ -67,6 +68,15 @@ class JeepVariantsTest {
     fun aGearboxCodeKnownOnlyFromTheFactoryChartIsNotGivenAsAnOwnerReport() {
         listOf("P0740", "P0751", "P0756").forEach { code ->
             assertEquals("the 1999 Jeep Cherokee service manual", variantsFor(code, jeep(2000)).single().source.said, code)
+        }
+        assertEquals("the 1999 to 2001 Jeep Cherokee service manuals", variantsFor("P0720", jeep(2000)).single().source.said)
+    }
+
+    @Test
+    fun aGearFaultGetsTheFactoryTestDriveBeforeThePanComesOff() {
+        listOf("P0740", "P0751", "P0756").forEach { code ->
+            val finding = variantsFor(code, jeep(2000)).single().finding
+            assertTrue(finding.indexOf("55 mph") in 0..<finding.indexOf("drop the pan"), code)
         }
     }
 
