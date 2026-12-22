@@ -28,6 +28,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.time.Duration.Companion.hours
+import kotlin.time.Duration.Companion.minutes
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
@@ -113,6 +114,17 @@ class FieldEditsTest {
         )
         assertEquals(golf.copy(model = "GTI") to reading, car.told to car.odometers.car)
         assertEquals(emptyMap(), car.notKnown)
+    }
+
+    @Test
+    fun aNotKnownMarkThatTheOtherPhonesReadingAnswersGoesFromBothPhones() = runTest {
+        val car = afterBothPhonesEdit(
+            before = { it.readOdometer(gti, reading) },
+            atHome = { it.notKnown(gti, setOf(CriticalDetail.Odometer), reading.at - 1.minutes) },
+            aDayLaterInTheCar = { it },
+        )
+        assertEquals(emptyMap(), car.notKnown)
+        assertEquals(reading, car.odometers.car)
     }
 
     @Test

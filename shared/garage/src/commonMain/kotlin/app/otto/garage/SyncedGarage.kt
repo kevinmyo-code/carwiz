@@ -76,8 +76,8 @@ class SyncedGarage(private val saved: SavedGarage, private val log: DebugLog, pr
 private fun KeptGarage.changed(arriving: Arriving, change: (KeptParts) -> PartsChange?): KeptGarage? {
     val joined = garage.joining(arriving)
     val asked = change(KeptParts(joined.parts(), marks)) ?: return null
-    val next = joined.removing(asked.remove).placing(asked.put)
-    return KeptGarage(next, asked.marks(next.parts()))
+    val placed = joined.removing(asked.remove).placing(asked.put)
+    return KeptGarage(placed.underOwnRules(), asked.marks(placed.parts()))
 }
 
 private fun Garage.carIds(): Set<CarId> = cars.map { it.id }.toSet()

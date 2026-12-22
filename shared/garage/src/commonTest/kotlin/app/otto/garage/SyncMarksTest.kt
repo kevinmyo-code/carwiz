@@ -1,7 +1,10 @@
 package app.otto.garage
 
+import app.otto.model.CarDetails
 import app.otto.model.CarId
+import app.otto.model.CriticalDetail
 import app.otto.sync.Arriving
+import app.otto.sync.PartKey
 import app.otto.sync.PartsChange
 import app.otto.sync.SyncMarks
 import kotlin.test.Test
@@ -36,6 +39,23 @@ class SyncMarksTest {
         assertEquals("""{"cars":[{"id":"a","name":"A","nameByOtto":false}],"selected":"a","introduced":false,"sync":$MARKS}""", phone.file.text)
         assertEquals(someMarks, phone.reopened().marks())
         assertEquals(car, phone.reopened().parts())
+    }
+
+    @Test
+    fun theMarksDescribeWhatArrivedAlsoWhenTheGaragesOwnRulesDropItAtOnce() = runTest {
+        fun scan(at: Int) = Scan(ms(at.toLong()), bareScan.reads)
+        fun diagnosis(at: Int) = openDiagnosis.copy(call = ms(at.toLong()))
+        val full = bareCar.copy(
+            told = CarDetails.None.copy(make = "Honda"),
+            scans = List(SavedCar.SCANS_KEPT) { scan(at = 100 + it) },
+            diagnoses = List(Diagnosis.MOST_PER_CAR) { diagnosis(at = 100 + it) },
+        )
+        val arriving = SyncedPhone().holds(Garage(listOf(bareCar.copy(notKnown = mapOf(CriticalDetail.Make to ms(5)), scans = listOf(scan(at = 5)), diagnoses = listOf(diagnosis(at = 5)))))).parts()
+        val phone = SyncedPhone().holds(Garage(listOf(full)))
+        lateinit var described: Set<PartKey>
+        assertTrue(phone.synced.update(Arriving.Nothing) { PartsChange(arriving, emptySet()) { someMarks.also { _ -> described = it.keys } } })
+        assertEquals(full, phone.garage().cars.single())
+        assertEquals(arriving.keys - carKey("bare"), described - phone.parts().keys)
     }
 
     @Test

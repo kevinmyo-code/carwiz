@@ -1,16 +1,13 @@
 package app.otto.garage
 
-import app.otto.model.CriticalDetail
-import app.otto.model.known
 import kotlin.time.Instant
 
 internal fun SavedCar.placing(pieces: List<CarPiece>): SavedCar {
     val placed = pieces.fold(this, SavedCar::placing)
     return placed.copy(
-        notKnown = placed.notKnown - placed.answeredSince(),
         maintenance = placed.maintenance.holding(pieces.filterIsInstance<CarPiece.Logged>().associate { it.entry to it.copies }),
-        scans = if (pieces.any { it is CarPiece.Scanned }) placed.scans.sortedBy(Scan::at).takeLast(SavedCar.SCANS_KEPT) else scans,
-        diagnoses = if (pieces.any { it is CarPiece.Diagnosed }) placed.diagnoses.sortedBy(Diagnosis::call).takeLast(Diagnosis.MOST_PER_CAR) else diagnoses,
+        scans = if (pieces.any { it is CarPiece.Scanned }) placed.scans.sortedBy(Scan::at) else scans,
+        diagnoses = if (pieces.any { it is CarPiece.Diagnosed }) placed.diagnoses.sortedBy(Diagnosis::call) else diagnoses,
     )
 }
 
@@ -27,12 +24,6 @@ private fun SavedCar.placing(piece: CarPiece): SavedCar = when (piece) {
     is CarPiece.Scanned -> copy(scans = scans.withNewest(piece.scan) { it.at.savedAs(piece.scan.at) })
     is CarPiece.Cleared -> copy(clears = clears.withNewest(piece.clear) { it.at.savedAs(piece.clear.at) })
     is CarPiece.Diagnosed -> withDiagnosis(piece.diagnosis)
-}
-
-private fun SavedCar.answeredSince(): Set<CriticalDetail> {
-    val saidAt = notKnown[CriticalDetail.Odometer] ?: return told.known()
-    val readSince = odometers.newest?.let { it.at.toEpochMilliseconds() >= saidAt.toEpochMilliseconds() } ?: false
-    return if (readSince) told.known() + CriticalDetail.Odometer else told.known()
 }
 
 private fun SavedCar.withDiagnosis(arrived: Diagnosis): SavedCar {
