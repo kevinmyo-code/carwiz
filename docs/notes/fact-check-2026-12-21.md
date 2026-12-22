@@ -72,7 +72,7 @@ Six of the eleven owner reports changed. Three of them also reached F-150s witho
 
 ## Maker code meanings
 
-The public list had copied one maker's codes into another maker's file. The list now drops 123 such rows, and 229 titles come from the makers' own documents. More than half of those codes mean one thing on some models and another on others, often because the maker reused an old code on newer cars. Their titles name both.
+The public list had copied one maker's codes into another maker's file. The list now drops 123 such rows, and 230 titles come from the makers' own documents. More than half of those codes mean one thing on some models and another on others, often because the maker reused an old code on newer cars. Their titles name both.
 
 - **Nissan and Infiniti.** 100 codes were Honda's or Mazda's, so an Infiniti owner heard about Honda's VTEC. Six more titles lost their Honda half. Three titles changed later. From 2005 on, [P1550](https://charm.li/Nissan-Datsun/2007/Frontier%204WD%20V6-4.0L%20%28VQ40DE%29/Repair%20and%20Diagnosis/A%20L%20L%20%20Diagnostic%20Trouble%20Codes%20%28%20DTC%20%29/Testing%20and%20Inspection/P%20Code%20Charts/P1550/) is the battery current sensor.
 - **Jeep, Dodge, Chrysler, and Ram.** 21 codes were GM's. Chrysler's own bulletins contradict two of them.
