@@ -39,10 +39,12 @@ class FakeElmLink(
     private val output = Channel<ByteArray>(Channel.UNLIMITED)
     val sent = mutableListOf<String>()
     var silent = false
+    var refusesWrites = false
 
     override val incoming: Flow<ByteArray> = output.receiveAsFlow()
 
     override suspend fun write(bytes: ByteArray) {
+        if (refusesWrites) throw LinkClosedException()
         val command = bytes.decodeToString().removeSuffix("\r")
         sent += command
         if (silent) return
