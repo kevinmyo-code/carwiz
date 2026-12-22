@@ -54,6 +54,17 @@ class JapaneseTunerRepairGuidesTest {
     }
 
     @Test
+    fun aMiataGuideGivesTheStepsThatKeepTheRepairSafe() {
+        fun textOf(id: String) = MIATA_REPAIR_GUIDES.plus(MIATA_GEAR_OIL_GUIDES).plus(MX5_REPAIR_GUIDES).single { it.id == id }
+            .let { (it.steps + it.cautions).joinToString(" ") }
+
+        assertTrue("until the slack is gone" in textOf("miata-power-windows"))
+        assertTrue("negative battery cable" in textOf("miata-spark-plugs-and-wires"))
+        assertTrue("29 to 39 foot pounds" in textOf("miata-gear-oil-1990-1997"))
+        assertTrue("stability control does not work until you reset it" in textOf("mx5-nc-throttle-body-cleaning"))
+    }
+
+    @Test
     fun aTypeRGetsTheGuidesOfItsOwnEngineBeforeItsSizeIsKnown() {
         assertEquals(
             listOf(

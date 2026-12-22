@@ -39,7 +39,7 @@ internal val MAZDA_FLUID_LEAKS = listOf(
         fluid = LeakingFluid.EngineOil,
         cars = listOf(miata(1995..1996)),
         look = "Look on the right side of the engine beside the oil filter for a small sensor with one wire and wet oil around it. A leaking " +
-            "switch can also light the oil light. If the light comes on, stop the engine and check the oil level first.",
+            "switch can also light the oil light or drop the oil gauge to L. If either happens, stop the engine and check the oil level first.",
         guide = null,
         source = "$MAZDA_1996_BULLETINS/Oil%20Pressure%20Switch%20-%20Oil%20Leaks%2FOil%20Lamp%20ON/",
     ),
