@@ -85,8 +85,21 @@ enum GarageWords {
     }
 
     static func missing(_ keys: [String]) -> String {
-        let words = keys.map { gaps[$0] ?? $0 }.joined(separator: ", ")
+        let words = gapWords(keys).joined(separator: ", ")
         return words.prefix(1).uppercased() + words.dropFirst()
+    }
+
+    static func needed(_ keys: [String]) -> String {
+        Words.recallsNeedDetails(listed(gapWords(keys)))
+    }
+
+    static func listed(_ names: [String]) -> String {
+        guard names.count > 1, let last = names.last else { return names.joined() }
+        return Words.listAnd(names.dropLast().joined(separator: ", "), last)
+    }
+
+    private static func gapWords(_ keys: [String]) -> [String] {
+        keys.map { gaps[$0] ?? $0 }
     }
 
     static let listingCheck = Words.problemNoAdapterListing(AdapterPicks.shared.LISTING_WORDS)

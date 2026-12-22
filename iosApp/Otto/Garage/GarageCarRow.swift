@@ -4,6 +4,7 @@ import UIKit
 struct GarageCarRow: View {
     let car: GarageShown.Car
     let onOpen: () -> Void
+    let onEditDetails: () -> Void
     let onDelete: (() -> Void)?
 
     var body: some View {
@@ -45,7 +46,7 @@ struct GarageCarRow: View {
             }
             .pickBlock(selected: car.selected)
             if !car.missing.isEmpty {
-                MissingDetailsMarker(missing: car.missing, onOpen: onOpen)
+                MissingDetailsMarker(missing: car.missing, onOpen: onEditDetails)
             }
         }
     }

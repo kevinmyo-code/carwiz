@@ -8,7 +8,7 @@ enum FixedScreen {
         if let fixed = ScanShots.named(name) ?? HistoryShots.named(name) ?? HandoverShots.named(name) {
             return fixed
         }
-        if let fixed = MemoryShots.named(name) {
+        if let fixed = CarCheckShots.named(name) ?? TroubleCodeShots.named(name) ?? MemoryShots.named(name) {
             return fixed
         }
         if let fixed = CallShown.screenshots[name] {

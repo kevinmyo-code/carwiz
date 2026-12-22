@@ -11,3 +11,4 @@ iosApp/Otto/Car/AboutCarWords.swift	("Model"	The field key that the shared code 
 iosApp/Otto/Car/AboutCarWords.swift	("Year"	The field key that the shared code uses for a detail the user typed.
 iosApp/Otto/Car/AboutCarWords.swift	("Engine"	The field key that the shared code uses for a detail the user typed.
 iosApp/Otto/Car/AboutCarWords.swift	("Fuel"	The field key that the shared code uses for a detail the user typed.
+iosApp/Otto/Car/EditDetailsScreen.swift	car.missing.contains("odometer")	The key that the garage names a missing detail by.

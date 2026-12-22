@@ -6,6 +6,7 @@ struct GarageScreen: View {
     let notificationsOff: Bool
     let scanActions: ScanActions
     let onOpen: (GarageShown.Car) -> Void
+    let onEditDetails: (GarageShown.Car) -> Void
     let onAnotherCar: () -> Void
     let onDelete: (GarageShown.Car) -> Void
     let onAdd: () -> Void
@@ -41,7 +42,7 @@ struct GarageScreen: View {
                         .padding(.horizontal, OttoSpace.section - OttoSpace.edge)
                         .padding(.bottom, OttoSpace.near)
                         ForEach(shown.cars) { car in
-                            GarageCarRow(car: car, onOpen: { onOpen(car) }, onDelete: shown.callLive ? nil : { deleting = car })
+                            GarageCarRow(car: car, onOpen: { onOpen(car) }, onEditDetails: { onEditDetails(car) }, onDelete: shown.callLive ? nil : { deleting = car })
                         }
                         AnotherCarRow(selected: anotherCarSelected, enabled: !shown.callLive, onPick: onAnotherCar)
                         if let link = shown.link {

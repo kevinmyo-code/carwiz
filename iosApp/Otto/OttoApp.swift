@@ -25,6 +25,7 @@ struct OttoApp: App {
     @StateObject private var account: AccountModel
     @StateObject private var push: PushModel
     @StateObject private var handover: HandoverModel
+    @StateObject private var carChecks: CarChecksModel
     private let phone: OttoPhone
 
     init() {
@@ -60,6 +61,7 @@ struct OttoApp: App {
         _account = StateObject(wrappedValue: AccountModel(phone: phone))
         _push = StateObject(wrappedValue: PushModel(phone: phone))
         _handover = StateObject(wrappedValue: HandoverModel(phone: phone))
+        _carChecks = StateObject(wrappedValue: CarChecksModel(phone: phone))
     }
 
     var body: some Scene {
@@ -82,6 +84,7 @@ struct OttoApp: App {
                 .environmentObject(account)
                 .environmentObject(push)
                 .environmentObject(handover)
+                .environmentObject(carChecks)
                 .onOpenURL { url in
                     if !handover.opened(url) {
                         GoogleAccountSignIn.handle(url)

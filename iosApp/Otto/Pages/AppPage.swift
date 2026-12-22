@@ -1,3 +1,4 @@
+import OttoShared
 import SwiftUI
 
 struct AppPage: View {
@@ -11,6 +12,7 @@ struct AppPage: View {
     @EnvironmentObject private var codes: CodesModel
     @EnvironmentObject private var pastCalls: PastCallsModel
     @EnvironmentObject private var driveHistory: DriveHistoryModel
+    @EnvironmentObject private var carChecks: CarChecksModel
     @EnvironmentObject private var helpImprove: HelpImproveModel
     @EnvironmentObject private var notifications: NotificationAccess
     @EnvironmentObject private var debugLog: DebugLogModel
@@ -67,19 +69,16 @@ struct AppPage: View {
                     onPhoto: { garage.savePhoto($0, for: car) },
                     onRemovePhoto: { garage.removePhoto(car) },
                     onCall: { callAbout(car) },
-                    onAsk: { ask in
-                        if !call.live {
-                            garage.select(car)
-                        }
-                        call.callAbout(ask)
-                    },
+                    onAsk: { ask($0, about: car) },
                     onRepairAnswer: { garage.answerRepair($0, $1, for: car) },
                     onLiveData: { onGo(.liveData(back: .car(car.id))) },
                     onSwitch: { onGo(.garage) },
                     onDriveHistory: { onGo(.driveHistory(car.id, back: .car(car.id))) },
                     onHealthHistory: { onGo(.healthHistory(car.id)) },
                     onGuides: { onGo(.repairGuides(car.id)) },
-                    onOpenCode: { onGo(.freezeFrame(car: car.id, code: $0.code)) },
+                    onCheck: { onGo(.check(car.id, $0)) },
+                    onEditDetails: { onGo(.editDetails(car.id, back: .car(car.id))) },
+                    onOpenCode: { onGo(.check(car.id, .troubleCode($0.code))) },
                     onCodes: { start in
                         codes.startNext(start)
                         onGo(.codes(car.id))
@@ -90,9 +89,9 @@ struct AppPage: View {
             }
         case let .repairGuides(id):
             if let car = garage.shown.car(id) {
-                RepairGuidesScreen(car: car, onOpen: { onGo(.repairGuide(car: id, guide: $0.id)) }, onBack: onBack)
+                RepairGuidesScreen(car: car, onOpen: { onGo(.repairGuide(car: id, guide: $0.id, back: screen)) }, onBack: onBack)
             }
-        case let .repairGuide(id, guideId):
+        case let .repairGuide(id, guideId, _):
             if let car = garage.shown.car(id), let guide = car.guides.first(where: { $0.id == guideId }) {
                 RepairGuideScreen(car: car, guide: guide, onBack: onBack)
             }
@@ -117,7 +116,7 @@ struct AppPage: View {
                     onClear: codes.askToClear,
                     onConfirm: codes.confirm,
                     onCancel: codes.cancel,
-                    onOpenCode: { onGo(.freezeFrame(car: id, code: $0.code)) },
+                    onOpenCode: { onGo(.check(id, .troubleCode($0.code))) },
                     onShareScan: { onGo(.shareScan(id, back: .codes(id))) },
                     onBack: onBack
                 )
@@ -148,9 +147,27 @@ struct AppPage: View {
             if let car = garage.shown.car(id), let history = car.healthHistory {
                 HealthHistoryScreen(car: car.name, shown: history, callLive: call.live, onCall: { callAbout(car) }, onShare: { onGo(.shareHistory(id, back: screen)) }, onBack: onBack)
             }
-        case let .freezeFrame(id, code):
-            if let car = garage.shown.car(id), let row = car.codes?.rows.first(where: { $0.code == code }) {
-                FreezeFrameScreen(code: row, trend: driveHistory.trend, onBack: onBack)
+        case let .check(id, check):
+            if let car = garage.shown.car(id) {
+                CarCheckPage(check: check, car: car, onAsk: call.live ? nil : { ask($0, about: car) }, onGo: onGo, onBack: onBack)
+            }
+        case let .editDetails(id, back):
+            if let car = garage.shown.car(id) {
+                EditDetailsScreen(
+                    car: car,
+                    start: garage.details(of: car),
+                    distanceSymbol: garage.distanceSymbol,
+                    wrongFields: garage.wrongDetails,
+                    onSave: { start, details in
+                        garage.saveDetails(details, start: start, for: car)
+                        if case .check(_, .recalls) = back {
+                            onGo(back)
+                        } else {
+                            onGo(.car(id))
+                        }
+                    },
+                    onBack: onBack
+                )
             }
         case .addCar:
             AddCarScreen(
@@ -162,6 +179,7 @@ struct AppPage: View {
         case .adapter:
             AdapterScreen(
                 shown: garage.shown,
+                port: carChecks.port(homeCar),
                 actions: ScanActions(onStart: { garage.scan(for: nil) }, onPick: garage.use, onOpenAppSettings: garage.openAppSettings, onDismiss: garage.dismissScan),
                 onForget: garage.disconnect,
                 onBack: onBack
@@ -232,6 +250,18 @@ struct AppPage: View {
         call.call()
     }
 
+    private func ask(_ ask: CallAsk, about car: GarageShown.Car) {
+        if !call.live {
+            garage.select(car)
+        }
+        call.callAbout(ask)
+    }
+
+    private var homeCar: GarageShown.Car? {
+        guard case let .own(car) = garage.shown.home else { return nil }
+        return car
+    }
+
     private func delete(_ car: GarageShown.Car) {
         onGo(.home)
         garage.delete(car)
@@ -257,6 +287,7 @@ struct AppPage: View {
                 }
                 onGo(.car(car.id))
             },
+            onEditDetails: { onGo(.editDetails($0.id, back: .garage)) },
             onAnotherCar: {
                 garage.selectAnotherCar()
                 onGo(.home)

@@ -4,16 +4,18 @@ struct CarDetailsSection: View {
     let car: GarageShown.Car
     let onPhoto: (PhotoPick) -> Void
     let onRemovePhoto: () -> Void
+    let onEditDetails: () -> Void
     let onRename: () -> Void
     let onTypeVin: () -> Void
     @Environment(\.moves) private var moves
     @State private var settled: Set<String>
     @State private var onScreen = false
 
-    init(car: GarageShown.Car, onPhoto: @escaping (PhotoPick) -> Void, onRemovePhoto: @escaping () -> Void, onRename: @escaping () -> Void, onTypeVin: @escaping () -> Void) {
+    init(car: GarageShown.Car, onPhoto: @escaping (PhotoPick) -> Void, onRemovePhoto: @escaping () -> Void, onEditDetails: @escaping () -> Void, onRename: @escaping () -> Void, onTypeVin: @escaping () -> Void) {
         self.car = car
         self.onPhoto = onPhoto
         self.onRemovePhoto = onRemovePhoto
+        self.onEditDetails = onEditDetails
         self.onRename = onRename
         self.onTypeVin = onTypeVin
         _settled = State(initialValue: Set(AboutCarWords.known(car.about.details).map(\.id)))
@@ -54,6 +56,7 @@ struct CarDetailsSection: View {
     }
 
     @ViewBuilder private var buttons: some View {
+        TextButton(text: Words.editDetails, action: onEditDetails)
         TextButton(text: AboutCarWords.rename, action: onRename)
         if car.vinChangeable {
             TextButton(text: car.vin == nil ? AboutCarWords.typeVin : AboutCarWords.changeVin, action: onTypeVin)

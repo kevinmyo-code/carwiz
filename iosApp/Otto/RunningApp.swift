@@ -130,7 +130,7 @@ struct RunningApp: View {
                 .ignoresSafeArea(.keyboard, edges: cover == .none ? [] : .bottom)
                 .onChange(of: push.tappedCar) { _, car in
                     guard let car else { return }
-                    go(to: .car(car), from: page.screen)
+                    go(to: .check(car, .recalls), from: page.screen)
                     push.tapOpened()
                 }
                 .onChange(of: garage.added) { _, added in
