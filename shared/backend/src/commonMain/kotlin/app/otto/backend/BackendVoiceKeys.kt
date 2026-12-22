@@ -53,6 +53,13 @@ class BackendVoiceKeys(
         return (have?.takeIf { it.lasts(TOO_OLD_BEFORE, now()) } ?: coming.await()).keys
     }
 
+    suspend fun regionWithoutAKey(): String {
+        val answer = http.send(HttpRequest(HttpMethod.Get, url))
+        if (answer.status != OK) throw BackendRefused("the backend answered ${answer.status} when asked where its voice keys work")
+        offerIn(answer)?.let { appCheck.start(it) }
+        return jsonObjectIn(answer.body)?.field(BEDROCK, "region") ?: throw BackendRefused("the backend did not say where its voice keys work")
+    }
+
     suspend fun bedrockRegion(): String = held?.keys?.bedrock?.region ?: bedrock().region
 
     suspend fun bedrock(): BedrockGrant =
@@ -139,6 +146,7 @@ class BackendVoiceKeys(
         val RENEW_BEFORE = 5.minutes
         val TOO_OLD_BEFORE = 1.minutes
         private const val BEDROCK = "bedrock"
+        private const val OK = 200
         private val MINTED = setOf(200, 201)
         private const val FORBIDDEN = 403
         private const val APP_CHECK = "app_check"

@@ -7,6 +7,7 @@ class FakeSpeaker(private val clock: TestClock, private val audioMs: Long = 500)
     data class Played(val atMs: Long, val what: String, val heardAtMs: Long)
 
     val played = mutableListOf<Played>()
+    val stoppedAtMs = mutableListOf<Long>()
     private var busyUntil = 0L
 
     override val playing: Boolean get() = clock.nowMs < busyUntil
@@ -18,6 +19,7 @@ class FakeSpeaker(private val clock: TestClock, private val audioMs: Long = 500)
     override fun play(audio: ReplyAudio) = start("audio", lengthMs(audio))
 
     override fun stop() {
+        if (playing) stoppedAtMs += clock.nowMs
         busyUntil = clock.nowMs
     }
 

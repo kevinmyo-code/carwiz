@@ -56,10 +56,11 @@ class TurnDetector(
 
     private inner class Turn(private val out: ProducerScope<TurnEvent>, private val inputs: Channel<Input>) {
         private val policy = EndOfTurnPolicy(words::read)
-        private val gate = BargeInGate()
+        private val gate = BargeInGate(words::timesUserSpoke)
         private val recent = ArrayDeque<AudioWindow>()
         private val audio = mutableListOf<AudioWindow>()
         private var wasPlaying = false
+        private var wasAudible = false
         private var heardReply = false
         private var lastPlayed: ComparableTimeMark? = null
         private var quiet: Duration? = null
@@ -67,6 +68,7 @@ class TurnDetector(
         private var echoTailPeak = 0
         private var echoTailAt = Duration.ZERO
         private var carried: EchoTailStart? = null
+        private var bargeInOff = false
 
         suspend fun hear(window: AudioWindow, playing: Boolean, afterMicGap: Boolean) {
             if (afterMicGap) forgetEchoTail()
@@ -76,13 +78,14 @@ class TurnDetector(
             val prob = voiceActivity.speechProbability(window)
             val level = peakLevel(window)
             val audible = sincePlayed != null && sincePlayed <= ECHO_TAIL
-            followPlayback(audible)
+            followPlayback(playing, audible)
             remember(window)
             followEchoTailSpeech(prob, level, playing, audible)
             if (gate.firesOn(prob, level, playing, inEchoTail = audible && !playing)) {
                 if (playing) bargeIn()
                 forceStart()
             }
+            markBargeInSwitch()
             if (!audible || policy.inActivity) handle(policy.onWindow(prob))
             if (policy.speaking) words.speechHeard()
             if (prob < EndOfTurnPolicy.END_PROB && !policy.inActivity) carried = null
@@ -115,10 +118,17 @@ class TurnDetector(
             }
         }
 
-        private fun followPlayback(playing: Boolean) {
-            if (playing == wasPlaying) return
+        private fun followPlayback(playing: Boolean, audible: Boolean) {
+            when {
+                audible && !wasAudible -> replyStarted()
+                !audible && wasAudible -> gate.onReplyEnd()
+                playing && !wasPlaying -> gate.onReplyResumed()
+            }
             wasPlaying = playing
-            if (!playing) return gate.onReplyEnd()
+            wasAudible = audible
+        }
+
+        private fun replyStarted() {
             if (!heardReply) gate.startWarmUp()
             heardReply = true
             gate.onReplyStart()
@@ -167,6 +177,12 @@ class TurnDetector(
             carried = EchoTailStart(echoTailAt, echoTailPeak, gate.echoFloor())
             policy.carrySpeech(echoTailSpeech)
             echoTailSpeech = 0
+        }
+
+        private fun markBargeInSwitch() {
+            if (gate.disabled == bargeInOff) return
+            bargeInOff = gate.disabled
+            timer.bargeInSwitched(on = !bargeInOff, gate.echoFloor())
         }
 
         private suspend fun bargeIn() {

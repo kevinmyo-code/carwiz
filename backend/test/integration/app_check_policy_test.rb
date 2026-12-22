@@ -112,11 +112,27 @@ class AppCheckPolicyTest < ActionDispatch::IntegrationTest
   test "a Google Play test device keeps its own refusal and gets no offer" do
     set_up_app_check(enforced_from: Date.new(2027, 1, 1))
     post "/installs", params: { device: "test_lab" }, as: :json
+    robot = response.parsed_body["token"]
 
-    post "/voice_tokens", headers: bearer(response.parsed_body["token"])
+    %i[get post].each do |verb|
+      public_send(verb, "/voice_tokens", headers: bearer(robot))
 
-    assert_response :forbidden
-    assert_equal [ %w[error why], "test_device" ], [ response.parsed_body.keys.sort, response.parsed_body["why"] ]
+      assert_response :forbidden
+      assert_equal [ %w[error why], "test_device" ], [ response.parsed_body.keys.sort, response.parsed_body["why"] ]
+    end
+  end
+
+  test "an install that must pass can do so when its home screen opens, before its first call" do
+    set_up_app_check(enforced_from: Date.new(2027, 1, 1))
+    get "/voice_tokens", headers: bearer(@token)
+    assert_response :ok
+    offer = response.parsed_body.fetch("app_check")
+
+    assert_equal({ "outcome" => "passed" }, prove_iphone(@token, offer:))
+    assert_keys offered: false
+
+    get "/voice_tokens", headers: bearer(@token)
+    assert_equal %w[bedrock], response.parsed_body.keys
   end
 
   test "a refused install that passes with the refusal's own challenge gets keys" do

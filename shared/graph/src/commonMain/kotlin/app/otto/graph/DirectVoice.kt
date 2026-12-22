@@ -13,6 +13,7 @@ import app.otto.bedrock.BedrockCallDistiller
 import app.otto.bedrock.BedrockKey
 import app.otto.bedrock.BedrockKeys
 import app.otto.bedrock.BedrockLanguageModel
+import app.otto.bedrock.BedrockRoute
 import app.otto.bedrock.ConverseRequest
 import app.otto.bedrock.ConverseStream
 import app.otto.cartesia.CartesiaSockets
@@ -75,9 +76,14 @@ class DirectVoice(
         )
     }
 
-    fun preconnect(log: VoiceLog): SpeechPreconnect = SpeechPreconnect {
-        model(log).warmUp()
-        Preconnect.Warmed
+    fun preconnect(agreedToAi: () -> Boolean): SpeechPreconnect = SpeechPreconnect {
+        val bedrockRegion = keys.regionWithoutAKey()
+        if (agreedToAi()) {
+            links.converse.preconnect(BedrockRoute.host(bedrockRegion))
+            Preconnect.Warmed
+        } else {
+            Preconnect.Skipped(NO_AI_CONSENT)
+        }
     }
 
     fun distiller(log: VoiceLog): CallDistiller = BedrockCallDistiller(links.converse, bedrock, log)
@@ -85,6 +91,7 @@ class DirectVoice(
     private fun model(log: VoiceLog): LanguageModel = BedrockLanguageModel(links.converse, bedrock, TimeSource.Monotonic, log)
 
     private companion object {
+        const val NO_AI_CONSENT = "no_ai_consent"
         val VENDORS =
             "voice vendors stt=${InkWire.MODEL} model=${ConverseRequest.MODEL} model_route=bedrock tts=${SonicWire.MODEL} route=direct"
     }
