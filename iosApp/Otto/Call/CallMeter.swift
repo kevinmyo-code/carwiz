@@ -1,7 +1,13 @@
 import SwiftUI
 
 struct CallMeter: View {
+    enum Surface {
+        case call
+        case page
+    }
+
     let motion: MeterMotion
+    var surface = Surface.call
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var since = Date()
 
@@ -11,7 +17,7 @@ struct CallMeter: View {
             HStack(spacing: OttoSpace.tight) {
                 ForEach(0..<CallMeter.segments, id: \.self) { segment in
                     Capsule()
-                        .fill(OttoColors.onCall)
+                        .fill(surface.fill)
                         .opacity(reduceMotion ? still(segment) : lit(segment, seconds * 1000))
                 }
             }
@@ -24,21 +30,21 @@ struct CallMeter: View {
     private func lit(_ segment: Int, _ millis: Double) -> Double {
         switch motion {
         case .ringing:
-            guard millis < 1000 else { return CallMeter.dim }
-            return swing(from: CallMeter.dim, millis, half: 250)
+            guard millis < 1000 else { return surface.dim }
+            return swing(from: surface.dim, millis, half: 250)
         case .talking:
             let beat = CallMeter.beatLength(segment)
             return swing(from: CallMeter.talkingFloor, millis + Double(CallMeter.beatStart(segment)), half: Double(beat / 2))
         case .listening:
-            guard CallMeter.listeningSegments.contains(segment) else { return CallMeter.dim }
+            guard CallMeter.listeningSegments.contains(segment) else { return surface.dim }
             return swing(from: 0.3, millis, half: 800)
         case .thinking:
             let offEdge = CallMeter.sweepWidth + 0.5
             let sweep = millis.truncatingRemainder(dividingBy: 1800) / 1800
             let centre = sweep * (Double(CallMeter.segments - 1) + 2 * offEdge) - offEdge
-            return abs(Double(segment) - centre) <= CallMeter.sweepWidth ? 1 : CallMeter.dim
+            return abs(Double(segment) - centre) <= CallMeter.sweepWidth ? 1 : surface.dim
         case .still:
-            return CallMeter.dim
+            return surface.dim
         }
     }
 
@@ -50,10 +56,10 @@ struct CallMeter: View {
 
     private func still(_ segment: Int) -> Double {
         switch motion {
-        case .talking: segment < CallMeter.talkingLit ? 1 : CallMeter.dim
-        case .listening: CallMeter.listeningSegments.contains(segment) ? 1 : CallMeter.dim
-        case .thinking: CallMeter.thinkingSegments.contains(segment) ? 1 : CallMeter.dim
-        case .ringing, .still: CallMeter.dim
+        case .talking: segment < CallMeter.talkingLit ? 1 : surface.dim
+        case .listening: CallMeter.listeningSegments.contains(segment) ? 1 : surface.dim
+        case .thinking: CallMeter.thinkingSegments.contains(segment) ? 1 : surface.dim
+        case .ringing, .still: surface.dim
         }
     }
 
@@ -66,10 +72,25 @@ struct CallMeter: View {
     }
 
     private static let segments = 24
-    private static let dim = 0.3
     private static let talkingFloor = 0.2
     private static let talkingLit = 15
     private static let sweepWidth = 1.0
     private static let listeningSegments = 9...14
     private static let thinkingSegments: Set<Int> = [4, 12, 20]
+}
+
+private extension CallMeter.Surface {
+    var fill: Color {
+        switch self {
+        case .call: OttoColors.onCall
+        case .page: OttoColors.ink
+        }
+    }
+
+    var dim: Double {
+        switch self {
+        case .call: 0.3
+        case .page: 0.16
+        }
+    }
 }
