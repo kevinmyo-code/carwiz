@@ -6,14 +6,14 @@ import app.otto.garage.playbook.civicCar
 import app.otto.garage.playbook.civicTypeR
 import app.otto.garage.playbook.delSol
 
-private val K20_CIVICS = listOf(
+internal val K20_CIVICS = listOf(
     civicCar(2006..2011, 2.0),
     civicTypeR(2006..2011),
 )
 
 internal val EK9_TYPE_R = civicTypeR(1997..2000)
 
-private const val K20_SOURCE_LIMIT =
+internal const val K20_SOURCE_LIMIT =
     "These steps come from Honda's manual for the American 2010 Civic Si. The Japanese Type R sedan uses the same K20 engine family, so " +
         "compare each part with your car as you go."
 
@@ -21,7 +21,7 @@ private const val IGNITION_SWITCH_RECALL =
     "On a 1998 to 2000 Civic or a 1998 or 1999 Accord, first ask a Honda dealer about recall 02V-120. A worn ignition switch can cut the " +
         "engine with no warning, and Honda replaces it for free."
 
-private const val OIL_ON_HOT_PARTS = "Work on a cold engine, and wipe up spilled oil before you start it. Oil on a hot exhaust can catch fire."
+internal const val OIL_ON_HOT_PARTS = "Work on a cold engine, and wipe up spilled oil before you start it. Oil on a hot exhaust can catch fire."
 
 internal val HONDA_TUNER_REPAIR_GUIDES = listOf(
     RepairGuide(
