@@ -87,9 +87,9 @@ class TwoSavedCarsTest {
     fun movingTheAdapterToTheCarOfTheCallGivesThatCarsReadingsAndNoneOfTheOthers() = runTest {
         val phone = onACall(pluggedInto = accordsCar)
         phone.moveDongleTo(gtisCar)
-        val asked = phone.ask("And now?")
+        val asked = phone.ask("How hot is it now?")
         assertFalse("another car" in asked.facts, asked.facts)
-        assertContains(asked.live.text, "coolant temperature: 83")
+        assertContains(asked.live.text, "coolant temperature: normal, 83")
         val summary = phone.toolAnswer(OttoTool.SummarizeLiveData, "seconds" to "300")
         assertFalse("116" in summary, summary)
         assertContains(phone.toolAnswer(OttoTool.ReadFreezeFrame), "Freeze frame saved when P0420 set")

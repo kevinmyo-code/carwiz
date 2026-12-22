@@ -129,9 +129,10 @@ class GateBodyTest {
 
     @Test
     fun theLeanTrimCarSendsItsLongTermTrimWithItsSign() {
-        val asked = texts(contents(GateBody.of(case("[]", car = "accord_2016_lean_trim"))).last()).joinToString("\n")
-        assertTrue("- long term fuel trim bank 1: +10.2 %, 1 s ago" in asked, asked)
-        assertTrue("- short term fuel trim bank 1: +2.3 %, 1 s ago" in asked, asked)
+        val asked = texts(contents(GateBody.of(GateCases.all().single { it.name == "L1" })).last()).joinToString("\n")
+        assertTrue("- long term fuel trim bank 1: adding more fuel than normal, so the engine runs lean, +10.2 %\n" in asked, asked)
+        assertTrue("- short term fuel trim bank 1: normal, +2.3 %\n" in asked, asked)
+        assertTrue("- coolant temperature: normal\n" in asked, asked)
     }
 
     @Test

@@ -18,8 +18,8 @@ class SetupCarryOnTest {
 
     private fun TestScope.model(vararg rounds: List<ModelEvent>) = FakeLanguageModel(TestClock(testScheduler.timeSource), rounds.toList())
 
-    private fun TestScope.answerer(model: FakeLanguageModel, retry: SetupRetry) = ModelAndTools(
-        model, OwingCarTools(retry), KnownIssues(FakeVehicleKnowledge()), FakeMemory(), TurnTimer(testScheduler.timeSource, RecordedMarks()),
+    private fun TestScope.answerer(model: FakeLanguageModel, retry: SetupRetry, base: CarTools = FakeCarTools()) = ModelAndTools(
+        model, OwingCarTools(retry, base), KnownIssues(FakeVehicleKnowledge()), FakeMemory(), TurnTimer(testScheduler.timeSource, RecordedMarks()),
         unusedConsultant, {}, SaveConfirmations(Random(1)), unusedFeedback, { TimeZone.UTC },
     )
 
@@ -40,6 +40,16 @@ class SetupCarryOnTest {
             model.asked.single().conversation,
         )
         assertEquals(2, setup.asked)
+    }
+
+    @Test
+    fun theReadingsTakenAfterTheAppConnectedStillShowTheNumberTheUserAskedFor() = runTest {
+        val (retry, _) = stoppedOnPermission(connected)
+        val model = model(listOf(ModelEvent.Text("It's fine.")))
+        val otto = answerer(model, retry, FakeCarTools(window = LiveWindow(secondsIn(10), LiveState.Sampling(emptyList()), listOf(coolant(9 to 92.0)))))
+        otto.said("The coolant looked a little high.")
+        otto.answer(ModelMessage.UserSaid("What is it at?")).words()
+        assertTrue("- coolant temperature: 92 °C" in model.asked.single().live.text, model.asked.single().live.text)
     }
 
     @Test

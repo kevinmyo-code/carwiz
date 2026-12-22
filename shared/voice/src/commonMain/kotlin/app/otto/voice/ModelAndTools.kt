@@ -66,7 +66,7 @@ class ModelAndTools(
     override fun speculate(scope: CoroutineScope, guess: ModelMessage.UserSaid): Speculation {
         ConversationTidy.before(guess, conversation, ottoSpokeThisTurn)
         val heard = heardTurn.trimmed(conversation)
-        val live = LiveBlock.of(tools.live())
+        val live = LiveBlock.of(tools.live(), guess.text, heard)
         val cue = UserCues.read(guess.text, heard, live, tools.car(), tools.adapter())?.cue
         val ahead = playbooks.ahead(cue, guess.text, heard)
         return Speculation.start(scope, model, guess, live, timer, ahead, request(heard + guess, live, ToolUse.Allowed, cue, ahead))
@@ -93,7 +93,8 @@ class ModelAndTools(
         wordlessTag = null
         val fromUser = turn !is ModelMessage.AppNoticed
         answering = turn
-        val heardLive = speculation?.live ?: LiveBlock.of(tools.live())
+        val before = conversation.toList()
+        val heardLive = speculation?.liveFor(turn) ?: LiveBlock.of(tools.live(), (turn as? ModelMessage.UserSaid)?.text, before)
         cue = (turn as? ModelMessage.UserSaid)?.let { UserCues.read(it.text, conversation, heardLive, tools.car(), tools.adapter()) }
         conversation += turn
         if (fromUser) userTurns++
@@ -123,7 +124,7 @@ class ModelAndTools(
             return@flow
         }
         carried?.let { conversation += it }
-        val live = if (carried == null) heardLive else LiveBlock.of(tools.live())
+        val live = if (carried == null) heardLive else LiveBlock.of(tools.live(), userSaid, before)
         timer.liveInTurn(live)
         val ahead = speculation?.playbooksFor(turn)?.takeIf { carried == null } ?: playbooks.ahead(cue?.cue, userSaid.orEmpty(), conversation)
         conversation += playbooks.told(ahead)

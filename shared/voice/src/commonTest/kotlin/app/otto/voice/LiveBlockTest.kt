@@ -8,48 +8,97 @@ import kotlin.time.Duration.Companion.seconds
 class LiveBlockTest {
     private val heading = "Live data the app added to this turn. The user did not say it."
 
-    private fun block(live: LiveWindow) = LiveBlock.of(live).text
+    private val meaningOnly = "The numbers are left out on purpose: say what a reading means. When the user wants a number, call summarize_live_data."
+    private val withNumber = "The user asked about the reading that has a number. Say what it means first, then that number, rounded."
+
+    private fun block(live: LiveWindow, said: String? = null) = live.note(said).text
+
+    private fun gauge(name: String, unit: String, value: Double, meaning: GaugeMeaning? = null, decimals: Int = 0, signed: Boolean = false) =
+        LiveSeries(name, unit, decimals, listOf(LivePoint.Value(secondsIn(9), value)), signed, meaning)
+
+    private val idling = LiveWindow(
+        secondsIn(10),
+        LiveState.Sampling(notSupported = listOf("fuel level")),
+        listOf(
+            gauge("engine load", "%", 22.0),
+            gauge("coolant temperature", "°F", 187.0, GaugeMeaning.Normal),
+            gauge("long term fuel trim bank 1", "%", 3.1, GaugeMeaning.Normal, decimals = 1, signed = true),
+            gauge("engine speed", "rpm", 740.0, GaugeMeaning.IdlesNormally),
+            gauge("vehicle speed", "mph", 0.0, GaugeMeaning.Standing),
+            gauge("timing advance", "° before top dead center", 9.0),
+            LiveSeries("mass air flow", "g/s", 1, listOf(LivePoint.Failed(secondsIn(9), "timed out"))),
+        ),
+    )
 
     @Test
-    fun theBlockGivesTheNewestValueOfEachWithItsAgeAndWhatTheCarDoesNotReport() {
-        val live = LiveWindow(secondsIn(10), notOnThisCar, listOf(engineSpeed(8 to 790.0, 9 to 2150.25), coolant(7 to 91.6)))
+    fun aGaugeTheUserAskedAboutHasItsMeaningAndItsNumberAndEveryOtherOnlyItsMeaning() {
         assertEquals(
             """
             $heading
-            Live values now, newest reading of each:
-            - engine speed: 2150 rpm, 1 s ago
-            - coolant temperature: 92 °C, 3 s ago
-            Not supported by this car: fuel level, mass air flow.
-            Values are read one at a time, about a second apart, so they are not simultaneous.
+            What the live readings mean right now:
+            - coolant temperature: normal, 187 °F
+            - long term fuel trim bank 1: normal
+            - engine speed: idling normally
+            - vehicle speed: standing still
+            - mass air flow: not read (timed out)
+            Also read, with no normal range to judge them by: engine load, timing advance.
+            Not supported by this car: fuel level.
+            $withNumber
             """.trimIndent(),
-            block(live),
+            block(idling, "How hot is it?"),
         )
     }
 
     @Test
-    fun aNewestReadThatFailedSaysWhyInsteadOfANumber() {
+    fun wordsThatAskAboutNoGaugeGetNoNumberAtAll() {
+        listOf(null, "It shakes when I stop.").forEach { said ->
+            val text = block(idling, said)
+            assertTrue(text.endsWith("\n$meaningOnly"), text)
+            assertTrue("- coolant temperature: normal\n" in text, text)
+            assertTrue(listOf("187", "3.1", "740", "22", "9").none { it in text }, text)
+        }
+    }
+
+    @Test
+    fun aGaugeWithNoMeaningGivesItsNumberWhenTheUserAsksAboutIt() {
+        val text = block(idling, "What's the engine load?")
+        assertTrue("- engine load: 22 %\n" in text, text)
+        assertTrue("Also read, with no normal range to judge them by: timing advance." in text, text)
+        assertTrue(text.endsWith("\n$withNumber"), text)
+    }
+
+    @Test
+    fun aNumberKeepsItsSign() {
+        assertTrue("- long term fuel trim bank 1: normal, +3.1 %\n" in block(idling, "How are my fuel trims?"))
+    }
+
+    @Test
+    fun aNewestReadThatFailedSaysWhyInsteadOfANumberAndClosesWithNothingToSay() {
         val speed = LiveSeries("vehicle speed", "mph", 0, listOf(LivePoint.Value(secondsIn(1), 40.0), LivePoint.Failed(secondsIn(2), "no data")))
-        val text = block(LiveWindow(secondsIn(2), LiveState.Sampling(emptyList()), listOf(speed)))
-        assertTrue("- vehicle speed: not read (no data), 0 s ago" in text)
-        assertTrue("40" !in text)
+        assertEquals(
+            "$heading\nWhat the live readings mean right now:\n- vehicle speed: not read (no data)",
+            block(LiveWindow(secondsIn(2), LiveState.Sampling(emptyList()), listOf(speed)), "How fast am I going?"),
+        )
     }
 
     @Test
     fun theNewestAgeIgnoresAReadThatFailed() {
         val speed = LiveSeries("vehicle speed", "mph", 0, listOf(LivePoint.Value(secondsIn(1), 40.0), LivePoint.Failed(secondsIn(2), "no data")))
-        assertEquals(2.seconds, LiveBlock.of(LiveWindow(secondsIn(3), LiveState.Sampling(emptyList()), listOf(speed))).newestAge)
+        assertEquals(2.seconds, LiveWindow(secondsIn(3), LiveState.Sampling(emptyList()), listOf(speed)).note().newestAge)
     }
 
     @Test
-    fun valuesFromBeforeALinkDropAreGivenAsTheLastValuesRead() {
-        val text = block(LiveWindow(secondsIn(30), LiveState.NoAdapter, listOf(engineSpeed(5 to 800.0))))
-        assertTrue(text.startsWith("$heading\nLive data is not available: the adapter is not connected. These are the last values read."))
-        assertTrue("- engine speed: 800 rpm, 25 s ago" in text)
+    fun valuesFromBeforeALinkDropAreGivenAsTheLastReadingsWithTheirAge() {
+        val speed = engineSpeed(5 to 800.0).copy(meaning = GaugeMeaning.EngineRunning)
+        val live = LiveWindow(secondsIn(30), LiveState.NoAdapter, listOf(speed, coolant(3 to 92.0).copy(meaning = GaugeMeaning.Normal)))
+        val state = "$heading\nLive data is not available: the adapter is not connected. These are the last readings, 25 s old."
+        assertEquals("$state\n- engine speed: running\n- coolant temperature: normal\n$meaningOnly", block(live))
+        assertEquals("$state\n- engine speed: running, 800 rpm\n- coolant temperature: normal\n$withNumber", block(live, "What were the revs?"))
     }
 
     @Test
     fun liveDataThatIsOnButHasNoValueYetNeverReadsAsNormal() {
-        val live = LiveBlock.of(LiveWindow(secondsIn(0), LiveState.Sampling(emptyList()), emptyList()))
+        val live = LiveWindow(secondsIn(0), LiveState.Sampling(emptyList()), emptyList()).note()
         assertEquals("$heading\nLive data is on, but no value has been read yet.", live.text)
         assertEquals(null, live.newestAge)
     }
@@ -89,15 +138,15 @@ class LiveBlockTest {
     @Test
     fun aSilentCarGivesTheLastValueEachReadNotTheReadsItAnsweredWithNoData() {
         val failed = { second: Int -> LivePoint.Failed(secondsIn(second), "the car's computer did not answer that request; it may not support it") }
-        val speed = LiveSeries("engine speed", "rpm", 0, listOf(LivePoint.Value(secondsIn(1), 790.0), failed(5), failed(9)))
+        val speed = LiveSeries("engine speed", "rpm", 0, listOf(LivePoint.Value(secondsIn(1), 790.0), failed(5), failed(9)), meaning = GaugeMeaning.IdlesNormally)
         val coolant = LiveSeries("coolant temperature", "°C", 0, listOf(failed(5), failed(9)))
         val silent = LiveState.CarSilent("the adapter answered, but the car's computer did not")
         assertEquals(
             listOf(
                 heading,
-                "The car is not answering live data requests (the adapter answered, but the car's computer did not). The ignition may be off. These are the last values read.",
-                "- engine speed: 790 rpm, 9 s ago",
-                "Values are read one at a time, about a second apart, so they are not simultaneous.",
+                "The car is not answering live data requests (the adapter answered, but the car's computer did not). The ignition may be off. These are the last readings, 9 s old.",
+                "- engine speed: idling normally",
+                meaningOnly,
             ),
             block(LiveWindow(secondsIn(10), silent, listOf(speed, coolant))).lines(),
         )
