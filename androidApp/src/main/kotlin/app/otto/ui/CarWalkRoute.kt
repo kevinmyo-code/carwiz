@@ -13,6 +13,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -28,6 +29,7 @@ fun CarWalkRoute(car: SavedCar, viewModel: CarWalkViewModel, gear: WalkGear, onB
     val walk by viewModel.walk.collectAsStateWithLifecycle()
     val bearing = viewModel.bearing.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    val zipName = asFileName(stringResource(R.string.walk_zip_name, car.name))
     val scope = rememberCoroutineScope()
     var sending by remember { mutableStateOf(false) }
     val askForCamera = rememberLauncherForActivityResult(RequestPermission()) { granted ->
@@ -57,7 +59,7 @@ fun CarWalkRoute(car: SavedCar, viewModel: CarWalkViewModel, gear: WalkGear, onB
                 scope.launch {
                     sending = true
                     try {
-                        viewModel.zip(asFileName(context.getString(R.string.walk_zip_name, car.name)))?.let { shareWalk(context, it, car.name) }
+                        viewModel.zip(zipName)?.let { shareWalk(context, it, car.name) }
                     } finally {
                         sending = false
                     }
