@@ -5,8 +5,6 @@ class RequestLogPrivacyTest < ServerTestCase
   IPV4 = "198.51.100.23".freeze
   IPV6 = "2001:db8::23".freeze
 
-  Puma::Configuration.new(config_files: [ Rails.root.join("config/puma.rb").to_s ]).load
-
   def get(path, headers)
     send_request(Net::HTTP::Get, path, headers)
   end
