@@ -10,7 +10,6 @@ import app.otto.cartools.anotherCarCall
 import app.otto.cartools.carSnapshot
 import app.otto.garage.CallLive
 import app.otto.garage.CallRead
-import app.otto.garage.Garage
 import app.otto.garage.GarageStore
 import app.otto.garage.GuidedStep
 import app.otto.garage.NearbyAdapter
@@ -80,6 +79,7 @@ class GuestReadOfOwnCarTest {
         },
         {},
         {},
+        { error("this test looks up no VIN") },
     )
 
     @Test

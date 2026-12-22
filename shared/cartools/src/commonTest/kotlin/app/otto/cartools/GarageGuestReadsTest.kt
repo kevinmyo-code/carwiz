@@ -3,12 +3,15 @@ package app.otto.cartools
 import app.otto.garage.ActiveCode
 import app.otto.garage.Garage
 import app.otto.garage.GuidedStep
+import app.otto.garage.LookupProblem
 import app.otto.garage.NearbyAdapter
 import app.otto.garage.Scan
 import app.otto.garage.ScanProblem
 import app.otto.garage.VinDecode
+import app.otto.garage.VinDecoder
 import app.otto.model.CarDetails
 import app.otto.model.CarId
+import app.otto.model.DecodeWarning
 import app.otto.model.Engine
 import app.otto.model.Fuel
 import app.otto.model.Induction
@@ -33,12 +36,15 @@ import app.otto.voice.GuestChecklist
 import app.otto.voice.GuestRead
 import app.otto.voice.GuestReason
 import app.otto.voice.GuestScan
+import app.otto.voice.GuestVin
 import app.otto.voice.MeaningSource
 import app.otto.voice.Measured
 import app.otto.voice.MonitorTally
 import app.otto.voice.OttoBrief
 import app.otto.voice.Recall
 import app.otto.voice.SetupStop
+import app.otto.voice.VinLookup
+import app.otto.voice.VinLookupProblem
 import app.otto.voice.car
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -75,14 +81,24 @@ class GarageGuestReadsTest {
     )
 
     private suspend fun read(step: GuidedStep, checklist: GuestChecklist = GuestChecklist.None): GuestRead =
-        GarageGuestReads(
-            GarageAdapterSetup(BluetoothRequest(), { null }) { error("a guest read never connects the user's car") },
-            { garage },
-            { Units.UsCustomary },
-            { _, ask -> step.also { asked += ask } },
-            {},
-            {},
-        ).read(checklist)
+        guestReads(step = { step }).read(checklist)
+
+    private fun guestReads(
+        garage: Garage = this.garage,
+        step: () -> GuidedStep = { error("this test reads no car") },
+        decoder: VinDecoder = VinDecoder { error("this test looks up no VIN") },
+    ) = GarageGuestReads(
+        GarageAdapterSetup(BluetoothRequest(), { null }) { error("a guest read never connects the user's car") },
+        { garage },
+        { Units.UsCustomary },
+        { _, ask -> step().also { asked += ask } },
+        {},
+        {},
+        decoder,
+    )
+
+    private suspend fun lookedUp(decode: VinDecode): VinLookup =
+        assertIs<GuestVin.LookedUp>(guestReads(decoder = { decode }).lookUp(Vin.parse(vin)!!)).also { assertEquals(Vin.parse(vin), it.vin) }.lookup
 
     private suspend fun looked(reads: CarScan, checklist: GuestChecklist): GuestScan =
         assertIs<GuestRead.Read>(read(GuidedStep.Looked(obdLink, Scan(Instant.parse("2026-12-14T15:00:00Z"), reads), VinDecode.Decoded(pacifica, emptySet())), checklist)).scan
@@ -109,7 +125,7 @@ class GarageGuestReadsTest {
         val truck = VinDecode.Decoded(CarDetails("Ford", "F-150", 2016, Engine.Combustion(3.5, 6), Fuel.Gasoline), emptySet())
         val scan = Scan(Instant.parse("2026-12-14T15:00:00Z"), reads.copy(vin = Reading.Read(Vin.parse("1FTEW1EG0GZ000000")!!)))
         val guest = assertIs<GuestRead.Read>(read(GuidedStep.Looked(obdLink, scan, truck))).scan
-        assertEquals(Induction.Turbocharged, (guest.decoded?.engine as Engine.Combustion).induction)
+        assertEquals(Induction.Turbocharged, (guest.vin?.decoded?.engine as Engine.Combustion).induction)
     }
 
     @Test
@@ -154,7 +170,7 @@ class GarageGuestReadsTest {
     @Test
     fun aLookedScanBecomesTheGuestScanWithItsDecodedCar() = runTest {
         val scan = assertIs<GuestRead.Read>(read(GuidedStep.Looked(obdLink, Scan(Instant.parse("2026-12-14T15:00:00Z"), reads), VinDecode.Decoded(pacifica, emptySet())))).scan
-        assertEquals(pacifica, scan.decoded)
+        assertEquals(GuestVin.LookedUp(Vin.parse(vin)!!, VinLookup.Decoded(pacifica)), scan.vin)
         assertEquals(listOf("P0300"), scan.codes?.map { it.code })
         assertEquals(listOf("readiness monitors (the car's computer did not answer that request; it may not support it)"), scan.notRead)
     }
@@ -180,5 +196,34 @@ class GarageGuestReadsTest {
     @Test
     fun aGuestReadThatStopsGivesTheSameStopAsAConnect() = runTest {
         assertEquals(GuestRead.Stopped(SetupStop.CarSilent), read(GuidedStep.Stopped(ScanProblem.NoCar)))
+    }
+
+    @Test
+    fun eachWayAVinLookupEndsStaysItsOwnOutcome() = runTest {
+        assertEquals(VinLookup.Decoded(pacifica), lookedUp(VinDecode.Decoded(pacifica, emptySet())))
+        val doubtful = setOf(DecodeWarning.CheckDigitWrong)
+        assertEquals(VinLookup.Decoded(pacifica, doubtful), lookedUp(VinDecode.Decoded(pacifica, doubtful)))
+        assertEquals(VinLookup.UnknownVin, lookedUp(VinDecode.UnknownVin))
+        assertEquals(VinLookup.Failed(VinLookupProblem.Unreachable), lookedUp(VinDecode.Failed(LookupProblem.Unreachable)))
+        assertEquals(VinLookup.Failed(VinLookupProblem.BadAnswer), lookedUp(VinDecode.Failed(LookupProblem.BadAnswer)))
+    }
+
+    @Test
+    fun aVinThatIsAlreadyInTheGarageIsTheUsersOwnCarAndIsNotLookedUp() = runTest {
+        val withPacifica = garage.add(CarId("pacifica"), "Family van", Vin.parse(vin))
+        assertEquals(GuestVin.OwnCar(CarId("pacifica"), "Family van"), guestReads(withPacifica).lookUp(Vin.parse(vin)!!))
+    }
+
+    @Test
+    fun aScanWhoseVinCouldNotBeLookedUpKeepsTheVinAndTheReason() = runTest {
+        val scan = Scan(Instant.parse("2026-12-14T15:00:00Z"), reads)
+        val guest = assertIs<GuestRead.Read>(read(GuidedStep.Looked(obdLink, scan, VinDecode.Failed(LookupProblem.Unreachable)))).scan
+        assertEquals(GuestVin.LookedUp(Vin.parse(vin)!!, VinLookup.Failed(VinLookupProblem.Unreachable)), guest.vin)
+    }
+
+    @Test
+    fun aScanThatGotNoVinHasNone() = runTest {
+        val scan = Scan(Instant.parse("2026-12-14T15:00:00Z"), reads.copy(vin = Reading.NotRead.NoData))
+        assertNull(assertIs<GuestRead.Read>(read(GuidedStep.Looked(obdLink, scan, null))).scan.vin)
     }
 }

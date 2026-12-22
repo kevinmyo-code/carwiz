@@ -2,11 +2,14 @@ package app.otto.cartools
 
 import app.otto.garage.Garage
 import app.otto.garage.GuidedStep
+import app.otto.garage.VinDecoder
 import app.otto.model.Units
+import app.otto.model.Vin
 import app.otto.obd.SinceClearedAsk
 import app.otto.voice.GuestChecklist
 import app.otto.voice.GuestRead
 import app.otto.voice.GuestReads
+import app.otto.voice.GuestVin
 import app.otto.voice.SetupResult
 import kotlin.time.Duration
 
@@ -17,7 +20,11 @@ class GarageGuestReads(
     private val readGuest: suspend (within: Duration, sinceCleared: SinceClearedAsk) -> GuidedStep,
     private val onGuest: suspend () -> Unit,
     private val onOwnCar: suspend () -> Unit,
+    private val decoder: VinDecoder,
 ) : GuestReads {
+    override suspend fun lookUp(vin: Vin): GuestVin =
+        garage()?.carWith(vin)?.let { GuestVin.OwnCar(it.id, it.name) } ?: lookedUp(vin, decoder.decode(vin))
+
     override suspend fun movedToGuest() = onGuest()
 
     override suspend fun movedToOwnCar() = onOwnCar()

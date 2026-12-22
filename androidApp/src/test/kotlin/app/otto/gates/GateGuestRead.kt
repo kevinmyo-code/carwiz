@@ -3,14 +3,17 @@ package app.otto.gates
 import app.otto.model.CarDetails
 import app.otto.model.Engine
 import app.otto.model.Fuel
+import app.otto.model.Vin
 import app.otto.voice.CarCode
 import app.otto.voice.FrameValue
 import app.otto.voice.GuestRead
 import app.otto.voice.GuestScan
+import app.otto.voice.GuestVin
 import app.otto.voice.Measured
 import app.otto.voice.MonitorTally
 import app.otto.voice.PrePurchaseRead
 import app.otto.voice.StoredFrame
+import app.otto.voice.VinLookup
 import kotlin.time.Instant
 
 enum class GateGuestRead(val key: String, val read: GuestRead) {
@@ -29,12 +32,14 @@ enum class GateGuestRead(val key: String, val read: GuestRead) {
     }
 }
 
+private fun lookedUp(vin: String, details: CarDetails) = GuestVin.LookedUp(checkNotNull(Vin.parse(vin)), VinLookup.Decoded(details))
+
 private val misfire = CarCode("P0300", "Random/Multiple Cylinder Misfire Detected")
 
 private val pacificaScan: GuestScan
     get() = GuestScan(
         at = Instant.parse("2026-12-13T12:00:00Z"),
-        decoded = CarDetails("Chrysler", "Pacifica", 2019, Engine.Combustion(3.6, 6), Fuel.Gasoline),
+        vin = lookedUp("2C4RC1BG0KR000001", CarDetails("Chrysler", "Pacifica", 2019, Engine.Combustion(3.6, 6), Fuel.Gasoline)),
         codes = listOf(misfire),
         notRead = emptyList(),
         frame = StoredFrame.Frame(
@@ -72,7 +77,7 @@ private val permanentCatalyst = PrePurchaseRead(
 
 private fun camryScan(codes: List<CarCode>, read: PrePurchaseRead) = GuestScan(
     at = Instant.parse("2026-12-13T12:00:00Z"),
-    decoded = CarDetails("Toyota", "Camry", 2017, Engine.Combustion(2.5, 4), Fuel.Gasoline),
+    vin = lookedUp("4T1BF1FK0HU000001", CarDetails("Toyota", "Camry", 2017, Engine.Combustion(2.5, 4), Fuel.Gasoline)),
     codes = codes,
     notRead = emptyList(),
     frame = StoredFrame.NoneStored,

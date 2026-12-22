@@ -4,7 +4,6 @@ import app.otto.garage.ReadEnd
 import app.otto.garage.Scan
 import app.otto.garage.VinDecode
 import app.otto.garage.monitorCount
-import app.otto.garage.withTurbosFrom
 import app.otto.model.CarDetails
 import app.otto.model.Units
 import app.otto.obd.CarOdometer
@@ -22,10 +21,11 @@ import app.otto.voice.PrePurchaseRead
 import app.otto.voice.StoredFrame
 
 fun guestScan(scan: Scan, decode: VinDecode?, units: Units): GuestScan {
-    val decoded = (decode as? VinDecode.Decoded)?.details?.withTurbosFrom((scan.reads.vin as? Reading.Read)?.value)
+    val vin = scan.vin?.let { lookedUp(it, checkNotNull(decode) { "a guest scan with a VIN has no decode" }) }
+    val decoded = vin?.decoded
     return GuestScan(
         at = scan.at,
-        decoded = decoded,
+        vin = vin,
         codes = scan.reads.codesForOtto(decoded?.make),
         notRead = scan.reads.notRead(),
         frame = frameOf(scan.reads.freezeFrame, units, decoded?.make),

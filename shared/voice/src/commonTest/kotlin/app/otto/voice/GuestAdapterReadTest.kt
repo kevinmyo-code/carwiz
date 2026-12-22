@@ -32,7 +32,7 @@ class GuestAdapterReadTest {
     )
     private val scan = GuestScan(
         at = Instant.parse("2026-12-14T15:00:00Z"),
-        decoded = CarDetails("Chrysler", "Pacifica", 2019, Engine.Combustion(3.6, 6), null),
+        vin = lookedUp(CarDetails("Chrysler", "Pacifica", 2019, Engine.Combustion(3.6, 6), null)),
         codes = listOf(misfire),
         notRead = emptyList(),
         frame = frame,

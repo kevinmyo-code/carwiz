@@ -47,7 +47,7 @@ class ExpectedWordsTest {
     fun aGuestCarListensForTheCodesItsScanFound() {
         val scan = GuestScan(
             at = firstScan,
-            decoded = null,
+            vin = null,
             codes = listOf(evap),
             notRead = emptyList(),
             frame = StoredFrame.Unavailable("not read"),

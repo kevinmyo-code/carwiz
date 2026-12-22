@@ -5,6 +5,7 @@ import app.otto.garage.NearbyAdapter
 import app.otto.garage.OutcomeUploads
 import app.otto.garage.PendingLog
 import app.otto.garage.VinDecode
+import app.otto.garage.VinDecoder
 import app.otto.model.Units
 import app.otto.obd.DebugLog
 import app.otto.voice.AudioMode
@@ -42,7 +43,7 @@ import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 
 @OptIn(ExperimentalCoroutinesApi::class)
-internal class CallPhone(private val test: TestScope, plugged: FakeCar) {
+internal class CallPhone(private val test: TestScope, plugged: FakeCar, vinDecoder: VinDecoder = VinDecoder { VinDecode.UnknownVin }) {
     private val adapter = NearbyAdapter("00:11", "OBDLink CX")
     private val dongle = OneDongle(plugged)
     private val model = AskedModel()
@@ -51,7 +52,7 @@ internal class CallPhone(private val test: TestScope, plugged: FakeCar) {
         GraphScopes(screen = test.backgroundScope, calls = test.backgroundScope, work = test.backgroundScope),
         PhoneFiles(Text(), {}, Text(), Drives(), Calls(), Unreadable(), null, Text()),
         dongle,
-        { VinDecode.UnknownVin },
+        vinDecoder,
         BackendPorts(false, CountedUploads(), OutcomeUploads { _ -> error("no outcome is due in these tests") }, CountedLogs(), NoFeedbackBox, NoPushServer),
         UserSwitches(MutableStateFlow(true), MutableStateFlow(true), MutableStateFlow(true)),
         MutableStateFlow(true),

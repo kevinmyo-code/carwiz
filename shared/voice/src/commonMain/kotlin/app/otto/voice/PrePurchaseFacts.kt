@@ -5,13 +5,16 @@ import kotlin.math.roundToInt
 
 internal object PrePurchaseFacts {
     fun lead(guest: GuestCar, units: Units): List<String> {
-        val read = checked(guest) ?: return emptyList()
-        val leads = listOfNotNull(
+        if (!checking(guest)) return emptyList()
+        val leads = listOfNotNull(VIN_DIFFERS.takeIf { guest.vinCheck == VinCheck.Differs }) + checked(guest)?.let { readLeads(it, units) }.orEmpty()
+        return leads.dropLast(1) + leads.takeLast(1).map { "$it $INSPECTION_IN_LEAD" }
+    }
+
+    private fun readLeads(read: PrePurchaseRead, units: Units): List<String> =
+        listOfNotNull(
             permanentOnly(read).takeIf { it.isNotEmpty() }?.let { "- Lead with this: ${ScanFacts.codesSaid(it)} is a permanent code with no stored code. $WHY_PERMANENT" },
             "- Lead with this: the codes look cleared recently: ${clearWords(read, units)}. $HIDDEN_FAULT".takeIf { RecentClear.check(read) is ClearCheck.Signs },
         )
-        return leads.dropLast(1) + leads.takeLast(1).map { "$it $INSPECTION_IN_LEAD" }
-    }
 
     fun findings(guest: GuestCar, units: Units): List<String> {
         if (guest.scan == null || !checking(guest)) return emptyList()
@@ -68,6 +71,11 @@ internal object PrePurchaseFacts {
         is Measured.Value -> (if (atLeast) "at least " else "") + read(value)
         is Measured.Failed -> "$name not read ($reason)"
     }
+
+    const val VIN_DIFFERS =
+        "- Lead with this: the VIN the adapter read from this car is not the VIN the user gave. First ask the user to check what they typed or " +
+            "said. If they gave it right, tell them to compare the VIN on the dashboard plate, the door sticker, and the title, and not to pay " +
+            "until all of them agree. Do not accuse the seller: a typing mistake or a replaced engine computer can explain it."
 
     private const val HIDDEN_FAULT =
         "A recent clear can hide a fault that has not set its code again yet, so no codes now does not mean no faults."
