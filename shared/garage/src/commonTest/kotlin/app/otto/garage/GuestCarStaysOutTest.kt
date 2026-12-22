@@ -7,7 +7,6 @@ import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
-import kotlin.time.Instant
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.TestScope
@@ -28,20 +27,7 @@ class GuestCarStaysOutTest {
 
     private suspend fun TestScope.watchWithATruckAddedByHand(): CarWatch {
         saved.update { it.add(truck, "My truck") }
-        val watch = CarWatch(
-            backgroundScope,
-            radio,
-            saved,
-            SavedHold(MemoryFile()),
-            foreground = MutableStateFlow(true),
-            appShown = MutableStateFlow(false),
-            callUp = callUp,
-            now = { Instant.fromEpochMilliseconds(testScheduler.currentTime) },
-            time = testScheduler.timeSource,
-            newId = { CarId("new") },
-            decoder = vinNeverDecodes,
-            drives = DriveBook(MemoryDriveFiles()),
-        )
+        val watch = carWatch(radio, saved, callUp)
         runCurrent()
         return watch
     }

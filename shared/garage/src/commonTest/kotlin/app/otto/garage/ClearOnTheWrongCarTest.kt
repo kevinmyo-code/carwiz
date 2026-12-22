@@ -6,7 +6,6 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.time.Duration.Companion.minutes
-import kotlin.time.Instant
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.TestScope
@@ -29,20 +28,7 @@ class ClearOnTheWrongCarTest {
     private val callUp = MutableStateFlow(false)
     private val saved = SavedGarage(GarageStore(MemoryFile(), KeptCopies()))
 
-    private fun TestScope.watch() = CarWatch(
-        backgroundScope,
-        radio,
-        saved,
-        SavedHold(MemoryFile()),
-        foreground = MutableStateFlow(true),
-        appShown = MutableStateFlow(false),
-        callUp = callUp,
-        now = { Instant.fromEpochMilliseconds(testScheduler.currentTime) },
-        time = testScheduler.timeSource,
-        newId = { CarId("new") },
-        decoder = vinNeverDecodes,
-        drives = DriveBook(MemoryDriveFiles()),
-    )
+    private fun TestScope.watch() = carWatch(radio, saved, callUp)
 
     private suspend fun TestScope.inTheAccordWithTheGtiPicked(): CarWatch {
         saved.update { it.add(gti, "GTI", corollaVin).add(accord, "Accord", civicVin) }
