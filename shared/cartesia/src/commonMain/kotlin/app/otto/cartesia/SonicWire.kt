@@ -18,6 +18,8 @@ sealed interface SonicMessage {
 
     class Audio(override val context: String?, val bytes: ByteArray) : SonicMessage
 
+    data class Flushed(override val context: String?) : SonicMessage
+
     data class Done(override val context: String?) : SonicMessage
 
     data class Refused(override val context: String?, val status: Int?, val reason: String) : SonicMessage
@@ -31,22 +33,22 @@ sealed interface SonicMessage {
 
 object SonicWire {
     const val MODEL = "sonic-3.6"
-    private val IGNORED = setOf("timestamps", "phoneme_timestamps", "flush_done")
+    private val IGNORED = setOf("timestamps", "phoneme_timestamps")
 
     const val FIRST_PIECE_BUFFER_MS = 0
     const val WRITING_BUFFER_MS = 200
 
-    fun generation(context: String, sentence: String, tone: Tone): String = request(context, opened(sentence, tone), tone, more = false, bufferMs = null)
+    fun words(context: String, words: String, tone: Tone, first: Boolean): String =
+        if (first) request(context, SonicVoice.of(tone).opensWith + words, tone, bufferMs = FIRST_PIECE_BUFFER_MS) else request(context, words, tone)
 
-    fun written(context: String, piece: String, tone: Tone, more: Boolean, first: Boolean): String =
-        request(context, if (first) opened(piece, tone) else piece, tone, more, if (first) FIRST_PIECE_BUFFER_MS else WRITING_BUFFER_MS)
+    fun flush(context: String, tone: Tone): String = request(context, "", tone, flush = true)
 
-    private fun opened(words: String, tone: Tone): String = if (words.isEmpty()) words else SonicVoice.of(tone).opensWith + words
+    fun end(context: String, tone: Tone): String = request(context, "", tone, more = false)
 
-    private fun request(context: String, sentence: String, tone: Tone, more: Boolean, bufferMs: Int?): String = buildJsonObject {
+    private fun request(context: String, words: String, tone: Tone, more: Boolean = true, flush: Boolean = false, bufferMs: Int = WRITING_BUFFER_MS): String = buildJsonObject {
         val voice = SonicVoice.of(tone)
         put("model_id", MODEL)
-        put("transcript", sentence)
+        put("transcript", words)
         putJsonObject("voice") { put("id", SonicVoice.VOICE) }
         putJsonObject("output_format") {
             put("container", "raw")
@@ -56,7 +58,8 @@ object SonicWire {
         put("language", "en")
         put("context_id", context)
         put("continue", more)
-        bufferMs?.let { put("max_buffer_delay_ms", it) }
+        if (flush) put("flush", true)
+        put("max_buffer_delay_ms", bufferMs)
         putJsonObject("generation_config") {
             voice.emotion?.let { put("emotion", it) }
             put("speed", voice.speed)
@@ -77,6 +80,7 @@ object SonicWire {
         val context = message.field("context_id")
         return when (val type = message.field("type")) {
             "chunk" -> SonicMessage.Audio(context, Base64.decode(message.field("data").orEmpty()))
+            "flush_done" -> SonicMessage.Flushed(context)
             "done" -> SonicMessage.Done(context)
             "error" -> SonicMessage.Refused(context, (message["status_code"] as? JsonPrimitive)?.intOrNull, message.field("message") ?: message.field("title") ?: "no_reason")
             in IGNORED -> SonicMessage.Ignored(context)

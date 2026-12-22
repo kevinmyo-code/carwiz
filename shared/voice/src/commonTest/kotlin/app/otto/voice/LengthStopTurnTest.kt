@@ -5,10 +5,11 @@ import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
-import kotlin.test.assertIs
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.channels.toList
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.produceIn
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.TimeZone
@@ -78,11 +79,14 @@ class LengthStopTurnTest {
                 emit(ModelEvent.Text(" fixes it."))
             }
         }
-        val spoken = ReplySentences(ToneGuard(), { _, _ -> }, writeFirst = true).of(this, answerer(model).answer(rattle))
-        assertIs<ReplySentence.Written>(spoken.receive())
-        assertEquals(lastKept.trimEnd(), assertIs<ReplySentence.Whole>(spoken.receive()).text)
+        val spoken = ReplySentences(ToneGuard()) { _, _ -> }.of(this, answerer(model).answer(rattle))
+        val pieces = spoken.receive().pieces.produceIn(this)
+        val toLastKept = mutableListOf<SpeechPiece>()
+        while (toLastKept.lastOrNull() != SpeechPiece.SentenceEnd || toLastKept.sentences().last().trim() != lastKept.trimEnd()) toLastKept += pieces.receive()
+        assertEquals(0L, testScheduler.currentTime)
         assertFalse(finish.isCompleted)
         finish.complete(Unit)
+        assertEquals(emptyList(), pieces.toList())
         assertEquals(null, spoken.receiveCatching().getOrNull())
         assertEquals(listOf(TurnMark.ReplyStopped(round = 1, droppedWords = 4)), marks.all<TurnMark.ReplyStopped>())
     }

@@ -48,9 +48,8 @@ class AudioModeSwitch(
     val textToSpeech = object : TextToSpeech {
         override suspend fun warmUp() = voice.warmUp()
 
-        override fun speak(sentence: String, tone: Tone): Flow<ReplyAudio> = if (spoken) voice.speak(sentence, tone) else emptyFlow()
-
-        override val writing: WrittenSpeech? = voice.writing?.let { written -> WrittenSpeech { pieces, tone -> if (spoken) written.speak(pieces, tone) else emptyFlow() } }
+        override fun speak(run: Flow<SpeechPiece>, tone: Tone): Flow<SpeechSound> =
+            if (spoken) voice.speak(run, tone) else emptyFlow()
 
         override fun close() = voice.close()
     }

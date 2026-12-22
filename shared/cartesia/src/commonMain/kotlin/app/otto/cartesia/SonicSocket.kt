@@ -1,6 +1,5 @@
 package app.otto.cartesia
 
-import app.otto.voice.Tone
 import app.otto.voice.VoiceLog
 import kotlin.concurrent.Volatile
 import kotlinx.atomicfu.locks.SynchronizedObject
@@ -26,12 +25,6 @@ class SonicSocket(sockets: CartesiaSockets, token: String, private val log: Voic
 
     suspend fun awaitReady() = ready.await()
 
-    fun start(sentence: String, tone: Tone): Pair<String, ReceiveChannel<SonicMessage>> = synchronized(lock) {
-        val (context, replies) = open()
-        send(context) { SonicWire.generation(context, sentence, tone) }
-        context to replies
-    }
-
     fun open(): Pair<String, ReceiveChannel<SonicMessage>> = synchronized(lock) {
         val context = "otto-${next++}"
         val replies = Channel<SonicMessage>(Channel.UNLIMITED)
@@ -39,12 +32,8 @@ class SonicSocket(sockets: CartesiaSockets, token: String, private val log: Voic
         context to replies
     }
 
-    fun write(context: String, piece: String, tone: Tone, more: Boolean, first: Boolean) = synchronized(lock) {
-        send(context) { SonicWire.written(context, piece, tone, more, first) }
-    }
-
-    private fun send(context: String, request: () -> String) {
-        if (broken || !socket.sendText(request())) {
+    fun write(context: String, request: String) = synchronized(lock) {
+        if (broken || !socket.sendText(request)) {
             contexts.remove(context)
             throw CartesiaFailed("${CartesiaWire.TEXT_TO_SPEECH} refused: send_refused")
         }

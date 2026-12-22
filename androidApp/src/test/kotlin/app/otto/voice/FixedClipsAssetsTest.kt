@@ -16,7 +16,7 @@ class FixedClipsAssetsTest {
     private val manifest = FixedClips.manifest(files)
     private val lines = FixedClips.lines(files)
 
-    private fun style(tone: Tone): String = Json.parseToJsonElement(SonicWire.generation("clip", "words", tone)).jsonObject.getValue("generation_config").toString()
+    private fun style(tone: Tone): String = Json.parseToJsonElement(SonicWire.words("clip", "words", tone, first = true)).jsonObject.getValue("generation_config").toString()
 
     @Test
     fun everyClipIsTheFileItsManifestPinsAndEveryFileIsPinned() {

@@ -2,6 +2,7 @@ package app.otto.voice
 
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.FlowCollector
 import kotlinx.coroutines.flow.flow
 
 class FakeTextToSpeech(
@@ -30,16 +31,32 @@ class FakeTextToSpeech(
         readyAtMs = clock.nowMs
     }
 
-    override fun speak(sentence: String, tone: Tone): Flow<ReplyAudio> = flow {
+    override fun speak(run: Flow<SpeechPiece>, tone: Tone): Flow<SpeechSound> = flow {
+        val sentence = StringBuilder()
+        var heardIn = tone
+        run.collect { piece ->
+            when (piece) {
+                is SpeechPiece.Words -> sentence.append(piece.text)
+                SpeechPiece.SentenceEnd -> {
+                    say(sentence.toString().trim(), heardIn)
+                    heardIn = tone.afterOpening
+                    emit(SpeechSound.SentenceEnd)
+                    sentence.clear()
+                }
+            }
+        }
+    }
+
+    private suspend fun FlowCollector<SpeechSound>.say(sentence: String, tone: Tone) {
         val waitMs = firstAudioMs[spoken.size % firstAudioMs.size]
         said += sentence to tone
         delay(waitMs)
         refusal?.let { throw it }
-        if (sentence in silent) return@flow
-        emit(ReplyAudio(ShortArray(0)))
+        if (sentence in silent) return
+        emit(SpeechSound.Audio(ReplyAudio(ShortArray(0))))
         laterAudioMs.forEach {
             delay(it)
-            emit(ReplyAudio(ShortArray(0)))
+            emit(SpeechSound.Audio(ReplyAudio(ShortArray(0))))
         }
     }
 }
