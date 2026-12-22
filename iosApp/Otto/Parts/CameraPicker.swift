@@ -5,6 +5,8 @@ struct CameraPicker: UIViewControllerRepresentable {
     let onShot: (UIImage?) -> Void
     let onCancel: () -> Void
 
+    static var available: Bool { UIImagePickerController.isSourceTypeAvailable(.camera) }
+
     func makeUIViewController(context: Context) -> UIImagePickerController {
         let picker = UIImagePickerController()
         picker.sourceType = .camera

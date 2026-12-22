@@ -13,7 +13,7 @@ struct CallScreen: View {
     let onChat: (Bool) -> Void
     let onMute: (Bool) -> Void
     let onType: (String) -> Void
-    let onPhoto: (@escaping () async throws -> Data) -> Void
+    let onPhoto: (PhotoSource) -> Void
     var photoTrouble: PhotoTrouble? = nil
     var mic = MicAccess.allowed
     var onOpenSettings: () -> Void = {}
