@@ -44,11 +44,12 @@ def properties(path: Path) -> dict[str, str]:
     return found
 
 
+def days_ago(days: int) -> str:
+    return (datetime.now(timezone.utc) - timedelta(days=days)).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
 def since_of(args) -> str:
-    if args.since:
-        return args.since
-    start = datetime.now(timezone.utc) - timedelta(days=args.days)
-    return start.strftime("%Y-%m-%dT%H:%M:%SZ")
+    return args.since or days_ago(args.days)
 
 
 def get(backend: str, key: str, route: str) -> dict:
@@ -70,6 +71,13 @@ def refusal(status: int) -> str:
     return "see the backend log"
 
 
+def reason_given(error: urllib.error.HTTPError) -> str:
+    try:
+        return json.load(error)["error"]
+    except READ_ERRORS:
+        return "it did not accept the request"
+
+
 def setting_problem(settings: dict[str, str], path: Path) -> str | None:
     missing = [name for name in ("OTTO_BACKEND_URL", "FEEDBACK_READ_KEY") if not settings.get(name)]
     if missing:
@@ -81,7 +89,7 @@ def setting_problem(settings: dict[str, str], path: Path) -> str | None:
 
 def failure(error: Exception) -> str:
     if isinstance(error, urllib.error.HTTPError):
-        return f"The backend answered {error.code}: {refusal(error.code)}."
+        return f"The backend answered {error.code}: {reason_given(error) if error.code == 400 else refusal(error.code)}."
     if isinstance(error, urllib.error.URLError):
         return f"Could not reach the backend: {error.reason}."
     return f"Could not read the backend's answer: {type(error).__name__}."

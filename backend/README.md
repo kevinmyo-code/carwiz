@@ -619,7 +619,7 @@ When the sentence in the policy changes, `test/repair_data/sharing_terms_test.rb
 
 ### Read the repair cases
 
-`GET /repair_cases?use=<use>&since=<ISO 8601 time>` with `X-Otto-Admin-Key` answers `200` with the cases that allow that use. The key is `FEEDBACK_READ_KEY`. `tools/evals/score.py` reads it.
+`GET /repair_cases?use=<use>&since=<ISO 8601 time>` with `X-Otto-Admin-Key` answers `200` with the cases that allow that use. The key is `FEEDBACK_READ_KEY`. `tools/evals/score.py` and `tools/evals/export_repairs.py` read it.
 
 | Field | What it holds |
 | --- | --- |
@@ -648,6 +648,8 @@ When the sentence in the policy changes, `test/repair_data/sharing_terms_test.rb
 | `codes_dropped` | How many codes were left out, in the whole case. |
 
 `null` means not known, not read, or never sent. `[]` means that the list was read and was empty.
+
+`tools/evals/repair_cases_answer.json` holds one answer with invented cases. `test/integration/repair_cases_answer_test.rb` compares the route with it, and the export's self-test reads it. A change to the answer changes that file too.
 
 ## Push notifications
 

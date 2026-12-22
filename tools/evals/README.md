@@ -1,8 +1,8 @@
 # Eval cases from real calls
 
-These tools turn the call transcripts that users upload under **Help improve Otto** into sim cases, and run the cases on one build or on two builds side by side. They are step E3 of [the eval set plan](../../docs/proposals/eval-set.md#e3-turn-uploads-into-private-cases-and-run-them). `score.py` prints Otto's diagnosis score from the repair cases that phones upload, step E6.
+These tools turn the call transcripts that users upload under **Help improve Otto** into sim cases, and run the cases on one build or on two builds side by side. They are step E3 of [the eval set plan](../../docs/proposals/eval-set.md#e3-turn-uploads-into-private-cases-and-run-them). `score.py` prints Otto's diagnosis score from the repair cases that phones upload, step E6. `export_repairs.py` writes the same cases as a dataset.
 
-The cases live in the private repository `kevinmyo-code/otto-evals`, in its `cases` folder. This repository is public, so never commit an upload, a draft, or a case here. `pull.py` and `draft_case.py` refuse a folder inside this repository.
+The cases live in the private repository `kevinmyo-code/otto-evals`, in its `cases` folder. This repository is public, so never commit an upload, a draft, or a case here. `pull.py`, `draft_case.py`, and `export_repairs.py` refuse a folder inside this repository.
 
 ## Pull the uploads
 
@@ -101,6 +101,31 @@ all         3/7  43%     5/6  83%
 
 `score_cases.json` lists invented cases with their expected verdicts. The self-test and the backend's tests both run it, so a change to the rule in one language fails the other.
 
+## Export the repair cases
+
+`export_repairs.py` writes the cases that allow one use as a dataset, for a spreadsheet or a script. It uses the same `local.properties` settings as `pull.py` and spends nothing.
+
+```
+python tools/evals/export_repairs.py                      # the cases that allow learn_repairs, to ../otto-repairs
+python tools/evals/export_repairs.py --use score_by_car --out ~/otto-repairs
+```
+
+| File | What it holds |
+| --- | --- |
+| `repairs.csv` | One row for each case. |
+| `readings.csv` | One row for each engine reading of a case, from before or after the repair, with its unit. |
+| `fields.csv` | One row for each column of the two files: its type, its unit, what it means, and what a blank means. |
+| `README.md` | What the files hold, how many cases were left out, the wordings of the privacy policy, the grades, and the limits. |
+
+- A case is in the files only if [its owner agreed to that use](../../backend/README.md#what-a-case-may-be-used-for). A use that no wording of the policy allows gives files with only their headers.
+- Each run rewrites all four files, so a case that somebody deleted is gone after the next run. Run it again or delete the folder within 7 days. `README.md` names the day.
+- A run that fails while it reads or writes leaves the old files as they were.
+- Never share the files or commit them. A rare car can point to one person.
+- The units come from `LivePid.kt` in `shared/obd`. A reading that it does not list gets a blank unit and a warning.
+- It prints counts and the folder, and never a case or the key, so its output is safe to paste.
+
+`repair_cases_answer.json` holds one invented answer of the backend. The self-test exports it, and a backend test compares the real route with it, so a change on one side fails the other.
+
 ## See where each reply's delay goes
 
 `reply_latency.py` splits every spoken turn of the uploads into the stages between the user's last word and the first audio of Otto's answer. It prints one line for each turn, then the medians. It spends nothing and sends no request.
@@ -141,4 +166,5 @@ python tools/evals/replay_fixture_selftest.py
 python tools/evals/reply_latency_selftest.py
 python tools/evals/ab_selftest.py
 python tools/evals/score_selftest.py
+python tools/evals/export_repairs_selftest.py
 ```
