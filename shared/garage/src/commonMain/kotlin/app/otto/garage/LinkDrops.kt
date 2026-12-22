@@ -37,7 +37,7 @@ class LinkDrops(private val now: () -> Instant) {
         return dropLast(1) + change(last)
     }
 
-    internal companion object {
+    companion object {
         const val KEPT = 10
     }
 }

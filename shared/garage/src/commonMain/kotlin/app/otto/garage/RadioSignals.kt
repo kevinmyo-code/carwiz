@@ -24,6 +24,8 @@ fun radioReadiness(permission: RadioPermission, power: RadioPower): RadioReadine
 class RadioSignals(private val permission: () -> RadioPermission) {
     private val power = MutableStateFlow(RadioPower.Settling)
 
+    val powerNow: RadioPower get() = power.value
+
     fun powered(now: RadioPower) {
         power.value = now
     }

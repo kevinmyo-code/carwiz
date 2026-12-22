@@ -29,6 +29,7 @@ import app.otto.cartools.GarageNameBook
 import app.otto.garage.DRIVE_FOLDER
 import app.otto.garage.PendingLog
 import app.otto.garage.RollingLog
+import app.otto.graph.AppUpdates
 import app.otto.graph.AppBuild
 import app.otto.graph.BackendPorts
 import app.otto.graph.CallParts
@@ -58,7 +59,6 @@ import app.otto.voice.FixedClips
 import app.otto.voice.HomeWarmUp
 import app.otto.voice.OttoCall
 import app.otto.voice.PastCallEdits
-import app.otto.voice.PhoneKind
 import app.otto.voice.Photo
 import app.otto.voice.PhotoType
 import app.otto.voice.Preconnect
@@ -90,7 +90,6 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
-import platform.Foundation.NSBundle
 import platform.Foundation.NSData
 import platform.Foundation.NSLocale
 import platform.Foundation.autoupdatingCurrentLocale
@@ -108,7 +107,7 @@ class OttoPhone(backendUrl: String, tokens: TokenStore, onnx: OnnxModels, notifi
     private val knowledge: VehicleKnowledge = install?.let { BackendVehicleKnowledge(BearerCalls(backendCalls, it), backendUrl) } ?: NoBackendKnowledge
     private val direct = install?.let {
         val links = VendorLinks(FoundationConverseStream(http)) { what, log -> FoundationCartesiaSockets(http, what, log) }
-        DirectVoice(BearerCalls(backendCalls, it), backendUrl, links, AppBuild(appVersion(), Platform.Iphone), calls, AppAttestProver(DeviceCheckKeys()), log)
+        DirectVoice(BearerCalls(backendCalls, it), backendUrl, links, AppBuild(AppBundle.version, Platform.Iphone), calls, AppAttestProver(DeviceCheckKeys()), log)
     }
     private val turnModels by lazy { TurnModels(NativeTurnModels(onnx), calls) }
     private val consent = DefaultsAiConsent()
@@ -127,15 +126,15 @@ class OttoPhone(backendUrl: String, tokens: TokenStore, onnx: OnnxModels, notifi
         GraphScopes(screen = screen, calls = calls, work = background),
         phoneFiles(),
         radio,
-        PhoneKind.Iphone,
+        IphoneSetup(radio) { updates.waiting },
         FoundationVinDecoder(http),
         BackendPorts(
             reachable = install != null,
-            transcripts = install?.let { BackendTranscriptUploads(backendCalls, it, backendUrl, appVersion(), Platform.Iphone) } ?: NoTranscriptServer,
-            outcomes = install?.let { BackendOutcomeUploads(backendCalls, it, backendUrl, appVersion(), Platform.Iphone) } ?: NoOutcomeServer,
-            logs = install?.let { BackendLogUploads(backendCalls, it, backendUrl, appVersion(), Platform.Iphone) } ?: NoLogServer,
+            transcripts = install?.let { BackendTranscriptUploads(backendCalls, it, backendUrl, AppBundle.version, Platform.Iphone) } ?: NoTranscriptServer,
+            outcomes = install?.let { BackendOutcomeUploads(backendCalls, it, backendUrl, AppBundle.version, Platform.Iphone) } ?: NoOutcomeServer,
+            logs = install?.let { BackendLogUploads(backendCalls, it, backendUrl, AppBundle.version, Platform.Iphone) } ?: NoLogServer,
             feedback = direct?.feedback ?: NoFeedbackBox,
-            push = install?.let { BackendPushRegistrations(backendCalls, it, backendUrl, appVersion(), Platform.Iphone) } ?: NoPushServer,
+            push = install?.let { BackendPushRegistrations(backendCalls, it, backendUrl, AppBundle.version, Platform.Iphone) } ?: NoPushServer,
         ),
         UserSwitches(remembering.on, helping.on, recallAlerting.on),
         linkOpen = flowOf(true),
@@ -148,8 +147,8 @@ class OttoPhone(backendUrl: String, tokens: TokenStore, onnx: OnnxModels, notifi
         log,
         suspendsOffScreen = true,
     )
-    private val updates = graph.appUpdates(
-        buildNumber(),
+    private val updates: AppUpdates = graph.appUpdates(
+        AppBundle.build,
         UpdatePorts(
             wanted = if (install != null) BackendWantedBuilds(backendCalls, backendUrl, Platform.Iphone) else NoWantedBuilds,
             store = { it.storeUrl != null },
@@ -166,7 +165,7 @@ class OttoPhone(backendUrl: String, tokens: TokenStore, onnx: OnnxModels, notifi
 
     private val synced = install?.let {
         val link = AccountLink(BackendAccountServer(BearerCalls(backendCalls, it), backendUrl), ProviderSignInTokens(signIn), DefaultsAccountStore(), GarageNameBook(graph.garage), it, log)
-        SyncedAccount(link, graph.phoneSync(buildNumber(), link, SyncPorts(BackendSyncServer(backendCalls, it, backendUrl), NativeSyncCipher(cipher), carPhotos::remove)))
+        SyncedAccount(link, graph.phoneSync(AppBundle.build, link, SyncPorts(BackendSyncServer(backendCalls, it, backendUrl), NativeSyncCipher(cipher), carPhotos::remove)))
     }
 
     val account = PhoneAccount(synced, screen)
@@ -386,14 +385,7 @@ class OttoPhone(backendUrl: String, tokens: TokenStore, onnx: OnnxModels, notifi
 
     private fun noBackend() = BackendRefused("this build has no OTTO_BACKEND_URL, so it has no Otto backend")
 
-    private fun appVersion(): String = checkNotNull(NSBundle.mainBundle.objectForInfoDictionaryKey(VERSION_KEY) as? String) { "the app bundle has no $VERSION_KEY" }
-
-    private fun buildNumber(): Int =
-        checkNotNull((NSBundle.mainBundle.objectForInfoDictionaryKey(BUILD_KEY) as? String)?.toIntOrNull()) { "the app bundle has no whole number in $BUILD_KEY" }
-
     private companion object {
-        const val BUILD_KEY = "CFBundleVersion"
-        const val VERSION_KEY = "CFBundleShortVersionString"
         const val GARAGE = "garage"
         const val PAST_CALLS = "past-calls"
         const val LOGS = "logs"
