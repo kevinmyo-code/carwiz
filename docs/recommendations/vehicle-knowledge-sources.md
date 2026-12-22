@@ -85,7 +85,7 @@ No open source was found. The candidates are below.
 
 ### OBD trouble codes
 
-carwiz ships `shared/obd/dtc/sae-generic-codes.csv`, 9,533 generic code titles from obdex under CC0. CC0 allows commercial use and asks for no attribution. See [the third-party notices](../../THIRD_PARTY_NOTICES.md). `tools/vendor/vendor_obdex_codes.py` refreshes it. Manufacturer codes come from `shared/obd/dtc/maker-codes.csv`, 2,944 titles in 16 make families from the MIT-licensed dtc-database, which does not say where its titles came from. `tools/vendor/vendor_maker_codes.py` refreshes it, and Otto gives each title as the likely meaning, to be confirmed by a dealer. The TSB summaries above add the link from a code to a model's known issues.
+carwiz ships `shared/obd/dtc/sae-generic-codes.csv`, 9,533 generic code titles from obdex under CC0. CC0 allows commercial use and asks for no attribution. See [the third-party notices](../../THIRD_PARTY_NOTICES.md). `tools/vendor/vendor_obdex_codes.py` refreshes it. Manufacturer codes come from `shared/obd/dtc/maker-codes.csv`, titles for 16 make families from the MIT-licensed dtc-database, which does not say where its titles came from. `tools/vendor/vendor_maker_codes.py` refreshes it, and Otto gives each title as the likely meaning, to be confirmed by a dealer. The TSB summaries above add the link from a code to a model's known issues.
 
 ### Reddit and forums
 

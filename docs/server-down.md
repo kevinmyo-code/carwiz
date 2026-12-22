@@ -147,7 +147,7 @@ GitHub also turns a schedule off after 60 days without activity in a public repo
 	  --parameter-overrides AlertEmail=<your email> Server=https://<server>
 	```
 
-2. Within 2 days, open the confirmation link that AWS emails. No alarm reaches you before that.
+2. Within 2 days, open the link in the email from AWS Notifications and press **Confirm Subscription**. No alarm reaches you before that, even when step 3 says `OK`.
 3. Check that the alarm says `OK`:
 
 	```

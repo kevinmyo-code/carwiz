@@ -2,14 +2,16 @@ package app.otto.garage.guide
 
 import app.otto.garage.playbook.CarMatch
 
+internal val PENTASTAR_JEEPS = listOf(
+    CarMatch("Jeep", setOf("Wrangler", "Wrangler Unlimited"), 2012..2018, liters = 3.6),
+    CarMatch("Jeep", setOf("Grand Cherokee"), 2011..2021, liters = 3.6),
+)
+
 internal val JEEP_REPAIR_GUIDES = JEEP_XJ_REPAIR_GUIDES + listOf(
     RepairGuide(
         id = "pentastar-oil-filter-housing",
         title = "Oil filter housing and oil cooler",
-        cars = listOf(
-            CarMatch("Jeep", setOf("Wrangler"), 2012..2018, liters = 3.6),
-            CarMatch("Jeep", setOf("Grand Cherokee"), 2011..2021, liters = 3.6),
-        ),
+        cars = PENTASTAR_JEEPS,
         signs = "The 3.6 Pentastar's plastic oil filter housing cracks or its seals fail with heat, so oil or coolant leaks into " +
             "the valley between the cylinder banks and down the back of the engine, and the oil or coolant level drops.",
         difficulty = Difficulty.Hard,

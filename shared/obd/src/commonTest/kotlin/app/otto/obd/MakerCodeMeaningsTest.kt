@@ -76,6 +76,29 @@ class MakerCodeMeaningsTest {
     }
 
     @Test
+    fun aCodeReadsTheMakersOwnTitleWhereThePublicListNamedAnotherPartOrTheOppositeSense() {
+        assertEquals(CodeMeaning.MakerKnown("Misfire Detected (High Temperature Exhaust Gas)", MakerFamily.Subaru), meaningOf("P1301", "SUBARU"))
+        assertEquals(CodeMeaning.MakerKnown("Bank 1 Long Term Fuel Trim Range 1 Rich Limit Exceeded", MakerFamily.Volkswagen), meaningOf("P1165", "AUDI"))
+        assertEquals(CodeMeaning.MakerKnown("Transmission Control Module (TCM) Hardware Failure", MakerFamily.Jaguar), meaningOf("P1608", "JAGUAR"))
+    }
+
+    @Test
+    fun aCodeThatMeansTwoFaultsOnTwoModelsNamesBoth() {
+        assertEquals(
+            CodeMeaning.MakerKnown("TCM to PCM MIL Request Signal Circuit Fault, or Cooling Fan Relay Circuit Low Input (Optima V6 and Sedona)", MakerFamily.Kia),
+            meaningOf("P1624", "KIA"),
+        )
+        assertEquals(CodeMeaning.MakerKnown("IFI Control Module N3/7, or Fuel Pump Switched Off (2010 C 63 AMG)", MakerFamily.Mercedes), meaningOf("P1611", "MERCEDES-BENZ"))
+    }
+
+    @Test
+    fun aToyotaHybridCodeThePublicListFiledUnderVolkswagenReadsForToyotaOnly() {
+        assertEquals(CodeMeaning.MakerKnown("Hybrid Battery Control System Malfunction", MakerFamily.Toyota), meaningOf("P3000", "TOYOTA"))
+        assertEquals(CodeMeaning.MakerKnown("Hybrid Vehicle Control Computer (HV ECU) Malfunction", MakerFamily.Toyota), meaningOf("P3100", "LEXUS"))
+        listOf("P3000", "P3100").forEach { code -> assertEquals(CodeMeaning.MakerSpecific(null), meaningOf(code, "VOLKSWAGEN"), code) }
+    }
+
+    @Test
     fun aMitsubishiCodeReadsTheMitsubishiList() {
         assertEquals(CodeMeaning.MakerKnown("Timing Belt Skipped One Tooth Or More", MakerFamily.Mitsubishi), meaningOf("P1390", "MITSUBISHI"))
     }
