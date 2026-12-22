@@ -48,6 +48,7 @@ import app.otto.voice.GuestReads
 import app.otto.voice.KnownCars
 import app.otto.voice.MemoryBook
 import app.otto.voice.OttoCall
+import app.otto.voice.RatingUploader
 import app.otto.voice.SetupRetry
 import app.otto.voice.StoredCallMemory
 import app.otto.voice.TranscriptUploader
@@ -93,13 +94,15 @@ class OttoGraph(
 
     val bluetoothRequest = BluetoothRequest()
 
-    val callHistory = CallHistory(files.pastCalls, files.pastCallsUnreadable, Clock.System::now, voiceLog)
+    val callHistory = CallHistory(files.pastCalls, files.pastCallsUnreadable, Clock.System::now, voiceLog, sendsRatings = { switches.helpImprove.value })
 
     private val crashes = CrashKeeper(pendingLog, files.crash)
 
     val logUploader = LogUploader(pendingLog, backend.logs, switches.helpImprove, appShown, garageLog, crashes)
 
     val transcriptUploader = TranscriptUploader(callHistory, LogsGoWithTranscripts(backend.transcripts, logUploader), switches.helpImprove, voiceLog)
+
+    private val ratingUploader = RatingUploader(callHistory, backend.transcripts, switches.helpImprove, voiceLog)
 
     val outcomeUploader = OutcomeUploader(garage, backend.outcomes, switches.helpImprove, garageLog)
 
@@ -184,7 +187,7 @@ class OttoGraph(
         token,
         server,
         SavedPhoneData(carWatch::letGo, heldAdapter, garage, callMemory, callHistory, drives, crashes, forgetAccount, own, garageLog),
-        GraphUploads(callHistory, transcriptUploader, outcomeUploader, logUploader),
+        GraphUploads(callHistory, transcriptUploader, ratingUploader, outcomeUploader, logUploader),
         callRunning = { currentCall.onACall },
         garageLog,
         io,
@@ -197,6 +200,7 @@ class OttoGraph(
         scopes.screen.launch { appShown.filter { it }.collectLatest { VinDecoding(garage, vinDecoder, garageLog).run() } }
         callMemory.start()
         if (backend.reachable) scopes.work.launch { transcriptUploader.run() }
+        if (backend.reachable) scopes.work.launch { ratingUploader.run() }
         if (backend.reachable) scopes.work.launch { outcomeUploader.run() }
         if (backend.reachable) scopes.work.launch { logUploader.run() }
         if (backend.reachable) scopes.work.launch { garage.load(); pushSync.run() }

@@ -1,11 +1,13 @@
 package app.otto.voice
 
 sealed interface CallRating {
-    data object Good : CallRating
+    sealed interface Told : CallRating
+
+    data object Good : Told
 
     data object Skipped : CallRating
 
-    data class Bad(val why: BadCallWhy) : CallRating
+    data class Bad(val why: BadCallWhy) : Told
 }
 
 enum class BadCallWhy { NotAsked, NotSaid, Misheard, WrongDiagnosis, TooSlow, SomethingElse }

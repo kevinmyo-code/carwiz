@@ -1,24 +1,34 @@
 package app.otto.graph
 
+import app.otto.backend.InstallToken
 import app.otto.backend.NoPushServer
 import app.otto.garage.OutcomeUploads
 import app.otto.model.CarId
 import app.otto.voice.CallDistiller
+import app.otto.voice.CallRating
 import app.otto.voice.DeleteOutcome
 import app.otto.voice.Distilled
 import app.otto.voice.Feedback
 import app.otto.voice.FeedbackBox
 import app.otto.voice.FeedbackSent
 import app.otto.voice.FeedbackType
+import app.otto.voice.PastCall
 import app.otto.voice.StoredCallMemory
+import app.otto.voice.TrainingCopy
 import app.otto.voice.TypedReports
 import app.otto.voice.demo.NoCallMemory
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertSame
+import kotlin.time.Clock
+import kotlin.time.Duration.Companion.minutes
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.async
+import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 
 class OttoGraphTest {
@@ -50,6 +60,27 @@ class OttoGraphTest {
         advanceUntilIdle()
         assertEquals(0, transcripts.asked)
         assertEquals(0, logs.asked)
+    }
+
+    @Test
+    fun aRatingOfAnUploadedCallIsSentButNotWhileTheDataIsBeingDeleted() = runTest {
+        val graph = graph(memory = null, reachable = true)
+        val call = PastCall(Clock.System.now(), car = null, length = 4.minutes, lines = emptyList(), training = TrainingCopy.Sent)
+        graph.callHistory.keep(call)
+        graph.start()
+        val erasing = CompletableDeferred<Unit>()
+        val own = OwnFiles(listOf(EraseStep("car photos") { erasing.await() })) {}
+        val token = InstallToken(NoToken, this) { "new-token" }
+        val deleting = async { graph.dataDeletion(token, { error("this phone is not registered") }, {}, own, StandardTestDispatcher(testScheduler)).delete() }
+        runCurrent()
+        graph.callHistory.keep(call)
+        graph.callHistory.rate(call.started, CallRating.Good)
+        runCurrent()
+        assertEquals(emptyList(), transcripts.ratings)
+        erasing.complete(Unit)
+        deleting.await()
+        runCurrent()
+        assertEquals(listOf<CallRating>(CallRating.Good), transcripts.ratings)
     }
 
     @Test

@@ -1,6 +1,8 @@
 package app.otto.backend
 
 import app.otto.voice.AnsweredTool
+import app.otto.voice.BadCallWhy
+import app.otto.voice.CallRating
 import app.otto.voice.CallStartCar
 import app.otto.voice.LoggedLine
 import app.otto.voice.PastCall
@@ -36,13 +38,18 @@ class BackendTranscriptUploads(
         return if (full is ServerAnswer.Refused) posted(withoutCar(call)) else full
     }
 
-    private suspend fun posted(body: JsonObject): ServerAnswer {
-        val request = HttpRequest(HttpMethod.Post, transcripts, json = body.toString(), answer = AnswerUse.StatusOnly)
+    override suspend fun rate(started: Instant, rating: CallRating.Told): ServerAnswer =
+        sent(HttpMethod.Put, "$transcripts/${callId(started)}/rating", rated(rating), stored = setOf(RATED), refused = RATING_REFUSED)
+
+    private suspend fun posted(body: JsonObject): ServerAnswer = sent(HttpMethod.Post, transcripts, body, STORED, REFUSED)
+
+    private suspend fun sent(method: HttpMethod, url: String, body: JsonObject, stored: Set<Int>, refused: Set<Int>): ServerAnswer {
+        val request = HttpRequest(method, url, json = body.toString(), answer = AnswerUse.StatusOnly)
         val bounded = suspend { withTimeoutOrNull(uploadTimeout) { withInstall.send(request) } ?: throw TransportException("no answer in $uploadTimeout", null) }
         return answered(bounded) { status ->
             when (status) {
-                in STORED -> ServerAnswer.Done
-                in REFUSED -> ServerAnswer.Refused("http_$status")
+                in stored -> ServerAnswer.Done
+                in refused -> ServerAnswer.Refused("http_$status")
                 else -> ServerAnswer.Failed("http_$status")
             }
         }
@@ -91,6 +98,11 @@ class BackendTranscriptUploads(
         put("codes", car.codes?.let { codes -> buildJsonArray { codes.forEach { add(it) } } } ?: JsonNull)
     }
 
+    private fun rated(rating: CallRating.Told): JsonObject = buildJsonObject {
+        put("verdict", if (rating is CallRating.Bad) "bad" else "good")
+        put("why", (rating as? CallRating.Bad)?.let { WHYS.getValue(it.why) })
+    }
+
     private fun answered(answer: AnsweredTool): JsonObject = buildJsonObject {
         put("at_ms", answer.at.inWholeMilliseconds)
         put("tool", answer.tool)
@@ -114,6 +126,16 @@ class BackendTranscriptUploads(
     private companion object {
         val STORED = setOf(200, 201)
         val REFUSED = setOf(400, 413)
+        const val RATED = 204
+        val RATING_REFUSED = setOf(400, 410)
+        val WHYS = mapOf(
+            BadCallWhy.NotAsked to "not_asked",
+            BadCallWhy.NotSaid to "not_said",
+            BadCallWhy.Misheard to "misheard",
+            BadCallWhy.WrongDiagnosis to "wrong_diagnosis",
+            BadCallWhy.TooSlow to "too_slow",
+            BadCallWhy.SomethingElse to "something_else",
+        )
         val UPLOAD_TIMEOUT = 20.seconds
     }
 }
