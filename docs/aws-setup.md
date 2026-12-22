@@ -20,7 +20,7 @@ This is the state on 2026-12-12. The Lightsail, VPC, and RDS resources are in `u
 | 5 | Lightsail container service `carwiz-api` | Micro, scale 1. The backend is deployed. The first deploy ran on 2026-12-12 from `master` with `deploy-backend`, and `GET /up` returns 200. The private path test deployment is inactive. |
 | 6 | Lightsail VPC peering | On. The Lightsail CIDR is `172.26.0.0/16`, and the default VPC is `172.31.0.0/16`. |
 | 6 | Security group `carwiz-db` | Allows port 5432 from `172.26.0.0/16` only. |
-| 6 | RDS instance `carwiz-db` | PostgreSQL 18.3, `db.t4g.micro`, gp3 20 GiB with autoscaling to 40 GiB, Single-AZ, not public, encrypted, deletion protection on, 1-day backups, database `carwiz_production`. |
+| 6 | RDS instance `carwiz-db` | PostgreSQL 18.3, `db.t4g.micro`, gp3 20 GiB with autoscaling to 40 GiB, Single-AZ, not public, encrypted, deletion protection on, 1-day backups and [a nightly copy](server-down.md#how-far-back-the-backups-go), database `carwiz_production`. |
 | 7 | IAM OIDC provider for GitHub, and role `carwiz-github-deploy` | The inline policy from step 7, scoped to the `us-east-2` container service. |
 | 8 | S3 bucket | Not created. It waits for Checkpoint 3. |
 
