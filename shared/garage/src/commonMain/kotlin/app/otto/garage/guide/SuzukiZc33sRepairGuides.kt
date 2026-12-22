@@ -1,9 +1,11 @@
 package app.otto.garage.guide
 
 import app.otto.garage.playbook.ZC33S
+import app.otto.garage.playbook.ZC33S_WITHOUT_THE_HYBRID
 
 private const val NOT_THE_HYBRID =
-    "The 48 volt hybrid Swift Sport sold in Europe from 2020 has a different engine. Follow its owner's manual instead."
+    "The 48 volt hybrid Swift Sport sold in Europe from 2020 has a different engine that takes other plugs, and Suzuki prefers 0W-20 oil " +
+        "in it. Follow its owner's manual instead."
 
 private const val ONE_OWNERS_LOG = "https://zc33s.teraren.com/posts"
 
@@ -11,7 +13,7 @@ internal val ZC33S_REPAIR_GUIDES = listOf(
     RepairGuide(
         id = "swift-sport-zc33s-spark-plugs",
         title = "Spark plugs on the 1.4 turbo Swift Sport",
-        cars = ZC33S,
+        cars = ZC33S_WITHOUT_THE_HYBRID,
         signs = "A misfire, a rough idle, a stumble under boost, or old plugs. Each cylinder has its own coil, so a suspect coil can be swapped " +
             "to another cylinder while you are there.",
         difficulty = Difficulty.Easy,
@@ -46,9 +48,9 @@ internal val ZC33S_REPAIR_GUIDES = listOf(
     RepairGuide(
         id = "swift-sport-zc33s-oil-change",
         title = "Engine oil and filter on the 1.4 turbo Swift Sport",
-        cars = ZC33S,
-        signs = "Oil that is due. Suzuki asks for new oil and a new filter every 10,000 kilometers or 12 months, and sooner in hard use. Worn oil " +
-            "can make the turbo's bearing stick.",
+        cars = ZC33S_WITHOUT_THE_HYBRID,
+        signs = "Oil that is due. Suzuki Japan asks for new oil and a new filter every 10,000 kilometers or 12 months, and sooner in hard use. " +
+            "Outside Japan, follow your own handbook. Worn oil can make the turbo's bearing stick.",
         difficulty = Difficulty.Moderate,
         time = "About 1 hour",
         tools = listOf(
@@ -65,7 +67,8 @@ internal val ZC33S_REPAIR_GUIDES = listOf(
             "Drain plug washer, 14 by 20 by 1.5 millimeters, Suzuki 09168-14015",
         ),
         steps = listOf(
-            "Check that the oil is 5W-30. Suzuki says not to use 0W-16 or 0W-20 in the turbo engine, though the plain 1.2 Swift takes them.",
+            "Check that the oil is 5W-30, which Suzuki calls best for this engine. Suzuki Japan says not to use 0W-16 or 0W-20 in it, though " +
+                "the plain 1.2 Swift takes them.",
             "Warm the engine a little, switch it off, then raise the front and support it on jack stands. The nose is low, so the jack may " +
                 "need the front wheels on ramps first.",
             "Remove the five Phillips screws in the panel under the engine and swing the panel aside. The drain plug and the filter are " +
@@ -90,8 +93,9 @@ internal val ZC33S_REPAIR_GUIDES = listOf(
         id = "swift-sport-zc33s-gearbox-oil",
         title = "Manual gearbox oil on the 1.4 turbo Swift Sport",
         cars = ZC33S,
-        signs = "The shift from first to second catches or refuses, mostly when cold. Three owners report it, two of them from new, and a " +
-            "change of oil eased it for all three. A fourth owner's stiff first gear stayed the same. This is for the manual gearbox only.",
+        signs = "The shift from first to second catches or refuses, mostly when cold. Three owners report it, one of them from new, and a " +
+            "change of oil eased it for all three, though one was still not happy. A fourth owner's stiff first gear stayed the same. " +
+            "This is for the manual gearbox only.",
         difficulty = Difficulty.Moderate,
         time = "2 to 3 hours the first time",
         tools = listOf(
@@ -126,35 +130,6 @@ internal val ZC33S_REPAIR_GUIDES = listOf(
         source = "$ONE_OWNERS_LOG/mission-oil-change/",
     ),
     RepairGuide(
-        id = "swift-sport-zc33s-low-boost",
-        title = "Low or missing boost on the 1.4 turbo Swift Sport",
-        cars = ZC33S,
-        signs = "The car feels flat, or a boost gauge stops well short of its usual peak. With no code, start with the cheap checks, because " +
-            "owners and tuners found the cause in the air box or in tuning parts, not in the turbo.",
-        difficulty = Difficulty.Easy,
-        time = "About 1 hour",
-        tools = listOf("OBD2 adapter and this app", "Screwdriver and a 10 millimeter socket", "Flashlight"),
-        parts = listOf("Air filter, only if the old one is dirty"),
-        steps = listOf(
-            "Scan the car and write down any code before you touch the battery. Unplugging the battery erases the codes.",
-            "Let the engine cool. Open the air filter box and look at both sides of the filter and at the bottom of the box.",
-            "Take out anything loose. One owner's gauge stopped at 0.4, and he found foam strips from the top of the radiator against his filter. " +
-                "It reached 1.1 again after he took them out and reset the engine computer, so he could not say which one cured it.",
-            "Look at the foam seal over the radiator. If it crumbles, take the loose bits away before they get sucked in.",
-            "Follow each hose from the air box to the turbo, the intercooler, and the throttle. Look for a loose clamp, a split, or an oily patch.",
-            "If the car has an aftermarket blow-off valve, intake kit, or boost controller, suspect it first. Check how its small hoses are " +
-                "connected, or refit the factory part and drive again.",
-            "Drive gently, then try full power once on a safe road. Compare the boost or the power with how it was.",
-            "If the car is still flat, have a dealer read it. On a tuned car, ask the tuner, because the engine computer can hold boost down " +
-                "after it hears knock.",
-        ),
-        cautions = listOf(
-            "Work on a cold engine. The turbo and its pipes stay hot for a long time.",
-            "Stop driving hard if you see blue or white smoke, hear a new whine, or lose oil. That can be the turbo itself.",
-        ),
-        source = "https://minkara.carview.co.jp/userid/3311013/car/3026816/7927485/note.aspx",
-    ),
-    RepairGuide(
         id = "swift-sport-zc33s-recalls",
         title = "Check the recalls on the 1.4 turbo Swift Sport",
         cars = ZC33S,
@@ -169,8 +144,8 @@ internal val ZC33S_REPAIR_GUIDES = listOf(
             "Type it into Suzuki's recall page for your country, or read it to a Suzuki dealer. A used car keeps its right to the free repair.",
             "Fuel pump. In Japan, recall 5653 covers cars built from August 2017 to April 2022. The plastic wheel in the pump swells and jams, " +
                 "and the engine can stall. The dealer fits a new pump. Come with the tank under half full.",
-            "Steering wheel. Japan and Australia recalled cars built from June 2022 to January 2023, because the nut that holds the wheel can " +
-                "work loose.",
+            "Steering wheel. Japan recalled cars built from June 2022 to January 2023, and Australia recalled cars from 2022 and 2023, because " +
+                "the nut that holds the wheel can work loose.",
             "Brake booster. Australia recalled cars built from November 2017 to April 2021, because a valve in the vacuum hose can swell and " +
                 "make the pedal hard.",
             "Cruise control. In Japan, manual cars built from April 2020 to April 2021 need new software, because the adaptive cruise control " +
