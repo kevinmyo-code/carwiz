@@ -2,6 +2,8 @@ package app.otto.garage
 
 import app.otto.model.CarId
 import app.otto.model.DoneWhen
+import app.otto.model.EntryDetails
+import app.otto.model.EntryNote
 import app.otto.model.EntrySource
 import app.otto.model.Miles
 import app.otto.model.OdometerReading
@@ -11,6 +13,7 @@ import app.otto.model.ServiceEntry
 import app.otto.model.ServiceItem
 import app.otto.model.ServiceWork
 import app.otto.model.Vin
+import app.otto.obd.KilometresCounted
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
@@ -27,7 +30,7 @@ class EstimatedOdometerTest {
     private val told = OdometerReading(Miles(50_000), start, OdometerSource.Told)
     private val garage = Garage().add(civic, "Civic", civicVin).readOdometer(civic, told)
 
-    private fun counting(kilometres: Int, days: Int, vin: Vin? = civicVin) = Scan(start + days.days, carScan(vin).copy(kilometresCounted = kilometres))
+    private fun counting(kilometres: Int, days: Int, vin: Vin? = civicVin) = Scan(start + days.days, carScan(vin).copy(kilometresCounted = KilometresCounted(kilometres, computers = 1)))
 
     private fun Garage.scanned(scan: Scan) = (receive(scan, FilingTarget.UserPicked(civic)) as? Received.Saved)?.garage ?: this
 
@@ -80,6 +83,19 @@ class EstimatedOdometerTest {
     @Test
     fun aServiceSavedAtTheEstimateDoesNotMakeItAToldMileage() {
         assertEquals(driven.odometers, driven.loggedToday(50_200).odometers)
+    }
+
+    @Test
+    fun aServiceFromBeforeTheEstimateLeavesItAlone() {
+        val brakes = ServiceEntry(ServiceWork.Listed(ServiceItem.BrakePads), DoneWhen.On(LocalDate(2026, 12, 3)), Miles(50_100), EntrySource.App)
+        assertEquals(driven.odometers, driven.logService(civic, brakes, null, start + 4.days, TimeZone.UTC).odometers)
+    }
+
+    @Test
+    fun aNoteAddedToAServiceSavedAtTheEstimateLeavesTheMileageAlone() {
+        val later = driven.loggedToday(50_200).refreshed(counting(1_483, 5))
+        val entry = later.car(civic)!!.maintenance.entries.single()
+        assertEquals(later.odometers, later.editService(civic, entry, entry.copy(details = EntryDetails(note = EntryNote.of("Synthetic"))), start + 5.days, TimeZone.UTC).odometers)
     }
 
     @Test

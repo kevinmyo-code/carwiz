@@ -66,6 +66,21 @@ class CountedDistanceTest {
     }
 
     @Test
+    fun drivingFromBeforeTheTellingIsNotCountedAgain() {
+        val before = OdometerReadings.None.counted(1_000, (-2).days) + OdometerReading(Miles(50_000), monday, OdometerSource.Told)
+        assertNull(before.counted(2_609, 5.days).estimate)
+    }
+
+    @Test
+    fun aCountFromFewerComputersIsLeftOut() {
+        fun OdometerReadings.counted(kilometres: Int, after: Duration, computers: Int) = counting(DistanceCount(kilometres, monday + after, computers))
+        val driven = told.counted(1_000, 1.hours, computers = 2).counted(800, 2.days, computers = 1)
+        assertEquals(told.told, driven.current)
+        assertEquals(estimated(50_100, 3.days), driven.counted(1_161, 3.days, computers = 2).current)
+        assertNull(told.counted(800, 1.hours, computers = 1).counted(1_000, 2.days, computers = 2).estimate)
+    }
+
+    @Test
     fun aNewTellingReplacesTheEstimateAndCountingGoesOnFromIt() {
         val driven = told.counted(1_000, 1.hours).counted(1_161, 3.days)
         val again = OdometerReading(Miles(50_090), monday + 3.days + 1.hours, OdometerSource.Told)

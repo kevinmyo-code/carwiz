@@ -42,8 +42,8 @@ data class SavedCar(
     internal fun readFromCar(scan: Scan): SavedCar = (scan.odometerFromCar()?.let { readFromCar(it, scan.at) } ?: this).counting(scan)
 
     private fun counting(scan: Scan): SavedCar {
-        val kilometres = scan.reads.kilometresCounted?.takeIf { scan.vin != null && scan.vin == vin } ?: return this
-        return copy(odometers = odometers.counting(DistanceCount(kilometres, scan.at)))
+        val counted = scan.reads.kilometresCounted?.takeIf { scan.vin != null && scan.vin == vin } ?: return this
+        return copy(odometers = odometers.counting(DistanceCount(counted.highest, scan.at, counted.computers)))
     }
 
     internal fun readFromCar(read: OdometerFromCar, at: Instant): SavedCar {

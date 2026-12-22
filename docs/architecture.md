@@ -282,19 +282,19 @@ Checks on a car, which unit tests cannot cover:
 
 Most cars do not share their odometer. Kevin asked on 2026-12-22 for the mileage to keep itself up to date on those cars. Otto asks for the mileage once, then adds the distance the car reports.
 
-- The source is service 01 PID 31, the kilometres since the trouble codes were cleared. It is two bytes, so it stops at 65,535 km, and it starts again at 0 when the codes are cleared. `Car.kilometresCounted` reads it in every scan where the odometer gave no usable value. When several computers answer, the highest count below the cap is the one used, so that two computers with different counts do not look like driving. A count at the cap is no count.
+- The source is service 01 PID 31, the kilometres since the trouble codes were cleared. It is two bytes, so it stops at 65,535 km, and it starts again at 0 when the codes are cleared. `Car.kilometresCounted` reads it in every scan where the odometer gave no usable value. When several computers answer, the highest count below the cap is the one used, so that two computers with different counts do not look like driving. A damaged reply gives no count, and a count from fewer computers than the last one is left out. A count at the cap is no count.
 - `CountedDistance` in `shared/model` keeps the last count, the time of the told reading it adds to, and the kilometres since. A count adds the difference from the last one. A count lower than the last one means that the codes were cleared in between, so only the kilometres since the clear are added. That can miss distance, and it never takes any away.
 - A count that would mean more than 1,000 miles a day, the limit in `checkOdometer`, is left out, and the next one is compared with the last good count.
-- An estimate needs a count within 7 days of the told reading, before or after, whichever is nearer. An average car covers about 260 miles in a week, inside the 500 miles of rounding that `checkOdometer` allows. With no count that near, there is no estimate, and Otto asks again after 30 days as before.
+- An estimate needs a count at most 1 day before the told reading or 7 days after it, whichever is nearer. A count from before could add driving that the told reading already holds, so its window is short. Driving between the telling and a later count is missed, about 260 miles in an average week, inside the 500 miles of rounding that `checkOdometer` allows. With no count that near, there is no estimate, and Otto asks again after 30 days as before.
 - `OdometerReadings.estimate` is worked out each time and is never saved as a reading. Its source is `Estimated`. `current` gives the estimate when there is one. `lastRead` never does. What the user types or tells Otto is checked against `lastRead`, so a guess never overrules it, and it replaces the estimate at once.
-- A service saved at the estimated mileage does not become a told reading. A code clear and a shared logbook use `lastRead`, so a buyer sees no unmarked estimate.
+- A service saved at the estimated mileage, or done before the newest count, does not become the told reading. A code clear and a shared logbook use `lastRead`, so a buyer sees no unmarked estimate.
 - A car that has ever shared its own odometer gets no estimate.
 - A count is saved only on the car whose VIN the scan holds, as the odometer is. A car that never gives its VIN gets no estimate.
 - An estimate is as old as its newest count, and Otto asks for the mileage when that is more than 30 days ago. A count that never moves gives no estimate, so it does not stop the asking.
 - The count stays on the phone that read it, in the garage file under `counted`. Account sync carries only the told and read mileage, so a second phone shows the last reading.
 - The screens say "About" and "Otto's estimate". The car facts call it an estimate and give the reading it starts at.
 
-Check on a car: scan one from before 2019 and type its mileage. Drive, and scan again. `Otto/Elm` logs `read distance count: Read`, and Maintenance shows "About" and a mileage close to the cluster's.
+Check on a car: scan one from before 2019 and type its mileage. Drive, and scan again. `Otto/Elm` logs `read distance count: from 1 computers`, or more, and Maintenance shows "About" and a mileage close to the cluster's.
 
 ### Reading trouble codes
 

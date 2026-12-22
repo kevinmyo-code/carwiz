@@ -3,7 +3,7 @@ package app.otto.model
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Instant
 
-data class DistanceCount(val kilometres: Int, val at: Instant)
+data class DistanceCount(val kilometres: Int, val at: Instant, val computers: Int = 1)
 
 data class CountedDistance(val last: DistanceCount, val since: Instant? = null, val kilometres: Int = 0) {
     fun startsAt(reading: OdometerReading): Boolean = since?.toEpochMilliseconds() == reading.at.toEpochMilliseconds()
@@ -16,7 +16,8 @@ data class CountedDistance(val last: DistanceCount, val since: Instant? = null, 
     }
 
     companion object {
-        private val COUNT_FITS_A_READING_WITHIN = 7.days
+        private val STARTS_BEFORE_A_READING_WITHIN = 1.days
+        private val STARTS_AFTER_A_READING_WITHIN = 7.days
 
         internal fun first(count: DistanceCount, told: OdometerReading?): CountedDistance =
             CountedDistance(count, since = told?.at?.takeIf { count.fits(told) })
@@ -29,9 +30,11 @@ data class CountedDistance(val last: DistanceCount, val since: Instant? = null, 
 
         private fun DistanceCount.awayFrom(reading: OdometerReading) = (at - reading.at).absoluteValue
 
-        private fun DistanceCount.fits(reading: OdometerReading): Boolean = awayFrom(reading) <= COUNT_FITS_A_READING_WITHIN
+        private fun DistanceCount.fits(reading: OdometerReading): Boolean = reading.at - at <= STARTS_BEFORE_A_READING_WITHIN && at - reading.at <= STARTS_AFTER_A_READING_WITHIN
 
         private fun DistanceCount.kilometresTo(next: DistanceCount): Int? {
+            if (next.computers < computers) return null
+            if (next.computers > computers) return 0
             val clearedBetween = next.kilometres < kilometres
             val driven = if (clearedBetween) next.kilometres else next.kilometres - kilometres
             return driven.takeIf { DistanceUnit.Kilometres.toMiles(it).value <= mostMilesBetween(at, next.at) }
