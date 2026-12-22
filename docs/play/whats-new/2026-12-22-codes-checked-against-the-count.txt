@@ -1,0 +1,1 @@
+Otto checks the codes it reads against your car's own count, and asks again when some are missing.

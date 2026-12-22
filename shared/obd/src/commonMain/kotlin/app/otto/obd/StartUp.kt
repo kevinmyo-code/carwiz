@@ -67,15 +67,17 @@ internal const val ASK_IDENTITY = "ATI"
 internal suspend fun Elm327.askIdentity(): List<String>? = send(ASK_IDENTITY, Elm327.AT_REPLY)
 
 internal suspend fun Elm327.findCar(): Reading<Car> = when (val probe = request(Elm327.CAR_PROBE, Elm327.FIRST_OBD_REPLY)) {
-    is Reading.Read -> {
-        val protocol = ObdProtocol.of(send("ATDPN", Elm327.AT_REPLY).text())
-        log("protocol $protocol")
-        Reading.Read(Car(this, protocol))
-    }
+    is Reading.Read -> Reading.Read(carOnItsProtocol())
     is Reading.NotRead -> {
         log("no car: $probe")
         probe
     }
+}
+
+internal suspend fun Elm327.carOnItsProtocol(): Car {
+    val protocol = ObdProtocol.of(send("ATDPN", Elm327.AT_REPLY).text())
+    log("protocol $protocol")
+    return Car(this, protocol)
 }
 
 internal suspend fun Elm327.answersOnUds(): Boolean {

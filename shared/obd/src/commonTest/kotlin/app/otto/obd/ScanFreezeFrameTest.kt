@@ -71,7 +71,8 @@ class ScanFreezeFrameTest {
 
     @Test
     fun aScanWithNoStoredCodeNeverAsksForAFrame() = runTest {
-        val (read, sent) = scan(carWithACode + ("03" to "4300"))
+        val (read, sent) = scan(carWithACode + mapOf("03" to "4300", "0101" to "410100077504"))
+        assertEquals(Reading.Read(emptyList()), read.stored)
         assertNull(read.freezeFrame)
         assertTrue(sent.none { it.startsWith("02") })
     }

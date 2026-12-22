@@ -1,11 +1,8 @@
 package app.otto.obd
 
 import app.otto.model.Vin
-import kotlin.time.Duration
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
-
-private typealias HeldSend = suspend (String, Duration) -> List<String>?
 
 private val DME_ADDRESSING = listOf("ATSH6F1", "ATCEA12", "ATCRA612", "ATFCSH6F1", "ATFCSD12300000", "ATFCSM1", "ATAL")
 private val OBD_ADDRESSING = listOf("ATSH7DF", "ATCEA", "ATCRA", "ATFCSM0", "ATNL")
@@ -16,7 +13,7 @@ private enum class FaultMemoryAsk(val service: BmwFaultService, val request: Lis
     Uds(BmwFaultService.Uds, listOf(0x19, 0x02, 0x0C), listOf(0x59, 0x02), codeBytes = 3),
     ;
 
-    val command: String = request.joinToString("") { it.hexByte() }
+    val command: String = commandFor(request)
 }
 
 private val ANSWER_STARTS = FaultMemoryAsk.entries.map { it.reply.first() }.toSet() + NEGATIVE_RESPONSE
@@ -68,7 +65,7 @@ private suspend fun faultMemory(send: HeldSend): Reading<BmwFaults> = when (val 
 
 private suspend fun ask(memory: FaultMemoryAsk, send: HeldSend): DmeAnswer {
     val lines = send(memory.command, Elm327.OBD_REPLY) ?: return DmeAnswer.Failed(Reading.NotRead.TimedOut)
-    val messages = messages(lines).map(::withoutTesterAddress)
+    val messages = answersIn(lines).messages.map(::withoutTesterAddress)
     messages.firstOrNull { it.take(memory.reply.size) == memory.reply }?.let { reply ->
         val faults = faultsIn(reply.drop(memory.reply.size + 1), memory.codeBytes) ?: return DmeAnswer.Failed(Reading.NotRead.Garbled)
         return DmeAnswer.Faults(BmwFaults.Read(memory.service, faults))
