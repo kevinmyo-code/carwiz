@@ -27,6 +27,7 @@ import kotlin.test.assertTrue
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 @RunWith(RobolectricTestRunner::class)
@@ -192,15 +193,17 @@ class SettingsScreenTest {
     }
 
     @Test
+    @Config(qualifiers = "w360dp-h1700dp-xhdpi")
     fun theDarkThemeDrawsTheGraphitePage() {
         show(Appearance.Dark, dark = true)
-        compose.activity.screen("settings-dark").assertCorner(OttoColors.Dark.page)
+        compose.activity.screen("settings-whole-dark").assertCorner(OttoColors.Dark.page)
     }
 
     @Test
+    @Config(qualifiers = "w360dp-h1700dp-xhdpi")
     fun theLightThemeDrawsTheGreyWhitePage() {
         show(Appearance.Light, dark = false)
-        compose.activity.screen("settings-light").assertCorner(OttoColors.Light.page)
+        compose.activity.screen("settings-whole-light").assertCorner(OttoColors.Light.page)
     }
 
     @Test
