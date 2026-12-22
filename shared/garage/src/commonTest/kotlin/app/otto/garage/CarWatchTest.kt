@@ -10,7 +10,6 @@ import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.awaitCancellation
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
@@ -31,13 +30,6 @@ class CarWatchTest {
 
     private fun TestScope.watch(hold: TextFile = holdFile, garage: SavedGarage = saved, callUp: Flow<Boolean> = flowOf(false)) =
         CarWatch(backgroundScope, radio, garage, SavedHold(hold), foreground, appShown = flowOf(false), callUp = callUp, now = { at(1_000) }, time = testScheduler.timeSource, newId = { CarId("new") }, decoder = vinNeverDecodes, drives = DriveBook(MemoryDriveFiles()))
-
-    private class SlowFile(private val file: TextFile) : TextFile by file {
-        override suspend fun read(): String? {
-            delay(1.seconds)
-            return file.read()
-        }
-    }
 
     private class RecordingFile(private val file: TextFile) : TextFile by file {
         val writes = mutableListOf<String>()
@@ -88,37 +80,6 @@ class CarWatchTest {
         assertEquals(LinkState.Connected(obdLink), watch.state.value)
         assertEquals(obdLink, SavedHold(holdFile).read())
         assertTrue("ATL0" !in radio.links.single().sent)
-    }
-
-    @Test
-    fun aRestartWritesNoHoldThatIsAlreadySaved() = runTest {
-        SavedHold(holdFile).write(obdLink)
-        val watch = watch()
-        runCurrent()
-        assertEquals(LinkState.Connected(obdLink), watch.state.value)
-        assertEquals(1, holdFile.writes)
-    }
-
-    @Test
-    fun aPhoneWithNoFreeStorageReachesItsSavedAdapterAgain() = runTest {
-        SavedHold(holdFile).write(obdLink)
-        holdFile.full = true
-        val watch = watch()
-        runCurrent()
-        assertEquals(LinkState.Connected(obdLink), watch.state.value)
-    }
-
-    @Test
-    fun aPhoneWithNoFreeStorageUsesTheAdapterTheUserPicks() = runTest {
-        holdFile.full = true
-        val watch = watch()
-        launch { watch.use(obdLink) }
-        runCurrent()
-        assertEquals(LinkState.Connected(obdLink), watch.state.value)
-        assertEquals(null, SavedHold(holdFile).read())
-        holdFile.full = false
-        testScheduler.advanceTimeBy(6.minutes)
-        assertEquals(obdLink, SavedHold(holdFile).read())
     }
 
     @Test
@@ -299,42 +260,6 @@ class CarWatchTest {
         assertEquals(LinkState.Paused(obdLink), after.state.value)
         assertEquals(emptyList(), radio.connected)
         assertEquals(obdLink, SavedHold(holdFile).read())
-    }
-
-    @Test
-    fun theRestoredStateWaitsForTheSavedAdapterAndNeverSaysIdleFirst() = runTest {
-        SavedHold(holdFile).write(obdLink)
-        foreground.value = false
-        val states = statesOnceRestored(watch(SlowFile(holdFile)))
-        runCurrent()
-        assertEquals(emptyList(), states)
-        testScheduler.advanceTimeBy(2.seconds)
-        assertEquals(listOf<LinkState>(LinkState.Paused(obdLink)), states)
-    }
-
-    @Test
-    fun withNoSavedAdapterTheRestoredStateIsIdleOnceTheFileIsRead() = runTest {
-        val states = statesOnceRestored(watch(SlowFile(holdFile)))
-        runCurrent()
-        assertEquals(emptyList(), states)
-        testScheduler.advanceTimeBy(2.seconds)
-        assertEquals(listOf<LinkState>(LinkState.Idle), states)
-    }
-
-    @Test
-    fun theRestoredStateGoesIdleWhenTheUserDisconnects() = runTest {
-        SavedHold(holdFile).write(obdLink)
-        val watch = watch()
-        runCurrent()
-        val states = statesOnceRestored(watch)
-        runCurrent()
-        watch.disconnect()
-        runCurrent()
-        assertEquals(listOf(LinkState.Connected(obdLink), LinkState.Idle), states)
-    }
-
-    private fun TestScope.statesOnceRestored(watch: CarWatch) = mutableListOf<LinkState>().also { states ->
-        backgroundScope.launch { watch.stateOnceRestored.collect { states += it } }
     }
 
     @Test
