@@ -1,19 +1,11 @@
 package app.otto.garage.playbook
 
-import app.otto.model.EngineLayout
 import app.otto.model.LeakSpot
 import app.otto.model.LeakZone
 
 internal val JEEP_LEAK_MAPS = listOf(
     VacuumLeakMap(
-        engine = "Jeep 4.0",
-        cars = listOf(
-            CarMatch("Jeep", setOf("Cherokee"), 1996..2001, liters = 4.0),
-            CarMatch("Jeep", setOf("Wrangler"), 1997..2006, liters = 4.0),
-            CarMatch("Jeep", setOf("Grand Cherokee"), 1999..2004, liters = 4.0),
-        ),
-        layout = EngineLayout.Inline6,
-        turbo = false,
+        family = JEEP_4_0,
         spots = listOf(
             LeakSpot(
                 "Brake booster check valve and the large hose from the intake to the booster",
@@ -46,13 +38,7 @@ internal val JEEP_LEAK_MAPS = listOf(
         ),
     ),
     VacuumLeakMap(
-        engine = "Jeep 3.6 Pentastar",
-        cars = listOf(
-            CarMatch("Jeep", setOf("Wrangler", "Wrangler Unlimited"), 2012..2026, liters = 3.6),
-            CarMatch("Jeep", setOf("Grand Cherokee"), 2011..2026, liters = 3.6),
-        ),
-        layout = EngineLayout.V6,
-        turbo = false,
+        family = JEEP_PENTASTAR,
         spots = listOf(
             LeakSpot(
                 "Intake manifold gaskets, which go hard and crack",

@@ -1,6 +1,5 @@
 package app.otto.garage.playbook
 
-import app.otto.model.EngineLayout
 import app.otto.model.LeakSpot
 import app.otto.model.LeakZone
 
@@ -10,10 +9,7 @@ private const val SMOKE_AT_GASKET = "Have a shop feed smoke into the intake and 
 
 internal val BMW_CLASSIC_LEAK_MAPS = listOf(
     VacuumLeakMap(
-        engine = "BMW M52 or S52",
-        cars = E36_SIXES + E36_M3,
-        layout = EngineLayout.Inline6,
-        turbo = false,
+        family = BMW_M52,
         spots = listOf(
             LeakSpot("Intake boot between the airflow sensor and the throttle body", LeakZone.AirIntakeBoot, "Take the boot off and flex it. The cracks hide in the folds."),
             LeakSpot("Throttle body gasket", LeakZone.ThrottleBody, SMOKE_AT_GASKET),
@@ -23,10 +19,7 @@ internal val BMW_CLASSIC_LEAK_MAPS = listOf(
         source = OwnerReports(listOf(INTAKE_MANIFOLD_ARTICLE)),
     ),
     VacuumLeakMap(
-        engine = "BMW M52TU",
-        cars = E46_M52TU,
-        layout = EngineLayout.Inline6,
-        turbo = false,
+        family = BMW_M52TU,
         spots = listOf(
             LeakSpot("Crankcase vent (CCV) valve and its hoses", LeakZone.CrankcaseVent, "At idle, listen for a hiss from under the intake manifold. The lower return hose often splits."),
             LeakSpot("Intake boots between the airflow sensor and the throttle body", LeakZone.AirIntakeBoot, "Look for dry rot and tears on both boots, and check that the vacuum hose connector is pushed in."),
