@@ -34,20 +34,26 @@ internal fun Garage.undecidedOutcomes(): Boolean = cars.any { car -> car.diagnos
 
 internal fun Garage.dueOutcomes(): List<DiagnosisOutcome> = cars.flatMap { car -> car.diagnoses.mapNotNull { it.dueOutcome(car) } }
 
-internal fun Garage.decideOutcomes(send: Boolean, newId: () -> String): Garage = copyEach { _, diagnosis ->
-    when (val copy = diagnosis.upload) {
-        is OutcomeCopy.Undecided -> if (send) OutcomeCopy.Due(copy.id ?: newId()) else OutcomeCopy.Withheld
-        else -> copy
+internal fun Garage.undecidedWindows(): Set<DriveWindow> =
+    cars.flatMap { car -> car.diagnoses.filter { it.upload is OutcomeCopy.Undecided }.flatMap { it.windowsToRead(car.id) } }.toSet()
+
+internal fun Garage.decideOutcomes(send: Boolean, found: ReadingsFound, newId: () -> String): Garage = changeEach { car, diagnosis ->
+    val copy = diagnosis.upload
+    when {
+        copy !is OutcomeCopy.Undecided -> diagnosis
+        !send -> diagnosis.copy(upload = OutcomeCopy.Withheld)
+        !found.keys.containsAll(diagnosis.windowsToRead(car.id)) -> diagnosis
+        else -> diagnosis.withReadings(car.id, found).copy(upload = OutcomeCopy.Due(copy.id ?: newId()))
     }
 }
 
 internal fun Garage.outcomeCopied(sent: DiagnosisOutcome, now: OutcomeCopy): Garage =
-    copyEach { car, diagnosis -> if (diagnosis.dueOutcome(car) == sent) now else diagnosis.upload }
+    changeEach { car, diagnosis -> if (diagnosis.dueOutcome(car)?.copy(evidence = sent.evidence) == sent) diagnosis.copy(upload = now) else diagnosis }
 
-internal fun Garage.withholdOutcomes(): Garage = copyEach { _, _ -> OutcomeCopy.Withheld }
+internal fun Garage.withholdOutcomes(): Garage = changeEach { _, diagnosis -> diagnosis.copy(upload = OutcomeCopy.Withheld) }
 
 private fun Diagnosis.dueOutcome(car: SavedCar): DiagnosisOutcome? =
-    (upload as? OutcomeCopy.Due)?.let { DiagnosisOutcome(it.id, car.details, codes, symptom, kinds, state.outcomeStage(), grade(car.maintenance.entries)) }
+    (upload as? OutcomeCopy.Due)?.let { DiagnosisOutcome(it.id, car.details, codes, symptom, kinds, state.outcomeStage(), grade(car.maintenance.entries), OutcomeEvidence.of(this)) }
 
 private fun DiagnosisState.outcomeStage(): OutcomeStage = when (this) {
     DiagnosisState.Open -> OutcomeStage.Open
@@ -55,5 +61,5 @@ private fun DiagnosisState.outcomeStage(): OutcomeStage = when (this) {
     is DiagnosisState.Judged -> OutcomeStage.Judged(fix.kind, result, proof, (at - fix.at).inWholeDays.coerceAtLeast(0))
 }
 
-private fun Garage.copyEach(change: (SavedCar, Diagnosis) -> OutcomeCopy): Garage =
-    copy(cars = cars.map { car -> car.copy(diagnoses = car.diagnoses.map { it.copy(upload = change(car, it)) }) })
+private fun Garage.changeEach(change: (SavedCar, Diagnosis) -> Diagnosis): Garage =
+    copy(cars = cars.map { car -> car.copy(diagnoses = car.diagnoses.map { change(car, it) }) })

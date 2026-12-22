@@ -17,20 +17,22 @@ object FixCheck {
 
 internal fun Diagnosis.linked(fix: Fix): Diagnosis = if (state == DiagnosisState.Open) copy(state = DiagnosisState.Fixed(fix)) else this
 
-internal fun Diagnosis.answered(kind: RepairKind, answer: DriverAnswer): Diagnosis {
+internal fun Diagnosis.answered(kind: RepairKind, answer: DriverAnswer, scans: List<Scan>): Diagnosis {
     val told = Fix(FixSource.Told(answer.at), kind)
     val fixed = when (val state = state) {
         DiagnosisState.Open -> DiagnosisState.Fixed(told)
         is DiagnosisState.Fixed -> if (state.fix.kind == kind) state else state.copy(fix = told).takeIf { answer.worked == RepairWorked.Yes }
         is DiagnosisState.Judged -> null
     } ?: return this
-    return copy(
+    val answered = copy(
         state = when {
             answer.worked == RepairWorked.No -> DiagnosisState.Failed(fixed.fix, answer.at, emptySet(), FixProof.Driver, answer)
             answer.worked == RepairWorked.Yes && codes.isEmpty() -> DiagnosisState.Confirmed(fixed.fix, answer.at, FixProof.Driver, answer)
             else -> fixed.copy(answer = answer)
         },
     )
+    if (answered.state !is DiagnosisState.Judged) return answered
+    return answered.after(scans.lastOrNull { it.at > fixed.fix.at && it.at <= answer.at }, answer.at)
 }
 
 internal fun Diagnosis.asked(at: Instant): Diagnosis = (state as? DiagnosisState.Fixed)?.let { copy(state = it.copy(asks = (it.asks + at).distinct())) } ?: this
@@ -39,11 +41,14 @@ internal fun SavedCar.judged(scan: Scan): SavedCar = requeueing { car -> car.cop
 
 internal fun SavedCar.entryMoved(was: ServiceEntry, now: ServiceEntry?): SavedCar = copy(diagnoses = diagnoses.map { it.entryMoved(was, now) })
 
-private fun Diagnosis.judged(scan: Scan, car: SavedCar): Diagnosis = when (val state = state) {
-    DiagnosisState.Open -> this
-    is DiagnosisState.Fixed -> copy(state = judged(state, scan, car))
-    is DiagnosisState.Confirmed -> copy(state = raised(state, scan, car))
-    is DiagnosisState.Failed -> copy(state = doubted(state, scan, car))
+private fun Diagnosis.judged(scan: Scan, car: SavedCar): Diagnosis {
+    val next = when (val state = state) {
+        DiagnosisState.Open -> state
+        is DiagnosisState.Fixed -> judged(state, scan, car)
+        is DiagnosisState.Confirmed -> raised(state, scan, car)
+        is DiagnosisState.Failed -> doubted(state, scan, car)
+    }
+    return if (next == state) this else copy(state = next).after(scan, scan.at)
 }
 
 private fun Diagnosis.judged(fixed: DiagnosisState.Fixed, scan: Scan, car: SavedCar): DiagnosisState {
@@ -80,17 +85,18 @@ private fun Diagnosis.foundSince(at: Instant, car: SavedCar): Boolean = car.scan
 private fun Diagnosis.entryMoved(was: ServiceEntry, now: ServiceEntry?): Diagnosis {
     val linked = state as? DiagnosisState.Linked ?: return this
     if ((linked.fix.source as? FixSource.Logged)?.entry != was) return this
-    val fix = now?.let { linked.fix.copy(source = FixSource.Logged(it)) } ?: return copy(state = DiagnosisState.Open)
+    val fix = now?.let { linked.fix.copy(source = FixSource.Logged(it)) } ?: return copy(state = DiagnosisState.Open, evidence = evidence?.copy(after = null))
     return copy(
         state = when (linked) {
             is DiagnosisState.Fixed -> linked.copy(fix = fix)
             is DiagnosisState.Confirmed -> linked.copy(fix = fix)
             is DiagnosisState.Failed -> linked.copy(fix = fix)
         },
+        evidence = if (fix.at == linked.fix.at) evidence else evidence?.copy(after = evidence.after?.copy(readings = null)),
     )
 }
 
-private fun CarScan.found(codes: Set<DtcCode>): Set<DtcCode> = listOf(stored, pending).flatMap { (it as? Reading.Read)?.value.orEmpty() }.toSet() intersect codes
+internal fun CarScan.found(codes: Set<DtcCode>): Set<DtcCode> = listOf(stored, pending).flatMap { (it as? Reading.Read)?.value.orEmpty() }.toSet() intersect codes
 
 private fun CarScan.cleanOf(codes: Set<DtcCode>): Boolean =
     codes.isNotEmpty() && stored is Reading.Read && pending is Reading.Read && found(codes).isEmpty()

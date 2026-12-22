@@ -321,9 +321,9 @@ internal data class ReadRecord<T>(val value: T? = null, val failure: String? = n
     }
 }
 
-private fun codeTexts(codes: List<DtcCode>): List<String> = codes.map { it.value }
+internal fun codeTexts(codes: List<DtcCode>): List<String> = codes.map { it.value }
 
-private fun parseCodes(texts: List<String>): List<DtcCode>? =
+internal fun parseCodes(texts: List<String>): List<DtcCode>? =
     texts.map { DtcCode.parse(it) ?: return null }
 
 private val recordJson = Json { ignoreUnknownKeys = true }

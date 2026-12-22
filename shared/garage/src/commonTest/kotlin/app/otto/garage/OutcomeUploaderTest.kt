@@ -60,7 +60,7 @@ class OutcomeUploaderTest {
     private suspend fun TestScope.started(garage: Garage? = null): Phone {
         val saved = SavedGarage(GarageStore(file, KeptCopies()))
         if (garage != null) saved.update { garage }
-        val uploader = OutcomeUploader(saved, server, helping, DebugLog.Off, newId = { "id-${++ids}" })
+        val uploader = OutcomeUploader(saved, server, { null }, helping, DebugLog.Off, newId = { "id-${++ids}" })
         val running = backgroundScope.launch { uploader.run() }
         runCurrent()
         return Phone(saved, uploader, running)
@@ -71,7 +71,7 @@ class OutcomeUploaderTest {
         return started()
     }
 
-    private fun sent(stage: OutcomeStage, grade: FixGrade?) = DiagnosisOutcome("id-1", details, setOf(p0171), null, ranked, stage, grade)
+    private fun sent(stage: OutcomeStage, grade: FixGrade?) = DiagnosisOutcome("id-1", details, setOf(p0171), null, ranked, stage, grade, evidence = null)
 
     private suspend fun TestScope.change(phone: Phone, change: (Garage) -> Garage) {
         phone.saved.update(change)
@@ -262,31 +262,13 @@ class OutcomeUploaderTest {
 
     @Test
     fun eachOutcomeCopyComesBackAfterARestart() = runTest {
-        val due = confirmed().decideOutcomes(send = true) { "id-7" }
+        val due = confirmed().dueAs("id-7")
         val sent = due.outcomeCopied(due.dueOutcomes().single(), OutcomeCopy.Sent("id-7"))
         val changed = sent.deleteService(civic, 0, o2Sensor)
-        listOf(confirmed(), due, sent, changed, confirmed().decideOutcomes(send = false) { "unused" }).forEach { garage ->
+        listOf(confirmed(), due, sent, changed, confirmed().decideOutcomes(send = false, emptyMap()) { "unused" }).forEach { garage ->
             GarageStore(file, KeptCopies()).save(garage)
             assertEquals(LoadedGarage(garage, problems = emptyList()), GarageStore(file, KeptCopies()).load())
         }
         assertEquals(OutcomeCopy.Undecided("id-7"), changed.car(civic)!!.diagnoses.single().upload)
-    }
-}
-
-private class FakeOutcomeUploads : OutcomeUploads {
-    val tried = mutableListOf<String>()
-    val sent = mutableListOf<DiagnosisOutcome>()
-    var failing = false
-    var refusing = false
-    var answering: CompletableDeferred<Unit>? = null
-
-    override suspend fun upload(outcome: DiagnosisOutcome): OutcomeSent {
-        tried += outcome.id
-        answering?.await()
-        return when {
-            failing -> OutcomeSent.Failed("network")
-            refusing -> OutcomeSent.Refused("http_400")
-            else -> OutcomeSent.Stored.also { sent += outcome }
-        }
     }
 }

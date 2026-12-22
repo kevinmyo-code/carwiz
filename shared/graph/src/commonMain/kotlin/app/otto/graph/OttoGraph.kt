@@ -32,6 +32,7 @@ import app.otto.garage.SavedHold
 import app.otto.garage.VinDecoder
 import app.otto.garage.VinDecoding
 import app.otto.garage.checkedPorts
+import app.otto.garage.newestReadings
 import app.otto.garage.newCarId
 import app.otto.model.Units
 import app.otto.obd.DebugLog
@@ -104,7 +105,7 @@ class OttoGraph(
 
     private val ratingUploader = RatingUploader(callHistory, backend.transcripts, switches.helpImprove, voiceLog)
 
-    val outcomeUploader = OutcomeUploader(garage, backend.outcomes, switches.helpImprove, garageLog)
+    val outcomeUploader = OutcomeUploader(garage, backend.outcomes, drives::newestReadings, switches.helpImprove, garageLog)
 
     val reports = TypedReports(backend.feedback, voiceLog)
 
