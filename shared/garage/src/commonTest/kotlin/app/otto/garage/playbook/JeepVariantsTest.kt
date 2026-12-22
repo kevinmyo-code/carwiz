@@ -53,6 +53,17 @@ class JeepVariantsTest {
     }
 
     @Test
+    fun onlyTheYearsWithFactoryAw4ChartsGetTheGearboxReports() {
+        listOf("P0715", "P0720", "P0740", "P0751", "P0756").forEach { code ->
+            assertEquals(1, ownerReportsFor(code, jeep(1999)).size, code)
+            assertEquals(1, ownerReportsFor(code, jeep(2001)).size, code)
+            assertEquals(emptyList(), ownerReportsFor(code, jeep(1998)), code)
+            assertEquals(emptyList(), ownerReportsFor(code, jeep(2000, liters = 2.5)), code)
+        }
+        assertEquals(emptyList(), ownerReportsFor("P0750", jeep(2000)))
+    }
+
+    @Test
     fun aBulletinStaysWithinItsModelYears() {
         assertEquals(listOf("21-04-00"), bulletinsFor("P1763", jeep(1998)))
         assertEquals(emptyList(), bulletinsFor("P1763", jeep(2000)))

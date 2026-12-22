@@ -4,6 +4,14 @@ private fun xj(years: IntRange, liters: Double? = null) = listOf(CarMatch("Jeep"
 
 private val MISFIRES = arrayOf("P0300", "P0301", "P0302", "P0303", "P0304", "P0305", "P0306")
 
+private fun aw4Chart(code: String) =
+    "https://charm.li/Jeep/1999/Cherokee%204WD%20L6-4.0L%20VIN%20S/Repair%20and%20Diagnosis/A%20L%20L%20%20Diagnostic%20Trouble%20Codes%20%28%20DTC%20%29/Testing%20and%20Inspection/P%20Code%20Charts/$code/"
+
+private const val AW4_SHIFT_FAULT_ORDER =
+    "The factory manual's order: fix any throttle sensor code in the engine computer first, then any electrical code for that " +
+        "solenoid. Then drop the pan. Burnt fluid or a lot of debris there means wear inside the transmission. Only when all of " +
+        "that is clean does it replace the solenoid."
+
 private val JEEP_BULLETINS = listOf(
     PlaybookVariant(
         xj(1999..2001, liters = 4.0),
@@ -166,6 +174,51 @@ private val JEEP_OWNER_REPORTS = listOf(
                 "https://charm.li/Jeep/1999/Cherokee%204WD%20L6-4.0L%20VIN%20S/Repair%20and%20Diagnosis/A%20L%20L%20%20Diagnostic%20Trouble%20Codes%20%28%20DTC%20%29/Testing%20and%20Inspection/Diagnostic%20Trouble%20Code%20Descriptions/P%20Codes/Code%20Descriptions%20%26%20Possible%20Causes/P1494%20Leak%20Detection%20Pump%20Switch%20or%20Mechanical%20Fault/",
             ),
         ),
+    ),
+    PlaybookVariant(
+        xj(1999..2001, liters = 4.0),
+        codes("P0715"),
+        "On the 1999-2001 4.0 Cherokee with the AW4 automatic, this code means that the transmission computer sees the output speed sensor " +
+            "but not the input one. The factory manual blames the wiring, the plug, the sensor or the computer, not worn gears. Test, " +
+            "with the key off: clean the plug, then measure the input sensor at the transmission computer's plug. 400 to 1,000 ohms " +
+            "is good, and under 5 is a short. If the transmission was swapped, check that it has an input sensor at all, since one " +
+            "from 1997 or older has none and sets this code.",
+        OwnerReports(
+            listOf(
+                "https://www.cherokeeforum.com/f2/2001-jeep-cherokee-inputspeed-sensor-258751",
+                aw4Chart("P0715"),
+            ),
+        ),
+    ),
+    PlaybookVariant(
+        xj(1999..2001, liters = 4.0),
+        codes("P0720"),
+        "On the 1999-2001 4.0 Cherokee with the AW4 automatic, owners have swapped the output speed sensor and even the computers with no " +
+            "cure, and one found the sensor's wires melted. Test before you buy: follow the sensor's wires for melted or rubbed " +
+            "spots, clean the plug, then with the key off measure the sensor at the transmission computer's plug. 400 to 1,000 ohms " +
+            "is good, and under 5 is a short. If the sensor is good, repair the wires before you suspect the computer.",
+        OwnerReports(
+            listOf(
+                "https://www.cherokeeforum.com/f2/p0720-trouble-code-99-cherokee-classic-aw4-219427/",
+                aw4Chart("P0720"),
+            ),
+        ),
+    ),
+    PlaybookVariant(
+        xj(1999..2001, liters = 4.0),
+        codes("P0740"),
+        "On the 1999-2001 4.0 Cherokee with the AW4 automatic, this code means that the torque converter's lockup did not work as asked. " +
+            "$AW4_SHIFT_FAULT_ORDER P1748 and P1749 are the electrical codes for the lockup solenoid. To see if the fault is still " +
+            "there, clear the code and hold a steady 55 mph for 30 seconds on an open road.",
+        OwnerReports(listOf(aw4Chart("P0740"))),
+    ),
+    PlaybookVariant(
+        xj(1999..2001, liters = 4.0),
+        codes("P0751", "P0756"),
+        "On the 1999-2001 4.0 Cherokee with the AW4 automatic, these codes mean that the transmission was in a different gear from the one " +
+            "its computer asked for. P0751 is shift solenoid A and P0756 is B. $AW4_SHIFT_FAULT_ORDER P1744 and P1745 are the " +
+            "electrical codes for A, and P1746 and P1747 for B.",
+        OwnerReports(listOf(aw4Chart("P0751"), aw4Chart("P0756"))),
     ),
 )
 
