@@ -22,10 +22,10 @@ enum CarEntryShots {
         "688  Harman Kardon speakers",
     ])
 
-    private static func sheet(_ open: some View) -> some View {
+    private static func sheet(_ shown: some View) -> some View {
         ZStack(alignment: .bottom) {
             OttoColors.page.ignoresSafeArea()
-            open
+            shown
         }
         .environment(\.fixedCamera, true)
     }
