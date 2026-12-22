@@ -2,8 +2,6 @@ package app.otto.garage.playbook
 
 import app.otto.obd.CylinderMisfires
 
-private const val MISFIRING_SHARE = 0.2
-
 enum class MisfireFinding(override val said: String) : Finding {
     OneCylinder(
         "the car's own misfire counts sit on one cylinder, so that cylinder's spark plug, ignition coil or injector is most likely. " +
@@ -37,15 +35,10 @@ enum class MisfireFinding(override val said: String) : Finding {
 internal class MisfireRead(private val counts: MisfireCounts, val lean: Boolean) {
     private val cylinders: List<CylinderMisfires> = (counts as? MisfireCounts.Reported)?.cylinders.orEmpty()
 
-    private val thisDriveTotal = cylinders.sumOf { it.thisDrive ?: 0 }
-
-    private fun count(cylinder: CylinderMisfires): Int = (if (thisDriveTotal > 0) cylinder.thisDrive else cylinder.lastTenAverage) ?: 0
-
     val misfiring: List<Int>?
         get() {
             if (counts !is MisfireCounts.Reported) return null
-            val total = cylinders.sumOf(::count)
-            return cylinders.filter { total > 0 && count(it) >= MISFIRING_SHARE * total }.map { it.cylinder }
+            return (MisfireTally.thisDrive(counts) ?: MisfireTally.lastTenDrives(counts))?.misfiring.orEmpty()
         }
 
     fun countMeasures(): List<Measure> = cylinders.filter { (it.thisDrive ?: 0) > 0 || (it.lastTenAverage ?: 0) > 0 }.flatMap { cylinder ->

@@ -6,9 +6,11 @@ import app.otto.garage.ClearsCodes
 import app.otto.garage.guide.checkedRepairGuides
 import app.otto.model.CarDetails
 import app.otto.model.CarId
+import app.otto.model.ScanHistory
 import app.otto.model.ServiceInterval
 import app.otto.model.ServiceItem
 import app.otto.model.Units
+import app.otto.obd.DtcCode
 import app.otto.obd.FreezeFrame
 import app.otto.obd.MonitorTests
 import app.otto.voice.AdapterSeen
@@ -74,7 +76,7 @@ class GarageCarTools(
 
     override fun leakMap(car: CarDetails): LeakMap = GarageLeakMaps.of(car)
 
-    private val playbooks = GarageCodePlaybooks({ snapshot().details }, { live.value }, tests, unitsNow)
+    private val playbooks = GarageCodePlaybooks({ snapshot().details }, { snapshot().codeHistory }, { live.value }, tests, unitsNow)
 
     private val guides = GarageRepairGuideBook(checkedRepairGuides)
 
@@ -103,5 +105,8 @@ class GarageCarTools(
 
     override suspend fun monitorTests(): TestResults = testResults(tests(READ_WITHIN, false), units())
 }
+
+private val CarSnapshot.codeHistory: ScanHistory<DtcCode>?
+    get() = (this as? CarSnapshot.Scanned)?.history?.withCodes { checkNotNull(DtcCode.parse(it.code)) { "${it.code} came from a scan" } }
 
 internal val READ_WITHIN = (TOOL_TIMEOUT_MS - 2_000).milliseconds
