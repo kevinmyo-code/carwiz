@@ -48,6 +48,10 @@ class StoredCallMemory(
 
     override suspend fun forgetCar(car: CarId): Boolean = book.forgetCar(car)
 
+    override suspend fun learn(text: String, car: CarId?): HandMemory = book.learn(text, car, cars::has)
+
+    override suspend fun answer(answer: ProfileAnswer): HandMemory = book.answer(answer)
+
     override suspend fun forget(item: MemoryItem): Forgetting = book.forget(item)
 
     override suspend fun restore(item: Forgotten): Boolean = book.restore(item, cars::has)

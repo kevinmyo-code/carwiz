@@ -18,7 +18,7 @@ object MemoryGate {
 
     fun check(distilled: Distilled.Changes, sent: List<Remembered>, car: CarId?): Gated {
         val note = distilled.note.trim()
-        val noteRefusal = textRefusal(note)
+        val noteRefusal = textRefusal(note)?.said
         val byId = sent.associateBy { it.id }
         val texts = sent.map { plainWords(it.text) }.toMutableSet()
         val touched = mutableSetOf<MemoryId>()
@@ -40,19 +40,22 @@ object MemoryGate {
         refused += bySlot.filterValues { it.size > 1 }.keys.map { "two answers for the profile field ${it.wire}" }
         val single = bySlot.values.mapNotNull { it.singleOrNull() }
         val answerRefusals = single.associateWith(::answerRefusal).filterValues { it != null }
-        refused += answerRefusals.map { (answer, refusal) -> "the profile field ${answer.slot.wire}: $refusal" }
+        refused += answerRefusals.map { (answer, refusal) -> "the profile field ${answer.slot.wire}: ${refusal?.said}" }
         return Gated(kept, note.takeIf { noteRefusal == null }, refused, single - answerRefusals.keys)
     }
 
-    private fun answerRefusal(answer: ProfileAnswer): String? = when (answer) {
+    internal fun refusal(text: String, known: List<Remembered>): TextRefusal? =
+        textRefusal(text) ?: TextRefusal.Duplicate.takeIf { known.any { plainWords(it.text) == plainWords(text) } }
+
+    internal fun answerRefusal(answer: ProfileAnswer): TextRefusal? = when (answer) {
         is ProfileChoice, is RepairBudget -> null
         is PreferredShop -> listOfNotNull(answer.name, answer.place).firstNotNullOfOrNull(::textRefusal)
     }
 
     private fun refusal(change: MemoryChange, byId: Map<MemoryId, Remembered>, texts: Set<String>, touched: Set<MemoryId>, car: CarId?): String? {
         textOf(change)?.trim()?.let { text ->
-            textRefusal(text)?.let { return it }
-            if (plainWords(text) in texts) return "a duplicate"
+            textRefusal(text)?.let { return it.said }
+            if (plainWords(text) in texts) return TextRefusal.Duplicate.said
         }
         return when (change) {
             is MemoryChange.Learn -> "a car memory from a call with no car".takeIf { change.kind != MemoryKind.AboutUser && car == null }
@@ -69,12 +72,12 @@ object MemoryGate {
         else -> null
     }
 
-    private fun textRefusal(text: String): String? = when {
-        text.isBlank() -> "blank text"
-        text.length > MOST_CHARS -> "text over $MOST_CHARS characters"
-        longNumber.containsMatchIn(text) -> "a long number"
-        vin.containsMatchIn(text) || spacedVin.findAll(text).any(::looksLikeAVin) -> "a VIN"
-        mac.containsMatchIn(text) -> "a MAC address"
+    private fun textRefusal(text: String): TextRefusal? = when {
+        text.isBlank() -> TextRefusal.Blank
+        text.length > MOST_CHARS -> TextRefusal.TooLong
+        longNumber.containsMatchIn(text) -> TextRefusal.LongNumber
+        vin.containsMatchIn(text) || spacedVin.findAll(text).any(::looksLikeAVin) -> TextRefusal.Vin
+        mac.containsMatchIn(text) -> TextRefusal.MacAddress
         else -> null
     }
 
@@ -82,7 +85,7 @@ object MemoryGate {
         !aboutAnIssue(change, byId) -> "not about an issue"
         ask.length > MOST_ASK_CHARS -> "over $MOST_ASK_CHARS characters"
         !oneQuestion.matches(ask.trim()) -> "not one question"
-        else -> textRefusal(ask)
+        else -> textRefusal(ask)?.said
     }
 
     private fun aboutAnIssue(change: MemoryChange, byId: Map<MemoryId, Remembered>): Boolean = when (change) {
