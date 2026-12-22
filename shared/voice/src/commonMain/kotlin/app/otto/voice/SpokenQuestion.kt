@@ -7,7 +7,7 @@ import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.launch
 
-class SpokenQuestion(private val lines: Transcript, private val timer: TurnTimer) {
+class SpokenQuestion(private val lines: Transcript, private val timer: TurnTimer, private val wordsSoFar: WordsSoFar) {
     private val shown = mutableListOf<String>()
     private val finals = mutableListOf<Deferred<Result<String>>>()
 
@@ -53,7 +53,7 @@ class SpokenQuestion(private val lines: Transcript, private val timer: TurnTimer
     suspend fun whole(): ModelMessage.UserSaid {
         val heard = finals.toList().awaitAll()
         val words = heard.mapNotNull { it.getOrNull() }
-        if (words.isNotEmpty()) return ModelMessage.UserSaid(joined(words))
+        if (words.isNotEmpty()) return ModelMessage.UserSaid(joined(words)).also(::noteWhoSpoke)
         lines.userNotHeard()
         forget()
         val troubles = heard.mapNotNull { it.exceptionOrNull() }
@@ -84,6 +84,10 @@ class SpokenQuestion(private val lines: Transcript, private val timer: TurnTimer
         if (interim.isBlank()) return Result.failure(trouble)
         timer.finalFromInterim(interim.length, WordsMissing.of(trouble))
         return Result.success(interim)
+    }
+
+    private fun noteWhoSpoke(said: ModelMessage.UserSaid) {
+        if (!lines.ottoJustSaid(said.text)) wordsSoFar.userSpoke()
     }
 
     private fun joined(parts: List<String>) = parts.filter { it.isNotBlank() }.joinToString(" ")
