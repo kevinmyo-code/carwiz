@@ -90,7 +90,7 @@ struct AnswersVoice: ViewModifier {
     func body(content: Content) -> some View {
         content
             .onChange(of: scenePhase, initial: true) { _, phase in
-                if phase == .active {
+                if phase != .background {
                     call.attach(screens())
                 } else {
                     call.detachScreens()
