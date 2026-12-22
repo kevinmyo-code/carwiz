@@ -17,6 +17,10 @@ private const val K20_SOURCE_LIMIT =
     "These steps come from Honda's manual for the American 2010 Civic Si. The Japanese Type R sedan uses the same K20 engine family, so " +
         "compare each part with your car as you go."
 
+private const val IGNITION_SWITCH_RECALL =
+    "On a 1998 to 2000 Civic or a 1998 or 1999 Accord, first ask a Honda dealer about recall 02V-120. A worn ignition switch can cut the " +
+        "engine with no warning, and Honda replaces it for free."
+
 private const val OIL_ON_HOT_PARTS = "Work on a cold engine, and wipe up spilled oil before you start it. Oil on a hot exhaust can catch fire."
 
 internal val HONDA_TUNER_REPAIR_GUIDES = listOf(
@@ -35,7 +39,7 @@ internal val HONDA_TUNER_REPAIR_GUIDES = listOf(
             "Join its two terminals with the wire. Leave the three-pin connector next to it alone, because that one is not for this test.",
             "Turn the key on, but do not start the engine. Watch the check engine light and film it if you can.",
             "Count the blinks. A long blink is ten and a short blink is one, so two long and two short blinks is code 22. Several codes blink one after another, then repeat. Count at least twice.",
-            "For sensor codes, use this list. 1 is the oxygen sensor and 41 is its heater. 3 and 5 are the MAP sensor. 6 is coolant temperature, 7 is throttle position, 10 is intake air temperature, and 13 is barometric pressure.",
+            "For sensor codes, use this list. 1 is the oxygen sensor and 41 is its heater. 3 and 5 are the MAP sensor. 6 is coolant temperature, 7 is throttle position, 10 is intake air temperature, and 13 is barometric pressure. 48 is the oxygen sensor on the 1.5 liter Civic VX.",
             "For ignition codes, use this list. 4 is the crank sensor, 8 is the top dead center sensor, and 9 is the cylinder position sensor. All three sit inside the distributor. 15 is the ignition signal.",
             "For the rest, use this list. 0 is the engine computer. 12 is EGR. 14 is the idle air valve. 16 is an injector. 17 is the speed sensor. 19 is the automatic lock-up solenoid. 20 is the electric load detector. 21 is the VTEC solenoid. 22 is the VTEC oil pressure switch. 23 is the knock sensor. 43 is the fuel supply system.",
             "For code 22, check the oil level first. Then unplug the VTEC oil pressure switch with the engine off. Its two terminals should connect to each other. If they do not, replace the switch.",
@@ -65,7 +69,7 @@ internal val HONDA_TUNER_REPAIR_GUIDES = listOf(
             "seal. Low oil from the leak, or sludge in the solenoid's screen, can also set P1259 or stop VTEC. Only VTEC engines have this part.",
         difficulty = Difficulty.Moderate,
         time = "1 to 2 hours",
-        tools = listOf("Socket set", "Brake cleaner and rags", "Flashlight", "Plastic scraper"),
+        tools = listOf("Socket set and a torque wrench", "Brake cleaner and rags", "Flashlight", "Plastic scraper", "Paint marker"),
         parts = listOf(
             "VTEC solenoid to engine gasket with the built-in screen",
             "The figure-eight gasket under the solenoid's three-bolt base",
@@ -82,8 +86,10 @@ internal val HONDA_TUNER_REPAIR_GUIDES = listOf(
             "Fit a new O-ring on the oil pressure switch.",
             "Clean both metal faces. Fit the new gasket with its screen dry, with no silicone sealer.",
             "Bolt the assembly back on, tighten the bolts evenly, and plug in both connectors.",
-            "If oil was near the distributor, replace the distributor's O-ring too.",
-            "Start the engine, look for leaks, and check the oil level again.",
+            "If oil was near the distributor, plan to change its O-ring too. First paint a line across its base and the engine, because its position sets the ignition timing.",
+            "Unplug the distributor, take out its bolts, and slide it out. Oil the new O-ring, fit it, and slide the distributor back in. Its lugs fit only one way.",
+            "Line up your paint marks and tighten the distributor bolts to 24 newton meters.",
+            "Start the engine, look for leaks, and check the oil level again. If the distributor came out, check the ignition timing with a timing light, or have a shop do it.",
         ),
         cautions = listOf(
             "Do not use silicone sealer. A loose piece can block the screen or an oil passage.",
@@ -103,13 +109,13 @@ internal val HONDA_TUNER_REPAIR_GUIDES = listOf(
             acuraCar("Integra", 1992..2001),
         ),
         signs = "The engine misfires, idles rough, stalls, or now and then will not start, and these symptoms come and go. On 1996 and newer cars " +
-            "P1381 can show too. Loose wire terminals inside the distributor cause many of these faults.",
+            "P1381 can show too. Loose wire terminals inside the distributor cause many of these faults. $IGNITION_SWITCH_RECALL",
         difficulty = Difficulty.Moderate,
         time = "1 to 2 hours",
         tools = listOf("Screwdrivers", "Small socket set", "Needle-nose pliers", "Flashlight", "Masking tape and a pen"),
         parts = listOf("Distributor cap and rotor, only if worn", "Igniter, only if the connections are good and the fault stays"),
         steps = listOf(
-            "Turn the key off and disconnect the negative battery cable.",
+            "Turn the key off. Find the code for the radio, because some factory radios lock when they lose power. Then disconnect the negative battery cable.",
             "Label each spark plug wire, then take off the distributor cap with the wires still on it.",
             "Look inside the cap and at the rotor for cracks, rough or pitted terminals, and carbon. Replace them if you see damage.",
             "Take off the rotor and its cover so you can see the igniter, a small box held by two screws with push-on wires.",
@@ -118,7 +124,7 @@ internal val HONDA_TUNER_REPAIR_GUIDES = listOf(
             "On coils inside the distributor, check that the wires on the coil's two screws do not move. Screws that are too long bottom out and leave the wire loose.",
             "If the car has P1381, check that the metal shield over the coil is there and sits right.",
             "Refit the cover, rotor, and cap, and put every plug wire back in its place.",
-            "Reconnect the battery, clear any code, and drive. If the fault stays with good connections, have the igniter and coil tested before you buy a whole distributor.",
+            "Reconnect the battery, clear any code, and drive. If the fault stays with good connections, have the igniter and coil tested before you buy a whole distributor. A new distributor needs its timing set with a timing light.",
         ),
         cautions = listOf(
             "The ignition makes a dangerous shock. Never touch the coil or plug wires with the engine cranking or running.",
@@ -132,7 +138,7 @@ internal val HONDA_TUNER_REPAIR_GUIDES = listOf(
         title = "Main relay check for a Civic that cranks but will not start",
         cars = listOf(civicCar(1992..2000)),
         signs = "The engine cranks but does not start, often when the car is hot, then starts later as if nothing happened. The main relay powers " +
-            "the engine computer and the fuel pump. If the engine starts and keeps running, the relay is good.",
+            "the engine computer and the fuel pump. If the engine starts and keeps running, the relay is good. $IGNITION_SWITCH_RECALL",
         difficulty = Difficulty.Moderate,
         time = "About 1 hour",
         tools = listOf("Socket set", "Multimeter", "12 volt battery and two jumper wires for the bench test"),
@@ -168,19 +174,20 @@ internal val HONDA_TUNER_REPAIR_GUIDES = listOf(
             "in its small screen, is a common cause on Hondas with a two-wire valve.",
         difficulty = Difficulty.Moderate,
         time = "1 to 2 hours",
-        tools = listOf("Socket set", "Throttle body or intake cleaner", "Rags", "Safety glasses"),
-        parts = listOf("Idle air control valve gasket or O-rings"),
+        tools = listOf("Socket set and a torque wrench", "Pliers for the hose clips", "Throttle body or intake cleaner", "Rags", "Safety glasses"),
+        parts = listOf("Idle air control valve gasket or O-rings", "Coolant, to top up what runs out"),
         steps = listOf(
             "Look for a vacuum leak first. A cracked hose or a loose intake manifold makes the same surging idle.",
             "Warm the engine up, let it idle, and turn on the headlights and the air conditioning. A rough idle only under load fits a dirty screen.",
             "Take off the intake air duct. With the engine idling, cover the small idle air passage in the throttle body with a strip of duct tape.",
             "If the surging stops, the idle air valve is probably stuck partly open with dirt.",
-            "Stop the engine and let it cool. Unplug the valve and unbolt it from the intake manifold.",
+            "Stop the engine and let it cool for at least two hours, because two coolant hoses run to this valve on most of these engines. Put rags under it.",
+            "Squeeze the clips, pull the two hoses off, and note which goes where. Unplug the valve and unbolt it from the intake manifold.",
             "Look for a small screen at the valve. Some valves have none.",
             "Spray cleaner through the valve and the screen until it runs clear, then let it dry.",
-            "Refit the valve with a new gasket or O-rings, and plug it in.",
+            "Refit the valve with a new gasket or O-rings and tighten its bolts to 22 newton meters. Refit the hoses and the plug, and top up the coolant.",
             "Have a helper hold the engine at 2,000 to 2,500 rpm with the duct off, and spray short bursts into the idle air passage.",
-            "Refit the duct and drive the car until the engine runs clean.",
+            "Refit the duct and drive the car until the engine runs clean. Watch the temperature gauge, because air left in the coolant can overheat the engine.",
         ),
         cautions = listOf(
             "Cleaner is flammable. Keep it off hot parts and away from sparks, and work outside.",
@@ -203,7 +210,7 @@ internal val HONDA_TUNER_REPAIR_GUIDES = listOf(
         difficulty = Difficulty.Hard,
         time = "2 to 3 hours",
         tools = listOf("Feeler gauges from 0.15 to 0.21 millimeters", "Wrench and screwdriver for the locknuts", "Socket set", "Torque wrench that reads to 177 newton meters", "Floor jack and jack stands"),
-        parts = listOf("Valve cover gasket set"),
+        parts = listOf("Valve cover gasket set", "Liquid gasket"),
         steps = listOf(
             "Read the valve cover first. It should say DOHC VTEC. If it does not, stop, because your engine needs other gaps.",
             "Let the engine cool until the cylinder head is below 100 degrees Fahrenheit, best after a night parked.",
@@ -216,7 +223,9 @@ internal val HONDA_TUNER_REPAIR_GUIDES = listOf(
             "Turn it another 180 degrees counterclockwise and do cylinder 4.",
             "Turn it another 180 degrees counterclockwise and do cylinder 2.",
             "Tighten the crank pulley bolt to 177 newton meters.",
-            "Fit the valve cover with a new gasket, refit the plug wires, start the engine, and look for oil leaks.",
+            "Fit the new gasket in the valve cover. Put a dab of liquid gasket at the eight corners of the cam cutouts, and fit the cover within five minutes.",
+            "Tighten the cover nuts a little at a time, the middle four first and then the four corners, to 9.8 newton meters, about 7 foot pounds.",
+            "Wait 30 minutes. Then refit the plug wires, start the engine, and look for oil leaks.",
         ),
         cautions = listOf(
             "Never adjust the valves on a warm engine. The gaps will be wrong.",
