@@ -157,6 +157,23 @@ class LiveRecordingTest {
     }
 
     @Test
+    fun theLiveScreenSaysWhenItReadsAnotherCarThanThePickedOne() = runTest {
+        val garage = SavedGarage(GarageStore(MemoryFile(), KeptCopies()))
+        garage.update { it.add(CarId("civic"), "Civic", civicVin).add(CarId("corolla"), "Corolla", corollaVin) }
+        radio.replies = liveCar + vinReply(civicVin)
+        val watch = carWatch(radio, garage)
+        watch.scanning.read(obdLink, target = null)
+        var status: BoardStatus? = null
+        backgroundScope.launch { watch.liveBoard(Units.Metric).collect { status = it.status } }
+        watch.showLive(true)
+        testScheduler.advanceTimeBy(5.seconds)
+        assertEquals(BoardStatus.Reading(3), status)
+        garage.update { it.select(CarId("corolla")) }
+        runCurrent()
+        assertEquals(BoardStatus.Reading(3, AdapterPlace.GarageCar(garage.load().car(CarId("civic"))!!)), status)
+    }
+
+    @Test
     fun hangingUpStopsSamplingAndTheNextCallStartsAnEmptyWindow() = runTest {
         val watch = connectedWatch()
         callUp.value = true

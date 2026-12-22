@@ -3,7 +3,7 @@ import Foundation
 enum LiveShots {
     static let all: [String: LiveShown] = [
         "livedata": LiveShown(
-            status: .reading(7),
+            status: .reading(7, from: .pickedCar),
             focus: value("EngineSpeed", "Engine speed", "rpm", "750", LiveShown.Stats(low: "740", high: "2,404", average: "1,052"), engineSpeed),
             others: [
                 value("EngineLoad", "Engine load", "%", "29.1", nil) { 22 + 8 * sin($0 / 15) },

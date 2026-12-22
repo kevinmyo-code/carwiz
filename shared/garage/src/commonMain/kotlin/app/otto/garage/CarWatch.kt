@@ -80,10 +80,10 @@ class CarWatch(
     val live: StateFlow<CallLive> = recorder.state
 
     @OptIn(ExperimentalCoroutinesApi::class)
-    fun liveBoard(units: Units): Flow<LiveBoard> = live.transformLatest { samples ->
-        emit(LiveBoard.of(samples, time.markNow(), units))
+    fun liveBoard(units: Units): Flow<LiveBoard> = combine(live, onAdapter.places, ::Pair).transformLatest { (samples, place) ->
+        emit(LiveBoard.of(samples, time.markNow(), units, place))
         delay(LiveFreshness.lasts(samples.sweepTook) + LiveRecorder.SAMPLE_EVERY)
-        emit(LiveBoard.of(samples, time.markNow(), units))
+        emit(LiveBoard.of(samples, time.markNow(), units, place))
     }
 
     val reads = CallReads(time, log)

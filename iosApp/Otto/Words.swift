@@ -275,6 +275,8 @@ enum Words {
     static let liveData = "Live data"
     static let liveDataAbout = "Watch the car's readings as they come in"
     static func liveReading(_ count: some BinaryInteger) -> String { count == 1 ? "Reading \(count) value from the car, once a second" : "Reading \(count) values from the car, once a second" }
+    static func liveReadingAnotherCar(_ count: some BinaryInteger) -> String { count == 1 ? "Reading \(count) value from another car, once a second" : "Reading \(count) values from another car, once a second" }
+    static func liveReadingNamedCar(_ count: some BinaryInteger, _ a2: some CustomStringConvertible) -> String { count == 1 ? "Reading \(count) value from another car, \(a2), once a second" : "Reading \(count) values from another car, \(a2), once a second" }
     static let liveStarting = "Asking the car what it can read"
     static let liveNoAdapter = "No adapter connected. Connect one to see live data."
     static let liveCarSilent = "The car is not answering. Turn the ignition on."
