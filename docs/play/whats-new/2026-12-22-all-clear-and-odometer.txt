@@ -1,0 +1,1 @@
+Otto waits for your car to finish its own checks before saying All clear, and a service you log now updates the odometer.
