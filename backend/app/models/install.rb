@@ -120,12 +120,13 @@ class Install < ApplicationRecord
 
   def reserve_consult(findings_hmac, why:, day:)
     held do
-      consults.answer_expired.update_all(answer: nil, findings_hmac: nil)
+      consults.clear_expired_answers
       saved = findings_hmac && consults.answered.where(findings_hmac:).order(created_at: :desc).first
       running = findings_hmac && consults.running.exists?(findings_hmac:)
-      outcome = ConsultSlot.decide(saved:, running:, used: consults.counted.where(day:).count, limit: Consult::DAILY_LIMIT)
+      outcome = ConsultSlot.decide(saved:, running:, used: consults.where(day:).count, limit: Consult::DAILY_LIMIT)
+      outcome = :all_installs_refused if outcome == :reserved && !ConsultDay.take(day)
       consult = outcome == :reserved ? consults.create!(findings_hmac:, why:, day:) : saved
-      ConsultSlot.new(outcome:, consult:, used: consults.counted.where(day:).count, limit: Consult::DAILY_LIMIT)
+      ConsultSlot.new(outcome:, consult:, used: consults.where(day:).count, limit: Consult::DAILY_LIMIT)
     end
   end
 

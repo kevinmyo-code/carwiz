@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_22_000020) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_22_000030) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -54,6 +54,11 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_000020) do
     t.check_constraint "turns_withheld >= 0", name: "withheld_is_not_negative"
   end
 
+  create_table "consult_days", primary_key: "day", id: :date, force: :cascade do |t|
+    t.integer "sent", null: false
+    t.check_constraint "sent >= 0", name: "sent_is_not_negative"
+  end
+
   create_table "consults", force: :cascade do |t|
     t.uuid "install_id", null: false
     t.string "findings_hmac", limit: 64
@@ -62,6 +67,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_000020) do
     t.text "answer"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.boolean "failed", default: false, null: false
     t.index ["day"], name: "index_consults_on_day"
     t.index ["install_id", "day"], name: "index_consults_on_install_id_and_day"
     t.index ["install_id", "findings_hmac"], name: "index_consults_on_install_id_and_findings_hmac"
