@@ -1,5 +1,6 @@
 package app.otto.ios
 
+import app.otto.cartools.BluetoothAsk
 import app.otto.voice.AccountStop
 import app.otto.voice.CallControls
 import app.otto.voice.OttoCall
@@ -8,7 +9,7 @@ import app.otto.voice.TranscriptLine
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 
-class CallView(val controls: CallControls, val lines: List<CallLine>, val deck: DeckView, val stop: AccountStop?)
+class CallView(val controls: CallControls, val lines: List<CallLine>, val deck: DeckView, val stop: AccountStop?, val bluetoothInSettings: Boolean)
 
 class CallLine(val fromOtto: Boolean, val text: String, val photo: Photo?) {
     internal constructor(line: TranscriptLine) : this(
@@ -18,7 +19,9 @@ class CallLine(val fromOtto: Boolean, val text: String, val photo: Photo?) {
     )
 }
 
-internal fun OttoCall.views(): Flow<CallView> =
+internal fun OttoCall.views(bluetooth: Flow<BluetoothAsk>): Flow<CallView> =
     combine(state, mode, onHold, muted, voiceMode) { state, mode, hold, muted, voiceMode -> CallControls(state, mode, hold, muted, voiceMode) }
         .combine(transcript) { controls, lines -> controls to lines.map(::CallLine) }
-        .combine(combine(deck, stop, ::Pair)) { (controls, lines), (deck, stop) -> CallView(controls, lines, DeckView(deck), stop) }
+        .combine(combine(deck, stop, bluetooth, ::Triple)) { (controls, lines), (deck, stop, ask) ->
+            CallView(controls, lines, DeckView(deck), stop, bluetoothInSettings = ask == BluetoothAsk.InSettings && !controls.call.over)
+        }

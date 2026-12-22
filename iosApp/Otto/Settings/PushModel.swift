@@ -1,6 +1,5 @@
 import Combine
 import OttoShared
-import UserNotifications
 
 final class PushModel: ObservableObject {
     @Published private(set) var recallAlerts: Bool
@@ -16,10 +15,6 @@ final class PushModel: ObservableObject {
     func chooseRecallAlerts(_ chosen: Bool) {
         phone.recallAlert(on: chosen)
         recallAlerts = chosen
-    }
-
-    func askPermission() {
-        UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound, .badge]) { _, _ in }
     }
 
     func token(_ token: String) {

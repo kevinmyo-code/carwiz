@@ -34,6 +34,14 @@ class RollingLogFileTest {
     }
 
     @Test
+    fun aClearedLogLeavesNoFile() {
+        val log = RollingLogFile(folder, maxBytes = 8)
+        (1..3).forEach { log.append("line $it") }
+        log.clear()
+        assertEquals(emptyList(), folder.listFiles().orEmpty().toList())
+    }
+
+    @Test
     fun anEmptyLogExportsAnEmptyFile() {
         assertEquals("", RollingLogFile(folder).exportTo(File(folder, "out/share.log")).readText())
     }

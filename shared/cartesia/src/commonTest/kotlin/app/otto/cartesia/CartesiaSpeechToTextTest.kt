@@ -37,9 +37,19 @@ class CartesiaSpeechToTextTest {
         runCurrent()
         val words = async { stt.finishTurn {} }
         runCurrent()
-        sockets.opened.first().listener.heard("""{"type":"flush_done","request_id":"r"}""")
+        sockets.opened.first().listener.heard(FLUSH_DONE)
         words.await()
         runCurrent()
+    }
+
+    private fun TestScope.flushedTurn(): Pair<CartesiaSpeechToText, FakeCartesiaSockets.Opened> {
+        val stt = speechToText()
+        stt.send(window(1))
+        runCurrent()
+        val socket = sockets.opened.single()
+        socket.listener.opened()
+        stt.flushHeard()
+        return stt to socket
     }
 
     private fun transcript(text: String, final: Boolean) = """{"type":"transcript","is_final":$final,"request_id":"r","text":"$text"}"""
@@ -85,7 +95,7 @@ class CartesiaSpeechToTextTest {
         assertEquals(InkWire.FINALIZE, socket.texts.single())
         socket.listener.heard(transcript("codes", final = false))
         socket.listener.heard(transcript("codes?", final = true))
-        socket.listener.heard("""{"type":"flush_done","request_id":"r"}""")
+        socket.listener.heard(FLUSH_DONE)
 
         assertEquals("Any codes?", words.await())
         assertEquals(listOf(SpeechToTextStep.EndSent, SpeechToTextStep.Interim(1), SpeechToTextStep.FinalPiece(6), SpeechToTextStep.Final(10)), steps)
@@ -104,14 +114,16 @@ class CartesiaSpeechToTextTest {
         stt.flushHeard()
         assertEquals(InkWire.FINALIZE, socket.texts.single())
         socket.listener.heard(transcript("Any codes", final = true))
-        socket.listener.heard("""{"type":"flush_done","request_id":"r"}""")
+        socket.listener.heard(FLUSH_DONE)
         assertEquals("Any codes", shown.await())
 
+        stt.heardMore()
+        stt.send(window(2))
         val words = async { stt.finishTurn {} }
         runCurrent()
         assertEquals(2, socket.texts.size)
         socket.listener.heard(transcript(" on my car?", final = true))
-        socket.listener.heard("""{"type":"flush_done","request_id":"r"}""")
+        socket.listener.heard(FLUSH_DONE)
         assertEquals("Any codes on my car?", words.await())
     }
 
@@ -124,14 +136,95 @@ class CartesiaSpeechToTextTest {
         socket.listener.opened()
 
         stt.flushHeard()
+        stt.heardMore()
+        stt.send(window(2))
         val words = async { stt.finishTurn {} }
         runCurrent()
         socket.listener.heard(transcript("Any codes", final = true))
-        socket.listener.heard("""{"type":"flush_done","request_id":"r"}""")
+        socket.listener.heard(FLUSH_DONE)
         assertTrue(words.isActive)
         socket.listener.heard(transcript("?", final = true))
-        socket.listener.heard("""{"type":"flush_done","request_id":"r"}""")
+        socket.listener.heard(FLUSH_DONE)
         assertEquals("Any codes?", words.await())
+    }
+
+    @Test
+    fun aTurnThatEndsInTheQuietAfterAFlushEndsOnTheWordsOfThatFlush() = runTest {
+        val (stt, socket) = flushedTurn()
+        socket.listener.heard(transcript("Any codes?", final = true))
+        socket.listener.heard(FLUSH_DONE)
+        repeat(5) { stt.send(window(0)) }
+        val steps = mutableListOf<SpeechToTextStep>()
+
+        val words = async { stt.finishTurn { steps += it } }
+        runCurrent()
+
+        assertEquals(listOf(InkWire.FINALIZE), socket.texts)
+        assertEquals("Any codes?", words.await())
+        assertEquals(listOf<SpeechToTextStep>(SpeechToTextStep.Final(10)), steps)
+        assertTrue(socket.closed)
+    }
+
+    @Test
+    fun aTurnThatEndsBeforeItsFlushIsAnsweredWaitsOnlyForThatAnswer() = runTest {
+        val (stt, socket) = flushedTurn()
+        val words = async { stt.finishTurn {} }
+        runCurrent()
+
+        socket.listener.heard(transcript("Any ", final = true))
+        socket.listener.heard(transcript("codes?", final = true))
+        runCurrent()
+        assertTrue(words.isActive)
+        socket.listener.heard(FLUSH_DONE)
+
+        assertEquals(listOf(InkWire.FINALIZE), socket.texts)
+        assertEquals("Any codes?", words.await())
+    }
+
+    @Test
+    fun aSilenceLongEnoughForASoftWordAfterTheFlushIsFinalizedToo() = runTest {
+        val (stt, socket) = flushedTurn()
+        socket.listener.heard(transcript("Is it safe", final = true))
+        socket.listener.heard(FLUSH_DONE)
+        repeat(InkTurn.WINDOWS_TOO_SHORT_FOR_A_WORD + 1) { stt.send(window(0)) }
+
+        val words = async { stt.finishTurn {} }
+        runCurrent()
+        socket.listener.heard(transcript(" or not?", final = true))
+        socket.listener.heard(FLUSH_DONE)
+
+        assertEquals("Is it safe or not?", words.await())
+        assertEquals(2, socket.texts.size)
+    }
+
+    @Test
+    fun wordsThatComeInAfterTheFlushIsAnsweredAreFinalizedToo() = runTest {
+        val (stt, socket) = flushedTurn()
+        socket.listener.heard(transcript("Is it safe", final = true))
+        socket.listener.heard(FLUSH_DONE)
+        socket.listener.heard(transcript(" or", final = false))
+
+        val words = async { stt.finishTurn {} }
+        runCurrent()
+        socket.listener.heard(transcript(" or not?", final = true))
+        socket.listener.heard(FLUSH_DONE)
+
+        assertEquals("Is it safe or not?", words.await())
+    }
+
+    @Test
+    fun aFlushThatHeardNoWordsIsAskedOnceMoreBeforeTheTurnCountsAsWordless() = runTest {
+        val (stt, socket) = flushedTurn()
+        val words = async { stt.finishTurn {} }
+        runCurrent()
+        socket.listener.heard(FLUSH_DONE)
+        assertEquals(2, socket.texts.size)
+        assertTrue(words.isActive)
+
+        socket.listener.heard(transcript("Yeah.", final = true))
+        socket.listener.heard(FLUSH_DONE)
+
+        assertEquals("Yeah.", words.await())
     }
 
     @Test
@@ -148,7 +241,7 @@ class CartesiaSpeechToTextTest {
         runCurrent()
         socket.listener.heard(transcript("codes", final = false))
         socket.listener.heard(transcript("codes?", final = true))
-        socket.listener.heard("""{"type":"flush_done","request_id":"r"}""")
+        socket.listener.heard(FLUSH_DONE)
 
         assertEquals("Any codes?", words.await())
         assertEquals(listOf("Any codes", "Any codes?"), soFar)
@@ -163,7 +256,7 @@ class CartesiaSpeechToTextTest {
 
         val words = async { stt.finishTurn {} }
         runCurrent()
-        first.listener.heard("""{"type":"flush_done","request_id":"r"}""")
+        first.listener.heard(FLUSH_DONE)
         words.await()
 
         assertEquals(2, sockets.opened.size)
@@ -343,5 +436,9 @@ class CartesiaSpeechToTextTest {
         assertEquals(listOf("P0128"), keyterms(sockets.opened.last().url))
         assertEquals(1, sockets.opened.last().bytes.size)
         assertEquals(listOf("stt_warm replaced reason=new_words"), logged)
+    }
+
+    private companion object {
+        const val FLUSH_DONE = """{"type":"flush_done","request_id":"r"}"""
     }
 }

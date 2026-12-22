@@ -81,6 +81,8 @@ enum OttoSize {
     static let callPillPadding: CGFloat = 18
     static let callPillGap: CGFloat = 14
     static let callPillFoot: CGFloat = 14
+    static let callBar: CGFloat = 52
+    static let callBarSides: CGFloat = 18
     static let callBlock: CGFloat = 168
     static let callBlockPadding: CGFloat = 24
     static let dialMark: CGFloat = 248

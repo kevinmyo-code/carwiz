@@ -38,6 +38,7 @@ class AdapterLink(
     private val log: DebugLog = DebugLog.Off,
     private val allowed: Flow<Boolean> = flowOf(true),
     private val inUse: StateFlow<Boolean> = MutableStateFlow(false),
+    private val outlivesBluetoothOff: Boolean = false,
 ) {
     private val current = MutableStateFlow<LinkState>(LinkState.Idle)
     private val open = MutableStateFlow<ReadyAdapter?>(null)
@@ -162,7 +163,8 @@ class AdapterLink(
                 attempt = 0
                 failingSince = null
             }
-            val after = if (hold.hasWorked) stopping[problem] ?: AfterFailure.Retry else AfterFailure.StopAndForget
+            if (problem == ScanProblem.BluetoothOff && outlivesBluetoothOff && hold.hasWorked && !inUse.value) return sleep(hold, problem, "Bluetooth went off")
+            val after = afterFailure(problem, hold)
             if (after != AfterFailure.Retry) {
                 log(adapter, "lost: $problem")
                 hold.keptSaved = after == AfterFailure.StopAndKeepSaved
@@ -171,7 +173,7 @@ class AdapterLink(
                 return
             }
             val failing = (failingSince ?: time.markNow().also { failingSince = it }).elapsedNow()
-            if (failing >= SLEEP_AFTER_FAILING_FOR && !inUse.value) return sleep(hold, problem, failing)
+            if (failing >= SLEEP_AFTER_FAILING_FOR && !inUse.value) return sleep(hold, problem, "$failing of failed tries")
             attempt++
             val wait = reconnectDelay(attempt)
             log(adapter, "attempt $attempt in $wait after $problem")
@@ -180,8 +182,14 @@ class AdapterLink(
         }
     }
 
-    private suspend fun sleep(hold: Hold, problem: ScanProblem, failing: Duration) {
-        log(hold.adapter, "asleep after $failing of failed tries, until the app opens, a call starts, a scan, or the phone sees it nearby")
+    private fun afterFailure(problem: ScanProblem, hold: Hold): AfterFailure = when {
+        !hold.hasWorked -> AfterFailure.StopAndForget
+        problem == ScanProblem.BluetoothOff && outlivesBluetoothOff -> AfterFailure.Retry
+        else -> stopping[problem] ?: AfterFailure.Retry
+    }
+
+    private suspend fun sleep(hold: Hold, problem: ScanProblem, why: String) {
+        log(hold.adapter, "asleep after $why, until the app opens, a call starts, a scan, or the phone sees it nearby")
         settle(hold, problem, LinkState.Asleep(hold.adapter))
         sleeping.value = hold
     }

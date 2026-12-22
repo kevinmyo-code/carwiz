@@ -1,4 +1,4 @@
-package app.otto.privacy
+package app.otto.graph
 
 enum class ServerPart { Deleted, NoInstallKnown }
 

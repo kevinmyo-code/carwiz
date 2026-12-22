@@ -7,8 +7,12 @@ class PeerRoutes<P : Any>(private val tellConnected: (P, Boolean) -> Unit, priva
         routes[address] = Route(peer)
     }
 
-    fun detach(address: String, peer: P) {
-        if (routes[address]?.peer === peer) routes.remove(address)
+    fun holds(address: String): Boolean = address in routes
+
+    fun detach(address: String, peer: P): Boolean {
+        val route = routes[address]?.takeIf { it.peer === peer } ?: return false
+        routes.remove(address)
+        return route.up
     }
 
     fun connected(address: String) {
@@ -24,11 +28,16 @@ class PeerRoutes<P : Any>(private val tellConnected: (P, Boolean) -> Unit, priva
 
     fun disconnected(address: String) {
         val route = routes[address] ?: return
-        if (route.up) tellDropped(route.peer)
+        if (!route.up) return
+        route.up = false
+        tellDropped(route.peer)
     }
 
     fun dropAll() {
-        routes.values.toList().forEach { tellDropped(it.peer) }
+        routes.values.toList().forEach { route ->
+            route.up = false
+            tellDropped(route.peer)
+        }
     }
 
     private class Route<P>(val peer: P) {

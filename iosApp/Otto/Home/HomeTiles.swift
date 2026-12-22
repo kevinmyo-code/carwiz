@@ -47,6 +47,7 @@ struct HomeTiles: View {
 private struct HomeTileKey: View {
     let tile: HomeTile
     let action: () -> Void
+    @Environment(\.dynamicTypeSize) private var textSize
 
     var body: some View {
         Button(action: action) {
@@ -54,6 +55,8 @@ private struct HomeTileKey: View {
                 VStack(alignment: .leading, spacing: 0) {
                     HStack(alignment: .top, spacing: OttoSpace.near) {
                         OttoText(tile.name, .heading)
+                            .lineLimit(grown ? 1 : nil)
+                            .minimumScaleFactor(grown ? 0.7 : 1)
                             .fixedSize(horizontal: false, vertical: true)
                             .frame(maxWidth: .infinity, alignment: .leading)
                         Punched(icon: .next, size: OttoSize.chevron)
@@ -72,6 +75,10 @@ private struct HomeTileKey: View {
         .frame(maxHeight: .infinity)
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isButton)
+    }
+
+    private var grown: Bool {
+        textSize > .large
     }
 
     private static let least: CGFloat = 62

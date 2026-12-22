@@ -21,13 +21,12 @@ import app.otto.ble.DongleCompanion
 import app.otto.ble.dongleCompanion
 import app.otto.car.VpicVinDecoder
 import app.otto.cartools.GarageNameBook
-import app.otto.cartools.toCarAlert
 import app.otto.crash.CrashCollection
 import app.otto.crash.FirebaseCrashCollection
-import app.otto.garage.DriveAlert
 import app.otto.garage.PendingLog
 import app.otto.graph.AppUpdates
 import app.otto.graph.BackendPorts
+import app.otto.graph.DataDeletion
 import app.otto.graph.GraphScopes
 import app.otto.graph.MemoryFiles
 import app.otto.graph.OttoGraph
@@ -39,10 +38,8 @@ import app.otto.log.RollingLogFile
 import app.otto.log.catchCrashes
 import app.otto.log.sharedDebugLog
 import app.otto.model.Units
-import app.otto.obd.LogTopic
 import app.otto.photo.cameraShot
-import app.otto.privacy.DataDeletion
-import app.otto.privacy.SavedPhoneData
+import app.otto.privacy.androidFiles
 import app.otto.settings.SavedAiConsent
 import app.otto.settings.SavedAppearance
 import app.otto.settings.SavedDeclinedBuild
@@ -58,16 +55,12 @@ import app.otto.storage.PastCallsFolder
 import app.otto.storage.SetAsideFolder
 import app.otto.ui.sharedLogbooks
 import app.otto.update.PlayStore
-import app.otto.voice.AlertInCall
-import app.otto.voice.AlertUnsaid
 import app.otto.voice.CallClips
 import app.otto.voice.ClipDecoder
 import app.otto.voice.ClipsAhead
-import app.otto.voice.DriveAlertNotice
 import app.otto.voice.FixedClips
-import app.otto.voice.HomeWarmUp
 import app.otto.voice.MediaCodecClipDecoder
-import app.otto.voice.RaisedAlert
+import app.otto.voice.HomeWarmUp
 import app.otto.voice.VendorWiring
 import app.otto.voice.onnx.OrtTurnModels
 import app.otto.voice.phoneCall
@@ -197,19 +190,8 @@ open class OttoApplication : Application(), BackgroundHost {
     }
 
     val dataDeletion: DataDeletion by lazy {
-        DataDeletion(
-            vendorWiring.installToken(this),
-            vendorWiring.installRemoval(),
-            SavedPhoneData(graph.carWatch::letGo, graph.garage, graph.heldAdapter, garageCopies, graph.callHistory, graph.callMemory, debugLog, sharedDebugLog(this), sharedLogbooks(this), cameraShot(this).file, carPhotos, graph.drives, account::forgetOnPhone),
-            callRunning = { graph.currentCall.onACall },
-            log = debugLog,
-            uploadsHeld = { work -> graph.transcriptUploader.held { graph.outcomeUploader.held { graph.logUploader.droppingUnsent(work) } } },
-            withholdUnsent = {
-                val calls = graph.callHistory.withholdDue()
-                val outcomes = graph.outcomeUploader.withholdUnsent()
-                calls && outcomes
-            },
-        )
+        val own = androidFiles(garageCopies, sharedDebugLog(this), sharedLogbooks(this), cameraShot(this).file, carPhotos, debugLog)
+        graph.dataDeletion(vendorWiring.installToken(this), vendorWiring.installRemoval(), account::forgetOnPhone, own, Dispatchers.IO)
     }
 
     override val background: BackgroundControls by lazy {
@@ -223,19 +205,6 @@ open class OttoApplication : Application(), BackgroundHost {
         )
     }
 
-    private fun routeDriveAlert(alert: DriveAlert) {
-        val make = ownCarMake()
-        val inCall = graph.currentCall.alerted(RaisedAlert(alert.toCarAlert(units, make), DriveAlertNotice(alert, ::postUnsaidAlert)))
-        postDriveAlert(alert, make, units, debugLog, silent = inCall == AlertInCall.Spoken)
-    }
-
-    private fun ownCarMake(): String? = graph.garage.garage.value?.let { saved -> saved.ownCar?.let(saved::car) }?.details?.make
-
-    private fun postUnsaidAlert(alert: DriveAlert, why: AlertUnsaid) {
-        debugLog.write(LogTopic.Live, "Otto did not speak the alert (${why.name}), so it shows again with sound")
-        postDriveAlert(alert, ownCarMake(), units, debugLog)
-    }
-
     protected open fun keepCrashes() = catchCrashes(graph.logUploader::crashed)
 
     override fun onCreate() {
@@ -246,7 +215,7 @@ open class OttoApplication : Application(), BackgroundHost {
         createDriveAlertChannel()
         createRecallChannel()
         fetchPushToken(graph.pushToken)
-        scope.launch { graph.carWatch.alerts.collect(::routeDriveAlert) }
+        scope.launch { graph.driveAlerts { alert, make, silent -> postDriveAlert(alert, make, units, debugLog, silent) }.run() }
         clips.decodeAhead()
         scope.launch { appUpdates.run() }
         scope.launch {

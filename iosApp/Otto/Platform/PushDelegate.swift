@@ -1,15 +1,12 @@
 import FirebaseCore
 import FirebaseMessaging
 import UIKit
-import UserNotifications
 
-final class PushDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCenterDelegate, MessagingDelegate {
+final class PushDelegate: NSObject, UIApplicationDelegate, MessagingDelegate {
     private var push: PushModel?
     private var pendingToken: String?
-    private var pendingTap: [AnyHashable: Any]?
 
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
-        UNUserNotificationCenter.current().delegate = self
         guard FirebaseApp.app() != nil else { return true }
         Messaging.messaging().delegate = self
         application.registerForRemoteNotifications()
@@ -25,11 +22,7 @@ final class PushDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCen
         if let token = pendingToken {
             push.token(token)
         }
-        if let tap = pendingTap {
-            push.tapped(tap)
-        }
         pendingToken = nil
-        pendingTap = nil
     }
 
     func messaging(_ messaging: Messaging, didReceiveRegistrationToken fcmToken: String?) {
@@ -40,20 +33,6 @@ final class PushDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCen
             } else {
                 self.pendingToken = fcmToken
             }
-        }
-    }
-
-    func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification) async -> UNNotificationPresentationOptions {
-        [.banner, .list, .sound]
-    }
-
-    @MainActor
-    func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse) async {
-        let data = response.notification.request.content.userInfo
-        if let push {
-            push.tapped(data)
-        } else {
-            pendingTap = data
         }
     }
 }
