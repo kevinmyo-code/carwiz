@@ -31,7 +31,7 @@ class RepairCasesReadTest < ActionDispatch::IntegrationTest
     assert_response :ok
     assert_equal [ "learn_repairs", 1, nil ], answer.values_at("use", "without_permission", "next")
     assert_equal [ sooner.outcome_id, later.outcome_id ], case_ids(answer)
-    assert_equal RepairCase.new(sooner).to_h.as_json, answer.fetch("cases").first
+    assert_equal RepairCase.new(RepairCases.kept.find(sooner.id)).to_h.as_json, answer.fetch("cases").first
     assert_equal [ 1, 2, 3 ], answer.fetch("wordings").pluck("number")
     assert_equal %w[number from text uses], answer.dig("wordings", 0).keys
     assert_equal "2026-12-19T22:29:18Z", answer.dig("wordings", 0, "from")
@@ -70,12 +70,14 @@ class RepairCasesReadTest < ActionDispatch::IntegrationTest
     assert_equal DiagnosisOutcome.order(:uploaded_at, :id).pluck(:outcome_id), case_ids(first) + case_ids(second)
   end
 
-  test "since looks at the copy that was chosen, so a losing copy never comes back on a later page" do
+  test "since looks at the last time that any phone sent the case, and the answer is still the judged copy" do
     judged = keep_case
     keep_case(Install.register.first, outcome_id: judged.outcome_id, last_sent: SENT + 5.days, result: "open", fixed: nil, proof: nil, days_to_result: nil)
 
-    assert_equal [ judged.outcome_id ], case_ids(ask)
-    assert_empty case_ids(ask(since: (SENT + 1.day).iso8601))
+    [ SENT, SENT + 5.days ].each do |since|
+      assert_equal [ [ judged.outcome_id, "confirmed", (SENT + 5.days).iso8601 ] ], ask(since: since.iso8601).fetch("cases").map { it.values_at("case_id", "result", "last_sent_at") }
+    end
+    assert_empty case_ids(ask(since: (SENT + 5.days + 1.second).iso8601))
   end
 
   test "a case that is sent again between two pages shows on the later page with its new copy" do

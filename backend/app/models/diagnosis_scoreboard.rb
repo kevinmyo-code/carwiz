@@ -23,7 +23,7 @@ class DiagnosisScoreboard
 
   def open_cases
     waiting.map do |repair_case|
-      opened_on = repair_case.created_at.to_date
+      opened_on = repair_case.first_sent_at.to_date
       {
         car: car_name(repair_case),
         codes: repair_case.codes,
@@ -47,9 +47,9 @@ class DiagnosisScoreboard
 
   def by_car = @by_car ||= cases_allowing("score_by_car")
 
-  def cases_allowing(use) = RepairCases.allowing(use).order(:created_at, :id).map { RepairCase.new(it) }
+  def cases_allowing(use) = RepairCases.allowing(use).order(:first_sent_at, :id).map { RepairCase.new(it) }
 
-  def waiting = by_car.select { it.waiting? && it.uploaded_at >= OPEN_FOR.ago }
+  def waiting = by_car.select { it.waiting? && it.last_sent_at >= OPEN_FOR.ago }
 
   def score(verdicts)
     right = verdicts.count(:right)

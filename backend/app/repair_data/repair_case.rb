@@ -3,7 +3,7 @@ class RepairCase
   SNAPSHOTS = %w[before after].freeze
   SNAPSHOT_CODES = %w[stored pending permanent].freeze
 
-  delegate :symptom, :result, :proof, :fixed, :first_guess, :first_guess_verdict, :top_three_verdict, :earned_grade, :waiting?, :created_at, :uploaded_at, to: :outcome
+  delegate :symptom, :result, :proof, :fixed, :first_guess, :first_guess_verdict, :top_three_verdict, :earned_grade, :waiting?, :first_sent_at, :last_sent_at, to: :outcome
 
   def initialize(outcome)
     @outcome = outcome
@@ -13,8 +13,8 @@ class RepairCase
   def to_h
     {
       case_id: outcome.outcome_id,
-      first_sent_at: created_at.utc.iso8601,
-      last_sent_at: uploaded_at.utc.iso8601,
+      first_sent_at: first_sent_at.utc.iso8601,
+      last_sent_at: last_sent_at.utc.iso8601,
       platform: outcome.platform,
       app_version: outcome.app_version,
       permission:,
@@ -49,9 +49,9 @@ class RepairCase
 
   def permission
     {
-      first_sent_under: SharingTerms.at(created_at)&.number,
-      last_sent_under: SharingTerms.at(uploaded_at)&.number,
-      allows: SharingTerms.allowed(created_at, uploaded_at)
+      first_sent_under: SharingTerms.at(first_sent_at)&.number,
+      last_sent_under: SharingTerms.at(last_sent_at)&.number,
+      allows: SharingTerms.allowed(first_sent_at, last_sent_at)
     }
   end
 

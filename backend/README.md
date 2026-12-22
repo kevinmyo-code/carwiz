@@ -609,7 +609,7 @@ The top three count confirmed gold and silver cases only, without those where th
 
 A case may be used only as [the privacy policy](../docs/privacy-policy.md) said when the phone sent it. [`SharingTerms`](app/repair_data/sharing_terms.rb) lists each wording of that sentence, the time it was published, and the uses it allows. It also names four uses that no wording allows yet, so asking for one answers no case.
 
-- A use is allowed for a case only if the policy allowed it both times: at `created_at`, when the server first got the case, and at `uploaded_at`, when it last did. So a phone that sends an old case again does not widen what its owner agreed to, and a stricter wording narrows it. A case from before the first wording allows nothing.
+- A use is allowed for a case only if the policy allowed it both times: when the server first got the case from any phone, and when it last did. So neither a phone that sends an old case again nor a new phone that sends an old phone's case widens what its owner agreed to, and a stricter wording narrows it. A case from before the first wording allows nothing.
 - The rule guards `GET /repair_cases`, `GET /admin/open_cases`, and the scores of `GET /admin/metrics`. It does not guard the database. Somebody who connects to it can read every row.
 
 When the sentence in the policy changes, `test/repair_data/sharing_terms_test.rb` fails until the new wording is in the list:
@@ -631,14 +631,14 @@ When the sentence in the policy changes, `test/repair_data/sharing_terms_test.rb
 
 - A missing or unknown `use` gets `400` with the known ones. A use that no wording allows gets `200` with no cases.
 - [Test devices](#test-devices) stay out.
-- Two phones can send one diagnosis, such as two phones of one account or a restored phone. `RepairCases` first drops the copies that do not allow the use. Of the others it takes a judged copy before a waiting one, then the last sent.
+- Two phones can send one diagnosis, such as two phones of one account or a restored phone. `RepairCases` answers it as one case. The first and the last send count over all its copies. The rest comes from one copy, a judged one before a waiting one, then the last sent.
 - A case that a phone sends again moves to its new time, so a reader can see it on two pages. The copy with the newest `last_sent_at` is the right one.
 
 `RepairCase` cleans a case, and nothing after it cleans one again. [The fields of a case](#diagnosis-outcomes) say what most values mean. These differ:
 
 | Field | What the clean case holds |
 | --- | --- |
-| `case_id`, `first_sent_at`, `last_sent_at` | The `outcome_id`, `created_at`, and `uploaded_at`. |
+| `case_id`, `first_sent_at`, `last_sent_at` | The `outcome_id`, the earliest `created_at` of its copies, and the latest `uploaded_at`. |
 | `permission` | The number of the wording at the first send and at the last send, or `null` before the first wording, and the uses that both allow. |
 | `car` | The make under [its one name](#name-matching), the model without extra spaces, `model_key` for grouping, the engine size with one decimal, and the `gearbox`, `speeds`, and `miles` of the evidence. |
 | `guesses`, `repair` | `ranked` and `fixed`. |

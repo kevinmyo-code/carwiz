@@ -35,17 +35,23 @@ class RepairCasesTest < ActiveSupport::TestCase
     copies.permutation.each { assert_equal [ [ "failed", LATER ] ], winner_of(*it) }
   end
 
-  test "a copy that does not allow the use never hides one that does" do
-    old = { sent: FIRST_WORDING, last_sent: LATER, result: "failed" }
+  test "a new phone that sends an old case does not widen what the case allows" do
+    old_phone = { sent: FIRST_WORDING, last_sent: FIRST_WORDING, **OPEN }
+    new_phone = { sent: SENT }
 
-    assert_equal [ [ "confirmed", SENT ] ], winner_of(old, {})
-    assert_equal [ [ "confirmed", SENT ] ], winner_of({}, old)
-    assert_equal 2, RepairCases.kept.count
-    assert_equal %w[failed failed], RepairCases.kept.pluck(:result)
-    assert_equal 0, RepairCases.without_permission("learn_repairs")
+    [ [ old_phone, new_phone ], [ new_phone, old_phone ] ].each { assert_empty winner_of(*it) }
+    assert_equal %w[confirmed confirmed], RepairCases.allowing("score_by_code").pluck(:result)
+    assert_equal [ [ "score_by_code" ] ] * 2, RepairCases.kept.map { RepairCase.new(it).to_h.dig(:permission, :allows) }
   end
 
-  test "a case that no copy allows is counted once" do
+  test "the first and the last send of a case count over all its copies, whichever copy is chosen" do
+    chosen = keep_case(sent: SENT + 2.hours, last_sent: SENT + 3.hours)
+    keep_case(Install.register.first, outcome_id: chosen.outcome_id, sent: SENT, last_sent: LATER, **OPEN)
+
+    assert_equal [ [ chosen.id, SENT, LATER ] ], RepairCases.kept.map { [ it.id, it.first_sent_at, it.last_sent_at ] }
+  end
+
+  test "a case with two copies is counted once, with and without permission" do
     2.times { keep_case(Install.register.first, outcome_id: "7f3c2a10-5b4e-4d8a-9c61-2e0f1a9b7c35", sent: FIRST_WORDING) }
     keep_case
 

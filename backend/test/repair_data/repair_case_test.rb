@@ -7,7 +7,7 @@ class RepairCaseTest < ActiveSupport::TestCase
   UNREAD = { "stored" => nil, "pending" => nil, "permanent" => nil, "freeze_frame" => nil, "outside_c" => nil, "pressure_kpa" => nil, "readings" => nil }.freeze
   EVIDENCE = { "gearbox" => "Manual", "speeds" => 6, "miles" => 145_000, "cost_cents" => 18_500, "codes_back" => [], "before" => nil, "after" => nil }.freeze
 
-  def clean(**) = RepairCase.new(keep_case(**).reload).to_h.deep_stringify_keys
+  def clean(**) = RepairCase.new(RepairCases.kept.find(keep_case(**).id)).to_h.deep_stringify_keys
 
   def before(**fields) = EVIDENCE.merge("before" => UNREAD.merge(fields.stringify_keys))
 
