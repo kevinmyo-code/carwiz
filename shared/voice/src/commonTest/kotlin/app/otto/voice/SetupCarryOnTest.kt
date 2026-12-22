@@ -87,7 +87,7 @@ class SetupCarryOnTest {
         val retry = SetupRetry(slow).also { it.connect() }
         val model = model(listOf(ModelEvent.Text("You're connected.")))
         val said = answerer(model, retry).answer(ModelMessage.UserSaid("Nothing popped up.")).words()
-        assertEquals(listOf(OttoBrief.CHECKING_THE_CAR, "\n", "You're connected."), said)
+        assertEquals(listOf(FIRST_CHECK_IN, "\n", "You're connected."), said)
     }
 
     @Test

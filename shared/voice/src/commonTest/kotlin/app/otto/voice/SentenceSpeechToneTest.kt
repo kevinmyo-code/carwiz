@@ -25,9 +25,9 @@ class SentenceSpeechToneTest {
     @Test
     fun aSentenceKeepsTheToneItStartedInWhenAnAppLineEndsIt() = runTest {
         val parts = Parts(this)
-        val reply = flowOf(ReplyText("Checking now.", Tone.Concerned), ReplyText("\n", Tone.Advisor), ReplyText("One moment, I'm checking the car.", Tone.Advisor))
+        val reply = flowOf(ReplyText("Checking now.", Tone.Concerned), ReplyText("\n", Tone.Advisor), ReplyText("Hang on, let me look.", Tone.Advisor))
         parts.speech.speak(reply) {}
-        assertEquals(listOf("Checking now." to Tone.Concerned, "One moment, I'm checking the car." to Tone.Advisor), parts.tts.said)
+        assertEquals(listOf("Checking now." to Tone.Concerned, "Hang on, let me look." to Tone.Advisor), parts.tts.said)
     }
 
     @Test

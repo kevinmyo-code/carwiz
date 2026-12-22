@@ -179,7 +179,7 @@ class FeedbackReadBackTest {
 
     @Test
     fun aSendThatHangsSpeaksThatItCouldNotSend() =
-        assertNotSent(FakeFeedbackBox({ awaitCancellation() }), "feedback not_sent type=suggestion cause=timed_out", listOf(OttoBrief.SENDING_IT, "\n"))
+        assertNotSent(FakeFeedbackBox({ awaitCancellation() }), "feedback not_sent type=suggestion cause=timed_out", listOf(OttoBrief.ON_IT, "\n"))
 
     private fun assertNotSent(box: FakeFeedbackBox, logged: String, checkIn: List<String> = emptyList()) = runTest {
         val model = model(listOf(send("suggestion")), okay)

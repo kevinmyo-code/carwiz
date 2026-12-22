@@ -118,7 +118,7 @@ class ModelAndTools(
             round(1, heardLive, ToolUse.Withheld, speculation = null)
             return@flow
         }
-        val carried = SetupCarryOn.of(tools, turn) { checkIn(OttoBrief.CHECKING_THE_CAR) }
+        val carried = SetupCarryOn.of(tools, turn) { checkIn(confirmations.checkingTheCar()) }
         if (carried == null && !fromUser) {
             conversation.removeAt(conversation.lastIndexOf(turn))
             return@flow
@@ -297,7 +297,7 @@ class ModelAndTools(
         val mayCheckIn = !spokeThisRound && !checkedInThisTurn
         when {
             answers.any { it.consult != null } -> checkIn(OttoBrief.LOOKING_INTO_IT)
-            mayCheckIn -> checkInIfSlow({ answers.map { it.outcome }.awaitAll() }) { checkIn(OttoBrief.CHECKING_THE_CAR) }
+            mayCheckIn -> checkInIfSlow({ answers.map { it.outcome }.awaitAll() }) { checkIn(confirmations.checkingTheCar()) }
         }
         val answered = calls.zip(answers).map { (call, answering) ->
             answering.outcome.await().also {

@@ -10,10 +10,12 @@ enum class ConfirmNext(val wire: String) { ModelWords("model_words"), GapQuestio
 data class FollowUp(val words: String?, val next: ConfirmNext)
 
 class SaveConfirmations(private val random: Random) {
-    private val last = mutableMapOf<SaveLine, Wording>()
+    private val last = mutableMapOf<List<Any>, Any>()
 
     fun line(saves: List<CleanSave>, before: TurnWords): String =
         saves.flatMapIndexed { index, save -> sentences(save, opened = index == 0 && before == TurnWords.None) }.joinToString(" ")
+
+    fun checkingTheCar(): String = pick(OttoBrief.CHECKING_THE_CAR)
 
     fun followUp(carBefore: CarSnapshot, carAfter: CarSnapshot): FollowUp {
         val question = if (carBefore.id != carAfter.id) GapQuestion.ask(carAfter) else GapQuestion.first(carAfter)?.let(GapQuestion::of)
@@ -59,10 +61,10 @@ class SaveConfirmations(private val random: Random) {
         is DoneWhen.About -> ServiceWords.toldNow(done)
     }
 
-    private fun say(line: SaveLine, fill: String, opened: Boolean): String = pick(line).said(fill, opened)
+    private fun say(line: SaveLine, fill: String, opened: Boolean): String = pick(line.wordings).said(fill, opened)
 
-    private fun pick(line: SaveLine): Wording {
-        val fresh = line.wordings.filter { it != last[line] }.ifEmpty { line.wordings }
-        return fresh[random.nextInt(fresh.size)].also { last[line] = it }
+    private fun <T : Any> pick(wordings: List<T>): T {
+        val fresh = wordings.filter { it != last[wordings] }.ifEmpty { wordings }
+        return fresh[random.nextInt(fresh.size)].also { last[wordings] = it }
     }
 }
