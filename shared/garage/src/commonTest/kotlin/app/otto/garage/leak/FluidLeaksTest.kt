@@ -82,6 +82,18 @@ class FluidLeaksTest {
         assertEquals(listOf("Oil filter housing" to LeakingFluid.Coolant), parts("330i", 2020, Engine.Combustion(liters = 2.0, cylinders = 4)))
     }
 
+    @Test
+    fun a240SxGetsItsClutchFluidSpotsAndOnlyTheSingleCamOneGetsTheOilSwitch() {
+        fun fits(year: Int, liters: Double) =
+            checkedFluidLeaks.forCar(CarDetails("Nissan", "240SX", year, Engine.Combustion(liters = liters, cylinders = 4), Fuel.Gasoline))
+                .map { it.part to it.fluid }
+        val clutch = listOf("Clutch slave cylinder" to LeakingFluid.BrakeFluid, "Clutch master cylinder" to LeakingFluid.BrakeFluid)
+        assertEquals(clutch, fits(1997, 2.4).filter { it.second == LeakingFluid.BrakeFluid })
+        assertTrue("Oil pressure switch" to LeakingFluid.EngineOil in fits(1990, 2.4))
+        assertTrue("Oil pressure switch" to LeakingFluid.EngineOil !in fits(1993, 2.4))
+        assertEquals(emptyList(), fits(1992, 2.0))
+    }
+
     private fun f150Spots(year: Int, induction: Induction? = null): List<String> =
         checkedFluidLeaks.forCar(CarDetails("Ford", "F-150", year, Engine.Combustion(liters = 3.5, cylinders = 6, induction = induction), Fuel.Gasoline)).map { it.part }
 
