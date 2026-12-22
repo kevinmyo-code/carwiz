@@ -21,6 +21,7 @@ struct RootView: View {
     @EnvironmentObject private var account: AccountModel
     @EnvironmentObject private var push: PushModel
     @EnvironmentObject private var handover: HandoverModel
+    @EnvironmentObject private var ottoVoice: OttoVoiceModel
     @State private var screen = AppScreen.home
     @AppStorage(Appearance.storageKey) private var appearanceKey = Appearance.light.rawValue
     @Environment(\.scenePhase) private var scenePhase
@@ -293,6 +294,9 @@ struct RootView: View {
                 accountActions: account.actions,
                 appearance: appearance,
                 onChoose: choose,
+                voice: ottoVoice.voice,
+                voices: ottoVoice.offered,
+                onChooseVoice: ottoVoice.choose,
                 lastCall: pastCalls.shown.lastLine,
                 onPastCalls: { screen = .pastCalls },
                 helpImprove: helpImprove.on,

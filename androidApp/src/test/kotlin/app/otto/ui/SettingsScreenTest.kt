@@ -19,6 +19,7 @@ import app.otto.backend.AccountState
 import app.otto.settings.Appearance
 import app.otto.theme.OttoColors
 import app.otto.theme.OttoTheme
+import app.otto.voice.OttoVoice
 import app.otto.voice.PastCalls
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -34,6 +35,7 @@ class SettingsScreenTest {
     val compose = createAndroidComposeRule<ComponentActivity>()
 
     private val chosen = mutableListOf<Appearance>()
+    private val voiceChoices = mutableListOf<OttoVoice>()
     private val helpChoices = mutableListOf<Boolean>()
     private val rememberChoices = mutableListOf<Boolean>()
     private var memoryOpened = 0
@@ -48,6 +50,8 @@ class SettingsScreenTest {
     private fun show(
         appearance: Appearance,
         dark: Boolean = false,
+        voice: OttoVoice = OttoVoice.Standard,
+        voices: List<OttoVoice> = emptyList(),
         helpImprove: Boolean = true,
         recallAlerts: Boolean = true,
         remembers: Boolean = true,
@@ -58,6 +62,9 @@ class SettingsScreenTest {
             SettingsScreen(
                 appearance = appearance,
                 onChoose = { chosen += it },
+                voice = voice,
+                voices = voices,
+                onChooseVoice = { voiceChoices += it },
                 helpImprove = helpImprove,
                 onHelpImprove = { helpChoices += it },
                 recallAlerts = recallAlerts,
@@ -125,6 +132,24 @@ class SettingsScreenTest {
         show(Appearance.FollowSystem)
         compose.onNodeWithText("Light").performScrollTo().performClick()
         assertEquals(listOf(Appearance.Light), chosen)
+    }
+
+    @Test
+    fun withOneVoiceThereIsNoVoiceToChoose() {
+        show(Appearance.FollowSystem)
+        compose.onNodeWithText("Otto's voice").assertDoesNotExist()
+        compose.onNodeWithText("American").assertDoesNotExist()
+        compose.onNodeWithText("Singaporean").assertDoesNotExist()
+    }
+
+    @Test
+    fun withTwoVoicesTheSpokenOneIsSelectedAndTappingTheOtherChoosesIt() {
+        show(Appearance.FollowSystem, voice = OttoVoice.Singaporean, voices = OttoVoice.entries)
+        compose.onNodeWithText("Otto's voice").performScrollTo().assertExists()
+        compose.onNodeWithText("The first choice on phones in Singapore.").assertExists()
+        compose.onNodeWithText("Singaporean").assertIsSelected()
+        compose.onNodeWithText("Otto's original voice.").assertIsNotSelected().performScrollTo().performClick()
+        assertEquals(listOf(OttoVoice.Standard), voiceChoices)
     }
 
     @Test

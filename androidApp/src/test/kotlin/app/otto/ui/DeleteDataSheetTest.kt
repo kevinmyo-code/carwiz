@@ -20,6 +20,7 @@ import app.otto.graph.UnsentUploads
 import app.otto.obd.DebugLog
 import app.otto.settings.Appearance
 import app.otto.theme.OttoTheme
+import app.otto.voice.OttoVoice
 import app.otto.voice.PastCalls
 import java.security.ProviderException
 import java.util.concurrent.CountDownLatch
@@ -80,6 +81,9 @@ class DeleteDataSheetTest {
                 SettingsScreen(
                     appearance = Appearance.FollowSystem,
                     onChoose = {},
+                    voice = OttoVoice.Standard,
+                    voices = emptyList(),
+                    onChooseVoice = {},
                     helpImprove = true,
                     onHelpImprove = {},
                     recallAlerts = true,

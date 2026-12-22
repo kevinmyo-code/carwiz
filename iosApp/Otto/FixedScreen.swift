@@ -1,3 +1,4 @@
+import OttoShared
 import SwiftUI
 
 enum FixedScreen {
@@ -30,6 +31,9 @@ enum FixedScreen {
                     accountActions: .ignored,
                     appearance: .light,
                     onChoose: { _ in },
+                    voice: OttoVoice.standard,
+                    voices: [],
+                    onChooseVoice: { _ in },
                     lastCall: "Yesterday · Daily driver · 4 min",
                     onPastCalls: {},
                     helpImprove: true,

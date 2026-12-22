@@ -33,12 +33,16 @@ import app.otto.theme.OttoSize
 import app.otto.theme.OttoSpace
 import app.otto.theme.OttoStroke
 import app.otto.theme.OttoTheme
+import app.otto.voice.OttoVoice
 import app.otto.voice.PastCalls
 
 @Composable
 fun SettingsScreen(
     appearance: Appearance,
     onChoose: (Appearance) -> Unit,
+    voice: OttoVoice,
+    voices: List<OttoVoice>,
+    onChooseVoice: (OttoVoice) -> Unit,
     helpImprove: Boolean,
     onHelpImprove: (Boolean) -> Unit,
     recallAlerts: Boolean,
@@ -73,6 +77,15 @@ fun SettingsScreen(
                 Column(Modifier.selectableGroup()) {
                     Ruled(Appearance.entries) { option ->
                         AppearanceRow(option, selected = option == appearance, onClick = { onChoose(option) })
+                    }
+                }
+            }
+            if (voices.isNotEmpty()) {
+                ListBlock(head = stringResource(R.string.voice)) {
+                    Column(Modifier.selectableGroup()) {
+                        Ruled(voices) { option ->
+                            VoiceRow(option, selected = option == voice, onClick = { onChooseVoice(option) })
+                        }
                     }
                 }
             }
@@ -131,6 +144,12 @@ private fun AppearanceRow(option: Appearance, selected: Boolean, onClick: () -> 
 }
 
 @Composable
+private fun VoiceRow(option: OttoVoice, selected: Boolean, onClick: () -> Unit) {
+    val (name, about) = voiceText(option)
+    ChoiceRow(stringResource(name), stringResource(about), selected, onClick)
+}
+
+@Composable
 private fun ChoiceRow(name: String, about: String, selected: Boolean, onClick: () -> Unit) {
     BlockRow(Modifier.selectable(selected = selected, role = Role.RadioButton, onClick = onClick), tallest = OttoSize.settingRow) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(OttoSpace.lines)) {
@@ -152,6 +171,11 @@ private fun appearanceText(option: Appearance): Pair<Int, Int> = when (option) {
     Appearance.Light -> R.string.appearance_light to R.string.appearance_light_about
 }
 
+private fun voiceText(option: OttoVoice): Pair<Int, Int> = when (option) {
+    OttoVoice.Standard -> R.string.voice_standard to R.string.voice_standard_about
+    OttoVoice.Singaporean -> R.string.voice_singaporean to R.string.voice_singaporean_about
+}
+
 @PreviewLightDark
 @Composable
 private fun SettingsPreview() {
@@ -159,6 +183,9 @@ private fun SettingsPreview() {
         SettingsScreen(
             Appearance.FollowSystem,
             onChoose = {},
+            voice = OttoVoice.Standard,
+            voices = OttoVoice.entries,
+            onChooseVoice = {},
             helpImprove = true,
             onHelpImprove = {},
             recallAlerts = true,

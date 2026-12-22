@@ -6,6 +6,9 @@ struct SettingsScreen: View {
     let accountActions: AccountActions
     let appearance: Appearance
     let onChoose: (Appearance) -> Void
+    let voice: OttoVoice
+    let voices: [OttoVoice]
+    let onChooseVoice: (OttoVoice) -> Void
     let lastCall: String?
     let onPastCalls: () -> Void
     let helpImprove: Bool
@@ -53,6 +56,13 @@ struct SettingsScreen: View {
                     Block(head: Words.appearance, spacing: 0) {
                         ForEach(Array(Appearance.allCases.enumerated()), id: \.element.id) { index, option in
                             OptionRow(title: option.name, line: option.about, on: option == appearance, ruled: index > 0) { onChoose(option) }
+                        }
+                    }
+                    if !voices.isEmpty {
+                        Block(head: Words.voice, spacing: 0) {
+                            ForEach(Array(voices.enumerated()), id: \.element.key) { index, option in
+                                OptionRow(title: option.title, line: option.about, on: option == voice, ruled: index > 0) { onChooseVoice(option) }
+                            }
                         }
                     }
                     Block(head: Words.settingsCalls, spacing: 0) {

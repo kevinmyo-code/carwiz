@@ -29,6 +29,7 @@ import app.otto.voice.IssueState
 import app.otto.voice.MemoryId
 import app.otto.voice.MemoryShelf
 import app.otto.voice.MemoryStore
+import app.otto.voice.OttoVoice
 import app.otto.voice.PastCalls
 import app.otto.voice.PastCallsNotice
 import app.otto.voice.RateAsk
@@ -83,6 +84,9 @@ class ThemedScreensTest {
     private fun Settings(account: AccountView = AccountView(AccountState.SignedOut)) = SettingsScreen(
         Appearance.Light,
         onChoose = {},
+        voice = OttoVoice.Standard,
+        voices = emptyList(),
+        onChooseVoice = {},
         helpImprove = false,
         onHelpImprove = {},
         recallAlerts = true,

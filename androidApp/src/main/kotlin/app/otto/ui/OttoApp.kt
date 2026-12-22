@@ -38,6 +38,7 @@ import app.otto.voice.AudioMode
 import app.otto.voice.CallAsk
 import app.otto.voice.CallCar
 import app.otto.voice.FAILURE_SHOWN_FOR
+import app.otto.voice.OttoVoice
 import app.otto.voice.PastCall
 import app.otto.voice.PastCalls
 import app.otto.voice.TOAST_SHOWN_FOR
@@ -64,6 +65,9 @@ fun OttoApp(
     companion: DongleCompanion,
     appearance: Appearance,
     onChooseAppearance: (Appearance) -> Unit,
+    voice: OttoVoice,
+    voices: List<OttoVoice>,
+    onChooseVoice: (OttoVoice) -> Unit,
     helpImprove: Boolean,
     onHelpImprove: (Boolean) -> Unit,
     recallAlerts: Boolean,
@@ -203,6 +207,9 @@ fun OttoApp(
                         route == Route.Settings -> SettingsScreen(
                             appearance,
                             onChooseAppearance,
+                            voice,
+                            voices,
+                            onChooseVoice,
                             helpImprove,
                             onHelpImprove,
                             recallAlerts,

@@ -25,6 +25,7 @@ struct OttoApp: App {
     @StateObject private var account: AccountModel
     @StateObject private var push: PushModel
     @StateObject private var handover: HandoverModel
+    @StateObject private var ottoVoice: OttoVoiceModel
     private let phone: OttoPhone
 
     init() {
@@ -60,6 +61,7 @@ struct OttoApp: App {
         _account = StateObject(wrappedValue: AccountModel(phone: phone))
         _push = StateObject(wrappedValue: PushModel(phone: phone))
         _handover = StateObject(wrappedValue: HandoverModel(phone: phone))
+        _ottoVoice = StateObject(wrappedValue: OttoVoiceModel(phone: phone))
     }
 
     var body: some Scene {
@@ -87,6 +89,7 @@ struct OttoApp: App {
                         GoogleAccountSignIn.handle(url)
                     }
                 }
+                .environmentObject(ottoVoice)
                 .onAppear {
                     pushDelegate.attach(push)
                     notificationPresenter.onTap = push.tapped

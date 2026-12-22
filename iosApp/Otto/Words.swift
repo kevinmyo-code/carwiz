@@ -594,6 +594,11 @@ enum Words {
     static let appearanceDarkAbout = "For night and the garage"
     static let appearanceLight = "Light"
     static let appearanceLightAbout = "For daylight"
+    static let voice = "Otto's voice"
+    static let voiceStandard = "American"
+    static let voiceStandardAbout = "Otto's original voice."
+    static let voiceSingaporean = "Singaporean"
+    static let voiceSingaporeanAbout = "The first choice on phones in Singapore."
     static func chooseCar(_ a1: some CustomStringConvertible) -> String { "Car: \(a1). Choose a car" }
     static let homeReturn = "Return to call"
     static let updateRequiredTitle = "Update Otto to keep going"
