@@ -164,18 +164,27 @@ fun OttoApp(
         adapter = adapterActions,
         choose = AppChoose(onChooseAppearance, onHelpImprove, onRecallAlerts, onRemembers),
     )
-    val onCallScreen = callScreen != null && callShown
     CompositionLocalProvider(LocalReducedMotion provides rememberReducedMotion()) {
-        Box(modifier.fillMaxSize().background(if (onCallScreen) OttoTheme.colors.callPage else OttoTheme.colors.page).safeDrawingPadding()) {
-            Column(Modifier.fillMaxSize()) {
-                val screen = Modifier.fillMaxWidth().weight(1f)
-                if (refused) BackgroundRefusedNotice()
-                if (callScreen != null && callLive && !callShown) CallBar(callLook(callScreen), rememberCallTime(callScreen.length), onReturn = calls::showLiveCall)
-                KeepsPlace(shownRoute, screen) { shown, leaving ->
-                    if (callScreen != null && callShown) CallRoute(calls, callScreen, carName = garage.homeCar().name()) else AppPage(shown, heldWhile(leaving, view), actions, models)
-                }
-            }
-            AppToasts(models, Modifier.align(Alignment.BottomCenter))
+        Box(modifier.fillMaxSize().background(OttoTheme.colors.page)) {
+            CallStage(
+                onCall = callScreen != null && callShown,
+                app = { leaving ->
+                    val seen = heldWhile(leaving, view)
+                    Column(Modifier.fillMaxSize().safeDrawingPadding()) {
+                        if (refused) BackgroundRefusedNotice()
+                        if (callScreen != null && seen.callLive) CallBar(callLook(callScreen), rememberCallTime(callScreen.length), onReturn = calls::showLiveCall)
+                        KeepsPlace(seen.route, Modifier.fillMaxWidth().weight(1f)) { shown, turned -> AppPage(shown, heldWhile(turned, seen), actions, models) }
+                    }
+                },
+                call = { leaving, fold ->
+                    val seen = heldWhile(leaving, callScreen)
+                    Column(Modifier.fillMaxSize().safeDrawingPadding()) {
+                        if (refused) BackgroundRefusedNotice()
+                        seen?.let { CallRoute(calls, it, Modifier.fillMaxWidth().weight(1f), garage.homeCar().name(), leaving, fold.reachesTheBars) }
+                    }
+                },
+            )
+            AppToasts(models, Modifier.align(Alignment.BottomCenter).safeDrawingPadding())
         }
     }
     heldStart?.let { start ->

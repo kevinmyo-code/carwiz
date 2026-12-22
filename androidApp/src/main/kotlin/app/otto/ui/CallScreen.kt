@@ -5,16 +5,12 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.liveRegion
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import app.otto.R
 import app.otto.theme.OttoSize
@@ -61,7 +57,7 @@ fun CallScreen(
         }
         if (demoVoice) Chip(stringResource(R.string.call_demo_voice), ChipTone.Neutral, Modifier.padding(horizontal = OttoSpace.section))
         TranscriptRoom(
-            stateBlock = { StateBlock(look, holdHint(state)) },
+            stateBlock = { CallStateBlock(look, holdHint(state)) },
             transcript = { if (state.focus) FocusStage(state.deck) else CallTranscript(state.transcript, thumbnails, Modifier.padding(top = OttoSpace.row)) },
             notices = { Notices(mic, state.bluetoothInSettings, notificationsOff && !state.call.over, state.photoTrouble, state.stop, onOpenAppSettings) },
             modifier = Modifier.weight(1f),
@@ -81,21 +77,6 @@ fun CallScreen(
             onClick = onHangUp,
             modifier = Modifier.padding(start = OttoSpace.row, end = OttoSpace.row, top = OttoSize.hangUpAbove, bottom = OttoSize.hangUpBelow),
         )
-    }
-}
-
-@Composable
-private fun StateBlock(look: CallLook, @StringRes hint: Int?) {
-    val onCall = OttoTheme.colors.onCall
-    Column(Modifier.fillMaxWidth().padding(horizontal = OttoSpace.section).padding(top = OttoSpace.near)) {
-        Text(
-            stringResource(look.word),
-            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-            style = OttoTheme.type.hero,
-            color = onCall,
-        )
-        CallMeter(look.motion, MeterSurface.Call, Modifier.padding(top = OttoSize.meterAbove))
-        hint?.let { Text(stringResource(it), Modifier.padding(top = OttoSpace.near), style = OttoTheme.type.small, color = onCall) }
     }
 }
 
