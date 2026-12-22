@@ -1,0 +1,107 @@
+package app.otto.ui
+
+import android.content.ActivityNotFoundException
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts.OpenDocument
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.tooling.preview.PreviewLightDark
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.otto.R
+import app.otto.garage.SavedCar
+import app.otto.model.CarId
+import app.otto.model.Units
+import app.otto.theme.OttoSpace
+import app.otto.theme.OttoTheme
+
+private val modelFileTypes = arrayOf("application/zip", "application/x-zip-compressed", "application/octet-stream")
+
+@Composable
+fun Car3dRoute(car: SavedCar, viewModel: Car3dViewModel, units: Units, onPhotograph: () -> Unit, onBack: () -> Unit, modifier: Modifier = Modifier) {
+    val states by viewModel.states.collectAsStateWithLifecycle()
+    val files = LocalContext.current.contentResolver
+    val pick = rememberLauncherForActivityResult(OpenDocument()) { picked ->
+        if (picked != null) viewModel.choose(car.id) { files.openInputStream(picked) }
+    }
+    LaunchedEffect(viewModel, car.id) { viewModel.load(car.id) }
+    Car3dScreen(
+        car,
+        states[car.id] ?: Car3dState.Loading,
+        units,
+        onChoose = {
+            try {
+                pick.launch(modelFileTypes)
+            } catch (_: ActivityNotFoundException) {
+                viewModel.noFilesApp(car.id)
+            }
+        },
+        onPhotograph = onPhotograph,
+        onBack = onBack,
+        modifier = modifier,
+    )
+}
+
+@Composable
+fun Car3dScreen(car: SavedCar, state: Car3dState, units: Units, onChoose: () -> Unit, onPhotograph: () -> Unit, onBack: () -> Unit, modifier: Modifier = Modifier) {
+    Column(modifier) {
+        TopBar(onBack) {
+            Spacer(Modifier.weight(1f))
+            if (state is Car3dState.Shown) {
+                QuietButton(stringResource(R.string.car_3d_photos), onPhotograph)
+                QuietButton(stringResource(R.string.car_3d_replace), onChoose)
+            }
+        }
+        ScreenTitle(stringResource(R.string.car_3d), line = car.name)
+        when (state) {
+            Car3dState.Loading -> Note(stringResource(R.string.car_3d_loading))
+            Car3dState.Copying -> Note(stringResource(R.string.car_3d_copying))
+            is Car3dState.Empty -> NoModel(state.trouble, onChoose, onPhotograph)
+            is Car3dState.Shown -> {
+                state.trouble?.let { Note(stringResource(it.text)) }
+                Car3dParts(state.model, car, units, Modifier.weight(1f))
+            }
+        }
+    }
+}
+
+@Composable
+private fun NoModel(trouble: Car3dTrouble?, onChoose: () -> Unit, onPhotograph: () -> Unit) {
+    Column(Modifier.padding(horizontal = OttoSpace.row), verticalArrangement = Arrangement.spacedBy(OttoSpace.apart)) {
+        Text(
+            stringResource(trouble?.text ?: R.string.car_3d_none),
+            Modifier.padding(horizontal = OttoSpace.section - OttoSpace.row),
+            style = OttoTheme.type.body,
+            color = OttoTheme.colors.ink,
+        )
+        MainButton(stringResource(R.string.car_3d_photograph), onPhotograph, Modifier.fillMaxWidth())
+        SecondButton(stringResource(R.string.car_3d_choose), onChoose, Modifier.fillMaxWidth())
+    }
+}
+
+@PreviewLightDark
+@Composable
+private fun Car3dPreview() {
+    OttoTheme {
+        Car3dScreen(
+            car = SavedCar(CarId("Daily driver"), "Daily driver", null, emptyList()),
+            state = Car3dState.Empty(trouble = null),
+            units = Units.UsCustomary,
+            onChoose = {},
+            onPhotograph = {},
+            onBack = {},
+            modifier = Modifier.fillMaxSize().background(OttoTheme.colors.page),
+        )
+    }
+}

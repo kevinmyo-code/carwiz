@@ -437,6 +437,7 @@ enum Words {
     static let callPhotoSent = "Photo sent to Otto"
     static let callPhotoUnreadable = "Otto could not open that photo. Try another one."
     static let callPhotoCallOver = "The call ended before the photo reached Otto. Call him again to send it."
+    static let callPhotoCameraRefused = "Otto can't open the camera without your permission. Allow it in your phone's settings, or choose a photo."
     static let callPhotoNoApp = "No app on this phone can do that. Try the other photo option."
     static let callBluetoothInSettings = "Allow it in the app settings, under Permissions."
     static let callMicInSettings = "Tap Speaker to allow it. If Android does not ask, allow the microphone in the app settings, then call Otto again."

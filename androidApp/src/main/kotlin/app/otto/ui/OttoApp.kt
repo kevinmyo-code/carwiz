@@ -33,6 +33,7 @@ import app.otto.garage.readTypedVin
 import app.otto.model.CarId
 import app.otto.model.Units
 import app.otto.settings.Appearance
+import app.otto.settings.SavedTrialLock
 import app.otto.theme.OttoTheme
 import app.otto.voice.AudioMode
 import app.otto.voice.CallAsk
@@ -57,6 +58,8 @@ fun OttoApp(
     reportIssue: ReportIssueViewModel,
     driveHistory: DriveHistoryViewModel,
     handover: HandoverViewModel,
+    car3d: Car3dTrial,
+    trialLock: SavedTrialLock,
     units: Units,
     backgroundRefused: StateFlow<Boolean>,
     companion: DongleCompanion,
@@ -99,6 +102,7 @@ fun OttoApp(
     val deleteUploadsState by deleteUploads.state.collectAsStateWithLifecycle()
     val taking by handover.desk.taking.collectAsStateWithLifecycle()
     val issueReport by reportIssue.state.collectAsStateWithLifecycle()
+    val trialOpen by trialLock.open.collectAsStateWithLifecycle()
     val shelf by memory.edits.shelf.collectAsStateWithLifecycle()
     val openIssues = remember(shelf, remembers) { if (remembers) shelf.openIssues() else emptyMap() }
     var route by rememberSaveable(stateSaver = Route.Saver) { mutableStateOf<Route>(Route.Home) }
@@ -217,6 +221,7 @@ fun OttoApp(
                             remember(deleteUploads) { DeleteDataActions(deleteUploads::ask, deleteUploads::delete, deleteUploads::close) },
                             onReportIssue = reportIssue::open,
                             onNotices = { route = Route.Notices },
+                            onTrialCode = trialLock::tryCode,
                             onBack = { route = Route.Home },
                             modifier = screen,
                         )
@@ -290,6 +295,7 @@ fun OttoApp(
                             ),
                             onGo = { route = it },
                             modifier = screen,
+                            car3d = car3d.takeIf { trialOpen },
                         )
                         car != null && driveRoute != null -> DriveHistoryRoute(
                             car = car.id,
@@ -346,6 +352,7 @@ fun OttoApp(
                             },
                             onShareScan = { route = Route.ShareScan(Route.Car(car.id)) },
                             modifier = screen,
+                            onOpen3d = if (trialOpen) ({ route = Route.Car3d(car.id) }) else null,
                         )
                         garage.cars.isEmpty() && home != HomeCar.Another -> FirstRunScreen(
                             onCall = { if (callLive) calls.showLiveCall() else startCall() },
