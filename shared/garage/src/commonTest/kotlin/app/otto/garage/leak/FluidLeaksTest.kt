@@ -72,6 +72,7 @@ class FluidLeaksTest {
         assertEquals(listOf("Valve cover gasket", "Front cam and crankshaft seals"), oilSpots("Mazda", "Miata", 2001, 1.8))
         assertEquals(listOf("Valve cover gasket", "Oil filter adapter seals", "Oil pan gasket"), oilSpots("Jeep", "Cherokee", 1995, 4.0))
         assertEquals(listOf("Front crankshaft oil seal"), oilSpots("Mitsubishi", "Lancer Evolution", 2010, 2.0))
+        assertEquals(listOf("Front crankshaft oil seal", "Timing chain case joint"), oilSpots("Mitsubishi", "Lancer Evolution", 2008, 2.0))
         assertEquals(listOf("VTEC solenoid gaskets"), oilSpots("Honda", "Civic", 1999, 1.6))
         assertEquals(listOf("Valve cover gasket", "Front crankshaft seal"), oilSpots("Nissan", "240SX", 1993, 2.4))
         assertEquals(listOf("Oil pan seal"), oilSpots("Ford", "F-150", 2018, 3.5))
@@ -80,6 +81,16 @@ class FluidLeaksTest {
         assertEquals(listOf("Valve cover gasket and plug tube seals"), oilSpots("BMW", "M3", 2004, 3.2))
         assertEquals(listOf("Turbo band clamp", "Oil filter housing"), oilSpots("BMW", "340i", 2017, 3.0))
         assertEquals(listOf("Oil filter housing" to LeakingFluid.Coolant), parts("330i", 2020, Engine.Combustion(liters = 2.0, cylinders = 4)))
+    }
+
+    private fun evoFuelSpots(year: Int): List<String> =
+        checkedFluidLeaks.forCar(CarDetails("Mitsubishi", "Lancer Evolution", year, null, Fuel.Gasoline)).filter { it.fluid == LeakingFluid.Fuel }.map { it.part }
+
+    @Test
+    fun anEvoXGetsTheFuelLeakOfItsOwnRecall() {
+        assertEquals(listOf("Fuel return pipe"), evoFuelSpots(2009))
+        assertEquals(emptyList(), evoFuelSpots(2012))
+        assertEquals(listOf("Fuel tank, at the right parking brake cable"), evoFuelSpots(2015))
     }
 
     private fun f150Spots(year: Int, induction: Induction? = null): List<String> =
