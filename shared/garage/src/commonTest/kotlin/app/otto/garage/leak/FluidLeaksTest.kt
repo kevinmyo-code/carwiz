@@ -82,6 +82,20 @@ class FluidLeaksTest {
         assertEquals(listOf("Oil filter housing" to LeakingFluid.Coolant), parts("330i", 2020, Engine.Combustion(liters = 2.0, cylinders = 4)))
     }
 
+    @Test
+    fun everyE46GetsThePowerSteeringHosesAndAnE36AndAnE90DoNot() {
+        val hoses = "Power steering hoses at the reservoir" to LeakingFluid.PowerSteeringFluid
+        listOf(parts("330i", 2003), parts("325xi", 2005), parts("328i", 1999), parts("M3", 2004)).forEach { assertEquals(1, it.count(hoses::equals)) }
+        listOf(parts("328i", 1997), parts("M3", 1998), parts("328i", 2008)).forEach { assertEquals(false, hoses in it) }
+    }
+
+    @Test
+    fun onlyAnE46FromTheFirstYearsGetsTheTorqueConverterSeal() {
+        val seal = "Torque converter seal on the GM automatic" to LeakingFluid.TransmissionFluid
+        listOf(parts("328i", 1999), parts("330xi", 2001)).forEach { assertEquals(true, seal in it) }
+        listOf(parts("330xi", 2002), parts("M3", 2001), parts("328i", 1997)).forEach { assertEquals(false, seal in it) }
+    }
+
     private fun f150Spots(year: Int, induction: Induction? = null): List<String> =
         checkedFluidLeaks.forCar(CarDetails("Ford", "F-150", year, Engine.Combustion(liters = 3.5, cylinders = 6, induction = induction), Fuel.Gasoline)).map { it.part }
 
