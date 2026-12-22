@@ -193,7 +193,12 @@ Run the commands in [AWS CloudShell](https://console.aws.amazon.com/cloudshell/)
 
 ### Practice the restore
 
-Items 1 to 3 of [Start from a nightly copy](#start-from-a-nightly-copy) also work with the name `carwiz-db-practice`, and they change nothing on the live database. Afterwards, delete the practice instance under its own name, with the commands of item 8 above. It costs less than a cent for each quarter of an hour.
+Items 1 to 3 of [Start from a nightly copy](#start-from-a-nightly-copy) also work with the name `carwiz-db-practice`, and they change nothing on the live database. Afterwards, delete the practice instance under its own name, with the commands of item 8 above. It costs less than a cent for each quarter of an hour. RDS removes the instance's backup some time after the instance, so check an hour later that this lists only copies of `carwiz-db`:
+
+```
+aws rds describe-db-snapshots \
+	--query "DBSnapshots[].[DBInstanceIdentifier,SnapshotType,SnapshotCreateTime,Status]" --output text
+```
 
 The practice on 2026-12-22 started from the copy of 11:29 UTC:
 
@@ -201,6 +206,7 @@ The practice on 2026-12-22 started from the copy of 11:29 UTC:
 - It started without an error. Its counter began at 9,259, and `carwiz-db` had stood at 9,251 in the minute of the copy.
 - After item 3, its settings were the same as those of `carwiz-db`.
 - The practice instance took a new name and its old one back in 3 minutes. That is about how long the server has no database in items 4 and 5.
+- The practice instance was gone 2 minutes after the delete command. Its backup was still listed after 4 minutes, and no longer after 39.
 
 The practice did not look inside the tables, and it did not connect the server to the new instance.
 
