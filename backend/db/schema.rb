@@ -10,9 +10,24 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_22_000006) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_22_000020) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
+
+  create_table "app_checks", force: :cascade do |t|
+    t.uuid "install_id", null: false
+    t.string "platform", limit: 20, null: false
+    t.string "outcome", limit: 20, null: false
+    t.jsonb "reasons", null: false
+    t.jsonb "evidence", null: false
+    t.datetime "checked_at", null: false
+    t.index ["install_id"], name: "index_app_checks_on_install_id", unique: true
+    t.check_constraint "(outcome::text = 'passed'::text) = (reasons = '[]'::jsonb)", name: "only_a_pass_has_no_reasons"
+    t.check_constraint "jsonb_typeof(evidence) = 'object'::text", name: "evidence_is_an_object"
+    t.check_constraint "jsonb_typeof(reasons) = 'array'::text", name: "reasons_are_a_list"
+    t.check_constraint "outcome::text = ANY (ARRAY['passed'::character varying, 'failed'::character varying, 'undecided'::character varying]::text[])", name: "outcome_is_known"
+    t.check_constraint "platform::text = ANY (ARRAY['android'::character varying, 'ios'::character varying]::text[])", name: "platform_is_known"
+  end
 
   create_table "call_transcripts", force: :cascade do |t|
     t.uuid "install_id", null: false
@@ -224,6 +239,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_000006) do
     t.check_constraint "seconds >= 0", name: "talk_is_not_negative"
   end
 
+  add_foreign_key "app_checks", "installs", on_delete: :cascade
   add_foreign_key "call_transcripts", "installs"
   add_foreign_key "consults", "installs"
   add_foreign_key "diagnosis_outcomes", "installs"
