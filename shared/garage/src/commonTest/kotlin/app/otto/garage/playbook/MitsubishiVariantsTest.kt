@@ -153,6 +153,11 @@ class MitsubishiVariantsTest {
     }
 
     @Test
+    fun theBoostCodesSendACarWithoutACheckedManualToItsOwn() {
+        listOf("P2263", "P0243", "P0247").forEach { assertTrue("its own manual" in Playbooks.forCar(code(it), "Mitsubishi")!!.fix, it) }
+    }
+
+    @Test
     fun theSlowOxygenSensorSoftwareIsForTheFirstTurboYearsOnly() {
         assertEquals(listOf("TSB-10-13-012"), bulletinNumbers("P0133", car("Lancer Evolution", 2009)))
         assertEquals(listOf("TSB-10-13-012"), bulletinNumbers("P0133", car("Lancer", 2009, 2.0, turbo = true)))
