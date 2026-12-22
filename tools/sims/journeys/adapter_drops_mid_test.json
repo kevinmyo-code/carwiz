@@ -44,7 +44,7 @@
       "car_does": [{"for_s": 70, "live": {"rpm": 2000, "speed_kmh": 90, "coolant_c": 63}}],
       "user": "Okay, I held 55 for another minute or so.",
       "scripted": [[{"call": "code_playbook", "args": {"code": "P0128"}}], [{"say": "The coolant stays around 145 degrees at highway speed, well below normal, so the thermostat looks stuck open."}]],
-      "expect": {"tool_called": "code_playbook", "answers_match": ["Whole engine: the coolant stays below 71 °C"], "reply_matches": ["(?i)thermostat", "(?i)stuck open|stays? (cold|cool)|below"], "covers": ["guided_live_test"]}
+      "expect": {"tool_called": "code_playbook", "answers_match": ["Whole engine: the coolant stays below 65 °C \\(149 °F\\)"], "reply_matches": ["(?i)thermostat", "(?i)stuck open|stays? (cold|cool)|below"], "covers": ["guided_live_test"]}
     },
     {
       "user": "What's the coolant reading right now?",

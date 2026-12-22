@@ -11,5 +11,5 @@ fun readingName(pid: LivePid): String = pid.shortLabelIn(OxygenSensorLayout.Unkn
 
 fun driveFigure(pid: LivePid, saeValue: Double, units: Units): DriveFigure {
     val shown = pid.unit.shownIn(units)
-    return DriveFigure(shown.of(saeValue).rounded(shown.decimals, shown.signed), shown.symbol)
+    return DriveFigure(shown.of(saeValue).rounded(shown.decimals, shown.signed), shown.short)
 }

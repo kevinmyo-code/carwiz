@@ -89,6 +89,7 @@ struct LogbookEntrySheet: View {
                 Field(label: LogbookWords.note, text: $entry.note, placeholder: Words.logbookNoteHint, capitals: .sentences, wrong: wrong.contains("Note") ? Words.logbookNoteWrong : nil)
             } else {
                 TextButton(text: LogbookWords.moreDetails) { detailed = true }
+                    .padding(.leading, -OttoSpace.row)
             }
         } buttons: {
             TonalButton(text: Words.cancel, action: onDismiss)

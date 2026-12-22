@@ -24,7 +24,7 @@ SAME_TITLE_RATIO = 0.85
 TITLE_JOIN = "; or "
 MAKER_RANGES = ("P1", "P30", "P31", "P32", "P33", "B1", "B2", "C1", "C2", "U1", "U2")
 NOT_A_MAKE = {"other", "p", "b", "c", "u"}
-COPIED_FROM = {"chrysler": "Gm", "pontiac": "Chrysler"}
+COPIED_FROM = {"chrysler": "Gm", "plymouth": "Gm", "pontiac": "Chrysler", "infiniti": "Honda", "nissan": "Mazda"}
 FAMILIES = {
 	"Ford": ["ford", "lincoln", "mercury"],
 	"Chrysler": ["chrysler", "dodge", "jeep", "plymouth"],
@@ -82,19 +82,24 @@ def add_title(titles, title):
 	titles.append(title)
 
 
-def copied_rows(source, stem, skipped):
+def copied_rows(source, stem):
 	family = COPIED_FROM.get(stem)
 	if family is None:
 		return set()
-	return {row for other in FAMILIES[family] if other not in COPIED_FROM for row in read_titles(source / f"{other}_codes.txt", skipped)}
+	return {
+		(code, words(title))
+		for other in FAMILIES[family]
+		if other not in COPIED_FROM
+		for code, title in read_titles(source / f"{other}_codes.txt", [])
+	}
 
 
 def family_titles(source, stems, skipped, dropped):
 	titles = {}
 	for stem in stems:
-		copied = copied_rows(source, stem, [])
+		copied = copied_rows(source, stem)
 		for code, title in read_titles(source / f"{stem}_codes.txt", skipped):
-			if (code, title) in copied:
+			if (code, words(title)) in copied:
 				dropped[stem] += 1
 				continue
 			add_title(titles.setdefault(code, []), title)

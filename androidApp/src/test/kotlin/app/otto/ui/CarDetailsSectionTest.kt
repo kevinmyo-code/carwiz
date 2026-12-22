@@ -1,7 +1,9 @@
 package app.otto.ui
 
 import android.content.pm.PackageManager
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import app.otto.garage.LookupProblem
@@ -60,6 +62,29 @@ class CarDetailsSectionTest {
         compose.onNodeWithText("Model").assertExists()
         compose.onNodeWithText("Engine").assertDoesNotExist()
         compose.onNodeWithText("Fuel").assertDoesNotExist()
+    }
+
+    @Test
+    fun whatTheUserTypedIsListedAsToldToOtto() {
+        show(car("F-150").copy(told = CarDetails("Ford", "F-150", 2016, Engine.Combustion(3.5, null), Fuel.Gasoline)))
+        listOf("Ford", "F-150", "2016", "3.5 L", "Gasoline").forEach { compose.onNodeWithText(it).assertExists() }
+        compose.onAllNodesWithText("You told Otto").assertCountEquals(5)
+        compose.onNodeWithText("Scan the car, and Otto reads its VIN", substring = true).assertDoesNotExist()
+    }
+
+    @Test
+    fun aTypedDetailStandsBesideTheOnesFromTheVin() {
+        show(corolla(VinDecode.Decoded(corolla.copy(fuel = null), warnings = emptySet())).copy(told = CarDetails.None.copy(fuel = Fuel.Hybrid)))
+        compose.onNodeWithText("Hybrid").assertExists()
+        compose.onAllNodesWithText("You told Otto").assertCountEquals(1)
+        compose.onAllNodesWithText("From the VIN").assertCountEquals(4)
+    }
+
+    @Test
+    fun typedDetailsStayOnScreenWhenTheLookupFails() {
+        show(corolla(VinDecode.Failed(LookupProblem.Unreachable)).copy(told = CarDetails.None.copy(make = "Toyota")))
+        compose.onNodeWithText("Toyota").assertExists()
+        compose.onNodeWithText("Could not reach the VIN lookup", substring = true).assertExists()
     }
 
     @Test

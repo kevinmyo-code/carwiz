@@ -33,7 +33,8 @@ data class LiveBoard(val status: BoardStatus, val values: List<LiveValue>) {
         fun of(live: CallLive, now: ComparableTimeMark, units: Units): LiveBoard = LiveBoard(
             status(live.status),
             live.samples.entries.sortedBy { it.key.ordinal }.map { (pid, samples) ->
-                value(pid, pid.shortLabelIn(live.oxygenSensors), pid.unit.shownIn(units), samples.filter { now - it.at <= LiveRecorder.KEEP_FOR }, now)
+                val value = value(pid, pid.shortLabelIn(live.oxygenSensors), pid.unit.shownIn(units), samples.filter { now - it.at <= LiveRecorder.KEEP_FOR }, now)
+                if (live.status is LiveStatus.Sampling) value else value.copy(newest = null)
             },
         )
     }
@@ -57,7 +58,7 @@ private fun value(pid: LivePid, label: String, shown: ShownUnit, samples: List<L
     return LiveValue(
         pid = pid,
         name = label.replaceFirstChar { it.uppercase() },
-        unit = shown.symbol,
+        unit = shown.short,
         newest = values.lastOrNull()?.let(::figure),
         stats = range?.let { ValueStats(figure(it.start), figure(it.endInclusive), figure(read.average())) },
         trace = samples.zip(values) { sample, value -> TracePoint(1 - (now - sample.at) / LiveRecorder.KEEP_FOR, value?.let { range?.place(it) }) },

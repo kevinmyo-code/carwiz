@@ -41,6 +41,8 @@ internal val BMW_CODE_TEXTS: Map<BmwCode, String> = listOf(
     text("cylinder 2 misfire", "140210"),
     text("cylinder 3 misfire", "140310"),
     text("cylinder 4 misfire", "140410"),
+    text("cylinder 6 misfire", "140610"),
+    text("cylinder 6 misfire, so the engine computer cuts its fuel", "140601"),
     text("wastegate did not find its fully open stop", "123411", "123412"),
     text("wastegate position not learned in a cold start", "123401"),
     text("wastegate stuck closed", "123437"),

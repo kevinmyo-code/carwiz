@@ -6,3 +6,8 @@ iosApp/Otto/Car/LogbookEntrySheet.swift	wrong.contains("Mileage")	The field key 
 iosApp/Otto/Car/LogbookEntrySheet.swift	wrong.contains("Cost")	The field key that the garage names in a wrong entry.
 iosApp/Otto/Car/LogbookEntrySheet.swift	wrong.contains("Note")	The field key that the garage names in a wrong entry.
 iosApp/Otto/Car/ServiceIntervalsScreen.swift	problems.contains("Every")	The field key that the garage names in a wrong interval.
+iosApp/Otto/Car/AboutCarWords.swift	("Make"	The field key that the shared code uses for a detail the user typed.
+iosApp/Otto/Car/AboutCarWords.swift	("Model"	The field key that the shared code uses for a detail the user typed.
+iosApp/Otto/Car/AboutCarWords.swift	("Year"	The field key that the shared code uses for a detail the user typed.
+iosApp/Otto/Car/AboutCarWords.swift	("Engine"	The field key that the shared code uses for a detail the user typed.
+iosApp/Otto/Car/AboutCarWords.swift	("Fuel"	The field key that the shared code uses for a detail the user typed.

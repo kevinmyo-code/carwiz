@@ -41,6 +41,7 @@ struct ScanSearching: View {
         CallMeter(motion: .thinking)
         AdapterRows(adapters: adapters, actions: actions, pickWord: pickWord, inUse: inUse)
         TextButton(text: Words.close, action: actions.onDismiss)
+            .padding(.leading, -OttoSpace.row)
     }
 }
 

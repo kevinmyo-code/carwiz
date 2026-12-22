@@ -87,7 +87,7 @@ private fun EntryTiles(entry: ServiceEntry, units: Units) {
         entry.mileage?.let { stringResource(R.string.logbook_mileage) to distanceText(it, units) },
         entry.details.cost?.let { stringResource(R.string.logbook_cost) to costText(it) },
     )
-    tiles.chunked(TILES_IN_A_ROW).forEach { row ->
+    tiles.chunked(tilesInARow()).forEach { row ->
         Row(horizontalArrangement = Arrangement.spacedBy(OttoSpace.apart)) {
             row.forEach { (label, value) -> Tile(label, value, OttoTheme.type.subtitle, onClick = null, Modifier.weight(1f)) }
         }

@@ -1,5 +1,13 @@
 package app.otto.garage.playbook
 
+private const val FUEL_PUMP_RECALL =
+    "Have the dealer check the VIN for recall 21V-875 too. On some 2018 and 2019 MX-5s the fuel pump can fail and stall the car, and " +
+        "the fix is free."
+
+private const val INJECTOR_WIRE_RECALL =
+    "On a 1999 car, ask a Mazda dealer about recall 98V-066 first. The injector wires can rub through on the EGR pipe and stall the " +
+        "engine, and the fix is free."
+
 internal val MAZDA_BULLETIN_VARIANTS = listOf(
     PlaybookVariant(
         listOf(miata(1996..1996)),
@@ -78,7 +86,7 @@ internal val MAZDA_BULLETIN_VARIANTS = listOf(
         codes("P061B"),
         "On 2019 MX-5s built before August 29, 2019, Mazda traced P061B with low power to engine computer software that is too " +
             "sensitive. It can set when cranking is cut short, or at full throttle from low engine speed. A dealer reprograms " +
-            "the computer. This does not apply if there is also a code for the air flow or intake air temperature sensor.",
+            "the computer. This does not apply if there is also a code for the air flow or intake air temperature sensor. $FUEL_PUMP_RECALL",
         Bulletin("Mazda", "01-008/22", 10218722),
     ),
     PlaybookVariant(
@@ -86,7 +94,7 @@ internal val MAZDA_BULLETIN_VARIANTS = listOf(
         codes("P2096", "P2097", "P0524"),
         "On 2019 MX-5s built before August 29, 2019, Mazda traced these codes to engine computer software that keeps the light on after " +
             "the fault has gone. A dealer reprograms the computer. For P0524, which means low oil pressure, stop and check the " +
-            "oil level first. Cars registered in California follow a separate Mazda program.",
+            "oil level first. Cars registered in California follow a separate Mazda program. $FUEL_PUMP_RECALL",
         Bulletin("Mazda", "01-012/20", 10180595),
     ),
 )
@@ -95,9 +103,10 @@ internal val MAZDA_OWNER_REPORTS = listOf(
     PlaybookVariant(
         listOf(miata(1996..2005)),
         codes("P0300", "P0301", "P0302", "P0303", "P0304"),
-        "On 1996-2005 Miatas, a Miata parts shop traces most misfires to worn plug wires that arc to the engine, worst in damp weather, " +
-            "then to the coil pack. Test: in the dark, open the hood with the engine idling and look for small sparks along the " +
-            "wires, without touching them. Fix: a good plug wire set and a full set of plugs first, then the coil pack.",
+        "On 1996-2005 Miatas, a Miata parts shop calls worn plug wires a surprisingly common cause of misfires, worst in damp " +
+            "weather. Test: check the plugs first. Then, outdoors after dark with the engine idling, look for small sparks along the " +
+            "wires. Do not touch the wires, and keep your hands, hair, and sleeves clear of the belts and fan. Fix: a full set of plugs " +
+            "and a good wire set first, then the coil pack. $INJECTOR_WIRE_RECALL",
         OwnerReports(
             listOf(
                 "https://www.mx5parts.co.uk/mx-5-misfire-guide-spark-plugs-leads-coil-packs-and-fuel-checks",
@@ -107,11 +116,12 @@ internal val MAZDA_OWNER_REPORTS = listOf(
     ),
     PlaybookVariant(
         listOf(miata(2001..2005, liters = 1.8)),
-        codes("P0011", "P0012"),
+        codes("P0012"),
         "On 2001-2005 Miatas with the 1.8, owners report P0012 that comes and goes, often while warming up. They suspect weak oil flow " +
-            "to the variable valve timing, not a dead part. Test: check the oil level and age, then have the oil control valve on " +
-            "top of the cam cover tested and its small filter screen checked. Fix: fresh oil of the right grade and a clean " +
-            "screen first. If it started after a timing belt job, have the belt timing checked.",
+            "to the variable valve timing, not a dead part. If the red oil light is on, stop the engine and do not drive. Test: check " +
+            "the oil level and age, then have the oil control valve on top of the cam cover tested and its small filter screen " +
+            "checked. Fix: fresh oil of the right grade and a clean screen first. If the code stays, have the timing belt checked for " +
+            "a loose fit or a jumped tooth.",
         OwnerReports(
             listOf(
                 "https://forum.mx5oc.co.uk/t/vvt-problems-on-mk2-5-1-8/19890",
