@@ -40,12 +40,13 @@ internal val SUZUKI_OWNER_REPORTS = listOf(
     PlaybookVariant(
         ZC31S,
         codes("P0171"),
-        "On the ZC31S Swift Sport, owners and mechanics in Japan have traced P0171 to the mass air flow sensor. One owner paid for an " +
-            "oxygen sensor that changed nothing, then cured the code by cleaning dirt out of the air flow sensor. A workshop cured a " +
-            "stumble near 3,000 rpm with a new air flow sensor after cleaning did not help. Test: check the intake pipe for a dent or a " +
-            "loose clamp, and clean the sensor with air flow sensor cleaner only. If the light comes on as you brake, have the seal between " +
-            "the brake master cylinder and the brake booster checked, because mechanics say it can let air in on this car. Fix: replace " +
-            "only the part that fails its check. The oxygen sensor can fail too, but watch it in live data before you buy one.",
+        "On the ZC31S Swift Sport, one owner in Japan traced P0171 to the mass air flow sensor. He paid for an oxygen sensor that " +
+            "changed nothing, then cured the code by cleaning dirt out of the air flow sensor. A workshop cured a stumble near 3,000 rpm " +
+            "with a new air flow sensor after cleaning did not help, on a car that had shown P0171 18 months before but not that day. " +
+            "Test: check the intake pipe for a dent or a loose clamp, and clean the sensor with air flow sensor cleaner only. If the light " +
+            "comes on as you brake, have the seal between the brake master cylinder and the brake booster checked too. Mechanics say that " +
+            "it can let air in, but rarely, and nobody showed it on their own car. Fix: replace only the part that fails its check. The " +
+            "oxygen sensor can fail too, but watch it in live data before you buy one.",
         OwnerReports(
             listOf(
                 "https://minkara.carview.co.jp/userid/3466202/car/3305894/6985294/note.aspx",
