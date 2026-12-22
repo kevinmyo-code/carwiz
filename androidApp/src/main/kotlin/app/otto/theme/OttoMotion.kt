@@ -25,6 +25,8 @@ object OttoMotion {
     const val LOOP = 1_800
     val scanPass = Move(LOOP, FastOutSlowInEasing)
     val breath = Move(LOOP / 2, FastOutSlowInEasing)
+    val arcsPass = Move(LOOP, LinearEasing)
+    val arcLights: Easing = FastOutSlowInEasing
     const val PLACEHOLDER_AFTER = 300
     const val STAGGER = 70
     const val GLIDE_AT_MOST = 1_000
