@@ -10,6 +10,7 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.async
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.currentTime
 import kotlinx.coroutines.test.runCurrent
@@ -47,6 +48,26 @@ class BackendVoiceKeysAppCheckTest {
         proof.complete(token)
         runCurrent()
         assertEquals("""{"platform":"android","challenge":"the-challenge","integrity_token":"the-token"}""", http.sent.last().json)
+    }
+
+    @Test
+    fun aCallThatStartsWhileHomesCheckStillRunsWaitsForThatOne() = runTest {
+        val proof = CompletableDeferred<AppProof>()
+        prover.waitsFor(proof)
+        val voiceKeys = voiceKeys()
+        http.answer(200, """{"bedrock":{"region":"us-east-2"},$offered}""")
+        http.answer(403, refusal)
+        http.answer(200, """{"outcome":"passed"}""")
+        http.answer(201, keysWith())
+
+        assertEquals("us-east-2", voiceKeys.regionWithoutAKey())
+        val call = async { voiceKeys.current() }
+        runCurrent()
+        proof.complete(token)
+
+        assertEquals("c", call.await().cartesiaToken)
+        assertEquals(listOf("the-nonce"), prover.nonces)
+        assertEquals(listOf(askedForKeys, askedForKeys, sentProof, askedForKeys), urls())
     }
 
     @Test

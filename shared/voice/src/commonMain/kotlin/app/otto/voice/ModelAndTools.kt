@@ -59,6 +59,7 @@ class ModelAndTools(
     }
 
     override fun said(words: String) {
+        voidQuestions()
         conversation += ModelMessage.OttoSaid(words)
     }
 
@@ -111,6 +112,7 @@ class ModelAndTools(
         toolsBack?.let { conversation += it }
         cue?.let(timer::userCue)
         if (turn is ModelMessage.AppNoticed.Drive || turn is ModelMessage.AppNoticed.ToolsBack) {
+            voidQuestions()
             timer.liveInTurn(heardLive)
             round(1, heardLive, ToolUse.Withheld, speculation = null)
             return@flow
@@ -252,7 +254,9 @@ class ModelAndTools(
 
     private fun userLines(): List<String> = conversation.filterIsInstance<ModelMessage.UserSaid>().map { it.text }
 
-    override fun interrupted() {
+    override fun interrupted() = voidQuestions()
+
+    private fun voidQuestions() {
         consult.interrupted()
         feedback.interrupted()
         clearCodes.interrupted()

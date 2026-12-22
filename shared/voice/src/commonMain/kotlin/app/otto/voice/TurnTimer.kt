@@ -187,4 +187,6 @@ class TurnTimer(private val clock: TimeSource, private val marks: TurnMarks) {
         bargeIn = null
         marks.mark(TurnMark.BargeInStop(heard.elapsedNow()))
     }
+
+    fun bargeInSwitched(on: Boolean, floor: Int) = marks.mark(TurnMark.BargeInSwitched(on, floor))
 }
