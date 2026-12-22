@@ -24,6 +24,7 @@ fun guestScan(scan: Scan, decode: VinDecode?, units: Units): GuestScan {
         at = scan.at,
         vin = vin,
         codes = scan.reads.codesForOtto(decoded?.make),
+        storedCodesRead = scan.reads.stored is Reading.Read,
         notRead = scan.reads.notRead(),
         frame = frameOf(scan.reads.freezeFrame, units, decoded?.make),
         odometerKilometres = odometerOf(scan.reads.odometer),

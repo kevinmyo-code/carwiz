@@ -49,6 +49,7 @@ val clearedRecently = GuestScan(
     at = Instant.parse("2026-12-22T15:00:00Z"),
     vin = adLookup,
     codes = emptyList(),
+    storedCodesRead = true,
     notRead = emptyList(),
     frame = StoredFrame.NoneStored,
     odometerKilometres = Measured.Value(135_522.0),

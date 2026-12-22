@@ -35,6 +35,7 @@ class GuestAdapterReadTest {
         at = Instant.parse("2026-12-14T15:00:00Z"),
         vin = lookedUp(CarDetails("Chrysler", "Pacifica", 2019, Engine.Combustion(3.6, 6), null)),
         codes = listOf(misfire),
+        storedCodesRead = true,
         notRead = emptyList(),
         frame = frame,
         odometerKilometres = Measured.Failed("the car does not report its odometer"),

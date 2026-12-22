@@ -42,6 +42,7 @@ private val pacificaScan: GuestScan
         at = Instant.parse("2026-12-13T12:00:00Z"),
         vin = lookedUp("2C4RC1BG0KR000001", CarDetails("Chrysler", "Pacifica", 2019, Engine.Combustion(3.6, 6), Fuel.Gasoline)),
         codes = listOf(misfire),
+        storedCodesRead = true,
         notRead = emptyList(),
         frame = StoredFrame.Frame(
             misfire.code,
@@ -80,6 +81,7 @@ private fun camryScan(codes: List<CarCode>, read: PrePurchaseRead) = GuestScan(
     at = Instant.parse("2026-12-13T12:00:00Z"),
     vin = lookedUp("4T1BF1FK0HU000001", CarDetails("Toyota", "Camry", 2017, Engine.Combustion(2.5, 4), Fuel.Gasoline)),
     codes = codes,
+    storedCodesRead = true,
     notRead = emptyList(),
     frame = StoredFrame.NoneStored,
     odometerKilometres = Measured.Value(112_654.0),

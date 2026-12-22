@@ -44,6 +44,9 @@ struct CarSaysBlock: View {
         ForEach(Array((car.codes ?? []).enumerated()), id: \.offset) { _, code in
             FoundCodeRow(code: code)
         }
+        if car.storedNotRead {
+            FactRow(name: Words.checkStoredCodes, value: Words.shareScanNotRead)
+        }
         if car.bmwNotRead {
             FactRow(name: Words.bmwCodes, value: Words.shareScanNotRead)
         }

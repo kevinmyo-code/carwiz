@@ -10,6 +10,7 @@ import androidx.compose.ui.platform.UriHandler
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -69,6 +70,8 @@ class CarCheckBlocksTest {
             OttoTheme { Column(Modifier.verticalScroll(rememberScrollState())) { CarCheckBlocks(check, scan, Units.UsCustomary, callLive, actions) } }
         }
     }
+
+    private fun assertRow(name: String, value: String) = compose.onNode(hasText(name) and hasText(value)).assertExists()
 
     private fun tap(text: String) = compose.onNodeWithText(text).performScrollTo().performClick()
 
@@ -209,5 +212,14 @@ class CarCheckBlocksTest {
         assertShown("Read Otto the VIN, or ask him to read the car.")
         assertNotShown("Check a different car", "Read it with the adapter")
         compose.onNode(hasSetTextAction()).assertDoesNotExist()
+    }
+
+    @Test
+    fun aPendingCodeShowsWithAWordThatTheStoredCodesWereNotRead() {
+        val pending = misfireCode.copy(pendingOnly = true)
+        show(checked(scan = clearedRecently.copy(codes = listOf(pending), storedCodesRead = false, prePurchase = null)))
+        assertShown("Codes not read", "its stored codes didn't come through", "P0301")
+        assertRow("Stored codes", "Not read")
+        assertNotShown("1 pending code")
     }
 }

@@ -80,6 +80,7 @@ struct CheckShown {
 
     struct CarSays {
         let codes: [FoundCode]?
+        let storedNotRead: Bool
         let bmwNotRead: Bool
         let selfChecks: SelfChecks?
         let sinceClear: SinceClear?

@@ -33,6 +33,7 @@ class GuestVinTest {
         at = Instant.parse("2026-12-14T15:00:00Z"),
         vin = lookedUp(camry),
         codes = listOf(CarCode("P0300", "Random/multiple cylinder misfire detected")),
+        storedCodesRead = true,
         notRead = emptyList(),
         frame = StoredFrame.NoneStored,
         odometerKilometres = Measured.Value(98_548.0),

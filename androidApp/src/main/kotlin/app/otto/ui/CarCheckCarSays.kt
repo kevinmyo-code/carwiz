@@ -27,6 +27,7 @@ import app.otto.voice.check.CarCheck
 import app.otto.voice.check.CheckStep
 import app.otto.voice.check.SinceClear
 import app.otto.voice.check.foundCodes
+import app.otto.voice.check.missesStoredCodes
 import app.otto.voice.check.sinceClear
 import kotlin.math.roundToInt
 
@@ -81,6 +82,7 @@ private fun CodeRows(read: GuestScan, car: CarDetails) {
             if (code.pendingOnly) Chip(stringResource(R.string.code_kind_pending), ChipTone.Neutral)
         }
     }
+    if (read.missesStoredCodes) FactRow(stringResource(R.string.check_stored_codes), stringResource(R.string.share_scan_not_read))
     if (read.bmwCodes is BmwEngineCodes.NotRead) FactRow(stringResource(R.string.bmw_codes), stringResource(R.string.share_scan_not_read))
 }
 

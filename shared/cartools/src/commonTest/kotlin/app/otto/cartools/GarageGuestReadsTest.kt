@@ -46,6 +46,10 @@ import app.otto.voice.SetupStop
 import app.otto.voice.VinLookup
 import app.otto.voice.VinLookupProblem
 import app.otto.voice.car
+import app.otto.voice.check.CarCheck
+import app.otto.voice.check.CheckHeadline
+import app.otto.voice.check.ModelRecord
+import app.otto.voice.check.foundCodes
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -225,5 +229,13 @@ class GarageGuestReadsTest {
     fun aScanThatGotNoVinHasNone() = runTest {
         val scan = Scan(Instant.parse("2026-12-14T15:00:00Z"), reads.copy(vin = Reading.NotRead.NoData))
         assertNull(assertIs<GuestRead.Read>(read(GuidedStep.Looked(obdLink, scan, null))).scan.vin)
+    }
+
+    @Test
+    fun aPendingCodeNeverHidesThatTheStoredCodesWereNotRead() = runTest {
+        val scan = looked(reads.copy(stored = Reading.NotRead.TimedOut, pending = Reading.Read(listOf(p0300))), GuestChecklist.None)
+        val check = CarCheck.Known(0, GuestCar(CarDetails.None, GuestReason.Buying, scan), ModelRecord.CarUnknown)
+        assertEquals(CheckHeadline.CodesNotRead, check.headline)
+        assertEquals(listOf("P0300"), scan.foundCodes?.map { it.code })
     }
 }

@@ -39,7 +39,7 @@ extension Words {
     static let checkActiveHelping = "The car reports a fault now. Otto can help you work out why."
     static func checkPending(_ count: some BinaryInteger) -> String { count == 1 ? "\(count) pending code" : "\(count) pending codes" }
     static let checkPendingLine = "The car noticed something and hasn't confirmed it yet."
-    static let checkCodesNotReadLine = "The car answered, but its codes didn't come through. That isn't an all-clear, so read it again."
+    static let checkCodesNotReadLine = "The car answered, but its stored codes didn't come through. That isn't an all-clear, so read it again."
     static let checkVinUnknown = "VIN not recognized"
     static let checkVinUnknownTyped = "The lookup has no car with this VIN. Check each character on the dashboard plate."
     static let checkVinUnknownRead = "The car gave this VIN, but the lookup has no car with it."
@@ -60,6 +60,7 @@ extension Words {
     static let checkAdSame = "Does the ad say the same?"
     static let checkPlugIn = "Plug in the adapter to read its codes, mileage, and VIN. Otto never clears its codes."
     static let checkCodesNow = "Codes now"
+    static let checkStoredCodes = "Stored codes"
     static let checkNoCodes = "None"
     static let checkSelfChecks = "Self-checks"
     static func checkSelfChecksLeft(_ a1: some BinaryInteger, _ a2: some BinaryInteger) -> String { "\(a1) of \(a2) not finished" }

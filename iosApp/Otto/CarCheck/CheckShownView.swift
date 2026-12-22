@@ -178,6 +178,7 @@ private extension CheckShown.CarSays {
         codes = view.codes.map { codes in
             codes.map { CheckShown.FoundCode(code: $0.code, pending: $0.pending, meaning: CheckShown.meaning($0.meaning)) }
         }
+        storedNotRead = view.storedNotRead
         bmwNotRead = view.bmwNotRead
         selfChecks = view.selfChecks.map { CheckShown.SelfChecks(unfinished: Int($0.unfinished), supported: Int($0.supported)) }
         sinceClear = view.sinceClear.map(CheckShown.sinceClear)

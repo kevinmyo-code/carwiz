@@ -38,6 +38,7 @@ enum CheckShots {
     private static func carSays(vinNote: CheckShown.VinNote) -> CheckShown.CarSays {
         CheckShown.CarSays(
             codes: [],
+            storedNotRead: false,
             bmwNotRead: false,
             selfChecks: CheckShown.SelfChecks(unfinished: 3, supported: 8),
             sinceClear: .driven(driven, atLeast: false),

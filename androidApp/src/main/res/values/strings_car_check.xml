@@ -46,7 +46,7 @@
         <item quantity="other">%1$d pending codes</item>
     </plurals>
     <string name="check_pending_line">The car noticed something and hasn\'t confirmed it yet.</string>
-    <string name="check_codes_not_read_line">The car answered, but its codes didn\'t come through. That isn\'t an all-clear, so read it again.</string>
+    <string name="check_codes_not_read_line">The car answered, but its stored codes didn\'t come through. That isn\'t an all-clear, so read it again.</string>
     <string name="check_vin_unknown">VIN not recognized</string>
     <string name="check_vin_unknown_typed">The lookup has no car with this VIN. Check each character on the dashboard plate.</string>
     <string name="check_vin_unknown_read">The car gave this VIN, but the lookup has no car with it.</string>
@@ -73,6 +73,7 @@
     <string name="check_ad_same">Does the ad say the same?</string>
     <string name="check_plug_in">Plug in the adapter to read its codes, mileage, and VIN. Otto never clears its codes.</string>
     <string name="check_codes_now">Codes now</string>
+    <string name="check_stored_codes">Stored codes</string>
     <string name="check_no_codes">None</string>
     <string name="check_self_checks">Self-checks</string>
     <string name="check_self_checks_left">%1$d of %2$d not finished</string>

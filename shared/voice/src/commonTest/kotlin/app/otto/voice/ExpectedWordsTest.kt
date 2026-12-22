@@ -49,6 +49,7 @@ class ExpectedWordsTest {
             at = firstScan,
             vin = null,
             codes = listOf(evap),
+            storedCodesRead = true,
             notRead = emptyList(),
             frame = StoredFrame.Unavailable("not read"),
             odometerKilometres = Measured.Failed("the car does not report its odometer"),

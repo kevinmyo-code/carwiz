@@ -11,11 +11,13 @@ import app.otto.voice.Measured
 import app.otto.voice.VinCheck
 import app.otto.voice.check.SinceClear
 import app.otto.voice.check.foundCodes
+import app.otto.voice.check.missesStoredCodes
 import app.otto.voice.check.sinceClear
 import kotlin.math.roundToInt
 
 class CarSaysView internal constructor(
     val codes: List<FoundCodeView>?,
+    val storedNotRead: Boolean,
     val bmwNotRead: Boolean,
     val selfChecks: SelfChecksView?,
     val sinceClear: SinceClearView?,
@@ -47,6 +49,7 @@ internal fun carSaysView(guest: GuestCar, units: Units): CarSaysView? {
     val read = guest.scan ?: return null
     return CarSaysView(
         codes = read.foundCodes?.map { FoundCodeView(it.code, it.pendingOnly, foundMeaning(it, guest.details)) },
+        storedNotRead = read.missesStoredCodes,
         bmwNotRead = read.bmwCodes is BmwEngineCodes.NotRead,
         selfChecks = read.prePurchase?.monitors?.let { SelfChecksView(it.incomplete, it.supported) },
         sinceClear = read.sinceClear?.let { sinceClearView(it, units) },

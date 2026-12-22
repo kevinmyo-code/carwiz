@@ -8,12 +8,17 @@ data class GuestScan(
     val at: Instant,
     val vin: GuestVin.LookedUp?,
     val codes: List<CarCode>?,
+    val storedCodesRead: Boolean,
     val notRead: List<String>,
     val frame: StoredFrame,
     val odometerKilometres: Measured,
     val prePurchase: PrePurchaseRead? = null,
     val bmwCodes: BmwEngineCodes? = null,
-)
+) {
+    init {
+        require(codes != null || !storedCodesRead) { "a scan that read the stored codes has a list of codes" }
+    }
+}
 
 enum class GuestChecklist { None, PrePurchase }
 

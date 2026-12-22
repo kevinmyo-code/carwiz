@@ -31,6 +31,7 @@ internal val cleanScan = GuestScan(
     at = Instant.parse("2026-12-22T15:00:00Z"),
     vin = lookedUp(accord, vin = adVin),
     codes = emptyList(),
+    storedCodesRead = true,
     notRead = emptyList(),
     frame = StoredFrame.NoneStored,
     odometerKilometres = Measured.Value(98_548.0),

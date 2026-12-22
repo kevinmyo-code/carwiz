@@ -65,8 +65,7 @@ sealed interface CheckHeadline {
             { vinsDiffer(guest) },
             { permanent(guest) },
             { cleared(guest) },
-            { guest.scan?.foundCodes?.takeIf { it.isNotEmpty() }?.let(::ActiveCodes) },
-            { CodesNotRead.takeIf { guest.scan != null && guest.scan.foundCodes == null } },
+            { guest.scan?.let(::codes) },
             { lookupTrouble(guest) },
             { (model as? ModelRecord.Found)?.takeIf { it.recalls > 0 }?.let { RecallsToCheck(it.recalls, it.vehicle) } },
             { StillLooking.takeIf { model is ModelRecord.Looking } },
@@ -83,6 +82,15 @@ sealed interface CheckHeadline {
             guest.prePurchase?.let(::permanentOnly)?.takeIf { it.isNotEmpty() }?.let(::PermanentCodes)
 
         private fun cleared(guest: GuestCar): ClearedRecently? = guest.prePurchase?.let(::recentClear)?.let(::ClearedRecently)
+
+        private fun codes(scan: GuestScan): CheckHeadline? {
+            val active = ActiveCodes(scan.foundCodes.orEmpty())
+            return when {
+                active.isAlarm -> active
+                !scan.storedCodesRead -> CodesNotRead
+                else -> active.takeIf { it.codes.isNotEmpty() }
+            }
+        }
 
         private fun lookupTrouble(guest: GuestCar): CheckHeadline? = when (val lookup = guest.vin?.lookup) {
             VinLookup.UnknownVin -> VinUnknown

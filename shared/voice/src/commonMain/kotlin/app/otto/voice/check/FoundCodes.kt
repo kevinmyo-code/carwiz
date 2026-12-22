@@ -9,3 +9,5 @@ val GuestScan.foundCodes: List<CarCode>?
         val bmw = (bmwCodes as? BmwEngineCodes.Read)?.codes.orEmpty()
         return codes?.plus(bmw) ?: bmw.takeIf { it.isNotEmpty() }
     }
+
+val GuestScan.missesStoredCodes: Boolean get() = !storedCodesRead && foundCodes != null

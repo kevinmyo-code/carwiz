@@ -59,7 +59,20 @@ class CheckHeadlineTest {
 
     @Test
     fun aReadWithoutTheCodesSaysSoBeforeTheRecalls() {
-        assertEquals(CheckHeadline.CodesNotRead, headline(cleanScan.copy(codes = null)))
+        assertEquals(CheckHeadline.CodesNotRead, headline(cleanScan.copy(codes = null, storedCodesRead = false)))
+    }
+
+    @Test
+    fun aPendingCodeAloneNeverHidesUnreadStoredCodesButAFaultStillLeads() {
+        val pending = CarCode("P0171", "System too lean", pendingOnly = true)
+        val unread = cleanScan.copy(codes = listOf(pending), storedCodesRead = false)
+        assertEquals(CheckHeadline.CodesNotRead, headline(unread))
+        assertTrue(unread.missesStoredCodes)
+        val withAFault = unread.copy(bmwCodes = BmwEngineCodes.Read(listOf(misfire)))
+        assertEquals(CheckHeadline.ActiveCodes(listOf(pending, misfire)), headline(withAFault))
+        assertTrue(withAFault.missesStoredCodes)
+        assertEquals(CheckHeadline.ActiveCodes(listOf(pending)), headline(unread.copy(storedCodesRead = true)))
+        assertFalse(cleanScan.missesStoredCodes)
     }
 
     @Test
@@ -92,7 +105,7 @@ class CheckHeadlineTest {
     @Test
     fun aBmwsOwnCodesCountAsCodes() {
         val shadow = CarCode("2C57", "Charging pressure control")
-        val bmw = cleanScan.copy(codes = null, bmwCodes = BmwEngineCodes.Read(listOf(shadow)))
+        val bmw = cleanScan.copy(codes = null, storedCodesRead = false, bmwCodes = BmwEngineCodes.Read(listOf(shadow)))
         assertEquals(CheckHeadline.ActiveCodes(listOf(shadow)), headline(bmw))
     }
 
