@@ -117,8 +117,12 @@ class Scanning(
 
     suspend fun addCar(name: String) {
         val offer = current.value as? ScanState.NewCar ?: return
-        val id = newId()
-        garage.update { it.addScanned(id, name, offer.vin, offer.scan) }
+        val id = garage.edit { before ->
+            when (val received = before.receive(offer.scan, target = null)) {
+                is Received.Saved -> received.garage to received.car
+                is Received.UnknownCar -> newId().let { before.addScanned(it, name, offer.vin, offer.scan) to it }
+            }
+        }
         log("added car ${id.value}")
         linked = LinkedCar.Own(id)
         refreshRead.value = RefreshRead.OwnCar
