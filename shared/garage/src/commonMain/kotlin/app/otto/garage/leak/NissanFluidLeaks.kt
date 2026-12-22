@@ -36,17 +36,18 @@ internal val NISSAN_FLUID_LEAKS = listOf(
         part = "Clutch slave cylinder",
         fluid = LeakingFluid.BrakeFluid,
         cars = S13_KA24E + KA24DE,
-        look = "On a manual car, look at the side of the gearbox where the slave cylinder pushes the clutch lever. A torn or wet rubber boot means " +
-            "it leaks. The clutch pedal goes soft or stays down, and the reservoir empties.",
+        look = "On a manual car, look at the side of the gearbox where the slave cylinder pushes the clutch lever. Fluid at its rubber boot " +
+            "means that the seal inside leaks. A torn boot that is dry is not a leak. The clutch pedal goes soft or stays down, and the reservoir empties.",
         guide = "240sx-clutch-bleed",
-        source = "https://forums.nicoclub.com/clutch-failure-89-s13-t353333.html",
+        source = "https://www.240sxforums.com/threads/help-is-my-clutch-slave-cylinder-broken.134499/",
     ),
     FluidLeak(
         part = "Clutch master cylinder",
         fluid = LeakingFluid.BrakeFluid,
         cars = S13_KA24E + KA24DE,
-        look = "On a manual car, look around the clutch master cylinder on the firewall, and at the frame rail below it, where the fluid drips.",
+        look = "On a manual car, look around the clutch master cylinder on the firewall, and inside the car above the clutch pedal, " +
+            "where the fluid can run down.",
         guide = "240sx-clutch-bleed",
-        source = "https://forums.nicoclub.com/clutch-fluid-leak-t163293.html",
+        source = "https://www.240sxforums.com/threads/clutch-problem-slave-cylinder.93145/",
     ),
 )

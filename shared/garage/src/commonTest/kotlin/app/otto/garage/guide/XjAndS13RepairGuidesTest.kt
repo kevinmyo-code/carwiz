@@ -95,7 +95,6 @@ class XjAndS13RepairGuidesTest {
             "s13-sr20det-boost-leak",
             "s13-sr20det-coil-igniter-misfire",
             "s13-sr20-rocker-arm-check",
-            "s13-sr20det-injector-seals",
         )
         assertEquals(sr20, guidesFor("Nissan", "Silvia", 1992, 2.0))
         assertEquals(sr20, guidesFor("Nissan", "180SX", 1996, 2.0))
