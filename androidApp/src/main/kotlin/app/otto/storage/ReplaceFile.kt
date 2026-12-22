@@ -24,3 +24,5 @@ internal fun File.deleteWithItsNewCopy() {
     Files.deleteIfExists(newCopy.toPath())
     Files.deleteIfExists(toPath())
 }
+
+internal fun File.deleteNewCopies() = walk().filter { it.isFile && it.name.endsWith(NEW_COPY) }.forEach { Files.deleteIfExists(it.toPath()) }

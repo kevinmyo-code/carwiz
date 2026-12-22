@@ -6,12 +6,14 @@ import app.otto.graph.OwnFiles
 import app.otto.log.AndroidDebugLog
 import app.otto.storage.CarPhotoFolder
 import app.otto.storage.SetAsideFolder
+import app.otto.storage.deleteNewCopies
 import java.io.File
 import java.nio.file.Files
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 fun androidFiles(
+    filesDir: File,
     garageCopies: SetAsideFolder,
     sharedLog: File,
     sharedLogbooks: File,
@@ -26,6 +28,7 @@ fun androidFiles(
         EraseStep("shared logbooks") { deleteFolder(sharedLogbooks) },
         EraseStep("camera photo") { deleteIfThere(cameraPhoto) },
         EraseStep("car photos", carPhotos::removeAll),
+        EraseStep("half-written files") { withContext(Dispatchers.IO) { filesDir.deleteNewCopies() } },
         EraseStep("companion dongle") { withContext(Dispatchers.Main.immediate) { companion.keepOnly(null) } },
     ),
     clearDebugLog = log::clear,

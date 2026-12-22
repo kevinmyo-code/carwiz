@@ -86,7 +86,7 @@ class AndroidFilesTest {
             androidWatches = address
         }
     }
-    private val own = androidFiles(garageCopies, sharedLog, sharedLogbooks, cameraPhoto, carPhotos, companion, log)
+    private val own = androidFiles(folder, garageCopies, sharedLog, sharedLogbooks, cameraPhoto, carPhotos, companion, log)
     private val phone = SavedPhoneData({}, hold, garage, memory, history, drives, crashes, {}, own, log)
 
     @AfterTest

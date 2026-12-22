@@ -49,7 +49,11 @@ class LogUploader(
 
     suspend fun <T> droppingUnsent(work: suspend () -> T): T = sending.withLock {
         forgetUnsent()
-        work()
+        try {
+            work()
+        } finally {
+            pending.clear()
+        }
     }
 
     private suspend fun forgetUnsent() {

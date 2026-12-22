@@ -191,7 +191,7 @@ open class OttoApplication : Application(), BackgroundHost {
     }
 
     val dataDeletion: DataDeletion by lazy {
-        val own = androidFiles(garageCopies, sharedDebugLog(this), sharedLogbooks(this), cameraShot(this).file, carPhotos, dongleCompanion, debugLog)
+        val own = androidFiles(filesDir, garageCopies, sharedDebugLog(this), sharedLogbooks(this), cameraShot(this).file, carPhotos, dongleCompanion, debugLog)
         graph.dataDeletion(vendorWiring.installToken(this), vendorWiring.installRemoval(), account::forgetOnPhone, own, Dispatchers.IO)
     }
 
