@@ -12,7 +12,7 @@ internal val HONDA_K_SERIES_DRIVETRAIN_GUIDES = listOf(
         title = "Manual gearbox fluid",
         cars = K20_CIVICS + civicCar(2002..2005, 2.0) + acuraCar("RSX", 2002..2006),
         signs = "The manual gearbox feels stiff or notchy, or its fluid has never been changed. The wrong fluid can cause this too. Do this before you " +
-            "blame the gearbox. It does not apply to an automatic RSX.",
+            "blame the gearbox. It does not apply to an automatic.",
         difficulty = Difficulty.Moderate,
         time = "About 1 hour",
         tools = listOf(
@@ -147,7 +147,7 @@ internal val HONDA_K_SERIES_DRIVETRAIN_GUIDES = listOf(
             JACK_STANDS,
             "Do not run the car in gear on jack stands. It can drive off them. That step needs a lift.",
             "Use only Honda Dual Pump Fluid II. Do not use automatic transmission fluid, and do not top up old fluid with the new kind.",
-            "A front-wheel drive CR-V has no rear differential, so its noise comes from something else.",
+            "A front-wheel drive CR-V has no rear differential, so its noise comes from something else. Honda's bulletin covers every four-wheel drive CR-V from 2002 to 2006, but only early 2007 ones.",
         ),
         source = "https://charm.li/Honda/2004/CR-V%204WD%20L4-2.4L/Repair%20and%20Diagnosis/Technical%20Service%20Bulletins/Customer%20Interest/Drivetrain%20-%20Rear%20Differential%20Moaning%2FGroaning%20On%20Turns/",
     ),

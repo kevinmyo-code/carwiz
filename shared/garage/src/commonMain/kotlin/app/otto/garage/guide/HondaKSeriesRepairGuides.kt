@@ -15,7 +15,7 @@ internal val VALVE_COVER_OVERSPRAY_CARS = listOf(
 
 internal const val SEAL_THE_FOUR_CORNERS =
     "Put a small dab of liquid gasket on the four spots where the head's surface has a joint: two at the timing chain case, and two at the last " +
-        "cam holder at the other end. Fit the cover within 5 minutes."
+        "cam holder at the other end. Fit the cover within 4 minutes."
 
 internal const val COVER_NUT_ORDER =
     "Tighten the cover nuts in three passes. Start with the one beside the oil filler cap, go on to the timing chain end, and do the far end last."
@@ -87,9 +87,9 @@ internal val HONDA_K_SERIES_REPAIR_GUIDES = listOf(
             "Take off the coil cover, the coils, the hoses and brackets on the valve cover, and then the valve cover. Take the spark plugs out too, so the engine turns easily.",
             "Turn the crank clockwise until cylinder 1, at the timing chain end, is at top dead center. The punch marks on both cam gears point up, and the line marks on the two gears face each other.",
             "On cylinder 1, slide the feeler gauge between each adjusting screw and its valve stem. The two intake gaps should be 0.21 to 0.25 millimeters.",
-            "The two exhaust gaps should be 0.25 to 0.29 millimeters on the Civic Si, the Type R, and the RSX Type S. On the base RSX, set them to 0.28 to 0.32.",
+            "The two exhaust gaps should be 0.25 to 0.29 millimeters on the Civic Si, the Type R, and the RSX Type S. On the base RSX, and on the ordinary 2.0 liter Civic that was sold outside America, set them to 0.28 to 0.32.",
             "If a gap is wrong, loosen the locknut and turn the screw until the gauge slides with a slight drag.",
-            "Oil the locknut threads, hold the screw still, and tighten the nut to 20 newton meters. On the base RSX, the exhaust nuts get 14. Then measure again, because the gap can move.",
+            "Oil the locknut threads, hold the screw still, and tighten the nut to 20 newton meters. On the cars with the wider gap, the exhaust nuts get 14. Then measure again, because the gap can move.",
             "Turn the crank 180 degrees clockwise, and do cylinder 3.",
             "Turn it 180 degrees more for cylinder 4, and another 180 for cylinder 2.",
             "Clean the valve cover groove, the gasket, and both metal faces until they are dry, and seat the gasket in the groove.",
@@ -111,8 +111,8 @@ internal val HONDA_K_SERIES_REPAIR_GUIDES = listOf(
         id = "honda-valve-cover-oil-leak",
         title = "Oil leak at the valve cover",
         cars = VALVE_COVER_OVERSPRAY_CARS + civicTypeR(2006..2011),
-        signs = "Oil seeps from under the valve cover and runs down the engine, often with a burnt oil smell. Honda found paint in the cover's gasket " +
-            "groove on many of these cars, so a new gasket alone may leak again.",
+        signs = "Oil seeps from under the valve cover and runs down the engine, often with a burnt oil smell. Honda traced a leak like this to paint in the " +
+            "cover's gasket groove, so a new gasket alone may leak again.",
         difficulty = Difficulty.Moderate,
         time = "1 to 2 hours, plus a 3 hour wait before the first start",
         tools = listOf(
@@ -152,8 +152,8 @@ internal val HONDA_K_SERIES_REPAIR_GUIDES = listOf(
         id = "honda-civic-side-engine-mount-check",
         title = "Knock or rattle over bumps from the engine mount",
         cars = listOf(civicCar(2006..2010)),
-        signs = "A knock or rattle comes from the front passenger side when you drive over bumps at about 15 to 20 miles per hour. Honda traced it " +
-            "to the fluid-filled engine mount on that side. No trouble code sets.",
+        signs = "A knock or rattle comes from the front right, the passenger side on an American car, when you drive over bumps at about 15 to 20 " +
+            "miles per hour. Honda traced it to the fluid-filled engine mount on that side. No trouble code sets.",
         difficulty = Difficulty.Easy,
         time = "20 minutes for the check. A shop replaces the mount.",
         tools = listOf("Flashlight", "Clean rag"),
@@ -161,12 +161,12 @@ internal val HONDA_K_SERIES_REPAIR_GUIDES = listOf(
         steps = listOf(
             "Drive slowly over a bump that you know, with the windows down and the radio off. Listen for whether the noise is at the front right or at the rear.",
             "Park, turn the engine off, let it cool, and open the hood.",
-            "Find the large rubber mount between the engine and the body on the passenger side.",
+            "Find the large rubber mount between the engine and the body on the car's right side.",
             "Look at the rubber with a flashlight for tears. Look for fluid on the mount or running down below it.",
             "A torn or leaking mount needs replacing, and Honda says no more testing is needed.",
-            "If the mount is dry and whole on a 2006 or early 2007 Civic Si, it can still rattle inside. A Honda shop can test that with a spacer in the mount.",
-            "If the noise is at the rear, reach in behind each rear wheel with the car parked, and squeeze the shock absorber's dust cover about 15 centimeters above its bottom edge. If it will not squeeze in, the bump stop inside has slid down. Honda replaces both rear shocks on some 2006 to early 2009 Civics for this.",
-            "If the noise comes while you turn the wheel slowly, on a 2008 or early 2009 Civic, ask a shop to check the torque of the steering gearbox bolts.",
+            "If the mount is dry and whole on a 2006 or early 2007 Civic, it can still rattle inside. A Honda shop can test that with a spacer in the mount.",
+            "If the noise is at the rear on a 2006 to early 2009 coupe or Civic Si, ask a shop to put the car on a lift and squeeze the dust cover of each rear shock, as Honda bulletin 09-005 says. If a bump stop inside has slid down, Honda replaces both rear shocks. The squeeze means nothing with the wheels on the ground.",
+            "If the noise comes while you turn the wheel slowly, on some 2008 and early 2009 Civics, ask a shop to check the torque of the steering gearbox bolts.",
             "To replace the mount, a shop holds the engine up under the oil pan, takes out the upper torque rod and the bracket, and swaps the mount.",
         ),
         cautions = listOf(
@@ -190,7 +190,7 @@ internal val HONDA_K_SERIES_REPAIR_GUIDES = listOf(
         difficulty = Difficulty.Easy,
         time = "15 minutes to start, then a check at every fill-up",
         tools = listOf("Clean rag", "Flashlight", "Notebook or phone for the log"),
-        parts = listOf("0W-20 engine oil for the Accord, the TSX, and the 2012 Civic Si. A shop that specializes in the Japanese Type R uses 10W-40 in it."),
+        parts = listOf("0W-20 engine oil for the Accord, the TSX, and the 2012 Civic Si. For a Type R, use the grade in its own manual. One Japanese shop that specializes in the sedan recommends 10W-40."),
         steps = listOf(
             "Park on level ground, turn the engine off, wait a few minutes, and read the dipstick twice.",
             "Look for a leak first. Check the edge of the valve cover, the front of the engine by the lowest pulley, and the ground under the car.",
@@ -201,8 +201,8 @@ internal val HONDA_K_SERIES_REPAIR_GUIDES = listOf(
             "Warm the engine up gently before you accelerate hard, and use Top Tier gas. Honda says that cold, hard acceleration with dirty fuel makes the deposits.",
             "On a 2012 Civic Si, slow down with the brakes more and with high engine speed less. Honda says that strong engine braking pulls oil past the rings.",
             "After about 1,000 miles, take the log to a dealer or a shop, and ask for an oil consumption test.",
-            "On a Japanese Type R, one specialist shop plans an early engine rebuild when the car uses half a liter to one liter in 1,000 kilometers.",
-            "If the test shows high use on one of the other cars, Honda's repair is new pistons and rings. Honda allows about 14 hours of work on the Civic Si, so get a quote first.",
+            "On a Japanese Type R, one specialist shop says to think about an engine rebuild when the car uses half a liter to one liter in 1,000 kilometers.",
+            "If the test shows high use on one of the other cars, Honda's repair is new pistons and rings. Honda allows about 14 hours of work on the Civic Si, so get a quote first. Honda's extra cover for some 2008 to 2011 Accords ended 8 years after the car was first sold.",
         ),
         cautions = listOf(
             "Never let the level fall below the lower mark. Low oil wears the engine and can set a VTEC code.",
