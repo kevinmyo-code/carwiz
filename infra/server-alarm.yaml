@@ -2,8 +2,8 @@ AWSTemplateFormatVersion: "2010-09-09"
 Description: >-
   Otto server alarm: a function asks the server a question every minute, and an
   alarm emails you when 5 answers in a row are missing or wrong. Deploy in
-  us-west-2, so that the alarm still works when the server's region, us-east-2,
-  is down. See docs/server-down.md#how-the-alarms-work.
+  us-east-2, because the account allows no other region. See
+  docs/server-down.md#how-the-alarms-work.
 
 Parameters:
   AlertEmail:
