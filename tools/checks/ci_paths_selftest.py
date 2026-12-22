@@ -1,7 +1,15 @@
+import os
+import subprocess
 import sys
+import tempfile
+from pathlib import Path
 
-from ci_paths import PATHS, base_commit, decide
+from ci_paths import PATHS, decide
 
+CI_PATHS = Path(__file__).with_name("ci_paths.py")
+GH = """#!/bin/bash
+[[ "$*" == *"/checks.yml/runs?branch=dev&event=push&status=success"* ]] && echo "$LAST_PASSED"
+"""
 PULL_REQUEST = ("pull_request", "refs/pull/1/merge")
 DEV = ("push", "refs/heads/dev")
 MASTER = ("push", "refs/heads/master")
@@ -10,6 +18,39 @@ MASTER = ("push", "refs/heads/master")
 def runs(event, ref, changed):
     return {job for job, run in decide(event, ref, changed).items() if run}
 
+
+def runs_after(merges, passed, event="push", ref="refs/heads/dev"):
+    with tempfile.TemporaryDirectory() as folder:
+        repo, out, gh = (Path(folder) / name for name in ("repo", "out", "gh"))
+        gh.write_text(GH)
+        gh.chmod(0o755)
+
+        def git(*command):
+            who = ["-c", "user.name=test", "-c", "user.email=test@example.com"]
+            return subprocess.run(["git", "-C", repo, *who, *command], capture_output=True, text=True, check=True).stdout.strip()
+
+        subprocess.run(["git", "init", "--quiet", repo], check=True)
+        commits = []
+        for path in merges:
+            (repo / path).parent.mkdir(parents=True, exist_ok=True)
+            (repo / path).write_text("changed")
+            git("add", path)
+            git("commit", "--quiet", "--message", path)
+            commits.append(git("rev-parse", "HEAD"))
+        env = {
+            "PATH": f"{folder}{os.pathsep}{os.environ['PATH']}",
+            "GITHUB_OUTPUT": str(out),
+            "GITHUB_REPOSITORY": "someone/otto",
+            "EVENT": event,
+            "REF": ref,
+            "PR_BASE": commits[0] if event == "pull_request" else "",
+            **({} if passed is None else {"LAST_PASSED": commits[passed]}),
+        }
+        subprocess.run([sys.executable, CI_PATHS], cwd=repo, env=env, capture_output=True, check=True)
+        return {line.split("=")[0] for line in out.read_text().splitlines() if line.endswith("=true")}
+
+
+SHARED_THEN_DOCS = ("README.md", "shared/voice/src/x.kt", "docs/release.md")
 
 CASES = [
     ("docs only runs nothing", runs(*PULL_REQUEST, ["docs/prd-v1.md"]), set()),
@@ -21,20 +62,17 @@ CASES = [
     ("the iPhone workflow runs the iPhone build", runs(*DEV, [".github/workflows/ios.yml"]), {"ios"}),
     ("master always runs everything", runs(*MASTER, ["docs/prd-v1.md"]), set(PATHS)),
     ("no base runs everything", runs(*DEV, None), set(PATHS)),
+    ("a pull request runs what it changes", runs_after(SHARED_THEN_DOCS, None, *PULL_REQUEST), {"gradle", "ios"}),
+    ("a docs merge also runs what the cancelled run before it left out", runs_after(SHARED_THEN_DOCS, passed=0), {"gradle", "ios"}),
+    ("a docs merge runs nothing when the run before it passed", runs_after(SHARED_THEN_DOCS, passed=1), set()),
+    ("a branch that never passed runs everything", runs_after(SHARED_THEN_DOCS, None), set(PATHS)),
 ]
-
-BASES = [
-    ("a pull request diffs from its base", base_commit("pull_request", "abc", "def"), "abc"),
-    ("a push diffs from the commit before", base_commit("push", "", "def"), "def"),
-    ("a new branch has no base", base_commit("push", "", "0" * 40), None),
-]
-
 
 def main():
-    failures = [name for name, got, want in CASES + BASES if got != want]
-    for name in failures:
-        print(f"FAIL: {name}")
-    print(f"ci_paths self-test: {len(CASES) + len(BASES) - len(failures)} passed, {len(failures)} failed")
+    failures = [f"{name}: got {got}, want {want}" for name, got, want in CASES if got != want]
+    for failure in failures:
+        print(f"FAIL: {failure}")
+    print(f"ci_paths self-test: {len(CASES) - len(failures)} passed, {len(failures)} failed")
     return 1 if failures else 0
 
 

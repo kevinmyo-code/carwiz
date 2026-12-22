@@ -16,6 +16,9 @@ jobs:
   changes:
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    permissions:
+      actions: read
+      contents: read
     outputs:
       gradle: ${{ steps.paths.outputs.gradle }}
       backend: ${{ steps.paths.outputs.backend }}
@@ -30,7 +33,7 @@ jobs:
           EVENT: ${{ github.event_name }}
           REF: ${{ github.ref }}
           PR_BASE: ${{ github.event.pull_request.base.sha }}
-          PUSH_BEFORE: ${{ github.event.before }}
+          GH_TOKEN: ${{ github.token }}
         run: python tools/checks/ci_paths.py
   repo-check:
     runs-on: ubuntu-latest
