@@ -25,7 +25,8 @@ The phone keeps the main copy. It saves locally first and syncs in the backgroun
 | `garage` | `["car", id, "name"]` | The car's name, and whether Otto made it. |
 | `garage` | `["car", id, "told", field]` | One thing that the user told Otto: the make, model, year, engine, fuel, or build. |
 | `garage` | `["car", id, "notKnown", detail]` | When the user said that they do not know this detail. |
-| `garage` | `["car", id, "odometer"]` | The told and the read odometer. |
+| `garage` | `["car", id, "odometer", "told"]` | The mileage that the user last told Otto or wrote in the logbook. |
+| `garage` | `["car", id, "odometer", "car"]` | The mileage that Otto last read from the car, and whether the user stands by the told one where the two do not fit. |
 | `garage` | `["car", id, "interval", service]` | The interval that the user set for one service. |
 | `garage` | `["car", id, "serviceNotKnown", service]` | When the user said that they do not know when this service was last done. |
 | `garage` | `["car", id, "quickCheck"]` | When Otto offered the quick check. |
@@ -39,6 +40,7 @@ The phone keeps the main copy. It saves locally first and syncs in the backgroun
 | `memory` | `["deletedCall", time]` | That the user deleted this call. |
 | `memory` | `["forgotten", kind, id]` | When the user told Otto to forget one fact, one note, or one field of the profile. |
 | `memory` | `["forgotEverything"]` | When the user last emptied the memory. |
+| `memory` | `["brought", time]` | The times of the calls whose words a phone brought along when it joined the account at this time. |
 
 Each thing that a user can change by itself has its own part. So a new oil interval on one phone and a new name on another phone both stay.
 
@@ -165,16 +167,18 @@ A car owns its parts. When the car is deleted, its parts go with it, and a part 
 | Name | The newer name. A name that the user typed wins over one that Otto made. |
 | Told | The newer answer. An engine or a build keeps the older one's fields where the newer has none. |
 | Not known, and the quick check | The latest time. |
-| Odometer | The latest reading from each source. |
+| Told mileage | The latest reading. |
+| Read mileage | The latest reading. When both sides hold the same one, the user stands by the told one when either side says so. |
 | Interval | The newer one. Setting it back to the default is an edit too, not a delete. |
 | Entry | The larger count of equal entries. An edited entry is a new entry and a delete of the old one, so two different edits keep both. |
 | Scan and clear | They do not change after they are saved. |
-| Diagnosis | The one that got further: open, then fixed, then judged. |
+| Diagnosis | The one that got further: open, then fixed, then judged. Of two judgements the earlier one stands, as on one phone. |
 | Fact | The wordings of every call, joined. The text and the state then come from the wordings, as on one phone. An open issue's question for the next call comes from the call that last reworded the issue. |
 | Note | The newer one. |
 | Trait | The one learned later. |
 | Deleted call | It does not change after it is saved. |
 | Forgotten, and forgot everything | The latest time. |
+| Brought | The calls of both. |
 
 Each phone's own rules hold for what arrives too. The phone runs them after every pull, and what they change goes up in the same round. For example:
 
@@ -218,8 +222,9 @@ Otto reads a call after it ends, and a phone with no network reads it hours late
 
 - A fact stays when a later call spoke of it, with the words of that later call.
 - **Undo** removes the `forgotten` part again.
-- A time more than a day ahead counts for nothing, because it comes from a phone with a wrong clock.
-- A deleted car needs no such part. Each phone forgets the facts and notes of the car when the car goes.
+- A phone that signs in keeps what its own calls said before, even when the user had emptied the account's memory earlier. The phone names those calls in a `brought` part. Nothing that the user forgot before the sign-in touches them, on any phone. What the user forgets after it covers them too.
+- A time later than the phone's own clock counts as now, because it comes from a phone with a fast clock. Otherwise Otto would also forget what the user says next.
+- A deleted car has no such part. Each phone forgets the facts and notes of the car when the car goes.
 
 ## Signing out
 
@@ -292,6 +297,7 @@ The tests in `shared/garage` and `shared/voice` hold the exact JSON of each part
 | When to sync, and what one round does | `AccountSync`, `AccountRound`, and `StoreRound` in `shared/sync` |
 | What to do when two phones differ | `PullSettling` in `shared/sync`, `PartMerging.kt` in `shared/garage`, and `MemoryPartMerging.kt` in `shared/voice` |
 | Each store's own rules | `GarageOwnRules.kt` in `shared/garage` and `MemoryOwnRules.kt` in `shared/voice` |
+| What a forget covers, and what a phone brings | `BroughtCalls.kt` in `shared/voice` |
 | The seal | `RecordSeal` in `shared/sync`, over each app's `SyncCipher` |
 | The garage and the memory as parts | `SyncedGarage` in `shared/garage` and `SyncedMemory` in `shared/voice` |
 | The requests | `BackendSyncServer` in `shared/backend` |
@@ -327,11 +333,13 @@ What a user may notice:
 - A logbook entry that the user corrects while signed out stands there twice after the next sign-in, once as it was and once corrected. A correction is a new entry and a delete of the old one, and a delete from that time does not count.
 - A diagnosis keeps the logbook entry that closed it, even when the user corrected or deleted that entry on another phone before the two synced.
 - A name that the user gave in a call that Otto reads late replaces a newer name from another phone.
-- When two phones learned the same fact and the user then forgets or rewords it on one of them, the old words can come back. It happens only when the other phone meanwhile read an earlier call about its own copy, and had not synced yet.
+- When two phones learned the same fact and the user forgets or rewords it on one of them before both have synced, the other phone's copy can come back once. Forgetting it again removes it on every phone.
+- When a phone deletes a car before it heard of another phone's newest call about that car, the notes from that call show up on it. They go when the other phone syncs.
 - When both phones made the same part before they ever synced, such as a name for the same car, the phones cannot tell which one is newer. The one that is already on the account wins.
 - The page for service intervals saves every interval that it shows. An interval that another phone changes while the page is open is overwritten.
 - **Undo** does nothing for a fact whose car has not arrived yet.
-- A phone whose clock is far ahead ages out facts too early, and the other phones then lose them too.
+- A phone whose clock is far ahead ages out facts too early, and the other phones then lose them too. When the user tells Otto on that phone to forget something, what they say about it until the next sync of another phone goes too.
+- On a phone whose clock is behind, what the user tells Otto to forget covers less. What another phone heard in the last minutes or hours stays, by as much as the clock is off.
 - Another phone of a deleted account learns only that it is signed out. Its **Delete my data** sheet goes on to say that the account keeps a copy.
 - When the app is killed while it clears up after a car that sync removed, that car's photo and drives can stay on the phone.
 
