@@ -67,6 +67,15 @@ class CaseEvidenceTest {
     private fun clean(at: Instant, stored: List<DtcCode> = emptyList()) = CaseSnapshot(at, stored, emptyList(), emptyList())
 
     @Test
+    fun anUnchangedCodeKeepsItsLastSavedScanHoweverOldButNotThatDaysWeather() {
+        val garage = car().scanned(call - 30.days, "P0171", outside = cold, frame = storedFrame(p0171)).diagnosed()
+        assertEquals(
+            CaseEvidence(clean(call, listOf(p0171)).copy(frame = CaseFrame(p0171, mapOf(LivePid.EngineSpeed to 812.5)))),
+            garage.evidence(),
+        )
+    }
+
+    @Test
     fun aDiagnosisKeepsWhatItsNewestRecentScanRead() {
         val garage = car().scanned(call - 2.days, "P0420").scanned(call - 1.days, "P0171", outside = cold, frame = storedFrame(p0171)).diagnosed()
         assertEquals(
@@ -89,9 +98,9 @@ class CaseEvidenceTest {
     }
 
     @Test
-    fun aScanOlderThanAWeekSaysNothingAboutTheDiagnosis() {
-        val garages = listOf(call - 7.days, call - 7.days - 1.minutes).map { car().scanned(it, "P0171").diagnosed().evidence()?.before }
-        assertEquals(listOf(clean(call, listOf(p0171)), CaseSnapshot(call)), garages)
+    fun aScanOlderThanAWeekWithoutTheCodeSaysNothingAboutTheDiagnosis() {
+        val garages = listOf(call - 7.days, call - 7.days - 1.minutes).map { car().scanned(it, "P0420").diagnosed().evidence()?.before }
+        assertEquals(listOf(clean(call, listOf(p0420)), CaseSnapshot(call)), garages)
     }
 
     @Test

@@ -37,9 +37,13 @@ data class CaseSnapshot(
 data class CaseFrame(val code: DtcCode, val values: Map<LivePid, Double>)
 
 internal fun SavedCar.evidenceAt(call: Instant, codes: Set<DtcCode>): CaseEvidence {
-    val around = scans.filter { it.at >= call - CaseEvidence.RECENT && it.at <= call + CaseEvidence.SCANNED_IN_THE_CALL }
-    val scan = around.lastOrNull { it.reads.found(codes).isNotEmpty() } ?: around.lastOrNull()
-    return CaseEvidence(CaseSnapshot.of(scan, call, codes))
+    val known = scans.filter { it.at <= call + CaseEvidence.SCANNED_IN_THE_CALL }
+    val recentFrom = call - CaseEvidence.RECENT
+    val recent = known.filter { it.at >= recentFrom }
+    val scan = recent.lastOrNull { it.reads.found(codes).isNotEmpty() }
+        ?: known.lastOrNull()?.takeIf { it.at >= recentFrom || it.reads.found(codes).isNotEmpty() }
+    val snapshot = CaseSnapshot.of(scan, call, codes)
+    return CaseEvidence(if (scan != null && scan.at < recentFrom) snapshot.copy(outside = null) else snapshot)
 }
 
 internal fun Diagnosis.after(scan: Scan?, asOf: Instant): Diagnosis = copy(evidence = evidence?.copy(after = CaseSnapshot.of(scan, asOf, codes)))
