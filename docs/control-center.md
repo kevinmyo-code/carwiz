@@ -27,7 +27,7 @@ A case leaves the list 90 days after the phone last sent it. The page shows the 
 
 Google Play's test devices are left out of the diagnoses, the user counts, and the charts and shown as one Test devices count. See [test devices](../backend/README.md#test-devices). A vendor without its key shows as not set up. A vendor that refuses or does not answer shows as unavailable with the reason, never as $0. The backend tables and the endpoints are described in [the backend readme](../backend/README.md#the-business-dashboard).
 
-AWS usage is the cost before credits. On the Free plan the credits cover it, so the bill stays at $0 until the credits run out.
+AWS usage is the cost before credits and refunds, because the request to Cost Explorer leaves both out. On the Free plan the credits cover it, so the bill stays at $0 until the credits run out.
 
 ## Spend ceilings
 

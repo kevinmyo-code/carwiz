@@ -301,6 +301,7 @@
     tile($("users"), "Active today", u.active_today);
     tile($("users"), "Active 7 days", u.active_7d);
     tile($("users"), "Active 30 days", u.active_30d);
+    tile($("users"), "Cost per active user, 30 days", u.active_30d ? fineDollars(u.estimated_cents_30d / u.active_30d) : "-");
     tile($("users"), "New 7 days", u.new_7d);
     tile($("users"), "Returning 7 days", u.returning_7d);
     tile($("users"), "Test devices", u.test_devices);
@@ -311,7 +312,6 @@
     tile($("month"), "Calls", mo.calls);
     tile($("month"), "Talk minutes", mo.talk_minutes);
     tile($("month"), "Consults", mo.consults);
-    tile($("month"), "Cost per active user", u.active_30d ? fineDollars(mo.estimated_cents / u.active_30d) : "-");
     tile($("month"), "Users at cost cap", mo.installs_at_spend_cap, mo.installs_at_spend_cap > 0);
 
     const money = m.money;

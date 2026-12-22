@@ -95,6 +95,9 @@ Resources:
         CostFilters:
           Service:
             - Amazon Bedrock
+        CostTypes:
+          IncludeCredit: false
+          IncludeRefund: false
       NotificationsWithSubscribers:
         - Notification:
             NotificationType: ACTUAL

@@ -15,6 +15,6 @@ module FeedbackIssueRemoval
     true
   rescue GithubIssues::Refused => e
     Rails.logger.warn("feedback_issue_delete failed issue=#{queued.github_issue} why=#{e.message.inspect}")
-    false
+    !e.is_a?(GithubIssues::Unavailable)
   end
 end

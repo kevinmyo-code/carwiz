@@ -6,7 +6,7 @@ class ProfilesController < ApplicationController
   end
 
   def update
-    user.rename(ProfileName.parse(params[:name]))
+    user.rename(ProfileName.parse(request_body["name"]))
     render json: user.profile
   rescue ProfileName::Invalid => e
     render json: { error: e.message }, status: :bad_request

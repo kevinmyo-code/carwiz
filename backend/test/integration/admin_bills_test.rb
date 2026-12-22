@@ -52,7 +52,9 @@ class AdminBillsTest < ActionDispatch::IntegrationTest
     costs = @aws.requests.pop
     assert_equal "AWSInsightsIndexService.GetCostAndUsage", costs.headers["x-amz-target"]
     assert_match(%r{\AAWS4-HMAC-SHA256 Credential=AKIDCOSTEXAMPLE/20261219/us-east-1/ce/aws4_request}, costs.headers["authorization"])
-    assert_equal({ "Start" => "2026-12-01", "End" => "2026-12-20" }, JSON.parse(costs.body)["TimePeriod"])
+    asked_aws = JSON.parse(costs.body)
+    assert_equal({ "Start" => "2026-12-01", "End" => "2026-12-20" }, asked_aws["TimePeriod"])
+    assert_equal({ "Not" => { "Dimensions" => { "Key" => "RECORD_TYPE", "Values" => %w[Credit Refund] } } }, asked_aws["Filter"])
     assert_not_includes response.body, "test-cost-secret"
   end
 

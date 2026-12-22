@@ -1,5 +1,6 @@
 class RequestBodyLimit
   BODY_BYTES = 4_000_000
+  CUT_OFF_BYTES = 4 * BODY_BYTES
 
   def initialize(app)
     @app = app

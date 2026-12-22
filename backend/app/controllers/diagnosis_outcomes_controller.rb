@@ -1,6 +1,4 @@
 class DiagnosisOutcomesController < ApplicationController
-  wrap_parameters false
-
   rescue_from DiagnosisOutcomeForm::Invalid do |error|
     render json: { error: error.message }, status: :bad_request
   end
@@ -8,11 +6,11 @@ class DiagnosisOutcomesController < ApplicationController
   STATUS = CallTranscriptsController::STATUS.merge(replaced: :ok).freeze
 
   def create
-    answer install.keep_outcome(DiagnosisOutcomeForm.parse(request.request_parameters), day: Date.current)
+    answer install.keep_outcome(DiagnosisOutcomeForm.parse(request_body), day: Date.current)
   end
 
   def replace
-    answer install.keep_latest_outcome(DiagnosisOutcomeForm.parse_case(params[:outcome_id], request.request_parameters), day: Date.current)
+    answer install.keep_latest_outcome(DiagnosisOutcomeForm.parse_case(params[:outcome_id], request_body), day: Date.current)
   end
 
   private

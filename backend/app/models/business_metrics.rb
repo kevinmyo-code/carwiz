@@ -36,6 +36,7 @@ class BusinessMetrics
       active_today: active_on(today..today).size,
       active_7d: active_on((today - 6)..today).size,
       active_30d: active_on(days).size,
+      estimated_cents_30d: SpendRates.cents(talk_s: of_people(VoiceTalk).where(day: days).sum(:seconds), consults: of_people(Consult).where(day: days).count),
       returning_7d: returning_7d
     }
   end
