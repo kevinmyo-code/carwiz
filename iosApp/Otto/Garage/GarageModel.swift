@@ -10,6 +10,7 @@ final class GarageModel: ObservableObject {
 
     private let garage: PhoneGarage
     private let sharedFiles: SharedFiles
+    private let reports: PhoneReports
     private var watch: CallWatch?
     private var adds: Int64 = 0
     private var logs: Int64 = 0
@@ -20,6 +21,7 @@ final class GarageModel: ObservableObject {
     init(phone: OttoPhone) {
         garage = phone.garage
         sharedFiles = phone.sharedFiles
+        reports = phone.reports
         watch = garage.watch { [weak self] page in
             self?.page = page
             self?.show()
@@ -78,9 +80,29 @@ final class GarageModel: ObservableObject {
         logbookChanged(Words.entryDeleted)
     }
 
-    func sharedLogbook(_ shows: SharedLogbook.Shows, for car: GarageShown.Car) -> SharedLogbook {
-        guard let source = car.source, let view = garage.sharedLogbook(car: source, vin: shows.vin, details: shows.details, codes: shows.codes) else { return .empty }
-        return SharedLogbook(view: view)
+    func sharedHistory(_ shows: SharedHistory.Shows, for car: GarageShown.Car) -> SharedHistory {
+        guard let source = car.source, let view = garage.sharedHistory(car: source, vin: shows.vin, health: shows.health, details: shows.details) else { return .empty }
+        return SharedHistory(view: view)
+    }
+
+    var historySharing: HistorySharing {
+        HistorySharing(
+            pdf: { [self] printed, name in
+                try await SealedHistoryPdf(checkPage: reports.checkPage, seal: seal).write(printed, to: pdfFile(name))
+            },
+            spreadsheet: { [self] rows, name in
+                let url = try pdfFile(name)
+                try Data(reports.csv(rows: rows).utf8).write(to: url)
+                return url
+            }
+        )
+    }
+
+    @MainActor
+    private func seal(_ pdf: Data) async -> Data? {
+        await withCheckedContinuation { answer in
+            reports.seal(pdf: pdf) { answer.resume(returning: $0) }
+        }
     }
 
     func hasGuessToShare(_ car: GarageShown.Car) -> Bool {
@@ -182,6 +204,24 @@ final class GarageModel: ObservableObject {
     func closeBuildOffer(_ car: GarageShown.Car) {
         guard let source = car.source else { return }
         garage.closeBuildOffer(car: source)
+    }
+
+    func buildSheetActions(for car: GarageShown.Car, synced: Bool) -> BuildSheetActions {
+        BuildSheetActions(
+            synced: synced,
+            anotherCar: { [garage] sheet in
+                guard let source = car.source, let other = garage.anotherCarsSheet(car: source, read: sheet) else { return nil }
+                return Words.sheetAnotherCar(other.sheetEnds, other.carEnds)
+            },
+            onSave: { [garage] sheet in
+                guard let source = car.source else { return }
+                garage.saveBuildSheet(car: source, read: sheet)
+            },
+            onRemove: { [garage] in
+                guard let source = car.source else { return }
+                garage.removeBuildSheet(car: source)
+            }
+        )
     }
 
     func selectAnotherCar() {

@@ -116,6 +116,9 @@ dependencies {
     implementation(libs.androidx.credentials)
     implementation(libs.androidx.credentials.play.services)
     implementation(libs.googleid)
+    implementation(libs.androidx.camera.camera2)
+    implementation(libs.androidx.camera.compose)
+    implementation(libs.androidx.camera.lifecycle)
     implementation(libs.androidx.exifinterface)
     implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.androidx.lifecycle.viewmodel)
@@ -128,6 +131,8 @@ dependencies {
     implementation(libs.play.integrity)
     implementation(libs.kotlinx.coroutines.play.services)
     implementation(libs.play.app.update)
+    implementation(libs.mlkit.barcode)
+    implementation(libs.mlkit.text)
     constraints {
         implementation(libs.androidx.fragment) { because("Play's app-update library brings a Fragment too old for registerForActivityResult") }
     }

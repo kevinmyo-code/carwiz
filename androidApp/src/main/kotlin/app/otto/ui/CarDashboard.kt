@@ -25,6 +25,7 @@ import app.otto.garage.CodesStart
 import app.otto.garage.RepairTap
 import app.otto.garage.SavedCar
 import app.otto.garage.ScanState
+import app.otto.garage.SheetCheck
 import app.otto.garage.TakeStep
 import app.otto.garage.TypedVin
 import app.otto.garage.VinSource
@@ -60,6 +61,7 @@ fun CarDashboard(
     onSwitch: () -> Unit,
     onRename: (String) -> Unit,
     vinActions: VinActions,
+    sheetActions: BuildSheetActions,
     onMaintenance: () -> Unit,
     onCall: () -> Unit,
     onAsk: (TakeStep) -> Unit,
@@ -72,9 +74,11 @@ fun CarDashboard(
     onCodes: (CodesStart) -> Unit,
     onShareScan: () -> Unit,
     modifier: Modifier = Modifier,
+    onOpen3d: (() -> Unit)? = null,
 ) {
     var renaming by rememberSaveable { mutableStateOf(false) }
     var typingVin by rememberSaveable { mutableStateOf(false) }
+    var optionsSheet by rememberSaveable { mutableStateOf<OptionsSheet?>(null) }
     val facts = remember(car, units) { car.carFacts(units, Clock.System.now()) }
     val due = remember(car) { car.serviceDue(Clock.System.now()) }
     val take = remember(car, openIssues) { car.ottosTake(Clock.System.now(), openIssues) }
@@ -112,8 +116,10 @@ fun CarDashboard(
             item { LiveDataEntry(onLiveData, below) }
             item { DriveHistoryRow(onDriveHistory, below) }
             item { RepairGuidesRow(guides, onGuides, below) }
+            onOpen3d?.let { item { Car3dRow(it, below) } }
             last?.let { item { ReadingsSection(it.reads, below) } }
             built?.let { item { BuildSection(it, below) } }
+            item { FactoryOptionsSection(car.buildSheet, onOpen = { optionsSheet = it }, below) }
             item { CarDetailsSection(car, photo, photoActions, units, onRename = { renaming = true }, onTypeVin = { typingVin = true }, below) }
             item { ScanPanel(scan, scanActions, below) }
         }
@@ -121,6 +127,7 @@ fun CarDashboard(
     }
     if (renaming) RenameSheet(car.name, onRename = { onRename(it); renaming = false }, onDismiss = { renaming = false })
     if (typingVin && car.vinSource != VinSource.Car) VinSheet(car.vin, vinActions, onDismiss = { typingVin = false })
+    FactoryOptionsSheets(optionsSheet, car.buildSheet, sheetActions, onOpen = { optionsSheet = it })
 }
 
 @Composable
@@ -169,6 +176,11 @@ private fun RepairGuidesRow(guides: Int, onOpen: () -> Unit, modifier: Modifier 
     }
 }
 
+@Composable
+private fun Car3dRow(onOpen: () -> Unit, modifier: Modifier = Modifier) {
+    ListBlock(modifier) { OpenRow(stringResource(R.string.car_3d), stringResource(R.string.car_3d_about), onOpen) }
+}
+
 @PreviewLightDark
 @Composable
 private fun CarPreview() {
@@ -178,7 +190,7 @@ private fun CarPreview() {
             picked = true,
             openIssues = emptyList(),
             photo = null,
-            photoActions = CarPhotoActions({}, {}, {}),
+            photoActions = CarPhotoActions({}, {}, {}, {}),
             units = Units.UsCustomary,
             scan = ScanState.Idle,
             scanActions = ScanActions({}, {}, {}, {}, {}),
@@ -187,6 +199,7 @@ private fun CarPreview() {
             onSwitch = {},
             onRename = {},
             vinActions = VinActions({ TypedVin.Empty }, {}),
+            sheetActions = BuildSheetActions(synced = false, check = { SheetCheck.NoOptions }, onSave = {}, onRemove = {}),
             onMaintenance = {},
             onCall = {},
             onAsk = {},

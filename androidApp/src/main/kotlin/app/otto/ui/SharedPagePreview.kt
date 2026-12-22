@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
@@ -13,6 +14,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import app.otto.R
@@ -24,23 +26,24 @@ import app.otto.theme.OttoTheme
 private const val ROWS_SHOWN = 3
 
 @Composable
-fun SharedPagePreview(page: PrintedLogbook, modifier: Modifier = Modifier) {
+fun SharedPagePreview(page: PrintedHistory, modifier: Modifier = Modifier) {
     val colors = OttoTheme.colors
     PreviewPaper(modifier) {
         Text(page.label, style = OttoTheme.type.label, color = colors.paperMuted)
         Text(page.model, style = OttoTheme.type.title, color = colors.onPaper)
-        PaperLine(page.vin)
-        PaperLine(page.summary)
-        PreviewRows(page.rows)
+        page.facts.forEach { Text(it, style = OttoTheme.type.small, color = colors.onPaper) }
+        page.leftOut?.let { PaperLine(it) }
+        page.sections.forEach { SectionPreview(it) }
+        page.table?.let { TablePreview(it) }
+        if (page.sections.isEmpty() && page.table == null) PaperLine(stringResource(R.string.share_page_empty))
     }
 }
 
 @Composable
-private fun PreviewRows(rows: List<PrintedRow>) {
-    if (rows.isEmpty()) {
-        PaperLine(stringResource(R.string.share_page_empty))
-        return
-    }
+private fun TablePreview(table: PrintedTable) {
+    val rows = table.rows
+    Text(table.head, Modifier.padding(top = OttoSpace.row).semantics { heading() }, style = OttoTheme.type.heading, color = OttoTheme.colors.onPaper)
+    PaperLine(table.note)
     rows.take(ROWS_SHOWN).forEach { row ->
         HorizontalDivider(thickness = OttoStroke.rule, color = OttoTheme.colors.paperRule)
         PreviewRow(row)

@@ -4,12 +4,14 @@ import android.content.Context
 import app.otto.BuildConfig
 import app.otto.backend.AccountServer
 import app.otto.backend.BackendAccountServer
+import app.otto.backend.BackendCarTransfers
 import app.otto.backend.BackendInstallRemoval
 import app.otto.backend.BackendLogUploads
 import app.otto.backend.BackendOutcomeUploads
 import app.otto.backend.BackendPushRegistrations
 import app.otto.backend.BackendRefused
 import app.otto.backend.BackendRegistration
+import app.otto.backend.BackendReportSealer
 import app.otto.backend.BackendSyncServer
 import app.otto.backend.BackendTranscriptUploads
 import app.otto.backend.BackendVehicleKnowledge
@@ -21,9 +23,11 @@ import app.otto.backend.InstallRemoval
 import app.otto.backend.InstallToken
 import app.otto.backend.KeystoreCipher
 import app.otto.backend.NoBackendKnowledge
+import app.otto.backend.NoCarTransferServer
 import app.otto.backend.NoLogServer
 import app.otto.backend.NoOutcomeServer
 import app.otto.backend.NoPushServer
+import app.otto.backend.NoReportSealer
 import app.otto.backend.NoTranscriptServer
 import app.otto.backend.NoWantedBuilds
 import app.otto.backend.OkHttpCalls
@@ -36,8 +40,11 @@ import app.otto.backend.TestLabCheck
 import app.otto.backend.WantedBuildsSource
 import app.otto.bedrock.OkHttpConverseStream
 import app.otto.cartesia.OkHttpCartesiaSockets
+import app.otto.garage.CarTransferServer
 import app.otto.garage.LogUploads
 import app.otto.garage.OutcomeUploads
+import app.otto.garage.ReportSealer
+import app.otto.obd.DebugLog
 import app.otto.graph.AppBuild
 import app.otto.graph.DirectVoice
 import app.otto.graph.VendorLinks
@@ -117,6 +124,12 @@ class VendorWiring(private val backend: String?, private val appLog: VoiceLog) {
         } else {
             NoOutcomeServer
         }
+
+    fun reportSealer(context: Context): ReportSealer =
+        if (backend != null) BackendReportSealer(OkHttpCalls(backendClient(context)), backend) else NoReportSealer
+
+    fun carTransfers(context: Context, log: DebugLog): CarTransferServer =
+        if (backend != null) BackendCarTransfers(OkHttpCalls(backendClient(context)), backend, log) else NoCarTransferServer
 
     fun wantedBuilds(): WantedBuildsSource =
         if (backend != null) BackendWantedBuilds(OkHttpCalls(http), backend, Platform.Android) else NoWantedBuilds

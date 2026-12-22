@@ -43,6 +43,10 @@ extension CarCodes {
         bmw = view.bmw.map(BmwCodes.init(view:))
     }
 
+    static func listed(_ view: CodeMeaningView) -> Bool {
+        !(view is MakerSpecificMeaningView || view is UnknownMeaningView)
+    }
+
     static func meaning(_ view: CodeMeaningView) -> String {
         if let known = view as? KnownMeaningView {
             return known.text

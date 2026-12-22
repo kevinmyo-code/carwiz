@@ -78,7 +78,7 @@ targets:
         UIBackgroundModes: [audio, bluetooth-central]
         NSMicrophoneUsageDescription: Otto listens during a call so he can answer you.
         NSBluetoothAlwaysUsageDescription: Otto uses Bluetooth to find and connect to your OBD2 adapter.
-        NSCameraUsageDescription: Otto uses the camera to take a photo of your car, or one to show him during a call.
+        NSCameraUsageDescription: Otto uses the camera to take a photo of your car, to read its VIN or build sheet, or to show him something during a call.
         ITSAppUsesNonExemptEncryption: false
         OttoBackendURL: $(OTTO_BACKEND_URL)
         FirebaseCrashlyticsCollectionEnabled: false
@@ -86,6 +86,8 @@ targets:
         CFBundleURLTypes:
           - CFBundleURLName: Google sign-in
             CFBundleURLSchemes: [$(OTTO_GOOGLE_IOS_URL_SCHEME)]
+          - CFBundleURLName: Car from its last owner
+            CFBundleURLSchemes: [otto-car]
         UIAppFonts:
           - red_hat_display_black.ttf
           - red_hat_display_bold.ttf

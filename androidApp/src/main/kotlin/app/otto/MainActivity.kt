@@ -19,10 +19,14 @@ import app.otto.log.shareDebugLog
 import app.otto.theme.OttoTheme
 import app.otto.ui.AccountViewModel
 import app.otto.ui.CallViewModel
+import app.otto.ui.Car3dTrial
+import app.otto.ui.Car3dViewModel
+import app.otto.ui.CarWalkViewModel
 import app.otto.ui.DeleteDataViewModel
 import app.otto.ui.DeleteUploadsViewModel
 import app.otto.ui.DriveHistoryViewModel
 import app.otto.ui.GarageViewModel
+import app.otto.ui.HandoverViewModel
 import app.otto.ui.MemoryViewModel
 import app.otto.ui.OttoApp
 import app.otto.ui.PastCallsViewModel
@@ -38,7 +42,7 @@ class MainActivity : ComponentActivity() {
         viewModelFactory {
             initializer {
                 val app = application as OttoApplication
-                GarageViewModel(app.graph.garage, app.graph.carWatch, app.graph.callMemory, app.carPhotos, app.graph.drives)
+                GarageViewModel(app.graph.garage, app.graph.carWatch, app.graph.callMemory, app.carPhotos, app.car3d, app.carWalks, app.graph.drives)
             }
         }
     }
@@ -100,6 +104,26 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    private val handover: HandoverViewModel by viewModels {
+        viewModelFactory {
+            initializer { HandoverViewModel((application as OttoApplication).carHandovers) }
+        }
+    }
+
+    private val car3d: Car3dViewModel by viewModels {
+        viewModelFactory {
+            initializer { Car3dViewModel((application as OttoApplication).car3d) }
+        }
+    }
+
+    private val carWalk: CarWalkViewModel by viewModels {
+        viewModelFactory {
+            initializer { CarWalkViewModel((application as OttoApplication).carWalks) }
+        }
+    }
+
+    private val car3dTrial: Car3dTrial by lazy { Car3dTrial(car3d, carWalk) { (application as OttoApplication).walkGear } }
+
     override fun onStart() {
         super.onStart()
         val app = application as OttoApplication
@@ -116,8 +140,14 @@ class MainActivity : ComponentActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        if (openCarLink(intent)) return
         calls.showLiveCall()
         openTappedRecall(intent)
+    }
+
+    private fun openCarLink(intent: Intent?): Boolean {
+        if (intent?.action != Intent.ACTION_VIEW || intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return false
+        return intent.dataString?.let(handover.desk::opened) ?: false
     }
 
     private fun openTappedRecall(intent: Intent?) {
@@ -127,7 +157,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        if (savedInstanceState == null) openTappedRecall(intent)
+        if (savedInstanceState == null && !openCarLink(intent)) openTappedRecall(intent)
         val app = application as OttoApplication
         setContent {
             val appearance by app.savedAppearance.appearance.collectAsStateWithLifecycle()
@@ -154,6 +184,9 @@ class MainActivity : ComponentActivity() {
                         deleteUploads,
                         reportIssue,
                         driveHistory,
+                        handover,
+                        car3dTrial,
+                        app.savedTrialLock,
                         app.units,
                         app.background.refusal.raised,
                         app.dongleCompanion,

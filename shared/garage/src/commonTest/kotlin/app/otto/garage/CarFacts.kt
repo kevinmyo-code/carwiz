@@ -25,6 +25,7 @@ private fun SavedCar.facts(): Facts = buildMap {
     maintenance.entries.groupingBy(::entryText).eachCount().forEach { (entry, count) -> put("entry $entry", count) }
     scans.forEach { put("scan ${it.at.toEpochMilliseconds()}", it.reads) }
     clears.forEach { put("clear ${it.at.toEpochMilliseconds()}", it.before to it.end) }
+    buildSheet?.let { put("build sheet", BuildSheetRecord.of(it)) }
     diagnoses.forEach { put("diagnosis ${it.call.toEpochMilliseconds()}", it.fact()) }
 }
 
@@ -83,6 +84,7 @@ private fun SavedCar.answers(fact: String, saidAt: Any): Boolean {
 }
 
 private fun SavedCar.replaced(saved: Any): Boolean {
+    if ((saved as? BuildSheetRecord)?.sheet()?.fits(vin) == false) return true
     val was = (saved as? DiagnosisRecord)?.diagnosis() ?: return false
     return was.state == DiagnosisState.Open && diagnoses.any { it.codes == was.codes && it.symptom == was.symptom && it.call > was.call }
 }

@@ -165,6 +165,9 @@ internal data class CarRecord(
     val counted: JsonElement? = null,
     val driven: JsonElement? = null,
     val buildFactsToldAt: Long? = null,
+    val buildSheet: JsonElement? = null,
+    val receivedAt: Long? = null,
+    val sent: JsonElement? = null,
 ) {
     fun car() = SavedCar(
         CarId(id),
@@ -180,20 +183,24 @@ internal data class CarRecord(
         diagnoses().orEmpty(),
         syncedAs?.let(::AccountCarId),
         buildFactsToldAt = buildFactsToldAt?.let(Instant::fromEpochMilliseconds),
+        buildSheet = buildSheet(),
+        receivedAt = receivedAt?.let(Instant::fromEpochMilliseconds),
+        sent = sent.readOrNull(SentCarRecord.serializer())?.sent(),
     ).let { it.named(name, byOtto = nameByOtto ?: it.nameFitsDetails) }
 
     fun problems(): List<GarageProblem> =
-        listOfNotNull(vinNotRead(), odometer.odometerNotRead(), carOdometer.odometerNotRead(), toldNotRead(), notKnownNotRead(), maintenanceNotRead(), clearsNotRead(), diagnosesNotRead())
+        listOfNotNull(vinNotRead(), odometer.odometerNotRead(), carOdometer.odometerNotRead(), toldNotRead(), notKnownNotRead(), maintenanceNotRead(), clearsNotRead(), diagnosesNotRead(), buildSheetNotRead())
 
     fun dropped(): List<DroppedPart> = listOfNotNull(
         decode?.takeIf { decode() == null }?.let { DroppedPart("VIN decode of car $id") },
         counted?.takeIf { counted() == null }?.let { DroppedPart("counted distance of car $id") },
         driven?.takeIf { driven() == null }?.let { DroppedPart("driven distance of car $id") },
+        sent?.takeIf { it.readOrNull(SentCarRecord.serializer())?.sent() == null }?.let { DroppedPart("transfer link of car $id") },
     )
 
     fun losesSyncedParts(): Boolean = of(car()).synced() != synced()
 
-    private fun synced() = copy(decode = null, nameByOtto = null, counted = null, driven = null)
+    private fun synced() = copy(decode = null, nameByOtto = null, counted = null, driven = null, sent = null)
 
     private fun counted(): CountedDistance? = counted.readOrNull(CountedDistanceRecord.serializer())?.counted()
 
@@ -229,6 +236,11 @@ internal data class CarRecord(
     private fun diagnosesNotRead(): GarageProblem.DetailsNotRead? =
         diagnoses?.takeIf { diagnoses() == null }?.let { GarageProblem.DetailsNotRead(name, it.toString()) }
 
+    private fun buildSheet(): BuildSheet? = buildSheet.readOrNull(BuildSheetRecord.serializer())?.sheet()
+
+    private fun buildSheetNotRead(): GarageProblem.DetailsNotRead? =
+        buildSheet?.takeIf { buildSheet() == null }?.let { GarageProblem.DetailsNotRead(name, it.toString()) }
+
     private fun JsonElement?.odometerNotRead(): GarageProblem.DetailsNotRead? =
         this?.takeIf { it.readOrNull(OdometerRecord.serializer()) == null }?.let { GarageProblem.DetailsNotRead(name, it.toString()) }
 
@@ -252,6 +264,9 @@ internal data class CarRecord(
             car.odometers.counted?.let { recordJson.encodeToJsonElement(CountedDistanceRecord.serializer(), CountedDistanceRecord.of(it)) },
             car.odometers.driven?.let { recordJson.encodeToJsonElement(DrivenDistanceRecord.serializer(), DrivenDistanceRecord.of(it)) },
             car.buildFactsToldAt?.toEpochMilliseconds(),
+            car.buildSheet?.let { recordJson.encodeToJsonElement(BuildSheetRecord.serializer(), BuildSheetRecord.of(it)) },
+            car.receivedAt?.toEpochMilliseconds(),
+            car.sent?.let { recordJson.encodeToJsonElement(SentCarRecord.serializer(), SentCarRecord.of(it)) },
         )
     }
 }
