@@ -3,14 +3,15 @@ package app.otto.garage.guide
 import app.otto.model.CarDetails
 import app.otto.model.Engine
 import app.otto.model.Fuel
+import app.otto.model.Induction
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class MitsubishiRepairGuidesTest {
-    private fun guides(model: String, year: Int, liters: Double? = null): List<String> = checkedRepairGuides
-        .forCar(CarDetails("Mitsubishi", model, year, liters?.let { Engine.Combustion(it, 4) }, Fuel.Gasoline))
+    private fun guides(model: String, year: Int, liters: Double? = null, turbo: Boolean = false): List<String> = checkedRepairGuides
+        .forCar(CarDetails("Mitsubishi", model, year, liters?.let { Engine.Combustion(it, 4, induction = if (turbo) Induction.Turbocharged else null) }, Fuel.Gasoline))
         .map { it.id }
 
     @Test
@@ -27,6 +28,33 @@ class MitsubishiRepairGuidesTest {
         assertTrue("evo-x-sst-fluid" in guides("Evo X", 2010))
         assertEquals(emptyList(), guides("Lancer Evolution", 2006, 2.0))
         assertEquals(listOf("lancer-cvt-fluid"), guides("Lancer", 2012, 2.0))
+    }
+
+    @Test
+    fun theRalliartSharesOnlyTheEvoGuidesThatFitIt() {
+        val ralliart = guides("Lancer", 2010, 2.0, turbo = true)
+        assertTrue("evo-x-boost-check" in ralliart)
+        assertTrue("evo-x-transfer-case-oil" in ralliart)
+        assertFalse("evo-x-rear-differential-oil" in ralliart)
+        assertFalse("evo-x-clutch-pedal-check" in ralliart)
+        assertFalse("evo-x-brake-pads" in ralliart)
+    }
+
+    @Test
+    fun theFuelSmellGuideIsForTheYearsWithAFuelLeakRecall() {
+        assertTrue("evo-x-fuel-smell-check" in guides("Lancer Evolution", 2009))
+        assertTrue("evo-x-fuel-smell-check" in guides("Lancer Ralliart", 2014))
+        assertFalse("evo-x-fuel-smell-check" in guides("Lancer Evolution", 2012))
+    }
+
+    @Test
+    fun theUsMirageSharesTheOldLancerEngineGuidesExceptTheValveAdjustment() {
+        val shared = listOf("ck-lancer-spark-plugs", "ck-lancer-rough-idle-check", "ck-lancer-timing-belt")
+        assertEquals(shared, guides("Mirage", 1998, 1.5))
+        assertEquals(shared, guides("Mirage", 2001, 1.8))
+        assertEquals(emptyList(), guides("Mirage", 2015, 1.2))
+        assertTrue("ck-lancer-valve-clearance" in guides("Lancer", 1998))
+        assertFalse("ck-lancer-valve-clearance" in guides("Lancer", 2004, 2.0))
     }
 
     @Test
