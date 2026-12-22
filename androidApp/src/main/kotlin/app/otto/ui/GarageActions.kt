@@ -15,8 +15,11 @@ import androidx.compose.ui.platform.LocalContext
 import app.otto.background.notificationPermissions
 import app.otto.ble.DongleCompanion
 import app.otto.ble.bluetoothPermissions
+import app.otto.garage.Garage
 import app.otto.garage.NearbyAdapter
 import app.otto.garage.ScanProblem
+import app.otto.garage.checkBuildSheet
+import app.otto.garage.readTypedVin
 import app.otto.model.CarId
 
 @Composable
@@ -27,6 +30,16 @@ internal fun rememberCarPhotoActions(viewModel: GarageViewModel, car: CarId): Ca
         onNoPhotoApp = { viewModel.photoFailed(CarPhotoTrouble.NoPhotoApp) },
     )
 }
+
+internal fun vinActions(viewModel: GarageViewModel, garage: Garage, car: CarId) =
+    VinActions(read = { garage.readTypedVin(car, it) }, onType = { viewModel.typeVin(car, it) })
+
+internal fun buildSheetActions(viewModel: GarageViewModel, garage: Garage, car: CarId, synced: Boolean) = BuildSheetActions(
+    synced,
+    check = { garage.checkBuildSheet(car, it) },
+    onSave = { viewModel.saveBuildSheet(car, it) },
+    onRemove = { viewModel.removeBuildSheet(car) },
+)
 
 @Composable
 internal fun rememberLogbookActions(viewModel: GarageViewModel, car: CarId): LogbookActions = remember(viewModel, car) {

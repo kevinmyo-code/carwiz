@@ -89,7 +89,7 @@ private fun VinEntryBlock(entry: VinEntry, canKeep: Boolean, actions: CarCheckAc
 
 @Composable
 private fun VinAsk(entry: VinEntry, actions: CarCheckActions) {
-    CheckVinField(entry.text, actions.onType, help = vinHelp(entry.trouble), isError = entry.trouble != null)
+    VinField(entry.text, actions.onType, help = vinHelp(entry.trouble), isError = entry.trouble != null)
     when (val trouble = entry.trouble) {
         is VinTrouble.OwnCar -> MainButton(stringResource(R.string.open_car, trouble.name), { actions.onOpenCar(trouble.id) }, Modifier.fillMaxWidth())
         is VinTrouble.NotAVin, null -> MainButton(stringResource(R.string.check_look_up), actions.onLookUp, Modifier.fillMaxWidth(), enabled = entry.text.isNotBlank())

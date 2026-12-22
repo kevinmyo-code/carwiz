@@ -24,6 +24,7 @@ private fun SavedCar.placing(piece: CarPiece): SavedCar = when (piece) {
     is CarPiece.Scanned -> copy(scans = scans.withNewest(piece.scan) { it.at.savedAs(piece.scan.at) })
     is CarPiece.Cleared -> copy(clears = clears.withNewest(piece.clear) { it.at.savedAs(piece.clear.at) })
     is CarPiece.Diagnosed -> withDiagnosis(piece.diagnosis)
+    is CarPiece.LeftFactoryWith -> copy(buildSheet = piece.sheet)
 }
 
 private fun OdometerReadings.placing(pieces: List<CarPiece>): OdometerReadings {

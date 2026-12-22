@@ -1,10 +1,7 @@
 package app.otto.photo
 
 import android.graphics.Bitmap
-import android.graphics.BitmapFactory
-import android.graphics.Matrix
 import android.net.Uri
-import androidx.exifinterface.media.ExifInterface
 import app.otto.voice.Photo
 import app.otto.voice.PhotoType
 import java.io.ByteArrayOutputStream
@@ -15,31 +12,7 @@ import kotlinx.coroutines.withContext
 
 class BitmapPhotoReader(private val open: (Uri) -> InputStream?, private val work: CoroutineContext = Dispatchers.IO) : PhotoReader {
     override suspend fun read(source: Uri): Photo = withContext(work) {
-        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-        stream(source).use { BitmapFactory.decodeStream(it, null, bounds) }
-        check(bounds.outWidth > 0 && bounds.outHeight > 0) { "the picked file is not an image" }
-        val sampled = BitmapFactory.Options().apply { inSampleSize = sampleFor(maxOf(bounds.outWidth, bounds.outHeight)) }
-        val decoded = checkNotNull(stream(source).use { BitmapFactory.decodeStream(it, null, sampled) }) { "the photo did not decode" }
-        val exif = stream(source).use { ExifInterface(it) }
-        Photo(jpeg(upright(decoded, exif)), PhotoType.Jpeg)
-    }
-
-    private fun stream(source: Uri): InputStream = checkNotNull(open(source)) { "the photo could not be opened" }
-
-    private fun sampleFor(longEdge: Int): Int {
-        var sample = 1
-        while (longEdge / (sample * 2) >= Photo.LONG_EDGE_PX) sample *= 2
-        return sample
-    }
-
-    private fun upright(bitmap: Bitmap, exif: ExifInterface): Bitmap {
-        val scale = minOf(1f, Photo.LONG_EDGE_PX.toFloat() / maxOf(bitmap.width, bitmap.height))
-        val mirror = if (exif.isFlipped) -1f else 1f
-        val matrix = Matrix().apply {
-            postScale(scale * mirror, scale)
-            postRotate(exif.rotationDegrees.toFloat())
-        }
-        return Bitmap.createBitmap(bitmap, 0, 0, bitmap.width, bitmap.height, matrix, true)
+        Photo(jpeg(uprightPhoto(Photo.LONG_EDGE_PX) { open(source) }), PhotoType.Jpeg)
     }
 
     private fun jpeg(bitmap: Bitmap): ByteArray {

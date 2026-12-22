@@ -16,15 +16,7 @@ struct CheckVinField: View {
     }
 
     var body: some View {
-        Field(
-            label: Words.detailVin,
-            text: edited,
-            capitals: .characters,
-            keyboard: .asciiCapable,
-            help: help,
-            wrong: wrong,
-            face: .code
-        )
+        VinField(label: Words.detailVin, text: edited, help: help, wrong: wrong)
         .onChange(of: text) { _, now in
             typed = now
         }

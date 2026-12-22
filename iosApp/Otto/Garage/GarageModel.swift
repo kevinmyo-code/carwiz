@@ -184,6 +184,24 @@ final class GarageModel: ObservableObject {
         garage.closeBuildOffer(car: source)
     }
 
+    func buildSheetActions(for car: GarageShown.Car, synced: Bool) -> BuildSheetActions {
+        BuildSheetActions(
+            synced: synced,
+            anotherCar: { [garage] sheet in
+                guard let source = car.source, let other = garage.anotherCarsSheet(car: source, read: sheet) else { return nil }
+                return Words.sheetAnotherCar(other.sheetEnds, other.carEnds)
+            },
+            onSave: { [garage] sheet in
+                guard let source = car.source else { return }
+                garage.saveBuildSheet(car: source, read: sheet)
+            },
+            onRemove: { [garage] in
+                guard let source = car.source else { return }
+                garage.removeBuildSheet(car: source)
+            }
+        )
+    }
+
     func selectAnotherCar() {
         garage.selectAnotherCar()
     }

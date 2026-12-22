@@ -15,6 +15,7 @@ import app.otto.garage.ScanShare
 import app.otto.garage.TypedVin
 import app.otto.garage.addByHand
 import app.otto.garage.buildFactsTold
+import app.otto.garage.checkBuildSheet
 import app.otto.garage.deleteService
 import app.otto.garage.edit
 import app.otto.garage.editService
@@ -28,7 +29,9 @@ import app.otto.garage.newCarId
 import app.otto.garage.read
 import app.otto.garage.readOdometerForm
 import app.otto.garage.readTypedVin
+import app.otto.garage.removeBuildSheet
 import app.otto.garage.repairTapped
+import app.otto.garage.saveBuildSheet
 import app.otto.garage.setIntervals
 import app.otto.garage.trend
 import app.otto.garage.typeVin
@@ -192,6 +195,13 @@ class PhoneGarage internal constructor(
     fun typeVin(car: GarageCarView, typed: String) = edit { it.typeVin(car.id, typed) }
 
     fun closeBuildOffer(car: GarageCarView) = edit { it.buildFactsTold(car.id, Clock.System.now()) }
+
+    fun anotherCarsSheet(car: GarageCarView, read: ReadSheetView): AnotherCarsSheetView? =
+        saved.garage.value?.checkBuildSheet(car.id, read.sheet)?.let(::anotherCarsSheetView)
+
+    fun saveBuildSheet(car: GarageCarView, read: ReadSheetView) = edit { it.saveBuildSheet(car.id, read.sheet, Clock.System.now()).first }
+
+    fun removeBuildSheet(car: GarageCarView) = edit { it.removeBuildSheet(car.id) }
 
     fun selectAnotherCar() = edit(Garage::selectAnotherCar)
 
