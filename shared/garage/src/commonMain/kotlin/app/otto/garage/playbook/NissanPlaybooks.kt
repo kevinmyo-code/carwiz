@@ -42,10 +42,12 @@ internal val NISSAN_PLAYBOOKS: List<CodePlaybook> = listOf(
             Cause("a cracked, loose or blocked hose at the MAP/BARO switch valve", RepairKind.VacuumLeak),
             Cause("a stuck MAP/BARO switch valve", RepairKind.Other),
             Cause("damaged wiring at the valve", RepairKind.Wiring),
+            Cause("a failed pressure sensor", RepairKind.MapSensor),
         ),
         test = null,
         fix = "This small valve switches the pressure sensor between outside air and the intake manifold. Check its hoses for cracks " +
-            "and blockage, then its connector. The valve should click when it is powered. If it does not, replace it.",
+            "and blockage, then its connector. The valve should click when it is powered. If it does not, replace it. If it clicks " +
+            "and the hoses are clear, suspect the pressure sensor.",
         cost = CostRange(lowUsd = 20, highUsd = 250),
     ),
     CodePlaybook(
@@ -65,26 +67,37 @@ internal val NISSAN_PLAYBOOKS: List<CodePlaybook> = listOf(
         causes = listOf(
             Cause("damaged wiring or a loose connector at the EGR control solenoid", RepairKind.Wiring),
             Cause("a failed EGR control solenoid", RepairKind.EgrValve),
-            Cause("a cracked or blocked vacuum hose at the solenoid", RepairKind.VacuumLeak),
         ),
         test = null,
-        fix = "With the key on and the engine off, unplug and replug the solenoid's connector and listen for a click. If it does not " +
-            "click, check its wiring, then replace it. Check its vacuum hoses at the same time.",
+        fix = "This is an electrical fault. With the key on and the engine off, unplug and replug the solenoid's connector and listen " +
+            "for a click. If it does not click, check its wiring, then replace it.",
         cost = EGR_COST,
     ),
     CodePlaybook(
-        codes = codes("P1401", "P1402"),
+        codes = codes("P1401"),
         causes = listOf(
-            Cause("an EGR valve that sticks or leaks", RepairKind.EgrValve),
-            Cause("carbon in the EGR passages", RepairKind.EgrValve),
-            Cause("a cracked or blocked vacuum hose to the EGR valve", RepairKind.VacuumLeak),
+            Cause("damaged wiring or a loose connector at the EGR temperature sensor", RepairKind.Wiring),
             Cause("a failed EGR temperature sensor", RepairKind.EgrSensor),
-            Cause("damaged wiring at the sensor", RepairKind.Wiring),
+            Cause("less often, an EGR valve or passage that lets no exhaust gas through", RepairKind.EgrValve),
         ),
         test = null,
-        fix = "Watch the EGR valve's stem with the engine warm. It should stay shut at idle, lift as you rev the engine, and drop back " +
-            "without sticking. Clean the valve and its passages if it sticks, and check its vacuum hoses. If the valve works, " +
-            "suspect the EGR temperature sensor, which is there only to test the system.",
+        fix = "This sensor only checks that exhaust gas flows through the EGR valve, so a bad one does not change how the car drives. " +
+            "Check its connector and wiring first, then the sensor. If both are good, watch the EGR valve's stem with the engine " +
+            "warm. It should lift as you rev the engine.",
+        cost = EGR_COST,
+    ),
+    CodePlaybook(
+        codes = codes("P1402"),
+        causes = listOf(
+            Cause("an EGR valve that is stuck open or leaks", RepairKind.EgrValve),
+            Cause("a failed EGR control solenoid", RepairKind.EgrValve),
+            Cause("a failed EGR temperature sensor", RepairKind.EgrSensor),
+            Cause("damaged wiring at the solenoid or the sensor", RepairKind.Wiring),
+        ),
+        test = null,
+        fix = "Exhaust gas is flowing when it should not. Watch the EGR valve's stem with the engine warm. It should stay shut at idle " +
+            "and drop back without sticking after you rev the engine. Clean or replace the valve if it stays open. If the valve " +
+            "works, check the control solenoid, then the EGR temperature sensor.",
         cost = EGR_COST,
     ),
     CodePlaybook(
@@ -109,7 +122,8 @@ internal val NISSAN_PLAYBOOKS: List<CodePlaybook> = listOf(
         ),
         test = null,
         fix = "Pull the purge hose at idle. Steady suction with the engine cold points to a valve stuck open. Tap black dust out of the " +
-            "hose into your hand, since charcoal means the canister is breaking up and will ruin a new valve. " + VAPOR_FAULT_IS_SAFE_TO_DRIVE,
+            "hose into your hand. Charcoal means the canister is breaking up, so replace it and have the vapor lines blown clean, or " +
+            "it will ruin a new valve. $VAPOR_FAULT_IS_SAFE_TO_DRIVE",
         cost = VAPOR_VALVE_COST,
     ),
     CodePlaybook(
@@ -133,8 +147,8 @@ internal val NISSAN_PLAYBOOKS: List<CodePlaybook> = listOf(
             Cause("a blocked charcoal canister", RepairKind.EvapLeak),
         ),
         test = null,
-        fix = "The engine is not pulling vapor out of the canister. Follow the purge hose from the intake to the canister for cracks and " +
-            "blockage, then check that the purge valve opens. $VAPOR_FAULT_IS_SAFE_TO_DRIVE",
+        fix = "The engine is not pulling vapor out of the canister. If P0510 is stored too, fix that first. Then follow the purge hose " +
+            "from the intake to the canister for cracks and blockage, and check that the purge valve opens. $VAPOR_FAULT_IS_SAFE_TO_DRIVE",
         cost = VAPOR_VALVE_COST,
     ),
     CodePlaybook(
@@ -193,7 +207,8 @@ internal val NISSAN_PLAYBOOKS: List<CodePlaybook> = listOf(
         ),
         test = null,
         fix = "Set the parking brake, hold the foot brake, and see if the engine cranks in Park and Neutral only. If not, check the " +
-            "switch's connector, then its adjustment, then replace it.",
+            "switch's connector, then its adjustment, then replace it. On a manual car, check the neutral switch on the gearbox and " +
+            "its plug instead.",
         cost = GEARBOX_SWITCH_COST,
     ),
     CodePlaybook(
