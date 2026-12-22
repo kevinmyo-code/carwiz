@@ -2,7 +2,7 @@ package app.otto.garage.playbook
 
 private const val FUEL_PUMP_RECALL =
     "Have the dealer check the VIN for recall 21V-875 too. On some 2018 and 2019 MX-5s the fuel pump can fail and stall the car, and " +
-        "the fix is free."
+        "the fix is free. Mazda also covers a failed fuel pump for 15 years or 150,000 miles on some 2017 to 2019 MX-5s."
 
 private const val INJECTOR_WIRE_RECALL =
     "On a 1999 car, ask a Mazda dealer about recall 98V-066 first. The injector wires can rub through on the EGR pipe and stall the " +

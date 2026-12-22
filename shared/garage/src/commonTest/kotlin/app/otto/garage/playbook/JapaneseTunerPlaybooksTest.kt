@@ -92,6 +92,12 @@ class JapaneseTunerPlaybooksTest {
     }
 
     @Test
+    fun aMiataWithTheFuelPumpRecallHearsAboutTheLongerWarrantyToo() {
+        val finding = Playbooks.variantsFor(code("P061B"), car("Mazda", "MX-5 Miata", 2019)).first().finding
+        assertTrue("21V-875" in finding && "15 years" in finding)
+    }
+
+    @Test
     fun aZc31SwiftSportWithACatalystCodeIsToldTheConverterIsMostlyNotTheAnswer() {
         val findings = Playbooks.variantsFor(code("P0420"), car("Suzuki", "Swift Sport", 2008)).map { it.finding }
         assertTrue(findings.single().contains("a new catalytic converter is mostly not the answer"))
