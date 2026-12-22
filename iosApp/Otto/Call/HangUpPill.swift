@@ -9,7 +9,7 @@ struct HangUpPill: View {
             HStack(spacing: OttoSpace.edge) {
                 Punched(icon: .hangUp, size: OttoSize.hangUpIcon)
                 OttoText(label, .subtitle, color: OttoColors.hangUp)
-                    .lineLimit(1)
+                    .oneLine()
             }
             .foregroundStyle(OttoColors.hangUp)
             .frame(maxWidth: .infinity, minHeight: OttoSize.hangUpPill)

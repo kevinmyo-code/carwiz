@@ -17,7 +17,7 @@ enum ShareLogbookWords {
     static let vinNotShown = Words.shareVinHidden
     static let noEntries = Words.sharePageEmpty
     static let makePdf = Words.shareMakePdf
-    static let pdfFailed = "Couldn't make the PDF. Try again."
+    static let pdfFailed = Words.sharePdfFailed
 
     static func model(_ car: GarageShown.Car) -> String {
         guard case let .decoded(found) = car.about.lookup else { return car.name }

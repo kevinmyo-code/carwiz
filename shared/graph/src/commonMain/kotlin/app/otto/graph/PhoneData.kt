@@ -1,4 +1,4 @@
-package app.otto.privacy
+package app.otto.graph
 
 fun interface PhoneData {
     suspend fun delete(): Boolean

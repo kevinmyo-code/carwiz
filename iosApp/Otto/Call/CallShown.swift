@@ -20,6 +20,7 @@ struct CallShown {
     let lines: [Line]
     let deck: ShownDeck
     var stopped: String? = nil
+    var bluetoothInSettings = false
 
     var over: Bool {
         controls.call.over
@@ -38,7 +39,7 @@ struct CallShown {
     }
 
     func chatting(_ open: Bool) -> CallShown {
-        CallShown(controls: controls.chatting(open: open), lines: lines, deck: deck, stopped: stopped)
+        CallShown(controls: controls.chatting(open: open), lines: lines, deck: deck, stopped: stopped, bluetoothInSettings: bluetoothInSettings)
     }
 
     private var look: (String, MeterMotion) {
@@ -63,6 +64,7 @@ extension CallShown {
         }
         deck = ShownDeck(view: view.deck)
         stopped = view.stop.map(CallWords.stopped)
+        bluetoothInSettings = view.bluetoothInSettings
     }
 
     static let ringing = CallShown(controls: on(CallState.pickingup), lines: [], deck: .empty)
@@ -75,6 +77,7 @@ extension CallShown {
         "chat": chatOnly,
         "voice-chat": voiceChat,
         "on-hold": onHold,
+        "call-bluetooth": bluetoothOff,
     ]
 
     private static let chatOnly = CallShown(
@@ -89,6 +92,8 @@ extension CallShown {
     private static let voiceChat = CallShown(controls: on(CallState.speaking).chatting(open: true), lines: chatOnly.lines, deck: .empty)
 
     private static let onHold = CallShown(controls: on(CallState.listening, hold: HoldCause.loss), lines: [], deck: .empty)
+
+    private static let bluetoothOff = CallShown(controls: on(CallState.listening), lines: [], deck: .empty, bluetoothInSettings: true)
 
     private static func fixed(_ deck: ShownDeck) -> CallShown {
         CallShown(controls: on(CallState.speaking), lines: [], deck: deck)

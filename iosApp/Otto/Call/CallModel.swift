@@ -110,6 +110,10 @@ final class CallModel: ObservableObject {
         onCallScreen = false
     }
 
+    func returnToCall() {
+        onCallScreen = true
+    }
+
     func leave() {
         onCallScreen = false
     }
