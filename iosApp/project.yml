@@ -65,7 +65,7 @@ targets:
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         UILaunchScreen: {}
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
-        UIBackgroundModes: [audio]
+        UIBackgroundModes: [audio, bluetooth-central]
         NSMicrophoneUsageDescription: Otto listens during a call so he can answer you.
         NSBluetoothAlwaysUsageDescription: Otto uses Bluetooth to find and connect to your OBD2 adapter.
         NSCameraUsageDescription: Otto uses the camera to take a photo of your car, or one to show him during a call.

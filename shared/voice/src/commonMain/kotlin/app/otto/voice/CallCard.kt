@@ -33,6 +33,10 @@ sealed interface CallCard {
         override val subject: String get() = "leak hunt"
     }
 
+    data class Misfire(val map: MisfireMap) : CallCard {
+        override val subject: String get() = "misfire"
+    }
+
     data class Adapter(val pick: AdapterPick) : CallCard {
         override val subject: String get() = pick.name
         override val ownedByCar: Boolean get() = false

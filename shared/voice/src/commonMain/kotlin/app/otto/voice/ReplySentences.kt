@@ -104,12 +104,6 @@ internal class ReplySentences(private val guard: ToneGuard, private val toneGuar
         if (firstPieceOut || readsAsFirstPiece(text.substring(writtenTo, lastSpace + 1))) write(written, lastSpace + 1)
     }
 
-    private fun readsAsFirstPiece(words: String): Boolean {
-        val trimmed = words.trim().trimEnd { it in SentenceSplitter.CLOSERS }
-        if (trimmed.isEmpty()) return false
-        return trimmed.last() in PHRASE_ENDS || trimmed.split(WHITESPACE).size >= FIRST_PIECE_WORDS
-    }
-
     private fun write(written: ReplySentence.Written, to: Int) {
         if (to > writtenTo) {
             written.pieces.trySend(text.substring(writtenTo, to))
@@ -136,5 +130,11 @@ internal class ReplySentences(private val guard: ToneGuard, private val toneGuar
         const val FIRST_PIECE_WORDS = 4
         private const val PHRASE_ENDS = SentenceSplitter.SENTENCE_ENDS + SentenceSplitter.CLAUSE_MARKS
         private val WHITESPACE = Regex("\\s+")
+
+        fun readsAsFirstPiece(words: String): Boolean {
+            val trimmed = words.trim().trimEnd { it in SentenceSplitter.CLOSERS }
+            if (trimmed.isEmpty()) return false
+            return trimmed.last() in PHRASE_ENDS || trimmed.split(WHITESPACE).size >= FIRST_PIECE_WORDS
+        }
     }
 }

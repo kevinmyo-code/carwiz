@@ -7,6 +7,7 @@ import app.otto.voice.ModelPrompt
 import app.otto.voice.OttoTool
 import app.otto.voice.Photo
 import app.otto.voice.PhotoType
+import app.otto.voice.PromptStart
 import app.otto.voice.ToolSchema
 import app.otto.voice.ToolUse
 import app.otto.voice.UserCue
@@ -62,6 +63,18 @@ class ConverseRequestTest {
         assertEquals<JsonElement?>(ToolSchema.parameters(OttoTool.SaveCarDetails, Units.UsCustomary), details.getValue("inputSchema").jsonObject.getValue("json"))
         val noArguments = specs.single { it.str("name") == OttoTool.ReadFreezeFrame.toolName }
         assertEquals("object", noArguments.getValue("inputSchema").jsonObject.getValue("json").jsonObject.str("type"))
+    }
+
+    @Test
+    fun thePrimerSharesItsCachedStartWithEveryQuestionAndAsksForOneToken() {
+        val question = asked(listOf(ModelMessage.UserSaid("Any codes?")))
+        val primer = ConverseRequest.primer(PromptStart(question.brief, question.tools, question.units))
+        val body = ConverseRequest.body(question)
+
+        assertEquals(body.getValue("system"), primer.getValue("system"))
+        assertEquals(body.getValue("toolConfig"), primer.getValue("toolConfig"))
+        assertEquals("1", primer.getValue("inferenceConfig").jsonObject.str("maxTokens"))
+        assertEquals(listOf("user"), messages(primer).map { it.str("role") })
     }
 
     @Test

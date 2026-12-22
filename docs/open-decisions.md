@@ -28,6 +28,7 @@ The "What is known" column carries a label where the fact was not checked for th
 | --- | --- |
 | Name check | The app is named Otto. Before the first public release, run a trademark search on the name. |
 | Business model and price | Shape decided on 2026-12-12: a flat download price, plus about $3 a month for the AI mechanic. The download price, the exact subscription price, and a fair-use cap on voice wait until Otto ships and has test users on Android and iOS (Kevin, 2026-12-12). [The market research](recommendations/market-research.md#pricing-norms) lists what competitors charged on 2026-12-12. |
+| When to refuse phones that have not passed the app check | The backend records whether each install runs the real app and refuses nobody. `APP_CHECK_ENFORCED_FROM` turns refusals on. [The app check](app-check.md#refuse-phones-that-have-not-passed) lists what must be true first. The line that a refused call shows is a proposal. |
 | Store accounts | A Google Play developer account and an Apple developer account are needed. iOS builds run on Codemagic, so no Mac is needed. See [the iOS build](ios.md). |
 
 ## Design proposals
@@ -42,7 +43,6 @@ The "What is known" column carries a label where the fact was not checked for th
 
 | Decision | What is known |
 | --- | --- |
-| Branch protection on `dev` and `master` | Today a ruleset blocks force-pushes and deletion on the default branch only. The decided [team workflow](proposals/team-workflow.md) requires a pull request and the `checks` workflow on both. The ruleset change is not made yet. |
 | `@claude` in issues and pull requests | The Claude GitHub Action is not installed. It needs an API key or an OAuth token stored as a repository secret. |
 | Android toolchain in cloud sessions | No setup script exists yet, because there is no Android project. The guide lists what the script must do. |
 
@@ -156,3 +156,4 @@ These rows come from [the power-user tooling proposal](proposals/power-user-tool
 - 2026-12-13. Speech-to-text hears nothing before the user's first turn starts, so the echo of Otto's ring and greeting never reaches it. Words said over the greeting reach speech-to-text only through the first turn's pre-roll, 544 ms or more before the turn starts. Kevin ruled on #231. See [the voice module layout](architecture.md#voice-module-layout-checkpoint-2).
 - 2026-12-13. Otto speaks every reply in one of six tones: Advisor (the default), Concerned, Steady, Relaxed, Sorry and Slower. The model tags each reply, and rules override the tag for a repeat request, a frustrated user and the app's own lines. One tone per reply. A missing or unknown tag falls back to Advisor. Otto talks about anything to do with cars and driving, with a warm steer-back for anything else. Kevin approved the plan on #235. See [Otto's tone](proposals/otto-tone.md).
 - 2026-12-18. The Android application id and the iOS bundle id are `com.kevinmyo.otto`, in reverse-domain form under Kevin's name. The Kotlin packages stay under `app.otto`. Neither store id can change after the first store release. See [the release guide](release.md#the-package-id-is-permanent).
+- 2026-12-21. GitHub blocks a merge into `dev` or `master` until every test that the change needs has passed. The ruleset requires the `all-checks` job for this. See [the branches](proposals/team-workflow.md#branching).

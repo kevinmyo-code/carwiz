@@ -123,7 +123,8 @@ private struct NewestReading: View {
         HStack(alignment: .firstTextBaseline, spacing: NewestReading.unitGap) {
             if let newest = value.newest {
                 OttoText(newest, figure)
-                    .lineLimit(1)
+                    .oneLine()
+                    .layoutPriority(1)
                 OttoText(value.unit, unit, color: OttoColors.muted)
                     .lineLimit(1)
                     .truncationMode(.tail)

@@ -1,0 +1,1 @@
+Otto keeps saving scans and drives for older cars that don't report a VIN, even after the app restarts.

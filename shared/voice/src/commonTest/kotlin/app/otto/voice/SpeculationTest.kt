@@ -316,8 +316,7 @@ class SpeculationTest {
             val failing = failFirst && streams++ == 0
             delay(300)
             if (failing) throw IllegalStateException("the model refused")
-            val asked = request.conversation.last() as ModelMessage.UserSaid
-            emit(ModelEvent.Text("You asked: ${asked.text}"))
+            emit(ModelEvent.Text("You asked: ${request.latestUserWords()}"))
         }
     }
 

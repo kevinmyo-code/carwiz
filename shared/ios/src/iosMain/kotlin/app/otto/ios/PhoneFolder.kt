@@ -5,6 +5,7 @@ import platform.Foundation.NSApplicationSupportDirectory
 import platform.Foundation.NSFileManager
 import platform.Foundation.NSNumber
 import platform.Foundation.NSSearchPathForDirectoriesInDomains
+import platform.Foundation.NSTemporaryDirectory
 import platform.Foundation.NSURL
 import platform.Foundation.NSURLIsExcludedFromBackupKey
 import platform.Foundation.NSUserDomainMask
@@ -23,6 +24,8 @@ internal class PhoneFolder(val path: String, private val backedUp: Boolean) {
         fun backedUp(name: String): PhoneFolder = PhoneFolder(support(name), backedUp = true)
 
         fun unbackedUp(name: String): PhoneFolder = PhoneFolder(support(name), backedUp = false)
+
+        fun toShare(name: String): PhoneFolder = PhoneFolder("${NSTemporaryDirectory().trimEnd('/')}/$name", backedUp = false)
 
         private fun support(name: String): String {
             val support = NSSearchPathForDirectoriesInDomains(NSApplicationSupportDirectory, NSUserDomainMask, true).first() as String

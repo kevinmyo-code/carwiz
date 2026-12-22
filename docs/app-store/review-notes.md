@@ -26,8 +26,9 @@ Paste this into the Notes field. At most 4,000 characters.
 > • Microphone: Otto listens only while a call is on, to turn speech into text. Otto keeps no recordings.
 > • Bluetooth: Otto finds and talks to the OBD2 adapter, a Bluetooth LE device that the user plugs into the car. Otto does not use Bluetooth for location and shows no beacons. iOS asks at the first scan.
 > • Camera and photos: the user can send a photo of the car or a warning light during a call, or set a photo for a car in the garage.
+> • Notifications: Otto shows a car alert, such as a new trouble code or an engine running hot. iOS asks when the user looks for an adapter.
 >
-> Background use: Otto declares no background modes. A call and the adapter link stop when Otto leaves the screen.
+> Background use: Otto declares two background modes. Audio keeps a spoken call going when the screen locks. Bluetooth central keeps the link to the car's OBD2 adapter during a drive, so Otto can alert the driver, and reconnects it when the user comes back to the car.
 >
 > Third-party services: during a call, the voice goes to Cartesia for speech-to-text and text-to-speech, and the words go to Anthropic's Claude on Amazon Bedrock to write Otto's answers. The privacy policy names both. Otto has no ads, no tracking, and no in-app purchases.
 >
@@ -61,4 +62,4 @@ These are the guidelines most likely to stop Otto in review, with what is done a
 | 5.1.1 privacy policy | The policy must match what the app sends. | Fixed, #519: the iPhone section lists photos, transcripts, recall lookups, and the home screen request. Both apps link the policy in Settings and on the consent sheet. |
 | 2.1 app completeness | A reviewer without a car sees empty garage screens. | The notes explain a call without an adapter, and the video shows the rest. |
 | 4.2 minimum functionality | A thin app can be refused. | Otto's call, garage, logbook, and live data are full features. |
-| 2.5.4 background modes | Apple refuses background modes an app does not need. | Otto declares none. |
+| 2.5.4 background modes | Apple refuses background modes an app does not need. | Otto declares two. Audio is for a spoken call. Bluetooth central is for the OBD2 adapter during a drive, which reads the car and raises the alerts. |

@@ -135,6 +135,7 @@
     <string name="scan_missed_no_answer">The car didn\'t answer. Turn the ignition on and scan again.</string>
     <string name="scan_missed_codes_not_read">The car answered, but its stored codes did not read. Scan again.</string>
     <string name="scan_missed_another_car">The adapter is reading a different car, so this car\'s codes did not change.</string>
+    <string name="scan_missed_vin_not_read">The car did not give its VIN, so Otto can\'t tell if it is this one. Disconnect the adapter in the garage, then scan from this car\'s page.</string>
     <string name="freeze_frame_title">Freeze frame</string>
     <string name="freeze_frame_line">What the car saw when the code set</string>
     <string name="freeze_frame_moment">At that moment</string>
@@ -445,9 +446,9 @@
     <string name="card_from_live_data">From the live data</string>
     <string name="card_step_done">Done</string>
     <string name="card_step_to_do">To do</string>
+    <string name="card_misfire_label">Which cylinder</string>
     <string name="card_leak_label">Where to look</string>
     <string name="card_from_repair_sites">From repair sites</string>
-    <string name="card_leak_top_view">Top view, front of the car at the top.</string>
     <string name="card_leak_sources">Sources: %1$s</string>
     <string name="card_adapter_label">Adapter</string>
     <string name="card_works_with_otto">Works with Otto</string>
@@ -461,6 +462,7 @@
     <string name="call_account_bedrock_credits">The model service (Amazon Bedrock) is out of credits. Check billing in the AWS console.</string>
     <string name="call_account_bedrock_quota">The model service (Amazon Bedrock) hit its usage limit. Check its quotas in the AWS console.</string>
     <string name="call_account_bedrock_access">The model service (Amazon Bedrock) refused Otto\'s key. Check model access in the AWS console.</string>
+    <string name="call_account_app_unconfirmed">Otto couldn\'t confirm that this copy of the app is genuine. Check your connection, update Otto, and try again.</string>
     <string name="call_demo_voice">Demo voice: this build has no backend</string>
     <string name="audio_mode_speaker">Speaker</string>
     <string name="call_chat">Chat</string>

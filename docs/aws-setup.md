@@ -246,7 +246,7 @@ Cost: $0.
 10. Set **Public access** to **No**.
 11. Under **VPC security group**, choose **Create new** and name it `carwiz-db`.
 12. Under **Monitoring**, leave **Enhanced Monitoring** off.
-13. Under **Additional configuration**, set the initial database name to `carwiz_production`. Set backup retention to 1 day on the Free plan. The Free plan refuses 7 days with `FreeTierRestrictionError`. After the upgrade to the Paid plan, change the retention to 7 days.
+13. Under **Additional configuration**, set the initial database name to `carwiz_production`. Set backup retention to 1 day on the Free plan. The Free plan refuses 7 days with `FreeTierRestrictionError`. After the upgrade to the Paid plan, [change the retention to 7 days](server-down.md#how-far-back-the-backups-go).
 14. Check that **Enable encryption** is selected with the default `aws/rds` key. Encryption can only be set when the database is created.
 15. Turn on deletion protection.
 16. Choose **Create database**. When the status is **Available**, note the endpoint from the **Connectivity and security** tab.
@@ -454,6 +454,9 @@ gh secret set RAILS_S3_SECRET_ACCESS_KEY --repo kevinmyo-code/carwiz
 | Direct voice talk minutes for each install each day, 30 when unset | [Direct voice limits](direct-voice.md#limits), approved by Kevin on 2026-12-18 | Variable `DAILY_TALK_MINUTES`. Optional. |
 | Estimated spend for each install each month, in cents, 300 when unset | [Direct voice limits](direct-voice.md#limits) | Variable `MONTHLY_SPEND_CAP_CENTS`. Optional. |
 | The builds that phones must or should update to | [Make people update](release.md#make-people-update) | Variables `ANDROID_MINIMUM_BUILD`, `ANDROID_RECOMMENDED_BUILD`, `IOS_MINIMUM_BUILD`, `IOS_RECOMMENDED_BUILD`, and `IOS_STORE_URL`. Optional. |
+| The JSON key of the `otto-play-integrity` service account | [The app check](app-check.md#set-up-android) | Secret `PLAY_INTEGRITY_SERVICE_ACCOUNT`. Optional. |
+| Apple Team ID | [The app check](app-check.md#set-up-the-iphone) | Secret `APPLE_TEAM_ID`. Optional for the deploy. TestFlight needs it too. |
+| The UTC date from which new installs must pass the app check | [The app check](app-check.md#refuse-phones-that-have-not-passed) | Variable `APP_CHECK_ENFORCED_FROM`. Optional, and off when unset. |
 | S3 bucket name | 8 | Variable `S3_BUCKET`. Checkpoint 3. |
 | S3 access key ID and secret | 8 | Secrets `RAILS_S3_ACCESS_KEY_ID` and `RAILS_S3_SECRET_ACCESS_KEY`. Checkpoint 3. |
 
@@ -479,12 +482,14 @@ A good run is green. Its last step prints `Deployment <n> is ACTIVE.`, calls `/u
 A run fails in these cases:
 
 - The run is not on `master`, or a secret or variable is missing. The first step fails and names each missing value.
-- The deployment ends `FAILED`. The run prints the backend container's log. Lightsail keeps the previous deployment serving.
+- The deployment ends `FAILED`. Lightsail keeps the previous deployment serving. Anyone can read the run, and the container log shows which cars people ask about, so the run prints the command that reads the log. Run that command on the laptop, signed in as [step 2](#2-protect-the-root-user) says.
 - The deployment is not active after 20 minutes.
 
 The container runs `bin/rails db:prepare` before the server starts, so each deploy brings the database schema up to date first. A failed schema change stops the container, and the deployment fails. The previous deployment keeps serving while the new container starts, so a schema change must not break the code that is already running. Add a column in one deploy, and remove the old one in a later deploy.
 
 The health check calls `/up` every 20 seconds and allows 5 failures in a row, so the container has about 100 seconds to update the schema and boot.
+
+When a deployment goes live and the server then breaks, [roll back the server](server-down.md#roll-back-the-server).
 
 ### How long the container log is kept
 
