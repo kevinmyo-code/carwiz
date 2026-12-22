@@ -1,13 +1,18 @@
 package app.otto.graph
 
+import app.otto.garage.DiagnosisState
 import app.otto.garage.FilingTarget
+import app.otto.garage.Fix
 import app.otto.garage.Garage
 import app.otto.garage.Received
 import app.otto.garage.SavedCar
 import app.otto.garage.Scan
 import app.otto.garage.VinDecode
 import app.otto.garage.deleteService
+import app.otto.garage.diagnosed
+import app.otto.garage.fixed
 import app.otto.garage.logService
+import app.otto.garage.openDiagnoses
 import app.otto.garage.serviceNotKnown
 import app.otto.garage.setIntervals
 import app.otto.model.CarDetails
@@ -15,11 +20,13 @@ import app.otto.model.CriticalDetail
 import app.otto.model.Miles
 import app.otto.model.OdometerReading
 import app.otto.model.OdometerSource
+import app.otto.model.RepairKind
 import app.otto.model.ServiceInterval
 import app.otto.model.ServiceIntervals
 import app.otto.model.ServiceItem
 import app.otto.model.Vin
 import app.otto.obd.CarScan
+import app.otto.obd.DtcCode
 import app.otto.obd.Readiness
 import app.otto.obd.Reading
 import app.otto.sync.SyncState
@@ -27,6 +34,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
+import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -85,13 +93,77 @@ class FieldEditsTest {
     }
 
     @Test
+    fun aLoggedFixOutlivesANewDiagnosisOfTheSameCodeOnTheOtherPhone() = runTest {
+        val fix = Fix(oilChange, RepairKind.VacuumLeak)
+        val car = afterBothPhonesEdit(
+            before = { it.diagnosed(gti, now - 30.days, setOf(lean), fixesForLean) },
+            atHome = { it.diagnosed(gti, now - 2.days, setOf(lean), fixesForLean) },
+            aDayLaterInTheCar = { it.logService(gti, oilChange).fixed(gti, lean, fix) },
+        )
+        assertEquals(listOf(now - 30.days to DiagnosisState.Fixed(fix), now - 2.days to DiagnosisState.Open), car.diagnoses.map { it.call to it.state })
+    }
+
+    @Test
+    fun aCallOnEachPhoneAboutTheSameCodeLeavesTheLaterDiagnosisForOneFixToClose() = runTest {
+        val car = afterBothPhonesEdit(
+            before = { it },
+            atHome = { it.diagnosed(gti, now - 2.days, setOf(lean), fixesForLean) },
+            aDayLaterInTheCar = { it.diagnosed(gti, now - 1.days, setOf(lean), fixesForLean) },
+        )
+        assertEquals(listOf(now - 1.days), car.openDiagnoses.map { it.call })
+    }
+
+    @Test
+    fun aServiceTheUserStillDoesNotRememberOutlivesTheEntryDeletedOnTheOtherPhone() = runTest {
+        val car = afterBothPhonesEdit(
+            before = { it.serviceNotKnown(gti, ServiceItem.OilChange, now - 9.days) },
+            atHome = { it.logService(gti, oilChange).deleteService(gti, oilChange) },
+            aDayLaterInTheCar = { it.serviceNotKnown(gti, ServiceItem.OilChange, now) },
+        )
+        assertEquals(mapOf(ServiceItem.OilChange to now), car.maintenance.notKnown)
+    }
+
+    @Test
+    fun anOdometerTheUserStillDoesNotKnowOutlivesAnOlderReadingOnTheOtherPhone() = runTest {
+        val car = afterBothPhonesEdit(
+            before = { it.notKnown(gti, setOf(CriticalDetail.Odometer), now - 9.days) },
+            atHome = { it.readOdometer(gti, reading.copy(at = now - 1.days)) },
+            aDayLaterInTheCar = { it.notKnown(gti, setOf(CriticalDetail.Odometer), now) },
+        )
+        assertEquals(mapOf(CriticalDetail.Odometer to now), car.notKnown)
+    }
+
+    @Test
     fun anIntervalSetBackToTheDefaultStaysThereWhenTheOtherPhoneSetsAnother() = runTest {
         val car = afterBothPhonesEdit(
             before = { it.setIntervals(gti, mapOf(ServiceItem.OilChange to every(10_000))) },
             atHome = { it.setIntervals(gti, mapOf(ServiceItem.OilChange to ServiceIntervals.of(ServiceItem.OilChange))) },
             aDayLaterInTheCar = { it.setIntervals(gti, mapOf(ServiceItem.BrakePads to every(40_000))) },
         )
-        assertEquals(mapOf(ServiceItem.BrakePads to every(40_000)), car.maintenance.intervals)
+        assertEquals(ServiceIntervals.of(ServiceItem.OilChange), car.maintenance.interval(ServiceItem.OilChange))
+        assertEquals(every(40_000), car.maintenance.interval(ServiceItem.BrakePads))
+    }
+
+    @Test
+    fun anIntervalSetAfterTheOtherPhoneWentBackToTheDefaultHolds() = runTest {
+        val car = afterBothPhonesEdit(
+            before = { it.setIntervals(gti, mapOf(ServiceItem.OilChange to every(10_000))) },
+            atHome = { it.setIntervals(gti, mapOf(ServiceItem.OilChange to ServiceIntervals.of(ServiceItem.OilChange))) },
+            aDayLaterInTheCar = { it.setIntervals(gti, mapOf(ServiceItem.OilChange to every(7_500))) },
+        )
+        assertEquals(every(7_500), car.maintenance.interval(ServiceItem.OilChange))
+    }
+
+    @Test
+    fun anIntervalSetBackToTheDefaultWhileSignedOutStaysThereAfterTheNextSignIn() = runTest {
+        val phone = SyncedPhone(this, cloud)
+        phone.change { it.add(gti, "GTI").setIntervals(gti, mapOf(ServiceItem.OilChange to every(10_000))) }
+        phone.signIn()
+        phone.signOut()
+        phone.change { it.setIntervals(gti, mapOf(ServiceItem.OilChange to ServiceIntervals.of(ServiceItem.OilChange))) }
+        phone.signIn()
+        assertEquals(SyncState.InStep, phone.sync.state.value)
+        assertEquals(ServiceIntervals.of(ServiceItem.OilChange), phone.gti().maintenance.interval(ServiceItem.OilChange))
     }
 
     @Test
@@ -180,6 +252,8 @@ class FieldEditsTest {
 
     private companion object {
         val vin = assertNotNull(Vin.parse("WVWZZZ1KZAW000001"))
+        val lean = assertNotNull(DtcCode.parse("P0171"))
+        val fixesForLean = listOf(RepairKind.VacuumLeak)
         val golf = CarDetails("Volkswagen", "Golf", 2017, null, null)
         val reading = OdometerReading(Miles(61_500), now, OdometerSource.Car)
 

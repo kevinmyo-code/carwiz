@@ -44,7 +44,7 @@ class SyncMarksTest {
     @Test
     fun theMarksDescribeWhatArrivedAlsoWhenTheGaragesOwnRulesDropItAtOnce() = runTest {
         fun scan(at: Int) = Scan(ms(at.toLong()), bareScan.reads)
-        fun diagnosis(at: Int) = openDiagnosis.copy(call = ms(at.toLong()))
+        fun diagnosis(at: Int) = openDiagnosis.copy(call = ms(at.toLong()), codes = setOf(dtc("P0${at.toString().padStart(3, '0')}")))
         val full = bareCar.copy(
             told = CarDetails.None.copy(make = "Honda"),
             scans = List(SavedCar.SCANS_KEPT) { scan(at = 100 + it) },

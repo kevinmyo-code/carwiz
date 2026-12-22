@@ -21,7 +21,7 @@ internal fun readPart(key: PartKey, body: JsonElement): GaragePart? {
 private fun readPiece(names: List<String>, body: JsonElement): CarPiece? {
     if (names.isEmpty()) return body.whole(IdentityRecord.serializer()) { it.identity() }
     val fact = names.last()
-    return when (PieceKind.entries.firstOrNull { it.wire == names.first() }) {
+    return when (pieceKindNamed(names.first())) {
         PieceKind.Named -> body.whole(NameRecord.serializer()) { it.named() }
         PieceKind.Told -> body.whole(ToldRecord.serializer()) { it.details()?.toldAs(fact) }
         PieceKind.NotKnown -> body.noted { at -> CriticalDetail.entries.firstOrNull { it.name == fact }?.let { CarPiece.NotKnown(it, at) } }

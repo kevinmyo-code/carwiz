@@ -32,7 +32,7 @@ class SyncedGarage(private val saved: SavedGarage, private val log: DebugLog, pr
 
     override fun merge(key: PartKey, older: JsonElement, newer: JsonElement): JsonElement? = mergedPart(key, older, newer)
 
-    override fun editOutlivesDelete(key: PartKey): Boolean = false
+    override fun editOutlivesDelete(key: PartKey): Boolean = key.pieceKind()?.goesOnlyByARule == true
 
     override suspend fun read(): KeptParts? = kept()?.asParts()
 

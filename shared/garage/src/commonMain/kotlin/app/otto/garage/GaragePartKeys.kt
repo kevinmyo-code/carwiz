@@ -12,18 +12,18 @@ internal val introducedKey = partKey("introduced")
 private const val CAR = "car"
 private const val CAR_KEY_NAMES = 2
 
-internal enum class PieceKind(val wire: String) {
+internal enum class PieceKind(val wire: String, val goesOnlyByARule: Boolean = false) {
     Named("name"),
     Told("told"),
-    NotKnown("notKnown"),
+    NotKnown("notKnown", goesOnlyByARule = true),
     Odometer("odometer"),
     Interval("interval"),
-    ServiceNotKnown("serviceNotKnown"),
+    ServiceNotKnown("serviceNotKnown", goesOnlyByARule = true),
     QuickCheck("quickCheck"),
     Logged("entry"),
     Scanned("scan"),
     Cleared("clear"),
-    Diagnosed("diagnosis"),
+    Diagnosed("diagnosis", goesOnlyByARule = true),
 }
 
 internal val AccountCarId.key: PartKey get() = partKey(CAR, value)
@@ -33,6 +33,10 @@ internal fun AccountCarId.key(piece: CarPiece): PartKey = PartKey(key.names + pi
 internal fun PartKey.accountCar(): AccountCarId? = if (names.size >= CAR_KEY_NAMES && names[0] == CAR) AccountCarId(names[1]) else null
 
 internal fun PartKey.pieceNames(): List<String> = names.drop(CAR_KEY_NAMES)
+
+internal fun PartKey.pieceKind(): PieceKind? = accountCar()?.let { pieceNames().firstOrNull()?.let(::pieceKindNamed) }
+
+internal fun pieceKindNamed(name: String): PieceKind? = PieceKind.entries.firstOrNull { it.wire == name }
 
 internal fun PartKey.owningCar(): PartKey? = accountCar()?.takeIf { pieceNames().isNotEmpty() }?.key
 

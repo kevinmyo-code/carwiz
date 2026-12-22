@@ -15,9 +15,9 @@ data class MaintenanceLog(
     val offeredAt: Instant? = null,
     val intervals: Map<ServiceItem, ServiceInterval> = emptyMap(),
 ) {
-    fun logged(entry: ServiceEntry): MaintenanceLog = copy(entries = entries + entry, notKnown = notKnown - setOfNotNull(entry.listedItem))
+    fun logged(entry: ServiceEntry): MaintenanceLog = copy(entries = entries + entry).underOwnRules()
 
-    fun replaced(at: Int, entry: ServiceEntry): MaintenanceLog = copy(entries = entries.toMutableList().apply { set(at, entry) })
+    fun replaced(at: Int, entry: ServiceEntry): MaintenanceLog = copy(entries = entries.toMutableList().apply { set(at, entry) }).underOwnRules()
 
     fun removed(at: Int): MaintenanceLog = copy(entries = entries.toMutableList().apply { removeAt(at) })
 
@@ -25,7 +25,9 @@ data class MaintenanceLog(
 
     fun entryNamed(name: EntryName): ServiceEntry? = entries.firstOrNull { it.entryName == name }
 
-    fun notKnown(item: ServiceItem, at: Instant): MaintenanceLog = copy(notKnown = notKnown + (item to at))
+    fun notKnown(item: ServiceItem, at: Instant): MaintenanceLog = copy(notKnown = notKnown + (item to at)).underOwnRules()
+
+    internal fun underOwnRules(): MaintenanceLog = copy(notKnown = notKnown - entries.mapNotNull { it.listedItem }.toSet())
 
     fun newestFirst(): List<ServiceEntry> = entries.newestFirst()
 
@@ -36,7 +38,7 @@ data class MaintenanceLog(
     fun interval(item: ServiceItem): ServiceInterval = intervals[item] ?: ServiceIntervals.of(item)
 
     fun withIntervals(set: Map<ServiceItem, ServiceInterval>): MaintenanceLog =
-        copy(intervals = (intervals + set).filter { (item, interval) -> interval != ServiceIntervals.of(item) })
+        copy(intervals = intervals + set.filter { (item, interval) -> item in intervals || interval != ServiceIntervals.of(item) })
 
     fun quickCheck(now: Instant): List<ServiceItem> =
         ServiceItem.entries.filter { item -> entries.none { it.listedItem == item } && !notKnown.stillNotKnown(item, now) }

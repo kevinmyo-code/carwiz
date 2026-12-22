@@ -14,7 +14,7 @@ internal fun Diagnosis.linked(fix: Fix): Diagnosis = if (state == DiagnosisState
 
 internal fun SavedCar.judged(scan: Scan): SavedCar = copy(diagnoses = diagnoses.map { it.judged(scan, this) })
 
-internal fun SavedCar.entryMoved(was: ServiceEntry, now: ServiceEntry?): SavedCar = copy(diagnoses = diagnoses.map { it.entryMoved(was, now) })
+internal fun SavedCar.entryMoved(was: ServiceEntry, now: ServiceEntry?): SavedCar = copy(diagnoses = diagnoses.map { it.entryMoved(was, now) }.underOwnRules())
 
 private fun Diagnosis.judged(scan: Scan, car: SavedCar): Diagnosis {
     val fixed = state as? DiagnosisState.Fixed ?: return this

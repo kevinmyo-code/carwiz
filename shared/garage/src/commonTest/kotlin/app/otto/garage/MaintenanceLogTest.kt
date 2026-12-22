@@ -1,9 +1,13 @@
 package app.otto.garage
 
 import app.otto.model.CarId
+import app.otto.model.DoneBy
 import app.otto.model.DoneWhen
+import app.otto.model.EntryDetails
+import app.otto.model.EntryNote
 import app.otto.model.EntrySource
 import app.otto.model.Miles
+import app.otto.model.Money
 import app.otto.model.ServiceEntry
 import app.otto.model.ServiceInterval
 import app.otto.model.ServiceIntervals
@@ -134,6 +138,13 @@ class MaintenanceLogTest {
     }
 
     @Test
+    fun anEntryCanBeReadBackFromItsName() {
+        val detailed = belt.copy(details = EntryDetails(Money.ofCents(38_000), DoneBy.of("Sam's Garage"), EntryNote.of("Said \"soon\"")))
+        listOf(oilInMarch, tiresAboutTwoMonthsAgo, belt, detailed).forEach { assertEquals(it, it.entryName.entry) }
+        listOf("", "other", "{}", """{"item":"Unheard","source":"App","doneOn":"2026-03-20"}""").forEach { assertEquals(null, EntryName(it).entry) }
+    }
+
+    @Test
     fun anEditOfAnEntryThatIsGoneIsAddedOnce() {
         val fixed = oilInMarch.copy(mileage = Miles(1))
         val gone = garage.logService(civic, oilInMarch).logService(civic, belt).deleteService(civic, oilInMarch)
@@ -159,10 +170,11 @@ class MaintenanceLogTest {
     }
 
     @Test
-    fun savingTheDefaultIntervalDropsTheCarsOwn() {
+    fun savingTheDefaultIntervalSavesOnlyTheServiceThatHadItsOwn() {
         val everyThreeThousand = checkNotNull(ServiceInterval.of(Miles(3_000), months = 3))
-        val reset = garage.setIntervals(civic, mapOf(ServiceItem.OilChange to everyThreeThousand))
-            .setIntervals(civic, ServiceItem.entries.associateWith(ServiceIntervals::of))
-        assertEquals(MaintenanceLog(), reset.log(civic))
+        val defaults = ServiceItem.entries.associateWith(ServiceIntervals::of)
+        val reset = garage.setIntervals(civic, mapOf(ServiceItem.OilChange to everyThreeThousand)).setIntervals(civic, defaults)
+        assertEquals(mapOf(ServiceItem.OilChange to ServiceIntervals.of(ServiceItem.OilChange)), reset.log(civic).intervals)
+        assertEquals(MaintenanceLog(), garage.setIntervals(civic, defaults).log(civic))
     }
 }

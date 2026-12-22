@@ -146,9 +146,9 @@ class PartPlacingTest {
                 wholeCivic.copy(maintenance = log.copy(intervals = mapOf(ServiceItem.OilChange to ServiceInterval.of(null, 9)!!))),
             ),
             Triple(
-                listOf("serviceNotKnown", "OilChange"),
+                listOf("serviceNotKnown", "TireRotation"),
                 """{"at":5}""",
-                wholeCivic.copy(maintenance = log.copy(notKnown = log.notKnown + (ServiceItem.OilChange to ms(5)))),
+                wholeCivic.copy(maintenance = log.copy(notKnown = log.notKnown + (ServiceItem.TireRotation to ms(5)))),
             ),
             Triple(listOf("quickCheck"), """{"at":5}""", wholeCivic.copy(maintenance = log.copy(offeredAt = ms(5)))),
             Triple(
@@ -207,7 +207,7 @@ class PartPlacingTest {
 
     @Test
     fun diagnosesAreSortedByTheCallAndOnlyTheNewestStay() = runTest {
-        fun diagnoses(range: IntRange) = range.map { openDiagnosis.copy(call = ms(it.toLong())) }
+        fun diagnoses(range: IntRange) = range.map { openDiagnosis.copy(call = ms(it.toLong()), codes = setOf(dtc("P0${100 + it}"))) }
         val phone = SyncedPhone().holds(Garage(listOf(wholeCivic.copy(diagnoses = diagnoses(10..29)))))
         phone.take(partsOf(wholeCivic.copy(diagnoses = diagnoses(0..14) + diagnoses(30..32))))
         assertEquals((13L..32L).toList(), phone.civic().diagnoses.map { it.call.toEpochMilliseconds() })
