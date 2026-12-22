@@ -34,11 +34,11 @@ class BuildOpeningTest {
     }
 
     @Test
-    fun ottoCountsEachCodeOnceAndSaysNothingWhenTheCodesWereNotRead() {
+    fun ottoCountsEachCodeOnceAndOffersToGoOverThem() {
         fun said(car: CarSnapshot.Scanned) = line(car.owedFacts()).substringAfter("when it was new. ")
-        assertEquals("Your last scan found 1 trouble code. Want me to check its recalls?", said(gtiWithACatalystCode))
-        assertEquals("Your last scan found 1 trouble code. Want me to check its recalls?", said(gtiWithTheSameCodeTwice))
-        assertEquals("Your last scan found 2 trouble codes. Want me to check its recalls?", said(civicWithTwoCodes))
+        assertEquals("Your last scan found 1 trouble code. Want to go over what I found?", said(gtiWithACatalystCode))
+        assertEquals("Your last scan found 1 trouble code. Want to go over what I found?", said(gtiWithTheSameCodeTwice))
+        assertEquals("Your last scan found 2 trouble codes. Want to go over what I found?", said(civicWithTwoCodes))
         assertEquals("Want me to check its recalls?", said(gtiWithACatalystCode.copy(codes = null)))
     }
 
@@ -61,7 +61,7 @@ class BuildOpeningTest {
     }
 
     @Test
-    fun theSetupQuestionAndThenTheMemoryQuestionTakeThePlaceOfTheRecallOffer() {
+    fun theSetupQuestionAndThenTheMemoryQuestionTakeThePlaceOfTheOffer() {
         val shaking = Recall.Known(emptyList(), mapOf(gtiId to CarRecall(emptyList(), emptyList(), emptyList(), "Is it still shaking?")), emptyList())
         val owed = gtiWithACatalystCode.owedFacts()
         fun asked(name: UserName?) = line(owed, name, shaking).substringAfter("trouble code. ")

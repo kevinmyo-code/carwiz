@@ -4,7 +4,8 @@ import app.otto.model.BuildFacts
 import app.otto.model.Engine
 
 internal object BuildOpening {
-    const val RECALLS = "Want me to check its recalls?"
+    private const val RECALLS = "Want me to check its recalls?"
+    private const val CODES = "Want to go over what I found?"
 
     fun build(facts: BuildFacts): String = "I looked up your ${facts.car ?: "car"}. ${built(facts)}"
 
@@ -18,6 +19,8 @@ internal object BuildOpening {
             else -> "Your last scan found $found trouble codes."
         }
     }
+
+    fun offer(car: CarSnapshot): String = if ((car as? CarSnapshot.Scanned)?.codes.isNullOrEmpty()) RECALLS else CODES
 
     private fun built(facts: BuildFacts): String {
         val plant = facts.build.plant?.let { "It was built in ${it.place}" }

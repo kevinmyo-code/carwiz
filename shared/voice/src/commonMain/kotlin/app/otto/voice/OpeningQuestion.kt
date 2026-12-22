@@ -16,7 +16,7 @@ internal object OpeningQuestion {
         val followUp = remembers?.let { car.id?.let(it.cars::get)?.followUp }
         return when {
             repair != null -> Opening.UserLeads(car.called, known, repair)
-            else -> tellsBuild(car, setup ?: followUp ?: BuildOpening.RECALLS, known) ?: setup?.let(Opening::OttoAsks) ?: Opening.UserLeads(car.called, known, followUp)
+            else -> tellsBuild(car, setup ?: followUp ?: BuildOpening.offer(car), known) ?: setup?.let(Opening::OttoAsks) ?: Opening.UserLeads(car.called, known, followUp)
         }
     }
 
