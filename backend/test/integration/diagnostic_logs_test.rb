@@ -3,6 +3,7 @@ require "test_helper"
 class DiagnosticLogsTest < ActionDispatch::IntegrationTest
   include DeletionRace
   include CapturedLog
+  include Incompressible
 
   RAW_VIN = "1HGCM82633A004352"
   LINES = [
@@ -194,7 +195,7 @@ class DiagnosticLogsTest < ActionDispatch::IntegrationTest
     upload(batch("one-too-many"))
 
     assert_response :too_many_requests
-    assert_equal({ "why" => "all_installs_limit", "all_installs_daily_diagnostic_log_limit" => 20_000 }, response.parsed_body)
+    assert_equal({ "why" => "all_installs_limit", "all_installs_daily_diagnostic_log_limit" => 20_000, "all_installs_daily_diagnostic_log_bytes" => 50.megabytes }, response.parsed_body)
     assert_equal DiagnosticLog::ALL_INSTALLS_DAILY_LIMIT, DiagnosticLog.count
     upload(batch("kept-batch"))
     assert_response :ok
@@ -202,6 +203,24 @@ class DiagnosticLogsTest < ActionDispatch::IntegrationTest
     travel_to Time.utc(2026, 12, 15, 0, 1)
     upload(batch("one-too-many"))
     assert_response :created
+  end
+
+  test "once all installs together fill a UTC day's bytes, as Postgres keeps them, a new batch is refused and a repeat still answers ok" do
+    stub_const(DiagnosticLog, :ALL_INSTALLS_DAILY_BYTES, 60.kilobytes) do
+      upload(batch("repeats-itself", lines: Array.new(1_500) { line("a" * 300) }))
+      upload(batch("fills-the-day", lines: Array.new(100) { line(incompressible(300)) }), token: register)
+      assert_response :created
+
+      upload(batch("one-too-many"))
+
+      assert_response :too_many_requests
+      upload(batch("repeats-itself"))
+      assert_response :ok
+
+      travel_to Time.utc(2026, 12, 15, 0, 1)
+      upload(batch("one-too-many"))
+      assert_response :created
+    end
   end
 
   test "deleting the logs removes only this install's and answers no content each time" do

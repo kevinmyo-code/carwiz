@@ -9,7 +9,7 @@ class DiagnosticLogsController < ApplicationController
     status = CallTranscriptsController::STATUS.fetch(count.outcome)
     case count.outcome
     when :refused then render json: { diagnostic_logs_today: count.used, daily_diagnostic_log_limit: count.limit }, status:
-    when :all_installs_refused then render json: { why: "all_installs_limit", all_installs_daily_diagnostic_log_limit: DiagnosticLog::ALL_INSTALLS_DAILY_LIMIT }, status:
+    when :all_installs_refused then render json: { why: "all_installs_limit", all_installs_daily_diagnostic_log_limit: DiagnosticLog::ALL_INSTALLS_DAILY_LIMIT, all_installs_daily_diagnostic_log_bytes: DiagnosticLog::ALL_INSTALLS_DAILY_BYTES }, status:
     else head status
     end
   end
