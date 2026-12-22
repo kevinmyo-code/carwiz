@@ -131,11 +131,25 @@ The Cluster rules "No pills" and "Only call keys are round" are gone. The compar
 
 ### Motion on a call
 
-- Only opacity changes on a call. Nothing scales, blurs, glows, or changes colour.
+- On a call only opacity changes, except for Otto's dial, which turns while he thinks. Kevin picked the turning dial on 2026-12-22, and it replaces the rule that nothing but opacity may change. Nothing else on the call page scales, blurs, glows, or changes colour.
+- The call page itself grows out of the control that opened it. See Motion between screens.
 - Section 2 lists each call state, its timing, and its reduced-motion static.
 - With the system setting "remove animations" on, draw the static column and run no animation.
 - A filler is audio only, so nothing is drawn for it. A filler is the spoken phrase Otto says while the model thinks.
 - The sheet rises 200 ms and the caret breathes. Both stop under reduced motion.
+
+### Motion everywhere
+
+Kevin asked on 2026-12-22 for motion that is "seamless and never jarring", and picked these animations from a moving preview that day.
+
+- Motion never holds back a tap or a result. A tap acts at once, a result shows when it is ready, and a new state takes over from wherever the running animation is.
+- Nothing bounces and nothing overshoots.
+- A loop runs only while something is happening, and only while its screen is on show. It costs no battery in the background or with the screen off.
+- The rotary dial means Otto. No other wait uses it.
+- The first frame of a screen does not animate its values. Only a change does.
+- Under reduced motion every change is instant, and a loop draws its still state.
+- Scrolling, typing, Hang up, and the alerts while driving never animate.
+- A screen or a line that is on its way out takes no taps, and a screen reader does not see it.
 
 ### Text and numerals
 
@@ -379,7 +393,57 @@ The state word changes. A 24-segment meter under it moves. Only the opacity of a
 | Listening | Listening | The 6 centre segments, number 10 to 15, breathe. The rest stay dim. | 1.6 s, 30% to 100%, ease in and out, repeats | The 6 centre segments lit |
 | Thinking | Thinking | A lit group of about 3 segments sweeps from left to right. | 1.8 s a pass, linear, repeats | 3 segments lit, spread out. Segments 5, 13, and 21 |
 
-The table below lists the other motion.
+Otto's dial, 64 dp, in `onCall`, sits at the right of the state word on the call screen, centred on the word. Large text shrinks nothing: when the word and the dial do not fit side by side, the dial goes.
+
+| Call state | Dial | Reduced motion |
+| --- | --- | --- |
+| Thinking | Winds 170 degrees clockwise in 0.8 s, runs back in 1.0 s, rests 0.2 s, and repeats. Ease in and out both ways. | At rest |
+| Any other state | At rest. When Thinking ends partway, the dial eases back to rest from where it is, the way it came, in 350 ms. | At rest |
+
+The state word cross-fades: the old word leaves in 120 ms, and the new word arrives in 180 ms, 80 ms later. A screen reader hears the new word at once. A meter segment eases to its new level over about 200 ms when the state changes, so the meter never jumps.
+
+### Motion tokens
+
+`OttoMotion` in the theme folder of each app holds these values, and no other file holds a duration or an easing for them.
+
+| Name | Value | Used for |
+| --- | --- | --- |
+| `arrive` | 250 ms, ease out | A page, a chat line, a toast, a found detail, loaded content |
+| `leave` | 150 ms, ease out | A toast or a placeholder on its way out |
+| `pageLeave` | 90 ms, linear | The page that a new page replaces |
+| `callOpen`, `callClose` | 380 ms and 320 ms, ease in and out | The call page growing and folding |
+| `clear` | 600 ms, ease in and out | A status block changing its fill |
+| `loop` | 1,800 ms a pass | Every loop except the call states above |
+| `placeholderAfter` | 300 ms | How long a load runs before a placeholder shows |
+| `stagger` | 70 ms | Between one found detail and the next |
+
+### Motion between screens
+
+| Change | Motion |
+| --- | --- |
+| Opening a page | The old page fades out over `pageLeave`. The new page fades in and slides 32 dp from the right over `arrive`, starting 50 ms later. |
+| Going back | The same, from the left. A page is a step back when it is on the way back from the page before it. |
+| A call opens | The jade page grows out of the control that was tapped, the call block, the call pill, or the call bar, from its bounds and its corners to the full screen, over `callOpen`. The control's dial glides to the dial's place beside the state word. The rest of the call page fades in from 160 ms. A call that opens with no such control on screen fades in over `arrive`. |
+| A call page closes | It folds back into the call block on Home over `callClose`, and the dial glides back. With no call block in view it fades out over `leave`. |
+
+The call itself starts on the tap. The page grows while the call is already ringing.
+
+### Motion in a screen
+
+| Part | Motion | Reduced motion |
+| --- | --- | --- |
+| A list that loads: Past calls, Drive history, and What Otto remembers | Blank for `placeholderAfter`. Then a block with the shape of the rows fades in, in `segmentOff`, and breathes between 45% and 100% over `loop`. The content cross-fades in over `arrive`. A load shorter than `placeholderAfter` shows no placeholder, and its content fades in. | The placeholder holds still, and the content replaces it |
+| About this car, while the VIN lookup runs | "Looking up this VIN." breathes between 50% and 100% over `loop`. The details then fade in and rise 8 dp, top to bottom, `stagger` apart. Details already known when the screen opens do not move. | Still |
+| The adapter key on Home, while the adapter connects | The inner signal arc lights, then the outer one, then both rest, from 20% to 100%, over `loop`. The lamp is off. When the adapter connects both arcs stay lit, the key goes to `ink`, and the lamp fades in over `arrive`. | The key as it was drawn before, in `muted` with its lamp |
+| A chat line on a call | It rises 16 dp and fades in over `arrive`, and the older lines slide up with it. A line that grows while it is spoken does not animate. | Appears |
+| Toast | Rises 24 dp and fades in over `arrive`. Fades out and sinks 8 dp over `leave`. Its time on screen does not count either. | Appears and goes |
+| Status block, when the health changes on screen | The fill changes over `clear`. The old words leave over `leave`, and the new words arrive over `arrive`. When the new state is clear, the check draws itself from left to right over 380 ms. | Changes at once |
+| Live trace | The newest point glides to its place over the time between the last two readings, at most 1 s, and the line slides along with it. A gap stays a gap. The number changes at once. | The line steps |
+| Live gauge bar on a call | A segment fades to its new state over `leave` | Changes at once |
+
+### Other motion
+
+The table below lists the motion that came before 2026-12-22.
 
 | Part | Motion | Reduced motion |
 | --- | --- | --- |
