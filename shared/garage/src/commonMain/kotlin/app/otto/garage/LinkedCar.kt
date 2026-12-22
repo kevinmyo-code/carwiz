@@ -41,8 +41,9 @@ internal fun LinkedCar.whenReading(use: ScanUse, garage: Garage): LinkedCar = wh
 }
 
 internal fun LinkedCar.scannedFor(page: CarId, garage: Garage): LinkedCar = when (this) {
-    LinkedCar.NotHeard, LinkedCar.VinUnclear, LinkedCar.NoVin, LinkedCar.NotClaimed -> if (garage.givesNoVin(page)) LinkedCar.Named(page) else this
-    is LinkedCar.GaveVin, is LinkedCar.Named, is LinkedCar.Guest -> this
+    is LinkedCar.GaveVin, is LinkedCar.Guest -> this
+    LinkedCar.NotHeard, LinkedCar.VinUnclear, LinkedCar.NoVin, LinkedCar.NotClaimed, is LinkedCar.Named ->
+        if (garage.givesNoVin(page)) LinkedCar.Named(page) else this
 }
 
 internal fun Garage.carThatGaveVin(linked: LinkedCar): SavedCar? = linked.givenVin?.let(::carWith)

@@ -65,6 +65,13 @@ class DongleMovesBetweenCarsTest {
         radio.links.last().replies += replies
     }
 
+    private suspend fun TestScope.scanNowOnThePageOf(car: CarId, watch: CarWatch): CodesStep {
+        val page = watch.codesPage(car, backgroundScope)
+        page.scan()
+        advanceTimeBy(5.seconds)
+        return page.step.value
+    }
+
     private suspend fun storedCodes(car: CarId) = saved.load().car(car)!!.scans.map { it.reads.stored }
 
     private suspend fun drivesOf(car: CarId) = DriveBook(driveFiles).startTimes(car).size
@@ -203,12 +210,31 @@ class DongleMovesBetweenCarsTest {
     fun scanNowOnThePageOfACarWithNoVinFilesThereWhileACarThatGivesItsVinIsPicked() = runTest {
         val watch = scannedInTheTruck()
         dongleMovesTo(carWithNoVin)
-        val page = watch.codesPage(wagon, backgroundScope)
-        page.scan()
-        advanceTimeBy(5.seconds)
-        assertEquals(CodesStep.Idle, page.step.value)
+        assertEquals(CodesStep.Idle, scanNowOnThePageOf(wagon, watch))
         assertEquals(listOf(codes("P0133")), storedCodes(wagon))
         assertEquals(listOf(codes("P0420")), storedCodes(truck))
+    }
+
+    @Test
+    fun scanNowOnTheRightPageCorrectsAScanFromTheWrongOneWhenNeitherCarGivesItsVin() = runTest {
+        val watch = scannedInTheWagon()
+        saved.update { it.add(van, "Van") }
+        carAnswers("03" to P0133_AND_P0301)
+        assertEquals(CodesStep.Idle, scanNowOnThePageOf(van, watch))
+        assertEquals(listOf(codes("P0133", "P0301")), storedCodes(van))
+        assertEquals(listOf(codes("P0133")), storedCodes(wagon))
+    }
+
+    @Test
+    fun scanNowOnThePageOfACarThatIsNotPickedGivesThatCarTheVinItReads() = runTest {
+        val watch = scannedInTheWagon()
+        saved.update { it.add(van, "Van").select(wagon) }
+        dongleMovesTo(keyOff)
+        radio.links.last().replies = carWithNoVin + vinReply(corollaVin) + ("03" to P0420)
+        assertEquals(CodesStep.Idle, scanNowOnThePageOf(van, watch))
+        assertEquals(corollaVin, saved.load().car(van)!!.vin)
+        assertEquals(listOf(codes("P0420")), storedCodes(van))
+        assertEquals(null, saved.load().car(wagon)!!.vin)
     }
 
     @Test
@@ -218,12 +244,9 @@ class DongleMovesBetweenCarsTest {
         val watch = watch()
         assertIs<ReadEnd.Unfiled>(watch.scanning.read(dongle, target = null))
         watch.scanning.dismiss()
-        val page = watch.codesPage(wagon, backgroundScope)
-        page.scan()
-        advanceTimeBy(5.seconds)
+        assertEquals(CodesStep.Idle, scanNowOnThePageOf(wagon, watch))
         carAnswers("03" to P0133_AND_P0301)
         advanceTimeBy(6.minutes)
-        assertEquals(CodesStep.Idle, page.step.value)
         assertEquals(listOf(codes("P0133"), codes("P0133", "P0301")), storedCodes(wagon))
     }
 

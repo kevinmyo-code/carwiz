@@ -168,8 +168,8 @@ class Scanning(
     }
 
     private suspend fun readFor(ask: RefreshAsk, adapter: NearbyAdapter): Connection<ScanOutcome> = when (ask) {
-        RefreshAsk.Timer -> readOpenLink(adapter, refreshFrameWanted())
-        is RefreshAsk.User -> read(adapter, garage.load().adapters[adapter.address], ScanAsks(refreshFrameWanted()))
+        RefreshAsk.Timer -> readOpenLink(adapter, refreshFrameWanted(ask))
+        is RefreshAsk.User -> read(adapter, garage.load().adapters[adapter.address], ScanAsks(refreshFrameWanted(ask)))
     }
 
     private suspend fun readAndFile(adapter: NearbyAdapter, mark: EraseMark, ask: RefreshAsk): ScanNow =
@@ -251,8 +251,8 @@ class Scanning(
 
     private fun frameWantedFor(target: FilingTarget?) = FrameWanted { vin, stored -> garage.load().wantsFrame(vin, stored, target) }
 
-    private fun refreshFrameWanted() = FrameWanted { vin, stored ->
-        garage.load().let { it.wantsFrame(vin, stored, it.refreshTarget((vin as? Reading.Read)?.value, onAdapter.garageCarGiving(vin))) }
+    private fun refreshFrameWanted(ask: RefreshAsk) = FrameWanted { vin, stored ->
+        garage.load().let { it.wantsFrame(vin, stored, it.refreshTarget((vin as? Reading.Read)?.value, onAdapter.garageCarGiving(vin), ask)) }
     }
 
     private suspend fun remembered(adapter: NearbyAdapter, profile: AdapterProfile, mark: EraseMark): Boolean =

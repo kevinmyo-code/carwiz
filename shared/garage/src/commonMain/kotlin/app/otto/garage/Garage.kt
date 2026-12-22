@@ -122,15 +122,18 @@ data class Garage(
 
     fun refresh(scan: Scan, onAdapter: CarId?, ask: RefreshAsk = RefreshAsk.Timer): Garage {
         if (scan.reads.stored !is Reading.Read) return this
-        val saved = receive(scan, refreshTarget(scan.vin, onAdapter)) as? Received.Saved ?: return this
+        val saved = receive(scan, refreshTarget(scan.vin, onAdapter, ask)) as? Received.Saved ?: return this
         val keepsLastScan = ask == RefreshAsk.Timer &&
             car(saved.car)?.scans?.lastOrNull()?.reads?.findings() == saved.garage.car(saved.car)?.scans?.lastOrNull()?.reads?.findings()
         val filed = if (keepsLastScan) change(saved.car) { it.readFromCar(scan).judged(scan) } else saved.garage
         return filed.copy(selected = selected)
     }
 
-    internal fun refreshTarget(vin: Vin?, onAdapter: CarId?): FilingTarget? =
-        if (vin == null) onAdapter?.let(FilingTarget::OnAdapter) else ownCar?.let(FilingTarget::Selected)
+    internal fun refreshTarget(vin: Vin?, onAdapter: CarId?, ask: RefreshAsk): FilingTarget? = when {
+        vin == null -> onAdapter?.let(FilingTarget::OnAdapter)
+        ask is RefreshAsk.User -> FilingTarget.UserPicked(ask.car)
+        else -> ownCar?.let(FilingTarget::Selected)
+    }
 
     internal fun filingFor(vin: Vin?, target: FilingTarget?): Filing? {
         vin?.let(::carWith)?.let { return Filing.VinMatch(it) }
