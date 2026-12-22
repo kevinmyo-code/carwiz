@@ -30,7 +30,18 @@ class XjAndS13RepairGuidesTest {
 
     @Test
     fun anS13GetsTheGuidesForTheEngineInIt() {
-        assertEquals(setOf("s13-ka24e-flash-codes", "s13-ka24e-ignition-timing", "s13-ka24e-chain-rattle"), guidesFor("Nissan", "240SX", 1989, 2.4))
+        assertEquals(
+            setOf(
+                "s13-ka24e-flash-codes",
+                "s13-ka24e-ignition-timing",
+                "s13-ka24e-chain-rattle",
+                "s13-ka24e-throttle-position-sensor",
+                "s13-ka24e-idle-air-valve",
+                "s13-ka24e-thermostat",
+                "240sx-clutch-bleed",
+            ),
+            guidesFor("Nissan", "240SX", 1989, 2.4),
+        )
         assertEquals(
             setOf(
                 "s13-ka24de-flash-codes",
@@ -40,6 +51,7 @@ class XjAndS13RepairGuidesTest {
                 "s13-ka24de-thermostat",
                 "s13-ka24de-fuel-filter",
                 "ka24de-upper-chain-guides",
+                "240sx-clutch-bleed",
             ),
             guidesFor("Nissan", "240SX", 1992, 2.4),
         )
@@ -47,15 +59,36 @@ class XjAndS13RepairGuidesTest {
 
     @Test
     fun anImportedOrSwappedS13GetsTheSr20Guides() {
-        val sr20 = setOf("s13-sr20-flash-codes", "s13-sr20det-ignition-timing", "s13-sr20det-coolant-bleed")
+        val sr20 = setOf(
+            "s13-sr20-flash-codes",
+            "s13-sr20det-ignition-timing",
+            "s13-sr20det-coolant-bleed",
+            "s13-sr20det-boost-leak",
+            "s13-sr20det-coil-igniter-misfire",
+            "s13-sr20-rocker-arm-check",
+            "s13-sr20det-injector-seals",
+        )
         assertEquals(sr20, guidesFor("Nissan", "Silvia", 1992, 2.0))
         assertEquals(sr20, guidesFor("Nissan", "180SX", 1996, 2.0))
         assertEquals(sr20, guidesFor("Nissan", "240SX", 1992, 2.0))
-        assertEquals(emptySet(), guidesFor("Nissan", "Silvia", 1989, 1.8))
+        assertEquals(emptySet(), guidesFor("Nissan", "Silvia", 1989, 2.0))
     }
 
     @Test
-    fun aLater240SxGetsOnlyTheChainGuideJob() {
-        assertEquals(setOf("ka24de-upper-chain-guides"), guidesFor("Nissan", "240SX", 1997, 2.4))
+    fun anEarlyImportGetsTheCa18FlashCodesAndNoSr20Guide() {
+        val ca18 = setOf("s13-ca18det-flash-codes")
+        assertEquals(ca18, guidesFor("Nissan", "Silvia", 1989, 1.8))
+        assertEquals(ca18, guidesFor("Nissan", "180SX", 1990, 1.8))
+        assertEquals(ca18, guidesFor("Nissan", "200SX", 1993, 1.8))
+        assertEquals(emptySet(), guidesFor("Nissan", "200SX", 1995, 1.6))
+        assertEquals(emptySet(), guidesFor("Nissan", "Silvia", 1992, 1.8))
+    }
+
+    @Test
+    fun anS14GetsItsOwnThrottleSensorGuideAndOnlyThe1995GetsTheCoolantBleed() {
+        val s14 = setOf("ka24de-upper-chain-guides", "s14-ka24de-throttle-position-sensor", "240sx-clutch-bleed")
+        assertEquals(s14 + "s14-ka24de-coolant-bleed", guidesFor("Nissan", "240SX", 1995, 2.4))
+        assertEquals(s14, guidesFor("Nissan", "240SX", 1997, 2.4))
+        assertEquals(emptySet(), guidesFor("Nissan", "Altima", 1997, 2.4))
     }
 }

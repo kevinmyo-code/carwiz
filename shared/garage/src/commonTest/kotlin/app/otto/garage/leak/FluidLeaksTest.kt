@@ -147,6 +147,15 @@ class FluidLeaksTest {
         assertEquals(listOf("Fuel return pipe"), evoFuelSpots(2009))
         assertEquals(emptyList(), evoFuelSpots(2012))
         assertEquals(listOf("Fuel tank, at the right parking brake cable"), evoFuelSpots(2015))
+    fun a240SxGetsItsClutchFluidSpotsAndOnlyTheSingleCamOneGetsTheOilSwitch() {
+        fun fits(year: Int, liters: Double) =
+            checkedFluidLeaks.forCar(CarDetails("Nissan", "240SX", year, Engine.Combustion(liters = liters, cylinders = 4), Fuel.Gasoline))
+                .map { it.part to it.fluid }
+        val clutch = listOf("Clutch slave cylinder" to LeakingFluid.BrakeFluid, "Clutch master cylinder" to LeakingFluid.BrakeFluid)
+        assertEquals(clutch, fits(1997, 2.4).filter { it.second == LeakingFluid.BrakeFluid })
+        assertTrue("Oil pressure switch" to LeakingFluid.EngineOil in fits(1990, 2.4))
+        assertTrue("Oil pressure switch" to LeakingFluid.EngineOil !in fits(1993, 2.4))
+        assertEquals(emptyList(), fits(1992, 2.0))
     }
 
     private fun f150Spots(year: Int, induction: Induction? = null): List<String> =

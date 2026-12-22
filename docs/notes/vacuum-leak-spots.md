@@ -280,9 +280,9 @@ Sources:
 
 See [the Honda, Mazda, and Suzuki sources](honda-mazda-suzuki-sources.md#leak-maps).
 
-## Mitsubishi and Nissan KA24DE
+## Mitsubishi and Nissan
 
-See [the Mitsubishi page](mitsubishi-coverage.md#leak-maps) and [the Nissan S13 page](nissan-s13-coverage.md#owner-reports-and-the-leak-map).
+See [the Mitsubishi page](mitsubishi-coverage.md#leak-maps) and [the Nissan S13 page](nissan-s13-coverage.md#owner-reports-and-the-leak-maps).
 
 ## Not covered
 
