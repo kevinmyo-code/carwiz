@@ -23,7 +23,8 @@ internal val ZC31S_REPAIR_GUIDES = listOf(
         parts = listOf("4 iridium spark plugs, NGK IFR6J11 or their equal"),
         steps = listOf(
             "Let the engine cool, then disconnect the negative battery cable.",
-            "Remove the air cleaner with its intake pipe, then the upper cover on top of the engine. Cover the open intake with a clean cloth.",
+            "Lift off the engine cover. Take the wires and hoses off the air flow sensor and the purge valve on the air cleaner. Remove the " +
+                "air cleaner with its intake pipe, then the upper cover. Cover the open intake with a clean cloth.",
             "Take a photo of the two coils and the two short plug leads. Each coil also feeds a second cylinder through its lead.",
             "Pull each lead off by its cap, never by the wire. Unplug the coils, remove their bolts, and pull the coils straight up.",
             "Look down each plug well. Oil in a well means that the seals under the engine's valve cover leak, and the oil can cause a misfire.",
@@ -31,7 +32,7 @@ internal val ZC31S_REPAIR_GUIDES = listOf(
             "Check that each new plug says 1.0 to 1.1 millimeters for its gap. Do not bend or clean an iridium tip.",
             "Start each new plug by hand, then tighten it to 25 newton meters, about 18 foot pounds.",
             "Refit the coils, tighten their bolts to 10 newton meters, and push the plugs and leads on until they seat.",
-            "Take the cloth out. Refit the upper cover, the air cleaner, and the battery cable.",
+            "Take the cloth out. Refit the upper cover and the air cleaner with its wires and hoses, then the engine cover and the battery cable.",
             "Turn the key on for at least 5 seconds without starting the engine, so the throttle can find its rest position again.",
             "Start the engine and listen for a smooth idle.",
         ),
@@ -61,16 +62,20 @@ internal val ZC31S_REPAIR_GUIDES = listOf(
         ),
         steps = listOf(
             "Let the engine sit until it is fully cold, at 15 to 25 degrees Celsius. Disconnect the negative battery cable.",
-            "Remove the air cleaner, the upper cover, and the coils with their leads. Pull out the dipstick.",
-            "Take the PCV hose and the breather hose off the valve cover, then remove the cover bolts and lift the cover off.",
-            "Turn the crankshaft pulley clockwise with the 17 millimeter wrench until a cam lobe points straight away from its valve.",
+            "Lift off the engine cover. Take the wires and hoses off the air flow sensor and the purge valve on the air cleaner. Remove the " +
+                "air cleaner, the upper cover, and the coils with their leads. Pull out the dipstick.",
+            "Unclip the wiring from the valve cover and take the PCV hose and the breather hose off it. Then remove the cover bolts and lift " +
+                "the cover off.",
+            "Turn the crankshaft pulley clockwise with the 17 millimeter wrench until a cam lobe points straight away from its valve. If you " +
+                "cannot reach the pulley from above, take the panel under the right side of the engine off.",
             "Slide a feeler gauge between the lobe and the shim. The right gauge moves with a light drag. Write the gap down.",
             "The intake range is 0.18 to 0.22 millimeters. The exhaust range is 0.28 to 0.32.",
             "Keep turning clockwise and measure all sixteen valves.",
             "If a gap is out of range, stop here, or have a workshop change the shim with Suzuki's tappet holder tool.",
-            "Clean the old sealant off. Fit the new gaskets, and put sealant where the timing chain cover meets the head.",
+            "Clean the old sealant off. Fit the new gaskets. Put sealant on the four half-round corners of the cover gasket and where the " +
+                "timing chain cover meets the head.",
             "Refit the cover. Tighten all its bolts in order to 3 newton meters, then to 5, then to 8.",
-            "Refit the hoses, the dipstick, the coils, the covers, and the battery cable.",
+            "Refit the hoses, the wiring, the dipstick, the coils, the covers, the air cleaner, and the battery cable.",
             "Turn the key on for at least 5 seconds without starting the engine. Then start it and look for oil leaks.",
         ),
         cautions = listOf(
@@ -120,7 +125,13 @@ internal val ZC31S_REPAIR_GUIDES = listOf(
             "standard coolant.",
         difficulty = Difficulty.Moderate,
         time = "2 to 3 hours, mostly waiting for the engine to cool",
-        tools = listOf("Drain pan that holds 7 liters", "Funnel", "Screwdriver or pliers for the drain plug", "Gloves and eye protection"),
+        tools = listOf(
+            "Drain pan that holds 7 liters",
+            "Funnel",
+            "Screwdriver or pliers for the drain plug",
+            "Coolant tester",
+            "Gloves and eye protection",
+        ),
         parts = listOf(
             "Ethylene glycol coolant made for aluminum engines, enough for 6.2 liters at a half and half mix",
             "Distilled water",
@@ -136,6 +147,8 @@ internal val ZC31S_REPAIR_GUIDES = listOf(
             "Fill the radiator to the bottom of its neck. Fit the cap so that its ears line up with the radiator.",
             "Run the engine at idle until the radiator fan comes on, then switch it off.",
             "Wait until the engine is cold, open the cap, and top the radiator up. Repeat the run and the top up until the level stays put.",
+            "With the engine cold, test the coolant in the radiator. It should protect to minus 36 degrees Celsius. Flush water that stayed in " +
+                "the engine can make it weak. If it is, drain some and add undiluted coolant, then run the engine and test again.",
             "Check the drain plug and the hoses for drips, and check the overflow bottle again after the next drive.",
         ),
         cautions = listOf(
