@@ -18,6 +18,7 @@ class ToolAnswers(
     private val deleteService: DeleteServiceTool,
     private val setInterval: SetIntervalTool,
     private val manageCar: ManageCarTool,
+    private val control: AppControlTool,
 ) {
     class Answering(val outcome: Deferred<ToolOutcome>, val consult: RunningConsult? = null)
 
@@ -35,6 +36,7 @@ class ToolAnswers(
             ToolRoute.DeleteService -> Answering(scope.async { outcomeOf(answerOf(call, VendorWait.Tool) { deleteService.answer(call.arguments, userTurns, userSaid) }) })
             ToolRoute.SetServiceInterval -> Answering(scope.async { outcomeOf(answerOf(call, VendorWait.Tool) { setInterval.answer(call.arguments, userTurns, userSaid) }) })
             ToolRoute.ManageCar -> Answering(scope.async { outcomeOf(answerOf(call, VendorWait.Tool) { manageCar.answer(call.arguments, userTurns, userSaid) }) })
+            ToolRoute.ControlApp -> Answering(scope.async { answerOf(call, VendorWait.Tool) { control.answer(call.arguments, userTurns, userSaid) } })
             is ToolRoute.OnCar, null -> SaidYear.checked(call, userLines, tools.car()).let { year ->
                 scope.onCar(year, userSaid, PhotoOdometer.held(year.call)?.takeIf { photoInTurn })
             }

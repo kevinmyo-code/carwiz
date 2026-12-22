@@ -101,7 +101,7 @@ class SimWorld(private val scenario: SimScenario) {
         ownCar = { saved.garage.value?.ownCar },
         clearing = watch.clearing,
         history = GarageDriveHistory(drives, { saved.garage.value?.ownCar }, { UNITS }, Clock.System::now) { ZONE },
-        ownCars = GarageOwnCars(saved, CarDeletion(saved, drives, forgetNotes = { true }, removePhoto = {}), watch.scanning, { CarId("sim-new-car") }, { UNITS }),
+        ownCars = GarageOwnCars(saved, CarDeletion(saved, drives, forgetNotes = { true }, appFiles = emptyMap()), watch.scanning, { CarId("sim-new-car") }, { UNITS }),
     )
 
     suspend fun call(model: LanguageModel): SimRecord = try {

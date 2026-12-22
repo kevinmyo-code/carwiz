@@ -36,7 +36,7 @@ sealed interface CarDeleted {
     data object NoCar : CarDeleted
 }
 
-enum class CarLeftBehind { Notes, Drives, Photo }
+enum class CarLeftBehind { Notes, Drives, Photo, Model3d, Walk }
 
 sealed interface VinCheck {
     data class Fits(val vin: Vin) : VinCheck

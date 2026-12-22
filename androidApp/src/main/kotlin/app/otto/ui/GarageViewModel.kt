@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.otto.garage.CarDeletion
 import app.otto.garage.CarForm
+import app.otto.garage.CarLeftover
 import app.otto.garage.CarWatch
 import app.otto.garage.CodesPage
 import app.otto.garage.FixFor
@@ -38,6 +39,7 @@ import app.otto.model.ServiceEntry
 import app.otto.model.ServiceInterval
 import app.otto.model.ServiceItem
 import app.otto.model.Units
+import app.otto.storage.Car3dFolder
 import app.otto.storage.CarPhoto
 import app.otto.storage.CarPhotoFolder
 import app.otto.voice.Photo
@@ -135,7 +137,7 @@ class GarageViewModel(
         logbookChange.compareAndSet(shown, null)
     }
 
-    fun delete(id: CarId) = actions.delete(id) { photoFailed(CarPhotoTrouble.NotRemoved) }
+    fun delete(id: CarId) = actions.delete(id) { left -> left.forEach { kept -> kept.trouble?.let(::photoFailed) } }
 
     fun savePhoto(car: CarId, read: suspend () -> Photo) = editPhotos {
         photoAttempt(CarPhotoTrouble.NotSaved) { carPhotos.save(car, read()) }
@@ -211,3 +213,11 @@ class GarageViewModel(
     private fun changeLogbook(change: LogbookChange, edit: (Garage) -> Garage) =
         actions.change(edit) { logbookChange.value = LogbookNotice(change, ++logbookChanges) }
 }
+
+private val CarLeftover.trouble: CarPhotoTrouble?
+    get() = when (this) {
+        CarLeftover.Photo -> CarPhotoTrouble.NotRemoved
+        CarLeftover.Model3d -> CarPhotoTrouble.ModelNotRemoved
+        CarLeftover.Walk -> CarPhotoTrouble.WalkNotRemoved
+        CarLeftover.Notes, CarLeftover.Drives -> null
+    }

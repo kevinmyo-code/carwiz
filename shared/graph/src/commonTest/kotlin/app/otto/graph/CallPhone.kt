@@ -1,5 +1,6 @@
 package app.otto.graph
 
+import app.otto.garage.CarLeftover
 import app.otto.backend.NoPushServer
 import app.otto.garage.NearbyAdapter
 import app.otto.garage.OutcomeUploads
@@ -8,6 +9,7 @@ import app.otto.garage.VinDecode
 import app.otto.model.CarId
 import app.otto.model.Units
 import app.otto.obd.DebugLog
+import app.otto.voice.AppSwitch
 import app.otto.voice.AudioMode
 import app.otto.voice.AudioRouting
 import app.otto.voice.CallAudio
@@ -22,6 +24,7 @@ import app.otto.voice.ModelMessage
 import app.otto.voice.ModelRequest
 import app.otto.voice.OttoTool
 import app.otto.voice.ReplyAudio
+import app.otto.voice.SettingChange
 import app.otto.voice.Speaker
 import app.otto.voice.VoiceLog
 import app.otto.voice.VoiceVendors
@@ -48,6 +51,8 @@ internal class CallPhone(private val test: TestScope, plugged: FakeCar) {
     private val dongle = OneDongle(plugged)
     private val model = AskedModel()
     val photosRemoved = mutableListOf<CarId>()
+    val remembers = MutableStateFlow(true)
+    val changes = mutableListOf<SettingChange>()
 
     val graph = OttoGraph(
         GraphScopes(screen = test.backgroundScope, calls = test.backgroundScope, work = test.backgroundScope),
@@ -55,7 +60,10 @@ internal class CallPhone(private val test: TestScope, plugged: FakeCar) {
         dongle,
         { VinDecode.UnknownVin },
         BackendPorts(false, CountedUploads(), OutcomeUploads { _ -> error("no outcome is due in these tests") }, CountedLogs(), NoFeedbackBox, NoPushServer),
-        UserSwitches(MutableStateFlow(true), MutableStateFlow(true), MutableStateFlow(true)),
+        UserSwitches(remembers, MutableStateFlow(true), MutableStateFlow(true)) { change ->
+            changes += change
+            if (change is SettingChange.Switched && change.switch == AppSwitch.Remembers) remembers.value = change.on
+        },
         MutableStateFlow(true),
         MutableStateFlow(true),
         { Units.Metric },
@@ -64,7 +72,7 @@ internal class CallPhone(private val test: TestScope, plugged: FakeCar) {
             parts.call(mode, CallAudio(Microphone { emptyFlow() }, QuietSpeaker, AnyRoute), vendors, ClipPicker(PlaceholderClips, Random(1)), { KnowledgeLookup.NotMatched }, CallLog(VoiceLog {}), car)
         },
         forgetLeftoverShot = {},
-        removeCarPhoto = photosRemoved::add,
+        carFiles = mapOf(CarLeftover.Photo to { car -> photosRemoved += car }),
         DebugLog.Off,
         PendingLog(),
         VoiceLog {},

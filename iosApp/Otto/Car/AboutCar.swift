@@ -47,6 +47,7 @@ struct AboutCar {
     let odometer: Odometer?
     let lastRead: Odometer?
     let reportsNoOdometer: Bool
+    var fromEarlierOwner: Date? = nil
 }
 
 extension AboutCar {
@@ -56,6 +57,7 @@ extension AboutCar {
         odometer = view.odometer.map(AboutCar.odometer)
         lastRead = view.lastRead.map(AboutCar.odometer)
         reportsNoOdometer = view.reportsNoOdometer
+        fromEarlierOwner = view.fromEarlierOwnerSeconds.map { Date(timeIntervalSince1970: $0.doubleValue) }
     }
 
     private static func odometer(_ view: OdometerView) -> Odometer {

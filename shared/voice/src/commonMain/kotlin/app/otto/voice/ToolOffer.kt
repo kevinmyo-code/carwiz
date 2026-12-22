@@ -29,6 +29,7 @@ object ToolOffer {
         OttoTool.ReadDriveHistory,
         OttoTool.CheckFluidLeak,
         OttoTool.ManageCar,
+        OttoTool.ControlApp,
         -> true
     }
 }

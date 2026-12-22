@@ -22,6 +22,7 @@ internal enum class PieceKind(val wire: String, val goesOnlyByARule: Boolean = f
     Interval("interval"),
     ServiceNotKnown("serviceNotKnown", goesOnlyByARule = true),
     QuickCheck("quickCheck"),
+    Received("received"),
     Logged("entry"),
     Scanned("scan"),
     Cleared("clear"),
@@ -52,6 +53,7 @@ internal fun CarPiece.names(): List<String> = when (this) {
     is CarPiece.Interval -> listOf(PieceKind.Interval.wire, item.name)
     is CarPiece.ServiceNotKnown -> listOf(PieceKind.ServiceNotKnown.wire, item.name)
     is CarPiece.QuickCheck -> listOf(PieceKind.QuickCheck.wire)
+    is CarPiece.Received -> listOf(PieceKind.Received.wire)
     is CarPiece.Logged -> listOf(PieceKind.Logged.wire, entryText(entry))
     is CarPiece.Scanned -> listOf(PieceKind.Scanned.wire, millis(scan.at))
     is CarPiece.Cleared -> listOf(PieceKind.Cleared.wire, millis(clear.at))

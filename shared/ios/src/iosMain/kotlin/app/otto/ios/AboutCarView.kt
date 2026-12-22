@@ -12,7 +12,7 @@ import app.otto.model.isOld
 import app.otto.model.known
 import kotlin.time.Instant
 
-class AboutCarView internal constructor(val lookup: VinLookupView, val details: KnownDetailsView, val odometer: OdometerView?, val lastRead: OdometerView?, val reportsNoOdometer: Boolean)
+class AboutCarView internal constructor(val lookup: VinLookupView, val details: KnownDetailsView, val odometer: OdometerView?, val lastRead: OdometerView?, val reportsNoOdometer: Boolean, val fromEarlierOwnerSeconds: Double?)
 
 sealed class VinLookupView
 
@@ -54,6 +54,7 @@ internal fun aboutCar(car: SavedCar, units: Units, now: Instant): AboutCarView =
         car.odometers.current?.let { odometerView(it, units, now) },
         car.odometers.lastRead?.let { odometerView(it, units, now) },
         car.reportsNoOdometer,
+        car.receivedAt?.let(::epochSeconds),
     )
 
 private fun lookupView(car: SavedCar): VinLookupView = when (val decode = car.decode) {

@@ -1,14 +1,17 @@
 package app.otto.ios
 
+import app.otto.garage.CarLeftover
 import app.otto.backend.AccountLink
 import app.otto.backend.AppAttestProver
 import app.otto.backend.BackendAccountServer
+import app.otto.backend.BackendCarTransfers
 import app.otto.backend.BackendInstallRemoval
 import app.otto.backend.BackendLogUploads
 import app.otto.backend.BackendOutcomeUploads
 import app.otto.backend.BackendPushRegistrations
 import app.otto.backend.BackendRefused
 import app.otto.backend.BackendRegistration
+import app.otto.backend.BackendReportSealer
 import app.otto.backend.BackendSyncServer
 import app.otto.backend.BackendTranscriptUploads
 import app.otto.backend.BackendVehicleKnowledge
@@ -18,14 +21,17 @@ import app.otto.backend.InstallDevice
 import app.otto.backend.InstallRemoval
 import app.otto.backend.InstallToken
 import app.otto.backend.NoBackendKnowledge
+import app.otto.backend.NoCarTransferServer
 import app.otto.backend.NoLogServer
 import app.otto.backend.NoOutcomeServer
 import app.otto.backend.NoPushServer
+import app.otto.backend.NoReportSealer
 import app.otto.backend.NoTranscriptServer
 import app.otto.backend.NoWantedBuilds
 import app.otto.backend.Platform
 import app.otto.backend.TokenStore
 import app.otto.cartools.GarageNameBook
+import app.otto.garage.CarHandovers
 import app.otto.garage.DRIVE_FOLDER
 import app.otto.garage.PendingLog
 import app.otto.garage.RollingLog
@@ -37,9 +43,9 @@ import app.otto.graph.GraphScopes
 import app.otto.graph.MemoryFiles
 import app.otto.graph.OttoGraph
 import app.otto.graph.PhoneFiles
+import app.otto.graph.RecallTap
 import app.otto.graph.SyncPorts
 import app.otto.graph.UpdatePorts
-import app.otto.graph.RecallTap
 import app.otto.graph.UserSwitches
 import app.otto.graph.VendorLinks
 import app.otto.model.Units
@@ -76,6 +82,7 @@ import app.otto.voice.turn.SmartTurnEnd
 import app.otto.voice.turn.TurnModels
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.random.Random
+import kotlin.time.Clock
 import kotlin.time.TimeSource
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -118,6 +125,9 @@ class OttoPhone(backendUrl: String, tokens: TokenStore, onnx: OnnxModels, notifi
     private val remembering = DefaultsRemembers()
     private val helping = DefaultsHelpImprove()
     private val recallAlerting = DefaultsRecallAlerts()
+
+    val voiceSettings = PhoneSettingsHand()
+
     private val shown = MutableStateFlow(false)
     private val radio = CoreBluetoothRadio(garageLog)
     private val garageFolder = PhoneFolder.backedUp(GARAGE)
@@ -136,13 +146,13 @@ class OttoPhone(backendUrl: String, tokens: TokenStore, onnx: OnnxModels, notifi
             feedback = direct?.feedback ?: NoFeedbackBox,
             push = install?.let { BackendPushRegistrations(backendCalls, it, backendUrl, appVersion(), Platform.Iphone) } ?: NoPushServer,
         ),
-        UserSwitches(remembering.on, helping.on, recallAlerting.on),
+        UserSwitches(remembering.on, helping.on, recallAlerting.on, voiceSettings::choose),
         linkOpen = flowOf(true),
         appShown = shown,
         { Units.ofRegion(NSLocale.autoupdatingCurrentLocale.countryCode.orEmpty()) },
         ::newCall,
         forgetLeftoverShot = {},
-        removeCarPhoto = { withContext(Dispatchers.IO) { carPhotos.remove(it) } },
+        carFiles = mapOf(CarLeftover.Photo to { car -> withContext(Dispatchers.IO) { carPhotos.remove(car) } }),
         garageLog,
         pendingLog,
         log,
@@ -160,7 +170,18 @@ class OttoPhone(backendUrl: String, tokens: TokenStore, onnx: OnnxModels, notifi
     private val pastCalls = PastCallEdits(graph.callHistory, graph.transcriptUploader, graph.callMemory, screen)
     private val openIssues = combine(graph.callMemory.shelf, remembering.on) { shelf, on -> if (on) shelf.openIssues() else emptyMap() }
 
+    val voiceScreens = PhoneScreensDesk(graph.screenDesk)
+
     val sharedFiles = SharedFiles()
+
+    val reports = PhoneReports(install?.let { BackendReportSealer(BearerCalls(backendCalls, it), backendUrl) } ?: NoReportSealer, screen, garageLog)
+
+    val handover = PhoneHandover(
+        CarHandovers(graph.garage, install?.let { BackendCarTransfers(BearerCalls(backendCalls, it), backendUrl, garageLog) } ?: NoCarTransferServer, NativeSyncCipher(cipher), Clock.System, garageLog),
+        graph.garage,
+        graph.units,
+        screen,
+    )
 
     val garage = PhoneGarage(graph, screen, radio, notifications, shown, carPhotos, openIssues)
 

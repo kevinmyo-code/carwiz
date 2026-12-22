@@ -12,6 +12,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.LifecycleResumeEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.otto.OttoApplication
 import app.otto.voice.AudioMode
 import app.otto.voice.MIC_PERMISSION
@@ -19,11 +20,11 @@ import app.otto.voice.micAccess
 import app.otto.voice.micAllowed
 
 @Composable
-fun CallRoute(viewModel: CallViewModel, state: CallScreenState, modifier: Modifier = Modifier, carName: String? = null) {
+fun CallRoute(viewModel: CallViewModel, state: CallScreenState, modifier: Modifier = Modifier, carName: String? = null, leaving: Boolean = false, reachesTheBars: Boolean = true) {
     val activity = checkNotNull(LocalActivity.current) { "the call screen needs an activity" }
     var mic by remember { mutableStateOf(activity.micAccess()) }
     var waitingFor by rememberSaveable { mutableStateOf<AudioMode?>(null) }
-    var chatOpen by rememberSaveable { mutableStateOf(false) }
+    val chatOpen by viewModel.chatOpen.collectAsStateWithLifecycle()
     val askMic = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         waitingFor?.takeIf { granted }?.let(viewModel::switchTo)
         waitingFor = null
@@ -34,9 +35,9 @@ fun CallRoute(viewModel: CallViewModel, state: CallScreenState, modifier: Modifi
         onPauseOrDispose {}
     }
     val leave = { if (state.call.over) viewModel.hangUp() else viewModel.hide() }
-    BackHandler(onBack = leave)
+    BackHandler(enabled = !leaving, onBack = leave)
     KeepScreenOn()
-    LightBarIcons(activity.window)
+    if (reachesTheBars) LightBarIcons(activity.window)
     CallScreen(
         state = state.copy(chatOpen = chatOpen),
         onType = viewModel::type,
@@ -51,7 +52,7 @@ fun CallRoute(viewModel: CallViewModel, state: CallScreenState, modifier: Modifi
         onHangUp = viewModel::hangUp,
         modifier = modifier,
         onMute = viewModel::mute,
-        onChat = { chatOpen = it },
+        onChat = viewModel::showChat,
         onLeave = leave,
         carName = carName,
         callTime = rememberCallTime(state.length),

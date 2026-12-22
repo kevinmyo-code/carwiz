@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -46,7 +47,7 @@ private class CarTile(@StringRes val name: Int, val line: TileLine, val opens: R
 @Composable
 fun HomeCarBlocks(car: HomeCar, units: Units, onGo: (Route) -> Unit) {
     when (car) {
-        is HomeCar.Own -> OwnCarBlocks(car.car, units, onGo)
+        is HomeCar.Own -> key(car.car.id) { OwnCarBlocks(car.car, units, onGo) }
         HomeCar.Another -> PlainCarBlock(stringResource(R.string.another_car), stringResource(R.string.another_car_line))
         HomeCar.None -> PlainCarBlock(stringResource(R.string.home_no_car), stringResource(R.string.home_no_car_line))
     }
@@ -61,6 +62,7 @@ private fun OwnCarBlocks(car: SavedCar, units: Units, onGo: (Route) -> Unit) {
         word = healthWord(facts.health),
         icon = healthIcon(facts.health),
         iconPlace = IconPlace.Beside,
+        iconDraws = facts.health is Health.Clear,
         line = statusLine(car, units),
     )
     MissingDetailsMarker(facts.gaps, onOpen = { onGo(Route.Car(car.id)) })

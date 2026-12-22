@@ -52,7 +52,7 @@ class CarDashboardTest {
                 picked = picked,
                 openIssues = emptyList(),
                 photo = null,
-                photoActions = CarPhotoActions({}, {}, {}),
+                photoActions = CarPhotoActions({}, {}, {}, {}),
                 units = Units.UsCustomary,
                 scan = ScanState.Idle,
                 scanActions = ScanActions({}, {}, {}, {}, {}),

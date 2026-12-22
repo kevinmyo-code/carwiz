@@ -50,9 +50,9 @@ struct ShareScanScreen: View {
         }
     }
 
-    private func write(_ printed: PrintedScan) throws -> URL {
+    private func write(_ printed: PrintedScan) throws -> MadeFile {
         let url = try pdfFile(ShareScanWords.fileName(car.name))
         try ScanPdf(printed: printed).write(to: url)
-        return url
+        return MadeFile(url: url, unsealed: false)
     }
 }

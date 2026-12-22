@@ -32,11 +32,11 @@ class GarageActions(
         }
     }
 
-    fun delete(car: CarId, photoKept: () -> Unit = {}) {
+    fun delete(car: CarId, leftBehind: (Set<CarLeftover>) -> Unit = {}) {
         scope.launch {
             val left = deletion.delete(car)
             if (CarLeftover.Notes in left) keptNotes.value = ++forgetsFailed
-            if (CarLeftover.Photo in left) photoKept()
+            leftBehind(left)
         }
     }
 

@@ -150,6 +150,9 @@ internal object BriefSections {
 
     private val CLEAR_CODES = "When the user asks to clear the codes, call ${OttoTool.ClearCodes.toolName} at once and say nothing first."
 
+    private val CONTROL_APP =
+        "When the user asks you to work the app or this call, such as to open a screen, mute, or hang up, call ${OttoTool.ControlApp.toolName} at once and say nothing first."
+
     private val GUEST_CAR =
         "When the user says the call is about a car that is not theirs, such as a friend's car or a car they may buy, call " +
             "${OttoTool.UseAnotherCar.toolName} at once with what they said about it. A general question about another model, " +
@@ -261,5 +264,6 @@ internal object BriefSections {
         BriefSection("adapter-buying", ::adapterNeverSeen) { ADAPTER_BUYING },
         BriefSection("adapter-picks", { !adapterNeverSeen(it) }) { ADAPTER_PICKS },
         BriefSection("adapter-setup", { !connectedNow(it) }) { ADAPTER_SETUP },
+        BriefSection.always("control-app", CONTROL_APP),
     )
 }

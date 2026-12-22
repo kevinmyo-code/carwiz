@@ -36,10 +36,10 @@ class GarageActionsTest {
             backgroundScope, radio, saved, SavedHold(MemoryFile()), MutableStateFlow(true), appShown = flowOf(false), callUp = flowOf(false),
             now = { Instant.fromEpochMilliseconds(testScheduler.currentTime) }, time = testScheduler.timeSource, newId = { CarId("new") }, decoder = vinNeverDecodes, drives = book,
         )
-        return GarageActions(this, saved, watch, CarDeletion(saved, book, forgetNotes = { notesForgotten }, removePhoto = { car ->
+        return GarageActions(this, saved, watch, CarDeletion(saved, book, forgetNotes = { notesForgotten }, appFiles = mapOf(CarLeftover.Photo to { car ->
             check(!photoStuck) { "the photo is locked" }
             photosRemoved += car
-        }))
+        })))
     }
 
     @Test
@@ -78,7 +78,7 @@ class GarageActionsTest {
         saved.update { it.add(civic, "Civic") }
         val clearingNotes = CompletableDeferred<Unit>()
         val photos = mutableListOf<CarId>()
-        val deletion = CarDeletion(saved, DriveBook(driveFiles), forgetNotes = { clearingNotes.await(); true }, removePhoto = photos::add)
+        val deletion = CarDeletion(saved, DriveBook(driveFiles), forgetNotes = { clearingNotes.await(); true }, appFiles = mapOf(CarLeftover.Photo to { car -> photos += car }))
         driveFiles.write(DriveName.of(civic, Instant.fromEpochSeconds(100)).text, "{}")
         val cut = launch { deletion.delete(civic) }
         runCurrent()

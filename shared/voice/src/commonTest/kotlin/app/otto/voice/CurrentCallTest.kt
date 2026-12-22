@@ -124,6 +124,19 @@ class CurrentCallTest {
     }
 
     @Test
+    fun aCallHungUpByVoiceIsKeptOnceWithItsGoodbye() = runTest {
+        val calls = calls(replies = listOf(listOf(ModelEvent.ToolCall("control_app", mapOf("action" to "hang_up")))))
+        calls.start(AudioMode.ChatOnly)
+        delay(1_000)
+        calls.call.value?.type("Hang up.")
+        delay(10_000)
+        assertEquals(CallState.Ended, calls.call.value?.state?.value)
+        calls.close()
+        delay(1)
+        assertEquals(listOf("Hang up.", "Okay, bye for now."), kept.single().lines.takeLast(2).map { (it as PastLine.Said).text })
+    }
+
+    @Test
     fun aCallThatShowedACardStillKeepsEveryLineOfItsTranscript() = runTest {
         val calls = calls(replies = listOf(listOf(ModelEvent.Text("You have P0420. It's the catalyst."))))
         calls.start(AudioMode.ChatOnly)

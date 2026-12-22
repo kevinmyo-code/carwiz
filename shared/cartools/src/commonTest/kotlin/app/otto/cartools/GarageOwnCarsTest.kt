@@ -1,5 +1,6 @@
 package app.otto.cartools
 
+import app.otto.garage.CarLeftover
 import app.otto.garage.AdapterRadio
 import app.otto.garage.CarDeletion
 import app.otto.garage.Connection
@@ -81,7 +82,7 @@ class GarageOwnCarsTest {
 
     private val cars = GarageOwnCars(
         garage,
-        CarDeletion(garage, DriveBook(noDrives), forgetNotes = { notesForgotten }, removePhoto = { error("the photo is locked") }),
+        CarDeletion(garage, DriveBook(noDrives), forgetNotes = { notesForgotten }, appFiles = mapOf(CarLeftover.Photo to { error("the photo is locked") })),
         scanning,
         { CarId("new") },
         { Units.Metric },

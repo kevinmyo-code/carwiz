@@ -7,13 +7,13 @@ import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
 
-enum class CarLeftover { Notes, Drives, Photo }
+enum class CarLeftover { Notes, Drives, Photo, Model3d, Walk }
 
 class CarDeletion(
     private val saved: SavedGarage,
     private val drives: DriveBook,
     private val forgetNotes: suspend (CarId) -> Boolean,
-    private val removePhoto: suspend (CarId) -> Unit,
+    private val appFiles: Map<CarLeftover, suspend (CarId) -> Unit>,
     private val log: DebugLog = DebugLog.Off,
 ) {
     suspend fun delete(car: CarId): Set<CarLeftover> = withContext(NonCancellable) {
@@ -21,11 +21,10 @@ class CarDeletion(
         forgetLeftovers(car)
     }
 
-    suspend fun forgetLeftovers(car: CarId): Set<CarLeftover> = setOfNotNull(
+    suspend fun forgetLeftovers(car: CarId): Set<CarLeftover> = listOfNotNull(
         kept(CarLeftover.Notes) { check(forgetNotes(car)) { "the notes were not saved" } },
         kept(CarLeftover.Drives) { drives.forget(car) },
-        kept(CarLeftover.Photo) { removePhoto(car) },
-    )
+    ).toSet() + appFiles.mapNotNull { (file, remove) -> kept(file) { remove(car) } }
 
     private suspend fun kept(leftover: CarLeftover, forget: suspend () -> Unit): CarLeftover? = try {
         forget()

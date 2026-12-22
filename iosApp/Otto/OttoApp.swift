@@ -24,6 +24,7 @@ struct OttoApp: App {
     @StateObject private var reportIssue: ReportIssueModel
     @StateObject private var account: AccountModel
     @StateObject private var push: PushModel
+    @StateObject private var handover: HandoverModel
     private let phone: OttoPhone
 
     init() {
@@ -58,6 +59,7 @@ struct OttoApp: App {
         _reportIssue = StateObject(wrappedValue: ReportIssueModel(phone: phone))
         _account = StateObject(wrappedValue: AccountModel(phone: phone))
         _push = StateObject(wrappedValue: PushModel(phone: phone))
+        _handover = StateObject(wrappedValue: HandoverModel(phone: phone))
     }
 
     var body: some Scene {
@@ -78,10 +80,16 @@ struct OttoApp: App {
                 .environmentObject(update)
                 .environmentObject(reportIssue)
                 .environmentObject(account)
-                .onOpenURL(perform: GoogleAccountSignIn.handle)
                 .environmentObject(push)
+                .environmentObject(handover)
+                .onOpenURL { url in
+                    if !handover.opened(url) {
+                        GoogleAccountSignIn.handle(url)
+                    }
+                }
                 .onAppear {
                     pushDelegate.attach(push)
+                    phone.voiceSettings.attach(settings: VoiceSettings(push: push, helpImprove: helpImprove, memory: memory))
                     notificationPresenter.onTap = push.tapped
                 }
         }
@@ -96,26 +104,4 @@ struct OttoApp: App {
     private static var backendUrl: String {
         Bundle.main.object(forInfoDictionaryKey: "OttoBackendURL") as? String ?? ""
     }
-}
-
-enum AppScreen {
-    case home
-    case garage
-    case car(String)
-    indirect case maintenance(String, MaintenancePage, back: AppScreen)
-    indirect case liveData(back: AppScreen)
-    case codes(String)
-    indirect case shareScan(String, back: AppScreen)
-    indirect case driveHistory(String, back: AppScreen)
-    case healthHistory(String)
-    case repairGuides(String)
-    case repairGuide(car: String, guide: String)
-    case freezeFrame(car: String, code: String)
-    indirect case addCar(back: AppScreen)
-    case adapter
-    case settings
-    case memory
-    case notices
-    case pastCalls
-    case transcript(String)
 }

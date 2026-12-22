@@ -1,5 +1,6 @@
 package app.otto.graph
 
+import app.otto.garage.CarLeftover
 import app.otto.backend.TokenStore
 import app.otto.garage.AdapterRadio
 import app.otto.garage.Connection
@@ -37,13 +38,13 @@ fun TestScope.phoneGraph(files: PhoneFiles, backend: BackendPorts, log: DebugLog
     NoRadio(),
     { VinDecode.UnknownVin },
     backend,
-    UserSwitches(MutableStateFlow(true), MutableStateFlow(true), MutableStateFlow(true)),
+    UserSwitches(MutableStateFlow(true), MutableStateFlow(true), MutableStateFlow(true)) { error("these tests change no setting") },
     MutableStateFlow(false),
     appShown,
     { Units.ofRegion("US") },
     { _, _, _ -> error("these tests start no call") },
     forgetLeftoverShot = {},
-    removeCarPhoto,
+    mapOf(CarLeftover.Photo to removeCarPhoto),
     log,
     PendingLog(),
     VoiceLog {},

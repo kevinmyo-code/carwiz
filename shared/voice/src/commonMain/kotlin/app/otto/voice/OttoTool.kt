@@ -224,6 +224,15 @@ enum class OttoTool(val toolName: String, val route: ToolRoute, val wait: ToolWa
             "It is not for vacuum or boost leaks.",
         { listOf(ToolParameter(FLUID_ARGUMENT, ParameterType.OneOf(FluidLeakReport.FLUIDS), "The fluid that leaks, or not_sure if the user cannot tell.")) },
     ),
+    ControlApp(
+        "control_app",
+        ToolRoute.ControlApp,
+        ToolWait.Inline,
+        "Work the app and this call for the user: open a screen or a share page, take or choose a photo, mute, turn the speaker on " +
+            "or off, show the chat, hang up, find or forget an adapter, or change a setting. Say only what its answer says happened. " +
+            "For signing in or out, the account, or deleting data or uploads, open settings: the user does those by hand.",
+        { AppControlArguments.parameters },
+    ),
     ;
 
     companion object {

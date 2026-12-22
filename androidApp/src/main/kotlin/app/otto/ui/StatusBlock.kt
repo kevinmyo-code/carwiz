@@ -1,7 +1,16 @@
 package app.otto.ui
 
-import androidx.compose.foundation.background
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.EnterExitState
+import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
@@ -15,16 +24,23 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import app.otto.theme.OttoMotion
 import app.otto.theme.OttoSize
 import app.otto.theme.OttoSpace
 import app.otto.theme.OttoStroke
@@ -50,43 +66,23 @@ fun StatusBlock(
     modifier: Modifier = Modifier,
     icon: ImageVector? = null,
     iconPlace: IconPlace = IconPlace.Above,
+    iconDraws: Boolean = false,
     line: String? = null,
     stats: List<Stat> = emptyList(),
     foot: (@Composable () -> Unit)? = null,
 ) {
     require(stats.size <= MOST_STATS) { "a status block shows at most $MOST_STATS stats, got ${stats.size}" }
     val colors = OttoTheme.colors
-    val (fill, ink) = when (tone) {
-        StatusTone.Alert -> colors.alert to colors.onAlert
-        StatusTone.Plain -> colors.card to colors.ink
-    }
+    val still = LocalReducedMotion.current
+    val alarm = animateFloatAsState(if (tone == StatusTone.Alert) 1f else 0f, if (still) snap() else OttoMotion.clear.spec(), label = "alarm")
+    val face = StatusFace(tone, word, icon, iconPlace, iconDraws, line, stats)
     Column(
         modifier
             .fillMaxWidth()
-            .background(fill, OttoTheme.shapes.card)
+            .drawnFill(OttoTheme.shapes.card) { lerp(colors.card, colors.alert, alarm.value) }
             .padding(horizontal = OttoSize.statusSides, vertical = OttoSpace.block),
     ) {
-        when (iconPlace) {
-            IconPlace.Above -> {
-                icon?.let {
-                    StatusIcon(it, ink)
-                    Spacer(Modifier.height(wordGap))
-                }
-                StatusWord(word, ink)
-            }
-            IconPlace.Beside -> Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(wordGap)) {
-                icon?.let { StatusIcon(it, ink) }
-                StatusWord(word, ink)
-            }
-        }
-        line?.let {
-            Spacer(Modifier.height(OttoSpace.tight))
-            Text(it, style = OttoTheme.type.body, color = ink)
-        }
-        if (stats.isNotEmpty()) {
-            Spacer(Modifier.height(statsGap))
-            Stats(stats, ink)
-        }
+        if (still) Face(face, turnsUp = false) else TurningFace(face)
         foot?.let {
             Spacer(Modifier.height(statsGap))
             it()
@@ -94,9 +90,73 @@ fun StatusBlock(
     }
 }
 
+private data class StatusFace(
+    val tone: StatusTone,
+    val word: String,
+    val icon: ImageVector?,
+    val iconPlace: IconPlace,
+    val iconDraws: Boolean,
+    val line: String?,
+    val stats: List<Stat>,
+)
+
 @Composable
-private fun StatusIcon(icon: ImageVector, ink: Color) {
-    Icon(icon, contentDescription = null, modifier = Modifier.size(OttoSize.statusIcon), tint = ink)
+private fun TurningFace(face: StatusFace) {
+    AnimatedContent(
+        face,
+        Modifier.fillMaxWidth(),
+        transitionSpec = {
+            fadeIn(OttoMotion.arrive.spec(after = OttoMotion.leave.millis)) togetherWith fadeOut(OttoMotion.leave.spec()) using
+                SizeTransform(clip = false) { _, _ -> OttoMotion.clear.spec() }
+        },
+        contentKey = { it.tone to it.word },
+        label = "status",
+    ) { shown ->
+        val turnsUp = remember { transition.currentState == EnterExitState.PreEnter }
+        val leaves = transition.targetState == EnterExitState.PostExit
+        Box(if (leaves) Modifier.clearAndSetSemantics {} else Modifier) { Face(shown, turnsUp) }
+    }
+}
+
+@Composable
+private fun Face(face: StatusFace, turnsUp: Boolean) {
+    val ink = if (face.tone == StatusTone.Alert) OttoTheme.colors.onAlert else OttoTheme.colors.ink
+    val drawing = if (turnsUp && face.iconDraws) Modifier.drawsItself() else Modifier
+    Column(Modifier.fillMaxWidth()) {
+        when (face.iconPlace) {
+            IconPlace.Above -> {
+                face.icon?.let {
+                    StatusIcon(it, ink, drawing)
+                    Spacer(Modifier.height(wordGap))
+                }
+                StatusWord(face.word, ink)
+            }
+            IconPlace.Beside -> Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(wordGap)) {
+                face.icon?.let { StatusIcon(it, ink, drawing) }
+                StatusWord(face.word, ink)
+            }
+        }
+        face.line?.let {
+            Spacer(Modifier.height(OttoSpace.tight))
+            Text(it, style = OttoTheme.type.body, color = ink)
+        }
+        if (face.stats.isNotEmpty()) {
+            Spacer(Modifier.height(statsGap))
+            Stats(face.stats, ink)
+        }
+    }
+}
+
+@Composable
+private fun Modifier.drawsItself(): Modifier {
+    val drawn = remember { Animatable(0f) }
+    LaunchedEffect(drawn) { drawn.animateTo(1f, OttoMotion.checkDraws.spec(after = OttoMotion.leave.millis)) }
+    return drawWithContent { clipRect(right = size.width * drawn.value) { this@drawWithContent.drawContent() } }
+}
+
+@Composable
+private fun StatusIcon(icon: ImageVector, ink: Color, modifier: Modifier) {
+    Icon(icon, contentDescription = null, modifier = modifier.size(OttoSize.statusIcon), tint = ink)
 }
 
 @Composable

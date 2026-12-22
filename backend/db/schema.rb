@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_22_000080) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_22_000090) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -59,6 +59,21 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_000080) do
     t.check_constraint "log_withheld >= 0", name: "log_withheld_is_not_negative"
     t.check_constraint "tool_answers_withheld >= 0", name: "tool_answers_withheld_is_not_negative"
     t.check_constraint "turns_withheld >= 0", name: "withheld_is_not_negative"
+  end
+
+  create_table "car_transfers", force: :cascade do |t|
+    t.uuid "install_id", null: false
+    t.string "code", limit: 22, null: false
+    t.string "claim_digest", limit: 64, null: false
+    t.binary "sealed"
+    t.boolean "app_confirmed", null: false
+    t.uuid "taken_by"
+    t.datetime "received_at"
+    t.datetime "created_at", null: false
+    t.index ["code"], name: "index_car_transfers_on_code", unique: true
+    t.index ["created_at"], name: "index_car_transfers_on_created_at"
+    t.index ["install_id"], name: "index_car_transfers_on_install_id"
+    t.check_constraint "(sealed IS NULL) = (received_at IS NOT NULL)", name: "sealed_until_received"
   end
 
   create_table "consult_days", primary_key: "day", id: :date, force: :cascade do |t|
@@ -326,6 +341,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_000080) do
 
   add_foreign_key "app_checks", "installs", on_delete: :cascade
   add_foreign_key "call_transcripts", "installs", on_delete: :cascade
+  add_foreign_key "car_transfers", "installs", on_delete: :cascade
   add_foreign_key "consults", "installs", on_delete: :cascade
   add_foreign_key "diagnosis_outcomes", "installs", on_delete: :cascade
   add_foreign_key "diagnostic_logs", "installs", on_delete: :cascade

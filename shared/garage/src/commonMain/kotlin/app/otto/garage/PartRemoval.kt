@@ -29,6 +29,7 @@ private fun SavedCar.without(piece: CarPiece): SavedCar = when (piece) {
     is CarPiece.Interval -> copy(maintenance = maintenance.copy(intervals = maintenance.intervals - piece.item))
     is CarPiece.ServiceNotKnown -> copy(maintenance = maintenance.copy(notKnown = maintenance.notKnown - piece.item))
     is CarPiece.QuickCheck -> copy(maintenance = maintenance.copy(offeredAt = null))
+    is CarPiece.Received -> copy(receivedAt = null)
     is CarPiece.Scanned -> copy(scans = scans - piece.scan)
     is CarPiece.Cleared -> copy(clears = clears - piece.clear)
     is CarPiece.Diagnosed -> copy(diagnoses = diagnoses - piece.diagnosis)

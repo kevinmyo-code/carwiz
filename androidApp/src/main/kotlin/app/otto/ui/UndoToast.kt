@@ -25,8 +25,9 @@ import kotlinx.coroutines.delay
 @Composable
 fun UndoToast(text: String, action: String, key: Any, shownFor: Duration, onUndo: () -> Unit, onGone: () -> Unit, modifier: Modifier = Modifier) {
     val gone by rememberUpdatedState(onGone)
+    val rise = LocalToastRise.current
     LaunchedEffect(key) {
-        delay(shownFor)
+        delay(shownFor + rise)
         gone()
     }
     Row(

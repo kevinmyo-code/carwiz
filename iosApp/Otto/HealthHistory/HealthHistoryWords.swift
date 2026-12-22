@@ -105,7 +105,7 @@ enum HealthHistoryWords {
         sentences([Words.healthLight] + spans.map { spoken(Words.healthSpokenOn, $0, in: window) })
     }
 
-    private static func spoken(_ kind: String, _ span: HealthHistoryShown.Span, in window: HealthHistoryShown.Window) -> String {
+    static func spoken(_ kind: String, _ span: HealthHistoryShown.Span, in window: HealthHistoryShown.Window) -> String {
         let first = day(span.firstSeen, in: window)
         let last = day(span.lastSeen, in: window)
         return first == last ? Words.healthSpokenDay(kind, first) : Words.healthSpokenDays(kind, first, last)
@@ -132,7 +132,7 @@ enum HealthHistoryWords {
         at.formatted(.dateTime.month(.abbreviated))
     }
 
-    private static func day(_ at: Date, in window: HealthHistoryShown.Window) -> String {
+    static func day(_ at: Date, in window: HealthHistoryShown.Window) -> String {
         at < window.from ? CarLogWords.day(at) : DriveWords.monthAndDay(at)
     }
 

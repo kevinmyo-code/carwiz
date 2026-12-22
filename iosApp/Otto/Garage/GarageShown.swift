@@ -63,6 +63,15 @@ struct GarageShown {
                 return false
             }
         }
+
+        var connecting: Bool {
+            switch stage {
+            case .connecting, .waiting:
+                return true
+            case .connected, .paused, .asleep, .lost:
+                return false
+            }
+        }
     }
 
     enum Lamp: String {
@@ -121,6 +130,10 @@ struct GarageShown {
 
     var held: Bool {
         heldKey != nil
+    }
+
+    func car(_ id: String) -> Car? {
+        cars.first { $0.id == id }
     }
 }
 

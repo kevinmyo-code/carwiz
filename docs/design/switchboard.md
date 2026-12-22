@@ -22,7 +22,8 @@ The tokens, the fonts, and the components of sections 2 and 3 are built on both 
 | Maintenance, Logbook, and Logbook entry | Switchboard | Switchboard |
 | Service intervals | Switchboard | Switchboard |
 | Odometer sheet | Switchboard | Switchboard |
-| Share logbook | Switchboard | Switchboard |
+| Share car history | Switchboard | Switchboard |
+| Give to the new owner, and A car for your garage | Switchboard | Switchboard |
 | Share scan | Switchboard | Switchboard |
 | The Log sheet | Not built | Not built |
 | Garage, First run, and Add car, by hand | Switchboard | Switchboard |
@@ -146,11 +147,25 @@ The Cluster rules "No pills" and "Only call keys are round" are gone. The compar
 
 ### Motion on a call
 
-- Only opacity changes on a call. Nothing scales, blurs, glows, or changes colour.
+- On a call only opacity changes, except for Otto's dial, which turns while he thinks. Kevin picked the turning dial on 2026-12-22, and it replaces the rule that nothing but opacity may change. Nothing else on the call page scales, blurs, glows, or changes colour.
+- The call page itself grows out of the control that opened it. See Motion between screens.
 - Section 2 lists each call state, its timing, and its reduced-motion static.
 - With the system setting "remove animations" on, draw the static column and run no animation.
 - A filler is audio only, so nothing is drawn for it. A filler is the spoken phrase Otto says while the model thinks.
 - The sheet rises 200 ms and the caret breathes. Both stop under reduced motion.
+
+### Motion everywhere
+
+Kevin asked on 2026-12-22 for motion that is "seamless and never jarring", and picked these animations from a moving preview that day.
+
+- Motion never holds back a tap or a result. A tap acts at once, a result shows when it is ready, and a new state takes over from wherever the running animation is.
+- Nothing bounces and nothing overshoots.
+- A loop runs only while something is happening, and only while its screen is on show. It costs no battery in the background or with the screen off.
+- The rotary dial means Otto. No other wait uses it.
+- The first frame of a screen does not animate its values. Only a change does.
+- Under reduced motion every change is instant, and a loop draws its still state.
+- Scrolling, typing, Hang up, and the alerts while driving never animate.
+- A screen or a line that is on its way out takes no taps, and a screen reader does not see it.
 
 ### Text and numerals
 
@@ -394,7 +409,57 @@ The state word changes. A 24-segment meter under it moves. Only the opacity of a
 | Listening | Listening | The 6 centre segments, number 10 to 15, breathe. The rest stay dim. | 1.6 s, 30% to 100%, ease in and out, repeats | The 6 centre segments lit |
 | Thinking | Thinking | A lit group of about 3 segments sweeps from left to right. | 1.8 s a pass, linear, repeats | 3 segments lit, spread out. Segments 5, 13, and 21 |
 
-The table below lists the other motion.
+Otto's dial, 64 dp, in `onCall`, sits at the right of the state word on the call screen, centred on the word. Large text shrinks nothing: when the word and the dial do not fit side by side, the dial goes.
+
+| Call state | Dial | Reduced motion |
+| --- | --- | --- |
+| Thinking | Winds 170 degrees clockwise in 0.8 s, runs back in 1.0 s, rests 0.2 s, and repeats. Ease in and out both ways. | At rest |
+| Any other state | At rest. When Thinking ends partway, the dial eases back to rest from where it is, the way it came, in 350 ms. | At rest |
+
+The state word cross-fades: the old word leaves in 120 ms, and the new word arrives in 180 ms, 80 ms later. A screen reader hears the new word at once. A meter segment eases to its new level over about 200 ms when the state changes, so the meter never jumps.
+
+### Motion tokens
+
+`OttoMotion` in the theme folder of each app holds these values, and no other file holds a duration or an easing for them.
+
+| Name | Value | Used for |
+| --- | --- | --- |
+| `arrive` | 250 ms, ease out | A page, a chat line, a toast, a found detail, loaded content |
+| `leave` | 150 ms, ease out | A toast or a placeholder on its way out |
+| `pageLeave` | 90 ms, linear | The page that a new page replaces |
+| `callOpen`, `callClose` | 380 ms and 320 ms, ease in and out | The call page growing and folding |
+| `clear` | 600 ms, ease in and out | A status block changing its fill |
+| `loop` | 1,800 ms a pass | Every loop except the call states above |
+| `placeholderAfter` | 300 ms | How long a load runs before a placeholder shows |
+| `stagger` | 70 ms | Between one found detail and the next |
+
+### Motion between screens
+
+| Change | Motion |
+| --- | --- |
+| Opening a page | The old page fades out over `pageLeave`. The new page fades in and slides 32 dp from the right over `arrive`, starting 50 ms later. |
+| Going back | The same, from the left. A page is a step back when it is on the way back from the page before it. |
+| A call opens | The jade page grows out of the control that was tapped, the call block, the call pill, or the call bar, from its bounds and its corners to the full screen, over `callOpen`. The control's dial glides to the dial's place beside the state word. The rest of the call page fades in from 160 ms. A call that opens with no such control on screen fades in over `arrive`. |
+| A call page closes | It folds back into the call block on Home over `callClose`, and the dial glides back. With no call block in view it fades out over `leave`. |
+
+The call itself starts on the tap. The page grows while the call is already ringing.
+
+### Motion in a screen
+
+| Part | Motion | Reduced motion |
+| --- | --- | --- |
+| A list that loads: Past calls, Drive history, and What Otto remembers | Blank for `placeholderAfter`. Then a block with the shape of the rows fades in, in `segmentOff`, and breathes between 45% and 100% over `loop`. The content cross-fades in over `arrive`. A load shorter than `placeholderAfter` shows no placeholder, and its content fades in. | The placeholder holds still, and the content replaces it |
+| About this car, while the VIN lookup runs | "Looking up this VIN." breathes between 50% and 100% over `loop`. The details then fade in and rise 8 dp, top to bottom, `stagger` apart. Details already known when the screen opens do not move. | Still |
+| The adapter key on Home, while the adapter connects | The inner signal arc lights, then the outer one, then both rest, from 20% to 100%, over `loop`. The lamp is off. When the adapter connects both arcs stay lit, the key goes to `ink`, and the lamp fades in over `arrive`. | The key as it was drawn before, in `muted` with its lamp |
+| A chat line on a call | It rises 16 dp and fades in over `arrive`, and the older lines slide up with it. A line that grows while it is spoken does not animate. | Appears |
+| Toast | Rises 24 dp and fades in over `arrive`. Fades out and sinks 8 dp over `leave`. Its time on screen does not count either. | Appears and goes |
+| Status block, when the health changes on screen | The fill changes over `clear`. The old words leave over `leave`, and the new words arrive over `arrive`. When the new state is clear, the check draws itself from left to right over 380 ms. | Changes at once |
+| Live trace | The newest point glides to its place over the time between the last two readings, at most 1 s, and the line slides along with it. A gap stays a gap. The number changes at once. | The line steps |
+| Live gauge bar on a call | A segment fades to its new state over `leave` | Changes at once |
+
+### Other motion
+
+The table below lists the motion that came before 2026-12-22.
 
 | Part | Motion | Reduced motion |
 | --- | --- | --- |
@@ -545,7 +610,7 @@ The spec gives no copy for these, so the build adds its own. Each one is a propo
 | Car | Built | The car's status block, its codes, maintenance, how it was built, and scan. See the Car list below. | The health word in the status block, such as "Engine light on", "All clear", or "Not scanned yet" | Back to Home. Switch to Garage. Call pill to Call. Marker to Car details form. Maintenance row to Maintenance. Live data row to Live data. Health history block to Health history. Scan codes and Clear codes to Codes. |
 | Live data | Built | The car's live readings, read once a second while the screen is open. See [Live data](#live-data). | The focus value's figure | Back to Car. |
 | Drive history | Built | Title "Drive history", a date button, the day's block with a chart, and the day's drives. See the Drive history list below. | The day's average | Back to Car. The date button opens the Pick a day sheet. |
-| Health history | Built | Which codes were on when, and whether each repair held. See [Health history](#health-history). | The headline, such as "No codes since Nov 21" | Back to Car. Call pill to Call. |
+| Health history | Built | Which codes were on when, and whether each repair held. See [Health history](#health-history). | The headline, such as "No codes since Nov 21" | Back to Car. Share to Share car history. Call pill to Call. |
 | Call | Built | See the call table below. | The state word | Back arrow and App key to Home. The call keeps running. Hang up ends the call, goes to Home, and shows the toast "Call saved to Past calls". |
 | Past calls | Built | Title. One block with a row for each call. A row has the time in `heading`, the car and the length in `small` and `muted` at the right, and a two-line gist in `body`. A "Delete all calls" tonal button sits under the block. A row has no chevron, and the whole row opens the call. When the car and the length do not fit beside the time, they wrap under it. | The title | Back to Settings. A row to Transcript. |
 | Transcript | Built | Title "Call about" and the car's name, with time and length in `small` and `muted`. Lines in time order, as chat bubbles. See the Chat line component. The foot holds the call pill. | The title | Back to Past calls. Call pill to Call. |
@@ -975,13 +1040,15 @@ The reply "Skip for now" leaves a detail empty and shows the toast "A skipped de
 
 | Screen | Status | Shows | Loud thing | Goes to |
 | --- | --- | --- | --- | --- |
-| Maintenance | CP3 | The summary, the odometer, the upcoming service checklist, and three rows. See the Maintenance list below. | The summary | Back to Car. Tick opens the Log sheet. Update and the banner open the Odometer sheet. Rows go to Logbook, Service intervals, and Share logbook. |
+| Maintenance | CP3 | The summary, the odometer, the upcoming service checklist, and three rows. See the Maintenance list below. | The summary | Back to Car. Tick opens the Log sheet. Update and the banner open the Odometer sheet. Rows go to Logbook, Service intervals, and Share car history. |
 | Log sheet | CP3 | A sheet with the date, the mileage, a receipt photo, and a note. See the Log sheet list below. | The item name | Save closes the sheet, ticks the item, adds a logbook entry, and shows "Saved to the logbook". |
 | Odometer sheet | CP3 | A sheet. A `label` "Odometer". The title "What does the odometer show?" A `body` line that says why Otto asks. A large field in `figure`, the unit "mi", and the line "Last reading" with the miles and where it came from. The foot holds "Not now" and "Save". | The title | Save closes the sheet and shows "Odometer saved". |
-| Logbook | CP3 | Title "Logbook" with the car's name. A line with the count and "newest first", and a Share button. A row for each entry with the date in `label`, the item in `heading`, and the mileage in `code` with its case kept. At the right a receipt thumbnail, or the `label` "No receipt". The empty line is "No entries yet. Tick a service item when it is done, and it lands here." | The title | Back to Maintenance. Share to Share logbook. A row to Logbook entry. |
+| Logbook | CP3 | Title "Logbook" with the car's name. A line with the count and "newest first", and a Share button. A row for each entry with the date in `label`, the item in `heading`, and the mileage in `code` with its case kept. At the right a receipt thumbnail, or the `label` "No receipt". The empty line is "No entries yet. Tick a service item when it is done, and it lands here." | The title | Back to Maintenance. Share to Share car history. A row to Logbook entry. |
 | Logbook entry | CP3 | Title is the item's name, with the car's name. Two tiles, Date and Mileage, with the values in `subtitle`. A Note block, or "No note." A Receipt block with the photo, or "No receipt photo." and a tonal button "Add a receipt photo". An "Edit entry" tonal button. | The title | Back to Logbook. |
 | Service intervals | CP3 | Title "Service intervals" with the car's name. The line "An item comes due at the distance or the time, whichever comes first. Leave one empty to use only the other." A block for each item, headed with its name, and two fields, "Every" in miles and "Or every" in months. The foot holds the solid "Save intervals". | The title | Back to Maintenance. Save returns to Maintenance with "Intervals saved". |
-| Share logbook | CP3 | The format, what the buyer sees, and a preview. See the Share logbook list below. | The title | Back to the screen it came from, Maintenance or Logbook. |
+| Share car history | Built | What the buyer sees, and a preview. See the Share car history list below. | The title | Back to the screen it came from, Maintenance, Logbook, or Health history. |
+| Give to the new owner | Built | What moves with the car, what stays, and how far the link got. See the Give to the new owner list below. | The title | Back to Share car history. Deleting the car goes to Home. |
+| A car for your garage | Built | The car that a link offers. See the A car for your garage list below. | The title | It covers the open screen. Adding the car opens Car. Not now, Close, and Back return to what was open. |
 | Share scan | Built | What the mechanic sees, and a preview. See the Share scan list below. | The title | Back to the screen it came from, Car or Codes. |
 
 **Maintenance** shows these.
@@ -990,7 +1057,7 @@ The reply "Skip for now" leaves a detail empty and shows the toast "A skipped de
 - A status block with the summary in `state`: "N overdue, N due", "Nothing due", or "No records yet". Under it a `body` line, "Next:" with the item and when it is due. The block is `alert` when an item is due or overdue, and `card` otherwise. It has no icon and no stats.
 - An Odometer block with the reading in `title`, a `small` line in `muted` saying where it came from, and an Update tonal button at the right, or a banner when the reading is old.
 - An "Upcoming service" block with the note "Tick when done" and a checklist row for each item.
-- A block of three list rows: Logbook, Service intervals, and Share logbook.
+- A block of three list rows: Logbook, Service intervals, and Share car history.
 
 **Log sheet** shows these.
 
@@ -1001,15 +1068,35 @@ The reply "Skip for now" leaves a detail empty and shows the toast "A skipped de
 - An optional note with the placeholder "Oil grade, parts, who did the work".
 - At the foot, Cancel and "Save to logbook".
 
-**Share logbook** shows these. Maintenance's third row, "Share logbook" with the line "A PDF for a buyer", and Logbook's Share button open it. Back returns to the screen that opened it.
+**Share car history** shows these. Maintenance's third row, "Share car history" with the line "A report for a buyer", Logbook's Share button, and the Share button on Health history open it. Back returns to the screen that opened it. It replaced Share logbook on 2026-12-22, when Kevin asked for one report of the maintenance and the health of a car for sale, made so that a change to it shows.
 
-- The title "Share logbook" with the car's name.
-- The line "A PDF for a buyer. You choose what it shows."
-- A "Show to the buyer" block with three switch rows, all off at first: VIN, with the help "So a buyer can look up the car's history". Details, with the help "Cost, who did the work, and your note on each entry". Codes, with the help "Codes found by scans, and when they were cleared".
-- A "What the buyer sees" block with the shared page. It holds the label "Service logbook", the car's year, make, and model, or its name, "VIN not shown" or the VIN, a line with the miles, the entry count, and the share date, up to three rows, and "and N more". With nothing to share it says "No entries yet".
-- At the foot, the solid "Make PDF", off when there is nothing to share. It makes a US Letter PDF with the same header and a Date, Mileage, and Description table, plus Cost when a shared entry has one, and opens the system share sheet. Each page ends with "Made with Otto · Page N of M".
+- The title "Share car history" with the car's name.
+- The line "A report for a buyer. You choose what it shows."
+- A "Show to the buyer" block with three switch rows. VIN is on, with the help "So a buyer can match the report to the car". Health history is on, with the help "Codes the car had, repairs, and whether they worked". Details is off, with the help "Cost, who did the work, and your note on each entry".
+- A "What the buyer sees" block with the shared page. It holds the label "Car history report", the car's year, make, and model, or its name, the VIN and whether the car reported it, the last mileage that was read and where it came from, the number of saved scans, and the share date. A line names what the seller left out. Under them come the health sections, then up to three rows of "Maintenance and codes" and "and N more". With nothing to share it says "No scans or entries yet".
+- The line "Otto seals the PDF, so a buyer can check that nobody changed it. The spreadsheet has no seal."
+- At the foot, the solid "Make PDF", which says "Making it" while Otto works, and the second button "Make spreadsheet". Both open the system share sheet. A PDF that got no seal leaves a line above the buttons, "Otto couldn't seal this PDF. Make it again when you're online."
 
-`SharedLogbook` in `shared/garage` decides what the buyer sees, so a switch that is off drops the VIN, the entry details, or the code rows before either app draws them. Only the PDF is built. The read-only link would need a page hosted by Otto's backend, and is not built. The copy is a proposal for Kevin.
+The PDF is US Letter. Each page ends with "Made with Otto · Page N of M". An entry that the owner logged says "Added by the owner", because Otto did not check it. The page carries no health score.
+
+`SharedHistory` in `shared/garage` decides what the buyer sees, so a switch that is off drops its part before either app draws it, and `LeftOut` names it on the page. An estimated mileage is never shared. `SealedReports` adds the seal. See [report seals](../../backend/README.md#report-seals). The spreadsheet is a CSV file with the same rows and a Source column. The copy is a proposal for Kevin.
+
+**Give to the new owner** shows these. The row "Give to the new owner" with the line "A link that puts this car in their Otto" opens it from Share car history. Kevin asked for the link on 2026-12-22, and picked the locked copy on our server for up to 7 days.
+
+- The title "Give to the new owner" with the car's name.
+- Before the link is made, a line that says what the screen is for. While it waits, a block "Waiting for the new owner" with the time the link stops. While the new owner's phone adds the car, a block "The new owner is adding it" that says to keep the copy. Once their phone has saved it, a block "The new owner has it".
+- Until the car is taken, a block "What the new owner gets", a block "What stays with you", and two lines on who can use the link and what our server keeps.
+- At the foot, "Make the link", then "Send the link" and "Cancel the link", then "Check again", then "Delete from my garage", which asks first. A call locks the delete, as it does in the garage.
+
+**A car for your garage** opens over any screen but the call when the user opens a link.
+
+- The car's year, make, and model, the VIN, the last mileage that was read, the saved scans, and the number of services and repairs. A line says when it was sent and whether the real Otto app sent it.
+- When the garage already has that VIN, a line that names the car the history goes into.
+- A line that asks the user to compare the VIN with the car, and says that Otto did not check what the seller typed.
+- At the foot, "Add this car" or "Add the history", and "Not now". Nothing is saved before that tap, and a call locks it, because adding a car selects it.
+- A link that ended, was taken, or cannot be read shows a block that says so. A lost connection adds "Try again". The seller's own link says so and stays unused.
+
+A car with history from an earlier owner says so in About this car and in a shared report. `CarHandovers` and `HandoverDesk` in `shared/garage` hold the rules for both apps. See [car transfers](../../backend/README.md#car-transfers). The copy is a proposal for Kevin.
 
 **Share scan** shows these. The row "Share scan" with the line "A PDF for a mechanic" opens it from Car and from Codes, once the car has a scan. Back returns to the screen that opened it. Kevin asked for it on 2026-12-22.
 
@@ -1115,7 +1202,7 @@ On a call, the facts gain one line, "- Service due:", with each overdue or due i
 
 #### Maintenance, Logbook, and Logbook entry (#486)
 
-Issue #486 builds the Maintenance screen, the Logbook screen, and the Logbook entry screen, with editing and deleting an entry. It leaves out the Odometer sheet, the tick on a checklist row and the Log sheet, receipt photos, and Share logbook, so none of these screens shows a control for them. The Service intervals screen came later. See below. The words below are proposals that Kevin has not signed off.
+Issue #486 builds the Maintenance screen, the Logbook screen, and the Logbook entry screen, with editing and deleting an entry. It leaves out the Odometer sheet, the tick on a checklist row and the Log sheet, receipt photos, and Share car history, so none of these screens shows a control for them. The Service intervals screen came later. See below. The words below are proposals that Kevin has not signed off.
 
 The Car screen's Maintenance block lists up to three due rows, most urgent first, then the list row "Maintenance and logbook". The list row's second line is the odometer with where it came from, such as "93,342 mi, from the car" or "93,342 mi, you told Otto", or "Odometer not known yet". With no entry the block opens with the `maintenance_empty` line. The "Add a logbook entry" button moves to the Maintenance and Logbook screens.
 

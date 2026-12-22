@@ -13,69 +13,92 @@ struct CallScreen: View {
     let onChat: (Bool) -> Void
     let onMute: (Bool) -> Void
     let onType: (String) -> Void
-    let onPhoto: (@escaping () async throws -> Data) -> Void
+    let onPhoto: (PhotoSource) -> Void
     var photoTrouble: PhotoTrouble? = nil
     var mic = MicAccess.allowed
     var onOpenSettings: () -> Void = {}
 
     var body: some View {
         VStack(spacing: 0) {
-            TopBar(onBack: onLeave, ink: OttoColors.onCall) {
-                CallTitle(car: car, time: time, startedAt: startedAt)
+            Group {
+                TopBar(onBack: onLeave, ink: OttoColors.onCall) {
+                    CallTitle(car: car, time: time, startedAt: startedAt)
+                }
+                if demoVoice {
+                    DemoVoiceTag()
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.horizontal, OttoSpace.section)
+                }
             }
-            if demoVoice {
-                DemoVoiceTag()
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.horizontal, OttoSpace.section)
-            }
+            .modifier(FadesWithCall())
             stateBlock
-            if let stopped = shown.stopped {
-                Banner(title: CallWords.cantTalk, line: stopped) { EmptyView() }
-                    .padding(.horizontal, OttoSpace.edge)
-                    .padding(.top, OttoSpace.gutter)
+                .zIndex(1)
+            Group {
+                notices
+                stage
+                keys
             }
-            if mic != .allowed {
-                MicNotice(access: mic, onOpenSettings: onOpenSettings)
-                    .padding(.horizontal, OttoSpace.edge)
-                    .padding(.top, OttoSpace.gutter)
-            }
-            if shown.bluetoothInSettings {
-                BluetoothNotice(onOpenSettings: onOpenSettings)
-                    .padding(.horizontal, OttoSpace.edge)
-                    .padding(.top, OttoSpace.gutter)
-            }
-            if let photoTrouble {
-                Banner(title: CallWords.photoTrouble(photoTrouble), line: nil) { EmptyView() }
-                    .padding(.horizontal, OttoSpace.edge)
-                    .padding(.top, OttoSpace.gutter)
-            }
-            if shown.controls.focus {
-                FocusStage(deck: shown.deck)
-            } else {
-                CallTranscript(lines: shown.lines)
-            }
-            if shown.controls.typing {
-                MessageField(onSend: onType)
-                    .padding(.horizontal, OttoSpace.edge)
-                    .padding(.vertical, OttoSpace.near)
-            }
-            CallKeys(shown: shown, onSwitch: onSwitch, onChat: onChat, onMute: onMute, onPhoto: onPhoto, onApp: onLeave)
-                .padding(.top, OttoSpace.gutter)
-            HangUpPill(label: shown.over ? Words.close : Words.hangUp, action: onHangUp)
-                .padding(.horizontal, OttoSpace.edge)
-                .padding(.top, CallScreen.pillGap)
-                .padding(.bottom, CallScreen.pillFoot)
+            .modifier(FadesWithCall())
         }
         .background(OttoColors.callPage.ignoresSafeArea())
     }
 
+    @ViewBuilder
+    private var notices: some View {
+        if let stopped = shown.stopped {
+            Banner(title: CallWords.cantTalk, line: stopped) { EmptyView() }
+                .padding(.horizontal, OttoSpace.edge)
+                .padding(.top, OttoSpace.gutter)
+        }
+        if mic != .allowed {
+            MicNotice(access: mic, onOpenSettings: onOpenSettings)
+                .padding(.horizontal, OttoSpace.edge)
+                .padding(.top, OttoSpace.gutter)
+        }
+        if shown.bluetoothInSettings {
+            BluetoothNotice(onOpenSettings: onOpenSettings)
+                .padding(.horizontal, OttoSpace.edge)
+                .padding(.top, OttoSpace.gutter)
+        }
+        if let photoTrouble {
+            Banner(title: CallWords.photoTrouble(photoTrouble), line: nil) { EmptyView() }
+                .padding(.horizontal, OttoSpace.edge)
+                .padding(.top, OttoSpace.gutter)
+        }
+    }
+
+    @ViewBuilder
+    private var stage: some View {
+        if shown.controls.focus {
+            FocusStage(deck: shown.deck)
+        } else {
+            CallTranscript(lines: shown.lines)
+        }
+    }
+
+    @ViewBuilder
+    private var keys: some View {
+        if shown.controls.typing {
+            MessageField(onSend: onType)
+                .padding(.horizontal, OttoSpace.edge)
+                .padding(.vertical, OttoSpace.near)
+        }
+        CallKeys(shown: shown, onSwitch: onSwitch, onChat: onChat, onMute: onMute, onPhoto: onPhoto, onApp: onLeave)
+            .padding(.top, OttoSpace.gutter)
+        HangUpPill(label: shown.over ? Words.close : Words.hangUp, action: onHangUp)
+            .padding(.horizontal, OttoSpace.edge)
+            .padding(.top, CallScreen.pillGap)
+            .padding(.bottom, CallScreen.pillFoot)
+    }
+
     private var stateBlock: some View {
         VStack(alignment: .leading, spacing: CallScreen.meterGap) {
-            OttoText(shown.word, .hero, color: OttoColors.onCall)
-                .accessibilityAddTraits(.updatesFrequently)
+            StateRow(word: shown.word, thinking: shown.motion == .thinking)
             CallMeter(motion: shown.motion)
+                .modifier(FadesWithCall())
             if let hint = shown.holdHint {
                 OttoText(hint, .small, color: OttoColors.onCall)
+                    .modifier(FadesWithCall())
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)

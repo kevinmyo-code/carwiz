@@ -32,7 +32,9 @@ struct MemoryScreen: View {
                                 .padding(.vertical, OttoSpace.row)
                                 .onAppear { AccessibilityNotification.Announcement(MemoryScreen.notChanged).post() }
                         }
-                        shelf
+                        LoadedList(loading: loading) {
+                            shelf
+                        }
                     }
                     .padding(.horizontal, OttoSpace.edge)
                     .padding(.top, OttoSpace.near)
@@ -57,6 +59,13 @@ struct MemoryScreen: View {
             }
         }
         .background(OttoColors.page.ignoresSafeArea())
+    }
+
+    private var loading: Bool {
+        if case .loading = shown.shelf {
+            return true
+        }
+        return false
     }
 
     @ViewBuilder

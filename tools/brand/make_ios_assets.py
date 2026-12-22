@@ -8,7 +8,8 @@ template so SwiftUI tints it, as Android tints its vector drawables. The names m
 drawables that tools/brand/make_drawables.py writes from the same SVGs.
 
 The brand SVGs hold paths filled even-odd, drawn with absolute M, L, H, V, A and Z commands, and
-every arc is circular and unrotated. Anything else stops the script. Safe to rerun.
+every arc is circular and unrotated. Anything else stops the script. PARTS cuts one icon into
+images that the app draws on top of each other, so that each part can move on its own. Safe to rerun.
 """
 
 import json
@@ -29,6 +30,9 @@ ART = {
 	"wordmark.svg": "otto_wordmark",
 }
 ICONS = ["app", "back", "car", "chat", "check", "close", "delete", "down", "engine", "gauge", "hang-up", "history", "garage", "link", "mute", "next", "photo", "plus", "send", "settings", "speaker", "thumbs-down", "thumbs-up"]
+PARTS = {
+	"icons/link.svg": {"ic_link_box": range(0, 5), "ic_link_inner_arc": range(5, 6), "ic_link_outer_arc": range(6, 7)},
+}
 
 
 def number(value):
@@ -108,14 +112,21 @@ def path_ops(data):
 	return ops
 
 
-def page_ops(svg_path):
+def shapes(data):
+	return [shape + "Z" for shape in data.split("Z") if shape]
+
+
+def page_ops(svg_path, part=None):
 	root = ET.parse(svg_path).getroot()
 	_, _, width, height = (float(value) for value in root.get("viewBox").split())
 	ops = [f"1 0 0 -1 0 {number(height)} cm", "0 g"]
 	for element in root:
 		if element.tag != SVG + "path" or element.get("fill-rule") != "evenodd":
 			sys.exit(f"{svg_path.name}: every brand shape is a path filled even-odd")
-		ops += path_ops(element.get("d")) + ["f*"]
+		data = element.get("d")
+		if part is not None:
+			data = "".join(shapes(data)[index] for index in part)
+		ops += path_ops(data) + ["f*"]
 	return width, height, "\n".join(ops) + "\n"
 
 
@@ -154,13 +165,20 @@ def sources():
 	return {**art, **icons}
 
 
+def write(name, svg_path, part=None):
+	folder = CATALOG / f"{name}.imageset"
+	folder.mkdir(parents=True, exist_ok=True)
+	(folder / f"{name}.pdf").write_bytes(pdf_bytes(*page_ops(svg_path, part)))
+	(folder / "Contents.json").write_text(contents_json(name), encoding="utf-8", newline="\n")
+	print("wrote", folder.relative_to(ROOT).as_posix())
+
+
 def main():
 	for svg_path, name in sources().items():
-		folder = CATALOG / f"{name}.imageset"
-		folder.mkdir(parents=True, exist_ok=True)
-		(folder / f"{name}.pdf").write_bytes(pdf_bytes(*page_ops(svg_path)))
-		(folder / "Contents.json").write_text(contents_json(name), encoding="utf-8", newline="\n")
-		print("wrote", folder.relative_to(ROOT).as_posix())
+		write(name, svg_path)
+	for source, parts in PARTS.items():
+		for name, part in parts.items():
+			write(name, BRAND / source, part)
 
 
 if __name__ == "__main__":

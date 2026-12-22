@@ -24,6 +24,7 @@ import app.otto.backend.InstallToken
 import app.otto.garage.AdapterPlace
 import app.otto.garage.AdapterRadio
 import app.otto.garage.CarDeletion
+import app.otto.garage.CarLeftover
 import app.otto.garage.CarWatch
 import app.otto.garage.CrashKeeper
 import app.otto.garage.DriveBook
@@ -60,6 +61,7 @@ import app.otto.voice.KnownCars
 import app.otto.voice.MemoryBook
 import app.otto.voice.OttoCall
 import app.otto.voice.RatingUploader
+import app.otto.voice.SettingChange
 import app.otto.voice.SetupRetry
 import app.otto.voice.StoredCallMemory
 import app.otto.voice.SyncedMemory
@@ -99,7 +101,7 @@ class OttoGraph(
     val units: () -> Units,
     newCall: (AudioMode, CallCar, CallParts) -> OttoCall,
     forgetLeftoverShot: () -> Unit,
-    removeCarPhoto: suspend (CarId) -> Unit,
+    carFiles: Map<CarLeftover, suspend (CarId) -> Unit>,
     private val garageLog: DebugLog,
     pendingLog: PendingLog,
     private val voiceLog: VoiceLog,
@@ -139,9 +141,11 @@ class OttoGraph(
         Remembering(StoredCallMemory(book, distil, knownCars, switches.remembers, scopes.work, voiceLog), SyncedMemory(book, GarageAccountCars(garage), voiceLog))
     }
 
+    val screenDesk = ScreenDesk()
+
     val callMemory: CallMemory = remembered?.calls ?: NoCallMemory
 
-    val carDeletion = CarDeletion(garage, drives, callMemory::forgetCar, removeCarPhoto, garageLog)
+    val carDeletion = CarDeletion(garage, drives, callMemory::forgetCar, carFiles, garageLog)
 
     val currentCall: CurrentCall = CurrentCall(
         scopes.calls,
@@ -201,7 +205,7 @@ class OttoGraph(
         ownCars = GarageOwnCars(garage, carDeletion, carWatch.scanning, ::newCarId, units),
     )
 
-    private val callParts = CallParts(carTools, guestReads, callMemory.recall, GarageCarChoice(garage), GarageIntroBook(garage), GarageNameBook(garage), GarageBuildFactsBook(garage, Clock.System::now))
+    private val callParts = CallParts(carTools, guestReads, callMemory.recall, GarageCarChoice(garage), GarageIntroBook(garage), GarageNameBook(garage), GarageBuildFactsBook(garage, Clock.System::now), GraphAppControl(scopes.screen, screenDesk, switches, garage.garage::value, carWatch))
 
     fun driveAlerts(post: DriveAlertPost): DriveAlerts = DriveAlerts(carWatch.alerts, currentCall::alerted, ::makeOnAdapter, units, post, garageLog)
 
@@ -254,4 +258,4 @@ class GraphScopes(val screen: CoroutineScope, val calls: CoroutineScope, val wor
 
 class BackendPorts(val reachable: Boolean, val transcripts: TranscriptUploads, val outcomes: OutcomeUploads, val logs: LogUploads, val feedback: FeedbackBox, val push: PushRegistrations)
 
-class UserSwitches(val remembers: StateFlow<Boolean>, val helpImprove: StateFlow<Boolean>, val recallAlerts: StateFlow<Boolean>)
+class UserSwitches(val remembers: StateFlow<Boolean>, val helpImprove: StateFlow<Boolean>, val recallAlerts: StateFlow<Boolean>, val choose: (SettingChange) -> Unit)

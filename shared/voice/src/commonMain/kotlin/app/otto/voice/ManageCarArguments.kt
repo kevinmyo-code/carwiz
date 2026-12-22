@@ -35,7 +35,7 @@ internal object ManageCarArguments {
             required = false,
         ),
         ToolParameter(NAME, ParameterType.Text, "The new name, for add, rename, or name_found. Only a name the user gave; without one the app names the car.", required = false),
-        ToolParameter(VIN, ParameterType.Text, "For set_vin, the 17 characters the user read out.", required = false),
+        ToolParameter(VIN, ParameterType.Text, "For set_vin, on a car in the garage only: the 17 characters the user read out.", required = false),
     )
 
     val logged: Map<String, (String) -> String?> = mapOf(ACTION to { said -> said.takeIf(actions::contains) })

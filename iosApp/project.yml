@@ -86,6 +86,8 @@ targets:
         CFBundleURLTypes:
           - CFBundleURLName: Google sign-in
             CFBundleURLSchemes: [$(OTTO_GOOGLE_IOS_URL_SCHEME)]
+          - CFBundleURLName: Car from its last owner
+            CFBundleURLSchemes: [otto-car]
         UIAppFonts:
           - red_hat_display_black.ttf
           - red_hat_display_bold.ttf

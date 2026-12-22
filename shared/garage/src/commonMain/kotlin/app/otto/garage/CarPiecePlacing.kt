@@ -20,6 +20,7 @@ private fun SavedCar.placing(piece: CarPiece): SavedCar = when (piece) {
     is CarPiece.Interval -> copy(maintenance = maintenance.copy(intervals = maintenance.intervals + (piece.item to piece.interval)))
     is CarPiece.ServiceNotKnown -> copy(maintenance = maintenance.copy(notKnown = maintenance.notKnown + (piece.item to piece.at)))
     is CarPiece.QuickCheck -> copy(maintenance = maintenance.offered(piece.at))
+    is CarPiece.Received -> copy(receivedAt = piece.at)
     is CarPiece.OdometerTold, is CarPiece.OdometerRead, is CarPiece.Logged -> this
     is CarPiece.Scanned -> copy(scans = scans.withNewest(piece.scan) { it.at.savedAs(piece.scan.at) })
     is CarPiece.Cleared -> copy(clears = clears.withNewest(piece.clear) { it.at.savedAs(piece.clear.at) })

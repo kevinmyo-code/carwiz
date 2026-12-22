@@ -22,6 +22,7 @@ internal fun rememberCarPhotoActions(viewModel: GarageViewModel, car: CarId): Ca
         onChosen = { viewModel.savePhoto(car, it) },
         onRemove = { viewModel.removePhoto(car) },
         onNoPhotoApp = { viewModel.photoFailed(CarPhotoTrouble.NoPhotoApp) },
+        onCameraRefused = { viewModel.photoFailed(CarPhotoTrouble.CameraRefused) },
     )
 }
 

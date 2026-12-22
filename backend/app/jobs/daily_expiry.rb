@@ -11,7 +11,8 @@ module DailyExpiry
     "voice_key_day_expiry" => -> { VoiceKeyDay.expired },
     "consult_day_expiry" => -> { ConsultDay.expired },
     "consult_expiry" => -> { Consult.expired },
-    "tester_request_expiry" => -> { TesterRequest.expired }
+    "tester_request_expiry" => -> { TesterRequest.expired },
+    "car_transfer_expiry" => -> { CarTransfer.expired }
   }.freeze
 
   module_function
