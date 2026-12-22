@@ -139,14 +139,18 @@ suspend fun <T> ByteLink.openAdapter(
 
 private suspend fun Car.scan(asks: ScanAsks): CarScan {
     val vin = vin()
-    val stored = codes(CodeKind.Stored)
+    val listed = listed(CodeKind.Stored)
+    val pending = codes(CodeKind.Pending)
+    val permanent = codes(CodeKind.Permanent)
+    val readiness = readiness()
+    val stored = storedCodes(listed, readiness)
     return CarScan(
         vin = vin,
         stored = stored,
         freezeFrame = if (stored is Reading.Read && stored.value.isNotEmpty() && asks.frame.wanted(vin, stored.value)) cappedFreezeFrame() else null,
-        pending = codes(CodeKind.Pending),
-        permanent = codes(CodeKind.Permanent),
-        readiness = readiness(),
+        pending = pending,
+        permanent = permanent,
+        readiness = readiness,
         odometer = odometer(),
         sinceCleared = if (asks.sinceCleared == SinceClearedAsk.Read) sinceCodesCleared() else null,
         bmwEngine = if (bmwDmeReadable(vin, protocol)) bmwEngineFaults() else null,

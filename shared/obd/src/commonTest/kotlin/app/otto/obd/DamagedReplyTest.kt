@@ -76,6 +76,14 @@ class DamagedReplyTest {
     }
 
     @Test
+    fun aComputerThatFinishesFirstDoesNotTakeALineOfTheOther() = runTest {
+        val crossed = "010\r0:430701330420\r00A\r0:430407000741\r1:07500755000000\r1:03000171030103\r2:02030300000000"
+        val sevenCodes = codes("P0133", "P0420", "P0300", "P0171", "P0301", "P0302", "P0303")
+        val read = assertIs<Reading.Read<List<DtcCode>>>(stored("03" to crossed))
+        assertEquals((sevenCodes.value + codes("P0700", "P0741", "P0750", "P0755").value).toSet(), read.value.toSet())
+    }
+
+    @Test
     fun aRefusalByOneComputerLeavesTheCodesOfAnotherRead() = runTest {
         assertEquals(codes("P0420"), read("0A" to "7F0A11\r4A010420") { codes(CodeKind.Permanent) })
     }
