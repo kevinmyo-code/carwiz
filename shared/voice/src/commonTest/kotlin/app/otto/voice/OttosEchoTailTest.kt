@@ -9,20 +9,26 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 
 class OttosEchoTailTest {
-    private class Call<V>(scope: TestScope, heard: List<String>, voiceIn: (Speaker) -> V) where V : VoiceActivity, V : Microphone {
+    private class Call<V>(
+        scope: TestScope,
+        heard: List<String>,
+        voiceIn: (Speaker) -> V,
+        finalTextMs: Long = 200,
+        firstAudioMs: Long = 250,
+    ) where V : VoiceActivity, V : Microphone {
         private val clock = TestClock(scope.testScheduler.timeSource)
         val marks = RecordedMarks()
         private val timer = TurnTimer(scope.testScheduler.timeSource, marks)
-        private val speaker = FakeSpeaker(clock, audioMs = REPLY_AUDIO_MS)
+        val speaker = FakeSpeaker(clock, audioMs = REPLY_AUDIO_MS)
         private val voice = voiceIn(speaker)
-        private val speechToText = FakeSpeechToText(clock, heard = heard)
+        private val speechToText = FakeSpeechToText(clock, heard = heard, finalTextMs = listOf(finalTextMs))
         val answerer = FakeAnswerer(clock, listOf("You have one code."))
         val coordinator = CallCoordinator(
             voice,
             TurnDetector(voice, FakeTurnEndModel(), timer),
             speechToText,
             answerer,
-            SentenceSpeech(FakeTextToSpeech(clock), speaker, ClipPicker(FakeClipLibrary(), Random(1)), timer),
+            SentenceSpeech(FakeTextToSpeech(clock, firstAudioMs = listOf(firstAudioMs)), speaker, ClipPicker(FakeClipLibrary(), Random(1)), timer),
             timer,
         )
 
@@ -98,6 +104,24 @@ class OttosEchoTailTest {
         assertEquals(TurnDetector.LEAD_IN_WINDOWS, call.leadInBefore(ANSWER_LEVEL, turn = 1))
     }
 
+    @Test
+    fun aCoughThatOttoTalksOnFromInsideHisEchoTailLeavesTheUserAbleToStopHim() = runTest {
+        val coughThenWords = { speaker: Speaker ->
+            EchoRoom(
+                speaker,
+                EchoRoom.Cue(afterOttoStops = 1, waitMs = 800, heard = speech(800, level = 8_000)),
+                EchoRoom.Cue(afterOttoStops = 1, waitMs = 1_600, heard = speech(320)),
+                EchoRoom.Cue(afterOttoStops = 2, waitMs = 1_600, heard = speech(1_504)),
+            )
+        }
+        val call = Call(this, listOf(QUESTION, "", STOP), coughThenWords, finalTextMs = 100, firstAudioMs = 130)
+        call.coordinator.call()
+        val coughedAtMs = call.speaker.stoppedAtMs.first()
+        val talkedOnAtMs = call.speaker.played.first { it.atMs > coughedAtMs }.heardAtMs
+        assertTrue(talkedOnAtMs - coughedAtMs < TurnDetector.ECHO_TAIL_MS, "he talked on after ${talkedOnAtMs - coughedAtMs} ms")
+        assertEquals(listOf(QUESTION, STOP), call.answerer.asked)
+    }
+
     private companion object {
         const val RING_AND_PICKUP_MS = 1_600
         const val REPLY_AUDIO_MS = 2_000L
@@ -105,5 +129,6 @@ class OttosEchoTailTest {
         const val LOUD_ANSWER_LEVEL = 25_001
         const val QUESTION = "Any codes on my car?"
         const val ANSWER = "Yes, the light came on today."
+        const val STOP = "Stop, that's wrong."
     }
 }
