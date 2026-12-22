@@ -21,6 +21,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import app.otto.R
+import app.otto.garage.CodesStart
 import app.otto.garage.RepairTap
 import app.otto.garage.SavedCar
 import app.otto.garage.ScanState
@@ -43,6 +44,7 @@ import kotlinx.datetime.TimeZone
 @Composable
 fun CarDashboard(
     car: SavedCar,
+    picked: Boolean,
     openIssues: List<String>,
     photo: CarPhoto?,
     photoActions: CarPhotoActions,
@@ -62,7 +64,7 @@ fun CarDashboard(
     onDriveHistory: () -> Unit,
     onGuides: () -> Unit,
     onOpenCode: (DtcCode) -> Unit,
-    onCodes: () -> Unit,
+    onCodes: (CodesStart) -> Unit,
     onShareScan: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -84,20 +86,19 @@ fun CarDashboard(
             modifier = Modifier.weight(1f),
             contentPadding = PaddingValues(start = OttoSpace.row, end = OttoSpace.row, top = OttoSpace.near, bottom = OttoSpace.section),
         ) {
-            item { CarStatusBlock(facts) }
+            item {
+                CarStatusBlock(facts) {
+                    CodesButtons(
+                        onScan = { onCodes(CodesStart.Scan) },
+                        onClear = { onCodes(CodesStart.AskToClear) }.takeIf { picked && last?.reads?.storesCodes() == true },
+                    )
+                }
+            }
             item { MissingDetailsMarker(facts.gaps, below) }
             tap?.let { item { RepairCard(it, onAnswer = { worked -> onRepairAnswer(it, worked) }, below) } }
             item { OttosTakeSection(take, units, onAsk.takeUnless { callLive }, below) }
             item { CodesSection(last?.reads, car.details.make, onOpenCode, below) }
-            item {
-                ListBlock(below) {
-                    OpenRow(stringResource(R.string.codes_entry), stringResource(R.string.codes_entry_about), onCodes)
-                    if (last != null) {
-                        Rule()
-                        ShareScanRow(onShareScan)
-                    }
-                }
-            }
+            if (last != null) item { ListBlock(below) { ShareScanRow(onShareScan) } }
             last?.reads?.bmwEngine?.let { item { BmwCodesSection(it, car.details, below) } }
             health?.takeIf { it.fillsABlock }?.let { item { HealthHistoryBlock(it, car.details.make, onHealthHistory, below) } }
             item { MaintenanceSection(car, due, units, onMaintenance, below) }
@@ -165,6 +166,7 @@ private fun CarPreview() {
     OttoTheme {
         CarDashboard(
             car = SavedCar(CarId("Daily driver"), "Daily driver", null, emptyList()),
+            picked = true,
             openIssues = emptyList(),
             photo = null,
             photoActions = CarPhotoActions({}, {}, {}),

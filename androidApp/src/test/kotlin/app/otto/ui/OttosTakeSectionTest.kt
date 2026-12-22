@@ -137,6 +137,7 @@ class OttosTakeSectionTest {
             OttoTheme {
                 CarDashboard(
                     car = gti,
+                    picked = true,
                     openIssues = listOf("Shakes above 60 mph"),
                     photo = null,
                     photoActions = CarPhotoActions({}, {}, {}),

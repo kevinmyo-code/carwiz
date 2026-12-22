@@ -38,6 +38,7 @@ class RepairCardShotsTest {
             CompositionLocalProvider(LocalReducedMotion provides true) {
                 CarDashboard(
                     car = car,
+                    picked = true,
                     openIssues = listOf("Shakes above 60 mph"),
                     photo = null,
                     photoActions = CarPhotoActions({}, {}, {}),

@@ -301,6 +301,15 @@ class OttoAppTest {
     }
 
     @Test
+    fun scanCodesOnTheCarOpensTheCodesScreenAndScansAtOnce() {
+        aCarSoHomeIsShown()
+        launch()
+        compose.onNodeWithText("Codes").performClick()
+        compose.onNodeWithText("Scan codes").performClick()
+        compose.onNodeWithText("No adapter is connected.", substring = true).assertExists()
+    }
+
+    @Test
     fun maintenanceOpenedFromHomeGoesBackHome() {
         runBlocking { app.graph.garage.update { it.add(CarId("gti"), "GTI") } }
         val activity = launch()

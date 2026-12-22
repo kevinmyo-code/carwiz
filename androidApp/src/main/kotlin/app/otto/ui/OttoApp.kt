@@ -24,6 +24,7 @@ import app.otto.ble.DongleCompanion
 import app.otto.cartools.callAsk
 import app.otto.cartools.callCar
 import app.otto.cartools.guestCall
+import app.otto.garage.CodesStart
 import app.otto.garage.ScanState
 import app.otto.garage.hasVinOf
 import app.otto.garage.lamp
@@ -97,6 +98,7 @@ fun OttoApp(
     val shelf by memory.edits.shelf.collectAsStateWithLifecycle()
     val openIssues = remember(shelf, remembers) { if (remembers) shelf.openIssues() else emptyMap() }
     var route by rememberSaveable(stateSaver = Route.Saver) { mutableStateOf<Route>(Route.Home) }
+    var codesStart by remember { mutableStateOf<CodesStart?>(null) }
     val driveRoute = route as? Route.DriveHistory
     val openCar = (route as? Route.Car)?.id ?: driveRoute?.car ?: (route as? Route.HealthHistory)?.car
     val scanActions = rememberScanActions(viewModel, target = openCar, companion)
@@ -222,6 +224,8 @@ fun OttoApp(
                             car = codesCar,
                             picked = garage.ownCar == codesCar.id,
                             open = viewModel::codesPage,
+                            start = codesStart,
+                            onStarted = { codesStart = null },
                             onOpenCode = { route = Route.FreezeFrame(codesCar.id, it) },
                             onShare = { route = Route.ShareScan(Route.Codes(codesCar.id)) },
                             onBack = { route = Route.Car(codesCar.id) },
@@ -291,6 +295,7 @@ fun OttoApp(
                         )
                         car != null -> CarDashboard(
                             car = car,
+                            picked = garage.ownCar == car.id,
                             openIssues = openIssues[car.id].orEmpty(),
                             photo = photos[car.id],
                             photoActions = rememberCarPhotoActions(viewModel, car.id),
@@ -313,7 +318,10 @@ fun OttoApp(
                             onDriveHistory = { route = Route.DriveHistory(car.id) },
                             onGuides = { route = Route.RepairGuides(car.id) },
                             onOpenCode = { route = Route.FreezeFrame(car.id, it) },
-                            onCodes = { route = Route.Codes(car.id) },
+                            onCodes = {
+                                codesStart = it
+                                route = Route.Codes(car.id)
+                            },
                             onShareScan = { route = Route.ShareScan(Route.Car(car.id)) },
                             modifier = screen,
                         )

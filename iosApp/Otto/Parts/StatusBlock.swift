@@ -18,25 +18,30 @@ struct StatusBlock: View {
     let word: String
     let line: String?
     var stats: [Stat] = []
+    var foot: AnyView?
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            if let icon {
-                Punched(icon: icon, size: OttoSize.statusIcon)
-                    .padding(.bottom, StatusBlock.iconGap)
-            }
-            OttoText(word, .state, color: tone.ink)
-                .fixedSize(horizontal: false, vertical: true)
-                .accessibilityAddTraits(.isHeader)
-            if let line {
-                OttoText(line, .body, color: tone.ink)
+        VStack(alignment: .leading, spacing: StatusBlock.statsGap) {
+            VStack(alignment: .leading, spacing: 0) {
+                if let icon {
+                    Punched(icon: icon, size: OttoSize.statusIcon)
+                        .padding(.bottom, StatusBlock.iconGap)
+                }
+                OttoText(word, .state, color: tone.ink)
                     .fixedSize(horizontal: false, vertical: true)
-                    .padding(.top, OttoSpace.tight)
+                    .accessibilityAddTraits(.isHeader)
+                if let line {
+                    OttoText(line, .body, color: tone.ink)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .padding(.top, OttoSpace.tight)
+                }
+                if !stats.isEmpty {
+                    StatRow(stats: stats, ink: tone.ink)
+                        .padding(.top, StatusBlock.statsGap)
+                }
             }
-            if !stats.isEmpty {
-                StatRow(stats: stats, ink: tone.ink)
-                    .padding(.top, StatusBlock.statsGap)
-            }
+            .accessibilityElement(children: .combine)
+            foot
         }
         .foregroundStyle(tone.ink)
         .frame(maxWidth: .infinity, alignment: .leading)

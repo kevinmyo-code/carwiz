@@ -64,6 +64,15 @@ class CodesShotsTest {
         return compose.activity.screen("codes-cleared-${look(dark)}").apply { assertCorner(palette(dark).page) }
     }
 
+    private fun scanning(dark: Boolean): Bitmap {
+        show(dark, CodesStep.Scanning)
+        return compose.activity.screen("codes-scanning-${look(dark)}").apply { assertShows(palette(dark).scan) }
+    }
+
+    @Test fun scanningInLight() { scanning(dark = false) }
+
+    @Test fun scanningInDark() { scanning(dark = true) }
+
     @Test fun idleInLight() { idle(dark = false) }
 
     @Test fun idleInDark() { idle(dark = true) }

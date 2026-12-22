@@ -64,13 +64,14 @@ Each screen has one element that is larger than everything else. The rest of the
 
 ### Colour budget
 
-Colour is for status and for the call. Everything else is ink on a grey-green page and on white blocks.
+Colour is for status, for the call, and for a scan. Everything else is ink on a grey-green page and on white blocks.
 
 | Colour | Allowed for | Never for |
 | --- | --- | --- |
 | Amber (`alert`, `fault`, `warning`) | A fault, or a service that needs attention | Anything else |
 | Jade (`call`, `callPage`, `callKey`) | Starting a call, returning to one, and the call screen | Success, selected, or confirm states |
 | Red (`hangUp`) | Hanging up | Delete, error, or cancel |
+| Blue (`scan`) | The Scan codes button and the scan sweep | Links, selected states, or any other button |
 | Ink and greys | Everything else | None |
 
 Amber shows on these items only.
@@ -103,6 +104,7 @@ Amber has three values, and each has one job.
 Jade and red keep one value in both themes.
 
 - Jade fills the Home call block, the call pill, the call bar, and the call screen. Nothing else is jade.
+- Kevin asked on 2026-12-22 for scan and clear buttons in a colour of their own, because they were hard to find. Scan codes is `scan` blue, and Clear codes beside it is the solid `ink` button.
 - Red is the icon and the word of the Hang up pill, on a white pill. The pill is white on jade and says "Hang up", so a driver who cannot tell red from green still finds it.
 
 Kevin ruled on 2026-12-13 that green is only ever a round key or the call bar. The Switchboard pick replaces that ruling with the list above. The comparison that Kevin picked from named this change.
@@ -170,6 +172,8 @@ In Compose, prefix each hex with `0xFF`. The Cluster column says what the name w
 | `callPage` | Changed | The call screen | `#1E8469` | `#1E8469` |
 | `callKey` | New | A call key and a card dot on the call screen | `#17705A` | `#17705A` |
 | `hangUp` | Kept | The icon and the word of the Hang up pill | `#C92A2A` | `#C92A2A` |
+| `scan` | New | The Scan codes button, and the scan sweep's bar and the part of the car it has passed | `#1D5FC4` | `#8AB8FF` |
+| `onScan` | New | Text on `scan` | `#FFFFFF` | `#0B100F` |
 | `scrim` | Kept | Behind a sheet | `#0F1513` at 48% | `#000000` at 64% |
 | `paper` | Kept | Shared logbook page. Same in both themes | `#FFFFFF` | `#FFFFFF` |
 | `onPaper` | Kept | Text on the shared page | `#101214` | `#101214` |
@@ -349,6 +353,7 @@ The source of each icon is an SVG in `docs/design/brand/icons/`. `OttoIcons` rea
 | `HangUp` | `hang-up.svg` | `ic_hang_up`. A handset turned cups down. |
 | `Mute` | `mute.svg` | `ic_mute`. A microphone with a slash punched through it (#220). |
 | `Speaker` | `speaker.svg` | `ic_speaker` |
+| `Car` | `car.svg` | `ic_car`. The car in the scan sweep. |
 | `Chat` | `chat.svg` | `ic_chat` |
 | `Camera` | `photo.svg` | `ic_photo` |
 | `Home` | `app.svg` | `ic_app` |
@@ -359,7 +364,7 @@ The source of each icon is an SVG in `docs/design/brand/icons/`. `OttoIcons` rea
 | `ThumbsUp` | `thumbs-up.svg` | `ic_thumbs_up`. A good call, on the call rating on Home. |
 | `ThumbsDown` | `thumbs-down.svg` | `ic_thumbs_down`. A bad call. The thumbs up turned over. |
 
-No screen draws the other icons in the set yet. They are `call`, `call-handset`, `ok`, `earpiece`, `car`, `log`, `recall`, `scan`, `warning`, and `deeper`. `call.svg` is the small mark, the same shape as `ic_otto_dial`. `call-handset.svg` is the fallback call icon, for use if people miss the dial in testing.
+No screen draws the other icons in the set yet. They are `call`, `call-handset`, `ok`, `earpiece`, `log`, `recall`, `scan`, `warning`, and `deeper`. `call.svg` is the small mark, the same shape as `ic_otto_dial`. `call-handset.svg` is the fallback call icon, for use if people miss the dial in testing.
 
 Engine and check icons on a car carry the health tone. On `card` the engine icon takes `fault` and the check takes `ink`. In a status block both take the block's content colour.
 
@@ -378,6 +383,7 @@ The table below lists the other motion.
 
 | Part | Motion | Reduced motion |
 | --- | --- | --- |
+| Scan sweep | While Otto scans, checks, or clears, a 4 dp `scan` bar crosses a 120 dp car icon and back. The car is `segmentOff`, and the part behind the bar is `scan`. 1.8 s a pass, ease in and out, repeats. Kevin asked for it on 2026-12-22. | The bar rests at the middle of the car |
 | Sheet | Rises 24 dp and fades in over 200 ms, ease out | Appears at once |
 | Caret | A caret, 4 x 16 dp with round ends, ends the user's line while they are still speaking. It breathes between 30% and 100% once a second. | Solid |
 | Setup chat, reading the VIN | The Thinking sweep runs under the adapter line while Otto reads the VIN. | The Thinking static |
@@ -521,7 +527,7 @@ The spec gives no copy for these, so the build adds its own. Each one is a propo
 | Home | Built | The car picker, the status block, the four car tiles, the call rating after a call, and the call block. See the Home list below. | The call block | Call block to Call. The car picker picks a car or Another car, and its Add a car row goes to Add car. Adapter key to OBD adapter. Garage key to Garage. Settings gear to Settings. Codes tile to Car. Maintenance tile to Maintenance. Live data tile to Live data. Drive history tile to Drive history. Marker to Car details form. The status block opens nothing. |
 | Garage | Built | The cars and the adapter. See the Garage list below. | The title | Back to Home. A car block selects the car and goes to Car. The Another car block selects another car and goes to Home. Add car to Add car, found by scan. Marker to Car details form. Change adapter row to OBD adapter. |
 | OBD adapter | Built | Title "OBD adapter". The adapter this phone uses, then a block that finds adapters. See the OBD adapter list below. | The title | Back to Home. |
-| Car | Built | The car's status block, its codes, maintenance, and scan. See the Car list below. | The health word in the status block, such as "Engine light on", "All clear", or "Not scanned yet" | Back to Home. Switch to Garage. Call pill to Call. Marker to Car details form. Maintenance row to Maintenance. Live data row to Live data. Health history block to Health history. |
+| Car | Built | The car's status block, its codes, maintenance, and scan. See the Car list below. | The health word in the status block, such as "Engine light on", "All clear", or "Not scanned yet" | Back to Home. Switch to Garage. Call pill to Call. Marker to Car details form. Maintenance row to Maintenance. Live data row to Live data. Health history block to Health history. Scan codes and Clear codes to Codes. |
 | Live data | Built | The car's live readings, read once a second while the screen is open. See [Live data](#live-data). | The focus value's figure | Back to Car. |
 | Drive history | Built | Title "Drive history", a date button, the day's block with a chart, and the day's drives. See the Drive history list below. | The day's average | Back to Car. The date button opens the Pick a day sheet. |
 | Health history | Built | Which codes were on when, and whether each repair held. See [Health history](#health-history). | The headline, such as "No codes since Nov 21" | Back to Car. Call pill to Call. |
@@ -599,7 +605,7 @@ The adapter key on Home says how the link goes in one glance. Its lamp is the 10
 
 - A top bar with the back arrow and a Switch tonal button at the right.
 - The title is the car's name in `title`, with its VIN under it in `small` and `muted`.
-- The status block, as on Home: the health icon, the health word in `state`, a `body` line, and the stats Codes, Monitors, and Odometer. The stats stay hidden until the car's first scan.
+- The status block, as on Home: the health icon, the health word in `state`, a `body` line, and the stats Codes, Monitors, and Odometer. The stats stay hidden until the car's first scan. Under them sit the Scan codes and Clear codes buttons, side by side, or stacked in large text. Each opens the Codes screen and starts there at once. Clear codes checks the car, then asks in its sheet before it clears anything. Clear codes shows only on the selected car, when its last scan found a stored code. Without it, Scan codes takes the full width.
 - The Missing details marker.
 - The repair card, when a repair waits for an answer. See [the repair card](#the-repair-card-on-the-car-screen).
 - An "Otto's take" block. See [Otto's take](#ottos-take-on-the-car-screen).

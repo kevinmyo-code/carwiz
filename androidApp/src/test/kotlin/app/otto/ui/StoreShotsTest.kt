@@ -231,6 +231,7 @@ class StoreShotsTest {
     @Test fun carWithOttosTake() = shot("car-take") {
         CarDashboard(
             car = cherokee,
+            picked = true,
             openIssues = emptyList(),
             photo = null,
             photoActions = CarPhotoActions({}, {}, {}),

@@ -7,6 +7,7 @@ enum GarageShot {
     case notificationsOff(GarageShown)
     case home(GarageShown, rateAsk: PastCallsShown.RateAsk? = nil)
     case car(GarageShown.Car)
+    case codes(GarageShown.Car, CodesStep)
     case maintenance(GarageShown.Car)
     case intervals(GarageShown.Car)
     case guides(GarageShown.Car)
@@ -41,6 +42,8 @@ enum GarageShot {
         "adapternone": .adapter(with(scan: .idle)),
         "adapterlost": .adapter(with(scan: .failed(problem: "BluetoothOff"), link: GarageShown.Link(stage: .lost(problem: "NotAllowed"), adapter: "OBDLink CX"), lamp: .stopped)),
         "car": .car(cars[0]),
+        "codes": .codes(cars[0], .idle),
+        "codes-scanning": .codes(cars[0], .scanning),
         "carnew": .car(cars[1]),
         "carclear": .car(clearCar),
         "carchecking": .car(checkingCar),
@@ -322,7 +325,9 @@ struct GarageShotView: View {
         case let .adapter(shown):
             AdapterScreen(shown: shown, actions: actions, onForget: {}, onBack: {})
         case let .car(car):
-            CarScreen(car: car, scan: .idle, scanActions: actions, callLive: false, onRename: { _ in }, onMaintenance: {}, onPhoto: { _ in }, onRemovePhoto: {}, onCall: {}, onAsk: { _ in }, onRepairAnswer: { _, _ in }, onLiveData: {}, onSwitch: {}, onDriveHistory: {}, onHealthHistory: {}, onGuides: {}, onOpenCode: { _ in }, onCodes: {}, onShareScan: {}, onBack: {})
+            CarScreen(car: car, scan: .idle, scanActions: actions, callLive: false, onRename: { _ in }, onMaintenance: {}, onPhoto: { _ in }, onRemovePhoto: {}, onCall: {}, onAsk: { _ in }, onRepairAnswer: { _, _ in }, onLiveData: {}, onSwitch: {}, onDriveHistory: {}, onHealthHistory: {}, onGuides: {}, onOpenCode: { _ in }, onCodes: { _ in }, onShareScan: {}, onBack: {})
+        case let .codes(car, step):
+            CodesScreen(car: car, step: step, onScan: {}, onClear: {}, onConfirm: {}, onCancel: {}, onOpenCode: { _ in }, onShareScan: {}, onBack: {})
         case let .maintenance(car):
             MaintenanceScreen(car: car, distanceSymbol: "mi", wrongLogbookFields: { _ in [] }, onLog: { _ in }, odometerCheck: { _ in "Empty" }, onOdometer: { _ in }, onLogbook: {}, onIntervals: {}, onShare: {}, onBack: {})
         case let .intervals(car):

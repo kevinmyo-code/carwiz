@@ -42,6 +42,7 @@ class MaintenanceSectionTest {
         OttoTheme {
             CarDashboard(
                 car = car,
+                picked = true,
                 openIssues = emptyList(),
                 photo = null,
                 photoActions = CarPhotoActions({}, {}, {}),

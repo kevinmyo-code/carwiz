@@ -31,6 +31,7 @@ class BmwCodesTest {
         OttoTheme {
             CarDashboard(
                 car = car("E90", reads().copy(bmwEngine = bmwEngine)),
+                picked = true,
                 openIssues = emptyList(),
                 photo = null,
                 photoActions = CarPhotoActions({}, {}, {}),

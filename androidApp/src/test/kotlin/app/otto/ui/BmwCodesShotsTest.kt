@@ -55,6 +55,7 @@ class BmwCodesShotsTest {
                 CompositionLocalProvider(LocalReducedMotion provides true) {
                     CarDashboard(
                         car = f30,
+                        picked = true,
                         openIssues = emptyList(),
                         photo = null,
                         photoActions = CarPhotoActions({}, {}, {}),

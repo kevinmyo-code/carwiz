@@ -2,6 +2,8 @@ import SwiftUI
 
 struct CarStatusBlock: View {
     let facts: CarFacts
+    let onScan: () -> Void
+    let onClear: (() -> Void)?
 
     var body: some View {
         StatusBlock(
@@ -9,7 +11,8 @@ struct CarStatusBlock: View {
             icon: facts.health.icon,
             word: GarageWords.health(facts.health),
             line: GarageWords.scanLine(facts.health),
-            stats: stats
+            stats: stats,
+            foot: AnyView(CodesButtons(onScan: onScan, onClear: onClear))
         )
     }
 

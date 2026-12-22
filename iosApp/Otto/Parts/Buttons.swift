@@ -15,6 +15,20 @@ struct SolidButton: View {
     }
 }
 
+struct ScanButton: View {
+    let text: String
+    var enabled = true
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            PillLabel(text: text, wide: true, ink: enabled ? OttoColors.onScan : OttoColors.line, fill: enabled ? OttoColors.scan : OttoColors.sunk)
+        }
+        .buttonStyle(.plain)
+        .disabled(!enabled)
+    }
+}
+
 struct TonalButton: View {
     let text: String
     var wide = true

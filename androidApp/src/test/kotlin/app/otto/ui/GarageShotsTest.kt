@@ -90,6 +90,7 @@ class GarageShotsTest {
     @Composable
     private fun Car(photo: CarPhoto) = CarDashboard(
         car = garage.cars.first(),
+        picked = true,
         openIssues = emptyList(),
         photo = photo,
         photoActions = CarPhotoActions({}, {}, {}),

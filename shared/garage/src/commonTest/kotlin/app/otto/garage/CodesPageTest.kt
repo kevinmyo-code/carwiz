@@ -132,6 +132,14 @@ class CodesPageTest {
     }
 
     @Test
+    fun startingWithAClearOnlyAsks() = runTest {
+        val page = page()
+        page.start(CodesStart.AskToClear)
+        assertEquals(CodesStep.Asking(p0133), settled(page))
+        assertEquals(0, sent("04"))
+    }
+
+    @Test
     fun aConfirmedClearEndsWithTheRecordedClear() = runTest {
         val page = page()
         page.askToClear()

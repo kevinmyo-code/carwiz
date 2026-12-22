@@ -49,6 +49,7 @@ class OttosTakeShotsTest {
                 CompositionLocalProvider(LocalReducedMotion provides true) {
                     CarDashboard(
                         car = corolla,
+                        picked = true,
                         openIssues = listOf("Shakes above 60 mph"),
                         photo = null,
                         photoActions = CarPhotoActions({}, {}, {}),

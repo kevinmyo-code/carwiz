@@ -22,6 +22,8 @@ enum OttoColors {
     static let callPage = tone(dark: 0x1E8469, light: 0x1E8469)
     static let callKey = tone(dark: 0x17705A, light: 0x17705A)
     static let hangUp = tone(dark: 0xC92A2A, light: 0xC92A2A)
+    static let scan = tone(dark: 0x8AB8FF, light: 0x1D5FC4)
+    static let onScan = tone(dark: 0x0B100F, light: 0xFFFFFF)
     static let paper = tone(dark: 0xFFFFFF, light: 0xFFFFFF)
     static let onPaper = tone(dark: 0x101214, light: 0x101214)
     static let paperMuted = tone(dark: 0x444B52, light: 0x444B52)

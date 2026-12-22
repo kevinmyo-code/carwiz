@@ -158,7 +158,10 @@ struct RootView: View {
                     onHealthHistory: { screen = .healthHistory(car.id) },
                     onGuides: { screen = .repairGuides(car.id) },
                     onOpenCode: { screen = .freezeFrame(car: car.id, code: $0.code) },
-                    onCodes: { screen = .codes(car.id) },
+                    onCodes: { start in
+                        codes.startNext(start)
+                        screen = .codes(car.id)
+                    },
                     onShareScan: { screen = .shareScan(car.id, back: .car(car.id)) },
                     onBack: { screen = .home }
                 )

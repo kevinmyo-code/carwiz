@@ -106,15 +106,13 @@
     <string name="bmw_codes_dme_refused">The BMW engine computer refused to share its codes.</string>
     <string name="bmw_codes_failed">Could not read the BMW engine codes. Scan again.</string>
     <string name="open_freeze_frame">Open freeze frame</string>
-    <string name="codes_entry">Scan and clear codes</string>
-    <string name="codes_entry_about">Read the car now, or clear its stored codes</string>
     <string name="codes_title">Trouble codes</string>
     <string name="codes_scanned">Scanned %1$s</string>
     <string name="just_now">just now</string>
     <string name="codes_scanning">Scanning. Keep the ignition on.</string>
     <string name="codes_checking">Checking the car before the clear.</string>
     <string name="codes_clearing">Clearing. Keep the ignition on.</string>
-    <string name="scan_now">Scan now</string>
+    <string name="scan_codes">Scan codes</string>
     <string name="clear_codes">Clear codes</string>
     <string name="clearing_codes">Clearing</string>
     <string name="clear_codes_title">Clear the codes?</string>
