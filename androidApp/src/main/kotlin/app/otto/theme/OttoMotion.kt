@@ -30,6 +30,9 @@ object OttoMotion {
     const val PLACEHOLDER_AFTER = 300
     const val STAGGER = 70
     const val GLIDE_AT_MOST = 1_000
+
+    fun glide(millis: Int) = Move(millis, LinearEasing)
+
     val sheet = Move(200, EaseOut)
 
     val wordLeaves = Move(120, LinearOutSlowInEasing)
