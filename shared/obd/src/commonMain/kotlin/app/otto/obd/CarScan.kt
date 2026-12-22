@@ -12,6 +12,7 @@ data class CarScan(
     val freezeFrame: Reading<FreezeFrame>? = null,
     val sinceCleared: SinceCodesCleared? = null,
     val bmwEngine: Reading<BmwFaults>? = null,
+    val outside: OutsideAir? = null,
 ) {
     internal val carAnsweredNothing: Boolean
         get() = listOfNotNull(vin, stored, pending, permanent, readiness, odometer).all { it.isSilence() }

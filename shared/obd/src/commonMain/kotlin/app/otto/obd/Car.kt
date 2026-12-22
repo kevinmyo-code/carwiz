@@ -68,6 +68,16 @@ class Car internal constructor(
     private suspend fun count(pid: ClearedPid, supported: Set<Int>): Reading<ClearedCount> =
         if (pid.pid in supported) value(listOf(LIVE_SERVICE, pid.pid), pid::countIn, HiddenReply.SinceCleared) else Reading.NotRead.NoData
 
+    internal suspend fun outsideAir(): OutsideAir? {
+        val supported = (supported(outsideRanges) { listOf(LIVE_SERVICE, it) } as? Reading.Read)?.value.orEmpty()
+        val read = OutsideAir(outside(OutsidePid.Temperature, supported), outside(OutsidePid.Pressure, supported))
+        elm.log("read outside air: temperature ${read.celsius != null}, pressure ${read.pressureKpa != null}")
+        return read.takeIf { it != OutsideAir() }
+    }
+
+    private suspend fun outside(pid: OutsidePid, supported: Set<Int>): Double? =
+        if (pid.pid in supported) (value(listOf(LIVE_SERVICE, pid.pid), pid::valueIn, HiddenReply.OutsideAir) as? Reading.Read)?.value else null
+
     suspend fun freezeFrame(): Reading<FreezeFrame> = freezeFrame(cap = null)
 
     internal suspend fun cappedFreezeFrame(): Reading<FreezeFrame> = freezeFrame(FrameCap(elm.time.markNow()))

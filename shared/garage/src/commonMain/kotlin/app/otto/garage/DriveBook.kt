@@ -38,10 +38,19 @@ class DriveBook(private val files: DriveFiles, private val log: DebugLog = Debug
     suspend fun startTimes(car: CarId): List<Instant> = locked { named().filter { it.isOf(car) }.map(DriveName::started).sorted() }
 
     suspend fun drives(car: CarId, startedFrom: Instant, startedBefore: Instant): DrivesRead = locked {
-        val names = named().filter { it.isOf(car) && it.started >= startedFrom && it.started < startedBefore }.sortedBy(DriveName::started)
-        val read = names.map { name -> files.read(name.text)?.let(::parsed) }
+        val names = started(car, startedFrom, startedBefore)
+        val read = names.map { read(it) }
         DrivesRead(read.mapNotNull { it?.getOrNull() }, read.count { it?.isFailure == true })
     }
+
+    suspend fun <T : Any> newest(car: CarId, startedFrom: Instant, startedBefore: Instant, wanted: (RecordedDrive) -> T?): T? = locked {
+        started(car, startedFrom, startedBefore).asReversed().firstNotNullOfOrNull { name -> read(name)?.getOrNull()?.let(wanted) }
+    }
+
+    private suspend fun started(car: CarId, from: Instant, before: Instant): List<DriveName> =
+        named().filter { it.isOf(car) && it.started >= from && it.started < before }.sortedBy(DriveName::started)
+
+    private suspend fun read(name: DriveName): Result<RecordedDrive>? = files.read(name.text)?.let(::parsed)
 
     private fun parsed(text: String): Result<RecordedDrive> = try {
         Result.success(json.decodeFromString<DriveRecord>(text).drive())

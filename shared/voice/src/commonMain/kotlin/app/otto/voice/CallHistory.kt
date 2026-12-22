@@ -32,6 +32,7 @@ class CallHistory(
     private val unreadable: UnreadableCopy,
     private val now: () -> Instant,
     private val log: VoiceLog,
+    private val sendsRatings: () -> Boolean = { false },
 ) {
     private sealed interface Read {
         data class Good(val kept: PastCalls.Kept) : Read
@@ -87,7 +88,15 @@ class CallHistory(
 
     suspend fun rate(started: Instant, rating: CallRating): Boolean = lock.withLock {
         attempt("call rating not saved") {
-            change { kept -> kept.copy(calls = kept.calls.map { if (it.started == started) it.copy(rating = rating) else it }) }
+            change { kept -> kept.copy(calls = kept.calls.map { if (it.started == started) it.rated(rating, sendsRatings()) else it }) }
+        }
+    }
+
+    suspend fun ratingCopied(started: Instant, rating: CallRating.Told, copy: RatingCopy): Boolean = lock.withLock {
+        attempt("call rating copy not saved") {
+            change { kept ->
+                kept.copy(calls = kept.calls.map { if (it.started == started && it.rating == rating && it.ratingCopy == RatingCopy.Due) it.copy(ratingCopy = copy) else it })
+            }
         }
     }
 
@@ -98,7 +107,9 @@ class CallHistory(
     }
 
     suspend fun withholdDue(): Boolean = lock.withLock {
-        attempt("calls not withheld from training") { change { kept -> kept.withheld { it == TrainingCopy.Due } } }
+        attempt("calls not withheld from training") {
+            change { kept -> kept.withheld { it == TrainingCopy.Due }.let { left -> left.copy(calls = left.calls.map(PastCall::ratingWithheld)) } }
+        }
     }
 
     suspend fun serverDeleted(done: ServerDelete): Boolean = lock.withLock {

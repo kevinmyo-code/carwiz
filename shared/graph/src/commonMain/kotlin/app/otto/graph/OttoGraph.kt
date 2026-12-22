@@ -36,6 +36,7 @@ import app.otto.garage.SyncedGarage
 import app.otto.garage.VinDecoder
 import app.otto.garage.VinDecoding
 import app.otto.garage.checkedPorts
+import app.otto.garage.newestReadings
 import app.otto.garage.newCarId
 import app.otto.model.Units
 import app.otto.obd.DebugLog
@@ -54,6 +55,7 @@ import app.otto.voice.GuestReads
 import app.otto.voice.KnownCars
 import app.otto.voice.MemoryBook
 import app.otto.voice.OttoCall
+import app.otto.voice.RatingUploader
 import app.otto.voice.SetupRetry
 import app.otto.voice.StoredCallMemory
 import app.otto.voice.SyncedMemory
@@ -106,7 +108,7 @@ class OttoGraph(
 
     val bluetoothRequest = BluetoothRequest()
 
-    val callHistory = CallHistory(files.pastCalls, files.pastCallsUnreadable, Clock.System::now, voiceLog)
+    val callHistory = CallHistory(files.pastCalls, files.pastCallsUnreadable, Clock.System::now, voiceLog, sendsRatings = { switches.helpImprove.value })
 
     private val crashes = CrashKeeper(pendingLog, files.crash)
 
@@ -114,7 +116,9 @@ class OttoGraph(
 
     val transcriptUploader = TranscriptUploader(callHistory, LogsGoWithTranscripts(backend.transcripts, logUploader), switches.helpImprove, voiceLog)
 
-    val outcomeUploader = OutcomeUploader(garage, backend.outcomes, switches.helpImprove, garageLog)
+    private val ratingUploader = RatingUploader(callHistory, backend.transcripts, switches.helpImprove, voiceLog)
+
+    val outcomeUploader = OutcomeUploader(garage, backend.outcomes, drives::newestReadings, switches.helpImprove, garageLog)
 
     val reports = TypedReports(backend.feedback, voiceLog)
 
@@ -203,7 +207,7 @@ class OttoGraph(
         token,
         server,
         SavedPhoneData(carWatch::letGo, heldAdapter, garage, callMemory, callHistory, drives, crashes, { sync?.forgetAccount() }, own, garageLog),
-        GraphUploads(callHistory, transcriptUploader, outcomeUploader, logUploader, sync),
+        GraphUploads(callHistory, transcriptUploader, ratingUploader, outcomeUploader, logUploader, sync),
         callRunning = { currentCall.onACall },
         garage.onAnAccount,
         garageLog,
@@ -228,6 +232,7 @@ class OttoGraph(
         scopes.screen.launch { appShown.filter { it }.collectLatest { VinDecoding(garage, vinDecoder, garageLog).run() } }
         callMemory.start()
         if (backend.reachable) scopes.work.launch { transcriptUploader.run() }
+        if (backend.reachable) scopes.work.launch { ratingUploader.run() }
         if (backend.reachable) scopes.work.launch { outcomeUploader.run() }
         if (backend.reachable) scopes.work.launch { logUploader.run() }
         if (backend.reachable) scopes.work.launch { garage.load(); pushSync.run() }

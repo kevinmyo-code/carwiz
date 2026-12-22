@@ -22,6 +22,7 @@ import app.otto.model.ServiceItem
 import app.otto.model.ServiceWork
 import app.otto.model.Symptom
 import app.otto.obd.CarScan
+import app.otto.obd.OutsideAir
 import kotlin.random.Random
 import kotlin.time.Duration.Companion.microseconds
 import kotlin.time.Instant
@@ -47,7 +48,7 @@ internal class RandomEdits(private val random: Random) {
         { garage, car -> ServiceItem.entries.random(random).let { garage.setIntervals(car.id, mapOf(it to interval(it))) } },
         { garage, car -> garage.serviceNotKnown(car.id, ServiceItem.entries.random(random), later()) },
         { garage, car -> garage.quickCheckOffered(car.id, later()) },
-        { garage, car -> garage.scans(car, carScan(stored = codes(code().value), odometer = kilometres(random.nextDouble(1.0, 200_000.0)))) },
+        { garage, car -> garage.scans(car, carScan(stored = codes(code().value), odometer = kilometres(random.nextDouble(1.0, 200_000.0))).copy(outside = outside())) },
         { garage, car -> garage.cleared(car.id, CodeClear(later(), listOf(code()), ClearEnd.Cleared, null)) },
         { garage, _ -> garage.introduce() },
         { garage, car -> garage.diagnosed(car.id, later(), setOf(code()), listOf(RepairKind.entries.random(random))) },
@@ -65,6 +66,8 @@ internal class RandomEdits(private val random: Random) {
     private fun later(): Instant = (now + random.nextInt(1, 30 * 86_400).let { it * 1_000_003L }.microseconds).also { now = it }
 
     private fun code() = dtc("P0${random.nextInt(170, 173)}")
+
+    private fun outside() = OutsideAir(random.nextInt(-30, 40).toDouble(), 101.0).takeIf { random.nextBoolean() }
 
     private fun answer() = DriverAnswer(RepairWorked.entries.random(random), later(), AnsweredBy.entries.random(random))
 
