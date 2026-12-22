@@ -112,6 +112,27 @@ class FeedbackFilingTest < ActionDispatch::IntegrationTest
     assert_equal [ nil, 5, 6 ], Feedback.order(:id).pluck(:github_issue)
   end
 
+  def opens_after(number, &)
+    Object.new.tap { |issues| issues.define_singleton_method(:open) { |_| yield; number } }
+  end
+
+  test "an issue that opens after the install was deleted is queued for deletion" do
+    leave_unfiled(1)
+
+    FeedbackFiling.file(Feedback.sole, opens_after(17) { delete "/install", headers: bearer(@token) })
+
+    assert_response :no_content
+    assert_equal [ 0, [ 17 ] ], [ Feedback.count, FeedbackIssueDeletion.pluck(:github_issue) ]
+  end
+
+  test "of two issues opened for one report at the same time, the later one is queued for deletion" do
+    leave_unfiled(1)
+
+    FeedbackFiling.file(Feedback.sole, opens_after(18) { Feedback.sole.update!(github_issue: 17) })
+
+    assert_equal [ 17, [ 18 ] ], [ Feedback.sole.github_issue, FeedbackIssueDeletion.pluck(:github_issue) ]
+  end
+
   test "a row already filed is not filed again" do
     github_opens(9)
     send_feedback

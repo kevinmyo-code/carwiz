@@ -175,7 +175,7 @@ class Install < ApplicationRecord
     VoiceKeyDay.take(day) ? :counted : :all_installs_limit
   end
 
-  def queue_report_issue_deletions = FeedbackIssueDeletion.queue(feedbacks.where.not(github_issue: nil).pluck(:github_issue))
+  def queue_report_issue_deletions = FeedbackIssueDeletion.queue(feedbacks.lock.pluck(:github_issue).compact)
 
   def held(&)
     with_lock(&)
