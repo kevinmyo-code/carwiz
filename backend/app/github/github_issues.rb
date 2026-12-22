@@ -3,9 +3,11 @@ class GithubIssues
   OPEN_TIMEOUT_S = 3
   READ_TIMEOUT_S = 5
   DELETE_ISSUE = { query: "mutation($id: ID!) { deleteIssue(input: { issueId: $id }) { clientMutationId } }" }.freeze
-  GONE = [ 404, 410 ].freeze
+  GONE = 410
+  TURNED_AWAY = [ 401, 403, 429 ].freeze
 
   Refused = Class.new(StandardError)
+  Unavailable = Class.new(Refused)
 
   def self.configured(config = Rails.configuration.x)
     config.feedback_issues&.then { new(it, url: config.github_api_url) }
@@ -19,7 +21,7 @@ class GithubIssues
 
   def open(issue)
     status, body = post(issue.to_h.to_json)
-    raise Refused, "github answered #{status}" unless status == 201
+    raise refusal(status), "github answered #{status}" unless status == 201
     number = JSON.parse(body).fetch("number")
     raise Refused, "github answered with no issue number" unless number.is_a?(Integer) && number.positive?
     number
@@ -30,7 +32,7 @@ class GithubIssues
   def delete(number)
     node_id = node_id(number) or return
     status, body = post(DELETE_ISSUE.merge(variables: { id: node_id }).to_json, to: @graphql)
-    raise Refused, "github answered #{status} to the delete" unless status == 200
+    raise refusal(status), "github answered #{status} to the delete" unless status == 200
     raise Refused, "github refused the delete" if JSON.parse(body)["errors"].present?
   rescue JSON::ParserError
     raise Refused, "github answered the delete with no json"
@@ -40,11 +42,11 @@ class GithubIssues
 
   def node_id(number)
     status, body = VendorHttp.call(URI("#{@uri}/#{number}"), open_timeout_s: OPEN_TIMEOUT_S, read_timeout_s: READ_TIMEOUT_S) { it.get("#{@uri.path}/#{number}", headers) }
-    return nil if GONE.include?(status)
-    raise Refused, "github answered #{status} for issue #{number}" unless status == 200
+    return nil if status == GONE
+    raise refusal(status), "github answered #{status} for issue #{number}" unless status == 200
     JSON.parse(body).fetch("node_id")
   rescue VendorHttp::Down => e
-    raise Refused, "github did not answer: #{e.message}"
+    raise Unavailable, "github did not answer: #{e.message}"
   rescue KeyError
     raise Refused, "github answered issue #{number} with no node id"
   end
@@ -52,8 +54,10 @@ class GithubIssues
   def post(body, to: @uri)
     VendorHttp.post(to, body, headers, open_timeout_s: OPEN_TIMEOUT_S, read_timeout_s: READ_TIMEOUT_S)
   rescue VendorHttp::Down => e
-    raise Refused, "github did not answer: #{e.message}"
+    raise Unavailable, "github did not answer: #{e.message}"
   end
+
+  def refusal(status) = status >= 500 || TURNED_AWAY.include?(status) ? Unavailable : Refused
 
   def headers
     {

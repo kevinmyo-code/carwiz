@@ -2,8 +2,6 @@ import os
 import subprocess
 import sys
 
-ZERO_SHA = "0" * 40
-
 GRADLE_PATHS = (
     "androidApp/",
     "shared/",
@@ -24,17 +22,27 @@ BACKEND_PATHS = (
     "tools/checks/ci_paths.py",
 )
 
+IOS_PATHS = (
+    "iosApp/",
+    "shared/",
+    "gradle/",
+    "build.gradle.kts",
+    "settings.gradle.kts",
+    ".github/workflows/ios.yml",
+)
+
+PATHS = {"gradle": GRADLE_PATHS, "backend": BACKEND_PATHS, "ios": IOS_PATHS}
+
 
 def needs(changed, prefixes):
     return any(path.startswith(prefixes) for path in changed)
 
 
-def base_commit(event, pr_base, push_before):
-    if event == "pull_request":
-        return pr_base
-    if push_before and push_before != ZERO_SHA:
-        return push_before
-    return None
+def last_passed(branch):
+    runs = f"repos/{os.environ['GITHUB_REPOSITORY']}/actions/workflows/checks.yml/runs"
+    question = f"{runs}?branch={branch}&event=push&status=success&per_page=1"
+    asked = subprocess.run(["gh", "api", question, "--jq", ".workflow_runs[].head_sha"], stdout=subprocess.PIPE, text=True)
+    return asked.stdout.strip() if asked.returncode == 0 else None
 
 
 def changed_files(base):
@@ -48,18 +56,15 @@ def changed_files(base):
 
 
 def decide(event, ref, changed):
-    if ref == "refs/heads/master" or changed is None:
-        return {"gradle": True, "backend": True}
-    return {
-        "gradle": needs(changed, GRADLE_PATHS),
-        "backend": needs(changed, BACKEND_PATHS),
-    }
+    everything = ref == "refs/heads/master" or changed is None
+    return {job: everything or needs(changed, prefixes) for job, prefixes in PATHS.items()}
 
 
 def main():
-    event = os.environ.get("EVENT", "")
-    ref = os.environ.get("REF", "")
-    base = base_commit(event, os.environ.get("PR_BASE", ""), os.environ.get("PUSH_BEFORE", ""))
+    event = os.environ["EVENT"]
+    ref = os.environ["REF"]
+    base = os.environ["PR_BASE"] if event == "pull_request" else last_passed(ref.removeprefix("refs/heads/"))
+    print(f"This run checks what changed since {base}." if base else "No earlier commit is known to have passed, so every job runs.")
     changed = changed_files(base) if base else None
     jobs = decide(event, ref, changed)
     with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:

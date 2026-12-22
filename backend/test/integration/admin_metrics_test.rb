@@ -31,7 +31,7 @@ class AdminMetricsTest < ActionDispatch::IntegrationTest
       body = metrics
 
       assert_response :ok
-      assert_equal({ "total" => 3, "test_devices" => 0, "new_today" => 1, "new_7d" => 1, "new_30d" => 3, "active_today" => 2, "active_7d" => 2, "active_30d" => 2, "returning_7d" => 1 }, body["users"])
+      assert_equal({ "total" => 3, "test_devices" => 0, "new_today" => 1, "new_7d" => 1, "new_30d" => 3, "active_today" => 2, "active_7d" => 2, "active_30d" => 2, "estimated_cents_30d" => 103, "returning_7d" => 1 }, body["users"])
       assert_equal({ "starts_on" => "2026-12-01", "calls" => 2, "talk_minutes" => 30.0, "consults" => 1, "estimated_cents" => 103, "installs_at_spend_cap" => 0 }, body["month"])
       today = body["days"].last
       assert_equal 30, body["days"].size
@@ -59,6 +59,16 @@ class AdminMetricsTest < ActionDispatch::IntegrationTest
       assert_equal [ 1, 1, 1 ], body["days"].last.values_at("new_installs", "active_installs", "calls")
       assert_equal [ person.id.first(8) ], body["top_spenders"].map { it["install"] }
       assert_equal({ "charging" => false, "revenue_cents" => 0, "estimated_cost_cents" => 34, "estimated_profit_cents" => -34 }, body["money"])
+    end
+  end
+
+  test "the 30 day cost covers the days of the 30 day active installs, early in a month too" do
+    travel_to Time.utc(2027, 1, 2, 15) do
+      install = Install.create!(token_digest: "december", created_at: Time.utc(2026, 12, 1))
+      { 29 => 600, 30 => 6_000 }.each { |ago, seconds| install.voice_talks.create!(call_id: "call-#{ago}", day: Date.current - ago, seconds:) }
+      install.consults.create!(why: "user_asked", day: Date.current - 5, answer: "Injector.")
+
+      assert_equal [ 1, 41 ], metrics["users"].values_at("active_30d", "estimated_cents_30d")
     end
   end
 

@@ -3,8 +3,9 @@ class VoiceTokensController < ApplicationController
 
   REQUESTS_PER_HOUR = 120
 
-  rate_limit_by_address to: REQUESTS_PER_HOUR, within: 1.hour, only: :create,
-    with: -> { refuse(:too_many_requests, :address_limit, "this address asked for too many voice keys this hour") }
+  rate_limit to: REQUESTS_PER_HOUR, within: 1.hour, only: :create, store: STORE,
+    by: -> { [ AddressRateLimit.key(request.remote_ip), this_hour ] },
+    with: -> { refuse(:too_many_requests, :address_limit, "this address asked for too many voice keys this hour", resets_at: this_hour.advance(hours: 1).iso8601) }
 
   def create
     keys = VoiceKeys.configured
@@ -41,6 +42,8 @@ class VoiceTokensController < ApplicationController
   end
 
   private
+
+  def this_hour = Time.current.beginning_of_hour
 
   def refuse_daily(usage, talk) = refuse(:too_many_requests, :daily_limit, "today's voice key limit is reached", **usage, **talk.usage)
 
