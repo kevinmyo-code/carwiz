@@ -1,7 +1,6 @@
 package app.otto.garage
 
 import app.otto.model.CarId
-import app.otto.model.Vin
 
 sealed interface FilingTarget {
     val car: CarId
@@ -25,7 +24,7 @@ internal sealed interface Filing {
     data class Selected(override val car: SavedCar) : Filing
 }
 
-internal fun Filing.filed(scan: Scan, vin: Vin?): SavedCar = when (this) {
+internal fun Filing.filed(scan: Scan): SavedCar = when (this) {
     is Filing.VinMatch, is Filing.LastRead -> car.scanned(scan)
-    is Filing.UserPicked, is Filing.Selected -> car.copy(vin = car.vin ?: vin).scanned(scan)
+    is Filing.UserPicked, is Filing.Selected -> car.copy(vin = car.vin ?: scan.vin).scanned(scan)
 }

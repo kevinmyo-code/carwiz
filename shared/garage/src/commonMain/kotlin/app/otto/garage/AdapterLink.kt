@@ -36,6 +36,8 @@ class AdapterLink(
     private val allowed: Flow<Boolean> = flowOf(true),
     private val uses: List<StateFlow<Boolean>> = emptyList(),
     private val outlivesBluetoothOff: Boolean = false,
+    private val onOpen: () -> Unit = {},
+    private val onDrop: () -> Unit = {},
 ) {
     private val current = MutableStateFlow<LinkState>(LinkState.Idle)
     private val open = MutableStateFlow<ReadyAdapter?>(null)
@@ -207,12 +209,14 @@ class AdapterLink(
                     is AdapterStart.Open -> {
                         opened(start.adapter)
                         log(hold.adapter, "connected")
+                        onOpen()
                         current.value = LinkState.Connected(hold.adapter)
                         open.value = start.adapter
                         try {
                             hold.serve(start.adapter)
                         } finally {
                             open.value = null
+                            onDrop()
                         }
                         log(hold.adapter, "dropped")
                         ScanProblem.LinkLost

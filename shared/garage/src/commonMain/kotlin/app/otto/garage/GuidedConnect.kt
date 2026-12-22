@@ -63,7 +63,7 @@ class GuidedConnect(
     private fun stage(): GuidedStage = if (scanning.state.value is ScanState.ReadingCar) GuidedStage.Reading else GuidedStage.Searching
 
     private suspend fun run(use: ScanUse): GuidedStep {
-        val since = scanning.callCarMark()
+        val since = scanning.onAdapter.callMark
         if (use is ScanUse.Own) (scanning.state.value as? ScanState.NewCar)?.let { return needsName(link.value.heldAdapter, it.scan) }
         val adapter = link.value.heldAdapter ?: when (val end = scanning.search(use.target) { seen -> seen.firstOrNull { it.looksLikeAdapter() } }) {
             is SearchEnd.Picked -> end.adapter

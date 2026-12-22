@@ -3,6 +3,7 @@ package app.otto.garage
 import app.otto.model.CarId
 import app.otto.model.Units
 import app.otto.obd.DebugLog
+import app.otto.obd.LogTopic
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
@@ -40,9 +41,11 @@ class CarWatch(
     newId: () -> CarId,
     decoder: VinDecoder,
     drives: DriveBook,
-    log: DebugLog = DebugLog.Off,
+    private val log: DebugLog = DebugLog.Off,
     suspendsOffScreen: Boolean = false,
 ) {
+    private val onAdapter = CarOnAdapter(garage)
+
     private val link = AdapterLink(
         radio,
         time,
@@ -50,15 +53,17 @@ class CarWatch(
         allowed = combine(foreground, callUp) { shown, calling -> shown || calling },
         uses = listOf(appShown, callUp).map { it.stateIn(scope, SharingStarted.Eagerly, false) },
         outlivesBluetoothOff = suspendsOffScreen,
+        onOpen = onAdapter::linkOpened,
+        onDrop = onAdapter::linkDropped,
     )
     private val holdRead = CompletableDeferred<Unit>()
     private val keepAwake = KeepAwake(time, appShown.map { shown -> suspendsOffScreen && !shown }, log)
     private val recorder = LiveRecorder(time, log)
     private val liveShown = MutableStateFlow(false)
 
-    val scanning = Scanning(radio, garage, now, newId, link::scan, link::scanOpenLink, decoder::decode, log, link::sighted)
+    val scanning = Scanning(radio, garage, now, newId, link::scan, link::scanOpenLink, decoder::decode, log, link::sighted, onAdapter)
 
-    private val drive = DriveWatch(time, DriveRecorder(drives, scanning::linkedOwnCar, { garage.load().car(it) != null }, now, log), log)
+    private val drive = DriveWatch(time, DriveRecorder(drives, onAdapter::ownCar, { garage.load().car(it) != null }, now, log), log)
 
     val guided = GuidedConnect(scope, scanning, link.state, garage, time)
 
@@ -104,16 +109,16 @@ class CarWatch(
         scope.launch { reads.run(callUp, link.ready) }
         scope.launch { odometer.run(callUp, link.ready) }
         scope.launch { drive.run(link.state, link.ready) }
-        scope.launch { callUp.collect { up -> if (!up) scanning.callOnOwnCar() } }
+        scope.launch { callUp.collect { up -> if (!up) onAdapter.callOnOwnCar() } }
     }
 
     private suspend fun keepHeld(hold: SavedHold) {
-        hold.readLink()?.let { (adapter, car) ->
-            scanning.restore(car)
+        hold.readLink()?.let { (adapter, lastRead) ->
+            onAdapter.restore(lastRead)
             link.restore(adapter, garage.load().adapters[adapter.address])
         }
         holdRead.complete(Unit)
-        combine(link.held, scanning.linkedCar, ::Pair).collect { (adapter, car) -> hold.write(adapter, car) }
+        combine(link.held, onAdapter.lastRead, ::Pair).collect { (adapter, lastRead) -> hold.write(adapter, lastRead) }
     }
 
     private suspend fun refresh(adapter: NearbyAdapter): CarAnswered = scanning.refresh(adapter).also { if (it == CarAnswered.Yes) carFound() }
@@ -124,14 +129,16 @@ class CarWatch(
     }
 
     suspend fun callOnGuest() {
-        scanning.callOnGuest()
+        onAdapter.callOnGuest()
+        log.write(LogTopic.Scan, "the call moved to a guest car, so only a scan with a garage car's VIN is saved")
         guided.forgetOwnRead()
         forgetCallReads()
     }
 
     suspend fun callOnOwnCar(): AdapterPlace {
         forgetCallReads()
-        val guestLink = scanning.callOnOwnCar() == LinkedCar.Guest && link.state.value.heldAdapter != null
+        onAdapter.callOnOwnCar()
+        val guestLink = link.ready.value != null && onAdapter.isGuests
         return if (guestLink) AdapterPlace.InTheGuestCar else AdapterPlace.NotInAGuestCar
     }
 
@@ -175,6 +182,7 @@ class CarWatch(
             scanning.settle()
         }
         checkNotNull(settled) { "the adapter link and the scans did not stop within $LET_GO_WITHIN" }
+        onAdapter.forget()
     }
 
     private companion object {

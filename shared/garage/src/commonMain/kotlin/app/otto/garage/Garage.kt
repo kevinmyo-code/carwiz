@@ -13,7 +13,9 @@ import app.otto.obd.CarScan
 import app.otto.obd.Reading
 import kotlin.time.Instant
 
-data class Scan(val at: Instant, val reads: CarScan)
+data class Scan(val at: Instant, val reads: CarScan) {
+    val vin: Vin? get() = (reads.vin as? Reading.Read)?.value
+}
 
 data class SavedCar(
     val id: CarId,
@@ -110,16 +112,15 @@ data class Garage(
     fun returnToOwnCar(): Garage = copy(selected = selected.kept?.let(SelectedCar::Own))
 
     fun receive(scan: Scan, target: FilingTarget?): Received {
-        val vin = (scan.reads.vin as? Reading.Read)?.value
-        val filing = filingFor(vin, target) ?: return Received.UnknownCar(scan, cars.filter { it.couldTake(vin) })
+        val filing = filingFor(scan.vin, target) ?: return Received.UnknownCar(scan, cars.filter { it.couldTake(scan.vin) })
         val owner = filing.car.id
-        val garage = change(owner) { filing.filed(scan, vin) }
+        val garage = change(owner) { filing.filed(scan) }
         return Received.Saved(garage.copy(selected = scannedSelection(owner)), owner)
     }
 
     fun refresh(scan: Scan, lastRead: CarId?, ask: RefreshAsk = RefreshAsk.Timer): Garage {
         if (scan.reads.stored !is Reading.Read) return this
-        val saved = receive(scan, refreshTarget((scan.reads.vin as? Reading.Read)?.value, lastRead)) as? Received.Saved ?: return this
+        val saved = receive(scan, refreshTarget(scan.vin, lastRead)) as? Received.Saved ?: return this
         val keepsLastScan = ask == RefreshAsk.Timer &&
             car(saved.car)?.scans?.lastOrNull()?.reads?.findings() == saved.garage.car(saved.car)?.scans?.lastOrNull()?.reads?.findings()
         val filed = if (keepsLastScan) change(saved.car) { it.readFromCar(scan).judged(scan) } else saved.garage
@@ -139,7 +140,7 @@ data class Garage(
         }
     }
 
-    internal fun ownsVinOf(scan: Scan): Boolean = (scan.reads.vin as? Reading.Read)?.value?.let(::carWith) != null
+    internal fun ownsVinOf(scan: Scan): Boolean = scan.vin?.let(::carWith) != null
 
     private fun scannedSelection(car: CarId): SelectedCar =
         if (selected is SelectedCar.AnotherCar) SelectedCar.AnotherCar(returnsTo = car) else SelectedCar.Own(car)

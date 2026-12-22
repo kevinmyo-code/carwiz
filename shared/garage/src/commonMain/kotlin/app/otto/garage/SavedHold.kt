@@ -7,7 +7,7 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 
-internal data class SavedLink(val adapter: NearbyAdapter, val car: LinkedCar)
+internal data class SavedLink(val adapter: NearbyAdapter, val lastRead: LastRead)
 
 class SavedHold(private val file: TextFile, private val log: DebugLog = DebugLog.Off) {
     @Serializable
@@ -26,24 +26,24 @@ class SavedHold(private val file: TextFile, private val log: DebugLog = DebugLog
             log.write(LogTopic.Ble, "held adapter not restored, unreadable: ${e.message}")
             return null
         }
-        return SavedLink(NearbyAdapter(record.address, record.name), record.lastRead.linkedCar())
+        return SavedLink(NearbyAdapter(record.address, record.name), record.lastRead.car())
     }
 
-    suspend fun write(adapter: NearbyAdapter?) = write(adapter, LinkedCar.Unknown)
+    suspend fun write(adapter: NearbyAdapter?) = write(adapter, LastRead.Unknown)
 
-    internal suspend fun write(adapter: NearbyAdapter?, car: LinkedCar) {
-        file.write(adapter?.let { Json.encodeToString(HoldRecord(it.address, it.name, car.record())) } ?: "")
+    internal suspend fun write(adapter: NearbyAdapter?, lastRead: LastRead) {
+        file.write(adapter?.let { Json.encodeToString(HoldRecord(it.address, it.name, lastRead.record())) } ?: "")
     }
 
-    private fun LastReadRecord?.linkedCar(): LinkedCar = when {
-        this == null -> LinkedCar.Unknown
-        car == null -> LinkedCar.Unclaimed
-        else -> LinkedCar.Own(CarId(car))
+    private fun LastReadRecord?.car(): LastRead = when {
+        this == null -> LastRead.Unknown
+        car == null -> LastRead.Unclaimed
+        else -> LastRead.Own(CarId(car))
     }
 
-    private fun LinkedCar.record(): LastReadRecord? = when (this) {
-        LinkedCar.Unknown -> null
-        LinkedCar.Unclaimed, LinkedCar.Guest -> LastReadRecord()
-        is LinkedCar.Own -> LastReadRecord(car.value)
+    private fun LastRead.record(): LastReadRecord? = when (this) {
+        LastRead.Unknown -> null
+        LastRead.Unclaimed -> LastReadRecord()
+        is LastRead.Own -> LastReadRecord(car.value)
     }
 }
