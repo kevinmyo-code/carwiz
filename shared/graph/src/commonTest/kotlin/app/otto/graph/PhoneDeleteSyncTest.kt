@@ -54,6 +54,20 @@ class PhoneDeleteSyncTest {
     }
 
     @Test
+    fun aCarThatComesBackAtTheNextSignInKeepsItsNewDrives() = runTest {
+        val (here, _) = twoPhones()
+        here.signOut()
+        here.change { it.delete(gti) }
+        here.drives.forget(gti)
+        here.signIn()
+        assertEquals(listOf(gti), here.cars())
+
+        here.drives.save(driveIn(gti))
+
+        assertEquals(1, here.drives.startTimes(gti).size)
+    }
+
+    @Test
     fun aCarDeletedAMomentBeforeTheSignOutGoesOnTheOtherPhone() = runTest {
         val (here, there) = twoPhones()
 
