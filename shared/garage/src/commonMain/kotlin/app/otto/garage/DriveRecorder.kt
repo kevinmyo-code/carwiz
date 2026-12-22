@@ -19,9 +19,7 @@ class DriveRecorder(
     private var tape: DriveTape? = null
 
     suspend fun started(at: ComparableTimeMark) {
-        val started = now()
-        attempt("old drives not deleted") { book.prune(started - DriveBook.KEPT_FOR) }
-        tape = DriveTape(started, at).also { it.car = linkedCar() }
+        tape = DriveTape(now(), at).also { it.car = linkedCar() }
     }
 
     suspend fun heard(reading: DriveReading, at: ComparableTimeMark) {
@@ -42,16 +40,12 @@ class DriveRecorder(
     private suspend fun save(current: DriveTape) {
         val car = current.car ?: return log("drive not saved: the link reads no car of the garage")
         val drive = current.drive(car) ?: return
-        attempt("drive not saved") { book.save(drive, kept) }
-    }
-
-    private suspend fun attempt(failure: String, work: suspend () -> Unit) {
         try {
-            work()
+            book.save(drive, kept)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            log("$failure: ${e::class.simpleName} ${e.message}")
+            log("drive not saved: ${e::class.simpleName} ${e.message}")
         }
     }
 
