@@ -13,6 +13,7 @@ class CallTranscriptReadsController < ActionController::API
   def show
     transcript = CallTranscript.find_by(id: Integer(params[:id], 10, exception: false))
     return head :not_found unless transcript
+    opened(CallTranscript.table_name, rows: 1)
     render json: transcript.slice(*LISTED, :turns, :log, :tool_answers)
   end
 end

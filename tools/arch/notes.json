@@ -585,7 +585,8 @@
   "FeedbackReadsController": "Lets the team read feedback with a read key.",
   "CallTranscriptsController": "Stores and deletes uploaded call transcripts.",
   "CallTranscriptReadsController": "Lets the team read uploaded transcripts with a read key.",
-  "AdminRead": "The read-key check for the team's read routes.",
+  "AdminOnly": "The admin key check for the team's routes.",
+  "AdminRead": "Pages the team's read routes and records each read of people's data.",
   "TurnId": "Checks that a turn id has the right shape.",
   "VinHash": "Finds VINs in text and turns a VIN into a keyed hash."
  },
@@ -603,7 +604,8 @@
   "vehicle_knowledge_packs": "The NHTSA cache, one row per make, year and model.",
   "pack_recalls": "The recalls in a pack.",
   "pack_complaint_counts": "Complaint counts per component in a pack.",
-  "nhtsa_model_lists": "NHTSA's model names per make and year, for matching."
+  "nhtsa_model_lists": "NHTSA's model names per make and year, for matching.",
+  "data_reads": "How often each table was opened with the admin key in each hour, and how many rows that showed."
  },
  "glossary": [
   {"term": "Port", "plain": "An interface that shared code owns for something outside it, such as the mic or a vendor. Example: `ByteLink`."},

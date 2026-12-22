@@ -59,6 +59,11 @@ tables:
       usage: [why, day, failed]
       link: [install_id, findings_hmac]
 
+  data_reads:
+    gone: { step: data_read_expiry, days: 365 }
+    fields:
+      usage: [dataset, hour, reads, rows, last_at]
+
   diagnosis_outcomes:
     gone: { with: installs, step: outcome_expiry, days: 365 }
     fields:
