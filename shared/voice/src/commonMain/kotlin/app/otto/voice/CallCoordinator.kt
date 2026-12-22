@@ -37,7 +37,7 @@ class CallCoordinator(
     val stop: StateFlow<AccountStop?> = accountStop.asStateFlow()
     private val lines = Transcript(timer::callTime)
     val transcript: StateFlow<List<TranscriptLine>> = lines.lines
-    private val question = SpokenQuestion(lines, timer)
+    private val question = SpokenQuestion(lines, timer, words)
     private val sent = Channel<ModelMessage.FromUser>(Channel.UNLIMITED)
     private val holds = CallInbox()
     private val recovery = TimeoutRecovery(speechOut, timer, ::warmUp)
@@ -112,7 +112,8 @@ class CallCoordinator(
         if (ask == null) reply = opening() else type(ask.words)
         val warmed = recovery.warmUp(this)
         val feed = SpeechToTextFeed(speechToText, timer)
-        val heard = turns.events(microphone.windows().onEach(feed::heard).onEach { guard?.let { guarded(it) } }) { speechOut.playing }
+        val heard = turns.events(microphone.windows().onEach(feed::heard)) { speechOut.playing }
+        val guarding = launch { guard?.watch(timer::callTime, ::activity, said::askStillThere) }
         val saying = launch { speechToText.heardSoFar.collect { this@coroutineScope.heardSoFar(it) } }
         val following = Job(coroutineContext[Job]).also { replies.playedSoFar = it }
         val background = CoroutineScope(coroutineContext + Job(coroutineContext[Job])).also { answerer.runToolsIn(it) { holds.send(TurnEvent.ToolsBack) } }
@@ -122,8 +123,8 @@ class CallCoordinator(
             holds.handled(event)
             when (event) {
                 TurnEvent.BargeIn -> {
-                    answerer.interrupted()
-                    reply?.takeIf { it.resumable }?.pause(timer.stopwatch())
+                    val held = reply?.takeIf { it.resumable }
+                    if (held == null) answerer.interrupted() else held.pause(timer.stopwatch())
                     speechOut.stop()
                     reply?.let { it.tellHeard(it.spokenChars, it.count.heardChars) }
                 }
@@ -201,17 +202,10 @@ class CallCoordinator(
             }
             last = event
         }
+        guarding.cancel()
         saying.cancel()
         following.cancel()
         background.cancel()
-    }
-
-    private fun CoroutineScope.guarded(guard: CallGuard) {
-        when (val check = guard.heard(activity(), timer.callTime())) {
-            LineCheck.CarryOn -> Unit
-            LineCheck.AskStillThere -> launch { said.askStillThere() }
-            is LineCheck.HangUp -> throw OttoHangsUp(check.goodbye)
-        }
     }
 
     private fun activity(): LineActivity = when {

@@ -41,6 +41,15 @@ class VoiceTokensTest < ActionDispatch::IntegrationTest
     assert_equal({ "grants" => { "tts" => true, "stt" => true }, "expires_in" => 600 }, JSON.parse(asked.body))
   end
 
+  test "a phone that opens its home screen learns the bedrock region and takes no key" do
+    get "/voice_tokens", headers: bearer(@token)
+
+    assert_response :ok
+    assert_equal({ "bedrock" => { "region" => "us-east-2" } }, response.parsed_body)
+    assert_equal 0, UsageTurn.count + VoiceKeyDay.count
+    assert_empty @cartesia.requests
+  end
+
   test "a Google Play test device gets no voice keys and cartesia is not asked" do
     post "/installs", params: { device: "test_lab" }, as: :json
     robot = response.parsed_body["token"]
@@ -53,9 +62,11 @@ class VoiceTokensTest < ActionDispatch::IntegrationTest
   end
 
   test "a request without an install token is refused" do
-    post "/voice_tokens"
+    %i[get post].each do |verb|
+      public_send(verb, "/voice_tokens")
 
-    assert_response :unauthorized
+      assert_response :unauthorized
+    end
   end
 
   test "past 48 a day an install is refused and cartesia is not asked" do
@@ -118,6 +129,20 @@ class VoiceTokensTest < ActionDispatch::IntegrationTest
     assert_response :too_many_requests
     assert_equal [ "all_installs_limit", "2026-12-19T00:00:00Z" ], response.parsed_body.values_at("why", "resets_at")
     assert_equal 1, @cartesia.requests.size
+  end
+
+  test "people who only open the app leave the day's voice keys to callers" do
+    with_all_installs_limit(1) do
+      3.times do
+        get "/voice_tokens", headers: bearer(Install.register.last)
+        assert_response :ok
+      end
+      vendors_mint
+
+      post "/voice_tokens", headers: bearer(@token)
+    end
+
+    assert_response :created
   end
 
   test "deleting an install does not give its keys back to the all installs cap" do

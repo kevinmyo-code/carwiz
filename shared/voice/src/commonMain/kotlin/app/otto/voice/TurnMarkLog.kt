@@ -35,6 +35,7 @@ class TurnMarkLog private constructor(private val args: ToolArgsShown, private v
             is TurnMark.TtsFirstText -> "tts_first_text after_last_word_ms=${mark.afterLastWord.inWholeMilliseconds}"
             is TurnMark.FirstAudio -> "first_audio after_last_word_ms=${mark.afterLastWord.inWholeMilliseconds}"
             is TurnMark.BargeInStop -> "barge_in_stop ms=${mark.took.inWholeMilliseconds}"
+            is TurnMark.BargeInSwitched -> "barge_in ${if (mark.on) "on" else "off"} floor=${mark.floor}"
             is TurnMark.TimedOut -> "timed_out wait=${mark.wait.wire} ms=${mark.after.inWholeMilliseconds}"
             is TurnMark.VendorFailed -> "vendor_failed wait=${mark.wait.wire} ms=${mark.after.inWholeMilliseconds} cause=${mark.cause}"
             is TurnMark.HeardNoWords -> "heard_no_words ms=${mark.after.inWholeMilliseconds}"

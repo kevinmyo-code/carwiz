@@ -76,7 +76,7 @@ Sources:
 
 ### The project Region lock
 
-The carwiz account was made with the 2026 sign-up experience, inside a project whose home Region is `us-east-2`. A service control policy on that project denies EC2 and RDS calls in `us-east-1`. On 2026-12-12, `ec2:DescribeVpcs` and `rds:DescribeDBInstances` were denied in `us-east-1` and allowed in `us-east-2`. Other services and other Regions were not tested. carwiz therefore runs in `us-east-2`.
+The carwiz account was made with the 2026 sign-up experience, inside a project whose home Region is `us-east-2`. A service control policy on that project denies almost every call to another Region. On 2026-12-12, `ec2:DescribeVpcs` and `rds:DescribeDBInstances` were denied in `us-east-1` and allowed in `us-east-2`. On 2026-12-22, `cloudformation:DescribeStacks` was denied in `us-west-2`. AWS publishes [the policy](https://docs.aws.amazon.com/accounts/latest/reference/scps-and-rcps-for-projects.html). It leaves a short list of services open in `us-east-1` and `us-west-2`, such as Bedrock inference and CloudShell. carwiz therefore deploys everything to `us-east-2`.
 
 To check a Region on a new account, run these two commands in CloudShell. An explicit deny from a service control policy means that the project blocks the Region.
 
@@ -149,8 +149,6 @@ Set these before you create anything that costs money.
 5. Add three alert thresholds on **Actual** cost: 50%, 80%, and 100% of the budgeted amount. Send each one to your email.
 6. AWS Budgets sends a verification email to a new address. Open its link while signed in to this account. An unverified address gets no alerts.
 7. Create the budget.
-
-A budget made before 2026-12-22 lacks the filter in step 4. Open the budget, choose **Edit**, and add the filter.
 
 Cost: $0. AWS charges only for action-enabled budgets past the first two, and this budget has no actions.
 

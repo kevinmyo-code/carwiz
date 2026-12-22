@@ -25,6 +25,7 @@ class OttoCallParts(
     nextTokenMs: Long = 0,
     failingRounds: Map<Int, Exception> = emptyMap(),
     alertCap: AlertCap? = null,
+    talkLedger: TalkLedger? = null,
 ) {
     val clock = TestClock(scope.testScheduler.timeSource)
     val speaker = FakeSpeaker(clock)
@@ -44,6 +45,7 @@ class OttoCallParts(
             consultant = unusedConsultant,
             feedback = unusedFeedbackBox,
             alertCap = alertCap,
+            talkLedger = talkLedger,
         ),
         clips,
         tools,
