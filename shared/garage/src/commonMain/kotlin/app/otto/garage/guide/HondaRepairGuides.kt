@@ -94,7 +94,7 @@ internal val HONDA_REPAIR_GUIDES = listOf(
             "A chain that falls into the front cover or jumps a tooth can bend valves. Keep it tied and recheck the marks twice.",
             "Never use an impact gun on the actuator bolt. It damages the actuator's vanes and lock pin.",
             "Do not scratch the cam journals.",
-            "Valve clearance afterward is intake 0.21 to 0.25 and exhaust 0.25 to 0.29 millimeters, with locknuts at 14 newton meters.",
+            "Valve clearance afterward is intake 0.21 to 0.25 and exhaust 0.25 to 0.29 millimeters, with locknuts at 14 newton meters. A 2007 to 2009 CR-V is different. Honda's manuals for it give the exhaust 0.28 to 0.32, and the intake locknuts 20.",
             "The valve cover bolts go back in three passes, ending at 12 newton meters.",
         ),
         source = "https://static.nhtsa.gov/odi/tsbs/2017/SB-10108045-9340.pdf",
@@ -116,7 +116,7 @@ internal val HONDA_REPAIR_GUIDES = listOf(
             "Anti-seize compound",
             "Compressed air or a shop vacuum",
         ),
-        parts = listOf("Four iridium spark plugs, such as Denso SXU22HCR11S or Honda 12290-R40-A02"),
+        parts = listOf("Four iridium spark plugs, such as Denso SXU22HCR11S or Honda 12290-R40-A02. An Accord with a PZEV emissions label takes NGK DILZKR7A11GS instead."),
         steps = listOf(
             "Let the engine cool.",
             "Remove the four 10 millimeter bolts on the black plastic cover behind the oil filler cap, and lift the cover off.",
