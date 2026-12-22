@@ -50,6 +50,7 @@ import app.otto.settings.SavedAiConsent
 import app.otto.settings.SavedAppearance
 import app.otto.settings.SavedDeclinedBuild
 import app.otto.settings.SavedHelpImprove
+import app.otto.settings.SavedCarAlerts
 import app.otto.settings.SavedRecallAlerts
 import app.otto.settings.SavedRemembers
 import app.otto.settings.SavedTrialLock
@@ -111,6 +112,8 @@ open class OttoApplication : Application(), BackgroundHost {
     val savedHelpImprove: SavedHelpImprove by lazy { SavedHelpImprove(getSharedPreferences("settings", MODE_PRIVATE)) }
 
     val savedRecallAlerts: SavedRecallAlerts by lazy { SavedRecallAlerts(getSharedPreferences("settings", MODE_PRIVATE)) }
+
+    val savedCarAlerts: SavedCarAlerts by lazy { SavedCarAlerts(getSharedPreferences("settings", MODE_PRIVATE)) }
 
     val savedRemembers: SavedRemembers by lazy { SavedRemembers(getSharedPreferences("settings", MODE_PRIVATE)) }
 
@@ -175,7 +178,7 @@ open class OttoApplication : Application(), BackgroundHost {
             BleRadio(this, debugLog),
             VpicVinDecoder(OkHttpClient()),
             BackendPorts(vendorWiring.uploadsTranscripts, vendorWiring.transcriptUploads(this), vendorWiring.outcomeUploads(this), vendorWiring.logUploads(this), vendorWiring.feedback(this), vendorWiring.pushRegistrations(this)),
-            UserSwitches(savedRemembers.on, savedHelpImprove.on, savedRecallAlerts.on),
+            UserSwitches(savedRemembers.on, savedHelpImprove.on, savedRecallAlerts.on, savedCarAlerts.on),
             linkGate.open,
             linkGate.appShown,
             ::units,

@@ -90,7 +90,7 @@ class OttoGraph(
     radio: AdapterRadio,
     private val vinDecoder: VinDecoder,
     private val backend: BackendPorts,
-    switches: UserSwitches,
+    private val switches: UserSwitches,
     linkOpen: Flow<Boolean>,
     private val appShown: Flow<Boolean>,
     val units: () -> Units,
@@ -196,7 +196,7 @@ class OttoGraph(
 
     private val callParts = CallParts(carTools, guestReads, callMemory.recall, GarageCarChoice(garage), GarageIntroBook(garage), GarageNameBook(garage), GarageBuildFactsBook(garage, Clock.System::now))
 
-    fun driveAlerts(post: DriveAlertPost): DriveAlerts = DriveAlerts(carWatch.alerts, currentCall::alerted, ::makeOnAdapter, units, post, garageLog)
+    fun driveAlerts(post: DriveAlertPost): DriveAlerts = DriveAlerts(carWatch.alerts, currentCall::alerted, ::makeOnAdapter, units, switches.carAlerts, post, garageLog)
 
     private fun makeOnAdapter(): String? = when (val place = carWatch.adapterPlace()) {
         is AdapterPlace.GarageCar -> place.car
@@ -248,4 +248,4 @@ class GraphScopes(val screen: CoroutineScope, val calls: CoroutineScope, val wor
 
 class BackendPorts(val reachable: Boolean, val transcripts: TranscriptUploads, val outcomes: OutcomeUploads, val logs: LogUploads, val feedback: FeedbackBox, val push: PushRegistrations)
 
-class UserSwitches(val remembers: StateFlow<Boolean>, val helpImprove: StateFlow<Boolean>, val recallAlerts: StateFlow<Boolean>)
+class UserSwitches(val remembers: StateFlow<Boolean>, val helpImprove: StateFlow<Boolean>, val recallAlerts: StateFlow<Boolean>, val carAlerts: StateFlow<Boolean>)

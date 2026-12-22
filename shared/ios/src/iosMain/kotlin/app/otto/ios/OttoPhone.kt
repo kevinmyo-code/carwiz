@@ -123,6 +123,7 @@ class OttoPhone(backendUrl: String, tokens: TokenStore, onnx: OnnxModels, notifi
     private val remembering = DefaultsRemembers()
     private val helping = DefaultsHelpImprove()
     private val recallAlerting = DefaultsRecallAlerts()
+    private val carAlerting = DefaultsCarAlerts()
     private val shown = MutableStateFlow(false)
     private val radio = CoreBluetoothRadio(garageLog)
     private val garageFolder = PhoneFolder.backedUp(GARAGE)
@@ -141,7 +142,7 @@ class OttoPhone(backendUrl: String, tokens: TokenStore, onnx: OnnxModels, notifi
             feedback = direct?.feedback ?: NoFeedbackBox,
             push = install?.let { BackendPushRegistrations(backendCalls, it, backendUrl, appVersion(), Platform.Iphone) } ?: NoPushServer,
         ),
-        UserSwitches(remembering.on, helping.on, recallAlerting.on),
+        UserSwitches(remembering.on, helping.on, recallAlerting.on, carAlerting.on),
         linkOpen = flowOf(true),
         appShown = shown,
         { Units.ofRegion(NSLocale.autoupdatingCurrentLocale.countryCode.orEmpty()) },
@@ -207,6 +208,8 @@ class OttoPhone(backendUrl: String, tokens: TokenStore, onnx: OnnxModels, notifi
     val helpsImprove: Boolean get() = helping.on.value
 
     val recallAlerts: Boolean get() = recallAlerting.on.value
+
+    val carAlerts: Boolean get() = carAlerting.on.value
 
     val agreedToAi: Boolean get() = consent.agreed
 
@@ -280,6 +283,8 @@ class OttoPhone(backendUrl: String, tokens: TokenStore, onnx: OnnxModels, notifi
     fun helpImprove(on: Boolean) = helping.choose(on)
 
     fun recallAlert(on: Boolean) = recallAlerting.choose(on)
+
+    fun carAlert(on: Boolean) = carAlerting.choose(on)
 
     fun pushToken(token: String) {
         graph.pushToken.value = token

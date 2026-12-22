@@ -53,7 +53,7 @@ internal class CallPhone(private val test: TestScope, plugged: FakeCar) {
         dongle,
         { VinDecode.UnknownVin },
         BackendPorts(false, CountedUploads(), OutcomeUploads { _ -> error("no outcome is due in these tests") }, CountedLogs(), NoFeedbackBox, NoPushServer),
-        UserSwitches(MutableStateFlow(true), MutableStateFlow(true), MutableStateFlow(true)),
+        UserSwitches(MutableStateFlow(true), MutableStateFlow(true), MutableStateFlow(true), MutableStateFlow(true)),
         MutableStateFlow(true),
         MutableStateFlow(true),
         { Units.Metric },
