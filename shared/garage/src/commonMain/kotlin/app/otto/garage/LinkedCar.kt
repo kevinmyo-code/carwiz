@@ -36,13 +36,10 @@ internal fun LinkedCar.hearing(noVin: Reading.NotRead): LinkedCar = when (this) 
 }
 
 internal fun LinkedCar.whenReading(use: ScanUse, garage: Garage): LinkedCar = when (use) {
-    is ScanUse.Own -> named(use.target)
-    is ScanUse.Connect -> named(use.target?.takeIf(garage::givesNoVin))
+    is ScanUse.Own -> if (this is LinkedCar.GaveVin || this is LinkedCar.Guest) this else use.target?.let(LinkedCar::Named) ?: this
+    is ScanUse.Connect -> this
     is ScanUse.Guest -> if (garage.carThatGaveVin(this) != null) this else LinkedCar.Guest(givenVin)
 }
-
-private fun LinkedCar.named(target: CarId?): LinkedCar =
-    if (this is LinkedCar.GaveVin || this is LinkedCar.Guest) this else target?.let(LinkedCar::Named) ?: this
 
 internal fun LinkedCar.scannedFor(page: CarId, garage: Garage): LinkedCar = when (this) {
     is LinkedCar.GaveVin, is LinkedCar.Guest -> this
