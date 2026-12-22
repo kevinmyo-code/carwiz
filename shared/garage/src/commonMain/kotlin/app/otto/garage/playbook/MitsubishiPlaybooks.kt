@@ -60,9 +60,9 @@ internal val MITSUBISHI_PLAYBOOKS: List<CodePlaybook> = listOf(
             BOOST_COMPUTER,
         ),
         test = null,
-        fix = "On Mitsubishi's turbo cars, this code means that the engine got too little air under boost. Check every hose and clamp from " +
-            "the turbo to the throttle for a split or a loose fit. Then check the bypass valve, the wastegate actuator, and the wastegate " +
-            "solenoid, and suspect the turbo last.",
+        fix = "On the turbo Lancer and the Evolution, this code means that the engine got too little air under boost. On another Mitsubishi, " +
+            "confirm the meaning in its own manual. Check every hose and clamp from the turbo to the throttle for a split or a loose fit. " +
+            "Then check the bypass valve, the wastegate actuator, and the wastegate solenoid, and suspect the turbo last.",
         cost = CostRange(lowUsd = 0, highUsd = 2500),
     ),
     CodePlaybook(
@@ -74,8 +74,9 @@ internal val MITSUBISHI_PLAYBOOKS: List<CodePlaybook> = listOf(
         ),
         test = null,
         fix = "The circuit of a wastegate solenoid is open or shorted. P0243 is solenoid 1, and P0247 is solenoid 2, which the " +
-            "Evolution X has. Unplug the solenoid and measure across its two pins. A good one reads 29 to 35 ohms at 68 degrees " +
-            "Fahrenheit. If it is good, check its connector and wires.",
+            "Evolution X has. Unplug the solenoid and measure across its two pins. On an Evolution or a turbo Lancer, a good one reads " +
+            "29 to 35 ohms at 68 degrees Fahrenheit. For another Mitsubishi, use the value in its own manual. If it is good, check its " +
+            "connector and wires.",
         cost = CostRange(lowUsd = 10, highUsd = 300),
     ),
     CodePlaybook(

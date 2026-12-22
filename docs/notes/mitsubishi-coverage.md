@@ -103,7 +103,7 @@ The shift fork codes that report a sensor voltage out of range are not in the Si
 
 These titles come mostly from Evo X manuals, and the app shows them for every Mitsubishi. The second pass of the fact-check found 54 of them in the 2007 to 2012 Outlander manuals or the 2008 Lancer manual. They mean the same there, except P1247 and P1740, which now have titles that fit both. For the rest, the same meaning on an Outlander or a Lancer is inferred. On a 1990s Mitsubishi, a P1xxx code can mean something else.
 
-The full playbooks take their causes and checks from the same manuals. Their cost ranges are estimates by the author, not from a source. The four boost codes reach every Mitsubishi. That they mean the same on a turbo Eclipse Cross or Outlander is inferred. The advice to undo a boost controller or a tune is general practice.
+The full playbooks take their causes and checks from the same manuals. Their cost ranges are estimates by the author, not from a source. The four boost codes reach every Mitsubishi. They mean the same on the 2003 to 2006 Evolution, the Evo X, the Ralliart, and the turbo Lancer. No page was found for the Eclipse Cross 1.5 turbo, so the P2263, P0243, and P0247 playbooks tell the owner of another Mitsubishi to use its own manual. The code lists of the 1996 to 1999 turbo Eclipse and 3000GT do not hold these codes. The advice to undo a boost controller or a tune is general practice.
 
 ## Leak maps
 
