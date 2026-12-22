@@ -36,6 +36,7 @@ enum GarageShot {
         "homenone": .home(GarageShown(loaded: true, cars: [], home: .none, callLive: false, link: nil, lamp: .noAdapter, heldKey: nil, scan: .idle, foundCar: nil, newCar: nil, problems: [], notesNotCleared: nil)),
         "homerate": .home(connected, rateAsk: PastCallsShown.RateAsk(question: .howItWent, source: nil)),
         "homeratewhy": .home(connected, rateAsk: PastCallsShown.RateAsk(question: .whatWentWrong, source: nil)),
+        "homebuild": .home(GarageShown(loaded: true, cars: [builtTruck], home: .own(builtTruck), callLive: false, link: nil, lamp: .noAdapter, heldKey: nil, scan: .idle, foundCar: nil, newCar: nil, problems: [], notesNotCleared: nil)),
         "homewaiting": .home(with(scan: .idle, link: GarageShown.Link(stage: .waiting, adapter: "OBDLink CX"), lamp: .waiting)),
         "adapter": .adapter(with(scan: .searching(adapters), link: GarageShown.Link(stage: .connected, adapter: "OBDLink CX"))),
         "adapternone": .adapter(with(scan: .idle)),
@@ -46,6 +47,7 @@ enum GarageShot {
         "carchecking": .car(checkingCar),
         "carbmw": .car(bmwCar),
         "carfixed": .car(fixedCar),
+        "carbuild": .car(builtTruck),
         "maintenance": .maintenance(cars[0]),
         "maintenancenone": .maintenance(cars[1]),
         "service-intervals": .intervals(cars[0]),
@@ -241,6 +243,31 @@ enum GarageShot {
         source: nil
     )
 
+    private static let builtTruck = GarageShown.Car(
+        id: "c7",
+        name: "Weekend truck",
+        vin: "1FTEW1EG0GZ000000",
+        selected: true,
+        health: .clear(scanned: scanned),
+        missing: [],
+        about: AboutCar(
+            lookup: .decoded(warnings: []),
+            details: AboutCar.Details(make: "Ford", model: "F-150", year: 2016, engine: .combustion(liters: 3.5, cylinders: 6), fuel: "Gasoline", fromUser: []),
+            odometer: nil,
+            reportsNoOdometer: false
+        ),
+        codes: CarCodes(rows: [], noCodes: true, failures: [], bmw: nil),
+        lastScan: nil,
+        history: [],
+        maintenance: .empty,
+        guides: [],
+        take: .allClear,
+        build: CarBuild(plant: "Dearborn, Michigan", engine: .combustion(liters: 3.5, cylinders: 6), engineKind: "turbo V6", horsepower: 365, drive: "FourWheel", cab: "Crew", gearbox: nil, speeds: nil),
+        buildOffer: BuildOffer(car: "F-150", plant: "Dearborn, Michigan", horsepower: 365),
+        photo: nil,
+        source: nil
+    )
+
     private static let checkingCar = GarageShown.Car(
         id: "c5",
         name: "Weekend car",
@@ -321,7 +348,7 @@ struct GarageShotView: View {
         case let .notificationsOff(shown):
             garage(shown, notificationsOff: true)
         case let .home(shown, rateAsk):
-            HomeScreen(garage: shown, callLive: callLive, rateAsk: rateAsk, onRate: { _, _ in }, onCall: {}, onPick: { _ in }, onAnotherCar: {}, onGo: { _ in })
+            HomeScreen(garage: shown, callLive: callLive, rateAsk: rateAsk, onRate: { _, _ in }, onBuildOfferClosed: { _ in }, onCall: {}, onPick: { _ in }, onAnotherCar: {}, onGo: { _ in })
         case let .adapter(shown):
             AdapterScreen(shown: shown, actions: actions, onForget: {}, onBack: {})
         case let .car(car):

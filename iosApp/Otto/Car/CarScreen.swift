@@ -56,6 +56,9 @@ struct CarScreen: View {
                         if let scan = car.lastScan {
                             ReadingsSection(scan: scan)
                         }
+                        if let build = car.build {
+                            BuildSection(build: build)
+                        }
                         CarDetailsSection(about: car.about, photo: car.photo, onPhoto: onPhoto, onRemovePhoto: onRemovePhoto, onRename: { renaming = true })
                         ScanPanel(scan: scan, actions: scanActions)
                     }

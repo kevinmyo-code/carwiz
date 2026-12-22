@@ -70,7 +70,7 @@ private fun knownDetails(car: SavedCar): KnownDetailsView {
     return KnownDetailsView(details.make, details.model, details.year, details.engine?.let(::engineView), details.fuel?.name, car.told.known().map { it.name })
 }
 
-private fun engineView(engine: Engine): EngineView = when (engine) {
+internal fun engineView(engine: Engine): EngineView = when (engine) {
     Engine.ElectricMotor -> ElectricMotorView
     is Engine.Combustion -> CombustionView(engine.liters, engine.cylinders)
 }

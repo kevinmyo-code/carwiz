@@ -6,6 +6,7 @@ struct HomeScreen: View {
     let callLive: Bool
     let rateAsk: PastCallsShown.RateAsk?
     let onRate: (PastCallsShown.RateAsk, CallRating) -> Void
+    let onBuildOfferClosed: (GarageShown.Car) -> Void
     let onCall: () -> Void
     let onPick: (GarageShown.Car) -> Void
     let onAnotherCar: () -> Void
@@ -34,8 +35,12 @@ struct HomeScreen: View {
     private var blocks: some View {
         VStack(spacing: OttoSpace.apart) {
             HomeCarBlocks(home: garage.home, onGo: onGo)
-            if let rateAsk, !callLive {
-                CallRatingBlock(question: rateAsk.question, onRate: { onRate(rateAsk, $0) })
+            if !callLive {
+                if let rateAsk {
+                    CallRatingBlock(question: rateAsk.question, onRate: { onRate(rateAsk, $0) })
+                } else if case let .own(car) = garage.home, let offer = car.buildOffer {
+                    BuildOfferBlock(offer: offer, onClose: { onBuildOfferClosed(car) })
+                }
             }
             HomeCallBlock(callLive: callLive, about: about, onCall: onCall)
         }

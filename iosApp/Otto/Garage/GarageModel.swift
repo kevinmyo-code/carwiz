@@ -160,6 +160,11 @@ final class GarageModel: ObservableObject {
         garage.rename(car: source, name: name)
     }
 
+    func closeBuildOffer(_ car: GarageShown.Car) {
+        guard let source = car.source else { return }
+        garage.closeBuildOffer(car: source)
+    }
+
     func selectAnotherCar() {
         garage.selectAnotherCar()
     }

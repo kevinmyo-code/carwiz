@@ -13,6 +13,7 @@ import app.otto.garage.LogbookShare
 import app.otto.garage.OdometerFormRead
 import app.otto.garage.RadioPermission
 import app.otto.garage.addByHand
+import app.otto.garage.buildFactsTold
 import app.otto.garage.deleteService
 import app.otto.garage.edit
 import app.otto.garage.editService
@@ -174,6 +175,8 @@ class PhoneGarage internal constructor(
     fun select(car: GarageCarView) = edit { it.select(car.id) }
 
     fun rename(car: GarageCarView, name: String) = edit { it.rename(car.id, name.trim()) }
+
+    fun closeBuildOffer(car: GarageCarView) = edit { it.buildFactsTold(car.id, Clock.System.now()) }
 
     fun selectAnotherCar() = edit(Garage::selectAnotherCar)
 

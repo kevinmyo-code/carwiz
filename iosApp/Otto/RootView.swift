@@ -118,6 +118,7 @@ struct RootView: View {
                     callLive: call.live,
                     rateAsk: pastCalls.shown.rateAsk,
                     onRate: pastCalls.rate,
+                    onBuildOfferClosed: garage.closeBuildOffer,
                     onCall: call.call,
                     onPick: { car in
                         guard !call.live else { return }

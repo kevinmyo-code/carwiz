@@ -46,6 +46,8 @@ class GarageCarView internal constructor(
     val guides: List<RepairGuideView>,
     val take: TakeView,
     val repairTap: RepairTapView?,
+    val build: BuildView?,
+    val buildOffer: BuildOfferView?,
 ) {
     val key: String get() = id.value
 }
@@ -138,7 +140,7 @@ internal fun garagePage(inputs: GarageInputs, callLive: Boolean, notices: Garage
 }
 
 private fun carView(car: SavedCar, selected: Boolean, openIssues: List<String>, now: Instant, units: Units): GarageCarView =
-    GarageCarView(car.id, car.name, car.vin?.value, selected, healthView(car.health()), car.criticalGaps(now).map(::gapKey), aboutCar(car, units, now), codesView(car, units), lastScanView(car), historyView(car), maintenanceView(car, units, now), repairGuides(car), takeView(car, openIssues, units, now), repairTapView(car, now))
+    GarageCarView(car.id, car.name, car.vin?.value, selected, healthView(car.health()), car.criticalGaps(now).map(::gapKey), aboutCar(car, units, now), codesView(car, units), lastScanView(car), historyView(car), maintenanceView(car, units, now), repairGuides(car), takeView(car, openIssues, units, now), repairTapView(car, now), buildView(car), buildOfferView(car))
 
 private fun homeCar(garage: Garage, cars: List<GarageCarView>): HomeCarView = when (val picked = garage.selected) {
     is SelectedCar.AnotherCar -> HomeAnotherCarView
