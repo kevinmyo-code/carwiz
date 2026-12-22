@@ -24,7 +24,7 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 
 @OptIn(ExperimentalCoroutinesApi::class)
-class CarChecksTest {
+class OwnCarChecksTest {
     private val gti = CarId("gti")
     private val accord = CarId("accord")
     private val gtiVin = Vin.parse("2T1BURHE0JC000001")!!

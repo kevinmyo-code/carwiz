@@ -15,7 +15,7 @@ struct AddCarScreen: View {
                 VStack(alignment: .leading, spacing: OttoSpace.apart) {
                     FormHeadline(text: Words.addCarTitle)
                     Block(head: Words.addCarNeeds, note: Words.addCarLeaveEmpty, spacing: OttoSpace.gutter) {
-                        Field(label: Words.vinOptional, text: $car.vin, capitals: .characters, keyboard: .asciiCapable, help: Words.vinHelp, wrong: wrongVin(wrong))
+                        VinField(label: Words.vinOptional, text: $car.vin, wrong: wrongVin(wrong))
                         DetailFields(car: $car, wrong: wrong)
                         OdometerField(car: $car, distanceSymbol: distanceSymbol, wrong: wrong)
                     }

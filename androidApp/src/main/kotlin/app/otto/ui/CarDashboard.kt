@@ -25,6 +25,7 @@ import app.otto.garage.CodesStart
 import app.otto.garage.RepairTap
 import app.otto.garage.SavedCar
 import app.otto.garage.ScanState
+import app.otto.garage.SheetCheck
 import app.otto.garage.TakeStep
 import app.otto.garage.TypedVin
 import app.otto.garage.VinSource
@@ -60,6 +61,7 @@ fun CarDashboard(
     onSwitch: () -> Unit,
     onRename: (String) -> Unit,
     vinActions: VinActions,
+    sheetActions: BuildSheetActions,
     onMaintenance: () -> Unit,
     onCall: () -> Unit,
     onAsk: (TakeStep) -> Unit,
@@ -78,6 +80,7 @@ fun CarDashboard(
 ) {
     var renaming by rememberSaveable { mutableStateOf(false) }
     var typingVin by rememberSaveable { mutableStateOf(false) }
+    var optionsSheet by rememberSaveable { mutableStateOf<OptionsSheet?>(null) }
     val facts = remember(car, units) { car.carFacts(units, Clock.System.now()) }
     val due = remember(car) { car.serviceDue(Clock.System.now()) }
     val take = remember(car, openIssues) { car.ottosTake(Clock.System.now(), openIssues) }
@@ -119,6 +122,7 @@ fun CarDashboard(
             onOpen3d?.let { item { Car3dRow(it, below) } }
             last?.let { item { ReadingsSection(it.reads, below) } }
             built?.let { item { BuildSection(it, below) } }
+            item { FactoryOptionsSection(car.buildSheet, onOpen = { optionsSheet = it }, below) }
             item { CarDetailsSection(car, photo, photoActions, units, onRename = { renaming = true }, onTypeVin = { typingVin = true }, onEditDetails, below) }
             item { ScanPanel(scan, scanActions, below) }
         }
@@ -126,6 +130,7 @@ fun CarDashboard(
     }
     if (renaming) RenameSheet(car.name, onRename = { onRename(it); renaming = false }, onDismiss = { renaming = false })
     if (typingVin && car.vinSource != VinSource.Car) VinSheet(car.vin, vinActions, onDismiss = { typingVin = false })
+    FactoryOptionsSheets(optionsSheet, car.buildSheet, sheetActions, onOpen = { optionsSheet = it })
 }
 
 @Composable
@@ -197,6 +202,7 @@ private fun CarPreview() {
             onSwitch = {},
             onRename = {},
             vinActions = VinActions({ TypedVin.Empty }, {}),
+            sheetActions = BuildSheetActions(synced = false, check = { SheetCheck.NoOptions }, onSave = {}, onRemove = {}),
             onMaintenance = {},
             onCall = {},
             onAsk = {},

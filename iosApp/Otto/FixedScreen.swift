@@ -5,10 +5,13 @@ enum FixedScreen {
         if let fixed = GarageShot.all[name] {
             return AnyView(GarageShotView(shot: fixed))
         }
+        if let fixed = CheckShots.all[name] {
+            return AnyView(HomeScreen(garage: CheckShots.garage, check: fixed, checkActions: .ignored, callLive: false, rateAsk: nil, onRate: { _, _ in }, onBuildOfferClosed: { _ in }, onCall: {}, onPick: { _ in }, onAnotherCar: {}, onGo: { _ in }))
+        }
         if let fixed = ScanShots.named(name) ?? HistoryShots.named(name) ?? HandoverShots.named(name) {
             return fixed
         }
-        if let fixed = CarCheckShots.named(name) ?? TroubleCodeShots.named(name) ?? MemoryShots.named(name) {
+        if let fixed = CarEntryShots.named(name) ?? CarCheckShots.named(name) ?? TroubleCodeShots.named(name) ?? MemoryShots.named(name) {
             return fixed
         }
         if let fixed = CallShown.screenshots[name] {

@@ -1,4 +1,3 @@
-import PhotosUI
 import SwiftUI
 import UIKit
 
@@ -6,8 +5,6 @@ struct CarPhotoControls: View {
     let photo: CarPhoto?
     let onPick: (PhotoPick) -> Void
     let onRemove: () -> Void
-    @State private var chosen: PhotosPickerItem?
-    @State private var shooting = false
 
     var body: some View {
         VStack(spacing: OttoSpace.near) {
@@ -15,29 +12,8 @@ struct CarPhotoControls: View {
                 CarPhotoFull(photo: photo)
                 TonalButton(text: AboutCarWords.removePhoto, action: onRemove)
             } else {
-                if UIImagePickerController.isSourceTypeAvailable(.camera) {
-                    TonalButton(text: AboutCarWords.takePhoto) { shooting = true }
-                }
-                PhotosPicker(selection: $chosen, matching: .images) {
-                    TonalLabel(text: AboutCarWords.choosePhoto)
-                }
-                .buttonStyle(.plain)
+                PhotoPickButtons(take: AboutCarWords.takePhoto, choose: AboutCarWords.choosePhoto, onPick: onPick)
             }
-        }
-        .onChange(of: chosen) { _, item in
-            guard let item else { return }
-            chosen = nil
-            onPick(.library(item))
-        }
-        .fullScreenCover(isPresented: $shooting) {
-            CameraPicker(
-                onShot: { image in
-                    shooting = false
-                    onPick(.camera(image))
-                },
-                onCancel: { shooting = false }
-            )
-            .ignoresSafeArea()
         }
     }
 }

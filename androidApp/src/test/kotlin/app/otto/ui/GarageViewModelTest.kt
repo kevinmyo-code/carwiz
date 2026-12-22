@@ -24,6 +24,7 @@ import app.otto.model.DoneWhen
 import app.otto.model.EntrySource
 import app.otto.model.Miles
 import app.otto.model.OdometerSource
+import app.otto.model.PrintedSheet
 import app.otto.model.ServiceEntry
 import app.otto.model.ServiceWork
 import app.otto.model.Units
@@ -102,6 +103,17 @@ class GarageViewModelTest {
             drives = drives,
         )
         return GarageViewModel(saved, watch, memory, photoFolder, car3d, carWalks, drives).also { runCurrent() }
+    }
+
+    @Test
+    fun aBuildSheetIsSavedWithTheCarAndCanBeRemoved() = runTest(main) {
+        val viewModel = viewModelWithTheGti()
+        viewModel.saveBuildSheet(gti, PrintedSheet(bmwSheet.options))
+        advanceUntilIdle()
+        assertEquals(bmwSheet.options, saved.garage.value?.car(gti)?.buildSheet?.options)
+        viewModel.removeBuildSheet(gti)
+        advanceUntilIdle()
+        assertNull(assertNotNull(saved.garage.value?.car(gti)).buildSheet)
     }
 
     @Test

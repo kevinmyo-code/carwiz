@@ -48,7 +48,7 @@ fun CarCheckRoute(page: Route.CheckPage, car: SavedCar, view: AppView, actions: 
 }
 
 @Composable
-private fun RecallsRoute(car: SavedCar, checks: CarCheckPages, onEditDetails: () -> Unit, onBack: () -> Unit, modifier: Modifier) {
+private fun RecallsRoute(car: SavedCar, checks: OwnCarCheckPages, onEditDetails: () -> Unit, onBack: () -> Unit, modifier: Modifier) {
     val screen = rememberCoroutineScope()
     val page = remember(checks, car.id) { checks.recalls(car.id, screen) }
     val shown by page.shown.collectAsStateWithLifecycle()
@@ -56,7 +56,7 @@ private fun RecallsRoute(car: SavedCar, checks: CarCheckPages, onEditDetails: ()
 }
 
 @Composable
-private fun TestResultsRoute(car: SavedCar, checks: CarCheckPages, onBack: () -> Unit, modifier: Modifier) {
+private fun TestResultsRoute(car: SavedCar, checks: OwnCarCheckPages, onBack: () -> Unit, modifier: Modifier) {
     val screen = rememberCoroutineScope()
     val page = remember(checks, car.id) { checks.testResults(car.id, screen) }
     val shown by page.shown.collectAsStateWithLifecycle()

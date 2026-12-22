@@ -15,7 +15,7 @@ import androidx.compose.ui.test.performScrollToNode
 import app.otto.garage.AdapterLamp
 import app.otto.cartools.BluetoothRequest
 import app.otto.cartools.callCar
-import app.otto.cartools.guestCall
+import app.otto.cartools.guestScan
 import app.otto.garage.AdapterRadio
 import app.otto.garage.Connection
 import app.otto.garage.Garage
@@ -51,9 +51,9 @@ import app.otto.voice.Microphone
 import app.otto.voice.NoAdapterSetup
 import app.otto.voice.NoKnowledge
 import app.otto.voice.OttoCall
-import app.otto.voice.PastCalls
 import app.otto.voice.SetupRetry
 import app.otto.voice.VoiceLog
+import app.otto.voice.check.CarChecker
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
@@ -86,6 +86,7 @@ class GuestCallStartTest {
         now = { Instant.DISTANT_PAST },
     )
     private val calls = CallViewModel(current, BluetoothRequest(), SetupRetry(NoAdapterSetup), VoiceLog {})
+    private val checker = CarChecker(MainScope(), noGuestReads, NoKnowledge, VoiceLog {})
     private val scanning = Scanning(
         NoRadio,
         garage,
@@ -111,7 +112,7 @@ class GuestCallStartTest {
                     offer.couldBe,
                     onClaim = {},
                     onAdd = {},
-                    onJustCheck = { MainScope().launch { scanning.notMine()?.let { calls.start(AudioMode.ChatOnly, guestCall(it, Units.UsCustomary)) } } },
+                    onJustCheck = { MainScope().launch { scanning.notMine()?.let { calls.start(AudioMode.ChatOnly, CallCar.Guest(checker.startWith(guestScan(it.scan, it.decode, Units.UsCustomary)))) } } },
                     onDismiss = {},
                 )
             }
@@ -132,8 +133,8 @@ class GuestCallStartTest {
         runBlocking { garage.update { it.add(CarId("accord"), "Accord") } }
         val before = file.text
         showGarageThenHome()
-        compose.onNode(hasScrollAction()).performScrollToNode(hasText("Another car"))
-        compose.onNodeWithText("Another car").performClick()
+        compose.onNode(hasScrollAction()).performScrollToNode(hasText("Not my car"))
+        compose.onNodeWithText("Not my car").performClick()
         compose.onNodeWithText("Not in your garage. Otto saves nothing about it.").assertExists()
         compose.onNodeWithText("About Accord").assertDoesNotExist()
         compose.onNodeWithText("Call Otto").performScrollTo().performClick()
@@ -168,15 +169,17 @@ class GuestCallStartTest {
                 if (home) {
                     HomeScreen(
                         cars = shown.cars,
-                        car = shown.homeCar(),
+                        car = shown.homeCar(checker.state.collectAsState().value),
                         units = Units.UsCustomary,
                         callLive = false,
                         picks = CarPicks(onPick = {}, onAnotherCar = {}, onAddCar = {}),
                         adapter = AdapterLamp.NoAdapter,
+                        scan = ScanState.Idle,
+                        checkActions = noCheckActions,
                         rateAsk = null,
                         onRate = { _, _ -> },
                         onBuildOfferClosed = {},
-                        onCall = { calls.start(AudioMode.ChatOnly, shown.callCar()) },
+                        onCall = { calls.start(AudioMode.ChatOnly, shown.callCar(checker.guest)) },
                         onGo = {},
                         onShown = {},
                     )

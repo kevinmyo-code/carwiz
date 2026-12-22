@@ -128,7 +128,7 @@ fun engineText(engine: Engine): String = when (engine) {
 }
 
 @StringRes
-private fun warningText(warning: DecodeWarning): Int = when (warning) {
+internal fun warningText(warning: DecodeWarning): Int = when (warning) {
     DecodeWarning.CheckDigitWrong -> R.string.details_check_digit
     DecodeWarning.ModelYearWrong -> R.string.details_model_year
 }

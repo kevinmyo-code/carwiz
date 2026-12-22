@@ -48,6 +48,7 @@ internal fun CarPiece.body(): JsonElement = when (this) {
     is CarPiece.Scanned -> body(ScanRecord.serializer(), ScanRecord.of(scan))
     is CarPiece.Cleared -> body(CodeClearRecord.serializer(), CodeClearRecord.of(clear))
     is CarPiece.Diagnosed -> body(DiagnosisRecord.serializer(), DiagnosisRecord.of(diagnosis).copy(outcome = null, outcomeId = null))
+    is CarPiece.LeftFactoryWith -> body(BuildSheetRecord.serializer(), BuildSheetRecord.of(sheet))
 }
 
 private fun <R> body(serializer: KSerializer<R>, record: R): JsonElement = recordJson.encodeToJsonElement(serializer, record)

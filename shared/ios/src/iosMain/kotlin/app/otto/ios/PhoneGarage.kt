@@ -1,9 +1,7 @@
 package app.otto.ios
 
 import app.otto.cartools.FrameLookup
-import app.otto.cartools.callCar
 import app.otto.cartools.frameFor
-import app.otto.cartools.guestCall
 import app.otto.garage.CarForm
 import app.otto.garage.Garage
 import app.otto.garage.GarageActions
@@ -12,10 +10,12 @@ import app.otto.garage.IntervalFormRead
 import app.otto.garage.LogbookFormRead
 import app.otto.garage.OdometerFormRead
 import app.otto.garage.RadioPermission
+import app.otto.garage.ReadEnd
 import app.otto.garage.ScanShare
 import app.otto.garage.TypedVin
 import app.otto.garage.addByHand
 import app.otto.garage.buildFactsTold
+import app.otto.garage.checkBuildSheet
 import app.otto.garage.deleteService
 import app.otto.garage.detailsForm
 import app.otto.garage.edit
@@ -31,7 +31,9 @@ import app.otto.garage.newCarId
 import app.otto.garage.read
 import app.otto.garage.readOdometerForm
 import app.otto.garage.readTypedVin
+import app.otto.garage.removeBuildSheet
 import app.otto.garage.repairTapped
+import app.otto.garage.saveBuildSheet
 import app.otto.garage.setIntervals
 import app.otto.garage.trend
 import app.otto.garage.typeVin
@@ -49,7 +51,6 @@ import app.otto.model.UserName
 import app.otto.obd.DebugLog
 import app.otto.obd.DtcCode
 import app.otto.obd.LogTopic
-import app.otto.voice.CallCar
 import app.otto.voice.TOAST_SHOWN_FOR
 import kotlin.time.Clock
 import kotlin.time.DurationUnit
@@ -97,8 +98,6 @@ class PhoneGarage internal constructor(
     init {
         actions.load()
     }
-
-    internal fun callCar(): CallCar = saved.garage.value?.callCar() ?: CallCar.Garage
 
     fun shown(on: Boolean) {
         shown.value = on
@@ -211,6 +210,13 @@ class PhoneGarage internal constructor(
 
     fun closeBuildOffer(car: GarageCarView) = edit { it.buildFactsTold(car.id, Clock.System.now()) }
 
+    fun anotherCarsSheet(car: GarageCarView, read: ReadSheetView): AnotherCarsSheetView? =
+        saved.garage.value?.checkBuildSheet(car.id, read.sheet)?.let(::anotherCarsSheetView)
+
+    fun saveBuildSheet(car: GarageCarView, read: ReadSheetView) = edit { it.saveBuildSheet(car.id, read.sheet, Clock.System.now()).first }
+
+    fun removeBuildSheet(car: GarageCarView) = edit { it.removeBuildSheet(car.id) }
+
     fun selectAnotherCar() = edit(Garage::selectAnotherCar)
 
     fun delete(car: GarageCarView) = actions.delete(car.id) { withContext(Dispatchers.IO) { removePhotoOfDeleted(car.id) } }
@@ -265,7 +271,7 @@ class PhoneGarage internal constructor(
     internal fun openCodes(car: GarageCarView, scope: CoroutineScope, onChange: (CodesStepView) -> Unit): OpenCodes =
         OpenCodes(watch.codesPage(car.id, scope), saved.garage.value?.car(car.id)?.details?.make, scope, onChange)
 
-    internal fun notMine(start: (CallCar) -> Unit) = actions.notMine { start(guestCall(it, units)) }
+    internal fun notMine(start: (ReadEnd.Looked) -> Unit) = actions.notMine(start)
 
     private fun removePhotoOfDeleted(car: CarId) {
         try {

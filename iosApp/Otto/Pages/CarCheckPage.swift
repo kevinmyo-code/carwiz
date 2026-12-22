@@ -7,7 +7,7 @@ struct CarCheckPage: View {
     let onAsk: ((CallAsk) -> Void)?
     let onGo: (AppScreen) -> Void
     let onBack: () -> Void
-    @EnvironmentObject private var checks: CarChecksModel
+    @EnvironmentObject private var checks: OwnCarChecksModel
     @EnvironmentObject private var garage: GarageModel
     @EnvironmentObject private var driveHistory: DriveHistoryModel
 

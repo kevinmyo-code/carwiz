@@ -2,9 +2,9 @@ package app.otto.garage.guide
 
 import app.otto.garage.playbook.CarMatch
 
-private const val FACTORY_MANUAL = "https://tech.mirage-performance.com/Manuals/Lancer/Lancer_1996-99_AU_FSM/lancer"
+internal const val CK_LANCER_MANUAL = "https://tech.mirage-performance.com/Manuals/Lancer/Lancer_1996-99_AU_FSM/lancer"
 
-private val CK_LANCERS = listOf(
+internal val CK_LANCERS = listOf(
     CarMatch("Mitsubishi", setOf("Lancer", "Colt"), 1996..2001),
     CarMatch("Mitsubishi", setOf("Lancer CK", "Lancer CK2", "Lancer CK4", "Lancer CM", "Lancer GLXi"), 1996..2003),
 )
@@ -39,7 +39,7 @@ internal val CLASSIC_LANCER_REPAIR_GUIDES = listOf(
             "Carburetor cars have no codes to read.",
             "Clearing the battery also clears the radio code and the learned idle.",
         ),
-        source = "$FACTORY_MANUAL/00/9600p232.pdf",
+        source = "$CK_LANCER_MANUAL/00/9600p232.pdf",
     ),
     RepairGuide(
         id = "ck-lancer-throttle-body-cleaning",
@@ -66,6 +66,6 @@ internal val CLASSIC_LANCER_REPAIR_GUIDES = listOf(
             "Work outdoors, with no flames near. The cleaner burns.",
             "Remove the plug from the bypass hole before you refit the hose. The engine will not idle with it in.",
         ),
-        source = "$FACTORY_MANUAL/13/9613ap31.pdf",
+        source = "$CK_LANCER_MANUAL/13/9613ap31.pdf",
     ),
 )

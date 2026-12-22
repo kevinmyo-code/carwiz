@@ -9,4 +9,4 @@ val RecallCampaign.part: String get() = partNamed(component)
 
 val ComponentReports.part: String get() = partNamed(component)
 
-private fun partNamed(component: String): String = KnownIssuesReport.plain(component).replaceFirstChar(Char::uppercaseChar)
+private fun partNamed(component: String): String = plainComponent(component).replaceFirstChar(Char::uppercaseChar)

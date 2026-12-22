@@ -5,6 +5,8 @@ import app.otto.model.CarDetails
 data class VehicleKey(val make: String, val model: String, val year: Int) {
     val spoken: String get() = "$year $make $model"
 
+    val several: String get() = "$year $model" + if (model.endsWith("s", ignoreCase = true)) "" else "s"
+
     companion object {
         fun of(details: CarDetails): VehicleKey? {
             val make = details.make ?: return null

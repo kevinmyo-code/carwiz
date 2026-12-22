@@ -26,7 +26,9 @@ import app.otto.garage.editService
 import app.otto.garage.entryName
 import app.otto.garage.logService
 import app.otto.garage.newCarId
+import app.otto.garage.removeBuildSheet
 import app.otto.garage.repairTapped
+import app.otto.garage.saveBuildSheet
 import app.otto.garage.setIntervals
 import app.otto.garage.typeVin
 import app.otto.graph.RecallTap
@@ -34,6 +36,7 @@ import app.otto.model.CarId
 import app.otto.model.Miles
 import app.otto.model.OdometerReading
 import app.otto.model.OdometerSource
+import app.otto.model.PrintedSheet
 import app.otto.model.RepairWorked
 import app.otto.model.ServiceEntry
 import app.otto.model.ServiceInterval
@@ -125,6 +128,10 @@ class GarageViewModel(
         changeLogbook(LogbookChange.DetailsSaved) { it.editDetails(id, start, form, units, Clock.System.now()) }
 
     fun name(name: UserName) = actions.change({ it.name(name) })
+
+    fun saveBuildSheet(id: CarId, sheet: PrintedSheet) = actions.change({ it.saveBuildSheet(id, sheet, Clock.System.now()).first })
+
+    fun removeBuildSheet(id: CarId) = actions.change({ it.removeBuildSheet(id) })
 
     fun logService(id: CarId, entry: ServiceEntry, fix: FixFor? = null) =
         changeLogbook(LogbookChange.Logged) { it.logService(id, entry, fix, Clock.System.now(), TimeZone.currentSystemDefault()) }

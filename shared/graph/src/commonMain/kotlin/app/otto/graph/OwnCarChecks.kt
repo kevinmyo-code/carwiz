@@ -12,7 +12,7 @@ import app.otto.voice.VehicleKnowledge
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.StateFlow
 
-class CarChecks internal constructor(private val garage: SavedGarage, watch: CarWatch, units: () -> Units, calling: StateFlow<Boolean>) {
+class OwnCarChecks internal constructor(private val garage: SavedGarage, watch: CarWatch, units: () -> Units, private val knowledge: VehicleKnowledge, calling: StateFlow<Boolean>) {
     private val reads = CarCheckReads(
         garage.garage,
         watch.state,
@@ -30,5 +30,5 @@ class CarChecks internal constructor(private val garage: SavedGarage, watch: Car
 
     fun testResults(car: CarId, screen: CoroutineScope): TestResultsPage = TestResultsPage(car, screen, reads)
 
-    fun recalls(car: CarId, knowledge: VehicleKnowledge, screen: CoroutineScope): RecallsPage = RecallsPage(car, screen, garage.garage, knowledge)
+    fun recalls(car: CarId, screen: CoroutineScope): RecallsPage = RecallsPage(car, screen, garage.garage, knowledge)
 }

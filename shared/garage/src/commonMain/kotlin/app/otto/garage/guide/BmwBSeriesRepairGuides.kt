@@ -12,6 +12,9 @@ private val FIRST_B58_PLUG_CARS = FIRST_B58_CARS.named("M240i", "440i") +
 private val B58_OIL_CHANGE_CARS = B58_CARS.named("340i", "440i", "M240i", "M340i", "M440i", "X3", "X4", "Z4").madeIn(2016..2024) +
     B58_CARS.named("540i").madeIn(2017..2023) + B58_CARS.named("740i", "740Li").madeIn(2016..2022)
 
+private val FIRST_B46_PLUG_CARS = B46_B48_CARS.named("230i").madeIn(2017..2021) + B46_B48_CARS.named("330i").madeIn(2017..2018) +
+    B46_B48_CARS.named("430i").madeIn(2017..2020) + B46_B48_CARS.named("530i", "X1", "X2", "X3", "X4").madeIn(2016..2019)
+
 internal val BMW_B_SERIES_REPAIR_GUIDES: List<RepairGuide> = listOf(
     RepairGuide(
         id = "b58-spark-plugs-coils",
@@ -101,6 +104,48 @@ internal val BMW_B_SERIES_REPAIR_GUIDES: List<RepairGuide> = listOf(
             "BMW's chart lists 6.25 liters for the 340i, and 6.5 liters for the 540i and 740i up to 2019. A parts shop lists up to about 7.2 liters for later xDrive cars.",
         ),
         source = "https://www.b58racing.com/guides/b58-oil-change",
+    ),
+    RepairGuide(
+        id = "b48-spark-plugs-coils",
+        title = "Spark plugs and ignition coils",
+        cars = FIRST_B46_PLUG_CARS,
+        signs = "On the four-cylinder B46 and B48, a misfire, a rough idle, or a stumble under load can come from worn or sooty plugs or a " +
+            "weak coil. BMW's interval for the plugs is 60,000 miles. Swap two coils first, because that shows which part is bad.",
+        difficulty = Difficulty.Moderate,
+        time = "No time given",
+        tools = listOf(
+            "14 millimeter 12-point thin-wall spark plug socket, magnetic if you can get one",
+            "Socket or Torx bit for the coil bolts. Check the size on your car",
+            "Extension and ratchet",
+            "Torque wrench",
+            "Vacuum or compressed air, and safety glasses",
+        ),
+        parts = listOf(
+            "Four spark plugs for your VIN, such as BMW 12120040551",
+            "Ignition coil for your VIN, only if the swap test shows a bad one",
+        ),
+        steps = listOf(
+            "Let the engine cool all the way down and switch the car off. Take the engine cover off.",
+            "If a panel or a brace covers the coils on your car, take a photo and remove it by the factory steps.",
+            "Unplug each coil before you pull it. Look for oil or water in the plug, and for bent pins.",
+            "Take out the coil bolt. Then turn the coil a little as you pull it straight up. Keep the coils in order.",
+            "Check each coil's rubber boot for cracks, and check that the spring sits in the middle of it.",
+            "For the swap test, trade the misfiring cylinder's coil with the next one, bolt both down, clear the code, and drive. If the misfire moves, buy a coil and stop here.",
+            "For the plugs, clean the dirt out of each well first. Then take the plugs out with the 14 millimeter socket.",
+            "Look at the old plugs. Heavy black soot on one points to a mixture problem on that cylinder, not only to an old plug.",
+            "Leave the gap alone on a stock car, because these plugs come set. Thread each new plug in by hand.",
+            "Tighten plug 12120040551 to 23 newton meters. For another plug, use the torque its maker gives for this engine.",
+            "Wipe any fuel or oil off the wells and boots. Push the coils on with a slight turn, and use the factory torque on their bolts.",
+            "Plug the coils in until they click, refit the covers, and start the engine. It should idle smoothly with no light.",
+        ),
+        cautions = listOf(
+            "Work on a cold engine.",
+            "Never run the engine or test a coil with the coil off its plug. BMW says it can't be used that way.",
+            "A cross-threaded plug can ruin the head. If a plug won't spin in by hand, back it out and start again.",
+            "If new plugs turn black again, find the cause. An intake leak, a bad injector, and many short cold trips can all do it.",
+            "On a tuned car, ask the tuner which plug and gap to use.",
+        ),
+        source = "https://archive.org/download/BMWTechnicalTrainingDocuments/ST1508%20F48%20Complete%20Vehicle/02_B46%20Engine.pdf",
     ),
     RepairGuide(
         id = "b48-oil-filter-change",
@@ -224,4 +269,4 @@ internal val BMW_B_SERIES_REPAIR_GUIDES: List<RepairGuide> = listOf(
         ),
         source = "https://www.b58racing.com/guides/b58-charge-pipe-install",
     ),
-)
+) + BMW_B_SERIES_CHECK_GUIDES

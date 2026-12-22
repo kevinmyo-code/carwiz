@@ -607,7 +607,7 @@ enum Words {
     static let firstRunTranscripts = "Otto keeps a text transcript of your calls to get better. No audio. Turn it off in Settings."
     static let firstRunGarage = "Open the garage"
     static let homeNoCar = "No car yet"
-    static let anotherCar = "Another car"
+    static let anotherCar = "Not my car"
     static let anotherCarLine = "Not in your garage. Otto saves nothing about it."
     static let homeNoCarLine = "Pick Add a car at the top, or plug in an adapter and scan."
     static func homeScannedOdometer(_ a1: some CustomStringConvertible, _ a2: some CustomStringConvertible) -> String { "Scanned \(a1). \(a2)" }
@@ -621,7 +621,7 @@ enum Words {
     static func homeStatOdometer(_ a1: some CustomStringConvertible) -> String { "Odometer, \(a1)" }
     static func homeStatOdometerEstimated(_ a1: some CustomStringConvertible) -> String { "Odometer estimate, \(a1)" }
     static func homeCallAbout(_ a1: some CustomStringConvertible) -> String { "About \(a1)" }
-    static let homeCallAboutAnother = "About another car"
+    static let homeCallAboutAnother = "About a car that's not yours"
     static let rateCall = "How did Otto do?"
     static let rateCallGood = "Thumbs up"
     static let rateCallBad = "Thumbs down"

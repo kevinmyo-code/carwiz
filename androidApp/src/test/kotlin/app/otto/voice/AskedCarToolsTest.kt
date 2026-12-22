@@ -18,6 +18,7 @@ import app.otto.obd.TestId
 import app.otto.obd.TestScale
 import app.otto.obd.TestUnit
 import app.otto.obd.TestVerdict
+import app.otto.voicetest.checkup
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -55,6 +56,7 @@ class AskedCarToolsTest {
         ownCar = { null },
         clearing = NoCodeClears,
         history = NoDriveHistory,
+        checkup = checkup(),
     )
 
     private val frame = FreezeFrame.Stored(

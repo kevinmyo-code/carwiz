@@ -1,5 +1,6 @@
 package app.otto.car
 
+import app.otto.backend.OkHttpCalls
 import app.otto.garage.LookupProblem
 import app.otto.garage.VinDecode
 import app.otto.model.Vin
@@ -7,7 +8,14 @@ import java.util.concurrent.TimeUnit
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.measureTime
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withTimeoutOrNull
 import okhttp3.OkHttpClient
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
@@ -15,7 +23,7 @@ import okhttp3.mockwebserver.SocketPolicy
 
 class VpicVinDecoderTest {
     private val server = MockWebServer().apply { start() }
-    private val decoder = VpicVinDecoder(OkHttpClient(), server.url("/DecodeVinValues/").toString())
+    private val decoder = VpicVinDecoder(OkHttpCalls(OkHttpClient()), server.url("/DecodeVinValues/").toString())
     private val vin = Vin.parse("1HGCM82633A004352")!!
 
     @AfterTest
@@ -39,5 +47,12 @@ class VpicVinDecoderTest {
     fun noConnectionIsUnreachable() = runTest {
         server.enqueue(MockResponse().setSocketPolicy(SocketPolicy.DISCONNECT_AT_START))
         assertEquals(VinDecode.Failed(LookupProblem.Unreachable), decoder.decode(vin))
+    }
+
+    @Test
+    fun aLookupThatIsGivenUpOnStopsWaitingForAServerThatNeverAnswers() = runBlocking {
+        server.enqueue(MockResponse().setSocketPolicy(SocketPolicy.NO_RESPONSE))
+        val waited = measureTime { assertNull(withTimeoutOrNull(200.milliseconds) { decoder.decode(vin) }) }
+        assertTrue(waited < 5.seconds, "$waited")
     }
 }

@@ -34,7 +34,6 @@ struct RunningApp: View {
                 await fold()
             }
         }
-        .task { await drive() }
     }
 
     private var page: PageVisit {
@@ -47,57 +46,6 @@ struct RunningApp: View {
 
     private func go(to next: AppScreen, from shown: AppScreen) {
         visit.go(to: next, from: shown)
-    }
-
-    private var drives: Bool { UserDefaults.standard.bool(forKey: "OttoDrive") }
-
-    @MainActor
-    private func drive() async {
-        guard drives else { return }
-        func wait(_ seconds: Double) async { try? await Task.sleep(for: .seconds(seconds)) }
-        if garage.shown.cars.isEmpty {
-            _ = garage.addByHand(HandCar(name: "F-150", make: "Ford", model: "F-150", year: "2017"))
-        }
-        await wait(5)
-        for next in [AppScreen.settings, .pastCalls, .settings, .home] {
-            go(to: next, from: page.screen)
-            await wait(1.2)
-        }
-        for next in [AppScreen.garage, .home, .settings, .home] {
-            go(to: next, from: page.screen)
-            await wait(0.12)
-        }
-        await wait(1.5)
-        call.call()
-        await wait(0.5)
-        call.agreeToAi()
-        await wait(3)
-        call.leave()
-        await wait(1.5)
-        returnByBar()
-        await wait(1.5)
-        call.hangUp()
-        await wait(4)
-        call.chat()
-        await wait(3)
-        call.type("Why is my engine light on?")
-        await wait(9)
-        call.type("Is it safe to drive?")
-        await wait(7)
-        call.hangUp()
-        await wait(4)
-        if let car = garage.shown.cars.first {
-            go(to: .car(car.id), from: page.screen)
-            await wait(1.5)
-            call.call()
-            await wait(3)
-            call.hangUp()
-            await wait(4)
-            call.call()
-            await wait(0.15)
-            call.hangUp()
-            await wait(2)
-        }
     }
 
     private func opened() {
@@ -134,7 +82,7 @@ struct RunningApp: View {
                     push.tapOpened()
                 }
                 .onChange(of: garage.added) { _, added in
-                    if added != nil, !drives {
+                    if added != nil {
                         notifications.ask()
                     }
                 }

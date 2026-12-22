@@ -1,6 +1,7 @@
 package app.otto.graph
 
 import app.otto.backend.WantedBuilds
+import app.otto.voice.UpdateWaiting
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -164,6 +165,34 @@ class AppUpdatesTest {
         openTheAppAgain()
         assertEquals(required, seen.last())
         assertEquals(null, declined.read())
+    }
+
+    @Test
+    fun aDeclinedUpdateIsStillWaiting() = runTest {
+        wanted = wanted.copy(recommended = 12)
+        val updates = updates()
+        assertEquals(UpdateWaiting.Ready, updates.waiting)
+        updates.notNow()
+        assertEquals(UpdateWaiting.Ready, updates.waiting)
+    }
+
+    @Test
+    fun aRequiredUpdateIsWaitingDuringACallThatHoldsItsPrompt() = runTest {
+        wanted = wanted.copy(minimum = 11)
+        busy.value = true
+        assertEquals(UpdateWaiting.Required, updates().waiting)
+    }
+
+    @Test
+    fun noUpdateIsWaitingOnlyAfterACheckThatWorked() = runTest {
+        appShown.value = false
+        val updates = updates()
+        assertEquals(UpdateWaiting.NotKnown, updates.waiting)
+        openTheAppAgain()
+        assertEquals(UpdateWaiting.None, updates.waiting)
+        backendDown = true
+        openTheAppAgain()
+        assertEquals(UpdateWaiting.NotKnown, updates.waiting)
     }
 
     private companion object {

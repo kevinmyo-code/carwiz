@@ -13,6 +13,7 @@ import app.otto.background.postDriveAlert
 import app.otto.background.startOttoService
 import app.otto.backend.AccountLink
 import app.otto.backend.GoogleIdentityTokens
+import app.otto.backend.OkHttpCalls
 import app.otto.backend.PrefsAccountStore
 import app.otto.backend.ShownActivity
 import app.otto.ble.BleRadio
@@ -55,6 +56,7 @@ import app.otto.settings.SavedRecallAlerts
 import app.otto.settings.SavedRemembers
 import app.otto.settings.SavedTrialLock
 import app.otto.settings.unitsFor
+import app.otto.setup.AndroidPhoneSetup
 import app.otto.storage.Car3dFolder
 import app.otto.storage.CarPhotoFolder
 import app.otto.storage.CarWalkFolder
@@ -66,7 +68,7 @@ import app.otto.storage.SetAsideFolder
 import app.otto.storage.sharedWalks
 import app.otto.sync.AesGcmCipher
 import app.otto.sync.SyncServer
-import app.otto.ui.CarCheckPages
+import app.otto.ui.OwnCarCheckPages
 import app.otto.ui.sharedPdfs
 import app.otto.update.PlayStore
 import app.otto.voice.CallClips
@@ -178,8 +180,17 @@ open class OttoApplication : Application(), BackgroundHost {
             GraphScopes(screen = scope, calls = scope, work = CoroutineScope(scope.coroutineContext + memoryWork)),
             PhoneFiles(FileText(File(filesDir, "garage.json")), garageCopies, FileText(File(filesDir, "held-adapter.json")), DriveFolder(filesDir), pastCalls.calls, pastCalls.unreadable, memory, FileText(File(filesDir, "logs/crash.json"))),
             BleRadio(this, debugLog),
-            VpicVinDecoder(OkHttpClient()),
-            BackendPorts(vendorWiring.uploadsTranscripts, vendorWiring.transcriptUploads(this), vendorWiring.outcomeUploads(this), vendorWiring.logUploads(this), vendorWiring.feedback(this), vendorWiring.pushRegistrations(this)),
+            AndroidPhoneSetup(this) { appUpdates.waiting },
+            VpicVinDecoder(OkHttpCalls(OkHttpClient())),
+            BackendPorts(
+                vendorWiring.uploadsTranscripts,
+                vendorWiring.transcriptUploads(this),
+                vendorWiring.outcomeUploads(this),
+                vendorWiring.logUploads(this),
+                vendorWiring.feedback(this),
+                vendorWiring.pushRegistrations(this),
+                vehicleKnowledge,
+            ),
             UserSwitches(savedRemembers.on, savedHelpImprove.on, savedRecallAlerts.on, savedCarAlerts.on),
             linkGate.open,
             linkGate.appShown,
@@ -194,7 +205,7 @@ open class OttoApplication : Application(), BackgroundHost {
 
     protected open val vehicleKnowledge: VehicleKnowledge get() = vendorWiring.vehicleKnowledge(this)
 
-    val carCheckPages: CarCheckPages by lazy { CarCheckPages(graph.carChecks, vehicleKnowledge) }
+    val carCheckPages: OwnCarCheckPages by lazy { OwnCarCheckPages(graph.carChecks) }
 
     val sealedReports: SealedReports by lazy {
         SealedReports(vendorWiring.reportSealer(this), { MessageDigest.getInstance("SHA-256").digest(it) }, debugLog)

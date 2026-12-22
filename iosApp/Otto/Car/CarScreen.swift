@@ -9,6 +9,7 @@ struct CarScreen: View {
     let onRename: (String) -> Void
     let vinCheck: (String) -> String
     let onTypeVin: (String) -> Void
+    let buildSheet: BuildSheetActions
     let onMaintenance: () -> Void
     let onPhoto: (PhotoPick) -> Void
     let onRemovePhoto: () -> Void
@@ -29,6 +30,7 @@ struct CarScreen: View {
     var startsTypingVin = false
     @State private var renaming = false
     @State private var typingVin = false
+    @State private var optionsSheet: OptionsSheet?
 
     var body: some View {
         ZStack(alignment: .bottom) {
@@ -71,6 +73,7 @@ struct CarScreen: View {
                         if let build = car.build {
                             BuildSection(build: build)
                         }
+                        FactoryOptionsSection(options: car.options, onOpen: { optionsSheet = $0 })
                         CarDetailsSection(car: car, onPhoto: onPhoto, onRemovePhoto: onRemovePhoto, onEditDetails: onEditDetails, onRename: { renaming = true }, onTypeVin: { typingVin = true })
                         ScanPanel(scan: scan, actions: scanActions)
                     }
@@ -100,6 +103,9 @@ struct CarScreen: View {
                     },
                     onDismiss: { typingVin = false }
                 )
+            }
+            if let open = optionsSheet {
+                FactoryOptionsSheets(open: open, options: car.options, actions: buildSheet, onOpen: { optionsSheet = $0 })
             }
         }
         .background(OttoColors.page.ignoresSafeArea())

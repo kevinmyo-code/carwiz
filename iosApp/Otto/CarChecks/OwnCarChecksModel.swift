@@ -1,13 +1,13 @@
 import Combine
 import OttoShared
 
-final class CarChecksModel: ObservableObject {
+final class OwnCarChecksModel: ObservableObject {
     @Published private(set) var codeFacts = CodeFacts.loading
     @Published private(set) var ownTests = OwnTests.reading
     @Published private(set) var canReadTestsAgain = false
     @Published private(set) var recalls = CarRecalls.loading
 
-    private let checks: PhoneCarChecks
+    private let checks: PhoneOwnCarChecks
     private var openFacts: OpenCodeFacts?
     private var openTests: OpenTestResults?
     private var openRecalls: OpenRecalls?

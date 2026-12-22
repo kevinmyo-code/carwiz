@@ -37,7 +37,7 @@ fun TroubleCodeRoute(
     car: SavedCar,
     code: DtcCode,
     units: Units,
-    checks: CarCheckPages,
+    checks: OwnCarCheckPages,
     trendOf: suspend (LivePid) -> DriveTrend?,
     onDeeperLook: (() -> Unit)?,
     onBack: () -> Unit,

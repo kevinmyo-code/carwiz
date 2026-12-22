@@ -230,7 +230,7 @@ enum GarageShot {
         return truck
     }()
 
-    private static let builtTruck = GarageShown.Car(
+    static let builtTruck = GarageShown.Car(
         id: "c7",
         name: "Weekend truck",
         vin: "1FTEW1EG0GZ000000",
@@ -333,11 +333,11 @@ struct GarageShotView: View {
         case let .notificationsOff(shown):
             garage(shown, notificationsOff: true)
         case let .home(shown, rateAsk):
-            HomeScreen(garage: shown, callLive: callLive, rateAsk: rateAsk, onRate: { _, _ in }, onBuildOfferClosed: { _ in }, onCall: {}, onPick: { _ in }, onAnotherCar: {}, onGo: { _ in })
+            HomeScreen(garage: shown, check: .start, checkActions: .ignored, callLive: callLive, rateAsk: rateAsk, onRate: { _, _ in }, onBuildOfferClosed: { _ in }, onCall: {}, onPick: { _ in }, onAnotherCar: {}, onGo: { _ in })
         case let .adapter(shown):
             AdapterScreen(shown: shown, port: PortSpot(view: SampleChecks.shared.port), actions: actions, onForget: {}, onBack: {})
         case let .car(car, typingVin):
-            CarScreen(car: car, scan: .idle, scanActions: actions, callLive: false, onRename: { _ in }, vinCheck: { _ in "Empty" }, onTypeVin: { _ in }, onMaintenance: {}, onPhoto: { _ in }, onRemovePhoto: {}, onCall: {}, onAsk: { _ in }, onRepairAnswer: { _, _ in }, onLiveData: {}, onSwitch: {}, onDriveHistory: {}, onHealthHistory: {}, onGuides: {}, onCheck: { _ in }, onEditDetails: {}, onOpenCode: { _ in }, onCodes: { _ in }, onShareScan: {}, onBack: {}, startsTypingVin: typingVin)
+            CarScreen(car: car, scan: .idle, scanActions: actions, callLive: false, onRename: { _ in }, vinCheck: { _ in "Empty" }, onTypeVin: { _ in }, buildSheet: .ignored, onMaintenance: {}, onPhoto: { _ in }, onRemovePhoto: {}, onCall: {}, onAsk: { _ in }, onRepairAnswer: { _, _ in }, onLiveData: {}, onSwitch: {}, onDriveHistory: {}, onHealthHistory: {}, onGuides: {}, onCheck: { _ in }, onEditDetails: {}, onOpenCode: { _ in }, onCodes: { _ in }, onShareScan: {}, onBack: {}, startsTypingVin: typingVin)
         case let .aboutCar(car):
             ScrollView {
                 VStack(alignment: .leading, spacing: OttoSpace.apart) {

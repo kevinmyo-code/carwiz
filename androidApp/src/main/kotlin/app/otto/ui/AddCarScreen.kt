@@ -46,15 +46,12 @@ fun AddCarScreen(units: Units, onAdd: (CarForm) -> Unit, onBack: () -> Unit, mod
         ) {
             FormHeadline(stringResource(R.string.add_car_title))
             Block(head = stringResource(R.string.add_car_needs), note = stringResource(R.string.add_car_leave_empty), spacing = OttoSpace.gutter) {
-                FormTextField(
+                VinField(
                     form.vin,
                     { form = form.copy(vin = it) },
-                    R.string.vin_optional,
-                    R.string.vin_help,
-                    if (known) R.string.vin_in_garage else R.string.vin_invalid,
-                    FormField.Vin in wrong || known,
-                    VIN_KEYS,
-                    textStyle = OttoTheme.type.code,
+                    help = stringResource(if (known) R.string.vin_in_garage else if (FormField.Vin in wrong) R.string.vin_invalid else R.string.vin_help),
+                    isError = FormField.Vin in wrong || known,
+                    label = stringResource(R.string.vin_optional),
                 )
                 CarFields(form, wrong, onChange = { form = it })
                 OdometerField(form, wrong, units, onChange = { form = it })

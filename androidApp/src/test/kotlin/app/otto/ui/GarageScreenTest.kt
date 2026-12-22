@@ -122,12 +122,12 @@ class GarageScreenTest {
     @Test
     fun anotherCarIsListedAfterTheGarageCarsAndPicksAnotherCar() {
         show()
-        compose.onNode(hasScrollAction()).performScrollToNode(hasText("Another car"))
+        compose.onNode(hasScrollAction()).performScrollToNode(hasText("Not my car"))
         val lastCar = compose.onNodeWithContentDescription("Open Weekend truck").getUnclippedBoundsInRoot()
-        val another = compose.onNodeWithText("Another car").getUnclippedBoundsInRoot()
+        val another = compose.onNodeWithText("Not my car").getUnclippedBoundsInRoot()
         assertTrue(another.top >= lastCar.bottom)
         compose.onNodeWithText("Not in your garage. Otto saves nothing about it.").assertExists()
-        compose.onNodeWithText("Another car").performClick()
+        compose.onNodeWithText("Not my car").performClick()
         assertEquals(1, pickedAnother)
         assertEquals(emptyList(), opened)
     }
@@ -135,9 +135,9 @@ class GarageScreenTest {
     @Test
     fun withAnotherCarPickedOnlyAnotherCarCarriesTheSelectedTag() {
         show(garage = garage.selectAnotherCar())
-        compose.onNode(hasScrollAction()).performScrollToNode(hasText("Another car"))
+        compose.onNode(hasScrollAction()).performScrollToNode(hasText("Not my car"))
         compose.onAllNodesWithText("Selected").assertCountEquals(1)
-        compose.onNodeWithText("Another car").assert(hasText("Selected"))
+        compose.onNodeWithText("Not my car").assert(hasText("Selected"))
     }
 
     @Test
@@ -184,8 +184,8 @@ class GarageScreenTest {
         show(callLive = true)
         compose.onNodeWithText("You can change the selected car or delete a car after the call.").assertExists()
         compose.onNodeWithText("Add car").assertIsNotEnabled()
-        compose.onNode(hasScrollAction()).performScrollToNode(hasText("Another car"))
-        compose.onNodeWithText("Another car").assertIsNotEnabled().performClick()
+        compose.onNode(hasScrollAction()).performScrollToNode(hasText("Not my car"))
+        compose.onNodeWithText("Not my car").assertIsNotEnabled().performClick()
         assertEquals(0, pickedAnother)
     }
 

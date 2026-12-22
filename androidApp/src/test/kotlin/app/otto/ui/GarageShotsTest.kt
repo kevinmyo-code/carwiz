@@ -103,6 +103,7 @@ class GarageShotsTest {
         onSwitch = {},
         onRename = {},
         vinActions = noVinTyped,
+        sheetActions = noSheetGiven,
         onMaintenance = {},
         onCall = {},
         onAsk = {},

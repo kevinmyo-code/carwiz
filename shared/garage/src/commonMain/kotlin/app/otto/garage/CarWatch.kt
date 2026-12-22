@@ -49,9 +49,12 @@ class CarWatch(
 ) {
     private val onAdapter = CarOnAdapter(garage, ::forgetCallReads)
 
+    val drops = LinkDrops(now)
+
     private val link = AdapterLink(
         radio,
         time,
+        drops,
         log,
         allowed = combine(foreground, callUp) { shown, calling -> shown || calling },
         uses = listOf(appShown, callUp).map { it.stateIn(scope, SharingStarted.Eagerly, false) },
@@ -210,6 +213,7 @@ class CarWatch(
         }
         checkNotNull(settled) { "the adapter link and the scans did not stop within $LET_GO_WITHIN" }
         onAdapter.forget()
+        drops.forget()
     }
 
     private fun testsWantedBy(calling: Boolean, held: Boolean): ReadsFor = when {

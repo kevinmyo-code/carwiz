@@ -16,6 +16,22 @@ internal val BMW_B_SERIES_OWNER_REPORTS: List<PlaybookVariant> = listOf(
         ),
     ),
     PlaybookVariant(
+        B46_B48_CARS,
+        codes("P0300", "P0301", "P0302", "P0303", "P0304"),
+        "On the B46 and B48, BMW's training manual names a poor coil connector, a cracked coil boot, and sooty plugs as " +
+            "causes of a weak spark. Short cold trips, an intake leak, or a bad injector can foul the plugs. BMW's plug " +
+            "interval is 60,000 miles, and shops say a tuned car wears plugs and coils sooner. Test: swap the misfiring " +
+            "cylinder's coil with its neighbor, clear the code, and drive the same way. If the misfire moves, it's the " +
+            "coil. If it stays, look at that plug. Fix: the bad coil, or all four plugs. A flashing light means ease off now.",
+        OwnerReports(
+            listOf(
+                "https://www.rpmtuning.pro/blogs/news/bmws-b48-the-common-problems",
+                "https://archive.org/download/BMWTechnicalTrainingDocuments/ST1508%20F48%20Complete%20Vehicle/02_B46%20Engine.pdf",
+                "https://www.bimmerworld.com/Engine/Ignition/Ignition-Service-Package-B46A-F22-F3X-G30-F48-F39-G01-G02.html",
+            ),
+        ),
+    ),
+    PlaybookVariant(
         B58_CARS_AND_SUPRA,
         codes("P0217"),
         "On the B58 six, coolant loss is a common owner complaint, but the leak is in a different place on each car. " +

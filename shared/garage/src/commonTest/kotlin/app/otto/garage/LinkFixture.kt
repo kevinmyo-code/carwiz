@@ -12,10 +12,11 @@ internal fun TestScope.openLink(
     log: DebugLog,
     allowed: Flow<Boolean> = flowOf(true),
     inUse: StateFlow<Boolean> = MutableStateFlow(false),
+    drops: LinkDrops = LinkDrops { at(0) },
 ): Pair<FakeRadio, AdapterLink> {
     val start = testScheduler.timeSource.markNow()
     val radio = FakeRadio(now = { start.elapsedNow().inWholeMilliseconds })
-    val link = AdapterLink(radio, testScheduler.timeSource, log, allowed, listOf(inUse))
+    val link = AdapterLink(radio, testScheduler.timeSource, drops, log, allowed, listOf(inUse))
     backgroundScope.launch { link.run() }
     return radio to link
 }

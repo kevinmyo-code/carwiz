@@ -8,11 +8,12 @@ struct AppPage: View {
     @EnvironmentObject private var call: CallModel
     @EnvironmentObject private var memory: MemoryModel
     @EnvironmentObject private var garage: GarageModel
+    @EnvironmentObject private var carCheck: CarCheckModel
     @EnvironmentObject private var live: LiveModel
     @EnvironmentObject private var codes: CodesModel
     @EnvironmentObject private var pastCalls: PastCallsModel
     @EnvironmentObject private var driveHistory: DriveHistoryModel
-    @EnvironmentObject private var carChecks: CarChecksModel
+    @EnvironmentObject private var carChecks: OwnCarChecksModel
     @EnvironmentObject private var helpImprove: HelpImproveModel
     @EnvironmentObject private var notifications: NotificationAccess
     @EnvironmentObject private var debugLog: DebugLogModel
@@ -37,6 +38,8 @@ struct AppPage: View {
             } else {
                 HomeScreen(
                     garage: garage.shown,
+                    check: carCheck.shown,
+                    checkActions: checkActions,
                     callLive: call.live,
                     rateAsk: pastCalls.shown.rateAsk,
                     onRate: pastCalls.rate,
@@ -65,6 +68,7 @@ struct AppPage: View {
                     onRename: { garage.rename(car, to: $0) },
                     vinCheck: { garage.vinCheck($0, for: car) },
                     onTypeVin: { garage.typeVin($0, for: car) },
+                    buildSheet: garage.buildSheetActions(for: car, synced: account.shown.synced),
                     onMaintenance: { onGo(.maintenance(car.id, .maintenance, back: .car(car.id))) },
                     onPhoto: { garage.savePhoto($0, for: car) },
                     onRemovePhoto: { garage.removePhoto(car) },
@@ -304,6 +308,33 @@ struct AppPage: View {
 
     private var scanActions: ScanActions {
         ScanActions(onStart: { garage.scan(for: openCar) }, onPick: garage.pick, onOpenAppSettings: garage.openAppSettings, onDismiss: garage.dismissScan)
+    }
+
+    private var checkActions: CarCheckActions {
+        CarCheckActions(
+            onType: carCheck.type,
+            onReason: carCheck.pick,
+            onLookUp: carCheck.lookUp,
+            onLookUpAgain: carCheck.lookUpAgain,
+            onFixVin: carCheck.fixVin,
+            onKeepVin: carCheck.keepVin,
+            onReportsAgain: carCheck.askReportsAgain,
+            onStartOver: carCheck.startOver,
+            onOpenCar: { onGo(.car($0)) },
+            onOpenAdapter: {
+                carCheck.closeNotice()
+                onGo(.adapter)
+            },
+            read: ScanActions(
+                onStart: carCheck.read,
+                onPick: garage.pick,
+                onOpenAppSettings: garage.openAppSettings,
+                onDismiss: {
+                    garage.dismissScan()
+                    carCheck.closeNotice()
+                }
+            )
+        )
     }
 
     private var openCar: GarageShown.Car? {

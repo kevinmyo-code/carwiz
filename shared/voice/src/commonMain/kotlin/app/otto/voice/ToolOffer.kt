@@ -28,6 +28,7 @@ object ToolOffer {
         OttoTool.RepairGuide,
         OttoTool.ReadDriveHistory,
         OttoTool.CheckFluidLeak,
+        OttoTool.TroubleshootApp,
         -> true
     }
 }

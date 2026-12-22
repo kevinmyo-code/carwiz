@@ -17,6 +17,7 @@ import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performScrollTo
 import app.otto.garage.AdapterLamp
+import app.otto.garage.ScanState
 import app.otto.model.Units
 import app.otto.theme.OttoSize
 import app.otto.theme.OttoTheme
@@ -49,6 +50,8 @@ class CallRatingShotsTest {
                     callLive = false,
                     picks = CarPicks(onPick = {}, onAnotherCar = {}, onAddCar = {}),
                     adapter = AdapterLamp.Connected,
+                    scan = ScanState.Idle,
+                    checkActions = noCheckActions,
                     rateAsk = RateAsk(Instant.parse("2026-12-12T09:00:00Z"), question),
                     onRate = { _, _ -> },
                     onBuildOfferClosed = {},

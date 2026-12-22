@@ -37,6 +37,7 @@ import kotlin.time.Duration.Companion.days
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
 class CarDashboardTest {
@@ -61,6 +62,7 @@ class CarDashboardTest {
                 onSwitch = { taps += "switch" },
                 onRename = { taps += "rename $it" },
                 vinActions = VinActions(read = { Garage(listOf(car)).readTypedVin(car.id, it) }, onType = { taps += "vin $it" }),
+                sheetActions = noSheetGiven,
                 onMaintenance = { taps += "maintenance" },
                 onCall = { taps += "call" },
                 onAsk = {},
@@ -97,10 +99,12 @@ class CarDashboardTest {
     }
 
     @Test
-    fun howTheCarWasBuiltSitsAboveAboutThisCar() {
+    @Config(qualifiers = "h1600dp")
+    fun factoryOptionsSitBetweenHowItWasBuiltAndAboutThisCar() {
         show(builtTruck())
         find("About this car")
-        assertTrue(compose.onNodeWithText("How it was built").fetchSemanticsNode().positionInRoot.y < compose.onNodeWithText("About this car").fetchSemanticsNode().positionInRoot.y)
+        val tops = listOf("How it was built", "Factory options", "About this car").map { compose.onNodeWithText(it).fetchSemanticsNode().positionInRoot.y }
+        assertEquals(tops.sorted(), tops)
     }
 
     @Test

@@ -6,7 +6,6 @@ import androidx.compose.ui.Modifier
 import app.otto.garage.SavedCar
 import app.otto.garage.hasVinOf
 import app.otto.garage.lamp
-import app.otto.garage.readTypedVin
 import app.otto.model.CarId
 
 @Composable
@@ -134,8 +133,7 @@ private fun AppView.ForCar(car: CarId, page: @Composable (SavedCar) -> Unit) {
 @Composable
 private fun HomeOrFirstRun(view: AppView, actions: AppActions, models: AppModels, modifier: Modifier) {
     val go = actions.onGo
-    val home = view.garage.homeCar()
-    if (view.garage.cars.isEmpty() && home != HomeCar.Another) {
+    if (view.garage.cars.isEmpty() && view.home !is HomeCar.Another) {
         FirstRunScreen(
             onCall = actions.onCall,
             onChat = actions.onChat,
@@ -146,11 +144,13 @@ private fun HomeOrFirstRun(view: AppView, actions: AppActions, models: AppModels
     } else {
         HomeScreen(
             cars = view.garage.cars,
-            car = home,
+            car = view.home,
             units = view.choices.units,
             callLive = view.callLive,
             picks = CarPicks(onPick = models.garage::select, onAnotherCar = models.garage::selectAnotherCar, onAddCar = { go(Route.AddCar(Route.Home)) }),
             adapter = view.link.lamp,
+            scan = view.scan,
+            checkActions = actions.check,
             rateAsk = view.rateAsk,
             onRate = models.history::rate,
             onBuildOfferClosed = models.garage::closeBuildOffer,
@@ -240,7 +240,8 @@ private fun CarPage(car: SavedCar, view: AppView, actions: AppActions, models: A
         onBack = back,
         onSwitch = { go(Route.Garage) },
         onRename = { models.garage.rename(car.id, it) },
-        vinActions = VinActions(read = { view.garage.readTypedVin(car.id, it) }, onType = { models.garage.typeVin(car.id, it) }),
+        vinActions = vinActions(models.garage, view.garage, car.id),
+        sheetActions = buildSheetActions(models.garage, view.garage, car.id, view.synced),
         onMaintenance = { go(Route.Maintenance(car.id)) },
         onCall = { actions.onCallAbout(car.id) },
         onAsk = { actions.ask(car.id, it) },

@@ -14,6 +14,7 @@ import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.performClick
 import app.otto.garage.AdapterLamp
 import app.otto.garage.SavedCar
+import app.otto.garage.ScanState
 import app.otto.model.Units
 import app.otto.theme.OttoTheme
 import app.otto.voice.AudioMode
@@ -71,6 +72,8 @@ class MotionShotsTest {
         callLive = false,
         picks = CarPicks(onPick = {}, onAnotherCar = {}, onAddCar = {}),
         adapter = AdapterLamp.Connected,
+        scan = ScanState.Idle,
+        checkActions = noCheckActions,
         rateAsk = null,
         onRate = { _, _ -> },
         onBuildOfferClosed = {},

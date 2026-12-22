@@ -68,4 +68,17 @@ class VinSheetTest {
         compose.onNodeWithText("Change the VIN").assertExists()
         compose.onNode(hasSetTextAction() and hasText("19XFC2F59GE000002")).assertExists()
     }
+
+    @Test
+    fun aVinFromTheCameraIsCheckedAndSavedLikeATypedOne() {
+        thisPhoneHasACamera()
+        val reader = HeldReader()
+        val actions = VinActions(read = { garage.readTypedVin(jeep, it) }, onType = { events += it })
+        compose.setContent { OttoTheme { PhotoApps().Provide { VinSheet(null, actions, onDismiss = { events += "closed" }, reader) } } }
+        compose.onNodeWithText("Scan with camera").performClick()
+        compose.runOnIdle { reader.answers("19XFC2F59GE000002") }
+        compose.onNodeWithText("Check it against the car before you save.").assertExists()
+        compose.onNodeWithText("Save").performClick()
+        assertEquals(listOf("19XFC2F59GE000002", "closed"), events)
+    }
 }

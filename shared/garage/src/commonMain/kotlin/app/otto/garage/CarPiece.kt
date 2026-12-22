@@ -51,4 +51,6 @@ internal sealed interface CarPiece {
     data class Cleared(val clear: CodeClear) : CarPiece
 
     data class Diagnosed(val diagnosis: Diagnosis) : CarPiece
+
+    data class LeftFactoryWith(val sheet: BuildSheet) : CarPiece
 }

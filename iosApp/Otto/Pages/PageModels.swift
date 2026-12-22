@@ -6,7 +6,7 @@ struct PageModels: ViewModifier {
     @EnvironmentObject private var live: LiveModel
     @EnvironmentObject private var codes: CodesModel
     @EnvironmentObject private var driveHistory: DriveHistoryModel
-    @EnvironmentObject private var carChecks: CarChecksModel
+    @EnvironmentObject private var carChecks: OwnCarChecksModel
     @EnvironmentObject private var memory: MemoryModel
     @EnvironmentObject private var account: AccountModel
     @EnvironmentObject private var homeWarmUp: HomeWarmUpModel

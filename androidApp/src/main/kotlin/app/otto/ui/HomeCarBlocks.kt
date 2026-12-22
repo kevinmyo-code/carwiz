@@ -28,6 +28,7 @@ import app.otto.R
 import app.otto.garage.Health
 import app.otto.garage.MaintenanceSummary
 import app.otto.garage.SavedCar
+import app.otto.garage.ScanState
 import app.otto.garage.health
 import app.otto.garage.serviceDue
 import app.otto.garage.summary
@@ -45,10 +46,10 @@ private class TileLine(val text: String, val alarm: Boolean = false)
 private class CarTile(@StringRes val name: Int, val line: TileLine, val opens: Route)
 
 @Composable
-fun HomeCarBlocks(car: HomeCar, units: Units, onGo: (Route) -> Unit) {
+fun HomeCarBlocks(car: HomeCar, scan: ScanState, units: Units, callLive: Boolean, checkActions: CarCheckActions, onGo: (Route) -> Unit) {
     when (car) {
         is HomeCar.Own -> key(car.car.id) { OwnCarBlocks(car.car, units, onGo) }
-        HomeCar.Another -> PlainCarBlock(stringResource(R.string.another_car), stringResource(R.string.another_car_line))
+        is HomeCar.Another -> CarCheckBlocks(car.check, scan, units, callLive, checkActions)
         HomeCar.None -> PlainCarBlock(stringResource(R.string.home_no_car), stringResource(R.string.home_no_car_line))
     }
 }
