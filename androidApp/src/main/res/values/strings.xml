@@ -135,6 +135,7 @@
     <string name="scan_missed_no_answer">The car didn\'t answer. Turn the ignition on and scan again.</string>
     <string name="scan_missed_codes_not_read">The car answered, but its stored codes did not read. Scan again.</string>
     <string name="scan_missed_another_car">The adapter is reading a different car, so this car\'s codes did not change.</string>
+    <string name="scan_missed_vin_not_read">The car did not give its VIN, so Otto can\'t tell if it is this one. Disconnect the adapter in the garage, then scan from this car\'s page.</string>
     <string name="freeze_frame_title">Freeze frame</string>
     <string name="freeze_frame_line">What the car saw when the code set</string>
     <string name="freeze_frame_moment">At that moment</string>
