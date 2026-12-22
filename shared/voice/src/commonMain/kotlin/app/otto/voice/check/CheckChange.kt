@@ -32,7 +32,7 @@ internal fun CarCheck.lookedUp(found: GuestVin.LookedUp): CarCheck {
 }
 
 internal fun CarCheck.holding(guest: GuestCar, entry: VinEntry? = null, step: CheckStep = CheckStep.Waiting): CarCheck {
-    if (guest.said == CarDetails.None && guest.given == null && guest.scan == null) {
+    if (!guest.holdsACar) {
         val said = guest.reason != GuestReason.Other
         return CarCheck.Asking(turn, if (said) guest.reason else GuestReason.Buying, said, entry ?: VinEntry(), step)
     }

@@ -45,6 +45,8 @@ class GuestVinTest {
 
     private suspend fun connect(): String = tools.run(ModelEvent.ToolCall("connect_adapter", emptyMap()), issues).told
 
+    private suspend fun garageCar() = tools.run(ModelEvent.ToolCall("use_garage_car", emptyMap()), issues)
+
     private fun facts() = OttoBrief.facts(tools.car(), tools.adapter(), "", Recall.Off, Units.UsCustomary, TimeZone.UTC)
 
     private fun guest() = assertIs<CarSnapshot.Guest>(tools.car()).guest
@@ -86,7 +88,7 @@ class GuestVinTest {
             assertContains(facts(), words)
             assertEquals("Honda", tools.car().details.make)
             assertEquals(lookup, guest().given?.lookup)
-            tools.run(ModelEvent.ToolCall("use_garage_car", emptyMap()), issues)
+            another("make" to "Ford", "model" to "Focus")
         }
     }
 
@@ -280,5 +282,33 @@ class GuestVinTest {
             assertEquals(VinCheck.NoneGiven, guest().vinCheck, model)
             assertEquals("Honda $model", guest().spoken)
         }
+    }
+
+    @Test
+    fun comingBackToTheCheckedCarKeepsItsVinItsScanAndItsReason() = runTest {
+        another("vin" to adVin.value, "reason" to "buying")
+        connect()
+        val checked = guest()
+        garageCar()
+        another("make" to "Honda", "model" to "Accord")
+        assertEquals(checked.given, guest().given)
+        assertEquals(checked.scan, guest().scan)
+        assertEquals(GuestReason.Buying, guest().reason)
+        garageCar()
+        another("make" to "Ford", "model" to "Focus")
+        assertEquals(GuestCar(CarDetails("Ford", "Focus", null, null, null), GuestReason.Buying), guest())
+    }
+
+    @Test
+    fun afterTheUsersOwnCarTheGuestHasNoLiveDataUntilItIsReadAgain() = runTest {
+        another("vin" to adVin.value, "reason" to "buying")
+        connect()
+        assertFalse(tools.live().state == LiveState.Guest)
+        garageCar()
+        another("make" to "Honda", "model" to "Accord")
+        assertEquals(LiveState.Guest, tools.live().state)
+        assertEquals(CallCarTools.NOT_READ, tools.run(ModelEvent.ToolCall("summarize_live_data", emptyMap()), issues).told)
+        connect()
+        assertFalse(tools.live().state == LiveState.Guest)
     }
 }

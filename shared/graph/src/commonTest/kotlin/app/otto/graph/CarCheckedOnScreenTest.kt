@@ -145,4 +145,25 @@ class CarCheckedOnScreenTest {
     }
 
     private val Garage.untouched get() = copy(adapters = emptyMap())
+
+    @Test
+    fun aCallThatStartsOnTheGarageCarAndMovesToTheCheckedCarKeepsTheCheck() = runTest {
+        val phone = phoneWithNotMyCarPicked(FakeCar(adVin, *hotDrive))
+        phone.graph.carChecker.type(adVin.value)
+        phone.graph.carChecker.lookUp()
+        phone.connect()
+        phone.graph.carChecker.read()
+        phone.wait(30.seconds)
+        val checked = phone.known()
+        phone.graph.garage.update { it.select(gti) }
+        phone.call()
+        phone.toolAnswer(OttoTool.UseAnotherCar, "make" to "Honda", "model" to "Accord")
+        assertEquals(checked.guest.given, phone.known().guest.given)
+        assertEquals(checked.guest.scan, phone.known().guest.scan)
+        assertEquals(GuestReason.Buying, phone.known().guest.reason)
+        phone.toolAnswer(OttoTool.UseGarageCar)
+        phone.toolAnswer(OttoTool.UseAnotherCar, "make" to "Ford", "model" to "Focus")
+        assertEquals("Ford Focus", phone.known().name)
+        assertEquals(null, phone.known().guest.scan)
+    }
 }

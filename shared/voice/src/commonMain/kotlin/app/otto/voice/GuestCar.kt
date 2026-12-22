@@ -27,6 +27,8 @@ data class GuestCar(val said: CarDetails, val reason: GuestReason, val scan: Gue
 
     val spoken: String? get() = details.spoken
 
+    val holdsACar: Boolean get() = said != CarDetails.None || given != null || scan != null
+
     fun scanned(scan: GuestScan): GuestCar = copy(scan = scan)
 
     fun retold(heard: CarDetails, reason: GuestReason, given: GuestVin.LookedUp?): GuestCar? {
