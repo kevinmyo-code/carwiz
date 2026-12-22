@@ -52,8 +52,14 @@ internal class AdapterSearch(
             ensureActive()
             SearchEnd.CutShort(checkNotNull(search.cutBy) { "a search was cancelled by nobody" })
         } finally {
-            withContext(NonCancellable) { turn.withLock { if (running === search) running = null } }
+            withContext(NonCancellable) { turn.withLock { ended(search) } }
         }
+    }
+
+    private fun ended(search: Search) {
+        if (running !== search) return
+        running = null
+        if (search.job.isCancelled && state.value is ScanState.Searching) state.value = ScanState.Idle
     }
 
     private suspend fun searchFor(target: CarId?, pick: (List<NearbyAdapter>) -> NearbyAdapter?): SearchEnd {
