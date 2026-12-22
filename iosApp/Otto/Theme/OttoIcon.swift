@@ -3,6 +3,7 @@ import SwiftUI
 enum OttoIcon: String {
     case app = "ic_app"
     case back = "ic_back"
+    case car = "ic_car"
     case chat = "ic_chat"
     case check = "ic_check"
     case close = "ic_close"

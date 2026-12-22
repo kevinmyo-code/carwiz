@@ -102,15 +102,13 @@ enum Words {
     static let bmwCodesDmeRefused = "The BMW engine computer refused to share its codes."
     static let bmwCodesFailed = "Could not read the BMW engine codes. Scan again."
     static let openFreezeFrame = "Open freeze frame"
-    static let codesEntry = "Scan and clear codes"
-    static let codesEntryAbout = "Read the car now, or clear its stored codes"
     static let codesTitle = "Trouble codes"
     static func codesScanned(_ a1: some CustomStringConvertible) -> String { "Scanned \(a1)" }
     static let justNow = "just now"
     static let codesScanning = "Scanning. Keep the ignition on."
     static let codesChecking = "Checking the car before the clear."
     static let codesClearing = "Clearing. Keep the ignition on."
-    static let scanNow = "Scan now"
+    static let scanCodes = "Scan codes"
     static let clearCodes = "Clear codes"
     static let clearingCodes = "Clearing"
     static let clearCodesTitle = "Clear the codes?"
@@ -154,7 +152,6 @@ enum Words {
     static let freezeFrameLow = "Low"
     static func freezeFrameTrend(_ a1: some CustomStringConvertible) -> String { "\(a1), over 3 weeks" }
     static let freezeFrameToday = "Today"
-    static let history = "History"
     static let maintenance = "Maintenance"
     static let maintenanceEmpty = "No entries yet. Tell Otto on a call when a service is done, and it lands here."
     static func maintenanceAbout(_ a1: some CustomStringConvertible) -> String { "About \(a1)" }
@@ -521,28 +518,6 @@ enum Words {
     static let monitorParticulateFilter = "Particulate filter"
     static let monitorEgrVvt = "EGR and VVT system"
     static let carDetails = "About this car"
-    static let buildCard = "How it was built"
-    static let buildPlant = "Built in"
-    static let buildPower = "Power"
-    static func buildPowerWhenNew(_ a1: some BinaryInteger) -> String { "\(a1) hp when new" }
-    static let buildDrive = "Drive"
-    static let buildCab = "Cab"
-    static let buildGearbox = "Gearbox"
-    static let buildNotInVin = "Not in the VIN"
-    static let driveFrontWheel = "Front-wheel drive"
-    static let driveRearWheel = "Rear-wheel drive"
-    static let driveAllWheel = "All-wheel drive"
-    static let driveFourWheel = "Four-wheel drive"
-    static let cabRegular = "Regular cab"
-    static let cabExtended = "Extended cab"
-    static let cabCrew = "Crew cab"
-    static let cabMega = "Mega cab"
-    static let gearboxAutomatic = "Automatic"
-    static let gearboxManual = "Manual"
-    static let gearboxCvt = "CVT"
-    static let gearboxDualClutch = "Dual-clutch"
-    static let gearboxAutomatedManual = "Automated manual"
-    static func gearboxSpeeds(_ a1: some CustomStringConvertible, _ a2: some BinaryInteger) -> String { "\(a1), \(a2)-speed" }
     static let removePhoto = "Remove photo"
     static let carPhotoNotSaved = "Couldn't save the photo. Try again."
     static let carPhotoNotRemoved = "Couldn't remove the photo. Try again."
@@ -565,7 +540,6 @@ enum Words {
     static let notAsked = "Not asked"
     static func engineLiters(_ a1: Double) -> String { "\(String(format: "%.1f", a1)) L" }
     static func engineLitersCylinders(_ a1: Double, _ a2: some BinaryInteger) -> String { "\(String(format: "%.1f", a1)) L, \(a2) cylinders" }
-    static func engineLitersKind(_ a1: Double, _ a2: some CustomStringConvertible) -> String { "\(String(format: "%.1f", a1)) L \(a2)" }
     static let engineElectricMotor = "Electric motor"
     static func odometerReading(_ a1: some BinaryInteger, _ a2: some CustomStringConvertible) -> String { "\(a1.formatted()) \(a2)" }
     static let gapMake = "make"
@@ -710,10 +684,6 @@ enum Words {
     static func homeStatOdometerEstimated(_ a1: some CustomStringConvertible) -> String { "Odometer estimate, \(a1)" }
     static func homeCallAbout(_ a1: some CustomStringConvertible) -> String { "About \(a1)" }
     static let homeCallAboutAnother = "About another car"
-    static func buildOffer(_ a1: some CustomStringConvertible) -> String { "Otto looked up your \(a1)" }
-    static let buildOfferUnnamed = "Otto looked up your car"
-    static func buildOfferPlant(_ a1: some CustomStringConvertible) -> String { "Built in \(a1). Call him to hear the rest." }
-    static func buildOfferPower(_ a1: some BinaryInteger) -> String { "\(a1) hp when new. Call him to hear the rest." }
     static let rateCall = "How did Otto do?"
     static let rateCallGood = "Thumbs up"
     static let rateCallBad = "Thumbs down"

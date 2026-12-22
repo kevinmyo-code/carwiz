@@ -42,6 +42,7 @@ class MaintenanceSectionTest {
         OttoTheme {
             CarDashboard(
                 car = car,
+                picked = true,
                 openIssues = emptyList(),
                 photo = null,
                 photoActions = CarPhotoActions({}, {}, {}),
@@ -59,6 +60,7 @@ class MaintenanceSectionTest {
                 onRepairAnswer = { _, _ -> },
                 onLiveData = {},
                 onCodes = {},
+                onHealthHistory = {},
                 onShareScan = {},
                 onDriveHistory = {},
                 onGuides = {},

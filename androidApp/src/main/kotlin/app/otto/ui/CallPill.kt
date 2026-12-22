@@ -15,9 +15,11 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
+import app.otto.R
 import app.otto.theme.OttoSize
 import app.otto.theme.OttoSpace
 import app.otto.theme.OttoTheme
@@ -40,6 +42,17 @@ fun CallPill(text: String, about: String?, onClick: () -> Unit, modifier: Modifi
         Column(Modifier.weight(1f)) {
             Text(text, style = OttoTheme.type.subtitle, color = onCall, maxLines = 1, overflow = TextOverflow.Ellipsis)
             about?.let { Text(it, style = OttoTheme.type.small, color = onCall, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+        }
+    }
+}
+
+@Composable
+fun CarCallFoot(car: String, callLive: Boolean, onCall: () -> Unit) {
+    Foot {
+        if (callLive) {
+            CallPill(stringResource(R.string.home_return), about = null, onCall)
+        } else {
+            CallPill(stringResource(R.string.call_otto), stringResource(R.string.home_call_about, car), onCall)
         }
     }
 }

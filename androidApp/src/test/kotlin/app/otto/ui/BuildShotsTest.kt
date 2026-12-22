@@ -75,6 +75,7 @@ class BuildShotsTest {
                 units = Units.UsCustomary,
                 scan = ScanState.Idle,
                 scanActions = ScanActions({}, {}, {}, {}, {}),
+                picked = true,
                 callLive = false,
                 onBack = {},
                 onSwitch = {},
@@ -86,9 +87,11 @@ class BuildShotsTest {
                 onRepairAnswer = { _, _ -> },
                 onLiveData = {},
                 onDriveHistory = {},
+                onHealthHistory = {},
                 onGuides = {},
                 onOpenCode = {},
                 onCodes = {},
+                onShareScan = {},
                 modifier = page,
             )
         }

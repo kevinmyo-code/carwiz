@@ -232,6 +232,7 @@ class StoreShotsTest {
     @Test fun carWithOttosTake() = shot("car-take") {
         CarDashboard(
             car = cherokee,
+            picked = true,
             openIssues = emptyList(),
             photo = null,
             photoActions = CarPhotoActions({}, {}, {}),
@@ -249,6 +250,7 @@ class StoreShotsTest {
             onRepairAnswer = { _, _ -> },
             onLiveData = {},
             onCodes = {},
+            onHealthHistory = {},
             onShareScan = {},
             onDriveHistory = {},
             onGuides = {},

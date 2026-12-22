@@ -20,6 +20,9 @@ struct CodesScreen: View {
                 ScreenTitle(Words.codesTitle, line: line)
                 ScrollView {
                     VStack(alignment: .leading, spacing: OttoSpace.apart) {
+                        if step.busy {
+                            Block { ScanSweep() }
+                        }
                         if case let .told(told) = step {
                             ToldBlock(told: told)
                         }
@@ -36,12 +39,7 @@ struct CodesScreen: View {
                     .padding(.horizontal, OttoSpace.edge)
                     .padding(.bottom, OttoSpace.section)
                 }
-                HStack(spacing: OttoSpace.apart) {
-                    TonalButton(text: Words.scanNow, enabled: step.free, action: onScan)
-                    if car.selected {
-                        SolidButton(text: Words.clearCodes, enabled: step.free, action: onClear)
-                    }
-                }
+                CodesButtons(enabled: step.free, onScan: onScan, onClear: car.selected ? onClear : nil)
                 .environment(\.footButtons, true)
                 .padding(.horizontal, OttoSpace.edge)
                 .padding(.top, OttoSpace.near)

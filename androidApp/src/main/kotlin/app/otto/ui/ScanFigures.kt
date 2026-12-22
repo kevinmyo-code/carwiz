@@ -12,4 +12,6 @@ fun CarScan.codeCount(): Int? {
     return active.takeIf { read || it > 0 }
 }
 
+fun CarScan.storesCodes(): Boolean = (stored as? Reading.Read)?.value?.isNotEmpty() == true
+
 fun CarScan.readyMonitors(): MonitorCount? = (readiness as? Reading.Read)?.value?.monitorCount()

@@ -165,6 +165,7 @@ class ThemedScreensTest {
     @Composable
     private fun Car(shown: SavedCar = corollaWithHistory) = CarDashboard(
         car = shown,
+        picked = true,
         openIssues = emptyList(),
         photo = null,
         photoActions = CarPhotoActions({}, {}, {}),
@@ -182,6 +183,7 @@ class ThemedScreensTest {
         onRepairAnswer = { _, _ -> },
         onLiveData = {},
         onCodes = {},
+        onHealthHistory = {},
         onShareScan = {},
         onDriveHistory = {},
         onGuides = {},

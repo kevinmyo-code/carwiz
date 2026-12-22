@@ -53,6 +53,7 @@ class VinShotsTest {
                         units = Units.UsCustomary,
                         scan = ScanState.Idle,
                         scanActions = ScanActions({}, {}, {}, {}, {}),
+                        picked = true,
                         callLive = false,
                         onBack = {},
                         onSwitch = {},
@@ -64,9 +65,11 @@ class VinShotsTest {
                         onRepairAnswer = { _, _ -> },
                         onLiveData = {},
                         onDriveHistory = {},
+                        onHealthHistory = {},
                         onGuides = {},
                         onOpenCode = {},
                         onCodes = {},
+                        onShareScan = {},
                         modifier = Modifier.fillMaxSize().background(OttoTheme.colors.page),
                     )
                 }

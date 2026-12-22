@@ -26,7 +26,11 @@ enum DriveWords {
     }
 
     static func monthAndDay(_ parts: DateComponents) -> String {
-        date(parts).formatted(.dateTime.month(.abbreviated).day())
+        monthAndDay(date(parts))
+    }
+
+    static func monthAndDay(_ date: Date) -> String {
+        date.formatted(.dateTime.month(.abbreviated).day())
     }
 
     static func month(_ parts: DateComponents) -> String {

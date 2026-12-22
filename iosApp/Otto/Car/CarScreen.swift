@@ -18,9 +18,10 @@ struct CarScreen: View {
     let onLiveData: () -> Void
     let onSwitch: () -> Void
     let onDriveHistory: () -> Void
+    let onHealthHistory: () -> Void
     let onGuides: () -> Void
     let onOpenCode: (CarCodes.Row) -> Void
-    let onCodes: () -> Void
+    let onCodes: (CodesStart) -> Void
     let onShareScan: () -> Void
     let onBack: () -> Void
     var startsTypingVin = false
@@ -37,8 +38,7 @@ struct CarScreen: View {
                 }
                 ScrollView {
                     VStack(alignment: .leading, spacing: OttoSpace.apart) {
-                        CarStatusBlock(facts: CarFacts(car: car))
-                            .accessibilityElement(children: .combine)
+                        CarStatusBlock(facts: CarFacts(car: car), onScan: { onCodes(.scan) }, onClear: car.clearable ? { onCodes(.askToClear) } : nil)
                         if !car.missing.isEmpty {
                             MissingDetailsMarker(missing: car.missing)
                         }
@@ -47,12 +47,16 @@ struct CarScreen: View {
                         }
                         OttosTakeSection(take: car.take, onAsk: callLive ? nil : onAsk)
                         CodesSection(codes: car.codes, onOpen: onOpenCode)
-                        CodesEntry(onOpen: onCodes, onShareScan: car.lastScan == nil ? nil : onShareScan)
+                        if car.lastScan != nil {
+                            Block {
+                                OpenPageRow(name: Words.shareScan, line: Words.shareScanLine, action: onShareScan)
+                            }
+                        }
                         if let bmw = car.codes?.bmw {
                             BmwCodesSection(codes: bmw)
                         }
-                        if !car.history.isEmpty {
-                            HistorySection(history: car.history)
+                        if let history = car.healthHistory, history.fillsABlock {
+                            HealthHistoryBlock(shown: history, onOpen: onHealthHistory)
                         }
                         MaintenanceSection(maintenance: car.maintenance, odometer: car.about.odometer, onOpen: onMaintenance)
                         LiveDataEntry(onOpen: onLiveData)
@@ -130,20 +134,6 @@ private struct LiveDataEntry: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 Punched(icon: .next, size: OttoSize.chevron)
                     .foregroundStyle(OttoColors.muted)
-            }
-        }
-    }
-}
-
-private struct CodesEntry: View {
-    let onOpen: () -> Void
-    let onShareScan: (() -> Void)?
-
-    var body: some View {
-        Block(spacing: 0) {
-            OpenPageRow(name: Words.codesEntry, line: Words.codesEntryAbout, action: onOpen)
-            if let onShareScan {
-                OpenPageRow(name: Words.shareScan, line: Words.shareScanLine, ruled: true, action: onShareScan)
             }
         }
     }

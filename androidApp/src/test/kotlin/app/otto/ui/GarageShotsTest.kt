@@ -90,6 +90,7 @@ class GarageShotsTest {
     @Composable
     private fun Car(photo: CarPhoto) = CarDashboard(
         car = garage.cars.first(),
+        picked = true,
         openIssues = emptyList(),
         photo = photo,
         photoActions = CarPhotoActions({}, {}, {}),
@@ -107,6 +108,7 @@ class GarageShotsTest {
         onRepairAnswer = { _, _ -> },
         onLiveData = {},
         onCodes = {},
+        onHealthHistory = {},
         onShareScan = {},
         onDriveHistory = {},
         onGuides = {},
@@ -183,10 +185,10 @@ class GarageShotsTest {
     @Test @Config(qualifiers = "w360dp-h1240dp-xhdpi")
     fun garageWithPhotoInDark() { garageWithPhoto(dark = true) }
 
-    @Test @Config(qualifiers = "w360dp-h1640dp-xhdpi")
+    @Test @Config(qualifiers = "w360dp-h1840dp-xhdpi")
     fun carWithPhotoInLight() { carWithPhoto(dark = false) }
 
-    @Test @Config(qualifiers = "w360dp-h1640dp-xhdpi")
+    @Test @Config(qualifiers = "w360dp-h1840dp-xhdpi")
     fun carWithPhotoInDark() { carWithPhoto(dark = true) }
 
     @Test fun firstRunInLight() { firstRun(dark = false) }
