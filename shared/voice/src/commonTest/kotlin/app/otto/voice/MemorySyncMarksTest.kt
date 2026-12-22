@@ -187,13 +187,23 @@ class MemorySyncMarksTest {
     }
 
     @Test
-    fun marksThatCannotBeReadAreDroppedAndTheMemoriesLoad() = runTest {
-        listOf("5", "\"x\"", "[]", """{"keyId":"key-1"}""", MARKS.replace("7", "\"seven\""), MARKS.replace("\"digest-1\"", "{}")).forEach { broken ->
-            val phone = MemoryPhone(file(broken))
-            assertNull(phone.marks(), broken)
-            assertEquals(fact, phone.parts(), broken)
-            assertNull(phone.copy.text, broken)
-            assertEquals(1, phone.lines.size, broken)
+    fun marksThatCannotBeReadKeepTheirOwnerAndTheMemoriesLoad() = runTest {
+        val broken = mapOf(
+            "5" to SyncMarks.OwnerUnknown,
+            "\"x\"" to SyncMarks.OwnerUnknown,
+            "[]" to SyncMarks.OwnerUnknown,
+            """{"keyId":"key-1"}""" to SyncMarks.OwnerUnknown,
+            MARKS.replace("\"user-1\"", "\"\"").replace("7", "\"seven\"") to SyncMarks.OwnerUnknown,
+            MARKS.replace("\"user-1\"", "[]") to SyncMarks.OwnerUnknown,
+            MARKS.replace("7", "\"seven\"") to SyncMarks("user-1"),
+            MARKS.replace("\"digest-1\"", "{}") to SyncMarks("user-1"),
+        )
+        broken.forEach { (saved, marks) ->
+            val phone = MemoryPhone(file(saved))
+            assertEquals(marks, phone.marks(), saved)
+            assertEquals(fact, phone.parts(), saved)
+            assertNull(phone.copy.text, saved)
+            assertEquals(1, phone.lines.size, saved)
         }
     }
 

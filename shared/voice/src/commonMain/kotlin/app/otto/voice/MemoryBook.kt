@@ -15,6 +15,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 
 class MemoryBook(private val file: MemoryFile, private val copy: UnreadableCopy, private val now: () -> Instant, private val log: VoiceLog) {
     private sealed interface Shelf {
@@ -195,7 +196,7 @@ class MemoryBook(private val file: MemoryFile, private val copy: UnreadableCopy,
         }
         return try {
             val record = memoryJson.decodeFromString<MemoryRecord>(text)
-            Shelf.Kept(KeptMemory(record.store(), record.sync?.let(::marks)))
+            Shelf.Kept(KeptMemory(record.store(), record.sync?.let { marks(it) ?: ownerAlone(it) }))
         } catch (e: IllegalArgumentException) {
             log.write("memory unreadable: ${e::class.simpleName}")
             Shelf.Damaged(text)
@@ -219,5 +220,10 @@ class MemoryBook(private val file: MemoryFile, private val copy: UnreadableCopy,
     } catch (_: IllegalArgumentException) {
         log.write("unreadable sync marks of the memory dropped")
         null
+    }
+
+    private fun ownerAlone(unreadableMarks: JsonElement): SyncMarks {
+        val account = (unreadableMarks as? JsonObject)?.get(SyncMarks::account.name) as? JsonPrimitive
+        return if (account?.isString == true && account.content.isNotEmpty()) SyncMarks(account.content) else SyncMarks.OwnerUnknown
     }
 }
