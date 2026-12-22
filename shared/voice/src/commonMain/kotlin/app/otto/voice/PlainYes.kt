@@ -25,6 +25,18 @@ internal enum class PlainYes(private val yeses: Set<String>) {
             "yeah save it", "yes do it", "yeah do it", "okay", "ok", "yup", "go ahead", "yeah go ahead", "yes go ahead",
         ),
     ),
+    ForgetAdapter(
+        setOf(
+            "yes forget it", "yeah forget it", "yes please forget it", "yes do it", "yeah do it", "okay", "ok", "yup",
+            "go ahead", "yeah go ahead", "yes go ahead",
+        ),
+    ),
+    StopRemembering(
+        setOf(
+            "turn it off", "yes turn it off", "yeah turn it off", "please turn it off", "yes stop remembering", "yes do it", "yeah do it",
+            "okay", "ok", "yup", "go ahead", "yeah go ahead", "yes go ahead",
+        ),
+    ),
     ;
 
     fun heard(said: String?): Boolean {
