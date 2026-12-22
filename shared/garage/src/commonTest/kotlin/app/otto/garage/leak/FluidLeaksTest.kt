@@ -68,7 +68,7 @@ class FluidLeaksTest {
 
     @Test
     fun eachTesterCarWithACheckedSourceGetsItsOwnSpots() {
-        assertEquals(listOf("Valve cover gasket", "Cam angle sensor O-ring", "Front cam and crankshaft seals"), oilSpots("Mazda", "Miata", 1995, 1.8))
+        assertEquals(listOf("Valve cover gasket", "Cam angle sensor O-ring", "Front cam and crankshaft seals", "Oil pressure switch"), oilSpots("Mazda", "Miata", 1995, 1.8))
         assertEquals(listOf("Valve cover gasket", "Front cam and crankshaft seals"), oilSpots("Mazda", "Miata", 2001, 1.8))
         assertEquals(listOf("Valve cover gasket", "Oil filter adapter seals", "Oil pan gasket"), oilSpots("Jeep", "Cherokee", 1995, 4.0))
         assertEquals(listOf("Front crankshaft oil seal"), oilSpots("Mitsubishi", "Lancer Evolution", 2010, 2.0))
@@ -80,6 +80,17 @@ class FluidLeaksTest {
         assertEquals(listOf("Valve cover gasket and plug tube seals"), oilSpots("BMW", "M3", 2004, 3.2))
         assertEquals(listOf("Turbo band clamp", "Oil filter housing"), oilSpots("BMW", "340i", 2017, 3.0))
         assertEquals(listOf("Oil filter housing" to LeakingFluid.Coolant), parts("330i", 2020, Engine.Combustion(liters = 2.0, cylinders = 4)))
+    }
+
+    private fun miataSpots(year: Int, liters: Double): List<Pair<String, LeakingFluid>> =
+        checkedFluidLeaks.forCar(CarDetails("Mazda", "MX-5 Miata", year, Engine.Combustion(liters = liters, cylinders = 4), Fuel.Gasoline)).map { it.part to it.fluid }
+
+    @Test
+    fun aLaterMx5GetsOnlyTheSpotsMazdaNamesForItsYears() {
+        assertEquals(listOf("Water pump" to LeakingFluid.Coolant), miataSpots(2008, 2.0))
+        assertEquals(listOf("Drive belt tensioner" to LeakingFluid.EngineOil, "Water pump" to LeakingFluid.Coolant), miataSpots(2018, 2.0))
+        assertEquals(listOf("Water pump" to LeakingFluid.Coolant), miataSpots(2020, 2.0))
+        assertEquals(emptyList(), miataSpots(2023, 2.0))
     }
 
     private fun f150Spots(year: Int, induction: Induction? = null): List<String> =
