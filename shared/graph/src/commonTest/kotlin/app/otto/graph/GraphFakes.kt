@@ -20,6 +20,7 @@ import app.otto.voice.CallRating
 import app.otto.voice.MemoryFile
 import app.otto.voice.PastCall
 import app.otto.voice.PastCallsFile
+import app.otto.voice.PhoneKind
 import app.otto.voice.ServerAnswer
 import app.otto.voice.TranscriptUploads
 import app.otto.voice.UnreadableCopy
@@ -34,6 +35,7 @@ fun TestScope.phoneGraph(files: PhoneFiles, backend: BackendPorts, log: DebugLog
     GraphScopes(screen = backgroundScope, calls = backgroundScope, work = backgroundScope),
     files,
     NoRadio(),
+    PhoneKind.Android,
     { VinDecode.UnknownVin },
     backend,
     UserSwitches(MutableStateFlow(true), MutableStateFlow(true), MutableStateFlow(true)),

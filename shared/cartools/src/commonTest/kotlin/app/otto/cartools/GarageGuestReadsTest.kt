@@ -37,6 +37,7 @@ import app.otto.voice.MeaningSource
 import app.otto.voice.Measured
 import app.otto.voice.MonitorTally
 import app.otto.voice.OttoBrief
+import app.otto.voice.PhoneKind
 import app.otto.voice.Recall
 import app.otto.voice.SetupStop
 import app.otto.voice.car
@@ -76,7 +77,7 @@ class GarageGuestReadsTest {
 
     private suspend fun read(step: GuidedStep, checklist: GuestChecklist = GuestChecklist.None): GuestRead =
         GarageGuestReads(
-            GarageAdapterSetup(BluetoothRequest(), { null }) { error("a guest read never connects the user's car") },
+            GarageAdapterSetup(BluetoothRequest(), PhoneKind.Android, { null }) { error("a guest read never connects the user's car") },
             { garage },
             { Units.UsCustomary },
             { _, ask -> step.also { asked += ask } },

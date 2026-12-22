@@ -58,6 +58,7 @@ import app.otto.voice.FixedClips
 import app.otto.voice.HomeWarmUp
 import app.otto.voice.OttoCall
 import app.otto.voice.PastCallEdits
+import app.otto.voice.PhoneKind
 import app.otto.voice.Photo
 import app.otto.voice.PhotoType
 import app.otto.voice.Preconnect
@@ -126,6 +127,7 @@ class OttoPhone(backendUrl: String, tokens: TokenStore, onnx: OnnxModels, notifi
         GraphScopes(screen = screen, calls = calls, work = background),
         phoneFiles(),
         radio,
+        PhoneKind.Iphone,
         FoundationVinDecoder(http),
         BackendPorts(
             reachable = install != null,

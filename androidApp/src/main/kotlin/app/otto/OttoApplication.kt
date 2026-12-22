@@ -66,6 +66,7 @@ import app.otto.voice.ClipsAhead
 import app.otto.voice.FixedClips
 import app.otto.voice.MediaCodecClipDecoder
 import app.otto.voice.HomeWarmUp
+import app.otto.voice.PhoneKind
 import app.otto.voice.VendorWiring
 import app.otto.voice.onnx.OrtTurnModels
 import app.otto.voice.phoneCall
@@ -152,6 +153,7 @@ open class OttoApplication : Application(), BackgroundHost {
             GraphScopes(screen = scope, calls = scope, work = CoroutineScope(scope.coroutineContext + memoryWork)),
             PhoneFiles(FileText(File(filesDir, "garage.json")), garageCopies, FileText(File(filesDir, "held-adapter.json")), DriveFolder(filesDir), pastCalls.calls, pastCalls.unreadable, memory, FileText(File(filesDir, "logs/crash.json"))),
             BleRadio(this, debugLog),
+            PhoneKind.Android,
             VpicVinDecoder(OkHttpClient()),
             BackendPorts(vendorWiring.uploadsTranscripts, vendorWiring.transcriptUploads(this), vendorWiring.outcomeUploads(this), vendorWiring.logUploads(this), vendorWiring.feedback(this), vendorWiring.pushRegistrations(this)),
             UserSwitches(savedRemembers.on, savedHelpImprove.on, savedRecallAlerts.on),

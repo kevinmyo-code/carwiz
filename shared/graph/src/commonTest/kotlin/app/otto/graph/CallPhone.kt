@@ -20,6 +20,7 @@ import app.otto.voice.ModelEvent
 import app.otto.voice.ModelMessage
 import app.otto.voice.ModelRequest
 import app.otto.voice.OttoTool
+import app.otto.voice.PhoneKind
 import app.otto.voice.ReplyAudio
 import app.otto.voice.Speaker
 import app.otto.voice.VoiceLog
@@ -51,6 +52,7 @@ internal class CallPhone(private val test: TestScope, plugged: FakeCar) {
         GraphScopes(screen = test.backgroundScope, calls = test.backgroundScope, work = test.backgroundScope),
         PhoneFiles(Text(), {}, Text(), Drives(), Calls(), Unreadable(), null, Text()),
         dongle,
+        PhoneKind.Android,
         { VinDecode.UnknownVin },
         BackendPorts(false, CountedUploads(), OutcomeUploads { _ -> error("no outcome is due in these tests") }, CountedLogs(), NoFeedbackBox, NoPushServer),
         UserSwitches(MutableStateFlow(true), MutableStateFlow(true), MutableStateFlow(true)),

@@ -56,6 +56,7 @@ import app.otto.voice.GuestReads
 import app.otto.voice.KnownCars
 import app.otto.voice.MemoryBook
 import app.otto.voice.OttoCall
+import app.otto.voice.PhoneKind
 import app.otto.voice.RatingUploader
 import app.otto.voice.SetupRetry
 import app.otto.voice.StoredCallMemory
@@ -88,6 +89,7 @@ class OttoGraph(
     private val scopes: GraphScopes,
     files: PhoneFiles,
     radio: AdapterRadio,
+    phone: PhoneKind,
     private val vinDecoder: VinDecoder,
     private val backend: BackendPorts,
     switches: UserSwitches,
@@ -168,7 +170,7 @@ class OttoGraph(
         suspendsOffScreen,
     )
 
-    private val adapterSetup = GarageAdapterSetup(bluetoothRequest, { garage.garage.value }, carWatch.guided::connect)
+    private val adapterSetup = GarageAdapterSetup(bluetoothRequest, phone, { garage.garage.value }, carWatch.guided::connect)
 
     val setupRetry = SetupRetry(adapterSetup)
 

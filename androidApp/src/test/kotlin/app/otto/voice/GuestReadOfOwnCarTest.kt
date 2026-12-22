@@ -71,7 +71,7 @@ class GuestReadOfOwnCarTest {
         history = NoDriveHistory,
     )
     private val guestReads = GarageGuestReads(
-        GarageAdapterSetup(BluetoothRequest(), { null }) { error("a guest read never connects the user's car") },
+        GarageAdapterSetup(BluetoothRequest(), PhoneKind.Android, { null }) { error("a guest read never connects the user's car") },
         { garage.garage.value },
         { Units.UsCustomary },
         { _, _ ->
