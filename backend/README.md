@@ -27,7 +27,7 @@ A Rails API app. It registers installs of the phone app, checks them, deletes th
 | `GET /admin` | `200` with the control center page. It holds no data until the admin key is typed in. |
 | `GET /up` | `200` when the app boots. |
 
-Every request except `POST /installs`, `GET /admin`, `GET /admin/metrics`, `GET /admin/bills`, `GET /feedback`, `GET /call_transcripts`, `GET /call_transcripts/<id>`, `GET /diagnosis_outcomes`, and `GET /up` sends `Authorization: Bearer <token>`. A missing or unknown token gets `401`. So does a request whose install is deleted after its token is checked and before it writes, such as a second `DELETE /install`, a `POST /usage/turns`, a `POST /voice_tokens`, or a `POST /call_transcripts` that races a delete. It leaves no row behind. A request body over 4,000,000 bytes gets `413` before it is parsed, chunked or not. A day is a UTC day.
+Every request except `POST /installs`, `GET /admin`, `GET /admin/metrics`, `GET /admin/bills`, `GET /feedback`, `GET /call_transcripts`, `GET /call_transcripts/<id>`, `GET /diagnosis_outcomes`, and `GET /up` sends `Authorization: Bearer <token>`. A missing or unknown token gets `401`. So does a request whose install is deleted after its token is checked and before it writes, such as a second `DELETE /install`, a `POST /usage/turns`, a `POST /voice_tokens`, or a `POST /call_transcripts` that races a delete. It leaves no row behind. A body is a JSON object in UTF-8, and anything else gets `400`. It is read only once the token and any limit by address or install have passed. A request body over 4,000,000 bytes gets `413` before it is parsed, chunked or not. A day is a UTC day.
 
 The Gemini relay under `/gemini/` is gone. No app has called it since PR 549, and any install could stream Gemini on the owner's key through it. Only the [consult](#consults) fallback still calls Gemini, from Rails, with `GEMINI_API_KEY`.
 
@@ -327,6 +327,7 @@ Production logs at `info` and ignores `RAILS_LOG_LEVEL`. At `debug`, Rails would
 Kevin ruled on 2026-12-13, in #186, that no log line holds an IP address.
 
 - `RequestLogger`, in `lib/request_logger.rb`, replaces `Rails::Rack::Logger`. Its `Started` line keeps the method, the filtered path, and the time, and drops the client address. The request id is the tag on each line.
+- No line holds any part of a request body. `UnparsedBody`, in `lib/unparsed_body.rb`, keeps Rails from parsing it, so `Parameters` holds only the path and the query string. An action reads the body through `request_body`.
 - Only [the limits by address](#limits-by-address) read `request.remote_ip`. The IP spoofing check is off, so Rails never raises its spoofing error, whose message names the addresses in `Client-IP` and `X-Forwarded-For`. Code that reads `remote_ip` must not log it.
 - `config/puma.rb` prepends `PumaErrorTitle`, in `lib/puma_error_title.rb`, to Puma's error logger. A Puma error line keeps the time, the method, the path, and the error class. It drops the address and the error message, because a parse error's message repeats the request headers.
 - With `PUMA_DEBUG` set, Puma also dumps each failed request's headers, `X-Forwarded-For` among them. Production does not set it.

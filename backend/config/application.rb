@@ -4,6 +4,7 @@ require_relative "../lib/feedback_read_key"
 require_relative "../lib/monthly_spend_cap"
 require_relative "../lib/request_body_limit"
 require_relative "../lib/request_logger"
+require_relative "../lib/unparsed_body"
 require_relative "../lib/vin_hash"
 
 require "rails"
@@ -21,6 +22,8 @@ module Backend
     config.load_defaults 8.1
 
     config.api_only = true
+    config.action_controller.wrap_parameters_by_default = false
+    config.middleware.insert_before 0, UnparsedBody
     config.middleware.insert_before 0, RequestBodyLimit
     config.log_tags = [ :request_id ]
     config.action_dispatch.ip_spoofing_check = false

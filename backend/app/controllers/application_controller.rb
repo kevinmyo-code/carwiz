@@ -12,4 +12,6 @@ class ApplicationController < ActionController::API
     @install = authenticate_with_http_token { |token| Install.authenticate(token) }
     head :unauthorized unless install
   end
+
+  def request_body = @request_body ||= JsonBody.parse(request.raw_post)
 end
