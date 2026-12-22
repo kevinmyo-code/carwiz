@@ -16,6 +16,7 @@ import app.otto.garage.AdapterLamp
 import app.otto.garage.SavedCar
 import app.otto.garage.ScanState
 import app.otto.model.CarId
+import app.otto.model.UserName
 import app.otto.model.Units
 import app.otto.settings.Appearance
 import app.otto.sync.SyncState
@@ -154,6 +155,7 @@ class ThemedScreensTest {
         carNames = mapOf(CarId("Mum's Corolla") to "Mum's Corolla"),
         failed = false,
         onForget = {},
+        byHand = MemoryByHand(UserName.Known("Sam"), {}, { _, _, _ -> }, { _, _ -> }, {}),
         onForgetEverything = {},
         onBack = {},
         modifier = Modifier.fillMaxSize().background(OttoTheme.colors.page),

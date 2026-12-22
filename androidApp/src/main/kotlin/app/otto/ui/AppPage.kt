@@ -18,7 +18,16 @@ fun AppPage(route: Route, view: AppView, actions: AppActions, models: AppModels,
         Route.Garage -> GaragePage(view, actions, models, back, modifier)
         Route.Settings -> SettingsPage(view, actions, models, back, modifier)
         Route.Notices -> NoticesScreen(onBack = back, modifier = modifier)
-        Route.Memory -> MemoryRoute(models.memory.edits, view.choices.remembers, view.synced, view.garage.cars.associate { it.id to it.name }, onBack = back, modifier = modifier)
+        Route.Memory -> MemoryRoute(
+            models.memory.edits,
+            view.choices.remembers,
+            view.synced,
+            view.garage.cars.associate { it.id to it.name },
+            view.garage.userName,
+            onName = models.garage::name,
+            onBack = back,
+            modifier = modifier,
+        )
         Route.Adapter -> AdapterScreen(
             link = view.link,
             held = view.held,

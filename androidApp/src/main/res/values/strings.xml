@@ -690,12 +690,12 @@
     <string name="memory_unreadable">Otto could not read the notes from your calls.</string>
     <string name="memory_not_changed">Otto could not change the notes. Try again.</string>
     <string name="memory_profile">Your profile</string>
-    <string name="memory_profile_hands_on">Hands-on</string>
+    <string name="memory_profile_hands_on">Working on cars</string>
     <string name="memory_profile_tools">Tools</string>
     <string name="memory_profile_answers">Answers</string>
     <string name="memory_profile_repairs">Repairs</string>
-    <string name="memory_profile_budget">Budget</string>
-    <string name="memory_profile_shop">Shop</string>
+    <string name="memory_profile_budget">Repair budget</string>
+    <string name="memory_profile_shop">Your shop</string>
     <string name="memory_about_you">About you</string>
     <string name="memory_other_car">A car no longer in your garage</string>
     <string name="memory_call_notes">Call notes</string>
@@ -728,7 +728,7 @@
     <string name="delete_call_body">Otto deletes its transcript from this phone and any copy sent to Otto\'s server, and forgets what Otto learned only from this call.</string>
     <string name="delete_all_calls">Delete all calls</string>
     <string name="delete_all_calls_title">Delete all calls?</string>
-    <string name="delete_all_calls_body">Otto deletes every call transcript from this phone and any copy sent to Otto\'s server, and forgets everything Otto learned from your calls.</string>
+    <string name="delete_all_calls_body">Otto deletes every call transcript from this phone and any copy sent to Otto\'s server, and forgets everything he remembers about you and your cars, also what you typed in.</string>
     <string name="delete_all_calls_on_all_phones">You\'re signed in, so Otto forgets this on all your phones. The calls saved on your other phones stay.</string>
     <string name="transcript_title">Call about %1$s</string>
     <string name="transcript_title_no_car">Call with Otto</string>
