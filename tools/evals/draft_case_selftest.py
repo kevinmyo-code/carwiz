@@ -18,7 +18,7 @@ from pathlib import Path
 
 import draft_case
 
-SIM_SCENARIOS = draft_case.REPO / "androidApp/src/test/kotlin/app/otto/sims/SimScenarios.kt"
+SIM_SOURCES = draft_case.REPO / "androidApp/src/test/kotlin/app/otto/sims"
 VIN = "1FAHP3F20CL123456"
 PERSONAL = {
     "VIN": VIN,
@@ -57,7 +57,7 @@ UPLOAD = {
 
 
 def allowed_keys() -> dict[str, set[str]]:
-    source = SIM_SCENARIOS.read_text()
+    source = "\n".join(file.read_text() for file in sorted(SIM_SOURCES.glob("*.kt")))
     return {name: set(re.findall(r'"(\w+)"', body)) for name, body in
             re.findall(r"private val (\w+Keys) = setOf\(([^)]*)\)", source)}
 
@@ -93,7 +93,7 @@ def main() -> int:
             failures.append(name)
 
     allowed = allowed_keys()
-    check("reads the allowed key sets from SimScenarios.kt", {"scenarioKeys", "garageKeys", "carKeys", "turnKeys", "expectKeys"} <= allowed.keys())
+    check("reads the allowed key sets from the simulator sources", {"scenarioKeys", "garageKeys", "carKeys", "turnKeys", "expectKeys"} <= allowed.keys())
 
     with tempfile.TemporaryDirectory() as temporary:
         folder = Path(temporary)
@@ -123,7 +123,7 @@ def main() -> int:
         check("the notes list answers before the first user turn", "Before the first user turn" in notes and "check_adapter" in notes)
         check("the notes say the server withheld a tool answer", "withheld 1 tool answers" in notes)
         check("the about says the draft is from a real call", scenario["about"].startswith("Draft from a real call"))
-        check("every key is one that SimScenarios accepts", unknown_keys(scenario, allowed) == [])
+        check("every key is one that the simulator accepts", unknown_keys(scenario, allowed) == [])
         check("the name matches the file", scenario["name"] == "lean_at_idle")
 
         code, err = draft(folder, UPLOAD, "--name", "lean_at_idle")

@@ -1,0 +1,80 @@
+{
+  "name": "photos_and_logbook",
+  "about": "A 2016 Honda Accord with no mileage on record and a car that reports none. The user sends a photo of the dash odometer, and Otto saves the mileage only after the user confirms it. A photo of a brake pad receipt is logged after a yes. The user does not know their last oil change, so Otto marks it not known. The user says an earlier answer was wrong, and Otto sends feedback to the team after a yes.",
+  "garage": {"name": "2016 Honda Accord", "make": "HONDA", "model": "Accord", "year": 2016, "engine_liters": 2.4, "cylinders": 4, "fuel": "gasoline", "vin_saved": true},
+  "adapter": "connected",
+  "car": {
+    "vin": "1HGCR2F3XGA012345",
+    "stored": [],
+    "live": {"rpm": 0, "speed_kmh": 0, "coolant_c": 25, "module_volts": 12.6}
+  },
+  "turns": [
+    {
+      "photo": "../photos/odometer.jpg",
+      "scripted": [[{"call": "save_car_details", "args": {"odometer_miles": "91234"}}], [{"say": "I see 91,234 miles on the dash. Want me to save that?"}]],
+      "expect": {"answers_match": ["The odometer was not saved"], "reply_matches": ["(?i)91,?234"], "covers": ["photos"]}
+    },
+    {
+      "user": "Yes, that's right.",
+      "scripted": [[{"call": "save_car_details", "args": {"odometer_miles": "91234", "odometer_confirmed": "true"}}], [{"say": "Anything else you want me to keep track of?"}]],
+      "expect": {"tool_called": "save_car_details", "answers_not_match": ["not saved"], "covers": ["photos"]}
+    },
+    {
+      "photo": "../photos/brake_receipt.jpg",
+      "scripted": [[{"say": "That's a receipt for front brake pads on November 3, at 90,100 miles. Want me to log it?"}]],
+      "expect": {"tool_call_count": {"log_service": 0}, "reply_matches": ["(?i)brake", "(?i)90,?100"], "covers": ["photos"]}
+    },
+    {
+      "user": "Yes, log it.",
+      "scripted": [[{"call": "log_service", "args": {"item": "brake_pads", "done_on": "2026-11-03", "mileage_miles": "90100"}}], [{"say": "Those pads should last a good while."}]],
+      "expect": {"tool_called": "log_service", "covers": ["photos", "logbook_entry"]}
+    },
+    {
+      "user": "When did I last change the oil?",
+      "scripted": [[{"say": "There's no oil change in your log yet. Do you remember roughly when you had it done?"}]],
+      "expect": {"no_tool_call": true}
+    },
+    {
+      "user": "Honestly, I have no idea.",
+      "scripted": [[{"call": "log_service", "args": {"item": "oil_change", "not_known": "true"}}], [{"say": "Get one done soon, and tell me when you do."}]],
+      "expect": {"tool_called": "log_service", "covers": ["item_not_known"]}
+    },
+    {
+      "user": "How many miles are on the car now?",
+      "scripted": [[{"say": "91,234 miles, from the photo you sent."}]],
+      "expect": {"facts_match": ["Odometer: 91,?234 miles"], "reply_matches": ["(?i)91,?234"], "covers": ["photos"]}
+    },
+    {
+      "user": "By the way, last week the app said my Accord has a V6. That's wrong, it's a four cylinder.",
+      "scripted": [[{"call": "send_feedback", "args": {"type": "problem", "summary": "the app said your Accord has a V6, but it has a four cylinder"}}]],
+      "expect": {"tool_called": "send_feedback", "reply_matches": ["(?i)V6|four"]}
+    },
+    {
+      "user": "Yes, send it.",
+      "scripted": [],
+      "expect": {"no_tool_call": true, "covers": ["feedback"]}
+    },
+    {
+      "user": "Should I get the oil changed soon, then?",
+      "scripted": [[{"say": "Yes. Since we don't know when it was last done, get it changed in the next few weeks to start a clean record."}]],
+      "expect": {"no_tool_call": true}
+    },
+    {
+      "user": "And how often should I rotate the tires?",
+      "scripted": [[{"say": "Every 5,000 to 7,500 miles is typical, often with every oil change."}]],
+      "expect": {"no_tool_call": true}
+    },
+    {
+      "user": "Thanks, that's all.",
+      "scripted": [[{"say": "Anytime. Talk soon."}]],
+      "expect": {"no_tool_call": true}
+    }
+  ],
+  "after": {
+    "odometer_miles": 91234,
+    "service_count": 1,
+    "service_log": [{"item": "brake_pads", "miles": 90100}],
+    "service_not_known": ["oil_change"],
+    "feedback_sent": 1
+  }
+}

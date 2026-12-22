@@ -491,7 +491,7 @@ Kevin asked on 2026-12-17 for Otto to clear trouble codes by voice, as LEGION's 
 - The `Cleared` line says that the erase worked, not that the fault is fixed.
 - A sent clear is saved as a `CodeClear` on the car: when, the codes before, the outcome, and the mileage when the garage knows it. The garage file keeps it under `clears`, and a file from before clears still loads. `CodeClearer` then refreshes the scan, so the garage's stored codes match the car.
 - The car facts of a later call name the newest clear, so Otto knows that the user cleared the codes and not a seller. The Maintenance list on both apps shows each clear as a row beside the services.
-- The call simulations `clear_codes_confirmed` and `clear_codes_declined` run this path over the simulated car. See [the simulations readme](../tools/sims/README.md).
+- The call simulation journeys run this path over the simulated car. In `light_on_bmw` the user declines the clear, in `fixed_then_clear` the clear works, and in `misfire_comes_back` the code comes back at once. See [the simulations readme](../tools/sims/README.md).
 
 ### The Codes screen
 
