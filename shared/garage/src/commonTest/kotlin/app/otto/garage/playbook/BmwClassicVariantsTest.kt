@@ -86,7 +86,7 @@ class BmwClassicVariantsTest {
 
     @Test
     fun anE90GetsNoClassicReport() {
-        val classic = BMW_E36_OWNER_REPORTS + BMW_E46_OWNER_REPORTS + BMW_CLASSIC_BULLETIN_VARIANTS
+        val classic = BMW_E36_OWNER_REPORTS + BMW_E46_OWNER_REPORTS + BMW_CLASSIC_BULLETIN_VARIANTS + BMW_E36_BULLETIN_VARIANTS
         e90.forEach { car -> assertEquals(emptyList(), classic.filter { variant -> variant.cars.any { it.fits(car) } }) }
     }
 
@@ -183,6 +183,22 @@ class BmwClassicVariantsTest {
         assertEquals(listOf(619677), bulletins("P0420", bmw("318ti", 1997)))
         assertEquals(emptyList(), bulletins("P0420", bmw("318ti", 1998)))
         assertEquals(emptyList(), bulletins("P0420", bmw("328i", 1997)))
+    }
+
+    @Test
+    fun theTankLeakBulletinIsForTheE36CarsThatTestForALeak() {
+        listOf(bmw("328i", 1996), bmw("328iC", 1998), e36M3, bmw("318i", 1997), bmw("Z3", 1998, 1.9, 4), bmw("Z3", 1997, 2.8)).forEach { car ->
+            listOf("P0442", "P0455", "P0446").forEach { assertEquals(listOf("SI 16 05 97"), bulletinNumbers(it, car), "$it on a ${car.year} ${car.model}") }
+        }
+        assertTrue("gas cap" in findings("P0455", e36M3).single().finding)
+        assertTrue("shut-off valve" in findings("P0446", e36M3).single().finding)
+    }
+
+    @Test
+    fun theTankLeakBulletinStaysAwayFromCarsItDoesNotName() {
+        listOf(bmw("318i", 1996), bmw("318ti", 1997), bmw("323iS", 1998), bmw("328i", 1999), bmw("Z3", 1997), e46M3).forEach { car ->
+            assertEquals(emptyList(), bulletinNumbers("P0455", car), "${car.year} ${car.model}")
+        }
     }
 
     @Test
