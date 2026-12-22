@@ -3,14 +3,24 @@ package app.otto.garage.guide
 import app.otto.model.CarDetails
 import app.otto.model.Engine
 import app.otto.model.Fuel
+import app.otto.model.Induction
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class JapaneseTunerRepairGuidesTest {
-    private fun guidesFor(make: String, model: String, year: Int, liters: Double? = null): List<String> =
-        checkedRepairGuides.forCar(CarDetails(make, model, year, liters?.let { Engine.Combustion(it, 4) }, Fuel.Gasoline)).map { it.id }
+    private fun guidesFor(
+        make: String,
+        model: String,
+        year: Int,
+        liters: Double? = null,
+        fuel: Fuel? = Fuel.Gasoline,
+        induction: Induction? = null,
+    ): List<String> {
+        val engine = liters?.let { Engine.Combustion(it, 4, induction = induction) }
+        return checkedRepairGuides.forCar(CarDetails(make, model, year, engine, fuel)).map { it.id }
+    }
 
     @Test
     fun aCarTooOldForAnObd2AdapterGetsItsBlinkCodeGuide() {
@@ -113,6 +123,20 @@ class JapaneseTunerRepairGuidesTest {
         assertEquals(emptyList(), guidesFor("Suzuki", "Swift", 2020, 1.2))
     }
 
+    @Test
+    fun aSwiftWithTheSizeOfASportEngineButAnotherEngineGetsNoSwiftSportGuide() {
+        assertEquals(emptyList(), guidesFor("Suzuki", "Swift+", 2008, 1.6))
+        assertEquals(emptyList(), guidesFor("Suzuki", "Swift", 2017, 1.4))
+        assertEquals(zc33sGuides, guidesFor("Suzuki", "Swift", 2018, 1.4, induction = Induction.Turbocharged))
+    }
+
+    @Test
+    fun aSwiftSportThatMayBeTheHybridGetsNoPlugOrOilGuide() {
+        assertEquals(zc33sHybridGuides, guidesFor("Suzuki", "Swift Sport", 2021, 1.4, fuel = Fuel.Hybrid))
+        assertEquals(zc33sHybridGuides, guidesFor("Suzuki", "Swift Sport", 2021, 1.4, fuel = null))
+        assertEquals(zc33sGuides, guidesFor("Suzuki", "Swift Sport", 2019, fuel = null))
+    }
+
     private val zc31sGuides = listOf(
         "swift-sport-zc31s-spark-plugs",
         "swift-sport-zc31s-valve-clearance",
@@ -130,7 +154,7 @@ class JapaneseTunerRepairGuidesTest {
         "swift-sport-zc33s-spark-plugs",
         "swift-sport-zc33s-oil-change",
         "swift-sport-zc33s-gearbox-oil",
-        "swift-sport-zc33s-low-boost",
         "swift-sport-zc33s-recalls",
     )
+    private val zc33sHybridGuides = listOf("swift-sport-zc33s-gearbox-oil", "swift-sport-zc33s-recalls")
 }

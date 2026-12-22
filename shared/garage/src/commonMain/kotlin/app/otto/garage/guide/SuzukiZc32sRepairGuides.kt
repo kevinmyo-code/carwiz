@@ -141,8 +141,10 @@ internal val ZC32S_REPAIR_GUIDES = listOf(
             "Note what you feel. A delay as you set off points to the control valve body. Weak acceleration after many paddle shifts points " +
                 "to worn pulley hydraulics. A growl or a rattle that comes with driving points to the input shaft bearing.",
             "Find the chassis number and the date the car was first registered.",
-            "Ask a Suzuki dealer about the CVT warranty extensions. In Japan they run for ten years from the first registration and cover cars " +
-                "built from December 2011 to October 2016, so most have run out. A dealer elsewhere can say if your country has one.",
+            "Ask a Suzuki dealer about the CVT warranty extensions. In Japan they run for ten years from the first registration, so most have " +
+                "run out. A dealer elsewhere can say if your country has one.",
+            "Each fault has its own build dates. The control valve body covers December 2011 to October 2016, the input shaft bearing December " +
+                "2011 to September 2015, and the pulley December 2011 to November 2012.",
             "Ask which part has failed before you agree to a price. One owner was quoted 150,000 yen for a control valve body and 350,000 yen " +
                 "for a whole CVT.",
             "If the fluid is changed, use only Suzuki CVTF Green 2. The car holds 6.8 liters. One owner's fluid and filter change helped for a " +

@@ -134,6 +134,7 @@ class JapaneseTunerPlaybooksTest {
         assertEquals(1, ownerReportsFor("P0171", car("Suzuki", "Swift Sport", 2008)).size)
         assertEquals(emptyList(), ownerReportsFor("P0171", car("Suzuki", "Swift Sport", 2014)))
         assertEquals(emptyList(), ownerReportsFor("P0171", car("Suzuki", "Swift", 2008, 1.3)))
+        assertEquals(emptyList(), ownerReportsFor("P0171", car("Suzuki", "Swift+", 2008, 1.6)))
     }
 
     @Test
