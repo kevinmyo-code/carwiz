@@ -49,8 +49,8 @@ internal val MIATA_GEAR_OIL_GUIDES = listOf(
             "Pump in the gearbox oil until it reaches the bottom edge of the fill hole. That is about 2 liters.",
             "Put sealant on the threads of the fill plug and tighten it to 19 to 28 foot pounds.",
             DIFFERENTIAL_FILL_FIRST,
-            "Fit the drain plug with a new washer. Use the factory torque for the differential plugs.",
-            "Pump in GL-5 oil up to the edge of the fill hole. That is about 0.7 liters on a 1.6 car and 1 liter on a 1.8. Refit the fill plug.",
+            "Fit the drain plug with a new washer. On a 1.8 car, tighten it to 29 to 39 foot pounds. On a 1.6 car, use the factory torque.",
+            "Pump in GL-5 oil up to the edge of the fill hole. That is about 0.7 liters on a 1.6 car and 1 liter on a 1.8. Refit the fill plug, at 29 to 39 foot pounds on a 1.8 car and at the factory torque on a 1.6.",
             LAST_CHECK,
         ),
         cautions = listOf(
