@@ -25,16 +25,20 @@ PLAY_STEPS = {
 	"the closed test": ("release.yml", "android", "Promote that build to the closed test on Google Play"),
 }
 PLAY_REASON = "Say what the app collects."
+REVIEW_CANCELLED = "Google's review starts over"
 PLAY = f"""#!/bin/bash
 [[ "$*" != *"--data @-"* ]] || cat > /dev/null
+refuse() {{ printf '{{\n  "error": {{ "code": 403, "message": "{PLAY_REASON}" }}\n}}\n'; exit 22; }}
 case "$*" in
-	$REFUSED_CALL) printf '{{\n  "error": {{ "code": 403, "message": "{PLAY_REASON}" }}\n}}\n'; exit 22 ;;
-	*) echo '{{"id": "7"}}' ;;
+	$REFUSED_CALL) refuse ;;
+	*:commit*changesInReviewBehavior=ERROR_IF_IN_REVIEW*) [ -z "$IN_REVIEW" ] || refuse ;;
+	*:commit*) [ -z "$IN_REVIEW" ] || echo "{REVIEW_CANCELLED}" >&2 ;;
 esac
+echo '{{"id": "7"}}'
 """
-PLAY_CALLS = {"a new edit": "*/edits", "the track": "*/tracks/*", "the commit": "*:commit"}
-RELEASED = {"released": True, "says why": False}
-REFUSED = {"released": False, "says why": True}
+PLAY_CALLS = {"a new edit": "*/edits", "the track": "*/tracks/*", "the commit": "*:commit*"}
+RELEASED = {"released": True, "says why": False, "review cancelled": False}
+REFUSED = {"released": False, "says why": True, "review cancelled": False}
 
 
 def ended(result, outputs=None):
@@ -63,12 +67,12 @@ def deploy(state):
 	return {"exit code": ran.returncode, "server log shown": SERVER_LOG in ran.stdout}
 
 
-def play_release(track, refused_call):
+def play_release(track, refused_call="nothing", in_review=""):
 	workflow, job, step = PLAY_STEPS[track]
-	env = {"REFUSED_CALL": refused_call, "PLAY_TOKEN": "token", "GITHUB_RUN_NUMBER": "7", "VERSION_CODE": "7"}
+	env = {"REFUSED_CALL": refused_call, "IN_REVIEW": in_review, "PLAY_TOKEN": "token", "GITHUB_RUN_NUMBER": "7", "VERSION_CODE": "7"}
 	ran = run_step(read_jobs(workflow)[job], step, env, {"curl": PLAY, "release-notes.txt": "- A note."})
 	errors = [line for line in ran.stdout.splitlines() if line.startswith("::error::")]
-	return {"released": ran.returncode == 0, "says why": any(PLAY_REASON in line for line in errors)}
+	return {"released": ran.returncode == 0, "says why": any(PLAY_REASON in line for line in errors), "review cancelled": REVIEW_CANCELLED in ran.stdout}
 
 
 def checks_for(changed):
@@ -102,9 +106,11 @@ CASES = [
 	("nothing ships without a plan", release("failure", "skipped"), HOLDS),
 	("a deployment that ends FAILED fails the public run without the server log", deploy("FAILED"), STOPS_QUIETLY),
 	("a deployment that ends INACTIVE fails the public run without the server log", deploy("INACTIVE"), STOPS_QUIETLY),
-	*((f"a build that Google Play takes reaches {track}", play_release(track, "nothing"), RELEASED) for track in PLAY_STEPS),
+	*((f"a build that Google Play takes reaches {track}", play_release(track), RELEASED) for track in PLAY_STEPS),
 	*((f"a release to {track} says why Google Play refused {call}", play_release(track, pattern), REFUSED) for track in PLAY_STEPS for call, pattern in PLAY_CALLS.items()),
 	("a release to internal testing says why Google Play refused the bundle", play_release("internal testing", "*/bundles[?]*"), REFUSED),
+	("a build from dev waits while Google reviews something", play_release("internal testing", in_review="yes"), REFUSED),
+	("a release to the closed test replaces what Google is reviewing", play_release("the closed test", in_review="yes"), {**RELEASED, "review cancelled": True}),
 	("a change to the docs builds nothing", checks_for("docs/release.md"), set()),
 	("a change to the server tests the server", checks_for("backend/app/models/install.rb"), {"backend"}),
 	("a change to the Android app tests Android", checks_for("androidApp/src/main/AndroidManifest.xml"), {"gradle-build"}),
