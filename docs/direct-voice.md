@@ -32,6 +32,43 @@ What changes:
 
 - The backend counts no voice turn on this path, because no turn passes through it. The [limits](#limits) below apply instead.
 
+## Otto's voices
+
+Otto has a place for two voices. The standard voice is Wade. The Singaporean voice has no Cartesia voice yet, because Kevin has not picked one. Until he does, neither app shows or plays anything new.
+
+| Part | Where it lives |
+| --- | --- |
+| The voices, and the regions that start on each one | `OttoVoice` in `shared/voice` |
+| The user's pick, and the voice to speak in | `VoiceSetting` in `shared/voice` |
+| Each voice's Cartesia id and pace | `SonicSpeaker` in `shared/cartesia` |
+| The standard voice's clips | `fixed_clips` |
+| Another voice's clips, with their own `manifest.json` | `fixed_clips/<key>`, such as `fixed_clips/singaporean` |
+
+- A voice is ready when its id in `SonicSpeaker` is not empty. Settings shows **Otto's voice** only when two voices are ready.
+- The user's pick wins. With no pick, a phone in Singapore starts on the Singaporean voice, and every other phone starts on Wade. Android reads the region of the phone's locale and the country of its SIM, because many phones in Singapore are set to English (United States). The iPhone reads only its region setting.
+- A pick or a region whose voice is not ready falls back to Wade. The saved pick stays.
+- A change in a call is heard from Otto's next sentence. A sentence keeps the voice that it started in. The clips follow when the new voice's set is decoded.
+- Every tone but Slower uses the voice's own pace, because Kevin tuned the 1.5 for Wade. Slower stays at 1.0. The emotions come from the `SonicVoice` table for every voice.
+- `lines.json` is the same for every voice.
+
+### Fill the Singaporean slot
+
+1. In `SonicSpeaker.kt`, set `SINGAPOREAN_VOICE` to the Cartesia voice id and `SINGAPOREAN_PACE` to its speed.
+2. Plan the clips. The dry run spends nothing and prints the estimated cost.
+
+	```sh
+	python tools/fixed_clips/render_fixed_clips.py --voice singaporean --dry-run
+	```
+
+3. Get Kevin's approval of that cost, then render the clips.
+
+	```sh
+	python tools/fixed_clips/render_fixed_clips.py --voice singaporean --confirm-spend
+	```
+
+4. Add a sentence to `docs/play/whats-new/`, because users can now see the setting.
+5. Commit the id, the pace, and the files in `fixed_clips/singaporean` in one pull request. `FixedClipsAssetsTest` fails while a ready voice lacks a clip, or has one at another pace.
+
 ## The memory distil
 
 After a call, while no other call runs, `BedrockCallDistiller` in `shared/bedrock` sends the call's text to the same Haiku model with the same key, to pick what Otto remembers. It sends one request to the non-streaming Converse API, `/model/<profile>/converse`, and forces the `remember_call` tool, so the answer comes back as that tool's input. `DistilRequest` holds the prompt and the 16,000-character transcript cap. `DistilAnswer` holds the answer's schema and its parser, so it is the one place that defines the answer.
@@ -106,7 +143,7 @@ python tools/fixed_clips/render_fixed_clips.py --confirm-spend
 
 The set of 57 clips was rendered on 2026-12-18 for about $0.09. Every paid run needs Kevin's approval of its estimated cost first, and `--confirm-spend` records that he gave it.
 
-The dry run on 2026-12-18 planned 57 clips at about $0.08, and $0.32 if every clip needs every retry, under the default cap of $0.40. A change to the voice, the model, or a tone's speed or emotion in `shared/cartesia` makes the clips stale, and the next run renders them again. The script needs `ffmpeg` on the PATH, because it saves each clip as 64 kbps AAC-LC in an M4A, which both phones decode natively. It cuts the encoder's 1,024 samples of priming out of the clip's leading silence, so a decoder that keeps the priming plays the same lead-in as before. It decodes each file back once and refuses one that comes out short or garbled. Commit the M4A files and `manifest.json` in `fixed_clips`. `FixedClipsAssetsTest` fails if a kind is only partly rendered.
+The dry run on 2026-12-18 planned 57 clips at about $0.08, and $0.32 if every clip needs every retry, under the default cap of $0.40. A change to the voice, the model, or a tone's speed or emotion in `shared/cartesia` makes the clips stale, and the next run renders them again. The script needs `ffmpeg` on the PATH, because it saves each clip as 64 kbps AAC-LC in an M4A, which both phones decode natively. It cuts the encoder's 1,024 samples of priming out of the clip's leading silence, so a decoder that keeps the priming plays the same lead-in as before. It decodes each file back once and refuses one that comes out short or garbled. Commit the M4A files and `manifest.json` in `fixed_clips`. `FixedClipsAssetsTest` fails if a clip is missing.
 
 ## When an account runs out
 
@@ -228,10 +265,10 @@ To check a change to Otto's turn detector for free, `--replay-only` replays Otto
 
 ## Read a call's log
 
-The voice log of a direct voice call starts with a line that names the vendors:
+The voice log of a direct voice call starts with a line that names the vendors and the [voice](#ottos-voices) that the call starts in:
 
 ```
-voice vendors stt=ink-2 model=us.anthropic.claude-haiku-4-5-20251001-v1:0 model_route=bedrock tts=sonic-3.6 route=direct
+voice vendors stt=ink-2 model=us.anthropic.claude-haiku-4-5-20251001-v1:0 model_route=bedrock tts=sonic-3.6 route=direct voice=standard
 ```
 
 These lines are new on this path:
