@@ -68,12 +68,18 @@ class MitsubishiRepairGuidesTest {
     }
 
     @Test
+    fun theBoostCheckGivesEachCarItsOwnActuatorLimit() {
+        val limit = guide("evo-x-boost-check").cautions.single { "diaphragm" in it }
+        assertTrue("17 psi or more into an Evo X" in limit && "13.6 psi or more into a Ralliart" in limit)
+    }
+
     @Test
     fun theUsMirageGetsThePlugAndTheIdleMotorTestOfItsOwnManual() {
         assertTrue(guide("ck-lancer-spark-plugs").steps.any { "BPR5EKU from 2000" in it })
         assertTrue(guide("ck-lancer-rough-idle-check").steps.first().contains("68 degrees Fahrenheit or colder"))
     }
 
+    @Test
     fun anOutlanderGetsTheFluidGuideOfItsOwnTransmission() {
         assertEquals(listOf("outlander-2003-transmission-fluid-check"), guides("Outlander", 2005))
         assertTrue("outlander-cvt-fluid" in guides("Outlander", 2010, 2.4))

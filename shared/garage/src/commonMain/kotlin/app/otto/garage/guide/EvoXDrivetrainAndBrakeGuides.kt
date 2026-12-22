@@ -86,7 +86,7 @@ internal val EVO_X_DRIVETRAIN_AND_BRAKE_GUIDES = listOf(
             "Start with the gear chamber. Remove its fill plug first, then its drain plug, and let it empty.",
             "Refit that drain plug with a new gasket, and torque it to 24 foot-pounds.",
             "Pump in LSD gear oil slowly. It is thick, so take a full minute or more. Expect about 0.55 liters, or 0.58 quarts.",
-            "When the oil reaches the fill hole, wait one minute, then top it up to the hole. Refit the fill plug to the factory torque.",
+            "When the oil reaches the fill hole, wait one minute, then top it up to the hole. Refit the fill plug and torque it to 37 foot-pounds.",
             "Now do the torque transfer chamber. Remove its fill plug, then its drain plug, and let it empty.",
             "Refit that drain plug with a new gasket, and torque it to 24 foot-pounds.",
             "With the clean second pump, fill it with ATF SP III to the bottom of the fill hole. Expect 0.55 to 0.60 liters, or about 0.6 quarts.",

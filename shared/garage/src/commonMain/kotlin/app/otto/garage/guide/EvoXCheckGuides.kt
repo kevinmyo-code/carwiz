@@ -22,16 +22,17 @@ internal val EVO_X_CHECK_GUIDES = listOf(
             "Find the small rubber hoses between the wastegate actuator on the turbo and its solenoid. One that is off or cracked lets boost go too high.",
             "Unplug the wastegate solenoid. The Evo X has two. Number 1 has a brown connector, and number 2 has a black one. The Ralliart has one.",
             "Measure across the two pins of each solenoid. A good one reads 29 to 35 ohms at about 68 degrees Fahrenheit. Plug it back in.",
-            "On an Evo X, connect the pump to the wastegate actuator and add pressure slowly. The rod should start to move at 14.3 to 14.7 psi.",
+            "Connect the pump to the wastegate actuator and add pressure slowly. The rod should start to move at 14.3 to 14.7 psi " +
+                "on an Evo X, and at 11.4 to 11.8 psi on a Ralliart.",
             "Take off the turbo bypass valve. Pull about 15 inches of vacuum on its small nipple. It should hold the vacuum, and the valve should move.",
             "Fix what failed, refit everything, and clear the codes.",
             "Start the engine, listen for a hiss, then drive gently and see whether the code returns.",
-            "If everything passed, have a shop measure the boost. At full throttle in second gear above 3,000 rpm, the factory range is 12.4 to 23.0 psi " +
-                "on the Evo X, and 9.9 to 17.6 psi on the Ralliart.",
+            "If everything passed, have a shop measure the boost the way the manual does, with the wastegate solenoid bypassed. At full throttle in second " +
+                "gear above 3,000 rpm, the range is then 12.4 to 23.0 psi on the Evo X, and 9.9 to 17.6 psi on the Ralliart.",
         ),
         cautions = listOf(
             "The turbo and its pipes stay hot long after a drive.",
-            "Never put 17 psi or more into the actuator. That damages its diaphragm.",
+            "Never put 17 psi or more into an Evo X actuator, or 13.6 psi or more into a Ralliart one. That damages its diaphragm.",
             "With P0234, stay out of boost until it is fixed.",
             "Do not test boost at full throttle on a public road.",
         ),

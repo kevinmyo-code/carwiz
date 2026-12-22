@@ -89,7 +89,8 @@ internal val EVO_X_REPAIR_GUIDES = listOf(
             "If the chain is stretched and the idle is rough, do not run the engine. A jumped chain bends valves.",
             "Never turn the crankshaft counterclockwise.",
             "Do not drop anything into the chain case.",
-            "On a 2010 car, Mitsubishi's corrected steps clear the chain's learned value before the look, not only after it. That takes the factory scan tool.",
+            "On a 2010 car that had P0016 or P0017, Mitsubishi clears the chain's learned value after the repair and checks the chain again. " +
+                "That takes the factory scan tool.",
         ),
         source = "https://roadraceengineering.com/blog/2012/10/15/4b11-timing-chain-good-bad-and-ugly-mostly-ugly-not-so-much-good",
     ),
