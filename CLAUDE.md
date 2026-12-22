@@ -54,7 +54,7 @@ Follow [the team workflow](docs/proposals/team-workflow.md), which is decided. T
 | `shared/` | The Kotlin Multiplatform modules. The module table in `.claude/rules/code-structure.md` says what each holds. |
 | `iosApp/`, `.github/workflows/ios.yml` | The SwiftUI iPhone app and its simulator build, on GitHub Actions. `codemagic.yaml` holds the same build for Codemagic. See [the iOS build](docs/ios.md). |
 | `backend/` | The Rails API app on Postgres. Its readme lists the endpoints. |
-| `site/` | Otto's website, a static page. It is a draft until Kevin approves it. See [its readme](site/README.md). |
+| `site/` | Otto's website, a static page. It is online at otto.kevinwin.dev, and a merge does not update it. See [its readme](site/README.md). |
 | `infra/` | CloudFormation that Kevin applies from the laptop, such as the direct voice key user and budget, and the server alarm. See [direct voice](docs/direct-voice.md#set-it-up) and [the alarms](docs/server-down.md#how-the-alarms-work). |
 | `.scratch/` | Maps and tickets from `/wayfinder`. It does not exist until the first map. |
 
