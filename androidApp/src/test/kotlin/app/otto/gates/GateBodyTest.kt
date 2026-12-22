@@ -76,7 +76,8 @@ class GateBodyTest {
             val turns = contents(GateBody.of(case))
             val userAt = turns.indexOfLast { said -> texts(said).any { case.ask.text in it } }
             assertEquals("user", turns.last().getValue("role").jsonPrimitive.content, case.name)
-            assertEquals(turns.lastIndex - 2 * case.turn.size, userAt, case.name)
+            val toolRounds = case.turn.size + if (case.lookedUp.isEmpty()) 0 else 1
+            assertEquals(turns.lastIndex - 2 * toolRounds, userAt, case.name)
             case.turn.lastOrNull()?.let { round ->
                 assertEquals(round.calls.mapNotNull { it.response }, answerTexts(turns.last()).zip(round.calls).mapNotNull { (told, call) -> told.takeIf { call.response != null } }, case.name)
             }
