@@ -45,6 +45,7 @@ class CartesiaTextToSpeech(private val sockets: CartesiaSockets, private val tok
             }
             try {
                 soundOf(socket, context, replies)
+                if (writing.isActive) log.write("tts_context ended_early")
             } finally {
                 writing.cancel()
             }

@@ -35,7 +35,8 @@ import kotlinx.serialization.json.jsonPrimitive
 @OptIn(ExperimentalCoroutinesApi::class)
 class CartesiaTextToSpeechTest {
     private val sockets = FakeCartesiaSockets()
-    private val tts = CartesiaTextToSpeech(sockets, { "tts-token" }, VoiceLog {})
+    private val log = mutableListOf<String>()
+    private val tts = CartesiaTextToSpeech(sockets, { "tts-token" }, VoiceLog { log += it })
 
     private fun chunk(context: String, vararg bytes: Byte) = """{"type":"chunk","data":"${Base64.encode(bytes)}","done":false,"status_code":206,"step_time":1,"context_id":"$context"}"""
 
@@ -354,6 +355,22 @@ class CartesiaTextToSpeechTest {
         listener.heard(done("otto-0"))
 
         assertEquals(listOf<List<Short>?>(listOf(1)), sounds.await().heard())
+        assertEquals(emptyList(), log)
+    }
+
+    @Test
+    fun aContextThatIsDoneWhileWordsAreStillToComeIsLogged() = runTest {
+        val pieces = Channel<SpeechPiece>(Channel.UNLIMITED)
+        val sounds = async { tts.speak(pieces.consumeAsFlow(), Tone.Advisor).toList() }
+        pieces.send(words("One."))
+        runCurrent()
+        val listener = sockets.opened.single().listener
+
+        listener.heard(chunk("otto-0", 1, 0))
+        listener.heard(done("otto-0"))
+
+        assertEquals(listOf<List<Short>?>(listOf(1)), sounds.await().heard())
+        assertEquals(listOf("tts_context ended_early"), log)
     }
 
     @Test
