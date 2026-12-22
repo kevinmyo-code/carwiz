@@ -685,7 +685,7 @@ The words on this screen and on its Car row are proposals that Kevin has not sig
 
 ### Drive history
 
-Kevin picked prototype B of the live data study (`live-data-protos/B-history-*.png`), with the date as a button that opens a calendar, and days with no drives grayed out. Otto records the readings at the 10-second sweep that the drive alerts already run, so recording adds no wakeups. It records only a car in the garage. Each drive is one file in the `drives` folder, named from the car and the start time, and saved every 2 minutes and when the drive ends. A file is deleted after 30 days, with its car, and by Delete my data. The folder is left out of Android backup and transfer and out of iPhone backups, because it is bulky and short-lived, like past calls. One hour of driving with all seven readings takes about 26 KB.
+Kevin picked prototype B of the live data study (`live-data-protos/B-history-*.png`), with the date as a button that opens a calendar, and days with no drives grayed out. Otto records the readings at the 10-second sweep that the drive alerts already run, so recording adds no wakeups. It records only a car in the garage. Each drive is one file in the `drives` folder, named from the car and the start time, and saved every 2 minutes and when the drive ends. A file is kept until the user deletes its car or uses Delete my data. The folder is left out of Android backup and transfer and out of iPhone backups, so a new phone starts with no drives. One hour of driving with all seven readings takes about 26 KB, so an hour a day takes about 10 MB a year.
 
 The Car screen has a "Drive history" list row with a chevron under the Maintenance block. **Drive history** shows these.
 
@@ -703,7 +703,7 @@ The normal-range line and the sentence about time out of range in prototype B wa
 
 Kevin picked option B, problems on a timeline, on 2026-12-22. The screen draws only what the garage already saves: the scans, the clears, the repairs, and their outcomes. `SavedCar.healthTimeline` in `shared/garage` works out everything that both apps show, except the words.
 
-The chart covers the last 6 months, or the time since the first saved scan when that is shorter. The garage keeps the newest 200 scans, so a car that is scanned often can start later than its first scan. Otto knows the car only at each scan, so a mark runs from the first scan that found a code to the last one.
+The chart covers the last 6 months, or the time since the first saved scan when that is shorter. Otto knows the car only at each scan, so a mark runs from the first scan that found a code to the last one.
 
 The Car screen has a **Health history** block. The whole block opens the screen.
 

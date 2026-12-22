@@ -56,14 +56,6 @@ class DriveBookTest {
     }
 
     @Test
-    fun drivesOlderThanTheCutAreDeleted() = runTest {
-        book.save(drive(started = morning - 31.days))
-        book.save(drive())
-        book.prune(keepFrom = morning - DriveBook.KEPT_FOR)
-        assertEquals(listOf(morning), book.startTimes(daily))
-    }
-
-    @Test
     fun forgettingACarDeletesItsDrivesAndKeepsTheOthers() = runTest {
         book.save(drive())
         book.save(drive(car = truck))
