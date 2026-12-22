@@ -111,6 +111,13 @@ class CarPageRouteTest {
     }
 
     @Test
+    fun aWalkRestoredOnALockedPhoneGoesBackToTheCar() {
+        show(Route.CarWalk(gti.id))
+        compose.waitForIdle()
+        assertEquals(Route.Car(gti.id), route)
+    }
+
+    @Test
     fun shareLogbookFromMaintenanceGoesBackToMaintenance() {
         show(Route.Maintenance(gti.id))
         compose.onNode(hasScrollAction()).performScrollToNode(hasText("Share logbook"))

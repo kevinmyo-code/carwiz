@@ -138,6 +138,10 @@ sealed interface Route {
         override val back: Route = Car(car)
     }
 
+    data class CarWalk(override val car: CarId) : CarPage {
+        override val back: Route = Car3d(car)
+    }
+
     companion object {
         private const val FROM_HOME = "from-home:"
         private const val CAR = "car:"
@@ -155,6 +159,7 @@ sealed interface Route {
         private const val REPAIR_GUIDES = "repair-guides:"
         private const val REPAIR_GUIDE = "repair-guide:"
         private const val CAR_3D = "car-3d:"
+        private const val CAR_WALK = "car-walk:"
         private val savedNames: Map<String, Route> = mapOf("home" to Home, "garage" to Garage, "add-car" to AddCar(), "add-car-from-home" to AddCar(Home), "adapter" to Adapter, "settings" to Settings, "memory" to Memory, "past-calls" to PastCalls, "notices" to Notices)
 
         val Saver: Saver<Route, String> = Saver(save = { saved(it) }, restore = { restored(it) })
@@ -177,6 +182,7 @@ sealed interface Route {
             is RepairGuides -> REPAIR_GUIDES + route.car.value
             is RepairGuide -> REPAIR_GUIDE + route.guide + ":" + route.car.value
             is Car3d -> CAR_3D + route.car.value
+            is CarWalk -> CAR_WALK + route.car.value
             else -> savedNames.entries.first { it.value == route }.key
         }
 
@@ -199,6 +205,7 @@ sealed interface Route {
             saved.startsWith(REPAIR_GUIDES) -> RepairGuides(CarId(saved.removePrefix(REPAIR_GUIDES)))
             saved.startsWith(REPAIR_GUIDE) -> saved.removePrefix(REPAIR_GUIDE).split(":", limit = 2).let { (guide, car) -> RepairGuide(CarId(car), guide) }
             saved.startsWith(CAR_3D) -> Car3d(CarId(saved.removePrefix(CAR_3D)))
+            saved.startsWith(CAR_WALK) -> CarWalk(CarId(saved.removePrefix(CAR_WALK)))
             else -> savedNames[saved]
         }
 

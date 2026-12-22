@@ -51,7 +51,7 @@ class OttosTakeShotsTest {
                         car = corolla,
                         openIssues = listOf("Shakes above 60 mph"),
                         photo = null,
-                        photoActions = CarPhotoActions({}, {}, {}),
+                        photoActions = CarPhotoActions({}, {}, {}, {}),
                         units = Units.UsCustomary,
                         scan = ScanState.Idle,
                         scanActions = ScanActions({}, {}, {}, {}, {}),

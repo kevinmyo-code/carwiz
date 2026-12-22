@@ -25,6 +25,7 @@ import app.otto.obd.LogTopic
 import app.otto.storage.Car3dFile
 import app.otto.storage.Car3dFolder
 import app.otto.storage.CarPhotoFolder
+import app.otto.storage.CarWalkFolder
 import app.otto.storage.DriveFolder
 import app.otto.storage.FileText
 import app.otto.storage.MemoryFolder
@@ -41,6 +42,8 @@ import app.otto.voice.Photo
 import app.otto.voice.PhotoType
 import app.otto.voice.TranscriptLine
 import app.otto.voice.VoiceLog
+import app.otto.walk.takeAPhoto
+import app.otto.walk.walkShot
 import java.io.File
 import kotlin.io.path.createTempDirectory
 import kotlin.test.AfterTest
@@ -81,6 +84,8 @@ class AndroidFilesTest {
     private val cameraPhoto = File(folder, "cache/camera/shot.jpg")
     private val carPhotos = CarPhotoFolder(folder)
     private val car3d = Car3dFolder(folder)
+    private val sharedWalks = File(folder, "cache/car-walk")
+    private val carWalks = CarWalkFolder(folder, sharedWalks)
     private val drives = DriveBook(DriveFolder(folder))
     private val crashes = CrashKeeper(PendingLog().apply { collect(true) }, FileText(File(folder, "logs/crash.json")))
     private val halfWritten = listOf("held-adapter.json.next", "logs/crash.json.next", "$DRIVE_FOLDER/6162-100.json.next").map { File(folder, it) }
@@ -92,7 +97,7 @@ class AndroidFilesTest {
             androidWatches = address
         }
     }
-    private val own = androidFiles(folder, garageCopies, sharedLog, sharedLogbooks, cameraPhoto, carPhotos, car3d, companion, log)
+    private val own = androidFiles(folder, garageCopies, sharedLog, sharedLogbooks, cameraPhoto, carPhotos, car3d, carWalks, companion, log)
     private val phone = SavedPhoneData({}, hold, garage, memory, history, drives, crashes, {}, own, log)
 
     @AfterTest
@@ -113,6 +118,8 @@ class AndroidFilesTest {
         cameraPhoto.apply { parentFile?.mkdirs() }.writeBytes(byteArrayOf(1, 2, 3))
         carPhotos.save(CarId("civic"), Photo(byteArrayOf(4, 5, 6), PhotoType.Jpeg))
         assertIs<Car3dFile.Kept>(car3d.import(CarId("civic")) { carZip().inputStream() })
+        carWalks.keep(CarId("civic"), walkShot(slot = 0), ::takeAPhoto)
+        carWalks.zip(CarId("civic"), "Civic photos.zip")
         drives.save(RecordedDrive(CarId("civic"), now, now + 20.minutes, mapOf(LivePid.VehicleSpeed to listOf(DriveSample(0, 40.0))), emptyList()))
         crashes.keep("crash", IllegalStateException("gatt closed"))
         halfWritten.forEach { it.apply { parentFile?.mkdirs() }.writeText("half of it") }
@@ -135,6 +142,8 @@ class AndroidFilesTest {
         assertFalse(cameraPhoto.exists())
         assertEquals(null, carPhotos.photo(CarId("civic")))
         assertFalse(File(folder, Car3dFolder.NAME).exists())
+        assertFalse(File(folder, CarWalkFolder.NAME).exists())
+        assertFalse(sharedWalks.exists())
         assertEquals(emptyList(), drives.startTimes(CarId("civic")))
         assertEquals(null, crashes.saved())
         assertEquals(emptyList(), halfWritten.filter(File::exists))

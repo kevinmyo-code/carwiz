@@ -33,7 +33,7 @@ class BmwCodesTest {
                 car = car("E90", reads().copy(bmwEngine = bmwEngine)),
                 openIssues = emptyList(),
                 photo = null,
-                photoActions = CarPhotoActions({}, {}, {}),
+                photoActions = CarPhotoActions({}, {}, {}, {}),
                 units = Units.UsCustomary,
                 scan = ScanState.Idle,
                 scanActions = ScanActions({}, {}, {}, {}, {}),

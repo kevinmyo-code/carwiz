@@ -29,7 +29,7 @@ import app.otto.theme.OttoTheme
 private val modelFileTypes = arrayOf("application/zip", "application/x-zip-compressed", "application/octet-stream")
 
 @Composable
-fun Car3dRoute(car: SavedCar, viewModel: Car3dViewModel, units: Units, onBack: () -> Unit, modifier: Modifier = Modifier) {
+fun Car3dRoute(car: SavedCar, viewModel: Car3dViewModel, units: Units, onPhotograph: () -> Unit, onBack: () -> Unit, modifier: Modifier = Modifier) {
     val states by viewModel.states.collectAsStateWithLifecycle()
     val files = LocalContext.current.contentResolver
     val pick = rememberLauncherForActivityResult(OpenDocument()) { picked ->
@@ -47,23 +47,27 @@ fun Car3dRoute(car: SavedCar, viewModel: Car3dViewModel, units: Units, onBack: (
                 viewModel.noFilesApp(car.id)
             }
         },
+        onPhotograph = onPhotograph,
         onBack = onBack,
         modifier = modifier,
     )
 }
 
 @Composable
-fun Car3dScreen(car: SavedCar, state: Car3dState, units: Units, onChoose: () -> Unit, onBack: () -> Unit, modifier: Modifier = Modifier) {
+fun Car3dScreen(car: SavedCar, state: Car3dState, units: Units, onChoose: () -> Unit, onPhotograph: () -> Unit, onBack: () -> Unit, modifier: Modifier = Modifier) {
     Column(modifier) {
         TopBar(onBack) {
             Spacer(Modifier.weight(1f))
-            if (state is Car3dState.Shown) QuietButton(stringResource(R.string.car_3d_replace), onChoose)
+            if (state is Car3dState.Shown) {
+                QuietButton(stringResource(R.string.car_3d_photos), onPhotograph)
+                QuietButton(stringResource(R.string.car_3d_replace), onChoose)
+            }
         }
         ScreenTitle(stringResource(R.string.car_3d), line = car.name)
         when (state) {
             Car3dState.Loading -> Note(stringResource(R.string.car_3d_loading))
             Car3dState.Copying -> Note(stringResource(R.string.car_3d_copying))
-            is Car3dState.Empty -> NoModel(state.trouble, onChoose)
+            is Car3dState.Empty -> NoModel(state.trouble, onChoose, onPhotograph)
             is Car3dState.Shown -> {
                 state.trouble?.let { Note(stringResource(it.text)) }
                 Car3dParts(state.model, car, units, Modifier.weight(1f))
@@ -73,7 +77,7 @@ fun Car3dScreen(car: SavedCar, state: Car3dState, units: Units, onChoose: () -> 
 }
 
 @Composable
-private fun NoModel(trouble: Car3dTrouble?, onChoose: () -> Unit) {
+private fun NoModel(trouble: Car3dTrouble?, onChoose: () -> Unit, onPhotograph: () -> Unit) {
     Column(Modifier.padding(horizontal = OttoSpace.row), verticalArrangement = Arrangement.spacedBy(OttoSpace.apart)) {
         Text(
             stringResource(trouble?.text ?: R.string.car_3d_none),
@@ -81,7 +85,8 @@ private fun NoModel(trouble: Car3dTrouble?, onChoose: () -> Unit) {
             style = OttoTheme.type.body,
             color = OttoTheme.colors.ink,
         )
-        MainButton(stringResource(R.string.car_3d_choose), onChoose, Modifier.fillMaxWidth())
+        MainButton(stringResource(R.string.car_3d_photograph), onPhotograph, Modifier.fillMaxWidth())
+        SecondButton(stringResource(R.string.car_3d_choose), onChoose, Modifier.fillMaxWidth())
     }
 }
 
@@ -94,6 +99,7 @@ private fun Car3dPreview() {
             state = Car3dState.Empty(trouble = null),
             units = Units.UsCustomary,
             onChoose = {},
+            onPhotograph = {},
             onBack = {},
             modifier = Modifier.fillMaxSize().background(OttoTheme.colors.page),
         )

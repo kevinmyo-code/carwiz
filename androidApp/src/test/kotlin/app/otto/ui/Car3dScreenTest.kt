@@ -52,11 +52,12 @@ class Car3dScreenTest {
     private var shownCar by mutableStateOf(gti)
     private var state by mutableStateOf<Car3dState>(Car3dState.Loading)
     private var chosen = 0
+    private var photographed = 0
 
     private fun show(car: SavedCar, shown: Car3dState) {
         shownCar = car
         state = shown
-        compose.setContent { OttoTheme { Car3dScreen(shownCar, state, Units.UsCustomary, onChoose = { chosen++ }, onBack = {}) } }
+        compose.setContent { OttoTheme { Car3dScreen(shownCar, state, Units.UsCustomary, onChoose = { chosen++ }, onPhotograph = { photographed++ }, onBack = {}) } }
     }
 
     private fun showModel(car: SavedCar = gti, trouble: Car3dTrouble? = null) =
@@ -83,6 +84,15 @@ class Car3dScreenTest {
         compose.onNodeWithText("This car has no 3D model yet.").assertExists()
         compose.onNodeWithText("Choose a 3D car file").performClick()
         assertEquals(1, chosen)
+        compose.onNodeWithText("Photograph your car").performClick()
+        assertEquals(1, photographed)
+    }
+
+    @Test
+    fun aCarWithAModelCanStillBePhotographed() {
+        showModel()
+        compose.onNodeWithText("Photos").performClick()
+        assertEquals(1, photographed)
     }
 
     @Test

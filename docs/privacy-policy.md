@@ -482,6 +482,7 @@ These are the Android app's permissions. For the iPhone, see [the iPhone app](#t
 | Companion device, Android 13 and later | So that Android tells Otto when your adapter is in range again, and Otto reconnects without being opened. Android asks you when you pick the adapter. It stops watching for the adapter when you disconnect it, pick another one, or use **Delete my data**. |
 | Location, Android 11 and earlier | Android 11 and earlier let an app find Bluetooth devices only with location permission. Otto asks for it only on those versions, checks only whether location is switched on, and never reads where you are. |
 | Microphone | So that Otto can hear you during a call. Without it, a call works as typed chat only. |
+| Camera | To take a photo of your car, or one to show Otto during a call. Android asks the first time you take one. Choosing a photo from your gallery needs no permission. |
 | Notifications, Android 13 and later | To show a notification while a call is on or Otto is connected to your car, and to show recall alerts. |
 | Foreground service | To keep a call and the adapter link running when you leave the app. A foreground service is work that Android lets an app keep doing in the background while it shows a notification. |
 | Keep the phone awake | To keep reading your car on a drive while the screen is off, and to notice when you start it, so that a warning comes on time. Otto lets the phone sleep again at most 15 minutes after the car stops answering. Android does not ask you for it. |

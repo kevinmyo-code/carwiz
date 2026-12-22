@@ -53,7 +53,7 @@ fun OttoApp(
     deleteUploads: DeleteUploadsViewModel,
     reportIssue: ReportIssueViewModel,
     driveHistory: DriveHistoryViewModel,
-    car3d: Car3dViewModel,
+    car3d: Car3dTrial,
     trialLock: SavedTrialLock,
     units: Units,
     backgroundRefused: StateFlow<Boolean>,

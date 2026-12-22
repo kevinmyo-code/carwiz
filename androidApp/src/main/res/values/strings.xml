@@ -539,6 +539,7 @@
     <string name="call_photo_sent">Photo sent to Otto</string>
     <string name="call_photo_unreadable">Otto could not open that photo. Try another one.</string>
     <string name="call_photo_call_over">The call ended before the photo reached Otto. Call him again to send it.</string>
+    <string name="call_photo_camera_refused">Otto can\'t open the camera without your permission. Allow it in your phone\'s settings, or choose a photo.</string>
     <string name="call_photo_no_app">No app on this phone can do that. Try the other photo option.</string>
     <string name="call_bluetooth_in_settings">Allow it in the app settings, under Permissions.</string>
     <string name="call_mic_in_settings">Tap Speaker to allow it. If Android does not ask, allow the microphone in the app settings, then call Otto again.</string>

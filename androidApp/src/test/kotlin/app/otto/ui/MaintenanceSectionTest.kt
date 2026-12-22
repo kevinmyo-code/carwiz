@@ -44,7 +44,7 @@ class MaintenanceSectionTest {
                 car = car,
                 openIssues = emptyList(),
                 photo = null,
-                photoActions = CarPhotoActions({}, {}, {}),
+                photoActions = CarPhotoActions({}, {}, {}, {}),
                 units = Units.UsCustomary,
                 scan = ScanState.Idle,
                 scanActions = ScanActions({}, {}, {}, {}, {}),

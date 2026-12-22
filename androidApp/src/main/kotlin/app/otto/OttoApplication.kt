@@ -54,11 +54,13 @@ import app.otto.settings.SavedTrialLock
 import app.otto.settings.unitsFor
 import app.otto.storage.Car3dFolder
 import app.otto.storage.CarPhotoFolder
+import app.otto.storage.CarWalkFolder
 import app.otto.storage.DriveFolder
 import app.otto.storage.FileText
 import app.otto.storage.MemoryFolder
 import app.otto.storage.PastCallsFolder
 import app.otto.storage.SetAsideFolder
+import app.otto.storage.sharedWalks
 import app.otto.sync.AesGcmCipher
 import app.otto.sync.SyncServer
 import app.otto.ui.sharedPdfs
@@ -75,6 +77,9 @@ import app.otto.voice.phoneCall
 import app.otto.voice.turn.TurnModels
 import app.otto.voice.voiceLog
 import app.otto.push.fetchPushToken
+import app.otto.walk.CameraXWalkCamera
+import app.otto.walk.SensorWalkMotion
+import app.otto.walk.WalkGear
 import com.google.android.play.core.appupdate.AppUpdateManager
 import com.google.android.play.core.appupdate.AppUpdateManagerFactory
 import com.google.firebase.FirebaseApp
@@ -145,6 +150,10 @@ open class OttoApplication : Application(), BackgroundHost {
 
     val car3d: Car3dFolder by lazy { Car3dFolder(filesDir) }
 
+    val carWalks: CarWalkFolder by lazy { CarWalkFolder(filesDir, sharedWalks(cacheDir)) }
+
+    open val walkGear: WalkGear by lazy { WalkGear(CameraXWalkCamera(this), SensorWalkMotion(this)) }
+
     private val linkGate = LinkGate()
 
     protected open val pastCallsWork: CoroutineDispatcher get() = Dispatchers.IO
@@ -212,12 +221,16 @@ open class OttoApplication : Application(), BackgroundHost {
         try {
             carPhotos.remove(car)
         } finally {
-            car3d.remove(car)
+            try {
+                car3d.remove(car)
+            } finally {
+                carWalks.remove(car)
+            }
         }
     }
 
     val dataDeletion: DataDeletion by lazy {
-        val own = androidFiles(filesDir, garageCopies, sharedDebugLog(this), sharedPdfs(this), cameraShot(this).file, carPhotos, car3d, dongleCompanion, debugLog)
+        val own = androidFiles(filesDir, garageCopies, sharedDebugLog(this), sharedPdfs(this), cameraShot(this).file, carPhotos, car3d, carWalks, dongleCompanion, debugLog)
         graph.dataDeletion(vendorWiring.installToken(this), vendorWiring.installRemoval(), phoneSync, own, Dispatchers.IO)
     }
 

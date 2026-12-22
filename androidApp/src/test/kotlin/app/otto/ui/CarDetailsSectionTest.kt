@@ -39,7 +39,7 @@ class CarDetailsSectionTest {
     private val corolla = CarDetails("TOYOTA", "Corolla", 2018, Engine.Combustion(1.8, 4), Fuel.Gasoline)
     private var renames = 0
     private var removed = 0
-    private val photoActions = CarPhotoActions(onChosen = {}, onRemove = { removed++ }, onNoPhotoApp = {})
+    private val photoActions = CarPhotoActions(onChosen = {}, onRemove = { removed++ }, onNoPhotoApp = {}, onCameraRefused = {})
 
     private fun show(car: SavedCar, units: Units = Units.UsCustomary, photo: CarPhoto? = null) =
         compose.setContent { OttoTheme { CarDetailsSection(car, photo, photoActions, units, onRename = { renames++ }, now = now) } }

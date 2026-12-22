@@ -16,10 +16,9 @@ import androidx.annotation.ColorInt
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import app.otto.garage.CarSide
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonPrimitive
-
-enum class CarSide(val word: String) { Front("front"), Driver("driver"), Back("back"), Passenger("passenger") }
 
 sealed interface StagePhase {
     data object Loading : StagePhase

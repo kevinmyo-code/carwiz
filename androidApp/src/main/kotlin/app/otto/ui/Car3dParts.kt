@@ -33,10 +33,10 @@ import androidx.compose.ui.viewinterop.AndroidView
 import app.otto.R
 import app.otto.car3d.Car3dModel
 import app.otto.car3d.Car3dStage
-import app.otto.car3d.CarSide
 import app.otto.car3d.CarSpot
 import app.otto.car3d.StagePhase
 import app.otto.garage.CarPart
+import app.otto.garage.CarSide
 import app.otto.garage.PartHistory
 import app.otto.garage.SavedCar
 import app.otto.garage.partHistory

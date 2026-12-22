@@ -63,7 +63,7 @@ class Car3dTrialTest {
     private fun assertNoHintOnTheCar() {
         openTheCar()
         scrollTo("Repair guides")
-        for (hint in listOf("3D car", "Private trial")) assertFailsWith<AssertionError> { scrollTo(hint) }
+        for (hint in listOf("3D car", "Private trial", "Photograph your car")) assertFailsWith<AssertionError> { scrollTo(hint) }
     }
 
     @Test
@@ -103,6 +103,10 @@ class Car3dTrialTest {
         scrollTo("3D car")
         compose.onNodeWithText("3D car").performClick()
         compose.waitUntil(READ_WITHIN) { runCatching { compose.onNodeWithText("Choose a 3D car file").assertExists() }.isSuccess }
+        compose.onNodeWithText("Photograph your car").performClick()
+        compose.waitUntil(READ_WITHIN) { runCatching { compose.onNodeWithText("Start").assertExists() }.isSuccess }
+        compose.onNodeWithContentDescription("Back").performClick()
+        compose.onNodeWithText("Choose a 3D car file").assertExists()
         compose.onNodeWithContentDescription("Back").performClick()
         scrollTo("3D car")
     }
