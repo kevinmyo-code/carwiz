@@ -35,6 +35,7 @@ import app.otto.voice.MaintenanceBook
 import app.otto.voice.ModelEvent
 import app.otto.voice.NumberedEntry
 import app.otto.voice.OttoTool
+import app.otto.voice.OwnCars
 import app.otto.voice.PortLocations
 import app.otto.voice.SetupResult
 import app.otto.voice.SetupTrigger
@@ -69,6 +70,7 @@ class GarageCarTools(
     private val ownCar: () -> CarId?,
     private val clearing: ClearsCodes,
     private val history: DriveHistoryBook,
+    override val ownCars: OwnCars,
 ) : CarTools, CarReadings {
     override fun car(): CarSnapshot = snapshot()
 

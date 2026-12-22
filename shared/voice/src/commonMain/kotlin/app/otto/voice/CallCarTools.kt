@@ -26,15 +26,17 @@ class CallCarTools(
             CarPick.AnotherCar -> CallCar.Guest(lastGuest ?: GuestCar.NoDetails)
         }
     private var guestNumber = if (start is CallCar.Guest) 1 else 0
+    private val ownCarsVisited = setOfNotNull(startedOnId).toMutableSet()
 
     fun recorded(): String? = lastGuest?.let { guest -> guest.spoken?.let { "$it (guest car)" } ?: "a guest car" } ?: startedOn ?: garage.car().name
 
     fun carToRemember(): PastCallCar {
         if (lastGuest != null) return PastCallCar.Guest
         val ended = garage.car().id
+        val visited = ownCarsVisited + setOfNotNull(ended)
         return when {
-            ended == null && startedOnId == null -> PastCallCar.NoCar
-            ended != null && (startedOnId == null || ended == startedOnId) -> PastCallCar.Own(ended)
+            visited.isEmpty() -> PastCallCar.NoCar
+            ended != null && visited.size == 1 -> PastCallCar.Own(ended)
             else -> PastCallCar.Changed
         }
     }
@@ -61,6 +63,8 @@ class CallCarTools(
     override fun leakMap(car: CarDetails): LeakMap? = garage.leakMap(car)
 
     override val fluidLeaks: FluidLeakBook get() = garage.fluidLeaks
+
+    override val ownCars: OwnCars = CallOwnCars(garage.ownCars, { !onGarageCar }, ::nowOnOwnCar, ::nowOnFoundGuest)
 
     override fun adapter(): AdapterSeen = garage.adapter()
 
@@ -121,12 +125,28 @@ class CallCarTools(
         if (guest.scan == null && guest.reason.checklist == GuestChecklist.PrePurchase) " $CHECK_IT_OVER" else ""
 
     private suspend fun switchToGarage(): String {
-        if (chosen != CallCar.Garage) guestReads.movedToOwnCar()
-        choice.choose(CarPick.OwnCar)
+        nowOnOwnCar(leavesGuest = !onGarageCar)
         val back = garage.car().name?.let { "This call is about the user's own car again: $it." }
             ?: "This call is about the user's own car again, but no car is in the app yet."
-        val elsewhere = (garage.adapter() as? AdapterSeen.ConnectedNow)?.reads as? AdapterReads.AnotherCar ?: return back
-        return "$back But ${elsewhere.whyNotThisCar}. Say so, and ask the user to plug it into this car before you read anything from it."
+        return listOfNotNull(back, garage.adapter().plugIntoThisCar).joinToString(" ")
+    }
+
+    private suspend fun nowOnOwnCar(leavesGuest: Boolean) {
+        if (leavesGuest) guestReads.movedToOwnCar()
+        choice.choose(CarPick.OwnCar)
+        garage.car().id?.let(ownCarsVisited::add)
+    }
+
+    private suspend fun nowOnFoundGuest(scan: GuestScan, sameGuest: Boolean) {
+        val guest = lastGuest?.takeIf { sameGuest }
+        nowOnGuestRead(guest ?: GuestCar.NoDetails, scan, newGuest = guest?.scan != null || !sameGuest)
+    }
+
+    private suspend fun nowOnGuestRead(guest: GuestCar, scan: GuestScan, newGuest: Boolean) {
+        if (newGuest) guestNumber++
+        guestReads.movedToGuest()
+        lastGuest = guest.scanned(scan)
+        choice.choose(CarPick.AnotherCar)
     }
 
     private suspend fun forGuest(tool: CarTask, call: ModelEvent.ToolCall, guest: GuestCar, issues: KnownIssues): ToolAnswer = when (tool) {
@@ -143,13 +163,8 @@ class CallCarTools(
 
     private suspend fun read(guest: GuestCar): String = when (val read = guestReads.read(guest.reason.checklist)) {
         is GuestRead.Read -> {
-            val scanned = guest.scanned(read.scan)
-            if (guest.scan != null) guestNumber++
-            guestReads.movedToGuest()
-            lastGuest = scanned
-            choice.choose(CarPick.AnotherCar)
-            "The adapter read the guest car${scanned.spoken?.let { ", $it" }.orEmpty()}, and nothing from the read is saved. " +
-                SetupReport.codeWords(read.scan.codes) + " The car facts now hold this read." + frameWords(read.scan.frame)
+            nowOnGuestRead(guest, read.scan, newGuest = guest.scan != null)
+            GuestReadWords.told(car(), read.scan)
         }
         is GuestRead.OwnCar ->
             "This is the user's own ${read.car}; offer to switch with ${OttoTool.UseGarageCar.toolName}. Its VIN matches, so the read is " +
@@ -157,10 +172,6 @@ class CallCarTools(
         is GuestRead.StillTrying -> SetupReport.of(SetupResult.StillTrying(read.stage))
         is GuestRead.Stopped -> SetupReport.guestStopped(read.reason)
     }
-
-    private fun frameWords(frame: StoredFrame): String = (frame as? StoredFrame.Frame)?.let {
-        " They include the freeze frame for ${it.code}. When you say what you found, also say what the engine was doing when ${it.code} set."
-    }.orEmpty()
 
     companion object {
         val CHECK_IT_OVER =

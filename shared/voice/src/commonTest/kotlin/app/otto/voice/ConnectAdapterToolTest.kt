@@ -45,10 +45,10 @@ class ConnectAdapterToolTest {
     }
 
     @Test
-    fun aReadFromACarTheGarageDoesNotKnowAsksTheUserToAddItOnceParked() = runTest {
+    fun aReadFromACarTheGarageDoesNotKnowAsksWhoseCarItIs() = runTest {
         assertEquals(
             "The first read worked, through OBDLink CX. No trouble codes are stored. " +
-                "The read is not saved on a car yet. The app is asking which car this is, so ask the user to answer it once the car is parked.",
+                "The read is not saved on a car yet. Ask the user whose car this is, then call manage_car with name_found if it is theirs or not_mine if it is not.",
             answer(FakeAdapterSetup(SetupResult.NeedsName("OBDLink CX", emptyList()))),
         )
     }
@@ -58,7 +58,7 @@ class ConnectAdapterToolTest {
         val said = answer(FakeAdapterSetup(SetupResult.NeedsName(null, codes = null)))
         assertEquals(
             "The adapter read the car, but its trouble codes could not be read in this scan. " +
-                "The read is not saved on a car yet. The app is asking which car this is, so ask the user to answer it once the car is parked, " +
+                "The read is not saved on a car yet. Ask the user whose car this is, then call manage_car with name_found if it is theirs or not_mine if it is not, " +
                 "then call connect_adapter again to read the codes.",
             said,
         )

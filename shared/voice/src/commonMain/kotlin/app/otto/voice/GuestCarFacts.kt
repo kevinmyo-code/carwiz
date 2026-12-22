@@ -46,7 +46,7 @@ internal object GuestCarFacts {
     private fun rule(scan: GuestScan?): String =
         "- While a guest car is active, talk only about it, and do not bring up the user's own car unless the user does. " +
             (if (scan == null) NOT_READ_YET else READ_NOW) + " " +
-            "If the user says they own it or bought it, offer to add it to their garage, which they do with Add car in the app. " +
+            "If the user says they own it or bought it, offer to add it to their garage with ${OttoTool.ManageCar.toolName}. " +
             "When the user wants to talk about their own car again, call ${OttoTool.UseGarageCar.toolName}."
 
     private val READ_NOW =

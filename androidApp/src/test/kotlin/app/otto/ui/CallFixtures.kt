@@ -12,6 +12,7 @@ import app.otto.voice.Clip
 import app.otto.voice.GuestChecklist
 import app.otto.voice.GuestRead
 import app.otto.voice.GuestReads
+import app.otto.voice.demo.NoOwnCars
 import app.otto.voice.id
 import app.otto.voice.AdapterSetup
 import app.otto.voice.NoAdapterSetup
@@ -92,4 +93,5 @@ fun carTools(car: CarSnapshot = CarSnapshot.NoCar, setup: AdapterSetup = NoAdapt
     ownCar = { car.id },
     clearing = NoCodeClears,
     history = NoDriveHistory,
+    ownCars = NoOwnCars,
 )

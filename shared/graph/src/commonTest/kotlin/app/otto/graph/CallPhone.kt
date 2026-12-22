@@ -91,9 +91,9 @@ internal class CallPhone(private val test: TestScope, plugged: FakeCar) {
         return model.asked.last()
     }
 
-    fun toolAnswer(tool: OttoTool, vararg arguments: Pair<String, String>): String {
+    fun toolAnswer(tool: OttoTool, vararg arguments: Pair<String, String>, saying: String = "Check the car."): String {
         model.nextTool = ModelEvent.ToolCall(tool.toolName, arguments.toMap())
-        return ask("Check the car.").conversation.filterIsInstance<ModelMessage.ToolAnswered>().last().result
+        return ask(saying).conversation.filterIsInstance<ModelMessage.ToolAnswered>().last().result
     }
 
     private fun wait(time: Duration) {

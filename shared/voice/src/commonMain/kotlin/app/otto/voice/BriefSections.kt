@@ -155,6 +155,10 @@ internal object BriefSections {
             "${OttoTool.UseAnotherCar.toolName} at once with what they said about it. A general question about another model, " +
             "such as whether to buy one, is not that: answer it from general knowledge."
 
+    private val MANAGE_CARS =
+        "When the user asks to switch to another car of theirs, or to add, rename, or delete one, call ${OttoTool.ManageCar.toolName}. Add a " +
+            "new car of theirs before you save its details."
+
     private val GARAGE_CAR = "When they want their own car again, call ${OttoTool.UseGarageCar.toolName}."
 
     private const val ADAPTER_CARDS =
@@ -252,6 +256,7 @@ internal object BriefSections {
         BriefSection.always("feedback", FEEDBACK),
         BriefSection.always("clear-codes", CLEAR_CODES),
         BriefSection.always("guest-car", GUEST_CAR),
+        BriefSection.always("manage-cars", MANAGE_CARS),
         BriefSection("garage-car", { it.car is CarSnapshot.Guest }) { GARAGE_CAR },
         BriefSection("adapter-buying", ::adapterNeverSeen) { ADAPTER_BUYING },
         BriefSection("adapter-picks", { !adapterNeverSeen(it) }) { ADAPTER_PICKS },

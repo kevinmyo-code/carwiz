@@ -206,6 +206,15 @@ enum class OttoTool(val toolName: String, val route: ToolRoute, val wait: ToolWa
             "code's cause would show over time, such as a slow warm-up, a fuel trim, or battery voltage, and the adapter is not connected.",
         { listOf(ToolParameter(DAYS_ARGUMENT, ParameterType.Integer, "How many days back to look, from ${DAYS.first} to ${DAYS.last}. Leave it out for the last ${DEFAULT_DAYS}.", required = false)) },
     ),
+    ManageCar(
+        "manage_car",
+        ToolRoute.ManageCar,
+        ToolWait.Inline,
+        "Change the cars in the user's garage when the user asks you to: switch this call to another one, add, rename, or delete one, save " +
+            "a VIN the user reads out, or say whose car the adapter just found. The first call of delete and of set_vin changes nothing: " +
+            "it gives you what to ask. Call it again with the same values only if the user says yes on their next turn.",
+        { ManageCarArguments.parameters },
+    ),
     CheckFluidLeak(
         "check_fluid_leak",
         ToolRoute.Task(CarTask.CheckFluidLeak),
@@ -266,6 +275,6 @@ enum class OttoTool(val toolName: String, val route: ToolRoute, val wait: ToolWa
     }
 }
 
-val ModelEvent.ToolCall.switchesCar: Boolean get() = OttoTool.entries.firstOrNull { it.toolName == name }?.route is ToolRoute.Switch
+val ModelEvent.ToolCall.switchesCar: Boolean get() = OttoTool.entries.firstOrNull { it.toolName == name }?.route.let { it is ToolRoute.Switch || it == ToolRoute.ManageCar }
 
 val ModelEvent.ToolCall.wait: ToolWait get() = OttoTool.entries.firstOrNull { it.toolName == name }?.wait ?: ToolWait.Inline

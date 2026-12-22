@@ -5,6 +5,8 @@ import app.otto.model.CarId
 
 internal const val UNNAMED_CAR = "New car"
 
+fun givenNameOrUnnamed(name: String?): String = name?.trim()?.ifEmpty { null } ?: UNNAMED_CAR
+
 internal fun Garage.namedAfter(id: CarId, before: CarDetails): Garage {
     val car = car(id)?.takeIf { it.nameByOtto } ?: return this
     if (car.name != UNNAMED_CAR && car.details == before) return this

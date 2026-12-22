@@ -24,6 +24,7 @@ import app.otto.model.Units
 import app.otto.model.Vin
 import app.otto.obd.CarScan
 import app.otto.obd.Reading
+import app.otto.voice.demo.NoOwnCars
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.time.Instant
@@ -69,6 +70,7 @@ class GuestReadOfOwnCarTest {
         ownCar = { garage.garage.value?.ownCar },
         clearing = NoCodeClears,
         history = NoDriveHistory,
+        ownCars = NoOwnCars,
     )
     private val guestReads = GarageGuestReads(
         GarageAdapterSetup(BluetoothRequest(), { null }) { error("a guest read never connects the user's car") },

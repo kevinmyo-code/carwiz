@@ -25,6 +25,13 @@ internal enum class PlainYes(private val yeses: Set<String>) {
             "yeah save it", "yes do it", "yeah do it", "okay", "ok", "yup", "go ahead", "yeah go ahead", "yes go ahead",
         ),
     ),
+    DeleteCar(DeleteService.yeses),
+    SetVin(
+        setOf(
+            "save it", "yes save it", "yeah save it", "please save it", "correct", "yes correct", "thats correct", "yes thats correct", "thats right",
+            "yes thats right", "yeah thats right", "yes do it", "yeah do it", "okay", "ok", "yup", "go ahead", "yeah go ahead", "yes go ahead",
+        ),
+    ),
     ;
 
     fun heard(said: String?): Boolean {
