@@ -56,7 +56,7 @@ class BmwE46BulletinVariantsTest {
 
     @Test
     fun theConverterSealBulletinSkipsTheCarsWithoutTheZfAutomatic() {
-        assertBulletins(listOf("SI B24 03 06"), "P0741", bmw("323i", 2000), bmw("325Ci", 2006), bmw("330i", 2003), bmw("530i", 2002), bmw("Z4", 2004))
-        assertBulletins(emptyList(), "P0741", bmw("330xi", 2003), bmw("M3", 2003), bmw("325i", 2006))
+        assertBulletins(listOf("SI B24 03 06"), "P0741", bmw("323i", 2000), bmw("325Ci", 2006), bmw("330Ci", 2001), bmw("330i", 2003), bmw("530i", 2002), bmw("Z4", 2004))
+        assertBulletins(emptyList(), "P0741", bmw("323Ci", 2000), bmw("325Ci", 2000), bmw("330xi", 2003), bmw("M3", 2003), bmw("325i", 2006))
     }
 }

@@ -4,9 +4,8 @@ private val M54_CARS_UNTIL_2003 = E46_M54.madeIn(2001..2003) + CarMatch("BMW", E
     CarMatch("BMW", setOf("X5"), 2001..2003, liters = 3.0) + z3(2001..2002, 2.5, 3.0)
 
 private val E46_WITH_THE_ZF_AUTOMATIC = listOf(
-    CarMatch("BMW", setOf("323i", "323Ci"), 1999..2000),
-    CarMatch("BMW", setOf("325Ci"), 2000..2006),
-    CarMatch("BMW", setOf("330Ci"), 2001..2006),
+    CarMatch("BMW", setOf("323i"), 1999..2000),
+    CarMatch("BMW", setOf("325Ci", "330Ci"), 2001..2006),
     CarMatch("BMW", setOf("325i", "330i"), 2001..2005),
 )
 
@@ -22,7 +21,8 @@ internal val BMW_E46_BULLETIN_VARIANTS = listOf(
             "P0131", "P0132", "P0134", "P0135", "P0137", "P0138", "P0140", "P0141",
             "P0151", "P0152", "P0154", "P0155", "P0157", "P0158", "P0160", "P0161",
         ),
-        "On sixes with the M54 engine built from September 2000 to September 2003, or to June 2003 on the 5 Series, $OXYGEN_SENSOR_SOFTWARE",
+        "On sixes with the M54 engine built from September 2000 to September 2003, or to June 2003 on the 5 Series, $OXYGEN_SENSOR_SOFTWARE " +
+            "A rear-wheel drive 3 Series built from March 2003 has a newer engine computer that the bulletin does not cover.",
         Bulletin("BMW", "SI B12 07 04", null),
     ),
     PlaybookVariant(
@@ -59,9 +59,11 @@ internal val BMW_E46_BULLETIN_VARIANTS = listOf(
         codes("P0117"),
         "On sixes with the M54 engine, BMW found that the temperature gauge can jump to red for a few seconds, drop back to normal, " +
             "and set this code, though the engine is not hot. The software is the cause. It covers rear-wheel drive E46 cars built " +
-            "from September 2001 to March 2003, all-wheel drive ones to December 2005, and the X5 3.0 from June 2003. If the gauge " +
-            "stays in the red, stop and switch the engine off. Look at the freeze frame. If it shows 1,551 to 2,999 rpm, or a coolant " +
-            "temperature of 30 to 120 degrees Celsius, BMW updates the software. If not, test the coolant temperature sensor and its wiring.",
+            "from September 2001 to March 2003, all-wheel drive ones to December 2005, and the X5 3.0 from June 2003. Treat a red " +
+            "gauge as real first: stop, switch the engine off, and check the coolant level once it is cold. Then look at the freeze " +
+            "frame. If it shows 1,551 to 2,999 rpm, or a coolant temperature of 30 to 120 degrees Celsius, BMW updates the software. " +
+            "BMW also accepts an air mass of 130 to 319 milligrams per stroke, which its own scanner shows. If none of these fits, " +
+            "test the coolant temperature sensor and its wiring.",
         Bulletin("BMW", "SI B12 45 06", null),
     ),
     PlaybookVariant(
