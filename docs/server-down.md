@@ -117,7 +117,7 @@ Run the commands in [AWS CloudShell](https://console.aws.amazon.com/cloudshell/)
 	UPDATE sync_keys SET id = gen_random_uuid();
 	```
 
-7. Delete again what users deleted after the backup was made, because the restore brought it back. Ship this migration together with the line from item 6. It deletes each install, account, call transcript, and diagnostic log that `carwiz-db-old` no longer holds. It also queues the Apple token of each of those accounts, because the old server may not have reached Apple yet. [A second revocation does no harm](../backend/README.md#apple-tokens). Set `SWAPPED_AT` to a time between items 4 and 5, when the server had no database, so that the migration keeps what people sent since.
+7. Delete again what users deleted after the backup was made, because the restore brought it back. Ship this migration together with the line from item 6. It deletes each install, account, call transcript, diagnostic log, and tester request that `carwiz-db-old` no longer holds. It also queues the Apple token of each of those accounts, because the old server may not have reached Apple yet. [A second revocation does no harm](../backend/README.md#apple-tokens). Set `SWAPPED_AT` to a time between items 4 and 5, when the server had no database, so that the migration keeps what people sent since.
 
 	```ruby
 	class DeleteAgainWhatUsersDeleted < ActiveRecord::Migration[8.1]
@@ -140,6 +140,7 @@ Run the commands in [AWS CloudShell](https://console.aws.amazon.com/cloudshell/)
 	    deleted(User, :created_at).delete_all
 	    deleted(CallTranscript, :uploaded_at).delete_all
 	    deleted(DiagnosticLog, :uploaded_at).delete_all
+	    deleted(TesterRequest, :asked_at).delete_all
 	  end
 
 	  def deleted(model, written_at)
@@ -149,7 +150,7 @@ Run the commands in [AWS CloudShell](https://console.aws.amazon.com/cloudshell/)
 	end
 	```
 
-	If the damage itself deleted rows from one of these tables, take out the lines of that table. Otherwise the migration deletes those rows again. A local test on 2026-12-22 ran this migration on two databases with the schema of `dev` at `5a96cf59`.
+	If the damage itself deleted rows from one of these tables, take out the lines of that table. Otherwise the migration deletes those rows again. A local test on 2026-12-22 ran this migration on two databases with the schema of `dev` at `5a96cf59`, before the line for tester requests was added.
 
 8. Keep `carwiz-db-old` until you are sure that nothing is missing, but [for at most 7 days](#how-far-back-the-backups-go). Only the old instance holds what was written after the time that you picked. It costs about $14 a month. To remove it, turn off its deletion protection and delete it without a final snapshot:
 

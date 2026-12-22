@@ -172,6 +172,8 @@ class StoreShotsTest {
     @Test @Config(qualifiers = "w412dp-h640dp-420dpi")
     fun homeAfterTheFix() = shot("home-clear") { Home(fixed) }
 
+    @Test fun homeAfterTheFixForTheWebsite() = shot("home-clear-tall") { Home(fixed) }
+
     @Test fun callNamingTheCode() = shot("call-code") { Call(CallState.Speaking, "0:21", code) }
 
     @Test fun callWithTheWordsShown() = shot("call-words") {
