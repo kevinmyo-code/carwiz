@@ -146,6 +146,30 @@ class MitsubishiVariantsTest {
     }
 
     @Test
+    fun theBoostCodesAnswerForMitsubishiAndP0299StaysSilent() {
+        listOf("P0234", "P2263", "P0243", "P0247").forEach { assertNotNull(Playbooks.forCar(code(it), "Mitsubishi"), it) }
+        assertNull(Playbooks.forCar(code("P2263"), "BMW"))
+        assertNull(Playbooks.forCar(code("P0299"), "Mitsubishi"))
+    }
+
+    @Test
+    fun theSlowOxygenSensorSoftwareIsForTheFirstTurboYearsOnly() {
+        assertEquals(listOf("TSB-10-13-012"), bulletinNumbers("P0133", car("Lancer Evolution", 2009)))
+        assertEquals(listOf("TSB-10-13-012"), bulletinNumbers("P0133", car("Lancer", 2009, 2.0, turbo = true)))
+        assertEquals(emptyList(), bulletinNumbers("P0133", car("Lancer Evolution", 2010)))
+        assertEquals(emptyList(), bulletinNumbers("P0133", car("Lancer", 2009, 2.0)))
+    }
+
+    @Test
+    fun theOldMirageGetsItsOwnBulletins() {
+        assertEquals(listOf("TSB-99-13-007"), bulletinNumbers("P0120", car("Mirage", 1998, 1.5)))
+        assertEquals(emptyList(), bulletinNumbers("P0120", car("Mirage", 2000, 1.5)))
+        assertEquals(listOf("TSB-10-13-007"), bulletinNumbers("P0301", car("Mirage", 2001, 1.8)))
+        assertEquals(listOf("TT-124-15-001"), bulletinNumbers("P0172", car("Mirage", 2001, 1.8)))
+        assertEquals(emptyList(), bulletinNumbers("P0301", car("Mirage", 2015, 1.2)))
+    }
+
+    @Test
     fun theBoostLeakMapIsForTheTurboCarsOnly() {
         assertTrue(VacuumLeakMaps.of(car("Evo X", 2013)).drawing.plan.turbo)
         assertTrue(VacuumLeakMaps.of(car("Lancer", 2012, 2.0, turbo = true)).drawing.plan.turbo)
