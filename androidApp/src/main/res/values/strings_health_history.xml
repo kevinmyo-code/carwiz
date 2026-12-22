@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="health_history">Health history</string>
+    <string name="health_last_months">%1$s, last 6 months</string>
+    <string name="health_since">%1$s, since %2$s</string>
+    <string name="health_no_codes_since">No codes since %1$s</string>
+    <plurals name="health_codes_since">
+        <item quantity="one">%1$d code on since %2$s</item>
+        <item quantity="other">%1$d codes on, the first since %2$s</item>
+    </plurals>
+    <string name="health_note_clear">All clear on the last scan, %1$s.</string>
+    <string name="health_note_still_checking">No codes on the last scan, %1$s, but only %2$d of %3$d monitors are ready. Drive for a few days, then scan again.</string>
+    <string name="health_note_codes">Found on the last scan, %1$s.</string>
+    <string name="health_note_light">The last scan, %1$s, found the engine light on but no codes.</string>
+    <string name="health_note_not_read">The last scan, %1$s, could not read everything. Scan again.</string>
+    <string name="health_note_cleared">The codes were cleared %1$s. Scan again to check.</string>
+    <string name="health_note_not_cleared">The last clear, %1$s, was not confirmed. Scan again to check.</string>
+    <string name="health_on_now">On now</string>
+    <string name="health_fixed">Fixed %1$s</string>
+    <string name="health_last_seen">Last seen %1$s</string>
+    <string name="health_about">about %1$s</string>
+    <string name="health_more">And %1$d more</string>
+    <string name="health_light">Engine light</string>
+    <plurals name="health_light_on">
+        <item quantity="one">On once</item>
+        <item quantity="other">On %1$d times</item>
+    </plurals>
+    <string name="health_scans">Scans</string>
+    <plurals name="health_spoken_scans">
+        <item quantity="one">%1$d scan</item>
+        <item quantity="other">%1$d scans</item>
+    </plurals>
+    <string name="health_repair">Repair</string>
+    <string name="health_repairs">Repairs</string>
+    <string name="health_earlier">Earlier</string>
+    <string name="health_spoken_on">On</string>
+    <string name="health_spoken_day">%1$s %2$s</string>
+    <string name="health_spoken_days">%1$s %2$s to %3$s</string>
+    <string name="health_stayed_away">Fixed it. %1$s stayed away.</string>
+    <string name="health_came_back">Didn\'t fix it. %1$s came back %2$s.</string>
+    <string name="health_came_back_later">It worked at first. %1$s came back %2$s.</string>
+    <string name="health_you_said_worked">You said it worked.</string>
+    <string name="health_you_said_failed">You said it didn\'t work.</string>
+    <string name="health_too_soon">Too soon to tell.</string>
+    <string name="health_too_soon_scans">Too soon to tell. Otto checks it with each scan.</string>
+</resources>

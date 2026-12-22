@@ -75,7 +75,7 @@ private fun AdapterRows(adapters: List<NearbyAdapter>, actions: ScanActions, pic
 @Composable
 fun ScanReading(adapter: NearbyAdapter) {
     Muted(stringResource(R.string.scan_reading, adapter.label))
-    CallMeter(MeterMotion.Thinking, MeterSurface.Page)
+    ScanSweep()
 }
 
 @Composable

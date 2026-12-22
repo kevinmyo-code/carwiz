@@ -52,6 +52,7 @@ fun StatusBlock(
     iconPlace: IconPlace = IconPlace.Above,
     line: String? = null,
     stats: List<Stat> = emptyList(),
+    foot: (@Composable () -> Unit)? = null,
 ) {
     require(stats.size <= MOST_STATS) { "a status block shows at most $MOST_STATS stats, got ${stats.size}" }
     val colors = OttoTheme.colors
@@ -85,6 +86,10 @@ fun StatusBlock(
         if (stats.isNotEmpty()) {
             Spacer(Modifier.height(statsGap))
             Stats(stats, ink)
+        }
+        foot?.let {
+            Spacer(Modifier.height(statsGap))
+            it()
         }
     }
 }

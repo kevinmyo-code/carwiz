@@ -10,7 +10,7 @@ from pathlib import Path
 import hand_copies
 from android_strings import read_words
 from source_literals import Hole, read_literals
-from swift_words import render
+from swift_words import output_for, render
 
 STRINGS = """<?xml version="1.0" encoding="utf-8"?>
 <resources>
@@ -67,6 +67,11 @@ def main():
 		lines = render(words).splitlines()
 		for expected in EXPECTED_SWIFT:
 			check(f"writes {expected.split('(')[0].split('=')[0].strip()}", expected in lines)
+
+		feature = Path(folder) / "strings_health_history.xml"
+		check("names a feature's file after its strings file", output_for(feature).name == "WordsHealthHistory.swift")
+		check("the main file declares the enum", "enum Words {" in lines)
+		check("a feature's file extends the enum", "extension Words {" in render(words, feature).splitlines())
 
 		literals = read_literals(SWIFT, swift=True)
 		check("reads a nested literal inside an interpolation", any(l.pieces == ("Default",) for l in literals))

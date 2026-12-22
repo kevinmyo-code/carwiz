@@ -6,9 +6,14 @@ final class CodesModel: ObservableObject {
 
     private let phone: OttoPhone
     private var open: OpenCodes?
+    private var start: CodesStart?
 
     init(phone: OttoPhone) {
         self.phone = phone
+    }
+
+    func startNext(_ start: CodesStart) {
+        self.start = start
     }
 
     func show(_ car: GarageShown.Car) {
@@ -16,6 +21,12 @@ final class CodesModel: ObservableObject {
         open = phone.openCodes(car: source) { [weak self] view in
             self?.step = CodesStep(view: view)
         }
+        switch start {
+        case .scan: scan()
+        case .askToClear: askToClear()
+        case nil: break
+        }
+        start = nil
     }
 
     func leave() {

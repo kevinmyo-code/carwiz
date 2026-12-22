@@ -7,13 +7,18 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextReplacement
+import app.otto.garage.CodesStart
+import app.otto.garage.Garage
 import app.otto.garage.SavedCar
 import app.otto.garage.ScanState
 import app.otto.garage.VinDecode
+import app.otto.garage.readTypedVin
 import app.otto.model.CarDetails
 import app.otto.model.Engine
 import app.otto.model.Fuel
@@ -22,13 +27,11 @@ import app.otto.model.OdometerReading
 import app.otto.model.OdometerReadings
 import app.otto.model.OdometerSource
 import app.otto.model.Units
-import app.otto.obd.CodeMeaning
-import app.otto.obd.CodeMeanings
-import app.otto.obd.DtcCode
 import app.otto.obd.Reading
 import app.otto.theme.OttoTheme
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.days
 import org.junit.Rule
@@ -42,10 +45,11 @@ class CarDashboardTest {
 
     private val taps = mutableListOf<String>()
 
-    private fun show(car: SavedCar, callLive: Boolean = false) = compose.setContent {
+    private fun show(car: SavedCar, callLive: Boolean = false, picked: Boolean = true) = compose.setContent {
         OttoTheme {
             CarDashboard(
                 car = car,
+                picked = picked,
                 openIssues = emptyList(),
                 photo = null,
                 photoActions = CarPhotoActions({}, {}, {}),
@@ -56,12 +60,14 @@ class CarDashboardTest {
                 onBack = {},
                 onSwitch = { taps += "switch" },
                 onRename = { taps += "rename $it" },
+                vinActions = VinActions(read = { Garage(listOf(car)).readTypedVin(car.id, it) }, onType = { taps += "vin $it" }),
                 onMaintenance = { taps += "maintenance" },
                 onCall = { taps += "call" },
                 onAsk = {},
                 onRepairAnswer = { _, _ -> },
                 onLiveData = { taps += "live" },
-                onCodes = { taps += "codes" },
+                onCodes = { taps += if (it == CodesStart.Scan) "scan codes" else "clear codes" },
+                onHealthHistory = { taps += "health history" },
                 onShareScan = { taps += "share" },
                 onDriveHistory = { taps += "drive history" },
                 onGuides = { taps += "repair guides" },
@@ -75,13 +81,25 @@ class CarDashboardTest {
         compose.onAllNodesWithText(text).onFirst().assertExists()
     }
 
-    private fun meaning(code: String) = (CodeMeanings.of(DtcCode.parse(code)!!, null) as CodeMeaning.Known).text
-
     private fun known(car: SavedCar) = car.copy(
         vin = corollaVin,
         decode = VinDecode.Decoded(CarDetails("TOYOTA", "Corolla", 2018, Engine.Combustion(1.8, 4), Fuel.Gasoline), warnings = emptySet()),
         odometers = OdometerReadings.of(OdometerReading(Miles(64_000), Clock.System.now() - 2.days, OdometerSource.Told)),
     )
+
+    @Test
+    fun howTheCarWasBuiltShowsOnlyOnceItsVinIsDecoded() {
+        show(car("GTI", reads()))
+        compose.onNode(hasScrollAction()).performScrollToNode(hasText("About this car"))
+        compose.onNodeWithText("How it was built").assertDoesNotExist()
+    }
+
+    @Test
+    fun howTheCarWasBuiltSitsAboveAboutThisCar() {
+        show(builtTruck())
+        find("About this car")
+        assertTrue(compose.onNodeWithText("How it was built").fetchSemanticsNode().positionInRoot.y < compose.onNodeWithText("About this car").fetchSemanticsNode().positionInRoot.y)
+    }
 
     @Test
     fun theCallPillCallsOttoAboutThisCar() {
@@ -105,11 +123,32 @@ class CarDashboardTest {
     }
 
     @Test
-    fun scanAndClearCodesOpensFromTheCar() {
+    fun theStatusBlockScansAndClearsTheCodes() {
         show(car("GTI", reads(stored = codes("P0171"))))
-        compose.onNode(hasScrollAction()).performScrollToNode(hasText("Scan and clear codes"))
-        compose.onNodeWithText("Scan and clear codes").performClick()
-        assertEquals(listOf("codes"), taps)
+        compose.onNodeWithText("Scan codes").performClick()
+        compose.onNodeWithText("Clear codes").performScrollTo().performClick()
+        assertEquals(listOf("scan codes", "clear codes"), taps)
+    }
+
+    @Test
+    fun aCarWithNothingStoredOffersOnlyAScan() {
+        show(car("GTI", reads(pending = codes("P0171"))))
+        compose.onNodeWithText("Scan codes").assertExists()
+        compose.onNodeWithText("Clear codes").assertDoesNotExist()
+    }
+
+    @Test
+    fun aCarThatWasNeverScannedOffersAScan() {
+        show(car("GTI"))
+        compose.onNodeWithText("Scan codes").performClick()
+        assertEquals(listOf("scan codes"), taps)
+    }
+
+    @Test
+    fun aCarThatIsNotSelectedOffersNoClear() {
+        show(car("GTI", reads(stored = codes("P0171"))), picked = false)
+        compose.onNodeWithText("Scan codes").assertExists()
+        compose.onNodeWithText("Clear codes").assertDoesNotExist()
     }
 
     @Test
@@ -177,7 +216,7 @@ class CarDashboardTest {
     @Test
     fun aCarMissingDetailsCarriesTheMarker() {
         show(car("Corolla", reads()))
-        compose.onNodeWithText("Missing").assertExists()
+        find("Missing")
         compose.onNodeWithText("Make, model, year, engine, fuel type, odometer").assertExists()
     }
 
@@ -204,6 +243,17 @@ class CarDashboardTest {
         compose.onNode(hasSetTextAction() and hasText("Name")).performTextReplacement("Daily ")
         compose.onNodeWithText("Save").performClick()
         assertEquals(listOf("rename Daily"), taps)
+    }
+
+    @Test
+    fun aVinTypedOnTheCarScreenIsSavedAndTheSheetCloses() {
+        show(car("Old Jeep", reads().copy(vin = Reading.NotRead.NoData)))
+        find("Type the VIN")
+        compose.onNodeWithText("Type the VIN").performClick()
+        compose.onNode(hasSetTextAction()).performTextReplacement("2T1BURHE0JC000001")
+        compose.onNodeWithText("Save").performClick()
+        assertEquals(listOf("vin 2T1BURHE0JC000001"), taps)
+        compose.onNodeWithText("Save").assertDoesNotExist()
     }
 
     @Test
@@ -259,13 +309,26 @@ class CarDashboardTest {
     }
 
     @Test
-    fun historyListsCodesFromEarlierScansWithTheDayLastSeen() {
-        val car = car("Corolla", reads(stored = codes("P0442")), reads())
-        show(car)
-        find("History")
-        find("P0442")
-        find(meaning("P0442"))
-        find(dayText(car.scans.first().at))
+    fun theHealthHistoryBlockOpensItsScreen() {
+        show(car("Corolla", reads(stored = codes("P0442")), reads()))
+        find("Health history")
+        compose.onNodeWithText("Health history").performClick()
+        assertEquals(listOf("health history"), taps)
+    }
+
+    @Test
+    fun theHealthHistoryBlockNamesThreeCodesAndCountsTheRest() {
+        show(car("Corolla", reads(stored = codes("P0442", "P0171", "P0300", "P0420", "P0456"))))
+        find("And 2 more")
+        compose.onNodeWithContentDescription("P0171, ${meaning("P0171")}", substring = true).assertExists()
+        compose.onNodeWithContentDescription("P0456, ${meaning("P0456")}", substring = true).assertDoesNotExist()
+    }
+
+    @Test
+    fun aCarWithOneCleanScanHasNoHealthHistoryYet() {
+        show(car("Corolla", reads()))
+        find("Drive history")
+        compose.onNodeWithText("Health history").assertDoesNotExist()
     }
 
     @Test

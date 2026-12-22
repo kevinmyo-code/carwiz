@@ -51,6 +51,7 @@ class CallRatingShotsTest {
                     adapter = AdapterLamp.Connected,
                     rateAsk = RateAsk(Instant.parse("2026-12-12T09:00:00Z"), question),
                     onRate = { _, _ -> },
+                    onBuildOfferClosed = {},
                     onCall = {},
                     onGo = {},
                     onShown = {},

@@ -4,6 +4,7 @@ import android.graphics.Bitmap
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import app.otto.garage.ClearEnd
@@ -35,8 +36,10 @@ class CodesShotsTest {
 
     private fun show(dark: Boolean, step: CodesStep, car: SavedCar = gti) {
         compose.setContent {
-            OttoTheme(dark) {
-                CodesScreen(car, picked = true, step, CodesActions({}, {}, {}, {}), onOpenCode = {}, onShare = {}, onBack = {}, Modifier.fillMaxSize().background(OttoTheme.colors.page))
+            CompositionLocalProvider(LocalReducedMotion provides true) {
+                OttoTheme(dark) {
+                    CodesScreen(car, picked = true, step, CodesActions({}, {}, {}, {}), onOpenCode = {}, onShare = {}, onBack = {}, Modifier.fillMaxSize().background(OttoTheme.colors.page))
+                }
             }
         }
     }
@@ -63,6 +66,15 @@ class CodesShotsTest {
         show(dark, CodesStep.Ended(CodeClear(Clock.System.now(), stored, ClearEnd.Cleared, null)), clearedGti)
         return compose.activity.screen("codes-cleared-${look(dark)}").apply { assertCorner(palette(dark).page) }
     }
+
+    private fun scanning(dark: Boolean): Bitmap {
+        show(dark, CodesStep.Scanning)
+        return compose.activity.screen("codes-scanning-${look(dark)}").apply { assertShows(palette(dark).scan) }
+    }
+
+    @Test fun scanningInLight() { scanning(dark = false) }
+
+    @Test fun scanningInDark() { scanning(dark = true) }
 
     @Test fun idleInLight() { idle(dark = false) }
 

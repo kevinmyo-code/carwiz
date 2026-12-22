@@ -51,7 +51,7 @@ class CodesScreenTest {
     @Test
     fun theButtonsScanAndAskToClear() {
         show()
-        compose.onNodeWithText("Scan now").performClick()
+        compose.onNodeWithText("Scan codes").performClick()
         compose.onNodeWithText("Clear codes").performClick()
         assertEquals(listOf("scan", "clear"), taps)
     }
@@ -100,7 +100,7 @@ class CodesScreenTest {
         step = CodesStep.Clearing
         show()
         compose.onNodeWithText("Clearing. Keep the ignition on.").assertExists()
-        compose.onNodeWithText("Scan now").assertIsNotEnabled()
+        compose.onNodeWithText("Scan codes").assertIsNotEnabled()
         compose.onNodeWithText("Clear codes").assertIsNotEnabled()
     }
 

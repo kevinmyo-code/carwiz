@@ -56,6 +56,9 @@ enum FixedScreen {
         if let fixed = DriveHistoryShown.screenshots[name] {
             return AnyView(DriveHistoryScreen(shown: fixed, calendar: { _ in DriveHistoryShown.fixedCalendar }, onPickDay: { _ in }, onPickReading: { _ in }, onBack: {}, startsPicking: name == "drive-history-calendar"))
         }
+        if let fixed = HealthHistoryShown.screenshots[name] {
+            return AnyView(HealthHistoryScreen(car: "Daily driver", shown: fixed, callLive: false, onCall: {}, onBack: {}))
+        }
         if name == "transcript" || name == "delete-call" {
             return AnyView(TranscriptScreen(call: PastCallsShown.fixedCall, callLive: false, synced: true, onCall: {}, onDelete: {}, onBack: {}, startsAsking: name == "delete-call"))
         }

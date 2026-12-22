@@ -27,6 +27,7 @@ import androidx.lifecycle.compose.LifecycleStartEffect
 import app.otto.R
 import app.otto.garage.AdapterLamp
 import app.otto.garage.SavedCar
+import app.otto.garage.buildFactsToTell
 import app.otto.model.CarId
 import app.otto.model.Units
 import app.otto.theme.OttoSize
@@ -45,6 +46,7 @@ fun HomeScreen(
     adapter: AdapterLamp,
     rateAsk: RateAsk?,
     onRate: (RateAsk, CallRating) -> Unit,
+    onBuildOfferClosed: (CarId) -> Unit,
     onCall: () -> Unit,
     onGo: (Route) -> Unit,
     onShown: () -> Unit,
@@ -63,7 +65,9 @@ fun HomeScreen(
                 FillBelow(
                     above = {
                         HomeCarBlocks(car, units, onGo)
-                        rateAsk?.takeUnless { callLive }?.let { ask -> CallRatingBlock(ask.question, onRate = { onRate(ask, it) }) }
+                        if (!callLive) {
+                            if (rateAsk != null) CallRatingBlock(rateAsk.question, onRate = { onRate(rateAsk, it) }) else BuildOffer(car, onBuildOfferClosed)
+                        }
                     },
                     fill = { CallBlock(stringResource(if (callLive) R.string.home_return else R.string.call_otto), callAbout(car), onCall) },
                     modifier = Modifier.heightIn(min = room),
@@ -91,6 +95,12 @@ private fun HomeTopBar(cars: List<SavedCar>, car: HomeCar, callLive: Boolean, pi
             }
         }
     }
+}
+
+@Composable
+private fun BuildOffer(car: HomeCar, onClosed: (CarId) -> Unit) {
+    val own = (car as? HomeCar.Own)?.car ?: return
+    own.buildFactsToTell()?.let { BuildOfferBlock(it, onClose = { onClosed(own.id) }) }
 }
 
 @Composable
@@ -133,6 +143,7 @@ private fun HomePreview() {
             adapter = AdapterLamp.Connected,
             rateAsk = null,
             onRate = { _, _ -> },
+            onBuildOfferClosed = {},
             onCall = {},
             onGo = {},
             onShown = {},

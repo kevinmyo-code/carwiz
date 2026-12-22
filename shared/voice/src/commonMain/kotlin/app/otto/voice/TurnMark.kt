@@ -49,6 +49,10 @@ sealed interface TurnMark {
 
     data class IntroductionFailed(val step: IntroStep, val cause: String) : TurnMark
 
+    data object BuildFactsTold : TurnMark
+
+    data class BuildFactsNotSaved(val cause: String) : TurnMark
+
     data object TypedTurn : TurnMark
 
     data object AppTurn : TurnMark

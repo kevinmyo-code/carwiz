@@ -1,4 +1,4 @@
-"""Read Android's strings.xml into the words and format slots that the app shows.
+"""Read Android's strings files into the words and format slots that the app shows.
 
 The rules follow aapt2: XML entities decode, and a backslash escapes the next character. A string
 with edge spaces, a run of spaces, or a bare double quote stops the script, because aapt2 folds or
@@ -13,7 +13,8 @@ from dataclasses import dataclass
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-STRINGS = ROOT / "androidApp/src/main/res/values/strings.xml"
+VALUES = ROOT / "androidApp/src/main/res/values"
+STRINGS = VALUES / "strings.xml"
 ESCAPES = {"n": "\n", "t": "\t", "'": "'", '"': '"', "\\": "\\", "@": "@", "?": "?"}
 SLOT = re.compile(r"%(?:(\d+)\$)?(,d|\.1f|[sd])")
 QUANTITIES = ("one", "other")
@@ -81,7 +82,15 @@ def element_text(element, name):
 	return pieces(unescape(element.text or "", name), name)
 
 
-def read_words(path=STRINGS):
+def strings_files():
+	return [STRINGS, *sorted(VALUES.glob("strings_*.xml"))]
+
+
+def read_all_words():
+	return [word for path in strings_files() for word in read_words(path)]
+
+
+def read_words(path):
 	words = []
 	for element in ET.parse(path).getroot():
 		name = element.get("name")
