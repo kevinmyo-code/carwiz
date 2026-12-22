@@ -100,6 +100,10 @@ sealed interface TurnMark {
 
     data object AskedStillThere : TurnMark
 
+    data class ModelPrimed(val took: Duration) : TurnMark
+
+    data class ModelPrimeFailed(val cause: String) : TurnMark
+
     data class ModelRewarmed(val quiet: Duration, val took: Duration) : TurnMark
 
     data class ModelRewarmFailed(val quiet: Duration, val cause: String) : TurnMark
