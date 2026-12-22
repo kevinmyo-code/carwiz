@@ -7,7 +7,6 @@ class RepairCase
 
   def initialize(outcome)
     @outcome = outcome
-    @evidence = outcome.evidence || {}
   end
 
   def to_h
@@ -45,7 +44,9 @@ class RepairCase
 
   private
 
-  attr_reader :outcome, :evidence
+  attr_reader :outcome
+
+  def evidence = outcome.evidence || {}
 
   def permission
     {
