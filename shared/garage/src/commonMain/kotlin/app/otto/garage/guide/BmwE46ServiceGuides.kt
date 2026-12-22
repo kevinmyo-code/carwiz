@@ -62,6 +62,7 @@ internal val BMW_E46_SERVICE_GUIDES = listOf(
             "Never drive without the reinforcement plate. BMW says that it can damage the front axle.",
             "On a 2001 car with a manual transmission, ask a dealer about recalls 01V-206 and 02V-138 first. They replace the electric fan for free, because it can fail, overheat the engine, or catch fire.",
             "If the temperature climbs past normal or the heater blows cold, switch the engine off. Air may be trapped. BMW shops now fill a drained system with a vacuum tool for that reason.",
+            "If the engine ever overheated badly, tell the shop before anyone takes the cylinder head off. Heat can weaken the head bolt threads in the aluminum block, so BMW checks the bolts first.",
             "The vent screw is plastic. BMW gives it only 2 newton meters.",
             "Coolant is poisonous to pets and children. Catch all of it.",
         ),

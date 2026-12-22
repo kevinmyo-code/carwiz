@@ -23,6 +23,7 @@ internal fun CarPiece.over(older: CarPiece): CarPiece = when (this) {
     is CarPiece.OdometerRead -> readOver(older as CarPiece.OdometerRead)
     is CarPiece.Logged -> if ((older as CarPiece.Logged).copies > copies) older else this
     is CarPiece.Diagnosed -> CarPiece.Diagnosed(diagnosis.over((older as CarPiece.Diagnosed).diagnosis))
+    is CarPiece.LeftFactoryWith -> if ((older as CarPiece.LeftFactoryWith).sheet.givenAt > sheet.givenAt) older else this
     is CarPiece.Interval, is CarPiece.Scanned, is CarPiece.Cleared -> this
 }
 

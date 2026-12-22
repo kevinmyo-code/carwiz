@@ -245,7 +245,7 @@ enum GarageShot {
         return truck
     }()
 
-    private static let builtTruck = GarageShown.Car(
+    static let builtTruck = GarageShown.Car(
         id: "c7",
         name: "Weekend truck",
         vin: "1FTEW1EG0GZ000000",
@@ -352,7 +352,7 @@ struct GarageShotView: View {
         case let .adapter(shown):
             AdapterScreen(shown: shown, actions: actions, onForget: {}, onBack: {})
         case let .car(car, typingVin):
-            CarScreen(car: car, scan: .idle, scanActions: actions, callLive: false, onRename: { _ in }, vinCheck: { _ in "Empty" }, onTypeVin: { _ in }, onMaintenance: {}, onPhoto: { _ in }, onRemovePhoto: {}, onCall: {}, onAsk: { _ in }, onRepairAnswer: { _, _ in }, onLiveData: {}, onSwitch: {}, onDriveHistory: {}, onHealthHistory: {}, onGuides: {}, onOpenCode: { _ in }, onCodes: { _ in }, onShareScan: {}, onBack: {}, startsTypingVin: typingVin)
+            CarScreen(car: car, scan: .idle, scanActions: actions, callLive: false, onRename: { _ in }, vinCheck: { _ in "Empty" }, onTypeVin: { _ in }, buildSheet: .ignored, onMaintenance: {}, onPhoto: { _ in }, onRemovePhoto: {}, onCall: {}, onAsk: { _ in }, onRepairAnswer: { _, _ in }, onLiveData: {}, onSwitch: {}, onDriveHistory: {}, onHealthHistory: {}, onGuides: {}, onOpenCode: { _ in }, onCodes: { _ in }, onShareScan: {}, onBack: {}, startsTypingVin: typingVin)
         case let .aboutCar(car):
             ScrollView {
                 VStack(alignment: .leading, spacing: OttoSpace.apart) {

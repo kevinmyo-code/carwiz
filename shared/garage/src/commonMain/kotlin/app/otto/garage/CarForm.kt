@@ -8,6 +8,7 @@ import app.otto.model.OdometerReading
 import app.otto.model.OdometerSource
 import app.otto.model.Units
 import app.otto.model.Vin
+import app.otto.model.VinText
 import kotlin.time.Clock
 import kotlin.time.Instant
 import kotlinx.datetime.TimeZone
@@ -66,7 +67,7 @@ private fun CarForm.readEngine(): Engine? =
 
 private fun CarForm.readOdometer(): Int? = typedDistance(odometer)
 
-internal fun typedVin(text: String): Vin? = Vin.parse(text.trim().uppercase())
+internal fun typedVin(text: String): Vin? = (VinText.read(text) as? VinText.Valid)?.vin
 
 internal fun typedDistance(text: String): Int? = text.filterNot { it == ',' || it.isWhitespace() }.toIntOrNull()?.takeIf { it >= 0 }
 

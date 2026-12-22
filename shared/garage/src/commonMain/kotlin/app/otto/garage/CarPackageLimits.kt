@@ -33,7 +33,7 @@ internal object CarPackageLimits {
         is CarPiece.Logged -> piece.entry.done.isBefore(sentAt) && piece.entry.mileage.isPlausible()
         is CarPiece.Scanned -> piece.scan.at.isBefore(sentAt)
         is CarPiece.Cleared -> piece.clear.at.isBefore(sentAt) && piece.clear.miles.isPlausible()
-        is CarPiece.Identity, is CarPiece.Named, is CarPiece.Noted, is CarPiece.Interval, is CarPiece.Diagnosed -> true
+        is CarPiece.Identity, is CarPiece.Named, is CarPiece.Noted, is CarPiece.Interval, is CarPiece.Diagnosed, is CarPiece.LeftFactoryWith -> true
     }
 
     private fun DoneWhen.isBefore(sentAt: Instant): Boolean = when (this) {

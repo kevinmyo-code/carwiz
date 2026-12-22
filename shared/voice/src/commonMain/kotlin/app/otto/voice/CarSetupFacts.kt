@@ -29,6 +29,7 @@ internal object CarSetupFacts {
         detailsLine(setup.details),
         ENGINE_NOT_KNOWN.takeIf { setup.details.engine == null && name(setup.details) != null },
         ExactCarFacts.buildLine(setup.details.build),
+        FactoryOptionFacts.line(setup.factoryOptions),
         ExactCarFacts.decodeLine(setup.decodeWarnings),
         ExactCarFacts.exactLine(setup.exact, setup.details),
         setup.odometer?.let { odometerLine(it, units, zone) },

@@ -26,5 +26,5 @@ internal sealed interface Filing {
 
 internal fun Filing.filed(scan: Scan): SavedCar = when (this) {
     is Filing.VinMatch, is Filing.OnAdapter -> car.scanned(scan)
-    is Filing.UserPicked, is Filing.Selected -> car.copy(vin = car.vin ?: scan.vin).scanned(scan)
+    is Filing.UserPicked, is Filing.Selected -> car.withVin(car.vin ?: scan.vin).scanned(scan)
 }

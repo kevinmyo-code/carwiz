@@ -1,8 +1,10 @@
 package app.otto.ui
 
+import app.otto.garage.BuildSheet
 import app.otto.garage.Garage
 import app.otto.garage.SavedCar
 import app.otto.garage.Scan
+import app.otto.garage.SheetCheck
 import app.otto.garage.TypedVin
 import app.otto.garage.VinDecode
 import app.otto.garage.editService
@@ -14,6 +16,7 @@ import app.otto.model.CarId
 import app.otto.model.Drive
 import app.otto.model.Engine
 import app.otto.model.EngineForm
+import app.otto.model.FactoryOption
 import app.otto.model.Fuel
 import app.otto.model.Miles
 import app.otto.model.OdometerReading
@@ -86,7 +89,21 @@ fun builtTruck(build: Build = factoryBuild) = car("Weekend truck", reads().copy(
     decode = VinDecode.Decoded(CarDetails("Ford", "F-150", 2016, Engine.Combustion(3.5, 6), Fuel.Gasoline, build), warnings = emptySet()),
 )
 
+val bmwSheet = BuildSheet(
+    listOf(
+        "205" to "Automatic gearbox",
+        "2TB" to "Sport automatic transmission with shift paddles",
+        "248" to "Heated steering wheel",
+        "403" to "Glass roof, electrical",
+        "676" to "Hi-fi speakers",
+        null to "Tow package",
+    ).map { (code, name) -> FactoryOption.of(code, name)!! },
+    givenAt = Clock.System.now(),
+)
+
 val noVinTyped = VinActions({ TypedVin.Empty }, {})
+
+val noSheetGiven = BuildSheetActions(synced = false, check = { SheetCheck.NoOptions }, onSave = {}, onRemove = {})
 
 fun SavedCar.drivenTo(miles: Int) = copy(odometers = OdometerReadings.of(OdometerReading(Miles(miles), Clock.System.now(), OdometerSource.Car)))
 

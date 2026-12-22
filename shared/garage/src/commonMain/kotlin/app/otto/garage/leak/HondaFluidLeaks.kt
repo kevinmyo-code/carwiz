@@ -1,6 +1,7 @@
 package app.otto.garage.leak
 
 import app.otto.garage.guide.EK9_TYPE_R
+import app.otto.garage.guide.VALVE_COVER_OVERSPRAY_CARS
 import app.otto.garage.playbook.acuraCar
 import app.otto.garage.playbook.civicCar
 import app.otto.garage.playbook.delSol
@@ -8,6 +9,14 @@ import app.otto.garage.playbook.hondaCar
 import app.otto.model.LeakingFluid
 
 internal val HONDA_FLUID_LEAKS = listOf(
+    FluidLeak(
+        part = "Valve cover gasket",
+        fluid = LeakingFluid.EngineOil,
+        cars = VALVE_COVER_OVERSPRAY_CARS,
+        look = "Look along the bottom edge of the valve cover on top of the engine, first at the end away from the drive belt, under the breather hose.",
+        guide = "honda-valve-cover-oil-leak",
+        source = "https://charm.li/Honda/2008/Civic%20Si%20L4-2.0L/Repair%20and%20Diagnosis/Technical%20Service%20Bulletins/Customer%20Interest/Engine%20-%20Oil%20Leaks%20At%20The%20Cylinder%20Head%20Cover/",
+    ),
     FluidLeak(
         part = "VTEC solenoid gaskets",
         fluid = LeakingFluid.EngineOil,

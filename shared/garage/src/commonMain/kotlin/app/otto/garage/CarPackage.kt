@@ -35,7 +35,7 @@ private fun ServiceEntry.withoutDetails() = copy(details = EntryDetails())
 
 private fun CarPiece.goesToTheNewOwner(): Boolean = when (this) {
     is CarPiece.Identity, is CarPiece.Told, is CarPiece.OdometerTold, is CarPiece.OdometerRead, is CarPiece.Interval, is CarPiece.Logged, is CarPiece.Scanned, is CarPiece.Cleared -> true
-    is CarPiece.Named, is CarPiece.NotKnown, is CarPiece.ServiceNotKnown, is CarPiece.QuickCheck, is CarPiece.Received, is CarPiece.Diagnosed -> false
+    is CarPiece.Named, is CarPiece.NotKnown, is CarPiece.ServiceNotKnown, is CarPiece.QuickCheck, is CarPiece.Received, is CarPiece.Diagnosed, is CarPiece.LeftFactoryWith -> false
 }
 
 internal fun unpacked(plain: ByteArray, id: CarId, sentAt: Instant): SavedCar? {
