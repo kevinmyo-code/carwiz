@@ -54,6 +54,11 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_000050) do
     t.check_constraint "turns_withheld >= 0", name: "withheld_is_not_negative"
   end
 
+  create_table "consult_days", primary_key: "day", id: :date, force: :cascade do |t|
+    t.integer "sent", null: false
+    t.check_constraint "sent >= 0", name: "sent_is_not_negative"
+  end
+
   create_table "consults", force: :cascade do |t|
     t.uuid "install_id", null: false
     t.string "findings_hmac", limit: 64
@@ -62,6 +67,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_000050) do
     t.text "answer"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.boolean "failed", default: false, null: false
     t.index ["day"], name: "index_consults_on_day"
     t.index ["install_id", "day"], name: "index_consults_on_install_id_and_day"
     t.index ["install_id", "findings_hmac"], name: "index_consults_on_install_id_and_findings_hmac"
@@ -274,18 +280,18 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_000050) do
   end
 
   add_foreign_key "app_checks", "installs", on_delete: :cascade
-  add_foreign_key "call_transcripts", "installs"
-  add_foreign_key "consults", "installs"
-  add_foreign_key "diagnosis_outcomes", "installs"
-  add_foreign_key "diagnostic_logs", "installs"
-  add_foreign_key "feedbacks", "installs"
+  add_foreign_key "call_transcripts", "installs", on_delete: :cascade
+  add_foreign_key "consults", "installs", on_delete: :cascade
+  add_foreign_key "diagnosis_outcomes", "installs", on_delete: :cascade
+  add_foreign_key "diagnostic_logs", "installs", on_delete: :cascade
+  add_foreign_key "feedbacks", "installs", on_delete: :cascade
   add_foreign_key "installs", "users"
-  add_foreign_key "knowledge_lookup_hours", "installs"
+  add_foreign_key "knowledge_lookup_hours", "installs", on_delete: :cascade
   add_foreign_key "pack_complaint_counts", "vehicle_knowledge_packs", on_delete: :cascade
   add_foreign_key "pack_recalls", "vehicle_knowledge_packs", on_delete: :cascade
   add_foreign_key "push_registrations", "installs", on_delete: :cascade
   add_foreign_key "push_sends", "installs", on_delete: :cascade
-  add_foreign_key "usage_turns", "installs"
-  add_foreign_key "voice_talks", "installs"
+  add_foreign_key "usage_turns", "installs", on_delete: :cascade
+  add_foreign_key "voice_talks", "installs", on_delete: :cascade
   add_foreign_key "watched_cars", "installs", on_delete: :cascade
 end

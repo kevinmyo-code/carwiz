@@ -1,6 +1,7 @@
 module VendorHttp
   OPEN_TIMEOUT_S = 5
   READ_TIMEOUT_S = 10
+  NEVER_CONNECTED = [ Net::OpenTimeout, SocketError, Errno::ECONNREFUSED, Errno::EHOSTUNREACH, Errno::ENETUNREACH ].freeze
   UPSTREAM_DOWN = [ EOFError, IOError, OpenSSL::SSL::SSLError, Net::OpenTimeout, Net::ReadTimeout, SocketError, SystemCallError, Zlib::Error ].freeze
 
   Down = Class.new(StandardError)

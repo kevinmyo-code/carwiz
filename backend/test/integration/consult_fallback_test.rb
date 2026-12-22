@@ -59,12 +59,38 @@ class ConsultFallbackTest < ServerTestCase
     assert_equal [ OPUS_PATH ], opus_requests.map(&:target)
   end
 
-  test "a fallback that gemini-4-neon also fails gives the consult back" do
+  test "a fallback answer that is cut off counts, since it was paid for" do
     token = register
     refused_by_bedrock
     neon_answers(nil, finish: "MAX_TOKENS")
 
     assert_equal "502", consult(token).code
-    assert_equal 0, Install.authenticate(token).consults.count
+    assert_equal 1, Install.authenticate(token).consults.count
+  end
+
+  test "a consult that both models refuse is given back, since neither was paid for" do
+    token = register
+    refused_by_bedrock
+    bedrock_replies({ error: { code: 503 } }.to_json, status: 503)
+
+    assert_equal "502", consult(token).code
+    assert_equal [ 0, 0 ], [ Install.authenticate(token).consults.count, ConsultDay.used_on(Date.current) ]
+  end
+
+  test "a slow refusal leaves the fallback only what is left of the time the phone waits" do
+    refused_by_bedrock
+    @gemini.reply { sleep }
+    started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+
+    assert_raises(Net::ReadTimeout) { ConsultRun.new("The facts.", within_s: GeminiUpstream::OPEN_TIMEOUT_S + 1).answer }
+    assert_in_delta 1, Process.clock_gettime(Process::CLOCK_MONOTONIC) - started, 0.9
+  end
+
+  test "Rails gives up on a consult before the phone does" do
+    phone = Rails.root.join("../shared/voice/src/commonMain/kotlin/app/otto/voice/VendorWait.kt").read[/CONSULT_TIMEOUT_MS = ([\d_]+)L/, 1].delete("_").to_i / 1_000
+
+    assert_operator OpusConsult::OPEN_TIMEOUT_S + OpusConsult::READ_TIMEOUT_S, :<=, ConsultRun::ANSWER_WITHIN_S
+    assert_operator ConsultRun::ANSWER_WITHIN_S, :<, phone
+    assert_operator Consult::RUNS_FOR, :>, ConsultRun::ANSWER_WITHIN_S
   end
 end

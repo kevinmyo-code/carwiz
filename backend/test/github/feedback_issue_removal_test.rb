@@ -53,12 +53,43 @@ class FeedbackIssueRemovalTest < ActionDispatch::IntegrationTest
 
   test "an issue that is already gone counts as deleted" do
     FeedbackIssueDeletion.queue([ 21 ])
-    @github.reply(404, { message: "Not Found" }.to_json)
+    @github.reply(410, { message: "This issue was deleted" }.to_json)
 
     FeedbackIssueRemoval.remove_queued
 
     assert_equal 1, asked.size
     assert_empty FeedbackIssueDeletion.all
+  end
+
+  test "an issue that the token cannot see stays queued, because it may still be there" do
+    FeedbackIssueDeletion.queue([ 21 ])
+    @github.reply(404, { message: "Not Found" }.to_json)
+
+    FeedbackIssueRemoval.remove_queued
+
+    assert_equal [ 21 ], FeedbackIssueDeletion.pluck(:github_issue)
+  end
+
+  test "an issue that GitHub refuses to delete does not hold back the ones after it" do
+    FeedbackIssueDeletion.queue([ 21, 22 ])
+    github_has(21)
+    @github.reply(200, { errors: [ { message: "Must have admin rights" } ] }.to_json)
+    github_has(22)
+    github_deletes
+
+    FeedbackIssueRemoval.remove_queued
+
+    assert_equal [ 21 ], FeedbackIssueDeletion.pluck(:github_issue)
+  end
+
+  test "a run stops when GitHub is down, and leaves the rest for the next run" do
+    FeedbackIssueDeletion.queue([ 21, 22 ])
+    @github.reply(502, {}.to_json)
+
+    FeedbackIssueRemoval.remove_queued
+
+    assert_equal 1, asked.size
+    assert_equal [ 21, 22 ], FeedbackIssueDeletion.order(:github_issue).pluck(:github_issue)
   end
 
   test "a GitHub failure keeps the deletion queued for the next run and logs it" do

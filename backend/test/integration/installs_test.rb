@@ -90,6 +90,18 @@ class InstallsTest < ActionDispatch::IntegrationTest
     assert_equal %w[phone test_lab], Install.order(:created_at).pluck(:device)
   end
 
+  test "an install guessed to be a test device is a phone once it calls more than a day after it registered" do
+    travel_to Time.utc(2026, 12, 22, 18)
+    install, token = Install.register(device: :likely_test_lab)
+
+    { 23.hours => "likely_test_lab", 2.hours => "phone" }.each do |later, device|
+      travel later
+      get "/install", headers: bearer(token)
+
+      assert_equal device, install.reload.device
+    end
+  end
+
   test "an unknown device or a guessed one is refused" do
     [ "tablet", "likely_test_lab" ].each do |device|
       assert_no_difference("Install.count") { post "/installs", params: { device: }, as: :json }

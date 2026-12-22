@@ -5,5 +5,7 @@ TalkAllowance = Data.define(:used_s, :limit_minutes, :day) do
 
   def used_up? = used_s >= limit_minutes * 60
 
+  def bookable_s = limit_minutes * 60 + VoiceKeys::VALID_FOR.to_i - used_s
+
   def usage = { talk_seconds_today: used_s, daily_talk_minutes: limit_minutes, resets_at: TalkAllowance.resets_at(day) }
 end
