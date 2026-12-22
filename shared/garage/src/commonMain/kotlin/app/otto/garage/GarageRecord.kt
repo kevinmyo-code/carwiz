@@ -194,8 +194,8 @@ internal data class CarRecord(
     fun dropped(): List<DroppedPart> = listOfNotNull(
         decode?.takeIf { decode() == null }?.let { DroppedPart("VIN decode of car $id") },
         counted?.takeIf { counted() == null }?.let { DroppedPart("counted distance of car $id") },
-        sent?.takeIf { it.readOrNull(SentCarRecord.serializer())?.sent() == null }?.let { DroppedPart("transfer link of car $id") },
         driven?.takeIf { driven() == null }?.let { DroppedPart("driven distance of car $id") },
+        sent?.takeIf { it.readOrNull(SentCarRecord.serializer())?.sent() == null }?.let { DroppedPart("transfer link of car $id") },
     )
 
     fun losesSyncedParts(): Boolean = of(car()).synced() != synced()

@@ -37,16 +37,16 @@ A car that the user [gives to its new owner](../privacy-policy.md#when-you-give-
 
 Otto collects no location, contacts, calendar, files, health, or web-browsing data, no financial data except what a repair cost, and no advertising ID.
 
-On 2026-12-22 Kevin approved the answers for purchase history, crash logs, diagnostics, and kept car data, and the form went to Google for review that day. It matches the table except for the photo reader's and the accounts answers below.
+On 2026-12-22 Kevin approved the answers for purchase history, crash logs, diagnostics, and kept car data, and the form went to Google for review that day. With the photo reader's answers, submitted later that day, it matches the table except for the accounts answers below.
 
-## Change the form before the photo reader reaches the closed test
+## The photo reader's answers
 
-Kevin picked Google's ML Kit as Android's photo reader on 2026-12-22. Its [data disclosure](https://developers.google.com/ml-kit/android-data-disclosure) changes two answers. Save them in Play Console before the first release to testers that has the "Scan with camera" button:
+Kevin picked Google's ML Kit as Android's photo reader on 2026-12-22. Its [data disclosure](https://developers.google.com/ml-kit/android-data-disclosure) changed two answers, which were saved in Play Console and submitted for Google's review that day:
 
-1. **App info and performance: Diagnostics**: change "Users can choose whether this data is collected" to "Data collection is required (users can't turn off this data collection)". The purposes stay Analytics and App functionality.
-2. **Device or other IDs**: add the purpose **Analytics**. It stays collected, required, and not shared.
+1. **App info and performance: Diagnostics** is required, because ML Kit sends its usage data whatever the user picks.
+2. **Device or other IDs** also has the purpose **Analytics**.
 
-Photos stays as it is, because the photo of a VIN or a build sheet never leaves the phone.
+Photos stays as it is, because the photo of a VIN or a build sheet never leaves the phone. Before the first release to testers that has the "Scan with camera" button, check in Play Console that Google published the change.
 
 ## Change the form before sign-in is switched on
 

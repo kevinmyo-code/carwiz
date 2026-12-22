@@ -53,10 +53,10 @@ fun rememberTextPhotos(reader: PhotoTextReader, onRead: (PhotoText) -> Unit): Te
 }
 
 @StringRes
-fun PhotoTextProblem.words(@StringRes nothingFound: Int): Int = when (this) {
+fun PhotoTextProblem.words(@StringRes nothingFound: Int, @StringRes cameraRefused: Int = R.string.call_photo_camera_refused): Int = when (this) {
     PhotoTextProblem.NothingFound -> nothingFound
     PhotoTextProblem.NotReady -> R.string.photo_reader_not_ready
     PhotoTextProblem.Unreadable -> R.string.call_photo_unreadable
     PhotoTextProblem.NoPhotoApp -> R.string.call_photo_no_app
-    PhotoTextProblem.CameraRefused -> R.string.call_photo_camera_refused
+    PhotoTextProblem.CameraRefused -> cameraRefused
 }
