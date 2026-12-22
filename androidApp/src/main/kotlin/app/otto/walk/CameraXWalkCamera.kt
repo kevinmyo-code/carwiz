@@ -29,6 +29,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.Observer
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -53,7 +54,7 @@ class CameraXWalkCamera(private val context: Context) : WalkCamera {
     private class Open(val camera: Camera, val capture: ImageCapture, val lens: Lens?, var colors: Colors = Colors.Changing)
 
     private val surfaces = MutableStateFlow<SurfaceRequest?>(null)
-    private val mainThread: Executor = context.mainExecutor
+    private val mainThread: Executor = ContextCompat.getMainExecutor(context)
     private var open: Open? = null
 
     override suspend fun runUntilItFails(owner: LifecycleOwner): WalkCameraFailure = try {
