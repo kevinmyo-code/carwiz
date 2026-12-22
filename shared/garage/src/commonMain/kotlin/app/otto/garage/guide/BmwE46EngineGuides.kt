@@ -22,6 +22,8 @@ internal val BMW_E46_ENGINE_GUIDES = listOf(
         parts = listOf(
             "Crankcase vent valve",
             "The vent hoses and pipes, and the drain hose to the dipstick tube",
+            "A sealing ring for the dipstick tube and one for the throttle body",
+            "If your winters go below freezing, BMW's insulated valve and hoses and a new dipstick tube",
         ),
         steps = listOf(
             "With the engine cold, disconnect the negative battery cable and take off the engine cover.",
@@ -29,17 +31,19 @@ internal val BMW_E46_ENGINE_GUIDES = listOf(
             "Pull the purge valve off its bracket and move it aside.",
             "Take the vent pipe off the front corner of the valve cover. Squeeze its collar, or break the collar if you are fitting a new pipe.",
             "At the middle of the intake manifold, squeeze the release tab and pull the vent pipe off.",
-            "Take the drain hose off the bottom of the dipstick tube, and pull the tube out.",
+            "Unclip the fuel lines and the oil sensor wire from the dipstick tube. Take the drain hose off the bottom, remove the bolt that holds the tube, and pull the tube out.",
             "Check that the drain hole in the dipstick tube is clear. A stiff wire helps.",
             "Pull the hoses off the vent valve, remove its fasteners, and take the valve out.",
             "Bolt in the new valve, and connect the new hoses. Push each one on until it clicks.",
-            "Refit the dipstick tube with its new drain hose, then connect the hoses to the manifold and the valve cover.",
-            "Refit the throttle body, the purge valve, and the air filter box. Check every hose and plug against your photos before you start the engine.",
+            "Refit the dipstick tube with a new sealing ring and its new drain hose, and tighten its bolt to 22 newton meters. Then connect the hoses to the manifold and the valve cover.",
+            "Refit the throttle body with a new sealing ring, then the purge valve and the air filter box. Check every hose and plug against your photos before you start the engine.",
         ),
         cautions = listOf(
             "Work on a cold engine.",
             "Expect the old hoses to break as you pull them. Have the full hose set on hand before you start.",
             "Take photos of the hose routing first. A purge hose put back in the wrong place can set a fuel vapor code.",
+            "Water can freeze in the old valve, hoses, and dipstick tube. BMW found that this can crack the valve cover and even wreck an M54 engine, so do this job before winter.",
+            "On a 323 or 328 built from November 1998 to early February 2000, ask a dealer about emissions recall 02E-A01 first. It replaces the vent hose for free.",
         ),
         source = "https://www.pelicanparts.com/BMW/techarticles/BMW-3-Series-E46/12-ENGINE-Crankcase_Breather_Valve_Replacement/12-ENGINE-Crankcase_Breather_Valve_Replacement.htm",
     ),
@@ -59,7 +63,7 @@ internal val BMW_E46_ENGINE_GUIDES = listOf(
             "Work light",
         ),
         parts = listOf(
-            "DISA valve with its seal",
+            "DISA valve with its seal. The 2.5 liter engine takes BMW 11617544806, and the 3.0 takes 11617544805. A SULEV 325 with the M56 engine takes the 3.0 one",
         ),
         steps = listOf(
             "With the engine off and cool, release the four latches on the air filter box lid. Only the front one on the driver's side is easy to see.",
@@ -75,7 +79,7 @@ internal val BMW_E46_ENGINE_GUIDES = listOf(
             "Push the plug on until it clicks, then refit the breather hose, the air tube, the lid, the boot, and the airflow sensor plug.",
         ),
         cautions = listOf(
-            "If the valve rattles, replace it soon. The pin that holds the flap can come out and get sucked into the engine.",
+            "If the valve rattles, replace it right away. The pin that holds the flap can come out and get sucked into the engine.",
             "If the pin or a piece of the flap is missing from the old valve, find it before you start the engine.",
         ),
         source = "https://blog.ecstuning.com/bmw-m54-disa-valve-installation-instructions/",
@@ -114,13 +118,14 @@ internal val BMW_E46_ENGINE_GUIDES = listOf(
                 "and rear.",
             "Lower the cover and start every bolt by hand. Tighten them in small steps, crosswise from the inside out, to 10 newton " +
                 "meters.",
-            "Refit the wiring, the ground strap, the coils, and the engine cover, then run the engine and look for leaks.",
+            "Refit the wiring, the ground strap, the coils, and the engine cover. Give the sealant at least an hour to set, then run the engine and look for leaks.",
         ),
         cautions = listOf(
             "Keep old gasket pieces and washers out of the engine and the spark plug wells.",
             "Do not clean the parts with chlorinated brake cleaner.",
             "Replace any coil boot that is soaked in oil.",
             "The SULEV version of the 325 has the M56 engine, which takes a different gasket set. Check which engine you have before you order.",
+            "The M54 set changed in September 2002. Cars built before then take BMW 11129070990, and later ones take 11120030496.",
         ),
         source = "https://www.pelicanparts.com/BMW/techarticles/BMW-3-Series-E46/16-ENGINE-Tackling_Your_Valve_Cover/16-ENGINE-Tackling_Your_Valve_Cover.htm",
     ),
@@ -134,6 +139,7 @@ internal val BMW_E46_ENGINE_GUIDES = listOf(
         time = "3 to 5 hours",
         tools = listOf(
             "36 millimeter socket and a 6 inch extension",
+            "32 millimeter fan wrench and a pulley holder, if the car has a belt-driven fan",
             "19 millimeter wrench",
             "13 millimeter sockets",
             "Small flathead screwdriver",
@@ -146,8 +152,9 @@ internal val BMW_E46_ENGINE_GUIDES = listOf(
             "Oil filter and engine oil",
         ),
         steps = listOf(
-            "With the engine cold, disconnect the battery. Remove the air filter box, the fan and its clutch, the drive belt, and " +
-                "the alternator. Put a drain pan under the left side of the engine.",
+            "With the engine cold, disconnect the battery and remove the air filter box. If the car has a belt-driven fan, take it off. " +
+                "Its nut has a left-hand thread, so turn it clockwise to loosen it. Then remove the drive belt and the alternator. " +
+                "Put a drain pan under the left side of the engine.",
             "Unbolt the power steering reservoir, and move it toward the left headlight with its hoses attached.",
             "Pull the purge valve off its bracket, and unplug the oil sensors on the housing.",
             "Loosen the oil filter lid with the 36 millimeter socket until you see its O-ring, and let the oil drain down.",
@@ -163,7 +170,7 @@ internal val BMW_E46_ENGINE_GUIDES = listOf(
         ),
         cautions = listOf(
             "Do not use sealant or grease on the gasket. Grease can let it slip.",
-            "The housing bolts thread into soft metal, and one owner stripped them. BMW gives 22 newton meters, so do not go past it.",
+            "The housing bolts thread into soft metal, and several owners stripped them. BMW gives 22 newton meters, so do not go past it.",
             "One owner found a power steering pump bolt that he could reach only from below. If you go under the car, use ramps or " +
                 "jack stands, never a jack alone.",
         ),
@@ -189,22 +196,24 @@ internal val BMW_E46_ENGINE_GUIDES = listOf(
             "VANOS seal repair kit",
             "VANOS gasket, BMW 11361433817",
             "Two oil line washers, BMW 32411093596",
+            "Two sealing rings for the large front plugs",
             "Valve cover gasket set, if the old one has many miles",
             "RTV sealant",
         ),
         steps = listOf(
-            "With the engine cold, remove the fan and shroud, the cabin filter housing, the coils, and the valve cover.",
+            "With the engine cold, switch the ignition off and disconnect the battery. Remove the shroud, the cabin filter housing, the coils, the valve cover, and the fan if it is belt-driven. The fan nut has a left-hand thread, so turn it clockwise to loosen it.",
             "Unplug the VANOS solenoids, the exhaust camshaft sensor, and the thermostat. Remove the oil line with a 19 millimeter wrench, then the engine lift bracket.",
             "Cover the belts, and remove the two large plugs on the front of the unit with the 8 millimeter hex bit. Oil will run out.",
             "Pull the two small caps with pliers. Then remove the T30 bolt behind each one. These bolts have left-hand threads, so turn them clockwise to loosen them.",
             "Remove the six nuts and the top right bolt, and pull the unit straight off the engine. Do not turn the engine while the unit is off.",
-            "On a bench, mark which piston is intake and which is exhaust, and remove the cylinder covers. The exhaust side has a strong spring behind the piston.",
+            "On a bench, mark which piston is intake and which is exhaust, and remove the cylinder covers. Hold the exhaust cover down while you take its bolts out, because a strong spring pushes it off.",
             "Cut the four old rings off each piston without nicking the metal. Fit the new O-rings first, then the new black seals over them.",
             "Oil the seals and the cylinders, and work each piston into its cylinder to press the seals to size. Leave each one in for two minutes.",
-            "Put the unit back together, and tighten the cover bolts evenly to 10 newton meters. Fit new O-rings on the two small caps.",
-            "Fit the new gasket and the unit, and tighten the nuts and the bolt evenly to 8 newton meters. Tighten the two left-hand " +
-                "bolts to 10 newton meters, turning them counterclockwise.",
-            "Refit the caps, the front plugs at 50 newton meters, the lift bracket, the oil line with two new washers at 32 newton meters, and the plugs.",
+            "Put the unit back together. Press the exhaust cover down against the spring while you start its bolts, and tighten the cover bolts evenly to 10 newton meters. Fit new O-rings on the two small caps.",
+            "Fit the new gasket and the unit, and tighten the nuts and the bolt evenly to 8 newton meters. Push the intake piston in " +
+                "with a finger until it meets the splined shaft. Then tighten the two left-hand bolts to 10 newton meters, turning " +
+                "them counterclockwise.",
+            "Refit the caps, the front plugs with new sealing rings at 50 newton meters, the lift bracket, the oil line with two new washers at 32 newton meters, and the plugs.",
             "Put sealant where the unit meets the head and at the half-moon corners. Refit the valve cover at 10 newton meters, then " +
                 "the coils and fan. Wait at least an hour, then check the oil.",
         ),
@@ -247,15 +256,15 @@ internal val BMW_E46_ENGINE_GUIDES = listOf(
             "Unplug the exhaust camshaft sensor and all six coils, and unbolt the coil ground strap from the cylinder head. Take " +
                 "photos as you unclip the wiring and the oxygen sensor plugs, then lay them aside.",
             "Pull the six coils straight up.",
-            "Remove the hollow bolt on the oil line. Hold its two washers with a pick, so they do not fall into the engine bay.",
+            "Remove the hollow bolt on the oil line. Hold its two washers with a pick, so they do not fall into the engine.",
             "Remove the 15 cap nuts and their washers, and lift the cover straight up.",
             "Remove the old gasket and the six tube seals, and wipe both faces clean.",
             "Put gasket maker only where the VANOS unit meets the cylinder head, on both sides, and at the half-moon corners at the " +
                 "rear of the head.",
             "Set the new gasket and the six tube seals in place. Lower the cover without sliding it, so the guide pins go into their " +
                 "holes, and tighten the 15 cap nuts by hand with new washers.",
-            "After about an hour, tighten the cap nuts diagonally, from the inside out, to 20 inch-pounds. After another hour, go to " +
-                "55, and then to 89 inch-pounds, which is 10 newton meters.",
+            "Tighten the cap nuts diagonally, from the inside out, to 20 inch-pounds. Wait about an hour. Then go to 55, and then " +
+                "to 89 inch-pounds, which is 10 newton meters.",
             "Refit the oil line bolt with new washers, and tighten it to 25 newton meters, which is about 18 foot-pounds.",
             "Refit the coils, the ground strap, wiring, covers, and strut brace. Let the sealant cure for 24 hours before you start " +
                 "the engine.",

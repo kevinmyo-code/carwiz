@@ -18,18 +18,18 @@ internal val BMW_E36_REPAIR_GUIDES = listOf(
             "16 millimeter wrench and 8 millimeter hex key for the belt tensioners",
             "6 millimeter driver for the hose clamps",
             "Two M6 bolts about 3 inches long, to push the pump out",
-            "Phillips screwdriver and a drain pan",
+            "Phillips screwdriver, a drain pan, and a plastic bag to cover the alternator",
         ),
         parts = listOf(
             "Water pump with a new O-ring",
-            "Thermostat and housing gasket",
+            "Thermostat, BMW 11531733803, and a housing gasket. If the engine has overheated, BMW says to replace the housing too",
             "Upper and lower radiator hoses",
             "Expansion tank or radiator, if it is old or cracked",
-            "BMW coolant and distilled water, mixed half and half",
+            "BMW coolant and distilled water, mixed half and half before you pour. BMW says that coolant poured in unmixed damages the water pump",
         ),
         steps = listOf(
             "With the engine fully cold, get the radio code, disconnect the battery, and remove the radiator cover, the air filter box, and the alternator air duct.",
-            "Drain the radiator at its Phillips screw, and the engine block at its 19 millimeter plug. On some cars an oxygen sensor is in the way of the block plug.",
+            "Cover the alternator with plastic. Drain the radiator at its Phillips screw, and the engine block at its 19 millimeter plug on the exhaust side, between cylinders 4 and 5. On some cars an oxygen sensor is in the way of the block plug.",
             "Remove the upper and lower hoses, and the fan with the 32 millimeter wrench and the pulley holder. The fan nut has a left-hand " +
                 "thread, so turn it clockwise to loosen it. Then release the two rivets on the fan shroud.",
             "Take off the drive belts, and remove the four 10 millimeter bolts on the water pump pulley.",
@@ -39,8 +39,8 @@ internal val BMW_E36_REPAIR_GUIDES = listOf(
                 "BMW says the thermostat vent goes with the arrow facing up. Tighten the pump nuts and the 10 millimeter thermostat " +
                 "bolts to 10 newton meters.",
             "Refit the drain screw and the block plug with new seals. BMW gives 2.5 newton meters for the screw and 25 for the plug. " +
-                "Then refit the pulley, belts, hoses, shroud, and fan.",
-            "To bleed the system, put the front of the car on ramps, switch the ignition on with the engine off, and set the heater to its hottest with the fan on low.",
+                "Then refit the pulley, belts, hoses, shroud, and fan. The upper hose must not touch the oil filter housing, which can rub through it.",
+            "To bleed the system, put the front of the car on ramps and reconnect the battery. Switch the ignition on with the engine off, and set the heater to its hottest with the fan on low.",
             "Open the reservoir cap and take out the bleed screw. BMW says M52 engines have a second vent screw, so open that one too. " +
                 "Add coolant slowly until no more bubbles come out, then refit the screws and the cap.",
             "Run the engine at 1,000 to 1,500 rpm until it is fully warm, and watch the gauge. It should settle in the middle.",
@@ -49,7 +49,7 @@ internal val BMW_E36_REPAIR_GUIDES = listOf(
         cautions = listOf(
             "Never open the cap or the bleed screw on a hot engine.",
             "If you go under the car, it must sit on ramps or jack stands. Never work under it on a jack alone.",
-            "If the gauge climbs past the middle, switch the engine off at once.",
+            "If the gauge climbs past the middle, switch the engine off at once. Air may be trapped. BMW shops now fill a drained system with a vacuum tool for that reason.",
             "An aluminum thermostat housing may need sealant on its outer edge. If you use it, wait 24 hours before you add coolant.",
             "Coolant is poisonous to pets and children. Catch all of it.",
         ),
@@ -75,7 +75,7 @@ internal val BMW_E36_REPAIR_GUIDES = listOf(
             "Valve cover gasket set, if you find oil in the plug wells",
         ),
         steps = listOf(
-            "Let the engine go cold. Pry the two small caps out of each plastic engine cover, remove the four nuts, and lift the covers off.",
+            "Switch the ignition off, take the key out, and let the engine go cold. Pry the two small caps out of each plastic engine cover, remove the four nuts, and lift the covers off.",
             "Lift the metal clip on each coil plug, and slide the plug out. Bend the wiring as little as you can.",
             "Release the clip that holds the wires in the middle channel.",
             "Remove the two fasteners on each coil, and pull the coils out. BMW shows a ground strap at the coils for cylinders 1 and 6, " +
@@ -88,6 +88,7 @@ internal val BMW_E36_REPAIR_GUIDES = listOf(
         ),
         cautions = listOf(
             "Put every ground strap back exactly where it was. The engine can run badly without them.",
+            "Never touch a coil or its plug with the ignition on. BMW warns that the voltage there can kill.",
             "The cylinder head is aluminum. A cross-threaded plug damages it.",
             "Do not drop the small cover caps into the engine bay.",
         ),
@@ -114,7 +115,7 @@ internal val BMW_E36_REPAIR_GUIDES = listOf(
             "High-temperature RTV sealant",
         ),
         steps = listOf(
-            "Let the engine go cold. Pry the caps out of the plastic engine covers, remove the four nuts, and lift the covers off.",
+            "Switch the ignition off, take the key out, and let the engine go cold. Pry the caps out of the plastic engine covers, remove the four nuts, and lift the covers off.",
             "Unclip and unplug the six coils, and release the wire clip in the middle.",
             "Remove the coils. Note which ones have ground straps to the cylinder head.",
             "Open the wiring box, move the wiring aside, and unclip the vent hose from the cover.",
@@ -125,9 +126,10 @@ internal val BMW_E36_REPAIR_GUIDES = listOf(
             "Set the new gasket on the head, and the two inner gaskets around the middle plug wells.",
             "Lower the cover, fit new rubber washers, and tighten the nuts a little at a time, crosswise from the center outward, " +
                 "to 10 newton meters, which is about 89 inch-pounds.",
-            "Refit the coils, every ground strap, the wiring, and the covers. Run the engine and look for leaks.",
+            "Refit the coils, every ground strap, the wiring, and the covers. Give the sealant at least an hour to set, then run the engine and look for leaks.",
         ),
         cautions = listOf(
+            "Never touch a coil or its plug with the ignition on. BMW warns that the voltage there can kill.",
             "89 is the inch-pound figure. Never set a foot-pound wrench to 89.",
             "Put every ground strap back where it was. The engine can run badly without them.",
             "Keep old gasket pieces out of the engine.",

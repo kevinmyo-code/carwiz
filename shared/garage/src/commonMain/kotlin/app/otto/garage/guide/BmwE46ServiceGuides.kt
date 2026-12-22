@@ -18,7 +18,7 @@ internal val BMW_E46_SERVICE_GUIDES = listOf(
             "Hose clamp tools",
             "Two M6 screws, to push the pump out",
             "Jack stands or ramps",
-            "Drain pan",
+            "Drain pan, and a plastic bag to cover the alternator",
         ),
         parts = listOf(
             "Water pump with a new O-ring",
@@ -26,22 +26,26 @@ internal val BMW_E46_SERVICE_GUIDES = listOf(
             "Expansion tank and cap",
             "Upper and lower radiator hoses",
             "New sealing rings for both drain plugs",
-            "BMW coolant and distilled water",
+            "New bolts for the reinforcement plate, if your car has one",
+            "BMW coolant and distilled water, mixed half and half before you pour. BMW says that coolant poured in unmixed damages the water pump",
         ),
         steps = listOf(
             "Start only with the engine fully cold. Set the front on jack stands or ramps, open the expansion tank cap, and remove " +
-                "the reinforcement plate and the front underbody panel.",
-            "Drain the radiator at its bottom plug, and the engine block at its plug on the exhaust side, by cylinder 2.",
+                "the reinforcement plate, if there is one, and the front underbody panel.",
+            "Cover the alternator with plastic. Drain the radiator at its bottom plug, and the engine block at its plug on the exhaust side, by cylinder 2.",
             "If the car has a belt-driven fan, remove it and its shroud. The fan nut has a left-hand thread, so turn it clockwise to " +
                 "loosen it.",
             "Remove the drive belt, the pump pulley, and the pump fasteners. Turn two M6 screws into the threaded holes in the pump " +
                 "evenly to push it out.",
             "Coat the new O-ring with coolant, fit the pump, and tighten its M6 fasteners to 10 newton meters.",
             "Pull off the thermostat hoses, unplug it, and remove the housing. Fit the new one with a new seal, at 10 newton meters.",
-            "Replace the radiator hoses and the expansion tank. The tank comes out with the air filter box removed and its level " +
-                "sensor unplugged. Never put anti-seize on its O-rings.",
+            "Replace the radiator hoses and the expansion tank. Push the lock on each hose end in first, then push the hose on until " +
+                "it clicks. The tank comes out with the air filter box removed and its level sensor unplugged. Never put " +
+                "anti-seize on its O-rings.",
             "Fit new sealing rings to the drain plugs. BMW gives 2.5 newton meters for the radiator plug and 25 for the block plug. " +
-                "Then refit the pulley, belt, fan, and panels.",
+                "Then refit the pulley, belt, fan, and panel.",
+            "Bolt the reinforcement plate back on with new bolts, the rear ones first. Tighten them to 59 newton meters, then turn " +
+                "each one 90 degrees more.",
             "To bleed it, open the tank cap and the plastic vent screw by the tank. Switch the ignition on with the engine off, set " +
                 "the heater to its hottest, and set the fan on low.",
             "Fill slowly until coolant with no bubbles comes out of the vent screw, and snug the screw lightly. Fill to the maximum " +
@@ -52,7 +56,10 @@ internal val BMW_E46_SERVICE_GUIDES = listOf(
         cautions = listOf(
             "Never open the cap or the vent screw on a hot engine.",
             "Never work under the car on a jack alone. Use jack stands or ramps.",
-            "If the temperature climbs past normal, switch the engine off. Air may be trapped in the system.",
+            "Keep hands and tools away from the fan. The electric fan can start by itself, and can run for 11 minutes after you switch the engine off.",
+            "Never drive without the reinforcement plate. BMW says that it can damage the front axle.",
+            "On a 2001 car with a manual transmission, ask a dealer about recalls 01V-206 and 02V-138 first. They replace the electric fan for free, because it can fail, overheat the engine, or catch fire.",
+            "If the temperature climbs past normal or the heater blows cold, switch the engine off. Air may be trapped. BMW shops now fill a drained system with a vacuum tool for that reason.",
             "The vent screw is plastic. BMW gives it only 2 newton meters.",
             "Coolant is poisonous to pets and children. Catch all of it.",
         ),
@@ -74,14 +81,14 @@ internal val BMW_E46_SERVICE_GUIDES = listOf(
             "Torque wrench",
         ),
         parts = listOf(
-            "Six spark plugs of the type listed for your car, often NGK BKR6EQUP or Bosch FGR7DQP",
+            "Six spark plugs of the type listed for your car, all of the same make, often NGK BKR6EQUP or Bosch FGR7DQP",
             "New coils for any that are cracked or burned",
         ),
         steps = listOf(
             "Switch the ignition off, let the engine cool completely, and pull the engine cover off.",
             "Unlock and unplug all six ignition coils. Note where every ground strap goes.",
             "Remove the 10 millimeter bolts, if your coils have them, and pull the coils straight up. Later coils have no bolts.",
-            "Look at each coil and its boot for cracks, burn marks, or oil. Oil means the valve cover gasket leaks.",
+            "Look at each coil and its boot for cracks, burn marks, or oil. Oil usually means that the valve cover gasket leaks. If a new gasket does not stop it, ask a shop about a porous cylinder head, which BMW found on some M54 engines, often at cylinder 2.",
             "Clean any dirt or oil out of a plug well before you loosen its plug.",
             "Remove the old plugs with the 16 millimeter socket, and keep them in order, so you can match a bad one to its cylinder.",
             "Start each new plug by hand, dry, with no anti-seize. BMW gives 30 newton meters, give or take 3, which is about " +
@@ -93,6 +100,7 @@ internal val BMW_E46_SERVICE_GUIDES = listOf(
             "Work only on a cold engine.",
             "The cylinder head is aluminum. A cross-threaded or over-tightened plug damages it.",
             "Put every ground strap back. BMW shows them at cylinder 1 and between cylinders 2 and 3.",
+            "If the car was built from September 2002 to November 2004 and has shiny all-black Bremi coils, ask a dealer about emissions recall 05E-A01 before you buy coils.",
         ),
         source = "https://www.pelicanparts.com/BMW/techarticles/BMW-3-Series-E46/10-ENGINE-Replacing_Your_Spark_Plugs_and_Coils/" +
             "10-ENGINE-Replacing_Your_Spark_Plugs_and_Coils.htm",
@@ -115,18 +123,19 @@ internal val BMW_E46_SERVICE_GUIDES = listOf(
         parts = listOf(
             "A genuine BMW intake or exhaust camshaft sensor with a new O-ring",
             "New sensor bolt, or blue threadlocker for the old one",
+            "Two sealing washers, if the VANOS oil line has to come off",
         ),
         steps = listOf(
-            "Use the code to pick the sensor. P0340 to P0344 mean the intake sensor, and P0365 to P0369 mean the exhaust sensor. Work on a cold engine with the battery disconnected.",
+            "Use the code to pick the sensor. P0340 to P0344 mean the intake sensor. P0365 to P0369 and BMW's own P1397 mean the exhaust sensor. Work on a cold engine with the battery disconnected.",
             "For the exhaust sensor, go to the right front of the cylinder head. Unplug the sensor, remove its 5 millimeter hex bolt, and pull it out. Then go to the last two steps.",
             "For the intake sensor, remove the engine covers, unplug the airflow sensor, and lift out the air filter box.",
             "Pull off the crankcase vent hose at the front of the valve cover.",
             "Unplug the VANOS solenoid, and unscrew it with the 32 millimeter wrench. If the oil line is in the way, remove its 19 millimeter bolt. Catch the oil that drips.",
             "Remove the sensor's 5 millimeter hex bolt. Find its plug below the throttle and behind the alternator, and disconnect it.",
             "Pull the sensor out, and note how its wire runs. Run the new wire the same way.",
-            "Oil the new O-ring, push the sensor in until it sits flush, and tighten the bolt to the factory torque.",
-            "Refit everything you removed, with a new seal ring on the VANOS solenoid at 30 newton meters. Clear the code, and " +
-                "drive the car to see if it comes back.",
+            "Oil the new O-ring, push the sensor in until it sits flush, and tighten its small bolt snug, not hard.",
+            "Refit everything you removed, with a new seal ring on the VANOS solenoid at 30 newton meters, and two new washers on the " +
+                "oil line at 32. Clear the code, and drive the car to see if it comes back.",
         ),
         cautions = listOf(
             "Buy an original equipment sensor. Owners warn that these engines are fussy about aftermarket ones.",
