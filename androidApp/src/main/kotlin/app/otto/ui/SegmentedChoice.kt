@@ -3,15 +3,15 @@ package app.otto.ui
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.text.BasicText
-import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -32,18 +32,18 @@ fun <T> SegmentedChoice(
     onPick: (T?) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Row(
-        modifier
-            .fillMaxWidth()
-            .height(OttoSize.segmented)
-            .background(OttoTheme.colors.sunk, OttoTheme.shapes.button)
-            .padding(OttoSize.segmentedInset)
-            .selectableGroup(),
-        horizontalArrangement = Arrangement.spacedBy(OttoSize.segmentedInset),
-    ) {
-        parts.forEach { part ->
-            val on = part == picked
-            SegmentPart(word(part), on, onClick = { onPick(if (on) null else part) }, Modifier.weight(1f))
+    val part: @Composable (T, Modifier) -> Unit = { it, space -> SegmentPart(word(it), on = it == picked, onClick = { onPick(if (it == picked) null else it) }, space) }
+    val group = modifier.fillMaxWidth()
+    if (pairsFit()) {
+        Row(
+            group.height(OttoSize.segmented).background(OttoTheme.colors.sunk, OttoTheme.shapes.button).padding(OttoSize.segmentedInset).selectableGroup(),
+            horizontalArrangement = Arrangement.spacedBy(OttoSize.segmentedInset),
+        ) {
+            parts.forEach { part(it, Modifier.weight(1f).fillMaxHeight()) }
+        }
+    } else {
+        Column(group.background(OttoTheme.colors.sunk, OttoTheme.shapes.card).padding(OttoSize.segmentedInset).selectableGroup()) {
+            parts.forEach { part(it, Modifier.fillMaxWidth().heightIn(min = OttoSize.touch)) }
         }
     }
 }
@@ -53,18 +53,16 @@ private fun SegmentPart(text: String, on: Boolean, onClick: () -> Unit, modifier
     val colors = OttoTheme.colors
     Box(
         modifier
-            .fillMaxHeight()
             .clip(OttoTheme.shapes.button)
             .background(if (on) colors.ink else Color.Transparent)
             .selectable(selected = on, role = Role.RadioButton, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        BasicText(
+        FittedLine(
             text,
-            modifier = Modifier.padding(horizontal = OttoSize.segmentedInset),
-            style = OttoTheme.type.button.copy(color = if (on) colors.onInk else colors.ink),
-            maxLines = 1,
-            autoSize = TextAutoSize.StepBased(minFontSize = SMALLEST_PART_TEXT, maxFontSize = OttoTheme.type.button.fontSize),
+            OttoTheme.type.button.copy(color = if (on) colors.onInk else colors.ink),
+            smallest = SMALLEST_PART_TEXT,
+            Modifier.padding(horizontal = OttoSize.segmentedInset),
         )
     }
 }

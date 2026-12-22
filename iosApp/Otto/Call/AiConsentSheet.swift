@@ -23,6 +23,7 @@ struct AiConsentSheet: View {
             OttoText(Words.aiConsentFooter, .small, color: OttoColors.muted)
                 .fixedSize(horizontal: false, vertical: true)
             TextButton(text: Words.privacyPolicy) { openPrivacyPolicy(openURL) }
+                .padding(.leading, -OttoSpace.row)
         } buttons: {
             TonalButton(text: Words.notNow, action: onNotNow)
             SolidButton(text: Words.aiConsentAgree, action: onAgree)

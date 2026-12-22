@@ -99,6 +99,7 @@
     <string name="codes_entry_about">Read the car now, or clear its stored codes</string>
     <string name="codes_title">Trouble codes</string>
     <string name="codes_scanned">Scanned %1$s</string>
+    <string name="just_now">just now</string>
     <string name="codes_scanning">Scanning. Keep the ignition on.</string>
     <string name="codes_checking">Checking the car before the clear.</string>
     <string name="codes_clearing">Clearing. Keep the ignition on.</string>
@@ -180,6 +181,7 @@
     <string name="odometer_from_car_on">From the car, %1$s</string>
     <string name="odometer_told_on">You told Otto, %1$s</string>
     <string name="odometer_not_known">Not known yet. Otto reads it at the next scan, or you can add it here.</string>
+    <string name="odometer_not_reported">This car does not report its odometer.</string>
     <string name="odometer_add">Add the odometer</string>
     <string name="odometer_update">Update</string>
     <string name="odometer_old">Is %1$s still right?</string>
@@ -516,6 +518,7 @@
     <string name="detail_fuel">Fuel</string>
     <string name="detail_odometer">Odometer</string>
     <string name="found_from_vin">From the VIN</string>
+    <string name="found_from_user">You told Otto</string>
     <string name="not_asked">Not asked</string>
     <string name="engine_liters">%1$.1f L</string>
     <string name="engine_liters_cylinders">%1$.1f L, %2$d cylinders</string>

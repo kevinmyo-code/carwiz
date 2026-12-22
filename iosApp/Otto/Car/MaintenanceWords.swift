@@ -4,6 +4,7 @@ enum MaintenanceWords {
     static let carEmpty = Words.maintenanceEmpty
     static let logbookEmpty = Words.logbookEmpty
     static let odometerUnknown = Words.odometerNotKnown
+    static let odometerNotReported = Words.odometerNotReported
     static let odometerAdd = Words.odometerAdd
     static let odometerUpdate = Words.odometerUpdate
     static let odometerSheetTitle = Words.odometerSheetTitle

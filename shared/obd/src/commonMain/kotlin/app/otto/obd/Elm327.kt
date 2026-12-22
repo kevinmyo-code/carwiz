@@ -13,6 +13,10 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
 
+private const val NUL: Byte = 0
+
+internal typealias HeldSend = suspend (String, Duration) -> List<String>?
+
 suspend fun <T> ByteLink.elm327(
     log: DebugLog = DebugLog.Off,
     time: TimeSource = TimeSource.Monotonic,
@@ -21,7 +25,7 @@ suspend fun <T> ByteLink.elm327(
     val inbox = Channel<ByteArray>(Channel.UNLIMITED)
     val closed = Job()
     val pump = launch(start = CoroutineStart.UNDISPATCHED) {
-        incoming.collect { inbox.send(it) }
+        incoming.collect { bytes -> inbox.send(bytes.filter { it != NUL }.toByteArray()) }
         inbox.close()
         closed.complete()
     }
@@ -51,27 +55,41 @@ class Elm327 internal constructor(
         lock.withLock { sendHeld(command, timeout, hides = null, logsAnswer = false) }
     }
 
-    internal suspend fun <T> alone(block: suspend (send: suspend (String, Duration) -> List<String>?) -> T): T =
+    internal suspend fun <T> alone(block: suspend (send: HeldSend) -> T): T =
         lock.withLock { block { command, timeout -> sendHeld(command, timeout, null) } }
 
     private suspend fun sendHeld(command: String, timeout: Duration, hides: HiddenReply?, logsAnswer: Boolean = true): List<String>? {
-        if (lastReplyLate) withTimeoutOrNull(LATE_REPLY_GRACE) { readUntilPrompt() }?.let { log("< late ${shown(it, lastReplyHides)}") }
-        val stale = StringBuilder()
-        while (true) stale.append(inbox.tryReceive().getOrNull()?.decodeToString() ?: break)
-        if (stale.isNotEmpty()) log("dropped ${shown(stale.toString(), lastReplyHides)}")
+        finishLastReply()
         if (logsAnswer) log("> $command")
         val sent = time.markNow()
+        lastReplyHides = lastReplyHides.takeIf { lastReplyLate } ?: hides
         lastReplyLate = true
         link.write("$command\r".encodeToByteArray())
         val reply = withTimeoutOrNull(timeout) { readUntilPrompt() }
         val took = sent.elapsedNow().inWholeMilliseconds
         when {
             reply == null -> log(if (logsAnswer) "< no reply after $took ms" else "< no reply to $command after $took ms")
-            logsAnswer -> log("< ${shown(reply, hides)} ($took ms)")
+            logsAnswer -> log("< ${shown(reply, lastReplyHides)} ($took ms)")
         }
         lastReplyLate = reply == null
-        lastReplyHides = hides
         return reply?.let { replyLines(it, command) }
+    }
+
+    private suspend fun finishLastReply() {
+        if (lastReplyLate) {
+            val late = withTimeoutOrNull(LATE_REPLY_GRACE) { readUntilPrompt() } ?: stopLastCommand()
+            if (late != null) log("< late ${shown(late, lastReplyHides)}")
+            lastReplyLate = late == null
+        }
+        val stale = StringBuilder()
+        while (true) stale.append(inbox.tryReceive().getOrNull()?.decodeToString() ?: break)
+        if (stale.isNotEmpty()) log("dropped ${shown(stale.toString(), lastReplyHides)}")
+    }
+
+    private suspend fun stopLastCommand(): String? {
+        log("stopping the last command")
+        link.write(STOPS_A_COMMAND.encodeToByteArray())
+        return withTimeoutOrNull(AT_REPLY) { readUntilPrompt() }
     }
 
     internal suspend fun request(
@@ -79,7 +97,7 @@ class Elm327 internal constructor(
         timeout: Duration = OBD_REPLY,
         noDataMeansAsleep: Boolean = true,
         hides: HiddenReply? = null,
-    ): Reading<List<List<Int>>> {
+    ): Reading<CarAnswers> {
         val reading = exchange(request, timeout, hides)
         if (reading is Reading.Read) {
             failedReads = 0
@@ -98,13 +116,10 @@ class Elm327 internal constructor(
         return exchange(CAR_PROBE, FIRST_OBD_REPLY) is Reading.Read
     }
 
-    internal suspend fun exchange(request: List<Int>, timeout: Duration, hides: HiddenReply? = null): Reading<List<List<Int>>> {
-        val lines = send(request.joinToString("") { it.hexByte() }, timeout, hides) ?: return Reading.NotRead.TimedOut
+    internal suspend fun exchange(request: List<Int>, timeout: Duration, hides: HiddenReply? = null): Reading<CarAnswers> {
+        val lines = send(commandFor(request), timeout, hides) ?: return Reading.NotRead.TimedOut
         return obdReply(lines, request)
     }
-
-    internal suspend fun clear(): ClearReply =
-        send(CLEAR_SERVICE.hexByte(), OBD_REPLY)?.let(::clearReply) ?: ClearReply.NotAnswered(Reading.NotRead.TimedOut)
 
     internal fun log(message: String) = debugLog.write(LogTopic.Elm, message)
 
@@ -126,6 +141,7 @@ class Elm327 internal constructor(
         val CAR_PROBE = listOf(0x01, 0x00)
         val UDS_CAR_PROBE = listOf(0x22, 0xF8, 0x10)
         private val LATE_REPLY_GRACE = 1.seconds
+        private const val STOPS_A_COMMAND = " "
         private const val REINIT_AFTER_FAILED_READS = 3
     }
 }

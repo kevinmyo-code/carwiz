@@ -73,6 +73,7 @@ internal data class RememberedRecord(
     val car: String? = null,
     val resolvedMs: Long? = null,
     val wordings: List<CallWordingRecord> = emptyList(),
+    val nextCallAsk: NextCallAskRecord? = null,
 ) {
     fun remembered(): Remembered {
         val sources = sourcesMs.map { it.instant() }.toSet()
@@ -91,6 +92,7 @@ internal data class RememberedRecord(
                 CarId(requireNotNull(car) { "issue $id has no car" }),
                 resolvedMs?.let { IssueState.Resolved(it.instant()) } ?: IssueState.Open,
                 written,
+                nextCallAsk?.ask(),
             )
         }
     }
@@ -105,7 +107,17 @@ internal data class RememberedRecord(
             car = memory.car?.value,
             resolvedMs = ((memory as? Remembered.OpenIssue)?.state as? IssueState.Resolved)?.at?.toEpochMilliseconds(),
             wordings = memory.wordings.map(CallWordingRecord::of),
+            nextCallAsk = (memory as? Remembered.OpenIssue)?.nextCallAsk?.let(NextCallAskRecord::of),
         )
+    }
+}
+
+@Serializable
+internal data class NextCallAskRecord(val question: String, val callMs: Long) {
+    fun ask() = NextCallAsk(question, callMs.instant())
+
+    companion object {
+        fun of(nextCallAsk: NextCallAsk) = NextCallAskRecord(nextCallAsk.question, nextCallAsk.call.toEpochMilliseconds())
     }
 }
 

@@ -305,11 +305,22 @@ class OttoBriefTest {
     }
 
     @Test
-    fun theInstructionsGiveOttoTheServiceToneAndShortAnswers() {
-        assertTrue("like a good customer service agent: pleasant and helpful, not too formal and not too friendly" in instructions, instructions)
-        assertTrue("calm and clear, with no slang, no gushing, and no stiff phrasing" in instructions, instructions)
+    fun theInstructionsGiveOttoAFriendsWarmthAndShortAnswers() {
+        assertTrue("Sound like a friend who is a mechanic: warm, down to earth, and on their side." in instructions, instructions)
         assertTrue("answer in one to three short sentences of plain speech" in instructions, instructions)
-        assertTrue("friendly mechanic" !in instructions, instructions)
+        assertFalse("customer service" in instructions, instructions)
+    }
+
+    @Test
+    fun ottoJokesOnlyOnGoodNewsAndNeverAroundDanger() {
+        assertTrue("When you say to pull over or stop, say only that." in instructions, instructions)
+        assertTrue("When the news is good, you may make one short, dry joke." in instructions, instructions)
+        assertTrue("Never joke about a fault, a cost, a danger, or the user, or when the user is upset." in instructions, instructions)
+    }
+
+    @Test
+    fun ottoNeverClaimsToBeHuman() {
+        assertTrue("Never claim to be human: if the user asks, say you are an AI mechanic." in instructions, instructions)
     }
 
     @Test
@@ -341,7 +352,7 @@ class OttoBriefTest {
         )
         assertTrue(
             "When the user reports a check engine light and has not said whether it is steady or flashing, your reply is one " +
-                "question that asks which it is, in [tone:concerned], with no advice until they answer. Never give only the steady advice." in instructions,
+                "question that asks which it is, after a few kind words at most, in [tone:concerned], with no advice until they answer. Never give only the steady advice." in instructions,
             instructions,
         )
         assertTrue(
