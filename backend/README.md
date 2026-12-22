@@ -244,6 +244,81 @@ Each time somebody opens people's data with the admin key, the server records it
 - Everybody uses the same key, so this cannot say who opened the data. It does not see somebody who connects to the database itself.
 - A row is kept for 365 days, `DataRead::KEPT_FOR`. [The daily expiry](#the-daily-expiry) deletes it.
 
+## The second lock
+
+The disk of the database is encrypted, but whoever can open the database, or gets a copy of it, can read its tables. So the server can seal the columns that hold what people said and who they are, with a key that is not in the database. These are all the columns that [the data catalog](#what-each-field-is) labels `words` or `identity`:
+
+| Table | Sealed columns |
+| --- | --- |
+| `call_transcripts` | `turns`, `log`, `tool_answers` |
+| `feedbacks` | `summary`, `user_said` |
+| `consults` | `answer` |
+| `users` | `name` |
+| `tester_requests` | `name`, `email` |
+
+- `ColumnSeal`, in `app/second_lock/`, seals with AES-256-GCM through Active Record Encryption. Its key comes from `SECRET_KEY_BASE`, so there is no new secret to set. A model names its columns with `seals`, from `SealedColumns`.
+- A sealed value is JSON such as `{"p":"...","h":{"iv":"...","at":"..."}}`, in the same column. In a `jsonb` column, a plain value is a list and a sealed one is an object.
+- A model reads both kinds. It returns a plain value as it is. A sealed value that does not open raises `ActiveRecord::Encryption::Errors::Decryption`, and the request answers `500`, so no phone gets sealed text.
+- A user can type text that looks sealed. The server always seals such text, so it comes back as the user typed it.
+- No answer of an endpoint changes. Sealed lists cannot be counted in SQL, so [a transcript](#call-transcripts) keeps its counts. A sealed email differs each time, so [a tester request](#tester-requests) is found by a digest.
+
+The lock does not protect against somebody who has both the database and the server's secrets. It does not protect against somebody who controls the server either, because the server opens the values to answer. The other columns, such as the car, the codes, the times, and the ids, stay plain. A report that is filed as [a GitHub issue](#feedback-issues) is plain text on GitHub.
+
+### Turn it on
+
+The lock comes in two releases, because old and new code run side by side during a deploy, and because a bad release is rolled back to the one before. Code from before the lock would send sealed text to a phone, or file it as a GitHub issue.
+
+1. The first release can open sealed values, and still writes plain text.
+2. After the first release has been live for one release, change this line in `config/application.rb` and ship it. A rollback then lands on code that opens what was sealed.
+
+	```ruby
+	config.x.seal_new_rows = true
+	```
+
+From then on, [a rollback must not go past the first release](../docs/server-down.md#roll-back-the-server).
+
+### Read a sealed value by hand
+
+Open a Rails console that has the `SECRET_KEY_BASE` that sealed the value. With the database, read the row through its model:
+
+```ruby
+Feedback.find(12).user_said
+```
+
+With only a copied value, ask the column's type to open it:
+
+```ruby
+Feedback.type_for_attribute(:user_said).deserialize('{"p":"...","h":{"iv":"...","at":"..."}}')
+```
+
+### Change `SECRET_KEY_BASE`
+
+Once the lock is on, whoever loses `SECRET_KEY_BASE` loses every sealed value for good. No backup helps, because the backups hold the same sealed values. To change it, keep the old one as a second key:
+
+1. Store the old value as a new secret, such as `OLD_SECRET_KEY_BASE`, and pass it to the container in `.github/workflows/deploy-backend.yml`.
+2. Put its key first in `ColumnSeal::Keys.secrets`. Every key in the list opens, and the last one seals.
+
+	```ruby
+	def secrets
+	  [
+	    Rails.application.key_generator(ENV.fetch("OLD_SECRET_KEY_BASE")).generate_key(PURPOSE, 32),
+	    Rails.application.key_generator.generate_key(PURPOSE, 32)
+	  ]
+	end
+	```
+
+3. Add a migration that gives each tester request its digest under the new key, and seals every row again with the new key:
+
+	```ruby
+	TesterRequest.find_each { it.update_columns(email_digest: TesterRequest.digest(it.email)) }
+	[ CallTranscript, Feedback, Consult, User, TesterRequest ].each { |model| model.find_each(&:encrypt) }
+	```
+
+4. Set the new `SECRET_KEY_BASE`, and ship these changes together. Until the deploy is over, the server that is still running cannot open what the new one sealed, and answers `500` for it.
+5. Remove the old key in a later release, when no rollback needs it.
+
+A new `SECRET_KEY_BASE` also ends old [report seals](#report-seals) and [Apple tokens](#apple-tokens).
+
 ## Tester requests
 
 Kevin chose on 2026-12-22 to keep the website's sign-ups on this server. [The website](../site/README.md)'s form asks for a place in the test. It lets nobody in: Kevin reads the requests in the [control center](../docs/control-center.md) and invites people by hand.
@@ -692,6 +767,8 @@ A new table also says under `gone` how its rows go away:
 - `request`: a request to this route deletes the row itself.
 - `never`: only for data about no install and no user.
 
+A column labelled `words` or `identity` must also be one that its model can seal, and no other column may be. See [the second lock](#the-second-lock).
+
 The test cannot tell whether a label is right. It also takes the catalog's word for what a `plain` or `server` column holds, and for which table a `queue` step works. A reviewer checks these.
 
 ## The daily expiry
@@ -703,7 +780,7 @@ The test cannot tell whether a label is right. It also takes the catalog's word 
 | Variable | Use |
 | --- | --- |
 | `DATABASE_URL` | The Postgres database. Production reads it and nothing else, so the database host can change without a code change, and fails to boot without it. Development and test default to the local `backend_development` and `backend_test` databases. |
-| `SECRET_KEY_BASE` | Rails' own secret. Production has no `credentials.yml.enc`. Keep it: [report seals](#report-seals) check only with it, and the stored [Apple tokens](#apple-tokens) open only with it, so after a change an account that is deleted cannot be revoked at Apple until its user signs in again. |
+| `SECRET_KEY_BASE` | Rails' own secret. Production has no `credentials.yml.enc`. Keep it: [report seals](#report-seals) check only with it, and the stored [Apple tokens](#apple-tokens) open only with it, so after a change an account that is deleted cannot be revoked at Apple until its user signs in again. Once [the second lock](#the-second-lock) is on, losing it loses what people said, their names, and their email addresses for good. [Change it](#change-secret_key_base) only with the old one as a second key. |
 | `VIN_HASH_KEY` | The key for VIN hashes, at least 64 characters, from `openssl rand -hex 32`. Production fails to boot without it. Keep it: a new key gives every car and its codes a new hash, so a consult after the change does not reuse an answer saved before it. Development and test use a fixed key that is not a secret. |
 | `GEMINI_API_KEY` | The Gemini key of the consult fallback to `gemini-4-neon`. Production fails to boot without it. |
 | `FEEDBACK_READ_KEY` | The admin key for every request that takes `X-Otto-Admin-Key`, from `openssl rand -hex 32`, at least 32 bytes. Optional. Without it, they all answer `404`. See [read the feedback](#read-the-feedback). |
@@ -725,6 +802,8 @@ The test cannot tell whether a label is right. It also takes the catalog's word 
 | `APPLE_TEAM_ID` | The 10-character Apple Team ID, part of the App ID that an iPhone's proof must name, and the issuer of the client secret for [Apple tokens](#apple-tokens). Optional. See [set up the iPhone](../docs/app-check.md#set-up-the-iphone). |
 | `APP_CHECK_ENFORCED_FROM` | A UTC date such as `2027-01-15`. Installs registered on or after it need a passed app check for voice keys and consults. Optional, and unset nobody is refused. It refuses to boot without both values above. Kevin decides when to set it. See [refuse phones that have not passed](../docs/app-check.md#refuse-phones-that-have-not-passed). |
 | `RAILS_MAX_THREADS` | Puma threads. The database gets 2 more connections, for the vehicle knowledge fetches. The deploy sets 16, because each of up to 5 consults holds a Puma thread for up to 36 seconds while the model answers. |
+
+One setting is a line in `config/application.rb`, not a variable, so that a rollback also brings its old value back. `config.x.seal_new_rows` says whether the server seals what it writes. It is `false`. See [turn it on](#turn-it-on).
 
 Production logs at `info` and ignores `RAILS_LOG_LEVEL`. At `debug`, Rails would log SQL and the body of a request that does not parse.
 
@@ -750,6 +829,13 @@ Start Postgres on localhost, then run the commands below. Set `DATABASE_URL` whe
 cd backend
 bundle install
 RAILS_ENV=test bin/rails db:prepare test
+```
+
+To run the same tests with [the second lock](#the-second-lock) on, set `SEAL_NEW_ROWS=1`. Only `config/environments/test.rb` reads it.
+
+```
+cd backend
+SEAL_NEW_ROWS=1 RAILS_ENV=test bin/rails test
 ```
 
 The security checks need no database.

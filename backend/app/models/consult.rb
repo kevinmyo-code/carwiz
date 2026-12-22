@@ -1,8 +1,12 @@
 class Consult < ApplicationRecord
+  include SealedColumns
+
   DAILY_LIMIT = 3
   ANSWER_KEPT_FOR = 7.days
   KEPT_FOR = CallTranscript::KEPT_FOR
   RUNS_FOR = 45.seconds
+
+  seals :answer
 
   belongs_to :install
 

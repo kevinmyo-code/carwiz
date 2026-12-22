@@ -1,8 +1,12 @@
 class TesterRequest < ApplicationRecord
+  include SealedColumns
+
   KEPT_FOR = 365.days
   MOST = 2_000
   DIGEST_PURPOSE = "tester_request_email_digest"
   TRIES_BESIDE_AN_OLDER_SERVER = 3
+
+  seals :name, :email
 
   scope :expired, ->(now = Time.current) { where(asked_at: ...(now - KEPT_FOR)) }
   scope :without_digest, -> { where(email_digest: nil) }

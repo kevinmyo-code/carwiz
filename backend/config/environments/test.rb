@@ -14,4 +14,5 @@ Rails.application.configure do
   config.x.bedrock_consult_access_key_id = "AKIDCONSULTEXAMPLE"
   config.x.bedrock_consult_secret_access_key = "test-bedrock-consult-secret"
   config.x.sync_key_secret = SyncKeySecret.parse("5e" * 32)
+  config.x.seal_new_rows = true if ENV["SEAL_NEW_ROWS"] == "1"
 end

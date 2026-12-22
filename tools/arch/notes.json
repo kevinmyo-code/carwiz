@@ -562,6 +562,8 @@
   "CallTranscript": "One uploaded call.",
   "Feedback": "One piece of user feedback.",
   "Consult": "One deeper look and its saved answer.",
+  "ColumnSeal": "Seals what people said and who they are before it is stored, and opens it again. Its key is not in the database.",
+  "SealedColumns": "Lets a model name the columns that `ColumnSeal` seals.",
   "ConsultRun": "Runs one deeper look: Opus first, then Gemini, a few at once, and done before the phone gives up.",
   "ConsultDay": "How many deeper looks all installs sent on one day.",
   "VoiceKeyDay": "How many voice keys all installs got on one day.",

@@ -64,7 +64,7 @@ class CallTranscriptReadsTest < ActionDispatch::IntegrationTest
     at = Time.utc(2026, 12, 2, 9)
     CallTranscript.insert_all(Array.new(CallTranscriptReadsController::PAGE) do |n|
       { install_id: install.id, call_id: "page-#{n}", turns: [], turns_withheld: 0, tools: [], started_at: at, length_ms: 1,
-        app_version: "0.4.1", platform: "android", uploaded_at: at }
+        app_version: "0.4.1", platform: "android", uploaded_at: at, turn_count: 0 }
     end)
     list
     first = response.parsed_body

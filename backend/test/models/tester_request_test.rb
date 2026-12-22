@@ -2,6 +2,8 @@ require "test_helper"
 
 class TesterRequestTest < ActiveSupport::TestCase
   include CapturedLog
+  include Incompressible
+  include SealSwitch
 
   EMAIL = "sam@example.com".freeze
 
@@ -11,22 +13,56 @@ class TesterRequestTest < ActiveSupport::TestCase
 
   def rows = TesterRequest.order(:id).map { [ it.email, it.car_make ] }
 
-  test "a request that an older server took is found by its email and gets new answers" do
-    OlderServer.takes_tester_request(car_make: "Honda")
+  [ true, false ].each do |on|
+    position = "with the switch #{on ? "on" : "off"}"
 
-    keep(car_make: "Mazda")
+    test "#{position}, a request that an older server took is found by its email and gets new answers" do
+      OlderServer.takes_tester_request(car_make: "Honda")
 
-    assert_equal [ [ EMAIL, "Mazda" ] ], rows
-    assert_equal TesterRequest.digest(EMAIL), TesterRequest.sole.email_digest
+      with_seal(on) { keep(car_make: "Mazda") }
+
+      assert_equal [ [ EMAIL, "Mazda" ] ], rows
+      assert_equal TesterRequest.digest(EMAIL), TesterRequest.sole.email_digest
+    end
+
+    test "#{position}, a request is found whether it was sealed or not" do
+      [ true, false ].each do |earlier|
+        TesterRequest.delete_all
+        with_seal(earlier) { keep(car_make: "Mazda") }
+
+        with_seal(on) { keep(car_make: "Kia") }
+
+        assert_equal [ [ EMAIL, "Kia" ] ], rows
+      end
+    end
+
+    test "#{position}, a row that an older server adds beside a sealed one is gone after the next request" do
+      with_seal(true) { keep(car_make: "Mazda") }
+      OlderServer.takes_tester_request(car_make: "Honda")
+      assert_equal [ [ EMAIL, "Mazda" ], [ EMAIL, "Honda" ] ], rows
+
+      with_seal(on) { keep(car_make: "Kia") }
+
+      assert_equal [ [ EMAIL, "Kia" ] ], rows
+    end
   end
 
-  test "an older server finds a request that this one took" do
-    keep(car_make: "Mazda")
-    OlderServer.takes_tester_request(car_make: "Honda")
-    assert_equal [ [ EMAIL, "Honda" ] ], rows
+  test "an older server finds a request that this one took with the switch off" do
+    with_seal(false) { keep(car_make: "Mazda") }
 
-    keep(car_make: "Kia")
-    assert_equal [ [ EMAIL, "Kia" ] ], rows
+    OlderServer.takes_tester_request(car_make: "Honda")
+
+    assert_equal [ [ EMAIL, "Honda" ] ], rows
+  end
+
+  test "the longest name and email of the form fit when they are sealed" do
+    name, local, domain = incompressible(80), incompressible(64), incompressible(185)
+    email = "#{local}@#{domain}.com"
+    answers = TesterRequestForm.parse({ "name" => name, "email" => email, "phone" => "Android", "make" => "Honda", "year" => "2009" })
+
+    assert with_seal(true) { TesterRequest.keep(answers) }
+
+    assert_equal [ [ name, email ] ], TesterRequest.all.map { [ it.name, it.email ] }
   end
 
   test "requests of other people stay as they are" do
