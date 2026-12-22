@@ -159,7 +159,7 @@ class OttoGraph(
         { adapterSeen(garage.garage.value, carWatch.state.value, carWatch.adapterPlace()) },
         carWatch.live,
         GarageDetailsBook(garage, Clock.System::now, ::newCarId),
-        GarageMaintenanceBook(garage, Clock.System::now),
+        GarageMaintenanceBook(garage, Clock.System::now, TimeZone::currentSystemDefault),
         setupRetry,
         GaragePortLocations(checkedPorts),
         units,

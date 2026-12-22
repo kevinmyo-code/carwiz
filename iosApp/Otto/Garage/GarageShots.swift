@@ -32,6 +32,7 @@ enum GarageShot {
         "firstrun": .firstRun,
         "homecar": .home(connected),
         "homeclear": .home(GarageShown(loaded: true, cars: [clearCar], home: .own(clearCar), callLive: false, link: nil, lamp: .noAdapter, heldKey: nil, scan: .idle, foundCar: nil, newCar: nil, problems: [], notesNotCleared: nil)),
+        "homechecking": .home(GarageShown(loaded: true, cars: [checkingCar], home: .own(checkingCar), callLive: false, link: nil, lamp: .noAdapter, heldKey: nil, scan: .idle, foundCar: nil, newCar: nil, problems: [], notesNotCleared: nil)),
         "homenone": .home(GarageShown(loaded: true, cars: [], home: .none, callLive: false, link: nil, lamp: .noAdapter, heldKey: nil, scan: .idle, foundCar: nil, newCar: nil, problems: [], notesNotCleared: nil)),
         "homerate": .home(connected, rateAsk: PastCallsShown.RateAsk(question: .howItWent, source: nil)),
         "homeratewhy": .home(connected, rateAsk: PastCallsShown.RateAsk(question: .whatWentWrong, source: nil)),
@@ -42,6 +43,7 @@ enum GarageShot {
         "car": .car(cars[0]),
         "carnew": .car(cars[1]),
         "carclear": .car(clearCar),
+        "carchecking": .car(checkingCar),
         "carbmw": .car(bmwCar),
         "maintenance": .maintenance(cars[0]),
         "maintenancenone": .maintenance(cars[1]),
@@ -215,6 +217,29 @@ enum GarageShot {
         maintenance: .empty,
         guides: [],
         take: .allClear,
+        photo: nil,
+        source: nil
+    )
+
+    private static let checkingCar = GarageShown.Car(
+        id: "c5",
+        name: "Weekend car",
+        vin: nil,
+        selected: true,
+        health: .stillChecking(scanned: scanned, ready: 3, supported: 7),
+        missing: [],
+        about: accord,
+        codes: CarCodes(rows: [], noCodes: true, failures: [], bmw: nil),
+        lastScan: LastScan(
+            scanned: scanned,
+            activeCodes: 0,
+            codesRead: true,
+            monitors: LastScan.Monitors(complete: 3, supported: 7, rows: [])
+        ),
+        history: [],
+        maintenance: .empty,
+        guides: [],
+        take: .stillChecking,
         photo: nil,
         source: nil
     )
