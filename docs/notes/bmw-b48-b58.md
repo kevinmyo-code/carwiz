@@ -31,7 +31,7 @@ vPIC decodes some 2023 and 2024 M340i VINs as `340i`, such as the pattern 3MW49F
 
 ## Findings from BMW bulletins
 
-`BmwBSeriesBulletinVariants.kt` holds 22 findings from 29 bulletins. Each PDF was read between 2026-12-20 and 2026-12-22. The [second pass of the fact-check](fact-check-2026-12-21.md#entries-that-landed-the-same-day) then checked each finding against its PDF, and added the free recalls and warranties that were missing. Every generic P code in this table is inferred, because the bulletins name BMW's own codes or only a symptom. Where the bulletin has a build date limit, the finding says it aloud.
+`BmwBSeriesBulletinVariants.kt` holds 25 findings from 32 bulletins. Each PDF was read between 2026-12-20 and 2026-12-22. The [second pass of the fact-check](fact-check-2026-12-21.md#entries-that-landed-the-same-day) then checked each finding against its PDF, and added the free recalls and warranties that were missing. Every generic P code in this table is inferred, because the bulletins name BMW's own codes or only a symptom. Where the bulletin has a build date limit, the finding says it aloud.
 
 | Bulletin | Cars | Generic codes, inferred | What the bulletin confirmed |
 | --- | --- | --- | --- |
@@ -57,6 +57,9 @@ vPIC decodes some 2023 and 2024 M340i VINs as `340i`, such as the pattern 3MW49F
 | SI B17 01 21 (10214256) | 2, 3, and 4 Series with the four, built April 4, 2015 to October 1, 2018 | P0217 | The coolant vent line breaks at the cylinder head. A free service action. |
 | SI B01 05 25 (11018561) | 530i and 740e 2017-2019, 530e 2018-2020 | P0217 | The expansion tank breathing line cracks. A warranty of 10 years or 120,000 miles. |
 | SI B11 10 25 (11026946) | Newer four-cylinder 3, 4, and 5 Series, X3, X4, and Z4 | P0217 | Coolant leaks at the oil filter housing on the B46D and B48P. BMW fits new seals and a redesigned insert. |
+| [SI B11 05 21](https://static.nhtsa.gov/odi/tsbs/2024/MC-11012077-0001.pdf), Rev 4 of December 2024 | 2021 M340i, M440i, 540i, X5, X6, and X7, built from September 2020 to May 24, 2021 | P0217, P0562 | The pulley on the coolant pump can fracture, and the belt comes off the pump and the alternator. A free service action. |
+| [SI B11 01 19](https://static.nhtsa.gov/odi/tsbs/2019/MC-10163027-9999.pdf), May 2019 | B46, B48, and B58 cars from 2016 to 2019, without the 2019 330i, which has the newer body | P0562 | The rubber in the crankshaft's vibration damper tears. The signs, BMW's code 210601, the warnings for charging and heat, the pulley check, and a new damper with a new belt. |
+| [SI B13 02 19](https://static.nhtsa.gov/odi/tsbs/2019/MC-10160250-9999.pdf) | X3 built from July 13, 2017 to May 5, 2018 | P0442, P0455 | The engine wiring can wear through the tank vent line. A spacer or a new line, as a free service action. |
 
 The other PDFs are at `https://static.nhtsa.gov/odi/tsbs/<year>/MC-<NHTSA id>-9999.pdf`, and a few end in `-0001.pdf`.
 
@@ -66,6 +69,9 @@ Some inferences are weaker than others:
 - **The G60 and G70 bulletin.** It names "irregular combustion-related faults" and no misfire, so it carries no misfire code.
 - **P0045, P0046, and P0299.** BMW describes a wastegate that is out of position or has an open circuit, and a loss of power. SI B01 02 25 and SI B01 07 21 give the symptoms and no code.
 - **P0638 and P2112.** BMW's text says that the throttle sticks. The codes for a throttle that is out of range or stuck closed fit that best.
+- **P0562.** SI B11 05 21 and SI B11 01 19 describe a belt that comes off or gets damaged, and SI B11 01 19 lists a "battery is not being charged" message. Neither names P0562.
+- **P0442 and P0455.** SI B13 02 19 describes a hole worn in a vapor line and names no code.
+- **The coolant pump cars.** SI B11 05 21 names body codes, and its repair code names only the B58C and B58D. NHTSA's list for the same bulletin also has the 330i, 430i, and 530i. The finding covers the six-cylinder cars only.
 - **The purge valve test.** BMW has the shop measure the valve. The test in Otto's finding, closing off the line at a warm idle and watching the short-term fuel trim, is a common shop test and is not from the bulletin.
 - **The M35i models.** vPIC gives `X2` for the M35i and the 28i alike, so the finding says that it does not cover the other X2 models.
 - **All-wheel drive.** vPIC gives the M340i the same name with and without xDrive, so the finding says "all-wheel-drive".
@@ -78,11 +84,12 @@ SI B12 23 19 names older engines too, so a 2016 328i or 335i gets that finding. 
 
 ## Owner reports
 
-`BmwBSeriesOwnerReports.kt` holds seven entries. An eighth, on the crankcase vent diaphragm, was replaced on 2026-12-21 by BMW's own bulletin, SI B01 14 23, because the owner pages did not say that the repair can be free.
+`BmwBSeriesOwnerReports.kt` holds seven entries. Another one, on the crankcase vent diaphragm, was replaced on 2026-12-21 by BMW's own bulletin, SI B01 14 23, because the owner pages did not say that the repair can be free.
 
 | Cars | Codes | Pattern | What the sources confirmed |
 | --- | --- | --- | --- |
 | B46 and B48, 2016-2019 | P0217 | Coolant leaks at the plastic oil filter housing | [One Bimmerpost thread](https://f30.bimmerpost.com/forums/showthread.php?p=31024481): a thread started by a 2018 330i owner, where one owner's housing cracked at about 52,000 miles and a 2018 430i owner's did too. Three Bimmerfest threads refused to load on 2026-12-21, so nothing rests on them. |
+| B46 and B48 | P0300 to P0304 | Worn or sooty plugs, or a weak coil | [BMW's B46 training manual](https://archive.org/download/BMWTechnicalTrainingDocuments/ST1508%20F48%20Complete%20Vehicle/02_B46%20Engine.pdf) lists the causes of a weak spark and of sooty plugs, and says to swap the coil to prove it. [RPM Tuning](https://www.rpmtuning.pro/blogs/news/bmws-b48-the-common-problems), a shop that works on these engines, says that a tune wears plugs and coils sooner. [BimmerWorld](https://www.bimmerworld.com/Engine/Ignition/Ignition-Service-Package-B46A-F22-F3X-G30-F48-F39-G01-G02.html) gives BMW's interval of 60,000 miles for the first B46, and [SI B12 02 22](https://static.nhtsa.gov/odi/tsbs/2022/MC-10228424-9999.pdf) gives 60,000 miles or 72 months for the 2023 X1. |
 | B58 and Supra | P0217 | Coolant loss with a different leak on each car | [B58 Racing](https://www.b58racing.com/guides/b58-common-problems) and [Bimmerpost](https://f30.bimmerpost.com/forums/showthread.php?p=32736751) |
 | B58 and Supra | P0300 to P0306 | Worn plugs or a weak coil, sooner on a tuned car | [B58 Racing](https://www.b58racing.com/guides/b58-spark-plugs-and-coils) and [Bimmerpost](https://f30.bimmerpost.com/forums/showthread.php?p=30830148) |
 | B58 and Supra | P0299 | The plastic charge pipe and its joints, mostly on tuned cars | [B58 Racing](https://www.b58racing.com/guides/b58-charge-pipe-install) and its [common problems page](https://www.b58racing.com/guides/b58-common-problems) for the hiss and the loss of power. It gives both sides on how often a stock pipe fails, and puts the risk mostly on tuned cars, so the finding says that a stock pipe seldom does. |
@@ -93,7 +100,7 @@ B58 Racing and BimmerWorld sell parts for these cars. Their pages name their sou
 
 ## Repair guides
 
-`BmwBSeriesRepairGuides.kt` holds five guides.
+`BmwBSeriesRepairGuides.kt` holds six guides for engine jobs. `BmwBSeriesCheckGuides.kt` holds six checks for problems that set no warning light or no plain code.
 
 | Id | Cars | Source | What the source confirmed |
 | --- | --- | --- | --- |
@@ -102,19 +109,30 @@ B58 Racing and BimmerWorld sell parts for these cars. Their pages name their sou
 | `b48-oil-filter-change` | 330i 2019-2024 and 430i 2021-2024 | [Iconic Garage](https://www.iconic-garage.com/blogs/bmw-diy/bmw-g20-330i-oil-change-b46-b48-capacity-steps) | The steps, 5.25 liters, the filter number, the cap torque with the half turn back, and the thinner oil from 2025 on |
 | `b58-turbo-clamp-oil-leak` | M240i, 340i, 440i, 540i, and 740i 2016-2018, built up to September 2017 | [BMW SI B11 15 16](https://static.nhtsa.gov/odi/tsbs/2019/MC-10153738-9999.pdf) | The loose band clamp, the order of the checks, 8.5 newton meters, and the 0.5 millimeter gap |
 | `b58-charge-pipe` | M240i 2017-2021, 340i 2016-2019, 440i 2017-2020 | [B58 Racing](https://www.b58racing.com/guides/b58-charge-pipe-install) | The steps, the three-bolt flange, the time, the plugs for spare ports, the second check after a week, and the causes of a leak after the job. It gives no torque. |
+| `b48-spark-plugs-coils` | 230i 2017-2021, 330i 2017-2018, 430i 2017-2020, 530i 2017-2019, X1 2016-2019, X2 and X3 2018-2019, X4 2019 | [BMW's B46 training manual](https://archive.org/download/BMWTechnicalTrainingDocuments/ST1508%20F48%20Complete%20Vehicle/02_B46%20Engine.pdf) | The coil checks, the slight turn as a coil comes out, the swap test, the causes of soot, and that a coil must not run without its plug. The cars, the 60,000 miles, and the 14 millimeter 12-point socket come from [BimmerWorld](https://www.bimmerworld.com/Engine/Ignition/Ignition-Service-Package-B46A-F22-F3X-G30-F48-F39-G01-G02.html). The preset gap and 23 newton meters, give or take 3, for plug 12120040551 come from [UroTuning](https://www.urotuning.com/products/spark-plug-set-of-6-bmw-b46-b48-b58-mini-all-f54-f55-f56-f57-f60-12120040551-ber-kt6). No page gave the coil bolt torque or said what covers the coils on each body, so the steps send the owner to the factory values. |
+| `bseries-engine-link-creak` | X1 2016-2022, X2 2018-2022, 228i and M235i Gran Coupe 2020-2022 | [BMW SI B22 02 22](https://static.nhtsa.gov/odi/tsbs/2022/MC-10228427-9999.pdf) | What wear is normal: a 2 millimeter gap at the engine end, and cracks up to 10 millimeters at the subframe end. [SI B22 03 22](https://static.nhtsa.gov/odi/tsbs/2022/MC-10228428-9999.pdf) gives the noise, the cause, and index 02 or higher for the new link. |
+| `bseries-wet-passenger-footwell` | X1 2016-2021, X2 2018-2021, 228i and M235i Gran Coupe 2020-2021 | [BMW SI B64 04 16](https://static.nhtsa.gov/odi/tsbs/2020/MC-10172500-9999.pdf) | The blocked or badly fitted drain hose, the 30 millimeters cut off it, the part numbers, and the heater run. [SI B64 05 20](https://static.nhtsa.gov/odi/tsbs/2020/MC-10182622-9999.pdf) gives the loose intake cover next to the cabin filter, on cars built up to October 20, 2020. |
+| `bseries-no-start-below-freezing` | 230i, 330i, 430i, 530i, M240i, 340i, 440i, 540i, 740i, 740Li, X3, X4, and Z4 to 2019 | [BMW SI B12 03 19](https://static.nhtsa.gov/odi/tsbs/2019/MC-10170572-9999.pdf) | Ice on the starter's contacts, the message, the three codes, the revised starters, and the build date limit of February 2019. Recall [25V-636](https://api.nhtsa.gov/recalls/campaignNumber?campaignNumber=25V636000) covers the 2019 330i and Z4, and tells owners to park outside. |
+| `bseries-xdrive-shudder-tires` | 330i xDrive 2019-2020, the 530i, 540i, 740i, 740Li, and 840i with xDrive to 2020, and the M340i and X3 to X7 to 2020 | [BMW SI B27 02 20](https://static.nhtsa.gov/odi/tsbs/2020/MC-10176367-9999.pdf) | The tire checks that come first, the ban on unplugging the transfer case, the oil change with a calibration, and the 125 miles. BMW gives no tread limit, so the guide gives none. |
+| `bseries-false-low-coolant-message` | X3, X4, X5, X6, and X7 to 2022, built up to August 2022 | [BMW SI B17 01 22](https://static.nhtsa.gov/odi/tsbs/2024/MC-10249425-0001.pdf), Rev 1 | The corroded pins on the level sensor, the mirror, and the new tank with a wiring repair kit |
+| `bseries-battery-goes-flat` | X3 and X4 to 2021, 330i 2019-2022, M340i, 740i, 740Li, and X7 to 2022, 230i and M240i 2022, X5 and X6 2019-2023, 430i and M440i 2021-2023, 530i and 540i 2017-2023 | [BMW SI B24 02 23](https://static.nhtsa.gov/odi/tsbs/2023/MC-10239603-9999.pdf) | Emissions recall 23E-A01, for a transmission computer that does not go to sleep. [SI B61 01 23](https://static.nhtsa.gov/odi/tsbs/2023/MC-10235191-9999.pdf) covers more cars with the same fault and gives code 80402F. [SI B61 03 21](https://static.nhtsa.gov/odi/tsbs/2024/MC-10250893-0001.pdf) is emissions recall 21E-A01, for the software of the 12-volt battery system, with a red message. |
 
-The sources for the B58 oil change and the turbo clamp give no job time, so those two guides say that no time is given. Iconic Garage writes its steps for 2019 to 2022. It says that the filter is the same from 2023, so the guide keeps 2023 and 2024.
+NHTSA's recall lookup does not list emissions recalls, so the battery guide names both of them.
+
+The sources for the B58 oil change, the plugs on the four, the six checks, and the turbo clamp give no job time, so those guides say that no time is given. Iconic Garage writes its steps for 2019 to 2022. It says that the filter is the same from 2023, so the guide keeps 2023 and 2024.
+
+## Leaks
+
+The [fluid leak table](fluid-leaks.md#the-spots) has five new rows for these cars from BMW's bulletins, added on 2026-12-22. The B46 and B48 have [a leak map](vacuum-leak-spots.md#bmw-b46-and-b48-20-liter-inline-4-turbo) with three spots since the same day.
 
 ## Candidates that were dropped
 
 Owner reports and guides:
 
-- **A cracked charge pipe on the B46 and B48, P0299.** Two makers of stronger pipes, [do88](https://www.urotuning.com/products/do88-charge-pipe-bmw-f-g-chassis-b48-b46) and [Turner](https://www.turnermotorsport.com/p-6924302-fg-chassis-b48-charge-pipe/), say that the plastic one cracks. Four searches on 2026-12-22 found no owner's report of it, and no BMW bulletin names it.
-- **A leak map for the B46 and B48.** The good pages support no spot. The only page that lists several calls the B48 water pump electric, which is wrong, so it was not used. A map needs three spots.
+- **A cracked charge pipe on the B46 and B48, P0299.** Two makers of stronger pipes, [do88](https://www.urotuning.com/products/do88-charge-pipe-bmw-f-g-chassis-b48-b46) and [Turner](https://www.turnermotorsport.com/p-6924302-fg-chassis-b48-charge-pipe/), say that the plastic one cracks. [RPM Tuning](https://www.rpmtuning.pro/blogs/news/bmws-b48-the-common-problems) says the same, mostly for tuned cars. No owner's report was found and no BMW bulletin names it, so it is a spot on the leak map and not a finding for P0299.
 - **P0128 from a failed thermostat.** Only product pages and pages written for every car name it.
 - **VANOS solenoids on the B58.** BMW Tuning's own pages disagree on whether they fail often.
 - **The high-pressure fuel pump on a stock B58.** One unconfirmed forum thread.
-- **Misfires on the B48.** No page that met the bar named a pattern for this engine.
 - **Oxygen and NOx sensors.** No source.
 - **FCP Euro's blog.** The site refused to load, so no entry uses it.
 - **Oil filter housing guide.** The B58 job takes the intake manifold and the engine computer tray out, and the engine's oil system needs priming before the first start. That is too much for twelve spoken steps. The B48 threads do not give enough steps.
@@ -127,7 +145,9 @@ BMW bulletins:
 - **No cause a driver could use, or no plain generic code.** 10146813, 10163998, 10160332, 10175269, 10171485, 10171484, and 10212780.
 - **A starter noise on plug-in hybrids built to March 2018.** 10149573 names 21A511, which has no plain generic code.
 - **Other air flap warranties.** 10224186, 10160236, and 10178998. SI B51 12 19 covers the codes, and [SI B01 03 25](https://static.nhtsa.gov/odi/tsbs/2026/MC-11030060-0001.pdf) the warranty of the lower flap. [SI B01 08 25](https://static.nhtsa.gov/odi/tsbs/2025/MC-11018730-0001.pdf) has BMW pay to clear a blocked lower flap on the same cars.
-- **A procedure or a gasket with no code.** 10249015 and 10136710.
+- **A procedure with no code.** 10249015.
+- **Good bulletins that wait for a later pass.** [SI B34 03 20](https://static.nhtsa.gov/odi/tsbs/2020/MC-10177623-9999.pdf) covers rear brake pads that wear out early on the 330i and Z4. [SI B11 07 19](https://static.nhtsa.gov/odi/tsbs/2019/MC-10165277-9999.pdf) covers a rattle in neutral from the oil pump. SI B18 01 18 (10136336) covers an exhaust flap that rattles on the first B58. SI B12 05 19 (10159117) covers a false oil level message.
+- **Software faults that only a dealer can fix.** 10236218, 10142925, 10136719, and 10163031 cover a jolt, a stall, a shift to neutral, and a stall after start. No check at home tells them apart.
 
 ## Recalls that no entry names
 
@@ -141,6 +161,8 @@ Otto looks up a car's recalls at NHTSA by itself. An entry names a recall only w
 
 ## Not checked yet
 
+- BMW's code 210601, for the vibration damper, has no spoken meaning in `BmwCodeTexts.kt` yet.
+- The plug torque and gap for the newer four, the B46D and B48D, were not found, so those cars get no plug guide.
 - No real B46, B48, or B58 has given its codes to the app yet.
 - BMW's bulletins cover US cars. A car sold elsewhere can have another engine version under the same name.
 - The class action about these oil filter housings, filed in January 2026, is an allegation, so Otto does not mention it.
