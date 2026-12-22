@@ -10,20 +10,30 @@ sealed interface OutcomeCopy {
     data class Sent(val id: String) : OutcomeCopy
 
     data object Withheld : OutcomeCopy
+
+    data object FromOtherPhone : OutcomeCopy
 }
 
 internal fun OutcomeCopy.changed(): OutcomeCopy = when (this) {
     OutcomeCopy.KeptOnPhone -> OutcomeCopy.Undecided()
-    is OutcomeCopy.Undecided, OutcomeCopy.Withheld -> this
+    is OutcomeCopy.Undecided, OutcomeCopy.Withheld, OutcomeCopy.FromOtherPhone -> this
     is OutcomeCopy.Due -> OutcomeCopy.Undecided(id)
     is OutcomeCopy.Sent -> OutcomeCopy.Undecided(id)
+}
+
+internal fun OutcomeCopy.ofNextCall(): OutcomeCopy? = if (this == OutcomeCopy.FromOtherPhone) null else changed()
+
+internal fun Garage.requeueing(edit: (Garage) -> Garage): Garage {
+    val now = edit(this)
+    return now.copy(cars = now.cars.map { moved -> car(moved.id)?.requeueing { moved } ?: moved })
 }
 
 internal fun SavedCar.requeueing(edit: (SavedCar) -> SavedCar): SavedCar {
     val now = edit(this)
     return now.copy(
-        diagnoses = diagnoses.zip(now.diagnoses) { was, moved ->
-            if (was.toldIn(this) == moved.toldIn(now)) moved else moved.copy(upload = moved.upload.changed())
+        diagnoses = now.diagnoses.map { moved ->
+            val was = diagnoses.firstOrNull { it.call.savedAs(moved.call) }
+            if (was == null || was.toldIn(this) == moved.toldIn(now)) moved else moved.copy(upload = moved.upload.changed())
         },
     )
 }

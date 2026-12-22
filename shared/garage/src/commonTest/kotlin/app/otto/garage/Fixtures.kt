@@ -57,4 +57,4 @@ private val whenLogged = at(1_800_000_000)
 
 fun Garage.logService(id: CarId, entry: ServiceEntry, fix: FixFor? = null): Garage = logService(id, entry, fix, whenLogged, TimeZone.UTC)
 
-fun Garage.editService(id: CarId, at: Int, was: ServiceEntry, entry: ServiceEntry): Garage = editService(id, at, was, entry, whenLogged, TimeZone.UTC)
+fun Garage.editService(id: CarId, was: ServiceEntry, entry: ServiceEntry): Garage = editService(id, was, entry, whenLogged, TimeZone.UTC)

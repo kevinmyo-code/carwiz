@@ -15,6 +15,7 @@ GRADLE_PATHS = (
     "tools/gates/cases/",
     "tools/promo/",
     "tools/sims/",
+    "tools/sync/",
 )
 
 BACKEND_PATHS = (
@@ -30,6 +31,7 @@ IOS_PATHS = (
     "gradle/",
     "build.gradle.kts",
     "settings.gradle.kts",
+    "tools/sync/",
     ".github/workflows/ios.yml",
 )
 

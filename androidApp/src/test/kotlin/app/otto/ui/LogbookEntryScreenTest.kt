@@ -38,8 +38,8 @@ class LogbookEntryScreenTest {
     private val fromACall = ServiceEntry(ServiceWork.Listed(ServiceItem.OilChange), DoneWhen.About(2, toldAt), Miles(61_503), EntrySource.Call)
     private val byHand = ServiceEntry(checkNotNull(ServiceWork.Described.of("Replaced the serpentine belt")), DoneWhen.On(LocalDate.parse("2026-11-02")), null, EntrySource.App)
 
-    private fun show(entry: ServiceEntry, units: Units = Units.UsCustomary) = compose.setContent {
-        OttoTheme { LogbookEntryScreen("GTI", entry, units, onEdit = { edits += it }, onDelete = { deletes++ }, onBack = {}) }
+    private fun show(entry: ServiceEntry, units: Units = Units.UsCustomary, synced: Boolean = false) = compose.setContent {
+        OttoTheme { LogbookEntryScreen("GTI", entry, units, synced, onEditing = {}, onEdit = { edits += it }, onDelete = { deletes++ }, onBack = {}) }
     }
 
     @Test

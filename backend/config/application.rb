@@ -11,6 +11,7 @@ require_relative "../lib/google_service_account"
 require_relative "../lib/request_body_limit"
 require_relative "../lib/request_logger"
 require_relative "../lib/sign_in_provider"
+require_relative "../lib/sync_key_secret"
 require_relative "../lib/unparsed_body"
 require_relative "../lib/vin_hash"
 
@@ -55,6 +56,7 @@ module Backend
     config.x.daily_talk_minutes = DailyTalkMinutes.parse(ENV.fetch("DAILY_TALK_MINUTES", DailyTalkMinutes::DEFAULT))
     config.x.monthly_spend_cap_cents = MonthlySpendCap.parse(ENV.fetch("MONTHLY_SPEND_CAP_CENTS", MonthlySpendCap::DEFAULT))
     config.x.sign_in_providers = SignInProvider.table(ENV)
+    config.x.sync_key_secret = SyncKeySecret.parse(ENV["SYNC_KEY_SECRET"])
     config.x.app_versions = AppVersions.table(ENV)
     config.x.google_oauth_url = "https://oauth2.googleapis.com"
     config.x.play_integrity_url = "https://playintegrity.googleapis.com"

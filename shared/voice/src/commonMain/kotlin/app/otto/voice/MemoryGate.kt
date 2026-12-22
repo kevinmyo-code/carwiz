@@ -20,7 +20,7 @@ object MemoryGate {
         val note = distilled.note.trim()
         val noteRefusal = textRefusal(note)
         val byId = sent.associateBy { it.id }
-        val texts = sent.map { it.text.key() }.toMutableSet()
+        val texts = sent.map { plainWords(it.text) }.toMutableSet()
         val touched = mutableSetOf<MemoryId>()
         val kept = mutableListOf<MemoryChange>()
         val refused = listOfNotNull(noteRefusal?.let { "the note: $it" }).toMutableList()
@@ -33,7 +33,7 @@ object MemoryGate {
             val askRefusal = askOf(change)?.let { askRefusal(it, change, byId) }
             askRefusal?.let { refused += "the follow-up question: $it" }
             kept += if (askRefusal == null) change else withoutAsk(change)
-            textOf(change)?.let { texts += it.key() }
+            textOf(change)?.let { texts += plainWords(it) }
             idOf(change)?.let { touched += it }
         }
         val bySlot = distilled.profile.distinct().groupBy { it.slot }
@@ -52,7 +52,7 @@ object MemoryGate {
     private fun refusal(change: MemoryChange, byId: Map<MemoryId, Remembered>, texts: Set<String>, touched: Set<MemoryId>, car: CarId?): String? {
         textOf(change)?.trim()?.let { text ->
             textRefusal(text)?.let { return it }
-            if (text.key() in texts) return "a duplicate"
+            if (plainWords(text) in texts) return "a duplicate"
         }
         return when (change) {
             is MemoryChange.Learn -> "a car memory from a call with no car".takeIf { change.kind != MemoryKind.AboutUser && car == null }
@@ -120,5 +120,5 @@ object MemoryGate {
     private fun looksLikeAVin(match: MatchResult): Boolean =
         match.value.any { it == ' ' || it == '-' } && match.value.count(Char::isDigit) >= LEAST_VIN_DIGITS
 
-    private fun String.key() = trim().lowercase()
+    internal fun plainWords(text: String): String = text.trim().lowercase()
 }

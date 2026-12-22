@@ -88,6 +88,7 @@ fun OttoApp(
     val rateAsk by history.rateAsk.collectAsStateWithLifecycle()
     val toast by history.toast.collectAsStateWithLifecycle()
     val accountView by account.view.collectAsStateWithLifecycle()
+    val synced = accountView.sync.sharesWithAccount
     val accountNotice by account.notice.collectAsStateWithLifecycle()
     val deleteDataState by deleteData.state.collectAsStateWithLifecycle()
     val deleteUploadsState by deleteUploads.state.collectAsStateWithLifecycle()
@@ -155,6 +156,7 @@ fun OttoApp(
                         transcript != null -> TranscriptScreen(
                             call = transcript,
                             callLive = callLive,
+                            synced = synced,
                             onCall = { if (callLive) calls.showLiveCall() else startCall() },
                             onDelete = {
                                 history.delete(transcript)
@@ -165,6 +167,7 @@ fun OttoApp(
                         )
                         route == Route.PastCalls || route is Route.Transcript -> PastCallsScreen(
                             pastCalls,
+                            synced,
                             onOpen = { route = Route.Transcript(it.started) },
                             onDeleteAll = history::deleteAll,
                             onBack = { route = Route.Settings },
@@ -183,7 +186,7 @@ fun OttoApp(
                             pastCalls,
                             onPastCalls = { route = Route.PastCalls },
                             accountView,
-                            remember(account) { AccountActions(account::signIn, account::signOut, DeleteDataActions(account::askDelete, account::delete, account::closeDelete)) },
+                            remember(account) { AccountActions(account::signIn, account::signOut, account::addToThisAccount, DeleteDataActions(account::askDelete, account::delete, account::closeDelete)) },
                             deleteDataState,
                             remember(deleteData) { DeleteDataActions(deleteData::ask, deleteData::delete, deleteData::close) },
                             deleteUploadsState,
@@ -194,7 +197,7 @@ fun OttoApp(
                             modifier = screen,
                         )
                         route == Route.Notices -> NoticesScreen(onBack = { route = Route.Settings }, modifier = screen)
-                        route == Route.Memory -> MemoryRoute(memory.edits, remembers, garage.cars.associate { it.id to it.name }, onBack = { route = Route.Settings }, modifier = screen)
+                        route == Route.Memory -> MemoryRoute(memory.edits, remembers, synced, garage.cars.associate { it.id to it.name }, onBack = { route = Route.Settings }, modifier = screen)
                         route == Route.Adapter -> AdapterScreen(
                             link = link,
                             held = held,
@@ -228,6 +231,7 @@ fun OttoApp(
                             scan = scan,
                             scanActions = scanActions,
                             callLive = callLive,
+                            synced = synced,
                             onSelect = viewModel::select,
                             onOpen = { route = Route.Car(it) },
                             onAnotherCar = {
@@ -247,6 +251,7 @@ fun OttoApp(
                             page,
                             pageCar,
                             units,
+                            synced,
                             rememberLogbookActions(viewModel, pageCar.id),
                             onGo = { route = it },
                             modifier = screen,

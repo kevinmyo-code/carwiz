@@ -17,8 +17,8 @@ The plan was rewritten on 2026-12-21, when the backend step was built. Each step
 | 0 | The name on the phone, and Otto asks for it. Done on 2026-12-16. | Nothing. |
 | 1 | Backend: the `users` table, `POST /sign_in/nonce`, `POST /sign_in`, `DELETE /sign_in`, `GET` and `PATCH /profile`, and `DELETE /account`. Rails checks the Google and Apple identity tokens itself. See [sign-in](../../backend/README.md#sign-in). Built on 2026-12-21. | Nothing. Google sign-in answers `503` until Kevin sets `GOOGLE_CLIENT_IDS`. |
 | 2 | `shared/backend`: an `AccountClient` and an `Account` domain type behind the `Http` port. Android: Google sign-in with Credential Manager. iPhone: Sign in with Apple and Google sign-in. Both apps get an Account row in Settings with the name, sign out, and Delete my account, and ship together by the parity rule. The name the phone holds goes to the profile on first sign-in, and the profile's name comes back on a new phone. | Step 1, Kevin's client ids, and the Apple Developer Program. Built on 2026-12-21 to the Account section of [the Switchboard spec](../design/switchboard.md#account), which Kevin approved that day. See [what step 2 built](#what-step-2-built). |
-| 3 | Sync of the garage, the logbook, Otto's memory, and the profile between the phones of one user. The apps encrypt the synced data before they upload it. Where the key lives is not designed yet. | Step 2, and a design that Kevin approves. |
-| 4 | The privacy policy names the account data and what Delete my account erases. Delete my account also revokes the user's Apple token with Apple's `/auth/revoke`, which App Store Review Guideline 5.1.1(v) asks for. | Steps 1 to 3. |
+| 3 | Sync of the garage, the logbook, Otto's memory, and the profile between the phones of one user. The apps seal the synced data before they upload it, and the backend holds the key. See [account sync](../account-sync.md). Built on 2026-12-21. See [what step 3 built](#what-step-3-built). | Step 2, and `SYNC_KEY_SECRET`, which Kevin sets. |
+| 4 | The privacy policy names the account data and what Delete my account erases. Delete my account also revokes the user's Apple token with Apple's `/auth/revoke`, which App Store Review Guideline 5.1.1(v) asks for. This step ships before a build in which users can sign in. | Steps 1 to 3. |
 
 Sign-in stays optional. A user who never signs in keeps today's app, with the name only on the phone.
 
@@ -52,8 +52,16 @@ Step 2, the phone client:
 
 Step 3, sync:
 
-- Scope every synced row to the user from the caller's install, as step 1 does. No request names a user id.
-- Encrypt on the phone before upload. Where the key lives, and how a new phone gets it, needs a design that Kevin approves.
+- [Account sync](../account-sync.md) has the design. Kevin picked on 2026-12-21 that the backend holds the key.
+- Past calls, drive recordings, and car photos do not sync yet.
+
+Step 4, the privacy pages:
+
+- [The privacy policy](../privacy-policy.md) still says that cars, the logbook, and Otto's notes stay only on the phone. A signed-in phone now sends them to the backend, sealed, and the backend holds the key.
+- [The Play data safety answers](../play/data-safety.md) and [the App Store privacy answers](../app-store/app-privacy.md) need the same change.
+- The privacy policy says that Otto never sends a change to a diagnosis that was made while **Help improve Otto** was off. With sync, the switch on the phone whose call made the diagnosis decides, also for a repair or an answer from another phone. The policy has to say so.
+- The server's backups still hold a deleted account until they expire. That is 1 day for the RDS backups and 7 days for the nightly copies of #625. The policy has to say so.
+- No user can sign in until Kevin sets the client ids, so nothing uploads before then.
 
 Step 4, Apple revocation:
 
@@ -61,15 +69,30 @@ Step 4, Apple revocation:
 
 ## What step 2 built
 
-- `AccountLink` in `shared/backend` runs sign-in, sign-out, the profile refresh, and Delete my account for both apps. It asks `POST /sign_in/nonce` first, passes the nonce to the provider unchanged, and sends the provider's token to `POST /sign_in`. It moves the name once, as [the spec](../design/switchboard.md#account) says.
+- `AccountLink` in `shared/backend` runs sign-in, sign-out, the profile refresh, and Delete my account for both apps. It asks `POST /sign_in/nonce` first, passes the nonce to the provider unchanged, and sends the provider's token to `POST /sign_in`.
 - `BearerCalls` keeps the install token on a `401` whose body names an `error`, and drops it only on a bare `401`, so a refused provider token never costs the phone its install.
 - Android gets the Google ID token from Credential Manager in `GoogleIdentityTokens`, with the Web client id from `OTTO_GOOGLE_WEB_CLIENT_ID`. The saved account is left out of backups, because a restored phone gets a new install.
 - The iPhone gets Apple's token from `ASAuthorizationAppleIDButton` and Google's from GoogleSignIn-iOS, with the iOS client id from `OTTO_GOOGLE_IOS_CLIENT_ID`. It signs out of the Google SDK once it has the token, so no Google token stays on the phone.
 - The install token stays in the Android Keystore and the iPhone Keychain, as before. The Keychain store now throws when a write or a clear fails, so the app never believes it saved a token it lost. A failed read still reads as no token, because Objective-C cannot throw from a method that returns an optional. The new install that follows cannot be saved either, so the old token stays in the Keychain for the next launch.
 - A build with no client id answers "isn't set up yet" and never opens the provider's sheet.
-- Not done: the name moves only at sign-in. A name the user gives Otto later reaches the account with sync, in step 3.
+- `AccountLink.agreeOnName` keeps the name in step, as [the spec](../design/switchboard.md#account) says. The phone remembers the name it last agreed on with the account. Before they first agree, the account's name wins. A phone whose name differs from that one sends its name up, so a name the user gives Otto later reaches the account. A phone whose name did not change takes a name that another phone gave the account. A user who declined to give Otto a name stays declined on that phone.
+
+## What step 3 built
+
+- `shared/sync` holds the rules: what changed on each side, what to do when two phones differ, how a part is sealed, and when to sync.
+- The garage and the memory sync as small sealed parts, such as one logbook entry or one fact, so an edit sends only what changed.
+- `PhoneSync` in `shared/graph` runs sync for both apps. It sends what still waits before a sign-out, and it says when the phone and the account should agree on the name.
+- Settings shows one line about sync in the Account block, and asks before it adds a phone's cars to a second account.
+- Each sheet that deletes synced data says what happens on the user's other phones.
+- The backend keeps the sealed records and each user's wrapped key, and never opens a record.
 
 ## What only Kevin can set up
+
+Account sync needs one secret. Set it once, before the first release with sync, and never again, because the stored keys open only with it.
+
+```
+openssl rand -hex 32 | gh secret set SYNC_KEY_SECRET --repo kevinmyo-code/carwiz
+```
 
 Google sign-in works once these steps are done.
 

@@ -1,6 +1,6 @@
 # Plan: Otto's memory of past calls, telemetry history, and short facts
 
-Status: plan for [issue #196](https://github.com/kevinmyo-code/carwiz/issues/196), approved by Kevin on 2026-12-14 on #199. He approved every pick and added a "Remember between calls" switch. Each "Decided, Kevin 2026-12-14:" line records one of his rulings. Slice 0 shipped in #208 and #211. Step 1 is built in #290. Step 2 is built in #327, and Kevin ruled on its prototype there on 2026-12-15. Nothing after it is built.
+Status: plan for [issue #196](https://github.com/kevinmyo-code/carwiz/issues/196), approved by Kevin on 2026-12-14 on #199. He approved every pick and added a "Remember between calls" switch. Each "Decided, Kevin 2026-12-14:" line records one of his rulings. Slice 0 shipped in #208 and #211. Step 1 is built in #290. Step 2 is built in #327, and Kevin ruled on its prototype there on 2026-12-15. Of the later steps, only [account sync](../account-sync.md) is built, since 2026-12-21. It covers the memory and not the drive history.
 
 Kevin's ruling of 2026-12-11 stands. Otto keeps short facts about the user and the open issues for each car, the user can see and delete them, and accounts and sync wait for Checkpoint 3. See [the open decisions](../open-decisions.md#decided) and [Otto's memory](../architecture.md#ottos-memory).
 

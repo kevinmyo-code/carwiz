@@ -6,6 +6,7 @@ import app.otto.backend.AccountLink
 import app.otto.backend.AccountState
 import app.otto.backend.SignInEnd
 import app.otto.backend.SignInProvider
+import app.otto.sync.SyncState
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -30,15 +31,26 @@ sealed interface DeleteAccount {
     data object Deleted : DeleteAccount
 }
 
-data class AccountView(val state: AccountState, val work: AccountWork = AccountWork.None, val delete: DeleteAccount = DeleteAccount.Closed)
+data class AccountView(
+    val state: AccountState,
+    val work: AccountWork = AccountWork.None,
+    val delete: DeleteAccount = DeleteAccount.Closed,
+    val sync: SyncState = SyncState.Off,
+)
 
-class AccountViewModel(private val session: AccountLink) : ViewModel() {
+class AccountViewModel(
+    private val session: AccountLink,
+    sync: StateFlow<SyncState>,
+    private val signOutInStep: suspend () -> Boolean,
+    private val addToAccount: suspend () -> Unit,
+    private val deleteAccount: suspend () -> Boolean,
+) : ViewModel() {
     private val working = MutableStateFlow(AccountWork.None)
     private val deleting = MutableStateFlow<DeleteAccount>(DeleteAccount.Closed)
     private val shownNotice = MutableStateFlow<AccountNotice?>(null)
 
-    val view: StateFlow<AccountView> = combine(session.state, working, deleting, ::AccountView)
-        .stateIn(viewModelScope, SharingStarted.Eagerly, AccountView(session.state.value))
+    val view: StateFlow<AccountView> = combine(session.state, working, deleting, sync, ::AccountView)
+        .stateIn(viewModelScope, SharingStarted.Eagerly, AccountView(session.state.value, sync = sync.value))
 
     val notice: StateFlow<AccountNotice?> = shownNotice.asStateFlow()
 
@@ -48,7 +60,11 @@ class AccountViewModel(private val session: AccountLink) : ViewModel() {
 
     fun signIn() = busyWith(AccountWork.SigningIn) { session.signIn(SignInProvider.Google).toast }
 
-    fun signOut() = busyWith(AccountWork.SigningOut) { if (session.signOut()) AccountToast.SignedOut else AccountToast.SignOutFailed }
+    fun signOut() = busyWith(AccountWork.SigningOut) { if (signOutInStep()) AccountToast.SignedOut else AccountToast.SignOutFailed }
+
+    fun addToThisAccount() {
+        viewModelScope.launch { addToAccount() }
+    }
 
     fun noticeGone(notice: AccountNotice) {
         shownNotice.compareAndSet(notice, null)
@@ -62,7 +78,7 @@ class AccountViewModel(private val session: AccountLink) : ViewModel() {
         if (deleting.value !is DeleteAccount.Asking) return
         deleting.value = DeleteAccount.Deleting
         viewModelScope.launch {
-            deleting.value = if (session.deleteAccount()) DeleteAccount.Deleted else DeleteAccount.Asking(failed = true)
+            deleting.value = if (deleteAccount()) DeleteAccount.Deleted else DeleteAccount.Asking(failed = true)
         }
     }
 

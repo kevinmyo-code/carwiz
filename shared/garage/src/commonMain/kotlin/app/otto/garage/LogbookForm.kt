@@ -44,6 +44,7 @@ sealed interface LogbookWork {
 fun mileageText(miles: Miles?, units: Units): String = miles?.let { units.distance.fromMiles(it).toString() }.orEmpty()
 
 data class FixProblem(val codes: List<DtcCode>, val kinds: List<RepairKind>) {
+    val code: DtcCode get() = codes.first()
     val shown: String get() = codes.joinToString { it.value }
 }
 

@@ -7,6 +7,8 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.nanoseconds
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.emptyFlow
@@ -19,13 +21,15 @@ class CurrentCallTest {
 
     private var helpImprove = false
 
+    private var clock = today
+
     private fun TestScope.calls(car: CarSnapshot = gtiWithACatalystCode, replies: List<List<ModelEvent>> = listOf(listOf(ModelEvent.Text("You have one code.")))) = CurrentCall(
         scope = backgroundScope,
         newCall = { mode, _ -> chatCall(mode, car, replies) },
         log = VoiceLog {},
         forgetLeftoverShot = {},
         keep = { kept += it },
-        now = { today },
+        now = { clock },
         training = { helpImprove },
     )
 
@@ -89,6 +93,17 @@ class CurrentCallTest {
         val typed = checkNotNull(calls.call.value).transcript.value.single { it.who == Who.User }
         assertEquals(TypedMessage.MAX_CHARS, typed.text.length)
         calls.end()
+    }
+
+    @Test
+    fun aCallStartsAtATimeThatItsFileKeepsWhole() = runTest {
+        clock = today + 123_456_789.nanoseconds
+        val calls = calls()
+        calls.start(AudioMode.ChatOnly)
+        delay(1_000)
+        calls.end()
+        delay(1)
+        assertEquals(today + 123.milliseconds, kept.single().started)
     }
 
     @Test

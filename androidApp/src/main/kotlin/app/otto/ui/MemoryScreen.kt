@@ -45,12 +45,12 @@ import app.otto.voice.UnreadCall
 import kotlin.time.Instant
 
 @Composable
-fun MemoryRoute(memory: MemoryEdits, remembers: Boolean, carNames: Map<CarId, String>, onBack: () -> Unit, modifier: Modifier = Modifier) {
+fun MemoryRoute(memory: MemoryEdits, remembers: Boolean, synced: Boolean, carNames: Map<CarId, String>, onBack: () -> Unit, modifier: Modifier = Modifier) {
     val shelf by memory.shelf.collectAsStateWithLifecycle()
     val failed by memory.failed.collectAsStateWithLifecycle()
     val undo by memory.undo.collectAsStateWithLifecycle()
     Box(modifier) {
-        MemoryScreen(shelf, remembers, carNames, failed, memory::forget, memory::forgetEverything, onBack, Modifier.fillMaxSize())
+        MemoryScreen(shelf, remembers, synced, carNames, failed, memory::forget, memory::forgetEverything, onBack, Modifier.fillMaxSize())
         undo?.let { shown ->
             DisposableEffect(shown) { onDispose { memory.undoGone(shown) } }
             UndoToast(
@@ -70,6 +70,7 @@ fun MemoryRoute(memory: MemoryEdits, remembers: Boolean, carNames: Map<CarId, St
 fun MemoryScreen(
     shelf: MemoryShelf,
     remembers: Boolean,
+    synced: Boolean,
     carNames: Map<CarId, String>,
     failed: Boolean,
     onForget: (MemoryItem) -> Unit,
@@ -104,6 +105,7 @@ fun MemoryScreen(
             },
             onDismiss = { asking = false },
             action = stringResource(R.string.forget),
+            secondBody = stringResource(R.string.delete_on_all_phones).takeIf { synced },
         )
     }
 }
@@ -215,6 +217,7 @@ private fun MemoryPreview() {
                 ),
             ),
             remembers = true,
+            synced = false,
             carNames = mapOf(gti to "Daily driver"),
             failed = false,
             onForget = {},

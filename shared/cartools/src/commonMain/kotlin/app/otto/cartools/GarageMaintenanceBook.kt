@@ -34,9 +34,9 @@ class GarageMaintenanceBook(
     override suspend fun log(entry: ServiceEntry): Logged = onSelectedCar { current, id -> current.logService(id, entry, now(), zone()) }
 
     override suspend fun edit(target: NumberedEntry, changed: ServiceEntry): LogChange =
-        onEntry(target) { current, id -> current.editService(id, target.at, target.entry, changed, now(), zone()) }
+        onEntry(target) { current, id -> current.editService(id, target.entry, changed, now(), zone()) }
 
-    override suspend fun delete(target: NumberedEntry): LogChange = onEntry(target) { current, id -> current.deleteService(id, target.at, target.entry) }
+    override suspend fun delete(target: NumberedEntry): LogChange = onEntry(target) { current, id -> current.deleteService(id, target.entry) }
 
     override suspend fun notKnown(item: ServiceItem): Logged = onSelectedCar { current, id -> current.serviceNotKnown(id, item, now()) }
 

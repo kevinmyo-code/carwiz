@@ -8,8 +8,13 @@ data class MemoryStore(
     val notes: List<CallNote>,
     val ledger: Map<Instant, DistillState>,
     val profile: Map<ProfileSlot, ProfileTrait> = emptyMap(),
+    val forgotten: Map<MemoryItem, Instant> = emptyMap(),
+    val emptiedAt: Instant? = null,
+    val brought: Map<Instant, Set<Instant>> = emptyMap(),
 ) {
     val pending: List<Instant> get() = ledger.filterValues { it is DistillState.Pending }.keys.sorted()
+
+    val deletedCalls: Set<Instant> get() = ledger.filterValues { it == DistillState.Skipped(CALL_DELETED) }.keys
 
     fun knownFor(car: CarId?): List<Remembered> = memories.filter { it.car == null || it.car == car }
 
@@ -31,17 +36,19 @@ data class MemoryStore(
     fun skippedAll(reason: String): MemoryStore = copy(ledger = ledger.mapValues { DistillState.Skipped(reason) })
 
     fun forgotCall(call: Instant): MemoryStore = copy(
-        memories = memories.mapNotNull { MemoryHistory.withoutCall(it, call) },
+        memories = memories.mapNotNull { memory -> MemoryHistory.withoutCalls(memory) { it == call } },
         notes = notes.filterNot { it.call == call },
         profile = profile.filterValues { it.learned != call },
-        ledger = if (call in ledger) ledger + (call to DistillState.Skipped(CALL_DELETED)) else ledger,
+        ledger = ledger + (call to DistillState.Skipped(CALL_DELETED)),
     )
 
-    fun forgotAllCalls(): MemoryStore = MemoryStore(emptyList(), emptyList(), ledger).skippedAll(CALL_DELETED)
+    fun forgotAllCalls(): MemoryStore = emptied().skippedAll(CALL_DELETED)
 
     fun forgotCar(car: CarId): MemoryStore = copy(memories = memories.filterNot { it.car == car }, notes = notes.filterNot { it.car == car })
 
-    fun forgot(item: MemoryItem): MemoryStore = when (item) {
+    fun forgot(item: MemoryItem, at: Instant): MemoryStore = without(item).copy(forgotten = forgotten + (item to at))
+
+    fun without(item: MemoryItem): MemoryStore = when (item) {
         is MemoryItem.Learned -> copy(memories = memories.filterNot { it.id == item.id })
         is MemoryItem.Note -> copy(notes = notes.filterNot { it.call == item.call })
         is MemoryItem.Profile -> copy(profile = profile - item.slot)
@@ -53,9 +60,11 @@ data class MemoryStore(
         is MemoryItem.Profile -> profile[item.slot]?.let(Forgotten::Profile)
     }
 
-    fun restored(item: Forgotten): MemoryStore = when (item) {
+    fun restored(item: Forgotten): MemoryStore = putBack(item).copy(forgotten = forgotten - item.item)
+
+    private fun putBack(item: Forgotten): MemoryStore = when (item) {
         is Forgotten.Learned -> {
-            val kept = item.memory.sources.filter(::gone).fold<Instant, Remembered?>(item.memory) { memory, call -> memory?.let { MemoryHistory.withoutCall(it, call) } }
+            val kept = MemoryHistory.withoutCalls(item.memory, ::gone)
             if (kept == null || memories.any { it.id == kept.id }) this else copy(memories = memories.inserted(item.at, kept))
         }
         is Forgotten.Note -> if (gone(item.note.call) || notes.any { it.call == item.note.call }) this else copy(notes = notes.inserted(item.at, item.note))
@@ -65,11 +74,13 @@ data class MemoryStore(
         }
     }
 
-    private fun gone(call: Instant): Boolean = ledger[call].let { it == null || it == DistillState.Skipped(CALL_DELETED) }
+    private fun gone(call: Instant): Boolean = ledger[call] == DistillState.Skipped(CALL_DELETED)
 
     private fun <T> List<T>.inserted(at: Int, item: T): List<T> = toMutableList().apply { add(at.coerceIn(0, size), item) }
 
-    fun forgotEverything(): MemoryStore = MemoryStore(emptyList(), emptyList(), ledger.mapValues { (_, state) -> if (state.unread) DistillState.Skipped(FORGOTTEN) else state })
+    fun forgotEverything(): MemoryStore = emptied().copy(ledger = ledger.mapValues { (_, state) -> if (state.unread) DistillState.Skipped(FORGOTTEN) else state })
+
+    private fun emptied(): MemoryStore = copy(memories = emptyList(), notes = emptyList(), profile = emptyMap())
 
     fun failed(call: Instant, reason: String): MemoryStore {
         val pending = ledger[call] as? DistillState.Pending ?: return this
@@ -82,7 +93,7 @@ data class MemoryStore(
         if (ledger[call.started] !is DistillState.Pending) return this
         val changed = gated.foldIndexed(memories) { index, kept, change -> kept.changedBy(change, index, call) }
         val noted = note?.let { text -> notes.filterNot { it.call == call.started } + CallNote(call.started, call.carId, text) } ?: notes
-        return copy(memories = MemoryCaps.within(changed), notes = noted, profile = profile.learned(answers, call.started), ledger = ledger + (call.started to DistillState.Done))
+        return copy(memories = changed, notes = noted, profile = profile.learned(answers, call.started), ledger = ledger + (call.started to DistillState.Done))
     }
 
     private fun Map<ProfileSlot, ProfileTrait>.learned(answers: List<ProfileAnswer>, at: Instant): Map<ProfileSlot, ProfileTrait> =

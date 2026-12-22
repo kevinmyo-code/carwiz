@@ -11,6 +11,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
 import app.otto.garage.MaintenanceLog
+import app.otto.garage.entryName
 import app.otto.model.Fuel
 import app.otto.model.Engine
 import app.otto.model.CarDetails
@@ -19,6 +20,7 @@ import app.otto.model.ServiceInterval
 import app.otto.model.ServiceIntervals
 import app.otto.model.DoneWhen
 import app.otto.model.EntrySource
+import app.otto.model.Miles
 import app.otto.model.ServiceItem
 import app.otto.model.ServiceEntry
 import app.otto.model.ServiceWork
@@ -38,7 +40,7 @@ class CarPageRouteTest {
 
     private val belt = ServiceEntry(checkNotNull(ServiceWork.Described.of("New belt")), DoneWhen.On(LocalDate.parse("2026-11-02")), null, EntrySource.App)
     private val gti = car("GTI").copy(maintenance = MaintenanceLog(listOf(belt)))
-    private val deleted = mutableListOf<Int>()
+    private val deleted = mutableListOf<ServiceEntry>()
     private val intervals = mutableListOf<Map<ServiceItem, ServiceInterval>>()
     private var route by mutableStateOf<Route>(Route.Maintenance(gti.id))
 
@@ -47,7 +49,7 @@ class CarPageRouteTest {
         compose.setContent {
             OttoTheme {
                 (route as? Route.CarPage)?.let { page ->
-                    CarPageRoute(page, gti, Units.UsCustomary, LogbookActions(onLog = {}, onEdit = { _, _ -> }, onDelete = { deleted += it }, onIntervals = { intervals += it }, onOdometer = {}), onGo = { route = it })
+                    CarPageRoute(page, gti, Units.UsCustomary, synced = false, LogbookActions(onLog = {}, onEdit = { _, _ -> }, onDelete = { deleted += it }, onIntervals = { intervals += it }, onOdometer = {}), onGo = { route = it })
                 }
             }
         }
@@ -60,12 +62,12 @@ class CarPageRouteTest {
         compose.onNodeWithText("Logbook").performClick()
         assertEquals(Route.Logbook(gti.id), route)
         compose.onNodeWithText("New belt").performClick()
-        assertEquals(Route.LogbookEntry(gti.id, 0), route)
+        assertEquals(Route.LogbookEntry(gti.id, belt.entryName), route)
     }
 
     @Test
     fun backGoesFromAnEntryToTheLogbookThenMaintenanceThenTheCar() {
-        show(Route.LogbookEntry(gti.id, 0))
+        show(Route.LogbookEntry(gti.id, belt.entryName))
         compose.onNodeWithContentDescription("Back").performClick()
         assertEquals(Route.Logbook(gti.id), route)
         compose.onNodeWithContentDescription("Back").performClick()
@@ -76,16 +78,16 @@ class CarPageRouteTest {
 
     @Test
     fun deletingAnEntryReturnsToTheLogbook() {
-        show(Route.LogbookEntry(gti.id, 0))
+        show(Route.LogbookEntry(gti.id, belt.entryName))
         compose.onNodeWithText("Delete entry").performClick()
         compose.onNodeWithText("Delete").performClick()
-        assertEquals(listOf(0), deleted)
+        assertEquals(listOf(belt), deleted)
         assertEquals(Route.Logbook(gti.id), route)
     }
 
     @Test
     fun anEntryThatNoLongerExistsGoesBackToTheLogbook() {
-        show(Route.LogbookEntry(gti.id, 3))
+        show(Route.LogbookEntry(gti.id, belt.copy(mileage = Miles(1)).entryName))
         compose.waitForIdle()
         assertEquals(Route.Logbook(gti.id), route)
     }
@@ -128,7 +130,7 @@ class CarPageRouteTest {
         compose.setContent {
             OttoTheme {
                 (route as? Route.CarPage)?.let { page ->
-                    CarPageRoute(page, xj, Units.UsCustomary, LogbookActions(onLog = {}, onEdit = { _, _ -> }, onDelete = {}, onIntervals = {}, onOdometer = {}), onGo = { route = it })
+                    CarPageRoute(page, xj, Units.UsCustomary, synced = false, LogbookActions(onLog = {}, onEdit = { _, _ -> }, onDelete = {}, onIntervals = {}, onOdometer = {}), onGo = { route = it })
                 }
             }
         }

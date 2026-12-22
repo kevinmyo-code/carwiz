@@ -11,8 +11,13 @@ import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class DriveBookTest {
     private val files = MemoryDriveFiles()
     private val book = DriveBook(files)
@@ -68,10 +73,33 @@ class DriveBookTest {
     }
 
     @Test
-    fun aDriveOfAForgottenCarIsNotSavedAgain() = runTest {
-        book.forget(daily)
+    fun aDriveOfACarThatWentWhileTheSaveWaitedIsNotSaved() = runTest {
+        val deletes = CompletableDeferred<Unit>()
+        val slow = object : DriveFiles by files {
+            override suspend fun delete(name: String) {
+                deletes.await()
+                files.delete(name)
+            }
+        }
+        val book = DriveBook(slow)
+        var kept = true
         book.save(drive())
+        launch { book.forget(daily) }
+        runCurrent()
+        launch { book.save(drive(started = morning + 4.hours)) { kept } }
+        runCurrent()
+        kept = false
+        deletes.complete(Unit)
+        runCurrent()
         assertEquals(emptyList(), book.startTimes(daily))
+    }
+
+    @Test
+    fun aCarThatCameBackKeepsItsNewDrives() = runTest {
+        book.save(drive())
+        book.forget(daily)
+        book.save(drive(started = morning + 4.hours)) { true }
+        assertEquals(listOf(morning + 4.hours), book.startTimes(daily))
     }
 
     @Test

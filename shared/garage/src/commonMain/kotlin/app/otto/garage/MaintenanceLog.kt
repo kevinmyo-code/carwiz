@@ -16,13 +16,19 @@ data class MaintenanceLog(
     val offeredAt: Instant? = null,
     val intervals: Map<ServiceItem, ServiceInterval> = emptyMap(),
 ) {
-    fun logged(entry: ServiceEntry): MaintenanceLog = copy(entries = entries + entry, notKnown = notKnown - setOfNotNull(entry.listedItem))
+    fun logged(entry: ServiceEntry): MaintenanceLog = copy(entries = entries + entry).underOwnRules()
 
-    fun replaced(at: Int, entry: ServiceEntry): MaintenanceLog = copy(entries = entries.toMutableList().apply { set(at, entry) })
+    fun replaced(at: Int, entry: ServiceEntry): MaintenanceLog = copy(entries = entries.toMutableList().apply { set(at, entry) }).underOwnRules()
 
     fun removed(at: Int): MaintenanceLog = copy(entries = entries.toMutableList().apply { removeAt(at) })
 
-    fun notKnown(item: ServiceItem, at: Instant): MaintenanceLog = copy(notKnown = notKnown + (item to at))
+    internal fun placeOf(entry: ServiceEntry): Int? = entries.indexOfFirst { it.savesAs(entry) }.takeIf { it >= 0 }
+
+    fun entryNamed(name: EntryName): ServiceEntry? = entries.firstOrNull { it.entryName == name }
+
+    fun notKnown(item: ServiceItem, at: Instant): MaintenanceLog = copy(notKnown = notKnown + (item to at)).underOwnRules()
+
+    internal fun underOwnRules(): MaintenanceLog = copy(notKnown = notKnown - entries.mapNotNull { it.listedItem }.toSet())
 
     fun newestFirst(): List<ServiceEntry> = entries.newestFirst()
 
@@ -33,7 +39,7 @@ data class MaintenanceLog(
     fun interval(item: ServiceItem): ServiceInterval = intervals[item] ?: ServiceIntervals.of(item)
 
     fun withIntervals(set: Map<ServiceItem, ServiceInterval>): MaintenanceLog =
-        copy(intervals = (intervals + set).filter { (item, interval) -> interval != ServiceIntervals.of(item) })
+        copy(intervals = intervals + set.filter { (item, interval) -> item in intervals || interval != ServiceIntervals.of(item) })
 
     fun quickCheck(now: Instant): List<ServiceItem> =
         ServiceItem.entries.filter { item -> entries.none { it.listedItem == item } && !notKnown.stillNotKnown(item, now) }
@@ -42,13 +48,18 @@ data class MaintenanceLog(
 fun Garage.logService(id: CarId, entry: ServiceEntry, now: Instant, zone: TimeZone): Garage =
     changeCar(id) { it.copy(maintenance = it.maintenance.logged(entry)).odometerMovedBy(entry, now, zone) }
 
-fun Garage.editService(id: CarId, at: Int, was: ServiceEntry, entry: ServiceEntry, now: Instant, zone: TimeZone): Garage = changeEntry(id, at, was) { car ->
-    car.copy(maintenance = car.maintenance.replaced(at, entry)).entryMoved(was, entry).odometerCorrectedBy(was, entry, now, zone)
+fun Garage.editService(id: CarId, was: ServiceEntry, entry: ServiceEntry, now: Instant, zone: TimeZone): Garage = changeCar(id) { car ->
+    val place = car.maintenance.placeOf(was)
+    when {
+        place != null -> car.copy(maintenance = car.maintenance.replaced(place, entry)).entryMoved(was, entry).odometerCorrectedBy(was, entry, now, zone)
+        entry.savesAs(was) || car.maintenance.placeOf(entry) != null -> car
+        else -> car.copy(maintenance = car.maintenance.logged(entry)).odometerCorrectedBy(was, entry, now, zone)
+    }
 }
 
-fun Garage.deleteService(id: CarId, at: Int, was: ServiceEntry): Garage = changeEntry(id, at, was) { car ->
-    val log = car.maintenance.removed(at)
-    car.copy(maintenance = log).entryMoved(was, was.takeIf { it in log.entries })
+fun Garage.deleteService(id: CarId, was: ServiceEntry): Garage = changeEntry(id, was) { car, place ->
+    val log = car.maintenance.removed(place)
+    car.copy(maintenance = log).entryMoved(was, was.takeIf { log.entries.any(was::savesAs) })
 }
 
 fun Garage.serviceNotKnown(id: CarId, item: ServiceItem, at: Instant): Garage = changeLog(id) { it.notKnown(item, at) }
@@ -59,7 +70,7 @@ fun Garage.quickCheckOffered(id: CarId, at: Instant): Garage = changeLog(id) { i
 
 private fun Garage.changeLog(id: CarId, edit: (MaintenanceLog) -> MaintenanceLog): Garage = changeCar(id) { it.copy(maintenance = edit(it.maintenance)) }
 
-private fun Garage.changeEntry(id: CarId, at: Int, was: ServiceEntry, edit: (SavedCar) -> SavedCar): Garage =
-    changeCar(id) { if (it.maintenance.entries.getOrNull(at) == was) edit(it) else it }
+private fun Garage.changeEntry(id: CarId, was: ServiceEntry, edit: (SavedCar, Int) -> SavedCar): Garage =
+    changeCar(id) { car -> car.maintenance.placeOf(was)?.let { edit(car, it) } ?: car }
 
-private fun Garage.changeCar(id: CarId, edit: (SavedCar) -> SavedCar): Garage = copy(cars = cars.map { if (it.id == id) it.requeueing(edit) else it })
+internal fun Garage.changeCar(id: CarId, edit: (SavedCar) -> SavedCar): Garage = copy(cars = cars.map { if (it.id == id) it.requeueing(edit) else it })

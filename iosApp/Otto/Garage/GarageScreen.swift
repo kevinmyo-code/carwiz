@@ -2,6 +2,7 @@ import SwiftUI
 
 struct GarageScreen: View {
     let shown: GarageShown
+    let synced: Bool
     let notificationsOff: Bool
     let scanActions: ScanActions
     let onOpen: (GarageShown.Car) -> Void
@@ -65,6 +66,7 @@ struct GarageScreen: View {
                 ConfirmSheet(
                     title: Words.deleteCarTitle(car.name),
                     message: Words.deleteCarBody,
+                    secondMessage: synced ? Words.deleteOnAllPhones : nil,
                     action: Words.delete,
                     onConfirm: {
                         deleting = nil

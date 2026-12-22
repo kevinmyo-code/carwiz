@@ -3,6 +3,7 @@ require "test_helper"
 class AccountDeletionTest < ActionDispatch::IntegrationTest
   include SignInFlow
   include DeletionRace
+  include SyncRequests
 
   TABLES = [ UsageTurn, CallTranscript, DiagnosticLog, KnowledgeLookupHour, PushRegistration, WatchedCar ].freeze
 
@@ -90,6 +91,18 @@ class AccountDeletionTest < ActionDispatch::IntegrationTest
     assert_response :unauthorized
     assert User.exists?(@user_id)
     assert_equal [ 1 ] * (TABLES.size + 1), rows_of(@tablet)
+  end
+
+  test "deleting the account deletes its key and its synced records, and leaves another user's" do
+    [ @phone, @stranger ].each do |token|
+      push(token, [ record("car"), deleted("entry") ], after: 0)
+      push(token, [ record("fact") ], after: 0, store: "memory")
+      assert_response :ok
+    end
+
+    delete "/account", headers: bearer(@phone)
+
+    assert_equal [ [ @stranger_id ], [ @stranger_id ] * 3 ], [ SyncKey.pluck(:user_id), SyncedRecord.pluck(:user_id) ]
   end
 
   test "the same account signs in as a new user after it is deleted" do
