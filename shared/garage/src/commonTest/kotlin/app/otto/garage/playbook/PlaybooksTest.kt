@@ -35,7 +35,7 @@ class PlaybooksTest {
 
     @Test
     fun leanAndRichCodesUseTheFuelTrimTestAndCatalystCodesTheCatalystTest() {
-        listOf("P0171", "P0174", "P0172", "P0175").forEach { assertEquals(FuelTrims, Playbooks.of(code(it))?.test, it) }
+        listOf("P0170", "P0171", "P0172", "P0173", "P0174", "P0175").forEach { assertEquals(FuelTrims, Playbooks.of(code(it))?.test, it) }
         listOf("P0420", "P0430").forEach { assertEquals(Catalyst, Playbooks.of(code(it))?.test, it) }
     }
 

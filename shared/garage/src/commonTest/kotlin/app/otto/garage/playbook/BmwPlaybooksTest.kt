@@ -25,12 +25,13 @@ class BmwPlaybooksTest {
 
     @Test
     fun aBmwCodeForAGenericFaultGetsTheGenericJob() {
+        assertSameJob("P0170", "P1174", "P1175", "P1188", "P1189")
         assertSameJob("P0171", "P1083", "P1085")
         assertSameJob("P0172", "P1084", "P1086")
         assertSameJob("P0300", "P1340", "P1341")
         assertSameJob("P0301", "P1342", "P1343", "P1352", "P1353")
         assertSameJob("P0336", "P1396")
-        assertSameJob("P0341", "P1313", "P1317")
+        assertSameJob("P0441", "P1422")
         assertSameJob("P0443", "P1438", "P1439", "P1440")
     }
 
@@ -53,9 +54,39 @@ class BmwPlaybooksTest {
 
     @Test
     fun aSecondaryAirCodeSaysToCheckTheHosesBeforeThePump() {
-        listOf("P1421", "P1422", "P1423", "P1432").forEach { own ->
+        listOf("P1421", "P1423", "P1432").forEach { own ->
             val causes = onBmw(own).causes.map { it.text }
             assertTrue(causes.indexOfFirst { "vacuum hose" in it } < causes.indexOfFirst { "failed secondary air pump" in it }, own)
+        }
+    }
+
+    @Test
+    fun aCamshaftPositionCodeStartsWithTheOil() {
+        listOf("P1313", "P1317", "P1519", "P1520", "P1522").forEach { own ->
+            assertTrue("engine oil" in onBmw(own).causes.first().text, own)
+            assertTrue("check the oil level" in onBmw(own).fix, own)
+        }
+    }
+
+    @Test
+    fun aCodeThatNewerEnginesUseForTheOilSensorSaysSo() {
+        listOf("P1519", "P1520", "P1522").forEach { assertTrue("On newer engines" in onBmw(it).fix, it) }
+        listOf("P1313", "P1317").forEach { assertTrue("On newer engines" !in onBmw(it).fix, it) }
+    }
+
+    @Test
+    fun aVanosSolenoidCircuitCodeStartsWithTheConnectorAndNamesTheOlderMeaningOfP1523() {
+        val circuit = onBmw("P1525")
+        assertTrue("connector" in circuit.causes.first().text)
+        assertTrue("P1523 is different on 1999 and 2000 sixes" in circuit.fix)
+        listOf("P1523", "P1524").forEach { assertEquals(circuit, onBmw(it), it) }
+    }
+
+    @Test
+    fun aLeakCheckModuleCodeIsClearedBeforeAnyoneBuysTheModule() {
+        listOf("P1434", "P1444", "P1449", "P1473").forEach { own ->
+            val fix = onBmw(own).fix
+            assertTrue(fix.indexOf("Clear the code first") in 0..<fix.indexOf("before you buy the module"), own)
         }
     }
 

@@ -10,7 +10,12 @@ internal val BMW_CODE_TEXTS: Map<BmwCode, String> = listOf(
     text("intake camshaft sticking, so VANOS cannot move it as asked", "2D5A", "130104", "130715"),
     text("intake VANOS did not reach the cam position the engine computer asked for", "2D5B", "130108", "130713"),
     text("exhaust VANOS could not be controlled in a cold start", "2D54", "13070C"),
-    text("intake VANOS could not be controlled in a cold start", "2D55", "13070B"),
+    text("intake VANOS could not be controlled in a cold start", "13070B"),
+    text(
+        "intake VANOS could not be controlled in a cold start, or, if the engine is held to about 1,300 rpm, the engine computer " +
+            "failed its own check of the gas pedal sensor",
+        "2D55",
+    ),
     text("exhaust camshaft sticking, so VANOS cannot move it as asked", "2D60", "130304", "130716"),
     text("exhaust VANOS did not reach the cam position the engine computer asked for", "2D61", "130308", "130714"),
     text("intake camshaft sensor signal does not make sense", "2D9F", "130E11"),

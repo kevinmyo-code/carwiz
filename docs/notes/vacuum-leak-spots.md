@@ -47,9 +47,8 @@ Sources:
 
 Sources:
 
-- https://catatwo.github.io/e46vault/problems/vacuum-leaks (all six spots on the M54, boot location)
+- https://www.zhpmafia.com/forums/archive/index.php/t-8303.html (owners of M54 cars name all six spots, and both intake boots)
 - https://www.fcpeuro.com/blog/how-to-replace-a-bmw-330xi-pcv-system-m52tu-and-m54 (CCV hiss under the intake manifold, lower return hose)
-- https://bmwtuning.co/m54-engine-problems/ (models, CCV as a vacuum leak source)
 
 ## BMW N52, 3.0 liter inline 6
 
@@ -114,7 +113,6 @@ Sources:
 - [BMW SI B01 14 23](https://static.nhtsa.gov/odi/tsbs/2023/MC-10245365-0001.pdf) (spot 2: the split diaphragm, the whistle, the smoke, and the longer warranty)
 - [BMW SI B13 04 20](https://static.nhtsa.gov/odi/tsbs/2020/MC-10176363-9999.pdf) (spot 3: the purge valve breaks inside and clicks)
 - https://www.b58racing.com/guides/b58-common-problems (spots 1 and 2)
-- https://bmwtuning.co/b58-chargepipe-upgrade/ (spot 1: the plastic pipe cracks or comes off the turbo)
 
 ## Jeep 4.0 liter inline 6
 
@@ -273,4 +271,4 @@ All engines in the brief made it. These gaps remain.
 - No fetched page names the TSX or the Ridgeline. Their rows rest on the shared engine.
 - No fetched page names the TJ or WJ for the 4.0. Their rows rest on XJ sources.
 - Forum threads on wranglerforum.com, f150ecoboost.net, and 8thcivic.com refused the fetch, so they are not used.
-- The go-parts.com pages credit an AI research assistant, and bmwinsights.com, cartipsdaily.com, and 700r4transmissionhq.com read as content farms. None meets the source bar, so no spot rests on them. Kevin dropped the spots that had no better source on 2026-12-21: the N52 DISA valve seals, the B58 intercooler couplers, throttle seal, and vacuum lines, the 5.0 PCV block test and runner shafts, the EcoBoost and 5.4 cracked plastic manifolds, the K24 plenum cracks, and the Jeep 3.6 intake tube.
+- The go-parts.com pages credit an AI research assistant, and bmwinsights.com, cartipsdaily.com, and 700r4transmissionhq.com read as content farms. None meets the source bar, so no spot rests on them. Kevin dropped the spots that had no better source on 2026-12-21: the N52 DISA valve seals, the B58 intercooler couplers, throttle seal, and vacuum lines, the 5.0 PCV block test and runner shafts, the EcoBoost and 5.4 cracked plastic manifolds, the K24 plenum cracks, and the Jeep 3.6 intake tube. On 2026-12-22 the second pass of the fact-check replaced two more weak sources, the E46 Vault pages, which name no author and no repair, and BMW Tuning, whose pages are general lists. Every spot that cited them has a better source.

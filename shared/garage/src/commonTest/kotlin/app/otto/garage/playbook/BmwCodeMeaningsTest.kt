@@ -48,7 +48,22 @@ class BmwCodeMeaningsTest {
         assertTrue("SI B01 04 19" in meaning("191C02", car("330i", 2017, 2.0)).bulletinNumbers)
         assertTrue("SI B01 04 24" in meaning("191C02", car("530i", 2017, 2.0)).bulletinNumbers)
         assertEquals("SI B01 03 24", meaning("191C02", car("M340i", 2022, 3.0)).bulletinNumbers)
-        assertFalse(meaning("191C02", car("335i", 2015, 3.0)).coversCar)
+        assertTrue("SI B01 02 24" in meaning("191C02", b48).bulletinNumbers)
+    }
+
+    @Test
+    fun aCodeThatNamesAnotherFaultOnAnotherEngineHasNoMeaningThere() {
+        val n54 = car("335i", 2008, 3.0)
+        val n55 = car("335i", 2015, 3.0)
+        listOf("2D55", "2D60", "2D61").forEach { assertNull(BmwCodeMeanings.of(BmwCode.parse(it)!!, n54), it) }
+        assertNull(BmwCodeMeanings.of(BmwCode.parse("191C02")!!, n55))
+        assertTrue(meaning("2D60", n52).coversCar)
+    }
+
+    @Test
+    fun aCodeWithTwoFaultsOnTheSameEngineSaysBoth() {
+        val text = meaning("2D55", n52).text
+        assertTrue("VANOS" in text && "gas pedal sensor" in text, text)
     }
 
     @Test

@@ -19,8 +19,10 @@ private val JEEP_BULLETINS = listOf(
         codes("P0303"),
         "On the 2000-2001 4.0, Chrysler traced a cylinder 3 misfire and 20 to 30 seconds of rough idle after a restart to fuel " +
             "boiling in injector 3, right above the hot exhaust manifold. It shows after a 10 to 20 minute stop in heat of about " +
-            "90 °F or more. Test: see if it happens only on that hot restart. Fix: an insulating sleeve, part 56028371AA, on " +
-            "injector 3.",
+            "90 °F or more, and fuel with a lot of ethanol makes it worse. Test: see if it happens only on that hot restart. Fix: a " +
+            "heat sleeve, part 56028371AA, cut in two and fitted around injector 3, which a shop also turns to 2 o'clock. With the " +
+            "engine cold, clear leaves and dirt off the exhaust manifold there, since they can catch fire. Safety recall 02V-104 " +
+            "fits a shield for free.",
         Bulletin("Chrysler", "18-031-03", 10003986),
     ),
     PlaybookVariant(
@@ -101,9 +103,10 @@ private val JEEP_OWNER_REPORTS = listOf(
     PlaybookVariant(
         xj(1996..1999, liters = 4.0),
         codes("P0340", "P1391"),
-        "On the 1996-1999 4.0, the cam sensor is a pickup inside the distributor, and owners report it failing with a no start or a " +
-            "stall. Test: take the distributor cap off, look for a loose or damaged pickup and pulse ring, and check its connector. " +
-            "Fix: replace the pickup. The whole distributor is not always needed. If P1391 came alone, check the crank sensor too.",
+        "On the 1996-1999 4.0, the cam sensor is a pickup inside the distributor, and owners report it failing, one with a no start " +
+            "and one with only the light. Test: take the distributor cap off, look for a loose or damaged pickup and pulse ring, and " +
+            "check its connector. Fix: replace the pickup. The whole distributor is not always needed. If P1391 came alone, check " +
+            "the crank sensor too.",
         OwnerReports(
             listOf(
                 "https://www.cherokeeforum.com/f2/cam-sensor-hard-failure-213190",
@@ -118,13 +121,14 @@ private val JEEP_OWNER_REPORTS = listOf(
             "leaks into the oil. Many of these cracks never cause a misfire, so check the plugs and the coil rail too. Test with the " +
             "engine cold: look for a falling coolant level and milky oil on the cap or dipstick. The casting number is on top of " +
             "the head, near the middle, on the driver side. A shop confirms it with a cooling system pressure test with the valve " +
-            "cover off. If there is coolant in the oil, stop driving, since it ruins the bearings. Fix: a replacement head.",
+            "cover off. If there is coolant in the oil, stop driving, since it ruins the bearings. Fix: a replacement head, best the " +
+            "later casting marked TUPY.",
         OwnerReports(listOf("https://www.cherokeeforum.com/f2/00-01-xj-cracked-cylinder-head-overview-118922/")),
     ),
     PlaybookVariant(
-        xj(1996..2001, liters = 4.0),
+        xj(1996..1999, liters = 4.0),
         codes("P0133", "P1195"),
-        "The 4.0's exhaust manifold is known to crack at its welds. The factory manual lists an exhaust leak as a cause of these slow " +
+        "The 1996-1999 4.0's exhaust manifold is known to crack at its welds. The factory manual lists an exhaust leak as a cause of these slow " +
             "sensor codes, since the leak lets in air ahead of the front oxygen sensor. Test: on a cold start, listen for a tick " +
             "that fades as the engine warms, and look for soot along the welds. Fix the leak before you buy a sensor. A " +
             "manifold with flexible sections resists cracking again.",
@@ -138,13 +142,15 @@ private val JEEP_OWNER_REPORTS = listOf(
     PlaybookVariant(
         xj(1996..2001),
         codes("P0705", "P1899"),
-        "On Cherokees with the AW4 automatic, owners trace no crank in Park, dead reverse lights and these codes to grime in the " +
-            "neutral safety switch on the passenger side of the transmission. Test: hold the brake and try to start in Neutral. " +
+        "On Cherokees with the AW4 automatic, owners trace no crank in Park and dead reverse lights to grime in the neutral safety " +
+            "switch on the passenger side of the transmission. The factory manual ties these codes to that switch and its wiring. " +
+            "Test: hold the brake and try to start in Neutral. " +
             "Fix: take the switch off, open it, and clean its contacts, or replace it. Otto has a guide for the job.",
         OwnerReports(
             listOf(
                 "https://www.cherokeeforum.com/f51/cf-neutral-safety-switch-n-s-s-refresh-how-182998/",
                 "https://jeepin.com/?p=107",
+                "https://charm.li/Jeep/1999/Cherokee%204WD%20L6-4.0L%20VIN%20S/Repair%20and%20Diagnosis/A%20L%20L%20%20Diagnostic%20Trouble%20Codes%20%28%20DTC%20%29/Testing%20and%20Inspection/Diagnostic%20Trouble%20Code%20Descriptions/P%20Codes/Code%20Descriptions%20%26%20Possible%20Causes/P1899%20Park%2FNeutral%20Switch%20Stuck%20In%20Park%20or%20Gear/",
             ),
         ),
     ),

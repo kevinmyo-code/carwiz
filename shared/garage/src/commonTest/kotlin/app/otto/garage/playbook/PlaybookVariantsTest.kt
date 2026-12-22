@@ -97,7 +97,7 @@ class PlaybookVariantsTest {
 
     @Test
     fun anE46SixGetsTheVacuumLeakReportsByModelNameOrAsA3Series() {
-        val e46 = "https://catatwo.github.io/e46vault/problems/vacuum-leaks"
+        val e46 = "https://www.zhpmafia.com/forums/archive/index.php/t-8303.html"
         assertEquals(listOf(e46), ownerReportsFor("P0174", car("BMW", "330i", 2003)))
         assertEquals(listOf(e46), ownerReportsFor("P0171", car("BMW", "3 Series", 2002)))
         assertEquals(emptyList(), ownerReportsFor("P0171", car("BMW", "M3", 2003)))
@@ -225,10 +225,9 @@ class PlaybookVariantsTest {
     @Test
     fun anN52SixGetsTheOwnerReportsForItsLeanMisfireCamAndThermostatCodes() {
         val e90 = car("BMW", "328i", 2008, 3.0, Fuel.Gasoline)
-        val n52Problems = "https://bmwtuning.co/bmw-n52-engine-problems/"
         assertTrue(ownerReportsFor("P0171", e90).single().startsWith("https://www.turnermotorsport.com/p-22176-valve-cover-kit"))
-        assertEquals(listOf(n52Problems), ownerReportsFor("P0302", e90))
-        assertEquals(listOf(n52Problems), ownerReportsFor("P0014", e90))
+        assertTrue(ownerReportsFor("P0302", e90).single().startsWith("https://bavmods.com/pages/how-to-replace-spark-plugs"))
+        assertTrue(ownerReportsFor("P0014", e90).single().startsWith("https://www.bimmerworld.com/Engine/Engine-Maintenance/VANOS"))
         assertEquals(listOf("https://rmeuropean.com/bmw-e90-thermostat-replacement.aspx"), ownerReportsFor("P0128", car("BMW", "X3", 2008, 3.0, Fuel.Gasoline)))
     }
 

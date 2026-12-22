@@ -24,8 +24,8 @@ class KeepAwakeTest {
     private val adapter = MutableStateFlow<ReadyAdapter?>(null)
     private val lines = mutableListOf<String>()
 
-    private fun TestScope.keptAwake(): KeepAwake {
-        val keepAwake = KeepAwake(testScheduler.timeSource, offScreen, DebugLog { _, line -> lines += line })
+    private fun TestScope.keptAwake(pulses: Boolean = true): KeepAwake {
+        val keepAwake = KeepAwake(testScheduler.timeSource, offScreen, pulses, DebugLog { _, line -> lines += line })
         backgroundScope.launch { keepAwake.run(adapter) }
         runCurrent()
         return keepAwake
@@ -85,6 +85,16 @@ class KeepAwakeTest {
     }
 
     @Test
+    fun aPhoneThatNeedsNoPulseWaitsJustAsLongAndSendsNothing() = runTest {
+        val keepAwake = keptAwake(pulses = false)
+        val link = connect()
+        assertEquals(emptyList(), sentWithin(link, seconds = 14 * 60))
+        assertEquals(true, keepAwake.awake.value)
+        testScheduler.advanceTimeBy(70.seconds)
+        assertEquals(false, keepAwake.awake.value)
+    }
+
+    @Test
     fun eachAnswerFromTheCarKeepsThePulseForFifteenMoreMinutes() = runTest {
         val keepAwake = keptAwake()
         val link = connect()
@@ -108,7 +118,7 @@ class KeepAwakeTest {
         dropped.drop()
         testScheduler.advanceTimeBy(20.seconds)
         assertEquals(false, keepAwake.awake.value)
-        assertTrue(lines.any { it == "keep-awake pulse ended: the link closed" }, lines.joinToString("\n"))
+        assertTrue(lines.any { it == "keep-awake ended: the link closed" }, lines.joinToString("\n"))
         adapter.value = null
         val next = connect()
         assertEquals(2, sentWithin(next, seconds = 10).size)
