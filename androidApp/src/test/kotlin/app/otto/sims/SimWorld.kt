@@ -187,10 +187,12 @@ class SimWorld(private val scenario: SimScenario) {
         private val calls = mutableListOf<SimToolCall>()
         private var answers = emptyList<String>()
         private var answersBefore = 0
+        private var asked = false
 
         fun turnStarted() = synchronized(this) {
             calls.clear()
             answersBefore = answers.size
+            asked = false
         }
 
         fun calls(): List<SimToolCall> = synchronized(this) { calls.toList() }
@@ -199,11 +201,18 @@ class SimWorld(private val scenario: SimScenario) {
 
         override fun stream(request: ModelRequest): Flow<ModelEvent> {
             val told = request.conversation.filterIsInstance<ModelMessage.ToolAnswered>().map { "${it.tool}: ${it.result}" }
-            synchronized(this) { if (told.size >= answers.size) answers = told }
+            synchronized(this) {
+                if (told.size >= answers.size) answers = told
+                if (!asked) calls += calledAhead(request)
+                asked = true
+            }
             return model.stream(request).onEach { event ->
                 if (event is ModelEvent.ToolCall) synchronized(this) { calls += SimToolCall(event.name, event.arguments) }
             }
         }
+
+        private fun calledAhead(request: ModelRequest) =
+            request.conversation.takeLastWhile { it !is ModelMessage.FromUser }.filterIsInstance<ModelMessage.ToolCalled>().map { SimToolCall(it.call.name, it.call.arguments) }
     }
 
     private class HeldText : TextFile {

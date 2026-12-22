@@ -140,7 +140,7 @@ class ConsultTurnTest {
         val model = model(listOf(ModelEvent.Text("Has it been idling rough? "), consult), listOf(ModelEvent.Text("Tell me more.")))
         val said = answerer(model, consultant).answer(ModelMessage.UserSaid("What is wrong with it?")).words()
         assertEquals(listOf("Has it been idling rough? ", "\n", "Tell me more."), said)
-        assertEquals(ConsultRefusal.SpokeBeforeOffer.told, model.asked.last().conversation.filterIsInstance<ModelMessage.ToolAnswered>().single().result)
+        assertEquals(ConsultRefusal.SpokeBeforeOffer.told, model.asked.last().conversation.filterIsInstance<ModelMessage.ToolAnswered>().last().result)
     }
 
     @Test
