@@ -161,8 +161,8 @@ open class OttoApplication : Application(), BackgroundHost {
     }
 
     val homeWarmUp: HomeWarmUp by lazy {
-        val log = voiceLog(debugLog)
-        HomeWarmUp(vendorWiring.speechPreconnect(this, log), CoroutineScope(scope.coroutineContext + Dispatchers.IO), TimeSource.Monotonic, log)
+        val speech = vendorWiring.speechPreconnect(this) { savedAiConsent.agreed.value }
+        HomeWarmUp(speech, CoroutineScope(scope.coroutineContext + Dispatchers.IO), TimeSource.Monotonic, voiceLog(debugLog))
     }
 
     val shownActivity = ShownActivity()

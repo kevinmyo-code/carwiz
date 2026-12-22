@@ -129,8 +129,8 @@ class VendorWiring(private val backend: String?, private val appLog: VoiceLog) {
 
     fun feedback(context: Context): FeedbackBox = if (backend != null) directVoice(context, backend).feedback else NoFeedbackBox
 
-    fun speechPreconnect(context: Context, log: VoiceLog): SpeechPreconnect =
-        if (backend == null) SpeechPreconnect { Preconnect.Skipped(DEMO_VOICE) } else directVoice(context, backend).preconnect(log)
+    fun speechPreconnect(context: Context, agreedToAi: () -> Boolean): SpeechPreconnect =
+        if (backend == null) SpeechPreconnect { Preconnect.Skipped(DEMO_VOICE) } else directVoice(context, backend).preconnect(agreedToAi)
 
     private fun directVoice(context: Context, backend: String): DirectVoice = direct ?: synchronized(this) {
         direct ?: DirectVoice(
