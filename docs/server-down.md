@@ -140,12 +140,13 @@ Run the commands in [AWS CloudShell](https://console.aws.amazon.com/cloudshell/)
 RDS keeps 1 day, because the AWS Free plan refuses more. The Free plan includes AWS Backup. The nightly copies run only after Kevin [turns them on](#turn-on-the-nightly-copies).
 
 - **Cost.** Nothing, while all backups together stay under 20 GB, the size of the database's disk. Each copy holds only what changed since the one before it.
-- **Time.** RDS does its own backup and maintenance between 03:00 and 11:00 UTC. A copy that starts in those windows, or in the hour before one, can fail, so the copies start at 11:00. Like RDS's own daily backup, a copy can pause the database for a few seconds, or for minutes when the database is large.
-- **When a copy is missed.** After 36 hours without a finished copy, Kevin gets an email whose title starts with `ALARM: "Otto's nightly copy"`. Otto still works then. This command shows why the copy failed:
+- **Time.** AWS Backup does not start a copy during RDS's own daily backup or weekly maintenance, or in the hour before them. RDS puts both between 03:00 and 11:00 UTC, so the copies start at 11:00. On the live database, the daily backup runs between 06:46 and 07:16 UTC. Like that backup, a copy can pause the database for a few seconds, or for minutes when the database is large.
+- **When a copy is missed.** After 36 hours without a finished copy, Kevin gets an email whose title starts with `ALARM: "Otto's nightly copy"`. Otto still works then. The first command lists the jobs of the last 30 days. The second shows why one failed, or what it waits for:
 
 	```
 	aws backup list-backup-jobs --by-backup-vault-name otto-nightly-copies \
-		--query "BackupJobs[].[CreationDate,State,StatusMessage]" --output text
+		--query "BackupJobs[].[CreationDate,State,BackupJobId]" --output text
+	aws backup describe-backup-job --backup-job-id <job> --query "[State,StatusMessage]" --output text
 	```
 
 Before a risky change, save a copy yourself. RDS keeps it until you delete it.
@@ -183,7 +184,7 @@ aws rds modify-db-instance --db-instance-identifier carwiz-db --backup-retention
 		--resource-arn "$database" --iam-role-arn "$role"
 	```
 
-3. Run the `list-backup-jobs` command above until the state is `COMPLETED`.
+3. Run the `describe-backup-job` command above until the state is `COMPLETED`. A copy that you start close to RDS's own backup stays `CREATED` until that is over.
 
 ## How the alarms work
 
@@ -255,8 +256,8 @@ Sources:
 - The end of the Free plan: https://docs.aws.amazon.com/awsaccountbilling/latest/aboutv2/free-tier-plans.html
 - AWS Backup on the Free plan: https://docs.aws.amazon.com/accounts/latest/reference/supported-services-sign-up-new.html
 - Nightly copies of RDS, and the free 20 GB that they share with RDS's own backups: https://docs.aws.amazon.com/aws-backup/latest/devguide/rds-backup.html
-- Why a copy fails near the RDS windows, and what the alarm counts: https://docs.aws.amazon.com/aws-backup/latest/devguide/cloudwatch.html
-- The hours of the RDS windows: https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_UpgradeDBInstance.Maintenance.html
+- Why a copy does not start near RDS's own backup, and what the alarm counts: https://docs.aws.amazon.com/aws-backup/latest/devguide/cloudwatch.html
+- The hours of RDS's own backup and maintenance: https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_UpgradeDBInstance.Maintenance.html
 - The pause while a copy starts: https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_CreateSnapshot.html
 - Restore from a copy: https://docs.aws.amazon.com/cli/latest/reference/rds/restore-db-instance-from-db-snapshot.html
 - Scheduled workflows: https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule
