@@ -9,6 +9,7 @@ struct AiConsentSheet: View {
     private static let sentTo = [
         Words.aiConsentCartesia,
         Words.aiConsentClaude,
+        Words.aiConsentDeeperLook,
     ]
 
     var body: some View {

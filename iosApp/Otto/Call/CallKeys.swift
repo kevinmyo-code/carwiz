@@ -69,7 +69,7 @@ struct CallKeyFace: View {
         VStack(spacing: OttoSpace.near) {
             KeyDisc(icon: icon, on: on)
             OttoText(label, .small, color: OttoColors.onCall)
-                .lineLimit(1)
+                .oneLine()
         }
         .frame(maxWidth: .infinity)
     }
