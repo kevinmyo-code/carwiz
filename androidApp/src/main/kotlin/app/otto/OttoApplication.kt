@@ -20,6 +20,8 @@ import app.otto.ble.DongleCompanion
 import app.otto.ble.dongleCompanion
 import app.otto.car.VpicVinDecoder
 import app.otto.cartools.GarageNameBook
+import app.otto.crash.CrashCollection
+import app.otto.crash.FirebaseCrashCollection
 import app.otto.garage.PendingLog
 import app.otto.graph.AppUpdates
 import app.otto.graph.BackendPorts
@@ -64,6 +66,7 @@ import app.otto.voice.turn.TurnModels
 import app.otto.voice.voiceLog
 import com.google.android.play.core.appupdate.AppUpdateManager
 import com.google.android.play.core.appupdate.AppUpdateManagerFactory
+import com.google.firebase.FirebaseApp
 import java.io.File
 import java.util.Locale
 import kotlin.random.Random
@@ -90,6 +93,8 @@ open class OttoApplication : Application(), BackgroundHost {
     val savedRemembers: SavedRemembers by lazy { SavedRemembers(getSharedPreferences("settings", MODE_PRIVATE)) }
 
     val savedAiConsent: SavedAiConsent by lazy { SavedAiConsent(getSharedPreferences("settings", MODE_PRIVATE)) }
+
+    protected open fun crashCollection(): CrashCollection? = FirebaseCrashCollection.takeIf { FirebaseApp.getApps(this).isNotEmpty() }
 
     private val pendingLog = PendingLog()
 
@@ -199,6 +204,7 @@ open class OttoApplication : Application(), BackgroundHost {
 
     override fun onCreate() {
         super.onCreate()
+        crashCollection()?.let { crashes -> scope.launch { savedHelpImprove.on.collect(crashes::collect) } }
         keepCrashes()
         graph.start()
         createDriveAlertChannel()
