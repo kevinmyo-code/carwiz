@@ -55,6 +55,7 @@ def main() -> int:
 
     check("a changed, a lost, and an added word count once each", run.different("check the oil cap".split(), "check oil caps now".split()) == 3)
     check("case and punctuation do not count", run.different(run.words("It's P-0171."), run.words("it's p 0171")) == 0)
+    check("a number counts the same in digits and in words", run.different(run.words("a 10 on a scale of 1 to 10"), run.words("a ten on a scale of one to ten")) == 0)
 
     sentences = json.loads(run.SENTENCES.read_text(encoding="utf-8"))
     check("every sentence has a mark for each pause, and its last one is after the last word", all(sentence["marks"][str(pause)] for sentence in sentences for pause in run.RUNS))
