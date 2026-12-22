@@ -205,11 +205,11 @@ class PartPlacingTest {
     }
 
     @Test
-    fun scansAreSortedByTimeAndOnlyTheNewestStay() = runTest {
+    fun scansAreSortedByTimeAndAllStay() = runTest {
         fun scans(range: IntRange) = range.map { Scan(ms(it.toLong()), bareScan.reads) }
         val phone = SyncedPhone().holds(Garage(listOf(wholeCivic.copy(scans = scans(100..299)))))
         phone.take(partsOf(wholeCivic.copy(scans = scans(0..149) + scans(300..309))))
-        assertEquals((110L..309L).toList(), phone.civic().scans.map { it.at.toEpochMilliseconds() })
+        assertEquals((0L..309L).toList(), phone.civic().scans.map { it.at.toEpochMilliseconds() })
     }
 
     @Test
