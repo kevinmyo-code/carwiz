@@ -68,6 +68,7 @@ CASES = [
     ("a branch that never passed runs everything", runs_after(SHARED_THEN_DOCS, None), set(PATHS)),
 ]
 
+
 def main():
     failures = [f"{name}: got {got}, want {want}" for name, got, want in CASES if got != want]
     for failure in failures:
