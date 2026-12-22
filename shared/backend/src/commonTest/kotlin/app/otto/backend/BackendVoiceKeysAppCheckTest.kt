@@ -28,7 +28,7 @@ class BackendVoiceKeysAppCheckTest {
     private fun keysWith(extra: String = "") = """{"expires_in":3600,"cartesia":{"token":"c"},"bedrock":{"key":"b","region":"us-east-2"}$extra}"""
 
     private fun TestScope.voiceKeys() =
-        BackendVoiceKeys(http, "https://otto.test", AppCheck(http, "https://otto.test", Platform.Android, prover, backgroundScope, VoiceLog {}))
+        BackendVoiceKeys(http, "https://otto.test", AppCheck(http, "https://otto.test", Platform.Android, prover, backgroundScope, VoiceLog {}), backgroundScope)
 
     private fun urls() = http.sent.map { it.url }
 
