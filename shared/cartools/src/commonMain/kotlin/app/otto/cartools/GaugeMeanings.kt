@@ -26,11 +26,13 @@ private data class ReadValue(val at: ComparableTimeMark, val value: Double)
 internal fun CallLive.judged(car: CarDetails, units: Units): Map<LivePid, JudgedReading> {
     val shown = if (status is LiveStatus.Sampling) samples else samples.mapValues { (_, all) -> all.dropLastWhile { it.reading is Reading.NotRead } }
     val newest = shown.mapNotNull { (pid, all) -> all.lastOrNull()?.let { pid to it.reading } }.toMap()
+    val lastOffAt = shown[LivePid.EngineSpeed].orEmpty().mapNotNull(::readValue).lastOrNull { it.value == 0.0 }?.at
     return newest.filterValues { it is Reading.Read }.keys.mapNotNull { pid ->
         val normal = pid.frameRange(car.make).normalFor(newest, car.fuel)
         val read = shown.getValue(pid).mapNotNull(::readValue)
         val value = judgedValue(pid, read)
-        meaning(pid, value, read, normal, engineOff = newest[LivePid.EngineSpeed] == Reading.Read(0.0))
+        val sinceStart = read.filter { lastOffAt == null || it.at > lastOffAt }
+        meaning(pid, value, sinceStart, normal, engineOff = newest[LivePid.EngineSpeed] == Reading.Read(0.0))
             ?.let { pid to JudgedReading(it, pid.unit.shownIn(units).of(value)) }
     }.toMap()
 }
@@ -42,26 +44,23 @@ private fun judgedValue(pid: LivePid, read: List<ReadValue>): Double {
     return if (pid in TRIMS) read.filter { it.at >= newest.at - TRIM_OVER }.map { it.value }.average() else newest.value
 }
 
-private fun meaning(pid: LivePid, value: Double, read: List<ReadValue>, normal: ClosedFloatingPointRange<Double>?, engineOff: Boolean): GaugeMeaning? = when (pid) {
-    LivePid.CoolantTemperature -> normal?.let { coolant(read, it, engineOff) }
+private fun meaning(pid: LivePid, value: Double, sinceStart: List<ReadValue>, normal: ClosedFloatingPointRange<Double>?, engineOff: Boolean): GaugeMeaning? = when (pid) {
+    LivePid.CoolantTemperature -> normal?.let { coolant(value, sinceStart, it, engineOff) }
     in TRIMS -> normal?.let { fuelTrim(value, it) }
     LivePid.EngineSpeed -> engineSpeed(value, normal)
     LivePid.VehicleSpeed -> if (value > 0) GaugeMeaning.Moving else GaugeMeaning.Standing
     else -> null
 }
 
-private fun coolant(read: List<ReadValue>, normal: ClosedFloatingPointRange<Double>, engineOff: Boolean): GaugeMeaning {
-    val oldest = read.first()
-    val newest = read.last()
-    return when {
-        newest.value >= DriveLimits.HOT_FROM_CELSIUS -> GaugeMeaning.Overheating
-        newest.value > normal.endInclusive -> GaugeMeaning.AboveNormal
-        newest.value >= normal.start -> GaugeMeaning.Normal
-        engineOff -> GaugeMeaning.Cool
-        newest.value - oldest.value >= STILL_WARMING_RISE_CELSIUS -> GaugeMeaning.WarmingUp
-        newest.at - oldest.at < COLD_FOR -> GaugeMeaning.BelowNormal
-        else -> GaugeMeaning.NotWarmingUp
-    }
+private fun coolant(celsius: Double, sinceStart: List<ReadValue>, normal: ClosedFloatingPointRange<Double>, engineOff: Boolean): GaugeMeaning = when {
+    celsius >= DriveLimits.HOT_FROM_CELSIUS -> GaugeMeaning.Overheating
+    celsius > normal.endInclusive -> GaugeMeaning.AboveNormal
+    celsius >= normal.start -> GaugeMeaning.Normal
+    engineOff -> GaugeMeaning.Cool
+    sinceStart.isEmpty() -> GaugeMeaning.BelowNormal
+    celsius - sinceStart.first().value >= STILL_WARMING_RISE_CELSIUS -> GaugeMeaning.WarmingUp
+    sinceStart.last().at - sinceStart.first().at < COLD_FOR -> GaugeMeaning.BelowNormal
+    else -> GaugeMeaning.NotWarmingUp
 }
 
 private fun fuelTrim(mean: Double, normal: ClosedFloatingPointRange<Double>): GaugeMeaning = when {

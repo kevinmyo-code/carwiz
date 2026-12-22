@@ -75,6 +75,46 @@ class GaugeMeaningsTest {
         assertEquals(GaugeMeaning.Overheating, coolant(read(299 to 118.0), engineSpeed = 0.0))
     }
 
+    private fun coolantBeside(engineSpeed: List<LiveSample>, coolant: List<LiveSample>) =
+        LivePid.CoolantTemperature.meaning(LivePid.CoolantTemperature to coolant, LivePid.EngineSpeed to engineSpeed)
+
+    private fun steady(celsius: Double, seconds: IntProgression) = read(*seconds.map { it to celsius }.toTypedArray())
+
+    @Test
+    fun minutesWithOnlyTheIgnitionOnDoNotCountAgainstAColdEngine() {
+        val justStarted = read(100 to 0.0, 280 to 0.0, 290 to 900.0, 299 to 900.0)
+        assertEquals(GaugeMeaning.BelowNormal, coolantBeside(justStarted, steady(20.0, 100..298 step 9)))
+        assertEquals(GaugeMeaning.BelowNormal, coolantBeside(read(280 to 0.0) + failed(285) + read(299 to 900.0), steady(20.0, 100..298 step 9)))
+    }
+
+    @Test
+    fun aColdEngineIsCalledStuckOnlyAfterTwoMinutesOfRunningWithoutAClimb() {
+        val startedAfter100 = read(100 to 0.0, 101 to 900.0, 299 to 900.0)
+        assertEquals(GaugeMeaning.NotWarmingUp, coolantBeside(startedAfter100, read(50 to 20.0, 179 to 20.0, 299 to 21.0)))
+        assertEquals(GaugeMeaning.BelowNormal, coolantBeside(startedAfter100, read(50 to 20.0, 180 to 20.0, 299 to 21.0)))
+    }
+
+    @Test
+    fun onlyAClimbSinceTheEngineStartedCountsAsWarmingUp() {
+        val startedAfter200 = read(200 to 0.0, 201 to 900.0, 299 to 900.0)
+        assertEquals(GaugeMeaning.WarmingUp, coolantBeside(startedAfter200, read(150 to 20.0, 210 to 20.0, 299 to 23.0)))
+        assertEquals(GaugeMeaning.BelowNormal, coolantBeside(startedAfter200, read(150 to 20.0, 210 to 25.0, 299 to 26.0)))
+    }
+
+    @Test
+    fun coolantNotReadSinceTheEngineStartedIsStillJudgedByHowWarmItIs() {
+        val startedAfter290 = read(290 to 0.0, 299 to 900.0)
+        assertEquals(GaugeMeaning.BelowNormal, coolantBeside(startedAfter290, read(100 to 20.0, 289 to 20.0)))
+        assertEquals(GaugeMeaning.Normal, coolantBeside(startedAfter290, read(100 to 90.0, 289 to 90.0)))
+        assertEquals(GaugeMeaning.Overheating, coolantBeside(startedAfter290, read(100 to 90.0, 289 to 118.0)))
+    }
+
+    @Test
+    fun aCarThatReportsNoEngineSpeedCountsEveryCoolantReading() {
+        assertEquals(GaugeMeaning.NotWarmingUp, LivePid.CoolantTemperature.meaning(LivePid.CoolantTemperature to read(179 to 20.0, 299 to 21.0)))
+        assertEquals(GaugeMeaning.NotWarmingUp, coolantBeside(failed(299), read(179 to 20.0, 299 to 21.0)))
+    }
+
     private val trims = listOf(LivePid.ShortTermFuelTrimBank1, LivePid.LongTermFuelTrimBank1, LivePid.ShortTermFuelTrimBank2, LivePid.LongTermFuelTrimBank2)
 
     @Test
