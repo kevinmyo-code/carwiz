@@ -14,12 +14,13 @@ class LiveRefreshTest {
     private val link = MutableStateFlow<LinkState>(LinkState.Connecting(obdLink))
     private val refreshedAtMinute = mutableListOf<Long>()
     private val awake = MutableStateFlow(false)
+    private val hearsUnreadCar = MutableStateFlow(false)
     private var car = CarAnswered.Yes
 
     private fun TestScope.keepingFresh() {
         val start = testScheduler.timeSource.markNow()
         backgroundScope.launch {
-            keepFresh(link, awake) { adapter ->
+            keepFresh(link, awake, hearsUnreadCar) { adapter ->
                 assertEquals(obdLink, adapter)
                 refreshedAtMinute += start.elapsedNow().inWholeMinutes
                 car
@@ -112,6 +113,30 @@ class LiveRefreshTest {
         link.value = LinkState.Connected(obdLink)
         testScheduler.advanceTimeBy(11.minutes)
         assertEquals(listOf(5L, 10L), refreshedAtMinute)
+    }
+
+    @Test
+    fun aSilentCarIsReadAsSoonAsTheLiveReadsHearIt() = runTest {
+        car = CarAnswered.No
+        keepingFresh()
+        link.value = LinkState.Connected(obdLink)
+        testScheduler.advanceTimeBy(2.minutes)
+        car = CarAnswered.Yes
+        hearsUnreadCar.value = true
+        testScheduler.advanceTimeBy(1.seconds)
+        hearsUnreadCar.value = false
+        testScheduler.advanceTimeBy(6.minutes)
+        assertEquals(listOf(2L, 7L), refreshedAtMinute)
+    }
+
+    @Test
+    fun aCarThatTheLiveReadsHearButNoScanReadsIsAskedEveryTenSeconds() = runTest {
+        car = CarAnswered.No
+        hearsUnreadCar.value = true
+        keepingFresh()
+        link.value = LinkState.Connected(obdLink)
+        testScheduler.advanceTimeBy(1.minutes)
+        assertEquals(5, refreshedAtMinute.size)
     }
 
     @Test

@@ -1,5 +1,6 @@
 package app.otto.garage
 
+import app.otto.model.Vin
 import app.otto.obd.CodeKind
 import app.otto.obd.DebugLog
 import app.otto.obd.DtcCode
@@ -28,7 +29,12 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
-class DriveWatch(private val time: TimeSource.WithComparableMarks, private val recorder: DriveRecorder, private val log: DebugLog = DebugLog.Off) {
+class DriveWatch(
+    private val time: TimeSource.WithComparableMarks,
+    private val recorder: DriveRecorder,
+    private val onAdapter: CarOnAdapter,
+    private val log: DebugLog = DebugLog.Off,
+) {
     private val raised = MutableSharedFlow<DriveAlert>(extraBufferCapacity = ALERTS_WAITING)
     private val carFoundAt = MutableStateFlow<ComparableTimeMark?>(null)
     private val hearing = Mutex()
@@ -61,11 +67,12 @@ class DriveWatch(private val time: TimeSource.WithComparableMarks, private val r
     }
 
     private suspend fun readWhileDriving(ready: ReadyAdapter) {
+        val vinAsks = VinAsks()
         try {
             while (true) {
                 val readsBegan = time.markNow()
                 coroutineScope {
-                    val codeReads = launch { readCodesOfTheCar(ready) }
+                    val codeReads = launch { readCodesOfTheCar(ready, vinAsks) }
                     readLive(ready)
                     codeReads.cancel()
                 }
@@ -86,29 +93,24 @@ class DriveWatch(private val time: TimeSource.WithComparableMarks, private val r
         while (true) delay(read() ?: return)
     }
 
-    private suspend fun readCodesOfTheCar(ready: ReadyAdapter) {
-        var vinRead = false
+    private suspend fun readCodesOfTheCar(ready: ReadyAdapter, vinAsks: VinAsks) {
         repeatAfter {
-            if (!vinRead) vinRead = followCar(ready)
-            readCodes(ready)
+            val vin = if (vinAsks.goOn) ready.vin() else null
+            val at = time.markNow()
+            val codes = CodeRule.KINDS.mapNotNull { kind -> codesOf(ready, kind)?.let { kind to it } }.toMap()
+            if (vin != null) vinAnswered(vin, carAnswers = codes.isNotEmpty(), vinAsks)
+            if (codes.isNotEmpty()) hear(DriveReading.Codes(codes), at)
+            WatchIntervals.CODES_EVERY
         }
     }
 
-    private suspend fun followCar(ready: ReadyAdapter): Boolean {
-        val vin = when (val read = ready.vin()) {
-            is Reading.Read -> read.value
-            is Reading.NotRead -> null.also { log("VIN not read for the drive, so the codes the car had stay as they were, and the next code read asks again: $read") }
+    private fun vinAnswered(vin: Reading<Vin>, carAnswers: Boolean, vinAsks: VinAsks) {
+        if (vin is Reading.NotRead) log("VIN not read for the drive: $vin")
+        when {
+            vin is Reading.Read -> vinAsks.answered()
+            carAnswers -> vinAsks.unanswered()
         }
-        val car = hearing.withLock { baselines.follow(vin).also { if (it == CarRead.AnotherCar) closeTrip() } }
-        if (car == CarRead.AnotherCar) log("the VIN is another car's, so the trip ends and the codes come from that car's own baseline")
-        return vin != null
-    }
-
-    private suspend fun readCodes(ready: ReadyAdapter): Duration {
-        val at = time.markNow()
-        val found = CodeRule.KINDS.mapNotNull { kind -> codesOf(ready, kind)?.let { kind to it } }.toMap()
-        if (found.isNotEmpty()) hear(DriveReading.Codes(found), at)
-        return WatchIntervals.CODES_EVERY
+        if (vin is Reading.Read || carAnswers && vin == Reading.NotRead.NoData) onAdapter.answered(vin)
     }
 
     private suspend fun codesOf(ready: ReadyAdapter, kind: CodeKind): List<DtcCode>? = when (val reading = ready.codes(kind)) {
@@ -148,6 +150,7 @@ class DriveWatch(private val time: TimeSource.WithComparableMarks, private val r
 
     private suspend fun hear(reading: DriveReading, at: ComparableTimeMark = time.markNow()): Duration? {
         val (silentFor, alerts) = hearing.withLock {
+            followCar()
             val current = tripGoingOn(at) ?: tripStartedBy(reading, at)
             if (current == null) {
                 lastReadWithoutTrip = at
@@ -159,6 +162,13 @@ class DriveWatch(private val time: TimeSource.WithComparableMarks, private val r
         }
         alerts.forEach { raise(it) }
         return silentFor
+    }
+
+    private suspend fun followCar() {
+        val heard = onAdapter.heardCar() ?: return
+        if (baselines.follow(heard) == CarRead.SameCar) return
+        log("the adapter is in another car, so the trip ends and the codes come from that car's own baseline")
+        closeTrip()
     }
 
     private suspend fun tripGoingOn(at: ComparableTimeMark): Trip? {

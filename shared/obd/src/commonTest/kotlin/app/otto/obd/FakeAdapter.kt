@@ -15,10 +15,12 @@ class FakeAdapter(
     var delays: Map<String, Duration> = emptyMap(),
     private val echo: Boolean = false,
     private val afterProtocolClose: Map<String, String> = emptyMap(),
+    private val afterReset: Map<String, String> = emptyMap(),
     private val dropsOn: String? = null,
     private val onProtocol: Map<String, Map<String, String>> = emptyMap(),
     private val bmwDme: Map<String, String> = emptyMap(),
     private val firstReplies: Map<String, String> = emptyMap(),
+    private val rightAfter: Map<String, Map<String, String>> = emptyMap(),
     private val stopsWhenInterrupted: Boolean = true,
 ) : ByteLink {
     private val output = Channel<ByteArray>(Channel.UNLIMITED)
@@ -27,6 +29,8 @@ class FakeAdapter(
     private var protocol: String? = null
     private val addressing = OBD_ADDRESSING.toMutableMap()
     val sent = mutableListOf<String>()
+    var refusesWrites = false
+    var silent = false
 
     override val incoming: Flow<ByteArray> = output.receiveAsFlow()
 
@@ -35,17 +39,22 @@ class FakeAdapter(
     }
 
     override suspend fun write(bytes: ByteArray) {
+        if (refusesWrites) throw LinkClosedException()
         val typed = bytes.decodeToString()
+        if (silent) return
         if (stopsWhenInterrupted && running?.isActive == true) return stopRunning()
         if (!typed.endsWith('\r')) return
         val command = typed.removeSuffix("\r")
+        val heardRightAfter = rightAfter[sent.lastOrNull()].takeUnless { command.startsWith("AT") }
         sent += command
         if (command == dropsOn) return drop()
         if (command == "ATPC") protocolClosed = true
         if (command.startsWith("ATTP") || command.startsWith("ATSP")) protocol = command
         val answer = when {
+            heardRightAfter != null -> heardRightAfter[command] ?: "NO DATA"
             command.startsWith("AT") || addressing == OBD_ADDRESSING -> onProtocol[protocol]?.get(command)
                 ?: afterProtocolClose[command]?.takeIf { protocolClosed }
+                ?: afterReset[command]?.takeIf { sent.count { it == "ATZ" } > 1 }
                 ?: firstReplies[command]?.takeIf { sent.count { it == command } == 1 }
                 ?: replies[command]
                 ?: "?"

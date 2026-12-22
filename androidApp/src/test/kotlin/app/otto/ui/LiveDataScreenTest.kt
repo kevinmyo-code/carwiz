@@ -7,10 +7,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import app.otto.garage.AdapterPlace
 import app.otto.garage.CallLive
 import app.otto.garage.LiveBoard
 import app.otto.garage.LiveSample
 import app.otto.garage.LiveStatus
+import app.otto.garage.SavedCar
+import app.otto.model.CarId
 import app.otto.model.Units
 import app.otto.obd.LivePid
 import app.otto.obd.Reading
@@ -63,6 +66,19 @@ class LiveDataScreenTest {
     }
 
     @Test
+    fun aScreenThatReadsAnotherCarNamesIt() {
+        val accord = SavedCar(CarId("accord"), "Accord", vin = null, scans = emptyList())
+        show(drive(AdapterPlace.GarageCar(accord)))
+        compose.onNodeWithText("Reading 7 values from another car, Accord, once a second").assertExists()
+    }
+
+    @Test
+    fun aScreenThatReadsACarOutsideTheGarageSaysItIsAnotherCar() {
+        show(drive(AdapterPlace.UnknownCar))
+        compose.onNodeWithText("Reading 7 values from another car, once a second").assertExists()
+    }
+
+    @Test
     fun tappingATileFocusesItsValue() {
         show(drive())
         compose.onNodeWithText("Coolant").performClick()
@@ -109,7 +125,7 @@ class LiveDataScreenTest {
         }
     }
 
-    private fun drive(): LiveBoard {
+    private fun drive(place: AdapterPlace = AdapterPlace.PickedCar): LiveBoard {
         val clock = TestTimeSource()
         val start = clock.markNow()
         val seconds = 0 until 5.minutes.inWholeSeconds.toInt()
@@ -123,6 +139,6 @@ class LiveDataScreenTest {
             LivePid.EngineLoad to trace { 22 + 8 * sin(it / 15.0) },
             LivePid.ControlModuleVoltage to trace { 14.1 + 0.1 * sin(it / 9.0) }.mapIndexed { index, sample -> if (index in 150..160) sample.copy(reading = Reading.NotRead.NoData) else sample },
         )
-        return LiveBoard.of(CallLive(LiveStatus.Sampling(samples.keys), samples), start + 5.minutes, Units.Metric)
+        return LiveBoard.of(CallLive(LiveStatus.Sampling(samples.keys), samples), start + 5.minutes, Units.Metric, place)
     }
 }

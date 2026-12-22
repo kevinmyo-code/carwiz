@@ -1,7 +1,6 @@
 package app.otto.garage
 
 import app.otto.model.CarId
-import app.otto.model.Vin
 import app.otto.obd.ClearReply
 import app.otto.obd.CodeKind
 import app.otto.obd.DebugLog
@@ -20,7 +19,7 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 
-enum class ClearRefusal { NoAdapter, NoCar, AnotherCar, NotAnswering, NothingStored, Moving, SpeedUnknown, CarRefused }
+enum class ClearRefusal { NoAdapter, NoCar, AnotherCar, CarUnknown, NotAnswering, NothingStored, Moving, SpeedUnknown, CarRefused }
 
 sealed interface ClearGate {
     data class Open(val stored: List<DtcCode>) : ClearGate
@@ -43,8 +42,9 @@ interface ClearsCodes {
 class CodeClearer internal constructor(
     private val ready: StateFlow<ReadyAdapter?>,
     private val garage: SavedGarage,
+    private val onAdapter: CarOnAdapter,
     private val now: () -> Instant,
-    private val refresh: suspend () -> Unit,
+    private val refresh: suspend (CarId) -> Unit,
     private val log: DebugLog = DebugLog.Off,
 ) : ClearsCodes {
     private val oneClear = Mutex()
@@ -79,7 +79,7 @@ class CodeClearer internal constructor(
                 is CarAnswer.Ended -> ClearRun.Sent(recorded(start.car, before, answer.end))
             }
         }
-        if (run is ClearRun.Sent) withTimeoutOrNull(REFRESH_WITHIN) { refresh() } ?: log("the refresh after the clear did not finish within $REFRESH_WITHIN")
+        if (run is ClearRun.Sent) withTimeoutOrNull(REFRESH_WITHIN) { refresh(start.car.id) } ?: log("the refresh after the clear did not finish within $REFRESH_WITHIN")
         return run
     }
 
@@ -99,8 +99,9 @@ class CodeClearer internal constructor(
     private suspend fun shutIfLinkCloses(gate: suspend () -> ClearGate): ClearGate = unlessLinkCloses(gate) ?: ClearGate.Shut(ClearRefusal.NotAnswering)
 
     private suspend fun codesGate(start: Start.Ready): ClearGate {
-        val vin = (start.adapter.vin() as? Reading.Read)?.value
-        if (vin != null && start.isAnotherCar(vin)) return ClearGate.Shut(ClearRefusal.AnotherCar)
+        onAdapter.answered(start.adapter.vin())
+        if (onAdapter.place(start.garage) is AdapterPlace.AnotherCar) return ClearGate.Shut(ClearRefusal.AnotherCar)
+        if (onAdapter.mayBeInAnotherCar(start.garage)) return ClearGate.Shut(ClearRefusal.CarUnknown)
         return when (val stored = start.adapter.codes(CodeKind.Stored)) {
             is Reading.NotRead -> ClearGate.Shut(ClearRefusal.NotAnswering)
             is Reading.Read if stored.value.isEmpty() -> ClearGate.Shut(ClearRefusal.NothingStored)
@@ -160,9 +161,7 @@ class CodeClearer internal constructor(
     private sealed interface Start {
         data class Shut(val gate: ClearGate.Shut) : Start
 
-        data class Ready(val adapter: ReadyAdapter, val garage: Garage, val car: SavedCar) : Start {
-            fun isAnotherCar(vin: Vin): Boolean = garage.carWith(vin)?.let { it.id != car.id } ?: (car.vin != null)
-        }
+        data class Ready(val adapter: ReadyAdapter, val garage: Garage, val car: SavedCar) : Start
     }
 
     private companion object {

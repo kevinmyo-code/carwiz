@@ -56,7 +56,7 @@ class FixGradeTest {
         (receive(Scan(fixedOn + day.days, carScan(stored = codes(*stored), readiness = readiness)), FilingTarget.UserPicked(civic)) as Received.Saved).garage
 
     private fun Garage.refreshed(day: Int, readiness: Reading<Readiness>): Garage =
-        refresh(Scan(fixedOn + day.days, carScan(readiness = readiness)), lastRead = civic)
+        refresh(Scan(fixedOn + day.days, carScan(readiness = readiness)), onAdapter = civic)
 
     private fun Garage.logs(entry: ServiceEntry): Garage = logService(civic, entry)
 

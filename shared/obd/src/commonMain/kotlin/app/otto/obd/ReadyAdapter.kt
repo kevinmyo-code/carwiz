@@ -29,6 +29,8 @@ class ReadyAdapter internal constructor(private val elm: Elm327, val profile: Ad
     private val scansRunning = MutableStateFlow(0)
     private var car: Car? = null
 
+    val hung: Boolean get() = elm.hung
+
     suspend fun scan(asks: ScanAsks = ScanAsks()): ScanOutcome = try {
         scansRunning.update { it + 1 }
         when (val found = carForAScan()) {

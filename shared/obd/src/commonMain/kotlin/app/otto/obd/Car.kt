@@ -13,9 +13,11 @@ class Car internal constructor(
     val protocol: ObdProtocol?,
     private val beforeEachRequest: suspend () -> Unit = {},
 ) {
-    private val noDataMeansAsleep = protocol?.isCan != true
+    private val olderThanCan = protocol?.isCan != true
 
-    suspend fun vin(): Reading<Vin> = ask(listOf(0x09, 0x02), HiddenReply.Vin).decode(::vinOf).also { elm.log("read VIN: ${it::class.simpleName}") }
+    suspend fun vin(): Reading<Vin> = answers(listOf(0x09, 0x02), HiddenReply.Vin, noDataLosesTheNextAnswer = olderThanCan)
+        .decode { vinOf(it.messages) }
+        .also { elm.log("read VIN: ${it::class.simpleName}") }
 
     suspend fun codes(kind: CodeKind): Reading<List<DtcCode>> = when (kind) {
         CodeKind.Stored -> storedCodes(listed(kind), readiness())
@@ -142,9 +144,9 @@ class Car internal constructor(
 
     private suspend fun ask(request: List<Int>, hides: HiddenReply? = null): Reading<List<List<Int>>> = answers(request, hides).decode { it.messages }
 
-    private suspend fun answers(request: List<Int>, hides: HiddenReply? = null): Reading<CarAnswers> {
+    private suspend fun answers(request: List<Int>, hides: HiddenReply? = null, noDataLosesTheNextAnswer: Boolean = false): Reading<CarAnswers> {
         beforeEachRequest()
-        return elm.request(request, noDataMeansAsleep = noDataMeansAsleep, hides = hides)
+        return elm.request(request, noDataMeansAsleep = olderThanCan, hides = hides, noDataLosesTheNextAnswer = noDataLosesTheNextAnswer)
     }
 
     private fun <T> Reading<T>.logged(what: String): Reading<T> = also { elm.log("read $what: $it") }

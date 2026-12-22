@@ -139,7 +139,7 @@ class GarageTest {
     @Test
     fun aRefreshWithNewCodesIsFiledUnderItsCarAndKeepsTheSelection() {
         val first = (twoCars.receive(scan(10, carScan(civicVin)), target = null) as Received.Saved).garage.select(corolla)
-        val refreshed = first.refresh(scan(20, carScan(civicVin, stored = codes("P0420"))), lastRead = null)
+        val refreshed = first.refresh(scan(20, carScan(civicVin, stored = codes("P0420"))), onAdapter = null)
         assertEquals(listOf(at(10), at(20)), refreshed.car(civic)?.scans?.map { it.at })
         assertEquals(SelectedCar.Own(corolla), refreshed.selected)
     }
@@ -147,20 +147,20 @@ class GarageTest {
     @Test
     fun aRefreshThatFindsNothingNewIsNotFiled() {
         val first = (twoCars.receive(scan(10, carScan(civicVin)), target = null) as Received.Saved).garage
-        assertEquals(first, first.refresh(scan(20, carScan(civicVin)), lastRead = null))
+        assertEquals(first, first.refresh(scan(20, carScan(civicVin)), onAdapter = null))
     }
 
     @Test
     fun aRefreshThatCouldNotReadTheStoredCodesIsNotFiled() {
         val first = (twoCars.receive(scan(10, carScan(civicVin)), target = null) as Received.Saved).garage
         val engineOff = carScan(civicVin, stored = Reading.NotRead.NoData, pending = Reading.NotRead.NoData)
-        assertEquals(first, first.refresh(scan(20, engineOff), lastRead = null))
+        assertEquals(first, first.refresh(scan(20, engineOff), onAdapter = null))
     }
 
     @Test
     fun aRefreshOfAnUnknownCarIsNotFiledWhileTheSelectedCarHasAVin() {
         val civicSelected = twoCars.select(civic)
-        assertEquals(civicSelected, civicSelected.refresh(scan(20, carScan(corollaVin)), lastRead = civic))
+        assertEquals(civicSelected, civicSelected.refresh(scan(20, carScan(corollaVin)), onAdapter = civic))
     }
 
     @Test
@@ -198,10 +198,10 @@ class GarageTest {
         val first = (twoCars.receive(scan(10, carScan(civicVin, odometer = kilometres(100.0))), target = null) as Received.Saved).garage
         val before = first.car(civic)?.odometers
         val otherCar = carScan(stored = codes("P0171"), odometer = kilometres(90_000.0))
-        val refreshed = first.refresh(scan(20, otherCar), lastRead = civic)
+        val refreshed = first.refresh(scan(20, otherCar), onAdapter = civic)
         assertEquals(2, refreshed.car(civic)?.scans?.size)
         assertEquals(before, refreshed.car(civic)?.odometers)
-        assertEquals(before, first.refresh(scan(30, carScan(odometer = kilometres(90_000.0))), lastRead = civic).car(civic)?.odometers)
+        assertEquals(before, first.refresh(scan(30, carScan(odometer = kilometres(90_000.0))), onAdapter = civic).car(civic)?.odometers)
     }
 
     @Test
@@ -219,7 +219,7 @@ class GarageTest {
     @Test
     fun aRefreshThatFindsNoNewCodesStillSavesTheNewOdometerButNoScan() {
         val first = (twoCars.receive(scan(10, carScan(civicVin, odometer = kilometres(100.0))), target = null) as Received.Saved).garage
-        val refreshed = first.refresh(scan(20, carScan(civicVin, odometer = kilometres(160.9))), lastRead = null)
+        val refreshed = first.refresh(scan(20, carScan(civicVin, odometer = kilometres(160.9))), onAdapter = null)
         assertEquals(listOf(at(10)), refreshed.car(civic)?.scans?.map { it.at })
         assertEquals(OdometerReading(Miles(100), at(20), OdometerSource.Car), refreshed.car(civic)?.odometers?.car)
     }
@@ -232,13 +232,13 @@ class GarageTest {
 
     @Test
     fun aRefreshWithoutAVinGoesToTheCarTheLinkIsReading() {
-        val refreshed = twoCars.refresh(scan(20, carScan(stored = codes("P0171"))), lastRead = corolla)
+        val refreshed = twoCars.refresh(scan(20, carScan(stored = codes("P0171"))), onAdapter = corolla)
         assertEquals(1, refreshed.car(corolla)?.scans?.size)
     }
 
     @Test
     fun aRefreshWithAnUnknownVinIsFiledOnTheSelectedCarWithoutAVinAndGivesItThatVin() {
-        val refreshed = twoCars.refresh(scan(20, carScan(corollaVin, stored = codes("P0171"))), lastRead = null)
+        val refreshed = twoCars.refresh(scan(20, carScan(corollaVin, stored = codes("P0171"))), onAdapter = null)
         assertEquals(corollaVin, refreshed.car(corolla)?.vin)
         assertEquals(listOf(codes("P0171")), refreshed.car(corolla)?.scans?.map { it.reads.stored })
         assertEquals(SelectedCar.Own(corolla), refreshed.selected)
@@ -247,12 +247,12 @@ class GarageTest {
     @Test
     fun aRefreshWithAnUnknownVinGoesToTheSelectedCarEvenOnceItHasBeenScannedWithoutAVin() {
         val scanned = Garage().add(corolla, "New car", scans = listOf(scan(10)))
-        assertEquals(corollaVin, scanned.refresh(scan(20, carScan(corollaVin)), lastRead = corolla).car(corolla)?.vin)
+        assertEquals(corollaVin, scanned.refresh(scan(20, carScan(corollaVin)), onAdapter = corolla).car(corolla)?.vin)
     }
 
     @Test
     fun aRefreshWithAVinOfAnotherGarageCarStaysOnThatCarAndLeavesTheSelectedCarWithoutAVin() {
-        val refreshed = twoCars.refresh(scan(20, carScan(civicVin, stored = codes("P0420"))), lastRead = null)
+        val refreshed = twoCars.refresh(scan(20, carScan(civicVin, stored = codes("P0420"))), onAdapter = null)
         assertEquals(null, refreshed.car(corolla)?.vin)
         assertEquals(1, refreshed.car(civic)?.scans?.size)
     }
