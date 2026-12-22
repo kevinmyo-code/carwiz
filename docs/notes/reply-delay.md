@@ -23,7 +23,7 @@ The medians of the stages do not add up to the median of the whole.
 - Three later calls, on app version 0.1.113 and still without the fixes below, gave plain turns of 1,383, 1,536, and 1,554 ms.
 - The prompt cache hardly changes Haiku's first chunk. In 39 recorded calls, the 21 requests that found nothing cached took a median 566 ms, and the 169 that read the cache took the same. Set against the later cached requests of its own call, a first request with nothing cached was a median 23 ms slower, over 10 calls. A first request that read the cache was 24 ms faster, over 12 calls. So the cache saves money, and about 0.05 s.
 - The length of the prompt hardly matters either. Inside a call, 1,000 more uncached tokens added about 10 ms, with a 95% interval of 4 to 15 ms, once the 3 slowest of the 190 requests are left out. With an adapter connected, the live values are most of the 600 or so uncached tokens in a turn.
-- Haiku's speed differs more from call to call than inside a call. The median first chunk of a call ranged from 426 to 828 ms. The pause before a request, its round, and its place in the call made no clear difference.
+- Haiku's speed varies by itself, about as much from one call to the next as inside a call. In the 22 calls with at least 3 requests, the median first chunk ranged from 426 to 828 ms. The pause before a request, its round, and its place in the call made no clear difference.
 
 An earlier version of this note said that the cache saves 0.2 to 1.3 s and that 1,000 uncached tokens cost 130 ms. Those figures came from 3 and 21 requests. The 190 requests replace them.
 
