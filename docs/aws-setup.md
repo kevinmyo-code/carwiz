@@ -145,9 +145,12 @@ Set these before you create anything that costs money.
 1. In the [Billing and Cost Management console](https://console.aws.amazon.com/costmanagement/), open **Budgets** and choose **Create budget**.
 2. Choose **Customize (advanced)**, then **Cost budget**.
 3. Set the period to **Monthly**, the renewal to recurring, and a fixed budgeted amount of $40.
-4. Add three alert thresholds on **Actual** cost: 50%, 80%, and 100% of the budgeted amount. Send each one to your email.
-5. AWS Budgets sends a verification email to a new address. Open its link while signed in to this account. An unverified address gets no alerts.
-6. Create the budget.
+4. Under **Budget scope**, add a **Charge type** filter that leaves out **Credit** and **Refund**. Without it, credits cancel the cost, and no alert comes while they pay the bill.
+5. Add three alert thresholds on **Actual** cost: 50%, 80%, and 100% of the budgeted amount. Send each one to your email.
+6. AWS Budgets sends a verification email to a new address. Open its link while signed in to this account. An unverified address gets no alerts.
+7. Create the budget.
+
+A budget made before 2026-12-22 lacks the filter in step 4. Open the budget, choose **Edit**, and add the filter.
 
 Cost: $0. AWS charges only for action-enabled budgets past the first two, and this budget has no actions.
 

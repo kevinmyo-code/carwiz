@@ -1,4 +1,6 @@
 class Install < ApplicationRecord
+  TEST_DEVICE_GONE_AFTER = 1.day
+
   class Gone < StandardError; end
 
   belongs_to :user, optional: true
@@ -28,6 +30,10 @@ class Install < ApplicationRecord
 
   def self.digest(token)
     OpenSSL::Digest::SHA256.hexdigest(token)
+  end
+
+  def settle_device_guess
+    phone! if likely_test_lab? && created_at.before?(TEST_DEVICE_GONE_AFTER.ago)
   end
 
   def forget!
@@ -104,9 +110,10 @@ class Install < ApplicationRecord
   def report_talk(call_id, seconds:, day:)
     held do
       unbooked = seconds - voice_talks.where(call_id:).sum(:seconds)
-      if unbooked.positive?
+      booked = [ unbooked, TalkAllowance.of(self, day:).bookable_s ].min
+      if booked.positive?
         talk = voice_talks.find_or_initialize_by(call_id:, day:)
-        talk.update!(seconds: talk.seconds.to_i + unbooked)
+        talk.update!(seconds: talk.seconds.to_i + booked)
       end
       TalkAllowance.of(self, day:)
     end
@@ -120,12 +127,13 @@ class Install < ApplicationRecord
 
   def reserve_consult(findings_hmac, why:, day:)
     held do
-      consults.answer_expired.update_all(answer: nil, findings_hmac: nil)
+      consults.clear_expired_answers
       saved = findings_hmac && consults.answered.where(findings_hmac:).order(created_at: :desc).first
       running = findings_hmac && consults.running.exists?(findings_hmac:)
-      outcome = ConsultSlot.decide(saved:, running:, used: consults.counted.where(day:).count, limit: Consult::DAILY_LIMIT)
+      outcome = ConsultSlot.decide(saved:, running:, used: consults.where(day:).count, limit: Consult::DAILY_LIMIT)
+      outcome = :all_installs_refused if outcome == :reserved && !ConsultDay.take(day)
       consult = outcome == :reserved ? consults.create!(findings_hmac:, why:, day:) : saved
-      ConsultSlot.new(outcome:, consult:, used: consults.counted.where(day:).count, limit: Consult::DAILY_LIMIT)
+      ConsultSlot.new(outcome:, consult:, used: consults.where(day:).count, limit: Consult::DAILY_LIMIT)
     end
   end
 
@@ -167,7 +175,7 @@ class Install < ApplicationRecord
     VoiceKeyDay.take(day) ? :counted : :all_installs_limit
   end
 
-  def queue_report_issue_deletions = FeedbackIssueDeletion.queue(feedbacks.where.not(github_issue: nil).pluck(:github_issue))
+  def queue_report_issue_deletions = FeedbackIssueDeletion.queue(feedbacks.lock.pluck(:github_issue).compact)
 
   def held(&)
     with_lock(&)
