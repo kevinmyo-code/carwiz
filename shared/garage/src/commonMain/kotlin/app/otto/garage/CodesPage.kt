@@ -35,14 +35,14 @@ class CodesPage internal constructor(
     val car: CarId,
     private val screen: CoroutineScope,
     private val app: CoroutineScope,
-    private val scanNow: suspend () -> ScanNow,
+    private val scanNow: suspend (CarId) -> ScanNow,
     private val clearing: CodeClearer,
 ) {
     private val current = MutableStateFlow<CodesStep>(CodesStep.Idle)
 
     val step: StateFlow<CodesStep> = current.asStateFlow()
 
-    fun scan() = from(CodesStep.Scanning, CodesStep::resting, screen) { scanned(scanNow()) }
+    fun scan() = from(CodesStep.Scanning, CodesStep::resting, screen) { scanned(scanNow(car)) }
 
     fun askToClear() = from(CodesStep.Checking, CodesStep::resting, screen) {
         when (val gate = clearing.check(car)) {

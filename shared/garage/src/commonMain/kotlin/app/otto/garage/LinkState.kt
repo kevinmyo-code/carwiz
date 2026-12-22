@@ -2,7 +2,7 @@ package app.otto.garage
 
 sealed interface LinkState {
     data object Idle : LinkState
-    data class Connecting(val adapter: NearbyAdapter) : LinkState
+    data class Connecting(val adapter: NearbyAdapter, val restored: Boolean = false) : LinkState
     data class Connected(val adapter: NearbyAdapter) : LinkState
     data class Reconnecting(val adapter: NearbyAdapter, val attempt: Int) : LinkState
     data class Paused(val adapter: NearbyAdapter) : LinkState

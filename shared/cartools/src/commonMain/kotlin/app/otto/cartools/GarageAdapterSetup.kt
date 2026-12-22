@@ -3,9 +3,9 @@ package app.otto.cartools
 import app.otto.garage.Garage
 import app.otto.garage.GuidedStage
 import app.otto.garage.GuidedStep
+import app.otto.garage.SavedCar
 import app.otto.garage.ScanProblem
 import app.otto.garage.SearchCut
-import app.otto.model.CarId
 import app.otto.voice.AdapterSetup
 import app.otto.voice.SetupResult
 import app.otto.voice.SetupStage
@@ -20,7 +20,7 @@ class GarageAdapterSetup(
     override suspend fun connect(): SetupResult = resultOf(guided(READ_WITHIN))
 
     fun resultOf(step: GuidedStep): SetupResult = when (step) {
-        is GuidedStep.FirstRead -> SetupResult.Connected(step.adapter.name, step.codes.map { carCode(it.code, makeOf(step.car)) })
+        is GuidedStep.FirstRead -> connected(step, garage()?.car(step.car))
         is GuidedStep.NeedsName -> SetupResult.NeedsName(step.adapter?.name, step.codes?.map { carCode(it.code, null) })
         is GuidedStep.CodesNotRead -> SetupResult.Stopped(SetupStop.CodesNotRead)
         is GuidedStep.NoneLikely -> SetupResult.Stopped(SetupStop.NoneNamedLikeAnAdapter)
@@ -30,7 +30,8 @@ class GarageAdapterSetup(
         is GuidedStep.OwnCar, is GuidedStep.Looked -> error("connect reads the user's own car, never a guest car")
     }
 
-    private fun makeOf(car: CarId): String? = garage()?.car(car)?.details?.make
+    private fun connected(step: GuidedStep.FirstRead, car: SavedCar?): SetupResult.Connected =
+        SetupResult.Connected(step.adapter.name, step.codes.map { carCode(it.code, car?.details?.make) }, switchedTo = car?.name?.takeIf { step.switchedCar })
 
     private fun stopFor(problem: ScanProblem): SetupStop = when (problem) {
         ScanProblem.NotAllowed -> permissionStop()

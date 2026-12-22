@@ -106,6 +106,23 @@ class CarWatchTest {
     }
 
     @Test
+    fun lettingGoWhileTheAdapterResetsStopsAtOnce() = runTest {
+        radio.replies = healthyCar + ("ATDPN" to "3")
+        radio.slowReplies = SlowReplies(backgroundScope, mapOf("ATZ" to 4.seconds))
+        val watch = watch()
+        watch.scanning.read(obdLink, target = null)
+        val link = radio.links.single()
+        link.replies += listOf("0100", "0902", "03", "07", "0A", "0101").associateWith { "NO DATA" }
+        backgroundScope.launch { watch.scanning.refresh(obdLink) }
+        runCurrent()
+        assertEquals("ATZ", link.sent.last())
+        val started = testScheduler.currentTime
+        watch.letGo()
+        assertEquals(started, testScheduler.currentTime)
+        assertEquals("ATZ", link.sent.last())
+    }
+
+    @Test
     fun lettingGoFailsLoudlyAfterTenSecondsWhenAScanNeverEnds() = runTest {
         val watch = watch(garage = SavedGarage(GarageStore(GatedWrites(MemoryFile()).apply { hold() }, KeptCopies())))
         backgroundScope.launch { watch.scanning.read(obdLink, target = null) }

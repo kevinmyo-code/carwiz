@@ -23,6 +23,15 @@ class ConnectAdapterToolTest {
     }
 
     @Test
+    fun aFirstReadThatMovedTheCallToAnotherCarNamesThatCarFirst() = runTest {
+        assertEquals(
+            "Connected to OBDLink CX, and the first read worked. Tell the user it is connected. " +
+                "It is plugged into the Accord, so this call is now about the Accord. Say so first. No trouble codes are stored.",
+            answer(FakeAdapterSetup(SetupResult.Connected("OBDLink CX", emptyList(), switchedTo = "Accord"))),
+        )
+    }
+
+    @Test
     fun anUnnamedAdapterIsCalledTheAdapter() = runTest {
         assertTrue(answer(FakeAdapterSetup(SetupResult.Connected(null, emptyList()))).startsWith("Connected to the adapter, and the first read worked."))
     }

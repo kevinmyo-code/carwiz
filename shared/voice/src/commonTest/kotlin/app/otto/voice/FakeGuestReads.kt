@@ -3,7 +3,6 @@ package app.otto.voice
 class FakeGuestReads(var next: GuestRead) : GuestReads {
     var reads = 0
         private set
-    var after = AdapterAfterGuest.Free
     val checklists = mutableListOf<GuestChecklist>()
     val moves = mutableListOf<String>()
 
@@ -17,9 +16,8 @@ class FakeGuestReads(var next: GuestRead) : GuestReads {
         moves += "guest"
     }
 
-    override suspend fun movedToOwnCar(): AdapterAfterGuest {
+    override suspend fun movedToOwnCar() {
         moves += "own car"
-        return after
     }
 }
 
@@ -28,5 +26,5 @@ val noGuestReads = object : GuestReads {
 
     override suspend fun movedToGuest() = Unit
 
-    override suspend fun movedToOwnCar(): AdapterAfterGuest = AdapterAfterGuest.Free
+    override suspend fun movedToOwnCar() = Unit
 }

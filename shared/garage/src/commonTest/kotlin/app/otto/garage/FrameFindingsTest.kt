@@ -19,7 +19,7 @@ class FrameFindingsTest {
     private fun scansAfterRefresh(first: Reading<FreezeFrame>, second: Reading<FreezeFrame>?): Int {
         val reads = carScan(vin = civicVin, stored = codes("P0420"))
         val garage = Garage().add(civic, "Civic", civicVin, listOf(scan(1_000, reads.copy(freezeFrame = first))))
-        return garage.refresh(scan(2_000, reads.copy(freezeFrame = second)), lastRead = null).car(civic)!!.scans.size
+        return garage.refresh(scan(2_000, reads.copy(freezeFrame = second)), onAdapter = null).car(civic)!!.scans.size
     }
 
     @Test

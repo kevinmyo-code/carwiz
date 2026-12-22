@@ -10,7 +10,7 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 
-internal data class SavedLink(val adapter: NearbyAdapter, val car: LinkedCar)
+internal data class SavedLink(val adapter: NearbyAdapter, val lastRead: CarId?)
 
 class SavedHold(private val file: TextFile, private val log: DebugLog = DebugLog.Off) {
     @Serializable
@@ -31,35 +31,23 @@ class SavedHold(private val file: TextFile, private val log: DebugLog = DebugLog
             log.write(LogTopic.Ble, "held adapter not restored, unreadable: ${e.message}")
             return null
         }
-        return SavedLink(NearbyAdapter(record.address, record.name), record.lastRead.linkedCar())
+        return SavedLink(NearbyAdapter(record.address, record.name), record.lastRead?.car?.let(::CarId))
     }
 
-    suspend fun write(adapter: NearbyAdapter?) = write(adapter, LinkedCar.Unknown)
+    suspend fun write(adapter: NearbyAdapter?) = write(adapter, lastRead = null)
 
-    internal suspend fun write(adapter: NearbyAdapter?, car: LinkedCar) {
-        val text = adapter?.let { Json.encodeToString(HoldRecord(it.address, it.name, car.record())) }.orEmpty()
+    internal suspend fun write(adapter: NearbyAdapter?, lastRead: CarId?) {
+        val text = adapter?.let { Json.encodeToString(HoldRecord(it.address, it.name, lastRead?.let { car -> LastReadRecord(car.value) })) }.orEmpty()
         writing.withLock { if (file.read().orEmpty() != text) file.write(text) }
     }
 
-    internal suspend fun tryWrite(adapter: NearbyAdapter?, car: LinkedCar): Boolean = try {
-        write(adapter, car)
+    internal suspend fun tryWrite(adapter: NearbyAdapter?, lastRead: CarId?): Boolean = try {
+        write(adapter, lastRead)
         true
     } catch (e: CancellationException) {
         throw e
     } catch (e: Exception) {
         log.write(LogTopic.Ble, "held adapter not saved: ${e::class.simpleName} ${e.message}")
         false
-    }
-
-    private fun LastReadRecord?.linkedCar(): LinkedCar = when {
-        this == null -> LinkedCar.Unknown
-        car == null -> LinkedCar.Unclaimed
-        else -> LinkedCar.Own(CarId(car))
-    }
-
-    private fun LinkedCar.record(): LastReadRecord? = when (this) {
-        LinkedCar.Unknown -> null
-        LinkedCar.Unclaimed, LinkedCar.Guest -> LastReadRecord()
-        is LinkedCar.Own -> LastReadRecord(car.value)
     }
 }

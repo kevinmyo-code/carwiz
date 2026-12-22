@@ -63,6 +63,14 @@ class LiveBlockTest {
     }
 
     @Test
+    fun anAdapterInAnotherCarNamesThatCarInsteadOfGivingItsValues() {
+        assertEquals(
+            "$heading\nLive data is not available: the adapter is plugged into another car from the garage, the Accord, so it does not read this car.",
+            block(LiveWindow(secondsIn(0), LiveState.InAnotherCar(AdapterReads.GarageCar("Accord")), emptyList())),
+        )
+    }
+
+    @Test
     fun aCarThatSupportsNoLiveValueSaysSoPlainly() {
         assertEquals(
             "$heading\nThis car reports none of the live values the app can read, so live data is not available for it.",

@@ -8,7 +8,6 @@ import app.otto.cartools.GarageDetailsBook
 import app.otto.cartools.GarageGuestReads
 import app.otto.cartools.anotherCarCall
 import app.otto.cartools.carSnapshot
-import app.otto.garage.AdapterPlace
 import app.otto.garage.CallLive
 import app.otto.garage.CallRead
 import app.otto.garage.Garage
@@ -80,7 +79,7 @@ class GuestReadOfOwnCarTest {
             GuidedStep.OwnCar(obdLink, filed, emptyList())
         },
         {},
-        { AdapterPlace.NotInAGuestCar },
+        {},
     )
 
     @Test

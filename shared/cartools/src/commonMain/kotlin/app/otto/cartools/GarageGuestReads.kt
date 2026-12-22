@@ -1,11 +1,9 @@
 package app.otto.cartools
 
-import app.otto.garage.AdapterPlace
 import app.otto.garage.Garage
 import app.otto.garage.GuidedStep
 import app.otto.model.Units
 import app.otto.obd.SinceClearedAsk
-import app.otto.voice.AdapterAfterGuest
 import app.otto.voice.GuestChecklist
 import app.otto.voice.GuestRead
 import app.otto.voice.GuestReads
@@ -18,14 +16,11 @@ class GarageGuestReads(
     private val units: () -> Units,
     private val readGuest: suspend (within: Duration, sinceCleared: SinceClearedAsk) -> GuidedStep,
     private val onGuest: suspend () -> Unit,
-    private val onOwnCar: suspend () -> AdapterPlace,
+    private val onOwnCar: suspend () -> Unit,
 ) : GuestReads {
     override suspend fun movedToGuest() = onGuest()
 
-    override suspend fun movedToOwnCar(): AdapterAfterGuest = when (onOwnCar()) {
-        AdapterPlace.NotInAGuestCar -> AdapterAfterGuest.Free
-        AdapterPlace.InTheGuestCar -> AdapterAfterGuest.InTheGuestCar
-    }
+    override suspend fun movedToOwnCar() = onOwnCar()
 
     override suspend fun read(checklist: GuestChecklist): GuestRead = when (val step = readGuest(READ_WITHIN, sinceClearedFor(checklist))) {
         is GuidedStep.Looked -> GuestRead.Read(guestScan(step.scan, step.decode, units()))

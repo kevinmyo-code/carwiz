@@ -8,6 +8,7 @@ import app.otto.model.Fuel
 import app.otto.model.Induction
 import app.otto.model.Units
 import kotlin.test.Test
+import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import kotlinx.coroutines.test.runTest
@@ -97,6 +98,22 @@ class ConsultToolTest {
             log,
         )
         assertTrue(log.none { "GTI" in it || "P0420" in it }, "$log")
+    }
+
+    private suspend fun factsWithTheAdapterIn(place: AdapterReads): String {
+        val consultant = FakeConsultant()
+        tool(consultant, adapter = AdapterSeen.ConnectedNow("OBDLink CX", place)).run(call, ConsultWhy.UserAsked)
+        return consultant.asked.single().facts
+    }
+
+    @Test
+    fun aConsultHearsThatTheAdapterIsInAnotherCar() = runTest {
+        val expected = mapOf(
+            AdapterReads.GarageCar("Accord") to "connected now, but the adapter is plugged into another car from the garage, the Accord, so it does not read this car.",
+            AdapterReads.UnknownCar to "connected now, but the adapter is plugged into another car, which is not in the garage, so it does not read this car.",
+            AdapterReads.NotReadYet to "connected now, but the app has not read yet which car the adapter is plugged into.",
+        )
+        expected.forEach { (place, line) -> assertContains(factsWithTheAdapterIn(place), "OBD adapter: $line") }
     }
 
     @Test

@@ -25,7 +25,6 @@ class CallCarTools(
             CarPick.OwnCar -> CallCar.Garage
             CarPick.AnotherCar -> CallCar.Guest(lastGuest ?: GuestCar.NoDetails)
         }
-    private var adapterAfterGuest = AdapterAfterGuest.Free
     private var guestNumber = if (start is CallCar.Guest) 1 else 0
 
     fun recorded(): String? = lastGuest?.let { guest -> guest.spoken?.let { "$it (guest car)" } ?: "a guest car" } ?: startedOn ?: garage.car().name
@@ -70,12 +69,8 @@ class CallCarTools(
     val onGarageCar: Boolean get() = chosen == CallCar.Garage
 
     override fun live(): LiveWindow = garage.live().let { live ->
-        val car = chosen
-        when {
-            car is CallCar.Guest && car.car.scan == null -> LiveWindow(live.at, LiveState.Guest, emptyList())
-            car == CallCar.Garage && adapterAfterGuest == AdapterAfterGuest.InTheGuestCar -> LiveWindow(live.at, LiveState.InAnotherCar, emptyList())
-            else -> live
-        }
+        val guest = (chosen as? CallCar.Guest)?.car
+        if (guest != null && guest.scan == null) LiveWindow(live.at, LiveState.Guest, emptyList()) else live
     }
 
     override suspend fun run(call: ModelEvent.ToolCall, issues: KnownIssues): ToolAnswer {
@@ -85,7 +80,7 @@ class CallCarTools(
                 CarSwitch.AnotherCar -> ToolAnswer.Told(switchToGuest(call.arguments, guest))
                 CarSwitch.GarageCar -> ToolAnswer.Told(switchToGarage())
             }
-            is ToolRoute.Task -> if (guest == null) forGarageCar(route.task, call, issues) else forGuest(route.task, call, guest, issues)
+            is ToolRoute.Task -> if (guest == null) garage.run(call, issues) else forGuest(route.task, call, guest, issues)
         }
     }
 
@@ -105,11 +100,7 @@ class CallCarTools(
 
     override suspend fun setInterval(item: ServiceItem, interval: ServiceInterval): Logged = if (chosen == CallCar.Garage) garage.setInterval(item, interval) else Logged.NoCar
 
-    private fun clearStop(): ClearStop? = when {
-        chosen != CallCar.Garage -> ClearStop.GuestCar
-        adapterAfterGuest == AdapterAfterGuest.InTheGuestCar -> ClearStop.AnotherCar
-        else -> null
-    }
+    private fun clearStop(): ClearStop? = if (chosen == CallCar.Garage) null else ClearStop.GuestCar
 
     private suspend fun switchToGuest(arguments: Map<String, String>, before: GuestCar?): String =
         when (val heard = GuestCarArguments.heard(arguments, before, now(), zone())) {
@@ -130,17 +121,12 @@ class CallCarTools(
         if (guest.scan == null && guest.reason.checklist == GuestChecklist.PrePurchase) " $CHECK_IT_OVER" else ""
 
     private suspend fun switchToGarage(): String {
-        if (chosen != CallCar.Garage) adapterAfterGuest = guestReads.movedToOwnCar()
+        if (chosen != CallCar.Garage) guestReads.movedToOwnCar()
         choice.choose(CarPick.OwnCar)
         val back = garage.car().name?.let { "This call is about the user's own car again: $it." }
             ?: "This call is about the user's own car again, but no car is in the app yet."
-        return if (adapterAfterGuest == AdapterAfterGuest.InTheGuestCar) "$back $STILL_IN_GUEST_CAR" else back
-    }
-
-    private suspend fun forGarageCar(tool: CarTask, call: ModelEvent.ToolCall, issues: KnownIssues): ToolAnswer {
-        if (tool == CarTask.ConnectAdapter) adapterAfterGuest = AdapterAfterGuest.Free
-        val readsTheGuestCar = adapterAfterGuest == AdapterAfterGuest.InTheGuestCar && tool in READ_FROM_THE_ADAPTER
-        return if (readsTheGuestCar) ToolAnswer.Told(ADAPTER_IN_GUEST_CAR) else garage.run(call, issues)
+        val elsewhere = (garage.adapter() as? AdapterSeen.ConnectedNow)?.reads as? AdapterReads.AnotherCar ?: return back
+        return "$back But ${elsewhere.whyNotThisCar}. Say so, and ask the user to plug it into this car before you read anything from it."
     }
 
     private suspend fun forGuest(tool: CarTask, call: ModelEvent.ToolCall, guest: GuestCar, issues: KnownIssues): ToolAnswer = when (tool) {
@@ -177,14 +163,9 @@ class CallCarTools(
     }.orEmpty()
 
     companion object {
-        private val READ_FROM_THE_ADAPTER = setOf(CarTask.SummarizeLiveData, CarTask.ReadMonitorTests, CarTask.CodePlaybook)
-
         val CHECK_IT_OVER =
             "If the adapter is plugged into this car, say you will read the codes, whether they were cleared recently, and the mileage, " +
                 "then call ${OttoTool.ConnectAdapter.toolName}."
-
-        private const val STILL_IN_GUEST_CAR =
-            "The adapter is still plugged into the guest car, so it does not read this car. Say so, and ask the user to plug it into their own car before you read anything from it."
 
         val NOT_SAVED =
             "Not saved: this call is about a guest car, and the app keeps nothing about it. To note its make, model, or year " +
@@ -193,10 +174,6 @@ class CallCarTools(
         val NOT_READ =
             "Not read yet: the adapter has not read this guest car in this call. If the adapter is plugged into this car with the " +
                 "ignition on, call ${OttoTool.ConnectAdapter.toolName} first. Otherwise help from what the user describes."
-
-        val ADAPTER_IN_GUEST_CAR =
-            "Not read: the adapter is still plugged into the guest car, so it would read that car, not the user's. Ask the user to " +
-                "plug it into their own car with the ignition on, then call ${OttoTool.ConnectAdapter.toolName}."
 
         const val NO_PORT_TABLE =
             "Not available: the port table looks up only the user's own car for now. Say the port is usually under the dashboard " +
