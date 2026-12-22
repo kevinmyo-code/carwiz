@@ -441,6 +441,7 @@ enum Words {
     static let notNow = "Not now"
     static let callOtto = "Call Otto"
     static let callTitle = "Otto"
+    static let callRole = "AI mechanic"
     static let callRinging = "Ringing"
     static let callListening = "Listening"
     static let callThinking = "Thinking"

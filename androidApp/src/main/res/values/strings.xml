@@ -483,6 +483,7 @@
 
     <string name="call_otto">Call Otto</string>
     <string name="call_title">Otto</string>
+    <string name="call_role">AI mechanic</string>
     <string name="call_ringing">Ringing</string>
     <string name="call_listening">Listening</string>
     <string name="call_thinking">Thinking</string>
