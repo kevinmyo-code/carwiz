@@ -1,7 +1,7 @@
 """Open a GitHub issue when Otto's server is down, and close it when the server works again.
 
     python tools/uptime/watch_server.py          # one check, as the uptime workflow runs it
-    python tools/uptime/watch_server.py --drill  # report an outage that is not real first, to test the alarm
+    python tools/uptime/watch_server.py --drill  # one check, then an issue that opens and closes, to test the alarm
 
 It sends a made-up install token to GET /install. The server has to ask its database before it can refuse the token,
 so a 401 shows that the server and its database both work. GET /up answers 200 even while the database is down.
@@ -15,6 +15,7 @@ import os
 import sys
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 
 REFUSED = 401
@@ -24,9 +25,9 @@ TIMEOUT_S = 20
 GITHUB_RETRY_PAUSES_S = (5, 30)
 SETTINGS = ("OTTO_BACKEND_URL", "GITHUB_TOKEN")
 LABEL = "outage"
+AUTHOR = "github-actions[bot]"
 TITLE = "Otto's server is down"
 RUNBOOK = "docs/server-down.md"
-NOWHERE = "https://drill.invalid"
 
 
 def trouble(server: str) -> str | None:
@@ -54,8 +55,14 @@ def lasting_trouble(server: str, pause) -> str | None:
 
 class OutageIssues:
     def __init__(self, env, pause):
+        repo = f"{env['GITHUB_SERVER_URL']}/{env['GITHUB_REPOSITORY']}"
         self.url = f"{env['GITHUB_API_URL']}/repos/{env['GITHUB_REPOSITORY']}/issues"
         self.headers = {"Authorization": f"Bearer {env['GITHUB_TOKEN']}", "Accept": "application/vnd.github+json"}
+        self.owner = env["GITHUB_REPOSITORY_OWNER"]
+        self.links = (
+            f"- [What to do when the server is down]({repo}/blob/dev/{RUNBOOK})\n"
+            f"- [The run that opened this issue]({repo}/actions/runs/{env['GITHUB_RUN_ID']})"
+        )
         self.pause = pause
 
     def send(self, method: str, path: str, body: dict | None = None):
@@ -70,56 +77,52 @@ class OutageIssues:
                     raise
                 self.pause(wait)
 
-    def first_open(self) -> dict | None:
-        return next(iter(self.send("GET", f"?state=open&labels={LABEL}")), None)
+    def still_open(self) -> list[dict]:
+        return self.send("GET", "?" + urllib.parse.urlencode({"state": "open", "labels": LABEL, "creator": AUTHOR}))
 
-    def open(self, issue: dict):
-        print(f"Opened {self.send('POST', '', issue)['html_url']}")
+    def open(self, title: str, text: str) -> dict:
+        body = f"{text}\n\n{self.links}"
+        issue = self.send("POST", "", {"title": title, "body": body, "labels": [LABEL], "assignees": [self.owner]})
+        print(f"Opened {issue['html_url']}")
+        return issue
 
-    def close(self, issue: dict):
-        self.send("POST", f"/{issue['number']}/comments", {"body": "The server works again."})
+    def close(self, issue: dict, comment: str):
+        self.send("POST", f"/{issue['number']}/comments", {"body": comment})
         self.send("PATCH", f"/{issue['number']}", {"state": "closed"})
         print(f"Closed {issue['html_url']}")
 
 
-def outage(found: str, drill: bool, env) -> dict:
-    repo = f"{env['GITHUB_SERVER_URL']}/{env['GITHUB_REPOSITORY']}"
-    asked = f"The alarm asked the server {TRIES} times over {PAUSE_S * (TRIES - 1) // 60} minutes. The last time, it {found}."
-    drilled = "This is a drill. The alarm asked an address that never answers."
-    return {
-        "title": f"Drill: {TITLE}" if drill else TITLE,
-        "body": (
-            f"{drilled if drill else asked}\n\n"
-            f"Follow [the steps for a server that is down]({repo}/blob/dev/{RUNBOOK}). "
-            f"The alarm closes this issue when the server works again.\n\n"
-            f"[The run that found it]({repo}/actions/runs/{env['GITHUB_RUN_ID']})"
-        ),
-        "labels": [LABEL],
-        "assignees": [env["GITHUB_REPOSITORY_OWNER"]],
-    }
-
-
-def watch(server: str, drill: bool, env, pause):
-    issues = OutageIssues(env, pause)
+def watch(server: str, issues: OutageIssues, pause):
     found = lasting_trouble(server, pause)
-    known = issues.first_open()
+    known = issues.still_open()
     if found and not known:
-        issues.open(outage(found, drill, env))
-    elif known and not found:
-        issues.close(known)
+        issues.open(
+            TITLE,
+            f"The alarm asked the server {TRIES} times over {PAUSE_S * (TRIES - 1) // 60} minutes. "
+            f"The last time, it {found}. The alarm closes this issue when the server works again.",
+        )
+    if not found:
+        for issue in known:
+            issues.close(issue, "The server works again.")
+
+
+def drill(issues: OutageIssues):
+    issue = issues.open(f"Drill: {TITLE}", "This is a drill. It does not mean that the server is down.")
+    issues.close(issue, "The drill is over.")
 
 
 def main(argv: list[str], env=os.environ, pause=time.sleep) -> int:
     parser = argparse.ArgumentParser(description="Open a GitHub issue when Otto's server is down.")
-    parser.add_argument("--drill", action="store_true", help="report an outage that is not real first, to test the alarm")
+    parser.add_argument("--drill", action="store_true", help="also open and close an issue, to test the alarm")
     args = parser.parse_args(argv)
     missing = [name for name in SETTINGS if not env.get(name)]
     if missing:
         print(f"::error::Set {' and '.join(missing)} for the uptime workflow. See {RUNBOOK}.")
         return 1
+    issues = OutageIssues(env, pause)
+    watch(env["OTTO_BACKEND_URL"], issues, pause)
     if args.drill:
-        watch(NOWHERE, True, env, pause)
-    watch(env["OTTO_BACKEND_URL"], False, env, pause)
+        drill(issues)
     return 0
 
 

@@ -7,12 +7,21 @@ import sys
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from urllib.parse import parse_qsl
 
 import watch_server
 
 ROOT = Path(__file__).resolve().parents[2]
 REPO = "someone/otto"
 GITHUB_TOKEN = "github-token"
+
+
+def opened(number, by="github-actions[bot]", **body):
+    return {"number": number, "html_url": f"https://github.com/{REPO}/issues/{number}", "user": by, "state": "open", "comments": [], **body}
+
+
+def matches(issue, question):
+    return question == {"state": issue["state"], "labels": issue["labels"][0], "creator": issue["user"]}
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -46,11 +55,11 @@ class GitHubHandler(Handler):
         issues = self.server.issues
         path = self.path.removeprefix(f"/repos/{REPO}/issues")
         if self.command == "GET":
-            return self.answer(200, [issue for issue in issues if issue["state"] == "open" and f"labels={issue['labels'][0]}" in path])
+            question = dict(parse_qsl(path.removeprefix("?")))
+            return self.answer(200, [issue for issue in issues[: self.server.listed] if matches(issue, question)])
         body = self.body()
         if path == "":
-            number = len(issues) + 1
-            issues.append({"number": number, "html_url": f"https://github.com/{REPO}/issues/{number}", "state": "open", "comments": [], **body})
+            issues.append(opened(len(issues) + 1, **body))
             return self.answer(201, issues[-1])
         issue = issues[int(path.split("/")[1]) - 1]
         if path.endswith("/comments"):
@@ -76,7 +85,7 @@ def serving(handler, **state):
 
 def run(server_answers, issues, *argv, outages=(), otto=None, leave_out=()):
     waits, out = [], io.StringIO()
-    with serving(OttoHandler, answers=list(server_answers), tokens=[]) as (server, server_url), serving(GitHubHandler, issues=issues, outages=list(outages)) as (_, github_url):
+    with serving(OttoHandler, answers=list(server_answers), tokens=[]) as (server, server_url), serving(GitHubHandler, issues=issues, listed=len(issues), outages=list(outages)) as (_, github_url):
         env = {
             "OTTO_BACKEND_URL": otto or server_url,
             "GITHUB_TOKEN": GITHUB_TOKEN,
@@ -128,10 +137,22 @@ def main() -> int:
     run([401], issues, otto="http://127.0.0.1:9")
     check("a server that cannot be reached is down", len(issues) == 1 and "gave no answer" in issues[0]["body"])
 
+    issues = [opened(1, labels=["outage"]), opened(2, labels=["outage"])]
+    run([401], issues)
+    check("every issue of the alarm closes", [issue["state"] for issue in issues] == ["closed", "closed"])
+
+    issues = [opened(1, by="a person", labels=["outage"])]
+    run([401], issues)
+    check("the alarm leaves an issue that a person opened alone", issues[0]["state"] == "open")
+
     issues = []
     code, _, _, _ = run([401], issues, "--drill")
-    check("a drill opens an issue and closes it", code == 0 and [(issue["title"], issue["state"]) for issue in issues] == [("Drill: Otto's server is down", "closed")])
+    check("a drill closes its issue before GitHub lists it", code == 0 and [(issue["title"], issue["state"]) for issue in issues] == [("Drill: Otto's server is down", "closed")])
     check("a drill does not blame the server", "This is a drill." in issues[0]["body"] and "asked the server" not in issues[0]["body"])
+
+    issues = []
+    run([500], issues, "--drill")
+    check("a drill does not hide a server that is down", [(issue["title"], issue["state"]) for issue in issues] == [("Otto's server is down", "open"), ("Drill: Otto's server is down", "closed")])
 
     issues = []
     code, _, _, _ = run([500], issues, outages=[502, 502])

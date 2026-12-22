@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       drill:
-        description: Report an outage that is not real, to test that the alarm reaches you
+        description: Also open and close an issue, to test that the alarm reaches you
         type: boolean
         default: false
 
@@ -28,4 +28,4 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
           OTTO_BACKEND_URL: ${{ vars.OTTO_BACKEND_URL }}
-        run: python tools/uptime/watch_server.py ${{ inputs.drill && '--drill' || '' }}
+        run: python -u tools/uptime/watch_server.py ${{ inputs.drill && '--drill' || '' }}

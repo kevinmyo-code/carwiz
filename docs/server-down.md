@@ -115,12 +115,12 @@ aws rds create-db-snapshot --db-instance-identifier carwiz-db --db-snapshot-iden
 
 - The `uptime` workflow runs `tools/uptime/watch_server.py` every 15 minutes. GitHub can start a scheduled run late, or skip one.
 - The script sends the `/install` question above, and anything but a 401 counts as down. It asks up to 5 times over 4 minutes, so a short interruption raises no alarm.
-- When the server stays down, the script opens one issue with the label `outage` and assigns it to the repository's owner, so GitHub notifies them. When the server works again, the script comments on the issue and closes it.
+- When the server stays down, the script opens one issue with the label `outage` and assigns it to the repository's owner, so GitHub notifies them. When the server works again, the script comments on its issue and closes it.
 - When the script itself fails, its run is red, and GitHub emails the person who last changed the schedule.
 - GitHub turns a schedule off after 60 days without activity in a public repository.
 - The runs are free while the repository is public. In a private repository, about 2,900 runs a month at $0.002 each cost about $6 a month.
 
-To test the alarm, start a drill. It opens an issue titled "Drill: Otto's server is down" and closes it about 5 minutes later:
+To test that the alarm reaches you, start a drill. It opens an issue titled "Drill: Otto's server is down" and closes it at once:
 
 ```
 gh workflow run uptime.yml --repo kevinmyo-code/carwiz -f drill=true
