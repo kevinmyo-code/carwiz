@@ -90,20 +90,20 @@ fun spokenLight(spans: List<HealthSpan>, window: HealthWindow): String =
 private fun sentences(parts: List<String>): String = parts.joinToString(". ")
 
 @Composable
-private fun kindName(span: CodeSpan): String = stringResource(if (span.kind == SpanKind.Pending) R.string.code_kind_pending else R.string.code_kind_stored)
+internal fun kindName(span: CodeSpan): String = stringResource(if (span.kind == SpanKind.Pending) R.string.code_kind_pending else R.string.code_kind_stored)
 
 @Composable
-private fun spokenSpan(kind: String, span: HealthSpan, window: HealthWindow): String {
+internal fun spokenSpan(kind: String, span: HealthSpan, window: HealthWindow): String {
     val (first, last) = window.day(span.firstSeen) to window.day(span.lastSeen)
     return if (first == last) stringResource(R.string.health_spoken_day, kind, first) else stringResource(R.string.health_spoken_days, kind, first, last)
 }
 
 @Composable
-private fun doneInASentence(done: DoneWhen): String = when (done) {
+internal fun doneInASentence(done: DoneWhen): String = when (done) {
     is DoneWhen.On -> monthAndDay(done.day)
     is DoneWhen.About -> stringResource(R.string.health_about, monthName(done.roughly))
 }
 
-private fun HealthWindow.day(at: Instant): String = if (at < from) dayText(at) else monthAndDay(phoneDate(at).toKotlinLocalDate())
+internal fun HealthWindow.day(at: Instant): String = if (at < from) dayText(at) else monthAndDay(phoneDate(at).toKotlinLocalDate())
 
 private fun HealthWindow.unbroken(at: Instant): String = day(at).replace(' ', '\u00A0')

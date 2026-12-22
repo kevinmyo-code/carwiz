@@ -58,7 +58,7 @@ sealed interface Route {
         override val back: Route = from.backTo(car)
     }
 
-    data class HealthHistory(val car: CarId) : Route {
+    data class HealthHistory(override val car: CarId) : SharesHistory {
         override val back: Route = Car(car)
     }
 
@@ -97,17 +97,23 @@ sealed interface Route {
         override val back: Route
     }
 
-    sealed interface SharesLogbook : CarPage
+    sealed interface SharesHistory : Route {
+        val car: CarId
+    }
 
-    data class Maintenance(override val car: CarId, override val from: CameFrom = CameFrom.Car) : SharesLogbook, Opened {
+    data class Maintenance(override val car: CarId, override val from: CameFrom = CameFrom.Car) : CarPage, SharesHistory, Opened {
         override val back: Route = from.backTo(car)
     }
 
-    data class Logbook(override val car: CarId, override val from: CameFrom = CameFrom.Car) : SharesLogbook, Opened {
+    data class Logbook(override val car: CarId, override val from: CameFrom = CameFrom.Car) : CarPage, SharesHistory, Opened {
         override val back: Route = Maintenance(car, from)
     }
 
-    data class ShareLogbook(override val back: SharesLogbook) : CarPage {
+    data class ShareHistory(override val back: SharesHistory) : CarPage {
+        override val car: CarId = back.car
+    }
+
+    data class GiveCar(override val back: ShareHistory) : CarPage {
         override val car: CarId = back.car
     }
 
@@ -146,7 +152,8 @@ sealed interface Route {
         private const val LOGBOOK = "logbook:"
         private const val LOGBOOK_ENTRY = "entry:"
         private const val SERVICE_INTERVALS = "service-intervals:"
-        private const val SHARE_LOGBOOK = "share-logbook:"
+        private const val SHARE_HISTORY = "share-history:"
+        private const val GIVE_CAR = "give-car:"
         private const val SHARE_SCAN = "share-scan:"
         private const val LIVE_DATA = "live-data:"
         private const val DRIVE_HISTORY = "drive-history:"
@@ -169,7 +176,8 @@ sealed interface Route {
             is Logbook -> LOGBOOK + route.car.value
             is LogbookEntry -> LOGBOOK_ENTRY + listOfNotNull(route.car.value, route.entry.value, route.untilSaved?.value).joined()
             is ServiceIntervals -> SERVICE_INTERVALS + route.car.value
-            is ShareLogbook -> SHARE_LOGBOOK + saved(route.back)
+            is ShareHistory -> SHARE_HISTORY + saved(route.back)
+            is GiveCar -> GIVE_CAR + saved(route.back)
             is ShareScan -> SHARE_SCAN + saved(route.back)
             is DriveHistory -> DRIVE_HISTORY + route.car.value
             is HealthHistory -> HEALTH_HISTORY + route.car.value
@@ -194,7 +202,8 @@ sealed interface Route {
             saved.startsWith(LOGBOOK_ENTRY) -> entryRoute(saved.removePrefix(LOGBOOK_ENTRY), from)
             saved.startsWith(LOGBOOK) -> Logbook(CarId(saved.removePrefix(LOGBOOK)), from)
             saved.startsWith(SERVICE_INTERVALS) -> ServiceIntervals(CarId(saved.removePrefix(SERVICE_INTERVALS)), from)
-            saved.startsWith(SHARE_LOGBOOK) -> ShareLogbook(restored(saved.removePrefix(SHARE_LOGBOOK)) as SharesLogbook)
+            saved.startsWith(SHARE_HISTORY) -> ShareHistory(restored(saved.removePrefix(SHARE_HISTORY)) as SharesHistory)
+            saved.startsWith(GIVE_CAR) -> GiveCar(restored(saved.removePrefix(GIVE_CAR)) as ShareHistory)
             saved.startsWith(SHARE_SCAN) -> ShareScan(restored(saved.removePrefix(SHARE_SCAN)) as SharesScan)
             saved.startsWith(FRAME) -> frameRoute(saved.removePrefix(FRAME))
             saved.startsWith(REPAIR_GUIDES) -> RepairGuides(CarId(saved.removePrefix(REPAIR_GUIDES)))

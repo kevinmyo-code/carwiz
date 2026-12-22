@@ -19,6 +19,6 @@ internal val SavedCar.nameFitsDetails: Boolean get() = name == nameFor(details)
 val SavedCar.spokenName: String?
     get() = name.takeIf { it != UNNAMED_CAR && !nameFitsDetails } ?: (details.model ?: details.make)?.let { "the $it" }
 
-private fun nameFor(details: CarDetails): String? = with(details) {
+internal fun nameFor(details: CarDetails): String? = with(details) {
     if (make == null && model == null) null else listOfNotNull(year?.toString(), make, model).joinToString(" ")
 }

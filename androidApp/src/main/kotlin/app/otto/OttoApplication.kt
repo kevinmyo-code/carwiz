@@ -23,7 +23,9 @@ import app.otto.car.VpicVinDecoder
 import app.otto.cartools.GarageNameBook
 import app.otto.crash.CrashCollection
 import app.otto.crash.FirebaseCrashCollection
+import app.otto.garage.CarHandovers
 import app.otto.garage.PendingLog
+import app.otto.garage.SealedReports
 import app.otto.graph.AppUpdates
 import app.otto.graph.BackendPorts
 import app.otto.graph.DataDeletion
@@ -76,6 +78,7 @@ import com.google.android.play.core.appupdate.AppUpdateManager
 import com.google.android.play.core.appupdate.AppUpdateManagerFactory
 import com.google.firebase.FirebaseApp
 import java.io.File
+import java.security.MessageDigest
 import java.util.Locale
 import kotlin.random.Random
 import kotlin.time.Clock
@@ -164,6 +167,14 @@ open class OttoApplication : Application(), BackgroundHost {
             pendingLog,
             log,
         )
+    }
+
+    val sealedReports: SealedReports by lazy {
+        SealedReports(vendorWiring.reportSealer(this), { MessageDigest.getInstance("SHA-256").digest(it) }, debugLog)
+    }
+
+    val carHandovers: CarHandovers by lazy {
+        CarHandovers(graph.garage, vendorWiring.carTransfers(this, debugLog), AesGcmCipher(), Clock.System, debugLog)
     }
 
     protected open val wantedBuilds: WantedBuildsSource get() = vendorWiring.wantedBuilds()

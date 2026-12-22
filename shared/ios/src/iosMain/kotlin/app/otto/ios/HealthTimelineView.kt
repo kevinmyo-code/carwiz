@@ -110,7 +110,7 @@ class EarlierCodeView internal constructor(val code: String, val meaning: CodeMe
 internal fun healthTimelineView(car: SavedCar, now: Instant): HealthTimelineView? =
     car.healthTimeline(now, TimeZone.currentSystemDefault())?.let { timelineView(it, car.details.make) }
 
-private fun timelineView(timeline: HealthTimeline, make: String?): HealthTimelineView = HealthTimelineView(
+internal fun timelineView(timeline: HealthTimeline, make: String?): HealthTimelineView = HealthTimelineView(
     windowFromSeconds = epochSeconds(timeline.window.from),
     savedSinceSeconds = timeline.window.since?.let(::epochSeconds),
     headline = headlineView(timeline.headline),

@@ -23,6 +23,7 @@ import app.otto.ui.DeleteDataViewModel
 import app.otto.ui.DeleteUploadsViewModel
 import app.otto.ui.DriveHistoryViewModel
 import app.otto.ui.GarageViewModel
+import app.otto.ui.HandoverViewModel
 import app.otto.ui.MemoryViewModel
 import app.otto.ui.OttoApp
 import app.otto.ui.PastCallsViewModel
@@ -100,6 +101,12 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    private val handover: HandoverViewModel by viewModels {
+        viewModelFactory {
+            initializer { HandoverViewModel((application as OttoApplication).carHandovers) }
+        }
+    }
+
     override fun onStart() {
         super.onStart()
         val app = application as OttoApplication
@@ -116,8 +123,14 @@ class MainActivity : ComponentActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        if (openCarLink(intent)) return
         calls.showLiveCall()
         openTappedRecall(intent)
+    }
+
+    private fun openCarLink(intent: Intent?): Boolean {
+        if (intent?.action != Intent.ACTION_VIEW || intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return false
+        return intent.dataString?.let(handover.desk::opened) ?: false
     }
 
     private fun openTappedRecall(intent: Intent?) {
@@ -127,7 +140,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        if (savedInstanceState == null) openTappedRecall(intent)
+        if (savedInstanceState == null && !openCarLink(intent)) openTappedRecall(intent)
         val app = application as OttoApplication
         setContent {
             val appearance by app.savedAppearance.appearance.collectAsStateWithLifecycle()
@@ -154,6 +167,7 @@ class MainActivity : ComponentActivity() {
                         deleteUploads,
                         reportIssue,
                         driveHistory,
+                        handover,
                         app.units,
                         app.background.refusal.raised,
                         app.dongleCompanion,

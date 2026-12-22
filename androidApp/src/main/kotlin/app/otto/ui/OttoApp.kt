@@ -26,6 +26,7 @@ import app.otto.cartools.callCar
 import app.otto.cartools.guestCall
 import app.otto.garage.CodesStart
 import app.otto.garage.ScanState
+import app.otto.garage.Taking
 import app.otto.garage.hasVinOf
 import app.otto.garage.lamp
 import app.otto.model.CarId
@@ -54,6 +55,7 @@ fun OttoApp(
     deleteUploads: DeleteUploadsViewModel,
     reportIssue: ReportIssueViewModel,
     driveHistory: DriveHistoryViewModel,
+    handover: HandoverViewModel,
     units: Units,
     backgroundRefused: StateFlow<Boolean>,
     companion: DongleCompanion,
@@ -94,6 +96,7 @@ fun OttoApp(
     val accountNotice by account.notice.collectAsStateWithLifecycle()
     val deleteDataState by deleteData.state.collectAsStateWithLifecycle()
     val deleteUploadsState by deleteUploads.state.collectAsStateWithLifecycle()
+    val taking by handover.desk.taking.collectAsStateWithLifecycle()
     val issueReport by reportIssue.state.collectAsStateWithLifecycle()
     val shelf by memory.edits.shelf.collectAsStateWithLifecycle()
     val openIssues = remember(shelf, remembers) { if (remembers) shelf.openIssues() else emptyMap() }
@@ -129,6 +132,11 @@ fun OttoApp(
     LaunchedEffect(carAdded) {
         carAdded?.let { route = Route.Car(it) }
     }
+    LaunchedEffect(taking) {
+        val added = taking as? Taking.Added ?: return@LaunchedEffect
+        route = Route.Car(added.car)
+        handover.desk.close()
+    }
     LaunchedEffect(route) {
         if (route == Route.Settings) account.refresh()
     }
@@ -143,6 +151,8 @@ fun OttoApp(
     BackHandler(enabled = route.back != null) {
         route.back?.let { route = it }
     }
+
+    BackHandler(enabled = taking != null && !callShown, onBack = handover.desk::close)
 
     val transcript = (route as? Route.Transcript)?.let { pastCalls.call(it.started) }
     LaunchedEffect(route, pastCalls) {
@@ -165,6 +175,7 @@ fun OttoApp(
                 KeepsPlace(route) {
                     when {
                         callScreen != null && callShown -> CallRoute(calls, callScreen, modifier = screen, carName = home.name())
+                        taking != null -> TakeCarScreen(taking, units, nameOf = { garage.car(it)?.name }, TakeActions(handover.desk::add.takeUnless { callLive }, handover.desk::openAgain, handover.desk::close), modifier = screen)
                         transcript != null -> TranscriptScreen(
                             call = transcript,
                             callLive = callLive,
@@ -268,6 +279,14 @@ fun OttoApp(
                             units,
                             synced,
                             rememberLogbookActions(viewModel, pageCar.id),
+                            rememberGiveActions(
+                                handover.desk,
+                                pageCar,
+                                onDelete = {
+                                    route = Route.Home
+                                    viewModel.delete(pageCar.id)
+                                }.takeUnless { callLive },
+                            ),
                             onGo = { route = it },
                             modifier = screen,
                         )
@@ -282,6 +301,7 @@ fun OttoApp(
                             car = car,
                             callLive = callLive,
                             onCall = { callAboutCar(car.id) },
+                            onShare = { route = Route.ShareHistory(Route.HealthHistory(car.id)) },
                             onBack = { route = Route.Car(car.id) },
                             modifier = screen,
                         )

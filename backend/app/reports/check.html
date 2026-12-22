@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Check an Otto car history</title>
+<style>
+  :root { --page:#EAEFEC; --card:#FFFFFF; --ink:#0F1513; --muted:#4A5552; --jade:#0B5D48; --onJade:#FFFFFF; --good:#CFEBDD; --onGood:#06382A; --alert:#FCE2A9; --onAlert:#2E1E00; }
+  @media (prefers-color-scheme: dark) {
+    :root { --page:#0B100F; --card:#161D1B; --ink:#EFF4F2; --muted:#A2AEAA; --jade:#3FB892; --onJade:#06201A; --good:#123B2E; --onGood:#CFEBDD; --alert:#3A2A08; --onAlert:#FFDD9C; }
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--page); color:var(--ink); font:17px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  main { max-width:560px; margin:0 auto; padding:32px 16px 48px; }
+  h1 { font-size:28px; line-height:1.2; margin:0 0 12px; text-wrap:balance; }
+  h2 { font-size:21px; line-height:1.25; margin:0 0 8px; }
+  p { margin:0 0 12px; }
+  .muted { color:var(--muted); }
+  .pick { display:block; width:100%; margin:24px 0; padding:16px; border:0; border-radius:28px; background:var(--jade); color:var(--onJade); font:inherit; font-weight:700; text-align:center; cursor:pointer; }
+  input[type=file] { position:absolute; width:1px; height:1px; opacity:0; }
+  input[type=file]:focus-visible + .pick { outline:3px solid var(--ink); outline-offset:3px; }
+  .result { border-radius:28px; padding:24px; background:var(--card); }
+  .result.good { background:var(--good); color:var(--onGood); }
+  .result.bad { background:var(--alert); color:var(--onAlert); }
+  .result p:last-child { margin-bottom:0; }
+  .file { overflow-wrap:anywhere; }
+  .notes { margin-top:24px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Check an Otto car history</h1>
+  <p class="muted">Pick the PDF that the seller sent you. This page says whether anyone changed it after Otto made it. The PDF stays on your device.</p>
+  <input type="file" id="file" accept="application/pdf,.pdf">
+  <label for="file" class="pick">Pick the PDF</label>
+  <div id="result" role="status" aria-live="polite"></div>
+  <div class="notes muted">
+    <p>An unchanged report can still hold a mistake. Otto did not check the entries that say Added by the owner.</p>
+    <p>Compare the VIN in the report with the one on the car.</p>
+  </div>
+</main>
+<script>
+  const MARK = "\n%OTTO-SEAL ";
+  const ENDING = /\n%OTTO-SEAL ([\x21-\x7e]+)\n$/;
+  const TAIL = 2048;
+  const result = document.getElementById("result");
+  const input = document.getElementById("file");
+  let asked = 0;
+
+  function show(kind, head, lines, name) {
+    const box = document.createElement("div");
+    box.className = `result ${kind}`;
+    const title = document.createElement("h2");
+    title.textContent = head;
+    box.append(title);
+    for (const line of lines) {
+      const text = document.createElement("p");
+      text.textContent = line;
+      box.append(text);
+    }
+    if (name) {
+      const file = document.createElement("p");
+      file.className = "file";
+      file.textContent = name;
+      box.append(file);
+    }
+    result.replaceChildren(box);
+  }
+
+  const latin = bytes => new TextDecoder("latin1").decode(bytes);
+  const hex = bytes => Array.from(bytes, byte => byte.toString(16).padStart(2, "0")).join("");
+
+  async function ask(bytes, sealAt, seal) {
+    const digest = await crypto.subtle.digest("SHA-256", bytes.subarray(0, sealAt));
+    const answer = await fetch("report_checks", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ sha256: hex(new Uint8Array(digest)), seal }),
+    });
+    if (answer.status === 429) return { outcome: "busy" };
+    if (!answer.ok) throw new Error(`status ${answer.status}`);
+    return answer.json();
+  }
+
+  function when(iso) {
+    return new Intl.DateTimeFormat("en-US", { dateStyle: "long", timeStyle: "short" }).format(new Date(iso));
+  }
+
+  async function check(file) {
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    const tailAt = Math.max(0, bytes.length - TAIL);
+    const ending = latin(bytes.subarray(tailAt)).match(ENDING);
+    if (!ending) return { outcome: latin(bytes).includes(MARK) ? "changed" : "no_seal" };
+    return ask(bytes, tailAt + ending.index, ending[1]);
+  }
+
+  const SHOWN = {
+    unchanged: found => ["good", "Nobody changed this report", [
+      `It is exactly as it was when it was sealed on ${when(found.sealed_at)}.`,
+      found.app_confirmed ? "It was sealed from a phone that runs the real Otto app." : "Otto could not confirm that the real Otto app made it, so ask the seller to show you the car in the app.",
+    ]],
+    changed: () => ["bad", "This report was changed", ["The file is not the one that Otto sealed. Ask the seller to send the original PDF from the app."]],
+    unknown_seal: () => ["bad", "Otto does not know this seal", ["The seal is damaged, or it did not come from Otto. Ask the seller to make a new report in the app."]],
+    no_seal: () => ["bad", "This file has no Otto seal", ["It was made without a connection, it was saved again by another app, or it did not come from Otto. Ask the seller to make a new report in the app and send you that file."]],
+    busy: () => ["", "Too many checks", ["Try again in an hour."]],
+  };
+
+  input.addEventListener("change", async () => {
+    const file = input.files[0];
+    if (!file) return;
+    const mine = ++asked;
+    show("", "Checking", [], file.name);
+    let shown;
+    try {
+      const found = await check(file);
+      shown = SHOWN[found.outcome](found);
+    } catch (error) {
+      shown = ["", "The check did not finish", ["Check your connection and pick the file again."]];
+    }
+    if (mine === asked) show(...shown, file.name);
+    input.value = "";
+  });
+</script>
+</body>
+</html>
