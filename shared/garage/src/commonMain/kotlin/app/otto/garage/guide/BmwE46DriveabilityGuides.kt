@@ -8,10 +8,10 @@ internal val BMW_E46_DRIVEABILITY_GUIDES = listOf(
         id = "e46-crankshaft-sensor",
         title = "Crankshaft position sensor",
         cars = E46_SIXES,
-        signs = "On E46 sixes, a failing crankshaft sensor makes the engine crank without starting, start hard when it is warm, or " +
-            "stall, often with code P0335, P0336, or P0339.",
+        signs = "On E46 sixes, a failing crankshaft sensor makes the engine crank without starting, crank for a long time before " +
+            "it starts, or stall, often with code P0335 or P0339.",
         difficulty = Difficulty.Moderate,
-        time = "About 3 hours",
+        time = "1 to 4 hours, because the sensor is hard to see and reach",
         tools = listOf(
             "Jack and jack stands, or ramps",
             "Short 5 millimeter hex bit, a small ratchet, and a short extension",
@@ -31,8 +31,8 @@ internal val BMW_E46_DRIVEABILITY_GUIDES = listOf(
             "Find the sensor on the left side of the engine block, below the starter. If a small vacuum tank for the exhaust flap is " +
                 "in the way, take it off.",
             "Press the tab and unplug the sensor. Look for a loose pin, oil in the plug, or a chafed wire before you blame the sensor.",
-            "Clean the head of the sensor's one bolt, push the 5 millimeter hex bit all the way in, and remove the bolt. Someone may " +
-                "have fitted a T30 Torx bolt instead.",
+            "Clean the head of the sensor's one bolt, push the 5 millimeter hex bit all the way in, and remove the bolt. If yours " +
+                "takes a Torx bit instead, use that.",
             "Pull the sensor straight out. If its O-ring stayed in the hole, pick it out.",
             "Wipe the hole clean. Fit the new sensor with its new O-ring, and push it flush by hand before you start the bolt. " +
                 "Tighten the bolt to the factory torque. It is a small bolt, so snug is enough.",
@@ -45,11 +45,13 @@ internal val BMW_E46_DRIVEABILITY_GUIDES = listOf(
         cautions = listOf(
             "Never work under the car on a jack alone. Use jack stands or ramps.",
             "Never drive without the reinforcement plate. BMW says that it can damage the front axle.",
-            "On an all-wheel drive car, the front driveshaft blocks the way from below. One 325xi owner reached the sensor from the top.",
+            "On an all-wheel drive car, the front driveshaft may block the way from below. Owners have also reached this sensor from the " +
+                "top, with the intake boots and the DISA valve off.",
             "If the bolt strips or snaps, stop and use an extractor, or go to a shop. Do not hammer near the engine case.",
             "On a 2001 car built up to January 2001, BMW also found a software mistake that sets this code, so a new sensor alone may not cure it.",
         ),
-        source = "https://www.pelicanparts.com/BMW/techarticles/BMW-3-Series-E46/21-FUEL-Crankshaft_Sensor_Replacement/21-FUEL-Crankshaft_Sensor_Replacement.htm",
+        source = "https://workshop-manuals.com/bmw/3_series_e46/330i_m54_sal/2_repair_instructions/12__engine_electrical_system_(m54)/" +
+            "14__electronic_switching_or_contr.units/1_ra__replacing_pulse_generator_on_crankshaft_(m54_m56)/",
     ),
     RepairGuide(
         id = "e46-intake-boots",
@@ -58,7 +60,7 @@ internal val BMW_E46_DRIVEABILITY_GUIDES = listOf(
         signs = "On the M54 engine, the two rubber intake boots crack with age and let in air, so the idle is rough, the engine starts " +
             "hard, or lean codes such as P0171 and P0174 set. The cracks often hide on the underside.",
         difficulty = Difficulty.Moderate,
-        time = "About 1 hour",
+        time = "1 to 2 hours",
         tools = listOf(
             "10 millimeter socket",
             "6 millimeter nut driver or a long flathead screwdriver for the clamps",
@@ -73,16 +75,18 @@ internal val BMW_E46_DRIVEABILITY_GUIDES = listOf(
         ),
         steps = listOf(
             "With the ignition off and the engine cool, unplug the airflow sensor and loosen the clamp between the sensor and the first boot.",
-            "Remove the 10 millimeter fasteners, and lift the air filter box out with the airflow sensor still on it.",
+            "Unclip any wiring from the air filter box, remove its 10 millimeter fasteners, and lift the box out with the airflow " +
+                "sensor still on it.",
             "Pull the vacuum hose connector out of the boot. Take a photo first, so that every hose goes back where it was.",
-            "Unplug the DISA valve on the side of the intake manifold, remove its two T40 bolts, and slide it out. It gives you room for the lower boot.",
+            "Unplug the DISA valve on the side of the intake manifold, remove its two T40 bolts, and slide it out. It gives you room for the lower boot. " +
+                "If a small suction jet pump is screwed to the manifold there, take that off too.",
             "Loosen the two clamps at the far end of the lower boot. One is on the throttle, and one is on the idle control valve. " +
                 "Reach them from below with the nut driver, near the engine mount.",
             "Pull both boots out together. Bend them open and look for cracks, most of all in the folds and on the underside.",
             "Mark how the two boots line up, loosen the clamps between them, and pull them apart. Put the new pair together the same way.",
             "Push the lower boot fully onto the throttle and the idle control valve. Then tighten both clamps, and feel all the way " +
                 "round for an edge that folded under.",
-            "Refit the DISA valve, and tighten its two bolts to 10 newton meters. Plug it in.",
+            "Refit the suction jet pump if you took one off. Refit the DISA valve, tighten its two bolts to 10 newton meters, and plug it in.",
             "Put a little acid-free grease on the seals of the airflow sensor and the filter box. Slide the box back onto its rubber " +
                 "mounts, push the sensor into the first boot, and tighten the clamp.",
             "Reconnect the vacuum hose and the airflow sensor. Start the engine and listen for a hiss. Clear the codes, and check the " +
@@ -94,6 +98,7 @@ internal val BMW_E46_DRIVEABILITY_GUIDES = listOf(
             "Do not overtighten the clamps. They cut into the rubber.",
             "If the DISA valve rattles or its flap is loose, replace it before you put it back.",
         ),
-        source = "https://www.pelicanparts.com/BMW/techarticles/BMW-3-Series-E46/23-FUEL-Air_Intake_Ducts_Replacement/23-FUEL-Air_Intake_Ducts_Replacement.htm",
+        source = "https://workshop-manuals.com/bmw/3_series_e46/330i_m54_sal/2_repair_instructions/13__fuel_system_(m54)/" +
+            "54__throttle_and_operation/3_ra__replacing_intake_hose_(between_connecting_piece_and_throttle_assembly)_(m54)/",
     ),
 )
