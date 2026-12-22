@@ -8,11 +8,14 @@ import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlin.uuid.ExperimentalUuidApi
 import kotlin.uuid.Uuid
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
@@ -33,7 +36,12 @@ class LogUploader(
     private var unsent: LogBatch? = null
     private var crashId: String? = null
 
-    suspend fun run() {
+    fun start(scope: CoroutineScope): Job {
+        pending.collect(allowed.value)
+        return scope.launch { run() }
+    }
+
+    private suspend fun run() {
         allowed.collectLatest { on ->
             pending.collect(on)
             if (on) sendCrashThenKeepSending() else sending.withLock { forgetUnsent() }
