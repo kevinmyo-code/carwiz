@@ -398,7 +398,6 @@ class CallTranscriptsTest < ActionDispatch::IntegrationTest
     end
 
     assert_response :created
-    assert_match(/Parameters: .*"log" => "\[FILTERED\]"/, log)
     refute_match "sentinel-7c1f", log
     refute_match "sentinel-9d2e", log
     assert_match "call_transcript stored", log

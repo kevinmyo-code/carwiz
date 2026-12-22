@@ -1,6 +1,4 @@
 class CallTranscriptsController < ApplicationController
-  wrap_parameters false
-
   rescue_from CallTranscriptForm::Invalid do |error|
     render json: { error: error.message }, status: :bad_request
   end
@@ -8,7 +6,7 @@ class CallTranscriptsController < ApplicationController
   STATUS = { stored: :created, repeated: :ok, refused: :too_many_requests, all_installs_refused: :too_many_requests }.freeze
 
   def create
-    count = install.keep_transcript(CallTranscriptForm.parse(request.request_parameters), day: Date.current)
+    count = install.keep_transcript(CallTranscriptForm.parse(request_body), day: Date.current)
     Rails.logger.info("call_transcript #{count.outcome}")
     status = STATUS.fetch(count.outcome)
     case count.outcome

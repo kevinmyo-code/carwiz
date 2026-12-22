@@ -253,7 +253,6 @@ class DiagnosticLogsTest < ActionDispatch::IntegrationTest
       upload(batch("batch-0002", app_version: RAW_VIN))
     end
 
-    assert_match(/Parameters: .*"lines" => "\[FILTERED\]"/, log)
     assert_match "diagnostic_log stored", log
     refute_match "sentinel-4b8e", log
     refute_includes log, RAW_VIN

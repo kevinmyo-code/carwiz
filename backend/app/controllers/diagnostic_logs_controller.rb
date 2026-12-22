@@ -1,12 +1,10 @@
 class DiagnosticLogsController < ApplicationController
-  wrap_parameters false
-
   rescue_from DiagnosticLogForm::Invalid do |error|
     render json: { error: error.message }, status: :bad_request
   end
 
   def create
-    count = install.keep_diagnostic_log(DiagnosticLogForm.parse(request.request_parameters), day: Date.current)
+    count = install.keep_diagnostic_log(DiagnosticLogForm.parse(request_body), day: Date.current)
     Rails.logger.info("diagnostic_log #{count.outcome}")
     status = CallTranscriptsController::STATUS.fetch(count.outcome)
     case count.outcome

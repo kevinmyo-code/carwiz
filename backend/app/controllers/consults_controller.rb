@@ -2,7 +2,7 @@ class ConsultsController < ApplicationController
   STATUS = { reused: :ok, reserved: :created, in_progress: :conflict, refused: :too_many_requests }.freeze
 
   def create
-    ask = ConsultAsk.parse(request.request_parameters)
+    ask = ConsultAsk.parse(request_body)
     return refuse_unchecked(ask) unless AppCheckPolicy.for(install).allowed?
 
     slot = install.reserve_consult(ask.findings_hmac(Rails.configuration.x.vin_hash_key), why: ask.why, day: Date.current)
