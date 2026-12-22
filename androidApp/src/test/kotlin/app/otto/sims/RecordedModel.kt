@@ -38,12 +38,16 @@ class RecordedModel(private val model: LanguageModel) : LanguageModel by model {
         synchronized(this) {
             if (told.size >= answers.size) answers = told
             if (back.size >= toldBack.size) toldBack = back
+            if (firstAsk == null) calls += calledAhead(request)
             if (firstAsk == null) firstAsk = request
         }
         return model.stream(request).onEach { event ->
             if (event is ModelEvent.ToolCall) synchronized(this) { calls += SimToolCall(event.name, event.arguments) }
         }
     }
+
+    private fun calledAhead(request: ModelRequest) =
+        request.conversation.takeLastWhile { it !is ModelMessage.FromUser }.filterIsInstance<ModelMessage.ToolCalled>().map { SimToolCall(it.call.name, it.call.arguments) }
 
     private companion object {
         val BACK_LINE = Regex("""^- ([a-z_]+), asked""", RegexOption.MULTILINE)
