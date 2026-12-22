@@ -29,7 +29,7 @@ class GarageCodePlaybooks(
     }
 
     private suspend fun result(test: LiveTest): LiveTestResult {
-        if (test != Misfire) return test.result(live(), MisfireCounts.NotRead)
+        if (test != Misfire) return test.result(live(), MisfireCounts.NotRead, car())
         val first = test.result(live(), MisfireCounts.of(tests(READ_WITHIN, false)))
         if (first !is LiveTestResult.Verdict) return first
         return test.result(live(), MisfireCounts.of(tests(READ_WITHIN, true)))

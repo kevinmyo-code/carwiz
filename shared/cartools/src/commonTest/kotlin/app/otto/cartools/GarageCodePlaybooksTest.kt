@@ -8,7 +8,6 @@ import app.otto.garage.playbook.MisfireFinding
 import app.otto.garage.playbook.Sensor
 import app.otto.garage.playbook.SensorFinding
 import app.otto.garage.playbook.SensorReading
-import app.otto.garage.playbook.ThermostatFinding
 import app.otto.garage.playbook.TrimFinding
 import app.otto.obd.MonitorId
 import app.otto.obd.MonitorTest
@@ -187,12 +186,17 @@ class GarageCodePlaybooksTest {
     }
 
     @Test
-    fun aCoolEngineOnASteadyCruiseIsAStuckOpenThermostat() = runTest {
-        val cruise = List(70) {
-            mapOf(LivePid.EngineSpeed to 2_000.0, LivePid.VehicleSpeed to 90.0, LivePid.CoolantTemperature to 62.0)
+    fun theThermostatTestJudgesTheCoolantForTheMakeOnTheCall() = runTest {
+        suspend fun said(make: String, coolant: Double): String {
+            val cruise = List(70) {
+                mapOf(LivePid.EngineSpeed to 2_000.0, LivePid.VehicleSpeed to 90.0, LivePid.CoolantTemperature to coolant)
+            }
+            val car = CarDetails(make, null, null, null, null)
+            return (test(lookUp("P0128", live(cruise), car = car)).outcome as TestRun.Verdict).banks.single().said
         }
-        val verdict = (test(lookUp("P0128", live(cruise))).outcome as TestRun.Verdict).banks.single()
-        assertEquals(ThermostatFinding.StaysCold.said, verdict.said)
+        assertTrue("so the thermostat closes now" in said("Honda", 81.0), said("Honda", 81.0))
+        assertTrue("stays below 78 °C (172 °F)" in said("BMW", 77.0), said("BMW", 77.0))
+        assertTrue("most BMW thermostats start to open at 89 to 95 °C (192 to 203 °F)" in said("BMW", 77.0), said("BMW", 77.0))
     }
 
     @Test
