@@ -1,0 +1,131 @@
+package app.otto.graph
+
+import app.otto.garage.NearbyAdapter
+import app.otto.garage.OutcomeUploads
+import app.otto.garage.PendingLog
+import app.otto.garage.VinDecode
+import app.otto.model.Units
+import app.otto.obd.DebugLog
+import app.otto.voice.AudioMode
+import app.otto.voice.AudioRouting
+import app.otto.voice.CallAudio
+import app.otto.voice.CallLog
+import app.otto.voice.Clip
+import app.otto.voice.ClipPicker
+import app.otto.voice.KnowledgeLookup
+import app.otto.voice.LanguageModel
+import app.otto.voice.Microphone
+import app.otto.voice.ModelEvent
+import app.otto.voice.ModelMessage
+import app.otto.voice.ModelRequest
+import app.otto.voice.OttoTool
+import app.otto.voice.ReplyAudio
+import app.otto.voice.Speaker
+import app.otto.voice.VoiceLog
+import app.otto.voice.VoiceVendors
+import app.otto.voice.demo.DemoSpeechToText
+import app.otto.voice.demo.NoConsultant
+import app.otto.voice.demo.NoFeedbackBox
+import app.otto.voice.demo.PlaceholderClips
+import app.otto.voice.demo.SilentTextToSpeech
+import kotlin.random.Random
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.runCurrent
+
+@OptIn(ExperimentalCoroutinesApi::class)
+internal class CallPhone(private val test: TestScope, plugged: FakeCar) {
+    private val adapter = NearbyAdapter("00:11", "OBDLink CX")
+    private val dongle = OneDongle(plugged)
+    private val model = AskedModel()
+
+    val graph = OttoGraph(
+        GraphScopes(screen = test.backgroundScope, calls = test.backgroundScope, work = test.backgroundScope),
+        PhoneFiles(Text(), {}, Text(), Drives(), Calls(), Unreadable(), null, Text()),
+        dongle,
+        { VinDecode.UnknownVin },
+        BackendPorts(false, CountedUploads(), OutcomeUploads { _ -> error("no outcome is due in these tests") }, CountedLogs(), NoFeedbackBox),
+        UserSwitches(MutableStateFlow(true), MutableStateFlow(true)),
+        MutableStateFlow(true),
+        MutableStateFlow(true),
+        { Units.Metric },
+        { mode, car, parts ->
+            val vendors = VoiceVendors(DemoSpeechToText(), model, SilentTextToSpeech(), { 0f }, { 0f }, NoConsultant, NoFeedbackBox)
+            parts.call(mode, CallAudio(Microphone { emptyFlow() }, QuietSpeaker, AnyRoute), vendors, ClipPicker(PlaceholderClips, Random(1)), { KnowledgeLookup.NotMatched }, CallLog(VoiceLog {}), car)
+        },
+        forgetLeftoverShot = {},
+        DebugLog.Off,
+        PendingLog(),
+        VoiceLog {},
+    )
+
+    suspend fun connect() {
+        graph.carWatch.use(adapter)
+        wait(10.seconds)
+    }
+
+    fun moveDongleTo(car: FakeCar) {
+        dongle.moveTo(car)
+        wait(30.seconds)
+    }
+
+    fun call() {
+        graph.currentCall.start(AudioMode.ChatOnly)
+        wait(20.seconds)
+    }
+
+    fun ask(words: String): ModelRequest {
+        checkNotNull(graph.currentCall.call.value) { "no call is up" }.type(words)
+        wait(10.seconds)
+        return model.asked.last()
+    }
+
+    fun toolAnswer(tool: OttoTool, vararg arguments: Pair<String, String>): String {
+        model.nextTool = ModelEvent.ToolCall(tool.toolName, arguments.toMap())
+        return ask("Check the car.").conversation.filterIsInstance<ModelMessage.ToolAnswered>().last().result
+    }
+
+    private fun wait(time: Duration) {
+        test.advanceTimeBy(time)
+        test.runCurrent()
+    }
+}
+
+private class AskedModel : LanguageModel {
+    val asked = mutableListOf<ModelRequest>()
+    var nextTool: ModelEvent.ToolCall? = null
+
+    override suspend fun warmUp() = Unit
+
+    override fun stream(request: ModelRequest): Flow<ModelEvent> = flow {
+        asked += request
+        val tool = nextTool
+        nextTool = null
+        emit(tool ?: ModelEvent.Text("All right."))
+    }
+}
+
+private object QuietSpeaker : Speaker {
+    override val playing = false
+
+    override val untilQuiet: Duration = Duration.ZERO
+
+    override fun play(clip: Clip) = Unit
+
+    override fun play(audio: ReplyAudio) = Unit
+
+    override fun stop() = Unit
+}
+
+private object AnyRoute : AudioRouting {
+    override fun route(mode: AudioMode) = true
+
+    override fun release() = Unit
+}
