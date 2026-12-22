@@ -403,6 +403,17 @@ Kevin asked on 2026-12-12, in #137, that Otto guide a user with no adapter insid
 - The voice tool reaches the table through the `RepairGuideBook` port, which `GarageRepairGuideBook` in `shared/cartools` implements. With no `guide` argument, the tool lists the guides that fit the car, so the model can match the user's problem by its signs. With a guide's id, it gives the full guide and tells Otto to say the cautions and tools first, then give one step at a time and wait for the user after each.
 - With no guide for the car, the tool says so, and Otto may give general steps only with a hedge and a pointer to a shop manual or a mechanic. Without the car's make, model, and year, the tool asks Otto to get them, as `find_obd_port` does. A guide whose match names an engine size stays silent until the car's engine is known. A guest car gets no guides yet.
 
+## Fluid leaks in a call
+
+`check_fluid_leak` helps the user find an oil, coolant, or other fluid leak, which sets no trouble code. It runs in the call and adds no screen.
+
+- The spots are a typed table in `shared/garage/.../leak`. A `FluidLeak` names the part, the `LeakingFluid`, the cars as `CarMatch` rows, where to look, an optional repair guide id, and one https source. The order of the list is the check order. This table is separate from the vacuum leak maps, `VacuumLeakMap` and `LeakSpot`, which the P0171 card draws. [Fluid leaks](notes/fluid-leaks.md) gives the rules and the sources.
+- The tool reaches the table through the `FluidLeakBook` port, which `GarageFluidLeakBook` in `shared/cartools` implements. It names a guide only when the guide also fits the car.
+- `FluidLeakReport` builds the answer. The fluid's fixed safety warning from `LeakingFluidWords` comes first, then the spots, then how to check: parked with the engine off and cool, one spot at a time, with a photo. With `not_sure`, it says how to tell the fluids apart and lists every spot with its fluid.
+- With no spot for the car, the tool says so. Otto may then name the usual places only if he says that they are general. The tool also asks for a missing make, model, year, or engine size.
+- A guest car is looked up by its own details, through `CarTools.fluidLeaks`. Its answer names no guide, because `repair_guide` does not cover guest cars.
+- The brief's `leak-check` section, from `LeakCheckGuide`, tells Otto that a clean scan does not rule out a leak, what to ask, and when to call the tool.
+
 ## Drive history in a call
 
 `read_drive_history` lets Otto answer from the car's recorded drives, the data on the Drive history screen, when no adapter is connected. In call 97 on 2026-12-20, a 1998 Cherokee with P1281, Otto had no tool that read the drives, so he said he could not see the data from the day before.
@@ -697,7 +708,7 @@ LEGION's voice loop runs through `service/cascade/CascadeSession.kt`, which has 
 
 The call coordinator only routes audio, text, and events between the parts. It holds the call state, such as listening, thinking, or speaking. It does no audio math, calls no vendor, and holds no prompt text. A new behavior goes into a part, never into a branch in the coordinator.
 
-Most parts live in `shared/voice`, a Kotlin Multiplatform module, behind interfaces that `shared/voice` owns. Only audio I/O and vendor SDK glue are platform code. The coordinator depends on the interfaces only. `shared/cartools` implements the car's ports from the garage, so Android and iOS share them: `CarTools`, `CarReadings`, `AdapterSetup`, `GuestReads`, `CarDetailsBook`, `MaintenanceBook`, `PortLocations`, `CodePlaybooks`, `RepairGuideBook`, `DriveHistoryBook`, `CarChoice`, `IntroBook`, `NameBook`, and `DiagnosisBook`. `OttoGraph` in `shared/graph` builds `KnownCars` over the garage and wires these ports, past calls, memory, the uploaders, and the current call once. Each app builds `OttoGraph` with its own files, Bluetooth radio, scopes, and call audio.
+Most parts live in `shared/voice`, a Kotlin Multiplatform module, behind interfaces that `shared/voice` owns. Only audio I/O and vendor SDK glue are platform code. The coordinator depends on the interfaces only. `shared/cartools` implements the car's ports from the garage, so Android and iOS share them: `CarTools`, `CarReadings`, `AdapterSetup`, `GuestReads`, `CarDetailsBook`, `MaintenanceBook`, `PortLocations`, `CodePlaybooks`, `RepairGuideBook`, `FluidLeakBook`, `DriveHistoryBook`, `CarChoice`, `IntroBook`, `NameBook`, and `DiagnosisBook`. `OttoGraph` in `shared/graph` builds `KnownCars` over the garage and wires these ports, past calls, memory, the uploaders, and the current call once. Each app builds `OttoGraph` with its own files, Bluetooth radio, scopes, and call audio.
 
 | Part | Job | Platform code | LEGION source to adapt |
 | --- | --- | --- | --- |

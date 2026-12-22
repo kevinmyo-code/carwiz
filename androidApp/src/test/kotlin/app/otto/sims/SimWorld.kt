@@ -146,10 +146,15 @@ class SimWorld(private val scenario: SimScenario) {
     private suspend fun play(steps: List<SimStep>) {
         for (step in steps) {
             step.plug?.let(radio::plug)
-            gauges.show(step.live)
+            showBetweenSweeps(step.live)
             repeat(step.seconds) { tick() }
         }
-        gauges.show(emptyMap())
+        showBetweenSweeps(emptyMap())
+    }
+
+    private suspend fun showBetweenSweeps(live: Map<SimPid, List<Double>>) {
+        clock.settle(SWEEP_WITHIN)
+        gauges.show(live)
     }
 
     private suspend fun tick() {

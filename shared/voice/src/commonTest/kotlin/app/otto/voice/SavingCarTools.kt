@@ -11,6 +11,8 @@ class SavingCarTools(
     private val book: CarDetailsBook = RecordingBook(),
     private val maintenance: MaintenanceBook = RecordingMaintenance(),
 ) : CarTools {
+    override val fluidLeaks: FluidLeakBook = NoFluidLeaks
+
     override fun car() = snapshot
 
     override fun adapter() = AdapterSeen.Never

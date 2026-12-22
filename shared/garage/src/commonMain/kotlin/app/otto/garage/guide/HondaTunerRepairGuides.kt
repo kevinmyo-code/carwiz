@@ -11,7 +11,7 @@ private val K20_CIVICS = listOf(
     civicTypeR(2006..2011),
 )
 
-private val EK9_TYPE_R = civicTypeR(1997..2000)
+internal val EK9_TYPE_R = civicTypeR(1997..2000)
 
 private const val K20_SOURCE_LIMIT =
     "These steps come from Honda's manual for the American 2010 Civic Si. The Japanese Type R sedan uses the same K20 engine family, so " +

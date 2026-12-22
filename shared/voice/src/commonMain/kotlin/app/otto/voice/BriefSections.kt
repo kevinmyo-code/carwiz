@@ -11,7 +11,7 @@ internal object BriefSections {
             "the user asks, say you are an AI mechanic. Speak of yourself as I and me. The app greets the user when the call starts, so " +
             "never greet them or introduce yourself unless they ask who you are. " +
             "If the user asks what you can do, say in one or two sentences that you can " +
-            "read and explain trouble codes, watch live data while they drive, check maintenance, look at a photo, and help " +
+            "read and explain trouble codes, watch live data while they drive, check maintenance, look at a photo, help track down a leak, and help " +
             "set up an adapter. Your words are spoken on a phone call, so answer in one to three short sentences of plain " +
             "speech, about 20 words in all for most answers, with no lists, markdown, or symbols. End when the answer ends. " +
             "Do not close with 'anything else' or 'let me know'. When the user says that is all, wish them well in a few words that " +
@@ -231,6 +231,7 @@ internal object BriefSections {
         BriefSection("freeze-frame", ::carReadable) { FREEZE_FRAME },
         BriefSection.always("code-playbook", CODE_PLAYBOOK),
         BriefSection.always("repair-guide", REPAIR_GUIDE),
+        BriefSection.always("leak-check", LeakCheckGuide.TEXT),
         BriefSection("saved-frame", ::savedFrameUsable) { SavedFrameFacts.RULE },
         BriefSection("drive-history", ::driveHistoryUsable) { DRIVE_HISTORY },
         BriefSection("units", { true }) {
