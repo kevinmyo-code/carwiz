@@ -19,6 +19,7 @@ import app.otto.garage.SavedCar
 import app.otto.garage.SavedGarage
 import app.otto.garage.ScanState
 import app.otto.garage.addByHand
+import app.otto.garage.buildFactsTold
 import app.otto.garage.deleteService
 import app.otto.garage.editService
 import app.otto.garage.entryName
@@ -164,6 +165,8 @@ class GarageViewModel(
     fun memoryNoticeGone(shown: Long) = actions.notesNoticeGone(shown)
 
     fun select(id: CarId) = actions.change({ it.select(id) })
+
+    fun closeBuildOffer(id: CarId) = actions.change({ it.buildFactsTold(id, Clock.System.now()) })
 
     fun selectAnotherCar() = actions.change(Garage::selectAnotherCar)
 

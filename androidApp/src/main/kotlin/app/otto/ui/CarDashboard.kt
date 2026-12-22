@@ -25,6 +25,7 @@ import app.otto.garage.RepairTap
 import app.otto.garage.SavedCar
 import app.otto.garage.ScanState
 import app.otto.garage.TakeStep
+import app.otto.garage.buildFacts
 import app.otto.garage.guide.checkedRepairGuides
 import app.otto.garage.ottosTake
 import app.otto.garage.repairToTap
@@ -67,6 +68,7 @@ fun CarDashboard(
     val due = remember(car) { car.serviceDue(Clock.System.now()) }
     val take = remember(car, openIssues) { car.ottosTake(Clock.System.now(), openIssues) }
     val tap = remember(car) { car.repairToTap(Clock.System.now()) }
+    val built = remember(car) { car.buildFacts() }
     val last = car.scans.lastOrNull()
     val guides = remember(car.details) { checkedRepairGuides.forCar(car.details).size }
     val below = Modifier.padding(top = OttoSpace.apart)
@@ -92,6 +94,7 @@ fun CarDashboard(
             item { DriveHistoryRow(onDriveHistory, below) }
             item { RepairGuidesRow(guides, onGuides, below) }
             last?.let { item { ReadingsSection(it.reads, below) } }
+            built?.let { item { BuildSection(it, below) } }
             item { CarDetailsSection(car, photo, photoActions, units, onRename = { renaming = true }, below) }
             item { ScanPanel(scan, scanActions, below) }
         }

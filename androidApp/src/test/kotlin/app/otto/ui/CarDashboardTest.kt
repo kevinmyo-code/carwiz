@@ -29,6 +29,7 @@ import app.otto.obd.Reading
 import app.otto.theme.OttoTheme
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.days
 import org.junit.Rule
@@ -81,6 +82,20 @@ class CarDashboardTest {
         decode = VinDecode.Decoded(CarDetails("TOYOTA", "Corolla", 2018, Engine.Combustion(1.8, 4), Fuel.Gasoline), warnings = emptySet()),
         odometers = OdometerReadings.of(OdometerReading(Miles(64_000), Clock.System.now() - 2.days, OdometerSource.Told)),
     )
+
+    @Test
+    fun howTheCarWasBuiltShowsOnlyOnceItsVinIsDecoded() {
+        show(car("GTI", reads()))
+        compose.onNode(hasScrollAction()).performScrollToNode(hasText("About this car"))
+        compose.onNodeWithText("How it was built").assertDoesNotExist()
+    }
+
+    @Test
+    fun howTheCarWasBuiltSitsAboveAboutThisCar() {
+        show(builtTruck())
+        find("About this car")
+        assertTrue(compose.onNodeWithText("How it was built").fetchSemanticsNode().positionInRoot.y < compose.onNodeWithText("About this car").fetchSemanticsNode().positionInRoot.y)
+    }
 
     @Test
     fun theCallPillCallsOttoAboutThisCar() {

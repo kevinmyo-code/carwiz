@@ -320,6 +320,7 @@ fun OttoApp(
                             adapter = link.lamp,
                             rateAsk = rateAsk,
                             onRate = history::rate,
+                            onBuildOfferClosed = viewModel::closeBuildOffer,
                             onCall = { if (callLive) calls.showLiveCall() else startCall() },
                             onGo = { route = it },
                             onShown = onHomeShown,

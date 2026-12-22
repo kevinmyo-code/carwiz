@@ -147,6 +147,7 @@ class StoreShotsTest {
         adapter = AdapterLamp.Connected,
         rateAsk = null,
         onRate = { _, _ -> },
+        onBuildOfferClosed = {},
         onCall = {},
         onGo = {},
         onShown = {},

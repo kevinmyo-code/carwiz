@@ -72,6 +72,7 @@ class ThemedScreensTest {
         adapter = AdapterLamp.Connected,
         rateAsk = asked?.let { RateAsk(callAt, it) },
         onRate = { _, _ -> },
+        onBuildOfferClosed = {},
         onCall = {},
         onGo = {},
         onShown = {},
