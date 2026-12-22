@@ -13,6 +13,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.util.lerp
 import app.otto.theme.OttoMotion
 import app.otto.theme.OttoTheme
 import kotlin.math.abs
@@ -39,13 +40,44 @@ fun stillLevel(motion: MeterMotion, tick: Int, unlit: Float): Float = when (moti
 @Composable
 fun CallMeter(motion: MeterMotion, surface: MeterSurface, modifier: Modifier = Modifier) {
     val unlit = surface.unlit
-    val level = if (LocalReducedMotion.current) { tick: Int -> stillLevel(motion, tick, unlit) } else movingLevel(motion, unlit)
+    val level = if (LocalReducedMotion.current) { tick: Int -> stillLevel(motion, tick, unlit) } else easedInto(motion, movingLevel(motion, unlit))
     val fill = when (surface) {
         MeterSurface.Call -> OttoTheme.colors.onCall
         MeterSurface.Page -> OttoTheme.colors.ink
     }
     val shape = OttoTheme.shapes.tag
     Segments(SegmentRow.CallMeter, modifier) { segment -> Modifier.graphicsLayer { alpha = level(segment) }.background(fill, shape) }
+}
+
+private class MeterBlend(private val from: FloatArray?) {
+    private val share = Animatable(if (from == null) 1f else 0f)
+
+    fun at(tick: Int, next: Float): Float = from?.let { lerp(it[tick], next, share.value) } ?: next
+
+    suspend fun run() {
+        if (from != null) share.animateTo(1f, OttoMotion.meterEases.spec())
+    }
+}
+
+private class DrawnLevels(count: Int) {
+    private val levels = FloatArray(count)
+    private var drawn = false
+
+    fun now(): FloatArray? = if (drawn) levels.copyOf() else null
+
+    fun draw(tick: Int, level: Float): Float {
+        levels[tick] = level
+        drawn = true
+        return level
+    }
+}
+
+@Composable
+private fun easedInto(motion: MeterMotion, next: (Int) -> Float): (Int) -> Float {
+    val last = remember { DrawnLevels(SegmentRow.CallMeter.count) }
+    val blend = remember(motion) { MeterBlend(last.now()) }
+    LaunchedEffect(blend) { blend.run() }
+    return { tick -> last.draw(tick, blend.at(tick, next(tick))) }
 }
 
 @Composable
