@@ -77,7 +77,7 @@ internal class ReplySentences(private val guard: ToneGuard, private val toneGuar
         if (!writeFirst || opened || text.isBlank()) return
         val start = text.indexOfFirst { !it.isWhitespace() }
         val tone = toneAt(start)
-        if (tone == Tone.Relaxed) return
+        if (tone.light) return
         opened = true
         writtenTo = start
         writing = ReplySentence.Written(tone, start).also { send(it) }

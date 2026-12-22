@@ -39,6 +39,22 @@ class SentenceSpeechToneTest {
     }
 
     @Test
+    fun aLaughingReplyThatNamesADangerLaterFallsBackToTheAdvisorFromThere() = runTest {
+        val parts = Parts(this)
+        parts.speech.speak(replyOf("Fair enough. Pull over when it's sa", "fe. Then we can chat.", tone = Tone.Laughing)) {}
+        assertEquals(listOf("Fair enough." to Tone.Laughing, "Pull over when it's safe." to Tone.Advisor, "Then we can chat." to Tone.Advisor), parts.tts.said)
+        assertEquals(listOf(TurnMark.ToneGuarded(Tone.Relaxed, Tone.Advisor)), parts.marks.all<TurnMark.ToneGuarded>())
+    }
+
+    @Test
+    fun aGladReplyThatOpensOnSafetyIsSpokenAsTheAdvisorToTheEnd() = runTest {
+        val parts = Parts(this)
+        parts.speech.speak(replyOf("Nice, but the brakes need a look. Go easy.", tone = Tone.Glad)) {}
+        assertEquals(listOf("Nice, but the brakes need a look." to Tone.Advisor, "Go easy." to Tone.Advisor), parts.tts.said)
+        assertEquals(listOf(TurnMark.ToneGuarded(Tone.Glad, Tone.Advisor)), parts.marks.all<TurnMark.ToneGuarded>())
+    }
+
+    @Test
     fun aRelaxedReplyWithNoSafetyWordsMarksNoDrop() = runTest {
         val parts = Parts(this)
         parts.speech.speak(replyOf("Glad it runs well. Have fun.", tone = Tone.Relaxed)) {}

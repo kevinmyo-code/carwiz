@@ -62,9 +62,17 @@ class ReplySentencesTest {
     }
 
     @Test
-    fun aRelaxedFirstSentenceWaitsWholeSoTheToneGuardCanReadIt() = runTest {
-        val got = sentences(replyOf("You should pull ", "over now.", tone = Tone.Relaxed))
-        assertEquals(listOf(Got.Whole("You should pull over now.", Tone.Advisor)), got)
+    fun aLightFirstSentenceWaitsWholeSoTheToneGuardCanReadIt() = runTest {
+        listOf(Tone.Relaxed, Tone.Glad, Tone.Laughing).forEach { tone ->
+            val got = sentences(replyOf("You should pull ", "over now.", tone = tone))
+            assertEquals(listOf(Got.Whole("You should pull over now.", Tone.Advisor)), got, tone.name)
+        }
+    }
+
+    @Test
+    fun aGuessIsWrittenAsItComes() = runTest {
+        val got = sentences(replyOf("Uh, probably ", "a heat shield.", tone = Tone.Guessing))
+        assertEquals(listOf(Got.Written(listOf("Uh, probably a heat ", "shield."), Tone.Guessing)), got)
     }
 
     @Test
