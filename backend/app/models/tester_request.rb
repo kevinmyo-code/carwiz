@@ -37,4 +37,13 @@ class TesterRequest < ApplicationRecord
   end
 
   private_class_method :give_digest, :plain_email
+
+  def seal_plain_columns
+    twin = self.class.where.not(id:).lock.find_by(email_digest: kept_beside_the_seal.fetch(:email_digest))
+    return delete if twin&.asked_at&.after?(asked_at)
+    twin&.delete
+    super
+  end
+
+  def kept_beside_the_seal = { email_digest: self.class.digest(email) }
 end

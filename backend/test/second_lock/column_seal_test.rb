@@ -9,7 +9,7 @@ class ColumnSealTest < ActiveSupport::TestCase
     "[]", "{}", "null", "5", " ", "", "{", DEEP, "José 🚗\n{\"p\":\"x\"}"
   ].freeze
   OPENS_NOWHERE = %({"p":"eA==","h":{"iv":"#{"A" * 16}","at":"#{"A" * 22}=="}}).freeze
-  TURNS = [ { "who" => "user", "at_ms" => 1, "text" => "José says it hisses.", "photo" => false } ].freeze
+  TURNS = [ { "who" => "user", "at_ms" => 1, "text" => "José says it hisses. " * 20, "photo" => false } ].freeze
 
   setup { @install = Install.register.first }
 

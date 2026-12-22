@@ -19,4 +19,6 @@ class CallTranscript < ApplicationRecord
   scope :expired, ->(now = Time.current) { where(uploaded_at: ...(now - KEPT_FOR)).or(where(started_at: ...(now - KEPT_FOR))) }
 
   def counts = COUNTED.transform_values { public_send(it).size }
+
+  def kept_beside_the_seal = counts
 end

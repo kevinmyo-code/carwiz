@@ -6,7 +6,8 @@ class ColumnSeal < ActiveRecord::Encryption::Encryptor
   EXTRA = %("[a-z]": ?(?:"#{BASE64}"|true))
   AS_WRITTEN = %(\\{"p":"#{BASE64}","h":\\{"iv":"#{NONCE}","at":"#{TAG}"(?:,#{EXTRA})*\\}\\})
   AS_JSONB_GIVES_IT_BACK = %(\\{"h": \\{(?:#{EXTRA}, )*"at": "#{TAG}", "iv": "#{NONCE}"\\}, "p": "#{BASE64}"\\})
-  SEALED = /\A(?:#{AS_WRITTEN}|#{AS_JSONB_GIVES_IT_BACK})\z/
+  SHAPE = "(?:#{AS_WRITTEN}|#{AS_JSONB_GIVES_IT_BACK})"
+  SEALED = /\A#{SHAPE}\z/
 
   module Keys
     module_function
@@ -18,6 +19,10 @@ class ColumnSeal < ActiveRecord::Encryption::Encryptor
     def provider = ActiveRecord::Encryption::KeyProvider.new(secrets.map { ActiveRecord::Encryption::Key.new(it) })
 
     def secrets = [ Rails.application.key_generator.generate_key(PURPOSE, 32) ]
+  end
+
+  def self.plain_sql(type, column)
+    type == :jsonb ? "jsonb_typeof(#{column}) <> 'object'" : "#{column} !~ '^#{SHAPE}$'"
   end
 
   def encrypt(text, **)

@@ -54,6 +54,13 @@ class DataCatalogTest < ActiveSupport::TestCase
     assert_none(sealed - labelled) { "#{it} is sealed, so label it #{SEALED_LABELS.join(" or ")}, or take it out of its model's `seals`." }
   end
 
+  test "the daily expiry seals the old rows of every model that seals a column" do
+    Rails.application.eager_load!
+    sealing = ApplicationRecord.descendants.select { it.encrypted_attributes.present? }
+
+    assert_none(sealing - PlainRowSealing::MODELS.call) { "#{it} seals a column, and nothing seals its old rows. Add it to PlainRowSealing::MODELS." }
+  end
+
   test "every label that the catalog uses is explained" do
     used = [ CATALOG.fetch("in_every_table"), *TABLES.keys.map { fields(it) } ].flat_map(&:keys).uniq
 

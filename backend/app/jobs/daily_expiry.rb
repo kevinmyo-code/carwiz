@@ -33,6 +33,7 @@ module DailyExpiry
     run("feedback_issues") { FeedbackFiling.file_unfiled }
     run("feedback_issue_deletes") { FeedbackIssueRemoval.remove_queued }
     run("apple_revocations") { AppleRevoker.revoke_queued }
+    run("seal_plain_rows") { PlainRowSealing.seal_all }
   end
 
   def run(name)

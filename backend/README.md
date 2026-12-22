@@ -269,11 +269,13 @@ The lock does not protect against somebody who has both the database and the ser
 The lock comes in two releases, because old and new code run side by side during a deploy, and because a bad release is rolled back to the one before. Code from before the lock would send sealed text to a phone, or file it as a GitHub issue.
 
 1. The first release can open sealed values, and still writes plain text.
-2. After the first release has been live for one release, change this line in `config/application.rb` and ship it. A rollback then lands on code that opens what was sealed.
+2. Once the first release is live and works, change this line in `config/application.rb` and ship it in the next one. A rollback then lands on code that opens what was sealed.
 
 	```ruby
 	config.x.seal_new_rows = true
 	```
+
+[The daily expiry](#the-daily-expiry) then seals the rows that are still plain, the first time when the new server boots. `PlainRowSealing` does it one row at a time. It gives a transcript its counts and a tester request its digest first, and it changes no time. When two requests have the same email, the newer one stays. Each table logs `seal_plain_rows table=<table> sealed=<count> failed=<count>`. A row that fails logs its id and the error's class, never its text, and the next run tries it again.
 
 From then on, [a rollback must not go past the first release](../docs/server-down.md#roll-back-the-server).
 
@@ -773,7 +775,7 @@ The test cannot tell whether a label is right. It also takes the catalog's word 
 
 ## The daily expiry
 
-`DailyExpiry`, in `app/jobs/daily_expiry.rb`, deletes expired feedback, call transcripts, diagnostic logs, diagnosis outcomes, usage turns, talk, consults, the all-installs counts of voice keys and consults, tester requests, and the record of [who opened the data](#who-opened-the-data) when the Rails server boots and every 24 hours after, from a thread in the Puma process. After the deletes, it clears the answers of [consults](#consults) older than 7 days, files [feedback that has no issue](#feedback-issues), deletes the GitHub issues that `DELETE /install` queued, then revokes the [Apple tokens](#apple-tokens) that `DELETE /account` left queued. `config/initializers/daily_expiry.rb` starts it in a server, not in a console, a test, or a migration. Each kind logs `<kind> deleted=<count>`, such as `feedback_expiry deleted=3` or `voice_key_day_expiry deleted=1`. Usage turns, talk, and consults are deleted by day, each through an index on `day`. A failed kind logs `<kind> failed error=<class>`, the other kinds still run, and the next run tries again. Any error but a shutdown keeps the loop alive. One thread is enough because the Lightsail service runs one process at scale 1. A deploy restarts the server, which runs it at once. No cron or second container is needed.
+`DailyExpiry`, in `app/jobs/daily_expiry.rb`, deletes expired feedback, call transcripts, diagnostic logs, diagnosis outcomes, usage turns, talk, consults, the all-installs counts of voice keys and consults, tester requests, and the record of [who opened the data](#who-opened-the-data) when the Rails server boots and every 24 hours after, from a thread in the Puma process. After the deletes, it clears the answers of [consults](#consults) older than 7 days, files [feedback that has no issue](#feedback-issues), deletes the GitHub issues that `DELETE /install` queued, then revokes the [Apple tokens](#apple-tokens) that `DELETE /account` left queued. Last, it seals the rows that are still plain, once [the second lock](#turn-it-on) is on. `config/initializers/daily_expiry.rb` starts it in a server, not in a console, a test, or a migration. Each kind logs `<kind> deleted=<count>`, such as `feedback_expiry deleted=3` or `voice_key_day_expiry deleted=1`. Usage turns, talk, and consults are deleted by day, each through an index on `day`. A failed kind logs `<kind> failed error=<class>`, the other kinds still run, and the next run tries again. Any error but a shutdown keeps the loop alive. One thread is enough because the Lightsail service runs one process at scale 1. A deploy restarts the server, which runs it at once. No cron or second container is needed.
 
 ## Configuration
 
@@ -803,7 +805,7 @@ The test cannot tell whether a label is right. It also takes the catalog's word 
 | `APP_CHECK_ENFORCED_FROM` | A UTC date such as `2027-01-15`. Installs registered on or after it need a passed app check for voice keys and consults. Optional, and unset nobody is refused. It refuses to boot without both values above. Kevin decides when to set it. See [refuse phones that have not passed](../docs/app-check.md#refuse-phones-that-have-not-passed). |
 | `RAILS_MAX_THREADS` | Puma threads. The database gets 2 more connections, for the vehicle knowledge fetches. The deploy sets 16, because each of up to 5 consults holds a Puma thread for up to 36 seconds while the model answers. |
 
-One setting is a line in `config/application.rb`, not a variable, so that a rollback also brings its old value back. `config.x.seal_new_rows` says whether the server seals what it writes. It is `false`. See [turn it on](#turn-it-on).
+One setting is a line in `config/application.rb`, not a variable, so that a rollback also brings its old value back. `config.x.seal_new_rows` says whether the server seals what it writes. It starts as `false`. See [turn it on](#turn-it-on).
 
 Production logs at `info` and ignores `RAILS_LOG_LEVEL`. At `debug`, Rails would log SQL and the body of a request that does not parse.
 
