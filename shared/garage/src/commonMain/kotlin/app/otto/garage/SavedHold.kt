@@ -41,14 +41,14 @@ class SavedHold(private val file: TextFile, private val log: DebugLog = DebugLog
         writing.withLock { if (file.read().orEmpty() != text) file.write(text) }
     }
 
-    internal suspend fun writeOrLog(adapter: NearbyAdapter?, car: LinkedCar) {
-        try {
-            write(adapter, car)
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            log.write(LogTopic.Ble, "held adapter not saved: ${e::class.simpleName} ${e.message}")
-        }
+    internal suspend fun tryWrite(adapter: NearbyAdapter?, car: LinkedCar): Boolean = try {
+        write(adapter, car)
+        true
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        log.write(LogTopic.Ble, "held adapter not saved: ${e::class.simpleName} ${e.message}")
+        false
     }
 
     private fun LastReadRecord?.linkedCar(): LinkedCar = when {

@@ -16,6 +16,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.emitAll
@@ -107,7 +108,9 @@ class CarWatch(
             link.restore(adapter, garage.load().adapters[adapter.address])
         }
         holdRead.complete(Unit)
-        combine(link.held, scanning.linkedCar, ::Pair).collect { (adapter, car) -> hold.writeOrLog(adapter, car) }
+        combine(link.held, scanning.linkedCar, ::Pair).collectLatest { (adapter, car) ->
+            while (!hold.tryWrite(adapter, car)) delay(WatchIntervals.REFRESH_EVERY)
+        }
     }
 
     private fun <T> onceTheHoldIsRead(values: Flow<T>): Flow<T> = flow {
