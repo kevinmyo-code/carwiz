@@ -38,7 +38,7 @@ internal val NISSAN_CA18DET_REPAIR_GUIDES: List<RepairGuide> = listOf(
             "Write the codes down before you unplug the battery or pick the group of four flashes, since both erase them.",
             "A code names a circuit, not a bad part. Check the connector and wiring first. No code does not prove that every sensor is good.",
         ),
-        source = "https://forums.nicoclub.com/reading-the-fault-codes-on-your-ca18det-180sx-silvia-ecu-t270584.html",
+        source = "https://yatuyu.blogspot.com/2008/01/fault-codes-on-your-ca18det-180sx.html",
         runsTheEngine = false,
     ),
 )
