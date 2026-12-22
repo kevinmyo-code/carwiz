@@ -9,10 +9,12 @@ import app.otto.model.DoneWhen
 import app.otto.model.DriverAnswer
 import app.otto.model.Engine
 import app.otto.model.EntrySource
+import app.otto.model.FactoryOption
 import app.otto.model.Fuel
 import app.otto.model.Miles
 import app.otto.model.OdometerReading
 import app.otto.model.OdometerSource
+import app.otto.model.PrintedSheet
 import app.otto.model.RepairKind
 import app.otto.model.RepairWorked
 import app.otto.model.ServiceEntry
@@ -51,6 +53,8 @@ internal class RandomEdits(private val random: Random) {
         { garage, car -> garage.scans(car, carScan(stored = codes(code().value), odometer = kilometres(random.nextDouble(1.0, 200_000.0))).copy(outside = outside())) },
         { garage, car -> garage.cleared(car.id, CodeClear(later(), listOf(code()), ClearEnd.Cleared, null)) },
         { garage, _ -> garage.introduce() },
+        { garage, car -> garage.saveBuildSheet(car.id, sheet(), later()).first },
+        { garage, car -> garage.removeBuildSheet(car.id) },
         { garage, car -> garage.diagnosed(car.id, later(), setOf(code()), listOf(RepairKind.entries.random(random))) },
         { garage, car -> garage.diagnosed(car.id, later(), emptySet(), listOf(RepairKind.entries.random(random)), Symptom.entries.random(random)) },
         { garage, car -> car.maintenance.entries.lastOrNull()?.let { garage.fixed(car.id, code(), Fix(FixSource.Logged(it), RepairKind.VacuumLeak)) } ?: garage },
@@ -64,6 +68,11 @@ internal class RandomEdits(private val random: Random) {
     }
 
     private fun later(): Instant = (now + random.nextInt(1, 30 * 86_400).let { it * 1_000_003L }.microseconds).also { now = it }
+
+    private fun sheet() = PrintedSheet(
+        listOf("Sunroof", "Tow package", "Heated seats").shuffled(random).take(2).mapNotNull { FactoryOption.of(null, it) },
+        listOf(corollaVin, civicVin, null).random(random),
+    )
 
     private fun code() = dtc("P0${random.nextInt(170, 173)}")
 

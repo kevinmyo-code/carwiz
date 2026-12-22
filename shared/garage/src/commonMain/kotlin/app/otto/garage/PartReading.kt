@@ -34,6 +34,7 @@ private fun readPiece(names: List<String>, body: JsonElement): CarPiece? {
         PieceKind.Scanned -> body.whole(ScanRecord.serializer()) { CarPiece.Scanned(it.scan()) }
         PieceKind.Cleared -> body.whole(CodeClearRecord.serializer()) { it.clear()?.let(CarPiece::Cleared) }
         PieceKind.Diagnosed -> body.whole(DiagnosisRecord.serializer()) { it.diagnosis()?.let(CarPiece::Diagnosed) }
+        PieceKind.LeftFactoryWith -> body.whole(BuildSheetRecord.serializer()) { it.sheet()?.let(CarPiece::LeftFactoryWith) }
         null -> null
     }
 }
@@ -61,7 +62,7 @@ private fun CarPiece.inRange(): Boolean = when (this) {
     is CarPiece.Logged -> entry.inRange() && copies in 1..CarPiece.Logged.MOST_COPIES
     is CarPiece.Cleared -> clear.miles.inRange()
     is CarPiece.Diagnosed -> diagnosis.miles.inRange() && diagnosis.state.fixEntry()?.inRange() != false
-    is CarPiece.Identity, is CarPiece.Named, is CarPiece.Told, is CarPiece.Noted, is CarPiece.Interval, is CarPiece.Scanned -> true
+    is CarPiece.Identity, is CarPiece.Named, is CarPiece.Told, is CarPiece.Noted, is CarPiece.Interval, is CarPiece.Scanned, is CarPiece.LeftFactoryWith -> true
 }
 
 private fun ServiceEntry.inRange(): Boolean = mileage.inRange() && ((done as? DoneWhen.About)?.monthsAgo ?: 0) >= 0

@@ -26,4 +26,5 @@ internal fun SavedCar.pieces(): List<CarPiece> = buildList {
     scans.mapTo(this, CarPiece::Scanned)
     clears.mapTo(this, CarPiece::Cleared)
     diagnoses.mapTo(this, CarPiece::Diagnosed)
+    buildSheet?.let { add(CarPiece.LeftFactoryWith(it)) }
 }

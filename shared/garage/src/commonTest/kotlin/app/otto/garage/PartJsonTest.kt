@@ -9,6 +9,7 @@ import app.otto.model.DoneWhen
 import app.otto.model.DriverAnswer
 import app.otto.model.Engine
 import app.otto.model.EntrySource
+import app.otto.model.FactoryOption
 import app.otto.model.Miles
 import app.otto.model.OdometerReadings
 import app.otto.model.RepairWorked
@@ -67,6 +68,7 @@ class PartJsonTest {
             carKey("civic", "diagnosis", "1700000260000") to """{"call":1700000260000,"kinds":["oil_pan_gasket"],"state":"Fixed","fixKind":"oil_pan_gasket",""" +
                 """"symptom":"leak","fixToldAt":1700000270000,"answer":{"worked":"not_sure","at":1700000280000,"by":"tap"},"asks":[1700000270001,1700000270002]}""",
             carKey("civic", "diagnosis", "1700000300000") to """{"call":1700000300000,"codes":["P0302"],"kinds":["ignition_coil"],"state":"Open"}""",
+            carKey("civic", "buildSheet") to """{"givenAt":1700000400000,"vin":"19XFC2F59GE000002","options":[{"code":"688","name":"Harman Kardon"},{"name":"18\" wheels, é"}]}""",
             carKey("bare") to "{}",
             carKey("tesla") to "{}",
             carKey("tesla", "name") to """{"name":"Tesla Model 3","byOtto":true}""",
@@ -93,6 +95,8 @@ class PartJsonTest {
         assertEquals("""{"months":9}""", part(bareCar.copy(maintenance = MaintenanceLog(intervals = monthsOnly)), "interval", "BrakePads"))
         val oil = ServiceEntry(ServiceWork.Listed(ServiceItem.OilChange), DoneWhen.On(LocalDate(2026, 3, 20)), null, EntrySource.App)
         val bareOil = """{"item":"OilChange","source":"App","doneOn":"2026-03-20"}"""
+        val sheet = BuildSheet(listOf(FactoryOption.of(null, "Sunroof")!!), ms(5))
+        assertEquals("""{"givenAt":5,"options":[{"name":"Sunroof"}]}""", part(bareCar.copy(buildSheet = sheet), "buildSheet"))
         assertEquals("""{"entry":$bareOil}""", part(bareCar.copy(maintenance = MaintenanceLog(listOf(oil))), "entry", bareOil))
     }
 
