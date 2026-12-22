@@ -20,6 +20,7 @@ struct DriveChartPlot: View {
                         Spacer(minLength: OttoSpace.near)
                     }
                     OttoText(DriveWords.clock(tick), .small, color: OttoColors.muted)
+                        .oneLine()
                 }
             }
         }

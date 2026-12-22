@@ -1,34 +1,41 @@
 package app.otto.log
 
+import app.otto.garage.LogParts
+import app.otto.garage.RollingLog
 import java.io.File
 import java.nio.file.Files
+import java.nio.file.StandardCopyOption
 
-class RollingLogFile(private val folder: File, private val maxBytes: Long = 1_000_000, private val keep: Int = 3) {
-    private fun part(index: Int) = File(folder, if (index == 0) "otto-debug.log" else "otto-debug.$index.log")
+class RollingLogFile(folder: File, maxBytes: Long = RollingLog.MOST_BYTES, keep: Int = RollingLog.PARTS_KEPT) {
+    private val log = RollingLog(LogFolder(folder), maxBytes, keep)
 
-    @Synchronized
-    fun append(line: String) {
-        folder.mkdirs()
-        val bytes = "$line\n".encodeToByteArray()
-        if (part(0).length() + bytes.size > maxBytes) rollOver()
-        part(0).appendBytes(bytes)
-    }
+    fun append(line: String) = log.append(line)
 
-    @Synchronized
     fun exportTo(target: File): File {
         target.parentFile?.mkdirs()
         target.writeText("")
-        (keep - 1 downTo 0).map(::part).filter(File::exists).forEach { target.appendBytes(it.readBytes()) }
+        log.oldestFirst(target::appendBytes)
         return target
     }
 
-    @Synchronized
-    fun clear() {
-        (0 until keep).map(::part).forEach { Files.deleteIfExists(it.toPath()) }
+    fun clear() = log.clear()
+}
+
+private class LogFolder(private val folder: File) : LogParts {
+    override fun size(part: String): Long = File(folder, part).length()
+
+    override fun append(part: String, bytes: ByteArray) {
+        folder.mkdirs()
+        File(folder, part).appendBytes(bytes)
     }
 
-    private fun rollOver() {
-        part(keep - 1).delete()
-        for (index in keep - 2 downTo 0) part(index).takeIf(File::exists)?.renameTo(part(index + 1))
+    override fun read(part: String): ByteArray? = File(folder, part).takeIf(File::exists)?.readBytes()
+
+    override fun rename(part: String, to: String) {
+        Files.move(File(folder, part).toPath(), File(folder, to).toPath(), StandardCopyOption.REPLACE_EXISTING)
+    }
+
+    override fun delete(part: String) {
+        Files.deleteIfExists(File(folder, part).toPath())
     }
 }

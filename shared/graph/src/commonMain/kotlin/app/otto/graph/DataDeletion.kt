@@ -1,4 +1,4 @@
-package app.otto.privacy
+package app.otto.graph
 
 import app.otto.backend.InstallRemoval
 import app.otto.backend.InstallToken
@@ -6,18 +6,16 @@ import app.otto.obd.DebugLog
 import app.otto.obd.LogTopic
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 class DataDeletion(
     private val token: InstallToken,
     private val server: InstallRemoval,
     private val phone: PhoneData,
+    private val unsent: UnsentUploads,
     private val callRunning: () -> Boolean,
     private val log: DebugLog,
-    private val io: CoroutineDispatcher = Dispatchers.IO,
-    private val uploadsHeld: suspend (suspend () -> DeletionEnd) -> DeletionEnd = { it() },
-    private val withholdUnsent: suspend () -> Boolean = { true },
+    private val io: CoroutineDispatcher,
 ) {
     private sealed interface Stored {
         data class Token(val value: String) : Stored
@@ -27,7 +25,7 @@ class DataDeletion(
         data object Unreadable : Stored
     }
 
-    suspend fun delete(): DeletionEnd = uploadsHeld { deleteNow() }
+    suspend fun delete(): DeletionEnd = unsent.held(::deleteNow)
 
     private suspend fun deleteNow(): DeletionEnd {
         if (callRunning()) return DeletionEnd.NotDone.CallRunning
@@ -39,7 +37,7 @@ class DataDeletion(
         }
         val server = removedFromServer(stored) ?: return DeletionEnd.NotDone.ServerNotReached
         if (!phone.delete()) {
-            withholdUnsent()
+            unsent.withhold()
             return DeletionEnd.NotDone.PhoneNotCleared(server)
         }
         val forgotten = attempt("old install token not cleared") { token.forget() } != null

@@ -79,6 +79,25 @@ class PeerRoutesTest {
         assertEquals(listOf("connected", "dropped"), up.events)
     }
 
+    @Test
+    fun aPeerLeavesInReachOnlyWhenItsConnectionWasStillUp() {
+        val routes = PeerRoutes<Heard>(Heard::connected, Heard::dropped)
+        val waiting = Heard()
+        routes.attach(ADDRESS, waiting)
+        assertEquals(false, routes.detach(ADDRESS, waiting))
+        val up = Heard()
+        routes.attach(ADDRESS, up)
+        routes.connected(ADDRESS)
+        assertEquals(true, routes.holds(ADDRESS))
+        assertEquals(true, routes.detach(ADDRESS, up))
+        assertEquals(false, routes.holds(ADDRESS))
+        val dropped = Heard()
+        routes.attach(ADDRESS, dropped)
+        routes.connected(ADDRESS)
+        routes.disconnected(ADDRESS)
+        assertEquals(false, routes.detach(ADDRESS, dropped))
+    }
+
     private companion object {
         const val ADDRESS = "6F1B2C3D-0000-4E5F-8A9B-0C1D2E3F4A5B"
         const val OTHER = "9A8B7C6D-1111-4E5F-8A9B-0C1D2E3F4A5B"

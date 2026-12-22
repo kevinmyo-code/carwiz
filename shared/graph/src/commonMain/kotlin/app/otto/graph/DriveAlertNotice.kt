@@ -1,8 +1,10 @@
-package app.otto.voice
+package app.otto.graph
 
 import app.otto.garage.DriveAlert
+import app.otto.voice.AlertNotice
+import app.otto.voice.AlertUnsaid
 
-class DriveAlertNotice(val alert: DriveAlert, private val post: (DriveAlert, AlertUnsaid) -> Unit) : AlertNotice {
+internal class DriveAlertNotice(val alert: DriveAlert, private val post: (DriveAlert, AlertUnsaid) -> Unit) : AlertNotice {
     override fun repost(why: AlertUnsaid) = post(alert, why)
 
     override fun joined(newer: AlertNotice): AlertNotice {

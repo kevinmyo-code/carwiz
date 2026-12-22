@@ -31,6 +31,7 @@ struct FirstRunScreen: View {
             foot
         }
         .background(OttoColors.page.ignoresSafeArea())
+        .dynamicTypeSize(...TextSizeLimit.home)
     }
 
     private var foot: some View {
