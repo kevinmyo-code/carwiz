@@ -12,6 +12,12 @@ module SyncRateLimit
   private
 
   def upload_allowed?(bytes)
-    AddressRateLimit::STORE.increment("sync-bytes:#{user.id}", bytes, expires_in: 1.hour) <= BYTES_PER_USER_PER_HOUR
+    bytes.zero? || AddressRateLimit::STORE.read(stored_bytes_key).to_i + bytes <= BYTES_PER_USER_PER_HOUR
   end
+
+  def count_stored(bytes)
+    AddressRateLimit::STORE.increment(stored_bytes_key, bytes, expires_in: 1.hour)
+  end
+
+  def stored_bytes_key = "sync-bytes:#{user.id}"
 end

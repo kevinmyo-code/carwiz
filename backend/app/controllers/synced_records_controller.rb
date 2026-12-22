@@ -12,9 +12,11 @@ class SyncedRecordsController < SyncController
 
   def create
     push = SyncForm.push(request_body)
-    return refuse(:too_many_requests, :too_many_sync_bytes) unless upload_allowed?(push[:records].sum { it[:sealed].to_s.bytesize })
+    bytes = push[:records].sum { it[:sealed].to_s.bytesize }
+    return refuse(:too_many_requests, :too_many_sync_bytes) unless upload_allowed?(bytes)
 
     head = install.with_account { ChangeLine.new(it, params[:store]).push(**push) }
+    count_stored(bytes)
     log(:ok, outcome: :pushed, records: push[:records].size, deleted: push[:records].count { it[:sealed].nil? })
     render json: { head: }
   end

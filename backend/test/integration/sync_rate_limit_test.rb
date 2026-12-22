@@ -37,4 +37,32 @@ class SyncRateLimitTest < ActionDispatch::IntegrationTest
     assert_response :ok
     travel(1.hour + 1.second) { assert_equal({ "head" => 601 }, push(phone, [ record("car") ], after: 600, key_id:)) }
   end
+
+  test "a full account can still send its deletes, however often it was refused" do
+    phone = signed_in("mine")
+    key_id = key_id_of(phone)
+    fill(phone, 200, size: 100_000)
+    too_much = 9.times.map { record("waiting-#{it}", size: 100_000) }
+
+    100.times do
+      assert_equal({ "error" => "full" }, push(phone, too_much, after: 200, key_id:))
+      assert_equal({ "error" => "behind", "head" => 200 }, push(phone, too_much, after: 199, key_id:))
+    end
+
+    assert_equal({ "head" => 201 }, push(phone, [ deleted("scan") ], after: 200, key_id:))
+  end
+
+  test "a push that would pass the hourly bytes stores nothing, and a smaller one and a delete still go" do
+    phone = signed_in("mine")
+    key_id = key_id_of(phone)
+    scans = 20.times.map { record("scan-#{it}", size: 100_000) }
+    29.times { push(phone, scans, after: 20 * it, key_id:) }
+    push(phone, scans.first(19), after: 580, key_id:)
+    assert_response :ok
+
+    assert_equal({ "error" => "too_many_sync_bytes" }, push(phone, [ record("car"), record("trip", size: 100_000) ], after: 599, key_id:))
+    assert_equal({ "head" => 600 }, push(phone, [ record("car", size: 100_000) ], after: 599, key_id:))
+    assert_equal({ "error" => "too_many_sync_bytes" }, push(phone, [ record("trip") ], after: 600, key_id:))
+    assert_equal({ "head" => 601 }, push(phone, [ deleted("car") ], after: 600, key_id:))
+  end
 end
