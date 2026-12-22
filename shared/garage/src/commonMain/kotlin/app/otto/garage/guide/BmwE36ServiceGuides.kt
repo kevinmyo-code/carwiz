@@ -11,7 +11,7 @@ internal val BMW_E36_SERVICE_GUIDES = listOf(
         title = "Crankshaft position sensor",
         cars = E36_SIXES + E36_M3,
         signs = "On E36 sixes, the crankshaft position sensor fails inside and turns on the check engine light, with P0335 or P1396. The engine can " +
-            "also cut out, or crank and not start.",
+            "also be hard to start.",
         difficulty = Difficulty.Moderate,
         time = "Plan 2 to 3 hours",
         tools = listOf(
@@ -29,8 +29,9 @@ internal val BMW_E36_SERVICE_GUIDES = listOf(
             "Two cable ties",
         ),
         steps = listOf(
-            "Before you buy anything, call a BMW dealer with the VIN. Ask whether emissions recall 99E-A01 was done, and whether they still do it for free. It covers sixes built from June 1995 to January 1999.",
-            "Let the engine go cold and switch the ignition off. Find the sensor on the engine block, below the starter. You can leave the air filter box in, but taking it out with the airflow sensor gives you more room.",
+            "Before you buy anything, call a BMW dealer with the VIN. Ask whether emissions recall 99E-A01 was done, and whether they still do it for free. On the E36 it covers the 323i and 328i built from June 1995 to December 1998, and the M3 built from January 1996 to December 1998.",
+            "Let the engine go cold and switch the ignition off. Have the radio code ready, and disconnect the battery's negative cable, " +
+                "because the cable at the starter is always live. Find the sensor on the engine block, below the starter. You can leave the air filter box in, but taking it out with the airflow sensor gives you more room.",
             "Look at the sensor. If a plug comes off the sensor itself, the improved type is already there, and it needs no adapter harness. If a cable " +
                 "runs straight out of the sensor, it is the first type. BMW no longer sells that one, so you need the improved sensor and the harness.",
             "For the first type, follow its cable to the plug below the intake manifold. You do not have to remove the manifold. Take the lid off the oil filter housing to reach the plug, and cover the open housing at once with a clean rag.",
@@ -40,12 +41,12 @@ internal val BMW_E36_SERVICE_GUIDES = listOf(
             "Plug the adapter harness into the new sensor, and into the engine plug that the old sensor used. Then take the cover off the fuel rail and " +
                 "unplug the VANOS solenoid at the front of the engine. The harness goes between that solenoid and its plug.",
             "Tie the harness to the VANOS oil line with the two cable ties. Leave it some slack, so that nothing pulls on it.",
-            "Take the rag off, and refit the oil filter lid. BMW gives 25 newton meters for a lid that screws on. Refit everything else that you removed.",
+            "Take the rag off, and refit the oil filter lid. BMW gives 25 newton meters for a lid that screws on. Refit everything else that you removed, and reconnect the battery.",
             "Clear the codes and start the engine. Look for oil at the filter lid, and see whether the code returns over the next few drives.",
         ),
         cautions = listOf(
             "Do not fit the improved sensor without the adapter harness on a car that had the first type. It needs 12 volts, and the old wiring gives it 5.",
-            "The thick cable at the starter is always live. Disconnect the battery's negative cable before you put a tool near it, and have the radio code ready.",
+            "The thick cable at the starter is live until the battery is disconnected. A tool that touches it to metal can burn you or start a fire.",
             "If you go under the car, it must sit on jack stands. Never work under it on a jack alone.",
             "Let nothing fall into the open oil filter housing.",
         ),
@@ -75,19 +76,20 @@ internal val BMW_E36_SERVICE_GUIDES = listOf(
             "Clean the area, run the engine, and look again. Make sure that the oil starts at the housing and not at the valve cover above it.",
             "Let the engine go cold and switch the ignition off. Have the radio code ready, and disconnect the battery's negative cable.",
             "Open the oil filter lid, so that the oil in the housing runs back into the pan. Take out the air filter box with the airflow sensor.",
-            "Remove the fan. Its nut has a left-hand thread, so turn it clockwise to loosen it. Mark which way the belts run, then take off the belts.",
+            "Remove the fan. Its nut has a left-hand thread, so turn it clockwise to loosen it. Mark which way the belts run. Take off the " +
+                "air conditioning belt, then turn the main belt's tensioner with the 8 millimeter hex key and take off that belt.",
             "Remove the alternator. Pry the cap off the idler pulley above it, and take out the long 16 millimeter bolt and the lower bolt. Unplug it, and undo the thick cable. Note where each wire goes.",
-            "Unplug the oil pressure switch. Undo the VANOS oil line at the housing with a 19 millimeter wrench, and catch the oil.",
+            "Unplug the oil pressure switch, and the oil temperature switch if there is one. Undo the VANOS oil line at the housing with a 19 millimeter wrench, and catch the oil.",
             "If the power steering tank or pump is in the way, unbolt it and set it aside. Leave its hoses connected.",
             "Put a pan underneath. Undo the 13 millimeter bolts of the housing. Six go into the block, and one goes to the power steering pump. Pull the housing off.",
             "Take the old gasket out. Clean both faces, and check that the small locating sleeves are straight and in place. Oil the new gasket lightly and press it into its groove.",
             "Fit the housing. Tighten its bolts evenly, side to side, to 22 newton meters. Refit the VANOS line with a new washer on each side of the fitting, to 32 newton meters.",
-            "Refit the alternator. The small tab on the idler pulley has to sit in the slot on the alternator. Tighten the nut on the thick cable to 13 newton meters. Refit the belts in their old direction, then the fan and the air filter box.",
+            "Refit the alternator. The small tab on the idler pulley has to sit in the slot on the alternator. Tighten both alternator bolts to the factory torque, and the nut on the thick cable to 13 newton meters. Refit the belts in their old direction, then the fan and the air filter box.",
             "Close the oil filter lid, reconnect the battery, and check the oil level. Run the engine and look for leaks, then check the level again.",
         ),
         cautions = listOf(
             "The alternator cable is live until the battery is disconnected. A tool that touches it to metal can burn you or start a fire.",
-            "Replace a belt that has oil or power steering fluid on it. BMW does not allow it to be used again.",
+            "BMW says that a belt with power steering fluid on it must be replaced. Check the belts for oil and coolant too, and replace a belt that has soaked it up.",
             "Wipe up spilled oil, so that it cannot burn on the exhaust, and so that you can see a new leak.",
         ),
         source = "https://shiftbmw.com/model/e38/s52-m52-oil-filter-housing-gasket-repair",

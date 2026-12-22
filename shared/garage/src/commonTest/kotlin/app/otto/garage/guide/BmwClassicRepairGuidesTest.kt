@@ -58,6 +58,16 @@ class BmwClassicRepairGuidesTest {
     }
 
     @Test
+    fun theBatteryComesOffBeforeTheE36CrankSensorBesideTheStarterDoes() {
+        val steps = BMW_E36_SERVICE_GUIDES.single { it.id == "e36-crankshaft-sensor" }.steps
+        val disconnected = steps.indexOfFirst { "disconnect the battery" in it }
+        val removed = steps.indexOfFirst { "pull the sensor out" in it }
+        val reconnected = steps.indexOfFirst { "reconnect the battery" in it }
+        assertTrue(disconnected in 0 until removed)
+        assertTrue(reconnected > removed)
+    }
+
+    @Test
     fun anE36WithTheM44GetsTheFourCylinderGuides() {
         assertEquals(everyM44 + "e36-rear-shock-mounts", guidesFor("318i", 1997))
         assertEquals(everyM44 + "e36-rear-shock-mounts", guidesFor("318iC", 1998))

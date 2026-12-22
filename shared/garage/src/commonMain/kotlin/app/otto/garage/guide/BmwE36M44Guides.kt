@@ -32,8 +32,8 @@ internal val BMW_E36_M44_GUIDES = listOf(
             "Unplug the airflow sensor and the intake air temperature sensor. Take off the intake hose, the upper half of the air filter box, and the air intake pipe behind the right headlight.",
             "Hold the water pump pulley still and undo the big fan nut. It has a left-hand thread, so turn it clockwise to loosen it. Lift the fan out.",
             "Pull out the plastic rivet on each side of the fan shroud, and lift the shroud out.",
-            "Loosen the pulley bolts while the belt still holds the pulley. If you reuse the belt, mark which way it runs. Push the tensioner back, " +
-                "slip the belt off, and remove the pulley.",
+            "Loosen the pulley bolts while the belt still holds the pulley. If you reuse the belt, mark which way it runs. Take the dust cap off " +
+                "the tensioner pulley. Put a wrench on the bolt under it only to push the tensioner back, slip the belt off, and remove the water pump pulley.",
             "Undo the pump bolts. Turn the two M6 bolts into the threaded holes in the pump, a little on each side, so that they push it out straight.",
             "Take the hoses off the thermostat housing, and undo its four bolts. Replace the whole housing, because BMW replaces the thermostat and housing only as one piece.",
             "Clean the sealing faces. Fit the new pump and the new thermostat housing with new sealing rings. Tighten their small M6 bolts to 10 newton " +
@@ -42,13 +42,13 @@ internal val BMW_E36_M44_GUIDES = listOf(
             "Refit the pulley, the belt in its old direction, the shroud, the fan, and the air intake parts. Turn the fan nut counterclockwise to tighten it.",
             "Switch the ignition on with the engine off. Set the heater to its hottest and its fan to low. If the coolant tank is part of the radiator, open the vent " +
                 "screw on the tank. If the tank is separate, there is no screw to open, because it vents itself.",
-            "Fill the tank slowly until coolant comes out of the vent without bubbles, then close the screw. Let the engine warm up with the cap on, and watch the gauge.",
-            "Let the engine go fully cold, then check the level and look for leaks.",
+            "Fill the tank slowly, right to the top. If you opened a vent screw, wait until coolant comes out of it without bubbles, then close it. Put the cap on, let the engine warm up, and watch the gauge.",
+            "Let the engine go fully cold. Set the level at the mark on the tank, and look for leaks.",
         ),
         cautions = listOf(
             "Never open the cap or the vent screw on a hot engine. The coolant can scald you.",
             "If you go under the car, it must sit on ramps or jack stands. Never work under it on a jack alone.",
-            "The belt tensioner is under high spring pressure. Keep your fingers clear. Do not undo the bolt in its pulley, because that bolt is locked in place and has a left-hand thread.",
+            "The belt tensioner is under high spring pressure. Keep your fingers clear. Never loosen the bolt in its pulley. BMW locks that bolt in place, and it has a left-hand thread. If the bolt itself starts to turn, stop.",
             "If the gauge climbs past the middle, switch the engine off at once. Air may be trapped.",
             "Coolant is poisonous to pets and children. Do not pour the old coolant back in.",
         ),
