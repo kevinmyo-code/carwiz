@@ -188,6 +188,7 @@ class VehicleKnowledgeTest < ActionDispatch::IntegrationTest
       { make: "BMW", model: "M3" * 40, model_year: 2011 },
       { make: "BMW", model: "M3", model_year: 1800 },
       { make: "BMW", model: "M3", model_year: "2011.5" },
+      { make: "BMW", model: "M3", model_year: "02011" },
       { make: "BMW", model: "M3", model_year: Date.current.year + 3 }
     ].each do |params|
       get "/vehicle_knowledge", params:, headers: bearer(@token)

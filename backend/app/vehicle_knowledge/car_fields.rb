@@ -2,6 +2,7 @@ module CarFields
   MAX_NAME_LENGTH = 64
   FIRST_MODEL_YEAR = 1950
   MODEL_YEARS_AHEAD = 2
+  FOUR_DIGITS = /\A\d{4}\z/
 
   Invalid = Class.new(StandardError)
 
@@ -15,8 +16,8 @@ module CarFields
 
   def model_year(value)
     years = FIRST_MODEL_YEAR..(Date.current.year + MODEL_YEARS_AHEAD)
-    year = Integer(value.to_s, 10, exception: false)
-    raise Invalid, "model_year must be a year from #{years.first} to #{years.last}" unless years.cover?(year)
+    year = value.is_a?(String) && value.match?(FOUR_DIGITS) ? value.to_i : value
+    raise Invalid, "model_year must be a year from #{years.first} to #{years.last}" unless year.is_a?(Integer) && years.cover?(year)
     year
   end
 end
