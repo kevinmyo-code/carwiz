@@ -1,6 +1,10 @@
 class SyncedRecordsController < SyncController
   rescue_from(SyncForm::Invalid) { refuse_invalid(it.message) }
   rescue_from(ChangeLine::StartOver) { refuse(:conflict, :start_over) }
+  rescue_from(ChangeLine::WentBack) do
+    SyncKey.renew_id(it.key_id)
+    refuse(:conflict, :start_over, why: :went_back)
+  end
   rescue_from(ChangeLine::Behind) { refuse(:conflict, :behind, head: it.head) }
   rescue_from(ChangeLine::Full) { refuse(:content_too_large, :full) }
 

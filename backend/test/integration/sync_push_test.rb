@@ -77,6 +77,29 @@ class SyncPushTest < ActionDispatch::IntegrationTest
     assert_equal 1, SyncedRecord.count
   end
 
+  test "a head past the newest change makes each phone of the user start over, and no one else's" do
+    push(@phone, [ record("car") ], after: 0)
+    strangers_key = ask_key(@stranger)
+
+    [ -> { pull(@phone, after: 2) }, -> { push(@phone, [ record("new") ], after: 2) } ].each do |went_back|
+      before = ask_key(@tablet)
+      went_back.call
+
+      assert_equal({ "error" => "start_over" }, pull(@tablet, after: 1, key_id: before.fetch("key_id")))
+      assert_equal before.except("key_id"), ask_key(@tablet).except("key_id")
+      assert_equal as_pulled(record("car")), everything(@tablet)["records"]
+    end
+    assert_equal strangers_key, ask_key(@stranger)
+  end
+
+  test "a head past the newest change under a wrong key id leaves the key id as it is" do
+    push(@phone, [ record("car") ], after: 0)
+    pull(@phone, after: 2, key_id: SecureRandom.uuid)
+    pull(@phone, after: 2, key_id: key_id_of(@stranger))
+
+    assert_equal @key_id, key_id_of(@phone)
+  end
+
   test "one user's key id, records, counts, and pushes never touch another user's" do
     push(@stranger, [ record("car", "theirs"), record("entry", "theirs") ], after: 0)
 
@@ -213,12 +236,14 @@ class SyncPushTest < ActionDispatch::IntegrationTest
       push(@phone, [ record("car") ], after: 0, key_id: @key_id, store: "garage")
       pull(@phone, after: 0, key_id: @key_id)
       pull(@phone, after: 9, key_id: @key_id, store: "memory")
+      pull(@phone, after: 0, key_id: @key_id, store: "memory")
     end
 
     [
       "synced_records store=garage outcome=pushed records=2 deleted=1 status=200",
       "synced_records store=garage outcome=refused why=behind status=409",
       "synced_records store=garage outcome=pulled records=2 more=false status=200",
+      "synced_records store=memory outcome=refused why=went_back status=409",
       "synced_records store=memory outcome=refused why=start_over status=409"
     ].each { assert_equal 1, log.scan(it).size, it }
   end

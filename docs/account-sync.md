@@ -132,9 +132,11 @@ The phone makes new marks for a store when it cannot use the old ones:
 
 - The file was damaged, and the app recovered what it could.
 - **Delete my data** erased the store.
-- The backend answered `start_over`, because the key changed or its line of changes is shorter than the phone's.
+- The backend answered `start_over`, because the key has a new id or its line of changes is shorter than the phone's.
 
 A phone that starts over pulls everything and adds it to what it has. It takes nothing for deleted on either side.
+
+A line only grows, so a line that is shorter than the phone's means that the database went back to a backup. The backend then gives the user's key a new id, so each phone of the user starts over and adds back what the backup lacks. If only that one phone started over, its push could take the line past the head of another phone. That phone would then never see the changes below its head.
 
 A damaged file keeps the name of the account that its data belongs to. When even that cannot be read, the app treats the data as another account's, and asks before it uploads any of it. See [another account](#another-account-on-the-same-phone).
 
@@ -350,6 +352,7 @@ What the account keeps:
 What the backend can do wrong:
 
 - Someone who controls the backend or its database can hide, put back, or delete records. See [the key](#the-key).
+- After the database went back to a backup, what the user deleted since that backup comes back.
 - With a wrong `SYNC_KEY_SECRET`, the backend refuses each user who has a key, but it makes keys for new users. Those users get `503` once the right secret is back, until their rows in `sync_keys` are deleted.
 - A phone notices a wrong key only when it has synced with the right one before.
 
@@ -358,4 +361,4 @@ What the backend can do wrong:
 The backend needs `SYNC_KEY_SECRET`, 64 hex characters. [The AWS setup](aws-setup.md) gives the command. Without it, `POST /sync/key` answers `503`, and the apps say that sync is not ready.
 
 - Never change the secret once it is in use. The stored keys were wrapped with it, and a phone that is asked to sync with another secret gets `503` until the first one is back.
-- After the database is restored from a backup, run `UPDATE sync_keys SET id = gen_random_uuid();`. Each phone then starts over and adds back what the backup lacks.
+- After the database is restored from a backup, give every key a new id, as [the restore steps](server-down.md#restore-the-database) say. The backend does this for a user on its own as soon as one of their phones has seen more changes than the backup holds. It cannot tell when a phone that last synced before the backup comes first and makes the line longer than it was. See [when the phone starts over](#when-the-phone-starts-over).

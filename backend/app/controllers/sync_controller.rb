@@ -12,8 +12,8 @@ class SyncController < ApplicationController
     refuse_invalid("the request does not parse")
   end
 
-  def refuse(status, error, **facts)
-    log(status, outcome: :refused, why: error)
+  def refuse(status, error, why: error, **facts)
+    log(status, outcome: :refused, why:)
     render json: { error:, **facts }, status:
   end
 

@@ -95,6 +95,13 @@ Run the commands in [AWS CloudShell](https://console.aws.amazon.com/cloudshell/)
 	```
 
 6. When `carwiz-db` is `available`, ask the server the two questions again. The server connects again on its own.
+
+	If people sync their accounts, each phone must now sync from the start, so that it adds back what the backup lacks. The server makes most phones do that on its own. To reach them all, give every sync key a new id. Only the server can connect to the database, so ship a migration that runs this line, and [deploy it](aws-setup.md#deploy-the-backend). [Account sync](account-sync.md#when-the-phone-starts-over) says why.
+
+	```
+	UPDATE sync_keys SET id = gen_random_uuid();
+	```
+
 7. Keep `carwiz-db-old` until you are sure that nothing is missing. Only the old instance holds what was written after the time that you picked. It costs about $14 a month. To remove it, turn off its deletion protection and delete it.
 
 ## How far back the backups go

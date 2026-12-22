@@ -14,6 +14,15 @@ class ChangeLine
   StartOver = Class.new(StandardError)
   Full = Class.new(StandardError)
 
+  class WentBack < StartOver
+    attr_reader :key_id
+
+    def initialize(key_id)
+      @key_id = key_id
+      super("the phone has seen more changes than the line holds")
+    end
+  end
+
   class Behind < StandardError
     attr_reader :head
 
@@ -54,7 +63,7 @@ class ChangeLine
   def newest_or_start_over(key_id, after)
     raise StartOver unless SyncKey.exists?(id: key_id, user_id: @user.id)
     newest = rows.maximum(:number) || 0
-    raise StartOver if after > newest
+    raise WentBack.new(key_id) if after > newest
     newest
   end
 
