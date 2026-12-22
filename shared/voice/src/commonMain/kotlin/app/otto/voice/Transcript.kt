@@ -50,6 +50,12 @@ class Transcript(private val callTime: () -> Duration) {
         }
     }
 
+    fun ottoJustSaid(text: String): Boolean {
+        val his = all.value.lastOrNull { it.who == Who.Otto }?.let { spokenWords(it.text).toSet() } ?: return false
+        val heard = spokenWords(text)
+        return heard.count { it in his } * 2 > heard.size
+    }
+
     fun ottoCut(fromLine: Int, spokenChars: Int) {
         val kept = spokenPart(all.value, fromLine, spokenChars)
         all.value = kept.filterNotNull()

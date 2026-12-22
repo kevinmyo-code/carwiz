@@ -17,7 +17,7 @@ You are testing a faster voice. It should answer sooner than a normal phone assi
 
 - **30 minutes of talk a day.** Only the time that you or Otto speak counts, not the time the line is open. When you run out, Otto says so and tells you when the minutes come back. They reset at 4 PM in California in winter, which is midnight UTC.
 - **15 minutes a call.** Otto wraps up and hangs up, and you can call him straight back.
-- **Quiet lines end.** After 30 seconds of silence Otto asks "Still there?". After 30 more he says goodbye and hangs up.
+- **Quiet lines end.** After 30 seconds of silence Otto asks "Still there?". After 30 more he says goodbye and hangs up. When you mute the call or only type, he asks after 4 quiet minutes and hangs up after 5.
 
 ## Tell me what went wrong
 

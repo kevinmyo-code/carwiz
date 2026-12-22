@@ -34,12 +34,13 @@ class AudioModeSwitch(
     private val voiceWay = MutableStateFlow(AudioMode.Speaker.afterBluetooth(bluetoothSeen))
     val voiceMode: StateFlow<AudioMode> = voiceWay.asStateFlow()
     private val spoken: Boolean get() = current.value.spoken && held.value == null
+    val lineMic: LineMic get() = lineMic(current.value, held.value, micOff.value)
     private var rerouteOnResume = false
     private var ended = false
 
     @OptIn(ExperimentalCoroutinesApi::class)
     val microphone = Microphone {
-        combine(current, held, micOff) { mode, cause, muted -> mode.spoken && cause == null && !muted }
+        combine(current, held, micOff) { mode, cause, muted -> lineMic(mode, cause, muted) == LineMic.Open }
             .distinctUntilChanged()
             .flatMapLatest { on -> if (on) mic.windows() else emptyFlow() }
     }
@@ -130,6 +131,12 @@ class AudioModeSwitch(
             routing.route(current.value)
         }
         return true
+    }
+
+    private fun lineMic(mode: AudioMode, cause: HoldCause?, muted: Boolean): LineMic = when {
+        cause != null -> LineMic.OnHold
+        mode.spoken && !muted -> LineMic.Open
+        else -> LineMic.Off
     }
 
     fun end() {

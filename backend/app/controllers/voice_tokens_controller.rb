@@ -7,11 +7,17 @@ class VoiceTokensController < ApplicationController
     by: -> { [ AddressRateLimit.key(request.remote_ip), this_hour ] },
     with: -> { refuse(:too_many_requests, :address_limit, "this address asked for too many voice keys this hour", resets_at: this_hour.advance(hours: 1).iso8601) }
 
+  def show
+    return refuse_test_device if install.test_lab?
+
+    render json: { bedrock: { region: Rails.configuration.x.bedrock_region }, **AppCheckPolicy.for(install).offer }
+  end
+
   def create
     keys = VoiceKeys.configured
     return refuse(:service_unavailable, :no_secrets, "the backend has no direct voice secrets: #{VoiceKeys.missing.join(", ")}") unless keys
 
-    return refuse(:forbidden, :test_device, "this install is a Google Play test device, so it gets no voice keys") if install.test_lab?
+    return refuse_test_device if install.test_lab?
 
     app_check = AppCheckPolicy.for(install)
     return refuse(:forbidden, :app_check, "this install has not passed the app check, so it gets no voice keys", **app_check.offer) unless app_check.allowed?
@@ -44,6 +50,8 @@ class VoiceTokensController < ApplicationController
   private
 
   def this_hour = Time.current.beginning_of_hour
+
+  def refuse_test_device = refuse(:forbidden, :test_device, "this install is a Google Play test device, so it gets no voice keys")
 
   def refuse_daily(usage, talk) = refuse(:too_many_requests, :daily_limit, "today's voice key limit is reached", **usage, **talk.usage)
 

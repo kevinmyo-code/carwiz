@@ -46,18 +46,18 @@ After a call, while no other call runs, `BedrockCallDistiller` in `shared/bedroc
 
 ## Warm connections
 
-The laptop bench on 2026-12-18 showed that a cold model request costs 380 to 670 ms before the first text, and a warm one costs 245 ms for Gemma. So the phone keeps the model's connection open and warm. On Kevin's phone on 2026-12-21, Haiku's first chunk took 521 to 1,098 ms when the request read the cached prompt, and 739 to 1,861 ms when it did not. See [where a reply's delay goes](notes/reply-delay.md).
+The laptop bench on 2026-12-18 showed that a cold model request costs 380 to 670 ms before the first text, and a warm one costs 245 ms for Gemma. So the phone keeps the model's connection open and warm. The prompt cache is about cost more than speed: in 39 recorded calls, Haiku's first chunk took a median 566 ms both with the cached prompt and without it. See [where a reply's delay goes](notes/reply-delay.md).
 
 - Each app has one HTTP client for every model request: `VendorWiring.http` on Android, which uses OkHttp's shared pool and HTTP/2, and `FoundationHttp` on the iPhone, which keeps one `URLSession` for requests. OkHttp keeps an idle connection for 5 minutes.
-- When the Home screen shows, and at most once in 30 seconds, `HomeWarmUp` fetches the voice keys and sends a `HEAD` to the Bedrock host. The keys hold the Cartesia token, so the next call starts without a key request. Both apps run this warm-up.
-- At call start, the call warms the model again, opens the speech to text socket for the first turn, and opens the Sonic socket for the call.
-- Then, while the greeting plays, `ModelPrimer` in `shared/voice` sends one request that fills Bedrock's prompt cache, so the user's first turn reads it. The request holds the brief and the tools exactly as the first turn sends them, the message "Hi", and `maxTokens` 1. The phone drops the answer. A failure costs the call nothing, and the first turn fills the cache itself, as before. A call that opens with a typed question skips it, because that question fills the cache. It adds about $0.0008 to a call, and about $0.0095 to a call in which the user says nothing. Both are estimates from the token counts and the prices in `tools/gates/prices.py`.
+- When the Home screen shows, and at most once in 30 seconds, `HomeWarmUp` asks `GET /voice_tokens` in which region the next key will work, and sends a `HEAD` to the Bedrock host there. It takes no key, because all installs share [500 keys a day](#limits). Until the user agrees to the AI services, it asks the backend but leaves Bedrock alone. Both apps run this warm-up.
+- At call start, the phone fetches its keys, which takes about 0.2 s. Then it warms the model again, opens the speech to text socket for the first turn, and opens the Sonic socket for the call. The 1.6 s ring and the recorded greeting play meanwhile. A call that opens with a typed question has neither, so its first answer waits for the keys.
+- Then, while the greeting plays, `ModelPrimer` in `shared/voice` sends one request that fills Bedrock's prompt cache, so the user's first turn reads it, about 0.05 s sooner. The request holds the brief and the tools exactly as the first turn sends them, the message "Hi", and `maxTokens` 1. The phone drops the answer. A failure costs the call nothing, and the first turn fills the cache itself, as before. A call that opens with a typed question skips it, because that question fills the cache. It adds about $0.0008 to a call, and about $0.0095 to a call in which the user says nothing. Both are estimates from the token counts and the prices in `tools/gates/prices.py`.
 - When the user starts a turn 30 seconds or more after the last turn, `ModelRewarm` in `shared/voice` warms the model and text to speech again while the user talks. This covers a hold, a mute, or a long pause, after which the server may have closed the idle connection. For Cartesia, the warm-up opens a new Sonic socket if the old one closed. The log line is `model_rewarm quiet_ms=… ms=…`.
 - Cartesia's sockets are WebSockets, so they do not share the HTTP connection. Speech to text opens the next turn's socket as soon as a turn ends. Android pings both sockets every 20 seconds.
 
 ## Limits
 
-Kevin approved these limits on 2026-12-18 for the first testers of direct voice. They apply to every direct voice call.
+Kevin approved these limits on 2026-12-18 for the first testers of direct voice. They apply to every direct voice call. He picked the two limits for a call that is muted or in chat only on 2026-12-22.
 
 | Limit | Default | Where it lives | How Kevin changes it |
 | --- | --- | --- | --- |
@@ -65,17 +65,19 @@ Kevin approved these limits on 2026-12-18 for the first testers of direct voice.
 | Estimated spend for each install each UTC month | $3.00 | `MONTHLY_SPEND_CAP_CENTS` on the backend, in cents. See [the monthly spend cap](../backend/README.md#the-monthly-spend-cap). | `gh variable set MONTHLY_SPEND_CAP_CENTS --repo kevinmyo-code/carwiz --body 1000`, then run **Deploy backend**. Delete the variable to go back to 300. |
 | Quiet before "Still there?" | 30 s | `CallLimits.STILL_THERE_AFTER` in `shared/voice` | A code change and a new build. |
 | Quiet before Otto says goodbye and hangs up | 60 s in all | `CallLimits.HANG_UP_AFTER` | A code change and a new build. |
+| Quiet before "Still there?", muted or in chat only | 4 min | `CallLimits.MIC_OFF_STILL_THERE_AFTER` | A code change and a new build. |
+| Quiet before Otto says goodbye and hangs up, muted or in chat only | 5 min in all | `CallLimits.MIC_OFF_HANG_UP_AFTER` | A code change and a new build. |
 | Longest call | 15 min | `CallLimits.LONGEST_CALL` | A code change and a new build. |
 | Spoken driving alerts for each install each UTC day | 30 | `TurnCap::ALERT_DAILY_LIMIT` on the backend | A code change and a deploy. |
 | Key requests for each install each UTC day | 48 | `TurnCap::VOICE_KEY_DAILY_LIMIT` on the backend | A code change and a deploy. It is a backstop for a phone that never reports its talk. |
-| Key requests for all installs together each UTC day | 500 | `VoiceKeyDay::LIMIT` on the backend | A code change and a deploy. It is a backstop for installs signed up only to get more keys. Its count lives in `voice_key_days`, so deleting an install does not lower it, and a key counts only once it is minted. |
+| Key requests for all installs together each UTC day | 500 | `VoiceKeyDay::LIMIT` on the backend | A code change and a deploy. It is a backstop for installs signed up only to get more keys. Opening the app takes no key. Its count lives in `voice_key_days`, so deleting an install does not lower it, and a key counts only once it is minted. |
 | Key requests from one address each hour | 120 | `VoiceTokensController::REQUESTS_PER_HOUR` on the backend | A code change and a deploy. IPv6 counts by its `/64`. A live call asks 12 an hour. |
 | Sign-ups from one address each hour | 10 | `InstallsController::SIGN_UPS_PER_HOUR` on the backend | A code change and a deploy. IPv6 counts by its `/64`. |
 | New installs that have not passed the [app check](app-check.md) | Not refused | `APP_CHECK_ENFORCED_FROM` on the backend | See [refuse phones that have not passed](app-check.md#refuse-phones-that-have-not-passed). |
 
 ### Talk minutes
 
-- Talk is the time that the user or Otto speaks, not the time that the line is open. The phone counts each 32 ms microphone window in which the user is in a turn or Otto's audio is playing. The two never count twice.
+- Talk is the time that the user or Otto speaks, not the time that the line is open. Every 32 ms, the phone counts the time since its last check when the user is in a turn or Otto's audio is playing. Otto's voice counts while the user is muted, too. The two never count twice.
 - Otto's spoken driving alerts are not talk. They have their own cap of 30 alert turns a day, by Kevin's ruling in #53. See [alerts in a call](architecture.md#alerts-in-a-call).
 - The phone posts the call's running total to `POST /voice_talk` every 30 seconds of talk and when the call ends. The backend keeps the largest total that it has seen for each call, so a lost report is made up by the next one and a repeated report counts once.
 - Once the day's talk reaches the limit, `POST /voice_tokens` refuses new keys with `429`, `why: talk_limit`, and `resets_at`, the next midnight UTC. The phone uses its keys for 5 minutes before it asks again, and that request still gets the held keys. So a phone can talk for up to about 5 minutes past the limit, and the next request for a key after that ends the call.
@@ -83,10 +85,11 @@ Kevin approved these limits on 2026-12-18 for the first testers of direct voice.
 
 ### Idle and long calls
 
-- The microphone's turn detection drives the idle limit: Silero, on both phones. A window is quiet when the user is not in a turn and Otto is neither playing audio nor working on an answer.
-- After 30 seconds of quiet, Otto says "Still there?". The model hears that he asked. If the user speaks, the count starts again. After 30 more seconds of quiet, he says "I'll let you go. Call me back anytime." and hangs up.
-- The checks run on microphone windows, so they pause while the call is on hold, muted, or in chat only, when the microphone sends none.
-- After 15 minutes, Otto waits for the first quiet moment, says "That's as long as a call can run for now, so I'll let you go. Call me back if you need more.", and hangs up.
+- `CallGuard` checks the call every 32 ms on the call's own clock, so it also works while the microphone sends no audio. A call is quiet when the user is not in a turn and Otto is neither playing audio nor working on an answer. Silero decides when the user is in a turn, on both phones.
+- After 30 seconds of quiet, Otto says "Still there?". The model hears that he asked. If the user speaks or types, the count starts again. After 30 more seconds of quiet, he says "I'll let you go. Call me back anytime." and hangs up.
+- A call that is muted or in chat only gets more time, because the user may be reading an answer, typing, or checking something on the car. Otto asks after 4 minutes of quiet and hangs up after 5. In chat only, both lines are text. Until 2026-12-22 such a call never ended by itself.
+- A call on hold never hangs up. The quiet count starts again when the user mutes, unmutes, or changes the audio mode to or from chat only, and when a hold ends.
+- After 15 minutes, Otto waits for the first quiet moment that is not on hold, says "That's as long as a call can run for now, so I'll let you go. Call me back if you need more.", and hangs up.
 
 ### The new clips
 
@@ -241,7 +244,9 @@ These lines are new on this path:
 | `model_tool_refused tool=… round=…` | The model called a tool in a round that withheld tools. The phone did not run it. With no words in that round, the next `bedrock_call` is the same round asked again with no tools declared. |
 | `model_rewarm quiet_ms=… ms=…`, `model_rewarm failed quiet_ms=… cause=…` | A turn started after 30 seconds or more of quiet, so the phone warmed the model's connection again. |
 | `cartesia_open what=speech_to_text handshake_ms=…`, `cartesia_open what=text_to_speech handshake_ms=…` | A Cartesia socket opened. Android only. |
-| `still_there` | Otto asked "Still there?" after 30 seconds of quiet. |
+| `still_there` | Otto asked "Still there?" after 30 seconds of quiet, or after 4 minutes when the call was muted or in chat only. |
+| `barge_in off floor=…` | Two sounds that were not the user stopped Otto, with less than 30 seconds of his talk between them. So speech over Otto no longer stops him. `floor` is how loud the microphone hears Otto, as a 16-bit peak. |
+| `barge_in on floor=…` | Speech stops Otto again. He talked for 30 seconds with no sound that would have stopped him. |
 | `call_stopped account=<cartesia\|bedrock\|otto> reason=<credits\|quota\|access\|app_check>` | A vendor's account, or Otto's own app check, refused the call, so the call ended with no apology. See [when an account runs out](#when-an-account-runs-out). |
 | `goodbye why=<idle\|long_call\|out_of_minutes\|daily_limit> [reset_hour=<0-23\|none>]` | Otto ended the call with a goodbye. `reset_hour` is the local hour that he named, or `none`. |
 | `voice_talk report failed seconds=… why=…`, `voice_talk report refused seconds=… status=…` | A talk report did not reach the backend. The next report carries the call's whole total. |
