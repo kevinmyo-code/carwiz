@@ -4,6 +4,9 @@ import app.otto.model.RepairKind
 
 private val AWC_WIRING = Cause("damaged wiring or connectors at the all-wheel control pump unit", RepairKind.Wiring)
 private val AWC_COMPUTER = Cause("rarely, the all-wheel control computer", RepairKind.Computer)
+private val WASTEGATE_ACTUATOR = Cause("the turbo's wastegate actuator", RepairKind.Other)
+private val WASTEGATE_SOLENOID = Cause("a wastegate solenoid, or its wiring", RepairKind.Other)
+private val BOOST_COMPUTER = Cause("rarely, the engine computer", RepairKind.Computer)
 private val SST_COMPUTER = Cause("the transmission computer, which is part of the mechatronic", RepairKind.Computer, RepairKind.ValveBody)
 
 internal val MITSUBISHI_PLAYBOOKS: List<CodePlaybook> = listOf(
@@ -33,6 +36,47 @@ internal val MITSUBISHI_PLAYBOOKS: List<CodePlaybook> = listOf(
             "and the throttle body connector first. If both are good, ask a dealer about the software update, then have the " +
             "throttle body tested.",
         cost = CostRange(lowUsd = 0, highUsd = 900),
+    ),
+    CodePlaybook(
+        codes = codes("P0234"),
+        causes = listOf(
+            Cause("a small rubber hose that is off or cracked between the turbo's wastegate actuator and its solenoid", RepairKind.VacuumLeak),
+            WASTEGATE_ACTUATOR,
+            WASTEGATE_SOLENOID,
+            BOOST_COMPUTER,
+        ),
+        test = null,
+        fix = "The turbo made too much boost, so the engine computer cuts fuel to protect the engine. Stay out of boost until it is fixed. " +
+            "Look first at the small rubber hoses at the wastegate actuator, then have the actuator and the solenoid tested. If a " +
+            "boost controller or a tune was added, go back to the stock setup before you buy parts.",
+        cost = CostRange(lowUsd = 5, highUsd = 1500),
+    ),
+    CodePlaybook(
+        codes = codes("P2263"),
+        causes = listOf(
+            Cause("a boost leak in a hose, a clamp, or the intercooler", RepairKind.VacuumLeak),
+            WASTEGATE_ACTUATOR,
+            WASTEGATE_SOLENOID,
+            BOOST_COMPUTER,
+        ),
+        test = null,
+        fix = "On Mitsubishi's turbo cars, this code means that the engine got too little air under boost. Check every hose and clamp from " +
+            "the turbo to the throttle for a split or a loose fit. Then check the bypass valve, the wastegate actuator, and the wastegate " +
+            "solenoid, and suspect the turbo last.",
+        cost = CostRange(lowUsd = 0, highUsd = 2500),
+    ),
+    CodePlaybook(
+        codes = codes("P0243", "P0247"),
+        causes = listOf(
+            Cause("the wastegate solenoid that the code names", RepairKind.Other),
+            Cause("a loose connector or damaged wire at that solenoid", RepairKind.Wiring),
+            BOOST_COMPUTER,
+        ),
+        test = null,
+        fix = "The circuit of a wastegate solenoid is open or shorted. P0243 is solenoid 1, and P0247 is solenoid 2, which the " +
+            "Evolution X has. Unplug the solenoid and measure across its two pins. A good one reads 29 to 35 ohms at 68 degrees " +
+            "Fahrenheit. If it is good, check its connector and wires.",
+        cost = CostRange(lowUsd = 10, highUsd = 300),
     ),
     CodePlaybook(
         codes = codes("P1247"),
