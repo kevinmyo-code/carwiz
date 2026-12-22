@@ -122,8 +122,8 @@ class CallCoordinator(
             holds.handled(event)
             when (event) {
                 TurnEvent.BargeIn -> {
-                    answerer.interrupted()
-                    reply?.takeIf { it.resumable }?.pause(timer.stopwatch())
+                    val held = reply?.takeIf { it.resumable }
+                    if (held == null) answerer.interrupted() else held.pause(timer.stopwatch())
                     speechOut.stop()
                     reply?.let { it.tellHeard(it.spokenChars, it.count.heardChars) }
                 }
