@@ -46,7 +46,7 @@ struct HomeScreen: View {
         HStack(spacing: 0) {
             CarPicker(home: garage.home, open: menuOpen) { menuOpen.toggle() }
             Spacer(minLength: OttoSpace.near)
-            AdapterLampKey(lamp: garage.lamp) { onGo(.adapter) }
+            AdapterLampKey(lamp: garage.lamp, connecting: garage.link?.connecting ?? false) { onGo(.adapter) }
             IconKey(icon: .garage, label: GarageWords.title) { onGo(.garage) }
             IconKey(icon: .settings, label: Words.settings) { onGo(.settings) }
         }

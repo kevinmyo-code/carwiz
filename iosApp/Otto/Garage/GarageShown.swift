@@ -56,6 +56,15 @@ struct GarageShown {
                 return false
             }
         }
+
+        var connecting: Bool {
+            switch stage {
+            case .connecting, .waiting:
+                return true
+            case .connected, .paused, .asleep, .lost:
+                return false
+            }
+        }
     }
 
     enum Lamp: String {
