@@ -186,7 +186,7 @@ Each phone's own rules hold for what arrives too. The phone runs them after ever
 
 - An answer about the model ends an earlier "I don't know" about it. A logged service ends one about that service.
 - A new diagnosis replaces an open one that an earlier call made for the same codes or the same symptom.
-- A car keeps its newest 200 scans.
+- A car keeps its newest 20 diagnoses.
 
 ### When an edit outlives a delete
 
@@ -287,7 +287,7 @@ Phones with different versions of the app share one account, so a part's format 
 - A new field is optional, and the app leaves it out of the JSON while it holds its default. Otherwise every phone that updates sees an edit in every part.
 - The fields that make up a logbook entry's key never change. They are the item, the description, the source, the day or the months ago with the time told, the miles, the cost, who did it, and the note.
 - No new kind of part may start its key with `phone`, because receipts use that name.
-- An app deletes from the account what is over its own caps, such as 200 scans for each car. When a new version raises a cap, [make people update](release.md#make-people-update) to it. Otherwise an older app on another phone keeps deleting what is over the old cap.
+- An app deletes from the account what is over its own caps, such as 20 diagnoses for each car. When a new version raises a cap, [make people update](release.md#make-people-update) to it. Otherwise an older app on another phone keeps deleting what is over the old cap.
 - An older app leaves alone what it cannot read, such as a new kind of part or a new service item. After an update, the phone sees that another build wrote its marks and pulls everything once more, so it picks up what the older app left. No one has to raise a version number.
 
 The tests in `shared/garage` and `shared/voice` hold the exact JSON of each part, so that a change to it fails a test.

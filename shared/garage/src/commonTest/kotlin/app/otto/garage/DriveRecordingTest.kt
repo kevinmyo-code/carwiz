@@ -126,11 +126,11 @@ internal class DriveRecordingTest : WatchedDriveTest() {
     }
 
     @Test
-    fun drivesOlderThanThirtyDaysAreDeletedWhenADriveBegins() = runTest {
-        book.save(RecordedDrive(civic, wallClock - 31.days, wallClock - 31.days + 20.minutes, mapOf(LivePid.VehicleSpeed to listOf(DriveSample(0, 30.0))), emptyList()))
-        book.save(RecordedDrive(civic, wallClock - 29.days, wallClock - 29.days + 20.minutes, mapOf(LivePid.VehicleSpeed to listOf(DriveSample(0, 30.0))), emptyList()))
+    fun aNewDriveKeepsTheOldOnes() = runTest {
+        book.save(RecordedDrive(civic, wallClock - 800.days, wallClock - 800.days + 20.minutes, mapOf(LivePid.VehicleSpeed to listOf(DriveSample(0, 30.0))), emptyList()))
         drivingTheCivic()
-        testScheduler.advanceTimeBy(1.minutes)
-        assertEquals(listOf(wallClock - 29.days), book.startTimes(civic))
+        testScheduler.advanceTimeBy(3.minutes)
+        assertEquals(wallClock - 800.days, book.startTimes(civic).first())
+        assertEquals(2, book.startTimes(civic).size)
     }
 }

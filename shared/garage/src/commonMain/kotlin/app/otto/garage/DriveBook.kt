@@ -3,7 +3,6 @@ package app.otto.garage
 import app.otto.model.CarId
 import app.otto.obd.DebugLog
 import app.otto.obd.LogTopic
-import kotlin.time.Duration.Companion.days
 import kotlin.time.Instant
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -19,12 +18,6 @@ class DriveBook(private val files: DriveFiles, private val log: DebugLog = Debug
     suspend fun save(drive: RecordedDrive, kept: suspend (CarId) -> Boolean = { true }) = locked {
         if (!kept(drive.car)) return@locked log("drive not saved: its car is no longer in the garage")
         files.write(DriveName.of(drive.car, drive.started).text, json.encodeToString(DriveRecord.of(drive)))
-    }
-
-    suspend fun prune(keepFrom: Instant) = locked {
-        val old = named().filter { it.started < keepFrom }
-        old.forEach { files.delete(it.text) }
-        if (old.isNotEmpty()) log("${old.size} drives older than $KEPT_FOR deleted")
     }
 
     suspend fun forget(car: CarId) = locked {
@@ -64,8 +57,4 @@ class DriveBook(private val files: DriveFiles, private val log: DebugLog = Debug
     private suspend inline fun <T> locked(work: () -> T): T = lock.withLock { work() }
 
     private fun log(message: String) = log.write(LogTopic.Garage, message)
-
-    companion object {
-        val KEPT_FOR = 30.days
-    }
 }
