@@ -49,6 +49,8 @@ data class SavedCar(
     internal fun readOdometer(reading: OdometerReading): SavedCar =
         copy(odometers = odometers + reading, notKnown = notKnown - CriticalDetail.Odometer)
 
+    internal fun withVin(new: Vin?): SavedCar = if (new == vin) this else copy(vin = new, decode = null, buildFactsToldAt = null)
+
     companion object {
         const val SCANS_KEPT = 200
     }
