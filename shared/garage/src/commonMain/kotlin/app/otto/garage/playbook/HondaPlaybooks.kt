@@ -84,7 +84,7 @@ internal val HONDA_PLAYBOOKS = listOf(
         fix = "These codes are about the sensor's heater, not the fuel mixture. Check the heater fuses and the sensor relay, then the " +
             "connector. Replace the sensor if the power is good and the code returns. Buy an air-fuel ratio sensor made for the car, " +
             "because a plain or universal oxygen sensor will not work. $ISUZU_BUILT_THE_PASSPORT On a 2000 to 2002 Passport, P1167 means " +
-            "the exhaust stayed rich while coasting, so have the fuel injectors and the fuel pump checked, not the sensor. $NO_LIVE_VALUE",
+            "the exhaust stayed rich while coasting, so have the fuel pressure and the injectors checked before you buy a sensor. $NO_LIVE_VALUE",
         cost = AIR_FUEL_SENSOR_COST,
     ),
     CodePlaybook(
