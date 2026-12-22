@@ -63,6 +63,7 @@ object OttoSize {
     val callKey = 58.dp
     val callKeyIcon = 26.dp
     val callDial = 64.dp
+    val waitingLine = 14.dp
     val meterAbove = 18.dp
     val hangUpPill = 68.dp
     val hangUpAbove = 18.dp
