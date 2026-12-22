@@ -13,9 +13,11 @@ import kotlinx.coroutines.test.runTest
 
 class ReplySentencesTest {
     private sealed interface Got {
-        data class Whole(val text: String, val tone: Tone) : Got
+        val tone: Tone
 
-        data class Written(val pieces: List<String>, val tone: Tone) : Got
+        data class Whole(val text: String, override val tone: Tone) : Got
+
+        data class Written(val pieces: List<String>, override val tone: Tone) : Got
     }
 
     private suspend fun sentences(reply: Flow<ReplyText>, writeFirst: Boolean = true): List<Got> = coroutineScope {
@@ -63,6 +65,26 @@ class ReplySentencesTest {
     fun aRelaxedFirstSentenceWaitsWholeSoTheToneGuardCanReadIt() = runTest {
         val got = sentences(replyOf("You should pull ", "over now.", tone = Tone.Relaxed))
         assertEquals(listOf(Got.Whole("You should pull over now.", Tone.Advisor)), got)
+    }
+
+    @Test
+    fun aLaughingReplyLaughsOnlyInItsFirstSentence() = runTest {
+        listOf(true, false).forEach { writeFirst ->
+            val got = sentences(replyOf("Fair enough. ", "It can wait. ", "Drive safe.", tone = Tone.Laughing), writeFirst)
+            assertEquals(listOf(Tone.Laughing, Tone.Relaxed, Tone.Relaxed), got.map { it.tone }, "writeFirst $writeFirst")
+        }
+    }
+
+    @Test
+    fun aLaughingReplyThatStallsMidSentenceLaughsOnce() = runTest {
+        val reply = flow {
+            emit(ReplyText("Fair ", Tone.Laughing))
+            delay(ReplySentences.WRITING_STALL * 2)
+            emit(ReplyText("enough. It can wait.", Tone.Laughing))
+        }
+        val tones = sentences(reply).map { it.tone }
+        assertEquals(Tone.Laughing, tones.first())
+        assertEquals(setOf(Tone.Relaxed), tones.drop(1).toSet())
     }
 
     @Test

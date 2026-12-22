@@ -12,6 +12,8 @@ enum class Tone(val word: String, val use: String) {
     Slower("slower", "is for saying something again"),
     ;
 
+    val afterOpening: Tone get() = if (this == Laughing) Relaxed else this
+
     companion object {
         fun known(word: String): Tone? = entries.firstOrNull { it.word == word.trim().lowercase() }
 

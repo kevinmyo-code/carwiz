@@ -38,7 +38,7 @@ internal class ReplySentences(private val guard: ToneGuard, private val toneGuar
     private var splitTo = 0
     private var writtenTo = 0
     private var writing: ReplySentence.Written? = null
-    private var wrote = false
+    private var opened = false
     private var firstPieceOut = false
 
     fun of(scope: CoroutineScope, reply: Flow<ReplyText>): ReceiveChannel<ReplySentence> = scope.produce(capacity = Channel.UNLIMITED) {
@@ -74,11 +74,11 @@ internal class ReplySentences(private val guard: ToneGuard, private val toneGuar
     }
 
     private suspend fun ProducerScope<ReplySentence>.startWriting() {
-        if (!writeFirst || wrote || text.isBlank()) return
+        if (!writeFirst || opened || text.isBlank()) return
         val start = text.indexOfFirst { !it.isWhitespace() }
         val tone = toneAt(start)
         if (tone == Tone.Relaxed) return
-        wrote = true
+        opened = true
         writtenTo = start
         writing = ReplySentence.Written(tone, start).also { send(it) }
     }
@@ -94,7 +94,10 @@ internal class ReplySentences(private val guard: ToneGuard, private val toneGuar
             return
         }
         val words = text.substring(maxOf(start, writtenTo).coerceAtMost(end), end).trim()
-        if (words.isNotEmpty()) send(ReplySentence.Whole(words, guarded(words, toneAt(start)), end))
+        if (words.isEmpty()) return
+        val tone = toneAt(start).let { if (opened) it.afterOpening else it }
+        opened = true
+        send(ReplySentence.Whole(words, guarded(words, tone), end))
     }
 
     private fun writeWholeWords() {

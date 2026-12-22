@@ -43,6 +43,7 @@ class ModelAndTools(
     private var checkedInThisTurn = false
     private var answeredThisTurn = false
     private var confirming: Confirming? = null
+    private val laughs = LaughLimit()
     private var userTurns = 0
     private var userSaid: String? = null
     private var replyTone: Tone? = null
@@ -215,7 +216,10 @@ class ModelAndTools(
         if (words.isEmpty()) return
         val tone = replyTone ?: (cue?.cue?.tone?.let { ToneRead(it, ToneSource.Rule) } ?: wordlessTag.takeIf { head.source == ToneSource.Default } ?: head).let { read ->
             timer.toneSet(read)
-            read.tone.also { replyTone = it }
+            laughs.toneOf(read.tone, userTurns, opensAnswer = emitted == 0).also {
+                if (it != read.tone) timer.toneGuarded(read.tone, it)
+                replyTone = it
+            }
         }
         ottoSpokeThisTurn = true
         said.append(words)
