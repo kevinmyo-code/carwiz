@@ -41,6 +41,9 @@ A Rails API app. It registers installs of the phone app, checks their tokens and
 | `POST /voice_talk` with `call_id` and `seconds` | `200` with `talk_seconds_today`, `daily_talk_minutes`, and `resets_at`. The phone reports how long a direct voice call has talked so far. See [direct voice keys](#direct-voice-keys). |
 | `GET /admin/metrics` with `X-Otto-Admin-Key` | `200` with users, this month's calls and estimated spend, 30 days of daily counts, the heaviest users, how often Otto's diagnoses were right, the open cases, feedback counts, the app check, and the caps. `404` without the key. See [the business dashboard](#the-business-dashboard). |
 | `GET /admin/bills` with `X-Otto-Admin-Key` | `200` with this month's Cartesia credits and AWS costs, each `ok`, `not_set_up`, or `unavailable` with its reason. `404` without the key. See [the business dashboard](#the-business-dashboard). |
+| `POST /report_seals` with `sha256` | `201` with `seal`, a signed text that holds the fingerprint, the time, and whether the install has passed the [app check](#app-check). `400` with `error` when `sha256` is not 64 lowercase hex characters. `429` after 20 in an hour from the install or 60 from one address. Nothing is stored. See [report seals](#report-seals). |
+| `GET /report` | `200` with the page where a buyer checks a car history PDF. |
+| `POST /report_checks` with `sha256` and `seal` | `200` with `outcome`. `unchanged` comes with `sealed_at` and `app_confirmed`. The others are `changed` and `unknown_seal`. `400` when `sha256` is not valid. `429` after 60 in an hour from one address. |
 | `GET /admin` | `200` with the control center page. It holds no data until the admin key is typed in. |
 | `POST /tester_requests` with `name`, `email`, `phone`, `make`, `year`, and optional `reason` | `201` with `saved` true when the website's form is stored. A second request with the same email replaces the first. It takes no token. `400` with `saved` false and `error` for answers that are not valid. `413` over 4,000 bytes. `429` after 10 in an hour from one address. `503` when the list holds 2,000 emails. See [tester requests](#tester-requests). |
 | `GET /admin/tester_requests` with `X-Otto-Admin-Key` | `200` with every tester request, newest first. `404` without the key. See [tester requests](#tester-requests). |
@@ -49,7 +52,7 @@ A Rails API app. It registers installs of the phone app, checks their tokens and
 | `DELETE /push_registration` | `204` after the install's push registration and watched cars are deleted. |
 | `GET /up` | `200` when the app boots. |
 
-Every request except `POST /installs`, `GET /app_versions/<platform>`, `GET /admin`, `GET /admin/metrics`, `GET /admin/bills`, `POST /tester_requests`, `GET /admin/tester_requests`, `DELETE /admin/tester_requests/<id>`, `GET /feedback`, `GET /call_transcripts`, `GET /call_transcripts/<id>`, `GET /diagnostic_logs`, `GET /diagnostic_logs/<id>`, `GET /diagnosis_outcomes`, and `GET /up` sends `Authorization: Bearer <token>`. A missing or unknown token gets `401`. So does a request whose install is deleted after its token is checked and before it writes, such as a second `DELETE /install`, a `POST /usage/turns`, a `POST /voice_tokens`, or a `POST /call_transcripts` that races a delete. It leaves no row behind. A body is a JSON object in UTF-8 with fewer than 1,000 digits in a row, and anything else gets `400`. It is read only once the token and any limit by address or install have passed. A request body over 4,000,000 bytes gets `413` before it is parsed, chunked or not. Puma closes the connection of a sender that goes over 16,000,000 bytes, `RequestBodyLimit::CUT_OFF_BYTES`. A day is a UTC day.
+Every request except `POST /installs`, `GET /app_versions/<platform>`, `GET /report`, `POST /report_checks`, `GET /admin`, `GET /admin/metrics`, `GET /admin/bills`, `POST /tester_requests`, `GET /admin/tester_requests`, `DELETE /admin/tester_requests/<id>`, `GET /feedback`, `GET /call_transcripts`, `GET /call_transcripts/<id>`, `GET /diagnostic_logs`, `GET /diagnostic_logs/<id>`, `GET /diagnosis_outcomes`, and `GET /up` sends `Authorization: Bearer <token>`. A missing or unknown token gets `401`. So does a request whose install is deleted after its token is checked and before it writes, such as a second `DELETE /install`, a `POST /usage/turns`, a `POST /voice_tokens`, or a `POST /call_transcripts` that races a delete. It leaves no row behind. A body is a JSON object in UTF-8 with fewer than 1,000 digits in a row, and anything else gets `400`. It is read only once the token and any limit by address or install have passed. A request body over 4,000,000 bytes gets `413` before it is parsed, chunked or not. Puma closes the connection of a sender that goes over 16,000,000 bytes, `RequestBodyLimit::CUT_OFF_BYTES`. A day is a UTC day.
 
 When you add a field to a request, check the length or the exact format of its text before you convert, search, or tidy the text. The time that those steps take can grow with the square of the length. For example, `Time.iso8601` needs several seconds to read a time with 100,000 decimals.
 
@@ -169,6 +172,34 @@ The app check asks Google or Apple whether an install runs the real Otto app on 
 - `Install#keep_app_check` writes the install's one row in `app_checks` under the install's lock. A pass is final, so a late or repeated proof cannot undo it.
 - A Google failure gives `undecided`, not `failed`, and the answer is still `200`.
 - The backend records a phone's `unproven` word with `phone_` in front, so it never reads as one of the backend's own reasons.
+
+## Report seals
+
+A car history PDF carries a seal, so that a buyer can see whether anyone changed the file after Otto made it. The phone makes the PDF and sends only its SHA-256. `ReportSeal` signs the fingerprint, the time, and whether the install has passed the [app check](#app-check), and the backend stores nothing. The phone adds the line `%OTTO-SEAL <seal>` after the end of the PDF.
+
+- `GET /report` is the page where a buyer picks the PDF. The file stays in the browser, which hashes everything before the seal line and posts the hash and the seal to `POST /report_checks`. A changed byte, a cut, or anything added after the seal answers `changed`.
+- A seal proves that the file is unchanged. It does not prove that an entry is true, and the page says so. The seller can also make a second report that shows less, so each report names what the seller left out.
+- The request logs filter `sha256` and `seal`.
+- The signing key comes from `SECRET_KEY_BASE`. After a change to it, every older report answers `unknown_seal`, so keep the old secret as a rotation of `ReportSeal.verifier`.
+
+## Car transfers
+
+A seller can hand a car's history to its new owner with a link. The seller's phone seals the car with a key that only the link carries, so the backend holds bytes that it cannot open. `CarTransfer` holds the rules.
+
+| Request | Who | What it does |
+| --- | --- | --- |
+| `POST /car_transfers` with `claim` and `sealed` | Seller | Stores the sealed car and answers its `code` and `expires_at`. An install can have 10 waiting cars. |
+| `GET /car_transfers/:code` | Seller | Answers `waiting`, `taken` once a buyer's phone claimed the car, or `received` once that phone saved it. |
+| `DELETE /car_transfers/:code` | Seller | Cancels the transfer and deletes the car. Answers `409` once a buyer took it. |
+| `GET /car/:code` | Anyone | The page behind the link, which opens the app. It is the same page for every code. |
+| `POST /car_transfers/:code/open` with `claim` | Buyer | Answers the sealed car, when it was sent, and whether the seller's install had passed the [app check](#app-check). |
+| `POST /car_transfers/:code/take` with `claim` | Buyer | Gives the car to this install alone. The seller's install, and any install signed in to the same account, gets `403` here and from `open`, so a seller cannot use up their own link. |
+| `POST /car_transfers/:code/received` with `claim` | Buyer | Says that the phone saved the car. The backend then deletes the sealed car. |
+
+- The link is `/car/<code>#<key>`. A browser does not send the part after `#`, so the key reaches neither the backend nor its logs. The phone derives `claim` from the key, and the backend keeps only the SHA-256 of `claim`. So a code from a log opens nothing.
+- A phone that stops between `take` and `received` can open and take the car again. No other phone can.
+- A link works for 6 days. `DailyExpiry` then deletes the row, so a sealed car is gone within 7 days. **Delete my data** on the seller's phone deletes it at once.
+- The request logs filter `claim` and `sealed`.
 
 ## The monthly spend cap
 
@@ -584,7 +615,7 @@ The backend sends recall alerts through Firebase Cloud Messaging (FCM HTTP v1). 
 | Variable | Use |
 | --- | --- |
 | `DATABASE_URL` | The Postgres database. Production reads it and nothing else, so the database host can change without a code change, and fails to boot without it. Development and test default to the local `backend_development` and `backend_test` databases. |
-| `SECRET_KEY_BASE` | Rails' own secret. Production has no `credentials.yml.enc`. Keep it: the stored [Apple tokens](#apple-tokens) open only with it, so after a change an account that is deleted cannot be revoked at Apple until its user signs in again. |
+| `SECRET_KEY_BASE` | Rails' own secret. Production has no `credentials.yml.enc`. Keep it: [report seals](#report-seals) check only with it, and the stored [Apple tokens](#apple-tokens) open only with it, so after a change an account that is deleted cannot be revoked at Apple until its user signs in again. |
 | `VIN_HASH_KEY` | The key for VIN hashes, at least 64 characters, from `openssl rand -hex 32`. Production fails to boot without it. Keep it: a new key gives every car and its codes a new hash, so a consult after the change does not reuse an answer saved before it. Development and test use a fixed key that is not a secret. |
 | `GEMINI_API_KEY` | The Gemini key of the consult fallback to `gemini-4-neon`. Production fails to boot without it. |
 | `FEEDBACK_READ_KEY` | The admin key for `GET /feedback`, `GET /call_transcripts`, `GET /call_transcripts/<id>`, `GET /diagnostic_logs`, `GET /diagnostic_logs/<id>`, and `GET /diagnosis_outcomes`, from `openssl rand -hex 32`, at least 32 bytes. Optional. Without it, all six answer `404`. See [read the feedback](#read-the-feedback). |

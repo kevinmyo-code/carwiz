@@ -72,7 +72,7 @@ extension SharedScan {
         guesses = view.guesses.map { Guess(codes: $0.codes, repairs: $0.repairs, call: Date(timeIntervalSince1970: $0.callSeconds)) }
     }
 
-    private static func odometer(_ view: SharedOdometerView) -> Odometer {
+    static func odometer(_ view: SharedOdometerView) -> Odometer {
         guard let source = Odometer.Source(rawValue: view.source) else {
             preconditionFailure("no odometer source named \(view.source)")
         }
@@ -80,7 +80,7 @@ extension SharedScan {
     }
 
     private static func meaning(_ view: CodeMeaningView) -> String {
-        view is MakerSpecificMeaningView || view is UnknownMeaningView ? Words.shareScanMakerCode : CarCodes.meaning(view)
+        CarCodes.listed(view) ? CarCodes.meaning(view) : Words.shareScanMakerCode
     }
 
     private static func frame(_ view: SharedFrameView) -> Frame {

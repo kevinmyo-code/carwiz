@@ -108,7 +108,7 @@ class LogbookShotsTest {
     private fun Intervals() = ServiceIntervalsScreen(dailyDriver, Units.UsCustomary, onSave = {}, onBack = {}, modifier = page.background(OttoTheme.colors.page))
 
     @Composable
-    private fun Share() = ShareLogbookScreen(dailyDriver, Units.UsCustomary, onMakePdf = { PdfOutcome.Shared }, onBack = {}, modifier = page.background(OttoTheme.colors.page))
+    private fun Share() = ShareHistoryScreen(dailyDriver, Units.UsCustomary, sharing = HistorySharing({ PdfOutcome.Shared }, { PdfOutcome.Shared }), onGive = {}, onBack = {}, modifier = page.background(OttoTheme.colors.page))
 
     private fun palette(dark: Boolean) = if (dark) OttoColors.Dark else OttoColors.Light
 
@@ -162,7 +162,7 @@ class LogbookShotsTest {
         assertShows(palette(dark).sunk)
     }
 
-    private fun share(dark: Boolean) = shot("share-logbook-${look(dark)}", dark) { Share() }.apply {
+    private fun share(dark: Boolean) = shot("share-history-${look(dark)}", dark) { Share() }.apply {
         assertCorner(palette(dark).page)
         assertShows(palette(dark).card)
         assertShows(palette(dark).sunk)

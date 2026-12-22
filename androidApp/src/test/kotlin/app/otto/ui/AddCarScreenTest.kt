@@ -123,4 +123,11 @@ class AddCarScreenTest {
         addCar().performClick()
         assertEquals("The very long name of a ", added.single().name)
     }
+
+    @Test
+    fun aPhoneWithACameraCanScanTheVinIntoTheForm() {
+        thisPhoneHasACamera()
+        show()
+        compose.onNodeWithText("Scan with camera").performScrollTo().assertIsEnabled()
+    }
 }

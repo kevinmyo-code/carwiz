@@ -75,6 +75,11 @@ internal object PdfPage {
 
 internal open class PdfBlock(val height: Float, val draw: (Canvas, Float) -> Unit) {
     companion object {
+        fun joined(first: PdfBlock, second: PdfBlock) = PdfBlock(first.height + second.height) { canvas, top ->
+            first.draw(canvas, top)
+            second.draw(canvas, top + first.height)
+        }
+
         fun stack(texts: List<StaticLayout>, below: Float) = PdfBlock(texts.sumOf { it.height } + PdfPage.LINE_GAP * (texts.size - 1) + below) { canvas, top ->
             var y = top
             texts.forEach { text ->

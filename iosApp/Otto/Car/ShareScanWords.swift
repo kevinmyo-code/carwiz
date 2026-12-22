@@ -45,6 +45,6 @@ enum ShareScanWords {
     }
 
     static func fileName(_ car: String) -> String {
-        Words.shareScanPdfName(ShareLogbookWords.safeName(car))
+        Words.shareScanPdfName(ShareHistoryWords.safeName(car))
     }
 }

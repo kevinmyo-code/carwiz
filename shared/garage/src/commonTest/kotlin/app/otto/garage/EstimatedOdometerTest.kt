@@ -110,7 +110,7 @@ class EstimatedOdometerTest {
 
     @Test
     fun aLogbookSharedWithABuyerHoldsNoEstimate() {
-        assertEquals(Miles(50_000), driven.car(civic)?.sharedLogbook(LogbookShare(vin = false, details = false, codes = false))?.miles)
+        assertEquals(Miles(50_000), driven.car(civic)?.sharedHistory(HistoryShare(), healthNow, TimeZone.UTC)?.odometer?.miles)
     }
 
     private val drove = DriveSince(start, start + 1.days, start + 2.days, 80.5)

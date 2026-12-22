@@ -225,67 +225,6 @@ enum Words {
     static let logbookNoteHint = "Oil grade, parts, anything to remember"
     static let logbookNoteWrong = "Keep it to 500 characters."
     static let logbookEmpty = "No entries yet. Add one here, or tell Otto on a call when a service is done."
-    static let shareLogbook = "Share logbook"
-    static let shareLogbookLine = "A PDF for a buyer"
-    static let shareIntro = "A PDF for a buyer. You choose what it shows."
-    static let shareShow = "Show to the buyer"
-    static let shareVinSwitch = "VIN"
-    static let shareVinHelp = "So a buyer can look up the car's history"
-    static let shareDetailsSwitch = "Details"
-    static let shareDetailsHelp = "Cost, who did the work, and your note on each entry"
-    static let shareCodesSwitch = "Codes"
-    static let shareCodesHelp = "Codes found by scans, and when they were cleared"
-    static let shareBuyerSees = "What the buyer sees"
-    static let sharePageLabel = "Service logbook"
-    static func shareVin(_ a1: some CustomStringConvertible) -> String { "VIN \(a1)" }
-    static let shareVinHidden = "VIN not shown"
-    static func shareSharedOn(_ a1: some CustomStringConvertible) -> String { "Shared \(a1)" }
-    static func shareJoinedTwo(_ a1: some CustomStringConvertible, _ a2: some CustomStringConvertible) -> String { "\(a1) · \(a2)" }
-    static func shareJoinedThree(_ a1: some CustomStringConvertible, _ a2: some CustomStringConvertible, _ a3: some CustomStringConvertible) -> String { "\(a1) · \(a2) · \(a3)" }
-    static func shareDoneBy(_ a1: some CustomStringConvertible) -> String { "Done by \(a1)" }
-    static func shareMore(_ count: some BinaryInteger) -> String { count == 1 ? "and \(count) more" : "and \(count) more" }
-    static let sharePageEmpty = "No entries yet"
-    static let shareMakePdf = "Make PDF"
-    static func sharePdfName(_ a1: some CustomStringConvertible) -> String { "\(a1) logbook.pdf" }
-    static func sharePdfSubject(_ a1: some CustomStringConvertible) -> String { "\(a1) service logbook" }
-    static func sharePdfFoot(_ a1: some BinaryInteger, _ a2: some BinaryInteger) -> String { "Made with Otto · Page \(a1) of \(a2)" }
-    static let sharePdfFailed = "Could not make the PDF. Try again."
-    static let shareScan = "Share scan"
-    static let shareScanLine = "A PDF for a mechanic"
-    static let shareScanIntro = "A PDF of the last scan. You choose what it shows."
-    static let shareScanShow = "Show to the mechanic"
-    static let shareScanVinHelp = "So a mechanic can look up parts and bulletins for your exact car"
-    static let shareScanGuessSwitch = "Otto's guess"
-    static let shareScanGuessHelp = "What Otto thinks is wrong, kept apart from what the car reported"
-    static let shareScanMechanicSees = "What the mechanic sees"
-    static let shareScanPageLabel = "Vehicle scan report"
-    static func shareScanScanned(_ a1: some CustomStringConvertible) -> String { "Scanned \(a1)" }
-    static func shareScanMilesCar(_ a1: some CustomStringConvertible, _ a2: some CustomStringConvertible) -> String { "\(a1), read from the car \(a2)" }
-    static func shareScanMilesTold(_ a1: some CustomStringConvertible, _ a2: some CustomStringConvertible) -> String { "\(a1), from the owner \(a2)" }
-    static func shareScanMilesEstimated(_ a1: some CustomStringConvertible, _ a2: some CustomStringConvertible) -> String { "About \(a1), estimated \(a2)" }
-    static let shareScanLight = "Check engine light"
-    static let shareScanLightOn = "On"
-    static let shareScanLightOff = "Off"
-    static let shareScanNotRead = "Not read"
-    static func shareScanCodesNoAnswer(_ a1: some CustomStringConvertible) -> String { "The car gave no answer for \(a1) codes." }
-    static func shareScanCodesNotRead(_ a1: some CustomStringConvertible) -> String { "The \(a1) codes did not read." }
-    static let shareScanMakerCode = "Maker-specific code with no public meaning in Otto's list."
-    static let shareScanBmwNotRead = "The BMW engine codes did not read."
-    static let shareScanBmwUnlisted = "BMW engine code with no meaning in Otto's list."
-    static func shareScanFrame(_ a1: some CustomStringConvertible) -> String { "Freeze frame for \(a1)" }
-    static func shareScanFrameRead(_ a1: some CustomStringConvertible, _ a2: some CustomStringConvertible) -> String { "Saved by the car when \(a1) set. Read \(a2)." }
-    static let shareScanNoFrame = "The car saved no freeze frame."
-    static let shareScanFrameNotRead = "The freeze frame did not read."
-    static let shareScanMonitors = "Readiness monitors"
-    static let shareScanMonitorsNotRead = "The readiness monitors did not read."
-    static let shareScanNoMonitors = "The car listed no readiness monitors."
-    static func shareScanLastClear(_ a1: some CustomStringConvertible) -> String { "Codes last cleared with Otto \(a1)" }
-    static let shareScanGuessHead = "Otto's guess, not from the car"
-    static let shareScanGuessNote = "From a call between the owner and Otto, an AI assistant. Not tested on the car."
-    static func shareScanGuessOrder(_ a1: some CustomStringConvertible) -> String { "Most likely first: \(a1)" }
-    static let shareScanSource = "Read from the car through its OBD port. Code meanings come from code lists, not from the car."
-    static func shareScanPdfName(_ a1: some CustomStringConvertible) -> String { "\(a1) scan.pdf" }
-    static func shareScanPdfSubject(_ a1: some CustomStringConvertible) -> String { "\(a1) scan report" }
     static let entryAddedOnCall = "Added on a call"
     static let entryAddedByYou = "Added by you"
     static let entryEdit = "Edit entry"
@@ -499,6 +438,7 @@ enum Words {
     static let callPhotoSent = "Photo sent to Otto"
     static let callPhotoUnreadable = "Otto could not open that photo. Try another one."
     static let callPhotoCallOver = "The call ended before the photo reached Otto. Call him again to send it."
+    static let callPhotoCameraRefused = "Otto can't open the camera without your permission. Allow it in your phone's settings, or choose a photo."
     static let callPhotoNoApp = "No app on this phone can do that. Try the other photo option."
     static let callBluetoothInSettings = "Allow it in the app settings, under Permissions."
     static let callMicInSettings = "Tap Speaker to allow it. If Android does not ask, allow the microphone in the app settings, then call Otto again."

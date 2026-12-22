@@ -130,7 +130,7 @@ fun Resources.codeMeaning(code: DtcCode, make: String?): String = CodeMeanings.o
 }
 
 @Composable
-fun listedMeaning(code: DtcCode, make: String?): String? = LocalResources.current.listed(CodeMeanings.of(code, make))
+fun printedMeaning(code: DtcCode, make: String?): String = LocalResources.current.listed(CodeMeanings.of(code, make)) ?: stringResource(R.string.share_scan_maker_code)
 
 private fun Resources.listed(meaning: CodeMeaning): String? = when (meaning) {
     is CodeMeaning.Known -> meaning.text

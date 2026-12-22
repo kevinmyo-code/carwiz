@@ -14,7 +14,7 @@ internal fun mergedPart(key: PartKey, older: JsonElement, newer: JsonElement): J
     }
 }
 
-private fun CarPiece.over(older: CarPiece): CarPiece = when (this) {
+internal fun CarPiece.over(older: CarPiece): CarPiece = when (this) {
     is CarPiece.Identity -> CarPiece.Identity(vin ?: (older as CarPiece.Identity).vin)
     is CarPiece.Named -> if (byOtto && !(older as CarPiece.Named).byOtto) older else this
     is CarPiece.Told -> copy(details = details.orElse((older as CarPiece.Told).details))
@@ -23,6 +23,7 @@ private fun CarPiece.over(older: CarPiece): CarPiece = when (this) {
     is CarPiece.OdometerRead -> readOver(older as CarPiece.OdometerRead)
     is CarPiece.Logged -> if ((older as CarPiece.Logged).copies > copies) older else this
     is CarPiece.Diagnosed -> CarPiece.Diagnosed(diagnosis.over((older as CarPiece.Diagnosed).diagnosis))
+    is CarPiece.LeftFactoryWith -> if ((older as CarPiece.LeftFactoryWith).sheet.givenAt > sheet.givenAt) older else this
     is CarPiece.Interval, is CarPiece.Scanned, is CarPiece.Cleared -> this
 }
 

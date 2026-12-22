@@ -5,7 +5,6 @@ enum MaintenancePage {
     case logbook
     case entry(name: String, untilSaved: String? = nil)
     case intervals
-    indirect case share(back: MaintenancePage)
 }
 
 struct MaintenancePages: View {
@@ -14,6 +13,7 @@ struct MaintenancePages: View {
     @ObservedObject var garage: GarageModel
     let synced: Bool
     let onPage: (MaintenancePage) -> Void
+    let onShare: () -> Void
     let onBack: () -> Void
 
     @State private var editing: LoggedService?
@@ -30,7 +30,7 @@ struct MaintenancePages: View {
                 onOdometer: { garage.saveOdometer($0, for: car) },
                 onLogbook: { onPage(.logbook) },
                 onIntervals: { onPage(.intervals) },
-                onShare: { onPage(.share(back: .maintenance)) },
+                onShare: onShare,
                 onBack: onBack
             )
         case .logbook:
@@ -46,14 +46,6 @@ struct MaintenancePages: View {
                     onPage(.maintenance)
                 },
                 onBack: { onPage(.maintenance) }
-            )
-        case let .share(back):
-            ShareLogbookScreen(
-                car: car,
-                distanceSymbol: garage.distanceSymbol,
-                logbook: { garage.sharedLogbook($0, for: car) },
-                pdfFile: garage.pdfFile,
-                onBack: { onPage(back) }
             )
         case let .entry(name, untilSaved):
             if let entry = car.maintenance.entry(named: name) ?? untilSaved.flatMap(car.maintenance.entry(named:)) ?? editing, let stored = entry.stored {
@@ -89,7 +81,7 @@ struct MaintenancePages: View {
             wrongLogbookFields: garage.wrongLogbookFields,
             onLog: { garage.log($0, for: car) },
             onOpen: { onPage(.entry(name: $0.name)) },
-            onShare: { onPage(.share(back: .logbook)) },
+            onShare: onShare,
             onBack: { onPage(.maintenance) }
         )
     }

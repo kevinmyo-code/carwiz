@@ -64,6 +64,7 @@ class OpenLogbookEntryTest {
                     onIntervals = {},
                     onOdometer = {},
                 ),
+                noGiving,
                 onGo = { route = it },
             )
         }

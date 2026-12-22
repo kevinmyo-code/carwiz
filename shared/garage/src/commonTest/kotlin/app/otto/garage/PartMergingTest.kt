@@ -82,6 +82,14 @@ class PartMergingTest {
     }
 
     @Test
+    fun theBuildSheetGivenLaterWinsWholeWhicheverSideHasIt() {
+        val first = """{"givenAt":5,"options":[{"code":"688","name":"Harman Kardon"},{"name":"Sunroof"}]}"""
+        val second = """{"givenAt":9,"options":[{"name":"Tow package"}]}"""
+        assertMerged(second, older = first, newer = second, "buildSheet")
+        assertMerged(second, older = second, newer = first, "buildSheet")
+    }
+
+    @Test
     fun theNewerIntervalWinsWhole() {
         assertMerged("""{"months":9}""", older = """{"miles":3000}""", newer = """{"months":9}""", "interval", "OilChange")
         assertMerged("""{"miles":3000}""", older = """{"months":9}""", newer = """{"miles":3000}""", "interval", "OilChange")

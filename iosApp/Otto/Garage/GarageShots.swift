@@ -15,7 +15,6 @@ enum GarageShot {
     case guide(GarageShown.Car, RepairGuide)
     case logbook(GarageShown.Car, adding: Bool)
     case logbookEntry(GarageShown.Car, LogbookEntryScreen.Asking)
-    case share(GarageShown.Car, SharedLogbook.Shows, SharedLogbook)
     case freezeFrame(CarCodes.Row, CodeFrame.Trend?)
     case adapter(GarageShown)
     case addCar
@@ -66,9 +65,6 @@ enum GarageShot {
         "logbook-entry": .logbookEntry(cars[0], .nothing),
         "edit-entry": .logbookEntry(cars[0], .edit),
         "delete-entry": .logbookEntry(cars[0], .delete),
-        "share-logbook": .share(cars[0], SharedLogbook.Shows(), SharedLogbook(vin: nil, distance: 93_342, entries: 3, table: Logbook.Table(lines: [belt, tires, oil].map { Logbook.Line.service(withoutDetails($0)) }, showsCost: false))),
-        "share-logbook-all": .share(cars[0], SharedLogbook.Shows(vin: true, details: true, codes: true), SharedLogbook(vin: cars[0].vin, distance: 93_342, entries: 3, table: dailyMaintenance.logbook.all)),
-        "share-logbook-none": .share(cars[1], SharedLogbook.Shows(), .empty),
         "freezeframe": .freezeFrame(troubleCodes.rows[0], nil),
         "freezeframetrend": .freezeFrame(CarCodes.Row(code: "P0301", kinds: [.stored], meaning: "Cylinder 1 Misfire Detected", frame: .saved(shortFrame)), leanTrend),
         "freezeframenone": .freezeFrame(troubleCodes.rows[1], nil),
@@ -108,12 +104,6 @@ enum GarageShot {
     private static let tires = LoggedService(id: 1, work: .listed("TireRotation"), done: .on(DateComponents(year: 2026, month: 7, day: 6)), distance: 89_400, symbol: "mi", stored: LoggedService.Stored(name: "tires", addedOnCall: false, source: nil), details: LoggedService.Details(costCents: 4_000))
 
     private static let oil = LoggedService(id: 2, work: .listed("OilChange"), done: .on(DateComponents(year: 2026, month: 5, day: 20)), distance: 88_120, symbol: "mi", stored: LoggedService.Stored(name: "oil", addedOnCall: true, source: nil), details: LoggedService.Details(costCents: 6_200))
-
-    private static func withoutDetails(_ entry: LoggedService) -> LoggedService {
-        var shared = entry
-        shared.details = LoggedService.Details()
-        return shared
-    }
 
     private static func day(_ month: Int, _ day: Int) -> Date {
         Calendar.gregorian.date(from: DateComponents(year: 2026, month: month, day: day, hour: 12)) ?? scanned
@@ -255,7 +245,7 @@ enum GarageShot {
         return truck
     }()
 
-    private static let builtTruck = GarageShown.Car(
+    static let builtTruck = GarageShown.Car(
         id: "c7",
         name: "Weekend truck",
         vin: "1FTEW1EG0GZ000000",
@@ -362,7 +352,7 @@ struct GarageShotView: View {
         case let .adapter(shown):
             AdapterScreen(shown: shown, actions: actions, onForget: {}, onBack: {})
         case let .car(car, typingVin):
-            CarScreen(car: car, scan: .idle, scanActions: actions, callLive: false, onRename: { _ in }, vinCheck: { _ in "Empty" }, onTypeVin: { _ in }, onMaintenance: {}, onPhoto: { _ in }, onRemovePhoto: {}, onCall: {}, onAsk: { _ in }, onRepairAnswer: { _, _ in }, onLiveData: {}, onSwitch: {}, onDriveHistory: {}, onHealthHistory: {}, onGuides: {}, onOpenCode: { _ in }, onCodes: { _ in }, onShareScan: {}, onBack: {}, startsTypingVin: typingVin)
+            CarScreen(car: car, scan: .idle, scanActions: actions, callLive: false, onRename: { _ in }, vinCheck: { _ in "Empty" }, onTypeVin: { _ in }, buildSheet: .ignored, onMaintenance: {}, onPhoto: { _ in }, onRemovePhoto: {}, onCall: {}, onAsk: { _ in }, onRepairAnswer: { _, _ in }, onLiveData: {}, onSwitch: {}, onDriveHistory: {}, onHealthHistory: {}, onGuides: {}, onOpenCode: { _ in }, onCodes: { _ in }, onShareScan: {}, onBack: {}, startsTypingVin: typingVin)
         case let .aboutCar(car):
             ScrollView {
                 VStack(alignment: .leading, spacing: OttoSpace.apart) {
@@ -390,8 +380,6 @@ struct GarageShotView: View {
             if let entry = car.maintenance.log.first, let stored = entry.stored {
                 LogbookEntryScreen(car: car, entry: entry, stored: stored, distanceSymbol: "mi", synced: true, wrongFields: { _, _ in [] }, onEditing: { _ in }, onEdit: { _, _ in }, onDelete: {}, onBack: {}, startsAsking: asking)
             }
-        case let .share(car, shows, logbook):
-            ShareLogbookScreen(car: car, distanceSymbol: "mi", logbook: { _ in logbook }, pdfFile: { FileManager.default.temporaryDirectory.appendingPathComponent($0) }, onBack: {}, startsShowing: shows)
         case let .freezeFrame(code, trend):
             FreezeFrameScreen(code: code, trend: trend, onBack: {})
         case .addCar:
