@@ -22,6 +22,7 @@ import kotlin.test.assertEquals
 import kotlin.time.Instant
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
 
 class GarageLogChangesTest {
     private val now = Instant.parse("2026-12-13T10:00:00Z")
@@ -39,7 +40,7 @@ class GarageLogChangesTest {
         }
     }
     private val garage = SavedGarage(GarageStore(file, setAside = {}))
-    private val book = GarageMaintenanceBook(garage, now = { now })
+    private val book = GarageMaintenanceBook(garage, now = { now }, zone = { TimeZone.UTC })
 
     private suspend fun savedLog(id: CarId) = GarageStore(file, setAside = {}).load().garage.car(id)!!.maintenance.entries
 
@@ -64,6 +65,16 @@ class GarageLogChangesTest {
         assertEquals(LogChange.Saved, book.delete(NumberedEntry(0, oil)))
         assertEquals(listOf(corrected), savedLog(moose))
         assertEquals(emptyList(), savedLog(civic))
+    }
+
+    @Test
+    fun aServiceToldOnACallMovesTheOdometerAndACorrectionFollows() = runTest {
+        garage.update { it.add(moose, "Moose") }
+        val today = oil.copy(done = DoneWhen.On(LocalDate.parse("2026-12-13")))
+        book.log(today)
+        assertEquals(Miles(61_500), garage.load().car(moose)!!.odometers.current?.miles)
+        book.edit(NumberedEntry(0, today), today.copy(mileage = Miles(61_300)))
+        assertEquals(Miles(61_300), garage.load().car(moose)!!.odometers.current?.miles)
     }
 
     @Test

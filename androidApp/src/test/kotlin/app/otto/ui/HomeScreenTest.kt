@@ -172,6 +172,14 @@ class HomeScreenTest {
     }
 
     @Test
+    fun aCarStillCheckingItselfAfterAClearDoesNotSayAllClear() {
+        show(HomeCar.Own(car("Corolla", justCleared()).drivenTo(48_000)))
+        compose.onNodeWithText("All clear").assertDoesNotExist()
+        compose.onNodeWithText("No codes so far").assertExists()
+        compose.onNodeWithText("3 of 7 monitors ready", substring = true).assertExists()
+    }
+
+    @Test
     fun aCarNeverScannedSaysSoOnItsCodesTile() {
         show(HomeCar.Own(truck.drivenTo(12_000)))
         tile("Codes", "Not scanned yet").assertExists()

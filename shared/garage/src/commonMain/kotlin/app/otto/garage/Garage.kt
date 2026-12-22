@@ -38,9 +38,11 @@ data class SavedCar(
 
     internal fun readFromCar(read: OdometerFromCar, at: Instant): SavedCar {
         if (read.vin != vin) return this
-        val reading = carReading(read.odometer, at) ?: return this
-        return copy(odometers = odometers + reading, notKnown = notKnown - CriticalDetail.Odometer)
+        return carReading(read.odometer, at)?.let(::readOdometer) ?: this
     }
+
+    internal fun readOdometer(reading: OdometerReading): SavedCar =
+        copy(odometers = odometers + reading, notKnown = notKnown - CriticalDetail.Odometer)
 
     companion object {
         const val SCANS_KEPT = 200
@@ -88,7 +90,7 @@ data class Garage(
         change(id) { it.copy(notKnown = it.notKnown + details.associateWith { at }) }
 
     fun readOdometer(id: CarId, reading: OdometerReading): Garage =
-        change(id) { it.copy(odometers = it.odometers + reading, notKnown = it.notKnown - CriticalDetail.Odometer) }
+        change(id) { it.readOdometer(reading) }
 
     fun readOdometerFromCar(read: OdometerFromCar, at: Instant): Garage {
         val owner = carWith(read.vin) ?: return this

@@ -53,6 +53,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Instant
+import kotlinx.datetime.TimeZone
 
 class CarSnapshotsTest {
     private val at = Instant.parse("2026-12-11T08:00:00Z")
@@ -207,7 +208,7 @@ class CarSnapshotsTest {
     fun ottoGetsTheCarsMaintenanceLogAndOnlyTheQuickCheckItemsStillToAsk() {
         val oil = ServiceEntry(ServiceWork.Listed(ServiceItem.OilChange), DoneWhen.About(3, at - 1.days), Miles(61_000), EntrySource.Call)
         val garage = Garage(cars = listOf(car("GTI")), selected = SelectedCar.Own(CarId("GTI")))
-            .logService(CarId("GTI"), oil)
+            .logService(CarId("GTI"), oil, at, TimeZone.UTC)
             .serviceNotKnown(CarId("GTI"), ServiceItem.BrakePads, at - 2.days)
         val setup = (carSnapshot(garage, at, Units.UsCustomary) as CarSnapshot.NotScanned).setup
         assertEquals(listOf(oil), setup.log)
