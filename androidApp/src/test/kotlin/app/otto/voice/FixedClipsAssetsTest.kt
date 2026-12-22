@@ -23,7 +23,7 @@ class FixedClipsAssetsTest {
     }
 
     private fun style(speaker: SonicSpeaker, tone: Tone): String =
-        Json.parseToJsonElement(SonicWire.generation("clip", "words", tone, speaker)).jsonObject.getValue("generation_config").toString()
+        Json.parseToJsonElement(SonicWire.words("clip", "words", tone, speaker, first = true)).jsonObject.getValue("generation_config").toString()
 
     private fun bytes(voice: OttoVoice, clip: ManifestClip): ByteArray = files.read(FixedClips.inFolder(voice, clip.file))
 

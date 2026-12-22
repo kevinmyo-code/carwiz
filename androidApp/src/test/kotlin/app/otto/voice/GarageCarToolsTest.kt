@@ -38,6 +38,8 @@ class GarageCarToolsTest {
 
     private fun second(s: Int) = callStart + s.seconds
 
+    private fun GarageCarTools.note(said: String? = null) = LiveBlock.of(live(), said, before = emptyList()).text
+
     @Test
     fun theCardOwnerReadsTheOwnCarIdWithoutBuildingASnapshot() {
         val tools = GarageCarTools(
@@ -95,22 +97,21 @@ class GarageCarToolsTest {
                 LivePid.EngineSpeed to listOf(LiveSample(second(8), Reading.Read(1726.0))),
             ),
         )
-        val answer = LiveBlock.of(tools(live).live()).text
-        val lines = answer.lines()
-        assertEquals("- engine speed: 1726 rpm, 2 s ago", lines[2])
-        assertEquals("- vehicle speed: not read (timed out), 1 s ago", lines[3])
+        val lines = tools(live).note("What are the revs?").lines()
+        assertEquals("- engine speed: running, 1726 rpm", lines[2])
+        assertEquals("- vehicle speed: not read (timed out)", lines[3])
         assertTrue(lines[4].startsWith("Not supported by this car: engine load, coolant temperature, "))
         assertTrue("engine speed," !in lines[4])
     }
 
     @Test
     fun aSilentCarAndAMissingAdapterAreToldApart() = runTest {
-        val silent = tools(CallLive(LiveStatus.CarSilent(Reading.NotRead.NoData), emptyMap())).live().let(LiveBlock::of).text
+        val silent = tools(CallLive(LiveStatus.CarSilent(Reading.NotRead.NoData), emptyMap())).note()
         assertTrue(silent.contains("The car is not answering live data requests (the adapter answered, but the car's computer did not). The ignition may be off."), silent)
         assertEquals(1, Regex("may be off").findAll(silent).count())
-        assertTrue(tools(CallLive(LiveStatus.NoAdapter, emptyMap())).live().let(LiveBlock::of).text.contains("the adapter is not connected"))
-        assertTrue(tools(CallLive(LiveStatus.Asking, emptyMap())).live().let(LiveBlock::of).text.contains("Live data is still starting"))
-        assertTrue(tools(CallLive(LiveStatus.NothingSupported, emptyMap())).live().let(LiveBlock::of).text.contains("This car reports none of the live values"))
+        assertTrue(tools(CallLive(LiveStatus.NoAdapter, emptyMap())).note().contains("the adapter is not connected"))
+        assertTrue(tools(CallLive(LiveStatus.Asking, emptyMap())).note().contains("Live data is still starting"))
+        assertTrue(tools(CallLive(LiveStatus.NothingSupported, emptyMap())).note().contains("This car reports none of the live values"))
     }
 
     @Test
@@ -120,8 +121,8 @@ class GarageCarToolsTest {
             mapOf(LivePid.OxygenSensor3 to listOf(LiveSample(second(9), Reading.Read(0.45)))),
             OxygenSensorLayout.FourBanksOfTwo,
         )
-        val answer = LiveBlock.of(tools(live).live()).text
-        assertTrue("- oxygen sensor bank 2 sensor 1: 0.45 V, 1 s ago" in answer, answer)
+        val answer = tools(live).note("What does the O2 sensor say?")
+        assertTrue("- oxygen sensor bank 2 sensor 1: 0.45 V\n" in answer, answer)
         assertTrue("oxygen sensor bank 1 sensor 3" !in answer, answer)
         assertTrue("oxygen sensor bank 4 sensor 2" in answer.lines().single { it.startsWith("Not supported") }, answer)
     }
@@ -137,18 +138,18 @@ class GarageCarToolsTest {
 
     @Test
     fun aUsPhoneHearsSpeedInMilesPerHourAndTemperaturesInFahrenheit() = runTest {
-        val answer = LiveBlock.of(tools(drivingWarm, units = Units.UsCustomary).live()).text
-        assertTrue("- coolant temperature: 194 °F, 2 s ago" in answer, answer)
-        assertTrue("- vehicle speed: 31 mph, 1 s ago" in answer, answer)
-        assertTrue("- intake air temperature: 77 °F, 2 s ago" in answer, answer)
+        val answer = tools(drivingWarm, units = Units.UsCustomary).note("Read me the numbers.")
+        assertTrue("- coolant temperature: normal, 194 °F\n" in answer, answer)
+        assertTrue("- vehicle speed: moving, 31 mph\n" in answer, answer)
+        assertTrue("- intake air temperature: 77 °F\n" in answer, answer)
     }
 
     @Test
     fun aPhoneElsewhereHearsSpeedInKilometresPerHourAndTemperaturesInCelsius() = runTest {
-        val answer = LiveBlock.of(tools(drivingWarm, units = Units.Metric).live()).text
-        assertTrue("- coolant temperature: 90 °C, 2 s ago" in answer, answer)
-        assertTrue("- vehicle speed: 50 km/h, 1 s ago" in answer, answer)
-        assertTrue("- intake air temperature: 25 °C, 2 s ago" in answer, answer)
+        val answer = tools(drivingWarm, units = Units.Metric).note("Read me the numbers.")
+        assertTrue("- coolant temperature: normal, 90 °C\n" in answer, answer)
+        assertTrue("- vehicle speed: moving, 50 km/h\n" in answer, answer)
+        assertTrue("- intake air temperature: 25 °C\n" in answer, answer)
     }
 
     @Test
@@ -169,9 +170,9 @@ class GarageCarToolsTest {
                 LivePid.LongTermFuelTrimBank1 to listOf(LiveSample(second(9), Reading.Read(10.15625))),
             ),
         )
-        val lines = LiveBlock.of(tools(live).live()).text.lines()
-        assertEquals("- short term fuel trim bank 1: -3.1 %, 1 s ago", lines[2])
-        assertEquals("- long term fuel trim bank 1: +10.2 %, 1 s ago", lines[3])
+        val lines = tools(live).note("How are the fuel trims?").lines()
+        assertEquals("- short term fuel trim bank 1: normal, -3.1 %", lines[2])
+        assertEquals("- long term fuel trim bank 1: adding more fuel than normal, so the engine runs lean, +10.2 %", lines[3])
     }
 
     @Test
@@ -183,8 +184,8 @@ class GarageCarToolsTest {
                 LivePid.EngineSpeed to listOf(LiveSample(second(9), Reading.NotRead.NoData)),
             ),
         )
-        val text = LiveBlock.of(tools(live).live()).text
-        assertTrue("- engine speed: not read (the car's computer did not answer that request; it may not support it), 1 s ago" in text, text)
+        val text = tools(live).note()
+        assertTrue("- engine speed: not read (the car's computer did not answer that request; it may not support it)\n" in text, text)
         assertTrue("ignition" !in text, text)
     }
 }

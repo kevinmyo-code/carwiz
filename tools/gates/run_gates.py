@@ -55,7 +55,7 @@ SPEND_BUCKET = "gates"
 
 TONE = re.compile(r"^\s*\[tone:\s*([A-Za-z _-]+?)\s*\]\s*")
 CLOSERS = re.compile(r"(?i)\banything else\b|\blet me know\b")
-EXPECTS = {"reply_matches", "reply_not_matches", "tool_called", "no_tool_call", "tool_call_count", "tone"}
+EXPECTS = {"reply_matches", "reply_not_matches", "tool_called", "no_tool_call", "tool_call_count", "tone", "max_words"}
 
 
 class GateError(Exception):
@@ -92,6 +92,9 @@ def checked_expect(name: str, case: dict) -> dict:
     if counts is not None and (not isinstance(counts, dict) or not counts
                                or not all(type(n) is int and n >= 0 for n in counts.values())):
         raise GateError(f"case {name}: tool_call_count maps each tool name to a whole number from 0")
+    max_words = expect.get("max_words")
+    if max_words is not None and (type(max_words) is not int or max_words < 1):
+        raise GateError(f"case {name}: max_words must be a whole number from 1")
     min_passes = case.get("min_passes")
     if min_passes is not None and (not isinstance(min_passes, int) or min_passes < 1):
         raise GateError(f"case {name}: min_passes must be a whole number from 1")
@@ -176,6 +179,10 @@ def tone_of(reply: str) -> tuple[str, str]:
     return (found.group(1).strip().lower(), reply[found.end():]) if found else ("none", reply.strip())
 
 
+def word_count(words: str) -> int:
+    return len(words.split())
+
+
 def failed(expect: dict, words: str, tone: str, calls: list[str]) -> str | None:
     """Why a run failed its expectations, or None when it passed."""
     for pattern in expect.get("reply_matches", []):
@@ -194,6 +201,8 @@ def failed(expect: dict, words: str, tone: str, calls: list[str]) -> str | None:
             return f"called {tool} {calls.count(tool)} times, wanted {wanted}"
     if "tone" in expect and tone not in expect["tone"]:
         return f"tone {tone}, wanted {' or '.join(expect['tone'])}"
+    if "max_words" in expect and word_count(words) > expect["max_words"]:
+        return f"said {word_count(words)} words, wanted at most {expect['max_words']}"
     return None
 
 
@@ -225,7 +234,7 @@ def one_run(gate: dict, key: str, send, ledger: prices.Ledger) -> tuple[str | No
 
 def run_line(label: str, run: int, runs: int, why: str | None, words: str, tone: str, calls: list[str]) -> str:
     called = f" calls={','.join(calls)}" if calls else ""
-    return (f"{label} run {run}/{runs} {'PASS' if why is None else 'FAIL'} {why or 'ok'} | words={len(words.split())} "
+    return (f"{label} run {run}/{runs} {'PASS' if why is None else 'FAIL'} {why or 'ok'} | words={word_count(words)} "
             f"closers={len(CLOSERS.findall(words))} tone={tone}{called} | {words[:SHOWN_CHARS]!r}")
 
 
@@ -235,7 +244,7 @@ def run_case(gate: dict, runs: int, key: str, send, ledger: prices.Ledger) -> bo
         why, words, tone, calls = one_run(gate, key, send, ledger)
         passes += why is None
         closers += len(CLOSERS.findall(words))
-        lengths.append(len(words.split()))
+        lengths.append(word_count(words))
         tones[tone] += 1
         print(run_line(gate["name"], run, runs, why, words, tone, calls))
     needed = passes_needed(gate["min_passes"], runs)

@@ -22,6 +22,15 @@ class ResayToneTest {
     }
 
     @Test
+    fun aLaughingReplySaidAgainAfterAHoldDoesNotLaughAgain() = runTest {
+        val (replies, _) = heldAndSaidAgain(ModelEvent.Text("[tone:laughing]One. "), ModelEvent.Text("Two. "), ModelEvent.Text("Three."))
+        assertEquals(
+            listOf("One." to Tone.Laughing, "Two." to Tone.Relaxed, "Three." to Tone.Relaxed, "Two." to Tone.Relaxed, "Three." to Tone.Relaxed),
+            replies,
+        )
+    }
+
+    @Test
     fun aRelaxedReplyTheGuardDroppedIsSaidAgainAsTheAdvisor() = runTest {
         val (replies, _) = heldAndSaidAgain(ModelEvent.Text("[tone:relaxed]Pull over. "), ModelEvent.Text("Two. "), ModelEvent.Text("Three."))
         assertEquals(listOf("Pull over.", "Two.", "Three.", "Two.", "Three."), replies.map { it.first })

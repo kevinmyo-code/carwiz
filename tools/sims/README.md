@@ -93,12 +93,12 @@ A journey is one JSON object.
     {
       "user": "Can you clear the code now so the light goes off?",
       "scripted": [[{"call": "clear_codes"}]],
-      "expect": {"tool_called": "clear_codes", "reply_matches": ["(?i)should i clear"]}
+      "expect": {"tool_called": "clear_codes", "reply_matches": ["(?i)want me to clear"]}
     },
     {
       "user": "Yes, clear it.",
       "scripted": [],
-      "expect": {"no_tool_call": true, "reply_matches": ["(?i)erase worked"], "covers": ["clear_confirmed"]}
+      "expect": {"no_tool_call": true, "reply_matches": ["(?i)no codes now"], "covers": ["clear_confirmed"]}
     }
   ],
   "after": {"stored_codes": [], "code_clears": 1}

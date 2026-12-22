@@ -15,6 +15,7 @@ object ModelPrompt {
         val afterLatestUserMessage = request.conversation.indexOfLast { it is ModelMessage.FromUser } + 1
         val notes = listOfNotNull(request.live.text, request.cue?.line).map(PromptTurn::Note)
         val toolsWithheld = listOfNotNull(ANSWER_WITHOUT_TOOLS.takeIf { request.toolUse == ToolUse.Withheld && request.tools.isNotEmpty() }).map(PromptTurn::Note)
-        return listOf(PromptTurn.Note(request.facts)) + conversation.take(afterLatestUserMessage) + notes + conversation.drop(afterLatestUserMessage) + toolsWithheld
+        val length = listOfNotNull(ReplyLength.of(request.conversation)?.note).map(PromptTurn::Note)
+        return listOf(PromptTurn.Note(request.facts)) + conversation.take(afterLatestUserMessage) + notes + conversation.drop(afterLatestUserMessage) + toolsWithheld + length
     }
 }

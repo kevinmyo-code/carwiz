@@ -336,7 +336,7 @@ class SentenceSpeechTest {
         val silent = object : TextToSpeech {
             override suspend fun warmUp() = Unit
 
-            override fun speak(sentence: String, tone: Tone): Flow<ReplyAudio> = emptyFlow()
+            override fun speak(run: Flow<SpeechPiece>, tone: Tone): Flow<SpeechSound> = emptyFlow()
 
             override fun close() = Unit
         }
@@ -391,8 +391,7 @@ class SentenceSpeechTest {
     @Test
     fun withAVoiceThatTakesWrittenTextTheFirstSentenceIsHeardBeforeItIsWhole() = runTest {
         val clock = TestClock(testScheduler.timeSource)
-        val tts = FakeTextToSpeech(clock, firstAudioMs = listOf(100))
-        val writer = FakeWrittenSpeech(clock, tts, firstAudioMs = 100)
+        val writer = FakeWrittenSpeech(clock, FakeTextToSpeech(clock), firstAudioMs = 100)
         val speaker = FakeSpeaker(clock)
         val speech = SentenceSpeech(writer, speaker, ClipPicker(FakeClipLibrary(), Random(1)), TurnTimer(testScheduler.timeSource, marks))
         val reply = flow {
@@ -402,8 +401,8 @@ class SentenceSpeechTest {
         }
         speech.speak(reply, asker = TurnAsker.Drive) {}
         assertEquals(100L, speaker.played.first().atMs)
-        assertEquals(listOf(listOf(0L to "Your car has one ", 400L to "code.")), writer.written)
-        assertEquals(listOf("It is P0420."), tts.spoken)
+        val pieces = listOf("Your car has one ", "code.", null, " It is ", "P0420.", null)
+        assertEquals(listOf(listOf(0L, 400L, 400L, 400L, 400L, 400L).zip(pieces) { at, words -> at to (words?.let(SpeechPiece::Words) ?: SpeechPiece.SentenceEnd) }), writer.written)
     }
 
     @Test

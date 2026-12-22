@@ -803,7 +803,7 @@ The call screen sits on `callPage`. The call bar is hidden on it. Text and icons
 
 | Part | Spec |
 | --- | --- |
-| Top bar | Back arrow. "Otto" in `subtitle`. Under it a `small` line, the car's name, and "N of 6 details" while setup or the call-start check counts details. The call time at the right, in `subtitle`. |
+| Top bar | Back arrow. "Otto" in `subtitle`. Under it a `small` line, "AI mechanic", then the car's name after the separator, as in "AI mechanic · 1998 Jeep Cherokee". With no car it is "AI mechanic" alone. It stays for the whole call, in voice and in chat, because Otto sounds like a person. A long name wraps to a second line and then ends in "…". "N of 6 details" follows while setup or the call-start check counts details. The call time at the right, in `subtitle`. |
 | State block | The state word in `hero`, at the left, 24 dp from the side, announced as a status. The 24-segment meter sits 18 dp under it. A voice call shows no words from the call here. |
 | Card stage | In a voice call with the chat closed, fills the space between the state block and the keys: one card, and under it a row of card dots, one for each card shown in this call. See Cards in the Focus layout. |
 | Transcript | In Chat only, or when the user opens Chat during a voice call, fills the space between the state block and the keys. Anchored at the bottom. The newest line sits last. Each line is a chat line. See the Chat line component. A spoken line still in progress ends in the caret. A photo the user sent shows as a 168 x 112 dp image, and the line says "Photo sent to Otto". A voice call with the chat closed shows no transcript, but Past calls still saves it. |
@@ -877,11 +877,11 @@ Kevin decided four of the items below on #220, on 2026-12-13: where Speaker star
 - **Copy.** "Mute" (`call_mute`) and "Muted" (`call_muted`) are new. The microphone notice drops Earpiece: "Otto cannot hear you without the microphone, so this call is chat only. Speaker needs the microphone." (`call_mic_off`), and "Tap Speaker to allow it." (`call_mic_ask_again`, and the start of `call_mic_in_settings`).
 - **A car whose Bluetooth audio fails.** Decided: when the car's Bluetooth audio never connects, or the car refuses the call, the call falls back to the loudspeaker, and the Speaker key turns on to match.
 
-A deeper look (#158) adds three fixed spoken lines. Each appears in the transcript as Otto's line, as "One moment, I'm checking the car." does. All three are proposals for Kevin. The spec has no copy for them.
+A deeper look (#158) adds three fixed spoken lines. Each appears in the transcript as Otto's line, as "Hang on, let me look." does. All three are proposals for Kevin. The spec has no copy for them.
 
-- To offer a deeper look, Otto says "I can ask a stronger model to go over this with me. It takes about ten seconds. Want me to?" and the turn ends. It is `OttoBrief.DEEPER_LOOK_OFFER` in `shared/voice`. Otto offers on two or more codes, on pushback, or when the user mentions or asks about a deeper look. When the user asks for one directly, such as "Can you take a deeper look?", Otto skips the offer and says the waiting line at once (Kevin, 2026-12-13, #158).
-- While a consult runs, Otto says "Let me think this through properly. It takes about ten seconds." It is `OttoBrief.LOOKING_INTO_IT`.
-- When a consult fails, Otto says "Sorry, I couldn't finish looking into that. I can still help from what I see in the car's data." and the turn ends. It is `OttoBrief.DEEPER_LOOK_FAILED`.
+- To offer a deeper look, Otto says "I could dig into this one properly. It takes about ten seconds. Want me to?" and the turn ends. It is `OttoBrief.DEEPER_LOOK_OFFER` in `shared/voice`. Otto offers on two or more codes, on pushback, or when the user mentions or asks about a deeper look. When the user asks for one directly, such as "Can you take a deeper look?", Otto skips the offer and says the waiting line at once (Kevin, 2026-12-13, #158).
+- While a consult runs, Otto says "Okay, give me about ten seconds to think this through." It is `OttoBrief.LOOKING_INTO_IT`.
+- When a consult fails, Otto says "Sorry, I couldn't get to the bottom of that. I can still go by what the car's telling me." and the turn ends. It is `OttoBrief.DEEPER_LOOK_FAILED`.
 
 When the backend refuses a turn because the user has reached the daily turn limit (#159), at pickup or later in the call, Otto says one recorded line and the call ends. A refused speech request, turn count, model request, or speech-to-text socket each counts, on Android and on iOS (#171). The greeting is not in the transcript, because it was never heard. The line is "Sorry, you've reached today's limit. I can help again tomorrow." It appears in the transcript as Otto's line, and it costs no turn and no model request. Until it is recorded, it plays as a placeholder chime, `ClipKind.LimitReached` in `PlaceholderClips`. The line and the hang-up are proposals for Kevin. The spec has no copy for them.
 
@@ -911,11 +911,11 @@ Each headline in the Loud thing column is a `state` line. That covers First run,
 
 | Screen | Status | Shows | Loud thing | Goes to |
 | --- | --- | --- | --- | --- |
-| Update required | Built | A `label` "Otto · your mechanic", the `state` headline "Update Otto to keep going", a `lead` line in `muted`, and the solid button "Update" at the foot. It replaces the whole app. These words are proposals that Kevin has not signed off. | The headline | Google Play's update on Android, and the store page on the iPhone. |
+| Update required | Built | A `label` "Otto · your AI mechanic", the `state` headline "Update Otto to keep going", a `lead` line in `muted`, and the solid button "Update" at the foot. It replaces the whole app. These words are proposals that Kevin has not signed off. | The headline | Google Play's update on Android, and the store page on the iPhone. |
 | Update ready | Built | A sheet over the current screen: "A new version of Otto is ready", one `body` line, "Not now" and "Update". | None. It is a sheet. | As above. Not now closes it. |
 | First run | #93 | Home while the garage is empty. A `state` headline, a `lead` line, and the choices at the foot. See the First run list below. | The headline | Call Otto to Set up by call. Chat with Otto to Set up by chat. Open the garage to Garage. Settings icon to Settings. |
 | Set up by chat | #93 | Top bar with a back arrow, title "Otto", a `label` "Setting up your first car", and a Call icon button. A chat transcript, quick replies, and a message field with the send key. Steps below. | The newest line from Otto | Back to Home. Call icon switches to Set up by call. The last reply "Open" and the car's name goes to Car. |
-| Set up by call | #93 | The call screen. The sub line says "Setting up your first car" until the car exists, then the car's name and "N of 6 details". Steps below. | The state word | As Call. |
+| Set up by call | #93 | The call screen. After "AI mechanic", the sub line says "Setting up your first car" until the car exists, then the car's name and "N of 6 details". Steps below. | The state word | As Call. |
 | Add car, found by scan | #93 | Car details form with the sub line "Found by scan", the found details, and the details still needed. See the Add car list below. | The headline | Back to the screen it came from. Text button to Add car, by hand. Add car to Car, with the toast "Car added". |
 | Add car, by hand | #93 | Car details form with the sub line "Added by hand" and the `state` headline "Add a car". It shows a first field "VIN, optional", with 17 characters of capitals and digits, and then every detail field. The text button says "Read the VIN from the car". | The headline | As above. The text button goes to Add car, found by scan. |
 | Car details form | #93 | The car's details as fields. See the Car details form list below. | The headline | Back to the screen it came from. Save to Car, with the toast "Details saved". |
@@ -924,7 +924,7 @@ Each headline in the Loud thing column is a `state` line. That covers First run,
 
 **First run** shows these.
 
-- A top bar with the `label` "Otto · your mechanic" in `muted` at the left and a Settings icon button at the right.
+- A top bar with the `label` "Otto · your AI mechanic" in `muted` at the left and a Settings icon button at the right.
 - The `state` headline "Set up your first car".
 - Under it, a `lead` line in `muted`: "Otto asks what he needs to know about your car and saves your answers."
 - At the foot, top to bottom: a `label` "Do it with Otto", the call pill "Call Otto" with no second line, the transcript notice, the tonal button "Chat with Otto" at full width, and the text button "Open the garage".

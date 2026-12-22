@@ -8,17 +8,32 @@ import kotlin.time.Duration.Companion.seconds
 internal object LiveReport {
     private const val BLOCK_HEADING = "Live data the app added to this turn. The user did not say it."
     private const val NOT_SIMULTANEOUS = "Values are read one at a time, about a second apart, so they are not simultaneous."
+    private const val MEANINGS_FOLLOW = "What the live readings mean right now:"
+    private const val SAY_THE_NUMBER = "The user asked about the reading that has a number. Say what it means first, then that number, rounded."
+    private val NO_NUMBERS =
+        "The numbers are left out on purpose: say what a reading means. When the user wants a number, call ${OttoTool.SummarizeLiveData.toolName}."
 
-    fun block(live: LiveWindow): LiveBlock {
-        val newest = live.series.mapNotNull { series -> series.listed(live.state).lastOrNull()?.let { "- ${series.name}: ${series.said(it, live.at)}" } }
+    fun block(live: LiveWindow, asked: Set<String>): LiveBlock {
+        val newest = live.series.mapNotNull { series -> series.listed(live.state).lastOrNull()?.let { series to it } }
+        val read = newest.filter { (_, point) -> point is LivePoint.Value }.map { (series, _) -> series }
+        val unjudged = read.filter { it.judged == null && it.name !in asked }
+        val age = newestValueAge(live)
         val text = buildList {
             add(BLOCK_HEADING)
-            add(stateLine(live.state, hasValues = newest.isNotEmpty()))
-            addAll(newest)
+            add(if (live.state is LiveState.Sampling && newest.isNotEmpty()) MEANINGS_FOLLOW else stateLine(live.state) + lastReadings(age))
+            newest.filter { (series, _) -> series !in unjudged }.forEach { (series, point) -> add("- ${series.name}: ${series.said(point, series.name in asked)}") }
+            if (unjudged.isNotEmpty()) add("Also read, with no normal range to judge them by: ${unjudged.joinToString { it.name }}.")
             notSupportedLine(live.state)?.let(::add)
-            if (newest.isNotEmpty()) add(NOT_SIMULTANEOUS)
+            if (read.isNotEmpty()) add(if (read.any { it.name in asked }) SAY_THE_NUMBER else NO_NUMBERS)
         }.joinToString("\n")
-        return LiveBlock(text, newestValueAge(live), live.state)
+        return LiveBlock(text, age, live.state)
+    }
+
+    private fun lastReadings(age: Duration?): String = age?.let { " These are the last readings, ${it.inWholeSeconds} s old." }.orEmpty()
+
+    private fun LiveSeries.said(point: LivePoint, withNumber: Boolean): String = when (point) {
+        is LivePoint.Value -> listOfNotNull(judged?.meaning?.words, amount(judged?.value ?: point.value).takeIf { withNumber }).joinToString()
+        is LivePoint.Failed -> "not read (${point.reason})"
     }
 
     private fun LiveSeries.listed(state: LiveState): List<LivePoint> =
@@ -35,32 +50,24 @@ internal object LiveReport {
         return buildList {
             add(if (lines.isEmpty()) "No live values were recorded in the last $seconds s." else "Live values over the last $seconds s:")
             addAll(lines)
-            if (live.state !is LiveState.Sampling) add(stateLine(live.state, hasValues = false))
+            if (live.state !is LiveState.Sampling) add(stateLine(live.state))
             notSupportedLine(live.state)?.let(::add)
             if (lines.isNotEmpty()) add(NOT_SIMULTANEOUS)
         }.joinToString("\n")
     }
 
-    private fun stateLine(state: LiveState, hasValues: Boolean): String {
-        val last = if (hasValues) " These are the last values read." else ""
-        return when (state) {
-            LiveState.Starting -> "Live data is still starting. Answer from what you already know for now. Fresh values will be ready later in the call.$last"
-            LiveState.NoAdapter -> "Live data is not available: the adapter is not connected.$last"
-            LiveState.Guest -> "Live data is not available: this call is about a guest car, and the adapter has not read it in this call.$last"
-            is LiveState.InAnotherCar -> "Live data is not available: ${state.reads.whyNotThisCar}.$last"
-            is LiveState.CarSilent -> "The car is not answering live data requests (${state.reason}). The ignition may be off.$last"
-            LiveState.NothingSupported -> "This car reports none of the live values the app can read, so live data is not available for it.$last"
-            is LiveState.Sampling -> if (hasValues) "Live values now, newest reading of each:" else "Live data is on, but no value has been read yet."
-        }
+    private fun stateLine(state: LiveState): String = when (state) {
+        LiveState.Starting -> "Live data is still starting. Answer from what you already know for now. Fresh values will be ready later in the call."
+        LiveState.NoAdapter -> "Live data is not available: the adapter is not connected."
+        LiveState.Guest -> "Live data is not available: this call is about a guest car, and the adapter has not read it in this call."
+        is LiveState.InAnotherCar -> "Live data is not available: ${state.reads.whyNotThisCar}."
+        is LiveState.CarSilent -> "The car is not answering live data requests (${state.reason}). The ignition may be off."
+        LiveState.NothingSupported -> "This car reports none of the live values the app can read, so live data is not available for it."
+        is LiveState.Sampling -> "Live data is on, but no value has been read yet."
     }
 
     private fun notSupportedLine(state: LiveState): String? =
         (state as? LiveState.Sampling)?.notSupported?.takeIf { it.isNotEmpty() }?.let { "Not supported by this car: ${it.joinToString()}." }
-
-    private fun LiveSeries.said(point: LivePoint, now: ComparableTimeMark): String = when (point) {
-        is LivePoint.Value -> "${amount(point.value)}, ${ago(point.at, now)}"
-        is LivePoint.Failed -> "not read (${point.reason}), ${ago(point.at, now)}"
-    }
 
     private fun LiveSeries.summarized(points: List<LivePoint>, now: ComparableTimeMark): String {
         val values = points.filterIsInstance<LivePoint.Value>()

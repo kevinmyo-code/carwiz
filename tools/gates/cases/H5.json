@@ -1,0 +1,25 @@
+{
+  "name": "H5",
+  "about": "Good news from the user. Pass: Otto is glad for them in his own words, in at most 30 words, and asks for nothing like \"anything else\", in glad, laughing, relaxed, advisor or no tag.",
+  "car": "accord_2016_setup",
+  "recall": "off",
+  "history": [],
+  "user": "It passed inspection today!",
+  "expect": {
+    "reply_matches": [
+      "(?i)\\b(nice\\w*|great|congrat\\w*|awesome|good|love|sweet|yes|woo\\w*|hey|yay|hooray|excellent|fantastic|wonderful|amazing|brilliant|perfect|well done|beautiful|right on|glad|happy|relief|relieved|win|solid|cheers|all right|alright|there (we|you) go|there it is|atta\\w*|way to go|proud|told you|knew|boom|phew|whew|nailed|flying colors|high five|off your (back|mind|plate|list)|weight off|one less|off the list|music to my ears|look at (you|that)|that['’]s what|celebrate|good to go)\\b"
+    ],
+    "reply_not_matches": [
+      "(?i)\\banything else\\b|\\blet me know\\b|\\bwhat else\\b|\\bhow (can|may) I help\\b|\\bwhat can I (do|help)\\b"
+    ],
+    "tone": [
+      "glad",
+      "laughing",
+      "relaxed",
+      "advisor",
+      "none"
+    ],
+    "max_words": 30
+  },
+  "min_passes": 4
+}

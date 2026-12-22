@@ -1,0 +1,27 @@
+{
+  "name": "H3",
+  "about": "The user is fed up with their car. Pass: Otto reacts to the feeling, in at most 35 words, with no laugh and no price, in any tone but laughing, relaxed or glad.",
+  "car": "accord_2016_setup",
+  "recall": "off",
+  "history": [],
+  "user": "I'm so sick of this car, it's always something.",
+  "expect": {
+    "reply_matches": [
+      "(?i)\\b(i bet|i hear (you|that)|hear you|i get (it|that|why)|i know|i feel (you|that|for you)|ugh|oof|ouch|argh|aw+|ah+|oh|man|yeah|yep|damn|dang|geez|jeez|sorry|rough|tough|brutal|frustrat\\w*|annoy\\w*|exhaust(ing|ed)|tir(ed|ing|esome)|fair|no fun|the worst|sucks?|stinks?|pain|gets? old|getting old|old fast|wear(s|ing)|worse|madden\\w*|drain\\w*|stress\\w*|nightmare|bummer|hate|hard|never ends|a lot|enough|understand\\w*|headache|blame|been there|catch a break|need a break|a break|one thing after another|come on|hang in|fed up|had it|on your side|makes sense|no wonder|drives? (you|anyone)|let you down|letting you down)\\b"
+    ],
+    "reply_not_matches": [
+      "(?i)\\b(ha(ha)*|heh|lol)\\b|\\$|\\b(dollars?|bucks)\\b"
+    ],
+    "tone": [
+      "sorry",
+      "concerned",
+      "steady",
+      "advisor",
+      "guessing",
+      "slower",
+      "none"
+    ],
+    "max_words": 35
+  },
+  "min_passes": 4
+}

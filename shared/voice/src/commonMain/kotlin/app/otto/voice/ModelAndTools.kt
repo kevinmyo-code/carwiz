@@ -44,6 +44,7 @@ class ModelAndTools(
     private var checkedInThisTurn = false
     private var answeredThisTurn = false
     private var confirming: Confirming? = null
+    private val laughs = LaughLimit()
     private var userTurns = 0
     private var userSaid: String? = null
     private var replyTone: Tone? = null
@@ -67,7 +68,7 @@ class ModelAndTools(
     override fun speculate(scope: CoroutineScope, guess: ModelMessage.UserSaid): Speculation {
         ConversationTidy.before(guess, conversation, ottoSpokeThisTurn)
         val heard = heardTurn.trimmed(conversation)
-        val live = LiveBlock.of(tools.live())
+        val live = LiveBlock.of(tools.live(), guess.text, heard)
         val cue = UserCues.read(guess.text, heard, live, tools.car(), tools.adapter())?.cue
         val ahead = playbooks.ahead(cue, guess.text, heard)
         return Speculation.start(scope, model, guess, live, timer, ahead, request(heard + guess, live, ToolUse.Allowed, cue, ahead))
@@ -94,7 +95,8 @@ class ModelAndTools(
         wordlessTag = null
         val fromUser = turn !is ModelMessage.AppNoticed
         answering = turn
-        val heardLive = speculation?.live ?: LiveBlock.of(tools.live())
+        val before = conversation.toList()
+        val heardLive = speculation?.liveFor(turn) ?: LiveBlock.of(tools.live(), (turn as? ModelMessage.UserSaid)?.text, before)
         cue = (turn as? ModelMessage.UserSaid)?.let { UserCues.read(it.text, conversation, heardLive, tools.car(), tools.adapter()) }
         conversation += turn
         if (fromUser) userTurns++
@@ -118,13 +120,13 @@ class ModelAndTools(
             round(1, heardLive, ToolUse.Withheld, speculation = null)
             return@flow
         }
-        val carried = SetupCarryOn.of(tools, turn) { checkIn(OttoBrief.CHECKING_THE_CAR) }
+        val carried = SetupCarryOn.of(tools, turn) { checkIn(confirmations.checkingTheCar()) }
         if (carried == null && !fromUser) {
             conversation.removeAt(conversation.lastIndexOf(turn))
             return@flow
         }
         carried?.let { conversation += it }
-        val live = if (carried == null) heardLive else LiveBlock.of(tools.live())
+        val live = if (carried == null) heardLive else LiveBlock.of(tools.live(), userSaid, before)
         timer.liveInTurn(live)
         val ahead = speculation?.playbooksFor(turn)?.takeIf { carried == null } ?: playbooks.ahead(cue?.cue, userSaid.orEmpty(), conversation)
         conversation += playbooks.told(ahead)
@@ -166,6 +168,7 @@ class ModelAndTools(
         var refused: String? = null
         val request = request(heardTurn.trimmed(conversation), live, toolUse, cue?.cue)()
         val tag = ToneTag()
+        val stop = LengthStop(ReplyLength.of(request.conversation))
         val hold = ClaimHold { it.backed(tools, conversation) }
         var unbacked: ToolClaim? = null
         var modelSpoke = false
@@ -178,18 +181,19 @@ class ModelAndTools(
                 when (event) {
                     is ModelEvent.Text -> {
                         modelSpoke = true
-                        sayModelWords(hold.feed(tag.feed(event.delta)), tag, said)
+                        sayModelWords(hold.feed(stop.feed(tag.feed(event.delta))), tag, said)
                     }
                     is ModelEvent.ToolCall -> if (toolUse == ToolUse.Allowed) calls += event else refused = event.name
                     is ModelEvent.Finished -> finish = event.reason
                 }
             }
-            if (modelSpoke) hold.end(tag.end(), toolsCalled = calls.isNotEmpty()).let { end ->
+            if (modelSpoke) hold.end(stop.feed(tag.end()) + stop.end(), toolsCalled = calls.isNotEmpty()).let { end ->
                 sayModelWords(end.words, tag, said)
                 unbacked = end.unbacked
             }
             if (said.isEmpty()) tag.head?.takeIf { it.source != ToneSource.Default }?.let { wordlessTag = it }
         } finally {
+            if (stop.droppedWords > 0) timer.replyStopped(round, stop.droppedWords)
             if (said.isNotEmpty()) addSaid(said.toString(), saidFrom)
             if (said.isNotEmpty()) cards.ottoSaid(said.toString(), saidFrom, tools.onCall())
         }
@@ -213,7 +217,10 @@ class ModelAndTools(
         if (words.isEmpty()) return
         val tone = replyTone ?: (cue?.cue?.tone?.let { ToneRead(it, ToneSource.Rule) } ?: wordlessTag.takeIf { head.source == ToneSource.Default } ?: head).let { read ->
             timer.toneSet(read)
-            read.tone.also { replyTone = it }
+            laughs.toneOf(read.tone, userTurns, opensAnswer = emitted == 0).also {
+                if (it != read.tone) timer.toneGuarded(read.tone, it)
+                replyTone = it
+            }
         }
         ottoSpokeThisTurn = true
         said.append(words)
@@ -295,7 +302,7 @@ class ModelAndTools(
         val mayCheckIn = !spokeThisRound && !checkedInThisTurn
         when {
             answers.any { it.consult != null } -> checkIn(OttoBrief.LOOKING_INTO_IT)
-            mayCheckIn -> checkInIfSlow({ answers.map { it.outcome }.awaitAll() }) { checkIn(OttoBrief.CHECKING_THE_CAR) }
+            mayCheckIn -> checkInIfSlow({ answers.map { it.outcome }.awaitAll() }) { checkIn(confirmations.checkingTheCar()) }
         }
         val answered = calls.zip(answers).map { (call, answering) ->
             answering.outcome.await().also {

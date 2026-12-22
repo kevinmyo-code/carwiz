@@ -252,6 +252,22 @@ def check_tool_call_count_wants_the_exact_number_of_calls(fail):
             fail(f"tool_call_count {bad!r} gave exit {code}: {out}")
 
 
+def check_max_words_counts_the_words_after_the_tone_tag(fail):
+    gates = {"W8": ("Is a RAV4 reliable?", {"max_words": 8}, None), "W7": ("Is a RAV4 reliable?", {"max_words": 7}, None)}
+    bodies, cases, props = workspace(gates)
+    code, out = run(["--runs", "1", "--properties", str(props)], bodies, cases)
+    for line in ("W8 run 1/1 PASS ok | words=8", "W7 run 1/1 FAIL said 8 words, wanted at most 7 | words=8", "below threshold: W7"):
+        if line not in out:
+            fail(f"no {line!r}: {out}")
+    if code != 1:
+        fail(f"a reply over max_words gave exit {code}: {out}")
+    for bad in (0, -1, 7.5, True, "7"):
+        (cases / "W8.json").write_text(json.dumps({"name": "W8", "expect": {"max_words": bad}}))
+        code, out = run(["--case", "W8", "--properties", str(props)], bodies, cases)
+        if code != 2 or "max_words must be a whole number from 1" not in out:
+            fail(f"max_words {bad!r} gave exit {code}: {out}")
+
+
 def check_the_seed_cases_are_valid(fail):
     names = sorted(p.stem for p in run_gates.CASES.glob("*.json"))
     for name in ["A1", "A4", "A9", "A10", "A11", "T1", "T2", "C3", "PA", "PC"]:
@@ -325,7 +341,7 @@ def main() -> int:
     checks = [check_a_run_prints_each_result_and_the_summary, check_the_body_goes_out_as_dumped,
               check_the_key_is_never_printed, check_the_key_can_come_from_the_environment, check_only_https_carries_the_key,
               check_setup_problems_stop_in_one_line, check_no_request_without_the_spend_flag, check_min_passes_sets_the_threshold, check_tool_call_count_wants_the_exact_number_of_calls,
-              check_the_seed_cases_are_valid, check_ab_interleaves_and_reports_the_difference,
+              check_max_words_counts_the_words_after_the_tone_tag, check_the_seed_cases_are_valid, check_ab_interleaves_and_reports_the_difference,
               check_ab_skips_cases_with_the_same_request, check_the_cap_stops_the_run]
     for check in checks:
         check(lambda message, name=check.__name__: failures.append(f"{name}: {message}"))

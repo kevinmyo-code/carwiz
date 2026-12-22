@@ -33,4 +33,11 @@ class TalkCountTest {
         assertEquals(4, count.spokenChars)
         assertEquals(0, count.heardChars)
     }
+
+    @Test
+    fun aLaughingAnswerSaidAgainFromPastItsStartIsRelaxed() {
+        count.shown(ReplyText("Fair enough. It can wait.", Tone.Laughing))
+        assertEquals(listOf(ReplyText("Fair enough. It can wait.", Tone.Laughing)), count.shownFrom(0))
+        assertEquals(listOf(ReplyText(" It can wait.", Tone.Relaxed)), count.shownFrom("Fair enough.".length))
+    }
 }

@@ -22,7 +22,7 @@ class ClearCodesTool(private val tools: CarTools, private val log: VoiceLog) {
     internal fun answered(turn: Int, userSaid: String?): AnsweredYes? {
         val asked = askedOnTurn ?: return null
         askedOnTurn = null
-        if (asked == turn - 1 && PlainYes.ClearCodes.heard(userSaid)) return AnsweredYes(ClearWords.ASKED, OttoBrief.CHECKING_THE_CAR, ::clear)
+        if (asked == turn - 1 && PlainYes.ClearCodes.heard(userSaid)) return AnsweredYes(ClearWords.ASKED, OttoBrief.ON_IT, ::clear)
         log.write("clear_codes dropped")
         return null
     }

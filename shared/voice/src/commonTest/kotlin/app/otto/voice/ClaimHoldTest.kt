@@ -4,9 +4,8 @@ import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
-import kotlin.test.assertIs
 import kotlin.test.assertTrue
-import kotlinx.coroutines.flow.consumeAsFlow
+import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.test.TestScope
@@ -57,8 +56,8 @@ class ClaimHoldTest {
     fun theVoiceGetsTheFirstClauseFromItsFourthWordOnAsTheModelWritesIt() = runTest {
         val model = model(wordByWord("That code points to a lean mix."), nextTokenMs = 100)
         val reply = answerer(model, FakeCarTools()).answer(ModelMessage.UserSaid("What does it mean?"))
-        val first = assertIs<ReplySentence.Written>(ReplySentences(ToneGuard(), { _, _ -> }, writeFirst = true).of(this, reply).receive())
-        val pieces = first.pieces.consumeAsFlow().map { it to testScheduler.currentTime }.toList()
+        val first = ReplySentences(ToneGuard()) { _, _ -> }.of(this, reply).receive()
+        val pieces = first.pieces.filterIsInstance<SpeechPiece.Words>().map { it.text }.map { it to testScheduler.currentTime }.toList()
         assertEquals(listOf("That code points to " to 650L, "a " to 750L, "lean " to 850L, "mix." to 950L), pieces)
     }
 

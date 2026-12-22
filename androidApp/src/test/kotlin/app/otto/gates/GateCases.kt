@@ -23,7 +23,7 @@ import kotlinx.serialization.json.jsonPrimitive
 object GateCases {
     const val FOLDER_PROPERTY = "otto.gates.cases"
 
-    private val caseKeys = setOf("name", "about", "car", "history", "user", "allowed", "turn", "carry_on", "guest_read", "start_on", "noticed", "recall", "user_name", "expect", "min_passes")
+    private val caseKeys = setOf("name", "about", "car", "history", "user", "allowed", "turn", "looked_up", "carry_on", "guest_read", "start_on", "noticed", "recall", "user_name", "expect", "min_passes")
 
     private val callKeys = setOf("tool", "args", "response")
 
@@ -36,6 +36,8 @@ object GateCases {
     private val appAnswered = OttoTool.entries.filter { it.route is ToolRoute.Switch }.map { it.toolName }.toSet() + OttoTool.WatchDrive.toolName
 
     private val GUEST_READ = OttoTool.ConnectAdapter.toolName
+
+    private val LOOK_UP = OttoTool.CodePlaybook.toolName
 
     private val replayable = OttoTool.entries.map { it.toolName }.toSet() - setOf(OttoTool.Consult.toolName, OttoTool.SendFeedback.toolName)
 
@@ -63,7 +65,7 @@ object GateCases {
             require(readsTheGuest == (guestRead != null)) { "a $GUEST_READ step with no response reads the guest car, so it and \"guest_read\" come together" }
             val car = GateCar.of(case.text("car"))
             require("recall" in case) { "a case needs \"recall\": \"off\" for a build with no memory, \"unreadable\", or what Otto remembers" }
-            GateCase(name, car, history, ask(case, carryOn, history, turn), turn, carryOn, GateRecalls.parse(case["recall"], car.snapshot.id), guestRead, start(case), opening.map { it.text("otto") }, userName(case))
+            GateCase(name, car, history, ask(case, carryOn, history, turn), turn, lookedUp(case["looked_up"]), carryOn, GateRecalls.parse(case["recall"], car.snapshot.id), guestRead, start(case), opening.map { it.text("otto") }, userName(case))
         } catch (refused: IllegalArgumentException) {
             throw IllegalArgumentException("case $name: ${refused.message}", refused)
         }
@@ -156,6 +158,14 @@ object GateCases {
             require("otto" !in step) { "\"turn\" stops where Otto must speak, so it holds tool steps only, not $step" }
             called(step)
         }
+    }
+
+    private fun lookedUp(field: JsonElement?): List<GateCall> {
+        if (field == null) return emptyList()
+        val calls = requireNotNull(field as? JsonArray) { "\"looked_up\" must be a list of tool steps" }.map { call(it.jsonObject) }
+        require(calls.isNotEmpty()) { "\"looked_up\" is empty; leave it out, or list what the app looks up before Otto's first round" }
+        require(calls.all { it.tool == LOOK_UP }) { "the app looks up only $LOOK_UP before Otto's first round" }
+        return calls
     }
 
     private fun called(step: JsonObject): GateRound.Called {

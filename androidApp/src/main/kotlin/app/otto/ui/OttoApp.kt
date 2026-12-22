@@ -253,6 +253,7 @@ fun OttoApp(
                             onShare = { route = Route.ShareScan(Route.Codes(codesCar.id)) },
                             onBack = { route = Route.Car(codesCar.id) },
                             modifier = screen,
+                            scanning = { if (trialOpen) CarScan(codesCar.id, car3d.models) else DrawnScan() },
                         )
                         route is Route.AddCar -> AddCarScreen(
                             units = units,

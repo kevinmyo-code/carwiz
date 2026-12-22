@@ -83,8 +83,18 @@ class ModelAndToolsTest {
         val model = model(listOf(clearCodes), listOf(ModelEvent.Text("Done, the light is off.")))
         val tools = FakeCarTools(mapOf("reset_light" to "cleared"), takesMs = 3_000)
         val said = answerer(model, tools).answer(ModelMessage.UserSaid("Clear my codes.")).words()
-        assertEquals(listOf(OttoBrief.CHECKING_THE_CAR, "\n", "Done, the light is off."), said)
-        assertTrue(model.asked.last().conversation.none { it == ModelMessage.OttoSaid(OttoBrief.CHECKING_THE_CAR) })
+        assertEquals(listOf(FIRST_CHECK_IN, "\n", "Done, the light is off."), said)
+        assertTrue(model.asked.last().conversation.none { it == ModelMessage.OttoSaid(FIRST_CHECK_IN) })
+    }
+
+    @Test
+    fun theCheckingLineIsNeverTheSameTwiceInARowAndUsesEveryWording() = runTest {
+        val turns = 12
+        val model = model(*Array(turns * 2) { if (it % 2 == 0) listOf(clearCodes) else listOf(ModelEvent.Text("Done.")) })
+        val answerer = answerer(model, FakeCarTools(mapOf("reset_light" to "cleared"), takesMs = 3_000))
+        val lines = List(turns) { answerer.answer(ModelMessage.UserSaid("Clear my codes.")).words().first() }
+        assertEquals(emptyList(), lines.zipWithNext().filter { (before, after) -> before == after })
+        assertEquals(setOf("Hang on, let me look.", "One sec, let me check.", "Let me take a look."), lines.toSet())
     }
 
     @Test
@@ -137,7 +147,7 @@ class ModelAndToolsTest {
         val model = model(listOf(clearCodes), listOf(readCodes), listOf(ModelEvent.Text("Done.")))
         val tools = FakeCarTools(mapOf("read_codes" to "P0420", "reset_light" to "cleared"), takesMs = 3_000)
         val said = answerer(model, tools).answer(ModelMessage.UserSaid("Clear my codes.")).words()
-        assertEquals(listOf(OttoBrief.CHECKING_THE_CAR, "\n", "Done."), said)
+        assertEquals(listOf(FIRST_CHECK_IN, "\n", "Done."), said)
     }
 
     @Test

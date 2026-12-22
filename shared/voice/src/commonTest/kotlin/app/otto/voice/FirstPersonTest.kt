@@ -41,7 +41,7 @@ class FirstPersonTest {
     private val names = listOf(UserName.NotAsked, UserName.Declined, UserName.Known("Sam"), null)
 
     private val spokenLines: List<String> =
-        listOf(OttoBrief.CHECKING_THE_CAR, OttoBrief.LOOKING_INTO_IT, OttoBrief.DEEPER_LOOK_FAILED, OttoBrief.DEEPER_LOOK_OFFER, OttoBrief.TOOL_GAVE_NO_ANSWER, OttoBrief.PHOTO_SHOWN_EARLIER) +
+        OttoBrief.CHECKING_THE_CAR + listOf(OttoBrief.ON_IT, OttoBrief.LOOKING_INTO_IT, OttoBrief.DEEPER_LOOK_FAILED, OttoBrief.DEEPER_LOOK_OFFER, OttoBrief.FEEDBACK_SENT, OttoBrief.FEEDBACK_NOT_SENT, OttoBrief.TOOL_GAVE_NO_ANSWER, OttoBrief.PHOTO_SHOWN_EARLIER) +
             cars.flatMap { car -> names.map { OpeningQuestion.opening(car, it) } }.filterIsInstance<Opening.OttoAsks>().map { it.question } +
             ClipKind.entries.flatMap { PlaceholderClips.variants(it) }.map { it.words } +
             listOf(AdapterPicks.spoken, AdapterPicks.CLONES) +
