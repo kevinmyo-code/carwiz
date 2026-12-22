@@ -74,7 +74,7 @@ class AccountLink(
             ProviderToken.NotSetUp -> return SignInEnd.NotSetUp
             ProviderToken.Failed -> return SignInEnd.Failed
         }
-        val answer = when (val signed = server.signIn(provider, token.idToken)) {
+        val answer = when (val signed = server.signIn(provider, token)) {
             is SignInAnswer.SignedIn -> signed
             SignInAnswer.Refused -> return SignInEnd.Failed
             SignInAnswer.NotSetUp -> return SignInEnd.NotSetUp

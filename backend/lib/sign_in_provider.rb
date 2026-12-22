@@ -19,4 +19,6 @@ SignInProvider = Data.define(:name, :issuers, :jwks_url, :audiences) do
   def self.client_ids(value) = value.to_s.split(",").map(&:strip).reject(&:empty?)
 
   def configured? = audiences.any?
+
+  def apple? = name == "apple"
 end

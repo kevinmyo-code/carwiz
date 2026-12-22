@@ -6,9 +6,11 @@ class User < ApplicationRecord
   has_one :sync_key
   has_many :synced_records
 
-  def self.signed_in_as(identity)
-    user = create_or_find_by!(provider: identity.provider, subject: identity.subject)
-    Found.new(user:, new_user: user.previously_new_record?)
+  def self.signed_in_as(identity, sealed_apple_token: nil)
+    user = create_or_find_by!(provider: identity.provider, subject: identity.subject) { it.sealed_apple_token = sealed_apple_token }
+    new_user = user.previously_new_record?
+    user.update!(sealed_apple_token:) if sealed_apple_token && !new_user
+    Found.new(user:, new_user:)
   end
 
   def rename(name)

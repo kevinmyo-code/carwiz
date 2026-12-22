@@ -46,6 +46,7 @@ internal class StoreRound(
         counts.received += pulled.records.size - arrived.receipts.size
         counts.unreadable += arrived.unreadable.size
         val lineIsShorter = pulled.head < trusted.head
+        if (lineIsShorter) server.pull(store.name, account.id, trusted.head).orEnd(marks) { return it }
         val known = if (lineIsShorter) startOver(account, seal) else trusted.knowingWhatLanded(pulled.head, arrived.receipts)
         val settling = if (known.signedOut) settleAfterSignIn(kept, known, pulled.head, arrived) { return it } else settle(marks, known, pulled.head, arrived)
         return when (settling) {

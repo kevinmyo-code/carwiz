@@ -1,5 +1,6 @@
 package app.otto.graph
 
+import app.otto.backend.ProviderToken
 import app.otto.backend.SignInProvider
 import app.otto.model.CarId
 import app.otto.sync.AccountSync
@@ -63,7 +64,7 @@ class DrawerPhoneMemoryTest {
 
         suspend fun starts() = apply {
             book.load()
-            install.signIn(SignInProvider.Google, SAM)
+            install.signIn(SignInProvider.Google, ProviderToken.Issued(SAM))
             running = test.backgroundScope.launch { engine.run() }
             opensTheApp()
         }

@@ -24,8 +24,10 @@ class AccountLinkTest {
     @Test
     fun signingInPassesTheServerNonceToTheProviderAndItsTokenToTheServer() = runTest {
         server.nonce = NonceAnswer.Issued("n-42")
-        assertEquals(SignInEnd.SignedIn, session().signIn(SignInProvider.Google))
-        assertEquals(listOf(SignInProvider.Google to "id-token-for-n-42"), server.signedInWith)
+        issued = { ProviderToken.Issued("id-token-for-$it", authorizationCode = "code-1") }
+        assertEquals(SignInEnd.SignedIn, session().signIn(SignInProvider.Apple))
+        val (provider, token) = server.signedInWith.single()
+        assertEquals(listOf(SignInProvider.Apple, "id-token-for-n-42", "code-1"), listOf(provider, token.idToken, token.authorizationCode))
     }
 
     @Test

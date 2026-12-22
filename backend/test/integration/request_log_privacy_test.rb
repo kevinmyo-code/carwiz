@@ -3,6 +3,7 @@ require "socket"
 
 class RequestLogPrivacyTest < ServerTestCase
   include IdentityTokens
+  include AppleId
   include SyncRequests
 
   IPV4 = "198.51.100.23".freeze
@@ -84,6 +85,35 @@ class RequestLogPrivacyTest < ServerTestCase
   ensure
     Rails.configuration.x.sign_in_providers = kept
     key_server&.close
+  end
+
+  test "apple's code, tokens, client secret, and subject reach no log line at sign-in or at deletion" do
+    key_server = FakeVendor.new
+    kept = Rails.configuration.x.sign_in_providers
+    Rails.configuration.x.sign_in_providers = fake_providers(key_server.url)
+    key_server.reply(200, jwks)
+    use_fake_apple
+    token = register
+    json = { "Authorization" => "Bearer #{token}", "Content-Type" => "application/json" }
+    statuses = nil
+
+    log = logged do
+      nonce = JSON.parse(send_request(Net::HTTP::Post, "/sign_in/nonce", json).body).fetch("nonce")
+      apple_grants("subject-sentinel", "refresh-sentinel")
+      apple_refuses("invalid_request")
+      body = { provider: "apple", id_token: signed(claims_for("apple", nonce:, sub: "subject-sentinel")), authorization_code: CODE }
+      statuses = [ send_request(Net::HTTP::Post, "/sign_in?#{URI.encode_www_form(authorization_code: CODE)}", json, body.to_json), send_request(Net::HTTP::Delete, "/account", json) ].map(&:code)
+    end
+
+    assert_equal %w[200 204], statuses
+    assert_includes log, "apple_id call=revoke status=400 error=invalid_request"
+    secrets = asked_of_apple.map { it[:form]["client_secret"] }
+    assert_equal 2, secrets.size
+    [ CODE, "refresh-sentinel", "apple-access-token", "subject-sentinel", AppleRevocation.sole.sealed_token, *secrets ].each { refute_includes log, it }
+  ensure
+    Rails.configuration.x.sign_in_providers = kept
+    key_server&.close
+    restore_apple if @apple
   end
 
   test "no key, sealed record, record id, or user id of a sync request reaches a log line" do
