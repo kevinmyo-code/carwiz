@@ -8,8 +8,8 @@ private const val CLEARS_BY_POINTS = 8.0
 
 enum class TrimFinding(override val said: String) : Finding {
     OneBankLean(
-        "only this bank runs lean: a vacuum leak or a clogged injector on this bank's side. A weak fuel pump or a dirty MAF " +
-            "sensor would lean out both banks.",
+        "only this bank runs lean: a vacuum leak or a clogged injector on this bank's side, or an exhaust leak ahead of its front " +
+            "oxygen sensor. A weak fuel pump or a dirty MAF sensor would lean out both banks.",
     ),
     VacuumLeak("vacuum leak likely: lean at idle, and the lean clears at the rpm hold, where a small leak matters less."),
     FuelDeliveryOrMaf(

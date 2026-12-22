@@ -22,6 +22,7 @@ final class HelpImproveModel: ObservableObject {
 
     func choose(_ chosen: Bool) {
         phone.helpImprove(on: chosen)
+        CrashReports.collect(chosen)
         on = chosen
     }
 

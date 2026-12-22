@@ -1,8 +1,11 @@
+import OttoShared
 import SwiftUI
 
 struct HomeScreen: View {
     let garage: GarageShown
     let callLive: Bool
+    let rateAsk: PastCallsShown.RateAsk?
+    let onRate: (PastCallsShown.RateAsk, CallRating) -> Void
     let onCall: () -> Void
     let onPick: (GarageShown.Car) -> Void
     let onAnotherCar: () -> Void
@@ -31,6 +34,9 @@ struct HomeScreen: View {
     private var blocks: some View {
         VStack(spacing: OttoSpace.apart) {
             HomeCarBlocks(home: garage.home, onGo: onGo)
+            if let rateAsk, !callLive {
+                CallRatingBlock(question: rateAsk.question, onRate: { onRate(rateAsk, $0) })
+            }
             HomeCallBlock(callLive: callLive, about: about, onCall: onCall)
         }
         .padding(OttoSpace.edge)

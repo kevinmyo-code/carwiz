@@ -24,6 +24,8 @@ object CallNotesNotClearedNoticeView : PastCallsNoticeView()
 
 object CallsNotesNotClearedNoticeView : PastCallsNoticeView()
 
+object RatingNotSavedNoticeView : PastCallsNoticeView()
+
 private fun noticeView(notice: PastCallsNotice): PastCallsNoticeView = when (notice) {
     PastCallsNotice.Saved -> CallSavedNoticeView
     PastCallsNotice.NotSaved -> CallNotSavedNoticeView
@@ -31,4 +33,5 @@ private fun noticeView(notice: PastCallsNotice): PastCallsNoticeView = when (not
     PastCallsNotice.CallsNotDeleted -> CallsNotDeletedNoticeView
     PastCallsNotice.CallNotesNotCleared -> CallNotesNotClearedNoticeView
     PastCallsNotice.CallsNotesNotCleared -> CallsNotesNotClearedNoticeView
+    PastCallsNotice.RatingNotSaved -> RatingNotSavedNoticeView
 }

@@ -15,9 +15,10 @@ internal val THERMOSTAT_PLAYBOOKS = listOf(
             Cause("rarely, the engine computer's software", RepairKind.Computer),
         ),
         test = Thermostat,
-        fix = "Check the coolant level with the engine cold. A healthy engine reaches 90 to 105 °C (194 to 221 °F) after about 10 " +
-            "minutes of driving. If it stays colder, test the coolant temperature sensor first, since a sensor that reads low sets " +
-            "the same code, then replace the thermostat. Cold weather and short trips can set it on a healthy car.",
+        fix = "Check the coolant level with the engine cold. After about 10 minutes of driving, a healthy engine holds steady at or " +
+            "just above the temperature its thermostat opens at, which is 76 to 91 °C (169 to 195 °F) on most cars and higher on some " +
+            "BMWs. If it stays colder than that, test the coolant temperature sensor first, since a sensor that reads low sets the " +
+            "same code, then replace the thermostat. Cold weather and short trips can set it on a healthy car.",
         cost = THERMOSTAT_JOB_COST,
     ),
     CodePlaybook(

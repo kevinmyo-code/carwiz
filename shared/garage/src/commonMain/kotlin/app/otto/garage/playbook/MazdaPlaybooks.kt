@@ -26,13 +26,16 @@ internal val MAZDA_PLAYBOOKS = listOf(
     CodePlaybook(
         codes = codes("P1345"),
         causes = listOf(
-            Cause("a failed camshaft position sensor", RepairKind.CamSensor),
+            Cause("a dirty or failed camshaft position sensor", RepairKind.CamSensor),
             Cause("a broken or shorted wire, or a loose connector, at the camshaft position sensor", RepairKind.Wiring),
+            Cause("a crankshaft position sensor that is failing or sits too far from the pulley's teeth", RepairKind.CrankSensor),
         ),
         test = null,
         fix = "The engine computer sees the engine turning but gets no signal from the camshaft position sensor. Check the sensor's " +
-            "three-wire connector and its wiring first: power from the main relay, and the signal wire to the engine computer. " +
-            "Replace the sensor once those check out. Generic OBD gives no live value for this signal, so the app has no live test for this code. $ON_THE_NB",
+            "three-wire connector and its wiring first: power from the main relay, and the signal wire to the engine computer. Then " +
+            "take the sensor out and wipe it clean. Check the crankshaft sensor too, because Mazda lists it for this code. Its gap to " +
+            "the pulley's teeth should be 0.5 to 1.5 millimeters. Buy a camshaft sensor last. Generic OBD gives no live value for this " +
+            "signal, so the app has no live test for this code. $ON_THE_NB",
         cost = CostRange(lowUsd = 100, highUsd = 450),
     ),
     CodePlaybook(
@@ -99,13 +102,15 @@ internal val MAZDA_PLAYBOOKS = listOf(
     CodePlaybook(
         codes = codes("P1631"),
         causes = listOf(
+            Cause("a broken drive belt, or one that came off", RepairKind.Other),
             Cause("a generator, also called an alternator, that no longer charges", RepairKind.Other),
             Cause("a broken or shorted wire, or a loose connector, between the generator and the engine computer", RepairKind.Wiring),
         ),
         test = null,
-        fix = "The computer asked the generator for current and got almost no voltage back. Check the generator's plug and its belt, " +
-            "then measure the battery with the engine running. A battery that does not rise above its engine-off voltage is not " +
-            "being charged, and the car will soon stop. $ON_THE_NB",
+        fix = "The computer asked the generator for current and got almost no voltage back. Look at the belt first, with the engine off. " +
+            "If it is broken or off, do not drive: the same belt turns the water pump, so the engine will soon overheat. If the belt is " +
+            "good, check the generator's plug, then measure the battery with the engine running. A battery that does not rise above its " +
+            "engine-off voltage is not being charged, and the car will soon stop. $ON_THE_NB",
         cost = GENERATOR_COST,
     ),
     CodePlaybook(
@@ -116,9 +121,9 @@ internal val MAZDA_PLAYBOOKS = listOf(
             Cause("rarely, the engine computer, which controls the charging on this car", RepairKind.Computer),
         ),
         test = null,
-        fix = "The computer saw more than 16 volts from the generator or at the battery. Measure the battery with the engine running. " +
-            "If it is that high, stop driving, since it can boil the battery and damage electronics. Check the generator's plug and " +
-            "wires before replacing the generator. $ON_THE_NB",
+        fix = "The computer saw more than 16 volts at the battery, or more than about 18 volts from the generator. Measure the battery " +
+            "with the engine running. If it is near 16 volts, stop driving, since it can boil the battery and damage electronics. Check " +
+            "the generator's plug and wires before replacing the generator. $ON_THE_NB",
         cost = GENERATOR_COST,
     ),
     CodePlaybook(

@@ -49,6 +49,16 @@ internal val BMW_B_SERIES_BULLETIN_VARIANTS: List<PlaybookVariant> = listOf(
         TANK_VENT_LINE.source,
     ),
     PlaybookVariant(
+        CRANKCASE_VALVE_WARRANTY.cars,
+        codes("P0171", "P0172", "P0300", "P0306"),
+        "On the first B58 engine, BMW found the rubber diaphragm in the crankcase vent valve, on the valve cover, can " +
+            "split. Signs are blue or white smoke after a cold start, a high whistle under the engine cover at idle, and " +
+            "a cylinder 6 misfire. Test: a shop with a BMW scanner measures the crankcase vacuum; about 100 millibars " +
+            "instead of 50 means a bad valve. Fix: BMW's valve kit, part 11 12 1 025 447, not a whole valve cover. BMW extended this " +
+            "valve's warranty to 15 years or 150,000 miles on the cars it lists by VIN, so ask a dealer before you pay.",
+        CRANKCASE_VALVE_WARRANTY.source,
+    ),
+    PlaybookVariant(
         RICH_IN_WINTER.cars,
         codes("P0172"),
         "On B46 four-cylinder BMWs built up to July 15, 2018, BMW traced a rich code in cold weather to cold starts " +

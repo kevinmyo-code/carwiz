@@ -34,7 +34,7 @@ internal val NISSAN_LEAK_MAPS: List<VacuumLeakMap> = listOf(
             LeakSpot(
                 "Intake manifold gaskets, at the head and where the upper half meets the lower",
                 LeakZone.IntakeManifoldGasket,
-                "At idle, mist a little water along each joint and listen for an idle change.",
+                MIST_WATER,
             ),
         ),
         source = OwnerReports(

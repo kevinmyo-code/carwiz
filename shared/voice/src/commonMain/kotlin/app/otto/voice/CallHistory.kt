@@ -2,14 +2,20 @@ package app.otto.voice
 
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Duration.Companion.days
+import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
 import kotlinx.coroutines.channels.BufferOverflow
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.SerializationException
@@ -17,6 +23,7 @@ import kotlinx.serialization.json.Json
 
 val TRANSCRIPT_KEPT_FOR = 365.days
 val UNREADABLE_COPY_KEPT_FOR = 30.days
+val RATE_ASK_CHECKED_EVERY = 1.minutes
 
 class CallHistory(
     private val file: PastCallsFile,
@@ -37,6 +44,7 @@ class CallHistory(
 
     val calls: StateFlow<PastCalls> = state.asStateFlow()
     val saves: SharedFlow<CallSave> = outcomes.asSharedFlow()
+    val rateAsk: Flow<RateAsk?> = combine(state, rateAskChecks()) { calls, _ -> calls.rateAsk(now()) }.distinctUntilChanged()
 
     suspend fun load() {
         lock.withLock {
@@ -75,6 +83,12 @@ class CallHistory(
         }
     }
 
+    suspend fun rate(started: Instant, rating: CallRating): Boolean = lock.withLock {
+        attempt("call rating not saved") {
+            change { kept -> kept.copy(calls = kept.calls.map { if (it.started == started) it.copy(rating = rating) else it }) }
+        }
+    }
+
     suspend fun deleteUploaded(): Boolean = lock.withLock {
         attempt("uploaded transcripts not queued for delete") {
             change { kept -> kept.withheld { it.mayBeOnServer }.copy(serverDeletes = kept.serverDeletes.queued(ServerDelete.EveryCall)) }
@@ -98,6 +112,13 @@ class CallHistory(
             val next = PastCalls.Kept(emptyList(), deletes)
             save(next)
             state.value = next
+        }
+    }
+
+    private fun rateAskChecks(): Flow<Unit> = flow {
+        while (true) {
+            emit(Unit)
+            delay(RATE_ASK_CHECKED_EVERY)
         }
     }
 
