@@ -114,6 +114,15 @@ class VinFieldTest {
     }
 
     @Test
+    fun aRefusedCameraSaysSoAndReadsNothing() {
+        phone.allowsCamera = false
+        show()
+        scan()
+        says("Otto can't open the camera without your permission.")
+        assertEquals(emptyList(), reader.asked)
+    }
+
+    @Test
     fun thePhotoIsReadOnceAndThenDeleted() {
         show()
         scan()

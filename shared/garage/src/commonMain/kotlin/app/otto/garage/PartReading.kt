@@ -30,6 +30,7 @@ private fun readPiece(names: List<String>, body: JsonElement): CarPiece? {
         PieceKind.Interval -> body.whole(IntervalRecord.serializer()) { it.interval()?.setFor(fact) }
         PieceKind.ServiceNotKnown -> body.noted { at -> itemNamed(fact)?.let { CarPiece.ServiceNotKnown(it, at) } }
         PieceKind.QuickCheck -> body.noted(CarPiece::QuickCheck)
+        PieceKind.Received -> body.noted(CarPiece::Received)
         PieceKind.Logged -> body.whole(LoggedRecord.serializer()) { it.logged() }
         PieceKind.Scanned -> body.whole(ScanRecord.serializer()) { CarPiece.Scanned(it.scan()) }
         PieceKind.Cleared -> body.whole(CodeClearRecord.serializer()) { it.clear()?.let(CarPiece::Cleared) }

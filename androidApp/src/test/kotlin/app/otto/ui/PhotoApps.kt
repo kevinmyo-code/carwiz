@@ -9,6 +9,7 @@ import androidx.activity.compose.LocalActivityResultRegistryOwner
 import androidx.activity.result.ActivityResultRegistry
 import androidx.activity.result.ActivityResultRegistryOwner
 import androidx.activity.result.contract.ActivityResultContract
+import androidx.activity.result.contract.ActivityResultContracts.RequestPermission
 import androidx.activity.result.contract.ActivityResultContracts.TakePicture
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -27,6 +28,7 @@ val pickedFromGallery: Uri = Uri.parse("content://gallery/1")
 class PhotoApps : ActivityResultRegistryOwner {
     var installed = true
     var takes = true
+    var allowsCamera = true
     val shot = File(RuntimeEnvironment.getApplication().cacheDir, "camera/shot.jpg")
 
     init {
@@ -35,6 +37,10 @@ class PhotoApps : ActivityResultRegistryOwner {
 
     override val activityResultRegistry = object : ActivityResultRegistry() {
         override fun <I, O> onLaunch(requestCode: Int, contract: ActivityResultContract<I, O>, input: I, options: ActivityOptionsCompat?) {
+            if (contract is RequestPermission) {
+                dispatchResult(requestCode, allowsCamera)
+                return
+            }
             if (!installed) throw ActivityNotFoundException()
             if (contract is TakePicture && takes) shot.writeText("a photo")
             dispatchResult(requestCode, if (takes) Activity.RESULT_OK else Activity.RESULT_CANCELED, Intent().setData(pickedFromGallery))

@@ -25,6 +25,7 @@ struct OttoApp: App {
     @StateObject private var reportIssue: ReportIssueModel
     @StateObject private var account: AccountModel
     @StateObject private var push: PushModel
+    @StateObject private var handover: HandoverModel
     private let phone: OttoPhone
 
     init() {
@@ -60,6 +61,7 @@ struct OttoApp: App {
         _reportIssue = StateObject(wrappedValue: ReportIssueModel(phone: phone))
         _account = StateObject(wrappedValue: AccountModel(phone: phone))
         _push = StateObject(wrappedValue: PushModel(phone: phone))
+        _handover = StateObject(wrappedValue: HandoverModel(phone: phone))
     }
 
     var body: some Scene {
@@ -81,8 +83,13 @@ struct OttoApp: App {
                 .environmentObject(update)
                 .environmentObject(reportIssue)
                 .environmentObject(account)
-                .onOpenURL(perform: GoogleAccountSignIn.handle)
                 .environmentObject(push)
+                .environmentObject(handover)
+                .onOpenURL { url in
+                    if !handover.opened(url) {
+                        GoogleAccountSignIn.handle(url)
+                    }
+                }
                 .onAppear {
                     pushDelegate.attach(push)
                     notificationPresenter.onTap = push.tapped
@@ -109,6 +116,8 @@ enum AppScreen {
     indirect case liveData(back: AppScreen)
     case codes(String)
     indirect case shareScan(String, back: AppScreen)
+    indirect case shareHistory(String, back: AppScreen)
+    indirect case giveCar(String, back: AppScreen)
     indirect case driveHistory(String, back: AppScreen)
     case healthHistory(String)
     case repairGuides(String)

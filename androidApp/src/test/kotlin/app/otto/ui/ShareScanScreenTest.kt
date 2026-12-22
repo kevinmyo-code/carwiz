@@ -48,7 +48,7 @@ class ShareScanScreenTest {
         return made.last()
     }
 
-    private val PrintedScan.rows: List<PrintedScanRow> get() = sections.flatMap { it.rows }
+    private val PrintedScan.rows: List<PrintedFact> get() = sections.flatMap { it.rows }
 
     @Test
     fun theMechanicSeesTheCodesTheFrameAndTheMonitors() {
@@ -59,9 +59,9 @@ class ShareScanScreenTest {
         seen("Freeze frame for P0301")
         seen("Readiness monitors")
         val rows = printed().rows
-        assertTrue(PrintedScanRow.Reading("Check engine light", "On") in rows)
-        assertTrue(PrintedScanRow.Reading("Engine speed", "1840 rpm") in rows, "$rows")
-        assertTrue(PrintedScanRow.Reading("Catalyst", "Not ready") in rows)
+        assertTrue(PrintedFact.Reading("Check engine light", "On") in rows)
+        assertTrue(PrintedFact.Reading("Engine speed", "1840 rpm") in rows, "$rows")
+        assertTrue(PrintedFact.Reading("Catalyst", "Not ready") in rows)
     }
 
     @Test
@@ -77,7 +77,7 @@ class ShareScanScreenTest {
     @Test
     fun aFrameValueThatDidNotReadSaysSo() {
         show()
-        assertTrue(PrintedScanRow.Reading("Intake air temperature", "Not read") in printed().rows)
+        assertTrue(PrintedFact.Reading("Intake air temperature", "Not read") in printed().rows)
     }
 
     @Test

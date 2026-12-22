@@ -14,7 +14,7 @@ internal fun mergedPart(key: PartKey, older: JsonElement, newer: JsonElement): J
     }
 }
 
-private fun CarPiece.over(older: CarPiece): CarPiece = when (this) {
+internal fun CarPiece.over(older: CarPiece): CarPiece = when (this) {
     is CarPiece.Identity -> CarPiece.Identity(vin ?: (older as CarPiece.Identity).vin)
     is CarPiece.Named -> if (byOtto && !(older as CarPiece.Named).byOtto) older else this
     is CarPiece.Told -> copy(details = details.orElse((older as CarPiece.Told).details))

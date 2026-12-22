@@ -9,6 +9,7 @@ enum class PhotoTextProblem {
     NotReady,
     Unreadable,
     NoPhotoApp,
+    CameraRefused,
 }
 
 fun interface PhotoTextReader {

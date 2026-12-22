@@ -69,7 +69,7 @@ fun MaintenanceScreen(
                     Rule()
                     OpenRow(stringResource(R.string.service_intervals), stringResource(R.string.maintenance_intervals_line), onOpenIntervals)
                     Rule()
-                    OpenRow(stringResource(R.string.share_logbook), stringResource(R.string.share_logbook_line), onOpenShare)
+                    OpenRow(stringResource(R.string.share_history), stringResource(R.string.share_history_line), onOpenShare)
                 }
             }
         }

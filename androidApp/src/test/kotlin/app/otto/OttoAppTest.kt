@@ -57,7 +57,10 @@ class OttoAppTest {
 
     private val app = ApplicationProvider.getApplicationContext<OttoApplication>()
 
-    private fun launch(): ActivityController<MainActivity> = Robolectric.buildActivity(MainActivity::class.java).setup().also { compose.waitForIdle() }
+    private fun launch(): ActivityController<MainActivity> = Robolectric.buildActivity(MainActivity::class.java).setup().also {
+        compose.waitUntil(GARAGE_LOADS_WITHIN_MILLIS) { app.graph.garage.garage.value != null }
+        compose.waitForIdle()
+    }
 
     private fun ActivityController<MainActivity>.calls() = ViewModelProvider(get())[CallViewModel::class.java]
 
@@ -379,6 +382,7 @@ class OttoAppTest {
 
     private companion object {
         val statusBarOnly: WindowInsetsCompat = WindowInsetsCompat.Builder().setInsets(WindowInsetsCompat.Type.statusBars(), Insets.of(0, 48, 0, 0)).build()
+        const val GARAGE_LOADS_WITHIN_MILLIS = 10_000L
         const val CALL_BAR = "On a call with Otto. Tap to return"
         const val HANG_UP = "Hang up"
         const val AI_CONSENT = "Before you talk to Otto"

@@ -33,7 +33,7 @@ fun ServiceDueRow(due: ServiceDue, units: Units, lead: @Composable () -> Unit = 
     }
 }
 
-private fun ServiceDue.needsWork(): Boolean = this is ServiceDue.Overdue || this is ServiceDue.DueSoon
+internal fun ServiceDue.needsWork(): Boolean = this is ServiceDue.Overdue || this is ServiceDue.DueSoon
 
 @Composable
 internal fun dueLine(due: ServiceDue, units: Units): String = when (due) {

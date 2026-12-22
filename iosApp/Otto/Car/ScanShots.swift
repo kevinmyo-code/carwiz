@@ -1,4 +1,3 @@
-import PDFKit
 import SwiftUI
 
 enum ScanShots {
@@ -6,7 +5,7 @@ enum ScanShots {
         switch name {
         case "share-scan": AnyView(screen(SharedScan.Shows()))
         case "share-scan-all": AnyView(screen(everything))
-        case "share-scan-pdf": AnyView(FirstPdfPage(printed: PrintedScan(car: car, scan: scan(everything), symbol: "mi")))
+        case "share-scan-pdf": AnyView(FirstPdfPage { try ScanPdf(printed: PrintedScan(car: car, scan: scan(everything), symbol: "mi")).write(to: $0) })
         default: nil
         }
     }
@@ -61,29 +60,4 @@ enum ScanShots {
         LastScan.MonitorRow(monitor: "OxygenSensorHeater", ready: true),
         LastScan.MonitorRow(monitor: "EgrSystem", ready: true),
     ]
-}
-
-private struct FirstPdfPage: View {
-    let printed: PrintedScan
-
-    var body: some View {
-        Image(uiImage: picture)
-            .resizable()
-            .scaledToFit()
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(OttoColors.sunk.ignoresSafeArea())
-    }
-
-    private var picture: UIImage {
-        let url = FileManager.default.temporaryDirectory.appendingPathComponent("share-scan-shot.pdf")
-        do {
-            try ScanPdf(printed: printed).write(to: url)
-        } catch {
-            preconditionFailure("the scan PDF was not written: \(error)")
-        }
-        guard let page = PDFDocument(url: url)?.page(at: 0) else {
-            preconditionFailure("the scan PDF has no first page")
-        }
-        return page.thumbnail(of: CGSize(width: PdfPage.paper.width * 2, height: PdfPage.paper.height * 2), for: .mediaBox)
-    }
 }

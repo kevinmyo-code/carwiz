@@ -74,6 +74,7 @@ fun CarDashboard(
     onCodes: (CodesStart) -> Unit,
     onShareScan: () -> Unit,
     modifier: Modifier = Modifier,
+    onOpen3d: (() -> Unit)? = null,
 ) {
     var renaming by rememberSaveable { mutableStateOf(false) }
     var typingVin by rememberSaveable { mutableStateOf(false) }
@@ -115,6 +116,7 @@ fun CarDashboard(
             item { LiveDataEntry(onLiveData, below) }
             item { DriveHistoryRow(onDriveHistory, below) }
             item { RepairGuidesRow(guides, onGuides, below) }
+            onOpen3d?.let { item { Car3dRow(it, below) } }
             last?.let { item { ReadingsSection(it.reads, below) } }
             built?.let { item { BuildSection(it, below) } }
             item { FactoryOptionsSection(car.buildSheet, onOpen = { optionsSheet = it }, below) }
@@ -174,6 +176,11 @@ private fun RepairGuidesRow(guides: Int, onOpen: () -> Unit, modifier: Modifier 
     }
 }
 
+@Composable
+private fun Car3dRow(onOpen: () -> Unit, modifier: Modifier = Modifier) {
+    ListBlock(modifier) { OpenRow(stringResource(R.string.car_3d), stringResource(R.string.car_3d_about), onOpen) }
+}
+
 @PreviewLightDark
 @Composable
 private fun CarPreview() {
@@ -183,7 +190,7 @@ private fun CarPreview() {
             picked = true,
             openIssues = emptyList(),
             photo = null,
-            photoActions = CarPhotoActions({}, {}, {}),
+            photoActions = CarPhotoActions({}, {}, {}, {}),
             units = Units.UsCustomary,
             scan = ScanState.Idle,
             scanActions = ScanActions({}, {}, {}, {}, {}),
