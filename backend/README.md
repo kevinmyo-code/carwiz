@@ -310,7 +310,7 @@ Each name the first rule finds then widens once through the alias and family rul
 | BMW | A series, such as `3 Series` | Each model number in it, such as `328I` and `335I XDRIVE` |
 | Mercedes-Benz | A model number, such as `C300` | Its class, such as `C-CLASS` |
 
-`VehicleAliases::MAKES` maps `Chevy`, `VW`, `Mercedes`, and `Benz` to NHTSA's make names.
+`VehicleAliases.make` gives a make the one name that NHTSA files it under. It compares letters and digits only, so `Mercedes Benz` and `mercedes-benz` are both `MERCEDES-BENZ`. `VehicleAliases::MAKES` also maps `Chevy`, `VW`, `Mercedes`, and `Benz`. A make that is not in that table stays as it was typed, in capitals.
 
 The rules exist because NHTSA files one car under different names. The recall API knows the 2013 F-150 as `F-150`, while the complaint API and the model list know it by its cab, such as `F-150 SUPERCAB`. The recall API knows the 2004 330i as `330I`, while its complaints sit under `3 SERIES`. Rails asks both APIs for every name in `nhtsa_models` and counts a recall or a complaint once, by its campaign number or its complaint id.
 

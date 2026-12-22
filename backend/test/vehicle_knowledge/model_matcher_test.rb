@@ -68,4 +68,17 @@ class ModelMatcherTest < ActiveSupport::TestCase
     assert_equal "MERCEDES-BENZ", VehicleAliases.make("Mercedes")
     assert_equal "LAND ROVER", VehicleAliases.make(" land  rover ")
   end
+
+  test "a make has one name whatever its spaces, hyphens, and case" do
+    [ "Mercedes-Benz", "Mercedes Benz", "mercedes-benz", "MERCEDESBENZ", "Mercedes - Benz" ].each { assert_equal "MERCEDES-BENZ", VehicleAliases.make(it), it }
+    VehicleAliases::NHTSA_MAKES.each do |listed|
+      [ " ", "-", "" ].each { |gap| assert_equal listed, VehicleAliases.make(listed.downcase.gsub(/[ -]/, gap)), gap.inspect }
+    end
+  end
+
+  test "a make in no table stays as it was typed, in capitals" do
+    assert_equal "CITRO\u00CBN DS", VehicleAliases.make(" Citro\u00EBn  ds ")
+    assert_equal "HARLEY DAVIDSON", VehicleAliases.make("Harley Davidson")
+    assert_equal "", VehicleAliases.make(nil)
+  end
 end

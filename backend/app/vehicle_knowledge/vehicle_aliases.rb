@@ -1,12 +1,14 @@
 module VehicleAliases
   ModelAlias = Data.define(:make, :spoken, :listed)
 
-  MAKES = {
+  NHTSA_MAKES = [ "ALFA ROMEO", "AM GENERAL", "ASTON MARTIN", "LAND ROVER", "MERCEDES-BENZ", "MERCEDES-MAYBACH", "ROLLS-ROYCE" ].freeze
+
+  MAKES = NHTSA_MAKES.index_by { ModelName.key(it) }.merge(
     "CHEVY" => "CHEVROLET",
     "VW" => "VOLKSWAGEN",
     "MERCEDES" => "MERCEDES-BENZ",
     "BENZ" => "MERCEDES-BENZ"
-  }.freeze
+  ).freeze
 
   MODELS = [
     ModelAlias.new(make: "BMW", spoken: /\A(?<series>[1-8])\d\d[A-Z]*\z/, listed: '\A%<series>s SERIES\z'),
@@ -14,10 +16,7 @@ module VehicleAliases
     ModelAlias.new(make: "MERCEDES-BENZ", spoken: /\A(?<class>[A-Z]{1,3})\d{2,3}[A-Z0-9]*\z/, listed: '\A%<class>s-CLASS\z')
   ].freeze
 
-  def self.make(name)
-    spaced = ModelName.spaced(name)
-    MAKES.fetch(spaced, spaced)
-  end
+  def self.make(name) = MAKES.fetch(ModelName.key(name)) { ModelName.spaced(name) }
 
   def self.listed_patterns(make:, model:)
     key = ModelName.key(model)
