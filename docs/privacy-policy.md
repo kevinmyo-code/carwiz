@@ -282,6 +282,7 @@ Delete my data keeps your appearance setting, your **Help improve Otto** choice,
 
 It does not delete:
 
+- Your account, if you signed in. Our server keeps the provider, the provider's id for you, and your name, so that you can sign in again. **Delete my account** deletes them. If you used **Delete my data** first, sign in again and tap **Delete my account**.
 - Our server's request logs. They hold no IP address, and Amazon Lightsail deletes them after at most 4 days.
 - A backup that Android already made in your Google account. Android replaces it the next time it backs up Otto. If you reinstall Otto before then, Android restores your garage from the old backup.
 - A debug log that you already shared with someone.
