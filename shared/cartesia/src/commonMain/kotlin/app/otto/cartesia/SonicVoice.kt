@@ -4,11 +4,14 @@ import app.otto.voice.Tone
 
 private const val PACE = 1.5
 
-enum class SonicVoice(val tone: Tone, val emotion: String?, val speed: Double) {
+enum class SonicVoice(val tone: Tone, val emotion: String?, val speed: Double, val opensWith: String = "") {
     Advisor(Tone.Advisor, "confident", PACE),
     Concerned(Tone.Concerned, "sympathetic", PACE),
     Steady(Tone.Steady, "calm", PACE),
-    Relaxed(Tone.Relaxed, "content", PACE),
+    Relaxed(Tone.Relaxed, "happy", PACE),
+    Glad(Tone.Glad, "enthusiastic", PACE),
+    Laughing(Tone.Laughing, "happy", PACE, "[laughter] "),
+    Guessing(Tone.Guessing, null, PACE),
     Sorry(Tone.Sorry, "apologetic", PACE),
     Slower(Tone.Slower, null, 1.0),
     ;

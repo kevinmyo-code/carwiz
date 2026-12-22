@@ -5,6 +5,9 @@ enum class Tone(val word: String, val use: String) {
     Concerned("concerned", "is for a warning light, a trouble code, or a fault"),
     Steady("steady", "is for safety advice, such as to pull over"),
     Relaxed("relaxed", "is for small talk, or good news with nothing wrong"),
+    Glad("glad", "is for when the user fixed something or tells you good news"),
+    Laughing("laughing", "plays a short laugh before your words, for when the user jokes or puts off something small"),
+    Guessing("guessing", "is for a guess, such as a rough price or how long a part lasts"),
     Sorry("sorry", "is for an apology, or a reply to a frustrated user"),
     Slower("slower", "is for saying something again"),
     ;

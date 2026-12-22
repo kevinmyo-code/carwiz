@@ -15,8 +15,11 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.consumeAsFlow
+import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.take
 import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
@@ -68,15 +71,50 @@ class CartesiaTextToSpeechTest {
 
     @Test
     fun aToneSetsSonicsEmotionOrSpeed() = runTest {
-        val first = async { tts.speak("Pull over.", Tone.Steady).toList() }
-        runCurrent()
-        val second = async { tts.speak("Once more.", Tone.Slower).toList() }
+        val settings = mapOf(
+            Tone.Advisor to """{"emotion":"confident","speed":1.5}""",
+            Tone.Concerned to """{"emotion":"sympathetic","speed":1.5}""",
+            Tone.Steady to """{"emotion":"calm","speed":1.5}""",
+            Tone.Relaxed to """{"emotion":"happy","speed":1.5}""",
+            Tone.Glad to """{"emotion":"enthusiastic","speed":1.5}""",
+            Tone.Laughing to """{"emotion":"happy","speed":1.5}""",
+            Tone.Guessing to """{"speed":1.5}""",
+            Tone.Sorry to """{"emotion":"apologetic","speed":1.5}""",
+            Tone.Slower to """{"speed":1.0}""",
+        )
+        assertEquals(Tone.entries.toSet(), settings.keys)
+        val speaking = settings.keys.map { tone -> launch { tts.speak("Once more.", tone).toList() }.also { runCurrent() } }
+
+        assertEquals(settings.values.toList(), settings.values.indices.map { sent(it).getValue("generation_config").toString() })
+        speaking.forEach { it.cancel() }
+    }
+
+    @Test
+    fun onlyALaughingSentenceOpensWithSonicsLaugh() = runTest {
+        val speaking = Tone.entries.map { tone -> launch { tts.speak("It can wait.", tone).toList() }.also { runCurrent() } }
+
+        val transcripts = Tone.entries.associateWith { sent(it.ordinal).getValue("transcript").jsonPrimitive.content }
+        assertEquals("[laughter] It can wait.", transcripts[Tone.Laughing])
+        assertEquals(setOf("It can wait."), transcripts.filterKeys { it != Tone.Laughing }.values.toSet())
+        speaking.forEach { it.cancel() }
+    }
+
+    @Test
+    fun aLaughingSentenceWrittenInPiecesLaughsOnlyBeforeTheFirst() = runTest {
+        val writing = launch { checkNotNull(tts.writing).speak(flowOf("It can ", "wait."), Tone.Laughing).toList() }
         runCurrent()
 
-        assertEquals("""{"emotion":"calm","speed":1.5}""", sent(0).getValue("generation_config").toString())
-        assertEquals("""{"speed":1.0}""", sent(1).getValue("generation_config").toString())
-        first.cancel()
-        second.cancel()
+        assertEquals(listOf("[laughter] It can ", "wait.", ""), (0..2).map { sent(it).getValue("transcript").jsonPrimitive.content })
+        writing.cancel()
+    }
+
+    @Test
+    fun aLaughingSentenceThatNeverGotAWordAsksForNoLaugh() = runTest {
+        val writing = launch { checkNotNull(tts.writing).speak(emptyFlow(), Tone.Laughing).toList() }
+        runCurrent()
+
+        assertEquals("", sent().getValue("transcript").jsonPrimitive.content)
+        writing.cancel()
     }
 
     @Test

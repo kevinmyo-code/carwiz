@@ -36,10 +36,12 @@ object SonicWire {
     const val FIRST_PIECE_BUFFER_MS = 0
     const val WRITING_BUFFER_MS = 200
 
-    fun generation(context: String, sentence: String, tone: Tone): String = request(context, sentence, tone, more = false, bufferMs = null)
+    fun generation(context: String, sentence: String, tone: Tone): String = request(context, opened(sentence, tone), tone, more = false, bufferMs = null)
 
     fun written(context: String, piece: String, tone: Tone, more: Boolean, first: Boolean): String =
-        request(context, piece, tone, more, if (first) FIRST_PIECE_BUFFER_MS else WRITING_BUFFER_MS)
+        request(context, if (first) opened(piece, tone) else piece, tone, more, if (first) FIRST_PIECE_BUFFER_MS else WRITING_BUFFER_MS)
+
+    private fun opened(words: String, tone: Tone): String = if (words.isEmpty()) words else SonicVoice.of(tone).opensWith + words
 
     private fun request(context: String, sentence: String, tone: Tone, more: Boolean, bufferMs: Int?): String = buildJsonObject {
         val voice = SonicVoice.of(tone)
