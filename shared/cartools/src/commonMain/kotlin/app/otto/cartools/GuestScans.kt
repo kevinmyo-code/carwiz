@@ -1,6 +1,5 @@
 package app.otto.cartools
 
-import app.otto.garage.ReadEnd
 import app.otto.garage.Scan
 import app.otto.garage.VinDecode
 import app.otto.garage.monitorCount
@@ -12,8 +11,6 @@ import app.otto.obd.ClearedCount
 import app.otto.obd.FreezeFrame
 import app.otto.obd.Reading
 import app.otto.obd.SinceCodesCleared
-import app.otto.voice.CallCar
-import app.otto.voice.GuestCar
 import app.otto.voice.GuestScan
 import app.otto.voice.Measured
 import app.otto.voice.MonitorTally
@@ -56,13 +53,6 @@ private fun odometerOf(read: Reading<CarOdometer>?): Measured = when (read) {
         is CarOdometer.Kilometres -> Measured.Value(odometer.value)
     }
 }
-
-private val unknownGuest = GuestCar.NoDetails
-
-val anotherCarCall: CallCar = CallCar.Guest(unknownGuest)
-
-fun guestCall(looked: ReadEnd.Looked, units: Units): CallCar =
-    CallCar.Guest(unknownGuest.scanned(guestScan(looked.scan, looked.decode, units)))
 
 private fun frameOf(read: Reading<FreezeFrame>?, units: Units, make: String?): StoredFrame = when (read) {
     null -> StoredFrame.Unavailable(NOT_ASKED)

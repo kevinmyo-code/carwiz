@@ -11,6 +11,7 @@ import androidx.activity.viewModels
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
@@ -19,6 +20,7 @@ import app.otto.log.shareDebugLog
 import app.otto.theme.OttoTheme
 import app.otto.ui.AccountViewModel
 import app.otto.ui.CallViewModel
+import app.otto.ui.CheckedCar
 import app.otto.ui.DeleteDataViewModel
 import app.otto.ui.DeleteUploadsViewModel
 import app.otto.ui.DriveHistoryViewModel
@@ -136,6 +138,7 @@ class MainActivity : ComponentActivity() {
             val recallAlerts by app.savedRecallAlerts.on.collectAsStateWithLifecycle()
             val aiAgreed by app.savedAiConsent.agreed.collectAsStateWithLifecycle()
             val update by app.appUpdates.prompt.collectAsStateWithLifecycle(initialValue = null)
+            val checked = remember(app) { CheckedCar(app.graph.carChecker, app.graph::callCar, app.graph::checkInstead) }
             val dark = appearance.isDark(isSystemInDarkTheme())
             DisposableEffect(dark) {
                 val bars = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT) { dark }
@@ -146,6 +149,7 @@ class MainActivity : ComponentActivity() {
                 UpdateGate(update?.need, onUpdate = updateFlow::start, onNotNow = app.appUpdates::notNow) {
                     OttoApp(
                         garage,
+                        checked,
                         calls,
                         history,
                         memory,

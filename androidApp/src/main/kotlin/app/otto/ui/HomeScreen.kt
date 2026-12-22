@@ -27,6 +27,7 @@ import androidx.lifecycle.compose.LifecycleStartEffect
 import app.otto.R
 import app.otto.garage.AdapterLamp
 import app.otto.garage.SavedCar
+import app.otto.garage.ScanState
 import app.otto.garage.buildFactsToTell
 import app.otto.model.CarId
 import app.otto.model.Units
@@ -44,6 +45,8 @@ fun HomeScreen(
     callLive: Boolean,
     picks: CarPicks,
     adapter: AdapterLamp,
+    scan: ScanState,
+    checkActions: CarCheckActions,
     rateAsk: RateAsk?,
     onRate: (RateAsk, CallRating) -> Unit,
     onBuildOfferClosed: (CarId) -> Unit,
@@ -64,7 +67,7 @@ fun HomeScreen(
             Column(Modifier.verticalScroll(rememberScrollState()).padding(start = OttoSpace.row, end = OttoSpace.row, top = OttoSpace.tight, bottom = OttoSpace.row)) {
                 FillBelow(
                     above = {
-                        HomeCarBlocks(car, units, onGo)
+                        HomeCarBlocks(car, scan, units, callLive, checkActions, onGo)
                         if (!callLive) {
                             if (rateAsk != null) CallRatingBlock(rateAsk.question, onRate = { onRate(rateAsk, it) }) else BuildOffer(car, onBuildOfferClosed)
                         }
@@ -106,7 +109,7 @@ private fun BuildOffer(car: HomeCar, onClosed: (CarId) -> Unit) {
 @Composable
 private fun callAbout(car: HomeCar): String? = when (car) {
     is HomeCar.Own -> stringResource(R.string.home_call_about, car.car.name)
-    HomeCar.Another -> stringResource(R.string.home_call_about_another)
+    is HomeCar.Another -> car.known?.name?.let { stringResource(R.string.home_call_about, it) } ?: stringResource(R.string.home_call_about_another)
     HomeCar.None -> null
 }
 
@@ -141,6 +144,8 @@ private fun HomePreview() {
             callLive = false,
             picks = CarPicks(onPick = {}, onAnotherCar = {}, onAddCar = {}),
             adapter = AdapterLamp.Connected,
+            scan = ScanState.Idle,
+            checkActions = CarCheckActions({}, {}, {}, {}, {}, {}, {}, {}, {}, {}, ScanActions({}, {}, {}, {}, {})),
             rateAsk = null,
             onRate = { _, _ -> },
             onBuildOfferClosed = {},

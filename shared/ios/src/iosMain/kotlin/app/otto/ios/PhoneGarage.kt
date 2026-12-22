@@ -1,9 +1,7 @@
 package app.otto.ios
 
 import app.otto.cartools.FrameLookup
-import app.otto.cartools.callCar
 import app.otto.cartools.frameFor
-import app.otto.cartools.guestCall
 import app.otto.garage.CarForm
 import app.otto.garage.Garage
 import app.otto.garage.GarageActions
@@ -12,6 +10,7 @@ import app.otto.garage.LogbookFormRead
 import app.otto.garage.LogbookShare
 import app.otto.garage.OdometerFormRead
 import app.otto.garage.RadioPermission
+import app.otto.garage.ReadEnd
 import app.otto.garage.ScanShare
 import app.otto.garage.TypedVin
 import app.otto.garage.addByHand
@@ -45,7 +44,6 @@ import app.otto.model.Units
 import app.otto.obd.DebugLog
 import app.otto.obd.DtcCode
 import app.otto.obd.LogTopic
-import app.otto.voice.CallCar
 import app.otto.voice.TOAST_SHOWN_FOR
 import kotlin.time.Clock
 import kotlin.time.DurationUnit
@@ -92,8 +90,6 @@ class PhoneGarage internal constructor(
     init {
         actions.load()
     }
-
-    internal fun callCar(): CallCar = saved.garage.value?.callCar() ?: CallCar.Garage
 
     fun shown(on: Boolean) {
         shown.value = on
@@ -251,7 +247,7 @@ class PhoneGarage internal constructor(
     internal fun openCodes(car: GarageCarView, scope: CoroutineScope, onChange: (CodesStepView) -> Unit): OpenCodes =
         OpenCodes(watch.codesPage(car.id, scope), saved.garage.value?.car(car.id)?.details?.make, scope, onChange)
 
-    internal fun notMine(start: (CallCar) -> Unit) = actions.notMine { start(guestCall(it, units)) }
+    internal fun notMine(start: (ReadEnd.Looked) -> Unit) = actions.notMine(start)
 
     private fun removePhotoOfDeleted(car: CarId) {
         try {

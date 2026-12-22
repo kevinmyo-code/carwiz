@@ -22,12 +22,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.otto.R
 import app.otto.ble.DongleCompanion
 import app.otto.cartools.callAsk
-import app.otto.cartools.callCar
-import app.otto.cartools.guestCall
 import app.otto.garage.CodesStart
 import app.otto.garage.ScanState
 import app.otto.garage.hasVinOf
-import app.otto.garage.lamp
 import app.otto.garage.readTypedVin
 import app.otto.model.CarId
 import app.otto.model.Units
@@ -47,6 +44,7 @@ import kotlinx.coroutines.flow.StateFlow
 @Composable
 fun OttoApp(
     viewModel: GarageViewModel,
+    checked: CheckedCar,
     calls: CallViewModel,
     history: PastCallsViewModel,
     memory: MemoryViewModel,
@@ -88,7 +86,6 @@ fun OttoApp(
     val photoNotice by viewModel.photoNotice.collectAsStateWithLifecycle()
     val refused by backgroundRefused.collectAsStateWithLifecycle()
     val pastCalls by history.calls.collectAsStateWithLifecycle()
-    val rateAsk by history.rateAsk.collectAsStateWithLifecycle()
     val toast by history.toast.collectAsStateWithLifecycle()
     val accountView by account.view.collectAsStateWithLifecycle()
     val synced = accountView.sync.sharesWithAccount
@@ -109,7 +106,7 @@ fun OttoApp(
     val askFirst = { start: () -> Unit -> if (aiAgreed) start() else heldStart = start }
     val callStart = rememberCallStart(calls)
     val startCallOn = { car: CallCar, ask: CallAsk? -> askFirst { callStart(car, ask) } }
-    val startCall = { startCallOn(garage.callCar(), null) }
+    val startCall = { startCallOn(checked.callCar(), null) }
     val callLive = callScreen != null && !callScreen.call.over
     val onCallScreen = callScreen != null && callShown
 
@@ -156,7 +153,7 @@ fun OttoApp(
     val codesCar = (route as? Route.Codes)?.car?.let(garage::car)
     val frameRoute = route as? Route.FreezeFrame
     val frameCar = frameRoute?.car?.let(garage::car)
-    val home = garage.homeCar()
+    val home = garage.homeCar(checked.checker.state.collectAsStateWithLifecycle().value)
     CompositionLocalProvider(LocalReducedMotion provides rememberReducedMotion()) {
         Box(modifier.fillMaxSize().background(if (onCallScreen) OttoTheme.colors.callPage else OttoTheme.colors.page).safeDrawingPadding()) {
             Column(Modifier.fillMaxSize()) {
@@ -327,23 +324,22 @@ fun OttoApp(
                             onShareScan = { route = Route.ShareScan(Route.Car(car.id)) },
                             modifier = screen,
                         )
-                        garage.cars.isEmpty() && home != HomeCar.Another -> FirstRunScreen(
+                        garage.cars.isEmpty() && home !is HomeCar.Another -> FirstRunScreen(
                             onCall = { if (callLive) calls.showLiveCall() else startCall() },
                             onChat = { if (callLive) calls.showLiveCall() else askFirst { calls.start(AudioMode.ChatOnly) } },
                             onGarage = { route = Route.Garage },
                             onSettings = { route = Route.Settings },
                             modifier = screen,
                         )
-                        else -> HomeScreen(
-                            cars = garage.cars,
-                            car = home,
-                            units = units,
+                        else -> HomeRoute(
+                            garage,
+                            home,
+                            viewModel,
+                            checked.checker,
+                            history,
+                            companion,
+                            units,
                             callLive = callLive,
-                            picks = CarPicks(onPick = viewModel::select, onAnotherCar = viewModel::selectAnotherCar, onAddCar = { route = Route.AddCar(Route.Home) }),
-                            adapter = link.lamp,
-                            rateAsk = rateAsk,
-                            onRate = history::rate,
-                            onBuildOfferClosed = viewModel::closeBuildOffer,
                             onCall = { if (callLive) calls.showLiveCall() else startCall() },
                             onGo = { route = it },
                             onShown = onHomeShown,
@@ -376,7 +372,7 @@ fun OttoApp(
         ReportIssueActions(
             onTalk = {
                 reportIssue.close()
-                if (callLive) calls.showLiveCall() else startCallOn(garage.callCar(), CallAsk.reportIssue())
+                if (callLive) calls.showLiveCall() else startCallOn(checked.callCar(), CallAsk.reportIssue())
             },
             onType = reportIssue::type,
             onEdit = reportIssue::edit,
@@ -392,7 +388,7 @@ fun OttoApp(
             offer.couldBe,
             onClaim = viewModel::claimScannedCar,
             onAdd = viewModel::addScannedCar,
-            onJustCheck = { viewModel.notMine { looked -> startCallOn(guestCall(looked, units), null) } }.takeUnless { callLive },
+            onJustCheck = { viewModel.notMine { looked -> startCallOn(checked.callInstead(looked), null) } }.takeUnless { callLive },
             onDismiss = viewModel::dismissScan,
         )
     }

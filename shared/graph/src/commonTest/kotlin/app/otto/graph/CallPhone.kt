@@ -23,6 +23,7 @@ import app.otto.voice.ModelRequest
 import app.otto.voice.OttoTool
 import app.otto.voice.ReplyAudio
 import app.otto.voice.Speaker
+import app.otto.voice.VehicleKnowledge
 import app.otto.voice.VoiceLog
 import app.otto.voice.VoiceVendors
 import app.otto.voice.demo.DemoSpeechToText
@@ -43,7 +44,7 @@ import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 
 @OptIn(ExperimentalCoroutinesApi::class)
-internal class CallPhone(private val test: TestScope, plugged: FakeCar, vinDecoder: VinDecoder = VinDecoder { VinDecode.UnknownVin }) {
+internal class CallPhone(private val test: TestScope, plugged: FakeCar, vinDecoder: VinDecoder = VinDecoder { VinDecode.UnknownVin }, knowledge: VehicleKnowledge = VehicleKnowledge { KnowledgeLookup.NotMatched }) {
     private val adapter = NearbyAdapter("00:11", "OBDLink CX")
     private val dongle = OneDongle(plugged)
     private val model = AskedModel()
@@ -53,14 +54,14 @@ internal class CallPhone(private val test: TestScope, plugged: FakeCar, vinDecod
         PhoneFiles(Text(), {}, Text(), Drives(), Calls(), Unreadable(), null, Text()),
         dongle,
         vinDecoder,
-        BackendPorts(false, CountedUploads(), OutcomeUploads { _ -> error("no outcome is due in these tests") }, CountedLogs(), NoFeedbackBox, NoPushServer),
+        BackendPorts(false, CountedUploads(), OutcomeUploads { _ -> error("no outcome is due in these tests") }, CountedLogs(), NoFeedbackBox, NoPushServer, knowledge),
         UserSwitches(MutableStateFlow(true), MutableStateFlow(true), MutableStateFlow(true)),
         MutableStateFlow(true),
         MutableStateFlow(true),
         { Units.Metric },
         { mode, car, parts ->
             val vendors = VoiceVendors(DemoSpeechToText(), model, SilentTextToSpeech(), { 0f }, { 0f }, NoConsultant, NoFeedbackBox)
-            parts.call(mode, CallAudio(Microphone { emptyFlow() }, QuietSpeaker, AnyRoute), vendors, ClipPicker(PlaceholderClips, Random(1)), { KnowledgeLookup.NotMatched }, CallLog(VoiceLog {}), car)
+            parts.call(mode, CallAudio(Microphone { emptyFlow() }, QuietSpeaker, AnyRoute), vendors, ClipPicker(PlaceholderClips, Random(1)), knowledge, CallLog(VoiceLog {}), car)
         },
         forgetLeftoverShot = {},
         DebugLog.Off,
@@ -79,7 +80,7 @@ internal class CallPhone(private val test: TestScope, plugged: FakeCar, vinDecod
     }
 
     fun call() {
-        graph.currentCall.start(AudioMode.ChatOnly)
+        graph.currentCall.start(AudioMode.ChatOnly, graph.callCar())
         wait(20.seconds)
     }
 
@@ -94,7 +95,7 @@ internal class CallPhone(private val test: TestScope, plugged: FakeCar, vinDecod
         return ask("Check the car.").conversation.filterIsInstance<ModelMessage.ToolAnswered>().last().result
     }
 
-    private fun wait(time: Duration) {
+    fun wait(time: Duration) {
         test.advanceTimeBy(time)
         test.runCurrent()
     }

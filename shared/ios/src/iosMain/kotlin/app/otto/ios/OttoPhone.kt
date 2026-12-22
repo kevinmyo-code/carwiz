@@ -134,6 +134,7 @@ class OttoPhone(backendUrl: String, tokens: TokenStore, onnx: OnnxModels, notifi
             logs = install?.let { BackendLogUploads(backendCalls, it, backendUrl, appVersion(), Platform.Iphone) } ?: NoLogServer,
             feedback = direct?.feedback ?: NoFeedbackBox,
             push = install?.let { BackendPushRegistrations(backendCalls, it, backendUrl, appVersion(), Platform.Iphone) } ?: NoPushServer,
+            knowledge = knowledge,
         ),
         UserSwitches(remembering.on, helping.on, recallAlerting.on),
         linkOpen = flowOf(true),
@@ -220,11 +221,11 @@ class OttoPhone(backendUrl: String, tokens: TokenStore, onnx: OnnxModels, notifi
         },
     )
 
-    fun start(mode: AudioMode) = startOn(mode, garage.callCar())
+    fun start(mode: AudioMode) = startOn(mode, graph.callCar())
 
-    fun startAsking(mode: AudioMode, ask: CallAsk) = startOn(mode, garage.callCar(), ask)
+    fun startAsking(mode: AudioMode, ask: CallAsk) = startOn(mode, graph.callCar(), ask)
 
-    fun checkOnly(mode: AudioMode) = garage.notMine { car -> startOn(mode, car) }
+    fun checkOnly(mode: AudioMode) = garage.notMine { startOn(mode, graph.checkInstead(it)) }
 
     fun hangUp() {
         starting?.cancel()

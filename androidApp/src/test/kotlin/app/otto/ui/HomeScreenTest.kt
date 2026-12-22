@@ -14,6 +14,7 @@ import androidx.compose.ui.test.performScrollTo
 import app.otto.garage.AdapterLamp
 import app.otto.garage.MaintenanceLog
 import app.otto.garage.SavedCar
+import app.otto.garage.ScanState
 import app.otto.model.Build
 import app.otto.model.CarId
 import app.otto.model.DoneWhen
@@ -27,6 +28,7 @@ import app.otto.voice.BadCallWhy
 import app.otto.voice.CallRating
 import app.otto.voice.RateAsk
 import app.otto.voice.RateQuestion
+import app.otto.voice.check.CarCheck
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.time.Clock
@@ -62,6 +64,8 @@ class HomeScreenTest {
                 callLive = callLive,
                 picks = CarPicks(onPick = { taps += "pick ${it.value}" }, onAnotherCar = { taps += "another" }, onAddCar = { taps += "add car" }),
                 adapter = AdapterLamp.NoAdapter,
+                scan = ScanState.Idle,
+                checkActions = noCheckActions,
                 rateAsk = rateAsk,
                 onRate = { ask, rating -> rated += ask to rating },
                 onBuildOfferClosed = { taps += "offer closed ${it.value}" },
@@ -251,9 +255,9 @@ class HomeScreenTest {
 
     @Test
     fun withAnotherCarPickedHomeSaysItIsNotInTheGarageAndShowsNoTiles() {
-        show(HomeCar.Another)
+        show(HomeCar.Another(CarCheck.Asking()))
         compose.onNodeWithText("Not in your garage. Otto saves nothing about it.").performClick()
-        compose.onNodeWithText("About another car").assertExists()
+        compose.onNodeWithText("About a car that's not yours").assertExists()
         compose.onNodeWithText("All clear").assertDoesNotExist()
         compose.onNodeWithText("Codes").assertDoesNotExist()
         assertEquals(emptyList<Route>(), went)
@@ -282,7 +286,7 @@ class HomeScreenTest {
         show(HomeCar.Own(daily))
         openPicker("Daily driver")
         compose.onNodeWithText("My garage").assertDoesNotExist()
-        compose.onNodeWithText("Another car").performClick()
+        compose.onNodeWithText("Not my car").performClick()
         openPicker("Daily driver")
         compose.onNodeWithText("Add a car").performClick()
         assertEquals(listOf("another", "add car"), taps)
@@ -293,7 +297,7 @@ class HomeScreenTest {
         show(HomeCar.Own(daily), callLive = true)
         openPicker("Daily driver")
         compose.onNodeWithText("Weekend truck").assertIsNotEnabled()
-        compose.onNodeWithText("Another car").assertIsNotEnabled()
+        compose.onNodeWithText("Not my car").assertIsNotEnabled()
         compose.onNodeWithText("Add a car").assertIsNotEnabled()
     }
 
@@ -323,7 +327,7 @@ class HomeScreenTest {
         var shown by mutableStateOf(AdapterLamp.NoAdapter)
         compose.setContent {
             OttoTheme {
-                HomeScreen(listOf(daily), HomeCar.Own(daily), Units.UsCustomary, callLive = false, CarPicks({}, {}, {}), shown, rateAsk = null, onRate = { _, _ -> }, onBuildOfferClosed = {}, onCall = {}, onGo = { went += it }, onShown = {})
+                HomeScreen(listOf(daily), HomeCar.Own(daily), Units.UsCustomary, callLive = false, CarPicks({}, {}, {}), shown, ScanState.Idle, noCheckActions, rateAsk = null, onRate = { _, _ -> }, onBuildOfferClosed = {}, onCall = {}, onGo = { went += it }, onShown = {})
             }
         }
         words.forEach { (lamp, word) ->

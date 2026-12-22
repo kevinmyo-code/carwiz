@@ -12,6 +12,7 @@ import kotlin.coroutines.cancellation.CancellationException
 
 class SavedPhoneData(
     letGo: suspend () -> Unit,
+    forgetCheckedCar: () -> Unit,
     hold: SavedHold,
     garage: SavedGarage,
     memory: CallMemory,
@@ -24,6 +25,7 @@ class SavedPhoneData(
 ) : PhoneData {
     private val steps: List<EraseStep> = listOf(
         EraseStep("adapter link", letGo),
+        EraseStep("checked car") { forgetCheckedCar() },
         EraseStep("held adapter") { hold.write(null) },
         EraseStep("garage") { garage.erase() },
         EraseStep("memory") { check(memory.wipe()) { "memory not deleted" } },
