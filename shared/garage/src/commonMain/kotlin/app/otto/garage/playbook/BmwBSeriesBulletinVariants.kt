@@ -249,4 +249,36 @@ internal val BMW_B_SERIES_BULLETIN_VARIANTS: List<PlaybookVariant> = PURGE_VALVE
             "climbs, stop the engine.",
         Bulletin("BMW", "SI B11 10 25", 11026946),
     ),
+    PlaybookVariant(
+        B58_CARS.named("M340i", "M440i", "540i", "X5", "X6", "X7").madeIn(2021..2021),
+        codes("P0217", "P0562"),
+        "On six-cylinder BMWs built from September 2020 to May 24, 2021, BMW found that the pulley on the coolant pump can " +
+            "crack. The drive belt then comes off the pump and the alternator, so the battery stops charging and the engine " +
+            "can overheat. Test: with the engine off and cool, look at the drive belt and that pulley for a crack, or for a " +
+            "belt that is frayed or off. Fix: a new coolant pump. BMW does it free as a service action, which is not a " +
+            "recall, so give a dealer your VIN. If the battery or temperature warning comes on, stop and switch off.",
+        Bulletin("BMW", "SI B11 05 21", 11012077),
+    ),
+    PlaybookVariant(
+        B46_B48_CARS.named("230i", "430i", "530i", "X1", "X2", "X3", "X4").madeIn(2016..2019) +
+            B46_B48_CARS.named("330i").madeIn(2017..2018) +
+            B58_CARS.named("M240i", "340i", "440i", "540i", "740i", "740Li", "X3", "X4", "X5", "X7").madeIn(2016..2019),
+        codes("P0562"),
+        "On these BMWs, BMW found that the rubber in the crankshaft's vibration damper, the pulley that drives the belt, can " +
+            "tear. Signs are vibration, rough running, or a grinding noise, and a warning that the battery isn't charging or " +
+            "the engine is too hot. A BMW scanner may show 210601. Test: with the engine off, look for cracks in the rubber " +
+            "ring of that pulley. With the belt off, spin the alternator and pump pulleys by hand and feel for grinding or " +
+            "play. Fix: a new damper and a new belt together, at a shop. If the belt comes off, stop the engine.",
+        Bulletin("BMW", "SI B11 01 19", 10163027),
+    ),
+    PlaybookVariant(
+        (B46_B48_CARS + B58_CARS).named("X3").madeIn(2018..2018),
+        codes("P0442", "P0455"),
+        "On X3 cars built from July 13, 2017 to May 5, 2018, BMW found that the engine wiring can rub through the tank vent " +
+            "line, the hose that carries fuel tank vapor to the engine. Test: tighten the fuel cap first. Then, with the " +
+            "engine off and cool, take the engine cover off and look where the wiring's ribbed tube touches that line. Fix: " +
+            "BMW fits a spacer, or a new line if yours is worn. It's a free service action, not a recall, so give a dealer " +
+            "your VIN. With a fuel smell, keep sparks away and don't park it in a garage.",
+        Bulletin("BMW", "SI B13 02 19", 10160250),
+    ),
 )
