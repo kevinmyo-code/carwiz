@@ -124,7 +124,7 @@ class GateBodyTest {
     fun aSilentCarSendsTheAppsCarSilentLiveBlockWithTheUsersWords() {
         val asked = texts(contents(GateBody.of(case("[]", car = "accord_2016_car_silent"))).last()).joinToString("\n")
         assertTrue("The car is not answering live data requests (the adapter answered, but the car's computer did not). The ignition may be off." in asked, asked)
-        assertTrue("not read" !in asked, asked)
+        assertTrue("not read" !in asked.substringAfter("Live data the app added"), asked)
     }
 
     @Test

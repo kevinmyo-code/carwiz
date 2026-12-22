@@ -37,6 +37,7 @@ sealed interface CarSnapshot {
         val savedFrame: SavedFrame? = null,
         val called: String? = car,
         val bmwCodes: BmwEngineCodes? = null,
+        val monitors: SmogMonitors? = null,
     ) : CarSnapshot
 }
 
