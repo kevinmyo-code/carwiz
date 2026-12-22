@@ -8,13 +8,11 @@ internal value class Mark(val wire: String) {
 
     val agreed: String? get() = wire.removePrefix(HELD).ifEmpty { null }
 
-    fun held(): Mark = if (isHeld) this else Mark(HELD + wire)
-
     companion object {
         private const val HELD = "?"
 
-        val Offered = Mark("")
-
         fun agreed(digest: String) = Mark(digest)
+
+        fun held(before: Mark?) = Mark(HELD + before?.agreed.orEmpty())
     }
 }

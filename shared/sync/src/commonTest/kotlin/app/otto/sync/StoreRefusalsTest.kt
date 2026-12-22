@@ -63,7 +63,7 @@ class StoreRefusalsTest : TwoPhones() {
     }
 
     @Test
-    fun marksOfAnotherAccountSendNothingAndChangeNothing() = runTest {
+    fun marksOfAnotherAccountSendNothingAndOnlyNoteThatItIsSignedOut() = runTest {
         here.add(listOf(fact))
         here.syncs()
         here.add(listOf(car))
@@ -77,7 +77,7 @@ class StoreRefusalsTest : TwoPhones() {
 
         assertEquals(RoundEnd.AnotherAccount, here.sync())
 
-        assertEquals(kept, here.store.kept)
+        assertEquals(kept.parts to kept.marks?.copy(signedOut = true), here.store.parts to here.store.marks)
         assertTrue(server.pulls.isEmpty() && server.pushes.isEmpty())
         assertEquals(emptyMap(), here.waiting())
     }
@@ -186,7 +186,7 @@ class StoreRefusalsTest : TwoPhones() {
     fun aRecordThatDoesNotOpenIsCountedAndNeverNamed() = runTest {
         here.add(listOf(fact))
         here.syncs()
-        val id = server.rows(StoreName.Garage).keys.single()
+        val id = server.live(StoreName.Garage).keys.single()
         server.append(StoreName.Garage, listOf(SealedRecord(id, ByteArray(60) { 2 })))
 
         there.syncs()
@@ -194,5 +194,66 @@ class StoreRefusalsTest : TwoPhones() {
         assertTrue(there.store.parts.isEmpty())
         assertTrue("unreadable=1" in log.last())
         assertTrue(log.none { id in it || "fact" in it || "key-1" in it || "user-1" in it })
+    }
+
+    @Test
+    fun marksThatHoldOnlyTheAccountStartOverForIt() = runTest {
+        here.add(listOf(car, fact))
+        here.syncs()
+        there.add(listOf(partKey("fact", "2")))
+        there.store.keepsOnly(SyncMarks(server.account))
+
+        there.syncs()
+        here.syncs()
+
+        assertEquals(setOf(car, fact, partKey("fact", "2")), there.store.parts.keys)
+        assertSame()
+    }
+
+    @Test
+    fun marksWithNoReadableOwnerSendNothing() = runTest {
+        here.add(listOf(fact))
+        here.store.keepsOnly(SyncMarks.OwnerUnknown)
+
+        assertEquals(RoundEnd.AnotherAccount, here.sync())
+        assertTrue(server.pulls.isEmpty() && server.pushes.isEmpty())
+    }
+
+    @Test
+    fun startingOverKeepsTheAccountThatTheDataBelongsTo() = runTest {
+        here.add(listOf(fact))
+        here.syncs()
+        server.beforeAnswer = { request -> SyncAnswer.StartOver.takeIf { request == "pull" } }
+        assertIs<RoundEnd.Failed>(here.sync())
+        server.beforeAnswer = { null }
+        server.forgetEverything()
+        server.account = "user-2"
+        server.keyId = "key-2"
+
+        assertEquals(RoundEnd.AnotherAccount, here.sync())
+        assertTrue(server.live(StoreName.Garage).isEmpty())
+    }
+
+    @Test
+    fun aWrongKeyUnderTheRightIdSendsNothingAndTheNextRoundAsksForTheKeyAgain() = runTest {
+        here.add(listOf(car, fact))
+        here.syncs()
+        there.syncs()
+        val account = server.live(StoreName.Garage)
+        here.add(listOf(partKey("fact", "2")))
+        here.restart()
+        server.pulls.clear()
+        server.pushes.clear()
+        server.wrongKey = ByteArray(32) { 7 }
+
+        assertEquals(RoundEnd.WrongKey, here.sync())
+        assertTrue(server.pulls.isEmpty() && server.pushes.isEmpty())
+        assertEquals(account, server.live(StoreName.Garage))
+
+        server.wrongKey = null
+        here.syncs()
+        there.syncs()
+        assertEquals(3, there.store.parts.size)
+        assertSame()
     }
 }

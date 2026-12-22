@@ -16,8 +16,9 @@ class UnsentTest {
         val scan = partKey("car", "1", "scan", "1")
         val goneCar = partKey("car", "0")
         val goneScan = partKey("car", "0", "scan", "1")
-        val settled = PullSettling(store, seal, linkedMapOf(goneScan to text("s"), goneCar to text("c")), emptyMap(), Arrived(emptyMap(), emptySet(), emptySet())).settle()
-        val seen = settled.seenAfter(linkedMapOf(goneScan to text("s"), goneCar to text("c")))
+        val gone = linkedMapOf(goneScan to text("s"), goneCar to text("c"))
+        val agreed = gone.entries.associate { (key, part) -> seal.id(key) to seal.digest(key, part) }
+        val seen = PullSettling(store, seal, gone, agreed, Arrived(gone, emptySet(), emptySet())).settle().seenAfter(gone)
 
         val unsent = unsent(store, seal, linkedMapOf(scan to text("s"), car to text("c")), seen)
 

@@ -2,7 +2,9 @@ package app.otto.sync
 
 import kotlinx.serialization.json.JsonElement
 
-internal class Arrived(val live: Parts, val deleted: Set<String>, val unreadable: Set<String>)
+internal class Arrived(val live: Parts, val deleted: Set<String>, val unreadable: Set<String>, val receipts: Parts = emptyMap()) {
+    val isEmpty: Boolean get() = live.isEmpty() && deleted.isEmpty() && unreadable.isEmpty()
+}
 
 internal class Settled(val put: Parts, val remove: Set<PartKey>, val seenAfter: (Parts) -> Map<String, String>)
 
@@ -61,7 +63,7 @@ internal class PullSettling(
         val mark = marks[id]
         val myDigest = seal.digest(key, mine)
         val theirDigest = seal.digest(key, theirs)
-        if (myDigest == theirDigest) {
+        if (theirDigest == myDigest || theirDigest == mark?.agreed) {
             marks[id] = Mark.agreed(theirDigest)
             return
         }
@@ -83,7 +85,7 @@ internal class PullSettling(
     }
 
     private fun hold(id: String) {
-        marks[id] = (marks[id] ?: Mark.Offered).held()
+        marks[id] = Mark.held(marks[id])
     }
 
     private fun markForDelete(key: PartKey, id: String, theirs: JsonElement) {
@@ -96,14 +98,10 @@ internal class PullSettling(
         val next = LinkedHashMap<String, String>()
         for (key in store.ownersFirst(after.keys)) {
             val id = seal.id(key)
-            markOf(key, id, after.getValue(key))?.let { next[id] = it.wire }
+            val mark = if (id in markedAsRendered) Mark.agreed(seal.digest(key, after.getValue(key))) else marks[id]
+            if (mark != null) next[id] = mark.wire
         }
-        for (id in marks.keys) if (id !in next && id !in markedAsRendered) next[id] = Mark.Offered.wire
+        for ((id, mark) in marks) if (id !in next && id !in markedAsRendered) next[id] = mark.wire
         return next
-    }
-
-    private fun markOf(key: PartKey, id: String, part: JsonElement): Mark? = when {
-        id in markedAsRendered -> Mark.agreed(seal.digest(key, part))
-        else -> marks[id] ?: Mark.Offered.takeIf { fitsARecord(seal.plain(key, part)) }
     }
 }

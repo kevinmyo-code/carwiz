@@ -11,6 +11,8 @@ internal sealed interface RoundEnd {
 
     data object SignedOut : RoundEnd
 
+    data object WrongKey : RoundEnd
+
     data class StartOver(val refused: SyncMarks?) : RoundEnd
 
     data class Failed(val why: String) : RoundEnd
@@ -32,6 +34,11 @@ internal fun outcome(end: RoundEnd): String = when (end) {
     RoundEnd.Full -> "full"
     RoundEnd.NotSetUp -> "not_set_up"
     RoundEnd.SignedOut -> "signed_out"
+    RoundEnd.WrongKey -> "wrong_key"
     is RoundEnd.StartOver -> "start_over"
     is RoundEnd.Failed -> "failed why=\"${end.why}\""
 }
+
+internal val NOT_READ = RoundEnd.Failed("the store could not be read")
+
+internal val NOT_SAVED = RoundEnd.Failed("the store could not be saved")

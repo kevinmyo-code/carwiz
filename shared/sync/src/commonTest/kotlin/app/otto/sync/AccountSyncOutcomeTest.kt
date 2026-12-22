@@ -7,7 +7,6 @@ import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
-import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.awaitCancellation
@@ -77,25 +76,39 @@ class AccountSyncOutcomeTest : SyncBench() {
     }
 
     @Test
-    fun heldWaitsForTheRoundInProgressAndKeepsTheNextOneOut() = runTest {
-        val answer = CompletableDeferred<Unit>()
-        server.beforeAnswer = { null.also { answer.await() } }
+    fun aFullGarageDoesNotKeepTheMemoryBackAndStillShows() = runTest {
+        memory.edit(fact, text("likes jazz"))
         starts()
-        val order = mutableListOf<String>()
-        backgroundScope.launch {
-            sync.held {
-                order += "held after ${sync.state.value}"
-                delay(1.hours)
-            }
-        }
-        runCurrent()
-        assertTrue(order.isEmpty())
+        assertEquals(1, live())
+        garage.edit(car, text("Civic"))
+        memory.delete(fact)
+        server.mostLive = 0
 
-        answer.complete(Unit)
+        passes(10.seconds)
+
+        assertEquals(SyncState.Full, sync.state.value)
+        assertEquals(0, live())
+    }
+
+    @Test
+    fun aWrongKeySendsNothingAndTheNextRoundAsksForTheRightOne() = runTest {
+        garage.edit(car, text("Civic"))
+        starts()
+        signedIn.value = false
         runCurrent()
-        assertEquals(listOf("held after InStep"), order)
-        assertEquals(0, requestsAfter(59.minutes))
-        assertTrue(requestsAfter(1.minutes) > 0)
+        server.wrongKey = ByteArray(32) { 7 }
+        val before = server.pulls.size to server.pushes.size
+        signedIn.value = true
+        runCurrent()
+        assertEquals(SyncState.Waiting, sync.state.value)
+        assertEquals(before, server.pulls.size to server.pushes.size)
+
+        server.wrongKey = null
+        passes(15.seconds)
+
+        assertEquals(SyncState.InStep, sync.state.value)
+        assertEquals(1, live())
+        assertEquals(setOf(car), garage.parts.keys)
     }
 
     private suspend fun syncedByAnotherUser() {
@@ -141,7 +154,7 @@ class AccountSyncOutcomeTest : SyncBench() {
     }
 
     @Test
-    fun marksThatCannotBeDroppedAreAskedAboutAgain() = runTest {
+    fun aYesThatCannotBeSavedIsAskedForAgain() = runTest {
         syncedByAnotherUser()
         starts()
         garage.canSave = false
@@ -150,19 +163,7 @@ class AccountSyncOutcomeTest : SyncBench() {
         runCurrent()
 
         assertEquals(SyncState.AnotherAccount, sync.state.value)
-        assertTrue(log.any { "marks_not_dropped" in it })
-    }
-
-    @Test
-    fun forgettingTheAccountDropsTheMarksAndKeepsTheParts() = runTest {
-        garage.edit(car, text("Civic"))
-        memory.edit(fact, text("likes jazz"))
-        starts()
-
-        sync.forgetAccount()
-
-        assertEquals(KeptParts(mapOf(car to text("Civic")), null), garage.kept)
-        assertEquals(KeptParts(mapOf(fact to text("likes jazz")), null), memory.kept)
+        assertTrue(log.any { "account_not_changed" in it })
     }
 
     @Test

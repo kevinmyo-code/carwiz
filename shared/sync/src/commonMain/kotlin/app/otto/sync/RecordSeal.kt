@@ -15,6 +15,8 @@ internal class RecordSeal(private val cipher: SyncCipher, userKey: ByteArray, pr
     private val sealKey = subkey(userKey, "seal")
     private val ids = HashMap<PartKey, String>()
 
+    val keyCheck: String = shortMac("$FORMAT/key-check")
+
     fun id(key: PartKey): String = ids.getOrPut(key) { shortMac("${store.wire}\n${key.compact()}") }
 
     fun digest(key: PartKey, part: JsonElement): String = shortMac("${store.wire}\n${key.compact()}\n${part.compact()}")

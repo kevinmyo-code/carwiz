@@ -11,18 +11,31 @@ internal class AccountRound(
 
     private var known: Account? = null
 
-    val account: String? get() = known?.key?.account
-
     suspend fun run(): RoundEnd {
+        var full = false
         for (store in stores) {
-            val end = sync(store)
-            if (end != RoundEnd.InStep) return end
+            when (val end = sync(store)) {
+                RoundEnd.InStep -> Unit
+                RoundEnd.Full -> full = true
+                RoundEnd.WrongKey -> return end.also { forgetKey() }
+                RoundEnd.AnotherAccount -> return end.also { markSignedOut(exceptFor = known?.key?.account) }
+                else -> return end
+            }
         }
-        return RoundEnd.InStep
+        return if (full) RoundEnd.Full else RoundEnd.InStep
     }
 
     fun forgetKey() {
         known = null
+    }
+
+    suspend fun markSignedOut(exceptFor: String? = null): Boolean =
+        remarkStores("sign_out_not_marked") { marks -> marks.copy(signedOut = true).takeUnless { marks.signedOut || marks.account == exceptFor } }
+
+    suspend fun addToThisAccount(): Boolean {
+        val account = known?.key?.account ?: return false
+        remarkStores("account_not_changed") { marks -> SyncMarks(account).takeIf { marks.account != account } }
+        return true
     }
 
     suspend fun waiting(): Map<String, String?>? {
@@ -37,6 +50,20 @@ internal class AccountRound(
             (unsent.changed + unsent.deleted).associateTo(waiting) { "${store.name.wire}/${it.id}" to it.digest }
         }
         return waiting
+    }
+
+    suspend fun isAllOnTheAccount(): Boolean = waiting()?.isEmpty() == true && stores.all { it.read()?.marks?.unanswered.isNullOrEmpty() }
+
+    private suspend fun remarkStores(failure: String, change: (SyncMarks) -> SyncMarks?): Boolean {
+        val failed = stores.filterNot { it.remarked(change) }
+        failed.forEach { log("account sync store=${it.name.wire} outcome=$failure") }
+        return failed.isEmpty()
+    }
+
+    private suspend fun SyncedStore.remarked(change: (SyncMarks) -> SyncMarks?): Boolean {
+        var asIsAlready = false
+        val saved = remark { marks -> marks?.let(change).also { asIsAlready = it == null } }
+        return saved || asIsAlready
     }
 
     private suspend fun sync(store: SyncedStore): RoundEnd {

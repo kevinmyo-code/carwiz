@@ -9,7 +9,6 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.doubleOrNull
 import kotlinx.serialization.json.intOrNull
-import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 
@@ -20,6 +19,9 @@ fun words(vararg words: String): JsonElement = JsonObject(mapOf("words" to JsonA
 fun number(value: Double): JsonElement = JsonObject(mapOf("number" to JsonPrimitive(value)))
 
 fun format(version: Int, value: String): JsonElement = JsonObject(mapOf("format" to JsonPrimitive(version), "text" to JsonPrimitive(value)))
+
+fun edited(edit: Int, seen: Set<Int>): JsonElement =
+    JsonObject(mapOf("number" to JsonPrimitive(edit.toDouble()), "seen" to JsonArray(seen.map { JsonPrimitive("$it") }.sortedBy { it.content })))
 
 class FakeStore(
     override val name: StoreName = StoreName.Garage,
@@ -43,8 +45,8 @@ class FakeStore(
 
     override fun merge(key: PartKey, older: JsonElement, newer: JsonElement): JsonElement? {
         if (!reads(older) || !reads(newer)) return null
-        val olderWords = older.words() ?: return newer
-        return words(*(olderWords + newer.words().orEmpty()).distinct().sorted().toTypedArray())
+        val joined = older.lists().mapValues { (name, items) -> JsonArray((items + newer.lists()[name].orEmpty()).distinct().sortedBy { it.jsonPrimitive.content }) }
+        return if (joined.isEmpty()) newer else JsonObject((newer as JsonObject) + joined)
     }
 
     override suspend fun read(): KeptParts? {
@@ -79,6 +81,10 @@ class FakeStore(
 
     fun delete(key: PartKey) = change(parts.filterKeys { it != key && ownerOf(it) != key })
 
+    fun keepsOnly(marks: SyncMarks) {
+        kept = KeptParts(parts, marks)
+    }
+
     fun erase() {
         kept = KeptParts(emptyMap(), null)
         edits.tryEmit(Unit)
@@ -91,7 +97,7 @@ class FakeStore(
 
     private fun reads(part: JsonElement): Boolean = ((part as? JsonObject)?.get("format")?.jsonPrimitive?.intOrNull ?: 1) <= readsFormat
 
-    private fun JsonElement.words(): List<String>? = (this as? JsonObject)?.get("words")?.jsonArray?.map { it.jsonPrimitive.content }
+    private fun JsonElement.lists(): Map<String, JsonArray> = (this as? JsonObject).orEmpty().mapNotNull { (name, value) -> (value as? JsonArray)?.let { name to it } }.toMap()
 
     private fun rendered(part: JsonElement): JsonElement {
         val number = (part as? JsonObject)?.get("number")?.jsonPrimitive?.doubleOrNull ?: return part

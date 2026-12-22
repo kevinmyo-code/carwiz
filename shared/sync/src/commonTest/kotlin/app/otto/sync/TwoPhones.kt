@@ -18,6 +18,11 @@ abstract class TwoPhones {
 
         internal suspend fun sync(): RoundEnd = round.run()
 
+        suspend fun signsOut() {
+            round.markSignedOut()
+            round.forgetKey()
+        }
+
         suspend fun waiting() = round.waiting()
 
         fun add(keys: List<PartKey>) = keys.forEach { store.edit(it, text(it.names.joinToString())) }

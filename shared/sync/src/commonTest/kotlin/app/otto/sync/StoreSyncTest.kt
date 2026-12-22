@@ -7,10 +7,6 @@ import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
-import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.awaitCancellation
-import kotlinx.coroutines.cancelAndJoin
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 
 class StoreSyncTest : TwoPhones() {
@@ -100,36 +96,6 @@ class StoreSyncTest : TwoPhones() {
     }
 
     @Test
-    fun aPartDeletedAfterItsFirstPushLostItsAnswerStaysDeleted() = runTest {
-        here.add(listOf(fact))
-        loseOneAnswer(to = "push")
-        assertIs<RoundEnd.Failed>(here.sync())
-        assertEquals(1, server.live(StoreName.Garage).size)
-        here.store.delete(fact)
-
-        here.syncs()
-
-        assertTrue(here.store.parts.isEmpty())
-        assertTrue(server.live(StoreName.Garage).isEmpty())
-    }
-
-    @Test
-    fun aPartAddedAgainAfterItsDeleteLostItsAnswerIsKept() = runTest {
-        here.add(listOf(fact))
-        here.syncs()
-        here.store.delete(fact)
-        loseOneAnswer(to = "push")
-        assertIs<RoundEnd.Failed>(here.sync())
-        here.add(listOf(fact))
-
-        here.syncs()
-        there.syncs()
-
-        assertEquals(setOf(fact), here.store.parts.keys)
-        assertSame()
-    }
-
-    @Test
     fun aLostAnswerToAPullChangesNothingAndTheNextRoundHeals() = runTest {
         here.add(listOf(car) + scans)
         here.syncs()
@@ -139,31 +105,6 @@ class StoreSyncTest : TwoPhones() {
         assertEquals(0, there.store.saves)
         there.syncs()
 
-        assertSame()
-    }
-
-    @Test
-    fun aRoundCancelledWhileItsPushIsAnsweredHealsAfterARestart() = runTest {
-        here.add(listOf(car) + scans)
-        val landed = CompletableDeferred<Unit>()
-        server.beforeAnswer = { request ->
-            if (request == "push") {
-                landed.complete(Unit)
-                awaitCancellation()
-            }
-            null
-        }
-        val round = launch { here.sync() }
-        landed.await()
-        round.cancelAndJoin()
-        server.beforeAnswer = { null }
-        here.store.delete(scans[0])
-        here.restart()
-
-        here.syncs()
-        there.syncs()
-
-        assertEquals(8, there.store.parts.size)
         assertSame()
     }
 

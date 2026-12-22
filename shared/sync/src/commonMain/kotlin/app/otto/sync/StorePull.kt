@@ -8,11 +8,11 @@ internal sealed interface Pull {
     class Stopped(val end: RoundEnd) : Pull
 }
 
-internal suspend fun SyncServer.pullAll(store: StoreName, from: SyncMarks, kept: SyncMarks?): Pull {
+internal suspend fun SyncServer.pullAll(store: StoreName, keyId: String, after: Long, kept: SyncMarks?): Pull {
     val records = LinkedHashMap<String, ByteArray?>()
-    var head = from.head
+    var head = after
     while (true) {
-        val page = pull(store, from.keyId, head).orEnd(kept) { return Pull.Stopped(it) }
+        val page = pull(store, keyId, head).orEnd(kept) { return Pull.Stopped(it) }
         page.records.forEach { records[it.id] = it.sealed }
         if (page.more && page.head <= head) return Pull.Stopped(RoundEnd.Failed("the backend sent a page that does not move on"))
         head = page.head
@@ -22,6 +22,7 @@ internal suspend fun SyncServer.pullAll(store: StoreName, from: SyncMarks, kept:
 
 internal fun RecordSeal.openAll(records: Map<String, ByteArray?>): Arrived {
     val live = LinkedHashMap<PartKey, JsonElement>()
+    val receipts = LinkedHashMap<PartKey, JsonElement>()
     val deleted = HashSet<String>()
     val unreadable = HashSet<String>()
     for ((id, sealed) in records) {
@@ -30,7 +31,11 @@ internal fun RecordSeal.openAll(records: Map<String, ByteArray?>): Arrived {
             continue
         }
         val opened = open(id, sealed)
-        if (opened == null) unreadable += id else live[opened.key] = opened.part
+        when {
+            opened == null -> unreadable += id
+            opened.key.isReceipt -> receipts[opened.key] = opened.part
+            else -> live[opened.key] = opened.part
+        }
     }
-    return Arrived(live, deleted, unreadable)
+    return Arrived(live, deleted, unreadable, receipts)
 }

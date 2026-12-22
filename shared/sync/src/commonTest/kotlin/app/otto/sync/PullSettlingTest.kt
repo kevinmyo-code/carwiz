@@ -17,8 +17,6 @@ class PullSettlingTest {
     private val theirs = words("old", "theirs")
     private val both = words("mine", "old", "theirs")
 
-    private val offered = ""
-
     private fun digest(key: PartKey, part: JsonElement) = seal.digest(key, part)
 
     private fun settle(
@@ -58,12 +56,22 @@ class PullSettlingTest {
 
     @Test
     fun aPartDeletedHereStaysDeletedAndItsDeleteGoesOut() {
-        for (mark in listOf(digest(fact, old), offered)) {
-            val settled = settle(seen = mapOf(fact to mark), live = mapOf(fact to theirs))
+        for (arrives in listOf(theirs, old)) {
+            val settled = settle(seen = mapOf(fact to digest(fact, old)), live = mapOf(fact to arrives))
 
             assertTrue(settled.put.isEmpty())
             assertEquals(listOf(seal.id(fact) to null), waiting(emptyMap(), settled))
         }
+    }
+
+    @Test
+    fun aRecordTheAccountDidNotChangeLeavesTheEditHereAsItIs() {
+        val shorter = words("mine")
+
+        val settled = settle(here = mapOf(fact to shorter), seen = mapOf(fact to digest(fact, both)), live = mapOf(fact to both))
+
+        expect(settled, after = mapOf(fact to shorter), seen = mapOf(fact to digest(fact, both)))
+        assertEquals(listOf(seal.id(fact) to digest(fact, shorter)), waiting(mapOf(fact to shorter), settled))
     }
 
     @Test
@@ -75,14 +83,11 @@ class PullSettlingTest {
 
     @Test
     fun aPartEditedHereMergesWithMineAsTheNewerOneAndGoesOut() {
-        for (mark in listOf(digest(fact, old), offered)) {
-            val settled = settle(here = mapOf(fact to mine), seen = mapOf(fact to mark), live = mapOf(fact to theirs))
+        val settled = settle(here = mapOf(fact to mine), seen = mapOf(fact to digest(fact, old)), live = mapOf(fact to theirs))
 
-            expect(settled, put = mapOf(fact to both), after = mapOf(fact to both), seen = mapOf(fact to digest(fact, theirs)))
-            assertEquals(listOf(seal.id(fact) to digest(fact, both)), waiting(mapOf(fact to both), settled))
-        }
-        val text = settle(here = mapOf(fact to text("mine")), seen = mapOf(fact to digest(fact, old)), live = mapOf(fact to text("theirs")))
-        assertEquals(mapOf(fact to digest(fact, text("theirs"))).mapKeys { seal.id(it.key) }, text.seenAfter(mapOf(fact to text("mine"))))
+        expect(settled, put = mapOf(fact to both), after = mapOf(fact to both), seen = mapOf(fact to digest(fact, theirs)))
+        assertEquals(listOf(seal.id(fact) to digest(fact, both)), waiting(mapOf(fact to both), settled))
+        assertEquals(text("mine"), settle(here = mapOf(fact to text("mine")), seen = mapOf(fact to digest(fact, old)), live = mapOf(fact to text("theirs"))).put[fact])
     }
 
     @Test
@@ -117,34 +122,30 @@ class PullSettlingTest {
     }
 
     @Test
-    fun aDeletedRecordDoesNotRemoveAPartTheAccountNeverConfirmed() {
-        for (seen in listOf(emptyMap(), mapOf(fact to offered))) {
-            val settled = settle(here = mapOf(fact to mine), seen = seen, deleted = setOf(fact))
+    fun aDeletedRecordDoesNotRemoveAPartThePhoneAndTheAccountNeverAgreedOn() {
+        val settled = settle(here = mapOf(fact to mine), deleted = setOf(fact))
 
-            expect(settled, after = mapOf(fact to mine), seen = mapOf(fact to offered))
-            assertEquals(listOf(seal.id(fact) to digest(fact, mine)), waiting(mapOf(fact to mine), settled))
-        }
+        expect(settled, after = mapOf(fact to mine), seen = emptyMap())
+        assertEquals(listOf(seal.id(fact) to digest(fact, mine)), waiting(mapOf(fact to mine), settled))
     }
 
     @Test
     fun aDeletedRecordForAPartDeletedHereDropsTheMark() {
-        for (mark in listOf(digest(fact, old), offered)) {
-            expect(settle(seen = mapOf(fact to mark), deleted = setOf(fact)), after = emptyMap(), seen = emptyMap())
-        }
+        expect(settle(seen = mapOf(fact to digest(fact, old)), deleted = setOf(fact)), after = emptyMap(), seen = emptyMap())
     }
 
     @Test
-    fun aNewPartIsMarkedAsOfferedBeforeItIsSent() {
+    fun aNewPartGetsNoMarkBeforeItIsSent() {
         val settled = settle(here = mapOf(fact to mine))
 
-        expect(settled, after = mapOf(fact to mine), seen = mapOf(fact to offered))
+        expect(settled, after = mapOf(fact to mine), seen = emptyMap())
         assertEquals(listOf(seal.id(fact) to digest(fact, mine)), waiting(mapOf(fact to mine), settled))
     }
 
     @Test
     fun aPartThisAppCannotReadIsLeftAloneOnBothSidesUntilItCan() {
         val newer = format(2, "newer app")
-        for (seen in listOf(emptyMap(), mapOf(fact to digest(fact, old)), mapOf(fact to digest(fact, mine)), mapOf(fact to offered))) {
+        for (seen in listOf(emptyMap(), mapOf(fact to digest(fact, old)), mapOf(fact to digest(fact, mine)))) {
             val held = settle(here = mapOf(fact to mine), seen = seen, live = mapOf(fact to newer))
             assertTrue(held.put.isEmpty())
             assertTrue(waiting(mapOf(fact to mine), held).isEmpty())
@@ -200,17 +201,8 @@ class PullSettlingTest {
 
     @Test
     fun aCarTheAccountNeverConfirmedKeepsItsScansWhenADeletedRecordArrives() {
-        val settled = settle(here = mapOf(car to old, scan to old), seen = mapOf(car to offered), deleted = setOf(car))
+        val settled = settle(here = mapOf(car to old, scan to old), deleted = setOf(car))
 
         assertTrue(settled.remove.isEmpty())
-    }
-
-    @Test
-    fun aPartAddedAgainAfterItsDeleteWasSentSurvivesTheEchoOfThatDelete() {
-        val deletedHere = settle(seen = mapOf(fact to digest(fact, old))).seenAfter(emptyMap())
-        val echoed = PullSettling(store, seal, mapOf(fact to old), deletedHere, Arrived(emptyMap(), setOf(seal.id(fact)), emptySet())).settle()
-
-        assertTrue(echoed.remove.isEmpty())
-        assertEquals(listOf(seal.id(fact) to digest(fact, old)), waiting(mapOf(fact to old), echoed))
     }
 }

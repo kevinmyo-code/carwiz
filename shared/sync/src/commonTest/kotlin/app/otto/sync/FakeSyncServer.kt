@@ -3,6 +3,7 @@ package app.otto.sync
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import kotlinx.coroutines.yield
+import kotlinx.serialization.json.jsonPrimitive
 
 class FakeSyncServer(private val pageRecords: Int = 200, private val pageBytes: Int = 1_000_000) : SyncServer {
     class Row(val number: Long, val sealed: ByteArray?)
@@ -16,11 +17,13 @@ class FakeSyncServer(private val pageRecords: Int = 200, private val pageBytes: 
     var account = "user-1"
     var keyId = "key-1"
     val keyBytes: ByteArray get() = keyId.encodeToByteArray().copyOf(32)
+    var wrongKey: ByteArray? = null
     var mostLive = Int.MAX_VALUE
     var refusal: SyncAnswer<Nothing>? = null
     var refusesPushes: SyncAnswer<Nothing>? = null
     var beforeAnswer: suspend (request: String) -> SyncAnswer<Nothing>? = { null }
     var beforePush: suspend () -> Unit = {}
+    var delivery: (arrive: () -> SyncAnswer<Long>) -> SyncAnswer<Long> = { arrive -> arrive() }
 
     var keysAsked = 0
     val pulls = mutableListOf<Pair<StoreName, Long>>()
@@ -29,7 +32,7 @@ class FakeSyncServer(private val pageRecords: Int = 200, private val pageBytes: 
 
     override suspend fun key(): SyncAnswer<AccountKey> {
         keysAsked++
-        return answer("key") { refusal ?: SyncAnswer.Done(AccountKey(account, keyId, keyBytes)) }
+        return answer("key") { refusal ?: SyncAnswer.Done(AccountKey(account, keyId, wrongKey ?: keyBytes)) }
     }
 
     override suspend fun pull(store: StoreName, keyId: String, after: Long): SyncAnswer<SyncPage> {
@@ -40,24 +43,31 @@ class FakeSyncServer(private val pageRecords: Int = 200, private val pageBytes: 
     override suspend fun push(store: StoreName, keyId: String, after: Long, records: List<SealedRecord>): SyncAnswer<Long> {
         beforePush()
         assertValid(records)
-        pushes += Push(store, records)
-        return answer("push") {
-            when {
-                refusal != null -> refusal!!
-                refusesPushes != null -> refusesPushes!!
-                startOver(store, keyId, after) != null -> SyncAnswer.StartOver
-                after < newest(store) -> SyncAnswer.Behind
-                (live(store).keys - records.map { it.id }.toSet()).size + records.count { it.sealed != null } > mostLive -> SyncAnswer.Full
-                else -> SyncAnswer.Done(append(store, records))
-            }
-        }
+        pushes += Push(store, records.filterNot { isReceipt(store, it.id, it.sealed) })
+        return answer("push") { delivery { arrived(store, keyId, after, records) } }
+    }
+
+    private fun arrived(store: StoreName, keyId: String, after: Long, records: List<SealedRecord>): SyncAnswer<Long> = when {
+        refusal != null -> refusal!!
+        refusesPushes != null -> refusesPushes!!
+        startOver(store, keyId, after) != null -> SyncAnswer.StartOver
+        after < newest(store) -> SyncAnswer.Behind
+        (live(store).keys - records.map { it.id }.toSet()).size + records.count { it.sealed != null && !isReceipt(store, it.id, it.sealed) } > mostLive -> SyncAnswer.Full
+        else -> SyncAnswer.Done(append(store, records))
     }
 
     fun newest(store: StoreName): Long = rows(store).values.maxOfOrNull { it.number } ?: 0
 
     fun rows(store: StoreName): Map<String, Row> = lines.getValue(store)
 
-    fun live(store: StoreName): Map<String, ByteArray> = rows(store).mapNotNull { (id, row) -> row.sealed?.let { id to it } }.toMap()
+    fun live(store: StoreName): Map<String, ByteArray> = rows(store).mapNotNull { (id, row) -> row.sealed?.takeUnless { isReceipt(store, id, it) }?.let { id to it } }.toMap()
+
+    fun receipts(store: StoreName): Map<PartKey, String> = rows(store).mapNotNull { (id, row) -> receipt(store, id, row.sealed) }.associate { it.key to it.part.jsonPrimitive.content }
+
+    private fun isReceipt(store: StoreName, id: String, sealed: ByteArray?): Boolean = receipt(store, id, sealed) != null
+
+    private fun receipt(store: StoreName, id: String, sealed: ByteArray?): OpenedPart? =
+        sealed?.let { RecordSeal(FakeCipher(), keyBytes, store).open(id, it) }?.takeIf { it.key.names.first() == "phone" }
 
     fun append(store: StoreName, records: List<SealedRecord>): Long {
         records.forEach { lines.getValue(store)[it.id] = Row(newest(store) + 1, it.sealed) }
