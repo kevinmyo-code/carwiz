@@ -6,6 +6,18 @@ import app.otto.garage.playbook.outlander
 private const val FACTORY_PAGES = "https://workshop-manuals.com/mitsubishi"
 private const val PICTURE_GUIDES = "https://www.paulstravelpictures.com/2014-2021-Mitsubishi-Outlander"
 
+private const val RAISE_TO_DRAIN =
+    "To change it, stop the engine and raise the car. Use a lift if you can. If not, block both rear wheels and raise only the front, on two stands."
+private const val PLUG_BACK = "Refit the plug with a new gasket and torque it to 25 foot-pounds."
+private const val SAME_AMOUNT_BACK = "Pour the same amount of new fluid in through the dipstick tube. Stop if it is full before that."
+private const val LOWER_THEN_SHIFT =
+    "Lower the car to the ground. Then, with your foot on the brake, idle for 1 to 2 minutes and move the lever through every position."
+private const val DRAIN_AGAIN = "Stop the engine, then drain and fill once more the same way. Repeat if the fluid still comes out dirty."
+private const val YEARS_OF_CVT_FLUID =
+    "Use only the CVT fluid for your year: CVTF-J1 up to 2011, CVTF-J4 from 2012. Normal automatic fluid ruins a CVT."
+private const val HOT_FLUID = "The fluid and exhaust are hot enough to burn you."
+private const val WHEELS_ON_THE_GROUND = "Never start the engine or move the lever while the car is raised. The wheels turn, and the car can fall."
+
 private val MIVEC_24 = listOf(outlander(2014..2020, liters = 2.4))
 private val CVT_8 = listOf(outlander(2016..2020, liters = 2.4))
 
@@ -27,7 +39,7 @@ internal val OUTLANDER_REPAIR_GUIDES = listOf(
             "Unscrew the plug with the 5/8 socket and lift it out with the socket or a magnet.",
             "Look at the old plug for a worn tip, a crack, or oil.",
             "Lower the new plug in gently and start it by hand, so it does not cross-thread.",
-            "Torque the plug to 13 foot-pounds.",
+            "Torque the plug to 19 foot-pounds.",
             "Push the coil down onto the plug with a small wiggle, refit its bolt, and plug it in.",
             "Do the other three the same way, refit the cover, and start the engine.",
         ),
@@ -46,23 +58,28 @@ internal val OUTLANDER_REPAIR_GUIDES = listOf(
         difficulty = Difficulty.Moderate,
         time = "20 minutes to check, 2 hours to change",
         tools = listOf("Lint-free cloth", "Jack and jack stands", "Socket for the drain plug", "Torque wrench", "Long narrow funnel", "Drain pan with quart marks"),
-        parts = listOf("Dia Queen CVTF-J1, about 13 quarts to drain and fill twice", "Drain plug gasket"),
+        parts = listOf(
+            "Dia Queen CVTF-J1 for 2008 to 2011, or CVTF-J4 for 2012 and 2013. To drain and fill twice, about 13 quarts on a 2008 or 2009, or 12 on later cars",
+            "Drain plug gaskets",
+        ),
         steps = listOf(
             "Drive until the fluid is fully warm, 158 to 176 degrees Fahrenheit. Then park on level ground.",
             "With your foot on the brake, move the lever through every position, then back to park.",
             "Clean around the dipstick, pull it, and look at the fluid. A burnt smell or metal in it means the transmission itself is worn.",
-            "Check that the level is in the HOT range. Too low and too high both make foam, slip, and heat.",
-            "To change it, raise the car level on stands and remove the drain plug under the transmission. About 6.3 quarts comes out.",
-            "Refit the plug with a new gasket and torque it to 25 foot-pounds.",
-            "Pour about 6.3 quarts of CVTF-J1 in through the dipstick tube. Stop if it is full before that.",
-            "Idle for 1 to 2 minutes, move the lever through every position, and stop the engine.",
-            "Drain and fill once more. Repeat if the fluid still comes out dirty.",
-            "Drive until warm again, check the HOT range, and push the dipstick fully home.",
+            "Check that the level is in the HOT range, marked H on later cars. Too low and too high both make foam, slip, and heat.",
+            RAISE_TO_DRAIN,
+            "Remove the drain plug under the transmission and measure what comes out. Expect about 6.3 quarts on a 2008 or 2009, and 5.8 on later cars.",
+            PLUG_BACK,
+            SAME_AMOUNT_BACK,
+            LOWER_THEN_SHIFT,
+            DRAIN_AGAIN,
+            "Drive until warm again, check the HOT or H range, and push the dipstick fully home.",
             "Have a scan tool with Mitsubishi functions reset the fluid wear counter.",
         ),
         cautions = listOf(
-            "Use only CVT fluid that meets CVTF-J1. Normal automatic fluid ruins a CVT.",
-            "The fluid and exhaust are hot enough to burn you.",
+            YEARS_OF_CVT_FLUID,
+            WHEELS_ON_THE_GROUND,
+            HOT_FLUID,
             "Never get under the car on a jack alone. Use jack stands.",
         ),
         source = "$FACTORY_PAGES/outlander_2wd/l4-2.4l_(4b12)/maintenance/fluids/fluid_cvt/component_information/service_and_repair/procedures/",
@@ -71,24 +88,32 @@ internal val OUTLANDER_REPAIR_GUIDES = listOf(
         id = "lancer-cvt-fluid",
         title = "CVT fluid check and change",
         cars = listOf(lancer(2008..2015, liters = 2.0)),
-        signs = "For Lancers with the CVT only. A whine, a shudder, delayed drive, or a transmission temperature warning.",
+        signs = "For Lancers with the CVT only, not the Ralliart. A whine, a shudder, delayed drive, or a transmission temperature warning.",
         difficulty = Difficulty.Moderate,
-        time = "20 minutes to check, 1 to 2 hours to change",
+        time = "20 minutes to check, 2 hours to change",
         tools = listOf("Lint-free cloth", "Jack and jack stands", "Socket for the drain plug", "Torque wrench", "Long narrow funnel", "Drain pan with quart marks"),
-        parts = listOf("Dia Queen CVTF-J1, about 5.4 quarts for each drain and fill", "Drain plug gasket"),
+        parts = listOf(
+            "Dia Queen CVTF-J1 for 2008 to 2011, or CVTF-J4 for 2012 to 2015. To drain and fill twice, about 13 quarts on a 2008 or 2009, or 11 on later cars",
+            "Drain plug gaskets",
+        ),
         steps = listOf(
             "Drive until the fluid is fully warm, 158 to 176 degrees Fahrenheit. Then park on level ground.",
             "With your foot on the brake, move the lever through every position, then back to park.",
-            "Pull the dipstick and check that the level is in the H range.",
+            "Pull the dipstick and check that the level is in the H range, marked HOT on early cars.",
             "Look at the fluid and smell it. A burnt smell or metal in it means the transmission itself is worn.",
-            "To change it, raise the car level on stands and remove the drain plug. About 5.4 quarts comes out.",
-            "Refit the plug with a new gasket and torque it to 25 foot-pounds.",
-            "Pour about the same amount of CVTF-J1 in through the dipstick tube.",
-            "Drive until warm again and check that the level is in the H range.",
+            RAISE_TO_DRAIN,
+            "Remove the drain plug and measure what comes out. Expect about 6.3 quarts on a 2008 or 2009, and 5.4 on later cars.",
+            PLUG_BACK,
+            SAME_AMOUNT_BACK,
+            LOWER_THEN_SHIFT,
+            DRAIN_AGAIN,
+            "Drive until warm again, check the H or HOT range, and push the dipstick fully home.",
             "Have a scan tool with Mitsubishi functions reset the fluid wear counter.",
         ),
         cautions = listOf(
-            "Use only CVT fluid that meets CVTF-J1. Normal automatic fluid ruins a CVT.",
+            YEARS_OF_CVT_FLUID,
+            WHEELS_ON_THE_GROUND,
+            HOT_FLUID,
             "Never get under the car on a jack alone. Use jack stands.",
         ),
         source = "https://manuals.autorepairshq.com/Mitsubishi/2011/Lancer%20L4-2.0L%20%284B11%29/Repair%20and%20Diagnosis/Maintenance/Fluids/Fluid%20-%20CVT/Service%20and%20Repair/Procedures",
@@ -101,7 +126,7 @@ internal val OUTLANDER_REPAIR_GUIDES = listOf(
         difficulty = Difficulty.Easy,
         time = "20 minutes, after a drive",
         tools = listOf("Lint-free cloth", "Narrow funnel"),
-        parts = listOf("Dia Queen ATF-J2, only if it is low"),
+        parts = listOf("Dia Queen ATF-J2 for 2007 to 2009, or ATF-J3 for 2010 to 2013, only if it is low"),
         steps = listOf(
             "Drive until the transmission is fully warm, 158 to 176 degrees Fahrenheit.",
             "Park on level ground and leave the engine running.",
@@ -109,7 +134,7 @@ internal val OUTLANDER_REPAIR_GUIDES = listOf(
             "Clean around the dipstick and pull it out.",
             "Look at the fluid and smell it. A burnt smell means worn clutch material, and the transmission may need an overhaul.",
             "Wipe the dipstick, push it fully in, pull it again, and check for the H mark.",
-            "If it is low, add Dia Queen ATF-J2 a little at a time until it reaches the H mark.",
+            "If it is low, add the fluid for your year a little at a time until it reaches the H mark: ATF-J2 up to 2009, ATF-J3 from 2010.",
             "Push the dipstick fully home.",
         ),
         cautions = listOf(
@@ -161,10 +186,12 @@ internal val OUTLANDER_REPAIR_GUIDES = listOf(
             "Refit the throttle body with a good gasket, and reconnect the hoses and plug.",
             "Use the scan tool to reset the learned throttle value.",
             "Turn the ignition on, then off, and leave it off for at least 10 seconds, so the throttle finds its closed position.",
-            "Start the engine, let it warm up, and check that the idle settles.",
+            "Start the engine and warm it up to at least 176 degrees Fahrenheit. Switch it off for at least 10 seconds.",
+            "Start it again and let it idle in park for 10 minutes, with the fan and every accessory off, so it learns its idle.",
         ),
         cautions = listOf(
             "Keep fingers out of the throttle whenever the ignition can be on. The plate can close on them.",
+            "Do not loosen the screws of the throttle body's plastic cover. The sensor inside goes out of line.",
             "Do not let cleaner run into the motor or sensor through the shaft.",
             "Open the cooling system only when the engine is cold.",
         ),
@@ -234,21 +261,22 @@ internal val OUTLANDER_REPAIR_GUIDES = listOf(
         tools = listOf("Jack and jack stands", "Socket for the drain plug", "Torque wrench", "Long narrow funnel", "Drain pan with quart marks", "Scan tool that shows CVT temperature"),
         parts = listOf("Mitsubishi CVTF-J4 fluid, about 7.4 quarts to drain and fill twice", "Drain plug gaskets"),
         steps = listOf(
-            "Raise the car level on stands and remove the drain plug under the transmission. The manual expects about 3.7 quarts.",
-            "Measure what came out. Refit the plug with a new gasket and torque it to 25 foot-pounds.",
-            "Pour the same amount of new CVTF-J4 in through the dipstick tube. Stop if it is full before that.",
-            "With your foot on the brake, idle for 1 to 2 minutes. Move the lever through every position, then back to park.",
-            "Stop the engine, and drain and fill once more the same way.",
-            "Drain a small sample. If it is still dirty, repeat until it comes out clean.",
+            RAISE_TO_DRAIN,
+            "Remove the drain plug under the transmission and measure what comes out. The manual expects about 3.7 quarts.",
+            PLUG_BACK,
+            SAME_AMOUNT_BACK,
+            LOWER_THEN_SHIFT,
+            DRAIN_AGAIN,
             "Drive until the CVT fluid is at 158 to 176 degrees Fahrenheit.",
             "Check the level on the dipstick. It must be inside the HOT range. The COLD range is only a rough guide.",
             "Add or drain fluid until the level is right, then push the dipstick fully home.",
             "Have a scan tool with Mitsubishi functions reset the fluid wear counter.",
         ),
         cautions = listOf(
-            "Use only CVTF-J4. The J1 fluid of a 2008 to 2013 Outlander and normal automatic fluid are both wrong here.",
+            "Use only CVTF-J4. The J1 fluid of a 2008 to 2011 Outlander and normal automatic fluid are both wrong here.",
             "New fluid does not fix a belt that has slipped.",
-            "The fluid and exhaust are hot enough to burn you.",
+            WHEELS_ON_THE_GROUND,
+            HOT_FLUID,
             "Never get under the car on a jack alone. Use jack stands.",
         ),
         source = "https://mmc-manuals.ru/manuals/outlander_iii/online/Service_Manual_2013/2017/23/html/M123121180098700ENG.HTM",
@@ -257,7 +285,7 @@ internal val OUTLANDER_REPAIR_GUIDES = listOf(
         id = "outlander-cvt-water-hose",
         title = "Coolant leak at the CVT water hose",
         cars = CVT_8,
-        signs = "The coolant temperature warning light, with coolant leaking near the transmission. It often sets no code.",
+        signs = "The coolant temperature warning light, with coolant leaking near the transmission.",
         difficulty = Difficulty.Moderate,
         time = "1 to 2 hours",
         tools = listOf("Hose clamp pliers", "Clean drain pan", "Paint marker"),
