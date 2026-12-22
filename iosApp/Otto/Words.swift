@@ -101,7 +101,6 @@ enum Words {
     static let bmwCodesDmeSilent = "The BMW engine computer didn't answer. BMWs built before March 2007 need a BMW cable."
     static let bmwCodesDmeRefused = "The BMW engine computer refused to share its codes."
     static let bmwCodesFailed = "Could not read the BMW engine codes. Scan again."
-    static let openFreezeFrame = "Open freeze frame"
     static let codesTitle = "Trouble codes"
     static func codesScanned(_ a1: some CustomStringConvertible) -> String { "Scanned \(a1)" }
     static let justNow = "just now"
@@ -138,7 +137,6 @@ enum Words {
     static let scanMissedAnotherCar = "The adapter is reading a different car, so this car's codes did not change."
     static let scanMissedVinNotRead = "The car did not give its VIN, so Otto can't tell if it is this one. Disconnect the adapter in the garage, then scan from this car's page."
     static let freezeFrameTitle = "Freeze frame"
-    static let freezeFrameLine = "What the car saw when the code set"
     static let freezeFrameMoment = "At that moment"
     static func freezeFrameReadIdle(_ a1: some CustomStringConvertible) -> String { "Idling when the code set. Read by the scan on \(a1)." }
     static func freezeFrameReadDriving(_ a1: some CustomStringConvertible) -> String { "Driving when the code set. Read by the scan on \(a1)." }
@@ -646,7 +644,6 @@ enum Words {
     static let memoryNoneLine = "After a call, Otto keeps short notes about you and your car here."
     static let memoryUnreadable = "Otto could not read the notes from your calls."
     static let memoryNotChanged = "Otto could not change the notes. Try again."
-    static let memoryProfile = "Your profile"
     static let memoryProfileHandsOn = "Working on cars"
     static let memoryProfileTools = "Tools"
     static let memoryProfileAnswers = "Answers"

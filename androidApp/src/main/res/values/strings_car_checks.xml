@@ -88,6 +88,6 @@
     <string name="port_not_checked">Otto hasn\'t checked this car. It\'s usually %1$s</string>
     <string name="port_usual">It\'s usually %1$s</string>
     <string name="adapters_that_work">Adapters that work</string>
-    <string name="adapters_price">About $%1$d · %2$s</string>
+    <string name="adapters_price">About $%1$d. It %2$s.</string>
     <string name="adapters_note">Prices from %1$s. Cheap ELM327 clones work with limits: they are slower and may miss data.</string>
 </resources>

@@ -69,6 +69,6 @@ extension Words {
     static func portNotChecked(_ a1: some CustomStringConvertible) -> String { "Otto hasn't checked this car. It's usually \(a1)" }
     static func portUsual(_ a1: some CustomStringConvertible) -> String { "It's usually \(a1)" }
     static let adaptersThatWork = "Adapters that work"
-    static func adaptersPrice(_ a1: some BinaryInteger, _ a2: some CustomStringConvertible) -> String { "About $\(a1) · \(a2)" }
+    static func adaptersPrice(_ a1: some BinaryInteger, _ a2: some CustomStringConvertible) -> String { "About $\(a1). It \(a2)." }
     static func adaptersNote(_ a1: some CustomStringConvertible) -> String { "Prices from \(a1). Cheap ELM327 clones work with limits: they are slower and may miss data." }
 }

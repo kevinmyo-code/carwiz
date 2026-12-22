@@ -79,7 +79,7 @@ class AdapterScreenTest {
     @Test
     fun theAdaptersThatWorkShowTheirPriceAndOpenTheirListing() {
         show()
-        compose.onNodeWithText("About $80 · can stay plugged in for weeks").performScrollTo().assertExists()
+        compose.onNodeWithText("About $80. It can stay plugged in for weeks.").performScrollTo().assertExists()
         compose.onNodeWithText("Prices from December 2026.", substring = true).performScrollTo().assertExists()
         compose.onAllNodesWithText("View on Amazon")[0].performScrollTo().performClick()
         assertEquals("https://www.amazon.com/dp/B08NFLL3NT", shadowOf(compose.activity).nextStartedActivity.dataString)
