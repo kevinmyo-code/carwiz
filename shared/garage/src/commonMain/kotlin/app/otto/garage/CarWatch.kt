@@ -7,6 +7,7 @@ import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 import kotlin.time.TimeSource
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
@@ -17,7 +18,9 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.transformLatest
@@ -38,8 +41,11 @@ class CarWatch(
     decoder: VinDecoder,
     drives: DriveBook,
     log: DebugLog = DebugLog.Off,
+    suspendsOffScreen: Boolean = false,
 ) {
-    private val link = AdapterLink(radio, time, log, combine(foreground, callUp) { shown, calling -> shown || calling }, inUse(scope, appShown, callUp))
+    private val link = AdapterLink(radio, time, log, combine(foreground, callUp) { shown, calling -> shown || calling }, inUse(scope, appShown, callUp), suspendsOffScreen)
+    private val holdRead = CompletableDeferred<Unit>()
+    private val keepAwake = KeepAwake(time, appShown.map { shown -> suspendsOffScreen && !shown }, log)
     private val recorder = LiveRecorder(time, log)
     private val liveShown = MutableStateFlow(false)
 
@@ -52,6 +58,11 @@ class CarWatch(
     val state: StateFlow<LinkState> = link.state
 
     val held: Flow<NearbyAdapter?> = link.held
+
+    val adapterToReach: Flow<NearbyAdapter?> = flow {
+        holdRead.await()
+        emitAll(link.held)
+    }
 
     val live: StateFlow<CallLive> = recorder.state
 
@@ -79,8 +90,9 @@ class CarWatch(
 
     init {
         scope.launch { link.run() }
-        scope.launch { keepFresh(link.state) { adapter -> if (scanning.refresh(adapter) == CarAnswered.Yes) drive.carFound() } }
+        scope.launch { keepFresh(link.state, keepAwake.awake, ::refresh) }
         scope.launch { keepHeld(hold) }
+        scope.launch { keepAwake.run(link.ready) }
         scope.launch { recorder.run(combine(callUp, liveShown) { calling, shown -> calling || shown }, link.ready) }
         scope.launch { reads.run(callUp, link.ready) }
         scope.launch { odometer.run(callUp, link.ready) }
@@ -93,7 +105,15 @@ class CarWatch(
             scanning.restore(car)
             link.restore(adapter, garage.load().adapters[adapter.address])
         }
+        holdRead.complete(Unit)
         combine(link.held, scanning.linkedCar, ::Pair).collect { (adapter, car) -> hold.write(adapter, car) }
+    }
+
+    private suspend fun refresh(adapter: NearbyAdapter): CarAnswered = scanning.refresh(adapter).also { if (it == CarAnswered.Yes) carFound() }
+
+    private fun carFound() {
+        drive.carFound()
+        keepAwake.carAnswered()
     }
 
     suspend fun callOnGuest() {
@@ -110,7 +130,7 @@ class CarWatch(
 
     suspend fun scanNow(): ScanNow {
         val adapter = (link.state.value as? LinkState.Connected)?.adapter ?: return ScanNow.NoAdapter
-        return scanning.scanNow(adapter).also { if (it != ScanNow.NoAnswer) drive.carFound() }
+        return scanning.scanNow(adapter).also { if (it != ScanNow.NoAnswer) carFound() }
     }
 
     fun codesPage(car: CarId, scope: CoroutineScope): CodesPage = CodesPage(car, scope, ::scanNow, clearing)
@@ -132,7 +152,7 @@ class CarWatch(
         scanning.dismiss()
         link.use(adapter, garage.load().adapters[adapter.address])
         val settled = withTimeoutOrNull(FIRST_READ_WITHIN) { link.state.first { it.connectedTo(adapter) || it is LinkState.Lost || it is LinkState.Asleep } }
-        if (settled?.connectedTo(adapter) == true && scanning.refresh(adapter) == CarAnswered.Yes) drive.carFound()
+        if (settled?.connectedTo(adapter) == true) refresh(adapter)
     }
 
     private fun LinkState.connectedTo(adapter: NearbyAdapter) = this is LinkState.Connected && this.adapter.address == adapter.address

@@ -11,6 +11,7 @@ import app.otto.garage.RadioPermission
 import app.otto.garage.RadioReadiness
 import app.otto.garage.RadioSignals
 import app.otto.garage.ScanProblem
+import app.otto.garage.StandingRadio
 import app.otto.garage.problem
 import app.otto.obd.ByteLink
 import app.otto.obd.DebugLog
@@ -22,6 +23,7 @@ import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
 import platform.CoreBluetooth.CBCentralManager
+import platform.CoreBluetooth.CBCentralManagerOptionRestoreIdentifierKey
 import platform.CoreBluetooth.CBCentralManagerOptionShowPowerAlertKey
 import platform.CoreBluetooth.CBManager
 import platform.CoreBluetooth.CBManagerAuthorizationAllowedAlways
@@ -29,11 +31,15 @@ import platform.CoreBluetooth.CBManagerAuthorizationNotDetermined
 import platform.CoreBluetooth.CBPeripheral
 import platform.Foundation.NSUUID
 
-internal class CoreBluetoothRadio(private val log: DebugLog) : AdapterRadio {
+internal class CoreBluetoothRadio(private val log: DebugLog) : AdapterRadio, StandingRadio {
     private val queue = BluetoothQueue()
     private val signals = RadioSignals(::permission)
-    private val events = CentralEvents(signals, log)
+    private val events = CentralEvents(signals, this, log)
     private var central: CBCentralManager? = null
+
+    val arrivals: Flow<String> = events.arrivals
+
+    val linkChanges: Flow<Unit> = events.linkChanges
 
     override fun readiness(): RadioReadiness = signals.readiness()
 
@@ -41,6 +47,26 @@ internal class CoreBluetoothRadio(private val log: DebugLog) : AdapterRadio {
         CBManagerAuthorizationAllowedAlways -> RadioPermission.Allowed
         CBManagerAuthorizationNotDetermined -> RadioPermission.NotAsked
         else -> RadioPermission.Refused
+    }
+
+    fun openIfAllowed() {
+        if (permission() == RadioPermission.Allowed) queue.post { openCentral() }
+    }
+
+    fun standFor(adapter: NearbyAdapter?) = queue.post { events.standing.standFor(adapter?.address) }
+
+    override fun connect(address: String) {
+        val manager = central ?: return
+        val peripheral = peripheral(manager, address) ?: return log.write(LogTopic.Ble, "standing connect not placed: iOS does not know $address")
+        log.write(LogTopic.Ble, "standing connect $address")
+        manager.connectPeripheral(peripheral, null)
+    }
+
+    override fun cancel(address: String) {
+        val manager = central ?: return
+        val peripheral = peripheral(manager, address) ?: return
+        log.write(LogTopic.Ble, "standing connect cancelled $address")
+        manager.cancelPeripheralConnection(peripheral)
     }
 
     suspend fun ask(): RadioAnswer {
@@ -77,7 +103,7 @@ internal class CoreBluetoothRadio(private val log: DebugLog) : AdapterRadio {
         val manager = central()
         signals.settled(SETTLES).problem()?.let { return Connection.Failed(it) }
         log.write(LogTopic.Ble, "connect ${adapter.address}")
-        val peripheral = queue.run { events.known(adapter.address) ?: remembered(manager, adapter.address) }
+        val peripheral = queue.run { peripheral(manager, adapter.address) }
             ?: return Connection.Failed(ScanProblem.CouldNotConnect).also { log.write(LogTopic.Ble, "connect failed: iOS does not know ${adapter.address}") }
         val peer = CoreBluetoothPeer(manager, peripheral, events, queue, log)
         try {
@@ -90,9 +116,16 @@ internal class CoreBluetoothRadio(private val log: DebugLog) : AdapterRadio {
         }
     }
 
-    private suspend fun central(): CBCentralManager = queue.run {
-        central ?: CBCentralManager(events, queue.queue, mapOf(CBCentralManagerOptionShowPowerAlertKey to false)).also { central = it }
-    }
+    private suspend fun central(): CBCentralManager = queue.run(::openCentral)
+
+    private fun openCentral(): CBCentralManager = central ?: CBCentralManager(
+        events,
+        queue.queue,
+        mapOf(CBCentralManagerOptionShowPowerAlertKey to false, CBCentralManagerOptionRestoreIdentifierKey to RESTORE_ID),
+    ).also { central = it }
+
+    private fun peripheral(manager: CBCentralManager, address: String): CBPeripheral? =
+        events.known(address) ?: remembered(manager, address)?.also(events::keep)
 
     private fun remembered(manager: CBCentralManager, address: String): CBPeripheral? {
         if (Uuid.parseOrNull(address) == null) return null
@@ -100,6 +133,7 @@ internal class CoreBluetoothRadio(private val log: DebugLog) : AdapterRadio {
     }
 
     private companion object {
+        const val RESTORE_ID = "app.otto.adapter"
         val SETTLES = 5.seconds
         val ANSWERS = 60.seconds
     }

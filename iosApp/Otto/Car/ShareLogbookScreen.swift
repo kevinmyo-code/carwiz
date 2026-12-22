@@ -4,6 +4,7 @@ struct ShareLogbookScreen: View {
     let car: GarageShown.Car
     let distanceSymbol: String
     let logbook: (SharedLogbook.Shows) -> SharedLogbook
+    let pdfFile: (String) throws -> URL
     let onBack: () -> Void
     @State private var shows: SharedLogbook.Shows
     @State private var made: SharedFile?
@@ -14,12 +15,14 @@ struct ShareLogbookScreen: View {
         car: GarageShown.Car,
         distanceSymbol: String,
         logbook: @escaping (SharedLogbook.Shows) -> SharedLogbook,
+        pdfFile: @escaping (String) throws -> URL,
         onBack: @escaping () -> Void,
         startsShowing: SharedLogbook.Shows = SharedLogbook.Shows()
     ) {
         self.car = car
         self.distanceSymbol = distanceSymbol
         self.logbook = logbook
+        self.pdfFile = pdfFile
         self.onBack = onBack
         _shows = State(initialValue: startsShowing)
     }
@@ -78,8 +81,8 @@ struct ShareLogbookScreen: View {
     }
 
     private func make(_ shared: SharedLogbook, on day: Date) {
-        let url = FileManager.default.temporaryDirectory.appendingPathComponent(ShareLogbookWords.fileName(car.name))
         do {
+            let url = try pdfFile(ShareLogbookWords.fileName(car.name))
             try LogbookPdf(model: ShareLogbookWords.model(car), logbook: shared, symbol: distanceSymbol, shared: day).write(to: url)
             made = SharedFile(url: url)
         } catch {
