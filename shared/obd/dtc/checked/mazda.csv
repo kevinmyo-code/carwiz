@@ -1,19 +1,24 @@
 Mazda,P1102,https://www.mellens.net/mazda/Mazda-Miata-1999-2001.pdf,Mass Air Flow Signal Lower Than Expected for the Throttle Position
 Mazda,P1103,https://www.mellens.net/mazda/Mazda-Miata-1999-2001.pdf,Mass Air Flow Signal Greater Than Expected for the Engine Speed
+Mazda,P1113,https://charm.li/Mazda/2001/Millenia%20S%20V6-2.3L%20DOHC%20%28Miller%20cycle%29/Repair%20and%20Diagnosis/A%20L%20L%20%20Diagnostic%20Trouble%20Codes%20%28%20DTC%20%29/Testing%20and%20Inspection/P%20Code%20Charts/P1113/,"Intake Air Temperature Sensor Circuit, After the Lysholm Compressor (Millenia S)"
 Mazda,P1122,https://www.mellens.net/mazda/Mazda-Miata-1999-2001.pdf,Throttle Position Stuck Closed
 Mazda,P1123,https://www.mellens.net/mazda/Mazda-Miata-1999-2001.pdf,Throttle Position Stuck Open
 Mazda,P1135,https://www.mellens.net/mazda/Mazda-Miata-1999-2001.pdf,Front Heated Oxygen Sensor Heater Circuit Low
 Mazda,P1136,https://www.mellens.net/mazda/Mazda-Miata-1999-2001.pdf,Front Heated Oxygen Sensor Heater Circuit High
+Mazda,P1137,https://charm.li/Mazda/2000/626%20ES%20L4-2.0L%20DOHC/Repair%20and%20Diagnosis/A%20L%20L%20%20Diagnostic%20Trouble%20Codes%20%28%20DTC%20%29/Testing%20and%20Inspection/P%20Code%20Charts/P1137/,"HO2S Bank 1 Sensor 2 Not Switching, Sensor Indicates Lean"
 Mazda,P1141,https://www.mellens.net/mazda/Mazda-Miata-1999-2001.pdf,Rear Heated Oxygen Sensor Heater Circuit Low
 Mazda,P1142,https://www.mellens.net/mazda/Mazda-Miata-1999-2001.pdf,Rear Heated Oxygen Sensor Heater Circuit High
+Mazda,P1169,https://charm.li/Mazda/1999/Millenia%20V6-2.5L%20DOHC/Repair%20and%20Diagnosis/A%20L%20L%20%20Diagnostic%20Trouble%20Codes%20%28%20DTC%20%29/Testing%20and%20Inspection/Diagnostic%20Trouble%20Code%20Descriptions/P%20and%20U%20Codes/,Middle Heated Oxygen Sensor Inversion (Millenia 2.5L)
 Mazda,P1170,https://www.mellens.net/mazda/Mazda-Miata-1999-2001.pdf,Front Heated Oxygen Sensor Signal Stuck
 Mazda,P1195,https://www.mellens.net/mazda/mazda_miata_extra_manual/mazda_trouble_codes.pdf,EGR Boost Sensor Circuit
 Mazda,P1226,https://charm.li/Mazda/2008/Tribute%202WD%20L4-2.3L%20Hybrid/Repair%20and%20Diagnosis/A%20L%20L%20%20Diagnostic%20Trouble%20Codes%20%28%20DTC%20%29/Testing%20and%20Inspection/P%20Code%20Charts/P1226/,"Crankshaft Position (CKP) Sensor Malfunction (Tribute Hybrid), or Control Sleeve Sensor Circuit"
+Mazda,P1248,https://charm.li/Mazda/2002/Millenia%20S%20V6-2.3L%20DOHC%20%28Miller%20cycle%29/Repair%20and%20Diagnosis/A%20L%20L%20%20Diagnostic%20Trouble%20Codes%20%28%20DTC%20%29/Testing%20and%20Inspection/P%20Code%20Charts/P1248/,"High Charging Pressure Zone Signal Line, Between the Engine Computer and the ABS/TCS Unit (Millenia S)"
 Mazda,P1250,https://www.mellens.net/mazda/mazda_miata_extra_manual/mazda_trouble_codes.pdf,Fuel Pressure Regulator Control Solenoid Circuit
 Mazda,P1252,https://www.mellens.net/mazda/mazda_miata_extra_manual/mazda_trouble_codes.pdf,Fuel Pressure Regulator Control Solenoid 2 Circuit
 Mazda,P1345,https://www.mellens.net/mazda/Mazda-Miata-1999-2001.pdf,No Signal From the Camshaft Position Sensor (SGC Signal)
 Mazda,P1449,https://www.mellens.net/mazda/Mazda-Miata-1999-2001.pdf,Canister Drain Cut Valve (CDCV) Circuit Open or Short
 Mazda,P1450,https://www.mellens.net/mazda/Mazda-Miata-1999-2001.pdf,Evaporative Emission Control System Malfunction (Too Much Vacuum in the Fuel Tank)
+Mazda,P1458,https://cdn.shopify.com/s/files/1/0067/5813/7919/files/Ford_Master_DTC_List.pdf,Ignition Timing Control Solenoid
 Mazda,P1485,https://www.mellens.net/mazda/mazda_miata_extra_manual/mazda_trouble_codes.pdf,EGR Vacuum Solenoid Circuit
 Mazda,P1486,https://www.mellens.net/mazda/mazda_miata_extra_manual/mazda_trouble_codes.pdf,EGR Vent Solenoid Circuit
 Mazda,P1487,https://www.mellens.net/mazda/Mazda-Miata-1999-2001.pdf,EGR Boost Sensor Solenoid Valve Circuit Open or Short
@@ -23,8 +28,8 @@ Mazda,P1498,https://www.mellens.net/mazda/Mazda-Miata-1999-2001.pdf,EGR Valve Mo
 Mazda,P1499,https://www.mellens.net/mazda/Mazda-Miata-1999-2001.pdf,EGR Valve Motor Coil 4 Open or Short
 Mazda,P1504,https://www.mellens.net/mazda/Mazda-Miata-1999-2001.pdf,Idle Air Control Circuit Malfunction
 Mazda,P1505,https://www.mellens.net/mazda/mazda_miata_extra_manual/mazda_trouble_codes.pdf,Idle Air Control System at Its Learned Limit
-Mazda,P1506,https://www.mellens.net/mazda/mazda_miata_extra_manual/mazda_trouble_codes.pdf,Idle Speed Higher Than the Idle Air Control Can Correct
-Mazda,P1507,https://www.mellens.net/mazda/mazda_miata_extra_manual/mazda_trouble_codes.pdf,Idle Speed Lower Than the Idle Air Control Can Correct
+Mazda,P1506,https://charm.li/Mazda/2000/626%20ES%20L4-2.0L%20DOHC/Repair%20and%20Diagnosis/A%20L%20L%20%20Diagnostic%20Trouble%20Codes%20%28%20DTC%20%29/Testing%20and%20Inspection/P%20Code%20Charts/P1506/,"Idle Speed Higher Than the Idle Air Control Can Correct, or Idle Speed Lower Than Expected (2000 and newer 626)"
+Mazda,P1507,https://charm.li/Mazda/2000/626%20ES%20L4-2.0L%20DOHC/Repair%20and%20Diagnosis/A%20L%20L%20%20Diagnostic%20Trouble%20Codes%20%28%20DTC%20%29/Testing%20and%20Inspection/P%20Code%20Charts/P1507/,"Idle Speed Lower Than the Idle Air Control Can Correct, or Idle Speed Higher Than Expected (2000 and newer 626)"
 Mazda,P1508,https://www.mellens.net/mazda/mazda_miata_extra_manual/mazda_trouble_codes.pdf,Bypass Air Solenoid 1 Circuit
 Mazda,P1509,https://www.mellens.net/mazda/mazda_miata_extra_manual/mazda_trouble_codes.pdf,Bypass Air Solenoid 2 Circuit
 Mazda,P1512,https://ecuhacking101.blogspot.com/2011/01/nb-miata-obd-mode-3-and-dtcs.html,Intake Runner Control Valve (VTCS) Stuck Closed
@@ -43,8 +48,8 @@ Mazda,P1569,https://www.mellens.net/mazda/mazda_miata_extra_manual/mazda_trouble
 Mazda,P1570,https://www.mellens.net/mazda/mazda_miata_extra_manual/mazda_trouble_codes.pdf,Variable Tumble Control System (VTCS) Circuit High
 Mazda,P1601,https://www.mellens.net/mazda/Mazda-Miata-1999-2001.pdf,Engine Computer to Transmission Computer Communication Line Error
 Mazda,P1602,https://ecuhacking101.blogspot.com/2011/01/nb-miata-obd-mode-3-and-dtcs.html,Immobilizer and Engine Computer Communication Error
-Mazda,P1603,https://ecuhacking101.blogspot.com/2011/01/nb-miata-obd-mode-3-and-dtcs.html,Immobilizer ID Number Not Registered
-Mazda,P1604,https://ecuhacking101.blogspot.com/2011/01/nb-miata-obd-mode-3-and-dtcs.html,Immobilizer Code Word Not Registered
+Mazda,P1603,https://charm.li/Mazda/2000/626%20ES%20L4-2.0L%20DOHC/Repair%20and%20Diagnosis/A%20L%20L%20%20Diagnostic%20Trouble%20Codes%20%28%20DTC%20%29/Testing%20and%20Inspection/P%20Code%20Charts/P1603/,"Immobilizer Key ID Number Not Registered, or Immobilizer Code Word Not Registered (626)"
+Mazda,P1604,https://charm.li/Mazda/2000/626%20ES%20L4-2.0L%20DOHC/Repair%20and%20Diagnosis/A%20L%20L%20%20Diagnostic%20Trouble%20Codes%20%28%20DTC%20%29/Testing%20and%20Inspection/P%20Code%20Charts/P1604/,"Immobilizer Code Word Not Registered, or Immobilizer Key ID Number Not Registered (626)"
 Mazda,P1608,https://www.mellens.net/mazda/Mazda-Miata-1999-2001.pdf,Engine Computer Internal Circuit Malfunction
 Mazda,P1609,https://www.mellens.net/mazda/Mazda-Miata-1999-2001.pdf,Engine Computer Internal Circuit Malfunction (Knock Sensor Circuit)
 Mazda,P1621,https://ecuhacking101.blogspot.com/2011/01/nb-miata-obd-mode-3-and-dtcs.html,Immobilizer Code Words Do Not Match
@@ -53,7 +58,7 @@ Mazda,P1623,https://ecuhacking101.blogspot.com/2011/01/nb-miata-obd-mode-3-and-d
 Mazda,P1624,https://ecuhacking101.blogspot.com/2011/01/nb-miata-obd-mode-3-and-dtcs.html,Immobilizer (Anti-Theft) Malfunction
 Mazda,P1631,https://www.mellens.net/mazda/Mazda-Miata-1999-2001.pdf,No Generator Output Voltage
 Mazda,P1632,https://www.mellens.net/mazda/Mazda-Miata-1999-2001.pdf,Battery Voltage Monitor Circuit Malfunction
-Mazda,P1633,https://www.mellens.net/mazda/Mazda-Miata-1999-2001.pdf,Battery Overcharge
+Mazda,P1633,https://charm.li/Mazda/2000/626%20ES%20L4-2.0L%20DOHC/Repair%20and%20Diagnosis/A%20L%20L%20%20Diagnostic%20Trouble%20Codes%20%28%20DTC%20%29/Testing%20and%20Inspection/P%20Code%20Charts/P1633/,"Battery Overcharge, or Keep-Alive Memory (KAM) Power Voltage Low (626 and B-Series)"
 Mazda,P1634,https://www.mellens.net/mazda/Mazda-Miata-1999-2001.pdf,Generator Terminal B Circuit Open
 Mazda,P1680,https://charm.li/Mazda/2009/RX8%202RTR-1.3L/Repair%20and%20Diagnosis/A%20L%20L%20%20Diagnostic%20Trouble%20Codes%20%28%20DTC%20%29/Testing%20and%20Inspection/Diagnostic%20Trouble%20Code%20Descriptions/DTC%20Table%20%5BEngine%5D/,"Oil Control Valve (OCV) Circuit Low Input (2009 and newer RX-8), or Metering Oil Pump Failure"
 Mazda,P1682,https://charm.li/Mazda/2010/RX8%202RTR-1.3L/Repair%20and%20Diagnosis/A%20L%20L%20%20Diagnostic%20Trouble%20Codes%20%28%20DTC%20%29/Testing%20and%20Inspection/Diagnostic%20Trouble%20Code%20Descriptions/DTC%20Table/,"Metering Oil Pump No. 1 Circuit Low Input (2009 and newer RX-8), or Metering Oil Pump Failure"
@@ -63,13 +68,15 @@ Mazda,P1685,https://charm.li/Mazda/2009/RX8%202RTR-1.3L/Repair%20and%20Diagnosis
 Mazda,P1686,https://charm.li/Mazda/2006/RX8%202RTR-1.3L/Repair%20and%20Diagnosis/A%20L%20L%20%20Diagnostic%20Trouble%20Codes%20%28%20DTC%20%29/Testing%20and%20Inspection/Diagnostic%20Trouble%20Code%20Descriptions/Powertrain%20Control%20System/,"Metering Oil Pump Control Circuit Low Flow Side Problem (2004 to 2008 RX-8), or Metering Oil Pump No. 2 Circuit Low Input (2009 and newer RX-8)"
 Mazda,P1687,https://charm.li/Mazda/2006/RX8%202RTR-1.3L/Repair%20and%20Diagnosis/A%20L%20L%20%20Diagnostic%20Trouble%20Codes%20%28%20DTC%20%29/Testing%20and%20Inspection/Diagnostic%20Trouble%20Code%20Descriptions/Powertrain%20Control%20System/,"Metering Oil Pump Control Circuit High Flow Side Problem (2004 to 2008 RX-8), or Metering Oil Pump No. 2 Circuit High Input (2009 and newer RX-8)"
 Mazda,P1688,https://charm.li/Mazda/2006/RX8%202RTR-1.3L/Repair%20and%20Diagnosis/A%20L%20L%20%20Diagnostic%20Trouble%20Codes%20%28%20DTC%20%29/Testing%20and%20Inspection/Diagnostic%20Trouble%20Code%20Descriptions/Powertrain%20Control%20System/,Metering Oil Pump Control Circuit Initial Check Problem
+Mazda,P1719,https://charm.li/Mazda/1997/B2300%20Regular%20Cab%202WD%20L4-2.3L%20VIN%20A/Repair%20and%20Diagnosis/A%20L%20L%20%20Diagnostic%20Trouble%20Codes%20%28%20DTC%20%29/Testing%20and%20Inspection/Diagnostic%20Trouble%20Code%20Descriptions/P%20and%20U%20Codes/,"Engine Torque Signal, or Overdrive Drum Speed (ODS) Signal Lost (B-Series)"
 Mazda,P1738,https://static.nhtsa.gov/odi/tsbs/2019/MC-10160555-0001.pdf,"Shift Time Error or, on Skyactiv automatics, Automatic Transaxle Internal Malfunction"
-Mazda,P1740,https://www.mellens.net/mazda/Mazda-Miata-1999-2001.pdf,Torque Converter Clutch Control Solenoid Valve Circuit Open
+Mazda,P1740,https://charm.li/Mazda/1997/B2300%20Regular%20Cab%202WD%20L4-2.3L%20VIN%20A/Repair%20and%20Diagnosis/A%20L%20L%20%20Diagnostic%20Trouble%20Codes%20%28%20DTC%20%29/Testing%20and%20Inspection/Diagnostic%20Trouble%20Code%20Descriptions/P%20and%20U%20Codes/,"Torque Converter Clutch Control Solenoid Valve Circuit Open, or Torque Converter Clutch Solenoid Mechanical Failure (B-Series)"
+Mazda,P1741,https://charm.li/Mazda/1997/B2300%20Regular%20Cab%202WD%20L4-2.3L%20VIN%20A/Repair%20and%20Diagnosis/A%20L%20L%20%20Diagnostic%20Trouble%20Codes%20%28%20DTC%20%29/Testing%20and%20Inspection/Diagnostic%20Trouble%20Code%20Descriptions/P%20and%20U%20Codes/,Torque Converter Clutch Control Error
 Mazda,P1742,https://charm.li/Mazda/1996/B2300%202WD%20L4-2.3L%20VIN%20A/Repair%20and%20Diagnosis/A%20L%20L%20%20Diagnostic%20Trouble%20Codes%20%28%20DTC%20%29/Testing%20and%20Inspection/Diagnostic%20Trouble%20Code%20Descriptions/P%20and%20U%20Codes/,"Torque Converter Clutch Solenoid Failed On (626 and B-Series), or Torque Converter Clutch Control Solenoid Valve Circuit Short (Miata)"
 Mazda,P1744,https://charm.li/Mazda/1996/B2300%202WD%20L4-2.3L%20VIN%20A/Repair%20and%20Diagnosis/A%20L%20L%20%20Diagnostic%20Trouble%20Codes%20%28%20DTC%20%29/Testing%20and%20Inspection/Diagnostic%20Trouble%20Code%20Descriptions/P%20and%20U%20Codes/,Torque Converter Clutch Slipping or Stuck Off
-Mazda,P1751,https://www.mellens.net/mazda/Mazda-Miata-1999-2001.pdf,Shift Solenoid A Circuit Open
+Mazda,P1751,https://charm.li/Mazda/1997/B2300%20Regular%20Cab%202WD%20L4-2.3L%20VIN%20A/Repair%20and%20Diagnosis/A%20L%20L%20%20Diagnostic%20Trouble%20Codes%20%28%20DTC%20%29/Testing%20and%20Inspection/Diagnostic%20Trouble%20Code%20Descriptions/P%20and%20U%20Codes/,"Shift Solenoid A Circuit Open, or Shift Solenoid 1 Mechanical or Hydraulic Failure (B-Series)"
 Mazda,P1752,https://www.mellens.net/mazda/Mazda-Miata-1999-2001.pdf,Shift Solenoid A Circuit Short
-Mazda,P1756,https://www.mellens.net/mazda/Mazda-Miata-1999-2001.pdf,Shift Solenoid B Circuit Open
+Mazda,P1756,https://charm.li/Mazda/1997/B2300%20Regular%20Cab%202WD%20L4-2.3L%20VIN%20A/Repair%20and%20Diagnosis/A%20L%20L%20%20Diagnostic%20Trouble%20Codes%20%28%20DTC%20%29/Testing%20and%20Inspection/Diagnostic%20Trouble%20Code%20Descriptions/P%20and%20U%20Codes/,"Shift Solenoid B Circuit Open, or Shift Solenoid 2 Mechanical or Hydraulic Failure (B-Series)"
 Mazda,P1757,https://www.mellens.net/mazda/Mazda-Miata-1999-2001.pdf,Shift Solenoid B Circuit Short
 Mazda,P1771,https://www.mellens.net/mazda/Mazda-Miata-1999-2001.pdf,Throttle Position Sensor Signal to the Transmission Computer Open
 Mazda,P1772,https://www.mellens.net/mazda/Mazda-Miata-1999-2001.pdf,Throttle Position Sensor Signal to the Transmission Computer Short
