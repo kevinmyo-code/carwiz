@@ -26,6 +26,34 @@ class JapaneseTunerRepairGuidesTest {
     }
 
     @Test
+    fun eachMiataGenerationGetsItsOwnGuides() {
+        assertEquals(
+            listOf(
+                "miata-blink-codes-1990-1993", "miata-cam-angle-sensor-o-ring", "miata-lifter-tick", "miata-power-windows",
+                "miata-soft-top-and-sill-drains", "miata-spark-plugs-and-wires", "miata-gear-oil-1990-1997",
+            ),
+            guidesFor("Mazda", "Miata", 1992, 1.6),
+        )
+        assertEquals(
+            listOf("miata-timing-belt-1-8", "miata-soft-top-and-sill-drains", "miata-spark-plugs-and-wires", "miata-gear-oil-1999-2005"),
+            guidesFor("Mazda", "MX-5 Miata", 2003, 1.8),
+        )
+        assertEquals(
+            listOf("mx5-nc-spark-plugs", "mx5-nc-soft-top-drains", "mx5-nc-gear-oil", "mx5-nc-throttle-body-cleaning"),
+            guidesFor("Mazda", "MX-5", 2008, 2.0),
+        )
+        assertEquals(listOf("mx5-nd-hood-seal-power-loss", "mx5-nd-rf-roof-drains"), guidesFor("Mazda", "MX-5 Miata", 2019, 2.0))
+    }
+
+    @Test
+    fun aMiataGuideStaysOffTheNextGenerationAndOtherMazdas() {
+        assertFalse("miata-lifter-tick" in guidesFor("Mazda", "MX-5 Miata", 1999, 1.8))
+        assertFalse("mx5-nc-throttle-body-cleaning" in guidesFor("Mazda", "MX-5", 2010, 2.0))
+        assertFalse("mx5-nd-hood-seal-power-loss" in guidesFor("Mazda", "MX-5", 2021, 2.0))
+        assertEquals(emptyList(), guidesFor("Mazda", "Mazda3", 2008, 2.0))
+    }
+
+    @Test
     fun aTypeRGetsTheGuidesOfItsOwnEngineBeforeItsSizeIsKnown() {
         assertEquals(listOf("honda-k20-vtec-pressure-switch", "honda-k20-vtc-strainer"), guidesFor("Honda", "Civic Type R", 2008))
         assertEquals(
