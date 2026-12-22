@@ -17,3 +17,8 @@ fun aCall(started: Instant, car: String? = "GTI", question: String = "Any codes?
         PastLine.Said(Who.Otto, "You have one code, P0420.", 12.seconds),
     ),
 )
+
+fun aCallWorthRating(started: Instant, rating: CallRating? = null) = aCall(started).copy(
+    lines = listOf(PastLine.Said(Who.User, "Any codes?", 3.seconds), PastLine.Said(Who.User, "Is it safe to drive?", 20.seconds)),
+    rating = rating,
+)

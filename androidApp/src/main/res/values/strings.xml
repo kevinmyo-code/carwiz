@@ -649,6 +649,14 @@
     <string name="home_stat_odometer">Odometer, %1$s</string>
     <string name="home_call_about">About %1$s</string>
     <string name="home_call_about_another">About another car</string>
+    <string name="rate_call">How did Otto do?</string>
+    <string name="rate_call_good">Thumbs up</string>
+    <string name="rate_call_bad">Thumbs down</string>
+    <string name="rate_call_why">What went wrong?</string>
+    <string name="rate_call_misheard">Misheard me</string>
+    <string name="rate_call_wrong_diagnosis">Wrong diagnosis</string>
+    <string name="rate_call_too_slow">Too slow</string>
+    <string name="rate_call_something_else">Something else</string>
     <string name="health_word_clear">All clear</string>
     <string name="health_word_incomplete">Scan incomplete</string>
     <string name="home_clear_scanned">No codes. Scanned %1$s</string>
@@ -696,6 +704,7 @@
     <string name="call_not_saved">Otto could not save this call</string>
     <string name="call_not_deleted">Otto could not delete this call</string>
     <string name="calls_not_deleted">Otto could not delete your calls</string>
+    <string name="rating_not_saved">Otto could not save your rating</string>
     <string name="delete_call">Delete this call</string>
     <string name="delete_call_title">Delete this call?</string>
     <string name="delete_call_body">Otto deletes its transcript from this phone and any copy sent to Otto\'s server, and forgets what Otto learned only from this call.</string>

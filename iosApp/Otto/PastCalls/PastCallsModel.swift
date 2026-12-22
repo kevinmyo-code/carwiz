@@ -21,6 +21,11 @@ final class PastCallsModel: ObservableObject {
         open?.deleteAll()
     }
 
+    func rate(_ ask: PastCallsShown.RateAsk, _ rating: CallRating) {
+        guard let source = ask.source else { return }
+        open?.rate(ask: source, rating: rating)
+    }
+
     func toastGone(_ toast: PastCallsShown.Toast) {
         guard let source = toast.source else { return }
         open?.toastGone(toast: source)
