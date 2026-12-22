@@ -67,7 +67,7 @@ class CarWatch(
 
     private val drive = DriveWatch(
         time,
-        DriveRecorder(drives, onAdapter::garageCar, { garage.load().car(it) != null }, now, { drive -> garage.update { it.drove(drive) } }, log),
+        DriveRecorder(drives, onAdapter::driveCar, { garage.load().car(it) != null }, now, { drive -> garage.update { it.drove(drive) } }, log),
         onAdapter,
         log,
     )

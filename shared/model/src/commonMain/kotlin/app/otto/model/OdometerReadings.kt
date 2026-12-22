@@ -69,6 +69,9 @@ data class OdometerReadings private constructor(
     fun driving(drive: DriveSince): OdometerReadings =
         if (car != null || told?.at != drive.reading) this else copy(driven = driven?.plus(drive) ?: DrivenDistance(drive))
 
+    fun replacing(told: OdometerReading? = this.told, car: OdometerReading? = this.car, conflictConfirmed: Boolean = this.conflictConfirmed): OdometerReadings =
+        saved(told, car, conflictConfirmed, counted, driven)
+
     fun withoutDistances(): OdometerReadings = copy(counted = null, driven = null)
 
     private fun estimate(told: OdometerReading, kilometres: Int, at: Instant, basis: EstimateBasis): OdometerEstimate? {

@@ -7,6 +7,7 @@ import app.otto.model.OdometerReading
 import app.otto.model.OdometerSource
 import app.otto.obd.DtcCode
 import app.otto.obd.LivePid
+import app.otto.obd.Reading
 import app.otto.obd.SinceClearedAsk
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -178,6 +179,55 @@ internal class DriveRecordingTest : WatchedDriveTest() {
         testScheduler.advanceTimeBy(20.minutes)
         watch.disconnect()
         runCurrent()
+        assertEquals(Miles(200_000), mileage()?.current?.miles)
+    }
+
+    @Test
+    fun aDriveMovesToTheCarTheUserScansOnTheWay() = runTest {
+        val corolla = CarId("corolla")
+        carSays(movingAt60)
+        val watch = drivingTheCivic()
+        garage.update { it.add(corolla, "Corolla").select(civic) }
+        garage.update { it.readOdometer(corolla, OdometerReading(Miles(90_000), wallClock - 1.days, OdometerSource.Told)) }
+        tellTheMileage(wallClock - 1.days)
+        testScheduler.advanceTimeBy(10.minutes)
+        assertEquals(1, drives().size)
+        assertEquals(OdometerSource.Estimated, mileage()?.current?.source)
+        assertTrue(watch.scanNow(corolla).carAnswered)
+        testScheduler.advanceTimeBy(20.minutes)
+        watch.disconnect()
+        runCurrent()
+        assertEquals(emptyList(), drives())
+        assertEquals(1, book.startTimes(corolla).size)
+        assertEquals(Miles(200_000), mileage()?.current?.miles)
+        assertTrue(checkNotNull(garage.load().car(corolla)?.odometers?.current).miles.value in 90_017..90_019)
+    }
+
+    @Test
+    fun onlyAVinOrTheUserMakesTheCarOfADriveSure() = runTest {
+        val corolla = CarId("corolla")
+        garage.update { it.add(corolla, "Corolla", corollaVin).add(civic, "Civic") }
+        val onAdapter = CarOnAdapter(garage)
+        onAdapter.linkOpened()
+        assertEquals(DriveCar.Likely(null), onAdapter.driveCar())
+        onAdapter.answered(Reading.NotRead.NoData)
+        assertEquals(DriveCar.Likely(civic), onAdapter.driveCar())
+        onAdapter.answered(Reading.Read(corollaVin))
+        assertEquals(DriveCar.Sure(corolla), onAdapter.driveCar())
+        onAdapter.answered(Reading.Read(civicVin))
+        assertEquals(DriveCar.NotInGarage, onAdapter.driveCar())
+    }
+
+    @Test
+    fun aCarThatTurnsOutToBeAGuestTakesItsMilesBack() = runTest {
+        val watch = drivingTheCivic()
+        tellTheMileage(wallClock - 1.days)
+        carSays(movingAt60)
+        testScheduler.advanceTimeBy(20.minutes)
+        assertEquals(OdometerSource.Estimated, mileage()?.current?.source)
+        watch.callOnGuest()
+        watch.scanning.read(obdLink, ScanUse.Guest(SinceClearedAsk.Skip))
+        testScheduler.advanceTimeBy(5.minutes)
         assertEquals(Miles(200_000), mileage()?.current?.miles)
     }
 

@@ -32,9 +32,9 @@ class DrivenDistanceTest {
     }
 
     @Test
-    fun aDriveOlderThanTheLastOneChangesNothing() {
-        val driven = OdometerReadings.of(told).drove(80.5, 1.days).drove(80.5, 2.days)
-        assertEquals(driven, driven.drove(50.0, 1.days))
+    fun aDriveAfterTheClockWasSetBackStillCounts() {
+        val driven = OdometerReadings.of(told).drove(80.5, 3.days).drove(80.5, 2.days)
+        assertEquals(estimated(200_100, 2.days + 1.hours), driven.current)
     }
 
     @Test

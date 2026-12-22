@@ -11,7 +11,7 @@ import kotlin.time.Instant
 
 class DriveRecorder(
     private val book: DriveBook,
-    private val linkedCar: () -> CarId?,
+    private val driveCar: () -> DriveCar,
     private val kept: suspend (CarId) -> Boolean,
     private val now: () -> Instant,
     private val drove: suspend (RecordedDrive) -> Unit,
@@ -20,16 +20,28 @@ class DriveRecorder(
     private var tape: DriveTape? = null
 
     suspend fun started(at: ComparableTimeMark) {
-        tape = DriveTape(now(), at).also { it.car = linkedCar() }
+        tape = DriveTape(now(), at).also { it.follow(driveCar()) }
     }
 
     suspend fun heard(reading: DriveReading, at: ComparableTimeMark) {
         val current = tape ?: return
-        if (current.car == null) current.car = linkedCar()
+        val wrongCar = current.follow(driveCar())
         current.hear(reading, at)
+        if (wrongCar != null) return moveFrom(wrongCar, current, at)
         if (current.savedBefore(at)) return
         current.saved(at)
         save(current)
+    }
+
+    private suspend fun moveFrom(wrongCar: CarId, current: DriveTape, at: ComparableTimeMark) {
+        log("the drive moves to the car the adapter turned out to be in")
+        current.saved(at)
+        if (!save(current)) return
+        val drive = current.drive(wrongCar) ?: return
+        saving {
+            book.forget(drive)
+            drove(drive.withoutReadings())
+        }
     }
 
     suspend fun ended() {
@@ -38,17 +50,25 @@ class DriveRecorder(
         save(current)
     }
 
-    private suspend fun save(current: DriveTape) {
-        val car = current.car ?: return log("drive not saved: the link reads no car of the garage")
-        val drive = current.drive(car) ?: return
-        try {
+    private suspend fun save(current: DriveTape): Boolean {
+        val car = current.car ?: return false.also { log("drive not saved: the link reads no car of the garage") }
+        val drive = current.drive(car) ?: return false
+        return saving {
             book.save(drive, kept)
-            drove(drive)
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            log("drive not saved: ${e::class.simpleName} ${e.message}")
+            drove(if (current.isInAnotherCar) drive.withoutReadings() else drive)
         }
+    }
+
+    private fun RecordedDrive.withoutReadings() = copy(readings = emptyMap())
+
+    private suspend fun saving(work: suspend () -> Unit): Boolean = try {
+        work()
+        true
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        log("drive not saved: ${e::class.simpleName} ${e.message}")
+        false
     }
 
     private fun log(message: String) = log.write(LogTopic.Live, message)

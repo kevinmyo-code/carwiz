@@ -12,8 +12,7 @@ data class DrivenDistance(val lastDrive: DriveSince, val earlierKilometres: Doub
     internal fun plus(drive: DriveSince): DrivenDistance = when {
         !lastDrive.reading.isSameMillisecond(drive.reading) -> DrivenDistance(drive)
         lastDrive.started.isSameMillisecond(drive.started) -> copy(lastDrive = drive)
-        drive.started > lastDrive.started -> DrivenDistance(drive, earlierKilometres = kilometres)
-        else -> this
+        else -> DrivenDistance(drive, earlierKilometres = kilometres)
     }
 }
 

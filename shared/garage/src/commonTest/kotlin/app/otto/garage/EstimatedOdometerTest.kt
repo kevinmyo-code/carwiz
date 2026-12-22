@@ -2,17 +2,20 @@ package app.otto.garage
 
 import app.otto.model.CarId
 import app.otto.model.DoneWhen
+import app.otto.model.DriveSince
 import app.otto.model.EntryDetails
 import app.otto.model.EntryNote
 import app.otto.model.EntrySource
 import app.otto.model.Miles
 import app.otto.model.OdometerReading
 import app.otto.model.OdometerSource
+import app.otto.model.RepairKind
 import app.otto.model.ServiceDue
 import app.otto.model.ServiceEntry
 import app.otto.model.ServiceItem
 import app.otto.model.ServiceWork
 import app.otto.model.Vin
+import app.otto.obd.DtcCode
 import app.otto.obd.KilometresCounted
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -83,6 +86,7 @@ class EstimatedOdometerTest {
     @Test
     fun aServiceSavedAtTheEstimateDoesNotMakeItAToldMileage() {
         assertEquals(driven.odometers, driven.loggedToday(50_200).odometers)
+        assertEquals(driven.odometers, driven.loggedToday(50_190).odometers)
     }
 
     @Test
@@ -107,6 +111,27 @@ class EstimatedOdometerTest {
     @Test
     fun aLogbookSharedWithABuyerHoldsNoEstimate() {
         assertEquals(Miles(50_000), driven.car(civic)?.sharedLogbook(LogbookShare(vin = false, details = false, codes = false))?.miles)
+    }
+
+    private val drove = DriveSince(start, start + 1.days, start + 2.days, 80.5)
+
+    @Test
+    fun aSyncedChangeToTheCarKeepsWhatItDrove() {
+        val driven = garage.car(civic)!!.odometers.driving(drove)
+        val synced = garage.car(civic)!!.copy(odometers = driven).placing(listOf(CarPiece.Named("Moose", byOtto = false)))
+        assertEquals(estimated(50_050, 2), synced.odometers.current)
+    }
+
+    @Test
+    fun aVinThatArrivesFromAnotherPhoneKeepsWhatTheCarDrove() {
+        val noVin = SavedCar(civic, "Moose", vin = null, emptyList(), odometers = garage.odometers.driving(drove))
+        assertEquals(estimated(50_050, 2), noVin.placing(listOf(CarPiece.Identity(civicVin))).odometers.current)
+    }
+
+    @Test
+    fun aDiagnosisKeepsTheMileageThatWasReadAndNotTheEstimate() {
+        val diagnosed = driven.diagnosed(civic, start + 4.days, setOf(DtcCode.parse("P0301")!!), listOf(RepairKind.entries.first()))
+        assertEquals(Miles(50_000), diagnosed.car(civic)?.diagnoses?.single()?.miles)
     }
 
     @Test
