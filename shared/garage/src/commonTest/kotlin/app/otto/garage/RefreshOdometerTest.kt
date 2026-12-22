@@ -4,6 +4,7 @@ import app.otto.model.CarId
 import app.otto.obd.DebugLog
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
@@ -57,14 +58,23 @@ class RefreshOdometerTest {
     private suspend fun fromCar() = garage.load().car(moose)?.odometers?.car
 
     @Test
-    fun anAdapterMovedToACarWhoseVinIsNotReadLeavesTheFirstCarsReadingAlone() = runTest {
-        val otherCar = odometerCar + ("0902" to "NO DATA") + ("03" to "4301013300") + ("01A6" to "41A600002710")
-        reconnectedTo(otherCar)
+    fun anAdapterMovedToACarThatGivesNoVinLeavesTheFirstCarsScansAndReadingAlone() = runTest {
+        reconnectedTo(odometerCar + ("0902" to "NO DATA") + ("03" to "4301013300") + ("01A6" to "41A600002710"))
         val moose = garage.load().car(moose)!!
-        assertEquals(2, moose.scans.size, "the refresh after the reconnect was filed")
+        assertEquals(1, moose.scans.size)
         assertEquals(Instant.fromEpochMilliseconds(0), moose.odometers.car?.at)
-        assertTrue(lines.any { "odometer from the scan not saved for car moose" in it }, "$lines")
+        assertTrue(lines.any { "refresh dropped: no garage car takes it" in it }, "$lines")
         assertTrue(lines.none { corollaVin.value in it }, "$lines")
+    }
+
+    @Test
+    fun aRefreshOfACarThatGivesNoVinFilesItsCodesWithoutItsOdometer() = runTest {
+        garage.update { it.add(moose, "Moose") }
+        radio.replies = odometerCar + ("0902" to "NO DATA")
+        watch().use(obdLink)
+        assertEquals(1, garage.load().car(moose)?.scans?.size)
+        assertNull(fromCar())
+        assertTrue(lines.any { "odometer from the scan not saved for car moose" in it }, "$lines")
     }
 
     @Test

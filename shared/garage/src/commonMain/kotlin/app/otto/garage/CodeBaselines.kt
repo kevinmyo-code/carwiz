@@ -1,21 +1,19 @@
 package app.otto.garage
 
-import app.otto.model.Vin
+internal enum class CarRead { SameCar, AnotherCar }
 
-enum class CarRead { SameCar, AnotherCar }
-
-class CodeBaselines {
-    private val byVin = mutableMapOf<Vin, CodeRule>()
-    private var vin: Vin? = null
+internal class CodeBaselines {
+    private val byCar = mutableMapOf<LinkedCar, CodeRule>()
+    private var last: HeardCar? = null
 
     var current = CodeRule()
         private set
 
-    fun follow(read: Vin?): CarRead {
-        if (read == null || read == vin) return CarRead.SameCar
-        val another = vin != null
-        vin = read
-        current = byVin.getOrPut(read) { if (another) CodeRule() else current }
+    fun follow(heard: HeardCar): CarRead {
+        val another = last?.let { it.link != heard.link && it.car != heard.car } == true
+        if (another) current = byCar[heard.car] ?: CodeRule()
+        byCar[heard.car] = current
+        last = heard
         return if (another) CarRead.AnotherCar else CarRead.SameCar
     }
 }

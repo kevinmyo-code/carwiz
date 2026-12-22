@@ -46,7 +46,7 @@ class SyncedCarFilingTest {
         assertEquals(listOf(Scan(at(1_800_000_000), outcome.scan)), phone.garage().car(theirs)?.scans)
         assertEquals(SelectedCar.Own(theirs), phone.garage().selected)
         assertEquals(ScanState.Found(theirs), scanning.state.value)
-        assertEquals(theirs, scanning.linkedOwnCar())
+        assertEquals(theirs, scanning.onAdapter.garageCar())
         assertEquals("added car theirs", lines.last())
     }
 
@@ -65,12 +65,25 @@ class SyncedCarFilingTest {
     fun aRefreshFromACarThatSyncRemovedIsNotFiledOnTheNextCar() = runTest {
         phone.holds(Garage().add(CarId("e36"), "E36").add(CarId("gti"), "GTI", civicVin))
         scanning.read(obdLink, target = null)
-        assertEquals(CarId("gti"), scanning.linkedOwnCar())
+        assertEquals(CarId("gti"), scanning.onAdapter.garageCar())
         val e36 = phone.garage().car(CarId("e36"))
         phone.take(remove = setOf(carKey("gti")))
         assertEquals(CarId("e36"), phone.garage().ownCar)
 
         repeat(2) { scanning.refresh(obdLink) }
+        assertEquals(listOf(e36), phone.garage().cars)
+        assertIs<ScanState.NewCar>(scanning.state.value)
+        assertEquals(AdapterPlace.UnknownCar, scanning.onAdapter.place())
+    }
+
+    @Test
+    fun aRefreshAfterTheLinkDroppedInACarThatSyncRemovedIsNotFiledOnTheNextCar() = runTest {
+        phone.holds(Garage().add(CarId("e36"), "E36").add(CarId("gti"), "GTI", civicVin))
+        scanning.read(obdLink, target = null)
+        val e36 = phone.garage().car(CarId("e36"))
+        phone.take(remove = setOf(carKey("gti")))
+        scanning.onAdapter.linkDropped()
+        scanning.refresh(obdLink)
         assertEquals(listOf(e36), phone.garage().cars)
         assertIs<ScanState.NewCar>(scanning.state.value)
     }
@@ -82,6 +95,6 @@ class SyncedCarFilingTest {
         phone.take(parts(carKey("theirs") to """{"vin":"${civicVin.value}"}"""), remove = setOf(carKey("gti")))
         scanning.refresh(obdLink)
         assertEquals(1, phone.garage().car(CarId("theirs"))?.scans?.size)
-        assertEquals(CarId("theirs"), scanning.linkedOwnCar())
+        assertEquals(CarId("theirs"), scanning.onAdapter.garageCar())
     }
 }

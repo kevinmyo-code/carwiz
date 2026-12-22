@@ -16,5 +16,3 @@ suspend fun Elm327.startUp(known: AdapterProfile? = null): StartUp {
 }
 
 val AdapterProfile.isStn: Boolean get() = stnIdentity != null
-
-val AdapterProfile.rejected: Set<AdapterSetting> get() = replies.filterValues { it == SettingReply.Rejected }.keys

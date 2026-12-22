@@ -81,10 +81,34 @@ class OttoBriefTest {
 
     @Test
     fun anAdapterPluggedIntoAnotherCarSaysSoAndItsReadingsAreNotThisCarsLiveCodes() {
-        val facts = OttoBrief.facts(gtiWithACatalystCode, AdapterSeen.ConnectedNow("OBDLink CX", AdapterReads.AnotherCar), issuesNotLookedUp, nothingRemembered, Units.UsCustomary, TimeZone.UTC)
+        val facts = factsWithTheAdapter(AdapterReads.UnknownCar)
         assertTrue("But it is plugged into another car: the VIN it read matches no car in the garage" in facts, facts)
         assertTrue("these codes come from the last scan, not from the car now" in facts, facts)
     }
+
+    @Test
+    fun anAdapterPluggedIntoAnotherGarageCarNamesItAndSaysHowToMoveTheCallThere() {
+        val facts = factsWithTheAdapter(AdapterReads.GarageCar("Accord"))
+        assertTrue("But it is plugged into another car from the garage, the Accord, so what it reads is not this car's." in facts, facts)
+        assertTrue("If they want to talk about the Accord instead, call connect_adapter" in facts, facts)
+        assertTrue("these codes come from the last scan, not from the car now" in facts, facts)
+    }
+
+    @Test
+    fun aGuestCallIsNotToldToMoveToTheGarageCarTheAdapterIsIn() {
+        val facts = factsWithTheAdapter(AdapterReads.GarageCar("Accord"), CarSnapshot.Guest(GuestCar.NoDetails))
+        assertTrue("another car from the garage, the Accord" in facts, facts)
+        assertFalse("moves this call" in facts, facts)
+    }
+
+    @Test
+    fun anAdapterLeftInTheGuestCarOrNotReadYetSaysSo() {
+        assertTrue("But it is still plugged into the guest car" in factsWithTheAdapter(AdapterReads.GuestCar))
+        assertTrue("The app has not read yet which car it is plugged into" in factsWithTheAdapter(AdapterReads.NotReadYet))
+    }
+
+    private fun factsWithTheAdapter(reads: AdapterReads, car: CarSnapshot = gtiWithACatalystCode): String =
+        OttoBrief.facts(car, AdapterSeen.ConnectedNow("OBDLink CX", reads), issuesNotLookedUp, nothingRemembered, Units.UsCustomary, TimeZone.UTC)
 
     @Test
     fun aCarWithNoScanNeverSoundsCleanEvenWithTheAdapterConnected() {

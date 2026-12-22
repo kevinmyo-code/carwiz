@@ -27,14 +27,16 @@ class GuidedConnect(
     private val choosing = Mutex()
     private var attempt: Attempt? = null
 
-    suspend fun connect(within: Duration): GuidedStep = connect(within, ScanUse.Own(garage.load().ownCar))
+    suspend fun connect(within: Duration): GuidedStep = connect(within, ScanUse.Connect(scanning.onAdapter.connectTarget(garage.load())))
 
     suspend fun readGuest(within: Duration, sinceCleared: SinceClearedAsk): GuidedStep = connect(within, ScanUse.Guest(sinceCleared))
 
-    suspend fun forgetOwnRead() = choosing.withLock { if (attempt?.use is ScanUse.Own) attempt = null }
+    suspend fun forgetOwnRead() = choosing.withLock { if (attempt?.use is ScanUse.Connect) attempt = null }
 
     private suspend fun connect(within: Duration, use: ScanUse): GuidedStep {
-        val current = choosing.withLock { attempt?.takeIf { it.use.sameReadAs(use) && it.unheard() } ?: start(use).also { attempt = it } }
+        val current = choosing.withLock {
+            attempt?.takeIf { it.unheard() && (it.use.sameReadAs(use) || it.switchedTo(garage.load().ownCar)) } ?: start(use).also { attempt = it }
+        }
         val result = withTimeoutOrNull(within) { current.step.await() } ?: return GuidedStep.StillTrying(stage())
         forget(current)
         return result.getOrThrow()
@@ -55,16 +57,14 @@ class GuidedConnect(
         },
     )
 
-    private fun ScanUse.sameReadAs(other: ScanUse): Boolean = when (this) {
-        is ScanUse.Guest -> other is ScanUse.Guest
-        is ScanUse.Own -> this == other
-    }
+    private fun ScanUse.sameReadAs(other: ScanUse): Boolean = if (this is ScanUse.Guest) other is ScanUse.Guest else this == other
 
     private fun stage(): GuidedStage = if (scanning.state.value is ScanState.ReadingCar) GuidedStage.Reading else GuidedStage.Searching
 
     private suspend fun run(use: ScanUse): GuidedStep {
-        val since = scanning.callCarMark()
-        if (use is ScanUse.Own) (scanning.state.value as? ScanState.NewCar)?.let { return needsName(link.value.heldAdapter, it.scan) }
+        val since = scanning.onAdapter.callMark
+        val picked = garage.load().ownCar
+        if (use is ScanUse.Connect) (scanning.state.value as? ScanState.NewCar)?.let { return needsName(link.value.heldAdapter, it.scan) }
         val adapter = link.value.heldAdapter ?: when (val end = scanning.search(use.target) { seen -> seen.firstOrNull { it.looksLikeAdapter() } }) {
             is SearchEnd.Picked -> end.adapter
             is SearchEnd.Seen -> return GuidedStep.NoneLikely(end.adapters.size)
@@ -72,15 +72,15 @@ class GuidedConnect(
             is SearchEnd.CutShort -> return GuidedStep.CutShort(end.by)
         }
         return when (val end = scanning.read(adapter, use, since)) {
-            is ReadEnd.Filed -> if (use is ScanUse.Guest) GuidedStep.OwnCar(adapter, end.car, end.scan.storedCodes()) else firstRead(adapter, end.scan, end.car)
+            is ReadEnd.Filed -> if (use is ScanUse.Guest) GuidedStep.OwnCar(adapter, end.car, end.scan.storedCodes()) else firstRead(adapter, end.scan, end.car, picked)
             is ReadEnd.Unfiled -> needsName(adapter, end.scan)
             is ReadEnd.Looked -> GuidedStep.Looked(adapter, end.scan, end.decode)
             is ReadEnd.Failed -> GuidedStep.Stopped(end.problem)
         }
     }
 
-    private fun firstRead(adapter: NearbyAdapter, scan: Scan, car: CarId): GuidedStep =
-        scan.storedCodes()?.let { GuidedStep.FirstRead(adapter, it, car) } ?: GuidedStep.CodesNotRead(adapter)
+    private fun firstRead(adapter: NearbyAdapter, scan: Scan, car: CarId, picked: CarId?): GuidedStep =
+        scan.storedCodes()?.let { GuidedStep.FirstRead(adapter, it, car, switchedCar = picked != null && picked != car) } ?: GuidedStep.CodesNotRead(adapter)
 
     private fun needsName(adapter: NearbyAdapter?, scan: Scan): GuidedStep = GuidedStep.NeedsName(adapter, scan.storedCodes())
 
@@ -94,6 +94,9 @@ class GuidedConnect(
         }
 
         fun unheard(): Boolean = finished.let { it == null || it.elapsedNow() < KEEP_UNHEARD }
+
+        suspend fun switchedTo(car: CarId?): Boolean =
+            finished != null && (step.await().getOrNull() as? GuidedStep.FirstRead)?.let { it.switchedCar && it.car == car } == true
     }
 
     private companion object {

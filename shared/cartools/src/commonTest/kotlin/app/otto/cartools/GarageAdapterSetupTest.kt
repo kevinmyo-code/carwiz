@@ -51,6 +51,13 @@ class GarageAdapterSetupTest {
     }
 
     @Test
+    fun aFirstReadThatMovedTheCallNamesTheCarItMovedTo() = runTest {
+        val outlander = CarId("outlander")
+        assertEquals(SetupResult.Connected("OBDLink CX", emptyList(), switchedTo = "Outlander"), result(GuidedStep.FirstRead(obdLink, emptyList(), outlander, switchedCar = true)))
+        assertEquals(SetupResult.Connected("OBDLink CX", emptyList()), result(GuidedStep.FirstRead(obdLink, emptyList(), outlander)))
+    }
+
+    @Test
     fun aReadThatWaitsForTheUserToNameTheCarNeedsAName() = runTest {
         assertEquals(SetupResult.NeedsName(null, emptyList()), result(GuidedStep.NeedsName(NearbyAdapter("00:22", null), emptyList())))
     }

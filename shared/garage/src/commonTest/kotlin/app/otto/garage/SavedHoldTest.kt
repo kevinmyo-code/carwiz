@@ -27,11 +27,18 @@ class SavedHoldTest {
     @Test
     fun theCarTheLinkLastReadIsReadBackWithTheAdapter() = runTest {
         val obdLink = NearbyAdapter("00:11", "OBDLink CX")
-        val readBack = listOf(LinkedCar.Own(CarId("civic")), LinkedCar.Unclaimed, LinkedCar.Guest, LinkedCar.Unknown).map {
+        val lastReads = listOf(CarId("civic"), null)
+        val readBack = lastReads.map {
             hold.write(obdLink, it)
             hold.readLink()
         }
-        assertEquals(listOf(LinkedCar.Own(CarId("civic")), LinkedCar.Unclaimed, LinkedCar.Unclaimed, LinkedCar.Unknown).map { SavedLink(obdLink, it) }, readBack)
+        assertEquals(lastReads.map { SavedLink(obdLink, it) }, readBack)
+    }
+
+    @Test
+    fun aFileFromBeforeThatSaysNobodyClaimedTheCarNamesNoCar() = runTest {
+        file.text = """{"address":"00:11","name":"OBDLink CX","lastRead":{}}"""
+        assertEquals(SavedLink(NearbyAdapter("00:11", "OBDLink CX"), lastRead = null), hold.readLink())
     }
 
     @Test

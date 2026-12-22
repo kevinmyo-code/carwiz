@@ -33,6 +33,7 @@ private fun stop(why: ClearRefusal): ClearStop = when (why) {
     ClearRefusal.NoAdapter -> ClearStop.NoAdapter
     ClearRefusal.NoCar -> ClearStop.NoCar
     ClearRefusal.AnotherCar -> ClearStop.AnotherCar
+    ClearRefusal.CarUnknown -> ClearStop.CarUnknown
     ClearRefusal.NotAnswering -> ClearStop.NotAnswering
     ClearRefusal.NothingStored -> ClearStop.NothingStored
     ClearRefusal.Moving -> ClearStop.Moving

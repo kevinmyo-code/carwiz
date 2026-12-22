@@ -7,7 +7,12 @@ struct LiveShown {
         case noAdapter
         case carSilent
         case nothingSupported
-        case reading(Int)
+        case reading(Int, from: ReadCar)
+    }
+
+    enum ReadCar {
+        case pickedCar
+        case anotherCar(name: String?)
     }
 
     struct Stats {
@@ -59,7 +64,7 @@ extension LiveShown {
 
     private static func status(_ view: LiveStatusView) -> Status {
         if let reading = view as? LiveReadingView {
-            return .reading(Int(reading.values))
+            return .reading(Int(reading.values), from: reading.isAnotherCar ? .anotherCar(name: reading.anotherCarName) : .pickedCar)
         }
         if view is LiveNoAdapterView {
             return .noAdapter

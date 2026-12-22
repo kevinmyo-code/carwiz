@@ -31,23 +31,23 @@ class OdometerWritePathsTest {
             mapOf(civic to civicVin, corolla to strangerVin),
         ),
         Path("a user read with no VIN", { received(it, scan(10, carScan(odometer = odometer)), FilingTarget.UserPicked(corolla)) }, null, mapOf(corolla to null)),
-        Path("a refresh whose VIN matches a car", { it.refresh(scan(10, carScan(civicVin, stored = codes("P0420"), odometer = odometer)), lastRead = corolla) }, civic, mapOf(corolla to null)),
-        Path("a refresh with no VIN", { it.refresh(scan(10, carScan(stored = codes("P0420"), odometer = odometer)), lastRead = corolla) }, null, mapOf(corolla to null)),
+        Path("a refresh whose VIN matches a car", { it.refresh(scan(10, carScan(civicVin, stored = codes("P0420"), odometer = odometer)), onAdapter = corolla) }, civic, mapOf(corolla to null)),
+        Path("a refresh with no VIN", { it.refresh(scan(10, carScan(stored = codes("P0420"), odometer = odometer)), onAdapter = corolla) }, null, mapOf(corolla to null)),
         Path(
             "a refresh whose VIN matches no car, on a selected car with no VIN",
-            { it.refresh(scan(10, carScan(strangerVin, stored = codes("P0420"), odometer = odometer)), lastRead = null) },
+            { it.refresh(scan(10, carScan(strangerVin, stored = codes("P0420"), odometer = odometer)), onAdapter = null) },
             corolla,
             mapOf(civic to civicVin, corolla to strangerVin),
         ),
         Path(
             "a refresh whose VIN matches no car, on a selected car with a VIN",
-            { it.select(civic).refresh(scan(10, carScan(strangerVin, stored = codes("P0420"), odometer = odometer)), lastRead = corolla) },
+            { it.select(civic).refresh(scan(10, carScan(strangerVin, stored = codes("P0420"), odometer = odometer)), onAdapter = corolla) },
             null,
             mapOf(civic to civicVin, corolla to null),
         ),
         Path(
             "a refresh with nothing new",
-            { received(it, scan(5, carScan(civicVin)), null).refresh(scan(10, carScan(civicVin, odometer = odometer)), lastRead = null) },
+            { received(it, scan(5, carScan(civicVin)), null).refresh(scan(10, carScan(civicVin, odometer = odometer)), onAdapter = null) },
             civic,
             mapOf(civic to civicVin),
         ),
@@ -71,7 +71,7 @@ class OdometerWritePathsTest {
     @Test
     fun aRefreshNeverGivesALastReadCarThatIsNotSelectedAnotherCarsVinOrMileage() {
         val filed = received(twoCars, scan(10, carScan(odometer = odometer)), FilingTarget.UserPicked(corolla)).select(civic)
-        val refreshed = filed.refresh(scan(20, carScan(strangerVin, stored = codes("P0171"), odometer = kilometres(90_000.0))), lastRead = corolla)
+        val refreshed = filed.refresh(scan(20, carScan(strangerVin, stored = codes("P0171"), odometer = kilometres(90_000.0))), onAdapter = corolla)
         assertEquals(null, refreshed.car(corolla)?.vin)
         assertEquals(null, refreshed.car(corolla)?.odometers?.car)
     }

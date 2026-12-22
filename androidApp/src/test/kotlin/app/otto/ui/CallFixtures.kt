@@ -1,7 +1,6 @@
 package app.otto.ui
 
 import app.otto.cartools.GarageCarTools
-import app.otto.voice.AdapterAfterGuest
 import app.otto.voice.AdapterSeen
 import app.otto.garage.CallLive
 import app.otto.garage.CallRead
@@ -73,7 +72,7 @@ val noGuestReads = object : GuestReads {
 
     override suspend fun movedToGuest() = Unit
 
-    override suspend fun movedToOwnCar(): AdapterAfterGuest = AdapterAfterGuest.Free
+    override suspend fun movedToOwnCar() = Unit
 }
 
 fun carTools(car: CarSnapshot = CarSnapshot.NoCar, setup: AdapterSetup = NoAdapterSetup) = GarageCarTools(

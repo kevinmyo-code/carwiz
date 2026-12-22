@@ -33,7 +33,7 @@ class LiveRecorder(private val time: TimeSource.WithComparableMarks, private val
     }
 
     fun forget() {
-        log("live samples forgotten: the call changed cars")
+        log("live samples forgotten: they are from another car")
         current.update { it.copy(samples = emptyMap()) }
     }
 
@@ -70,10 +70,14 @@ class LiveRecorder(private val time: TimeSource.WithComparableMarks, private val
             val sweep = supported.associateWith { pid -> LiveSample(time.markNow(), ready.live(pid)) }
             val took = started.elapsedNow()
             log("sweep read ${sweep.values.count { it.reading is Reading.Read }} of ${sweep.size} in ${took.inWholeMilliseconds} ms")
-            val status = if (sweep.values.all { it.reading == Reading.NotRead.NoData }) LiveStatus.CarSilent(Reading.NotRead.NoData) else LiveStatus.Sampling(supported)
-            current.update { it.copy(status = status, samples = it.samples.with(sweep, time.markNow() - KEEP_FOR), sweepTook = took) }
+            current.update { it.copy(status = statusAfter(sweep), samples = it.samples.with(sweep, time.markNow() - KEEP_FOR), sweepTook = took) }
             delay(SAMPLE_EVERY - took)
         }
+    }
+
+    private fun statusAfter(sweep: Map<LivePid, LiveSample>): LiveStatus {
+        val notRead = sweep.values.mapNotNull { it.reading as? Reading.NotRead }
+        return if (notRead.size == sweep.size) LiveStatus.CarSilent(notRead.first()) else LiveStatus.Sampling(sweep.keys)
     }
 
     private fun nothingSupported() {

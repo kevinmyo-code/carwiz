@@ -19,6 +19,7 @@ import app.otto.cartools.adapterSeen
 import app.otto.cartools.carSnapshot
 import app.otto.backend.InstallRemoval
 import app.otto.backend.InstallToken
+import app.otto.garage.AdapterPlace
 import app.otto.garage.AdapterRadio
 import app.otto.garage.CarWatch
 import app.otto.garage.CrashKeeper
@@ -171,7 +172,7 @@ class OttoGraph(
 
     private val carTools: CarTools = GarageCarTools(
         { carSnapshot(garage.garage.value, Clock.System.now(), units()) },
-        { adapterSeen(garage.garage.value, carWatch.state.value, carWatch.scanning.lastRefresh.value) },
+        { adapterSeen(garage.garage.value, carWatch.state.value, carWatch.adapterPlace()) },
         carWatch.live,
         GarageDetailsBook(garage, Clock.System::now, ::newCarId),
         GarageMaintenanceBook(garage, Clock.System::now, TimeZone::currentSystemDefault),
@@ -190,9 +191,13 @@ class OttoGraph(
 
     private val callParts = CallParts(carTools, guestReads, callMemory.recall, GarageCarChoice(garage), GarageIntroBook(garage), GarageNameBook(garage))
 
-    fun driveAlerts(post: DriveAlertPost): DriveAlerts = DriveAlerts(carWatch.alerts, currentCall::alerted, ::ownCarMake, units, post, garageLog)
+    fun driveAlerts(post: DriveAlertPost): DriveAlerts = DriveAlerts(carWatch.alerts, currentCall::alerted, ::makeOnAdapter, units, post, garageLog)
 
-    private fun ownCarMake(): String? = garage.garage.value?.let { saved -> saved.ownCar?.let(saved::car) }?.details?.make
+    private fun makeOnAdapter(): String? = when (val place = carWatch.adapterPlace()) {
+        is AdapterPlace.GarageCar -> place.car
+        AdapterPlace.PickedCar, AdapterPlace.CarWithoutVin -> garage.garage.value?.let { saved -> saved.ownCar?.let(saved::car) }
+        AdapterPlace.NotReadYet, AdapterPlace.NewCar, AdapterPlace.GuestCar, AdapterPlace.UnknownCar -> null
+    }?.details?.make
 
     fun dataDeletion(token: InstallToken, server: InstallRemoval, sync: PhoneSync?, own: OwnFiles, io: CoroutineDispatcher): DataDeletion = DataDeletion(
         token,

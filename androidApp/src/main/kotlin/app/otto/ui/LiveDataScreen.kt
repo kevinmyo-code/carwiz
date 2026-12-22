@@ -23,6 +23,7 @@ import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.otto.R
+import app.otto.garage.AdapterPlace
 import app.otto.garage.BoardStatus
 import app.otto.garage.LiveBoard
 import app.otto.garage.LiveValue
@@ -91,13 +92,21 @@ fun LiveDataScreen(
 private fun StatusTitle(status: BoardStatus) {
     val colors = OttoTheme.colors
     val look: Pair<String, Color?> = when (status) {
-        is BoardStatus.Reading -> pluralStringResource(R.plurals.live_reading, status.values, status.values) to colors.ink
+        is BoardStatus.Reading -> readingLine(status) to colors.ink
         BoardStatus.Starting -> stringResource(R.string.live_starting) to colors.muted
         BoardStatus.NoAdapter -> stringResource(R.string.live_no_adapter) to null
         BoardStatus.CarSilent -> stringResource(R.string.live_car_silent) to null
         BoardStatus.NothingSupported -> stringResource(R.string.live_nothing_supported) to null
     }
     ScreenTitle(stringResource(R.string.live_data), line = look.first, lamp = look.second)
+}
+
+@Composable
+private fun readingLine(reading: BoardStatus.Reading): String = when (val place = reading.place) {
+    is AdapterPlace.GarageCar -> pluralStringResource(R.plurals.live_reading_named_car, reading.values, reading.values, place.car.name)
+    AdapterPlace.GuestCar, AdapterPlace.UnknownCar -> pluralStringResource(R.plurals.live_reading_another_car, reading.values, reading.values)
+    AdapterPlace.PickedCar, AdapterPlace.CarWithoutVin, AdapterPlace.NotReadYet, AdapterPlace.NewCar ->
+        pluralStringResource(R.plurals.live_reading, reading.values, reading.values)
 }
 
 @PreviewLightDark

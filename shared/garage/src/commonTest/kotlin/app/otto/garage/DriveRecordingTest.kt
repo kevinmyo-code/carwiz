@@ -85,6 +85,18 @@ internal class DriveRecordingTest : WatchedDriveTest() {
     }
 
     @Test
+    fun aVinThatReadsLateKeepsTheDriveInOnePiece() = runTest {
+        garage.update { it.add(civic, "Civic", civicVin) }
+        carSays(movingAt60)
+        watch().use(obdLink)
+        testScheduler.advanceTimeBy(90.seconds)
+        carSays(vinReply(civicVin))
+        testScheduler.advanceTimeBy(5.minutes)
+        val drive = drives().single()
+        assertTrue(drive.ended - drive.started >= 6.minutes, "lasted ${drive.ended - drive.started}")
+    }
+
+    @Test
     fun aGuestCarRecordsNothing() = runTest {
         garage.update { it.add(civic, "Civic") }
         val watch = watch()
