@@ -6,6 +6,7 @@ struct GarageShown {
         let id: String
         let name: String
         let vin: String?
+        var vinFromCar = true
         let selected: Bool
         let health: Health
         let missing: [String]
@@ -21,6 +22,10 @@ struct GarageShown {
         var buildOffer: BuildOffer? = nil
         let photo: CarPhoto?
         let source: GarageCarView?
+
+        var vinChangeable: Bool {
+            vin == nil || !vinFromCar
+        }
     }
 
     enum Health {
@@ -139,7 +144,7 @@ extension GarageShown {
     }
 
     private static func car(_ car: GarageCarView, photo: (GarageCarView) -> CarPhoto?) -> Car {
-        Car(id: car.key, name: car.name, vin: car.vin, selected: car.selected, health: health(car.health), missing: car.missing, about: AboutCar(view: car.about), codes: car.codes.map(CarCodes.init(view:)), lastScan: car.lastScan.map(LastScan.init(view:)), history: car.history.map(CodeSighting.init(view:)), maintenance: Maintenance(view: car.maintenance), guides: car.guides.map(RepairGuide.init(view:)), take: OttosTake(view: car.take), repairAsk: car.repairTap.map(RepairAsk.init(view:)), build: car.build.map(CarBuild.init(view:)), buildOffer: car.buildOffer.map(BuildOffer.init(view:)), photo: photo(car), source: car)
+        Car(id: car.key, name: car.name, vin: car.vin, vinFromCar: car.vinFromCar, selected: car.selected, health: health(car.health), missing: car.missing, about: AboutCar(view: car.about), codes: car.codes.map(CarCodes.init(view:)), lastScan: car.lastScan.map(LastScan.init(view:)), history: car.history.map(CodeSighting.init(view:)), maintenance: Maintenance(view: car.maintenance), guides: car.guides.map(RepairGuide.init(view:)), take: OttosTake(view: car.take), repairAsk: car.repairTap.map(RepairAsk.init(view:)), build: car.build.map(CarBuild.init(view:)), buildOffer: car.buildOffer.map(BuildOffer.init(view:)), photo: photo(car), source: car)
     }
 
     private static func home(_ home: HomeCarView, photo: (GarageCarView) -> CarPhoto?) -> Home {

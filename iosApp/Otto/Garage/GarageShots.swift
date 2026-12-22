@@ -6,7 +6,8 @@ enum GarageShot {
     case garage(GarageShown)
     case notificationsOff(GarageShown)
     case home(GarageShown, rateAsk: PastCallsShown.RateAsk? = nil)
-    case car(GarageShown.Car)
+    case car(GarageShown.Car, typingVin: Bool = false)
+    case aboutCar(GarageShown.Car)
     case maintenance(GarageShown.Car)
     case intervals(GarageShown.Car)
     case guides(GarageShown.Car)
@@ -48,6 +49,10 @@ enum GarageShot {
         "carbmw": .car(bmwCar),
         "carfixed": .car(fixedCar),
         "carbuild": .car(builtTruck),
+        "vin-none": .aboutCar(cars[1]),
+        "vin-typed": .aboutCar(typedTruck),
+        "vin-from-car": .aboutCar(builtTruck),
+        "vin-sheet": .car(cars[1], typingVin: true),
         "maintenance": .maintenance(cars[0]),
         "maintenancenone": .maintenance(cars[1]),
         "service-intervals": .intervals(cars[0]),
@@ -243,6 +248,12 @@ enum GarageShot {
         source: nil
     )
 
+    private static let typedTruck: GarageShown.Car = {
+        var truck = builtTruck
+        truck.vinFromCar = false
+        return truck
+    }()
+
     private static let builtTruck = GarageShown.Car(
         id: "c7",
         name: "Weekend truck",
@@ -351,8 +362,14 @@ struct GarageShotView: View {
             HomeScreen(garage: shown, callLive: callLive, rateAsk: rateAsk, onRate: { _, _ in }, onBuildOfferClosed: { _ in }, onCall: {}, onPick: { _ in }, onAnotherCar: {}, onGo: { _ in })
         case let .adapter(shown):
             AdapterScreen(shown: shown, actions: actions, onForget: {}, onBack: {})
-        case let .car(car):
-            CarScreen(car: car, scan: .idle, scanActions: actions, callLive: false, onRename: { _ in }, onMaintenance: {}, onPhoto: { _ in }, onRemovePhoto: {}, onCall: {}, onAsk: { _ in }, onRepairAnswer: { _, _ in }, onLiveData: {}, onSwitch: {}, onDriveHistory: {}, onGuides: {}, onOpenCode: { _ in }, onCodes: {}, onBack: {})
+        case let .car(car, typingVin):
+            CarScreen(car: car, scan: .idle, scanActions: actions, callLive: false, onRename: { _ in }, vinCheck: { _ in "Empty" }, onTypeVin: { _ in }, onMaintenance: {}, onPhoto: { _ in }, onRemovePhoto: {}, onCall: {}, onAsk: { _ in }, onRepairAnswer: { _, _ in }, onLiveData: {}, onSwitch: {}, onDriveHistory: {}, onGuides: {}, onOpenCode: { _ in }, onCodes: {}, onBack: {}, startsTypingVin: typingVin)
+        case let .aboutCar(car):
+            ScrollView {
+                CarDetailsSection(car: car, onPhoto: { _ in }, onRemovePhoto: {}, onRename: {}, onTypeVin: {})
+                    .padding(.horizontal, OttoSpace.edge)
+            }
+            .background(OttoColors.page.ignoresSafeArea())
         case let .maintenance(car):
             MaintenanceScreen(car: car, distanceSymbol: "mi", wrongLogbookFields: { _ in [] }, onLog: { _ in }, odometerCheck: { _ in "Empty" }, onOdometer: { _ in }, onLogbook: {}, onIntervals: {}, onShare: {}, onBack: {})
         case let .intervals(car):

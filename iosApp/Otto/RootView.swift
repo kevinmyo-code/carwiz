@@ -142,6 +142,8 @@ struct RootView: View {
                     scanActions: scanActions,
                     callLive: call.live,
                     onRename: { garage.rename(car, to: $0) },
+                    vinCheck: { garage.vinCheck($0, for: car) },
+                    onTypeVin: { garage.typeVin($0, for: car) },
                     onMaintenance: { screen = .maintenance(car.id, .maintenance, back: .car(car.id)) },
                     onPhoto: { garage.savePhoto($0, for: car) },
                     onRemovePhoto: { garage.removePhoto(car) },

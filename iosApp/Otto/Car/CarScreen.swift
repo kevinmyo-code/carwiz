@@ -7,6 +7,8 @@ struct CarScreen: View {
     let scanActions: ScanActions
     let callLive: Bool
     let onRename: (String) -> Void
+    let vinCheck: (String) -> String
+    let onTypeVin: (String) -> Void
     let onMaintenance: () -> Void
     let onPhoto: (PhotoPick) -> Void
     let onRemovePhoto: () -> Void
@@ -20,7 +22,9 @@ struct CarScreen: View {
     let onOpenCode: (CarCodes.Row) -> Void
     let onCodes: () -> Void
     let onBack: () -> Void
+    var startsTypingVin = false
     @State private var renaming = false
+    @State private var typingVin = false
 
     var body: some View {
         ZStack(alignment: .bottom) {
@@ -59,7 +63,7 @@ struct CarScreen: View {
                         if let build = car.build {
                             BuildSection(build: build)
                         }
-                        CarDetailsSection(about: car.about, photo: car.photo, onPhoto: onPhoto, onRemovePhoto: onRemovePhoto, onRename: { renaming = true })
+                        CarDetailsSection(car: car, onPhoto: onPhoto, onRemovePhoto: onRemovePhoto, onRename: { renaming = true }, onTypeVin: { typingVin = true })
                         ScanPanel(scan: scan, actions: scanActions)
                     }
                     .padding(.horizontal, OttoSpace.edge)
@@ -78,8 +82,22 @@ struct CarScreen: View {
                     onDismiss: { renaming = false }
                 )
             }
+            if typingVin && car.vinChangeable {
+                VinSheet(
+                    current: car.vin,
+                    check: vinCheck,
+                    onSave: { typed in
+                        typingVin = false
+                        onTypeVin(typed)
+                    },
+                    onDismiss: { typingVin = false }
+                )
+            }
         }
         .background(OttoColors.page.ignoresSafeArea())
+        .onAppear {
+            typingVin = startsTypingVin
+        }
     }
 }
 

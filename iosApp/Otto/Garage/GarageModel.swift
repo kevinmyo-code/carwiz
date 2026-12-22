@@ -160,6 +160,16 @@ final class GarageModel: ObservableObject {
         garage.rename(car: source, name: name)
     }
 
+    func vinCheck(_ typed: String, for car: GarageShown.Car) -> String {
+        guard let source = car.source else { return "Empty" }
+        return garage.vinCheck(car: source, typed: typed)
+    }
+
+    func typeVin(_ typed: String, for car: GarageShown.Car) {
+        guard let source = car.source else { return }
+        garage.typeVin(car: source, typed: typed)
+    }
+
     func closeBuildOffer(_ car: GarageShown.Car) {
         guard let source = car.source else { return }
         garage.closeBuildOffer(car: source)

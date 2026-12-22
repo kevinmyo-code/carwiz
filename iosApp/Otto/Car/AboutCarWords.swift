@@ -19,6 +19,14 @@ enum AboutCarWords {
     static let photoNotSaved = Words.carPhotoNotSaved
     static let photoNotRemoved = Words.carPhotoNotRemoved
 
+    static let vinLabel = Words.detailVin
+    static let typeVin = Words.vinType
+    static let changeVin = Words.vinChange
+
+    static func vinSource(fromCar: Bool) -> String {
+        fromCar ? Words.vinFromCar : Words.vinFromUser
+    }
+
     static let needsVin = Words.detailsNeedVin
     static let pending = Words.detailsLookingUp
     static let unreachable = Words.detailsUnreachable
