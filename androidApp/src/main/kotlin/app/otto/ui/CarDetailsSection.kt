@@ -3,6 +3,7 @@ package app.otto.ui
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
@@ -10,10 +11,14 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.unit.sp
 import app.otto.R
 import app.otto.garage.LookupProblem
 import app.otto.garage.SavedCar
 import app.otto.garage.VinDecode
+import app.otto.garage.VinSource
+import app.otto.garage.vinSource
 import app.otto.garage.wantsVin
 import app.otto.model.CarDetails
 import app.otto.model.CriticalDetail
@@ -36,6 +41,7 @@ fun CarDetailsSection(
     photoActions: CarPhotoActions,
     units: Units,
     onRename: () -> Unit,
+    onTypeVin: () -> Unit,
     modifier: Modifier = Modifier,
     now: Instant = Clock.System.now(),
 ) {
@@ -49,12 +55,16 @@ fun CarDetailsSection(
             VinDecode.UnknownVin -> Note(stringResource(R.string.details_unknown_vin))
             is VinDecode.Decoded -> decode.warnings.sorted().forEach { Banner(stringResource(warningText(it))) }
         }
+        car.vin?.let { FoundRow(R.string.detail_vin, it.value, stringResource(if (car.vinSource == VinSource.Car) R.string.vin_from_car else R.string.vin_from_user), OttoTheme.type.code.copy(fontSize = 15.sp, lineHeight = 22.sp)) }
         val told = car.told.known()
         knownDetails(car.details).forEach { known ->
             FoundRow(known.label, known.value, stringResource(if (known.detail in told) R.string.found_from_user else R.string.found_from_vin))
         }
         car.odometers.current?.let { FoundRow(R.string.detail_odometer, distanceText(it.miles, units), whenText(it.at, now)) }
-        QuietButton(stringResource(R.string.rename), onRename, Modifier.wordsAtStart())
+        FlowRow(Modifier.wordsAtStart()) {
+            QuietButton(stringResource(R.string.rename), onRename)
+            if (car.vinSource != VinSource.Car) QuietButton(stringResource(if (car.vin == null) R.string.vin_type else R.string.vin_change), onTypeVin)
+        }
     }
 }
 
@@ -77,14 +87,14 @@ private fun lookupLine(car: SavedCar): Int? = when {
 }
 
 @Composable
-private fun FoundRow(@StringRes label: Int, value: String, source: String) {
+private fun FoundRow(@StringRes label: Int, value: String, source: String, valueStyle: TextStyle = OttoTheme.type.heading) {
     Column(Modifier.fillMaxWidth()) {
         Rule()
         BlockRow(tallest = OttoSize.foundRow) {
             Icon(OttoIcons.Check, contentDescription = null, modifier = Modifier.size(OttoSize.icon), tint = OttoTheme.colors.ink)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(OttoSpace.lines)) {
                 Text(stringResource(label), style = OttoTheme.type.label, color = OttoTheme.colors.muted)
-                Text(value, style = OttoTheme.type.heading, color = OttoTheme.colors.ink)
+                Text(value, style = valueStyle, color = OttoTheme.colors.ink)
             }
             Muted(source)
         }

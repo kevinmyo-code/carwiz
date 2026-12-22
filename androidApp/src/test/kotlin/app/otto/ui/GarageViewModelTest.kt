@@ -227,6 +227,14 @@ class GarageViewModelTest {
     }
 
     @Test
+    fun aTypedVinIsSavedOnThatCar() = runTest(main) {
+        val viewModel = viewModelWithTheGti()
+        viewModel.typeVin(gti, corollaVin.value)
+        runCurrent()
+        assertEquals(corollaVin, saved.garage.value?.car(gti)?.vin)
+    }
+
+    @Test
     fun closingTheBuildOfferMarksTheFactsToldForThatCar() = runTest(main) {
         val viewModel = viewModelWithTheGti()
         viewModel.closeBuildOffer(gti)

@@ -41,6 +41,7 @@ class BmwCodesTest {
                 onBack = {},
                 onSwitch = {},
                 onRename = {},
+                vinActions = noVinTyped,
                 onMaintenance = {},
                 onCall = {},
                 onAsk = {},

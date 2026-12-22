@@ -175,6 +175,7 @@ class ThemedScreensTest {
         onBack = {},
         onSwitch = {},
         onRename = {},
+        vinActions = noVinTyped,
         onMaintenance = {},
         onCall = {},
         onAsk = {},

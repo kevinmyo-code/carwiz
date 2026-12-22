@@ -3,6 +3,7 @@ package app.otto.ui
 import app.otto.garage.Garage
 import app.otto.garage.SavedCar
 import app.otto.garage.Scan
+import app.otto.garage.TypedVin
 import app.otto.garage.VinDecode
 import app.otto.garage.editService
 import app.otto.garage.logService
@@ -74,10 +75,14 @@ fun Garage.editService(id: CarId, was: ServiceEntry, entry: ServiceEntry): Garag
 
 val factoryBuild = Build(drive = Drive.FourWheel, plant = Plant("Dearborn", "Michigan", "United States"), horsepower = 365, cab = Cab.Crew, engineForm = EngineForm.V)
 
-fun builtTruck(build: Build = factoryBuild) = car("Weekend truck", reads()).drivenTo(148_210).copy(
-    vin = Vin.parse("1FTEW1EG0GZ000000"),
+private val truckVin = Vin.parse("1FTEW1EG0GZ000000")!!
+
+fun builtTruck(build: Build = factoryBuild) = car("Weekend truck", reads().copy(vin = Reading.Read(truckVin))).drivenTo(148_210).copy(
+    vin = truckVin,
     decode = VinDecode.Decoded(CarDetails("Ford", "F-150", 2016, Engine.Combustion(3.5, 6), Fuel.Gasoline, build), warnings = emptySet()),
 )
+
+val noVinTyped = VinActions({ TypedVin.Empty }, {})
 
 fun SavedCar.drivenTo(miles: Int) = copy(odometers = OdometerReadings.of(OdometerReading(Miles(miles), Clock.System.now(), OdometerSource.Car)))
 

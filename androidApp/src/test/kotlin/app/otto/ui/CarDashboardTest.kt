@@ -11,9 +11,11 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextReplacement
+import app.otto.garage.Garage
 import app.otto.garage.SavedCar
 import app.otto.garage.ScanState
 import app.otto.garage.VinDecode
+import app.otto.garage.readTypedVin
 import app.otto.model.CarDetails
 import app.otto.model.Engine
 import app.otto.model.Fuel
@@ -57,6 +59,7 @@ class CarDashboardTest {
                 onBack = {},
                 onSwitch = { taps += "switch" },
                 onRename = { taps += "rename $it" },
+                vinActions = VinActions(read = { Garage(listOf(car)).readTypedVin(car.id, it) }, onType = { taps += "vin $it" }),
                 onMaintenance = { taps += "maintenance" },
                 onCall = { taps += "call" },
                 onAsk = {},
@@ -218,6 +221,17 @@ class CarDashboardTest {
         compose.onNode(hasSetTextAction() and hasText("Name")).performTextReplacement("Daily ")
         compose.onNodeWithText("Save").performClick()
         assertEquals(listOf("rename Daily"), taps)
+    }
+
+    @Test
+    fun aVinTypedOnTheCarScreenIsSavedAndTheSheetCloses() {
+        show(car("Old Jeep", reads().copy(vin = Reading.NotRead.NoData)))
+        find("Type the VIN")
+        compose.onNodeWithText("Type the VIN").performClick()
+        compose.onNode(hasSetTextAction()).performTextReplacement("2T1BURHE0JC000001")
+        compose.onNodeWithText("Save").performClick()
+        assertEquals(listOf("vin 2T1BURHE0JC000001"), taps)
+        compose.onNodeWithText("Save").assertDoesNotExist()
     }
 
     @Test

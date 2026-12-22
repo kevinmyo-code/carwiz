@@ -27,6 +27,7 @@ import app.otto.cartools.guestCall
 import app.otto.garage.ScanState
 import app.otto.garage.hasVinOf
 import app.otto.garage.lamp
+import app.otto.garage.readTypedVin
 import app.otto.model.Units
 import app.otto.settings.Appearance
 import app.otto.theme.OttoTheme
@@ -283,6 +284,7 @@ fun OttoApp(
                             onBack = { route = Route.Home },
                             onSwitch = { route = Route.Garage },
                             onRename = { viewModel.rename(car.id, it) },
+                            vinActions = VinActions(read = { garage.readTypedVin(car.id, it) }, onType = { viewModel.typeVin(car.id, it) }),
                             onMaintenance = { route = Route.Maintenance(car.id) },
                             onCall = {
                                 if (callLive) {

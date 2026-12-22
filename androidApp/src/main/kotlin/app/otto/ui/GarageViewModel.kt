@@ -27,6 +27,7 @@ import app.otto.garage.logService
 import app.otto.garage.newCarId
 import app.otto.garage.repairTapped
 import app.otto.garage.setIntervals
+import app.otto.garage.typeVin
 import app.otto.graph.RecallTap
 import app.otto.model.CarId
 import app.otto.model.Miles
@@ -111,6 +112,8 @@ class GarageViewModel(
     fun garageNotSavedShown(shown: Long) = saved.notSavedShown(shown)
 
     fun rename(id: CarId, name: String) = actions.change({ it.rename(id, name) })
+
+    fun typeVin(id: CarId, text: String) = actions.change({ it.typeVin(id, text) })
 
     fun logService(id: CarId, entry: ServiceEntry, fix: FixFor? = null) =
         changeLogbook(LogbookChange.Logged) { it.logService(id, entry, fix, Clock.System.now(), TimeZone.currentSystemDefault()) }

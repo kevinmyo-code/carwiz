@@ -79,6 +79,7 @@ class BuildShotsTest {
                 onBack = {},
                 onSwitch = {},
                 onRename = {},
+                vinActions = noVinTyped,
                 onMaintenance = {},
                 onCall = {},
                 onAsk = {},
