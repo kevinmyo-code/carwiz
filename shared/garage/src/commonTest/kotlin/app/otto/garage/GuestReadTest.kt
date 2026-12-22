@@ -24,6 +24,7 @@ import kotlinx.coroutines.test.runTest
 class GuestReadTest {
     private val obdLink = NearbyAdapter("00:11", "OBDLink CX")
     private val civic = CarId("civic")
+    private val f150 = CarId("f150")
     private val file = MemoryFile()
     private val saved = SavedGarage(GarageStore(file, KeptCopies()))
     private val pacifica = CarDetails("Chrysler", "Pacifica", 2019, null, null)
@@ -192,6 +193,34 @@ class GuestReadTest {
     }
 
     @Test
+    fun aRefreshAfterAGuestReadThatFailedFilesNothingOnTheCarReadBefore() = runTest {
+        saved.update { it.add(f150, "F-150") }
+        outcome = ScanOutcome.Scanned(cloneProfile, carScan(vin = null))
+        val scanning = scanning()
+        scanning.read(obdLink, f150)
+        outcome = ScanOutcome.NoCar(cloneProfile)
+        assertIs<ReadEnd.Failed>(scanning.read(obdLink, look))
+        scanning.callOnOwnCar()
+        outcome = ScanOutcome.Scanned(cloneProfile, carScan(vin = null, stored = codes("P0300")))
+        scanning.refresh(obdLink)
+        assertEquals(listOf(codes()), saved.load().car(f150)!!.scans.map { it.reads.stored })
+    }
+
+    @Test
+    fun aRefreshAfterAReadThatTheCallLeftForAGuestCarFailedFilesNothingOnTheUsersCar() = runTest {
+        saved.update { it.add(f150, "F-150") }
+        val scanning = scanning()
+        val asked = scanning.callCarMark()
+        scanning.callOnGuest()
+        outcome = ScanOutcome.NoCar(cloneProfile)
+        assertIs<ReadEnd.Failed>(scanning.read(obdLink, ScanUse.Own(f150), asked))
+        scanning.callOnOwnCar()
+        outcome = ScanOutcome.Scanned(cloneProfile, carScan(vin = null, stored = codes("P0300")))
+        scanning.refresh(obdLink)
+        assertEquals(emptyList(), saved.load().car(f150)!!.scans)
+    }
+
+    @Test
     fun aRefreshAfterAGuestReadStillFilesAnExactVinMatch() = runTest {
         civicInTheGarage()
         val scanning = scanning()
@@ -203,11 +232,11 @@ class GuestReadTest {
 
     @Test
     fun aReadForTheUsersCarThatTheCallLeftForAGuestCarFilesNothing() = runTest {
-        saved.update { it.add(CarId("f150"), "F-150") }
+        saved.update { it.add(f150, "F-150") }
         val before = file.text
         val scanning = scanning()
         readGate = CompletableDeferred()
-        val reading = async { scanning.read(obdLink, CarId("f150")) }
+        val reading = async { scanning.read(obdLink, f150) }
         runCurrent()
         scanning.callOnGuest()
         readGate.complete(Unit)

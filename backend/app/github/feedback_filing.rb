@@ -14,17 +14,23 @@ module FeedbackFiling
   end
 
   def file_with(feedback, issues)
-    feedback.with_lock do
-      next true if feedback.github_issue
-      feedback.update!(github_issue: issues.open(FeedbackIssue.for(feedback)))
-      Rails.logger.info("feedback_issue filed feedback_id=#{feedback.id} issue=#{feedback.github_issue}")
-      true
-    end
+    return true if feedback.reload.github_issue
+    keep(feedback, issues.open(FeedbackIssue.for(feedback)))
+    true
   rescue GithubIssues::Refused => e
     Rails.logger.warn("feedback_issue failed feedback_id=#{feedback.id} why=#{e.message.inspect}")
-    false
+    !e.is_a?(GithubIssues::Unavailable)
   rescue ActiveRecord::RecordNotFound
     Rails.logger.info("feedback_issue skipped why=deleted feedback_id=#{feedback.id}")
     true
+  end
+
+  def keep(feedback, number)
+    if Feedback.unfiled.where(id: feedback.id).update_all(github_issue: number, updated_at: Time.current).zero?
+      FeedbackIssueDeletion.queue([ number ])
+      Rails.logger.info("feedback_issue not_needed feedback_id=#{feedback.id} issue=#{number}")
+    else
+      Rails.logger.info("feedback_issue filed feedback_id=#{feedback.id} issue=#{number}")
+    end
   end
 end

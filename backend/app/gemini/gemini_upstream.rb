@@ -27,8 +27,11 @@ class GeminiUpstream
     @lock = Mutex.new
   end
 
-  def stream(path, body, timing)
-    attempt(timing) { |http| timing.measure(:upstream) { UpstreamStream.new(http, post(path, body), self, timing) } }
+  def stream(path, body, timing, read_timeout_s: READ_TIMEOUT_S)
+    attempt(timing) do |http|
+      http.read_timeout = read_timeout_s
+      timing.measure(:upstream) { UpstreamStream.new(http, post(path, body), self, timing) }
+    end
   end
 
   def release(http, reusable)

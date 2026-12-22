@@ -107,6 +107,7 @@ private fun missText(why: ScanMiss): Int = when (why) {
     ScanMiss.NoAnswer -> R.string.scan_missed_no_answer
     ScanMiss.CodesNotRead -> R.string.scan_missed_codes_not_read
     ScanMiss.AnotherCar -> R.string.scan_missed_another_car
+    ScanMiss.VinNotRead -> R.string.scan_missed_vin_not_read
 }
 
 @StringRes

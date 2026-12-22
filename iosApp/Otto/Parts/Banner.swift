@@ -17,6 +17,7 @@ struct Banner<Actions: View>: View {
                 }
             }
             actions
+                .environment(\.ottoSurface, .card)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(surface == .page ? OttoSpace.block : 0)

@@ -5,6 +5,7 @@ class ServerTestCase < ActiveSupport::TestCase
   include CapturedLog
 
   CLIENT_WAIT_S = 10
+  PUMA = Puma::Configuration.new(config_files: [ Rails.root.join("config/puma.rb").to_s ]).tap(&:clamp).final_options
 
   self.lock_threads = true
 
@@ -12,7 +13,7 @@ class ServerTestCase < ActiveSupport::TestCase
     @gemini = FakeGemini.new
     GeminiUpstream.shared = GeminiUpstream.new(rest: @gemini.url, key: "test-gemini-key")
     @puma_log = StringIO.new
-    @backend = Puma::Server.new(Rails.application, nil, { min_threads: 1, max_threads: 8, log_writer: Puma::LogWriter.new(@puma_log, @puma_log) })
+    @backend = Puma::Server.new(Rails.application, nil, { **PUMA.slice(:http_content_length_limit), min_threads: 1, max_threads: 8, log_writer: Puma::LogWriter.new(@puma_log, @puma_log) })
     @backend.add_tcp_listener("127.0.0.1", 0)
     @backend.run
   end

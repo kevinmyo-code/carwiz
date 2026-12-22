@@ -11,7 +11,7 @@ class VoiceKeyDayTest < ActiveSupport::TestCase
     taken = 4.times.map { VoiceKeyDay.take(day, limit: 3) }
 
     assert_equal [ true, true, true, false ], taken
-    assert_equal 3, VoiceKeyDay.minted_on(day)
+    assert_equal 3, VoiceKeyDay.used_on(day)
   end
 
   test "each day counts on its own" do
@@ -33,6 +33,6 @@ class VoiceKeyDayTest < ActiveSupport::TestCase
     8.times { start << :go }
 
     assert_equal 5, takers.map(&:value).count(true)
-    assert_equal 5, VoiceKeyDay.minted_on(day)
+    assert_equal 5, VoiceKeyDay.used_on(day)
   end
 end

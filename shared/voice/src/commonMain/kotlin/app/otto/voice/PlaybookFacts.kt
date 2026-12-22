@@ -14,6 +14,7 @@ data class PlaybookFacts(
     val bulletins: List<CarBulletin> = emptyList(),
     val ownerReports: List<CarBulletin> = emptyList(),
     val leaks: LeakMap? = null,
+    val misfire: MisfireMap? = null,
 )
 
 data class CarBulletin(val finding: String, val source: String)

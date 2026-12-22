@@ -121,6 +121,7 @@ enum Words {
     static let scanMissedNoAnswer = "The car didn't answer. Turn the ignition on and scan again."
     static let scanMissedCodesNotRead = "The car answered, but its stored codes did not read. Scan again."
     static let scanMissedAnotherCar = "The adapter is reading a different car, so this car's codes did not change."
+    static let scanMissedVinNotRead = "The car did not give its VIN, so Otto can't tell if it is this one. Disconnect the adapter in the garage, then scan from this car's page."
     static let freezeFrameTitle = "Freeze frame"
     static let freezeFrameLine = "What the car saw when the code set"
     static let freezeFrameMoment = "At that moment"
@@ -409,9 +410,9 @@ enum Words {
     static let cardFromLiveData = "From the live data"
     static let cardStepDone = "Done"
     static let cardStepToDo = "To do"
+    static let cardMisfireLabel = "Which cylinder"
     static let cardLeakLabel = "Where to look"
     static let cardFromRepairSites = "From repair sites"
-    static let cardLeakTopView = "Top view, front of the car at the top."
     static func cardLeakSources(_ a1: some CustomStringConvertible) -> String { "Sources: \(a1)" }
     static let cardAdapterLabel = "Adapter"
     static let cardWorksWithOtto = "Works with Otto"

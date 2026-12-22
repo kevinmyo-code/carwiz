@@ -3,11 +3,14 @@ package app.otto.bedrock
 import app.otto.voice.LanguageModel
 import app.otto.voice.ModelEvent
 import app.otto.voice.ModelRequest
+import app.otto.voice.PromptStart
 import app.otto.voice.VoiceLog
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.TimeSource
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.flow
+import kotlinx.serialization.json.JsonObject
 
 class BedrockLanguageModel(
     private val converse: ConverseStream,
@@ -19,7 +22,11 @@ class BedrockLanguageModel(
         converse.preconnect(BedrockRoute.host(keys.region()))
     }
 
-    override fun stream(request: ModelRequest): Flow<ModelEvent> = flow {
+    override suspend fun prime(start: PromptStart) = events(PRIME) { ConverseRequest.primer(start) }.collect()
+
+    override fun stream(request: ModelRequest): Flow<ModelEvent> = events(REPLY) { ConverseRequest.body(request) }
+
+    private fun events(purpose: String, body: () -> JsonObject): Flow<ModelEvent> = flow {
         val key = keys.current()
         val frames = EventStreamDecoder()
         val reply = ConverseReply()
@@ -27,7 +34,7 @@ class BedrockLanguageModel(
         var firstMs: Long? = null
         var status = "ok"
         try {
-            converse.chunks(BedrockRoute.converseStreamUrl(key.region), BedrockRoute.headers(key), ConverseRequest.body(request).toString()).collect { chunk ->
+            converse.chunks(BedrockRoute.converseStreamUrl(key.region), BedrockRoute.headers(key), body().toString()).collect { chunk ->
                 frames.feed(chunk).forEach { message ->
                     if (firstMs == null) firstMs = sent.elapsedNow().inWholeMilliseconds
                     reply.take(message).forEach { emit(it) }
@@ -42,7 +49,12 @@ class BedrockLanguageModel(
             status = (failed as? ConverseRefused)?.status?.toString() ?: "failed"
             throw BedrockAccount.checked(failed)
         } finally {
-            log.write("bedrock_call model=${ConverseRequest.MODEL} status=$status first_chunk_ms=${firstMs ?: "none"} total_ms=${sent.elapsedNow().inWholeMilliseconds} ${ConverseUsage.fields(reply.usage)}")
+            log.write("$purpose model=${ConverseRequest.MODEL} status=$status first_chunk_ms=${firstMs ?: "none"} total_ms=${sent.elapsedNow().inWholeMilliseconds} ${ConverseUsage.fields(reply.usage)}")
         }
+    }
+
+    private companion object {
+        const val REPLY = "bedrock_call"
+        const val PRIME = "bedrock_prime"
     }
 }

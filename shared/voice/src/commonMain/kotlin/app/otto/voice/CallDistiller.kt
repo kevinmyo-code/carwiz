@@ -23,9 +23,9 @@ sealed interface Distilled {
 }
 
 sealed interface MemoryChange {
-    data class Learn(val kind: MemoryKind, val text: String) : MemoryChange
+    data class Learn(val kind: MemoryKind, val text: String, val ask: String? = null) : MemoryChange
 
-    data class Replace(val id: MemoryId, val text: String) : MemoryChange
+    data class Replace(val id: MemoryId, val text: String, val ask: String? = null) : MemoryChange
 
     data class Mentioned(val id: MemoryId) : MemoryChange
 

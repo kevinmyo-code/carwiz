@@ -3,12 +3,19 @@ import SwiftUI
 struct LinkStatus: View {
     let link: GarageShown.Link
     let held: Bool
+    let notificationsOff: Bool
     let onDisconnect: () -> Void
+    let onOpenAppSettings: () -> Void
     let onOpenAdapter: () -> Void
 
     var body: some View {
         Block(head: Words.adapter) {
             HeldLink(link: link, held: held, release: Words.disconnect, onRelease: onDisconnect)
+            if link.active, notificationsOff {
+                Banner(title: Words.notificationsOff, line: GarageWords.notificationsOffLine) {
+                    SolidButton(text: Words.appSettings, wide: false, action: onOpenAppSettings)
+                }
+            }
             ListRow(ruled: true, action: onOpenAdapter) {
                 OttoText(GarageWords.adapterChange, .heading)
                     .frame(maxWidth: .infinity, alignment: .leading)

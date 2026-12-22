@@ -81,7 +81,7 @@ TestFlight shows this to testers with each build. Up to 4,000 characters.
 
 ## Screenshots
 
-`python tools/release/store_screenshots.py app-store SCREENSHOTS_DIR docs/app-store/screenshots` makes them from the `ios-simulator` artifact of the `ios` workflow. The simulator shots are 1170 x 2532 and show made-up car data. Make them again before the first submission, because the iPhone screens are still changing.
+`python tools/release/store_screenshots.py app-store SCREENSHOTS_DIR docs/app-store/screenshots` makes them from the `ios-simulator` artifact of a `checks` run that built the iPhone app, or of an `ios` run that you start by hand. The simulator shots are 1170 x 2532 and show made-up car data. Make them again before the first submission, because the iPhone screens are still changing.
 
 | App Store Connect slot | Folder | Size |
 | --- | --- | --- |

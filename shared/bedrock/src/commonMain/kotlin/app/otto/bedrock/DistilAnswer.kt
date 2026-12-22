@@ -37,6 +37,7 @@ object DistilAnswer {
     private const val KIND = "kind"
     private const val ID = "id"
     private const val TEXT = "text"
+    const val ASK = "ask"
     private const val LEARN = "learn"
     private const val REPLACE = "replace"
     private const val MENTIONED = "mentioned"
@@ -75,6 +76,7 @@ object DistilAnswer {
                         putJsonObject(KIND) { oneOf(KINDS) }
                         putJsonObject(ID) { put("type", "string") }
                         putJsonObject(TEXT) { put("type", "string") }
+                        putJsonObject(ASK) { put("type", "string") }
                     }
                     putJsonArray("required") { add(ACTION) }
                 }
@@ -131,9 +133,10 @@ object DistilAnswer {
     private fun change(change: JsonObject): MemoryChange? {
         val id = change.text(ID)?.let(::MemoryId)
         val text = change.text(TEXT)
+        val ask = change.text(ASK)
         return when (change.text(ACTION)) {
-            LEARN -> MemoryKind.entries.firstOrNull { it.wire == change.text(KIND) }?.let { kind -> text?.let { MemoryChange.Learn(kind, it) } }
-            REPLACE -> id?.let { memory -> text?.let { MemoryChange.Replace(memory, it) } }
+            LEARN -> MemoryKind.entries.firstOrNull { it.wire == change.text(KIND) }?.let { kind -> text?.let { MemoryChange.Learn(kind, it, ask) } }
+            REPLACE -> id?.let { memory -> text?.let { MemoryChange.Replace(memory, it, ask) } }
             MENTIONED -> id?.let(MemoryChange::Mentioned)
             RESOLVE -> id?.let(MemoryChange::Resolve)
             else -> null
