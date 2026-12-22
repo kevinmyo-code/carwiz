@@ -85,6 +85,7 @@ struct MeterLevels {
 
     static let segments = 24
     static let dimOnJade = 0.3
+    static let dimOnPage = 0.16
     private static let talkingFloor = 0.2
     private static let talkingLit = 15
     private static let sweepWidth = 1.0

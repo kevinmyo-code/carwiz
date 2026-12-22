@@ -2,12 +2,14 @@ import SwiftUI
 
 struct CallMeter: View {
     let motion: MeterMotion
+    let lit: Color
     @Environment(\.moves) private var moves
     @State private var levels: MeterLevels
 
-    init(motion: MeterMotion) {
+    init(motion: MeterMotion, lit: Color = OttoColors.onCall, dim: Double = MeterLevels.dimOnJade) {
         self.motion = motion
-        _levels = State(initialValue: MeterLevels(motion, since: Date()))
+        self.lit = lit
+        _levels = State(initialValue: MeterLevels(motion, since: Date(), dim: dim))
     }
 
     var body: some View {
@@ -15,7 +17,7 @@ struct CallMeter: View {
             HStack(spacing: OttoSpace.tight) {
                 ForEach(0..<MeterLevels.segments, id: \.self) { segment in
                     Capsule()
-                        .fill(OttoColors.onCall)
+                        .fill(lit)
                         .opacity(moves ? levels.level(segment, at: now) : levels.still(segment))
                 }
             }
