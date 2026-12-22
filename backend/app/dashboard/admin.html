@@ -88,6 +88,16 @@
       </table>
     </div>
 
+    <h2>Repair data</h2>
+    <div class="tiles" id="repair-data"></div>
+    <div class="pair">
+      <table>
+        <thead><tr><th>Use</th><th class="num">Cases that allow it</th></tr></thead>
+        <tbody id="repair-data-uses"></tbody>
+      </table>
+    </div>
+    <p class="muted">A case allows what the privacy policy said when the phone sent it. A use that the policy has never named stays at 0 until the policy has new wording.</p>
+
     <h2>Open cases</h2>
     <table class="stack">
       <thead><tr><th>Car</th><th>Problem</th><th>Otto's first guess</th><th>Repair</th><th>State</th><th>Grade</th><th class="num">Days open</th></tr></thead>
@@ -254,6 +264,16 @@
     fill($("by-problem"), d.by_problem.map((p) => [words(p.name), outOf(p)]), "No results yet.");
   }
 
+  function renderRepairData(r) {
+    const box = $("repair-data");
+    box.replaceChildren();
+    tile(box, "Cases", r.cases);
+    Object.entries(r.grades).forEach(([grade, n]) => tile(box, words(grade), n));
+    tile(box, "Waiting for a result", r.waiting);
+    tile(box, "Readings before and after", r.readings_before_and_after);
+    fill($("repair-data-uses"), r.uses.map((u) => [u.words, u.cases]), "No uses.");
+  }
+
   function renderOpenCases(cases) {
     fill($("open-cases"), cases.map((c) => [
       c.car, c.codes.length ? c.codes.join(", ") : words(c.symptom ?? "unknown"), words(c.first_guess), c.fixed ? words(c.fixed) : "None yet", caseState(c), c.grade ? words(c.grade) : "None yet", c.days_open
@@ -351,6 +371,7 @@
 
   function render(m) {
     renderDiagnoses(m.diagnoses);
+    renderRepairData(m.repair_data);
 
     const u = m.users;
     $("users").replaceChildren();

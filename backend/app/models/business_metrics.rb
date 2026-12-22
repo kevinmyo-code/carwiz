@@ -15,6 +15,7 @@ class BusinessMetrics
       days: daily,
       top_spenders:,
       diagnoses: scoreboard.to_h,
+      repair_data: RepairDataSummary.new.to_h,
       signals:,
       caps:,
       money:,
