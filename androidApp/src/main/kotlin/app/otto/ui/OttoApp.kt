@@ -58,6 +58,8 @@ fun OttoApp(
     onHelpImprove: (Boolean) -> Unit,
     recallAlerts: Boolean,
     onRecallAlerts: (Boolean) -> Unit,
+    carAlerts: Boolean,
+    onCarAlerts: (Boolean) -> Unit,
     remembers: Boolean,
     onRemembers: (Boolean) -> Unit,
     aiAgreed: Boolean,
@@ -138,7 +140,7 @@ fun OttoApp(
     val view = AppView(
         route = if (taking == null) openRoute else Route.TakeCar(openRoute),
         garage = garage,
-        choices = AppChoices(units, appearance, helpImprove, recallAlerts, remembers),
+        choices = AppChoices(units, appearance, helpImprove, recallAlerts, carAlerts, remembers),
         callLive = callLive,
         scan = scan,
         link = link,
@@ -178,7 +180,7 @@ fun OttoApp(
         onTrialCode = trialLock::tryCode,
         scan = scanActions,
         adapter = adapterActions,
-        choose = AppChoose(onChooseAppearance, onHelpImprove, onRecallAlerts, onRemembers),
+        choose = AppChoose(onChooseAppearance, onHelpImprove, onRecallAlerts, onCarAlerts, onRemembers),
     )
     CompositionLocalProvider(LocalReducedMotion provides rememberReducedMotion()) {
         Box(modifier.fillMaxSize().background(OttoTheme.colors.page)) {

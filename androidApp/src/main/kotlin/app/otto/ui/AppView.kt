@@ -30,12 +30,13 @@ class AppModels(
     val car3d: Car3dTrial,
 )
 
-data class AppChoices(val units: Units, val appearance: Appearance, val helpImprove: Boolean, val recallAlerts: Boolean, val remembers: Boolean)
+data class AppChoices(val units: Units, val appearance: Appearance, val helpImprove: Boolean, val recallAlerts: Boolean, val carAlerts: Boolean, val remembers: Boolean)
 
 class AppChoose(
     val appearance: (Appearance) -> Unit,
     val helpImprove: (Boolean) -> Unit,
     val recallAlerts: (Boolean) -> Unit,
+    val carAlerts: (Boolean) -> Unit,
     val remembers: (Boolean) -> Unit,
 )
 

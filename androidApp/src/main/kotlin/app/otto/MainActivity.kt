@@ -164,6 +164,7 @@ class MainActivity : ComponentActivity() {
             val helpImprove by app.savedHelpImprove.on.collectAsStateWithLifecycle()
             val remembers by app.savedRemembers.on.collectAsStateWithLifecycle()
             val recallAlerts by app.savedRecallAlerts.on.collectAsStateWithLifecycle()
+            val carAlerts by app.savedCarAlerts.on.collectAsStateWithLifecycle()
             val aiAgreed by app.savedAiConsent.agreed.collectAsStateWithLifecycle()
             val update by app.appUpdates.prompt.collectAsStateWithLifecycle(initialValue = null)
             val dark = appearance.isDark(isSystemInDarkTheme())
@@ -196,6 +197,8 @@ class MainActivity : ComponentActivity() {
                         onHelpImprove = app.savedHelpImprove::choose,
                         recallAlerts = recallAlerts,
                         onRecallAlerts = app.savedRecallAlerts::choose,
+                        carAlerts = carAlerts,
+                        onCarAlerts = app.savedCarAlerts::choose,
                         remembers = remembers,
                         onRemembers = app.savedRemembers::choose,
                         aiAgreed = aiAgreed,

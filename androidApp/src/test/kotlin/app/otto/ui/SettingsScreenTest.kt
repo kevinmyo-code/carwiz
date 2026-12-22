@@ -9,6 +9,7 @@ import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
@@ -22,6 +23,7 @@ import app.otto.theme.OttoTheme
 import app.otto.voice.PastCalls
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -42,6 +44,7 @@ class SettingsScreenTest {
     private val rememberRow = isToggleable() and hasText("Remember between calls")
     private var uploadAsks = 0
     private val recallChoices = mutableListOf<Boolean>()
+    private val carAlertChoices = mutableListOf<Boolean>()
     private var noticesOpened = 0
     private var reportsOpened = 0
 
@@ -50,6 +53,7 @@ class SettingsScreenTest {
         dark: Boolean = false,
         helpImprove: Boolean = true,
         recallAlerts: Boolean = true,
+        carAlerts: Boolean = true,
         remembers: Boolean = true,
         pastCalls: PastCalls = PastCalls.Kept(emptyList()),
         deleteUploads: DeleteUploads = DeleteUploads.Closed,
@@ -62,6 +66,8 @@ class SettingsScreenTest {
                 onHelpImprove = { helpChoices += it },
                 recallAlerts = recallAlerts,
                 onRecallAlerts = { recallChoices += it },
+                carAlerts = carAlerts,
+                onCarAlerts = { carAlertChoices += it },
                 remembers = remembers,
                 onRemembers = { rememberChoices += it },
                 onOpenMemory = { memoryOpened++ },
@@ -139,6 +145,21 @@ class SettingsScreenTest {
         show(Appearance.FollowSystem, recallAlerts = true)
         compose.onNode(isToggleable() and hasText("Recall alerts")).performScrollTo().assertIsOn().performClick()
         assertEquals(listOf(false), recallChoices)
+    }
+
+    @Test
+    fun carAlertsSitUnderRecallAlertsAndSayWhatOffMeans() {
+        show(Appearance.FollowSystem)
+        val row = compose.onNode(isToggleable() and hasText("Car alerts")).performScrollTo()
+        row.assert(hasText("Off means no warning, also for an overheating engine.", substring = true))
+        assertTrue(compose.onNode(isToggleable() and hasText("Recall alerts")).getBoundsInRoot().top < row.getBoundsInRoot().top)
+    }
+
+    @Test
+    fun tappingCarAlertsWhenOnTurnsThemOff() {
+        show(Appearance.FollowSystem, carAlerts = true)
+        compose.onNode(isToggleable() and hasText("Car alerts")).performScrollTo().assertIsOn().performClick()
+        assertEquals(listOf(false), carAlertChoices)
     }
 
     @Test
