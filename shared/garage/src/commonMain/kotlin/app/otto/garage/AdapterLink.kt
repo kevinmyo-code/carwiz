@@ -155,7 +155,7 @@ class AdapterLink(
         var profile = hold.known
         var attempt = 0
         var failingSince: TimeMark? = null
-        current.value = LinkState.Connecting(adapter)
+        current.value = LinkState.Connecting(adapter, hold.restored)
         while (true) {
             val problem = connectOnce(hold, profile) { ready ->
                 profile = ready.profile
@@ -233,7 +233,7 @@ class AdapterLink(
         val reply = CompletableDeferred<Connection<ScanOutcome>>()
     }
 
-    private class Hold(val adapter: NearbyAdapter, val known: AdapterProfile?, restored: Boolean) {
+    private class Hold(val adapter: NearbyAdapter, val known: AdapterProfile?, val restored: Boolean) {
         private val requests = Channel<ScanAsk>(Channel.UNLIMITED) {
             it.reply.complete(Connection.Failed(ScanProblem.LinkLost))
         }

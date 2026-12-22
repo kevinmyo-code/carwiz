@@ -31,6 +31,6 @@ private suspend fun waitToRefresh(car: CarAnswered, awake: StateFlow<Boolean>) {
 
 private fun cameBackAfter(state: LinkState, wasAway: Boolean) = when (state) {
     is LinkState.Reconnecting, is LinkState.Paused, is LinkState.Asleep -> true
-    is LinkState.Connecting -> wasAway
+    is LinkState.Connecting -> wasAway || state.restored
     LinkState.Idle, is LinkState.Connected, is LinkState.Lost -> false
 }
