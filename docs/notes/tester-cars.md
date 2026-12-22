@@ -37,6 +37,7 @@ Some of these cars can still blink their own codes on the check engine light. Ot
 - The 1990 to 1995 Mazda Miata, in two guides, because the codes changed in 1994.
 - The CK and CM Mitsubishi Lancer.
 - The Nissan S13.
+- The 1992 to 1995 BMW E36.
 
 The guides are steps for the user to follow. The app reads nothing from these cars. A Cherokee from before 1996 also cannot be read, and it gets the repair guides that need no reader.
 
