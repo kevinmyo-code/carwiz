@@ -97,7 +97,7 @@ class PlaybookVariantsTest {
 
     @Test
     fun anE46SixGetsTheVacuumLeakReportsByModelNameOrAsA3Series() {
-        val e46 = "https://catatwo.github.io/e46vault/problems/vacuum-leaks"
+        val e46 = "https://www.zhpmafia.com/forums/archive/index.php/t-8303.html"
         assertEquals(listOf(e46), ownerReportsFor("P0174", car("BMW", "330i", 2003)))
         assertEquals(listOf(e46), ownerReportsFor("P0171", car("BMW", "3 Series", 2002)))
         assertEquals(emptyList(), ownerReportsFor("P0171", car("BMW", "M3", 2003)))

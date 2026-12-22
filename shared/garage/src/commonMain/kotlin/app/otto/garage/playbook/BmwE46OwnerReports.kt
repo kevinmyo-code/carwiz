@@ -1,18 +1,23 @@
 package app.otto.garage.playbook
 
+private const val M56_AIR_HOSE_BULLETIN =
+    "https://charm.li/BMW/2004/325i%20Sedan%20%28E46%29%20L6-2.5L%20%28M56%29/Repair%20and%20Diagnosis/Technical%20Service%20Bulletins/" +
+        "Customer%20Interest/Emissions%20-%20MIL%20ON%2FCode%202761%20Stored%20in%20DME%20memory/"
+
 internal val BMW_E46_OWNER_REPORTS = listOf(
     PlaybookVariant(
         E46_SIXES,
-        codes("P0171", "P0174", "P1083", "P1085"),
-        "On E46 3 Series sixes, these codes usually come from aged rubber leaking air: the intake boot between the MAF sensor and " +
-            "the throttle, cracked on its underside; the crankcase vent (CCV) hoses; the DISA valve O-ring; the oil filler cap " +
-            "seal; or the brake booster hose. Test: look under the intake boot, check the oil cap seal, and listen for a hiss at " +
-            "idle; a smoke test finds the rest. Fix: replace the leaking part, often the boot and CCV hoses together.",
+        codes("P0170", "P0171", "P0173", "P0174", "P1083", "P1085", "P1188", "P1189"),
+        "On E46 3 Series sixes, these codes usually come from aged rubber leaking air: the two intake boots between the MAF sensor " +
+            "and the throttle, or the small tube on the lower one; the crankcase vent (CCV) hoses; or the DISA valve O-ring. On 1999 " +
+            "and 2000 cars, P0170, P0173, P1188, and P1189 can also mean too much fuel, so run the fuel trim test first. Test: look " +
+            "at both boots, their undersides too, check the oil filler cap seal and the brake booster hose, and listen for a hiss " +
+            "at idle; a smoke test finds the rest. Fix: replace the part that leaks.",
         OwnerReports(
             listOf(
-                "https://catatwo.github.io/e46vault/problems/vacuum-leaks",
-                "https://xoutpost.com/x5-e53-forum/107838-p1083-p1085-p0171-print.html",
                 "https://www.zhpmafia.com/forums/archive/index.php/t-8303.html",
+                "https://xoutpost.com/x5-e53-forum/107838-p1083-p1085-p0171-print.html",
+                "https://www.pelicanparts.com/BMW/techarticles/BMW-3-Series-E46/23-FUEL-Air_Intake_Ducts_Replacement/23-FUEL-Air_Intake_Ducts_Replacement.htm",
             ),
         ),
     ),
@@ -41,26 +46,32 @@ internal val BMW_E46_OWNER_REPORTS = listOf(
             "Fix: the bad coil, new plugs, and a valve cover gasket if the wells are oily.",
         OwnerReports(
             listOf(
-                "https://catatwo.github.io/e46vault/problems/ignition-coils",
                 "https://www.pelicanparts.com/BMW/techarticles/BMW-3-Series-E46/16-ENGINE-Tackling_Your_Valve_Cover/16-ENGINE-Tackling_Your_Valve_Cover.htm",
                 "https://www.fcpeuro.com/blog/how-to-replace-a-bmw-330xi-pcv-system-m52tu-and-m54",
             ),
         ),
     ),
     PlaybookVariant(
-        E46_SIXES,
-        codes("P0011", "P0012", "P0014", "P0015", "P1519", "P1520", "P1523"),
-        "On E46 sixes, owners trace these codes to hardened seals inside the VANOS unit, which moves the camshafts. Signs " +
-            "are weak pull at low rpm, a rough cold idle, and hesitation. Test: check the oil level first, since VANOS runs on " +
-            "oil pressure. On a 1999 or 2000 car that jolts after a cold start, stop the engine, unplug the intake VANOS solenoid, " +
-            "and start it again. If the jolts stop, the VANOS unit is the likely cause. " +
-            "Fix: a seal kit for the VANOS unit, or a new solenoid if a shop's test " +
-            "shows that is the bad part.",
+        E46_M52TU,
+        codes("P1519", "P1520", "P1522", "P1523"),
+        "On 1999 and 2000 E46 sixes, a VANOS specialist blames faults like this one on hardened seals inside the VANOS unit, which " +
+            "moves the camshafts. Signs are weak pull below 3,000 rpm, a rough idle, and jolts or a stall after a cold start. Test: " +
+            "check the oil level first, since VANOS runs on oil pressure. If the car jolts after a cold start, stop the engine, unplug " +
+            "the intake VANOS solenoid, and start it again. If the jolts stop, the VANOS seals are the likely cause. Fix: a seal kit " +
+            "for the VANOS unit, or a new solenoid if a shop's test shows that is the bad part.",
+        OwnerReports(listOf("https://beisansystems.com/?p=120")),
+    ),
+    PlaybookVariant(
+        E46_SIXES.madeIn(2001..2006),
+        codes("P0011", "P0012", "P0014", "P0015"),
+        "On E46 sixes from 2001 on, check the oil level first, because VANOS, which moves the camshafts, runs on oil pressure. Then " +
+            "have a shop check the camshaft timing before you buy a VANOS seal kit. One owner of a BMW X5 with the same M54 engine had " +
+            "P0011 and P0014, and neither a seal kit nor a new intake camshaft sensor cleared them. A timing chain guide had snapped " +
+            "in half. Setting the camshaft timing cleared both codes. Have it checked soon, because a loose chain can ruin the engine.",
         OwnerReports(
             listOf(
-                "https://catatwo.github.io/e46vault/problems/vanos",
-                "https://beisansystems.com/?p=120",
-                "https://xoutpost.com/x5-e53-forum/111386-how-does-one-address-p0014-dtc-104-p0011-dtc-103-a-print.html",
+                "https://xoutpost.com/x5-e53-forum/111386-solved-how-does-one-address-p0014-dtc-104-p0011-dtc-103-a-4-print.html",
+                "https://xoutpost.com/x5-e53-forum/111386-solved-how-does-one-address-p0014-dtc-104-p0011-dtc-103-a-5-print.html",
             ),
         ),
     ),
@@ -94,17 +105,16 @@ internal val BMW_E46_OWNER_REPORTS = listOf(
     ),
     PlaybookVariant(
         E46_SIXES,
-        codes("P0411", "P0491", "P0492"),
-        "On E46 sixes, the secondary air pump blows air into the exhaust for a short time after a cold start. Owners often " +
-            "find that the pump is fine and a short rubber vacuum hose has crumbled, either at the check valve or under the " +
-            "intake manifold. The check valve is the part that fails most. Test: start the engine cold and listen for the pump. " +
-            "If it runs, stop the engine, let it cool, then squeeze the rubber vacuum hoses and look for cracks. " +
-            "If it stays silent, check its fuse, relay, and " +
-            "power. Fix: the vacuum hoses first, then the check valve, then the pump.",
+        codes("P0411", "P0491", "P0492", "P1421", "P1423", "P1432"),
+        "On E46 sixes, the secondary air pump blows air into the exhaust for a short time after a cold start. The check valve is " +
+            "the part that fails most, and BMW has also found bad vacuum hoses to that valve on some of these cars. Test: start the " +
+            "engine cold and listen for the pump. If it runs, stop the engine, let it cool, then squeeze the rubber vacuum hoses and " +
+            "look for cracks. If it stays silent, check its fuse, relay, and power. Fix: the vacuum hoses first, since they are " +
+            "cheap, then the check valve, then the pump. Fit new hoses dry, because grease or silicone spray can make the valves stick.",
         OwnerReports(
             listOf(
-                "https://www.bmwcca.org/node/109276",
                 "https://www.pelicanparts.com/BMW/techarticles/BMW-3-Series-E46/27-FUEL-Replacing_Your_Secondary_Air_Components/27-FUEL-Replacing_Your_Secondary_Air_Components.htm",
+                M56_AIR_HOSE_BULLETIN,
             ),
         ),
     ),
@@ -114,8 +124,9 @@ internal val BMW_E46_OWNER_REPORTS = listOf(
         "On the E46, once a new fuel cap has not helped, owners report two causes. One is the purge valve near the air " +
             "filter box, which stops sealing. The other is a rusted connector on the tank vent hoses, hidden behind the rear " +
             "right wheel liner. Test: with the car on a jack stand, take off that wheel and liner and look at the hoses. A " +
-            "smoke test finds either one. If the crankcase vent was just replaced, check that the purge hose went back in the " +
-            "right place. Fix: replace the part that leaks.",
+            "smoke test finds either one. On 2001 and newer cars the shop should use nitrogen and connect at the leak pump's fresh " +
+            "air line, because pressure from outside can show a false leak at the pump. If the crankcase vent was just replaced, " +
+            "check that the purge hose went back in the right place. Fix: replace the part that leaks.",
         OwnerReports(
             listOf(
                 "https://www.zhpmafia.com/forums/archive/index.php/t-6082.html",
