@@ -82,16 +82,34 @@ class FeedbackFilingTest < ActionDispatch::IntegrationTest
     assert_equal [ 6, 5 ], Feedback.order(:id).pluck(:github_issue)
   end
 
-  test "an unfiled pass stops at the first failure and leaves the rest for the next run" do
+  def leave_unfiled(count)
     Rails.configuration.x.feedback_issues = nil
-    3.times { send_feedback }
+    count.times { send_feedback }
     Rails.configuration.x.feedback_issues = TARGET
-    github_fails
+  end
+
+  test "an unfiled pass stops when GitHub is down or turns the token away, and leaves the rest for the next run" do
+    leave_unfiled(3)
+
+    [ 401, 403, 429, 502 ].each do |status|
+      @github.reply(status, {}.to_json)
+
+      FeedbackFiling.file_unfiled
+
+      assert_equal 1, asked.size, status
+      assert_equal 3, Feedback.unfiled.count, status
+    end
+  end
+
+  test "a report that GitHub refuses does not hold back the ones after it" do
+    leave_unfiled(3)
+    @github.reply(422, { message: "Validation Failed" }.to_json)
+    github_opens(5)
+    github_opens(6)
 
     FeedbackFiling.file_unfiled
 
-    assert_equal 1, asked.size
-    assert_equal 3, Feedback.unfiled.count
+    assert_equal [ nil, 5, 6 ], Feedback.order(:id).pluck(:github_issue)
   end
 
   test "a row already filed is not filed again" do

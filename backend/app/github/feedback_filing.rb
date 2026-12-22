@@ -22,7 +22,7 @@ module FeedbackFiling
     end
   rescue GithubIssues::Refused => e
     Rails.logger.warn("feedback_issue failed feedback_id=#{feedback.id} why=#{e.message.inspect}")
-    false
+    !e.is_a?(GithubIssues::Unavailable)
   rescue ActiveRecord::RecordNotFound
     Rails.logger.info("feedback_issue skipped why=deleted feedback_id=#{feedback.id}")
     true
