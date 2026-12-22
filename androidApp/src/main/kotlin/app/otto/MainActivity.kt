@@ -19,6 +19,7 @@ import app.otto.log.shareDebugLog
 import app.otto.theme.OttoTheme
 import app.otto.ui.AccountViewModel
 import app.otto.ui.CallViewModel
+import app.otto.ui.Car3dViewModel
 import app.otto.ui.DeleteDataViewModel
 import app.otto.ui.DeleteUploadsViewModel
 import app.otto.ui.DriveHistoryViewModel
@@ -38,7 +39,7 @@ class MainActivity : ComponentActivity() {
         viewModelFactory {
             initializer {
                 val app = application as OttoApplication
-                GarageViewModel(app.graph.garage, app.graph.carWatch, app.graph.callMemory, app.carPhotos, app.graph.drives)
+                GarageViewModel(app.graph.garage, app.graph.carWatch, app.graph.callMemory, app.carPhotos, app.car3d, app.graph.drives)
             }
         }
     }
@@ -100,6 +101,12 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    private val car3d: Car3dViewModel by viewModels {
+        viewModelFactory {
+            initializer { Car3dViewModel((application as OttoApplication).car3d) }
+        }
+    }
+
     override fun onStart() {
         super.onStart()
         val app = application as OttoApplication
@@ -154,6 +161,8 @@ class MainActivity : ComponentActivity() {
                         deleteUploads,
                         reportIssue,
                         driveHistory,
+                        car3d,
+                        app.savedTrialLock,
                         app.units,
                         app.background.refusal.raised,
                         app.dongleCompanion,

@@ -2,6 +2,7 @@ package app.otto.privacy
 
 import android.content.IntentSender
 import app.otto.ble.DongleCompanion
+import app.otto.car3d.carZip
 import app.otto.cartools.GarageDiagnosisBook
 import app.otto.garage.CrashKeeper
 import app.otto.garage.DRIVE_FOLDER
@@ -21,6 +22,8 @@ import app.otto.model.CarId
 import app.otto.model.Vin
 import app.otto.obd.LivePid
 import app.otto.obd.LogTopic
+import app.otto.storage.Car3dFile
+import app.otto.storage.Car3dFolder
 import app.otto.storage.CarPhotoFolder
 import app.otto.storage.DriveFolder
 import app.otto.storage.FileText
@@ -44,6 +47,7 @@ import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertIs
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
@@ -76,6 +80,7 @@ class AndroidFilesTest {
     private val sharedLogbooks = File(folder, "cache/logbooks")
     private val cameraPhoto = File(folder, "cache/camera/shot.jpg")
     private val carPhotos = CarPhotoFolder(folder)
+    private val car3d = Car3dFolder(folder)
     private val drives = DriveBook(DriveFolder(folder))
     private val crashes = CrashKeeper(PendingLog().apply { collect(true) }, FileText(File(folder, "logs/crash.json")))
     private val halfWritten = listOf("held-adapter.json.next", "logs/crash.json.next", "$DRIVE_FOLDER/6162-100.json.next").map { File(folder, it) }
@@ -87,7 +92,7 @@ class AndroidFilesTest {
             androidWatches = address
         }
     }
-    private val own = androidFiles(folder, garageCopies, sharedLog, sharedLogbooks, cameraPhoto, carPhotos, companion, log)
+    private val own = androidFiles(folder, garageCopies, sharedLog, sharedLogbooks, cameraPhoto, carPhotos, car3d, companion, log)
     private val phone = SavedPhoneData({}, hold, garage, memory, history, drives, crashes, {}, own, log)
 
     @AfterTest
@@ -107,6 +112,7 @@ class AndroidFilesTest {
         File(sharedLogbooks.apply { mkdirs() }, "Dad's Civic logbook.pdf").writeBytes(byteArrayOf(7, 8, 9))
         cameraPhoto.apply { parentFile?.mkdirs() }.writeBytes(byteArrayOf(1, 2, 3))
         carPhotos.save(CarId("civic"), Photo(byteArrayOf(4, 5, 6), PhotoType.Jpeg))
+        assertIs<Car3dFile.Kept>(car3d.import(CarId("civic")) { carZip().inputStream() })
         drives.save(RecordedDrive(CarId("civic"), now, now + 20.minutes, mapOf(LivePid.VehicleSpeed to listOf(DriveSample(0, 40.0))), emptyList()))
         crashes.keep("crash", IllegalStateException("gatt closed"))
         halfWritten.forEach { it.apply { parentFile?.mkdirs() }.writeText("half of it") }
@@ -128,6 +134,7 @@ class AndroidFilesTest {
         assertFalse(sharedLogbooks.exists())
         assertFalse(cameraPhoto.exists())
         assertEquals(null, carPhotos.photo(CarId("civic")))
+        assertFalse(File(folder, Car3dFolder.NAME).exists())
         assertEquals(emptyList(), drives.startTimes(CarId("civic")))
         assertEquals(null, crashes.saved())
         assertEquals(emptyList(), halfWritten.filter(File::exists))

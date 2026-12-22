@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="car_3d">3D car</string>
+    <string name="car_3d_about">Private trial</string>
+    <string name="car_3d_none">This car has no 3D model yet.</string>
+    <string name="car_3d_choose">Choose a 3D car file</string>
+    <string name="car_3d_replace">Replace file</string>
+    <string name="car_3d_copying">Copying the file</string>
+    <string name="car_3d_loading">Loading the 3D car</string>
+    <string name="car_3d_failed">Couldn\'t show the 3D car.</string>
+    <string name="car_3d_viewer_stopped">The viewer stopped.</string>
+    <string name="car_3d_hint">Tap a tire or the hood.</string>
+    <string name="car_3d_not_a_car">That file is not a 3D car.</string>
+    <string name="car_3d_too_big">That file is too big for a 3D car.</string>
+    <string name="car_3d_damaged">That 3D car file is damaged. Get a new copy and try again.</string>
+    <string name="car_3d_not_copied">Couldn\'t copy that file. Try again.</string>
+    <string name="car_3d_no_app">No app on this phone can open files.</string>
+    <string name="car_3d_not_removed">Couldn\'t remove the car\'s 3D model.</string>
+    <string name="car_3d_view_front">Front</string>
+    <string name="car_3d_view_driver">Driver</string>
+    <string name="car_3d_view_back">Back</string>
+    <string name="car_3d_view_passenger">Passenger</string>
+    <string name="car_3d_front_left">Front left tire</string>
+    <string name="car_3d_front_right">Front right tire</string>
+    <string name="car_3d_rear_left">Rear left tire</string>
+    <string name="car_3d_rear_right">Rear right tire</string>
+    <string name="car_3d_hood">Under the hood</string>
+    <string name="car_3d_windshield">Windshield</string>
+    <string name="car_3d_headlight_left">Left headlight</string>
+    <string name="car_3d_headlight_right">Right headlight</string>
+    <string name="car_3d_tail_left">Left tail light</string>
+    <string name="car_3d_tail_right">Right tail light</string>
+    <string name="trial_code_title">Enter your code</string>
+    <string name="trial_code">Code</string>
+    <string name="trial_code_open">Open</string>
+    <string name="trial_code_wrong">That code didn\'t work.</string>
+</resources>

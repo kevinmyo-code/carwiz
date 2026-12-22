@@ -36,6 +36,7 @@ import app.otto.model.ServiceEntry
 import app.otto.model.ServiceInterval
 import app.otto.model.ServiceItem
 import app.otto.model.Units
+import app.otto.storage.Car3dFolder
 import app.otto.storage.CarPhoto
 import app.otto.storage.CarPhotoFolder
 import app.otto.voice.CallMemory
@@ -60,6 +61,7 @@ class GarageViewModel(
     private val watch: CarWatch,
     private val memory: CallMemory,
     private val carPhotos: CarPhotoFolder,
+    private val car3d: Car3dFolder,
     private val drives: DriveBook,
 ) : ViewModel() {
     private val actions = GarageActions(viewModelScope, saved, watch, drives, memory::forgetCar)
@@ -133,7 +135,10 @@ class GarageViewModel(
         logbookChange.compareAndSet(shown, null)
     }
 
-    fun delete(id: CarId) = actions.delete(id) { photoAttempt(CarPhotoTrouble.NotRemoved) { carPhotos.remove(id) } }
+    fun delete(id: CarId) = actions.delete(id) {
+        photoAttempt(CarPhotoTrouble.NotRemoved) { carPhotos.remove(id) }
+        photoAttempt(CarPhotoTrouble.ModelNotRemoved) { car3d.remove(id) }
+    }
 
     fun savePhoto(car: CarId, read: suspend () -> Photo) = editPhotos {
         photoAttempt(CarPhotoTrouble.NotSaved) { carPhotos.save(car, read()) }

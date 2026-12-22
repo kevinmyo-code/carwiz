@@ -99,6 +99,7 @@ class ThemedScreensTest {
         deleteUploadsActions = DeleteDataActions(onAsk = {}, onDelete = {}, onClose = {}),
         onReportIssue = {},
         onNotices = {},
+        onTrialCode = { false },
         onBack = {},
         modifier = Modifier.fillMaxSize().background(OttoTheme.colors.page),
     )

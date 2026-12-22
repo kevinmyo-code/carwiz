@@ -29,7 +29,7 @@ class LogbookActions(
 )
 
 @Composable
-fun CarPageRoute(page: Route.CarPage, car: SavedCar, units: Units, synced: Boolean, actions: LogbookActions, onGo: (Route) -> Unit, modifier: Modifier = Modifier) {
+fun CarPageRoute(page: Route.CarPage, car: SavedCar, units: Units, synced: Boolean, actions: LogbookActions, onGo: (Route) -> Unit, modifier: Modifier = Modifier, car3d: Car3dViewModel? = null) {
     val back = { onGo(page.back) }
     when (page) {
         is Route.Maintenance -> MaintenanceScreen(
@@ -76,6 +76,11 @@ fun CarPageRoute(page: Route.CarPage, car: SavedCar, units: Units, synced: Boole
             } else {
                 RepairGuideScreen(car.name, guide, onBack = back, modifier = modifier)
             }
+        }
+        is Route.Car3d -> if (car3d == null) {
+            LaunchedEffect(page) { back() }
+        } else {
+            Car3dRoute(car, car3d, units, onBack = back, modifier = modifier)
         }
         is Route.ShareLogbook -> ShareLogbookScreen(car, units, rememberLogbookPdfSharer(car.name), onBack = back, modifier = modifier)
         is Route.ShareScan -> ShareScanScreen(car, units, rememberScanPdfSharer(car.name), onBack = back, modifier = modifier)
