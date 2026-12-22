@@ -163,6 +163,7 @@ internal data class CarRecord(
     val nameByOtto: Boolean? = null,
     val counted: JsonElement? = null,
     val buildFactsToldAt: Long? = null,
+    val buildSheet: JsonElement? = null,
 ) {
     fun car() = SavedCar(
         CarId(id),
@@ -178,10 +179,11 @@ internal data class CarRecord(
         diagnoses().orEmpty(),
         syncedAs?.let(::AccountCarId),
         buildFactsToldAt = buildFactsToldAt?.let(Instant::fromEpochMilliseconds),
+        buildSheet = buildSheet(),
     ).let { it.named(name, byOtto = nameByOtto ?: it.nameFitsDetails) }
 
     fun problems(): List<GarageProblem> =
-        listOfNotNull(vinNotRead(), odometer.odometerNotRead(), carOdometer.odometerNotRead(), toldNotRead(), notKnownNotRead(), maintenanceNotRead(), clearsNotRead(), diagnosesNotRead())
+        listOfNotNull(vinNotRead(), odometer.odometerNotRead(), carOdometer.odometerNotRead(), toldNotRead(), notKnownNotRead(), maintenanceNotRead(), clearsNotRead(), diagnosesNotRead(), buildSheetNotRead())
 
     fun dropped(): List<DroppedPart> = listOfNotNull(
         decode?.takeIf { decode() == null }?.let { DroppedPart("VIN decode of car $id") },
@@ -224,6 +226,11 @@ internal data class CarRecord(
     private fun diagnosesNotRead(): GarageProblem.DetailsNotRead? =
         diagnoses?.takeIf { diagnoses() == null }?.let { GarageProblem.DetailsNotRead(name, it.toString()) }
 
+    private fun buildSheet(): BuildSheet? = buildSheet.readOrNull(BuildSheetRecord.serializer())?.sheet()
+
+    private fun buildSheetNotRead(): GarageProblem.DetailsNotRead? =
+        buildSheet?.takeIf { buildSheet() == null }?.let { GarageProblem.DetailsNotRead(name, it.toString()) }
+
     private fun JsonElement?.odometerNotRead(): GarageProblem.DetailsNotRead? =
         this?.takeIf { it.readOrNull(OdometerRecord.serializer()) == null }?.let { GarageProblem.DetailsNotRead(name, it.toString()) }
 
@@ -246,6 +253,7 @@ internal data class CarRecord(
             car.nameByOtto.takeIf { car.name != UNNAMED_CAR },
             car.odometers.counted?.let { recordJson.encodeToJsonElement(CountedDistanceRecord.serializer(), CountedDistanceRecord.of(it)) },
             car.buildFactsToldAt?.toEpochMilliseconds(),
+            car.buildSheet?.let { recordJson.encodeToJsonElement(BuildSheetRecord.serializer(), BuildSheetRecord.of(it)) },
         )
     }
 }
