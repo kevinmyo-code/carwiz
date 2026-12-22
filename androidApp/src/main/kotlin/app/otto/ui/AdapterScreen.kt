@@ -14,6 +14,7 @@ import androidx.compose.ui.tooling.preview.PreviewLightDark
 import app.otto.R
 import app.otto.garage.LinkState
 import app.otto.garage.NearbyAdapter
+import app.otto.garage.SavedCar
 import app.otto.garage.ScanState
 import app.otto.theme.OttoSpace
 import app.otto.theme.OttoTheme
@@ -27,6 +28,7 @@ fun AdapterScreen(
     onForget: () -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
+    car: SavedCar? = null,
 ) {
     Column(modifier.verticalScroll(rememberScrollState()).padding(bottom = OttoSpace.section)) {
         TopBar(onBack)
@@ -45,6 +47,8 @@ fun AdapterScreen(
                     ScanState.Idle, is ScanState.Found, is ScanState.NewCar -> MainButton(stringResource(R.string.adapter_find), actions.onStart)
                 }
             }
+            PortBlock(car)
+            AdapterPicksBlock()
         }
     }
 }

@@ -36,6 +36,7 @@ fun AppPage(route: Route, view: AppView, actions: AppActions, models: AppModels,
             onForget = models.garage::disconnect,
             onBack = back,
             modifier = modifier,
+            car = view.garage.ownCar?.let(view.garage::car),
         )
         Route.PastCalls -> PastCallsScreen(
             view.pastCalls,
