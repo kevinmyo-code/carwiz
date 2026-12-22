@@ -115,6 +115,8 @@ aws rds create-db-snapshot --db-instance-identifier carwiz-db --db-snapshot-iden
 
 Two alarms ask the server the `/install` question above. Anything but a 401 counts as down.
 
+The alarm on AWS is off until Kevin [turns it on](#turn-on-the-alarm-on-aws). Until then, only the alarm on GitHub runs.
+
 | | On AWS | On GitHub |
 | --- | --- | --- |
 | What it is | The stack `otto-server-alarm`, from `infra/server-alarm.yaml` | The `uptime` workflow, which runs `tools/uptime/watch_server.py` |
@@ -126,7 +128,7 @@ Two alarms ask the server the `/install` question above. Anything but a 401 coun
 
 The alarm on AWS is the fast one. It runs in Oregon, `us-west-2`, so it still works when the server's region is down. When nothing asks the server any more, Kevin gets an email whose title starts with `INSUFFICIENT_DATA: "Otto's server"`.
 
-The alarm on GitHub looks from outside AWS, for the day when AWS closes the account and the first alarm with it. It is slow, because GitHub drops most scheduled runs. Its schedule asks for a run every 15 minutes. In a count of 636 public workflows from the week of 2026-11-28, 86% ran 3 times a day or less, whatever their schedule asked for. This command counts the scheduled runs here:
+The alarm on GitHub looks from outside AWS, for the day when AWS closes the account and the first alarm with it. It is slow, because GitHub drops most scheduled runs. Its schedule asks for a run every 15 minutes. In a count of 636 public workflows from the week of 2026-11-28, 86% ran 3 times a day or less, whatever their schedule asked for. Here, GitHub started none of the first 7 runs on 2026-12-22. This command counts the runs that it did start:
 
 ```
 gh api "repos/kevinmyo-code/carwiz/actions/runs?event=schedule" --jq .total_count
