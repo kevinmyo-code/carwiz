@@ -2,7 +2,6 @@ class SyncController < ApplicationController
   include SyncRateLimit
   include SignedIn
 
-  wrap_parameters false
   before_action :no_store
 
   private

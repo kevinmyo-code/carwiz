@@ -198,18 +198,24 @@ class VoiceTokensTest < ActionDispatch::IntegrationTest
     assert_equal 0, Install.authenticate(@token).turns_on(Date.current, TurnCap::VOICE_KEY)
   end
 
-  test "past 120 requests in an hour from one address, voice keys are refused with why address_limit and cartesia is not asked" do
+  test "past 120 requests in a clock hour from one address, voice keys are refused until the next hour and cartesia is not asked" do
+    ask = ->(token) { post "/voice_tokens", headers: bearer(token), env: { "REMOTE_ADDR" => "198.51.100.23" } }
+    travel_to Time.utc(2026, 12, 22, 14, 50)
     120.times do |n|
       vendors_mint if n < TurnCap::VOICE_KEY_DAILY_LIMIT
-      post "/voice_tokens", headers: bearer(@token), env: { "REMOTE_ADDR" => "198.51.100.23" }
+      ask[@token]
     end
     vendors_mint
 
-    post "/voice_tokens", headers: bearer(Install.register.last), env: { "REMOTE_ADDR" => "198.51.100.23" }
+    ask[Install.register.last]
 
     assert_response :too_many_requests
-    assert_equal "address_limit", response.parsed_body["why"]
+    assert_equal [ "address_limit", "2026-12-22T15:00:00Z" ], response.parsed_body.values_at("why", "resets_at")
     assert_equal TurnCap::VOICE_KEY_DAILY_LIMIT, @cartesia.requests.size
+
+    travel_to Time.utc(2026, 12, 22, 15)
+    ask[Install.register.last]
+    assert_response :created
   end
 
   test "a refused cartesia token answers bad gateway" do
@@ -254,12 +260,12 @@ class VoiceTokensTest < ActionDispatch::IntegrationTest
   end
 
   def with_all_installs_limit(limit)
-    kept = TurnCap::ALL_INSTALLS_VOICE_KEY_DAILY_LIMIT
-    TurnCap.send(:remove_const, :ALL_INSTALLS_VOICE_KEY_DAILY_LIMIT)
-    TurnCap.const_set(:ALL_INSTALLS_VOICE_KEY_DAILY_LIMIT, limit)
+    kept = VoiceKeyDay::LIMIT
+    VoiceKeyDay.send(:remove_const, :LIMIT)
+    VoiceKeyDay.const_set(:LIMIT, limit)
     yield
   ensure
-    TurnCap.send(:remove_const, :ALL_INSTALLS_VOICE_KEY_DAILY_LIMIT)
-    TurnCap.const_set(:ALL_INSTALLS_VOICE_KEY_DAILY_LIMIT, kept)
+    VoiceKeyDay.send(:remove_const, :LIMIT)
+    VoiceKeyDay.const_set(:LIMIT, kept)
   end
 end

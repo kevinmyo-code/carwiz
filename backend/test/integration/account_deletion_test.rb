@@ -51,6 +51,13 @@ class AccountDeletionTest < ActionDispatch::IntegrationTest
     assert_equal @stranger_id, response.parsed_body["user_id"]
   end
 
+  test "deleting an account's last install keeps the account, so its owner can sign in again" do
+    delete "/install", headers: bearer(@stranger)
+
+    assert_response :no_content
+    assert_equal @stranger_id, sign_in(register, sub: "theirs")["user_id"]
+  end
+
   test "an install that signed out keeps its data when the account is deleted" do
     delete "/sign_in", headers: bearer(@tablet)
 

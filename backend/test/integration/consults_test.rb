@@ -108,7 +108,7 @@ class ConsultsTest < ServerTestCase
     assert_equal "201", consult(token).code
   end
 
-  test "a consult left unanswered for longer than one can run is no longer in progress" do
+  test "a consult left unanswered for longer than one can run is no longer in progress, and still counts" do
     token = register
     travel_to Time.utc(2026, 12, 1, 12)
     consult_running(token)
@@ -118,21 +118,7 @@ class ConsultsTest < ServerTestCase
     response = consult(token)
 
     assert_equal "201", response.code
-    assert_equal 1, json(response)["consults_today"]
-  end
-
-  test "a consult that crashed before its answer does not cost a daily slot" do
-    token = register
-    travel_to Time.utc(2026, 12, 1, 12)
-    consult_running(token, codes: %w[P0420])
-    travel Consult::RUNS_FOR + 1.second
-    2.times { |n| opus_answers; consult(token, codes: [ "P030#{n + 1}" ]) }
-    opus_answers
-
-    response = consult(token, codes: %w[P0171])
-
-    assert_equal "201", response.code
-    assert_equal 3, json(response)["consults_today"]
+    assert_equal 2, json(response)["consults_today"]
   end
 
   test "a consult still running counts toward the daily cap" do
@@ -200,7 +186,7 @@ class ConsultsTest < ServerTestCase
     assert_equal "201", consult(token, codes: %w[P0300]).code
   end
 
-  test "reasoning that uses every output token with no answer is a failure that does not use up a consult" do
+  test "reasoning that uses every output token with no answer is a failure that counts" do
     token = register
     opus_answers(nil, stop: "max_tokens")
 
@@ -208,11 +194,10 @@ class ConsultsTest < ServerTestCase
 
     assert_equal "502", response.code
     assert_equal({ "error" => "the consult model gave no answer" }, json(response))
-    assert_equal 0, Install.authenticate(token).consults.count
+    assert_equal 1, Install.authenticate(token).consults.count
   end
 
-  test "a reply that holds no whole answer is a failure that gives the consult back" do
-    token = register
+  test "a reply that holds no whole answer is a failure that counts, since it was paid for" do
     {
       "an answer cut off at the output cap" => -> { opus_answers("It is most likely the", stop: "max_tokens") },
       "an answer that ends for another reason than end_turn" => -> { opus_answers(stop: "content_filtered") },
@@ -222,14 +207,35 @@ class ConsultsTest < ServerTestCase
       "JSON that is not an object" => -> { bedrock_replies("[1, 2]") },
       "a garbled status line" => -> { @gemini.reply { |out| out.head("garbled", "application/json"); out.finish } }
     }.each do |reply, queue|
+      token = Install.register.last
       queue.call
 
       assert_equal "502", consult(token).code, reply
-      assert_equal 0, Install.authenticate(token).consults.count, reply
+      assert_equal 1, Install.authenticate(token).consults.count, reply
     end
   end
 
-  test "Bedrock dropping the connection is a timeout that does not use up a consult" do
+  test "three failed consults use up the day, and the fourth never reaches the model" do
+    token = register
+    3.times { opus_answers(nil) }
+    %w[P0301 P0420 P0171].each { consult(token, codes: [ it ]) }
+
+    response = consult(token, codes: %w[P0300])
+
+    assert_equal "429", response.code
+    assert_equal 3, opus_requests.size
+  end
+
+  test "an answer that cannot be saved counts, and the same codes can be tried again at once" do
+    token = register
+    opus_answers("Check\u0000 the coil.")
+    opus_answers
+
+    assert_equal [ "500", "201" ], 2.times.map { consult(token).code }
+    assert_equal [ 1, 1 ], [ Consult.where(failed: true).count, Consult.answered.count ]
+  end
+
+  test "Bedrock dropping the connection is a timeout that counts" do
     token = register
     @gemini.reply(&:cut)
 
@@ -238,11 +244,20 @@ class ConsultsTest < ServerTestCase
 
     assert_equal "504", response.code
     assert_equal({ "error" => "the consult model did not answer" }, json(response))
-    assert_equal 0, Install.authenticate(token).consults.count
+    assert_equal 1, Install.authenticate(token).consults.count
     assert_match(/bedrock_consult model=us.anthropic.claude-opus-5-5 status=none total_ms=\d+ failed=EOFError/, log)
   end
 
-  test "a failed consult is not saved for reuse" do
+  test "a consult that never reached Bedrock is given back" do
+    token = register
+    closed = TCPServer.new("127.0.0.1", 0).then { |server| server.addr[1].tap { server.close } }
+    Rails.configuration.x.bedrock_runtime_url = "http://127.0.0.1:#{closed}"
+
+    assert_equal "504", consult(token).code
+    assert_equal [ 0, 0 ], [ Install.authenticate(token).consults.count, ConsultDay.used_on(Date.current) ]
+  end
+
+  test "a failed consult is not saved for reuse, and the same codes can be tried again at once" do
     token = register
     opus_answers(nil, stop: "max_tokens")
     consult(token)
@@ -251,7 +266,56 @@ class ConsultsTest < ServerTestCase
     response = consult(token)
 
     assert_equal "201", response.code
-    assert_equal ANSWER, json(response)["answer"]
+    assert_equal [ ANSWER, 2 ], json(response).values_at("answer", "consults_today")
+  end
+
+  test "all installs share one daily cap, which deleting an install does not lower" do
+    install, token = Install.register
+    opus_answers
+    consult(token)
+    install.forget!
+    ConsultDay.take(Date.current) until ConsultDay.used_up?(Date.current)
+
+    refused = nil
+    log = capture_log { refused = consult(Install.register.last) }
+
+    assert_equal ConsultDay::LIMIT, ConsultDay.used_on(Date.current)
+    assert_equal "429", refused.code
+    assert_equal "all_installs_limit", json(refused)["why"]
+    assert_equal 1, opus_requests.size
+    assert_equal 0, Consult.count
+    assert_match(/consult why=offer_after_codes outcome=all_installs_refused status=429/, log)
+  end
+
+  test "a saved answer still answers past the cap of all installs" do
+    token = register
+    opus_answers
+    consult(token)
+    ConsultDay.take(Date.current) until ConsultDay.used_up?(Date.current)
+
+    assert_equal "200", consult(token).code
+  end
+
+  test "a consult past the few that may run at once is refused, given back, and leaves the server free" do
+    token = register
+    ConsultRun::ROOM.acquire(ConsultRun::AT_ONCE)
+
+    response = consult(token)
+
+    assert_equal "503", response.code
+    assert_equal({ "error" => "too many consults are running" }, json(response))
+    assert_equal [ 0, 0 ], [ Install.authenticate(token).consults.count, ConsultDay.used_on(Date.current) ]
+    assert_empty opus_requests
+  ensure
+    ConsultRun::ROOM.release(ConsultRun::AT_ONCE)
+  end
+
+  test "a finished consult makes room for the next" do
+    2.times { opus_answers }
+
+    2.times { consult(register) }
+
+    assert_equal ConsultRun::AT_ONCE, ConsultRun::ROOM.available_permits
   end
 
   test "a body that holds a VIN is refused before the model" do

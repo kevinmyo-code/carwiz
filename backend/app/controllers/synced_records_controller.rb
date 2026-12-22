@@ -11,7 +11,7 @@ class SyncedRecordsController < SyncController
   end
 
   def create
-    push = SyncForm.push(request.request_parameters)
+    push = SyncForm.push(request_body)
     head = install.with_account { ChangeLine.new(it, params[:store]).push(**push) }
     log(:ok, outcome: :pushed, records: push[:records].size, deleted: push[:records].count { it[:sealed].nil? })
     render json: { head: }

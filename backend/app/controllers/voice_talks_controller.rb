@@ -7,13 +7,13 @@ class VoiceTalksController < ApplicationController
   private
 
   def call_id
-    id = params.expect(:call_id)
+    id = request_body["call_id"]
     raise ActionController::BadRequest, "call_id is not a valid call id" unless TurnId.valid?(id)
     id
   end
 
   def seconds
-    value = params.expect(:seconds)
+    value = request_body["seconds"]
     raise ActionController::BadRequest, "seconds must be a whole number from 0 to #{VoiceTalk::LONGEST_S}" unless value.is_a?(Integer) && value.between?(0, VoiceTalk::LONGEST_S)
     value
   end
