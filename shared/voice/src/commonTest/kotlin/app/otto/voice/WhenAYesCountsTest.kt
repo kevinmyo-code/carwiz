@@ -1,13 +1,16 @@
 package app.otto.voice
 
+import app.otto.model.TemperatureUnit
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.TimeZone
 
-class ConfirmQuestionThroughNoiseTest {
+class WhenAYesCountsTest {
     private class ClearingCarTools : CarTools by FakeCarTools(snapshot = gtiWithACatalystCode, adapter = AdapterSeen.ConnectedNow("OBDLink CX")) {
         var clears = 0
             private set
@@ -20,14 +23,14 @@ class ConfirmQuestionThroughNoiseTest {
     private val askToClear = 1_000L..2_000L to "Clear the light."
     private val noiseOverTheQuestion = 5_000L..5_300L to ""
 
-    private suspend fun TestScope.clearsAfter(vararg heard: Pair<LongRange, String>): Int {
+    private suspend fun TestScope.clearsAfter(vararg heard: Pair<LongRange, String>, alertAtMs: Long? = null): Int {
         val clock = TestClock(testScheduler.timeSource)
         val timer = TurnTimer(testScheduler.timeSource, RecordedMarks())
         val tools = ClearingCarTools()
         val model = FakeLanguageModel(clock, listOf(listOf(ModelEvent.ToolCall(OttoTool.ClearCodes.toolName, emptyMap())), listOf(ModelEvent.Text("Okay."))))
-        CallCoordinator(
-            ScriptedVoice(),
-            OnsetTurns(heard.map { it.first }, endsAtMs = 60_000),
+        val coordinator = CallCoordinator(
+            ScriptedVoice(quiet(CALL_MS.toInt())),
+            OnsetTurns(heard.map { it.first }, endsAtMs = CALL_MS),
             FakeSpeechToText(clock, heard = heard.map { it.second }),
             ModelAndTools(
                 model, tools, KnownIssues(FakeVehicleKnowledge()), FakeMemory(), timer, unusedConsultant, {},
@@ -35,8 +38,21 @@ class ConfirmQuestionThroughNoiseTest {
             ),
             SentenceSpeech(FakeTextToSpeech(clock), FakeSpeaker(clock, audioMs = 3_000), ClipPicker(FakeClipLibrary(), Random(1)), timer),
             timer,
-        ).call()
+            guard = CallGuard(RecordedTalk(), { TimeZone.UTC }),
+        )
+        alertAtMs?.let {
+            launch {
+                delay(it)
+                coordinator.alerted(RaisedAlert(CarAlert.HotEngine(coolant = 117, limit = 115, unit = TemperatureUnit.Celsius)) {}, promised = true)
+            }
+        }
+        coordinator.call()
         return tools.clears
+    }
+
+    @Test
+    fun aYesClearsOnceOttoHasAskedTheWholeQuestion() = runTest {
+        assertEquals(1, clearsAfter(askToClear, 20_000L..20_600L to "Yes."))
     }
 
     @Test
@@ -62,5 +78,19 @@ class ConfirmQuestionThroughNoiseTest {
     @Test
     fun aYesRightAfterANoiseBeforeOttoTalksAgainClearsNothing() = runTest {
         assertEquals(0, clearsAfter(askToClear, noiseOverTheQuestion, 5_400L..6_000L to "Yes."))
+    }
+
+    @Test
+    fun aYesToStillThereClearsNothing() = runTest {
+        assertEquals(0, clearsAfter(askToClear, 52_000L..52_600L to "Yes."))
+    }
+
+    @Test
+    fun anOkayToADrivingAlertClearsNothing() = runTest {
+        assertEquals(0, clearsAfter(askToClear, 30_000L..30_600L to "Okay.", alertAtMs = 20_000))
+    }
+
+    private companion object {
+        const val CALL_MS = 60_000L
     }
 }
