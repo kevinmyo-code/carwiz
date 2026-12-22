@@ -22,7 +22,7 @@ data class GuestCar(val said: CarDetails, val reason: GuestReason, val scan: Gue
     val details: CarDetails
         get() {
             val decoded = vin?.decoded ?: return said
-            return if (said.make.sameOrUnsaid(decoded.make)) decoded.orElse(said) else decoded
+            return if (said.make.sameNameOrUnsaid(listOf(decoded.make))) decoded.orElse(said) else decoded
         }
 
     val spoken: String? get() = details.spoken
@@ -30,13 +30,13 @@ data class GuestCar(val said: CarDetails, val reason: GuestReason, val scan: Gue
     fun scanned(scan: GuestScan): GuestCar = copy(scan = scan)
 
     fun retold(heard: CarDetails, reason: GuestReason, given: GuestVin.LookedUp?): GuestCar? {
-        val fits = heard.make.sameOrUnsaid(said.make, details.make) && heard.model.sameOrUnsaid(said.model, details.model)
+        val fits = heard.fits(listOfNotNull(said, this.given?.decoded, scan?.vin?.decoded))
         val sameCar = when {
             given == null -> fits
             given.vin == this.given?.vin || given.vin == scan?.vin?.vin -> true
             else -> this.given == null && fits
         }
-        return if (sameCar) copy(said = if (fits) heard.orElse(said) else heard, reason = reason, given = given ?: this.given) else null
+        return if (sameCar) copy(said = if (heard.fits(listOf(said))) heard.orElse(said) else heard, reason = reason, given = given ?: this.given) else null
     }
 
     companion object {
@@ -47,6 +47,3 @@ data class GuestCar(val said: CarDetails, val reason: GuestReason, val scan: Gue
 enum class VinCheck { NoneGiven, NotReadYet, CarGaveNone, Matches, Differs }
 
 internal val CarDetails.spoken: String? get() = listOfNotNull(year?.toString(), make, model).joinToString(" ").ifEmpty { null }
-
-private fun String?.sameOrUnsaid(vararg before: String?): Boolean =
-    this == null || before.all { it == null } || before.any { equals(it, ignoreCase = true) }

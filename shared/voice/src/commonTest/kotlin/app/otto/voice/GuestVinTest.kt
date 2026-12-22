@@ -246,4 +246,39 @@ class GuestVinTest {
         assertEquals(VehicleKey.of(accord), VehicleKey.of(tools.car().details))
         assertContains(KnownIssuesGlance.of(checkNotNull(VehicleKey.of(tools.car().details)), null), "2003 Honda Accord")
     }
+
+    @Test
+    fun theDecodedCarNamedAnotherWayKeepsItsVinAndItsScan() = runTest {
+        val truck = CarDetails("Ford", "F-150", 2016, null, null)
+        reads.answers = { GuestVin.LookedUp(it, VinLookup.Decoded(truck)) }
+        reads.next = GuestRead.Read(scan.copy(vin = lookedUp(truck, vin = adVin)))
+        another("vin" to adVin.value, "reason" to "buying")
+        connect()
+        listOf("F150", "f 150", "F-150 Lariat", "F").forEach { model ->
+            another("make" to "ford", "model" to model)
+            assertEquals(VinCheck.Matches, guest().vinCheck, model)
+            assertEquals("2016 Ford F-150", guest().spoken, model)
+        }
+    }
+
+    @Test
+    fun namingTheAdsCarAfterAMismatchKeepsTheMismatch() = runTest {
+        another("vin" to adVin.value, "reason" to "buying")
+        connect()
+        another("make" to "Honda", "model" to "Accord")
+        assertEquals(VinCheck.Differs, guest().vinCheck)
+        another("make" to "Toyota", "model" to "Camry")
+        assertEquals(VinCheck.Differs, guest().vinCheck)
+        assertEquals("2017 Toyota Camry", guest().spoken)
+    }
+
+    @Test
+    fun anotherModelOfTheSameMakeIsANewCar() = runTest {
+        listOf("Civic", "Acc", "Accordion").forEach { model ->
+            another("vin" to adVin.value, "reason" to "buying")
+            another("make" to "Honda", "model" to model)
+            assertEquals(VinCheck.NoneGiven, guest().vinCheck, model)
+            assertEquals("Honda $model", guest().spoken)
+        }
+    }
 }
