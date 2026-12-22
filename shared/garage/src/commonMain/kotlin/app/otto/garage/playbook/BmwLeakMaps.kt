@@ -104,7 +104,7 @@ internal val BMW_LEAK_MAPS = listOf(
         turbo = true,
         spots = listOf(
             LeakSpot(
-                "Plastic charge pipe and its couplers, from the turbo to the throttle body",
+                "Charge pipe and its couplers, from the turbo to the throttle body",
                 LeakZone.ChargePipe,
                 "With the engine cold and off, look for a crack, a loose clamp, or an oily ring at each joint. A loud whoosh with a sudden loss of power points here, most of all on a tuned car.",
             ),
@@ -118,6 +118,7 @@ internal val BMW_LEAK_MAPS = listOf(
         source = OwnerReports(
             listOf(
                 "https://www.rpmtuning.pro/blogs/news/bmws-b48-the-common-problems",
+                "https://motronix.net/blog/bmw-charge-pipe-failure-n20-b48-n55-b58/",
                 "https://static.nhtsa.gov/odi/tsbs/2020/MC-10176363-9999.pdf",
                 "https://archive.org/download/BMWTechnicalTrainingDocuments/ST1508%20F48%20Complete%20Vehicle/02_B46%20Engine.pdf",
             ),

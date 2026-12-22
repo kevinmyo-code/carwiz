@@ -30,7 +30,7 @@ class BmwBSeriesRepairGuidesTest {
 
     @Test
     fun aB46GetsItsOwnOilChange() {
-        assertEquals(listOf("b48-oil-filter-change", "bseries-battery-goes-flat"), guides("330i", 2020, 2.0))
+        assertEquals(listOf("b48-oil-filter-change"), guides("330i", 2020, 2.0))
         assertEquals(emptyList(), guides("330i", 2025, 2.0))
     }
 
@@ -61,6 +61,17 @@ class BmwBSeriesRepairGuidesTest {
         assertTrue(freeze in guides("X4", 2019, 3.0))
         assertFalse(freeze in guides("330i", 2020, 2.0))
         assertFalse(freeze in guides("X1", 2018, 2.0))
+    }
+
+    @Test
+    fun aFlatBatteryCheckFitsOnlyCarsWithTheTransmissionSoftwareFault() {
+        val flat = "bseries-battery-goes-flat"
+        assertTrue(flat in guides("330i", 2021, 2.0))
+        assertTrue(flat in guides("540i", 2023, 3.0))
+        assertTrue(flat in guides("X3", 2021, 3.0))
+        assertFalse(flat in guides("530i", 2018, 2.0))
+        assertFalse(flat in guides("X5", 2020, 3.0))
+        assertFalse(flat in guides("X3", 2022, 2.0))
     }
 
     @Test

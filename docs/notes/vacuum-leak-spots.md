@@ -116,12 +116,12 @@ Sources:
 
 ## BMW B46 and B48, 2.0 liter inline 4 turbo
 
-- Covers: the cars in `B46_B48_CARS`, 2016 and later. RPM Tuning says that the two engines fail in the same places.
+- Covers: the cars in `B46_B48_CARS`, 2016 and later. RPM Tuning says that the two engines fail in the same places. BMW's manual for the X1 calls these parts hoses, so the spot does not say plastic.
 - Layout: Inline4, turbocharged. The card shows a typical engine, because the engine sits lengthwise in some of these cars and crosswise in others.
 
 | # | Spot | Zone | Check at home |
 | --- | --- | --- | --- |
-| 1 | Plastic charge pipe and its couplers, from the turbo to the throttle body | ChargePipe | With the engine cold and off, look for a crack, a loose clamp, or an oily ring at each joint. A loud whoosh with a sudden loss of power points here, most of all on a tuned car. |
+| 1 | Charge pipe and its couplers, from the turbo to the throttle body | ChargePipe | With the engine cold and off, look for a crack, a loose clamp, or an oily ring at each joint. A loud whoosh with a sudden loss of power points here, most of all on a tuned car. |
 | 2 | Crankcase vent valve, built into the valve cover | ValveCoverVent | Look for oil around the oil filler cap, and a burnt oil smell after parking. Wipe the cap and its neck clean first. |
 | 3 | EVAP purge valve that has broken inside | EvapPurgeLine | The same check as on the B58. |
 

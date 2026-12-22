@@ -267,18 +267,19 @@ internal val BMW_B_SERIES_BULLETIN_VARIANTS: List<PlaybookVariant> = PURGE_VALVE
         "On these BMWs, BMW found that the rubber in the crankshaft's vibration damper, the pulley that drives the belt, can " +
             "tear. Signs are vibration, rough running, or a grinding noise, and a warning that the battery isn't charging or " +
             "the engine is too hot. A BMW scanner may show 210601. Test: with the engine off, look for cracks in the rubber " +
-            "ring of that pulley. With the belt off, spin the alternator and pump pulleys by hand and feel for grinding or " +
-            "play. Fix: a new damper and a new belt together, at a shop. If the belt comes off, stop the engine.",
+            "ring of that pulley. A shop then takes the belt off and checks that the alternator and pump pulleys turn freely. A " +
+            "slight grinding sound from the alternator is normal. Fix: a new damper and a new belt together. If the belt comes off, " +
+            "stop the engine.",
         Bulletin("BMW", "SI B11 01 19", 10163027),
     ),
     PlaybookVariant(
         (B46_B48_CARS + B58_CARS).named("X3").madeIn(2018..2018),
         codes("P0442", "P0455"),
         "On X3 cars built from July 13, 2017 to May 5, 2018, BMW found that the engine wiring can rub through the tank vent " +
-            "line, the hose that carries fuel tank vapor to the engine. Test: tighten the fuel cap first. Then, with the " +
-            "engine off and cool, take the engine cover off and look where the wiring's ribbed tube touches that line. Fix: " +
-            "BMW fits a spacer, or a new line if yours is worn. It's a free service action, not a recall, so give a dealer " +
-            "your VIN. With a fuel smell, keep sparks away and don't park it in a garage.",
+            "line, the hose that carries fuel tank vapor to the engine. BMW names no code for it. Test: tighten the fuel cap " +
+            "first. Then, with the engine off and cool, take the engine cover off and look where the wiring's ribbed tube " +
+            "touches that line. Fix: BMW fits a spacer, or a new line if yours is worn. It's a free service action, not a " +
+            "recall, so give a dealer your VIN. With a fuel smell, keep sparks away and don't park it in a garage.",
         Bulletin("BMW", "SI B13 02 19", 10160250),
     ),
 )
