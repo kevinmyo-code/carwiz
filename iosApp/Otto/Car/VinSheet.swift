@@ -18,15 +18,7 @@ struct VinSheet: View {
     var body: some View {
         let read = check(typed)
         Sheet(title: title, onDismiss: onDismiss) {
-            Field(
-                label: AboutCarWords.vinLabel,
-                text: $typed,
-                capitals: .characters,
-                keyboard: .asciiCapable,
-                help: Words.vinHelp,
-                wrong: VinSheet.wrongLines[read],
-                face: .code
-            )
+            VinField(label: AboutCarWords.vinLabel, text: $typed, wrong: VinSheet.wrongLines[read])
         } buttons: {
             TonalButton(text: Words.cancel, action: onDismiss)
             SolidButton(text: Words.save, enabled: read == "CanSave") { onSave(typed) }

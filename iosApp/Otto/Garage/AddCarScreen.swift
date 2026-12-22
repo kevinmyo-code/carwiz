@@ -47,7 +47,7 @@ struct AddCarScreen: View {
 
     @ViewBuilder
     private func detailFields(_ wrong: Set<String>) -> some View {
-        Field(label: Words.vinOptional, text: $car.vin, capitals: .characters, keyboard: .asciiCapable, help: Words.vinHelp, wrong: wrongLine("Vin", wrong) ?? wrongLine("VinInGarage", wrong))
+        VinField(label: Words.vinOptional, text: $car.vin, wrong: wrongLine("Vin", wrong) ?? wrongLine("VinInGarage", wrong))
         Field(label: Words.detailMake, text: $car.make, help: Words.makeHelp)
         Field(label: Words.detailModel, text: $car.model, help: Words.modelHelp)
         Field(label: Words.detailYear, text: $car.year, keyboard: .numberPad, help: Words.yearHelp, wrong: wrongLine("Year", wrong))
