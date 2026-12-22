@@ -146,6 +146,7 @@ fun OttoApp(
                     transcript != null -> TranscriptScreen(
                         call = transcript,
                         callLive = callLive,
+                        synced = synced,
                         onCall = { if (callLive) calls.showLiveCall() else startCall() },
                         onDelete = {
                             history.delete(transcript)
@@ -156,6 +157,7 @@ fun OttoApp(
                     )
                     route == Route.PastCalls || route is Route.Transcript -> PastCallsScreen(
                         pastCalls,
+                        synced,
                         onOpen = { route = Route.Transcript(it.started) },
                         onDeleteAll = history::deleteAll,
                         onBack = { route = Route.Settings },
@@ -237,6 +239,7 @@ fun OttoApp(
                         page,
                         pageCar,
                         units,
+                        synced,
                         rememberLogbookActions(viewModel, pageCar.id),
                         onGo = { route = it },
                         modifier = screen,

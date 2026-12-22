@@ -12,8 +12,11 @@ struct MaintenancePages: View {
     let car: GarageShown.Car
     let page: MaintenancePage
     @ObservedObject var garage: GarageModel
+    let synced: Bool
     let onPage: (MaintenancePage) -> Void
     let onBack: () -> Void
+
+    @State private var editing: LoggedService?
 
     var body: some View {
         switch page {
@@ -53,13 +56,15 @@ struct MaintenancePages: View {
                 onBack: { onPage(back) }
             )
         case let .entry(name, untilSaved):
-            if let entry = car.maintenance.entry(named: name) ?? untilSaved.flatMap(car.maintenance.entry(named:)), let stored = entry.stored {
+            if let entry = car.maintenance.entry(named: name) ?? untilSaved.flatMap(car.maintenance.entry(named:)) ?? editing, let stored = entry.stored {
                 LogbookEntryScreen(
                     car: car,
                     entry: entry,
                     stored: stored,
                     distanceSymbol: garage.distanceSymbol,
+                    synced: synced,
                     wrongFields: { garage.wrongLogbookEdit(stored, start: $0, entry: $1) },
+                    onEditing: { editing = $0 ? entry : nil },
                     onEdit: { start, entry in
                         if let edited = garage.editEntry(stored, for: car, start: start, entry: entry) {
                             onPage(.entry(name: edited, untilSaved: stored.name))

@@ -169,15 +169,16 @@ class GarageViewModelTest {
     }
 
     @Test
-    fun anEditOfAnEntryThatIsGoneChangesNothingAndDoesNotSayItWasSaved() = runTest(main) {
+    fun anEditOfAnEntryThatIsGoneIsSavedAsANewOne() = runTest(main) {
         val viewModel = viewModelWithTheGti()
         val oil = ServiceEntry(checkNotNull(ServiceWork.Described.of("Oil change")), DoneWhen.On(LocalDate(2026, 9, 1)), null, EntrySource.App)
         val belt = ServiceEntry(checkNotNull(ServiceWork.Described.of("New belt")), DoneWhen.On(LocalDate(2026, 11, 2)), null, EntrySource.App)
+        val beltAt63 = belt.copy(mileage = Miles(63_000))
         saved.update { it.logService(gti, oil) }
-        viewModel.editService(gti, belt, belt.copy(mileage = Miles(63_000)))
+        viewModel.editService(gti, belt, beltAt63)
         runCurrent()
-        assertEquals(listOf(oil), saved.garage.value?.car(gti)?.maintenance?.entries)
-        assertNull(viewModel.logbookNotice.value)
+        assertEquals(listOf(oil, beltAt63), saved.garage.value?.car(gti)?.maintenance?.entries)
+        assertEquals(LogbookChange.Edited, viewModel.logbookNotice.value?.change)
     }
 
     @Test

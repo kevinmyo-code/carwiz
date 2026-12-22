@@ -2,7 +2,10 @@ package app.otto.ui
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import app.otto.garage.LogbookFormRead
 import app.otto.garage.SavedCar
@@ -22,7 +25,7 @@ class LogbookActions(
 )
 
 @Composable
-fun CarPageRoute(page: Route.CarPage, car: SavedCar, units: Units, actions: LogbookActions, onGo: (Route) -> Unit, modifier: Modifier = Modifier) {
+fun CarPageRoute(page: Route.CarPage, car: SavedCar, units: Units, synced: Boolean, actions: LogbookActions, onGo: (Route) -> Unit, modifier: Modifier = Modifier) {
     val back = { onGo(page.back) }
     when (page) {
         is Route.Maintenance -> MaintenanceScreen(
@@ -72,7 +75,8 @@ fun CarPageRoute(page: Route.CarPage, car: SavedCar, units: Units, actions: Logb
         }
         is Route.ShareLogbook -> ShareLogbookScreen(car, units, rememberLogbookPdfSharer(car.name), onBack = back, modifier = modifier)
         is Route.LogbookEntry -> {
-            val entry = remember(car.maintenance, page) { page.shownIn(car.maintenance) }
+            var editing by remember(page) { mutableStateOf<ServiceEntry?>(null) }
+            val entry = remember(car.maintenance, page) { page.shownIn(car.maintenance) } ?: editing
             if (entry == null) {
                 LaunchedEffect(page) { back() }
             } else {
@@ -80,6 +84,8 @@ fun CarPageRoute(page: Route.CarPage, car: SavedCar, units: Units, actions: Logb
                     car.name,
                     entry,
                     units,
+                    synced,
+                    onEditing = { editing = if (it) entry else null },
                     onEdit = {
                         actions.onEdit(entry, it)
                         onGo(page.edited(entry, it))

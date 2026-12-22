@@ -98,9 +98,11 @@ class GarageViewModel(
 
     fun logService(id: CarId, entry: ServiceEntry, fix: FixFor? = null) = changeLogbook(LogbookChange.Logged) { it.logService(id, entry, fix) }
 
-    fun editService(id: CarId, was: ServiceEntry, entry: ServiceEntry) = changeEntry(LogbookChange.Edited, id, was) { it.editService(id, was, entry) }
+    fun editService(id: CarId, was: ServiceEntry, entry: ServiceEntry) = changeLogbook(LogbookChange.Edited) { it.editService(id, was, entry) }
 
-    fun deleteService(id: CarId, was: ServiceEntry) = changeEntry(LogbookChange.Deleted, id, was) { it.deleteService(id, was) }
+    fun deleteService(id: CarId, was: ServiceEntry) {
+        if (garage.value?.car(id)?.maintenance?.entryNamed(was.entryName) != null) changeLogbook(LogbookChange.Deleted) { it.deleteService(id, was) }
+    }
 
     fun setIntervals(id: CarId, intervals: Map<ServiceItem, ServiceInterval>) = changeLogbook(LogbookChange.IntervalsSaved) { it.setIntervals(id, intervals) }
 
@@ -174,10 +176,6 @@ class GarageViewModel(
             edit()
             photoEdits.update { it + 1 }
         }
-    }
-
-    private fun changeEntry(change: LogbookChange, id: CarId, was: ServiceEntry, edit: (Garage) -> Garage) {
-        if (garage.value?.car(id)?.maintenance?.entryNamed(was.entryName) != null) changeLogbook(change, edit)
     }
 
     private fun changeLogbook(change: LogbookChange, edit: (Garage) -> Garage) =

@@ -53,6 +53,7 @@ class OpenLogbookEntryTest {
                 route as Route.CarPage,
                 garage.car(gti)!!,
                 Units.UsCustomary,
+                synced = true,
                 LogbookActions(
                     onLog = {},
                     onEdit = { was, entry -> saves += { it.editService(gti, was, entry) } },
@@ -122,13 +123,46 @@ class OpenLogbookEntryTest {
     }
 
     @Test
-    fun anEditOfAnEntryThatWentBeforeItsSaveClosesThePageAndChangesNothing() {
+    fun anEditOfAnEntryThatWentBeforeItsSaveIsKeptAsANewEntry() {
         show()
         compose.onNodeWithText("Edit entry").performClick()
         typeMileageAndSave()
         garage = garage.deleteService(gti, belt)
         savesLand()
+        assertEquals(listOf(oil, tires, beltAt63), entries)
+    }
+
+    @Test
+    fun whatTheUserTypesStaysWhenAnotherPhoneEditsTheEntryAndTheLogbookKeepsBothEdits() {
+        val beltAt62 = belt.copy(mileage = Miles(62_000))
+        show()
+        compose.onNodeWithText("Edit entry").performClick()
+        compose.onNode(hasSetTextAction() and hasText("Mileage")).performTextReplacement("63,000")
+        garage = garage.editService(gti, belt, beltAt62)
+        compose.waitForIdle()
+        compose.onNode(hasSetTextAction() and hasText("63,000")).assertExists()
+        compose.onNodeWithText("Save changes").performClick()
+        savesLand()
+        assertEquals(listOf(oil, beltAt62, tires, beltAt63), entries)
+    }
+
+    @Test
+    fun cancellingTheEditOfAnEntryThatWentClosesItsPageAndChangesNothing() {
+        show()
+        compose.onNodeWithText("Edit entry").performClick()
+        compose.waitForIdle()
+        garage = garage.deleteService(gti, belt)
+        compose.waitForIdle()
+        compose.onNodeWithText("Cancel").performClick()
+        compose.waitForIdle()
         assertEquals(listOf(oil, tires), entries)
         assertEquals(Route.Logbook(gti), route)
+    }
+
+    @Test
+    fun deletingTheOpenEntrySaysThatItGoesOnAllPhones() {
+        show()
+        compose.onNodeWithText("Delete entry").performClick()
+        compose.onNodeWithText("You're signed in, so this happens on all your phones.").assertExists()
     }
 }

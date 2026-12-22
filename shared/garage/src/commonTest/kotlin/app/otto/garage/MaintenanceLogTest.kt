@@ -134,9 +134,18 @@ class MaintenanceLogTest {
     }
 
     @Test
-    fun anEditOfAnEntryThatIsGoneChangesNothing() {
+    fun anEditOfAnEntryThatIsGoneIsAddedOnce() {
+        val fixed = oilInMarch.copy(mileage = Miles(1))
         val gone = garage.logService(civic, oilInMarch).logService(civic, belt).deleteService(civic, oilInMarch)
-        assertEquals(gone, gone.editService(civic, oilInMarch, oilInMarch.copy(mileage = Miles(1))))
+        val edited = gone.editService(civic, oilInMarch, fixed)
+        assertEquals(listOf(belt, fixed), edited.log(civic).entries)
+        assertEquals(edited, edited.editService(civic, oilInMarch, fixed))
+    }
+
+    @Test
+    fun savingAnEntryThatIsGoneWithNoChangeDoesNotBringItBack() {
+        val gone = garage.logService(civic, oilInMarch).logService(civic, belt).deleteService(civic, oilInMarch)
+        assertEquals(gone, gone.editService(civic, oilInMarch, oilInMarch))
     }
 
     @Test

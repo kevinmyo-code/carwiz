@@ -111,6 +111,7 @@ class ThemedScreensTest {
                 pastCall(car = "Daily driver", question = "There is a squeal from the front when I brake hard at low speed, mostly in the morning.", started = Instant.parse("2026-12-10T17:30:00Z")),
             ),
         ),
+        synced = false,
         onOpen = {},
         onDeleteAll = {},
         onBack = {},
@@ -121,6 +122,7 @@ class ThemedScreensTest {
     private fun Transcript() = TranscriptScreen(
         call = pastCall(),
         callLive = false,
+        synced = false,
         onCall = {},
         onDelete = {},
         onBack = {},

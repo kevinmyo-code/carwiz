@@ -101,7 +101,7 @@ fun GarageScreen(
                 onDelete(car.id)
             },
             onDismiss = { deleting = null },
-            onAllPhones = synced,
+            secondBody = stringResource(R.string.delete_on_all_phones).takeIf { synced },
         )
     }
 }

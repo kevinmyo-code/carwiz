@@ -105,7 +105,7 @@ fun MemoryScreen(
             },
             onDismiss = { asking = false },
             action = stringResource(R.string.forget),
-            onAllPhones = synced,
+            secondBody = stringResource(R.string.delete_on_all_phones).takeIf { synced },
         )
     }
 }

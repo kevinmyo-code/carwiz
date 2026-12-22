@@ -44,8 +44,14 @@ data class MaintenanceLog(
 
 fun Garage.logService(id: CarId, entry: ServiceEntry): Garage = changeLog(id) { it.logged(entry) }
 
-fun Garage.editService(id: CarId, was: ServiceEntry, entry: ServiceEntry): Garage =
-    changeEntry(id, was) { car, place -> car.copy(maintenance = car.maintenance.replaced(place, entry)).entryMoved(was, entry) }
+fun Garage.editService(id: CarId, was: ServiceEntry, entry: ServiceEntry): Garage = changeCar(id) { car ->
+    val place = car.maintenance.placeOf(was)
+    when {
+        place != null -> car.copy(maintenance = car.maintenance.replaced(place, entry)).entryMoved(was, entry)
+        entry.savesAs(was) || car.maintenance.placeOf(entry) != null -> car
+        else -> car.copy(maintenance = car.maintenance.logged(entry))
+    }
+}
 
 fun Garage.deleteService(id: CarId, was: ServiceEntry): Garage = changeEntry(id, was) { car, place ->
     val log = car.maintenance.removed(place)

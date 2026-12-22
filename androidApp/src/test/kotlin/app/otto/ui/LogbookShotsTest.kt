@@ -102,7 +102,7 @@ class LogbookShotsTest {
 
     @Composable
     private fun Entry() =
-        LogbookEntryScreen(dailyDriver.name, belt, Units.UsCustomary, onEdit = {}, onDelete = {}, onBack = {}, modifier = page.background(OttoTheme.colors.page))
+        LogbookEntryScreen(dailyDriver.name, belt, Units.UsCustomary, synced = false, onEditing = {}, onEdit = {}, onDelete = {}, onBack = {}, modifier = page.background(OttoTheme.colors.page))
 
     @Composable
     private fun Intervals() = ServiceIntervalsScreen(dailyDriver, Units.UsCustomary, onSave = {}, onBack = {}, modifier = page.background(OttoTheme.colors.page))

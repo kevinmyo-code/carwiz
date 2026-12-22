@@ -34,6 +34,7 @@ import kotlin.time.Instant
 fun TranscriptScreen(
     call: PastCall,
     callLive: Boolean,
+    synced: Boolean,
     onCall: () -> Unit,
     onDelete: () -> Unit,
     onBack: () -> Unit,
@@ -73,6 +74,7 @@ fun TranscriptScreen(
                 onDelete()
             },
             onDismiss = { asking = false },
+            secondBody = stringResource(R.string.delete_on_all_phones).takeIf { synced },
         )
     }
 }
@@ -107,6 +109,7 @@ private fun TranscriptPreview() {
                 ),
             ),
             callLive = false,
+            synced = false,
             onCall = {},
             onDelete = {},
             onBack = {},

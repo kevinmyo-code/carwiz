@@ -46,13 +46,13 @@ enum FixedScreen {
             )
         }
         if let fixed = PastCallsShown.screenshots[name] {
-            return AnyView(PastCallsScreen(calls: fixed.calls, onOpen: { _ in }, onDeleteAll: {}, onBack: {}))
+            return AnyView(PastCallsScreen(calls: fixed.calls, synced: false, onOpen: { _ in }, onDeleteAll: {}, onBack: {}))
         }
         if let fixed = DriveHistoryShown.screenshots[name] {
             return AnyView(DriveHistoryScreen(shown: fixed, calendar: { _ in DriveHistoryShown.fixedCalendar }, onPickDay: { _ in }, onPickReading: { _ in }, onBack: {}, startsPicking: name == "drive-history-calendar"))
         }
         if name == "transcript" || name == "delete-call" {
-            return AnyView(TranscriptScreen(call: PastCallsShown.fixedCall, callLive: false, onCall: {}, onDelete: {}, onBack: {}, startsAsking: name == "delete-call"))
+            return AnyView(TranscriptScreen(call: PastCallsShown.fixedCall, callLive: false, synced: true, onCall: {}, onDelete: {}, onBack: {}, startsAsking: name == "delete-call"))
         }
         if name == "update-required" {
             return AnyView(UpdateScreen(onUpdate: {}))

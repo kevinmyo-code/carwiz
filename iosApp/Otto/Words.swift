@@ -669,6 +669,7 @@ enum Words {
     static let deleteAllCalls = "Delete all calls"
     static let deleteAllCallsTitle = "Delete all calls?"
     static let deleteAllCallsBody = "Otto deletes every call transcript from this phone and any copy sent to Otto's server, and forgets everything Otto learned from your calls."
+    static let deleteAllCallsOnAllPhones = "You're signed in, so Otto forgets this on all your phones. The calls saved on your other phones stay."
     static func transcriptTitle(_ a1: some CustomStringConvertible) -> String { "Call about \(a1)" }
     static let transcriptTitleNoCar = "Call with Otto"
     static func openPastCall(_ a1: some CustomStringConvertible) -> String { "Open the call of \(a1)" }
