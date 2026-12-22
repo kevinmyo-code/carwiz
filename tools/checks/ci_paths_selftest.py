@@ -1,15 +1,26 @@
 import sys
 
-from ci_paths import base_commit, decide
+from ci_paths import PATHS, base_commit, decide
+
+PULL_REQUEST = ("pull_request", "refs/pull/1/merge")
+DEV = ("push", "refs/heads/dev")
+MASTER = ("push", "refs/heads/master")
+
+
+def runs(event, ref, changed):
+    return {job for job, run in decide(event, ref, changed).items() if run}
+
 
 CASES = [
-    ("docs only skips both", decide("pull_request", "refs/pull/1/merge", ["docs/prd-v1.md"]), {"gradle": False, "backend": False}),
-    ("backend only skips gradle", decide("pull_request", "refs/pull/1/merge", ["backend/app/models/install.rb"]), {"gradle": False, "backend": True}),
-    ("shared code runs gradle", decide("pull_request", "refs/pull/1/merge", ["shared/voice/src/x.kt"]), {"gradle": True, "backend": False}),
-    ("a gate case runs gradle", decide("pull_request", "refs/pull/1/merge", ["tools/gates/cases/A9.json"]), {"gradle": True, "backend": False}),
-    ("the workflow runs both", decide("push", "refs/heads/dev", [".github/workflows/checks.yml"]), {"gradle": True, "backend": True}),
-    ("master always runs both", decide("push", "refs/heads/master", ["docs/prd-v1.md"]), {"gradle": True, "backend": True}),
-    ("no base runs both", decide("push", "refs/heads/dev", None), {"gradle": True, "backend": True}),
+    ("docs only runs nothing", runs(*PULL_REQUEST, ["docs/prd-v1.md"]), set()),
+    ("backend only runs the backend", runs(*PULL_REQUEST, ["backend/app/models/install.rb"]), {"backend"}),
+    ("shared code runs gradle and the iPhone build", runs(*PULL_REQUEST, ["shared/voice/src/x.kt"]), {"gradle", "ios"}),
+    ("the iPhone app runs only its own build", runs(*PULL_REQUEST, ["iosApp/Otto/HomeView.swift"]), {"ios"}),
+    ("a gate case runs gradle", runs(*PULL_REQUEST, ["tools/gates/cases/A9.json"]), {"gradle"}),
+    ("the checks workflow runs both Linux jobs", runs(*DEV, [".github/workflows/checks.yml"]), {"gradle", "backend"}),
+    ("the iPhone workflow runs the iPhone build", runs(*DEV, [".github/workflows/ios.yml"]), {"ios"}),
+    ("master always runs everything", runs(*MASTER, ["docs/prd-v1.md"]), set(PATHS)),
+    ("no base runs everything", runs(*DEV, None), set(PATHS)),
 ]
 
 BASES = [

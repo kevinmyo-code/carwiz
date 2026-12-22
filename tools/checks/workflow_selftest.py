@@ -1,10 +1,12 @@
+import json
 import os
 import subprocess
 import sys
 import tempfile
 from pathlib import Path
 
-from workflow_jobs import finish, read_jobs
+from ci_paths import decide
+from workflow_jobs import finish, needed, read_jobs
 
 SHIPS = {"android": "success", "tag": "success"}
 HOLDS = {"android": "skipped", "tag": "skipped"}
@@ -17,17 +19,17 @@ case "$2" in
 	get-container-log) echo '{SERVER_LOG}' ;;
 esac
 """
+ON_EVERY_CHANGE = {"changes", "repo-check", "all-checks"}
 
 
-def release(**results):
-	ended = finish(read_jobs("release.yml"), {job: {"result": result, "outputs": {}} for job, result in results.items()})
-	return {job: ended[job]["result"] for job in SHIPS}
+def ended(result, outputs=None):
+	return {"result": result, "outputs": outputs or {}}
 
 
-def run_step(workflow, job, name, env, commands):
-	script = next(step["run"] for step in read_jobs(workflow)[job]["steps"] if step.get("name") == name)
+def run_step(job, name, env, commands=None):
+	script = next(step["run"] for step in job["steps"] if step.get("name") == name)
 	with tempfile.TemporaryDirectory() as folder:
-		for command, body in commands.items():
+		for command, body in (commands or {}).items():
 			fake = Path(folder) / command
 			fake.write_text(body)
 			fake.chmod(0o755)
@@ -35,19 +37,52 @@ def run_step(workflow, job, name, env, commands):
 		return subprocess.run(["bash", "-eo", "pipefail", "-c", script], env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
 
 
+def release(plan, backend):
+	jobs = finish(read_jobs("release.yml"), {"plan": ended(plan), "backend": ended(backend)})
+	return {job: jobs[job]["result"] for job in SHIPS}
+
+
 def deploy(state):
-	ran = run_step("deploy-backend.yml", "deploy", "Deploy and wait for ACTIVE", {"DEPLOYMENT_STATE": state, "LIGHTSAIL_SERVICE_NAME": "otto"}, {"aws": AWS})
+	job = read_jobs("deploy-backend.yml")["deploy"]
+	ran = run_step(job, "Deploy and wait for ACTIVE", {"DEPLOYMENT_STATE": state, "LIGHTSAIL_SERVICE_NAME": "otto"}, {"aws": AWS})
 	return {"exit code": ran.returncode, "server log shown": SERVER_LOG in ran.stdout}
 
 
+def checks_for(changed):
+	jobs = read_jobs("checks.yml")
+	decided = {f"${{{{ steps.paths.outputs.{name} }}}}": str(run).lower() for name, run in decide("pull_request", "refs/pull/1/merge", [changed]).items()}
+	outputs = {name: decided[source] for name, source in jobs["changes"]["outputs"].items()}
+	return {name for name, job in finish(jobs, {"changes": ended("success", outputs)}).items() if job["result"] == "success"} - ON_EVERY_CHANGE
+
+
+def all_checks(job, result):
+	jobs = read_jobs("checks.yml")
+	jobs_ended = finish(jobs, {job: ended(result)})
+	if jobs_ended["all-checks"]["result"] == "skipped":
+		return "skipped"
+	needs = {name: jobs_ended[name] for name in needed(jobs["all-checks"])}
+	return "red" if run_step(jobs["all-checks"], "Fail unless each job passed or was not needed", {"NEEDS": json.dumps(needs)}).returncode else "green"
+
+
+CHECKS = set(read_jobs("checks.yml")) - {"all-checks"}
+
 CASES = [
-	("the app ships after the server deploys", release(plan="success", backend="success"), SHIPS),
-	("the app ships when the server has nothing to deploy", release(plan="success", backend="skipped"), SHIPS),
-	("the app waits when the server deploy fails", release(plan="success", backend="failure"), HOLDS),
-	("the app waits when the server deploy is cancelled or runs out of time", release(plan="success", backend="cancelled"), HOLDS),
-	("nothing ships without a plan", release(plan="failure", backend="skipped"), HOLDS),
+	("the app ships after the server deploys", release("success", "success"), SHIPS),
+	("the app ships when the server has nothing to deploy", release("success", "skipped"), SHIPS),
+	("the app waits when the server deploy fails", release("success", "failure"), HOLDS),
+	("the app waits when the server deploy is cancelled or runs out of time", release("success", "cancelled"), HOLDS),
+	("nothing ships without a plan", release("failure", "skipped"), HOLDS),
 	("a deployment that ends FAILED fails the public run without the server log", deploy("FAILED"), STOPS_QUIETLY),
 	("a deployment that ends INACTIVE fails the public run without the server log", deploy("INACTIVE"), STOPS_QUIETLY),
+	("a change to the docs builds nothing", checks_for("docs/release.md"), set()),
+	("a change to the server tests the server", checks_for("backend/app/models/install.rb"), {"backend"}),
+	("a change to the Android app tests Android", checks_for("androidApp/src/main/AndroidManifest.xml"), {"gradle-build"}),
+	("a change to the iPhone app tests the iPhone", checks_for("iosApp/Otto/HomeView.swift"), {"ios"}),
+	("a change to shared code tests both apps", checks_for("shared/voice/src/x.kt"), {"gradle-build", "ios"}),
+	*((f"all-checks is red when {job} fails", all_checks(job, "failure"), "red") for job in CHECKS),
+	*((f"all-checks is red when {job} is cancelled or runs out of time", all_checks(job, "cancelled"), "red") for job in CHECKS),
+	*((f"all-checks is green when {job} passes", all_checks(job, "success"), "green") for job in CHECKS),
+	("all-checks is green when a change needs no iPhone build", all_checks("ios", "skipped"), "green"),
 ]
 
 

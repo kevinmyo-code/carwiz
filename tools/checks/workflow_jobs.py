@@ -8,6 +8,7 @@ its place in a concurrency group, and also when it runs out of time. A job whose
 import json
 import re
 import subprocess
+from functools import cache
 from pathlib import Path
 
 WORKFLOWS = Path(__file__).resolve().parents[2] / ".github" / "workflows"
@@ -17,6 +18,7 @@ NEEDS = re.compile(r"needs\.([\w-]+)\.(?:outputs\.([\w-]+)|result)")
 MEANINGS = (("always()", "True"), ("cancelled()", "False"), ("&&", " and "), ("||", " or "))
 
 
+@cache
 def read_jobs(workflow):
 	command = ["ruby", "-ryaml", "-rjson", "-e", YAML_TO_JSON, str(WORKFLOWS / workflow)]
 	return json.loads(subprocess.run(command, capture_output=True, text=True, check=True).stdout)["jobs"]

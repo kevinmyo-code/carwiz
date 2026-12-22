@@ -43,7 +43,7 @@ The "What is known" column carries a label where the fact was not checked for th
 
 | Decision | What is known |
 | --- | --- |
-| Branch protection on `dev` and `master` | Today a ruleset blocks force-pushes and deletion on the default branch only. The decided [team workflow](proposals/team-workflow.md) requires a pull request and the `checks` workflow on both. The ruleset change is not made yet. |
+| Branch protection on `dev` and `master` | [KEVIN] The ruleset requires a pull request and the `repo-check` job on both. The decided [team workflow](proposals/team-workflow.md) requires the whole `checks` workflow, so a failed app, server, or iPhone test does not block a merge yet. The `all-checks` job covers them all, and the ruleset can require it once Kevin approves. |
 | `@claude` in issues and pull requests | The Claude GitHub Action is not installed. It needs an API key or an OAuth token stored as a repository secret. |
 | Android toolchain in cloud sessions | No setup script exists yet, because there is no Android project. The guide lists what the script must do. |
 

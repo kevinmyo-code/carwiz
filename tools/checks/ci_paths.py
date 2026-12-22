@@ -24,6 +24,17 @@ BACKEND_PATHS = (
     "tools/checks/ci_paths.py",
 )
 
+IOS_PATHS = (
+    "iosApp/",
+    "shared/",
+    "gradle/",
+    "build.gradle.kts",
+    "settings.gradle.kts",
+    ".github/workflows/ios.yml",
+)
+
+PATHS = {"gradle": GRADLE_PATHS, "backend": BACKEND_PATHS, "ios": IOS_PATHS}
+
 
 def needs(changed, prefixes):
     return any(path.startswith(prefixes) for path in changed)
@@ -48,12 +59,8 @@ def changed_files(base):
 
 
 def decide(event, ref, changed):
-    if ref == "refs/heads/master" or changed is None:
-        return {"gradle": True, "backend": True}
-    return {
-        "gradle": needs(changed, GRADLE_PATHS),
-        "backend": needs(changed, BACKEND_PATHS),
-    }
+    everything = ref == "refs/heads/master" or changed is None
+    return {job: everything or needs(changed, prefixes) for job, prefixes in PATHS.items()}
 
 
 def main():
