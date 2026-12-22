@@ -7,7 +7,7 @@ import app.otto.obd.Reading
 internal sealed interface LinkedCar {
     data object NotHeard : LinkedCar
 
-    data object VinDamaged : LinkedCar
+    data object VinUnclear : LinkedCar
 
     data object NoVin : LinkedCar
 
@@ -31,7 +31,7 @@ internal fun Scan.withVinGivenBy(linked: LinkedCar): Scan =
     linked.givenVin?.takeIf { vin == null }?.let { copy(reads = reads.copy(vin = Reading.Read(it))) } ?: this
 
 internal fun LinkedCar.hearing(noVin: Reading.NotRead): LinkedCar = when (this) {
-    LinkedCar.NotHeard, LinkedCar.VinDamaged -> if (noVin == Reading.NotRead.NoData) LinkedCar.NoVin else LinkedCar.VinDamaged
+    LinkedCar.NotHeard, LinkedCar.VinUnclear -> if (noVin == Reading.NotRead.NoData) LinkedCar.NoVin else LinkedCar.VinUnclear
     else -> this
 }
 
@@ -41,7 +41,7 @@ internal fun LinkedCar.whenReading(use: ScanUse, garage: Garage): LinkedCar = wh
 }
 
 internal fun LinkedCar.scannedFor(page: CarId, garage: Garage): LinkedCar = when (this) {
-    LinkedCar.NotHeard, LinkedCar.VinDamaged, LinkedCar.NoVin, LinkedCar.NotClaimed -> if (garage.givesNoVin(page)) LinkedCar.Named(page) else this
+    LinkedCar.NotHeard, LinkedCar.VinUnclear, LinkedCar.NoVin, LinkedCar.NotClaimed -> if (garage.givesNoVin(page)) LinkedCar.Named(page) else this
     is LinkedCar.GaveVin, is LinkedCar.Named, is LinkedCar.Guest -> this
 }
 
@@ -51,7 +51,7 @@ internal fun Garage.carOn(linked: LinkedCar, lastRead: CarId?): CarId? = when (l
     is LinkedCar.GaveVin -> carThatGaveVin(linked)?.id
     is LinkedCar.Named -> linked.car.takeIf { car(it) != null } ?: carThatGivesNoVin(lastRead)
     LinkedCar.NoVin -> carThatGivesNoVin(lastRead)
-    LinkedCar.VinDamaged -> ownCar?.takeIf { if (lastRead?.let(::car) == null) givesNoVin(it) else it == lastRead }
+    LinkedCar.VinUnclear -> ownCar?.takeIf { if (lastRead?.let(::car) == null) givesNoVin(it) else it == lastRead }
     LinkedCar.NotHeard, LinkedCar.NotClaimed, is LinkedCar.Guest -> null
 }
 

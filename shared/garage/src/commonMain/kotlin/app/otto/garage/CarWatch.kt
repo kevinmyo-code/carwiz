@@ -64,7 +64,7 @@ class CarWatch(
 
     val scanning = Scanning(radio, garage, now, newId, link::scan, link::scanOpenLink, decoder::decode, log, link::sighted, onAdapter)
 
-    private val drive = DriveWatch(time, DriveRecorder(drives, onAdapter::ownCar, { garage.load().car(it) != null }, now, log), log)
+    private val drive = DriveWatch(time, DriveRecorder(drives, onAdapter::garageCar, { garage.load().car(it) != null }, now, log), log)
 
     val guided = GuidedConnect(scope, scanning, link.state, garage, time)
 

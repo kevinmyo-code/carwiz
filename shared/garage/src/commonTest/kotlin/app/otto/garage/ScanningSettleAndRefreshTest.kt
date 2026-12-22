@@ -245,7 +245,7 @@ class ScanningSettleAndRefreshTest {
         setUpCorolla()
         val scanning = scanning()
         scanning.refresh(obdLink)
-        assertEquals(corolla, scanning.onAdapter.ownCar())
+        assertEquals(corolla, scanning.onAdapter.garageCar())
     }
 
     private suspend fun setUpCorolla() {

@@ -27,10 +27,7 @@ class GuidedConnect(
     private val choosing = Mutex()
     private var attempt: Attempt? = null
 
-    suspend fun connect(within: Duration): GuidedStep {
-        garage.load()
-        return connect(within, ScanUse.Own(scanning.onAdapter.carToConnect()))
-    }
+    suspend fun connect(within: Duration): GuidedStep = connect(within, ScanUse.Own(scanning.onAdapter.connectTarget(garage.load())))
 
     suspend fun readGuest(within: Duration, sinceCleared: SinceClearedAsk): GuidedStep = connect(within, ScanUse.Guest(sinceCleared))
 

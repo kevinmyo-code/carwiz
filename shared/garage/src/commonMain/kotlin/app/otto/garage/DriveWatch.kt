@@ -91,10 +91,10 @@ class DriveWatch(private val time: TimeSource.WithComparableMarks, private val r
         repeatAfter {
             val asked = vinAsks.goOn
             val vinRead = asked && followCar(ready)
-            val codesRead = readCodes(ready)
+            val carAnswered = readCodes(ready)
             when {
                 vinRead -> vinAsks.answered()
-                asked && codesRead -> vinAsks.unanswered()
+                asked && carAnswered -> vinAsks.unanswered()
             }
             WatchIntervals.CODES_EVERY
         }

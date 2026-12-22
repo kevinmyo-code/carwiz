@@ -147,9 +147,13 @@ class Elm327 internal constructor(
 
     private suspend fun reinit(): Boolean {
         send("ATPC", AT_REPLY)
+        return resetWhole() && exchange(CAR_PROBE, FIRST_OBD_REPLY) is Reading.Read
+    }
+
+    private suspend fun resetWhole(): Boolean {
         val settings = alone { send -> withContext(NonCancellable) { reset(send, rejected) } }
         currentCoroutineContext().ensureActive()
-        return settings != null && exchange(CAR_PROBE, FIRST_OBD_REPLY) is Reading.Read
+        return settings != null
     }
 
     internal suspend fun reset(send: HeldSend, rejectedBefore: Set<AdapterSetting>): Map<AdapterSetting, SettingReply>? {
