@@ -31,6 +31,8 @@ import app.otto.graph.GraphScopes
 import app.otto.graph.MemoryFiles
 import app.otto.graph.OttoGraph
 import app.otto.graph.PhoneFiles
+import app.otto.graph.PhoneSync
+import app.otto.graph.SyncPorts
 import app.otto.graph.UpdatePorts
 import app.otto.graph.UserSwitches
 import app.otto.log.AndroidDebugLog
@@ -53,6 +55,8 @@ import app.otto.storage.FileText
 import app.otto.storage.MemoryFolder
 import app.otto.storage.PastCallsFolder
 import app.otto.storage.SetAsideFolder
+import app.otto.sync.AesGcmCipher
+import app.otto.sync.SyncServer
 import app.otto.ui.sharedLogbooks
 import app.otto.update.PlayStore
 import app.otto.voice.CallClips
@@ -190,9 +194,13 @@ open class OttoApplication : Application(), BackgroundHost {
         )
     }
 
+    protected open val syncServer: SyncServer get() = vendorWiring.syncServer(this)
+
+    val phoneSync: PhoneSync by lazy { graph.phoneSync(BuildConfig.VERSION_CODE, account, SyncPorts(syncServer, AesGcmCipher(), carPhotos::remove)) }
+
     val dataDeletion: DataDeletion by lazy {
         val own = androidFiles(filesDir, garageCopies, sharedDebugLog(this), sharedLogbooks(this), cameraShot(this).file, carPhotos, dongleCompanion, debugLog)
-        graph.dataDeletion(vendorWiring.installToken(this), vendorWiring.installRemoval(), account::forgetOnPhone, own, Dispatchers.IO)
+        graph.dataDeletion(vendorWiring.installToken(this), vendorWiring.installRemoval(), phoneSync, own, Dispatchers.IO)
     }
 
     override val background: BackgroundControls by lazy {
@@ -221,6 +229,7 @@ open class OttoApplication : Application(), BackgroundHost {
         scope.launch { dongleCompanion.keepOnlyTheHeldDongle(graph.carWatch.stateOnceRestored) }
         clips.decodeAhead()
         scope.launch { appUpdates.run() }
+        scope.launch(memoryWork) { phoneSync.run() }
         scope.launch {
             keepServiceStarted(background.workOnceKnown.filterNotNull(), linkGate.appShown, start = { work -> startOttoService(work, background) }, stopped = background.refusal::clear)
         }

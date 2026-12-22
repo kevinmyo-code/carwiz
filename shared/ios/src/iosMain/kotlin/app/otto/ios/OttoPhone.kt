@@ -9,6 +9,7 @@ import app.otto.backend.BackendOutcomeUploads
 import app.otto.backend.BackendPushRegistrations
 import app.otto.backend.BackendRefused
 import app.otto.backend.BackendRegistration
+import app.otto.backend.BackendSyncServer
 import app.otto.backend.BackendTranscriptUploads
 import app.otto.backend.BackendVehicleKnowledge
 import app.otto.backend.BackendWantedBuilds
@@ -36,6 +37,7 @@ import app.otto.graph.GraphScopes
 import app.otto.graph.MemoryFiles
 import app.otto.graph.OttoGraph
 import app.otto.graph.PhoneFiles
+import app.otto.graph.SyncPorts
 import app.otto.graph.UpdatePorts
 import app.otto.graph.RecallTap
 import app.otto.graph.UserSwitches
@@ -93,7 +95,7 @@ import platform.Foundation.NSLocale
 import platform.Foundation.autoupdatingCurrentLocale
 import platform.Foundation.countryCode
 
-class OttoPhone(backendUrl: String, tokens: TokenStore, onnx: OnnxModels, notifications: NotificationPrompt, alerts: DriveAlertPoster, signIn: ProviderSignIn) {
+class OttoPhone(backendUrl: String, tokens: TokenStore, onnx: OnnxModels, notifications: NotificationPrompt, alerts: DriveAlertPoster, signIn: ProviderSignIn, cipher: PhoneCipher) {
     private val pendingLog = PendingLog()
     private val garageLog = IphoneDebugLog(RollingLog(PhoneLogParts(PhoneFolder.unbackedUp(LOGS))), uploads = pendingLog)
     private val log = VoiceLog { garageLog.write(LogTopic.Voice, it) }
@@ -160,18 +162,19 @@ class OttoPhone(backendUrl: String, tokens: TokenStore, onnx: OnnxModels, notifi
 
     val garage = PhoneGarage(graph, screen, radio, notifications, shown, carPhotos, openIssues, garageLog)
 
-    private val accountLink = install?.let {
-        AccountLink(BackendAccountServer(BearerCalls(backendCalls, it), backendUrl), ProviderSignInTokens(signIn), DefaultsAccountStore(), GarageNameBook(graph.garage), it, log)
+    private val synced = install?.let {
+        val link = AccountLink(BackendAccountServer(BearerCalls(backendCalls, it), backendUrl), ProviderSignInTokens(signIn), DefaultsAccountStore(), GarageNameBook(graph.garage), it, log)
+        SyncedAccount(link, graph.phoneSync(buildNumber(), link, SyncPorts(BackendSyncServer(backendCalls, it, backendUrl), NativeSyncCipher(cipher), carPhotos::remove)))
     }
 
-    val account = PhoneAccount(accountLink, screen)
+    val account = PhoneAccount(synced, screen)
 
     private val callBluetooth = CallBluetooth(radio, notifications, graph.bluetoothRequest, graph.setupRetry, current, shown, log)
 
     private val dataDeletion = graph.dataDeletion(
         install ?: InstallToken(tokens, calls) { throw noBackend() },
         if (install != null) BackendInstallRemoval(backendCalls, backendUrl) else InstallRemoval { throw noBackend() },
-        forgetAccount = { accountLink?.forgetOnPhone() },
+        synced?.sync,
         iphoneFiles(garageCopy, sharedFiles, carPhotos, garageLog),
         Dispatchers.IO,
     )
@@ -199,6 +202,7 @@ class OttoPhone(backendUrl: String, tokens: TokenStore, onnx: OnnxModels, notifi
         }
         garageLog.settleWhenTheAppLeaves()
         graph.start()
+        synced?.let { background.launch { it.sync.run() } }
         BackgroundLink(radio, graph.carWatch, garageLog).start(screen)
         screen.launch { driveAlerts.run() }
         screen.launch { callBluetooth.run() }
@@ -277,8 +281,12 @@ class OttoPhone(backendUrl: String, tokens: TokenStore, onnx: OnnxModels, notifi
         screen.launch { onDone(graph.transcriptUploader.deleteUploaded()) }
     }
 
-    fun deleteMyData(onDone: (DataDeletionOutcome) -> Unit) {
-        screen.launch { onDone(outcomeOf(dataDeletion.delete())) }
+    fun askWhetherAccountKeepsCopy(onAnswer: (Boolean) -> Unit) {
+        screen.launch { onAnswer(dataDeletion.accountKeepsCopy()) }
+    }
+
+    fun deleteMyData(onDone: (outcome: DataDeletionOutcome, accountKeepsCopy: Boolean) -> Unit) {
+        screen.launch { dataDeletion.delete().let { onDone(outcomeOf(it), dataDeletion.accountKeepsCopyAfter(it)) } }
     }
 
     fun shareDebugLog(onFile: (String?) -> Unit) {

@@ -4,8 +4,12 @@ import app.otto.backend.InstallRemoval
 import app.otto.backend.InstallToken
 import app.otto.obd.DebugLog
 import app.otto.obd.LogTopic
+import kotlin.concurrent.Volatile
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 
 class DataDeletion(
@@ -14,6 +18,7 @@ class DataDeletion(
     private val phone: PhoneData,
     private val unsent: UnsentUploads,
     private val callRunning: () -> Boolean,
+    private val onAnAccount: StateFlow<Boolean?>,
     private val log: DebugLog,
     private val io: CoroutineDispatcher,
 ) {
@@ -25,9 +30,16 @@ class DataDeletion(
         data object Unreadable : Stored
     }
 
-    suspend fun delete(): DeletionEnd = unsent.held(::deleteNow)
+    @Volatile private var onAnAccountBeforeAnUnfinishedDelete = false
 
-    private suspend fun deleteNow(): DeletionEnd {
+    suspend fun accountKeepsCopy(): Boolean = onAnAccountBeforeAnUnfinishedDelete || onAnAccount.filterNotNull().first()
+
+    suspend fun delete(): DeletionEnd = unsent.held {
+        val accountKeeps = accountKeepsCopy()
+        deleteNow(accountKeeps).also { end -> onAnAccountBeforeAnUnfinishedDelete = accountKeeps && end is DeletionEnd.NotDone.PhoneNotCleared }
+    }
+
+    private suspend fun deleteNow(accountKeeps: Boolean): DeletionEnd {
         if (callRunning()) return DeletionEnd.NotDone.CallRunning
         val read = attempt("install token not read") { token.stored()?.let(Stored::Token) ?: Stored.None } ?: Stored.Unreadable
         val stored = when (read) {
@@ -42,7 +54,7 @@ class DataDeletion(
         }
         val forgotten = attempt("old install token not cleared") { token.forget() } != null
         if (forgotten) attempt("fresh install not registered, the next call registers it") { token.value() }
-        return DeletionEnd.Deleted(server, oldTokenKept = !forgotten && server == ServerPart.Deleted)
+        return DeletionEnd.Deleted(server, oldTokenKept = !forgotten && server == ServerPart.Deleted, accountKeepsCopy = accountKeeps)
     }
 
     private suspend fun removedFromServer(stored: String?): ServerPart? {

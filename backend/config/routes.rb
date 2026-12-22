@@ -11,6 +11,9 @@ Rails.application.routes.draw do
   get "profile" => "profiles#show"
   patch "profile" => "profiles#update"
   delete "account" => "accounts#destroy"
+  post "sync/key" => "sync_keys#create"
+  get "sync/:store" => "synced_records#index", constraints: { store: Regexp.union(ChangeLine::STORES) }
+  post "sync/:store" => "synced_records#create", constraints: { store: Regexp.union(ChangeLine::STORES) }
   post "usage/turns" => "usage_turns#create"
   get "vehicle_knowledge" => "vehicle_knowledge#show"
   post "consults" => "consults#create"

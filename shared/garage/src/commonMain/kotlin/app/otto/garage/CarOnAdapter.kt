@@ -38,6 +38,8 @@ class CarOnAdapter(private val garage: SavedGarage, private val movedToAnotherCa
 
     internal fun garageCar(): CarId? = record.value.garageCar(saved)
 
+    internal fun isLastReadGone(garage: Garage): Boolean = garage.isGone(record.value.lastRead)
+
     internal fun heardCar(): HeardCar? = record.value.heardCar(saved)
 
     internal fun garageCarGiving(vin: Reading<Vin>): CarId? = record.value.hearing(vin, saved).garageCar(saved)

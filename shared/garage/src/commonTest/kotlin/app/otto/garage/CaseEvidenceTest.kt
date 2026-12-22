@@ -166,7 +166,7 @@ class CaseEvidenceTest {
     @Test
     fun deletingTheRepairDropsTheAfterAndKeepsTheBefore() {
         val confirmed = car().scanned(call - 1.days, "P0171").diagnosed().fixed().scanned(fixedOn + 14.days)
-        assertEquals(CaseEvidence(clean(call, listOf(p0171))), confirmed.deleteService(civic, 0, sensor).evidence())
+        assertEquals(CaseEvidence(clean(call, listOf(p0171))), confirmed.deleteService(civic, sensor).evidence())
     }
 
     @Test

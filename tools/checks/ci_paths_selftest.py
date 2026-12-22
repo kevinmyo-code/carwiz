@@ -60,6 +60,7 @@ CASES = [
     ("the iPhone app runs only its own build", runs(*PULL_REQUEST, ["iosApp/Otto/HomeView.swift"]), {"ios"}),
     ("a sim journey runs gradle", runs(*PULL_REQUEST, ["tools/sims/journeys/light_on_bmw.json"]), {"gradle"}),
     ("a gate case runs gradle", runs(*PULL_REQUEST, ["tools/gates/cases/A9.json"]), {"gradle"}),
+    ("the sync encryption's vectors run both phones' builds", runs(*PULL_REQUEST, ["tools/sync/vectors.json"]), {"gradle", "ios"}),
     ("the checks workflow runs both Linux jobs", runs(*DEV, [".github/workflows/checks.yml"]), {"gradle", "backend"}),
     ("the iPhone workflow runs the iPhone build", runs(*DEV, [".github/workflows/ios.yml"]), {"ios"}),
     ("master always runs everything", runs(*MASTER, ["docs/prd-v1.md"]), set(PATHS)),

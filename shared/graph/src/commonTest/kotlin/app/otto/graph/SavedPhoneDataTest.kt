@@ -185,7 +185,7 @@ class SavedPhoneDataTest {
     }
 
     private fun deletionOf(graph: OttoGraph): DataDeletion =
-        graph.dataDeletion(InstallToken(NoToken, CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)) { error("this build has no backend") }, { error("this phone is not registered") }, { order += "account" }, own, Dispatchers.Unconfined)
+        graph.dataDeletion(InstallToken(NoToken, CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)) { error("this build has no backend") }, { error("this phone is not registered") }, sync = null, own, Dispatchers.Unconfined)
 
     private fun dueCall() = PastCall(
         started = Clock.System.now(),

@@ -15,7 +15,7 @@ enum FixedScreen {
             return AnyView(LiveDataScreen(shown: fixed, paused: false, onFocus: { _ in }, onPause: {}, onBack: {}))
         }
         if let fixed = MemoryShown.screenshots[name] {
-            return AnyView(MemoryScreen(shown: fixed, onForget: { _ in }, onForgetEverything: {}, onUndo: { _ in }, onUndoGone: { _ in }, onBack: {}))
+            return AnyView(MemoryScreen(shown: fixed, synced: false, onForget: { _ in }, onForgetEverything: {}, onUndo: { _ in }, onUndoGone: { _ in }, onBack: {}))
         }
         if let account = AccountShots.all[name == "delete-data" ? "settings" : name] {
             return AnyView(
@@ -33,7 +33,7 @@ enum FixedScreen {
                     remembers: true,
                     onRemembers: { _ in },
                     onOpenMemory: {},
-                    deleteData: name == "delete-data" ? .asking(nil) : .closed,
+                    deleteData: name == "delete-data" ? .asking(accountKeepsCopy: true) : .closed,
                     onAskDeleteData: {},
                     onDeleteData: {},
                     onCloseDeleteData: {},
@@ -48,13 +48,13 @@ enum FixedScreen {
             )
         }
         if let fixed = PastCallsShown.screenshots[name] {
-            return AnyView(PastCallsScreen(calls: fixed.calls, onOpen: { _ in }, onDeleteAll: {}, onBack: {}))
+            return AnyView(PastCallsScreen(calls: fixed.calls, synced: false, onOpen: { _ in }, onDeleteAll: {}, onBack: {}))
         }
         if let fixed = DriveHistoryShown.screenshots[name] {
             return AnyView(DriveHistoryScreen(shown: fixed, calendar: { _ in DriveHistoryShown.fixedCalendar }, onPickDay: { _ in }, onPickReading: { _ in }, onBack: {}, startsPicking: name == "drive-history-calendar"))
         }
         if name == "transcript" || name == "delete-call" {
-            return AnyView(TranscriptScreen(call: PastCallsShown.fixedCall, callLive: false, onCall: {}, onDelete: {}, onBack: {}, startsAsking: name == "delete-call"))
+            return AnyView(TranscriptScreen(call: PastCallsShown.fixedCall, callLive: false, synced: true, onCall: {}, onDelete: {}, onBack: {}, startsAsking: name == "delete-call"))
         }
         if name == "update-required" {
             return AnyView(UpdateScreen(onUpdate: {}))

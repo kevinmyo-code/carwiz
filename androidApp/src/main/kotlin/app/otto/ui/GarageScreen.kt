@@ -42,6 +42,7 @@ fun GarageScreen(
     scan: ScanState,
     scanActions: ScanActions,
     callLive: Boolean,
+    synced: Boolean,
     onSelect: (CarId) -> Unit,
     onOpen: (CarId) -> Unit,
     onAnotherCar: () -> Unit,
@@ -100,6 +101,7 @@ fun GarageScreen(
                 onDelete(car.id)
             },
             onDismiss = { deleting = null },
+            secondBody = stringResource(R.string.delete_on_all_phones).takeIf { synced },
         )
     }
 }
@@ -116,6 +118,7 @@ private fun GaragePreview() {
             scan = ScanState.Idle,
             scanActions = ScanActions({}, {}, {}, {}, {}),
             callLive = false,
+            synced = false,
             onSelect = {},
             onOpen = {},
             onAnotherCar = {},

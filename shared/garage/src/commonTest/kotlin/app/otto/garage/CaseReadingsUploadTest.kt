@@ -112,7 +112,7 @@ class CaseReadingsUploadTest {
     fun movingTheRepairToAnotherDayReadsTheDrivesAfterItAgain() = runTest {
         drove(fixedOn + 1.days, listOf(5.0))
         started(diagnosed().fixed().scanned(fixedOn + 20.days))
-        change { it.editService(civic, 0, sensor, sensor.copy(done = DoneWhen.On(LocalDate(2027, 1, 13)))) }
+        change { it.editService(civic, sensor, sensor.copy(done = DoneWhen.On(LocalDate(2027, 1, 13)))) }
         assertEquals(listOf(trims(5.0, 5.0, 5.0, 1), null), sentReadings().map { it.second })
     }
 

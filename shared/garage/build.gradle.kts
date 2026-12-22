@@ -19,6 +19,7 @@ kotlin {
     sourceSets {
         commonMain.dependencies {
             api(project(":shared:obd"))
+            api(project(":shared:sync"))
             implementation(libs.atomicfu)
             implementation(libs.kotlinx.serialization.json)
         }

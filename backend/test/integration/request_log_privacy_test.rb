@@ -3,6 +3,8 @@ require "socket"
 
 class RequestLogPrivacyTest < ServerTestCase
   include IdentityTokens
+  include SyncRequests
+
   IPV4 = "198.51.100.23".freeze
   IPV6 = "2001:db8::23".freeze
 
@@ -82,6 +84,30 @@ class RequestLogPrivacyTest < ServerTestCase
   ensure
     Rails.configuration.x.sign_in_providers = kept
     key_server&.close
+  end
+
+  test "no key, sealed record, record id, or user id of a sync request reaches a log line" do
+    token = signed_in("mine")
+    user_id = user_of(token).id
+    json = { "Authorization" => "Bearer #{token}", "Content-Type" => "application/json" }
+    given = nil
+    sent = [ record("car", size: 300), deleted("entry") ]
+
+    log = logged do
+      given = JSON.parse(send_request(Net::HTTP::Post, "/sync/key", json).body)
+      push = { key_id: given["key_id"], after: 0, records: sent }
+      statuses = [ push, push, push.merge(records: sent * 2), push.merge(note: "x"), push.merge(records: sent.first), push.merge(entry: sent.first.except(:id)) ].map { send_request(Net::HTTP::Post, "/sync/garage", json, it.to_json).code }
+      statuses << send_request(Net::HTTP::Post, "/sync/garage", json, push.to_json.chop).code
+      statuses << send_request(Net::HTTP::Post, "/sync/garage", json, push.to_json.sub('"sealed":"', '"sealed":')).code
+      statuses << send_request(Net::HTTP::Get, "/sync/garage?after=0&key_id=#{given["key_id"]}", json).code
+      statuses << send_request(Net::HTTP::Get, "/sync/garage?after=7&key_id=#{given["key_id"]}", json).code
+      assert_equal %w[200 409 400 400 400 400 400 400 200 409], statuses
+    end
+
+    assert_includes log, "synced_records store=garage outcome=pushed records=2 deleted=1 status=200"
+    assert_includes log, "synced_records store=garage outcome=pulled records=2 more=false status=200"
+    secrets = [ token, user_id, given["key_id"], given["key"], SyncKey.sole.wrapped_key, *sent.map { it[:id] }, sent.first[:sealed].first(16), "car".unpack1("H*") + "2e" * 4 ]
+    secrets.each { refute_includes log, it }
   end
 
   test "an app check logs its outcome, platform, and reasons, and none of its proof" do

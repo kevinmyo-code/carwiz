@@ -21,9 +21,9 @@ class TranscriptScreenTest {
 
     private val taps = mutableListOf<String>()
 
-    private fun show(call: PastCall = pastCall(), callLive: Boolean = false) = compose.setContent {
+    private fun show(call: PastCall = pastCall(), callLive: Boolean = false, synced: Boolean = false) = compose.setContent {
         OttoTheme {
-            TranscriptScreen(call, callLive, onCall = { taps += "call" }, onDelete = { taps += "delete" }, onBack = { taps += "back" })
+            TranscriptScreen(call, callLive, synced, onCall = { taps += "call" }, onDelete = { taps += "delete" }, onBack = { taps += "back" })
         }
     }
 
@@ -79,6 +79,21 @@ class TranscriptScreenTest {
         compose.onNodeWithText("Otto deletes its transcript from this phone and any copy sent to Otto's server, and forgets what Otto learned only from this call.").assertExists()
         compose.onNodeWithText("Delete").performClick()
         assertEquals(listOf("delete"), taps)
+    }
+
+    @Test
+    fun deletingTheCallWhileSignedInSaysThatItGoesOnAllPhones() {
+        show(synced = true)
+        compose.onNodeWithContentDescription("Delete this call").performClick()
+        compose.onNodeWithText("You're signed in, so this happens on all your phones.").assertExists()
+    }
+
+    @Test
+    fun deletingTheCallWhileSignedOutSaysNothingOfOtherPhones() {
+        show()
+        compose.onNodeWithContentDescription("Delete this call").performClick()
+        compose.onNodeWithText("Delete this call?").assertExists()
+        compose.onNodeWithText("You're signed in", substring = true).assertDoesNotExist()
     }
 
     @Test

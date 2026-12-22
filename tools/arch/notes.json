@@ -243,10 +243,15 @@
    "why": "Both phones share one copy of each request and each answer.",
    "talks": "Imports voice and model. Reaches the network only through `Http`, keeps the token through `TokenStore`, and proves the app through `AppProver`."
   },
+  "sync": {
+   "what": "Account sync: the keys of the pieces that sync, the marks that say what a phone last agreed on, the rules for two phones that differ, the seal, and when to sync.",
+   "why": "The garage and Otto's memory sync by the same rules, so the rules sit below both and know neither.",
+   "talks": "Imports no other module. Reaches the data through `SyncedStore`, the backend through `SyncServer`, and the platform's encryption through `SyncCipher`."
+  },
   "voice": {
    "what": "The call: the coordinator, turn detection and its two models, the tools, the prompt, speech out, memory, timing marks and call history.",
    "why": "The largest module. The call is split into one-job parts so that no file grows into a catch-all.",
-   "talks": "Imports model only. Everything else arrives through its ports."
+   "talks": "Imports model, and sync to offer the memory as a `SyncedStore`. Everything else arrives through its ports."
   },
   "garage": {
    "what": "The user's cars, their scans, the adapter link over Bluetooth LE, guided connect, code clearing, code playbooks and driving alerts.",
@@ -297,6 +302,9 @@
   "CartesiaTokens": "Gives the current Cartesia access token.",
   "SocketListener": "Hears what a Cartesia socket says: open, a message, a close, or a failure.",
   "Http": "Sends one HTTP request and returns its status and body.",
+  "SyncedStore": "One saved file that syncs, cut into keyed pieces: the garage or Otto's memory.",
+  "SyncServer": "Hands out the user's sync key, and pulls and pushes sealed records.",
+  "SyncCipher": "The phone's own AES-GCM and HMAC. javax.crypto on Android, CryptoKit on iPhone.",
   "AppProver": "Gets a proof from Google or Apple that this is the real Otto app on a real phone.",
   "AppAttestKeys": "Makes a key on the iPhone and has Apple attest it.",
   "WantedBuildsSource": "Says which builds the backend asks this phone's platform to run.",
@@ -307,9 +315,11 @@
   "TokenStore": "Reads, writes and clears the install token.",
   "OnnxModels": "Loads an ONNX model on the iPhone. Swift implements it over ONNX Runtime.",
   "OnnxModel": "Runs one loaded ONNX model on the iPhone.",
+  "PhoneCipher": "Seals, opens and authenticates bytes on the iPhone. Swift implements it over CryptoKit.",
   "ByteLink": "Raw bytes to and from the adapter. It is all the OBD code knows about Bluetooth.",
   "DebugLog": "Writes one log line under a topic such as Otto/Elm.",
   "FrameWanted": "Says whether a scan should also read the freeze frame.",
+  "AccountCars": "Reads the garage once and translates between a car's id on this phone and its name on the account, for the memory sync.",
   "AdapterSetup": "Connects the adapter from inside a call, and says whether setup is due.",
   "AlertNotice": "Shows a driving alert again as a notification when Otto could not say it.",
   "Answerer": "Turns the user's turn into Otto's reply text.",
@@ -319,6 +329,7 @@
   "CallMemory": "What Otto remembers across calls: recall at call start, keep after a call, and forget on request.",
   "CarChoice": "Says which car the call is about, and switches it.",
   "CarDetailsBook": "Saves car details the user tells Otto, such as the odometer.",
+  "CarNames": "One snapshot of the garage that turns a phone's car id into the account's name for the car, and back. `AccountCars` reads it.",
   "CarReadings": "Reads live values, the freeze frame and monitor tests during a call.",
   "CarTools": "What the call knows about the car and the adapter, and how a tool call runs.",
   "ClipFiles": "Reads a recorded clip's file by name.",

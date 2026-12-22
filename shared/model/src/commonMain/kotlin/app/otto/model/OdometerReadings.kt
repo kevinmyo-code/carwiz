@@ -27,7 +27,9 @@ data class OdometerReadings private constructor(val told: OdometerReading?, val 
     private fun inLineWithLastCarReading(reading: OdometerReading): Boolean =
         car?.let { checkOdometer(reading.miles, it, reading.at) == OdometerCheck.Plausible } ?: false
 
-    private fun settled(): OdometerReadings = if (conflict == null) copy(conflictConfirmed = false) else this
+    private val awaitsWhatWasTold: Boolean get() = told == null && car != null
+
+    private fun settled(): OdometerReadings = if (conflict != null || awaitsWhatWasTold) this else copy(conflictConfirmed = false)
 
     companion object {
         val None = OdometerReadings(null, null, conflictConfirmed = false)

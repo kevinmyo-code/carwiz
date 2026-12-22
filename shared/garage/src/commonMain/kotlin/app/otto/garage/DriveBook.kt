@@ -15,10 +15,9 @@ data class DrivesRead(val drives: List<RecordedDrive>, val unreadable: Int)
 class DriveBook(private val files: DriveFiles, private val log: DebugLog = DebugLog.Off) {
     private val json = Json { ignoreUnknownKeys = true }
     private val lock = Mutex()
-    private val forgotten = mutableSetOf<CarId>()
 
-    suspend fun save(drive: RecordedDrive) = locked {
-        if (drive.car in forgotten) return@locked log("a drive of a deleted car was not saved")
+    suspend fun save(drive: RecordedDrive, kept: suspend (CarId) -> Boolean = { true }) = locked {
+        if (!kept(drive.car)) return@locked log("drive not saved: its car is no longer in the garage")
         files.write(DriveName.of(drive.car, drive.started).text, json.encodeToString(DriveRecord.of(drive)))
     }
 
@@ -29,7 +28,6 @@ class DriveBook(private val files: DriveFiles, private val log: DebugLog = Debug
     }
 
     suspend fun forget(car: CarId) = locked {
-        forgotten += car
         named().filter { it.isOf(car) }.forEach { files.delete(it.text) }
     }
 

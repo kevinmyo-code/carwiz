@@ -4,6 +4,9 @@ import androidx.activity.ComponentActivity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -28,6 +31,7 @@ import app.otto.theme.OttoTheme
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.time.Clock
+import kotlin.time.Duration.Companion.days
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -52,11 +56,13 @@ class FixPickerSheetTest {
     private val diagnosed = car("Daily driver").copy(diagnoses = listOf(lean))
     private val logged = mutableListOf<LogbookFormRead.Ready>()
 
-    private fun openSheet(car: SavedCar, dark: Boolean = false) {
+    private fun openSheet(car: SavedCar, dark: Boolean = false) = openSheet({ car }, dark)
+
+    private fun openSheet(car: () -> SavedCar, dark: Boolean = false) {
         compose.setContent {
             OttoTheme(dark) {
                 CompositionLocalProvider(LocalReducedMotion provides true) {
-                    LogbookScreen(car, Units.UsCustomary, onLog = { logged += it }, onOpen = {}, onShare = {}, onBack = {}, Modifier.fillMaxSize().background(OttoTheme.colors.page))
+                    LogbookScreen(car(), Units.UsCustomary, onLog = { logged += it }, onOpen = {}, onShare = {}, onBack = {}, Modifier.fillMaxSize().background(OttoTheme.colors.page))
                 }
             }
         }
@@ -92,6 +98,20 @@ class FixPickerSheetTest {
         compose.onNodeWithText("P0171").performClick()
         compose.onNodeWithText("Save to logbook").assertIsNotEnabled()
         compose.onNodeWithText("Front oxygen sensor").performClick()
+        compose.onNodeWithText("Save to logbook").assertIsEnabled().performClick()
+        assertEquals(listOf(FixFor(p0171, RepairKind.FrontOxygenSensor)), logged.map { it.fix })
+    }
+
+    @Test
+    fun theChosenProblemStaysChosenWhenAnotherPhonesProblemTakesItsPlace() {
+        var shown by mutableStateOf(diagnosed)
+        openSheet({ shown })
+        compose.onAllNodes(hasSetTextAction()).onFirst().performTextInput("Replaced the front O2 sensor")
+        pickFrontOxygenSensor()
+        val misfire = lean.copy(call = lean.call - 1.days, codes = setOf(DtcCode.parse("P0301")!!), kinds = listOf(RepairKind.SparkPlugs, RepairKind.IgnitionCoil, RepairKind.FuelInjector))
+        val reranked = lean.copy(kinds = lean.kinds.reversed())
+        shown = diagnosed.copy(diagnoses = listOf(misfire, reranked))
+        compose.waitForIdle()
         compose.onNodeWithText("Save to logbook").assertIsEnabled().performClick()
         assertEquals(listOf(FixFor(p0171, RepairKind.FrontOxygenSensor)), logged.map { it.fix })
     }

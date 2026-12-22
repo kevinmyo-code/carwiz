@@ -83,7 +83,7 @@ class RepairAnswerTest {
     @Test
     fun aLogEntryChangeLeavesAToldRepairAlone() {
         val told = misfire().logService(civic, newCoil).answered(RepairWorked.NotSure)
-        assertEquals(told.state(), told.deleteService(civic, 0, newCoil).state())
+        assertEquals(told.state(), told.deleteService(civic, newCoil).state())
     }
 
     @Test

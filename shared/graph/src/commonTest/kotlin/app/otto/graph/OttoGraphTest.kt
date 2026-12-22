@@ -71,7 +71,7 @@ class OttoGraphTest {
         val erasing = CompletableDeferred<Unit>()
         val own = OwnFiles(listOf(EraseStep("car photos") { erasing.await() })) {}
         val token = InstallToken(NoToken, this) { "new-token" }
-        val deleting = async { graph.dataDeletion(token, { error("this phone is not registered") }, {}, own, StandardTestDispatcher(testScheduler)).delete() }
+        val deleting = async { graph.dataDeletion(token, { error("this phone is not registered") }, null, own, StandardTestDispatcher(testScheduler)).delete() }
         runCurrent()
         graph.callHistory.keep(call)
         graph.callHistory.rate(call.started, CallRating.Good)

@@ -37,7 +37,8 @@ struct OttoApp: App {
             onnx: OrtModels(),
             notifications: notifications,
             alerts: DriveAlertNotifications(),
-            signIn: PhoneSignIn()
+            signIn: PhoneSignIn(),
+            cipher: CryptoKitCipher()
         )
         self.phone = phone
         CrashReports.start(collecting: phone.helpsImprove)

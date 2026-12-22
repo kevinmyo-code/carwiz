@@ -6,6 +6,8 @@ import app.otto.model.Engine
 import app.otto.model.Fuel
 import app.otto.model.Vin
 import app.otto.obd.DebugLog
+import app.otto.sync.Arriving
+import app.otto.sync.PartsChange
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlinx.coroutines.CompletableDeferred
@@ -166,5 +168,34 @@ class VinDecodingTest {
         answer.complete(corolla)
         runCurrent()
         assertEquals(emptyList(), saved.garage.value!!.cars)
+    }
+
+    @Test
+    fun aCarThatSyncPlacedIsDecodedAndDecodedAgainWhenItsVinChanges() = runTest {
+        answers[corollaVin] = corolla
+        answers[civicVin] = partial
+        val synced = SyncedGarage(saved, DebugLog.Off) {}
+        suspend fun arrives(vin: Vin) {
+            synced.update(Arriving.Nothing) { PartsChange(parts(carKey("a") to """{"vin":"${vin.value}"}""", carKey("a", "name") to """{"name":"Mum's"}"""), emptySet()) { null } }
+        }
+        start()
+        listOf(corollaVin to corolla, civicVin to partial, corollaVin to corolla).forEach { (vin, decode) ->
+            arrives(vin)
+            runCurrent()
+            assertEquals(decode, car("a").decode)
+            assertEquals("Mum's", car("a").name)
+        }
+    }
+
+    @Test
+    fun aCarThatComesBackAfterAnEraseIsDecodedAgain() = runTest {
+        answers[corollaVin] = corolla
+        start()
+        repeat(2) {
+            saved.erase()
+            saved.update { it.add(CarId("a"), "Corolla", corollaVin) }
+            runCurrent()
+            assertEquals(corolla, car("a").decode)
+        }
     }
 }

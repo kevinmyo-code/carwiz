@@ -220,6 +220,26 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_000071) do
     t.index ["sent_at"], name: "index_push_sends_on_sent_at"
   end
 
+  create_table "sync_keys", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "user_id", null: false
+    t.text "wrapped_key", null: false
+    t.datetime "created_at", null: false
+    t.index ["user_id"], name: "index_sync_keys_on_user_id", unique: true
+  end
+
+  create_table "synced_records", force: :cascade do |t|
+    t.uuid "user_id", null: false
+    t.string "store", limit: 10, null: false
+    t.string "record_id", limit: 22, null: false
+    t.bigint "number", null: false
+    t.binary "sealed"
+    t.datetime "updated_at", null: false
+    t.index ["user_id", "store", "number"], name: "index_synced_records_on_user_id_and_store_and_number", unique: true
+    t.index ["user_id", "store", "record_id"], name: "index_synced_records_on_user_id_and_store_and_record_id", unique: true
+    t.check_constraint "number > 0", name: "number_is_positive"
+    t.check_constraint "store::text = ANY (ARRAY['garage'::character varying, 'memory'::character varying]::text[])", name: "store_is_known"
+  end
+
   create_table "usage_turns", force: :cascade do |t|
     t.uuid "install_id", null: false
     t.string "turn_id", limit: 100, null: false
@@ -298,6 +318,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_000071) do
   add_foreign_key "pack_recalls", "vehicle_knowledge_packs", on_delete: :cascade
   add_foreign_key "push_registrations", "installs", on_delete: :cascade
   add_foreign_key "push_sends", "installs", on_delete: :cascade
+  add_foreign_key "sync_keys", "users", on_delete: :cascade
+  add_foreign_key "synced_records", "users", on_delete: :cascade
   add_foreign_key "usage_turns", "installs", on_delete: :cascade
   add_foreign_key "voice_talks", "installs", on_delete: :cascade
   add_foreign_key "watched_cars", "installs", on_delete: :cascade

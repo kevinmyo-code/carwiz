@@ -1,9 +1,17 @@
 package app.otto.voice
 
 sealed interface Forgotten {
-    data class Learned(val memory: Remembered, val at: Int) : Forgotten
+    val item: MemoryItem
 
-    data class Note(val note: CallNote, val at: Int) : Forgotten
+    data class Learned(val memory: Remembered, val at: Int) : Forgotten {
+        override val item get() = MemoryItem.Learned(memory.id)
+    }
 
-    data class Profile(val trait: ProfileTrait) : Forgotten
+    data class Note(val note: CallNote, val at: Int) : Forgotten {
+        override val item get() = MemoryItem.Note(note.call)
+    }
+
+    data class Profile(val trait: ProfileTrait) : Forgotten {
+        override val item get() = MemoryItem.Profile(trait.answer.slot)
+    }
 }

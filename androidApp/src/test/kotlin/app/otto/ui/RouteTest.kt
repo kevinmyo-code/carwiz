@@ -1,6 +1,7 @@
 package app.otto.ui
 
 import androidx.compose.runtime.saveable.SaverScope
+import app.otto.garage.EntryName
 import app.otto.model.CarId
 import app.otto.obd.DtcCode
 import kotlin.test.Test
@@ -9,21 +10,35 @@ import kotlin.time.Instant
 
 class RouteTest {
     private val scope = SaverScope { true }
+    private val belt = EntryName("""{"description":"New belt","source":"App"}""")
 
     @Test
     fun everyRouteSurvivesBeingSaved() {
         listOf(
             Route.Home, Route.Garage, Route.AddCar(), Route.AddCar(Route.Home), Route.Adapter, Route.Settings, Route.Notices, Route.Car(CarId("car:1")), Route.FreezeFrame(CarId("car:1"), DtcCode.parse("P0171")!!), Route.PastCalls, Route.Transcript(Instant.parse("2026-12-12T09:00:00.123Z")),
-            Route.Maintenance(CarId("car:1")), Route.Logbook(CarId("car:1")), Route.LogbookEntry(CarId("car:1"), 12), Route.ServiceIntervals(CarId("car:1")), Route.DriveHistory(CarId("drive-history:car")), Route.Codes(CarId("codes:car")),
+            Route.Maintenance(CarId("car:1")), Route.Logbook(CarId("car:1")), Route.LogbookEntry(CarId("car:1"), belt), Route.ServiceIntervals(CarId("car:1")), Route.DriveHistory(CarId("drive-history:car")), Route.Codes(CarId("codes:car")),
             Route.RepairGuides(CarId("car:1")), Route.RepairGuide(CarId("car:1"), "n52-drive-belt"),
             Route.ShareLogbook(Route.Maintenance(CarId("car:1"))), Route.ShareLogbook(Route.Logbook(CarId("logbook:car"))),
             Route.LiveData(CarId("from-home:car"), CameFrom.Home), Route.DriveHistory(CarId("car:1"), CameFrom.Home), Route.Maintenance(CarId("car:1"), CameFrom.Home),
-            Route.Logbook(CarId("car:1"), CameFrom.Home), Route.LogbookEntry(CarId("car:1"), 4, CameFrom.Home), Route.ServiceIntervals(CarId("car:1"), CameFrom.Home),
+            Route.Logbook(CarId("car:1"), CameFrom.Home), Route.LogbookEntry(CarId("car:1"), belt, CameFrom.Home), Route.ServiceIntervals(CarId("car:1"), CameFrom.Home),
             Route.ShareLogbook(Route.Logbook(CarId("car:1"), CameFrom.Home)),
-        ).forEach { route ->
-            val saved = with(Route.Saver) { scope.save(route) }!!
-            assertEquals(route, Route.Saver.restore(saved))
+        ).forEach(::assertSurvivesBeingSaved)
+    }
+
+    private fun assertSurvivesBeingSaved(route: Route) = assertEquals(route, Route.Saver.restore(with(Route.Saver) { scope.save(route) }!!))
+
+    @Test
+    fun anOpenEntrySurvivesBeingSavedWhateverItsCarAndWordsHold() {
+        val odd = listOf("", ":", "from-home:entry:1", """a "quoted" \\ [x, y] {"z":1}""", "two\nlines\tand a tab", "Zoë 🚙 \u2028 \u0000", "null")
+        for (car in odd) for (text in odd) {
+            assertSurvivesBeingSaved(Route.LogbookEntry(CarId(car), EntryName(text), CameFrom.Home))
+            assertSurvivesBeingSaved(Route.LogbookEntry(CarId(car), EntryName("other"), untilSaved = EntryName(text)))
         }
+    }
+
+    @Test
+    fun aPlaceThatAnOlderVersionSavedByAnIndexIsNotRestored() {
+        assertEquals(null, Route.Saver.restore("logbook-entry:12:car:1"))
     }
 
     @Test
@@ -47,7 +62,7 @@ class RouteTest {
     @Test
     fun backGoesFromAnEntryToTheLogbookToMaintenanceToTheCar() {
         val car = CarId("a")
-        assertEquals(Route.Logbook(car), Route.LogbookEntry(car, 3).back)
+        assertEquals(Route.Logbook(car), Route.LogbookEntry(car, belt).back)
         assertEquals(Route.Maintenance(car), Route.Logbook(car).back)
         assertEquals(Route.Car(car), Route.Maintenance(car).back)
         assertEquals(Route.Maintenance(car), Route.ServiceIntervals(car).back)
@@ -60,7 +75,7 @@ class RouteTest {
         assertEquals(Route.Home, Route.DriveHistory(car, CameFrom.Home).back)
         assertEquals(Route.Home, Route.Maintenance(car, CameFrom.Home).back)
         assertEquals(Route.Maintenance(car, CameFrom.Home), Route.Logbook(car, CameFrom.Home).back)
-        assertEquals(Route.Logbook(car, CameFrom.Home), Route.LogbookEntry(car, 3, CameFrom.Home).back)
+        assertEquals(Route.Logbook(car, CameFrom.Home), Route.LogbookEntry(car, belt, CameFrom.Home).back)
         assertEquals(Route.Maintenance(car, CameFrom.Home), Route.ServiceIntervals(car, CameFrom.Home).back)
     }
 

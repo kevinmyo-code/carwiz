@@ -34,7 +34,7 @@ import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 
 @Composable
-fun PastCallsScreen(calls: PastCalls, onOpen: (PastCall) -> Unit, onDeleteAll: () -> Unit, onBack: () -> Unit, modifier: Modifier = Modifier) {
+fun PastCallsScreen(calls: PastCalls, synced: Boolean, onOpen: (PastCall) -> Unit, onDeleteAll: () -> Unit, onBack: () -> Unit, modifier: Modifier = Modifier) {
     var asking by rememberSaveable { mutableStateOf(false) }
     Column(modifier) {
         TopBar(onBack)
@@ -69,6 +69,7 @@ fun PastCallsScreen(calls: PastCalls, onOpen: (PastCall) -> Unit, onDeleteAll: (
                 onDeleteAll()
             },
             onDismiss = { asking = false },
+            secondBody = stringResource(R.string.delete_all_calls_on_all_phones).takeIf { synced },
         )
     }
 }
@@ -112,6 +113,7 @@ private fun PastCallsPreview() {
                     ),
                 ),
             ),
+            synced = false,
             onOpen = {},
             onDeleteAll = {},
             onBack = {},
