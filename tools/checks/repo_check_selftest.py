@@ -21,7 +21,7 @@ CHECKS = Path(__file__).resolve().parent
 SIM_COVERAGE = CHECKS.parents[1] / "tools" / "sims" / "coverage.py"
 SCRIPTS = (
 	"repo_check.py", "source_reading.py", "kotlin_lexer.py", "third_person.py", "ruby_source.rb",
-	"agent_models.py", "recordings.py", "master_base.py", "paid_runners.py", "shared_words.py",
+	"agent_models.py", "recordings.py", "master_base.py", "paid_runners.py", "shared_words.py", "claude_costs.py",
 )
 
 OBD = "shared/obd/src/commonMain/kotlin/app/otto/obd"
@@ -35,6 +35,22 @@ CASES = [
 	("tools/bench/unasked_selftest.py", 'KEY = "GEMINI_API_KEY"\nif __name__ == "__main__":\n    run()\n', set()),
 	("tools/bench/unasked_bedrock.py", 'KEY = "AWS_BEARER_TOKEN_BEDROCK"\nif __name__ == "__main__":\n    run()\n', {"tools/bench/unasked_bedrock.py"}),
 	("tools/bench/unasked_gradle.py", 'FLAG = "-Potto.confirmSpend"\nif __name__ == "__main__":\n    run()\n', {"tools/bench/unasked_gradle.py"}),
+	(
+		"infra/uncounted.yaml",
+		"- arn:aws:bedrock:*::foundation-model/anthropic.claude-haiku-4-5-20251001-v1:0\n"
+		"- arn:aws:bedrock:*::foundation-model/anthropic.claude-opus-5-5\n"
+		"- Amazon Bedrock\n"
+		"- Claude Opus 5.5 (Amazon Bedrock Edition)\n",
+		{"infra/uncounted.yaml:1"},
+	),
+	(
+		"infra/counted.yaml",
+		"- arn:aws:bedrock:*::foundation-model/anthropic.claude-haiku-4-5-20251001-v1:0\n"
+		"- arn:aws:bedrock:*::foundation-model/anthropic.claude-sonnet-5\n"
+		"- Claude Haiku 4.5 (Amazon Bedrock Edition)\n"
+		"- Claude Sonnet 5 (Amazon Bedrock Edition)\n",
+		set(),
+	),
 	(f"{OBD}/OverCap.kt", "\n" * 801, {f"{OBD}/OverCap.kt"}),
 	(f"{MODEL}/AtCap.kt", "\n" * 800, set()),
 	("tools/OverCap.py", "\n" * 900, {"tools/OverCap.py"}),
