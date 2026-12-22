@@ -2,6 +2,7 @@ class AwsMonthCost
   REGION = "us-east-1"
   SERVICE = "ce"
   TARGET = "AWSInsightsIndexService.GetCostAndUsage"
+  BEFORE_CREDITS = { Not: { Dimensions: { Key: "RECORD_TYPE", Values: %w[Credit Refund] } } }.freeze
   SECRETS = %i[aws_cost_access_key_id aws_cost_secret_access_key].freeze
 
   Unreadable = Class.new(StandardError)
@@ -26,7 +27,7 @@ class AwsMonthCost
   private
 
   def groups(today)
-    body = { TimePeriod: { Start: today.beginning_of_month.iso8601, End: (today + 1).iso8601 }, Granularity: "MONTHLY", Metrics: [ "UnblendedCost" ], GroupBy: [ { Type: "DIMENSION", Key: "SERVICE" } ] }.to_json
+    body = { TimePeriod: { Start: today.beginning_of_month.iso8601, End: (today + 1).iso8601 }, Granularity: "MONTHLY", Filter: BEFORE_CREDITS, Metrics: [ "UnblendedCost" ], GroupBy: [ { Type: "DIMENSION", Key: "SERVICE" } ] }.to_json
     headers = { "content-type" => "application/x-amz-json-1.1", "x-amz-target" => TARGET }
     signed = @signer.sign_request(http_method: "POST", url: @uri.to_s, headers:, body:)
     status, answer = VendorHttp.post(@uri, body, headers.merge(signed.headers))

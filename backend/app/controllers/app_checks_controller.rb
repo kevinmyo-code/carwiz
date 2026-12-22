@@ -1,14 +1,13 @@
 class AppChecksController < ApplicationController
   include InstallRateLimit
 
-  wrap_parameters false
   rate_limit_by_install_and_address error: "too_many_app_checks"
 
   rescue_from(AppCheckClaim::Invalid) { refuse(:malformed, it) }
   rescue_from(AppCheckChallenge::Invalid) { refuse(:challenge, it) }
 
   def create
-    claim = AppCheckClaim.parse(request.request_parameters)
+    claim = AppCheckClaim.parse(request_body)
     challenge = AppCheckChallenge.verify(claim.challenge, install_id: install.id)
     verdict = AppCheckVerifiers.judge(claim, nonce: challenge.nonce)
     standing = install.keep_app_check(verdict, platform: claim.platform, at: Time.current)
