@@ -175,5 +175,5 @@ jobs:
           jq -n --arg code "$GITHUB_RUN_NUMBER" --arg notes "$(cat "$RUNNER_TEMP/release-notes.txt")" \
             '{track: "internal", releases: [{versionCodes: [$code], status: "completed", releaseNotes: [{language: "en-US", text: $notes}]}]}' \
             | play -X PUT -H "Content-Type: application/json" --data @- "$api/$edit/tracks/internal" > /dev/null
-          play -X POST "$api/$edit:commit" > /dev/null
+          play -X POST "$api/$edit:commit?changesInReviewBehavior=ERROR_IF_IN_REVIEW" > /dev/null
           echo "Version code $GITHUB_RUN_NUMBER is live on internal testing."
