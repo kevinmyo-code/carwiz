@@ -4,6 +4,7 @@ import app.otto.voice.AccountRefused
 import app.otto.voice.AccountStop
 import app.otto.voice.DailyLimitReached
 import app.otto.voice.UsageLimit
+import kotlin.concurrent.Volatile
 import kotlin.time.Clock
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
@@ -11,6 +12,10 @@ import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 import kotlin.time.TimeMark
 import kotlin.time.TimeSource
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.SerializationException
@@ -30,21 +35,37 @@ class BackendVoiceKeys(
     private val http: Http,
     backend: String,
     private val appCheck: AppCheck,
+    scope: CoroutineScope,
     private val clock: TimeSource = TimeSource.Monotonic,
     private val now: () -> Instant = { Clock.System.now() },
 ) {
     private val url = "${backend.trimEnd('/')}/voice_tokens"
+    private val renewals = CoroutineScope(scope.coroutineContext + SupervisorJob(scope.coroutineContext[Job]))
     private val fetching = Mutex()
+
+    @Volatile
     private var held: Held? = null
 
-    suspend fun current(): VoiceKeys = fetching.withLock {
-        held?.takeIf { it.isGood(now()) }?.keys ?: fetch().also { held = it }.keys
+    suspend fun current(): VoiceKeys {
+        val have = held
+        if (have != null && have.lasts(RENEW_BEFORE, now())) return have.keys
+        val coming = renewals.async { renewed() }
+        return (have?.takeIf { it.lasts(TOO_OLD_BEFORE, now()) } ?: coming.await()).keys
     }
 
-    suspend fun bedrockRegion(): String = fetching.withLock { held?.keys?.bedrock?.region } ?: bedrock().region
+    suspend fun bedrockRegion(): String = held?.keys?.bedrock?.region ?: bedrock().region
 
     suspend fun bedrock(): BedrockGrant =
         current().bedrock ?: throw BackendRefused("the backend sent no bedrock key, so its deploy needs BEDROCK_TOKEN_ACCESS_KEY_ID and BEDROCK_TOKEN_SECRET_ACCESS_KEY")
+
+    private suspend fun renewed(): Held = fetching.withLock {
+        held?.takeIf { it.lasts(RENEW_BEFORE, now()) } ?: try {
+            fetch().also { held = it }
+        } catch (limit: DailyLimitReached) {
+            held = null
+            throw limit
+        }
+    }
 
     private suspend fun fetch(): Held {
         val answer = ask()
@@ -103,20 +124,20 @@ class BackendVoiceKeys(
             cartesiaToken = keys.field("cartesia", "token"),
             bedrock = keys.takeIf { BEDROCK in it }?.run { BedrockGrant(field(BEDROCK, "key"), field(BEDROCK, "region")) },
         )
-        val goodFor = (lasts - REFRESH_BEFORE).coerceAtLeast(Duration.ZERO)
-        return Held(minted, clock.markNow() + goodFor, now() + goodFor)
+        return Held(minted, clock.markNow() + lasts, now() + lasts)
     }
 
     private fun JsonObject.field(vendor: String, name: String): String =
         (get(vendor) as? JsonObject)?.get(name)?.jsonPrimitive?.contentOrNull?.takeIf { it.isNotBlank() }
             ?: throw BackendRefused("the backend sent voice keys with no $vendor $name")
 
-    private class Held(val keys: VoiceKeys, private val goodUntil: TimeMark, private val goodUntilOnTheWall: Instant) {
-        fun isGood(wall: Instant): Boolean = goodUntil.hasNotPassedNow() && wall < goodUntilOnTheWall
+    private class Held(val keys: VoiceKeys, private val expires: TimeMark, private val expiresOnTheWall: Instant) {
+        fun lasts(atLeast: Duration, wall: Instant): Boolean = (expires - atLeast).hasNotPassedNow() && wall < expiresOnTheWall - atLeast
     }
 
     companion object {
-        val REFRESH_BEFORE = 5.minutes
+        val RENEW_BEFORE = 5.minutes
+        val TOO_OLD_BEFORE = 1.minutes
         private const val BEDROCK = "bedrock"
         private val MINTED = setOf(200, 201)
         private const val FORBIDDEN = 403

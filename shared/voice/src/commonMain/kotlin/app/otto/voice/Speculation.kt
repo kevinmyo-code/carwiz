@@ -11,7 +11,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.consumeAsFlow
 import kotlinx.coroutines.launch
 
-class Speculation private constructor(val live: LiveBlock, private val guess: ModelMessage.UserSaid, private val timer: TurnTimer) {
+class Speculation private constructor(val live: LiveBlock, private val playbooks: PlaybooksAhead, private val guess: ModelMessage.UserSaid, private val timer: TurnTimer) {
     private val guessed = CompletableDeferred<ModelRequest?>()
     private val events = Channel<ModelEvent>(Channel.UNLIMITED)
     private val firstEvent = CompletableDeferred<TimeMark>()
@@ -39,6 +39,8 @@ class Speculation private constructor(val live: LiveBlock, private val guess: Mo
     }
 
     fun guesses(words: ModelMessage.UserSaid): Boolean = wordsOf(guess) == wordsOf(words)
+
+    fun playbooksFor(turn: ModelMessage.FromUser): PlaybooksAhead? = playbooks.takeIf { turn is ModelMessage.UserSaid && guesses(turn) }
 
     fun discard(loss: SpeculationLoss) {
         streaming.cancel()
@@ -73,17 +75,28 @@ class Speculation private constructor(val live: LiveBlock, private val guess: Mo
         withoutTheQuestion(asked.copy(car = guessed.car, live = live)) == withoutTheQuestion(guessed) && wordsOf(asked) == wordsOf(guessed)
 
     companion object {
-        fun start(scope: CoroutineScope, model: LanguageModel, guess: ModelMessage.UserSaid, live: LiveBlock, timer: TurnTimer, request: suspend () -> ModelRequest): Speculation {
-            val speculation = Speculation(live, guess, timer)
+        fun start(
+            scope: CoroutineScope,
+            model: LanguageModel,
+            guess: ModelMessage.UserSaid,
+            live: LiveBlock,
+            timer: TurnTimer,
+            playbooks: PlaybooksAhead = PlaybooksAhead.None,
+            request: suspend () -> ModelRequest,
+        ): Speculation {
+            val speculation = Speculation(live, playbooks, guess, timer)
             timer.speculationStarted(wordsOf(guess).length)
             speculation.streaming = scope.launch { speculation.stream(model, request) }
             speculation.streaming.invokeOnCompletion { speculation.guessed.complete(null) }
             return speculation
         }
 
-        private fun withoutTheQuestion(request: ModelRequest) = request.copy(conversation = request.conversation.dropLast(1))
+        private fun withoutTheQuestion(request: ModelRequest) =
+            questionAt(request).let { question -> request.copy(conversation = request.conversation.filterIndexed { at, _ -> at != question }) }
 
-        private fun wordsOf(request: ModelRequest): String? = (request.conversation.lastOrNull() as? ModelMessage.UserSaid)?.let(::wordsOf)
+        private fun wordsOf(request: ModelRequest): String? = (request.conversation.getOrNull(questionAt(request)) as? ModelMessage.UserSaid)?.let(::wordsOf)
+
+        private fun questionAt(request: ModelRequest): Int = request.conversation.indexOfLast { it is ModelMessage.FromUser }
 
         private fun wordsOf(said: ModelMessage.UserSaid): String {
             val text = said.text.lowercase().replace(MINUS_SIGN, '-')

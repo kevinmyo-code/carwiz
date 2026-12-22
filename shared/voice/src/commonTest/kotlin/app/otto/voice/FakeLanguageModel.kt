@@ -11,8 +11,13 @@ class FakeLanguageModel(
     private val firstTokenMs: List<Long> = listOf(350),
     private val nextTokenMs: Long = 0,
     private val failingRounds: Map<Int, Exception> = emptyMap(),
+    private val primeTakesMs: Long = 0,
+    private val primeRefusal: Exception? = null,
 ) : LanguageModel {
+    class Primed(val start: PromptStart, val atMs: Long)
+
     val asked = mutableListOf<ModelRequest>()
+    val primed = mutableListOf<Primed>()
     var warmUps = 0
         private set
     var readyAtMs: Long? = null
@@ -22,6 +27,12 @@ class FakeLanguageModel(
         warmUps++
         delay(warmUpMs)
         readyAtMs = clock.nowMs
+    }
+
+    override suspend fun prime(start: PromptStart) {
+        primed += Primed(start, clock.nowMs)
+        delay(primeTakesMs)
+        primeRefusal?.let { throw it }
     }
 
     override fun stream(request: ModelRequest): Flow<ModelEvent> = flow {

@@ -41,6 +41,7 @@ class CallCoordinator(
     private val sent = Channel<ModelMessage.FromUser>(Channel.UNLIMITED)
     private val holds = CallInbox()
     private val recovery = TimeoutRecovery(speechOut, timer, ::warmUp)
+    private val primer = ModelPrimer(answerer, timer)
     private val rewarm = ModelRewarm(answerer, speechOut, timer)
     private var reply: OttoTalk? = null
     private var turn: UserTurn = UserTurn.Quiet
@@ -109,12 +110,13 @@ class CallCoordinator(
     private suspend fun route(ask: CallAsk?) = coroutineScope {
         timer.callStarted()
         if (ask == null) reply = opening() else type(ask.words)
-        recovery.warmUp(this)
+        val warmed = recovery.warmUp(this)
         val feed = SpeechToTextFeed(speechToText, timer)
         val heard = turns.events(microphone.windows().onEach(feed::heard).onEach { guard?.let { guarded(it) } }) { speechOut.playing }
         val saying = launch { speechToText.heardSoFar.collect { this@coroutineScope.heardSoFar(it) } }
         val following = Job(coroutineContext[Job]).also { replies.playedSoFar = it }
         val background = CoroutineScope(coroutineContext + Job(coroutineContext[Job])).also { answerer.runToolsIn(it) { holds.send(TurnEvent.ToolsBack) } }
+        if (ask == null) background.launch { primer.primeOnceWarm(warmed) }
         var last: TurnEvent? = null
         heardOrSent(heard).collect { event ->
             holds.handled(event)
@@ -144,7 +146,10 @@ class CallCoordinator(
                     feed.userPaused()
                     guessWhilePaused()
                 }
-                TurnEvent.UserKeptTalking -> stopGuessing(SpeculationLoss.KeptTalking)
+                TurnEvent.UserKeptTalking -> {
+                    stopGuessing(SpeculationLoss.KeptTalking)
+                    feed.userKeptTalking()
+                }
                 TurnEvent.MicCut -> {
                     stopGuessing()
                     feed.micCut()

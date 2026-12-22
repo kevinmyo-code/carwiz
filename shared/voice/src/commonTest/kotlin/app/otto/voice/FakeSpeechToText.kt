@@ -22,6 +22,8 @@ class FakeSpeechToText(
         private set
     var flushes = 0
         private set
+    var moreHeard = 0
+        private set
     var listeningFor: () -> ExpectedWords = { ExpectedWords.None }
         private set
     private var turns = 0
@@ -43,6 +45,10 @@ class FakeSpeechToText(
 
     override fun flushHeard() {
         flushes++
+    }
+
+    override fun heardMore() {
+        moreHeard++
     }
 
     override fun send(window: AudioWindow) {
