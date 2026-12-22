@@ -302,7 +302,7 @@ class CarWatchTest {
     fun theRestoredStateWaitsForTheSavedAdapterAndNeverSaysIdleFirst() = runTest {
         SavedHold(holdFile).write(obdLink)
         foreground.value = false
-        val states = restoredStates(watch(SlowFile(holdFile)))
+        val states = statesOnceRestored(watch(SlowFile(holdFile)))
         runCurrent()
         assertEquals(emptyList(), states)
         testScheduler.advanceTimeBy(2.seconds)
@@ -311,7 +311,7 @@ class CarWatchTest {
 
     @Test
     fun withNoSavedAdapterTheRestoredStateIsIdleOnceTheFileIsRead() = runTest {
-        val states = restoredStates(watch(SlowFile(holdFile)))
+        val states = statesOnceRestored(watch(SlowFile(holdFile)))
         runCurrent()
         assertEquals(emptyList(), states)
         testScheduler.advanceTimeBy(2.seconds)
@@ -323,15 +323,15 @@ class CarWatchTest {
         SavedHold(holdFile).write(obdLink)
         val watch = watch()
         runCurrent()
-        val states = restoredStates(watch)
+        val states = statesOnceRestored(watch)
         runCurrent()
         watch.disconnect()
         runCurrent()
         assertEquals(listOf(LinkState.Connected(obdLink), LinkState.Idle), states)
     }
 
-    private fun TestScope.restoredStates(watch: CarWatch) = mutableListOf<LinkState>().also { states ->
-        backgroundScope.launch { watch.restoredState.collect { states += it } }
+    private fun TestScope.statesOnceRestored(watch: CarWatch) = mutableListOf<LinkState>().also { states ->
+        backgroundScope.launch { watch.stateOnceRestored.collect { states += it } }
     }
 
     @Test

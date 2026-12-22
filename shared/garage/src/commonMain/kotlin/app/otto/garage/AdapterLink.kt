@@ -60,7 +60,7 @@ class AdapterLink(
         }
     }.distinctUntilChanged()
 
-    val settledState: Flow<LinkState> = combine(current, wanted) { state, hold -> state.takeUnless { it == LinkState.Idle && hold != null } }
+    val stateWithoutFalseIdle: Flow<LinkState> = combine(current, wanted) { state, hold -> state.takeUnless { it == LinkState.Idle && hold != null } }
         .filterNotNull()
         .distinctUntilChanged()
 

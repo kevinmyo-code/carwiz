@@ -6,13 +6,13 @@ import java.nio.file.Files
 import java.nio.file.StandardCopyOption
 import kotlin.io.path.moveTo
 
-internal const val NEXT = ".next"
+internal const val NEW_COPY = ".next"
 
-private val File.next: File get() = File(parentFile, name + NEXT)
+private val File.newCopy: File get() = File(parentFile, name + NEW_COPY)
 
 internal fun File.replaceWith(bytes: ByteArray, sync: (FileDescriptor) -> Unit = FileDescriptor::sync) {
-    next.writeToDisk(bytes, sync)
-    next.toPath().moveTo(toPath(), StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE)
+    newCopy.writeToDisk(bytes, sync)
+    newCopy.toPath().moveTo(toPath(), StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE)
 }
 
 internal fun File.writeToDisk(bytes: ByteArray, sync: (FileDescriptor) -> Unit = FileDescriptor::sync) = outputStream().use { file ->
@@ -20,7 +20,7 @@ internal fun File.writeToDisk(bytes: ByteArray, sync: (FileDescriptor) -> Unit =
     sync(file.fd)
 }
 
-internal fun File.deleteWithItsNext() {
-    Files.deleteIfExists(next.toPath())
+internal fun File.deleteWithItsNewCopy() {
+    Files.deleteIfExists(newCopy.toPath())
     Files.deleteIfExists(toPath())
 }

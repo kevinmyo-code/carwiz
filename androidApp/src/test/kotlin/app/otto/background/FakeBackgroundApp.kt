@@ -7,7 +7,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 
 class FakeBackgroundApp : Application(), BackgroundHost {
     val work = MutableStateFlow<BackgroundWork?>(BackgroundWork.None)
-    val lastDriveRead = MutableStateFlow<TimeMark?>(null)
+    val driveCheckedAt = MutableStateFlow<TimeMark?>(null)
     val lines = mutableListOf<String>()
     var hungUp = 0
     var disconnected = 0
@@ -15,7 +15,7 @@ class FakeBackgroundApp : Application(), BackgroundHost {
 
     override val background = BackgroundControls(
         workOnceKnown = work,
-        lastDriveRead = lastDriveRead,
+        driveCheckedAt = driveCheckedAt,
         hangUp = {
             hungUp++
             work.value = work.value?.copy(call = null)

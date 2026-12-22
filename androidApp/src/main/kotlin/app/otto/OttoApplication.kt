@@ -192,8 +192,8 @@ open class OttoApplication : Application(), BackgroundHost {
 
     override val background: BackgroundControls by lazy {
         BackgroundControls(
-            workOnceKnown = backgroundWork(graph.currentCall.call, graph.carWatch.restoredState, graph.garage.garage).stateIn(scope, SharingStarted.Eagerly, null),
-            lastDriveRead = graph.carWatch.lastDriveRead,
+            workOnceKnown = backgroundWork(graph.currentCall.call, graph.carWatch.stateOnceRestored, graph.garage.garage).stateIn(scope, SharingStarted.Eagerly, null),
+            driveCheckedAt = graph.carWatch.driveCheckedAt,
             hangUp = graph.currentCall::end,
             disconnect = graph.carWatch::disconnect,
             adapterNearby = graph.carWatch::adapterNearby,
@@ -211,7 +211,7 @@ open class OttoApplication : Application(), BackgroundHost {
         graph.start()
         createDriveAlertChannel()
         scope.launch { graph.driveAlerts { alert, make, silent -> postDriveAlert(alert, make, units, debugLog, silent) }.run() }
-        scope.launch { dongleCompanion.keepOnlyTheHeldDongle(graph.carWatch.restoredState) }
+        scope.launch { dongleCompanion.keepOnlyTheHeldDongle(graph.carWatch.stateOnceRestored) }
         clips.decodeAhead()
         scope.launch { appUpdates.run() }
         scope.launch {

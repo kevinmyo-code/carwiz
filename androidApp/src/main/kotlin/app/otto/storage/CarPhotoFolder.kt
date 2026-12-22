@@ -29,7 +29,7 @@ class CarPhotoFolder(filesDir: File, private val work: CoroutineDispatcher = Dis
     }
 
     suspend fun remove(car: CarId) {
-        withContext(work) { fileOf(car).deleteWithItsNext() }
+        withContext(work) { fileOf(car).deleteWithItsNewCopy() }
     }
 
     suspend fun removeAll() {

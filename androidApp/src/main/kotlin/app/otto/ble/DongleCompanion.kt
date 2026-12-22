@@ -10,6 +10,7 @@ import android.content.Context
 import android.content.IntentSender
 import android.content.pm.PackageManager
 import android.os.Build
+import androidx.annotation.MainThread
 import androidx.annotation.RequiresApi
 import app.otto.garage.LinkState
 import app.otto.garage.heldAdapter
@@ -21,6 +22,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNot
 import kotlinx.coroutines.flow.map
 
+@MainThread
 interface DongleCompanion {
     fun ask(address: String, onAsk: (IntentSender) -> Unit, onSkip: () -> Unit)
 

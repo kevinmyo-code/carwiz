@@ -32,13 +32,13 @@ class DriveWakeLockTest {
         return Robolectric.buildService(OttoService::class.java, Intent(app, OttoService::class.java)).create().startCommand(0, 1).also { ShadowLooper.idleMainLooper() }
     }
 
-    private fun theCarIsRead() {
-        app.lastDriveRead.value = TimeSource.Monotonic.markNow()
+    private fun theDriveIsChecked() {
+        app.driveCheckedAt.value = TimeSource.Monotonic.markNow()
         ShadowLooper.idleMainLooper()
     }
 
     private fun theCarIsParked() {
-        app.lastDriveRead.value = null
+        app.driveCheckedAt.value = null
         ShadowLooper.idleMainLooper()
     }
 
@@ -50,7 +50,7 @@ class DriveWakeLockTest {
         aServiceWatchingTheCar()
         assertFalse(awake)
         repeat(3) {
-            theCarIsRead()
+            theDriveIsChecked()
             assertTrue(awake)
             ShadowSystemClock.advanceBy(Duration.ofMinutes(4))
             assertTrue(awake)
@@ -61,19 +61,19 @@ class DriveWakeLockTest {
     }
 
     @Test
-    fun readsThatStopComingLetThePhoneSleep() {
+    fun aReadThatHangsLetsThePhoneSleep() {
         aServiceWatchingTheCar()
-        theCarIsRead()
+        theDriveIsChecked()
         ShadowSystemClock.advanceBy(Duration.ofMinutes(6))
         assertFalse(awake)
-        theCarIsRead()
+        theDriveIsChecked()
         assertTrue(awake)
     }
 
     @Test
     fun aServiceThatStopsLetsThePhoneSleep() {
         val service = aServiceWatchingTheCar()
-        theCarIsRead()
+        theDriveIsChecked()
         assertTrue(awake)
         service.destroy()
         ShadowLooper.idleMainLooper()

@@ -12,7 +12,7 @@ class DriveFolder(filesDir: File, private val work: CoroutineDispatcher = Dispat
     private val folder = File(filesDir, DRIVE_FOLDER)
 
     override suspend fun names(): List<String> = withContext(work) {
-        folder.list()?.filterNot { it.endsWith(NEXT) }.orEmpty()
+        folder.list()?.filterNot { it.endsWith(NEW_COPY) }.orEmpty()
     }
 
     override suspend fun read(name: String): String? = withContext(work) {
@@ -27,6 +27,6 @@ class DriveFolder(filesDir: File, private val work: CoroutineDispatcher = Dispat
     }
 
     override suspend fun delete(name: String) {
-        withContext(work) { File(folder, name).deleteWithItsNext() }
+        withContext(work) { File(folder, name).deleteWithItsNewCopy() }
     }
 }

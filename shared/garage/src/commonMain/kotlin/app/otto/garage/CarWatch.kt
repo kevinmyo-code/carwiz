@@ -60,9 +60,9 @@ class CarWatch(
 
     val held: Flow<NearbyAdapter?> = link.held
 
-    val adapterToReach: Flow<NearbyAdapter?> = onceTheSavedAdapterIsBack(link.held)
+    val adapterToReach: Flow<NearbyAdapter?> = onceTheHoldIsRead(link.held)
 
-    val restoredState: Flow<LinkState> = onceTheSavedAdapterIsBack(link.settledState)
+    val stateOnceRestored: Flow<LinkState> = onceTheHoldIsRead(link.stateWithoutFalseIdle)
 
     val live: StateFlow<CallLive> = recorder.state
 
@@ -72,7 +72,7 @@ class CarWatch(
 
     val alerts: SharedFlow<DriveAlert> = drive.alerts
 
-    val lastDriveRead: StateFlow<ComparableTimeMark?> = drive.lastReadInTrip
+    val driveCheckedAt: StateFlow<ComparableTimeMark?> = drive.driveCheckedAt
 
     @OptIn(ExperimentalCoroutinesApi::class)
     val maybeDriving: StateFlow<Boolean> = combine(drive.driving, link.state, appShown) { driving, state, shown -> Triple(driving, state.carReach, shown) }
@@ -108,10 +108,10 @@ class CarWatch(
             link.restore(adapter, garage.load().adapters[adapter.address])
         }
         holdRead.complete(Unit)
-        combine(link.held, scanning.linkedCar, ::Pair).collect { (adapter, car) -> hold.keep(adapter, car) }
+        combine(link.held, scanning.linkedCar, ::Pair).collect { (adapter, car) -> hold.writeOrLog(adapter, car) }
     }
 
-    private fun <T> onceTheSavedAdapterIsBack(values: Flow<T>): Flow<T> = flow {
+    private fun <T> onceTheHoldIsRead(values: Flow<T>): Flow<T> = flow {
         holdRead.await()
         emitAll(values)
     }

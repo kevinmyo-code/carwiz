@@ -41,7 +41,7 @@ class SavedHold(private val file: TextFile, private val log: DebugLog = DebugLog
         writing.withLock { if (file.read().orEmpty() != text) file.write(text) }
     }
 
-    internal suspend fun keep(adapter: NearbyAdapter?, car: LinkedCar) {
+    internal suspend fun writeOrLog(adapter: NearbyAdapter?, car: LinkedCar) {
         try {
             write(adapter, car)
         } catch (e: CancellationException) {

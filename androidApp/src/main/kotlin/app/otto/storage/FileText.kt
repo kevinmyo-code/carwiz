@@ -22,6 +22,6 @@ class FileText(private val file: File, private val work: CoroutineDispatcher = D
     }
 
     override suspend fun delete() {
-        withContext(work) { file.deleteWithItsNext() }
+        withContext(work) { file.deleteWithItsNewCopy() }
     }
 }

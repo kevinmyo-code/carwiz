@@ -59,7 +59,8 @@ internal class AdapterSearch(
     private fun ended(search: Search) {
         if (running !== search) return
         running = null
-        if (search.job.isCancelled && state.value is ScanState.Searching) state.value = ScanState.Idle
+        val callerLeft = search.job.isCancelled
+        if (callerLeft && state.value is ScanState.Searching) state.value = ScanState.Idle
     }
 
     private suspend fun searchFor(target: CarId?, pick: (List<NearbyAdapter>) -> NearbyAdapter?): SearchEnd {

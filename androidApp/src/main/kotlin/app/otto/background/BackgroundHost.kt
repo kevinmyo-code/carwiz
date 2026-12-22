@@ -10,7 +10,7 @@ interface BackgroundHost {
 
 class BackgroundControls(
     val workOnceKnown: StateFlow<BackgroundWork?>,
-    val lastDriveRead: StateFlow<TimeMark?>,
+    val driveCheckedAt: StateFlow<TimeMark?>,
     val hangUp: () -> Unit,
     val disconnect: () -> Unit,
     val adapterNearby: (String) -> Unit,
