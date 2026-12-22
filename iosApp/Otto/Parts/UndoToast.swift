@@ -7,6 +7,7 @@ struct UndoToast: View {
     let shownFor: Double
     let onUndo: () -> Void
     let onGone: () -> Void
+    @Environment(\.moves) private var moves
 
     var body: some View {
         HStack(spacing: 0) {
@@ -22,10 +23,11 @@ struct UndoToast: View {
         .padding(.bottom, OttoSpace.section)
         .task(id: key) {
             AccessibilityNotification.Announcement(text).post()
-            try? await Task.sleep(for: .seconds(shownFor))
+            try? await Task.sleep(for: .seconds(shownFor + (moves ? OttoMotion.arrive : 0)))
             if !Task.isCancelled {
                 onGone()
             }
         }
+        .transition(.toast(moves: moves))
     }
 }

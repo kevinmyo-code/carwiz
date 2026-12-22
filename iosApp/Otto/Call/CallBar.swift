@@ -23,6 +23,7 @@ struct CallBar: View {
             .frame(minHeight: OttoSize.callBar)
             .background(OttoColors.call, in: Capsule())
             .contentShape(Capsule())
+            .callSpot(.bar)
         }
         .buttonStyle(.plain)
         .accessibilityElement(children: .combine)

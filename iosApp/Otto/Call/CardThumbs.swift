@@ -4,6 +4,7 @@ struct CardThumbs: View {
     let cards: [ShownCard]
     let shown: Int
     let onPick: (Int) -> Void
+    @Environment(\.moves) private var moves
 
     var body: some View {
         GeometryReader { row in
@@ -18,7 +19,7 @@ struct CardThumbs: View {
                     .frame(minWidth: row.size.width)
                 }
                 .onAppear { scroller.scrollTo(shown, anchor: .center) }
-                .onChange(of: shown) { withAnimation { scroller.scrollTo(shown, anchor: .center) } }
+                .onChange(of: shown) { withAnimation(moves ? .default : nil) { scroller.scrollTo(shown, anchor: .center) } }
             }
         }
         .frame(height: OttoSize.touch)

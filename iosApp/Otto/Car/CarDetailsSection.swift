@@ -6,6 +6,17 @@ struct CarDetailsSection: View {
     let onPhoto: (PhotoPick) -> Void
     let onRemovePhoto: () -> Void
     let onRename: () -> Void
+    @Environment(\.moves) private var moves
+    @State private var settled: Set<String>
+
+    init(about: AboutCar, photo: CarPhoto?, onPhoto: @escaping (PhotoPick) -> Void, onRemovePhoto: @escaping () -> Void, onRename: @escaping () -> Void) {
+        self.about = about
+        self.photo = photo
+        self.onPhoto = onPhoto
+        self.onRemovePhoto = onRemovePhoto
+        self.onRename = onRename
+        _settled = State(initialValue: Set(AboutCarWords.known(about.details).map(\.id)))
+    }
 
     var body: some View {
         Block(head: AboutCarWords.title, note: decoded ? AboutCarWords.notAsked : nil) {
@@ -13,13 +24,20 @@ struct CarDetailsSection: View {
             lookup
             ForEach(Array(known.enumerated()), id: \.element.id) { index, row in
                 FoundRow(label: row.label, value: row.value, source: row.source, ruled: index > 0)
+                    .transition(.found(place: placeAmongNew(row), moves: moves))
             }
             if let reading = about.odometer {
                 FoundRow(label: AboutCarWords.odometerLabel, value: AboutCarWords.odometer(reading), source: AboutCarWords.read(reading), ruled: !known.isEmpty)
+                    .transition(.found(place: known.filter { !settled.contains($0.id) }.count, moves: moves))
             }
             TextButton(text: AboutCarWords.rename, action: onRename)
                 .padding(.leading, -OttoSpace.row)
         }
+        .onChange(of: known.map(\.id)) { _, labels in settled = Set(labels) }
+    }
+
+    private func placeAmongNew(_ row: KnownDetail) -> Int {
+        known.filter { !settled.contains($0.id) }.firstIndex { $0.id == row.id } ?? 0
     }
 
     private var decoded: Bool {
@@ -41,6 +59,7 @@ struct CarDetailsSection: View {
             EmptyView()
         case .pending:
             Muted(text: AboutCarWords.pending)
+                .modifier(Breathing(lowest: CarDetailsSection.lookingUpLowest))
         case .unreachable:
             Plain(text: AboutCarWords.unreachable)
         case .badAnswer:
@@ -53,33 +72,8 @@ struct CarDetailsSection: View {
             }
         }
     }
-}
 
-private struct FoundRow: View {
-    let label: String
-    let value: String
-    let source: String
-    let ruled: Bool
-
-    var body: some View {
-        VStack(spacing: 0) {
-            if ruled {
-                RowRule()
-            }
-            HStack(spacing: OttoSpace.row) {
-                Punched(icon: .check)
-                    .foregroundStyle(OttoColors.ink)
-                VStack(alignment: .leading, spacing: OttoSpace.lines) {
-                    OttoText(label, .label, color: OttoColors.muted)
-                    OttoText(value, .heading)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                OttoText(source, .small, color: OttoColors.muted)
-            }
-            .frame(minHeight: OttoSize.foundRow)
-            .accessibilityElement(children: .combine)
-        }
-    }
+    private static let lookingUpLowest = 0.5
 }
 
 private struct Muted: View {
