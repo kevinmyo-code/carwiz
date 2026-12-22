@@ -46,6 +46,16 @@ class CallTranscriptReadsTest < ActionDispatch::IntegrationTest
     assert_nil response.parsed_body.fetch("next")
   end
 
+  test "a transcript keeps its counts, and one from an older server that has none is counted in the list" do
+    older = OlderServer.keeps_transcript(Install.first, turns: TURNS * 3, log: LOG, tool_answers: [], at: Time.utc(2026, 12, 14, 9))
+
+    list
+
+    rows = response.parsed_body.fetch("transcripts")
+    assert_equal [ [ @new.id, 1, 2, 1 ], [ older, 3, 2, 0 ] ], rows.last(2).map { it.values_at("id", "turn_count", "log_lines", "tool_answer_count") }
+    assert_equal [ [ 1, 2, 1 ], [ nil, nil, nil ] ], CallTranscript.where(id: [ @new.id, older ]).order(:id).pluck(:turn_count, :log_lines, :tool_answer_count)
+  end
+
   test "since leaves out older transcripts, and a full page names where the next starts" do
     list(since: "2026-12-10T00:00:00Z")
     assert_equal [ @new.id ], response.parsed_body.fetch("transcripts").map { it["id"] }

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_22_000100) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_22_000112) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -52,6 +52,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_000100) do
     t.integer "tool_answers_withheld", default: 0, null: false
     t.string "rating", limit: 20
     t.string "rating_why", limit: 40
+    t.integer "turn_count"
+    t.integer "log_lines"
+    t.integer "tool_answer_count"
     t.index ["install_id", "call_id"], name: "index_call_transcripts_on_install_id_and_call_id", unique: true
     t.index ["started_at"], name: "index_call_transcripts_on_started_at"
     t.index ["uploaded_at"], name: "index_call_transcripts_on_uploaded_at"
@@ -272,15 +275,17 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_000100) do
   end
 
   create_table "tester_requests", force: :cascade do |t|
-    t.string "name", limit: 80, null: false
-    t.string "email", limit: 254, null: false
+    t.text "name", null: false
+    t.text "email", null: false
     t.string "phone", limit: 10, null: false
     t.string "car_make", limit: 40, null: false
     t.integer "car_year", null: false
     t.string "reason", limit: 20
     t.datetime "asked_at", null: false
+    t.string "email_digest", limit: 64
     t.index ["asked_at"], name: "index_tester_requests_on_asked_at"
     t.index ["email"], name: "index_tester_requests_on_email", unique: true
+    t.index ["email_digest"], name: "index_tester_requests_on_email_digest", unique: true
   end
 
   create_table "usage_turns", force: :cascade do |t|
@@ -300,7 +305,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_000100) do
   create_table "users", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
     t.string "provider", limit: 20, null: false
     t.string "subject", limit: 255, null: false
-    t.string "name", limit: 80
+    t.text "name"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.text "sealed_apple_token"
