@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_22_000070) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_22_000072) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -50,6 +50,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_000070) do
     t.jsonb "car"
     t.jsonb "tool_answers", default: [], null: false
     t.integer "tool_answers_withheld", default: 0, null: false
+    t.string "rating", limit: 20
+    t.string "rating_why", limit: 40
     t.index ["install_id", "call_id"], name: "index_call_transcripts_on_install_id_and_call_id", unique: true
     t.index ["started_at"], name: "index_call_transcripts_on_started_at"
     t.index ["uploaded_at"], name: "index_call_transcripts_on_uploaded_at"
@@ -95,6 +97,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_000070) do
     t.string "proof", limit: 20
     t.datetime "created_at", null: false
     t.string "grade", limit: 20
+    t.jsonb "evidence"
     t.index ["install_id", "outcome_id"], name: "index_diagnosis_outcomes_on_install_id_and_outcome_id", unique: true
     t.index ["uploaded_at"], name: "index_diagnosis_outcomes_on_uploaded_at"
     t.check_constraint "days_to_result >= 0", name: "days_to_result_is_not_negative"

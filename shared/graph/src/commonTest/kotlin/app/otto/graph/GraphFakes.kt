@@ -1,5 +1,6 @@
 package app.otto.graph
 
+import app.otto.backend.TokenStore
 import app.otto.garage.AdapterRadio
 import app.otto.garage.Connection
 import app.otto.garage.DriveFiles
@@ -15,6 +16,7 @@ import app.otto.garage.VinDecode
 import app.otto.model.Units
 import app.otto.obd.ByteLink
 import app.otto.obd.DebugLog
+import app.otto.voice.CallRating
 import app.otto.voice.MemoryFile
 import app.otto.voice.PastCall
 import app.otto.voice.PastCallsFile
@@ -108,15 +110,29 @@ class Drives(val texts: MutableMap<String, String> = mutableMapOf()) : DriveFile
 
 class CountedUploads : TranscriptUploads {
     var asked = 0
+    val ratings = mutableListOf<CallRating.Told>()
 
     override suspend fun upload(call: PastCall): ServerAnswer {
         asked++
         return ServerAnswer.Done
     }
 
+    override suspend fun rate(started: Instant, rating: CallRating.Told): ServerAnswer {
+        ratings += rating
+        return ServerAnswer.Done
+    }
+
     override suspend fun delete(started: Instant): ServerAnswer = ServerAnswer.Done
 
     override suspend fun deleteAll(): ServerAnswer = ServerAnswer.Done
+}
+
+object NoToken : TokenStore {
+    override fun read(): String? = null
+
+    override fun write(token: String) = Unit
+
+    override fun clear() = Unit
 }
 
 class CountedLogs : LogUploads {

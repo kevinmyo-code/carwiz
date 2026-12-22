@@ -22,6 +22,7 @@ Rails.application.routes.draw do
   post "call_transcripts" => "call_transcripts#create"
   delete "call_transcripts" => "call_transcripts#destroy_all"
   delete "call_transcripts/:call_id" => "call_transcripts#destroy", constraints: { call_id: %r{[^/]+} }
+  put "call_transcripts/:call_id/rating" => "call_ratings#update", constraints: { call_id: %r{[^/]+} }
   get "call_transcripts" => "call_transcript_reads#index"
   get "call_transcripts/:id" => "call_transcript_reads#show"
   post "diagnostic_logs" => "diagnostic_logs#create"

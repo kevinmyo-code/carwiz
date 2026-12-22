@@ -16,6 +16,7 @@ data class Diagnosis(
     val state: DiagnosisState,
     val symptom: Symptom? = null,
     val upload: OutcomeCopy = OutcomeCopy.Undecided(),
+    val evidence: CaseEvidence? = null,
 ) {
     init {
         require(codes.isEmpty() == (symptom != null)) { "a diagnosis is about trouble codes or about one symptom" }
@@ -30,17 +31,17 @@ data class Diagnosis(
 val SavedCar.openCodedDiagnoses: List<Diagnosis> get() = diagnoses.filter { it.state == DiagnosisState.Open && it.codes.isNotEmpty() }
 
 fun Garage.diagnosed(id: CarId, call: Instant, codes: Set<DtcCode>, kinds: List<RepairKind>, symptom: Symptom? = null): Garage =
-    changeCar(id) { it.diagnosed(Diagnosis(call, it.odometers.current?.miles, codes, kinds, DiagnosisState.Open, symptom)) }
+    changeCar(id) { it.diagnosed(Diagnosis(call, it.odometers.current?.miles, codes, kinds, DiagnosisState.Open, symptom, evidence = it.evidenceAt(call, codes))) }
 
 fun Garage.fixed(id: CarId, code: DtcCode, fix: Fix): Garage = changeCar(id) { it.fixed(code, fix) }
 
 fun Garage.repairAnswered(id: CarId, diagnosedOn: Instant, kind: RepairKind, answer: DriverAnswer): Garage =
-    changeDiagnosis(id, diagnosedOn) { it.answered(kind, answer) }
+    changeDiagnosis(id, diagnosedOn) { car, case -> case.answered(kind, answer, car.scans) }
 
-fun Garage.repairAsked(id: CarId, diagnosedOn: Instant, at: Instant): Garage = changeDiagnosis(id, diagnosedOn) { it.asked(at) }
+fun Garage.repairAsked(id: CarId, diagnosedOn: Instant, at: Instant): Garage = changeDiagnosis(id, diagnosedOn) { _, case -> case.asked(at) }
 
-private fun Garage.changeDiagnosis(id: CarId, diagnosedOn: Instant, change: (Diagnosis) -> Diagnosis): Garage =
-    changeCar(id) { car -> car.copy(diagnoses = car.diagnoses.map { if (it.call.savedAs(diagnosedOn)) change(it) else it }) }
+private fun Garage.changeDiagnosis(id: CarId, diagnosedOn: Instant, change: (SavedCar, Diagnosis) -> Diagnosis): Garage =
+    changeCar(id) { car -> car.copy(diagnoses = car.diagnoses.map { if (it.call.savedAs(diagnosedOn)) change(car, it) else it }) }
 
 private fun SavedCar.diagnosed(diagnosis: Diagnosis): SavedCar {
     val replaced = diagnoses.lastOrNull { it.state == DiagnosisState.Open && it.isSameCaseAs(diagnosis) }

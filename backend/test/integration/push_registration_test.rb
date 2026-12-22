@@ -53,7 +53,9 @@ class PushRegistrationTest < ActionDispatch::IntegrationTest
     register_push
     [
       { token: "" }, { token: "has space" }, { platform: "web" }, { time_zone: "Mars/Olympus" }, { app_version: "" },
-      { recall_alerts: "yes" }, { cars: "Ford" }, { cars: [ F150 ] * 11 }, { cars: [ F150.merge(model_year: 1900) ] }, { cars: [ F150.merge(make: "") ] }
+      { recall_alerts: "yes" }, { cars: "Ford" }, { cars: [ F150 ] * 11 }, { cars: [ F150.merge(model_year: 1900) ] },
+      { cars: [ F150.merge(model_year: 2015.5) ] }, { cars: [ F150.merge(model_year: [ 2015 ]) ] }, { cars: [ F150.merge(model_year: nil) ] },
+      { cars: [ F150.merge(make: "") ] }, { cars: [ F150.merge(model: "F\u0000150") ] }
     ].each do |bad|
       register_push(**bad, cars: bad.fetch(:cars, [ OUTLANDER ]))
       assert_response :bad_request, bad.inspect

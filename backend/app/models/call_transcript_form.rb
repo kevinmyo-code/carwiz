@@ -20,7 +20,7 @@ module CallTranscriptForm
   YEARS = 1886..2100
   ENGINE_LITERS = 0.0..20.0
   FUELS = %w[Gasoline Diesel Hybrid PlugInHybrid Electric FlexFuel NaturalGas Propane Hydrogen].freeze
-  ZONED = /(?:Z|[+-]\d{2}:\d{2})\z/
+  ZONED_TIME = /\A\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,9})?(?:Z|[+-]\d{2}:\d{2})\z/
   LATEST_START_AHEAD = 1.day
 
   Invalid = Class.new(StandardError)
@@ -82,7 +82,7 @@ module CallTranscriptForm
   def call_id?(value) = TurnId.valid?(value)
 
   def started_at?(value)
-    value.is_a?(String) && value.match?(ZONED) && Time.iso8601(value).between?(CallTranscript::KEPT_FOR.ago, LATEST_START_AHEAD.from_now)
+    value.is_a?(String) && value.match?(ZONED_TIME) && Time.iso8601(value).between?(CallTranscript::KEPT_FOR.ago, LATEST_START_AHEAD.from_now)
   rescue ArgumentError
     false
   end

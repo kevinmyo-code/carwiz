@@ -62,7 +62,7 @@ class FixGradeTest {
 
     private fun Garage.grade(): FixGrade? = car(civic)!!.let { it.diagnoses.single().grade(it.maintenance.entries) }
 
-    private fun Garage.sent(): Garage = decideOutcomes(send = true) { "id-7" }.let { due -> due.outcomeCopied(due.dueOutcomes().single(), OutcomeCopy.Sent("id-7")) }
+    private fun Garage.sent(): Garage = dueAs("id-7").let { due -> due.outcomeCopied(due.dueOutcomes().single(), OutcomeCopy.Sent("id-7")) }
 
     private fun Garage.queued(): OutcomeCopy = car(civic)!!.diagnoses.single().upload
 

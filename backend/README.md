@@ -27,6 +27,7 @@ A Rails API app. It registers installs of the phone app, checks their tokens and
 | `POST /call_transcripts` with one call's transcript | `201` when it is stored, `200` when that `call_id` is already stored for the install, which keeps the first copy. `400` with `error` for a body that is not valid, and nothing is stored. `429` with `transcripts_today` and `daily_transcript_limit` after 50 new calls in a UTC day, or with `why: all_installs_limit` after 2,000 new calls or 25 MB for all installs together. See [call transcripts](#call-transcripts). |
 | `DELETE /call_transcripts` | `204` after every transcript of the install is deleted. The install stays. The phone calls it from **Delete my uploaded transcripts** and **Delete all calls**. |
 | `DELETE /call_transcripts/<call_id>` | `204` after that call's transcript is deleted, or when the install has none with that id. The phone calls it when the user deletes one call. |
+| `PUT /call_transcripts/<call_id>/rating` with `verdict` and `why` | `204` when the rating is stored with the install's transcript of that call. The latest rating wins. `400` with `error` for a body that is not valid. `410` when the install has no transcript of that call, so the phone drops the rating. See [call ratings](#call-ratings). |
 | `GET /call_transcripts?since=<time>` and `GET /call_transcripts/<id>` with `X-Otto-Admin-Key` | `200` with a page of transcripts, or one transcript with its turns and its voice log, for the admin key. `404` without it. See [read the transcripts](#read-the-transcripts). |
 | `POST /diagnostic_logs` with one batch of the phone's diagnostic log | `201` when it is stored, `200` when that `batch_id` is already stored for the install, which keeps the first copy. `400` with `error` for a body that is not valid, and nothing is stored. `429` with `diagnostic_logs_today` and `daily_diagnostic_log_limit` after 60 new batches in a UTC day, or with `why: all_installs_limit` after 20,000 new batches or 50 MB for all installs together. See [diagnostic logs](#diagnostic-logs). |
 | `DELETE /diagnostic_logs` | `204` after every diagnostic log batch of the install is deleted. The install stays. |
@@ -45,7 +46,7 @@ A Rails API app. It registers installs of the phone app, checks their tokens and
 | `DELETE /push_registration` | `204` after the install's push registration and watched cars are deleted. |
 | `GET /up` | `200` when the app boots. |
 
-Every request except `POST /installs`, `GET /app_versions/<platform>`, `GET /admin`, `GET /admin/metrics`, `GET /admin/bills`, `GET /feedback`, `GET /call_transcripts`, `GET /call_transcripts/<id>`, `GET /diagnostic_logs`, `GET /diagnostic_logs/<id>`, `GET /diagnosis_outcomes`, and `GET /up` sends `Authorization: Bearer <token>`. A missing or unknown token gets `401`. So does a request whose install is deleted after its token is checked and before it writes, such as a second `DELETE /install`, a `POST /usage/turns`, a `POST /voice_tokens`, or a `POST /call_transcripts` that races a delete. It leaves no row behind. A body is a JSON object in UTF-8, and anything else gets `400`. It is read only once the token and any limit by address or install have passed. A request body over 4,000,000 bytes gets `413` before it is parsed, chunked or not. Puma closes the connection of a sender that goes over 16,000,000 bytes, `RequestBodyLimit::CUT_OFF_BYTES`. A day is a UTC day.
+Every request except `POST /installs`, `GET /app_versions/<platform>`, `GET /admin`, `GET /admin/metrics`, `GET /admin/bills`, `GET /feedback`, `GET /call_transcripts`, `GET /call_transcripts/<id>`, `GET /diagnostic_logs`, `GET /diagnostic_logs/<id>`, `GET /diagnosis_outcomes`, and `GET /up` sends `Authorization: Bearer <token>`. A missing or unknown token gets `401`. So does a request whose install is deleted after its token is checked and before it writes, such as a second `DELETE /install`, a `POST /usage/turns`, a `POST /voice_tokens`, or a `POST /call_transcripts` that races a delete. It leaves no row behind. A body is a JSON object in UTF-8 with fewer than 1,000 digits in a row, and anything else gets `400`. It is read only once the token and any limit by address or install have passed. A request body over 4,000,000 bytes gets `413` before it is parsed, chunked or not. Puma closes the connection of a sender that goes over 16,000,000 bytes, `RequestBodyLimit::CUT_OFF_BYTES`. A day is a UTC day.
 
 The Gemini relay under `/gemini/` is gone. No app has called it since PR 549, and any install could stream Gemini on the owner's key through it. Only the [consult](#consults) fallback still calls Gemini, from Rails, with `GEMINI_API_KEY`.
 
@@ -388,7 +389,7 @@ The phone posts each finished call made while the switch was on, once, as a JSON
 | Field | Type |
 | --- | --- |
 | `call_id` | The phone's id for the call, 1 to 100 characters. The Android app sends the call's start time in epoch milliseconds. |
-| `started_at` | When the call started, an ISO 8601 time with a zone, such as `Z` or `+02:00`, from 365 days ago to 1 day ahead. |
+| `started_at` | When the call started, an ISO 8601 time with seconds, at most nine decimals, and a zone, such as `2026-12-14T09:00:00.120Z` or `2026-12-14T11:00:00+02:00`, from 365 days ago to 1 day ahead. |
 | `length_ms` | How long the call lasted, whole milliseconds from 0 to one day. |
 | `app_version` | The app's version name, 1 to 40 characters. |
 | `platform` | `android` or `ios`. |
@@ -408,9 +409,15 @@ The phone posts each finished call made while the switch was on, once, as a JSON
 - Each upload logs `call_transcript stored`, `call_transcript repeated`, `call_transcript refused`, or `call_transcript all_installs_refused`, and each delete logs `call_transcripts deleted=<count>`. The log filter hides the turns, the voice log, the car, and the tool answers.
 - A transcript is kept until 1 year after it was uploaded or after its call started, whichever comes first, `CallTranscript::KEPT_FOR`. [The daily expiry](#the-daily-expiry) deletes it.
 
+### Call ratings
+
+Kevin approved on 2026-12-22 that the phone sends the user's rating of a call whose transcript it uploaded. The body holds exactly `verdict`, `good` or `bad`, and `why`. For a bad call, `why` is `not_asked`, `not_said`, `misheard`, `wrong_diagnosis`, `too_slow`, or `something_else`. For a good call it is `null`.
+
+The rating is stored in `rating` and `rating_why` on the transcript's row, so whatever deletes the transcript deletes the rating. A call with no transcript gets `410`, not `404`. A server from before this route answers `404`, which the phone retries later. Each request logs `call_rating stored` or `call_rating no_transcript`.
+
 ### Read the transcripts
 
-- `GET /call_transcripts?since=<ISO 8601 time>` with `X-Otto-Admin-Key` answers `200` with `transcripts`, up to 200 rows uploaded from that time on, oldest first, and `next`, paged as [the feedback](#read-the-feedback) is, in `uploaded_at` and then `id` order. Each row holds `id`, `uploaded_at`, `install_id`, `call_id`, `started_at`, `length_ms`, `app_version`, `platform`, `tools`, `car`, `turns_withheld`, `turn_count`, `log_withheld`, `log_lines`, the number of log lines kept, `tool_answers_withheld`, and `tool_answer_count`, without the turns, the log, or the tool answers.
+- `GET /call_transcripts?since=<ISO 8601 time>` with `X-Otto-Admin-Key` answers `200` with `transcripts`, up to 200 rows uploaded from that time on, oldest first, and `next`, paged as [the feedback](#read-the-feedback) is, in `uploaded_at` and then `id` order. Each row holds `id`, `uploaded_at`, `install_id`, `call_id`, `started_at`, `length_ms`, `app_version`, `platform`, `tools`, `car`, `turns_withheld`, `turn_count`, `log_withheld`, `log_lines`, the number of log lines kept, `tool_answers_withheld`, `rating`, `rating_why`, and `tool_answer_count`, without the turns, the log, or the tool answers.
 - `GET /call_transcripts/<id>` with the key answers `200` with the fields of a listed row except `turn_count`, `log_lines`, and `tool_answer_count`, and with `turns`, `log`, and `tool_answers`, or `404` for an id that is not there.
 - The key is `FEEDBACK_READ_KEY`, with the same rules as for feedback. Without it, both routes answer `404`.
 
@@ -423,7 +430,7 @@ The phone uploads its own log of the adapter and the car outside calls, so the t
 | `batch_id` | The phone's random id for the batch, 8 to 64 characters of `A-Z`, `a-z`, `0-9`, `_`, and `-`. |
 | `app_version`, `platform` | As for a transcript. |
 | `dropped` | How many lines the phone dropped before this batch, a whole number from 0. |
-| `lines` | 1 to 1,500 objects with exactly `at` (an ISO 8601 time with a zone, from 1970 to 2100), `topic` (`ble`, `elm`, `scan`, `live`, `garage`, or `crash`), and `line` (at most 300 characters). |
+| `lines` | 1 to 1,500 objects with exactly `at` (an ISO 8601 time as for a transcript's `started_at`, from 1970 to 2100), `topic` (`ble`, `elm`, `scan`, `live`, `garage`, or `crash`), and `line` (at most 300 characters). |
 
 - A field outside this table gets `400`. No string may hold a null byte.
 - A line that holds a VIN, by [the VIN check](#the-vin-check), is withheld and counted in `lines_withheld`. A VIN in `app_version` refuses the batch. `batch_id` is not checked, because a random id can look like a VIN by chance.
@@ -447,7 +454,7 @@ A full disk stops the database for every user, so calls and logs each have a dai
 
 A diagnosis outcome is one case: a car's problem, the repair kinds that Otto ranked for it, and what came of the repair. The backend scores how often Otto was right from these cases, as [the eval-set plan](../docs/proposals/eval-set.md#e6-upload-outcomes-and-score-them) describes. Kevin agreed on 2026-12-19 that the phone sends each outcome under **Help improve Otto**.
 
-The phone sends a case with `PUT /diagnosis_outcomes/<outcome_id>` when Otto makes the diagnosis, and again each time the case changes. The `outcome_id` is the phone's id for the case, a UUID such as `7f3c2a10-5b4e-4d8a-9c61-2e0f1a9b7c35`. The body is a JSON object with exactly these fields. A field with no value is `null`, never left out, except `grade`.
+The phone sends a case with `PUT /diagnosis_outcomes/<outcome_id>` when Otto makes the diagnosis, and again each time the case changes. The `outcome_id` is the phone's id for the case, a UUID such as `7f3c2a10-5b4e-4d8a-9c61-2e0f1a9b7c35`. The body is a JSON object with exactly these fields. A field with no value is `null`, never left out, except `grade` and `evidence`.
 
 | Field | Type |
 | --- | --- |
@@ -458,6 +465,7 @@ The phone sends a case with `PUT /diagnosis_outcomes/<outcome_id>` when Otto mak
 | `result` | `open`, `fixed`, `confirmed`, or `failed`. |
 | `fixed`, `proof`, `days_to_result` | What the result allows, as in the next table. |
 | `grade` | How well the result is proven: `gold`, `silver`, `bronze`, or `set_aside`. Left out when the case has no result to grade, and by app versions from before grades. |
+| `evidence` | Optional. The rest of [the repair case](#the-evidence-of-a-case). Left out for a diagnosis made before the app kept it. |
 | `app_version`, `platform` | As for a transcript. |
 
 | `result` | Meaning | `fixed` | `proof` | `days_to_result` |
@@ -469,13 +477,40 @@ The phone sends a case with `PUT /diagnosis_outcomes/<outcome_id>` when Otto mak
 
 - The latest copy wins, whatever its result. A phone may send a confirmed case as `open` again when the user deletes the repair from the log.
 - A repair kind or a symptom is snake case, such as `vacuum_leak`, at most 40 characters. The backend checks the form only, so it holds no copy of the phone's tables, and a kind added to the app needs no backend change.
-- A field outside the first table, a missing field, or a combination that the second table does not allow gets `400`. The combinations are `DiagnosisOutcomeForm::RESULT_RULES`. A VIN in the car's `make` or `model` or in `codes` also gets `400`.
+- A field outside the first table, a missing field, or a combination that the second table does not allow gets `400`. The combinations are `DiagnosisOutcomeForm::RESULT_RULES`. A VIN in the car's `make` or `model`, in `codes`, or in any text of `evidence` also gets `400`.
 - The row in `diagnosis_outcomes` keeps the install id, the `outcome_id`, the fields above, `created_at`, and `uploaded_at`. `created_at` is when the backend first stored the case, and a replacement keeps it. `uploaded_at` moves on each replacement. `(install_id, outcome_id)` is unique, so two installs never share a case.
 - Under the install's lock, a new case counts the install's cases first stored today. At 20 it gets `429` and nothing is stored. The cap is `DiagnosisOutcome::DAILY_LIMIT`. A replacement has no limit and does not count.
-- Each upload logs `diagnosis_outcome stored`, `diagnosis_outcome replaced`, `diagnosis_outcome repeated`, or `diagnosis_outcome refused`. The log filter hides the car, the codes, and the symptom.
+- Each upload logs `diagnosis_outcome stored`, `diagnosis_outcome replaced`, `diagnosis_outcome repeated`, or `diagnosis_outcome refused`. The log filter hides the car, the codes, the symptom, and the evidence.
 - A case is kept for 1 year after its last upload, `DiagnosisOutcome::KEPT_FOR`. [The daily expiry](#the-daily-expiry) deletes it, and `DELETE /install` deletes it with the install.
 
-App versions from before the `PUT` send `POST /diagnosis_outcomes` once, when a scan has confirmed or failed a repair. Its body also holds `outcome_id`, has no `symptom` or `proof`, needs at least one code, and allows only `confirmed` and `failed`. The backend stores it with the proof `scan`. A repeat answers `200` and keeps the first copy.
+App versions from before the `PUT` send `POST /diagnosis_outcomes` once, when a scan has confirmed or failed a repair. Its body also holds `outcome_id`, has no `symptom` or `proof`, needs at least one code, and allows only `confirmed` and `failed`. The backend stores it with the proof `scan`. A repeat answers `200` and keeps the first copy. This route refuses `evidence`.
+
+### The evidence of a case
+
+Kevin approved these fields on 2026-12-22, kept for 1 year with the case. `evidence` is an object with exactly these fields. Each may be `null` when it is not known, except `codes_back`. `CaseEvidenceForm` holds the rules.
+
+| Field | Type |
+| --- | --- |
+| `gearbox` | `Automatic`, `Manual`, `Cvt`, `DualClutch`, or `AutomatedManual`. |
+| `speeds` | The number of gears, a whole number from 1 to 20. |
+| `miles` | The miles on the car at the diagnosis, a multiple of 5,000. |
+| `cost_cents` | What the logged repair cost, in whole cents of the phone's own currency, up to 99,999,999. The phone keeps no currency with a cost, so the case names none. |
+| `codes_back` | The codes that came back after the repair. `[]` when none did. |
+| `before`, `after` | What the car said around the diagnosis, and after the repair. |
+
+`before` and `after` are objects with exactly these fields, and each may be `null`.
+
+| Field | Type |
+| --- | --- |
+| `stored`, `pending`, `permanent` | Trouble codes, as in `codes`. `null` means that the list was not read, and `[]` means that it was read and empty. |
+| `freeze_frame` | An object with exactly `code` and `values`, an object with a number for each reading name. |
+| `outside_c` | The outside temperature, from -60 to 215 °C. |
+| `pressure_kpa` | The air pressure, from 0 to 255 kPa. |
+| `readings` | A summary of one drive: an object that holds `low`, `middle`, `high`, and `samples` for each reading name. `middle` is the median, and `samples` counts the values behind it. |
+
+- A reading name is the app's own name for it, such as `CoolantTemperature`, at most 40 characters, and an object holds at most 60. A value is in the unit of the car's standard, such as °C, km/h, or kPa, from -100,000 to 100,000.
+- A field outside these tables, or a missing one, refuses the whole case. The phone then sends the case once more without `evidence`.
+- A replacement without `evidence` clears it.
 
 ### The grades
 

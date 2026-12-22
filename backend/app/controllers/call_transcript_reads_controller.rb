@@ -1,7 +1,7 @@
 class CallTranscriptReadsController < ActionController::API
   include AdminRead
 
-  LISTED = %i[id uploaded_at install_id call_id started_at length_ms app_version platform tools car turns_withheld log_withheld tool_answers_withheld].freeze
+  LISTED = %i[id uploaded_at install_id call_id started_at length_ms app_version platform tools car turns_withheld log_withheld tool_answers_withheld rating rating_why].freeze
   PAGE = 200
 
   def index

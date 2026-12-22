@@ -43,6 +43,8 @@ class PastCallEditsTest {
     private val server = object : TranscriptUploads {
         override suspend fun upload(call: PastCall) = ServerAnswer.Done
 
+        override suspend fun rate(started: Instant, rating: CallRating.Told) = ServerAnswer.Done
+
         override suspend fun delete(started: Instant) = serverAnswer.also { serverDeletes += started }
 
         override suspend fun deleteAll() = serverAnswer.also { serverDeletes += null }

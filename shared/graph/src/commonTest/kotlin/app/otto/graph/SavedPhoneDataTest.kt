@@ -2,7 +2,6 @@ package app.otto.graph
 
 import app.otto.backend.InstallToken
 import app.otto.backend.NoPushServer
-import app.otto.backend.TokenStore
 import app.otto.garage.CrashKeeper
 import app.otto.garage.Garage
 import app.otto.garage.NearbyAdapter
@@ -195,14 +194,6 @@ class SavedPhoneDataTest {
         lines = listOf(PastLine.Said(Who.User, "It shakes at idle.", 3.seconds)),
         training = TrainingCopy.Due,
     )
-
-    private object NoToken : TokenStore {
-        override fun read(): String? = null
-
-        override fun write(token: String) = Unit
-
-        override fun clear() = Unit
-    }
 
     private companion object {
         val CIVIC = CarId("civic")
