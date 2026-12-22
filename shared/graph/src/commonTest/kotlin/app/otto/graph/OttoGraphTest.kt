@@ -1,5 +1,6 @@
 package app.otto.graph
 
+import app.otto.backend.NoPushServer
 import app.otto.garage.OutcomeUploads
 import app.otto.model.CarId
 import app.otto.voice.CallDistiller
@@ -76,6 +77,7 @@ class OttoGraphTest {
                 feedback += it
                 FeedbackSent.Sent
             },
+            NoPushServer,
         ),
     )
 }

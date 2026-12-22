@@ -6,6 +6,7 @@ import app.otto.backend.BackendAccountServer
 import app.otto.backend.BackendInstallRemoval
 import app.otto.backend.BackendLogUploads
 import app.otto.backend.BackendOutcomeUploads
+import app.otto.backend.BackendPushRegistrations
 import app.otto.backend.BackendRefused
 import app.otto.backend.BackendRegistration
 import app.otto.backend.BackendTranscriptUploads
@@ -18,6 +19,7 @@ import app.otto.backend.InstallToken
 import app.otto.backend.NoBackendKnowledge
 import app.otto.backend.NoLogServer
 import app.otto.backend.NoOutcomeServer
+import app.otto.backend.NoPushServer
 import app.otto.backend.NoTranscriptServer
 import app.otto.backend.NoWantedBuilds
 import app.otto.backend.Platform
@@ -35,6 +37,7 @@ import app.otto.graph.MemoryFiles
 import app.otto.graph.OttoGraph
 import app.otto.graph.PhoneFiles
 import app.otto.graph.UpdatePorts
+import app.otto.graph.RecallTap
 import app.otto.graph.UserSwitches
 import app.otto.graph.VendorLinks
 import app.otto.model.Units
@@ -43,8 +46,8 @@ import app.otto.voice.AudioMode
 import app.otto.voice.CallAsk
 import app.otto.voice.CallAudio
 import app.otto.voice.CallCar
-import app.otto.voice.CallLog
 import app.otto.voice.CallClips
+import app.otto.voice.CallLog
 import app.otto.voice.ClipsAhead
 import app.otto.voice.DeleteOutcome
 import app.otto.voice.Feedback
@@ -110,6 +113,7 @@ class OttoPhone(backendUrl: String, tokens: TokenStore, onnx: OnnxModels, notifi
     private val clips = ClipsAhead(background, log) { BundleClipFiles().let { CallClips.of(FixedClips.load(it, AvAudioClipDecoder(it), log), Random.Default) } }
     private val remembering = DefaultsRemembers()
     private val helping = DefaultsHelpImprove()
+    private val recallAlerting = DefaultsRecallAlerts()
     private val consent = DefaultsAiConsent()
     private val shown = MutableStateFlow(false)
     private val radio = CoreBluetoothRadio(garageLog)
@@ -127,8 +131,9 @@ class OttoPhone(backendUrl: String, tokens: TokenStore, onnx: OnnxModels, notifi
             outcomes = install?.let { BackendOutcomeUploads(backendCalls, it, backendUrl, appVersion(), Platform.Iphone) } ?: NoOutcomeServer,
             logs = install?.let { BackendLogUploads(backendCalls, it, backendUrl, appVersion(), Platform.Iphone) } ?: NoLogServer,
             feedback = direct?.feedback ?: NoFeedbackBox,
+            push = install?.let { BackendPushRegistrations(backendCalls, it, backendUrl, appVersion(), Platform.Iphone) } ?: NoPushServer,
         ),
-        UserSwitches(remembering.on, helping.on),
+        UserSwitches(remembering.on, helping.on, recallAlerting.on),
         linkOpen = flowOf(true),
         appShown = shown,
         { Units.ofRegion(NSLocale.autoupdatingCurrentLocale.countryCode.orEmpty()) },
@@ -182,6 +187,8 @@ class OttoPhone(backendUrl: String, tokens: TokenStore, onnx: OnnxModels, notifi
     val remembers: Boolean get() = remembering.on.value
 
     val helpsImprove: Boolean get() = helping.on.value
+
+    val recallAlerts: Boolean get() = recallAlerting.on.value
 
     val agreedToAi: Boolean get() = consent.agreed
 
@@ -252,6 +259,17 @@ class OttoPhone(backendUrl: String, tokens: TokenStore, onnx: OnnxModels, notifi
     fun remember(on: Boolean) = remembering.choose(on)
 
     fun helpImprove(on: Boolean) = helping.choose(on)
+
+    fun recallAlert(on: Boolean) = recallAlerting.choose(on)
+
+    fun pushToken(token: String) {
+        graph.pushToken.value = token
+    }
+
+    fun recallCar(data: Map<Any?, *>): String? {
+        val tap = RecallTap.of(data.entries.associate { (key, value) -> key.toString() to value?.toString() }) ?: return null
+        return graph.garage.garage.value?.let(tap::carIn)?.value
+    }
 
     fun agreeToAi() = consent.agree()
 

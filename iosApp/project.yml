@@ -58,12 +58,15 @@ targets:
         product: FirebaseCore
       - package: Firebase
         product: FirebaseCrashlytics
+      - package: Firebase
+        product: FirebaseMessaging
       - package: GoogleSignIn
         product: GoogleSignIn
     entitlements:
       path: Otto/Otto.entitlements
       properties:
         com.apple.developer.applesignin: [Default]
+        aps-environment: development
     info:
       path: Otto/Info.plist
       properties:

@@ -1,0 +1,1 @@
+Otto tells you when a new safety recall is issued for a car in your garage.
