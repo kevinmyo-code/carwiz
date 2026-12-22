@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_22_000030) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_22_000031) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -246,15 +246,15 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_000030) do
   end
 
   add_foreign_key "app_checks", "installs", on_delete: :cascade
-  add_foreign_key "call_transcripts", "installs"
-  add_foreign_key "consults", "installs"
-  add_foreign_key "diagnosis_outcomes", "installs"
-  add_foreign_key "diagnostic_logs", "installs"
-  add_foreign_key "feedbacks", "installs"
+  add_foreign_key "call_transcripts", "installs", on_delete: :cascade
+  add_foreign_key "consults", "installs", on_delete: :cascade
+  add_foreign_key "diagnosis_outcomes", "installs", on_delete: :cascade
+  add_foreign_key "diagnostic_logs", "installs", on_delete: :cascade
+  add_foreign_key "feedbacks", "installs", on_delete: :cascade
   add_foreign_key "installs", "users"
-  add_foreign_key "knowledge_lookup_hours", "installs"
+  add_foreign_key "knowledge_lookup_hours", "installs", on_delete: :cascade
   add_foreign_key "pack_complaint_counts", "vehicle_knowledge_packs", on_delete: :cascade
   add_foreign_key "pack_recalls", "vehicle_knowledge_packs", on_delete: :cascade
-  add_foreign_key "usage_turns", "installs"
-  add_foreign_key "voice_talks", "installs"
+  add_foreign_key "usage_turns", "installs", on_delete: :cascade
+  add_foreign_key "voice_talks", "installs", on_delete: :cascade
 end

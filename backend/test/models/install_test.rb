@@ -23,6 +23,14 @@ class InstallTest < ActiveSupport::TestCase
     assert_equal 5, install.turns_on(Date.current, TurnCap::ALERT)
   end
 
+  test "the database deletes every row that points at an install with the install" do
+    connection = ActiveRecord::Base.connection
+    keys = connection.tables.flat_map { connection.foreign_keys(it) }.select { it.to_table == "installs" }
+
+    assert_includes keys.map(&:from_table), "diagnostic_logs"
+    assert_empty keys.reject { it.on_delete == :cascade }.map(&:from_table)
+  end
+
   test "a voice key refused at the all installs cap leaves the install's count unchanged" do
     install, = Install.register
     VoiceKeyDay.take(Date.current) until VoiceKeyDay.used_up?(Date.current)
