@@ -68,6 +68,20 @@ class GuestCarStaysOutTest {
     private val nothing = null to emptyList<Nothing>()
 
     @Test
+    fun aFriendsCarWithNoVinThatWasReadWithTheKeyOffIsNotSavedAfterTheCallMovesBack() = runTest {
+        val friendsCarWithNoVin = truckWithNoVin
+        val watch = watchWithATruckAddedByHand()
+        watch.callMovesToTheFriendsCar()
+        radio.replies = friendsCarWithNoVin + listOf("0100", "0902", "03", "07", "0A", "0101").associateWith { "UNABLE TO CONNECT" }
+        assertIs<ReadEnd.Failed>(watch.scanning.read(dongle, ScanUse.Guest(SinceClearedAsk.Skip)))
+        radio.replies = friendsCarWithNoVin
+        radio.links.last().replies = friendsCarWithNoVin
+        watch.callMovesBackToTheTruck()
+        advanceTimeBy(6.minutes)
+        assertEquals(nothing, savedOn(truck))
+    }
+
+    @Test
     fun aFriendsCarStillOnTheAdapterIsNotSavedAfterTheCallMovesBack() = runTest {
         friendsCarReadInTheCall().callMovesBackToTheTruck()
         advanceTimeBy(6.minutes)

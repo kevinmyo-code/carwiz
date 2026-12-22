@@ -180,6 +180,17 @@ class CarWithNoVinTest {
     }
 
     @Test
+    fun aScanWithTheKeyOffNamesTheCarForTheScansOnceTheKeyIsOn() = runTest {
+        val watch = started()
+        saved.update { it.add(wagon, "Old wagon", corollaVin) }
+        radio.replies = keyOff
+        assertIs<ReadEnd.Failed>(watch.scanning.read(dongle, target = wagon))
+        carAnswers(parked)
+        advanceTimeBy(6.minutes)
+        assertEquals(listOf(codes("P0133")), storedCodes(wagon))
+    }
+
+    @Test
     fun theCarTakesItsScansAfterACallAboutAGuestCarAndARestart() = runTest {
         val watch = startedAndScanned()
         callUp.value = true
