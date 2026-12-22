@@ -26,6 +26,7 @@ import app.otto.garage.SavedCar
 import app.otto.garage.ScanState
 import app.otto.garage.TakeStep
 import app.otto.garage.guide.checkedRepairGuides
+import app.otto.garage.healthTimeline
 import app.otto.garage.ottosTake
 import app.otto.garage.repairToTap
 import app.otto.garage.serviceDue
@@ -37,6 +38,7 @@ import app.otto.storage.CarPhoto
 import app.otto.theme.OttoSpace
 import app.otto.theme.OttoTheme
 import kotlin.time.Clock
+import kotlinx.datetime.TimeZone
 
 @Composable
 fun CarDashboard(
@@ -55,6 +57,7 @@ fun CarDashboard(
     onCall: () -> Unit,
     onAsk: (TakeStep) -> Unit,
     onRepairAnswer: (RepairTap, RepairWorked) -> Unit,
+    onHealthHistory: () -> Unit,
     onLiveData: () -> Unit,
     onDriveHistory: () -> Unit,
     onGuides: () -> Unit,
@@ -67,6 +70,7 @@ fun CarDashboard(
     val due = remember(car) { car.serviceDue(Clock.System.now()) }
     val take = remember(car, openIssues) { car.ottosTake(Clock.System.now(), openIssues) }
     val tap = remember(car) { car.repairToTap(Clock.System.now()) }
+    val health = remember(car) { car.healthTimeline(Clock.System.now(), TimeZone.currentSystemDefault()) }
     val last = car.scans.lastOrNull()
     val guides = remember(car.details) { checkedRepairGuides.forCar(car.details).size }
     val below = Modifier.padding(top = OttoSpace.apart)
@@ -86,7 +90,7 @@ fun CarDashboard(
             item { CodesSection(last?.reads, car.details.make, onOpenCode, below) }
             item { ListBlock(below) { OpenRow(stringResource(R.string.codes_entry), stringResource(R.string.codes_entry_about), onCodes) } }
             last?.reads?.bmwEngine?.let { item { BmwCodesSection(it, car.details, below) } }
-            item { HistorySection(car, below) }
+            health?.takeIf { it.fillsABlock }?.let { item { HealthHistoryBlock(it, car.details.make, onHealthHistory, below) } }
             item { MaintenanceSection(car, due, units, onMaintenance, below) }
             item { LiveDataEntry(onLiveData, below) }
             item { DriveHistoryRow(onDriveHistory, below) }
@@ -95,13 +99,7 @@ fun CarDashboard(
             item { CarDetailsSection(car, photo, photoActions, units, onRename = { renaming = true }, below) }
             item { ScanPanel(scan, scanActions, below) }
         }
-        Foot {
-            if (callLive) {
-                CallPill(stringResource(R.string.home_return), about = null, onCall)
-            } else {
-                CallPill(stringResource(R.string.call_otto), stringResource(R.string.home_call_about, car.name), onCall)
-            }
-        }
+        CarCallFoot(car.name, callLive, onCall)
     }
     if (renaming) RenameSheet(car.name, onRename = { onRename(it); renaming = false }, onDismiss = { renaming = false })
 }
@@ -172,6 +170,7 @@ private fun CarPreview() {
             onCall = {},
             onAsk = {},
             onRepairAnswer = { _, _ -> },
+            onHealthHistory = {},
             onLiveData = {},
             onDriveHistory = {},
             onGuides = {},

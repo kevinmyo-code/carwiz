@@ -27,6 +27,7 @@ import app.otto.cartools.guestCall
 import app.otto.garage.ScanState
 import app.otto.garage.hasVinOf
 import app.otto.garage.lamp
+import app.otto.model.CarId
 import app.otto.model.Units
 import app.otto.settings.Appearance
 import app.otto.theme.OttoTheme
@@ -97,7 +98,7 @@ fun OttoApp(
     val openIssues = remember(shelf, remembers) { if (remembers) shelf.openIssues() else emptyMap() }
     var route by rememberSaveable(stateSaver = Route.Saver) { mutableStateOf<Route>(Route.Home) }
     val driveRoute = route as? Route.DriveHistory
-    val openCar = (route as? Route.Car)?.id ?: driveRoute?.car
+    val openCar = (route as? Route.Car)?.id ?: driveRoute?.car ?: (route as? Route.HealthHistory)?.car
     val scanActions = rememberScanActions(viewModel, target = openCar, companion)
     val use = rememberCompanionFirst(companion, viewModel::use)
     val adapterActions = remember(scanActions, use) { scanActions.copy(onPick = use) }
@@ -108,6 +109,15 @@ fun OttoApp(
     val startCall = { startCallOn(garage.callCar(), null) }
     val callLive = callScreen != null && !callScreen.call.over
     val onCallScreen = callScreen != null && callShown
+
+    val callAboutCar = { id: CarId ->
+        if (callLive) {
+            calls.showLiveCall()
+        } else {
+            viewModel.select(id)
+            startCallOn(CallCar.Garage, null)
+        }
+    }
 
     LaunchedEffect(scan) {
         val found = scan as? ScanState.Found ?: return@LaunchedEffect
@@ -263,6 +273,13 @@ fun OttoApp(
                             onBack = { route = driveRoute.back },
                             modifier = screen,
                         )
+                        car != null && route is Route.HealthHistory -> HealthHistoryRoute(
+                            car = car,
+                            callLive = callLive,
+                            onCall = { callAboutCar(car.id) },
+                            onBack = { route = Route.Car(car.id) },
+                            modifier = screen,
+                        )
                         frameRoute != null && frameCar != null -> FreezeFrameRoute(
                             car = frameCar,
                             code = frameRoute.code,
@@ -284,19 +301,13 @@ fun OttoApp(
                             onSwitch = { route = Route.Garage },
                             onRename = { viewModel.rename(car.id, it) },
                             onMaintenance = { route = Route.Maintenance(car.id) },
-                            onCall = {
-                                if (callLive) {
-                                    calls.showLiveCall()
-                                } else {
-                                    viewModel.select(car.id)
-                                    startCallOn(CallCar.Garage, null)
-                                }
-                            },
+                            onCall = { callAboutCar(car.id) },
                             onAsk = { step ->
                                 viewModel.select(car.id)
                                 startCallOn(CallCar.Garage, step.callAsk())
                             },
                             onRepairAnswer = { tap, worked -> viewModel.answerRepair(car.id, tap, worked) },
+                            onHealthHistory = { route = Route.HealthHistory(car.id) },
                             onLiveData = { route = Route.LiveData(car.id) },
                             onDriveHistory = { route = Route.DriveHistory(car.id) },
                             onGuides = { route = Route.RepairGuides(car.id) },

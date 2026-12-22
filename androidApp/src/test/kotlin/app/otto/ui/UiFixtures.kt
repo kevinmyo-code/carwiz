@@ -14,6 +14,8 @@ import app.otto.model.ServiceEntry
 import app.otto.model.Vin
 import app.otto.obd.CarOdometer
 import app.otto.obd.CarScan
+import app.otto.obd.CodeMeaning
+import app.otto.obd.CodeMeanings
 import app.otto.obd.DtcCode
 import app.otto.obd.FreezeFrame
 import app.otto.obd.LivePid
@@ -29,6 +31,8 @@ import kotlinx.datetime.TimeZone
 val corollaVin = Vin.parse("2T1BURHE0JC000001")!!
 
 fun codes(vararg text: String): Reading<List<DtcCode>> = Reading.Read(text.map { DtcCode.parse(it)!! })
+
+fun meaning(code: String) = (CodeMeanings.of(DtcCode.parse(code)!!, null) as CodeMeaning.Known).text
 
 fun reads(
     stored: Reading<List<DtcCode>> = codes(),

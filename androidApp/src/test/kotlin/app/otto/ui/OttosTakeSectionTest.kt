@@ -153,6 +153,7 @@ class OttosTakeSectionTest {
                     onRepairAnswer = { _, _ -> },
                     onLiveData = {},
                     onCodes = {},
+                    onHealthHistory = {},
                     onDriveHistory = {},
                     onGuides = {},
                     onOpenCode = {},

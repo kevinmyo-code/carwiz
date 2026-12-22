@@ -180,6 +180,7 @@ class ThemedScreensTest {
         onRepairAnswer = { _, _ -> },
         onLiveData = {},
         onCodes = {},
+        onHealthHistory = {},
         onDriveHistory = {},
         onGuides = {},
         onOpenCode = {},

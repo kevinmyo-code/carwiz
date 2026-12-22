@@ -58,6 +58,7 @@ class MaintenanceSectionTest {
                 onRepairAnswer = { _, _ -> },
                 onLiveData = {},
                 onCodes = {},
+                onHealthHistory = {},
                 onDriveHistory = {},
                 onGuides = {},
                 onOpenCode = {},

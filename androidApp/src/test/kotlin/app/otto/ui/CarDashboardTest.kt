@@ -7,6 +7,7 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
@@ -22,9 +23,6 @@ import app.otto.model.OdometerReading
 import app.otto.model.OdometerReadings
 import app.otto.model.OdometerSource
 import app.otto.model.Units
-import app.otto.obd.CodeMeaning
-import app.otto.obd.CodeMeanings
-import app.otto.obd.DtcCode
 import app.otto.obd.Reading
 import app.otto.theme.OttoTheme
 import kotlin.test.Test
@@ -62,6 +60,7 @@ class CarDashboardTest {
                 onRepairAnswer = { _, _ -> },
                 onLiveData = { taps += "live" },
                 onCodes = { taps += "codes" },
+                onHealthHistory = { taps += "health history" },
                 onDriveHistory = { taps += "drive history" },
                 onGuides = { taps += "repair guides" },
                 onOpenCode = { taps += "open ${it.value}" },
@@ -73,8 +72,6 @@ class CarDashboardTest {
         compose.onNode(hasScrollAction()).performScrollToNode(hasText(text))
         compose.onAllNodesWithText(text).onFirst().assertExists()
     }
-
-    private fun meaning(code: String) = (CodeMeanings.of(DtcCode.parse(code)!!, null) as CodeMeaning.Known).text
 
     private fun known(car: SavedCar) = car.copy(
         vin = corollaVin,
@@ -258,13 +255,26 @@ class CarDashboardTest {
     }
 
     @Test
-    fun historyListsCodesFromEarlierScansWithTheDayLastSeen() {
-        val car = car("Corolla", reads(stored = codes("P0442")), reads())
-        show(car)
-        find("History")
-        find("P0442")
-        find(meaning("P0442"))
-        find(dayText(car.scans.first().at))
+    fun theHealthHistoryBlockOpensItsScreen() {
+        show(car("Corolla", reads(stored = codes("P0442")), reads()))
+        find("Health history")
+        compose.onNodeWithText("Health history").performClick()
+        assertEquals(listOf("health history"), taps)
+    }
+
+    @Test
+    fun theHealthHistoryBlockNamesThreeCodesAndCountsTheRest() {
+        show(car("Corolla", reads(stored = codes("P0442", "P0171", "P0300", "P0420", "P0456"))))
+        find("And 2 more")
+        compose.onNodeWithContentDescription("P0171, ${meaning("P0171")}", substring = true).assertExists()
+        compose.onNodeWithContentDescription("P0456, ${meaning("P0456")}", substring = true).assertDoesNotExist()
+    }
+
+    @Test
+    fun aCarWithOneCleanScanHasNoHealthHistoryYet() {
+        show(car("Corolla", reads()))
+        find("Drive history")
+        compose.onNodeWithText("Health history").assertDoesNotExist()
     }
 
     @Test

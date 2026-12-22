@@ -53,6 +53,7 @@ class RepairCardShotsTest {
                     onAsk = {},
                     onRepairAnswer = { _, _ -> },
                     onLiveData = {},
+                    onHealthHistory = {},
                     onDriveHistory = {},
                     onGuides = {},
                     onOpenCode = {},

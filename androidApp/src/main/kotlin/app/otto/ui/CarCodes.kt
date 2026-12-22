@@ -14,9 +14,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import app.otto.R
 import app.otto.garage.ActiveCode
-import app.otto.garage.SavedCar
 import app.otto.garage.activeCodes
-import app.otto.garage.scanHistory
 import app.otto.obd.CarScan
 import app.otto.obd.CodeKind
 import app.otto.obd.DtcCode
@@ -70,19 +68,6 @@ fun CodeLines(code: String, meaning: String, meaningColor: Color, modifier: Modi
 fun chipTone(kind: CodeKind): ChipTone = when (kind) {
     CodeKind.Pending -> ChipTone.Neutral
     CodeKind.Stored, CodeKind.Permanent -> ChipTone.Alert
-}
-
-@Composable
-fun HistorySection(car: SavedCar, modifier: Modifier = Modifier) {
-    val history = car.scanHistory()?.codes.orEmpty()
-    if (history.isEmpty()) return
-    ListBlock(modifier, head = stringResource(R.string.history)) {
-        Ruled(history) { sighting ->
-            CodeLines(sighting.code.value, codeMeaning(sighting.code, car.details.make), OttoTheme.colors.muted) {
-                Text(dayText(sighting.lastSeen), style = OttoTheme.type.small, color = OttoTheme.colors.muted)
-            }
-        }
-    }
 }
 
 @Composable
