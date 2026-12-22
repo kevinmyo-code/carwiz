@@ -7,7 +7,6 @@ import app.otto.garage.intervalForms
 import app.otto.garage.mileageText
 import app.otto.garage.SavedCar
 import app.otto.garage.mostUrgentFirst
-import app.otto.garage.scanHistory
 import app.otto.garage.serviceDue
 import app.otto.garage.shown
 import app.otto.garage.summary
@@ -21,8 +20,6 @@ import app.otto.model.ServiceItem
 import app.otto.model.ServiceWork
 import app.otto.model.Units
 import kotlin.time.Instant
-
-class CodeSightingView internal constructor(val code: String, val meaning: CodeMeaningView, val lastSeenSeconds: Double)
 
 class ServiceEntryView internal constructor(
     val work: WorkView,
@@ -85,10 +82,6 @@ object NotDueStateView : DueStateView()
 
 object MilesNotKnownStateView : DueStateView()
 
-internal fun historyView(car: SavedCar): List<CodeSightingView> = car.scanHistory()?.codes.orEmpty().map {
-    CodeSightingView(it.code.value, codeMeaningView(it.code, car.details.make), epochSeconds(it.lastSeen))
-}
-
 internal fun maintenanceView(car: SavedCar, units: Units, now: Instant): MaintenanceView {
     val due = car.serviceDue(now)
     return MaintenanceView(
@@ -132,12 +125,12 @@ internal fun entryView(entry: ServiceEntry, units: Units, stored: StoredEntryVie
     entry.details.note?.text,
 )
 
-private fun workView(work: ServiceWork): WorkView = when (work) {
+internal fun workView(work: ServiceWork): WorkView = when (work) {
     is ServiceWork.Listed -> ListedWorkView(work.item.name)
     is ServiceWork.Described -> DescribedWorkView(work.text)
 }
 
-private fun doneView(done: DoneWhen): DoneView = when (done) {
+internal fun doneView(done: DoneWhen): DoneView = when (done) {
     is DoneWhen.On -> DoneOnView(done.day.year, done.day.month.ordinal + 1, done.day.day)
     is DoneWhen.About -> DoneAboutView(epochSeconds(done.roughly))
 }

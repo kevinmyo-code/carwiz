@@ -16,6 +16,7 @@ struct CarScreen: View {
     let onLiveData: () -> Void
     let onSwitch: () -> Void
     let onDriveHistory: () -> Void
+    let onHealthHistory: () -> Void
     let onGuides: () -> Void
     let onOpenCode: (CarCodes.Row) -> Void
     let onCodes: () -> Void
@@ -46,8 +47,8 @@ struct CarScreen: View {
                         if let bmw = car.codes?.bmw {
                             BmwCodesSection(codes: bmw)
                         }
-                        if !car.history.isEmpty {
-                            HistorySection(history: car.history)
+                        if let history = car.healthHistory, history.fillsABlock {
+                            HealthHistoryBlock(shown: history, onOpen: onHealthHistory)
                         }
                         MaintenanceSection(maintenance: car.maintenance, odometer: car.about.odometer, onOpen: onMaintenance)
                         LiveDataEntry(onOpen: onLiveData)
