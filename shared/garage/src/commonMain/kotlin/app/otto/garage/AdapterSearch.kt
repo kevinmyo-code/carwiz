@@ -27,6 +27,7 @@ internal class AdapterSearch(
     private val radio: AdapterRadio,
     private val turn: Mutex,
     private val state: MutableStateFlow<ScanState>,
+    private val sighted: (String) -> Unit,
     private val log: DebugLog,
 ) {
     private var running: Search? = null
@@ -67,6 +68,7 @@ internal class AdapterSearch(
             radio.sightings()
                 .runningFold(emptyMap<String, NearbyAdapter>()) { known, sighting ->
                     val before = known[sighting.address]
+                    if (before == null) sighted(sighting.address)
                     if (before == null || (before.name == null && sighting.name != null)) log("seen ${sighting.address} ${sighting.name}")
                     known + (sighting.address to (sighting.takeIf { it.name != null } ?: before ?: sighting))
                 }

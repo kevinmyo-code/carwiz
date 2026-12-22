@@ -28,10 +28,11 @@ class Scanning(
     private val readOpenLink: suspend (NearbyAdapter, FrameWanted) -> Connection<ScanOutcome>,
     private val decodeVin: suspend (Vin) -> VinDecode,
     private val log: DebugLog = DebugLog.Off,
+    sighted: (String) -> Unit = {},
 ) {
     private val current = MutableStateFlow<ScanState>(ScanState.Idle)
     private val turn = Mutex()
-    private val searches = AdapterSearch(radio, turn, current, log)
+    private val searches = AdapterSearch(radio, turn, current, sighted, log)
     private val readsInFlight = MutableStateFlow(0)
     private val refreshesInFlight = MutableStateFlow(0)
     private val oneRead = Mutex()
@@ -165,7 +166,7 @@ class Scanning(
     }
 
     suspend fun refresh(adapter: NearbyAdapter): CarAnswered =
-        if (refresh(adapter, RefreshAsk.Timer) == ScanNow.NoAnswer) CarAnswered.No else CarAnswered.Yes
+        if (refresh(adapter, RefreshAsk.Timer).carAnswered) CarAnswered.Yes else CarAnswered.No
 
     internal suspend fun scanNow(adapter: NearbyAdapter): ScanNow = refresh(adapter, RefreshAsk.User)
 
@@ -173,15 +174,20 @@ class Scanning(
         val mark = garage.eraseMark()
         turn.withLock { refreshesInFlight.value++ }
         try {
-            return refreshOpenLink(adapter, mark, ask)
+            return readAndFile(adapter, mark, ask)
         } finally {
             withContext(NonCancellable) { turn.withLock { refreshesInFlight.value-- } }
         }
     }
 
-    private suspend fun refreshOpenLink(adapter: NearbyAdapter, mark: EraseMark, ask: RefreshAsk): ScanNow =
-        when (val connection = readOpenLink(adapter, refreshFrameWanted())) {
-            is Connection.Failed -> ScanNow.NoAnswer.also { log("refresh failed: ${connection.problem}") }
+    private suspend fun readFor(ask: RefreshAsk, adapter: NearbyAdapter): Connection<ScanOutcome> = when (ask) {
+        RefreshAsk.Timer -> readOpenLink(adapter, refreshFrameWanted())
+        RefreshAsk.User -> read(adapter, garage.load().adapters[adapter.address], ScanAsks(refreshFrameWanted()))
+    }
+
+    private suspend fun readAndFile(adapter: NearbyAdapter, mark: EraseMark, ask: RefreshAsk): ScanNow =
+        when (val connection = readFor(ask, adapter)) {
+            is Connection.Failed -> ScanNow.NoAdapter.also { log("refresh failed: ${connection.problem}") }
             is Connection.Open -> when (val outcome = connection.value) {
                 is ScanOutcome.Scanned -> refreshed(adapter, outcome, mark, ask)
                 else -> ScanNow.NoAnswer.also { log("refresh got ${outcome::class.simpleName}") }

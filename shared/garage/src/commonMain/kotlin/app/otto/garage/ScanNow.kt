@@ -17,3 +17,5 @@ sealed interface ScanNow {
 
     data class Filed(val car: CarId) : ScanNow
 }
+
+internal val ScanNow.carAnswered: Boolean get() = this != ScanNow.NoAdapter && this != ScanNow.NoAnswer

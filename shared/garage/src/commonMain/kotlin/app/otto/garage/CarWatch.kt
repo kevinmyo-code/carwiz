@@ -43,13 +43,20 @@ class CarWatch(
     log: DebugLog = DebugLog.Off,
     suspendsOffScreen: Boolean = false,
 ) {
-    private val link = AdapterLink(radio, time, log, combine(foreground, callUp) { shown, calling -> shown || calling }, inUse(scope, appShown, callUp), suspendsOffScreen)
+    private val link = AdapterLink(
+        radio,
+        time,
+        log,
+        allowed = combine(foreground, callUp) { shown, calling -> shown || calling },
+        uses = listOf(appShown, callUp).map { it.stateIn(scope, SharingStarted.Eagerly, false) },
+        outlivesBluetoothOff = suspendsOffScreen,
+    )
     private val holdRead = CompletableDeferred<Unit>()
     private val keepAwake = KeepAwake(time, appShown.map { shown -> suspendsOffScreen && !shown }, log)
     private val recorder = LiveRecorder(time, log)
     private val liveShown = MutableStateFlow(false)
 
-    val scanning = Scanning(radio, garage, now, newId, link::scan, link::scanOpenLink, decoder::decode, log)
+    val scanning = Scanning(radio, garage, now, newId, link::scan, link::scanOpenLink, decoder::decode, log, link::sighted)
 
     private val drive = DriveWatch(time, DriveRecorder(drives, scanning::linkedOwnCar, { garage.load().car(it) != null }, now, log), log)
 
@@ -129,8 +136,8 @@ class CarWatch(
     }
 
     suspend fun scanNow(): ScanNow {
-        val adapter = (link.state.value as? LinkState.Connected)?.adapter ?: return ScanNow.NoAdapter
-        return scanning.scanNow(adapter).also { if (it != ScanNow.NoAnswer) carFound() }
+        val adapter = link.state.value.takeUnless { it is LinkState.Paused }?.heldAdapter ?: return ScanNow.NoAdapter
+        return scanning.scanNow(adapter).also { if (it.carAnswered) carFound() }
     }
 
     fun codesPage(car: CarId, scope: CoroutineScope): CodesPage = CodesPage(car, scope, ::scanNow, clearing)
@@ -173,8 +180,5 @@ class CarWatch(
     private companion object {
         val LET_GO_WITHIN = 10.seconds
         val FIRST_READ_WITHIN = 1.minutes
-
-        fun inUse(scope: CoroutineScope, appShown: Flow<Boolean>, callUp: Flow<Boolean>): StateFlow<Boolean> =
-            combine(appShown, callUp) { shown, calling -> shown || calling }.stateIn(scope, SharingStarted.Eagerly, false)
     }
 }
