@@ -3,6 +3,7 @@ package app.otto
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
@@ -43,7 +44,7 @@ class RepairCardWiringTest {
         compose.onNodeWithText("Codes").performClick()
         compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText(key))
         compose.onNodeWithText(key).performClick()
-        compose.onNodeWithText(toast).assertExists()
+        compose.waitUntil(SAVED_WITHIN) { compose.onAllNodesWithText(toast).fetchSemanticsNodes().size == 1 }
         compose.onNodeWithText(key).assertDoesNotExist()
         return checkNotNull(app.graph.garage.garage.value?.car(gti)).diagnoses.single().state
     }
@@ -65,4 +66,8 @@ class RepairCardWiringTest {
     @Test
     fun notSureYetKeepsTheCaseOpen() =
         assertTapped(RepairWorked.NotSure, assertIs<DiagnosisState.Fixed>(tapped(coil, "Not sure yet", "Okay. Otto noted that you're not sure yet.")).answer)
+
+    private companion object {
+        const val SAVED_WITHIN = 10_000L
+    }
 }
