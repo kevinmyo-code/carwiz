@@ -76,6 +76,7 @@ class FluidLeaksTest {
         assertEquals(listOf("Breathing line from the cylinder head to the coolant tank"), parts("530i", 2019, four).map { it.first })
         assertEquals(listOf("Quick connectors on the coolant hoses, in deep cold"), parts("X3", 2019, four).map { it.first })
         assertTrue("Heater hose at the steering shaft" in parts("540i", 2018).map { it.first })
+        assertTrue("Heater hose at the steering shaft" in parts("740i", 2017).map { it.first })
         assertTrue("Heater hose at the steering shaft" !in parts("540i", 2019).map { it.first })
     }
 

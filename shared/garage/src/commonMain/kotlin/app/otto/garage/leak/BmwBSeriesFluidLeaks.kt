@@ -77,7 +77,7 @@ internal val BMW_B_SERIES_FLUID_LEAKS = listOf(
     FluidLeak(
         part = "Heater hose at the steering shaft",
         fluid = LeakingFluid.Coolant,
-        cars = B58_CARS.named("540i").madeIn(2017..2018) + B58_CARS.named("740Li").madeIn(2016..2018),
+        cars = B58_CARS.named("540i").madeIn(2017..2018) + B58_CARS.named("740i", "740Li").madeIn(2016..2018),
         look = "On the driver's side, look where the heater hose passes the steering shaft, for a worn spot or wet coolant. A noise when you turn the wheel fits this too. " +
             "BMW adds a bracket that holds the hose away, and replaces a worn hose.",
         guide = null,
