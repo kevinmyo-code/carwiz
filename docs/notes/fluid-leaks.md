@@ -46,6 +46,9 @@ A row follows [the rules for a repair guide](repair-guides.md#rules-for-a-guide)
 | Transmission water hose | Coolant | Mitsubishi Outlander 2016-2020, 2.4 liter | `outlander-cvt-water-hose` | [Mitsubishi bulletin](https://static.nhtsa.gov/odi/tsbs/2020/MC-10179518-0001.pdf) | Read for the repair guide. |
 | Valve cover gasket | Engine oil | Nissan 240SX with the KA24DE | none | [8020 Automotive](https://8020automotive.com/nissan-ka24de-engine-guide/) | The gasket fails with age, and oil drips down the block or gets into the spark plug tubes. |
 | Front crankshaft seal | Engine oil | Nissan 240SX with the KA24E or KA24DE | none | [NICOclub thread](https://forums.nicoclub.com/common-oil-leaks-t122319.html) | The most named spot in the thread. The pulley throws oil onto the alternator and the crossmember. |
+| Oil pressure switch | Engine oil | Nissan 240SX 1989-1990 with the KA24E | none | [NTB90-103](https://charm.li/Nissan-Datsun/1989/240SX%20L4-2389cc%202.4L%20SOHC%20MFI%20%28KA24E%29/Repair%20and%20Diagnosis/Technical%20Service%20Bulletins/Customer%20Interest/Engine%20-%20Oil%20Leaks%20From%20Oil%20Filter%20Area/) | A leak near the oil filter is often the switch. |
+| Clutch slave cylinder | Brake fluid | Nissan 240SX 1989-1998 with the KA24E or KA24DE | `240sx-clutch-bleed` | [NICOclub thread](https://forums.nicoclub.com/clutch-failure-89-s13-t353333.html) | A torn boot leaks, and the pedal loses its pressure. |
+| Clutch master cylinder | Brake fluid | Nissan 240SX 1989-1998 with the KA24E or KA24DE | `240sx-clutch-bleed` | [NICOclub thread](https://forums.nicoclub.com/clutch-fluid-leak-t163293.html) | Fluid shows around the cylinder, and the reservoir empties. |
 
 The valve cover row covers every N52 car, but its sources are 3 Series cars. The gasket and the exhaust side are the same on the other N52 cars. That is Claude's knowledge, not a source.
 
