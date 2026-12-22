@@ -16,7 +16,7 @@ internal val LeakingFluid.words: LeakingFluidWords
         LeakingFluid.Coolant -> LeakingFluidWords(
             "coolant",
             "green, orange, pink, or blue, with a sweet smell",
-            "Never open the coolant cap while the engine is hot. Check the level with the engine cold. If the temperature climbs, pull over and stop the engine.",
+            "Never open the coolant cap while the engine is hot. Check the level with the engine cold. If the temperature climbs, pull over and stop the engine. Coolant is poisonous, so keep pets and children away from it.",
         )
         LeakingFluid.TransmissionFluid -> LeakingFluidWords(
             "transmission fluid",

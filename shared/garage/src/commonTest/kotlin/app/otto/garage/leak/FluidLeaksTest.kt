@@ -5,6 +5,7 @@ import app.otto.garage.playbook.CarMatch
 import app.otto.model.CarDetails
 import app.otto.model.Engine
 import app.otto.model.Fuel
+import app.otto.model.Induction
 import app.otto.model.LeakingFluid
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -79,6 +80,27 @@ class FluidLeaksTest {
         assertEquals(listOf("Valve cover gasket and plug tube seals"), oilSpots("BMW", "M3", 2004, 3.2))
         assertEquals(listOf("Turbo band clamp", "Oil filter housing"), oilSpots("BMW", "340i", 2017, 3.0))
         assertEquals(listOf("Oil filter housing" to LeakingFluid.Coolant), parts("330i", 2020, Engine.Combustion(liters = 2.0, cylinders = 4)))
+    }
+
+    private fun f150Spots(year: Int, induction: Induction? = null): List<String> =
+        checkedFluidLeaks.forCar(CarDetails("Ford", "F-150", year, Engine.Combustion(liters = 3.5, cylinders = 6, induction = induction), Fuel.Gasoline)).map { it.part }
+
+    @Test
+    fun anF150SoldWithAPlainV6TooGetsTheEcoBoostSpotsOnlyOnceItsTurbosAreKnown() {
+        assertEquals(listOf("Turbo coolant line fittings"), f150Spots(2012))
+        assertEquals(emptyList(), f150Spots(2016))
+        assertEquals(listOf("Turbo coolant line fittings"), f150Spots(2016, Induction.Turbocharged))
+        assertEquals(emptyList(), f150Spots(2017))
+        assertEquals(listOf("Oil pan seal"), f150Spots(2017, Induction.Turbocharged))
+    }
+
+    @Test
+    fun aPentastarOilFilterHousingIsASpotForOilAndForCoolant() {
+        val wrangler = CarDetails("Jeep", "Wrangler", 2014, Engine.Combustion(liters = 3.6, cylinders = 6), Fuel.Gasoline)
+        assertEquals(
+            listOf("Oil filter housing" to LeakingFluid.EngineOil, "Oil filter housing" to LeakingFluid.Coolant),
+            checkedFluidLeaks.forCar(wrangler).map { it.part to it.fluid },
+        )
     }
 
     @Test
