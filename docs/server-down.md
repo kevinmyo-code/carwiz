@@ -115,7 +115,7 @@ aws rds create-db-snapshot --db-instance-identifier carwiz-db --db-snapshot-iden
 
 Two alarms ask the server the `/install` question above. Anything but a 401 counts as down.
 
-The alarm on AWS is off until Kevin [turns it on](#turn-on-the-alarm-on-aws). Until then, only the alarm on GitHub runs.
+The alarm on AWS runs only after Kevin [deploys its stack](#turn-on-the-alarm-on-aws). Step 3 there shows whether it runs.
 
 | | On AWS | On GitHub |
 | --- | --- | --- |
@@ -126,9 +126,9 @@ The alarm on AWS is off until Kevin [turns it on](#turn-on-the-alarm-on-aws). Un
 | When the server works again | An email whose title starts with `OK: "Otto's server"` | It closes the issue, and GitHub emails that too |
 | What it costs | Nothing, within AWS's free monthly allowances | Nothing in a public repository, and $0.002 a run in a private one |
 
-The alarm on AWS is the fast one. It runs in Oregon, `us-west-2`, so it still works when the server's region is down. When nothing asks the server any more, Kevin gets an email whose title starts with `INSUFFICIENT_DATA: "Otto's server"`.
+The alarm on AWS is the fast one. It runs in the server's own region, `us-east-2`, because [the account allows no other](aws-setup.md#the-project-region-lock). When nothing asks the server any more, Kevin gets an email whose title starts with `INSUFFICIENT_DATA: "Otto's server"`.
 
-The alarm on GitHub looks from outside AWS, for the day when AWS closes the account and the first alarm with it. It is slow, because GitHub drops most scheduled runs. Its schedule asks for a run every 15 minutes. In a count of 636 public workflows from the week of 2026-11-28, 86% ran 3 times a day or less, whatever their schedule asked for. Here, GitHub started none of the first 7 runs on 2026-12-22. This command counts the runs that it did start:
+The alarm on GitHub looks from outside AWS. It is the only one left when the whole region is down, or when AWS closes the account. It is slow, because GitHub drops most scheduled runs. Its schedule asks for a run every 15 minutes. In a count of 636 public workflows from the week of 2026-11-28, 86% ran 3 times a day or less, whatever their schedule asked for. Here, GitHub started none of the first 10 runs on 2026-12-22. This command counts the runs that it did start:
 
 ```
 gh api "repos/kevinmyo-code/carwiz/actions/runs?event=schedule" --jq .total_count
@@ -141,7 +141,7 @@ GitHub also turns a schedule off after 60 days without activity in a public repo
 1. Deploy the template from the laptop. Put the server's address after `Server=`, with `https://` in front and no slash at the end.
 
 	```
-	aws cloudformation deploy --profile carwiz --region us-west-2 \
+	aws cloudformation deploy --profile carwiz --region us-east-2 \
 	  --stack-name otto-server-alarm --template-file infra/server-alarm.yaml \
 	  --capabilities CAPABILITY_IAM \
 	  --parameter-overrides AlertEmail=<your email> Server=https://<server>
@@ -151,7 +151,7 @@ GitHub also turns a schedule off after 60 days without activity in a public repo
 3. Check that the alarm says `OK`:
 
 	```
-	aws cloudwatch describe-alarms --profile carwiz --region us-west-2 \
+	aws cloudwatch describe-alarms --profile carwiz --region us-east-2 \
 	  --alarm-names "Otto's server" --query "MetricAlarms[].StateValue" --output text
 	```
 
@@ -162,7 +162,7 @@ The emails of a test can pass for a real outage, so tell Kevin before you start 
 - On AWS, this command sends the real alarm email. CloudWatch then puts the true state back, often within seconds, and sends the `OK` email.
 
 	```
-	aws cloudwatch set-alarm-state --profile carwiz --region us-west-2 \
+	aws cloudwatch set-alarm-state --profile carwiz --region us-east-2 \
 	  --alarm-name "Otto's server" --state-value ALARM --state-reason "Only a test"
 	```
 
