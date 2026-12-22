@@ -14,6 +14,7 @@ import app.otto.model.Engine
 import app.otto.model.EntryDetails
 import app.otto.model.EntryNote
 import app.otto.model.EntrySource
+import app.otto.model.FactoryOption
 import app.otto.model.Fuel
 import app.otto.model.Gearbox
 import app.otto.model.Induction
@@ -121,6 +122,12 @@ val answeredLeak = Diagnosis(
     Symptom.Leak,
 )
 
+val civicSheet = BuildSheet(
+    listOf(FactoryOption.of("688", "Harman Kardon")!!, FactoryOption.of(null, "18\" wheels, é")!!),
+    ms(1_700_000_400_000),
+    civicVin,
+)
+
 val wholeCivic = SavedCar(
     CarId("civic"),
     "Dad's Civic",
@@ -137,6 +144,7 @@ val wholeCivic = SavedCar(
     ),
     clears = listOf(clearThatCameBack),
     diagnoses = listOf(failedDiagnosis, answeredLeak, openDiagnosis),
+    buildSheet = civicSheet,
 )
 
 val bareCar = SavedCar(CarId("bare"), "New car", null, emptyList())

@@ -27,6 +27,7 @@ internal enum class PieceKind(val wire: String, val goesOnlyByARule: Boolean = f
     Scanned("scan"),
     Cleared("clear"),
     Diagnosed("diagnosis", goesOnlyByARule = true),
+    LeftFactoryWith("buildSheet"),
 }
 
 internal val AccountCarId.key: PartKey get() = partKey(CAR, value)
@@ -58,6 +59,7 @@ internal fun CarPiece.names(): List<String> = when (this) {
     is CarPiece.Scanned -> listOf(PieceKind.Scanned.wire, millis(scan.at))
     is CarPiece.Cleared -> listOf(PieceKind.Cleared.wire, millis(clear.at))
     is CarPiece.Diagnosed -> listOf(PieceKind.Diagnosed.wire, millis(diagnosis.call))
+    is CarPiece.LeftFactoryWith -> listOf(PieceKind.LeftFactoryWith.wire)
 }
 
 internal fun entryText(entry: ServiceEntry): String {

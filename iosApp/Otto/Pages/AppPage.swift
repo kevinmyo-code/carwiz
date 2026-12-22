@@ -63,6 +63,7 @@ struct AppPage: View {
                     onRename: { garage.rename(car, to: $0) },
                     vinCheck: { garage.vinCheck($0, for: car) },
                     onTypeVin: { garage.typeVin($0, for: car) },
+                    buildSheet: garage.buildSheetActions(for: car, synced: account.shown.synced),
                     onMaintenance: { onGo(.maintenance(car.id, .maintenance, back: .car(car.id))) },
                     onPhoto: { garage.savePhoto($0, for: car) },
                     onRemovePhoto: { garage.removePhoto(car) },

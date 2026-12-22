@@ -35,6 +35,7 @@ The phone keeps the main copy. It saves locally first and syncs in the backgroun
 | `garage` | `["car", id, "scan", time]` | One scan, with its codes, readiness, freeze frame, and outside air. |
 | `garage` | `["car", id, "clear", time]` | One code clear. |
 | `garage` | `["car", id, "diagnosis", time]` | One diagnosis, the repair that closed it, when Otto asked whether it worked, the driver's answer, and the evidence from before and after the repair. |
+| `garage` | `["car", id, "buildSheet"]` | The options from the build sheet that the user gave for the car, when they gave it, and the VIN that it is for, when it is known. |
 | `memory` | `["fact", id]` | One fact about the user or a car, or one open issue. |
 | `memory` | `["note", time]` | The note of one call. |
 | `memory` | `["trait", slot]` | One field of the profile, such as the repair budget. |
@@ -176,6 +177,7 @@ A car owns its parts. When the car is deleted, its parts go with it, and a part 
 | Entry | The larger count of equal entries. An edited entry is a new entry and a delete of the old one, so two different edits keep both. |
 | Scan and clear | They do not change after they are saved. |
 | Diagnosis | The one that got further: open, then fixed, then judged. Of two fixed ones, the one with the later answer from the driver stands, and it keeps the times when Otto asked on either phone. Of two judgements the earlier one stands, as on one phone. When both say that the repair held, a scan with finished monitors on either phone counts. The evidence goes with the state that stands. |
+| Build sheet | The whole sheet that the user gave later. |
 | Fact | The wordings of every call, joined. The text and the state then come from the wordings, as on one phone. An open issue's question for the next call comes from the call that last reworded the issue. |
 | Note | The newer one. |
 | Trait | The one learned later. |
@@ -188,6 +190,7 @@ Each phone's own rules hold for what arrives too. The phone runs them after ever
 - An answer about the model ends an earlier "I don't know" about it. A logged service ends one about that service.
 - A new diagnosis replaces an open one that an earlier call made for the same codes or the same symptom.
 - A car keeps its newest 20 diagnoses.
+- A build sheet goes when the car now has another VIN than the one that the sheet is for.
 
 ### When an edit outlives a delete
 
@@ -290,6 +293,7 @@ Phones with different versions of the app share one account, so a part's format 
 - No new kind of part may start its key with `phone`, because receipts use that name.
 - An app deletes from the account what is over its own caps, such as 20 diagnoses for each car. When a new version raises a cap, [make people update](release.md#make-people-update) to it. Otherwise an older app on another phone keeps deleting what is over the old cap.
 - An older app leaves alone what it cannot read, such as a new kind of part or a new service item. After an update, the phone sees that another build wrote its marks and pulls everything once more, so it picks up what the older app left. No one has to raise a version number.
+- A build sheet part holds 1 to 150 options, each with a name of up to 100 characters. When a new version raises either limit, an older app cannot read a longer sheet and leaves it alone.
 
 The tests in `shared/garage` and `shared/voice` hold the exact JSON of each part, so that a change to it fails a test.
 

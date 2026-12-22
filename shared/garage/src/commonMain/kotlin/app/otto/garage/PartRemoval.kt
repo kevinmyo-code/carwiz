@@ -33,4 +33,5 @@ private fun SavedCar.without(piece: CarPiece): SavedCar = when (piece) {
     is CarPiece.Scanned -> copy(scans = scans - piece.scan)
     is CarPiece.Cleared -> copy(clears = clears - piece.clear)
     is CarPiece.Diagnosed -> copy(diagnoses = diagnoses - piece.diagnosis)
+    is CarPiece.LeftFactoryWith -> copy(buildSheet = null)
 }

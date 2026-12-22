@@ -149,6 +149,7 @@ class OttosTakeSectionTest {
                     onSwitch = {},
                     onRename = {},
                     vinActions = noVinTyped,
+                    sheetActions = noSheetGiven,
                     onMaintenance = {},
                     onCall = {},
                     onAsk = { asked += it },
