@@ -14,8 +14,21 @@ internal val E36_SIXES = listOf(
 
 internal val E36_M3 = listOf(CarMatch("BMW", setOf("M3"), 1996..1999))
 
+private val E36_318_WITH_M44 = CarMatch("BMW", setOf("318i", "318iS", "318iC"), 1996..1998)
+
+private val E36_BEFORE_OBD2_EXCEPT_THE_318TI = listOf(
+    CarMatch("BMW", setOf("318i", "325i", "325iS"), 1992..1995),
+    CarMatch("BMW", setOf("318iS"), 1993..1995),
+    CarMatch("BMW", setOf("325iC"), 1994..1995),
+    CarMatch("BMW", setOf("318iC", "M3"), 1995..1995),
+)
+
+internal val E36_BEFORE_OBD2 = E36_BEFORE_OBD2_EXCEPT_THE_318TI + CarMatch("BMW", setOf("318ti"), 1995..1995)
+
+internal val E36_EXCEPT_THE_318TI = E36_BEFORE_OBD2_EXCEPT_THE_318TI + E36_SIXES + E36_M3 + E36_318_WITH_M44
+
 internal val M44_FOURS = listOf(
-    CarMatch("BMW", setOf("318i", "318iS", "318iC"), 1996..1998),
+    E36_318_WITH_M44,
     CarMatch("BMW", setOf("318ti"), 1996..1999),
     CarMatch("BMW", setOf("Z3"), 1996..1998, liters = 1.9),
 )

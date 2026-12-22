@@ -4,6 +4,7 @@ import app.otto.model.CarDetails
 import app.otto.model.Engine
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 class BmwClassicRepairGuidesTest {
     private fun guidesFor(model: String, year: Int, liters: Double? = null) =
@@ -14,6 +15,16 @@ class BmwClassicRepairGuidesTest {
 
     private val everyE46Six = setOf("e46-crankcase-vent", "e46-oil-filter-housing-gasket", "e46-vanos-seals", "e46-camshaft-sensor")
     private val m54Only = setOf("e46-disa-valve", "e46-valve-cover-gasket", "e46-cooling-overhaul", "e46-spark-plugs")
+
+    private val everyE36Six = setOf(
+        "e36-water-pump-thermostat",
+        "e36-spark-plugs",
+        "e36-valve-cover-gasket",
+        "e36-crankshaft-sensor",
+        "e36-oil-filter-housing-gasket",
+        "e36-rear-shock-mounts",
+    )
+    private val everyM44 = setOf("m44-water-pump-thermostat", "m44-valve-cover-gasket", "m44-spark-plugs")
 
     @Test
     fun anM54CarGetsEveryE46Guide() {
@@ -28,12 +39,47 @@ class BmwClassicRepairGuidesTest {
 
     @Test
     fun a1999CoupeGetsTheE36Guides() {
-        assertEquals(setOf("e36-water-pump-thermostat", "e36-spark-plugs", "e36-valve-cover-gasket"), guidesFor("328iS", 1999))
+        assertEquals(everyE36Six, guidesFor("328iS", 1999))
     }
 
     @Test
-    fun theE36M3GetsNoCoolingGuideBecauseItBleedsElsewhere() {
-        assertEquals(setOf("e36-spark-plugs", "e36-valve-cover-gasket"), guidesFor("M3", 1998, 3.2))
+    fun theE36M3GetsEveryE36Guide() {
+        assertEquals(everyE36Six, guidesFor("M3", 1998, 3.2))
+    }
+
+    @Test
+    fun theE36CoolingGuideNamesBothVentScrews() {
+        val vents = BMW_E36_REPAIR_GUIDES.single { it.id == "e36-water-pump-thermostat" }.steps.single { "vent screw" in it }
+        assertTrue("beside it on the tank" in vents)
+        assertTrue("oil filter lid" in vents)
+    }
+
+    @Test
+    fun anE36WithTheM44GetsTheFourCylinderGuides() {
+        assertEquals(everyM44 + "e36-rear-shock-mounts", guidesFor("318i", 1997))
+        assertEquals(everyM44 + "e36-rear-shock-mounts", guidesFor("318iC", 1998))
+    }
+
+    @Test
+    fun the318tiAndTheZ3GetNoShockMountGuideBecauseTheirRearAxleDiffers() {
+        assertEquals(everyM44, guidesFor("318ti", 1999))
+        assertEquals(everyM44, guidesFor("Z3", 1997, 1.9))
+        assertEquals(emptySet(), guidesFor("Z3", 1997, 2.8))
+    }
+
+    @Test
+    fun anE36FromBeforeObd2GetsTheBlinkCodesAndNoGuideForALaterEngine() {
+        listOf("318i" to 1992, "325i" to 1992, "318iS" to 1994, "325iC" to 1994, "318iC" to 1995, "M3" to 1995).forEach { (model, year) ->
+            assertEquals(setOf("e36-blink-codes", "e36-rear-shock-mounts"), guidesFor(model, year), "$year $model")
+        }
+        assertEquals(setOf("e36-blink-codes"), guidesFor("318ti", 1995))
+    }
+
+    @Test
+    fun anE30ConvertibleFromTheSameYearsGetsNoE36Guide() {
+        listOf("318iC" to 1992, "325iC" to 1993, "318iS" to 1991, "325i" to 1991).forEach { (model, year) ->
+            assertEquals(emptySet(), guidesFor(model, year), "$year $model")
+        }
     }
 
     @Test
@@ -42,8 +88,7 @@ class BmwClassicRepairGuidesTest {
     }
 
     @Test
-    fun aFourCylinderE36AndAnE90GetNone() {
-        assertEquals(emptySet(), guidesFor("318i", 1997))
+    fun anE90GetsNone() {
         assertEquals(emptySet(), guidesFor("325i", 2006, 3.0))
     }
 }
