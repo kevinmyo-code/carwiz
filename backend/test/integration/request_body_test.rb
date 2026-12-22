@@ -43,6 +43,34 @@ class RequestBodyTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "a body may hold up to 999 digits in a row" do
+    { 999 => :created, 1_000 => :bad_request }.each do |digits, status|
+      post "/installs", params: %({"extra":#{"7" * digits}}), headers: { "Content-Type" => "application/json" }
+      assert_response status, "#{digits} digits"
+    end
+  end
+
+  test "a number or a time that is far too long is refused in a fraction of a second" do
+    travel_to Time.utc(2026, 12, 14, 12)
+    headers = bearer(register).merge("Content-Type" => "application/json")
+    random = Random.new(7)
+    escaped_digits = Array.new(100_000) { format("\\u%04x", "0".ord + random.rand(10)) }.join
+    app = %("app_version":"0.6.0","platform":"android")
+    {
+      "/installs" => [ %({"extra":%s}), "7", "9" * 3_900_000 ],
+      "/call_transcripts" => [ %({"call_id":"call-1","started_at":"2026-12-14T09:00:00.%sZ","length_ms":1,"tools":[],"turns":[],#{app}}), "7", escaped_digits ],
+      "/diagnostic_logs" => [ %({"batch_id":"batch-01","dropped":0,"lines":[{"at":"2026-12-14T09:00:00.%sZ","topic":"ble","line":"x"}],#{app}}), "7", escaped_digits ]
+    }.each do |path, (body, short, long)|
+      post path, params: format(body, short), headers: headers
+      assert_response :created, path
+
+      started = Process.clock_gettime(Process::CLOCK_THREAD_CPUTIME_ID)
+      post path, params: format(body, long), headers: headers
+      assert_response :bad_request, path
+      assert_operator Process.clock_gettime(Process::CLOCK_THREAD_CPUTIME_ID) - started, :<, 1, path
+    end
+  end
+
   test "no log line holds any part of a body, sent well or badly" do
     headers = bearer(register).merge("Content-Type" => "application/json")
     log = capture_log do
