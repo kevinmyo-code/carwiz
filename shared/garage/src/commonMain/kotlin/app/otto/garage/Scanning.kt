@@ -194,7 +194,7 @@ class Scanning(
             RefreshFiling.KeptOut -> ScanNow.NotFiled.also { log("refresh dropped: the link reads a guest car, or the user picked another car") }
             RefreshFiling.CodesNotRead -> ScanNow.CodesNotRead.also { log("refresh filed nothing: the stored codes were not read") }
             RefreshFiling.NoCarTakesIt -> {
-                dropped(scan)
+                dropped(scan, ask)
                 if (scan.vin == null) ScanNow.VinNotRead else ScanNow.NotFiled
             }
             is RefreshFiling.Filed -> {
@@ -206,9 +206,10 @@ class Scanning(
         }
     }
 
-    private suspend fun dropped(scan: Scan) {
+    private suspend fun dropped(scan: Scan, ask: RefreshAsk) {
         val vin = scan.vin
-        if (vin == null || vin == offeredVin) return log("refresh dropped: no garage car takes it")
+        val offersAgain = ask is RefreshAsk.User
+        if (vin == null || vin == offeredVin && !offersAgain) return log("refresh dropped: no garage car takes it")
         val couldBe = (garage.load().receive(scan, null) as? Received.UnknownCar)?.couldBe.orEmpty()
         val offered = turn.withLock {
             val free = readsInFlight.value == 0 && current.value.let { it is ScanState.Idle || it is ScanState.Found || it is ScanState.Failed }

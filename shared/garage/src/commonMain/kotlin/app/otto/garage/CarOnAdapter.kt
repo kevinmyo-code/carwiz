@@ -28,7 +28,7 @@ class CarOnAdapter(private val garage: SavedGarage, private val movedToAnotherCa
 
     internal val callMark: CallCarMark get() = record.value.mark
 
-    internal val mayBeGuests: Boolean get() = record.value.let { it.callOnGuest || it.car is LinkedCar.Guest }
+    internal val isCallOnGuest: Boolean get() = record.value.callOnGuest
 
     internal fun place(garage: Garage = saved): AdapterPlace = record.value.place(garage)
 
