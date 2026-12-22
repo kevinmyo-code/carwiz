@@ -20,6 +20,7 @@ struct CarScreen: View {
     let onGuides: () -> Void
     let onOpenCode: (CarCodes.Row) -> Void
     let onCodes: () -> Void
+    let onShareScan: () -> Void
     let onBack: () -> Void
     @State private var renaming = false
 
@@ -43,7 +44,7 @@ struct CarScreen: View {
                         }
                         OttosTakeSection(take: car.take, onAsk: callLive ? nil : onAsk)
                         CodesSection(codes: car.codes, onOpen: onOpenCode)
-                        CodesEntry(onOpen: onCodes)
+                        CodesEntry(onOpen: onCodes, onShareScan: car.lastScan == nil ? nil : onShareScan)
                         if let bmw = car.codes?.bmw {
                             BmwCodesSection(codes: bmw)
                         }
@@ -116,17 +117,13 @@ private struct LiveDataEntry: View {
 
 private struct CodesEntry: View {
     let onOpen: () -> Void
+    let onShareScan: (() -> Void)?
 
     var body: some View {
-        Block {
-            ListRow(action: onOpen) {
-                VStack(alignment: .leading, spacing: OttoSpace.lines) {
-                    OttoText(Words.codesEntry, .heading)
-                    OttoText(Words.codesEntryAbout, .small, color: OttoColors.muted)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                Punched(icon: .next, size: OttoSize.chevron)
-                    .foregroundStyle(OttoColors.muted)
+        Block(spacing: 0) {
+            OpenPageRow(name: Words.codesEntry, line: Words.codesEntryAbout, action: onOpen)
+            if let onShareScan {
+                OpenPageRow(name: Words.shareScan, line: Words.shareScanLine, ruled: true, action: onShareScan)
             }
         }
     }

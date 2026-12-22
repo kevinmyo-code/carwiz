@@ -154,6 +154,7 @@ class OttosTakeSectionTest {
                     onLiveData = {},
                     onCodes = {},
                     onHealthHistory = {},
+                    onShareScan = {},
                     onDriveHistory = {},
                     onGuides = {},
                     onOpenCode = {},

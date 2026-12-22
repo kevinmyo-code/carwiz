@@ -19,6 +19,8 @@ sealed interface Health {
 
 data class ActiveCode(val code: DtcCode, val kinds: Set<CodeKind>)
 
+data class CodesNotRead(val kind: CodeKind, val why: Reading.NotRead)
+
 data class MonitorCount(val complete: Int, val supported: Int) {
     val enoughToJudge: Boolean get() = supported - complete <= NOT_READY_ALLOWED
 
@@ -50,6 +52,10 @@ fun CarScan.activeCodes(): List<ActiveCode> {
     }
     return kinds.map { (code, seenAs) -> ActiveCode(code, seenAs) }
 }
+
+fun CarScan.codesNotRead(): List<CodesNotRead> = codeReads().mapNotNull { (kind, reading) -> (reading as? Reading.NotRead)?.let { CodesNotRead(kind, it) } }
+
+fun noCodes(active: List<ActiveCode>, notRead: List<CodesNotRead>): Boolean = active.isEmpty() && notRead.none { it.kind != CodeKind.Permanent }
 
 fun CarScan.activeCodeCount(): Int = activeCodes().size + bmwEngineCodeCount()
 

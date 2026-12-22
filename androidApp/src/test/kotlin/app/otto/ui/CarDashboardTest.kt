@@ -61,6 +61,7 @@ class CarDashboardTest {
                 onLiveData = { taps += "live" },
                 onCodes = { taps += "codes" },
                 onHealthHistory = { taps += "health history" },
+                onShareScan = { taps += "share" },
                 onDriveHistory = { taps += "drive history" },
                 onGuides = { taps += "repair guides" },
                 onOpenCode = { taps += "open ${it.value}" },

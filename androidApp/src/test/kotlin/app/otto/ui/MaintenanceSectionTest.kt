@@ -59,6 +59,7 @@ class MaintenanceSectionTest {
                 onLiveData = {},
                 onCodes = {},
                 onHealthHistory = {},
+                onShareScan = {},
                 onDriveHistory = {},
                 onGuides = {},
                 onOpenCode = {},

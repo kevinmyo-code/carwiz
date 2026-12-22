@@ -1,8 +1,12 @@
 #!/usr/bin/env python3
-"""Write iosApp/Otto/Words.swift from Android's strings.xml, so both apps show the same words.
+"""Write the iPhone app's words from Android's strings files, so both apps show the same words.
 
-	python tools/words/swift_words.py          write the file
-	python tools/words/swift_words.py --check  exit 1 when the file differs from strings.xml
+	python tools/words/swift_words.py          write the files
+	python tools/words/swift_words.py --check  exit 1 when a file differs from its strings file
+
+`strings.xml` becomes `iosApp/Otto/Words.swift`. A feature with many words keeps them in a file of
+its own: `strings_health_history.xml` becomes `iosApp/Otto/WordsHealthHistory.swift`, which adds to
+the same `Words` enum. That keeps each file under the line cap.
 
 Each string becomes a static member of the `Words` enum, named in lower camel case: `garage_title` is
 `Words.garageTitle`. A string with format slots becomes a function that takes one argument per
@@ -13,13 +17,9 @@ Safe to rerun.
 
 import sys
 
-from android_strings import ROOT, Slot, read_words
+from android_strings import ROOT, STRINGS, Slot, read_words, strings_files
 
-OUTPUT = ROOT / "iosApp/Otto/Words.swift"
-HEADER = (
-	"// CONSTRAINT: tools/words/swift_words.py writes this file from androidApp/src/main/res/values/strings.xml,\n"
-	"// and repo_check fails when they differ. Change a word in strings.xml, then rerun the script.\n"
-)
+OUTPUT_FOLDER = ROOT / "iosApp/Otto"
 SWIFT_KEYWORDS = {
 	"as", "break", "case", "catch", "class", "continue", "default", "defer", "do", "else", "enum",
 	"extension", "fallthrough", "false", "for", "func", "guard", "if", "import", "in", "init", "inout",
@@ -82,19 +82,38 @@ def member(word):
 	return f"    static func {name}({parameters(word, counted)}) -> String {{ {body} }}"
 
 
-def render(words):
+def output_for(strings):
+	parts = strings.stem.split("_")[1:]
+	return OUTPUT_FOLDER / f"Words{''.join(part.capitalize() for part in parts)}.swift"
+
+
+def render(words, strings=STRINGS):
+	header = (
+		f"// CONSTRAINT: tools/words/swift_words.py writes this file from androidApp/src/main/res/values/{strings.name},\n"
+		f"// and repo_check fails when they differ. Change a word in {strings.name}, then rerun the script.\n"
+	)
 	members = "\n".join(member(word) for word in words)
-	return f"{HEADER}\nenum Words {{\n{members}\n}}\n"
+	opener = "enum Words" if strings.name == STRINGS.name else "extension Words"
+	return f"{header}\n{opener} {{\n{members}\n}}\n"
+
+
+def outputs():
+	return {output_for(strings): render(read_words(strings), strings) for strings in strings_files()}
+
+
+def stale(rendered):
+	return [path for path, text in rendered.items() if not path.exists() or path.read_text(encoding="utf-8") != text]
 
 
 def main():
-	text = render(read_words())
+	rendered = outputs()
 	if sys.argv[1:] == ["--check"]:
-		if OUTPUT.read_text(encoding="utf-8") != text:
-			print(f"{OUTPUT.relative_to(ROOT)} differs from strings.xml. Run python tools/words/swift_words.py.")
-			return 1
-		return 0
-	OUTPUT.write_text(text, encoding="utf-8")
+		differing = stale(rendered)
+		for path in differing:
+			print(f"{path.relative_to(ROOT)} differs from its strings file. Run python tools/words/swift_words.py.")
+		return 1 if differing else 0
+	for path, text in rendered.items():
+		path.write_text(text, encoding="utf-8")
 	return 0
 
 

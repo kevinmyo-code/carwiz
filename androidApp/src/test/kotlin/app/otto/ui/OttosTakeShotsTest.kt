@@ -66,6 +66,7 @@ class OttosTakeShotsTest {
                         onLiveData = {},
                         onCodes = {},
                         onHealthHistory = {},
+                        onShareScan = {},
                         onDriveHistory = {},
                         onGuides = {},
                         onOpenCode = {},

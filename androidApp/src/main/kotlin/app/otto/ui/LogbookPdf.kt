@@ -1,8 +1,6 @@
 package app.otto.ui
 
-import android.content.Context
 import android.graphics.Canvas
-import android.graphics.Paint
 import android.graphics.Typeface
 import android.text.Layout
 import android.text.SpannableStringBuilder
@@ -10,29 +8,24 @@ import android.text.Spanned
 import android.text.StaticLayout
 import android.text.TextPaint
 import android.text.style.MetricAffectingSpan
-import androidx.compose.ui.graphics.toArgb
-import androidx.core.content.res.ResourcesCompat
-import androidx.core.graphics.withTranslation
-import app.otto.R
-import app.otto.theme.OttoColors
+import app.otto.ui.PdfPage.BODY
+import app.otto.ui.PdfPage.BODY_BOTTOM
+import app.otto.ui.PdfPage.CONTENT_WIDTH
+import app.otto.ui.PdfPage.HEAD_RULE
+import app.otto.ui.PdfPage.MARGIN
+import app.otto.ui.PdfPage.ON_PAPER
+import app.otto.ui.PdfPage.PAPER
+import app.otto.ui.PdfPage.PAPER_MUTED
+import app.otto.ui.PdfPage.PAPER_RULE
+import app.otto.ui.PdfPage.RULE
+import app.otto.ui.PdfPage.SMALL
+import app.otto.ui.PdfPage.TITLE
+import app.otto.ui.PdfPage.drawAt
+import app.otto.ui.PdfPage.layout
+import app.otto.ui.PdfPage.paint
+import app.otto.ui.PdfPage.rule
 
-const val LETTER_WIDTH = 612
-const val LETTER_HEIGHT = 792
-
-class PdfType(val text: Typeface, val bold: Typeface, val display: Typeface, val mono: Typeface) {
-    companion object {
-        fun of(context: Context) = PdfType(
-            text = font(context, R.font.red_hat_text_regular),
-            bold = font(context, R.font.red_hat_text_bold),
-            display = font(context, R.font.red_hat_display_bold),
-            mono = font(context, R.font.red_hat_mono_bold),
-        )
-
-        private fun font(context: Context, id: Int): Typeface = checkNotNull(ResourcesCompat.getFont(context, id)) { "no font ${context.resources.getResourceName(id)}" }
-    }
-}
-
-class LogbookPdf(page: PrintedLogbook, private val type: PdfType, private val foot: (page: Int, pages: Int) -> String) {
+class LogbookPdf(page: PrintedLogbook, private val type: PdfType, private val foot: (page: Int, pages: Int) -> String) : PdfPages {
     private val columns = columns(showsCost = page.heads.cost != null)
     private val header = header(page)
     private val tableHead = tableHead(page.heads)
@@ -40,7 +33,9 @@ class LogbookPdf(page: PrintedLogbook, private val type: PdfType, private val fo
 
     val pages: List<List<PrintedLine>> = placed.map { pieces -> pieces.map { it.line } }
 
-    fun draw(at: Int, canvas: Canvas) {
+    override val count: Int get() = pages.size
+
+    override fun draw(at: Int, canvas: Canvas) {
         canvas.drawColor(PAPER)
         var top = MARGIN
         if (at == 0) {
@@ -54,7 +49,7 @@ class LogbookPdf(page: PrintedLogbook, private val type: PdfType, private val fo
             piece.draw(canvas, top)
             top += piece.height
         }
-        layout(foot(at + 1, placed.size), paint(type.text, SMALL, PAPER_MUTED), CONTENT_WIDTH).drawAt(canvas, MARGIN, BODY_BOTTOM + FOOT_GAP)
+        PdfPage.foot(canvas, foot(at + 1, placed.size), type)
     }
 
     private fun paginate(lines: List<Piece>): List<List<Piece>> {
@@ -72,28 +67,21 @@ class LogbookPdf(page: PrintedLogbook, private val type: PdfType, private val fo
         return pages
     }
 
-    private fun header(page: PrintedLogbook): Block {
-        val texts = listOf(
-            layout(page.label, paint(type.bold, SMALL, PAPER_MUTED), CONTENT_WIDTH),
-            layout(page.model, paint(type.display, TITLE, ON_PAPER), CONTENT_WIDTH),
-            layout(page.vin, paint(type.text, BODY, ON_PAPER), CONTENT_WIDTH),
-            layout(page.summary, paint(type.text, BODY, PAPER_MUTED), CONTENT_WIDTH),
-        )
-        val height = texts.sumOf { it.height } + LINE_GAP * (texts.size - 1) + HEADER_GAP
-        return Block(height) { canvas, top ->
-            var y = top
-            texts.forEach {
-                it.drawAt(canvas, MARGIN, y)
-                y += it.height + LINE_GAP
-            }
-        }
-    }
+    private fun header(page: PrintedLogbook): PdfBlock = PdfBlock.stack(
+        listOf(
+            layout(page.label, paint(type.bold, SMALL, PAPER_MUTED)),
+            layout(page.model, paint(type.display, TITLE, ON_PAPER)),
+            layout(page.vin, paint(type.text, BODY, ON_PAPER)),
+            layout(page.summary, paint(type.text, BODY, PAPER_MUTED)),
+        ),
+        below = HEADER_GAP,
+    )
 
-    private fun tableHead(heads: PrintedHeads): Block {
+    private fun tableHead(heads: PrintedHeads): PdfBlock {
         val headPaint = paint(type.bold, SMALL, PAPER_MUTED)
         val cells = columns.map { it to layout(heads.of(it.column), headPaint, it.width, it.column.align) }
         val textHeight = cells.maxOf { it.second.height }.toFloat()
-        return Block(textHeight + CELL_PAD + HEAD_RULE) { canvas, top ->
+        return PdfBlock(textHeight + CELL_PAD + HEAD_RULE) { canvas, top ->
             cells.forEach { (place, cell) -> cell.drawAt(canvas, place.x, top) }
             rule(canvas, top + textHeight + CELL_PAD, HEAD_RULE, ON_PAPER)
         }
@@ -136,12 +124,6 @@ class LogbookPdf(page: PrintedLogbook, private val type: PdfType, private val fo
         return text.append(row.what)
     }
 
-    private fun paint(typeface: Typeface, size: Float, color: Int) = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
-        this.typeface = typeface
-        textSize = size
-        this.color = color
-    }
-
     private class TypefaceSpan(private val typeface: Typeface) : MetricAffectingSpan() {
         override fun updateDrawState(paint: TextPaint) {
             paint.typeface = typeface
@@ -168,32 +150,16 @@ class LogbookPdf(page: PrintedLogbook, private val type: PdfType, private val fo
         Column.Cost -> cost.orEmpty()
     }
 
-    private open class Block(val height: Float, val draw: (Canvas, Float) -> Unit)
-
-    private class Piece(val line: PrintedLine, height: Float, draw: (Canvas, Float) -> Unit) : Block(height, draw)
+    private class Piece(val line: PrintedLine, height: Float, draw: (Canvas, Float) -> Unit) : PdfBlock(height, draw)
 
     private companion object {
-        const val MARGIN = 54f
-        const val CONTENT_WIDTH = LETTER_WIDTH - 2 * MARGIN
-        const val FOOT_GAP = 12f
-        const val BODY_BOTTOM = LETTER_HEIGHT - MARGIN
         const val DATE_WIDTH = 64f
         const val FIGURE_WIDTH = 64f
         const val GAP = 12f
         const val CELL_PAD = 6f
-        const val LINE_GAP = 4f
         const val HEADER_GAP = 20f
         const val YEAR_GAP = 12f
         const val UNDER_GAP = 2f
-        const val RULE = 0.75f
-        const val HEAD_RULE = 1.5f
-        const val TITLE = 20f
-        const val BODY = 10f
-        const val SMALL = 8f
-        val PAPER = OttoColors.Light.paper.toArgb()
-        val ON_PAPER = OttoColors.Light.onPaper.toArgb()
-        val PAPER_MUTED = OttoColors.Light.paperMuted.toArgb()
-        val PAPER_RULE = OttoColors.Light.paperRule.toArgb()
 
         fun columns(showsCost: Boolean): List<Place> {
             val cost = (Column.Cost to FIGURE_WIDTH).takeIf { showsCost }
@@ -202,17 +168,6 @@ class LogbookPdf(page: PrintedLogbook, private val type: PdfType, private val fo
             val widths = listOfNotNull(Column.Date to DATE_WIDTH, Column.Miles to FIGURE_WIDTH, what, cost)
             var x = MARGIN
             return widths.map { (column, width) -> Place(column, x, width).also { x += width + GAP } }
-        }
-
-        fun layout(text: CharSequence, paint: TextPaint, width: Float, align: Layout.Alignment = Layout.Alignment.ALIGN_NORMAL): StaticLayout =
-            StaticLayout.Builder.obtain(text, 0, text.length, paint, width.toInt()).setAlignment(align).build()
-
-        fun StaticLayout.drawAt(canvas: Canvas, x: Float, y: Float) {
-            canvas.withTranslation(x, y) { draw(this) }
-        }
-
-        fun rule(canvas: Canvas, y: Float, thickness: Float, color: Int) {
-            canvas.drawRect(MARGIN, y, MARGIN + CONTENT_WIDTH, y + thickness, Paint().apply { this.color = color })
         }
     }
 }

@@ -57,7 +57,7 @@ fun printedLogbook(car: SavedCar, shared: SharedLogbook, units: Units): PrintedL
     )
 }
 
-private fun carModel(car: SavedCar): String = with(car.details) {
+fun carModel(car: SavedCar): String = with(car.details) {
     if (make == null && model == null) car.name else listOfNotNull(year?.toString(), make, model).joinToString(" ")
 }
 

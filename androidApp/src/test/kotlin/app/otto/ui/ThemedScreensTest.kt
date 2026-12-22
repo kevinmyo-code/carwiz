@@ -181,6 +181,7 @@ class ThemedScreensTest {
         onLiveData = {},
         onCodes = {},
         onHealthHistory = {},
+        onShareScan = {},
         onDriveHistory = {},
         onGuides = {},
         onOpenCode = {},

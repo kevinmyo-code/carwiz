@@ -168,6 +168,7 @@ enum Words {
     static let maintenanceAndLogbook = "Maintenance and logbook"
     static func maintenanceOdometerFromCar(_ a1: some CustomStringConvertible) -> String { "\(a1), from the car" }
     static func maintenanceOdometerTold(_ a1: some CustomStringConvertible) -> String { "\(a1), you told Otto" }
+    static func maintenanceOdometerEstimated(_ a1: some CustomStringConvertible) -> String { "About \(a1), Otto's estimate" }
     static let maintenanceOdometerUnknown = "Odometer not known yet"
     static let maintenanceNoRecords = "No records yet"
     static let maintenanceNothingDue = "Nothing due"
@@ -177,6 +178,8 @@ enum Words {
     static func maintenanceNext(_ a1: some CustomStringConvertible, _ a2: some CustomStringConvertible) -> String { "Next: \(a1). \(a2)" }
     static func odometerFromCarOn(_ a1: some CustomStringConvertible) -> String { "From the car, \(a1)" }
     static func odometerToldOn(_ a1: some CustomStringConvertible) -> String { "You told Otto, \(a1)" }
+    static func odometerEstimatedOn(_ a1: some CustomStringConvertible) -> String { "Otto's estimate, \(a1)" }
+    static let odometerEstimatedWhy = "Otto adds the distance your car reports to the mileage you gave. Update it any time."
     static let odometerNotKnown = "Not known yet. Otto reads it at the next scan, or you can add it here."
     static let odometerNotReported = "This car does not report its odometer."
     static let odometerAdd = "Add the odometer"
@@ -245,6 +248,42 @@ enum Words {
     static func sharePdfSubject(_ a1: some CustomStringConvertible) -> String { "\(a1) service logbook" }
     static func sharePdfFoot(_ a1: some BinaryInteger, _ a2: some BinaryInteger) -> String { "Made with Otto · Page \(a1) of \(a2)" }
     static let sharePdfFailed = "Could not make the PDF. Try again."
+    static let shareScan = "Share scan"
+    static let shareScanLine = "A PDF for a mechanic"
+    static let shareScanIntro = "A PDF of the last scan. You choose what it shows."
+    static let shareScanShow = "Show to the mechanic"
+    static let shareScanVinHelp = "So a mechanic can look up parts and bulletins for your exact car"
+    static let shareScanGuessSwitch = "Otto's guess"
+    static let shareScanGuessHelp = "What Otto thinks is wrong, kept apart from what the car reported"
+    static let shareScanMechanicSees = "What the mechanic sees"
+    static let shareScanPageLabel = "Vehicle scan report"
+    static func shareScanScanned(_ a1: some CustomStringConvertible) -> String { "Scanned \(a1)" }
+    static func shareScanMilesCar(_ a1: some CustomStringConvertible, _ a2: some CustomStringConvertible) -> String { "\(a1), read from the car \(a2)" }
+    static func shareScanMilesTold(_ a1: some CustomStringConvertible, _ a2: some CustomStringConvertible) -> String { "\(a1), from the owner \(a2)" }
+    static func shareScanMilesEstimated(_ a1: some CustomStringConvertible, _ a2: some CustomStringConvertible) -> String { "About \(a1), estimated \(a2)" }
+    static let shareScanLight = "Check engine light"
+    static let shareScanLightOn = "On"
+    static let shareScanLightOff = "Off"
+    static let shareScanNotRead = "Not read"
+    static func shareScanCodesNoAnswer(_ a1: some CustomStringConvertible) -> String { "The car gave no answer for \(a1) codes." }
+    static func shareScanCodesNotRead(_ a1: some CustomStringConvertible) -> String { "The \(a1) codes did not read." }
+    static let shareScanMakerCode = "Maker-specific code with no public meaning in Otto's list."
+    static let shareScanBmwNotRead = "The BMW engine codes did not read."
+    static let shareScanBmwUnlisted = "BMW engine code with no meaning in Otto's list."
+    static func shareScanFrame(_ a1: some CustomStringConvertible) -> String { "Freeze frame for \(a1)" }
+    static func shareScanFrameRead(_ a1: some CustomStringConvertible, _ a2: some CustomStringConvertible) -> String { "Saved by the car when \(a1) set. Read \(a2)." }
+    static let shareScanNoFrame = "The car saved no freeze frame."
+    static let shareScanFrameNotRead = "The freeze frame did not read."
+    static let shareScanMonitors = "Readiness monitors"
+    static let shareScanMonitorsNotRead = "The readiness monitors did not read."
+    static let shareScanNoMonitors = "The car listed no readiness monitors."
+    static func shareScanLastClear(_ a1: some CustomStringConvertible) -> String { "Codes last cleared with Otto \(a1)" }
+    static let shareScanGuessHead = "Otto's guess, not from the car"
+    static let shareScanGuessNote = "From a call between the owner and Otto, an AI assistant. Not tested on the car."
+    static func shareScanGuessOrder(_ a1: some CustomStringConvertible) -> String { "Most likely first: \(a1)" }
+    static let shareScanSource = "Read from the car through its OBD port. Code meanings come from code lists, not from the car."
+    static func shareScanPdfName(_ a1: some CustomStringConvertible) -> String { "\(a1) scan.pdf" }
+    static func shareScanPdfSubject(_ a1: some CustomStringConvertible) -> String { "\(a1) scan report" }
     static let entryAddedOnCall = "Added on a call"
     static let entryAddedByYou = "Added by you"
     static let entryEdit = "Edit entry"
@@ -505,6 +544,7 @@ enum Words {
     static let gapYear = "year"
     static let gapEngine = "engine"
     static let gapFuel = "fuel type"
+    static func odometerAbout(_ a1: some CustomStringConvertible) -> String { "About \(a1)" }
     static let gapOdometer = "odometer"
     static let gapStaleOdometer = "a new odometer reading"
     static let fuelGasoline = "Gasoline"
@@ -638,6 +678,7 @@ enum Words {
     static let homeStatMonitors = "Monitors"
     static func homeStatMonitorsValue(_ a1: some BinaryInteger, _ a2: some BinaryInteger) -> String { "\(a1) of \(a2)" }
     static func homeStatOdometer(_ a1: some CustomStringConvertible) -> String { "Odometer, \(a1)" }
+    static func homeStatOdometerEstimated(_ a1: some CustomStringConvertible) -> String { "Odometer estimate, \(a1)" }
     static func homeCallAbout(_ a1: some CustomStringConvertible) -> String { "About \(a1)" }
     static let homeCallAboutAnother = "About another car"
     static let rateCall = "How did Otto do?"
@@ -736,40 +777,6 @@ enum Words {
     static func driveTimes(_ a1: some CustomStringConvertible, _ a2: some CustomStringConvertible) -> String { "\(a1) to \(a2)" }
     static func driveLength(_ a1: some BinaryInteger, _ a2: some BinaryInteger, _ a3: some CustomStringConvertible) -> String { "\(a1) min, \(a2) \(a3)" }
     static func driveCodeSet(_ a1: some CustomStringConvertible, _ a2: some CustomStringConvertible) -> String { "\(a1) set at \(a2)" }
-    static let healthHistory = "Health history"
-    static func healthLastMonths(_ a1: some CustomStringConvertible) -> String { "\(a1), last 6 months" }
-    static func healthSince(_ a1: some CustomStringConvertible, _ a2: some CustomStringConvertible) -> String { "\(a1), since \(a2)" }
-    static func healthNoCodesSince(_ a1: some CustomStringConvertible) -> String { "No codes since \(a1)" }
-    static func healthCodesSince(_ count: some BinaryInteger, _ a2: some CustomStringConvertible) -> String { count == 1 ? "\(count) code on since \(a2)" : "\(count) codes on, the first since \(a2)" }
-    static func healthNoteClear(_ a1: some CustomStringConvertible) -> String { "All clear on the last scan, \(a1)." }
-    static func healthNoteStillChecking(_ a1: some CustomStringConvertible, _ a2: some BinaryInteger, _ a3: some BinaryInteger) -> String { "No codes on the last scan, \(a1), but only \(a2) of \(a3) monitors are ready. Drive for a few days, then scan again." }
-    static func healthNoteCodes(_ a1: some CustomStringConvertible) -> String { "Found on the last scan, \(a1)." }
-    static func healthNoteLight(_ a1: some CustomStringConvertible) -> String { "The last scan, \(a1), found the engine light on but no codes." }
-    static func healthNoteNotRead(_ a1: some CustomStringConvertible) -> String { "The last scan, \(a1), could not read everything. Scan again." }
-    static func healthNoteCleared(_ a1: some CustomStringConvertible) -> String { "The codes were cleared \(a1). Scan again to check." }
-    static func healthNoteNotCleared(_ a1: some CustomStringConvertible) -> String { "The last clear, \(a1), was not confirmed. Scan again to check." }
-    static let healthOnNow = "On now"
-    static func healthFixed(_ a1: some CustomStringConvertible) -> String { "Fixed \(a1)" }
-    static func healthLastSeen(_ a1: some CustomStringConvertible) -> String { "Last seen \(a1)" }
-    static func healthAbout(_ a1: some CustomStringConvertible) -> String { "about \(a1)" }
-    static func healthMore(_ a1: some BinaryInteger) -> String { "And \(a1) more" }
-    static let healthLight = "Engine light"
-    static func healthLightOn(_ count: some BinaryInteger) -> String { count == 1 ? "On once" : "On \(count) times" }
-    static let healthScans = "Scans"
-    static func healthSpokenScans(_ count: some BinaryInteger) -> String { count == 1 ? "\(count) scan" : "\(count) scans" }
-    static let healthRepair = "Repair"
-    static let healthRepairs = "Repairs"
-    static let healthEarlier = "Earlier"
-    static let healthSpokenOn = "On"
-    static func healthSpokenDay(_ a1: some CustomStringConvertible, _ a2: some CustomStringConvertible) -> String { "\(a1) \(a2)" }
-    static func healthSpokenDays(_ a1: some CustomStringConvertible, _ a2: some CustomStringConvertible, _ a3: some CustomStringConvertible) -> String { "\(a1) \(a2) to \(a3)" }
-    static func healthStayedAway(_ a1: some CustomStringConvertible) -> String { "Fixed it. \(a1) stayed away." }
-    static func healthCameBack(_ a1: some CustomStringConvertible, _ a2: some CustomStringConvertible) -> String { "Didn't fix it. \(a1) came back \(a2)." }
-    static func healthCameBackLater(_ a1: some CustomStringConvertible, _ a2: some CustomStringConvertible) -> String { "It worked at first. \(a1) came back \(a2)." }
-    static let healthYouSaidWorked = "You said it worked."
-    static let healthYouSaidFailed = "You said it didn't work."
-    static let healthTooSoon = "Too soon to tell."
-    static let healthTooSoonScans = "Too soon to tell. Otto checks it with each scan."
     static let aiConsentTitle = "Before you talk to Otto"
     static let aiConsentLead = "Otto's voice and answers come from AI services run by other companies. To talk with Otto, the app sends them:"
     static let aiConsentCartesia = "Cartesia: the sound of your voice during a call, to turn it into text, and Otto's replies, to speak them."

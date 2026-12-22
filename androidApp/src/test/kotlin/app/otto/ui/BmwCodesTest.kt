@@ -48,6 +48,7 @@ class BmwCodesTest {
                 onLiveData = {},
                 onCodes = {},
                 onHealthHistory = {},
+                onShareScan = {},
                 onDriveHistory = {},
                 onGuides = {},
                 onOpenCode = {},

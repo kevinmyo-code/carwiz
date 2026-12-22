@@ -151,6 +151,7 @@ private suspend fun Car.scan(asks: ScanAsks): CarScan {
     val permanent = codes(CodeKind.Permanent)
     val readiness = readiness()
     val stored = storedCodes(listed, readiness)
+    val odometer = odometer()
     return CarScan(
         vin = vin,
         stored = stored,
@@ -158,9 +159,10 @@ private suspend fun Car.scan(asks: ScanAsks): CarScan {
         pending = pending,
         permanent = permanent,
         readiness = readiness,
-        odometer = odometer(),
+        odometer = odometer,
         sinceCleared = if (asks.sinceCleared == SinceClearedAsk.Read) sinceCodesCleared() else null,
         outside = outsideAir(),
+        kilometresCounted = if (odometer.sharesTheMileage()) null else kilometresCounted(),
         bmwEngine = if (bmwDmeReadable(vin, protocol)) bmwEngineFaults() else null,
     )
 }

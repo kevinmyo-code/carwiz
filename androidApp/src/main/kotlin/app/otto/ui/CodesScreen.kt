@@ -37,11 +37,11 @@ import app.otto.theme.OttoTheme
 data class CodesActions(val onScan: () -> Unit, val onClear: () -> Unit, val onConfirm: () -> Unit, val onCancel: () -> Unit)
 
 @Composable
-fun CodesRoute(car: SavedCar, picked: Boolean, open: (CarId) -> CodesPage, onOpenCode: (DtcCode) -> Unit, onBack: () -> Unit, modifier: Modifier = Modifier) {
+fun CodesRoute(car: SavedCar, picked: Boolean, open: (CarId) -> CodesPage, onOpenCode: (DtcCode) -> Unit, onShare: () -> Unit, onBack: () -> Unit, modifier: Modifier = Modifier) {
     val page = remember(car.id) { open(car.id) }
     val step by page.step.collectAsStateWithLifecycle()
     val actions = remember(page) { CodesActions(page::scan, page::askToClear, page::confirm, page::cancel) }
-    CodesScreen(car, picked, step, actions, onOpenCode, onBack, modifier)
+    CodesScreen(car, picked, step, actions, onOpenCode, onShare, onBack, modifier)
 }
 
 @Composable
@@ -51,6 +51,7 @@ fun CodesScreen(
     step: CodesStep,
     actions: CodesActions,
     onOpenCode: (DtcCode) -> Unit,
+    onShare: () -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -66,6 +67,7 @@ fun CodesScreen(
         ) {
             stepNote(step)?.let { item { StepNoteBlock(it) } }
             item { CodesSection(last?.reads, car.details.make, onOpenCode) }
+            if (last != null) item { ListBlock { ShareScanRow(onShare) } }
             if (!picked) item { Note(stringResource(R.string.clear_only_selected, car.name)) }
         }
         Foot {
@@ -159,6 +161,7 @@ private fun CodesPreview() {
             step = CodesStep.Idle,
             actions = CodesActions({}, {}, {}, {}),
             onOpenCode = {},
+            onShare = {},
             onBack = {},
             modifier = Modifier.fillMaxSize().background(OttoTheme.colors.page),
         )

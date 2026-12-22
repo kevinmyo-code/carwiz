@@ -26,5 +26,8 @@ private fun codesRead(reads: CarScan): Boolean = listOf(reads.stored, reads.pend
 
 private fun monitorsView(readiness: Readiness): MonitorsView = MonitorsView(
     readiness.monitorCount(),
-    readiness.monitors.entries.sortedBy { it.key.ordinal }.map { (monitor, state) -> MonitorRowView(monitor.name, state == MonitorState.Complete) },
+    monitorRows(readiness),
 )
+
+internal fun monitorRows(readiness: Readiness): List<MonitorRowView> =
+    readiness.monitors.entries.sortedBy { it.key.ordinal }.map { (monitor, state) -> MonitorRowView(monitor.name, state == MonitorState.Complete) }

@@ -67,12 +67,16 @@ extension CodeFrame.Trend {
 extension CodeFrame {
     init(view: FrameLookupView) {
         if let saved = view as? FrameSavedView {
-            self = .saved(Sheet(read: Date(timeIntervalSince1970: saved.readSeconds), condition: CodeFrame.condition(saved.condition), rows: saved.rows.map(CodeFrame.row)))
+            self = .saved(CodeFrame.sheet(saved))
         } else if view is FrameNotReadView {
             self = .notRead
         } else {
             self = .noneForCode
         }
+    }
+
+    static func sheet(_ view: FrameSavedView) -> Sheet {
+        Sheet(read: Date(timeIntervalSince1970: view.readSeconds), condition: condition(view.condition), rows: view.rows.map(row))
     }
 
     private static func row(_ view: FrameRowView) -> Row {

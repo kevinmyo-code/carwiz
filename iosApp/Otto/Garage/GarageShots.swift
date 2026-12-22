@@ -74,12 +74,13 @@ enum GarageShot {
         codeSet: 10.0 / 20
     )
 
-    private static let scanned = Date(timeIntervalSince1970: 1_796_893_200)
+    static let scanned = Date(timeIntervalSince1970: 1_796_893_200)
 
     private static let accord = AboutCar(
         lookup: .decoded(warnings: []),
         details: AboutCar.Details(make: "Honda", model: "Accord", year: 2003, engine: .combustion(liters: 3.0, cylinders: 6), fuel: "Gasoline", fromUser: ["Fuel"]),
-        odometer: AboutCar.Odometer(distance: 148_210, symbol: "mi", read: scanned, fromCar: true, old: false),
+        odometer: AboutCar.Odometer(distance: 148_210, symbol: "mi", read: scanned, source: .car, old: false),
+        lastRead: nil,
         reportsNoOdometer: false
     )
 
@@ -194,9 +195,9 @@ enum GarageShot {
         OttosTake.Row(step: .service(oilDue), ask: asks.service(item: ServiceItem.oilchange)),
     ])
 
-    private static let cars = [
+    static let cars = [
         GarageShown.Car(id: "c1", name: "Daily driver", vin: "1HGCM82633A004352", selected: true, health: .trouble(scanned: scanned, engineLight: true, codes: 2), missing: [], about: accord, codes: troubleCodes, lastScan: troubleScan, healthHistory: .troubled, maintenance: dailyMaintenance, guides: [beltGuide], take: dailyTake, photo: nil, source: nil),
-        GarageShown.Car(id: "c2", name: "Weekend car", vin: nil, selected: false, health: .notScanned, missing: ["make", "model", "year"], about: AboutCar(lookup: .needsVin, details: .none, odometer: nil, reportsNoOdometer: false), codes: nil, lastScan: nil, maintenance: .empty, guides: [], take: .needsScan, photo: nil, source: nil),
+        GarageShown.Car(id: "c2", name: "Weekend car", vin: nil, selected: false, health: .notScanned, missing: ["make", "model", "year"], about: AboutCar(lookup: .needsVin, details: .none, odometer: nil, lastRead: nil, reportsNoOdometer: false), codes: nil, lastScan: nil, maintenance: .empty, guides: [], take: .needsScan, photo: nil, source: nil),
     ]
 
     private static let clearCar = GarageShown.Car(
@@ -206,7 +207,7 @@ enum GarageShot {
         selected: true,
         health: .clear(scanned: scanned),
         missing: ["odometer"],
-        about: AboutCar(lookup: .needsVin, details: .none, odometer: nil, reportsNoOdometer: false),
+        about: AboutCar(lookup: .needsVin, details: .none, odometer: nil, lastRead: nil, reportsNoOdometer: false),
         codes: CarCodes(rows: [], noCodes: true, failures: [], bmw: nil),
         lastScan: LastScan(
             scanned: scanned,
@@ -268,7 +269,7 @@ enum GarageShot {
         selected: true,
         health: .trouble(scanned: scanned, engineLight: true, codes: 1),
         missing: [],
-        about: AboutCar(lookup: .needsVin, details: .none, odometer: nil, reportsNoOdometer: false),
+        about: AboutCar(lookup: .needsVin, details: .none, odometer: nil, lastRead: nil, reportsNoOdometer: false),
         codes: CarCodes(
             rows: [CarCodes.Row(code: "P0011", kinds: [.stored], meaning: "\"A\" Camshaft Position - Timing Over-Advanced or System Performance (Bank 1)", frame: .noneForCode)],
             noCodes: false,
@@ -321,7 +322,7 @@ struct GarageShotView: View {
         case let .adapter(shown):
             AdapterScreen(shown: shown, actions: actions, onForget: {}, onBack: {})
         case let .car(car):
-            CarScreen(car: car, scan: .idle, scanActions: actions, callLive: false, onRename: { _ in }, onMaintenance: {}, onPhoto: { _ in }, onRemovePhoto: {}, onCall: {}, onAsk: { _ in }, onRepairAnswer: { _, _ in }, onLiveData: {}, onSwitch: {}, onDriveHistory: {}, onHealthHistory: {}, onGuides: {}, onOpenCode: { _ in }, onCodes: {}, onBack: {})
+            CarScreen(car: car, scan: .idle, scanActions: actions, callLive: false, onRename: { _ in }, onMaintenance: {}, onPhoto: { _ in }, onRemovePhoto: {}, onCall: {}, onAsk: { _ in }, onRepairAnswer: { _, _ in }, onLiveData: {}, onSwitch: {}, onDriveHistory: {}, onHealthHistory: {}, onGuides: {}, onOpenCode: { _ in }, onCodes: {}, onShareScan: {}, onBack: {})
         case let .maintenance(car):
             MaintenanceScreen(car: car, distanceSymbol: "mi", wrongLogbookFields: { _ in [] }, onLog: { _ in }, odometerCheck: { _ in "Empty" }, onOdometer: { _ in }, onLogbook: {}, onIntervals: {}, onShare: {}, onBack: {})
         case let .intervals(car):

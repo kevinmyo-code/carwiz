@@ -17,11 +17,11 @@ import csv
 import re
 import sys
 
-from android_strings import ROOT, Slot, read_words
+from android_strings import ROOT, Slot, read_all_words, strings_files
 from source_literals import read_literals
+from swift_words import output_for
 
 SOURCES = (("iosApp/Otto", ".swift", True), ("shared/ios/src", ".kt", False))
-GENERATED = ROOT / "iosApp/Otto/Words.swift"
 NOT_WORDS = ROOT / "tools/words/not_words.tsv"
 FIXTURES = "Shots.swift"
 CASE_BEFORE = re.compile(r"\bcase\s*(?:\w+\s*=\s*)?$")
@@ -62,9 +62,10 @@ def index_forms(words):
 
 
 def source_files():
+	generated = {output_for(strings) for strings in strings_files()}
 	for folder, suffix, swift in SOURCES:
 		for path in sorted((ROOT / folder).rglob(f"*{suffix}")):
-			if path != GENERATED and not path.name.endswith(FIXTURES):
+			if path not in generated and not path.name.endswith(FIXTURES):
 				yield path, swift
 
 
@@ -111,7 +112,7 @@ def shown(pieces):
 
 
 def main():
-	copies = list(find_copies(read_words()))
+	copies = list(find_copies(read_all_words()))
 	for path, line, literal, matches in copies:
 		names = ", ".join(word.name + (f" [{quantity}]" if quantity else "") for word, quantity, _ in matches)
 		print(f"{path}:{line}\t{shown(literal.pieces)!r}\t{names}")

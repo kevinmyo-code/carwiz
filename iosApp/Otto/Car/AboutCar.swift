@@ -28,17 +28,24 @@ struct AboutCar {
         case combustion(liters: Double, cylinders: Int?)
     }
 
+    enum OdometerSource: String {
+        case car = "Car"
+        case told = "Told"
+        case estimated = "Estimated"
+    }
+
     struct Odometer {
         let distance: Int
         let symbol: String
         let read: Date
-        let fromCar: Bool
+        let source: OdometerSource
         let old: Bool
     }
 
     let lookup: Lookup
     let details: Details
     let odometer: Odometer?
+    let lastRead: Odometer?
     let reportsNoOdometer: Bool
 }
 
@@ -46,8 +53,14 @@ extension AboutCar {
     init(view: AboutCarView) {
         lookup = AboutCar.lookup(view.lookup)
         details = AboutCar.details(view.details)
-        odometer = view.odometer.map { Odometer(distance: Int($0.distance), symbol: $0.symbol, read: Date(timeIntervalSince1970: $0.readSeconds), fromCar: $0.fromCar, old: $0.old) }
+        odometer = view.odometer.map(AboutCar.odometer)
+        lastRead = view.lastRead.map(AboutCar.odometer)
         reportsNoOdometer = view.reportsNoOdometer
+    }
+
+    private static func odometer(_ view: OdometerView) -> Odometer {
+        guard let source = OdometerSource(rawValue: view.source) else { preconditionFailure("no odometer source \(view.source)") }
+        return Odometer(distance: Int(view.distance), symbol: view.symbol, read: Date(timeIntervalSince1970: view.readSeconds), source: source, old: view.old)
     }
 
     private static func lookup(_ lookup: VinLookupView) -> Lookup {

@@ -63,6 +63,7 @@ fun CarDashboard(
     onGuides: () -> Unit,
     onOpenCode: (DtcCode) -> Unit,
     onCodes: () -> Unit,
+    onShareScan: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var renaming by rememberSaveable { mutableStateOf(false) }
@@ -88,7 +89,15 @@ fun CarDashboard(
             tap?.let { item { RepairCard(it, onAnswer = { worked -> onRepairAnswer(it, worked) }, below) } }
             item { OttosTakeSection(take, units, onAsk.takeUnless { callLive }, below) }
             item { CodesSection(last?.reads, car.details.make, onOpenCode, below) }
-            item { ListBlock(below) { OpenRow(stringResource(R.string.codes_entry), stringResource(R.string.codes_entry_about), onCodes) } }
+            item {
+                ListBlock(below) {
+                    OpenRow(stringResource(R.string.codes_entry), stringResource(R.string.codes_entry_about), onCodes)
+                    if (last != null) {
+                        Rule()
+                        ShareScanRow(onShareScan)
+                    }
+                }
+            }
             last?.reads?.bmwEngine?.let { item { BmwCodesSection(it, car.details, below) } }
             health?.takeIf { it.fillsABlock }?.let { item { HealthHistoryBlock(it, car.details.make, onHealthHistory, below) } }
             item { MaintenanceSection(car, due, units, onMaintenance, below) }
@@ -176,6 +185,7 @@ private fun CarPreview() {
             onGuides = {},
             onOpenCode = {},
             onCodes = {},
+            onShareScan = {},
             modifier = Modifier.fillMaxSize().background(OttoTheme.colors.page),
         )
     }

@@ -23,6 +23,7 @@ The tokens, the fonts, and the components of sections 2 and 3 are built on both 
 | Service intervals | Switchboard | Switchboard |
 | Odometer sheet | Switchboard | Switchboard |
 | Share logbook | Switchboard | Switchboard |
+| Share scan | Switchboard | Switchboard |
 | The Log sheet | Not built | Not built |
 | Garage, First run, and Add car, by hand | Switchboard | Switchboard |
 | Add car, found by scan, and Car details | Not built | Not built |
@@ -957,6 +958,7 @@ The reply "Skip for now" leaves a detail empty and shows the toast "A skipped de
 | Logbook entry | CP3 | Title is the item's name, with the car's name. Two tiles, Date and Mileage, with the values in `subtitle`. A Note block, or "No note." A Receipt block with the photo, or "No receipt photo." and a tonal button "Add a receipt photo". An "Edit entry" tonal button. | The title | Back to Logbook. |
 | Service intervals | CP3 | Title "Service intervals" with the car's name. The line "An item comes due at the distance or the time, whichever comes first. Leave one empty to use only the other." A block for each item, headed with its name, and two fields, "Every" in miles and "Or every" in months. The foot holds the solid "Save intervals". | The title | Back to Maintenance. Save returns to Maintenance with "Intervals saved". |
 | Share logbook | CP3 | The format, what the buyer sees, and a preview. See the Share logbook list below. | The title | Back to the screen it came from, Maintenance or Logbook. |
+| Share scan | Built | What the mechanic sees, and a preview. See the Share scan list below. | The title | Back to the screen it came from, Car or Codes. |
 
 **Maintenance** shows these.
 
@@ -984,6 +986,16 @@ The reply "Skip for now" leaves a detail empty and shows the toast "A skipped de
 - At the foot, the solid "Make PDF", off when there is nothing to share. It makes a US Letter PDF with the same header and a Date, Mileage, and Description table, plus Cost when a shared entry has one, and opens the system share sheet. Each page ends with "Made with Otto · Page N of M".
 
 `SharedLogbook` in `shared/garage` decides what the buyer sees, so a switch that is off drops the VIN, the entry details, or the code rows before either app draws them. Only the PDF is built. The read-only link would need a page hosted by Otto's backend, and is not built. The copy is a proposal for Kevin.
+
+**Share scan** shows these. The row "Share scan" with the line "A PDF for a mechanic" opens it from Car and from Codes, once the car has a scan. Back returns to the screen that opened it. Kevin asked for it on 2026-12-22.
+
+- The title "Share scan" with the car's name.
+- The line "A PDF of the last scan. You choose what it shows."
+- A "Show to the mechanic" block with two switch rows, both off at first: VIN, and "Otto's guess". The second row shows only when Otto ranked causes for a code that the last scan found.
+- A "What the mechanic sees" block with the shared page. It holds the label "Vehicle scan report", the car, its engine, "VIN not shown" or the VIN, the mileage with where it came from and its date, and the time of the scan. Then come the codes with their meanings and kinds, the freeze frame, and the readiness monitors. A part that did not read says so.
+- At the foot, the solid "Make PDF". It makes a US Letter PDF of the same page and opens the system share sheet.
+
+The page keeps what the car reported apart from what Otto thinks. The freeze frame shows values with no High or Low, because those are Otto's reading of them. Otto's ranked causes print last, under "Otto's guess, not from the car". The page never shows a repair cost, because Kevin does not want a mechanic to see one. `SharedScan` in `shared/garage` decides what the mechanic sees. The copy is a proposal for Kevin.
 
 A tick on a checklist row opens the Log sheet. It does not tick the box at once. The box ticks when the user saves.
 

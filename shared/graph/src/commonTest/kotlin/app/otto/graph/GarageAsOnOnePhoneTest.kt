@@ -138,7 +138,7 @@ class GarageAsOnOnePhoneTest {
             9 -> sets(item, if (nextBoolean()) ServiceIntervals.of(item) else checkNotNull(ServiceInterval.of(Miles(7_000 + 100 * number), 11)))
             10 -> Step("tells the year ${2000 + number}", setOf("year")) { it.tell(gti, CarDetails.None.copy(year = 2000 + number)) }
             11 -> Step("does not know the odometer at $at") { it.notKnown(gti, setOf(CriticalDetail.Odometer), at) }
-            12 -> reads(OdometerReading(Miles(70_000 + number), at, OdometerSource.entries.random(this)))
+            12 -> reads(OdometerReading(Miles(70_000 + number), at, listOf(OdometerSource.Car, OdometerSource.Told).random(this)))
             13 -> car.diagnoses.randomOrNull(this)?.let { asks(it, at) }
             14, 15 -> car.diagnoses.randomOrNull(this)?.let { answers(it, DriverAnswer(RepairWorked.entries.random(this), at, AnsweredBy.Tap)) }
             else -> Step("does not know $item at $at", setOf("not known $item")) { it.serviceNotKnown(gti, item, at) }
