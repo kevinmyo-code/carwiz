@@ -28,6 +28,7 @@ import kotlin.time.Clock
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
 import kotlin.time.toJavaInstant
+import kotlinx.datetime.toJavaLocalDate
 
 @Composable
 fun healthWord(health: Health): String = when (health) {
@@ -60,7 +61,11 @@ fun Resources.whenText(at: Instant, now: Instant): String {
     return dayWordsInASentence().firstOrNull { it.equals(text, ignoreCase = true) } ?: text
 }
 
-fun dayText(at: Instant): String = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).format(phoneDate(at))
+fun dayText(at: Instant): String = dayText(phoneDate(at))
+
+fun dayText(day: kotlinx.datetime.LocalDate): String = dayText(day.toJavaLocalDate())
+
+private fun dayText(day: LocalDate): String = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).format(day)
 
 @Composable
 fun dayAndTimeText(at: Instant): String = phoneTimeFormat(dateSkeleton = "yMMMd").format(at.toJavaInstant().atZone(ZoneId.systemDefault()))
