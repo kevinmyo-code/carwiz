@@ -3,6 +3,7 @@ package app.otto.cartools
 import app.otto.garage.FrameCondition
 import app.otto.garage.SavedCar
 import app.otto.garage.Scan
+import app.otto.model.CarDetails
 import app.otto.model.CarId
 import app.otto.model.Units
 import app.otto.obd.CarScan
@@ -70,6 +71,24 @@ class FrameSheetsTest {
         assertEquals(FrameCondition.Driving, driving.condition)
         assertEquals(FrameBar(0.25, null), driving.bar("vehicle speed"))
         assertEquals(FrameBar(0.3, null), driving.bar("engine speed"))
+    }
+
+    @Test
+    fun aWarmHondaIsNotCalledColdForItsCoolerThermostat() {
+        fun coolantVerdict(make: String): FrameVerdict? {
+            val car = car(scan(1_000, Reading.Read(frame(lean, LivePid.CoolantTemperature to Reading.Read(78.0)))))
+                .copy(told = CarDetails(make, null, null, null, null))
+            return assertIs<FrameLookup.Saved>(car.frameFor(lean, Units.Metric)).sheet.bar("coolant temperature")?.normal?.verdict
+        }
+        assertEquals(FrameVerdict.InRange, coolantVerdict("Honda"))
+        assertEquals(FrameVerdict.Low, coolantVerdict("Jeep"))
+    }
+
+    @Test
+    fun aVoltageIsNeverCalledHighOrLowBecauseSmartChargingMovesItOnHealthyCars() {
+        listOf(12.4, 14.2, 15.1).forEach { volts ->
+            assertNull(sheet(*idling, LivePid.ControlModuleVoltage to Reading.Read(volts)).bar("control module voltage")?.normal, "$volts V")
+        }
     }
 
     @Test

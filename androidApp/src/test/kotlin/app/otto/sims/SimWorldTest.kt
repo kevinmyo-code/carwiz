@@ -153,7 +153,7 @@ class SimWorldTest {
             said("The thermostat looks stuck open: the coolant stays below normal."),
         )
         assertTrue(record.passed, record.failures.joinToString())
-        assertTrue(record.turns.last().answers.single().contains("Whole engine: the coolant stays below 71 °C"), record.turns.last().answers.toString())
+        assertTrue(record.turns.last().answers.single().contains("Whole engine: the coolant stays below 65 °C (149 °F)"), record.turns.last().answers.toString())
     }
 
     @Test

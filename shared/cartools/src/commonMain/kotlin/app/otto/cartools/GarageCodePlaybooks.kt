@@ -33,7 +33,7 @@ class GarageCodePlaybooks(
     }
 
     private suspend fun run(test: LiveTest): Ran {
-        if (test != Misfire) return Ran(test.result(live(), MisfireCounts.NotRead), misfires = null)
+        if (test != Misfire) return Ran(test.result(live(), MisfireCounts.NotRead, car()), misfires = null)
         val first = counted(test, fresh = false)
         return if (first.result is LiveTestResult.Verdict) counted(test, fresh = true) else first
     }

@@ -32,9 +32,18 @@ class FrameRangesTest {
 
     @Test
     fun anUnknownConditionKeepsOnlyARangeThatIdleAndDrivingShare() {
-        assertEquals(-10.0..10.0, LivePid.LongTermFuelTrimBank1.frameRange.normalAt(FrameCondition.Unknown))
-        assertEquals(600.0..1000.0, LivePid.EngineSpeed.frameRange.normalAt(FrameCondition.Idle))
-        assertNull(LivePid.EngineSpeed.frameRange.normalAt(FrameCondition.Driving))
-        assertNull(LivePid.EngineSpeed.frameRange.normalAt(FrameCondition.Unknown))
+        assertEquals(-10.0..10.0, LivePid.LongTermFuelTrimBank1.frameRange(make = null).normalAt(FrameCondition.Unknown))
+        assertEquals(600.0..1000.0, LivePid.EngineSpeed.frameRange(make = null).normalAt(FrameCondition.Idle))
+        assertNull(LivePid.EngineSpeed.frameRange(make = null).normalAt(FrameCondition.Driving))
+        assertNull(LivePid.EngineSpeed.frameRange(make = null).normalAt(FrameCondition.Unknown))
+    }
+
+    @Test
+    fun aHondaMayRunCoolerAndABmwHotterThanOtherCars() {
+        fun coolant(make: String?) = LivePid.CoolantTemperature.frameRange(make).normalAt(FrameCondition.Driving)
+        assertEquals(80.0..105.0, coolant(null))
+        assertEquals(80.0..105.0, coolant("Jeep"))
+        assertEquals(76.0..105.0, coolant("Honda"))
+        assertEquals(80.0..112.0, coolant("BMW"))
     }
 }

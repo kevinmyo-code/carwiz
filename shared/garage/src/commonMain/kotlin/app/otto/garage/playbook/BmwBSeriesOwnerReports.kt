@@ -33,23 +33,6 @@ internal val BMW_B_SERIES_OWNER_REPORTS: List<PlaybookVariant> = listOf(
         ),
     ),
     PlaybookVariant(
-        FIRST_B58_CARS,
-        codes("P0171", "P0172"),
-        "On the first B58 engine, the crankcase vent valve is a rubber diaphragm under a round plastic cap on the valve " +
-            "cover, and it tears with age. Signs are a whistle or squeal at idle, smoke at startup, oil use, a rough " +
-            "idle, and a lean or rich mixture. Test: with the engine warm and idling, listen at the cap on the " +
-            "valve cover, and look for oil around it. Fix: BMW sells the diaphragm as a kit, part 11 12 1 025 447, so a " +
-            "car whose valve cover isn't cracked doesn't need the whole cover. The kit fits only this first version of " +
-            "the engine.",
-        OwnerReports(
-            listOf(
-                "https://www.b58racing.com/guides/b58-common-problems",
-                "https://www.bimmerworld.com/Engine/Engine-Maintenance/PCV-Repair-Kit-Aftermarket-B58A-Engine.html",
-                "https://bmwtuning.co/the-5-most-common-bmw-b58-engine-problems/",
-            ),
-        ),
-    ),
-    PlaybookVariant(
         B58_CARS_AND_SUPRA,
         codes("P0300", "P0301", "P0302", "P0303", "P0304", "P0305", "P0306"),
         "On the B58, a misfire under load often comes from worn spark plugs or a weak coil, and a tuned car wears " +

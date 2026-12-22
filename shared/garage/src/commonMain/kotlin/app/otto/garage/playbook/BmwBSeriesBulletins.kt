@@ -68,6 +68,16 @@ internal val TANK_VENT_LINE = BmwBulletin(
         "charcoal canister and the leak detector",
 )
 
+internal val CRANKCASE_VALVE_WARRANTY = BmwBulletin(
+    number = "SI B01 14 23",
+    nhtsaId = 10245365,
+    cars = FIRST_B58_CARS,
+    codes = bmwCodes("140601", "140610"),
+    finding = "the rubber diaphragm in the crankcase vent valve, built into the valve cover, can split, with blue or white smoke after " +
+        "a cold start, a whistle at idle, and a cylinder 6 misfire, and BMW extended its warranty to 15 years or 150,000 miles on the " +
+        "cars it lists by VIN",
+)
+
 private val LEAK_DETECTOR = BmwBulletin(
     number = "SI B16 04 17",
     nhtsaId = 10146755,
@@ -284,6 +294,7 @@ internal val BMW_B_SERIES_BULLETINS = listOf(
     PURGE_VALVE_WARRANTY_530I,
     PURGE_VALVE_BREAKS,
     TANK_VENT_LINE,
+    CRANKCASE_VALVE_WARRANTY,
     LEAK_DETECTOR,
     RICH_IN_WINTER,
     VANOS_SOFTWARE,

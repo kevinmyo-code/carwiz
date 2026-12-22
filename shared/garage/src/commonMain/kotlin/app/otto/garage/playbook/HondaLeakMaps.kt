@@ -4,30 +4,28 @@ import app.otto.model.EngineLayout
 import app.otto.model.LeakSpot
 import app.otto.model.LeakZone
 
+private fun leanCodeChart(car: String) =
+    "https://charm.li/Honda/$car/Repair%20and%20Diagnosis/A%20L%20L%20%20Diagnostic%20Trouble%20Codes%20%28%20DTC%20%29/" +
+        "Testing%20and%20Inspection/P%20Code%20Charts/P0171/DTC%20Troubleshooting/"
+
 internal val HONDA_LEAK_MAPS = listOf(
     VacuumLeakMap(
         family = HONDA_K20_K24,
         spots = listOf(
             LeakSpot("Air intake hose between the air filter box and the throttle body", LeakZone.AirIntakeBoot, "Bend the hose and look for cracks, mainly on the underside."),
             LeakSpot(
-                "PCV hose, which runs under the intake manifold",
+                "PCV valve or its hose",
                 LeakZone.CrankcaseVent,
-                "Wiggle the hose at idle and listen for an idle change. Or pinch it and watch the short-term fuel trim drop.",
+                "Wiggle the hose at idle and listen for an idle change. $PINCH_THE_PCV_HOSE",
             ),
-            LeakSpot(
-                "Intake manifold plenum cracks and its gasket",
-                LeakZone.IntakeManifoldGasket,
-                "Look for hairline cracks at the seams, corners, bolt holes, and vacuum port nipples. Listen for a hiss.",
-            ),
+            LeakSpot("Intake manifold gasket", LeakZone.IntakeManifoldGasket, MIST_WATER),
             LeakSpot("Brake booster or its vacuum line", LeakZone.BrakeBoosterHose, "Pump the brake at idle and watch the short-term fuel trim. A big spike points here."),
             LeakSpot("EVAP purge valve stuck open", LeakZone.EvapPurgeLine, "Pinch the purge hose at idle. If the short-term fuel trim falls to zero, the valve leaks."),
         ),
         source = OwnerReports(
             listOf(
-                "https://www.go-parts.com/garage/obd-p0171-honda-cr-v-2007-2011-k24z1-2-4l",
-                "https://www.go-parts.com/garage/obd-p0171-honda-accord-2013-2017",
-                "https://www.go-parts.com/garage/engine-intake-manifold-honda-accord-honda-cr-v-acura-csx-2006-2011",
-                "https://cartipsdaily.com/honda-p0171-code",
+                leanCodeChart("2008/CR-V%202WD%20L4-2.4L"),
+                leanCodeChart("2008/Civic%20Si%20L4-2.0L"),
             ),
         ),
     ),
@@ -35,18 +33,13 @@ internal val HONDA_LEAK_MAPS = listOf(
         family = HONDA_R18,
         spots = listOf(
             LeakSpot("Clean air intake hose, also called the intake boot", LeakZone.AirIntakeBoot, "Feel and look for cracks on the underside of the hose."),
-            LeakSpot("PCV valve stuck open", LeakZone.CrankcaseVent, "Pull the valve and shake it. Look for a cracked hose."),
-            LeakSpot(
-                "Intake manifold gaskets, brittle on high mileage cars",
-                LeakZone.IntakeManifoldGasket,
-                "At idle, spray carb cleaner along the manifold edge and listen for an idle change.",
-            ),
+            LeakSpot("PCV valve stuck open", LeakZone.CrankcaseVent, "Look for a cracked hose. $PINCH_THE_PCV_HOSE"),
+            LeakSpot("Intake manifold gasket", LeakZone.IntakeManifoldGasket, MIST_WATER),
         ),
         source = OwnerReports(
             listOf(
-                "https://cartipsdaily.com/honda-p0171-code",
+                leanCodeChart("2008/Civic%20L4-1.8L"),
                 "https://www.ifixit.com/Answers/View/737824/Car+%22Jerks%22+while+accelerating",
-                "https://www.700r4transmissionhq.com/p0171-honda-civic/",
             ),
         ),
     ),
@@ -74,7 +67,7 @@ internal val HONDA_LEAK_MAPS = listOf(
             LeakSpot(
                 "Intake manifold gasket, or manifold bolts that have worked loose",
                 LeakZone.IntakeManifoldGasket,
-                "Check that the bolts are tight. At idle, mist a little water where the manifold meets the head and listen for the idle to change.",
+                "Check that the bolts are tight. $MIST_WATER",
             ),
             LeakSpot(
                 "Brake booster or its vacuum hose",
@@ -95,18 +88,18 @@ internal val HONDA_LEAK_MAPS = listOf(
         family = HONDA_J35,
         spots = listOf(
             LeakSpot(
-                "Large rubber air intake hose from the air filter box to the throttle body. Cracks form in its folds.",
+                "Air intake hose from the air filter box to the throttle body",
                 LeakZone.AirIntakeBoot,
-                "Flex the hose and look for cracks, mainly on the underside near the throttle body.",
+                "Flex the hose and look for cracks in its folds, also on the underside.",
             ),
-            LeakSpot("Intake manifold gaskets", LeakZone.IntakeManifoldGasket, "At idle, spray brake cleaner around the manifold gaskets and listen for an idle change."),
-            LeakSpot("PCV valve hose", LeakZone.CrankcaseVent, "Look for a cracked hose. Shake the valve and listen for a rattle."),
+            LeakSpot("Intake manifold gaskets", LeakZone.IntakeManifoldGasket, MIST_WATER),
+            LeakSpot("PCV valve or its hose", LeakZone.CrankcaseVent, "Look for a cracked hose. $PINCH_THE_PCV_HOSE"),
             LeakSpot("Brake booster or its vacuum hose", LeakZone.BrakeBoosterHose, "Pump the brake at idle and watch the short-term fuel trim. A spike points here."),
         ),
         source = OwnerReports(
             listOf(
-                "https://www.go-parts.com/garage/obd-p0171-honda-pilot-2009-2015-j35z4-3-5l",
-                "https://www.go-parts.com/garage/obd-p0171-honda-accord-2013-2017",
+                leanCodeChart("2012/Pilot%202WD%20V6-3.5L"),
+                leanCodeChart("2012/Odyssey%20V6-3.5L"),
             ),
         ),
     ),

@@ -173,6 +173,8 @@ class GuestCallStartTest {
                         callLive = false,
                         picks = CarPicks(onPick = {}, onAnotherCar = {}, onAddCar = {}),
                         adapter = AdapterLamp.NoAdapter,
+                        rateAsk = null,
+                        onRate = { _, _ -> },
                         onCall = { calls.start(AudioMode.ChatOnly, shown.callCar()) },
                         onGo = {},
                         onShown = {},
