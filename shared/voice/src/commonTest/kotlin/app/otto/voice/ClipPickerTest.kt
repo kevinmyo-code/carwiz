@@ -76,7 +76,7 @@ class ClipPickerTest {
     fun aNamedCarGetsAFollowUpThatNamesItAndANamelessCallGetsNone() {
         val picker = ClipPicker(FakeClipLibrary(), Random(1))
         val followUps = List(50) { picker.greeting(Opening.UserLeads(car = "Moose")).followUp?.words }.toSet()
-        assertEquals(SpokenGreetings.followUps(Opening.UserLeads(car = "Moose")).toSet(), followUps)
+        assertEquals(SpokenGreetings.followUps(Opening.UserLeads(car = "Moose")).map { it.words }.toSet(), followUps)
         assertTrue(followUps.all { it != null && "Moose" in it && it.endsWith("?") }, "$followUps")
         assertEquals(setOf(null), List(20) { picker.greeting(Opening.UserLeads(car = null)).followUp }.toSet())
         assertEquals(setOf(null), List(20) { picker.greeting(Opening.UserLeads(car = " ")).followUp }.toSet())
@@ -112,7 +112,7 @@ class ClipPickerTest {
         val recorded = ClipPicker(FakeClipLibrary(mapOf(ClipKind.Intro to listOf(intro))), Random(1)).introduction(setup)
         assertEquals(Greeting(OttoLine.Recorded(intro), OttoLine.Spoken(setup.question, Tone.Advisor)), recorded)
         val spoken = ClipPicker(FakeClipLibrary(emptyMap()), Random(1)).introduction(Opening.UserLeads(car = null))
-        assertEquals(Greeting(OttoLine.Spoken(SpokenGreetings.INTRODUCTION, Tone.Advisor), followUp = null), spoken)
+        assertEquals(Greeting(OttoLine.Spoken(SpokenGreetings.INTRODUCTION, Tone.Relaxed), followUp = null), spoken)
     }
 
     @Test

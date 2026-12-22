@@ -9,16 +9,14 @@ class ClipPicker(private val library: ClipLibrary, val random: Random) {
         val followUps = SpokenGreetings.followUps(opening)
         val followUpComing = followUps.isNotEmpty()
         val recorded = library.variants(ClipKind.Pickup).filter { !followUpComing || !SpokenGreetings.asks(it.words) }.map(OttoLine::Recorded)
-        val pickup = pick(ClipKind.Pickup, recorded.ifEmpty { SpokenGreetings.pickups(followUpComing).map { OttoLine.Spoken(it, Tone.Advisor) } })
-        return Greeting(pickup, followUp(followUps))
+        val pickup = pick(ClipKind.Pickup, recorded.ifEmpty { SpokenGreetings.pickups(followUpComing).map { OttoLine.Spoken(it, Tone.Relaxed) } })
+        return Greeting(pickup, followUps.randomOrNull(random))
     }
 
     fun introduction(opening: Opening): Greeting {
-        val intro = library.variants(ClipKind.Intro).firstOrNull()?.let(OttoLine::Recorded) ?: OttoLine.Spoken(SpokenGreetings.INTRODUCTION, Tone.Advisor)
-        return Greeting(intro, followUp(SpokenGreetings.followUps(opening)))
+        val intro = library.variants(ClipKind.Intro).firstOrNull()?.let(OttoLine::Recorded) ?: OttoLine.Spoken(SpokenGreetings.INTRODUCTION, Tone.Relaxed)
+        return Greeting(intro, SpokenGreetings.followUps(opening).randomOrNull(random))
     }
-
-    private fun followUp(followUps: List<String>): OttoLine.Spoken? = followUps.randomOrNull(random)?.let { OttoLine.Spoken(it, Tone.Advisor) }
 
     fun ring(): Ring = library.variants(ClipKind.Ring).firstOrNull()?.let(Ring::Recorded) ?: Ring.Tone
 

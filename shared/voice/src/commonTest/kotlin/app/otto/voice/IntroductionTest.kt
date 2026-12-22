@@ -92,7 +92,8 @@ class IntroductionTest {
         val call = Call(this, Install(), car = gtiWithACatalystCode)
         call.coordinator.call()
         assertEquals(SpokenGreetings.INTRODUCTION, call.said[0])
-        assertTrue(call.said[1] in SpokenGreetings.followUps(Opening.UserLeads(car = "GTI")), "followed with ${call.said[1]}")
+        assertTrue(call.said[1] in SpokenGreetings.followUps(Opening.UserLeads(car = "GTI")).map { it.words }, "followed with ${call.said[1]}")
+        assertEquals(setOf(Tone.Relaxed), call.textToSpeech.said.takeWhile { it.first != REPLY }.map { it.second }.toSet())
     }
 
     @Test

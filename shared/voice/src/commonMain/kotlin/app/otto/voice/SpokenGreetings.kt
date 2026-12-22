@@ -20,18 +20,22 @@ object SpokenGreetings {
 
     fun pickups(followUpComing: Boolean): List<String> = if (followUpComing) pickups.filterNot(::asks) else pickups
 
-    fun followUps(opening: Opening): List<String> = when (opening) {
-        is Opening.OttoAsks -> listOf(opening.question)
-        is Opening.UserLeads -> questions(opening).map { toUser(opening.name, it) }
-        is Opening.TellsBuild -> listOf(toUser(opening.name, listOfNotNull(opening.build, opening.codes, opening.question).joinToString(" ")))
+    fun followUps(opening: Opening): List<OttoLine.Spoken> = when (opening) {
+        is Opening.OttoAsks -> listOf(OttoLine.Spoken(opening.question, Tone.Advisor))
+        is Opening.UserLeads -> questions(opening).map { it.copy(words = toUser(opening.name, it.words)) }
+        is Opening.TellsBuild -> {
+            val told = listOfNotNull(opening.build, opening.codes, opening.question).joinToString(" ")
+            listOf(OttoLine.Spoken(toUser(opening.name, told), Tone.Advisor))
+        }
     }
 
     private fun toUser(name: String?, line: String): String = name?.let { "$it, ${midSentence(line)}" } ?: line
 
     private fun midSentence(question: String): String = if (question.substringBefore(' ') == "I") question else question.replaceFirstChar(Char::lowercase)
 
-    private fun questions(opening: Opening.UserLeads): List<String> =
-        opening.followUp?.let(::listOf) ?: opening.car?.takeIf(String::isNotBlank)?.let { car -> carFollowUps.map { it(car) } }.orEmpty()
+    private fun questions(opening: Opening.UserLeads): List<OttoLine.Spoken> =
+        opening.followUp?.let { listOf(OttoLine.Spoken(it, Tone.Advisor)) }
+            ?: opening.car?.takeIf(String::isNotBlank)?.let { car -> carFollowUps.map { OttoLine.Spoken(it(car), Tone.Relaxed) } }.orEmpty()
 
     fun asks(words: String): Boolean = words.trimEnd().endsWith(QUESTION)
 
