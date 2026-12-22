@@ -85,7 +85,7 @@ class CarChecker(
         val text = check.entry?.text ?: return
         when (val typed = VinText.read(text)) {
             VinText.Blank -> Unit
-            is VinText.NotAVin -> unlessBusy { it.typing(VinEntry(text, VinTrouble.NotAVin(typed.characters))) }
+            is VinText.NotAVin -> refuse(text, typed)
             is VinText.Valid -> scope.launch { lookUp(typed.vin, check.turn) }
         }
     }
@@ -103,13 +103,19 @@ class CarChecker(
 
     fun read() {
         val check = current.value
-        val typed = VinText.read(check.entry?.text.orEmpty()) as? VinText.Valid
-        scope.launch { if (typed == null || lookUp(typed.vin, check.turn)) readCar(check.turn) }
+        val text = check.entry?.text.orEmpty()
+        when (val typed = VinText.read(text)) {
+            VinText.Blank -> scope.launch { readCar(check.turn) }
+            is VinText.NotAVin -> refuse(text, typed)
+            is VinText.Valid -> scope.launch { if (lookUp(typed.vin, check.turn)) readCar(check.turn) }
+        }
     }
 
     fun closeNotice() = unlessBusy { it.doing(CheckStep.Waiting) }
 
     fun startOver() = current.update { CarCheck.Asking(it.turn + 1) }
+
+    private fun refuse(text: String, typed: VinText.NotAVin) = unlessBusy { it.typing(VinEntry(text, VinTrouble.NotAVin(typed.characters))) }
 
     private suspend fun lookUp(vin: Vin, turn: Int): Boolean {
         val looking = CheckStep.LookingUp(vin)

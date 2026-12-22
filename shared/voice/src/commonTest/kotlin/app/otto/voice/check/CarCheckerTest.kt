@@ -263,4 +263,18 @@ class CarCheckerTest {
         assertFalse(logged.any { line -> listOf(adVin.value, "Honda", "Accord", "2003").any { it in line } }, "$logged")
         assertFalse(logged.isEmpty())
     }
+
+    @Test
+    fun badVinTextIsNotClearedByAReadAndNothingIsRead() = runTest {
+        val checker = checker()
+        checker.type("1HGCM82633A00435")
+        checker.read()
+        runCurrent()
+        assertEquals(VinEntry("1HGCM82633A00435", VinTrouble.NotAVin(16)), checker.asking().entry)
+        assertEquals(0, reads.reads)
+        checker.type("  ")
+        checker.read()
+        runCurrent()
+        assertEquals(cleanScan, checker.known().guest.scan)
+    }
 }
