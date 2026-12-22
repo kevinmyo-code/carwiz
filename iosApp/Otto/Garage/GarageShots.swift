@@ -266,11 +266,11 @@ enum GarageShot {
             lookup: .decoded(warnings: []),
             details: AboutCar.Details(make: "Ford", model: "F-150", year: 2016, engine: .combustion(liters: 3.5, cylinders: 6), fuel: "Gasoline", fromUser: []),
             odometer: nil,
+            lastRead: nil,
             reportsNoOdometer: false
         ),
         codes: CarCodes(rows: [], noCodes: true, failures: [], bmw: nil),
         lastScan: nil,
-        history: [],
         maintenance: .empty,
         guides: [],
         take: .allClear,
