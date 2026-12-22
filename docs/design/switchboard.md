@@ -30,6 +30,7 @@ The tokens, the fonts, and the components of sections 2 and 3 are built on both 
 | OBD adapter | Switchboard | Switchboard |
 | Live data | Switchboard | Switchboard |
 | Drive history | Switchboard | Switchboard |
+| Health history | Switchboard | Switchboard |
 | Codes, scan and clear | Switchboard | Switchboard |
 
 Add car opens the by-hand form on both apps. It has no "Read the VIN from the car" button until the found-by-scan form is built, and a scan still adds a car through the new car sheet. The name on that sheet is optional, as it is on the form. A car added without one is "New car" until the VIN lookup names it. The Missing details marker opens Car until the Car details form is built.
@@ -80,10 +81,11 @@ Amber shows on these items only.
 - The segments of an overdue item.
 - The maintenance summary when something is due or overdue.
 - The code block of the Freeze frame screen when the code is Stored or Permanent, and a freeze frame value outside its normal range, with its dot and its High or Low word.
+- The Health history lanes: the stretches when a code was stored or the engine light was on, and the line under a repair whose code came back.
 
 Amber never shows on these.
 
-- A Pending code. It uses the neutral chip.
+- A Pending code. It uses the neutral chip, and `line` on a Health history lane.
 - The Soon chip.
 - The odometer prompt.
 - The Missing details marker.
@@ -95,7 +97,7 @@ Amber has three values, and each has one job.
 
 - `alert` is the fill of a status block and of the Due, Stored, and Permanent chips. Content on it is `onAlert`.
 - `fault` is amber text and amber icons on `page`, `card`, and `sunk`.
-- `warning` is the bright fill of the Overdue chip and of overdue segments. Text on it is `onWarning`.
+- `warning` is the bright fill of the Overdue chip, of overdue segments, and of the stored and engine light marks on a Health history lane. Text on it is `onWarning`.
 
 Jade and red keep one value in both themes.
 
@@ -160,7 +162,7 @@ In Compose, prefix each hex with `0xFF`. The Cluster column says what the name w
 | `alert` | New | Amber fill of a status block and of the Due, Stored, and Permanent chips | `#FCE2A9` | `#3A2A08` |
 | `onAlert` | New | Text and icons on `alert` | `#2E1E00` | `#FFDD9C` |
 | `fault` | Kept | Amber text and icons | `#8A4B00` | `#F5B546` |
-| `warning` | Kept | Bright amber fill. The Overdue chip, overdue segments, and the misfiring cylinder | `#F5A524` | `#F5A524` |
+| `warning` | Kept | Bright amber fill. The Overdue chip, overdue segments, the misfiring cylinder, and Health history marks | `#F5A524` | `#F5A524` |
 | `onWarning` | Kept | Text on `warning` | `#14110A` | `#14110A` |
 | `call` | Kept | The Home call block, the call pill, the call bar | `#1E8469` | `#1E8469` |
 | `onCall` | Kept | Text and icons on jade. The fill of a key that is on, and of the Hang up pill | `#FFFFFF` | `#FFFFFF` |
@@ -518,9 +520,10 @@ The spec gives no copy for these, so the build adds its own. Each one is a propo
 | Home | Built | The car picker, the status block, the four car tiles, the call rating after a call, and the call block. See the Home list below. | The call block | Call block to Call. The car picker picks a car or Another car, and its Add a car row goes to Add car. Adapter key to OBD adapter. Garage key to Garage. Settings gear to Settings. Codes tile to Car. Maintenance tile to Maintenance. Live data tile to Live data. Drive history tile to Drive history. Marker to Car details form. The status block opens nothing. |
 | Garage | Built | The cars and the adapter. See the Garage list below. | The title | Back to Home. A car block selects the car and goes to Car. The Another car block selects another car and goes to Home. Add car to Add car, found by scan. Marker to Car details form. Change adapter row to OBD adapter. |
 | OBD adapter | Built | Title "OBD adapter". The adapter this phone uses, then a block that finds adapters. See the OBD adapter list below. | The title | Back to Home. |
-| Car | Built | The car's status block, its codes, maintenance, and scan. See the Car list below. | The health word in the status block, such as "Engine light on", "All clear", or "Not scanned yet" | Back to Home. Switch to Garage. Call pill to Call. Marker to Car details form. Maintenance row to Maintenance. Live data row to Live data. |
+| Car | Built | The car's status block, its codes, maintenance, and scan. See the Car list below. | The health word in the status block, such as "Engine light on", "All clear", or "Not scanned yet" | Back to Home. Switch to Garage. Call pill to Call. Marker to Car details form. Maintenance row to Maintenance. Live data row to Live data. Health history block to Health history. |
 | Live data | Built | The car's live readings, read once a second while the screen is open. See [Live data](#live-data). | The focus value's figure | Back to Car. |
 | Drive history | Built | Title "Drive history", a date button, the day's block with a chart, and the day's drives. See the Drive history list below. | The day's average | Back to Car. The date button opens the Pick a day sheet. |
+| Health history | Built | Which codes were on when, and whether each repair held. See [Health history](#health-history). | The headline, such as "No codes since Nov 21" | Back to Car. Call pill to Call. |
 | Call | Built | See the call table below. | The state word | Back arrow and App key to Home. The call keeps running. Hang up ends the call, goes to Home, and shows the toast "Call saved to Past calls". |
 | Past calls | Built | Title. One block with a row for each call. A row has the time in `heading`, the car and the length in `small` and `muted` at the right, and a two-line gist in `body`. A "Delete all calls" tonal button sits under the block. A row has no chevron, and the whole row opens the call. When the car and the length do not fit beside the time, they wrap under it. | The title | Back to Settings. A row to Transcript. |
 | Transcript | Built | Title "Call about" and the car's name, with time and length in `small` and `muted`. Lines in time order, as chat bubbles. See the Chat line component. The foot holds the call pill. | The title | Back to Past calls. Call pill to Call. |
@@ -568,7 +571,7 @@ The tile lines other than Codes' are proposals that Kevin has not signed off. Th
 - An "Another car" block after the cars, with the name in `subtitle`, the line "Not in your garage. Otto saves nothing about it." in `small` and `muted`, and the Selected chip and the ring while it is picked. It has no VIN, no health word, and no delete button. Picking it selects a car that is not in the garage, the same way a car block selects a garage car, and goes to Home. Picking a car block switches back. While Another car is picked, a background read files nothing on a garage car unless its VIN matches that car. After the app restarts, the garage car that was selected before is selected again; Kevin kept this fallback on 2026-12-14, in #312. "Not mine, just check it" on the new car sheet also picks Another car, and `use_another_car` and `use_garage_car` in a call change the selection the same way. While Another car is picked, a scan that files on a garage car, or a car added from the new car sheet, keeps Another car and makes that car the one `use_garage_car` returns to.
 - An Adapter block with the link line and a Disconnect tonal button at the right, then a ruled "Change adapter" list row with a chevron that opens OBD adapter.
 
-The iPhone builds Home and Garage with these words (#335). Its Garage also holds the Scan block, with the same words for searching, reading, and each scan problem. It reaches BLE adapters only, and lists each by its name and the identifier iOS gives it, because iOS hides the Bluetooth address. Two lines are new on the iPhone. Kevin signed off both on 2026-12-15, on #335. The iPhone's Car screen (#336) has the title, VIN, Switch, the health word and its figures, the Codes, History, and Maintenance blocks, Last scan readings, About this car with the Rename sheet, the Scan block, and the call pill. Kevin chose on 2026-12-16 that About this car waits for this screen rather than sit in Garage. The rest of the Car list below is not on the iPhone yet.
+The iPhone builds Home and Garage with these words (#335). Its Garage also holds the Scan block, with the same words for searching, reading, and each scan problem. It reaches BLE adapters only, and lists each by its name and the identifier iOS gives it, because iOS hides the Bluetooth address. Two lines are new on the iPhone. Kevin signed off both on 2026-12-15, on #335. The iPhone's Car screen (#336) has the title, VIN, Switch, the health word and its figures, the Codes, Health history, and Maintenance blocks, Last scan readings, About this car with the Rename sheet, the Scan block, and the call pill. Kevin chose on 2026-12-16 that About this car waits for this screen rather than sit in Garage. The rest of the Car list below is not on the iPhone yet.
 
 - When Bluetooth is not allowed, the scan problem's second line is "Allow Bluetooth for Otto in the app settings.", with an "App settings" button. Android asks again instead, because Android can.
 - iOS asks for Bluetooth at the first scan with "Otto uses Bluetooth to find and connect to your OBD2 adapter."
@@ -600,7 +603,7 @@ The adapter key on Home says how the link goes in one glance. Its lamp is the 10
 - The repair card, when a repair waits for an answer. See [the repair card](#the-repair-card-on-the-car-screen).
 - An "Otto's take" block. See [Otto's take](#ottos-take-on-the-car-screen).
 - A Codes block. A row for each code has the code in `code`, a chip at the right, and the meaning under them in `body`. The empty lines are "No codes." and "Not scanned yet."
-- A History block, when a code has history. A row has the code in `code`, the date at the right in `small` and `muted`, and the meaning under them in `body` and `muted`.
+- A Health history block, when a scan has ever found a code or the car has at least two scans. See [Health history](#health-history).
 - A Maintenance block (CP3). It lists the first three open items as checklist rows with no tick box, then a list row "Maintenance and logbook" whose second line gives the odometer and where it came from. When the odometer is not known, it says "Otto needs the odometer to work out what is due." and shows an "Add the odometer" tonal button that opens the Car details form.
 - A Live data block with one list row, "Live data" in `heading` over "Watch the car's readings as they come in" in `small` and `muted`, and a chevron. It opens Live data.
 - A Scan block with the line "Plug the adapter in, turn the ignition on, then scan." and a solid Scan button.
@@ -688,6 +691,43 @@ The Car screen has a "Drive history" list row with a chevron under the Maintenan
 The date button opens the **Pick a day** sheet. It shows a month, with arrows to earlier and later months that stop at the first month with drives and the current month. A day with drives is in `heading` and `ink`, and a tap picks it and closes the sheet. A day with no drives is in `body` and `line`, and cannot be tapped. The picked day is `onInk` on an `ink` circle. The foot holds a tonal "Close" button.
 
 The normal-range line and the sentence about time out of range in prototype B wait for a table of normal ranges. A tap on a code marker does nothing yet. These words are proposals that Kevin has not signed off.
+
+### Health history
+
+Kevin picked option B, problems on a timeline, on 2026-12-22. The screen draws only what the garage already saves: the scans, the clears, the repairs, and their outcomes. `SavedCar.healthTimeline` in `shared/garage` works out everything that both apps show, except the words.
+
+The chart covers the last 6 months, or the time since the first saved scan when that is shorter. The garage keeps the newest 200 scans, so a car that is scanned often can start later than its first scan. Otto knows the car only at each scan, so a mark runs from the first scan that found a code to the last one.
+
+The Car screen has a **Health history** block. The whole block opens the screen.
+
+- The head "Health history" with a chevron.
+- The headline in `subtitle`, such as "No codes since Nov 21" or "3 codes on, the first since Dec 8".
+- Up to three code lanes, then the dates under them, and "And 2 more" when there are more lanes.
+
+**Health history** shows these.
+
+- The title "Health history", and a line with the car's name and the window, such as "Daily driver, last 6 months".
+- The headline in `state`, and one `body` line about the last scan or clear.
+- The chart. An Engine light lane comes first, when the light was on. Each code then has a lane with its meaning under it in `small`. A row of dots shows the scans, with their count. The dates come next, and a legend for the marks that the chart uses.
+- A Repairs block. A row has the repair in `heading`, its date at the right, and whether it held.
+- An Earlier block, for codes last seen before the window.
+- The call pill at the foot, as on Car.
+
+A lane is 20 dp high, with a 2 dp `segmentOff` line through it and 14 dp marks. A stored code and the engine light are `warning`, a pending code is `line`, and a repair is an `ink` ring. A mark for a single scan is a round dot. The right end of a lane says "On now", "Fixed Sep 5", or "Last seen Nov 20". It says "Fixed" only when scans proved the repair. A screen reader reads each lane as one sentence with its dates.
+
+A repair has one of these lines.
+
+| When | Line |
+| --- | --- |
+| Scans proved it | "Fixed it. P0171 stayed away." |
+| A scan found the code again | "Didn't fix it. P0171 came back Aug 16.", in `fault` |
+| Scans proved it, and a later scan found the code again | "It worked at first. P0171 came back Dec 8.", in `fault` |
+| Only the user said how it went | "You said it worked." or "You said it didn't work." |
+| Nothing has settled it | "Too soon to tell. Otto checks it with each scan." A repair for no code drops the second sentence, because a scan cannot check it. |
+
+A repair with only a rough date says "About Sep", and its ring sits at the estimate. Dates before the window carry their year. When dates collide at a large text size, some are left out.
+
+These words are proposals that Kevin has not signed off.
 
 ### The adapter link while it waits (#178)
 
@@ -1196,6 +1236,7 @@ These items are not held to 3 to 1.
 - A tonal button's fill. Its text carries it.
 - A disabled button. WCAG exempts it.
 - The bright amber fill of the Overdue chip and of overdue segments. The chip's word and the due line carry it.
+- The `warning` marks and the `segmentOff` line of a Health history lane. The words at the end of the lane carry the state, and the legend names the marks.
 - The misfiring cylinder and its count on the misfire card, in `warning` and `onWarning`. The card's heading names the cylinder. Kevin approved it in the mockup on 2026-12-21.
 
 ### Theme setting
