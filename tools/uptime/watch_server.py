@@ -106,8 +106,8 @@ def watch(server: str, issues: OutageIssues, pause):
 
 
 def drill(issues: OutageIssues):
-    issue = issues.open(f"Drill: {TITLE}", "This is a drill. It does not mean that the server is down.")
-    issues.close(issue, "The drill is over.")
+    issue = issues.open("Only a test of the server alarm", "Someone started this test by hand. You can ignore it.")
+    issues.close(issue, "The test is over.")
 
 
 def main(argv: list[str], env=os.environ, pause=time.sleep) -> int:

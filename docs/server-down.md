@@ -120,7 +120,7 @@ aws rds create-db-snapshot --db-instance-identifier carwiz-db --db-snapshot-iden
 - GitHub turns a schedule off after 60 days without activity in a public repository.
 - The runs are free while the repository is public. In a private repository, about 2,900 runs a month at $0.002 each cost about $6 a month.
 
-To test that the alarm reaches you, start a drill. It opens an issue titled "Drill: Otto's server is down" and closes it at once:
+To test that the alarm reaches you, start a drill. It opens an issue titled "Only a test of the server alarm" and closes it at once. GitHub sends about three emails for it, so tell Kevin before you start one:
 
 ```
 gh workflow run uptime.yml --repo kevinmyo-code/carwiz -f drill=true

@@ -147,12 +147,12 @@ def main() -> int:
 
     issues = []
     code, _, _, _ = run([401], issues, "--drill")
-    check("a drill closes its issue before GitHub lists it", code == 0 and [(issue["title"], issue["state"]) for issue in issues] == [("Drill: Otto's server is down", "closed")])
-    check("a drill does not blame the server", "This is a drill." in issues[0]["body"] and "asked the server" not in issues[0]["body"])
+    check("a drill closes its issue before GitHub lists it", code == 0 and [(issue["title"], issue["state"]) for issue in issues] == [("Only a test of the server alarm", "closed")])
+    check("nobody can mistake a drill for an outage", "down" not in issues[0]["title"] + issues[0]["body"].split("\n")[0])
 
     issues = []
     run([500], issues, "--drill")
-    check("a drill does not hide a server that is down", [(issue["title"], issue["state"]) for issue in issues] == [("Otto's server is down", "open"), ("Drill: Otto's server is down", "closed")])
+    check("a drill does not hide a server that is down", [(issue["title"], issue["state"]) for issue in issues] == [("Otto's server is down", "open"), ("Only a test of the server alarm", "closed")])
 
     issues = []
     code, _, _, _ = run([500], issues, outages=[502, 502])
