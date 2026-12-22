@@ -34,6 +34,11 @@ class DiagnosisScoreboardTest < ActionDispatch::IntegrationTest
     response.parsed_body.fetch("diagnoses")
   end
 
+  def open_cases
+    get "/admin/open_cases", headers: { "X-Otto-Admin-Key" => KEY }
+    response.parsed_body.fetch("open_cases")
+  end
+
   SCORE_CASES.each do |score_case|
     test "scores the shared case: #{score_case["name"]}" do
       keep(**score_case.slice("codes", "symptom", "ranked", "result", "fixed", "proof", "grade").symbolize_keys)
@@ -41,7 +46,7 @@ class DiagnosisScoreboardTest < ActionDispatch::IntegrationTest
       board = diagnoses
 
       assert_equal SCORES.values_at(*score_case.values_at("first_guess", "top_three")), board.values_at("first_guess", "top_three")
-      assert_equal score_case["first_guess"] == "waiting" ? 1 : 0, board["open"].size
+      assert_equal score_case["first_guess"] == "waiting" ? 1 : 0, board["waiting"]
       assert_equal score_case["first_guess"] == "left_out" ? 1 : 0, board["left_out"].values.sum
     end
   end
@@ -49,7 +54,7 @@ class DiagnosisScoreboardTest < ActionDispatch::IntegrationTest
   test "no outcomes yet is nothing decided, and a rate is quotable from 30" do
     none = { "right" => 0, "decided" => 0 }
 
-    assert_equal({ "first_guess" => none, "top_three" => none, "left_out" => { "bronze" => 0, "set_aside" => 0 }, "by_car" => [], "by_problem" => [], "open" => [], "quotable_at" => 30 }, diagnoses)
+    assert_equal({ "first_guess" => none, "top_three" => none, "left_out" => { "bronze" => 0, "set_aside" => 0 }, "by_car" => [], "by_problem" => [], "waiting" => 0, "quotable_at" => 30 }, diagnoses)
   end
 
   test "only gold and silver count, and the results left out are counted by grade" do
@@ -86,15 +91,14 @@ class DiagnosisScoreboardTest < ActionDispatch::IntegrationTest
     keep_open(at: Time.utc(2026, 12, 1, 23), uploaded_at: Time.utc(2026, 12, 18))
     keep
 
-    board = diagnoses
-
     assert_equal [
       { "car" => "2006 BMW 330i", "codes" => [ "P0301" ], "symptom" => nil, "first_guess" => "ignition_coil", "result" => "open", "fixed" => nil,
         "driver_says_fixed" => false, "grade" => nil, "opened_on" => "2026-12-01", "days_open" => 18 },
       { "car" => "2006 BMW 330i", "codes" => [], "symptom" => "leak", "first_guess" => "valve_cover_gasket", "result" => "fixed", "fixed" => "valve_cover_gasket",
         "driver_says_fixed" => true, "grade" => "bronze", "opened_on" => "2026-12-10", "days_open" => 9 }
-    ], board["open"]
-    refute_includes board.to_json, @phone.id.first(8)
+    ], open_cases
+    assert_equal "no-store", response.headers["Cache-Control"]
+    refute_includes response.body, @phone.id.first(8)
   end
 
   test "an open case leaves the list 90 days after its last upload, and a judged one still counts" do
@@ -102,10 +106,8 @@ class DiagnosisScoreboardTest < ActionDispatch::IntegrationTest
     keep_open(at: 91.days.ago)
     keep(at: 200.days.ago)
 
-    board = diagnoses
-
-    assert_equal [ 200 ], board["open"].map { it["days_open"] }
-    assert_equal({ "right" => 1, "decided" => 1 }, board["first_guess"])
+    assert_equal [ 200 ], open_cases.map { it["days_open"] }
+    assert_equal [ { "right" => 1, "decided" => 1 }, 1 ], diagnoses.values_at("first_guess", "waiting")
   end
 
   test "test devices stay out of the scores and the open cases" do
@@ -116,8 +118,7 @@ class DiagnosisScoreboardTest < ActionDispatch::IntegrationTest
     end
     keep(fixed: "spark_plugs")
 
-    board = diagnoses
-
-    assert_equal [ { "right" => 0, "decided" => 1 }, [] ], board.values_at("first_guess", "open")
+    assert_equal [ { "right" => 0, "decided" => 1 }, 0 ], diagnoses.values_at("first_guess", "waiting")
+    assert_empty open_cases
   end
 end
