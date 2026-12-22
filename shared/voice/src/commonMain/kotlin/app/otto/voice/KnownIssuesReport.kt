@@ -107,5 +107,5 @@ internal object KnownIssuesReport {
 
     private fun counted(count: Int, one: String, many: String): String = if (count == 1) "1 $one" else "$count $many"
 
-    fun plain(component: String): String = component.lowercase().replace(":", ", ")
+    fun plain(component: String): String = component.lowercase().split(":").joinToString { it.trim() }
 }

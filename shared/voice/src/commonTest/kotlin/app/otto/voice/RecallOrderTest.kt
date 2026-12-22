@@ -17,5 +17,6 @@ class RecallOrderTest {
     fun theMakersPartNamesReadInPlainCase() {
         assertEquals("Air bags, frontal, driver side, inflator module", airBagRecall.part)
         assertEquals(listOf("Engine", "Air bags"), m3Pack.ownerReports.components.map { it.part })
+        assertEquals("Back over prevention, sensing system, camera", airBagRecall.copy(component = "BACK OVER PREVENTION: SENSING SYSTEM: CAMERA").part)
     }
 }
