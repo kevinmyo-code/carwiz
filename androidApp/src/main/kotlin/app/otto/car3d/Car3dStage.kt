@@ -17,6 +17,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import app.otto.garage.CarSide
+import java.util.Locale
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonPrimitive
 
@@ -55,6 +56,8 @@ class Car3dStage(private val model: Car3dModel) {
     }
 
     fun look(side: CarSide) = run("window.look('${side.word}')")
+
+    fun sweep(@ColorInt color: Int) = run("window.sweep('${"#%06x".format(Locale.ROOT, color and 0xffffff)}')")
 
     fun markDue(spots: Set<CarSpot>) = run("window.markDue(${JsonArray(spots.map { JsonPrimitive(it.id) })})")
 

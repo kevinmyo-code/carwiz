@@ -4,7 +4,9 @@ const app = window.OttoCar;
 const whole = { pitch: 0.16, distance: 8, target: [0, 0.8, 0] };
 const sides = { front: 0, driver: -Math.PI / 2, back: Math.PI, passenger: Math.PI / 2 };
 const FINGER = 24;
-let car, parts = [];
+const halfLength = 2.7, halfWidth = 0.95, halfHeight = 1.05;
+const sweep = { pass: 1800, easing: 'cubic-bezier(0.4, 0, 0.2, 1)', from: 0.05, to: 0.95, still: 0.5, tint: 0.62, turn: 0.9 };
+let car, parts = [], read;
 
 async function get(path) {
   const answer = await fetch(path);
@@ -50,16 +52,37 @@ function choose(part) {
 }
 
 window.look = side => { choose(null); car?.flyTo({ ...whole, yaw: sides[side] }); };
+window.sweep = colour => {
+  document.body.classList.add('sweeping');
+  read = { canvas: document.getElementById('read'), colour };
+  const { fx, fy } = car.matrices(), distance = Math.max(halfLength * fx, halfHeight * fy) / sweep.to + halfWidth;
+  const side = { ...whole, pitch: 0.06, target: [0, 0.9, 0], distance, yaw: sides.driver };
+  Object.assign(car.camera, side, { yaw: side.yaw + sweep.turn });
+  car.flyTo(side);
+  const bar = document.getElementById('bar'), until = place => `inset(0 ${(1 - place) * 100}% 0 0)`, percent = place => `${place * 100}%`;
+  bar.style.background = colour;
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches, [from, to] = still ? [sweep.still, sweep.still] : [sweep.from, sweep.to];
+  const timing = { duration: sweep.pass, easing: sweep.easing, direction: 'alternate', iterations: Infinity };
+  read.canvas.animate({ clipPath: [until(from), until(to)] }, timing);
+  bar.animate({ left: [percent(from), percent(to)] }, timing);
+};
 window.markDue = ids => { for (const part of parts) part.dot.classList.toggle('due', ids.includes(part.id)); };
+
+function tint({ canvas, colour }) {
+  const from = car.canvas, pen = canvas.getContext('2d');
+  if (canvas.width !== from.width || canvas.height !== from.height) { canvas.width = from.width; canvas.height = from.height; }
+  pen.globalCompositeOperation = 'copy'; pen.globalAlpha = 1; pen.drawImage(from, 0, 0);
+  pen.globalCompositeOperation = 'source-atop'; pen.globalAlpha = sweep.tint; pen.fillStyle = colour; pen.fillRect(0, 0, canvas.width, canvas.height);
+}
 
 try {
   const about = await (await get('car.json')).json(), bytes = await (await get('car.bin')).arrayBuffer();
   if (bytes.byteLength !== about.count * 16) throw Error('car.bin is the wrong size');
-  car = new CarView(document.getElementById('car'), bytes, about, [2.7, 0.95]);
+  car = new CarView(document.getElementById('car'), bytes, about, [halfLength, halfWidth]);
   Object.assign(car.camera, whole);
   parts = about.parts.map(part => ({ ...part, dot: document.getElementById('dots').appendChild(document.createElement('i')) }));
   let told = false;
-  car.onframe = matrices => { place(matrices); if (car.sorted && !told) { told = true; app.ready(); } };
+  car.onframe = matrices => { place(matrices); if (read) tint(read); if (car.sorted && !told) { told = true; app.ready(); } };
   car.ontap = (hit, x, y) => { const part = nearestDot(x, y) ?? nearestOnBody(hit); choose(part); app.tapped(part?.id ?? ''); };
   car.onlost = () => app.failed('the graphics context was lost');
 } catch (error) {
