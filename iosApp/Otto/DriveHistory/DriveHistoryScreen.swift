@@ -18,7 +18,7 @@ struct DriveHistoryScreen: View {
                 }
                 ScreenTitle(DriveWords.title, line: DriveWords.line)
                 ScrollView {
-                    VStack(alignment: .leading, spacing: OttoSpace.apart) {
+                    LoadedList(loading: loading) {
                         page
                     }
                     .padding(.horizontal, OttoSpace.edge)
@@ -39,6 +39,13 @@ struct DriveHistoryScreen: View {
         }
         .background(OttoColors.page.ignoresSafeArea())
         .onAppear { picking = startsPicking }
+    }
+
+    private var loading: Bool {
+        if case .loading = shown {
+            return true
+        }
+        return false
     }
 
     @ViewBuilder

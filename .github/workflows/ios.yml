@@ -75,4 +75,5 @@ jobs:
           path: |
             ${{ runner.temp }}/ios/xcodebuild.log
             ${{ runner.temp }}/ios/screenshots/*.png
+            ${{ runner.temp }}/ios/screenshots/*.mp4
           if-no-files-found: ignore

@@ -5,6 +5,7 @@ import app.otto.model.Engine
 import app.otto.obd.DtcCode
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 class JeepVariantsTest {
     private fun jeep(year: Int, liters: Double? = 4.0, model: String = "Cherokee") =
@@ -50,6 +51,33 @@ class JeepVariantsTest {
     fun onlyTheDistributorYearsGetTheCamPickupReport() {
         assertEquals(1, ownerReportsFor("P0340", jeep(1999)).size)
         assertEquals(emptyList(), ownerReportsFor("P0340", jeep(2000)))
+    }
+
+    @Test
+    fun onlyTheYearsWithFactoryAw4ChartsGetTheGearboxReports() {
+        listOf("P0715", "P0720", "P0740", "P0751", "P0756").forEach { code ->
+            assertEquals(1, variantsFor(code, jeep(1999)).size, code)
+            assertEquals(1, variantsFor(code, jeep(2001)).size, code)
+            assertEquals(emptyList(), variantsFor(code, jeep(1998)), code)
+            assertEquals(emptyList(), variantsFor(code, jeep(2000, liters = 2.5)), code)
+        }
+        assertEquals(emptyList(), variantsFor("P0750", jeep(2000)))
+    }
+
+    @Test
+    fun aGearboxCodeKnownOnlyFromTheFactoryChartIsNotGivenAsAnOwnerReport() {
+        listOf("P0740", "P0751", "P0756").forEach { code ->
+            assertEquals("the 1999 Jeep Cherokee service manual", variantsFor(code, jeep(2000)).single().source.said, code)
+        }
+        assertEquals("the 1999 to 2001 Jeep Cherokee service manuals", variantsFor("P0720", jeep(2000)).single().source.said)
+    }
+
+    @Test
+    fun aGearFaultGetsTheFactoryTestDriveBeforeThePanComesOff() {
+        listOf("P0740", "P0751", "P0756").forEach { code ->
+            val finding = variantsFor(code, jeep(2000)).single().finding
+            assertTrue(finding.indexOf("55 mph") in 0..<finding.indexOf("drop the pan"), code)
+        }
     }
 
     @Test

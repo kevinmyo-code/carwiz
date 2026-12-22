@@ -77,7 +77,7 @@ class CodePlaybookToolTest {
         val told = told(PlaybookLookup.Found(lean(TestRun.CannotRun("the adapter is not connected")).copy(bulletins = listOf(bulletin))))
         val expected = """
             The same playbook covers P0174.
-            The maker's own bulletins for this car and code, filed with NHTSA. Give these first, name the maker as the source, and say a dealer can check from the VIN whether this car is covered:
+            The maker's own bulletins and service manual for this car and code. Give these first, name the maker as the source, and for a bulletin say a dealer can check from the VIN whether this car is covered:
             - Ford traced it to software. (Ford TSB 21-2087, NHTSA manufacturer communication 10189792)
             Likely causes, most likely first:
         """.trimIndent()

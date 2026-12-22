@@ -8,7 +8,7 @@ struct CheckProgress: View {
     var body: some View {
         if case .lookingUp = step {
             Quiet(text: Words.checkLookingUp)
-            CallMeter(motion: .thinking, surface: .page)
+            CallMeter(motion: .thinking, lit: OttoColors.ink, dim: MeterLevels.dimOnPage)
         } else {
             switch scan {
             case let .reading(adapter):
@@ -17,7 +17,7 @@ struct CheckProgress: View {
                 ScanSearching(adapters: [], actions: read, pickWord: Words.scan)
             case .idle, .seen, .failed:
                 Quiet(text: Words.scanSearching)
-                CallMeter(motion: .thinking, surface: .page)
+                CallMeter(motion: .thinking, lit: OttoColors.ink, dim: MeterLevels.dimOnPage)
             }
         }
     }

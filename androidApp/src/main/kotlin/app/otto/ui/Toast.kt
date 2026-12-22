@@ -21,8 +21,9 @@ import kotlinx.coroutines.delay
 @Composable
 fun Toast(text: String, key: Any, shownFor: Duration, onGone: () -> Unit, modifier: Modifier = Modifier) {
     val gone by rememberUpdatedState(onGone)
+    val rise = LocalToastRise.current
     LaunchedEffect(key) {
-        delay(shownFor)
+        delay(shownFor + rise)
         gone()
     }
     Text(

@@ -89,7 +89,7 @@ fun SharePdfScreen(
                 }
             }
         }
-        failure?.let { Toast(stringResource(it.text), key = it, shownFor = FAILURE_SHOWN_FOR, onGone = { failure = null }, Modifier.align(Alignment.BottomCenter)) }
+        ToastHost(failure, Modifier.align(Alignment.BottomCenter)) { Toast(stringResource(it.text), key = it, shownFor = FAILURE_SHOWN_FOR, onGone = { failure = null }) }
     }
 }
 

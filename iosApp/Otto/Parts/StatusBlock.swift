@@ -22,32 +22,35 @@ struct StatusBlock: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: StatusBlock.statsGap) {
-            VStack(alignment: .leading, spacing: 0) {
-                if let icon {
-                    Punched(icon: icon, size: OttoSize.statusIcon)
-                        .padding(.bottom, StatusBlock.iconGap)
-                }
-                OttoText(word, .state, color: tone.ink)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .accessibilityAddTraits(.isHeader)
-                if let line {
-                    OttoText(line, .body, color: tone.ink)
+            StatusFace(word: word) {
+                VStack(alignment: .leading, spacing: 0) {
+                    if let icon {
+                        StatusIcon(icon: icon)
+                            .padding(.bottom, StatusBlock.iconGap)
+                    }
+                    OttoText(word, .state, color: tone.ink)
                         .fixedSize(horizontal: false, vertical: true)
-                        .padding(.top, OttoSpace.tight)
+                        .accessibilityAddTraits(.isHeader)
+                    if let line {
+                        OttoText(line, .body, color: tone.ink)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .padding(.top, OttoSpace.tight)
+                    }
+                    if !stats.isEmpty {
+                        StatRow(stats: stats, ink: tone.ink)
+                            .padding(.top, StatusBlock.statsGap)
+                    }
                 }
-                if !stats.isEmpty {
-                    StatRow(stats: stats, ink: tone.ink)
-                        .padding(.top, StatusBlock.statsGap)
-                }
+                .foregroundStyle(tone.ink)
+                .accessibilityElement(children: .combine)
             }
-            .accessibilityElement(children: .combine)
             foot
         }
         .foregroundStyle(tone.ink)
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.vertical, OttoSpace.block)
         .padding(.horizontal, StatusBlock.sides)
-        .background(tone.fill, in: RoundedRectangle(cornerRadius: OttoRadius.block))
+        .background { StatusFill(tone: tone) }
     }
 
     static let sides: CGFloat = 22

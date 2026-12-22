@@ -12,6 +12,7 @@ struct HomeCarBlocks: View {
         case let .own(car):
             VStack(spacing: OttoSpace.apart) {
                 HomeStatusBlock(car: car)
+                    .id(car.id)
                 if !car.missing.isEmpty {
                     MissingDetailsMarker(missing: car.missing, onOpen: { onGo(.car(car.id)) })
                 }
@@ -29,26 +30,27 @@ private struct HomeStatusBlock: View {
     let car: GarageShown.Car
 
     var body: some View {
-        VStack(alignment: .leading, spacing: OttoSpace.tight) {
-            HStack(spacing: OttoSpace.row) {
-                if let icon = car.health.icon {
-                    Punched(icon: icon, size: OttoSize.statusIcon)
+        StatusFace(word: GarageWords.health(car.health)) {
+            VStack(alignment: .leading, spacing: OttoSpace.tight) {
+                HStack(spacing: OttoSpace.row) {
+                    if let icon = car.health.icon {
+                        StatusIcon(icon: icon)
+                    }
+                    OttoText(GarageWords.health(car.health), .state, color: tone.ink)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityAddTraits(.isHeader)
                 }
-                OttoText(GarageWords.health(car.health), .state, color: tone.ink)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .accessibilityAddTraits(.isHeader)
+                if let line = HomeWords.status(car) {
+                    OttoText(line, .body, color: tone.ink)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
             }
-            if let line = HomeWords.status(car) {
-                OttoText(line, .body, color: tone.ink)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
+            .foregroundStyle(tone.ink)
+            .accessibilityElement(children: .combine)
         }
-        .foregroundStyle(tone.ink)
-        .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.vertical, OttoSpace.block)
         .padding(.horizontal, StatusBlock.sides)
-        .background(tone.fill, in: RoundedRectangle(cornerRadius: OttoRadius.block))
-        .accessibilityElement(children: .combine)
+        .background { StatusFill(tone: tone) }
     }
 
     private var tone: StatusBlock.Tone {

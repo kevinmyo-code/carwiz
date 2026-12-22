@@ -17,7 +17,7 @@ struct PastCallsScreen: View {
                 }
                 ScreenTitle(Words.pastCalls)
                 ScrollView {
-                    VStack(alignment: .leading, spacing: OttoSpace.apart) {
+                    LoadedList(loading: loading) {
                         list
                     }
                     .padding(.horizontal, OttoSpace.edge)
@@ -40,6 +40,13 @@ struct PastCallsScreen: View {
             }
         }
         .background(OttoColors.page.ignoresSafeArea())
+    }
+
+    private var loading: Bool {
+        if case .loading = calls {
+            return true
+        }
+        return false
     }
 
     @ViewBuilder

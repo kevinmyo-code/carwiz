@@ -20,7 +20,7 @@ Two facts decide most rows:
 | Honda EG6, and B16 or B18 cars on an OBD1 ECU | No | No | No | A Honda OBD1 datalogger, such as a socketed ECU or a Hondata-style board |
 | Honda EK, US 1996-2000 on its stock ECU | Yes | Yes | Likely | |
 | Honda K-series cars | Yes | Yes | Not yet, wideband front sensor | Wideband sensor support |
-| Suzuki Swift Sport ZC31S | Yes for EU cars, unsure for Japanese ones | Yes | Likely | A real read for Japanese cars |
+| Suzuki Swift Sport ZC31S | Yes over the ISO 9141 K line for export cars, unsure for Japanese ones | Yes | Likely | A real read for Japanese cars |
 | Suzuki Swift Sport ZC32S and ZC33S | Yes | Yes | Depends on the front sensor | Wideband sensor support if needed |
 | Mazda MX-5 NA, 1990-1995 | No | No | No | Mazda's OBD1 protocol |
 | Mazda MX-5 NB, NC and ND | Yes | Yes | NB and NC likely, ND not yet | Wideband sensor support for the ND |
@@ -37,6 +37,7 @@ Some of these cars can still blink their own codes on the check engine light. Ot
 - The 1990 to 1995 Mazda Miata, in two guides, because the codes changed in 1994.
 - The CK and CM Mitsubishi Lancer.
 - The Nissan S13.
+- The 1992 to 1995 BMW E36.
 
 The guides are steps for the user to follow. The app reads nothing from these cars. A Cherokee from before 1996 also cannot be read, and it gets the repair guides that need no reader.
 

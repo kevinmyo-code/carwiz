@@ -51,8 +51,8 @@ fun MemoryRoute(memory: MemoryEdits, remembers: Boolean, synced: Boolean, carNam
     val undo by memory.undo.collectAsStateWithLifecycle()
     Box(modifier) {
         MemoryScreen(shelf, remembers, synced, carNames, failed, memory::forget, memory::forgetEverything, onBack, Modifier.fillMaxSize())
-        undo?.let { shown ->
-            DisposableEffect(shown) { onDispose { memory.undoGone(shown) } }
+        undo?.let { shown -> DisposableEffect(shown) { onDispose { memory.undoGone(shown) } } }
+        ToastHost(undo, Modifier.align(Alignment.BottomCenter)) { shown ->
             UndoToast(
                 stringResource(R.string.memory_forgotten),
                 stringResource(R.string.undo),
@@ -60,7 +60,6 @@ fun MemoryRoute(memory: MemoryEdits, remembers: Boolean, synced: Boolean, carNam
                 shownFor = MemoryEdits.UNDO_SHOWN_FOR,
                 onUndo = { memory.undo(shown) },
                 onGone = { memory.undoGone(shown) },
-                modifier = Modifier.align(Alignment.BottomCenter),
             )
         }
     }
@@ -82,16 +81,18 @@ fun MemoryScreen(
     Column(modifier) {
         TopBar(onBack)
         ScreenTitle(stringResource(R.string.memory_open))
-        LazyColumn(Modifier.fillMaxWidth().weight(1f), contentPadding = PaddingValues(bottom = OttoSpace.section)) {
-            if (!remembers) item { Note(stringResource(R.string.memory_off), stringResource(R.string.memory_off_line)) }
-            if (failed) item { NotChanged() }
-            when (shelf) {
-                MemoryShelf.Loading -> Unit
-                MemoryShelf.Unreadable -> {
-                    item { Note(stringResource(R.string.memory_unreadable)) }
-                    item { ForgetEverythingButton { asking = true } }
+        LoadRoom(shelf is MemoryShelf.Loading, Modifier.fillMaxWidth().weight(1f), placeholder = Modifier.padding(horizontal = OttoSpace.row, vertical = OttoSpace.apart)) {
+            LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = OttoSpace.section)) {
+                if (!remembers) item { Note(stringResource(R.string.memory_off), stringResource(R.string.memory_off_line)) }
+                if (failed) item { NotChanged() }
+                when (shelf) {
+                    MemoryShelf.Loading -> Unit
+                    MemoryShelf.Unreadable -> {
+                        item { Note(stringResource(R.string.memory_unreadable)) }
+                        item { ForgetEverythingButton { asking = true } }
+                    }
+                    is MemoryShelf.Kept -> kept(shelf.store, carNames, onForget, onAskForgetEverything = { asking = true })
                 }
-                is MemoryShelf.Kept -> kept(shelf.store, carNames, onForget, onAskForgetEverything = { asking = true })
             }
         }
     }

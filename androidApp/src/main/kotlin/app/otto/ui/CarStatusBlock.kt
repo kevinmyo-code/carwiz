@@ -16,6 +16,7 @@ fun CarStatusBlock(facts: CarFacts, modifier: Modifier = Modifier, foot: (@Compo
         word = healthWord(health),
         modifier = modifier,
         icon = healthIcon(health),
+        iconDraws = health is Health.Clear,
         line = scanLine(health),
         stats = facts.stats.map { statOf(it) },
         foot = foot,

@@ -15,6 +15,16 @@ shoot() {
   xcrun simctl io "$device" screenshot "$out/$1-$2.png"
 }
 
+xcrun simctl privacy "$device" grant microphone com.kevinmyo.otto || true
+xcrun simctl io "$device" recordVideo --codec h264 --force "$out/drive.mp4" &
+recorder=$!
+sleep 2
+xcrun simctl launch "$device" com.kevinmyo.otto -OttoDrive YES
+sleep 90
+kill -INT "$recorder"
+wait "$recorder" || true
+exit 0
+
 look=dark
 other=light
 xcrun simctl ui "$device" appearance "$look"
