@@ -15,7 +15,12 @@ internal object EditServiceTool {
 
     private suspend fun change(target: NumberedEntry, heard: HeardEdit.Change, book: MaintenanceBook, units: Units, zone: TimeZone): ToolAnswer {
         val was = target.entry
-        val changed = was.copy(work = heard.work ?: was.work, done = heard.done ?: was.done, mileage = heard.mileage?.miles ?: was.mileage)
+        val changed = was.copy(
+            work = heard.work ?: was.work,
+            done = heard.done ?: was.done,
+            mileage = heard.mileage?.miles ?: was.mileage,
+            details = heard.details.orElse(was.details),
+        )
         return ToolAnswer.Told(LogbookWords.told(book.edit(target, changed), "changed") { LogbookWords.edited(target.copy(entry = changed), units, zone) })
     }
 }

@@ -37,14 +37,14 @@ enum class OttoTool(val toolName: String, val route: ToolRoute, val wait: ToolWa
         ToolRoute.Task(CarTask.LogService),
         ToolWait.Inline,
         "Save a service or repair to the car's maintenance log, such as an oil change the user just told you about: what was done, " +
-            "when, and the mileage if they know it. Also note an item the user does not know or wants to skip.",
+            "when, the mileage if they know it, and any cost, shop, or note they give. Also note an item the user does not know or wants to skip.",
         ServiceArguments::parameters,
     ),
     EditService(
         "edit_service",
         ToolRoute.Task(CarTask.EditService),
         ToolWait.Inline,
-        "Change an entry in the car's maintenance log when the user corrects it: what was done, when, or the mileage. Send " +
+        "Change an entry in the car's maintenance log when the user corrects or adds to it: what was done, when, the mileage, the cost, who did it, or the note. Send " +
             "only what the user changed; the rest of the entry stays as it is.",
         ServiceArguments::editParameters,
     ),
