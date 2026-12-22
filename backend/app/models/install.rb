@@ -62,6 +62,7 @@ class Install < ApplicationRecord
     held { update!(user: found.user) }
     found
   rescue ActiveRecord::InvalidForeignKey
+    restore_attributes
     (attempts -= 1).positive? ? retry : raise
   end
 

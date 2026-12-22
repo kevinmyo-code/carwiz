@@ -201,6 +201,17 @@ class SignInTest < ActionDispatch::IntegrationTest
     assert_equal 0, User.count
   end
 
+  test "a sign-in whose user is deleted before the install is linked makes a new user" do
+    old = sign_in(@token)["user_id"]
+    second = register
+
+    body = user_deleted_before_the_link { sign_in(second) }
+
+    assert_response :ok
+    assert_not_equal old, body["user_id"]
+    assert_equal [ User.sole.id ] * 2, [ body["user_id"], Install.authenticate(second).user_id ]
+  end
+
   test "signing out unlinks the install and keeps the user" do
     sign_in(@token)
 
