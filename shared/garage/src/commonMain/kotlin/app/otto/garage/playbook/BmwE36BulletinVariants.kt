@@ -20,9 +20,10 @@ internal val BMW_E36_BULLETIN_VARIANTS = listOf(
     PlaybookVariant(
         CARS_WITH_BMWS_FIRST_TANK_LEAK_TEST,
         codes("P0446"),
-        "On these cars, BMW ties a fault of the charcoal canister's shut-off valve to two things that you can see. The hose to the fuel tank pressure " +
-            "sensor may be pinched. If it is, move it or shorten it. Or something may keep the valve from closing. Take the valve out of the " +
-            "canister and look for dirt in it. Do both before you buy a valve.",
+        "On these cars, this code points to the charcoal canister's shut-off valve. BMW calls the fault jammed shut, and names two things that you " +
+            "can check without its scan tool. The hose to the fuel tank pressure sensor may be pinched. If it is, move it or shorten it. Or " +
+            "something may block the valve, so that it cannot move all the way. Take the valve out of the canister and look for anything stuck " +
+            "in it. Do both before you buy a valve.",
         Bulletin("BMW", "SI 16 05 97", null),
     ),
 )
