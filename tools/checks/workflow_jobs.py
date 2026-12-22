@@ -18,9 +18,13 @@ MEANINGS = (("always()", "True"), ("cancelled()", "False"), ("&&", " and "), ("|
 
 
 @cache
-def read_jobs(workflow):
+def read_workflow(workflow):
 	command = ["ruby", "-ryaml", "-rjson", "-e", YAML_TO_JSON, str(WORKFLOWS / workflow)]
-	return json.loads(subprocess.run(command, capture_output=True, text=True, check=True).stdout)["jobs"]
+	return json.loads(subprocess.run(command, capture_output=True, text=True, check=True).stdout)
+
+
+def read_jobs(workflow):
+	return read_workflow(workflow)["jobs"]
 
 
 def needed(job):

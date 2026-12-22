@@ -1,6 +1,7 @@
 package app.otto.graph
 
 import app.otto.backend.InstallToken
+import app.otto.backend.NoPushServer
 import app.otto.backend.TokenStore
 import app.otto.garage.CrashKeeper
 import app.otto.garage.Garage
@@ -65,7 +66,7 @@ class SavedPhoneDataTest {
 
     private fun TestScope.graph(): OttoGraph = phoneGraph(
         PhoneFiles(garageFile, {}, holdFile, drives, callsFile, callsCopy, MemoryFiles(memoryFile, memoryCopy, CallDistiller { _, _, _ -> Distilled.Retry("test") }), crashFile),
-        BackendPorts(reachable = false, transcripts, OutcomeUploads { _ -> error("no outcome is due in these tests") }, CountedLogs(), NoFeedbackBox),
+        BackendPorts(reachable = false, transcripts, OutcomeUploads { _ -> error("no outcome is due in these tests") }, CountedLogs(), NoFeedbackBox, NoPushServer),
         DebugLog { _, message -> logged += message },
     )
 

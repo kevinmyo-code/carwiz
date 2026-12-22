@@ -15,6 +15,7 @@ enum class PastCallsNotice(val shownFor: Duration) {
     CallsNotDeleted(FAILURE_SHOWN_FOR),
     CallNotesNotCleared(FAILURE_SHOWN_FOR),
     CallsNotesNotCleared(FAILURE_SHOWN_FOR),
+    RatingNotSaved(FAILURE_SHOWN_FOR),
 }
 
 data class PastCallsToast(val id: Long, val notice: PastCallsNotice)

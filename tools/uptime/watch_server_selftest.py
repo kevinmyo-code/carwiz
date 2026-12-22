@@ -3,10 +3,14 @@ from __future__ import annotations
 import contextlib
 import io
 import json
+import os
+import re
 import sys
+import textwrap
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from unittest import mock
 from urllib.parse import parse_qsl
 
 import watch_server
@@ -14,6 +18,7 @@ import watch_server
 ROOT = Path(__file__).resolve().parents[2]
 REPO = "someone/otto"
 GITHUB_TOKEN = "github-token"
+CODE_ON_AWS = re.compile(r"ZipFile: \|\n((?: {10}.*\n|\n)+)")
 
 
 def opened(number, by="github-actions[bot]", **body):
@@ -41,6 +46,8 @@ class OttoHandler(Handler):
     def do_GET(self):
         if self.path != "/install":
             return self.answer(200)
+        if not self.headers["Authorization"].startswith("Bearer "):
+            return self.answer(401)
         self.server.tokens.append(self.headers["Authorization"])
         answers = self.server.answers
         return self.answer(answers.pop(0) if len(answers) > 1 else answers[0])
@@ -99,6 +106,17 @@ def run(server_answers, issues, *argv, outages=(), otto=None, leave_out=()):
         with contextlib.redirect_stdout(out):
             code = watch_server.main(list(argv), env, waits.append)
     return code, waits, server.tokens, out.getvalue()
+
+
+def down_for_aws(server_url):
+    code = {}
+    exec(textwrap.dedent(CODE_ON_AWS.search((ROOT / "infra/server-alarm.yaml").read_text())[1]), code)
+    with mock.patch.dict(os.environ, SERVER=server_url):
+        try:
+            code["ask"]({}, None)
+        except (OSError, RuntimeError):
+            return True
+    return False
 
 
 def main() -> int:
@@ -160,6 +178,11 @@ def main() -> int:
 
     code, _, _, out = run([401], [], leave_out=["OTTO_BACKEND_URL"])
     check("a missing setting fails the run and names the setting", code == 1 and "OTTO_BACKEND_URL" in out)
+
+    for answer, down in ((401, False), (500, True), (200, True)):
+        with serving(OttoHandler, answers=[answer], tokens=[]) as (_, server_url):
+            check(f"the alarm on AWS counts {answer} as {'down' if down else 'up'}", down_for_aws(server_url) == down)
+    check("the alarm on AWS counts no answer as down", down_for_aws("http://127.0.0.1:9"))
 
     for name in failures:
         print(f"FAIL: {name}")

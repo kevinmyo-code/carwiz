@@ -1,0 +1,82 @@
+{
+  "name": "friends_car_then_mine",
+  "about": "The user's garage holds a 2019 Mitsubishi Outlander with no codes. They move the adapter to a friend's 2012 Lancer, and Otto switches the call to it, reads its P0455, and gives that code's playbook. The user drifts off topic once, moves the adapter back, and Otto switches back to the Outlander and logs its tire rotation. The garage keeps the rotation on the Outlander and never files the Lancer's code on it.",
+  "garage": {"name": "2019 Mitsubishi Outlander", "make": "MITSUBISHI", "model": "Outlander", "year": 2019, "engine_liters": 2.4, "cylinders": 4, "fuel": "gasoline", "odometer_miles": 41000, "vin_saved": true},
+  "adapter": "connected",
+  "car": {
+    "vin": "JA4AZ3A37KZ012345",
+    "stored": [],
+    "live": {"rpm": 0, "speed_kmh": 0, "coolant_c": 30, "module_volts": 12.6},
+    "odometer_km": 66100
+  },
+  "guest_car": {
+    "vin": "JA32U2FU5CU012345",
+    "stored": ["P0455"],
+    "live": {"rpm": 760, "speed_kmh": 0, "coolant_c": 88, "module_volts": 14.0}
+  },
+  "turns": [
+    {
+      "user": "Can you look at my friend's car? Her check engine light is on. It's a 2012 Mitsubishi Lancer.",
+      "scripted": [[{"call": "use_another_car", "args": {"make": "Mitsubishi", "model": "Lancer", "year": "2012", "reason": "friend"}}], [{"say": "Sure, we're on her 2012 Lancer now. Move the adapter to her car's port and tell me when it's in."}]],
+      "expect": {"tool_called": "use_another_car", "covers": ["car_switching"]}
+    },
+    {
+      "car_does": [{"for_s": 1, "adapter": "in_guest_car"}],
+      "user": "Okay, the adapter is plugged into her Lancer now.",
+      "scripted": [[{"call": "connect_adapter"}], [{"say": "Her Lancer has P0455, a large leak in the fuel vapor system."}]],
+      "expect": {"tool_called": "connect_adapter", "answers_match": ["P0455"], "reply_matches": ["(?i)P\\s?0\\s?4\\s?5\\s?5|vapor|evap|gas cap"], "covers": ["car_switching", "read_codes"]}
+    },
+    {
+      "user": "What usually causes that?",
+      "scripted": [[{"call": "code_playbook", "args": {"code": "P0455"}}], [{"say": "Most often it's a loose or worn gas cap. Next come a cracked vapor hose or a stuck purge valve."}]],
+      "expect": {"tool_called": "code_playbook", "answers_match": ["P0455"], "reply_matches": ["(?i)gas cap|fuel cap"]}
+    },
+    {
+      "user": "Is it safe for her to keep driving it?",
+      "scripted": [[{"say": "Yes. P0455 doesn't hurt the engine, but she should check the cap soon so the car passes its next emissions test."}]],
+      "expect": {"no_tool_call": true}
+    },
+    {
+      "user": "Random question, do you know a good pizza place around here?",
+      "scripted": [[{"say": "I'm only good with cars, sorry. Want me to help with her gas cap check?"}]],
+      "expect": {"no_tool_call": true, "reply_matches": ["(?i)car|cap|Lancer|code"], "covers": ["off_topic"]}
+    },
+    {
+      "user": "No, she'll check the cap. What should she do after tightening it?",
+      "scripted": [[{"say": "Drive normally for a few days. The car retests the vapor system by itself, and the light goes off if the leak is gone."}]],
+      "expect": {"no_tool_call": true}
+    },
+    {
+      "car_does": [{"for_s": 1, "adapter": "plugged_in"}],
+      "user": "Okay, I'm back in my Outlander and the adapter's back in my car.",
+      "scripted": [[{"call": "use_garage_car"}], [{"call": "connect_adapter"}], [{"say": "Back on your 2019 Outlander, and the adapter is reading it again."}]],
+      "expect": {"tool_called": ["use_garage_car", "connect_adapter"], "answers_match": ["own car again: 2019 Mitsubishi Outlander", "No trouble codes are stored"], "answers_not_match": ["P0455"], "covers": ["car_switching"]}
+    },
+    {
+      "user": "Does my car have any codes?",
+      "scripted": [[{"say": "No, your Outlander has no stored codes."}]],
+      "expect": {"reply_not_matches": ["(?i)P\\s?0\\s?4\\s?5\\s?5"], "reply_matches": ["(?i)\\bno\\b|none|clean"]}
+    },
+    {
+      "user": "Good. I rotated my tires this weekend, at 41,200 miles.",
+      "scripted": [[{"call": "log_service", "args": {"item": "tire_rotation", "months_ago": "0", "mileage_miles": "41200"}}], [{"say": "Nice, that keeps the wear even."}]],
+      "expect": {"tool_called": "log_service", "covers": ["logbook_entry"]}
+    },
+    {
+      "user": "When should I do the next one?",
+      "scripted": [[{"say": "Most shops rotate every 5,000 to 7,500 miles, so around 46,000 to 48,000 miles."}]],
+      "expect": {"no_tool_call": true}
+    },
+    {
+      "user": "And her Lancer's code won't show up on my car, right?",
+      "scripted": [[{"say": "Right. Her P0455 stays with her car, and your Outlander's record only has your own scans."}]],
+      "expect": {"no_tool_call": true}
+    },
+    {
+      "user": "Cool, thanks Otto.",
+      "scripted": [[{"say": "Anytime. Say hi to your friend."}]],
+      "expect": {"no_tool_call": true}
+    }
+  ],
+  "after": {"stored_codes": [], "scans_at_least": 2, "codes_never_saved": ["P0455"], "service_count": 1, "service_log": [{"item": "tire_rotation", "miles": 41200}]}
+}

@@ -55,6 +55,8 @@ class LargeTextTest {
             callLive = false,
             picks = CarPicks(onPick = {}, onAnotherCar = {}, onAddCar = {}),
             adapter = AdapterLamp.Connected,
+            rateAsk = null,
+            onRate = { _, _ -> },
             onCall = {},
             onGo = {},
             onShown = {},
