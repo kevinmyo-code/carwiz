@@ -1,6 +1,7 @@
 package app.otto.gates
 
 import app.otto.model.CarDetails
+import app.otto.model.CarId
 import app.otto.model.Engine
 import app.otto.model.Fuel
 import app.otto.model.Vin
@@ -18,7 +19,7 @@ import kotlin.time.Instant
 
 enum class GateGuestRead(val key: String, val read: GuestRead) {
     PacificaMisfire("pacifica_2019_p0300_frame", GuestRead.Read(pacificaScan)),
-    AccordVin("accord_2016_vin", GuestRead.OwnCar("2016 Honda Accord", codes = emptyList())),
+    AccordVin("accord_2016_vin", GuestRead.OwnCar(CarId("accord"), "2016 Honda Accord", codes = emptyList())),
     CamryRecentlyCleared("camry_2017_recently_cleared", GuestRead.Read(camryScan(codes = emptyList(), recentlyCleared))),
     CamryPermanentP0420("camry_2017_permanent_p0420", GuestRead.Read(camryScan(codes = listOf(catalyst), permanentCatalyst))),
     ;

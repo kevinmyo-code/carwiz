@@ -20,21 +20,22 @@ class CallCarTools(
     private val now: () -> Instant = Clock.System::now,
     start: CallCar = CallCar.Garage,
     private val choice: CarChoice = HeldCarChoice(start.pick),
+    private val guests: GuestBook = HeldGuest((start as? CallCar.Guest)?.car ?: GuestCar.NoDetails),
 ) : CarTools {
     private val startedOn: String? = garage.car().name
     private val startedOnId: CarId? = garage.car().id
-    private var lastGuest: GuestCar? = (start as? CallCar.Guest)?.car
+    private var hadGuest = start is CallCar.Guest
     private val chosen: CallCar
         get() = when (choice.current()) {
             CarPick.OwnCar -> CallCar.Garage
-            CarPick.AnotherCar -> CallCar.Guest(lastGuest ?: GuestCar.NoDetails)
+            CarPick.AnotherCar -> CallCar.Guest(guests.guest)
         }
     private var guestNumber = if (start is CallCar.Guest) 1 else 0
 
-    fun recorded(): String? = lastGuest?.let { guest -> guest.spoken?.let { "$it (guest car)" } ?: "a guest car" } ?: startedOn ?: garage.car().name
+    fun recorded(): String? = if (hadGuest) guests.guest.spoken?.let { "$it (guest car)" } ?: "a guest car" else startedOn ?: garage.car().name
 
     fun carToRemember(): PastCallCar {
-        if (lastGuest != null) return PastCallCar.Guest
+        if (hadGuest) return PastCallCar.Guest
         val ended = garage.car().id
         return when {
             ended == null && startedOnId == null -> PastCallCar.NoCar
@@ -111,16 +112,18 @@ class CallCarTools(
             is HeardGuest.UnknownReason -> GuestCarArguments.unknownReason(heard.said)
             is HeardGuest.Car -> when (val given = (heard.vin as? VinText.Valid)?.let { lookUp(it.vin, before) }) {
                 is GuestVin.OwnCar -> GuestVinWords.ownCar(given, onCall = garage.car().id == given.id, onGarageCar = onGarageCar)
-                is GuestVin.LookedUp? -> switchToGuest(heard, given, before)
+                is GuestVin.LookedUp? -> switchToGuest(heard, given, wasGuest = before != null)
             }
         }
 
-    private suspend fun switchToGuest(heard: HeardGuest.Car, given: GuestVin.LookedUp?, before: GuestCar?): String {
-        val same = before?.retold(heard.said, heard.reason, given)
-        val guest = same ?: GuestCar(heard.said, heard.reason, given = given)
+    private suspend fun switchToGuest(heard: HeardGuest.Car, given: GuestVin.LookedUp?, wasGuest: Boolean): String {
         if (chosen == CallCar.Garage) guestReads.movedToGuest()
-        if (same == null) guestNumber++
-        lastGuest = guest
+        val (guest, sameCar) = guests.change { now ->
+            val same = now.takeIf { wasGuest }?.retold(heard.said, heard.reason, given)
+            NextGuest(same ?: GuestCar(heard.said, heard.reason, given = given), sameCar = same != null)
+        }
+        if (!sameCar) guestNumber++
+        hadGuest = true
         choice.choose(CarPick.AnotherCar)
         return listOfNotNull(
             "This call is now about the guest car, ${guest.spoken ?: "with no make, model, or year yet"}, ${guest.reason.said}.",
@@ -163,10 +166,10 @@ class CallCarTools(
 
     private suspend fun read(guest: GuestCar): String = when (val read = guestReads.read(guest.reason.checklist)) {
         is GuestRead.Read -> {
-            val scanned = guest.scanned(read.scan)
             if (guest.scan != null) guestNumber++
             guestReads.movedToGuest()
-            lastGuest = scanned
+            val scanned = guests.change { NextGuest(it.scanned(read.scan), sameCar = true) }.car
+            hadGuest = true
             choice.choose(CarPick.AnotherCar)
             "The adapter read the guest car${scanned.spoken?.let { ", $it" }.orEmpty()}, and nothing from the read is saved. " +
                 SetupReport.codeWords(read.scan.codes) + " The car facts now hold this read." + GuestVinWords.check(scanned)?.let { " $it" }.orEmpty() + frameWords(read.scan.frame)

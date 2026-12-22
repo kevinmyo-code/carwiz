@@ -1,5 +1,6 @@
 package app.otto.voice
 
+import app.otto.model.CarId
 import app.otto.model.Vin
 import kotlin.time.Instant
 
@@ -29,7 +30,7 @@ interface GuestReads {
 sealed interface GuestRead {
     data class Read(val scan: GuestScan) : GuestRead
 
-    data class OwnCar(val car: String, val codes: List<CarCode>?) : GuestRead
+    data class OwnCar(val id: CarId, val car: String, val codes: List<CarCode>?) : GuestRead
 
     data class StillTrying(val stage: SetupStage) : GuestRead
 

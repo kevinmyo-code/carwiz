@@ -1,6 +1,7 @@
 package app.otto.voice
 
 import app.otto.model.CarDetails
+import app.otto.model.CarId
 import app.otto.model.Engine
 import app.otto.model.Units
 import app.otto.model.UserName
@@ -93,7 +94,7 @@ class GuestAdapterReadTest {
 
     @Test
     fun aVinThatMatchesTheUsersCarSaysSoAndOffersTheSwitch() = runTest {
-        reads.next = GuestRead.OwnCar("GTI", listOf(CarCode("P0420", "Catalyst efficiency below threshold, bank 1")))
+        reads.next = GuestRead.OwnCar(CarId("car-gti"), "GTI", listOf(CarCode("P0420", "Catalyst efficiency below threshold, bank 1")))
         val tools = tools()
         tools.run(friendsCar, issues)
         val told = tools.run(connect, issues).told

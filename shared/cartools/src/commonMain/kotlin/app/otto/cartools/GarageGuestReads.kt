@@ -46,6 +46,6 @@ class GarageGuestReads(
 
     private fun ownCarRead(step: GuidedStep.OwnCar): GuestRead.OwnCar {
         val car = checkNotNull(garage()?.car(step.car)) { "a guest read was filed on a car that is not in the garage" }
-        return GuestRead.OwnCar(car.name, step.codes?.map { carCode(it.code, car.details.make) })
+        return GuestRead.OwnCar(car.id, car.name, step.codes?.map { carCode(it.code, car.details.make) })
     }
 }

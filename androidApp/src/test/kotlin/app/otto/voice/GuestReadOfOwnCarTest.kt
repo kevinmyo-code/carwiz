@@ -6,7 +6,6 @@ import app.otto.cartools.GarageCarChoice
 import app.otto.cartools.GarageCarTools
 import app.otto.cartools.GarageDetailsBook
 import app.otto.cartools.GarageGuestReads
-import app.otto.cartools.anotherCarCall
 import app.otto.cartools.carSnapshot
 import app.otto.garage.CallLive
 import app.otto.garage.CallRead
@@ -85,7 +84,7 @@ class GuestReadOfOwnCarTest {
     @Test
     fun aGuestReadOfAGarageCarsVinThenUseGarageCarPutsTheCallAndTheSaveOnThatCar() = runTest {
         garage.update { it.add(civic, "Civic", civicVin).add(accord, "Accord").selectAnotherCar() }
-        val tools = CallCarTools(garageTools, guestReads, { TimeZone.UTC }, now = { now }, start = anotherCarCall, choice = GarageCarChoice(garage))
+        val tools = CallCarTools(garageTools, guestReads, { TimeZone.UTC }, now = { now }, start = CallCar.Guest(GuestCar.NoDetails), choice = GarageCarChoice(garage))
         val issues = KnownIssues(NoKnowledge)
         tools.run(ModelEvent.ToolCall("connect_adapter", emptyMap()), issues)
         assertEquals("This call is about the user's own car again: Civic.", tools.run(ModelEvent.ToolCall("use_garage_car", emptyMap()), issues).told)

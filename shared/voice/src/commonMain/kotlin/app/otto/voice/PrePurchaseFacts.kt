@@ -44,11 +44,6 @@ internal object PrePurchaseFacts {
         ClearCheck.NotChecked -> "- Recent clear check: ${clearWords(read, units)}. Could not check for a recent clear."
     }
 
-    private fun permanentOnly(read: PrePurchaseRead): List<CarCode> {
-        val stored = read.stored ?: return emptyList()
-        return read.permanent.orEmpty().filter { permanent -> stored.none { it.code == permanent.code } }
-    }
-
     private fun permanentLine(permanent: List<CarCode>?): String? = when {
         permanent == null -> null
         permanent.isEmpty() -> "- Permanent codes: none."

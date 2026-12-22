@@ -6,6 +6,7 @@ import app.otto.model.Vin
 
 class FakeGuestReads(var next: GuestRead) : GuestReads {
     var answers: suspend (Vin) -> GuestVin = { error("this test looks up no VIN") }
+    var onRead: suspend () -> GuestRead = { next }
     val lookedUp = mutableListOf<Vin>()
     var reads = 0
         private set
@@ -20,7 +21,7 @@ class FakeGuestReads(var next: GuestRead) : GuestReads {
     override suspend fun read(checklist: GuestChecklist): GuestRead {
         reads++
         checklists += checklist
-        return next
+        return onRead()
     }
 
     override suspend fun movedToGuest() {
