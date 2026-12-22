@@ -39,7 +39,7 @@ sealed interface TakeStep {
 
 fun SavedCar.ottosTake(now: Instant, openIssues: List<String>): OttosTake {
     val onNow = scans.lastOrNull()?.reads?.activeCodes()?.map { it.code }?.toSet().orEmpty()
-    val onCard = repairToTap(now)
+    val onCard = repairToTap(now)?.diagnosis
     val diagnosed = newestPerCode().mapNotNull { diagnosis -> diagnosis.step(onNow)?.let { diagnosis to it } }
     val explained = diagnosed.flatMap { (diagnosis) -> diagnosis.codes }.toSet()
     val unexplained = onNow.filterNot { it in explained }.sortedBy { it.value }

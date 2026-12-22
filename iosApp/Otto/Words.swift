@@ -63,6 +63,16 @@ enum Words {
     static func takeOpenIssue(_ a1: some CustomStringConvertible) -> String { "Still open: \(a1)" }
     static let takeCallAbout = "Call Otto about this"
     static let takeTapToCall = "Tap to call Otto about it"
+    static func repairTapPart(_ a1: some CustomStringConvertible) -> String { "Did the \(a1) fix it?" }
+    static func repairTapFault(_ a1: some CustomStringConvertible) -> String { "Did fixing the \(a1) take care of it?" }
+    static let repairTapUnnamed = "Did the repair fix it?"
+    static let repairTapYes = "Yes"
+    static let repairTapNo = "No"
+    static let repairTapNotSure = "Not sure yet"
+    static let repairTappedCodeGone = "Thanks. Otto will check that no code comes back."
+    static let repairTappedGone = "Thanks. Otto noted that it worked."
+    static let repairTappedStillThere = "Sorry it didn't. Otto can look again on your next call."
+    static let repairTappedNotSure = "Okay. Otto noted that you're not sure yet."
     static let codes = "Codes"
     static let codeKindStored = "Stored"
     static let codeKindPending = "Pending"

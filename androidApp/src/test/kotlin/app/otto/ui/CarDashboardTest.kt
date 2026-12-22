@@ -59,6 +59,7 @@ class CarDashboardTest {
                 onMaintenance = { taps += "maintenance" },
                 onCall = { taps += "call" },
                 onAsk = {},
+                onRepairAnswer = { _, _ -> },
                 onLiveData = { taps += "live" },
                 onCodes = { taps += "codes" },
                 onDriveHistory = { taps += "drive history" },

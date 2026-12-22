@@ -71,6 +71,16 @@
     <string name="take_open_issue">Still open: %1$s</string>
     <string name="take_call_about">Call Otto about this</string>
     <string name="take_tap_to_call">Tap to call Otto about it</string>
+    <string name="repair_tap_part">Did the %1$s fix it?</string>
+    <string name="repair_tap_fault">Did fixing the %1$s take care of it?</string>
+    <string name="repair_tap_unnamed">Did the repair fix it?</string>
+    <string name="repair_tap_yes">Yes</string>
+    <string name="repair_tap_no">No</string>
+    <string name="repair_tap_not_sure">Not sure yet</string>
+    <string name="repair_tapped_code_gone">Thanks. Otto will check that no code comes back.</string>
+    <string name="repair_tapped_gone">Thanks. Otto noted that it worked.</string>
+    <string name="repair_tapped_still_there">Sorry it didn\'t. Otto can look again on your next call.</string>
+    <string name="repair_tapped_not_sure">Okay. Otto noted that you\'re not sure yet.</string>
     <string name="codes">Codes</string>
     <string name="code_kind_stored">Stored</string>
     <string name="code_kind_pending">Pending</string>

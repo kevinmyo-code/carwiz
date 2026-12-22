@@ -49,7 +49,7 @@ class RepairTapTest {
     @Test
     fun onlyTheNewestFixShows() {
         val newest = fixed(3.days, kind = RepairKind.SparkPlugs)
-        assertEquals(newest, car(fixed(10.days), newest, fixed(20.days)).repairToTap(now))
+        assertEquals(newest, car(fixed(10.days), newest, fixed(20.days)).repairToTap(now)?.diagnosis)
         assertEquals(null, car().repairToTap(now))
     }
 
@@ -62,10 +62,19 @@ class RepairTapTest {
     @Test
     fun aTapStopsTheQuestionOutLoud() {
         val garage = Garage(listOf(car(fixed(3.days))))
+        val tap = garage.cars.single().repairToTap(now)!!
         assertEquals(listOf(true, false, false, false), listOf(null, RepairWorked.Yes, RepairWorked.No, RepairWorked.NotSure).map { worked ->
-            val answered = worked?.let { garage.repairAnswered(CarId("civic"), now - 70.days, RepairKind.IgnitionCoil, said(it, 0.days)) } ?: garage
+            val answered = worked?.let { garage.repairTapped(CarId("civic"), tap, it, now) } ?: garage
             answered.cars.single().repairToAsk(now + 1.days) != null
         })
+    }
+
+    @Test
+    fun aTapIsKeptWithTheCaseAsTheDriversOwnAnswer() {
+        val garage = Garage(listOf(car(fixed(3.days))))
+        val tapped = garage.repairTapped(CarId("civic"), garage.cars.single().repairToTap(now)!!, RepairWorked.No, now).cars.single().diagnoses.single()
+        assertEquals(DriverAnswer(RepairWorked.No, now, AnsweredBy.Tap), (tapped.state as DiagnosisState.Failed).answer)
+        assertEquals(FixGrade.Bronze, tapped.grade(emptyList()))
     }
 
     @Test
@@ -78,6 +87,8 @@ class RepairTapTest {
     @Test
     fun aFixForAProblemWithNoCodeHasACardToo() {
         val leak = fixed(3.days).copy(codes = emptySet(), symptom = Symptom.Leak)
-        assertEquals(leak, car(leak).repairToTap(now))
+        val tap = car(leak).repairToTap(now)
+        assertEquals(leak, tap?.diagnosis)
+        assertEquals("A leak", tap?.about)
     }
 }
