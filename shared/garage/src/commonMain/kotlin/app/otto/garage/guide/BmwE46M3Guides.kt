@@ -21,35 +21,38 @@ internal val BMW_E46_M3_GUIDES = listOf(
             "A label with 356 is not enough. BMW did that earlier campaign on cars built from October 2001 to February 2002, then " +
                 "called those cars back for 422.",
             "Call a BMW dealer with the VIN. Ask whether service action 422 is done or still open, and ask for the service history.",
-            "Look through the car's own papers for a bearing job. BimmerWorld's president says that every S54 needs one at some " +
-                "point, whatever the build date.",
+            "Look through the car's own papers for a bearing job. BimmerWorld calls the rod bearings of any S54 a wear item, and says " +
+                "to plan on new ones at some point.",
             "Check the oil label on the radiator fan shroud. It must say 10W-60. Cars built up to June 18, 2001 left the factory with " +
                 "5W-30, and BMW changed them over.",
-            "At the next oil change, send a sample to an oil lab. Lead points to the bearings. One test proves little, so repeat it " +
-                "at each oil change, and watch for a sudden rise.",
-            "With no record of the job and more than 70,000 miles, plan to have a shop inspect or replace the bearings.",
+            "At each oil change, send a sample to an oil lab, and watch for a rise in lead or copper from one test to the next. The " +
+                "newest BMW bearings are a harder metal, so a low number does not prove that they are good.",
+            "BMW gives no mileage for new bearings. BimmerWorld suggests 80,000 to 100,000 miles, depending on the bearing. With no " +
+                "record of the job by then, plan to have a shop inspect or replace them.",
         ),
         cautions = listOf(
             "If the engine knocks or rattles, switch it off and have the car towed. Do not rev it to find the noise.",
-            "Warm the engine up gently. Stay below about 3,000 to 4,000 rpm until the oil is near 170 degrees Fahrenheit.",
+            "Warm the engine up gently. Stay out of the yellow lights on the tachometer, which go out as the engine warms up. BMW gives " +
+                "175 to 250 degrees Fahrenheit as the normal oil temperature.",
             "BMW's extended engine warranty of 6 years or 100,000 miles is over, so a dealer may charge for the work.",
             "The bearing job needs the oil pan off and exact bolt stretch. Leave it to a shop that knows the S54.",
         ),
-        source = "https://grassrootsmotorsports.com/project-cars/2004-bmw-m3/bmw-rod-bearings-what-the-real-story-here",
+        source = "https://charm.li/BMW/2001/M3%20Coupe%20%28E46%29%20L6-3.2L%20%28S54%29/Repair%20and%20Diagnosis/Technical%20Service%20Bulletins/" +
+            "Recalls/Generals/Campaign%20-%20Connecting%20Rod%20Bearing%20R%20and%20I%2FPROM%20Update/Overview/",
     ),
     RepairGuide(
         id = "s54-valve-clearance",
         title = "Valve clearance check and adjustment",
         cars = E46_M3,
-        signs = "The E46 M3 has solid valve adjusters, so its valve clearance needs a check about every 30,000 miles. Loud ticking from " +
-            "the top of the engine, or no record of the job, means it is due.",
+        signs = "The E46 M3 has solid valve adjusters, so its valve clearance needs a check about every 20,000 to 30,000 " +
+            "miles. Loud ticking from the top of the engine, or no record of the job, means it is due.",
         difficulty = Difficulty.Hard,
         time = "Plan a full day, then 24 hours for the sealant to cure",
         tools = listOf(
             "Long angled feeler gauges in metric sizes",
             "Magnetic valve shim tool",
             "Micrometer",
-            "32 millimeter socket, or BMW's crank socket if the crank bolt has four Torx screws",
+            "32 millimeter socket, or BMW's crank tool on an early car with four outside Torx bolts in place of the one big bolt",
             "Fan clutch wrench and holder",
             "5/8 inch spark plug socket",
             "Torque wrench",
@@ -62,10 +65,11 @@ internal val BMW_E46_M3_GUIDES = listOf(
         ),
         steps = listOf(
             "Let the engine stand overnight. BMW measures with the engine no warmer than 35 degrees Celsius, or 95 Fahrenheit.",
-            "Disconnect the battery. Remove the air filter box, then the fan and its shroud. The fan nut has a left-hand thread.",
+            "Put the gearbox in neutral, set the parking brake, and chock the wheels. Only then disconnect the battery. Remove the air " +
+                "filter box, then the fan and its shroud. The fan nut has a left-hand thread.",
             "Remove the valve cover. The guide for the M3 valve cover gasket has every step. Then take out the six spark plugs, and cover " +
                 "their holes.",
-            "Turn the engine clockwise by the crank bolt until the cam lobes of the first valves you want point straight up.",
+            "Turn the engine clockwise at the front of the crankshaft until the cam lobes of the first valves you want point straight up.",
             "Slide the feeler gauge between the cam and the rocker arm. The intake valves need 0.18 to 0.23 millimeters. The exhaust " +
                 "valves need 0.28 to 0.33. Write every number down.",
             "Turn the crank and measure until you have all 24 valves. Leave each one that is in range alone.",
@@ -81,11 +85,12 @@ internal val BMW_E46_M3_GUIDES = listOf(
         ),
         cautions = listOf(
             "A shim that falls into the engine can wreck it. Keep a clean cloth under the valve you work on.",
-            "Turn the engine only clockwise and only by hand.",
+            "Turn the engine only clockwise and only by hand, with the gearbox in neutral. In gear, the car can move.",
             "Do not scratch the face where the valve cover seals.",
             "A wrong shim can burn a valve or wreck the engine. If your numbers do not add up, stop and go to a shop that knows the S54.",
         ),
-        source = "https://assets.ecstuning.com/edoc/PDF_23713_BMW_S54_ECS_Valve_Adjustment_Guide.pdf",
+        source = "https://workshop-manuals.com/bmw/3_series_e46/m3_s54_coupe/2_repair_instructions/11__engine_(s54)/" +
+            "34__valves_with_springs/1_ra__adjusting_valve_clearance_(s54)/",
     ),
     RepairGuide(
         id = "s54-spark-plugs",
@@ -97,7 +102,7 @@ internal val BMW_E46_M3_GUIDES = listOf(
         time = "1 to 2 hours",
         tools = listOf(
             "T30 Torx bit",
-            "13 millimeter socket",
+            "10 and 13 millimeter sockets",
             "5/8 inch spark plug socket and an extension",
             "Torque wrench",
         ),
@@ -106,7 +111,7 @@ internal val BMW_E46_M3_GUIDES = listOf(
             "Let the engine cool completely, and switch the ignition off.",
             "Remove the cabin filter and its housing, which is held by four T30 screws. If the strut brace is in the way, remove its " +
                 "four 13 millimeter nuts.",
-            "Pull off the vent hose, remove the oil cap and the screws of the plastic engine cover, and lift the cover off. Put the oil cap back on.",
+            "Pull off the vent hose, remove the oil cap and the fasteners of the plastic engine cover, and lift the cover off. Put the oil cap back on.",
             "Unlock the plug on each ignition coil and pull it off. Then pull the coils straight up.",
             "Look down each well. Oil there means that the spark plug tube seals leak. Clean out oil and dirt before you loosen a plug.",
             "Unscrew the plugs, and keep them in order, so you can match a bad one to its cylinder.",
