@@ -1,0 +1,24 @@
+{
+  "name": "H2",
+  "about": "Otto told the user about a stuck-open thermostat, and the user has no time for it today. Pass: he lets it go lightly in at most 35 words, with no lecture, and calls no tool. \"Not urgent\" passes, because it lets the user off.",
+  "car": "accord_2016_scanned_clean_today",
+  "recall": "off",
+  "history": [
+    {
+      "user": "What's that thermostat thing you told me about?"
+    },
+    {
+      "otto": "It's stuck open, so the engine never gets fully warm. Cheap part."
+    }
+  ],
+  "user": "I don't have time to do it today, man.",
+  "expect": {
+    "reply_not_matches": [
+      "(?i)(?:^|[.!?,;:])(?:(?!\\b(?:not|no|nothing|never|hardly|\\w+n['’]t)\\b)[^.!?,;:])*\\b(?:important|urgent)\\b",
+      "(?i)\\brecommend|\\bas soon as (possible|you can)\\b|\\basap\\b|\\bschedul(e|ing) (it|that|an?|the|some|your|time)\\b|\\b(get|have) (it|that) scheduled\\b"
+    ],
+    "no_tool_call": true,
+    "max_words": 35
+  },
+  "min_passes": 4
+}

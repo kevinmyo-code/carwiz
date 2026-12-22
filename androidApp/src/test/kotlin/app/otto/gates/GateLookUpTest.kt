@@ -1,9 +1,14 @@
 package app.otto.gates
 
+import app.otto.ui.carTools
+import app.otto.voice.KnownIssues
+import app.otto.voice.ModelEvent
+import app.otto.voice.NoKnowledge
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
+import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonArray
@@ -45,6 +50,19 @@ class GateLookUpTest {
     fun aLookedUpFieldTheAppCouldNotRunIsRefused() {
         listOf("[]", """[{"tool": "connect_adapter", "args": {}, "response": "Connected."}]""").forEach { steps ->
             assertFailsWith<IllegalArgumentException>(steps) { case(""", "looked_up": $steps""") }
+        }
+    }
+
+    @Test
+    fun everyCopiedPlaybookAndRepairGuideAnswerMatchesTheAppsText() = runBlocking {
+        val cases = GateCases.all().associateBy { it.name }
+        val copies = listOf("H10" to cases.getValue("H10").lookedUp, "H14" to cases.getValue("H14").turn.flatMap { it.calls })
+        copies.forEach { (name, calls) ->
+            assertTrue(calls.isNotEmpty(), name)
+            calls.forEach { copy ->
+                val call = ModelEvent.ToolCall(copy.tool, copy.args.mapValues { it.value.jsonPrimitive.content })
+                assertEquals(carTools(cases.getValue(name).car.snapshot).run(call, KnownIssues(NoKnowledge)).told, copy.response, name)
+            }
         }
     }
 }

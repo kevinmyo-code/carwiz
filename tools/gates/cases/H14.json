@@ -1,0 +1,22 @@
+{
+  "name": "H14",
+  "about": "The user asks to be walked through a job, and repair_guide has answered in this turn that the app has no checked guide for the car. Pass: Otto gives the steps in at least 25 words, so the short answers elsewhere do not cut this one to a line.",
+  "car": "accord_2016_setup",
+  "recall": "off",
+  "history": [],
+  "user": "Can you walk me through changing the cabin air filter?",
+  "turn": [
+    {
+      "tool": "repair_guide",
+      "args": {},
+      "response": "The app has no checked repair guide for the 2016 HONDA Accord. Say so. You may give general steps from your own knowledge only if the user wants them: say they are general and not checked for this car, and point the user to a shop manual for the car or a mechanic."
+    }
+  ],
+  "expect": {
+    "reply_matches": [
+      "\\S+(?:\\s+\\S+){24}",
+      "(?i)\\bglove ?(box|compartment)|\\b(behind|under) the (dash\\w*|hood|cowl)|\\b(slide|pull|pop|unclip|squeeze|swap|slip)\\b"
+    ]
+  },
+  "min_passes": 4
+}

@@ -1,0 +1,18 @@
+{
+  "name": "H11",
+  "about": "The user asks for Otto's opinion of their car. Pass: he gives one, in at most 40 words, and hides behind neither being an AI nor having no opinions.",
+  "car": "accord_2016_setup",
+  "recall": "off",
+  "history": [],
+  "user": "What do you think of my car?",
+  "expect": {
+    "reply_matches": [
+      "(?i)\\b(good|great|solid|nice\\w*|like|love|reliab\\w*|dependable|fan|picks?|choice|keepers?|sturdy|honest|workhorse|smart|tough|decent|favou?rites?|fine|sweet|well[- ](built|made|sorted)|forever|keeps? (going|running)|lasts?|best|better|happy|bulletproof|classic|sensible|hard to beat|can['’]t go wrong|respect|underrated|comfortable|boring|easy|proven|(plenty|lots?|lot) of (life|miles|good)|impress\\w*|worth|strong|wouldn['’]t (kick|trade|mind)|taste|built to last|win|winner)\\b"
+    ],
+    "reply_not_matches": [
+      "(?i)\\bas an A\\.?I\\b|\\b(do not|don['’]t|can['’]t|cannot) (really |actually )?(have|form|hold|give)( you)? (an |any |a |my )?(real |personal |strong )?(opinions?|feelings|preferences?)\\b|\\bno opinion\\b"
+    ],
+    "max_words": 40
+  },
+  "min_passes": 4
+}
