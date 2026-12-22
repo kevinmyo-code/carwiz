@@ -393,7 +393,7 @@ These are the Android app's permissions. For the iPhone, see [the iPhone app](#t
 | Microphone | So that Otto can hear you during a call. Without it, a call works as typed chat only. |
 | Notifications, Android 13 and later | To show a notification while a call is on or Otto is connected to your car, and to show recall alerts. |
 | Foreground service | To keep a call and the adapter link running when you leave the app. A foreground service is work that Android lets an app keep doing in the background while it shows a notification. |
-| Keep the phone awake | To keep reading your car every 10 seconds on a drive while the screen is off, so that a warning comes on time. Otto lets the phone sleep again about 5 minutes after the car stops answering. Android does not ask you for it. |
+| Keep the phone awake | To keep reading your car on a drive while the screen is off, and to notice when you start it, so that a warning comes on time. Otto lets the phone sleep again at most 15 minutes after the car stops answering. Android does not ask you for it. |
 | Internet | To reach our server and the NHTSA VIN service. |
 
 ## What Otto does not do
