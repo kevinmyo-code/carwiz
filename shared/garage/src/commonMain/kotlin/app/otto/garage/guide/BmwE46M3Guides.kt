@@ -115,7 +115,7 @@ internal val BMW_E46_M3_GUIDES = listOf(
             "Unlock the plug on each ignition coil and pull it off. Then pull the coils straight up.",
             "Look down each well. Oil there means that the spark plug tube seals leak. Clean out oil and dirt before you loosen a plug.",
             "Unscrew the plugs, and keep them in order, so you can match a bad one to its cylinder.",
-            "Do not bend the electrodes. The gap of this plug is fixed.",
+            "Do not bend the electrodes. This plug comes with its gap already set.",
             "Start each new plug by hand, dry, with no anti-seize. Tighten it to 23 newton meters, which is about 17 foot-pounds.",
             "Push each coil down so that the lug on the engine sits in the notch under its rubber seal. Then push its plug on and lock it.",
             "Refit the cover, the vent hose, the strut brace, and the cabin filter housing. Start the engine and check that it idles smoothly.",
