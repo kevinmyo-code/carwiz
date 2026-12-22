@@ -50,6 +50,7 @@ class QuietWordsTest {
         private val words = WordsSoFar()
         val answerer = FakeAnswerer(clock, listOf(ANSWER))
         val stops get() = marks.all<TurnMark.BargeInStop>().size
+        val switches get() = marks.all<TurnMark.BargeInSwitched>()
         val coordinator = CallCoordinator(
             room,
             TurnDetector(room, FakeTurnEndModel(), timer, words = words),
@@ -68,6 +69,7 @@ class QuietWordsTest {
         call.coordinator.call()
         assertEquals(words.size, call.stops)
         assertEquals(listOf(QUESTION) + words, call.answerer.asked)
+        assertEquals(emptyList(), call.switches)
     }
 
     @Test
@@ -82,6 +84,7 @@ class QuietWordsTest {
         val call = Call(this, List(5) { "" })
         call.coordinator.call()
         assertEquals(2, call.stops)
+        assertEquals(listOf(TurnMark.BargeInSwitched(on = false, floor = CANCELLED_ECHO.level)), call.switches)
     }
 
     private companion object {

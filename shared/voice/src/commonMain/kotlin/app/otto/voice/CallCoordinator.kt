@@ -37,7 +37,7 @@ class CallCoordinator(
     val stop: StateFlow<AccountStop?> = accountStop.asStateFlow()
     private val lines = Transcript(timer::callTime)
     val transcript: StateFlow<List<TranscriptLine>> = lines.lines
-    private val question = SpokenQuestion(lines, timer)
+    private val question = SpokenQuestion(lines, timer, words)
     private val sent = Channel<ModelMessage.FromUser>(Channel.UNLIMITED)
     private val holds = CallInbox()
     private val recovery = TimeoutRecovery(speechOut, timer, ::warmUp)

@@ -56,7 +56,7 @@ class TurnDetector(
 
     private inner class Turn(private val out: ProducerScope<TurnEvent>, private val inputs: Channel<Input>) {
         private val policy = EndOfTurnPolicy(words::read)
-        private val gate = BargeInGate()
+        private val gate = BargeInGate(words::timesUserSpoke)
         private val recent = ArrayDeque<AudioWindow>()
         private val audio = mutableListOf<AudioWindow>()
         private var wasPlaying = false
@@ -68,6 +68,7 @@ class TurnDetector(
         private var echoTailPeak = 0
         private var echoTailAt = Duration.ZERO
         private var carried: EchoTailStart? = null
+        private var bargeInOff = false
 
         suspend fun hear(window: AudioWindow, playing: Boolean, afterMicGap: Boolean) {
             if (afterMicGap) forgetEchoTail()
@@ -84,6 +85,7 @@ class TurnDetector(
                 if (playing) bargeIn()
                 forceStart()
             }
+            markBargeInSwitch()
             if (!audible || policy.inActivity) handle(policy.onWindow(prob))
             if (policy.speaking) words.speechHeard()
             if (prob < EndOfTurnPolicy.END_PROB && !policy.inActivity) carried = null
@@ -175,6 +177,12 @@ class TurnDetector(
             carried = EchoTailStart(echoTailAt, echoTailPeak, gate.echoFloor())
             policy.carrySpeech(echoTailSpeech)
             echoTailSpeech = 0
+        }
+
+        private fun markBargeInSwitch() {
+            if (gate.disabled == bargeInOff) return
+            bargeInOff = gate.disabled
+            timer.bargeInSwitched(on = !bargeInOff, gate.echoFloor())
         }
 
         private suspend fun bargeIn() {
