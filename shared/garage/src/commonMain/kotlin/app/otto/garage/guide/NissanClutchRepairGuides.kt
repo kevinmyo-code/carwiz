@@ -6,15 +6,15 @@ internal val NISSAN_CLUTCH_REPAIR_GUIDES: List<RepairGuide> = listOf(
         title = "Bleed the clutch at both bleeders, 240SX with a manual gearbox",
         cars = S13_KA24E + KA24DE,
         signs = "A clutch pedal that sinks to the floor, feels soft, or will not come back has air in it or a leak. This car has a second " +
-            "bleeder that is easy to miss, and owners who skip it can bleed for hours with no pedal.",
+            "bleeder that is easy to miss, and air trapped there can keep the pedal dead through hours of bleeding.",
         difficulty = Difficulty.Moderate,
         time = "1 to 2 hours with a helper",
         tools = listOf("Jack and stands", "Wrench for the bleeders", "Clear vinyl tube", "Bottle to catch fluid", "Rags"),
         parts = listOf("Fresh brake fluid of the kind on the reservoir cap"),
         steps = listOf(
-            "Look for the leak first. Fluid around the clutch master cylinder, or running down the frame below it, means the master. A wet or torn rubber boot on the slave cylinder, at the gearbox, means the slave. Fix that before you bleed.",
+            "Look for the leak first. Fluid on the firewall at the clutch master cylinder, under the hood or inside above the pedal, means the master. Fluid at the rubber boot of the slave cylinder, at the gearbox, means the slave. Fix that before you bleed.",
             "Raise the front on stands on level ground, with the rear wheels chocked.",
-            "Find both bleeders. One is on the slave cylinder. The other is on the clutch pipe connector, the small block where the pipe meets the hose.",
+            "Find both bleeders. One is on the slave cylinder. The other is on the clutch pipe connector, the small block where the pipe meets the hose. Some owners have taken that block out, and then there is only the slave to bleed.",
             "Fill the clutch reservoir with fresh fluid, and never let it run dry while you work.",
             "Push the clear tube onto the slave's bleeder and put its other end in the bottle.",
             "Have a helper press the pedal slowly all the way several times, then hold it down.",
@@ -26,6 +26,7 @@ internal val NISSAN_CLUTCH_REPAIR_GUIDES: List<RepairGuide> = listOf(
         ),
         cautions = listOf(
             "Never work under a car held up by a jack alone.",
+            "The rubber boot on the slave is only a dust cover. A torn boot that is dry is not a leak.",
             "Brake fluid strips paint and hurts eyes. Wear eye protection and rinse spills with water.",
             "If the pedal still sinks with no air left, the master or the slave is bad inside. Do not drive a car whose clutch will not release.",
         ),
