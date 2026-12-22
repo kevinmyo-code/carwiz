@@ -13,6 +13,7 @@ The phone keeps the main copy. It saves locally first and syncs in the backgroun
 | Record | A sealed part, as the backend keeps it. |
 | Head | The number of the newest change to one store of one account. |
 | Marks | What a phone last agreed on with the account. The phone keeps them inside the store's own file. |
+| Receipt | A record in which a phone names the last push that it sent. |
 | Round | One try to bring both stores in step with the account. |
 
 ## What syncs
@@ -20,11 +21,15 @@ The phone keeps the main copy. It saves locally first and syncs in the backgroun
 | Store | Part key | Holds |
 | --- | --- | --- |
 | `garage` | `["introduced"]` | That Otto has introduced himself. |
-| `garage` | `["car", id]` | The car's name and VIN. |
-| `garage` | `["car", id, "details"]` | What the user told Otto about the car, and what they said they do not know. |
+| `garage` | `["car", id]` | That the car exists, and its VIN when it is known. |
+| `garage` | `["car", id, "name"]` | The car's name, and whether Otto made it. |
+| `garage` | `["car", id, "told", field]` | One thing that the user told Otto: the make, model, year, engine, fuel, or build. |
+| `garage` | `["car", id, "notKnown", detail]` | When the user said that they do not know this detail. |
 | `garage` | `["car", id, "odometer"]` | The told and the read odometer. |
-| `garage` | `["car", id, "upkeep"]` | The service intervals, the services the user does not remember, and when the quick check was offered. |
-| `garage` | `["car", id, "entry", text]` | One logbook entry. `text` is the entry's own fields, and a second entry with the same fields adds `#2`. |
+| `garage` | `["car", id, "interval", service]` | The interval that the user set for one service. |
+| `garage` | `["car", id, "serviceNotKnown", service]` | When the user said that they do not know when this service was last done. |
+| `garage` | `["car", id, "quickCheck"]` | When Otto offered the quick check. |
+| `garage` | `["car", id, "entry", text]` | One logbook entry, and how many equal ones the car has. `text` is the entry's own fields. |
 | `garage` | `["car", id, "scan", time]` | One scan, with its codes, readiness, and freeze frame. |
 | `garage` | `["car", id, "clear", time]` | One code clear. |
 | `garage` | `["car", id, "diagnosis", time]` | One diagnosis and the fix that closed it. |
@@ -32,11 +37,13 @@ The phone keeps the main copy. It saves locally first and syncs in the backgroun
 | `memory` | `["note", time]` | The note of one call. |
 | `memory` | `["trait", slot]` | One field of the profile, such as the repair budget. |
 
+Each thing that a user can change by itself has its own part. So a new oil interval on one phone and a new name on another phone both stay.
+
 A car's `id` in a part is the account's id for the car. A phone can know the car under another id. See [the same car on two phones](#the-same-car-on-two-phones).
 
 A time in a part is a whole number of milliseconds, because the files keep no more. `CurrentCall` starts each call at a whole millisecond for that reason, so a call and its synced note name the same time.
 
-The user's name is not a part. `users.name` on the backend owns it, and `AccountLink` reads and writes it through `/profile`. `PhoneSync` asks for it again when the app comes to the screen and when the name on the phone changes, never during a call.
+The user's name is not a part. `users.name` on the backend owns it, and `AccountLink` reads and writes it through `/profile`. At a sign-in, the account's name wins over the phone's. An account with no name takes the phone's. After that, a name that changes on one phone reaches the others. `PhoneSync` compares the two names only once the phone's data is in step with the account, or the account is full, so a phone that holds another user's data never sends that user's name. It does so when the app comes to the screen and when the name on the phone changes, never during a call.
 
 These stay on each phone: past calls, drive recordings, car photos, paired adapters, the selected car, and the settings. The VIN decode also stays, because each phone decodes a VIN by itself. The upload state of a diagnosis outcome stays too, so that two phones do not both upload it.
 
@@ -52,7 +59,7 @@ Each user has one random 256-bit key. The backend makes it when a signed-in phon
 | Control of the running backend | Yes. It can unwrap a key. |
 | One phone's install token | Yes, for that user. The token sits in the Android Keystore or the iPhone Keychain. |
 
-A seal proves that a record came from a phone with this user's key. It does not prove that the record is the newest one. Someone who can write to the database could put an older copy of a record back, and the phones would take it.
+A seal proves that a record came from a phone with this user's key. It does not prove that the record is the newest one, or that no record is missing. Someone who can write to the database could hide a change, put an older copy of a record back, or mark records as deleted, and the phones would follow. That person still could not read a record or write a new one without the key.
 
 The other option was a key that only the user's phones hold. Not even the backend could then read the data, but a new phone would need the old phone or a recovery code, and a user who lost both would lose the synced copy. It can be added later, because only the source of the key changes.
 
@@ -75,37 +82,58 @@ Each app does the cryptography with its platform's own library, in `AesGcmCipher
 Each store of an account has one line of changes, numbered from 1. A push adds changes at the end of the line only when the phone has already seen every change before them. So two phones never write past each other, and the backend never has to merge data it cannot read.
 
 - **Pull.** The phone sends the head it last saw and gets every record that changed since. A deleted record comes back with no content.
-- **Push.** The phone sends its changed records with the head it last saw. The backend answers `behind` when another phone pushed first. The phone then pulls, settles any difference, and pushes again.
+- **Push.** The phone sends its changed records with the head it last saw, in batches of up to 100. The backend answers `behind` when another phone pushed first. The phone then pulls, settles any difference, and pushes again.
 
 [The backend readme](../backend/README.md#account-sync) lists the requests, the answers, and the limits.
 
 ## The marks
 
-The marks hold the account's user id, the key id, the build of the app that wrote them, the head, and one mark for each part.
+The marks answer one question: what changed on this phone since the last sync? No screen and no call has to record its edits for sync.
 
-They answer one question: what changed on this phone since the last sync? No screen and no call has to record its edits for sync.
+| Field | What it holds |
+| --- | --- |
+| `account`, `signedOut` | The user id of the account that the data belongs to, and whether the phone signed out since the last round. |
+| `keyId`, `keyCheck` | The id of the user's key, and a check value made from the key itself. |
+| `build` | The build of the app that wrote the marks. |
+| `head` | The newest change that the phone has seen. |
+| `seen` | One mark for each part. |
+| `phone`, `unanswered` | The id of this phone's receipt, and the pushes that got no answer yet. |
 
 | Mark of a part | What it means | What happens next |
 | --- | --- | --- |
 | A digest | The phone and the account agreed on the part with this digest. | A part whose digest now differs was edited here, so it goes up. |
-| Offered, an empty mark | The phone is about to send the part, or its delete, and has no answer yet. | The part goes up, or its delete does. |
-| Held, `?` and then the mark it had | The account has a version of the part that this app cannot read. | The phone neither sends its own version nor changes it. |
+| Held, `?` and then the digest it had | The account has a version of the part that this app cannot read. | The phone neither sends its own version nor changes it. |
 
 A part with no mark is new, and a mark with no part was deleted here.
 
-The phone writes the offered mark before it sends anything. Otherwise a push that reached the account, but whose answer got lost, would leave a record that the phone does not know it sent. If the user then deleted the part, the account would never hear of it. A delete is marked offered too, so a part that the user deletes and adds again counts as new.
-
 The marks sit inside `garage.json` and `memory.json`, and each save writes them together with the data. A restored backup therefore brings back data and marks that match, and a missing part never reads as a delete by accident.
 
-The phone drops a store's marks when it cannot trust them:
+A digest is taken of the phone's own rendering of a part, with the fields of each JSON object in order, and not of the bytes that arrived. Android and the iPhone can write the same decimal number differently, and an older app leaves out a field it does not know. Neither one then looks like an edit. The digest is the first 16 bytes of HMAC-SHA256 under the id key, over the store's name, the part key, and the part, each on its own line. The check value of the key is made the same way, over `otto-sync/1/key-check`.
+
+### When an answer gets lost
+
+A push can reach the account while its answer gets lost. The phone must learn whether its changes landed. Otherwise it would later take its own change for one that another phone made, and a part that the user deleted meanwhile could come back.
+
+1. Before each push, the phone saves the push in its marks, as a random id and the digests that it is about to send.
+2. The push also carries the phone's receipt. That is a sealed record with the part key `["phone", <receipt id>]`, and it holds the id of the push. Each push of the phone replaces it.
+3. At the next pull, the phone looks for its receipt. When the receipt names a saved push, that push landed, and the phone marks its parts as agreed on.
+4. When the line has moved on and the receipt names no saved push, none of them landed. None ever can, because the backend takes a push only from a phone that has seen the whole line.
+
+A receipt is not a part, and the other phones ignore it. No part key may start with `phone`.
+
+### When the phone starts over
+
+The phone makes new marks for a store when it cannot use the old ones:
 
 - The file was damaged, and the app recovered what it could.
 - **Delete my data** erased the store.
 - The backend answered `start_over`, because the key changed or its line of changes is shorter than the phone's.
 
-A phone with no marks starts over. It pulls everything and adds it to what it has. Starting over never deletes anything on either side.
+A phone that starts over pulls everything and adds it to what it has. Starting over never deletes anything on either side.
 
-A digest is taken of the phone's own rendering of a part, with the fields of each JSON object in order, and not of the bytes that arrived. Android and the iPhone can write the same decimal number differently, and an older app leaves out a field it does not know. Neither one then looks like an edit. The digest is the first 16 bytes of HMAC-SHA256 under the id key, over the store's name, the part key, and the part, each on its own line.
+A damaged file keeps the name of the account that its data belongs to. When even that cannot be read, the app treats the data as another account's, and asks before it uploads any of it. See [another account](#another-account-on-the-same-phone).
+
+When the key that the backend hands out does not fit the check value, the phone neither sends nor changes anything, and it asks for the key again later.
 
 ## When two phones differ
 
@@ -118,6 +146,7 @@ A digest is taken of the phone's own rendering of a part, with the fields of eac
 | Changed | Deleted here since the last sync | Stay deleted, and push the delete. |
 | Changed | Edited here | Merge, with mine as the newer one. |
 | Changed | Here, and never agreed on | Merge, with theirs as the newer one. |
+| Unchanged since the last sync | Edited here | Push mine. |
 | Deleted | Here, and agreed on before | Delete it, even when it was edited here. |
 | Deleted | Here, and never agreed on | Keep mine, and push it. |
 | Changed, and this app cannot read it | Here | Keep mine, and hold it. |
@@ -128,15 +157,20 @@ A car owns its parts. When the car is deleted, its parts go with it, and a part 
 
 | Part | How two edits merge |
 | --- | --- |
-| Car | The newer name and VIN. A known VIN wins over none. |
-| Details | The newer answer for each detail, and the older one where the newer has none. |
+| Car | The newer VIN. A known VIN wins over none. |
+| Name | The newer name. A name that the user typed wins over one that Otto made. |
+| Told | The newer answer. An engine or a build keeps the older one's fields where the newer has none. |
+| Not known, and the quick check | The latest time. |
 | Odometer | The latest reading from each source. |
-| Upkeep | The newer interval for each service, and the latest time for each service the user does not remember. An interval set back to the default is left out of the part, so it can come back when another phone changes the car's upkeep at the same time. |
-| Entry, scan, clear | They do not change after they are saved. An edited logbook entry is a new entry and a delete of the old one, so two different edits keep both. |
+| Interval | The newer one. |
+| Entry | The larger count of equal entries. An edited entry is a new entry and a delete of the old one, so two different edits keep both. |
+| Scan and clear | They do not change after they are saved. |
 | Diagnosis | The one that got further: open, then fixed, then judged. |
-| Fact | The wordings of every call, joined. The text and the state then come from the wordings, as on one phone. |
+| Fact | The wordings of every call, joined. The text and the state then come from the wordings, as on one phone. An open issue's question for the next call comes from the call that last reworded the issue. |
 | Note | The newer one. |
 | Trait | The one learned later. |
+
+The garage's own rules hold for what arrives too. For example, a told model ends an earlier "I don't know" about the model.
 
 ### The same car on two phones
 
@@ -155,9 +189,23 @@ The memory has rules of its own for each phone: a note goes with its deleted cal
 - **Forget everything** and **Delete all calls** empty the memory and keep the marks, so the account and the other phones lose the same facts and notes.
 - A damaged memory file is set aside, and the account fills the new one.
 
+## Signing out
+
+When the user signs out, the phone first sends what still waits, for at most 10 seconds. Then it signs out. The cars and the memory stay on the phone, and so do the marks.
+
+When the same user signs in again, the phone pulls everything once more.
+
+- Something edited while signed out goes up, and merges like any other edit.
+- Something deleted while signed out comes back, because a user who clears a phone before giving it away does not mean to empty the account.
+- Something that another phone deleted meanwhile is deleted here too.
+
+A push from before the sign-out can still be on its way. So the phone first adds one change of its own to the line, and the backend then refuses the old push.
+
 ## Another account on the same phone
 
-Signing out leaves the cars on the phone. When a different user then signs in, the marks name the first user. Sync stops, and the app asks whether to add the phone's cars and memory to the new account. Nothing uploads until the user agrees.
+When a different user signs in, the marks still name the first user. Sync stops, and the app asks whether to add the phone's cars and memory to the new account. Nothing uploads until the user agrees.
+
+The app asks the same after **Delete my account**, because the marks name an account that no longer exists.
 
 ## When the phone syncs
 
@@ -166,7 +214,9 @@ The phone syncs the garage first and the memory second, because a fact can name 
 - When the user signs in, and when the app comes to the screen.
 - About 10 seconds after a change on this phone.
 - Every 5 minutes while the app is on the screen, to pick up changes from other phones.
+- Once more when the user signs out, if something waits.
 - Never during a call, so that sync does not slow down Otto's replies. A change made in a call goes up after it.
+- Never while **Delete my data** runs.
 
 When a round fails, the phone tries again after 15 seconds, and doubles the wait up to 30 minutes. While the app is on the screen, it tries at least every 5 minutes. While the app is away and nothing waits to go up, it does not try again.
 
@@ -184,8 +234,8 @@ When a round fails, the phone tries again after 15 seconds, and doubles the wait
 
 ## Deleting
 
-- **Delete my account** deletes the user, the key, and every record in one transaction. The phone that asked keeps its cars and drops its marks. Another phone finds out at its next sync, keeps its cars, and shows as signed out.
-- **Delete my data** erases one phone. It waits for a round that is running, so that no round writes the data back. The account keeps its synced copy, and signing in again brings it back. The confirmation says so.
+- **Delete my account** deletes the user, the key, and every record in one transaction. The phone that asked keeps its cars and its marks. Another phone finds out at its next sync, keeps its cars, and shows as signed out.
+- **Delete my data** erases one phone. It stops a round that is running and starts no other until the phone is erased, so that no round writes the data back. The account keeps its synced copy, and signing in again brings it back. The confirmation says so.
 - Deleting a car, a logbook entry, or a memory deletes it on every phone of the account.
 - A phone that loses a car through sync also deletes its own drives and photo of that car, and Otto's notes about it. `CarLeftovers` does that.
 
@@ -195,6 +245,7 @@ Phones with different versions of the app share one account, so a part's format 
 
 - A new field is optional, and the app leaves it out of the JSON while it holds its default. Otherwise every phone that updates sees an edit in every part.
 - The fields that make up a logbook entry's key never change. They are the item, the description, the source, the day or the months ago with the time told, the miles, the cost, who did it, and the note.
+- No new kind of part may start its key with `phone`, because receipts use that name.
 - An older app leaves alone what it cannot read, such as a new kind of part or a new service item. After an update, the phone sees that another build wrote its marks and pulls everything once more, so it picks up what the older app left. No one has to raise a version number.
 
 The tests in `shared/garage` and `shared/voice` hold the exact JSON of each part, so that a change to it fails a test.
@@ -221,11 +272,31 @@ The tests in `shared/garage` and `shared/voice` hold the exact JSON of each part
 
 ## Known limits
 
-- Past calls, drives, and photos stay on each phone.
+What stays on one phone:
+
+- Past calls, drives, and photos do not sync.
+- A logbook entry that the user added more than 100 times with the same fields syncs as 100.
+
+What a user may notice:
+
 - A user cannot sign another phone out. A user who loses a phone can delete the account, which signs every phone out.
-- A deleted record keeps an empty row, so that every phone hears of the delete. The rows count toward the account's limit of 50,000.
-- A phone whose clock is far ahead ages out facts too early, and the other phones then lose them too.
+- Something deleted right after a sign-in, before that phone's first round, comes back.
+- When both phones made the same part before they ever synced, such as a name for the same car, the phones cannot tell which one is newer. The one that is already on the account wins.
+- The page for service intervals saves every interval that it shows. An interval that another phone changes while the page is open is overwritten.
 - **Undo** does nothing for a fact whose car has not arrived yet.
+- A phone whose clock is far ahead ages out facts too early, and the other phones then lose them too.
+- When the app is killed while it clears up after a car that sync removed, that car's photo and drives can stay on the phone.
+
+What the account keeps:
+
+- A deleted record keeps an empty row, so that every phone hears of the delete. The old receipt of a phone that signed out or started over stays too. Both count toward the account's limit of 50,000 rows in each store.
+- After an older copy of a phone's file is put back, the account can keep a part that every phone drops again, such as "I don't know the odometer" from before a reading. No phone shows it.
+
+What the backend can do wrong:
+
+- Someone who controls the backend or its database can hide, put back, or delete records. See [the key](#the-key).
+- With a wrong `SYNC_KEY_SECRET`, the backend refuses each user who has a key, but it makes keys for new users. Those users get `503` once the right secret is back, until their rows in `sync_keys` are deleted.
+- A phone notices a wrong key only when it has synced with the right one before.
 
 ## Set it up
 

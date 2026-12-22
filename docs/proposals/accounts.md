@@ -67,21 +67,21 @@ Step 4, Apple revocation:
 
 ## What step 2 built
 
-- `AccountLink` in `shared/backend` runs sign-in, sign-out, the profile refresh, and Delete my account for both apps. It asks `POST /sign_in/nonce` first, passes the nonce to the provider unchanged, and sends the provider's token to `POST /sign_in`. At sign-in it moves the name as [the spec](../design/switchboard.md#account) says.
+- `AccountLink` in `shared/backend` runs sign-in, sign-out, the profile refresh, and Delete my account for both apps. It asks `POST /sign_in/nonce` first, passes the nonce to the provider unchanged, and sends the provider's token to `POST /sign_in`.
 - `BearerCalls` keeps the install token on a `401` whose body names an `error`, and drops it only on a bare `401`, so a refused provider token never costs the phone its install.
 - Android gets the Google ID token from Credential Manager in `GoogleIdentityTokens`, with the Web client id from `OTTO_GOOGLE_WEB_CLIENT_ID`. The saved account is left out of backups, because a restored phone gets a new install.
 - The iPhone gets Apple's token from `ASAuthorizationAppleIDButton` and Google's from GoogleSignIn-iOS, with the iOS client id from `OTTO_GOOGLE_IOS_CLIENT_ID`. It signs out of the Google SDK once it has the token, so no Google token stays on the phone.
 - The install token stays in the Android Keystore and the iPhone Keychain, as before. The Keychain store now throws when a write or a clear fails, so the app never believes it saved a token it lost. A failed read still reads as no token, because Objective-C cannot throw from a method that returns an optional. The new install that follows cannot be saved either, so the old token stays in the Keychain for the next launch.
 - A build with no client id answers "isn't set up yet" and never opens the provider's sheet.
-- The profile refresh keeps the name in step after sign-in. The phone remembers the name it last agreed on with the account. A phone whose name differs from that one sends its name up, so a name the user gives Otto later reaches the account. A phone whose name did not change takes a name that another phone gave the account. A user who declined to give Otto a name stays declined on that phone.
+- `AccountLink.agreeOnName` keeps the name in step, as [the spec](../design/switchboard.md#account) says. The phone remembers the name it last agreed on with the account. Before they first agree, the account's name wins. A phone whose name differs from that one sends its name up, so a name the user gives Otto later reaches the account. A phone whose name did not change takes a name that another phone gave the account. A user who declined to give Otto a name stays declined on that phone.
 
 ## What step 3 built
 
 - `shared/sync` holds the rules: what changed on each side, what to do when two phones differ, how a part is sealed, and when to sync.
 - The garage and the memory sync as small sealed parts, such as one logbook entry or one fact, so an edit sends only what changed.
-- `PhoneSync` in `shared/graph` runs sync for both apps. It also runs Delete my account, and refreshes the name when the app comes to the screen.
+- `PhoneSync` in `shared/graph` runs sync for both apps. It sends what still waits before a sign-out, and it says when the phone and the account should agree on the name.
 - Settings shows one line about sync in the Account block, and asks before it adds a phone's cars to a second account.
-- A sheet that deletes a car or the whole memory says that it happens on all the user's phones.
+- Each sheet that deletes synced data says what happens on the user's other phones.
 - The backend keeps the sealed records and each user's wrapped key, and never opens a record.
 
 ## What only Kevin can set up
