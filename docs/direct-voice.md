@@ -34,7 +34,7 @@ What changes:
 
 ## Otto's voices
 
-Otto has a place for two voices. The standard voice is Wade. The Singaporean voice has no Cartesia voice yet, because Kevin has not picked one. Until he does, neither app shows or plays anything new.
+Otto has a place for two voices. The standard voice is Wade. The Singaporean voice is Darren, which Kevin picked on 2026-12-22 at 1.5x speed. His fixed clips must be in the app before it ships, and `FixedClipsAssetsTest` fails until they are.
 
 | Part | Where it lives |
 | --- | --- |

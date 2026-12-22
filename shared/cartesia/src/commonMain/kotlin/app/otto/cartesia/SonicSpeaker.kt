@@ -6,8 +6,8 @@ class SonicSpeaker(val voiceId: String, private val ownPace: Double? = null) {
     fun speed(voice: SonicVoice): Double = if (ownPace == null || voice == SonicVoice.Slower) voice.speed else ownPace
 
     companion object {
-        const val SINGAPOREAN_VOICE = ""
-        const val SINGAPOREAN_PACE = 1.0
+        const val SINGAPOREAN_VOICE = "2bc8e99c-bf1c-4977-93ff-151d7383921c"
+        const val SINGAPOREAN_PACE = 1.5
 
         val ready: List<OttoVoice> = OttoVoice.entries.filter { of(it) != null }
 
