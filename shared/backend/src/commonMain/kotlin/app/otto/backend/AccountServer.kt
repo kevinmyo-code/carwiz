@@ -3,7 +3,7 @@ package app.otto.backend
 interface AccountServer {
     suspend fun nonce(): NonceAnswer
 
-    suspend fun signIn(provider: SignInProvider, idToken: String): SignInAnswer
+    suspend fun signIn(provider: SignInProvider, token: ProviderToken.Issued): SignInAnswer
 
     suspend fun signOut()
 

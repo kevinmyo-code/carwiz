@@ -1,6 +1,7 @@
 require_relative "boot"
 require_relative "../lib/app_check_enforced_from"
 require_relative "../lib/app_versions"
+require_relative "../lib/apple_sign_in_key"
 require_relative "../lib/apple_team_id"
 require_relative "../lib/daily_talk_minutes"
 require_relative "../lib/fcm_account"
@@ -63,6 +64,8 @@ module Backend
     config.x.play_integrity_account = GoogleServiceAccount.parse(ENV["PLAY_INTEGRITY_SERVICE_ACCOUNT"], name: "PLAY_INTEGRITY_SERVICE_ACCOUNT")
     config.x.app_attest_root = OpenSSL::X509::Certificate.new(File.read(File.expand_path("apple_app_attestation_root_ca.crt", __dir__)))
     config.x.apple_team_id = AppleTeamId.parse(ENV["APPLE_TEAM_ID"])
+    config.x.apple_id_url = "https://appleid.apple.com"
+    config.x.apple_sign_in_key = AppleSignInKey.parse(key_id: ENV["APPLE_SIGN_IN_KEY_ID"], pem: ENV["APPLE_SIGN_IN_KEY"], team_id: config.x.apple_team_id)
     config.x.app_check_enforced_from = AppCheckEnforcedFrom.parse(ENV["APP_CHECK_ENFORCED_FROM"], every_platform_set_up: [ config.x.play_integrity_account, config.x.apple_team_id ].all?)
     config.x.fcm_url = "https://fcm.googleapis.com"
     config.x.fcm_account = FcmAccount.parse(ENV["FCM_SERVICE_ACCOUNT_JSON"])

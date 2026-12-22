@@ -31,13 +31,13 @@ final class AppleSignIn: NSObject, ASAuthorizationControllerDelegate, ASAuthoriz
 
     func authorizationController(controller: ASAuthorizationController, didCompleteWithAuthorization authorization: ASAuthorization) {
         guard let credential = authorization.credential as? ASAuthorizationAppleIDCredential,
-              let data = credential.identityToken,
-              let idToken = String(data: data, encoding: .utf8)
+              let idToken = AppleSignIn.text(credential.identityToken),
+              let authorizationCode = AppleSignIn.text(credential.authorizationCode)
         else {
             end(ProviderTokenFailed.shared)
             return
         }
-        end(ProviderTokenIssued(idToken: idToken, givenName: credential.fullName?.givenName))
+        end(ProviderTokenIssued(idToken: idToken, givenName: credential.fullName?.givenName, authorizationCode: authorizationCode))
     }
 
     func authorizationController(controller: ASAuthorizationController, didCompleteWithError error: Error) {
@@ -49,6 +49,10 @@ final class AppleSignIn: NSObject, ASAuthorizationControllerDelegate, ASAuthoriz
         let onEnd = running?.onEnd
         running = nil
         onEnd?(token)
+    }
+
+    private static func text(_ data: Data?) -> String? {
+        data.flatMap { String(data: $0, encoding: .utf8) }
     }
 
     private static func token(after error: Error) -> ProviderToken {

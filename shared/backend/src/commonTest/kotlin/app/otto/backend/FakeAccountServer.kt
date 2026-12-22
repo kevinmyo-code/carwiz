@@ -8,14 +8,14 @@ class FakeAccountServer : AccountServer {
     var refusesRenames = false
     var profileReads = 0
     val renamed = mutableListOf<String>()
-    val signedInWith = mutableListOf<Pair<SignInProvider, String>>()
+    val signedInWith = mutableListOf<Pair<SignInProvider, ProviderToken.Issued>>()
     var signedOut = 0
     var deleted = 0
 
     override suspend fun nonce(): NonceAnswer = reached { nonce }
 
-    override suspend fun signIn(provider: SignInProvider, idToken: String): SignInAnswer = reached {
-        signedInWith += provider to idToken
+    override suspend fun signIn(provider: SignInProvider, token: ProviderToken.Issued): SignInAnswer = reached {
+        signedInWith += provider to token
         signIn
     }
 

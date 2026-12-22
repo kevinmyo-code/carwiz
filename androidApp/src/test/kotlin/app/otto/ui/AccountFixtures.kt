@@ -34,8 +34,8 @@ class FakeAccountServer : AccountServer {
 
     override suspend fun nonce(): NonceAnswer = reach { nonceAnswer }
 
-    override suspend fun signIn(provider: SignInProvider, idToken: String): SignInAnswer = reach {
-        signedInWith += idToken
+    override suspend fun signIn(provider: SignInProvider, token: ProviderToken.Issued): SignInAnswer = reach {
+        signedInWith += token.idToken
         signInAnswer
     }
 

@@ -18,7 +18,7 @@ The plan was rewritten on 2026-12-21, when the backend step was built. Each step
 | 1 | Backend: the `users` table, `POST /sign_in/nonce`, `POST /sign_in`, `DELETE /sign_in`, `GET` and `PATCH /profile`, and `DELETE /account`. Rails checks the Google and Apple identity tokens itself. See [sign-in](../../backend/README.md#sign-in). Built on 2026-12-21. | Nothing. Google sign-in answers `503` until Kevin sets `GOOGLE_CLIENT_IDS`. |
 | 2 | `shared/backend`: an `AccountClient` and an `Account` domain type behind the `Http` port. Android: Google sign-in with Credential Manager. iPhone: Sign in with Apple and Google sign-in. Both apps get an Account row in Settings with the name, sign out, and Delete my account, and ship together by the parity rule. The name the phone holds goes to the profile on first sign-in, and the profile's name comes back on a new phone. | Step 1, Kevin's client ids, and the Apple Developer Program. Built on 2026-12-21 to the Account section of [the Switchboard spec](../design/switchboard.md#account), which Kevin approved that day. See [what step 2 built](#what-step-2-built). |
 | 3 | Sync of the garage, the logbook, Otto's memory, and the profile between the phones of one user. The apps seal the synced data before they upload it, and the backend holds the key. See [account sync](../account-sync.md). Built on 2026-12-21. See [what step 3 built](#what-step-3-built). | Step 2, and `SYNC_KEY_SECRET`, which Kevin sets. |
-| 4 | The privacy policy names the account data and what Delete my account erases. Delete my account also revokes the user's Apple token with Apple's `/auth/revoke`, which App Store Review Guideline 5.1.1(v) asks for. This step ships before a build in which users can sign in. | Steps 1 to 3. |
+| 4 | The privacy policy names the account data and what Delete my account erases. Delete my account also revokes the user's Apple token with Apple's `/auth/revoke`, which App Store Review Guideline 5.1.1(v) asks for. This step ships before a build in which users can sign in. Built on 2026-12-22. See [what step 4 built](#what-step-4-built). | Steps 1 to 3, and Kevin's Sign in with Apple key. |
 
 Sign-in stays optional. A user who never signs in keeps today's app, with the name only on the phone.
 
@@ -55,17 +55,7 @@ Step 3, sync:
 - [Account sync](../account-sync.md) has the design. Kevin picked on 2026-12-21 that the backend holds the key.
 - Past calls, drive recordings, and car photos do not sync yet.
 
-Step 4, the privacy pages:
-
-- [The privacy policy](../privacy-policy.md) still says that cars, the logbook, and Otto's notes stay only on the phone. A signed-in phone now sends them to the backend, sealed, and the backend holds the key.
-- [The Play data safety answers](../play/data-safety.md) and [the App Store privacy answers](../app-store/app-privacy.md) need the same change.
-- The privacy policy says that Otto never sends a change to a diagnosis that was made while **Help improve Otto** was off. With sync, the switch on the phone whose call made the diagnosis decides, also for a repair or an answer from another phone. The policy has to say so.
-- The server's backups still hold a deleted account until they expire. That is 1 day for the RDS backups and 7 days for the nightly copies of #625. The policy has to say so.
-- No user can sign in until Kevin sets the client ids, so nothing uploads before then.
-
-Step 4, Apple revocation:
-
-- `/auth/revoke` needs a refresh or access token, which only Apple's token exchange returns. The app must send the authorization code from Sign in with Apple at sign-in, and the backend must exchange it with a client secret signed by a Sign in with Apple key. That key is a secret. It goes in with `gh secret set`, never in the repository.
+Step 4 is built. See [what step 4 built](#what-step-4-built).
 
 ## What step 2 built
 
@@ -85,6 +75,27 @@ Step 4, Apple revocation:
 - Settings shows one line about sync in the Account block, and asks before it adds a phone's cars to a second account.
 - Each sheet that deletes synced data says what happens on the user's other phones.
 - The backend keeps the sealed records and each user's wrapped key, and never opens a record.
+
+## What step 4 built
+
+- The iPhone sends Apple's authorization code with the identity token. The backend exchanges it for a refresh token and keeps that token sealed. **Delete my account** revokes it. When Apple does not answer, the backend tries again each day. See [Apple tokens](../../backend/README.md#apple-tokens).
+- Without the Sign in with Apple key, the backend refuses each Apple sign-in, so no account exists whose token it cannot revoke.
+- [The privacy policy](../privacy-policy.md#your-account-if-you-sign-in) has a section on accounts. It says that sign-in is not switched on yet.
+- [The Play data safety answers](../play/data-safety.md) and [the App Store privacy answers](../app-store/app-privacy.md) cover the account and the synced copy.
+
+The tests ran against a stand-in for Apple's server. Nobody has tried the exchange or the revocation against Apple.
+
+## Before sign-in is switched on
+
+Do these in order.
+
+1. Set `SYNC_KEY_SECRET` and the Sign in with Apple key, as [the next section](#what-only-kevin-can-set-up) says. Make the Google client ids there too, but do not set them as variables yet.
+2. Read the privacy policy's section on accounts. No lawyer has read it.
+3. Save [the changed answers in Play Console](../play/data-safety.md#change-the-form-before-sign-in-is-switched-on).
+4. Enter [the App Privacy answers](../app-store/app-privacy.md) in App Store Connect.
+5. In the privacy policy, take out the two statements that sign-in is not switched on, in "The short version" and in "Your account, if you sign in". Change the effective date.
+6. Set the Google client ids and merge the release, on the same day. That switches Google sign-in on.
+7. On an iPhone, sign in with Apple and tap **Delete my account**. Then check that Otto is gone from **Settings > your name > Sign in with Apple** on that iPhone. The backend logs `apple_revoke outcome=revoked`.
 
 ## What only Kevin can set up
 
@@ -116,7 +127,20 @@ Google sign-in works once these steps are done.
 
 7. Run **Deploy backend** on `master`, or merge a release. Until the variable is set, `POST /sign_in` with `provider: google` answers `503`.
 
-Sign in with Apple needs a paid Apple Developer Program membership, and the **Sign in with Apple** capability ticked on the App ID `com.kevinmyo.otto` under **Certificates, Identifiers & Profiles**. The app's entitlement asks for it already. The membership costs US$99 a year, and is the "Store accounts" open decision. An iPhone app that offers Google sign-in must also offer Sign in with Apple, by App Store Review Guideline 4.8. The backend accepts Apple tokens for the bundle id `com.kevinmyo.otto` with no setting. Set `APPLE_CLIENT_IDS` only to accept another Apple client id, such as a Services ID for sign-in on the web.
+Sign in with Apple needs a paid Apple Developer Program membership, and the **Sign in with Apple** capability ticked on the App ID `com.kevinmyo.otto` under **Certificates, Identifiers & Profiles**. The app's entitlement asks for it already. The membership costs US$99 a year, and is the "Store accounts" open decision. An iPhone app that offers Google sign-in must also offer Sign in with Apple, by App Store Review Guideline 4.8. The backend accepts Apple tokens for the bundle id `com.kevinmyo.otto`. Set `APPLE_CLIENT_IDS` only to accept another Apple client id, and keep the bundle id first, because the backend exchanges and revokes tokens as the first one.
+
+Apple sign-in also needs a key, with which the backend revokes a user's token when the user deletes the account. Until it is set, `POST /sign_in` with `provider: apple` answers `503`.
+
+1. Under **Certificates, Identifiers & Profiles**, open **Keys** and add a key. Tick **Sign in with Apple**, and configure it with the App ID `com.kevinmyo.otto` as the primary App ID.
+2. Download the `.p8` file. Apple lets you download it once. It is not the App Store Connect API key that TestFlight uses.
+3. Set the key and its 10-character Key ID as secrets. `APPLE_TEAM_ID` must be set too. See [the iPhone build](../ios.md#what-kevin-does-once).
+
+	```
+	gh secret set APPLE_SIGN_IN_KEY_ID --repo kevinmyo-code/carwiz
+	gh secret set APPLE_SIGN_IN_KEY --repo kevinmyo-code/carwiz < AuthKey_<key id>.p8
+	```
+
+4. Run **Deploy backend** on `master`, or merge a release.
 
 ## Open questions for Kevin
 

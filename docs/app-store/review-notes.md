@@ -6,7 +6,7 @@ This page holds what Otto tells Apple's reviewers: the App Review Information no
 
 | Field | Value |
 | --- | --- |
-| Sign-in required | No. Otto has no accounts. |
+| Sign-in required | No. Sign-in is optional, and every feature but sync between phones works without it. A reviewer signs in with their own Apple Account, so Otto needs no demo account. |
 | Contact | Kevin's name, phone, and email, set in App Store Connect. Never in this repository. |
 | Attachment | A screen recording of a call on an iPhone, with an adapter linked. Kevin records it once the first TestFlight build is on his phone. |
 
@@ -30,13 +30,15 @@ Paste this into the Notes field. At most 4,000 characters.
 >
 > Background use: Otto declares two background modes. Audio keeps a spoken call going when the screen locks. Bluetooth central keeps the link to the car's OBD2 adapter during a drive, so Otto can alert the driver, and reconnects it when the user comes back to the car.
 >
+> Optional sign-in: Settings > Account offers Sign in with Apple and Google sign-in. It only keeps the user's cars and notes the same on all their phones. Settings > Account > Delete my account deletes the account and its data on our server, and revokes the Sign in with Apple token.
+>
 > Third-party services: during a call, the voice goes to Cartesia for speech-to-text and text-to-speech, and the words go to Anthropic's Claude on Amazon Bedrock to write Otto's answers. The privacy policy names both. Otto has no ads, no tracking, and no in-app purchases.
 >
 > Otto gives general guidance, not a repair order. It tells users to ask a mechanic before a repair that affects safety, and not to take their eyes off the road.
 
 ## Export compliance
 
-`ITSAppUsesNonExemptEncryption` is `false` in `iosApp/project.yml`, so App Store Connect asks no export questions for each build. Otto uses only the encryption built into iOS, for HTTPS and secure WebSockets, and the iOS keychain. Apple exempts that use. If a future change adds its own encryption, such as an encrypted file format or a crypto library, the answer changes.
+`ITSAppUsesNonExemptEncryption` is `false` in `iosApp/project.yml`, so App Store Connect asks no export questions for each build. Otto uses only the encryption built into iOS, for HTTPS and secure WebSockets, the iOS keychain, and account sync, which seals the user's data with Apple's CryptoKit before it uploads it. [Apple asks for no documents](https://developer.apple.com/help/app-store-connect/reference/app-information/export-compliance-documentation-for-encryption/) when an app uses only the encryption in its operating system. If a future change adds a crypto library of its own, the answer changes.
 
 ## Age rating
 
@@ -60,6 +62,7 @@ These are the guidelines most likely to stop Otto in review, with what is done a
 | --- | --- | --- |
 | 5.1.2(i) data shared with third-party AI | Apple asks apps to get permission before they send personal data to a third-party AI service, and rejects apps that do not. Otto sends voice to Cartesia and the call's words to Claude on Bedrock. | Built, #518: both apps show a consent sheet before the first call or chat that names Cartesia and Anthropic's Claude on Amazon Bedrock. Nothing is sent until the user agrees. |
 | 5.1.1 privacy policy | The policy must match what the app sends. | Fixed, #519: the iPhone section lists photos, transcripts, recall lookups, and the home screen request. Both apps link the policy in Settings and on the consent sheet. |
+| 5.1.1(v) account deletion | An app with accounts must let the user delete the account in the app, and must revoke the Sign in with Apple token. | Built. **Delete my account** is in Settings, and the backend revokes the token. It needs the key from [the accounts plan](../proposals/accounts.md#what-only-kevin-can-set-up). Nobody has tried it against Apple yet. |
 | 2.1 app completeness | A reviewer without a car sees empty garage screens. | The notes explain a call without an adapter, and the video shows the rest. |
 | 4.2 minimum functionality | A thin app can be refused. | Otto's call, garage, logbook, and live data are full features. |
 | 2.5.4 background modes | Apple refuses background modes an app does not need. | Otto declares two. Audio is for a spoken call. Bluetooth central is for the OBD2 adapter during a drive, which reads the car and raises the alerts. |

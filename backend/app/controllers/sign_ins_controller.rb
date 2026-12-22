@@ -6,15 +6,17 @@ class SignInsController < ApplicationController
     provider = Rails.configuration.x.sign_in_providers[request_body["provider"]]
     return refuse(:bad_request, :unknown_provider) unless provider
     return refuse(:unauthorized, :no_nonce) unless nonce_digest
-    return refuse(:service_unavailable, :provider_not_configured) unless provider.configured?
+    apple = AppleTokens.configured
+    return refuse(:service_unavailable, :provider_not_configured) unless provider.configured? && (apple || !provider.apple?)
 
     identity = IdentityToken.verify(request_body["id_token"].to_s, provider:, nonce_digest:, keys: JwksCache.for(provider))
-    found = install.sign_in_as(identity)
+    apple_token = apple.exchange(request_body["authorization_code"].to_s, subject: identity.subject) if provider.apple?
+    found = install.sign_in_as(identity, sealed_apple_token: apple_token && AppleTokenSeal.seal(apple_token))
     log(:ok, outcome: :signed_in, provider: provider.name, new_user: found.new_user)
     render json: { **found.user.profile, new_user: found.new_user }
-  rescue IdentityToken::Invalid
+  rescue IdentityToken::Invalid, AppleTokens::Refused
     refuse(:unauthorized, :invalid_token)
-  rescue JwksCache::Unavailable
+  rescue JwksCache::Unavailable, AppleTokens::Unavailable
     refuse(:service_unavailable, :provider_unavailable)
   end
 

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_22_000071) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_22_000072) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -27,6 +27,11 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_000071) do
     t.check_constraint "jsonb_typeof(reasons) = 'array'::text", name: "reasons_are_a_list"
     t.check_constraint "outcome::text = ANY (ARRAY['passed'::character varying, 'failed'::character varying, 'undecided'::character varying]::text[])", name: "outcome_is_known"
     t.check_constraint "platform::text = ANY (ARRAY['android'::character varying, 'ios'::character varying]::text[])", name: "platform_is_known"
+  end
+
+  create_table "apple_revocations", force: :cascade do |t|
+    t.text "sealed_token", null: false
+    t.datetime "created_at", null: false
   end
 
   create_table "call_transcripts", force: :cascade do |t|
@@ -260,6 +265,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_000071) do
     t.string "name", limit: 80
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.text "sealed_apple_token"
     t.index ["provider", "subject"], name: "index_users_on_provider_and_subject", unique: true
     t.check_constraint "provider::text = ANY (ARRAY['google'::character varying, 'apple'::character varying]::text[])", name: "provider_is_known"
     t.check_constraint "subject::text <> ''::text", name: "subject_is_not_empty"
