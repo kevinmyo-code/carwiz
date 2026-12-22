@@ -49,6 +49,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.datetime.TimeZone
 
 class GarageViewModel(
     private val saved: SavedGarage,
@@ -106,9 +107,12 @@ class GarageViewModel(
 
     fun rename(id: CarId, name: String) = actions.change({ it.rename(id, name) })
 
-    fun logService(id: CarId, entry: ServiceEntry, fix: FixFor? = null) = changeLogbook(LogbookChange.Logged) { it.logService(id, entry, fix) }
+    fun logService(id: CarId, entry: ServiceEntry, fix: FixFor? = null) =
+        changeLogbook(LogbookChange.Logged) { it.logService(id, entry, fix, Clock.System.now(), TimeZone.currentSystemDefault()) }
 
-    fun editService(id: CarId, at: Int, entry: ServiceEntry) = changeEntry(LogbookChange.Edited, id, at) { garage, was -> garage.editService(id, at, was, entry) }
+    fun editService(id: CarId, at: Int, entry: ServiceEntry) = changeEntry(LogbookChange.Edited, id, at) { garage, was ->
+        garage.editService(id, at, was, entry, Clock.System.now(), TimeZone.currentSystemDefault())
+    }
 
     fun deleteService(id: CarId, at: Int) = changeEntry(LogbookChange.Deleted, id, at) { garage, was -> garage.deleteService(id, at, was) }
 

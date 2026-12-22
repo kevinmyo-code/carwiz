@@ -18,6 +18,7 @@ enum OttosTake {
 
     case needsScan
     case allClear
+    case stillChecking
     case steps([Row])
 }
 
@@ -27,6 +28,8 @@ extension OttosTake {
             self = .steps(steps.steps.map { Row(step: OttosTake.step($0), ask: $0.ask) })
         } else if view is TakeAllClearView {
             self = .allClear
+        } else if view is TakeStillCheckingView {
+            self = .stillChecking
         } else {
             guard view is TakeNeedsScanView else {
                 preconditionFailure("no case for \(view)")
@@ -69,6 +72,8 @@ struct OttosTakeSection: View {
                 quiet(TakeWords.needsScan)
             case .allClear:
                 quiet(TakeWords.allClear)
+            case .stillChecking:
+                quiet(TakeWords.stillChecking)
             case let .steps(rows):
                 ForEach(Array(rows.enumerated()), id: \.offset) { index, row in
                     StepRow(row: row, ruled: index > 0, onAsk: onAsk)
@@ -134,6 +139,7 @@ enum TakeWords {
     static let head = Words.ottosTake
     static let needsScan = Words.takeNeedsScan
     static let allClear = Words.takeAllClear
+    static let stillChecking = Words.takeStillChecking
     static let callAbout = Words.takeCallAbout
     static let tapToCall = Words.takeTapToCall
 

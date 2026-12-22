@@ -57,6 +57,7 @@
     <string name="ottos_take">Otto\'s take</string>
     <string name="take_needs_scan">Scan the car so Otto can weigh in.</string>
     <string name="take_all_clear">Nothing needs you right now.</string>
+    <string name="take_still_checking">Nothing to fix so far. Otto can say more after your next scan.</string>
     <string name="take_came_back">%1$s came back after the %2$s fix. Call Otto about what\'s next.</string>
     <string name="take_came_back_unnamed">%1$s came back after the fix. Call Otto about what\'s next.</string>
     <string name="take_fix_first">For %1$s, check the %2$s first, then the %3$s.</string>
@@ -664,6 +665,9 @@
     <string name="rate_call_something_else">Something else</string>
     <string name="health_word_clear">All clear</string>
     <string name="health_word_incomplete">Scan incomplete</string>
+    <string name="health_word_still_checking">No codes so far</string>
+    <string name="health_still_checking">Scanned %1$s. %2$d of %3$d monitors are ready. Drive for a few days, then scan again.</string>
+    <string name="home_still_checking">Scanned %1$s. %2$d of %3$d monitors ready</string>
     <string name="home_clear_scanned">No codes. Scanned %1$s</string>
     <plurals name="home_codes_scanned">
         <item quantity="one">%1$d active code. Scanned %2$s</item>

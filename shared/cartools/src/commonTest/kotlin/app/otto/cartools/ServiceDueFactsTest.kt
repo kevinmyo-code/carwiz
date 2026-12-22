@@ -25,7 +25,7 @@ class ServiceDueFactsTest {
     private val now = Instant.parse("2026-12-18T00:00:00Z")
 
     private fun facts(done: LocalDate): String {
-        val garage = Garage().add(civic, "Civic").logService(civic, ServiceEntry(ServiceWork.Listed(ServiceItem.OilChange), DoneWhen.On(done), Miles(61_500), EntrySource.Call))
+        val garage = Garage().add(civic, "Civic").logService(civic, ServiceEntry(ServiceWork.Listed(ServiceItem.OilChange), DoneWhen.On(done), Miles(61_500), EntrySource.Call), now, TimeZone.UTC)
         return OttoBrief.facts(carSnapshot(garage, now, Units.UsCustomary), AdapterSeen.Never, "", Recall.Off, Units.UsCustomary, TimeZone.UTC)
     }
 

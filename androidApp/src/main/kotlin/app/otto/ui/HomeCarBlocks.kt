@@ -24,8 +24,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.sp
 import app.otto.R
+import app.otto.garage.Health
 import app.otto.garage.MaintenanceSummary
 import app.otto.garage.SavedCar
+import app.otto.garage.health
 import app.otto.garage.serviceDue
 import app.otto.garage.summary
 import app.otto.model.Units
@@ -95,6 +97,10 @@ private fun maintenanceLine(summary: MaintenanceSummary): TileLine = when (summa
 
 @Composable
 private fun statusLine(car: SavedCar, units: Units): String? {
+    val health = car.health()
+    if (health is Health.StillChecking) {
+        return stringResource(R.string.home_still_checking, whenText(health.at), health.monitors.complete, health.monitors.supported)
+    }
     val scanned = car.scans.lastOrNull()?.let { whenText(it.at) }
     val odometer = car.odometers.current?.let { distanceText(it.miles, units) }
     return when {

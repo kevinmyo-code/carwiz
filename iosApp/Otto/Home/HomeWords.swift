@@ -17,6 +17,9 @@ enum HomeWords {
     }
 
     static func status(_ car: GarageShown.Car) -> String? {
+        if case let .stillChecking(scanned, ready, supported) = car.health {
+            return Words.homeStillChecking(GarageWords.ago(scanned), ready, supported)
+        }
         let scanned = car.lastScan.map { GarageWords.ago($0.scanned) }
         let odometer = car.about.odometer.map(AboutCarWords.odometer)
         switch (scanned, odometer) {

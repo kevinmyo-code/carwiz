@@ -16,6 +16,8 @@ object TakeNeedsScanView : TakeView()
 
 object TakeAllClearView : TakeView()
 
+object TakeStillCheckingView : TakeView()
+
 class TakeStepsView internal constructor(val steps: List<TakeStepView>) : TakeView()
 
 sealed class TakeStepView(val ask: CallAsk)
@@ -35,6 +37,7 @@ class TakeOpenIssueView internal constructor(val text: String, ask: CallAsk) : T
 internal fun takeView(car: SavedCar, openIssues: List<String>, units: Units, now: Instant): TakeView = when (val take = car.ottosTake(now, openIssues)) {
     OttosTake.NeedsScan -> TakeNeedsScanView
     OttosTake.AllClear -> TakeAllClearView
+    OttosTake.StillChecking -> TakeStillCheckingView
     is OttosTake.Steps -> TakeStepsView(take.steps.map { stepView(it, units) })
 }
 

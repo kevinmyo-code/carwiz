@@ -41,6 +41,12 @@ fun reads(
     odometer = Reading.Read(CarOdometer.NotSupported),
 )
 
+fun justCleared() = reads().copy(
+    readiness = Reading.Read(
+        Readiness(checkEngineLightOn = false, 0, Monitor.entries.take(7).mapIndexed { at, monitor -> monitor to if (at < 3) MonitorState.Complete else MonitorState.Incomplete }.toMap()),
+    ),
+)
+
 fun car(name: String, vararg scans: CarScan) = SavedCar(
     CarId(name),
     name,
