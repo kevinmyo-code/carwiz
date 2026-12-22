@@ -17,6 +17,14 @@ internal val MAZDA_BULLETIN_VARIANTS = listOf(
         Bulletin("Mazda", "004/97", 52458),
     ),
     PlaybookVariant(
+        listOf(miata(1996..1996)),
+        codes("P1794"),
+        "On 1996 Miatas, Mazda says to check the ROOM fuse first for P1794. The code sets when that fuse is blown, out of place, or put in after the engine started. " +
+            "With the ignition off, take the fuse out and look at it. If it is blown, find out why first. Refit it with the ignition " +
+            "still off, start the engine, and clear the code.",
+        Bulletin("Mazda", "012/96", null),
+    ),
+    PlaybookVariant(
         listOf(miata(1997..1997)),
         codes("P0300"),
         "On 1997 Miatas, Mazda says a false misfire code can come from the gap between the crank pulley's toothed plate and the crank " +
@@ -39,11 +47,35 @@ internal val MAZDA_BULLETIN_VARIANTS = listOf(
         Bulletin("Mazda", "Emission Recall 1003E", 10002978),
     ),
     PlaybookVariant(
+        listOf(miata(2004..2005)),
+        codes("P2004"),
+        "On 2004-2005 Miatas, Mazda traced P2004 on the first start after a night parked to a small vacuum check valve that sticks. The " +
+            "valve feeds the flaps in the intake manifold, so the flaps themselves are mostly fine. The fix is the updated check " +
+            "valve, which has a yellow mark on its body.",
+        Bulletin("Mazda", "01-055/06", null),
+    ),
+    PlaybookVariant(
         listOf(miata(2006..2006)),
         codes("P0106"),
         "On 2006 MX-5s built before June 1, 2006, Mazda traced P0106 to corrosion inside the MAP sensor, which reads intake manifold " +
             "pressure. The fix is the updated MAP sensor.",
         Bulletin("Mazda", "01-044/06", 10020678),
+    ),
+    PlaybookVariant(
+        listOf(miata(2006..2006)),
+        codes("P2407"),
+        "On 2006 MX-5s built before August 7, 2006, Mazda's fix for P2407 is new engine computer software. The old software was too " +
+            "strict about the current of the pump that tests for fuel vapor leaks. A dealer reprograms the computer, so do this " +
+            "before buying a pump.",
+        Bulletin("Mazda", "01-037/06", null),
+    ),
+    PlaybookVariant(
+        listOf(miata(2006..2008)),
+        codes("P0441"),
+        "On 2006-2008 MX-5s built before December 24, 2007, Mazda found that the purge valve can stick closed and set P0441. Test the " +
+            "valve for air flow first. If it is stuck closed, the fix is the updated valve. If it is not, the fault is elsewhere, so " +
+            "do not buy the valve.",
+        Bulletin("Mazda", "01-003/09", null),
     ),
     PlaybookVariant(
         listOf(miata(2006..2008)),
