@@ -1,5 +1,6 @@
 package app.otto.garage.playbook
 
+import app.otto.model.Build
 import app.otto.model.CarDetails
 import app.otto.model.Engine
 import app.otto.model.Fuel
@@ -23,8 +24,8 @@ class BmwBSeriesVariantsTest {
         CarDetails.None,
     )
 
-    private fun car(model: String, year: Int, liters: Double, fuel: Fuel = Fuel.Gasoline, make: String = "BMW") =
-        CarDetails(make, model, year, Engine.Combustion(liters, null), fuel)
+    private fun car(model: String, year: Int, liters: Double, fuel: Fuel = Fuel.Gasoline, make: String = "BMW", trim: String? = null) =
+        CarDetails(make, model, year, Engine.Combustion(liters, null), fuel, Build(trim = trim))
 
     private fun variants(code: String, car: CarDetails) = Playbooks.variantsFor(DtcCode.parse(code)!!, car)
 
@@ -90,11 +91,40 @@ class BmwBSeriesVariantsTest {
         assertTrue("SI B01 04 19" in bulletins("P0171", car("330i", 2017, 2.0)))
         assertTrue("SI B01 04 24" in bulletins("P0171", car("530i", 2017, 2.0)))
         assertEquals(setOf("SI B11 07 17"), bulletins("P0172", car("330i", 2017, 2.0)))
+        assertTrue("SI B01 01 26" in bulletins("P0171", car("430i", 2022, 2.0)))
+        assertTrue("SI B01 01 26" in bulletins("P0171", car("840i", 2021, 3.0)))
+        assertEquals(setOf("SI B01 13 25"), bulletins("P0171", car("330e", 2017, 2.0, Fuel.PlugInHybrid)))
+        assertEquals(setOf("SI B01 14 25"), bulletins("P0171", car("X5", 2022, 3.0, Fuel.PlugInHybrid)))
+    }
+
+    @Test
+    fun aPurgeValveThatBreaksInsideAlsoNamesTheWarrantyThatPaysForIt() {
+        val finding = variants("P0441", car("340i", 2017, 3.0)).single { (it.source as? Bulletin)?.number == "SI B13 04 20" }.finding
+        assertTrue("SI B01 02 24" in finding, finding)
+    }
+
+    @Test
+    fun anX3MHasAnotherEngineAndGetsOnlyTheBulletinsThatNameIt() {
+        val m40i = car("X3", 2021, 3.0, trim = "M40i")
+        val x3M = car("X3", 2021, 3.0, trim = "X3 M/M Competition")
+        assertEquals(1, ownerFindings("P0299", m40i).size)
+        assertEquals(emptyList(), ownerFindings("P0299", x3M))
+        assertEquals(setOf("SI B01 03 24", "SI B16 03 22"), bulletins("P0441", x3M))
+    }
+
+    @Test
+    fun aThrottleCanFreezeOnlyOnTheCarsWithTheNewerFour() {
+        assertEquals(setOf("SI B12 04 20"), bulletins("P2112", car("X1", 2020, 2.0)))
+        assertEquals(setOf("SI B12 04 20"), bulletins("P2112", car("X2", 2019, 2.0)))
+        assertEquals(emptySet(), bulletins("P2112", car("X1", 2018, 2.0)))
     }
 
     @Test
     fun aHybridMisfireNamesTheSoftwareAndAGasolineOneDoesNot() {
-        assertEquals(setOf("SI B12 10 21"), bulletins("P0301", car("330e", 2021, 2.0, Fuel.Hybrid)))
+        assertEquals(setOf("SI B12 10 21"), bulletins("P0301", car("330e", 2021, 2.0, Fuel.PlugInHybrid)))
+        assertEquals(setOf("SI B12 10 21"), bulletins("P0301", car("530e", 2019, 2.0, Fuel.PlugInHybrid)))
+        assertEquals(setOf("SI B12 10 21"), bulletins("P0301", car("X3", 2021, 2.0, Fuel.PlugInHybrid)))
+        assertEquals(emptySet(), bulletins("P0301", car("X3", 2021, 2.0)))
         assertEquals(emptySet(), bulletins("P0301", car("330i", 2021, 2.0)))
     }
 
@@ -111,6 +141,7 @@ class BmwBSeriesVariantsTest {
     @Test
     fun theCrankSensorBulletinAlsoCoversTheOlderEnginesItNames() {
         assertEquals(setOf("SI B12 23 19"), bulletins("P0420", car("330i", 2018, 2.0)))
+        assertEquals(setOf("SI B12 23 19"), bulletins("P0420", car("430i", 2019, 2.0)))
         assertEquals(setOf("SI B12 23 19"), bulletins("P0420", car("328i", 2016, 2.0)))
         assertEquals(emptySet(), bulletins("P0420", car("M340i", 2021, 3.0)))
     }

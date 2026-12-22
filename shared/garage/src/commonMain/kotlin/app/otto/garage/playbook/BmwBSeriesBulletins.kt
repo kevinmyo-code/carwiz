@@ -10,6 +10,7 @@ private val B46_GRAN_COUPE = B46_B48_CARS.named("228i", "228", "M235i", "M235")
 private val B58_IN_2_3_4_SERIES = B58_CARS.named("340i", "440i", "M240i")
 private val B58_7_SERIES = B58_CARS.named("740i", "740Li")
 private val X3_AND_X4 = (B46_B48_CARS + B58_CARS).named("X3", "X4")
+private val X3_AND_X4_WITH_M_MODELS = X3_AND_X4.inEveryTrim()
 private val B58_X5_TO_X7 = B58_CARS.named("X5", "X6", "X7")
 private val G20_3_SERIES = B46_B48_CARS.named("330i").madeIn(2019..2026) + M340I_BY_EITHER_NAME
 
@@ -21,31 +22,48 @@ private const val PURGE_VALVE_WEARS =
     "the purge valve, which feeds fuel tank vapor to the engine, can develop faults with age, with hard starts, a rough idle, " +
         "and a metallic noise from the valve, and BMW extended its warranty to 15 years or 150,000 miles on the cars it lists by VIN"
 
-internal val PURGE_VALVE_WARRANTY = BmwBulletin(
-    number = "SI B01 03 24",
-    nhtsaId = 11035497,
-    cars = X3_AND_X4.named("X3").madeIn(2018..2024) + X3_AND_X4.named("X4").madeIn(2019..2025) +
-        B58_CARS.named("X5", "X6").madeIn(2019..2023) + B58_CARS.named("X7").madeIn(2019..2022) +
-        B58_7_SERIES.madeIn(2020..2022) + G20_3_SERIES.madeIn(2019..2024) +
-        (B46_B48_CARS + B58_CARS).named("Z4").madeIn(2019..2025) + B46_530I.madeIn(2018..2023) + B58_CARS.named("540i").madeIn(2017..2023),
-    codes = PURGE_VALVE_CODES,
-    finding = PURGE_VALVE_WEARS,
+private fun purgeValveWarranty(number: String, nhtsaId: Int, cars: List<CarMatch>) =
+    BmwBulletin(number, nhtsaId, cars, PURGE_VALVE_CODES, PURGE_VALVE_WEARS)
+
+internal val PURGE_VALVE_WARRANTIES = listOf(
+    purgeValveWarranty(
+        "SI B01 03 24",
+        11035497,
+        X3_AND_X4_WITH_M_MODELS.named("X3").madeIn(2018..2024) + X3_AND_X4_WITH_M_MODELS.named("X4").madeIn(2019..2025) +
+            B58_CARS.named("X5", "X6").madeIn(2019..2023) + B58_CARS.named("X7").madeIn(2019..2022) +
+            B58_7_SERIES.madeIn(2020..2022) + G20_3_SERIES.madeIn(2019..2024) +
+            (B46_B48_CARS + B58_CARS).named("Z4").madeIn(2019..2025) + B46_530I.madeIn(2018..2023) + B58_CARS.named("540i").madeIn(2017..2023),
+    ),
+    purgeValveWarranty("SI B01 04 19", 11008102, B46_IN_2_3_4_SERIES.madeIn(2017..2017) + B46_X1.madeIn(2016..2017)),
+    purgeValveWarranty("SI B01 04 24", 11009011, B46_530I.madeIn(2017..2017)),
+    purgeValveWarranty(
+        "SI B01 01 26",
+        11032729,
+        B58_CARS.named("840i").madeIn(2020..2025) + (B46_B48_CARS + B58_CARS).named("430i", "M440i").madeIn(2021..2024) +
+            (B46_B48_CARS + B58_CARS).named("230i", "M240i").madeIn(2022..2025),
+    ),
+    purgeValveWarranty(
+        "SI B01 14 25",
+        11032734,
+        listOf(
+            CarMatch("BMW", setOf("X3"), 2020..2023, fuel = Fuel.PlugInHybrid),
+            CarMatch("BMW", setOf("X5"), 2021..2023, fuel = Fuel.PlugInHybrid),
+            CarMatch("BMW", setOf("330e", "330e xDrive"), 2021..2024),
+            CarMatch("BMW", setOf("530e", "530e xDrive"), 2018..2023),
+        ),
+    ),
+    purgeValveWarranty(
+        "SI B01 13 25",
+        11024201,
+        listOf(CarMatch("BMW", setOf("330e"), 2016..2018), CarMatch("BMW", setOf("740e", "740e xDrive"), 2017..2019)),
+    ),
 )
 
-internal val PURGE_VALVE_WARRANTY_2017 = BmwBulletin(
-    number = "SI B01 04 19",
-    nhtsaId = 11008102,
-    cars = B46_IN_2_3_4_SERIES.madeIn(2017..2017) + B46_X1.madeIn(2016..2017),
-    codes = PURGE_VALVE_CODES,
-    finding = PURGE_VALVE_WEARS,
-)
-
-internal val PURGE_VALVE_WARRANTY_530I = BmwBulletin(
-    number = "SI B01 04 24",
-    nhtsaId = 11009011,
-    cars = B46_530I.madeIn(2017..2017),
-    codes = PURGE_VALVE_CODES,
-    finding = PURGE_VALVE_WEARS,
+internal val FIRST_PURGE_VALVE_WARRANTY = purgeValveWarranty(
+    "SI B01 02 24",
+    11000578,
+    B46_IN_2_3_4_SERIES.named("330i").madeIn(2018..2018) + (B46_IN_2_3_4_SERIES.named("230i", "430i") + B46_X1 + B46_X2).madeIn(2018..2019) +
+        (B58_IN_2_3_4_SERIES + B58_7_SERIES).madeIn(2016..2019),
 )
 
 internal val PURGE_VALVE_BREAKS = BmwBulletin(
@@ -62,7 +80,7 @@ internal val PURGE_VALVE_BREAKS = BmwBulletin(
 internal val TANK_VENT_LINE = BmwBulletin(
     number = "SI B16 03 22",
     nhtsaId = 10227547,
-    cars = X3_AND_X4.madeIn(2018..2021),
+    cars = X3_AND_X4_WITH_M_MODELS.madeIn(2018..2021),
     codes = bmwCodes("190F08", "191C02"),
     finding = "on X3 and X4 cars built up to March 10, 2021, a vent line inside the fuel tank can come loose, so raw fuel reaches the " +
         "charcoal canister and the leak detector",
@@ -83,7 +101,8 @@ private val LEAK_DETECTOR = BmwBulletin(
     nhtsaId = 10146755,
     cars = (B46_530I + B58_CARS.named("540i")).madeIn(2017..2017),
     codes = bmwCodes("194006", "190302"),
-    finding = "on the 5 Series, the cause is a loose fuel cap, a leak in the fuel vapor system, or a failed leak detector (NVLD)",
+    finding = "on the 5 Series, the cause is a loose fuel cap, a leak in the fuel vapor system, or a failed leak detector (NVLD); BMW " +
+        "extended the detector's warranty to 15 years or 150,000 miles on the 2017 530i cars it lists by VIN",
 )
 
 internal val RICH_IN_WINTER = BmwBulletin(
@@ -146,10 +165,10 @@ internal val HIGH_IDLE_AT_ALTITUDE = BmwBulletin(
 internal val FROZEN_THROTTLE = BmwBulletin(
     number = "SI B12 04 20",
     nhtsaId = 10172489,
-    cars = (B46_X1 + B46_X2 + B46_GRAN_COUPE).madeIn(2016..2020),
+    cars = B46_X2.madeIn(2019..2020) + (B46_X1 + B46_GRAN_COUPE).madeIn(2020..2020),
     codes = bmwCodes("10170C", "100213"),
-    finding = "on X1, X2, 228i, and M235i cars built up to November 9, 2019 and parked at 23 degrees Fahrenheit or colder, the throttle " +
-        "can freeze, so the engine cannot rev past about 1,200 rpm; the fix is a software update",
+    finding = "on the 2020 X1, X2, 228i, and M235i and the 2019 X2 M35i, built up to November 9, 2019 and parked at 23 degrees " +
+        "Fahrenheit or colder, the throttle can freeze, so the engine cannot rev past about 1,200 rpm; the fix is a software update",
 )
 
 private val THROTTLE_ADAPTATION = BmwBulletin(
@@ -185,10 +204,14 @@ internal val CRANK_WHEEL_SOFTWARE = BmwBulletin(
 internal val HYBRID_MISFIRE_SOFTWARE = BmwBulletin(
     number = "SI B12 10 21",
     nhtsaId = 10228426,
-    cars = listOf(CarMatch("BMW", setOf("330e", "330e xDrive", "530e", "530e xDrive"), 2021..2022)),
+    cars = listOf(
+        CarMatch("BMW", setOf("330e", "330e xDrive"), 2021..2022),
+        CarMatch("BMW", setOf("530e", "530e xDrive"), 2019..2022),
+        CarMatch("BMW", setOf("X3"), 2020..2022, fuel = Fuel.PlugInHybrid),
+    ),
     codes = bmwCodes("140110", "140210", "140310", "140410"),
-    finding = "on the 330e and 530e plug-in hybrids, the engine computer's software can misjudge the mixture as too rich, which can " +
-        "lead to misfires, and the fix is a software update",
+    finding = "on 330e, 530e, and X3 xDrive30e plug-in hybrids built from September 24, 2018 to August 30, 2022, the engine " +
+        "computer's software can misjudge the mixture as too rich, which can lead to misfires, and BMW updates it for free",
 )
 
 internal val G60_G70_SOFTWARE = BmwBulletin(
@@ -204,7 +227,8 @@ internal val G60_G70_SOFTWARE = BmwBulletin(
 internal val LOST_CRANK_SIGNAL = BmwBulletin(
     number = "SI B12 23 19",
     nhtsaId = 10163995,
-    cars = B46_IN_2_3_4_SERIES.madeIn(2017..2018) + B46_X1.madeIn(2016..2019) + B46_X2.madeIn(2018..2019) + listOf(
+    cars = B46_IN_2_3_4_SERIES.named("330i").madeIn(2017..2018) + B46_IN_2_3_4_SERIES.named("230i", "430i").madeIn(2017..2019) +
+        B46_X1.madeIn(2016..2019) + B46_X2.madeIn(2018..2019) + listOf(
         CarMatch("BMW", setOf("228i", "228i xDrive", "428i", "428i xDrive", "M235i", "M235i xDrive", "435i", "435i xDrive"), 2014..2016),
         CarMatch("BMW", setOf("320i", "320i xDrive", "328i", "328i xDrive", "528i", "528i xDrive"), 2012..2017, liters = 2.0),
         CarMatch("BMW", setOf("335i", "335i xDrive", "535i", "535i xDrive"), 2012..2016),
@@ -213,7 +237,8 @@ internal val LOST_CRANK_SIGNAL = BmwBulletin(
     ),
     codes = bmwCodes("160001", "160020", "11A002", "180001", "180101"),
     finding = "when the crankshaft sensor signal drops out while driving, the engine runs rough and fuel pressure falls, and that can " +
-        "damage the catalytic converter afterwards; the crankshaft signal fault comes first",
+        "damage the catalytic converter afterwards; the crankshaft signal fault comes first; for a car built in May or June 2018, " +
+        "ask a dealer about recall 18V-465, which replaces the sensor for free",
 )
 
 private val STARTER_BELT = BmwBulletin(
@@ -222,7 +247,8 @@ private val STARTER_BELT = BmwBulletin(
     cars = B58_X5_TO_X7.madeIn(2019..2024) + (M340I_BY_EITHER_NAME + B58_CARS.named("M440i", "540i")).madeIn(2020..2023),
     codes = bmwCodes("21B209"),
     finding = "on B58 cars with the 48-volt system, the belt to the starter generator slips and wears, with noise, a smell, or smoke; " +
-        "the fix is a new belt after checking the tensioner and every pulley",
+        "the fix is a new belt after checking the tensioner and every pulley; on a 2021 car, a hot smell or smoke can also be a loose " +
+        "48-volt battery connection, which can start a fire, so stop the car and ask a dealer about recall 20V-761, a free repair",
 )
 
 internal val THERMOSTAT_WIRING = BmwBulletin(
@@ -240,7 +266,8 @@ private val CHARGE_COOLING_GAS = BmwBulletin(
     cars = B58_X5_TO_X7.madeIn(2019..2020),
     codes = bmwCodes("20A201"),
     finding = "on X5, X6, and X7 cars with the B58 built up to August 26, 2019, the coolant in the charge air cooling circuit breaks " +
-        "down and makes gas, so coolant is lost; the fix is to drain and refill that circuit twice",
+        "down and makes gas, so coolant is lost; the fix is to drain and refill that circuit twice; its tank can hold pressure even " +
+        "on a cold engine, so open the cap slowly or leave it to a shop",
 )
 
 private val COOLANT_LINES_IN_COLD = BmwBulletin(
@@ -275,8 +302,8 @@ private val PROCESSOR_SOFTWARE = BmwBulletin(
     nhtsaId = 10136715,
     cars = (FIRST_B46_B48.named("230i", "330i", "430i", "530i") + FIRST_B58).madeIn(2016..2018),
     codes = bmwCodes("10501D"),
-    finding = "on early B46 and B58 cars, a software error sets this fault with no symptom and no light, and the engine computer does " +
-        "not need replacing for it",
+    finding = "on early B46 and B58 cars, a software error sets this fault with no symptom and no light, so update the software before " +
+        "anyone replaces the engine computer; if the fault comes back on newer software, have it tested",
 )
 
 private val AIR_FLAPS = BmwBulletin(
@@ -285,13 +312,20 @@ private val AIR_FLAPS = BmwBulletin(
     cars = B58_X5_TO_X7 + B58_CARS.named("840i") + G20_3_SERIES + (B46_B48_CARS + B58_CARS).named("Z4"),
     codes = bmwCodes("138207", "21B043", "138206", "21B042"),
     finding = "stones, ice, or a failed motor can block the air flaps behind the grille; look for debris first, and then the fix is a " +
-        "software update or a new flap",
+        "software update or a new flap; if 21B042 set below 45 degrees Fahrenheit, ice is likely, and BMW says to just clear it",
 )
 
-internal val BMW_B_SERIES_BULLETINS = listOf(
-    PURGE_VALVE_WARRANTY,
-    PURGE_VALVE_WARRANTY_2017,
-    PURGE_VALVE_WARRANTY_530I,
+private val LOWER_AIR_FLAP_WARRANTY = BmwBulletin(
+    number = "SI B01 03 25",
+    nhtsaId = 11030060,
+    cars = (B58_X5_TO_X7 + G20_3_SERIES).madeIn(2019..2022),
+    codes = bmwCodes("138206", "21B042"),
+    finding = "on X5, X6, X7, 330i, and M340i cars built through October 2021, BMW extended the warranty on the lower air flap to 15 " +
+        "years or 150,000 miles on the cars it lists by VIN, and it also pays to clear debris out of that flap",
+)
+
+internal val BMW_B_SERIES_BULLETINS = PURGE_VALVE_WARRANTIES + listOf(
+    FIRST_PURGE_VALVE_WARRANTY,
     PURGE_VALVE_BREAKS,
     TANK_VENT_LINE,
     CRANKCASE_VALVE_WARRANTY,
@@ -317,4 +351,5 @@ internal val BMW_B_SERIES_BULLETINS = listOf(
     OIL_PRESSURE_SOFTWARE,
     PROCESSOR_SOFTWARE,
     AIR_FLAPS,
+    LOWER_AIR_FLAP_WARRANTY,
 )
