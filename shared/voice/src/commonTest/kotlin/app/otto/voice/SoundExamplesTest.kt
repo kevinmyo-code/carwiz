@@ -25,9 +25,20 @@ class SoundExamplesTest {
     }
 
     @Test
+    fun theExamplesShowALaughAGuessAndTheWayPeoplePause() {
+        listOf(
+            "[tone:laughing] Fair enough, it'll keep. Just, uh, don't forget it's there.",
+            "[tone:glad] Nice work! Go easy on them for the first few days.",
+            "[tone:relaxed] Oh, yeah, that's just the exhaust cooling down.",
+            "[tone:guessing] Uh, probably a heat shield. They rust, and then they buzz.",
+            "[tone:advisor] Hmm, nah. Not while they're off.",
+        ).forEach { assertTrue("You say \"$it\"" in section, section) }
+    }
+
+    @Test
     fun everyExampleOpensOnAToneOttoKnowsAndStaysShorterThanTheAnswersItTeaches() {
         val replies = Regex("You say \"\\[tone:(\\w+)] ([^\"]*)\"").findAll(section).map { it.groupValues[1] to it.groupValues[2] }.toList()
-        assertEquals(8, replies.size, section)
+        assertEquals(9, replies.size, section)
         assertTrue(replies.all { (tone, words) -> Tone.known(tone) != null && words.split(' ').size <= 20 }, replies.toString())
     }
 }
