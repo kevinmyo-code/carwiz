@@ -230,6 +230,7 @@ internal val MAZDA_REPAIR_GUIDES = listOf(
             "If the pedal still sinks after bleeding, the clutch master cylinder may be worn too.",
         ),
         source = "https://revlimiter.net/blog/2013/01/miata-clutch-master-slave-cyl",
+        runsTheEngine = false,
     ),
     RepairGuide(
         id = "mx5-nc-spark-plugs",
@@ -288,5 +289,6 @@ internal val MAZDA_REPAIR_GUIDES = listOf(
             "Ask a Mazda dealer about bulletin 09-046/10. It adds a filter, and cars built before November 20, 2006, also get improved drain valves.",
         ),
         source = "https://www.miata.net/garage/tsb/09-046-10.pdf",
+        runsTheEngine = false,
     ),
 )

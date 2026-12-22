@@ -4,9 +4,11 @@ import app.otto.garage.playbook.CarMatch
 import app.otto.model.CarDetails
 import app.otto.model.Engine
 import app.otto.model.Fuel
+import app.otto.model.RUN_OUTDOORS
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -87,5 +89,13 @@ class RepairGuidesTest {
         assertTrue(raised.isNotEmpty())
         val warning = Regex("never .*\\bjack\\b", RegexOption.IGNORE_CASE)
         raised.forEach { guide -> assertTrue(guide.cautions.any { warning.containsMatchIn(it) }, "${guide.id} raises the car without the jack warning") }
+    }
+
+    @Test
+    fun onlyAGuideThatNeverStartsTheEngineLeavesOutTheOutdoorsWarning() {
+        val withoutWarning = checkedRepairGuides.all.filter { RUN_OUTDOORS !in it.cautions }
+        assertTrue(withoutWarning.isNotEmpty())
+        val startsTheEngine = Regex("(?<!not )\\b(start|run|warm|rev) (up )?the engine|let it idle|idle for", RegexOption.IGNORE_CASE)
+        withoutWarning.forEach { guide -> assertFalse(guide.steps.any(startsTheEngine::containsMatchIn), "${guide.id} starts the engine without the outdoors warning") }
     }
 }

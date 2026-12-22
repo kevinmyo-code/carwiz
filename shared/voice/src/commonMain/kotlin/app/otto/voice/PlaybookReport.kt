@@ -1,6 +1,7 @@
 package app.otto.voice
 
 import app.otto.model.MisfireSpot
+import app.otto.model.RUN_OUTDOORS
 
 internal object PlaybookReport {
     const val NO_CODE = "No playbook: the code argument is missing. Call it again with the code, such as P0171."

@@ -144,5 +144,6 @@ internal val EVO_X_REPAIR_GUIDES = listOf(
             "After a repair, the system must be bled with the factory scan tool running the pump. That is a shop job.",
         ),
         source = "$EVO_X_2008_MANUAL/GR00001900-27.pdf",
+        runsTheEngine = false,
     ),
 )

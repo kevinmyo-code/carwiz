@@ -18,6 +18,7 @@ Guides follow Kevin's bar for owner-reported knowledge from 2026-12-17, the same
 - Write steps for a person in a driveway, spoken aloud. Keep each step short and concrete, in order, with no markdown.
 - Never drop a step that the maker's procedure has in order to stay under 12 steps. The VTC guide once left out the step that sets the cam timing that way. Go up to 15 steps instead.
 - Put real safety in the cautions: a cool engine, jack stands and never a jack alone, the battery, a photo of the belt route, and the coolant bleed. A test fails when a guide lists a jack but has no jack stand caution.
+- Do not write a caution about exhaust fumes. `checkedRepairGuides` adds it to every guide, for calls and for the guide page. Set `runsTheEngine = false` only on a guide that never starts the engine, such as one that reads blink codes with the key on.
 - Mark the difficulty honestly. A job that needs a lift or tools beyond a good home kit is Hard, and its cautions say when to go to a shop.
 - Match the cars narrowly. Add the engine size when the job is engine specific. Match only the cars that the source covers.
 - Drop a candidate that fails the bar, and record why below.

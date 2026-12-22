@@ -118,6 +118,7 @@ internal val JEEP_XJ_REPAIR_GUIDES = listOf(
             "Read the codes before you disconnect the battery, since that erases them.",
         ),
         source = "https://charm.li/Jeep/2001/Cherokee%204WD%20LHD%20L6-4.0L%20VIN%20S/Repair%20and%20Diagnosis/Powertrain%20Management/Computers%20and%20Control%20Systems/Testing%20and%20Inspection/Reading%20and%20Clearing%20Diagnostic%20Trouble%20Codes/Reading%20Diagnostic%20Trouble%20Codes/Without%20Scan%20Tool/",
+        runsTheEngine = false,
     ),
     RepairGuide(
         id = "xj-coil-rail",

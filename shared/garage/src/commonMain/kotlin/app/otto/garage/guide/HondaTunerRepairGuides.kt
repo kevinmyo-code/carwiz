@@ -55,6 +55,7 @@ internal val HONDA_TUNER_REPAIR_GUIDES = listOf(
             "An engine swap can change which codes the car reports, because they come from the engine computer that is fitted now.",
         ),
         source = "https://charm.li/Honda/1995/Civic%20Coupe%20L4-1.6L%20SOHC%20%28VTEC%29/Repair%20and%20Diagnosis/Powertrain%20Management/Computers%20and%20Control%20Systems/Testing%20and%20Inspection/Reading%20and%20Clearing%20Diagnostic%20Trouble%20Codes/Reading%20Diagnostic%20Trouble%20Codes/",
+        runsTheEngine = false,
     ),
     RepairGuide(
         id = "honda-vtec-solenoid-gasket",

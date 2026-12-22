@@ -88,7 +88,6 @@ class RepairGuideToolTest {
         assertTrue(howTo.startsWith("How to guide it: first say the cautions, then the tools and parts"), howTo)
         assertTrue("give one step at a time" in howTo && "wait for the user to say they are done before you give the next step" in howTo, howTo)
         assertTrue("Never read the source link aloud." in howTo, howTo)
-        assertTrue("engine only outdoors, never in a garage" in howTo, howTo)
     }
 
     @Test
