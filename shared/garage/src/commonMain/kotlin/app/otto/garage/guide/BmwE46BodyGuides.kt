@@ -45,7 +45,7 @@ internal val BMW_E46_BODY_GUIDES = listOf(
             "Never go under the car on a jack alone. Use jack stands on both sides.",
             "Do not undo the carrier bolts at home. The carrier and the differential are heavy, and they drop when the bolts come out.",
             "A crack grows. Do not drive hard with one, and get it repaired soon.",
-            "BMW once paid for this inspection and repair under a class action settlement. That offer lasted about a year and is long over.",
+            "BMW once paid for this inspection and repair under a class action settlement. That offer had a time limit and ended years ago.",
         ),
         source = "https://charm.li/BMW/2001/330i%20Sedan%20%28E46%29%20L6-3.0L%20%28M54%29/Repair%20and%20Diagnosis/Technical%20Service%20Bulletins/" +
             "All%20Technical%20Service%20Bulletins/Body%2FDrivetrain%20-%20Rear%20Axle%20Support%20Inspection%20Procedure/",
@@ -66,7 +66,7 @@ internal val BMW_E46_BODY_GUIDES = listOf(
             "Work light",
         ),
         parts = listOf(
-            "Final stage unit from BMW or an original equipment maker such as Behr. BMW no longer allows the old part, 64 11 6 923 204, in the E46",
+            "Final stage unit from BMW or an original equipment maker such as ACM. BMW no longer allows the old part, 64 11 6 923 204, in the E46",
             "Cabin filter, if yours is dirty",
         ),
         steps = listOf(
@@ -80,8 +80,8 @@ internal val BMW_E46_BODY_GUIDES = listOf(
             "Find the small flap motor in front of the final stage unit. Remove its two T20 screws, ease its rod off with a pick, " +
                 "unplug it, and set it aside.",
             "Squeeze the two tabs and pull the plug off the final stage unit. Look at the plug for brown or melted plastic.",
-            "Press the small lock that holds the unit, and slide the unit out.",
-            "Slide the new unit in until it locks, and push the plug on.",
+            "Look for screws that hold the unit, and remove them if your car has them. Then press the small lock and slide the unit out.",
+            "Slide the new unit in until it locks, refit any screws, and push the plug on.",
             "Put the rod back on the flap motor, plug the motor in, and fit its two screws. A bit of tape holds the top screw on the screwdriver.",
             "Switch the ignition on and try every fan speed before you put the glovebox back.",
             "Refit the air duct, the lower panel, the frame, and the glovebox in reverse order.",
