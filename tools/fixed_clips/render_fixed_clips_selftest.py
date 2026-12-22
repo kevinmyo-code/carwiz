@@ -9,6 +9,7 @@ import contextlib
 import io
 import json
 import math
+import re
 import shutil
 import struct
 import sys
@@ -18,6 +19,9 @@ from pathlib import Path
 import clip_audio
 import render_fixed_clips as render
 import sonic_speech
+
+sys.path.insert(0, str(render.REPO / "iosApp" / "scripts"))
+import check_bundled_clips
 
 FAKE_KEY = "fake-cartesia-key-for-the-self-test"
 RATE = 24_000
@@ -57,9 +61,9 @@ def workspace() -> tuple[Path, Path]:
     return folder, props
 
 
-def run(argv, folder, voice, approved=True, environ=None) -> tuple[int, str]:
-    def sonic():
-        return render.sonic_voice(folder, folder / "lines.json", speak=voice, environ=environ or {}, encode=fake_m4a)
+def run(argv, folder, voice, approved=True, environ=None, sources=sonic_speech.CARTESIA) -> tuple[int, str]:
+    def sonic(key):
+        return render.sonic_voice(key, folder, sources, speak=voice, environ=environ or {}, encode=fake_m4a)
     out = io.StringIO()
     with contextlib.redirect_stdout(out), contextlib.redirect_stderr(out):
         try:
@@ -290,6 +294,62 @@ def check_each_request_is_the_phones(fail):
         fail(f"the manifest does not record the tone settings of {wrong}")
 
 
+def slot(voice_id: str, pace: float = 1.1) -> Path:
+    """The Kotlin sources with the Singaporean slot holding voice_id at that pace."""
+    sources = Path(tempfile.mkdtemp())
+    for name in ("SonicVoice.kt", "SonicWire.kt", "CartesiaWire.kt"):
+        shutil.copy(sonic_speech.CARTESIA / name, sources / name)
+    text = (sonic_speech.CARTESIA / "SonicSpeaker.kt").read_text(encoding="utf-8")
+    text = re.sub(r'(SINGAPOREAN_VOICE = )"[^"]*"', rf'\1"{voice_id}"', text)
+    (sources / "SonicSpeaker.kt").write_text(re.sub(r"(SINGAPOREAN_PACE = )[\d.]+", rf"\g<1>{pace}", text), encoding="utf-8")
+    return sources
+
+
+def check_an_empty_slot_is_refused_in_one_line(fail):
+    folder, props = workspace()
+    voice = Voice()
+    for argv in (["--properties", str(props)], ["--dry-run", "--properties", str(props)], ["--manifest-only"]):
+        code, out = run(["--voice", "singaporean", *argv], folder, voice, sources=slot(""))
+        if code != 2 or voice.calls or len(out.splitlines()) != 1 or "SINGAPOREAN_VOICE" not in out:
+            fail(f"an empty slot gave exit {code} and {out!r} for {argv}")
+    if (folder / "singaporean").exists():
+        fail("an empty slot made a folder")
+
+
+def check_another_voice_renders_into_its_own_folder_at_its_own_pace(fail):
+    folder, props = workspace()
+    voice = Voice()
+    run(["--properties", str(props)], folder, voice)
+    standard = {f.name: f.read_bytes() for f in folder.iterdir() if f.is_file()}
+    voice.calls.clear()
+    code, out = run(["--voice", "singaporean", "--properties", str(props)], folder, voice, sources=slot("a-singaporean-id"))
+    m = manifest(folder / "singaporean")
+    if code != 0 or m["voice"] != "a-singaporean-id" or len(m["clips"]) != len(manifest(folder)["clips"]):
+        fail(f"exit {code}, voice {m['voice']}, {len(m['clips'])} clips")
+    if {(r["voice"]["id"], r["generation_config"]["speed"]) for _, _, r in voice.calls} != {("a-singaporean-id", 1.1)}:
+        fail("a request was not in the slot's voice at its pace")
+    if standard != {f.name: f.read_bytes() for f in folder.iterdir() if f.is_file()}:
+        fail("rendering another voice changed the standard voice's files")
+    _, settings = sonic_speech.speaker("singaporean", slot("a-singaporean-id"))
+    if settings["Slower"] != {"speed": 1.0} or settings["Sorry"] != {**tones()["Sorry"], "speed": 1.1}:
+        fail(f"the slot's tones are {settings}")
+
+
+def check_the_app_bundle_needs_every_voice_folder_whole(fail):
+    folder, props = workspace()
+    app = folder.parent
+    run(["--properties", str(props)], folder, Voice())
+    if check_bundled_clips.missing_clips(app):
+        fail(f"a whole standard set was refused: {check_bundled_clips.missing_clips(app)}")
+    run(["--voice", "singaporean", "--properties", str(props)], folder, Voice(), sources=slot("a-singaporean-id"))
+    if check_bundled_clips.missing_clips(app):
+        fail(f"two whole sets were refused: {check_bundled_clips.missing_clips(app)}")
+    lost = next((folder / "singaporean").glob("*.m4a"))
+    lost.unlink()
+    if [lost.name in problem for problem in check_bundled_clips.missing_clips(app)] != [True]:
+        fail(f"a clip missing from a voice's folder gave {check_bundled_clips.missing_clips(app)}")
+
+
 def check_a_voice_change_marks_every_clip_stale(fail):
     folder, props = workspace()
     voice = Voice()
@@ -319,7 +379,9 @@ def main() -> int:
               check_render_writes_clips_and_manifest, check_a_failed_clip_fails_the_run,
               check_a_style_change_marks_only_its_clips_stale, check_sonic_settings_are_read_from_the_kotlin_table,
               check_the_environments_key_comes_first_and_is_never_printed, check_each_request_is_the_phones,
-              check_a_voice_change_marks_every_clip_stale, check_an_unrendered_set_gets_an_empty_manifest]
+              check_a_voice_change_marks_every_clip_stale, check_an_unrendered_set_gets_an_empty_manifest,
+              check_an_empty_slot_is_refused_in_one_line, check_another_voice_renders_into_its_own_folder_at_its_own_pace,
+              check_the_app_bundle_needs_every_voice_folder_whole]
     for check in checks:
         check(lambda message, name=check.__name__: failures.append(f"{name}: {message}"))
     for failure in failures:
