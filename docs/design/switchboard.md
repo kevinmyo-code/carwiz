@@ -679,7 +679,7 @@ The words on this screen and on its Car row are proposals that Kevin has not sig
 
 ### Drive history
 
-Kevin picked prototype B of the live data study (`live-data-protos/B-history-*.png`), with the date as a button that opens a calendar, and days with no drives grayed out. Otto records the readings at the 10-second sweep that the drive alerts already run, so recording adds no wakeups. It records only a car in the garage. Each drive is one file in the `drives` folder, named from the car and the start time, and saved every 2 minutes and when the drive ends. A file is deleted after 30 days, with its car, and by Delete my data. The folder is left out of Android backup and transfer and out of iPhone backups, because it is bulky and short-lived, like past calls. One hour of driving with all seven readings takes about 26 KB.
+Kevin picked prototype B of the live data study (`live-data-protos/B-history-*.png`), with the date as a button that opens a calendar, and days with no drives grayed out. Otto records the readings at the 10-second sweep that the drive alerts already run, so recording adds no wakeups. It records only a car in the garage. Each drive is one file in the `drives` folder, named from the car and the start time, and saved every 2 minutes and when the drive ends. A file is kept until the user deletes its car or uses Delete my data. The folder is left out of Android backup and transfer and out of iPhone backups, so a new phone starts with no drives. One hour of driving with all seven readings takes about 26 KB, so an hour a day takes about 10 MB a year.
 
 The Car screen has a "Drive history" list row with a chevron under the Maintenance block. **Drive history** shows these.
 
