@@ -124,21 +124,11 @@ class PlaybookVariantsTest {
     }
 
     @Test
-    fun aFordThreePointFiveWithoutTurbosGetsNoEcoBoostReportWhereTheVinTellsThemApart() {
-        val truck = car("Ford", "F-150", 2017, 3.5, Fuel.Gasoline, induction = null)
-        val explorer = car("Ford", "Explorer", 2016, 3.5, Fuel.Gasoline, induction = null)
+    fun aFordThreePointFiveNotKnownToHaveTurbosGetsNoEcoBoostReport() {
+        val withoutTurbos = listOf("F-150" to 2015, "F-150" to 2016, "F-150" to 2017, "Explorer" to 2016)
+            .map { (model, year) -> car("Ford", model, year, 3.5, Fuel.Gasoline, induction = null) }
         listOf("P0171", "P0420", "P0302").forEach { code ->
-            assertEquals(emptyList(), ownerReportsFor(code, truck), "2017 F-150 on $code")
-            assertEquals(emptyList(), ownerReportsFor(code, explorer), "2016 Explorer on $code")
-        }
-    }
-
-    @Test
-    fun a2016F150HearsEcoBoostReportsWithTheQuestionThatSettlesTheEngine() {
-        val truck = car("Ford", "F-150", 2016, 3.5, Fuel.Gasoline, induction = null)
-        listOf("P0171", "P0420", "P0302").forEach { code ->
-            val report = Playbooks.variantsFor(code(code), truck).single { it.source is OwnerReports }
-            assertTrue("without turbos" in report.finding, "$code does not ask which 3.5 it is")
+            withoutTurbos.forEach { assertEquals(emptyList(), ownerReportsFor(code, it), "${it.year} ${it.model} on $code") }
         }
     }
 

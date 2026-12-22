@@ -59,7 +59,7 @@ A search on 2026-12-17 checked the tester cars for P0171 to P0175, P0420, and P0
 | BMW N52 sixes | P0011, P0012, P0014, P0015 | A dirty or sticking VANOS solenoid; swap the intake and exhaust solenoids to see if the code moves |
 | BMW N52 sixes | P0300 to P0306 | A leaking valve cover gasket fills the spark plug wells with oil |
 
-The 2015 and 2016 F-150 also came with a 3.5 V6 without turbos. vPIC says that a 2017 truck has the turbos, and says nothing for 2011 to 2016. So the EcoBoost reports on those trucks ask the user which engine it is, and the 2017 match needs the turbo flag. `ECOBOOST_35_F150` in `FordCars.kt` holds the match.
+The 2015 and 2016 F-150 also came with a 3.5 V6 without turbos. vPIC names the turbos from 2017 on, and says nothing about them for 2011 to 2016. On the 2015 and 2016 trucks the eighth character of the VIN tells the engines apart: G is the EcoBoost and 8 is the engine without turbos, in Ford's own [2015](https://www.blueovaltrucks.com/tech/pdf_documents/2015-Ford-VIN-Guide.pdf) and [2016](https://www.blueovaltrucks.com/tech/pdf_documents/2016-Ford-VIN-Guide.pdf) VIN guides. Since Kevin's pick on 2026-12-21, `TurbosFromVin.kt` reads that letter, also on trucks that were saved earlier. A truck with no VIN counts as an EcoBoost when the user names the engine so. Without either, Otto gives it no EcoBoost report. `ECOBOOST_35_F150` in `FordCars.kt` holds the match.
 
 No pattern was found for the Outlander, the K-series Hondas, the Evo X, the Swift Sport, the MX-5, or the B48 and B58 on these codes. Forum knowledge for those cars is mostly about misfires, boost leaks, and EVAP, which come with those playbooks.
 

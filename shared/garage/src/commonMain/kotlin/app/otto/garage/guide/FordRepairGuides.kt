@@ -1,13 +1,13 @@
 package app.otto.garage.guide
 
 import app.otto.garage.playbook.CarMatch
-import app.otto.model.Fuel
+import app.otto.garage.playbook.FIRST_ECOBOOST_35_F150
 
 internal val FORD_REPAIR_GUIDES = listOf(
     RepairGuide(
         id = "ecoboost-35-spark-plugs",
         title = "Spark plugs",
-        cars = listOf(CarMatch("Ford", setOf("F-150"), 2011..2016, liters = 3.5, fuel = Fuel.Gasoline)),
+        cars = FIRST_ECOBOOST_35_F150,
         signs = "On the 3.5 EcoBoost, worn plugs open up their gap and crack, which causes a stumble under boost and misfire " +
             "codes. Owners change them around 50,000 miles instead of waiting for the longer factory interval.",
         difficulty = Difficulty.Moderate,
@@ -23,7 +23,6 @@ internal val FORD_REPAIR_GUIDES = listOf(
         ),
         parts = listOf("Six spark plugs, such as Motorcraft SP-534 or its replacement"),
         steps = listOf(
-            "Make sure your truck has the twin turbo EcoBoost. The 2015 and 2016 F-150 also came with a 3.5 V6 without turbos, and this guide is not for that one.",
             "Let the engine cool, then stand on a step stool so you can reach the back of each bank.",
             "Blow or vacuum the dirt away from around each coil before you pull anything.",
             "Work on one cylinder at a time. Unplug the coil connector by lifting its red lock tab gently, remove the coil bolt, and pull the coil straight up.",
