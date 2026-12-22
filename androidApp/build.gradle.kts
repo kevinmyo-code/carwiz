@@ -123,6 +123,7 @@ dependencies {
     implementation(libs.onnxruntime.android)
     implementation(platform(libs.firebase.bom))
     implementation(libs.firebase.crashlytics)
+    implementation(libs.firebase.messaging)
     implementation(libs.play.integrity)
     implementation(libs.kotlinx.coroutines.play.services)
     implementation(libs.play.app.update)

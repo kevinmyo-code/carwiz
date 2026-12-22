@@ -25,7 +25,7 @@ module AppCheckFlow
   def settings = Rails.configuration.x
 
   def set_up_app_check(android: true, ios: true, enforced_from: nil)
-    settings.play_integrity_account = (PlayIntegrityAccount.new(client_email: SERVICE_EMAIL, private_key_id: SERVICE_KEY_ID, private_key: SERVICE_KEY) if android)
+    settings.play_integrity_account = (GoogleServiceAccount.new(client_email: SERVICE_EMAIL, private_key_id: SERVICE_KEY_ID, private_key: SERVICE_KEY) if android)
     settings.apple_team_id = (TEAM_ID if ios)
     settings.app_check_enforced_from = enforced_from
     settings.app_attest_root = APPLE.root
