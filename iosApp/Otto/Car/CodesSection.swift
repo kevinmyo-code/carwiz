@@ -63,7 +63,7 @@ private struct CodeRow: View {
             lines
         }
         .buttonStyle(.plain)
-        .accessibilityHint("Opens the freeze frame")
+        .accessibilityHint(Words.openFreezeFrame)
     }
 
     private var lines: some View {

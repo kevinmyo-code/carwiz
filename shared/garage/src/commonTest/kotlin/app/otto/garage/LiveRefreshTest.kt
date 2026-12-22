@@ -13,13 +13,16 @@ class LiveRefreshTest {
     private val obdLink = NearbyAdapter("00:11", "OBDLink CX")
     private val link = MutableStateFlow<LinkState>(LinkState.Connecting(obdLink))
     private val refreshedAtMinute = mutableListOf<Long>()
+    private val awake = MutableStateFlow(false)
+    private var car = CarAnswered.Yes
 
     private fun TestScope.keepingFresh() {
         val start = testScheduler.timeSource.markNow()
         backgroundScope.launch {
-            keepFresh(link) { adapter ->
+            keepFresh(link, awake) { adapter ->
                 assertEquals(obdLink, adapter)
                 refreshedAtMinute += start.elapsedNow().inWholeMinutes
+                car
             }
         }
         testScheduler.runCurrent()
@@ -77,6 +80,38 @@ class LiveRefreshTest {
         link.value = LinkState.Connected(obdLink)
         testScheduler.advanceTimeBy(6.minutes)
         assertEquals(listOf(62L, 67L), refreshedAtMinute)
+    }
+
+    @Test
+    fun aSilentCarIsAskedEveryMinuteWhileThePhoneIsKeptAwakeUntilItAnswers() = runTest {
+        car = CarAnswered.No
+        awake.value = true
+        keepingFresh()
+        link.value = LinkState.Connected(obdLink)
+        testScheduler.advanceTimeBy(150.seconds)
+        car = CarAnswered.Yes
+        testScheduler.advanceTimeBy(10.minutes)
+        assertEquals(listOf(1L, 2L, 3L, 8L), refreshedAtMinute)
+    }
+
+    @Test
+    fun aSilentCarIsAskedAMinuteAfterThePhoneStartsToBeKeptAwake() = runTest {
+        car = CarAnswered.No
+        keepingFresh()
+        link.value = LinkState.Connected(obdLink)
+        testScheduler.advanceTimeBy(150.seconds)
+        awake.value = true
+        testScheduler.advanceTimeBy(61.seconds)
+        assertEquals(listOf(3L), refreshedAtMinute)
+    }
+
+    @Test
+    fun aSilentCarIsAskedEveryFiveMinutesWhenThePhoneIsNotKeptAwake() = runTest {
+        car = CarAnswered.No
+        keepingFresh()
+        link.value = LinkState.Connected(obdLink)
+        testScheduler.advanceTimeBy(11.minutes)
+        assertEquals(listOf(5L, 10L), refreshedAtMinute)
     }
 
     @Test
