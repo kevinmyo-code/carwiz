@@ -47,14 +47,16 @@ fun rememberTextPhotos(reader: PhotoTextReader, onRead: (PhotoText) -> Unit): Te
         onShot = { source = it.uri },
         onPicked = { source = it },
         onNoPhotoApp = { latestOnRead(PhotoText(emptyList(), PhotoTextProblem.NoPhotoApp)) },
+        onCameraRefused = { latestOnRead(PhotoText(emptyList(), PhotoTextProblem.CameraRefused)) },
     )
     return TextPhotos(picks, reading = source != null)
 }
 
 @StringRes
-fun PhotoTextProblem.words(@StringRes nothingFound: Int): Int = when (this) {
+fun PhotoTextProblem.words(@StringRes nothingFound: Int, @StringRes cameraRefused: Int = R.string.call_photo_camera_refused): Int = when (this) {
     PhotoTextProblem.NothingFound -> nothingFound
     PhotoTextProblem.NotReady -> R.string.photo_reader_not_ready
     PhotoTextProblem.Unreadable -> R.string.call_photo_unreadable
     PhotoTextProblem.NoPhotoApp -> R.string.call_photo_no_app
+    PhotoTextProblem.CameraRefused -> cameraRefused
 }

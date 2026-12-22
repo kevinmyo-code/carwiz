@@ -5,6 +5,7 @@
     <string name="vin_scan_help">Take a photo of the VIN on the door jamb, through the windscreen, or on the papers. The photo stays on your phone.</string>
     <string name="vin_scan_found">Check it against the car before you save.</string>
     <string name="vin_scan_not_found">No VIN found in that photo. Get closer, hold still, and try again.</string>
+    <string name="vin_scan_refused">Otto can\'t open the camera without your permission. Allow it in your phone\'s settings, or type the VIN.</string>
     <string name="photo_reader_not_ready">Otto is still getting his photo reader. Try again in a minute, or type it.</string>
     <string name="sheet_card">Factory options</string>
     <string name="sheet_add">Add its build sheet</string>

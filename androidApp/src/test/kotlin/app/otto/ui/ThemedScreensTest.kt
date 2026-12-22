@@ -100,6 +100,7 @@ class ThemedScreensTest {
         deleteUploadsActions = DeleteDataActions(onAsk = {}, onDelete = {}, onClose = {}),
         onReportIssue = {},
         onNotices = {},
+        onTrialCode = { false },
         onBack = {},
         modifier = Modifier.fillMaxSize().background(OttoTheme.colors.page),
     )
@@ -168,7 +169,7 @@ class ThemedScreensTest {
         picked = true,
         openIssues = emptyList(),
         photo = null,
-        photoActions = CarPhotoActions({}, {}, {}),
+        photoActions = CarPhotoActions({}, {}, {}, {}),
         units = Units.UsCustomary,
         scan = ScanState.Idle,
         scanActions = ScanActions({}, {}, {}, {}, {}),

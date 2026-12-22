@@ -4,7 +4,9 @@ import app.otto.ble.DongleCompanion
 import app.otto.graph.EraseStep
 import app.otto.graph.OwnFiles
 import app.otto.log.AndroidDebugLog
+import app.otto.storage.Car3dFolder
 import app.otto.storage.CarPhotoFolder
+import app.otto.storage.CarWalkFolder
 import app.otto.storage.SetAsideFolder
 import app.otto.storage.deleteNewCopies
 import java.io.File
@@ -19,6 +21,8 @@ fun androidFiles(
     sharedPdfs: File,
     cameraPhoto: File,
     carPhotos: CarPhotoFolder,
+    car3d: Car3dFolder,
+    carWalks: CarWalkFolder,
     companion: DongleCompanion,
     log: AndroidDebugLog,
 ) = OwnFiles(
@@ -28,6 +32,8 @@ fun androidFiles(
         EraseStep("shared PDFs") { deleteFolder(sharedPdfs) },
         EraseStep("camera photo") { deleteIfThere(cameraPhoto) },
         EraseStep("car photos", carPhotos::removeAll),
+        EraseStep("3D cars", car3d::removeAll),
+        EraseStep("walks around the cars", carWalks::removeAll),
         EraseStep("half-written files") { withContext(Dispatchers.IO) { filesDir.deleteNewCopies() } },
         EraseStep("companion dongle") { withContext(Dispatchers.Main.immediate) { companion.keepOnly(null) } },
     ),

@@ -59,7 +59,7 @@ fun VinField(
         )
         photos.picks.onCamera?.let { onCamera ->
             SecondButton(stringResource(if (photos.reading) R.string.vin_scanning else R.string.vin_scan), onCamera, enabled = !photos.reading)
-            val line = problem?.words(nothingFound = R.string.vin_scan_not_found) ?: if (value == scanned) R.string.vin_scan_found else R.string.vin_scan_help
+            val line = problem?.words(nothingFound = R.string.vin_scan_not_found, cameraRefused = R.string.vin_scan_refused) ?: if (value == scanned) R.string.vin_scan_found else R.string.vin_scan_help
             Muted(stringResource(line), Modifier.semantics { liveRegion = LiveRegionMode.Polite })
         }
     }

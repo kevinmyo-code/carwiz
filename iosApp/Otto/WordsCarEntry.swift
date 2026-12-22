@@ -7,6 +7,7 @@ extension Words {
     static let vinScanHelp = "Take a photo of the VIN on the door jamb, through the windscreen, or on the papers. The photo stays on your phone."
     static let vinScanFound = "Check it against the car before you save."
     static let vinScanNotFound = "No VIN found in that photo. Get closer, hold still, and try again."
+    static let vinScanRefused = "Otto can't open the camera without your permission. Allow it in your phone's settings, or type the VIN."
     static let photoReaderNotReady = "Otto is still getting his photo reader. Try again in a minute, or type it."
     static let sheetCard = "Factory options"
     static let sheetAdd = "Add its build sheet"

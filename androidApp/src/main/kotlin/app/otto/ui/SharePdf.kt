@@ -16,7 +16,9 @@ private val notInFileNames = Regex("""[\\/:*?"<>|\p{Cntrl}]""")
 
 fun sharedPdfs(context: Context) = File(context.cacheDir, "logbooks")
 
-fun pdfFile(context: Context, name: String): File = File(sharedPdfs(context), name.replace(notInFileNames, "-"))
+fun asFileName(name: String): String = name.replace(notInFileNames, "-")
+
+fun pdfFile(context: Context, name: String): File = File(sharedPdfs(context), asFileName(name))
 
 fun pdfBytes(pdf: PdfPages): ByteArray {
     val document = PdfDocument()

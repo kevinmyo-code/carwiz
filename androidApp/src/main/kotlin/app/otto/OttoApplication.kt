@@ -42,6 +42,7 @@ import app.otto.log.RollingLogFile
 import app.otto.log.catchCrashes
 import app.otto.log.sharedDebugLog
 import app.otto.log.writePastExits
+import app.otto.model.CarId
 import app.otto.model.Units
 import app.otto.photo.cameraShot
 import app.otto.privacy.androidFiles
@@ -51,13 +52,17 @@ import app.otto.settings.SavedDeclinedBuild
 import app.otto.settings.SavedHelpImprove
 import app.otto.settings.SavedRecallAlerts
 import app.otto.settings.SavedRemembers
+import app.otto.settings.SavedTrialLock
 import app.otto.settings.unitsFor
+import app.otto.storage.Car3dFolder
 import app.otto.storage.CarPhotoFolder
+import app.otto.storage.CarWalkFolder
 import app.otto.storage.DriveFolder
 import app.otto.storage.FileText
 import app.otto.storage.MemoryFolder
 import app.otto.storage.PastCallsFolder
 import app.otto.storage.SetAsideFolder
+import app.otto.storage.sharedWalks
 import app.otto.sync.AesGcmCipher
 import app.otto.sync.SyncServer
 import app.otto.ui.sharedPdfs
@@ -74,6 +79,9 @@ import app.otto.voice.phoneCall
 import app.otto.voice.turn.TurnModels
 import app.otto.voice.voiceLog
 import app.otto.push.fetchPushToken
+import app.otto.walk.CameraXWalkCamera
+import app.otto.walk.SensorWalkMotion
+import app.otto.walk.WalkGear
 import com.google.android.play.core.appupdate.AppUpdateManager
 import com.google.android.play.core.appupdate.AppUpdateManagerFactory
 import com.google.firebase.FirebaseApp
@@ -108,6 +116,10 @@ open class OttoApplication : Application(), BackgroundHost {
 
     val savedAiConsent: SavedAiConsent by lazy { SavedAiConsent(getSharedPreferences("settings", MODE_PRIVATE)) }
 
+    protected open val trialCodeSha256: String get() = SavedTrialLock.CODE_SHA256
+
+    val savedTrialLock: SavedTrialLock by lazy { SavedTrialLock(getSharedPreferences(SavedTrialLock.PREFS, MODE_PRIVATE), trialCodeSha256) }
+
     protected open fun crashCollection(): CrashCollection? = FirebaseCrashCollection.takeIf { FirebaseApp.getApps(this).isNotEmpty() }
 
     private val pendingLog = PendingLog()
@@ -138,6 +150,12 @@ open class OttoApplication : Application(), BackgroundHost {
     private val garageCopies: SetAsideFolder by lazy { SetAsideFolder(filesDir, "garage-unreadable", Clock.System::now) }
 
     val carPhotos: CarPhotoFolder by lazy { CarPhotoFolder(filesDir) }
+
+    val car3d: Car3dFolder by lazy { Car3dFolder(filesDir) }
+
+    val carWalks: CarWalkFolder by lazy { CarWalkFolder(filesDir, sharedWalks(cacheDir)) }
+
+    open val walkGear: WalkGear by lazy { WalkGear(CameraXWalkCamera(this), SensorWalkMotion(this)) }
 
     private val linkGate = LinkGate()
 
@@ -208,10 +226,22 @@ open class OttoApplication : Application(), BackgroundHost {
 
     protected open val syncServer: SyncServer get() = vendorWiring.syncServer(this)
 
-    val phoneSync: PhoneSync by lazy { graph.phoneSync(BuildConfig.VERSION_CODE, account, SyncPorts(syncServer, AesGcmCipher(), carPhotos::remove)) }
+    val phoneSync: PhoneSync by lazy { graph.phoneSync(BuildConfig.VERSION_CODE, account, SyncPorts(syncServer, AesGcmCipher(), ::removeCarFiles)) }
+
+    private suspend fun removeCarFiles(car: CarId) {
+        try {
+            carPhotos.remove(car)
+        } finally {
+            try {
+                car3d.remove(car)
+            } finally {
+                carWalks.remove(car)
+            }
+        }
+    }
 
     val dataDeletion: DataDeletion by lazy {
-        val own = androidFiles(filesDir, garageCopies, sharedDebugLog(this), sharedPdfs(this), cameraShot(this).file, carPhotos, dongleCompanion, debugLog)
+        val own = androidFiles(filesDir, garageCopies, sharedDebugLog(this), sharedPdfs(this), cameraShot(this).file, carPhotos, car3d, carWalks, dongleCompanion, debugLog)
         graph.dataDeletion(vendorWiring.installToken(this), vendorWiring.installRemoval(), phoneSync, own, Dispatchers.IO)
     }
 

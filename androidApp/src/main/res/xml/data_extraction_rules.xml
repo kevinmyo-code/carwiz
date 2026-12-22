@@ -5,13 +5,19 @@
         <exclude domain="file" path="memory" />
         <exclude domain="file" path="logs" />
         <exclude domain="file" path="drives" />
+        <exclude domain="file" path="car-3d" />
+        <exclude domain="file" path="car-walk" />
         <exclude domain="sharedpref" path="account.xml" />
+        <exclude domain="sharedpref" path="trial.xml" />
     </cloud-backup>
     <device-transfer>
         <exclude domain="file" path="past-calls" />
         <exclude domain="file" path="memory" />
         <exclude domain="file" path="logs" />
         <exclude domain="file" path="drives" />
+        <exclude domain="file" path="car-3d" />
+        <exclude domain="file" path="car-walk" />
         <exclude domain="sharedpref" path="account.xml" />
+        <exclude domain="sharedpref" path="trial.xml" />
     </device-transfer>
 </data-extraction-rules>

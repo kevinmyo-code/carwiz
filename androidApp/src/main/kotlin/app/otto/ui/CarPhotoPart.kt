@@ -13,11 +13,12 @@ class CarPhotoActions(
     val onChosen: (suspend () -> Photo) -> Unit,
     val onRemove: () -> Unit,
     val onNoPhotoApp: () -> Unit,
+    val onCameraRefused: () -> Unit,
 )
 
 @Composable
 fun CarPhotoPart(photo: CarPhoto?, actions: CarPhotoActions) {
-    val picks = rememberPhotoPicks(actions.onChosen, actions.onNoPhotoApp)
+    val picks = rememberPhotoPicks(actions.onChosen, actions.onNoPhotoApp, actions.onCameraRefused)
     if (photo != null) {
         CarPhotoImage(photo)
         SecondButton(stringResource(R.string.remove_photo), actions.onRemove)

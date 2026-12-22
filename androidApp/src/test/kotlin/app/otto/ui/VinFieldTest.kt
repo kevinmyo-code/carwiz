@@ -152,6 +152,15 @@ class VinFieldTest {
     }
 
     @Test
+    fun aRefusedCameraSaysHowToGoOnWithoutIt() {
+        phone.allowsCamera = false
+        show()
+        scan()
+        assertEquals(0, reader.asked.size)
+        says("Allow it in your phone's settings, or type the VIN.")
+    }
+
+    @Test
     fun aPhoneWithNoCameraAppSaysSo() {
         phone.installed = false
         show()
