@@ -1,11 +1,13 @@
 package app.otto.voice
 
-import app.otto.model.CarId
 import app.otto.model.RepairKind
+import app.otto.model.RepairWorked
+import app.otto.model.Symptom
 import app.otto.model.UserName
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.test.runTest
@@ -37,12 +39,7 @@ class DistillJobTest {
         }
     }
 
-    private val diagnosed = mutableListOf<Triple<CarId, kotlin.time.Instant, CallDiagnosis>>()
-    private var diagnosisSaveFails = false
-    private val diagnoses = DiagnosisBook { car, call, diagnosis ->
-        check(!diagnosisSaveFails) { "the garage file is not writable" }
-        diagnosed += Triple(car, call, diagnosis)
-    }
+    private val diagnoses = RecordingDiagnoses()
     private val lean = CallDiagnosis(listOf("P0171"), listOf(RepairKind.VacuumLeak, RepairKind.MafSensor))
 
     private suspend fun job(distiller: CallDistiller, onPhone: List<PastCall> = listOf(shake, brakes)): DistillJob {
@@ -71,7 +68,7 @@ class DistillJobTest {
     @Test
     fun aDiagnosisTheDistilHeardIsSavedOnceOnTheCallsCar() = runTest {
         job(FakeCallDistiller(Distilled.Changes("Asked about P0171", emptyList(), diagnosis = lean), Distilled.Changes("Asked about brakes", emptyList()))).run()
-        assertEquals(listOf(Triple(gtiId, shake.started, lean)), diagnosed)
+        assertEquals(listOf(Triple(gtiId, shake.started, lean)), diagnoses.saved)
     }
 
     @Test
@@ -79,12 +76,12 @@ class DistillJobTest {
         val noCar = shake.copy(garageCar = PastCallCar.NoCar)
         job(FakeCallDistiller(Distilled.Changes("Asked about P0171", emptyList(), diagnosis = lean), Distilled.Changes("Asked about brakes", emptyList())), onPhone = listOf(noCar, brakes)).run()
         assertEquals(DistillState.Done, ledger()[shake.started])
-        assertEquals(emptyList(), diagnosed)
+        assertEquals(emptyList(), diagnoses.saved)
     }
 
     @Test
     fun aDiagnosisThatFailsToSaveIsLoggedAndTheMemoryIsStillKept() = runTest {
-        diagnosisSaveFails = true
+        diagnoses.saveFails = true
         val distiller = FakeCallDistiller(
             Distilled.Changes("Asked about P0171", listOf(MemoryChange.Learn(MemoryKind.OpenIssue, "Check engine light with P0171")), diagnosis = lean),
             Distilled.Changes("Asked about brakes", emptyList()),
@@ -93,6 +90,64 @@ class DistillJobTest {
         assertEquals(listOf(DistillState.Done, DistillState.Done), listOf(ledger()[shake.started], ledger()[brakes.started]))
         assertEquals(listOf("Check engine light with P0171"), (book.recall() as Recall.Known).cars.getValue(gtiId).issues.map { it.text })
         assertTrue(log.any { "diagnosis not saved from distil call=${shake.started.toEpochMilliseconds()}" in it }, log.toString())
+    }
+
+    private val coil = CallDiagnosis(listOf("P0302"), listOf(RepairKind.IgnitionCoil, RepairKind.SparkPlugs))
+    private val coilReplaced = RepairCase(today - 30.days, coil, RepairKind.IgnitionCoil, toAsk = true)
+    private val openLeak = RepairCase(today - 20.days, CallDiagnosis(emptyList(), listOf(RepairKind.OilPanGasket), Symptom.Leak))
+    private val brakesOnly = Distilled.Changes("Asked about brakes", emptyList())
+
+    private fun PastCall.openedWith(ottoSaid: String) = copy(lines = listOf<PastLine>(PastLine.Said(TranscriptLine.Who.Otto, ottoSaid, 0.seconds)) + lines)
+
+    @Test
+    fun theDistillerSeesTheCarsCasesAndEachAnswerIsSavedOnItsCase() = runTest {
+        diagnoses.cases = listOf(coilReplaced, openLeak)
+        val answers = listOf(RepairAnswer(coilReplaced, RepairKind.IgnitionCoil, RepairWorked.No), RepairAnswer(openLeak, RepairKind.OilPanGasket, RepairWorked.Yes))
+        val distiller = FakeCallDistiller(Distilled.Changes("Two repairs", emptyList(), repairs = answers), brakesOnly)
+        job(distiller).run()
+        assertEquals(listOf(coilReplaced, openLeak), distiller.listed.first())
+        assertEquals(answers.map { shake.started to it }, diagnoses.answers)
+    }
+
+    @Test
+    fun aDiagnosisOfTheProblemTheUserSaidIsFixedIsDroppedAndAnyOtherIsKept() = runTest {
+        diagnoses.cases = listOf(coilReplaced)
+        val sameCode = CallDiagnosis(listOf("P0302"), listOf(RepairKind.FuelInjector))
+        fun coilWorked(diagnosis: CallDiagnosis) =
+            Distilled.Changes("Coil", emptyList(), diagnosis = diagnosis, repairs = listOf(RepairAnswer(coilReplaced, RepairKind.IgnitionCoil, RepairWorked.Yes)))
+        job(FakeCallDistiller(coilWorked(sameCode), coilWorked(lean))).run()
+        assertEquals(listOf(lean), diagnoses.saved.map { it.third })
+    }
+
+    @Test
+    fun aDiagnosisOfTheProblemTheUserSaidIsNotFixedIsKept() = runTest {
+        diagnoses.cases = listOf(coilReplaced)
+        val next = CallDiagnosis(listOf("P0302"), listOf(RepairKind.FuelInjector))
+        val answer = RepairAnswer(coilReplaced, RepairKind.IgnitionCoil, RepairWorked.No)
+        job(FakeCallDistiller(Distilled.Changes("Coil", emptyList(), diagnosis = next, repairs = listOf(answer)), brakesOnly)).run()
+        assertEquals(listOf(next), diagnoses.saved.map { it.third })
+    }
+
+    @Test
+    fun theRepairOttoAskedAboutIsRecordedEvenWhenTheDistilHasToWait() = runTest {
+        diagnoses.cases = listOf(coilReplaced)
+        val asked = shake.openedWith("Sam, did the ignition coil fix it?")
+        job(FakeCallDistiller(Distilled.Retry("daily cap")), onPhone = listOf(asked, brakes)).run()
+        assertEquals(listOf(shake.started to coilReplaced), diagnoses.asked)
+    }
+
+    @Test
+    fun aRepairThatWasNotTheOneToAskAboutIsNotRecordedAsAsked() = runTest {
+        diagnoses.cases = listOf(coilReplaced.copy(toAsk = false), openLeak)
+        job(FakeCallDistiller(brakesOnly, brakesOnly), onPhone = listOf(shake.openedWith("Did the ignition coil fix it?"), brakes)).run()
+        assertEquals(emptyList(), diagnoses.asked)
+    }
+
+    @Test
+    fun aQuestionTheUserCutOffIsNotRecordedAsAsked() = runTest {
+        diagnoses.cases = listOf(coilReplaced)
+        job(FakeCallDistiller(brakesOnly, brakesOnly), onPhone = listOf(shake, brakes.openedWith("Did the igni"))).run()
+        assertEquals(emptyList(), diagnoses.asked)
     }
 
     @Test
@@ -114,7 +169,7 @@ class DistillJobTest {
             Distilled.Changes("Asked about a shake", listOf(MemoryChange.Learn(MemoryKind.AboutUser, "Drives the highway to work"))),
             Distilled.Changes("Asked about brakes", emptyList()),
         )
-        val job = job(CallDistiller { call, known, profile -> answers.distill(call, known, profile).also { carsInGarage = emptySet() } })
+        val job = job(CallDistiller { call, known, profile, cases -> answers.distill(call, known, profile, cases).also { carsInGarage = emptySet() } })
         job.run()
         assertEquals(listOf(shake), answers.asked.map { it.first })
         assertEquals(MemoryStore.Empty.copy(ledger = ledger()), book.kept())
@@ -175,7 +230,7 @@ class DistillJobTest {
 
     @Test
     fun aDistillerThatThrowsCountsAsAFailure() = runTest {
-        job(distiller = { _, _, _ -> error("boom") }).run()
+        job(distiller = { _, _, _, _ -> error("boom") }).run()
         assertEquals(DistillState.Pending(1), ledger()[shake.started])
     }
 
@@ -233,7 +288,7 @@ class DistillJobTest {
 
     @Test
     fun aCallDeletedWhileItsDistilRanIsDroppedAndNotLoggedAsKept() = runTest {
-        val distiller = CallDistiller { call, _, _ ->
+        val distiller = CallDistiller { call, _, _, _ ->
             book.skipped(call.started, MemoryStore.CALL_DELETED)
             Distilled.Changes("Asked about a shake", listOf(MemoryChange.Learn(MemoryKind.OpenIssue, "Shakes above 60 mph on the highway")))
         }

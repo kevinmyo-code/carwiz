@@ -5,6 +5,7 @@ import app.otto.voice.Distilled
 import app.otto.voice.PastCall
 import app.otto.voice.ProfileAnswer
 import app.otto.voice.Remembered
+import app.otto.voice.RepairCase
 import app.otto.voice.VoiceLog
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Duration
@@ -23,7 +24,7 @@ class BedrockCallDistiller(
     private val log: VoiceLog,
     private val wait: Duration = WAIT,
 ) : CallDistiller {
-    override suspend fun distill(call: PastCall, known: List<Remembered>, profile: List<ProfileAnswer>): Distilled {
+    override suspend fun distill(call: PastCall, known: List<Remembered>, profile: List<ProfileAnswer>, cases: List<RepairCase>): Distilled {
         val key = try {
             keys.current()
         } catch (e: CancellationException) {
@@ -31,8 +32,8 @@ class BedrockCallDistiller(
         } catch (e: Exception) {
             return Distilled.Retry(NO_KEY)
         }
-        val body = DistilRequest.body(call, known, profile).toString()
-        log.write("distil sent call=${call.started.toEpochMilliseconds()} known=${known.size} profile=${profile.size} transcript_chars=${DistilRequest.transcript(call.lines).length}")
+        val body = DistilRequest.body(call, known, profile, cases).toString()
+        log.write("distil sent call=${call.started.toEpochMilliseconds()} known=${known.size} profile=${profile.size} diagnoses=${cases.size} transcript_chars=${DistilRequest.transcript(call.lines).length}")
         val reply = Reply()
         val answer = try {
             withTimeoutOrNull(wait) { answerText(key, body, reply) } ?: return Distilled.Failed(TIMED_OUT)
@@ -43,7 +44,7 @@ class BedrockCallDistiller(
         } catch (e: Exception) {
             return if (reply.started) Distilled.Failed(CUT) else Distilled.Retry(NOT_SENT)
         }
-        return read(answer)
+        return read(answer, cases)
     }
 
     private suspend fun answerText(key: BedrockKey, body: String, reply: Reply): String {
@@ -55,7 +56,7 @@ class BedrockCallDistiller(
         return bytes.decodeToString()
     }
 
-    private fun read(text: String): Distilled {
+    private fun read(text: String, cases: List<RepairCase>): Distilled {
         val answer = try {
             Json.parseToJsonElement(text) as? JsonObject
         } catch (unreadable: SerializationException) {
@@ -64,7 +65,7 @@ class BedrockCallDistiller(
         val stop = (answer["stopReason"] as? JsonPrimitive)?.contentOrNull
         log.write("distil answered stop=${stop ?: "none"} ${ConverseUsage.fields((answer["usage"] as? JsonObject)?.let(ConverseUsage::of))}")
         if (stop == MAX_TOKENS) return Distilled.Failed(CUT)
-        return toolInput(answer)?.let(DistilAnswer::of) ?: Distilled.Failed(UNREADABLE)
+        return toolInput(answer)?.let { DistilAnswer.of(it, cases) } ?: Distilled.Failed(UNREADABLE)
     }
 
     private fun toolInput(answer: JsonObject): JsonObject? {

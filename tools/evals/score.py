@@ -1,15 +1,18 @@
-"""Print Otto's diagnosis score: how often his top guess and his top three guesses matched the confirmed fix.
+"""Print Otto's diagnosis score: how often his first guess was right, and how often the fix was in his top three.
 
     python tools/evals/score.py                      # the outcomes uploaded in the last 30 days
     python tools/evals/score.py --days 365
     python tools/evals/score.py --since 2026-12-01T00:00:00Z
     python tools/evals/score.py --file outcomes.json  # a saved list of outcomes, with no request
+    python tools/evals/score.py --save ../outcomes.json  # also keep the outcomes read, for --file
 
 It reads OTTO_BACKEND_URL and FEEDBACK_READ_KEY from local.properties at the repository root, as
-tools/feedback/read_feedback.py does. Each row is a code family, the first three characters of a code, such as P01
-for the fuel and air codes, then "all". An outcome with codes in two families counts in each, and once in "all".
-A hit counts only confirmed fixes: top-1 when the fixed kind was Otto's first guess, top-3 when it was in his first
-three. Failed fixes are counted apart, because a failed fix says the fixed kind was wrong, not what was right.
+tools/feedback/read_feedback.py does. Each row is a problem, then "all". A problem is a code family, the first three
+characters of a code, such as P01 for the fuel and air codes, or the symptom of a case with no codes, such as leak.
+A case with codes in two families counts in each, and once in "all". An open or fixed case is left out, because
+nothing has proved its repair yet. Only gold and silver results count, and the heading says how many bronze and
+set-aside ones are left out. The rule is the one that the backend's /admin page uses, and
+tools/evals/score_cases.json tests both.
 """
 
 from __future__ import annotations
@@ -17,71 +20,148 @@ from __future__ import annotations
 import argparse
 import json
 import sys
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "feedback"))
 import read_feedback
 
+from pull import REPO, inside_repo
+
 ROUTE = "diagnosis_outcomes"
 ALL = "all"
+OTHER = "other"
 FAMILY_CHARS = 3
 TOP = 3
+RIGHT, WRONG, UNDECIDED, WAITING, LEFT_OUT = "right", "wrong", "undecided", "waiting", "left_out"
+WAITING_RESULTS = ("open", "fixed")
+COUNTED_GRADES = ("gold", "silver")
+LEFT_OUT_GRADES = ("bronze", "set_aside")
+UNGRADED = {"scan": "silver", "driver": "bronze"}
+FIRST_GUESS_VERDICTS = {
+    "confirmed": {True: RIGHT, False: WRONG},
+    "failed": {True: WRONG, False: UNDECIDED},
+}
+
+
+@dataclass
+class Score:
+    right: int = 0
+    wrong: int = 0
+
+    def add(self, verdict: str) -> None:
+        self.right += verdict == RIGHT
+        self.wrong += verdict == WRONG
+
+    @property
+    def decided(self) -> int:
+        return self.right + self.wrong
 
 
 @dataclass
 class Tally:
-    confirmed: int = 0
-    top1: int = 0
-    top3: int = 0
-    failed: int = 0
+    first_guess: Score = field(default_factory=Score)
+    top_three: Score = field(default_factory=Score)
 
     def add(self, outcome: dict) -> None:
-        if outcome["result"] == "failed":
-            self.failed += 1
-            return
-        self.confirmed += 1
-        self.top1 += outcome["ranked"][:1] == [outcome["fixed"]]
-        self.top3 += outcome["fixed"] in outcome["ranked"][:TOP]
+        self.first_guess.add(first_guess_verdict(outcome))
+        self.top_three.add(top_three_verdict(outcome))
 
 
-def families(outcome: dict) -> list[str]:
-    return sorted({code[:FAMILY_CHARS].upper() for code in outcome["codes"]})
+def waiting(outcome: dict) -> bool:
+    return outcome["result"] in WAITING_RESULTS
+
+
+def earned_grade(outcome: dict) -> str | None:
+    return outcome.get("grade") or UNGRADED.get(outcome["proof"])
+
+
+def counted(outcome: dict) -> bool:
+    return earned_grade(outcome) in COUNTED_GRADES
+
+
+def unmatchable(outcome: dict) -> bool:
+    return outcome["ranked"][0] == outcome["fixed"] == OTHER
+
+
+def first_guess_verdict(outcome: dict) -> str:
+    if waiting(outcome):
+        return WAITING
+    if not counted(outcome):
+        return LEFT_OUT
+    if unmatchable(outcome):
+        return UNDECIDED
+    return FIRST_GUESS_VERDICTS[outcome["result"]][outcome["fixed"] == outcome["ranked"][0]]
+
+
+def top_three_verdict(outcome: dict) -> str:
+    if waiting(outcome):
+        return WAITING
+    if not counted(outcome):
+        return LEFT_OUT
+    if unmatchable(outcome) or outcome["result"] != "confirmed":
+        return UNDECIDED
+    return RIGHT if outcome["fixed"] in outcome["ranked"][:TOP] else WRONG
+
+
+def problems(outcome: dict) -> list[str]:
+    return sorted({code[:FAMILY_CHARS].upper() for code in outcome["codes"]}) or [outcome["symptom"]]
 
 
 def tallies(outcomes: list[dict]) -> dict[str, Tally]:
     found: dict[str, Tally] = {}
-    for outcome in outcomes:
-        for family in families(outcome):
-            found.setdefault(family, Tally()).add(outcome)
     total = Tally()
     for outcome in outcomes:
+        if waiting(outcome) or not counted(outcome):
+            continue
         total.add(outcome)
+        for problem in problems(outcome):
+            found.setdefault(problem, Tally()).add(outcome)
     return dict(sorted(found.items())) | {ALL: total}
 
 
-def rate(hits: int, of: int) -> str:
-    return f"{hits}/{of}  -" if of == 0 else f"{hits}/{of} {round(100 * hits / of):3d}%"
+def rate(score: Score) -> str:
+    if score.decided == 0:
+        return "0/0    -"
+    return f"{score.right}/{score.decided} {round(100 * score.right / score.decided):3d}%"
 
 
 def table(scores: dict[str, Tally]) -> str:
-    lines = [f"{'family':<7} {'confirmed':>9}  {'top-1':>10}  {'top-3':>10}  {'failed':>6}"]
-    for family, tally in scores.items():
-        lines.append(f"{family:<7} {tally.confirmed:>9}  {rate(tally.top1, tally.confirmed):>10}  {rate(tally.top3, tally.confirmed):>10}  {tally.failed:>6}")
+    width = max(len("problem"), *map(len, scores))
+    lines = [f"{'problem':<{width}}  {'first guess':>11}  {'top three':>11}"]
+    for problem, tally in scores.items():
+        lines.append(f"{problem:<{width}}  {rate(tally.first_guess):>11}  {rate(tally.top_three):>11}")
     return "\n".join(lines)
 
 
+def heading(outcomes: list[dict], source: str) -> str:
+    judged = [earned_grade(outcome) for outcome in outcomes if not waiting(outcome)]
+    bronze, set_aside = map(judged.count, LEFT_OUT_GRADES)
+    scored = len(judged) - bronze - set_aside
+    return (f"Otto's diagnosis score over {scored} gold and silver results, {source}. "
+            f"Left out: {bronze} bronze, {set_aside} set aside, {len(outcomes) - len(judged)} open or fixed.")
+
+
+def save(path: Path, outcomes: list[dict]) -> None:
+    path.write_text(json.dumps(outcomes, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    path.chmod(0o600)
+
+
 def from_file(path: Path) -> list[dict]:
-    loaded = json.loads(path.read_text())
+    loaded = json.loads(path.read_text(encoding="utf-8"))
     return loaded["outcomes"] if isinstance(loaded, dict) else loaded
 
 
 def arguments(argv: list[str]) -> argparse.Namespace:
-    parser = argparse.ArgumentParser(description="Print Otto's diagnosis score by code family.")
+    parser = argparse.ArgumentParser(description="Print Otto's diagnosis score by problem.")
     parser.add_argument("--since", help="an ISO 8601 time, such as 2026-12-01T00:00:00Z")
     parser.add_argument("--days", type=int, default=30, help="how many days back to read, when --since is not given")
     parser.add_argument("--file", type=Path, help="a JSON list of outcomes, or a saved answer of GET /diagnosis_outcomes, read instead of the backend")
-    return parser.parse_args(argv)
+    parser.add_argument("--save", type=Path, help="write the outcomes read to this file, outside the repository, as a JSON list that --file reads")
+    args = parser.parse_args(argv)
+    if args.save and inside_repo(args.save):
+        parser.error(f"{args.save} is inside the repository, which is public. Pick a file outside {REPO}.")
+    return args
 
 
 def main(argv: list[str], path: Path = read_feedback.PROPERTIES) -> int:
@@ -108,7 +188,13 @@ def main(argv: list[str], path: Path = read_feedback.PROPERTIES) -> int:
             print(read_feedback.failure(error), file=sys.stderr)
             return 1
         source = f"uploaded since {since}"
-    print(f"Otto's diagnosis score over {len(outcomes)} outcomes, {source}")
+    if args.save:
+        try:
+            save(args.save.expanduser(), outcomes)
+        except OSError as error:
+            print(f"Could not save the outcomes to {args.save}: {type(error).__name__}.", file=sys.stderr)
+            return 1
+    print(heading(outcomes, source))
     print(table(scores))
     return 0
 

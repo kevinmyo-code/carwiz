@@ -33,7 +33,7 @@ class OttoGraphTest {
 
     @Test
     fun aPhoneWithADistillerKeepsMemoryOnThePhone() = runTest {
-        assertIs<StoredCallMemory>(graph(memory = MemoryFiles(Memory(), Unreadable(), CallDistiller { _, _, _ -> Distilled.Retry("test") })).callMemory)
+        assertIs<StoredCallMemory>(graph(memory = MemoryFiles(Memory(), Unreadable(), CallDistiller { _, _, _, _ -> Distilled.Retry("test") })).callMemory)
     }
 
     @Test

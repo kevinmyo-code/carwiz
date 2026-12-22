@@ -55,6 +55,7 @@ SHARED_THEN_DOCS = ("README.md", "shared/voice/src/x.kt", "docs/release.md")
 CASES = [
     ("docs only runs nothing", runs(*PULL_REQUEST, ["docs/prd-v1.md"]), set()),
     ("backend only runs the backend", runs(*PULL_REQUEST, ["backend/app/models/install.rb"]), {"backend"}),
+    ("the shared score cases run the backend", runs(*PULL_REQUEST, ["tools/evals/score_cases.json"]), {"backend"}),
     ("shared code runs gradle and the iPhone build", runs(*PULL_REQUEST, ["shared/voice/src/x.kt"]), {"gradle", "ios"}),
     ("the iPhone app runs only its own build", runs(*PULL_REQUEST, ["iosApp/Otto/HomeView.swift"]), {"ios"}),
     ("a sim journey runs gradle", runs(*PULL_REQUEST, ["tools/sims/journeys/light_on_bmw.json"]), {"gradle"}),
