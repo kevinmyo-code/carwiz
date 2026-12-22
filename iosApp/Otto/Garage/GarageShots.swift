@@ -4,6 +4,7 @@ import SwiftUI
 
 enum GarageShot {
     case garage(GarageShown)
+    case notificationsOff(GarageShown)
     case home(GarageShown, rateAsk: PastCallsShown.RateAsk? = nil)
     case car(GarageShown.Car)
     case maintenance(GarageShown.Car)
@@ -20,6 +21,7 @@ enum GarageShot {
 
     static let all: [String: GarageShot] = [
         "garage": .garage(connected),
+        "notificationsoff": .notificationsOff(connected),
         "pick": .garage(with(scan: .searching(adapters))),
         "reading": .garage(with(scan: .reading(adapter: "OBDLink CX"))),
         "bluetoothoff": .garage(with(scan: .failed(problem: "BluetoothOff"))),
@@ -29,8 +31,8 @@ enum GarageShot {
         "addcar": .addCar,
         "firstrun": .firstRun,
         "homecar": .home(connected),
-        "homeclear": .home(GarageShown(loaded: true, cars: [clearCar], home: .own(clearCar), callLive: false, link: nil, lamp: .noAdapter, heldKey: nil, scan: .idle, found: false, newCar: nil, problems: [], notesNotCleared: nil)),
-        "homenone": .home(GarageShown(loaded: true, cars: [], home: .none, callLive: false, link: nil, lamp: .noAdapter, heldKey: nil, scan: .idle, found: false, newCar: nil, problems: [], notesNotCleared: nil)),
+        "homeclear": .home(GarageShown(loaded: true, cars: [clearCar], home: .own(clearCar), callLive: false, link: nil, lamp: .noAdapter, heldKey: nil, scan: .idle, foundCar: nil, newCar: nil, problems: [], notesNotCleared: nil)),
+        "homenone": .home(GarageShown(loaded: true, cars: [], home: .none, callLive: false, link: nil, lamp: .noAdapter, heldKey: nil, scan: .idle, foundCar: nil, newCar: nil, problems: [], notesNotCleared: nil)),
         "homerate": .home(connected, rateAsk: PastCallsShown.RateAsk(question: .howItWent, source: nil)),
         "homeratewhy": .home(connected, rateAsk: PastCallsShown.RateAsk(question: .whatWentWrong, source: nil)),
         "homewaiting": .home(with(scan: .idle, link: GarageShown.Link(stage: .waiting, adapter: "OBDLink CX"), lamp: .waiting)),
@@ -251,25 +253,28 @@ enum GarageShot {
     private static let connected = with(scan: .idle, link: GarageShown.Link(stage: .connected, adapter: "OBDLink CX"))
 
     private static func with(scan: GarageShown.Scan, link: GarageShown.Link? = nil, lamp: GarageShown.Lamp = .connected, newCar: GarageShown.NewCar? = nil) -> GarageShown {
-        GarageShown(loaded: true, cars: cars, home: .own(cars[0]), callLive: false, link: link, lamp: link == nil ? .noAdapter : lamp, heldKey: link == nil ? nil : adapters[0].id, scan: scan, found: false, newCar: newCar, problems: [], notesNotCleared: nil)
+        GarageShown(loaded: true, cars: cars, home: .own(cars[0]), callLive: false, link: link, lamp: link == nil ? .noAdapter : lamp, heldKey: link == nil ? nil : adapters[0].id, scan: scan, foundCar: nil, newCar: newCar, problems: [], notesNotCleared: nil)
     }
 }
 
 struct GarageShotView: View {
     let shot: GarageShot
+    var callLive = false
     private let actions = ScanActions(onStart: {}, onPick: { _ in }, onOpenAppSettings: {}, onDismiss: {})
 
     var body: some View {
         switch shot {
         case let .garage(shown):
             ZStack {
-                GarageScreen(shown: shown, scanActions: actions, onOpen: { _ in }, onAnotherCar: {}, onDelete: { _ in }, onAdd: {}, onDisconnect: {}, onOpenAdapter: {}, onBack: {})
+                garage(shown, notificationsOff: false)
                 if let offer = shown.newCar {
                     NewCarSheet(offer: offer, onClaim: { _ in }, onAdd: { _ in }, onJustCheck: {}, onDismiss: {})
                 }
             }
+        case let .notificationsOff(shown):
+            garage(shown, notificationsOff: true)
         case let .home(shown, rateAsk):
-            HomeScreen(garage: shown, callLive: false, rateAsk: rateAsk, onRate: { _, _ in }, onCall: {}, onPick: { _ in }, onAnotherCar: {}, onGo: { _ in })
+            HomeScreen(garage: shown, callLive: callLive, rateAsk: rateAsk, onRate: { _, _ in }, onCall: {}, onPick: { _ in }, onAnotherCar: {}, onGo: { _ in })
         case let .adapter(shown):
             AdapterScreen(shown: shown, actions: actions, onForget: {}, onBack: {})
         case let .car(car):
@@ -289,7 +294,7 @@ struct GarageShotView: View {
                 LogbookEntryScreen(car: car, entry: entry, stored: stored, distanceSymbol: "mi", wrongFields: { _, _ in [] }, onEdit: { _, _ in }, onDelete: {}, onBack: {}, startsAsking: asking)
             }
         case let .share(car, shows, logbook):
-            ShareLogbookScreen(car: car, distanceSymbol: "mi", logbook: { _ in logbook }, onBack: {}, startsShowing: shows)
+            ShareLogbookScreen(car: car, distanceSymbol: "mi", logbook: { _ in logbook }, pdfFile: { FileManager.default.temporaryDirectory.appendingPathComponent($0) }, onBack: {}, startsShowing: shows)
         case let .freezeFrame(code, trend):
             FreezeFrameScreen(code: code, trend: trend, onBack: {})
         case .addCar:
@@ -297,5 +302,9 @@ struct GarageShotView: View {
         case .firstRun:
             FirstRunScreen(callLive: false, onCall: {}, onChat: {}, onGarage: {}, onSettings: {})
         }
+    }
+
+    private func garage(_ shown: GarageShown, notificationsOff: Bool) -> some View {
+        GarageScreen(shown: shown, notificationsOff: notificationsOff, scanActions: actions, onOpen: { _ in }, onAnotherCar: {}, onDelete: { _ in }, onAdd: {}, onDisconnect: {}, onOpenAdapter: {}, onShareLog: {}, onBack: {})
     }
 }

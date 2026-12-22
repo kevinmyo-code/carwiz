@@ -28,6 +28,7 @@ struct HomeScreen: View {
             }
         }
         .background(OttoColors.page.ignoresSafeArea())
+        .dynamicTypeSize(...TextSizeLimit.home)
     }
 
     private var blocks: some View {

@@ -44,11 +44,18 @@ import time
 from dataclasses import dataclass
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+REPO = Path(__file__).resolve().parents[3]
+sys.path[:0] = [str(REPO / "tools"), str(REPO / "tools" / "fixed_clips")]
 import spend_approval
-from direct_voice.run import INK_MODEL, REPO, SPEECH_RATE, TIMEOUT_S, WINDOW_BYTES, cartesia_url, secret, sonic
+from sonic_speech import CARTESIA, SpeechRefused, body, constant, read_key, speak
 
+CARTESIA_VERSION = constant(CARTESIA / "CartesiaWire.kt", "VERSION")
+INK_MODEL = constant(CARTESIA / "InkWire.kt", "MODEL")
+SONIC_MODEL = constant(CARTESIA / "SonicWire.kt", "MODEL")
+SONIC_VOICE = constant(CARTESIA / "SonicVoice.kt", "VOICE")
+SPEECH_RATE = 16_000
+WINDOW_BYTES = 1_024
+TIMEOUT_S = 30
 OUT = REPO / "build" / "turn_end_bench"
 LEAD_MS = 400
 TAIL_MS = 2_500
@@ -101,26 +108,32 @@ def trimmed(pcm: bytes) -> bytes:
     return pcm[first * 2:last * 2]
 
 
-async def make_clips(key: str) -> list[Clip]:
-    import websockets
+def spoken_request(words: str) -> dict:
+    request = body(SONIC_MODEL, SONIC_VOICE, SPEECH_RATE, words, "{}")
+    del request["generation_config"]
+    return request
 
+
+def make_clips(key: str) -> list[Clip]:
     clips = []
-    async with websockets.connect(cartesia_url("tts/websocket", key)) as tts:
-        for name, parts in CLIPS.items():
-            audio = bytearray(ms_to_bytes(LEAD_MS))
-            pauses = []
-            for part in parts:
-                if isinstance(part, int):
-                    start = len(audio) // 2 * 1_000 // SPEECH_RATE
-                    audio += bytes(ms_to_bytes(part))
-                    pauses.append((start, start + part))
-                else:
-                    _, spoken = await sonic(tts, part, SPEECH_RATE)
-                    audio += trimmed(spoken)
-            speech_end_ms = len(audio) // 2 * 1_000 // SPEECH_RATE
-            audio += bytes(ms_to_bytes(TAIL_MS))
-            clips.append(Clip(name, bytes(audio), speech_end_ms, pauses))
+    for name, parts in CLIPS.items():
+        audio = bytearray(ms_to_bytes(LEAD_MS))
+        pauses = []
+        for part in parts:
+            if isinstance(part, int):
+                start = len(audio) // 2 * 1_000 // SPEECH_RATE
+                audio += bytes(ms_to_bytes(part))
+                pauses.append((start, start + part))
+            else:
+                audio += trimmed(speak(key, CARTESIA_VERSION, spoken_request(part)))
+        speech_end_ms = len(audio) // 2 * 1_000 // SPEECH_RATE
+        audio += bytes(ms_to_bytes(TAIL_MS))
+        clips.append(Clip(name, bytes(audio), speech_end_ms, pauses))
     return clips
+
+
+def cartesia_url(path: str, key: str, extra: str = "") -> str:
+    return f"wss://api.cartesia.ai/{path}?cartesia_version={CARTESIA_VERSION}&api_key={key}{extra}"
 
 
 def save_clips(clips: list[Clip], partials: dict[str, list[dict]]) -> None:
@@ -288,8 +301,11 @@ async def main() -> int:
         return replay_only(args.rounds)
     spend_approval.require(ap, args)
 
-    key = secret("CARTESIA_API_KEY", args.properties)
-    clips = await make_clips(key)
+    try:
+        key = read_key(args.properties)
+    except SpeechRefused as refused:
+        raise SystemExit(str(refused)) from None
+    clips = make_clips(key)
     partials = {clip.name: await ink_partials(key, clip) for clip in clips}
     save_clips(clips, partials)
     print(f"{len(clips)} clips made. Replaying Otto's detector, {args.rounds} rounds in real time...")
