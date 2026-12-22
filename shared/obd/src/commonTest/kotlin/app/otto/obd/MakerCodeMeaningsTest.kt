@@ -80,6 +80,11 @@ class MakerCodeMeaningsTest {
         assertEquals(CodeMeaning.MakerKnown("Misfire Detected (High Temperature Exhaust Gas)", MakerFamily.Subaru), meaningOf("P1301", "SUBARU"))
         assertEquals(CodeMeaning.MakerKnown("Bank 1 Long Term Fuel Trim Range 1 Rich Limit Exceeded", MakerFamily.Volkswagen), meaningOf("P1165", "AUDI"))
         assertEquals(CodeMeaning.MakerKnown("Transmission Control Module (TCM) Hardware Failure", MakerFamily.Jaguar), meaningOf("P1608", "JAGUAR"))
+        assertEquals(CodeMeaning.MakerKnown("Secondary Air Injection (AIR) System Bank 2", MakerFamily.Gm), meaningOf("P1416", "CHEVROLET"))
+        assertEquals(CodeMeaning.MakerKnown("Shiftlock Solenoid Malfunction", MakerFamily.Bmw), meaningOf("P1761", "BMW"))
+        assertEquals(CodeMeaning.MakerKnown("Transmission Fluid Too Hot (Above 270 F or 132 C)", MakerFamily.Mazda), meaningOf("P1783", "MAZDA"))
+        assertEquals(CodeMeaning.MakerKnown("Transmission Control Module (TCM) Power Supply", MakerFamily.Nissan), meaningOf("P1701", "NISSAN"))
+        assertEquals(CodeMeaning.MakerKnown("No Change in MAP From Start to Run", MakerFamily.Mitsubishi), meaningOf("P1297", "MITSUBISHI"))
     }
 
     @Test
@@ -89,6 +94,14 @@ class MakerCodeMeaningsTest {
             meaningOf("P1624", "KIA"),
         )
         assertEquals(CodeMeaning.MakerKnown("IFI Control Module N3/7, or Fuel Pump Switched Off (2010 C 63 AMG)", MakerFamily.Mercedes), meaningOf("P1611", "MERCEDES-BENZ"))
+        assertEquals(
+            CodeMeaning.MakerKnown("Cruise Control System Vehicle Acceleration Too High, or ECM Battery Voltage Loss (Cadillac Catera)", MakerFamily.Gm),
+            meaningOf("P1564", "CADILLAC"),
+        )
+        assertEquals(
+            CodeMeaning.MakerKnown("Metering Oil Pump Oil Pressure Too Low (2009 and newer RX-8), or Metering Oil Pump Position Sensor Circuit", MakerFamily.Mazda),
+            meaningOf("P1684", "MAZDA"),
+        )
     }
 
     @Test
