@@ -57,9 +57,17 @@ class VacuumLeakMapsTest {
     fun theSpotsKeepTheOrderOfTheNote() {
         val n52 = VacuumLeakMaps.of(car("BMW", "328i", 2009, 3.0))
         assertEquals(
-            listOf(LeakZone.ValveCoverVent, LeakZone.AirIntakeBoot, LeakZone.IntakeRunnerValve, LeakZone.OilFillerCap, LeakZone.IntakeManifoldGasket),
+            listOf(LeakZone.ValveCoverVent, LeakZone.AirIntakeBoot, LeakZone.OilFillerCap, LeakZone.IntakeManifoldGasket),
             n52.spots.map { it.zone },
         )
+    }
+
+    @Test
+    fun noLeakSpotRestsOnAPageThatIsBelowTheSourceBar() {
+        val belowTheBar = listOf("go-parts.com", "bmwinsights.com", "cartipsdaily.com", "700r4transmissionhq.com")
+        (VacuumLeakMaps.engines + VacuumLeakMaps.anyEngine).forEach { map ->
+            map.source.links.forEach { link -> assertFalse(belowTheBar.any { it in link }, "${map.engine}: $link") }
+        }
     }
 
     @Test

@@ -7,10 +7,10 @@ internal val BMW_N52_OWNER_REPORTS = listOf(
         "On N52 sixes, owners trace lean codes to the crankcase vent valve, a rubber diaphragm built into the plastic valve " +
             "cover, which tears with age. Signs are a whistle or howl at idle, a rough idle, and oil use. Test: with the engine " +
             "warm and idling, ease the oil filler cap off; light suction is normal, but a cap that is hard to pull off points to " +
-            "the vent valve. A smoke test finds the other usual leaks: the intake boot, the oil cap seal, the valve cover " +
-            "gasket, and the DISA valve seals on cars that have them. Fix: a new valve cover, which comes with the vent valve, " +
-            "and new gaskets, then reset the fuel trim adaptations. An early car with a metal cover has a separate vent valve, " +
-            "so check which cover it has before buying one.",
+            "the vent valve. A smoke test finds the other usual leaks: the intake boot, the oil cap seal, and the valve cover " +
+            "gasket. Fix: a new valve cover, which comes with the vent valve, and new gaskets, then reset the fuel trim " +
+            "adaptations. An early car with a metal cover has a separate vent valve, so check which cover it has before buying " +
+            "one.",
         OwnerReports(
             listOf(
                 "https://www.turnermotorsport.com/p-22176-valve-cover-kit-e82-128i-e9x-328i-e60-528i-e70-x5-30si-e83-x3-e85-z4-e89-z4-f10-528i-n51n52/",

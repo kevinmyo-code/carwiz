@@ -3,6 +3,8 @@ package app.otto.garage.playbook
 import app.otto.model.LeakSpot
 import app.otto.model.LeakZone
 
+private fun pentastarPage(path: String) = "https://charm.li/Jeep/2012/Wrangler%20V6-3.6L/Repair%20and%20Diagnosis/$path"
+
 internal val JEEP_LEAK_MAPS = listOf(
     VacuumLeakMap(
         family = JEEP_4_0,
@@ -36,19 +38,19 @@ internal val JEEP_LEAK_MAPS = listOf(
     VacuumLeakMap(
         family = JEEP_PENTASTAR,
         spots = listOf(
-            LeakSpot("Intake manifold gaskets, which go hard and crack", LeakZone.IntakeManifoldGasket, MIST_WATER),
+            LeakSpot("Intake manifold gaskets", LeakZone.IntakeManifoldGasket, MIST_WATER),
             LeakSpot(
-                "PCV valve or its hose, at the back of a valve cover. Sources disagree on which side.",
+                "PCV valve or its hose, on the passenger side valve cover",
                 LeakZone.CrankcaseVent,
                 "Listen for a whistle or hiss. Look for a cracked hose.",
             ),
-            LeakSpot("Air intake tube, with hairline cracks that open under load", LeakZone.AirIntakeBoot, "Squeeze and bend the tube and look for cracks."),
             LeakSpot("EVAP purge valve stuck open", LeakZone.EvapPurgeLine, "Pinch the purge hose at idle. If the short-term fuel trim returns to normal, the valve leaks."),
         ),
         source = OwnerReports(
             listOf(
-                "https://www.go-parts.com/garage/obd-p0171-jeep-grand-cherokee-2014-2021",
-                "https://sparrowcar.com/blog/3-6-pentastar-pcv-valve-location-symptoms-and-replacement/",
+                pentastarPage("Engine%2C%20Cooling%20and%20Exhaust/Engine/Intake%20Manifold/Testing%20and%20Inspection/"),
+                pentastarPage("Powertrain%20Management/Emission%20Control%20Systems/Positive%20Crankcase%20Ventilation/Positive%20Crankcase%20Ventilation%20Valve/Description%20and%20Operation/Positive%20Crankcase%20Ventilation%20%28PCV%29%20Valve%20-%20Operation/"),
+                pentastarPage("A%20L%20L%20%20Diagnostic%20Trouble%20Codes%20%28%20DTC%20%29/Testing%20and%20Inspection/P%20Code%20Charts/P0441/"),
             ),
         ),
     ),
