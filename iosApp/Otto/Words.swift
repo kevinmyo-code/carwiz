@@ -91,6 +91,7 @@ enum Words {
     static let codesEntryAbout = "Read the car now, or clear its stored codes"
     static let codesTitle = "Trouble codes"
     static func codesScanned(_ a1: some CustomStringConvertible) -> String { "Scanned \(a1)" }
+    static let justNow = "just now"
     static let codesScanning = "Scanning. Keep the ignition on."
     static let codesChecking = "Checking the car before the clear."
     static let codesClearing = "Clearing. Keep the ignition on."
@@ -166,6 +167,7 @@ enum Words {
     static func odometerFromCarOn(_ a1: some CustomStringConvertible) -> String { "From the car, \(a1)" }
     static func odometerToldOn(_ a1: some CustomStringConvertible) -> String { "You told Otto, \(a1)" }
     static let odometerNotKnown = "Not known yet. Otto reads it at the next scan, or you can add it here."
+    static let odometerNotReported = "This car does not report its odometer."
     static let odometerAdd = "Add the odometer"
     static let odometerUpdate = "Update"
     static func odometerOld(_ a1: some CustomStringConvertible) -> String { "Is \(a1) still right?" }
@@ -479,6 +481,7 @@ enum Words {
     static let detailFuel = "Fuel"
     static let detailOdometer = "Odometer"
     static let foundFromVin = "From the VIN"
+    static let foundFromUser = "You told Otto"
     static let notAsked = "Not asked"
     static func engineLiters(_ a1: Double) -> String { "\(String(format: "%.1f", a1)) L" }
     static func engineLitersCylinders(_ a1: Double, _ a2: some BinaryInteger) -> String { "\(String(format: "%.1f", a1)) L, \(a2) cylinders" }

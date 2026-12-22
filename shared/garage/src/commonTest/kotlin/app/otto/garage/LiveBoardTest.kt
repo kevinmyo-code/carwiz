@@ -82,6 +82,22 @@ class LiveBoardTest {
     }
 
     @Test
+    fun aTileShortensAUnitThatWouldNotFit() {
+        assertEquals("° BTDC", board(mapOf(LivePid.TimingAdvance to listOf(at(5.minutes, Reading.Read(14.0))))).only().unit)
+    }
+
+    @Test
+    fun onceTheCarStopsAnsweringNoOldValueReadsAsTheNewest() {
+        val samples = mapOf(LivePid.EngineSpeed to listOf(at(4.minutes, Reading.Read(800.0)), at(5.minutes, Reading.Read(820.0))))
+        listOf(LiveStatus.NoAdapter, LiveStatus.CarSilent(Reading.NotRead.NoData), LiveStatus.Asking).forEach { status ->
+            val speed = LiveBoard.of(CallLive(status, samples), start + 5.minutes, Units.Metric).only()
+            assertNull(speed.newest, "$status")
+            assertEquals(ValueStats("800", "820", "810"), speed.stats)
+            assertEquals(2, speed.trace.size)
+        }
+    }
+
+    @Test
     fun theStatusSaysWhatTheRecorderIsDoing() {
         val statuses = listOf(LiveStatus.Off, LiveStatus.Asking, LiveStatus.NoAdapter, LiveStatus.CarSilent(Reading.NotRead.NoData), LiveStatus.NothingSupported, LiveStatus.Sampling(setOf(LivePid.EngineSpeed, LivePid.EngineLoad)))
         assertEquals(

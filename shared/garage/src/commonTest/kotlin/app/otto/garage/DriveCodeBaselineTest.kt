@@ -68,6 +68,21 @@ internal class DriveCodeBaselineTest : WatchedDriveTest() {
     }
 
     @Test
+    fun aDamagedReadAtTheEndOfATripDoesNotMakeAnOldCodeNew() = runTest {
+        carSays(misfireStored, "0101" to "410181076500")
+        connectedWatch()
+        testScheduler.advanceTimeBy(30.seconds)
+        carSays("03" to "7F0378\r4300")
+        testScheduler.advanceTimeBy(1.minutes)
+        foreground.value = false
+        testScheduler.advanceTimeBy(10.minutes)
+        carSays(misfireStored)
+        foreground.value = true
+        testScheduler.advanceTimeBy(2.minutes)
+        assertEquals<List<DriveAlert>>(emptyList(), alerts)
+    }
+
+    @Test
     fun aCodeThePaceHeldBackAtTheEndOfATripRaisesAnAlertInTheNext() = runTest {
         carSays(coolantAt116)
         connectedWatch()

@@ -2,6 +2,7 @@ package app.otto.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -41,7 +42,12 @@ fun LinkStatus(
 @Composable
 fun HeldLink(link: LinkState, held: NearbyAdapter?, release: String, onRelease: () -> Unit) {
     val line = linkLine(link) ?: return
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(OttoSpace.row)) {
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(OttoSpace.row),
+        verticalArrangement = Arrangement.spacedBy(OttoSpace.near),
+        itemVerticalAlignment = Alignment.CenterVertically,
+        maxItemsInEachRow = tilesInARow(),
+    ) {
         Box(Modifier.weight(1f)) {
             if (link is LinkState.Lost) {
                 Banner(line, line = stringResource(problemText(link.problem).what))

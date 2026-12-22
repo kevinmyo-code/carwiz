@@ -130,7 +130,7 @@ fun LogbookEntrySheet(
         if (detailed) {
             DetailFields(cost, doneBy, note, wrong, onCost = { cost = it }, onDoneBy = { doneBy = it }, onNote = { note = it })
         } else {
-            QuietButton(stringResource(R.string.logbook_more_details), { detailed = true })
+            QuietButton(stringResource(R.string.logbook_more_details), { detailed = true }, Modifier.wordsAtStart())
         }
     }
     if (picking) DayPicker(chosen, today, onPick = { day = it.toEpochDays(); picking = false }, onDismiss = { picking = false })

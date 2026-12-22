@@ -128,7 +128,7 @@ class Scanning(
         val id = garage.edit { before ->
             when (val received = before.receive(offer.scan, target = null)) {
                 is Received.Saved -> received.garage to received.car
-                is Received.UnknownCar -> newId().let { before.addScanned(it, name, offer.vin, offer.scan) to it }
+                is Received.UnknownCar -> newId().let { before.addScanned(it, name.ifBlank { UNNAMED_CAR }, offer.vin, offer.scan) to it }
             }
         }
         log("added car ${id.value}")
