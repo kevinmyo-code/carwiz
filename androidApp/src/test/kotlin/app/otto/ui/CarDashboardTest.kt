@@ -10,6 +10,7 @@ import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextReplacement
 import app.otto.garage.CodesStart
@@ -107,7 +108,7 @@ class CarDashboardTest {
     fun theStatusBlockScansAndClearsTheCodes() {
         show(car("GTI", reads(stored = codes("P0171"))))
         compose.onNodeWithText("Scan codes").performClick()
-        compose.onNodeWithText("Clear codes").performClick()
+        compose.onNodeWithText("Clear codes").performScrollTo().performClick()
         assertEquals(listOf("scan codes", "clear codes"), taps)
     }
 

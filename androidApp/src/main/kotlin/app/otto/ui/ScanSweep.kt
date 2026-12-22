@@ -41,7 +41,7 @@ fun ScanSweep(modifier: Modifier = Modifier) {
         translate((size.width - side.width) / 2, (size.height - side.height) / 2) {
             with(car) {
                 draw(side, colorFilter = unread)
-                clipRect(right = barAt) { draw(side, colorFilter = read) }
+                clipRect(right = barAt, bottom = side.height) { draw(side, colorFilter = read) }
             }
         }
         val barLeft = (size.width - side.width) / 2 + barAt - bar.width / 2
