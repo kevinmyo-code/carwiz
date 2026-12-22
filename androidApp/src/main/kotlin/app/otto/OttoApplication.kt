@@ -53,6 +53,7 @@ import app.otto.settings.SavedHelpImprove
 import app.otto.settings.SavedRecallAlerts
 import app.otto.settings.SavedRemembers
 import app.otto.settings.SavedTrialLock
+import app.otto.settings.VoiceSettings
 import app.otto.settings.unitsFor
 import app.otto.storage.Car3dFolder
 import app.otto.storage.CarPhotoFolder
@@ -175,7 +176,7 @@ open class OttoApplication : Application(), BackgroundHost {
             BleRadio(this, debugLog),
             VpicVinDecoder(OkHttpClient()),
             BackendPorts(vendorWiring.uploadsTranscripts, vendorWiring.transcriptUploads(this), vendorWiring.outcomeUploads(this), vendorWiring.logUploads(this), vendorWiring.feedback(this), vendorWiring.pushRegistrations(this)),
-            UserSwitches(savedRemembers.on, savedHelpImprove.on, savedRecallAlerts.on),
+            UserSwitches(savedRemembers.on, savedHelpImprove.on, savedRecallAlerts.on, VoiceSettings(savedAppearance, savedRecallAlerts, savedHelpImprove, savedRemembers)::choose),
             linkGate.open,
             linkGate.appShown,
             ::units,

@@ -123,6 +123,9 @@ class OttoPhone(backendUrl: String, tokens: TokenStore, onnx: OnnxModels, notifi
     private val remembering = DefaultsRemembers()
     private val helping = DefaultsHelpImprove()
     private val recallAlerting = DefaultsRecallAlerts()
+
+    val voiceSettings = PhoneSettingsHand()
+
     private val shown = MutableStateFlow(false)
     private val radio = CoreBluetoothRadio(garageLog)
     private val garageFolder = PhoneFolder.backedUp(GARAGE)
@@ -141,7 +144,7 @@ class OttoPhone(backendUrl: String, tokens: TokenStore, onnx: OnnxModels, notifi
             feedback = direct?.feedback ?: NoFeedbackBox,
             push = install?.let { BackendPushRegistrations(backendCalls, it, backendUrl, appVersion(), Platform.Iphone) } ?: NoPushServer,
         ),
-        UserSwitches(remembering.on, helping.on, recallAlerting.on),
+        UserSwitches(remembering.on, helping.on, recallAlerting.on, voiceSettings::choose),
         linkOpen = flowOf(true),
         appShown = shown,
         { Units.ofRegion(NSLocale.autoupdatingCurrentLocale.countryCode.orEmpty()) },
@@ -163,6 +166,8 @@ class OttoPhone(backendUrl: String, tokens: TokenStore, onnx: OnnxModels, notifi
     private val current = graph.currentCall
     private val pastCalls = PastCallEdits(graph.callHistory, graph.transcriptUploader, graph.callMemory, screen)
     private val openIssues = combine(graph.callMemory.shelf, remembering.on) { shelf, on -> if (on) shelf.openIssues() else emptyMap() }
+
+    val voiceScreens = PhoneScreensDesk(graph.screenDesk)
 
     val sharedFiles = SharedFiles()
 

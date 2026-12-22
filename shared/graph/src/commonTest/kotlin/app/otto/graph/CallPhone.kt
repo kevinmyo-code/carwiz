@@ -7,6 +7,7 @@ import app.otto.garage.PendingLog
 import app.otto.garage.VinDecode
 import app.otto.model.Units
 import app.otto.obd.DebugLog
+import app.otto.voice.AppSwitch
 import app.otto.voice.AudioMode
 import app.otto.voice.AudioRouting
 import app.otto.voice.CallAudio
@@ -21,6 +22,7 @@ import app.otto.voice.ModelMessage
 import app.otto.voice.ModelRequest
 import app.otto.voice.OttoTool
 import app.otto.voice.ReplyAudio
+import app.otto.voice.SettingChange
 import app.otto.voice.Speaker
 import app.otto.voice.VoiceLog
 import app.otto.voice.VoiceVendors
@@ -46,6 +48,8 @@ internal class CallPhone(private val test: TestScope, plugged: FakeCar) {
     private val adapter = NearbyAdapter("00:11", "OBDLink CX")
     private val dongle = OneDongle(plugged)
     private val model = AskedModel()
+    val remembers = MutableStateFlow(true)
+    val changes = mutableListOf<SettingChange>()
 
     val graph = OttoGraph(
         GraphScopes(screen = test.backgroundScope, calls = test.backgroundScope, work = test.backgroundScope),
@@ -53,7 +57,10 @@ internal class CallPhone(private val test: TestScope, plugged: FakeCar) {
         dongle,
         { VinDecode.UnknownVin },
         BackendPorts(false, CountedUploads(), OutcomeUploads { _ -> error("no outcome is due in these tests") }, CountedLogs(), NoFeedbackBox, NoPushServer),
-        UserSwitches(MutableStateFlow(true), MutableStateFlow(true), MutableStateFlow(true)),
+        UserSwitches(remembers, MutableStateFlow(true), MutableStateFlow(true)) { change ->
+            changes += change
+            if (change is SettingChange.Switched && change.switch == AppSwitch.Remembers) remembers.value = change.on
+        },
         MutableStateFlow(true),
         MutableStateFlow(true),
         { Units.Metric },
@@ -88,9 +95,9 @@ internal class CallPhone(private val test: TestScope, plugged: FakeCar) {
         return model.asked.last()
     }
 
-    fun toolAnswer(tool: OttoTool, vararg arguments: Pair<String, String>): String {
+    fun toolAnswer(tool: OttoTool, vararg arguments: Pair<String, String>, said: String = "Check the car."): String {
         model.nextTool = ModelEvent.ToolCall(tool.toolName, arguments.toMap())
-        return ask("Check the car.").conversation.filterIsInstance<ModelMessage.ToolAnswered>().last().result
+        return ask(said).conversation.filterIsInstance<ModelMessage.ToolAnswered>().last().result
     }
 
     private fun wait(time: Duration) {
