@@ -7,7 +7,9 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.flow.transform
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
@@ -70,6 +72,22 @@ class AudioModeSwitchTest {
         assertEquals(emptyList(), parts.textToSpeech.spoken)
         assertEquals(emptyList(), parts.speaker.played)
         assertFalse(parts.switch.speaker.playing)
+    }
+
+    @Test
+    fun switchingToChatOnlyMidAnswerEndsTheVoiceAfterTheSentenceItIsIn() = runTest {
+        val parts = Parts(this)
+        val answer = flowOf("One.", " Two.", " Three.").transform {
+            emit(SpeechPiece.Words(it))
+            emit(SpeechPiece.SentenceEnd)
+        }
+        val sounds = mutableListOf<SpeechSound>()
+        parts.switch.textToSpeech.speak(answer, Tone.Advisor).collect {
+            sounds += it
+            if (sounds.count { sound -> sound is SpeechSound.Audio } == 2) parts.switch.switchTo(AudioMode.ChatOnly)
+        }
+        assertEquals(2, sounds.count { it is SpeechSound.Audio })
+        assertEquals(listOf("One.", "Two."), parts.textToSpeech.spoken)
     }
 
     @Test
