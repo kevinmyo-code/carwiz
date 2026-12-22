@@ -82,7 +82,7 @@ internal data class UserNameRecord(val name: String? = null, val declined: Boole
 internal data class DroppedPart(val name: String, val synced: Boolean = false)
 
 internal data class DecodedGarage(val record: GarageRecord, val dropped: List<DroppedPart>) {
-    val marks: SyncMarks? get() = if (losesSyncedParts) record.sync?.let { SyncMarks(it.account) } else record.sync
+    val marks: SyncMarks? get() = if (losesSyncedParts) record.sync?.let { SyncMarks.ofOwner(it.account) } else record.sync
 
     private val losesSyncedParts: Boolean get() = dropped.any(DroppedPart::synced) || record.cars.any(CarRecord::losesSyncedParts)
 }
@@ -121,7 +121,7 @@ internal fun Json.decodeGarage(text: String): DecodedGarage {
 private fun JsonElement.ownerOfUnreadableMarks(): SyncMarks? {
     if (this is JsonNull) return null
     val account = (this as? JsonObject)?.get("account") as? JsonPrimitive
-    return account?.takeIf(JsonPrimitive::isString)?.let { SyncMarks(it.content) } ?: SyncMarks.OwnerUnknown
+    return SyncMarks.ofOwner(account?.takeIf(JsonPrimitive::isString)?.content.orEmpty())
 }
 
 @Serializable

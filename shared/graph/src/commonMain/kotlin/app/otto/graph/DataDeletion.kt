@@ -7,6 +7,9 @@ import app.otto.obd.LogTopic
 import kotlin.concurrent.Volatile
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 
 class DataDeletion(
@@ -15,7 +18,7 @@ class DataDeletion(
     private val phone: PhoneData,
     private val unsent: UnsentUploads,
     private val callRunning: () -> Boolean,
-    private val sharesWithAccount: () -> Boolean,
+    private val onAnAccount: StateFlow<Boolean?>,
     private val log: DebugLog,
     private val io: CoroutineDispatcher,
 ) {
@@ -27,15 +30,13 @@ class DataDeletion(
         data object Unreadable : Stored
     }
 
-    @Volatile private var signedOutByAnUnfinishedDelete = false
+    @Volatile private var onAnAccountBeforeAnUnfinishedDelete = false
 
-    val accountKeepsCopy: Boolean get() = signedOutByAnUnfinishedDelete || sharesWithAccount()
+    suspend fun accountKeepsCopy(): Boolean = onAnAccountBeforeAnUnfinishedDelete || onAnAccount.filterNotNull().first()
 
-    suspend fun delete(): DeletionEnd {
-        val accountKeeps = accountKeepsCopy
-        val end = unsent.held { deleteNow(accountKeeps) }
-        signedOutByAnUnfinishedDelete = accountKeeps && end is DeletionEnd.NotDone.PhoneNotCleared
-        return end
+    suspend fun delete(): DeletionEnd = unsent.held {
+        val accountKeeps = accountKeepsCopy()
+        deleteNow(accountKeeps).also { end -> onAnAccountBeforeAnUnfinishedDelete = accountKeeps && end is DeletionEnd.NotDone.PhoneNotCleared }
     }
 
     private suspend fun deleteNow(accountKeeps: Boolean): DeletionEnd {

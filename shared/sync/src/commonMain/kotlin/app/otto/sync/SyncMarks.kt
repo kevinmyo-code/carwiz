@@ -14,8 +14,12 @@ data class SyncMarks(
     val unanswered: List<SentPush> = emptyList(),
     val signedOut: Boolean = false,
 ) {
+    val namesAccount: Boolean get() = account.isNotEmpty()
+
     companion object {
-        val OwnerUnknown = SyncMarks(account = "")
+        val OwnerUnknown = SyncMarks(account = "", signedOut = true)
+
+        fun ofOwner(account: String): SyncMarks = if (account.isEmpty()) OwnerUnknown else SyncMarks(account)
     }
 }
 

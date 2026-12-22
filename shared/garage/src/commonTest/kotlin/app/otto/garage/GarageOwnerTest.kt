@@ -76,6 +76,18 @@ class GarageOwnerTest {
     }
 
     @Test
+    fun whetherTheGarageIsOnAnAccountIsKnownOnceItHasLoaded() = runTest {
+        suspend fun onAnAccount(phone: SyncedPhone): List<Boolean?> = listOf(phone.saved.onAnAccount.value, phone.garage().let { phone.saved.onAnAccount.value })
+        assertEquals(listOf(null, true), onAnAccount(phoneWith("")))
+        assertEquals(listOf(null, true), onAnAccount(phoneWith("", marks = MARKS.replace("}}", "},\"signedOut\":true}"))))
+        assertEquals(listOf(null, false), onAnAccount(phoneWith("", marks = "5")))
+        assertEquals(listOf(null, false), onAnAccount(phoneWith("", marks = "null")))
+        val erased = phoneWith("")
+        erased.saved.erase()
+        assertEquals(false, erased.saved.onAnAccount.value)
+    }
+
+    @Test
     fun theOwnerOutlivesASaveByTheUser() = runTest {
         listOf(phoneWith(""","vin":"NOT-A-VIN"""") to ownerAlone, phoneWith("", marks = "5") to SyncMarks.OwnerUnknown).forEach { (phone, owner) ->
             phone.saved.update { it.introduce().add(bareCar.id, "B") }

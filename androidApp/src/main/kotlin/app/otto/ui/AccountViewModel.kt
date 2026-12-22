@@ -43,6 +43,7 @@ class AccountViewModel(
     sync: StateFlow<SyncState>,
     private val signOutInStep: suspend () -> Boolean,
     private val addToAccount: suspend () -> Unit,
+    private val deleteAccount: suspend () -> Boolean,
 ) : ViewModel() {
     private val working = MutableStateFlow(AccountWork.None)
     private val deleting = MutableStateFlow<DeleteAccount>(DeleteAccount.Closed)
@@ -77,7 +78,7 @@ class AccountViewModel(
         if (deleting.value !is DeleteAccount.Asking) return
         deleting.value = DeleteAccount.Deleting
         viewModelScope.launch {
-            deleting.value = if (session.deleteAccount()) DeleteAccount.Deleted else DeleteAccount.Asking(failed = true)
+            deleting.value = if (deleteAccount()) DeleteAccount.Deleted else DeleteAccount.Asking(failed = true)
         }
     }
 

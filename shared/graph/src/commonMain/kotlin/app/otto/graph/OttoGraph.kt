@@ -198,7 +198,7 @@ class OttoGraph(
         SavedPhoneData(carWatch::letGo, heldAdapter, garage, callMemory, callHistory, drives, { sync?.forgetAccount() }, own, garageLog),
         GraphUploads(callHistory, transcriptUploader, outcomeUploader, logUploader, sync),
         callRunning = { currentCall.onACall },
-        sharesWithAccount = { sync?.state?.value?.sharesWithAccount == true },
+        garage.onAnAccount,
         garageLog,
         io,
     )

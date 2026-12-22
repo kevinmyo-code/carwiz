@@ -29,6 +29,7 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -51,7 +52,7 @@ class DeleteDataSheetTest {
     private var phoneDeletions = 0
     private var phoneClears = true
     private var callRunning = false
-    private var synced = false
+    private val synced = MutableStateFlow<Boolean?>(false)
 
     private fun deletion() = DataDeletion(
         InstallToken(store, CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)) { "fresh-token" },
@@ -61,12 +62,12 @@ class DeleteDataSheetTest {
         },
         phone = {
             phoneDeletions++
-            synced = false
+            synced.value = false
             phoneClears
         },
         NothingUnsent,
         callRunning = { callRunning },
-        sharesWithAccount = { synced },
+        onAnAccount = synced,
         log = DebugLog.Off,
         io = io,
     )
@@ -143,8 +144,8 @@ class DeleteDataSheetTest {
     }
 
     @Test
-    fun aSignedInPhoneIsToldBeforeAndAfterThatTheAccountKeepsItsCopy() {
-        synced = true
+    fun aPhoneWhoseCarsAreOnAnAccountIsToldBeforeAndAfterThatTheAccountKeepsItsCopy() {
+        synced.value = true
         show()
         compose.onNodeWithText("Delete my data").performScrollTo().performClick()
         compose.onNodeWithText(ACCOUNT_STAYS).assertExists()
@@ -154,7 +155,7 @@ class DeleteDataSheetTest {
     }
 
     @Test
-    fun aSignedOutPhoneHearsNothingOfAnAccount() {
+    fun aPhoneWhoseCarsAreOnNoAccountHearsNothingOfOne() {
         show()
         compose.onNodeWithText("Delete my data").performScrollTo().performClick()
         compose.onNodeWithText(ACCOUNT_STAYS).assertDoesNotExist()
@@ -164,8 +165,19 @@ class DeleteDataSheetTest {
     }
 
     @Test
+    fun aSheetOpenedBeforeTheGarageHasLoadedWaitsForTheRightWords() {
+        synced.value = null
+        show()
+        compose.onNodeWithText("Delete my data").performScrollTo().performClick()
+        compose.onNodeWithText("Delete my data?").assertDoesNotExist()
+        synced.value = true
+        compose.onNodeWithText("Delete my data?").assertExists()
+        compose.onNodeWithText(ACCOUNT_STAYS).assertExists()
+    }
+
+    @Test
     fun aTryAgainAfterThePhoneSignedOutStillSaysTheAccountKeepsItsCopy() {
-        synced = true
+        synced.value = true
         phoneClears = false
         show()
         askAndDelete()
@@ -177,7 +189,7 @@ class DeleteDataSheetTest {
 
     @Test
     fun anOldTokenThatStayedIsNamedBesideTheAccountsCopy() {
-        synced = true
+        synced.value = true
         store.clearFails = IllegalStateException("the install token could not be saved")
         show()
         askAndDelete()

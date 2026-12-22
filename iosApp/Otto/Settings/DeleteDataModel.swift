@@ -32,17 +32,17 @@ final class DeleteDataModel: ObservableObject {
     }
 
     func ask() {
-        if state == .closed {
-            state = .asking(accountKeepsCopy: phone.accountKeepsCopy)
+        phone.askWhetherAccountKeepsCopy { [weak self] accountKeepsCopy in
+            guard let self, self.state == .closed else { return }
+            self.state = .asking(accountKeepsCopy: accountKeepsCopy.boolValue)
         }
     }
 
     func delete() {
-        guard case .asking = state else { return }
-        let accountKept = phone.accountKeepsCopy
-        state = .deleting(accountKeepsCopy: accountKept)
-        phone.deleteMyData { [weak self] outcome in
-            self?.show(outcome, accountKept: accountKept)
+        guard case let .asking(accountKeepsCopy, _) = state else { return }
+        state = .deleting(accountKeepsCopy: accountKeepsCopy)
+        phone.deleteMyData { [weak self] outcome, accountKeepsCopy in
+            self?.show(outcome, accountKeepsCopy: accountKeepsCopy.boolValue)
         }
     }
 
@@ -51,21 +51,17 @@ final class DeleteDataModel: ObservableObject {
         state = .closed
     }
 
-    private func show(_ outcome: DataDeletionOutcome, accountKept: Bool) {
+    private func show(_ outcome: DataDeletionOutcome, accountKeepsCopy: Bool) {
         switch outcome {
-        case DataDeletionOutcome.deleted: state = .deleted(.everywhere, accountKeepsCopy: accountKept)
-        case DataDeletionOutcome.deletedoldtokenkept: state = .deleted(.everywhereOldTokenKept, accountKeepsCopy: accountKept)
-        case DataDeletionOutcome.deletedonphone: state = .deleted(.onPhone, accountKeepsCopy: accountKept)
-        case DataDeletionOutcome.callrunning: askAgain(.callRunning)
-        case DataDeletionOutcome.tokenunreadable: askAgain(.tokenUnreadable)
-        case DataDeletionOutcome.servernotreached: askAgain(.serverNotReached)
-        case DataDeletionOutcome.phonenotcleared: askAgain(.phoneNotCleared)
-        case DataDeletionOutcome.phoneonlynotcleared: askAgain(.phoneOnlyNotCleared)
+        case DataDeletionOutcome.deleted: state = .deleted(.everywhere, accountKeepsCopy: accountKeepsCopy)
+        case DataDeletionOutcome.deletedoldtokenkept: state = .deleted(.everywhereOldTokenKept, accountKeepsCopy: accountKeepsCopy)
+        case DataDeletionOutcome.deletedonphone: state = .deleted(.onPhone, accountKeepsCopy: accountKeepsCopy)
+        case DataDeletionOutcome.callrunning: state = .asking(accountKeepsCopy: accountKeepsCopy, .callRunning)
+        case DataDeletionOutcome.tokenunreadable: state = .asking(accountKeepsCopy: accountKeepsCopy, .tokenUnreadable)
+        case DataDeletionOutcome.servernotreached: state = .asking(accountKeepsCopy: accountKeepsCopy, .serverNotReached)
+        case DataDeletionOutcome.phonenotcleared: state = .asking(accountKeepsCopy: accountKeepsCopy, .phoneNotCleared)
+        case DataDeletionOutcome.phoneonlynotcleared: state = .asking(accountKeepsCopy: accountKeepsCopy, .phoneOnlyNotCleared)
         default: preconditionFailure("no sheet for \(outcome)")
         }
-    }
-
-    private func askAgain(_ problem: DeleteData.Problem) {
-        state = .asking(accountKeepsCopy: phone.accountKeepsCopy, problem)
     }
 }

@@ -40,6 +40,13 @@ internal class AccountRound(
         return true
     }
 
+    suspend fun accountId(): String? = account { return null }.key.account
+
+    suspend fun forgetAccount(deleted: String?): Boolean {
+        forgetKey()
+        return remarkStores("deleted_account_not_forgotten") { marks -> SyncMarks.OwnerUnknown.takeIf { marks.namesAccount && (deleted == null || marks.account == deleted) } }
+    }
+
     suspend fun waiting(): Map<String, String?>? {
         val account = known ?: return null
         val waiting = HashMap<String, String?>()

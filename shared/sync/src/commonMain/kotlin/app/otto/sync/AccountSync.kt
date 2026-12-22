@@ -74,6 +74,13 @@ class AccountSync(
         schedule.askNow()
     }
 
+    suspend fun deleteAccount(delete: suspend () -> Boolean): Boolean = held {
+        val account = rounds.withLock { guarded("the ask for the account") { round.accountId() } }
+        delete().also { deleted ->
+            if (deleted) rounds.withLock { guarded("the end of the account") { round.forgetAccount(account) } }
+        }
+    }
+
     suspend fun sendWhatWaits() {
         val held = holds.filter { it > 0 }.map { }
         withTimeoutOrNull(LONGEST_LAST_ROUND) { merge(flow { emit(syncWhatWaits()) }, held).first() }

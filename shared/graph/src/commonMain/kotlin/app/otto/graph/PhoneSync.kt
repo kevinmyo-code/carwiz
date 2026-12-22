@@ -33,6 +33,8 @@ class PhoneSync internal constructor(
 
     suspend fun addToThisAccount() = withContext(offTheScreen) { sync.addToThisAccount() }
 
+    suspend fun deleteAccount(): Boolean = withContext(offTheScreen) { sync.deleteAccount(account::deleteAccount) }
+
     suspend fun forgetAccount() = account.forgetOnPhone()
 
     suspend fun signOut(): Boolean = withContext(offTheScreen) {

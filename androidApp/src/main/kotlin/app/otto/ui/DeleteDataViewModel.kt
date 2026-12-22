@@ -25,16 +25,16 @@ class DeleteDataViewModel(private val deletion: DataDeletion) : ViewModel() {
     val state: StateFlow<DeleteData> = current.asStateFlow()
 
     fun ask() {
-        if (current.value == DeleteData.Closed) current.value = DeleteData.Asking(deletion.accountKeepsCopy)
+        viewModelScope.launch { current.compareAndSet(DeleteData.Closed, DeleteData.Asking(deletion.accountKeepsCopy())) }
     }
 
     fun delete() {
-        if (current.value !is DeleteData.Asking) return
-        current.value = DeleteData.Deleting(deletion.accountKeepsCopy)
+        val asking = current.value as? DeleteData.Asking ?: return
+        current.value = DeleteData.Deleting(asking.accountKeepsCopy)
         viewModelScope.launch {
             current.value = when (val end = deletion.delete()) {
                 is DeletionEnd.Deleted -> DeleteData.Deleted(end)
-                is DeletionEnd.NotDone -> DeleteData.Asking(deletion.accountKeepsCopy, end)
+                is DeletionEnd.NotDone -> DeleteData.Asking(deletion.accountKeepsCopy(), end)
             }
         }
     }

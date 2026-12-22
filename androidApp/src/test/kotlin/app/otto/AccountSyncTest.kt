@@ -85,7 +85,7 @@ class AccountSyncTest {
         idle()
         runBlocking { app.graph.garage.update { it.add(CarId("gti"), "GTI") } }
         val deleting = CoroutineScope(Dispatchers.Default).async { app.dataDeletion.delete() }
-        assertEquals(DeletionEnd.Deleted(ServerPart.NoInstallKnown, accountKeepsCopy = true), deleting.awaited())
+        assertEquals(DeletionEnd.Deleted(ServerPart.NoInstallKnown, accountKeepsCopy = false), deleting.awaited())
         idle()
         assertEquals(AccountState.SignedOut, app.account.state.value)
         assertEquals(0, app.graph.garage.garage.value?.cars?.size)

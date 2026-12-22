@@ -44,7 +44,7 @@ class PhoneOwnerTest {
     fun afterTheAccountIsDeletedTheNextOneIsAskedForEvenWhenItIsTheSamePersons() = runTest {
         for (next in listOf(ALEX, SAM)) {
             val phone = samsPhoneWithACar()
-            assertTrue(phone.account.deleteAccount())
+            assertTrue(phone.sync.deleteAccount())
             aWhilePasses()
             assertEquals(AccountState.SignedOut, phone.account.state.value)
             assertEquals(listOf(gti), phone.cars())
@@ -60,7 +60,7 @@ class PhoneOwnerTest {
         val phone = samsPhoneWithACar()
         phone.signOut()
         phone.signIn(ALEX)
-        assertTrue(phone.account.deleteAccount())
+        assertTrue(phone.sync.deleteAccount())
         aWhilePasses()
 
         phone.signIn(KIM)

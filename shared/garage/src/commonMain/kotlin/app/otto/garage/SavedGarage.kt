@@ -22,7 +22,12 @@ internal data class KeptGarage(val garage: Garage, val marks: SyncMarks?)
 class SavedGarage(private val store: GarageStore, private val log: DebugLog = DebugLog.Off) {
     private val lock = Mutex()
     private val current = MutableStateFlow<Garage?>(null)
+    private val accountNamed = MutableStateFlow<Boolean?>(null)
     private var marks: SyncMarks? = null
+        set(value) {
+            field = value
+            accountNamed.value = value?.namesAccount == true
+        }
     private val loadProblems = MutableStateFlow<List<GarageProblem>>(emptyList())
     private val erasesAsked = MutableStateFlow(0)
     private var erasesDone = 0
@@ -31,6 +36,7 @@ class SavedGarage(private val store: GarageStore, private val log: DebugLog = De
     private var savesFailed = 0L
 
     val garage: StateFlow<Garage?> = current.asStateFlow()
+    val onAnAccount: StateFlow<Boolean?> = accountNamed.asStateFlow()
     val problems: StateFlow<List<GarageProblem>> = loadProblems.asStateFlow()
     val notSaved: StateFlow<Long?> = failedSaves.asStateFlow()
 

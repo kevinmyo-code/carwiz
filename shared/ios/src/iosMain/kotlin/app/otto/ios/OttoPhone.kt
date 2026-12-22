@@ -281,10 +281,12 @@ class OttoPhone(backendUrl: String, tokens: TokenStore, onnx: OnnxModels, notifi
         screen.launch { onDone(graph.transcriptUploader.deleteUploaded()) }
     }
 
-    val accountKeepsCopy: Boolean get() = dataDeletion.accountKeepsCopy
+    fun askWhetherAccountKeepsCopy(onAnswer: (Boolean) -> Unit) {
+        screen.launch { onAnswer(dataDeletion.accountKeepsCopy()) }
+    }
 
-    fun deleteMyData(onDone: (DataDeletionOutcome) -> Unit) {
-        screen.launch { onDone(outcomeOf(dataDeletion.delete())) }
+    fun deleteMyData(onDone: (outcome: DataDeletionOutcome, accountKeepsCopy: Boolean) -> Unit) {
+        screen.launch { dataDeletion.delete().let { onDone(outcomeOf(it), dataDeletion.accountKeepsCopyAfter(it)) } }
     }
 
     fun shareDebugLog(onFile: (String?) -> Unit) {

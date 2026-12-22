@@ -107,6 +107,8 @@ internal class SyncedPhone(private val test: TestScope, cloud: Cloud, remembers:
 
     suspend fun deletesItsData(): DeletionEnd = graph.dataDeletion(token, {}, sync, OwnFiles(emptyList()) {}, Dispatchers.Unconfined).delete()
 
+    suspend fun registers() = token.value()
+
     suspend fun garage(): Garage = graph.garage.load()
 
     suspend fun cars(): List<CarId> = garage().cars.map { it.id }

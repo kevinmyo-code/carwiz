@@ -641,7 +641,7 @@ Sign-in is optional and lives only in Settings. It links this phone's install to
   - "Otto couldn't reach its server. Try again." (`sign_in_unreachable`) when the server cannot be reached or answers `provider_unavailable`.
   - "Otto couldn't sign you in. Try again." (`sign_in_failed`) for any other failure.
 - On sign-in, the phone takes the account's name. An account that has no name takes the phone's. Apple gives the name only on the first sign-in, and the app sends it to the account when neither has one. After sign-in, a name that changes on one phone reaches the others.
-- Delete my data signs this phone out too, and the account stays. Its signed-off lines do not change. While the phone syncs, its sheet adds "Your account keeps its copy of your cars and notes. Delete my account deletes that copy." (`delete_my_data_account_stays`). When it works, the sheet then says "Otto deleted your data from this phone, and what its server kept about this phone. Your account keeps its copy of your cars and notes." (`my_data_deleted_account_stays_body`).
+- Delete my data signs this phone out too, and the account stays. Its signed-off lines do not change. When the phone's data was synced with an account that still holds it, its sheet adds "Your account keeps its copy of your cars and notes. Delete my account deletes that copy." (`delete_my_data_account_stays`). It does so signed in or signed out, and also when the data came from another account. When it works, the sheet then says "Otto deleted your data from this phone, and what its server kept about this phone. Your account keeps its copy of your cars and notes." (`my_data_deleted_account_stays_body`).
 
 ### Live data
 
