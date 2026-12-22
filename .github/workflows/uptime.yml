@@ -1,6 +1,8 @@
 name: uptime
 
 on:
+  push:
+    branches: [claude/project-thread-496s44]
   schedule:
     - cron: "7,22,37,52 * * * *"
   workflow_dispatch:
@@ -28,4 +30,4 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
           OTTO_BACKEND_URL: ${{ vars.OTTO_BACKEND_URL }}
-        run: python -u tools/uptime/watch_server.py ${{ inputs.drill && '--drill' || '' }}
+        run: python -u tools/uptime/watch_server.py --drill
