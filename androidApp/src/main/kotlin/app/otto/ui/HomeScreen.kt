@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -62,23 +63,41 @@ fun HomeScreen(
     }
     Column(modifier) {
         HomeTopBar(cars, car, callLive, picks, adapter, onGo)
-        BoxWithConstraints(Modifier.fillMaxWidth().weight(1f)) {
-            val room = maxHeight - OttoSpace.tight - OttoSpace.row
-            Column(Modifier.verticalScroll(rememberScrollState()).padding(start = OttoSpace.row, end = OttoSpace.row, top = OttoSpace.tight, bottom = OttoSpace.row)) {
-                FillBelow(
-                    above = {
-                        HomeCarBlocks(car, scan, units, callLive, checkActions, onGo)
-                        if (!callLive) {
-                            if (rateAsk != null) CallRatingBlock(rateAsk.question, onRate = { onRate(rateAsk, it) }) else BuildOffer(car, onBuildOfferClosed)
-                        }
-                    },
-                    fill = { CallBlock(stringResource(if (callLive) R.string.home_return else R.string.call_otto), callAbout(car), onCall) },
-                    modifier = Modifier.heightIn(min = room),
-                )
+        val blocks = @Composable {
+            HomeCarBlocks(car, scan, units, callLive, checkActions, onGo)
+            if (!callLive) {
+                if (rateAsk != null) CallRatingBlock(rateAsk.question, onRate = { onRate(rateAsk, it) }) else BuildOffer(car, onBuildOfferClosed)
             }
+        }
+        if (car.pinsTheCall) PinnedCallBody(callAbout(car), callLive, onCall, blocks) else FilledCallBody(callAbout(car), callLive, onCall, blocks)
+    }
+}
+
+private val HomeCar.pinsTheCall: Boolean get() = this is HomeCar.Another && known != null
+
+@Composable
+private fun ColumnScope.FilledCallBody(about: String?, callLive: Boolean, onCall: () -> Unit, blocks: @Composable () -> Unit) {
+    BoxWithConstraints(Modifier.fillMaxWidth().weight(1f)) {
+        val room = maxHeight - OttoSpace.tight - OttoSpace.row
+        Column(Modifier.homeScroll()) {
+            FillBelow(
+                above = blocks,
+                fill = { CallBlock(stringResource(if (callLive) R.string.home_return else R.string.call_otto), about, onCall) },
+                modifier = Modifier.heightIn(min = room),
+            )
         }
     }
 }
+
+@Composable
+private fun ColumnScope.PinnedCallBody(about: String?, callLive: Boolean, onCall: () -> Unit, blocks: @Composable () -> Unit) {
+    Column(Modifier.fillMaxWidth().weight(1f).homeScroll(), verticalArrangement = Arrangement.spacedBy(OttoSpace.apart)) { blocks() }
+    CallFoot(about, callLive, onCall)
+}
+
+@Composable
+private fun Modifier.homeScroll(): Modifier =
+    verticalScroll(rememberScrollState()).padding(start = OttoSpace.row, end = OttoSpace.row, top = OttoSpace.tight, bottom = OttoSpace.row)
 
 @Composable
 private fun HomeTopBar(cars: List<SavedCar>, car: HomeCar, callLive: Boolean, picks: CarPicks, adapter: AdapterLamp, onGo: (Route) -> Unit) {

@@ -47,12 +47,15 @@ fun CallPill(text: String, about: String?, onClick: () -> Unit, modifier: Modifi
 }
 
 @Composable
-fun CarCallFoot(car: String, callLive: Boolean, onCall: () -> Unit) {
+fun CarCallFoot(car: String, callLive: Boolean, onCall: () -> Unit) = CallFoot(stringResource(R.string.home_call_about, car), callLive, onCall)
+
+@Composable
+fun CallFoot(about: String?, callLive: Boolean, onCall: () -> Unit) {
     Foot {
         if (callLive) {
             CallPill(stringResource(R.string.home_return), about = null, onCall)
         } else {
-            CallPill(stringResource(R.string.call_otto), stringResource(R.string.home_call_about, car), onCall)
+            CallPill(stringResource(R.string.call_otto), about, onCall)
         }
     }
 }

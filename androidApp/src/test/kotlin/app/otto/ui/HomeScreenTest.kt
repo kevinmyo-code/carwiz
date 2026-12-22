@@ -3,6 +3,7 @@ package app.otto.ui
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isSelected
@@ -26,9 +27,12 @@ import app.otto.model.Units
 import app.otto.theme.OttoTheme
 import app.otto.voice.BadCallWhy
 import app.otto.voice.CallRating
+import app.otto.voice.GuestVin
 import app.otto.voice.RateAsk
 import app.otto.voice.RateQuestion
+import app.otto.voice.VinLookup
 import app.otto.voice.check.CarCheck
+import app.otto.voice.check.ModelRecord
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.time.Clock
@@ -261,6 +265,28 @@ class HomeScreenTest {
         compose.onNodeWithText("All clear").assertDoesNotExist()
         compose.onNodeWithText("Codes").assertDoesNotExist()
         assertEquals(emptyList<Route>(), went)
+    }
+
+    @Test
+    fun aCheckedCarKeepsTheCallAboutItInReachWithoutScrolling() {
+        show(HomeCar.Another(checked()))
+        compose.onNodeWithText("About 2018 Honda Accord").assertIsDisplayed()
+        compose.onNodeWithText("Call Otto").assertIsDisplayed().performClick()
+        assertEquals(listOf("call"), taps)
+    }
+
+    @Test
+    fun aCheckedCarWithNoNameYetCallsAboutACarThatIsNotYours() {
+        show(HomeCar.Another(checked(given = GuestVin.LookedUp(adVin, VinLookup.UnknownVin), record = ModelRecord.CarUnknown)))
+        compose.onNodeWithText("About a car that's not yours").assertIsDisplayed()
+    }
+
+    @Test
+    fun duringACallACheckedCarKeepsTheWayBackToTheCallInReach() {
+        show(HomeCar.Another(checked()), callLive = true)
+        compose.onNodeWithText("Return to call").assertIsDisplayed().performClick()
+        compose.onNodeWithText("About 2018 Honda Accord").assertDoesNotExist()
+        assertEquals(listOf("call"), taps)
     }
 
     @Test

@@ -74,7 +74,7 @@ class CarCheckShotsTest {
     fun vinOnlyInDark() = shot("check-vin-only-dark", checked(), dark = true)
 
     @Test
-    fun theFootOfAVinOnlyCheckInLight() = shot("check-vin-only-foot-light", checked(), dark = false, upTo = "Call Otto")
+    fun theFootOfAVinOnlyCheckInLight() = shot("check-vin-only-foot-light", checked(), dark = false, upTo = "Not in your garage. Otto saves nothing about it.")
 
     @Test
     fun pluggedInInLight() = shot("check-plugged-in-light", pluggedIn, dark = false)

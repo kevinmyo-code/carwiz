@@ -63,7 +63,7 @@ Change a row of this table in the pull request that rebuilds the screen.
 
 Each screen has one element that is larger than everything else. The rest of the screen stays quiet.
 
-- On Home the loud element is the call block. On the call screen it is the state word in `hero`.
+- On Home the loud element is the call block, or the headline of [the car check](#the-car-check) once it has a result. On the call screen it is the state word in `hero`.
 - On a screen about one car it is the health word or the summary, set in `state` inside the status block.
 - A list screen has no `state` line. Its screen title in `title` is the loudest type.
 - Never put two `state` lines or two `hero` lines on one screen.
@@ -539,7 +539,7 @@ The spec gives no copy for these, so the build adds its own. Each one is a propo
 
 | Screen | Status | Shows | Loud thing | Goes to |
 | --- | --- | --- | --- | --- |
-| Home | Built | The car picker, the status block, the four car tiles or, with Not my car picked, the car check, the call rating after a call or the build offer, and the call block. See the Home list below. | The call block | Call block to Call. The car picker picks a car or Not my car, and its Add a car row goes to Add car. Adapter key to OBD adapter. Garage key to Garage. Settings gear to Settings. Codes tile to Car. Maintenance tile to Maintenance. Live data tile to Live data. Drive history tile to Drive history. Marker to Car details form. The status block opens nothing. |
+| Home | Built | The car picker, the status block, the four car tiles or, with Not my car picked, the car check, the call rating after a call or the build offer, and the call block, or the call pill at the foot once the car check has a result. See the Home list below. | The call block, or the headline of a car check with a result | Call block to Call. The car picker picks a car or Not my car, and its Add a car row goes to Add car. Adapter key to OBD adapter. Garage key to Garage. Settings gear to Settings. Codes tile to Car. Maintenance tile to Maintenance. Live data tile to Live data. Drive history tile to Drive history. Marker to Car details form. The status block opens nothing. |
 | Garage | Built | The cars and the adapter. See the Garage list below. | The title | Back to Home. A car block selects the car and goes to Car. The Not my car block selects a car that is not in the garage and goes to Home. Add car to Add car, found by scan. Marker to Car details form. Change adapter row to OBD adapter. |
 | OBD adapter | Built | Title "OBD adapter". The adapter this phone uses, then a block that finds adapters. See the OBD adapter list below. | The title | Back to Home. |
 | Car | Built | The car's status block, its codes, maintenance, how it was built, and scan. See the Car list below. | The health word in the status block, such as "Engine light on", "All clear", or "Not scanned yet" | Back to Home. Switch to Garage. Call pill to Call. Marker to Car details form. Maintenance row to Maintenance. Live data row to Live data. Health history block to Health history. Scan codes and Clear codes to Codes. |
@@ -580,7 +580,7 @@ Kevin simplified Home on 2026-12-16, to as few choices as possible, with Call Ot
 - The build offer, one block in the place of the call rating. Kevin picked it on 2026-12-22, and its copy is a proposal. It says "Otto looked up your F-150" (`build_offer`) in `heading`, then "Built in Dearborn, Michigan. Call him to hear the rest." (`build_offer_plant`) in `body` and `muted`, with a 48 dp close key. With no known plant the line is "365 hp when new. Call him to hear the rest." (`build_offer_power`). It has no call button, because the call block is right below.
   - It shows once for each car, when the car has a scan and its VIN gives the plant or the power with no warning. Close ends it. So does a call, once the user has heard Otto tell the facts.
   - It never shows during a call or beside the call rating, which comes first. `buildFactsToTell` in `shared/garage` holds the rest of these rules for both apps.
-- The call block. It fills the height that is left, and it is 168 dp high at least. When the content is taller than the screen, Home scrolls and the call block keeps its 168 dp. The dial mark, 248 dp, sits at the top right in `onCall`, and the block cuts it off 44 dp past its right edge and 52 dp past its top edge. On a short block the dial slides up, so that it always ends 8 dp above the words. In large text the block grows to fit its words. At the bottom left, "Call Otto" or "Return to call" in `hero`, and under it "About" and the car's name in `body`. Not my car says "About a car that's not yours", or the car's name once the check knows it. With no car, the second line is left out. The words are `home_call_about` and `home_call_about_another`. The whole block is one button.
+- The call block. It fills the height that is left, and it is 168 dp high at least. When the content is taller than the screen, Home scrolls and the call block keeps its 168 dp. The dial mark, 248 dp, sits at the top right in `onCall`, and the block cuts it off 44 dp past its right edge and 52 dp past its top edge. On a short block the dial slides up, so that it always ends 8 dp above the words. In large text the block grows to fit its words. At the bottom left, "Call Otto" or "Return to call" in `hero`, and under it "About" and the car's name in `body`. Not my car says "About a car that's not yours", or the car's name once the check knows it. With no car, the second line is left out. The words are `home_call_about` and `home_call_about_another`. The whole block is one button. When the car check has a result, [the call pill](#the-car-check) takes the place of the call block.
 - The blocks sit 12 dp from each side of the screen and 10 dp apart. The call block sits 12 dp above the bottom of the screen.
 
 The tile lines other than Codes' are proposals that Kevin has not signed off. The mockups showed "Oil due in 400 mi" and "Last drive 2 days ago"; the built tiles use the words the app already has, because those two need new reads.
@@ -597,7 +597,7 @@ The start is one `card` block.
 - "Not in your garage. Otto saves nothing about it."
 - The VIN of a garage car turns "Look it up" into "Open" and that car's name.
 
-The result has these blocks. The picker shows the year and the model, and the call block shows the whole name.
+The result has these blocks. The picker shows the year and the model, and the call pill shows the whole name.
 
 - One headline in a status block, with its word in `state`. `CheckHeadline` in `shared/voice` picks it for both apps, the worst first: the VINs differ, a permanent code is left after a clear, the codes were cleared a short time ago, codes are active, the codes were not read, the VIN is unknown or its lookup failed, the model has recalls, the recall lookup is still going, or nothing is found so far.
 - Only a VIN mismatch and faults that the car reports take the `alert` fill. Pending codes alone do not. "Nothing found so far" always says what is missing or that a fault can still hide.
@@ -606,6 +606,7 @@ The result has these blocks. The picker shows the year and the model, and the ca
 - "Reports on 2018 Accords", with the recall count and the two parts that owners complain about most. The recalls "cover some" of these cars. The app never says that one is open on this car.
 - "Before you pay", for a car the user might buy: three rows that open NHTSA, NICB, and VinAudit in the browser. They say free or paid and give no price. The address never holds the VIN.
 - "Check a different car", a quiet button that clears the check.
+- The call pill at the foot, as on Car, in place of the call block. A result is longer than the screen, so the pill stays in reach while the blocks scroll above it. It says "Call Otto" over "About" and the car's name, or "About a car that's not yours" while the check has no name. During a call it says "Return to call". The start keeps the call block.
 
 During a call the check only shows. It has no field and no buttons that change it, and a line tells the user to give Otto the VIN or ask him to read the car.
 
