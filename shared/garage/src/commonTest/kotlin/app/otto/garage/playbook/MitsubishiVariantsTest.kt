@@ -26,6 +26,9 @@ class MitsubishiVariantsTest {
     private fun bulletins(code: String, car: CarDetails): List<Int> =
         MITSUBISHI_VARIANTS.filter { it.covers(code(code), car) }.mapNotNull { (it.source as? Bulletin)?.nhtsaId }
 
+    private fun bulletinNumbers(code: String, car: CarDetails): List<String> =
+        MITSUBISHI_VARIANTS.filter { it.covers(code(code), car) }.mapNotNull { (it.source as? Bulletin)?.number }
+
     private fun ownerReports(code: String, car: CarDetails): Int =
         MITSUBISHI_VARIANTS.count { it.covers(code(code), car) && it.source is OwnerReports }
 
@@ -55,6 +58,50 @@ class MitsubishiVariantsTest {
         assertEquals(listOf(10057510), bulletins("C161E", car("Lancer Evolution", 2012)))
         assertEquals(emptyList(), bulletins("C161E", car("Lancer Evolution", 2006)))
         assertEquals(emptyList(), bulletins("C161E", car("Outlander", 2012, 3.0)))
+    }
+
+    @Test
+    fun theColdWeatherSoftwareFixForTheAwcPumpCodeStopsAt2011() {
+        assertEquals(listOf("TSB-14-22-005", "TSB-11-22-002"), bulletinNumbers("C161E", car("Lancer Evolution", 2010)))
+        assertEquals(listOf("TSB-14-22-005"), bulletinNumbers("C161E", car("Lancer Evolution", 2012)))
+    }
+
+    @Test
+    fun theFalseMisfireBulletinIsForTheOldEvoAndNotThePlainLancer() {
+        listOf("Lancer Evolution", "Evo VIII", "evo 8").forEach { name ->
+            assertEquals(listOf("TSB-06-13-004"), bulletinNumbers("P0302", car(name, 2004)), name)
+        }
+        assertEquals(emptyList(), bulletinNumbers("P0300", car("Lancer", 2004, 2.0)))
+        assertEquals(emptyList(), bulletinNumbers("P0300", car("Lancer Evolution", 2006)))
+    }
+
+    @Test
+    fun theIdleLearningBulletinIsForTheTurboCarsOnly() {
+        assertEquals(listOf("TSB-08-13-006REVIII"), bulletinNumbers("P1320", car("Lancer Evolution", 2009)))
+        assertEquals(listOf("TSB-08-13-006REVIII"), bulletinNumbers("P1320", car("Lancer", 2009, 2.0, turbo = true)))
+        assertEquals(emptyList(), bulletinNumbers("P1320", car("Lancer", 2008, 2.0)))
+    }
+
+    @Test
+    fun theCamshaftSensorSupportIsForTheTwoLiterLancerOnly() {
+        assertEquals(listOf("TSB-07-11-001", "TSB-06-13-006REV"), bulletinNumbers("P0335", car("Lancer", 2004, 2.0)))
+        assertEquals(listOf("TSB-06-13-006REV"), bulletinNumbers("P0335", car("Lancer", 2005, 2.4)))
+    }
+
+    @Test
+    fun theOxygenSensorSoftwareIsForTheLargerLancerOnly() {
+        assertEquals(listOf("TSB-06-13-007"), bulletinNumbers("P0134", car("Lancer", 2006, 2.4)))
+        assertEquals(emptyList(), bulletinNumbers("P0134", car("Lancer", 2006, 2.0)))
+        assertEquals(listOf("TSB-06-13-007"), bulletinNumbers("P0134", car("Outlander", 2006)))
+    }
+
+    @Test
+    fun theRelayRecallIsForTheCarsBuiltFromLate2014() {
+        val recall = "Safety Recall SR-17-005"
+        assertTrue(recall in bulletinNumbers("U0100", car("Outlander", 2017, 3.0)))
+        assertTrue(recall in bulletinNumbers("U0100", car("Lancer Evolution", 2015)))
+        assertFalse(recall in bulletinNumbers("U0100", car("Outlander", 2014, 3.0)))
+        assertFalse(recall in bulletinNumbers("U0100", car("Outlander Sport", 2017)))
     }
 
     @Test

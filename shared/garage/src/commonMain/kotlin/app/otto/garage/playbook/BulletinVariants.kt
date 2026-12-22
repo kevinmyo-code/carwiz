@@ -63,11 +63,11 @@ internal val BULLETIN_VARIANTS = listOf(
         Bulletin("Ford", "TSB 26-2067", 11029554),
     ),
     PlaybookVariant(
-        listOf(CarMatch("Mitsubishi", setOf("Outlander"), 2014..2016)),
-        codes("P0171"),
-        "On 2014-2016 Outlanders, Mitsubishi found P0171 can come on falsely, and fixed it with new engine computer software at " +
-            "a dealer.",
-        Bulletin("Mitsubishi", null, 10091904),
+        listOf(outlander(2014..2016, liters = 2.4)),
+        codes("P0171", "P0139"),
+        "On 2014-2016 Outlanders with the 2.4L built before late March 2016, Mitsubishi found P0171 can come on falsely when the car " +
+            "idles in hot weather, and P0139 can come on falsely too. A dealer updates the engine computer.",
+        Bulletin("Mitsubishi", "TSB-16-13-002", 10091904),
     ),
     PlaybookVariant(
         listOf(
@@ -150,11 +150,11 @@ internal val BULLETIN_VARIANTS = listOf(
         Bulletin("Ford", "TSB 19-2384", 10169890),
     ),
     PlaybookVariant(
-        listOf(CarMatch("Mitsubishi", setOf("Outlander"), 2007..2008)),
+        listOf(outlander(2007..2008, liters = 3.0)),
         codes("P0300", "P0301", "P0302", "P0303", "P0304", "P0305", "P0306"),
-        "For 2007-2008 Outlanders, Mitsubishi issued engine computer software for these misfire codes and a rough idle. Ask a " +
-            "dealer whether the car has it before replacing ignition parts.",
-        Bulletin("Mitsubishi", null, 10024797),
+        "For 2007-2008 Outlander V6s that idle rough after a cool start, at about 50 °F, with these misfire codes, Mitsubishi issued " +
+            "engine computer software. Ask a dealer whether the car has it before replacing ignition parts.",
+        Bulletin("Mitsubishi", "TSB-08-13-007", 10024797),
     ),
     PlaybookVariant(
         listOf(
