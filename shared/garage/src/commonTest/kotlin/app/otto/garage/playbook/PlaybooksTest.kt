@@ -1,5 +1,6 @@
 package app.otto.garage.playbook
 
+import app.otto.model.RepairKind
 import app.otto.obd.CodeMeaning
 import app.otto.obd.CodeMeanings
 import app.otto.obd.DtcCode
@@ -116,6 +117,13 @@ class PlaybooksTest {
             first
         }
         assertEquals(playbooks, playbooks.distinct())
+    }
+
+    @Test
+    fun codesWithNoLiveTestStillPointToTheirLikelyRepair() {
+        assertTrue(assertNotNull(Playbooks.of(code("P0016"))).causes.any { RepairKind.TimingChain in it.kinds })
+        assertTrue(assertNotNull(Playbooks.of(code("P0325"))).causes.any { RepairKind.KnockSensor in it.kinds })
+        assertTrue("a scan tool that reads the transmission module" in assertNotNull(Playbooks.of(code("P0700"))).fix)
     }
 
     @Test

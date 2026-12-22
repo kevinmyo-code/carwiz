@@ -23,12 +23,14 @@ data class SimCar(
     val odometerKm: Double? = null,
     val comesBack: List<String> = emptyList(),
     val misfires: SimMisfires? = null,
+    val bmwCodes: List<String> = emptyList(),
     private val monitorsIncomplete: Boolean = false,
 ) {
     init {
         require(vin.length == VIN_LENGTH) { "a VIN has $VIN_LENGTH characters, not ${vin.length}" }
         live.forEach { (pid, values) -> require(values.isNotEmpty()) { "${pid.key} needs at least one value" } }
         (stored + pending + permanent + comesBack + listOfNotNull(frame?.code)).forEach { require(CODE.matches(it)) { "$it is not a trouble code like P0301" } }
+        bmwCodes.forEach { require(BMW_CODE.matches(it)) { "$it is not a four-digit BMW engine code like 2A37" } }
     }
 
     fun after(command: String): SimCar =
@@ -56,6 +58,7 @@ data class SimCar(
             PERMANENT -> codesAnswer(PERMANENT, permanent)
             CLEAR -> listOf(CLEAR + ANSWERED)
             TESTS -> testsAnswer(request.getOrNull(1) ?: return "?")
+            BMW_FAULT_MEMORY -> listOf(BMW_FAULT_MEMORY + ANSWERED, bmwCodes.size) + bmwCodes.flatMap { code -> code.chunked(2).map { it.toInt(16) } + BMW_FAULT_PRESENT }
             VEHICLE -> vin.takeIf { request.getOrNull(1) == VIN_PID }?.let { listOf(VEHICLE + ANSWERED, VIN_PID, 1) + it.map(Char::code) }
             else -> null
         }
@@ -130,6 +133,8 @@ data class SimCar(
         const val PERMANENT = 0x0A
         const val VEHICLE = 0x09
         const val TESTS = 0x06
+        const val BMW_FAULT_MEMORY = 0x18
+        const val BMW_FAULT_PRESENT = 0x24
         const val ALL_CYLINDERS = 0xA1
         const val LAST_TEN_AVERAGE = 0x0B
         const val THIS_DRIVE = 0x0C
@@ -149,6 +154,7 @@ data class SimCar(
         const val SEGMENT_INDICES = 16
         val HEX = Regex("(?:[0-9A-F]{2})+")
         val CODE = Regex("[PCBU][0-3][0-9A-F]{3}")
+        val BMW_CODE = Regex("[0-9A-F]{4}")
         val LETTERS = "PCBU"
 
         fun codeBytes(code: String): List<Int> {

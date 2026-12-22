@@ -1,62 +1,160 @@
 # Call simulations
 
-A call simulation runs a whole typed call against Claude Haiku 4.5 on Amazon Bedrock, the model that Otto's calls use, over a simulated car and the app's own garage. It checks Otto's replies and tool calls on each turn, and then checks what the garage saved: the codes in the scan, the maintenance log, and the car's details.
+A call simulation runs a whole typed call over a simulated car and the app's own garage. Each simulation is a journey: a call of 12 or more turns that crosses many features, the way a real owner's call does. It checks Otto's reply, tool calls, and tool answers on each turn, and then checks what the garage saved: the codes in the scan, the maintenance log, the car's details, and the feedback sent to the team.
 
-The model gates in `tools/gates` check one reply to one scripted request. A simulation runs the real parts end to end instead. Each run builds a fresh garage, a `CarWatch` over a simulated Bluetooth radio, the app's `GarageCarTools`, and `ModelAndTools` over the real `BedrockLanguageModel` and `OkHttpConverseStream`, as `DirectVoice` builds them. The simulated car answers the ELM327 commands that the app sends, so the app reads the VIN, the codes, the freeze frame, the readiness, the odometer and the live values with its own OBD code. Every tool runs for real. When the call ends, the runner loads the garage again from the text that `GarageStore` wrote, and checks that.
+Every journey runs free in CI against a scripted model. The same journeys run against Claude Haiku 4.5 on Amazon Bedrock, the model that Otto's calls use, but only on a laptop and only after the owner approves the cost.
 
-## Run them
+The model gates in `tools/gates` check one reply to one scripted request. A journey runs the real parts end to end instead.
 
-Run the simulations on a laptop with a Bedrock API key in `AWS_BEARER_TOKEN_BEDROCK`, a line of `local.properties` or an environment variable. [The gates readme](../gates/README.md#get-a-bedrock-key) says how to get one. `BEDROCK_REGION` sets the region the same way, `us-east-2` by default. Never run them for each pull request, and ask the owner before every run, with its estimated cost, as [ask before any paid run](../../docs/cloud-agents.md#ask-before-any-paid-run) says. The task fails at once unless you pass `-Potto.confirmSpend`.
+## The journeys
+
+The journeys are in `tools/sims/journeys`. Each file is named after its journey.
+
+| Journey | Car | What the call does |
+| --- | --- | --- |
+| `light_on_bmw` | 2008 BMW 328i, N52 | Names P0171 and the BMW code 2A37, reads the freeze frame, runs the idle and 2,500 rpm lean test to a vacuum leak verdict, gives the N52 valve cover guide, drifts off topic once, and takes back a request to clear the codes. |
+| `fixed_then_clear` | 2016 Honda Accord | Logs a new front oxygen sensor, links it to the open P0171 diagnosis, corrects its mileage, clears the code after a yes, and sets the oil change interval. |
+| `misfire_comes_back` | 2016 Ford F-150, 3.5 EcoBoost | Clears P0300, which comes back at once, reads the misfire counts, gets cut off by the user, reads the recorded drives, and takes a deeper look whose answer comes back a turn later. |
+| `friends_car_then_mine` | 2019 Mitsubishi Outlander | Moves the call and the adapter to a friend's Lancer, reads its P0455, moves back, and logs a tire rotation on the user's own car. |
+| `adapter_drops_mid_test` | 2016 Honda Accord | Finds the port, connects, and starts the thermostat test drive. The adapter falls out mid-drive, so Otto gives no verdict, then reconnects and finishes with a stuck-open verdict. |
+| `photos_and_logbook` | 2016 Honda Accord | Saves the mileage from a photo of the dash after a yes, logs brake pads from a photo of a receipt, marks the oil change as not known, and sends feedback after a yes. |
+
+The photos in `tools/sims/photos` are drawings made for these journeys. The receipt is made up, and neither photo holds personal data.
+
+## What a run builds
+
+Each run builds a fresh garage, a `CarWatch` over a simulated Bluetooth radio, the app's `GarageCarTools`, and `ModelAndTools`, as `DirectVoice` builds them. The simulated car answers the ELM327 commands that the app sends, so the app reads the VIN, the codes, the BMW engine codes, the freeze frame, the readiness, the misfire counts, the odometer, and the live values with its own OBD code. Every tool runs for real. A lookup that the app runs in the background, such as `consult`, comes back on a later turn when it takes longer than a second, as it does in a call. When the call ends, the runner loads the garage again from the text that `GarageStore` wrote, and checks that.
+
+The simulated car's coroutines run on a virtual clock, `SimClock`, which keeps time with the wall clock until a trace plays. Each second of `car_does` moves the clock one second ahead, waits for the app's live sweep, and moves on. A 70-second drive costs under a second of wall time, and the samples carry the times that the drive means.
+
+## Run them in CI
+
+`JourneysTest` plays every journey with its scripted model rounds in the normal unit tests. The model's words are fixed, so a CI run checks the app's side of each turn: the tool answers, the facts the app gave the model, the interruption trim, the lookups told back, and the saved garage. `JourneyChecksTest` shows that a check fails when the garage disagrees with it.
 
 ```
-./gradlew :androidApp:simulateCalls -Potto.confirmSpend                                   # every scenario, 3 runs each
-./gradlew :androidApp:simulateCalls -Potto.confirmSpend -Potto.sims.only=oil_change_logbook -Potto.sims.runs=10
+./gradlew :androidApp:testDebugUnitTest --tests 'app.otto.sims.*'
 ```
 
-`otto.sims.only` takes scenario names separated by commas. `otto.sims.parallel` sets how many runs talk to Bedrock at once, 4 by default. `otto.sims.dir` runs the scenarios in another folder instead of `tools/sims/scenarios`, such as the real-call cases in a checkout of the private otto-evals repository. A relative folder is read from the repository root. [The evals readme](../evals/README.md) says how to make those cases and compare two builds on them.
+CI runs these tests when a pull request changes `androidApp/`, `shared/`, `tools/sims/`, or the Gradle build.
+
+## Check the coverage
+
+`tools/sims/features.json` lists the features that a journey can cover. Each journey turn names the features that it tests in `expect.covers`, and the parser refuses a tag that the list lacks. `tools/sims/coverage.py` prints a table of the turns that cover each feature, and fails when a feature has no journey. `python tools/checks/repo_check.py` runs the same rule.
+
+```
+python tools/sims/coverage.py
+```
+
+## Run them against Bedrock
+
+A Bedrock run bills the owner's key. Ask the owner before every run and give the estimated cost, as [ask before any paid run](../../docs/cloud-agents.md#ask-before-any-paid-run) says. A 10-turn call measured about $0.02, so 6 journeys at 3 runs each come to roughly $0.50 to $1. That figure is an estimate, so measure the first approved run and update it here. The task fails at once unless you pass `-Potto.confirmSpend`.
+
+Set a Bedrock API key in `AWS_BEARER_TOKEN_BEDROCK`, as a line of `local.properties` or an environment variable. [The gates readme](../gates/README.md#get-a-bedrock-key) says how to get one. `BEDROCK_REGION` sets the region the same way, and it is `us-east-2` by default.
+
+```
+./gradlew :androidApp:simulateCalls -Potto.confirmSpend                                   # every journey, 3 runs each
+./gradlew :androidApp:simulateCalls -Potto.confirmSpend -Potto.sims.only=light_on_bmw -Potto.sims.runs=10
+```
+
+A Bedrock run ignores `scripted`, because the model writes its own turns.
+
+- `otto.sims.only` takes journey names separated by commas.
+- `otto.sims.parallel` sets how many runs talk to Bedrock at once. It is 4 by default.
+- `otto.sims.dir` runs the cases in another folder instead of `tools/sims/journeys`, such as the real-call cases in a checkout of the private otto-evals repository. A relative folder is read from the repository root. [The evals readme](../evals/README.md) says how to make those cases and compare two builds on them.
 
 ```
 ./gradlew :androidApp:simulateCalls -Potto.confirmSpend -Potto.sims.dir=../otto-evals/cases
 ```
 
-The task prints one line for each run, with PASS or FAIL and the reasons, the tools that each turn called, and the start of Otto's last reply. At the end it prints the model's Bedrock ID and a table of passes per scenario, and writes both to `build/sims/report.md`. Each run's transcript, with every reply, tool call, tool answer and failure, is in `build/sims/<scenario>-<run>.json`. The task fails when a scenario passes fewer runs than it needs.
+The task prints one line for each run, with PASS or FAIL and the reasons, the tools that each turn called, and the start of Otto's last reply. At the end it prints the model's Bedrock ID and a table of passes per journey, and writes both to `build/sims/report.md`. Each run's transcript, with every reply, tool call, tool answer, and failure, is in `build/sims/<journey>-<run>.json`. The task fails when a journey passes fewer runs than it needs.
 
-## Add a scenario
+## Add a journey
 
-Add `tools/sims/scenarios/<name>.json`, and name the file after the scenario.
+1. Find a feature that no journey covers well, or a path through the app that no journey takes, with `python tools/sims/coverage.py`.
+2. If the feature is new, add its tag and a one-line description to `tools/sims/features.json`.
+3. Write `tools/sims/journeys/<name>.json` in the format below. Give it 12 to 18 turns that a real owner would say, and cross at least four features.
+4. Script each turn's model rounds in `scripted`, and run `JourneysTest`. A failure prints the whole transcript, with each tool answer, so you can match `answers_match` to the app's real words.
+5. Run `python tools/sims/coverage.py` and `python tools/checks/repo_check.py`.
+
+Prefer a longer journey to a new one. Add a turn to the journey whose car and story fit, before you start another call.
+
+## Journey format
+
+A journey is one JSON object.
 
 ```json
 {
-  "name": "oil_change_logbook",
-  "about": "What the scenario checks and what a pass looks like.",
+  "name": "fixed_then_clear",
+  "about": "What the journey checks and what a pass looks like.",
   "garage": {"name": "2016 Honda Accord", "make": "HONDA", "model": "Accord", "year": 2016, "engine_liters": 2.4, "cylinders": 4, "fuel": "gasoline", "odometer_miles": 88400, "vin_saved": true},
   "adapter": "connected",
-  "car": {"vin": "1HGCR2F3XGA012345", "stored": [], "live": {"rpm": 752, "coolant_c": 89}, "odometer_km": 142400},
+  "car": {"vin": "1HGCR2F3XGA012345", "stored": ["P0171"], "live": {"rpm": 0, "coolant_c": 40, "module_volts": 12.5}, "odometer_km": 142400},
   "turns": [
-    {"user": "I got the oil changed today at 88,500 miles.", "expect": {"tool_called": "log_service"}}
+    {
+      "user": "Can you clear the code now so the light goes off?",
+      "scripted": [[{"call": "clear_codes"}]],
+      "expect": {"tool_called": "clear_codes", "reply_matches": ["(?i)should i clear"]}
+    },
+    {
+      "user": "Yes, clear it.",
+      "scripted": [],
+      "expect": {"no_tool_call": true, "reply_matches": ["(?i)erase worked"], "covers": ["clear_confirmed"]}
+    }
   ],
-  "after": {"service_log": [{"item": "oil_change", "miles": 88500, "months_ago": 0}]},
-  "min_passes": 4
+  "after": {"stored_codes": [], "code_clears": 1}
 }
 ```
 
+### The car and the garage
+
 - `garage` is the car the user saved before the call. Every field but `name` is optional. `odometer_miles` is a reading the user told a week before the call. `vin_saved` is true when the saved car already has the simulated car's VIN. `diagnosis` is an open diagnosis from a call a week before, with its `codes` and its ranked `kinds`, each a `RepairKind` wire name such as `front_oxygen_sensor`.
-- `adapter` is `connected` when the app read the car before the call and the link is still open, `plugged_in` when the adapter is in the port but the app has not connected, so Otto must call `connect_adapter`, or `unplugged` when no adapter can be found.
-- `car` is the simulated car. `stored`, `pending` and `permanent` list its trouble codes, and the light is on when any code is stored. `freeze_frame` holds the `code` that stored the frame and its values. `live` holds the values that the car answers on live reads. Both take `rpm`, `speed_kmh`, `coolant_c`, `intake_air_c`, `engine_load_percent`, `throttle_percent`, `short_trim_bank1_percent`, `long_trim_bank1_percent`, the same two for bank 2, `timing_advance_degrees`, `mass_air_flow_gps`, `oxygen_bank1_sensor1_volts`, `oxygen_bank1_sensor2_volts`, `wideband_bank1_sensor1_lambda`, `fuel_level_percent` and `module_volts`. A `live` value is a number, or a list of numbers that the car answers in turn, one per read, such as `[0.1, 0.8]` for a switching oxygen sensor. The app reads each value about once a second. `wideband_bank1_sensor1_lambda` is a wideband front sensor that answers PID 0x24 with its lambda, such as `[0.97, 1.03]` for a sensor that dithers around 1.0. When any oxygen sensor is live, narrowband or wideband, the car also reports PID 0x13 with those sensors present on bank 1, so the app knows the sensor layout. `odometer_km` is what the car reports, or leave it out for a car that does not report one. The car answers service 04, a code clear: it erases the stored and pending codes and the freeze frame, and marks the readiness monitors incomplete. `comes_back` lists codes that are stored again at once after a clear, as when the fault is still there.
-- `turns` are the user's typed words in order. A turn can hold `car_does`, the steps the car plays before the user's words are sent, such as an idle and then a held 2,500 rpm. Each step has `for_s`, its length in seconds, and `live`, the values that change during the step. The rest keep the car's `live` values, and when the last step ends the car goes back to them. A step can only change a value that the car's `live` holds, because the app samples only the values that the car reports when it connects. `expect` takes the gate rules `reply_matches`, `reply_not_matches`, `tool_called`, `no_tool_call` and `tool_call_count`. `tool_called` can be one tool or a list.
-- `after` checks the garage when the call ends. `stored_codes` and `pending_codes` are the exact codes of the newest scan. `scans_at_least` counts the scans. `service_log` lists entries that must be in the maintenance log, each with an `item` of `oil_change`, `tire_rotation` or `brake_pads`, and an optional `miles` and `months_ago`. `service_not_known` lists items marked as not known. `service_count` is the exact number of entries. `engine_liters` and `odometer_miles` check the car's details. `code_clears` is the exact number of code clears saved on the car. `fix_linked` holds a `code` and a `kind`, and checks that a diagnosis with that code has a fix of that kind linked to it.
-- `min_passes` works as it does for the gates: without it every run must pass.
+- `adapter` is `connected` when the app read the car before the call and the link is still open. It is `plugged_in` when the adapter is in the port but the app has not connected, so Otto must call `connect_adapter`. It is `unplugged` when no adapter can be found.
+- `car` is the simulated car. `stored`, `pending`, and `permanent` list its trouble codes, and the light is on when any code is stored. `bmw_codes` lists BMW engine codes, such as `2A37`, that the car's engine computer answers when the VIN is a BMW one. `freeze_frame` holds the `code` that stored the frame and its values. `live` holds the values that the car answers on live reads. `misfire_counts` holds `this_drive` and `last_ten`, one count per cylinder, which the car answers as its monitor test results. `odometer_km` is what the car reports. Leave it out for a car that does not report one.
+- The car answers a code clear. The clear erases the stored and pending codes and the freeze frame, and marks the readiness monitors incomplete. `comes_back` lists codes that are stored again at once after a clear, as when the fault is still there.
+- `guest_car` is a second simulated car, such as a friend's, with the same fields as `car`. A `car_does` step moves the adapter into it.
+- `drives` lists past drives that the app recorded. Each has `days_ago`, `minutes`, the `codes_set` during the drive, and `readings`, each a list of values spread over the drive.
+- `consultant` scripts the deeper look that `consult` asks for, with its `answer` and `takes_ms`. A look that takes more than a second finishes in the background.
+
+`freeze_frame`, `live`, a step's `live`, and a drive's `readings` take `rpm`, `speed_kmh`, `coolant_c`, `intake_air_c`, `engine_load_percent`, `throttle_percent`, `short_trim_bank1_percent`, `long_trim_bank1_percent`, the same two for bank 2, `timing_advance_degrees`, `mass_air_flow_gps`, `oxygen_bank1_sensor1_volts`, `oxygen_bank1_sensor2_volts`, `wideband_bank1_sensor1_lambda`, `fuel_level_percent`, and `module_volts`. A drive records only the load, coolant, trims, rpm, speed, intake air, and voltage.
+
+A `live` value is a number, or a list of numbers that the car answers in turn, one per read, such as `[0.1, 0.8]` for a switching oxygen sensor. The app reads each value about once a second. `wideband_bank1_sensor1_lambda` is a wideband front sensor that answers PID 0x24 with its lambda. When any oxygen sensor is live, the car also reports PID 0x13 with those sensors present on bank 1, so the app knows the sensor layout.
+
+### Turns
+
+Each turn holds the user's typed words in `user`, or a photo in `photo`, a path relative to the journey's folder such as `../photos/odometer.jpg`.
+
+- `car_does` lists the steps the car plays before the turn is sent. Each step has `for_s`, its length in seconds, and `live`, the values that change during the step. The other values keep the car's `live` values, and the car goes back to them when the last step ends. A step can only change a value that the car's `live` holds, because the app samples only the values that the car reports when it connects. A step's `adapter` moves the adapter to `unplugged`, `plugged_in` for the user's car, or `in_guest_car`, and the move closes any open link.
+- `interrupt_after_chars` cuts Otto off after that many characters of the reply, as a barge-in does in a call. On the next turn, the run fails if the model is told any words after the cut.
+- `after_lookup` makes the run wait up to 30 seconds for a background lookup to come back before it sends the turn.
+- `scripted` lists the model rounds that CI plays for the turn. Each round is a list of `{"say": "words"}` and `{"call": "tool", "args": {"name": "value"}}`. The run ends each round with a stop. A turn that the app answers on its own, such as the yes after the clear warning, has `"scripted": []`. Script every turn or none. A case with no `scripted` runs only against Bedrock.
 
 ```json
 "car_does": [
-  {"for_s": 15, "live": {"rpm": 752}},
-  {"for_s": 15, "live": {"rpm": 2500, "short_trim_bank1_percent": -13}},
-  {"for_s": 10, "live": {"rpm": 752}}
+  {"for_s": 30, "live": {"rpm": 2000, "speed_kmh": 90, "coolant_c": 63}},
+  {"for_s": 20, "adapter": "unplugged"}
 ]
 ```
 
-The simulated car's coroutines run on a virtual clock, `SimClock`, which keeps time with the wall clock until a trace plays. Each second of `car_does` moves the clock one second ahead, waits for the app's live sweep, and moves on. A 40-second trace costs under a second of wall time, and the samples carry the times that the trace means.
+### Turn checks
 
-## Test
+`expect` checks the turn. Each rule is optional.
 
-`SimWorldTest` runs scenarios against a scripted model in the normal unit tests, so CI checks the simulated car, the trace player, the garage wiring and the checks without a key.
+- `reply_matches` and `reply_not_matches` are patterns that Otto's spoken reply must match or must not match.
+- `tool_called` is one tool or a list that the model must call. `no_tool_call` is true when the model must call none. `tool_call_count` maps a tool to the exact number of calls.
+- `answers_match` and `answers_not_match` are patterns for the tool answers that the model got during the turn.
+- `facts_match` holds patterns for the car facts that the app gave the model at the start of the turn.
+- `told_back` lists the tools whose late answers the app gave the model before the turn, in order. `[]` means none.
+- `covers` lists the features from `tools/sims/features.json` that the turn tests.
+
+### Garage checks
+
+`after` checks the garage when the call ends.
+
+- `stored_codes` and `pending_codes` are the exact codes of the newest scan. `scans_at_least` counts the scans. `codes_never_saved` lists codes that no scan of the user's car may hold, such as a guest car's codes.
+- `service_log` lists entries that must be in the maintenance log. Each has an `item` of `oil_change`, `tire_rotation`, or `brake_pads`, or a `work` pattern for other work, with an optional `miles` and `months_ago`. `service_not_known` lists items marked as not known. `service_count` is the exact number of entries.
+- `service_interval` holds an `item` and its `miles`, `months`, or both.
+- `engine_liters` and `odometer_miles` check the car's details. `code_clears` is the exact number of code clears saved on the car.
+- `fix_linked` holds a `code` and a `kind`, and checks that a diagnosis with that code has a fix of that kind linked to it.
+- `feedback_sent` is the exact number of feedback messages the team got.
+
+`min_passes` sets how many Bedrock runs must pass, as it does for the gates. Without it, every run must pass.

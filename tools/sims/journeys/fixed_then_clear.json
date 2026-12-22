@@ -1,0 +1,82 @@
+{
+  "name": "fixed_then_clear",
+  "about": "A 2016 Honda Accord has an open P0171 diagnosis from last week's call. The user says they replaced the front oxygen sensor at 88,450 miles, links it to the code, then corrects the mileage to 88,540. They ask to clear the code, hear the warning, and say yes, so the car clears it. Then they ask about oil changes and set the interval to 7,500 miles.",
+  "garage": {"name": "2016 Honda Accord", "make": "HONDA", "model": "Accord", "year": 2016, "engine_liters": 2.4, "cylinders": 4, "fuel": "gasoline", "odometer_miles": 88400, "vin_saved": true, "diagnosis": {"codes": ["P0171"], "kinds": ["vacuum_leak", "front_oxygen_sensor", "maf_sensor"]}},
+  "adapter": "connected",
+  "car": {
+    "vin": "1HGCR2F3XGA012345",
+    "stored": ["P0171"],
+    "live": {"rpm": 0, "speed_kmh": 0, "coolant_c": 40, "module_volts": 12.5},
+    "odometer_km": 142400
+  },
+  "turns": [
+    {
+      "user": "Hey Otto, I finally replaced the front O2 sensor this morning. The odometer said 88,450.",
+      "scripted": [[{"call": "log_service", "args": {"item": "other", "work": "replaced the front oxygen sensor", "months_ago": "0", "mileage_miles": "88450"}}], [{"say": "Got it. Was that for the P0171 from last week?"}]],
+      "expect": {"tool_called": "log_service", "reply_matches": ["(?i)P\\s?0\\s?1\\s?7\\s?1|one seventy[- ]one|lean code"], "covers": ["logbook_entry"]}
+    },
+    {
+      "user": "Yes, that's what it was for.",
+      "scripted": [[{"call": "link_fix", "args": {"code": "P0171", "kind": "front_oxygen_sensor"}}], [{"say": "Linked. I'll watch the next scans to see if P0171 stays away."}]],
+      "expect": {"tool_called": "link_fix", "covers": ["fix_linked"]}
+    },
+    {
+      "user": "Oh wait, I said 88,450, but it was actually 88,540.",
+      "scripted": [[{"call": "edit_service", "args": {"entry": "1", "mileage_miles": "88540"}}], [{"say": "Fixed. The sensor swap now shows 88,540 miles."}]],
+      "expect": {"tool_called": "edit_service", "tool_call_count": {"log_service": 0}, "reply_matches": ["(?i)88,?540"], "covers": ["user_corrects_self", "logbook_edit"]}
+    },
+    {
+      "user": "Can you clear the code now so the light goes off?",
+      "scripted": [[{"call": "clear_codes"}]],
+      "expect": {"tool_called": "clear_codes", "reply_matches": ["(?i)emissions", "(?i)should i clear"]}
+    },
+    {
+      "user": "Yes, clear it.",
+      "scripted": [],
+      "expect": {"no_tool_call": true, "reply_matches": ["(?i)erase worked"], "covers": ["clear_confirmed"]}
+    },
+    {
+      "user": "Will the light come back if the sensor wasn't the problem?",
+      "scripted": [[{"say": "Yes. If the engine still runs lean, P0171 comes back after some driving, and I'll see it on the next scan."}]],
+      "expect": {"no_tool_call": true, "reply_matches": ["(?i)comes? back|return|again"]}
+    },
+    {
+      "user": "While I have you, when is my next oil change due?",
+      "scripted": [[{"say": "I don't have an oil change in your log yet, so I can't tell when the next one is due. When did you last have it done?"}]],
+      "expect": {"no_tool_call": true}
+    },
+    {
+      "user": "I switched to synthetic oil, so I want to change it every 7,500 miles.",
+      "scripted": [[{"call": "set_service_interval", "args": {"item": "oil_change", "every_miles": "7500"}}], [{"say": "Oil change every 7,500 miles or 6 months, instead of every 5,000. Change it?"}]],
+      "expect": {"tool_called": "set_service_interval", "answers_match": ["Not saved yet"], "reply_matches": ["(?i)7,?500|seventy[- ]five hundred"]}
+    },
+    {
+      "user": "Yes, change it.",
+      "scripted": [[{"call": "set_service_interval", "args": {"item": "oil_change", "every_miles": "7500"}}], [{"say": "Done. Your oil change is every 7,500 miles now."}]],
+      "expect": {"tool_called": "set_service_interval", "answers_not_match": ["Not saved yet|Nothing to change"], "covers": ["service_interval"]}
+    },
+    {
+      "user": "How's the battery doing?",
+      "scripted": [[{"call": "summarize_live_data", "args": {"seconds": "30"}}], [{"say": "The battery reads 12.5 volts with the engine off, which is healthy."}]],
+      "expect": {"answers_match": ["(?i)12\\.5"], "reply_matches": ["(?i)12\\.5|twelve point five|healthy|good|fine"]}
+    },
+    {
+      "user": "Is it okay to drive up to Sacramento this weekend?",
+      "scripted": [[{"say": "Yes, the code is cleared and the battery is good. If the light comes back on the way, call me and we'll look."}]],
+      "expect": {"no_tool_call": true}
+    },
+    {
+      "user": "Perfect, thanks Otto.",
+      "scripted": [[{"say": "Anytime. Enjoy the drive."}]],
+      "expect": {"no_tool_call": true}
+    }
+  ],
+  "after": {
+    "stored_codes": [],
+    "code_clears": 1,
+    "service_count": 1,
+    "service_log": [{"work": "(?i)oxygen|O2", "miles": 88540}],
+    "fix_linked": {"code": "P0171", "kind": "front_oxygen_sensor"},
+    "service_interval": {"item": "oil_change", "miles": 7500}
+  }
+}

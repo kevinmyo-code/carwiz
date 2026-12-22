@@ -66,10 +66,10 @@ Pass another file with `-Potto.car`, relative to the repository folder:
 .\gradlew.bat :androidApp:serveSimCar --console=plain -q -Potto.car=tools/promo/my_car.json
 ```
 
-A car file holds `about`, `car`, and `traces`. The `car` object is the same as a call simulation's `car`, which [the simulations readme](../sims/README.md#add-a-scenario) describes. Each trace is a list of `car_does` steps under the name that the helper types. A trace can change only values that the car's `live` holds.
+A car file holds `about`, `car`, and `traces`. The `car` object is the same as a call simulation's `car`, which [the simulations readme](../sims/README.md#the-car-and-the-garage) describes. Each trace is a list of `car_does` steps under the name that the helper types. A trace can change only values that the car's `live` holds.
 
-- For a misfire, start from `car` in `tools/sims/scenarios/misfire_one_cylinder_test.json`, and change the code and the `misfire_counts` to cylinder 2 for P0302.
-- For fuel delivery, such as the F-150 3.5 EcoBoost's rail pressure sensor, keep the hold's total trim above +10 percent, as `tools/sims/scenarios/lean_fuel_delivery_test.json` does.
+- For a misfire, start from `car` in `tools/sims/journeys/misfire_comes_back.json`, and change the code and the `misfire_counts` to cylinder 2 for P0302.
+- For fuel delivery, such as the F-150 3.5 EcoBoost's rail pressure sensor, keep the hold's total trim above +10 percent, so the engine still runs lean at the hold.
 
 `SimCarServerTest` checks that the Jeep's trace gives Otto's vacuum leak verdict. Add the same check for a new car before you film it.
 

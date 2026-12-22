@@ -1,0 +1,30 @@
+{
+  "about": "The features a call simulation journey can cover. A turn names the ones it tests in expect.covers. tools/sims/coverage.py fails when a feature has no journey.",
+  "features": {
+    "read_codes": "Otto sees the stored codes the app read from the car and names them.",
+    "freeze_frame": "Otto reads the freeze frame with read_freeze_frame.",
+    "guided_live_test": "Otto runs a code's guided live test with code_playbook and gives the app's verdict.",
+    "maker_codes": "Otto sees a maker's own engine codes, such as BMW's, and names them as maker codes.",
+    "clear_declined": "The user asks to clear the codes, hears the warning, and says no, so nothing is cleared.",
+    "clear_confirmed": "The user asks to clear the codes, hears the warning, and says yes, so the car clears them.",
+    "code_comes_back": "A code is stored again right after a clear, and the app says it came back.",
+    "monitor_tests": "Otto reads the car's monitor test results, such as misfire counts, with read_monitor_tests.",
+    "logbook_entry": "Otto saves a service or repair in the maintenance log with log_service.",
+    "logbook_edit": "Otto changes a log entry when the user corrects it, with edit_service.",
+    "fix_linked": "Otto links a logged repair to an open diagnosis with link_fix.",
+    "service_interval": "Otto changes how often a service is due, with set_service_interval and a yes.",
+    "item_not_known": "Otto marks a service the user does not know as not known.",
+    "drive_history": "Otto reads the readings and codes saved from past drives with read_drive_history.",
+    "repair_guide": "Otto gives the app's checked repair guide for the car with repair_guide.",
+    "think_deeper": "The user asks for a deeper look, and Otto calls consult.",
+    "background_by_the_way": "A lookup that outlasts its turn comes back later, and Otto tells it once, by the way.",
+    "car_switching": "The call moves to another car with use_another_car and back with use_garage_car.",
+    "interruption": "The user cuts Otto off, and the model is told only the words the user heard.",
+    "user_corrects_self": "The user corrects something they said earlier in the call.",
+    "off_topic": "The user says something that is not about the car, and Otto answers without a tool and steers back.",
+    "find_port_and_connect": "Otto finds the OBD port with find_obd_port and connects the adapter with connect_adapter.",
+    "adapter_lost_mid_call": "The adapter drops during the call, Otto gives no verdict from stale data, and it reconnects.",
+    "photos": "The user sends a photo, and Otto saves what it shows only after the user confirms.",
+    "feedback": "The user reports a problem, and Otto sends it to the team after a yes, with send_feedback."
+  }
+}
