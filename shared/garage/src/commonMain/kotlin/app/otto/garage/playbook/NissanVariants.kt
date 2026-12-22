@@ -109,43 +109,50 @@ private val NISSAN_OWNER_REPORTS = listOf(
             ),
         ),
     ),
+)
+
+private fun codeChart(car: String, code: String) =
+    "https://charm.li/Nissan-Datsun/$car%20L4-2.4L%20%28KA24DE%29/Repair%20and%20Diagnosis/A%20L%20L%20%20Diagnostic%20Trouble%20Codes%20" +
+        "%28%20DTC%20%29/Testing%20and%20Inspection/P%20Code%20Charts/$code/"
+
+private fun obd2Charts(code: String) = listOf("1996/240SX", "1997/240SX%20Coupe", "1998/240SX").map { codeChart(it, code) }
+
+private val NISSAN_MANUAL_FINDINGS = listOf(
     PlaybookVariant(
         s14(1995..1998),
         codes("P0325"),
-        "On the 240SX, this code can sit there with the check engine light off, as Nissan's 1995, 1996 and 1998 manuals say. The owner of " +
-            "a 1995 felt slow throttle response. The sensor is on the engine block under the intake manifold. Test: check its connector and " +
-            "wiring and the engine ground first, since a broken wire sets it too. The sensor should measure 500 to 620 kilohms at " +
-            "77 degrees. Fix: repair the wire or replace the sensor. Owners reach it with extensions and leave the manifold on.",
-        OwnerReports(
+        "On the 1995-1998 240SX, this code can be stored with the check engine light off, because the knock sensor never turns the light on. " +
+            "The sensor is on the engine block. Test: check its connector and wiring and the engine ground first, as Nissan's chart does. Then " +
+            "unplug the sensor and measure from its terminal to ground, with a meter that reads past 10 megohms. Nissan gives 500 to 620 " +
+            "kilohms at 77 degrees Fahrenheit for 1996-1998, and only says that a 1995 has continuity. Fix: repair the wire, or fit a new " +
+            "sensor. Never fit one that was dropped.",
+        FactoryManual(
+            "1995 to 1998 Nissan 240SX service manuals",
             listOf(
-                "https://forums.nicoclub.com/p0325-knock-sensor-replacement-t412881.html",
-                "https://forums.nicoclub.com/changing-knock-sensor-ka24de-couple-questions-t417800.html",
-            ),
+                "https://charm.li/Nissan-Datsun/1995/240SX%20L4-2.4L%20%28KA24DE%29/Repair%20and%20Diagnosis/Powertrain%20Management/" +
+                    "Computers%20and%20Control%20Systems/Knock%20Sensor/Description%20and%20Operation/",
+            ) + obd2Charts("P0325"),
         ),
     ),
     PlaybookVariant(
         s14(1996..1998),
         codes("P0400"),
-        "On the 240SX, a former dealer technician says one of the most common causes is the short bent vacuum hose between the EGR valve and the back " +
-            "pressure valve beside it. Owners of the older S13 found the same hose split. Test: pull the hose off and look for a " +
-            "split or a soft spot. Fix: fit a hose molded with the bend, since a plain one folds shut. If the hose is good, test " +
-            "both valves next.",
-        OwnerReports(
-            listOf(
-                "https://forums.nicoclub.com/need-help-with-diagnstic-code-t260555.html",
-                "https://forums.nicoclub.com/ka24de-egr-system-t147253.html",
-            ),
-        ),
+        "On the 1996-1998 240SX, this code usually means that too little exhaust gas flows back. On a 1996 or 1997 it can also mean too much. " +
+            "Nissan checks the vacuum hoses before any part. Test: with the engine off and cool, pull the small hoses at the EGR valve and at " +
+            "the back pressure valve beside it. Look for a split, a clog, or a loose end. Fix: replace a bad hose. If the hoses are good, test " +
+            "the solenoid valve, the EGR valve and the back pressure valve before you buy one.",
+        FactoryManual("1996 to 1998 Nissan 240SX service manuals", obd2Charts("P0400")),
     ),
     PlaybookVariant(
         s14(1996..1998),
         codes("P0171"),
-        "On a 1996 240SX with this code, the dealer blamed the intake manifold gaskets. A Nissan technician in the same thread says an air " +
-            "leak is more common than a bad airflow meter, and names the gasket under the EGR valve too. The car can still run well. " +
-            "Test: have a smoke test done, or watch the fuel trims at idle and at 2,500 rpm. A leak shows most at idle. Fix: " +
-            "replace the gasket that leaks.",
-        OwnerReports(listOf("https://forums.nicoclub.com/error-code-p0171-t109711.html")),
+        "On the 1996-1998 240SX, Nissan checks for this code in a set order: an exhaust leak ahead of the converter, an air leak between the " +
+            "airflow sensor and the engine, the front oxygen sensor's wiring, the fuel pressure, and then the airflow sensor. Test: listen for " +
+            "both leaks at idle. Then read the airflow with the engine warm. It should be 1.5 to 4.5 grams per second at idle and 6 to 14 at " +
+            "2,500 rpm. Fix: repair the leak first. If the airflow is out of range, check that sensor's plug and the engine grounds before you " +
+            "replace it.",
+        FactoryManual("1996 to 1998 Nissan 240SX service manuals", obd2Charts("P0171")),
     ),
 )
 
-internal val NISSAN_VARIANTS: List<PlaybookVariant> = NISSAN_BULLETINS + NISSAN_OWNER_REPORTS
+internal val NISSAN_VARIANTS: List<PlaybookVariant> = NISSAN_BULLETINS + NISSAN_MANUAL_FINDINGS + NISSAN_OWNER_REPORTS

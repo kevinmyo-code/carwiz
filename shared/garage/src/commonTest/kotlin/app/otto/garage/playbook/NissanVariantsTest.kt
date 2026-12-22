@@ -45,10 +45,11 @@ class NissanVariantsTest {
     }
 
     @Test
-    fun anObd2CarGetsTheOwnerReportsForItsCommonCodes() {
-        assertEquals(1, variantsFor("P0325", nissan(1995)).size)
+    fun anObd2CarGetsNissansOwnChecksForItsCommonCodes() {
+        fun manualsFor(code: String, year: Int) = variantsFor(code, nissan(year)).mapNotNull { (it.source as? FactoryManual)?.book }
+        assertEquals(listOf("1995 to 1998 Nissan 240SX service manuals"), manualsFor("P0325", 1995))
         listOf("P0400", "P0171").forEach { code ->
-            assertEquals(1, variantsFor(code, nissan(1996)).size, code)
+            assertEquals(listOf("1996 to 1998 Nissan 240SX service manuals"), manualsFor(code, 1996), code)
             assertEquals(emptyList(), variantsFor(code, nissan(1995)), code)
         }
     }
@@ -64,9 +65,9 @@ class NissanVariantsTest {
     @Test
     fun eachNissanEngineGetsItsOwnLeakMap() {
         assertEquals("Nissan KA24DE", VacuumLeakMaps.of(nissan(1992)).engine)
-        assertEquals("Nissan KA24DE, 1995-1998", VacuumLeakMaps.of(nissan(1996)).engine)
         assertEquals("Nissan SR20DET", VacuumLeakMaps.of(nissan(1992, liters = 2.0)).engine)
         assertEquals("Any engine", VacuumLeakMaps.of(nissan(1990)).engine)
+        assertEquals("Any engine", VacuumLeakMaps.of(nissan(1996)).engine)
         assertEquals("Any engine", VacuumLeakMaps.of(nissan(1996, "Altima")).engine)
     }
 
