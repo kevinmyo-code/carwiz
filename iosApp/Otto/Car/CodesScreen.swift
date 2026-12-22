@@ -8,6 +8,7 @@ struct CodesScreen: View {
     let onConfirm: () -> Void
     let onCancel: () -> Void
     let onOpenCode: (CarCodes.Row) -> Void
+    let onShareScan: () -> Void
     let onBack: () -> Void
 
     var body: some View {
@@ -23,6 +24,11 @@ struct CodesScreen: View {
                             ToldBlock(told: told)
                         }
                         CodesSection(codes: car.codes, onOpen: onOpenCode)
+                        if car.lastScan != nil {
+                            Block {
+                                OpenPageRow(name: Words.shareScan, line: Words.shareScanLine, action: onShareScan)
+                            }
+                        }
                         if !car.selected {
                             Note(text: Words.clearOnlySelected(car.name), line: nil)
                         }

@@ -60,7 +60,7 @@ enum AboutCarWords {
         GarageWords.ago(reading.read)
     }
 
-    private static func engine(_ engine: AboutCar.Engine) -> String {
+    static func engine(_ engine: AboutCar.Engine) -> String {
         switch engine {
         case .electricMotor:
             return Words.engineElectricMotor

@@ -5,6 +5,9 @@ enum FixedScreen {
         if let fixed = GarageShot.all[name] {
             return AnyView(GarageShotView(shot: fixed))
         }
+        if let fixed = ScanShots.named(name) {
+            return fixed
+        }
         if let fixed = CallShown.screenshots[name] {
             return AnyView(CallScreen(shown: fixed, car: "Daily driver", time: "1:24", demoVoice: false, onLeave: {}, onHangUp: {}, onSwitch: { _ in }, onChat: { _ in }, onMute: { _ in }, onType: { _ in }, onPhoto: { _ in }))
         }
