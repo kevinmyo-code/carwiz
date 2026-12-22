@@ -1,7 +1,5 @@
 package app.otto.ui
 
-import android.view.View
-import android.view.ViewGroup
 import android.webkit.RenderProcessGoneDetail
 import android.webkit.WebView
 import androidx.activity.ComponentActivity
@@ -63,20 +61,14 @@ class Car3dScreenTest {
     private fun showModel(car: SavedCar = gti, trouble: Car3dTrouble? = null) =
         show(car, Car3dState.Shown(Car3dModel(File(CAR_JSON), File(CAR_BIN), setOf(CarSpot.FrontLeft, CarSpot.RearRight, CarSpot.Hood, CarSpot.Windshield)), trouble))
 
-    private fun webViews(within: View = compose.activity.window.decorView): List<WebView> = when (within) {
-        is WebView -> listOf(within)
-        is ViewGroup -> (0 until within.childCount).flatMap { webViews(within.getChildAt(it)) }
-        else -> emptyList()
-    }
-
-    private fun page(): WebView = webViews().single()
+    private fun page(): WebView = compose.activity.webViews().single()
 
     private fun fromThePage(say: Car3dStage.OttoCar.() -> Unit) {
-        (shadowOf(page()).getJavascriptInterface("OttoCar") as Car3dStage.OttoCar).say()
+        page().says(say)
         compose.waitForIdle()
     }
 
-    private fun lastScript(): String? = shadowOf(page()).lastEvaluatedJavascript
+    private fun lastScript(): String? = page().lastScript()
 
     @Test
     fun aCarWithNoModelOffersToChooseAFile() {
@@ -185,7 +177,7 @@ class Car3dScreenTest {
         val dead = page()
         compose.runOnUiThread { assertTrue(shadowOf(dead).webViewClient.onRenderProcessGone(dead, crashed)) }
         compose.onNodeWithText("Couldn't show the 3D car.").assertIsDisplayed()
-        assertEquals(emptyList(), webViews())
+        assertEquals(emptyList(), compose.activity.webViews())
         assertTrue(shadowOf(dead).wasDestroyCalled())
     }
 
