@@ -116,6 +116,14 @@ class OttoServiceTest {
     }
 
     @Test
+    fun onlyAStartByAndroidAfterAKillIsLoggedAsOne() {
+        val service = start(aWatch)
+        assertTrue(app.lines.none { "again by Android" in it }, app.lines.joinToString("\n"))
+        service.get().onStartCommand(null, 0, 2)
+        assertTrue("Otto/Ble background service started again by Android" in app.lines, app.lines.joinToString("\n"))
+    }
+
+    @Test
     fun aWaitingWatchSaysOttoConnectsWhenTheAdapterIsInRange() {
         val service = start(BackgroundWork(call = null, watching = Watching("GTI", "OBDLink CX", connected = false)))
         assertEquals("Waiting for OBDLink CX. Otto connects when it is in range.", service.shown().text())

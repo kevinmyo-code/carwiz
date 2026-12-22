@@ -269,7 +269,7 @@ A repair case is our server's copy of one of Otto's diagnoses. See [what Otto ke
 
 While the switch is on, Otto also sends its diagnostic log to our server, so our team can find problems with adapters and Bluetooth connections, such as an adapter that drops and does not reconnect, without asking you to share a log.
 
-- A line holds one technical event and when it happened. The events are Bluetooth searches and connections, with your adapter's name and Bluetooth address on Android or the identifier iOS gives it on an iPhone; the commands Otto sends the adapter and the adapter's replies; scan, live reading, and drive watch events; garage saves; and errors.
+- A line holds one technical event and when it happened. The events are Bluetooth searches and connections, with your adapter's name and Bluetooth address on Android or the identifier iOS gives it on an iPhone; the commands Otto sends the adapter and the adapter's replies; scan, live reading, and drive watch events; garage saves; when and why Android closed Otto; and errors.
 - Otto hides the adapter's replies that hold your VIN, your odometer, or the distance since the codes were cleared. Otto also masks the last 6 characters of any word that looks like a VIN. If a line still looks like it holds a VIN, our server drops it and keeps the rest.
 - The log holds no location, no audio, no words of your calls, no names you gave your cars, and no photos. The lines from calls go with the call transcript instead.
 - A search for your adapter also sees other Bluetooth devices around you. Otto sends how many it saw. Their names and addresses stay in the debug log on your phone.

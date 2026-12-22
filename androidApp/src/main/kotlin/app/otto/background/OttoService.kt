@@ -26,6 +26,7 @@ class OttoService : Service() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        if (intent == null) controls.log.write(LogTopic.Ble, "background service started again by Android")
         when (NotificationAction.entries.firstOrNull { it.id == intent?.action }) {
             NotificationAction.HangUp -> {
                 controls.log.write(LogTopic.Voice, "hang up from the notification")
