@@ -26,6 +26,13 @@ class ToneGuardTest {
             "The light blinks when it misfires.",
             "Smoke from the hood is never a good sign.",
             "If it's smoking, get out of the car.",
+            "Oil on the exhaust can start a fire.",
+            "That's how engine fires start.",
+            "It could be a fuel leak.",
+            "A fuel smell needs a look today.",
+            "The smell of fuel means something's loose.",
+            "It may be leaking fuel.",
+            "It looks like it's leaking gas under the tank.",
         ).forEach { opening ->
             assertEquals(listOf(Tone.Advisor, Tone.Advisor), tones(Tone.Relaxed, opening, "Nothing else to worry about."), opening)
         }
@@ -42,6 +49,9 @@ class ToneGuardTest {
             "New brake pads feel great.",
             "Glad the light went off.",
             "Oil changes are easy on this car.",
+            "It had a misfire once, long ago.",
+            "Your fuel cap is on tight.",
+            "Gas is cheaper on Tuesdays.",
         ).forEach { opening ->
             assertEquals(listOf(Tone.Relaxed, Tone.Relaxed), tones(Tone.Relaxed, opening, "Have fun."), opening)
         }
