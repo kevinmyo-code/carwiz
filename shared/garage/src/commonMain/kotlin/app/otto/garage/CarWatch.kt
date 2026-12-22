@@ -28,7 +28,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 
 class CarWatch(
-    scope: CoroutineScope,
+    private val scope: CoroutineScope,
     radio: AdapterRadio,
     private val garage: SavedGarage,
     hold: SavedHold,
@@ -133,7 +133,7 @@ class CarWatch(
         return scanning.scanNow(adapter).also { if (it != ScanNow.NoAnswer) carFound() }
     }
 
-    fun codesPage(car: CarId, scope: CoroutineScope): CodesPage = CodesPage(car, scope, ::scanNow, clearing)
+    fun codesPage(car: CarId, screen: CoroutineScope): CodesPage = CodesPage(car, screen, app = scope, ::scanNow, clearing)
 
     private suspend fun refreshAfterClear() {
         scanNow()
