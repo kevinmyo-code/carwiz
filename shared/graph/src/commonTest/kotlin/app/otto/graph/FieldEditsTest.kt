@@ -1,0 +1,181 @@
+package app.otto.graph
+
+import app.otto.garage.FilingTarget
+import app.otto.garage.Garage
+import app.otto.garage.Received
+import app.otto.garage.SavedCar
+import app.otto.garage.Scan
+import app.otto.garage.VinDecode
+import app.otto.garage.deleteService
+import app.otto.garage.logService
+import app.otto.garage.serviceNotKnown
+import app.otto.garage.setIntervals
+import app.otto.model.CarDetails
+import app.otto.model.CriticalDetail
+import app.otto.model.Miles
+import app.otto.model.OdometerReading
+import app.otto.model.OdometerSource
+import app.otto.model.ServiceInterval
+import app.otto.model.ServiceIntervals
+import app.otto.model.ServiceItem
+import app.otto.model.Vin
+import app.otto.obd.CarScan
+import app.otto.obd.Readiness
+import app.otto.obd.Reading
+import app.otto.sync.SyncState
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertIs
+import kotlin.test.assertNotNull
+import kotlin.time.Duration.Companion.hours
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class FieldEditsTest {
+    private val cloud = Cloud()
+
+    private suspend fun SyncedPhone.gti(): SavedCar = assertNotNull(garage().car(gti))
+
+    private suspend fun TestScope.afterBothPhonesEdit(before: (Garage) -> Garage, atHome: (Garage) -> Garage, aDayLaterInTheCar: (Garage) -> Garage): SavedCar {
+        val inCar = SyncedPhone(this, cloud)
+        inCar.change { before(it.add(gti, "GTI")) }
+        inCar.signIn()
+        val home = SyncedPhone(this, cloud)
+        home.signIn()
+        assertEquals(inCar.gti(), home.gti())
+        inCar.appShown.value = false
+        runCurrent()
+
+        home.change(atHome)
+        advanceTimeBy(24.hours)
+        inCar.change(aDayLaterInTheCar)
+        repeat(2) {
+            listOf(inCar, home).forEach { phone ->
+                phone.opensTheApp()
+                assertEquals(SyncState.InStep, phone.sync.state.value)
+            }
+        }
+        assertEquals(inCar.gti().copy(decode = null), home.gti().copy(decode = null))
+        return home.gti()
+    }
+
+    @Test
+    fun aRenameOutlivesAVinThatTheOtherPhoneReads() = runTest {
+        val car = afterBothPhonesEdit(
+            before = { it },
+            atHome = { it.rename(gti, "Track car") },
+            aDayLaterInTheCar = { assertIs<Received.Saved>(it.receive(scanOf(vin), FilingTarget.UserPicked(gti))).garage },
+        )
+        assertEquals("Track car" to vin, car.name to car.vin)
+    }
+
+    @Test
+    fun anIntervalOutlivesAnotherIntervalSetOnTheOtherPhone() = runTest {
+        val car = afterBothPhonesEdit(
+            before = { it.setIntervals(gti, mapOf(ServiceItem.OilChange to every(10_000))) },
+            atHome = { it.setIntervals(gti, mapOf(ServiceItem.OilChange to every(7_500))) },
+            aDayLaterInTheCar = { it.setIntervals(gti, mapOf(ServiceItem.BrakePads to every(40_000))) },
+        )
+        assertEquals(mapOf(ServiceItem.OilChange to every(7_500), ServiceItem.BrakePads to every(40_000)), car.maintenance.intervals)
+    }
+
+    @Test
+    fun anIntervalSetBackToTheDefaultStaysThereWhenTheOtherPhoneSetsAnother() = runTest {
+        val car = afterBothPhonesEdit(
+            before = { it.setIntervals(gti, mapOf(ServiceItem.OilChange to every(10_000))) },
+            atHome = { it.setIntervals(gti, mapOf(ServiceItem.OilChange to ServiceIntervals.of(ServiceItem.OilChange))) },
+            aDayLaterInTheCar = { it.setIntervals(gti, mapOf(ServiceItem.BrakePads to every(40_000))) },
+        )
+        assertEquals(mapOf(ServiceItem.BrakePads to every(40_000)), car.maintenance.intervals)
+    }
+
+    @Test
+    fun anIntervalOutlivesAServiceTheUserDoesNotRememberOnTheOtherPhone() = runTest {
+        val car = afterBothPhonesEdit(
+            before = { it.setIntervals(gti, mapOf(ServiceItem.OilChange to every(10_000))) },
+            atHome = { it.setIntervals(gti, mapOf(ServiceItem.OilChange to every(7_500))) },
+            aDayLaterInTheCar = { it.serviceNotKnown(gti, ServiceItem.TireRotation, now) },
+        )
+        assertEquals(mapOf(ServiceItem.OilChange to every(7_500)), car.maintenance.intervals)
+        assertEquals(mapOf(ServiceItem.TireRotation to now), car.maintenance.notKnown)
+    }
+
+    @Test
+    fun aCorrectedDetailOutlivesAnOdometerReadOnTheOtherPhone() = runTest {
+        val car = afterBothPhonesEdit(
+            before = { it.tell(gti, golf).notKnown(gti, setOf(CriticalDetail.Odometer), now) },
+            atHome = { it.tell(gti, golf.copy(model = "GTI")) },
+            aDayLaterInTheCar = { it.readOdometer(gti, reading) },
+        )
+        assertEquals(golf.copy(model = "GTI") to reading, car.told to car.odometers.car)
+        assertEquals(emptyMap(), car.notKnown)
+    }
+
+    @Test
+    fun aDetailToldOnOnePhoneOutlivesAnOdometerReadOnTheOther() = runTest {
+        val car = afterBothPhonesEdit(
+            before = { it.notKnown(gti, setOf(CriticalDetail.Odometer), now) },
+            atHome = { it.tell(gti, golf) },
+            aDayLaterInTheCar = { it.readOdometer(gti, reading) },
+        )
+        assertEquals(golf to reading, car.told to car.odometers.car)
+    }
+
+    @Test
+    fun aTypedNameOutlivesAVinDecodeOnTheOtherPhone() = runTest {
+        val decoded = VinDecode.Decoded(golf, emptySet())
+        val car = afterBothPhonesEdit(
+            before = { it.delete(gti).add(gti, "New car", vin) },
+            atHome = { it.rename(gti, "Track car") },
+            aDayLaterInTheCar = { it.decoded(gti, vin, decoded).also { named -> assertEquals("2017 Volkswagen Golf", named.car(gti)?.name) } },
+        )
+        assertEquals("Track car", car.name)
+    }
+
+    @Test
+    fun theSameEntryLoggedHereAndDeletedThereLeavesOneLogbook() = runTest {
+        val car = afterBothPhonesEdit(
+            before = { it.logService(gti, oilChange) },
+            atHome = { it.logService(gti, oilChange) },
+            aDayLaterInTheCar = { it.deleteService(gti, oilChange) },
+        )
+        assertEquals(emptyList(), car.maintenance.entries)
+    }
+
+    @Test
+    fun oneOfTwoEqualEntriesDeletedOnBothPhonesLeavesOne() = runTest {
+        val car = afterBothPhonesEdit(
+            before = { it.logService(gti, oilChange).logService(gti, oilChange) },
+            atHome = { it.deleteService(gti, oilChange) },
+            aDayLaterInTheCar = { it.deleteService(gti, oilChange) },
+        )
+        assertEquals(listOf(oilChange), car.maintenance.entries)
+    }
+
+    @Test
+    fun oneMoreEqualEntryLoggedOnBothPhonesIsOneMore() = runTest {
+        val car = afterBothPhonesEdit(
+            before = { it.logService(gti, oilChange) },
+            atHome = { it.logService(gti, oilChange) },
+            aDayLaterInTheCar = { it.logService(gti, oilChange) },
+        )
+        assertEquals(listOf(oilChange, oilChange), car.maintenance.entries)
+    }
+
+    private companion object {
+        val vin = assertNotNull(Vin.parse("WVWZZZ1KZAW000001"))
+        val golf = CarDetails("Volkswagen", "Golf", 2017, null, null)
+        val reading = OdometerReading(Miles(61_500), now, OdometerSource.Car)
+
+        fun every(miles: Int) = assertNotNull(ServiceInterval.of(Miles(miles), 12))
+
+        fun scanOf(vin: Vin) = Scan(
+            now,
+            CarScan(Reading.Read(vin), Reading.Read(emptyList()), Reading.Read(emptyList()), Reading.Read(emptyList()), Reading.Read(Readiness(false, 0, emptyMap())), Reading.NotRead.NoData),
+        )
+    }
+}

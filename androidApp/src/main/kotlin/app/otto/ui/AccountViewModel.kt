@@ -41,7 +41,7 @@ data class AccountView(
 class AccountViewModel(
     private val session: AccountLink,
     sync: StateFlow<SyncState>,
-    private val deleteAccount: suspend () -> Boolean,
+    private val signOutInStep: suspend () -> Boolean,
     private val addToAccount: suspend () -> Unit,
 ) : ViewModel() {
     private val working = MutableStateFlow(AccountWork.None)
@@ -59,7 +59,7 @@ class AccountViewModel(
 
     fun signIn() = busyWith(AccountWork.SigningIn) { session.signIn(SignInProvider.Google).toast }
 
-    fun signOut() = busyWith(AccountWork.SigningOut) { if (session.signOut()) AccountToast.SignedOut else AccountToast.SignOutFailed }
+    fun signOut() = busyWith(AccountWork.SigningOut) { if (signOutInStep()) AccountToast.SignedOut else AccountToast.SignOutFailed }
 
     fun addToThisAccount() {
         viewModelScope.launch { addToAccount() }
@@ -77,7 +77,7 @@ class AccountViewModel(
         if (deleting.value !is DeleteAccount.Asking) return
         deleting.value = DeleteAccount.Deleting
         viewModelScope.launch {
-            deleting.value = if (deleteAccount()) DeleteAccount.Deleted else DeleteAccount.Asking(failed = true)
+            deleting.value = if (session.deleteAccount()) DeleteAccount.Deleted else DeleteAccount.Asking(failed = true)
         }
     }
 

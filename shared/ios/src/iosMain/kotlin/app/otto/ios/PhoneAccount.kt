@@ -35,11 +35,11 @@ class PhoneAccount internal constructor(private val session: SyncedAccount?, pri
     }
 
     fun signOut(onEnd: (Boolean) -> Unit) {
-        screen.launch { onEnd(session?.link?.signOut() ?: false) }
+        screen.launch { onEnd(session?.sync?.signOut() ?: false) }
     }
 
     fun deleteAccount(onEnd: (Boolean) -> Unit) {
-        screen.launch { onEnd(session?.sync?.deleteAccount() ?: false) }
+        screen.launch { onEnd(session?.link?.deleteAccount() ?: false) }
     }
 
     fun addToThisAccount() {

@@ -15,8 +15,6 @@ import app.otto.sync.SyncAnswer
 import app.otto.sync.SyncState
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFalse
-import kotlin.test.assertIs
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
@@ -83,19 +81,10 @@ class AccountSyncTest {
     }
 
     @Test
-    fun deleteMyDataWaitsForASyncThatRunsThenSignsOutAndStopsSync() {
+    fun deleteMyDataStopsASyncThatGetsNoAnswerThenDeletesAndSignsOut() {
         idle()
         runBlocking { app.graph.garage.update { it.add(CarId("gti"), "GTI") } }
         val deleting = CoroutineScope(Dispatchers.Default).async { app.dataDeletion.delete(accountKeepsCopy = true) }
-        repeat(20) {
-            idle()
-            Thread.sleep(POLL_MS)
-        }
-        assertFalse(deleting.isCompleted)
-        assertEquals(1, app.graph.garage.garage.value?.cars?.size)
-        assertIs<AccountState.SignedIn>(app.account.state.value)
-
-        app.server.answer.complete(SyncAnswer.NotSetUp)
         assertEquals(DeletionEnd.Deleted(ServerPart.NoInstallKnown, accountKeepsCopy = true), deleting.awaited())
         idle()
         assertEquals(AccountState.SignedOut, app.account.state.value)

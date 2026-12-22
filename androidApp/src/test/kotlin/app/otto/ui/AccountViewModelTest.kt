@@ -28,7 +28,7 @@ class AccountViewModelTest {
     private val identity = HeldIdentity()
     private val store = MemoryAccountStore()
     private val sync = MutableStateFlow(SyncState.Off)
-    private var marksDropped = 0
+    private var lastRounds = 0
     private var added = 0
     private val kevin = AccountState.SignedIn(Account(SignInProvider.Google, "Kevin"))
 
@@ -39,7 +39,7 @@ class AccountViewModelTest {
     fun resetMainDispatcher() = Dispatchers.resetMain()
 
     private fun viewModel() = accountLink(server, identity, store).let { link ->
-        accountViewModel(link, sync, deleteAccount = { link.deleteAccount().also { if (it) marksDropped++ } }, addToAccount = { added++ })
+        accountViewModel(link, sync, signOut = { lastRounds++.let { link.signOut() } }, addToAccount = { added++ })
     }
 
     private fun signedIn(): AccountViewModel {
@@ -132,6 +132,7 @@ class AccountViewModelTest {
         runCurrent()
         assertEquals(AccountView(AccountState.SignedOut), viewModel.view.value)
         assertEquals(AccountToast.SignedOut, viewModel.notice.value?.toast)
+        assertEquals(1, lastRounds)
         assertEquals(null, store.saved)
     }
 
@@ -178,7 +179,6 @@ class AccountViewModelTest {
         assertEquals(DeleteAccount.Deleting, viewModel.view.value.delete)
         checkNotNull(server.deleteHold).complete(Unit)
         runCurrent()
-        assertEquals(1, marksDropped)
         assertEquals(AccountView(AccountState.SignedOut, delete = DeleteAccount.Deleted), viewModel.view.value)
         viewModel.closeDelete()
         runCurrent()
@@ -193,7 +193,6 @@ class AccountViewModelTest {
         viewModel.delete()
         runCurrent()
         assertEquals(AccountView(kevin, delete = DeleteAccount.Asking(failed = true)), viewModel.view.value)
-        assertEquals(0, marksDropped)
         server.reached = true
         viewModel.delete()
         runCurrent()

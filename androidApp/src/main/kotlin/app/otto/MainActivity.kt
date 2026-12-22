@@ -70,7 +70,7 @@ class MainActivity : ComponentActivity() {
         viewModelFactory {
             initializer {
                 val app = application as OttoApplication
-                AccountViewModel(app.account, app.phoneSync.state, app.phoneSync::deleteAccount, app.phoneSync::addToThisAccount)
+                AccountViewModel(app.account, app.phoneSync.state, app.phoneSync::signOut, app.phoneSync::addToThisAccount)
             }
         }
     }

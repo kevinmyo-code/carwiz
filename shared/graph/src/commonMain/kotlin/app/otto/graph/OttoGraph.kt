@@ -36,6 +36,7 @@ import app.otto.garage.newCarId
 import app.otto.model.Units
 import app.otto.obd.DebugLog
 import app.otto.sync.AccountSync
+import app.otto.sync.SyncState
 import app.otto.voice.AudioMode
 import app.otto.voice.CallCar
 import app.otto.voice.CallHistory
@@ -60,6 +61,7 @@ import app.otto.voice.demo.NoCallMemory
 import kotlin.time.Clock
 import kotlin.time.TimeSource
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -182,12 +184,11 @@ class OttoGraph(
         val leftovers = CarLeftovers(callMemory, drives, ports.removeCarPhoto, garageLog)
         val stores = listOfNotNull(SyncedGarage(garage, garageLog, leftovers::forget), remembered?.synced)
         val signedIn = account.state.map { it is AccountState.SignedIn }.stateIn(scopes.work, SharingStarted.Eagerly, account.state.value is AccountState.SignedIn)
-        val nameDue = combine(signedIn, appShown, currentCall.calling, garage.garage) { on, shown, calling, saved -> saved?.userName.takeIf { on && shown && !calling } }
-        return PhoneSync(
-            account,
-            AccountSync(stores, ports.server, ports.cipher, build.toString(), signedIn, appShown, currentCall.calling, account::refresh, voiceLog::write),
-            nameDue.distinctUntilChanged().filterNotNull().map { },
-        )
+        val sync = AccountSync(stores, ports.server, ports.cipher, build.toString(), signedIn, appShown, currentCall.calling, account::refresh, voiceLog::write)
+        val nameDue = combine(signedIn, sync.state, appShown, currentCall.calling, garage.garage) { on, state, shown, calling, saved ->
+            saved?.userName.takeIf { on && state in agreesOnNames && shown && !calling }
+        }
+        return PhoneSync(account, sync, nameDue.distinctUntilChanged().filterNotNull().map { }, scopes.work.coroutineContext.minusKey(Job))
     }
 
     fun start() {
@@ -198,6 +199,8 @@ class OttoGraph(
         if (backend.reachable) scopes.work.launch { logUploader.run() }
     }
 }
+
+private val agreesOnNames = setOf(SyncState.InStep, SyncState.Full)
 
 private class Remembering(val calls: CallMemory, val synced: SyncedMemory)
 

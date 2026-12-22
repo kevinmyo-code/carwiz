@@ -24,10 +24,14 @@ internal class Cloud {
 
     private val users = mutableMapOf<String, User>()
     private var made = 0
+    private var installs = 0
 
     fun held(identity: String): Int = users[identity]?.rows?.values?.sumOf { rows -> rows.count { it.record.sealed != null } } ?: 0
 
     inner class Install : AccountServer, SyncServer {
+        val number = ++installs
+        var losesTheNextPushAnswer = false
+        var fullStore: StoreName? = null
         private var signedInAs: User? = null
         private val user: User? get() = signedInAs?.takeIf { it in users.values }
 
@@ -62,6 +66,7 @@ internal class Cloud {
         }
 
         override suspend fun push(store: StoreName, keyId: String, after: Long, records: List<SealedRecord>): SyncAnswer<Long> = asHolderOf(keyId) { user ->
+            if (store == fullStore) return@asHolderOf SyncAnswer.Full
             val rows = user.rows.getValue(store)
             if (after < (rows.lastOrNull()?.number ?: 0)) return@asHolderOf SyncAnswer.Behind
             for (record in records) {
@@ -69,7 +74,7 @@ internal class Cloud {
                 rows.removeAll { it.record.id == record.id }
                 rows += Row(next, record)
             }
-            SyncAnswer.Done(rows.last().number)
+            if (losesTheNextPushAnswer) SyncAnswer.Failed("lost").also { losesTheNextPushAnswer = false } else SyncAnswer.Done(rows.last().number)
         }
 
         private fun <T> asHolderOf(keyId: String, answer: (User) -> SyncAnswer<T>): SyncAnswer<T> = asUser { if (it.keyId == keyId) answer(it) else SyncAnswer.StartOver }
