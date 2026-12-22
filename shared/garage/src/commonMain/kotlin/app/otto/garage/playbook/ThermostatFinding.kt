@@ -1,37 +1,40 @@
 package app.otto.garage.playbook
 
-private const val STAYS_COLD_BELOW_CELSIUS = 71.0
-private const val NORMAL_FROM_CELSIUS = 85.0
 private const val STILL_WARMING_RISE_CELSIUS = 3.0
 
-enum class ThermostatFinding(override val said: String) : Finding {
-    Normal(
-        "the coolant reaches normal temperature on a steady drive, 85 °C (185 °F) or more, so the thermostat closes now. Cold " +
-            "weather and short trips can still set the code; check the coolant level.",
-    ),
-    StillWarming(
-        "the coolant was still rising during the steady drive, so the engine had not finished warming up. Keep driving a few " +
-            "more minutes at a steady speed, then ask again.",
-    ),
-    StaysCold(
-        "the coolant stays below 71 °C (160 °F) on a steady drive after warming up: a thermostat stuck open is most likely, or a " +
-            "coolant temperature sensor that reads low. Check the coolant level, and have the sensor checked before buying a thermostat.",
-    ),
-    Borderline(
-        "the coolant warms up but stays below 85 °C (185 °F) on a steady drive, under the normal 90 to 105 °C (194 to 221 °F). The " +
-            "thermostat may open early. Retest after a 15-minute drive, ideally on a cold day.",
-    ),
+enum class ThermostatVerdict { Normal, StillWarming, StaysCold, Borderline }
+
+data class ThermostatFinding internal constructor(val verdict: ThermostatVerdict, private val opening: ThermostatOpening) : Finding {
+    override val said: String
+        get() = when (verdict) {
+            ThermostatVerdict.Normal ->
+                "the coolant reaches ${inBothUnits(opening.celsius.endInclusive)} or more on a steady drive, and ${opening.said}, so the " +
+                    "thermostat closes now. Cold weather and short trips can still set the code; check the coolant level."
+            ThermostatVerdict.StillWarming ->
+                "the coolant was still rising during the steady drive, so the engine had not finished warming up. Keep driving a few " +
+                    "more minutes at a steady speed, then ask again."
+            ThermostatVerdict.StaysCold ->
+                "the coolant stays below ${inBothUnits(opening.stuckOpenBelowCelsius)} on a steady drive after warming up, and " +
+                    "${opening.said}: a thermostat stuck open is most likely, or a coolant temperature sensor that reads low. Check the " +
+                    "coolant level, and have the sensor checked before buying a thermostat."
+            ThermostatVerdict.Borderline ->
+                "the coolant warms up on a steady drive but stays below ${inBothUnits(opening.celsius.endInclusive)}, and ${opening.said}. " +
+                    "Look up the opening temperature of this car's own thermostat. If the coolant reaches it, the thermostat closes now. " +
+                    "If the coolant stays more than 11 °C (20 °F) under it, a thermostat stuck open is most likely, or a sensor that " +
+                    "reads low. In between, check the coolant level and retest after a 15-minute drive, ideally on a cold day."
+        }
 }
 
 internal data class CoolantRead(val start: Double, val end: Double)
 
-private class ThermostatRow(val finding: ThermostatFinding, val matches: (CoolantRead) -> Boolean)
+private class ThermostatRow(val verdict: ThermostatVerdict, val matches: (CoolantRead, ThermostatOpening) -> Boolean)
 
 private val THERMOSTAT_TABLE = listOf(
-    ThermostatRow(ThermostatFinding.Normal) { it.end >= NORMAL_FROM_CELSIUS },
-    ThermostatRow(ThermostatFinding.StillWarming) { it.end - it.start >= STILL_WARMING_RISE_CELSIUS },
-    ThermostatRow(ThermostatFinding.StaysCold) { it.end < STAYS_COLD_BELOW_CELSIUS },
-    ThermostatRow(ThermostatFinding.Borderline) { true },
+    ThermostatRow(ThermostatVerdict.Normal) { read, opening -> read.end >= opening.celsius.endInclusive },
+    ThermostatRow(ThermostatVerdict.StillWarming) { read, _ -> read.end - read.start >= STILL_WARMING_RISE_CELSIUS },
+    ThermostatRow(ThermostatVerdict.StaysCold) { read, opening -> read.end < opening.stuckOpenBelowCelsius },
+    ThermostatRow(ThermostatVerdict.Borderline) { _, _ -> true },
 )
 
-internal fun thermostatFinding(read: CoolantRead): ThermostatFinding = THERMOSTAT_TABLE.first { it.matches(read) }.finding
+internal fun thermostatFinding(read: CoolantRead, opening: ThermostatOpening): ThermostatFinding =
+    ThermostatFinding(THERMOSTAT_TABLE.first { it.matches(read, opening) }.verdict, opening)

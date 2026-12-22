@@ -2,6 +2,7 @@ package app.otto.graph
 
 import app.otto.backend.AccountLink
 import app.otto.backend.AccountState
+import app.otto.backend.PushRegistrations
 import app.otto.cartools.BluetoothRequest
 import app.otto.cartools.GarageAdapterSetup
 import app.otto.cartools.GarageCarChoice
@@ -66,6 +67,7 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.collectLatest
@@ -112,6 +114,10 @@ class OttoGraph(
     val outcomeUploader = OutcomeUploader(garage, backend.outcomes, switches.helpImprove, garageLog)
 
     val reports = TypedReports(backend.feedback, voiceLog)
+
+    val pushToken = MutableStateFlow<String?>(null)
+
+    private val pushSync = PushSync(backend.push, pushToken, garage.garage, switches.recallAlerts, { TimeZone.currentSystemDefault().id }, garageLog)
 
     val knownCars = KnownCars { garage.load().car(it) != null }
 
@@ -217,6 +223,7 @@ class OttoGraph(
         if (backend.reachable) scopes.work.launch { transcriptUploader.run() }
         if (backend.reachable) scopes.work.launch { outcomeUploader.run() }
         if (backend.reachable) scopes.work.launch { logUploader.run() }
+        if (backend.reachable) scopes.work.launch { garage.load(); pushSync.run() }
     }
 }
 
@@ -226,6 +233,6 @@ private class Remembering(val calls: CallMemory, val synced: SyncedMemory)
 
 class GraphScopes(val screen: CoroutineScope, val calls: CoroutineScope, val work: CoroutineScope)
 
-class BackendPorts(val reachable: Boolean, val transcripts: TranscriptUploads, val outcomes: OutcomeUploads, val logs: LogUploads, val feedback: FeedbackBox)
+class BackendPorts(val reachable: Boolean, val transcripts: TranscriptUploads, val outcomes: OutcomeUploads, val logs: LogUploads, val feedback: FeedbackBox, val push: PushRegistrations)
 
-class UserSwitches(val remembers: StateFlow<Boolean>, val helpImprove: StateFlow<Boolean>)
+class UserSwitches(val remembers: StateFlow<Boolean>, val helpImprove: StateFlow<Boolean>, val recallAlerts: StateFlow<Boolean>)

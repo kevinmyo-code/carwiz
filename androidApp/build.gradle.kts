@@ -124,6 +124,7 @@ dependencies {
     implementation(libs.onnxruntime.android)
     implementation(platform(libs.firebase.bom))
     implementation(libs.firebase.crashlytics)
+    implementation(libs.firebase.messaging)
     implementation(libs.play.integrity)
     implementation(libs.kotlinx.coroutines.play.services)
     implementation(libs.play.app.update)
@@ -170,17 +171,22 @@ val replayTurnEndsTask = "replayTurnEnds"
 
 val simulateCallsTest = "**/sims/SimulateCalls.class"
 val simulateCallsTask = "simulateCalls"
-val simScenarios = rootProject.layout.projectDirectory.dir("tools/sims/scenarios")
+val simJourneys = rootProject.layout.projectDirectory.dir("tools/sims/journeys")
+val simFeatures = rootProject.layout.projectDirectory.file("tools/sims/features.json")
 val promoCars = rootProject.layout.projectDirectory.dir("tools/promo")
 val syncVectors = rootProject.layout.projectDirectory.file("tools/sync/vectors.json")
-val simCases = providers.gradleProperty("otto.sims.dir").map { rootProject.layout.projectDirectory.dir(it) }.getOrElse(simScenarios)
+val simCases = providers.gradleProperty("otto.sims.dir").map { rootProject.layout.projectDirectory.dir(it) }.getOrElse(simJourneys)
 
 class GateCasesFolder(@get:InputDirectory @get:PathSensitive(PathSensitivity.RELATIVE) val folder: Directory) : CommandLineArgumentProvider {
     override fun asArguments() = listOf("-Dotto.gates.cases=${folder.asFile.absolutePath}")
 }
 
-class SimScenariosFolder(@get:InputDirectory @get:PathSensitive(PathSensitivity.RELATIVE) val folder: Directory) : CommandLineArgumentProvider {
-    override fun asArguments() = listOf("-Dotto.sims.scenarios=${folder.asFile.absolutePath}")
+class SimJourneysFolder(@get:InputDirectory @get:PathSensitive(PathSensitivity.RELATIVE) val folder: Directory) : CommandLineArgumentProvider {
+    override fun asArguments() = listOf("-Dotto.sims.journeys=${folder.asFile.absolutePath}")
+}
+
+class SimFeaturesFile(@get:InputFile @get:PathSensitive(PathSensitivity.RELATIVE) val file: RegularFile) : CommandLineArgumentProvider {
+    override fun asArguments() = listOf("-Dotto.sims.features=${file.asFile.absolutePath}")
 }
 
 class PromoCarsFolder(@get:InputDirectory @get:PathSensitive(PathSensitivity.RELATIVE) val folder: Directory) : CommandLineArgumentProvider {
@@ -198,7 +204,8 @@ tasks.withType<Test>().configureEach {
     if (name != simulateCallsTask) exclude(simulateCallsTest)
     if (name != replayTurnEndsTask) exclude(turnEndReplayTest)
     jvmArgumentProviders += GateCasesFolder(gateCases)
-    jvmArgumentProviders += SimScenariosFolder(if (name == simulateCallsTask) simCases else simScenarios)
+    jvmArgumentProviders += SimJourneysFolder(if (name == simulateCallsTask) simCases else simJourneys)
+    jvmArgumentProviders += SimFeaturesFile(simFeatures)
     jvmArgumentProviders += PromoCarsFolder(promoCars)
     jvmArgumentProviders += SyncVectorsFile(syncVectors)
 }
@@ -259,7 +266,7 @@ tasks.register<JavaExec>("serveSimCar") {
 }
 
 tasks.register<Test>(simulateCallsTask) {
-    description = "Runs every scenario in tools/sims/scenarios, or in the folder that -Potto.sims.dir names, as a typed call against Claude Haiku 4.5 on Amazon Bedrock, over a simulated car and the app's own garage. See tools/sims/README.md."
+    description = "Runs every journey in tools/sims/journeys, or every case in the folder that -Potto.sims.dir names, as a typed call against Claude Haiku 4.5 on Amazon Bedrock, over a simulated car and the app's own garage. See tools/sims/README.md."
     val unitTest = tasks.named<Test>("testDebugUnitTest").get()
     testClassesDirs = unitTest.testClassesDirs
     classpath = unitTest.classpath

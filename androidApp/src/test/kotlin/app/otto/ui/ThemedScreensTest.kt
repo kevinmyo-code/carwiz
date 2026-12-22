@@ -31,6 +31,8 @@ import app.otto.voice.MemoryShelf
 import app.otto.voice.MemoryStore
 import app.otto.voice.PastCalls
 import app.otto.voice.PastCallsNotice
+import app.otto.voice.RateAsk
+import app.otto.voice.RateQuestion
 import app.otto.voice.Remembered
 import app.otto.voice.TranscriptLine
 import app.otto.voice.TranscriptLine.Who
@@ -61,13 +63,15 @@ class ThemedScreensTest {
     private val corolla = car("Mum's Corolla", reads(stored = codes("P0420"), pending = codes("P0171"), engineLight = true)).copy(vin = corollaVin).drivenTo(84_210)
 
     @Composable
-    private fun Home(dark: Boolean, shown: HomeCar = HomeCar.Own(corolla), callLive: Boolean = false) = HomeScreen(
+    private fun Home(dark: Boolean, shown: HomeCar = HomeCar.Own(corolla), callLive: Boolean = false, asked: RateQuestion? = null) = HomeScreen(
         cars = listOf(corolla, car("Daily driver")),
         car = shown,
         units = Units.UsCustomary,
         callLive = callLive,
         picks = CarPicks(onPick = {}, onAnotherCar = {}, onAddCar = {}),
         adapter = AdapterLamp.Connected,
+        rateAsk = asked?.let { RateAsk(callAt, it) },
+        onRate = { _, _ -> },
         onCall = {},
         onGo = {},
         onShown = {},
@@ -80,6 +84,8 @@ class ThemedScreensTest {
         onChoose = {},
         helpImprove = false,
         onHelpImprove = {},
+        recallAlerts = true,
+        onRecallAlerts = {},
         remembers = true,
         onRemembers = {},
         onOpenMemory = {},
@@ -236,6 +242,16 @@ class ThemedScreensTest {
             assertShows(palette(dark).sunk)
         }
 
+    private fun homeRateCall(dark: Boolean) = shot("home-rate-call-${look(dark)}", dark) { Home(dark, asked = RateQuestion.HowItWent) }.apply {
+        assertShows(palette(dark).sunk)
+        assertShows(palette(dark).call)
+    }
+
+    private fun homeRateCallWhy(dark: Boolean) = shot("home-rate-call-why-${look(dark)}", dark) { Home(dark, asked = RateQuestion.WhatWentWrong) }.apply {
+        assertShows(palette(dark).sunk)
+        assertShows(palette(dark).call)
+    }
+
     private fun look(dark: Boolean) = if (dark) "dark" else "light"
 
     @Test fun homeInTroubleInLight() { homeInTrouble(dark = false) }
@@ -257,6 +273,14 @@ class ThemedScreensTest {
     @Test fun homeWithNoCarInLight() { homeNoCar(dark = false) }
 
     @Test fun homeWithNoCarInDark() { homeNoCar(dark = true) }
+
+    @Test fun homeAskingHowTheCallWentInLight() { homeRateCall(dark = false) }
+
+    @Test fun homeAskingHowTheCallWentInDark() { homeRateCall(dark = true) }
+
+    @Test fun homeAskingWhatWentWrongInLight() { homeRateCallWhy(dark = false) }
+
+    @Test fun homeAskingWhatWentWrongInDark() { homeRateCallWhy(dark = true) }
 
     @Test
     fun homeReturningToALiveCallInLight() {

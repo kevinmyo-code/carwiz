@@ -77,6 +77,8 @@ class HomeShownTest {
         callLive = callLive,
         picks = CarPicks(onPick = {}, onAnotherCar = {}, onAddCar = {}),
         adapter = AdapterLamp.NoAdapter,
+        rateAsk = null,
+        onRate = { _, _ -> },
         onCall = {},
         onGo = {},
         onShown = onShown,

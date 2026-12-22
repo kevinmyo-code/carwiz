@@ -55,7 +55,7 @@ Follow [the team workflow](docs/proposals/team-workflow.md), which is decided. T
 | `iosApp/`, `.github/workflows/ios.yml` | The SwiftUI iPhone app and its simulator build, on GitHub Actions. `codemagic.yaml` holds the same build for Codemagic. See [the iOS build](docs/ios.md). |
 | `backend/` | The Rails API app on Postgres. Its readme lists the endpoints. |
 | `site/` | Otto's website, a static page. It is a draft until Kevin approves it. See [its readme](site/README.md). |
-| `infra/` | CloudFormation that Kevin applies from the laptop, such as the direct voice key user and budget. See [direct voice](docs/direct-voice.md#set-it-up). |
+| `infra/` | CloudFormation that Kevin applies from the laptop, such as the direct voice key user and budget, and the server alarm. See [direct voice](docs/direct-voice.md#set-it-up) and [the alarms](docs/server-down.md#how-the-alarms-work). |
 | `.scratch/` | Maps and tickets from `/wayfinder`. It does not exist until the first map. |
 
 For Kotlin or Compose work, start at the `using-chrisbanes-skills` skill. It routes to the focused skills.

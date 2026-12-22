@@ -14,6 +14,7 @@ import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import app.otto.graph.RecallTap
 import app.otto.log.shareDebugLog
 import app.otto.theme.OttoTheme
 import app.otto.ui.AccountViewModel
@@ -116,15 +117,23 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         calls.showLiveCall()
+        openTappedRecall(intent)
+    }
+
+    private fun openTappedRecall(intent: Intent?) {
+        val extras = intent?.extras ?: return
+        RecallTap.of(extras.keySet().associateWith { extras.getString(it) })?.let(garage::openRecall)
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (savedInstanceState == null) openTappedRecall(intent)
         val app = application as OttoApplication
         setContent {
             val appearance by app.savedAppearance.appearance.collectAsStateWithLifecycle()
             val helpImprove by app.savedHelpImprove.on.collectAsStateWithLifecycle()
             val remembers by app.savedRemembers.on.collectAsStateWithLifecycle()
+            val recallAlerts by app.savedRecallAlerts.on.collectAsStateWithLifecycle()
             val aiAgreed by app.savedAiConsent.agreed.collectAsStateWithLifecycle()
             val update by app.appUpdates.prompt.collectAsStateWithLifecycle(initialValue = null)
             val dark = appearance.isDark(isSystemInDarkTheme())
@@ -152,6 +161,8 @@ class MainActivity : ComponentActivity() {
                         onChooseAppearance = app.savedAppearance::choose,
                         helpImprove = helpImprove,
                         onHelpImprove = app.savedHelpImprove::choose,
+                        recallAlerts = recallAlerts,
+                        onRecallAlerts = app.savedRecallAlerts::choose,
                         remembers = remembers,
                         onRemembers = app.savedRemembers::choose,
                         aiAgreed = aiAgreed,

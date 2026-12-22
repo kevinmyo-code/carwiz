@@ -57,7 +57,7 @@ internal val CLASSIC_LANCER_REPAIR_GUIDES = listOf(
             "Spray cleaner onto the throttle plate through the mouth and leave it for about 5 minutes.",
             "Start the engine, rev it a few times, and let it idle for about a minute. Hold the throttle open a little if it wants to stall.",
             "If dirt is still there, stop the engine and do the last two steps again.",
-            "Unplug the bypass hole and refit the intake hose.",
+            "When it is clean, stop the engine and turn the ignition off. Unplug the bypass hole and refit the intake hose.",
             "Disconnect the battery negative cable for 10 seconds or more, then reconnect it.",
             "Start the engine and let it idle for about 10 minutes, so it learns its idle again.",
             "If the idle is still wrong, the basic idle speed needs adjusting.",

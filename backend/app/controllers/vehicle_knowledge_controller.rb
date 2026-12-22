@@ -1,9 +1,7 @@
 class VehicleKnowledgeController < ApplicationController
-  MAX_NAME_LENGTH = 64
-  FIRST_MODEL_YEAR = 1950
-  MODEL_YEARS_AHEAD = 2
-
   before_action :count_lookup
+
+  rescue_from(CarFields::Invalid) { |error| render json: { error: error.message }, status: :bad_request }
 
   def show
     case VehicleKnowledgeLookup.new(NhtsaApi.shared).call(**vehicle)
@@ -31,19 +29,6 @@ class VehicleKnowledgeController < ApplicationController
 
   def vehicle
     make, model, model_year = params.expect(:make, :model, :model_year)
-    { make: name(make, :make), model: name(model, :model), model_year: year(model_year) }
-  end
-
-  def name(value, field)
-    spaced = value.to_s.squish
-    raise ActionController::BadRequest, "#{field} must be 1 to #{MAX_NAME_LENGTH} characters" unless spaced.length.between?(1, MAX_NAME_LENGTH)
-    spaced
-  end
-
-  def year(value)
-    years = FIRST_MODEL_YEAR..(Date.current.year + MODEL_YEARS_AHEAD)
-    year = Integer(value.to_s, 10, exception: false)
-    raise ActionController::BadRequest, "model_year must be a year from #{years.first} to #{years.last}" unless years.cover?(year)
-    year
+    { make: CarFields.name(make, :make), model: CarFields.name(model, :model), model_year: CarFields.model_year(model_year) }
   end
 end

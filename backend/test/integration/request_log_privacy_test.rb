@@ -141,7 +141,7 @@ class RequestLogPrivacyTest < ServerTestCase
     settings = Rails.configuration.x
     names = %i[play_integrity_account apple_team_id google_oauth_url play_integrity_url]
     kept = names.to_h { [ it, settings.public_send(it) ] }
-    settings.play_integrity_account = PlayIntegrityAccount.new(client_email: "a@example.com", private_key_id: "k", private_key: KEY)
+    settings.play_integrity_account = GoogleServiceAccount.new(client_email: "a@example.com", private_key_id: "k", private_key: KEY)
     settings.apple_team_id = "ABCDE12345"
     settings.google_oauth_url = settings.play_integrity_url = google.url
     yield google

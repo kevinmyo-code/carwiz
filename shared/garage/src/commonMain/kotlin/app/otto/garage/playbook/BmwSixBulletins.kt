@@ -6,20 +6,25 @@ internal val VANOS_GEAR_BOLTS = BmwBulletin(
     number = "SI B12 14 12",
     nhtsaId = 10149287,
     cars = listOf(
-        CarMatch("BMW", setOf("128i"), 2010..2011),
-        CarMatch("BMW", setOf("135i"), 2011..2011),
+        CarMatch("BMW", setOf("128i"), 2010..2012),
+        CarMatch("BMW", setOf("135i"), 2011..2012),
         CarMatch("BMW", E9X_328, 2010..2012, liters = 3.0),
         CarMatch("BMW", setOf("335i", "335xi", "335i xDrive"), 2011..2012),
-        CarMatch("BMW", setOf("528i", "535i", "535i xDrive"), 2011..2011),
-        CarMatch("BMW", setOf("X3"), 2011..2011, liters = 3.0),
-        CarMatch("BMW", setOf("X5"), 2010..2010, liters = 3.0, fuel = Fuel.Gasoline),
+        CarMatch("BMW", setOf("528i", "528xi", "528i xDrive"), 2010..2011),
+        CarMatch("BMW", setOf("535i", "535i xDrive"), 2010..2012),
+        CarMatch("BMW", setOf("640i"), 2012..2012),
+        CarMatch("BMW", setOf("X3"), 2010..2011, liters = 3.0),
+        CarMatch("BMW", setOf("X5"), 2010..2012, liters = 3.0, fuel = Fuel.Gasoline),
+        CarMatch("BMW", setOf("X6"), 2011..2012, liters = 3.0),
+        CarMatch("BMW", setOf("Z4"), 2010..2011, liters = 3.0),
     ),
     codes = bmwCodes(
         "2A7A", "2A7C", "2A82", "2A87", "2D54", "2D55", "2D5A", "2D5B", "2D60", "2D61", "2D9F", "2DA1", "300C", "300D", "300E", "300F",
         "130104", "130108", "130304", "130308", "130E11", "130F11", "164020", "164021", "164030", "164031",
     ),
     finding = "the bolts on a VANOS gear can loosen or break on N51, N52, and N55 sixes built from September 2009 to as late as " +
-        "April 2012, with a rattle, lost power, and the check engine light",
+        "April 2012, with a rattle, lost power, and the check engine light. Because the engine can stall, BMW later recalled " +
+        "cars built up to July 2012, and a dealer fits new bolts free under NHTSA recall 14V-176 or 23V-707",
 )
 
 internal val VANOS_SOLENOIDS = BmwBulletin(

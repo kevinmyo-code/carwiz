@@ -85,7 +85,7 @@ internal val HONDA_OWNER_REPORTS = listOf(
         codes("P1381", "P1382"),
         "On 1996-2000 Civics, owners often end up with a new distributor for these codes, since the sensor is built into it. One found the light " +
             "stayed off only after resetting the engine computer. Test: check the distributor plug and wiring first. Fix: the distributor, " +
-            "then clear the code.",
+            "with its timing set by a timing light, then clear the code.",
         OwnerReports(listOf("https://honda-tech.com/forums/honda-civic-del-sol-1992-2000-1/p1381-cylinder-position-intermitten-interruption-3110801/")),
     ),
     PlaybookVariant(
@@ -107,8 +107,8 @@ internal val HONDA_OWNER_REPORTS = listOf(
         listOf(civicCar(1996..2000, 1.6)),
         codes("P0505"),
         "On 1996-2000 Civics, owners trace a hunting idle and P0505 to an air leak at the intake manifold gasket or loose manifold bolts, or to " +
-            "a dirty idle air control valve. Cleaning the valve helped one car for only a few days. Test: at idle, mist a little water " +
-            "where the manifold meets the head and listen for the idle to change. Fix: the leak first, then clean or replace the valve.",
+            "a dirty idle air control valve. Cleaning the valve helped one car for only a few days. Test: check the manifold bolts, then the joint " +
+            "where the manifold meets the head. $MIST_WATER Fix: the leak first, then clean or replace the valve.",
         OwnerReports(
             listOf(
                 "https://honda-tech.com/forums/honda-civic-del-sol-1992-2000-1/i-m-gasket-leak-p0505-3337388/",
@@ -121,7 +121,8 @@ internal val HONDA_OWNER_REPORTS = listOf(
         listOf(acuraCar("Integra", 1996..2001)),
         codes("P0505"),
         "On a 1996 Integra GS-R, an owner cured a surging idle by cleaning the idle air control valve, which is held by two bolts, and its small " +
-            "screen. Test: with the valve off, look for a clogged screen. Fix: carb cleaner on the valve body and screen, then refit the valve.",
+            "screen. Test: with the valve off, look for a clogged screen. Let the engine cool for two hours first, because two coolant hoses run to " +
+            "the valve. Fix: carb cleaner on the valve body and screen, then refit the valve and top up the coolant.",
         OwnerReports(listOf("https://honda-tech.com/forums/acura-integra-6/how-fix-your-iacv-gsr-no-more-surge-idle-surge-fix-2547368/")),
     ),
     PlaybookVariant(

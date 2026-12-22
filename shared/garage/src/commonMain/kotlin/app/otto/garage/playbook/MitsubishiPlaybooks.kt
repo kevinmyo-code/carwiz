@@ -37,12 +37,12 @@ internal val MITSUBISHI_PLAYBOOKS: List<CodePlaybook> = listOf(
     CodePlaybook(
         codes = codes("P1247"),
         causes = listOf(
-            Cause("a fault in the twin-clutch transmission", RepairKind.ValveBody, RepairKind.TransmissionInternal),
+            Cause("a fault in the transmission", RepairKind.ValveBody, RepairKind.TransmissionInternal),
             Cause("rarely, the engine computer", RepairKind.Computer),
         ),
         test = null,
-        fix = "This code is the engine computer passing on a problem in the twin-clutch transmission. Read the transmission's own codes " +
-            "and fix those first.",
+        fix = "This code is the engine computer passing on a problem in the transmission, whether that is the CVT, the automatic, or the " +
+            "twin-clutch SST. Read the transmission's own codes and fix those first.",
         cost = CostRange(lowUsd = 100, highUsd = 4000),
     ),
     CodePlaybook(
@@ -171,8 +171,9 @@ internal val MITSUBISHI_PLAYBOOKS: List<CodePlaybook> = listOf(
             Cause("a brake light fault or damaged wiring", RepairKind.Wiring),
         ),
         test = null,
-        fix = "Have someone press the brake pedal and watch the brake lights. If they stay on or never light, adjust or replace the " +
-            "switch at the pedal. Do not drive with brake lights that do not work.",
+        fix = "Have someone press the brake pedal and watch the brake lights. If they stay on or never light, the switch at the pedal " +
+            "needs to be adjusted or replaced. Recalls fix it for free on some 2007 to 2009 Outlanders and 2013 Outlander Sports, so ask a " +
+            "dealer to check the VIN first. Do not drive with brake lights that do not work.",
         cost = CostRange(lowUsd = 0, highUsd = 150),
     ),
     CodePlaybook(

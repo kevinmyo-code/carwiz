@@ -59,6 +59,8 @@ fun OttoApp(
     onChooseAppearance: (Appearance) -> Unit,
     helpImprove: Boolean,
     onHelpImprove: (Boolean) -> Unit,
+    recallAlerts: Boolean,
+    onRecallAlerts: (Boolean) -> Unit,
     remembers: Boolean,
     onRemembers: (Boolean) -> Unit,
     aiAgreed: Boolean,
@@ -77,11 +79,13 @@ fun OttoApp(
     val memoryNotForgotten by viewModel.memoryNotForgotten.collectAsStateWithLifecycle()
     val garageNotSaved by viewModel.garageNotSaved.collectAsStateWithLifecycle()
     val carAdded by viewModel.carAdded.collectAsStateWithLifecycle()
+    val recallTapped by viewModel.recallTapped.collectAsStateWithLifecycle()
     val logbookNotice by viewModel.logbookNotice.collectAsStateWithLifecycle()
     val photos by viewModel.photos.collectAsStateWithLifecycle()
     val photoNotice by viewModel.photoNotice.collectAsStateWithLifecycle()
     val refused by backgroundRefused.collectAsStateWithLifecycle()
     val pastCalls by history.calls.collectAsStateWithLifecycle()
+    val rateAsk by history.rateAsk.collectAsStateWithLifecycle()
     val toast by history.toast.collectAsStateWithLifecycle()
     val accountView by account.view.collectAsStateWithLifecycle()
     val synced = accountView.sync.sharesWithAccount
@@ -115,6 +119,11 @@ fun OttoApp(
     }
     LaunchedEffect(route) {
         if (route == Route.Settings) account.refresh()
+    }
+    LaunchedEffect(recallTapped, garage) {
+        val tap = recallTapped ?: return@LaunchedEffect
+        tap.carIn(garage)?.let { route = Route.Car(it) }
+        viewModel.recallOpened(tap)
     }
     LaunchedEffect(callShown) {
         if (callShown) route = Route.Home
@@ -169,6 +178,8 @@ fun OttoApp(
                             onChooseAppearance,
                             helpImprove,
                             onHelpImprove,
+                            recallAlerts,
+                            onRecallAlerts,
                             remembers,
                             onRemembers,
                             onOpenMemory = { route = Route.Memory },
@@ -306,6 +317,8 @@ fun OttoApp(
                             callLive = callLive,
                             picks = CarPicks(onPick = viewModel::select, onAnotherCar = viewModel::selectAnotherCar, onAddCar = { route = Route.AddCar(Route.Home) }),
                             adapter = link.lamp,
+                            rateAsk = rateAsk,
+                            onRate = history::rate,
                             onCall = { if (callLive) calls.showLiveCall() else startCall() },
                             onGo = { route = it },
                             onShown = onHomeShown,

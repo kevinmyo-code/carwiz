@@ -34,7 +34,7 @@ fun TestScope.phoneGraph(files: PhoneFiles, backend: BackendPorts, log: DebugLog
     NoRadio(),
     { VinDecode.UnknownVin },
     backend,
-    UserSwitches(MutableStateFlow(true), MutableStateFlow(true)),
+    UserSwitches(MutableStateFlow(true), MutableStateFlow(true), MutableStateFlow(true)),
     MutableStateFlow(false),
     appShown,
     { Units.ofRegion("US") },

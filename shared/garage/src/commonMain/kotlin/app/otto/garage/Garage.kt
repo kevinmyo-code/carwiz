@@ -31,7 +31,7 @@ data class SavedCar(
     val nameByOtto: Boolean = name == UNNAMED_CAR,
 ) {
     val details: CarDetails
-        get() = told.orElse((decode as? VinDecode.Decoded)?.details ?: CarDetails.None)
+        get() = told.orElse((decode as? VinDecode.Decoded)?.details ?: CarDetails.None).withTurbosFrom(vin)
 
     internal fun scanned(scan: Scan): SavedCar =
         copy(scans = (scans + scan.carryingFrameFrom(scans.lastOrNull())).takeLast(SCANS_KEPT)).readFromCar(scan).judged(scan)

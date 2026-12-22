@@ -2,34 +2,35 @@ package app.otto.ui
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import app.otto.garage.newCarId
 import app.otto.garage.CarForm
 import app.otto.garage.CarWatch
 import app.otto.garage.CodesPage
 import app.otto.garage.DriveBook
+import app.otto.garage.FixFor
 import app.otto.garage.Garage
 import app.otto.garage.GarageActions
+import app.otto.garage.GarageProblem
 import app.otto.garage.LinkState
 import app.otto.garage.LiveBoard
-import app.otto.garage.FixFor
-import app.otto.garage.GarageProblem
 import app.otto.garage.NearbyAdapter
 import app.otto.garage.ReadEnd
+import app.otto.garage.SavedCar
 import app.otto.garage.SavedGarage
+import app.otto.garage.ScanState
 import app.otto.garage.addByHand
 import app.otto.garage.deleteService
 import app.otto.garage.editService
 import app.otto.garage.entryName
-import app.otto.garage.setIntervals
 import app.otto.garage.logService
-import app.otto.garage.SavedCar
-import app.otto.garage.ScanState
-import app.otto.model.ServiceInterval
+import app.otto.garage.newCarId
+import app.otto.garage.setIntervals
+import app.otto.graph.RecallTap
 import app.otto.model.CarId
 import app.otto.model.Miles
 import app.otto.model.OdometerReading
 import app.otto.model.OdometerSource
 import app.otto.model.ServiceEntry
+import app.otto.model.ServiceInterval
 import app.otto.model.ServiceItem
 import app.otto.model.Units
 import app.otto.storage.CarPhoto
@@ -73,6 +74,8 @@ class GarageViewModel(
     val garageNotSaved: StateFlow<Long?> = saved.notSaved
     val memoryNotForgotten: StateFlow<Long?> = actions.notesNotCleared
     val carAdded: StateFlow<CarId?> = added.asStateFlow()
+    private val tappedRecall = MutableStateFlow<RecallTap?>(null)
+    val recallTapped: StateFlow<RecallTap?> = tappedRecall.asStateFlow()
     val logbookNotice: StateFlow<LogbookNotice?> = logbookChange.asStateFlow()
     val photos: StateFlow<Map<CarId, CarPhoto>> = combine(saved.garage.map { it?.cars.orEmpty().map(SavedCar::id) }.distinctUntilChanged(), photoEdits) { cars, _ -> cars }
         .map { cars -> cars.mapNotNull { car -> carPhotos.photo(car)?.let { car to it } }.toMap() }
@@ -86,6 +89,14 @@ class GarageViewModel(
     fun addByHand(form: CarForm, units: Units) {
         val id = newCarId()
         actions.change({ it.addByHand(id, form, units, Clock.System.now()) }) { added.value = id }
+    }
+
+    fun openRecall(tap: RecallTap) {
+        tappedRecall.value = tap
+    }
+
+    fun recallOpened(tap: RecallTap) {
+        tappedRecall.compareAndSet(tap, null)
     }
 
     fun carAddedShown(car: CarId) {

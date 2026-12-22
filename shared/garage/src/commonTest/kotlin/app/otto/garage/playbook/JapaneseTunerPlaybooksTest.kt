@@ -53,6 +53,25 @@ class JapaneseTunerPlaybooksTest {
     }
 
     @Test
+    fun aTurboTypeRWithLowFuelPressureIsSentToTheRecallOnlyInTheYearsItCovers() {
+        val withRecall = (2017..2021).filter { bulletinsFor("P0087", car("Honda", "Civic Type R", it)) == listOf("24-029") }
+        assertEquals(listOf(2018, 2019, 2020), withRecall)
+    }
+
+    @Test
+    fun aCrVWithP1009GetsTheSoftwareBulletinInEveryYearItCovers() {
+        val withBulletin = (2003..2010).filter { "08-089" in bulletinsFor("P1009", car("Honda", "CR-V", it, 2.4)) }
+        assertEquals(listOf(2005, 2006, 2007, 2008, 2009), withBulletin)
+    }
+
+    @Test
+    fun theOilPressureSwitchBulletinAnswersOnlyTheSwitchCodes() {
+        val crV = car("Honda", "CR-V", 2004, 2.4)
+        assertEquals(1, bulletinsFor("P2646", crV).size)
+        assertEquals(emptyList(), bulletinsFor("P2649", crV))
+    }
+
+    @Test
     fun anEkCivicWithADistributorCodeGetsHondasNoiseCheckThenTheOwnersReport() {
         val variants = Playbooks.variantsFor(code("P1381"), ekCivic)
         assertEquals(listOf(Bulletin::class, OwnerReports::class), variants.map { it.source::class })
@@ -68,6 +87,7 @@ class JapaneseTunerPlaybooksTest {
     fun aMiataGetsTheReportsOfItsOwnGeneration() {
         assertEquals(1, ownerReportsFor("P0012", car("Mazda", "MX-5 Miata", 2003, 1.8)).size)
         assertEquals(emptyList(), ownerReportsFor("P0012", car("Mazda", "MX-5 Miata", 1999, 1.8)))
+        assertEquals(emptyList(), ownerReportsFor("P0011", car("Mazda", "MX-5 Miata", 2003, 1.8)))
         assertEquals(1, ownerReportsFor("P2009", car("Mazda", "MX-5", 2008, 2.0)).size)
     }
 

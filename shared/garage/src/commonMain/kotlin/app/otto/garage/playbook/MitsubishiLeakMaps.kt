@@ -29,11 +29,7 @@ internal val MITSUBISHI_LEAK_MAPS: List<VacuumLeakMap> = listOf(
             LeakSpot("Rocker cover PCV hose to the intake manifold", LeakZone.CrankcaseVent, "Look for a cracked or loose hose. Wiggle it at idle and listen for a change."),
             LeakSpot("Brake booster vacuum hose at the intake manifold", LeakZone.BrakeBoosterHose, "Look for cracks and listen for a hiss that changes with the brake pedal."),
             LeakSpot("Purge valve on the intake manifold and its hose", LeakZone.EvapPurgeLine, "Pinch the purge hose at idle. If the fuel trim falls back toward zero, the valve leaks."),
-            LeakSpot(
-                "Intake manifold gasket",
-                LeakZone.IntakeManifoldGasket,
-                "At idle, mist a little water along the gasket edge and listen for an idle change. Keep it off the turbo, the exhaust and the wiring.",
-            ),
+            LeakSpot("Intake manifold gasket", LeakZone.IntakeManifoldGasket, "$MIST_WATER Keep it off the turbo and the exhaust too."),
         ),
         source = OwnerReports(
             listOf("https://roadraceengineering.com/evo/tech/manual/Manual%202010%20EVO%20X/10_GS41EVO_MMNA_SM/GR00003200-15.pdf"),
@@ -45,11 +41,7 @@ internal val MITSUBISHI_LEAK_MAPS: List<VacuumLeakMap> = listOf(
         layout = EngineLayout.Inline4,
         turbo = false,
         spots = listOf(
-            LeakSpot(
-                "Intake manifold gaskets, one ring per cylinder",
-                LeakZone.IntakeManifoldGasket,
-                "At idle, mist a little water where the manifold meets the head and listen for an idle change.",
-            ),
+            LeakSpot("Intake manifold gaskets, one ring per cylinder, where the manifold meets the head", LeakZone.IntakeManifoldGasket, MIST_WATER),
             LeakSpot("Rocker cover PCV hose", LeakZone.CrankcaseVent, "Look for a cracked or loose hose. Wiggle it at idle and listen for a change."),
             LeakSpot("Brake booster vacuum hose", LeakZone.BrakeBoosterHose, "Look for cracks and listen for a hiss that changes with the brake pedal."),
             LeakSpot(
@@ -71,11 +63,7 @@ internal val MITSUBISHI_LEAK_MAPS: List<VacuumLeakMap> = listOf(
         layout = EngineLayout.V6,
         turbo = false,
         spots = listOf(
-            LeakSpot(
-                "Intake plenum gasket, under the big manifold on top of the engine",
-                LeakZone.IntakeManifoldGasket,
-                "At idle, mist a little water along the plenum's lower edge and listen for an idle change.",
-            ),
+            LeakSpot("Intake plenum gasket, under the big manifold on top of the engine", LeakZone.IntakeManifoldGasket, MIST_WATER),
             LeakSpot(
                 "Vacuum hoses to the small vacuum tank and the variable intake valve",
                 LeakZone.IntakeRunnerValve,

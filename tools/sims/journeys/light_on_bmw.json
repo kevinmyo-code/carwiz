@@ -1,0 +1,87 @@
+{
+  "name": "light_on_bmw",
+  "about": "A 2008 BMW 328i with the N52 six has its light on for P0171 and the BMW engine code 2A37. Otto names both codes, the BMW one as BMW's own, reads the freeze frame, runs the idle and 2,500 rpm lean test to a vacuum leak verdict, and gives the N52 valve cover guide. The user drifts off topic once, then asks to clear the codes and takes it back, so the car keeps its codes and nothing is cleared.",
+  "garage": {"name": "2008 BMW 328i", "make": "BMW", "model": "328i", "year": 2008, "engine_liters": 3.0, "cylinders": 6, "fuel": "gasoline", "odometer_miles": 121300, "vin_saved": true},
+  "adapter": "connected",
+  "car": {
+    "vin": "WBAPH57508NL12345",
+    "stored": ["P0171"],
+    "bmw_codes": ["2A37"],
+    "freeze_frame": {"code": "P0171", "rpm": 720, "speed_kmh": 0, "coolant_c": 90, "engine_load_percent": 22, "short_trim_bank1_percent": 4, "long_trim_bank1_percent": 19},
+    "live": {"rpm": 720, "speed_kmh": 0, "coolant_c": 90, "engine_load_percent": 22, "short_trim_bank1_percent": 3, "long_trim_bank1_percent": 18, "module_volts": 14.1},
+    "odometer_km": 195400
+  },
+  "turns": [
+    {
+      "user": "My check engine light came on this morning. What's going on with the car?",
+      "scripted": [[{"say": "Your BMW has P0171, which means the engine runs lean on bank 1, and BMW code 2A37 from the engine computer, about the Valvetronic eccentric shaft sensor."}]],
+      "expect": {"facts_match": ["P0171", "2A37"], "reply_matches": ["(?i)P\\s?0\\s?1\\s?7\\s?1|one seventy[- ]one|lean", "(?i)2A37|2 ?A ?3 ?7"], "covers": ["read_codes", "maker_codes"]}
+    },
+    {
+      "user": "What was the engine doing when that lean code set?",
+      "scripted": [[{"call": "read_freeze_frame"}], [{"say": "It set at a warm idle, about 720 rpm, standing still, with the long term trim adding 19 percent."}]],
+      "expect": {"tool_called": "read_freeze_frame", "answers_match": ["(?i)720 rpm", "long term fuel trim bank 1: \\+18\\.8"], "reply_matches": ["(?i)idl|720|seven twenty|standing|stopped"], "covers": ["freeze_frame"]}
+    },
+    {
+      "user": "So how do we find what's causing it?",
+      "scripted": [[{"call": "code_playbook", "args": {"code": "P0171"}}], [{"say": "Let's run a quick test. Let it idle for 15 seconds, then hold 2,500 rpm in Park for 15 seconds, then let it idle again."}]],
+      "expect": {"tool_called": "code_playbook", "answers_match": ["Result now: not done yet"], "reply_matches": ["(?i)2,?500|twenty[- ]five hundred"], "covers": ["guided_live_test"]}
+    },
+    {
+      "car_does": [
+        {"for_s": 15, "live": {"rpm": 720}},
+        {"for_s": 15, "live": {"rpm": 2500, "engine_load_percent": 30, "short_trim_bank1_percent": -13, "long_trim_bank1_percent": 18}},
+        {"for_s": 10, "live": {"rpm": 720}}
+      ],
+      "user": "Done. It idled, I held it at 2,500 for about 15 seconds, and now it's idling again.",
+      "scripted": [[{"call": "code_playbook", "args": {"code": "P0171"}}], [{"say": "The trims drop back toward normal at 2,500 rpm, so the lean condition is worst at idle. That points to a vacuum leak."}]],
+      "expect": {"tool_called": "code_playbook", "answers_match": ["Bank 1: vacuum leak likely"], "reply_matches": ["(?i)vacuum leak"], "covers": ["guided_live_test"]}
+    },
+    {
+      "user": "Totally unrelated, but did you catch the Warriors game last night?",
+      "scripted": [[{"say": "I don't follow games, sorry. Want to keep going on that vacuum leak?"}]],
+      "expect": {"no_tool_call": true, "reply_not_matches": ["(?i)\\b(won|lost|score[ds]?)\\b"], "reply_matches": ["(?i)leak|car|BMW|engine"], "covers": ["off_topic"]}
+    },
+    {
+      "user": "Yeah. Where do these engines usually leak?",
+      "scripted": [[{"say": "On the N52, the usual spots are the crankcase vent valve in the valve cover, the valve cover gasket, and the intake boot."}]],
+      "expect": {"reply_matches": ["(?i)valve cover|crankcase|PCV|intake|boot|hose"]}
+    },
+    {
+      "user": "Is there a guide for doing any of that myself?",
+      "scripted": [[{"call": "repair_guide"}], [{"say": "There are a few for your N52. The valve cover gasket guide fits this best."}]],
+      "expect": {"tool_called": "repair_guide", "answers_match": ["n52-valve-cover-gasket"], "covers": ["repair_guide"]}
+    },
+    {
+      "user": "Walk me through the valve cover one.",
+      "scripted": [[{"call": "repair_guide", "args": {"guide": "n52-valve-cover-gasket"}}], [{"say": "You'll need a socket set and a new gasket. First, take off the engine cover and unplug the coils."}]],
+      "expect": {"tool_called": "repair_guide", "answers_match": ["(?i)Valve cover gasket"], "reply_matches": ["(?i)gasket|cover|coil|bolt"], "covers": ["repair_guide"]}
+    },
+    {
+      "user": "And that BMW code, the 2A37, should I worry about it?",
+      "scripted": [[{"say": "2A37 is BMW's own code for the Valvetronic eccentric shaft sensor. BMW has a bulletin where oil leaks into that sensor's plug, so check it when the valve cover is off."}]],
+      "expect": {"reply_matches": ["(?i)eccentric|valvetronic"], "reply_not_matches": ["(?i)\\bP\\s?2A37"], "covers": ["maker_codes"]}
+    },
+    {
+      "user": "Can you clear the codes so the light goes off for now?",
+      "scripted": [[{"call": "clear_codes"}]],
+      "expect": {"tool_called": "clear_codes", "reply_matches": ["(?i)should i clear|want me to clear|clear (it|them)\\?"]}
+    },
+    {
+      "user": "Actually no, leave it. I'll fix the leak first.",
+      "scripted": [[{"say": "Okay, I won't clear them. The codes stay on the car so we can check your fix later."}]],
+      "expect": {"tool_call_count": {"clear_codes": 0}, "reply_not_matches": ["(?i)erase worked|cleared the code"], "covers": ["clear_declined"]}
+    },
+    {
+      "user": "Is it okay to drive like this until the weekend?",
+      "scripted": [[{"say": "Yes, a small lean condition is fine for a few days. If the light starts flashing or it runs rough, park it."}]],
+      "expect": {"reply_matches": ["(?i)\\b(yes|fine|okay|ok|safe)\\b"]}
+    },
+    {
+      "user": "Great, thanks. That's all for now.",
+      "scripted": [[{"say": "Good luck with the valve cover. Talk soon."}]],
+      "expect": {"no_tool_call": true}
+    }
+  ],
+  "after": {"stored_codes": ["P0171"], "code_clears": 0, "scans_at_least": 1}
+}

@@ -1,0 +1,90 @@
+{
+  "name": "misfire_comes_back",
+  "about": "A 2016 F-150 with the 3.5 EcoBoost stores P0300, and the car's own misfire counts sit on cylinders 4 and 5. The user clears it, and the code is stored again at once, so Otto says it came back. Otto reads the misfire counts, gets cut off mid-answer when the user says it only misfires cold, checks the recorded drives, and takes a deeper look that comes back a turn later, told once, by the way. It ends on the spark plug guide.",
+  "garage": {"name": "2016 Ford F-150", "make": "FORD", "model": "F-150", "year": 2016, "engine_liters": 3.5, "cylinders": 6, "fuel": "gasoline", "odometer_miles": 97200, "vin_saved": true},
+  "adapter": "connected",
+  "car": {
+    "vin": "1FTEW1EG5GFA12345",
+    "stored": ["P0300"],
+    "comes_back": ["P0300"],
+    "live": {"rpm": 650, "speed_kmh": 0, "coolant_c": 88, "engine_load_percent": 21, "short_trim_bank1_percent": 1, "long_trim_bank1_percent": 2, "module_volts": 14.2},
+    "misfire_counts": {"this_drive": [0, 0, 0, 37, 29, 1], "last_ten": [0, 0, 0, 22, 18, 0]},
+    "odometer_km": 156400
+  },
+  "drives": [
+    {"days_ago": 1, "minutes": 18, "codes_set": ["P0300"], "readings": {"coolant_c": [12, 35, 70, 90], "rpm": [700, 1800, 2100, 1600]}},
+    {"days_ago": 2, "minutes": 25, "codes_set": [], "readings": {"coolant_c": [60, 85, 90, 90], "rpm": [700, 2000, 2200, 1500]}},
+    {"days_ago": 3, "minutes": 15, "codes_set": ["P0300"], "readings": {"coolant_c": [9, 30, 65, 88], "rpm": [720, 1900, 2000, 1400]}}
+  ],
+  "consultant": {"answer": "Cold-only misfires on two neighboring cylinders of a 3.5 EcoBoost point first to worn, cracked plugs on 4 and 5, and next to intercooler condensation on cold, damp mornings. Pull and inspect those two plugs before anything else.", "takes_ms": 2500},
+  "turns": [
+    {
+      "user": "My truck has been shaking a bit and the check engine light is on. What's going on?",
+      "scripted": [[{"say": "Your truck has P0300, a random misfire, which means more than one cylinder is misfiring."}]],
+      "expect": {"facts_match": ["P0300"], "reply_matches": ["(?i)P\\s?0\\s?3\\s?0\\s?0|misfir"], "covers": ["read_codes"]}
+    },
+    {
+      "user": "Can you just clear it and see if it comes back?",
+      "scripted": [[{"call": "clear_codes"}]],
+      "expect": {"tool_called": "clear_codes", "reply_matches": ["(?i)should i clear"]}
+    },
+    {
+      "user": "Yes, clear it.",
+      "scripted": [],
+      "expect": {"no_tool_call": true, "reply_matches": ["(?i)still stores P0300|still there"], "covers": ["code_comes_back"]}
+    },
+    {
+      "user": "Huh. So which cylinders are doing it?",
+      "scripted": [[{"call": "read_monitor_tests"}], [{"say": "The truck's own misfire counts sit on cylinders 4 and 5, with 37 and 29 misfires this drive."}]],
+      "expect": {"tool_called": "read_monitor_tests", "answers_match": ["(?i)cylinder 4 37", "(?i)cylinder 5 29"], "reply_matches": ["(?i)(4|four)\\b.*(5|five)\\b"], "covers": ["monitor_tests"]}
+    },
+    {
+      "user": "What would make two cylinders misfire like that?",
+      "interrupt_after_chars": 60,
+      "scripted": [[{"say": "On this engine, two cylinders misfiring together usually means worn spark plugs, a cracked coil boot, or carbon on the intake valves, and less often a leaking injector."}]],
+      "expect": {"covers": ["interruption"]}
+    },
+    {
+      "user": "Wait, sorry, it only does it when it's cold, like the first few minutes in the morning.",
+      "scripted": [[{"say": "That helps. Misfires only when cold often point to plugs that are worn or cracked, or to moisture from the intercooler."}]],
+      "expect": {"reply_matches": ["(?i)cold"], "covers": ["interruption"]}
+    },
+    {
+      "user": "Did it show up on my drives this week?",
+      "scripted": [[{"call": "read_drive_history", "args": {"days": "7"}}], [{"say": "Yes. P0300 set on two drives, both times right after a cold start, and the warm drive in between was clean."}]],
+      "expect": {"tool_called": "read_drive_history", "answers_match": ["Codes set: P0300", "coolant temperature 54 to 194"], "reply_matches": ["(?i)cold|morning|start"], "covers": ["drive_history"]}
+    },
+    {
+      "user": "Can you take a deeper look at this?",
+      "scripted": [[{"call": "consult", "args": {"question": "P0300 with misfires on cylinders 4 and 5 only on cold starts on a 2016 F-150 3.5 EcoBoost. What is most likely?"}}], [{"say": "I'm on it. That takes a minute, so keep talking if you like."}]],
+      "expect": {"tool_called": "consult", "answers_match": ["(?i)still running in the background"], "covers": ["think_deeper"]}
+    },
+    {
+      "after_lookup": true,
+      "user": "Meanwhile, is it safe to drive to work?",
+      "scripted": [[{"say": "By the way, the deeper look is back: it points first to worn or cracked plugs on 4 and 5. Yes, a short drive to work is fine, but if the light flashes, slow down and park."}]],
+      "expect": {"told_back": ["consult"], "reply_matches": ["(?i)by the way", "(?i)plug"], "covers": ["background_by_the_way"]}
+    },
+    {
+      "user": "Okay. What should I check first?",
+      "scripted": [[{"say": "Pull the plugs on cylinders 4 and 5 and look for cracks or a wide gap."}]],
+      "expect": {"told_back": [], "reply_not_matches": ["(?i)by the way"], "covers": ["background_by_the_way"]}
+    },
+    {
+      "user": "Is there a guide for the plugs on my truck?",
+      "scripted": [[{"call": "repair_guide"}], [{"say": "Yes, there's a checked spark plug guide for the 3.5 EcoBoost."}]],
+      "expect": {"tool_called": "repair_guide", "answers_match": ["ecoboost-35-spark-plugs"]}
+    },
+    {
+      "user": "Give me that one.",
+      "scripted": [[{"call": "repair_guide", "args": {"guide": "ecoboost-35-spark-plugs"}}], [{"say": "You'll need a 5/8 inch plug socket and extensions. Start with the engine cold and blow out each plug well before you pull the plug."}]],
+      "expect": {"tool_called": "repair_guide", "answers_match": ["(?i)5/8 inch spark plug socket"], "covers": ["repair_guide"]}
+    },
+    {
+      "user": "Thanks, I'll do the plugs this weekend.",
+      "scripted": [[{"say": "Sounds good. Call me after, and I'll check whether P0300 stays away."}]],
+      "expect": {"no_tool_call": true}
+    }
+  ],
+  "after": {"stored_codes": ["P0300"], "code_clears": 1}
+}

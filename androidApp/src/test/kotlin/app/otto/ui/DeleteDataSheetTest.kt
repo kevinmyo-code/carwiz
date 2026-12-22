@@ -81,6 +81,8 @@ class DeleteDataSheetTest {
                     onChoose = {},
                     helpImprove = true,
                     onHelpImprove = {},
+                    recallAlerts = true,
+                    onRecallAlerts = {},
                     remembers = true,
                     onRemembers = {},
                     onOpenMemory = {},

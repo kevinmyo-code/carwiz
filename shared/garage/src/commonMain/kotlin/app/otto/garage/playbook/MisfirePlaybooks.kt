@@ -3,8 +3,10 @@ package app.otto.garage.playbook
 import app.otto.model.RepairKind
 
 private const val FLASHING_LIGHT =
-    "If the check engine light flashes, the misfire is heavy enough to overheat and ruin the catalytic converter: drive gently " +
-        "and get it fixed soon."
+    "If the check engine light flashes while driving, ease off the gas: the misfire is heavy enough to overheat the catalytic " +
+        "converter, which ruins it and can start a fire. If it keeps flashing, pull over when it is safe, away from dry grass, and " +
+        "turn the engine off for 10 minutes. If it flashes again after that, have the car towed, or drive slowly and only as far " +
+        "as the nearest shop."
 
 internal val MISFIRE_PLAYBOOKS = listOf(
     CodePlaybook(

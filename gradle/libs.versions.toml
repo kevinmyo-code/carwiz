@@ -49,6 +49,7 @@ play-integrity = { module = "com.google.android.play:integrity", version.ref = "
 androidx-activity-compose = { module = "androidx.activity:activity-compose", version.ref = "activityCompose" }
 firebase-bom = { module = "com.google.firebase:firebase-bom", version.ref = "firebaseBom" }
 firebase-crashlytics = { module = "com.google.firebase:firebase-crashlytics" }
+firebase-messaging = { module = "com.google.firebase:firebase-messaging" }
 androidx-fragment = { module = "androidx.fragment:fragment", version.ref = "fragment" }
 play-app-update = { module = "com.google.android.play:app-update", version.ref = "playAppUpdate" }
 androidx-credentials = { module = "androidx.credentials:credentials", version.ref = "credentials" }

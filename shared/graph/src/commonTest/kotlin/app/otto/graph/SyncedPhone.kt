@@ -3,6 +3,7 @@ package app.otto.graph
 import app.otto.backend.AccountLink
 import app.otto.backend.AccountStore
 import app.otto.backend.InstallToken
+import app.otto.backend.NoPushServer
 import app.otto.backend.ProviderToken
 import app.otto.backend.SignInEnd
 import app.otto.backend.SignInProvider
@@ -56,7 +57,7 @@ internal class SyncedPhone(private val test: TestScope, cloud: Cloud, remembers:
     private val memory = MemoryFiles(Memory(), Unreadable(), distiller).takeIf { remembers }
     private val graph = test.phoneGraph(
         PhoneFiles(Text(), {}, Text(), Drives(), Calls(), Unreadable(), memory, Text()),
-        BackendPorts(reachable = false, CountedUploads(), OutcomeUploads { _ -> error("no outcome is due in these tests") }, CountedLogs(), NoFeedbackBox),
+        BackendPorts(reachable = false, CountedUploads(), OutcomeUploads { _ -> error("no outcome is due in these tests") }, CountedLogs(), NoFeedbackBox, NoPushServer),
         appShown = appShown,
     )
     private val token = InstallToken(SavedToken(), test.backgroundScope) { "install" }

@@ -30,7 +30,7 @@ internal val HONDA_K_SERIES_BULLETINS = listOf(
         codes("P0304"),
         "On 2017-2021 Civic Type Rs, Honda found water can enter the hood scoop and pool in the number 4 spark plug hole, where it corrodes " +
             "the coil, tube, and plug. Test: pull the number 4 coil and look for water or rust. Fix: a redesigned cylinder head cover, a " +
-            "spark plug, and a coil.",
+            "spark plug, and a coil. If rust has eaten into the plug tube, Honda replaces the whole cylinder head, so get it checked soon.",
         Bulletin("Honda", "25-062", 11024893),
     ),
     PlaybookVariant(
@@ -41,12 +41,12 @@ internal val HONDA_K_SERIES_BULLETINS = listOf(
         Bulletin("Honda", "18-044", 10182986),
     ),
     PlaybookVariant(
-        turboCivicTypeR(2019..2019),
+        turboCivicTypeR(2018..2020),
         codes("P0087"),
-        "Honda has a safety recall on 2019 Civic Type Rs, because the wheel inside the fuel pump can swell and seize. The engine may set P0087, " +
-            "fail to start, or stall while driving. Test: ask a dealer to check the VIN for the recall before any other repair. Fix: a new " +
-            "fuel pump motor.",
-        Bulletin("Honda", "21-022", 10222426),
+        "Honda has a safety recall on 2018-2020 Civic Type Rs, number 23V-858, because the wheel inside the fuel pump can swell and seize. The " +
+            "engine may set P0087, fail to start, or stall while driving. Test: ask a dealer to check the VIN before any other repair, even if the " +
+            "pump was replaced before. Fix: a new fuel pump motor, for free.",
+        Bulletin("Honda", "24-029", null),
     ),
     PlaybookVariant(
         listOf(civicCar(2006..2008, 2.0)),
@@ -74,7 +74,7 @@ internal val HONDA_K_SERIES_BULLETINS = listOf(
         listOf(civicCar(2006..2011)),
         codes("P2422"),
         "On 2006-2011 Civics, Honda found spider webs can block the vent tube of the fuel vapor canister and set P2422. Test: pull the vent " +
-            "tube and look through it. Fix: replace the tube.",
+            "tube and look through it. Fix: replace the tube. It runs beside the fuel tank, so a shop does this on a lift.",
         Bulletin("Honda", "11-036", null),
     ),
     PlaybookVariant(
@@ -92,13 +92,6 @@ internal val HONDA_K_SERIES_BULLETINS = listOf(
         Bulletin("Honda", "13-021", 10052884),
     ),
     PlaybookVariant(
-        listOf(hondaCar("CR-V", 2002..2005), hondaCar("Element", 2003..2005), hondaCar("Accord", 2003..2005, liters = 2.4)),
-        codes("P1009", "P2649"),
-        "On these early K-series cars, Honda told its dealers that a new VTEC oil pressure switch usually fixes this code. Check the oil " +
-            "level first.",
-        Bulletin("Honda", null, 10015291),
-    ),
-    PlaybookVariant(
         listOf(acuraCar("RSX", 2002..2002)),
         codes("P0341"),
         "On 2002 RSXs, Acura traced P0341 to a VTC oil control solenoid valve that sticks or is contaminated, so the intake cam timing is off. " +
@@ -113,10 +106,10 @@ internal val HONDA_K_SERIES_BULLETINS = listOf(
         Bulletin("Honda", "02-041", 10000685),
     ),
     PlaybookVariant(
-        listOf(hondaCar("CR-V", 2006..2008)),
+        listOf(hondaCar("CR-V", 2005..2009)),
         codes("P1009"),
-        "On some 2006-2008 CR-Vs, Honda found the engine software can see a cam timing fault that is not there and set P1009. Check the oil " +
-            "level, then ask a dealer about the software update before you buy cam timing parts.",
+        "On 2005-2008 CR-Vs and some early 2009s, Honda found the engine software can see a cam timing fault that is not there and set P1009. " +
+            "Check the oil level, then ask a dealer about the software update before you buy cam timing parts.",
         Bulletin("Honda", "08-089", null),
     ),
     PlaybookVariant(
@@ -207,21 +200,22 @@ internal val HONDA_K_SERIES_BULLETINS = listOf(
         listOf(acuraCar("RSX", 2002..2004)),
         codes("P1457"),
         "On 2002-2004 RSXs, Acura found the EVAP solenoid valve, also called the fuel vent module, can get blocked and set P1457. Test: a " +
-            "shop scan tool runs the EVAP function test on that valve. Fix: Acura's valve kit.",
+            "shop scan tool runs the EVAP function test on that valve. Fix: Acura's valve kit. The fuel tank comes off for this, so leave it to a shop.",
         Bulletin("Acura", "08-0101", null),
     ),
     PlaybookVariant(
         listOf(hondaCar("CR-V", 2002..2004), hondaCar("S2000", 2002..2003)),
         codes("P1456"),
         "On 2002-2004 CR-Vs and 2002-2003 S2000s, Honda found the fuel cap can bind in the filler pipe threads and not seal. Test: turn the " +
-            "cap in. It should spin freely until its seal touches the pipe. Fix: a new filler pipe if the cap drags.",
+            "cap in. It should spin freely until its seal touches the pipe. Fix: a new filler pipe if the cap drags. That pipe runs to the fuel " +
+            "tank, so leave it to a shop.",
         Bulletin("Honda", "04-002", 10011094),
     ),
     PlaybookVariant(
         listOf(civicCar(2001..2005, 1.7), civicCar(2002..2005, 2.0), hondaCar("CR-V", 2002..2004)),
         codes("P1298"),
         "On 2001-2005 Civics and 2002-2004 CR-Vs, Honda traced P1298 to a bad solder joint inside the electric load detector in the " +
-            "under-hood fuse box. Fix: a new detector.",
+            "under-hood fuse box. $DETECTOR_BATTERY_FIRST Fix: a new detector.",
         Bulletin("Honda", "05-006", 10017631),
     ),
     PlaybookVariant(
@@ -242,16 +236,17 @@ internal val HONDA_K_SERIES_BULLETINS = listOf(
     PlaybookVariant(
         listOf(acuraCar("RSX", 2002..2005), acuraCar("TSX", 2004..2005)),
         codes("P0706", "P1706"),
-        "On automatic RSXs and TSXs of these years, Acura found the range switch can sit loose on the transmission shaft. Test: watch whether " +
-            "the gear light flickers as you move the lever. Fix: a shop takes off the switch, spreads the shaft's flats to 6.1 " +
-            "millimeters, and refits it.",
+        "On automatic RSXs and TSXs of these years, Acura found the range switch can sit loose on the transmission shaft. Test: with the " +
+            "parking brake set and a foot on the brake, watch whether the gear light flickers as you move the lever. Fix: a shop takes off the " +
+            "switch, spreads the shaft's flats to 6.1 millimeters, and refits it.",
         Bulletin("Acura", null, 10014766),
     ),
     PlaybookVariant(
         listOf(hondaCar("CR-V", 2002..2003)),
         codes("P1706"),
         "On 2002-2003 CR-Vs, Honda found the shift cable's control pin can corrode, so the lever is stiff, the D light blinks, and P1706 sets. " +
-            "The car can move while in Park, so use the parking brake until it is fixed.",
+            "This is a safety recall, number 03V-274, so a Honda dealer fixes it for free. The lever may not reach Park, and the car can roll away. " +
+            "Set the parking brake every time you stop until it is fixed.",
         Bulletin("Honda", null, 10003047),
     ),
     PlaybookVariant(

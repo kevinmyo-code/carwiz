@@ -19,6 +19,7 @@ struct RootView: View {
     @Environment(\.openURL) private var openURL
     @EnvironmentObject private var reportIssue: ReportIssueModel
     @EnvironmentObject private var account: AccountModel
+    @EnvironmentObject private var push: PushModel
     @State private var screen = AppScreen.home
     @AppStorage(Appearance.storageKey) private var appearanceKey = Appearance.light.rawValue
     @Environment(\.scenePhase) private var scenePhase
@@ -85,6 +86,16 @@ struct RootView: View {
                     UpdateSheet(onUpdate: { openStore(ask) }, onNotNow: update.notNow)
                 }
             }
+            .onChange(of: push.tappedCar) { _, car in
+                guard let car else { return }
+                screen = .car(car)
+                push.tapOpened()
+            }
+            .onChange(of: garage.added) { _, added in
+                if added != nil {
+                    notifications.ask()
+                }
+            }
         }
     }
 
@@ -105,6 +116,8 @@ struct RootView: View {
                 HomeScreen(
                     garage: garage.shown,
                     callLive: call.live,
+                    rateAsk: pastCalls.shown.rateAsk,
+                    onRate: pastCalls.rate,
                     onCall: call.call,
                     onPick: { car in
                         guard !call.live else { return }
@@ -252,6 +265,8 @@ struct RootView: View {
                 onPastCalls: { screen = .pastCalls },
                 helpImprove: helpImprove.on,
                 onHelpImprove: helpImprove.choose,
+                recallAlerts: push.recallAlerts,
+                onRecallAlerts: push.chooseRecallAlerts,
                 remembers: memory.remembers,
                 onRemembers: memory.remember,
                 onOpenMemory: { screen = .memory },
