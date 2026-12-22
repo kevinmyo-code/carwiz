@@ -31,6 +31,7 @@ data class SavedCar(
     val diagnoses: List<Diagnosis> = emptyList(),
     val syncedAs: AccountCarId? = null,
     val nameByOtto: Boolean = name == UNNAMED_CAR,
+    val buildFactsToldAt: Instant? = null,
 ) {
     val details: CarDetails
         get() = told.orElse((decode as? VinDecode.Decoded)?.details ?: CarDetails.None).withTurbosFrom(vin)
