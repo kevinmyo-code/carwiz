@@ -29,7 +29,9 @@ class ChryslerVariantsTest {
         assertEquals(listOf("Safety Recall D13"), sourcesFor("P1391", car("Jeep", "Grand Cherokee", 2004, 4.0)))
         assertEquals(emptyList(), sourcesFor("P1391", car("Jeep", "Grand Cherokee", 2004, 4.7, 8)))
         assertEquals(listOf("Safety Recall 00V-299"), sourcesFor("P1391", car("Chrysler", "Sebring", 2001)))
-        assertEquals(listOf("Safety Recall 00V-299"), sourcesFor("P1391", car("Dodge", "Stratus", 2001)))
+        listOf("P0320", "P0335", "P1391").forEach {
+            assertEquals(listOf("Safety Recall 00V-299"), sourcesFor(it, car("Dodge", "Stratus", 2001)), it)
+        }
         assertEquals(emptyList(), sourcesFor("P1391", car("Dodge", "Stratus", 2002)))
     }
 

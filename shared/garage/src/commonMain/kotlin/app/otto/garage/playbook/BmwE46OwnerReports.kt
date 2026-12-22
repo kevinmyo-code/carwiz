@@ -109,8 +109,10 @@ internal val BMW_E46_OWNER_REPORTS = listOf(
         "On E46 sixes, the secondary air pump blows air into the exhaust for a short time after a cold start. The check valve is " +
             "the part that fails most, and BMW has also found bad vacuum hoses to that valve on some of these cars. Test: start the " +
             "engine cold and listen for the pump. If it runs, stop the engine, let it cool, then squeeze the rubber vacuum hoses and " +
-            "look for cracks. If it stays silent, check its fuse, relay, and power. Fix: the vacuum hoses first, since they are " +
-            "cheap, then the check valve, then the pump. Fit new hoses dry, because grease or silicone spray can make the valves stick.",
+            "look for cracks. If the check valve has no small vacuum hose, it is probably the later kind that the pump's own pressure " +
+            "opens, so check the valve itself. If the pump stays silent, check its fuse, relay, and power. Fix: the vacuum hoses " +
+            "first, since they are cheap, then the check valve, then the pump. Fit new hoses dry, because grease or silicone spray " +
+            "can make the valves stick.",
         OwnerReports(
             listOf(
                 "https://www.pelicanparts.com/BMW/techarticles/BMW-3-Series-E46/27-FUEL-Replacing_Your_Secondary_Air_Components/27-FUEL-Replacing_Your_Secondary_Air_Components.htm",

@@ -95,6 +95,9 @@ class BmwBSeriesVariantsTest {
         assertTrue("SI B01 01 26" in bulletins("P0171", car("840i", 2021, 3.0)))
         assertEquals(setOf("SI B01 13 25"), bulletins("P0171", car("330e", 2017, 2.0, Fuel.PlugInHybrid)))
         assertEquals(setOf("SI B01 14 25"), bulletins("P0171", car("X5", 2022, 3.0, Fuel.PlugInHybrid)))
+        assertEquals(setOf("SI B01 13 25"), bulletins("P0171", car("i8", 2019, 1.5, Fuel.PlugInHybrid)))
+        assertEquals(setOf("SI B01 03 24"), bulletins("P0171", car("640xi", 2018, 3.0)))
+        assertEquals(emptySet(), bulletins("P0171", car("640i", 2018, 3.0)))
     }
 
     @Test

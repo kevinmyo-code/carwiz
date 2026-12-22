@@ -29,10 +29,10 @@ private val CHRYSLER_RECALLS = listOf(
     ),
     PlaybookVariant(
         listOf(CarMatch("Chrysler", setOf("Sebring"), 2001..2001), CarMatch("Dodge", setOf("Stratus"), 2001..2001)),
-        codes("P0320", "P1391"),
-        "On some 2001 Sebring and Stratus sedans and Sebring convertibles, the crankshaft sensor's wires rub on a heat shield until they " +
-            "short, and the engine can die on the road. Safety recall 00V-299 covers it, and a dealer moves the wires for free. Give " +
-            "the dealer the VIN, and look for a rubbed wire near the shield before you buy a sensor. The coupes are a different car.",
+        codes("P0320", "P0335", "P1391"),
+        "On some 2001 Sebring and Stratus cars built from April to July 2000, most likely the coupes, the crankshaft sensor's wires can " +
+            "rub on a heat shield until they short, and the engine can die on the road. Safety recall 00V-299 covers it, and a dealer " +
+            "moves the wires for free. Give the dealer the VIN, and look for a rubbed wire near the shield before you buy a sensor.",
         Bulletin("Chrysler", "Safety Recall 00V-299", null),
     ),
     PlaybookVariant(

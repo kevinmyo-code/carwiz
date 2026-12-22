@@ -85,7 +85,7 @@ internal val BMW_ENGINE_PLAYBOOKS = listOf(
         test = null,
         fix = "The engine computer found an open or a short in the circuit of the DISA unit, a flap that changes the length of the " +
             "intake path. With the engine off, check its connector, then take the unit out. On older cars the flap should move and " +
-            "spring back. On newer ones, such as the 2009 328i, an electric motor holds it, so check the motor's power and wiring " +
+            "spring back. On newer ones, such as the 2006 330i, an electric motor holds it, so check the motor's power and wiring " +
             "instead. The flap's pin should not be loose. If the flap rattles or the pin is loose, do not drive the car until it is " +
             "replaced, because the engine can swallow the parts. Check the rubber seal too, since a flat one leaks air and sets lean codes.",
         cost = CostRange(lowUsd = 20, highUsd = 500),

@@ -13,6 +13,7 @@ private val X3_AND_X4 = (B46_B48_CARS + B58_CARS).named("X3", "X4")
 private val X3_AND_X4_WITH_M_MODELS = X3_AND_X4.inEveryTrim()
 private val B58_X5_TO_X7 = B58_CARS.named("X5", "X6", "X7")
 private val G20_3_SERIES = B46_B48_CARS.named("330i").madeIn(2019..2026) + M340I_BY_EITHER_NAME
+private val B58_640I_GRAN_TURISMO = CarMatch("BMW", setOf("640xi", "640i xDrive Gran Turismo"), 2018..2019)
 
 private val FIRST_B46_B48 = (B46_IN_2_3_4_SERIES + B46_530I + B46_X1).madeIn(2016..2018)
 private val FIRST_B58 = (B58_IN_2_3_4_SERIES + B58_7_SERIES + B58_CARS.named("540i")).madeIn(2016..2018)
@@ -20,7 +21,8 @@ private val FIRST_B58 = (B58_IN_2_3_4_SERIES + B58_7_SERIES + B58_CARS.named("54
 private val PURGE_VALVE_CODES = bmwCodes("118001", "118401", "190F08", "191C02", "195014")
 private const val PURGE_VALVE_WEARS =
     "the purge valve, which feeds fuel tank vapor to the engine, can develop faults with age, with hard starts, a rough idle, " +
-        "and a metallic noise from the valve, and BMW extended its warranty to 15 years or 150,000 miles on the cars it lists by VIN"
+        "and a metallic noise from the valve, and BMW extended its warranty to 15 years or 150,000 miles on the cars it lists by VIN, " +
+        "so ask a dealer before you pay"
 
 private fun purgeValveWarranty(number: String, nhtsaId: Int, cars: List<CarMatch>) =
     BmwBulletin(number, nhtsaId, cars, PURGE_VALVE_CODES, PURGE_VALVE_WEARS)
@@ -32,7 +34,8 @@ internal val PURGE_VALVE_WARRANTIES = listOf(
         X3_AND_X4_WITH_M_MODELS.named("X3").madeIn(2018..2024) + X3_AND_X4_WITH_M_MODELS.named("X4").madeIn(2019..2025) +
             B58_CARS.named("X5", "X6").madeIn(2019..2023) + B58_CARS.named("X7").madeIn(2019..2022) +
             B58_7_SERIES.madeIn(2020..2022) + G20_3_SERIES.madeIn(2019..2024) +
-            (B46_B48_CARS + B58_CARS).named("Z4").madeIn(2019..2025) + B46_530I.madeIn(2018..2023) + B58_CARS.named("540i").madeIn(2017..2023),
+            (B46_B48_CARS + B58_CARS).named("Z4").madeIn(2019..2025) + B46_530I.madeIn(2018..2023) + B58_CARS.named("540i").madeIn(2017..2023) +
+            B58_640I_GRAN_TURISMO,
     ),
     purgeValveWarranty("SI B01 04 19", 11008102, B46_IN_2_3_4_SERIES.madeIn(2017..2017) + B46_X1.madeIn(2016..2017)),
     purgeValveWarranty("SI B01 04 24", 11009011, B46_530I.madeIn(2017..2017)),
@@ -55,7 +58,11 @@ internal val PURGE_VALVE_WARRANTIES = listOf(
     purgeValveWarranty(
         "SI B01 13 25",
         11024201,
-        listOf(CarMatch("BMW", setOf("330e"), 2016..2018), CarMatch("BMW", setOf("740e", "740e xDrive"), 2017..2019)),
+        listOf(
+            CarMatch("BMW", setOf("330e"), 2016..2018),
+            CarMatch("BMW", setOf("740e", "740e xDrive"), 2017..2019),
+            CarMatch("BMW", setOf("i8"), 2019..2019),
+        ),
     ),
 )
 
@@ -312,16 +319,9 @@ private val AIR_FLAPS = BmwBulletin(
     cars = B58_X5_TO_X7 + B58_CARS.named("840i") + G20_3_SERIES + (B46_B48_CARS + B58_CARS).named("Z4"),
     codes = bmwCodes("138207", "21B043", "138206", "21B042"),
     finding = "stones, ice, or a failed motor can block the air flaps behind the grille; look for debris first, and then the fix is a " +
-        "software update or a new flap; if 21B042 set below 45 degrees Fahrenheit, ice is likely, and BMW says to just clear it",
-)
-
-private val LOWER_AIR_FLAP_WARRANTY = BmwBulletin(
-    number = "SI B01 03 25",
-    nhtsaId = 11030060,
-    cars = (B58_X5_TO_X7 + G20_3_SERIES).madeIn(2019..2022),
-    codes = bmwCodes("138206", "21B042"),
-    finding = "on X5, X6, X7, 330i, and M340i cars built through October 2021, BMW extended the warranty on the lower air flap to 15 " +
-        "years or 150,000 miles on the cars it lists by VIN, and it also pays to clear debris out of that flap",
+        "software update or a new flap; if 21B042 set below 45 degrees Fahrenheit, ice is likely, and BMW says to just clear it; on " +
+        "X5, X6, X7, 330i, and M340i cars built through October 2021, bulletin SI B01 03 25 extends the lower flap's warranty to 15 " +
+        "years or 150,000 miles on the cars it lists by VIN, so ask a dealer before you pay",
 )
 
 internal val BMW_B_SERIES_BULLETINS = PURGE_VALVE_WARRANTIES + listOf(
@@ -351,5 +351,4 @@ internal val BMW_B_SERIES_BULLETINS = PURGE_VALVE_WARRANTIES + listOf(
     OIL_PRESSURE_SOFTWARE,
     PROCESSOR_SOFTWARE,
     AIR_FLAPS,
-    LOWER_AIR_FLAP_WARRANTY,
 )

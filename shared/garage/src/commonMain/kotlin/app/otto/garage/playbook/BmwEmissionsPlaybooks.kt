@@ -19,9 +19,10 @@ internal val BMW_EMISSIONS_PLAYBOOKS = listOf(
         test = null,
         fix = "$LISTEN_FOR_THE_AIR_PUMP BMW's own fault guide says the pump is usually not the part that fails first. If the pump " +
             "runs, stop the engine, let it cool, and check the small rubber vacuum hoses to the check valve for cracks, then have " +
-            "the valve tested with a hand vacuum pump. Fit new hoses dry, because grease or silicone spray can make the valves stick. " +
-            "If the pump is silent, check its fuse, relay, and power. Do not fit a new " +
-            "pump next to a leaking check valve, because hot exhaust can get back through the valve and damage the pump.",
+            "the valve tested with a hand vacuum pump. If the valve has no small hose, it is probably the later kind that the air " +
+            "pump's own pressure opens, so check the valve itself instead. Fit new hoses dry, because grease or silicone spray can " +
+            "make the valves stick. If the pump is silent, check its fuse, relay, and power. Do not fit a new pump next to a leaking " +
+            "check valve, because hot exhaust can get back through the valve and damage the pump.",
         cost = CostRange(lowUsd = 25, highUsd = 850),
     ),
     CodePlaybook(

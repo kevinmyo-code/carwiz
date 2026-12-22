@@ -90,14 +90,14 @@ internal val NISSAN_PLAYBOOKS: List<CodePlaybook> = listOf(
         codes = codes("P1402"),
         causes = listOf(
             Cause("an EGR valve that is stuck open or leaks", RepairKind.EgrValve),
-            Cause("a failed EGR control solenoid", RepairKind.EgrValve),
+            Cause("a failed EGR control solenoid or back pressure valve (EGRC-BPT)", RepairKind.EgrValve),
             Cause("a failed EGR temperature sensor", RepairKind.EgrSensor),
             Cause("damaged wiring at the solenoid or the sensor", RepairKind.Wiring),
         ),
         test = null,
         fix = "Exhaust gas is flowing when it should not. Watch the EGR valve's stem with the engine warm. It should stay shut at idle " +
             "and drop back without sticking after you rev the engine. Clean or replace the valve if it stays open. If the valve " +
-            "works, check the control solenoid, then the EGR temperature sensor.",
+            "works, check the control solenoid and the back pressure valve, then the EGR temperature sensor.",
         cost = EGR_COST,
     ),
     CodePlaybook(
