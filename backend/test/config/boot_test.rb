@@ -144,6 +144,43 @@ class BootTest < ActiveSupport::TestCase
     hiding.each { refute_includes out + err, it }
   end
 
+  test "the apple sign-in key is off without its settings" do
+    { nil => nil, "" => "", " " => " " }.each do |key_id, key|
+      out, err, status = boot(PRODUCTION.merge("APPLE_SIGN_IN_KEY_ID" => key_id, "APPLE_SIGN_IN_KEY" => key, "APPLE_TEAM_ID" => nil), "p Rails.configuration.x.apple_sign_in_key")
+
+      assert status.success?, err
+      assert_equal "nil", out.strip
+    end
+  end
+
+  test "production reads the apple sign-in key" do
+    out, err, status = boot(PRODUCTION.merge(apple_key_settings), "k = Rails.configuration.x.apple_sign_in_key; p [ k.team_id, k.key_id, k.private_key.private?, k.private_key.group.curve_name ]")
+
+    assert status.success?, err
+    assert_equal [ "ABCDE12345", "KEY1234567", true, "prime256v1" ].inspect, out.strip
+  end
+
+  test "a partial or malformed apple sign-in key refuses to boot, names the setting, and never prints its value" do
+    good = apple_key_settings["APPLE_SIGN_IN_KEY"]
+    hidden = good.lines[1].strip
+    {
+      "APPLE_SIGN_IN_KEY_ID" => [ nil, "short-sentinel", "key1234567" ],
+      "APPLE_SIGN_IN_KEY" => [ nil, "value-sentinel", good.lines.first(2).join, OpenSSL::PKey::EC.new(good).public_to_pem, pem(OpenSSL::PKey::EC.generate("secp384r1")), pem(OpenSSL::PKey::RSA.generate(2048)) ],
+      "APPLE_TEAM_ID" => [ nil ]
+    }.each do |name, values|
+      values.each do |value|
+        naming = name == "APPLE_TEAM_ID" ? "APPLE_SIGN_IN_KEY" : name
+        assert_refuses_to_boot(apple_key_settings.merge(name => value), naming:, hiding: [ hidden, value&.lines&.at(1)&.strip, "sentinel" ].compact)
+      end
+    end
+  end
+
+  def pem(key) = key.private_to_pem
+
+  def apple_key_settings
+    @apple_key_settings ||= { "APPLE_SIGN_IN_KEY_ID" => "KEY1234567", "APPLE_SIGN_IN_KEY" => pem(OpenSSL::PKey::EC.generate("prime256v1")), "APPLE_TEAM_ID" => "ABCDE12345" }
+  end
+
   test "production reads the feedback issue target from FEEDBACK_ISSUES_TOKEN and FEEDBACK_ISSUES_REPO, and boots without both" do
     { [ "test-issues-token", "owner/reports" ] => "owner/reports", [ nil, nil ] => "" }.each do |(token, repo), read|
       out, err, status = boot(PRODUCTION.merge("FEEDBACK_ISSUES_TOKEN" => token, "FEEDBACK_ISSUES_REPO" => repo), "print Rails.configuration.x.feedback_issues&.repo.to_s")

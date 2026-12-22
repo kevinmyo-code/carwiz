@@ -2,16 +2,21 @@ require "test_helper"
 
 class SignInTest < ActionDispatch::IntegrationTest
   include SignInFlow
+  include AppleId
   include DeletionRace
 
   setup do
     use_fake_providers
+    use_fake_apple
     serve_keys
     @token = register
     @install = Install.authenticate(@token)
   end
 
-  teardown { restore_providers }
+  teardown do
+    restore_providers
+    restore_apple
+  end
 
   def google_token(nonce, **claims) = signed(claims_for("google", nonce:).merge(claims))
 
@@ -37,7 +42,7 @@ class SignInTest < ActionDispatch::IntegrationTest
   end
 
   test "an apple sign-in makes a new user and links the install to it" do
-    body = sign_in(@token, provider: "apple", sub: "001234.abcdef")
+    body = apple_sign_in(@token, sub: "001234.abcdef")
 
     assert_response :ok
     assert body["new_user"]
@@ -65,7 +70,7 @@ class SignInTest < ActionDispatch::IntegrationTest
   test "the same subject at another provider is another user" do
     serve_keys
     google = sign_in(@token, sub: "same")
-    apple = sign_in(@token, provider: "apple", sub: "same")
+    apple = apple_sign_in(@token, sub: "same")
 
     assert_not_equal google["user_id"], apple["user_id"]
     assert_equal apple["user_id"], @install.reload.user_id
@@ -199,6 +204,17 @@ class SignInTest < ActionDispatch::IntegrationTest
 
     assert_response :unauthorized
     assert_equal 0, User.count
+  end
+
+  test "a sign-in whose user is deleted before the install is linked makes a new user" do
+    old = sign_in(@token)["user_id"]
+    second = register
+
+    body = user_deleted_before_the_link { sign_in(second) }
+
+    assert_response :ok
+    assert_not_equal old, body["user_id"]
+    assert_equal [ User.sole.id ] * 2, [ body["user_id"], Install.authenticate(second).user_id ]
   end
 
   test "signing out unlinks the install and keeps the user" do

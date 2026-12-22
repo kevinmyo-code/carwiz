@@ -57,11 +57,12 @@ class Install < ApplicationRecord
     end
   end
 
-  def sign_in_as(identity, attempts: 2)
-    found = User.signed_in_as(identity)
+  def sign_in_as(identity, sealed_apple_token: nil, attempts: 2)
+    found = User.signed_in_as(identity, sealed_apple_token:)
     held { update!(user: found.user) }
     found
   rescue ActiveRecord::InvalidForeignKey
+    restore_attributes
     (attempts -= 1).positive? ? retry : raise
   end
 
@@ -74,6 +75,7 @@ class Install < ApplicationRecord
       raise why_unlinked unless linked.any? { it.id == id }
       linked.each(&:destroy!)
       owner.destroy!
+      AppleRevocation.queue(owner)
     end
   end
 

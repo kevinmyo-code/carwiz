@@ -39,7 +39,7 @@ enum GoogleAccountSignIn {
 
     private static func issuedToken(_ result: GIDSignInResult) -> ProviderToken? {
         guard let idToken = result.user.idToken?.tokenString else { return nil }
-        return ProviderTokenIssued(idToken: idToken, givenName: result.user.profile?.givenName)
+        return ProviderTokenIssued(idToken: idToken, givenName: result.user.profile?.givenName, authorizationCode: nil)
     }
 
     private static func token(after error: Error?) -> ProviderToken {

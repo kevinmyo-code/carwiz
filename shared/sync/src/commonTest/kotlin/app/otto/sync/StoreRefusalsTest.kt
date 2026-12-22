@@ -53,6 +53,22 @@ class StoreRefusalsTest : TwoPhones() {
     }
 
     @Test
+    fun aPhoneUpdatedAfterTheLineWentBackStillTellsTheBackendHowFarItGot() = runTest {
+        here.add(listOf(car))
+        here.syncs()
+        here.add(listOf(fact))
+        here.syncs()
+        val head = server.newest(StoreName.Garage)
+        server.dropNewest(StoreName.Garage)
+        here.restart(build = "build-2")
+        server.pulls.clear()
+
+        here.syncs()
+
+        assertTrue(StoreName.Garage to head in server.pulls)
+    }
+
+    @Test
     fun aBackendThatAlwaysSaysStartOverIsAFailure() = runTest {
         here.add(listOf(fact))
         server.beforeAnswer = { request -> SyncAnswer.StartOver.takeIf { request == "pull" } }

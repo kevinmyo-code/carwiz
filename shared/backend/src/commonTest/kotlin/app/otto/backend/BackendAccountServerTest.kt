@@ -25,11 +25,18 @@ class BackendAccountServerTest {
     }
 
     @Test
-    fun signingInSendsTheProviderAndItsToken() = runTest {
+    fun signingInWithGoogleSendsTheProviderAndItsToken() = runTest {
         http.answer(200, """{"user_id":7,"name":"Kevin","new_user":false}""")
-        val signed = assertIs<SignInAnswer.SignedIn>(server.signIn(SignInProvider.Apple, "jwt"))
+        val signed = assertIs<SignInAnswer.SignedIn>(server.signIn(SignInProvider.Google, ProviderToken.Issued("jwt")))
         assertEquals("Kevin" to false, signed.name to signed.newUser)
-        assertEquals("""{"provider":"apple","id_token":"jwt"}""", http.sent.single().json)
+        assertEquals("""{"provider":"google","id_token":"jwt"}""", http.sent.single().json)
+    }
+
+    @Test
+    fun signingInWithAppleAlsoSendsTheAuthorizationCode() = runTest {
+        http.answer(200, """{"user_id":7,"name":null,"new_user":true}""")
+        server.signIn(SignInProvider.Apple, ProviderToken.Issued("jwt", authorizationCode = "code-1"))
+        assertEquals("""{"provider":"apple","id_token":"jwt","authorization_code":"code-1"}""", http.sent.single().json)
     }
 
     @Test
@@ -43,14 +50,14 @@ class BackendAccountServerTest {
         )
         answers.forEach { (answer, told) ->
             http.answer(answer.status, answer.body)
-            assertEquals(told, server.signIn(SignInProvider.Google, "jwt"))
+            assertEquals(told, server.signIn(SignInProvider.Google, ProviderToken.Issued("jwt")))
         }
     }
 
     @Test
     fun anUnexpectedSignInAnswerFails() = runTest {
         http.answer(500)
-        assertFailsWith<BackendRefused> { server.signIn(SignInProvider.Google, "jwt") }
+        assertFailsWith<BackendRefused> { server.signIn(SignInProvider.Google, ProviderToken.Issued("jwt")) }
     }
 
     @Test

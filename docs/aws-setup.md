@@ -459,6 +459,7 @@ gh secret set RAILS_S3_SECRET_ACCESS_KEY --repo kevinmyo-code/carwiz
 | The builds that phones must or should update to | [Make people update](release.md#make-people-update) | Variables `ANDROID_MINIMUM_BUILD`, `ANDROID_RECOMMENDED_BUILD`, `IOS_MINIMUM_BUILD`, `IOS_RECOMMENDED_BUILD`, and `IOS_STORE_URL`. Optional. |
 | The JSON key of the `otto-play-integrity` service account | [The app check](app-check.md#set-up-android) | Secret `PLAY_INTEGRITY_SERVICE_ACCOUNT`. Optional. |
 | Apple Team ID | [The app check](app-check.md#set-up-the-iphone) | Secret `APPLE_TEAM_ID`. Optional for the deploy. TestFlight needs it too. |
+| The id and the `.p8` file of the Sign in with Apple key | [The accounts plan](proposals/accounts.md#what-only-kevin-can-set-up) | Secrets `APPLE_SIGN_IN_KEY_ID` and `APPLE_SIGN_IN_KEY`. Optional for the deploy, but Apple sign-in needs them. |
 | The UTC date from which new installs must pass the app check | [The app check](app-check.md#refuse-phones-that-have-not-passed) | Variable `APP_CHECK_ENFORCED_FROM`. Optional, and off when unset. |
 | S3 bucket name | 8 | Variable `S3_BUCKET`. Checkpoint 3. |
 | S3 access key ID and secret | 8 | Secrets `RAILS_S3_ACCESS_KEY_ID` and `RAILS_S3_SECRET_ACCESS_KEY`. Checkpoint 3. |

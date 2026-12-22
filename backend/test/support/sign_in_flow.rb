@@ -19,12 +19,17 @@ module SignInFlow
     response.parsed_body.fetch("nonce")
   end
 
-  def sign_in_with(token, id_token, provider: "google")
-    post "/sign_in", params: { provider:, id_token: }, headers: bearer(token), as: :json
+  def sign_in_with(token, id_token, provider: "google", **fields)
+    post "/sign_in", params: { provider:, id_token:, **fields }, headers: bearer(token), as: :json
   end
 
-  def sign_in(token, provider: "google", sub: "subject-1")
-    sign_in_with(token, signed(claims_for(provider, nonce: nonce_for(token), sub:)), provider:)
+  def sign_in(token, provider: "google", sub: "subject-1", **)
+    sign_in_with(token, signed(claims_for(provider, nonce: nonce_for(token), sub:)), provider:, **)
     response.parsed_body
+  end
+
+  def apple_sign_in(token, sub: "apple-subject", refresh_token: "refresh-1")
+    apple_grants(sub, refresh_token)
+    sign_in(token, provider: "apple", sub:, authorization_code: AppleId::CODE)
   end
 end
