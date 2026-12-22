@@ -59,6 +59,18 @@ class HondaClassicRepairGuidesTest {
     }
 
     @Test
+    fun bothBeltGuidesKeepThe1996CarOnTheShorterInterval() {
+        HONDA_TIMING_BELT_GUIDES.forEach { assertTrue("90,000 miles on cars through 1996" in it.signs, it.id) }
+    }
+
+    @Test
+    fun theSingleCamBeltGuideKeepsTheTurnByDegreesOffTheDelSol() {
+        val crankBolt = HONDA_TIMING_BELT_GUIDES.first { it.id == "honda-d-series-timing-belt" }.steps.single { "90 degrees" in it }
+        assertTrue("1996 to 2000 Civic" in crankBolt)
+        assertTrue("any del Sol, tighten it to 134 foot pounds" in crankBolt)
+    }
+
+    @Test
     fun theNextCivicGetsNoneOfTheClassicGuides() {
         val classic = (HONDA_CLASSIC_REPAIR_GUIDES + HONDA_TIMING_BELT_GUIDES + HONDA_CLASSIC_SERVICE_GUIDES).map { it.id }
         assertEquals(emptyList(), guidesFor("Honda", "Civic", 2001, 1.7).filter { it in classic })
