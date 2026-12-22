@@ -167,7 +167,7 @@ jobs:
         run: |
           PACKAGE=$(sed -n 's/^otto.applicationId=//p' gradle.properties)
           api="https://androidpublisher.googleapis.com/androidpublisher/v3/applications/$PACKAGE/edits"
-          play() { curl --fail-with-body --silent --show-error -H "Authorization: Bearer $PLAY_TOKEN" "$@"; }
+          source tools/release/play.sh
           edit=$(play -X POST "$api" | jq -r .id)
           play -X POST -H "Content-Type: application/octet-stream" \
             --data-binary @androidApp/build/outputs/bundle/release/androidApp-release.aab \
