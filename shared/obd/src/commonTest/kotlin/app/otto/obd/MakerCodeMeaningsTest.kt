@@ -113,7 +113,8 @@ class MakerCodeMeaningsTest {
 
     @Test
     fun aCheckedTitleReplacesThePublicListsTitleAndAddsCodesTheListMisses() {
-        assertEquals(CodeMeaning.MakerKnown("Air/Fuel Ratio (A/F) Sensor (Sensor 1) Slow Response", MakerFamily.Honda), meaningOf("P1162", "HONDA"))
+        assertEquals(CodeMeaning.MakerKnown("Air/Fuel Ratio (A/F) Sensor (Sensor 1) Circuit Malfunction", MakerFamily.Honda), meaningOf("P1162", "HONDA"))
+        assertEquals(CodeMeaning.MakerKnown("Air/Fuel Ratio (A/F) Sensor (Sensor 1) Slow Response", MakerFamily.Honda), meaningOf("P1163", "HONDA"))
         assertEquals(CodeMeaning.MakerKnown("Intake Manifold Runner Control (IMRC) System Malfunction (Low rpm)", MakerFamily.Honda), meaningOf("P1077", "ACURA"))
     }
 
