@@ -5,12 +5,12 @@ object SpokenGreetings {
         "You can talk, type, or send me a photo."
 
     val pickups: List<String> = listOf(
-        "Hi, this is Otto.",
+        "Hey, it's Otto.",
         "Otto here.",
-        "Hi, Otto speaking.",
-        "Hi, this is Otto. How can I help?",
-        "Otto here. What can I do for you?",
-        "Hi, Otto speaking. What's going on with the car?",
+        "Hey, this is Otto.",
+        "Hey, it's Otto. What's up?",
+        "Otto here. What's going on?",
+        "Hey, Otto here. How's the car?",
     )
 
     private val carFollowUps: List<(String) -> String> = listOf(
@@ -22,8 +22,13 @@ object SpokenGreetings {
 
     fun followUps(opening: Opening): List<String> = when (opening) {
         is Opening.OttoAsks -> listOf(opening.question)
-        is Opening.UserLeads -> opening.car?.takeIf(String::isNotBlank)?.let { car -> carFollowUps.map { it(car) } }.orEmpty()
+        is Opening.UserLeads -> questions(opening).map { question -> opening.name?.let { "$it, ${midSentence(question)}" } ?: question }
     }
+
+    private fun midSentence(question: String): String = if (question.substringBefore(' ') == "I") question else question.replaceFirstChar(Char::lowercase)
+
+    private fun questions(opening: Opening.UserLeads): List<String> =
+        opening.followUp?.let(::listOf) ?: opening.car?.takeIf(String::isNotBlank)?.let { car -> carFollowUps.map { it(car) } }.orEmpty()
 
     fun asks(words: String): Boolean = words.trimEnd().endsWith(QUESTION)
 

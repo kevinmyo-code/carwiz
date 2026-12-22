@@ -87,7 +87,7 @@ def check_plan_follows_lines_json(fail):
     want = sum(lines["takes"][row["kind"]] for row in lines["lines"])
     if len(clips) != want:
         fail(f"plan has {len(clips)} clips, lines.json asks for {want}")
-    if clips[0]["id"] != "pickup_hi_this_is_otto_0":
+    if clips[0]["id"] != "pickup_hey_it_s_otto_0":
         fail(f"first id is {clips[0]['id']}")
 
 
