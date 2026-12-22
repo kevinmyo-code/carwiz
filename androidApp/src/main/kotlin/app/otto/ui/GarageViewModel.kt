@@ -2,10 +2,10 @@ package app.otto.ui
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import app.otto.garage.CarDeletion
 import app.otto.garage.CarForm
 import app.otto.garage.CarWatch
 import app.otto.garage.CodesPage
-import app.otto.garage.DriveBook
 import app.otto.garage.FixFor
 import app.otto.garage.Garage
 import app.otto.garage.GarageActions
@@ -40,7 +40,6 @@ import app.otto.model.ServiceItem
 import app.otto.model.Units
 import app.otto.storage.CarPhoto
 import app.otto.storage.CarPhotoFolder
-import app.otto.voice.CallMemory
 import app.otto.voice.Photo
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Clock
@@ -60,11 +59,10 @@ import kotlinx.datetime.TimeZone
 class GarageViewModel(
     private val saved: SavedGarage,
     private val watch: CarWatch,
-    private val memory: CallMemory,
     private val carPhotos: CarPhotoFolder,
-    private val drives: DriveBook,
+    deletion: CarDeletion,
 ) : ViewModel() {
-    private val actions = GarageActions(viewModelScope, saved, watch, drives, memory::forgetCar)
+    private val actions = GarageActions(viewModelScope, saved, watch, deletion)
     private val added = MutableStateFlow<CarId?>(null)
     private val logbookChange = MutableStateFlow<LogbookNotice?>(null)
     private var logbookChanges = 0L
@@ -137,7 +135,7 @@ class GarageViewModel(
         logbookChange.compareAndSet(shown, null)
     }
 
-    fun delete(id: CarId) = actions.delete(id) { photoAttempt(CarPhotoTrouble.NotRemoved) { carPhotos.remove(id) } }
+    fun delete(id: CarId) = actions.delete(id) { photoFailed(CarPhotoTrouble.NotRemoved) }
 
     fun savePhoto(car: CarId, read: suspend () -> Photo) = editPhotos {
         photoAttempt(CarPhotoTrouble.NotSaved) { carPhotos.save(car, read()) }

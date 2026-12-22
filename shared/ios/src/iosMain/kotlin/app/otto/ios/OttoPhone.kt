@@ -89,6 +89,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import platform.Foundation.NSBundle
 import platform.Foundation.NSData
 import platform.Foundation.NSLocale
@@ -141,6 +142,7 @@ class OttoPhone(backendUrl: String, tokens: TokenStore, onnx: OnnxModels, notifi
         { Units.ofRegion(NSLocale.autoupdatingCurrentLocale.countryCode.orEmpty()) },
         ::newCall,
         forgetLeftoverShot = {},
+        removeCarPhoto = { withContext(Dispatchers.IO) { carPhotos.remove(it) } },
         garageLog,
         pendingLog,
         log,
@@ -160,11 +162,11 @@ class OttoPhone(backendUrl: String, tokens: TokenStore, onnx: OnnxModels, notifi
 
     val sharedFiles = SharedFiles()
 
-    val garage = PhoneGarage(graph, screen, radio, notifications, shown, carPhotos, openIssues, garageLog)
+    val garage = PhoneGarage(graph, screen, radio, notifications, shown, carPhotos, openIssues)
 
     private val synced = install?.let {
         val link = AccountLink(BackendAccountServer(BearerCalls(backendCalls, it), backendUrl), ProviderSignInTokens(signIn), DefaultsAccountStore(), GarageNameBook(graph.garage), it, log)
-        SyncedAccount(link, graph.phoneSync(buildNumber(), link, SyncPorts(BackendSyncServer(backendCalls, it, backendUrl), NativeSyncCipher(cipher), carPhotos::remove)))
+        SyncedAccount(link, graph.phoneSync(buildNumber(), link, SyncPorts(BackendSyncServer(backendCalls, it, backendUrl), NativeSyncCipher(cipher))))
     }
 
     val account = PhoneAccount(synced, screen)

@@ -5,6 +5,7 @@ import app.otto.garage.NearbyAdapter
 import app.otto.garage.OutcomeUploads
 import app.otto.garage.PendingLog
 import app.otto.garage.VinDecode
+import app.otto.model.CarId
 import app.otto.model.Units
 import app.otto.obd.DebugLog
 import app.otto.voice.AudioMode
@@ -46,6 +47,7 @@ internal class CallPhone(private val test: TestScope, plugged: FakeCar) {
     private val adapter = NearbyAdapter("00:11", "OBDLink CX")
     private val dongle = OneDongle(plugged)
     private val model = AskedModel()
+    val photosRemoved = mutableListOf<CarId>()
 
     val graph = OttoGraph(
         GraphScopes(screen = test.backgroundScope, calls = test.backgroundScope, work = test.backgroundScope),
@@ -62,6 +64,7 @@ internal class CallPhone(private val test: TestScope, plugged: FakeCar) {
             parts.call(mode, CallAudio(Microphone { emptyFlow() }, QuietSpeaker, AnyRoute), vendors, ClipPicker(PlaceholderClips, Random(1)), { KnowledgeLookup.NotMatched }, CallLog(VoiceLog {}), car)
         },
         forgetLeftoverShot = {},
+        removeCarPhoto = photosRemoved::add,
         DebugLog.Off,
         PendingLog(),
         VoiceLog {},

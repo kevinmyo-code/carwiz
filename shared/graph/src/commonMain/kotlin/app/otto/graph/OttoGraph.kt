@@ -22,6 +22,7 @@ import app.otto.backend.InstallRemoval
 import app.otto.backend.InstallToken
 import app.otto.garage.AdapterPlace
 import app.otto.garage.AdapterRadio
+import app.otto.garage.CarDeletion
 import app.otto.garage.CarWatch
 import app.otto.garage.CrashKeeper
 import app.otto.garage.DriveBook
@@ -39,6 +40,7 @@ import app.otto.garage.VinDecoding
 import app.otto.garage.checkedPorts
 import app.otto.garage.newestReadings
 import app.otto.garage.newCarId
+import app.otto.model.CarId
 import app.otto.model.Units
 import app.otto.obd.DebugLog
 import app.otto.sync.AccountSync
@@ -96,6 +98,7 @@ class OttoGraph(
     val units: () -> Units,
     newCall: (AudioMode, CallCar, CallParts) -> OttoCall,
     forgetLeftoverShot: () -> Unit,
+    removeCarPhoto: suspend (CarId) -> Unit,
     private val garageLog: DebugLog,
     pendingLog: PendingLog,
     private val voiceLog: VoiceLog,
@@ -136,6 +139,8 @@ class OttoGraph(
     }
 
     val callMemory: CallMemory = remembered?.calls ?: NoCallMemory
+
+    val carDeletion = CarDeletion(garage, drives, callMemory::forgetCar, removeCarPhoto, garageLog)
 
     val currentCall: CurrentCall = CurrentCall(
         scopes.calls,
@@ -219,8 +224,7 @@ class OttoGraph(
         AppUpdates(build, ports, appShown, combine(currentCall.calling, carWatch.maybeDriving) { calling, driving -> calling || driving }, voiceLog)
 
     fun phoneSync(build: Int, account: AccountLink, ports: SyncPorts): PhoneSync {
-        val leftovers = CarLeftovers(callMemory, drives, ports.removeCarPhoto, garageLog)
-        val stores = listOfNotNull(SyncedGarage(garage, garageLog, leftovers::forget), remembered?.synced)
+        val stores = listOfNotNull(SyncedGarage(garage, garageLog, carDeletion::forgetLeftovers), remembered?.synced)
         val signedIn = account.state.map { it is AccountState.SignedIn }.stateIn(scopes.work, SharingStarted.Eagerly, account.state.value is AccountState.SignedIn)
         val sync = AccountSync(stores, ports.server, ports.cipher, build.toString(), signedIn, appShown, currentCall.calling, account::refresh, voiceLog::write)
         val nameDue = combine(signedIn, sync.state, appShown, currentCall.calling, garage.garage) { on, state, shown, calling, saved ->

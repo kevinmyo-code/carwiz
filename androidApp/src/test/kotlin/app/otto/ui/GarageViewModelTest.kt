@@ -3,6 +3,7 @@ package app.otto.ui
 import app.otto.model.ServiceItem
 import java.io.IOException
 import app.otto.garage.AdapterRadio
+import app.otto.garage.CarDeletion
 import app.otto.garage.CarForm
 import app.otto.garage.CarWatch
 import app.otto.garage.Connection
@@ -29,10 +30,8 @@ import app.otto.obd.ByteLink
 import app.otto.obd.LivePid
 import app.otto.storage.CarPhotoFolder
 import app.otto.storage.DriveFolder
-import app.otto.voice.CallMemory
 import app.otto.voice.Photo
 import app.otto.voice.PhotoType
-import app.otto.voice.demo.NoCallMemory
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -70,9 +69,6 @@ class GarageViewModelTest {
     private val saved = SavedGarage(GarageStore(file, SetAside { }))
     private var forgets = true
     private val forgotten = mutableListOf<CarId>()
-    private val memory = object : CallMemory by NoCallMemory {
-        override suspend fun forgetCar(car: CarId): Boolean = forgets.also { forgotten += car }
-    }
     private val photoFolder = CarPhotoFolder(createTempDirectory("files").toFile(), main)
     private val drives = DriveBook(DriveFolder(createTempDirectory("files").toFile(), main))
     private val photo = Photo(byteArrayOf(1, 2, 3), PhotoType.Jpeg)
@@ -90,7 +86,7 @@ class GarageViewModelTest {
             now = { Instant.DISTANT_PAST }, time = testScheduler.timeSource, newId = { CarId("new") }, decoder = { error("no VIN is decoded here") },
             drives = drives,
         )
-        return GarageViewModel(saved, watch, memory, photoFolder, drives).also { runCurrent() }
+        return GarageViewModel(saved, watch, photoFolder, CarDeletion(saved, drives, { car -> forgets.also { forgotten += car } }, photoFolder::remove)).also { runCurrent() }
     }
 
     @Test

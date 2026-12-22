@@ -23,6 +23,8 @@ class GarageActionsTest {
     private val saved = SavedGarage(GarageStore(file, KeptCopies()))
     private val driveFiles = MemoryDriveFiles()
     private var notesForgotten = true
+    private var photoStuck = false
+    private val photosRemoved = mutableListOf<CarId>()
     private val radio = FakeRadio()
 
     private suspend fun TestScope.actions(drives: DriveFiles = driveFiles): GarageActions {
@@ -32,7 +34,10 @@ class GarageActionsTest {
             backgroundScope, radio, saved, SavedHold(MemoryFile()), MutableStateFlow(true), appShown = flowOf(false), callUp = flowOf(false),
             now = { Instant.fromEpochMilliseconds(testScheduler.currentTime) }, time = testScheduler.timeSource, newId = { CarId("new") }, decoder = vinNeverDecodes, drives = book,
         )
-        return GarageActions(this, saved, watch, book, forgetNotes = { notesForgotten })
+        return GarageActions(this, saved, watch, CarDeletion(saved, book, forgetNotes = { notesForgotten }, removePhoto = { car ->
+            check(!photoStuck) { "the photo is locked" }
+            photosRemoved += car
+        }))
     }
 
     @Test
@@ -58,11 +63,10 @@ class GarageActionsTest {
     fun aDeletedCarLosesItsPhotoAndItsDrives() = runTest {
         val actions = actions()
         driveFiles.write(DriveName.of(civic, Instant.fromEpochSeconds(100)).text, "{}")
-        var photoRemoved = false
-        actions.delete(civic) { photoRemoved = true }
+        actions.delete(civic)
         runCurrent()
         assertNull(saved.garage.value?.car(civic))
-        assertEquals(true, photoRemoved)
+        assertEquals(listOf(civic), photosRemoved)
         assertEquals(emptyList(), driveFiles.names())
         assertNull(actions.notesNotCleared.value)
     }
@@ -71,11 +75,21 @@ class GarageActionsTest {
     fun notesThatStayAfterADeleteAreToldUntilTheNoticeIsGone() = runTest {
         notesForgotten = false
         val actions = actions()
-        actions.delete(civic) { }
+        actions.delete(civic)
         runCurrent()
         assertEquals(1L, actions.notesNotCleared.value)
         actions.notesNoticeGone(1L)
         assertNull(actions.notesNotCleared.value)
+    }
+
+    @Test
+    fun aPhotoThePhoneCannotDeleteIsTold() = runTest {
+        photoStuck = true
+        var told = 0
+        actions().delete(civic) { told++ }
+        runCurrent()
+        assertNull(saved.garage.value?.car(civic))
+        assertEquals(1, told)
     }
 
     @Test
@@ -99,8 +113,9 @@ class GarageActionsTest {
             override suspend fun delete(name: String) = error("the file is locked")
         }
         driveFiles.write(DriveName.of(civic, Instant.fromEpochSeconds(100)).text, "{}")
-        actions(stuck).delete(civic) { }
+        actions(stuck).delete(civic)
         runCurrent()
         assertNull(saved.garage.value?.car(civic))
+        assertEquals(listOf(civic), photosRemoved)
     }
 }

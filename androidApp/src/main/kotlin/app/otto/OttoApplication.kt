@@ -160,6 +160,7 @@ open class OttoApplication : Application(), BackgroundHost {
             ::units,
             { mode, car, parts -> phoneCall(this, vendorWiring, parts, clips.decoded(), turnModels, debugLog, mode, car) },
             cameraShot(this)::delete,
+            { carPhotos.remove(it) },
             debugLog,
             pendingLog,
             log,
@@ -197,7 +198,7 @@ open class OttoApplication : Application(), BackgroundHost {
 
     protected open val syncServer: SyncServer get() = vendorWiring.syncServer(this)
 
-    val phoneSync: PhoneSync by lazy { graph.phoneSync(BuildConfig.VERSION_CODE, account, SyncPorts(syncServer, AesGcmCipher(), carPhotos::remove)) }
+    val phoneSync: PhoneSync by lazy { graph.phoneSync(BuildConfig.VERSION_CODE, account, SyncPorts(syncServer, AesGcmCipher())) }
 
     val dataDeletion: DataDeletion by lazy {
         val own = androidFiles(filesDir, garageCopies, sharedDebugLog(this), sharedPdfs(this), cameraShot(this).file, carPhotos, dongleCompanion, debugLog)

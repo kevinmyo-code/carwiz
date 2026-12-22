@@ -13,6 +13,7 @@ import app.otto.garage.PendingLog
 import app.otto.garage.RadioReadiness
 import app.otto.garage.TextFile
 import app.otto.garage.VinDecode
+import app.otto.model.CarId
 import app.otto.model.Units
 import app.otto.obd.ByteLink
 import app.otto.obd.DebugLog
@@ -30,7 +31,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.test.TestScope
 
-fun TestScope.phoneGraph(files: PhoneFiles, backend: BackendPorts, log: DebugLog = DebugLog.Off, appShown: Flow<Boolean> = MutableStateFlow(false)): OttoGraph = OttoGraph(
+fun TestScope.phoneGraph(files: PhoneFiles, backend: BackendPorts, log: DebugLog = DebugLog.Off, appShown: Flow<Boolean> = MutableStateFlow(false), removeCarPhoto: suspend (CarId) -> Unit = {}): OttoGraph = OttoGraph(
     GraphScopes(screen = backgroundScope, calls = backgroundScope, work = backgroundScope),
     files,
     NoRadio(),
@@ -42,6 +43,7 @@ fun TestScope.phoneGraph(files: PhoneFiles, backend: BackendPorts, log: DebugLog
     { Units.ofRegion("US") },
     { _, _, _ -> error("these tests start no call") },
     forgetLeftoverShot = {},
+    removeCarPhoto,
     log,
     PendingLog(),
     VoiceLog {},
