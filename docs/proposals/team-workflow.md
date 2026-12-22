@@ -51,7 +51,8 @@ Use two long-lived branches. Kevin changed the branching to this model on 2026-1
 
 - `dev` is where all work lands, by pull request with a passing `checks` workflow. It is the default branch.
 - `master` is the release branch. Kevin opens a release by saying ship, by his ruling of 2026-12-20. The release pull request from `dev` merges on its own once CI passes, and the `release` workflow then deploys the backend and promotes the tested build. See [the release guide](../release.md#how-a-release-ships).
-- When a ticket needs its own branch, name it `claude/<ticket-number>-<slug>`, open the pull request into `dev`, and delete the branch when it merges. A cloud session whose branch the platform assigns uses that branch name.
+- When a ticket needs its own branch, name it `claude/<ticket-number>-<slug>`, and open the pull request into `dev`. A cloud session whose branch the platform assigns uses that branch name.
+- GitHub deletes a branch when its pull request merges. The `merged-branches` workflow deletes what that leaves behind, by Kevin's ruling of 2026-12-22. After each merge into `dev` and once a day, it deletes every branch whose commits are all in a pull request that merged into `dev`, such as a branch that another pull request took in. It keeps a branch that an open pull request needs, so close your pull request when its work landed through another one. Its log gives the commit of each deleted branch, and `git push origin <commit>:refs/heads/<name>` brings the branch back.
 - Merge into `dev` with squash, so `dev` gets one commit for each ticket. Merge `dev` into `master` with a merge commit, so both branches hold the same commits.
 - The branch cap is 10 work branches besides `dev` and `master`, so several sessions can build at once. Kevin raised it from 3 on 2026-12-12. `CLAUDE.md` holds the push and branch rules.
 
