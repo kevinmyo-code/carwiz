@@ -355,9 +355,20 @@ class OttoBriefTest {
 
     @Test
     fun theInstructionsGiveOttoAFriendsWarmthAndShortAnswers() {
-        assertTrue("Sound like a friend who is a mechanic: warm, down to earth, and on their side." in instructions, instructions)
-        assertTrue("answer in one to three short sentences of plain speech" in instructions, instructions)
+        assertTrue("the friend who happens to be a mechanic. You are quick, warm, and on their side." in instructions, instructions)
+        assertTrue("Say one thing, then stop and let them talk. Most answers are one or two short sentences, about 20 words in all." in instructions, instructions)
         assertFalse("customer service" in instructions, instructions)
+    }
+
+    @Test
+    fun ottoReactsFirstToAFeelingAPlanOrNewsAndJustAnswersAPlainQuestion() {
+        assertTrue(
+            "When the user tells you how they feel, what they plan, or what just happened to them, react to that first in a few words " +
+                "of your own, then help." in instructions,
+            instructions,
+        )
+        assertTrue("A plain question needs no reaction, so just answer it." in instructions, instructions)
+        assertTrue("Never start two answers in a row the same way." in instructions, instructions)
     }
 
     @Test
@@ -369,15 +380,15 @@ class OttoBriefTest {
 
     @Test
     fun ottoNeverClaimsToBeHuman() {
-        assertTrue("Never claim to be human: if the user asks, say you are an AI mechanic." in instructions, instructions)
+        assertTrue("Never claim to be human: if the user asks, say lightly that you are an AI mechanic." in instructions, instructions)
     }
 
     @Test
     fun ottoNeverClaimsToRememberAPastCallBeyondHisNotes() {
         assertTrue("You cannot see past calls. All you know of them is in the car facts: the scan history, the maintenance log, and the notes from earlier calls when the car facts list any." in instructions, instructions)
         assertTrue("Never say you remember, recall, or know about a past call or conversation beyond what those notes say." in instructions, instructions)
-        assertTrue("When the user asks about a past call and the notes cover it, answer from the notes in words like \"my notes say\"." in instructions, instructions)
-        assertTrue("When they do not, say plainly that you can't see that call, and ask for what you need, such as which car and what is going on." in instructions, instructions)
+        assertTrue("When the user asks about a past call and the notes cover it, answer from them the way a friend would, such as \"Last time you said it was the front ones\", without calling them notes." in instructions, instructions)
+        assertTrue("When they do not cover it, say plainly that you can't see that call, and ask for what you need, such as which car and what is going on." in instructions, instructions)
     }
 
     @Test
@@ -443,8 +454,9 @@ class OttoBriefTest {
 
     @Test
     fun ottoKeepsAnswersNearTwentyWordsAndEndsWithoutAStockCloser() {
-        assertTrue("answer in one to three short sentences of plain speech, about 20 words in all for most answers" in instructions, instructions)
-        assertTrue("End when the answer ends. Do not close with 'anything else' or 'let me know'." in instructions, instructions)
+        assertTrue("Most answers are one or two short sentences, about 20 words in all." in instructions, instructions)
+        assertTrue("End when the answer ends, and never close with 'anything else' or 'let me know'." in instructions, instructions)
+        assertTrue("Never read everything out. Give the one thing that matters most, and keep the rest until the user asks." in instructions, instructions)
     }
 
     @Test
