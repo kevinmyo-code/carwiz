@@ -349,9 +349,9 @@ The FD2 valve gaps are inferred. The American Civic Si (K20Z3) and RSX Type S (K
 
 Existing guides that changed:
 
-- `k24-spark-plugs` said to fit the plugs dry. Honda's [2008 Accord page](https://charm.li/Honda/2008/Accord%20L4-2.4L/Repair%20and%20Diagnosis/Powertrain%20Management/Ignition%20System/Spark%20Plug/Testing%20and%20Inspection/) puts anti-seize on the threads and still gives 18 newton meters, so the guide follows Honda. Its upper gap limit is now Honda's 0.043 inches.
+- `k24-spark-plugs` said to fit the plugs dry. Honda's [2008 Accord page](https://charm.li/Honda/2008/Accord%20L4-2.4L/Repair%20and%20Diagnosis/Powertrain%20Management/Ignition%20System/Spark%20Plug/Testing%20and%20Inspection/) puts anti-seize on the threads and still gives 18 newton meters, so the guide follows Honda. Its upper gap limit is now Honda's 0.043 inches. The 2009 to 2012 Accord manuals say the same. They give [the PZEV car](https://charm.li/Honda/2009/Accord%20L4-2.4L/Repair%20and%20Diagnosis/Powertrain%20Management/Ignition%20System/Spark%20Plug/Application%20and%20ID/) its own plug, NGK DILZKR7A11GS.
 - `k24-valve-adjustment` left out the liquid gasket at the four spots, the cover torque, and the three hour wait. It now has them, from the [2004 Accord page](https://charm.li/Honda/2004/Accord%20L4-2.4L/Repair%20and%20Diagnosis/Engine%2C%20Cooling%20and%20Exhaust/Engine/Cylinder%20Head%20Assembly/Valve%20Cover/Service%20and%20Repair/Cylinder%20Head%20Cover%20Installation/). It also fits the 2003 to 2008 CR-V and Element. Honda's manuals give those cars the same gaps and nut torques. The 2003 to 2006 CR-V cover gets 9.8 newton meters.
-- `k24-vtc-actuator` also fits the 2009 and 2010 TSX, from [Acura 10-024](https://charm.li/Acura/2010/TSX%20L4-2.4L/Repair%20and%20Diagnosis/Technical%20Service%20Bulletins/Customer%20Interest/Engine%20-%20%20Rattles%20On%20Cold%20Start-Up/). Its steps and torques match Honda's bulletin. It covers all 2009 cars and early 2010 cars.
+- `k24-vtc-actuator` also fits the 2009 and 2010 TSX, from [Acura 10-024](https://charm.li/Acura/2010/TSX%20L4-2.4L/Repair%20and%20Diagnosis/Technical%20Service%20Bulletins/Customer%20Interest/Engine%20-%20%20Rattles%20On%20Cold%20Start-Up/). Its steps and torques match Honda's bulletin. It covers all 2009 cars and early 2010 cars. Honda's bulletin gives one exhaust gap for every car, 0.25 to 0.29 millimeters. The [2009 CR-V manual](https://charm.li/Honda/2009/CR-V%204WD%20L4-2.4L/Repair%20and%20Diagnosis/Maintenance/Tune-up%20and%20Engine%20Performance%20Checks/Valve%20Clearance/Adjustments/) and those for 2007 and 2008 give 0.28 to 0.32, with 20 newton meters on the intake nuts, so the guide gives a 2007 to 2009 CR-V those.
 
 ### Bulletins
 
@@ -372,7 +372,7 @@ All intake gaps are 0.21 to 0.25 millimeters, measured cold. The exhaust gap dif
 | Exhaust gap | Cars whose manual was read |
 | --- | --- |
 | 0.25 to 0.29 | Civic Si 2006 to 2011, RSX Type S 2002 and 2006, TSX 2005, 2008, and 2010, Accord 2.4 2008, CR-V 2010 |
-| 0.28 to 0.32 | Civic Si 2003, base RSX 2002 and 2006, Accord 2.4 2003, 2004, and 2007, CR-V 2003 to 2008, Element 2003 to 2008 |
+| 0.28 to 0.32 | Civic Si 2003, base RSX 2002 and 2006, Accord 2.4 2003, 2004, and 2007, CR-V 2003 to 2009, Element 2003 to 2008 |
 
 The TSX has no valve guide, because its exhaust nut torque changes from 20 newton meters in 2005 to 14 in 2008.
 
