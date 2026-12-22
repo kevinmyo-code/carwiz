@@ -1,5 +1,6 @@
 package app.otto.garage
 
+import app.otto.model.LiveFreshness
 import app.otto.model.Units
 import app.otto.model.rounded
 import app.otto.obd.LivePid
@@ -34,7 +35,8 @@ data class LiveBoard(val status: BoardStatus, val values: List<LiveValue>) {
             status(live.status),
             live.samples.entries.sortedBy { it.key.ordinal }.map { (pid, samples) ->
                 val value = value(pid, pid.shortLabelIn(live.oxygenSensors), pid.unit.shownIn(units), samples.filter { now - it.at <= LiveRecorder.KEEP_FOR }, now)
-                if (live.status is LiveStatus.Sampling) value else value.copy(newest = null)
+                val current = live.status is LiveStatus.Sampling && samples.lastOrNull()?.let { LiveFreshness.isFresh(now - it.at, live.sweepTook) } == true
+                if (current) value else value.copy(newest = null)
             },
         )
     }

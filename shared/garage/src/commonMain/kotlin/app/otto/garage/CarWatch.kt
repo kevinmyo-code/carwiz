@@ -1,6 +1,7 @@
 package app.otto.garage
 
 import app.otto.model.CarId
+import app.otto.model.LiveFreshness
 import app.otto.model.Units
 import app.otto.obd.DebugLog
 import app.otto.obd.LogTopic
@@ -78,7 +79,12 @@ class CarWatch(
 
     val live: StateFlow<CallLive> = recorder.state
 
-    fun liveBoard(units: Units): Flow<LiveBoard> = live.map { LiveBoard.of(it, time.markNow(), units) }
+    @OptIn(ExperimentalCoroutinesApi::class)
+    fun liveBoard(units: Units): Flow<LiveBoard> = live.transformLatest { samples ->
+        emit(LiveBoard.of(samples, time.markNow(), units))
+        delay(LiveFreshness.lasts(samples.sweepTook) + LiveRecorder.SAMPLE_EVERY)
+        emit(LiveBoard.of(samples, time.markNow(), units))
+    }
 
     val reads = CallReads(time, log)
 
