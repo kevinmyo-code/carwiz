@@ -6,12 +6,20 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import app.otto.garage.SavedCar
+import app.otto.model.DistanceCount
+import app.otto.model.Miles
+import app.otto.model.OdometerReading
+import app.otto.model.OdometerReadings
+import app.otto.model.OdometerSource
 import app.otto.model.Units
 import app.otto.obd.Reading
 import app.otto.theme.OttoTheme
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.days
+import kotlin.time.Duration.Companion.hours
+import kotlin.time.Instant
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -54,6 +62,16 @@ class ShareScanScreenTest {
         assertTrue(PrintedScanRow.Reading("Check engine light", "On") in rows)
         assertTrue(PrintedScanRow.Reading("Engine speed", "1840 rpm") in rows, "$rows")
         assertTrue(PrintedScanRow.Reading("Catalyst", "Not ready") in rows)
+    }
+
+    @Test
+    fun estimatedMileageIsPrintedAsAnEstimate() {
+        val told = OdometerReading(Miles(50_500), Instant.parse("2026-12-10T15:00:00Z"), OdometerSource.Told)
+        val driven = OdometerReadings.of(told)
+            .counting(DistanceCount(1_000, told.at + 1.hours))
+            .counting(DistanceCount(1_322, told.at + 9.days))
+        show(scanToShare.copy(odometers = driven))
+        seen("About 50,700 mi, estimated Dec 19, 2026")
     }
 
     @Test

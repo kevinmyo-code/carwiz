@@ -261,6 +261,7 @@ enum Words {
     static func shareScanScanned(_ a1: some CustomStringConvertible) -> String { "Scanned \(a1)" }
     static func shareScanMilesCar(_ a1: some CustomStringConvertible, _ a2: some CustomStringConvertible) -> String { "\(a1), read from the car \(a2)" }
     static func shareScanMilesTold(_ a1: some CustomStringConvertible, _ a2: some CustomStringConvertible) -> String { "\(a1), from the owner \(a2)" }
+    static func shareScanMilesEstimated(_ a1: some CustomStringConvertible, _ a2: some CustomStringConvertible) -> String { "About \(a1), estimated \(a2)" }
     static let shareScanLight = "Check engine light"
     static let shareScanLightOn = "On"
     static let shareScanLightOff = "Off"

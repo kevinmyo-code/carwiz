@@ -11,6 +11,7 @@ enum ShareScanWords {
         switch odometer.source {
         case .car: return Words.shareScanMilesCar(distance, day)
         case .told: return Words.shareScanMilesTold(distance, day)
+        case .estimated: return Words.shareScanMilesEstimated(distance, day)
         }
     }
 

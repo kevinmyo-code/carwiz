@@ -11,6 +11,7 @@ struct SharedScan {
         enum Source: String {
             case car = "Car"
             case told = "Told"
+            case estimated = "Estimated"
         }
 
         let distance: Int

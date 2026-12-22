@@ -59,6 +59,7 @@ private fun mileageLine(reading: OdometerReading, units: Units): String = string
     when (reading.source) {
         OdometerSource.Car -> R.string.share_scan_miles_car
         OdometerSource.Told -> R.string.share_scan_miles_told
+        OdometerSource.Estimated -> R.string.share_scan_miles_estimated
     },
     distanceText(reading.miles, units),
     dayText(reading.at),

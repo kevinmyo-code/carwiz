@@ -281,6 +281,7 @@
     <string name="share_scan_scanned">Scanned %1$s</string>
     <string name="share_scan_miles_car">%1$s, read from the car %2$s</string>
     <string name="share_scan_miles_told">%1$s, from the owner %2$s</string>
+    <string name="share_scan_miles_estimated">About %1$s, estimated %2$s</string>
     <string name="share_scan_light">Check engine light</string>
     <string name="share_scan_light_on">On</string>
     <string name="share_scan_light_off">Off</string>
