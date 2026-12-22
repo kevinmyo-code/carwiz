@@ -697,7 +697,7 @@ The normal-range line and the sentence about time out of range in prototype B wa
 
 Kevin picked option B, problems on a timeline, on 2026-12-22. The screen draws only what the garage already saves: the scans, the clears, the repairs, and their outcomes. `SavedCar.healthTimeline` in `shared/garage` works out everything that both apps show, except the words.
 
-The chart covers the last 6 months, or the time since the first saved scan when that is shorter. The garage keeps the newest 200 scans, so a car that is scanned often can start later than its first scan. Otto knows the car only at each scan, so a mark runs from the first scan that found a code to the last one.
+The chart covers the last 6 months, or the time since the first saved scan when that is shorter. Otto knows the car only at each scan, so a mark runs from the first scan that found a code to the last one.
 
 The Car screen has a **Health history** block. The whole block opens the screen.
 
