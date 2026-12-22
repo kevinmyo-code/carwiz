@@ -116,14 +116,20 @@ internal val MAZDA_PLAYBOOKS = listOf(
     CodePlaybook(
         codes = codes("P1633"),
         causes = listOf(
-            Cause("a generator, also called an alternator, that overcharges", RepairKind.Other),
-            Cause("a broken or shorted wire between the generator and the engine computer", RepairKind.Wiring),
-            Cause("rarely, the engine computer, which controls the charging on this car", RepairKind.Computer),
+            Cause("on a Miata, Protege, or MPV, a generator, also called an alternator, that overcharges", RepairKind.Other),
+            Cause("on those three, a broken or shorted wire between the generator and the engine computer", RepairKind.Wiring),
+            Cause(
+                "on a 626, Tribute, or B-Series, a blown fuse or a broken wire in the battery feed that keeps the engine computer's memory alive",
+                RepairKind.Wiring,
+            ),
+            Cause("rarely, the engine computer", RepairKind.Computer),
         ),
         test = null,
-        fix = "The computer saw more than 16 volts at the battery, or more than about 18 volts from the generator. Measure the battery " +
-            "with the engine running. If it is near 16 volts, stop driving, since it can boil the battery and damage electronics. Check " +
-            "the generator's plug and wires before replacing the generator. $ON_THE_NB",
+        fix = "The meaning depends on the car. On a Miata, Protege, or MPV, the computer saw about 16 volts or more at the battery, or more " +
+            "than about 18 volts from the generator. Measure the battery with the engine running. If it is near 16 volts, stop driving, " +
+            "since it can boil the battery and damage electronics. Check the generator's plug and wires before replacing the generator. " +
+            "$ON_THE_NB On a 626, a Tribute, or a B-Series truck, the engine computer's memory lost its battery feed instead. There, check " +
+            "the battery terminals, the fuse for that feed, which is the ROOM fuse on the 626, and its wire.",
         cost = GENERATOR_COST,
     ),
     CodePlaybook(

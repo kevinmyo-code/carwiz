@@ -7,6 +7,8 @@ private const val OIL_LEVEL_FIRST =
 
 private const val NO_LIVE_VALUE = "Generic OBD gives no live value for this, so the app has no live test for this code."
 
+private const val ISUZU_BUILT_THE_PASSPORT = "Isuzu built the Passport and the Acura SLX, and they use some codes for other faults."
+
 private const val EVAP_COLD_CHECK = "The computer runs this leak check only now and then, so the code can take days to return or to stay away."
 
 private val AIR_FUEL_SENSOR_COST = CostRange(lowUsd = 100, highUsd = 520)
@@ -76,11 +78,13 @@ internal val HONDA_PLAYBOOKS = listOf(
             Cause("a blown fuse or a failed relay for the sensor heater", RepairKind.Wiring),
             Cause("a damaged wire, or a loose connector, at the sensor", RepairKind.Wiring),
             Cause("rarely, the engine computer", RepairKind.Computer),
+            Cause("on a 2000 to 2002 Passport with P1167, a faulty fuel injector or fuel pump", RepairKind.FuelInjector, RepairKind.FuelPressure),
         ),
         test = null,
         fix = "These codes are about the sensor's heater, not the fuel mixture. Check the heater fuses and the sensor relay, then the " +
             "connector. Replace the sensor if the power is good and the code returns. Buy an air-fuel ratio sensor made for the car, " +
-            "because a plain or universal oxygen sensor will not work. $NO_LIVE_VALUE",
+            "because a plain or universal oxygen sensor will not work. $ISUZU_BUILT_THE_PASSPORT On a 2000 to 2002 Passport, P1167 means " +
+            "the exhaust stayed rich while coasting, so have the fuel injectors and the fuel pump checked, not the sensor. $NO_LIVE_VALUE",
         cost = AIR_FUEL_SENSOR_COST,
     ),
     CodePlaybook(
@@ -106,7 +110,7 @@ internal val HONDA_PLAYBOOKS = listOf(
             Cause("weak fuel pressure or a clogged injector", RepairKind.FuelPressure, RepairKind.FuelInjector),
         ),
         test = Misfire,
-        fix = "The misfire moves between cylinders, so look for something all four share. Start with the spark plugs and ignition parts. " +
+        fix = "The misfire moves between cylinders, so look for something all the cylinders share. Start with the spark plugs and ignition parts. " +
             "Honda engines also need their valve clearance checked, and on engines with EGR, Honda has pointed to clogged EGR ports. If the check " +
             "engine light flashes, ease off, because the misfire can ruin the catalytic converter.",
         cost = CostRange(lowUsd = 100, highUsd = 2_000),
@@ -119,12 +123,14 @@ internal val HONDA_PLAYBOOKS = listOf(
             Cause("electrical noise from a bad ignition coil, a missing coil shield, or the alternator", RepairKind.IgnitionCoil, RepairKind.Wiring),
             Cause("on the 2000s K-series, a failed cam position sensor", RepairKind.CamSensor),
             Cause("rarely, the engine computer", RepairKind.Computer),
+            Cause("on a 1998 or 1999 Passport or Acura SLX with P1381, a broken wire between the ABS and engine computers", RepairKind.Wiring),
         ),
         test = null,
         fix = "Find where the sensor lives first. On 1990s Civics and Integras it is built into the distributor, so a dead sensor means a new " +
             "distributor, with its timing set by a timing light. On the K-series it is a separate sensor by the cams. Check the plug and wiring " +
             "first. P1361 and P1381 mean the signal drops out now and then, so noise or a loose plug fits. P1362 and P1382 mean no signal " +
-            "at all. $NO_LIVE_VALUE",
+            "at all. $ISUZU_BUILT_THE_PASSPORT On a 1998 or 1999 Passport or SLX, P1381 means the engine computer gets no signal from the " +
+            "ABS computer, so look for ABS codes and check the wire between the two. $NO_LIVE_VALUE",
         cost = CostRange(lowUsd = 150, highUsd = 1_320),
     ),
     CodePlaybook(
@@ -174,11 +180,17 @@ internal val HONDA_PLAYBOOKS = listOf(
             Cause("a failed idle air control valve", RepairKind.IdleAirControl),
             Cause("a damaged wire, or a loose or corroded connector, at the valve", RepairKind.Wiring),
             Cause("rarely, the engine computer", RepairKind.Computer),
+            Cause(
+                "on a 1996 to 1999 Passport or Acura SLX, a vacuum leak, or dirt in the throttle body or the valve's passage",
+                RepairKind.VacuumLeak,
+                RepairKind.ThrottleBody,
+            ),
         ),
         test = null,
         fix = "These codes are about the valve's wiring and electrics, not dirt, so cleaning may not clear them. Check the valve's connector and " +
             "both ends of its wires, then replace the valve. If the idle hunts up and down with no code, clean the valve's screen and " +
-            "look for a vacuum leak. $NO_LIVE_VALUE",
+            "look for a vacuum leak. $ISUZU_BUILT_THE_PASSPORT On a 1996 to 1999 Passport or SLX, P1508 means the idle stays too low, and " +
+            "P1509 too high. There, look for a vacuum leak, a blocked intake, and dirt in the throttle body before you buy a valve. $NO_LIVE_VALUE",
         cost = CostRange(lowUsd = 100, highUsd = 630),
     ),
     CodePlaybook(
