@@ -58,6 +58,12 @@ class XjAndS13RepairGuidesTest {
     }
 
     @Test
+    fun theVentHoseGuideAsksForNoWireOrSolvent() {
+        val tools = checkedRepairGuides.all.single { it.id == "xj-crankcase-vent-hoses" }.tools
+        assertEquals(emptyList(), tools.filter { Regex("wire|solvent|carburetor", RegexOption.IGNORE_CASE).containsMatchIn(it) })
+    }
+
+    @Test
     fun anS13GetsTheGuidesForTheEngineInIt() {
         assertEquals(
             setOf(
