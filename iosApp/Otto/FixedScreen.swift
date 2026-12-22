@@ -5,7 +5,7 @@ enum FixedScreen {
         if let fixed = GarageShot.all[name] {
             return AnyView(GarageShotView(shot: fixed))
         }
-        if let fixed = ScanShots.named(name) ?? HistoryShots.named(name) {
+        if let fixed = ScanShots.named(name) ?? HistoryShots.named(name) ?? HandoverShots.named(name) {
             return fixed
         }
         if let fixed = CallShown.screenshots[name] {

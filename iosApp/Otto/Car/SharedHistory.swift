@@ -31,6 +31,7 @@ struct SharedHistory {
     let health: HealthHistoryShown?
     let table: Logbook.Table
     let leftOut: [LeftOut]
+    var fromEarlierOwner: Date? = nil
 
     static let empty = SharedHistory(vin: .missing, odometer: nil, scans: nil, health: nil, table: .empty, leftOut: [])
 
@@ -48,10 +49,11 @@ extension SharedHistory {
         self.init(
             vin: SharedHistory.vin(view.vin),
             odometer: view.odometer.map(SharedScan.odometer),
-            scans: view.scans.map { SavedScans(count: Int($0.count), first: Date(timeIntervalSince1970: $0.firstSeconds)) },
+            scans: view.scans.map(SavedScans.init(view:)),
             health: view.health.map(HealthHistoryShown.init(view:)),
             table: Logbook.Table(view: view.table),
-            leftOut: view.leftOut.map(SharedHistory.leftOut)
+            leftOut: view.leftOut.map(SharedHistory.leftOut),
+            fromEarlierOwner: view.fromEarlierOwnerSeconds.map { Date(timeIntervalSince1970: $0.doubleValue) }
         )
     }
 
@@ -73,6 +75,12 @@ extension SharedHistory {
             preconditionFailure("no part of a car history named \(name)")
         }
         return part
+    }
+}
+
+extension SharedHistory.SavedScans {
+    init(view: SavedScansView) {
+        self.init(count: Int(view.count), first: Date(timeIntervalSince1970: view.firstSeconds))
     }
 }
 

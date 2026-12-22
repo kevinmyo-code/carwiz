@@ -18,7 +18,7 @@ enum HistoryShots {
     ) -> ShareHistoryScreen {
         let file = FileManager.default.temporaryDirectory.appendingPathComponent("history-shot")
         let sharing = HistorySharing(pdf: { _, _ in MadeFile(url: file, unsealed: false) }, spreadsheet: { _, _ in file })
-        return ShareHistoryScreen(car: car, distanceSymbol: "mi", history: history, sharing: sharing, onBack: {}, startsShowing: shows)
+        return ShareHistoryScreen(car: car, distanceSymbol: "mi", history: history, sharing: sharing, onGive: {}, onBack: {}, startsShowing: shows)
     }
 
     private static func sealedPage(to url: URL) throws {

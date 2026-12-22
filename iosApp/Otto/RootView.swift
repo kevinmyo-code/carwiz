@@ -20,6 +20,7 @@ struct RootView: View {
     @EnvironmentObject private var reportIssue: ReportIssueModel
     @EnvironmentObject private var account: AccountModel
     @EnvironmentObject private var push: PushModel
+    @EnvironmentObject private var handover: HandoverModel
     @State private var screen = AppScreen.home
     @AppStorage(Appearance.storageKey) private var appearanceKey = Appearance.light.rawValue
     @Environment(\.scenePhase) private var scenePhase
@@ -72,6 +73,7 @@ struct RootView: View {
         } else {
             ZStack(alignment: .bottom) {
                 appScreen
+                    .modifier(TakeCarCover(handover: handover, distanceSymbol: garage.distanceSymbol, callLive: call.live, onAdded: { screen = .car($0) }))
                     .safeAreaInset(edge: .top, spacing: 0) {
                         if call.live, let shown = call.shown {
                             CallBar(word: shown.word, startedAt: call.startedAt, onReturn: call.returnToCall)
@@ -232,7 +234,13 @@ struct RootView: View {
             }
         case let .shareHistory(id, back):
             if let car = garage.shown.cars.first(where: { $0.id == id }) {
-                ShareHistoryScreen(car: car, distanceSymbol: garage.distanceSymbol, history: { garage.sharedHistory($0, for: car) }, sharing: garage.historySharing, onBack: { screen = back })
+                ShareHistoryScreen(car: car, distanceSymbol: garage.distanceSymbol, history: { garage.sharedHistory($0, for: car) }, sharing: garage.historySharing, onGive: { screen = .giveCar(id, back: screen) }, onBack: { screen = back })
+            } else {
+                garageScreen
+            }
+        case let .giveCar(id, back):
+            if let car = garage.shown.cars.first(where: { $0.id == id }) {
+                GiveCarScreen(car: car, giving: handover.giving(id), synced: account.shown.synced, actions: handover.giveActions(id, onDelete: call.live ? nil : { delete(car) }), onBack: { screen = back })
             } else {
                 garageScreen
             }
@@ -346,6 +354,11 @@ struct RootView: View {
             garage.select(car)
         }
         call.call()
+    }
+
+    private func delete(_ car: GarageShown.Car) {
+        screen = .home
+        garage.delete(car)
     }
 
     private var firstRun: Bool {

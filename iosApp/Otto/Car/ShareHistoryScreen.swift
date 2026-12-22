@@ -10,6 +10,7 @@ struct ShareHistoryScreen: View {
     let distanceSymbol: String
     let history: (SharedHistory.Shows) -> SharedHistory
     let sharing: HistorySharing
+    let onGive: () -> Void
     let onBack: () -> Void
     @State private var shows: SharedHistory.Shows
 
@@ -18,6 +19,7 @@ struct ShareHistoryScreen: View {
         distanceSymbol: String,
         history: @escaping (SharedHistory.Shows) -> SharedHistory,
         sharing: HistorySharing,
+        onGive: @escaping () -> Void,
         onBack: @escaping () -> Void,
         startsShowing: SharedHistory.Shows = SharedHistory.Shows()
     ) {
@@ -25,6 +27,7 @@ struct ShareHistoryScreen: View {
         self.distanceSymbol = distanceSymbol
         self.history = history
         self.sharing = sharing
+        self.onGive = onGive
         self.onBack = onBack
         _shows = State(initialValue: startsShowing)
     }
@@ -41,6 +44,7 @@ struct ShareHistoryScreen: View {
             make: shared.isEmpty ? nil : { try await sharing.pdf(printed, ShareHistoryWords.pdfName(car.name)) },
             makeSpreadsheet: shared.rows.isEmpty ? nil : { try sharing.spreadsheet(HistorySpreadsheet.rows(shared), ShareHistoryWords.spreadsheetName(car.name)) },
             foot: Words.shareOnlyPdfSealed,
+            after: OpenPageRow(name: Words.giveCar, line: Words.giveCarLine, action: onGive),
             onBack: onBack
         ) {
             SwitchRow(title: Words.shareVinSwitch, help: Words.shareVinHelp, on: shows.vin) { shows.vin = $0 }

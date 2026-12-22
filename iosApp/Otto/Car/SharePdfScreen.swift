@@ -14,6 +14,7 @@ struct SharePdfScreen<Switches: View, Page: View>: View {
     let make: (() async throws -> MadeFile)?
     var makeSpreadsheet: (() throws -> URL)? = nil
     var foot: String? = nil
+    var after: OpenPageRow? = nil
     let onBack: () -> Void
     @ViewBuilder let switches: Switches
     @ViewBuilder let page: Page
@@ -50,6 +51,11 @@ struct SharePdfScreen<Switches: View, Page: View>: View {
                             OttoText(foot, .body, color: OttoColors.muted)
                                 .fixedSize(horizontal: false, vertical: true)
                                 .padding(.horizontal, OttoSpace.row)
+                        }
+                        if let after {
+                            Block(spacing: 0) {
+                                after
+                            }
                         }
                     }
                     .padding(.horizontal, OttoSpace.edge)

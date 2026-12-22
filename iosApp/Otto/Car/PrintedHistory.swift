@@ -27,6 +27,7 @@ extension PrintedHistory {
             ShareHistoryWords.vin(history.vin),
             history.odometer.map { ShareScanWords.mileage($0, symbol: symbol) },
             ShareHistoryWords.scans(history.scans),
+            history.fromEarlierOwner.map { Words.shareEarlierOwner(CarLogWords.day($0)) },
             Words.shareSharedOn(CarLogWords.day(shared)),
         ]
         self.init(
