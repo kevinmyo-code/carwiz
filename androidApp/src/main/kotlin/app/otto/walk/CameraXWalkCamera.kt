@@ -131,8 +131,10 @@ class CameraXWalkCamera(private val context: Context) : WalkCamera {
 
     private suspend fun Camera.failure(owner: LifecycleOwner): WalkCameraFailure = suspendCancellableCoroutine { failed ->
         val states = cameraInfo.cameraState
+        val leftByTheLastWalk = states.value
         val watch = object : Observer<CameraState> {
             override fun onChanged(value: CameraState) {
+                if (value === leftByTheLastWalk) return
                 val error = value.error?.takeIf { it.type == CameraState.ErrorType.CRITICAL } ?: return
                 states.removeObserver(this)
                 failed.resume(WalkCameraFailure("the camera stopped with error ${error.code}", error.cause))
