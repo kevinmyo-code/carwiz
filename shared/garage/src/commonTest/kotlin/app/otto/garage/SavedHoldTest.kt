@@ -1,5 +1,6 @@
 package app.otto.garage
 
+import app.otto.model.CarId
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -21,6 +22,16 @@ class SavedHoldTest {
     fun anAdapterWithNoNameIsReadBackByItsAddress() = runTest {
         hold.write(NearbyAdapter("00:11", null))
         assertEquals(NearbyAdapter("00:11", null), hold.read())
+    }
+
+    @Test
+    fun theCarTheLinkLastReadIsReadBackWithTheAdapter() = runTest {
+        val obdLink = NearbyAdapter("00:11", "OBDLink CX")
+        val readBack = listOf(LinkedCar.Own(CarId("civic")), LinkedCar.Unclaimed, LinkedCar.Guest, LinkedCar.Unknown).map {
+            hold.write(obdLink, it)
+            hold.readLink()
+        }
+        assertEquals(listOf(LinkedCar.Own(CarId("civic")), LinkedCar.Unclaimed, LinkedCar.Unclaimed, LinkedCar.Unknown).map { SavedLink(obdLink, it) }, readBack)
     }
 
     @Test

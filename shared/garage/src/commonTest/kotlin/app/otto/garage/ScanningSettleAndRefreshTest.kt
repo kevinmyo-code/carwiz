@@ -132,6 +132,46 @@ class ScanningSettleAndRefreshTest {
     }
 
     @Test
+    fun aReadOfAPickedCarThatFailsMakesThatCarTheOneTheLinkReads() = runTest {
+        val civic = CarId("civic")
+        saved.update { it.add(corolla, "Corolla").add(civic, "Civic") }
+        outcome = ScanOutcome.Scanned(cloneProfile, carScan())
+        val scanning = scanning()
+        scanning.read(obdLink, target = corolla)
+        outcome = ScanOutcome.NoCar(cloneProfile)
+        scanning.read(obdLink, target = civic)
+        outcome = ScanOutcome.Scanned(cloneProfile, carScan(stored = codes("P0420")))
+        scanning.refresh(obdLink)
+        assertEquals(listOf(codes("P0420")), saved.load().car(civic)?.scans?.map { it.reads.stored })
+        assertEquals(1, saved.load().car(corolla)?.scans?.size)
+    }
+
+    @Test
+    fun aReadThatFailsForgetsTheLastCarWhenThatCarGivesItsVin() = runTest {
+        saved.update { it.add(corolla, "Corolla", corollaVin) }
+        outcome = ScanOutcome.Scanned(cloneProfile, carScan(corollaVin))
+        val scanning = scanning()
+        scanning.read(obdLink, target = corolla)
+        outcome = ScanOutcome.NoCar(cloneProfile)
+        scanning.read(obdLink, target = null)
+        outcome = ScanOutcome.Scanned(cloneProfile, carScan(stored = codes("P0420")))
+        scanning.refresh(obdLink)
+        assertEquals(1, saved.load().car(corolla)?.scans?.size)
+    }
+
+    @Test
+    fun aRefreshAfterTheCarTheLinkReadWasDeletedFilesOnTheSelectedCar() = runTest {
+        val duplicate = CarId("duplicate")
+        saved.update { it.add(corolla, "Corolla").add(duplicate, "Corolla again") }
+        outcome = ScanOutcome.Scanned(cloneProfile, carScan())
+        val scanning = scanning()
+        scanning.read(obdLink, target = duplicate)
+        saved.update { it.delete(duplicate) }
+        scanning.refresh(obdLink)
+        assertEquals(1, saved.load().car(corolla)?.scans?.size)
+    }
+
+    @Test
     fun aRefreshWhoseVinMatchesNoCarIsLoggedWithoutTheVinWhileTheSelectedCarHasAVin() = runTest {
         saved.load()
         saved.update { it.add(corolla, "Corolla", corollaVin) }

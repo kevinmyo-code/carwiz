@@ -60,7 +60,7 @@ jobs:
 
   android:
     needs: [plan, backend]
-    if: ${{ !cancelled() && needs.plan.result == 'success' && needs.backend.result != 'failure' }}
+    if: ${{ !cancelled() && needs.plan.result == 'success' && (needs.backend.result == 'success' || needs.backend.result == 'skipped') }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
     outputs:
@@ -151,6 +151,7 @@ jobs:
 
   tag:
     needs: [plan, android]
+    if: ${{ !cancelled() && needs.android.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
