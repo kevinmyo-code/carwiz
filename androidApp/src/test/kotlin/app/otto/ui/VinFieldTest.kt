@@ -86,8 +86,19 @@ class VinFieldTest {
     fun aPhotoThatCouldNotBeReadIsNotTakenForOneWithNoVin() {
         show()
         scan()
-        reads(PhotoText(emptyList(), PhotoTextProblem.NotReady))
+        reads(PhotoText(emptyList(), PhotoTextProblem.Unreadable))
         says("Otto could not open that photo.")
+        scan()
+        reads("1FTEW1EG0GZ000000")
+        assertEquals("1FTEW1EG0GZ000000", typed)
+    }
+
+    @Test
+    fun aReaderThatIsStillDownloadingAsksForAnotherTry() {
+        show()
+        scan()
+        reads(PhotoText(emptyList(), PhotoTextProblem.NotReady))
+        says("Otto is still getting his photo reader.")
         scan()
         reads("1FTEW1EG0GZ000000")
         assertEquals("1FTEW1EG0GZ000000", typed)

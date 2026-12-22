@@ -7,6 +7,7 @@ extension Words {
     static let vinScanHelp = "Take a photo of the VIN on the door jamb, through the windscreen, or on the papers. The photo stays on your phone."
     static let vinScanFound = "Check it against the car before you save."
     static let vinScanNotFound = "No VIN found in that photo. Get closer, hold still, and try again."
+    static let photoReaderNotReady = "Otto is still getting his photo reader. Try again in a minute, or type it."
     static let sheetCard = "Factory options"
     static let sheetAdd = "Add its build sheet"
     static let sheetAddHelp = "The VIN doesn't hold the options. Copy them from a site such as RealOEM, or take a photo of the window sticker."
@@ -25,4 +26,6 @@ extension Words {
     static func sheetSeeAll(_ a1: some BinaryInteger) -> String { "See all \(a1)" }
     static let sheetAsBuilt = "This is how it left the factory. Parts may have been changed since."
     static let sheetRemove = "Remove the build sheet"
+    static let sheetRemoveAsk = "Remove the build sheet?"
+    static let sheetRemoveBody = "Otto forgets these options. You can add the sheet again later."
 }

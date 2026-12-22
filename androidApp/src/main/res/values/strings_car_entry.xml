@@ -5,6 +5,7 @@
     <string name="vin_scan_help">Take a photo of the VIN on the door jamb, through the windscreen, or on the papers. The photo stays on your phone.</string>
     <string name="vin_scan_found">Check it against the car before you save.</string>
     <string name="vin_scan_not_found">No VIN found in that photo. Get closer, hold still, and try again.</string>
+    <string name="photo_reader_not_ready">Otto is still getting his photo reader. Try again in a minute, or type it.</string>
     <string name="sheet_card">Factory options</string>
     <string name="sheet_add">Add its build sheet</string>
     <string name="sheet_add_help">The VIN doesn\'t hold the options. Copy them from a site such as RealOEM, or take a photo of the window sticker.</string>
@@ -23,4 +24,6 @@
     <string name="sheet_see_all">See all %1$d</string>
     <string name="sheet_as_built">This is how it left the factory. Parts may have been changed since.</string>
     <string name="sheet_remove">Remove the build sheet</string>
+    <string name="sheet_remove_ask">Remove the build sheet?</string>
+    <string name="sheet_remove_body">Otto forgets these options. You can add the sheet again later.</string>
 </resources>

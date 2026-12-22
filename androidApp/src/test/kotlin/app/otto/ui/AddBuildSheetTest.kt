@@ -106,7 +106,7 @@ class AddBuildSheetTest {
     fun aPhotoThatCouldNotBeReadIsNotTakenForOneWithNoOptions() {
         show()
         compose.onNodeWithText("Choose a photo").performClick()
-        reads(PhotoText(listOf("2T1BURHE0JC000001"), PhotoTextProblem.NotReady))
+        reads(PhotoText(listOf("2T1BURHE0JC000001"), PhotoTextProblem.Unreadable))
         compose.onNodeWithText("Otto could not open that photo.", substring = true).assertExists()
         compose.onNodeWithText("Otto found no options in that.", substring = true).assertDoesNotExist()
     }

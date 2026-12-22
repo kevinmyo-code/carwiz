@@ -54,6 +54,7 @@ fun rememberTextPhotos(reader: PhotoTextReader, onRead: (PhotoText) -> Unit): Te
 @StringRes
 fun PhotoTextProblem.words(@StringRes nothingFound: Int): Int = when (this) {
     PhotoTextProblem.NothingFound -> nothingFound
-    PhotoTextProblem.NotReady, PhotoTextProblem.Unreadable -> R.string.call_photo_unreadable
+    PhotoTextProblem.NotReady -> R.string.photo_reader_not_ready
+    PhotoTextProblem.Unreadable -> R.string.call_photo_unreadable
     PhotoTextProblem.NoPhotoApp -> R.string.call_photo_no_app
 }

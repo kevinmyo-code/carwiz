@@ -22,6 +22,11 @@ class PrintedLinesTest {
     }
 
     @Test
+    fun codesInOneRowNeverNameEachOther() {
+        assertEquals(listOf("205", "337", "3AG"), printedLines(listOf(piece("205", 0, 0), piece("337", 200, 0), piece("3AG", 400, 0))))
+    }
+
+    @Test
     fun twoColumnsOfAWindowStickerStayApart() {
         assertEquals(listOf(null to "Heated seats", null to "Twin panel moonroof"), options(piece("Heated seats", 0, 0), piece("Twin panel moonroof", 400, 0)))
     }

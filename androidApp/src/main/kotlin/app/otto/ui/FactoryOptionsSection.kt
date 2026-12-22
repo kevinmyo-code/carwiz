@@ -56,8 +56,9 @@ fun FactoryOptionsSheets(open: OptionsSheet?, sheet: BuildSheet?, actions: Build
         OptionsSheet.Add -> AddBuildSheet(actions, onDismiss = close)
         OptionsSheet.All -> sheet?.let { AllOptionsSheet(it, onRemove = { onOpen(OptionsSheet.AskToRemove) }, onDismiss = close) }
         OptionsSheet.AskToRemove -> DeleteSheet(
-            title = stringResource(R.string.sheet_remove),
-            body = stringResource(R.string.delete_on_all_phones).takeIf { actions.synced },
+            title = stringResource(R.string.sheet_remove_ask),
+            body = stringResource(R.string.sheet_remove_body),
+            secondBody = stringResource(R.string.delete_on_all_phones).takeIf { actions.synced },
             onDelete = {
                 close()
                 actions.onRemove()

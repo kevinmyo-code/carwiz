@@ -10,7 +10,7 @@ class PrintedPiece(val text: String, val place: Rect)
 fun printedLines(pieces: List<PrintedPiece>): List<String> {
     val names = mutableMapOf<PrintedPiece, PrintedPiece>()
     pieces.filter { it.text.looksLikeACode() }.forEach { code ->
-        pieces.filter { it !in names.values && it.isRightOf(code) }.minByOrNull { it.place.left }?.let { names[code] = it }
+        pieces.filter { it !in names.values && !it.text.looksLikeACode() && it.isRightOf(code) }.minByOrNull { it.place.left }?.let { names[code] = it }
     }
     return pieces.filterNot { it in names.values }.map { piece -> listOfNotNull(piece.text, names[piece]?.text).joinToString(COLUMN_GAP) }
 }

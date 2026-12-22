@@ -30,8 +30,9 @@ struct FactoryOptionsSheets: View {
             AllOptionsSheet(options: options, onRemove: { onOpen(.askToRemove) }, onDismiss: { onOpen(nil) })
         case .askToRemove:
             ConfirmSheet(
-                title: Words.sheetRemove,
-                message: actions.synced ? Words.deleteOnAllPhones : nil,
+                title: Words.sheetRemoveAsk,
+                message: Words.sheetRemoveBody,
+                secondMessage: actions.synced ? Words.deleteOnAllPhones : nil,
                 action: Words.delete,
                 onConfirm: {
                     onOpen(nil)
