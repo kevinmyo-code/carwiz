@@ -6,6 +6,7 @@ import app.otto.obd.Reading
 import app.otto.obd.SinceClearedAsk
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 
 class AdapterPlaceTest {
@@ -173,5 +174,37 @@ class AdapterPlaceTest {
         reconnects()
         gives(strangersVin)
         assertEquals(3, timesMoved)
+    }
+
+    private suspend fun placeFor(page: CarId) = onAdapter.placesFor(page).first()
+
+    @Test
+    fun aPageOfACarThatIsNotPickedSeesTheAdapterFromItsOwnCar() = runTest {
+        picked(gti)
+        gives(civicVin)
+        assertEquals(AdapterPlace.PickedCar, placeFor(accord))
+        assertEquals(inTheGarageCar(accord), placeFor(gti))
+        gives(corollaVin)
+        assertEquals(inTheGarageCar(gti), placeFor(accord))
+        gives(strangersVin)
+        assertEquals(AdapterPlace.UnknownCar, placeFor(accord))
+    }
+
+    @Test
+    fun aPageOfAnotherCarNeverTakesAReadThatOnlyThePickedCarMayClaim() = runTest {
+        picked(gti)
+        assertEquals(AdapterPlace.PickedCar, placeFor(gti))
+        assertEquals(AdapterPlace.NotReadYet, placeFor(wagon))
+        gives(strangersVin)
+        assertEquals(AdapterPlace.UnknownCar, placeFor(wagon))
+    }
+
+    @Test
+    fun aGuestsCarIsAGuestOnEveryPage() = runTest {
+        picked(gti)
+        gives(strangersVin)
+        onAdapter.readAsGuest(strangersVin)
+        assertEquals(AdapterPlace.GuestCar, placeFor(gti))
+        assertEquals(AdapterPlace.GuestCar, placeFor(accord))
     }
 }

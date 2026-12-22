@@ -24,6 +24,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.getAndUpdate
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.transformLatest
@@ -61,6 +62,7 @@ class CarWatch(
     private val holdRead = CompletableDeferred<Unit>()
     private val keepAwake = KeepAwake(time, needed = appShown.map { !it }, pulses = suspendsOffScreen, log)
     private val recorder = LiveRecorder(time, log)
+    private val holds = ScreenHolds()
     private val liveShown = MutableStateFlow(false)
 
     val scanning = Scanning(radio, garage, now, newId, link::scan, link::scanOpenLink, decoder::decode, log, link::sighted, onAdapter)
@@ -118,8 +120,8 @@ class CarWatch(
         scope.launch { keepFresh(link.state, keepAwake.awake, hearsUnreadCar(), ::refresh) }
         scope.launch { keepHeld(hold) }
         scope.launch { keepAwake.run(link.ready) }
-        scope.launch { recorder.run(combine(callUp, liveShown) { calling, shown -> calling || shown }, link.ready) }
-        scope.launch { reads.run(callUp, link.ready) }
+        scope.launch { recorder.run(combine(callUp, holds.isHeld(ScreenRead.LiveValues)) { calling, held -> calling || held }, link.ready) }
+        scope.launch { reads.run(combine(callUp, holds.isHeld(ScreenRead.MonitorTests), ::testsWantedBy), link.ready) }
         scope.launch { odometer.run(callUp, link.ready) }
         scope.launch { drive.run(link.state, link.ready) }
         scope.launch { callUp.collect { up -> if (!up) onAdapter.callOnOwnCar() } }
@@ -166,6 +168,8 @@ class CarWatch(
 
     fun adapterPlace(): AdapterPlace = onAdapter.place()
 
+    fun placesFor(car: CarId): Flow<AdapterPlace> = onAdapter.placesFor(car)
+
     suspend fun scanNow(car: CarId): ScanNow {
         val adapter = link.state.value.takeUnless { it is LinkState.Paused }?.heldAdapter ?: return ScanNow.NoAdapter
         return scanning.scanNow(adapter, car).also { if (it.carAnswered) carFound() }
@@ -174,8 +178,11 @@ class CarWatch(
     fun codesPage(car: CarId, screen: CoroutineScope): CodesPage = CodesPage(car, screen, app = scope, ::scanNow, clearing)
 
     fun showLive(shown: Boolean) {
-        liveShown.value = shown
+        if (liveShown.getAndUpdate { shown } == shown) return
+        if (shown) holds.take(LIVE_PAGE) else holds.release(LIVE_PAGE)
     }
+
+    suspend fun readFor(what: Set<ScreenRead>): Nothing = holds.holdOpen(what)
 
     fun forgetCallReads() {
         reads.forget()
@@ -205,8 +212,15 @@ class CarWatch(
         onAdapter.forget()
     }
 
+    private fun testsWantedBy(calling: Boolean, held: Boolean): ReadsFor = when {
+        calling -> ReadsFor.Call
+        held -> ReadsFor.Screen
+        else -> ReadsFor.Nobody
+    }
+
     private companion object {
         val LET_GO_WITHIN = 10.seconds
         val FIRST_READ_WITHIN = 1.minutes
+        val LIVE_PAGE = setOf(ScreenRead.LiveValues)
     }
 }

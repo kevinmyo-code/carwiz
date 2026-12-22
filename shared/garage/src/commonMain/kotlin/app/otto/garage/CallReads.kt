@@ -15,6 +15,8 @@ import kotlin.time.TimeSource
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -29,6 +31,8 @@ sealed interface CallRead<out T> {
     data class Done<out T>(val reading: Reading<T>) : CallRead<T>
 }
 
+enum class ReadsFor { Nobody, Screen, Call }
+
 class CallReads(private val time: TimeSource, private val log: DebugLog = DebugLog.Off) {
     private val frame = MutableStateFlow<CallRead<FreezeFrame>>(CallRead.NoAdapter)
     private val tests = MutableStateFlow<CallRead<MonitorTests>>(CallRead.NoAdapter)
@@ -37,11 +41,13 @@ class CallReads(private val time: TimeSource, private val log: DebugLog = DebugL
     @Volatile
     private var testsReadAt: TimeMark? = null
 
-    suspend fun run(callUp: Flow<Boolean>, adapter: Flow<ReadyAdapter?>) {
-        callUp.distinctUntilChanged().collectLatest { up ->
+    val testsNow: StateFlow<CallRead<MonitorTests>> = tests.asStateFlow()
+
+    suspend fun run(wantedBy: Flow<ReadsFor>, adapter: Flow<ReadyAdapter?>) {
+        wantedBy.distinctUntilChanged().collectLatest { reader ->
             frame.value = CallRead.NoAdapter
             tests.value = CallRead.NoAdapter
-            if (up) combine(adapter, forgotten) { ready, _ -> ready }.collectLatest { ready -> if (ready == null) markUnread(CallRead.NoAdapter) else readUntilDone(ready) }
+            if (reader != ReadsFor.Nobody) combine(adapter, forgotten) { ready, _ -> ready }.collectLatest { ready -> if (ready == null) markUnread(CallRead.NoAdapter) else readUntilDone(ready) }
         }
     }
 
@@ -59,7 +65,7 @@ class CallReads(private val time: TimeSource, private val log: DebugLog = DebugL
         return settled(tests, within)
     }
 
-    private fun readTestsAgain() {
+    fun readTestsAgain() {
         if (tests.value !is CallRead.Done || testsJustRead()) return
         log("monitor tests read again for fresh misfire counts")
         tests.value = CallRead.InProgress
