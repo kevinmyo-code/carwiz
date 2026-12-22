@@ -284,19 +284,33 @@ Checks on a car, which unit tests cannot cover:
 Most cars do not share their odometer. Kevin asked on 2026-12-22 for the mileage to keep itself up to date on those cars. Otto asks for the mileage once, then adds the distance the car reports.
 
 - The source is service 01 PID 31, the kilometres since the trouble codes were cleared. It is two bytes, so it stops at 65,535 km, and it starts again at 0 when the codes are cleared. `Car.kilometresCounted` reads it in every scan where the odometer gave no usable value. When several computers answer, the highest count below the cap is the one used, so that two computers with different counts do not look like driving. A damaged reply gives no count, and a count from fewer computers than the last one is left out. A count at the cap is no count.
-- Older cars do not report PID 31. California's Bureau of Automotive Repair says that [most gasoline cars support it from about 2007 or 2008](https://www.bar.ca.gov/pdf/pdtc-workshop-presentation-4.18.2018.pdf). A car without it gets no estimate, and typing its VIN does not change that.
+- Older cars do not report PID 31. California's Bureau of Automotive Repair says that [most gasoline cars support it from about 2007 or 2008](https://www.bar.ca.gov/pdf/pdtc-workshop-presentation-4.18.2018.pdf). Typing the VIN of a car without it does not change that. Such a car gets its estimate from [recorded drives](#mileage-from-recorded-drives).
 - `CountedDistance` in `shared/model` keeps the last count, the time of the told reading it adds to, and the kilometres since. A count adds the difference from the last one. A count lower than the last one means that the codes were cleared in between, so only the kilometres since the clear are added. That can miss distance, and it never takes any away.
 - A count that would mean more than 1,000 miles a day, the limit in `checkOdometer`, is left out, and the next one is compared with the last good count.
 - An estimate needs a count at most 1 day before the told reading or 7 days after it, whichever is nearer. A count from before could add driving that the told reading already holds, so its window is short. Driving between the telling and a later count is missed, about 260 miles in an average week, inside the 500 miles of rounding that `checkOdometer` allows. With no count that near, there is no estimate, and Otto asks again after 30 days as before.
 - `OdometerReadings.estimate` is worked out each time and is never saved as a reading. Its source is `Estimated`. `current` gives the estimate when there is one. `lastRead` never does. What the user types or tells Otto is checked against `lastRead`, so a guess never overrules it, and it replaces the estimate at once.
-- A service saved at the estimated mileage, or done before the newest count, does not become the told reading. A code clear and a shared logbook use `lastRead`, so a buyer sees no unmarked estimate.
+- A service saved at the estimated mileage, or up to 15 miles below it because the estimate moved while the user typed, or done before the newest count with a mileage no higher than the estimate, does not become the told reading. A code clear, a diagnosis, and a shared logbook use `lastRead`, so a buyer sees no unmarked estimate.
 - A car that has ever shared its own odometer gets no estimate.
-- A count is saved only on the car whose VIN the scan holds, as the odometer is. A car that never gives its VIN gets no estimate.
+- A count is saved only on the car whose VIN the scan holds, as the odometer is. A car that never gives its VIN gets no estimate from the count.
 - An estimate is as old as its newest count, and Otto asks for the mileage when that is more than 30 days ago. A count that never moves gives no estimate, so it does not stop the asking.
 - The count stays on the phone that read it, in the garage file under `counted`. Account sync carries only the told and read mileage, so a second phone shows the last reading.
 - The screens say "About" and "Otto's estimate". The car facts call it an estimate and give the reading it starts at.
 
 Check on a car: scan one from before 2019 and type its mileage. Drive, and scan again. `Otto/Elm` logs `read distance count: from 1 computers`, or more, and Maintenance shows "About" and a mileage close to the cluster's.
+
+#### Mileage from recorded drives
+
+Older cars report no distance. On 2026-12-22 Kevin asked for an estimate from the speed that Otto records on each drive.
+
+- `RecordedDrive.kilometresSince` adds up the speed of a drive over time, from the moment the mileage was told. It skips any gap of more than 30 seconds between two speeds.
+- `DriveRecorder` hands the drive to the garage each time it saves it, every two minutes and at the end. `DrivenDistance` in `shared/model` keeps the last drive apart from the sum of the earlier ones, so a drive that is saved again counts once.
+- It goes on the car that the drive is saved on, by the rules in [Which car the adapter is in](#which-car-the-adapter-is-in). A car that gives no VIN gets it too. That carries the risk Kevin accepted for codes: a friend's car with no VIN can add its drive. When Otto learns during the drive which garage car it is, by its VIN or because the user scans it, the recording and its distance move to that car. When it turns out to be a guest car, the distance is taken back.
+- It misses every drive without the adapter and the phone, and the drives recorded before the app had this feature, so it runs low. For that reason it does not stop the question for the mileage 30 days after the last reading, and the car facts say that the real mileage can be higher.
+- When the car reports a distance too, the higher of the two estimates is the one used, because each can only miss distance.
+- A service from before the newest drive replaces the estimate when its mileage is higher.
+- The sum is in the garage file under `driven`. It stays on the phone, as the count does.
+
+Check on a car: type the mileage of a car from before 2007, drive with the adapter in, and stop. Maintenance shows "About" and the mileage plus the length of the drive.
 
 ### Reading trouble codes
 

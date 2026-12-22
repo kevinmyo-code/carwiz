@@ -31,7 +31,7 @@ data class Diagnosis(
 val SavedCar.openCodedDiagnoses: List<Diagnosis> get() = diagnoses.filter { it.state == DiagnosisState.Open && it.codes.isNotEmpty() }
 
 fun Garage.diagnosed(id: CarId, call: Instant, codes: Set<DtcCode>, kinds: List<RepairKind>, symptom: Symptom? = null): Garage =
-    changeCar(id) { it.diagnosed(Diagnosis(call, it.odometers.current?.miles, codes, kinds, DiagnosisState.Open, symptom, evidence = it.evidenceAt(call, codes))) }
+    changeCar(id) { it.diagnosed(Diagnosis(call, it.odometers.lastRead?.miles, codes, kinds, DiagnosisState.Open, symptom, evidence = it.evidenceAt(call, codes))) }
 
 fun Garage.fixed(id: CarId, code: DtcCode, fix: Fix): Garage = changeCar(id) { it.fixed(code, fix) }
 

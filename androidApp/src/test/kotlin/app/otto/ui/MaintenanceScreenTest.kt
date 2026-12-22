@@ -151,7 +151,7 @@ class MaintenanceScreenTest {
         show(car("GTI").copy(odometers = driven))
         compose.onNodeWithText("About 93,200 mi").assertExists()
         compose.onNodeWithText("Otto's estimate, ", substring = true).assertExists()
-        compose.onNodeWithText("Otto adds the distance your car reports to the mileage you gave. Update it any time.").assertExists()
+        compose.onNodeWithText("Otto adds the driving he knows of to the mileage you gave. It can run low, so update it any time.").assertExists()
         compose.onNodeWithText("Update").performClick()
         compose.onNodeWithText("Last reading: 93,000 mi, you told Otto").assertExists()
     }
