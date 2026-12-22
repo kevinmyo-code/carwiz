@@ -1,0 +1,1 @@
+On a call, you can now ask Otto to open a screen, take a photo, mute, change a setting, or hang up.
