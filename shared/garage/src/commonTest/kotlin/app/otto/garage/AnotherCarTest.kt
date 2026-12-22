@@ -72,6 +72,7 @@ class AnotherCarTest {
         val scanning = scanning()
         scanning.read(obdLink, civic)
         saved.update(Garage::selectAnotherCar)
+        scanning.onAdapter.linkDropped()
         outcome = ScanOutcome.Scanned(cloneProfile, carScan(vin = null, stored = codes("P0300")))
         val before = file.text
         scanning.refresh(obdLink)

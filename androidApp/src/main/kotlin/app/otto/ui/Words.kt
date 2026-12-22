@@ -25,6 +25,7 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import kotlin.time.Clock
+import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
 import kotlin.time.toJavaInstant
 
@@ -32,6 +33,7 @@ import kotlin.time.toJavaInstant
 fun healthWord(health: Health): String = when (health) {
     Health.NotScanned -> stringResource(R.string.health_not_scanned)
     is Health.Clear -> stringResource(R.string.health_word_clear)
+    is Health.StillChecking -> stringResource(R.string.health_word_still_checking)
     is Health.Incomplete -> stringResource(R.string.health_word_incomplete)
     is Health.Trouble -> if (health.engineLightOn) {
         stringResource(R.string.health_engine_light)
@@ -44,11 +46,16 @@ fun healthWord(health: Health): String = when (health) {
 fun scanLine(health: Health): String? = when (health) {
     Health.NotScanned -> null
     is Health.Clear -> stringResource(R.string.home_clear_scanned, whenText(health.at))
+    is Health.StillChecking -> stringResource(R.string.health_still_checking, whenText(health.at), health.monitors.complete, health.monitors.supported)
     is Health.Incomplete -> stringResource(R.string.health_incomplete)
     is Health.Trouble -> pluralStringResource(R.plurals.home_codes_scanned, health.activeCodes, health.activeCodes, whenText(health.at))
 }
 
-fun whenText(at: Instant, now: Instant = Clock.System.now()): String {
+@Composable
+fun whenText(at: Instant, now: Instant = Clock.System.now()): String = LocalResources.current.whenText(at, now)
+
+fun Resources.whenText(at: Instant, now: Instant): String {
+    if (now - at < 1.minutes) return getString(R.string.just_now)
     val text = DateUtils.getRelativeTimeSpanString(at.toEpochMilliseconds(), now.toEpochMilliseconds(), DateUtils.MINUTE_IN_MILLIS).toString()
     return dayWordsInASentence().firstOrNull { it.equals(text, ignoreCase = true) } ?: text
 }
@@ -118,9 +125,15 @@ fun monitorName(monitor: Monitor): Int = when (monitor) {
 @Composable
 fun codeMeaning(code: DtcCode, make: String?): String = LocalResources.current.codeMeaning(code, make)
 
-fun Resources.codeMeaning(code: DtcCode, make: String?): String = when (val meaning = CodeMeanings.of(code, make)) {
+fun Resources.codeMeaning(code: DtcCode, make: String?): String = CodeMeanings.of(code, make).let { meaning ->
+    listed(meaning) ?: getString(if (meaning is CodeMeaning.MakerSpecific) R.string.code_meaning_maker_specific else R.string.code_meaning_unknown)
+}
+
+@Composable
+fun listedMeaning(code: DtcCode, make: String?): String? = LocalResources.current.listed(CodeMeanings.of(code, make))
+
+private fun Resources.listed(meaning: CodeMeaning): String? = when (meaning) {
     is CodeMeaning.Known -> meaning.text
     is CodeMeaning.MakerKnown -> getString(R.string.code_meaning_maker_listed, meaning.text, meaning.family.said)
-    is CodeMeaning.MakerSpecific -> getString(R.string.code_meaning_maker_specific)
-    CodeMeaning.Unknown -> getString(R.string.code_meaning_unknown)
+    is CodeMeaning.MakerSpecific, CodeMeaning.Unknown -> null
 }

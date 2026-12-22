@@ -4,6 +4,8 @@ import app.otto.model.CarDetails
 import app.otto.model.Engine
 import app.otto.model.Fuel
 import app.otto.model.Induction
+import app.otto.obd.CodeMeaning
+import app.otto.obd.CodeMeanings
 import app.otto.obd.DtcCode
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -12,18 +14,34 @@ import kotlin.test.assertTrue
 class PlaybookVariantsTest {
     private fun code(text: String) = DtcCode.parse(text)!!
 
-    private fun car(make: String?, model: String?, year: Int?, liters: Double? = null, fuel: Fuel? = null) =
-        CarDetails(make, model, year, liters?.let { Engine.Combustion(it, 6, induction = Induction.Turbocharged) }, fuel)
+    private fun car(
+        make: String?,
+        model: String?,
+        year: Int?,
+        liters: Double? = null,
+        fuel: Fuel? = null,
+        induction: Induction? = Induction.Turbocharged,
+    ) = CarDetails(make, model, year, liters?.let { Engine.Combustion(it, 6, induction = induction) }, fuel)
 
     private fun bulletinsFor(code: String, car: CarDetails): List<Int> =
         Playbooks.variantsFor(code(code), car).mapNotNull { (it.source as? Bulletin)?.nhtsaId }
+
+    private fun bulletinNumbers(code: String, car: CarDetails): List<String> =
+        Playbooks.variantsFor(code(code), car).mapNotNull { (it.source as? Bulletin)?.number }
 
     private fun ownerReportsFor(code: String, car: CarDetails): List<String> =
         Playbooks.variantsFor(code(code), car).mapNotNull { (it.source as? OwnerReports)?.links?.first() }
 
     @Test
-    fun everyVariantCodeHasAPlaybook() {
-        Playbooks.variants.flatMap { it.codes }.forEach { assertTrue(Playbooks.of(it) != null, "${it.value} has no playbook") }
+    fun everyVariantCodeHasAMeaningOnEachCarItNames() {
+        Playbooks.variants.forEach { variant ->
+            variant.cars.map { it.make }.distinct().forEach { make ->
+                variant.codes.forEach { code ->
+                    val meaning = CodeMeanings.of(code, make)
+                    assertTrue(meaning is CodeMeaning.Known || meaning is CodeMeaning.MakerKnown, "${code.value} on a $make has no meaning")
+                }
+            }
+        }
     }
 
     @Test
@@ -74,12 +92,12 @@ class PlaybookVariantsTest {
 
     @Test
     fun aFlexFuelFiveLiterGetsBothItsBulletins() {
-        assertEquals(listOf(10225455, 10171964), bulletinsFor("P0172", car("Ford", "F-150", 2019, 5.0, Fuel.FlexFuel)))
+        assertEquals(listOf(10225455, 10179316), bulletinsFor("P0172", car("Ford", "F-150", 2019, 5.0, Fuel.FlexFuel)))
     }
 
     @Test
     fun anE46SixGetsTheVacuumLeakReportsByModelNameOrAsA3Series() {
-        val e46 = "https://catatwo.github.io/e46vault/problems/vacuum-leaks"
+        val e46 = "https://www.zhpmafia.com/forums/archive/index.php/t-8303.html"
         assertEquals(listOf(e46), ownerReportsFor("P0174", car("BMW", "330i", 2003)))
         assertEquals(listOf(e46), ownerReportsFor("P0171", car("BMW", "3 Series", 2002)))
         assertEquals(emptyList(), ownerReportsFor("P0171", car("BMW", "M3", 2003)))
@@ -106,6 +124,15 @@ class PlaybookVariantsTest {
     }
 
     @Test
+    fun aFordThreePointFiveNotKnownToHaveTurbosGetsNoEcoBoostReport() {
+        val withoutTurbos = listOf("F-150" to 2015, "F-150" to 2016, "F-150" to 2017, "Explorer" to 2016)
+            .map { (model, year) -> car("Ford", model, year, 3.5, Fuel.Gasoline, induction = null) }
+        listOf("P0171", "P0420", "P0302").forEach { code ->
+            withoutTurbos.forEach { assertEquals(emptyList(), ownerReportsFor(code, it), "${it.year} ${it.model} on $code") }
+        }
+    }
+
+    @Test
     fun anEcoBoostTruckGetsTheConverterReportAlongsideItsBulletin() {
         val truck = car("Ford", "F-150", 2021, 3.5, Fuel.Gasoline)
         assertEquals(listOf(10189792), bulletinsFor("P0420", truck))
@@ -121,15 +148,68 @@ class PlaybookVariantsTest {
     }
 
     @Test
+    fun onlyThe2003HondasWithTheFaultySoftwareAreToldAboutIt() {
+        assertEquals(listOf("03-063"), bulletinNumbers("P0420", car("Honda", "Accord", 2003, 2.4)))
+        assertEquals(listOf("03-031"), bulletinNumbers("P0420", car("Honda", "Element", 2003, 2.4)))
+        assertEquals(emptyList(), bulletinNumbers("P0420", car("Honda", "Accord", 2003, 3.0)))
+    }
+
+    @Test
+    fun aCrvWithAnyOfTheFourSensorCodesHearsAboutTheGreaseInTheConnector() {
+        listOf("P0134", "P0135", "P0171", "P1157").forEach { code ->
+            assertEquals(listOf("08-067"), bulletinNumbers(code, car("Honda", "CR-V", 2009, 2.4)), code)
+        }
+    }
+
+    @Test
+    fun onlyTheCherokeesInChryslersConverterRecallAreSentToTheDealerForIt() {
+        val recall = listOf("Emissions Recall E22")
+        assertEquals(recall, bulletinNumbers("P0420", car("Jeep", "Cherokee", 1996, 4.0)))
+        assertEquals(recall, bulletinNumbers("P0420", car("Jeep", "Cherokee", 1998, 2.5)))
+        assertEquals(emptyList(), bulletinNumbers("P0420", car("Jeep", "Cherokee", 1998, 4.0)))
+    }
+
+    @Test
     fun anN52SixWithAMisfireGetsBmwsIgnitionCoilBulletin() {
         assertEquals(listOf(10147237), bulletinsFor("P0302", car("BMW", "328i", 2008, 3.0, Fuel.Gasoline)))
         assertEquals(listOf(10147237), bulletinsFor("P0306", car("BMW", "528i", 2009, 3.0, Fuel.Gasoline)))
     }
 
     @Test
-    fun anN52SixInTheBuildWindowWithACamTimingCodeGetsBmwsVanosBoltBulletin() {
-        assertEquals(listOf(10149287), bulletinsFor("P0014", car("BMW", "328i", 2010, 3.0, Fuel.Gasoline)))
-        assertEquals(emptyList(), bulletinsFor("P0014", car("BMW", "328i", 2008, 3.0, Fuel.Gasoline)))
+    fun anN52SixWithACamTimingCodeGetsTheVanosBulletinsForItsBuildYear() {
+        assertEquals(listOf(10181214), bulletinsFor("P0014", car("BMW", "328i", 2008, 3.0, Fuel.Gasoline)))
+        assertEquals(listOf(10149287, 10181214), bulletinsFor("P0014", car("BMW", "328i", 2010, 3.0, Fuel.Gasoline)))
+        assertEquals(listOf(10149287), bulletinsFor("P0014", car("BMW", "328i", 2011, 3.0, Fuel.Gasoline)))
+    }
+
+    @Test
+    fun everySixThatBmwRecalledForItsVanosBoltsHearsAboutTheFreeRecall() {
+        val recalled = listOf(
+            car("BMW", "128i", 2012, 3.0, Fuel.Gasoline),
+            car("BMW", "135i", 2012, 3.0, Fuel.Gasoline),
+            car("BMW", "528i", 2010, 3.0, Fuel.Gasoline),
+            car("BMW", "535i", 2012, 3.0, Fuel.Gasoline),
+            car("BMW", "640i", 2012, 3.0, Fuel.Gasoline),
+            car("BMW", "X3", 2010, 3.0, Fuel.Gasoline),
+            car("BMW", "X5", 2012, 3.0, Fuel.Gasoline),
+            car("BMW", "X6", 2011, 3.0, Fuel.Gasoline),
+            car("BMW", "Z4", 2010, 3.0, Fuel.Gasoline),
+        )
+        recalled.forEach { bmw ->
+            val bolts = Playbooks.variantsFor(code("P0017"), bmw).single { (it.source as? Bulletin)?.nhtsaId == 10149287 }
+            assertTrue("free" in bolts.finding && "23V-707" in bolts.finding, "${bmw.year} ${bmw.model}")
+        }
+    }
+
+    @Test
+    fun aTwoPointSevenEcoBoostWithP0128GetsTheRepairFordGivesItsYears() {
+        assertEquals(listOf(10177705), bulletinsFor("P0128", car("Ford", "F-150", 2016, 2.7, Fuel.Gasoline)))
+        assertEquals(listOf(10198582), bulletinsFor("P0128", car("Ford", "F-150", 2019, 2.7, Fuel.Gasoline)))
+    }
+
+    @Test
+    fun anEarlyMiataWithAnEvapLeakGetsOneAnswerAboutItsFuelCap() {
+        assertEquals(listOf(10129576), bulletinsFor("P0455", car("Mazda", "MX-5", 2006)))
     }
 
     @Test
@@ -145,15 +225,16 @@ class PlaybookVariantsTest {
     @Test
     fun anN52SixGetsTheOwnerReportsForItsLeanMisfireCamAndThermostatCodes() {
         val e90 = car("BMW", "328i", 2008, 3.0, Fuel.Gasoline)
-        val n52Problems = "https://bmwtuning.co/bmw-n52-engine-problems/"
-        assertEquals(listOf("https://bmwinsights.com/bmw-n52-pcv-failure-symptoms/"), ownerReportsFor("P0171", e90))
-        assertEquals(listOf(n52Problems), ownerReportsFor("P0302", e90))
-        assertEquals(listOf(n52Problems), ownerReportsFor("P0014", e90))
+        assertTrue(ownerReportsFor("P0171", e90).single().startsWith("https://www.turnermotorsport.com/p-22176-valve-cover-kit"))
+        assertTrue(ownerReportsFor("P0302", e90).single().startsWith("https://bavmods.com/pages/how-to-replace-spark-plugs"))
+        assertTrue(ownerReportsFor("P0014", e90).single().startsWith("https://www.bimmerworld.com/Engine/Engine-Maintenance/VANOS"))
         assertEquals(listOf("https://rmeuropean.com/bmw-e90-thermostat-replacement.aspx"), ownerReportsFor("P0128", car("BMW", "X3", 2008, 3.0, Fuel.Gasoline)))
     }
 
     @Test
     fun anE46SixStillGetsItsThermostatReportAndNoN52Report() {
-        assertEquals(listOf("https://catatwo.github.io/e46vault/problems/thermostat"), ownerReportsFor("P0128", car("BMW", "325i", 2004)))
+        val e46 = "https://www.pelicanparts.com/BMW/techarticles/BMW-3-Series-E46/30-WATER-Removing_Your_Thermostat/" +
+            "30-WATER-Removing_Your_Thermostat.htm"
+        assertEquals(listOf(e46), ownerReportsFor("P0128", car("BMW", "325i", 2004)))
     }
 }

@@ -1,15 +1,21 @@
 package app.otto.garage
 
+import app.otto.model.AnsweredBy
 import app.otto.model.CarId
 import app.otto.model.DoneWhen
+import app.otto.model.DriverAnswer
 import app.otto.model.EntrySource
 import app.otto.model.RepairKind
+import app.otto.model.RepairWorked
 import app.otto.model.ServiceDue
 import app.otto.model.ServiceEntry
 import app.otto.model.ServiceItem
 import app.otto.model.ServiceWork
+import app.otto.model.Symptom
 import app.otto.obd.CarScan
 import app.otto.obd.DtcCode
+import app.otto.obd.Monitor
+import app.otto.obd.MonitorState
 import app.otto.obd.Reading
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -26,7 +32,7 @@ class OttosTakeTest {
     private val oilLongAgo = service(ServiceItem.OilChange, LocalDate(2026, 5, 1))
     private val tiresLately = service(ServiceItem.TireRotation, LocalDate(2026, 7, 1))
     private val brakesLately = service(ServiceItem.BrakePads, LocalDate(2026, 11, 1))
-    private val vacuumFix = Fix(service(ServiceItem.OilChange, LocalDate(2026, 12, 1)), RepairKind.VacuumLeak)
+    private val vacuumFix = Fix(FixSource.Logged(service(ServiceItem.OilChange, LocalDate(2026, 12, 1))), RepairKind.VacuumLeak)
 
     private fun code(text: String): DtcCode = checkNotNull(DtcCode.parse(text))
 
@@ -53,6 +59,12 @@ class OttosTakeTest {
     }
 
     @Test
+    fun aCleanScanWhileTheCarIsStillCheckingItselfAsksForAnotherScan() {
+        val notReady = readiness(false, *Monitor.entries.take(4).map { it to MonitorState.Incomplete }.toTypedArray())
+        assertEquals(OttosTake.StillChecking, car(Scan(now - 1.days, carScan(readiness = notReady))).ottosTake(now, openIssues = emptyList()))
+    }
+
+    @Test
     fun aScanThatCouldNotReadTheCodesIsNotAllClear() {
         val unread = Scan(now - 1.days, CarScan(Reading.NotRead.NoData, Reading.NotRead.NoData, codes(), codes(), readiness(), null))
         assertEquals(OttosTake.NeedsScan, car(unread).ottosTake(now, openIssues = emptyList()))
@@ -64,7 +76,7 @@ class OttosTakeTest {
             scanned("P0171", "P0300", "P0420"),
             diagnoses = listOf(
                 diagnosis(p0300, kinds = listOf(RepairKind.SparkPlugs, RepairKind.IgnitionCoil)),
-                diagnosis(p0171, state = DiagnosisState.Failed(vacuumFix, now - 1.days, setOf(p0171))),
+                diagnosis(p0171, state = DiagnosisState.Failed(vacuumFix, now - 1.days, setOf(p0171), FixProof.Scan)),
                 diagnosis(p0442, state = DiagnosisState.Fixed(vacuumFix)),
             ),
             services = listOf(oilLongAgo, tiresLately),
@@ -81,7 +93,8 @@ class OttosTakeTest {
 
     @Test
     fun belowTheUrgentStepsComeAnUnexplainedCodeThenAFixToConfirmThenWhatOttoRemembersThenTheNextService() {
-        val car = car(scanned("P0420"), diagnoses = listOf(diagnosis(p0442, state = DiagnosisState.Fixed(vacuumFix))), services = listOf(brakesLately))
+        val worked = DriverAnswer(RepairWorked.Yes, now - 2.days, AnsweredBy.Voice)
+        val car = car(scanned("P0420"), diagnoses = listOf(diagnosis(p0442, state = DiagnosisState.Fixed(vacuumFix, worked))), services = listOf(brakesLately))
         assertEquals(
             listOf(TakeStep.UnexplainedCode(listOf(p0420)), TakeStep.ConfirmFix(listOf(p0442), RepairKind.VacuumLeak), TakeStep.OpenIssue("A squeak from the front left wheel")),
             steps(car.ottosTake(now, openIssues = listOf("A squeak from the front left wheel"))),
@@ -111,21 +124,30 @@ class OttosTakeTest {
 
     @Test
     fun aNewerDiagnosisOfTheSameCodeReplacesTheOlderOne() {
-        val failed = diagnosis(p0171, state = DiagnosisState.Failed(vacuumFix, now - 5.days, setOf(p0171)))
+        val failed = diagnosis(p0171, state = DiagnosisState.Failed(vacuumFix, now - 5.days, setOf(p0171), FixProof.Scan))
         val take = car(scanned("P0171"), diagnoses = listOf(failed, diagnosis(p0171, kinds = listOf(RepairKind.FuelPressure)))).ottosTake(now, openIssues = emptyList())
         assertEquals(listOf(TakeStep.FixFirst(listOf(p0171), RepairKind.FuelPressure, then = null)), steps(take))
     }
 
     @Test
     fun aCodeBackAfterAConfirmedFixIsUnexplainedAgain() {
-        val confirmed = diagnosis(p0171, state = DiagnosisState.Confirmed(vacuumFix, now - 5.days))
+        val confirmed = diagnosis(p0171, state = DiagnosisState.Confirmed(vacuumFix, now - 5.days, FixProof.Scan))
         assertEquals(listOf(TakeStep.UnexplainedCode(listOf(p0171))), steps(car(scanned("P0171"), diagnoses = listOf(confirmed)).ottosTake(now, openIssues = emptyList())))
     }
 
     @Test
     fun aFixLoggedAsSomethingElseIsNotNamed() {
-        val other = Fix(vacuumFix.entry, RepairKind.Other)
-        val take = car(scanned("P0171"), diagnoses = listOf(diagnosis(p0171, state = DiagnosisState.Failed(other, now - 1.days, setOf(p0171))))).ottosTake(now, openIssues = emptyList())
+        val other = Fix(vacuumFix.source, RepairKind.Other)
+        val take = car(scanned("P0171"), diagnoses = listOf(diagnosis(p0171, state = DiagnosisState.Failed(other, now - 1.days, setOf(p0171), FixProof.Scan)))).ottosTake(now, openIssues = emptyList())
         assertEquals(listOf(TakeStep.CodeCameBack(listOf(p0171), fix = null)), steps(take))
+    }
+
+    @Test
+    fun aProblemWithNoCodeAddsNoStepAndHidesNoCode() {
+        val leak = Diagnosis(now - 2.days, null, emptySet(), listOf(RepairKind.OilPanGasket), DiagnosisState.Open, Symptom.Leak)
+        val fixedLeak = leak.copy(state = DiagnosisState.Fixed(Fix(FixSource.Told(now - 1.days), RepairKind.OilPanGasket)))
+        assertEquals(OttosTake.AllClear, car(scanned(), diagnoses = listOf(leak, fixedLeak)).ottosTake(now, openIssues = emptyList()))
+        val withCode = car(scanned("P0300"), diagnoses = listOf(diagnosis(p0300), leak)).ottosTake(now, openIssues = emptyList())
+        assertEquals(listOf(TakeStep.FixFirst(listOf(p0300), RepairKind.VacuumLeak, RepairKind.MafSensor)), steps(withCode))
     }
 }

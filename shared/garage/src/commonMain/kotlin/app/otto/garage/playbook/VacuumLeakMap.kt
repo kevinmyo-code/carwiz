@@ -1,7 +1,9 @@
 package app.otto.garage.playbook
 
 import app.otto.model.CarDetails
+import app.otto.model.EngineDrawing
 import app.otto.model.EngineLayout
+import app.otto.model.EnginePlan
 import app.otto.model.LeakSpot
 import app.otto.model.LeakZone
 import app.otto.model.RepairKind
@@ -9,23 +11,30 @@ import app.otto.model.RepairKind
 data class VacuumLeakMap(
     val engine: String,
     val cars: List<CarMatch>,
-    val layout: EngineLayout,
-    val turbo: Boolean,
+    val drawing: EngineDrawing,
     val spots: List<LeakSpot>,
     val source: OwnerReports,
 ) {
+    constructor(family: EngineFamily, spots: List<LeakSpot>, source: OwnerReports) :
+        this(family.name, family.cars, EngineDrawing(family.engine.plan, ofThisCar = true), spots, source)
+
+    constructor(engine: String, cars: List<CarMatch>, layout: EngineLayout, turbo: Boolean, spots: List<LeakSpot>, source: OwnerReports) :
+        this(engine, cars, EngineDrawing(EnginePlan.typical(layout, turbo), ofThisCar = false), spots, source)
+
     init {
         require(spots.size >= MIN_SPOTS) { "$engine names at least $MIN_SPOTS spots to check" }
-        require(turbo || spots.none { it.zone == LeakZone.ChargePipe }) { "$engine has no turbo, so it has no charge pipe" }
+        require(drawing.plan.turbo || spots.none { it.zone in TURBO_ONLY }) { "$engine has no turbo, so it has no charge pipe or intercooler" }
     }
 
     private companion object {
         const val MIN_SPOTS = 3
+        val TURBO_ONLY = setOf(LeakZone.ChargePipe, LeakZone.Intercooler)
     }
 }
 
 object VacuumLeakMaps {
-    val engines: List<VacuumLeakMap> = BMW_LEAK_MAPS + JEEP_LEAK_MAPS + FORD_LEAK_MAPS + HONDA_LEAK_MAPS
+    val engines: List<VacuumLeakMap> = BMW_LEAK_MAPS + BMW_CLASSIC_LEAK_MAPS + JEEP_LEAK_MAPS + FORD_LEAK_MAPS + HONDA_LEAK_MAPS +
+        MAZDA_LEAK_MAPS + MITSUBISHI_LEAK_MAPS + NISSAN_LEAK_MAPS
 
     val anyEngine = VacuumLeakMap(
         engine = "Any engine",
@@ -33,11 +42,7 @@ object VacuumLeakMaps {
         layout = EngineLayout.Inline4,
         turbo = false,
         spots = listOf(
-            LeakSpot(
-                "Intake manifold gasket",
-                LeakZone.IntakeManifoldGasket,
-                "At idle, spray short bursts of carb cleaner along the gasket edge. An idle change marks the leak.",
-            ),
+            LeakSpot("Intake manifold gasket", LeakZone.IntakeManifoldGasket, MIST_WATER),
             LeakSpot(
                 "PCV valve and its hose",
                 LeakZone.CrankcaseVent,

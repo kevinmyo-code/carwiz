@@ -9,6 +9,7 @@ import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -42,6 +43,8 @@ class PastCallEditsTest {
     private val server = object : TranscriptUploads {
         override suspend fun upload(call: PastCall) = ServerAnswer.Done
 
+        override suspend fun rate(started: Instant, rating: CallRating.Told) = ServerAnswer.Done
+
         override suspend fun delete(started: Instant) = serverAnswer.also { serverDeletes += started }
 
         override suspend fun deleteAll() = serverAnswer.also { serverDeletes += null }
@@ -64,7 +67,7 @@ class PastCallEditsTest {
     }
     private val book = MemoryBook(memoryFile, Disk(), { now }, VoiceLog {})
 
-    private fun TestScope.memory() = StoredCallMemory(book, DistillJob(book, history, { _, _, _ -> error("these tests never distil") }, { true }, { true }, VoiceLog {}, { _, _, _ -> error("these tests never distil") }), { true }, MutableStateFlow(true), backgroundScope, VoiceLog {})
+    private fun TestScope.memory() = StoredCallMemory(book, DistillJob(book, history, { _, _, _, _ -> error("these tests never distil") }, { true }, { true }, VoiceLog {}, RecordingDiagnoses()), { true }, MutableStateFlow(true), backgroundScope, VoiceLog {})
 
     private fun TestScope.edits() = PastCallEdits(history, uploader, memory(), backgroundScope)
 
@@ -214,5 +217,36 @@ class PastCallEditsTest {
         edits.deleteAll()
         runCurrent()
         assertEquals(DistillState.Skipped(MemoryStore.CALL_DELETED), book.kept()?.ledger?.get(talked.started))
+    }
+
+    @Test
+    fun aThumbsDownAsksWhyAndTheAnswerEndsTheAsk() = runTest {
+        val rated = aCallWorthRating(started = now - 1.hours)
+        val edits = editsWithOneCall(rated)
+        backgroundScope.launch { edits.rateAsk.collect {} }
+        runCurrent()
+        val first = checkNotNull(edits.rateAsk.value)
+        assertEquals(RateAsk(rated.started, RateQuestion.HowItWent), first)
+        edits.rate(first, CallRating.Bad(BadCallWhy.NotAsked))
+        runCurrent()
+        val second = checkNotNull(edits.rateAsk.value)
+        assertEquals(RateAsk(rated.started, RateQuestion.WhatWentWrong), second)
+        edits.rate(second, CallRating.Bad(BadCallWhy.Misheard))
+        runCurrent()
+        assertNull(edits.rateAsk.value)
+        assertNull(edits.toast.value)
+    }
+
+    @Test
+    fun aRatingThatCannotBeWrittenSaysSoAndKeepsAsking() = runTest {
+        val edits = editsWithOneCall(aCallWorthRating(started = now - 1.hours))
+        backgroundScope.launch { edits.rateAsk.collect {} }
+        runCurrent()
+        val ask = checkNotNull(edits.rateAsk.value)
+        disk.full = true
+        edits.rate(ask, CallRating.Good)
+        runCurrent()
+        assertEquals(PastCallsNotice.RatingNotSaved, edits.toast.value?.notice)
+        assertEquals(ask, edits.rateAsk.value)
     }
 }

@@ -1,5 +1,6 @@
 package app.otto.voice
 
+import app.otto.voice.demo.NoBuildFactsBook
 import app.otto.voice.demo.NoIntro
 import app.otto.voice.demo.NoNameBook
 import kotlin.concurrent.Volatile
@@ -32,6 +33,7 @@ class OttoCall(
     choice: CarChoice = HeldCarChoice(start.pick),
     intro: IntroBook = NoIntro,
     names: NameBook = NoNameBook,
+    builds: BuildFactsBook = NoBuildFactsBook,
 ) {
     private val alertCap = vendors.alertCap
     private val carTools = CallCarTools(car, guestReads, zone, start = start, choice = choice)
@@ -76,9 +78,10 @@ class OttoCall(
         timer,
         textOnly = { !modes.mode.value.spoken },
         intro = intro,
-        guard = vendors.talkLedger?.let { CallGuard(it, zone) },
+        guard = vendors.talkLedger?.let { CallGuard(it, zone, modes::lineMic) },
         words = words,
         alertAsked = { alertCap?.said(log) },
+        builds = builds,
     )
 
     val car: String? get() = carTools.recorded()

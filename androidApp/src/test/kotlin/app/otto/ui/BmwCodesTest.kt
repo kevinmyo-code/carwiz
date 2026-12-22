@@ -31,6 +31,7 @@ class BmwCodesTest {
         OttoTheme {
             CarDashboard(
                 car = car("E90", reads().copy(bmwEngine = bmwEngine)),
+                picked = true,
                 openIssues = emptyList(),
                 photo = null,
                 photoActions = CarPhotoActions({}, {}, {}),
@@ -41,10 +42,15 @@ class BmwCodesTest {
                 onBack = {},
                 onSwitch = {},
                 onRename = {},
+                vinActions = noVinTyped,
                 onMaintenance = {},
                 onCall = {},
                 onAsk = {},
+                onRepairAnswer = { _, _ -> },
                 onLiveData = {},
+                onCodes = {},
+                onHealthHistory = {},
+                onShareScan = {},
                 onDriveHistory = {},
                 onGuides = {},
                 onOpenCode = {},
@@ -67,7 +73,7 @@ class BmwCodesTest {
         show(read(BmwFaultService.Kwp2000, "2A82" to 0x24))
         find("BMW engine codes")
         find("2A82")
-        find("Intake VANOS failed the engine computer's cam timing test. From BMW bulletin SI B12 14 12.")
+        find("Intake VANOS stiff or jammed. From BMW bulletin SI B12 14 12, SI B11 02 08.")
     }
 
     @Test

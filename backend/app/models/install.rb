@@ -1,17 +1,30 @@
 class Install < ApplicationRecord
+  TEST_DEVICE_GONE_AFTER = 1.day
+
   class Gone < StandardError; end
 
+  belongs_to :user, optional: true
+  before_destroy :queue_report_issue_deletions, prepend: true
   has_many :usage_turns, dependent: :delete_all
   has_many :knowledge_lookup_hours, dependent: :delete_all
   has_many :consults, dependent: :delete_all
   has_many :feedbacks, dependent: :delete_all
   has_many :call_transcripts, dependent: :delete_all
   has_many :diagnosis_outcomes, dependent: :delete_all
+  has_many :diagnostic_logs, dependent: :delete_all
   has_many :voice_talks, dependent: :delete_all
+  has_one :app_check, dependent: :delete
+  has_one :push_registration, dependent: :delete
+  has_many :watched_cars, dependent: :delete_all
+  has_many :push_sends, dependent: :delete_all
 
-  def self.register
+  enum :device, { phone: "phone", test_lab: "test_lab", likely_test_lab: "likely_test_lab" }, validate: true
+
+  scope :test_devices, -> { where.not(device: :phone) }
+
+  def self.register(device: :phone)
     token = SecureRandom.base58(32)
-    [ create!(token_digest: digest(token)), token ]
+    [ create!(token_digest: digest(token), device:), token ]
   end
 
   def self.authenticate(token)
@@ -22,9 +35,59 @@ class Install < ApplicationRecord
     OpenSSL::Digest::SHA256.hexdigest(token)
   end
 
+  def settle_device_guess
+    phone! if likely_test_lab? && created_at.before?(TEST_DEVICE_GONE_AFTER.ago)
+  end
+
   def forget!
     held { destroy! }
   end
+
+  def issue_sign_in_nonce(now)
+    nonce = SignInNonce.issue
+    held { update!(sign_in_nonce_digest: SignInNonce.digest(nonce), sign_in_nonce_expires_at: now + SignInNonce::VALID_FOR) }
+    nonce
+  end
+
+  def take_sign_in_nonce(now)
+    held do
+      digest = sign_in_nonce_digest if sign_in_nonce_expires_at&.after?(now)
+      update!(sign_in_nonce_digest: nil, sign_in_nonce_expires_at: nil)
+      digest
+    end
+  end
+
+  def sign_in_as(identity, sealed_apple_token: nil, attempts: 2)
+    found = User.signed_in_as(identity, sealed_apple_token:)
+    held { update!(user: found.user) }
+    found
+  rescue ActiveRecord::InvalidForeignKey
+    restore_attributes
+    (attempts -= 1).positive? ? retry : raise
+  end
+
+  def sign_out = held { update!(user: nil) }
+
+  def forget_account!
+    User.transaction do
+      owner = User.lock.find_by(id: user_id)
+      linked = owner ? Install.where(user_id: owner.id).lock.order(:id).to_a : []
+      raise why_unlinked unless linked.any? { it.id == id }
+      linked.each(&:destroy!)
+      owner.destroy!
+      AppleRevocation.queue(owner)
+    end
+  end
+
+  def with_account
+    User.transaction do
+      owner = User.lock.find_by(id: user_id)
+      raise why_unlinked unless owner && self.class.exists?(id:, user_id: owner.id)
+      yield owner
+    end
+  end
+
+  def why_unlinked = self.class.exists?(id) ? User::NotSignedIn : Gone
 
   def still_kept!
     raise Gone unless self.class.exists?(id)
@@ -62,13 +125,24 @@ class Install < ApplicationRecord
   def report_talk(call_id, seconds:, day:)
     held do
       unbooked = seconds - voice_talks.where(call_id:).sum(:seconds)
-      if unbooked.positive?
+      booked = [ unbooked, TalkAllowance.of(self, day:).bookable_s ].min
+      if booked.positive?
         talk = voice_talks.find_or_initialize_by(call_id:, day:)
-        talk.update!(seconds: talk.seconds.to_i + unbooked)
+        talk.update!(seconds: talk.seconds.to_i + booked)
       end
       TalkAllowance.of(self, day:)
     end
   end
+
+  def register_push(registration, cars)
+    held do
+      PushRegistration.forget(PushRegistration.holding(registration["token"]).where.not(install_id: id).pluck(:install_id))
+      (push_registration || build_push_registration).update!(registration)
+      WatchedCar.replace(id, cars)
+    end
+  end
+
+  def forget_push = held { PushRegistration.forget(id) }
 
   def count_knowledge_lookup(at:)
     KnowledgeLookupHour.count!(id, at:)
@@ -78,35 +152,59 @@ class Install < ApplicationRecord
 
   def reserve_consult(findings_hmac, why:, day:)
     held do
-      consults.answer_expired.update_all(answer: nil, findings_hmac: nil)
+      consults.clear_expired_answers
       saved = findings_hmac && consults.answered.where(findings_hmac:).order(created_at: :desc).first
       running = findings_hmac && consults.running.exists?(findings_hmac:)
-      outcome = ConsultSlot.decide(saved:, running:, used: consults.counted.where(day:).count, limit: Consult::DAILY_LIMIT)
+      outcome = ConsultSlot.decide(saved:, running:, used: consults.where(day:).count, limit: Consult::DAILY_LIMIT)
+      outcome = :all_installs_refused if outcome == :reserved && !ConsultDay.take(day)
       consult = outcome == :reserved ? consults.create!(findings_hmac:, why:, day:) : saved
-      ConsultSlot.new(outcome:, consult:, used: consults.counted.where(day:).count, limit: Consult::DAILY_LIMIT)
+      ConsultSlot.new(outcome:, consult:, used: consults.where(day:).count, limit: Consult::DAILY_LIMIT)
+    end
+  end
+
+  def keep_app_check(verdict, platform:, at:)
+    held do
+      check = app_check || build_app_check
+      check.update!(platform:, **verdict.to_h, checked_at: at) unless check.passed?
+      check
     end
   end
 
   def keep_transcript(fields, day:)
-    keep_once(call_transcripts, "call_id", fields, day:, limit: CallTranscript::DAILY_LIMIT, all_installs_full: CallTranscript.all_installs_full?(day))
+    keep_once(call_transcripts, "call_id", fields, today: call_transcripts.uploaded_on(day), limit: CallTranscript::DAILY_LIMIT, all_installs_full: CallTranscript.all_installs_full?(day))
   end
 
-  def keep_outcome(fields, day:) = keep_once(diagnosis_outcomes, "outcome_id", fields, day:, limit: DiagnosisOutcome::DAILY_LIMIT)
+  def rate_call(call_id, rating) = held { call_transcripts.where(call_id:).update_all(rating).positive? }
 
-  def keep_feedback(fields, day:)
+  def keep_diagnostic_log(fields, day:)
+    keep_once(diagnostic_logs, "batch_id", fields, today: diagnostic_logs.uploaded_on(day), limit: DiagnosticLog::DAILY_LIMIT, all_installs_full: DiagnosticLog.all_installs_full?(day))
+  end
+
+  def keep_outcome(fields, day:)
+    keep_once(diagnosis_outcomes, "outcome_id", fields, today: diagnosis_outcomes.first_seen_on(day), limit: DiagnosisOutcome::DAILY_LIMIT)
+  end
+
+  def keep_latest_outcome(fields, day:)
     held do
-      used = feedbacks.on(day).count
-      kept = used < Feedback::DAILY_LIMIT
-      feedbacks.create!(fields) if kept
-      FeedbackCount.new(kept:, used: feedbacks.on(day).count, limit: Feedback::DAILY_LIMIT)
+      count = keep_outcome(fields, day:)
+      next count unless count.outcome == :repeated
+      diagnosis_outcomes.find_by!(outcome_id: fields["outcome_id"]).update!(fields.merge("uploaded_at" => Time.current))
+      count.with(outcome: :replaced)
     end
   end
 
-  def keep_once(uploads, key, fields, day:, limit:, all_installs_full: false)
+  def keep_feedback(fields, day:)
     held do
-      outcome = UploadCount.decide(repeated: uploads.exists?(key => fields[key]), used: uploads.uploaded_on(day).count, limit:, all_installs_full:)
+      feedback = feedbacks.create!(fields) if feedbacks.on(day).count < Feedback::DAILY_LIMIT
+      FeedbackCount.new(feedback:, used: feedbacks.on(day).count, limit: Feedback::DAILY_LIMIT)
+    end
+  end
+
+  def keep_once(uploads, key, fields, today:, limit:, all_installs_full: false)
+    held do
+      outcome = UploadCount.decide(repeated: uploads.exists?(key => fields[key]), used: today.count, limit:, all_installs_full:)
       uploads.create!(fields.merge("uploaded_at" => Time.current)) if outcome == :stored
-      UploadCount.new(outcome:, used: uploads.uploaded_on(day).count, limit:)
+      UploadCount.new(outcome:, used: today.count, limit:)
     end
   end
 
@@ -114,6 +212,8 @@ class Install < ApplicationRecord
     return :daily_limit if turns_on(day, cap.kind) >= cap.limit
     VoiceKeyDay.take(day) ? :counted : :all_installs_limit
   end
+
+  def queue_report_issue_deletions = FeedbackIssueDeletion.queue(feedbacks.lock.pluck(:github_issue).compact)
 
   def held(&)
     with_lock(&)

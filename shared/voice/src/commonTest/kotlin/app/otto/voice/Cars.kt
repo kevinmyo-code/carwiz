@@ -63,5 +63,5 @@ val misfireFrame = StoredFrame.Frame(
 val civicWithAMisfireFrame = civicWithTwoCodes.copy(id = CarId("Civic"), savedFrame = SavedFrame(misfireFrame, Instant.parse("2026-12-11T08:00:00Z")))
 
 val gtiWithAnOpenDiagnosis = gtiWithACatalystCode.copy(
-    setup = gtiWithACatalystCode.setup.copy(openDiagnoses = listOf(CallDiagnosis(listOf("P0420"), listOf(RepairKind.Catalyst)))),
+    setup = gtiWithACatalystCode.setup.copy(openCodedDiagnoses = listOf(CallDiagnosis(listOf("P0420"), listOf(RepairKind.Catalyst)))),
 )

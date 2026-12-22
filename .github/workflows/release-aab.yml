@@ -65,7 +65,7 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Write the release notes from the newest app changes
+      - name: Write the release notes from the newest notes for users
         run: |
           python tools/release/play_release_notes.py > "$RUNNER_TEMP/release-notes.txt"
           cat "$RUNNER_TEMP/release-notes.txt"
@@ -97,12 +97,24 @@ jobs:
           fi
           echo "ANDROID_UPLOAD_KEYSTORE_FILE=$keystore" >> "$GITHUB_ENV"
 
+      - name: Write the Firebase config
+        env:
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        run: |
+          if [ -z "$GOOGLE_SERVICES_JSON" ]; then
+            echo "::warning::Missing repository secret GOOGLE_SERVICES_JSON, so this bundle sends no crash reports. See docs/crash-reports.md."
+            exit 0
+          fi
+          umask 077
+          printf '%s' "$GOOGLE_SERVICES_JSON" > androidApp/google-services.json
+
       - name: Build the signed release bundle
         env:
           ANDROID_UPLOAD_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_PASSWORD }}
           ANDROID_UPLOAD_KEY_ALIAS: ${{ secrets.ANDROID_UPLOAD_KEY_ALIAS }}
           ANDROID_UPLOAD_KEY_PASSWORD: ${{ secrets.ANDROID_UPLOAD_KEY_PASSWORD }}
           OTTO_BACKEND_URL: ${{ vars.OTTO_BACKEND_URL }}
+          OTTO_GOOGLE_WEB_CLIENT_ID: ${{ vars.GOOGLE_WEB_CLIENT_ID }}
           VERSION_NAME: ${{ inputs.version_name }}
         run: |
           if [ -z "$VERSION_NAME" ]; then
@@ -129,6 +141,10 @@ jobs:
         if: always()
         run: rm -f "$RUNNER_TEMP/upload-keystore.jks"
 
+      - name: Delete the Firebase config
+        if: always()
+        run: rm -f androidApp/google-services.json
+
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
           name: otto-release-aab-${{ github.run_number }}
@@ -151,7 +167,7 @@ jobs:
         run: |
           PACKAGE=$(sed -n 's/^otto.applicationId=//p' gradle.properties)
           api="https://androidpublisher.googleapis.com/androidpublisher/v3/applications/$PACKAGE/edits"
-          play() { curl --fail-with-body --silent --show-error -H "Authorization: Bearer $PLAY_TOKEN" "$@"; }
+          source tools/release/play.sh
           edit=$(play -X POST "$api" | jq -r .id)
           play -X POST -H "Content-Type: application/octet-stream" \
             --data-binary @androidApp/build/outputs/bundle/release/androidApp-release.aab \

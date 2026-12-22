@@ -11,7 +11,9 @@ struct LogbookEntryScreen: View {
     let entry: LoggedService
     let stored: LoggedService.Stored
     let distanceSymbol: String
+    let synced: Bool
     let wrongFields: (_ start: LogbookEntry, _ entry: LogbookEntry) -> Set<String>
+    let onEditing: (Bool) -> Void
     let onEdit: (_ start: LogbookEntry, _ entry: LogbookEntry) -> Void
     let onDelete: () -> Void
     let onBack: () -> Void
@@ -37,8 +39,8 @@ struct LogbookEntryScreen: View {
                         OttoText(MaintenanceWords.added(onCall: stored.addedOnCall), .small, color: OttoColors.muted)
                             .padding(.horizontal, OttoSpace.section - OttoSpace.edge)
                         HStack(spacing: OttoSpace.apart) {
-                            TonalButton(text: Words.entryEdit) { asking = .edit }
-                            TonalButton(text: Words.entryDelete) { asking = .delete }
+                            TonalButton(text: Words.entryEdit) { ask(.edit) }
+                            TonalButton(text: Words.entryDelete) { ask(.delete) }
                         }
                     }
                     .padding(.horizontal, OttoSpace.edge)
@@ -49,8 +51,13 @@ struct LogbookEntryScreen: View {
         }
         .background(OttoColors.page.ignoresSafeArea())
         .onAppear {
-            asking = startsAsking
+            ask(startsAsking)
         }
+    }
+
+    private func ask(_ next: Asking) {
+        asking = next
+        onEditing(next == .edit)
     }
 
     private var tiles: some View {
@@ -90,23 +97,24 @@ struct LogbookEntryScreen: View {
                 distanceSymbol: distanceSymbol,
                 wrongFields: { wrongFields(editStart, $0) },
                 onSave: { edited in
-                    asking = .nothing
+                    ask(.nothing)
                     onEdit(editStart, edited)
                 },
-                onDismiss: { asking = .nothing }
+                onDismiss: { ask(.nothing) }
             )
         case .delete:
             ConfirmSheet(
                 label: Words.logbook,
                 title: Words.entryDeleteTitle,
                 message: Words.entryDeleteBody,
+                secondMessage: synced ? Words.deleteOnAllPhones : nil,
                 action: Words.delete,
                 cancel: Words.entryKeep,
                 onConfirm: {
-                    asking = .nothing
+                    ask(.nothing)
                     onDelete()
                 },
-                onDismiss: { asking = .nothing }
+                onDismiss: { ask(.nothing) }
             )
         }
     }

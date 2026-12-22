@@ -20,7 +20,7 @@ sealed interface LiveState {
 
     data object Guest : LiveState
 
-    data object InAnotherCar : LiveState
+    data class InAnotherCar(val reads: AdapterReads.AnotherCar) : LiveState
 
     data class CarSilent(val reason: String) : LiveState
 

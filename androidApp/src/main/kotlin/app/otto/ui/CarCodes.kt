@@ -3,7 +3,7 @@ package app.otto.ui
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -14,9 +14,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import app.otto.R
 import app.otto.garage.ActiveCode
-import app.otto.garage.SavedCar
 import app.otto.garage.activeCodes
-import app.otto.garage.scanHistory
+import app.otto.garage.codesNotRead
+import app.otto.garage.noCodes
 import app.otto.obd.CarScan
 import app.otto.obd.CodeKind
 import app.otto.obd.DtcCode
@@ -34,12 +34,11 @@ fun CodesSection(reads: CarScan?, make: String?, onOpen: (DtcCode) -> Unit, modi
         }
         val active = reads.activeCodes()
         Ruled(active) { CodeRow(it, make, onOpen = { onOpen(it.code) }) }
-        val failures = listOf(CodeKind.Stored to reads.stored, CodeKind.Pending to reads.pending, CodeKind.Permanent to reads.permanent)
-            .mapNotNull { (kind, reading) -> (reading as? Reading.NotRead)?.let { kind to it } }
-        if (active.isEmpty() && failures.none { it.first != CodeKind.Permanent }) BlockLine(stringResource(R.string.no_codes))
-        failures.forEach { (kind, failure) ->
+        val notRead = reads.codesNotRead()
+        if (noCodes(active, notRead)) BlockLine(stringResource(R.string.no_codes))
+        notRead.forEach { (kind, why) ->
             val word = stringResource(kindWord(kind))
-            BlockLine(stringResource(if (failure == Reading.NotRead.NoData) R.string.codes_no_answer else R.string.codes_failed, word))
+            BlockLine(stringResource(if (why == Reading.NotRead.NoData) R.string.codes_no_answer else R.string.codes_failed, word))
         }
     }
 }
@@ -48,7 +47,7 @@ fun CodesSection(reads: CarScan?, make: String?, onOpen: (DtcCode) -> Unit, modi
 private fun CodeRow(active: ActiveCode, make: String?, onOpen: () -> Unit) {
     val open = Modifier.clickable(role = Role.Button, onClickLabel = stringResource(R.string.open_freeze_frame), onClick = onOpen)
     CodeLines(active.code.value, codeMeaning(active.code, make), OttoTheme.colors.ink, open) {
-        Row(horizontalArrangement = Arrangement.spacedBy(OttoSpace.tight)) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(OttoSpace.tight), verticalArrangement = Arrangement.spacedBy(OttoSpace.tight)) {
             active.kinds.sortedBy { it.ordinal }.forEach { kind -> Chip(stringResource(kindTag(kind)), chipTone(kind)) }
         }
     }
@@ -58,7 +57,7 @@ private fun CodeRow(active: ActiveCode, make: String?, onOpen: () -> Unit) {
 fun CodeLines(code: String, meaning: String, meaningColor: Color, modifier: Modifier = Modifier, end: @Composable () -> Unit) {
     BlockRow(modifier) {
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(OttoSpace.tight)) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, itemVerticalAlignment = Alignment.CenterVertically) {
                 Text(code, style = OttoTheme.type.code, color = OttoTheme.colors.ink)
                 end()
             }
@@ -73,19 +72,6 @@ fun chipTone(kind: CodeKind): ChipTone = when (kind) {
 }
 
 @Composable
-fun HistorySection(car: SavedCar, modifier: Modifier = Modifier) {
-    val history = car.scanHistory()?.codes.orEmpty()
-    if (history.isEmpty()) return
-    ListBlock(modifier, head = stringResource(R.string.history)) {
-        Ruled(history) { sighting ->
-            CodeLines(sighting.code.value, codeMeaning(sighting.code, car.details.make), OttoTheme.colors.muted) {
-                Text(dayText(sighting.lastSeen), style = OttoTheme.type.small, color = OttoTheme.colors.muted)
-            }
-        }
-    }
-}
-
-@Composable
 fun ReadingsSection(reads: CarScan, modifier: Modifier = Modifier) {
     ListBlock(modifier, head = stringResource(R.string.last_scan_readings)) {
         when (val readiness = reads.readiness) {
@@ -93,7 +79,7 @@ fun ReadingsSection(reads: CarScan, modifier: Modifier = Modifier) {
             is Reading.Read -> Ruled(readiness.value.monitors.entries.sortedBy { it.key.ordinal }) { (monitor, state) ->
                 val ready = state == MonitorState.Complete
                 BlockRow(horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text(stringResource(monitorName(monitor)), style = OttoTheme.type.body, color = OttoTheme.colors.ink)
+                    Text(stringResource(monitorName(monitor)), Modifier.weight(1f), style = OttoTheme.type.body, color = OttoTheme.colors.ink)
                     Text(
                         stringResource(if (ready) R.string.monitor_complete else R.string.monitor_incomplete),
                         style = OttoTheme.type.label,

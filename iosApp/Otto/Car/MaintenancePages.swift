@@ -3,7 +3,7 @@ import SwiftUI
 enum MaintenancePage {
     case maintenance
     case logbook
-    case entry(at: Int)
+    case entry(name: String, untilSaved: String? = nil)
     case intervals
     indirect case share(back: MaintenancePage)
 }
@@ -12,8 +12,11 @@ struct MaintenancePages: View {
     let car: GarageShown.Car
     let page: MaintenancePage
     @ObservedObject var garage: GarageModel
+    let synced: Bool
     let onPage: (MaintenancePage) -> Void
-    let onCar: () -> Void
+    let onBack: () -> Void
+
+    @State private var editing: LoggedService?
 
     var body: some View {
         switch page {
@@ -28,7 +31,7 @@ struct MaintenancePages: View {
                 onLogbook: { onPage(.logbook) },
                 onIntervals: { onPage(.intervals) },
                 onShare: { onPage(.share(back: .maintenance)) },
-                onBack: onCar
+                onBack: onBack
             )
         case .logbook:
             logbook
@@ -49,17 +52,24 @@ struct MaintenancePages: View {
                 car: car,
                 distanceSymbol: garage.distanceSymbol,
                 logbook: { garage.sharedLogbook($0, for: car) },
+                pdfFile: garage.pdfFile,
                 onBack: { onPage(back) }
             )
-        case let .entry(at):
-            if let entry = car.maintenance.log.first(where: { $0.stored?.at == at }), let stored = entry.stored {
+        case let .entry(name, untilSaved):
+            if let entry = car.maintenance.entry(named: name) ?? untilSaved.flatMap(car.maintenance.entry(named:)) ?? editing, let stored = entry.stored {
                 LogbookEntryScreen(
                     car: car,
                     entry: entry,
                     stored: stored,
                     distanceSymbol: garage.distanceSymbol,
+                    synced: synced,
                     wrongFields: { garage.wrongLogbookEdit(stored, start: $0, entry: $1) },
-                    onEdit: { garage.editEntry(stored, for: car, start: $0, entry: $1) },
+                    onEditing: { editing = $0 ? entry : nil },
+                    onEdit: { start, entry in
+                        if let edited = garage.editEntry(stored, for: car, start: start, entry: entry) {
+                            onPage(.entry(name: edited, untilSaved: stored.name))
+                        }
+                    },
                     onDelete: {
                         garage.deleteEntry(stored, for: car)
                         onPage(.logbook)
@@ -78,7 +88,7 @@ struct MaintenancePages: View {
             distanceSymbol: garage.distanceSymbol,
             wrongLogbookFields: garage.wrongLogbookFields,
             onLog: { garage.log($0, for: car) },
-            onOpen: { onPage(.entry(at: $0.at)) },
+            onOpen: { onPage(.entry(name: $0.name)) },
             onShare: { onPage(.share(back: .logbook)) },
             onBack: { onPage(.maintenance) }
         )

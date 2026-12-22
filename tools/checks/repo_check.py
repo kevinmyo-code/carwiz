@@ -11,6 +11,7 @@ message names the fix. Ruby source is read by Ruby's own parser, so `ruby` must 
 Exit code 0 means every check passed. Exit code 1 lists each failure as `path:line: message`.
 """
 
+import importlib.util
 import json
 import os
 import re
@@ -19,6 +20,7 @@ import sys
 from pathlib import Path
 
 from agent_models import check_agent_models
+from claude_costs import check_claude_costs
 from master_base import check_master_base
 from paid_runners import check_paid_runners
 from recordings import check_recordings
@@ -81,18 +83,22 @@ PACKAGE = re.compile(r"^\s*package\s+([\w.]+)")
 PLATFORM_IMPORTS = ("android.", "androidx.", "com.google.", "com.cartesia.", "com.openai.", "com.anthropic.")
 SHARED_MAY_IMPORT = {
 	"model": ("model",),
+	"sync": ("sync",),
 	"obd": ("obd", "model"),
-	"garage": ("garage", "obd", "model"),
-	"voice": ("voice", "model"),
+	"garage": ("garage", "obd", "sync", "model"),
+	"voice": ("voice", "sync", "model"),
 	"cartools": ("cartools", "garage", "obd", "voice", "model"),
-	"graph": ("graph", "backend", "bedrock", "cartesia", "cartools", "garage", "obd", "voice", "model"),
+	"graph": ("graph", "backend", "bedrock", "cartesia", "cartools", "garage", "obd", "sync", "voice", "model"),
 	"bedrock": ("bedrock", "voice", "model"),
 	"cartesia": ("cartesia", "voice", "model"),
-	"backend": ("backend", "garage", "obd", "voice", "model"),
+	"backend": ("backend", "garage", "obd", "sync", "voice", "model"),
 	"voicetest": ("voicetest", "voice", "model"),
-	"ios": ("ios", "backend", "graph", "cartools", "garage", "obd", "bedrock", "cartesia", "voice", "model"),
+	"ios": ("ios", "backend", "graph", "cartools", "garage", "obd", "sync", "bedrock", "cartesia", "voice", "model"),
 }
 TEST_ONLY_MODULES = ("voicetest",)
+
+SIMS = "tools/sims"
+SIM_FEATURES = f"{SIMS}/features.json"
 
 
 def tracked_files():
@@ -139,6 +145,17 @@ def check_json(files, fail):
 				json.loads(text or "")
 			except ValueError as error:
 				fail(path, 0, f"JSON does not parse: {error}")
+
+
+def check_sim_coverage(files, fail):
+	if SIM_FEATURES not in files:
+		return
+	spec = importlib.util.spec_from_file_location("sim_coverage", ROOT / SIMS / "coverage.py")
+	coverage = importlib.util.module_from_spec(spec)
+	spec.loader.exec_module(coverage)
+	sims = ROOT / SIMS
+	for problem in coverage.problems(coverage.features(sims), coverage.journeys(sims)):
+		fail(SIM_FEATURES, 0, f"{problem}. `python {SIMS}/coverage.py` prints which journey turns cover each feature.")
 
 
 def hook_commands(node):
@@ -336,6 +353,7 @@ def main():
 	check_master_base(os.environ, fail)
 	check_content(files, fail)
 	check_json(files, fail)
+	check_sim_coverage(files, fail)
 	check_hook_paths(fail)
 	check_mcp_tools(files, fail)
 	check_skills(files, fail)
@@ -345,6 +363,7 @@ def main():
 	check_shared_packages(files, fail)
 	check_shared_imports(files, fail)
 	check_paid_runners(files, read, fail)
+	check_claude_costs(files, read, fail)
 	check_shared_words(files, fail)
 	in_scope = [path for path in files if not path.startswith(VENDORED_SOURCE)]
 	sources = list(read_sources(ROOT, in_scope, fail))

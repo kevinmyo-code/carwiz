@@ -1,11 +1,13 @@
 package app.otto.garage
 
 import app.otto.model.CarId
+import app.otto.model.Units
 import app.otto.obd.LivePid
 import app.otto.obd.OxygenSensorLayout
 import app.otto.obd.Reading
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.hours
@@ -15,6 +17,7 @@ import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -39,7 +42,7 @@ class LiveRecordingTest {
         SavedGarage(GarageStore(MemoryFile(), KeptCopies())),
         SavedHold(MemoryFile()),
         foreground = MutableStateFlow(true),
-        appShown = MutableStateFlow(false),
+        appShown = MutableStateFlow(true),
         callUp = callUp,
         now = { Instant.fromEpochMilliseconds(testScheduler.currentTime) + wallClockChange },
         time = testScheduler.timeSource,
@@ -122,6 +125,52 @@ class LiveRecordingTest {
         testScheduler.advanceTimeBy(1.seconds)
         val speeds = watch.samplesOf(LivePid.EngineSpeed).map { it.reading }
         assertEquals(listOf(Reading.Read(1726.0), Reading.Read(1726.0), Reading.NotRead.NoData), speeds)
+    }
+
+    @Test
+    fun aSweepThatReadsNothingSaysThatTheCarIsSilentAndWhy() = runTest {
+        val watch = connectedWatch()
+        callUp.value = true
+        testScheduler.advanceTimeBy(1.seconds + 500.milliseconds)
+        radio.links.last().replies = liveCar + mapOf("0105" to "CAN ERROR", "010C" to "CAN ERROR", "010D" to "CAN ERROR")
+        testScheduler.advanceTimeBy(1.seconds)
+        assertEquals(LiveStatus.CarSilent(Reading.NotRead.AdapterError("CAN ERROR")), watch.live.value.status)
+        radio.links.last().replies = liveCar
+        testScheduler.advanceTimeBy(1.seconds)
+        assertEquals(LiveStatus.Sampling(supported), watch.live.value.status)
+    }
+
+    @Test
+    fun anOpenLiveScreenDropsAValueThatTheAdapterStopsReading() = runTest {
+        val watch = connectedWatch()
+        var newest: String? = null
+        backgroundScope.launch {
+            watch.liveBoard(Units.Metric).collect { board -> newest = board.values.firstOrNull { it.pid == LivePid.EngineSpeed }?.newest }
+        }
+        watch.showLive(true)
+        testScheduler.advanceTimeBy(10.seconds)
+        assertEquals("1,726", newest)
+        radio.links.last().silent = true
+        testScheduler.advanceTimeBy(7.seconds)
+        assertEquals(LinkState.Connected(obdLink), watch.state.value)
+        assertNull(newest)
+    }
+
+    @Test
+    fun theLiveScreenSaysWhenItReadsAnotherCarThanThePickedOne() = runTest {
+        val garage = SavedGarage(GarageStore(MemoryFile(), KeptCopies()))
+        garage.update { it.add(CarId("civic"), "Civic", civicVin).add(CarId("corolla"), "Corolla", corollaVin) }
+        radio.replies = liveCar + vinReply(civicVin)
+        val watch = carWatch(radio, garage)
+        watch.scanning.read(obdLink, target = null)
+        var status: BoardStatus? = null
+        backgroundScope.launch { watch.liveBoard(Units.Metric).collect { status = it.status } }
+        watch.showLive(true)
+        testScheduler.advanceTimeBy(5.seconds)
+        assertEquals(BoardStatus.Reading(3), status)
+        garage.update { it.select(CarId("corolla")) }
+        runCurrent()
+        assertEquals(BoardStatus.Reading(3, AdapterPlace.GarageCar(garage.load().car(CarId("civic"))!!)), status)
     }
 
     @Test

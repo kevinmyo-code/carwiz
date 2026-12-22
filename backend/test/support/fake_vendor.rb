@@ -14,7 +14,7 @@ class FakeVendor
 
   def url = "http://127.0.0.1:#{@server.addr[1]}"
 
-  def reply(status, body) = @replies << [ status, body ]
+  def reply(status, body, headers = {}) = @replies << [ status, body, headers ]
 
   def close
     @thread.kill
@@ -31,8 +31,9 @@ class FakeVendor
       headers[name.downcase] = value.strip
     end
     @requests << Request.new(target:, headers:, body: client.read(headers.fetch("content-length", "0").to_i))
-    status, body = @replies.pop
-    client.write("HTTP/1.1 #{status} Fake\r\ncontent-type: application/json\r\ncontent-length: #{body.bytesize}\r\nconnection: close\r\n\r\n#{body}")
+    status, body, extra = @replies.pop
+    lines = extra.map { |name, value| "#{name}: #{value}\r\n" }.join
+    client.write("HTTP/1.1 #{status} Fake\r\ncontent-type: application/json\r\ncontent-length: #{body.bytesize}\r\n#{lines}connection: close\r\n\r\n#{body}")
   ensure
     client.close
   end

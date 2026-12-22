@@ -20,6 +20,11 @@ class DailyExpiryTest < ActiveSupport::TestCase
       result: "confirmed", days_to_result: 14, app_version: "0.5.0", platform: "android", uploaded_at: age.ago)
   end
 
+  def diagnostic_log_from(age)
+    @install.diagnostic_logs.create!(batch_id: SecureRandom.uuid, app_version: "0.6.0", platform: "android", dropped: 0, lines: [], lines_withheld: 0,
+      first_at: age.ago, last_at: age.ago, uploaded_at: age.ago)
+  end
+
   def with_expired_failing(model, error)
     failing = model.method(:expired)
     calls = 0
@@ -61,6 +66,15 @@ class DailyExpiryTest < ActiveSupport::TestCase
     assert_equal [ kept.id ], DiagnosisOutcome.pluck(:id)
   end
 
+  test "a diagnostic log batch uploaded over 90 days ago is deleted and a younger one is kept" do
+    kept = diagnostic_log_from(89.days)
+    diagnostic_log_from(91.days)
+
+    DailyExpiry.delete_expired("diagnostic_log_expiry")
+
+    assert_equal [ kept.id ], DiagnosticLog.pluck(:id)
+  end
+
   test "turn counts, talk seconds, and deeper looks from over a year ago are deleted and younger ones are kept" do
     kept_turn = @install.usage_turns.create!(turn_id: "turn-364", day: 364.days.ago.to_date)
     @install.usage_turns.create!(turn_id: "turn-366", day: 366.days.ago.to_date)
@@ -74,12 +88,26 @@ class DailyExpiryTest < ActiveSupport::TestCase
     assert_equal [ [ kept_turn.id ], [ kept_talk.id ], [ kept_consult.id ] ], [ UsageTurn.pluck(:id), VoiceTalk.pluck(:id), Consult.pluck(:id) ]
   end
 
-  test "the all installs voice key count of a day over a year ago is deleted and a younger one is kept" do
-    [ 364, 366 ].each { VoiceKeyDay.take(it.days.ago.to_date) }
+  test "the counts that all installs share are deleted after a year and younger ones are kept" do
+    { "voice_key_day_expiry" => VoiceKeyDay, "consult_day_expiry" => ConsultDay }.each do |name, days|
+      [ 364, 366 ].each { days.take(it.days.ago.to_date) }
 
-    DailyExpiry.delete_expired("voice_key_day_expiry")
+      DailyExpiry.delete_expired(name)
 
-    assert_equal [ 364.days.ago.to_date ], VoiceKeyDay.pluck(:day)
+      assert_equal [ 364.days.ago.to_date ], days.pluck(:day), name
+    end
+  end
+
+  test "a consult's answer and findings are cleared after 7 days, though the install never consults again" do
+    old, failed, recent = [ [ 8.days, "The coil." ], [ 8.days, nil ], [ 6.days, "The coil." ] ].map do |age, answer|
+      @install.consults.create!(why: "user_asked", day: age.ago.to_date, answer:, failed: answer.nil?, findings_hmac: "a" * 64, created_at: age.ago)
+    end
+
+    log = capture_log { DailyExpiry.run_once }
+
+    [ old, failed ].each { assert_equal [ nil, nil, "user_asked" ], it.reload.values_at(:answer, :findings_hmac, :why) }
+    assert_equal [ "The coil.", "a" * 64 ], recent.reload.values_at(:answer, :findings_hmac)
+    assert_match(/consult_answer_expiry cleared=2/, log)
   end
 
   test "each run deletes every kind and logs how many of each it deleted" do
@@ -87,13 +115,15 @@ class DailyExpiryTest < ActiveSupport::TestCase
     transcript_from(uploaded: 400.days)
     transcript_from(uploaded: 400.days)
     outcome_from(400.days)
+    diagnostic_log_from(100.days)
 
     log = capture_log { DailyExpiry.run_once }
 
     assert_match(/feedback_expiry deleted=1/, log)
     assert_match(/transcript_expiry deleted=2/, log)
     assert_match(/outcome_expiry deleted=1/, log)
-    assert_equal [ 0, 0, 0 ], [ Feedback.count, CallTranscript.count, DiagnosisOutcome.count ]
+    assert_match(/diagnostic_log_expiry deleted=1/, log)
+    assert_equal [ 0, 0, 0, 0 ], [ Feedback.count, CallTranscript.count, DiagnosisOutcome.count, DiagnosticLog.count ]
   end
 
   test "a failed kind logs its failure, the other kind still runs, and the next run deletes it" do

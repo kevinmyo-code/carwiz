@@ -16,13 +16,11 @@ enum ShareLogbookWords {
     static let pageLabel = Words.sharePageLabel
     static let vinNotShown = Words.shareVinHidden
     static let noEntries = Words.sharePageEmpty
-    static let makePdf = Words.shareMakePdf
-    static let pdfFailed = "Couldn't make the PDF. Try again."
 
     static func model(_ car: GarageShown.Car) -> String {
-        guard case let .decoded(found) = car.about.lookup else { return car.name }
-        let parts = [found.year.map { String($0) }, found.make, found.model].compactMap { $0 }
-        return parts.isEmpty ? car.name : parts.joined(separator: " ")
+        let known = car.about.details
+        guard known.make != nil || known.model != nil else { return car.name }
+        return [known.year.map { String($0) }, known.make, known.model].compactMap { $0 }.joined(separator: " ")
     }
 
     static func vinLine(_ vin: String?) -> String {
@@ -97,13 +95,13 @@ enum ShareLogbookWords {
         }
     }
 
-    static func footer(page: Int, of pages: Int) -> String {
-        Words.sharePdfFoot(page, pages)
+    static func fileName(_ car: String) -> String {
+        Words.sharePdfName(safeName(car))
     }
 
-    static func fileName(_ car: String) -> String {
+    static func safeName(_ car: String) -> String {
         let unsafe = CharacterSet(charactersIn: "/\\:?%*|\"<>").union(.controlCharacters).union(.newlines)
         let safe = car.components(separatedBy: unsafe).joined(separator: " ").trimmingCharacters(in: .whitespaces)
-        return Words.sharePdfName(safe.isEmpty ? Words.appName : safe)
+        return safe.isEmpty ? Words.appName : safe
     }
 }

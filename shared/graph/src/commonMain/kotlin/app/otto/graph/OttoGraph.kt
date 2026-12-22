@@ -1,7 +1,11 @@
 package app.otto.graph
 
+import app.otto.backend.AccountLink
+import app.otto.backend.AccountState
+import app.otto.backend.PushRegistrations
 import app.otto.cartools.BluetoothRequest
 import app.otto.cartools.GarageAdapterSetup
+import app.otto.cartools.GarageBuildFactsBook
 import app.otto.cartools.GarageCarChoice
 import app.otto.cartools.GarageCarTools
 import app.otto.cartools.GarageDetailsBook
@@ -14,20 +18,31 @@ import app.otto.cartools.GarageNameBook
 import app.otto.cartools.GaragePortLocations
 import app.otto.cartools.adapterSeen
 import app.otto.cartools.carSnapshot
+import app.otto.backend.InstallRemoval
+import app.otto.backend.InstallToken
+import app.otto.garage.AdapterPlace
 import app.otto.garage.AdapterRadio
 import app.otto.garage.CarWatch
+import app.otto.garage.CrashKeeper
 import app.otto.garage.DriveBook
 import app.otto.garage.GarageStore
+import app.otto.garage.LogUploader
+import app.otto.garage.LogUploads
 import app.otto.garage.OutcomeUploader
 import app.otto.garage.OutcomeUploads
+import app.otto.garage.PendingLog
 import app.otto.garage.SavedGarage
 import app.otto.garage.SavedHold
+import app.otto.garage.SyncedGarage
 import app.otto.garage.VinDecoder
 import app.otto.garage.VinDecoding
 import app.otto.garage.checkedPorts
+import app.otto.garage.newestReadings
 import app.otto.garage.newCarId
 import app.otto.model.Units
 import app.otto.obd.DebugLog
+import app.otto.sync.AccountSync
+import app.otto.sync.SyncState
 import app.otto.voice.AudioMode
 import app.otto.voice.CallCar
 import app.otto.voice.CallHistory
@@ -36,23 +51,36 @@ import app.otto.voice.CallSave
 import app.otto.voice.CarTools
 import app.otto.voice.CurrentCall
 import app.otto.voice.DistillJob
+import app.otto.voice.FeedbackBox
 import app.otto.voice.GuestReads
 import app.otto.voice.KnownCars
 import app.otto.voice.MemoryBook
 import app.otto.voice.OttoCall
+import app.otto.voice.RatingUploader
 import app.otto.voice.SetupRetry
 import app.otto.voice.StoredCallMemory
+import app.otto.voice.SyncedMemory
 import app.otto.voice.TranscriptUploader
 import app.otto.voice.TranscriptUploads
+import app.otto.voice.TypedReports
 import app.otto.voice.VoiceLog
 import app.otto.voice.demo.NoCallMemory
 import kotlin.time.Clock
 import kotlin.time.TimeSource
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.datetime.TimeZone
 
@@ -69,7 +97,9 @@ class OttoGraph(
     newCall: (AudioMode, CallCar, CallParts) -> OttoCall,
     forgetLeftoverShot: () -> Unit,
     private val garageLog: DebugLog,
-    voiceLog: VoiceLog,
+    pendingLog: PendingLog,
+    private val voiceLog: VoiceLog,
+    suspendsOffScreen: Boolean = false,
 ) {
     val garage = SavedGarage(GarageStore(files.garage, files.garageSetAside, garageLog), garageLog)
 
@@ -79,19 +109,33 @@ class OttoGraph(
 
     val bluetoothRequest = BluetoothRequest()
 
-    val callHistory = CallHistory(files.pastCalls, files.pastCallsUnreadable, Clock.System::now, voiceLog)
+    val callHistory = CallHistory(files.pastCalls, files.pastCallsUnreadable, Clock.System::now, voiceLog, sendsRatings = { switches.helpImprove.value })
 
-    val transcriptUploader = TranscriptUploader(callHistory, backend.transcripts, switches.helpImprove, voiceLog)
+    private val crashes = CrashKeeper(pendingLog, files.crash)
 
-    val outcomeUploader = OutcomeUploader(garage, backend.outcomes, switches.helpImprove, garageLog)
+    val logUploader = LogUploader(pendingLog, backend.logs, switches.helpImprove, appShown, garageLog, crashes)
+
+    val transcriptUploader = TranscriptUploader(callHistory, LogsGoWithTranscripts(backend.transcripts, logUploader), switches.helpImprove, voiceLog)
+
+    private val ratingUploader = RatingUploader(callHistory, backend.transcripts, switches.helpImprove, voiceLog)
+
+    val outcomeUploader = OutcomeUploader(garage, backend.outcomes, drives::newestReadings, switches.helpImprove, garageLog)
+
+    val reports = TypedReports(backend.feedback, voiceLog)
+
+    val pushToken = MutableStateFlow<String?>(null)
+
+    private val pushSync = PushSync(backend.push, pushToken, garage.garage, switches.recallAlerts, { TimeZone.currentSystemDefault().id }, garageLog)
 
     val knownCars = KnownCars { garage.load().car(it) != null }
 
-    val callMemory: CallMemory = files.memory?.let { memory ->
+    private val remembered: Remembering? = files.memory?.let { memory ->
         val book = MemoryBook(memory.file, memory.unreadable, Clock.System::now, voiceLog)
         val distil = DistillJob(book, callHistory, memory.distiller, knownCars, { currentCall.onACall }, voiceLog, GarageDiagnosisBook(garage), GarageNameBook(garage))
-        StoredCallMemory(book, distil, knownCars, switches.remembers, scopes.work, voiceLog)
-    } ?: NoCallMemory
+        Remembering(StoredCallMemory(book, distil, knownCars, switches.remembers, scopes.work, voiceLog), SyncedMemory(book, GarageAccountCars(garage), voiceLog))
+    }
+
+    val callMemory: CallMemory = remembered?.calls ?: NoCallMemory
 
     val currentCall: CurrentCall = CurrentCall(
         scopes.calls,
@@ -121,6 +165,7 @@ class OttoGraph(
         vinDecoder,
         drives,
         garageLog,
+        suspendsOffScreen,
     )
 
     private val adapterSetup = GarageAdapterSetup(bluetoothRequest, { garage.garage.value }, carWatch.guided::connect)
@@ -132,10 +177,10 @@ class OttoGraph(
 
     private val carTools: CarTools = GarageCarTools(
         { carSnapshot(garage.garage.value, Clock.System.now(), units()) },
-        { adapterSeen(garage.garage.value, carWatch.state.value, carWatch.scanning.lastRefresh.value) },
+        { adapterSeen(garage.garage.value, carWatch.state.value, carWatch.adapterPlace()) },
         carWatch.live,
         GarageDetailsBook(garage, Clock.System::now, ::newCarId),
-        GarageMaintenanceBook(garage, Clock.System::now),
+        GarageMaintenanceBook(garage, Clock.System::now, TimeZone::currentSystemDefault),
         setupRetry,
         GaragePortLocations(checkedPorts),
         units,
@@ -149,18 +194,58 @@ class OttoGraph(
         history = GarageDriveHistory(drives, { garage.garage.value?.ownCar }, units, Clock.System::now, TimeZone::currentSystemDefault),
     )
 
-    private val callParts = CallParts(carTools, guestReads, callMemory.recall, GarageCarChoice(garage), GarageIntroBook(garage), GarageNameBook(garage))
+    private val callParts = CallParts(carTools, guestReads, callMemory.recall, GarageCarChoice(garage), GarageIntroBook(garage), GarageNameBook(garage), GarageBuildFactsBook(garage, Clock.System::now))
+
+    fun driveAlerts(post: DriveAlertPost): DriveAlerts = DriveAlerts(carWatch.alerts, currentCall::alerted, ::makeOnAdapter, units, post, garageLog)
+
+    private fun makeOnAdapter(): String? = when (val place = carWatch.adapterPlace()) {
+        is AdapterPlace.GarageCar -> place.car
+        AdapterPlace.PickedCar, AdapterPlace.CarWithoutVin -> garage.garage.value?.let { saved -> saved.ownCar?.let(saved::car) }
+        AdapterPlace.NotReadYet, AdapterPlace.NewCar, AdapterPlace.GuestCar, AdapterPlace.UnknownCar -> null
+    }?.details?.make
+
+    fun dataDeletion(token: InstallToken, server: InstallRemoval, sync: PhoneSync?, own: OwnFiles, io: CoroutineDispatcher): DataDeletion = DataDeletion(
+        token,
+        server,
+        SavedPhoneData(carWatch::letGo, heldAdapter, garage, callMemory, callHistory, drives, crashes, { sync?.forgetAccount() }, own, garageLog),
+        GraphUploads(callHistory, transcriptUploader, ratingUploader, outcomeUploader, logUploader, sync),
+        callRunning = { currentCall.onACall },
+        garage.onAnAccount,
+        garageLog,
+        io,
+    )
+
+    fun appUpdates(build: Int, ports: UpdatePorts): AppUpdates =
+        AppUpdates(build, ports, appShown, combine(currentCall.calling, carWatch.maybeDriving) { calling, driving -> calling || driving }, voiceLog)
+
+    fun phoneSync(build: Int, account: AccountLink, ports: SyncPorts): PhoneSync {
+        val leftovers = CarLeftovers(callMemory, drives, ports.removeCarPhoto, garageLog)
+        val stores = listOfNotNull(SyncedGarage(garage, garageLog, leftovers::forget), remembered?.synced)
+        val signedIn = account.state.map { it is AccountState.SignedIn }.stateIn(scopes.work, SharingStarted.Eagerly, account.state.value is AccountState.SignedIn)
+        val sync = AccountSync(stores, ports.server, ports.cipher, build.toString(), signedIn, appShown, currentCall.calling, account::refresh, voiceLog::write)
+        val nameDue = combine(signedIn, sync.state, appShown, currentCall.calling, garage.garage) { on, state, shown, calling, saved ->
+            saved?.userName.takeIf { on && state in agreesOnNames && shown && !calling }
+        }
+        return PhoneSync(account, sync, nameDue.distinctUntilChanged().filterNotNull().map { }, scopes.work.coroutineContext.minusKey(Job))
+    }
 
     fun start() {
         scopes.screen.launch { appShown.filter { it }.collectLatest { VinDecoding(garage, vinDecoder, garageLog).run() } }
         callMemory.start()
         if (backend.reachable) scopes.work.launch { transcriptUploader.run() }
+        if (backend.reachable) scopes.work.launch { ratingUploader.run() }
         if (backend.reachable) scopes.work.launch { outcomeUploader.run() }
+        if (backend.reachable) logUploader.start(scopes.work)
+        if (backend.reachable) scopes.work.launch { garage.load(); pushSync.run() }
     }
 }
 
+private val agreesOnNames = setOf(SyncState.InStep, SyncState.Full)
+
+private class Remembering(val calls: CallMemory, val synced: SyncedMemory)
+
 class GraphScopes(val screen: CoroutineScope, val calls: CoroutineScope, val work: CoroutineScope)
 
-class BackendPorts(val reachable: Boolean, val transcripts: TranscriptUploads, val outcomes: OutcomeUploads)
+class BackendPorts(val reachable: Boolean, val transcripts: TranscriptUploads, val outcomes: OutcomeUploads, val logs: LogUploads, val feedback: FeedbackBox, val push: PushRegistrations)
 
-class UserSwitches(val remembers: StateFlow<Boolean>, val helpImprove: StateFlow<Boolean>)
+class UserSwitches(val remembers: StateFlow<Boolean>, val helpImprove: StateFlow<Boolean>, val recallAlerts: StateFlow<Boolean>)

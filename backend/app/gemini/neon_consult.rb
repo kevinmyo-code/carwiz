@@ -6,18 +6,19 @@ class NeonConsult
   ANSWERED = "STOP"
 
   NoAnswer = Class.new(StandardError)
+  Refused = Class.new(NoAnswer)
 
   def initialize(upstream = GeminiUpstream.shared)
     @upstream = upstream
   end
 
-  def answer(prompt)
-    stream = @upstream.stream(PATH, body(prompt).to_json, RelayTiming.new(:consult))
+  def answer(prompt, read_timeout_s: GeminiUpstream::READ_TIMEOUT_S)
+    stream = @upstream.stream(PATH, body(prompt).to_json, RelayTiming.new(:consult), read_timeout_s:)
     reply = nil
     begin
       raw = +""
       stream.each { raw << it }
-      raise NoAnswer, "gemini answered #{stream.status}" unless stream.status == 200
+      raise Refused, "gemini answered #{stream.status}" unless stream.status == 200
       reply = JSON.parse(raw)
     ensure
       stream.close(**GeminiUsage.fields(reply))
@@ -25,6 +26,8 @@ class NeonConsult
     text_of(reply)
   rescue JSON::ParserError
     raise NoAnswer, "gemini answered with unreadable JSON"
+  rescue Net::HTTPBadResponse
+    raise NoAnswer, "gemini answered with a response that is not HTTP"
   end
 
   private

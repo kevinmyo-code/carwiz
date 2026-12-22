@@ -4,7 +4,7 @@ import app.otto.model.Units
 import kotlinx.coroutines.delay
 
 class FakeCarTools(
-    private val results: Map<String, String> = emptyMap(),
+    results: Map<String, String> = emptyMap(),
     var snapshot: CarSnapshot = CarSnapshot.NoCar,
     var adapter: AdapterSeen = AdapterSeen.Never,
     private val units: Units = Units.UsCustomary,
@@ -14,7 +14,9 @@ class FakeCarTools(
     private val carAfter: Map<String, CarSnapshot> = emptyMap(),
     private val adapterAfter: Map<String, AdapterSeen> = emptyMap(),
     private val windowAfter: Map<String, LiveWindow> = emptyMap(),
+    override val fluidLeaks: FluidLeakBook = NoFluidLeaks,
 ) : CarTools {
+    private val results = mapOf(OttoTool.CodePlaybook.toolName to "No checked playbook.") + results
     val ran = mutableListOf<ModelEvent.ToolCall>()
     var quickCheckOffers = 0
         private set

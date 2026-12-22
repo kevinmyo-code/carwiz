@@ -1,9 +1,19 @@
 Rails.application.routes.draw do
   get "up" => "rails/health#show", as: :rails_health_check
 
+  get "app_versions/:platform" => "app_versions#show", constraints: { platform: /android|ios/ }
   post "installs" => "installs#create"
   get "install" => "installs#show"
   delete "install" => "installs#destroy"
+  post "sign_in/nonce" => "sign_in_nonces#create"
+  post "sign_in" => "sign_ins#create"
+  delete "sign_in" => "sign_ins#destroy"
+  get "profile" => "profiles#show"
+  patch "profile" => "profiles#update"
+  delete "account" => "accounts#destroy"
+  post "sync/key" => "sync_keys#create"
+  get "sync/:store" => "synced_records#index", constraints: { store: Regexp.union(ChangeLine::STORES) }
+  post "sync/:store" => "synced_records#create", constraints: { store: Regexp.union(ChangeLine::STORES) }
   post "usage/turns" => "usage_turns#create"
   get "vehicle_knowledge" => "vehicle_knowledge#show"
   post "consults" => "consults#create"
@@ -12,13 +22,26 @@ Rails.application.routes.draw do
   post "call_transcripts" => "call_transcripts#create"
   delete "call_transcripts" => "call_transcripts#destroy_all"
   delete "call_transcripts/:call_id" => "call_transcripts#destroy", constraints: { call_id: %r{[^/]+} }
+  put "call_transcripts/:call_id/rating" => "call_ratings#update", constraints: { call_id: %r{[^/]+} }
   get "call_transcripts" => "call_transcript_reads#index"
   get "call_transcripts/:id" => "call_transcript_reads#show"
+  post "diagnostic_logs" => "diagnostic_logs#create"
+  delete "diagnostic_logs" => "diagnostic_logs#destroy_all"
+  get "diagnostic_logs" => "diagnostic_log_reads#index"
+  get "diagnostic_logs/:id" => "diagnostic_log_reads#show"
   post "diagnosis_outcomes" => "diagnosis_outcomes#create"
+  put "diagnosis_outcomes/:outcome_id" => "diagnosis_outcomes#replace", constraints: { outcome_id: %r{[^/]+} }
   get "diagnosis_outcomes" => "diagnosis_outcome_reads#index"
+  post "app_checks" => "app_checks#create"
+  get "voice_tokens" => "voice_tokens#show"
   post "voice_tokens" => "voice_tokens#create"
   post "voice_talk" => "voice_talks#create"
+  put "push_registration" => "push_registrations#update"
+  delete "push_registration" => "push_registrations#destroy"
   get "admin" => "admin_dashboard#show"
   get "admin/metrics" => "admin_metrics#show"
   get "admin/bills" => "admin_bills#show"
+  post "tester_requests" => "tester_requests#create"
+  get "admin/tester_requests" => "admin_tester_requests#index"
+  delete "admin/tester_requests/:id" => "admin_tester_requests#destroy", constraints: { id: /\d{1,18}/ }
 end

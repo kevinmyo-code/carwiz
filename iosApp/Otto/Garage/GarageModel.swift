@@ -9,6 +9,7 @@ final class GarageModel: ObservableObject {
     @Published private(set) var photoFailed: GarageToast?
 
     private let garage: PhoneGarage
+    private let sharedFiles: SharedFiles
     private var watch: CallWatch?
     private var adds: Int64 = 0
     private var logs: Int64 = 0
@@ -18,6 +19,7 @@ final class GarageModel: ObservableObject {
 
     init(phone: OttoPhone) {
         garage = phone.garage
+        sharedFiles = phone.sharedFiles
         watch = garage.watch { [weak self] page in
             self?.page = page
             self?.show()
@@ -63,10 +65,11 @@ final class GarageModel: ObservableObject {
         return Set(garage.wrongLogbookEdit(entry: source, start: GarageModel.fields(start), fields: GarageModel.fields(entry)))
     }
 
-    func editEntry(_ stored: LoggedService.Stored, for car: GarageShown.Car, start: LogbookEntry, entry: LogbookEntry) {
-        guard let source = car.source, let entrySource = stored.source else { return }
-        garage.editService(car: source, entry: entrySource, start: GarageModel.fields(start), fields: GarageModel.fields(entry))
+    func editEntry(_ stored: LoggedService.Stored, for car: GarageShown.Car, start: LogbookEntry, entry: LogbookEntry) -> String? {
+        guard let source = car.source, let entrySource = stored.source else { return nil }
+        let name = garage.editService(car: source, entry: entrySource, start: GarageModel.fields(start), fields: GarageModel.fields(entry))
         logbookChanged(Words.entrySaved)
+        return name
     }
 
     func deleteEntry(_ stored: LoggedService.Stored, for car: GarageShown.Car) {
@@ -78,6 +81,19 @@ final class GarageModel: ObservableObject {
     func sharedLogbook(_ shows: SharedLogbook.Shows, for car: GarageShown.Car) -> SharedLogbook {
         guard let source = car.source, let view = garage.sharedLogbook(car: source, vin: shows.vin, details: shows.details, codes: shows.codes) else { return .empty }
         return SharedLogbook(view: view)
+    }
+
+    func hasGuessToShare(_ car: GarageShown.Car) -> Bool {
+        car.source.map { garage.hasGuessToShare(car: $0) } ?? false
+    }
+
+    func sharedScan(_ shows: SharedScan.Shows, for car: GarageShown.Car) -> SharedScan? {
+        guard let source = car.source else { return nil }
+        return garage.sharedScan(car: source, vin: shows.vin, guesses: shows.guess).map(SharedScan.init(view:))
+    }
+
+    func pdfFile(_ name: String) throws -> URL {
+        URL(fileURLWithPath: try sharedFiles.pdf(name: name))
     }
 
     var intervalDistances: ClosedRange<Int> {
@@ -103,6 +119,12 @@ final class GarageModel: ObservableObject {
         guard let source = car.source else { return }
         garage.saveOdometer(car: source, typed: typed)
         logbookChanged(MaintenanceWords.odometerSaved)
+    }
+
+    func answerRepair(_ ask: RepairAsk, _ worked: RepairWorked, for car: GarageShown.Car) {
+        guard let source = car.source, let tap = ask.source else { return }
+        garage.answerRepair(car: source, tap: tap, worked: worked)
+        logbookChanged(RepairCardWords.thanks(for: ask, worked))
     }
 
     func logbookToastShown(_ key: Int64) {
@@ -145,6 +167,21 @@ final class GarageModel: ObservableObject {
     func rename(_ car: GarageShown.Car, to name: String) {
         guard let source = car.source else { return }
         garage.rename(car: source, name: name)
+    }
+
+    func vinCheck(_ typed: String, for car: GarageShown.Car) -> String {
+        guard let source = car.source else { return "Empty" }
+        return garage.vinCheck(car: source, typed: typed)
+    }
+
+    func typeVin(_ typed: String, for car: GarageShown.Car) {
+        guard let source = car.source else { return }
+        garage.typeVin(car: source, typed: typed)
+    }
+
+    func closeBuildOffer(_ car: GarageShown.Car) {
+        guard let source = car.source else { return }
+        garage.closeBuildOffer(car: source)
     }
 
     func selectAnotherCar() {
@@ -205,8 +242,8 @@ final class GarageModel: ObservableObject {
         garage.dismissProblems()
     }
 
-    func scan() {
-        garage.scan()
+    func scan(for car: GarageShown.Car?) {
+        garage.scan(target: car?.source)
     }
 
     func pick(_ adapter: GarageShown.Adapter) {

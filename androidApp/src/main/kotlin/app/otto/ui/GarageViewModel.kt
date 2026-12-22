@@ -2,32 +2,40 @@ package app.otto.ui
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import app.otto.garage.newCarId
 import app.otto.garage.CarForm
 import app.otto.garage.CarWatch
+import app.otto.garage.CodesPage
 import app.otto.garage.DriveBook
+import app.otto.garage.FixFor
 import app.otto.garage.Garage
 import app.otto.garage.GarageActions
+import app.otto.garage.GarageProblem
 import app.otto.garage.LinkState
 import app.otto.garage.LiveBoard
-import app.otto.garage.FixFor
-import app.otto.garage.GarageProblem
 import app.otto.garage.NearbyAdapter
 import app.otto.garage.ReadEnd
+import app.otto.garage.RepairTap
+import app.otto.garage.SavedCar
 import app.otto.garage.SavedGarage
+import app.otto.garage.ScanState
 import app.otto.garage.addByHand
+import app.otto.garage.buildFactsTold
 import app.otto.garage.deleteService
 import app.otto.garage.editService
-import app.otto.garage.setIntervals
+import app.otto.garage.entryName
 import app.otto.garage.logService
-import app.otto.garage.SavedCar
-import app.otto.garage.ScanState
-import app.otto.model.ServiceInterval
+import app.otto.garage.newCarId
+import app.otto.garage.repairTapped
+import app.otto.garage.setIntervals
+import app.otto.garage.typeVin
+import app.otto.graph.RecallTap
 import app.otto.model.CarId
 import app.otto.model.Miles
 import app.otto.model.OdometerReading
 import app.otto.model.OdometerSource
+import app.otto.model.RepairWorked
 import app.otto.model.ServiceEntry
+import app.otto.model.ServiceInterval
 import app.otto.model.ServiceItem
 import app.otto.model.Units
 import app.otto.storage.CarPhoto
@@ -47,6 +55,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.datetime.TimeZone
 
 class GarageViewModel(
     private val saved: SavedGarage,
@@ -71,6 +80,8 @@ class GarageViewModel(
     val garageNotSaved: StateFlow<Long?> = saved.notSaved
     val memoryNotForgotten: StateFlow<Long?> = actions.notesNotCleared
     val carAdded: StateFlow<CarId?> = added.asStateFlow()
+    private val tappedRecall = MutableStateFlow<RecallTap?>(null)
+    val recallTapped: StateFlow<RecallTap?> = tappedRecall.asStateFlow()
     val logbookNotice: StateFlow<LogbookNotice?> = logbookChange.asStateFlow()
     val photos: StateFlow<Map<CarId, CarPhoto>> = combine(saved.garage.map { it?.cars.orEmpty().map(SavedCar::id) }.distinctUntilChanged(), photoEdits) { cars, _ -> cars }
         .map { cars -> cars.mapNotNull { car -> carPhotos.photo(car)?.let { car to it } }.toMap() }
@@ -86,6 +97,14 @@ class GarageViewModel(
         actions.change({ it.addByHand(id, form, units, Clock.System.now()) }) { added.value = id }
     }
 
+    fun openRecall(tap: RecallTap) {
+        tappedRecall.value = tap
+    }
+
+    fun recallOpened(tap: RecallTap) {
+        tappedRecall.compareAndSet(tap, null)
+    }
+
     fun carAddedShown(car: CarId) {
         added.compareAndSet(car, null)
     }
@@ -94,16 +113,25 @@ class GarageViewModel(
 
     fun rename(id: CarId, name: String) = actions.change({ it.rename(id, name) })
 
-    fun logService(id: CarId, entry: ServiceEntry, fix: FixFor? = null) = changeLogbook(LogbookChange.Logged) { it.logService(id, entry, fix) }
+    fun typeVin(id: CarId, text: String) = actions.change({ it.typeVin(id, text) })
 
-    fun editService(id: CarId, at: Int, entry: ServiceEntry) = changeEntry(LogbookChange.Edited, id, at) { garage, was -> garage.editService(id, at, was, entry) }
+    fun logService(id: CarId, entry: ServiceEntry, fix: FixFor? = null) =
+        changeLogbook(LogbookChange.Logged) { it.logService(id, entry, fix, Clock.System.now(), TimeZone.currentSystemDefault()) }
 
-    fun deleteService(id: CarId, at: Int) = changeEntry(LogbookChange.Deleted, id, at) { garage, was -> garage.deleteService(id, at, was) }
+    fun editService(id: CarId, was: ServiceEntry, entry: ServiceEntry) =
+        changeLogbook(LogbookChange.Edited) { it.editService(id, was, entry, Clock.System.now(), TimeZone.currentSystemDefault()) }
+
+    fun deleteService(id: CarId, was: ServiceEntry) {
+        if (garage.value?.car(id)?.maintenance?.entryNamed(was.entryName) != null) changeLogbook(LogbookChange.Deleted) { it.deleteService(id, was) }
+    }
 
     fun setIntervals(id: CarId, intervals: Map<ServiceItem, ServiceInterval>) = changeLogbook(LogbookChange.IntervalsSaved) { it.setIntervals(id, intervals) }
 
     fun saveOdometer(id: CarId, miles: Miles) =
         changeLogbook(LogbookChange.OdometerSaved) { it.readOdometer(id, OdometerReading(miles, Clock.System.now(), OdometerSource.Told)) }
+
+    fun answerRepair(id: CarId, tap: RepairTap, worked: RepairWorked) =
+        changeLogbook(tappedChange(tap, worked)) { it.repairTapped(id, tap, worked, Clock.System.now()) }
 
     fun logbookNoticeGone(shown: LogbookNotice) {
         logbookChange.compareAndSet(shown, null)
@@ -141,6 +169,8 @@ class GarageViewModel(
 
     fun select(id: CarId) = actions.change({ it.select(id) })
 
+    fun closeBuildOffer(id: CarId) = actions.change({ it.buildFactsTold(id, Clock.System.now()) })
+
     fun selectAnotherCar() = actions.change(Garage::selectAnotherCar)
 
     fun dismissGarageProblems() = saved.dismissProblems()
@@ -165,6 +195,8 @@ class GarageViewModel(
 
     fun showLive(shown: Boolean) = watch.showLive(shown)
 
+    fun codesPage(car: CarId): CodesPage = watch.codesPage(car, viewModelScope)
+
     private fun editPhotos(edit: suspend () -> Unit) {
         viewModelScope.launch {
             edit()
@@ -172,9 +204,10 @@ class GarageViewModel(
         }
     }
 
-    private fun changeEntry(change: LogbookChange, id: CarId, at: Int, edit: (Garage, ServiceEntry) -> Garage) {
-        val shown = garage.value?.car(id)?.maintenance?.entries?.getOrNull(at) ?: return
-        changeLogbook(change) { edit(it, shown) }
+    private fun tappedChange(tap: RepairTap, worked: RepairWorked): LogbookChange = when (worked) {
+        RepairWorked.Yes -> if (tap.diagnosis.codes.isEmpty()) LogbookChange.ProblemGone else LogbookChange.CodeGone
+        RepairWorked.No -> LogbookChange.ProblemStillThere
+        RepairWorked.NotSure -> LogbookChange.RepairUnsure
     }
 
     private fun changeLogbook(change: LogbookChange, edit: (Garage) -> Garage) =

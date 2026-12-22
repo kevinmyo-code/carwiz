@@ -69,30 +69,66 @@ python tools/evals/ab.py --old ../otto-old --new . --cases ../otto-evals/cases -
 
 ## Score the diagnoses
 
-When a scan confirms or fails a fix that the user linked to one of Otto's diagnoses, the phone uploads the outcome under **Help improve Otto**: the car without its VIN, the codes, Otto's ranked repair kinds, the fixed kind, and the result. See [diagnosis outcomes](../../backend/README.md#diagnosis-outcomes). `score.py` reads them with the same `local.properties` settings as `pull.py`. It spends nothing.
+Under **Help improve Otto**, the phone uploads each of Otto's diagnoses as a case: the car without its VIN, the codes or the symptom, Otto's ranked repair kinds, the repair, and whether it worked. See [diagnosis outcomes](../../backend/README.md#diagnosis-outcomes). `score.py` reads the cases with the same `local.properties` settings as `pull.py`. It spends nothing.
 
 ```
-python tools/evals/score.py                       # the last 30 days
-python tools/evals/score.py --days 365
+python tools/evals/score.py                       # the cases uploaded or changed in the last 30 days
+python tools/evals/score.py --days 365            # every case that the backend keeps
 python tools/evals/score.py --since 2026-12-01T00:00:00Z
-python tools/evals/score.py --file outcomes.json  # a saved list of outcomes, with no request
+python tools/evals/score.py --days 365 --save ../outcomes.json
+python tools/evals/score.py --file ../outcomes.json  # a saved list of cases, with no request
 ```
 
-It prints one row for each code family, the first three characters of a code, then `all`.
+`--save` writes the cases that it read as a JSON list, which `--file` reads back. It refuses a path inside this repository, because the repository is public.
+
+It prints one row for each problem, then `all`. A problem is a code family, the first three characters of a code, or the symptom of a case with no codes.
 
 ```
-family  confirmed       top-1       top-3  failed
-P01             4    1/4  25%    3/4  75%       1
-P03             1    0/1   0%    1/1 100%       0
-P04             1    1/1 100%    1/1 100%       0
-all             5    2/5  40%    4/5  80%       1
+problem  first guess    top three
+P01         1/5  20%     3/4  75%
+P03         0/1   0%     1/1 100%
+P04         1/1 100%     1/1 100%
+leak        1/1 100%     1/1 100%
+all         3/7  43%     5/6  83%
 ```
 
-- `confirmed` counts the fixes that a later scan confirmed. Only these count toward a hit.
-- `top-1` counts a hit when the fixed kind was Otto's first guess, and `top-3` when it was among his first three. Each shows its count beside the rate, so a rate over a handful of outcomes reads as what it is.
-- `failed` counts the fixes after which a code came back. A failed fix says the fixed kind was wrong, not what was right, so it is not a miss.
-- An outcome whose codes span two families, such as P0301 and P0171, counts in both rows and once in `all`.
-- The table above is the self-test's invented data. The friends beta logs few fixes, so expect months before a family's counts mean anything.
+- Each cell shows right over decided, then the rate. [The scoring rule](../../backend/README.md#the-scoring-rule) says when a case is right, wrong, or undecided. The backend's `/admin` page uses the same rule.
+- Only `gold` and `silver` results count. See [the grades](../../backend/README.md#the-grades).
+- Open and fixed cases are left out, because nothing has proved their repair yet. The heading counts them, and the `bronze` and `set_aside` results.
+- A case whose codes span two families, such as P0301 and P0171, counts in both rows and once in `all`.
+- The `/admin` page leaves out Google Play's test devices. The cases that `score.py` reads do not name the device, so it cannot.
+- The table above is the self-test's invented data. The friends beta logs few fixes, so expect months before a problem's counts mean anything.
+
+`score_cases.json` lists invented cases with their expected verdicts. The self-test and the backend's tests both run it, so a change to the rule in one language fails the other.
+
+## See where each reply's delay goes
+
+`reply_latency.py` splits every spoken turn of the uploads into the stages between the user's last word and the first audio of Otto's answer. It prints one line for each turn, then the medians. It spends nothing and sends no request.
+
+```
+python tools/evals/reply_latency.py ../otto-evals-uploads --since 2026-12-21T00:00:00Z
+python tools/evals/reply_latency.py ../otto-evals-uploads/124.json --timeline
+```
+
+- The five stages add up to `audio`, the time to the first audio of the answer. The script's help says what each stage covers.
+- `ack` is the time to the short clip that plays while the answer is on its way. The summary counts the turns whose first sound came in under 800 ms, and separately the turns whose answer did.
+- `cached` shows the prompt tokens that the model read from its cache, and the whole prompt. `cached=0` means that the turn found no cached prompt, so its model request took longer.
+- `ahead` names the look-ups that the app ran before it asked the model. `tools` names the look-ups that the model asked for before Otto spoke, which cost a second model request.
+- `--timeline` prints every timing line of a call instead.
+
+It prints the upload's id, numbers, and wire words. It never prints a turn, a tool argument, or an error's text, so its output is safe to paste.
+
+## Replay a call's timing
+
+`replay_fixture.py` turns one upload's voice log into a fixture that `CallReplayTest` in `shared/voice` replays through the real call coordinator on every pull request. It spends nothing. The test plays the recorded turn starts, barge-ins, pauses, turn ends, and the arrival of words, with a scripted model that writes each reply at its recorded pace and a scripted speaker. It fails on four anomalies: Otto's audio after a barge-in before the turn settles, a user turn with words that is never answered, two answers to one turn, and a call stuck thinking or speaking at its end.
+
+```
+python tools/evals/replay_fixture.py ../otto-evals-uploads/124.json --name barge_in_while_writing
+```
+
+It writes `shared/voice/src/commonTest/kotlin/app/otto/voice/BargeInWhileWritingCall.kt`. Add the new value to `CallReplayTest`. Only the line kinds and keys in its `KEPT` table reach the fixture, and a value survives only as a number or a lowercase wire word. So a fixture holds no words, tool arguments, ids, URLs, or call times, and it can live in this public repository. Name a fixture after what the call shows, never after its upload id.
+
+The replay's text-to-speech writes audio at 12 ms per character. Kevin's calls of 2026-12-21 bound it between 7 and 15 ms: one reply of 644 characters was still being voiced 4.5 s after its first text, and one of 328 characters was done 5.1 s after. A playing speaker takes 65 ms per character.
 
 ## Test
 
@@ -101,6 +137,8 @@ The self-tests use invented uploads and outcomes, a fake backend on this machine
 ```
 python tools/evals/pull_selftest.py
 python tools/evals/draft_case_selftest.py
+python tools/evals/replay_fixture_selftest.py
+python tools/evals/reply_latency_selftest.py
 python tools/evals/ab_selftest.py
 python tools/evals/score_selftest.py
 ```

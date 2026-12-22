@@ -2,6 +2,8 @@ package app.otto.voice
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertTrue
 
 class ToolClaimTest {
     @Test
@@ -43,6 +45,43 @@ class ToolClaimTest {
             "If I've saved it,",
             "A 2.4 liter is a solid engine.",
         ).forEach { assertEquals(null, ToolClaim.heardIn(it), it) }
+    }
+
+    private fun claimsAfterOtherWords(): List<Pair<String, String>> {
+        val adapters = listOf("your adapter", "the OBD link", "OBD link", "OBDLink")
+        val sure = listOf("", " now", " already fully")
+        val linked = listOf("connected", "paired to your car", "hooked up to the truck")
+        val are = (adapters + "it" + "everything").flatMap { listOf("$it's", "$it is") } + listOf("you're", "we are", "I'm", "I've", "we have")
+        val got = listOf("I've", "we").flatMap { who -> sure.flatMap { how -> (adapters + "it" + "you").map { "$who$how got $it" } } }
+        val claims = are.flatMap { who -> sure.flatMap { how -> linked.map { "$who$how $it" } } } +
+            got.flatMap { who -> linked.map { "$who $it" } } +
+            adapters.flatMap { who -> sure.flatMap { how -> listOf("working", "online", "talking to your car", "reading").map { "$who is$how $it" } } } +
+            listOf("I", "I've", "I'll", "I have just", "I will get that", "that's", "it is", "that has been").map { "$it saved that" }
+        return listOf("", "Okay ", "Alright then we are ", "From here the app shows that ").flatMap { before -> claims.map { before to it } } +
+            listOf("connected to your car", "now paired to the truck", "all hooked up to your car").map { "" to it }
+    }
+
+    @Test
+    fun aClaimIsSeenComingAtEachOfItsWords() {
+        for ((before, claim) in claimsAfterOtherWords()) {
+            assertNotNull(ToolClaim.heardIn("$before$claim."), "$before$claim")
+            claim.indices.filter { claim[it] == ' ' }.map { before + claim.take(it + 1) }.forEach { wordsSoFar ->
+                assertTrue(assertNotNull(ToolClaim.mayStartAt(wordsSoFar), wordsSoFar) <= before.length, wordsSoFar)
+            }
+        }
+    }
+
+    @Test
+    fun wordsThatCannotBecomeAClaimAreNotTakenForTheStartOfOne() {
+        listOf(
+            "That code points to ",
+            "It looks like a ",
+            "Your truck has one ",
+            "Is your adapter ",
+            "When your adapter's ",
+            "It's connected to the intake ",
+            "I have not saved ",
+        ).forEach { assertEquals(null, ToolClaim.mayStartAt(it), it) }
     }
 
     @Test

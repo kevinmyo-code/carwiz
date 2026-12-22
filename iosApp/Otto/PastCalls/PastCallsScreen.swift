@@ -2,6 +2,7 @@ import SwiftUI
 
 struct PastCallsScreen: View {
     let calls: PastCallsShown.Calls
+    let synced: Bool
     let onOpen: (PastCallsShown.Call) -> Void
     let onDeleteAll: () -> Void
     let onBack: () -> Void
@@ -28,6 +29,7 @@ struct PastCallsScreen: View {
                 ConfirmSheet(
                     title: Words.deleteAllCallsTitle,
                     message: Words.deleteAllCallsBody,
+                    secondMessage: synced ? Words.deleteAllCallsOnAllPhones : nil,
                     action: Words.delete,
                     onConfirm: {
                         asking = false

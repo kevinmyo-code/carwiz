@@ -42,7 +42,7 @@ class CurrentCall(
         if (onACall) return
         forgetLeftoverShot()
         val call = newCall(mode, car)
-        val started = now()
+        val started = now().asSaved()
         val trainingAtStart = training()
         live.value = call
         log.write("call started in $mode" + if (ask == null) "" else " with an ask")
@@ -72,3 +72,5 @@ class CurrentCall(
         live.value = null
     }
 }
+
+private fun Instant.asSaved(): Instant = Instant.fromEpochMilliseconds(toEpochMilliseconds())

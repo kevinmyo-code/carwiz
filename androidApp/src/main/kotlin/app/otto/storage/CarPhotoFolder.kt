@@ -7,8 +7,6 @@ import app.otto.voice.Photo
 import app.otto.voice.PhotoType
 import java.io.File
 import java.nio.file.Files
-import java.nio.file.StandardCopyOption
-import kotlin.io.path.moveTo
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -22,10 +20,7 @@ class CarPhotoFolder(filesDir: File, private val work: CoroutineDispatcher = Dis
         require(photo.type == PhotoType.Jpeg) { "a car photo is kept as a JPEG" }
         withContext(work) {
             Files.createDirectories(folder.toPath())
-            val file = fileOf(car)
-            val next = File(folder, "${file.name}.next")
-            next.writeBytes(photo.bytes)
-            next.toPath().moveTo(file.toPath(), StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE)
+            fileOf(car).replaceWith(photo.bytes)
         }
     }
 
@@ -34,10 +29,7 @@ class CarPhotoFolder(filesDir: File, private val work: CoroutineDispatcher = Dis
     }
 
     suspend fun remove(car: CarId) {
-        withContext(work) {
-            Files.deleteIfExists(File(folder, "${carPhotoFileName(car)}.next").toPath())
-            Files.deleteIfExists(fileOf(car).toPath())
-        }
+        withContext(work) { fileOf(car).deleteWithItsNewCopy() }
     }
 
     suspend fun removeAll() {

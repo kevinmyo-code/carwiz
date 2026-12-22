@@ -27,6 +27,7 @@ internal class AdapterSearch(
     private val radio: AdapterRadio,
     private val turn: Mutex,
     private val state: MutableStateFlow<ScanState>,
+    private val sighted: (String) -> Unit,
     private val log: DebugLog,
 ) {
     private var running: Search? = null
@@ -52,8 +53,15 @@ internal class AdapterSearch(
             ensureActive()
             SearchEnd.CutShort(checkNotNull(search.cutBy) { "a search was cancelled by nobody" })
         } finally {
-            withContext(NonCancellable) { turn.withLock { if (running === search) running = null } }
+            withContext(NonCancellable) { turn.withLock { ended(search) } }
         }
+    }
+
+    private fun ended(search: Search) {
+        if (running !== search) return
+        running = null
+        val callerLeft = search.job.isCancelled
+        if (callerLeft && state.value is ScanState.Searching) state.value = ScanState.Idle
     }
 
     private suspend fun searchFor(target: CarId?, pick: (List<NearbyAdapter>) -> NearbyAdapter?): SearchEnd {
@@ -67,7 +75,8 @@ internal class AdapterSearch(
             radio.sightings()
                 .runningFold(emptyMap<String, NearbyAdapter>()) { known, sighting ->
                     val before = known[sighting.address]
-                    if (before == null || (before.name == null && sighting.name != null)) log("seen ${sighting.address} ${sighting.name}")
+                    if (before == null) sighted(sighting.address)
+                    if (before == null || (before.name == null && sighting.name != null)) log.write(LogTopic.Nearby, "seen ${sighting.address} ${sighting.name}")
                     known + (sighting.address to (sighting.takeIf { it.name != null } ?: before ?: sighting))
                 }
                 .transformWhile { known ->
@@ -83,8 +92,11 @@ internal class AdapterSearch(
             log("search picked ${it.address}")
             return SearchEnd.Picked(it)
         }
-        log("search ended, found ${seen.size}")
-        if (seen.isNotEmpty()) return SearchEnd.Seen(seen)
+        log("search ended, found ${seen.size}, ${seen.count { it.looksLikeAdapter() }} named like an adapter")
+        if (seen.isNotEmpty()) {
+            writeIfRunning(me, ScanState.Seen(seen, target))
+            return SearchEnd.Seen(seen)
+        }
         return searchFailed(me, radio.readiness().problem() ?: ScanProblem.NoAdapterFound, target)
     }
 

@@ -15,6 +15,7 @@ import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import app.otto.backend.AccountState
 import app.otto.settings.Appearance
 import app.otto.theme.OttoColors
 import app.otto.theme.OttoTheme
@@ -40,12 +41,15 @@ class SettingsScreenTest {
     private val helpImproveRow = isToggleable() and hasText("Help improve Otto")
     private val rememberRow = isToggleable() and hasText("Remember between calls")
     private var uploadAsks = 0
+    private val recallChoices = mutableListOf<Boolean>()
     private var noticesOpened = 0
+    private var reportsOpened = 0
 
     private fun show(
         appearance: Appearance,
         dark: Boolean = false,
         helpImprove: Boolean = true,
+        recallAlerts: Boolean = true,
         remembers: Boolean = true,
         pastCalls: PastCalls = PastCalls.Kept(emptyList()),
         deleteUploads: DeleteUploads = DeleteUploads.Closed,
@@ -56,15 +60,20 @@ class SettingsScreenTest {
                 onChoose = { chosen += it },
                 helpImprove = helpImprove,
                 onHelpImprove = { helpChoices += it },
+                recallAlerts = recallAlerts,
+                onRecallAlerts = { recallChoices += it },
                 remembers = remembers,
                 onRemembers = { rememberChoices += it },
                 onOpenMemory = { memoryOpened++ },
                 pastCalls = pastCalls,
                 onPastCalls = { pastCallsOpened++ },
+                account = AccountView(AccountState.SignedOut),
+                accountActions = noAccountActions,
                 deleteData = DeleteData.Closed,
                 deleteDataActions = DeleteDataActions(onAsk = {}, onDelete = {}, onClose = {}),
                 deleteUploads = deleteUploads,
                 deleteUploadsActions = DeleteDataActions(onAsk = { uploadAsks++ }, onDelete = {}, onClose = {}),
+                onReportIssue = { reportsOpened++ },
                 onNotices = { noticesOpened++ },
                 onBack = {},
                 modifier = Modifier.fillMaxSize().background(OttoTheme.colors.page),
@@ -113,7 +122,7 @@ class SettingsScreenTest {
     @Test
     fun tappingAnOptionChoosesIt() {
         show(Appearance.FollowSystem)
-        compose.onNodeWithText("Light").performClick()
+        compose.onNodeWithText("Light").performScrollTo().performClick()
         assertEquals(listOf(Appearance.Light), chosen)
     }
 
@@ -122,6 +131,13 @@ class SettingsScreenTest {
         show(Appearance.FollowSystem, helpImprove = true)
         compose.onNodeWithText("Help improve Otto").performScrollTo()
         compose.onNode(helpImproveRow).assertIsOn().assert(hasText("On"))
+    }
+
+    @Test
+    fun tappingRecallAlertsWhenOnTurnsThemOff() {
+        show(Appearance.FollowSystem, recallAlerts = true)
+        compose.onNode(isToggleable() and hasText("Recall alerts")).performScrollTo().assertIsOn().performClick()
+        assertEquals(listOf(false), recallChoices)
     }
 
     @Test
@@ -201,6 +217,14 @@ class SettingsScreenTest {
         compose.onNodeWithText("About").performScrollTo().assertExists()
         compose.onNodeWithText("Open source notices").performScrollTo().performClick()
         assertEquals(1, noticesOpened)
+    }
+
+    @Test
+    fun reportAnIssueOpensFromHelp() {
+        show(Appearance.FollowSystem)
+        compose.onNodeWithText("Help").performScrollTo().assertExists()
+        compose.onNodeWithText("Report an issue").performScrollTo().performClick()
+        assertEquals(1, reportsOpened)
     }
 
     @Test

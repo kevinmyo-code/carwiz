@@ -55,7 +55,7 @@ Use two long-lived branches. Kevin changed the branching to this model on 2026-1
 - Merge into `dev` with squash, so `dev` gets one commit for each ticket. Merge `dev` into `master` with a merge commit, so both branches hold the same commits.
 - The branch cap is 10 work branches besides `dev` and `master`, so several sessions can build at once. Kevin raised it from 3 on 2026-12-12. `CLAUDE.md` holds the push and branch rules.
 
-The `protect-dev-master` ruleset requires a pull request and a passing `repo-check` job on `dev` and `master`, and blocks force-pushes and deletion. The `direct-push` workflow also fails on any commit on `dev` or `master` that did not come through a merged pull request.
+The `protect-dev-master` ruleset requires a pull request and a passing `all-checks` job on `dev` and `master`, by Kevin's ruling of 2026-12-21, and blocks force-pushes and deletion. `all-checks` covers the whole `checks` workflow. The `direct-push` workflow also fails on any commit on `dev` or `master` that did not come through a merged pull request.
 
 ## Review rules
 

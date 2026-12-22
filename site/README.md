@@ -1,0 +1,36 @@
+# Otto's website
+
+One static page for Otto, with no build step, no framework, no cookies, and no analytics. It is a draft. Kevin decides when it goes on the public web and where it is hosted.
+
+To see it, run `python -m http.server --directory site` and open <http://localhost:8000>.
+
+| File | What it holds |
+| --- | --- |
+| `index.html` | The page and its words. |
+| `site.css` | The Switchboard colours and type from [the UI spec](../docs/design/switchboard.md). |
+| `call.js` | The sample call: its lines, its screens and its sound. It shows the line that the page has scrolled to, or the line that is playing. |
+| `motion.js` | What scrolling drives. Each section is a scene: the repair, the sample call, and the features stay pinned while they play, the cards stack, the questions light up, and the form opens. With reduced motion on, or without JavaScript, the page shows the same content standing still, except that the sample call needs JavaScript. |
+| `sign-up.js` | The form that asks for a place in the test, and `SIGN_UP`, the address it sends to. While `SIGN_UP` is empty, the form says that the page is a draft and sends nothing. |
+| `screens/` | App screens, 720 pixels wide. `StoreShotsTest` makes them, and `SiteStoryShotsTest` makes the `story-` ones. `recalls`, `emissions` and `garage` are stills of the app from the promo video. The two engine drawings are 1440 pixels wide, because the page zooms in on them. |
+| `sound/call.mp3` | The sample call. Otto speaks in his Cartesia voice, and the driver is re-voiced in another. |
+| `fonts/` | Red Hat Display and Red Hat Text, cut down to Latin letters. `OFL.txt` is their license, and [the notices](../THIRD_PARTY_NOTICES.md) name the source. |
+
+The page has no link into the test. Kevin ruled on 2026-12-22 that only people he picks can join, so the form asks for a place, and Kevin invites each tester by email. Its fields and [the privacy policy](../docs/privacy-policy.md#if-you-ask-to-join-the-test-on-our-website) change together.
+
+## Where sign-ups go
+
+Kevin chose Otto's own server on 2026-12-22. The form sends to [`POST /tester_requests`](../backend/README.md#tester-requests), and Kevin reads and deletes the requests in the [control center](../docs/control-center.md). The route works once a release has deployed it.
+
+`SIGN_UP` stays empty in this repository, because the server's address does not belong in it. Set it only in the copy that goes to the host: the server's address, then `/tester_requests`. The server lets only `https://otto.kevinwin.dev` read its answer, so a copy of the page at any other address saves the request and then says that it did not send.
+
+## The web address
+
+Kevin chose `otto.kevinwin.dev` on 2026-12-22. Nothing is online until Kevin says go. Cloudflare already runs the DNS of `kevinwin.dev`, so the proposal is to host the page there too, on Cloudflare Pages.
+
+1. In Cloudflare, make a Pages project named `otto` and upload a copy of the `site/` folder with `SIGN_UP` set.
+2. Under Custom domains, add `otto.kevinwin.dev`. When the domain is in the same Cloudflare account, Cloudflare adds the DNS record. Otherwise add a `CNAME` record from `otto` to the project's `pages.dev` address.
+3. Open the page, and send one request through the form.
+
+## What the page may say
+
+The page makes the same claims as [the Play listing](../docs/play/store-listing.md), so change both together. Show only what the app shows: a real screen, a real line from a call, or a feature that works today.

@@ -24,12 +24,12 @@ struct MaintenanceScreen: View {
                 ScrollView {
                     VStack(alignment: .leading, spacing: OttoSpace.apart) {
                         summary
-                        OdometerBlock(odometer: car.about.odometer) { reading = true }
+                        OdometerBlock(odometer: car.about.odometer, notReported: car.about.reportsNoOdometer) { reading = true }
                         upcoming
                         Block(spacing: 0) {
-                            OpenRow(name: Words.logbook, line: MaintenanceWords.entries(car.maintenance.log.count), ruled: false, action: onLogbook)
-                            OpenRow(name: MaintenanceWords.intervals, line: MaintenanceWords.intervalsLine, ruled: true, action: onIntervals)
-                            OpenRow(name: ShareLogbookWords.title, line: ShareLogbookWords.openLine, ruled: true, action: onShare)
+                            OpenPageRow(name: Words.logbook, line: MaintenanceWords.entries(car.maintenance.log.count), ruled: false, action: onLogbook)
+                            OpenPageRow(name: MaintenanceWords.intervals, line: MaintenanceWords.intervalsLine, ruled: true, action: onIntervals)
+                            OpenPageRow(name: ShareLogbookWords.title, line: ShareLogbookWords.openLine, ruled: true, action: onShare)
                         }
                     }
                     .padding(.horizontal, OttoSpace.edge)
@@ -38,7 +38,7 @@ struct MaintenanceScreen: View {
             }
             if reading {
                 OdometerSheet(
-                    last: car.about.odometer,
+                    last: car.about.lastRead,
                     distanceSymbol: distanceSymbol,
                     check: odometerCheck,
                     onSave: { typed in
@@ -99,24 +99,5 @@ struct MaintenanceScreen: View {
     private var ticked: String? {
         guard case let .serviceDone(item, _) = sheet else { return nil }
         return item
-    }
-}
-
-private struct OpenRow: View {
-    let name: String
-    let line: String
-    let ruled: Bool
-    let action: () -> Void
-
-    var body: some View {
-        ListRow(ruled: ruled, action: action) {
-            VStack(alignment: .leading, spacing: OttoSpace.lines) {
-                OttoText(name, .heading)
-                OttoText(line, .small, color: OttoColors.muted)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            Punched(icon: .next, size: OttoSize.chevron)
-                .foregroundStyle(OttoColors.muted)
-        }
     }
 }

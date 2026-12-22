@@ -36,6 +36,7 @@ Follow [the team workflow](docs/proposals/team-workflow.md), which is decided. T
 
 - Work lands on `dev` by pull request. Never push to `dev` or `master` directly.
 - GitHub deletes a branch when its pull request merges. Delete your branch yourself when its pull request is abandoned. Never leave a finished branch on GitHub, and never hold more than 10 branches besides `dev` and `master`. If you cannot delete one, ask Kevin to.
+- A pull request that changes something Android users can notice adds one plain sentence for them in `docs/play/whats-new/`, which becomes Google Play's "What's new". See [the release notes](docs/release.md#how-the-release-notes-are-made).
 - Make one logical change in each commit. Add files by path, not with `git add -A`.
 - Android and iPhone ship the same features at the same time. A user-facing feature lands on both apps before a release. A pull request for one app names its partner pull request or issue, and the release waits for both. See [parity](docs/proposals/team-workflow.md#android-and-iphone-parity).
 
@@ -46,14 +47,15 @@ Follow [the team workflow](docs/proposals/team-workflow.md), which is decided. T
 | `docs/` | Product, planning, and runbook docs. `design/switchboard.md` is the UI spec. Kevin picked the Switchboard style on 2026-12-18. |
 | `.claude/skills/`, `.claude/agents/`, `.claude/docs/` | Vendored skills and agents, the pstack guide, and the Claude Code adapter. `.claude/skills/ATTRIBUTION.md` lists the sources. |
 | `.claude/rules/` | Rules that load in every session. |
-| `tools/` | The repository check and its self-tests, the hook script, the fixed clip renderer, the model gates, the call simulations, the simulated car for filming, and the vendoring scripts. The gates, the simulations, and the filming car each have a readme, [gates](tools/gates/README.md), [simulations](tools/sims/README.md), and [filming](tools/promo/README.md). |
+| `tools/` | The repository check and its self-tests, the hook script, the server alarm, the fixed clip renderer, the model gates, the call simulations, the simulated car for filming, and the vendoring scripts. The gates, the simulations, and the filming car each have a readme, [gates](tools/gates/README.md), [simulations](tools/sims/README.md), and [filming](tools/promo/README.md). |
 | `scripts/setup-android-sdk.sh` | Installs the Android SDK in a cloud session. |
-| `.github/workflows/` | CI, the direct-push flag, the Play bundle for internal testing, the release on each merge to `master` ([release guide](docs/release.md)), and the backend deploy ([AWS setup](docs/aws-setup.md#deploy-the-backend)). |
+| `.github/workflows/` | CI, the direct-push flag, the Play bundle for internal testing, the release on each merge to `master` ([release guide](docs/release.md)), the backend deploy ([AWS setup](docs/aws-setup.md#deploy-the-backend)), and the server alarm ([when the server is down](docs/server-down.md)). |
 | `androidApp/` | The Android app, in Jetpack Compose. Its application id is `com.kevinmyo.otto`. The Kotlin packages stay under `app.otto`. |
 | `shared/` | The Kotlin Multiplatform modules. The module table in `.claude/rules/code-structure.md` says what each holds. |
 | `iosApp/`, `.github/workflows/ios.yml` | The SwiftUI iPhone app and its simulator build, on GitHub Actions. `codemagic.yaml` holds the same build for Codemagic. See [the iOS build](docs/ios.md). |
 | `backend/` | The Rails API app on Postgres. Its readme lists the endpoints. |
-| `infra/` | CloudFormation that Kevin applies from the laptop, such as the direct voice key user and budget. See [direct voice](docs/direct-voice.md#set-it-up). |
+| `site/` | Otto's website, a static page. It is a draft until Kevin approves it. See [its readme](site/README.md). |
+| `infra/` | CloudFormation that Kevin applies from the laptop, such as the direct voice key user and budget, and the server alarm. See [direct voice](docs/direct-voice.md#set-it-up) and [the alarms](docs/server-down.md#how-the-alarms-work). |
 | `.scratch/` | Maps and tickets from `/wayfinder`. It does not exist until the first map. |
 
 For Kotlin or Compose work, start at the `using-chrisbanes-skills` skill. It routes to the focused skills.

@@ -3,6 +3,7 @@ import SwiftUI
 struct LogbookTableBlock: View {
     let table: Logbook.Table
     let onOpen: (LoggedService.Stored) -> Void
+    @Environment(\.dynamicTypeSize) private var textSize
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -22,21 +23,27 @@ struct LogbookTableBlock: View {
         .environment(\.ottoSurface, .card)
     }
 
+    private var stacked: Bool {
+        textSize > .large
+    }
+
     private func ruled(_ index: Int) -> Bool {
         index > 0 && !table.lines[index].isYear && !table.lines[index - 1].isYear
     }
 
     private var head: some View {
         VStack(spacing: 0) {
-            HStack(spacing: OttoSpace.near) {
-                headText(LogbookWords.dateLabel).frame(width: LogbookTableBlock.dateWidth, alignment: .leading)
-                headText(LogbookWords.mileageLabel).frame(width: LogbookTableBlock.milesWidth, alignment: .trailing)
-                headText(LogbookWords.descriptionLabel).frame(maxWidth: .infinity, alignment: .leading)
-                if table.showsCost {
-                    headText(LogbookWords.costLabel)
+            if !stacked {
+                HStack(spacing: OttoSpace.near) {
+                    headText(LogbookWords.dateLabel).frame(width: LogbookTableBlock.dateWidth, alignment: .leading)
+                    headText(LogbookWords.mileageLabel).frame(width: LogbookTableBlock.milesWidth, alignment: .trailing)
+                    headText(LogbookWords.descriptionLabel).frame(maxWidth: .infinity, alignment: .leading)
+                    if table.showsCost {
+                        headText(LogbookWords.costLabel)
+                    }
                 }
+                .padding(.bottom, OttoSpace.near)
             }
-            .padding(.bottom, OttoSpace.near)
             Rectangle().fill(OttoColors.ink).frame(height: OttoStroke.control)
         }
     }
@@ -83,16 +90,36 @@ struct LogbookTableBlock: View {
     }
 
     private func row<What: View>(day: String, distance: Int?, cost: Int64?, @ViewBuilder what: () -> What) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: OttoSpace.near) {
-            OttoText(day, .body, color: OttoColors.muted)
-                .frame(width: LogbookTableBlock.dateWidth, alignment: .leading)
-                .fixedSize(horizontal: false, vertical: true)
-            OttoText(distance.map(AboutCarWords.distance) ?? "", LogbookTableBlock.cellCode)
-                .frame(width: LogbookTableBlock.milesWidth, alignment: .trailing)
-            what()
-                .frame(maxWidth: .infinity, alignment: .leading)
-            if table.showsCost {
-                OttoText(cost.map(LogbookWords.cost) ?? "", LogbookTableBlock.cellCode)
+        let date = OttoText(day, .body, color: OttoColors.muted)
+        let miles = OttoText(distance.map(AboutCarWords.distance) ?? "", LogbookTableBlock.cellCode)
+        let price = OttoText(cost.map(LogbookWords.cost) ?? "", LogbookTableBlock.cellCode)
+        let work = what()
+        return Group {
+            if stacked {
+                VStack(alignment: .leading, spacing: OttoSpace.tight) {
+                    HStack(alignment: .firstTextBaseline, spacing: OttoSpace.row) {
+                        date
+                        miles
+                        Spacer(minLength: 0)
+                        if table.showsCost {
+                            price
+                        }
+                    }
+                    work
+                }
+            } else {
+                HStack(alignment: .firstTextBaseline, spacing: OttoSpace.near) {
+                    date
+                        .frame(width: LogbookTableBlock.dateWidth, alignment: .leading)
+                        .fixedSize(horizontal: false, vertical: true)
+                    miles
+                        .frame(width: LogbookTableBlock.milesWidth, alignment: .trailing)
+                    work
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    if table.showsCost {
+                        price
+                    }
+                }
             }
         }
         .padding(.vertical, OttoSpace.row)

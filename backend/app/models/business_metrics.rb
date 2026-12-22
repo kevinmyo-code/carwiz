@@ -14,8 +14,11 @@ class BusinessMetrics
       month:,
       days: daily,
       top_spenders:,
+      diagnoses: DiagnosisScoreboard.new(of_people(DiagnosisOutcome), today:).to_h,
       signals:,
-      caps:
+      caps:,
+      money:,
+      app_check: AppCheckMetrics.new(people:, active: active_on((today - 6)..today)).to_h
     }
   end
 
@@ -25,24 +28,26 @@ class BusinessMetrics
 
   def users
     {
-      total: Install.count,
+      total: people.count,
+      test_devices: Install.test_devices.count,
       new_today: new_since(today),
       new_7d: new_since(today - 6),
       new_30d: new_since(days.first),
       active_today: active_on(today..today).size,
       active_7d: active_on((today - 6)..today).size,
       active_30d: active_on(days).size,
+      estimated_cents_30d: SpendRates.cents(talk_s: of_people(VoiceTalk).where(day: days).sum(:seconds), consults: of_people(Consult).where(day: days).count),
       returning_7d: returning_7d
     }
   end
 
   def month
     range = today.all_month
-    talk_s = VoiceTalk.where(day: range).sum(:seconds)
-    consults = Consult.where(day: range).count
+    talk_s = of_people(VoiceTalk).where(day: range).sum(:seconds)
+    consults = of_people(Consult).where(day: range).count
     {
       starts_on: range.first.iso8601,
-      calls: VoiceTalk.where(day: range).distinct.count(Arel.sql("(install_id, call_id)")),
+      calls: of_people(VoiceTalk).where(day: range).distinct.count(Arel.sql("(install_id, call_id)")),
       talk_minutes: (talk_s / 60.0).round(1),
       consults:,
       estimated_cents: SpendRates.cents(talk_s:, consults:),
@@ -51,9 +56,9 @@ class BusinessMetrics
   end
 
   def daily
-    talk = VoiceTalk.where(day: days).group(:day).pluck(:day, Arel.sql("count(*)"), Arel.sql("sum(seconds)")).to_h { |day, calls, seconds| [ day, [ calls, seconds ] ] }
-    consults = Consult.where(day: days).group(:day).count
-    installs = Install.where(created_at: days.first.beginning_of_day..).group(Arel.sql("(created_at at time zone 'UTC')::date")).count
+    talk = of_people(VoiceTalk).where(day: days).group(:day).pluck(:day, Arel.sql("count(*)"), Arel.sql("sum(seconds)")).to_h { |day, calls, seconds| [ day, [ calls, seconds ] ] }
+    consults = of_people(Consult).where(day: days).group(:day).count
+    installs = people.where(created_at: days.first.beginning_of_day..).group(Arel.sql("(created_at at time zone 'UTC')::date")).count
     active = active_by_day
     days.map do |day|
       calls, talk_s = talk.fetch(day, [ 0, 0 ])
@@ -72,8 +77,8 @@ class BusinessMetrics
   def top_spenders
     range = today.all_month
     spend = spend_by_install(range)
-    talk = VoiceTalk.where(day: range).group(:install_id).sum(:seconds)
-    consults = Consult.where(day: range).group(:install_id).count
+    talk = of_people(VoiceTalk).where(day: range).group(:install_id).sum(:seconds)
+    consults = of_people(Consult).where(day: range).group(:install_id).count
     spend.max_by(TOP_SPENDERS) { |_, cents| cents }.map do |install_id, cents|
       { install: install_id.first(8), estimated_cents: cents, talk_minutes: (talk.fetch(install_id, 0) / 60.0).round(1), consults: consults.fetch(install_id, 0) }
     end
@@ -86,38 +91,49 @@ class BusinessMetrics
       daily_consult_limit: Consult::DAILY_LIMIT,
       talk_cents_per_minute: SpendRates::TALK_CENTS_PER_MINUTE,
       consult_cents: SpendRates::CONSULT_CENTS,
-      installs_at_talk_cap_today: VoiceTalk.where(day: today).group(:install_id).having("sum(seconds) >= ?", Rails.configuration.x.daily_talk_minutes * 60).count.size
+      installs_at_talk_cap_today: of_people(VoiceTalk).where(day: today).group(:install_id).having("sum(seconds) >= ?", Rails.configuration.x.daily_talk_minutes * 60).count.size
     }
   end
 
   def signals
     {
-      feedback_7d: Feedback.where(created_at: (today - 6).beginning_of_day..).group(:kind).count,
-      outcomes_30d: DiagnosisOutcome.where(uploaded_at: days.first.beginning_of_day..).group(:result).count
+      feedback_7d: of_people(Feedback).where(created_at: (today - 6).beginning_of_day..).group(:kind).count,
+      diagnostic_logs_today: of_people(DiagnosticLog).uploaded_on(today).count
     }
+  end
+
+  def money
+    range = today.all_month
+    cost_cents = SpendRates.cents(talk_s: VoiceTalk.where(day: range).sum(:seconds), consults: Consult.where(day: range).count)
+    revenue_cents = 0
+    { charging: false, revenue_cents:, estimated_cost_cents: cost_cents, estimated_profit_cents: revenue_cents - cost_cents }
   end
 
   def cap_cents = Rails.configuration.x.monthly_spend_cap_cents
 
+  def people = Install.phone
+
+  def of_people(usage) = usage.where(install_id: people.select(:id))
+
   def spend_by_install(range)
-    talk = VoiceTalk.where(day: range).group(:install_id).sum(:seconds)
-    consults = Consult.where(day: range).group(:install_id).count
+    talk = of_people(VoiceTalk).where(day: range).group(:install_id).sum(:seconds)
+    consults = of_people(Consult).where(day: range).group(:install_id).count
     (talk.keys | consults.keys).to_h { |id| [ id, SpendRates.cents(talk_s: talk.fetch(id, 0), consults: consults.fetch(id, 0)) ] }
   end
 
-  def new_since(day) = Install.where(created_at: day.beginning_of_day..).count
+  def new_since(day) = people.where(created_at: day.beginning_of_day..).count
 
   def active_on(range)
-    UsageTurn.where(day: range).distinct.pluck(:install_id) | VoiceTalk.where(day: range).distinct.pluck(:install_id)
+    of_people(UsageTurn).where(day: range).distinct.pluck(:install_id) | of_people(VoiceTalk).where(day: range).distinct.pluck(:install_id)
   end
 
   def active_by_day
-    pairs = UsageTurn.where(day: days).distinct.pluck(:day, :install_id) | VoiceTalk.where(day: days).distinct.pluck(:day, :install_id)
+    pairs = of_people(UsageTurn).where(day: days).distinct.pluck(:day, :install_id) | of_people(VoiceTalk).where(day: days).distinct.pluck(:day, :install_id)
     pairs.group_by(&:first).transform_values(&:size)
   end
 
   def returning_7d
-    older = Install.where(created_at: ...(today - 6).beginning_of_day).pluck(:id)
+    older = people.where(created_at: ...(today - 6).beginning_of_day).pluck(:id)
     (active_on((today - 6)..today) & older).size
   end
 end

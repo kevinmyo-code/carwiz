@@ -6,23 +6,32 @@ struct GarageShown {
         let id: String
         let name: String
         let vin: String?
+        var vinFromCar = true
         let selected: Bool
         let health: Health
         let missing: [String]
         let about: AboutCar
         let codes: CarCodes?
         let lastScan: LastScan?
-        let history: [CodeSighting]
+        var healthHistory: HealthHistoryShown? = nil
         let maintenance: Maintenance
         let guides: [RepairGuide]
         let take: OttosTake
+        var repairAsk: RepairAsk? = nil
+        var build: CarBuild? = nil
+        var buildOffer: BuildOffer? = nil
         let photo: CarPhoto?
         let source: GarageCarView?
+
+        var vinChangeable: Bool {
+            vin == nil || !vinFromCar
+        }
     }
 
     enum Health {
         case notScanned
         case clear(scanned: Date)
+        case stillChecking(scanned: Date, ready: Int, supported: Int)
         case incomplete(scanned: Date)
         case trouble(scanned: Date, engineLight: Bool, codes: Int)
     }
@@ -45,6 +54,15 @@ struct GarageShown {
     struct Link {
         let stage: LinkStage
         let adapter: String
+
+        var active: Bool {
+            switch stage {
+            case .connecting, .connected, .waiting, .paused:
+                return true
+            case .asleep, .lost:
+                return false
+            }
+        }
     }
 
     enum Lamp: String {
@@ -63,6 +81,7 @@ struct GarageShown {
     enum Scan {
         case idle
         case searching([Adapter])
+        case seen([Adapter])
         case reading(adapter: String)
         case failed(problem: String)
     }
@@ -92,13 +111,13 @@ struct GarageShown {
     let lamp: Lamp
     let heldKey: String?
     let scan: Scan
-    let found: Bool
+    let foundCar: String?
     let newCar: NewCar?
     let problems: [Problem]
     let notesNotCleared: Int64?
     var notSaved: Int64? = nil
 
-    static let loading = GarageShown(loaded: false, cars: [], home: .none, callLive: false, link: nil, lamp: .noAdapter, heldKey: nil, scan: .idle, found: false, newCar: nil, problems: [], notesNotCleared: nil)
+    static let loading = GarageShown(loaded: false, cars: [], home: .none, callLive: false, link: nil, lamp: .noAdapter, heldKey: nil, scan: .idle, foundCar: nil, newCar: nil, problems: [], notesNotCleared: nil)
 
     var held: Bool {
         heldKey != nil
@@ -115,7 +134,7 @@ extension GarageShown {
         lamp = GarageShown.lamp(page.lamp)
         heldKey = page.heldKey
         scan = GarageShown.scan(page.scan)
-        found = page.found
+        foundCar = page.foundCar
         newCar = page.newCar.map { offer in
             NewCar(vin: offer.vin, couldBe: offer.couldBe.map { CouldBe(id: $0.key, name: $0.name, source: $0) })
         }
@@ -125,7 +144,7 @@ extension GarageShown {
     }
 
     private static func car(_ car: GarageCarView, photo: (GarageCarView) -> CarPhoto?) -> Car {
-        Car(id: car.key, name: car.name, vin: car.vin, selected: car.selected, health: health(car.health), missing: car.missing, about: AboutCar(view: car.about), codes: car.codes.map(CarCodes.init(view:)), lastScan: car.lastScan.map(LastScan.init(view:)), history: car.history.map(CodeSighting.init(view:)), maintenance: Maintenance(view: car.maintenance), guides: car.guides.map(RepairGuide.init(view:)), take: OttosTake(view: car.take), photo: photo(car), source: car)
+        Car(id: car.key, name: car.name, vin: car.vin, vinFromCar: car.vinFromCar, selected: car.selected, health: health(car.health), missing: car.missing, about: AboutCar(view: car.about), codes: car.codes.map(CarCodes.init(view:)), lastScan: car.lastScan.map(LastScan.init(view:)), healthHistory: car.timeline.map(HealthHistoryShown.init(view:)), maintenance: Maintenance(view: car.maintenance), guides: car.guides.map(RepairGuide.init(view:)), take: OttosTake(view: car.take), repairAsk: car.repairTap.map(RepairAsk.init(view:)), build: car.build.map(CarBuild.init(view:)), buildOffer: car.buildOffer.map(BuildOffer.init(view:)), photo: photo(car), source: car)
     }
 
     private static func home(_ home: HomeCarView, photo: (GarageCarView) -> CarPhoto?) -> Home {
@@ -138,6 +157,9 @@ extension GarageShown {
     private static func health(_ health: HealthView) -> Health {
         if let clear = health as? HealthClearView {
             return .clear(scanned: Date(timeIntervalSince1970: clear.scannedSeconds))
+        }
+        if let checking = health as? HealthStillCheckingView {
+            return .stillChecking(scanned: Date(timeIntervalSince1970: checking.scannedSeconds), ready: Int(checking.ready), supported: Int(checking.supported))
         }
         if let incomplete = health as? HealthIncompleteView {
             return .incomplete(scanned: Date(timeIntervalSince1970: incomplete.scannedSeconds))
@@ -181,6 +203,9 @@ extension GarageShown {
     private static func scan(_ scan: ScanView) -> Scan {
         if let searching = scan as? ScanSearchingView {
             return .searching(searching.adapters.map { Adapter(id: $0.key, name: $0.name, source: $0) })
+        }
+        if let seen = scan as? ScanSeenView {
+            return .seen(seen.adapters.map { Adapter(id: $0.key, name: $0.name, source: $0) })
         }
         if let reading = scan as? ScanReadingView {
             return .reading(adapter: reading.adapter)

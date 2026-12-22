@@ -2,6 +2,8 @@ package app.otto.backend
 
 import app.otto.model.Fuel
 import app.otto.voice.AnsweredTool
+import app.otto.voice.BadCallWhy
+import app.otto.voice.CallRating
 import app.otto.voice.CallStartCar
 import app.otto.voice.LoggedLine
 import app.otto.voice.PastCall
@@ -60,6 +62,36 @@ class BackendTranscriptUploadsTest {
         val body = checkNotNull(sent.json)
         assertEquals(expected, Json.parseToJsonElement(body))
         assertFalse("GTI" in body)
+    }
+
+    @Test
+    fun aRatingIsPutOnItsCallWithTheReasonForABadOne() = runTest {
+        val bodies = mapOf(
+            CallRating.Good to """{"verdict":"good","why":null}""",
+            CallRating.Bad(BadCallWhy.NotAsked) to """{"verdict":"bad","why":"not_asked"}""",
+            CallRating.Bad(BadCallWhy.NotSaid) to """{"verdict":"bad","why":"not_said"}""",
+            CallRating.Bad(BadCallWhy.Misheard) to """{"verdict":"bad","why":"misheard"}""",
+            CallRating.Bad(BadCallWhy.WrongDiagnosis) to """{"verdict":"bad","why":"wrong_diagnosis"}""",
+            CallRating.Bad(BadCallWhy.TooSlow) to """{"verdict":"bad","why":"too_slow"}""",
+            CallRating.Bad(BadCallWhy.SomethingElse) to """{"verdict":"bad","why":"something_else"}""",
+        )
+        bodies.forEach { (rating, body) ->
+            http.answer(204)
+            assertEquals(ServerAnswer.Done, uploads.rate(started, rating))
+            val sent = http.sent.last()
+            assertEquals(HttpMethod.Put to "https://otto.test/call_transcripts/1797238800250/rating", sent.method to sent.url)
+            assertEquals("Bearer install-token", sent.headers["Authorization"])
+            assertEquals(Json.parseToJsonElement(body), Json.parseToJsonElement(checkNotNull(sent.json)))
+        }
+    }
+
+    @Test
+    fun aRatingOfACallTheServerDoesNotHoldIsDroppedAndAServerWithoutTheRouteIsTriedLater() = runTest {
+        listOf(400 to ServerAnswer.Refused("http_400"), 410 to ServerAnswer.Refused("http_410"), 404 to ServerAnswer.Failed("http_404"), 500 to ServerAnswer.Failed("http_500"), 401 to ServerAnswer.Failed("http_401"))
+            .forEach { (status, expected) ->
+                http.answer(status)
+                assertEquals(expected, uploads.rate(started, CallRating.Good), status.toString())
+            }
     }
 
     @Test

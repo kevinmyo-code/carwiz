@@ -1,39 +1,63 @@
 import SwiftUI
 
 struct CarDetailsSection: View {
-    let about: AboutCar
-    let photo: CarPhoto?
+    let car: GarageShown.Car
     let onPhoto: (PhotoPick) -> Void
     let onRemovePhoto: () -> Void
     let onRename: () -> Void
+    let onTypeVin: () -> Void
 
     var body: some View {
-        Block(head: AboutCarWords.title, note: decoded == nil ? nil : AboutCarWords.notAsked) {
-            CarPhotoControls(photo: photo, onPick: onPhoto, onRemove: onRemovePhoto)
+        Block(head: AboutCarWords.title, note: decoded ? AboutCarWords.notAsked : nil) {
+            CarPhotoControls(photo: car.photo, onPick: onPhoto, onRemove: onRemovePhoto)
             lookup
-            if let reading = about.odometer {
-                FoundRow(label: AboutCarWords.odometerLabel, value: AboutCarWords.odometer(reading), source: AboutCarWords.read(reading), ruled: !found.isEmpty)
+            if let vin = car.vin {
+                FoundRow(label: AboutCarWords.vinLabel, value: vin, source: AboutCarWords.vinSource(fromCar: car.vinFromCar), ruled: false, face: CarDetailsSection.vinFace)
             }
-            TextButton(text: AboutCarWords.rename, action: onRename)
-                .padding(.leading, -OttoSpace.row)
+            ForEach(Array(known.enumerated()), id: \.element.id) { index, row in
+                FoundRow(label: row.label, value: row.value, source: row.source, ruled: car.vin != nil || index > 0)
+            }
+            if let reading = about.odometer {
+                FoundRow(label: AboutCarWords.odometerLabel, value: AboutCarWords.odometer(reading), source: AboutCarWords.read(reading), ruled: car.vin != nil || !known.isEmpty)
+            }
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 0) { buttons }
+                VStack(alignment: .leading, spacing: 0) { buttons }
+            }
+            .padding(.leading, -OttoSpace.row)
         }
     }
 
-    private var decoded: AboutCar.Decoded? {
-        if case let .decoded(decoded) = about.lookup {
-            return decoded
-        }
-        return nil
+    private static let vinFace = OttoType.code.sized(15, line: 22)
+
+    private var about: AboutCar {
+        car.about
     }
 
-    private var found: [FoundDetail] {
-        decoded.map(AboutCarWords.found) ?? []
+    @ViewBuilder private var buttons: some View {
+        TextButton(text: AboutCarWords.rename, action: onRename)
+        if car.vinChangeable {
+            TextButton(text: car.vin == nil ? AboutCarWords.typeVin : AboutCarWords.changeVin, action: onTypeVin)
+        }
+    }
+
+    private var decoded: Bool {
+        if case .decoded = about.lookup {
+            return true
+        }
+        return false
+    }
+
+    private var known: [KnownDetail] {
+        AboutCarWords.known(about.details)
     }
 
     @ViewBuilder private var lookup: some View {
         switch about.lookup {
         case .needsVin:
             Muted(text: AboutCarWords.needsVin)
+        case .notNeeded:
+            EmptyView()
         case .pending:
             Muted(text: AboutCarWords.pending)
         case .unreachable:
@@ -42,12 +66,9 @@ struct CarDetailsSection: View {
             Plain(text: AboutCarWords.badAnswer)
         case .unknownVin:
             Plain(text: AboutCarWords.unknownVin)
-        case let .decoded(decoded):
-            ForEach(decoded.warnings, id: \.self) { warning in
+        case let .decoded(warnings):
+            ForEach(warnings, id: \.self) { warning in
                 Banner(title: AboutCarWords.warning(warning), line: nil) { EmptyView() }
-            }
-            ForEach(Array(found.enumerated()), id: \.element.id) { index, row in
-                FoundRow(label: row.label, value: row.value, source: AboutCarWords.fromVin, ruled: index > 0)
             }
         }
     }
@@ -58,6 +79,7 @@ private struct FoundRow: View {
     let value: String
     let source: String
     let ruled: Bool
+    var face: OttoType = .heading
 
     var body: some View {
         VStack(spacing: 0) {
@@ -69,7 +91,7 @@ private struct FoundRow: View {
                     .foregroundStyle(OttoColors.ink)
                 VStack(alignment: .leading, spacing: OttoSpace.lines) {
                     OttoText(label, .label, color: OttoColors.muted)
-                    OttoText(value, .heading)
+                    OttoText(value, face)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 OttoText(source, .small, color: OttoColors.muted)

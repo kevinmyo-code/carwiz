@@ -11,6 +11,10 @@ private const val BMW_F30_SOURCE = "https://www.klavkarr.com/location-plug-conne
 private val miata = setOf("MX-5", "Miata", "MX-5 Miata")
 private val cherokeeXj = setOf("Cherokee", "XJ")
 
+private fun makersPortPage(car: String) =
+    "https://charm.li/$car/Repair%20and%20Diagnosis/Powertrain%20Management/" +
+        "Computers%20and%20Control%20Systems/Data%20Link%20Connector/Locations/"
+
 val checkedPorts = PortTable(
     entries = listOf(
         CheckedPort(
@@ -34,8 +38,8 @@ val checkedPorts = PortTable(
             "BMW",
             bmwE46,
             1999..2006,
-            PortSpot.At("under the dashboard on the driver's side, left of the steering column, behind a small cover"),
-            "https://catatwo.github.io/e46vault/electrical/wiring/obd-port",
+            PortSpot.At("under the dashboard on the driver's side, left of the steering column, behind a cover marked OBD"),
+            "https://www.manualslib.com/manual/18582/Bmw-325ci.html?page=143",
         ),
         CheckedPort("BMW", bmwF30G20, 2012..2026, bmwFootwell, BMW_F30_SOURCE),
         CheckedPort("BMW", bmwF32G22, 2014..2026, bmwFootwell, BMW_F30_SOURCE),
@@ -43,8 +47,8 @@ val checkedPorts = PortTable(
             "Mitsubishi",
             setOf("Lancer"),
             2002..2007,
-            PortSpot.At("under the dashboard on the driver's side, above the pedals"),
-            "https://www.klavkarr.com/location-plug-connector-obd/Mitsubishi-lancer-7",
+            PortSpot.At("under the dashboard on the driver's side, between the steering column and the center console"),
+            makersPortPage("Mitsubishi/2003/Lancer%20L4-2.0L%20SOHC"),
         ),
         CheckedPort(
             "Mitsubishi",
@@ -130,15 +134,17 @@ val checkedPorts = PortTable(
             "Mazda",
             miata,
             2006..2015,
-            PortSpot.At("under the steering column at the bottom edge of the dashboard, above the pedals, facing down"),
-            "https://forum.mx5oc.co.uk/t/odb2-socket-on-mx5-mk3/116238",
+            PortSpot.At("at the bottom edge of the dashboard, left of the steering column near the driver's door, facing down"),
+            makersPortPage("Mazda/2008/MX-5%20Miata%20L4-2.0L"),
         ),
         CheckedPort(
             "Nissan",
             setOf("240SX", "Silvia", "180SX", "S13"),
             1989..1994,
-            PortSpot.NoObd2Port("a Nissan Consult plug under the dashboard, which needs a Consult cable"),
-            "https://www.tapatalk.com/groups/eccstech/stanza-ecu-consult-s13-t1637.html",
+            PortSpot.NoObd2Port(
+                "a Nissan Consult plug in the fuse panel inside the car, on the driver's side of the dashboard, which needs a Consult cable",
+            ),
+            makersPortPage("Nissan-Datsun/1992/240SX%20L4-2.4L%20%28KA24DE%29"),
         ),
         CheckedPort(
             "Jeep",
@@ -154,8 +160,8 @@ val checkedPorts = PortTable(
             "Jeep",
             cherokeeXj,
             1996..2001,
-            PortSpot.At("under the lower dashboard panel on the driver's side, below the steering column, uncovered"),
-            "https://www.cherokeeforum.com/f2/obd-ii-26555/",
+            PortSpot.At("under the lower edge of the dashboard, left of the steering column near the hood release, uncovered"),
+            makersPortPage("Jeep/1998/Cherokee%202WD%20L6-4.0L%20VIN%20S"),
         ),
         CheckedPort(
             "Ford",

@@ -13,7 +13,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -77,16 +76,16 @@ fun LogbookEntrySheet(
     var note by rememberSaveable { mutableStateOf(start.note) }
     var detailed by rememberSaveable { mutableStateOf((use as? LogbookStart.Edit)?.entry?.details?.let { it != EntryDetails() } ?: false) }
     var picking by rememberSaveable { mutableStateOf(false) }
-    var problemAt by rememberSaveable { mutableIntStateOf(-1) }
-    var kindAt by rememberSaveable { mutableIntStateOf(-1) }
-    val problem = problems.getOrNull(problemAt)
-    val kind = problem?.kinds?.getOrNull(kindAt)
+    var fixCode by rememberSaveable { mutableStateOf<String?>(null) }
+    var fixKind by rememberSaveable { mutableStateOf<String?>(null) }
+    val problem = problems.firstOrNull { it.code.value == fixCode }
+    val kind = problem?.kinds?.firstOrNull { it.wire == fixKind }
     val chosen = LocalDate.fromEpochDays(day)
     val work = when (val fixed = start.work) {
         is LogbookWork.Written -> LogbookWork.Written(words)
         is LogbookWork.Listed -> fixed
     }
-    val form = LogbookForm(chosen, work, mileage, cost, doneBy, note, problem?.let { FixPick(it.codes.first(), kind) })
+    val form = LogbookForm(chosen, work, mileage, cost, doneBy, note, problem?.let { FixPick(it.code, kind) })
     val read = (use as? LogbookStart.Edit)?.let { form.edit(it.entry, start, today, units) } ?: form.read(today, units)
     val wrong = (read as? LogbookFormRead.Wrong)?.fields.orEmpty()
     Sheet(
@@ -126,12 +125,12 @@ fun LogbookEntrySheet(
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
         )
         if (problems.isNotEmpty()) {
-            FixChoice(problems, problem, kind, onProblem = { problemAt = problems.indexOf(it); kindAt = -1 }, onKind = { kindAt = problem?.kinds?.indexOf(it) ?: -1 })
+            FixChoice(problems, problem, kind, onProblem = { fixCode = it?.code?.value; fixKind = null }, onKind = { fixKind = it.wire })
         }
         if (detailed) {
             DetailFields(cost, doneBy, note, wrong, onCost = { cost = it }, onDoneBy = { doneBy = it }, onNote = { note = it })
         } else {
-            QuietButton(stringResource(R.string.logbook_more_details), { detailed = true })
+            QuietButton(stringResource(R.string.logbook_more_details), { detailed = true }, Modifier.wordsAtStart())
         }
     }
     if (picking) DayPicker(chosen, today, onPick = { day = it.toEpochDays(); picking = false }, onDismiss = { picking = false })

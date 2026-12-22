@@ -1,20 +1,24 @@
 package app.otto.cartools
 
+import app.otto.garage.AdapterPlace
 import app.otto.garage.Garage
 import app.otto.garage.LinkState
-import app.otto.garage.RefreshRead
 import app.otto.voice.AdapterReads
 import app.otto.voice.AdapterSeen
 
-fun adapterSeen(garage: Garage?, link: LinkState, read: RefreshRead): AdapterSeen = when {
-    link is LinkState.Connected -> AdapterSeen.ConnectedNow(link.adapter.name, read.reads())
+fun adapterSeen(garage: Garage?, link: LinkState, place: AdapterPlace): AdapterSeen = when {
+    link is LinkState.Connected -> AdapterSeen.ConnectedNow(link.adapter.name, reads(place))
     garage == null -> AdapterSeen.Unknown
     garage.adapters.isEmpty() -> AdapterSeen.Never
     else -> AdapterSeen.Before
 }
 
-private fun RefreshRead.reads(): AdapterReads = when (this) {
-    RefreshRead.OwnCar -> AdapterReads.ThisCar
-    RefreshRead.OtherCar -> AdapterReads.AnotherCar
-    RefreshRead.VinNotRead -> AdapterReads.NoVin
+private fun reads(place: AdapterPlace): AdapterReads = when (place) {
+    AdapterPlace.PickedCar -> AdapterReads.ThisCar
+    AdapterPlace.CarWithoutVin -> AdapterReads.NoVin
+    AdapterPlace.NotReadYet -> AdapterReads.NotReadYet
+    AdapterPlace.NewCar -> AdapterReads.NewCar
+    is AdapterPlace.GarageCar -> AdapterReads.GarageCar(place.car.name)
+    AdapterPlace.GuestCar -> AdapterReads.GuestCar
+    AdapterPlace.UnknownCar -> AdapterReads.UnknownCar
 }

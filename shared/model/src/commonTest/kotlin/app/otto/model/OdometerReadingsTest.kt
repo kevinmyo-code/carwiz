@@ -90,6 +90,15 @@ class OdometerReadingsTest {
     }
 
     @Test
+    fun aSavedConfirmationWaitsForTheToldReading() {
+        val early = OdometerReadings.saved(told = null, fromCar(30_000), conflictConfirmed = true)
+        assertEquals(null, early.conflict)
+        assertEquals(true, OdometerReadings.saved(toldLastWeek, early.car, early.conflictConfirmed).conflict?.confirmed)
+        assertEquals(false, OdometerReadings.saved(toldLastWeek, car = null, conflictConfirmed = true).conflictConfirmed)
+        assertEquals(OdometerReadings.None, OdometerReadings.saved(told = null, car = null, conflictConfirmed = true))
+    }
+
+    @Test
     fun noReadingsHaveNoCurrentReading() {
         assertNull(OdometerReadings.None.current)
         assertNull(OdometerReadings.None.newest)

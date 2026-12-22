@@ -2,6 +2,7 @@ package app.otto.obd
 
 import kotlin.time.Duration
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -14,15 +15,22 @@ class FakeAdapter(
     var delays: Map<String, Duration> = emptyMap(),
     private val echo: Boolean = false,
     private val afterProtocolClose: Map<String, String> = emptyMap(),
+    private val afterReset: Map<String, String> = emptyMap(),
     private val dropsOn: String? = null,
     private val onProtocol: Map<String, Map<String, String>> = emptyMap(),
     private val bmwDme: Map<String, String> = emptyMap(),
+    private val firstReplies: Map<String, String> = emptyMap(),
+    private val rightAfter: Map<String, Map<String, String>> = emptyMap(),
+    private val stopsWhenInterrupted: Boolean = true,
 ) : ByteLink {
     private val output = Channel<ByteArray>(Channel.UNLIMITED)
+    private var running: Job? = null
     private var protocolClosed = false
     private var protocol: String? = null
     private val addressing = OBD_ADDRESSING.toMutableMap()
     val sent = mutableListOf<String>()
+    var refusesWrites = false
+    var silent = false
 
     override val incoming: Flow<ByteArray> = output.receiveAsFlow()
 
@@ -31,14 +39,23 @@ class FakeAdapter(
     }
 
     override suspend fun write(bytes: ByteArray) {
-        val command = bytes.decodeToString().removeSuffix("\r")
+        if (refusesWrites) throw LinkClosedException()
+        val typed = bytes.decodeToString()
+        if (silent) return
+        if (stopsWhenInterrupted && running?.isActive == true) return stopRunning()
+        if (!typed.endsWith('\r')) return
+        val command = typed.removeSuffix("\r")
+        val heardRightAfter = rightAfter[sent.lastOrNull()].takeUnless { command.startsWith("AT") }
         sent += command
         if (command == dropsOn) return drop()
         if (command == "ATPC") protocolClosed = true
         if (command.startsWith("ATTP") || command.startsWith("ATSP")) protocol = command
         val answer = when {
+            heardRightAfter != null -> heardRightAfter[command] ?: "NO DATA"
             command.startsWith("AT") || addressing == OBD_ADDRESSING -> onProtocol[protocol]?.get(command)
                 ?: afterProtocolClose[command]?.takeIf { protocolClosed }
+                ?: afterReset[command]?.takeIf { sent.count { it == "ATZ" } > 1 }
+                ?: firstReplies[command]?.takeIf { sent.count { it == command } == 1 }
                 ?: replies[command]
                 ?: "?"
             addressing == BMW_DME_ADDRESSING -> bmwDme[command] ?: "NO DATA"
@@ -46,11 +63,18 @@ class FakeAdapter(
         }
         if (answer == "OK") address(command)
         val reply = (if (echo) "$command\r" else "") + answer + "\r\r>"
-        scope.launch {
+        running = scope.launch {
             delay(delays[command] ?: Duration.ZERO)
-            reply.encodeToByteArray().toList().chunked(BLE_CHUNK).forEach { output.send(it.toByteArray()) }
+            print(reply)
         }
     }
+
+    private suspend fun stopRunning() {
+        running?.cancel()
+        print("STOPPED\r\r>")
+    }
+
+    private suspend fun print(text: String) = text.encodeToByteArray().toList().chunked(BLE_CHUNK).forEach { output.send(it.toByteArray()) }
 
     private fun address(command: String) {
         val setting = ADDRESSING_SETTINGS.firstOrNull(command::startsWith) ?: return

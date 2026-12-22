@@ -24,6 +24,7 @@ class FakeSpeechOut(
     val askers = mutableListOf<TurnAsker>()
     val goodbyes = mutableListOf<Goodbye>()
     val heards = mutableListOf<Deferred<String>?>()
+    val played = mutableListOf<Played>()
     var stops = 0
         private set
     val stoppedAtMs = mutableListOf<Long>()
@@ -67,6 +68,8 @@ class FakeSpeechOut(
             spoken += it.words
             tones += it.tone
             val queuedFor = if (replyAudioPlays) maxOf(0L, replyPlaysUntilMs - clock.nowMs).milliseconds else Duration.ZERO
+            val startsAtMs = clock.nowMs + queuedFor.inWholeMilliseconds
+            played += Played(it.words, startsAtMs, startsAtMs + sentenceAudio.inWholeMilliseconds)
             onSpoken(clock.source.markNow().let { now -> SpokenSentence(it.words.length, now + queuedFor, now + queuedFor + sentenceAudio) })
             if (replyAudioPlays) replyPlaysUntilMs = maxOf(replyPlaysUntilMs, clock.nowMs) + sentenceAudio.inWholeMilliseconds
             onAudio()
@@ -91,7 +94,12 @@ class FakeSpeechOut(
         stops++
         stoppedAtMs += clock.nowMs
         replyPlaysUntilMs = 0L
+        val heard = played.filter { it.startMs < clock.nowMs }.map { it.copy(endMs = minOf(it.endMs, clock.nowMs)) }
+        played.clear()
+        played += heard
     }
+
+    data class Played(val words: String, val startMs: Long, val endMs: Long)
 
     companion object {
         val pickup = Clip("pickup_1", "Otto here!")

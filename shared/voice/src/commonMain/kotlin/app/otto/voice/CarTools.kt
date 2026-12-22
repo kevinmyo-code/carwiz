@@ -20,6 +20,8 @@ interface CarTools {
 
     fun leakMap(car: CarDetails): LeakMap? = null
 
+    val fluidLeaks: FluidLeakBook
+
     suspend fun run(call: ModelEvent.ToolCall, issues: KnownIssues): ToolAnswer
 
     suspend fun quickCheckOffered()

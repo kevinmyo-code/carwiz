@@ -1,27 +1,37 @@
 package app.otto.garage
 
 import app.otto.model.CarId
+import app.otto.model.LiveFreshness
 import app.otto.model.Units
 import app.otto.obd.DebugLog
+import app.otto.obd.LogTopic
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 import kotlin.time.TimeSource
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.transformLatest
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 
 class CarWatch(
-    scope: CoroutineScope,
+    private val scope: CoroutineScope,
     radio: AdapterRadio,
     private val garage: SavedGarage,
     hold: SavedHold,
@@ -33,15 +43,29 @@ class CarWatch(
     newId: () -> CarId,
     decoder: VinDecoder,
     drives: DriveBook,
-    log: DebugLog = DebugLog.Off,
+    private val log: DebugLog = DebugLog.Off,
+    suspendsOffScreen: Boolean = false,
 ) {
-    private val link = AdapterLink(radio, time, log, combine(foreground, callUp) { shown, calling -> shown || calling }, inUse(scope, appShown, callUp))
+    private val onAdapter = CarOnAdapter(garage, ::forgetCallReads)
+
+    private val link = AdapterLink(
+        radio,
+        time,
+        log,
+        allowed = combine(foreground, callUp) { shown, calling -> shown || calling },
+        uses = listOf(appShown, callUp).map { it.stateIn(scope, SharingStarted.Eagerly, false) },
+        outlivesBluetoothOff = suspendsOffScreen,
+        onOpen = onAdapter::linkOpened,
+        onDrop = onAdapter::linkDropped,
+    )
+    private val holdRead = CompletableDeferred<Unit>()
+    private val keepAwake = KeepAwake(time, needed = appShown.map { !it }, pulses = suspendsOffScreen, log)
     private val recorder = LiveRecorder(time, log)
     private val liveShown = MutableStateFlow(false)
 
-    val scanning = Scanning(radio, garage, now, newId, link::scan, link::scanOpenLink, decoder::decode, log)
+    val scanning = Scanning(radio, garage, now, newId, link::scan, link::scanOpenLink, decoder::decode, log, link::sighted, onAdapter)
 
-    private val drive = DriveWatch(time, DriveRecorder(drives, scanning::linkedOwnCar, { garage.load().car(it) != null }, now, log), log)
+    private val drive = DriveWatch(time, DriveRecorder(drives, onAdapter::garageCar, { garage.load().car(it) != null }, now, log), onAdapter, log)
 
     val guided = GuidedConnect(scope, scanning, link.state, garage, time)
 
@@ -49,49 +73,100 @@ class CarWatch(
 
     val held: Flow<NearbyAdapter?> = link.held
 
+    val adapterToReach: Flow<NearbyAdapter?> = onceTheHoldIsRead(link.held)
+
+    val stateOnceRestored: Flow<LinkState> = onceTheHoldIsRead(link.stateWithoutFalseIdle)
+
     val live: StateFlow<CallLive> = recorder.state
 
-    fun liveBoard(units: Units): Flow<LiveBoard> = live.map { LiveBoard.of(it, time.markNow(), units) }
+    @OptIn(ExperimentalCoroutinesApi::class)
+    fun liveBoard(units: Units): Flow<LiveBoard> = combine(live, onAdapter.places, ::Pair).transformLatest { (samples, place) ->
+        emit(LiveBoard.of(samples, time.markNow(), units, place))
+        delay(LiveFreshness.lasts(samples.sweepTook) + LiveRecorder.SAMPLE_EVERY)
+        emit(LiveBoard.of(samples, time.markNow(), units, place))
+    }
 
-    val reads = CallReads(log)
+    val reads = CallReads(time, log)
 
     val alerts: SharedFlow<DriveAlert> = drive.alerts
 
+    val keepsPhoneAwake: StateFlow<Boolean> = combine(drive.driving, keepAwake.awake) { driving, waiting -> driving || waiting }.stateIn(scope, SharingStarted.Eagerly, false)
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val maybeDriving: StateFlow<Boolean> = combine(drive.driving, link.state, appShown) { driving, state, shown -> Triple(driving, state.carReach, shown) }
+        .distinctUntilChanged()
+        .transformLatest { (driving, reach) ->
+            emit(driving || reach != CarReach.Away)
+            val settlesWithin = reach.settlesWithin
+            if (driving || settlesWithin == null) return@transformLatest
+            delay(settlesWithin)
+            emit(false)
+        }
+        .stateIn(scope, SharingStarted.Eagerly, false)
+
     private val odometer = CallOdometer(scanning::readFromCar, log)
 
-    val clearing = CodeClearer(link.ready, garage, now, ::refreshAfterClear, log)
+    val clearing = CodeClearer(link.ready, garage, onAdapter, now, refresh = { scanNow(it) }, log)
 
     init {
         scope.launch { link.run() }
-        scope.launch { keepFresh(link.state) { adapter -> if (scanning.refresh(adapter) == CarAnswered.Yes) drive.carFound() } }
+        scope.launch { keepFresh(link.state, keepAwake.awake, hearsUnreadCar(), ::refresh) }
         scope.launch { keepHeld(hold) }
+        scope.launch { keepAwake.run(link.ready) }
         scope.launch { recorder.run(combine(callUp, liveShown) { calling, shown -> calling || shown }, link.ready) }
         scope.launch { reads.run(callUp, link.ready) }
         scope.launch { odometer.run(callUp, link.ready) }
         scope.launch { drive.run(link.state, link.ready) }
-        scope.launch { callUp.collect { up -> if (!up) scanning.callOnOwnCar() } }
+        scope.launch { callUp.collect { up -> if (!up) onAdapter.callOnOwnCar() } }
+        scope.launch { onAdapter.places.collect { if (it == AdapterPlace.NotReadYet) forgetCallReads() } }
     }
 
     private suspend fun keepHeld(hold: SavedHold) {
-        hold.read()?.let { link.restore(it, garage.load().adapters[it.address]) }
-        link.held.collect(hold::write)
+        hold.readLink()?.let { (adapter, lastRead) ->
+            onAdapter.restore(lastRead)
+            link.restore(adapter, garage.load().adapters[adapter.address])
+        }
+        holdRead.complete(Unit)
+        combine(link.held, onAdapter.lastRead, ::Pair).collectLatest { (adapter, lastRead) ->
+            while (!hold.tryWrite(adapter, lastRead)) delay(WatchIntervals.REFRESH_EVERY)
+        }
+    }
+
+    private fun <T> onceTheHoldIsRead(values: Flow<T>): Flow<T> = flow {
+        holdRead.await()
+        emitAll(values)
+    }
+
+    private fun hearsUnreadCar(): Flow<Boolean> =
+        combine(live, onAdapter.isUnread) { samples, unread -> unread && samples.status is LiveStatus.Sampling }.distinctUntilChanged()
+
+    private suspend fun refresh(adapter: NearbyAdapter): CarAnswered = scanning.refresh(adapter).also { if (it == CarAnswered.Yes) carFound() }
+
+    private fun carFound() {
+        drive.carFound()
+        keepAwake.carAnswered()
     }
 
     suspend fun callOnGuest() {
-        scanning.callOnGuest()
+        onAdapter.callOnGuest()
+        log.write(LogTopic.Scan, "the call moved to a guest car, so only a scan with a garage car's VIN is saved")
         guided.forgetOwnRead()
         forgetCallReads()
     }
 
-    suspend fun callOnOwnCar(): AdapterPlace {
+    suspend fun callOnOwnCar() {
         forgetCallReads()
-        val guestLink = scanning.callOnOwnCar() == LinkedCar.Guest && link.state.value.heldAdapter != null
-        return if (guestLink) AdapterPlace.InTheGuestCar else AdapterPlace.NotInAGuestCar
+        onAdapter.callOnOwnCar()
     }
 
-    private suspend fun refreshAfterClear() {
-        (link.state.value as? LinkState.Connected)?.let { scanning.refresh(it.adapter) }
+    fun adapterPlace(): AdapterPlace = onAdapter.place()
+
+    suspend fun scanNow(car: CarId): ScanNow {
+        val adapter = link.state.value.takeUnless { it is LinkState.Paused }?.heldAdapter ?: return ScanNow.NoAdapter
+        return scanning.scanNow(adapter, car).also { if (it.carAnswered) carFound() }
     }
+
+    fun codesPage(car: CarId, screen: CoroutineScope): CodesPage = CodesPage(car, screen, app = scope, ::scanNow, clearing)
 
     fun showLive(shown: Boolean) {
         liveShown.value = shown
@@ -106,12 +181,14 @@ class CarWatch(
         scanning.dismiss()
         link.use(adapter, garage.load().adapters[adapter.address])
         val settled = withTimeoutOrNull(FIRST_READ_WITHIN) { link.state.first { it.connectedTo(adapter) || it is LinkState.Lost || it is LinkState.Asleep } }
-        if (settled?.connectedTo(adapter) == true && scanning.refresh(adapter) == CarAnswered.Yes) drive.carFound()
+        if (settled?.connectedTo(adapter) == true) refresh(adapter)
     }
 
     private fun LinkState.connectedTo(adapter: NearbyAdapter) = this is LinkState.Connected && this.adapter.address == adapter.address
 
     fun disconnect() = link.release()
+
+    fun adapterNearby(address: String) = link.nearby(address)
 
     suspend fun letGo() {
         link.release()
@@ -120,13 +197,11 @@ class CarWatch(
             scanning.settle()
         }
         checkNotNull(settled) { "the adapter link and the scans did not stop within $LET_GO_WITHIN" }
+        onAdapter.forget()
     }
 
     private companion object {
         val LET_GO_WITHIN = 10.seconds
         val FIRST_READ_WITHIN = 1.minutes
-
-        fun inUse(scope: CoroutineScope, appShown: Flow<Boolean>, callUp: Flow<Boolean>): StateFlow<Boolean> =
-            combine(appShown, callUp) { shown, calling -> shown || calling }.stateIn(scope, SharingStarted.Eagerly, false)
     }
 }

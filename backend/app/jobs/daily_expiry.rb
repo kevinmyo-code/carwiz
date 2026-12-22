@@ -5,10 +5,13 @@ module DailyExpiry
     "feedback_expiry" => -> { Feedback.expired },
     "transcript_expiry" => -> { CallTranscript.expired },
     "outcome_expiry" => -> { DiagnosisOutcome.expired },
+    "diagnostic_log_expiry" => -> { DiagnosticLog.expired },
     "turn_expiry" => -> { UsageTurn.expired },
     "talk_expiry" => -> { VoiceTalk.expired },
     "voice_key_day_expiry" => -> { VoiceKeyDay.expired },
-    "consult_expiry" => -> { Consult.expired }
+    "consult_day_expiry" => -> { ConsultDay.expired },
+    "consult_expiry" => -> { Consult.expired },
+    "tester_request_expiry" => -> { TesterRequest.expired }
   }.freeze
 
   module_function
@@ -23,11 +26,15 @@ module DailyExpiry
   end
 
   def run_once
-    EXPIRING.each_key { run(it) }
+    EXPIRING.each_key { |name| run(name) { delete_expired(name) } }
+    run("consult_answer_expiry") { Rails.logger.info("consult_answer_expiry cleared=#{Consult.clear_expired_answers}") }
+    run("feedback_issues") { FeedbackFiling.file_unfiled }
+    run("feedback_issue_deletes") { FeedbackIssueRemoval.remove_queued }
+    run("apple_revocations") { AppleRevoker.revoke_queued }
   end
 
   def run(name)
-    delete_expired(name)
+    yield
   rescue SignalException, SystemExit
     raise
   rescue Exception => error

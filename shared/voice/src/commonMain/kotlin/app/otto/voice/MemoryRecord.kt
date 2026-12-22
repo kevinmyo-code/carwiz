@@ -1,8 +1,13 @@
 package app.otto.voice
 
 import app.otto.model.CarId
+import app.otto.sync.SyncMarks
 import kotlin.time.Instant
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonElement
+
+internal val memoryJson = Json { ignoreUnknownKeys = true }
 
 @Serializable
 internal data class MemoryRecord(
@@ -10,6 +15,10 @@ internal data class MemoryRecord(
     val notes: List<CallNoteRecord>,
     val ledger: List<LedgerRecord>,
     val profile: List<ProfileRecord> = emptyList(),
+    val sync: JsonElement? = null,
+    val forgotten: List<ForgottenRecord> = emptyList(),
+    val emptiedMs: Long? = null,
+    val brought: List<JoinRecord> = emptyList(),
 ) {
     fun store(): MemoryStore {
         val traits = profile.map(ProfileRecord::trait)
@@ -19,15 +28,22 @@ internal data class MemoryRecord(
             notes.map(CallNoteRecord::note),
             ledger.associate { it.callMs.instant() to it.state() },
             traits.associateBy { it.answer.slot },
+            forgotten.associate { it.item() to it.atMs.instant() },
+            emptiedMs?.instant(),
+            brought.associate { it.joinedMs.instant() to it.brought.calls() },
         )
     }
 
     companion object {
-        fun of(store: MemoryStore) = MemoryRecord(
+        fun of(store: MemoryStore, marks: SyncMarks? = null) = MemoryRecord(
             store.memories.map(RememberedRecord::of),
             store.notes.map(CallNoteRecord::of),
             store.ledger.map { (call, state) -> LedgerRecord.of(call, state) },
             store.profile.values.sortedBy { it.answer.slot }.map(ProfileRecord::of),
+            marks?.let { memoryJson.encodeToJsonElement(SyncMarks.serializer(), it) },
+            store.forgotten.map { (item, at) -> ForgottenRecord(item.partKey.names, at.toEpochMilliseconds()) },
+            store.emptiedAt?.toEpochMilliseconds(),
+            store.brought.map { (joined, calls) -> JoinRecord(joined.toEpochMilliseconds(), BroughtRecord.of(calls)) },
         )
     }
 }
@@ -73,6 +89,7 @@ internal data class RememberedRecord(
     val car: String? = null,
     val resolvedMs: Long? = null,
     val wordings: List<CallWordingRecord> = emptyList(),
+    val nextCallAsk: NextCallAskRecord? = null,
 ) {
     fun remembered(): Remembered {
         val sources = sourcesMs.map { it.instant() }.toSet()
@@ -91,6 +108,7 @@ internal data class RememberedRecord(
                 CarId(requireNotNull(car) { "issue $id has no car" }),
                 resolvedMs?.let { IssueState.Resolved(it.instant()) } ?: IssueState.Open,
                 written,
+                nextCallAsk?.ask(),
             )
         }
     }
@@ -105,7 +123,17 @@ internal data class RememberedRecord(
             car = memory.car?.value,
             resolvedMs = ((memory as? Remembered.OpenIssue)?.state as? IssueState.Resolved)?.at?.toEpochMilliseconds(),
             wordings = memory.wordings.map(CallWordingRecord::of),
+            nextCallAsk = (memory as? Remembered.OpenIssue)?.nextCallAsk?.let(NextCallAskRecord::of),
         )
+    }
+}
+
+@Serializable
+internal data class NextCallAskRecord(val question: String, val callMs: Long) {
+    fun ask() = NextCallAsk(question, callMs.instant())
+
+    companion object {
+        fun of(nextCallAsk: NextCallAsk) = NextCallAskRecord(nextCallAsk.question, nextCallAsk.call.toEpochMilliseconds())
     }
 }
 
@@ -154,5 +182,13 @@ internal data class LedgerRecord(val callMs: Long, val state: String, val attemp
         }
     }
 }
+
+@Serializable
+internal data class ForgottenRecord(val item: List<String>, val atMs: Long) {
+    fun item(): MemoryItem = requireNotNull(memoryItem(item)) { "the memory forgot something unknown" }
+}
+
+@Serializable
+internal data class JoinRecord(val joinedMs: Long, val brought: BroughtRecord)
 
 private fun Long.instant() = Instant.fromEpochMilliseconds(this)

@@ -1,19 +1,13 @@
 package app.otto.garage.playbook
 
-import app.otto.model.EngineLayout
 import app.otto.model.LeakSpot
 import app.otto.model.LeakZone
 
+private fun pentastarPage(path: String) = "https://charm.li/Jeep/2012/Wrangler%20V6-3.6L/Repair%20and%20Diagnosis/$path"
+
 internal val JEEP_LEAK_MAPS = listOf(
     VacuumLeakMap(
-        engine = "Jeep 4.0",
-        cars = listOf(
-            CarMatch("Jeep", setOf("Cherokee"), 1996..2001, liters = 4.0),
-            CarMatch("Jeep", setOf("Wrangler"), 1997..2006, liters = 4.0),
-            CarMatch("Jeep", setOf("Grand Cherokee"), 1999..2004, liters = 4.0),
-        ),
-        layout = EngineLayout.Inline6,
-        turbo = false,
+        family = JEEP_4_0,
         spots = listOf(
             LeakSpot(
                 "Brake booster check valve and the large hose from the intake to the booster",
@@ -27,15 +21,11 @@ internal val JEEP_LEAK_MAPS = listOf(
             ),
             LeakSpot("Large bellows tube into the throttle body", LeakZone.AirIntakeBoot, "Look for cracks and check it is seated fully."),
             LeakSpot("Small vacuum hoses off the intake, mainly at their ends", LeakZone.SmallVacuumHoses, "Look for cracks, dry rot, and hoses slipped off their fittings."),
-            LeakSpot(
-                "Intake manifold gasket, and a loose rear manifold bolt",
-                LeakZone.IntakeManifoldGasket,
-                "At idle, spray carb cleaner along the manifold edge and listen for an idle change.",
-            ),
+            LeakSpot("Intake manifold gasket, and a loose rear manifold bolt", LeakZone.IntakeManifoldGasket, MIST_WATER),
             LeakSpot(
                 "Throttle body gasket, where it bolts to the intake manifold",
                 LeakZone.ThrottleBody,
-                "At idle, spray carb cleaner at the throttle body base and listen for an idle change.",
+                "Mist water at the throttle body base the same way.",
             ),
         ),
         source = OwnerReports(
@@ -46,32 +36,21 @@ internal val JEEP_LEAK_MAPS = listOf(
         ),
     ),
     VacuumLeakMap(
-        engine = "Jeep 3.6 Pentastar",
-        cars = listOf(
-            CarMatch("Jeep", setOf("Wrangler", "Wrangler Unlimited"), 2012..2026, liters = 3.6),
-            CarMatch("Jeep", setOf("Grand Cherokee"), 2011..2026, liters = 3.6),
-        ),
-        layout = EngineLayout.V6,
-        turbo = false,
+        family = JEEP_PENTASTAR,
         spots = listOf(
+            LeakSpot("Intake manifold gaskets", LeakZone.IntakeManifoldGasket, MIST_WATER),
             LeakSpot(
-                "Intake manifold gaskets, which go hard and crack",
-                LeakZone.IntakeManifoldGasket,
-                "At idle, spray brake cleaner around the manifold sealing area and listen for an idle change.",
-            ),
-            LeakSpot(
-                "PCV valve or its hose, at the back of a valve cover. Sources disagree on which side.",
+                "PCV valve or its hose, on the passenger side valve cover",
                 LeakZone.CrankcaseVent,
                 "Listen for a whistle or hiss. Look for a cracked hose.",
             ),
-            LeakSpot("Air intake tube, with hairline cracks that open under load", LeakZone.AirIntakeBoot, "Squeeze and bend the tube and look for cracks."),
-            LeakSpot("Brake booster diaphragm", LeakZone.BrakeBoosterHose, "Pinch the booster hose at idle. If the short-term fuel trim drops at once, the booster leaks."),
             LeakSpot("EVAP purge valve stuck open", LeakZone.EvapPurgeLine, "Pinch the purge hose at idle. If the short-term fuel trim returns to normal, the valve leaks."),
         ),
         source = OwnerReports(
             listOf(
-                "https://www.go-parts.com/garage/obd-p0171-jeep-grand-cherokee-2014-2021",
-                "https://sparrowcar.com/blog/3-6-pentastar-pcv-valve-location-symptoms-and-replacement/",
+                pentastarPage("Engine%2C%20Cooling%20and%20Exhaust/Engine/Intake%20Manifold/Testing%20and%20Inspection/"),
+                pentastarPage("Powertrain%20Management/Emission%20Control%20Systems/Positive%20Crankcase%20Ventilation/Positive%20Crankcase%20Ventilation%20Valve/Description%20and%20Operation/Positive%20Crankcase%20Ventilation%20%28PCV%29%20Valve%20-%20Operation/"),
+                pentastarPage("A%20L%20L%20%20Diagnostic%20Trouble%20Codes%20%28%20DTC%20%29/Testing%20and%20Inspection/P%20Code%20Charts/P0441/"),
             ),
         ),
     ),

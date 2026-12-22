@@ -13,7 +13,7 @@ internal sealed interface FrameFinding {
 
 internal data class ScanFindings(val reads: CarScan, val frame: FrameFinding?)
 
-internal fun CarScan.findings() = ScanFindings(copy(odometer = null, freezeFrame = null), freezeFrame?.finding())
+internal fun CarScan.findings() = ScanFindings(copy(odometer = null, freezeFrame = null, outside = null, kilometresCounted = null), freezeFrame?.finding())
 
 private fun Reading<FreezeFrame>.finding(): FrameFinding = when (this) {
     is Reading.NotRead -> FrameFinding.NotRead

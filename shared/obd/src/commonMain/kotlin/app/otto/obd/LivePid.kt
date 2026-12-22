@@ -15,7 +15,7 @@ enum class LivePid(
     LongTermFuelTrimBank2(0x09, Named("long term fuel trim bank 2", "long trim, bank 2"), LiveUnit.FuelTrim, 1, ::fuelTrim),
     EngineSpeed(0x0C, Named("engine speed", "engine speed"), LiveUnit.Rpm, 2, { word(it) / 4.0 }),
     VehicleSpeed(0x0D, Named("vehicle speed", "speed"), LiveUnit.Speed, 1, { it[0].toDouble() }),
-    TimingAdvance(0x0E, Named("timing advance", "timing advance"), LiveUnit.DegreesBeforeTopDeadCentre, 1, { it[0] / 2.0 - 64 }),
+    TimingAdvance(0x0E, Named("timing advance", "timing advance"), LiveUnit.DegreesBeforeTopDeadCenter, 1, { it[0] / 2.0 - 64 }),
     IntakeAirTemperature(0x0F, Named("intake air temperature", "intake air"), LiveUnit.Temperature, 1, ::temperature),
     MassAirFlow(0x10, Named("mass air flow", "air flow"), LiveUnit.GramsPerSecond, 2, { word(it) / 100.0 }),
     ThrottlePosition(0x11, Named("throttle position", "throttle"), LiveUnit.Percent, 1, ::percent),

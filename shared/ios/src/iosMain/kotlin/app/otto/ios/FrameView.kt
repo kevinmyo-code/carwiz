@@ -26,7 +26,7 @@ internal fun frameLookupView(lookup: FrameLookup): FrameLookupView = when (looku
     FrameLookup.NotRead -> FrameNotReadView
 }
 
-private fun savedView(sheet: FrameSheet): FrameSavedView =
+internal fun savedView(sheet: FrameSheet): FrameSavedView =
     FrameSavedView(epochSeconds(sheet.readAt), sheet.condition.name, sheet.rows.map(::rowView))
 
 private fun rowView(row: FrameRow): FrameRowView =

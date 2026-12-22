@@ -18,45 +18,36 @@ struct StatusBlock: View {
     let word: String
     let line: String?
     var stats: [Stat] = []
+    var foot: AnyView?
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            if let icon {
-                Punched(icon: icon, size: OttoSize.statusIcon)
-                    .padding(.bottom, StatusBlock.iconGap)
-            }
-            OttoText(word, .state, color: ink)
-                .fixedSize(horizontal: false, vertical: true)
-                .accessibilityAddTraits(.isHeader)
-            if let line {
-                OttoText(line, .body, color: ink)
+        VStack(alignment: .leading, spacing: StatusBlock.statsGap) {
+            VStack(alignment: .leading, spacing: 0) {
+                if let icon {
+                    Punched(icon: icon, size: OttoSize.statusIcon)
+                        .padding(.bottom, StatusBlock.iconGap)
+                }
+                OttoText(word, .state, color: tone.ink)
                     .fixedSize(horizontal: false, vertical: true)
-                    .padding(.top, OttoSpace.tight)
+                    .accessibilityAddTraits(.isHeader)
+                if let line {
+                    OttoText(line, .body, color: tone.ink)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .padding(.top, OttoSpace.tight)
+                }
+                if !stats.isEmpty {
+                    StatRow(stats: stats, ink: tone.ink)
+                        .padding(.top, StatusBlock.statsGap)
+                }
             }
-            if !stats.isEmpty {
-                StatRow(stats: stats, ink: ink)
-                    .padding(.top, StatusBlock.statsGap)
-            }
+            .accessibilityElement(children: .combine)
+            foot
         }
-        .foregroundStyle(ink)
+        .foregroundStyle(tone.ink)
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.vertical, OttoSpace.block)
         .padding(.horizontal, StatusBlock.sides)
-        .background(fill, in: RoundedRectangle(cornerRadius: OttoRadius.block))
-    }
-
-    private var fill: Color {
-        switch tone {
-        case .alert: OttoColors.alert
-        case .plain: OttoColors.card
-        }
-    }
-
-    private var ink: Color {
-        switch tone {
-        case .alert: OttoColors.onAlert
-        case .plain: OttoColors.ink
-        }
+        .background(tone.fill, in: RoundedRectangle(cornerRadius: OttoRadius.block))
     }
 
     static let sides: CGFloat = 22
@@ -64,17 +55,40 @@ struct StatusBlock: View {
     private static let statsGap: CGFloat = 18
 }
 
+extension StatusBlock.Tone {
+    var fill: Color {
+        switch self {
+        case .alert: OttoColors.alert
+        case .plain: OttoColors.card
+        }
+    }
+
+    var ink: Color {
+        switch self {
+        case .alert: OttoColors.onAlert
+        case .plain: OttoColors.ink
+        }
+    }
+}
+
 struct StatRow: View {
     let stats: [StatusBlock.Stat]
     let ink: Color
 
     var body: some View {
-        HStack(alignment: .top, spacing: StatRow.gap) {
-            ForEach(Array(stats.enumerated()), id: \.element.id) { index, stat in
-                StatView(stat: stat, ruled: index > 0, ink: ink)
+        ViewThatFits(in: .horizontal) {
+            HStack(alignment: .top, spacing: StatRow.gap) {
+                ForEach(Array(stats.enumerated()), id: \.element.id) { index, stat in
+                    StatView(stat: stat, ruled: index > 0, ink: ink)
+                }
             }
-            Spacer(minLength: 0)
+            VStack(alignment: .leading, spacing: OttoSpace.near) {
+                ForEach(stats) { stat in
+                    StatView(stat: stat, ruled: false, ink: ink)
+                }
+            }
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private static let gap: CGFloat = 24

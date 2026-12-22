@@ -6,9 +6,11 @@ enum class LogTopic(val tag: String) {
     Ble("Otto/Ble"),
     Elm("Otto/Elm"),
     Scan("Otto/Scan"),
+    Nearby("Otto/Nearby"),
     Live("Otto/Live"),
     Garage("Otto/Garage"),
     Voice("Otto/Voice"),
+    Crash("Otto/Crash"),
 }
 
 fun interface DebugLog {

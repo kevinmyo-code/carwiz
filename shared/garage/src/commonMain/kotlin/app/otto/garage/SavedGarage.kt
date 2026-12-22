@@ -2,23 +2,34 @@ package app.otto.garage
 
 import app.otto.obd.DebugLog
 import app.otto.obd.LogTopic
+import app.otto.sync.SyncMarks
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.jvm.JvmInline
 import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 
 @JvmInline
 value class EraseMark internal constructor(internal val erasesAsked: Int)
 
+internal data class KeptGarage(val garage: Garage, val marks: SyncMarks?)
+
 class SavedGarage(private val store: GarageStore, private val log: DebugLog = DebugLog.Off) {
     private val lock = Mutex()
     private val current = MutableStateFlow<Garage?>(null)
+    private val accountNamed = MutableStateFlow<Boolean?>(null)
+    private var marks: SyncMarks? = null
+        set(value) {
+            field = value
+            accountNamed.value = value?.namesAccount == true
+        }
     private val loadProblems = MutableStateFlow<List<GarageProblem>>(emptyList())
     private val erasesAsked = MutableStateFlow(0)
     private var erasesDone = 0
@@ -27,6 +38,7 @@ class SavedGarage(private val store: GarageStore, private val log: DebugLog = De
     private var savesFailed = 0L
 
     val garage: StateFlow<Garage?> = current.asStateFlow()
+    val onAnAccount: StateFlow<Boolean?> = accountNamed.asStateFlow()
     val problems: StateFlow<List<GarageProblem>> = loadProblems.asStateFlow()
     val notSaved: StateFlow<Long?> = failedSaves.asStateFlow()
 
@@ -45,6 +57,13 @@ class SavedGarage(private val store: GarageStore, private val log: DebugLog = De
     }
 
     suspend fun <T> edit(change: (Garage) -> Pair<Garage, T>): T = locked { saved(change) }
+
+    internal suspend fun kept(): KeptGarage = locked { KeptGarage(loaded(), marks) }
+
+    internal suspend fun sync(change: (KeptGarage) -> KeptGarage?): KeptGarage? = locked {
+        val before = KeptGarage(loaded(), marks)
+        change(before)?.takeIf { keep(it, changed = it != before, tellUser = false) }
+    }
 
     fun eraseMark(): EraseMark = EraseMark(erasesAsked.value)
 
@@ -70,22 +89,34 @@ class SavedGarage(private val store: GarageStore, private val log: DebugLog = De
         }
     }
 
-    private suspend inline fun <T> locked(work: () -> T): T = lock.withLock {
-        if (eraseOwed()) eraseNow()
-        work()
+    private suspend fun <T> locked(work: suspend () -> T): T = lock.withLock {
+        withContext(NonCancellable) {
+            if (eraseOwed()) eraseNow()
+            work()
+        }
     }
 
     private suspend fun <T> saved(change: (Garage) -> Pair<Garage, T>): T {
         val before = loaded()
         val (next, result) = change(before)
         val changed = next != before
-        if (changed || unwritten) unwritten = !written(next, tellUser = changed)
-        if (eraseOwed()) eraseAgain("save") else current.value = next
+        keep(KeptGarage(next, marks), changed, tellUser = changed)
         return result
     }
 
-    private suspend fun written(garage: Garage, tellUser: Boolean): Boolean = try {
-        store.save(garage)
+    private suspend fun keep(next: KeptGarage, changed: Boolean, tellUser: Boolean): Boolean {
+        if (changed || unwritten) unwritten = !written(next, tellUser)
+        if (eraseOwed()) {
+            eraseAgain("save")
+            return false
+        }
+        marks = next.marks
+        current.value = next.garage
+        return !unwritten
+    }
+
+    private suspend fun written(next: KeptGarage, tellUser: Boolean): Boolean = try {
+        store.save(next.garage, next.marks)
         true
     } catch (e: CancellationException) {
         throw e
@@ -106,6 +137,7 @@ class SavedGarage(private val store: GarageStore, private val log: DebugLog = De
         val asked = erasesAsked.value
         store.save(Garage())
         unwritten = false
+        marks = null
         current.value = Garage()
         loadProblems.value = emptyList()
         erasesDone = asked
@@ -119,6 +151,7 @@ class SavedGarage(private val store: GarageStore, private val log: DebugLog = De
             return Garage()
         }
         loadProblems.value = load.problems
+        marks = load.marks
         current.value = load.garage
         return load.garage
     }

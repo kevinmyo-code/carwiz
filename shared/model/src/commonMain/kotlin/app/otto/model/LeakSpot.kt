@@ -7,10 +7,12 @@ enum class LeakZone {
     ThrottleBody,
     IntakeManifoldGasket,
     CrankcaseVent,
+    ValveCoverVent,
     BrakeBoosterHose,
     EvapPurgeLine,
     SmallVacuumHoses,
     IntakeRunnerValve,
     OilFillerCap,
     ChargePipe,
+    Intercooler,
 }

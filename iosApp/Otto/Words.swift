@@ -35,6 +35,10 @@ enum Words {
     static let vinHelp = "17 characters, on the door jamb or under the windscreen. Otto fills in what the VIN gives."
     static let vinInvalid = "A VIN has 17 letters and digits, with no I, O or Q."
     static let vinInGarage = "This VIN is already in your garage."
+    static let vinType = "Type the VIN"
+    static let vinChange = "Change the VIN"
+    static let vinFromUser = "You typed it"
+    static let vinFromCar = "From the car"
     static let makeHelp = "Who built it. For example, Subaru."
     static let modelHelp = "For example, Outback."
     static let yearHelp = "The model year."
@@ -52,6 +56,7 @@ enum Words {
     static let ottosTake = "Otto's take"
     static let takeNeedsScan = "Scan the car so Otto can weigh in."
     static let takeAllClear = "Nothing needs you right now."
+    static let takeStillChecking = "Nothing to fix so far. Otto can say more after your next scan."
     static func takeCameBack(_ a1: some CustomStringConvertible, _ a2: some CustomStringConvertible) -> String { "\(a1) came back after the \(a2) fix. Call Otto about what's next." }
     static func takeCameBackUnnamed(_ a1: some CustomStringConvertible) -> String { "\(a1) came back after the fix. Call Otto about what's next." }
     static func takeFixFirst(_ a1: some CustomStringConvertible, _ a2: some CustomStringConvertible, _ a3: some CustomStringConvertible) -> String { "For \(a1), check the \(a2) first, then the \(a3)." }
@@ -63,6 +68,16 @@ enum Words {
     static func takeOpenIssue(_ a1: some CustomStringConvertible) -> String { "Still open: \(a1)" }
     static let takeCallAbout = "Call Otto about this"
     static let takeTapToCall = "Tap to call Otto about it"
+    static func repairTapPart(_ a1: some CustomStringConvertible) -> String { "Did the \(a1) fix it?" }
+    static func repairTapFault(_ a1: some CustomStringConvertible) -> String { "Did fixing the \(a1) take care of it?" }
+    static let repairTapUnnamed = "Did the repair fix it?"
+    static let repairTapYes = "Yes"
+    static let repairTapNo = "No"
+    static let repairTapNotSure = "Not sure yet"
+    static let repairTappedCodeGone = "Thanks. Otto will check that no code comes back."
+    static let repairTappedGone = "Thanks. Otto noted that it worked."
+    static let repairTappedStillThere = "Sorry it didn't. Otto can look again on your next call."
+    static let repairTappedNotSure = "Okay. Otto noted that you're not sure yet."
     static let codes = "Codes"
     static let codeKindStored = "Stored"
     static let codeKindPending = "Pending"
@@ -87,6 +102,41 @@ enum Words {
     static let bmwCodesDmeRefused = "The BMW engine computer refused to share its codes."
     static let bmwCodesFailed = "Could not read the BMW engine codes. Scan again."
     static let openFreezeFrame = "Open freeze frame"
+    static let codesTitle = "Trouble codes"
+    static func codesScanned(_ a1: some CustomStringConvertible) -> String { "Scanned \(a1)" }
+    static let justNow = "just now"
+    static let codesScanning = "Scanning. Keep the ignition on."
+    static let codesChecking = "Checking the car before the clear."
+    static let codesClearing = "Clearing. Keep the ignition on."
+    static let scanCodes = "Scan codes"
+    static let clearCodes = "Clear codes"
+    static let clearingCodes = "Clearing"
+    static let clearCodesTitle = "Clear the codes?"
+    static func clearCodesStored(_ count: some BinaryInteger) -> String { count == 1 ? "The car stores this code." : "The car stores these \(count) codes." }
+    static func clearCodesWarning(_ count: some BinaryInteger) -> String { count == 1 ? "Clearing erases it and the freeze frame, and resets the readiness monitors, so the car can fail an emissions test until it has driven enough to finish them. If the fault is still there, the light will come back." : "Clearing erases them and the freeze frame, and resets the readiness monitors, so the car can fail an emissions test until it has driven enough to finish them. If the fault is still there, the light will come back." }
+    static func clearOnlySelected(_ a1: some CustomStringConvertible) -> String { "Otto clears codes only on the selected car. Select \(a1) in your garage to clear its codes." }
+    static let codesClearedTitle = "Codes cleared"
+    static let codesCleared = "The car reads no stored codes now. That does not mean the fault is fixed. If it is still there, the code and the light come back after some driving."
+    static let codesCameBackTitle = "Codes came back"
+    static let codesCameBack = "Otto sent the clear, but the car still stores codes. The fault is still there, so it needs fixing before a clear will stick."
+    static let codesUnconfirmedTitle = "Clear not confirmed"
+    static let codesUnconfirmed = "Otto sent the clear, but the car stopped answering, so Otto can't tell whether it worked. Scan again to check."
+    static let notClearedTitle = "Not cleared"
+    static let clearRefusedNoAdapter = "No adapter is connected, so nothing was cleared. Connect it with the ignition on and try again."
+    static let clearRefusedNoCar = "Otto clears codes only on the selected car, so nothing was cleared. Select this car in your garage first."
+    static let clearRefusedAnotherCar = "The adapter is reading a different car than this one, so nothing was cleared."
+    static let clearRefusedCarUnknown = "Otto can't tell if the adapter is in this car, so nothing was cleared. Disconnect the adapter in the garage, then scan from this car's page."
+    static let clearRefusedNotAnswering = "The car isn't answering, so nothing was sent to it."
+    static let clearRefusedNothingStored = "The car has no stored codes, so there's nothing to clear."
+    static let clearRefusedMoving = "The car is moving, so nothing was cleared. Try again once you're parked."
+    static let clearRefusedSpeedUnknown = "The car didn't give its speed, so Otto can't tell that it's parked. Nothing was cleared. Park with the ignition on and try again."
+    static let clearRefusedCarRefused = "The car turned the clear down, so nothing was erased. Many cars only clear with the engine off and the key on. Switch the engine off, leave the ignition on, and try again."
+    static let scanFailedTitle = "Not scanned"
+    static let scanMissedNoAdapter = "No adapter is connected. Connect it in the garage with the ignition on, then scan."
+    static let scanMissedNoAnswer = "The car didn't answer. Turn the ignition on and scan again."
+    static let scanMissedCodesNotRead = "The car answered, but its stored codes did not read. Scan again."
+    static let scanMissedAnotherCar = "The adapter is reading a different car, so this car's codes did not change."
+    static let scanMissedVinNotRead = "The car did not give its VIN, so Otto can't tell if it is this one. Disconnect the adapter in the garage, then scan from this car's page."
     static let freezeFrameTitle = "Freeze frame"
     static let freezeFrameLine = "What the car saw when the code set"
     static let freezeFrameMoment = "At that moment"
@@ -102,7 +152,6 @@ enum Words {
     static let freezeFrameLow = "Low"
     static func freezeFrameTrend(_ a1: some CustomStringConvertible) -> String { "\(a1), over 3 weeks" }
     static let freezeFrameToday = "Today"
-    static let history = "History"
     static let maintenance = "Maintenance"
     static let maintenanceEmpty = "No entries yet. Tell Otto on a call when a service is done, and it lands here."
     static func maintenanceAbout(_ a1: some CustomStringConvertible) -> String { "About \(a1)" }
@@ -121,6 +170,7 @@ enum Words {
     static let maintenanceAndLogbook = "Maintenance and logbook"
     static func maintenanceOdometerFromCar(_ a1: some CustomStringConvertible) -> String { "\(a1), from the car" }
     static func maintenanceOdometerTold(_ a1: some CustomStringConvertible) -> String { "\(a1), you told Otto" }
+    static func maintenanceOdometerEstimated(_ a1: some CustomStringConvertible) -> String { "About \(a1), Otto's estimate" }
     static let maintenanceOdometerUnknown = "Odometer not known yet"
     static let maintenanceNoRecords = "No records yet"
     static let maintenanceNothingDue = "Nothing due"
@@ -130,7 +180,10 @@ enum Words {
     static func maintenanceNext(_ a1: some CustomStringConvertible, _ a2: some CustomStringConvertible) -> String { "Next: \(a1). \(a2)" }
     static func odometerFromCarOn(_ a1: some CustomStringConvertible) -> String { "From the car, \(a1)" }
     static func odometerToldOn(_ a1: some CustomStringConvertible) -> String { "You told Otto, \(a1)" }
+    static func odometerEstimatedOn(_ a1: some CustomStringConvertible) -> String { "Otto's estimate, \(a1)" }
+    static let odometerEstimatedWhy = "Otto adds the distance your car reports to the mileage you gave. Update it any time."
     static let odometerNotKnown = "Not known yet. Otto reads it at the next scan, or you can add it here."
+    static let odometerNotReported = "This car does not report its odometer."
     static let odometerAdd = "Add the odometer"
     static let odometerUpdate = "Update"
     static func odometerOld(_ a1: some CustomStringConvertible) -> String { "Is \(a1) still right?" }
@@ -197,6 +250,42 @@ enum Words {
     static func sharePdfSubject(_ a1: some CustomStringConvertible) -> String { "\(a1) service logbook" }
     static func sharePdfFoot(_ a1: some BinaryInteger, _ a2: some BinaryInteger) -> String { "Made with Otto · Page \(a1) of \(a2)" }
     static let sharePdfFailed = "Could not make the PDF. Try again."
+    static let shareScan = "Share scan"
+    static let shareScanLine = "A PDF for a mechanic"
+    static let shareScanIntro = "A PDF of the last scan. You choose what it shows."
+    static let shareScanShow = "Show to the mechanic"
+    static let shareScanVinHelp = "So a mechanic can look up parts and bulletins for your exact car"
+    static let shareScanGuessSwitch = "Otto's guess"
+    static let shareScanGuessHelp = "What Otto thinks is wrong, kept apart from what the car reported"
+    static let shareScanMechanicSees = "What the mechanic sees"
+    static let shareScanPageLabel = "Vehicle scan report"
+    static func shareScanScanned(_ a1: some CustomStringConvertible) -> String { "Scanned \(a1)" }
+    static func shareScanMilesCar(_ a1: some CustomStringConvertible, _ a2: some CustomStringConvertible) -> String { "\(a1), read from the car \(a2)" }
+    static func shareScanMilesTold(_ a1: some CustomStringConvertible, _ a2: some CustomStringConvertible) -> String { "\(a1), from the owner \(a2)" }
+    static func shareScanMilesEstimated(_ a1: some CustomStringConvertible, _ a2: some CustomStringConvertible) -> String { "About \(a1), estimated \(a2)" }
+    static let shareScanLight = "Check engine light"
+    static let shareScanLightOn = "On"
+    static let shareScanLightOff = "Off"
+    static let shareScanNotRead = "Not read"
+    static func shareScanCodesNoAnswer(_ a1: some CustomStringConvertible) -> String { "The car gave no answer for \(a1) codes." }
+    static func shareScanCodesNotRead(_ a1: some CustomStringConvertible) -> String { "The \(a1) codes did not read." }
+    static let shareScanMakerCode = "Maker-specific code with no public meaning in Otto's list."
+    static let shareScanBmwNotRead = "The BMW engine codes did not read."
+    static let shareScanBmwUnlisted = "BMW engine code with no meaning in Otto's list."
+    static func shareScanFrame(_ a1: some CustomStringConvertible) -> String { "Freeze frame for \(a1)" }
+    static func shareScanFrameRead(_ a1: some CustomStringConvertible, _ a2: some CustomStringConvertible) -> String { "Saved by the car when \(a1) set. Read \(a2)." }
+    static let shareScanNoFrame = "The car saved no freeze frame."
+    static let shareScanFrameNotRead = "The freeze frame did not read."
+    static let shareScanMonitors = "Readiness monitors"
+    static let shareScanMonitorsNotRead = "The readiness monitors did not read."
+    static let shareScanNoMonitors = "The car listed no readiness monitors."
+    static func shareScanLastClear(_ a1: some CustomStringConvertible) -> String { "Codes last cleared with Otto \(a1)" }
+    static let shareScanGuessHead = "Otto's guess, not from the car"
+    static let shareScanGuessNote = "From a call between the owner and Otto, an AI assistant. Not tested on the car."
+    static func shareScanGuessOrder(_ a1: some CustomStringConvertible) -> String { "Most likely first: \(a1)" }
+    static let shareScanSource = "Read from the car through its OBD port. Code meanings come from code lists, not from the car."
+    static func shareScanPdfName(_ a1: some CustomStringConvertible) -> String { "\(a1) scan.pdf" }
+    static func shareScanPdfSubject(_ a1: some CustomStringConvertible) -> String { "\(a1) scan report" }
     static let entryAddedOnCall = "Added on a call"
     static let entryAddedByYou = "Added by you"
     static let entryEdit = "Edit entry"
@@ -238,6 +327,8 @@ enum Words {
     static let liveData = "Live data"
     static let liveDataAbout = "Watch the car's readings as they come in"
     static func liveReading(_ count: some BinaryInteger) -> String { count == 1 ? "Reading \(count) value from the car, once a second" : "Reading \(count) values from the car, once a second" }
+    static func liveReadingAnotherCar(_ count: some BinaryInteger) -> String { count == 1 ? "Reading \(count) value from another car, once a second" : "Reading \(count) values from another car, once a second" }
+    static func liveReadingNamedCar(_ count: some BinaryInteger, _ a2: some CustomStringConvertible) -> String { count == 1 ? "Reading \(count) value from another car, \(a2), once a second" : "Reading \(count) values from another car, \(a2), once a second" }
     static let liveStarting = "Asking the car what it can read"
     static let liveNoAdapter = "No adapter connected. Connect one to see live data."
     static let liveCarSilent = "The car is not answering. Turn the ignition on."
@@ -254,6 +345,8 @@ enum Words {
     static let scanTitle = "Scan"
     static let scanIdle = "Plug the adapter in, turn the ignition on, then scan."
     static let scanSearching = "Looking for adapters. Keep the ignition on."
+    static let scanSeen = "Pick your adapter. Not listed? Turn the ignition on and search again."
+    static let searchAgain = "Search again"
     static func scanReading(_ a1: some CustomStringConvertible) -> String { "Reading the VIN, codes and monitors with \(a1). Keep the ignition on." }
     static let adapterUnnamed = "Unnamed device"
     static func linkConnecting(_ a1: some CustomStringConvertible) -> String { "Connecting to \(a1)" }
@@ -373,9 +466,9 @@ enum Words {
     static let cardFromLiveData = "From the live data"
     static let cardStepDone = "Done"
     static let cardStepToDo = "To do"
+    static let cardMisfireLabel = "Which cylinder"
     static let cardLeakLabel = "Where to look"
     static let cardFromRepairSites = "From repair sites"
-    static let cardLeakTopView = "Top view, front of the car at the top."
     static func cardLeakSources(_ a1: some CustomStringConvertible) -> String { "Sources: \(a1)" }
     static let cardAdapterLabel = "Adapter"
     static let cardWorksWithOtto = "Works with Otto"
@@ -389,6 +482,7 @@ enum Words {
     static let callAccountBedrockCredits = "The model service (Amazon Bedrock) is out of credits. Check billing in the AWS console."
     static let callAccountBedrockQuota = "The model service (Amazon Bedrock) hit its usage limit. Check its quotas in the AWS console."
     static let callAccountBedrockAccess = "The model service (Amazon Bedrock) refused Otto's key. Check model access in the AWS console."
+    static let callAccountAppUnconfirmed = "Otto couldn't confirm that this copy of the app is genuine. Check your connection, update Otto, and try again."
     static let callDemoVoice = "Demo voice: this build has no backend"
     static let audioModeSpeaker = "Speaker"
     static let callChat = "Chat"
@@ -427,13 +521,14 @@ enum Words {
     static let removePhoto = "Remove photo"
     static let carPhotoNotSaved = "Couldn't save the photo. Try again."
     static let carPhotoNotRemoved = "Couldn't remove the photo. Try again."
-    static let detailsNeedVin = "Scan the car, and Otto reads its VIN to look up the make, model and engine."
+    static let detailsNeedVin = "Scan the car or type its VIN, and Otto looks up the make, model and engine."
     static let detailsLookingUp = "Looking up this VIN."
     static let detailsUnreachable = "Could not reach the VIN lookup. Otto tries again the next time the app opens."
     static let detailsBadAnswer = "The VIN lookup gave an answer Otto could not read. Otto tries again the next time the app opens."
     static let detailsUnknownVin = "The VIN lookup has no record of this VIN."
     static let detailsCheckDigit = "This VIN fails its check digit, so these details may belong to another car. Check the VIN."
     static let detailsModelYear = "The VIN lookup says the model year may be wrong, so these details may not fit this car. Check the year."
+    static let detailVin = "VIN"
     static let detailMake = "Make"
     static let detailModel = "Model"
     static let detailYear = "Year"
@@ -441,6 +536,7 @@ enum Words {
     static let detailFuel = "Fuel"
     static let detailOdometer = "Odometer"
     static let foundFromVin = "From the VIN"
+    static let foundFromUser = "You told Otto"
     static let notAsked = "Not asked"
     static func engineLiters(_ a1: Double) -> String { "\(String(format: "%.1f", a1)) L" }
     static func engineLitersCylinders(_ a1: Double, _ a2: some BinaryInteger) -> String { "\(String(format: "%.1f", a1)) L, \(a2) cylinders" }
@@ -451,6 +547,7 @@ enum Words {
     static let gapYear = "year"
     static let gapEngine = "engine"
     static let gapFuel = "fuel type"
+    static func odometerAbout(_ a1: some CustomStringConvertible) -> String { "About \(a1)" }
     static let gapOdometer = "odometer"
     static let gapStaleOdometer = "a new odometer reading"
     static let fuelGasoline = "Gasoline"
@@ -465,12 +562,60 @@ enum Words {
     static let settings = "Settings"
     static let appearance = "Appearance"
     static let settingsCalls = "Calls"
+    static let settingsNotifications = "Notifications"
+    static let recallAlerts = "Recall alerts"
+    static let recallAlertsAbout = "Get a notification when a new safety recall is issued for a car in your garage. Otto shares each car's year, make, and model, never its VIN."
+    static let recallChannel = "Recall alerts"
+    static let recallChannelAbout = "New safety recalls for the cars in your garage."
     static let helpImprove = "Help improve Otto"
-    static let helpImproveAbout = "Your call transcripts, with your car and what Otto read from it, and whether the fixes you log worked, help test and improve Otto. Otto keeps no audio."
+    static let helpImproveAbout = "Otto's server gets your call transcripts and ratings, your car, what Otto thinks is wrong, the codes, freeze frame and readings before and after a repair, whether the repair worked and what it cost, and Otto's adapter and connection logs. They help test and improve Otto. Otto keeps no audio."
+    static let account = "Account"
+    static let accountAbout = "Sign in to keep your cars, logbook and Otto's notes the same on all your phones. Past calls stay on this phone."
+    static let accountGoogle = "Continue with Google"
+    static let accountSigningIn = "Signing in"
+    static let accountSignedIn = "Signed in"
+    static let accountWithGoogle = "With Google"
+    static let accountWithApple = "With Apple"
+    static let syncWorking = "Syncing your cars and notes"
+    static let syncInStep = "Your cars, logbook and Otto's notes are the same on all your phones."
+    static let syncWaiting = "Otto couldn't sync just now. It tries again by itself."
+    static let syncFull = "Your account is full, so new cars and notes stay on this phone."
+    static let syncNotSetUp = "Sync isn't set up yet. Your cars and notes stay on this phone."
+    static let syncAnotherAccount = "The cars and notes on this phone came from another account, so Otto doesn't sync them."
+    static let syncAddToAccount = "Add them to this account"
+    static let deleteOnAllPhones = "You're signed in, so this happens on all your phones."
+    static let signOut = "Sign out"
+    static let signedOut = "Signed out"
+    static let signOutFailed = "Otto couldn't sign you out. Try again."
+    static let signInNotSetUp = "Google sign-in isn't set up yet."
+    static let signInTooMany = "Too many sign-in tries. Try again later."
+    static let signInUnreachable = "Otto couldn't reach its server. Try again."
+    static let signInFailed = "Otto couldn't sign you in. Try again."
+    static let deleteAccount = "Delete my account"
+    static let deleteAccountAbout = "Deletes your account, your name and your synced cars and notes from Otto's server, and signs out every phone that uses it. What this phone keeps stays."
+    static let deleteAccountTitle = "Delete your account?"
+    static let deleteAccountBody = "Otto deletes your account, your name, your synced cars and notes, and what its server keeps about every phone signed in to it, including uploaded call transcripts. Cars, calls, and notes on this phone stay."
+    static let accountDeleting = "Deleting"
+    static let accountDeleted = "Your account is deleted"
+    static let accountNotDeleted = "Nothing was deleted. Otto couldn't reach its server."
     static let settingsData = "Your data"
     static let rememberCalls = "Remember between calls"
-    static let rememberCallsAbout = "Otto keeps short notes from your calls on this phone and uses them in your next calls."
+    static let rememberCallsAbout = "Otto keeps short notes from your calls and uses them in your next calls."
     static let memoryOpen = "What Otto remembers"
+    static let settingsHelp = "Help"
+    static let reportIssue = "Report an issue"
+    static let reportIssueAbout = "Talk it through with Otto, or type it for the team."
+    static let reportTalk = "Talk to Otto"
+    static let reportType = "Type it"
+    static let reportProblem = "Problem"
+    static let reportIdea = "Idea"
+    static let reportDetails = "Details"
+    static let reportProblemHint = "What went wrong?"
+    static let reportIdeaHint = "What would you like Otto to do?"
+    static let reportSending = "Sending"
+    static let reportSentTitle = "Sent. Thanks."
+    static let reportSentBody = "The team reads every report. They do not reply."
+    static let reportNotSent = "Your report did not reach the team. Check your connection and try again."
     static let settingsAbout = "About"
     static let notices = "Open source notices"
     static let noticesMakerCodes = "Maker code meanings"
@@ -478,20 +623,22 @@ enum Words {
     static let deleteMyData = "Delete my data"
     static let deleteMyDataAbout = "Deletes your cars, scans, past calls and notes from this phone, and what Otto's server keeps about this phone."
     static let deleteMyDataTitle = "Delete my data?"
-    static let deleteMyDataBody = "Otto deletes your cars, scans, adapters, past calls, notes from your calls and debug log from this phone. It also deletes this phone's install, voice turn records, uploaded call transcripts and fix results from Otto's server. Your appearance, Help improve Otto and Remember between calls settings stay."
+    static let deleteMyDataBody = "Otto deletes your cars, scans, adapters, past calls, notes from your calls and debug log from this phone. It also deletes this phone's install, voice turn records, uploaded call transcripts, diagnostic logs, diagnoses and fix results from Otto's server. Your appearance, Help improve Otto and Remember between calls settings stay."
+    static let deleteMyDataAccountStays = "Your account keeps its copy of your cars and notes. Delete my account deletes that copy."
     static let deletingMyData = "Deleting"
     static let deleteUploads = "Delete my uploaded transcripts"
-    static let deleteUploadsAbout = "Deletes the call transcripts this phone sent to Otto's server to help improve Otto. Past calls on this phone stay."
+    static let deleteUploadsAbout = "Deletes the call transcripts and diagnostic logs this phone sent to Otto's server to help improve Otto. Past calls on this phone stay."
     static let deleteUploadsTitle = "Delete uploaded transcripts?"
-    static let deleteUploadsBody = "Otto deletes every call transcript this phone sent to its server. Calls already on this phone will not be sent. Your Help improve Otto setting stays."
+    static let deleteUploadsBody = "Otto deletes every call transcript and diagnostic log this phone sent to its server. Calls already on this phone will not be sent. Your Help improve Otto setting stays."
     static let uploadsDeletedTitle = "Your uploaded transcripts are deleted"
-    static let uploadsDeletedBody = "Otto deleted the call transcripts this phone sent to its server."
+    static let uploadsDeletedBody = "Otto deleted the call transcripts and diagnostic logs this phone sent to its server."
     static let uploadsDeletedLaterTitle = "Your uploaded transcripts will be deleted"
-    static let uploadsDeletedLaterBody = "Otto could not reach its server just now. It deletes the call transcripts this phone sent the next time this phone is online. Calls already on this phone will not be sent."
+    static let uploadsDeletedLaterBody = "Otto could not reach its server just now. It deletes the call transcripts and diagnostic logs this phone sent the next time this phone is online. Calls already on this phone will not be sent."
     static let uploadsNotDeleted = "Nothing was deleted. Otto could not save your request on this phone. Try again."
     static let myDataDeletedTitle = "Your data is deleted"
     static let myDataDeletedBody = "Otto deleted your data from its server and from this phone."
     static let myDataDeletedOnPhoneBody = "Otto deleted your data from this phone."
+    static let myDataDeletedAccountStaysBody = "Otto deleted your data from this phone, and what its server kept about this phone. Your account keeps its copy of your cars and notes."
     static let done = "Done"
     static let myDataNotDeletedCall = "Nothing was deleted. Hang up the call first, then try again."
     static let myDataNotDeletedToken = "Nothing was deleted. Otto could not read the code this phone uses to reach its server. Try again."
@@ -507,10 +654,13 @@ enum Words {
     static let appearanceDarkAbout = "For night and the garage"
     static let appearanceLight = "Light"
     static let appearanceLightAbout = "For daylight"
-    static let lookDark = "Dark mode"
-    static let lookLight = "Light mode"
     static func chooseCar(_ a1: some CustomStringConvertible) -> String { "Car: \(a1). Choose a car" }
     static let homeReturn = "Return to call"
+    static let updateRequiredTitle = "Update Otto to keep going"
+    static let updateRequiredLine = "This version is too old to work. Your garage and past calls stay on your phone."
+    static let updateReadyTitle = "A new version of Otto is ready"
+    static let updateReadyLine = "Get the latest fixes. Your garage and past calls stay on your phone."
+    static let updateNow = "Update"
     static let firstRunLabel = "Otto · your mechanic"
     static let firstRunTitle = "Set up your first car"
     static let firstRunLine = "Otto asks what he needs to know about your car and saves your answers."
@@ -521,16 +671,32 @@ enum Words {
     static let homeNoCar = "No car yet"
     static let anotherCar = "Another car"
     static let anotherCarLine = "Not in your garage. Otto saves nothing about it."
-    static let homeNoCarLine = "Add one in the garage, or plug in an adapter and scan."
+    static let homeNoCarLine = "Pick Add a car at the top, or plug in an adapter and scan."
+    static func homeScannedOdometer(_ a1: some CustomStringConvertible, _ a2: some CustomStringConvertible) -> String { "Scanned \(a1). \(a2)" }
+    static let homeNoCodes = "No codes"
+    static let homeCodesNotRead = "Codes not read"
+    static let homeLiveDataLine = "Watch readings now"
+    static let homeDriveHistoryLine = "Your recorded drives"
     static let homeStatCodes = "Codes"
     static let homeStatMonitors = "Monitors"
     static func homeStatMonitorsValue(_ a1: some BinaryInteger, _ a2: some BinaryInteger) -> String { "\(a1) of \(a2)" }
     static func homeStatOdometer(_ a1: some CustomStringConvertible) -> String { "Odometer, \(a1)" }
-    static let homeTopCode = "Top code"
+    static func homeStatOdometerEstimated(_ a1: some CustomStringConvertible) -> String { "Odometer estimate, \(a1)" }
     static func homeCallAbout(_ a1: some CustomStringConvertible) -> String { "About \(a1)" }
     static let homeCallAboutAnother = "About another car"
+    static let rateCall = "How did Otto do?"
+    static let rateCallGood = "Thumbs up"
+    static let rateCallBad = "Thumbs down"
+    static let rateCallWhy = "What went wrong?"
+    static let rateCallMisheard = "Misheard me"
+    static let rateCallWrongDiagnosis = "Wrong diagnosis"
+    static let rateCallTooSlow = "Too slow"
+    static let rateCallSomethingElse = "Something else"
     static let healthWordClear = "All clear"
     static let healthWordIncomplete = "Scan incomplete"
+    static let healthWordStillChecking = "No codes so far"
+    static func healthStillChecking(_ a1: some CustomStringConvertible, _ a2: some BinaryInteger, _ a3: some BinaryInteger) -> String { "Scanned \(a1). \(a2) of \(a3) monitors are ready. Drive for a few days, then scan again." }
+    static func homeStillChecking(_ a1: some CustomStringConvertible, _ a2: some BinaryInteger, _ a3: some BinaryInteger) -> String { "Scanned \(a1). \(a2) of \(a3) monitors ready" }
     static func homeClearScanned(_ a1: some CustomStringConvertible) -> String { "No codes. Scanned \(a1)" }
     static func homeCodesScanned(_ count: some BinaryInteger, _ a2: some CustomStringConvertible) -> String { count == 1 ? "\(count) active code. Scanned \(a2)" : "\(count) active codes. Scanned \(a2)" }
     static let pastCalls = "Past calls"
@@ -573,12 +739,14 @@ enum Words {
     static let callNotSaved = "Otto could not save this call"
     static let callNotDeleted = "Otto could not delete this call"
     static let callsNotDeleted = "Otto could not delete your calls"
+    static let ratingNotSaved = "Otto could not save your rating"
     static let deleteCall = "Delete this call"
     static let deleteCallTitle = "Delete this call?"
     static let deleteCallBody = "Otto deletes its transcript from this phone and any copy sent to Otto's server, and forgets what Otto learned only from this call."
     static let deleteAllCalls = "Delete all calls"
     static let deleteAllCallsTitle = "Delete all calls?"
     static let deleteAllCallsBody = "Otto deletes every call transcript from this phone and any copy sent to Otto's server, and forgets everything Otto learned from your calls."
+    static let deleteAllCallsOnAllPhones = "You're signed in, so Otto forgets this on all your phones. The calls saved on your other phones stay."
     static func transcriptTitle(_ a1: some CustomStringConvertible) -> String { "Call about \(a1)" }
     static let transcriptTitleNoCar = "Call with Otto"
     static func openPastCall(_ a1: some CustomStringConvertible) -> String { "Open the call of \(a1)" }
@@ -617,8 +785,9 @@ enum Words {
     static let aiConsentCartesia = "Cartesia: the sound of your voice during a call, to turn it into text, and Otto's replies, to speak them."
     static let aiConsentClaude = "Anthropic's Claude, on Amazon Bedrock: what you say or type, photos you send, and your car's details, codes, and readings, to write Otto's answers."
     static let aiConsentDeeperLook = "If you say yes to a deeper look, your car's facts and your question go through Otto's server to Claude, or to Google's Gemini when Claude is busy."
-    static let aiConsentFooter = "Otto does not send them the VIN it reads from your car, and keeps no recordings of your voice. Cartesia may use what it receives to improve its models."
+    static let aiConsentFooter = "Otto does not send them the VIN it reads from your car, and keeps no recordings of your voice. Otto has turned off Cartesia training its models on your calls."
     static let privacyPolicy = "Privacy policy"
     static let aiConsentAgree = "Agree and continue"
     static func driveHistoryUnreadable(_ count: some BinaryInteger) -> String { count == 1 ? "\(count) drive could not be read." : "\(count) drives could not be read." }
+    static let signInAppleNotSetUp = "Apple sign-in isn't set up yet."
 }

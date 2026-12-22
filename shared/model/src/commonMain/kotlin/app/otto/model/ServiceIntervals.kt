@@ -22,7 +22,7 @@ object ServiceIntervals {
     fun of(item: ServiceItem): ServiceInterval = when (item) {
         ServiceItem.OilChange -> every(5_000, months = 6)
         ServiceItem.TireRotation -> every(6_000, months = 6)
-        ServiceItem.BrakePads -> every(25_000, months = 24)
+        ServiceItem.BrakePads -> every(12_000, months = 12)
     }
 
     private fun every(miles: Int, months: Int): ServiceInterval = checkNotNull(ServiceInterval.of(Miles(miles), months)) { "the default interval $miles mi or $months months is in range" }

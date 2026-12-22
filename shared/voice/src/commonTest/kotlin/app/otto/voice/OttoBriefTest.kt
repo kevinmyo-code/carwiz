@@ -5,6 +5,7 @@ import app.otto.model.CarId
 import app.otto.model.CriticalDetail
 import app.otto.model.CriticalGap
 import app.otto.model.Engine
+import app.otto.model.DistanceCount
 import app.otto.model.Miles
 import app.otto.model.OdometerReading
 import app.otto.model.OdometerReadings
@@ -81,10 +82,34 @@ class OttoBriefTest {
 
     @Test
     fun anAdapterPluggedIntoAnotherCarSaysSoAndItsReadingsAreNotThisCarsLiveCodes() {
-        val facts = OttoBrief.facts(gtiWithACatalystCode, AdapterSeen.ConnectedNow("OBDLink CX", AdapterReads.AnotherCar), issuesNotLookedUp, nothingRemembered, Units.UsCustomary, TimeZone.UTC)
+        val facts = factsWithTheAdapter(AdapterReads.UnknownCar)
         assertTrue("But it is plugged into another car: the VIN it read matches no car in the garage" in facts, facts)
         assertTrue("these codes come from the last scan, not from the car now" in facts, facts)
     }
+
+    @Test
+    fun anAdapterPluggedIntoAnotherGarageCarNamesItAndSaysHowToMoveTheCallThere() {
+        val facts = factsWithTheAdapter(AdapterReads.GarageCar("Accord"))
+        assertTrue("But it is plugged into another car from the garage, the Accord, so what it reads is not this car's." in facts, facts)
+        assertTrue("If they want to talk about the Accord instead, call connect_adapter" in facts, facts)
+        assertTrue("these codes come from the last scan, not from the car now" in facts, facts)
+    }
+
+    @Test
+    fun aGuestCallIsNotToldToMoveToTheGarageCarTheAdapterIsIn() {
+        val facts = factsWithTheAdapter(AdapterReads.GarageCar("Accord"), CarSnapshot.Guest(GuestCar.NoDetails))
+        assertTrue("another car from the garage, the Accord" in facts, facts)
+        assertFalse("moves this call" in facts, facts)
+    }
+
+    @Test
+    fun anAdapterLeftInTheGuestCarOrNotReadYetSaysSo() {
+        assertTrue("But it is still plugged into the guest car" in factsWithTheAdapter(AdapterReads.GuestCar))
+        assertTrue("The app has not read yet which car it is plugged into" in factsWithTheAdapter(AdapterReads.NotReadYet))
+    }
+
+    private fun factsWithTheAdapter(reads: AdapterReads, car: CarSnapshot = gtiWithACatalystCode): String =
+        OttoBrief.facts(car, AdapterSeen.ConnectedNow("OBDLink CX", reads), issuesNotLookedUp, nothingRemembered, Units.UsCustomary, TimeZone.UTC)
 
     @Test
     fun aCarWithNoScanNeverSoundsCleanEvenWithTheAdapterConnected() {
@@ -142,6 +167,20 @@ class OttoBriefTest {
         val facts = OttoBrief.facts(car, AdapterSeen.Before, issuesNotLookedUp, nothingRemembered, Units.Metric, TimeZone.UTC)
         assertTrue("- Odometer: 61155 kilometres told by the user on 2026-10-01, 71 days ago." in facts, facts)
         assertTrue("(the last, 61155 kilometres told by the user on 2026-10-01, is out of date)" in facts, facts)
+    }
+
+    @Test
+    fun anEstimatedMileageIsNamedAsAnEstimateWithTheReadingItStartsAt() {
+        val told = OdometerReading(Miles(41_000), Instant.parse("2026-12-01T09:00:00Z"), OdometerSource.Told)
+        val driven = OdometerReadings.of(told)
+            .counting(DistanceCount(1_000, Instant.parse("2026-12-01T10:00:00Z")))
+            .counting(DistanceCount(1_322, Instant.parse("2026-12-11T08:00:00Z")))
+        val facts = OttoBrief.facts(withOdometer(driven), AdapterSeen.Before, issuesNotLookedUp, nothingRemembered, Units.UsCustomary, TimeZone.UTC)
+        assertTrue(
+            "- Odometer: 41200 miles estimated on 2026-12-11, today. This is an estimate: 41000 miles told by the user on 2026-12-01, " +
+                "plus the distance the car reports since. Say \"about\" with it." in facts,
+            facts,
+        )
     }
 
     @Test
@@ -305,11 +344,22 @@ class OttoBriefTest {
     }
 
     @Test
-    fun theInstructionsGiveOttoTheServiceToneAndShortAnswers() {
-        assertTrue("like a good customer service agent: pleasant and helpful, not too formal and not too friendly" in instructions, instructions)
-        assertTrue("calm and clear, with no slang, no gushing, and no stiff phrasing" in instructions, instructions)
+    fun theInstructionsGiveOttoAFriendsWarmthAndShortAnswers() {
+        assertTrue("Sound like a friend who is a mechanic: warm, down to earth, and on their side." in instructions, instructions)
         assertTrue("answer in one to three short sentences of plain speech" in instructions, instructions)
-        assertTrue("friendly mechanic" !in instructions, instructions)
+        assertFalse("customer service" in instructions, instructions)
+    }
+
+    @Test
+    fun ottoJokesOnlyOnGoodNewsAndNeverAroundDanger() {
+        assertTrue("When you say to pull over or stop, say only that." in instructions, instructions)
+        assertTrue("When the news is good, you may make one short, dry joke." in instructions, instructions)
+        assertTrue("Never joke about a fault, a cost, a danger, or the user, or when the user is upset." in instructions, instructions)
+    }
+
+    @Test
+    fun ottoNeverClaimsToBeHuman() {
+        assertTrue("Never claim to be human: if the user asks, say you are an AI mechanic." in instructions, instructions)
     }
 
     @Test
@@ -341,7 +391,7 @@ class OttoBriefTest {
         )
         assertTrue(
             "When the user reports a check engine light and has not said whether it is steady or flashing, your reply is one " +
-                "question that asks which it is, in [tone:concerned], with no advice until they answer. Never give only the steady advice." in instructions,
+                "question that asks which it is, after a few kind words at most, in [tone:concerned], with no advice until they answer. Never give only the steady advice." in instructions,
             instructions,
         )
         assertTrue(
@@ -376,7 +426,7 @@ class OttoBriefTest {
     fun ottoSaysWhatHeCanDoWhenAsked() {
         assertTrue(
             "If the user asks what you can do, say in one or two sentences that you can read and explain trouble codes, watch " +
-                "live data while they drive, check maintenance, look at a photo, and help set up an adapter." in instructions,
+                "live data while they drive, check maintenance, look at a photo, help track down a leak, and help set up an adapter." in instructions,
             instructions,
         )
     }

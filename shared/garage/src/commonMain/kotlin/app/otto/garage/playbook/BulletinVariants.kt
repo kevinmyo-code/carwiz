@@ -7,7 +7,9 @@ internal val BULLETIN_VARIANTS = listOf(
         listOf(CarMatch("Ford", setOf("F-150"), 2018..2018, liters = 2.7)),
         codes("P0171", "P0174", "P0172", "P0175"),
         "On 2018 F-150s with the 2.7L EcoBoost, Ford traced these codes to engine computer software or to direct injection fuel " +
-            "injectors leaking down. A dealer reprograms the computer and replaces the injectors if needed.",
+            "injectors leaking down. A dealer updates the software when P2196, P2198, P130D, or a P2BE or P2BF code is also " +
+            "stored. Ford replaces the injectors only on trucks built before July 12, 2018 whose fuel rail pressure falls below " +
+            "10 psi within 30 seconds of shutting the engine off, so ask for that test before paying for injectors.",
         Bulletin("Ford", "TSB 20-2324", 10180534),
     ),
     PlaybookVariant(
@@ -15,15 +17,15 @@ internal val BULLETIN_VARIANTS = listOf(
         codes("P0171", "P0174", "P0172", "P0175"),
         "On 2019-2021 F-150s with the 5.0L built on or before March 4, 2021, Ford traced these codes to engine computer software. " +
             "A dealer reprograms the computer and resets its learned values.",
-        Bulletin("Ford", null, 10225455),
+        Bulletin("Ford", "TSB 22-2393", 10225455),
     ),
     PlaybookVariant(
         listOf(CarMatch("Ford", setOf("F-150"), 2018..2020, liters = 5.0, fuel = Fuel.FlexFuel)),
         codes("P0171", "P0174", "P0172", "P0175"),
-        "On 2018-2020 flex fuel F-150s with the 5.0L, Ford says these codes often come from the engine mislearning the ethanol " +
-            "blend, after refueling with only small amounts of fuel or with an EVAP purge valve stuck open, rather than from a " +
-            "failed fuel part. Check the purge valve first.",
-        Bulletin("Ford", "SSM 48573", 10171964),
+        "On 2018-2020 flex fuel F-150s with the 5.0L, Ford says these codes may come from the engine mislearning the ethanol " +
+            "blend, often after refueling with only small amounts of fuel, or from a failed part. An earlier Ford message named an " +
+            "EVAP purge valve stuck open. Ask how the user refuels, and check the purge valve before buying fuel parts.",
+        Bulletin("Ford", "SSM 49050", 10179316),
     ),
     PlaybookVariant(
         listOf(CarMatch("Ford", setOf("F-150"), 2021..2023, liters = 3.3)),
@@ -48,8 +50,9 @@ internal val BULLETIN_VARIANTS = listOf(
     PlaybookVariant(
         listOf(CarMatch("Ford", setOf("F-150"), 2018..2020, liters = 2.7)),
         codes("P0420", "P0430"),
-        "On 2018-2020 F-150s with the 2.7L EcoBoost, Ford traced these codes to how sensitive the converter monitor is, and to " +
-            "high sulfur fuel. A dealer runs a converter stabilization drive cycle before replacing anything.",
+        "On 2018-2020 F-150s with the 2.7L EcoBoost, Ford says these codes may come from how sensitive the converter monitor is. " +
+            "A dealer records each converter's reading, drives a set pattern for about an hour, once, and replaces a converter " +
+            "only if its reading does not improve. Ask for that drive before paying for a converter.",
         Bulletin("Ford", "TSB 24-2184", 11001582),
     ),
     PlaybookVariant(
@@ -60,11 +63,11 @@ internal val BULLETIN_VARIANTS = listOf(
         Bulletin("Ford", "TSB 26-2067", 11029554),
     ),
     PlaybookVariant(
-        listOf(CarMatch("Mitsubishi", setOf("Outlander"), 2014..2016)),
-        codes("P0171"),
-        "On 2014-2016 Outlanders, Mitsubishi found P0171 can come on falsely, and fixed it with new engine computer software at " +
-            "a dealer.",
-        Bulletin("Mitsubishi", null, 10091904),
+        listOf(outlander(2014..2016, liters = 2.4)),
+        codes("P0171", "P0139"),
+        "On 2014-2016 Outlanders with the 2.4L built before late March 2016, Mitsubishi found P0171 can come on falsely when the car " +
+            "idles in hot weather, and P0139 can come on falsely too. A dealer updates the engine computer.",
+        Bulletin("Mitsubishi", "TSB-16-13-002", 10091904),
     ),
     PlaybookVariant(
         listOf(
@@ -89,36 +92,53 @@ internal val BULLETIN_VARIANTS = listOf(
         codes("P0172"),
         "On 2016-2018 MX-5s driven mostly on short trips that never warm the engine, fuel collects in the oil, which Mazda calls " +
             "normal for a direct injection engine. The first longer drive after that can set P0172. Ask about the user's trips, " +
-            "and check whether the oil level has risen.",
+            "and check whether the oil level has risen. Mazda says to check the oil and change it and the filter right away when " +
+            "the light comes on, and to change oil more often if the trips stay that short. Test: with the engine warm and " +
+            "idling, pull the dipstick out and watch short term fuel trim; a big change points to fuel in the oil.",
         Bulletin("Mazda", null, 10142533),
     ),
     PlaybookVariant(
-        listOf(CarMatch("Honda", setOf("CR-V"), 2007..2008)),
-        codes("P0171"),
-        "On 2007-2008 CR-Vs, Honda found grease from an under-hood fuse box connector can melt, run down the wiring, and drip " +
-            "into the front air-fuel sensor's connector, setting P0171, often with P0134 or P0135. Check that connector.",
-        Bulletin("Honda", null, 10026826),
+        listOf(CarMatch("Honda", setOf("CR-V"), 2007..2009)),
+        codes("P0134", "P0135", "P0171", "P1157"),
+        "On 2007-2008 and some 2009 CR-Vs, Honda found grease from an under-hood fuse box connector can melt, run down the wiring, " +
+            "and drip into the front air-fuel sensor's connector. Test: unplug that four-pin connector and look for grease. Fix: a " +
+            "new sensor and a short extra harness.",
+        Bulletin("Honda", "08-067", 10026826),
     ),
     PlaybookVariant(
         listOf(CarMatch("Honda", setOf("Accord"), 2003..2003)),
         codes("P0171"),
         "On 2003 Accords, Honda found the hose on the intake breather pipe can let the pipe pull off the airflow chamber under " +
-            "heavy throttle. On SULEV models that sets P0171. Check that the breather pipe is attached.",
-        Bulletin("Honda", null, 10003060),
+            "heavy throttle. On SULEV models that sets P0171. Check that the breather pipe is attached. Honda replaced the pipe and " +
+            "hose under a product update, so ask a dealer whether the car had it.",
+        Bulletin("Honda", "03-043", 10003060),
     ),
     PlaybookVariant(
-        listOf(CarMatch("Honda", setOf("Accord", "Element"), 2003..2003)),
+        listOf(CarMatch("Honda", setOf("Accord"), 2003..2003, liters = 2.4)),
         codes("P0420"),
-        "For 2003 Accords and Elements, Honda issued an engine computer software update for P0420. Ask a Honda dealer whether " +
-            "the car has it before buying a converter.",
-        Bulletin("Honda", null, 10014141),
+        "On 2003 four-cylinder Accords other than the SULEV model, Honda found the engine software can misjudge a good catalytic " +
+            "converter and set P0420. Honda says not to replace the converter unless the car has the updated software and the code " +
+            "comes back. Ask a dealer whether it has the update.",
+        Bulletin("Honda", "03-063", null),
     ),
     PlaybookVariant(
-        listOf(CarMatch("Jeep", setOf("Cherokee"), 1996..1996)),
+        listOf(CarMatch("Honda", setOf("Element"), 2003..2003)),
         codes("P0420"),
-        "Chrysler once extended the converter warranty on some 1996 Cherokees for P0420, a failed smog test, or a rattle from " +
-            "under the car, so the original converter is a known weak point. That warranty has long ended.",
-        Bulletin("Chrysler", null, 10018993),
+        "On early 2003 Elements with the manual transmission, Honda found some driving can make the engine software misjudge a " +
+            "good catalytic converter and set P0420. Honda says not to replace the converter unless the car has the updated software " +
+            "and the code comes back. Ask a dealer whether it has the update.",
+        Bulletin("Honda", "03-031", null),
+    ),
+    PlaybookVariant(
+        listOf(
+            CarMatch("Jeep", setOf("Cherokee"), 1996..1996, liters = 4.0),
+            CarMatch("Jeep", setOf("Cherokee"), 1997..1998, liters = 2.5),
+        ),
+        codes("P0420"),
+        "Chrysler recalled 1996 Cherokees with the 4.0L and 1997-1998 Cherokees with the 2.5L in 2006, as emissions recall E22. The " +
+            "dealer updates the engine computer, taps the catalytic converter to listen for a rattle, and replaces it free if it " +
+            "rattles. Ask a Jeep dealer to check the VIN for E22 before paying for a converter.",
+        Bulletin("Chrysler", "Emissions Recall E22", null),
     ),
     PlaybookVariant(
         listOf(CarMatch("Ford", setOf("F-150"), 2011..2012, liters = 3.5, fuel = Fuel.Gasoline)),
@@ -145,11 +165,11 @@ internal val BULLETIN_VARIANTS = listOf(
         Bulletin("Ford", "TSB 19-2384", 10169890),
     ),
     PlaybookVariant(
-        listOf(CarMatch("Mitsubishi", setOf("Outlander"), 2007..2008)),
+        listOf(outlander(2007..2008, liters = 3.0)),
         codes("P0300", "P0301", "P0302", "P0303", "P0304", "P0305", "P0306"),
-        "For 2007-2008 Outlanders, Mitsubishi issued engine computer software for these misfire codes and a rough idle. Ask a " +
-            "dealer whether the car has it before replacing ignition parts.",
-        Bulletin("Mitsubishi", null, 10024797),
+        "For 2007-2008 Outlander V6s that idle rough after a cool start, at about 50 °F, with these misfire codes, Mitsubishi issued " +
+            "engine computer software. Ask a dealer whether the car has it before replacing ignition parts.",
+        Bulletin("Mitsubishi", "TSB-08-13-007", 10024797),
     ),
     PlaybookVariant(
         listOf(
@@ -166,34 +186,28 @@ internal val BULLETIN_VARIANTS = listOf(
         Bulletin("Mitsubishi", "TSB-13-13-001REV", 10172186),
     ),
     PlaybookVariant(
-        N52_CARS,
-        codes("P0300", "P0301", "P0302", "P0303", "P0304", "P0305", "P0306"),
-        "On BMW sixes with the N51 or N52 engine built from April 2006, BMW found the Bosch ignition coils wear out from " +
-            "heating and cooling and cause misfires. At the first failed coil, BMW replaces all six Bosch coils with Delphi " +
-            "coils, part 12 13 8 616 153. Test: swap the misfiring cylinder's coil with its neighbor's, clear the code, and " +
-            "drive; if the misfire follows the coil, that coil is bad. Then check whether the coils say Bosch or Delphi.",
-        Bulletin("BMW", "SI B12 18 14", 10147237),
-    ),
-    PlaybookVariant(
-        listOf(CarMatch("Ford", setOf("F-150"), 2015..2020, liters = 2.7)),
+        listOf(CarMatch("Ford", setOf("F-150"), 2015..2017, liters = 2.7)),
         codes("P0128"),
-        "On 2015-2020 F-150s with the 2.7L EcoBoost, Ford traced P0128, often with other coolant temperature codes, to the " +
+        "On 2015-2017 F-150s with the 2.7L EcoBoost, Ford traced P0128, often with other coolant temperature codes, to the " +
             "coolant temperature sensor or the knock sensor wiring. A dealer replaces both sensors.",
-        Bulletin("Ford", null, 10177705),
+        Bulletin("Ford", "SSM 48991", 10177705),
     ),
     PlaybookVariant(
-        listOf(CarMatch("Mazda", setOf("MX-5", "MX-5 Miata", "Miata"), 2006..2007)),
-        codes("P0455"),
-        "On 2006-2007 MX-5s, Mazda found the fuel cap can seal poorly against the filler pipe and set P0455. Check the cap and " +
-            "the filler neck lip.",
-        Bulletin("Mazda", null, 10032546),
+        listOf(CarMatch("Ford", setOf("F-150"), 2018..2020, liters = 2.7)),
+        codes("P0128"),
+        "On 2018-2020 F-150s with the 2.7L EcoBoost, Ford says P0128, often with other coolant temperature codes or an engine " +
+            "over temperature warning, may come from the coolant temperature sensor's voltage dropping now and then. A dealer " +
+            "fits a heater hose that holds the sensor in a new spot, and a jumper harness. If the over temperature warning " +
+            "shows, treat it as real until the coolant has been checked.",
+        Bulletin("Ford", "TSB 21-2168", 10198582),
     ),
     PlaybookVariant(
         listOf(CarMatch("Mazda", setOf("MX-5", "MX-5 Miata", "Miata"), 2006..2015)),
         codes("P0441", "P0442", "P0455", "P0456"),
         "For 2006-2015 MX-5s, Mazda's leak hunt starts at the fuel cap, which often was not closed right after refueling, and " +
-            "can even set P0441. Mazda says not to touch the cap before a shop tests it, so the leak can be found.",
-        Bulletin("Mazda", null, 10129576),
+            "can even set P0441. If a shop will test the car, Mazda says not to touch the cap first, so the leak can be found. On " +
+            "some early 2006 and 2007 cars the cap itself seals poorly against the filler pipe.",
+        Bulletin("Mazda", "01-002/18", 10129576),
     ),
     PlaybookVariant(
         listOf(CarMatch("Acura", setOf("TSX"), 2011..2013), CarMatch("Acura", setOf("ILX"), 2013..2013)),
@@ -205,27 +219,9 @@ internal val BULLETIN_VARIANTS = listOf(
     PlaybookVariant(
         listOf(CarMatch("Jeep", setOf("Cherokee"), 1999..1999)),
         codes("P0443"),
-        "On 1999 Cherokees, Chrysler found electrical noise through the ignition switch can set P0443, the EVAP purge solenoid " +
-            "circuit, without a bad solenoid.",
-        Bulletin("Chrysler", null, 603111),
-    ),
-    PlaybookVariant(
-        listOf(
-            CarMatch("BMW", setOf("128i"), 2010..2011),
-            CarMatch("BMW", setOf("135i"), 2011..2011),
-            CarMatch("BMW", E9X_328, 2010..2012, liters = 3.0),
-            CarMatch("BMW", setOf("335i", "335xi", "335i xDrive"), 2011..2012),
-            CarMatch("BMW", setOf("528i", "535i", "535i xDrive"), 2011..2011),
-            CarMatch("BMW", setOf("X3"), 2011..2011, liters = 3.0),
-            CarMatch("BMW", setOf("X5"), 2010..2010, liters = 3.0, fuel = Fuel.Gasoline),
-        ),
-        codes("P0011", "P0012", "P0014", "P0015", "P0016", "P0017", "P0340", "P0341"),
-        "On some BMW sixes built from September 2009 to August 2011, to October 2011 for the X3, to April 2012 for the 3 " +
-            "Series, and from October 2009 to March 2010 for the X5, BMW found the bolts on the VANOS gears, the cam timing " +
-            "adjusters, can loosen or break. Signs are a rattle, lost power, and the check engine light; a BMW scanner shows " +
-            "cam timing faults such as 2D5A, 2D5B, 2D60, 2D61, 2D9F, or 2DA1. BMW replaces the damaged VANOS gear, fits new " +
-            "bolts to the other one, and removes any broken bolt pieces, which can mean taking the oil pan off. Ask a BMW " +
-            "dealer to check for an open campaign first. With a rattle and these codes, don't drive it hard, and get it seen soon.",
-        BmwBulletin.VanosGearBolts.source,
+        "On 1999 Cherokees built before December 18, 1998, Chrysler found electrical noise from the ignition switch can set P0443, " +
+            "the EVAP purge solenoid circuit, with a good solenoid. Check the solenoid and its wiring first. If both are good, the fix " +
+            "is an engine computer update.",
+        Bulletin("Chrysler", "18-35-98", 603111),
     ),
 )

@@ -17,8 +17,8 @@ class LiveBoardTest {
 
     private fun at(after: Duration, reading: Reading<Double>) = LiveSample(start + after, reading)
 
-    private fun board(samples: Map<LivePid, List<LiveSample>>, now: Duration = 5.minutes, units: Units = Units.Metric) =
-        LiveBoard.of(CallLive(LiveStatus.Sampling(samples.keys), samples), start + now, units)
+    private fun board(samples: Map<LivePid, List<LiveSample>>, now: Duration = 5.minutes, units: Units = Units.Metric, sweepTook: Duration = Duration.ZERO) =
+        LiveBoard.of(CallLive(LiveStatus.Sampling(samples.keys), samples, sweepTook = sweepTook), start + now, units)
 
     private fun LiveBoard.only() = values.single()
 
@@ -53,6 +53,22 @@ class LiveBoardTest {
     }
 
     @Test
+    fun aValueReadMoreThanAFewSecondsAgoIsNotShownAsTheNewest() {
+        val speed = mapOf(LivePid.EngineSpeed to listOf(at(1.minutes, Reading.Read(2400.0))))
+        assertEquals("2,400", board(speed, now = 1.minutes + 5.seconds).only().newest)
+        val late = board(speed, now = 1.minutes + 6.seconds).only()
+        assertNull(late.newest)
+        assertEquals(ValueStats("2,400", "2,400", "2,400"), late.stats)
+    }
+
+    @Test
+    fun aSlowCarKeepsItsNewestValueUntilTwoMoreSweepsShouldHaveReadIt() {
+        val speed = mapOf(LivePid.EngineSpeed to listOf(at(1.minutes, Reading.Read(2400.0))))
+        assertEquals("2,400", board(speed, now = 1.minutes + 13.seconds, sweepTook = 4.seconds).only().newest)
+        assertNull(board(speed, now = 1.minutes + 14.seconds, sweepTook = 4.seconds).only().newest)
+    }
+
+    @Test
     fun aValueThatNeverReadHasNoStatsAndAnUnbrokenRunOfGaps() {
         val volts = board(mapOf(LivePid.ControlModuleVoltage to listOf(at(4.minutes, Reading.NotRead.NoData), at(5.minutes, Reading.NotRead.NoData)))).only()
         assertNull(volts.newest)
@@ -79,6 +95,22 @@ class LiveBoardTest {
         assertEquals("Coolant", coolant.name)
         assertEquals("°F", coolant.unit)
         assertEquals("212", coolant.newest)
+    }
+
+    @Test
+    fun aTileShortensAUnitThatWouldNotFit() {
+        assertEquals("° BTDC", board(mapOf(LivePid.TimingAdvance to listOf(at(5.minutes, Reading.Read(14.0))))).only().unit)
+    }
+
+    @Test
+    fun onceTheCarStopsAnsweringNoOldValueReadsAsTheNewest() {
+        val samples = mapOf(LivePid.EngineSpeed to listOf(at(4.minutes, Reading.Read(800.0)), at(5.minutes, Reading.Read(820.0))))
+        listOf(LiveStatus.NoAdapter, LiveStatus.CarSilent(Reading.NotRead.NoData), LiveStatus.Asking).forEach { status ->
+            val speed = LiveBoard.of(CallLive(status, samples), start + 5.minutes, Units.Metric).only()
+            assertNull(speed.newest, "$status")
+            assertEquals(ValueStats("800", "820", "810"), speed.stats)
+            assertEquals(2, speed.trace.size)
+        }
     }
 
     @Test

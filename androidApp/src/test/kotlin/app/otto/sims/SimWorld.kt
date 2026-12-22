@@ -36,18 +36,12 @@ import app.otto.voice.FeedbackTool
 import app.otto.voice.KnownIssues
 import app.otto.voice.LanguageModel
 import app.otto.voice.ModelAndTools
-import app.otto.voice.ModelEvent
-import app.otto.voice.ModelMessage
-import app.otto.voice.ModelRequest
 import app.otto.voice.NoKnowledge
-import app.otto.voice.Opening
 import app.otto.voice.Recall
 import app.otto.voice.RecentTurnMarks
 import app.otto.voice.SaveConfirmations
 import app.otto.voice.SetupRetry
 import app.otto.voice.TurnTimer
-import app.otto.voice.demo.NoConsultant
-import app.otto.voice.demo.NoFeedbackBox
 import kotlin.io.path.createTempDirectory
 import kotlin.random.Random
 import kotlin.time.Clock
@@ -55,14 +49,11 @@ import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TimeSource
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
-import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.onEach
-import kotlinx.coroutines.flow.toList
-import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.datetime.TimeZone
 
@@ -73,9 +64,12 @@ class SimWorld(private val scenario: SimScenario) {
     private val gauges = SimGauges(scenario.car.live)
     private val scope = CoroutineScope(SupervisorJob() + clock)
     private val drives = DriveBook(DriveFolder(createTempDirectory("sim-drives").toFile()))
+    private val radio = SimRadio(scenario.car, gauges, scenario.guestCar, if (scenario.adapter == SimAdapter.Unplugged) SimPlug.Unplugged else SimPlug.InUsersCar)
+    private val team = SimTeam()
+    private val background = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val watch = CarWatch(
         scope,
-        SimRadio(scenario.car, gauges, pluggedIn = scenario.adapter != SimAdapter.Unplugged),
+        radio,
         saved,
         SavedHold(HeldText()),
         MutableStateFlow(true),
@@ -90,10 +84,10 @@ class SimWorld(private val scenario: SimScenario) {
     private val setup = GarageAdapterSetup(BluetoothRequest(), { saved.garage.value }, watch.guided::connect)
     private val carTools = GarageCarTools(
         { carSnapshot(saved.garage.value, Clock.System.now(), UNITS) },
-        { adapterSeen(saved.garage.value, watch.state.value, watch.scanning.lastRefresh.value) },
+        { adapterSeen(saved.garage.value, watch.state.value, watch.adapterPlace()) },
         watch.live,
         GarageDetailsBook(saved, Clock.System::now) { CarId("sim-new-car") },
-        GarageMaintenanceBook(saved, Clock.System::now),
+        GarageMaintenanceBook(saved, Clock.System::now, TimeZone::currentSystemDefault),
         SetupRetry(setup),
         GaragePortLocations(checkedPorts),
         { UNITS },
@@ -110,8 +104,10 @@ class SimWorld(private val scenario: SimScenario) {
     suspend fun call(model: LanguageModel): SimRecord = try {
         seed()
         if (scenario.adapter == SimAdapter.Connected) connectBeforeTheCall()
-        talk(RecordedModel(model))
+        val recorded = RecordedModel(model)
+        SimTalk(scenario, answerer(recorded), recorded, background, ::play).talk().copy(afterFailures = afterFailures())
     } finally {
+        background.cancel()
         scope.cancel()
         clock.close()
     }
@@ -123,6 +119,7 @@ class SimWorld(private val scenario: SimScenario) {
             val read = garage.odometerMiles?.let { added.readOdometer(CAR, OdometerReading(Miles(it), Clock.System.now() - TOLD_BEFORE, OdometerSource.Told)) } ?: added
             garage.diagnosis?.let { read.diagnosed(CAR, Clock.System.now() - TOLD_BEFORE, it.codes, it.kinds) } ?: read
         }
+        SimDrives.seed(drives, CAR, scenario.drives, Clock.System.now())
     }
 
     private suspend fun connectBeforeTheCall() {
@@ -132,45 +129,39 @@ class SimWorld(private val scenario: SimScenario) {
             ?: error("the app took no live sweep of the simulated car within $CONNECT_WITHIN: ${watch.live.value.status}")
     }
 
-    private suspend fun talk(model: RecordedModel): SimRecord {
-        val answerer = ModelAndTools(
-            model,
-            CallCarTools(carTools, guestReads(), { ZONE }, choice = GarageCarChoice(saved)),
-            KnownIssues(NoKnowledge),
-            { Recall.Off },
-            TurnTimer(TimeSource.Monotonic) {},
-            NoConsultant,
-            {},
-            SaveConfirmations(Random(1)),
-            FeedbackTool(NoFeedbackBox, RecentTurnMarks()) {},
-            { ZONE },
-            names = GarageNameBook(saved),
-        )
-        answerer.warmUp()
-        val opening = (answerer.opening() as? Opening.OttoAsks)?.question?.also(answerer::said)
-        val turns = mutableListOf<SimTurnRecord>()
-        for (turn in scenario.turns) {
-            play(turn.carDoes)
-            model.turnStarted()
-            val reply = withTimeout(TURN_WITHIN) { answerer.answer(ModelMessage.UserSaid(turn.user)).toList() }.joinToString("") { it.words }.trim()
-            val calls = model.calls()
-            turns += SimTurnRecord(turn.user, reply, calls, model.answers(), turn.expect.failure(reply, calls.map { it.name }))
-        }
-        return SimRecord(opening, turns, afterFailures())
-    }
+    private fun answerer(model: LanguageModel) = ModelAndTools(
+        model,
+        CallCarTools(carTools, guestReads(), { ZONE }, choice = GarageCarChoice(saved)),
+        KnownIssues(NoKnowledge),
+        { Recall.Off },
+        TurnTimer(TimeSource.Monotonic) {},
+        SimConsultant(scenario.consult),
+        {},
+        SaveConfirmations(Random(1)),
+        FeedbackTool(team, RecentTurnMarks()) {},
+        { ZONE },
+        names = GarageNameBook(saved),
+    )
 
     private suspend fun play(steps: List<SimStep>) {
         for (step in steps) {
-            gauges.show(step.live)
+            step.plug?.let(radio::plug)
+            showBetweenSweeps(step.live)
             repeat(step.seconds) { tick() }
         }
-        gauges.show(emptyMap())
+        showBetweenSweeps(emptyMap())
+    }
+
+    private suspend fun showBetweenSweeps(live: Map<SimPid, List<Double>>) {
+        clock.settle(SWEEP_WITHIN)
+        gauges.show(live)
     }
 
     private suspend fun tick() {
         clock.settle(SWEEP_WITHIN)
         val sweepAfter = clock.time.markNow() + LiveRecorder.SAMPLE_EVERY
         clock.skip(LiveRecorder.SAMPLE_EVERY)
+        if (radio.plugged == SimPlug.Unplugged || watch.live.value.status !is LiveStatus.Sampling) return
         withTimeoutOrNull(SWEEP_WITHIN) { watch.live.first { live -> live.samples.isNotEmpty() && live.samples.values.all { it.lastOrNull()?.at?.let { at -> at >= sweepAfter } == true } } }
             ?: error("car_does played a second, but the app took no live sweep within $SWEEP_WITHIN: ${watch.live.value.status}")
     }
@@ -178,33 +169,11 @@ class SimWorld(private val scenario: SimScenario) {
     private suspend fun afterFailures(): List<String> {
         val reloaded = SavedGarage(GarageStore(file, setAside = {})).load()
         val car = reloaded.car(CAR) ?: return listOf("the garage lost the car")
-        return scenario.after.mapNotNull { it.failure(car, Clock.System.now()) }
+        val end = SimEnd(car, Clock.System.now(), team.feedback)
+        return scenario.after.mapNotNull { it.failure(end) }
     }
 
     private fun guestReads() = GarageGuestReads(setup, { saved.garage.value }, { UNITS }, watch.guided::readGuest, watch::callOnGuest, watch::callOnOwnCar)
-
-    private class RecordedModel(private val model: LanguageModel) : LanguageModel by model {
-        private val calls = mutableListOf<SimToolCall>()
-        private var answers = emptyList<String>()
-        private var answersBefore = 0
-
-        fun turnStarted() = synchronized(this) {
-            calls.clear()
-            answersBefore = answers.size
-        }
-
-        fun calls(): List<SimToolCall> = synchronized(this) { calls.toList() }
-
-        fun answers(): List<String> = synchronized(this) { answers.drop(answersBefore) }
-
-        override fun stream(request: ModelRequest): Flow<ModelEvent> {
-            val told = request.conversation.filterIsInstance<ModelMessage.ToolAnswered>().map { "${it.tool}: ${it.result}" }
-            synchronized(this) { if (told.size >= answers.size) answers = told }
-            return model.stream(request).onEach { event ->
-                if (event is ModelEvent.ToolCall) synchronized(this) { calls += SimToolCall(event.name, event.arguments) }
-            }
-        }
-    }
 
     private class HeldText : TextFile {
         @Volatile private var text: String? = null
@@ -222,7 +191,6 @@ class SimWorld(private val scenario: SimScenario) {
         val ZONE: TimeZone = TimeZone.of("America/Los_Angeles")
         val TOLD_BEFORE = 7.days
         val CONNECT_WITHIN = 30.seconds
-        val TURN_WITHIN = 120.seconds
         val SWEEP_WITHIN = 5.seconds
     }
 }

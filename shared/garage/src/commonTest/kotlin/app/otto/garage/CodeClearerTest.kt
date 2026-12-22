@@ -6,9 +6,15 @@ import app.otto.obd.DtcCode
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertIs
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.async
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 
@@ -107,6 +113,51 @@ class CodeClearerTest {
     fun aReReadThatFailsLeavesTheClearUnconfirmedAndStillRecorded() = runTest {
         radio.afterSent = mapOf("04" to mapOf("03" to "NO DATA"))
         val run = watch().clearing.clear() as ClearRun.Sent
+        assertEquals(ClearEnd.Unconfirmed, run.clear.end)
+        assertEquals(listOf(run.clear), car().clears)
+    }
+
+    @Test
+    fun aClearIsNotConfirmedWhileTheEnginesAnswerIsDamagedAndAnotherComputerHasNoCodes() = runTest {
+        radio.replies += "0101" to "410184076500"
+        val ends = listOf("00A\r0:430401330420\r4300", "7F0378\r4300").associateWith { damaged ->
+            radio.afterSent = mapOf("04" to mapOf("03" to damaged))
+            (watch().clearing.clear() as ClearRun.Sent).clear.end
+        }
+        assertEquals(ends.mapValues { ClearEnd.Unconfirmed }, ends)
+    }
+
+    @Test
+    fun aScanThatStartsDuringTheSpeedReadDoesNotPushTheClearIntoTheDrive() = runTest {
+        radio.slowReplies = SlowReplies(backgroundScope, listOf("0902", "03", "07", "0A", "0101", "010D", "04").associateWith { 300.milliseconds })
+        val watch = watch()
+        delay(8.seconds)
+        val link = radio.links.last()
+        val sentBefore = link.sent.size
+        val clear = async { watch.clearing.clear() }
+        while ("010D" !in link.sent.drop(sentBefore)) delay(10.milliseconds)
+        launch { watch.scanNow(civic) }
+        delay(2.seconds)
+        val sentWhileParked = link.sent.toList()
+        link.replies += "010D" to "410D28"
+        assertIs<ClearRun.Sent>(clear.await())
+        assertEquals(1, sentWhileParked.count { it == "04" })
+    }
+
+    @Test
+    fun aLinkThatClosesBeforeTheClearIsSentIsRefusedAndNotFiled() = runTest {
+        val watch = watch()
+        radio.links.last().dropsOn = "010D"
+        assertEquals(ClearRun.Refused(ClearRefusal.NotAnswering), watch.clearing.clear())
+        assertEquals(0, sent("04"))
+        assertEquals(emptyList(), car().clears)
+    }
+
+    @Test
+    fun aLinkThatClosesOnTheClearLeavesItUnconfirmedAndStillRecorded() = runTest {
+        val watch = watch()
+        radio.links.last().dropsOn = "04"
+        val run = watch.clearing.clear() as ClearRun.Sent
         assertEquals(ClearEnd.Unconfirmed, run.clear.end)
         assertEquals(listOf(run.clear), car().clears)
     }

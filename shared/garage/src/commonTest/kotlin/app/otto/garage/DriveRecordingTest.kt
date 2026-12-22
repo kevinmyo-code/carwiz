@@ -85,6 +85,18 @@ internal class DriveRecordingTest : WatchedDriveTest() {
     }
 
     @Test
+    fun aVinThatReadsLateKeepsTheDriveInOnePiece() = runTest {
+        garage.update { it.add(civic, "Civic", civicVin) }
+        carSays(movingAt60)
+        watch().use(obdLink)
+        testScheduler.advanceTimeBy(90.seconds)
+        carSays(vinReply(civicVin))
+        testScheduler.advanceTimeBy(5.minutes)
+        val drive = drives().single()
+        assertTrue(drive.ended - drive.started >= 6.minutes, "lasted ${drive.ended - drive.started}")
+    }
+
+    @Test
     fun aGuestCarRecordsNothing() = runTest {
         garage.update { it.add(civic, "Civic") }
         val watch = watch()
@@ -114,11 +126,11 @@ internal class DriveRecordingTest : WatchedDriveTest() {
     }
 
     @Test
-    fun drivesOlderThanThirtyDaysAreDeletedWhenADriveBegins() = runTest {
-        book.save(RecordedDrive(civic, wallClock - 31.days, wallClock - 31.days + 20.minutes, mapOf(LivePid.VehicleSpeed to listOf(DriveSample(0, 30.0))), emptyList()))
-        book.save(RecordedDrive(civic, wallClock - 29.days, wallClock - 29.days + 20.minutes, mapOf(LivePid.VehicleSpeed to listOf(DriveSample(0, 30.0))), emptyList()))
+    fun aNewDriveKeepsTheOldOnes() = runTest {
+        book.save(RecordedDrive(civic, wallClock - 800.days, wallClock - 800.days + 20.minutes, mapOf(LivePid.VehicleSpeed to listOf(DriveSample(0, 30.0))), emptyList()))
         drivingTheCivic()
-        testScheduler.advanceTimeBy(1.minutes)
-        assertEquals(listOf(wallClock - 29.days), book.startTimes(civic))
+        testScheduler.advanceTimeBy(3.minutes)
+        assertEquals(wallClock - 800.days, book.startTimes(civic).first())
+        assertEquals(2, book.startTimes(civic).size)
     }
 }

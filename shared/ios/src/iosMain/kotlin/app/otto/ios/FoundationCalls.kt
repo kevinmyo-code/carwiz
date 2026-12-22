@@ -29,6 +29,8 @@ internal class FoundationCalls(private val http: FoundationHttp) : Http {
     private fun methodOf(method: HttpMethod): String = when (method) {
         HttpMethod.Get -> "GET"
         HttpMethod.Post -> "POST"
+        HttpMethod.Put -> "PUT"
+        HttpMethod.Patch -> "PATCH"
         HttpMethod.Delete -> "DELETE"
     }
 
@@ -36,7 +38,7 @@ internal class FoundationCalls(private val http: FoundationHttp) : Http {
         request.json?.let { request.headers + (CONTENT_TYPE to JSON) } ?: request.headers
 
     private fun bodyOf(request: BackendRequest): String? = when (request.method) {
-        HttpMethod.Post -> request.json.orEmpty()
+        HttpMethod.Post, HttpMethod.Put, HttpMethod.Patch -> request.json.orEmpty()
         HttpMethod.Get, HttpMethod.Delete -> request.json
     }
 

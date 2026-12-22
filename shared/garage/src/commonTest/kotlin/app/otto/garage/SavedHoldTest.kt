@@ -1,5 +1,6 @@
 package app.otto.garage
 
+import app.otto.model.CarId
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -24,10 +25,40 @@ class SavedHoldTest {
     }
 
     @Test
+    fun theCarTheLinkLastReadIsReadBackWithTheAdapter() = runTest {
+        val obdLink = NearbyAdapter("00:11", "OBDLink CX")
+        val lastReads = listOf(CarId("civic"), null)
+        val readBack = lastReads.map {
+            hold.write(obdLink, it)
+            hold.readLink()
+        }
+        assertEquals(lastReads.map { SavedLink(obdLink, it) }, readBack)
+    }
+
+    @Test
+    fun aFileFromBeforeThatSaysNobodyClaimedTheCarNamesNoCar() = runTest {
+        file.text = """{"address":"00:11","name":"OBDLink CX","lastRead":{}}"""
+        assertEquals(SavedLink(NearbyAdapter("00:11", "OBDLink CX"), lastRead = null), hold.readLink())
+    }
+
+    @Test
     fun releasingTheLinkLeavesNothingToRestore() = runTest {
         hold.write(NearbyAdapter("00:11", "OBDLink CX"))
         hold.write(null)
         assertNull(hold.read())
+    }
+
+    @Test
+    fun onlyAChangeIsWritten() = runTest {
+        val obdLink = NearbyAdapter("00:11", "OBDLink CX")
+        hold.write(null)
+        assertEquals(0, file.writes)
+        hold.write(obdLink)
+        SavedHold(file).write(obdLink)
+        assertEquals(1, file.writes)
+        hold.write(null)
+        hold.write(null)
+        assertEquals(2, file.writes)
     }
 
     @Test

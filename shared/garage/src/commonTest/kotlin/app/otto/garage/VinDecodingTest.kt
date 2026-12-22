@@ -1,11 +1,15 @@
 package app.otto.garage
 
+import app.otto.model.Build
 import app.otto.model.CarDetails
 import app.otto.model.CarId
 import app.otto.model.Engine
 import app.otto.model.Fuel
+import app.otto.model.Plant
 import app.otto.model.Vin
 import app.otto.obd.DebugLog
+import app.otto.sync.Arriving
+import app.otto.sync.PartsChange
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlinx.coroutines.CompletableDeferred
@@ -132,6 +136,39 @@ class VinDecodingTest {
         assertEquals(corolla, car("a").decode)
     }
 
+    private val corollaFromJapan = corolla.copy(details = corolla.details.copy(build = Build(plant = Plant("Toyota City", "Aichi", "Japan"))))
+
+    private suspend fun savedByAnOlderVersion() {
+        saved.update { it.add(CarId("a"), "Corolla", corollaVin).decoded(CarId("a"), corollaVin, corolla.copy(factoryAsked = false)) }
+    }
+
+    @Test
+    fun aFullDecodeFromBeforeTheFactoryDetailsIsLookedUpAgainOnceAndThenKept() = runTest {
+        savedByAnOlderVersion()
+        answers[corollaVin] = corollaFromJapan
+        start().cancel()
+        assertEquals(corollaFromJapan, car("a").decode)
+        start()
+        assertEquals(listOf(corollaVin), asked)
+    }
+
+    @Test
+    fun aFailedLookupKeepsTheOlderDecodeAndIsTriedOnceMoreOnEachRunUntilItSucceeds() = runTest {
+        savedByAnOlderVersion()
+        listOf(VinDecode.Failed(LookupProblem.Unreachable), VinDecode.UnknownVin).forEach { worse ->
+            answers[corollaVin] = worse
+            val run = start()
+            saved.update { it.rename(CarId("a"), "Corolla after $worse") }
+            runCurrent()
+            run.cancel()
+            assertEquals(corolla.copy(factoryAsked = false), car("a").decode)
+        }
+        assertEquals(2, asked.size)
+        answers[corollaVin] = corolla
+        start()
+        assertEquals(corolla, car("a").decode)
+    }
+
     @Test
     fun aWorseAnswerOnALaterRunKeepsTheEarlierDecode() = runTest {
         answers[corollaVin] = partial
@@ -166,5 +203,34 @@ class VinDecodingTest {
         answer.complete(corolla)
         runCurrent()
         assertEquals(emptyList(), saved.garage.value!!.cars)
+    }
+
+    @Test
+    fun aCarThatSyncPlacedIsDecodedAndDecodedAgainWhenItsVinChanges() = runTest {
+        answers[corollaVin] = corolla
+        answers[civicVin] = partial
+        val synced = SyncedGarage(saved, DebugLog.Off) {}
+        suspend fun arrives(vin: Vin) {
+            synced.update(Arriving.Nothing) { PartsChange(parts(carKey("a") to """{"vin":"${vin.value}"}""", carKey("a", "name") to """{"name":"Mum's"}"""), emptySet()) { null } }
+        }
+        start()
+        listOf(corollaVin to corolla, civicVin to partial, corollaVin to corolla).forEach { (vin, decode) ->
+            arrives(vin)
+            runCurrent()
+            assertEquals(decode, car("a").decode)
+            assertEquals("Mum's", car("a").name)
+        }
+    }
+
+    @Test
+    fun aCarThatComesBackAfterAnEraseIsDecodedAgain() = runTest {
+        answers[corollaVin] = corolla
+        start()
+        repeat(2) {
+            saved.erase()
+            saved.update { it.add(CarId("a"), "Corolla", corollaVin) }
+            runCurrent()
+            assertEquals(corolla, car("a").decode)
+        }
     }
 }

@@ -13,23 +13,40 @@ class Car internal constructor(
     val protocol: ObdProtocol?,
     private val beforeEachRequest: suspend () -> Unit = {},
 ) {
-    private val noDataMeansAsleep = protocol?.isCan != true
+    private val olderThanCan = protocol?.isCan != true
 
-    suspend fun vin(): Reading<Vin> = ask(listOf(0x09, 0x02), HiddenReply.Vin).decode(::vinOf).also { elm.log("read VIN: ${it::class.simpleName}") }
+    suspend fun vin(): Reading<Vin> = answers(listOf(0x09, 0x02), HiddenReply.Vin, noDataLosesTheNextAnswer = olderThanCan)
+        .decode { vinOf(it.messages) }
+        .also { elm.log("read VIN: ${it::class.simpleName}") }
 
-    suspend fun codes(kind: CodeKind): Reading<List<DtcCode>> {
-        val protocol = protocol ?: return Reading.NotRead.ProtocolUnknown.logged("$kind codes")
-        return ask(listOf(kind.service)).decode { messages ->
-            messages.flatMap { codesIn(it, protocol.isCan) }.distinct()
-        }.logged("$kind codes")
+    suspend fun codes(kind: CodeKind): Reading<List<DtcCode>> = when (kind) {
+        CodeKind.Stored -> storedCodes(listed(kind), readiness())
+        CodeKind.Pending, CodeKind.Permanent -> listed(kind).decode { list -> list.codes.takeIf { list.whole }?.distinct() }.logged("$kind codes")
+    }
+
+    internal suspend fun storedCodes(listed: Reading<ListedCodes>, readiness: Reading<Readiness>): Reading<List<DtcCode>> {
+        val counted = (readiness as? Reading.Read)?.value?.storedCodeCount
+        val settled = if (listed.fallsShortOf(counted)) {
+            elm.log("asking again for the stored codes: counted=$counted listed=$listed")
+            listed.settledBy(listed(CodeKind.Stored), counted)
+        } else {
+            listed.decode { it.codes.distinct() }
+        }
+        return settled.logged("${CodeKind.Stored} codes")
+    }
+
+    internal suspend fun listed(kind: CodeKind): Reading<ListedCodes> {
+        val protocol = protocol ?: return Reading.NotRead.ProtocolUnknown
+        return answers(listOf(kind.service)).decode { listedIn(it, protocol.isCan) }
     }
 
     suspend fun clearCodes(): ClearReply {
         beforeEachRequest()
-        return elm.clear().also { elm.log("clear codes: $it") }
+        return elm.clearIfParked().also { elm.log("clear codes: $it") }
     }
 
-    suspend fun readiness(): Reading<Readiness> = ask(listOf(0x01, 0x01)).decode(::readinessOf).logged("readiness")
+    suspend fun readiness(): Reading<Readiness> =
+        answers(listOf(0x01, 0x01)).decode { answers -> readinessOf(answers.messages).takeIf { answers.whole } }.logged("readiness")
 
     suspend fun supportedLive(): Reading<LiveSupport> = supported(liveRanges) { listOf(LIVE_SERVICE, it) }.decode { supported ->
         LiveSupport(livePidsIn(supported), OxygenSensorLayout.reportedIn(supported))
@@ -48,8 +65,30 @@ class Car internal constructor(
         is Reading.Read -> SinceCodesCleared(count(ClearedPid.WarmUps, supported.value), count(ClearedPid.Kilometres, supported.value))
     }.also { elm.log("read since codes cleared: warm-ups ${it.warmUps.withoutCount()}, kilometres ${it.kilometres.withoutCount()}") }
 
+    internal suspend fun kilometresCounted(): KilometresCounted? {
+        val supported = (supported(sinceClearedRanges) { listOf(LIVE_SERVICE, it) } as? Reading.Read)?.value.orEmpty()
+        if (ClearedPid.Kilometres.pid !in supported) return null.also { elm.log("read distance count: not reported") }
+        val request = listOf(LIVE_SERVICE, ClearedPid.Kilometres.pid)
+        val read = answers(request, HiddenReply.SinceCleared).decode { answers ->
+            answers.messages.takeIf { answers.whole }?.mapNotNull { ClearedPid.Kilometres.countIn(it.drop(request.size)) }?.filterNot(ClearedCount::atLeast)
+        }
+        val counts = (read as? Reading.Read)?.value.orEmpty().map(ClearedCount::value)
+        elm.log("read distance count: from ${counts.size} computers")
+        return counts.maxOrNull()?.let { KilometresCounted(it, counts.size) }
+    }
+
     private suspend fun count(pid: ClearedPid, supported: Set<Int>): Reading<ClearedCount> =
         if (pid.pid in supported) value(listOf(LIVE_SERVICE, pid.pid), pid::countIn, HiddenReply.SinceCleared) else Reading.NotRead.NoData
+
+    internal suspend fun outsideAir(): OutsideAir? {
+        val supported = (supported(outsideRanges) { listOf(LIVE_SERVICE, it) } as? Reading.Read)?.value.orEmpty()
+        val read = OutsideAir(outside(OutsidePid.Temperature, supported), outside(OutsidePid.Pressure, supported))
+        elm.log("read outside air: temperature ${read.celsius != null}, pressure ${read.pressureKpa != null}")
+        return read.takeIf { it != OutsideAir() }
+    }
+
+    private suspend fun outside(pid: OutsidePid, supported: Set<Int>): Double? =
+        if (pid.pid in supported) (value(listOf(LIVE_SERVICE, pid.pid), pid::valueIn, HiddenReply.OutsideAir) as? Reading.Read)?.value else null
 
     suspend fun freezeFrame(): Reading<FreezeFrame> = freezeFrame(cap = null)
 
@@ -115,9 +154,11 @@ class Car internal constructor(
 
     internal fun waitingBeforeEachRequest(wait: suspend () -> Unit): Car = Car(elm, protocol, wait)
 
-    private suspend fun ask(request: List<Int>, hides: HiddenReply? = null): Reading<List<List<Int>>> {
+    private suspend fun ask(request: List<Int>, hides: HiddenReply? = null): Reading<List<List<Int>>> = answers(request, hides).decode { it.messages }
+
+    private suspend fun answers(request: List<Int>, hides: HiddenReply? = null, noDataLosesTheNextAnswer: Boolean = false): Reading<CarAnswers> {
         beforeEachRequest()
-        return elm.request(request, noDataMeansAsleep = noDataMeansAsleep, hides = hides)
+        return elm.request(request, noDataMeansAsleep = olderThanCan, hides = hides, noDataLosesTheNextAnswer = noDataLosesTheNextAnswer)
     }
 
     private fun <T> Reading<T>.logged(what: String): Reading<T> = also { elm.log("read $what: $it") }
@@ -133,7 +174,7 @@ private fun Reading<ClearedCount>.withoutCount(): String = when (this) {
     is Reading.NotRead -> toString()
 }
 
-private const val LIVE_SERVICE = 0x01
+internal const val LIVE_SERVICE = 0x01
 private const val VIN_LENGTH = 17
 private const val VIN_ITEM_COUNT = 1
 private const val LEGACY_VIN_LINES = 5
@@ -141,14 +182,6 @@ private const val LEGACY_VIN_LINE_BYTES = 4
 private val PRINTABLE = 0x20..0x7E
 
 private fun livePidsIn(supported: Set<Int>): Set<LivePid> = LivePid.entries.filter { it.pid in supported }.toSet()
-
-private fun codesIn(message: List<Int>, can: Boolean): List<DtcCode> {
-    val payload = message.drop(1)
-    val codeBytes = if (can) payload.drop(1).take(2 * (payload.firstOrNull() ?: 0)) else payload
-    return codeBytes.chunked(2)
-        .filter { it.size == 2 && (it[0] != 0 || it[1] != 0) }
-        .map { DtcCode.of(it[0], it[1]) }
-}
 
 private fun vinOf(messages: List<List<Int>>): Vin? {
     val candidates = messages.mapNotNull(::vinInMessage).ifEmpty { legacyVins(messages) }

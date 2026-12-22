@@ -193,6 +193,17 @@ internal class DriveAlertTurnTest : CoordinatedCallTest() {
     }
 
     @Test
+    fun aNoiseWhileOttoThinksAboutAnAlertLetsHimSayItOnce() = runTest {
+        val turns = ScriptedTurns(3_101L to TurnEvent.UserStarted(), 3_500L to TurnEvent.UserFinished(TurnEndReason.Early), 60_000L to TurnEvent.MicCut)
+        val call = CoordinatedCall(this, turns, heard = listOf(""), sentenceAudio = 2_000.milliseconds, replyAudioPlays = true)
+        call.raise(3_000, heat)
+        call.coordinator.call()
+        assertEquals(listOf<ModelMessage.FromUser>(drive(heat)), call.answerer.turns)
+        assertEquals(listOf("You have ", "one code."), call.speechOut.spoken)
+        assertEquals(emptyList(), unsaid)
+    }
+
+    @Test
     fun aHoldThatCutsADriveTurnBeforeItsFirstAudioSpeaksItOnResume() = runTest {
         val call = CoordinatedCall(this, ScriptedTurns(400_000L to TurnEvent.MicCut))
         call.raise(10_000, heat)

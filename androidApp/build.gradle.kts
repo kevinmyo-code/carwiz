@@ -6,6 +6,11 @@ plugins {
     alias(libs.plugins.kotlin.compose)
 }
 
+if (file("google-services.json").exists()) {
+    pluginManager.apply(libs.plugins.google.services.get().pluginId)
+    pluginManager.apply(libs.plugins.firebase.crashlytics.get().pluginId)
+}
+
 val localProperties = Properties().apply {
     providers.fileContents(rootProject.layout.projectDirectory.file("local.properties")).asText.orNull?.let { load(it.reader()) }
 }
@@ -17,6 +22,8 @@ val bedrockRegion: String = setting("BEDROCK_REGION").ifEmpty { "us-east-2" }
 check(bedrockRegion.matches(Regex("[a-z]{2}(-[a-z]+)+-[0-9]+"))) { "BEDROCK_REGION must be an AWS region such as us-east-2, got $bedrockRegion" }
 val backendUrl: String = setting("OTTO_BACKEND_URL")
 check(backendUrl.isEmpty() || backendUrl.matches(Regex("https://[A-Za-z0-9.-]+(:[0-9]+)?/?"))) { "OTTO_BACKEND_URL must be an https:// origin, got $backendUrl" }
+val googleWebClientId: String = setting("OTTO_GOOGLE_WEB_CLIENT_ID")
+check(googleWebClientId.isEmpty() || googleWebClientId.matches(Regex("[0-9]+-[a-z0-9]+\\.apps\\.googleusercontent\\.com"))) { "OTTO_GOOGLE_WEB_CLIENT_ID must be a Google Web client id such as 123-abc.apps.googleusercontent.com, got $googleWebClientId" }
 
 val playVersionCode: Int = providers.gradleProperty("otto.versionCode").get().let { raw ->
     checkNotNull(raw.toIntOrNull()?.takeIf { it in 1..2_100_000_000 }) { "otto.versionCode must be a whole number from 1 to 2100000000, got $raw" }
@@ -50,6 +57,7 @@ android {
         versionCode = playVersionCode
         versionName = providers.gradleProperty("otto.versionName").get()
         buildConfigField("String", "OTTO_BACKEND_URL", "\"$backendUrl\"")
+        buildConfigField("String", "OTTO_GOOGLE_WEB_CLIENT_ID", "\"$googleWebClientId\"")
     }
 
     signingConfigs {
@@ -92,6 +100,7 @@ kotlin {
 
 dependencies {
     implementation(project(":shared:model"))
+    implementation(project(":shared:sync"))
     implementation(project(":shared:obd"))
     implementation(project(":shared:garage"))
     implementation(project(":shared:voice"))
@@ -104,12 +113,24 @@ dependencies {
     implementation(libs.compose.material3)
     implementation(libs.compose.ui.tooling.preview)
     implementation(libs.androidx.activity.compose)
+    implementation(libs.androidx.credentials)
+    implementation(libs.androidx.credentials.play.services)
+    implementation(libs.googleid)
     implementation(libs.androidx.exifinterface)
     implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.androidx.lifecycle.viewmodel)
     implementation(libs.okhttp)
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.onnxruntime.android)
+    implementation(platform(libs.firebase.bom))
+    implementation(libs.firebase.crashlytics)
+    implementation(libs.firebase.messaging)
+    implementation(libs.play.integrity)
+    implementation(libs.kotlinx.coroutines.play.services)
+    implementation(libs.play.app.update)
+    constraints {
+        implementation(libs.androidx.fragment) { because("Play's app-update library brings a Fragment too old for registerForActivityResult") }
+    }
     debugImplementation(libs.compose.ui.test.manifest)
     debugImplementation(libs.compose.ui.tooling)
     testImplementation(project(":shared:voicetest"))
@@ -150,20 +171,30 @@ val replayTurnEndsTask = "replayTurnEnds"
 
 val simulateCallsTest = "**/sims/SimulateCalls.class"
 val simulateCallsTask = "simulateCalls"
-val simScenarios = rootProject.layout.projectDirectory.dir("tools/sims/scenarios")
+val simJourneys = rootProject.layout.projectDirectory.dir("tools/sims/journeys")
+val simFeatures = rootProject.layout.projectDirectory.file("tools/sims/features.json")
 val promoCars = rootProject.layout.projectDirectory.dir("tools/promo")
-val simCases = providers.gradleProperty("otto.sims.dir").map { rootProject.layout.projectDirectory.dir(it) }.getOrElse(simScenarios)
+val syncVectors = rootProject.layout.projectDirectory.file("tools/sync/vectors.json")
+val simCases = providers.gradleProperty("otto.sims.dir").map { rootProject.layout.projectDirectory.dir(it) }.getOrElse(simJourneys)
 
 class GateCasesFolder(@get:InputDirectory @get:PathSensitive(PathSensitivity.RELATIVE) val folder: Directory) : CommandLineArgumentProvider {
     override fun asArguments() = listOf("-Dotto.gates.cases=${folder.asFile.absolutePath}")
 }
 
-class SimScenariosFolder(@get:InputDirectory @get:PathSensitive(PathSensitivity.RELATIVE) val folder: Directory) : CommandLineArgumentProvider {
-    override fun asArguments() = listOf("-Dotto.sims.scenarios=${folder.asFile.absolutePath}")
+class SimJourneysFolder(@get:InputDirectory @get:PathSensitive(PathSensitivity.RELATIVE) val folder: Directory) : CommandLineArgumentProvider {
+    override fun asArguments() = listOf("-Dotto.sims.journeys=${folder.asFile.absolutePath}")
+}
+
+class SimFeaturesFile(@get:InputFile @get:PathSensitive(PathSensitivity.RELATIVE) val file: RegularFile) : CommandLineArgumentProvider {
+    override fun asArguments() = listOf("-Dotto.sims.features=${file.asFile.absolutePath}")
 }
 
 class PromoCarsFolder(@get:InputDirectory @get:PathSensitive(PathSensitivity.RELATIVE) val folder: Directory) : CommandLineArgumentProvider {
     override fun asArguments() = listOf("-Dotto.promo.cars=${folder.asFile.absolutePath}")
+}
+
+class SyncVectorsFile(@get:InputFile @get:PathSensitive(PathSensitivity.NONE) val file: RegularFile) : CommandLineArgumentProvider {
+    override fun asArguments() = listOf("-Dotto.sync.vectors=${file.asFile.absolutePath}")
 }
 
 tasks.withType<Test>().configureEach {
@@ -173,8 +204,10 @@ tasks.withType<Test>().configureEach {
     if (name != simulateCallsTask) exclude(simulateCallsTest)
     if (name != replayTurnEndsTask) exclude(turnEndReplayTest)
     jvmArgumentProviders += GateCasesFolder(gateCases)
-    jvmArgumentProviders += SimScenariosFolder(if (name == simulateCallsTask) simCases else simScenarios)
+    jvmArgumentProviders += SimJourneysFolder(if (name == simulateCallsTask) simCases else simJourneys)
+    jvmArgumentProviders += SimFeaturesFile(simFeatures)
     jvmArgumentProviders += PromoCarsFolder(promoCars)
+    jvmArgumentProviders += SyncVectorsFile(syncVectors)
 }
 
 val turnModelTest = tasks.register<Test>(turnModelTestTask) {
@@ -233,7 +266,7 @@ tasks.register<JavaExec>("serveSimCar") {
 }
 
 tasks.register<Test>(simulateCallsTask) {
-    description = "Runs every scenario in tools/sims/scenarios, or in the folder that -Potto.sims.dir names, as a typed call against Claude Haiku 4.5 on Amazon Bedrock, over a simulated car and the app's own garage. See tools/sims/README.md."
+    description = "Runs every journey in tools/sims/journeys, or every case in the folder that -Potto.sims.dir names, as a typed call against Claude Haiku 4.5 on Amazon Bedrock, over a simulated car and the app's own garage. See tools/sims/README.md."
     val unitTest = tasks.named<Test>("testDebugUnitTest").get()
     testClassesDirs = unitTest.testClassesDirs
     classpath = unitTest.classpath

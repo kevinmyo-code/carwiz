@@ -67,7 +67,7 @@ class GarageScreenTest {
     private var disconnected = 0
     private var adapterOpened = 0
 
-    private fun show(link: LinkState = LinkState.Idle, notificationsOff: Boolean = false, held: NearbyAdapter? = link.heldAdapter, garage: Garage = this.garage, callLive: Boolean = false) = compose.setContent {
+    private fun show(link: LinkState = LinkState.Idle, notificationsOff: Boolean = false, held: NearbyAdapter? = link.heldAdapter, garage: Garage = this.garage, callLive: Boolean = false, synced: Boolean = false) = compose.setContent {
         OttoTheme {
             GarageScreen(
                 garage = garage,
@@ -77,6 +77,7 @@ class GarageScreenTest {
                 scan = ScanState.Idle,
                 scanActions = ScanActions({}, {}, {}, {}, {}),
                 callLive = callLive,
+                synced = synced,
                 onSelect = { selected += it },
                 onOpen = { opened += it },
                 onAnotherCar = { pickedAnother++ },
@@ -202,6 +203,26 @@ class GarageScreenTest {
         compose.onNodeWithText("Delete Weekend truck?").assertExists()
         compose.onNodeWithText("Delete").performClick()
         assertEquals(listOf(CarId("Weekend truck")), deleted)
+    }
+
+    private fun askToDeleteTheTruck() {
+        scrollTo(hasContentDescription("Delete Weekend truck"))
+        compose.onNodeWithContentDescription("Delete Weekend truck").performClick()
+        compose.onNodeWithText("Delete Weekend truck?").assertExists()
+    }
+
+    @Test
+    fun deletingACarWhileSignedInSaysThatItGoesOnAllPhones() {
+        show(synced = true)
+        askToDeleteTheTruck()
+        compose.onNodeWithText("You're signed in, so this happens on all your phones.").assertExists()
+    }
+
+    @Test
+    fun deletingACarWhileSignedOutSaysNothingOfOtherPhones() {
+        show(synced = false)
+        askToDeleteTheTruck()
+        compose.onNodeWithText("You're signed in, so this happens on all your phones.").assertDoesNotExist()
     }
 
     @Test

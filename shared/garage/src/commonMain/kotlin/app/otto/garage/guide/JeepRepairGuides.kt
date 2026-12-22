@@ -2,95 +2,16 @@ package app.otto.garage.guide
 
 import app.otto.garage.playbook.CarMatch
 
-internal val JEEP_REPAIR_GUIDES = listOf(
-    RepairGuide(
-        id = "xj-crank-position-sensor",
-        title = "Crankshaft position sensor",
-        cars = listOf(CarMatch("Jeep", setOf("Cherokee"), 1987..2001, liters = 4.0)),
-        signs = "On the XJ Cherokee, a worn or corroded crank sensor makes the engine stall, often once it is warm, and then " +
-            "refuse to restart for a while, because the computer shuts the engine off when the sensor signal drops.",
-        difficulty = Difficulty.Moderate,
-        time = "1 to 2 hours",
-        tools = listOf(
-            "Floor jack and jack stands",
-            "Ratchet with an 11 millimeter socket, or 13 millimeter on later models",
-            "Several extensions and a universal joint",
-            "Magnetic socket insert or long needle-nose pliers",
-            "Work light",
-        ),
-        parts = listOf(
-            "Crankshaft position sensor",
-            "Dielectric grease",
-        ),
-        steps = listOf(
-            "Park on level ground, raise the Jeep, and set it on jack stands.",
-            "Disconnect the negative battery cable and move it away from the post.",
-            "From underneath, find the sensor at the back of the engine on the driver side, where the bell housing meets the block. A black wire runs up from it.",
-            "Reach the two sensor bolts with a long extension, a universal joint, and a second extension.",
-            "Remove both bolts, holding each one with a magnet or pliers so it does not drop into the bell housing.",
-            "Unbolt the two brackets that hold the sensor wire to the engine.",
-            "Pull the sensor out and unplug its wire at the connector.",
-            "Hold the new sensor in place and start both bolts by hand so they go in straight, then tighten them firmly.",
-            "Put dielectric grease in the connector, plug it in, and clip the wire back into its brackets.",
-            "Reconnect the battery, start the engine, and drive long enough to be sure the stalling has stopped.",
-        ),
-        cautions = listOf(
-            "Never get under the Jeep on a jack alone. Use jack stands.",
-            "A dropped bolt can fall into the bell housing. Hold each one as it comes out.",
-            "Route the new wire away from the exhaust, using the original brackets.",
-        ),
-        source = "https://www.cherokeeforum.com/how-tos/a/jeep-cherokee-1984-2001-how-to-replace-crankshaft-position-sensor-398969",
-    ),
-    RepairGuide(
-        id = "xj-thermostat",
-        title = "Thermostat",
-        cars = listOf(CarMatch("Jeep", setOf("Cherokee"), 1987..2001, liters = 4.0)),
-        signs = "A thermostat stuck open makes the 4.0 warm up slowly, gives weak heat, and can set P0128. One stuck shut " +
-            "makes the temperature gauge climb toward overheating.",
-        difficulty = Difficulty.Easy,
-        time = "1 hour",
-        tools = listOf(
-            "3/8 inch ratchet and extension",
-            "1/2 inch socket",
-            "Torque wrench",
-            "Flat screwdriver and pliers",
-            "Gasket scraper or razor blade",
-            "Penetrating oil and anti-seize",
-            "Drain pan and funnel",
-        ),
-        parts = listOf(
-            "Thermostat",
-            "Thermostat housing gasket",
-            "Coolant",
-        ),
-        steps = listOf(
-            "Let the engine cool completely before you open anything.",
-            "Drain some coolant into a pan by pulling the lower radiator hose on the driver side, or by opening the radiator drain cock.",
-            "Unplug the temperature sensor on the housing, if there is one, and take the upper hose off the housing.",
-            "Spray the housing bolts with penetrating oil, remove them, and pry the housing free.",
-            "Note which way the thermostat faces, then lift it out.",
-            "Scrape all of the old gasket off the housing and the engine, then wipe both faces clean.",
-            "Set the new thermostat in with the spring side toward the engine, then place the new gasket and the housing.",
-            "Put anti-seize on the bolts and tighten them evenly, to about 13 foot pounds.",
-            "Reconnect the hoses and the sensor, and refill the coolant.",
-            "Start the engine with the heater on, watch for leaks, and top up as the level drops.",
-            "Confirm the gauge settles at normal and the heater blows hot.",
-        ),
-        cautions = listOf(
-            "Never open the cooling system on a warm engine. Hot coolant causes serious burns.",
-            "A thermostat put in backward makes the engine overheat.",
-            "Tighten the housing bolts evenly, or the housing can crack or leak.",
-            "Air works out over the next few drives. Check and top up the coolant when the engine is cold.",
-        ),
-        source = "https://www.cherokeeforum.com/how-tos/a/jeep-cherokee-1984-2001-how-to-replace-thermostat-399026",
-    ),
+internal val PENTASTAR_JEEPS = listOf(
+    CarMatch("Jeep", setOf("Wrangler", "Wrangler Unlimited"), 2012..2018, liters = 3.6),
+    CarMatch("Jeep", setOf("Grand Cherokee"), 2011..2021, liters = 3.6),
+)
+
+internal val JEEP_REPAIR_GUIDES = JEEP_XJ_REPAIR_GUIDES + listOf(
     RepairGuide(
         id = "pentastar-oil-filter-housing",
         title = "Oil filter housing and oil cooler",
-        cars = listOf(
-            CarMatch("Jeep", setOf("Wrangler"), 2012..2018, liters = 3.6),
-            CarMatch("Jeep", setOf("Grand Cherokee"), 2011..2021, liters = 3.6),
-        ),
+        cars = PENTASTAR_JEEPS,
         signs = "The 3.6 Pentastar's plastic oil filter housing cracks or its seals fail with heat, so oil or coolant leaks into " +
             "the valley between the cylinder banks and down the back of the engine, and the oil or coolant level drops.",
         difficulty = Difficulty.Hard,
@@ -103,29 +24,32 @@ internal val JEEP_REPAIR_GUIDES = listOf(
             "Drain pans for oil and coolant",
         ),
         parts = listOf(
-            "Oil filter housing, such as the Dorman aluminum 926-959 or 926-876, with new O-rings",
+            "Oil filter housing with new O-rings, ordered by VIN. The Dorman aluminum 926-876 is for 2014 and later engines",
+            "Or the seal kit alone, Mopar 68191356, if the housing is not cracked. On 2014 engines, Chrysler replaces the housing",
             "Upper and lower intake manifold gaskets",
-            "Oil filter of the style that fits the new housing",
-            "Oil and Mopar-spec coolant",
+            "Oil filter of the style that fits the housing: Mopar 68079744 for 2011 to 2013, 68191349 for 2014 and later",
+            "Oil, and Mopar coolant for the year: HOAT for 2011 and 2012, OAT for 2013 and later",
         ),
         steps = listOf(
             "Confirm the leak first. Shine a bright light into the valley under the intake and look for wet oil or coolant around the housing.",
-            "With the engine cold, disconnect the battery, remove the engine cover, and remove the intake tube to the throttle body.",
+            "With the engine cold and the battery still connected, relieve the fuel pressure. Take off the fuel cap, cut power to the fuel pump at its relay or its connector, start the engine and let it stall, crank it once more, and switch off.",
+            "Disconnect the battery, remove the engine cover, and remove the intake tube to the throttle body.",
             "Drain the coolant, and take a photo of every connector and hose before you unplug it.",
             "Unplug the electrical connectors and vacuum lines on the upper intake, remove its bolts and support brackets, and lift it off.",
-            "Disconnect the fuel line and the injector connectors. Leave the fuel rails and injectors on the lower intake.",
+            "Hold a rag under the fuel line fitting and disconnect it, then unplug the injectors. Leave the fuel rails and injectors on the lower intake.",
             "Remove the lower intake with the rails attached, and cover the open intake ports with clean rags.",
             "Unplug the sensors, disconnect the hoses, unbolt the housing, and lift it out.",
             "Move the sensors and the oil cooler to the new housing using the new O-rings, and clean the area underneath.",
-            "Bolt the new housing down and tighten it to the factory torque in a cross pattern.",
+            "Bolt the housing down. Tighten its five bolts to 12 newton meters, about 9 foot pounds, in the numbered order on the part's instruction sheet.",
             "Refit the lower intake with new gaskets, then the upper intake, and reconnect everything from your photos.",
             "Fit the right oil filter, top up the oil, refill the coolant, and bleed the air out.",
             "Start the engine and check for leaks at the housing and the fuel line.",
         ),
         cautions = listOf(
-            "Relieve fuel pressure before you open the fuel line, and keep sparks and flames away.",
+            "Gasoline sprays out if you open the fuel line under pressure. Relieve the pressure before the battery comes off, and keep sparks and flames away.",
+            "Never mix HOAT and OAT coolant. The mix corrodes the engine and leaves debris in the coolant. If they were mixed, flush the system.",
             "Do not let anything fall into the open intake ports.",
-            "Some housings need a different oil filter style. The wrong filter can leave the engine with no oil pressure.",
+            "The two oil filter styles do not swap. The wrong one ruins the engine.",
             "Early 2011 to 2013 engines have a housing with a bypass valve, and some aftermarket housings do not fit them. Check fitment for your year.",
             "Bleed the cooling system fully. Trapped air causes overheating and no cabin heat.",
             "This is a long job with the intake off. If you are not comfortable with that, a shop is the better choice.",

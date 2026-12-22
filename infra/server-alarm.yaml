@@ -1,0 +1,115 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: >-
+  Otto server alarm: a function asks the server a question every minute, and an
+  alarm emails you when 5 answers in a row are missing or wrong. Deploy in
+  us-east-2, because the account allows no other region. See
+  docs/server-down.md#how-the-alarms-work.
+
+Parameters:
+  AlertEmail:
+    Type: String
+    AllowedPattern: .+@.+
+    Description: The address that gets the alarm. AWS sends it a confirmation link first.
+  Server:
+    Type: String
+    AllowedPattern: https://[^/]+
+    Description: The address of the server, with https:// in front and no slash at the end.
+
+Resources:
+  Emails:
+    Type: AWS::SNS::Topic
+
+  EmailSubscription:
+    Type: AWS::SNS::Subscription
+    Properties:
+      TopicArn: !Ref Emails
+      Protocol: email
+      Endpoint: !Ref AlertEmail
+
+  QuestionRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: lambda.amazonaws.com
+            Action: sts:AssumeRole
+      ManagedPolicyArns:
+        - arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole
+
+  QuestionLog:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      RetentionInDays: 14
+
+  Question:
+    Type: AWS::Lambda::Function
+    Properties:
+      Description: Fails unless Otto's server looks up a made-up install in its database and refuses it.
+      Runtime: python3.14
+      Handler: index.ask
+      Timeout: 30
+      Role: !GetAtt QuestionRole.Arn
+      LoggingConfig:
+        LogGroup: !Ref QuestionLog
+      Environment:
+        Variables:
+          SERVER: !Ref Server
+      Code:
+        ZipFile: |
+          import os
+          import urllib.error
+          import urllib.request
+
+
+          def ask(event, context):
+              question = urllib.request.Request(os.environ["SERVER"] + "/install", headers={"Authorization": "Bearer made-up"})
+              try:
+                  with urllib.request.urlopen(question, timeout=20) as answer:
+                      raise RuntimeError(f"The server answered {answer.status}")
+              except urllib.error.HTTPError as answer:
+                  if answer.code != 401:
+                      raise
+
+  EveryMinute:
+    Type: AWS::Events::Rule
+    Properties:
+      ScheduleExpression: rate(1 minute)
+      Targets:
+        - Id: question
+          Arn: !GetAtt Question.Arn
+
+  EveryMinuteMayAsk:
+    Type: AWS::Lambda::Permission
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName: !Ref Question
+      Principal: events.amazonaws.com
+      SourceArn: !GetAtt EveryMinute.Arn
+
+  Alarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: Otto's server
+      AlarmDescription: >-
+        ALARM means that Otto's server is down. OK means that it works.
+        INSUFFICIENT_DATA means that nobody is asking the server, so the alarm itself is broken.
+        What to do: https://github.com/kevinmyo-code/carwiz/blob/dev/docs/server-down.md
+      Namespace: AWS/Lambda
+      MetricName: Errors
+      Dimensions:
+        - Name: FunctionName
+          Value: !Ref Question
+      Statistic: Sum
+      Period: 60
+      EvaluationPeriods: 5
+      ComparisonOperator: GreaterThanThreshold
+      Threshold: 0
+      AlarmActions:
+        - !Ref Emails
+      OKActions:
+        - !Ref Emails
+      InsufficientDataActions:
+        - !Ref Emails

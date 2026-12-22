@@ -6,7 +6,11 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.atStartOfDayIn
 
-enum class ServiceItem { OilChange, TireRotation, BrakePads }
+enum class ServiceItem(val canCureAnEngineProblem: Boolean) {
+    OilChange(canCureAnEngineProblem = false),
+    TireRotation(canCureAnEngineProblem = false),
+    BrakePads(canCureAnEngineProblem = false),
+}
 
 enum class EntrySource { Call, App }
 

@@ -1,10 +1,10 @@
 package app.otto.garage.playbook
 
-private const val TYPICAL_FROM_RPM = 600
-private const val TYPICAL_TO_RPM = 1_100
-private const val BOTTOM = "$TYPICAL_FROM_RPM rpm"
-private const val TOP = "$TYPICAL_TO_RPM rpm"
-private const val TYPICAL = "a typical warm idle of $TYPICAL_FROM_RPM to $TOP"
+internal const val TYPICAL_IDLE_FROM_RPM = 500
+internal const val TYPICAL_IDLE_TO_RPM = 1_100
+private const val BOTTOM = "$TYPICAL_IDLE_FROM_RPM rpm"
+private const val TOP = "$TYPICAL_IDLE_TO_RPM rpm"
+private const val TYPICAL = "a typical warm idle of $TYPICAL_IDLE_FROM_RPM to $TOP"
 private const val NO_TARGET =
     "The app cannot read the engine computer's own idle target, which differs by car, and the code can set when the idle " +
         "is only about 100 rpm off that target."
@@ -42,9 +42,9 @@ internal data class IdleRead(val rpm: Double, val lean: Boolean)
 private class IdleSpeedRow(val finding: IdleSpeedFinding, val matches: (IdleRead) -> Boolean)
 
 private val IDLE_SPEED_TABLE = listOf(
-    IdleSpeedRow(IdleSpeedFinding.HighAndLean) { it.rpm > TYPICAL_TO_RPM && it.lean },
-    IdleSpeedRow(IdleSpeedFinding.High) { it.rpm > TYPICAL_TO_RPM },
-    IdleSpeedRow(IdleSpeedFinding.Low) { it.rpm < TYPICAL_FROM_RPM },
+    IdleSpeedRow(IdleSpeedFinding.HighAndLean) { it.rpm > TYPICAL_IDLE_TO_RPM && it.lean },
+    IdleSpeedRow(IdleSpeedFinding.High) { it.rpm > TYPICAL_IDLE_TO_RPM },
+    IdleSpeedRow(IdleSpeedFinding.Low) { it.rpm < TYPICAL_IDLE_FROM_RPM },
     IdleSpeedRow(IdleSpeedFinding.TypicalButLean) { it.lean },
     IdleSpeedRow(IdleSpeedFinding.Typical) { true },
 )

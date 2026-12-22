@@ -124,7 +124,7 @@ class OttoAppTest {
         runBlocking { app.graph.garage.update { it.add(CarId("gti"), "GTI") } }
         val calls = launch().calls()
         repeat(2) {
-            compose.onNodeWithContentDescription("Open GTI").performClick()
+            compose.onNodeWithText(CODES_TILE).performClick()
             compose.runOnUiThread { calls.start(AudioMode.ChatOnly) }
             compose.onNodeWithText(HANG_UP).performClick()
             compose.onNodeWithText(HOME, substring = true).assertExists()
@@ -169,7 +169,7 @@ class OttoAppTest {
     fun aGarageWithACarShowsHomeInsteadOfTheFirstRun() {
         runBlocking { app.graph.garage.update { it.add(CarId("gti"), "GTI") } }
         launch()
-        compose.onNodeWithContentDescription("Open GTI").assertExists()
+        compose.onNodeWithText("About GTI").assertExists()
         compose.onNodeWithText(FIRST_RUN).assertDoesNotExist()
     }
 
@@ -220,7 +220,7 @@ class OttoAppTest {
         runBlocking { app.graph.garage.update { it.add(CarId("gti"), "GTI") } }
         shadowOf(app).grantPermissions(MIC_PERMISSION)
         val activity = launch()
-        compose.onNodeWithContentDescription("Open GTI").performClick()
+        compose.onNodeWithText(CODES_TILE).performClick()
         compose.onNodeWithText("About GTI").performClick()
         compose.onNodeWithText(AGREE).performClick()
         val asked = shadowOf(activity.get()).lastRequestedPermission.requestedPermissions.toList()
@@ -231,7 +231,7 @@ class OttoAppTest {
     fun scanningAsksForNearbyDevicesBeforeItSearches() {
         runBlocking { app.graph.garage.update { it.add(CarId("gti"), "GTI") } }
         val activity = launch()
-        compose.onNodeWithContentDescription("Open GTI").performClick()
+        compose.onNodeWithText(CODES_TILE).performClick()
         val scan = hasText(SCAN) and hasClickAction()
         compose.onNode(hasScrollAction()).performScrollToNode(scan)
         compose.onNode(hasText(SCAN) and hasClickAction()).performClick()
@@ -301,16 +301,23 @@ class OttoAppTest {
     }
 
     @Test
-    fun theHomeToggleSwitchesBetweenLightAndDark() {
+    fun scanCodesOnTheCarOpensTheCodesScreenAndScansAtOnce() {
         aCarSoHomeIsShown()
-        app.savedAppearance.choose(Appearance.Light)
         launch()
-        compose.onNodeWithContentDescription("Dark mode").performClick()
-        compose.waitForIdle()
-        assertEquals(Appearance.Dark, app.savedAppearance.appearance.value)
-        compose.onNodeWithContentDescription("Light mode").performClick()
-        compose.waitForIdle()
-        assertEquals(Appearance.Light, app.savedAppearance.appearance.value)
+        compose.onNodeWithText("Codes").performClick()
+        compose.onNodeWithText("Scan codes").performClick()
+        compose.onNodeWithText("No adapter is connected.", substring = true).assertExists()
+    }
+
+    @Test
+    fun maintenanceOpenedFromHomeGoesBackHome() {
+        runBlocking { app.graph.garage.update { it.add(CarId("gti"), "GTI") } }
+        val activity = launch()
+        compose.onNodeWithText("Maintenance").performClick()
+        compose.onNodeWithText("Upcoming service").assertExists()
+        compose.onNodeWithText("About GTI").assertDoesNotExist()
+        compose.runOnUiThread { activity.get().onBackPressedDispatcher.onBackPressed() }
+        compose.onNodeWithText("About GTI").assertExists()
     }
 
     @Test
@@ -379,6 +386,7 @@ class OttoAppTest {
         const val CLOSE = "Close"
         const val SCAN = "Scan"
         const val HOME = "Call Otto"
+        const val CODES_TILE = "Codes"
         const val FIRST_RUN = "Set up your first car"
         const val SETTINGS = "Settings"
         const val PAST_CALLS = "Past calls"

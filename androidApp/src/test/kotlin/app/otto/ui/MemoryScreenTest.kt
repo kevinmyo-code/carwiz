@@ -62,11 +62,12 @@ class MemoryScreenTest {
 
     private fun reach(matcher: SemanticsMatcher) = compose.onNode(hasScrollToNodeAction()).performScrollToNode(matcher)
 
-    private fun show(shelf: MemoryShelf, remembers: Boolean = true, failed: Boolean = false) = compose.setContent {
+    private fun show(shelf: MemoryShelf, remembers: Boolean = true, failed: Boolean = false, synced: Boolean = false) = compose.setContent {
         OttoTheme {
             MemoryScreen(
                 shelf = shelf,
                 remembers = remembers,
+                synced = synced,
                 carNames = mapOf(gti to "Daily driver"),
                 failed = failed,
                 onForget = { forgotten += it },
@@ -123,6 +124,21 @@ class MemoryScreenTest {
         compose.onNodeWithText("Forget everything?").assertExists()
         compose.onNodeWithText("Forget").performClick()
         assertEquals(1, forgotAll)
+    }
+
+    @Test
+    fun forgettingEverythingWhileSignedInSaysThatItGoesOnAllPhones() {
+        show(MemoryShelf.Unreadable, synced = true)
+        compose.onNodeWithText("Forget everything").performClick()
+        compose.onNodeWithText("You're signed in, so this happens on all your phones.").assertExists()
+    }
+
+    @Test
+    fun forgettingEverythingWhileSignedOutSaysNothingOfOtherPhones() {
+        show(MemoryShelf.Unreadable, synced = false)
+        compose.onNodeWithText("Forget everything").performClick()
+        compose.onNodeWithText("Forget everything?").assertExists()
+        compose.onNodeWithText("You're signed in, so this happens on all your phones.").assertDoesNotExist()
     }
 
     @Test

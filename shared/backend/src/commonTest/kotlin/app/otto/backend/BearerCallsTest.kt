@@ -33,6 +33,14 @@ class BearerCallsTest {
     }
 
     @Test
+    fun aRefusalThatNamesAnErrorKeepsTheToken() = runTest {
+        store.token = "token-7"
+        http.answer(401, """{"error":"invalid_token"}""")
+        calls.send(request)
+        assertEquals("token-7", store.token)
+    }
+
+    @Test
     fun aRefusalOfATokenAlreadyReplacedKeepsTheFreshOne() = runTest {
         store.token = "old-token"
         val replacing = BearerCalls(
@@ -72,7 +80,7 @@ class BearerCallsTest {
     @Test
     fun aRegistrationThatCannotConnectFailsAsALostConnection() = runTest {
         http.unreachable = true
-        val registering = InstallToken(store, registrations(), BackendRegistration(http, "https://otto.test"))
+        val registering = InstallToken(store, registrations(), BackendRegistration(http, "https://otto.test", InstallDevice.Phone))
         val failure = assertFailsWith<TransportException> { BearerCalls(http, registering).send(request) }
         assertFalse(failure is BackendRefused)
     }

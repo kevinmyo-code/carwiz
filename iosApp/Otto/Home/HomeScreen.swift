@@ -1,17 +1,16 @@
+import OttoShared
 import SwiftUI
 
 struct HomeScreen: View {
     let garage: GarageShown
     let callLive: Bool
-    let dark: Bool
-    let onToggleDark: () -> Void
+    let rateAsk: PastCallsShown.RateAsk?
+    let onRate: (PastCallsShown.RateAsk, CallRating) -> Void
+    let onBuildOfferClosed: (GarageShown.Car) -> Void
     let onCall: () -> Void
     let onPick: (GarageShown.Car) -> Void
     let onAnotherCar: () -> Void
-    let onGarage: () -> Void
-    let onOpenCar: (GarageShown.Car) -> Void
-    let onAdapter: () -> Void
-    let onSettings: () -> Void
+    let onGo: (AppScreen) -> Void
     @State private var menuOpen = false
 
     var body: some View {
@@ -30,11 +29,19 @@ struct HomeScreen: View {
             }
         }
         .background(OttoColors.page.ignoresSafeArea())
+        .dynamicTypeSize(...TextSizeLimit.home)
     }
 
     private var blocks: some View {
         VStack(spacing: OttoSpace.apart) {
-            HomeCarBlocks(home: garage.home, onOpenCar: onOpenCar, onGarage: onGarage)
+            HomeCarBlocks(home: garage.home, onGo: onGo)
+            if !callLive {
+                if let rateAsk {
+                    CallRatingBlock(question: rateAsk.question, onRate: { onRate(rateAsk, $0) })
+                } else if case let .own(car) = garage.home, let offer = car.buildOffer {
+                    BuildOfferBlock(offer: offer, onClose: { onBuildOfferClosed(car) })
+                }
+            }
             HomeCallBlock(callLive: callLive, about: about, onCall: onCall)
         }
         .padding(OttoSpace.edge)
@@ -44,9 +51,9 @@ struct HomeScreen: View {
         HStack(spacing: 0) {
             CarPicker(home: garage.home, open: menuOpen) { menuOpen.toggle() }
             Spacer(minLength: OttoSpace.near)
-            AdapterLampKey(lamp: garage.lamp, action: onAdapter)
-            IconKey(icon: dark ? .sun : .moon, label: dark ? Words.lookLight : Words.lookDark, action: onToggleDark)
-            IconKey(icon: .settings, label: Words.settings, action: onSettings)
+            AdapterLampKey(lamp: garage.lamp) { onGo(.adapter) }
+            IconKey(icon: .garage, label: GarageWords.title) { onGo(.garage) }
+            IconKey(icon: .settings, label: Words.settings) { onGo(.settings) }
         }
         .padding(.leading, OttoSpace.edge)
         .padding(.trailing, OttoSize.backInset)
@@ -66,7 +73,7 @@ struct HomeScreen: View {
                 locked: callLive,
                 onPick: { car in close { onPick(car) } },
                 onAnotherCar: { close(onAnotherCar) },
-                onGarage: { close(onGarage) }
+                onAddCar: { close { onGo(.addCar(back: .home)) } }
             )
             .padding(.leading, OttoSpace.edge)
             .padding(.top, OttoSize.topBar)

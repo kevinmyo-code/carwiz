@@ -93,9 +93,15 @@ class TurnTimer(private val clock: TimeSource, private val marks: TurnMarks) {
 
     fun toolRefused(round: Int, tool: String) = marks.mark(TurnMark.ToolRefused(round, tool))
 
-    fun toolRan(tool: String, since: TimeMark) = marks.mark(TurnMark.ToolTime(tool, since.elapsedNow()))
+    fun toolRan(tool: String, since: TimeMark) = toolRan(tool, since.elapsedNow())
+
+    fun toolRan(tool: String, took: Duration) = marks.mark(TurnMark.ToolTime(tool, took))
 
     fun quickCheckOffered() = marks.mark(TurnMark.QuickCheckOffered)
+
+    fun buildFactsTold() = marks.mark(TurnMark.BuildFactsTold)
+
+    fun buildFactsNotSaved(failed: Exception) = marks.mark(TurnMark.BuildFactsNotSaved(failed::class.simpleName ?: "Exception"))
 
     fun introduced() = marks.mark(TurnMark.Introduced)
 
@@ -156,6 +162,10 @@ class TurnTimer(private val clock: TimeSource, private val marks: TurnMarks) {
 
     fun askedStillThere() = marks.mark(TurnMark.AskedStillThere)
 
+    fun modelPrimed(since: TimeMark) = marks.mark(TurnMark.ModelPrimed(since.elapsedNow()))
+
+    fun modelPrimeFailed(failed: Exception) = marks.mark(TurnMark.ModelPrimeFailed(failed::class.simpleName ?: "Exception"))
+
     fun modelRewarmed(quiet: Duration, since: TimeMark) = marks.mark(TurnMark.ModelRewarmed(quiet, since.elapsedNow()))
 
     fun modelRewarmFailed(quiet: Duration, failed: Exception) = marks.mark(TurnMark.ModelRewarmFailed(quiet, failed::class.simpleName ?: "Exception"))
@@ -181,4 +191,6 @@ class TurnTimer(private val clock: TimeSource, private val marks: TurnMarks) {
         bargeIn = null
         marks.mark(TurnMark.BargeInStop(heard.elapsedNow()))
     }
+
+    fun bargeInSwitched(on: Boolean, floor: Int) = marks.mark(TurnMark.BargeInSwitched(on, floor))
 }

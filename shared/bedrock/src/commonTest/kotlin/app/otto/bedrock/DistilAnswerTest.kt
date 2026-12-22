@@ -1,6 +1,8 @@
 package app.otto.bedrock
 
 import app.otto.model.RepairKind
+import app.otto.model.RepairWorked
+import app.otto.model.Symptom
 import app.otto.model.UserName
 import app.otto.voice.CallDiagnosis
 import app.otto.voice.Distilled
@@ -9,15 +11,21 @@ import app.otto.voice.MemoryId
 import app.otto.voice.MemoryKind
 import app.otto.voice.PreferredShop
 import app.otto.voice.ProfileChoice
+import app.otto.voice.RepairAnswer
 import app.otto.voice.RepairBudget
+import app.otto.voice.RepairCase
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+import kotlin.time.Instant
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
 
 class DistilAnswerTest {
-    private fun of(answer: String) = DistilAnswer.of(Json.parseToJsonElement(answer).jsonObject)
+    private val misfire = RepairCase(Instant.parse("2026-12-01T09:00:00Z"), CallDiagnosis(listOf("P0302"), listOf(RepairKind.IgnitionCoil)), RepairKind.IgnitionCoil)
+    private val leak = RepairCase(Instant.parse("2026-12-02T09:00:00Z"), CallDiagnosis(emptyList(), listOf(RepairKind.OilPanGasket), Symptom.Leak))
+
+    private fun of(answer: String) = DistilAnswer.of(Json.parseToJsonElement(answer).jsonObject, listOf(misfire, leak))
 
     @Test
     fun everyActionInTheAnswerBecomesItsChange() {
@@ -39,9 +47,76 @@ class DistilAnswerTest {
     }
 
     @Test
+    fun anIssueKeepsTheQuestionToOpenTheNextCallWith() {
+        val answer = of(
+            """{"note": "n", "changes": [
+                {"action": "learn", "kind": "issue", "text": "Runs cold", "ask": "Did you get that thermostat sorted?"},
+                {"action": "replace", "id": "1-0", "text": "Shakes above 65 mph", "ask": "Is it still shaking?"}
+            ]}""",
+        )
+        val changes = listOf(
+            MemoryChange.Learn(MemoryKind.OpenIssue, "Runs cold", "Did you get that thermostat sorted?"),
+            MemoryChange.Replace(MemoryId("1-0"), "Shakes above 65 mph", "Is it still shaking?"),
+        )
+        assertEquals(changes, answer?.changes)
+    }
+
+    @Test
     fun aDiagnosisKeepsTheCodesAndTheRankedKindsInOttosOrder() {
         val answer = of("""{"note": "n", "changes": [], "diagnosis": {"codes": ["P0171", "p0174 "], "kinds": ["vacuum_leak", "maf_sensor", "fuel_pressure"]}}""")
         assertEquals(CallDiagnosis(listOf("P0171", "P0174"), listOf(RepairKind.VacuumLeak, RepairKind.MafSensor, RepairKind.FuelPressure)), answer?.diagnosis)
+    }
+
+    @Test
+    fun aProblemWithNoCodeKeepsItsSymptomAndACodeWinsOverOne() {
+        val noCode = of("""{"note": "n", "changes": [], "diagnosis": {"symptom": "leak", "kinds": ["valve_cover_gasket", "oil_pan_gasket"]}}""")
+        assertEquals(CallDiagnosis(emptyList(), listOf(RepairKind.ValveCoverGasket, RepairKind.OilPanGasket), Symptom.Leak), noCode?.diagnosis)
+        val both = of("""{"note": "n", "changes": [], "diagnosis": {"codes": ["P0302"], "symptom": "vibration", "kinds": ["ignition_coil"]}}""")
+        assertEquals(CallDiagnosis(listOf("P0302"), listOf(RepairKind.IgnitionCoil)), both?.diagnosis)
+        assertNull(of("""{"note": "n", "changes": [], "diagnosis": {"codes": [], "symptom": "bad vibes", "kinds": ["ignition_coil"]}}""")?.diagnosis)
+    }
+
+    @Test
+    fun eachRepairAnswersTheDiagnosisWithItsNumber() {
+        val answer = of(
+            """{"note": "n", "changes": [], "repairs": [
+                {"number": 2, "kind": "oil_pan_gasket", "worked": "not_sure"},
+                {"number": 1, "kind": "ignition_coil", "worked": "yes"}
+            ]}""",
+        )
+        val repairs = listOf(RepairAnswer(leak, RepairKind.OilPanGasket, RepairWorked.NotSure), RepairAnswer(misfire, RepairKind.IgnitionCoil, RepairWorked.Yes))
+        assertEquals(repairs, answer?.repairs)
+    }
+
+    @Test
+    fun aDiagnosisWithNoNewsHasNoRepairAnswer() {
+        val answer = of("""{"note": "n", "changes": [], "repairs": [{"number": 1, "worked": "no_news"}, {"number": 2, "kind": "oil_pan_gasket", "worked": "no_news"}]}""")
+        assertEquals(emptyList(), answer?.repairs)
+    }
+
+    @Test
+    fun anAnswerWithNoKindIsAboutTheRepairAlreadyRecorded() {
+        val answer = of("""{"note": "n", "changes": [], "repairs": [{"number": 1, "worked": "yes"}, {"number": 2, "worked": "yes"}]}""")
+        assertEquals(listOf(RepairAnswer(misfire, RepairKind.IgnitionCoil, RepairWorked.Yes)), answer?.repairs)
+    }
+
+    @Test
+    fun aRepairThatNamesNoListedDiagnosisOrNoKnownKindOrAnswerIsDropped() {
+        val answer = of(
+            """{"note": "n", "changes": [], "repairs": [
+                {"number": 0, "kind": "ignition_coil", "worked": "yes"},
+                {"number": 3, "kind": "ignition_coil", "worked": "yes"},
+                {"number": "1", "kind": "ignition_coil", "worked": "yes"},
+                {"kind": "ignition_coil", "worked": "yes"},
+                {"number": 1, "kind": "flux_capacitor", "worked": "yes"},
+                {"number": 1, "kind": "ignition_coil", "worked": "maybe"},
+                "1",
+                {"number": 1, "kind": "ignition_coil", "worked": "no"},
+                {"number": 1, "kind": "spark_plugs", "worked": "yes"}
+            ]}""",
+        )
+        assertEquals(listOf(RepairAnswer(misfire, RepairKind.IgnitionCoil, RepairWorked.No)), answer?.repairs)
+        assertEquals(emptyList(), of("""{"note": "n", "changes": [], "repairs": "none"}""")?.repairs)
     }
 
     @Test

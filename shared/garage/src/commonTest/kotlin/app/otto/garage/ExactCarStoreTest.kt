@@ -2,12 +2,14 @@ package app.otto.garage
 
 import app.otto.model.BodyStyle
 import app.otto.model.Build
+import app.otto.model.Cab
 import app.otto.model.CarDetails
 import app.otto.model.CarId
 import app.otto.model.CriticalDetail
 import app.otto.model.DecodeWarning
 import app.otto.model.Drive
 import app.otto.model.Engine
+import app.otto.model.EngineForm
 import app.otto.model.Fuel
 import app.otto.model.Gearbox
 import app.otto.model.Induction
@@ -15,6 +17,7 @@ import app.otto.model.Miles
 import app.otto.model.OdometerReading
 import app.otto.model.OdometerReadings
 import app.otto.model.OdometerSource
+import app.otto.model.Plant
 import app.otto.model.Transmission
 import app.otto.obd.DebugLog
 import kotlin.test.Test
@@ -28,7 +31,17 @@ class ExactCarStoreTest {
     private val lines = mutableListOf<String>()
     private val loggedStore = GarageStore(file, kept, DebugLog { topic, message -> lines += "${topic.tag} $message" })
 
-    private val wrxBuild = Build(trim = "Premium", series = "VA", body = BodyStyle.Sedan, drive = Drive.AllWheel, transmission = Transmission(Gearbox.Manual, 6))
+    private val wrxBuild = Build(
+        trim = "Premium",
+        series = "VA",
+        body = BodyStyle.Sedan,
+        drive = Drive.AllWheel,
+        transmission = Transmission(Gearbox.Manual, 6),
+        plant = Plant("Ota", "Gunma", "Japan"),
+        horsepower = 268,
+        cab = Cab.Crew,
+        engineForm = EngineForm.Flat,
+    )
     private val wrx = CarDetails("SUBARU", "WRX", 2015, Engine.Combustion(2.0, 4, code = "FA20DIT", induction = Induction.Turbocharged), Fuel.Gasoline, wrxBuild)
 
     private val garageFileBeforeTheExactCar =
@@ -68,7 +81,7 @@ class ExactCarStoreTest {
         assertEquals(emptyList(), kept.texts)
         val (corolla, tesla) = load.garage.cars
         assertEquals(
-            VinDecode.Decoded(CarDetails("TOYOTA", "Corolla", 2018, Engine.Combustion(1.8, 4), Fuel.Gasoline), setOf(DecodeWarning.CheckDigitWrong)),
+            VinDecode.Decoded(CarDetails("TOYOTA", "Corolla", 2018, Engine.Combustion(1.8, 4), Fuel.Gasoline), setOf(DecodeWarning.CheckDigitWrong), factoryAsked = false),
             corolla.decode,
         )
         assertEquals(CarDetails("Toyota", null, null, Engine.Combustion(1.8, null), Fuel.Hybrid), corolla.told)

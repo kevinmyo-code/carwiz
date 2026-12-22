@@ -1,5 +1,6 @@
 package app.otto.garage.playbook
 
+import app.otto.model.RepairKind
 import app.otto.obd.CodeMeaning
 import app.otto.obd.CodeMeanings
 import app.otto.obd.DtcCode
@@ -33,8 +34,23 @@ class PlaybooksTest {
     }
 
     @Test
+    fun aPlaybookNamesEachCarFromAnotherMakerWhereItsCodeMeansSomethingElse() {
+        val fromAnotherMaker =
+            listOf("Passport", "SLX", "626", "Tribute", "B-Series", "Raider", "Verona", "Equator", "Routan", "Sprinter", "Vibe", "Prizm")
+        val unnamed = Playbooks.makers.flatMap { (family, playbooks) ->
+            playbooks.flatMap { playbook ->
+                playbook.codes.flatMap { code ->
+                    val title = (CodeMeanings.of(code, family.said) as CodeMeaning.MakerKnown).text
+                    fromAnotherMaker.filter { it in title && it !in playbook.fix }.map { "${code.value} on the $it" }
+                }
+            }
+        }
+        assertEquals(emptyList(), unnamed)
+    }
+
+    @Test
     fun leanAndRichCodesUseTheFuelTrimTestAndCatalystCodesTheCatalystTest() {
-        listOf("P0171", "P0174", "P0172", "P0175").forEach { assertEquals(FuelTrims, Playbooks.of(code(it))?.test, it) }
+        listOf("P0170", "P0171", "P0172", "P0173", "P0174", "P0175").forEach { assertEquals(FuelTrims, Playbooks.of(code(it))?.test, it) }
         listOf("P0420", "P0430").forEach { assertEquals(Catalyst, Playbooks.of(code(it))?.test, it) }
     }
 
@@ -116,6 +132,13 @@ class PlaybooksTest {
             first
         }
         assertEquals(playbooks, playbooks.distinct())
+    }
+
+    @Test
+    fun codesWithNoLiveTestStillPointToTheirLikelyRepair() {
+        assertTrue(assertNotNull(Playbooks.of(code("P0016"))).causes.any { RepairKind.TimingChain in it.kinds })
+        assertTrue(assertNotNull(Playbooks.of(code("P0325"))).causes.any { RepairKind.KnockSensor in it.kinds })
+        assertTrue("a scan tool that reads the transmission module" in assertNotNull(Playbooks.of(code("P0700"))).fix)
     }
 
     @Test

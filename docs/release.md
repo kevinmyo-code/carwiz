@@ -22,8 +22,18 @@ The merge to `master` starts the `release` workflow, which runs these jobs in or
 
 1. `plan` finds the `dev` commit that the release ships, the second parent of the merge commit. It fails when the merge commit has no second parent.
 2. `backend` runs `deploy-backend` when `backend/` or `deploy-backend.yml` changed since the commit that the tag `backend-live` names. It goes first, so that the backend is live before friends get the app that needs it. After a deploy that reaches ACTIVE, `deploy-backend` moves `backend-live` to the commit it deployed, whether a release or a person started it. A failed deploy leaves the tag where it was, so the next release deploys the backend again even if it changes only the app. Without the tag, the release deploys the backend. When the tag cannot move, the deploy still counts, and the workflow warns that the next release deploys again.
-3. `android` waits for the `release-aab` run of that `dev` commit, then moves its version code to the closed test, which sends it to Google's review. The bundle is the one that Kevin already has from internal testing. Its "What's new" text lists the app changes since the last release.
+3. `android` runs only when the deploy succeeded or there was nothing to deploy. It waits for the `release-aab` run of that `dev` commit, then moves its version code to the closed test, which sends it to Google's review. The bundle is the one that Kevin already has from internal testing. Its "What's new" text lists the notes for users added since the last release.
 4. `tag` tags the merge commit `v<version name>`, such as `v0.1.312`, and publishes a GitHub release with notes that GitHub writes from the merged pull requests.
+
+A deploy that fails, runs out of time, or is cancelled stops the release before the app. GitHub keeps one waiting deploy. When you start a deploy by hand while another one runs, GitHub cancels the release's waiting deploy. Fix the cause, then run the rest of the release:
+
+```
+gh run rerun <release run ID> --failed --repo kevinmyo-code/carwiz
+```
+
+`--failed` also repeats a cancelled deploy. The app and the tag follow when it succeeds.
+
+The release also stops when Google Play refused its build from `dev`. Rerun that `release-aab` run first, and then the release in the same way.
 
 To undo a release, revert the pull request on `dev` and ship again. Google Play has no way to take a build back from a track, so the fix is a newer build.
 
@@ -77,6 +87,7 @@ gh secret set ANDROID_UPLOAD_KEY_ALIAS --repo kevinmyo-code/carwiz --body upload
 | `ANDROID_UPLOAD_KEYSTORE_PASSWORD` | The keystore password. |
 | `ANDROID_UPLOAD_KEY_ALIAS` | The key alias, `upload` if you used the command above. |
 | `ANDROID_UPLOAD_KEY_PASSWORD` | The key password, the same as the keystore password for a PKCS12 keystore. |
+| `GOOGLE_SERVICES_JSON` | The whole text of `google-services.json`, for crash reports. Without it the bundle ships with no crash reporting. See [crash reports](crash-reports.md#set-it-up). |
 
 A release build gets its voice keys from the backend, so the workflow also needs the repository variable `OTTO_BACKEND_URL`. The `checks` workflow reads the same variable. Set it to the public domain of the Lightsail container service from [the AWS setup](aws-setup.md#what-to-hand-back), if it is not set yet:
 
@@ -105,6 +116,7 @@ A run fails in these cases:
 - The keystore secret is not base64, the keystore password is wrong, or the keystore holds no key with that alias. The decode step says which.
 - The bundle is not signed with the upload key. The signature check fails, and the run keeps no artifact.
 - Google Play refuses the release. The release step prints Google's error. A common cause is a version code that Play has already seen.
+- Google Play answers `Daily save quota exceeded`. Nothing is wrong with the build. Play limits how many times a day an app can be updated. Every merge to `dev` is one update, and moving a build to the closed test is one more. Google publishes neither the limit nor the time when it resets. On 2026-12-22, Play let about 50 updates through and then refused every build from 08:06 to 18:11 UTC. It took the next one at 20:50 UTC. So the limit seems to reset once a day between 18:11 and 20:50 UTC, which is 12:11 to 2:50 PM in Chicago. After the reset, the next merge brings the newest build. You can also rerun the newest failed run, but not an older one, because that would offer testers an older build. On a busy day, merge pull requests close together. While one build runs, GitHub keeps only the newest one waiting, so a group of merges within about 5 minutes costs two updates.
 
 ## Let the workflow release to Google Play
 
@@ -164,10 +176,45 @@ Otto's Play Console account is a personal account. Google Play lets a personal a
 
 Otto has two testing tracks:
 
-- **Internal testing**, for Kevin's own phone. Its tester list is "Otto testers". Every merge to `dev` lands here, reaches testers within minutes, and skips review.
-- **Closed testing - Alpha**, for Kevin's friends, in the United States. Its tester list is "Otto friends". The `release` workflow fills it on each merge to `master`, and each release on it goes through Google's review.
+- **Internal testing**, for Kevin's own phone. Its tester list is "Otto testers". Every merge to `dev` lands here, reaches testers within minutes, and skips review. A build that arrives while Google reviews something else does not restart that review. Google's API documentation says that it cancels the review, but on 2026-12-21 two builds each arrived in the middle of a store listing review, and both reviews still ended after 9 minutes.
+- **Closed testing - Alpha**, for Kevin's friends, in the United States. Its tester list is "Otto friends". The `release` workflow fills it on each merge to `master`, and each release on it goes through Google's review. Google's seven reviews of Otto up to 2026-12-22 took 8 to 11 minutes each. Play Console lists them in Submission activity.
 
 A closed test needs the store listing, the app content declarations, and a privacy policy link before it can go to review. [The store listing](play/store-listing.md) and [the data safety answers](play/data-safety.md) hold what was entered in Play Console.
+
+## Make people update
+
+Kevin asked for forced updates on 2026-12-21. The backend holds two build numbers for each phone. Nobody is asked to update until one is set.
+
+| Variable | What a phone on an older build shows |
+| --- | --- |
+| `ANDROID_MINIMUM_BUILD`, `IOS_MINIMUM_BUILD` | A full screen that says "Update Otto to keep going", with one Update button. The rest of the app is closed. |
+| `ANDROID_RECOMMENDED_BUILD`, `IOS_RECOMMENDED_BUILD` | A sheet that says "A new version of Otto is ready", with Update and Not now. Not now keeps it away until a higher build is recommended. |
+| `IOS_STORE_URL` | The page that Update opens on the iPhone, on `testflight.apple.com` or `apps.apple.com`. The iPhone numbers need it. |
+
+The Android number is the version code, the last part of a version name such as `0.1.312`. The iPhone number is the run number of the `ios-release` workflow.
+
+To raise the minimum:
+
+1. Check that the new build is live on the track that people use. For friends on Android, that is the closed test, after Google's review.
+2. Set the variable, and run the backend deploy on `master`:
+
+	```
+	gh variable set ANDROID_MINIMUM_BUILD --repo kevinmyo-code/carwiz --body 312
+	gh workflow run deploy-backend.yml --repo kevinmyo-code/carwiz --ref master
+	```
+
+3. A phone learns of it the next time someone opens Otto.
+
+To undo it, delete the variable with `gh variable delete ANDROID_MINIMUM_BUILD --repo kevinmyo-code/carwiz` and deploy again. In the browser, the variables are under **Settings**, **Secrets and variables**, **Actions**, **Variables**, and the deploy is under **Actions**, **deploy-backend**.
+
+These rules keep a phone from being locked out:
+
+- A phone that cannot reach the backend, or gets an answer it cannot read, runs as usual.
+- An Android phone shows the prompt only when Google Play says it has a newer build for that phone. A minimum above the newest build on a tester's track therefore blocks nobody who is on that newest build. A build that Play did not install, such as a debug APK, is never asked.
+- An iPhone cannot ask its store. An iPhone minimum above the newest TestFlight or App Store build blocks everyone below it until you lower it.
+- Neither prompt shows during a call or a drive. It comes after.
+
+On Android, Update opens Google Play's own full-screen update, which installs the build and restarts Otto. When Play cannot do that, Update opens Otto's page in the Play Store.
 
 ## What is not built yet
 
@@ -185,10 +232,20 @@ A build on a laptop uses `otto.versionCode=1` from `gradle.properties`, unless y
 
 ## How the release notes are made
 
-Each release carries "What's new" text in `en-US`, which testers see on Otto's page in the Play Store app. `tools/release/play_release_notes.py` builds it from the commits on `dev` that change `androidApp/` or `shared/`. Each squash-merge subject becomes one line, newest first, without its pull request number. Google Play allows 500 characters for each language.
+Each release carries "What's new" text in `en-US`, which testers see on Otto's page in the Play Store app. Kevin ruled on 2026-12-21 that the text is for consumers. So it never comes from commit or pull request titles. `tools/release/play_release_notes.py` builds it from the notes in `docs/play/whats-new/`.
 
-- An internal testing build from `release-aab` lists the newest app changes that fit, whether or not the build itself changed the app. Play shows only the newest build's notes, and testers often skip builds, so a build that lists only its own changes would hide what changed since a tester last updated.
-- A closed test release from `release.yml` lists the app changes since the last release. When the lines do not fit, the text keeps the newest whole lines and ends with a line such as `- and 4 more`. When no commit changed the app, the text is `No app changes in this build.`
+A pull request that changes something a person using the Android app can notice adds one file there, named `<YYYY-MM-DD>-<words>.txt`. The file holds one sentence of at most 120 characters that ends with a period. Write it this way:
+
+- Say what the person can do now, or what works better, in words a driver uses. Write "Otto stops talking right away when you cut in.", not "Fix barge-in".
+- Leave out class names, protocols, and pull request numbers.
+- Add no file for a refactor, a test, a tool, a backend change, or a fix that nobody would notice.
+
+The newest date comes first. Google Play allows 500 characters for each language, so older notes drop off, and the text then ends with `- Plus other fixes and improvements.`
+
+- An internal testing build from `release-aab` lists the newest notes that fit, whether or not the build itself added one. Play shows only the newest build's notes, and testers often skip builds.
+- A closed test release from `release.yml` lists the notes added since the last release. When there are none, the text is `Small fixes and improvements.` When the last release is not in the history of the commit, it lists the newest notes instead.
+
+CI fails when a file breaks the format. It cannot tell that a pull request forgot its note, so a reviewer checks that.
 
 The run log prints the text.
 
@@ -228,4 +285,5 @@ Sources:
 - Workflow artifacts: https://docs.github.com/en/actions/how-tos/writing-workflows/choosing-what-your-workflow-does/storing-and-sharing-data-from-a-workflow
 - Workload identity federation with GitHub Actions: https://github.com/google-github-actions/auth
 - Play Developer API edits: https://developers.google.com/android-publisher/edits
+- What a commit does to a running review, by the documentation: https://developers.google.com/android-publisher/api-ref/rest/v3/edits/commit
 - Release notes limit of 500 characters for each language: https://deku.posstree.com/en/share/google-play/release-notes-character-limit/

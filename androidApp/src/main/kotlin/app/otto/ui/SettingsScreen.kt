@@ -21,6 +21,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import app.otto.R
+import app.otto.backend.AccountState
 import app.otto.model.PrivacyPolicy
 import app.otto.settings.Appearance
 import app.otto.theme.OttoSize
@@ -35,15 +36,20 @@ fun SettingsScreen(
     onChoose: (Appearance) -> Unit,
     helpImprove: Boolean,
     onHelpImprove: (Boolean) -> Unit,
+    recallAlerts: Boolean,
+    onRecallAlerts: (Boolean) -> Unit,
     remembers: Boolean,
     onRemembers: (Boolean) -> Unit,
     onOpenMemory: () -> Unit,
     pastCalls: PastCalls,
     onPastCalls: () -> Unit,
+    account: AccountView,
+    accountActions: AccountActions,
     deleteData: DeleteData,
     deleteDataActions: DeleteDataActions,
     deleteUploads: DeleteUploads,
     deleteUploadsActions: DeleteDataActions,
+    onReportIssue: () -> Unit,
     onNotices: () -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
@@ -53,6 +59,7 @@ fun SettingsScreen(
         TopBar(onBack)
         ScreenTitle(stringResource(R.string.settings))
         Column(Modifier.padding(horizontal = OttoSpace.row), verticalArrangement = Arrangement.spacedBy(OttoSpace.apart)) {
+            AccountBlock(account, accountActions)
             ListBlock { PastCallsRow(pastCalls, onPastCalls) }
             ListBlock(head = stringResource(R.string.appearance)) {
                 Column(Modifier.selectableGroup()) {
@@ -64,6 +71,9 @@ fun SettingsScreen(
             ListBlock(head = stringResource(R.string.settings_calls)) {
                 SwitchRow(stringResource(R.string.help_improve), stringResource(R.string.help_improve_about), helpImprove, onHelpImprove)
             }
+            ListBlock(head = stringResource(R.string.settings_notifications)) {
+                SwitchRow(stringResource(R.string.recall_alerts), stringResource(R.string.recall_alerts_about), recallAlerts, onRecallAlerts)
+            }
             ListBlock(head = stringResource(R.string.settings_data)) {
                 SwitchRow(stringResource(R.string.remember_calls), stringResource(R.string.remember_calls_about), remembers, onRemembers)
                 Rule()
@@ -74,6 +84,9 @@ fun SettingsScreen(
                     DeleteChoice(stringResource(R.string.delete_uploads_about), stringResource(R.string.delete_uploads), deleteUploadsActions.onAsk)
                 }
             }
+            ListBlock(head = stringResource(R.string.settings_help)) {
+                OpenRow(stringResource(R.string.report_issue), onReportIssue)
+            }
             ListBlock(head = stringResource(R.string.settings_about)) {
                 OpenRow(stringResource(R.string.privacy_policy)) { links.openUri(PrivacyPolicy.LINK) }
                 Rule()
@@ -81,6 +94,7 @@ fun SettingsScreen(
             }
         }
     }
+    DeleteAccountSheet(account.delete, accountActions.delete)
     DeleteDataSheet(deleteData, deleteDataActions)
     DeleteUploadsSheet(deleteUploads, deleteUploadsActions)
 }
@@ -94,10 +108,10 @@ private fun OpenRow(name: String, onOpen: () -> Unit) {
 }
 
 @Composable
-private fun DeleteChoice(about: String, action: String, onAsk: () -> Unit) {
+fun DeleteChoice(about: String, action: String, onAsk: () -> Unit, enabled: Boolean = true) {
     Column(verticalArrangement = Arrangement.spacedBy(OttoSpace.near)) {
         Muted(about)
-        SecondButton(action, onAsk)
+        SecondButton(action, onAsk, enabled = enabled)
     }
 }
 
@@ -138,15 +152,20 @@ private fun SettingsPreview() {
             onChoose = {},
             helpImprove = true,
             onHelpImprove = {},
+            recallAlerts = true,
+            onRecallAlerts = {},
             remembers = true,
             onRemembers = {},
             onOpenMemory = {},
             pastCalls = PastCalls.Kept(emptyList()),
             onPastCalls = {},
+            account = AccountView(AccountState.SignedOut),
+            accountActions = AccountActions(onSignIn = {}, onSignOut = {}, onAddToAccount = {}, delete = DeleteDataActions(onAsk = {}, onDelete = {}, onClose = {})),
             deleteData = DeleteData.Closed,
             deleteDataActions = DeleteDataActions(onAsk = {}, onDelete = {}, onClose = {}),
             deleteUploads = DeleteUploads.Closed,
             deleteUploadsActions = DeleteDataActions(onAsk = {}, onDelete = {}, onClose = {}),
+            onReportIssue = {},
             onNotices = {},
             onBack = {},
             modifier = Modifier.fillMaxSize().background(OttoTheme.colors.page),

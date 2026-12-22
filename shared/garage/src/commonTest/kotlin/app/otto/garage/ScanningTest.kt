@@ -120,14 +120,14 @@ class ScanningTest {
     }
 
     @Test
-    fun searchThatFoundAdaptersKeepsThemListedWhenItStops() = runTest {
+    fun searchThatFoundAdaptersKeepsThemListedWhenItEnds() = runTest {
         radio.sightings = flow {
             emit(obdLink)
             awaitCancellation()
         }
         val scanning = scanning()
         scanning.search(target = null)
-        assertEquals(ScanState.Searching(listOf(obdLink), target = null), scanning.state.value)
+        assertEquals(ScanState.Seen(listOf(obdLink), target = null), scanning.state.value)
     }
 
     @Test
@@ -188,6 +188,18 @@ class ScanningTest {
         assertEquals("Mum's Corolla", car?.name)
         assertEquals(corollaVin, car?.vin)
         assertEquals(1, car?.scans?.size)
+    }
+
+    @Test
+    fun aScannedCarAddedWithNoNameTakesItsNameFromTheVinLookup() = runTest {
+        saved.load()
+        outcome = ScanOutcome.Scanned(cloneProfile, carScan(corollaVin))
+        val scanning = scanning()
+        scanning.read(obdLink, target = null)
+        scanning.addCar("")
+        assertEquals("New car", saved.garage.value?.car(CarId("new"))?.name)
+        saved.update { it.decoded(CarId("new"), corollaVin, VinDecode.Decoded(CarDetails("Toyota", "Corolla", 2018, null, null), emptySet())) }
+        assertEquals("2018 Toyota Corolla", saved.garage.value?.car(CarId("new"))?.name)
     }
 
     @Test
@@ -322,9 +334,9 @@ class ScanningTest {
         assertEquals(
             listOf(
                 "Otto/Scan search for null: radio Ready",
-                "Otto/Scan seen 00:11 null",
-                "Otto/Scan seen 00:11 OBDLink CX",
-                "Otto/Scan search ended, found 1",
+                "Otto/Nearby seen 00:11 null",
+                "Otto/Nearby seen 00:11 OBDLink CX",
+                "Otto/Scan search ended, found 1, 1 named like an adapter",
                 "Otto/Scan connect 00:11 OBDLink CX",
                 "Otto/Scan scan ended: Found",
             ),

@@ -30,8 +30,7 @@ class LogbookClearView internal constructor(val atSeconds: Double, val codes: Li
 
 internal fun logbookView(car: SavedCar, units: Units, now: Instant): LogbookView {
     val rows = car.logbook()
-    val stored = { entry: ServiceEntry -> StoredEntryView(car.maintenance.entries.indexOfFirst { it === entry }, entry) }
-    fun view(filter: LogbookFilter) = logbookTableView(rows, filter, units, now, stored)
+    fun view(filter: LogbookFilter) = logbookTableView(rows, filter, units, now, ::StoredEntryView)
     return LogbookView(view(LogbookFilter.All), view(LogbookFilter.Service), view(LogbookFilter.Codes))
 }
 

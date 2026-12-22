@@ -40,6 +40,7 @@ fun ScanPanel(state: ScanState, actions: ScanActions, modifier: Modifier = Modif
                 MainButton(stringResource(R.string.scan), actions.onStart)
             }
             is ScanState.Searching -> ScanSearching(state.adapters, actions, pickWord = stringResource(R.string.scan))
+            is ScanState.Seen -> ScanSeen(state.adapters, actions, pickWord = stringResource(R.string.scan))
             is ScanState.ReadingCar -> ScanReading(state.adapter)
             is ScanState.Failed -> ScanFailed(state.problem, actions)
         }
@@ -50,18 +51,31 @@ fun ScanPanel(state: ScanState, actions: ScanActions, modifier: Modifier = Modif
 fun ScanSearching(adapters: List<NearbyAdapter>, actions: ScanActions, pickWord: String, inUse: NearbyAdapter? = null) {
     Muted(stringResource(R.string.scan_searching))
     CallMeter(MeterMotion.Thinking, MeterSurface.Page)
+    AdapterRows(adapters, actions, pickWord, inUse)
+    QuietButton(stringResource(R.string.close), actions.onDismiss, Modifier.wordsAtStart())
+}
+
+@Composable
+fun ScanSeen(adapters: List<NearbyAdapter>, actions: ScanActions, pickWord: String, inUse: NearbyAdapter? = null) {
+    Muted(stringResource(R.string.scan_seen))
+    AdapterRows(adapters, actions, pickWord, inUse)
+    MainButton(stringResource(R.string.search_again), actions.onStart)
+    QuietButton(stringResource(R.string.close), actions.onDismiss, Modifier.wordsAtStart())
+}
+
+@Composable
+private fun AdapterRows(adapters: List<NearbyAdapter>, actions: ScanActions, pickWord: String, inUse: NearbyAdapter?) {
     val inUseWord = stringResource(R.string.adapter_in_use)
     adapters.forEach { adapter ->
         if (adapter.address == inUse?.address) AdapterRow(adapter, inUseWord, onClick = null)
         else AdapterRow(adapter, pickWord, onClick = { actions.onPick(adapter) })
     }
-    QuietButton(stringResource(R.string.close), actions.onDismiss)
 }
 
 @Composable
 fun ScanReading(adapter: NearbyAdapter) {
     Muted(stringResource(R.string.scan_reading, adapter.label))
-    CallMeter(MeterMotion.Thinking, MeterSurface.Page)
+    ScanSweep()
 }
 
 @Composable

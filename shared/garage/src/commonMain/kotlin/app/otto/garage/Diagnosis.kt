@@ -1,58 +1,25 @@
 package app.otto.garage
 
 import app.otto.model.CarId
+import app.otto.model.DriverAnswer
 import app.otto.model.Miles
 import app.otto.model.RepairKind
-import app.otto.model.ServiceEntry
+import app.otto.model.Symptom
 import app.otto.obd.DtcCode
 import kotlin.time.Instant
 
-data class Fix(val entry: ServiceEntry, val kind: RepairKind) {
-    val at: Instant get() = entry.done.roughly
-}
-
-sealed interface DiagnosisState {
-    data object Open : DiagnosisState
-
-    sealed interface Linked : DiagnosisState {
-        val fix: Fix
-    }
-
-    data class Fixed(override val fix: Fix) : Linked
-
-    sealed interface Judged : Linked {
-        val at: Instant
-        val copy: OutcomeCopy
-        val result: FixResult
-    }
-
-    data class Confirmed(override val fix: Fix, override val at: Instant, override val copy: OutcomeCopy = OutcomeCopy.Undecided) : Judged {
-        override val result: FixResult get() = FixResult.Confirmed
-    }
-
-    data class Failed(
-        override val fix: Fix,
-        override val at: Instant,
-        val codesBack: Set<DtcCode>,
-        override val copy: OutcomeCopy = OutcomeCopy.Undecided,
-    ) : Judged {
-        override val result: FixResult get() = FixResult.Failed
-    }
-}
-
-sealed interface OutcomeCopy {
-    data object Undecided : OutcomeCopy
-
-    data class Due(val id: String) : OutcomeCopy
-
-    data object Sent : OutcomeCopy
-
-    data object Withheld : OutcomeCopy
-}
-
-data class Diagnosis(val call: Instant, val miles: Miles?, val codes: Set<DtcCode>, val kinds: List<RepairKind>, val state: DiagnosisState) {
+data class Diagnosis(
+    val call: Instant,
+    val miles: Miles?,
+    val codes: Set<DtcCode>,
+    val kinds: List<RepairKind>,
+    val state: DiagnosisState,
+    val symptom: Symptom? = null,
+    val upload: OutcomeCopy = OutcomeCopy.Undecided(),
+    val evidence: CaseEvidence? = null,
+) {
     init {
-        require(codes.isNotEmpty()) { "a diagnosis names at least one trouble code" }
+        require(codes.isEmpty() == (symptom != null)) { "a diagnosis is about trouble codes or about one symptom" }
         require(kinds.isNotEmpty()) { "a diagnosis ranks at least one repair kind" }
     }
 
@@ -61,19 +28,36 @@ data class Diagnosis(val call: Instant, val miles: Miles?, val codes: Set<DtcCod
     }
 }
 
-val SavedCar.openDiagnoses: List<Diagnosis> get() = diagnoses.filter { it.state == DiagnosisState.Open }
+val SavedCar.openCodedDiagnoses: List<Diagnosis> get() = diagnoses.filter { it.state == DiagnosisState.Open && it.codes.isNotEmpty() }
 
-fun Garage.diagnosed(id: CarId, call: Instant, codes: Set<DtcCode>, kinds: List<RepairKind>): Garage =
-    copy(cars = cars.map { if (it.id == id) it.diagnosed(Diagnosis(call, it.odometers.current?.miles, codes, kinds, DiagnosisState.Open)) else it })
+fun Garage.diagnosed(id: CarId, call: Instant, codes: Set<DtcCode>, kinds: List<RepairKind>, symptom: Symptom? = null): Garage =
+    changeCar(id) { it.diagnosed(Diagnosis(call, it.odometers.current?.miles, codes, kinds, DiagnosisState.Open, symptom, evidence = it.evidenceAt(call, codes))) }
 
-fun Garage.fixed(id: CarId, code: DtcCode, fix: Fix): Garage = copy(cars = cars.map { if (it.id == id) it.fixed(code, fix) else it })
+fun Garage.fixed(id: CarId, code: DtcCode, fix: Fix): Garage = changeCar(id) { it.fixed(code, fix) }
+
+fun Garage.repairAnswered(id: CarId, diagnosedOn: Instant, kind: RepairKind, answer: DriverAnswer): Garage =
+    changeDiagnosis(id, diagnosedOn) { car, case -> case.answered(kind, answer, car.scans) }
+
+fun Garage.repairAsked(id: CarId, diagnosedOn: Instant, at: Instant): Garage = changeDiagnosis(id, diagnosedOn) { _, case -> case.asked(at) }
+
+private fun Garage.changeDiagnosis(id: CarId, diagnosedOn: Instant, change: (SavedCar, Diagnosis) -> Diagnosis): Garage =
+    changeCar(id) { car -> car.copy(diagnoses = car.diagnoses.map { if (it.call.savedAs(diagnosedOn)) change(car, it) else it }) }
 
 private fun SavedCar.diagnosed(diagnosis: Diagnosis): SavedCar {
-    val kept = diagnoses.filterNot { it.state == DiagnosisState.Open && it.codes == diagnosis.codes }
-    return copy(diagnoses = (kept + diagnosis).takeLast(Diagnosis.MOST_PER_CAR))
+    val replaced = diagnoses.lastOrNull { it.state == DiagnosisState.Open && it.isSameCaseAs(diagnosis) }
+    return copy(diagnoses = (diagnoses + diagnosis.copy(upload = replaced?.upload?.ofNextCall() ?: diagnosis.upload)).underOwnRules())
 }
 
+internal fun List<Diagnosis>.underOwnRules(): List<Diagnosis> {
+    val byCall = sortedBy(Diagnosis::call)
+    return byCall
+        .filterIndexed { at, diagnosis -> diagnosis.state != DiagnosisState.Open || byCall.drop(at + 1).none(diagnosis::isSameCaseAs) }
+        .takeLast(Diagnosis.MOST_PER_CAR)
+}
+
+private fun Diagnosis.isSameCaseAs(other: Diagnosis): Boolean = codes == other.codes && symptom == other.symptom
+
 private fun SavedCar.fixed(code: DtcCode, fix: Fix): SavedCar {
-    val open = openDiagnoses.lastOrNull { code in it.codes } ?: return this
+    val open = openCodedDiagnoses.lastOrNull { code in it.codes } ?: return this
     return copy(diagnoses = diagnoses.map { if (it === open) it.linked(fix) else it })
 }

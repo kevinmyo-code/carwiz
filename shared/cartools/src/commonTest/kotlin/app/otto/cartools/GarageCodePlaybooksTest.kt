@@ -8,7 +8,6 @@ import app.otto.garage.playbook.MisfireFinding
 import app.otto.garage.playbook.Sensor
 import app.otto.garage.playbook.SensorFinding
 import app.otto.garage.playbook.SensorReading
-import app.otto.garage.playbook.ThermostatFinding
 import app.otto.garage.playbook.TrimFinding
 import app.otto.obd.MonitorId
 import app.otto.obd.MonitorTest
@@ -17,10 +16,15 @@ import app.otto.obd.TestId
 import app.otto.obd.TestScale
 import app.otto.obd.TestVerdict
 import app.otto.model.CarDetails
+import app.otto.model.CodeHistory
 import app.otto.model.Engine
 import app.otto.model.Fuel
+import app.otto.model.InLatestScan
 import app.otto.model.Induction
+import app.otto.model.MisfireSpot
+import app.otto.model.ScanHistory
 import app.otto.model.Units
+import app.otto.obd.DtcCode
 import app.otto.obd.LivePid
 import app.otto.obd.OxygenSensorLayout
 import app.otto.obd.Reading
@@ -35,8 +39,11 @@ import app.otto.voice.TestRun
 import app.otto.voice.TestStep
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Instant
 import kotlin.time.TestTimeSource
 import kotlinx.coroutines.test.runTest
 
@@ -65,8 +72,8 @@ class GarageCodePlaybooksTest {
 
     private val freshAsks = mutableListOf<Boolean>()
 
-    private suspend fun lookUp(code: String, live: CallLive = CallLive.Off, units: Units = Units.UsCustomary, tests: CallRead<MonitorTests> = CallRead.NoAdapter, car: CarDetails = CarDetails.None) =
-        GarageCodePlaybooks({ car }, { live }, { _, fresh -> tests.also { freshAsks += fresh } }, { units }).lookUp(code)
+    private suspend fun lookUp(code: String, live: CallLive = CallLive.Off, units: Units = Units.UsCustomary, tests: CallRead<MonitorTests> = CallRead.NoAdapter, car: CarDetails = CarDetails.None, history: ScanHistory<DtcCode>? = null, whyNotThisCar: String? = null) =
+        GarageCodePlaybooks({ car }, { history }, { live }, { _, fresh -> tests.also { freshAsks += fresh } }, { units }, { whyNotThisCar }).lookUp(code)
 
     private fun test(lookup: PlaybookLookup): GuidedTest = checkNotNull((lookup as PlaybookLookup.Found).playbook.test)
 
@@ -109,6 +116,29 @@ class GarageCodePlaybooksTest {
     fun aCarWithoutAnOxygenSensorPairSaysTheCatalystTestCannotRunAndWhy() = runTest {
         val outcome = test(lookUp("P0430", live(parked(30, 2_000.0, 0.0), OxygenSensorLayout.TwoBanksOfFour))).outcome
         assertTrue(outcome is TestRun.CannotRun && "narrowband rear oxygen sensor" in outcome.reason, outcome.toString())
+    }
+
+    @Test
+    fun aMisfireCodeCarriesTheCylinderItNamesEvenWithNoAdapter() = runTest {
+        val found = (lookUp("P0302") as PlaybookLookup.Found).playbook
+        assertEquals(MisfireSpot.One(2), found.misfire?.spot)
+        assertNull((lookUp("P0171") as PlaybookLookup.Found).playbook.misfire)
+    }
+
+    @Test
+    fun aMisfireCodeReadsTheCarsScanHistoryForAMove() = runTest {
+        val scan = Instant.parse("2026-12-21T15:00:00Z")
+        val history = ScanHistory(
+            2,
+            scan - 1.hours,
+            scan,
+            listOf(
+                CodeHistory(DtcCode.parse("P0303")!!, scan, scan, cameBack = null, InLatestScan.Present),
+                CodeHistory(DtcCode.parse("P0302")!!, scan - 1.hours, scan - 1.hours, cameBack = null, InLatestScan.NotPresent(scan, monitorsReset = true)),
+            ),
+            odometer = null,
+        )
+        assertEquals(MisfireSpot.Moved(2, 3), (lookUp("P0303", history = history) as PlaybookLookup.Found).playbook.misfire?.spot)
     }
 
     @Test
@@ -174,6 +204,16 @@ class GarageCodePlaybooksTest {
     }
 
     @Test
+    fun anAdapterInAnotherCarLeavesTheCausesAndTheFixButGivesNoVerdictAndNoCounts() = runTest {
+        val counts = misfireCounts(mapOf(1 to 0, 2 to 0, 3 to 41, 4 to 2))
+        val elsewhere = "the adapter is plugged into another car from the garage, the Accord, so it does not read this car"
+        val found = (lookUp("P0302", live(parked(40, 700.0, 2.0)), tests = counts, whyNotThisCar = elsewhere) as PlaybookLookup.Found).playbook
+        assertEquals(TestRun.CannotRun(elsewhere), found.test?.outcome)
+        assertEquals(MisfireSpot.One(2) to null, found.misfire?.let { it.spot to it.counts })
+        assertTrue(found.causes.isNotEmpty() && found.fix.isNotBlank(), found.toString())
+    }
+
+    @Test
     fun aMisfireTestBeforeTheIdleStepDoesNotReadTheCountsAgain() = runTest {
         val outcome = test(lookUp("P0300", live(parked(5, 700.0, 2.0)), tests = misfireCounts(mapOf(1 to 9)))).outcome
         assertTrue(outcome is TestRun.StepsLeft, outcome.toString())
@@ -187,12 +227,17 @@ class GarageCodePlaybooksTest {
     }
 
     @Test
-    fun aCoolEngineOnASteadyCruiseIsAStuckOpenThermostat() = runTest {
-        val cruise = List(70) {
-            mapOf(LivePid.EngineSpeed to 2_000.0, LivePid.VehicleSpeed to 90.0, LivePid.CoolantTemperature to 62.0)
+    fun theThermostatTestJudgesTheCoolantForTheMakeOnTheCall() = runTest {
+        suspend fun said(make: String, coolant: Double): String {
+            val cruise = List(70) {
+                mapOf(LivePid.EngineSpeed to 2_000.0, LivePid.VehicleSpeed to 90.0, LivePid.CoolantTemperature to coolant)
+            }
+            val car = CarDetails(make, null, null, null, null)
+            return (test(lookUp("P0128", live(cruise), car = car)).outcome as TestRun.Verdict).banks.single().said
         }
-        val verdict = (test(lookUp("P0128", live(cruise))).outcome as TestRun.Verdict).banks.single()
-        assertEquals(ThermostatFinding.StaysCold.said, verdict.said)
+        assertTrue("so the thermostat closes now" in said("Honda", 81.0), said("Honda", 81.0))
+        assertTrue("stays below 78 °C (172 °F)" in said("BMW", 77.0), said("BMW", 77.0))
+        assertTrue("most BMW thermostats start to open at 89 to 95 °C (192 to 203 °F)" in said("BMW", 77.0), said("BMW", 77.0))
     }
 
     @Test

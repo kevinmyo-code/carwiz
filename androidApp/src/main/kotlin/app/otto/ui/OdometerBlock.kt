@@ -10,7 +10,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import app.otto.R
-import app.otto.model.OdometerReading
+import app.otto.garage.SavedCar
+import app.otto.garage.reportsNoOdometer
+import app.otto.model.OdometerSource
 import app.otto.model.Units
 import app.otto.model.isOld
 import app.otto.theme.OttoSpace
@@ -18,11 +20,12 @@ import app.otto.theme.OttoTheme
 import kotlin.time.Clock
 
 @Composable
-fun OdometerBlock(reading: OdometerReading?, units: Units, onUpdate: () -> Unit) {
+fun OdometerBlock(car: SavedCar, units: Units, onUpdate: () -> Unit) {
+    val reading = car.odometers.current
     Block(head = stringResource(R.string.detail_odometer)) {
         when {
             reading == null -> {
-                Text(stringResource(R.string.odometer_not_known), style = OttoTheme.type.body, color = OttoTheme.colors.ink)
+                Text(stringResource(if (car.reportsNoOdometer) R.string.odometer_not_reported else R.string.odometer_not_known), style = OttoTheme.type.body, color = OttoTheme.colors.ink)
                 SecondButton(stringResource(R.string.odometer_add), onUpdate, Modifier.fillMaxWidth())
             }
             reading.isOld(Clock.System.now()) -> Banner(
@@ -30,12 +33,15 @@ fun OdometerBlock(reading: OdometerReading?, units: Units, onUpdate: () -> Unit)
                 line = odometerSourceLine(reading),
                 actions = { MainButton(stringResource(R.string.odometer_update), onUpdate) },
             )
-            else -> Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(OttoSpace.row), verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Text(distanceText(reading.miles, units), style = OttoTheme.type.title, color = OttoTheme.colors.ink)
-                    Muted(odometerSourceLine(reading))
+            else -> {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(OttoSpace.row), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text(readingText(reading, units), style = OttoTheme.type.title, color = OttoTheme.colors.ink)
+                        Muted(odometerSourceLine(reading))
+                    }
+                    SecondButton(stringResource(R.string.odometer_update), onUpdate)
                 }
-                SecondButton(stringResource(R.string.odometer_update), onUpdate)
+                if (reading.source == OdometerSource.Estimated) Muted(stringResource(R.string.odometer_estimated_why))
             }
         }
     }

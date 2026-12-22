@@ -18,4 +18,4 @@ private fun SavedCar.newestFrameWhere(wanted: (FreezeFrame.Stored) -> Boolean): 
     return NewestFrame(frame, read.at)
 }
 
-private fun Scan.storedFrame(): FreezeFrame.Stored? = (reads.freezeFrame as? Reading.Read)?.value as? FreezeFrame.Stored
+internal fun Scan.storedFrame(): FreezeFrame.Stored? = (reads.freezeFrame as? Reading.Read)?.value as? FreezeFrame.Stored

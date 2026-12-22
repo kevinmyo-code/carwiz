@@ -42,6 +42,8 @@ enum OttoSize {
     static let button: CGFloat = 48
     static let footButton: CGFloat = 52
     static let buttonPadding: CGFloat = 20
+    static let buttonMark: CGFloat = 20
+    static let appleButton: CGFloat = 52
     static let field: CGFloat = 56
     static let listRow: CGFloat = 56
     static let switchRow: CGFloat = 60
@@ -79,6 +81,8 @@ enum OttoSize {
     static let callPillPadding: CGFloat = 18
     static let callPillGap: CGFloat = 14
     static let callPillFoot: CGFloat = 14
+    static let callBar: CGFloat = 52
+    static let callBarSides: CGFloat = 18
     static let callBlock: CGFloat = 168
     static let callBlockPadding: CGFloat = 24
     static let dialMark: CGFloat = 248

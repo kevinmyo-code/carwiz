@@ -41,10 +41,32 @@ class VoiceTokensTest < ActionDispatch::IntegrationTest
     assert_equal({ "grants" => { "tts" => true, "stt" => true }, "expires_in" => 600 }, JSON.parse(asked.body))
   end
 
-  test "a request without an install token is refused" do
-    post "/voice_tokens"
+  test "a phone that opens its home screen learns the bedrock region and takes no key" do
+    get "/voice_tokens", headers: bearer(@token)
 
-    assert_response :unauthorized
+    assert_response :ok
+    assert_equal({ "bedrock" => { "region" => "us-east-2" } }, response.parsed_body)
+    assert_equal 0, UsageTurn.count + VoiceKeyDay.count
+    assert_empty @cartesia.requests
+  end
+
+  test "a Google Play test device gets no voice keys and cartesia is not asked" do
+    post "/installs", params: { device: "test_lab" }, as: :json
+    robot = response.parsed_body["token"]
+
+    post "/voice_tokens", headers: bearer(robot)
+
+    assert_response :forbidden
+    assert_equal "test_device", response.parsed_body["why"]
+    assert_empty @cartesia.requests
+  end
+
+  test "a request without an install token is refused" do
+    %i[get post].each do |verb|
+      public_send(verb, "/voice_tokens")
+
+      assert_response :unauthorized
+    end
   end
 
   test "past 48 a day an install is refused and cartesia is not asked" do
@@ -107,6 +129,20 @@ class VoiceTokensTest < ActionDispatch::IntegrationTest
     assert_response :too_many_requests
     assert_equal [ "all_installs_limit", "2026-12-19T00:00:00Z" ], response.parsed_body.values_at("why", "resets_at")
     assert_equal 1, @cartesia.requests.size
+  end
+
+  test "people who only open the app leave the day's voice keys to callers" do
+    with_all_installs_limit(1) do
+      3.times do
+        get "/voice_tokens", headers: bearer(Install.register.last)
+        assert_response :ok
+      end
+      vendors_mint
+
+      post "/voice_tokens", headers: bearer(@token)
+    end
+
+    assert_response :created
   end
 
   test "deleting an install does not give its keys back to the all installs cap" do
@@ -187,18 +223,24 @@ class VoiceTokensTest < ActionDispatch::IntegrationTest
     assert_equal 0, Install.authenticate(@token).turns_on(Date.current, TurnCap::VOICE_KEY)
   end
 
-  test "past 120 requests in an hour from one address, voice keys are refused with why address_limit and cartesia is not asked" do
+  test "past 120 requests in a clock hour from one address, voice keys are refused until the next hour and cartesia is not asked" do
+    ask = ->(token) { post "/voice_tokens", headers: bearer(token), env: { "REMOTE_ADDR" => "198.51.100.23" } }
+    travel_to Time.utc(2026, 12, 22, 14, 50)
     120.times do |n|
       vendors_mint if n < TurnCap::VOICE_KEY_DAILY_LIMIT
-      post "/voice_tokens", headers: bearer(@token), env: { "REMOTE_ADDR" => "198.51.100.23" }
+      ask[@token]
     end
     vendors_mint
 
-    post "/voice_tokens", headers: bearer(Install.register.last), env: { "REMOTE_ADDR" => "198.51.100.23" }
+    ask[Install.register.last]
 
     assert_response :too_many_requests
-    assert_equal "address_limit", response.parsed_body["why"]
+    assert_equal [ "address_limit", "2026-12-22T15:00:00Z" ], response.parsed_body.values_at("why", "resets_at")
     assert_equal TurnCap::VOICE_KEY_DAILY_LIMIT, @cartesia.requests.size
+
+    travel_to Time.utc(2026, 12, 22, 15)
+    ask[Install.register.last]
+    assert_response :created
   end
 
   test "a refused cartesia token answers bad gateway" do
@@ -243,12 +285,12 @@ class VoiceTokensTest < ActionDispatch::IntegrationTest
   end
 
   def with_all_installs_limit(limit)
-    kept = TurnCap::ALL_INSTALLS_VOICE_KEY_DAILY_LIMIT
-    TurnCap.send(:remove_const, :ALL_INSTALLS_VOICE_KEY_DAILY_LIMIT)
-    TurnCap.const_set(:ALL_INSTALLS_VOICE_KEY_DAILY_LIMIT, limit)
+    kept = VoiceKeyDay::LIMIT
+    VoiceKeyDay.send(:remove_const, :LIMIT)
+    VoiceKeyDay.const_set(:LIMIT, limit)
     yield
   ensure
-    TurnCap.send(:remove_const, :ALL_INSTALLS_VOICE_KEY_DAILY_LIMIT)
-    TurnCap.const_set(:ALL_INSTALLS_VOICE_KEY_DAILY_LIMIT, kept)
+    VoiceKeyDay.send(:remove_const, :LIMIT)
+    VoiceKeyDay.const_set(:LIMIT, kept)
   end
 end

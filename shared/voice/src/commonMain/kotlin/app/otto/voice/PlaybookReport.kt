@@ -1,13 +1,16 @@
 package app.otto.voice
 
+import app.otto.model.MisfireSpot
+import app.otto.model.RUN_OUTDOORS
+
 internal object PlaybookReport {
     const val NO_CODE = "No playbook: the code argument is missing. Call it again with the code, such as P0171."
 
     private val HOW_TO_RUN =
         "How to run the test: give the user one step at a time, in plain words. Ask them to say when they are done, then call " +
             "${OttoTool.CodePlaybook.toolName} again: the app reads the live data and gives the verdict. Rev the engine only parked, in Park " +
-            "or Neutral, with a foot on the brake. Never ask the user to rev the engine or to look at the phone while driving; while " +
-            "driving, they only hold a steady speed. Use only the thresholds here and never invent others."
+            "or Neutral, with a foot on the brake. $RUN_OUTDOORS Never ask the user to rev the engine or to look at the phone while " +
+            "driving; while driving, they only hold a steady speed. Use only the thresholds here and never invent others."
 
     private const val BULLETINS_INTRO =
         "The maker's own bulletins for this car and code, filed with NHTSA. Give these first, name the maker as the source, and " +
@@ -24,28 +27,42 @@ internal object PlaybookReport {
 
     private fun cards(lookup: PlaybookLookup): List<CallCard> {
         val playbook = (lookup as? PlaybookLookup.Found)?.playbook ?: return emptyList()
-        return listOfNotNull(playbook.leaks?.let(CallCard::LeakHunt), playbook.test?.let { CallCard.GuidedTest(playbook.code, it) })
+        val test = playbook.test?.let { CallCard.GuidedTest(playbook.code, it) }
+        val misfire = playbook.misfire?.let(CallCard::Misfire)
+        val lastInFront = if (playbook.testComesFirst) listOf(misfire, test) else listOf(test, misfire)
+        return (listOf(playbook.leaks?.let(CallCard::LeakHunt)) + lastInFront).filterNotNull()
     }
+
+    private val PlaybookFacts.testComesFirst: Boolean
+        get() = misfire?.spot !is MisfireSpot.Moved && (test?.outcome is TestRun.StepsLeft || test?.outcome is TestRun.NotWarm)
 
     fun of(lookup: PlaybookLookup): String = when (lookup) {
         is PlaybookLookup.NotACode ->
             "No playbook: \"${lookup.said}\" is not a trouble code like P0171. Ask the user to read the code again, letter by letter."
-        is PlaybookLookup.NoPlaybook -> "No checked playbook for ${lookup.code.code}, ${lookup.code.meaning}. ${noPlaybook(lookup.code)}"
+        is PlaybookLookup.NoPlaybook -> noPlaybook(lookup)
         is PlaybookLookup.Found -> found(lookup.playbook)
     }
 
-    private fun noPlaybook(code: CarCode): String =
-        ScanFacts.noteOn(code.source) ?: "Answer from general knowledge, and say it is general advice, not a checked playbook."
+    private fun noPlaybook(lookup: PlaybookLookup.NoPlaybook): String {
+        val missing = "No checked playbook for ${lookup.code.code}, ${lookup.code.meaning}."
+        val answerWith = ScanFacts.noteOn(lookup.code.source) ?: "Answer from general knowledge, and say it is general advice, not a checked playbook."
+        val known = known(lookup.bulletins, lookup.ownerReports)
+        if (known.isEmpty()) return "$missing $answerWith"
+        return (listOf(missing) + known + "For anything these do not cover: $answerWith").joinToString("\n")
+    }
+
+    private fun known(bulletins: List<CarBulletin>, ownerReports: List<CarBulletin>): List<String> =
+        listed(BULLETINS_INTRO, bulletins) + listed(OWNER_REPORTS_INTRO, ownerReports)
 
     private fun found(playbook: PlaybookFacts): String = buildList {
         add("The app's checked playbook for ${playbook.code}${playbook.meaning?.let { ", $it" }.orEmpty()}.")
         if (playbook.alsoCovers.isNotEmpty()) add("The same playbook covers ${playbook.alsoCovers.joinToString()}.")
-        addAll(listed(BULLETINS_INTRO, playbook.bulletins))
-        addAll(listed(OWNER_REPORTS_INTRO, playbook.ownerReports))
+        addAll(known(playbook.bulletins, playbook.ownerReports))
         add("Likely causes, most likely first:")
         playbook.causes.forEachIndexed { index, cause -> add("${index + 1}. $cause") }
         add("Fix: ${playbook.fix}")
         add("Rough US cost at a shop, parts and labor: ${dollars(playbook.costLowUsd)} to ${dollars(playbook.costHighUsd)}. Say it is a rough range.")
+        playbook.misfire?.let { addAll(MisfireCardFacts.lines(it)) }
         playbook.test?.let { addAll(test(it)) }
     }.joinToString("\n")
 

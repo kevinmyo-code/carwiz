@@ -88,6 +88,7 @@ GEM
     bundler-audit (0.9.3)
       bundler (>= 1.2.0)
       thor (~> 1.0)
+    cbor (0.6.2.2)
     concurrent-ruby (1.3.8)
     connection_pool (3.0.3)
     crass (1.0.10)
@@ -109,6 +110,8 @@ GEM
       rdoc (>= 4.0.0)
       reline (>= 0.4.2)
     json (3.3.0)
+    jwt (3.5.0)
+      base64
     logger (1.7.0)
     loofah (2.25.3)
       crass (~> 1.0.2)
@@ -224,7 +227,9 @@ DEPENDENCIES
   bootsnap
   brakeman
   bundler-audit
+  cbor (~> 0.6.2, >= 0.6.2.2)
   debug
+  jwt (~> 3.5)
   pg (~> 1.1)
   puma (>= 5.0)
   rails (~> 8.1.4, >= 8.1.4.1)

@@ -300,6 +300,9 @@ Numbers:
 | Thermostat starts opening | 180 to 195 F, fully open about 20 F higher | Advance Auto Parts |
 | Example thermostat | opens about 185 F (85 C) | Samarins |
 | Fully open | 190 to 210 F | eBay Motors blog |
+| Thermostat starts opening, Honda | 169 to 176 F (76 to 80 C) on the [1998 Accord 2.3](https://workshop-manuals.com/honda/accord_lx_sedan/l4-2254cc_2.3l_sohc_(vtec)_mfi/engine_cooling_and_exhaust/cooling_system/thermostat_engine_cooling/component_information/specifications/), [2004 Pilot](https://workshop-manuals.com/honda/pilot/v6-3.5l/engine_cooling_and_exhaust/cooling_system/thermostat_engine_cooling/component_information/specifications/), and [2005 TSX](https://workshop-manuals.com/acura/tsx/l4-2.4l/engine_cooling_and_exhaust/cooling_system/thermostat_housing_engine_cooling/component_information/specifications/) | Honda specifications |
+| Thermostat starts opening, Toyota | 176 to 183 F (80 to 84 C) on the [2001 Celica 1.8](https://workshop-manuals.com/toyota/celica_gt/l4-1.8l_(1zz-fe)/engine_cooling_and_exhaust/cooling_system/thermostat_engine_cooling/component_information/specifications/) | Toyota specifications |
+| Coolant target, BMW N52 | 105 C in normal running, 112 C in economy, 80 to 95 C under load | [BMW training ST501, MSV70](https://archive.org/download/BMWTechnicalTrainingDocuments/ST501%20New%20Engine%20Technology%20(Archive%201)/05_MSV70%20Engine%20Electronics.pdf) |
 | Normal warm coolant | 194 to 221 F (90 to 105 C) | Samarins |
 | Normal warm coolant | 195 to 220 F (90 to 105 C) | EngineerFix |
 | Normal warm coolant | about 200 F | AAA, KBB, YM |
@@ -308,6 +311,40 @@ Numbers:
 | Warm-up to regulated temperature | about 5 to 10 minutes of driving | EngineerFix |
 | Warm-up for decent heater output in many new cars | up to 20 to 25 minutes | Samarins |
 | RP code set rule | fails on two consecutive startups | RP P0128 |
+
+No single normal range fits every car. A Honda thermostat that opens at 76 to 80 C can hold the coolant under 85 C, and BMW aims for up to 112 C on the N52. Since 2026-12-21 the P0128 advice compares the coolant with the opening temperature of the car's own thermostat. The live test does the same since Kevin's pick on 2026-12-21, with the table below.
+
+#### Thermostat opening temperature by make
+
+On 2026-12-21 the fact-check read the thermostat page of about 600 cars, model years 1996 to 2010, in the factory manuals on charm.li, a public third-party copy. Most of a make's engines fall inside its range here. When a manual gives a range for one engine, the table uses the lower end.
+
+| Make | Starts to open | Read, for example, on |
+| --- | --- | --- |
+| Honda, Acura | 76 to 80 °C | [2003 Accord 2.4](https://charm.li/Honda/2003/Accord%20L4-2.4L/Repair%20and%20Diagnosis/Engine%2C%20Cooling%20and%20Exhaust/Cooling%20System/Thermostat/Specifications/) 76 °C, [2007 Civic 1.8](https://charm.li/Honda/2007/Civic%20L4-1.8L/Repair%20and%20Diagnosis/Engine%2C%20Cooling%20and%20Exhaust/Cooling%20System/Thermostat/Specifications/) 80 °C |
+| Subaru | 76 to 80 °C | [2006 Impreza WRX](https://charm.li/Subaru/2006/Impreza%20WRX%20F4-2.5L%20DOHC%20Turbo/Repair%20and%20Diagnosis/Engine%2C%20Cooling%20and%20Exhaust/Cooling%20System/Thermostat/Specifications/) 76 °C, [2006 Outback Sport](https://charm.li/Subaru/2006/Outback%20Sport%20F4-2.5L%20SOHC/Repair%20and%20Diagnosis/Engine%2C%20Cooling%20and%20Exhaust/Cooling%20System/Thermostat/Specifications/) 80 °C |
+| Nissan, Infiniti | 76 to 82 °C | [1996 240SX](https://charm.li/Nissan-Datsun/1996/240SX%20L4-2.4L%20%28KA24DE%29/Repair%20and%20Diagnosis/Engine%2C%20Cooling%20and%20Exhaust/Cooling%20System/Thermostat/Specifications/) 170 °F, [2005 350Z](https://charm.li/Nissan-Datsun/2005/350Z%20V6-3.5L%20%28VQ35%29/Repair%20and%20Diagnosis/Engine%2C%20Cooling%20and%20Exhaust/Cooling%20System/Thermostat/Specifications/) 76 °C, [2001 Frontier 3.3](https://charm.li/Nissan-Datsun/2001/Frontier%20SC%20Crew%20Cab%202WD%20V6-3.3L%20SC%20%28VG33ER%29/Repair%20and%20Diagnosis/Engine%2C%20Cooling%20and%20Exhaust/Cooling%20System/Thermostat/Specifications/) 82 °C |
+| Toyota, Lexus, Scion | 80 °C | [2005 Celica](https://charm.li/Toyota/2005/Celica%20L4-1.8L%20%281ZZ-FE%29/Repair%20and%20Diagnosis/Engine%2C%20Cooling%20and%20Exhaust/Cooling%20System/Thermostat/Specifications/) 80 °C |
+| Jaguar | 80 to 82 °C | [1999 XJR](https://charm.li/Jaguar/1999/XJR%20%28X308%29%20V8-4.0L%20SC%20%28AJ26%29/Repair%20and%20Diagnosis/Engine%2C%20Cooling%20and%20Exhaust/Cooling%20System/Thermostat/Specifications/) 80 °C, [2003 X-Type](https://charm.li/Jaguar/2003/X-Type%20%28X400%29%20V6-2.5L/Repair%20and%20Diagnosis/Engine%2C%20Cooling%20and%20Exhaust/Cooling%20System/Thermostat/Specifications/) 82 °C |
+| Mazda | 80 to 84 °C | [2006 MX-5](https://charm.li/Mazda/2006/MX-5%20Miata%20L4-2.0L/Repair%20and%20Diagnosis/Engine%2C%20Cooling%20and%20Exhaust/Cooling%20System/Thermostat/Specifications/) 80 °C, [1999 MX-5](https://charm.li/Mazda/1999/MX-5%20Miata%20L4-1.8L%20DOHC/Repair%20and%20Diagnosis/Engine%2C%20Cooling%20and%20Exhaust/Cooling%20System/Thermostat/Specifications/) 83.5 °C |
+| Mitsubishi | 80 to 88 °C | [2005 Lancer Evolution](https://charm.li/Mitsubishi/2005/Lancer%20Evolution%20L4-2.0L%20DOHC%20Turbo/Repair%20and%20Diagnosis/Engine%2C%20Cooling%20and%20Exhaust/Cooling%20System/Thermostat/Specifications/) 80 °C, [2005 Outlander](https://charm.li/Mitsubishi/2005/Outlander%20L4-2.4L%20SOHC/Repair%20and%20Diagnosis/Engine%2C%20Cooling%20and%20Exhaust/Cooling%20System/Thermostat/Specifications/) 82 °C, [2005 Endeavor](https://charm.li/Mitsubishi/2005/Endeavor%20V6-3.8L%20SOHC/Repair%20and%20Diagnosis/Engine%2C%20Cooling%20and%20Exhaust/Cooling%20System/Thermostat/Specifications/) 88 °C |
+| Suzuki | 80 to 88 °C | [2006 Grand Vitara](https://charm.li/Suzuki/2006/Grand%20Vitara%202WD%20V6-2.7L/Repair%20and%20Diagnosis/Engine%2C%20Cooling%20and%20Exhaust/Cooling%20System/Thermostat/Specifications/) 80 °C, [1999 Swift](https://charm.li/Suzuki/1999/Swift%20L4-1298cc%201.3L%20SOHC%20MFI/Repair%20and%20Diagnosis/Engine%2C%20Cooling%20and%20Exhaust/Cooling%20System/Thermostat/Specifications/) 88 °C |
+| Geo | 80 to 88 °C | [1996 Tracker](https://charm.li/Geo/1996/Tracker%204x2%20L4-1.6L%20VIN%206/Repair%20and%20Diagnosis/Engine%2C%20Cooling%20and%20Exhaust/Cooling%20System/Thermostat/Specifications/) 180 °F |
+| Kia | 80 to 88 °C | [2003 Optima V6](https://charm.li/Kia/2003/Optima%20V6-2.7L/Repair%20and%20Diagnosis/Engine%2C%20Cooling%20and%20Exhaust/Cooling%20System/Thermostat/Specifications/) 80 °C, [2003 Rio](https://charm.li/Kia/2003/Rio%20Cinco%20L4-1.6L%20DOHC%2016V/Repair%20and%20Diagnosis/Engine%2C%20Cooling%20and%20Exhaust/Cooling%20System/Thermostat/Specifications/) 86.5 °C |
+| Ford, Lincoln, Mercury | 80 to 90 °C | [2006 Mustang V8](https://charm.li/Ford/2006/Mustang%20V8-4.6L%20VIN%20H/Repair%20and%20Diagnosis/Engine%2C%20Cooling%20and%20Exhaust/Cooling%20System/Thermostat/Specifications/) 80 °C, [2006 F-150 5.4](https://charm.li/Ford/2006/F%20150%202WD%20Pickup%20V8-5.4L%20VIN%205/Repair%20and%20Diagnosis/Engine%2C%20Cooling%20and%20Exhaust/Cooling%20System/Thermostat/Specifications/) 87 °C, [2006 Escape 2.3](https://charm.li/Ford/2006/Escape%202WD%20L4-2.3L%20VIN%20Z/Repair%20and%20Diagnosis/Engine%2C%20Cooling%20and%20Exhaust/Cooling%20System/Thermostat/Specifications/) 90 °C |
+| Chrysler, Dodge, Jeep, Plymouth, Ram | 80 to 90 °C | [2007 Liberty](https://charm.li/Jeep/2007/Liberty%202WD%20V6-3.7L%20VIN%20K/Repair%20and%20Diagnosis/Engine%2C%20Cooling%20and%20Exhaust/Cooling%20System/Thermostat/Specifications/) 80 °C, [1999 Cherokee](https://charm.li/Jeep/1999/Cherokee%204WD%20L6-4.0L%20VIN%20S/Repair%20and%20Diagnosis/Engine%2C%20Cooling%20and%20Exhaust/Cooling%20System/Thermostat/Specifications/) 195 °F |
+| GM makes | 82 to 91 °C | [2004 Sunfire](https://charm.li/Pontiac/2004/Sunfire%20L4-2.2L%20VIN%20F/Repair%20and%20Diagnosis/Engine%2C%20Cooling%20and%20Exhaust/Cooling%20System/Thermostat/Specifications/) 82 °C, [2005 Savana 5.3](https://charm.li/GMC/2005/Savana%201500%20RWD%20V8-5.3L%20VIN%20T/Repair%20and%20Diagnosis/Engine%2C%20Cooling%20and%20Exhaust/Cooling%20System/Thermostat/Specifications/) 87 °C, [2005 L-Series V6](https://charm.li/Saturn/2005/L%20Series%20V6-3.0L%20VIN%20R/Repair%20and%20Diagnosis/Engine%2C%20Cooling%20and%20Exhaust/Cooling%20System/Thermostat/Specifications/) 91 °C |
+| Volkswagen, Audi | 85 to 87 °C | [2006 Golf TDI](https://charm.li/Volkswagen/2006/Golf%20%281J1%29%20L4-1.9L%20DSL%20Turbo%20%28BEW%29/Repair%20and%20Diagnosis/Engine%2C%20Cooling%20and%20Exhaust/Cooling%20System/Thermostat/Specifications/) 85 °C, [2006 Rabbit](https://charm.li/Volkswagen/2006/Rabbit%20%281K1%29%20L5-2.5L%20%28BGP%29/Repair%20and%20Diagnosis/Engine%2C%20Cooling%20and%20Exhaust/Cooling%20System/Thermostat/Specifications/) 87 °C |
+| Mercedes-Benz | 87 °C | [2003 ML 320](https://charm.li/Mercedes%20Benz/2003/ML%20320%20%28163.154%29%20V6-3.2L%20%28112.942%29/Repair%20and%20Diagnosis/Engine%2C%20Cooling%20and%20Exhaust/Cooling%20System/Thermostat/Specifications/) 87 °C |
+| BMW, MINI | 89 to 95 °C | [2004 Cooper](https://charm.li/Mini/2004/Cooper%20%28R50%29%20L4-1.6L%20%28W10%29/Repair%20and%20Diagnosis/Engine%2C%20Cooling%20and%20Exhaust/Cooling%20System/Thermostat/Specifications/) 89 °C, [1998 328i](https://charm.li/BMW/1998/328i%20%28E36%29%20L6-2793cc%202.8L%20DOHC%20%28M52%29/Repair%20and%20Diagnosis/Engine%2C%20Cooling%20and%20Exhaust/Cooling%20System/Thermostat/Specifications/) 92 °C, [1998 318i](https://charm.li/BMW/1998/318i%20%28E36%29%20L4-1895cc%201.9L%20DOHC%20%28M44%29/Repair%20and%20Diagnosis/Engine%2C%20Cooling%20and%20Exhaust/Cooling%20System/Thermostat/Specifications/) 95 °C |
+| Any other make | 80 to 90 °C | Advance Auto Parts, above: 180 to 195 °F |
+
+The test calls the coolant normal from the upper number, and stuck open when it stays more than 11 °C (20 °F) under the lower one. Between the two it is borderline, and Otto asks for the opening temperature of the car's own thermostat. The 11 °C come from [California's rule](https://www.law.cornell.edu/regulations/california/13-CCR-1968.2), which counts a thermostat as failed when the coolant does not come within 20 °F of the thermostat's rated temperature.
+
+- Three cars open below their make's range, and a healthy one still stays clear of the stuck-open line: the 1998 Corolla at 74 °C, the Saturn VUE V6 at 76 °C, and the 2006 Touareg at 80 °C.
+- The BMW M5 (E39) and Z8 open at 79 °C, one degree over BMW's stuck-open line, so the test can wrongly call a healthy one stuck open.
+- Geo's range rests on the Tracker, and on Suzuki and Toyota, which built the other Geo cars.
+- No thermostat page was found for the 2011 to 2016 F-150 with the 3.5 EcoBoost, so it gets Ford's range.
+- The freeze frame screen's normal band for coolant is 80 to 105 °C. It starts at 76 °C for Honda, Nissan, and Subaru, and ends at 112 °C for BMW.
 
 Stall temperature of a stuck-open thermostat: no fetched source gives a number. Samarins says temperature drops below normal while driving, especially on the highway in cold weather, and that near 194 F in cold weather the thermostat closes again. Advance says the engine never reaches optimal temperature. Do not state a specific stall figure to users. The RP target of 160 to 170 F implies a stuck-open engine sits below that when the code sets (inference).
 
@@ -735,6 +772,7 @@ More short names:
 | IAT | -40 °C (-40 °F) | 140 °C (284 °F) or more | TOY 2UZ-FE P0110, P0112, P0113, and TOY Prius P0113 |
 | MAF | about 0.0 g/s, for an open power or signal circuit | 271.0 g/s or more, for an open sensor ground | TOY 3rd generation Prius P0102 |
 | TPS | 0 % with 0 to 0.2 V, for an open supply or a short to ground | 100 % with 4.5 to 5.0 V, for an open ground | TOY 2UZ-FE P0120 to P2135 |
+| TPS, broken signal wire | 0 % on a Toyota | above 4.5 V on a 2010 Wrangler, with the connector unplugged | [Toyota P0120/41](https://lc100e.github.io/pdf/rm/rm630e/m_di_0045.pdf), [Chrysler P0122](https://s3.amazonaws.com/jeepwranglerjk2010/7c0333dd.html) |
 
 Set points in the same manuals: ECT below 0.14 V or above 4.91 V, IAT below 0.18 V or above 4.91 V, MAF below 0.2 V or above 4.9 V for 3 s, and TPS at 0.2 V or less, or at 4.8 V or more. The Prius TPS page uses 4.535 V for the high code. Healthy TPS readings at closed throttle are 10 to 24 % (2UZ-FE) and 8 to 20 % (Prius), and 64 to 98 % with the pedal down. The Chrysler P0118 page sets the code above 4.93 V and gives no scan tool reading.
 
@@ -831,7 +869,7 @@ Cost (USD): TPS replacement 185 to 258 (RPE, labor 78 to 114, parts 107 to 145),
 
 Causes, in RP order: the thermostat, the ECT sensor, the IAT sensor, the cooling system, low coolant, dirty coolant, and a cooling fan stuck on. YM lists a disconnected ECT plug first, then connector corrosion, wiring, the sensor, low coolant, the thermostat, and the ECM, and warns against replacing the thermostat before confirming it.
 
-RP procedure: after a stone-cold start, meaning 8 hours off, closed loop needs about 160 to 170 °F within 15 minutes. If the coolant does not get there, RP calls the thermostat the most likely culprit. Below about -10 °F, the coolant must rise at least 70 °F from its start. These figures match the `Thermostat` test's 71 °C (160 °F) line for a thermostat stuck open, so P0125 reuses that test.
+RP procedure: after a stone-cold start, meaning 8 hours off, closed loop needs about 160 to 170 °F within 15 minutes. If the coolant does not get there, RP calls the thermostat the most likely culprit. Below about -10 °F, the coolant must rise at least 70 °F from its start. The `Thermostat` test draws its stuck-open line 11 °C under the temperature where the make's thermostats start to open, 65 to 78 °C, so P0125 reuses that test.
 
 Cost: no fetched P0125 page gives a cost. The AN P0125 page is an index. The playbook uses the P0128 thermostat range from section I, 150 to 750, which also covers an ECT sensor.
 
@@ -1121,6 +1159,8 @@ Generic service 01 gives the engine speed, PID 0x0C, but not the engine computer
 
 | Typical warm idle | Source |
 | --- | --- |
+| 500 to 700 rpm | GM's scan tool lists for [the 2005 Corvette](https://charm.li/Chevrolet/2005/Corvette%20V8-6.0L%20VIN%20U/Repair%20and%20Diagnosis/Powertrain%20Management/Computers%20and%20Control%20Systems/Testing%20and%20Inspection/Scan%20Tool%20Testing%20and%20Procedures/Scan%20Tool%20Data%2C%20Normal%20Values%20and%20Definitions/Scan%20Tool%20Data%20List%20-%20Powertrain%20System/) and [the 2006 Silverado 1500 6.0](https://charm.li/Chevrolet/2006/Silverado%201500%202WD%20V8-6.0L%20VIN%20N/Repair%20and%20Diagnosis/Powertrain%20Management/Computers%20and%20Control%20Systems/Testing%20and%20Inspection/Scan%20Tool%20Testing%20and%20Procedures/Scan%20Tool%20Data%20List/) |
+| 550 to 650 rpm with a manual transmission, 650 to 750 rpm with an automatic | Toyota's list for [the 2007 Yaris](https://charm.li/Toyota/2007/Yaris%20L4-1.5L%20%281NZ-FE%29/Repair%20and%20Diagnosis/Powertrain%20Management/Computers%20and%20Control%20Systems/Testing%20and%20Inspection/Scan%20Tool%20Testing%20and%20Procedures/Data%20List/) |
 | 600 to 1,000 rpm | MEI |
 | 600 to 800 rpm, varies by make and model | AN P0507 |
 | 650 to 750 rpm for most cars | SAM P0505 |
@@ -1130,7 +1170,7 @@ Generic service 01 gives the engine speed, PID 0x0C, but not the engine computer
 | Threshold | Value | Basis |
 | --- | --- | --- |
 | High idle | average above 1,100 rpm | Sourced as the top of the widest typical band (YM). |
-| Low idle | average below 600 rpm | Sourced as the bottom of the typical bands (MEI, AN P0507). |
+| Low idle | average below 500 rpm | Sourced as the bottom of GM's lists. It was 600 rpm until 2026-12-22, from MEI and AN P0507. |
 | Lean at idle | total trim above 10 % on either bank | Reused from `FuelTrims`. Sourced in sections A and J. |
 | Warm | coolant at 70 °C or more | Sourced. CHR runs its monitor above 70 °C. |
 | Idle | 20 s, parked, between 300 and 2,000 rpm | Inferred, so that a high or a low idle still counts. |
@@ -1139,7 +1179,7 @@ Sources: https://repairpal.com/OBD-II-Code-P0507, https://repairpal.com/OBD-II-C
 
 ### Uncertain for idle control codes
 
-- The sources disagree on a typical warm idle, from 600 to 1,100 rpm. Some large engines idle near 600 rpm by design, so the low verdict says to check the owner's manual. A car whose own target sits near either edge can set the code inside the band, which the in-band verdict says.
+- The sources disagree on a typical warm idle, from 500 to 1,100 rpm. Some large engines idle near 500 rpm by design, so the low verdict says to check the owner's manual. A car whose own target sits near either edge can set the code inside the band, which the in-band verdict says.
 - The engine computer raises the idle for the A/C, the headlights, a cold engine and a low battery. The test asks for the A/C and headlights off but cannot check them.
 - The 20 s hold, the 300 to 2,000 rpm idle window, and the use of the average instead of the spread are inferred. The test does not judge a surging idle.
 - The 70 °C warm floor comes from one maker's monitor (CHR). Some cars may still hold a raised idle at 70 °C.
@@ -1380,14 +1420,97 @@ Sources: https://www.kbb.com/obd-ii/p0700, https://www.kbb.com/obd-ii/p0715/, ht
 
 ## Maker playbooks
 
-A maker playbook covers a code from a maker's own range, such as P1, for one family in `MakerFamily`. `Playbooks.forCar` uses it only when the car's make is in that family, since another maker gives the same number a different meaning. Ford's P1281, for example, is an injection control pressure fault. Pages were fetched on 2026-12-20.
+A maker playbook covers a code from a maker's own range, such as P1, for one family in `MakerFamily`. `Playbooks.forCar` uses it only when the car's make is in that family, since another maker gives the same number a different meaning. Ford's P1281, for example, is an injection control pressure fault. Pages were fetched on 2026-12-20. The Honda and Mazda maker playbooks have [their own source page](honda-mazda-suzuki-sources.md).
 
 ### BD. Chrysler P1281 engine is cold too long
 
 OBDA says the code sets when the engine runs for more than 20 minutes and the computer never sees the coolant rise above 176 °F (80 °C). It lists a thermostat stuck open, high resistance in the coolant temperature sensor circuit, a failed sensor, and low coolant or the wrong mix. It prices the repair at $80 to $310. CF names the thermostat as the likely cause and replaces it. The playbook reuses the P0128 thermostat test, since both codes mean that the coolant stays too cold.
+
+The 20 minutes do not hold for every car. A 2CarPros mechanic gives Chrysler's own rule for [a 2003 Liberty](https://2carpros.com/questions/jeep-liberty-2003-jeep-liberty-code-p1281): the code sets when the coolant does not reach 181 °F (83 °C) after 3 minutes to one hour of driving, depending on the load and the starting temperature. The same rule says that extreme cold alone can set it. The playbook now says so.
 
 ### BE. Chrysler P1282 fuel pump relay control circuit
 
 RPC says the code sets when, with the key on and the battery above 10.5 V, the computer sees an unexpected voltage on the fuel pump relay control circuit. It lists the control circuit open or shorted to ground, the relay's power circuit open, a failed relay, and the computer. A 2CP answer on a 1998 Cherokee checks for 12 V at the relay socket with the relay pulled and the key on, then the control wire. No fetched page gives a cost. The range runs from a relay alone to an hour of wiring work, and it is inferred. Generic service 01 has no PID for the relay, so the code has no live test.
 
 Sources: https://obdadvisor.com/codes/code/jeep-p1281 (OBDA), https://www.cherokeeforum.com/f5/p1281-code-16096/ (CF), https://repairpal.com/p1282-engine-code-283 (RPC), https://2carpros.com/questions/jeep-cherokee-1998-jeep-cherokee-manufacturing-code-error-p1282-quotfue (2CP)
+
+### BF. BMW codes, shared sources
+
+BMW's P1 codes for the E36 and E46 were added on 2026-12-21. The titles come from [the maker code tables](maker-codes.md). These sources back more than one section:
+
+- TRAIN = [BMW technical training documents](https://archive.org/details/BMWTechnicalTrainingDocuments) for the MS41, MS42, MS43, and M5.2.1 engine computers, with BMW's own OBD fault list for model year 2001.
+- SAG = BMW service information 11 05 02 (888), "Failure of secondary air system (fault analysis guide)", from 2002 and 2004, as a [copy of BMW's TIS](https://workshop-manuals.com/bmw/3_series_e36/m3_s52_sal/1_service_information/11__engine_(s52)/3_si__failure_of_secondary_air_system_(fault_analysis_guide)_e34_e36_e38_e39_e46_e52_e/).
+- BEI = Beisan Systems, which repairs VANOS units, on [the VANOS seals](https://beisansystems.com/?p=120) and [the S54 solenoid pack](https://beisansystems.com/?p=130).
+- CHART = BMW's chart of its P1 codes in the 2003 325i manual, one page for each range, such as [P1400 to P1420](https://charm.li/BMW/2003/325i%20Sedan%20%28E46%29%20L6-2.5L%20%28M54%29/Repair%20and%20Diagnosis/A%20L%20L%20%20Diagnostic%20Trouble%20Codes%20%28%20DTC%20%29/Testing%20and%20Inspection/Diagnostic%20Trouble%20Code%20Descriptions/P%20Codes/BMW%20Specific%20Diagnostic%20Trouble%20Codes/P1400%20-%20P1420/).
+- LIST99 = BMW's list of every code on [the 1999 328i](https://charm.li/BMW/1999/328i%20%28E46%29%20L6-2793cc%202.8L%20DOHC%20%28M52%20TU%29/Repair%20and%20Diagnosis/A%20L%20L%20%20Diagnostic%20Trouble%20Codes%20%28%20DTC%20%29/Testing%20and%20Inspection/Diagnostic%20Trouble%20Code%20Descriptions/P%20Codes/P1476/), with BMW's own fault numbers. LIST01 is the same list for [the 2001 330i](https://charm.li/BMW/2001/330i%20Sedan%20%28E46%29%20L6-3.0L%20%28M54%29/Repair%20and%20Diagnosis/A%20L%20L%20%20Diagnostic%20Trouble%20Codes%20%28%20DTC%20%29/Testing%20and%20Inspection/Diagnostic%20Trouble%20Code%20Descriptions/P%20Codes/P1523/).
+
+The second pass of the [fact-check](fact-check-2026-12-21.md#entries-that-landed-the-same-day) read CHART and both lists on 2026-12-22 and corrected the sections below.
+
+TRAIN says that a "final stage" fault means a short to ground, a short to battery, or a disconnected wire. That is the basis for every playbook that says "an open or a short in the circuit". The computer is last in those playbooks, and that rank is inferred.
+
+These codes reuse the playbook of the generic code with the same meaning, with its causes, test, and cost:
+
+| BMW codes | Playbook |
+| --- | --- |
+| P1083, P1085 | P0171, too lean |
+| P1084, P1086 | P0172, too rich |
+| P1174, P1175, P1188, P1189 | P0170, fuel correction on one bank |
+| P1340, P1341 | P0300, misfires on several cylinders |
+| P1342 to P1359 | P0301, a misfire on one cylinder |
+| P1396 | P0336, crankshaft sensor signal |
+| P1422 | P0441, purge flow |
+| P1438 to P1440 | P0443, purge valve circuit |
+
+P1341 and the odd codes from P1343 to P1359 mean a misfire with the fuel cut off. TRAIN says that the computer shuts the injector off to protect the converter.
+
+### BG. P0170 and P0173, and BMW P1174, P1175, P1188, P1189 fuel correction
+
+The titles do not say lean or rich, so the playbook runs the fuel trim test first. TRAIN gives separate check lists for lean and rich. The cost reuses P0171 and P0172.
+
+P0170 and P0173 had no playbook until 2026-12-22. LIST99 has both of them and neither P0171 nor P0174, so an E46 from 1999 or 2000 reports a mixture fault with P0170, P0173, P1188, or P1189.
+
+### BH. BMW P1421, P1423, P1432 secondary air flow, and P1413, P1414, P1420, P1453 its circuits
+
+SAG says that the pump is usually not the part at fault, and that the check valve or the relay is. It says that the check valve is open between 2.5 and 105 seconds after the start, and that exhaust that passes a bad check valve can damage the pump. BMW found bad vacuum hoses to that valve on some E46s, in [two bulletins](bmw-e36-e46.md#bulletins), and a third, [SI B12 44 06](https://charm.li/BMW/2004/325i%20Sedan%20%28E46%29%20L6-2.5L%20%28M56%29/Repair%20and%20Diagnosis/Technical%20Service%20Bulletins/Customer%20Interest/Emissions%20-%20MIL%20ON%2FCode%202761%20Stored%20in%20DME%20memory/), says to fit a new hose dry. The advice for a valve with no small hose comes from [the E46 owner reports](bmw-e36-e46.md#owner-reports).
+
+[CHART](https://charm.li/BMW/2003/325i%20Sedan%20%28E46%29%20L6-2.5L%20%28M54%29/Repair%20and%20Diagnosis/A%20L%20L%20%20Diagnostic%20Trouble%20Codes%20%28%20DTC%20%29/Testing%20and%20Inspection/Diagnostic%20Trouble%20Code%20Descriptions/P%20Codes/BMW%20Specific%20Diagnostic%20Trouble%20Codes/P1400%20-%20P1420/) says that P1413 and P1414 are the circuit of the pump relay. P1422 left this section on 2026-12-22. BMW's lists for [the 2007 M5](https://charm.li/BMW/2007/M5%20%28E60%29%20V10-5.0L%20%28S85%29/Repair%20and%20Diagnosis/A%20L%20L%20%20Diagnostic%20Trouble%20Codes%20%28%20DTC%20%29/Testing%20and%20Inspection/P%20Code%20Charts/P1422/) and [the 2006 760Li](https://charm.li/BMW/2006/760Li%20%28E66%29%20V12-6.0L%20%28N73%29/Repair%20and%20Diagnosis/A%20L%20L%20%20Diagnostic%20Trouble%20Codes%20%28%20DTC%20%29/Testing%20and%20Inspection/P%20Code%20Charts/P1422/) call it a test of the fuel tank's purge system.
+
+RPE gives $256 to $322 for a check valve on a 325xi and $622 to $850 on a 645Ci. ECS Tuning lists pumps from $202 to $585. The low end of $25, for one hose, is inferred, because the page that gave it needs a BMW CCA membership. The circuit range, $20 to $250, is inferred from a relay and an hour or two of wiring work.
+
+### BI. BMW P1475 to P1477, P1441 to P1443, P1470 leak check pump, and P1434, P1444 to P1452, P1472, P1473 leak check module
+
+TRAIN describes both systems. The older pump runs on engine vacuum, and BMW replaces its blocked T fitting with part 11 72 1 439 973 on the M52TU. The later module, the DMTL, has an electric motor. BMW's fault list asks for a check for pinched hoses. That fits P1476 on other cars. On the 1999 and 2000 sixes, LIST99 and [CHART](https://charm.li/BMW/2003/325i%20Sedan%20%28E46%29%20L6-2.5L%20%28M54%29/Repair%20and%20Diagnosis/A%20L%20L%20%20Diagnostic%20Trouble%20Codes%20%28%20DTC%20%29/Testing%20and%20Inspection/Diagnostic%20Trouble%20Code%20Descriptions/P%20Codes/BMW%20Specific%20Diagnostic%20Trouble%20Codes/P1464%20-%20P1477/) say that P1476 is the switch inside the pump.
+
+BMW's [SI B16 02 02](https://charm.li/BMW/2001/330i%20Sedan%20%28E46%29%20L6-3.0L%20%28M54%29/Repair%20and%20Diagnosis/Technical%20Service%20Bulletins/All%20Technical%20Service%20Bulletins/Emissions%20-%20Evaporative%20Emission%20Fault%20Diagnostics/) says that most of the modules that dealers replaced were good, and that moisture can set the fault once. So the playbook clears the code first, and asks for BMW's own test before a new module. P1434 is a fault of the module's pump on [the 2009 328i](https://charm.li/BMW/2009/328i%20Sedan%20%28E90%29%20L6-3.0L%20%28N52K%29/Repair%20and%20Diagnosis/A%20L%20L%20%20Diagnostic%20Trouble%20Codes%20%28%20DTC%20%29/Testing%20and%20Inspection/Manufacturer%20Code%20Charts/2A17/2A17%20-%20P1434%20%28DME%29/).
+
+An E53 owner with P1447 says that most threads on the code end with a [new module](https://xoutpost.com/x5-e53-forum/99279-print.html). For [another owner](https://xoutpost.com/x5-e53-forum/107332-print.html) the code came back after a used module, so the playbook checks the connector and the wires first. On a 1999 528i, a new pump did not clear P1477, so the pump comes last. BimmerWorld lists the module at $224.99. The upper limit of $500 adds inferred labor.
+
+### BJ. BMW P1500 to P1510 and P1550 idle control valve
+
+TRAIN lists the checks: dirt in the valve and its passages, the gasket, the mounting, the hose clamps, and the resistance of the windings. The codes for a stuck valve reuse the P0505 idle test. On a 1998 M Roadster with P1505, a 2CarPros owner fitted a new valve and the code came back, so the circuit playbook checks the wiring first. The cost reuses P0505.
+
+### BK. BMW P1511 to P1513 and P1593 DISA circuit
+
+[ECS Tuning](https://blog.ecstuning.com/bmw-m54-disa-valve-installation-instructions/) says that the pin of the flap can slip out and get pulled into the engine. Two Z4 Forum threads describe [the rattle](https://z4-forum.com/threads/m54-disa-valve.123109/) and [the wiring and the flat O-ring](https://z4-forum.com/threads/p1511-code-after-changing-disa-valve.121792/).
+
+Those pages are about the older vacuum unit. BMW's page for [the 2009 328i](https://charm.li/BMW/2009/328i%20Sedan%20%28E90%29%20L6-3.0L%20%28N52K%29/Repair%20and%20Diagnosis/A%20L%20L%20%20Diagnostic%20Trouble%20Codes%20%28%20DTC%20%29/Testing%20and%20Inspection/P%20Code%20Charts/P1511/2AA8%20-%20P1511%20%28DME%29/) names an electric motor and checks its power and wiring, so the playbook limits the spring-back test to older cars. That limit is inferred. BimmerWorld says that [the manifold with two electric DISA valves](https://www.bimmerworld.com/Intake-Fuel/Intake-Systems/E90-330i-N52-Intake-Manifold-BMW-11617559523.html) came on the 2006 330i, and that among the 328i models only the SULEV cars have it, so the playbook names the 330i. BimmerWorld lists the unit at $132.46. The upper limit of $500 adds inferred labor.
+
+### BL. BMW P1313, P1317, P1397, P1519, P1520, and P1522 to P1534 VANOS
+
+BEI names P1397, P1520, P1523, P1525, and P1531, and gives the worn seals, the exhaust camshaft sensor, and the cracked solder joints in the solenoid pack. TRAIN says that VANOS runs on engine oil pressure and stops when a camshaft sensor fails. The upper cost reuses the generic camshaft timing playbook.
+
+Three meanings changed on 2026-12-22:
+
+- [CHART](https://charm.li/BMW/2003/325i%20Sedan%20%28E46%29%20L6-2.5L%20%28M54%29/Repair%20and%20Diagnosis/A%20L%20L%20%20Diagnostic%20Trouble%20Codes%20%28%20DTC%20%29/Testing%20and%20Inspection/Diagnostic%20Trouble%20Code%20Descriptions/P%20Codes/BMW%20Specific%20Diagnostic%20Trouble%20Codes/P1313%20-%20P1347/) calls P1313 and P1317 the plausibility of the camshaft actuators, which are the VANOS units. They used to share the camshaft sensor playbook.
+- P1519, P1520, and P1522 are about VANOS on the M52, S52, and M62, in LIST99. On the 2006 750i, BMW uses [P1519](https://charm.li/BMW/2006/750i%20%28E65%29%20V8-4.8L%20%28N62TU%29/Repair%20and%20Diagnosis/A%20L%20L%20%20Diagnostic%20Trouble%20Codes%20%28%20DTC%20%29/Testing%20and%20Inspection/P%20Code%20Charts/P1519/), [P1520](https://charm.li/BMW/2006/750i%20%28E65%29%20V8-4.8L%20%28N62TU%29/Repair%20and%20Diagnosis/A%20L%20L%20%20Diagnostic%20Trouble%20Codes%20%28%20DTC%20%29/Testing%20and%20Inspection/P%20Code%20Charts/P1520/), and [P1522](https://charm.li/BMW/2006/750i%20%28E65%29%20V8-4.8L%20%28N62TU%29/Repair%20and%20Diagnosis/A%20L%20L%20%20Diagnostic%20Trouble%20Codes%20%28%20DTC%20%29/Testing%20and%20Inspection/P%20Code%20Charts/P1522/) for the oil condition sensor.
+- P1523, P1524, and P1525 are the circuit of the intake VANOS solenoid on the M54, in LIST01. Only LIST99, for the M52TU, calls P1523 an exhaust unit that is stiff or jammed.
+
+### BM. BMW P1619, P1620, P1622 thermostat heater
+
+"MAP" in these titles means the map-controlled thermostat, not the MAP sensor. TRAIN says that the computer heats the thermostat to open it early, that it opens on its own at 103 °C, and that BMW's fault 123 covers its circuit. Owners cleared [P1622](https://www.zroadster.org/threads/7b-activation-map-cooling-odbii-p1622.79567/) with a thermostat, and an [Xoutpost thread](https://xoutpost.com/x5-e53-forum/101497-fault-code-p1619-print.html) covers P1619. The cost reuses P0128.
+
+### Uncertain for BMW codes
+
+- A forum post and [CHART](https://charm.li/BMW/2003/325i%20Sedan%20%28E46%29%20L6-2.5L%20%28M54%29/Repair%20and%20Diagnosis/A%20L%20L%20%20Diagnostic%20Trouble%20Codes%20%28%20DTC%20%29/Testing%20and%20Inspection/Diagnostic%20Trouble%20Code%20Descriptions/P%20Codes/BMW%20Specific%20Diagnostic%20Trouble%20Codes/P1421%20-%20P1448/) disagree on the bank that P1423 names. The titles follow CHART, which gives bank 2 for P1421 and bank 1 for P1423.
+- No page prices BMW's circuit repairs. Those ranges are inferred.
+- The order of causes follows TRAIN and SAG where they give one. In the circuit playbooks, the order is inferred.

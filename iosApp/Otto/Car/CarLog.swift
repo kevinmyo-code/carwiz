@@ -1,14 +1,6 @@
 import Foundation
 import OttoShared
 
-struct CodeSighting: Identifiable {
-    let code: String
-    let meaning: String
-    let lastSeen: Date
-
-    var id: String { code }
-}
-
 struct LoggedService: Identifiable, Equatable {
     enum Work: Equatable {
         case listed(String)
@@ -33,7 +25,7 @@ struct LoggedService: Identifiable, Equatable {
     }
 
     struct Stored: Equatable {
-        let at: Int
+        let name: String
         let addedOnCall: Bool
         let source: StoredEntryView?
     }
@@ -98,13 +90,11 @@ struct Maintenance {
     let mileageNow: String
     var fixProblems: [FixProblem] = []
 
-    static let empty = Maintenance(log: [], logbook: .empty, due: [], noRecord: [], summary: .noRecords, intervals: [], mileageNow: "")
-}
-
-extension CodeSighting {
-    init(view: CodeSightingView) {
-        self.init(code: view.code, meaning: CarCodes.meaning(view.meaning), lastSeen: Date(timeIntervalSince1970: view.lastSeenSeconds))
+    func entry(named name: String) -> LoggedService? {
+        log.first { $0.stored?.name == name }
     }
+
+    static let empty = Maintenance(log: [], logbook: .empty, due: [], noRecord: [], summary: .noRecords, intervals: [], mileageNow: "")
 }
 
 extension LoggedService {
@@ -127,10 +117,10 @@ extension LoggedService {
     }
 
     private static func stored(_ stored: StoredEntryView) -> Stored {
-        Stored(at: Int(stored.at), addedOnCall: stored.addedOnCall, source: stored)
+        Stored(name: stored.name, addedOnCall: stored.addedOnCall, source: stored)
     }
 
-    private static func work(_ work: WorkView) -> Work {
+    static func work(_ work: WorkView) -> Work {
         if let listed = work as? ListedWorkView {
             return .listed(listed.key)
         }
@@ -140,7 +130,7 @@ extension LoggedService {
         return .described(described.text)
     }
 
-    private static func done(_ done: DoneView) -> Done {
+    static func done(_ done: DoneView) -> Done {
         if let on = done as? DoneOnView {
             return .on(DateComponents(year: Int(on.year), month: Int(on.month), day: Int(on.day)))
         }

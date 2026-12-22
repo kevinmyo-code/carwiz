@@ -16,7 +16,11 @@ data class AdapterProfile(
     val stnIdentity: String?,
     val replies: Map<AdapterSetting, SettingReply>,
 ) {
-    val accepted: Set<AdapterSetting> get() = replies.filterValues { it == SettingReply.Accepted }.keys
+    val accepted: Set<AdapterSetting> get() = settingsWith(SettingReply.Accepted)
+
+    val rejected: Set<AdapterSetting> get() = settingsWith(SettingReply.Rejected)
+
+    private fun settingsWith(reply: SettingReply) = replies.filterValues { it == reply }.keys
 }
 
 enum class ObdProtocol(internal val number: Char, val isCan: Boolean) {
@@ -41,20 +45,9 @@ enum class ObdProtocol(internal val number: Char, val isCan: Boolean) {
 }
 
 internal suspend fun Elm327.setUp(known: AdapterProfile?): AdapterProfile? {
-    if (send("ATZ", Elm327.RESET_REPLY) == null) {
-        log("adapter silent")
-        return null
-    }
-    val replies = AdapterSetting.entries.associateWith { setting ->
-        if (known?.replies?.get(setting) == SettingReply.Rejected) {
-            log("skip ${setting.command}, rejected before")
-            SettingReply.Rejected
-        } else {
-            send(setting.command, Elm327.AT_REPLY).settingReply()
-        }
-    }
+    val replies = alone { send -> reset(send, known?.rejected.orEmpty()) } ?: return null
     val profile = AdapterProfile(
-        identity = send("ATI", Elm327.AT_REPLY).text(),
+        identity = askIdentity().text(),
         stnIdentity = send("STI", Elm327.AT_REPLY).text()?.takeIf { it.startsWith("STN", ignoreCase = true) },
         replies = replies,
     )
@@ -62,16 +55,22 @@ internal suspend fun Elm327.setUp(known: AdapterProfile?): AdapterProfile? {
     return profile
 }
 
+internal const val ASK_IDENTITY = "ATI"
+
+internal suspend fun Elm327.askIdentity(): List<String>? = send(ASK_IDENTITY, Elm327.AT_REPLY)
+
 internal suspend fun Elm327.findCar(): Reading<Car> = when (val probe = request(Elm327.CAR_PROBE, Elm327.FIRST_OBD_REPLY)) {
-    is Reading.Read -> {
-        val protocol = ObdProtocol.of(send("ATDPN", Elm327.AT_REPLY).text())
-        log("protocol $protocol")
-        Reading.Read(Car(this, protocol))
-    }
+    is Reading.Read -> Reading.Read(carOnItsProtocol())
     is Reading.NotRead -> {
         log("no car: $probe")
         probe
     }
+}
+
+internal suspend fun Elm327.carOnItsProtocol(): Car {
+    val protocol = ObdProtocol.of(send("ATDPN", Elm327.AT_REPLY).text())
+    log("protocol $protocol")
+    return Car(this, protocol)
 }
 
 internal suspend fun Elm327.answersOnUds(): Boolean {
@@ -86,7 +85,7 @@ internal suspend fun Elm327.answersOnUds(): Boolean {
 
 private val UDS_PROTOCOLS = listOf(ObdProtocol.Can11Bit500k, ObdProtocol.Can29Bit500k)
 
-private fun List<String>?.settingReply(): SettingReply = when {
+internal fun List<String>?.settingReply(): SettingReply = when {
     isOk() -> SettingReply.Accepted
     this != null && "?" in this -> SettingReply.Rejected
     else -> SettingReply.Unclear

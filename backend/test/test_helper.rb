@@ -5,7 +5,10 @@ require "rails/test_help"
 Dir[File.join(__dir__, "support", "*.rb")].each { require it }
 
 class ActiveSupport::TestCase
-  setup { AddressRateLimit::STORE.clear }
+  setup do
+    AddressRateLimit::STORE.clear
+    JwksCache::CACHES.clear
+  end
 end
 
 class ActionDispatch::IntegrationTest

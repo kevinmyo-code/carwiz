@@ -1,16 +1,7 @@
 name: ios
 
 on:
-  push:
-    branches: [dev]
-    paths: &ios-paths
-      - "iosApp/**"
-      - "shared/**"
-      - "gradle/**"
-      - "*.gradle.kts"
-      - ".github/workflows/ios.yml"
-  pull_request:
-    paths: *ios-paths
+  workflow_call:
   workflow_dispatch:
     inputs:
       ref:
@@ -37,7 +28,12 @@ jobs:
         if: inputs.ref != ''
         run: |
           git fetch --depth=1 origin "$GITHUB_SHA"
-          git checkout FETCH_HEAD -- iosApp/scripts/build_simulator.sh iosApp/scripts/boot_simulator.sh iosApp/scripts/screenshots.sh
+          git checkout FETCH_HEAD -- iosApp/scripts/build_simulator.sh iosApp/scripts/google_url_scheme.sh iosApp/scripts/boot_simulator.sh iosApp/scripts/screenshots.sh
+      - name: Check the iPhone's sync encryption against the vectors
+        if: inputs.ref == '' || hashFiles('tools/sync/cryptokit/main.swift') != ''
+        run: |
+          xcrun swiftc iosApp/Otto/Platform/SealedBytes.swift tools/sync/cryptokit/main.swift -o "$RUNNER_TEMP/cryptokit_check"
+          "$RUNNER_TEMP/cryptokit_check" tools/sync/vectors.json
       - name: Decide whether to take screenshots
         id: shots
         env:
@@ -65,6 +61,8 @@ jobs:
           path: ~/.konan
           key: konan-${{ runner.os }}-${{ hashFiles('gradle/libs.versions.toml') }}
       - name: Build the app for the simulator, unsigned, and check its clips
+        env:
+          OTTO_GOOGLE_IOS_CLIENT_ID: ${{ vars.GOOGLE_IOS_CLIENT_ID }}
         run: bash iosApp/scripts/build_simulator.sh "$RUNNER_TEMP/ios"
       - name: Take screenshots in dark and light
         if: steps.shots.outputs.take == 'true'

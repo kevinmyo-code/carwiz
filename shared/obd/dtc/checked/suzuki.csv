@@ -1,0 +1,33 @@
+Suzuki,P1408,https://charm.li/Suzuki/1996/Sidekick%202%20Door%202WD%20L4-1590cc%201.6L%20SOHC%20MFI%2016V/Repair%20and%20Diagnosis/A%20L%20L%20%20Diagnostic%20Trouble%20Codes%20%28%20DTC%20%29/Testing%20and%20Inspection/Diagnostic%20Trouble%20Code%20Descriptions/P%20Codes%20-%20Powertrain%20Control%20System/,Manifold Differential Pressure Sensor Circuit Fault
+Suzuki,P1501,https://manualslib.com/manual/1067391/Suzuki-Swift-Sport-2004.html?page=191,Electric Load Current Sensor Circuit Low
+Suzuki,P1502,https://manualslib.com/manual/1067391/Suzuki-Swift-Sport-2004.html?page=191,Electric Load Current Sensor Circuit High
+Suzuki,P1510,https://manualslib.com/manual/1067391/Suzuki-Swift-Sport-2004.html?page=193,Engine Computer Backup Power Supply Malfunction
+Suzuki,P1603,https://manualslib.com/manual/1067391/Suzuki-Swift-Sport-2004.html?page=194,Transmission Computer Trouble Code Detected
+Suzuki,P1610,https://charm.li/Suzuki/2005/Verona%20L6-2.5L/Repair%20and%20Diagnosis/A%20L%20L%20%20Diagnostic%20Trouble%20Codes%20%28%20DTC%20%29/Testing%20and%20Inspection/P%20Code%20Charts/P1610/,"Immobilizer Key and Password Not Registered, or Main Relay Circuit High Voltage (Verona)"
+Suzuki,P1611,https://charm.li/Suzuki/2005/Verona%20L6-2.5L/Repair%20and%20Diagnosis/A%20L%20L%20%20Diagnostic%20Trouble%20Codes%20%28%20DTC%20%29/Testing%20and%20Inspection/P%20Code%20Charts/P1611/,"Immobilizer Password Does Not Match, or Main Relay Circuit Low Voltage (Verona)"
+Suzuki,P1612,https://www.manualslib.com/manual/1586259/Suzuki-Ignis.html?page=1618,No Signal From the Immobilizer
+Suzuki,P1613,https://www.manualslib.com/manual/1586259/Suzuki-Ignis.html?page=1618,No Signal From the Immobilizer
+Suzuki,P1614,https://www.manualslib.com/manual/1586259/Suzuki-Ignis.html?page=1618,Incorrect Signal From the Immobilizer
+Suzuki,P1615,https://www.manualslib.com/manual/1128304/Suzuki-Sx4.html?page=1591,Steering Lock Unit Communication Error
+Suzuki,P1616,https://www.manualslib.com/manual/1128304/Suzuki-Sx4.html?page=1591,Keyless Start Control Module Not Registered
+Suzuki,P1618,https://www.manualslib.com/manual/1128304/Suzuki-Sx4.html?page=1591,Keyless Start Control Module CAN Communication Error
+Suzuki,P1620,https://www.manualslib.com/manual/816683/Suzuki-Jimny.html?page=375,Immobilizer Code Not Registered in the Engine Computer
+Suzuki,P1621,https://www.manualslib.com/manual/816683/Suzuki-Jimny.html?page=375,No Code From the Immobilizer Control Module
+Suzuki,P1623,https://www.manualslib.com/manual/816683/Suzuki-Jimny.html?page=375,Immobilizer Code Does Not Match
+Suzuki,P1625,https://www.manualslib.com/manual/1128304/Suzuki-Sx4.html?page=1591,Immobilizer Antenna Error
+Suzuki,P1638,https://www.manualslib.com/manual/1128304/Suzuki-Sx4.html?page=1591,Immobilizer Information Mismatch
+Suzuki,P1674,https://manualslib.com/manual/1067391/Suzuki-Swift-Sport-2004.html?page=195,CAN Communication Bus Off Error
+Suzuki,P1676,https://manualslib.com/manual/1067391/Suzuki-Swift-Sport-2004.html?page=198,No CAN Messages From the Transmission Computer
+Suzuki,P1678,https://manualslib.com/manual/1067391/Suzuki-Swift-Sport-2004.html?page=199,No CAN Messages From the Body Computer
+Suzuki,P1685,https://manualslib.com/manual/1067391/Suzuki-Swift-Sport-2004.html?page=200,No CAN Messages From the ABS or ESP Computer
+Suzuki,P1702,https://manualslib.com/manual/1067391/Suzuki-Swift-Sport-2004.html?page=592,Transmission Computer Internal Memory Error
+Suzuki,P1705,https://charm.li/Suzuki/2009/Equator%204WD%20V6-4.0L/Repair%20and%20Diagnosis/A%20L%20L%20%20Diagnostic%20Trouble%20Codes%20%28%20DTC%20%29/Testing%20and%20Inspection/P%20Code%20Charts/P1705/,"Engine Coolant Temperature Signal to the Transmission Computer, or Throttle Position Signal to the Transmission Computer (Equator)"
+Suzuki,P1709,https://www.manualslib.com/manual/816683/Suzuki-Jimny.html?page=375,Transmission Computer Coolant Temperature Signal Input
+Suzuki,P1710,https://charm.li/Suzuki/2009/Equator%202WD%20L4-2.5L/Repair%20and%20Diagnosis/A%20L%20L%20%20Diagnostic%20Trouble%20Codes%20%28%20DTC%20%29/Testing%20and%20Inspection/P%20Code%20Charts/P1710/,"A/T Fluid Temperature Sensor Circuit (Equator), or Back-Up Signal for Speed Sensor Circuit Malfunction"
+Suzuki,P1715,https://charm.li/Suzuki/2009/Equator%202WD%20V6-4.0L/Repair%20and%20Diagnosis/A%20L%20L%20%20Diagnostic%20Trouble%20Codes%20%28%20DTC%20%29/Testing%20and%20Inspection/P%20Code%20Charts/P1715/,"Park/Neutral Position Switch Circuit, or Input Speed Sensor (Equator)"
+Suzuki,P1723,https://manualslib.com/manual/1067391/Suzuki-Swift-Sport-2004.html?page=592,Range Select Switch Malfunction
+Suzuki,P1774,https://manualslib.com/manual/1067391/Suzuki-Swift-Sport-2004.html?page=592,Transmission Computer CAN Bus Off
+Suzuki,P1777,https://manualslib.com/manual/1067391/Suzuki-Swift-Sport-2004.html?page=592,Transmission Computer Lost Communication With Engine Computer
+Suzuki,P1778,https://manualslib.com/manual/1067391/Suzuki-Swift-Sport-2004.html?page=592,Transmission Computer Lost Communication With Body Computer
+Suzuki,P1878,https://manualslib.com/manual/1067391/Suzuki-Swift-Sport-2004.html?page=592,Torque Converter Clutch Shudder
+Suzuki,P1887,https://www.manualslib.com/manual/816683/Suzuki-Jimny.html?page=375,Transfer Case Signal Fault

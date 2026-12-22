@@ -10,10 +10,18 @@ settings:
     MARKETING_VERSION: "0.1.0"
     CURRENT_PROJECT_VERSION: "1"
     OTTO_BACKEND_URL: ""
+    OTTO_GOOGLE_IOS_CLIENT_ID: ""
+    OTTO_GOOGLE_IOS_URL_SCHEME: ""
     ENABLE_USER_SCRIPT_SANDBOXING: NO
 packages:
   OnnxRuntime:
     path: OnnxRuntime
+  Firebase:
+    url: https://github.com/firebase/firebase-ios-sdk
+    exactVersion: 13.3.0
+  GoogleSignIn:
+    url: https://github.com/google/GoogleSignIn-iOS
+    exactVersion: 10.1.0
 targets:
   Otto:
     type: application
@@ -46,6 +54,19 @@ targets:
     dependencies:
       - package: OnnxRuntime
         product: onnxruntime
+      - package: Firebase
+        product: FirebaseCore
+      - package: Firebase
+        product: FirebaseCrashlytics
+      - package: Firebase
+        product: FirebaseMessaging
+      - package: GoogleSignIn
+        product: GoogleSignIn
+    entitlements:
+      path: Otto/Otto.entitlements
+      properties:
+        com.apple.developer.applesignin: [Default]
+        aps-environment: development
     info:
       path: Otto/Info.plist
       properties:
@@ -54,12 +75,17 @@ targets:
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         UILaunchScreen: {}
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
-        UIBackgroundModes: [audio]
+        UIBackgroundModes: [audio, bluetooth-central]
         NSMicrophoneUsageDescription: Otto listens during a call so he can answer you.
         NSBluetoothAlwaysUsageDescription: Otto uses Bluetooth to find and connect to your OBD2 adapter.
         NSCameraUsageDescription: Otto uses the camera to take a photo of your car, or one to show him during a call.
         ITSAppUsesNonExemptEncryption: false
         OttoBackendURL: $(OTTO_BACKEND_URL)
+        FirebaseCrashlyticsCollectionEnabled: false
+        OttoGoogleClientID: $(OTTO_GOOGLE_IOS_CLIENT_ID)
+        CFBundleURLTypes:
+          - CFBundleURLName: Google sign-in
+            CFBundleURLSchemes: [$(OTTO_GOOGLE_IOS_URL_SCHEME)]
         UIAppFonts:
           - red_hat_display_black.ttf
           - red_hat_display_bold.ttf

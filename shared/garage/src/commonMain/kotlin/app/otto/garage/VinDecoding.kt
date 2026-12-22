@@ -13,10 +13,13 @@ class VinDecoding(private val garage: SavedGarage, private val decoder: VinDecod
         val tried = mutableSetOf<Pair<CarId, Vin>>()
         garage.load()
         garage.garage.filterNotNull().collect { current ->
-            current.cars
-                .mapNotNull { car -> car.vin?.takeIf { car.needsDecode() }?.let { car.id to it } }
-                .filter(tried::add)
-                .forEach { (id, vin) -> decode(id, vin) }
+            current.cars.forEach { car ->
+                val vin = car.vin ?: return@forEach
+                if (car.needsDecode(triedBefore = car.id to vin in tried)) {
+                    tried += car.id to vin
+                    decode(car.id, vin)
+                }
+            }
         }
     }
 
@@ -27,9 +30,10 @@ class VinDecoding(private val garage: SavedGarage, private val decoder: VinDecod
     }
 }
 
-private fun SavedCar.needsDecode(): Boolean = when (val last = decode) {
-    null, is VinDecode.Failed, VinDecode.UnknownVin -> true
-    is VinDecode.Decoded -> last.details.isPartial()
+private fun SavedCar.needsDecode(triedBefore: Boolean): Boolean = when (val last = decode) {
+    null -> true
+    is VinDecode.Failed, VinDecode.UnknownVin -> !triedBefore
+    is VinDecode.Decoded -> (last.details.isPartial() || !last.factoryAsked) && !triedBefore
 }
 
 private fun CarDetails.isPartial(): Boolean = !known().containsAll(detailsFromTheVin)

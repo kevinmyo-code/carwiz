@@ -10,6 +10,8 @@ sealed interface OttosTake {
 
     data object AllClear : OttosTake
 
+    data object StillChecking : OttosTake
+
     data class Steps(val steps: List<TakeStep>) : OttosTake {
         init {
             require(steps.size in 1..MOST_STEPS) { "a take has one to $MOST_STEPS steps" }
@@ -39,25 +41,29 @@ sealed interface TakeStep {
 
 fun SavedCar.ottosTake(now: Instant, openIssues: List<String>): OttosTake {
     val onNow = scans.lastOrNull()?.reads?.activeCodes()?.map { it.code }?.toSet().orEmpty()
-    val diagnosed = newestPerCode().mapNotNull { diagnosis -> diagnosis.step(onNow)?.let { diagnosis.codes to it } }
-    val explained = diagnosed.flatMap { it.first }.toSet()
+    val onCard = repairToTap(now)?.diagnosis
+    val diagnosed = newestPerCode().mapNotNull { diagnosis -> diagnosis.step(onNow)?.let { diagnosis to it } }
+    val explained = diagnosed.flatMap { (diagnosis) -> diagnosis.codes }.toSet()
     val unexplained = onNow.filterNot { it in explained }.sortedBy { it.value }
     val due = serviceDue(now).mostUrgentFirst()
-    val steps = diagnosed.map { it.second } +
+    val steps = diagnosed.filterNot { (diagnosis) -> diagnosis === onCard }.map { (_, step) -> step } +
         due.filterIsInstance<ServiceDue.Overdue>().map(TakeStep::ServiceOverdue) +
         listOfNotNull(unexplained.takeIf { it.isNotEmpty() }?.let(TakeStep::UnexplainedCode)) +
         openIssues.map(TakeStep::OpenIssue) +
         listOfNotNull(due.firstOrNull { it is ServiceDue.DueSoon || it is ServiceDue.NotDue }?.let(TakeStep::ServiceSoon))
     val ranked = steps.sortedBy(::rank).take(OttosTake.MOST_STEPS)
-    return when {
-        ranked.isNotEmpty() -> OttosTake.Steps(ranked)
-        health() is Health.Clear -> OttosTake.AllClear
-        else -> OttosTake.NeedsScan
+    if (ranked.isNotEmpty()) return OttosTake.Steps(ranked)
+    return when (health()) {
+        is Health.Clear -> OttosTake.AllClear
+        is Health.StillChecking -> OttosTake.StillChecking
+        Health.NotScanned, is Health.Incomplete, is Health.Trouble -> OttosTake.NeedsScan
     }
 }
 
-private fun SavedCar.newestPerCode(): List<Diagnosis> =
-    diagnoses.withIndex().filter { (at, diagnosis) -> diagnoses.drop(at + 1).none { later -> later.codes.any(diagnosis.codes::contains) } }.map { it.value }.reversed()
+private fun SavedCar.newestPerCode(): List<Diagnosis> {
+    val coded = diagnoses.filter { it.codes.isNotEmpty() }
+    return coded.withIndex().filter { (at, diagnosis) -> coded.drop(at + 1).none { later -> later.codes.any(diagnosis.codes::contains) } }.map { it.value }.reversed()
+}
 
 private fun Diagnosis.step(onNow: Set<DtcCode>): TakeStep? {
     val shown = codes.sortedBy { it.value }

@@ -95,7 +95,7 @@ E1 and E2 branch from `dev` and do not depend on each other. E3 waits for E1 and
 - [x] A later scan marks a fixed diagnosis failed when one of its codes is stored or pending again after it was gone, and confirmed when a scan at least 14 days after the fix, or after the last clear since the fix, shows none of its codes. A clear alone confirms nothing. Deleting the linked entry opens the diagnosis again.
 - [ ] Result: the car shows "fixed: front oxygen sensor, confirmed". The garage holds the state, but `docs/design/switchboard.md` has no place for this line on the Car screen yet.
 - [x] Unit: garage tests for link, confirm, fail, unlink, and reload. Voice tests for the ask and `link_fix`. Form tests for the picker.
-- [ ] Live: `tools/sims/scenarios/o2_sensor_fix_linked.json` logs a new front oxygen sensor on a P0171 car and links it. It has not run, because it bills. One call on Kevin's phone is still to do.
+- [ ] Live: the journey `tools/sims/journeys/fixed_then_clear.json` logs a new front oxygen sensor on a P0171 car and links it. It has not run, because it bills. One call on Kevin's phone is still to do.
 - [ ] This changes the call's interaction, so it waits for Kevin's review before merge.
 
 ### E6: upload outcomes and score them
@@ -105,6 +105,7 @@ E1 and E2 branch from `dev` and do not depend on each other. E3 waits for E1 and
 - [x] Adds `tools/evals/score.py`, which reads the outcomes on the laptop and prints top-1 and top-3 hit rates by code family, with counts.
 - [x] Unit: backend form tests. Score self-tests over fixed outcomes. Garage tests for the upload queue, and client tests for the request.
 - [x] The privacy policy names the outcome upload before the release that sends it.
+- [x] Since 2026-12-21 the phone sends every stage of a diagnosis, not only the judged ones, and problems with no code count too. The control center shows the score and the open cases. See [the backend readme](../../backend/README.md#diagnosis-outcomes).
 - [ ] Live: a fix that a scan confirms on Kevin's phone shows in `score.py`. A confirm needs a clean scan 14 days after the fix.
 
 ## What stays unproven

@@ -6,12 +6,12 @@ import app.otto.bedrock.BedrockLanguageModel
 import app.otto.bedrock.EventFrames
 import app.otto.model.Units
 import app.otto.model.UserName
-import app.otto.voice.AdapterAfterGuest
 import app.otto.voice.AdapterSeen
 import app.otto.voice.CallCarTools
 import app.otto.voice.CarSnapshot
 import app.otto.voice.CarTools
 import app.otto.voice.FeedbackTool
+import app.otto.voice.FluidLeakBook
 import app.otto.voice.GuestChecklist
 import app.otto.voice.GuestRead
 import app.otto.voice.GuestReads
@@ -127,6 +127,8 @@ object GateBody {
         private var connected: SetupResult.Connected? = null
         private var guestLinked = false
 
+        override val fluidLeaks: FluidLeakBook get() = error("the dumper looks up no leak spots")
+
         override fun car(): CarSnapshot = connected?.let { car.scannedOnTheCall(it.codes) } ?: car.snapshot
 
         override fun adapter(): AdapterSeen =
@@ -162,7 +164,7 @@ object GateBody {
 
         override suspend fun movedToGuest() = Unit
 
-        override suspend fun movedToOwnCar(): AdapterAfterGuest = AdapterAfterGuest.Free
+        override suspend fun movedToOwnCar() = Unit
     }
 }
 

@@ -19,9 +19,16 @@ internal class GattQueue(private val log: DebugLog) {
             }
         }
         val reply = expect()
-        val started = operation()
+        val started = startedByAndroid(operation)
         inFlight = if (started) reply else null
         if (started) reply else null
+    }
+
+    private fun startedByAndroid(operation: () -> Boolean): Boolean = try {
+        operation()
+    } catch (e: RuntimeException) {
+        log.write(LogTopic.Ble, "Android's Bluetooth did not take the GATT operation: $e")
+        false
     }
 
     private companion object {

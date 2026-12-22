@@ -2,27 +2,37 @@ package app.otto.voice
 
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Duration.Companion.days
+import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.channels.BufferOverflow
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 
 val TRANSCRIPT_KEPT_FOR = 365.days
 val UNREADABLE_COPY_KEPT_FOR = 30.days
+val RATE_ASK_CHECKED_EVERY = 1.minutes
 
 class CallHistory(
     private val file: PastCallsFile,
     private val unreadable: UnreadableCopy,
     private val now: () -> Instant,
     private val log: VoiceLog,
+    private val sendsRatings: () -> Boolean = { false },
 ) {
     private sealed interface Read {
         data class Good(val kept: PastCalls.Kept) : Read
@@ -37,6 +47,7 @@ class CallHistory(
 
     val calls: StateFlow<PastCalls> = state.asStateFlow()
     val saves: SharedFlow<CallSave> = outcomes.asSharedFlow()
+    val rateAsk: Flow<RateAsk?> = combine(state, rateAskChecks()) { calls, _ -> calls.rateAsk(now()) }.distinctUntilChanged()
 
     suspend fun load() {
         lock.withLock {
@@ -75,6 +86,20 @@ class CallHistory(
         }
     }
 
+    suspend fun rate(started: Instant, rating: CallRating): Boolean = lock.withLock {
+        attempt("call rating not saved") {
+            change { kept -> kept.copy(calls = kept.calls.map { if (it.started == started) it.rated(rating, sendsRatings()) else it }) }
+        }
+    }
+
+    suspend fun ratingCopied(started: Instant, rating: CallRating.Told, copy: RatingCopy): Boolean = lock.withLock {
+        attempt("call rating copy not saved") {
+            change { kept ->
+                kept.copy(calls = kept.calls.map { if (it.started == started && it.rating == rating && it.ratingCopy == RatingCopy.Due) it.copy(ratingCopy = copy) else it })
+            }
+        }
+    }
+
     suspend fun deleteUploaded(): Boolean = lock.withLock {
         attempt("uploaded transcripts not queued for delete") {
             change { kept -> kept.withheld { it.mayBeOnServer }.copy(serverDeletes = kept.serverDeletes.queued(ServerDelete.EveryCall)) }
@@ -82,7 +107,9 @@ class CallHistory(
     }
 
     suspend fun withholdDue(): Boolean = lock.withLock {
-        attempt("calls not withheld from training") { change { kept -> kept.withheld { it == TrainingCopy.Due } } }
+        attempt("calls not withheld from training") {
+            change { kept -> kept.withheld { it == TrainingCopy.Due }.let { left -> left.copy(calls = left.calls.map(PastCall::ratingWithheld)) } }
+        }
     }
 
     suspend fun serverDeleted(done: ServerDelete): Boolean = lock.withLock {
@@ -95,9 +122,14 @@ class CallHistory(
             val onServer = before?.calls?.any { it.training.mayBeOnServer } ?: true
             val deletes = before?.serverDeletes.orEmpty().let { if (onServer) it.queued(ServerDelete.EveryCall) else it }
             unreadable.drop()
-            val next = PastCalls.Kept(emptyList(), deletes)
-            save(next)
-            state.value = next
+            replace(PastCalls.Kept(emptyList(), deletes))
+        }
+    }
+
+    private fun rateAskChecks(): Flow<Unit> = flow {
+        while (true) {
+            emit(Unit)
+            delay(RATE_ASK_CHECKED_EVERY)
         }
     }
 
@@ -132,7 +164,10 @@ class CallHistory(
                 PastCalls.Kept(emptyList())
             }
         }
-        val next = fresh(edit(before))
+        replace(fresh(edit(before)))
+    }
+
+    private suspend fun replace(next: PastCalls.Kept) = withContext(NonCancellable) {
         save(next)
         state.value = next
     }

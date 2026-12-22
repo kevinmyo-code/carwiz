@@ -1,12 +1,12 @@
 package app.otto.ios
 
 import app.otto.garage.MaintenanceSummary
+import app.otto.garage.entryName
 import app.otto.garage.fixProblems
 import app.otto.garage.intervalForms
 import app.otto.garage.mileageText
 import app.otto.garage.SavedCar
 import app.otto.garage.mostUrgentFirst
-import app.otto.garage.scanHistory
 import app.otto.garage.serviceDue
 import app.otto.garage.shown
 import app.otto.garage.summary
@@ -21,8 +21,6 @@ import app.otto.model.ServiceWork
 import app.otto.model.Units
 import kotlin.time.Instant
 
-class CodeSightingView internal constructor(val code: String, val meaning: CodeMeaningView, val lastSeenSeconds: Double)
-
 class ServiceEntryView internal constructor(
     val work: WorkView,
     val done: DoneView,
@@ -34,7 +32,8 @@ class ServiceEntryView internal constructor(
     val note: String?,
 )
 
-class StoredEntryView internal constructor(val at: Int, internal val entry: ServiceEntry) {
+class StoredEntryView internal constructor(internal val entry: ServiceEntry) {
+    val name: String get() = entry.entryName.value
     val addedOnCall: Boolean get() = entry.source == EntrySource.Call
 }
 
@@ -83,21 +82,17 @@ object NotDueStateView : DueStateView()
 
 object MilesNotKnownStateView : DueStateView()
 
-internal fun historyView(car: SavedCar): List<CodeSightingView> = car.scanHistory()?.codes.orEmpty().map {
-    CodeSightingView(it.code.value, codeMeaningView(it.code, car.details.make), epochSeconds(it.lastSeen))
-}
-
 internal fun maintenanceView(car: SavedCar, units: Units, now: Instant): MaintenanceView {
     val due = car.serviceDue(now)
     return MaintenanceView(
-        log = car.maintenance.entries.withIndex().sortedByDescending { it.value.done.roughly }.map { (at, entry) -> entryView(entry, units, StoredEntryView(at, entry)) },
+        log = car.maintenance.newestFirst().map { entryView(it, units, StoredEntryView(it)) },
         logbook = logbookView(car, units, now),
         due = due.mostUrgentFirst().mapNotNull { dueView(it, units) },
         noRecord = due.filterIsInstance<ServiceDue.NoHistory>().map { it.item.name },
         summary = summaryView(due.summary(), units),
         intervals = intervalFields(car.maintenance.intervalForms(units)),
         mileageNow = mileageText(car.odometers.current?.miles, units),
-        fixProblems = car.fixProblems().map { problem -> FixProblemView(problem.codes.first().value, problem.shown, problem.kinds.map { FixKindView(it.wire, it.shown) }) },
+        fixProblems = car.fixProblems().map { problem -> FixProblemView(problem.code.value, problem.shown, problem.kinds.map { FixKindView(it.wire, it.shown) }) },
     )
 }
 
@@ -130,12 +125,12 @@ internal fun entryView(entry: ServiceEntry, units: Units, stored: StoredEntryVie
     entry.details.note?.text,
 )
 
-private fun workView(work: ServiceWork): WorkView = when (work) {
+internal fun workView(work: ServiceWork): WorkView = when (work) {
     is ServiceWork.Listed -> ListedWorkView(work.item.name)
     is ServiceWork.Described -> DescribedWorkView(work.text)
 }
 
-private fun doneView(done: DoneWhen): DoneView = when (done) {
+internal fun doneView(done: DoneWhen): DoneView = when (done) {
     is DoneWhen.On -> DoneOnView(done.day.year, done.day.month.ordinal + 1, done.day.day)
     is DoneWhen.About -> DoneAboutView(epochSeconds(done.roughly))
 }

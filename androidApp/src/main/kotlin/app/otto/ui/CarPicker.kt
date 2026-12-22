@@ -34,13 +34,13 @@ import app.otto.theme.OttoTheme
 class CarPicks(
     val onPick: (CarId) -> Unit,
     val onAnotherCar: () -> Unit,
-    val onGarage: () -> Unit,
+    val onAddCar: () -> Unit,
 )
 
 @Composable
 fun CarPicker(cars: List<SavedCar>, home: HomeCar, locked: Boolean, picks: CarPicks, modifier: Modifier = Modifier) {
     var open by remember { mutableStateOf(false) }
-    val name = home.name() ?: stringResource(R.string.garage_title)
+    val name = home.name() ?: stringResource(R.string.add_car_title)
     val label = stringResource(R.string.choose_car, name)
     Box(modifier) {
         Row(
@@ -66,7 +66,7 @@ fun CarPicker(cars: List<SavedCar>, home: HomeCar, locked: Boolean, picks: CarPi
             }
             PickRow(stringResource(R.string.another_car), picked = home == HomeCar.Another, enabled = !locked) { pick(picks.onAnotherCar) }
             MenuRule()
-            MenuRow(stringResource(R.string.garage_title), onClick = { pick(picks.onGarage) }, mark = OttoIcons.ChevronRight)
+            MenuRow(stringResource(R.string.add_car_title), onClick = { pick(picks.onAddCar) }, enabled = !locked, mark = OttoIcons.Plus)
         }
     }
 }

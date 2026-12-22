@@ -1,7 +1,11 @@
 package app.otto.garage
 
+import app.otto.model.AnsweredBy
+import app.otto.model.DriverAnswer
 import app.otto.model.Miles
 import app.otto.model.RepairKind
+import app.otto.model.RepairWorked
+import app.otto.model.Symptom
 import app.otto.obd.DtcCode
 import kotlin.time.Instant
 import kotlinx.serialization.Serializable
@@ -9,7 +13,7 @@ import kotlinx.serialization.Serializable
 @Serializable
 internal data class DiagnosisRecord(
     val call: Long,
-    val codes: List<String>,
+    val codes: List<String> = emptyList(),
     val kinds: List<String>,
     val state: String,
     val miles: Int? = null,
@@ -19,32 +23,59 @@ internal data class DiagnosisRecord(
     val codesBack: List<String> = emptyList(),
     val outcome: String? = null,
     val outcomeId: String? = null,
+    val symptom: String? = null,
+    val fixToldAt: Long? = null,
+    val answer: DriverAnswerRecord? = null,
+    val asks: List<Long> = emptyList(),
+    val proof: String? = null,
+    val monitorsFinished: Boolean = false,
+    val scansStayClean: Boolean = false,
+    val evidence: CaseEvidenceRecord? = null,
 ) {
     fun diagnosis(): Diagnosis? {
         val codes = codes.map { DtcCode.parse(it) ?: return null }.toSet()
+        val symptom = symptom?.let { Symptom.ofWire(it) ?: return null }
         val kinds = kinds.map { RepairKind.ofWire(it) ?: return null }
-        if (codes.isEmpty() || kinds.isEmpty()) return null
-        return Diagnosis(Instant.fromEpochMilliseconds(call), miles?.let(::Miles), codes, kinds, state() ?: return null)
+        if (codes.isEmpty() == (symptom == null) || kinds.isEmpty()) return null
+        val upload = upload() ?: return null
+        return Diagnosis(Instant.fromEpochMilliseconds(call), miles?.let(::Miles), codes, kinds, state() ?: return null, symptom, upload, evidence?.evidence())
     }
 
     private fun state(): DiagnosisState? {
-        if (state == OPEN) return DiagnosisState.Open.takeIf { fix == null && fixKind == null && endedAt == null && codesBack.isEmpty() && outcome == null }
-        val fix = Fix(fix?.entry() ?: return null, fixKind?.let(RepairKind::ofWire) ?: return null)
-        val ended = endedAt?.let(Instant::fromEpochMilliseconds)
+        if (state == OPEN) return DiagnosisState.Open.takeIf { fix == null && fixToldAt == null && fixKind == null && notFixed() && notJudged() }
+        val fix = Fix(source() ?: return null, fixKind?.let(RepairKind::ofWire) ?: return null)
+        val answer = answer?.let { it.answer() ?: return null }
+        if (state == FIXED) return DiagnosisState.Fixed(fix, answer, asks.map(Instant::fromEpochMilliseconds)).takeIf { notJudged() }
+        val ended = endedAt?.let(Instant::fromEpochMilliseconds) ?: return null
         val back = codesBack.map { DtcCode.parse(it) ?: return null }.toSet()
+        val proof = if (proof == null) FixProof.Scan else FixProof.entries.firstOrNull { it.name == proof } ?: return null
         return when {
-            state == FIXED && ended == null && back.isEmpty() && outcome == null -> DiagnosisState.Fixed(fix)
-            state == CONFIRMED && ended != null && back.isEmpty() -> DiagnosisState.Confirmed(fix, ended, outcomeCopy() ?: return null)
-            state == FAILED && ended != null && back.isNotEmpty() -> DiagnosisState.Failed(fix, ended, back, outcomeCopy() ?: return null)
+            asks.isNotEmpty() -> null
+            state == CONFIRMED && back.isEmpty() && !scansStayClean && (proof == FixProof.Scan || !monitorsFinished) ->
+                DiagnosisState.Confirmed(fix, ended, proof, answer, monitorsFinished)
+            state == FAILED && back.isEmpty() == (proof == FixProof.Driver) && !monitorsFinished && (proof == FixProof.Driver || !scansStayClean) ->
+                DiagnosisState.Failed(fix, ended, back, proof, answer, scansStayClean)
             else -> null
         }
     }
 
-    private fun outcomeCopy(): OutcomeCopy? = when (outcome) {
-        null -> OutcomeCopy.Undecided.takeIf { outcomeId == null }
+    private fun notFixed(): Boolean = answer == null && asks.isEmpty()
+
+    private fun notJudged(): Boolean = endedAt == null && codesBack.isEmpty() && proof == null && !monitorsFinished && !scansStayClean
+
+    private fun source(): FixSource? = when {
+        fix != null && fixToldAt == null -> fix.entry()?.let(FixSource::Logged)
+        fix == null && fixToldAt != null -> FixSource.Told(Instant.fromEpochMilliseconds(fixToldAt))
+        else -> null
+    }
+
+    private fun upload(): OutcomeCopy? = when (outcome) {
+        null -> if (state == CONFIRMED || state == FAILED) OutcomeCopy.Undecided() else OutcomeCopy.KeptOnPhone
+        UNDECIDED -> OutcomeCopy.Undecided(outcomeId)
         DUE -> outcomeId?.let(OutcomeCopy::Due)
-        SENT -> OutcomeCopy.Sent.takeIf { outcomeId == null }
-        WITHHELD -> OutcomeCopy.Withheld.takeIf { outcomeId == null }
+        SENT -> outcomeId?.let(OutcomeCopy::Sent) ?: OutcomeCopy.Withheld
+        WITHHELD -> OutcomeCopy.Withheld
+        FROM_OTHER_PHONE -> OutcomeCopy.FromOtherPhone
         else -> null
     }
 
@@ -53,35 +84,57 @@ internal data class DiagnosisRecord(
         private const val FIXED = "Fixed"
         private const val CONFIRMED = "Confirmed"
         private const val FAILED = "Failed"
+        private const val UNDECIDED = "Undecided"
         private const val DUE = "Due"
         private const val SENT = "Sent"
         private const val WITHHELD = "Withheld"
+        private const val FROM_OTHER_PHONE = "FromOtherPhone"
 
-        fun of(diagnosis: Diagnosis): DiagnosisRecord {
-            val record = DiagnosisRecord(
-                call = diagnosis.call.toEpochMilliseconds(),
-                codes = diagnosis.codes.map { it.value },
-                kinds = diagnosis.kinds.map { it.wire },
-                state = OPEN,
-                miles = diagnosis.miles?.value,
-            )
-            val linked = diagnosis.state as? DiagnosisState.Linked ?: return record
-            val fixed = record.copy(fix = ServiceEntryRecord.of(linked.fix.entry), fixKind = linked.fix.kind.wire)
-            val judged = linked as? DiagnosisState.Judged ?: return fixed.copy(state = FIXED)
-            val ended = fixed.copy(endedAt = judged.at.toEpochMilliseconds()).withCopy(judged.copy)
-            return when (judged) {
-                is DiagnosisState.Confirmed -> ended.copy(state = CONFIRMED)
-                is DiagnosisState.Failed -> ended.copy(state = FAILED, codesBack = judged.codesBack.map { it.value })
-            }
+        fun of(diagnosis: Diagnosis): DiagnosisRecord = DiagnosisRecord(
+            call = diagnosis.call.toEpochMilliseconds(),
+            codes = diagnosis.codes.map { it.value },
+            kinds = diagnosis.kinds.map { it.wire },
+            state = OPEN,
+            miles = diagnosis.miles?.value,
+            symptom = diagnosis.symptom?.wire,
+            evidence = diagnosis.evidence?.let(CaseEvidenceRecord::of),
+        ).withState(diagnosis.state).withUpload(diagnosis.upload)
+
+        private fun DiagnosisRecord.withState(state: DiagnosisState): DiagnosisRecord = when (state) {
+            DiagnosisState.Open -> this
+            is DiagnosisState.Fixed ->
+                withFix(state.fix).copy(state = FIXED, answer = state.answer?.let(DriverAnswerRecord::of), asks = state.asks.map { it.toEpochMilliseconds() })
+            is DiagnosisState.Confirmed -> withEnd(state).copy(state = CONFIRMED, monitorsFinished = state.monitorsFinished)
+            is DiagnosisState.Failed -> withEnd(state).copy(state = FAILED, codesBack = state.codesBack.map { it.value }, scansStayClean = state.scansStayClean)
         }
 
-        private fun DiagnosisRecord.withCopy(outcomeCopy: OutcomeCopy): DiagnosisRecord = when (outcomeCopy) {
-            OutcomeCopy.Undecided -> this
-            is OutcomeCopy.Due -> copy(outcome = DUE, outcomeId = outcomeCopy.id)
-            OutcomeCopy.Sent -> copy(outcome = SENT)
+        private fun DiagnosisRecord.withFix(fix: Fix): DiagnosisRecord = when (val source = fix.source) {
+            is FixSource.Logged -> copy(fixKind = fix.kind.wire, fix = ServiceEntryRecord.of(source.entry))
+            is FixSource.Told -> copy(fixKind = fix.kind.wire, fixToldAt = source.at.toEpochMilliseconds())
+        }
+
+        private fun DiagnosisRecord.withEnd(judged: DiagnosisState.Judged): DiagnosisRecord =
+            withFix(judged.fix).copy(endedAt = judged.at.toEpochMilliseconds(), proof = judged.proof.name, answer = judged.answer?.let(DriverAnswerRecord::of))
+
+        private fun DiagnosisRecord.withUpload(upload: OutcomeCopy): DiagnosisRecord = when (upload) {
+            OutcomeCopy.KeptOnPhone -> this
+            is OutcomeCopy.Undecided -> copy(outcome = UNDECIDED, outcomeId = upload.id)
+            is OutcomeCopy.Due -> copy(outcome = DUE, outcomeId = upload.id)
+            is OutcomeCopy.Sent -> copy(outcome = SENT, outcomeId = upload.id)
             OutcomeCopy.Withheld -> copy(outcome = WITHHELD)
+            OutcomeCopy.FromOtherPhone -> copy(outcome = FROM_OTHER_PHONE)
         }
 
         fun diagnoses(records: List<DiagnosisRecord>): List<Diagnosis>? = records.map { it.diagnosis() ?: return null }
+    }
+}
+
+@Serializable
+internal data class DriverAnswerRecord(val worked: String, val at: Long, val by: String) {
+    fun answer(): DriverAnswer? =
+        DriverAnswer(RepairWorked.ofWire(worked) ?: return null, Instant.fromEpochMilliseconds(at), AnsweredBy.ofWire(by) ?: return null)
+
+    companion object {
+        fun of(answer: DriverAnswer) = DriverAnswerRecord(answer.worked.wire, answer.at.toEpochMilliseconds(), answer.by.wire)
     }
 }

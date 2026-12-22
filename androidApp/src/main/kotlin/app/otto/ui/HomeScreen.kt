@@ -27,13 +27,14 @@ import androidx.lifecycle.compose.LifecycleStartEffect
 import app.otto.R
 import app.otto.garage.AdapterLamp
 import app.otto.garage.SavedCar
+import app.otto.garage.buildFactsToTell
 import app.otto.model.CarId
 import app.otto.model.Units
 import app.otto.theme.OttoSize
 import app.otto.theme.OttoSpace
 import app.otto.theme.OttoTheme
-
-class HomeLook(val dark: Boolean, val onToggleDark: () -> Unit)
+import app.otto.voice.CallRating
+import app.otto.voice.RateAsk
 
 @Composable
 fun HomeScreen(
@@ -41,13 +42,13 @@ fun HomeScreen(
     car: HomeCar,
     units: Units,
     callLive: Boolean,
-    look: HomeLook,
     picks: CarPicks,
     adapter: AdapterLamp,
-    onAdapter: () -> Unit,
+    rateAsk: RateAsk?,
+    onRate: (RateAsk, CallRating) -> Unit,
+    onBuildOfferClosed: (CarId) -> Unit,
     onCall: () -> Unit,
-    onSettings: () -> Unit,
-    onOpenCar: (CarId) -> Unit,
+    onGo: (Route) -> Unit,
     onShown: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -57,18 +58,16 @@ fun HomeScreen(
         onStopOrDispose {}
     }
     Column(modifier) {
-        HomeTopBar(cars, car, callLive, look, picks, adapter, onAdapter, onSettings)
+        HomeTopBar(cars, car, callLive, picks, adapter, onGo)
         BoxWithConstraints(Modifier.fillMaxWidth().weight(1f)) {
             val room = maxHeight - OttoSpace.tight - OttoSpace.row
             Column(Modifier.verticalScroll(rememberScrollState()).padding(start = OttoSpace.row, end = OttoSpace.row, top = OttoSpace.tight, bottom = OttoSpace.row)) {
                 FillBelow(
                     above = {
-                        HomeCarBlocks(
-                            car,
-                            units,
-                            onOpenCar = { (car as? HomeCar.Own)?.let { onOpenCar(it.car.id) } },
-                            onGarage = picks.onGarage,
-                        )
+                        HomeCarBlocks(car, units, onGo)
+                        if (!callLive) {
+                            if (rateAsk != null) CallRatingBlock(rateAsk.question, onRate = { onRate(rateAsk, it) }) else BuildOffer(car, onBuildOfferClosed)
+                        }
                     },
                     fill = { CallBlock(stringResource(if (callLive) R.string.home_return else R.string.call_otto), callAbout(car), onCall) },
                     modifier = Modifier.heightIn(min = room),
@@ -79,16 +78,7 @@ fun HomeScreen(
 }
 
 @Composable
-private fun HomeTopBar(
-    cars: List<SavedCar>,
-    car: HomeCar,
-    callLive: Boolean,
-    look: HomeLook,
-    picks: CarPicks,
-    adapter: AdapterLamp,
-    onAdapter: () -> Unit,
-    onSettings: () -> Unit,
-) {
+private fun HomeTopBar(cars: List<SavedCar>, car: HomeCar, callLive: Boolean, picks: CarPicks, adapter: AdapterLamp, onGo: (Route) -> Unit) {
     Row(
         Modifier.fillMaxWidth().heightIn(min = OttoSize.topBar).padding(start = OttoSpace.row, end = OttoSize.backInset),
         verticalAlignment = Alignment.CenterVertically,
@@ -96,9 +86,11 @@ private fun HomeTopBar(
     ) {
         CarPicker(cars, car, locked = callLive, picks, Modifier.weight(1f, fill = false).padding(end = OttoSpace.near))
         Row {
-            AdapterLampButton(adapter, onAdapter)
-            LookToggle(look)
-            IconButton(onClick = onSettings) {
+            AdapterLampButton(adapter, onClick = { onGo(Route.Adapter) })
+            IconButton(onClick = { onGo(Route.Garage) }) {
+                Icon(OttoIcons.Garage, contentDescription = stringResource(R.string.garage_title), tint = OttoTheme.colors.ink)
+            }
+            IconButton(onClick = { onGo(Route.Settings) }) {
                 Icon(OttoIcons.Settings, contentDescription = stringResource(R.string.settings), tint = OttoTheme.colors.ink)
             }
         }
@@ -106,14 +98,9 @@ private fun HomeTopBar(
 }
 
 @Composable
-private fun LookToggle(look: HomeLook) {
-    IconButton(onClick = look.onToggleDark) {
-        Icon(
-            if (look.dark) OttoIcons.Sun else OttoIcons.Moon,
-            contentDescription = stringResource(if (look.dark) R.string.look_light else R.string.look_dark),
-            tint = OttoTheme.colors.ink,
-        )
-    }
+private fun BuildOffer(car: HomeCar, onClosed: (CarId) -> Unit) {
+    val own = (car as? HomeCar.Own)?.car ?: return
+    own.buildFactsToTell()?.let { BuildOfferBlock(it, onClose = { onClosed(own.id) }) }
 }
 
 @Composable
@@ -132,8 +119,9 @@ private fun FillBelow(above: @Composable () -> Unit, fill: @Composable () -> Uni
         val width = constraints.maxWidth
         val top = aboveParts.single().measure(Constraints(minWidth = width, maxWidth = width))
         val gapPx = gap.roundToPx()
-        val fillHeight = maxOf(least.roundToPx(), constraints.minHeight - top.height - gapPx)
-        val bottom = fillParts.single().measure(Constraints.fixed(width, fillHeight))
+        val fill = fillParts.single()
+        val fillHeight = maxOf(least.roundToPx(), fill.minIntrinsicHeight(width), constraints.minHeight - top.height - gapPx)
+        val bottom = fill.measure(Constraints.fixed(width, fillHeight))
         layout(width, top.height + gapPx + fillHeight) {
             top.place(0, 0)
             bottom.place(0, top.height + gapPx)
@@ -151,13 +139,13 @@ private fun HomePreview() {
             car = HomeCar.Own(daily),
             units = Units.UsCustomary,
             callLive = false,
-            look = HomeLook(dark = false, onToggleDark = {}),
-            picks = CarPicks(onPick = {}, onAnotherCar = {}, onGarage = {}),
+            picks = CarPicks(onPick = {}, onAnotherCar = {}, onAddCar = {}),
             adapter = AdapterLamp.Connected,
-            onAdapter = {},
+            rateAsk = null,
+            onRate = { _, _ -> },
+            onBuildOfferClosed = {},
             onCall = {},
-            onSettings = {},
-            onOpenCar = {},
+            onGo = {},
             onShown = {},
             modifier = Modifier.fillMaxSize().background(OttoTheme.colors.page),
         )

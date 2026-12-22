@@ -8,9 +8,11 @@ interface BackgroundHost {
 }
 
 class BackgroundControls(
-    val work: StateFlow<BackgroundWork>,
+    val workOnceKnown: StateFlow<BackgroundWork?>,
+    val keepsPhoneAwake: StateFlow<Boolean>,
     val hangUp: () -> Unit,
     val disconnect: () -> Unit,
+    val adapterNearby: (String) -> Unit,
     val log: DebugLog,
     val gate: LinkGate,
     val refusal: ForegroundRefusal = ForegroundRefusal(log),

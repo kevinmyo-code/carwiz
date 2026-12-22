@@ -12,6 +12,6 @@ data class HttpRequest(
     val answer: AnswerUse = AnswerUse.ReadBody,
 )
 
-enum class HttpMethod { Get, Post, Delete }
+enum class HttpMethod { Get, Post, Put, Patch, Delete }
 
 enum class AnswerUse { ReadBody, StatusOnly }

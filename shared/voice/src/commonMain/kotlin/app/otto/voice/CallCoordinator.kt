@@ -1,5 +1,6 @@
 package app.otto.voice
 
+import app.otto.voice.demo.NoBuildFactsBook
 import app.otto.voice.demo.NoIntro
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Duration
@@ -30,6 +31,7 @@ class CallCoordinator(
     private val guard: CallGuard? = null,
     private val words: WordsSoFar = WordsSoFar(),
     private val alertAsked: () -> Unit = {},
+    builds: BuildFactsBook = NoBuildFactsBook,
 ) {
     private val callState = MutableStateFlow(CallState.PickingUp)
     val state: StateFlow<CallState> = callState.asStateFlow()
@@ -37,10 +39,11 @@ class CallCoordinator(
     val stop: StateFlow<AccountStop?> = accountStop.asStateFlow()
     private val lines = Transcript(timer::callTime)
     val transcript: StateFlow<List<TranscriptLine>> = lines.lines
-    private val question = SpokenQuestion(lines, timer)
+    private val question = SpokenQuestion(lines, timer, words)
     private val sent = Channel<ModelMessage.FromUser>(Channel.UNLIMITED)
     private val holds = CallInbox()
     private val recovery = TimeoutRecovery(speechOut, timer, ::warmUp)
+    private val primer = ModelPrimer(answerer, timer)
     private val rewarm = ModelRewarm(answerer, speechOut, timer)
     private var reply: OttoTalk? = null
     private var turn: UserTurn = UserTurn.Quiet
@@ -50,7 +53,7 @@ class CallCoordinator(
     private val notices = AppNotices(answerer, speechOut, timer::stopwatch) { holds.send(TurnEvent.NoticeDue) }
     private val replies = OttoReplies(answerer, speechOut, lines, timer, recovery, notices, textOnly, { hold == LineHold.Live }) { callState.value = it }
     private val drives = DriveTurnCheck(textOnly) { holds.send(it) }
-    private val said = CallLines(speechOut, answerer, lines, timer, recovery, IntroCall(intro, answerer, timer), textOnly) { callState.value = it }
+    private val said = CallLines(speechOut, answerer, lines, timer, recovery, IntroCall(intro, answerer, timer), BuildFactsCall(builds, timer), textOnly) { callState.value = it }
     private val resays = ResayAfterHold(timer, answerer, RESAY_WITHIN) { answer, count, asker, speaking -> replies.replyUntilPaused(answer, count, asker, heard = null, speaking) }
 
     suspend fun call(ask: CallAsk? = null) {
@@ -108,19 +111,23 @@ class CallCoordinator(
 
     private suspend fun route(ask: CallAsk?) = coroutineScope {
         timer.callStarted()
-        if (ask == null) reply = opening() else type(ask.words)
-        recovery.warmUp(this)
+        val background = CoroutineScope(coroutineContext + Job(coroutineContext[Job]))
+        if (ask == null) reply = opening(background) else type(ask.words)
+        val warmed = recovery.warmUp(this)
         val feed = SpeechToTextFeed(speechToText, timer)
-        val heard = turns.events(microphone.windows().onEach(feed::heard).onEach { guard?.let { guarded(it) } }) { speechOut.playing }
+        val heard = turns.events(microphone.windows().onEach(feed::heard)) { speechOut.playing }
+        val guarding = launch { guard?.watch(timer::callTime, ::activity, said::askStillThere) }
         val saying = launch { speechToText.heardSoFar.collect { this@coroutineScope.heardSoFar(it) } }
         val following = Job(coroutineContext[Job]).also { replies.playedSoFar = it }
-        val background = CoroutineScope(coroutineContext + Job(coroutineContext[Job])).also { answerer.runToolsIn(it) { holds.send(TurnEvent.ToolsBack) } }
+        answerer.runToolsIn(background) { holds.send(TurnEvent.ToolsBack) }
+        if (ask == null) background.launch { primer.primeOnceWarm(warmed) }
         var last: TurnEvent? = null
         heardOrSent(heard).collect { event ->
             holds.handled(event)
             when (event) {
                 TurnEvent.BargeIn -> {
-                    answerer.interrupted()
+                    val held = reply?.takeIf { it.resumable }
+                    if (held == null) answerer.interrupted() else held.pause(timer.stopwatch())
                     speechOut.stop()
                     reply?.let { it.tellHeard(it.spokenChars, it.count.heardChars) }
                 }
@@ -143,7 +150,10 @@ class CallCoordinator(
                     feed.userPaused()
                     guessWhilePaused()
                 }
-                TurnEvent.UserKeptTalking -> stopGuessing(SpeculationLoss.KeptTalking)
+                TurnEvent.UserKeptTalking -> {
+                    stopGuessing(SpeculationLoss.KeptTalking)
+                    feed.userKeptTalking()
+                }
                 TurnEvent.MicCut -> {
                     stopGuessing()
                     feed.micCut()
@@ -160,7 +170,7 @@ class CallCoordinator(
                 TurnEvent.Resumed -> {
                     val owed = openingOwed()
                     hold = LineHold.Live
-                    if (owed) reply = opening() else reply?.takeIf { it.paused }?.let { reply = resays.start(this, it) }
+                    if (owed) reply = opening(background) else reply?.takeIf { it.paused }?.let { reply = resays.start(this, it) }
                     notices.quiet()
                 }
                 is TurnEvent.Sent -> {
@@ -195,17 +205,10 @@ class CallCoordinator(
             }
             last = event
         }
+        guarding.cancel()
         saying.cancel()
         following.cancel()
         background.cancel()
-    }
-
-    private fun CoroutineScope.guarded(guard: CallGuard) {
-        when (val check = guard.heard(activity(), timer.callTime())) {
-            LineCheck.CarryOn -> Unit
-            LineCheck.AskStillThere -> launch { said.askStillThere() }
-            is LineCheck.HangUp -> throw OttoHangsUp(check.goodbye)
-        }
     }
 
     private fun activity(): LineActivity = when {
@@ -305,7 +308,8 @@ class CallCoordinator(
                 cut(reason)
                 null
             }
-            answering || speechOut.playing -> reason
+            answering && !speechOut.playing -> reason.also { holdSilentReply() }
+            answering || speechOut.playing || reply?.paused == true -> reason
             else -> {
                 cut(reason)
                 null
@@ -315,9 +319,13 @@ class CallCoordinator(
         question.resumed(stillUnasked = overOtto != null || answering || settling != null)
     }
 
-    private fun CoroutineScope.opening(): OttoTalk {
+    private fun holdSilentReply() {
+        reply?.takeIf { it.resumable && it.asker != TurnAsker.Drive }?.pause(timer.stopwatch())
+    }
+
+    private fun CoroutineScope.opening(background: CoroutineScope): OttoTalk {
         val count = TalkCount()
-        return OttoTalk(launch { said.open(count) }, count, TurnAsker.User, replies.trimOnCut(timer::greetingCut)).also { greeting = it }
+        return OttoTalk(launch { said.open(count, background) }, count, TurnAsker.User, replies.trimOnCut(timer::greetingCut)).also { greeting = it }
     }
 
     private fun pauseOrCut() {
@@ -347,17 +355,13 @@ class CallCoordinator(
             letOttoGo()
             timer.turnLetGo(missing)
             question.forget()
-            if (reason == CutReason.BargeIn) reply?.let(::heardWholeAtEnd)
+            reply?.takeIf { it.paused }?.let { reply = resays.start(scope, it) }
         } else {
             reason?.let(::cutHeld)
             reply = replies.answer(scope, TurnAsker.User, question::whole, question::asked, acknowledged = true)
         }
         if ((turn as? UserTurn.Settling)?.job === coroutineContext[Job]) turn = UserTurn.Quiet
     }.also { it.invokeOnCompletion { notices.quiet() } }
-
-    private fun heardWholeAtEnd(talk: OttoTalk) = talk.onEnd { cause ->
-        if (cause == null && !talk.count.isFrozen) talk.tellHeard(talk.count.shownChars, talk.count.shownChars)
-    }
 
     private fun cutHeld(reason: CutReason) {
         letOttoGo()
@@ -371,7 +375,7 @@ class CallCoordinator(
     }
 
     private fun cutOff() {
-        if (reply?.active == true || speechOut.playing) answerer.interrupted()
+        if (reply?.active == true || reply?.paused == true || speechOut.playing) answerer.interrupted()
     }
 
     private fun heardOrSent(heard: Flow<TurnEvent>): Flow<TurnEvent> = channelFlow {

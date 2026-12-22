@@ -135,8 +135,8 @@ class GuestCallStartTest {
         compose.onNode(hasScrollAction()).performScrollToNode(hasText("Another car"))
         compose.onNodeWithText("Another car").performClick()
         compose.onNodeWithText("Not in your garage. Otto saves nothing about it.").assertExists()
-        compose.onNodeWithContentDescription("Open Accord").assertDoesNotExist()
-        compose.onNodeWithText("Call Otto").performClick()
+        compose.onNodeWithText("About Accord").assertDoesNotExist()
+        compose.onNodeWithText("Call Otto").performScrollTo().performClick()
         compose.waitForIdle()
         assertEquals(GuestCar(CarDetails.None, GuestReason.Other), assertIs<CallCar.Guest>(started.single()).car)
         assertEquals(before, file.text)
@@ -148,9 +148,9 @@ class GuestCallStartTest {
         runBlocking { garage.update { it.add(CarId("accord"), "Accord").selectAnotherCar() } }
         showGarageThenHome()
         compose.onNodeWithContentDescription("Open Accord").performClick()
-        compose.onNodeWithContentDescription("Open Accord").assertExists()
+        compose.onNodeWithText("About Accord").assertExists()
         compose.onNodeWithText("Not in your garage. Otto saves nothing about it.").assertDoesNotExist()
-        compose.onNodeWithText("Call Otto").performClick()
+        compose.onNodeWithText("Call Otto").performScrollTo().performClick()
         compose.waitForIdle()
         assertEquals(CallCar.Garage, started.single())
         current.close()
@@ -171,13 +171,13 @@ class GuestCallStartTest {
                         car = shown.homeCar(),
                         units = Units.UsCustomary,
                         callLive = false,
-                        look = HomeLook(dark = false, onToggleDark = {}),
-                        picks = CarPicks(onPick = {}, onAnotherCar = {}, onGarage = { home = false }),
+                        picks = CarPicks(onPick = {}, onAnotherCar = {}, onAddCar = {}),
                         adapter = AdapterLamp.NoAdapter,
-                        onAdapter = {},
+                        rateAsk = null,
+                        onRate = { _, _ -> },
+                        onBuildOfferClosed = {},
                         onCall = { calls.start(AudioMode.ChatOnly, shown.callCar()) },
-                        onSettings = {},
-                        onOpenCar = {},
+                        onGo = {},
                         onShown = {},
                     )
                 } else {
@@ -189,6 +189,7 @@ class GuestCallStartTest {
                         scan = ScanState.Idle,
                         scanActions = ScanActions({}, {}, {}, {}, {}),
                         callLive = false,
+                        synced = false,
                         onSelect = { id -> pick { it.select(id) } },
                         onOpen = {},
                         onAnotherCar = { pick(Garage::selectAnotherCar) },

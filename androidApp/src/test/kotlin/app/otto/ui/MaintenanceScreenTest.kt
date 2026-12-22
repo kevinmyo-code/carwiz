@@ -20,6 +20,7 @@ import app.otto.garage.MaintenanceLog
 import app.otto.garage.SavedCar
 import app.otto.model.DoneWhen
 import app.otto.model.EntrySource
+import app.otto.model.DistanceCount
 import app.otto.model.Miles
 import app.otto.model.OdometerReading
 import app.otto.model.OdometerReadings
@@ -139,6 +140,28 @@ class MaintenanceScreenTest {
         show(car("GTI").drivenTo(93_342))
         compose.onNodeWithText("93,342 mi").assertExists()
         compose.onNodeWithText("From the car, ", substring = true).assertExists()
+    }
+
+    @Test
+    fun anEstimatedMileageSaysSoAndTheSheetShowsTheLastTypedOne() {
+        val now = Clock.System.now()
+        val driven = OdometerReadings.of(OdometerReading(Miles(93_000), now - 5.days, OdometerSource.Told))
+            .counting(DistanceCount(1_000, now - 5.days))
+            .counting(DistanceCount(1_322, now))
+        show(car("GTI").copy(odometers = driven))
+        compose.onNodeWithText("About 93,200 mi").assertExists()
+        compose.onNodeWithText("Otto's estimate, ", substring = true).assertExists()
+        compose.onNodeWithText("Otto adds the distance your car reports to the mileage you gave. Update it any time.").assertExists()
+        compose.onNodeWithText("Update").performClick()
+        compose.onNodeWithText("Last reading: 93,000 mi, you told Otto").assertExists()
+    }
+
+    @Test
+    fun aScannedCarThatDoesNotReportItsOdometerSaysSo() {
+        show(car("GTI", reads()))
+        compose.onNodeWithText("This car does not report its odometer.").assertExists()
+        compose.onNodeWithText("Add the odometer").assertExists()
+        compose.onNodeWithText("Not known yet", substring = true).assertDoesNotExist()
     }
 
     @Test

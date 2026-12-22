@@ -2,19 +2,28 @@ import OttoShared
 import SwiftUI
 
 struct SettingsScreen: View {
+    let account: AccountShown
+    let accountActions: AccountActions
     let appearance: Appearance
     let onChoose: (Appearance) -> Void
     let lastCall: String?
     let onPastCalls: () -> Void
     let helpImprove: Bool
     let onHelpImprove: (Bool) -> Void
+    let recallAlerts: Bool
+    let onRecallAlerts: (Bool) -> Void
     let remembers: Bool
     let onRemembers: (Bool) -> Void
     let onOpenMemory: () -> Void
+    let deleteData: DeleteData
+    let onAskDeleteData: () -> Void
+    let onDeleteData: () -> Void
+    let onCloseDeleteData: () -> Void
     let deleteUploads: DeleteUploads
     let onAskDeleteUploads: () -> Void
     let onDeleteUploads: () -> Void
     let onCloseDeleteUploads: () -> Void
+    let onReportIssue: () -> Void
     let onNotices: () -> Void
     let onBack: () -> Void
     @Environment(\.openURL) private var openURL
@@ -22,7 +31,9 @@ struct SettingsScreen: View {
     var body: some View {
         ZStack(alignment: .bottom) {
             page
+            DeleteDataSheet(state: deleteData, onDelete: onDeleteData, onClose: onCloseDeleteData)
             DeleteUploadsSheet(state: deleteUploads, onDelete: onDeleteUploads, onClose: onCloseDeleteUploads)
+            DeleteAccountSheet(state: account.deleting, onDelete: accountActions.onDelete, onClose: accountActions.onCloseDelete)
         }
         .background(OttoColors.page.ignoresSafeArea())
     }
@@ -35,6 +46,7 @@ struct SettingsScreen: View {
             ScreenTitle(Words.settings)
             ScrollView {
                 VStack(spacing: OttoSpace.apart) {
+                    AccountBlock(shown: account, actions: accountActions)
                     Block {
                         PastCallsRow(last: lastCall, onOpen: onPastCalls)
                     }
@@ -51,6 +63,14 @@ struct SettingsScreen: View {
                             onChange: onHelpImprove
                         )
                     }
+                    Block(head: Words.settingsNotifications, spacing: 0) {
+                        SwitchRow(
+                            title: Words.recallAlerts,
+                            help: Words.recallAlertsAbout,
+                            on: recallAlerts,
+                            onChange: onRecallAlerts
+                        )
+                    }
                     Block(head: Words.settingsData, spacing: 0) {
                         SwitchRow(
                             title: Words.rememberCalls,
@@ -60,11 +80,15 @@ struct SettingsScreen: View {
                         )
                         OpenRow(title: Words.memoryOpen, ruled: true, onOpen: onOpenMemory)
                         RowRule()
-                        DeleteChoice(
-                            about: Words.deleteUploadsAbout,
-                            action: Words.deleteUploads,
-                            onAsk: onAskDeleteUploads
-                        )
+                        VStack(alignment: .leading, spacing: OttoSpace.gutter) {
+                            DeleteChoice(about: Words.deleteMyDataAbout, action: Words.deleteMyData, onAsk: onAskDeleteData)
+                            DeleteChoice(about: Words.deleteUploadsAbout, action: Words.deleteUploads, onAsk: onAskDeleteUploads)
+                        }
+                        .padding(.top, OttoSpace.row)
+                        .padding(.bottom, OttoSpace.gutter)
+                    }
+                    Block(head: Words.settingsHelp, spacing: 0) {
+                        OpenRow(title: Words.reportIssue, onOpen: onReportIssue)
                     }
                     Block(head: Words.settingsAbout, spacing: 0) {
                         OpenRow(title: Words.privacyPolicy, ruled: true) { openPrivacyPolicy(openURL) }
@@ -91,8 +115,6 @@ private struct DeleteChoice: View {
                 .fixedSize(horizontal: false, vertical: true)
             TonalButton(text: action, action: onAsk)
         }
-        .padding(.top, OttoSpace.row)
-        .padding(.bottom, OttoSpace.gutter)
     }
 }
 

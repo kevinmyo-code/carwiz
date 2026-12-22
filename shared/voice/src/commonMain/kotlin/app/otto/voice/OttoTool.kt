@@ -205,6 +205,15 @@ enum class OttoTool(val toolName: String, val route: ToolRoute, val wait: ToolWa
             "code's cause would show over time, such as a slow warm-up, a fuel trim, or battery voltage, and the adapter is not connected.",
         { listOf(ToolParameter(DAYS_ARGUMENT, ParameterType.Integer, "How many days back to look, from ${DAYS.first} to ${DAYS.last}. Leave it out for the last ${DEFAULT_DAYS}.", required = false)) },
     ),
+    CheckFluidLeak(
+        "check_fluid_leak",
+        ToolRoute.Task(CarTask.CheckFluidLeak),
+        ToolWait.Inline,
+        "Look up the app's checked places where a fluid leaks on the car this call is about, in the order to check them, with the " +
+            "safety warning for that fluid. Use it for a fluid leak, a spot under the car, or a burning oil, sweet, or fuel smell. " +
+            "It is not for vacuum or boost leaks.",
+        { listOf(ToolParameter(FLUID_ARGUMENT, ParameterType.OneOf(FluidLeakReport.FLUIDS), "The fluid that leaks, or not_sure if the user cannot tell.")) },
+    ),
     ;
 
     companion object {
@@ -215,6 +224,7 @@ enum class OttoTool(val toolName: String, val route: ToolRoute, val wait: ToolWa
         private val DAYS = 1..30
         private const val DEFAULT_DAYS = 7
         const val DAYS_ARGUMENT = "days"
+        const val FLUID_ARGUMENT = "fluid"
 
         private fun historyDays(said: String?): Int? =
             if (said == null) DEFAULT_DAYS else said.toDoubleOrNull()?.toInt()?.coerceIn(DAYS)
@@ -235,7 +245,7 @@ enum class OttoTool(val toolName: String, val route: ToolRoute, val wait: ToolWa
                         ?: "No summary: seconds must be a whole number from ${SECONDS.first} to ${SECONDS.last}.",
                 )
                 CarTask.SaveCarDetails -> CarDetailsTool.save(call.arguments, book, car().knownDetails, units, now, zone)
-                CarTask.LogService -> LogServiceTool.log(call.arguments, maintenance, book, car().ownSetup?.openDiagnoses.orEmpty(), units, now, zone)
+                CarTask.LogService -> LogServiceTool.log(call.arguments, maintenance, book, car().ownSetup?.openCodedDiagnoses.orEmpty(), units, now, zone)
                 CarTask.EditService -> EditServiceTool.edit(call.arguments, car().ownSetup?.log, maintenance, units, now, zone)
                 CarTask.ReadFreezeFrame -> FreezeFrameReport.answer(readings.freezeFrame())
                 CarTask.ReadMonitorTests -> ToolAnswer.Told(MonitorTestsReport.of(readings.monitorTests()))
@@ -249,6 +259,7 @@ enum class OttoTool(val toolName: String, val route: ToolRoute, val wait: ToolWa
                     historyDays(call.arguments[DAYS_ARGUMENT])?.let { DriveHistoryReport.of(history.lastDays(it), now, zone) }
                         ?: "No history read: days must be a whole number from ${DAYS.first} to ${DAYS.last}.",
                 )
+                CarTask.CheckFluidLeak -> ToolAnswer.Told(FluidLeakReport.of(car(), leaks, call.arguments[FLUID_ARGUMENT]))
             }
         }
     }

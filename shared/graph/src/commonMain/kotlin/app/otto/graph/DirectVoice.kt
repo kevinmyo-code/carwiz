@@ -1,5 +1,7 @@
 package app.otto.graph
 
+import app.otto.backend.AppCheck
+import app.otto.backend.AppProver
 import app.otto.backend.BackendAlertLedger
 import app.otto.backend.BackendConsultant
 import app.otto.backend.BackendFeedbackBox
@@ -11,6 +13,7 @@ import app.otto.bedrock.BedrockCallDistiller
 import app.otto.bedrock.BedrockKey
 import app.otto.bedrock.BedrockKeys
 import app.otto.bedrock.BedrockLanguageModel
+import app.otto.bedrock.BedrockRoute
 import app.otto.bedrock.ConverseRequest
 import app.otto.bedrock.ConverseStream
 import app.otto.cartesia.CartesiaSockets
@@ -22,6 +25,7 @@ import app.otto.cartesia.InkWire
 import app.otto.cartesia.SonicWire
 import app.otto.voice.AlertCap
 import app.otto.voice.CallDistiller
+import app.otto.voice.FeedbackBox
 import app.otto.voice.LanguageModel
 import app.otto.voice.Preconnect
 import app.otto.voice.SpeechPreconnect
@@ -43,8 +47,10 @@ class DirectVoice(
     private val links: VendorLinks,
     private val app: AppBuild,
     private val work: CoroutineScope,
+    prover: AppProver,
+    appLog: VoiceLog,
 ) {
-    private val keys = BackendVoiceKeys(backend, backendUrl)
+    private val keys = BackendVoiceKeys(backend, backendUrl, AppCheck(backend, backendUrl, app.platform, prover, work, appLog), work)
     private val cartesia = CartesiaTokens { keys.current().cartesiaToken }
     private val bedrock = object : BedrockKeys {
         override suspend fun current(): BedrockKey = keys.bedrock().let { BedrockKey(it.key, it.region) }
@@ -52,6 +58,8 @@ class DirectVoice(
         override suspend fun region(): String = keys.bedrockRegion()
     }
     private val alertCap = AlertCap(BackendAlertLedger(backend, backendUrl), work)
+
+    val feedback: FeedbackBox = BackendFeedbackBox(backend, backendUrl, app.version, app.platform)
 
     fun vendors(turn: TurnModels, log: VoiceLog): VoiceVendors {
         log.write(VENDORS)
@@ -62,15 +70,20 @@ class DirectVoice(
             voiceActivity = SileroVoiceActivity(turn.silero),
             turnEndModel = SmartTurnEnd(turn.smartTurn),
             consultant = BackendConsultant(backend, backendUrl),
-            feedback = BackendFeedbackBox(backend, backendUrl, app.version, app.platform),
+            feedback = feedback,
             talkLedger = BackendTalkLedger(backend, backendUrl, work, log),
             alertCap = alertCap,
         )
     }
 
-    fun preconnect(log: VoiceLog): SpeechPreconnect = SpeechPreconnect {
-        model(log).warmUp()
-        Preconnect.Warmed
+    fun preconnect(agreedToAi: () -> Boolean): SpeechPreconnect = SpeechPreconnect {
+        val bedrockRegion = keys.regionWithoutAKey()
+        if (agreedToAi()) {
+            links.converse.preconnect(BedrockRoute.host(bedrockRegion))
+            Preconnect.Warmed
+        } else {
+            Preconnect.Skipped(NO_AI_CONSENT)
+        }
     }
 
     fun distiller(log: VoiceLog): CallDistiller = BedrockCallDistiller(links.converse, bedrock, log)
@@ -78,6 +91,7 @@ class DirectVoice(
     private fun model(log: VoiceLog): LanguageModel = BedrockLanguageModel(links.converse, bedrock, TimeSource.Monotonic, log)
 
     private companion object {
+        const val NO_AI_CONSENT = "no_ai_consent"
         val VENDORS =
             "voice vendors stt=${InkWire.MODEL} model=${ConverseRequest.MODEL} model_route=bedrock tts=${SonicWire.MODEL} route=direct"
     }

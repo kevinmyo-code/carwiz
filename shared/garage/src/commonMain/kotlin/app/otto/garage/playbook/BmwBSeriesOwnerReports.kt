@@ -1,0 +1,87 @@
+package app.otto.garage.playbook
+
+internal val BMW_B_SERIES_OWNER_REPORTS: List<PlaybookVariant> = listOf(
+    PlaybookVariant(
+        B46_B48_CARS.madeIn(2016..2019),
+        codes("P0217"),
+        "On B46 and B48 fours, owners report coolant loss from plastic parts. One owner's oil filter housing cracked " +
+            "at about 52,000 miles and dumped all the coolant, and a 2018 430i owner had the car towed after the same " +
+            "part cracked. Test: with the engine cold, check the coolant level, then pressure test the system and look " +
+            "below the oil filter housing. Fix: the leaking part with new seals, and bleed the system. If the " +
+            "temperature climbs, stop the engine.",
+        OwnerReports(
+            listOf(
+                "https://f30.bimmerpost.com/forums/showthread.php?p=31024481",
+            ),
+        ),
+    ),
+    PlaybookVariant(
+        B58_CARS_AND_SUPRA,
+        codes("P0217"),
+        "On the B58 six, coolant loss is a common owner complaint, but the leak is in a different place on each car. " +
+            "Shops and owners name the water pump, the expansion tank and its cap, plastic hose connectors, and the " +
+            "oil filter housing. Test: with the engine cold, check the level in both coolant tanks, look for dried " +
+            "white crust on seams and fittings, and have the system pressure tested before anyone buys a part. Fix: " +
+            "the part that leaks. A small top-up over many thousands of miles can be normal. If the temperature " +
+            "climbs, stop the engine.",
+        OwnerReports(
+            listOf(
+                "https://www.b58racing.com/guides/b58-common-problems",
+                "https://f30.bimmerpost.com/forums/showthread.php?p=32736751",
+            ),
+        ),
+    ),
+    PlaybookVariant(
+        B58_CARS_AND_SUPRA,
+        codes("P0300", "P0301", "P0302", "P0303", "P0304", "P0305", "P0306"),
+        "On the B58, a misfire under load often comes from worn spark plugs or a weak coil, and a tuned car wears " +
+            "plugs faster. BMW's plug interval is 60,000 miles; shops suggest about half that on a tuned car. Test: " +
+            "swap the misfiring cylinder's coil with another one, clear the code, and drive the same way. If the " +
+            "misfire moves, it's the coil. If it stays, swap the plug next, since owners have found a bad plug that " +
+            "way. Then look at the injector, a boost leak, and the front oxygen sensor. Fix: plugs as a set of six. A " +
+            "flashing light means ease off now.",
+        OwnerReports(
+            listOf(
+                "https://www.b58racing.com/guides/b58-spark-plugs-and-coils",
+                "https://f30.bimmerpost.com/forums/showthread.php?p=30830148",
+            ),
+        ),
+    ),
+    PlaybookVariant(
+        B58_CARS_AND_SUPRA,
+        codes("P0299"),
+        "On the B58, low boost with a sudden loss of power and a loud hiss points to a leak at the plastic charge pipe " +
+            "from the turbo to the throttle body. It mostly cracks or pops off on tuned cars, and a stock one seldom " +
+            "fails, so on a stock car check the joints first. Test: with the engine cold and off, pull on the pipe at " +
+            "the turbo, and check the throttle body bolts, any clamps, and the sensors on the pipe. A smoke test finds " +
+            "the rest. Fix: a new O-ring, clip, or pipe. If someone just changed the pipe, suspect the O-ring or the " +
+            "clip.",
+        OwnerReports(
+            listOf(
+                "https://www.b58racing.com/guides/b58-charge-pipe-install",
+                "https://www.b58racing.com/guides/b58-common-problems",
+            ),
+        ),
+    ),
+    PlaybookVariant(
+        B58_CARS_AND_SUPRA,
+        codes("P0014", "P0015"),
+        "On tuned B58 cars, owners get an exhaust cam timing fault at high rpm after they add power or a bigger " +
+            "high-pressure fuel pump. The cam drives that pump, and owners think the extra load pushes the cam off its " +
+            "target. A BMW scanner shows 130716. Test: ask if the car is tuned, then look at the freeze frame. A fault " +
+            "only at high rpm under boost fits this. A fault at startup or a steady cruise doesn't, so check the oil " +
+            "level and the VANOS parts instead. Fix: owners had their tuner raise oil pressure at high rpm or lower fuel " +
+            "pressure.",
+        OwnerReports(listOf("https://www.supramkv.com/threads/error-code-130716-vanos-exhaust-control-error-camshaft-is-stuck.17380/post-396674")),
+    ),
+    PlaybookVariant(
+        B58_CARS_AND_SUPRA,
+        codes("P0087"),
+        "On a tuned B58, the factory high-pressure fuel pump is usually the first part to run out, and ethanol blends " +
+            "make it run out sooner. Then fuel pressure falls at full throttle. Test: ask about a tune and how much " +
+            "ethanol is in the tank, then read the freeze frame. Low pressure only at high load on a tuned car fits " +
+            "this, so try the stock tune on pump gas. Fix: less ethanol, a milder tune, or a bigger pump with a tune " +
+            "to match. On a stock car, have a shop test both fuel pumps instead. Don't keep pushing a lean engine.",
+        OwnerReports(listOf("https://www.b58racing.com/guides/b58-fueling-guide")),
+    ),
+)

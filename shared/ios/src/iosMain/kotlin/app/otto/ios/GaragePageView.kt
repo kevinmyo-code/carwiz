@@ -8,9 +8,11 @@ import app.otto.garage.NearbyAdapter
 import app.otto.garage.SavedCar
 import app.otto.garage.ScanState
 import app.otto.garage.SelectedCar
+import app.otto.garage.VinSource
 import app.otto.garage.criticalGaps
 import app.otto.garage.health
 import app.otto.garage.lamp
+import app.otto.garage.vinSource
 import app.otto.model.CarId
 import app.otto.model.CriticalGap
 import app.otto.model.Units
@@ -24,7 +26,7 @@ class GaragePageView internal constructor(
     val lamp: String,
     val heldKey: String?,
     val scan: ScanView,
-    val found: Boolean,
+    val foundCar: String?,
     val newCar: NewCarView?,
     val problems: List<GarageProblemView>,
     val notesNotCleared: Long?,
@@ -35,16 +37,20 @@ class GarageCarView internal constructor(
     internal val id: CarId,
     val name: String,
     val vin: String?,
+    val vinFromCar: Boolean,
     val selected: Boolean,
     val health: HealthView,
     val missing: List<String>,
     val about: AboutCarView,
     val codes: CodesView?,
     val lastScan: LastScanView?,
-    val history: List<CodeSightingView>,
+    val timeline: HealthTimelineView?,
     val maintenance: MaintenanceView,
     val guides: List<RepairGuideView>,
     val take: TakeView,
+    val repairTap: RepairTapView?,
+    val build: BuildView?,
+    val buildOffer: BuildOfferView?,
 ) {
     val key: String get() = id.value
 }
@@ -62,6 +68,8 @@ sealed class HealthView
 object HealthNotScannedView : HealthView()
 
 class HealthClearView internal constructor(val scannedSeconds: Double) : HealthView()
+
+class HealthStillCheckingView internal constructor(val scannedSeconds: Double, val ready: Int, val supported: Int) : HealthView()
 
 class HealthIncompleteView internal constructor(val scannedSeconds: Double) : HealthView()
 
@@ -86,6 +94,8 @@ sealed class ScanView
 object ScanIdleView : ScanView()
 
 class ScanSearchingView internal constructor(val adapters: List<FoundAdapterView>) : ScanView()
+
+class ScanSeenView internal constructor(val adapters: List<FoundAdapterView>) : ScanView()
 
 class ScanReadingView internal constructor(val adapter: String) : ScanView()
 
@@ -124,7 +134,7 @@ internal fun garagePage(inputs: GarageInputs, callLive: Boolean, notices: Garage
         lamp = inputs.link.lamp.name,
         heldKey = inputs.held?.address,
         scan = scanView(inputs.scan),
-        found = inputs.scan is ScanState.Found,
+        foundCar = (inputs.scan as? ScanState.Found)?.car?.value,
         newCar = (inputs.scan as? ScanState.NewCar)?.let { offer -> NewCarView(offer.vin?.value, offer.couldBe.map { CouldBeCarView(it.id, it.name) }) },
         problems = inputs.problems.map(::problemView),
         notesNotCleared = notices.notesNotCleared,
@@ -133,7 +143,7 @@ internal fun garagePage(inputs: GarageInputs, callLive: Boolean, notices: Garage
 }
 
 private fun carView(car: SavedCar, selected: Boolean, openIssues: List<String>, now: Instant, units: Units): GarageCarView =
-    GarageCarView(car.id, car.name, car.vin?.value, selected, healthView(car.health()), car.criticalGaps(now).map(::gapKey), aboutCar(car, units, now), codesView(car, units), lastScanView(car), historyView(car), maintenanceView(car, units, now), repairGuides(car), takeView(car, openIssues, units, now))
+    GarageCarView(car.id, car.name, car.vin?.value, car.vinSource == VinSource.Car, selected, healthView(car.health()), car.criticalGaps(now).map(::gapKey), aboutCar(car, units, now), codesView(car, units), lastScanView(car), healthTimelineView(car, now), maintenanceView(car, units, now), repairGuides(car), takeView(car, openIssues, units, now), repairTapView(car, now), buildView(car), buildOfferView(car))
 
 private fun homeCar(garage: Garage, cars: List<GarageCarView>): HomeCarView = when (val picked = garage.selected) {
     is SelectedCar.AnotherCar -> HomeAnotherCarView
@@ -144,6 +154,7 @@ private fun homeCar(garage: Garage, cars: List<GarageCarView>): HomeCarView = wh
 private fun healthView(health: Health): HealthView = when (health) {
     Health.NotScanned -> HealthNotScannedView
     is Health.Clear -> HealthClearView(epochSeconds(health.at))
+    is Health.StillChecking -> HealthStillCheckingView(epochSeconds(health.at), health.monitors.complete, health.monitors.supported)
     is Health.Incomplete -> HealthIncompleteView(epochSeconds(health.at))
     is Health.Trouble -> HealthTroubleView(epochSeconds(health.at), health.engineLightOn, health.activeCodes)
 }
@@ -166,6 +177,7 @@ private fun linkView(link: LinkState): LinkView? = when (link) {
 private fun scanView(scan: ScanState): ScanView = when (scan) {
     ScanState.Idle, is ScanState.Found, is ScanState.NewCar -> ScanIdleView
     is ScanState.Searching -> ScanSearchingView(scan.adapters.map(::FoundAdapterView))
+    is ScanState.Seen -> ScanSeenView(scan.adapters.map(::FoundAdapterView))
     is ScanState.ReadingCar -> ScanReadingView(scan.adapter.label)
     is ScanState.Failed -> ScanFailedView(scan.problem.name)
 }

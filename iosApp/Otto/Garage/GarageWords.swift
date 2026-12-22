@@ -19,6 +19,9 @@ enum GarageWords {
     static let adapterInUse = Words.adapterInUse
     static let adapterForget = Words.forget
     static let adapterChange = Words.adapterChange
+    static let notificationsOffLine = "Otto cannot show car alerts."
+    static let bluetoothHowToAllow = "Allow Bluetooth for Otto in the app settings."
+    static let debugLogNotShared = "Could not share the debug log. Try again."
 
     static func lamp(_ lamp: GarageShown.Lamp) -> String {
         switch lamp {
@@ -39,6 +42,8 @@ enum GarageWords {
             return Words.healthNotScanned
         case .clear:
             return Words.healthWordClear
+        case .stillChecking:
+            return Words.healthWordStillChecking
         case .incomplete:
             return Words.healthWordIncomplete
         case let .trouble(_, engineLight, codes):
@@ -52,6 +57,8 @@ enum GarageWords {
             return nil
         case let .clear(scanned):
             return Words.homeClearScanned(ago(scanned))
+        case let .stillChecking(scanned, ready, supported):
+            return Words.healthStillChecking(ago(scanned), ready, supported)
         case .incomplete:
             return Words.healthIncomplete
         case let .trouble(scanned, _, codes):
@@ -96,8 +103,12 @@ enum GarageWords {
         Words.healthCodes(codes)
     }
 
-    private static func ago(_ date: Date) -> String {
-        RelativeDateTimeFormatter().localizedString(for: date, relativeTo: Date())
+    static func ago(_ date: Date) -> String {
+        let now = Date()
+        if now.timeIntervalSince(date) < 60 {
+            return Words.justNow
+        }
+        return RelativeDateTimeFormatter().localizedString(for: date, relativeTo: now)
     }
 
     private static let gaps = [
@@ -111,7 +122,7 @@ enum GarageWords {
     ]
 
     private static let problems = [
-        "NotAllowed": ProblemText(what: Words.problemNotAllowed, tip: "Allow Bluetooth for Otto in the app settings."),
+        "NotAllowed": ProblemText(what: Words.problemNotAllowed, tip: bluetoothHowToAllow),
         "BluetoothOff": ProblemText(what: Words.problemBluetoothOff, tip: Words.problemBluetoothOffTip),
         "LocationOff": ProblemText(what: Words.problemLocationOff, tip: "Turn it on, then try again."),
         "NoAdapterFound": ProblemText(what: Words.problemNoAdapter, tip: Words.problemNoAdapterTip),

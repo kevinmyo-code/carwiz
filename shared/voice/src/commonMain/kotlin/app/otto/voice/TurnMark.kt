@@ -49,6 +49,10 @@ sealed interface TurnMark {
 
     data class IntroductionFailed(val step: IntroStep, val cause: String) : TurnMark
 
+    data object BuildFactsTold : TurnMark
+
+    data class BuildFactsNotSaved(val cause: String) : TurnMark
+
     data object TypedTurn : TurnMark
 
     data object AppTurn : TurnMark
@@ -60,6 +64,8 @@ sealed interface TurnMark {
     data class FirstAudio(val afterLastWord: Duration) : TurnMark
 
     data class BargeInStop(val took: Duration) : TurnMark
+
+    data class BargeInSwitched(val on: Boolean, val floor: Int) : TurnMark
 
     data class TimedOut(val wait: VendorWait, val after: Duration) : TurnMark
 
@@ -99,6 +105,10 @@ sealed interface TurnMark {
     data class ApologyPlayed(val reason: ApologyReason) : TurnMark
 
     data object AskedStillThere : TurnMark
+
+    data class ModelPrimed(val took: Duration) : TurnMark
+
+    data class ModelPrimeFailed(val cause: String) : TurnMark
 
     data class ModelRewarmed(val quiet: Duration, val took: Duration) : TurnMark
 

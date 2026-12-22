@@ -2,13 +2,16 @@ package app.otto.garage
 
 import app.otto.model.BodyStyle
 import app.otto.model.Build
+import app.otto.model.Cab
 import app.otto.model.CarDetails
 import app.otto.model.DecodeWarning
 import app.otto.model.Drive
 import app.otto.model.Engine
+import app.otto.model.EngineForm
 import app.otto.model.Fuel
 import app.otto.model.Gearbox
 import app.otto.model.Induction
+import app.otto.model.Plant
 import app.otto.model.Transmission
 import app.otto.model.Vin
 import kotlin.math.roundToInt
@@ -63,7 +66,9 @@ private val bodyByClass = mapOf(
     "Hatchback/Liftback/Notchback" to BodyStyle.Hatchback,
     "Wagon" to BodyStyle.Wagon,
     "Sport Utility Vehicle (SUV)/Multi-Purpose Vehicle (MPV)" to BodyStyle.Suv,
+    "Sport Utility Vehicle [SUV]/Multipurpose Vehicle [MPV]" to BodyStyle.Suv,
     "Crossover Utility Vehicle (CUV)" to BodyStyle.Crossover,
+    "Crossover Utility Vehicle [CUV]" to BodyStyle.Crossover,
     "Minivan" to BodyStyle.Minivan,
     "Van" to BodyStyle.Van,
     "Cargo Van" to BodyStyle.Van,
@@ -86,6 +91,18 @@ private val gearboxByStyle = mapOf(
     "Automated Manual Transmission (AMT)" to Gearbox.AutomatedManual,
 )
 
+private val cabByType = mapOf(
+    "Regular" to Cab.Regular,
+    "Extra/Super/Quad/Double/King/Extended" to Cab.Extended,
+    "Crew/Super Crew/Crew Max" to Cab.Crew,
+    "Mega" to Cab.Mega,
+)
+
+private val formByConfiguration = mapOf(
+    "V-Shaped" to EngineForm.V,
+    "Horizontally Opposed (boxer)" to EngineForm.Flat,
+)
+
 fun vpicDecodeUrl(vin: Vin, base: String = VPIC_DECODE_URL): String = "$base${vin.value}?format=json"
 
 fun vpicAnswer(status: Int, body: String): VinDecode = if (status in OK) vpicDecode(body) else VinDecode.Failed(LookupProblem.BadAnswer)
@@ -103,7 +120,7 @@ private fun vpicDecode(body: String): VinDecode {
         year = result.field("ModelYear")?.toIntOrNull(),
         engine = result.engine(electrification),
         fuel = electrification?.let(fuelByElectrification::get) ?: result.field("FuelTypePrimary")?.let(fuelByPrimary::get),
-        build = result.build(),
+        build = result.build(electrification),
     )
     if (details.make == null && details.model == null && details.year == null) return VinDecode.UnknownVin
     val errorCodes = result.field("ErrorCode").orEmpty().split(',').map(String::trim)
@@ -125,10 +142,25 @@ private fun JsonObject.induction(): Induction? {
     return Induction.of(turbo, supercharged)
 }
 
-private fun JsonObject.build() = Build(
+private fun JsonObject.build(electrification: String?) = Build(
     trim = field("Trim"),
     series = field("Series"),
     body = field("BodyClass")?.let(bodyByClass::get),
     drive = field("DriveType")?.let(driveByType::get),
     transmission = field("TransmissionStyle")?.let(gearboxByStyle::get)?.let { Transmission(it, field("TransmissionSpeeds")?.toIntOrNull()) },
+    plant = plant(),
+    horsepower = if (electrification == null) horsepower() else null,
+    cab = field("BodyCabType")?.let(cabByType::get),
+    engineForm = field("EngineConfiguration")?.let(formByConfiguration::get),
 )
+
+private fun JsonObject.plant(): Plant? {
+    val (city, state, country) = listOf("PlantCity", "PlantState", "PlantCountry").map { field(it)?.let(::vpicPlace) }
+    return if (city == null && state == null && country == null) null else Plant(city, state, country)
+}
+
+private fun JsonObject.horsepower(): Int? {
+    val from = field("EngineHP")?.toDoubleOrNull()?.roundToInt()?.takeIf { it > 0 } ?: return null
+    val to = field("EngineHP_to")?.toDoubleOrNull()?.roundToInt() ?: from
+    return from.takeIf { it == to }
+}

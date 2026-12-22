@@ -12,19 +12,27 @@ import app.otto.garage.LogbookFormRead
 import app.otto.garage.LogbookShare
 import app.otto.garage.OdometerFormRead
 import app.otto.garage.RadioPermission
+import app.otto.garage.ScanShare
+import app.otto.garage.TypedVin
 import app.otto.garage.addByHand
+import app.otto.garage.buildFactsTold
 import app.otto.garage.deleteService
 import app.otto.garage.edit
 import app.otto.garage.editService
+import app.otto.garage.entryName
 import app.otto.garage.hasVinOf
 import app.otto.garage.intervalDistances
 import app.otto.garage.intervals
+import app.otto.garage.lastScanGuesses
 import app.otto.garage.logService
 import app.otto.garage.newCarId
 import app.otto.garage.read
 import app.otto.garage.readOdometerForm
+import app.otto.garage.readTypedVin
+import app.otto.garage.repairTapped
 import app.otto.garage.setIntervals
 import app.otto.garage.trend
+import app.otto.garage.typeVin
 import app.otto.garage.wrong
 import app.otto.graph.OttoGraph
 import app.otto.model.CarId
@@ -32,6 +40,7 @@ import app.otto.model.Fuel
 import app.otto.model.OdometerCheck
 import app.otto.model.OdometerReading
 import app.otto.model.OdometerSource
+import app.otto.model.RepairWorked
 import app.otto.model.Units
 import app.otto.obd.DebugLog
 import app.otto.obd.DtcCode
@@ -61,6 +70,7 @@ class PhoneGarage internal constructor(
     graph: OttoGraph,
     private val scope: CoroutineScope,
     private val radio: CoreBluetoothRadio,
+    private val notifications: NotificationPrompt,
     private val shown: MutableStateFlow<Boolean>,
     private val photos: CarPhotos,
     private val openIssues: Flow<Map<CarId, List<String>>>,
@@ -114,18 +124,24 @@ class PhoneGarage internal constructor(
 
     fun logService(car: GarageCarView, fields: LogbookFields) {
         val logged = ready(fields.form().read(today(), units))
-        edit { it.logService(car.id, logged.entry, logged.fix) }
+        edit { it.logService(car.id, logged.entry, logged.fix, Clock.System.now(), TimeZone.currentSystemDefault()) }
     }
 
     fun wrongLogbookEdit(entry: StoredEntryView, start: LogbookFields, fields: LogbookFields): List<String> =
         wrongNames(fields.form().edit(entry.entry, start.form(), today(), units))
 
-    fun editService(car: GarageCarView, entry: StoredEntryView, start: LogbookFields, fields: LogbookFields) {
+    fun editService(car: GarageCarView, entry: StoredEntryView, start: LogbookFields, fields: LogbookFields): String {
         val edited = ready(fields.form().edit(entry.entry, start.form(), today(), units)).entry
-        edit { it.editService(car.id, entry.at, entry.entry, edited) }
+        edit { it.editService(car.id, entry.entry, edited, Clock.System.now(), TimeZone.currentSystemDefault()) }
+        return edited.entryName.value
     }
 
-    fun deleteService(car: GarageCarView, entry: StoredEntryView) = edit { it.deleteService(car.id, entry.at, entry.entry) }
+    fun deleteService(car: GarageCarView, entry: StoredEntryView) = edit { it.deleteService(car.id, entry.entry) }
+
+    fun sharedScan(car: GarageCarView, vin: Boolean, guesses: Boolean): SharedScanView? =
+        saved.garage.value?.car(car.id)?.let { sharedScanView(it, ScanShare(vin, guesses), units) }
+
+    fun hasGuessToShare(car: GarageCarView): Boolean = saved.garage.value?.car(car.id)?.lastScanGuesses()?.isNotEmpty() == true
 
     fun sharedLogbook(car: GarageCarView, vin: Boolean, details: Boolean, codes: Boolean): SharedLogbookView? =
         saved.garage.value?.car(car.id)?.let { sharedLogbookView(it, LogbookShare(vin, details, codes), units, Clock.System.now()) }
@@ -161,12 +177,25 @@ class PhoneGarage internal constructor(
         edit { it.readOdometer(car.id, OdometerReading(read.miles, Clock.System.now(), OdometerSource.Told)) }
     }
 
+    fun answerRepair(car: GarageCarView, tap: RepairTapView, worked: RepairWorked) = edit { it.repairTapped(car.id, tap.tap, worked, Clock.System.now()) }
+
     private fun readOdometer(car: GarageCarView, typed: String): OdometerFormRead =
-        readOdometerForm(typed, saved.garage.value?.car(car.id)?.odometers?.current, units, Clock.System.now())
+        readOdometerForm(typed, saved.garage.value?.car(car.id)?.odometers?.lastRead, units, Clock.System.now())
 
     fun select(car: GarageCarView) = edit { it.select(car.id) }
 
     fun rename(car: GarageCarView, name: String) = edit { it.rename(car.id, name.trim()) }
+
+    fun vinCheck(car: GarageCarView, typed: String): String = when (saved.garage.value?.readTypedVin(car.id, typed)) {
+        null, TypedVin.Empty -> "Empty"
+        TypedVin.NotAVin -> "NotAVin"
+        TypedVin.InGarage -> "InGarage"
+        is TypedVin.Ready -> "CanSave"
+    }
+
+    fun typeVin(car: GarageCarView, typed: String) = edit { it.typeVin(car.id, typed) }
+
+    fun closeBuildOffer(car: GarageCarView) = edit { it.buildFactsTold(car.id, Clock.System.now()) }
 
     fun selectAnotherCar() = edit(Garage::selectAnotherCar)
 
@@ -199,7 +228,10 @@ class PhoneGarage internal constructor(
 
     fun dismissProblems() = saved.dismissProblems()
 
-    fun scan() = actions.search(null) { if (radio.permission() == RadioPermission.NotAsked) radio.ask() }
+    fun scan(target: GarageCarView?) = actions.search(target?.id) {
+        if (radio.permission() == RadioPermission.NotAsked) radio.ask()
+        notifications.ask()
+    }
 
     fun pick(adapter: FoundAdapterView) = actions.pick(adapter.adapter)
 
@@ -215,6 +247,9 @@ class PhoneGarage internal constructor(
 
     fun openLive(onChange: (LiveBoardView) -> Unit): OpenLive =
         OpenLive(watch, units, CoroutineScope(scope.coroutineContext + SupervisorJob(scope.coroutineContext[Job])), onChange)
+
+    internal fun openCodes(car: GarageCarView, scope: CoroutineScope, onChange: (CodesStepView) -> Unit): OpenCodes =
+        OpenCodes(watch.codesPage(car.id, scope), saved.garage.value?.car(car.id)?.details?.make, scope, onChange)
 
     internal fun notMine(start: (CallCar) -> Unit) = actions.notMine { start(guestCall(it, units)) }
 

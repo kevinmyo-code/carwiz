@@ -17,5 +17,7 @@ open class TestOttoApplication : OttoApplication() {
 
     override val memoryWork: CoroutineDispatcher get() = Dispatchers.Unconfined
 
+    override fun keepCrashes() = Unit
+
     override fun turnModelBytes(path: String): ByteArray = error("Robolectric tests run without the native turn model $path")
 }

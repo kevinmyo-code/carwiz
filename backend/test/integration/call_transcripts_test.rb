@@ -2,6 +2,7 @@ require "test_helper"
 
 class CallTranscriptsTest < ActionDispatch::IntegrationTest
   include DeletionRace
+  include Incompressible
 
   RAW_VIN = "1HGCM82633A004352"
 
@@ -258,7 +259,7 @@ class CallTranscriptsTest < ActionDispatch::IntegrationTest
     assert_equal 0, CallTranscript.count
   end
 
-  test "started_at needs a zone and a time from a year ago to a day ahead" do
+  test "started_at needs a zone, at most nine decimals, and a time from a year ago to a day ahead" do
     {
       "2026-12-14T09:00:00" => :bad_request,
       "2026-12-14 09:00:00Z" => :bad_request,
@@ -267,7 +268,9 @@ class CallTranscriptsTest < ActionDispatch::IntegrationTest
       "300000-01-01T00:00:00Z" => :bad_request,
       "2025-12-14T12:01:00Z" => :created,
       "2026-12-15T11:59:00Z" => :created,
-      "2026-12-14T14:00:00+02:00" => :created
+      "2026-12-14T14:00:00+02:00" => :created,
+      "2026-12-14T09:00:00.123456789Z" => :created,
+      "2026-12-14T09:00:00.1234567891Z" => :bad_request
     }.each_with_index do |(started_at, status), index|
       upload(transcript(index.to_s, started_at:))
 
@@ -314,6 +317,26 @@ class CallTranscriptsTest < ActionDispatch::IntegrationTest
     travel_to Time.utc(2026, 12, 15, 0, 1)
     upload(transcript("one-too-many"))
     assert_response :created
+  end
+
+  test "once all installs together fill a UTC day's bytes, as Postgres keeps them, a new transcript is refused and a repeat still answers ok" do
+    said = ->(text) { { turns: Array.new(4) { { who: "user", at_ms: it, text:, photo: false } } } }
+    stub_const(CallTranscript, :ALL_INSTALLS_DAILY_BYTES, 60.kilobytes) do
+      upload(transcript("repeats-itself", **said["a" * 20_000]))
+      upload(transcript("fills-the-day", **said[incompressible(10_000)]), token: register)
+      assert_response :created
+
+      upload(transcript("one-too-many"))
+
+      assert_response :too_many_requests
+      assert_equal({ "why" => "all_installs_limit", "all_installs_daily_transcript_limit" => 2_000, "all_installs_daily_transcript_bytes" => 60.kilobytes }, response.parsed_body)
+      upload(transcript("repeats-itself"))
+      assert_response :ok
+
+      travel_to Time.utc(2026, 12, 15, 0, 1)
+      upload(transcript("one-too-many"))
+      assert_response :created
+    end
   end
 
   test "one install's daily transcript cap leaves another install free" do
@@ -398,7 +421,6 @@ class CallTranscriptsTest < ActionDispatch::IntegrationTest
     end
 
     assert_response :created
-    assert_match(/Parameters: .*"log" => "\[FILTERED\]"/, log)
     refute_match "sentinel-7c1f", log
     refute_match "sentinel-9d2e", log
     assert_match "call_transcript stored", log

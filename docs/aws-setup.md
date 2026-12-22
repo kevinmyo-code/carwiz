@@ -20,7 +20,7 @@ This is the state on 2026-12-12. The Lightsail, VPC, and RDS resources are in `u
 | 5 | Lightsail container service `carwiz-api` | Micro, scale 1. The backend is deployed. The first deploy ran on 2026-12-12 from `master` with `deploy-backend`, and `GET /up` returns 200. The private path test deployment is inactive. |
 | 6 | Lightsail VPC peering | On. The Lightsail CIDR is `172.26.0.0/16`, and the default VPC is `172.31.0.0/16`. |
 | 6 | Security group `carwiz-db` | Allows port 5432 from `172.26.0.0/16` only. |
-| 6 | RDS instance `carwiz-db` | PostgreSQL 18.3, `db.t4g.micro`, gp3 20 GiB with autoscaling to 40 GiB, Single-AZ, not public, encrypted, deletion protection on, 1-day backups, database `carwiz_production`. |
+| 6 | RDS instance `carwiz-db` | PostgreSQL 18.3, `db.t4g.micro`, gp3 20 GiB with autoscaling to 40 GiB, Single-AZ, not public, encrypted, deletion protection on, 1-day backups and [a nightly copy](server-down.md#how-far-back-the-backups-go), database `carwiz_production`. |
 | 7 | IAM OIDC provider for GitHub, and role `carwiz-github-deploy` | The inline policy from step 7, scoped to the `us-east-2` container service. |
 | 8 | S3 bucket | Not created. It waits for Checkpoint 3. |
 
@@ -76,7 +76,7 @@ Sources:
 
 ### The project Region lock
 
-The carwiz account was made with the 2026 sign-up experience, inside a project whose home Region is `us-east-2`. A service control policy on that project denies EC2 and RDS calls in `us-east-1`. On 2026-12-12, `ec2:DescribeVpcs` and `rds:DescribeDBInstances` were denied in `us-east-1` and allowed in `us-east-2`. Other services and other Regions were not tested. carwiz therefore runs in `us-east-2`.
+The carwiz account was made with the 2026 sign-up experience, inside a project whose home Region is `us-east-2`. A service control policy on that project denies almost every call to another Region. On 2026-12-12, `ec2:DescribeVpcs` and `rds:DescribeDBInstances` were denied in `us-east-1` and allowed in `us-east-2`. On 2026-12-22, `cloudformation:DescribeStacks` was denied in `us-west-2`. AWS publishes [the policy](https://docs.aws.amazon.com/accounts/latest/reference/scps-and-rcps-for-projects.html). It leaves a short list of services open in `us-east-1` and `us-west-2`, such as Bedrock inference and CloudShell. carwiz therefore deploys everything to `us-east-2`.
 
 To check a Region on a new account, run these two commands in CloudShell. An explicit deny from a service control policy means that the project blocks the Region.
 
@@ -145,9 +145,10 @@ Set these before you create anything that costs money.
 1. In the [Billing and Cost Management console](https://console.aws.amazon.com/costmanagement/), open **Budgets** and choose **Create budget**.
 2. Choose **Customize (advanced)**, then **Cost budget**.
 3. Set the period to **Monthly**, the renewal to recurring, and a fixed budgeted amount of $40.
-4. Add three alert thresholds on **Actual** cost: 50%, 80%, and 100% of the budgeted amount. Send each one to your email.
-5. AWS Budgets sends a verification email to a new address. Open its link while signed in to this account. An unverified address gets no alerts.
-6. Create the budget.
+4. Under **Budget scope**, add a **Charge type** filter that leaves out **Credit** and **Refund**. Without it, credits cancel the cost, and no alert comes while they pay the bill.
+5. Add three alert thresholds on **Actual** cost: 50%, 80%, and 100% of the budgeted amount. Send each one to your email.
+6. AWS Budgets sends a verification email to a new address. Open its link while signed in to this account. An unverified address gets no alerts.
+7. Create the budget.
 
 Cost: $0. AWS charges only for action-enabled budgets past the first two, and this budget has no actions.
 
@@ -246,7 +247,7 @@ Cost: $0.
 10. Set **Public access** to **No**.
 11. Under **VPC security group**, choose **Create new** and name it `carwiz-db`.
 12. Under **Monitoring**, leave **Enhanced Monitoring** off.
-13. Under **Additional configuration**, set the initial database name to `carwiz_production`. Set backup retention to 1 day on the Free plan. The Free plan refuses 7 days with `FreeTierRestrictionError`. After the upgrade to the Paid plan, change the retention to 7 days.
+13. Under **Additional configuration**, set the initial database name to `carwiz_production`. Set backup retention to 1 day on the Free plan. The Free plan refuses 7 days with `FreeTierRestrictionError`. After the upgrade to the Paid plan, [change the retention to 7 days](server-down.md#how-far-back-the-backups-go).
 14. Check that **Enable encryption** is selected with the default `aws/rds` key. Encryption can only be set when the database is created.
 15. Turn on deletion protection.
 16. Choose **Create database**. When the status is **Available**, note the endpoint from the **Connectivity and security** tab.
@@ -416,9 +417,10 @@ openssl rand -hex 64 | gh secret set SECRET_KEY_BASE --repo kevinmyo-code/carwiz
 openssl rand -hex 32 | gh secret set VIN_HASH_KEY --repo kevinmyo-code/carwiz
 gh secret set GEMINI_API_KEY --repo kevinmyo-code/carwiz
 openssl rand -hex 32 | tee /dev/stderr | gh secret set FEEDBACK_READ_KEY --repo kevinmyo-code/carwiz
+openssl rand -hex 32 | gh secret set SYNC_KEY_SECRET --repo kevinmyo-code/carwiz
 ```
 
-`gh secret set` asks for the value, so it stays out of the shell history. The `SECRET_KEY_BASE` and `VIN_HASH_KEY` lines make a new random key and pipe it in, so nobody sees it. The `FEEDBACK_READ_KEY` line also prints its key once, to your terminal, because you need it on your laptop too. Set `VIN_HASH_KEY` once and keep it: a new key gives every car a new hash, so a deeper look stored under the old key is not reused. The deploy workflow reads these eight names. All but `FEEDBACK_READ_KEY` were set on 2026-12-12. The backend stopped reading `DAILY_TURN_LIMIT` on 2026-12-21, when the Gemini relay went, so `gh variable delete DAILY_TURN_LIMIT --repo kevinmyo-code/carwiz` removes a value nothing uses. Run a line again only to change its value.
+`gh secret set` asks for the value, so it stays out of the shell history. The `SECRET_KEY_BASE`, `VIN_HASH_KEY`, and `SYNC_KEY_SECRET` lines make a new random key and pipe it in, so nobody sees it. The `FEEDBACK_READ_KEY` line also prints its key once, to your terminal, because you need it on your laptop too. Set `VIN_HASH_KEY` once and keep it: a new key gives every car a new hash, so a deeper look stored under the old key is not reused. Set `SYNC_KEY_SECRET` once and keep it too: the backend wraps each user's sync key with it, and no phone can sync those accounts with another secret. The deploy workflow reads these nine names. All but `FEEDBACK_READ_KEY` and `SYNC_KEY_SECRET` were set on 2026-12-12. The backend stopped reading `DAILY_TURN_LIMIT` on 2026-12-21, when the Gemini relay went, so `gh variable delete DAILY_TURN_LIMIT --repo kevinmyo-code/carwiz` removes a value nothing uses. Run a line again only to change its value, and never run the `SYNC_KEY_SECRET` line again.
 
 `FEEDBACK_READ_KEY` is optional. It is the admin key for `GET /feedback`, which Kevin ruled on 2026-12-13, in #200, is the way to read feedback, and for `GET /call_transcripts`, which is how he reads uploaded call transcripts, ruled on 2026-12-13 in #202. Put the value its line printed in `local.properties` on your laptop as `FEEDBACK_READ_KEY=<key>`, for `tools/feedback/read_feedback.py`. Without the secret, the deploy sets no key and `GET /feedback` answers `404` to everyone. See [read the feedback](../backend/README.md#read-the-feedback).
 
@@ -448,10 +450,17 @@ gh secret set RAILS_S3_SECRET_ACCESS_KEY --repo kevinmyo-code/carwiz
 | VIN hash key, from `openssl rand -hex 32` | Backend | Secret `VIN_HASH_KEY`. Rails keys each stored VIN hash with it. |
 | Gemini API key | Google AI Studio | Secret `GEMINI_API_KEY`. The consult falls back to it when Bedrock refuses Opus. See [consults](../backend/README.md#consults). |
 | Feedback read key, from `openssl rand -hex 32` | Backend | Secret `FEEDBACK_READ_KEY`, and `local.properties` on Kevin's laptop. Optional. |
+| A fine-grained GitHub token with Issues and Administration read and write on the feedback repository only, and that repository as `owner/name` | [Feedback issues](../backend/README.md#feedback-issues) | Secret `FEEDBACK_ISSUES_TOKEN` and variable `FEEDBACK_ISSUES_REPO`. Optional. Set both or neither. |
+| Sync key secret, from `openssl rand -hex 32` | Backend | Secret `SYNC_KEY_SECRET`. Optional for the deploy, but [account sync](account-sync.md#set-it-up) needs it. |
 | Cartesia API key | [Direct voice](direct-voice.md#set-it-up) | Secret `CARTESIA_API_KEY`. Optional for the deploy, but every call needs it. |
 | The access key of the `otto-voice-keys` IAM user, for Claude Haiku 4.5 on Bedrock, which every call uses | [Direct voice](direct-voice.md#amazon-bedrock) | Secrets `BEDROCK_TOKEN_ACCESS_KEY_ID` and `BEDROCK_TOKEN_SECRET_ACCESS_KEY`. Optional for the deploy. |
 | Direct voice talk minutes for each install each day, 30 when unset | [Direct voice limits](direct-voice.md#limits), approved by Kevin on 2026-12-18 | Variable `DAILY_TALK_MINUTES`. Optional. |
 | Estimated spend for each install each month, in cents, 300 when unset | [Direct voice limits](direct-voice.md#limits) | Variable `MONTHLY_SPEND_CAP_CENTS`. Optional. |
+| The builds that phones must or should update to | [Make people update](release.md#make-people-update) | Variables `ANDROID_MINIMUM_BUILD`, `ANDROID_RECOMMENDED_BUILD`, `IOS_MINIMUM_BUILD`, `IOS_RECOMMENDED_BUILD`, and `IOS_STORE_URL`. Optional. |
+| The JSON key of the `otto-play-integrity` service account | [The app check](app-check.md#set-up-android) | Secret `PLAY_INTEGRITY_SERVICE_ACCOUNT`. Optional. |
+| Apple Team ID | [The app check](app-check.md#set-up-the-iphone) | Secret `APPLE_TEAM_ID`. Optional for the deploy. TestFlight needs it too. |
+| The id and the `.p8` file of the Sign in with Apple key | [The accounts plan](proposals/accounts.md#what-only-kevin-can-set-up) | Secrets `APPLE_SIGN_IN_KEY_ID` and `APPLE_SIGN_IN_KEY`. Optional for the deploy, but Apple sign-in needs them. |
+| The UTC date from which new installs must pass the app check | [The app check](app-check.md#refuse-phones-that-have-not-passed) | Variable `APP_CHECK_ENFORCED_FROM`. Optional, and off when unset. |
 | S3 bucket name | 8 | Variable `S3_BUCKET`. Checkpoint 3. |
 | S3 access key ID and secret | 8 | Secrets `RAILS_S3_ACCESS_KEY_ID` and `RAILS_S3_SECRET_ACCESS_KEY`. Checkpoint 3. |
 
@@ -461,7 +470,7 @@ The master user is `postgres` unless you changed it in step 6.
 
 The `deploy-backend` workflow builds `backend/Dockerfile`, pushes the image to the Lightsail service, deploys it, and waits for the deployment to become active. It runs on `master` only, because the deploy role trusts only `master`. The `release` workflow runs it on each release that changes `backend/`, as [the release guide](release.md#how-a-release-ships) says. Start it by hand for the first deploy, or to deploy again without a release.
 
-1. Set the eight values from [What to hand back](#what-to-hand-back), and pass the private path test in step 6.
+1. Set the values from [What to hand back](#what-to-hand-back), and pass the private path test in step 6.
 2. Merge `dev` into `master` by pull request. A run uses the workflow file and the backend code on the branch that you pick, so `master` must hold both.
 3. Start the workflow on `master`, and watch it:
 
@@ -477,12 +486,14 @@ A good run is green. Its last step prints `Deployment <n> is ACTIVE.`, calls `/u
 A run fails in these cases:
 
 - The run is not on `master`, or a secret or variable is missing. The first step fails and names each missing value.
-- The deployment ends `FAILED`. The run prints the backend container's log. Lightsail keeps the previous deployment serving.
+- The deployment ends `FAILED`. Lightsail keeps the previous deployment serving. Anyone can read the run, and the container log shows which cars people ask about, so the run prints the command that reads the log. Run that command on the laptop, signed in as [step 2](#2-protect-the-root-user) says.
 - The deployment is not active after 20 minutes.
 
 The container runs `bin/rails db:prepare` before the server starts, so each deploy brings the database schema up to date first. A failed schema change stops the container, and the deployment fails. The previous deployment keeps serving while the new container starts, so a schema change must not break the code that is already running. Add a column in one deploy, and remove the old one in a later deploy.
 
 The health check calls `/up` every 20 seconds and allows 5 failures in a row, so the container has about 100 seconds to update the schema and boot.
+
+When a deployment goes live and the server then breaks, [roll back the server](server-down.md#roll-back-the-server).
 
 ### How long the container log is kept
 

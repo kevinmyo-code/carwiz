@@ -1,8 +1,9 @@
 import Foundation
 
-struct FoundDetail: Identifiable {
+struct KnownDetail: Identifiable {
     let label: String
     let value: String
+    let source: String
 
     var id: String { label }
 }
@@ -10,7 +11,6 @@ struct FoundDetail: Identifiable {
 enum AboutCarWords {
     static let title = Words.carDetails
     static let notAsked = Words.notAsked
-    static let fromVin = Words.foundFromVin
     static let rename = Words.rename
     static let renameTitle = Words.renameTitle
     static let takePhoto = Words.callPhotoCamera
@@ -18,6 +18,14 @@ enum AboutCarWords {
     static let removePhoto = Words.removePhoto
     static let photoNotSaved = Words.carPhotoNotSaved
     static let photoNotRemoved = Words.carPhotoNotRemoved
+
+    static let vinLabel = Words.detailVin
+    static let typeVin = Words.vinType
+    static let changeVin = Words.vinChange
+
+    static func vinSource(fromCar: Bool) -> String {
+        fromCar ? Words.vinFromCar : Words.vinFromUser
+    }
 
     static let needsVin = Words.detailsNeedVin
     static let pending = Words.detailsLookingUp
@@ -33,20 +41,27 @@ enum AboutCarWords {
         return text
     }
 
-    static func found(_ decoded: AboutCar.Decoded) -> [FoundDetail] {
-        let rows: [(String, String?)] = [
-            (Words.detailMake, decoded.make),
-            (Words.detailModel, decoded.model),
-            (Words.detailYear, decoded.year.map { String($0) }),
-            (Words.detailEngine, decoded.engine.map(engine)),
-            (Words.detailFuel, decoded.fuel.map(fuel)),
+    static func known(_ details: AboutCar.Details) -> [KnownDetail] {
+        let rows: [(key: String, label: String, value: String?)] = [
+            ("Make", Words.detailMake, details.make),
+            ("Model", Words.detailModel, details.model),
+            ("Year", Words.detailYear, details.year.map { String($0) }),
+            ("Engine", Words.detailEngine, details.engine.map(engine)),
+            ("Fuel", Words.detailFuel, details.fuel.map(fuel)),
         ]
-        return rows.compactMap { row in row.1.map { FoundDetail(label: row.0, value: $0) } }
+        return rows.compactMap { row in
+            row.value.map { KnownDetail(label: row.label, value: $0, source: details.fromUser.contains(row.key) ? Words.foundFromUser : Words.foundFromVin) }
+        }
     }
 
     static let odometerLabel = Words.detailOdometer
 
     static func odometer(_ reading: AboutCar.Odometer) -> String {
+        let shown = odometerDistance(reading)
+        return reading.source == .estimated ? Words.odometerAbout(shown) : shown
+    }
+
+    static func odometerDistance(_ reading: AboutCar.Odometer) -> String {
         "\(distance(reading.distance)) \(reading.symbol)"
     }
 
@@ -55,10 +70,10 @@ enum AboutCarWords {
     }
 
     static func read(_ reading: AboutCar.Odometer) -> String {
-        RelativeDateTimeFormatter().localizedString(for: reading.read, relativeTo: Date())
+        GarageWords.ago(reading.read)
     }
 
-    private static func engine(_ engine: AboutCar.Engine) -> String {
+    static func engine(_ engine: AboutCar.Engine) -> String {
         switch engine {
         case .electricMotor:
             return Words.engineElectricMotor

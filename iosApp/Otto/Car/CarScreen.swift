@@ -7,18 +7,26 @@ struct CarScreen: View {
     let scanActions: ScanActions
     let callLive: Bool
     let onRename: (String) -> Void
+    let vinCheck: (String) -> String
+    let onTypeVin: (String) -> Void
     let onMaintenance: () -> Void
     let onPhoto: (PhotoPick) -> Void
     let onRemovePhoto: () -> Void
     let onCall: () -> Void
     let onAsk: (CallAsk) -> Void
+    let onRepairAnswer: (RepairAsk, RepairWorked) -> Void
     let onLiveData: () -> Void
     let onSwitch: () -> Void
     let onDriveHistory: () -> Void
+    let onHealthHistory: () -> Void
     let onGuides: () -> Void
     let onOpenCode: (CarCodes.Row) -> Void
+    let onCodes: (CodesStart) -> Void
+    let onShareScan: () -> Void
     let onBack: () -> Void
+    var startsTypingVin = false
     @State private var renaming = false
+    @State private var typingVin = false
 
     var body: some View {
         ZStack(alignment: .bottom) {
@@ -30,18 +38,25 @@ struct CarScreen: View {
                 }
                 ScrollView {
                     VStack(alignment: .leading, spacing: OttoSpace.apart) {
-                        CarStatusBlock(facts: CarFacts(car: car))
-                            .accessibilityElement(children: .combine)
+                        CarStatusBlock(facts: CarFacts(car: car), onScan: { onCodes(.scan) }, onClear: car.clearable ? { onCodes(.askToClear) } : nil)
                         if !car.missing.isEmpty {
                             MissingDetailsMarker(missing: car.missing)
                         }
+                        if let ask = car.repairAsk {
+                            RepairCard(ask: ask) { onRepairAnswer(ask, $0) }
+                        }
                         OttosTakeSection(take: car.take, onAsk: callLive ? nil : onAsk)
                         CodesSection(codes: car.codes, onOpen: onOpenCode)
+                        if car.lastScan != nil {
+                            Block {
+                                OpenPageRow(name: Words.shareScan, line: Words.shareScanLine, action: onShareScan)
+                            }
+                        }
                         if let bmw = car.codes?.bmw {
                             BmwCodesSection(codes: bmw)
                         }
-                        if !car.history.isEmpty {
-                            HistorySection(history: car.history)
+                        if let history = car.healthHistory, history.fillsABlock {
+                            HealthHistoryBlock(shown: history, onOpen: onHealthHistory)
                         }
                         MaintenanceSection(maintenance: car.maintenance, odometer: car.about.odometer, onOpen: onMaintenance)
                         LiveDataEntry(onOpen: onLiveData)
@@ -50,7 +65,10 @@ struct CarScreen: View {
                         if let scan = car.lastScan {
                             ReadingsSection(scan: scan)
                         }
-                        CarDetailsSection(about: car.about, photo: car.photo, onPhoto: onPhoto, onRemovePhoto: onRemovePhoto, onRename: { renaming = true })
+                        if let build = car.build {
+                            BuildSection(build: build)
+                        }
+                        CarDetailsSection(car: car, onPhoto: onPhoto, onRemovePhoto: onRemovePhoto, onRename: { renaming = true }, onTypeVin: { typingVin = true })
                         ScanPanel(scan: scan, actions: scanActions)
                     }
                     .padding(.horizontal, OttoSpace.edge)
@@ -69,8 +87,22 @@ struct CarScreen: View {
                     onDismiss: { renaming = false }
                 )
             }
+            if typingVin && car.vinChangeable {
+                VinSheet(
+                    current: car.vin,
+                    check: vinCheck,
+                    onSave: { typed in
+                        typingVin = false
+                        onTypeVin(typed)
+                    },
+                    onDismiss: { typingVin = false }
+                )
+            }
         }
         .background(OttoColors.page.ignoresSafeArea())
+        .onAppear {
+            typingVin = startsTypingVin
+        }
     }
 }
 

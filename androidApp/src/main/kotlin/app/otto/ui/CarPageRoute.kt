@@ -2,9 +2,17 @@ package app.otto.ui
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import app.otto.garage.EntryName
 import app.otto.garage.LogbookFormRead
 import app.otto.garage.SavedCar
+import app.otto.garage.entry
+import app.otto.garage.entryName
 import app.otto.garage.guide.checkedRepairGuides
 import app.otto.model.ServiceInterval
 import app.otto.model.Miles
@@ -14,14 +22,14 @@ import app.otto.model.Units
 
 class LogbookActions(
     val onLog: (LogbookFormRead.Ready) -> Unit,
-    val onEdit: (Int, ServiceEntry) -> Unit,
-    val onDelete: (Int) -> Unit,
+    val onEdit: (was: ServiceEntry, entry: ServiceEntry) -> Unit,
+    val onDelete: (ServiceEntry) -> Unit,
     val onIntervals: (Map<ServiceItem, ServiceInterval>) -> Unit,
     val onOdometer: (Miles) -> Unit,
 )
 
 @Composable
-fun CarPageRoute(page: Route.CarPage, car: SavedCar, units: Units, actions: LogbookActions, onGo: (Route) -> Unit, modifier: Modifier = Modifier) {
+fun CarPageRoute(page: Route.CarPage, car: SavedCar, units: Units, synced: Boolean, actions: LogbookActions, onGo: (Route) -> Unit, modifier: Modifier = Modifier) {
     val back = { onGo(page.back) }
     when (page) {
         is Route.Maintenance -> MaintenanceScreen(
@@ -29,8 +37,8 @@ fun CarPageRoute(page: Route.CarPage, car: SavedCar, units: Units, actions: Logb
             units,
             actions.onLog,
             actions.onOdometer,
-            onOpenLogbook = { onGo(Route.Logbook(car.id)) },
-            onOpenIntervals = { onGo(Route.ServiceIntervals(car.id)) },
+            onOpenLogbook = { onGo(Route.Logbook(car.id, page.from)) },
+            onOpenIntervals = { onGo(Route.ServiceIntervals(car.id, page.from)) },
             onOpenShare = { onGo(Route.ShareLogbook(page)) },
             onBack = back,
             modifier = modifier,
@@ -49,7 +57,7 @@ fun CarPageRoute(page: Route.CarPage, car: SavedCar, units: Units, actions: Logb
             car,
             units,
             actions.onLog,
-            onOpen = { onGo(Route.LogbookEntry(car.id, it)) },
+            onOpen = { onGo(Route.LogbookEntry(car.id, it, page.from)) },
             onShare = { onGo(Route.ShareLogbook(page)) },
             onBack = back,
             modifier = modifier,
@@ -70,8 +78,10 @@ fun CarPageRoute(page: Route.CarPage, car: SavedCar, units: Units, actions: Logb
             }
         }
         is Route.ShareLogbook -> ShareLogbookScreen(car, units, rememberLogbookPdfSharer(car.name), onBack = back, modifier = modifier)
+        is Route.ShareScan -> ShareScanScreen(car, units, rememberScanPdfSharer(car.name), onBack = back, modifier = modifier)
         is Route.LogbookEntry -> {
-            val entry = car.maintenance.entries.getOrNull(page.at)
+            var editing by rememberSaveable(page) { mutableStateOf<String?>(null) }
+            val entry = remember(car.maintenance, page) { page.shownIn(car.maintenance) } ?: remember(editing) { editing?.let(::EntryName)?.entry }
             if (entry == null) {
                 LaunchedEffect(page) { back() }
             } else {
@@ -79,10 +89,15 @@ fun CarPageRoute(page: Route.CarPage, car: SavedCar, units: Units, actions: Logb
                     car.name,
                     entry,
                     units,
-                    onEdit = { actions.onEdit(page.at, it) },
+                    synced,
+                    onEditing = { editing = if (it) entry.entryName.value else null },
+                    onEdit = {
+                        actions.onEdit(entry, it)
+                        onGo(page.edited(entry, it))
+                    },
                     onDelete = {
                         back()
-                        actions.onDelete(page.at)
+                        actions.onDelete(entry)
                     },
                     onBack = back,
                     modifier = modifier,

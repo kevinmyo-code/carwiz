@@ -35,6 +35,20 @@
   th, td { text-align:left; padding:8px 12px; border-bottom:1px solid var(--quiet); font-size:14px; }
   th { color:var(--muted); font-weight:500; font-size:12px; }
   td.num, th.num { text-align:right; }
+  td { overflow-wrap:anywhere; }
+  .pair { display:grid; grid-template-columns:repeat(auto-fit, minmax(280px, 1fr)); gap:8px; align-items:start; margin:8px 0; }
+  .stack { table-layout:fixed; }
+  .stack th:nth-child(-n+5) { width:16%; }
+  .requests th:nth-child(1), .requests th:nth-child(4) { width:11%; }
+  .requests th:nth-child(3) { width:28%; }
+  @media (max-width: 760px) {
+    .stack thead { display:none; }
+    .stack tr { display:block; padding:8px 0; border-bottom:1px solid var(--quiet); }
+    .stack td { display:flex; justify-content:space-between; gap:16px; padding:4px 12px; border:0; text-align:right; }
+    .stack td::before { content:attr(data-label); flex:none; color:var(--muted); font-size:12px; line-height:20px; }
+    .stack td.empty { display:block; text-align:left; }
+    .stack td.empty::before { content:none; }
+  }
   form { background:var(--card); border-radius:12px; padding:16px; display:flex; gap:8px; flex-wrap:wrap; }
   input { flex:1; min-width:200px; padding:10px; border-radius:8px; border:1px solid var(--muted); background:var(--sunk); color:var(--ink); font:inherit; }
   button { padding:10px 16px; border-radius:8px; border:0; background:var(--ink); color:var(--page); font:inherit; cursor:pointer; }
@@ -59,6 +73,34 @@
   <p class="error" id="error" hidden></p>
 
   <section id="board" hidden>
+    <h2>How often Otto is right</h2>
+    <div class="tiles" id="diagnoses"></div>
+    <p class="muted">The score counts gold and silver results. Bronze is only the driver's word. Set aside means that another repair, or scans that disagree with the driver, could explain the result.</p>
+    <p class="muted" id="too-few" hidden></p>
+    <div class="pair">
+      <table>
+        <thead><tr><th>Car</th><th class="num">First guess right</th></tr></thead>
+        <tbody id="by-car"></tbody>
+      </table>
+      <table>
+        <thead><tr><th>Problem</th><th class="num">First guess right</th></tr></thead>
+        <tbody id="by-problem"></tbody>
+      </table>
+    </div>
+
+    <h2>Open cases</h2>
+    <table class="stack">
+      <thead><tr><th>Car</th><th>Problem</th><th>Otto's first guess</th><th>Repair</th><th>State</th><th>Grade</th><th class="num">Days open</th></tr></thead>
+      <tbody id="open-cases"></tbody>
+    </table>
+
+    <h2>Tester requests</h2>
+    <table class="stack requests">
+      <thead><tr><th>Asked</th><th>Name</th><th>Email</th><th>Phone</th><th>Car</th><th>Here as</th><th>Delete</th></tr></thead>
+      <tbody id="tester-requests"></tbody>
+    </table>
+    <p class="muted">People who asked to join on the website. Add an email to the tester list in Play Console, then send the invite yourself. <button class="link" id="copy-emails" type="button">Copy the Android emails</button></p>
+
     <h2>Bills this month</h2>
     <div class="tiles" id="bills"></div>
     <div id="aws-services"></div>
@@ -68,6 +110,9 @@
 
     <h2>This month</h2>
     <div class="tiles" id="month"></div>
+
+    <h2>Revenue, cost and profit this month</h2>
+    <div class="tiles" id="money"></div>
 
     <h2>Last 30 days</h2>
     <div class="charts" id="charts"></div>
@@ -81,9 +126,14 @@
     <h2>Signals</h2>
     <div class="tiles" id="signals"></div>
 
+    <h2>App check</h2>
+    <div class="tiles" id="app-check"></div>
+    <p class="muted" id="app-check-reasons"></p>
+    <p class="muted" id="app-check-refusals"></p>
+
     <h2>Caps and rates</h2>
     <div class="tiles" id="caps"></div>
-    <p class="muted">Bills come from each vendor: Cartesia every 10 minutes, AWS every 6 hours. Per-user costs are estimates from talk minutes and consults at the rates above. The page refreshes every minute.</p>
+    <p class="muted">Bills come from each vendor: Cartesia every 10 minutes, AWS every 6 hours. Per-user costs are estimates from talk minutes and consults at the rates above. Google Play test devices are left out of diagnoses, users, calls and charts, and counted under Test devices. Cost and profit count every install, test devices included. The page refreshes every minute.</p>
   </section>
 </main>
 <script>
@@ -91,7 +141,8 @@
   const KEY = "otto-admin-key";
   const REFRESH_MS = 60000;
   const $ = (id) => document.getElementById(id);
-  const dollars = (cents) => "$" + (cents / 100).toFixed(2);
+  const dollars = (cents) => (cents < 0 ? "-$" : "$") + (Math.abs(cents) / 100).toFixed(2);
+  const fineDollars = (cents) => Math.abs(cents) < 10 ? "$" + (cents / 100).toFixed(3) : dollars(cents);
 
   function tile(parent, label, value, warn) {
     const box = document.createElement("div");
@@ -148,6 +199,89 @@
     }
   }
 
+  const words = (kind) => {
+    const text = kind.replaceAll("_", " ");
+    return text.charAt(0).toUpperCase() + text.slice(1);
+  };
+  const outOf = (score) => score.decided ? score.right + " of " + score.decided : "no results yet";
+
+  function fill(body, rows, empty) {
+    const labels = [...body.closest("table").querySelectorAll("th")];
+    body.replaceChildren(...rows.map((values) => {
+      const row = document.createElement("tr");
+      values.forEach((value, i) => {
+        const cell = document.createElement("td");
+        cell.className = labels[i].className;
+        cell.dataset.label = labels[i].textContent;
+        cell.append(value);
+        row.append(cell);
+      });
+      return row;
+    }));
+    if (rows.length) return;
+    const row = document.createElement("tr");
+    const cell = document.createElement("td");
+    cell.colSpan = labels.length;
+    cell.className = "muted empty";
+    cell.textContent = empty;
+    row.append(cell);
+    body.append(row);
+  }
+
+  function caseState(c) {
+    if (c.result === "open") return "No repair logged yet";
+    return c.driver_says_fixed ? "Driver says fixed, waiting for a scan" : "Repaired, waiting for proof";
+  }
+
+  function renderDiagnoses(d) {
+    $("diagnoses").replaceChildren();
+    tile($("diagnoses"), "First guess right", outOf(d.first_guess));
+    tile($("diagnoses"), "In his top three", outOf(d.top_three));
+    tile($("diagnoses"), "Left out, bronze", d.left_out.bronze);
+    tile($("diagnoses"), "Left out, set aside", d.left_out.set_aside);
+    tile($("diagnoses"), "Cases waiting", d.open.length);
+    $("too-few").textContent = "Too few to quote yet. Wait for about " + d.quotable_at + ".";
+    $("too-few").hidden = d.first_guess.decided >= d.quotable_at;
+    fill($("by-car"), d.by_car.map((c) => [c.name, outOf(c)]), "No results yet.");
+    fill($("by-problem"), d.by_problem.map((p) => [words(p.name), outOf(p)]), "No results yet.");
+    fill($("open-cases"), d.open.map((c) => [
+      c.car, c.codes.length ? c.codes.join(", ") : words(c.symptom), words(c.first_guess), c.fixed ? words(c.fixed) : "None yet", caseState(c), c.grade ? words(c.grade) : "None yet", c.days_open
+    ]), "No open cases.");
+  }
+
+  let androidEmails = [];
+
+  function deleteButton(request) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "link";
+    button.textContent = "Delete";
+    button.addEventListener("click", async () => {
+      if (button.textContent !== "Delete for good?") {
+        button.textContent = "Delete for good?";
+        return;
+      }
+      button.disabled = true;
+      try {
+        const answer = await fetch("/admin/tester_requests/" + request.id, { method: "DELETE", headers: { "X-Otto-Admin-Key": localStorage.getItem(KEY) } });
+        if (!answer.ok) throw new Error("the backend answered " + answer.status);
+        button.closest("tr").remove();
+      } catch (failure) {
+        button.disabled = false;
+        button.textContent = "Not deleted, try again";
+      }
+    });
+    return button;
+  }
+
+  function renderTesterRequests(requests) {
+    androidEmails = requests.filter((r) => r.phone === "Android").map((r) => r.email);
+    fill($("tester-requests"), requests.map((r) => [
+      new Date(r.asked_at).toLocaleDateString(), r.name, r.email, r.phone, r.car_year + " " + r.car_make, r.reason ?? "Not said", deleteButton(r)
+    ]), "Nobody has asked yet.");
+    $("copy-emails").hidden = !androidEmails.length;
+  }
+
   function chart(parent, title, days, field, format) {
     const values = days.map((d) => d[field]);
     const max = Math.max(...values, 0);
@@ -182,15 +316,40 @@
     parent.append(box);
   }
 
+  function renderAppCheck(a) {
+    const setUp = (platform) => a.platforms[platform] ? "set up" : "not set up";
+    const box = $("app-check");
+    box.replaceChildren();
+    tile(box, "Android", setUp("android"));
+    tile(box, "iPhone", setUp("ios"));
+    tile(box, "Refuses new installs from", a.enforced_from ?? "off");
+    tile(box, "Passed, active 7d", a.active_7d.passed);
+    tile(box, "Failed, active 7d", a.active_7d.failed);
+    tile(box, "Undecided, active 7d", a.active_7d.undecided);
+    tile(box, "Unchecked, active 7d", a.active_7d.unchecked);
+    const since = a.registered_since_enforced;
+    if (since) {
+      tile(box, "Registered since switch", since.phones);
+      tile(box, "Of those, not passed", since.phones - since.passed, since.phones > since.passed);
+    }
+    const listed = (reasons) => reasons.map((r) => r.reason + " " + r.phones).join(", ");
+    $("app-check-reasons").textContent = a.top_reasons_7d.length ? "Why active phones did not pass: " + listed(a.top_reasons_7d) : "";
+    $("app-check-refusals").textContent = since?.top_reasons.length ? "Why phones registered since the switch did not pass: " + listed(since.top_reasons) : "";
+  }
+
   function render(m) {
+    renderDiagnoses(m.diagnoses);
+
     const u = m.users;
     $("users").replaceChildren();
     tile($("users"), "Installs", u.total);
     tile($("users"), "Active today", u.active_today);
     tile($("users"), "Active 7 days", u.active_7d);
     tile($("users"), "Active 30 days", u.active_30d);
+    tile($("users"), "Cost per active user, 30 days", u.active_30d ? fineDollars(u.estimated_cents_30d / u.active_30d) : "-");
     tile($("users"), "New 7 days", u.new_7d);
     tile($("users"), "Returning 7 days", u.returning_7d);
+    tile($("users"), "Test devices", u.test_devices);
 
     const mo = m.month;
     $("month").replaceChildren();
@@ -198,8 +357,13 @@
     tile($("month"), "Calls", mo.calls);
     tile($("month"), "Talk minutes", mo.talk_minutes);
     tile($("month"), "Consults", mo.consults);
-    tile($("month"), "Cost per active user", u.active_30d ? dollars(mo.estimated_cents / u.active_30d) : "-");
     tile($("month"), "Users at cost cap", mo.installs_at_spend_cap, mo.installs_at_spend_cap > 0);
+
+    const money = m.money;
+    $("money").replaceChildren();
+    tile($("money"), "Revenue", money.charging ? dollars(money.revenue_cents) : "not charging yet");
+    tile($("money"), "Est. cost, all installs", dollars(money.estimated_cost_cents));
+    tile($("money"), "Est. profit", dollars(money.estimated_profit_cents));
 
     $("charts").replaceChildren();
     const count = (n) => String(n);
@@ -210,30 +374,14 @@
     chart($("charts"), "Est. cost", m.days, "estimated_cents", dollars);
     chart($("charts"), "Consults", m.days, "consults", count);
 
-    $("spenders").replaceChildren(...m.top_spenders.map((s) => {
-      const row = document.createElement("tr");
-      [s.install, dollars(s.estimated_cents), s.talk_minutes, s.consults].forEach((v, i) => {
-        const cell = document.createElement("td");
-        if (i > 0) cell.className = "num";
-        cell.textContent = v;
-        row.append(cell);
-      });
-      return row;
-    }));
-    if (!m.top_spenders.length) {
-      const row = document.createElement("tr");
-      const cell = document.createElement("td");
-      cell.colSpan = 4;
-      cell.className = "muted";
-      cell.textContent = "No calls this month yet.";
-      row.append(cell);
-      $("spenders").append(row);
-    }
+    fill($("spenders"), m.top_spenders.map((s) => [s.install, dollars(s.estimated_cents), s.talk_minutes, s.consults]), "No calls this month yet.");
 
     $("signals").replaceChildren();
     Object.entries(m.signals.feedback_7d).forEach(([kind, n]) => tile($("signals"), "Feedback 7d: " + kind, n));
-    Object.entries(m.signals.outcomes_30d).forEach(([result, n]) => tile($("signals"), "Diagnoses 30d: " + result, n));
-    if (!$("signals").children.length) tile($("signals"), "Feedback and diagnoses", "none yet");
+    if (!$("signals").children.length) tile($("signals"), "Feedback 7d", "none yet");
+    tile($("signals"), "Diagnostic log batches today", m.signals.diagnostic_logs_today);
+
+    renderAppCheck(m.app_check);
 
     const c = m.caps;
     $("caps").replaceChildren();
@@ -258,6 +406,9 @@
       }
       if (!answer.ok) throw new Error("the backend answered " + answer.status);
       render(await answer.json());
+      const requests = await fetch("/admin/tester_requests", { headers: { "X-Otto-Admin-Key": key }, cache: "no-store" });
+      if (!requests.ok) throw new Error("the backend answered " + requests.status + " for tester requests");
+      renderTesterRequests((await requests.json()).tester_requests);
       const bills = await fetch("/admin/bills", { headers: { "X-Otto-Admin-Key": key }, cache: "no-store" });
       if (!bills.ok) throw new Error("the backend answered " + bills.status + " for bills");
       renderBills(await bills.json());
@@ -286,6 +437,11 @@
     localStorage.setItem(KEY, key);
     $("key").value = "";
     load();
+  });
+  $("copy-emails").addEventListener("click", async () => {
+    await navigator.clipboard.writeText(androidEmails.join(", "));
+    $("copy-emails").textContent = "Copied";
+    setTimeout(() => { $("copy-emails").textContent = "Copy the Android emails"; }, 2000);
   });
   $("forget").addEventListener("click", () => {
     localStorage.removeItem(KEY);

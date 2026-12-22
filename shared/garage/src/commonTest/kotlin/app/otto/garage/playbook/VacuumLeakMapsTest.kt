@@ -48,31 +48,62 @@ class VacuumLeakMapsTest {
     }
 
     @Test
+    fun aThreeLiterX4IsAB58OnlyFrom2019() {
+        assertEquals("Any engine", engineOf(car("BMW", "X4", 2018, 3.0, Induction.Turbocharged)))
+        assertEquals("BMW B58", engineOf(car("BMW", "X4", 2019, 3.0, Induction.Turbocharged)))
+    }
+
+    @Test
     fun theSpotsKeepTheOrderOfTheNote() {
         val n52 = VacuumLeakMaps.of(car("BMW", "328i", 2009, 3.0))
         assertEquals(
-            listOf(LeakZone.CrankcaseVent, LeakZone.AirIntakeBoot, LeakZone.IntakeRunnerValve, LeakZone.OilFillerCap, LeakZone.IntakeManifoldGasket, LeakZone.BrakeBoosterHose),
+            listOf(LeakZone.ValveCoverVent, LeakZone.AirIntakeBoot, LeakZone.OilFillerCap, LeakZone.IntakeManifoldGasket),
             n52.spots.map { it.zone },
         )
     }
 
     @Test
+    fun noLeakSpotRestsOnAPageThatIsBelowTheSourceBar() {
+        val belowTheBar = listOf("go-parts.com", "bmwinsights.com", "cartipsdaily.com", "700r4transmissionhq.com")
+        (VacuumLeakMaps.engines + VacuumLeakMaps.anyEngine).forEach { map ->
+            map.source.links.forEach { link -> assertFalse(belowTheBar.any { it in link }, "${map.engine}: $link") }
+        }
+    }
+
+    @Test
+    fun noCheckSpraysAFlammableCleanerAtARunningEngine() {
+        (VacuumLeakMaps.engines + VacuumLeakMaps.anyEngine).forEach { map ->
+            map.spots.forEach { spot -> assertFalse("cleaner" in spot.check, "${map.engine}: ${spot.check}") }
+        }
+    }
+
+    @Test
+    fun everyBoostLeakTestStartsWithTheEngineOffAndTheOilCapOff() {
+        val testers = VacuumLeakMaps.engines.map { map -> map.spots.map { it.check }.filter { "oost leak test" in it } }.filter { it.isNotEmpty() }
+        assertTrue(testers.isNotEmpty())
+        testers.forEach { checks ->
+            assertTrue("with the engine off and the oil filler cap off" in checks.first(), checks.first())
+            assertTrue("never past its maker's limit" in checks.first(), checks.first())
+        }
+    }
+
+    @Test
     fun everyEngineNamesAtLeastThreeSpotsAndLinksItsSources() {
         (VacuumLeakMaps.engines + VacuumLeakMaps.anyEngine).forEach { map ->
-            assertTrue(map.spots.size >= 3, map.engine)
-            assertTrue(map.source.links.all { it.startsWith("https://") }, map.engine)
-            assertEquals(map.spots.map { it.name }, map.spots.map { it.name }.distinct(), map.engine)
+            assertTrue(map.spots.size >= 3, map.toString())
+            assertTrue(map.source.links.all { it.startsWith("https://") }, map.toString())
+            assertEquals(map.spots.map { it.name }, map.spots.map { it.name }.distinct())
         }
     }
 
     @Test
     fun noCarFitsTwoEngines() {
-        val rows = VacuumLeakMaps.engines.flatMap { map -> map.cars.map { map.engine to it } }
-        rows.forEach { (engine, match) ->
+        val rows = VacuumLeakMaps.engines.flatMap { map -> map.cars.map { map to it } }
+        rows.forEach { (map, match) ->
             match.years.forEach { year ->
                 match.models.forEach { model ->
                     val fits = VacuumLeakMaps.engines.filter { other -> other.cars.any { it.fits(car(match.make, model, year, match.liters ?: 3.0, match.induction, match.fuel ?: Fuel.Gasoline)) } }
-                    assertEquals(listOf(engine), fits.map { it.engine }.distinct(), "$year ${match.make} $model")
+                    assertEquals(listOf(map.engine to map.drawing), fits.map { it.engine to it.drawing }, "$year ${match.make} $model")
                 }
             }
         }

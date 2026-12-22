@@ -9,12 +9,16 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import app.otto.backend.Account
+import app.otto.backend.AccountState
+import app.otto.backend.SignInProvider
 import app.otto.garage.AdapterLamp
 import app.otto.garage.SavedCar
 import app.otto.garage.ScanState
 import app.otto.model.CarId
 import app.otto.model.Units
 import app.otto.settings.Appearance
+import app.otto.sync.SyncState
 import app.otto.theme.OttoColors
 import app.otto.theme.OttoTheme
 import app.otto.voice.AudioMode
@@ -27,6 +31,8 @@ import app.otto.voice.MemoryShelf
 import app.otto.voice.MemoryStore
 import app.otto.voice.PastCalls
 import app.otto.voice.PastCallsNotice
+import app.otto.voice.RateAsk
+import app.otto.voice.RateQuestion
 import app.otto.voice.Remembered
 import app.otto.voice.TranscriptLine
 import app.otto.voice.TranscriptLine.Who
@@ -57,37 +63,42 @@ class ThemedScreensTest {
     private val corolla = car("Mum's Corolla", reads(stored = codes("P0420"), pending = codes("P0171"), engineLight = true)).copy(vin = corollaVin).drivenTo(84_210)
 
     @Composable
-    private fun Home(dark: Boolean, shown: HomeCar = HomeCar.Own(corolla), callLive: Boolean = false) = HomeScreen(
+    private fun Home(dark: Boolean, shown: HomeCar = HomeCar.Own(corolla), callLive: Boolean = false, asked: RateQuestion? = null) = HomeScreen(
         cars = listOf(corolla, car("Daily driver")),
         car = shown,
         units = Units.UsCustomary,
         callLive = callLive,
-        look = HomeLook(dark, onToggleDark = {}),
-        picks = CarPicks(onPick = {}, onAnotherCar = {}, onGarage = {}),
+        picks = CarPicks(onPick = {}, onAnotherCar = {}, onAddCar = {}),
         adapter = AdapterLamp.Connected,
-        onAdapter = {},
+        rateAsk = asked?.let { RateAsk(callAt, it) },
+        onRate = { _, _ -> },
+        onBuildOfferClosed = {},
         onCall = {},
-        onSettings = {},
-        onOpenCar = {},
+        onGo = {},
         onShown = {},
         modifier = Modifier.fillMaxSize().background(OttoTheme.colors.page),
     )
 
     @Composable
-    private fun Settings() = SettingsScreen(
+    private fun Settings(account: AccountView = AccountView(AccountState.SignedOut)) = SettingsScreen(
         Appearance.Light,
         onChoose = {},
         helpImprove = false,
         onHelpImprove = {},
+        recallAlerts = true,
+        onRecallAlerts = {},
         remembers = true,
         onRemembers = {},
         onOpenMemory = {},
         pastCalls = PastCalls.Kept(listOf(pastCall())),
         onPastCalls = {},
+        account = account,
+        accountActions = noAccountActions,
         deleteData = DeleteData.Closed,
         deleteDataActions = DeleteDataActions(onAsk = {}, onDelete = {}, onClose = {}),
         deleteUploads = DeleteUploads.Closed,
         deleteUploadsActions = DeleteDataActions(onAsk = {}, onDelete = {}, onClose = {}),
+        onReportIssue = {},
         onNotices = {},
         onBack = {},
         modifier = Modifier.fillMaxSize().background(OttoTheme.colors.page),
@@ -107,6 +118,7 @@ class ThemedScreensTest {
                 pastCall(car = "Daily driver", question = "There is a squeal from the front when I brake hard at low speed, mostly in the morning.", started = Instant.parse("2026-12-10T17:30:00Z")),
             ),
         ),
+        synced = false,
         onOpen = {},
         onDeleteAll = {},
         onBack = {},
@@ -117,6 +129,7 @@ class ThemedScreensTest {
     private fun Transcript() = TranscriptScreen(
         call = pastCall(),
         callLive = false,
+        synced = false,
         onCall = {},
         onDelete = {},
         onBack = {},
@@ -136,6 +149,7 @@ class ThemedScreensTest {
             ),
         ),
         remembers = true,
+        synced = false,
         carNames = mapOf(CarId("Mum's Corolla") to "Mum's Corolla"),
         failed = false,
         onForget = {},
@@ -151,6 +165,7 @@ class ThemedScreensTest {
     @Composable
     private fun Car(shown: SavedCar = corollaWithHistory) = CarDashboard(
         car = shown,
+        picked = true,
         openIssues = emptyList(),
         photo = null,
         photoActions = CarPhotoActions({}, {}, {}),
@@ -161,10 +176,15 @@ class ThemedScreensTest {
         onBack = {},
         onSwitch = {},
         onRename = {},
+        vinActions = noVinTyped,
         onMaintenance = {},
         onCall = {},
         onAsk = {},
+        onRepairAnswer = { _, _ -> },
         onLiveData = {},
+        onCodes = {},
+        onHealthHistory = {},
+        onShareScan = {},
         onDriveHistory = {},
         onGuides = {},
         onOpenCode = {},
@@ -221,6 +241,23 @@ class ThemedScreensTest {
         assertShows(palette(dark).call)
     }
 
+    private fun settingsSignedIn(sync: SyncState, name: String, dark: Boolean) =
+        shot("settings-$name-${look(dark)}", dark) { Settings(AccountView(AccountState.SignedIn(Account(SignInProvider.Google, "Kevin")), sync = sync)) }.apply {
+            assertCorner(palette(dark).page)
+            assertShows(palette(dark).card)
+            assertShows(palette(dark).sunk)
+        }
+
+    private fun homeRateCall(dark: Boolean) = shot("home-rate-call-${look(dark)}", dark) { Home(dark, asked = RateQuestion.HowItWent) }.apply {
+        assertShows(palette(dark).sunk)
+        assertShows(palette(dark).call)
+    }
+
+    private fun homeRateCallWhy(dark: Boolean) = shot("home-rate-call-why-${look(dark)}", dark) { Home(dark, asked = RateQuestion.WhatWentWrong) }.apply {
+        assertShows(palette(dark).sunk)
+        assertShows(palette(dark).call)
+    }
+
     private fun look(dark: Boolean) = if (dark) "dark" else "light"
 
     @Test fun homeInTroubleInLight() { homeInTrouble(dark = false) }
@@ -242,6 +279,14 @@ class ThemedScreensTest {
     @Test fun homeWithNoCarInLight() { homeNoCar(dark = false) }
 
     @Test fun homeWithNoCarInDark() { homeNoCar(dark = true) }
+
+    @Test fun homeAskingHowTheCallWentInLight() { homeRateCall(dark = false) }
+
+    @Test fun homeAskingHowTheCallWentInDark() { homeRateCall(dark = true) }
+
+    @Test fun homeAskingWhatWentWrongInLight() { homeRateCallWhy(dark = false) }
+
+    @Test fun homeAskingWhatWentWrongInDark() { homeRateCallWhy(dark = true) }
 
     @Test
     fun homeReturningToALiveCallInLight() {
@@ -355,6 +400,14 @@ class ThemedScreensTest {
     fun settingsInDark() {
         shot("settings-dark", dark = true) { Settings() }.assertShows(OttoColors.Dark.card)
     }
+
+    @Test fun settingsInStepInLight() { settingsSignedIn(SyncState.InStep, "in-step", dark = false) }
+
+    @Test fun settingsInStepInDark() { settingsSignedIn(SyncState.InStep, "in-step", dark = true) }
+
+    @Test fun settingsWithAnotherAccountsCarsInLight() { settingsSignedIn(SyncState.AnotherAccount, "another-account", dark = false) }
+
+    @Test fun settingsWithAnotherAccountsCarsInDark() { settingsSignedIn(SyncState.AnotherAccount, "another-account", dark = true) }
 
     @Test
     fun memoryInLight() {

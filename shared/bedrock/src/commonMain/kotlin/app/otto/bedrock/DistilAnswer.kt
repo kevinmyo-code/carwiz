@@ -1,6 +1,8 @@
 package app.otto.bedrock
 
 import app.otto.model.RepairKind
+import app.otto.model.RepairWorked
+import app.otto.model.Symptom
 import app.otto.model.TroubleCodeFormat
 import app.otto.model.UserName
 import app.otto.voice.CallDiagnosis
@@ -12,7 +14,9 @@ import app.otto.voice.PreferredShop
 import app.otto.voice.ProfileAnswer
 import app.otto.voice.ProfileChoice
 import app.otto.voice.ProfileSlot
+import app.otto.voice.RepairAnswer
 import app.otto.voice.RepairBudget
+import app.otto.voice.RepairCase
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
@@ -37,6 +41,7 @@ object DistilAnswer {
     private const val KIND = "kind"
     private const val ID = "id"
     private const val TEXT = "text"
+    const val ASK = "ask"
     private const val LEARN = "learn"
     private const val REPLACE = "replace"
     private const val MENTIONED = "mentioned"
@@ -49,13 +54,20 @@ object DistilAnswer {
     const val DIAGNOSIS = "diagnosis"
     const val DIAGNOSIS_CODES = "codes"
     const val DIAGNOSIS_KINDS = "kinds"
+    const val DIAGNOSIS_SYMPTOM = "symptom"
+    const val REPAIRS = "repairs"
+    const val REPAIR_NUMBER = "number"
+    const val REPAIR_KIND = "kind"
+    const val REPAIR_WORKED = "worked"
+    const val NO_NEWS = "no_news"
 
     private val ACTIONS = listOf(LEARN, REPLACE, MENTIONED, RESOLVE)
     private val KINDS = MemoryKind.entries.map { it.wire }
 
-    val SCHEMA: JsonObject = buildJsonObject {
+    fun schema(asksRepairs: Boolean): JsonObject = buildJsonObject {
         put("type", "object")
         putJsonObject("properties") {
+            if (asksRepairs) putJsonObject(REPAIRS) { repairsSchema() }
             putJsonObject(NOTE) { put("type", "string") }
             putJsonObject(USER_NAME) { put("type", "string") }
             putJsonObject(NAME_DECLINED) { put("type", "boolean") }
@@ -75,18 +87,20 @@ object DistilAnswer {
                         putJsonObject(KIND) { oneOf(KINDS) }
                         putJsonObject(ID) { put("type", "string") }
                         putJsonObject(TEXT) { put("type", "string") }
+                        putJsonObject(ASK) { put("type", "string") }
                     }
                     putJsonArray("required") { add(ACTION) }
                 }
             }
         }
         putJsonArray("required") {
+            if (asksRepairs) add(REPAIRS)
             add(NOTE)
             add(CHANGES)
         }
     }
 
-    fun of(answer: JsonObject): Distilled.Changes? {
+    fun of(answer: JsonObject, cases: List<RepairCase>): Distilled.Changes? {
         val note = answer.text(NOTE).orEmpty()
         val changes = (answer[CHANGES] as? JsonArray ?: return null).map { (it as? JsonObject)?.let(::change) ?: return null }
         val profile = when (val fields = answer[PROFILE]) {
@@ -94,7 +108,7 @@ object DistilAnswer {
             is JsonObject -> fields.mapNotNull { (slot, value) -> if (value == JsonNull) null else answer(slot, value) ?: return null }
             else -> return null
         }
-        return Distilled.Changes(note, changes, name(answer), profile, diagnosis(answer))
+        return Distilled.Changes(note, changes, name(answer), profile, diagnosis(answer), repairs(answer, cases))
     }
 
     private fun answer(slot: String, value: JsonElement): ProfileAnswer? = when (ProfileSlot.entries.firstOrNull { it.wire == slot }) {
@@ -125,15 +139,28 @@ object DistilAnswer {
         val fields = answer[DIAGNOSIS] as? JsonObject ?: return null
         val codes = fields.texts(DIAGNOSIS_CODES).map { it.trim().uppercase() }.filter(TroubleCodeFormat::matches).distinct()
         val kinds = fields.texts(DIAGNOSIS_KINDS).mapNotNull(RepairKind::ofWire).distinct().take(CallDiagnosis.MOST_KINDS)
-        return if (codes.isEmpty() || kinds.isEmpty()) null else CallDiagnosis(codes, kinds)
+        val symptom = if (codes.isEmpty()) fields.text(DIAGNOSIS_SYMPTOM)?.let(Symptom::ofWire) else null
+        return if (kinds.isEmpty() || codes.isEmpty() && symptom == null) null else CallDiagnosis(codes, kinds, symptom)
+    }
+
+    private fun repairs(answer: JsonObject, cases: List<RepairCase>): List<RepairAnswer> =
+        (answer[REPAIRS] as? JsonArray).orEmpty().mapNotNull { (it as? JsonObject)?.let { repair -> repair(repair, cases) } }.distinctBy { it.case }
+
+    private fun repair(repair: JsonObject, cases: List<RepairCase>): RepairAnswer? {
+        val number = (repair[REPAIR_NUMBER] as? JsonPrimitive)?.takeIf { !it.isString }?.intOrNull ?: return null
+        val case = cases.getOrNull(number - 1) ?: return null
+        val worked = repair.text(REPAIR_WORKED)?.let(RepairWorked::ofWire) ?: return null
+        val kind = repair.text(REPAIR_KIND)?.let { RepairKind.ofWire(it) ?: return null } ?: case.repair ?: return null
+        return RepairAnswer(case, kind, worked)
     }
 
     private fun change(change: JsonObject): MemoryChange? {
         val id = change.text(ID)?.let(::MemoryId)
         val text = change.text(TEXT)
+        val ask = change.text(ASK)
         return when (change.text(ACTION)) {
-            LEARN -> MemoryKind.entries.firstOrNull { it.wire == change.text(KIND) }?.let { kind -> text?.let { MemoryChange.Learn(kind, it) } }
-            REPLACE -> id?.let { memory -> text?.let { MemoryChange.Replace(memory, it) } }
+            LEARN -> MemoryKind.entries.firstOrNull { it.wire == change.text(KIND) }?.let { kind -> text?.let { MemoryChange.Learn(kind, it, ask) } }
+            REPLACE -> id?.let { memory -> text?.let { MemoryChange.Replace(memory, it, ask) } }
             MENTIONED -> id?.let(MemoryChange::Mentioned)
             RESOLVE -> id?.let(MemoryChange::Resolve)
             else -> null
@@ -162,10 +189,24 @@ object DistilAnswer {
                 put("type", "array")
                 putJsonObject("items") { oneOf(RepairKind.entries.map { it.wire }) }
             }
+            putJsonObject(DIAGNOSIS_SYMPTOM) { oneOf(Symptom.entries.map { it.wire }) }
         }
-        putJsonArray("required") {
-            add(DIAGNOSIS_CODES)
-            add(DIAGNOSIS_KINDS)
+        putJsonArray("required") { add(DIAGNOSIS_KINDS) }
+    }
+
+    private fun JsonObjectBuilder.repairsSchema() {
+        put("type", "array")
+        putJsonObject("items") {
+            put("type", "object")
+            putJsonObject("properties") {
+                putJsonObject(REPAIR_NUMBER) { put("type", "integer") }
+                putJsonObject(REPAIR_KIND) { oneOf(RepairKind.entries.map { it.wire }) }
+                putJsonObject(REPAIR_WORKED) { oneOf(RepairWorked.entries.map { it.wire } + NO_NEWS) }
+            }
+            putJsonArray("required") {
+                add(REPAIR_NUMBER)
+                add(REPAIR_WORKED)
+            }
         }
     }
 

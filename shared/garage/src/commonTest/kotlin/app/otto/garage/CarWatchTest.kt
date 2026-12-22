@@ -10,7 +10,6 @@ import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.awaitCancellation
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
@@ -31,13 +30,6 @@ class CarWatchTest {
 
     private fun TestScope.watch(hold: TextFile = holdFile, garage: SavedGarage = saved, callUp: Flow<Boolean> = flowOf(false)) =
         CarWatch(backgroundScope, radio, garage, SavedHold(hold), foreground, appShown = flowOf(false), callUp = callUp, now = { at(1_000) }, time = testScheduler.timeSource, newId = { CarId("new") }, decoder = vinNeverDecodes, drives = DriveBook(MemoryDriveFiles()))
-
-    private class SlowFile(private val file: TextFile) : TextFile by file {
-        override suspend fun read(): String? {
-            delay(1.seconds)
-            return file.read()
-        }
-    }
 
     private class RecordingFile(private val file: TextFile) : TextFile by file {
         val writes = mutableListOf<String>()
@@ -111,6 +103,23 @@ class CarWatchTest {
         runCurrent()
         assertEquals(null, SavedHold(holdFile).read())
         assertEquals(radio.links, radio.closed)
+    }
+
+    @Test
+    fun lettingGoWhileTheAdapterResetsStopsAtOnce() = runTest {
+        radio.replies = healthyCar + ("ATDPN" to "3")
+        radio.slowReplies = SlowReplies(backgroundScope, mapOf("ATZ" to 4.seconds))
+        val watch = watch()
+        watch.scanning.read(obdLink, target = null)
+        val link = radio.links.single()
+        link.replies += listOf("0100", "0902", "03", "07", "0A", "0101").associateWith { "NO DATA" }
+        backgroundScope.launch { watch.scanning.refresh(obdLink) }
+        runCurrent()
+        assertEquals("ATZ", link.sent.last())
+        val started = testScheduler.currentTime
+        watch.letGo()
+        assertEquals(started, testScheduler.currentTime)
+        assertEquals("ATZ", link.sent.last())
     }
 
     @Test

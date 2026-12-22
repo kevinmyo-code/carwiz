@@ -18,9 +18,10 @@ import tempfile
 from pathlib import Path
 
 CHECKS = Path(__file__).resolve().parent
+SIM_COVERAGE = CHECKS.parents[1] / "tools" / "sims" / "coverage.py"
 SCRIPTS = (
 	"repo_check.py", "source_reading.py", "kotlin_lexer.py", "third_person.py", "ruby_source.rb",
-	"agent_models.py", "recordings.py", "master_base.py", "paid_runners.py", "shared_words.py",
+	"agent_models.py", "recordings.py", "master_base.py", "paid_runners.py", "shared_words.py", "claude_costs.py",
 )
 
 OBD = "shared/obd/src/commonMain/kotlin/app/otto/obd"
@@ -34,6 +35,22 @@ CASES = [
 	("tools/bench/unasked_selftest.py", 'KEY = "GEMINI_API_KEY"\nif __name__ == "__main__":\n    run()\n', set()),
 	("tools/bench/unasked_bedrock.py", 'KEY = "AWS_BEARER_TOKEN_BEDROCK"\nif __name__ == "__main__":\n    run()\n', {"tools/bench/unasked_bedrock.py"}),
 	("tools/bench/unasked_gradle.py", 'FLAG = "-Potto.confirmSpend"\nif __name__ == "__main__":\n    run()\n', {"tools/bench/unasked_gradle.py"}),
+	(
+		"infra/uncounted.yaml",
+		"- arn:aws:bedrock:*::foundation-model/anthropic.claude-haiku-4-5-20251001-v1:0\n"
+		"- arn:aws:bedrock:*::foundation-model/anthropic.claude-opus-5-5\n"
+		"- Amazon Bedrock\n"
+		"- Claude Opus 5.5 (Amazon Bedrock Edition)\n",
+		{"infra/uncounted.yaml:1"},
+	),
+	(
+		"infra/counted.yaml",
+		"- arn:aws:bedrock:*::foundation-model/anthropic.claude-haiku-4-5-20251001-v1:0\n"
+		"- arn:aws:bedrock:*::foundation-model/anthropic.claude-sonnet-5\n"
+		"- Claude Haiku 4.5 (Amazon Bedrock Edition)\n"
+		"- Claude Sonnet 5 (Amazon Bedrock Edition)\n",
+		set(),
+	),
 	(f"{OBD}/OverCap.kt", "\n" * 801, {f"{OBD}/OverCap.kt"}),
 	(f"{MODEL}/AtCap.kt", "\n" * 800, set()),
 	("tools/OverCap.py", "\n" * 900, {"tools/OverCap.py"}),
@@ -280,7 +297,7 @@ CASES = [
 		'const val TWICE = "You are Otto, and Otto knows cars."\n',
 		{f"{VOICE}/BriefSections.kt:3"},
 	),
-	(f"{VOICE}/SpokenGreetings.kt", 'val lines = listOf("Hi, this is Otto.", "Otto here.", "Hi, Otto speaking.")\n', set()),
+	(f"{VOICE}/SpokenGreetings.kt", 'val lines = listOf("Hey, this is Otto.", "Otto here.", "Hey, it\'s Otto.")\n', set()),
 	(f"{VOICE}/demo/Greeting.kt", 'val hi = "Hi, this is Otto."\n', {f"{VOICE}/demo/Greeting.kt:1"}),
 	("shared/voice/src/commonTest/kotlin/app/otto/voice/LineTest.kt", 'val line = "Otto can check that."\n', set()),
 	("androidApp/src/main/kotlin/app/otto/ui/Words.kt", 'val title = "Otto"\n', set()),
@@ -299,7 +316,14 @@ CASES = [
 	("tools/device.log", "otto started\n", {"tools/device.log"}),
 	("androidApp/src/main/assets/fixed_clips/filler_mm_0.wav", b"RIFF", set()),
 	("androidApp/src/main/kotlin/app/otto/ui/LogcatReader.kt", "class LogcatReader\n", set()),
+	("tools/sims/coverage.py", SIM_COVERAGE.read_text(encoding="utf-8"), set()),
+	("tools/sims/features.json", '{"features": {"read_codes": "", "photos": "", "feedback": ""}}', {"tools/sims/features.json"}),
+	("tools/sims/journeys/one.json", '{"turns": [{"expect": {"covers": ["read_codes"]}}, {"expect": {"covers": ["photos", "wizardry"]}}]}', set()),
 ]
+SIM_COVERAGE_FAILURES = {
+	"tools/sims/features.json: feature feedback has no journey",
+	"tools/sims/features.json: journey one covers wizardry, which tools/sims/features.json lacks",
+}
 
 
 MISSING = ("backend/app/models/gone.rb", f"{MODEL}/Gone.kt")
@@ -376,6 +400,7 @@ def main():
 	failures, listed = mismatches(result, CASES, MISSING)
 	if not any(line.startswith(f"{OBD}/OverCap.kt: 801 lines") for line in listed):
 		failures.append("the over-cap Kotlin file was not listed with its 801 lines")
+	failures += [f"sim coverage did not list `{wanted}`" for wanted in sorted(SIM_COVERAGE_FAILURES) if not any(line.startswith(wanted) for line in listed)]
 	failures += [f"without ruby: {line}" for line in mismatches(without_ruby, WITHOUT_RUBY)[0]]
 	for head, expected, run in master_runs:
 		listed_locations = {line.strip().split(": ", 1)[0] for line in run.stdout.splitlines()[1:]}

@@ -28,7 +28,7 @@ ART = {
 	"mark/notification-24.svg": "ic_otto_dial",
 	"wordmark.svg": "otto_wordmark",
 }
-ICONS = ["app", "back", "chat", "check", "delete", "down", "engine", "gauge", "hang-up", "history", "link", "mute", "next", "moon", "photo", "send", "settings", "speaker", "sun"]
+ICONS = ["app", "back", "car", "chat", "check", "close", "delete", "down", "engine", "gauge", "hang-up", "history", "garage", "link", "mute", "next", "photo", "plus", "send", "settings", "speaker", "thumbs-down", "thumbs-up"]
 
 
 def number(value):

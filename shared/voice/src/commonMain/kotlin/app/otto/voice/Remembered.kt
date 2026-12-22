@@ -37,6 +37,7 @@ sealed interface Remembered {
         val car: CarId,
         val state: IssueState,
         override val wordings: List<CallWording> = emptyList(),
+        val nextCallAsk: NextCallAsk? = null,
     ) : Remembered
 }
 
@@ -60,4 +61,6 @@ val Remembered.car: CarId?
         is Remembered.OpenIssue -> car
     }
 
-internal fun <T : Remembered> List<T>.newest(most: Int): List<T> = sortedByDescending { it.lastMentioned }.take(most)
+internal fun <T : Remembered> List<T>.newest(most: Int): List<T> = sortedWith(newestFirst).take(most)
+
+private val newestFirst = compareByDescending<Remembered> { it.lastMentioned }.thenBy { it.id.value }

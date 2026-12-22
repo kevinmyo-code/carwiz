@@ -4,13 +4,17 @@ import app.otto.garage.CallLive
 import app.otto.garage.CallRead
 import app.otto.garage.ClearsCodes
 import app.otto.garage.guide.checkedRepairGuides
+import app.otto.garage.leak.checkedFluidLeaks
 import app.otto.model.CarDetails
 import app.otto.model.CarId
+import app.otto.model.ScanHistory
 import app.otto.model.ServiceInterval
 import app.otto.model.ServiceItem
 import app.otto.model.Units
+import app.otto.obd.DtcCode
 import app.otto.obd.FreezeFrame
 import app.otto.obd.MonitorTests
+import app.otto.voice.AdapterReads
 import app.otto.voice.AdapterSeen
 import app.otto.voice.AdapterSetup
 import app.otto.voice.CarDetailsBook
@@ -20,6 +24,7 @@ import app.otto.voice.CarTools
 import app.otto.voice.ClearStart
 import app.otto.voice.ClearOutcome
 import app.otto.voice.DriveHistoryBook
+import app.otto.voice.FluidLeakBook
 import app.otto.voice.CardOwner
 import app.otto.voice.KnownIssues
 import app.otto.voice.LeakMap
@@ -39,6 +44,7 @@ import app.otto.voice.TestResults
 import app.otto.voice.ToolAnswer
 import app.otto.voice.ToolPorts
 import app.otto.voice.details
+import app.otto.voice.whyNotThisCar
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Instant
@@ -74,14 +80,16 @@ class GarageCarTools(
 
     override fun leakMap(car: CarDetails): LeakMap = GarageLeakMaps.of(car)
 
-    private val playbooks = GarageCodePlaybooks({ snapshot().details }, { live.value }, tests, unitsNow)
+    private val playbooks = GarageCodePlaybooks({ snapshot().details }, { snapshot().codeHistory }, { live.value }, tests, unitsNow, ::whyNotThisCar)
 
     private val guides = GarageRepairGuideBook(checkedRepairGuides)
 
-    override suspend fun run(call: ModelEvent.ToolCall, issues: KnownIssues): ToolAnswer =
-        OttoTool.answer(call, ToolPorts(this, book, maintenance, setup, locations, issues, playbooks, guides, history, snapshot), units(), now(), zone())
+    override val fluidLeaks: FluidLeakBook = GarageFluidLeakBook(checkedFluidLeaks, checkedRepairGuides)
 
-    override fun live(): LiveWindow = liveWindow(live.value, time.markNow(), units())
+    override suspend fun run(call: ModelEvent.ToolCall, issues: KnownIssues): ToolAnswer =
+        OttoTool.answer(call, ToolPorts(this, book, maintenance, setup, locations, issues, playbooks, guides, fluidLeaks, history, snapshot), units(), now(), zone())
+
+    override fun live(): LiveWindow = liveWindow(live.value, time.markNow(), units()).unlessHeldBack(adapterReads())
 
     override suspend fun quickCheckOffered() {
         maintenance.quickCheckOffered()
@@ -99,9 +107,20 @@ class GarageCarTools(
 
     override suspend fun clearCodes(): ClearOutcome = clearOutcome(clearing.clear())
 
-    override suspend fun freezeFrame(): StoredFrame = storedFrame(frame(READ_WITHIN), units(), snapshot().details.make)
+    override suspend fun freezeFrame(): StoredFrame =
+        storedFrame(frame(READ_WITHIN), units(), snapshot().details.make).unlessHeldBack(StoredFrame::Unavailable)
 
-    override suspend fun monitorTests(): TestResults = testResults(tests(READ_WITHIN, false), units())
+    override suspend fun monitorTests(): TestResults =
+        testResults(tests(READ_WITHIN, false), units()).unlessHeldBack(TestResults::Unavailable)
+
+    private fun adapterReads(): AdapterReads? = (adapterSeen() as? AdapterSeen.ConnectedNow)?.reads
+
+    private fun whyNotThisCar(): String? = adapterReads()?.whyNotThisCar
+
+    private fun <T> T.unlessHeldBack(heldBack: (String) -> T): T = whyNotThisCar()?.let(heldBack) ?: this
 }
+
+private val CarSnapshot.codeHistory: ScanHistory<DtcCode>?
+    get() = (this as? CarSnapshot.Scanned)?.history?.withCodes { checkNotNull(DtcCode.parse(it.code)) { "${it.code} came from a scan" } }
 
 internal val READ_WITHIN = (TOOL_TIMEOUT_MS - 2_000).milliseconds

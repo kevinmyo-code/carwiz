@@ -2,6 +2,7 @@ package app.otto.cartools
 
 import app.otto.garage.DiagnosisState
 import app.otto.garage.Fix
+import app.otto.garage.FixSource
 import app.otto.garage.GarageStore
 import app.otto.garage.SavedGarage
 import app.otto.garage.TextFile
@@ -23,6 +24,7 @@ import kotlin.test.assertEquals
 import kotlin.time.Instant
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
 
 class GarageFixLinkTest {
     private val now = Instant.parse("2027-01-10T15:00:00Z")
@@ -40,7 +42,7 @@ class GarageFixLinkTest {
         }
     }
     private val garage = SavedGarage(GarageStore(file, setAside = {}))
-    private val book = GarageMaintenanceBook(garage, now = { now })
+    private val book = GarageMaintenanceBook(garage, now = { now }, zone = { TimeZone.UTC })
 
     private suspend fun diagnosedAndLogged() {
         garage.update { it.add(civic, "Civic").diagnosed(civic, now, lean, ranked) }
@@ -53,15 +55,15 @@ class GarageFixLinkTest {
     fun theCallSeesEachOpenDiagnosisWithItsCodesInOrder() = runTest {
         diagnosedAndLogged()
         val car = carSnapshot(garage.load(), now, Units.UsCustomary) as CarSnapshot.NotScanned
-        assertEquals(listOf(CallDiagnosis(listOf("P0171", "P0174"), ranked)), car.setup.openDiagnoses)
+        assertEquals(listOf(CallDiagnosis(listOf("P0171", "P0174"), ranked)), car.setup.openCodedDiagnoses)
     }
 
     @Test
     fun aLinkedFixIsSavedAndTheDiagnosisLeavesTheCall() = runTest {
         diagnosedAndLogged()
         assertEquals(FixLink.Saved, book.linkFix(NumberedEntry(0, o2Sensor), "P0174", RepairKind.FrontOxygenSensor))
-        assertEquals(DiagnosisState.Fixed(Fix(o2Sensor, RepairKind.FrontOxygenSensor)), reloaded().diagnoses.single().state)
-        assertEquals(emptyList(), (carSnapshot(garage.load(), now, Units.UsCustomary) as CarSnapshot.NotScanned).setup.openDiagnoses)
+        assertEquals(DiagnosisState.Fixed(Fix(FixSource.Logged(o2Sensor), RepairKind.FrontOxygenSensor)), reloaded().diagnoses.single().state)
+        assertEquals(emptyList(), (carSnapshot(garage.load(), now, Units.UsCustomary) as CarSnapshot.NotScanned).setup.openCodedDiagnoses)
     }
 
     @Test

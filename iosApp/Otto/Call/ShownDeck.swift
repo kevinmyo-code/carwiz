@@ -19,7 +19,8 @@ enum ShownCard: Equatable {
     case serviceHistory([LoggedService])
     case freezeFrame(String, meaning: String?, values: [ShownFrameValue])
     case guidedTest(String, name: String, steps: [ShownStep], result: [String])
-    case leakHunt(String, sketch: ShownSketch, spots: [ShownSpot], sites: [String])
+    case leakHunt(String, sketch: ShownSketch, caption: String, spots: [ShownSpot], sites: [String])
+    case misfire(ShownMisfire)
     case adapter(String, dollars: Int, note: String, listing: String)
 
     var label: String {
@@ -29,7 +30,8 @@ enum ShownCard: Equatable {
         case .serviceHistory: Words.cardServiceLabel
         case let .freezeFrame(code, _, _): "\(Words.cardFrameLabel) \(code)"
         case let .guidedTest(code, _, _, _): "\(Words.cardTestLabel) \(code)"
-        case let .leakHunt(engine, _, _, _): "\(Words.cardLeakLabel) \(engine)"
+        case let .misfire(misfire): "\(Words.cardMisfireLabel) \(misfire.code)"
+        case let .leakHunt(engine, _, _, _, _): "\(Words.cardLeakLabel) \(engine)"
         case let .adapter(name, _, _, _): "\(Words.cardAdapterLabel) \(name)"
         }
     }
@@ -42,6 +44,7 @@ enum ShownCard: Equatable {
         case .freezeFrame: .gauge
         case .guidedTest: .check
         case .leakHunt: .engine
+        case .misfire: .engine
         case .adapter: .link
         }
     }
@@ -76,7 +79,10 @@ extension ShownDeck {
             return .guidedTest(test.code, name: test.name, steps: test.steps.map(ShownStep.init), result: test.result)
         }
         if let hunt = card as? LeakHuntCardView {
-            return .leakHunt(hunt.engine, sketch: ShownSketch(hunt.sketch), spots: hunt.spots.map(ShownSpot.init), sites: hunt.sites)
+            return .leakHunt(hunt.engine, sketch: ShownSketch(hunt.sketch), caption: hunt.caption, spots: hunt.spots.map(ShownSpot.init), sites: hunt.sites)
+        }
+        if let misfire = card as? MisfireCardView {
+            return .misfire(ShownMisfire(misfire.look))
         }
         if let adapter = card as? AdapterCardView {
             return .adapter(adapter.name, dollars: Int(adapter.dollars), note: adapter.note, listing: adapter.listing)

@@ -11,19 +11,24 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNull
+import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class GuestReadTest {
     private val obdLink = NearbyAdapter("00:11", "OBDLink CX")
     private val civic = CarId("civic")
+    private val f150 = CarId("f150")
     private val file = MemoryFile()
     private val saved = SavedGarage(GarageStore(file, KeptCopies()))
     private val pacifica = CarDetails("Chrysler", "Pacifica", 2019, null, null)
@@ -192,6 +197,34 @@ class GuestReadTest {
     }
 
     @Test
+    fun aRefreshAfterAGuestReadThatFailedFilesNothingOnTheCarReadBefore() = runTest {
+        saved.update { it.add(f150, "F-150") }
+        outcome = ScanOutcome.Scanned(cloneProfile, carScan(vin = null))
+        val scanning = scanning()
+        scanning.read(obdLink, f150)
+        outcome = ScanOutcome.NoCar(cloneProfile)
+        assertIs<ReadEnd.Failed>(scanning.read(obdLink, look))
+        scanning.onAdapter.callOnOwnCar()
+        outcome = ScanOutcome.Scanned(cloneProfile, carScan(vin = null, stored = codes("P0300")))
+        scanning.refresh(obdLink)
+        assertEquals(listOf(codes()), saved.load().car(f150)!!.scans.map { it.reads.stored })
+    }
+
+    @Test
+    fun aRefreshAfterAReadThatTheCallLeftForAGuestCarFailedFilesNothingOnTheUsersCar() = runTest {
+        saved.update { it.add(f150, "F-150") }
+        val scanning = scanning()
+        val asked = scanning.onAdapter.callMark
+        scanning.onAdapter.callOnGuest()
+        outcome = ScanOutcome.NoCar(cloneProfile)
+        assertIs<ReadEnd.Failed>(scanning.read(obdLink, ScanUse.Own(f150), asked))
+        scanning.onAdapter.callOnOwnCar()
+        outcome = ScanOutcome.Scanned(cloneProfile, carScan(vin = null, stored = codes("P0300")))
+        scanning.refresh(obdLink)
+        assertEquals(emptyList(), saved.load().car(f150)!!.scans)
+    }
+
+    @Test
     fun aRefreshAfterAGuestReadStillFilesAnExactVinMatch() = runTest {
         civicInTheGarage()
         val scanning = scanning()
@@ -203,13 +236,13 @@ class GuestReadTest {
 
     @Test
     fun aReadForTheUsersCarThatTheCallLeftForAGuestCarFilesNothing() = runTest {
-        saved.update { it.add(CarId("f150"), "F-150") }
+        saved.update { it.add(f150, "F-150") }
         val before = file.text
         val scanning = scanning()
         readGate = CompletableDeferred()
-        val reading = async { scanning.read(obdLink, CarId("f150")) }
+        val reading = async { scanning.read(obdLink, f150) }
         runCurrent()
-        scanning.callOnGuest()
+        scanning.onAdapter.callOnGuest()
         readGate.complete(Unit)
         assertIs<ReadEnd.Looked>(reading.await())
         assertEquals(before, file.text)
@@ -221,7 +254,8 @@ class GuestReadTest {
         outcome = ScanOutcome.Scanned(cloneProfile, carScan(civicVin, stored = codes()))
         val scanning = scanning()
         scanning.read(obdLink, civic)
-        scanning.callOnGuest()
+        scanning.onAdapter.callOnGuest()
+        scanning.onAdapter.linkDropped()
         outcome = ScanOutcome.Scanned(cloneProfile, carScan(vin = null, stored = codes("P0300")))
         val before = file.text
         scanning.refresh(obdLink)
@@ -233,27 +267,45 @@ class GuestReadTest {
     fun theUsersFirstScanFilesAgainOnceTheCallIsBackOnTheUsersCar() = runTest {
         saved.update { it.hear(pacifica, null, emptySet(), at(500), CarId("told")) }
         val scanning = scanning()
-        scanning.callOnGuest()
-        scanning.callOnOwnCar()
+        scanning.onAdapter.callOnGuest()
+        scanning.onAdapter.callOnOwnCar()
         scanning.refresh(obdLink)
         assertEquals(1, saved.load().car(CarId("told"))!!.scans.size)
     }
 
     @Test
-    fun switchingBackSaysWhenTheAdapterStillSitsInTheGuestCarAndTheCallEndClearsTheGuestLink() = runTest {
+    fun afterSwitchingBackTheAdapterIsStillInTheGuestCarUntilTheLinkDrops() = runTest {
         val radio = FakeRadio()
         radio.replies = healthyCar + vinReply(corollaVin) + ("03" to "43010300")
         val callUp = MutableStateFlow(true)
         val watch = guidedWatch(radio, callUp)
         civicInTheGarage()
-        watch.scanning.read(obdLink, look)
-        runCurrent()
-        assertEquals(AdapterPlace.InTheGuestCar, watch.callOnOwnCar())
-        assertEquals(AdapterPlace.NotInAGuestCar, watch.callOnOwnCar())
         watch.callOnGuest()
+        watch.scanning.read(obdLink, look)
+        watch.callOnOwnCar()
+        assertEquals(AdapterPlace.GuestCar, watch.adapterPlace())
         callUp.value = false
         runCurrent()
-        assertEquals(AdapterPlace.NotInAGuestCar, watch.callOnOwnCar())
+        assertEquals(AdapterPlace.GuestCar, watch.adapterPlace())
+        radio.replies = healthyCar + vinReply(civicVin)
+        radio.links.last().drop()
+        runCurrent()
+        assertEquals(AdapterPlace.NotReadYet, watch.adapterPlace())
+        advanceTimeBy(1.minutes)
+        assertEquals(LinkState.Connected(obdLink), watch.state.value)
+        assertEquals(AdapterPlace.PickedCar, watch.adapterPlace())
+    }
+
+    @Test
+    fun aCallAboutAGuestCarThatWasNeverReadLeavesTheAdapterInTheUsersCar() = runTest {
+        val radio = FakeRadio()
+        radio.replies = healthyCar + vinReply(civicVin)
+        val watch = guidedWatch(radio)
+        civicInTheGarage()
+        watch.scanning.read(obdLink, civic)
+        watch.callOnGuest()
+        watch.callOnOwnCar()
+        assertEquals(AdapterPlace.PickedCar, watch.adapterPlace())
     }
 
     private fun TestScope.guidedWatch(radio: FakeRadio, callUp: Flow<Boolean> = flowOf(true)) = CarWatch(

@@ -16,6 +16,8 @@ data class PastCall(
     val log: List<LoggedLine> = emptyList(),
     val startCar: CallStartCar? = null,
     val toolAnswers: List<AnsweredTool> = emptyList(),
+    val rating: CallRating? = null,
+    val ratingCopy: RatingCopy = RatingCopy.NotSent,
 ) {
     fun trained(training: TrainingCopy): PastCall {
         val due = training == TrainingCopy.Due
@@ -24,8 +26,16 @@ data class PastCall(
             log = log.takeIf { due }.orEmpty(),
             startCar = startCar.takeIf { due },
             toolAnswers = toolAnswers.takeIf { due }.orEmpty(),
+            ratingCopy = if (training.mayBeOnServer) ratingCopy else RatingCopy.NotSent,
         )
     }
+
+    fun rated(rating: CallRating, sendingAllowed: Boolean): PastCall {
+        val sent = sendingAllowed && training.mayBeOnServer && rating is CallRating.Told
+        return copy(rating = rating, ratingCopy = if (sent) RatingCopy.Due else RatingCopy.NotSent)
+    }
+
+    fun ratingWithheld(): PastCall = if (ratingCopy == RatingCopy.Due) copy(ratingCopy = RatingCopy.NotSent) else this
 
     val carId: CarId? get() = (garageCar as? PastCallCar.Own)?.id
 

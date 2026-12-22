@@ -1,0 +1,138 @@
+package app.otto.backend
+
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
+import kotlinx.coroutines.test.runTest
+
+class AccountLinkTest {
+    private val server = FakeAccountServer()
+    private val store = MemoryAccountStore()
+    private val tokens = MemoryTokenStore("install-1")
+    private var issued: (String) -> ProviderToken = { ProviderToken.Issued("id-token-for-$it") }
+    private val logged = mutableListOf<String>()
+
+    private fun session() = AccountLink(
+        server,
+        { _, nonce -> issued(nonce) },
+        store,
+        PhoneNames(),
+        InstallToken(tokens, registrations()) { "install-2" },
+        logged::add,
+    )
+
+    @Test
+    fun signingInPassesTheServerNonceToTheProviderAndItsTokenToTheServer() = runTest {
+        server.nonce = NonceAnswer.Issued("n-42")
+        issued = { ProviderToken.Issued("id-token-for-$it", authorizationCode = "code-1") }
+        assertEquals(SignInEnd.SignedIn, session().signIn(SignInProvider.Apple))
+        val (provider, token) = server.signedInWith.single()
+        assertEquals(listOf(SignInProvider.Apple, "id-token-for-n-42", "code-1"), listOf(provider, token.idToken, token.authorizationCode))
+    }
+
+    @Test
+    fun aSignedInAccountIsRememberedAcrossLaunches() = runTest {
+        server.signIn = SignInAnswer.SignedIn(name = "Kevin", newUser = false)
+        session().signIn(SignInProvider.Apple)
+        assertEquals(AccountState.SignedIn(Account(SignInProvider.Apple, "Kevin")), session().state.value)
+    }
+
+    @Test
+    fun aCancelledSignInAsksNothingOfTheServer() = runTest {
+        issued = { ProviderToken.Cancelled }
+        val session = session()
+        assertEquals(SignInEnd.Cancelled, session.signIn(SignInProvider.Google))
+        assertEquals(emptyList(), server.signedInWith)
+        assertEquals(AccountState.SignedOut, session.state.value)
+    }
+
+    @Test
+    fun eachServerRefusalHasItsOwnEnd() = runTest {
+        val ends = mapOf(
+            SignInAnswer.Refused to SignInEnd.Failed,
+            SignInAnswer.NotSetUp to SignInEnd.NotSetUp,
+            SignInAnswer.ProviderDown to SignInEnd.Unreachable,
+            SignInAnswer.TooManyTries to SignInEnd.TooManyTries,
+        )
+        ends.forEach { (answer, end) ->
+            server.signIn = answer
+            val session = session()
+            assertEquals(end, session.signIn(SignInProvider.Google))
+            assertEquals(AccountState.SignedOut, session.state.value)
+        }
+    }
+
+    @Test
+    fun aNonceLimitStopsBeforeTheProvider() = runTest {
+        server.nonce = NonceAnswer.TooManyTries
+        issued = { error("the provider was asked") }
+        assertEquals(SignInEnd.TooManyTries, session().signIn(SignInProvider.Google))
+    }
+
+    @Test
+    fun aLostConnectionIsUnreachable() = runTest {
+        server.unreachable = true
+        assertEquals(SignInEnd.Unreachable, session().signIn(SignInProvider.Google))
+    }
+
+    @Test
+    fun signingOutForgetsTheAccountOnThePhone() = runTest {
+        val session = signedIn()
+        assertEquals(true, session.signOut())
+        assertEquals(AccountState.SignedOut, session.state.value)
+        assertNull(store.saved)
+    }
+
+    @Test
+    fun aSignOutThatCannotReachTheServerStaysSignedIn() = runTest {
+        val session = signedIn()
+        server.unreachable = true
+        assertEquals(false, session.signOut())
+        assertEquals(AccountState.SignedIn(Account(SignInProvider.Google, null)), session.state.value)
+    }
+
+    @Test
+    fun deletingTheAccountAlsoDropsTheDeletedInstallsToken() = runTest {
+        val session = signedIn()
+        assertEquals(true, session.deleteAccount())
+        assertEquals(1, server.deleted)
+        assertNull(tokens.token)
+        assertEquals(AccountState.SignedOut, session.state.value)
+    }
+
+    @Test
+    fun aDeletionThatCannotReachTheServerKeepsEverything() = runTest {
+        val session = signedIn()
+        server.unreachable = true
+        assertEquals(false, session.deleteAccount())
+        assertEquals("install-1", tokens.token)
+        assertEquals(AccountState.SignedIn(Account(SignInProvider.Google, null)), session.state.value)
+    }
+
+    @Test
+    fun aRefreshShowsANameChangedOnAnotherPhone() = runTest {
+        val session = signedIn()
+        server.profile = ProfileAnswer.Kept("Kevin M")
+        session.refresh()
+        assertEquals(AccountState.SignedIn(Account(SignInProvider.Google, "Kevin M")), session.state.value)
+    }
+
+    @Test
+    fun anAccountDeletedElsewhereSignsOut() = runTest {
+        for (ask in listOf(AccountLink::refresh, AccountLink::agreeOnName)) {
+            val session = signedIn()
+            server.profile = ProfileAnswer.SignedOut
+            ask(session)
+            assertEquals(AccountState.SignedOut, session.state.value)
+        }
+    }
+
+    @Test
+    fun anUnreadableSavedAccountLoadsSignedOutAndSaysSo() = runTest {
+        store.saved = "{not json"
+        assertEquals(AccountState.SignedOut, session().state.value)
+        assertEquals(listOf("saved account was unreadable"), logged)
+    }
+
+    private suspend fun signedIn(): AccountLink = session().also { it.signIn(SignInProvider.Google) }
+}

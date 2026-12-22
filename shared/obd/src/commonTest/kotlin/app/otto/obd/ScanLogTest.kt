@@ -2,12 +2,15 @@ package app.otto.obd
 
 import kotlin.test.Test
 import kotlin.test.assertContains
+import kotlin.test.assertEquals
+import kotlin.test.assertIs
 import kotlin.test.assertTrue
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withTimeoutOrNull
 
 private const val vinReply = "014\r0:490201314434\r1:47503030523535\r2:42313233343536"
 
@@ -43,6 +46,30 @@ class ScanLogTest {
     }
 
     @Test
+    fun theVinReplyOfACancelledReadIsHiddenToo() = runTest {
+        speedReadAfterACancelledVinRead(FakeAdapter(backgroundScope, vinAndSpeed, mapOf("0902" to 400.milliseconds)))
+        assertContains(lines, "Otto/Elm < late VIN reply hidden, 54 characters")
+        assertTrue(lines.none { "490201" in it || "47503030523535" in it }, lines.joinToString("\n"))
+    }
+
+    @Test
+    fun aVinReplyThatComesAsTheAnswerToTheNextCommandIsHiddenToo() = runTest {
+        val takes = mapOf("0902" to 3_500.milliseconds, "010D" to 4_000.milliseconds)
+        speedReadAfterACancelledVinRead(FakeAdapter(backgroundScope, vinAndSpeed, takes, stopsWhenInterrupted = false))
+        assertTrue(lines.any { "VIN reply hidden, 54 characters" in it }, lines.joinToString("\n"))
+        assertTrue(lines.none { "490201" in it || "47503030523535" in it }, lines.joinToString("\n"))
+    }
+
+    private val vinAndSpeed = obdLinkCx + mapOf("0902" to vinReply, "010D" to "410D00")
+
+    private suspend fun TestScope.speedReadAfterACancelledVinRead(adapter: FakeAdapter) =
+        adapter.elm327(log, testScheduler.timeSource) {
+            val car = (startUp() as StartUp.Ready).car
+            withTimeoutOrNull(100.milliseconds) { car.vin() }
+            car.live(LivePid.VehicleSpeed)
+        }
+
+    @Test
     fun theReadVinIsNotLoggedEvenMasked() = runTest {
         scan(obdLinkCx + ("0902" to vinReply))
         assertContains(lines, "Otto/Elm read VIN: Read")
@@ -53,6 +80,21 @@ class ScanLogTest {
     fun aCommandWithNoReplyIsLoggedWithItsWait() = runTest {
         scan(obdLinkCx, delays = mapOf("0902" to 10.minutes))
         assertContains(lines, "Otto/Elm < no reply after 5000 ms")
+    }
+
+    @Test
+    fun aNudgeIsLoggedOnlyWhenTheAdapterDoesNotAnswer() = runTest {
+        val adapter = FakeAdapter(backgroundScope, obdLinkCx)
+        adapter.openAdapter(log = log, time = testScheduler.timeSource) { start ->
+            val ready = assertIs<AdapterStart.Open>(start).adapter
+            lines.clear()
+            ready.nudge()
+            assertEquals(emptyList(), lines)
+            adapter.delays = mapOf("ATI" to 10.minutes)
+            ready.nudge()
+            assertEquals(listOf("Otto/Elm < no reply to ATI after 2000 ms"), lines)
+        }
+        assertEquals(3, adapter.sent.count { it == "ATI" })
     }
 
     @Test

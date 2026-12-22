@@ -4,6 +4,7 @@ enum MaintenanceWords {
     static let carEmpty = Words.maintenanceEmpty
     static let logbookEmpty = Words.logbookEmpty
     static let odometerUnknown = Words.odometerNotKnown
+    static let odometerNotReported = Words.odometerNotReported
     static let odometerAdd = Words.odometerAdd
     static let odometerUpdate = Words.odometerUpdate
     static let odometerSheetTitle = Words.odometerSheetTitle
@@ -54,12 +55,16 @@ enum MaintenanceWords {
 
     static func odometerRow(_ odometer: AboutCar.Odometer?) -> String {
         guard let odometer else { return Words.maintenanceOdometerUnknown }
-        let reading = AboutCarWords.odometer(odometer)
-        return odometer.fromCar ? Words.maintenanceOdometerFromCar(reading) : Words.maintenanceOdometerTold(reading)
+        let reading = AboutCarWords.odometerDistance(odometer)
+        switch odometer.source {
+        case .car: return Words.maintenanceOdometerFromCar(reading)
+        case .told: return Words.maintenanceOdometerTold(reading)
+        case .estimated: return Words.maintenanceOdometerEstimated(reading)
+        }
     }
 
     static func odometerOld(_ odometer: AboutCar.Odometer) -> String {
-        Words.odometerOld(AboutCarWords.odometer(odometer))
+        Words.odometerOld(AboutCarWords.odometerDistance(odometer))
     }
 
     static func odometerLast(_ odometer: AboutCar.Odometer) -> String {
@@ -68,7 +73,11 @@ enum MaintenanceWords {
 
     static func odometerSource(_ odometer: AboutCar.Odometer) -> String {
         let day = CarLogWords.day(odometer.read)
-        return odometer.fromCar ? Words.odometerFromCarOn(day) : Words.odometerToldOn(day)
+        switch odometer.source {
+        case .car: return Words.odometerFromCarOn(day)
+        case .told: return Words.odometerToldOn(day)
+        case .estimated: return Words.odometerEstimatedOn(day)
+        }
     }
 
     static func markDone(_ name: String) -> String {
