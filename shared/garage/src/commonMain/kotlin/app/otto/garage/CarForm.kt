@@ -41,7 +41,7 @@ fun Garage.addByHand(id: CarId, form: CarForm, units: Units, at: Instant): Garag
     return read.namedAfter(id, CarDetails.None)
 }
 
-private fun CarForm.typed(field: FormField): String = when (field) {
+internal fun CarForm.typed(field: FormField): String = when (field) {
     FormField.Vin -> vin
     FormField.Year -> year
     FormField.Engine -> engine
@@ -57,19 +57,19 @@ private fun CarForm.read(field: FormField): Any? = when (field) {
 
 private fun CarForm.readVin(): Vin? = typedVin(vin)
 
-private fun CarForm.readYear(): Int? = year.trim().toIntOrNull()?.takeIf { it in FIRST_YEAR..nextYear() }
+internal fun CarForm.readYear(): Int? = year.trim().toIntOrNull()?.takeIf { it in FIRST_YEAR..nextYear() }
 
 private fun CarForm.readLiters(): Double? = engine.trim().replace(',', '.').toDoubleOrNull()?.takeIf { it in LITERS }
 
-private fun CarForm.readEngine(): Engine? =
+internal fun CarForm.readEngine(): Engine? =
     readLiters()?.let { Engine.Combustion(it, null) } ?: Engine.ElectricMotor.takeIf { fuel == Fuel.Electric && engine.isBlank() }
 
-private fun CarForm.readOdometer(): Int? = typedDistance(odometer)
+internal fun CarForm.readOdometer(): Int? = typedDistance(odometer)
 
 internal fun typedVin(text: String): Vin? = Vin.parse(text.trim().uppercase())
 
 internal fun typedDistance(text: String): Int? = text.filterNot { it == ',' || it.isWhitespace() }.toIntOrNull()?.takeIf { it >= 0 }
 
-private fun String.orNull(): String? = trim().ifBlank { null }
+internal fun String.orNull(): String? = trim().ifBlank { null }
 
 private fun nextYear(): Int = Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault()).year + 1
