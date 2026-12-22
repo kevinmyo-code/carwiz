@@ -30,7 +30,7 @@ vPIC decodes some 2023 and 2024 M340i VINs as `340i`, such as the pattern 3MW49F
 
 ## Findings from BMW bulletins
 
-`BmwBSeriesBulletinVariants.kt` holds 21 findings from 23 bulletins. Each PDF was read on 2026-12-20 or 2026-12-21, and each was checked again against the findings on 2026-12-21. Every generic P code in this table is inferred, because the bulletins name BMW's own codes or only a symptom. Where the bulletin has a build date limit, the finding says it aloud.
+`BmwBSeriesBulletinVariants.kt` holds 22 findings from 24 bulletins. Each PDF was read on 2026-12-20 or 2026-12-21, and each was checked again against the findings on 2026-12-21. Every generic P code in this table is inferred, because the bulletins name BMW's own codes or only a symptom. Where the bulletin has a build date limit, the finding says it aloud.
 
 | Bulletin | Cars | Generic codes, inferred | What the bulletin confirmed |
 | --- | --- | --- | --- |
@@ -38,6 +38,7 @@ vPIC decodes some 2023 and 2024 M340i VINs as `340i`, such as the pattern 3MW49F
 | SI B13 04 20 (10176363) | 2016 to 2019 cars built up to March 2019 | P0171, P0441 | The reed inside the purge valve breaks, with loud clicking |
 | SI B01 09 21, Rev 03 of July 2026 (11035498) | X3 2018-2020, X4 2019-2020, 530i 2017-2020, 540i 2018-2020 | P0442, P0456 | The leak detector (NVLD) warranty of 15 years or 150,000 miles |
 | SI B16 03 22 (10227547) | X3 and X4 built up to March 10, 2021 | P0441 | The vent line in the tank comes loose and fuel reaches the canister |
+| [SI B01 14 23](https://static.nhtsa.gov/odi/tsbs/2023/MC-10245365-0001.pdf) (10245365) | The first B58: M240i 2017-2021, 340i 2016-2018, 440i 2017-2020, 540i and 740Li to 2019, X3 M40i 2018-2019, X4 M40i 2019. BMW checks each car by VIN. | P0171, P0172, P0300, P0306 | The rubber diaphragm in the crankcase vent valve splits, with smoke after a cold start, a whistle at idle, and a cylinder 6 misfire. A crankcase vacuum of 100 millibars instead of 50 proves it. BMW fits kit 11 12 1 025 447 and extended the warranty to 15 years or 150,000 miles. |
 | SI B11 07 17 (10161546) | B46 cars built up to July 15, 2018 | P0172 | Fuel vapor that a cool engine does not draw off after short winter trips, and a check that was too sensitive |
 | SI B12 08 18 (10136333) | B46 and B58 cars built up to March 14, 2018. It names no B48. | P0011, P0012, P0014 to P0017 | The two software versions that log false VANOS faults |
 | SI B12 28 16 (10146784) | Cars built up to July 31, 2016 | P0046, P0299 | Noise in the engine sensor harness upsets the wastegate signal |
@@ -72,17 +73,16 @@ SI B12 23 19 names older engines too, so a 2016 328i or 335i gets that finding. 
 
 ## BMW's own codes
 
-`BmwBSeriesBulletins.kt` holds 27 bulletins, and `BmwCodeTexts.kt` holds the meaning of each code. The table with every number is in [BMW fault memory](bmw-fault-memory.md#what-otto-hears). Ten of the bulletins give no spoken finding, because no generic code fits them plainly or because the fault sets no light. Otto still knows their codes when the app reads the engine computer.
+`BmwBSeriesBulletins.kt` holds 28 bulletins, and `BmwCodeTexts.kt` holds the meaning of each code. The table with every number is in [BMW fault memory](bmw-fault-memory.md#what-otto-hears). Ten of the bulletins give no spoken finding, because no generic code fits them plainly or because the fault sets no light. Otto still knows their codes when the app reads the engine computer.
 
 ## Owner reports
 
-`BmwBSeriesOwnerReports.kt` holds eight entries.
+`BmwBSeriesOwnerReports.kt` holds seven entries. An eighth, on the crankcase vent diaphragm, was replaced on 2026-12-21 by BMW's own bulletin, SI B01 14 23, because the owner pages did not say that the repair can be free.
 
 | Cars | Codes | Pattern | What the sources confirmed |
 | --- | --- | --- | --- |
 | B46 and B48, 2016-2019 | P0217 | Coolant leaks at the plastic oil filter housing | [One Bimmerpost thread](https://f30.bimmerpost.com/forums/showthread.php?p=31024481): a thread started by a 2018 330i owner, where one owner's housing cracked at about 52,000 miles and a 2018 430i owner's did too. Three Bimmerfest threads refused to load on 2026-12-21, so nothing rests on them. |
 | B58 and Supra | P0217 | Coolant loss with a different leak on each car | [B58 Racing](https://www.b58racing.com/guides/b58-common-problems), [BMW Tuning](https://bmwtuning.co/the-5-most-common-bmw-b58-engine-problems/), and [Bimmerpost](https://f30.bimmerpost.com/forums/showthread.php?p=32736751) |
-| The first B58 | P0171, P0172 | The crankcase vent diaphragm in the valve cover tears | [BimmerWorld](https://www.bimmerworld.com/Engine/Engine-Maintenance/PCV-Repair-Kit-Aftermarket-B58A-Engine.html) gives BMW's part number, the cars, and the oil leak. B58 Racing and BMW Tuning give the noise and the rough idle. |
 | B58 and Supra | P0300 to P0306 | Worn plugs or a weak coil, sooner on a tuned car | [B58 Racing](https://www.b58racing.com/guides/b58-spark-plugs-and-coils), [Bimmerpost](https://f30.bimmerpost.com/forums/showthread.php?p=30830148), and [BMW Tuning](https://bmwtuning.co/bmw-b58-faq/) |
 | B58 and Supra | P0299 | The plastic charge pipe and its joints, mostly on tuned cars | [B58 Racing](https://www.b58racing.com/guides/b58-charge-pipe-install), its [common problems page](https://www.b58racing.com/guides/b58-common-problems) for the hiss and the loss of power, and [BMW Tuning](https://bmwtuning.co/b58-chargepipe-upgrade/). They disagree on how often a stock pipe fails, so the finding says that a stock pipe seldom does. |
 | B46 and B48 | P0299 | The plastic charge pipe cracks at once | [BMW Tuning](https://bmwtuning.co/bmw-b48-charge-pipe-upgrade-guide/) |
