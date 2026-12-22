@@ -39,6 +39,21 @@ class DistilAnswerTest {
     }
 
     @Test
+    fun anIssueKeepsTheQuestionToOpenTheNextCallWith() {
+        val answer = of(
+            """{"note": "n", "changes": [
+                {"action": "learn", "kind": "issue", "text": "Runs cold", "ask": "Did you get that thermostat sorted?"},
+                {"action": "replace", "id": "1-0", "text": "Shakes above 65 mph", "ask": "Is it still shaking?"}
+            ]}""",
+        )
+        val changes = listOf(
+            MemoryChange.Learn(MemoryKind.OpenIssue, "Runs cold", "Did you get that thermostat sorted?"),
+            MemoryChange.Replace(MemoryId("1-0"), "Shakes above 65 mph", "Is it still shaking?"),
+        )
+        assertEquals(changes, answer?.changes)
+    }
+
+    @Test
     fun aDiagnosisKeepsTheCodesAndTheRankedKindsInOttosOrder() {
         val answer = of("""{"note": "n", "changes": [], "diagnosis": {"codes": ["P0171", "p0174 "], "kinds": ["vacuum_leak", "maf_sensor", "fuel_pressure"]}}""")
         assertEquals(CallDiagnosis(listOf("P0171", "P0174"), listOf(RepairKind.VacuumLeak, RepairKind.MafSensor, RepairKind.FuelPressure)), answer?.diagnosis)

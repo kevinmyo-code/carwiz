@@ -9,13 +9,19 @@ internal object MemoryHistory {
 
     fun reworded(memory: Remembered, text: String, at: Instant): Remembered = shown(memory, CallWording(at, text.trim(), resolvedAt(memory), wordsChanged = true, stateChanged = false))
 
+    fun asking(memory: Remembered, question: String?, at: Instant): Remembered =
+        if (memory is Remembered.OpenIssue) memory.copy(nextCallAsk = question?.let { NextCallAsk(it.trim(), at) }) else memory
+
     fun resolved(issue: Remembered.OpenIssue, at: Instant): Remembered = shown(issue, CallWording(at, issue.text, at, wordsChanged = false, stateChanged = true))
 
     fun withoutCall(memory: Remembered, call: Instant): Remembered? {
         val left = wordings(memory).filterNot { it.call == call }
         if (left.isEmpty()) return null
-        return memory.showing(left)
+        return memory.showing(left).withoutFollowUpFrom(call)
     }
+
+    private fun Remembered.withoutFollowUpFrom(call: Instant): Remembered =
+        if (this is Remembered.OpenIssue && nextCallAsk?.call == call) copy(nextCallAsk = null) else this
 
     fun pruned(memory: Remembered, oldest: Instant): Remembered {
         val wordings = memory.wordings

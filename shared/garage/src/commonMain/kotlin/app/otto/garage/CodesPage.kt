@@ -8,7 +8,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
-enum class ScanMiss { NoAdapter, NoAnswer, CodesNotRead, AnotherCar }
+enum class ScanMiss { NoAdapter, NoAnswer, CodesNotRead, AnotherCar, VinNotRead }
 
 sealed interface CodesStep {
     data object Idle : CodesStep
@@ -71,6 +71,7 @@ class CodesPage internal constructor(
     private fun scanned(scan: ScanNow): CodesStep = when (scan) {
         is ScanNow.Filed -> if (scan.car == car) CodesStep.Idle else CodesStep.ScanFailed(ScanMiss.AnotherCar)
         ScanNow.NotFiled -> CodesStep.ScanFailed(ScanMiss.AnotherCar)
+        ScanNow.VinNotRead -> CodesStep.ScanFailed(ScanMiss.VinNotRead)
         ScanNow.NoAdapter -> CodesStep.ScanFailed(ScanMiss.NoAdapter)
         ScanNow.NoAnswer -> CodesStep.ScanFailed(ScanMiss.NoAnswer)
         ScanNow.CodesNotRead -> CodesStep.ScanFailed(ScanMiss.CodesNotRead)

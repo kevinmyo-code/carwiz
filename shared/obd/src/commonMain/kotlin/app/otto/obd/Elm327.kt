@@ -47,21 +47,28 @@ class Elm327 internal constructor(
     internal suspend fun send(command: String, timeout: Duration, hides: HiddenReply? = null): List<String>? =
         lock.withLock { sendHeld(command, timeout, hides) }
 
+    internal suspend fun sendUnloggedIfAnswered(command: String, timeout: Duration) {
+        lock.withLock { sendHeld(command, timeout, hides = null, logsAnswer = false) }
+    }
+
     internal suspend fun <T> alone(block: suspend (send: suspend (String, Duration) -> List<String>?) -> T): T =
         lock.withLock { block { command, timeout -> sendHeld(command, timeout, null) } }
 
-    private suspend fun sendHeld(command: String, timeout: Duration, hides: HiddenReply?): List<String>? {
+    private suspend fun sendHeld(command: String, timeout: Duration, hides: HiddenReply?, logsAnswer: Boolean = true): List<String>? {
         if (lastReplyLate) withTimeoutOrNull(LATE_REPLY_GRACE) { readUntilPrompt() }?.let { log("< late ${shown(it, lastReplyHides)}") }
         val stale = StringBuilder()
         while (true) stale.append(inbox.tryReceive().getOrNull()?.decodeToString() ?: break)
         if (stale.isNotEmpty()) log("dropped ${shown(stale.toString(), lastReplyHides)}")
-        log("> $command")
+        if (logsAnswer) log("> $command")
         val sent = time.markNow()
         lastReplyLate = true
         link.write("$command\r".encodeToByteArray())
         val reply = withTimeoutOrNull(timeout) { readUntilPrompt() }
         val took = sent.elapsedNow().inWholeMilliseconds
-        log(reply?.let { "< ${shown(it, hides)} ($took ms)" } ?: "< no reply after $took ms")
+        when {
+            reply == null -> log(if (logsAnswer) "< no reply after $took ms" else "< no reply to $command after $took ms")
+            logsAnswer -> log("< ${shown(reply, hides)} ($took ms)")
+        }
         lastReplyLate = reply == null
         lastReplyHides = hides
         return reply?.let { replyLines(it, command) }

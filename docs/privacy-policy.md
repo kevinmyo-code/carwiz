@@ -6,7 +6,7 @@ Effective date: December 21, 2026
 
 Otto is an app that turns your phone and an OBD2 adapter into a mechanic that you can talk to. This policy says what Otto collects, where it goes, how long it is kept, and what you can do about it.
 
-Otto runs on Android phones and on iPhones. The iPhone app does less today: it connects only to Bluetooth LE adapters, offers no deeper look, and has no **Delete my data** yet. Where the two apps differ, [the iPhone app](#the-iphone-app) says how.
+Otto runs on Android phones and on iPhones. The iPhone app does less today: it connects only to Bluetooth LE adapters. Where the two apps differ, [the iPhone app](#the-iphone-app) says how.
 
 "We" means the developer of Otto, who publishes it on Google Play as KevinWin. "You" means the person who uses the app.
 
@@ -14,7 +14,7 @@ Otto runs on Android phones and on iPhones. The iPhone app does less today: it c
 
 - You do not need an account to use Otto. You can sign in with Google or Apple if you choose. Otto asks once what to call you, and you can decline. It keeps that name in your garage on your phone, and on our server if you sign in. Otto asks for no email address or phone number, and our server keeps none.
 - Your cars, scans, maintenance log, and call transcripts are stored on your phone. When **Help improve Otto** is on, Otto also sends the text of each call and its log of timings, tools, and errors to our server, and whether a repair you linked to one of Otto's diagnoses fixed the problem. Our server keeps them for 1 year. It also sends Otto's diagnostic log of adapter and connection events, which our server keeps for 90 days. Our server keeps none of the rest, except the words in an issue report you send. It keeps the answer to a deeper look for up to 7 days, and an issue report for 180 days. Each issue report is also copied to a private issue tracker on GitHub.
-- Android backup copies your cars, scans, maintenance log, and Otto's diagnoses to your Google account. Otto keeps your call transcripts, its notes from your calls, its drive recordings, and its debug log out of that backup. On an iPhone, iCloud and computer backups copy your cars, scans, maintenance log, Otto's diagnoses, and adapters, and Otto asks iOS to leave your call transcripts, its notes from your calls, and its drive recordings out.
+- Android backup copies your cars, scans, maintenance log, and Otto's diagnoses to your Google account. Otto keeps your call transcripts, its notes from your calls, its drive recordings, and its debug log out of that backup. On an iPhone, iCloud and computer backups copy your cars, scans, maintenance log, Otto's diagnoses, and adapters, and Otto asks iOS to leave your call transcripts, its notes from your calls, its drive recordings, and its debug log out.
 - Before your first call, Otto asks your permission to send your voice and words to the AI services below. Until you agree, it sends them nothing. If you say **Not now**, no call starts.
 - During a call, your voice goes from your phone to Cartesia, which turns it into text, and Otto's replies go to Cartesia to be spoken. Your words, the photos you send, and your car's trouble codes, scans, saved freeze frames, and live readings go from your phone to a language model on Amazon Bedrock, which writes Otto's answers. Cartesia may use what it receives to train its models. Our server does not see or keep any of it.
 - When you say yes to Otto's offer of a deeper look, your car's facts and your question go through our server to a stronger language model, Claude Opus 5.5, on Amazon Bedrock.
@@ -24,7 +24,7 @@ Otto runs on Android phones and on iPhones. The iPhone app does less today: it c
 - When **Remember between calls** is on, Otto keeps short notes from your calls on your phone, so that later calls can use them. After each call, the call's text goes from your phone to Amazon Bedrock once more to pick those notes. You see and delete every note in **What Otto remembers**, and you can turn the switch off.
 - To keep scripts from posing as phones and using up Otto's paid services, the app asks Google or Apple to confirm that it is the real Otto app on a real phone, and sends the answer to our server. See [checking that the app is real](#checking-that-the-app-is-real-with-google-or-apple).
 - Otto reads no location, shows no ads, and contains no analytics or advertising code.
-- **Delete my data** in Settings deletes what our server keeps about your phone, then what Otto keeps on your phone. The iPhone app does not have it yet.
+- **Delete my data** in Settings deletes what our server keeps about your phone, then what Otto keeps on your phone.
 
 ## What Otto keeps on your phone
 
@@ -107,7 +107,7 @@ So Google does not use the call text, the car's name, or the notes sent to it to
 
 ### A deeper look, through our server to Amazon Bedrock
 
-Otto offers a deeper look when you ask for one, when your car shows two or more trouble codes while the adapter is connected, or when you question his answer. Only when you hear the offer to its end, without talking or typing over it, and then answer with a plain yes, such as "yes" or "go ahead", does the app send these to our server, and our server send them to a stronger language model, Claude Opus 5.5 by Anthropic, which runs on Amazon Bedrock, with our key. When Amazon Bedrock cannot run it, our server sends them to Google's `gemini-4-neon` instead, under the paid Gemini terms described in [after a call](#after-a-call-to-remember-it-from-your-phone-to-amazon-bedrock). The app decides from your words, not from the AI model's, whether you said yes. If you hang up while a deeper look runs, our server may still finish it and keep the answer for up to 7 days.
+Otto offers a deeper look when you ask for one, when your car shows two or more trouble codes while the adapter is connected, or when you question his answer. Only when you hear the offer to its end, without talking or typing over it, and then answer with a plain yes, such as "yes" or "go ahead", does the app send these to our server, and our server send them to a stronger language model, Claude Opus 5.5 by Anthropic, which runs on Amazon Bedrock, with our key. When Amazon Bedrock cannot run it, our server sends them to Google's `gemini-4-neon` instead, under the paid Gemini terms described in [after a call](#after-a-call-to-remember-it-from-your-phone-to-amazon-bedrock). The app decides from your words, not from the AI model's, whether you said yes. If you hang up while a deeper look runs, our server may still finish it and keep the answer for 7 days.
 
 | What is sent | Why |
 | --- | --- |
@@ -170,7 +170,7 @@ Our team reads the reports. Nobody replies to them. The **Help improve Otto** sw
 
 ### A debug log, only when you choose
 
-The garage screen has a **Share debug log** button. It opens Android's share menu with the log file, and you choose the app and the person who receives it. Otto never sends the log file on its own. While **Help improve Otto** is on, Otto sends some of the same lines to our server. See [diagnostic logs](#diagnostic-logs).
+The garage screen has a **Share debug log** button. It opens your phone's share menu with the log file, and you choose the app and the person who receives it. Otto never sends the log file on its own. While **Help improve Otto** is on, Otto sends some of the same lines to our server. See [diagnostic logs](#diagnostic-logs).
 
 ## What our server keeps
 
@@ -183,7 +183,7 @@ Our server runs on Amazon Web Services in Ohio, in the United States. Its databa
 | For each voice turn: the install id, a random turn id, the day, and how many requests and charges it used | To enforce the daily limit on voice turns. | 1 year, then deleted by a daily job, or sooner if the install is deleted. |
 | For each call: the install id, a random call id, the day, and how many seconds you talked | To limit talk time each day. | 1 year, then deleted by a daily job, or sooner if the install is deleted. |
 | For each call that an earlier version of the app sent to be remembered: the install id, an id made from the time the call started, the day, and how many requests and charges it used | To limit these to 20 a day for each install. | 1 year, then deleted by a daily job, or sooner if the install is deleted. |
-| For each deeper look: the install id, why it ran, the day, the answer, and a keyed one-way code made from the car's name and its trouble codes | To give the same answer again for the same car and codes without a second charge, and to limit deeper looks to 3 a day. The server never stores the car's name, the codes, the facts, or your question. | The answer and the keyed code: 7 days. Older ones are deleted at the install's next deeper look. An install that never asks again keeps its last answers until it is deleted. The rest: 1 year, then deleted by a daily job. |
+| For each deeper look: the install id, why it ran, the day, whether it failed, the answer, and a keyed one-way code made from the car's name and its trouble codes | To give the same answer again for the same car and codes without a second charge, and to limit deeper looks to 3 a day. The server never stores the car's name, the codes, the facts, or your question. | The answer and the keyed code: 7 days, then deleted by a daily job. The rest: 1 year, then deleted by a daily job. |
 | Issue reports you sent: the install id, whether it is a problem or an idea, the summary, the text of what you said or typed, the app's version, the platform, the time, the number of its GitHub issue, and for a problem sent in a call the debug-log marks of the last 5 turns | So that our team can read it and improve Otto. Nobody replies to it. | 180 days, then deleted by a daily job. Its copy as a GitHub issue stays until our team deletes it. See [issue reports](#issue-reports-you-send-to-our-server-and-github). |
 | Call transcripts sent while **Help improve Otto** was on: the install id, the call's start time and length, each line that you or Otto said with when it was said, a note where you sent a photo, the names of the tools Otto used, the app's version, the platform, the time it was sent, the call's log, the car at the start of the call, each tool's answer, and how many lines and answers were dropped because they looked like they held a VIN. The call's log holds how long each step of each turn took, which speech and language services answered, each tool Otto used with what it was asked, and any errors. The car holds its year, make, model, engine size, fuel, and the trouble codes from its latest scan. It holds no audio, no location, no VIN, and no name you gave the car. | To train and improve Otto, and to check the quality of Otto's answers and how fast he answers. See [call transcripts](#call-transcripts-and-help-improve-otto). | 1 year from when it was sent or when the call started, whichever is earlier, then deleted by a daily job. |
 | Fix results sent while **Help improve Otto** was on: the install id, a random id for the result, the car's year, make, model, engine size, and fuel, the trouble codes of the diagnosis, the kinds of repair Otto named in his order, the kind of repair you logged, whether the codes stayed gone or came back, the whole days from the repair to that scan, the app's version, the platform, and the time it was sent. It holds no VIN, no name you gave the car, no words, and no dates of the repair or the scan. | To measure how often Otto's first guess and his first three guesses were right, by kind of trouble code. See [fix results](#fix-results). | 1 year from when it was sent, then deleted by a daily job. |
@@ -282,6 +282,7 @@ Delete my data keeps your appearance setting, your **Help improve Otto** choice,
 
 It does not delete:
 
+- Your account, if you signed in. Our server keeps the provider, the provider's id for you, and your name, so that you can sign in again. **Delete my account** deletes them. If you used **Delete my data** first, sign in again and tap **Delete my account**.
 - Our server's request logs. They hold no IP address, and Amazon Lightsail deletes them after at most 4 days.
 - A backup that Android already made in your Google account. Android replaces it the next time it backs up Otto. If you reinstall Otto before then, Android restores your garage from the old backup.
 - A debug log that you already shared with someone.
@@ -309,8 +310,8 @@ Otto keeps these in its Application Support folder, which other apps cannot read
 | Past calls | The text of each call: what you said or typed, what Otto said, when each line was said, and a note where you sent a photo. Each call also records when it started, how long it lasted, and the car it was about. |
 | Otto's notes from your calls | Your profile, short facts about you, and a one-line note for each call, with the calls each note came from, and facts and open issues about each car in your garage, as on Android. |
 | Your garage | The name you asked Otto to call you, as on Android. Your cars, with the names you give them and their VINs, their scans: trouble codes, monitor readiness, and the odometer the car reports, and each car's maintenance log, as on Android. |
-| Car photos | A photo you choose for a car in your garage. It stays on your iPhone and is never sent. It is deleted with its car. |
-| Your adapters | For each adapter: the identifier iOS gives it, its name, the identity text it reports, and how it answered Otto's set-up commands. Otto also remembers which adapter you connected last, so it can reconnect when you open the app. iOS hides an adapter's Bluetooth address, so the iPhone app never sees it. |
+| Car photos | A photo you choose for a car in your garage. It stays on your iPhone and is never sent. It is deleted with its car and by **Delete my data**. |
+| Your adapters | For each adapter: the identifier iOS gives it, its name, the identity text it reports, and how it answered Otto's set-up commands. Otto also remembers which adapter you connected last, so it can reconnect when that adapter is in range, also while Otto is off screen. iOS hides an adapter's Bluetooth address, so the iPhone app never sees it. |
 | Damaged-file copies | If Otto finds your call history or its notes damaged, it keeps one copy of each and deletes it after 30 days. |
 
 Your garage and adapters are part of your iPhone backup, as Android backs them up. Otto asks iOS to leave the folders that hold your past calls, its notes, and its drive recordings out of iCloud and computer backups, so a restore should not bring back a call or a note that you deleted, or that expired. Apple describes this request as guidance to iOS, not a guarantee. Apple does not say whether moving straight from your old iPhone to a new one, with Quick Start's transfer from iPhone, also leaves them out. Until we check it, assume that a direct transfer may copy your past calls and Otto's notes to the new iPhone. See [our notes on iPhone backup and transfer](notes/ios-backup-and-transfer.md).
@@ -319,7 +320,7 @@ Otto keeps your **Remember between calls** and **Help improve Otto** choices, an
 
 Otto keeps its install token in the iPhone's keychain, marked to stay on this device. A backup restored to another iPhone does not bring the token, so that iPhone registers as a new install. A backup restored to the same iPhone brings the token back. Apple does not say whether a direct transfer with Quick Start copies the token, and an Apple engineer has said that keychain items do move that way. So a new iPhone set up by a direct transfer may keep the old iPhone's install token. iOS can keep a keychain item after the app is deleted, so the token may stay on the iPhone after you delete Otto.
 
-The iPhone app keeps no debug log file. While **Help improve Otto** is on, it holds the diagnostic log lines that are not sent yet in memory only. A photo that you send in a call stays in memory only until the call ends. A camera photo is never saved as a file, and a photo you choose from your library is read, not copied or changed. Otto shrinks each photo and saves it again as a new JPEG before sending it, which is meant to drop its metadata, such as where it was taken.
+The iPhone app keeps the same debug log as Android, at most about 3 MB, and asks iOS to leave it out of backups. When you share the log, or a logbook as a PDF, Otto writes a copy to its temporary folder. **Delete my data** deletes the log and both kinds of copy. A photo that you send in a call stays in memory only until the call ends. A camera photo is never saved as a file, and a photo you choose from your library is read, not copied or changed. Otto shrinks each photo and saves it again as a new JPEG before sending it, which is meant to drop its metadata, such as where it was taken.
 
 ### What the iPhone app sends
 
@@ -332,7 +333,7 @@ The iPhone app keeps no debug log file. While **Help improve Otto** is on, it ho
 - When the home screen opens, the app gets ready for your next call, as in [when you open the home screen](#when-you-open-the-home-screen-to-our-server-and-amazon-bedrock).
 - When the app asks our server for the keys of a call, which it also does when the home screen opens, it may ask Apple to certify that it is the real Otto app, as in [checking that the app is real](#checking-that-the-app-is-real-with-google-or-apple).
 
-The iPhone app does not send deeper looks. It sends issue reports as the Android app does. For an iPhone install, our server keeps what [what our server keeps](#what-our-server-keeps) describes for those parts. Like the Android app, it sends a car's VIN straight to NHTSA's vPIC service, not through our server.
+The iPhone app also sends deeper looks and issue reports, as the Android app does. For an iPhone install, our server keeps what [what our server keeps](#what-our-server-keeps) describes. Like the Android app, it sends a car's VIN straight to NHTSA's vPIC service, not through our server.
 
 ### What you can do on an iPhone
 
@@ -341,12 +342,14 @@ The iPhone app does not send deeper looks. It sends issue reports as the Android
 - **What Otto remembers** and **Remember between calls**, in **Settings**, work as on Android. See [Otto's memory](#ottos-memory).
 - Otto deletes each call once it is 1 year old, and expires its notes, as on Android. See [how long Otto keeps your data](#how-long-otto-keeps-your-data).
 - Deleting the app deletes the files that Otto keeps on the iPhone.
-- The iPhone app does not have **Delete my data** yet. Until it does, the iPhone app can delete only its uploaded transcripts and diagnostic logs from our server, not its fix results or the rest of what our server keeps about its install. For the rest, email us at the address in [contact](#contact). The app does not show its install id, so tell us roughly when you used Otto, and we will do what we can.
+- **Delete my data**, in **Settings**, deletes what our server keeps about this iPhone, then what Otto keeps on it, as on Android. See [Delete my data](#delete-my-data). A backup that iCloud or your computer already made keeps your garage until the next backup replaces it.
+- **Share debug log**, on the garage screen, opens the iPhone's share menu with the log. Otto never sends the file on its own.
 
-The iPhone app asks for three permissions:
+The iPhone app asks for four permissions:
 
 - The microphone, so that Otto can hear you during a call. Without it, a call works as typed chat only.
-- Bluetooth, to find and connect to your OBD2 adapter. iOS asks at your first scan. Otto never uses Bluetooth to find your location.
+- Bluetooth, to find and connect to your OBD2 adapter, also while Otto is off screen. iOS asks at your first scan. Otto never uses Bluetooth to find your location.
+- Notifications, to show you car alerts, such as a new trouble code or an engine running hot. iOS asks when you look for an adapter. Your iPhone makes these alerts itself, so they do not go through our server.
 - The camera, to take a photo of your car, or one to show Otto during a call. iOS asks the first time you open the camera. Choosing a photo from your library needs no permission, because iOS shows its own picker.
 
 ## Permissions

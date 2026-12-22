@@ -64,6 +64,7 @@ extension CodesStep {
         "NoAnswer": Words.scanMissedNoAnswer,
         "CodesNotRead": Words.scanMissedCodesNotRead,
         "AnotherCar": Words.scanMissedAnotherCar,
+        "VinNotRead": Words.scanMissedVinNotRead,
     ]
 
     private static let refusals: [String: String] = [

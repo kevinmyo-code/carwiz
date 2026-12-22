@@ -7,7 +7,7 @@ class OpusConsult
   ANSWERED = "end_turn"
   SERVICE = "bedrock"
   OPEN_TIMEOUT_S = 5
-  READ_TIMEOUT_S = 50
+  READ_TIMEOUT_S = 30
   USAGE = { input_tokens: "inputTokens", output_tokens: "outputTokens", cache_read_tokens: "cacheReadInputTokens" }.freeze
 
   SECRETS = %i[bedrock_consult_access_key_id bedrock_consult_secret_access_key].freeze

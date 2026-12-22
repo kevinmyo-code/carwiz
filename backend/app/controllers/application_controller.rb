@@ -10,6 +10,9 @@ class ApplicationController < ActionController::API
 
   def authenticate_install
     @install = authenticate_with_http_token { |token| Install.authenticate(token) }
-    head :unauthorized unless install
+    return head :unauthorized unless install
+    install.settle_device_guess
   end
+
+  def request_body = @request_body ||= JsonBody.parse(request.raw_post)
 end

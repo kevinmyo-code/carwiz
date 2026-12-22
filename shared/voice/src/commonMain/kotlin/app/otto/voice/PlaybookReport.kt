@@ -1,5 +1,7 @@
 package app.otto.voice
 
+import app.otto.model.MisfireSpot
+
 internal object PlaybookReport {
     const val NO_CODE = "No playbook: the code argument is missing. Call it again with the code, such as P0171."
 
@@ -24,8 +26,14 @@ internal object PlaybookReport {
 
     private fun cards(lookup: PlaybookLookup): List<CallCard> {
         val playbook = (lookup as? PlaybookLookup.Found)?.playbook ?: return emptyList()
-        return listOfNotNull(playbook.leaks?.let(CallCard::LeakHunt), playbook.test?.let { CallCard.GuidedTest(playbook.code, it) })
+        val test = playbook.test?.let { CallCard.GuidedTest(playbook.code, it) }
+        val misfire = playbook.misfire?.let(CallCard::Misfire)
+        val lastInFront = if (playbook.testComesFirst) listOf(misfire, test) else listOf(test, misfire)
+        return (listOf(playbook.leaks?.let(CallCard::LeakHunt)) + lastInFront).filterNotNull()
     }
+
+    private val PlaybookFacts.testComesFirst: Boolean
+        get() = misfire?.spot !is MisfireSpot.Moved && (test?.outcome is TestRun.StepsLeft || test?.outcome is TestRun.NotWarm)
 
     fun of(lookup: PlaybookLookup): String = when (lookup) {
         is PlaybookLookup.NotACode ->
@@ -53,6 +61,7 @@ internal object PlaybookReport {
         playbook.causes.forEachIndexed { index, cause -> add("${index + 1}. $cause") }
         add("Fix: ${playbook.fix}")
         add("Rough US cost at a shop, parts and labor: ${dollars(playbook.costLowUsd)} to ${dollars(playbook.costHighUsd)}. Say it is a rough range.")
+        playbook.misfire?.let { addAll(MisfireCardFacts.lines(it)) }
         playbook.test?.let { addAll(test(it)) }
     }.joinToString("\n")
 

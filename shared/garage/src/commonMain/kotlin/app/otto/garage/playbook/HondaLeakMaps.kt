@@ -6,20 +6,7 @@ import app.otto.model.LeakZone
 
 internal val HONDA_LEAK_MAPS = listOf(
     VacuumLeakMap(
-        engine = "Honda K20 or K24",
-        cars = listOf(
-            CarMatch("Honda", setOf("CR-V"), 2002..2016, liters = 2.4),
-            CarMatch("Honda", setOf("Accord"), 2003..2017, liters = 2.4),
-            CarMatch("Honda", setOf("Element"), 2003..2011, liters = 2.4),
-            CarMatch("Honda", setOf("Civic"), 2006..2011, liters = 2.0),
-            CarMatch("Honda", setOf("Civic"), 2012..2015, liters = 2.4),
-            CarMatch("Honda", setOf("Civic Si"), 2006..2011, liters = 2.0),
-            civicTypeR(2006..2011),
-            CarMatch("Acura", setOf("TSX"), 2004..2014, liters = 2.4),
-            CarMatch("Acura", setOf("CSX"), 2006..2011),
-        ),
-        layout = EngineLayout.Inline4,
-        turbo = false,
+        family = HONDA_K20_K24,
         spots = listOf(
             LeakSpot("Air intake hose between the air filter box and the throttle body", LeakZone.AirIntakeBoot, "Bend the hose and look for cracks, mainly on the underside."),
             LeakSpot(
@@ -45,10 +32,7 @@ internal val HONDA_LEAK_MAPS = listOf(
         ),
     ),
     VacuumLeakMap(
-        engine = "Honda R18",
-        cars = listOf(CarMatch("Honda", setOf("Civic"), 2006..2015, liters = 1.8)),
-        layout = EngineLayout.Inline4,
-        turbo = false,
+        family = HONDA_R18,
         spots = listOf(
             LeakSpot("Clean air intake hose, also called the intake boot", LeakZone.AirIntakeBoot, "Feel and look for cracks on the underside of the hose."),
             LeakSpot("PCV valve stuck open", LeakZone.CrankcaseVent, "Pull the valve and shake it. Look for a cracked hose."),
@@ -108,15 +92,7 @@ internal val HONDA_LEAK_MAPS = listOf(
         ),
     ),
     VacuumLeakMap(
-        engine = "Honda J35",
-        cars = listOf(
-            CarMatch("Honda", setOf("Pilot"), 2009..2015, liters = 3.5),
-            CarMatch("Honda", setOf("Accord"), 2013..2017, liters = 3.5),
-            CarMatch("Honda", setOf("Odyssey"), 2011..2017, liters = 3.5),
-            CarMatch("Honda", setOf("Ridgeline"), 2006..2014, liters = 3.5),
-        ),
-        layout = EngineLayout.V6,
-        turbo = false,
+        family = HONDA_J35,
         spots = listOf(
             LeakSpot(
                 "Large rubber air intake hose from the air filter box to the throttle body. Cracks form in its folds.",

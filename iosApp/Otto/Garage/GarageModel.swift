@@ -9,6 +9,7 @@ final class GarageModel: ObservableObject {
     @Published private(set) var photoFailed: GarageToast?
 
     private let garage: PhoneGarage
+    private let sharedFiles: SharedFiles
     private var watch: CallWatch?
     private var adds: Int64 = 0
     private var logs: Int64 = 0
@@ -18,6 +19,7 @@ final class GarageModel: ObservableObject {
 
     init(phone: OttoPhone) {
         garage = phone.garage
+        sharedFiles = phone.sharedFiles
         watch = garage.watch { [weak self] page in
             self?.page = page
             self?.show()
@@ -78,6 +80,10 @@ final class GarageModel: ObservableObject {
     func sharedLogbook(_ shows: SharedLogbook.Shows, for car: GarageShown.Car) -> SharedLogbook {
         guard let source = car.source, let view = garage.sharedLogbook(car: source, vin: shows.vin, details: shows.details, codes: shows.codes) else { return .empty }
         return SharedLogbook(view: view)
+    }
+
+    func pdfFile(_ name: String) throws -> URL {
+        URL(fileURLWithPath: try sharedFiles.logbook(name: name))
     }
 
     var intervalDistances: ClosedRange<Int> {
@@ -205,8 +211,8 @@ final class GarageModel: ObservableObject {
         garage.dismissProblems()
     }
 
-    func scan() {
-        garage.scan()
+    func scan(for car: GarageShown.Car?) {
+        garage.scan(target: car?.source)
     }
 
     func pick(_ adapter: GarageShown.Adapter) {
