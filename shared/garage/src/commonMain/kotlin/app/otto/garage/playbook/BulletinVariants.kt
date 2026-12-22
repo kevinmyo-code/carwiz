@@ -186,15 +186,6 @@ internal val BULLETIN_VARIANTS = listOf(
         Bulletin("Mitsubishi", "TSB-13-13-001REV", 10172186),
     ),
     PlaybookVariant(
-        N52_CARS,
-        codes("P0300", "P0301", "P0302", "P0303", "P0304", "P0305", "P0306"),
-        "On BMW sixes with the N51 or N52 engine built from April 2006, BMW found the Bosch ignition coils wear out from " +
-            "heating and cooling and cause misfires. At the first failed coil, BMW replaces all six Bosch coils with Delphi " +
-            "coils, part 12 13 8 616 153. Test: swap the misfiring cylinder's coil with its neighbor's, clear the code, and " +
-            "drive; if the misfire follows the coil, that coil is bad. Then check whether the coils say Bosch or Delphi.",
-        Bulletin("BMW", "SI B12 18 14", 10147237),
-    ),
-    PlaybookVariant(
         listOf(CarMatch("Ford", setOf("F-150"), 2015..2017, liters = 2.7)),
         codes("P0128"),
         "On 2015-2017 F-150s with the 2.7L EcoBoost, Ford traced P0128, often with other coolant temperature codes, to the " +
@@ -232,29 +223,5 @@ internal val BULLETIN_VARIANTS = listOf(
             "the EVAP purge solenoid circuit, with a good solenoid. Check the solenoid and its wiring first. If both are good, the fix " +
             "is an engine computer update.",
         Bulletin("Chrysler", "18-35-98", 603111),
-    ),
-    PlaybookVariant(
-        listOf(
-            CarMatch("BMW", setOf("128i"), 2010..2012),
-            CarMatch("BMW", setOf("135i"), 2011..2012),
-            CarMatch("BMW", E9X_328, 2010..2012, liters = 3.0),
-            CarMatch("BMW", setOf("335i", "335xi", "335i xDrive"), 2011..2012),
-            CarMatch("BMW", setOf("528i", "528xi", "528i xDrive"), 2010..2011),
-            CarMatch("BMW", setOf("535i", "535i xDrive"), 2010..2012),
-            CarMatch("BMW", setOf("640i"), 2012..2012),
-            CarMatch("BMW", setOf("X3"), 2010..2011, liters = 3.0),
-            CarMatch("BMW", setOf("X5"), 2010..2012, liters = 3.0, fuel = Fuel.Gasoline),
-            CarMatch("BMW", setOf("X6"), 2011..2012, liters = 3.0),
-            CarMatch("BMW", setOf("Z4"), 2010..2011, liters = 3.0),
-        ),
-        codes("P0011", "P0012", "P0014", "P0015", "P0016", "P0017", "P0340", "P0341"),
-        "BMW recalled some sixes built from September 2009 to July 2012 because the bolts on the VANOS gears, the cam timing " +
-            "adjusters, can loosen or break, so the engine can lose power, stall, or fail to restart. A dealer fits new bolts " +
-            "free under NHTSA recall 14V-176 or 23V-707. Have the user check their VIN at nhtsa.gov/recalls or with a BMW dealer " +
-            "before paying for anything. Signs are a rattle, lost power, and the check engine light; a BMW scanner shows cam " +
-            "timing faults such as 2D5A, 2D5B, 2D60, 2D61, 2D9F, or 2DA1. If a bolt is already loose or broken, BMW replaces " +
-            "that VANOS gear and removes any broken pieces, which can mean taking the oil pan off. With a rattle and these " +
-            "codes, don't drive it hard, and get it seen soon.",
-        BmwBulletin.VanosGearBolts.source,
     ),
 )

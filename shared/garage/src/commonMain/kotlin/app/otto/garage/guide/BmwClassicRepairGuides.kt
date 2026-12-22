@@ -1,0 +1,3 @@
+package app.otto.garage.guide
+
+internal val BMW_CLASSIC_REPAIR_GUIDES = BMW_E36_REPAIR_GUIDES + BMW_E46_ENGINE_GUIDES + BMW_E46_SERVICE_GUIDES

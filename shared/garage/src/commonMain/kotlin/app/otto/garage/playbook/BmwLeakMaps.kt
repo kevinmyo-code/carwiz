@@ -101,16 +101,7 @@ internal val BMW_LEAK_MAPS = listOf(
     ),
     VacuumLeakMap(
         engine = "BMW B58",
-        cars = listOf(
-            CarMatch("BMW", setOf("340i", "340i xDrive", "M340i", "M340i xDrive"), 2016..2026),
-            CarMatch("BMW", setOf("440i", "440i xDrive", "M440i", "M440i xDrive"), 2017..2026),
-            CarMatch("BMW", setOf("540i", "540i xDrive"), 2017..2026),
-            CarMatch("BMW", setOf("M240i", "M240i xDrive"), 2017..2026),
-            CarMatch("BMW", setOf("X3", "X4"), 2018..2026, liters = 3.0, fuel = Fuel.Gasoline),
-            CarMatch("BMW", setOf("X5"), 2019..2026, liters = 3.0, fuel = Fuel.Gasoline),
-            CarMatch("BMW", setOf("Z4"), 2019..2026, liters = 3.0),
-            CarMatch("Toyota", setOf("GR Supra", "Supra"), 2020..2026, liters = 3.0),
-        ),
+        cars = B58_CARS_AND_SUPRA,
         layout = EngineLayout.Inline6,
         turbo = true,
         spots = listOf(

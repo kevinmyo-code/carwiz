@@ -2,7 +2,7 @@
 
 A repair guide tells Otto how to walk a user through one common do-it-yourself job on one family of cars, by voice, one step at a time. Kevin asked on 2026-12-20 for the common problems on popular BMW, Jeep, Ford, and Honda models and their DIY fixes, with the N52 belt, tensioner, and pulley job as his example. Written 2026-12-20.
 
-Each guide is a `RepairGuide` in `shared/garage/.../guide/`, one file per make: `BmwRepairGuides.kt`, `JeepRepairGuides.kt`, `FordRepairGuides.kt`, and `HondaRepairGuides.kt`. The 18 guides for older Hondas, the K20, the Miata, and the Swift Sport are listed in [their own source page](honda-mazda-suzuki-sources.md#repair-guides). A guide names the cars it fits as `CarMatch` values, the signs that point to the job, an honest difficulty, the time, the tools, the parts, 5 to 12 spoken steps, the cautions, and one source.
+Each guide is a `RepairGuide` in `shared/garage/.../guide/`, in files named for the make, and for BMW also for the car or engine. The 18 guides for older Hondas, the K20, the Miata, and the Swift Sport are listed in [their own source page](honda-mazda-suzuki-sources.md#repair-guides). A guide names the cars it fits as `CarMatch` values, the signs that point to the job, an honest difficulty, the time, the tools, the parts, 5 to 12 spoken steps, the cautions, and one source.
 
 ## Where guides show up
 
@@ -14,7 +14,7 @@ Guides follow Kevin's bar for owner-reported knowledge from 2026-12-17, the same
 
 - Link one public page that was opened and read, that covers this job on these cars, and that agrees with what Claude knows. A how-to from a parts seller, an enthusiast wiki or blog, a forum write-up, or a maker's service bulletin counts. A content farm that writes the same page for every car does not. A video alone does not, because it cannot be read.
 - Write every field in our own words. Never paste text from the page. Forum posts belong to their writers.
-- Give a torque value or a part number only when a page that was read states it. If that page is not the guide's one source, list it under [facts from other pages](#facts-from-other-pages). Otherwise the step says to use the factory torque.
+- Give a torque value or a part number only when a page that was read states it. Where the maker's own procedure or torque table differs from the linked page, the maker wins. If the page is not the guide's one source, list it under [facts from other pages](#facts-from-other-pages) or in the note for that make. Otherwise the step says to use the factory torque.
 - Write steps for a person in a driveway, spoken aloud. Keep each step short and concrete, in order, with no markdown.
 - Never drop a step that the maker's procedure has in order to stay under 12 steps. The VTC guide once left out the step that sets the cam timing that way. Go up to 15 steps instead.
 - Put real safety in the cautions: a cool engine, jack stands and never a jack alone, the battery, a photo of the belt route, and the coolant bleed. A test fails when a guide lists a jack but has no jack stand caution.
@@ -74,11 +74,13 @@ A guide holds one source link. These facts came from other pages, which were rea
 | `k24-valve-adjustment` | Locknuts at 14 foot pounds intake and 10 exhaust, with oiled threads | [2005 Accord manual](https://workshop-manuals.com/honda/accord/l4-2.4l/engine_cooling_and_exhaust/engine/cylinder_head_assembly/valve_clearance/system_information/specifications/page_1923/) |
 | `k24-valve-adjustment` | Tight valves are quiet and can burn, and Honda gaps tend to tighten | [Motor magazine, August 2007](https://www.motor.com/magazine-summary/tame-ticking-tappets-valve-adjustment-techniques-august-2007/) |
 
+The 17 guides added on 2026-12-21 are in the BMW notes: 12 for the [E36 and E46](bmw-e36-e46.md#repair-guides) and 5 for the [B48 and B58](bmw-b48-b58.md#repair-guides).
+
 The guides for the Mitsubishis, the older Jeep Cherokee jobs, and the Nissan 240SX are listed on their own pages: [Mitsubishi](mitsubishi-coverage.md#guides), [Jeep Cherokee XJ](jeep-xj-coverage.md#guides), and [Nissan S13](nissan-s13-coverage.md#guides).
 
 ## Candidates that were dropped
 
-- **BMW E46 cooling system overhaul.** The only full write-up found, the E46 Vault page, says to bleed at a screw on the thermostat housing. On the M54 E46 the bleed screw sits on top of the expansion tank, so the page does not agree with what Claude knows. A ZHP Mafia thread on the expansion tank alone had no bleeding steps.
+- **BMW E46 cooling system overhaul.** Back since 2026-12-21, from [BMW's own procedures](bmw-e36-e46.md#why-the-e46-cooling-guide-is-back). It was dropped first because the only full write-up found, the E46 Vault page, says to bleed at a screw on the thermostat housing. On the M54 E46 the bleed screw sits on top of the expansion tank, so the page does not agree with what Claude knows. A ZHP Mafia thread on the expansion tank alone had no bleeding steps.
 - **Jeep XJ 4.0 water pump.** The one readable write-up, on Way A Life, has more than 40 steps, including the grille, the headlight bezels, the power steering pump, and the fan clutch. Twelve spoken steps would drop parts of the job, so the thermostat guide covers the common cooling job instead.
 - **Honda Civic 2006-2011 engine mount.** The 1A Auto page for it has no readable steps, and no forum write-up was found that could be read.
 - **Ford 3.5 EcoBoost spark plugs, other sources.** The Torque News and 1A Auto pages hold only video. The ford-trucks.com how-to covers the 4.6 and 5.4 engines, not the EcoBoost.
@@ -89,6 +91,6 @@ The guides for the Mitsubishis, the older Jeep Cherokee jobs, and the Nissan 240
 - The BMW file defines a private set for the 1 and 3 Series N52 cars, because the water pump and valve cover sources cover those cars only. If another file needs the same set, move it next to `N52_CARS`.
 - The N52 sets follow `N52_CARS`, which lists 325i and 330i for 2006 only and has no 325xi or 330xi. If vPIC decodes the 2006 all wheel drive cars as `325xi` or `330xi`, both sets need those names.
 - The F-150 IWE guide covers 2015-2020 trucks. Ford's bulletin covers 2013 to 2018, and the forum thread covers the later ones. The 2004-2014 trucks use the same vacuum hubs, but their parts differ.
-- NHTSA's decoder does not say whether a 2015 or 2016 F-150 with a 3.5 V6 has turbos, so the EcoBoost plug guide shows for both engines and its first step asks the owner to check.
+- NHTSA's decoder does not say whether a 2015 or 2016 F-150 with a 3.5 V6 has turbos. Otto reads that from the VIN instead, so the EcoBoost plug guide shows on those trucks only when the VIN or the owner names the EcoBoost.
 - The bleed steps for the sealed cooling system of the 1987 to 1990 Cherokee rest on forum posts only, so the thermostat guide sends those owners to look them up.
 - Honda's versions of bulletin 09-010 disagree on the actuator for the 2010 and 2011 CR-V, so the guide sends those owners to a dealer for the number.

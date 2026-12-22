@@ -49,6 +49,7 @@ struct MaintenancePages: View {
                 car: car,
                 distanceSymbol: garage.distanceSymbol,
                 logbook: { garage.sharedLogbook($0, for: car) },
+                pdfFile: garage.pdfFile,
                 onBack: { onPage(back) }
             )
         case let .entry(at):

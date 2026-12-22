@@ -11,7 +11,7 @@ struct CallPill: View {
                 Punched(icon: .dial, size: OttoSize.callPillIcon)
                 VStack(alignment: .leading, spacing: 0) {
                     OttoText(CallWords.call(live: callLive), .subtitle, color: OttoColors.onCall)
-                        .lineLimit(1)
+                        .oneLine()
                     if !callLive, let about {
                         OttoText(about, .small, color: OttoColors.onCall)
                             .lineLimit(1)

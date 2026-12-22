@@ -8,13 +8,16 @@ enum FixedScreen {
         if let fixed = CallShown.screenshots[name] {
             return AnyView(CallScreen(shown: fixed, car: "Daily driver", time: "1:24", demoVoice: false, onLeave: {}, onHangUp: {}, onSwitch: { _ in }, onChat: { _ in }, onMute: { _ in }, onType: { _ in }, onPhoto: { _ in }))
         }
+        if name == "call-bar", let home = GarageShot.all["homecar"] {
+            return AnyView(GarageShotView(shot: home, callLive: true).safeAreaInset(edge: .top, spacing: 0) { CallBar(word: Words.callListening, time: "1:24", onReturn: {}) })
+        }
         if let fixed = LiveShots.all[name] {
             return AnyView(LiveDataScreen(shown: fixed, paused: false, onFocus: { _ in }, onPause: {}, onBack: {}))
         }
         if let fixed = MemoryShown.screenshots[name] {
             return AnyView(MemoryScreen(shown: fixed, onForget: { _ in }, onForgetEverything: {}, onUndo: { _ in }, onUndoGone: { _ in }, onBack: {}))
         }
-        if let account = AccountShots.all[name] {
+        if let account = AccountShots.all[name == "delete-data" ? "settings" : name] {
             return AnyView(
                 SettingsScreen(
                     account: account,
@@ -28,6 +31,10 @@ enum FixedScreen {
                     remembers: true,
                     onRemembers: { _ in },
                     onOpenMemory: {},
+                    deleteData: name == "delete-data" ? .asking(nil) : .closed,
+                    onAskDeleteData: {},
+                    onDeleteData: {},
+                    onCloseDeleteData: {},
                     deleteUploads: .closed,
                     onAskDeleteUploads: {},
                     onDeleteUploads: {},
@@ -46,6 +53,15 @@ enum FixedScreen {
         }
         if name == "transcript" || name == "delete-call" {
             return AnyView(TranscriptScreen(call: PastCallsShown.fixedCall, callLive: false, onCall: {}, onDelete: {}, onBack: {}, startsAsking: name == "delete-call"))
+        }
+        if name == "update-required" {
+            return AnyView(UpdateScreen(onUpdate: {}))
+        }
+        if name == "update-recommended" {
+            return AnyView(ZStack {
+                OttoColors.page.ignoresSafeArea()
+                UpdateSheet(onUpdate: {}, onNotNow: {})
+            })
         }
         return nil
     }

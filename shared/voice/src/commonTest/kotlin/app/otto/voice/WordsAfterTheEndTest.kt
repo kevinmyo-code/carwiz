@@ -37,7 +37,7 @@ class WordsAfterTheEndTest {
             }
         }
 
-        fun askedWords() = model.asked.map { (it.conversation.last() as ModelMessage.UserSaid).text }
+        fun askedWords() = model.asked.map { it.latestUserWords() }
     }
 
     private val aTurn = ScriptedTurns(2_000L to TurnEvent.UserStarted(), END_MS to TurnEvent.UserFinished(TurnEndReason.Early))

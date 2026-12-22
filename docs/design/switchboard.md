@@ -449,7 +449,7 @@ Every screen has a back button at the left of the top bar unless noted. Back goe
 
 Past calls, Transcript, the toast "Call saved to Past calls", and the Home row with the last call read the call history store. The store is `CallHistory` in `shared/voice`. Kevin ruled on transcript consent and retention on 2026-12-12. See [the open decisions](../open-decisions.md) and [call history in the architecture](../architecture.md#call-history-on-the-phone).
 
-The iPhone builds Past calls, Transcript, the Home row, the delete sheets, and the call history toasts with the same words, in SwiftUI. A call about a garage car carries its name, and a Transcript of any other call is titled "Call with Otto". It also builds the "Help improve Otto" switch row and the "Delete my uploaded transcripts" button and sheets with the same words as Android. It has no Delete my data yet.
+The iPhone builds Past calls, Transcript, the Home row, the delete sheets, and the call history toasts with the same words, in SwiftUI. A call about a garage car carries its name, and a Transcript of any other call is titled "Call with Otto". It also builds the "Help improve Otto" switch row and the "Delete my uploaded transcripts" and "Delete my data" buttons and sheets with the same words as Android.
 
 The spec gives no copy for these, so the build adds its own. Each one is a proposal.
 
@@ -702,6 +702,7 @@ When a voice vendor's account cannot serve calls, the call ends at once, the sta
 | `call_account_bedrock_credits` | "The model service (Amazon Bedrock) is out of credits. Check billing in the AWS console." |
 | `call_account_bedrock_quota` | "The model service (Amazon Bedrock) hit its usage limit. Check its quotas in the AWS console." |
 | `call_account_bedrock_access` | "The model service (Amazon Bedrock) refused Otto's key. Check model access in the AWS console." |
+| `call_account_app_unconfirmed` | "Otto couldn't confirm that this copy of the app is genuine. Check your connection, update Otto, and try again." It shows only when [the app check](../app-check.md) refuses the phone. |
 
 #### Cards in the Focus layout (#318)
 
@@ -783,6 +784,8 @@ Each headline in the Loud thing column is a `state` line. That covers First run,
 
 | Screen | Status | Shows | Loud thing | Goes to |
 | --- | --- | --- | --- | --- |
+| Update required | Built | A `label` "Otto · your mechanic", the `state` headline "Update Otto to keep going", a `lead` line in `muted`, and the solid button "Update" at the foot. It replaces the whole app. These words are proposals that Kevin has not signed off. | The headline | Google Play's update on Android, and the store page on the iPhone. |
+| Update ready | Built | A sheet over the current screen: "A new version of Otto is ready", one `body` line, "Not now" and "Update". | None. It is a sheet. | As above. Not now closes it. |
 | First run | #93 | Home while the garage is empty. A `state` headline, a `lead` line, and the choices at the foot. See the First run list below. | The headline | Call Otto to Set up by call. Chat with Otto to Set up by chat. Open the garage to Garage. Settings icon to Settings. |
 | Set up by chat | #93 | Top bar with a back arrow, title "Otto", a `label` "Setting up your first car", and a Call icon button. A chat transcript, quick replies, and a message field with the send key. Steps below. | The newest line from Otto | Back to Home. Call icon switches to Set up by call. The last reply "Open" and the car's name goes to Car. |
 | Set up by call | #93 | The call screen. The sub line says "Setting up your first car" until the car exists, then the car's name and "N of 6 details". Steps below. | The state word | As Call. |

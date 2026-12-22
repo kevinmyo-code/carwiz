@@ -11,6 +11,7 @@ import app.otto.backend.BackendRefused
 import app.otto.backend.BackendRegistration
 import app.otto.backend.BackendTranscriptUploads
 import app.otto.backend.BackendVehicleKnowledge
+import app.otto.backend.BackendWantedBuilds
 import app.otto.backend.BearerCalls
 import app.otto.backend.Http
 import app.otto.backend.InstallBearer
@@ -21,11 +22,14 @@ import app.otto.backend.NoBackendKnowledge
 import app.otto.backend.NoLogServer
 import app.otto.backend.NoOutcomeServer
 import app.otto.backend.NoTranscriptServer
+import app.otto.backend.NoWantedBuilds
 import app.otto.backend.OkHttpCalls
 import app.otto.backend.Platform
+import app.otto.backend.PlayIntegrityProver
 import app.otto.backend.PrefsTokenStore
 import app.otto.backend.Registration
 import app.otto.backend.TestLabCheck
+import app.otto.backend.WantedBuildsSource
 import app.otto.bedrock.OkHttpConverseStream
 import app.otto.cartesia.OkHttpCartesiaSockets
 import app.otto.garage.LogUploads
@@ -41,6 +45,7 @@ import app.otto.voice.demo.SilentTextToSpeech
 import app.otto.voice.turn.SileroVoiceActivity
 import app.otto.voice.turn.SmartTurnEnd
 import app.otto.voice.turn.TurnModels
+import com.google.android.play.core.integrity.IntegrityManagerFactory
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -48,7 +53,7 @@ import kotlinx.coroutines.SupervisorJob
 import okhttp3.Dispatcher
 import okhttp3.OkHttpClient
 
-class VendorWiring(private val backend: String?) {
+class VendorWiring(private val backend: String?, private val appLog: VoiceLog) {
     private companion object {
         const val CONNECT_TIMEOUT_S = 10L
         const val READ_TIMEOUT_S = 30L
@@ -105,6 +110,9 @@ class VendorWiring(private val backend: String?) {
             NoOutcomeServer
         }
 
+    fun wantedBuilds(): WantedBuildsSource =
+        if (backend != null) BackendWantedBuilds(OkHttpCalls(http), backend, Platform.Android) else NoWantedBuilds
+
     fun logUploads(context: Context): LogUploads =
         if (backend != null) {
             BackendLogUploads(OkHttpCalls(http), installToken(context), backend, BuildConfig.VERSION_NAME, Platform.Android)
@@ -131,6 +139,8 @@ class VendorWiring(private val backend: String?) {
             VendorLinks(OkHttpConverseStream(http)) { what, log -> OkHttpCartesiaSockets(sockets, what, log) },
             AppBuild(BuildConfig.VERSION_NAME, Platform.Android),
             CoroutineScope(SupervisorJob() + Dispatchers.Default),
+            PlayIntegrityProver { IntegrityManagerFactory.create(context.applicationContext) },
+            appLog,
         ).also { direct = it }
     }
 

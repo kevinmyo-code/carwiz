@@ -1,6 +1,7 @@
 Rails.application.routes.draw do
   get "up" => "rails/health#show", as: :rails_health_check
 
+  get "app_versions/:platform" => "app_versions#show", constraints: { platform: /android|ios/ }
   post "installs" => "installs#create"
   get "install" => "installs#show"
   delete "install" => "installs#destroy"
@@ -26,6 +27,7 @@ Rails.application.routes.draw do
   get "diagnostic_logs/:id" => "diagnostic_log_reads#show"
   post "diagnosis_outcomes" => "diagnosis_outcomes#create"
   get "diagnosis_outcomes" => "diagnosis_outcome_reads#index"
+  post "app_checks" => "app_checks#create"
   post "voice_tokens" => "voice_tokens#create"
   post "voice_talk" => "voice_talks#create"
   get "admin" => "admin_dashboard#show"

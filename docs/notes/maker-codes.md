@@ -14,6 +14,7 @@ Otto names a manufacturer code, such as P1259 on a Honda, from two places. `shar
 
 | File | Source | What it is |
 | --- | --- | --- |
+| `bmw.csv` | The owner thread or the VANOS specialist's page in each row | Four titles that the public list lacks or gets wrong. Pages disagree on which bank P1421 and P1423 name, so the P1423 title says "One Bank". |
 | `honda.csv` | [Honda Service Bulletin 03-020](https://www.s2000.club/recalls/Service%20Bulletin%2003-020%20OBD%20II%20DTCs%20and%20Their%20Associated%20Monitors.pdf), March 2003 | Honda's own list of every code on its OBD II models up to 2003, except the Passport. Read as a copy on an owners' club site. |
 | `honda.csv` | Honda Service Bulletin 03-020, 2010 edition, and the 2000 Civic Si manual | The codes that Honda added after 2003, and P1399. Read on charm.li, a public third-party copy of Honda's manuals. The 2010 titles were read by eye from page scans. |
 | `mazda.csv` | [Mazda's 1999 to 2001 Miata manual](https://www.mellens.net/mazda/Mazda-Miata-1999-2001.pdf) and [code list](https://www.mellens.net/mazda/mazda_miata_extra_manual/mazda_trouble_codes.pdf) | Mazda's own code tables. |

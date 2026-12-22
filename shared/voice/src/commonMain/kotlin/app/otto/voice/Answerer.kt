@@ -6,6 +6,8 @@ import kotlinx.coroutines.flow.Flow
 interface Answerer {
     suspend fun warmUp()
 
+    suspend fun prime() = Unit
+
     suspend fun opening(): Opening
 
     fun said(words: String)

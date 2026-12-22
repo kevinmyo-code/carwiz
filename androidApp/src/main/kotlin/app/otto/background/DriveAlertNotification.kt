@@ -10,12 +10,13 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import app.otto.R
 import app.otto.garage.DriveAlert
+import app.otto.garage.alertTemperature
+import app.otto.garage.alertTrim
 import app.otto.model.Units
 import app.otto.obd.CodeKind
 import app.otto.obd.DebugLog
 import app.otto.obd.LogTopic
 import app.otto.ui.codeMeaning
-import kotlin.math.roundToInt
 
 private const val CHANNEL_ID = "otto_car_alerts"
 private const val CODES_NOTIFICATION_ID = 5300
@@ -75,11 +76,11 @@ private fun notificationId(alert: DriveAlert): Int = when (alert) {
 
 private fun Context.wordsFor(alert: DriveAlert, make: String?, units: Units): Pair<String, String> = when (alert) {
     is DriveAlert.NewCodes -> codeWords(alert, make)
-    is DriveAlert.Overheating -> getString(R.string.drive_alert_hot) to getString(R.string.drive_alert_hot_text, temperature(alert.celsius, units))
+    is DriveAlert.Overheating -> getString(R.string.drive_alert_hot) to getString(R.string.drive_alert_hot_text, alertTemperature(alert.celsius, units))
     is DriveAlert.LongTrimMoved ->
-        getString(R.string.drive_alert_trim_moved) to getString(R.string.drive_alert_trim_moved_text, alert.bank.number, trim(alert.from), trim(alert.to))
+        getString(R.string.drive_alert_trim_moved) to getString(R.string.drive_alert_trim_moved_text, alert.bank.number, alertTrim(alert.from), alertTrim(alert.to))
     is DriveAlert.TrimTotalBeyond ->
-        getString(R.string.drive_alert_trim_total, trim(alert.total)) to
+        getString(R.string.drive_alert_trim_total, alertTrim(alert.total)) to
             getString(if (alert.total > 0) R.string.drive_alert_trim_lean_text else R.string.drive_alert_trim_rich_text, alert.bank.number)
     DriveAlert.CarWentSilent -> getString(R.string.drive_alert_silent) to getString(R.string.drive_alert_silent_text)
 }
@@ -89,11 +90,3 @@ private fun Context.codeWords(alert: DriveAlert.NewCodes, make: String?): Pair<S
     val title = getString(if (only.kind == CodeKind.Pending) R.string.drive_alert_pending_code else R.string.drive_alert_code, only.code.value)
     return title to resources.codeMeaning(only.code, make)
 }
-
-private fun trim(percent: Double): String {
-    val whole = percent.roundToInt()
-    return "${if (whole > 0) "+" else ""}$whole %"
-}
-
-private fun temperature(celsius: Double, units: Units): String =
-    "${units.temperature.fromCelsius(celsius).roundToInt()} ${units.temperature.symbol}"

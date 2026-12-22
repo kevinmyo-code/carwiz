@@ -135,6 +135,7 @@
     <string name="scan_missed_no_answer">The car didn\'t answer. Turn the ignition on and scan again.</string>
     <string name="scan_missed_codes_not_read">The car answered, but its stored codes did not read. Scan again.</string>
     <string name="scan_missed_another_car">The adapter is reading a different car, so this car\'s codes did not change.</string>
+    <string name="scan_missed_vin_not_read">The car did not give its VIN, so Otto can\'t tell if it is this one. Disconnect the adapter in the garage, then scan from this car\'s page.</string>
     <string name="freeze_frame_title">Freeze frame</string>
     <string name="freeze_frame_line">What the car saw when the code set</string>
     <string name="freeze_frame_moment">At that moment</string>
@@ -461,6 +462,7 @@
     <string name="call_account_bedrock_credits">The model service (Amazon Bedrock) is out of credits. Check billing in the AWS console.</string>
     <string name="call_account_bedrock_quota">The model service (Amazon Bedrock) hit its usage limit. Check its quotas in the AWS console.</string>
     <string name="call_account_bedrock_access">The model service (Amazon Bedrock) refused Otto\'s key. Check model access in the AWS console.</string>
+    <string name="call_account_app_unconfirmed">Otto couldn\'t confirm that this copy of the app is genuine. Check your connection, update Otto, and try again.</string>
     <string name="call_demo_voice">Demo voice: this build has no backend</string>
     <string name="audio_mode_speaker">Speaker</string>
     <string name="call_chat">Chat</string>
@@ -617,6 +619,11 @@
     <string name="appearance_light_about">For daylight</string>
     <string name="choose_car">Car: %1$s. Choose a car</string>
     <string name="home_return">Return to call</string>
+    <string name="update_required_title">Update Otto to keep going</string>
+    <string name="update_required_line">This version is too old to work. Your garage and past calls stay on your phone.</string>
+    <string name="update_ready_title">A new version of Otto is ready</string>
+    <string name="update_ready_line">Get the latest fixes. Your garage and past calls stay on your phone.</string>
+    <string name="update_now">Update</string>
     <string name="first_run_label">Otto · your mechanic</string>
     <string name="first_run_title">Set up your first car</string>
     <string name="first_run_line">Otto asks what he needs to know about your car and saves your answers.</string>

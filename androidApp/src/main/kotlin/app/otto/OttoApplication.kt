@@ -1,6 +1,7 @@
 package app.otto
 
 import android.app.Application
+import app.otto.backend.WantedBuildsSource
 import app.otto.background.BackgroundControls
 import app.otto.background.BackgroundHost
 import app.otto.background.BackgroundWork
@@ -19,26 +20,26 @@ import app.otto.ble.DongleCompanion
 import app.otto.ble.dongleCompanion
 import app.otto.car.VpicVinDecoder
 import app.otto.cartools.GarageNameBook
-import app.otto.cartools.toCarAlert
-import app.otto.garage.DriveAlert
 import app.otto.garage.PendingLog
+import app.otto.graph.AppUpdates
 import app.otto.graph.BackendPorts
+import app.otto.graph.DataDeletion
 import app.otto.graph.GraphScopes
 import app.otto.graph.MemoryFiles
 import app.otto.graph.OttoGraph
 import app.otto.graph.PhoneFiles
+import app.otto.graph.UpdatePorts
 import app.otto.graph.UserSwitches
 import app.otto.log.AndroidDebugLog
 import app.otto.log.catchCrashes
 import app.otto.log.RollingLogFile
 import app.otto.log.sharedDebugLog
 import app.otto.model.Units
-import app.otto.obd.LogTopic
 import app.otto.photo.cameraShot
-import app.otto.privacy.DataDeletion
-import app.otto.privacy.SavedPhoneData
+import app.otto.privacy.androidFiles
 import app.otto.settings.SavedAiConsent
 import app.otto.settings.SavedAppearance
+import app.otto.settings.SavedDeclinedBuild
 import app.otto.settings.SavedHelpImprove
 import app.otto.settings.SavedRemembers
 import app.otto.settings.unitsFor
@@ -49,21 +50,20 @@ import app.otto.storage.MemoryFolder
 import app.otto.storage.PastCallsFolder
 import app.otto.storage.SetAsideFolder
 import app.otto.ui.sharedLogbooks
-import app.otto.voice.AlertInCall
-import app.otto.voice.AlertUnsaid
+import app.otto.update.PlayStore
 import app.otto.voice.CallClips
 import app.otto.voice.ClipDecoder
 import app.otto.voice.ClipsAhead
 import app.otto.voice.FixedClips
 import app.otto.voice.MediaCodecClipDecoder
-import app.otto.voice.DriveAlertNotice
 import app.otto.voice.HomeWarmUp
-import app.otto.voice.RaisedAlert
 import app.otto.voice.VendorWiring
 import app.otto.voice.onnx.OrtTurnModels
 import app.otto.voice.phoneCall
 import app.otto.voice.turn.TurnModels
 import app.otto.voice.voiceLog
+import com.google.android.play.core.appupdate.AppUpdateManager
+import com.google.android.play.core.appupdate.AppUpdateManagerFactory
 import java.io.File
 import java.util.Locale
 import kotlin.random.Random
@@ -99,7 +99,7 @@ open class OttoApplication : Application(), BackgroundHost {
 
     protected open val backendUrl: String? get() = BuildConfig.OTTO_BACKEND_URL.ifBlank { null }
 
-    val vendorWiring: VendorWiring by lazy { VendorWiring(backendUrl) }
+    val vendorWiring: VendorWiring by lazy { VendorWiring(backendUrl, voiceLog(debugLog)) }
 
     protected open val clipDecoder: ClipDecoder get() = MediaCodecClipDecoder(::clipBytes)
 
@@ -150,6 +150,16 @@ open class OttoApplication : Application(), BackgroundHost {
         )
     }
 
+    protected open val wantedBuilds: WantedBuildsSource get() = vendorWiring.wantedBuilds()
+
+    protected open val playUpdates: AppUpdateManager get() = AppUpdateManagerFactory.create(this)
+
+    val playStore: PlayStore by lazy { PlayStore(playUpdates) }
+
+    val appUpdates: AppUpdates by lazy {
+        graph.appUpdates(BuildConfig.VERSION_CODE, UpdatePorts(wantedBuilds, { playStore.canUpdate(it) }, SavedDeclinedBuild(getSharedPreferences("settings", MODE_PRIVATE))))
+    }
+
     val homeWarmUp: HomeWarmUp by lazy {
         val log = voiceLog(debugLog)
         HomeWarmUp(vendorWiring.speechPreconnect(this, log), CoroutineScope(scope.coroutineContext + Dispatchers.IO), TimeSource.Monotonic, log)
@@ -170,19 +180,8 @@ open class OttoApplication : Application(), BackgroundHost {
     }
 
     val dataDeletion: DataDeletion by lazy {
-        DataDeletion(
-            vendorWiring.installToken(this),
-            vendorWiring.installRemoval(),
-            SavedPhoneData(graph.carWatch::letGo, graph.garage, graph.heldAdapter, garageCopies, graph.callHistory, graph.callMemory, debugLog, sharedDebugLog(this), sharedLogbooks(this), cameraShot(this).file, carPhotos, graph.drives, account::forgetOnPhone),
-            callRunning = { graph.currentCall.onACall },
-            log = debugLog,
-            uploadsHeld = { work -> graph.transcriptUploader.held { graph.outcomeUploader.held { graph.logUploader.droppingUnsent(work) } } },
-            withholdUnsent = {
-                val calls = graph.callHistory.withholdDue()
-                val outcomes = graph.outcomeUploader.withholdUnsent()
-                calls && outcomes
-            },
-        )
+        val own = androidFiles(garageCopies, sharedDebugLog(this), sharedLogbooks(this), cameraShot(this).file, carPhotos, debugLog)
+        graph.dataDeletion(vendorWiring.installToken(this), vendorWiring.installRemoval(), account::forgetOnPhone, own, Dispatchers.IO)
     }
 
     override val background: BackgroundControls by lazy {
@@ -196,19 +195,6 @@ open class OttoApplication : Application(), BackgroundHost {
         )
     }
 
-    private fun routeDriveAlert(alert: DriveAlert) {
-        val make = ownCarMake()
-        val inCall = graph.currentCall.alerted(RaisedAlert(alert.toCarAlert(units, make), DriveAlertNotice(alert, ::postUnsaidAlert)))
-        postDriveAlert(alert, make, units, debugLog, silent = inCall == AlertInCall.Spoken)
-    }
-
-    private fun ownCarMake(): String? = graph.garage.garage.value?.let { saved -> saved.ownCar?.let(saved::car) }?.details?.make
-
-    private fun postUnsaidAlert(alert: DriveAlert, why: AlertUnsaid) {
-        debugLog.write(LogTopic.Live, "Otto did not speak the alert (${why.name}), so it shows again with sound")
-        postDriveAlert(alert, ownCarMake(), units, debugLog)
-    }
-
     protected open fun keepCrashes() = catchCrashes(graph.logUploader::crashed)
 
     override fun onCreate() {
@@ -216,8 +202,9 @@ open class OttoApplication : Application(), BackgroundHost {
         keepCrashes()
         graph.start()
         createDriveAlertChannel()
-        scope.launch { graph.carWatch.alerts.collect(::routeDriveAlert) }
+        scope.launch { graph.driveAlerts { alert, make, silent -> postDriveAlert(alert, make, units, debugLog, silent) }.run() }
         clips.decodeAhead()
+        scope.launch { appUpdates.run() }
         scope.launch {
             keepServiceStarted(background.work, linkGate.appShown, start = { work -> startOttoService(work, background) }, stopped = background.refusal::clear)
         }

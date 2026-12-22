@@ -5,6 +5,7 @@ import app.otto.voice.AccountStop
 import app.otto.voice.ModelEvent
 import app.otto.voice.ModelFinish
 import app.otto.voice.ModelMessage
+import app.otto.voice.PromptStart
 import app.otto.voice.VoiceLog
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -64,6 +65,26 @@ class BedrockLanguageModelTest {
         BedrockLanguageModel(converse, keys, TestTimeSource(), VoiceLog {}).warmUp()
 
         assertEquals(listOf("https://bedrock-runtime.us-west-2.amazonaws.com/"), converse.preconnected)
+    }
+
+    @Test
+    fun primingSendsTheStartOfThePromptAndLogsItOnItsOwnLineSoItNeverCountsAsAReply() = runTest {
+        val converse = FakeConverseStream(
+            listOf(
+                EventFrames.event("contentBlockDelta", """{"contentBlockIndex":0,"delta":{"text":"H"}}"""),
+                EventFrames.event("messageStop", """{"stopReason":"max_tokens"}"""),
+                EventFrames.event("metadata", """{"usage":{"inputTokens":8,"outputTokens":1,"totalTokens":6878,"cacheReadInputTokens":0,"cacheWriteInputTokens":6869},"metrics":{"latencyMs":700}}"""),
+            ),
+        )
+        val start = asked(emptyList()).let { PromptStart(it.brief, it.tools, it.units) }
+
+        model(converse).prime(start)
+
+        assertEquals(ConverseRequest.primer(start).toString(), converse.asked.single().body)
+        assertEquals(
+            "bedrock_prime model=us.anthropic.claude-haiku-4-5-20251001-v1:0 status=ok first_chunk_ms=0 total_ms=0 prompt_tokens=6877 cached_tokens=0 cache_write_tokens=6869 output_tokens=1",
+            logged.single(),
+        )
     }
 
     @Test
