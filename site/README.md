@@ -19,18 +19,15 @@ The page has no link into the test. Kevin ruled on 2026-12-22 that only people h
 
 ## Where sign-ups go
 
-This is a proposal until Kevin approves it. The form sends to a Google Sheet that only Kevin can open. [`tools/site/sign_up_sheet.gs`](../tools/site/sign_up_sheet.gs) is the script that checks each request and adds it as a row.
+Kevin chose Otto's own server on 2026-12-22. The form sends to [`POST /tester_requests`](../backend/README.md#tester-requests), and Kevin reads and deletes the requests in the [control center](../docs/control-center.md). The route works once a release has deployed it.
 
-1. Make a private Google Sheet. Put `Asked`, `Name`, `Email`, `Phone`, `Make`, `Year`, and `Reason` in its first row.
-2. Open Extensions, then Apps Script. Paste in the script.
-3. Deploy it as a web app that runs as you and that anyone can reach. They can only add a row.
-4. Put the web app's address in `SIGN_UP`, and send one request to see its row arrive.
+`SIGN_UP` stays empty in this repository, because the server's address does not belong in it. Set it only in the copy that goes to the host: the server's address, then `/tester_requests`. The server lets only `https://otto.kevinwin.dev` read its answer, so a copy of the page at any other address saves the request and then says that it did not send.
 
 ## The web address
 
 Kevin chose `otto.kevinwin.dev` on 2026-12-22. Nothing is online until Kevin says go. Cloudflare already runs the DNS of `kevinwin.dev`, so the proposal is to host the page there too, on Cloudflare Pages.
 
-1. In Cloudflare, make a Pages project named `otto` and upload the `site/` folder.
+1. In Cloudflare, make a Pages project named `otto` and upload a copy of the `site/` folder with `SIGN_UP` set.
 2. Under Custom domains, add `otto.kevinwin.dev`. When the domain is in the same Cloudflare account, Cloudflare adds the DNS record. Otherwise add a `CNAME` record from `otto` to the project's `pages.dev` address.
 3. Open the page, and send one request through the form.
 

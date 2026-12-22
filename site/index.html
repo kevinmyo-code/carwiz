@@ -138,7 +138,7 @@
       <label><input type="radio" id="iphone" name="phone" value="iPhone">iPhone</label>
     </fieldset>
     <label for="email">Email</label>
-    <input id="email" name="email" type="email" autocomplete="email" maxlength="254" required aria-describedby="email-note">
+    <input id="email" name="email" type="email" autocomplete="email" maxlength="254" pattern="[^@\s]+@[^@\s]+\.[^@\s]+" required aria-describedby="email-note">
     <small id="email-note"></small>
     <div class="car">
       <div><label for="make">Car make</label><input id="make" name="make" placeholder="Honda" maxlength="40" required></div>

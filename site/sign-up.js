@@ -35,7 +35,7 @@ form.addEventListener('submit', async (event) => {
     noteEmail()
     sent.textContent = "Got it. This isn't an invite yet. If we pick you, we'll email you."
   } catch {
-    sent.textContent = "That didn't send. Check your connection and try again."
+    sent.textContent = "That didn't send. Check your connection, or try again in an hour."
   }
   send.disabled = false
 })
