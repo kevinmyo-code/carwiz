@@ -7,7 +7,7 @@ import app.otto.voice.PastLine
 import app.otto.voice.TranscriptLine
 import app.otto.voice.callTime
 
-class PastCallsPageView internal constructor(val calls: PastCallsListView, val toast: PastCallsToastView?)
+class PastCallsPageView internal constructor(val calls: PastCallsListView, val toast: PastCallsToastView?, val rateAsk: RateAskView?)
 
 sealed class PastCallsListView
 

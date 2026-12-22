@@ -56,11 +56,16 @@ internal val SUZUKI_REPAIR_GUIDES = listOf(
         tools = listOf(
             "Feeler gauges that include 0.15, 0.20, 0.25, 0.30, and 0.35 millimeters",
             "Metric socket set",
-            "Torque wrench that reads 10 newton meters",
+            "Torque wrench that reads 8 newton meters",
             "Floor jack and jack stands",
             "Degreaser and rags",
         ),
-        parts = listOf("Valve cover gasket", "Gasket sealant for the cover", "Valve shims, only if a gap is out of range"),
+        parts = listOf(
+            "Valve cover gasket",
+            "4 spark plug hole gaskets",
+            "Gasket sealant for the cover",
+            "Valve shims, only if a gap is out of range",
+        ),
         steps = listOf(
             "Let the engine sit until it is fully cold, and take photos before you remove each part.",
             "Remove the air box, the coils, and the spark plugs, then the valve cover, following the service manual.",
@@ -69,7 +74,8 @@ internal val SUZUKI_REPAIR_GUIDES = listOf(
             "Slide a feeler gauge straight into the gap between the lobe and the shim. The right gauge moves with a light, smooth drag.",
             "Write the gap down for each valve. The intake range is 0.18 to 0.22 millimeters, and the exhaust range is 0.28 to 0.32.",
             "Turn the wheel forward to the next valve, and repeat for all sixteen.",
-            "If every gap is in range, clean both surfaces, fit a new gasket with sealant, and refit the cover. Its bolts take 10 newton meters.",
+            "If every gap is in range, clean both surfaces, and fit a new cover gasket and new plug hole gaskets. Put sealant where the timing " +
+                "chain cover meets the head, then refit the cover. Tighten its bolts a little at a time to 8 newton meters, about 6 foot pounds.",
             "If any gap is out of range, stop here, or change the shims with the special holder tools. A thinner shim makes the gap wider.",
             "Refit the spark plugs, the coils, and the air box, then start the engine and look for oil leaks.",
         ),

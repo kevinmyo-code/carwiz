@@ -1,6 +1,7 @@
 package app.otto.voice
 
 import app.otto.model.MisfireSpot
+import app.otto.model.RUN_OUTDOORS
 
 internal object PlaybookReport {
     const val NO_CODE = "No playbook: the code argument is missing. Call it again with the code, such as P0171."
@@ -8,8 +9,8 @@ internal object PlaybookReport {
     private val HOW_TO_RUN =
         "How to run the test: give the user one step at a time, in plain words. Ask them to say when they are done, then call " +
             "${OttoTool.CodePlaybook.toolName} again: the app reads the live data and gives the verdict. Rev the engine only parked, in Park " +
-            "or Neutral, with a foot on the brake. Never ask the user to rev the engine or to look at the phone while driving; while " +
-            "driving, they only hold a steady speed. Use only the thresholds here and never invent others."
+            "or Neutral, with a foot on the brake. $RUN_OUTDOORS Never ask the user to rev the engine or to look at the phone while " +
+            "driving; while driving, they only hold a steady speed. Use only the thresholds here and never invent others."
 
     private const val BULLETINS_INTRO =
         "The maker's own bulletins for this car and code, filed with NHTSA. Give these first, name the maker as the source, and " +

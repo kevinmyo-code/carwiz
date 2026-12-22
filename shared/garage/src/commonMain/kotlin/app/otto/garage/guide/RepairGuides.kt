@@ -1,6 +1,7 @@
 package app.otto.garage.guide
 
 import app.otto.model.CarDetails
+import app.otto.model.RUN_OUTDOORS
 
 class RepairGuides(val all: List<RepairGuide>) {
     init {
@@ -13,9 +14,12 @@ class RepairGuides(val all: List<RepairGuide>) {
     fun named(id: String): RepairGuide? = all.firstOrNull { it.id == id }
 }
 
-val checkedRepairGuides = RepairGuides(
+private val EVERY_GUIDE =
     BMW_REPAIR_GUIDES + JEEP_REPAIR_GUIDES + FORD_REPAIR_GUIDES + HONDA_REPAIR_GUIDES +
         BMW_CLASSIC_REPAIR_GUIDES + BMW_B_SERIES_REPAIR_GUIDES +
         HONDA_TUNER_REPAIR_GUIDES + MAZDA_REPAIR_GUIDES + SUZUKI_REPAIR_GUIDES +
-        MITSUBISHI_REPAIR_GUIDES + NISSAN_REPAIR_GUIDES,
+        MITSUBISHI_REPAIR_GUIDES + NISSAN_REPAIR_GUIDES
+
+val checkedRepairGuides = RepairGuides(
+    EVERY_GUIDE.map { guide -> if (guide.runsTheEngine) guide.copy(cautions = guide.cautions + RUN_OUTDOORS) else guide },
 )

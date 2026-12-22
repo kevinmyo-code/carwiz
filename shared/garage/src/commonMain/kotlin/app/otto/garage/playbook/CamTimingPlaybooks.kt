@@ -51,7 +51,8 @@ internal val CAM_TIMING_PLAYBOOKS = listOf(
         ),
         test = null,
         fix = "$OIL_FIRST If the code returns, a shop checks the timing marks and the timing chain or belt before replacing " +
-            "sensors. A rattling engine can mean a stretched chain, so have it checked soon. $NO_LIVE_TEST",
+            "sensors. If the engine rattles, runs rough or has lost power, stop driving and have the car towed: a chain or belt that " +
+            "jumps can let the valves hit the pistons and ruin the engine. $NO_LIVE_TEST",
         cost = VALVE_TIMING_COST,
     ),
 )

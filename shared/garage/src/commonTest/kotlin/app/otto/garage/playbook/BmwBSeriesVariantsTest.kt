@@ -6,6 +6,7 @@ import app.otto.model.Fuel
 import app.otto.obd.DtcCode
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class BmwBSeriesVariantsTest {
@@ -57,11 +58,13 @@ class BmwBSeriesVariantsTest {
     }
 
     @Test
-    fun onlyTheFirstB58GetsTheCrankcaseVentDiaphragm() {
-        assertTrue("diaphragm" in ownerFindings("P0171", car("340i", 2017, 3.0)).single())
-        assertTrue("diaphragm" in ownerFindings("P0171", car("X3", 2019, 3.0)).single())
-        assertEquals(emptyList(), ownerFindings("P0171", car("M340i", 2021, 3.0)))
-        assertEquals(emptyList(), ownerFindings("P0171", car("540i", 2021, 3.0)))
+    fun onlyTheFirstB58GetsTheCrankcaseValveWarranty() {
+        listOf("P0171", "P0306").forEach { code ->
+            assertTrue("SI B01 14 23" in bulletins(code, car("340i", 2017, 3.0)), code)
+            assertTrue("SI B01 14 23" in bulletins(code, car("X3", 2019, 3.0)), code)
+            assertFalse("SI B01 14 23" in bulletins(code, car("M340i", 2021, 3.0)), code)
+            assertFalse("SI B01 14 23" in bulletins(code, car("540i", 2021, 3.0)), code)
+        }
     }
 
     @Test

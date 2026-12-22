@@ -8,6 +8,7 @@ import app.otto.background.BackgroundWork
 import app.otto.background.LinkGate
 import app.otto.background.backgroundWork
 import app.otto.background.createDriveAlertChannel
+import app.otto.background.createRecallChannel
 import app.otto.background.keepServiceStarted
 import app.otto.background.postDriveAlert
 import app.otto.background.startOttoService
@@ -20,6 +21,8 @@ import app.otto.ble.DongleCompanion
 import app.otto.ble.dongleCompanion
 import app.otto.car.VpicVinDecoder
 import app.otto.cartools.GarageNameBook
+import app.otto.crash.CrashCollection
+import app.otto.crash.FirebaseCrashCollection
 import app.otto.garage.PendingLog
 import app.otto.graph.AppUpdates
 import app.otto.graph.BackendPorts
@@ -31,8 +34,8 @@ import app.otto.graph.PhoneFiles
 import app.otto.graph.UpdatePorts
 import app.otto.graph.UserSwitches
 import app.otto.log.AndroidDebugLog
-import app.otto.log.catchCrashes
 import app.otto.log.RollingLogFile
+import app.otto.log.catchCrashes
 import app.otto.log.sharedDebugLog
 import app.otto.model.Units
 import app.otto.photo.cameraShot
@@ -41,6 +44,7 @@ import app.otto.settings.SavedAiConsent
 import app.otto.settings.SavedAppearance
 import app.otto.settings.SavedDeclinedBuild
 import app.otto.settings.SavedHelpImprove
+import app.otto.settings.SavedRecallAlerts
 import app.otto.settings.SavedRemembers
 import app.otto.settings.unitsFor
 import app.otto.storage.CarPhotoFolder
@@ -62,8 +66,10 @@ import app.otto.voice.onnx.OrtTurnModels
 import app.otto.voice.phoneCall
 import app.otto.voice.turn.TurnModels
 import app.otto.voice.voiceLog
+import app.otto.push.fetchPushToken
 import com.google.android.play.core.appupdate.AppUpdateManager
 import com.google.android.play.core.appupdate.AppUpdateManagerFactory
+import com.google.firebase.FirebaseApp
 import java.io.File
 import java.util.Locale
 import kotlin.random.Random
@@ -87,9 +93,13 @@ open class OttoApplication : Application(), BackgroundHost {
 
     val savedHelpImprove: SavedHelpImprove by lazy { SavedHelpImprove(getSharedPreferences("settings", MODE_PRIVATE)) }
 
+    val savedRecallAlerts: SavedRecallAlerts by lazy { SavedRecallAlerts(getSharedPreferences("settings", MODE_PRIVATE)) }
+
     val savedRemembers: SavedRemembers by lazy { SavedRemembers(getSharedPreferences("settings", MODE_PRIVATE)) }
 
     val savedAiConsent: SavedAiConsent by lazy { SavedAiConsent(getSharedPreferences("settings", MODE_PRIVATE)) }
+
+    protected open fun crashCollection(): CrashCollection? = FirebaseCrashCollection.takeIf { FirebaseApp.getApps(this).isNotEmpty() }
 
     private val pendingLog = PendingLog()
 
@@ -137,8 +147,8 @@ open class OttoApplication : Application(), BackgroundHost {
             PhoneFiles(FileText(File(filesDir, "garage.json")), garageCopies, FileText(File(filesDir, "held-adapter.json")), DriveFolder(filesDir), pastCalls.calls, pastCalls.unreadable, memory, FileText(File(filesDir, "logs/crash.json"))),
             BleRadio(this, debugLog),
             VpicVinDecoder(OkHttpClient()),
-            BackendPorts(vendorWiring.uploadsTranscripts, vendorWiring.transcriptUploads(this), vendorWiring.outcomeUploads(this), vendorWiring.logUploads(this), vendorWiring.feedback(this)),
-            UserSwitches(savedRemembers.on, savedHelpImprove.on),
+            BackendPorts(vendorWiring.uploadsTranscripts, vendorWiring.transcriptUploads(this), vendorWiring.outcomeUploads(this), vendorWiring.logUploads(this), vendorWiring.feedback(this), vendorWiring.pushRegistrations(this)),
+            UserSwitches(savedRemembers.on, savedHelpImprove.on, savedRecallAlerts.on),
             linkGate.open,
             linkGate.appShown,
             ::units,
@@ -199,9 +209,12 @@ open class OttoApplication : Application(), BackgroundHost {
 
     override fun onCreate() {
         super.onCreate()
+        crashCollection()?.let { crashes -> scope.launch { savedHelpImprove.on.collect(crashes::collect) } }
         keepCrashes()
         graph.start()
         createDriveAlertChannel()
+        createRecallChannel()
+        fetchPushToken(graph.pushToken)
         scope.launch { graph.driveAlerts { alert, make, silent -> postDriveAlert(alert, make, units, debugLog, silent) }.run() }
         clips.decodeAhead()
         scope.launch { appUpdates.run() }

@@ -22,9 +22,14 @@ import app.otto.model.ServiceItem
 import app.otto.model.ServiceWork
 import app.otto.model.Units
 import app.otto.theme.OttoTheme
+import app.otto.voice.BadCallWhy
+import app.otto.voice.CallRating
+import app.otto.voice.RateAsk
+import app.otto.voice.RateQuestion
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.time.Clock
+import kotlin.time.Instant
 import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.minus
@@ -40,11 +45,14 @@ class HomeScreenTest {
 
     private val taps = mutableListOf<String>()
     private val went = mutableListOf<Route>()
+    private val rated = mutableListOf<Pair<RateAsk, CallRating>>()
+    private val howItWent = RateAsk(Instant.parse("2026-12-12T09:00:00Z"), RateQuestion.HowItWent)
+    private val whatWentWrong = howItWent.copy(question = RateQuestion.WhatWentWrong)
     private val daily = car("Daily driver", reads())
     private val truck = car("Weekend truck")
     private val corolla = car("Mum's Corolla", reads(stored = codes("P0420"), pending = codes("P0171"), engineLight = true)).drivenTo(84_210)
 
-    private fun show(car: HomeCar, cars: List<SavedCar> = listOf(daily, truck), callLive: Boolean = false) = compose.setContent {
+    private fun show(car: HomeCar, cars: List<SavedCar> = listOf(daily, truck), callLive: Boolean = false, rateAsk: RateAsk? = null) = compose.setContent {
         OttoTheme {
             HomeScreen(
                 cars = cars,
@@ -53,6 +61,8 @@ class HomeScreenTest {
                 callLive = callLive,
                 picks = CarPicks(onPick = { taps += "pick ${it.value}" }, onAnotherCar = { taps += "another" }, onAddCar = { taps += "add car" }),
                 adapter = AdapterLamp.NoAdapter,
+                rateAsk = rateAsk,
+                onRate = { ask, rating -> rated += ask to rating },
                 onCall = { taps += "call" },
                 onGo = { went += it },
                 onShown = {},
@@ -82,6 +92,38 @@ class HomeScreenTest {
         show(HomeCar.Own(daily), callLive = true)
         compose.onNodeWithText("Return to call").performScrollTo().performClick()
         assertEquals(listOf("call"), taps)
+    }
+
+    @Test
+    fun theThumbsAndTheCloseKeyEachRateTheCall() {
+        show(HomeCar.Own(daily), rateAsk = howItWent)
+        compose.onNodeWithText("How did Otto do?").assertExists()
+        listOf("Thumbs up", "Thumbs down", "Close").forEach { compose.onNodeWithContentDescription(it).performScrollTo().performClick() }
+        assertEquals<List<Pair<RateAsk, CallRating>>>(listOf(howItWent to CallRating.Good, howItWent to CallRating.Bad(BadCallWhy.NotAsked), howItWent to CallRating.Skipped), rated)
+    }
+
+    @Test
+    fun afterAThumbsDownEachReasonAndTheCloseKeySayWhy() {
+        show(HomeCar.Own(daily), rateAsk = whatWentWrong)
+        compose.onNodeWithText("What went wrong?").assertExists()
+        listOf("Misheard me", "Wrong diagnosis", "Too slow", "Something else").forEach { compose.onNodeWithText(it).performScrollTo().performClick() }
+        compose.onNodeWithContentDescription("Close").performScrollTo().performClick()
+        val whys = listOf(BadCallWhy.Misheard, BadCallWhy.WrongDiagnosis, BadCallWhy.TooSlow, BadCallWhy.SomethingElse, BadCallWhy.NotSaid)
+        assertEquals<List<Pair<RateAsk, CallRating>>>(whys.map { whatWentWrong to CallRating.Bad(it) }, rated)
+    }
+
+    @Test
+    fun duringACallHomeAsksForNoRating() {
+        show(HomeCar.Own(daily), callLive = true, rateAsk = howItWent)
+        compose.onNodeWithText("How did Otto do?").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Thumbs up").assertDoesNotExist()
+    }
+
+    @Test
+    fun withNoCallToRateHomeAsksForNoRating() {
+        show(HomeCar.Own(daily))
+        compose.onNodeWithText("How did Otto do?").assertDoesNotExist()
+        compose.onNodeWithText("What went wrong?").assertDoesNotExist()
     }
 
     @Test
@@ -236,7 +278,7 @@ class HomeScreenTest {
         var shown by mutableStateOf(AdapterLamp.NoAdapter)
         compose.setContent {
             OttoTheme {
-                HomeScreen(listOf(daily), HomeCar.Own(daily), Units.UsCustomary, callLive = false, CarPicks({}, {}, {}), shown, onCall = {}, onGo = { went += it }, onShown = {})
+                HomeScreen(listOf(daily), HomeCar.Own(daily), Units.UsCustomary, callLive = false, CarPicks({}, {}, {}), shown, rateAsk = null, onRate = { _, _ -> }, onCall = {}, onGo = { went += it }, onShown = {})
             }
         }
         words.forEach { (lamp, word) ->

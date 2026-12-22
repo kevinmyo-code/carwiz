@@ -91,8 +91,9 @@ internal val HONDA_PLAYBOOKS = listOf(
             Cause("rarely, the engine computer", RepairKind.Computer),
         ),
         test = null,
-        fix = "The engine computer uses the detector to run the alternator, so a bad one can cause odd idle or charging. Check the fuse and " +
-            "the detector's connector, then replace the detector. P1297 means its signal is low, and P1298 means it is high. $NO_LIVE_VALUE",
+        fix = "The engine computer uses the detector to run the alternator, so a bad one can cause odd idle or charging. P1297 means its " +
+            "signal is low, and P1298 means it is high. $DETECTOR_BATTERY_FIRST Check its fuse and its connector, then replace the detector. " +
+            "Afterward, warm the engine up and let it idle for 10 minutes with everything switched off, so it learns its idle again. $NO_LIVE_VALUE",
         cost = CostRange(lowUsd = 25, highUsd = 450),
     ),
     CodePlaybook(
@@ -121,8 +122,9 @@ internal val HONDA_PLAYBOOKS = listOf(
         ),
         test = null,
         fix = "Find where the sensor lives first. On 1990s Civics and Integras it is built into the distributor, so a dead sensor means a new " +
-            "distributor. On the K-series it is a separate sensor by the cams. Check the plug and wiring first. P1361 and P1381 mean " +
-            "the signal drops out now and then, so noise or a loose plug fits. P1362 and P1382 mean no signal at all. $NO_LIVE_VALUE",
+            "distributor, with its timing set by a timing light. On the K-series it is a separate sensor by the cams. Check the plug and wiring " +
+            "first. P1361 and P1381 mean the signal drops out now and then, so noise or a loose plug fits. P1362 and P1382 mean no signal " +
+            "at all. $NO_LIVE_VALUE",
         cost = CostRange(lowUsd = 150, highUsd = 1_320),
     ),
     CodePlaybook(
@@ -149,8 +151,8 @@ internal val HONDA_PLAYBOOKS = listOf(
         ),
         test = null,
         fix = "This is a fuel vapor leak on the canister side, so a new fuel cap will not fix it. Look at the charcoal canister, its hoses, and " +
-            "the valves on it, which on many of these cars sit under the car and rust. With the valves powered, each should click. " +
-            "Then ask a shop for a smoke test of the canister side. $EVAP_COLD_CHECK",
+            "the valves on it, which on many of these cars sit under the car and rust. To test them, $EVAP_VALVE_CLICK Then ask for a smoke " +
+            "test of the canister side. $EVAP_COLD_CHECK",
         cost = CostRange(lowUsd = 50, highUsd = 600),
     ),
     CodePlaybook(
@@ -182,13 +184,14 @@ internal val HONDA_PLAYBOOKS = listOf(
     CodePlaybook(
         codes = codes("P1607"),
         causes = listOf(
+            Cause("a weak battery", RepairKind.Other),
             Cause("a fault inside the engine computer", RepairKind.Computer),
         ),
         test = null,
-        fix = "The engine computer failed its own self-check. Clear the code, switch the key on, and wait 40 seconds. If it stays away, it " +
-            "was a passing glitch. If it returns, ask a dealer for a software update first. If that fails, the computer needs replacing, " +
-            "and the new one must match the car.",
-        cost = CostRange(lowUsd = 300, highUsd = 1_500),
+        fix = "The engine computer failed its own self-check. Honda says a low battery alone can set this code, so if the car has been slow to " +
+            "start, have the battery tested first. Then clear the code, switch the key on, and wait 40 seconds. If the code returns, ask a dealer " +
+            "for a software update. If that fails, the computer needs replacing, and the new one must match the car.",
+        cost = CostRange(lowUsd = 100, highUsd = 1_500),
     ),
     CodePlaybook(
         codes = codes("P1705", "P1706"),
@@ -198,9 +201,10 @@ internal val HONDA_PLAYBOOKS = listOf(
             Cause("rarely, the engine computer", RepairKind.Computer),
         ),
         test = null,
-        fix = "Only automatics set these codes. With the key on, move the lever through every position and watch the gear lights on the " +
-            "dash. More than one light at once fits P1705, and no light fits P1706. If both codes are stored, solve P1705 first. Check the " +
-            "switch's connector, then set or replace the switch. $NO_LIVE_VALUE",
+        fix = "Only automatics set these codes. Set the parking brake and hold the foot brake, because the car can roll once the lever leaves " +
+            "Park. With the key on and the engine off, move the lever through every position and watch the gear lights on the dash. More " +
+            "than one light at once fits P1705, and no light fits P1706. If both codes are stored, solve P1705 first. Check the switch's " +
+            "connector, then set or replace the switch. $NO_LIVE_VALUE",
         cost = CostRange(lowUsd = 130, highUsd = 1_200),
     ),
 )

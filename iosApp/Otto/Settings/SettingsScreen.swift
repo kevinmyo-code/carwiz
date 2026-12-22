@@ -10,6 +10,8 @@ struct SettingsScreen: View {
     let onPastCalls: () -> Void
     let helpImprove: Bool
     let onHelpImprove: (Bool) -> Void
+    let recallAlerts: Bool
+    let onRecallAlerts: (Bool) -> Void
     let remembers: Bool
     let onRemembers: (Bool) -> Void
     let onOpenMemory: () -> Void
@@ -59,6 +61,14 @@ struct SettingsScreen: View {
                             help: Words.helpImproveAbout,
                             on: helpImprove,
                             onChange: onHelpImprove
+                        )
+                    }
+                    Block(head: Words.settingsNotifications, spacing: 0) {
+                        SwitchRow(
+                            title: Words.recallAlerts,
+                            help: Words.recallAlertsAbout,
+                            on: recallAlerts,
+                            onChange: onRecallAlerts
                         )
                     }
                     Block(head: Words.settingsData, spacing: 0) {

@@ -11,6 +11,7 @@ message names the fix. Ruby source is read by Ruby's own parser, so `ruby` must 
 Exit code 0 means every check passed. Exit code 1 lists each failure as `path:line: message`.
 """
 
+import importlib.util
 import json
 import os
 import re
@@ -94,6 +95,9 @@ SHARED_MAY_IMPORT = {
 }
 TEST_ONLY_MODULES = ("voicetest",)
 
+SIMS = "tools/sims"
+SIM_FEATURES = f"{SIMS}/features.json"
+
 
 def tracked_files():
 	out = subprocess.run(
@@ -139,6 +143,17 @@ def check_json(files, fail):
 				json.loads(text or "")
 			except ValueError as error:
 				fail(path, 0, f"JSON does not parse: {error}")
+
+
+def check_sim_coverage(files, fail):
+	if SIM_FEATURES not in files:
+		return
+	spec = importlib.util.spec_from_file_location("sim_coverage", ROOT / SIMS / "coverage.py")
+	coverage = importlib.util.module_from_spec(spec)
+	spec.loader.exec_module(coverage)
+	sims = ROOT / SIMS
+	for problem in coverage.problems(coverage.features(sims), coverage.journeys(sims)):
+		fail(SIM_FEATURES, 0, f"{problem}. `python {SIMS}/coverage.py` prints which journey turns cover each feature.")
 
 
 def hook_commands(node):
@@ -336,6 +351,7 @@ def main():
 	check_master_base(os.environ, fail)
 	check_content(files, fail)
 	check_json(files, fail)
+	check_sim_coverage(files, fail)
 	check_hook_paths(fail)
 	check_mcp_tools(files, fail)
 	check_skills(files, fail)

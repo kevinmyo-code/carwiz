@@ -1,6 +1,6 @@
 # When the server is down
 
-Follow these steps when the alarm opens an issue titled "Otto's server is down". Otto cannot start a call without the server, because each call gets its voice keys there.
+Follow these steps when you get an email whose title starts with `ALARM: "Otto's server"`, or an issue titled "Otto's server is down". Otto cannot start a call without the server, because each call gets its voice keys there.
 
 The steps come from the AWS pages at the end, read on 2026-12-22. Nobody has run the rollback or the restore on the live account yet.
 
@@ -19,7 +19,7 @@ The steps come from the AWS pages at the end, read on 2026-12-22. Nobody has run
 
 	| `/up` | `/install` | What is down | What to do |
 	| --- | --- | --- | --- |
-	| 200 | 401 | Nothing | Wait for the alarm to close the issue. |
+	| 200 | 401 | Nothing | Nothing. The alarm ends by itself. |
 	| 200 | 500 | The database | Open `carwiz-db` in the [RDS console](https://console.aws.amazon.com/rds/), and read its status and its events. If it does not come back, [restore the database](#restore-the-database). |
 	| Another answer, or none | Another answer, or none | The server | If a deploy went live just before, [roll back the server](#roll-back-the-server). If not, [deploy the same code again](aws-setup.md#deploy-the-backend), which starts a new container. |
 
@@ -111,20 +111,66 @@ Until then, take a snapshot before a risky change. RDS keeps a snapshot until yo
 aws rds create-db-snapshot --db-instance-identifier carwiz-db --db-snapshot-identifier before-<change>
 ```
 
-## How the alarm works
+## How the alarms work
 
-- The `uptime` workflow runs `tools/uptime/watch_server.py` every 15 minutes. GitHub can start a scheduled run late, or skip one.
-- The script sends the `/install` question above, and anything but a 401 counts as down. It asks up to 5 times over 4 minutes, so a short interruption raises no alarm.
-- When the server stays down, the script opens one issue with the label `outage` and assigns it to the repository's owner, so GitHub notifies them. When the server works again, the script comments on its issue and closes it.
-- When the script itself fails, its run is red, and GitHub emails the person who last changed the schedule.
-- GitHub turns a schedule off after 60 days without activity in a public repository.
-- The runs are free while the repository is public. In a private repository, about 2,900 runs a month at $0.002 each cost about $6 a month.
+Two alarms ask the server the `/install` question above. Anything but a 401 counts as down.
 
-To test that the alarm reaches you, start a drill. It opens an issue titled "Only a test of the server alarm" and closes it at once. GitHub sends about three emails for it, so tell Kevin before you start one:
+The alarm on AWS is off until Kevin [turns it on](#turn-on-the-alarm-on-aws). Until then, only the alarm on GitHub runs.
+
+| | On AWS | On GitHub |
+| --- | --- | --- |
+| What it is | The stack `otto-server-alarm`, from `infra/server-alarm.yaml` | The `uptime` workflow, which runs `tools/uptime/watch_server.py` |
+| When it asks | Every minute | When GitHub starts the workflow, often only twice a day |
+| When it raises the alarm | After 5 wrong answers in a row | After 5 wrong answers within 4 minutes |
+| How it tells Kevin | An email whose title starts with `ALARM: "Otto's server"` | An issue titled "Otto's server is down", which GitHub emails |
+| When the server works again | An email whose title starts with `OK: "Otto's server"` | It closes the issue, and GitHub emails that too |
+| What it costs | Nothing, within AWS's free monthly allowances | Nothing in a public repository, and $0.002 a run in a private one |
+
+The alarm on AWS is the fast one. It runs in Oregon, `us-west-2`, so it still works when the server's region is down. When nothing asks the server any more, Kevin gets an email whose title starts with `INSUFFICIENT_DATA: "Otto's server"`.
+
+The alarm on GitHub looks from outside AWS, for the day when AWS closes the account and the first alarm with it. It is slow, because GitHub drops most scheduled runs. Its schedule asks for a run every 15 minutes. In a count of 636 public workflows from the week of 2026-11-28, 86% ran 3 times a day or less, whatever their schedule asked for. Here, GitHub started none of the first 7 runs on 2026-12-22. This command counts the runs that it did start:
 
 ```
-gh workflow run uptime.yml --repo kevinmyo-code/carwiz -f drill=true
+gh api "repos/kevinmyo-code/carwiz/actions/runs?event=schedule" --jq .total_count
 ```
+
+GitHub also turns a schedule off after 60 days without activity in a public repository.
+
+### Turn on the alarm on AWS
+
+1. Deploy the template from the laptop. Put the server's address after `Server=`, with `https://` in front and no slash at the end.
+
+	```
+	aws cloudformation deploy --profile carwiz --region us-west-2 \
+	  --stack-name otto-server-alarm --template-file infra/server-alarm.yaml \
+	  --capabilities CAPABILITY_IAM \
+	  --parameter-overrides AlertEmail=<your email> Server=https://<server>
+	```
+
+2. Within 2 days, open the confirmation link that AWS emails. No alarm reaches you before that.
+3. Check that the alarm says `OK`:
+
+	```
+	aws cloudwatch describe-alarms --profile carwiz --region us-west-2 \
+	  --alarm-names "Otto's server" --query "MetricAlarms[].StateValue" --output text
+	```
+
+### Test an alarm
+
+The emails of a test can pass for a real outage, so tell Kevin before you start one.
+
+- On AWS, this command sends the real alarm email. CloudWatch then puts the true state back, often within seconds, and sends the `OK` email.
+
+	```
+	aws cloudwatch set-alarm-state --profile carwiz --region us-west-2 \
+	  --alarm-name "Otto's server" --state-value ALARM --state-reason "Only a test"
+	```
+
+- On GitHub, this command opens an issue titled "Only a test of the server alarm" and closes it at once. GitHub sends about three emails for it.
+
+	```
+	gh workflow run uptime.yml --repo kevinmyo-code/carwiz -f drill=true
+	```
 
 Sources:
 
@@ -134,4 +180,7 @@ Sources:
 - Backup retention: https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_WorkingWithAutomatedBackups.BackupRetention.html
 - The end of the Free plan: https://docs.aws.amazon.com/awsaccountbilling/latest/aboutv2/free-tier-plans.html
 - Scheduled workflows: https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule
+- The count of scheduled workflows, by a company that sells another scheduler: https://runwisp.com/blog/github-actions-cron-every-5-minutes/
+- Test an alarm on AWS: https://docs.aws.amazon.com/AmazonCloudWatch/latest/APIReference/API_SetAlarmState.html
+- Free allowances of the alarm on AWS: https://aws.amazon.com/lambda/pricing/, https://aws.amazon.com/cloudwatch/pricing/, and https://aws.amazon.com/sns/faqs/
 - Price of a run: https://docs.github.com/en/billing/reference/actions-runner-pricing

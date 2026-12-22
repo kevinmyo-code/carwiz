@@ -23,7 +23,7 @@ Otto runs on Android phones and on iPhones. The iPhone app does less today: it c
 - Otto keeps the text of each call on your phone for 1 year, and you can delete any call sooner.
 - When **Remember between calls** is on, Otto keeps short notes from your calls on your phone, so that later calls can use them. After each call, the call's text goes from your phone to Amazon Bedrock once more to pick those notes. You see and delete every note in **What Otto remembers**, and you can turn the switch off.
 - To keep scripts from posing as phones and using up Otto's paid services, the app asks Google or Apple to confirm that it is the real Otto app on a real phone, and sends the answer to our server. See [checking that the app is real](#checking-that-the-app-is-real-with-google-or-apple).
-- Otto reads no location, shows no ads, and contains no analytics or advertising code.
+- Otto reads no location, shows no ads, and contains no analytics or advertising code. When **Help improve Otto** is on, Otto sends a report to Google's Firebase Crashlytics when it crashes. See [crash reports](#crash-reports).
 - **Delete my data** in Settings deletes what our server keeps about your phone, then what Otto keeps on your phone.
 
 ## What Otto keeps on your phone
@@ -35,9 +35,9 @@ Otto stores these files in its private app storage. Other apps cannot read them.
 | Your garage | Each car's name, its VIN, the make, model, year, fuel, engine, trim, series, body style, drive type, and transmission decoded from the VIN, with any warning that the decode may be wrong, the last odometer reading the user gave, the last odometer reading from the car, and every scan. It also holds the name you asked Otto to call you, or that you would rather not say. Otto reads it from your answer when it takes notes after the call, and the name goes to Otto's language model during later calls. A scan holds its time, the VIN, the trouble codes, the check-engine light state, the readiness monitors, and the odometer when the car reports it. When a scan finds a stored trouble code, it also holds the freeze frame: the code that made the car save it, and the readings the car saved with it, such as engine speed and coolant temperature. The freeze frame is stored on your phone and goes to Otto's language model during a call, like the car's scans. It is deleted with its car and by **Delete my data**. Each car also has a maintenance log: each service you told Otto about, such as an oil change, with when it was done, the mileage if you gave it, and whether it came from a call or the app. The log also notes when you skipped a question about a service, so that Otto waits 30 days before it asks again. Each car also keeps Otto's diagnoses. After a call about a trouble code, Otto keeps the codes it discussed and the kinds of repair it named as likely causes, such as a vacuum leak or a mass airflow sensor, in its order, with when the call started and the car's last odometer reading. Otto reads them from the model's answer when it takes notes after the call, so it keeps none while **Remember between calls** is off. When you say a repair in the maintenance log was for a diagnosed code, the diagnosis also keeps that log entry and the kind of repair, and later scans mark it confirmed or note which codes came back, with when. The diagnosis also records whether that result was sent to our server, or will be. See [fix results](#fix-results). A car keeps its newest 20. A diagnosis stays on your phone and is deleted with its car and by **Delete my data**. |
 | Drive recordings | While Otto is connected to a car in your garage on a drive, it records every 10 seconds whichever of these readings the car reports: coolant temperature, the fuel trims, vehicle speed, and the car's voltage. It also records the trouble codes that the car set during the drive, and when the drive started and ended. The recordings stay on your phone and are not sent anywhere. Otto deletes each one after 30 days, deletes a car's recordings with the car, and deletes them all with **Delete my data**. Otto records nothing for a car that is not in your garage. |
 | Your adapters | For each adapter: its Bluetooth address, its name, the identity text it reports, and how it answered Otto's set-up commands. Otto also remembers which adapter you connected last, so it can reconnect after a restart. |
-| Past calls | The text of each call: what you said or typed, what Otto said, when each line was said, and a note where you sent a photo. Each call also records when it started, how long it lasted, and which car it was about. The photo itself is not kept. |
+| Past calls | The text of each call: what you said or typed, what Otto said, when each line was said, and a note where you sent a photo. Each call also records when it started, how long it lasted, and which car it was about. The photo itself is not kept. If you rate a call, it also keeps your rating: thumbs up, thumbs down with the reason you picked, or that you closed the question. The rating stays on your phone and is not sent anywhere. |
 | Otto's notes from your calls | A short profile of how you deal with your car: how much you do yourself, your tools, how much detail you want, whether you prefer a shop, roughly the most you want to spend on one repair, and the name of the shop you trust, with its town or street if you said it, each with the call that set it; short facts about you, such as how you use your car; short facts about each car in your garage; open issues on each car, such as a noise you described, with whether each is still open; and a one-line note for each call. Each note records which calls it came from, by the time each call started. Otto also records, for each call made while **Remember between calls** is on, when it started and whether notes were taken from it, without any words. See [Otto's memory](#ottos-memory). |
-| Settings | Your appearance choice, your "Help improve Otto" choice, and your "Remember between calls" choice. |
+| Settings | Your appearance choice, your "Help improve Otto" choice, your "Remember between calls" choice, and your "Recall alerts" choice. |
 | An install token | A random code that lets the app use our server. It is encrypted with a key that stays in your phone's secure key store, a part of the phone that keeps keys from being copied out. |
 | A debug log | Technical events, such as Bluetooth connections, adapter replies, and how long each step of a call took. It can hold your adapter's name and Bluetooth address. It does not hold your VIN, the names you give your cars, or the words of your calls. It is at most about 3 MB, and the oldest part is deleted as new lines are added. |
 | Car photos | A photo you choose for a car in your garage, shown on its screens. It stays on your phone and is never sent. It is deleted with its car and by **Delete my data**. |
@@ -128,6 +128,21 @@ During a call, Otto looks up the safety recalls and owner complaint counts for y
 
 The records that come back are public NHTSA data. Otto keeps them in memory for the call only and stores none on the phone. They reach Otto's language model as part of the call, like the car's other facts. Our server's request logs record the address requested, and that address holds the make, model, and year.
 
+### Recall alerts, from your phone to our server and Firebase
+
+When **Recall alerts** is on, Otto tells you about a new safety recall for a car in your garage with a notification. To do that, the app sends our server, with your install token:
+
+- a push token, a random code from Firebase Cloud Messaging that lets our server address a notification to this copy of the app,
+- each garage car's year, make, and model, at most 10 cars, never its VIN, its name, or its odometer,
+- your phone's time zone, so that no notification arrives between 9 PM and 8 AM,
+- the app's version and platform, and whether **Recall alerts** is on.
+
+Once an hour, our server looks up each car's recalls with NHTSA, as in [recall lookups](#recall-lookups-through-our-server-to-the-us-government). When NHTSA lists a recall that the car did not have before, the server sends one notification through Firebase Cloud Messaging, a service of Google. On an iPhone, Firebase hands it to Apple's push service. The notification holds the car's year, make, and model and the recalled part. Otto sends at most one notification a day. Google's privacy policy is at <https://policies.google.com/privacy>, and Firebase's privacy and security page is at <https://firebase.google.com/support/privacy>.
+
+The Firebase Cloud Messaging library on the phone gets its push token from Google. Otto turns off Firebase's automatic data collection and uses no Firebase Analytics.
+
+Turn **Recall alerts** off in **Settings** to stop recall notifications. The server then stops looking up recalls for your cars. **Delete my data** deletes the push token and the car list from our server.
+
 ### When you check another car
 
 You can ask Otto about a car that is not yours, such as a friend's car or a car you might buy. Otto calls it a guest car. A guest car is never added to your garage, and nothing Otto reads from it is saved on your phone, with one exception: if the adapter reads a VIN that belongs to a car in your garage, the scan is saved on that car as usual.
@@ -190,6 +205,7 @@ Our server runs on Amazon Web Services in Ohio, in the United States. Its databa
 | Diagnostic logs sent while **Help improve Otto** was on: the install id, a random id for each batch, the app's version, the platform, how many lines the phone dropped, the time it was sent, and each line with its time and kind. See [diagnostic logs](#diagnostic-logs) for what a line holds. | To find and fix problems with adapters, Bluetooth connections, scans, and drive watching across all phones. | 90 days from when it was sent, then deleted by a daily job. |
 | For each recall lookup: the install id, the hour, and how many lookups the install made in that hour | To limit recall lookups to 30 an hour for each install. | Until the install's next lookup in a later hour, or until the install is deleted. |
 | Request logs: the time, the address requested, and how long each step took. For a recall lookup, the address holds the car's make, model, and year. The logs hold no IP address. | To run and fix the server. | Up to 4 days. Amazon Lightsail, which runs our server, keeps the latest 3 days of logs and replaces older entries. |
+| For recall alerts: the install id, the push token, the platform, the phone's time zone, the app's version, whether **Recall alerts** is on, each garage car's year, make, and model, the NHTSA campaign numbers already known for each car, and the time of each notification sent | To send a notification only for a recall that is new for that car, at most once a day and not at night. See [recall alerts](#recall-alerts-from-your-phone-to-our-server-and-firebase). | Until the app sends a new list, Firebase says the push token no longer works, or the install is deleted. |
 | NHTSA's recalls and complaint counts for each make, model, and year that any install asked about. The counts hold no complaint text, VIN, place, or name. | To answer the next lookup of the same car without asking NHTSA again. These records are not linked to any install. | Refreshed after 7 days. Kept until replaced. |
 
 Unless you sign in, the install id is not linked to your name or to a Google or Apple account. If you sign in, our server links the install to an account that holds the provider, the provider's id for you, and the name, and no email address. The server never receives the audio, words, or photos of a call. It does not log the call text or notes that earlier versions of the app sent through it to Gemini, or the car's facts, the question, or the answer of a deeper look.
@@ -242,6 +258,16 @@ While the switch is on, Otto also sends its diagnostic log to our server, so our
 - **Delete my uploaded transcripts** deletes them, and so does **Delete my data**.
 - The iPhone app has the same switch and sends the same kind of log.
 
+### Crash reports
+
+While the switch is on, Otto also sends a report to Firebase Crashlytics, Google's crash reporting service, when the app crashes, so our team can find and fix the crash. Google processes the reports for us and does not use them for ads.
+
+- A report holds the stack trace, which names the code that failed, the app's version, the phone's model, its Android or iOS version, free memory and storage, whether the app was in front, and two random ids that Firebase makes for this install: a Crashlytics installation id and a Firebase installation id. Our team uses them to count how many installs a crash hits.
+- A report holds no words of your calls, no VIN, no names you gave your cars, no location, no photos, and no audio. Otto adds nothing of its own to a report, and it is not linked to your install id on our server.
+- Otto sends a crash report the next time it opens after the crash. While the switch is off, Otto sends no crash reports and deletes any report it kept on the phone.
+- Crashlytics keeps crash reports and their ids for 90 days, then Google starts deleting them. **Delete my data** and **Delete my uploaded transcripts** do not reach them, because the reports are not linked to your install id.
+- The iPhone app has the same switch and sends the same kind of report.
+
 Issue reports are separate from this switch. See [issue reports](#issue-reports-you-send-to-our-server-and-github).
 
 
@@ -261,6 +287,7 @@ Otto's memory is on your phone only. On Android it is not backed up and does not
 - **Uploaded call transcripts.** Our server deletes each one after 1 year. In **Settings**, tap **Delete my uploaded transcripts** to delete them sooner.
 - **Fix results.** Our server deletes each one after 1 year. **Delete my data** deletes them sooner.
 - **Uploaded diagnostic logs.** Our server deletes each batch after 90 days. **Delete my uploaded transcripts** and **Delete my data** delete them sooner.
+- **Crash reports.** Firebase Crashlytics keeps each one for 90 days. See [crash reports](#crash-reports).
 - **One call.** Open the call and tap **Delete this call**. This also deletes the copy on our server, the call's note, and each fact or issue that Otto learned only from that call. Deleting a call also undoes what it changed, when another call still on your phone gave the fact or issue its earlier form: a fact or issue that the call reworded goes back to its earlier words, and an issue that the call closed opens again. A fact or issue that another call also learned, changed, or mentioned stays until every call it came from is deleted.
 - **All calls.** In **Past calls**, tap **Delete all calls**. This also deletes the damaged-history copy, if there is one, the copies on our server, and all of Otto's notes with their damaged copy.
 - **A car.** Deleting a car deletes its scans, code history, maintenance log, and diagnoses too, and what Otto remembers about that car.
@@ -307,7 +334,7 @@ Otto keeps these in its Application Support folder, which other apps cannot read
 
 | What | What it holds |
 | --- | --- |
-| Past calls | The text of each call: what you said or typed, what Otto said, when each line was said, and a note where you sent a photo. Each call also records when it started, how long it lasted, and the car it was about. |
+| Past calls | The text of each call: what you said or typed, what Otto said, when each line was said, and a note where you sent a photo. Each call also records when it started, how long it lasted, and the car it was about. If you rate a call, it also keeps your rating: thumbs up, thumbs down with the reason you picked, or that you closed the question. The rating stays on your iPhone and is not sent anywhere. |
 | Otto's notes from your calls | Your profile, short facts about you, and a one-line note for each call, with the calls each note came from, and facts and open issues about each car in your garage, as on Android. |
 | Your garage | The name you asked Otto to call you, as on Android. Your cars, with the names you give them and their VINs, their scans: trouble codes, monitor readiness, and the odometer the car reports, and each car's maintenance log, as on Android. |
 | Car photos | A photo you choose for a car in your garage. It stays on your iPhone and is never sent. It is deleted with its car and by **Delete my data**. |
@@ -328,8 +355,9 @@ The iPhone app keeps the same debug log as Android, at most about 3 MB, and asks
 - Before the first call, the app asks your permission, as in [during a call](#during-a-call-from-your-phone-to-cartesia-and-amazon-bedrock). Until you agree, it sends Cartesia nothing, and it sends Amazon Bedrock only the empty request from [when you open the home screen](#when-you-open-the-home-screen-to-our-server-and-amazon-bedrock).
 - During a call, the sound from your microphone goes to Cartesia, and your words and Otto's earlier replies go to Amazon Bedrock, straight from your phone, as in [during a call](#during-a-call-from-your-phone-to-cartesia-and-amazon-bedrock). Otto's replies go to Cartesia to be spoken. The iPhone app sends your selected car's facts, scans, maintenance log, and live readings, as the Android app does. Photos that you send in a call, from the camera or from your library, go to Amazon Bedrock, as on Android.
 - When **Remember between calls** is on, a call also sends some of Otto's notes from earlier calls, and after the call its text goes to Amazon Bedrock once more to pick notes, as in [after a call](#after-a-call-to-remember-it-from-your-phone-to-amazon-bedrock). Those notes can name the car the call was about.
-- When **Help improve Otto** is on, the app sends the text of each call to our server after it ends, as in [call transcripts](#call-transcripts-and-help-improve-otto), each fix result, as in [fix results](#fix-results), and its diagnostic log, as in [diagnostic logs](#diagnostic-logs). It is on by default, and the switch is in **Settings**.
+- When **Help improve Otto** is on, the app sends the text of each call to our server after it ends, as in [call transcripts](#call-transcripts-and-help-improve-otto), each fix result, as in [fix results](#fix-results), its diagnostic log, as in [diagnostic logs](#diagnostic-logs), and a report to Firebase Crashlytics when it crashes, as in [crash reports](#crash-reports). It is on by default, and the switch is in **Settings**.
 - During a call, Otto looks up recalls and owner complaint counts for your car through our server, with only its make, model, and year, as in [recall lookups](#recall-lookups-through-our-server-to-the-us-government).
+- When **Recall alerts** is on, the app sends our server a push token, your time zone, and each garage car's year, make, and model, and Apple's push service delivers recall notifications through Firebase, as in [recall alerts](#recall-alerts-from-your-phone-to-our-server-and-firebase).
 - When the home screen opens, the app gets ready for your next call, as in [when you open the home screen](#when-you-open-the-home-screen-to-our-server-and-amazon-bedrock).
 - When the app asks our server for the keys of a call, which it also does when the home screen opens, it may ask Apple to certify that it is the real Otto app, as in [checking that the app is real](#checking-that-the-app-is-real-with-google-or-apple).
 
@@ -351,6 +379,7 @@ The iPhone app asks for four permissions:
 - Bluetooth, to find and connect to your OBD2 adapter, also while Otto is off screen. iOS asks at your first scan. Otto never uses Bluetooth to find your location.
 - Notifications, to show you car alerts, such as a new trouble code or an engine running hot. iOS asks when you look for an adapter. Your iPhone makes these alerts itself, so they do not go through our server.
 - The camera, to take a photo of your car, or one to show Otto during a call. iOS asks the first time you open the camera. Choosing a photo from your library needs no permission, because iOS shows its own picker.
+- Notifications, for recall alerts. iOS asks when you add a car.
 
 ## Permissions
 
@@ -361,7 +390,7 @@ These are the Android app's permissions. For the iPhone, see [the iPhone app](#t
 | Nearby devices (Bluetooth scan and connect), Android 12 and later | To find and connect to your OBD2 adapter. Otto declares that it never uses the Bluetooth scan to find your location. |
 | Location, Android 11 and earlier | Android 11 and earlier let an app find Bluetooth devices only with location permission. Otto asks for it only on those versions, checks only whether location is switched on, and never reads where you are. |
 | Microphone | So that Otto can hear you during a call. Without it, a call works as typed chat only. |
-| Notifications, Android 13 and later | To show a notification while a call is on or Otto is connected to your car. |
+| Notifications, Android 13 and later | To show a notification while a call is on or Otto is connected to your car, and to show recall alerts. |
 | Foreground service | To keep a call and the adapter link running when you leave the app. A foreground service is work that Android lets an app keep doing in the background while it shows a notification. |
 | Internet | To reach our server and the NHTSA VIN service. |
 
@@ -371,7 +400,7 @@ These are the Android app's permissions. For the iPhone, see [the iPhone app](#t
 - It does not record or keep audio.
 - It does not read your location.
 - It does not sell your data or show ads.
-- It contains no analytics, crash reporting, or advertising code.
+- It contains no analytics or advertising code. Its only third-party reporting code is Firebase Crashlytics, which sends crash reports only while **Help improve Otto** is on.
 
 ## Children
 
