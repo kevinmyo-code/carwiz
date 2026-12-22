@@ -35,7 +35,7 @@ The owner chose pstack on 2026-12-11. pstack is Lauren Tan's agent workflow, ven
 Follow [the team workflow](docs/proposals/team-workflow.md), which is decided. These rules also hold.
 
 - Work lands on `dev` by pull request. Never push to `dev` or `master` directly.
-- GitHub deletes a branch when its pull request merges. Delete your branch yourself when its pull request is abandoned. Never leave a finished branch on GitHub, and never hold more than 10 branches besides `dev` and `master`. If you cannot delete one, ask Kevin to.
+- GitHub deletes a branch when its pull request merges, or when another merged pull request has all of its commits. See [branching](docs/proposals/team-workflow.md#branching). Delete your branch yourself when its pull request is abandoned. Never leave a finished branch on GitHub, and never hold more than 10 branches besides `dev` and `master`. If you cannot delete one, ask Kevin to.
 - A pull request that changes something Android users can notice adds one plain sentence for them in `docs/play/whats-new/`, which becomes Google Play's "What's new". See [the release notes](docs/release.md#how-the-release-notes-are-made).
 - Make one logical change in each commit. Add files by path, not with `git add -A`.
 - Android and iPhone ship the same features at the same time. A user-facing feature lands on both apps before a release. A pull request for one app names its partner pull request or issue, and the release waits for both. See [parity](docs/proposals/team-workflow.md#android-and-iphone-parity).
@@ -49,7 +49,7 @@ Follow [the team workflow](docs/proposals/team-workflow.md), which is decided. T
 | `.claude/rules/` | Rules that load in every session. |
 | `tools/` | The repository check and its self-tests, the hook script, the server alarm, the fixed clip renderer, the model gates, the call simulations, the simulated car for filming, and the vendoring scripts. The gates, the simulations, and the filming car each have a readme, [gates](tools/gates/README.md), [simulations](tools/sims/README.md), and [filming](tools/promo/README.md). |
 | `scripts/setup-android-sdk.sh` | Installs the Android SDK in a cloud session. |
-| `.github/workflows/` | CI, the direct-push flag, the Play bundle for internal testing, the release on each merge to `master` ([release guide](docs/release.md)), the backend deploy ([AWS setup](docs/aws-setup.md#deploy-the-backend)), and the server alarm ([when the server is down](docs/server-down.md)). |
+| `.github/workflows/` | CI, the direct-push flag, the cleanup of merged branches, the Play bundle for internal testing, the release on each merge to `master` ([release guide](docs/release.md)), the backend deploy ([AWS setup](docs/aws-setup.md#deploy-the-backend)), and the server alarm ([when the server is down](docs/server-down.md)). |
 | `androidApp/` | The Android app, in Jetpack Compose. Its application id is `com.kevinmyo.otto`. The Kotlin packages stay under `app.otto`. |
 | `shared/` | The Kotlin Multiplatform modules. The module table in `.claude/rules/code-structure.md` says what each holds. |
 | `iosApp/`, `.github/workflows/ios.yml` | The SwiftUI iPhone app and its simulator build, on GitHub Actions. `codemagic.yaml` holds the same build for Codemagic. See [the iOS build](docs/ios.md). |
