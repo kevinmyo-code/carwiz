@@ -34,7 +34,7 @@ class ReadyAdapter internal constructor(private val elm: Elm327, val profile: Ad
         when (val found = carForAScan()) {
             is CarForAScan.NoCar -> ScanOutcome.NoCar(profile)
             is CarForAScan.NewStandard -> ScanOutcome.NewStandard(profile)
-            is CarForAScan.Found -> scanned(found.car.scan(asks))
+            is CarForAScan.Found -> scanned(found.car.onItsProtocol().scan(asks))
         }
     } catch (_: LinkClosedException) {
         elm.log("link closed")
@@ -53,16 +53,16 @@ class ReadyAdapter internal constructor(private val elm: Elm327, val profile: Ad
 
     suspend fun live(pid: LivePid): Reading<Double> = withCar { it.live(pid) }
 
-    suspend fun codes(kind: CodeKind): Reading<List<DtcCode>> = withCar { it.behindScans().codes(kind) }
+    suspend fun codes(kind: CodeKind): Reading<List<DtcCode>> = withCar { it.onItsProtocol().behindScans().codes(kind) }
 
     suspend fun clearCodes(): ClearReply = when (val found = carAfterScans()) {
-        is Reading.NotRead -> ClearReply.NotAnswered(found)
+        is Reading.NotRead -> ClearReply.SpeedUnknown(found)
         is Reading.Read -> found.value.behindScans().clearCodes()
     }
 
     suspend fun freezeFrame(): Reading<FreezeFrame> = withCar { it.behindScans().freezeFrame() }
 
-    suspend fun monitorTests(): Reading<MonitorTests> = withCar { it.behindScans().monitorTests() }
+    suspend fun monitorTests(): Reading<MonitorTests> = withCar { it.onItsProtocol().behindScans().monitorTests() }
 
     suspend fun odometer(): Reading<CarOdometer> = withCar { it.behindScans().odometer() }
 
@@ -71,6 +71,11 @@ class ReadyAdapter internal constructor(private val elm: Elm327, val profile: Ad
     suspend fun nudge() = elm.sendUnloggedIfAnswered(ASK_IDENTITY, Elm327.AT_REPLY)
 
     private fun Car.behindScans(): Car = waitingBeforeEachRequest { scansRunning.first { it == 0 } }
+
+    private suspend fun Car.onItsProtocol(): Car {
+        if (protocol != null) return this
+        return finding.withLock { car?.takeIf { it.protocol != null } ?: elm.carOnItsProtocol().also { car = it } }
+    }
 
     private suspend fun <T> withCar(read: suspend (Car) -> Reading<T>): Reading<T> = when (val found = carAfterScans()) {
         is Reading.NotRead -> found
@@ -139,14 +144,18 @@ suspend fun <T> ByteLink.openAdapter(
 
 private suspend fun Car.scan(asks: ScanAsks): CarScan {
     val vin = vin()
-    val stored = codes(CodeKind.Stored)
+    val listed = listed(CodeKind.Stored)
+    val pending = codes(CodeKind.Pending)
+    val permanent = codes(CodeKind.Permanent)
+    val readiness = readiness()
+    val stored = storedCodes(listed, readiness)
     return CarScan(
         vin = vin,
         stored = stored,
         freezeFrame = if (stored is Reading.Read && stored.value.isNotEmpty() && asks.frame.wanted(vin, stored.value)) cappedFreezeFrame() else null,
-        pending = codes(CodeKind.Pending),
-        permanent = codes(CodeKind.Permanent),
-        readiness = readiness(),
+        pending = pending,
+        permanent = permanent,
+        readiness = readiness,
         odometer = odometer(),
         sinceCleared = if (asks.sinceCleared == SinceClearedAsk.Read) sinceCodesCleared() else null,
         bmwEngine = if (bmwDmeReadable(vin, protocol)) bmwEngineFaults() else null,

@@ -20,9 +20,9 @@ enum ShareLogbookWords {
     static let pdfFailed = Words.sharePdfFailed
 
     static func model(_ car: GarageShown.Car) -> String {
-        guard case let .decoded(found) = car.about.lookup else { return car.name }
-        let parts = [found.year.map { String($0) }, found.make, found.model].compactMap { $0 }
-        return parts.isEmpty ? car.name : parts.joined(separator: " ")
+        let known = car.about.details
+        guard known.make != nil || known.model != nil else { return car.name }
+        return [known.year.map { String($0) }, known.make, known.model].compactMap { $0 }.joined(separator: " ")
     }
 
     static func vinLine(_ vin: String?) -> String {

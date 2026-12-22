@@ -24,7 +24,7 @@ struct MaintenanceScreen: View {
                 ScrollView {
                     VStack(alignment: .leading, spacing: OttoSpace.apart) {
                         summary
-                        OdometerBlock(odometer: car.about.odometer) { reading = true }
+                        OdometerBlock(odometer: car.about.odometer, notReported: car.about.reportsNoOdometer) { reading = true }
                         upcoming
                         Block(spacing: 0) {
                             OpenRow(name: Words.logbook, line: MaintenanceWords.entries(car.maintenance.log.count), ruled: false, action: onLogbook)

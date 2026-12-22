@@ -14,3 +14,6 @@ internal fun Scan.odometerFromCar(): OdometerFromCar? {
 
 internal fun Scan.odometerWithoutVin(): Boolean =
     (reads.odometer as? Reading.Read)?.value is CarOdometer.Kilometres && reads.vin !is Reading.Read
+
+val SavedCar.reportsNoOdometer: Boolean
+    get() = (scans.lastOrNull()?.reads?.odometer as? Reading.Read)?.value == CarOdometer.NotSupported

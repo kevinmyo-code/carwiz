@@ -113,6 +113,8 @@ The store listing, the screenshots, the App Privacy answers, the review notes, e
    | `ASC_ISSUER_ID` | The Issuer ID above the keys list |
    | `ASC_KEY_P8` | The whole text of the `.p8` file, with its BEGIN and END lines |
 
+   An upload also needs `GOOGLE_SERVICE_INFO_PLIST` for crash reports. See [crash reports](crash-reports.md#set-it-up).
+
 7. Run the `ios-release` workflow on `dev` from the Actions tab with **upload** ticked.
 8. In App Store Connect, under TestFlight, add Kevin to an internal group to install the build in the TestFlight app. Internal testers need no review.
 9. For friends, make an external group, paste the "What to Test" text from the listing, and add the build. The first build goes through beta review, usually about a day. Then share the group's public link. Up to 10,000 testers, with no minimum.
