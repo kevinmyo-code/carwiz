@@ -27,14 +27,16 @@ suspend fun <T> ByteLink.elm327(
 ): T = coroutineScope {
     val elm = Elm327(this@elm327, log, time)
     val pump = launch(start = CoroutineStart.UNDISPATCHED) {
-        incoming.collect(elm::heard)
-        elm.close()
+        try {
+            incoming.collect(elm::heard)
+        } finally {
+            elm.close()
+        }
     }
     try {
         elm.block()
     } finally {
         pump.cancel()
-        elm.close()
     }
 }
 
@@ -150,10 +152,10 @@ class Elm327 internal constructor(
         return resetWhole() && exchange(CAR_PROBE, FIRST_OBD_REPLY) is Reading.Read
     }
 
-    private suspend fun resetWhole(): Boolean {
-        val settings = alone { send -> withContext(NonCancellable) { reset(send, rejected) } }
+    private suspend fun resetWhole(): Boolean = try {
+        alone { send -> withContext(NonCancellable) { reset(send, rejected) } } != null
+    } finally {
         currentCoroutineContext().ensureActive()
-        return settings != null
     }
 
     internal suspend fun reset(send: HeldSend, rejectedBefore: Set<AdapterSetting>): Map<AdapterSetting, SettingReply>? {

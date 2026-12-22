@@ -60,6 +60,21 @@ class AdapterResetTest {
     }
 
     @Test
+    fun aLinkLetGoDuringTheResetEndsAtOnce() = runTest {
+        val adapter = FakeAdapter(backgroundScope, obdLinkCx + running, afterReset = obdLinkCx + running)
+        val link = launch {
+            onReady(adapter) { ready ->
+                adapter.delays = mapOf("ATZ" to 1.seconds)
+                ready.afterTheStarterBlocksTheSearch(adapter)
+            }
+        }
+        delay(500.milliseconds)
+        link.cancelAndJoin()
+        assertEquals(500, testScheduler.currentTime)
+        assertEquals("ATZ", adapter.sent.last())
+    }
+
+    @Test
     fun aReadCancelledDuringTheResetLeavesTheAdapterWithItsSettings() = runTest {
         val adapter = FakeAdapter(backgroundScope, obdLinkCx + running, afterReset = obdLinkCx + running)
         onReady(adapter) { ready ->
