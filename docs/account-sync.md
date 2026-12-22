@@ -129,7 +129,7 @@ The phone makes new marks for a store when it cannot use the old ones:
 - **Delete my data** erased the store.
 - The backend answered `start_over`, because the key changed or its line of changes is shorter than the phone's.
 
-A phone that starts over pulls everything and adds it to what it has. Starting over never deletes anything on either side.
+A phone that starts over pulls everything and adds it to what it has. It takes nothing for deleted on either side.
 
 A damaged file keeps the name of the account that its data belongs to. When even that cannot be read, the app treats the data as another account's, and asks before it uploads any of it. See [another account](#another-account-on-the-same-phone).
 
@@ -170,7 +170,7 @@ A car owns its parts. When the car is deleted, its parts go with it, and a part 
 | Note | The newer one. |
 | Trait | The one learned later. |
 
-The garage's own rules hold for what arrives too. For example, a told model ends an earlier "I don't know" about the model.
+Each phone's own rules hold for what arrives too. For example, a told model ends an earlier "I don't know" about the model, and a car keeps only its newest 200 scans. What the rules remove goes up as a delete in the next round, like any other edit.
 
 ### The same car on two phones
 
@@ -182,7 +182,7 @@ Two cars with no VIN stay two cars. So do two cars that were each synced before 
 
 ### Otto's memory
 
-The memory has rules of its own for each phone: a note goes with its deleted call, old facts age out, and each car keeps a set number of facts. The phone applies them to what arrives too. What they remove goes up as a delete in the next round, like any other edit.
+The memory has such rules too: a note goes with its deleted call, old facts age out, and each car keeps a set number of facts.
 
 - A fact or a note names its car by the account's id. The phone files it under its own id for that car.
 - A fact can arrive before its car. The phone keeps it under the account's id and files it when the car is here.
@@ -191,7 +191,7 @@ The memory has rules of its own for each phone: a note goes with its deleted cal
 
 ## Signing out
 
-When the user signs out, the phone first sends what still waits, for at most 10 seconds. Then it signs out. The cars and the memory stay on the phone, and so do the marks.
+When the user signs out, the phone first sends what still waits, for at most 10 seconds. Then it signs out. What did not get out in that time counts as changed while signed out. The cars and the memory stay on the phone, and so do the marks.
 
 When the same user signs in again, the phone pulls everything once more.
 
@@ -246,6 +246,7 @@ Phones with different versions of the app share one account, so a part's format 
 - A new field is optional, and the app leaves it out of the JSON while it holds its default. Otherwise every phone that updates sees an edit in every part.
 - The fields that make up a logbook entry's key never change. They are the item, the description, the source, the day or the months ago with the time told, the miles, the cost, who did it, and the note.
 - No new kind of part may start its key with `phone`, because receipts use that name.
+- An app deletes from the account what is over its own caps, such as 200 scans for each car. When a new version raises a cap, [make people update](release.md#make-people-update) to it. Otherwise an older app on another phone keeps deleting what is over the old cap.
 - An older app leaves alone what it cannot read, such as a new kind of part or a new service item. After an update, the phone sees that another build wrote its marks and pulls everything once more, so it picks up what the older app left. No one has to raise a version number.
 
 The tests in `shared/garage` and `shared/voice` hold the exact JSON of each part, so that a change to it fails a test.
@@ -280,7 +281,7 @@ What stays on one phone:
 What a user may notice:
 
 - A user cannot sign another phone out. A user who loses a phone can delete the account, which signs every phone out.
-- Something deleted right after a sign-in, before that phone's first round, comes back.
+- Something deleted right after a sign-in, before that phone's first round, comes back. So does something deleted seconds before **Delete my data**, when the delete had not gone up yet.
 - When both phones made the same part before they ever synced, such as a name for the same car, the phones cannot tell which one is newer. The one that is already on the account wins.
 - The page for service intervals saves every interval that it shows. An interval that another phone changes while the page is open is overwritten.
 - **Undo** does nothing for a fact whose car has not arrived yet.
@@ -290,7 +291,6 @@ What a user may notice:
 What the account keeps:
 
 - A deleted record keeps an empty row, so that every phone hears of the delete. The old receipt of a phone that signed out or started over stays too. Both count toward the account's limit of 50,000 rows in each store.
-- After an older copy of a phone's file is put back, the account can keep a part that every phone drops again, such as "I don't know the odometer" from before a reading. No phone shows it.
 
 What the backend can do wrong:
 
