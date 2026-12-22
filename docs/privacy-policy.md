@@ -69,7 +69,7 @@ Before your first call or chat, both apps show a screen that names Cartesia and 
 | The car's maintenance log, and which services Otto has not asked about yet | Amazon Bedrock | Otto answers about your car's upkeep and asks about the services it does not know. |
 | Live readings from the car during the call, such as speed, engine speed, coolant temperature, and fuel trims | Amazon Bedrock | Otto explains how the car runs, including on the road. |
 | Photos that you send in the call, from the camera or from your gallery | Amazon Bedrock | Otto says what it sees. |
-| Otto's replies, one sentence at a time | Cartesia | Cartesia turns the text into Otto's voice. |
+| Otto's replies | Cartesia | Cartesia turns the text into Otto's voice. |
 
 Otto sends microphone sound only while a call is on.
 

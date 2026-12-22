@@ -131,7 +131,7 @@ There are two routes. This page does not settle either one.
 1. **A relay leg per vendor.** Cartesia's `POST /tts/sse` has the same shape as today's `speech` leg, so its leg is the smallest change. The relay keeps the turn count and the daily limit as they are.
 2. **The phone streams to the vendor with a short-lived token.** Kevin's 2026-12-12 relay ruling rested on Gemini, whose tokens work only with the Live API. All three vendors here offer tokens. The phone would skip one hop on each leg, which may save some of the 90 ms to 175 ms per leg (guess, not measured). Rails would then mint tokens instead of relaying, and it would have to count turns when it mints a token, because no vendor call would pass through it.
 
-Concurrency limits apply to either route. Cartesia allows 3 text-to-speech requests at once on Pro, 5 on Startup, and 15 on Scale. Otto sends one request per sentence. Whether Otto's peak stays under the limit is not measured.
+Concurrency limits apply to either route. Cartesia allows 3 text-to-speech requests at once on Pro, 5 on Startup, and 15 on Scale. Since 2026-12-22 Otto sends one request for all the sentences of an answer in one tone, so a call has one request open at a time. Whether the peak of all the calls together stays under the limit is not measured.
 
 ## First audio for each combination
 

@@ -2,6 +2,8 @@
 
 Since 2026-12-20 the apps no longer use the Gemini stack. The clips are in Cartesia Sonic, and `SonicVoice` in `shared/cartesia` maps each tone to an emotion and a speed. `GeminiToneStyle`, `tone-styles.json`, and `speech-request.json` are gone. See [direct voice](../direct-voice.md#render-the-sonic-clips).
 
+Since 2026-12-22 there are nine tones, an answer in one tone is one Sonic context, and `ToneGuard` acts on every light tone. The tone row of [the voice module layout](../architecture.md#voice-module-layout-checkpoint-2) says how it works now. This plan still describes the six tones and the request for each sentence, as they were first built.
+
 Status: plan for [issue #197](https://github.com/kevinmyo-code/carwiz/issues/197). Pull request 1 is built in #244. See [what pull request 1 built](#what-pull-request-1-built). Pull request 2 is built, and Kevin listens to it on a call before merge. See [what pull request 2 built](#what-pull-request-2-built). Pull request 3 is built, and Kevin listens to it on a call before merge. See [what pull request 3 built](#what-pull-request-3-built). Kevin approved the plan as proposed on #235, on 2026-12-13: every decision below, the pull request order, the latency bar, and the scope wording. The work starts after the #195 voice bugs are fixed, as the issue says.
 
 Every source was read on 2026-12-13. Each claim carries one of these labels, or a number from [Sources](#sources).
