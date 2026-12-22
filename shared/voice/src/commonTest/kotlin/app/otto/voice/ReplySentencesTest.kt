@@ -86,6 +86,15 @@ class ReplySentencesTest {
     }
 
     @Test
+    fun aLongFirstSentenceWithACommaEndsOnlyAtItsOwnEnd() = runTest {
+        val pieces = arrayOf("Your ", "brake light ", "comes on ", "when the ", "fluid is low, ", "so check it.")
+        val written = run(words("Your brake light comes on "), words("when the "), words("fluid is low, "), words("so check "), words("it."), end)
+        val whole = run(words("Your brake light comes on when the fluid is low, so check it."), end, tone = Tone.Relaxed)
+        assertEquals(listOf(written), runs(replyOf(*pieces)))
+        assertEquals(listOf(whole), runs(replyOf(*pieces, tone = Tone.Relaxed)))
+    }
+
+    @Test
     fun aGuessIsWrittenAsItComes() = runTest {
         val got = runs(replyOf("Uh, probably ", "a heat shield.", tone = Tone.Guessing))
         assertEquals(listOf(run(words("Uh, probably a heat "), words("shield."), end, tone = Tone.Guessing)), got)

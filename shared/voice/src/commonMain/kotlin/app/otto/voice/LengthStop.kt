@@ -2,7 +2,7 @@ package app.otto.voice
 
 internal class LengthStop(length: ReplyLength?) {
     private val stopAfterWords = length?.stopAfterWords
-    private val sentences = SentenceSplitter(cutsFirstClause = false)
+    private val sentences = SentenceSplitter()
     private var saidWords = 0
     private var stopped = false
     var droppedWords = 0
