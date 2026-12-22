@@ -22,7 +22,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.PreviewLightDark
@@ -103,15 +102,13 @@ fun AddCarScreen(units: Units, onAdd: (CarForm) -> Unit, onBack: () -> Unit, mod
 
 @Composable
 private fun DetailFields(form: CarForm, wrong: Set<FormField>, vinInGarage: Boolean, units: Units, onChange: (CarForm) -> Unit) {
-    FormTextField(
+    val vinHelp = if (vinInGarage) R.string.vin_in_garage else if (FormField.Vin in wrong) R.string.vin_invalid else R.string.vin_help
+    VinField(
         form.vin,
         { onChange(form.copy(vin = it)) },
-        R.string.vin_optional,
-        R.string.vin_help,
-        if (vinInGarage) R.string.vin_in_garage else R.string.vin_invalid,
-        FormField.Vin in wrong || vinInGarage,
-        VIN_KEYS,
-        textStyle = OttoTheme.type.code,
+        help = stringResource(vinHelp),
+        isError = FormField.Vin in wrong || vinInGarage,
+        label = stringResource(R.string.vin_optional),
     )
     FormTextField(form.make, { onChange(form.copy(make = it)) }, R.string.detail_make, R.string.make_help, keys = WORD_KEYS)
     FormTextField(form.model, { onChange(form.copy(model = it)) }, R.string.detail_model, R.string.model_help, keys = WORD_KEYS)
@@ -138,7 +135,6 @@ private fun FormTextField(
     isWrong: Boolean = false,
     keys: KeyboardOptions,
     unit: String? = null,
-    textStyle: TextStyle = OttoTheme.type.lead,
 ) {
     val shownHelp = if (isWrong) wrongHelp else help
     Field(
@@ -148,7 +144,6 @@ private fun FormTextField(
         isError = isWrong,
         help = shownHelp?.let { stringResource(it) },
         unit = unit,
-        textStyle = textStyle,
         keyboardOptions = keys,
     )
 }

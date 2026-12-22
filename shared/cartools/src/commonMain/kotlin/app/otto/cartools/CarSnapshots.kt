@@ -54,6 +54,7 @@ fun carSnapshot(garage: Garage?, now: Instant, units: Units): CarSnapshot {
         openCodedDiagnoses = car.openCodedDiagnoses.map(::callDiagnosis),
         repairToAsk = car.repairToAsk(now)?.let { due -> due.repair?.let { RepairDone(it, due.symptom) } },
         buildToTell = car.buildFactsToTell(),
+        factoryOptions = car.buildSheet?.options.orEmpty(),
     )
     val history = car.scanHistory() ?: return CarSnapshot.NotScanned(car.name, setup, car.id, car.spokenName)
     val latest = car.scans.last()

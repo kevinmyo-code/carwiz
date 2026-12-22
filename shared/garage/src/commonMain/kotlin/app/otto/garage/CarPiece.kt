@@ -38,6 +38,8 @@ internal sealed interface CarPiece {
 
     data class QuickCheck(override val at: Instant) : Noted
 
+    data class Received(override val at: Instant) : Noted
+
     data class Logged(val entry: ServiceEntry, val copies: Int) : CarPiece {
         companion object {
             const val MOST_COPIES = 100
@@ -49,4 +51,6 @@ internal sealed interface CarPiece {
     data class Cleared(val clear: CodeClear) : CarPiece
 
     data class Diagnosed(val diagnosis: Diagnosis) : CarPiece
+
+    data class LeftFactoryWith(val sheet: BuildSheet) : CarPiece
 }

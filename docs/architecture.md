@@ -787,6 +787,43 @@ Checks on a phone, which unit tests cannot cover:
 - Ask Otto to keep an eye on the car, then add a code. Otto names it in one or two sentences.
 - In chat only, raise the coolant. Otto's reply shows as text, and the notification plays its sound.
 
+## The 3D car trial
+
+A car can carry a 3D model that the user turns, zooms, and taps. A tap on a part, such as a tire, shows the services due on that part and its logbook entries. It is a private trial on Android, and it is off by default. A private code opens it on one phone. While it is closed, the app shows nothing about it. The iPhone app does not have it yet, so it is not a released feature under [the parity rule](proposals/team-workflow.md#android-and-iphone-parity).
+
+- `CarPart` in `shared/garage` is the table of parts. Each part lists its `ServiceItem`s and the words that place a typed logbook entry on it. The longest phrase wins, so "brake light" is a tail light and "cabin air filter" is on no part. `SavedCar.partHistory` reads one part's due services and entries.
+- `Car3dFolder` keeps one model for each car, in `files/car-3d`. It checks a chosen file before it replaces the old model, so a failed import keeps the old one. The model goes with its car and with Delete my data. The backup rules leave out the models and the trial's own setting, so another phone never gets the trial from a backup or a transfer.
+- `Car3dStage` shows the model in a `WebView` with the WebGL viewer in `androidApp/src/main/assets/car3d/`. `Car3dSite` answers every request from the app's assets and the car's folder, and blocks every other address, so the page never reaches the network.
+- The words are in `androidApp/src/main/res/values/car_3d.xml`. `strings.xml` also feeds the iPhone app's `Words.swift`, and the iPhone app does not use these words.
+
+A model file is a zip that holds `car.json` and `car.bin`. Otto ignores any other file in it.
+
+| File | Limit | Holds |
+| --- | --- | --- |
+| `car.json` | 256 KB | `count`, the number of splats. `min` and `max`, the corners of the car in metres. `scaleLog`, the range of the splat sizes as natural logarithms. `parts`, a list of `id`, `name`, `at`, `out`, `reach`, and `seen`. |
+| `car.bin` | 64 MB | 16 bytes for each splat: the position in three 16-bit numbers, the size in three bytes, the rotation in three bytes, and the colour and opacity in four bytes. |
+
+A splat is one soft, coloured blob, and the car is drawn from many of them. In a part, `at` is its centre, `out` is the direction it faces, and `reach` is how far from the centre a tap still counts. The app takes the part's name from `CarSpot`, not from `name`. `CarSpot` lists the ids, and an unknown id makes the file damaged.
+
+### The walk around the car
+
+"Photograph your car" on the 3D car screen guides a walk around the car and takes the photos that a model is built from. It is part of the trial, so a locked phone shows nothing about it. The iPhone app does not have it. Otto does not build the model. The user sends the photos as one zip, and the model comes back as a file.
+
+The walk is three laps: low, at eye level, and high. The camera always faces the car, so the direction it looks, measured from where it looked in front of the car, tells where the user stands. It uses no ARCore, so it cannot tell a walk from a turn on the spot. Bearings run clockwise from above: 0 is the front, 90 the passenger side, 180 the back, and 270 the driver side of a left-hand-drive car. Facing the nose, the driver side is on the user's right.
+
+- `shared/garage/walk` holds the rules, with no clock or sensor of its own. `WalkRing` names the laps and the tilt that each one allows. A lap has 36 slots of 10 degrees. `walkRules` in `WalkRules.kt` is the table that turns one sensor reading into the next step: take a photo, show a hint, or end the lap. The first rule that applies wins. `WalkGuide` holds what must last between readings, such as the last photo and the hint on screen. `CarWalk` says which slots are filled. A lap is done when no gap is longer than 2 slots.
+- `walk/WalkGear.kt` has the two ports, `WalkCamera` and `WalkMotion`. `CameraXWalkCamera` takes the photos with CameraX. It asks for 2048 x 1536, and it locks the white balance once it has settled. `SensorWalkMotion` reads the game rotation vector and the gyroscope, and works out where the back camera looks.
+- `CarWalkFolder` keeps each car's photos in `files/car-walk`. A photo counts only once it is whole and `walk.json` lists it, so a killed app loses at most the photo it was taking. The next walk starts in front of the car again, because the sensor's zero does not last. The photos go with their car and with Delete my data, and both backup files leave them out.
+- `CarWalkViewModel` runs the walk. It stops the camera when the app leaves the screen and keeps the photos.
+
+The zip holds `walk.json` and one JPEG for each photo, stored without compression. A photo is named for its lap and slot, such as `low-000.jpg`, `eye-009.jpg`, or `high-035.jpg`. The JPEG's EXIF orientation says how to turn it upright, and it holds no location. The zip is a copy in the cache. The next zip, Start over, deleting a car, and Delete my data each delete it.
+
+| `walk.json` field | Holds |
+| --- | --- |
+| `version` | 1. |
+| `frame` | `width` and `height`, the pixels of the newest photo as stored, before its EXIF orientation. `focalPx`, the focal length in those pixels, or null when the phone does not say. |
+| `shots` | One entry for each photo: `file`, `ring` (`low`, `eye`, or `high`), `slot` from 0 to 35, `heading`, the bearing around the car in degrees, `pitch`, the camera's tilt in degrees with up as positive, and `at`, the time in UTC. |
+
 ## Screen design
 
 Kevin picked the app's look on 2026-12-18: the Switchboard style, in light and dark, with light as the default. It replaces the Cluster style of 2026-12-12. [The Switchboard design spec](design/switchboard.md) holds the rules, the colour, type, shape, and spacing tokens, the components, and every screen. A change to the look or to a screen follows it, on Android and on the iPhone. The theme code is in `androidApp/src/main/kotlin/app/otto/theme/`: `OttoColors.kt`, `OttoType.kt`, `OttoShapes.kt`, and `OttoSizes.kt` hold the tokens, and `OttoStyle.kt` bundles them. The user picks dark, light, or the phone's setting in Settings > Appearance, and `settings/SavedAppearance.kt` keeps the choice.

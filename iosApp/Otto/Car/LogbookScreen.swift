@@ -17,7 +17,7 @@ struct LogbookScreen: View {
             VStack(spacing: 0) {
                 TopBar(onBack: onBack) {
                     Spacer(minLength: 0)
-                    TonalButton(text: ShareLogbookWords.share, wide: false, action: onShare)
+                    TonalButton(text: ShareHistoryWords.share, wide: false, action: onShare)
                 }
                 ScreenTitle(Words.logbook, line: LogbookWords.titleLine(car.name, entries: car.maintenance.log.count))
                 ScrollView {

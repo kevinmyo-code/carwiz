@@ -7,15 +7,16 @@ import app.otto.cartools.guestCall
 import app.otto.garage.CarForm
 import app.otto.garage.Garage
 import app.otto.garage.GarageActions
+import app.otto.garage.HistoryShare
 import app.otto.garage.IntervalFormRead
 import app.otto.garage.LogbookFormRead
-import app.otto.garage.LogbookShare
 import app.otto.garage.OdometerFormRead
 import app.otto.garage.RadioPermission
 import app.otto.garage.ScanShare
 import app.otto.garage.TypedVin
 import app.otto.garage.addByHand
 import app.otto.garage.buildFactsTold
+import app.otto.garage.checkBuildSheet
 import app.otto.garage.deleteService
 import app.otto.garage.edit
 import app.otto.garage.editService
@@ -29,7 +30,9 @@ import app.otto.garage.newCarId
 import app.otto.garage.read
 import app.otto.garage.readOdometerForm
 import app.otto.garage.readTypedVin
+import app.otto.garage.removeBuildSheet
 import app.otto.garage.repairTapped
+import app.otto.garage.saveBuildSheet
 import app.otto.garage.setIntervals
 import app.otto.garage.trend
 import app.otto.garage.typeVin
@@ -143,8 +146,8 @@ class PhoneGarage internal constructor(
 
     fun hasGuessToShare(car: GarageCarView): Boolean = saved.garage.value?.car(car.id)?.lastScanGuesses()?.isNotEmpty() == true
 
-    fun sharedLogbook(car: GarageCarView, vin: Boolean, details: Boolean, codes: Boolean): SharedLogbookView? =
-        saved.garage.value?.car(car.id)?.let { sharedLogbookView(it, LogbookShare(vin, details, codes), units, Clock.System.now()) }
+    fun sharedHistory(car: GarageCarView, vin: Boolean, health: Boolean, details: Boolean): SharedHistoryView? =
+        saved.garage.value?.car(car.id)?.let { sharedHistoryView(it, HistoryShare(vin, health, details), units, Clock.System.now()) }
 
     val intervalDistanceLeast: Int get() = intervalDistances(units).first
 
@@ -196,6 +199,13 @@ class PhoneGarage internal constructor(
     fun typeVin(car: GarageCarView, typed: String) = edit { it.typeVin(car.id, typed) }
 
     fun closeBuildOffer(car: GarageCarView) = edit { it.buildFactsTold(car.id, Clock.System.now()) }
+
+    fun anotherCarsSheet(car: GarageCarView, read: ReadSheetView): AnotherCarsSheetView? =
+        saved.garage.value?.checkBuildSheet(car.id, read.sheet)?.let(::anotherCarsSheetView)
+
+    fun saveBuildSheet(car: GarageCarView, read: ReadSheetView) = edit { it.saveBuildSheet(car.id, read.sheet, Clock.System.now()).first }
+
+    fun removeBuildSheet(car: GarageCarView) = edit { it.removeBuildSheet(car.id) }
 
     fun selectAnotherCar() = edit(Garage::selectAnotherCar)
 

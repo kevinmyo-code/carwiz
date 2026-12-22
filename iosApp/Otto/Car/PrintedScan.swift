@@ -31,10 +31,10 @@ struct PrintedScan {
 extension PrintedScan {
     init(car: GarageShown.Car, scan: SharedScan, symbol: String) {
         label = Words.shareScanPageLabel
-        model = ShareLogbookWords.model(car)
+        model = ShareHistoryWords.model(car)
         let known: [String?] = [
             car.about.details.engine.map(AboutCarWords.engine),
-            ShareLogbookWords.vinLine(scan.vin),
+            ShareHistoryWords.vinLine(scan.vin),
             scan.odometer.map { ShareScanWords.mileage($0, symbol: symbol) },
             Words.shareScanScanned(ShareScanWords.moment(scan.scanned)),
         ]

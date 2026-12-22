@@ -75,6 +75,7 @@ class SettingsScreenTest {
                 deleteUploadsActions = DeleteDataActions(onAsk = { uploadAsks++ }, onDelete = {}, onClose = {}),
                 onReportIssue = { reportsOpened++ },
                 onNotices = { noticesOpened++ },
+                onTrialCode = { false },
                 onBack = {},
                 modifier = Modifier.fillMaxSize().background(OttoTheme.colors.page),
             )

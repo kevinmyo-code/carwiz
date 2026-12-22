@@ -60,6 +60,7 @@ struct HealthHistoryShown {
     struct Lane: Identifiable {
         let code: String
         let meaning: String
+        var listed = true
         let spans: [CodeSpan]
         let repairs: [RepairMark]
         let end: LaneEnd
@@ -95,6 +96,7 @@ struct HealthHistoryShown {
     struct EarlierCode: Identifiable {
         let code: String
         let meaning: String
+        var listed = true
         let lastSeen: Date
 
         var id: String { code }
@@ -133,7 +135,7 @@ extension HealthHistoryShown {
             areDays: view.ticksAreDays
         )
         repairs = view.repairs.map { Repair(done: LoggedService.done($0.done), work: $0.work.map(LoggedService.work), verdict: HealthHistoryShown.verdict($0.verdict)) }
-        earlier = view.earlier.map { EarlierCode(code: $0.code, meaning: CarCodes.meaning($0.meaning), lastSeen: Date(timeIntervalSince1970: $0.lastSeenSeconds)) }
+        earlier = view.earlier.map { EarlierCode(code: $0.code, meaning: CarCodes.meaning($0.meaning), listed: CarCodes.listed($0.meaning), lastSeen: Date(timeIntervalSince1970: $0.lastSeenSeconds)) }
         fillsABlock = view.fillsABlock
     }
 
@@ -226,6 +228,7 @@ extension HealthHistoryShown.Lane {
         self.init(
             code: view.code,
             meaning: CarCodes.meaning(view.meaning),
+            listed: CarCodes.listed(view.meaning),
             spans: view.spans.map { HealthHistoryShown.CodeSpan(mark: HealthHistoryShown.mark($0.mark), span: HealthHistoryShown.Span(view: $0.span)) },
             repairs: view.repairs.map { HealthHistoryShown.RepairMark(at: $0.at, done: LoggedService.done($0.done)) },
             end: HealthHistoryShown.Lane.end(view.end)

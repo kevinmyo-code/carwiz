@@ -14,7 +14,7 @@ enum PhotoPick {
         return jpeg
     }
 
-    private func picked() async throws -> UIImage {
+    func picked() async throws -> UIImage {
         switch self {
         case let .camera(image?):
             return image

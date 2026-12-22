@@ -57,7 +57,7 @@ internal fun sharedScanView(car: SavedCar, share: ScanShare, units: Units): Shar
     )
 }
 
-private fun odometerView(reading: OdometerReading, units: Units) =
+internal fun odometerView(reading: OdometerReading, units: Units) =
     SharedOdometerView(units.distance.fromMiles(reading.miles), reading.source.name, epochSeconds(reading.at))
 
 private fun frameView(frame: SharedFrame, car: SavedCar, units: Units): SharedFrameView = when (frame) {

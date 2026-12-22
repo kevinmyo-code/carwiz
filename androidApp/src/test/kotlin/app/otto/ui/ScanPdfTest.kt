@@ -58,7 +58,7 @@ class ScanPdfTest {
     @Test
     fun aScanWithManyCodesRunsOverMorePages() {
         val page = printed()
-        val many = page.copy(sections = page.sections + PrintedSection("Codes", null, List(60) { PrintedScanRow.Code("P0301", "Cylinder 1 misfire detected", "Stored") }))
+        val many = page.copy(sections = page.sections + PrintedSection("Codes", null, List(60) { PrintedFact.Code("P0301", "Cylinder 1 misfire detected", "Stored") }))
         val pdf = pdf(many)
         assertTrue(pdf.count > 2)
         repeat(pdf.count) { pageImage(pdf, it) }

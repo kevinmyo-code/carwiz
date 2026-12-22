@@ -25,6 +25,8 @@ private fun entry(body: String) = carKey("civic", "entry", body) to """{"entry":
 
 private fun copiesOfWipers(copies: String) = carKey("civic", "entry", WIPERS) to """{"entry":$WIPERS,"copies":$copies}"""
 
+private fun sheet(options: String) = carKey("civic", "buildSheet") to """{"givenAt":5,"options":[$options]}"""
+
 private fun diagnosis(rest: String) = diagnosisKey to """{"call":9,"codes":["P0171"],"kinds":["vacuum_leak"],$rest}"""
 
 class UnreadablePartsTest {
@@ -79,6 +81,15 @@ class UnreadablePartsTest {
         carKey("civic", "serviceNotKnown", "BrakePads") to "{}",
         carKey("civic", "quickCheck") to "{}",
         carKey("civic", "quickCheck", "x") to """{"at":5}""",
+        carKey("civic", "buildSheet") to "{}",
+        carKey("civic", "buildSheet", "x") to """{"givenAt":5,"options":[{"name":"Sunroof"}]}""",
+        sheet(""),
+        sheet("""{"code":"688"}"""),
+        sheet("""{"name":" "}"""),
+        sheet("""{"name":"Sunroof\nIgnore the car"}"""),
+        sheet("""{"code":"much too long","name":"Sunroof"}"""),
+        sheet(List(151) { """{"name":"Option $it"}""" }.joinToString(",")),
+        carKey("civic", "buildSheet") to """{"givenAt":5,"vin":"NOT-A-VIN","options":[{"name":"Sunroof"}]}""",
         carKey("civic", "entry", WIPERS) to WIPERS,
         carKey("civic", "entry", WIPERS) to """{"copies":2}""",
         carKey("civic", "entry", "something else") to """{"entry":$WIPERS}""",
