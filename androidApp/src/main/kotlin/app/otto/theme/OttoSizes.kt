@@ -71,6 +71,7 @@ object OttoSize {
     val cardDotIcon = 22.dp
     val sendKey = 56.dp
     val field = 56.dp
+    val pasteBox = 240.dp
     val tickBox = 28.dp
     val radio = 24.dp
     val radioOn = 7.dp

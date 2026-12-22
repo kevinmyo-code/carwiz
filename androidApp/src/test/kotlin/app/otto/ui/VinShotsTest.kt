@@ -59,6 +59,7 @@ class VinShotsTest {
                         onSwitch = {},
                         onRename = {},
                         vinActions = VinActions(read = { Garage(listOf(car)).readTypedVin(car.id, it) }, onType = {}),
+                        sheetActions = noSheetGiven,
                         onMaintenance = {},
                         onCall = {},
                         onAsk = {},

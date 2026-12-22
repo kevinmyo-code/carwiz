@@ -246,6 +246,7 @@ class StoreShotsTest {
             onSwitch = {},
             onRename = {},
             vinActions = noVinTyped,
+            sheetActions = noSheetGiven,
             onMaintenance = {},
             onCall = {},
             onAsk = {},

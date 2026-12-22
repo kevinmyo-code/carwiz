@@ -10,7 +10,7 @@ import app.otto.theme.OttoTheme
 @Composable
 fun DeleteSheet(
     title: String,
-    body: String,
+    body: String?,
     onDelete: () -> Unit,
     onDismiss: () -> Unit,
     action: String = stringResource(R.string.delete),
@@ -27,7 +27,7 @@ fun DeleteSheet(
             MainButton(action, onDelete, Modifier.weight(1f))
         },
     ) {
-        Text(body, style = OttoTheme.type.lead, color = OttoTheme.colors.ink)
+        body?.let { Text(it, style = OttoTheme.type.lead, color = OttoTheme.colors.ink) }
         secondBody?.let { Text(it, style = OttoTheme.type.lead, color = OttoTheme.colors.ink) }
     }
 }
