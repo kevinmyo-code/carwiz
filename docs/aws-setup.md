@@ -150,8 +150,6 @@ Set these before you create anything that costs money.
 6. AWS Budgets sends a verification email to a new address. Open its link while signed in to this account. An unverified address gets no alerts.
 7. Create the budget.
 
-A budget made before 2026-12-22 lacks the filter in step 4. Open the budget, choose **Edit**, and add the filter.
-
 Cost: $0. AWS charges only for action-enabled budgets past the first two, and this budget has no actions.
 
 ### Cost Anomaly Detection
