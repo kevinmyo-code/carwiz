@@ -53,6 +53,7 @@ fun printedHistory(car: SavedCar, shared: SharedHistory, units: Units, now: Inst
         vinLine(car, shared.vin),
         shared.odometer?.let { mileageLine(it, units) },
         scansLine(shared.scans),
+        shared.fromEarlierOwner?.let { stringResource(R.string.share_earlier_owner, dayText(it)) },
         stringResource(R.string.share_shared_on, dayText(now)),
     ),
     leftOut = leftOutLine(shared.leftOut),

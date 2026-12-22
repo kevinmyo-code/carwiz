@@ -37,6 +37,7 @@ class ShareHistoryScreenTest {
     private val made = mutableListOf<PrintedHistory>()
     private val sheets = mutableListOf<String>()
     private var outcome = PdfOutcome.Shared
+    private var gave = 0
     private val belt = ServiceEntry(
         checkNotNull(ServiceWork.Described.of("Replaced the serpentine belt")),
         DoneWhen.On(LocalDate.parse("2026-11-02")),
@@ -51,7 +52,7 @@ class ShareHistoryScreenTest {
 
     private fun show(car: SavedCar) = compose.setContent {
         OttoTheme {
-            ShareHistoryScreen(car, Units.UsCustomary, HistorySharing({ made += it; outcome }, { sheets += it; outcome }), onBack = {})
+            ShareHistoryScreen(car, Units.UsCustomary, HistorySharing({ made += it; outcome }, { sheets += it; outcome }), onGive = { gave++ }, onBack = {})
         }
     }
 
@@ -60,6 +61,13 @@ class ShareHistoryScreenTest {
     private fun seen(text: String) = compose.onAllNodesWithText(text, substring = true).onFirst().performScrollTo().assertExists()
 
     private fun unseen(text: String) = compose.onNodeWithText(text, substring = true).assertDoesNotExist()
+
+    @Test
+    fun theNewOwnerCanGetTheCarInTheirOwnOtto() {
+        show(gti)
+        compose.onNodeWithText("Give to the new owner").performScrollTo().performClick()
+        assertEquals(1, gave)
+    }
 
     @Test
     fun theTitleNamesTheCarAndSaysWhatTheScreenMakes() {

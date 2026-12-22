@@ -113,6 +113,10 @@ sealed interface Route {
         override val car: CarId = back.car
     }
 
+    data class GiveCar(override val back: ShareHistory) : CarPage {
+        override val car: CarId = back.car
+    }
+
     data class ShareScan(override val back: SharesScan) : CarPage {
         override val car: CarId = when (back) {
             is Car -> back.id
@@ -149,6 +153,7 @@ sealed interface Route {
         private const val LOGBOOK_ENTRY = "entry:"
         private const val SERVICE_INTERVALS = "service-intervals:"
         private const val SHARE_HISTORY = "share-history:"
+        private const val GIVE_CAR = "give-car:"
         private const val SHARE_SCAN = "share-scan:"
         private const val LIVE_DATA = "live-data:"
         private const val DRIVE_HISTORY = "drive-history:"
@@ -172,6 +177,7 @@ sealed interface Route {
             is LogbookEntry -> LOGBOOK_ENTRY + listOfNotNull(route.car.value, route.entry.value, route.untilSaved?.value).joined()
             is ServiceIntervals -> SERVICE_INTERVALS + route.car.value
             is ShareHistory -> SHARE_HISTORY + saved(route.back)
+            is GiveCar -> GIVE_CAR + saved(route.back)
             is ShareScan -> SHARE_SCAN + saved(route.back)
             is DriveHistory -> DRIVE_HISTORY + route.car.value
             is HealthHistory -> HEALTH_HISTORY + route.car.value
@@ -197,6 +203,7 @@ sealed interface Route {
             saved.startsWith(LOGBOOK) -> Logbook(CarId(saved.removePrefix(LOGBOOK)), from)
             saved.startsWith(SERVICE_INTERVALS) -> ServiceIntervals(CarId(saved.removePrefix(SERVICE_INTERVALS)), from)
             saved.startsWith(SHARE_HISTORY) -> ShareHistory(restored(saved.removePrefix(SHARE_HISTORY)) as SharesHistory)
+            saved.startsWith(GIVE_CAR) -> GiveCar(restored(saved.removePrefix(GIVE_CAR)) as ShareHistory)
             saved.startsWith(SHARE_SCAN) -> ShareScan(restored(saved.removePrefix(SHARE_SCAN)) as SharesScan)
             saved.startsWith(FRAME) -> frameRoute(saved.removePrefix(FRAME))
             saved.startsWith(REPAIR_GUIDES) -> RepairGuides(CarId(saved.removePrefix(REPAIR_GUIDES)))

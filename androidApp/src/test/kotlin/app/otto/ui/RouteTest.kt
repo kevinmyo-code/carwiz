@@ -23,6 +23,7 @@ class RouteTest {
             Route.LiveData(CarId("from-home:car"), CameFrom.Home), Route.DriveHistory(CarId("car:1"), CameFrom.Home), Route.Maintenance(CarId("car:1"), CameFrom.Home),
             Route.Logbook(CarId("car:1"), CameFrom.Home), Route.LogbookEntry(CarId("car:1"), belt, CameFrom.Home), Route.ServiceIntervals(CarId("car:1"), CameFrom.Home),
             Route.ShareHistory(Route.Logbook(CarId("car:1"), CameFrom.Home)),
+            Route.GiveCar(Route.ShareHistory(Route.HealthHistory(CarId("give-car:1")))),
         ).forEach(::assertSurvivesBeingSaved)
     }
 

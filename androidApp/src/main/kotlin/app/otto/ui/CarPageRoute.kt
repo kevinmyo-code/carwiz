@@ -29,7 +29,7 @@ class LogbookActions(
 )
 
 @Composable
-fun CarPageRoute(page: Route.CarPage, car: SavedCar, units: Units, synced: Boolean, actions: LogbookActions, onGo: (Route) -> Unit, modifier: Modifier = Modifier) {
+fun CarPageRoute(page: Route.CarPage, car: SavedCar, units: Units, synced: Boolean, actions: LogbookActions, giving: GiveActions, onGo: (Route) -> Unit, modifier: Modifier = Modifier) {
     val back = { onGo(page.back) }
     when (page) {
         is Route.Maintenance -> MaintenanceScreen(
@@ -77,7 +77,8 @@ fun CarPageRoute(page: Route.CarPage, car: SavedCar, units: Units, synced: Boole
                 RepairGuideScreen(car.name, guide, onBack = back, modifier = modifier)
             }
         }
-        is Route.ShareHistory -> ShareHistoryScreen(car, units, rememberHistorySharing(car.name), onBack = back, modifier = modifier)
+        is Route.ShareHistory -> ShareHistoryScreen(car, units, rememberHistorySharing(car.name), onGive = { onGo(Route.GiveCar(page)) }, onBack = back, modifier = modifier)
+        is Route.GiveCar -> GiveCarRoute(car, synced, giving, onBack = back, modifier = modifier)
         is Route.ShareScan -> ShareScanScreen(car, units, rememberScanPdfSharer(car.name), onBack = back, modifier = modifier)
         is Route.LogbookEntry -> {
             var editing by rememberSaveable(page) { mutableStateOf<String?>(null) }

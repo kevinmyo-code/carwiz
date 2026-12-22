@@ -23,6 +23,7 @@ import app.otto.car.VpicVinDecoder
 import app.otto.cartools.GarageNameBook
 import app.otto.crash.CrashCollection
 import app.otto.crash.FirebaseCrashCollection
+import app.otto.garage.CarHandovers
 import app.otto.garage.PendingLog
 import app.otto.garage.SealedReports
 import app.otto.graph.AppUpdates
@@ -170,6 +171,10 @@ open class OttoApplication : Application(), BackgroundHost {
 
     val sealedReports: SealedReports by lazy {
         SealedReports(vendorWiring.reportSealer(this), { MessageDigest.getInstance("SHA-256").digest(it) }, debugLog)
+    }
+
+    val carHandovers: CarHandovers by lazy {
+        CarHandovers(graph.garage, vendorWiring.carTransfers(this, debugLog), AesGcmCipher(), Clock.System, debugLog)
     }
 
     protected open val wantedBuilds: WantedBuildsSource get() = vendorWiring.wantedBuilds()

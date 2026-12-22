@@ -28,6 +28,7 @@ fun ShareHistoryScreen(
     car: SavedCar,
     units: Units,
     sharing: HistorySharing,
+    onGive: () -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -57,6 +58,7 @@ fun ShareHistoryScreen(
         }
         Block(head = stringResource(R.string.share_buyer_sees)) { SharedPagePreview(page) }
         Muted(stringResource(R.string.share_only_pdf_sealed), Modifier.padding(horizontal = OttoSpace.row))
+        ListBlock { OpenRow(stringResource(R.string.give_car), stringResource(R.string.give_car_line), onGive) }
     }
 }
 
@@ -68,6 +70,7 @@ private fun ShareHistoryPreview() {
             car = SavedCar(CarId("Daily driver"), "Daily driver", null, emptyList()),
             units = Units.UsCustomary,
             sharing = HistorySharing({ PdfOutcome.Shared }, { PdfOutcome.Shared }),
+            onGive = {},
             onBack = {},
             modifier = Modifier.fillMaxSize().background(OttoTheme.colors.page),
         )
