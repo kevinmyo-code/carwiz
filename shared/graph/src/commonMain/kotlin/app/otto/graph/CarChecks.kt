@@ -1,0 +1,32 @@
+package app.otto.graph
+
+import app.otto.cartools.CarCheckReads
+import app.otto.cartools.CodeFactsPage
+import app.otto.cartools.RecallsPage
+import app.otto.cartools.TestResultsPage
+import app.otto.garage.CarWatch
+import app.otto.garage.SavedGarage
+import app.otto.model.CarId
+import app.otto.model.Units
+import app.otto.voice.VehicleKnowledge
+import kotlinx.coroutines.CoroutineScope
+
+class CarChecks internal constructor(private val garage: SavedGarage, watch: CarWatch, units: () -> Units, onACall: () -> Boolean) {
+    private val reads = CarCheckReads(
+        garage.garage,
+        watch.state,
+        watch::placesFor,
+        watch.live,
+        watch.reads.testsNow,
+        settledTests = { within, fresh -> watch.reads.monitorTests(within, fresh && !onACall()) },
+        watch.reads::readTestsAgain,
+        watch::readFor,
+        units,
+    )
+
+    fun codeFacts(car: CarId, code: String, screen: CoroutineScope): CodeFactsPage = CodeFactsPage(car, code, screen, reads)
+
+    fun testResults(car: CarId, screen: CoroutineScope): TestResultsPage = TestResultsPage(car, screen, reads)
+
+    fun recalls(car: CarId, knowledge: VehicleKnowledge, screen: CoroutineScope): RecallsPage = RecallsPage(car, screen, garage.garage, knowledge)
+}

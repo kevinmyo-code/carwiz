@@ -168,6 +168,8 @@ class OttoGraph(
         suspendsOffScreen,
     )
 
+    val carChecks = CarChecks(garage, carWatch, units, onACall = { currentCall.onACall })
+
     private val adapterSetup = GarageAdapterSetup(bluetoothRequest, { garage.garage.value }, carWatch.guided::connect)
 
     val setupRetry = SetupRetry(adapterSetup)
