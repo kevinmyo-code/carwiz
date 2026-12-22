@@ -226,7 +226,7 @@ The garage screen has a **Share debug log** button. It opens your phone's share 
 
 ### If you ask to join the test on our website
 
-Otto's website has a form that asks for a place in the test. It is not online yet. It asks for your name, your email address, whether you have an Android phone or an iPhone, and your car's make and year. If you choose, you can also say what brings you there: car owner, mechanic, or recruiter.
+Otto's website has a form that asks for a place in the test. It asks for your name, your email address, whether you have an Android phone or an iPhone, and your car's make and year. If you choose, you can also say what brings you there: car owner, mechanic, or recruiter.
 
 - **Why.** We use your answers only to pick testers and to email you about the test. The form does not give you the app. If we pick you, we add your email address to the tester list on Google Play, or in Apple's TestFlight for an iPhone, and email you an invite.
 - **Where.** Your answers go to our server, with the time you sent them. Only Otto's developer can read them, with an admin key. Nothing links them to what the app keeps. We do not sell them. If we pick you, Google or Apple gets your email address for its tester list, and nobody else gets any of your answers.

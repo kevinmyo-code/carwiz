@@ -59,6 +59,8 @@ jobs:
         run: python tools/checks/workflow_selftest.py
       - name: Server alarm self-test
         run: python tools/uptime/watch_server_selftest.py
+      - name: Branch cleanup self-test
+        run: python tools/branches/delete_merged_selftest.py
       - name: Fixed clips renderer self-test
         run: python tools/fixed_clips/render_fixed_clips_selftest.py
       - name: Shared words self-test
