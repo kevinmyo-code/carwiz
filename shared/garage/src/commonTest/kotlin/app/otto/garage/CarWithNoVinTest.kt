@@ -1,6 +1,7 @@
 package app.otto.garage
 
 import app.otto.model.CarId
+import app.otto.model.Vin
 import app.otto.obd.DtcCode
 import app.otto.obd.Reading
 import app.otto.obd.SinceClearedAsk
@@ -60,9 +61,9 @@ class CarWithNoVinTest {
         return watch
     }
 
-    private suspend fun TestScope.startedAndScanned(): CarWatch {
+    private suspend fun TestScope.startedAndScanned(typedVin: Vin? = null): CarWatch {
         val watch = started()
-        saved.update { it.add(wagon, "Old wagon") }
+        saved.update { it.add(wagon, "Old wagon", typedVin) }
         assertIs<ReadEnd.Filed>(watch.scanning.read(dongle, target = wagon))
         runCurrent()
         return watch
@@ -127,6 +128,30 @@ class CarWithNoVinTest {
         advanceTimeBy(6.minutes)
         assertEquals(codes("P0133", "P0301"), storedCodes(wagon).last())
         assertEquals(emptyList(), storedCodes(van))
+    }
+
+    @Test
+    fun aDongleMovedFromACarThatGivesItsVinFilesOnTheSelectedCarAfterARestart() = runTest {
+        val sedan = CarId("sedan")
+        radio.replies = parked + vinReply(civicVin)
+        val watch = started()
+        saved.update { it.add(sedan, "Sedan", civicVin).add(wagon, "Old wagon") }
+        assertIs<ReadEnd.Filed>(watch.scanning.read(dongle, target = sedan))
+        saved.update { it.select(wagon) }
+        radio.replies = parked + ("03" to P0301)
+        started()
+        advanceTimeBy(6.minutes)
+        assertEquals(listOf(codes("P0301")), storedCodes(wagon))
+        assertEquals(listOf(codes("P0133")), storedCodes(sedan))
+    }
+
+    @Test
+    fun aCarWithATypedVinThatItsScansNeverReadKeepsItsScansAfterARestart() = runTest {
+        startedAndScanned(typedVin = civicVin)
+        started()
+        carAnswers(parked + ("03" to P0133_AND_P0301))
+        advanceTimeBy(6.minutes)
+        assertEquals(codes("P0133", "P0301"), storedCodes(wagon).last())
     }
 
     @Test

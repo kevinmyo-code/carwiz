@@ -89,8 +89,11 @@ class CarWatch(
     }
 
     private suspend fun keepHeld(hold: SavedHold) {
-        hold.read()?.let { link.restore(it, garage.load().adapters[it.address]) }
-        link.held.collect(hold::write)
+        hold.readLink()?.let { (adapter, car) ->
+            scanning.restore(car)
+            link.restore(adapter, garage.load().adapters[adapter.address])
+        }
+        combine(link.held, scanning.linkedCar, ::Pair).collect { (adapter, car) -> hold.write(adapter, car) }
     }
 
     suspend fun callOnGuest() {
