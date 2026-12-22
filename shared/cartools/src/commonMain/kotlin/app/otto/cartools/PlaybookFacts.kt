@@ -5,6 +5,7 @@ import app.otto.garage.playbook.Bulletin
 import app.otto.garage.playbook.CannotRunWhy
 import app.otto.garage.playbook.Catalyst
 import app.otto.garage.playbook.CodePlaybook
+import app.otto.garage.playbook.FactoryManual
 import app.otto.garage.playbook.FuelTrims
 import app.otto.garage.playbook.IdleSpeed
 import app.otto.garage.playbook.LiveTest
@@ -54,7 +55,7 @@ internal fun playbookFacts(code: DtcCode, playbook: CodePlaybook, car: CarDetail
     leaks = GarageLeakMaps.of(car).takeIf { playbook.namesVacuumLeak },
 )
 
-internal fun bulletins(code: DtcCode, car: CarDetails): List<CarBulletin> = variants(code, car) { it is Bulletin }
+internal fun bulletins(code: DtcCode, car: CarDetails): List<CarBulletin> = variants(code, car) { it is Bulletin || it is FactoryManual }
 
 internal fun ownerReports(code: DtcCode, car: CarDetails): List<CarBulletin> = variants(code, car) { it is OwnerReports }
 

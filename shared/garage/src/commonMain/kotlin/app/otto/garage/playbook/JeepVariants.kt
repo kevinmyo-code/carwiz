@@ -210,7 +210,7 @@ private val JEEP_OWNER_REPORTS = listOf(
         "On the 1999-2001 4.0 Cherokee with the AW4 automatic, this code means that the torque converter's lockup did not work as asked. " +
             "$AW4_SHIFT_FAULT_ORDER P1748 and P1749 are the electrical codes for the lockup solenoid. To see if the fault is still " +
             "there, clear the code and hold a steady 55 mph for 30 seconds on an open road.",
-        OwnerReports(listOf(aw4Chart("P0740"))),
+        FactoryManual("1999 Jeep Cherokee service manual", listOf(aw4Chart("P0740"))),
     ),
     PlaybookVariant(
         xj(1999..2001, liters = 4.0),
@@ -218,7 +218,7 @@ private val JEEP_OWNER_REPORTS = listOf(
         "On the 1999-2001 4.0 Cherokee with the AW4 automatic, these codes mean that the transmission was in a different gear from the one " +
             "its computer asked for. P0751 is shift solenoid A and P0756 is B. $AW4_SHIFT_FAULT_ORDER P1744 and P1745 are the " +
             "electrical codes for A, and P1746 and P1747 for B.",
-        OwnerReports(listOf(aw4Chart("P0751"), aw4Chart("P0756"))),
+        FactoryManual("1999 Jeep Cherokee service manual", listOf(aw4Chart("P0751"), aw4Chart("P0756"))),
     ),
 )
 

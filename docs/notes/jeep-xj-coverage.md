@@ -139,5 +139,5 @@ These candidates were dropped.
 - Otto has no way to read the codes of a 1984 to 1990 XJ. No page that was read says how.
 - The 2.5 has no owner report, and no valve cover guide before 1997.
 - A failed coil rail has no resolved owner report. The guide uses the factory's cylinder pairs instead.
-- The P0740, P0751 and P0756 entries rest on factory charts alone. Otto calls every source that is not a bulletin "owner and mechanic reports", so it gives the wrong kind of source for these three.
+- The P0740, P0751 and P0756 entries rest on factory charts alone, so their source is a `FactoryManual`, which Otto gives as the maker's own word.
 - The water pump, the U-joints and the sensors of a 1987 to 1990 were not researched.

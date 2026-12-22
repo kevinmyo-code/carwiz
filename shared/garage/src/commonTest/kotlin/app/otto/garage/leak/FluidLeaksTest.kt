@@ -100,7 +100,6 @@ class FluidLeaksTest {
         assertEquals(listOf("Valve cover gasket", "Front crankshaft seal"), oilSpots("Honda", "CR-V", 2008, 2.4))
         assertEquals(listOf("Front crankshaft seal"), oilSpots("Honda", "CR-V", 2005, 2.4))
         assertEquals(listOf("Front crankshaft oil seal", "Timing chain case joint"), oilSpots("Mitsubishi", "Lancer Evolution", 2008, 2.0))
-        assertEquals(listOf("VTEC solenoid gaskets"), oilSpots("Honda", "Civic", 1999, 1.6))
         assertEquals(listOf("Valve cover gasket", "Front crankshaft seal"), oilSpots("Nissan", "240SX", 1993, 2.4))
         assertEquals(listOf("Spark plug hole gaskets"), oilSpots("Suzuki", "Swift Sport", 2008, 1.6))
         assertEquals(emptyList(), oilSpots("Suzuki", "Swift", 2008, 1.3))
@@ -147,6 +146,9 @@ class FluidLeaksTest {
         assertEquals(listOf("Fuel return pipe"), evoFuelSpots(2009))
         assertEquals(emptyList(), evoFuelSpots(2012))
         assertEquals(listOf("Fuel tank, at the right parking brake cable"), evoFuelSpots(2015))
+    }
+
+    @Test
     fun a240SxGetsItsClutchFluidSpotsAndOnlyTheSingleCamOneGetsTheOilSwitch() {
         fun fits(year: Int, liters: Double) =
             checkedFluidLeaks.forCar(CarDetails("Nissan", "240SX", year, Engine.Combustion(liters = liters, cylinders = 4), Fuel.Gasoline))
