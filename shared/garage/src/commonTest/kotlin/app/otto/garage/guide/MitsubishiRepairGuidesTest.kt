@@ -68,6 +68,12 @@ class MitsubishiRepairGuidesTest {
     }
 
     @Test
+    @Test
+    fun theUsMirageGetsThePlugAndTheIdleMotorTestOfItsOwnManual() {
+        assertTrue(guide("ck-lancer-spark-plugs").steps.any { "BPR5EKU from 2000" in it })
+        assertTrue(guide("ck-lancer-rough-idle-check").steps.first().contains("68 degrees Fahrenheit or colder"))
+    }
+
     fun anOutlanderGetsTheFluidGuideOfItsOwnTransmission() {
         assertEquals(listOf("outlander-2003-transmission-fluid-check"), guides("Outlander", 2005))
         assertTrue("outlander-cvt-fluid" in guides("Outlander", 2010, 2.4))

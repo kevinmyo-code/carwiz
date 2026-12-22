@@ -54,9 +54,10 @@ internal val CLASSIC_LANCER_ENGINE_GUIDES = listOf(
             "Measure the wire from end to end. More than 22 kilohms means that it is worn out.",
             "Blow the dirt out of the well, then unscrew the plug.",
             "Look at the old plug. Oil, thick soot, or a cracked insulator is a clue to tell Otto.",
-            "Get the right plug. A Lancer 1.3 or 1.5 with fuel injection takes an NGK BP5ES-11, and a 1.6 or 1.8 takes a BKR6E-11. " +
-                "A US Mirage 1.5 takes a BPR5ES-11, and a 1.8 takes a BKR5E-11.",
-            "Set the gap to 1.0 to 1.1 millimeters, or 0.039 to 0.043 inches, by bending the side electrode. A carburetor engine takes a BP5ES at 0.7 to 0.8 millimeters.",
+            "Get the right plug. A single-cam Lancer 1.3 or 1.5 with fuel injection takes an NGK BP5ES-11, and a 1.6 or 1.8 takes a BKR6E-11. " +
+                "A US Mirage 1.8 takes a BKR5E-11. A US Mirage 1.5 takes a BPR5ES-11 up to 1999, and a BPR5EKU from 2000.",
+            "Set the gap to 1.0 to 1.1 millimeters, or 0.039 to 0.043 inches, by bending the side electrode. A carburetor engine takes a BP5ES at 0.7 to 0.8 millimeters. " +
+                "Do not open up a BPR5EKU. The 2002 manual gives it 0.6 to 0.8 millimeters.",
             "Start the plug by hand until it threads in freely, then torque it to 18 foot-pounds.",
             "Push the wire on until it clicks. Do the other three one at a time, then start the engine.",
         ),
@@ -77,14 +78,15 @@ internal val CLASSIC_LANCER_ENGINE_GUIDES = listOf(
         tools = listOf("Compression gauge that screws into the plug hole", "Spark plug socket", "Shop towels", "Oil can", "A helper"),
         parts = emptyList(),
         steps = listOf(
-            "On a fuel-injected car, start with a cold engine. Turn the key on but do not start it, and listen at the throttle body.",
-            "The idle motor should click or buzz. Silence points to the motor, its wiring, or the engine computer.",
+            "On a fuel-injected car, start with an engine at 68 degrees Fahrenheit or colder. Turn the key on but do not start it, and listen at the throttle body.",
+            "The idle motor should click or buzz. In that cold, silence points to the motor, its wiring, or the engine computer. " +
+                "If the engine is warmer, silence proves nothing.",
             "Now warm the engine to 176 to 203 degrees Fahrenheit, then turn it off. Put it in neutral, or park, with the brake on.",
             "Pull the plug wires off by their caps, and take out all four plugs.",
             "Unplug the crankshaft sensor, or the connector on the distributor if the car has one. That stops the spark and the fuel.",
             "Lay a shop towel over the plug holes and have your helper crank the engine for a moment, to blow out dirt.",
             "Screw the gauge into the first hole. With the gas pedal on the floor, crank until the needle stops rising. Write it down and do the other three.",
-            "Injected engines should read about 178 psi on a 1.3, 192 on a 1.5, 206 on a 1.6, and 199 on a 1.8. The lowest allowed are 125, 137, 157, and 151.",
+            "Injected single-cam engines should read about 178 psi on a 1.3, 192 on a 1.5, 206 on a 1.6, and 199 on a 1.8. The lowest allowed are 125, 137, 157, and 151.",
             "The four cylinders should be within 14 psi of each other.",
             "If one is low, squirt a little oil into that hole and test again. A higher reading points to the rings. No change points to a valve or the head gasket.",
             "Refit the plugs at 18 foot-pounds, the wires, and the connector. Unhook the battery negative cable for 10 seconds to clear the code that this test sets.",
