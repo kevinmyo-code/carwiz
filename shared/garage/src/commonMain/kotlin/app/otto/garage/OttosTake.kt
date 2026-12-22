@@ -39,11 +39,12 @@ sealed interface TakeStep {
 
 fun SavedCar.ottosTake(now: Instant, openIssues: List<String>): OttosTake {
     val onNow = scans.lastOrNull()?.reads?.activeCodes()?.map { it.code }?.toSet().orEmpty()
-    val diagnosed = newestPerCode().mapNotNull { diagnosis -> diagnosis.step(onNow)?.let { diagnosis.codes to it } }
-    val explained = diagnosed.flatMap { it.first }.toSet()
+    val onCard = repairToTap(now)
+    val diagnosed = newestPerCode().mapNotNull { diagnosis -> diagnosis.step(onNow)?.let { diagnosis to it } }
+    val explained = diagnosed.flatMap { (diagnosis) -> diagnosis.codes }.toSet()
     val unexplained = onNow.filterNot { it in explained }.sortedBy { it.value }
     val due = serviceDue(now).mostUrgentFirst()
-    val steps = diagnosed.map { it.second } +
+    val steps = diagnosed.filterNot { (diagnosis) -> diagnosis === onCard }.map { (_, step) -> step } +
         due.filterIsInstance<ServiceDue.Overdue>().map(TakeStep::ServiceOverdue) +
         listOfNotNull(unexplained.takeIf { it.isNotEmpty() }?.let(TakeStep::UnexplainedCode)) +
         openIssues.map(TakeStep::OpenIssue) +

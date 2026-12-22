@@ -11,13 +11,17 @@ object RepairAsk {
     const val MOST_ASKS = 2
 }
 
-fun SavedCar.repairToAsk(now: Instant): Diagnosis? =
-    diagnoses.mapNotNull { diagnosis -> diagnosis.fixToAsk(now)?.let { it to diagnosis } }.sortedBy { (fix) -> fix.at }.lastOrNull()?.second
+fun SavedCar.repairToAsk(now: Instant): Diagnosis? = newestFix(now) { it.asks.size < RepairAsk.MOST_ASKS && !it.askedLately(now) }
 
-private fun Diagnosis.fixToAsk(now: Instant): Fix? {
-    val fixed = state as? DiagnosisState.Fixed ?: return null
-    val age = now - fixed.fix.at
-    val lastRaised = (fixed.asks + listOfNotNull(fixed.answer?.at)).maxOrNull()
-    val mayAsk = !fixed.driverSaysItWorked && fixed.asks.size < RepairAsk.MOST_ASKS && (lastRaised == null || now - lastRaised >= RepairAsk.ASK_AGAIN_AFTER)
-    return fixed.fix.takeIf { mayAsk && age in RepairAsk.DRIVEN_FOR..RepairAsk.STILL_FRESH }
-}
+fun SavedCar.repairToTap(now: Instant): Diagnosis? = newestFix(now) { it.asks.size < RepairAsk.MOST_ASKS || it.askedLately(now) }
+
+private fun SavedCar.newestFix(now: Instant, mayAsk: (DiagnosisState.Fixed) -> Boolean): Diagnosis? =
+    diagnoses.mapNotNull { diagnosis -> (diagnosis.state as? DiagnosisState.Fixed)?.takeIf { it.unproven(now) && mayAsk(it) }?.let { it.fix.at to diagnosis } }
+        .sortedBy { (at) -> at }.lastOrNull()?.second
+
+private fun DiagnosisState.Fixed.unproven(now: Instant): Boolean =
+    !driverSaysItWorked && !answeredLately(now) && now - fix.at in RepairAsk.DRIVEN_FOR..RepairAsk.STILL_FRESH
+
+private fun DiagnosisState.Fixed.answeredLately(now: Instant): Boolean = answer?.let { now - it.at < RepairAsk.ASK_AGAIN_AFTER } ?: false
+
+private fun DiagnosisState.Fixed.askedLately(now: Instant): Boolean = asks.maxOrNull()?.let { now - it < RepairAsk.ASK_AGAIN_AFTER } ?: false

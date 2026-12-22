@@ -1,9 +1,12 @@
 package app.otto.garage
 
+import app.otto.model.AnsweredBy
 import app.otto.model.CarId
 import app.otto.model.DoneWhen
+import app.otto.model.DriverAnswer
 import app.otto.model.EntrySource
 import app.otto.model.RepairKind
+import app.otto.model.RepairWorked
 import app.otto.model.ServiceDue
 import app.otto.model.ServiceEntry
 import app.otto.model.ServiceItem
@@ -82,7 +85,8 @@ class OttosTakeTest {
 
     @Test
     fun belowTheUrgentStepsComeAnUnexplainedCodeThenAFixToConfirmThenWhatOttoRemembersThenTheNextService() {
-        val car = car(scanned("P0420"), diagnoses = listOf(diagnosis(p0442, state = DiagnosisState.Fixed(vacuumFix))), services = listOf(brakesLately))
+        val worked = DriverAnswer(RepairWorked.Yes, now - 2.days, AnsweredBy.Voice)
+        val car = car(scanned("P0420"), diagnoses = listOf(diagnosis(p0442, state = DiagnosisState.Fixed(vacuumFix, worked))), services = listOf(brakesLately))
         assertEquals(
             listOf(TakeStep.UnexplainedCode(listOf(p0420)), TakeStep.ConfirmFix(listOf(p0442), RepairKind.VacuumLeak), TakeStep.OpenIssue("A squeak from the front left wheel")),
             steps(car.ottosTake(now, openIssues = listOf("A squeak from the front left wheel"))),
