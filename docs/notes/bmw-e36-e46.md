@@ -120,7 +120,7 @@ The second pass of the fact-check dropped three sources that these rows used to 
 
 ## Repair guides
 
-A time that starts with "Plan" is our estimate. The other times come from the source, except those of the spark plug guides, the subframe check, the final stage unit, the window regulator, the rod bearing check, and the split between the two sensors in the camshaft sensor guide.
+A time that starts with "Plan" is our estimate. The other times come from the pages that the row names, except those of the spark plug guides, the subframe check, the final stage unit, the window regulator, the rod bearing check, and the split between the two sensors in the camshaft sensor guide.
 
 A guide holds one source link. Where BMW's own repair instructions or torque tables differ from that page, or print a figure that it lacks, the guide follows BMW. The BMW pages are copies of BMW's TIS on workshop-manuals.com, linked here. The M52TU torques and steps were read from the 330i M54 pages that name both engines, and the S52 ones from the 328i M52 pages.
 
