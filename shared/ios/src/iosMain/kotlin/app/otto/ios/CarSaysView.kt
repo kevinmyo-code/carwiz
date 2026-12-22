@@ -51,7 +51,7 @@ internal fun carSaysView(guest: GuestCar, units: Units): CarSaysView? {
         selfChecks = read.prePurchase?.monitors?.let { SelfChecksView(it.incomplete, it.supported) },
         sinceClear = read.sinceClear?.let { sinceClearView(it, units) },
         mileage = (read.odometerKilometres as? Measured.Value)?.let { distanceView(it.value, units) },
-        vinNote = vinNote(guest),
+        vinNote = vinNote(guest)?.name,
     )
 }
 
@@ -70,10 +70,12 @@ private fun sinceClearView(since: SinceClear, units: Units): SinceClearView = wh
 private fun distanceView(kilometres: Double, units: Units): DistanceView =
     DistanceView(units.distance.fromKilometres(kilometres).roundToInt(), units.distance.symbol)
 
-private fun vinNote(guest: GuestCar): String? = when (guest.vinCheck) {
-    VinCheck.Matches -> "Matches"
-    VinCheck.Differs -> "Differs"
-    VinCheck.CarGaveNone -> "Missing"
-    VinCheck.NoneGiven -> "Missing".takeIf { guest.scan?.vin == null }
+private enum class VinNote { Matches, Differs, Missing }
+
+private fun vinNote(guest: GuestCar): VinNote? = when (guest.vinCheck) {
+    VinCheck.Matches -> VinNote.Matches
+    VinCheck.Differs -> VinNote.Differs
+    VinCheck.CarGaveNone -> VinNote.Missing
+    VinCheck.NoneGiven -> VinNote.Missing.takeIf { guest.scan?.vin == null }
     VinCheck.NotReadYet -> null
 }
