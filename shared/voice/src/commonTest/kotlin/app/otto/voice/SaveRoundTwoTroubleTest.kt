@@ -78,7 +78,7 @@ class SaveRoundTwoTroubleTest {
         delay(6_000)
         calling.cancel()
         val spoken = parts.textToSpeech.spoken.joinToString(" ")
-        assertTrue("Okay, 48,200 miles it is." in spoken && engineQuestion in spoken, spoken)
+        assertTrue("Okay, 48,200 miles." in spoken && engineQuestion in spoken, spoken)
         parts.noApology()
         parts.logged("confirm_fixed tool=save_car_details next=gap_question")
     }

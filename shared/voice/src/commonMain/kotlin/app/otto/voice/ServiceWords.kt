@@ -35,7 +35,7 @@ internal object ServiceWords {
     fun logged(entry: ServiceEntry, units: Units, zone: TimeZone): String =
         words(spoken(entry.work), logged(entry.done, zone), entry.mileage?.let { "${units.distance.fromMiles(it)} ${units.distance.spoken}" })
 
-    private fun words(work: String, done: String, mileage: String?): String =
+    fun words(work: String, done: String, mileage: String?): String =
         "$work $done" + mileage?.let { ", at $it" }.orEmpty()
 
     fun toldNow(done: DoneWhen): String = when (done) {

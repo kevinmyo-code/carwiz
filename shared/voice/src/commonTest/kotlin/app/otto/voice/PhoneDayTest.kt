@@ -160,7 +160,7 @@ class PhoneDayTest {
         )
         val saved = log(tokyo)
         assertIs<ToolAnswer.Saved>(saved, saved.told)
-        assertEquals(CleanSave.ServiceLogged(ServiceWork.Listed(ServiceItem.OilChange), DoneWhen.On(LocalDate.parse("2026-12-11")), null), saved.save)
+        assertEquals(CleanSave.ServiceLogged(ServiceWork.Listed(ServiceItem.OilChange), DoneWhen.On(LocalDate.parse("2026-12-11")), null, LocalDate.parse("2026-12-11")), saved.save)
         assertTrue("send a past date" in log(TimeZone.UTC).told)
     }
 
@@ -176,6 +176,6 @@ class PhoneDayTest {
         assertTrue("send a past date" in log("2026-12-11").told)
         val saved = log("2026-12-10")
         assertIs<ToolAnswer.Saved>(saved, saved.told)
-        assertEquals(CleanSave.ServiceLogged(ServiceWork.Listed(ServiceItem.OilChange), DoneWhen.On(LocalDate(2026, 12, 10)), null), saved.save)
+        assertEquals(CleanSave.ServiceLogged(ServiceWork.Listed(ServiceItem.OilChange), DoneWhen.On(LocalDate(2026, 12, 10)), null, LocalDate(2026, 12, 10)), saved.save)
     }
 }

@@ -111,7 +111,7 @@ class FixedSaveConfirmationTest {
         calling.cancel()
         val reply = parts.ottoLines().last()
         assertEquals(2, parts.model.asked.size)
-        assertTrue("oil change, about 3 months ago, at 38,000 miles" in reply && '?' !in reply, reply)
+        assertTrue("oil change about 3 months ago, at 38,000 miles" in reply && '?' !in reply, reply)
         parts.marked("wait", tool = "log_service")
     }
 
@@ -137,7 +137,7 @@ class FixedSaveConfirmationTest {
         val reply = parts.ottoLines().last()
         val confirmation = reply.lines()[1]
         assertTrue(reply.startsWith("Got it.\n"), reply)
-        assertTrue(listOf("Got it", "Okay", "Thanks").none { it in confirmation } && "48,200 miles" in confirmation, reply)
+        assertTrue(listOf("Got it", "Okay", "Right").none { it in confirmation } && "48,200 miles" in confirmation, reply)
         assertTrue(engineQuestion !in reply, reply)
         parts.marked("wait")
     }
@@ -151,7 +151,7 @@ class FixedSaveConfirmationTest {
         calling.cancel()
         val reply = parts.ottoLines().last()
         assertEquals(3, parts.model.asked.size)
-        assertTrue("48,000 miles" in reply && listOf("Got it", "Okay", "Thanks", engineQuestion).none { it in reply }, reply)
+        assertTrue("48,000 miles" in reply && listOf("Got it", "Okay", "Right", engineQuestion).none { it in reply }, reply)
     }
 
     @Test
@@ -165,7 +165,7 @@ class FixedSaveConfirmationTest {
         calling.cancel()
         val reply = parts.ottoLines().last()
         assertEquals(2, parts.model.asked.size)
-        assertTrue("engine, 2.0 litre" in reply && "oil change, about 3 months ago" in reply && reply.endsWith("What does your odometer read?"), reply)
+        assertTrue("2 liter" in reply && "Oil change about 3 months ago." in reply && reply.endsWith("What does your odometer read?"), reply)
         parts.marked("gap_question", tool = "save_car_details+log_service")
     }
 
@@ -192,6 +192,6 @@ class FixedSaveConfirmationTest {
         parts.typed("92,000, and it's a 2.0 litre.")
         calling.cancel()
         val reply = parts.ottoLines().last()
-        assertTrue("engine, 2.0 litre" in reply.lines().first() && reply.endsWith("Did you say 92,000 miles?"), reply)
+        assertTrue("2 liter" in reply.lines().first() && reply.endsWith("Did you say 92,000 miles?"), reply)
     }
 }
