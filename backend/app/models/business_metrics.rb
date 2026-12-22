@@ -23,7 +23,7 @@ class BusinessMetrics
     }
   end
 
-  def scoreboard = DiagnosisScoreboard.new(of_people(DiagnosisOutcome), today:)
+  def scoreboard = DiagnosisScoreboard.new(today:)
 
   private
 

@@ -10,7 +10,7 @@ class DataReadsTest < ActionDispatch::IntegrationTest
     @kept = SETTINGS.index_with { Rails.configuration.x.public_send(it) }
     SETTINGS.each { Rails.configuration.x.public_send("#{it}=", nil) }
     Rails.configuration.x.feedback_read_key = KEY
-    travel_to Time.utc(2026, 12, 19, 15)
+    travel_to Time.utc(2027, 3, 1, 15)
     keep_one_row_of_each_dataset
   end
 
@@ -37,7 +37,7 @@ class DataReadsTest < ActionDispatch::IntegrationTest
   def routes_to_people = admin_routes.reject { |action, _| COUNTS_ONLY.include?(action) }
 
   def visit(path, key: KEY, **params)
-    get path, params: { since: "2026-12-01T00:00:00Z", **params }, headers: { "X-Otto-Admin-Key" => key }.compact
+    get path, params: { since: "2026-12-01T00:00:00Z", use: "score_by_code", **params }, headers: { "X-Otto-Admin-Key" => key }.compact
   end
 
   def with_errors_as_in_production
@@ -102,7 +102,7 @@ class DataReadsTest < ActionDispatch::IntegrationTest
       visit path
       assert_response :not_found, path
     end
-    %w[/feedback /call_transcripts /diagnostic_logs /diagnosis_outcomes].each do |path|
+    %w[/feedback /call_transcripts /diagnostic_logs /repair_cases].each do |path|
       visit path, since: "yesterday"
       assert_response :bad_request, path
     end
@@ -130,8 +130,8 @@ class DataReadsTest < ActionDispatch::IntegrationTest
     visit "/admin/metrics"
 
     assert_equal [
-      { "dataset" => "call_transcripts", "reads" => 2, "rows" => 2, "last_at" => "2026-12-19T16:00:00Z" },
-      { "dataset" => "feedbacks", "reads" => 1, "rows" => 1, "last_at" => "2026-12-19T15:00:00Z" }
+      { "dataset" => "call_transcripts", "reads" => 2, "rows" => 2, "last_at" => "2027-03-01T16:00:00Z" },
+      { "dataset" => "feedbacks", "reads" => 1, "rows" => 1, "last_at" => "2027-03-01T15:00:00Z" }
     ], response.parsed_body.fetch("data_reads")
   end
 end

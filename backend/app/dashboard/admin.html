@@ -256,7 +256,7 @@
 
   function renderOpenCases(cases) {
     fill($("open-cases"), cases.map((c) => [
-      c.car, c.codes.length ? c.codes.join(", ") : words(c.symptom), words(c.first_guess), c.fixed ? words(c.fixed) : "None yet", caseState(c), c.grade ? words(c.grade) : "None yet", c.days_open
+      c.car, c.codes.length ? c.codes.join(", ") : words(c.symptom ?? "unknown"), words(c.first_guess), c.fixed ? words(c.fixed) : "None yet", caseState(c), c.grade ? words(c.grade) : "None yet", c.days_open
     ]), "No open cases.");
   }
 

@@ -1,6 +1,6 @@
 # Eval cases from real calls
 
-These tools turn the call transcripts that users upload under **Help improve Otto** into sim cases, and run the cases on one build or on two builds side by side. They are step E3 of [the eval set plan](../../docs/proposals/eval-set.md#e3-turn-uploads-into-private-cases-and-run-them). `score.py` prints Otto's diagnosis score from the diagnosis outcomes that phones upload, step E6.
+These tools turn the call transcripts that users upload under **Help improve Otto** into sim cases, and run the cases on one build or on two builds side by side. They are step E3 of [the eval set plan](../../docs/proposals/eval-set.md#e3-turn-uploads-into-private-cases-and-run-them). `score.py` prints Otto's diagnosis score from the repair cases that phones upload, step E6.
 
 The cases live in the private repository `kevinmyo-code/otto-evals`, in its `cases` folder. This repository is public, so never commit an upload, a draft, or a case here. `pull.py` and `draft_case.py` refuse a folder inside this repository.
 
@@ -69,17 +69,17 @@ python tools/evals/ab.py --old ../otto-old --new . --cases ../otto-evals/cases -
 
 ## Score the diagnoses
 
-Under **Help improve Otto**, the phone uploads each of Otto's diagnoses as a case: the car without its VIN, the codes or the symptom, Otto's ranked repair kinds, the repair, and whether it worked. See [diagnosis outcomes](../../backend/README.md#diagnosis-outcomes). `score.py` reads the cases with the same `local.properties` settings as `pull.py`. It spends nothing.
+Under **Help improve Otto**, the phone uploads each of Otto's diagnoses as a case: the car without its VIN, the codes or the symptom, Otto's ranked repair kinds, the repair, and whether it worked. See [diagnosis outcomes](../../backend/README.md#diagnosis-outcomes). `score.py` reads the cases that allow `score_by_code`, from [`GET /repair_cases`](../../backend/README.md#read-the-repair-cases), with the same `local.properties` settings as `pull.py`. It spends nothing.
 
 ```
-python tools/evals/score.py                       # the cases uploaded or changed in the last 30 days
+python tools/evals/score.py                       # the cases sent or changed in the last 30 days
 python tools/evals/score.py --days 365            # every case that the backend keeps
 python tools/evals/score.py --since 2026-12-01T00:00:00Z
-python tools/evals/score.py --days 365 --save ../outcomes.json
-python tools/evals/score.py --file ../outcomes.json  # a saved list of cases, with no request
+python tools/evals/score.py --days 365 --save ../cases.json
+python tools/evals/score.py --file ../cases.json  # a saved list of cases, with no request
 ```
 
-`--save` writes the cases that it read as a JSON list, which `--file` reads back. It refuses a path inside this repository, because the repository is public.
+`--save` writes the cases that it read as a JSON list, which `--file` reads back. It refuses a path inside this repository, because the repository is public. `--file` also reads what an older `--save` wrote.
 
 It prints one row for each problem, then `all`. A problem is a code family, the first three characters of a code, or the symptom of a case with no codes.
 
@@ -92,11 +92,11 @@ leak        1/1 100%     1/1 100%
 all         3/7  43%     5/6  83%
 ```
 
-- Each cell shows right over decided, then the rate. [The scoring rule](../../backend/README.md#the-scoring-rule) says when a case is right, wrong, or undecided. The backend's `/admin` page uses the same rule.
+- Each cell shows right over decided, then the rate. [The scoring rule](../../backend/README.md#the-scoring-rule) says when a case is right, wrong, or undecided. The backend's `/admin` page uses the same rule on the same cases, so both show the same score over `--days 365`.
 - Only `gold` and `silver` results count. See [the grades](../../backend/README.md#the-grades).
 - Open and fixed cases are left out, because nothing has proved their repair yet. The heading counts them, and the `bronze` and `set_aside` results.
 - A case whose codes span two families, such as P0301 and P0171, counts in both rows and once in `all`.
-- The `/admin` page leaves out Google Play's test devices. The cases that `score.py` reads do not name the device, so it cannot.
+- Google Play's test devices are left out, and a diagnosis that two phones sent counts once.
 - The table above is the self-test's invented data. The friends beta logs few fixes, so expect months before a problem's counts mean anything.
 
 `score_cases.json` lists invented cases with their expected verdicts. The self-test and the backend's tests both run it, so a change to the rule in one language fails the other.

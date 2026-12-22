@@ -16,6 +16,7 @@ import sys
 import urllib.error
 import urllib.parse
 import urllib.request
+from collections.abc import Iterator
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -63,7 +64,7 @@ def safe(backend: str) -> bool:
 
 def refusal(status: int) -> str:
     if status == 404:
-        return "the key is wrong, or FEEDBACK_READ_KEY is not set on the server"
+        return "the key is wrong, FEEDBACK_READ_KEY is not set on the server, or the server is older than this tool and gets the route with its next deploy"
     if 300 <= status < 400:
         return "it redirected, and this reader does not follow redirects"
     return "see the backend log"
@@ -86,13 +87,16 @@ def failure(error: Exception) -> str:
     return f"Could not read the backend's answer: {type(error).__name__}."
 
 
+def answers(backend: str, key: str, route: str, since: str, **asked: str) -> Iterator[dict]:
+    start = {"since": since}
+    while start:
+        answer = get(backend, key, f"{route}?{urllib.parse.urlencode({**asked, **start})}")
+        yield answer
+        start = answer.get("next")
+
+
 def pages(backend: str, key: str, route: str, field: str, since: str) -> list[dict]:
-    rows, query = [], {"since": since}
-    while query:
-        answer = get(backend, key, f"{route}?{urllib.parse.urlencode(query)}")
-        rows.extend(answer[field])
-        query = answer.get("next")
-    return rows
+    return [row for answer in answers(backend, key, route, since) for row in answer[field]]
 
 
 def fetch(backend: str, key: str, since: str) -> list[dict]:
