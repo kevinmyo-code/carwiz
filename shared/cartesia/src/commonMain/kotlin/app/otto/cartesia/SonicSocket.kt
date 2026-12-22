@@ -26,9 +26,9 @@ class SonicSocket(sockets: CartesiaSockets, token: String, private val log: Voic
 
     suspend fun awaitReady() = ready.await()
 
-    fun start(sentence: String, tone: Tone): Pair<String, ReceiveChannel<SonicMessage>> = synchronized(lock) {
+    fun start(sentence: String, tone: Tone, speaker: SonicSpeaker): Pair<String, ReceiveChannel<SonicMessage>> = synchronized(lock) {
         val (context, replies) = open()
-        send(context) { SonicWire.generation(context, sentence, tone) }
+        send(context) { SonicWire.generation(context, sentence, tone, speaker) }
         context to replies
     }
 
@@ -39,8 +39,8 @@ class SonicSocket(sockets: CartesiaSockets, token: String, private val log: Voic
         context to replies
     }
 
-    fun write(context: String, piece: String, tone: Tone, more: Boolean, first: Boolean) = synchronized(lock) {
-        send(context) { SonicWire.written(context, piece, tone, more, first) }
+    fun write(context: String, piece: String, tone: Tone, speaker: SonicSpeaker, more: Boolean, first: Boolean) = synchronized(lock) {
+        send(context) { SonicWire.written(context, piece, tone, speaker, more, first) }
     }
 
     private fun send(context: String, request: () -> String) {

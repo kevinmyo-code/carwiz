@@ -16,6 +16,7 @@ import app.otto.voice.ConsultRequest
 import app.otto.voice.ConsultWhy
 import app.otto.voice.Feedback
 import app.otto.voice.FeedbackSent
+import app.otto.voice.OttoVoice
 import app.otto.voice.VoiceLog
 import app.otto.voice.VoiceVendors
 import app.otto.voice.turn.SileroModel
@@ -38,6 +39,7 @@ import kotlinx.coroutines.test.runTest
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class DirectVoiceTest {
+    private val log = mutableListOf<String>()
     private val sent = mutableListOf<HttpRequest>()
     private val answers = ArrayDeque<HttpAnswer>()
     private val backend = Http { request ->
@@ -65,7 +67,13 @@ class DirectVoiceTest {
     }
 
     private fun TestScope.vendors(platform: Platform, prover: AppProver = unasked): VoiceVendors =
-        direct(platform, prover).vendors(TurnModels(quietModels, backgroundScope), VoiceLog {})
+        direct(platform, prover).vendors(TurnModels(quietModels, backgroundScope), { OttoVoice.Standard }, VoiceLog(log::add))
+
+    @Test
+    fun theVendorsLineNamesTheVoice() = runTest {
+        vendors(Platform.Android)
+        assertContains(log.single(), "voice=standard")
+    }
 
     @Test
     fun aDeeperLookGoesToTheBackendOnEitherPhone() = runTest {

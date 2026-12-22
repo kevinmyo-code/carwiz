@@ -36,16 +36,16 @@ object SonicWire {
     const val FIRST_PIECE_BUFFER_MS = 0
     const val WRITING_BUFFER_MS = 200
 
-    fun generation(context: String, sentence: String, tone: Tone): String = request(context, sentence, tone, more = false, bufferMs = null)
+    fun generation(context: String, sentence: String, tone: Tone, speaker: SonicSpeaker): String = request(context, sentence, tone, speaker, more = false, bufferMs = null)
 
-    fun written(context: String, piece: String, tone: Tone, more: Boolean, first: Boolean): String =
-        request(context, piece, tone, more, if (first) FIRST_PIECE_BUFFER_MS else WRITING_BUFFER_MS)
+    fun written(context: String, piece: String, tone: Tone, speaker: SonicSpeaker, more: Boolean, first: Boolean): String =
+        request(context, piece, tone, speaker, more, if (first) FIRST_PIECE_BUFFER_MS else WRITING_BUFFER_MS)
 
-    private fun request(context: String, sentence: String, tone: Tone, more: Boolean, bufferMs: Int?): String = buildJsonObject {
+    private fun request(context: String, sentence: String, tone: Tone, speaker: SonicSpeaker, more: Boolean, bufferMs: Int?): String = buildJsonObject {
         val voice = SonicVoice.of(tone)
         put("model_id", MODEL)
         put("transcript", sentence)
-        putJsonObject("voice") { put("id", SonicVoice.VOICE) }
+        putJsonObject("voice") { put("id", speaker.voiceId) }
         putJsonObject("output_format") {
             put("container", "raw")
             put("encoding", "pcm_s16le")
@@ -57,7 +57,7 @@ object SonicWire {
         bufferMs?.let { put("max_buffer_delay_ms", it) }
         putJsonObject("generation_config") {
             voice.emotion?.let { put("emotion", it) }
-            put("speed", voice.speed)
+            put("speed", speaker.speed(voice))
         }
     }.toString()
 

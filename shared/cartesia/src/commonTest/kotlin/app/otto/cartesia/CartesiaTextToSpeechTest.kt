@@ -2,6 +2,7 @@ package app.otto.cartesia
 
 import app.otto.voice.AccountRefused
 import app.otto.voice.AccountStop
+import app.otto.voice.OttoVoice
 import app.otto.voice.ReplyAudio
 import app.otto.voice.Tone
 import app.otto.voice.VoiceLog
@@ -27,11 +28,18 @@ import kotlinx.serialization.json.jsonPrimitive
 @OptIn(ExperimentalCoroutinesApi::class)
 class CartesiaTextToSpeechTest {
     private val sockets = FakeCartesiaSockets()
-    private val tts = CartesiaTextToSpeech(sockets, { "tts-token" }, VoiceLog {})
+    private val wade = checkNotNull(SonicSpeaker.of(OttoVoice.Standard))
+    private val another = SonicSpeaker("another-voice", ownPace = 1.1)
+    private var speaker = wade
+    private val tts = CartesiaTextToSpeech(sockets, { "tts-token" }, VoiceLog {}) { speaker }
 
     private fun chunk(context: String, vararg bytes: Byte) = """{"type":"chunk","data":"${Base64.encode(bytes)}","done":false,"status_code":206,"step_time":1,"context_id":"$context"}"""
 
     private fun done(context: String) = """{"type":"done","done":true,"status_code":206,"context_id":"$context"}"""
+
+    private fun JsonObject.voiceId() = getValue("voice").jsonObject.getValue("id").jsonPrimitive.content
+
+    private fun JsonObject.speed() = getValue("generation_config").jsonObject.getValue("speed").jsonPrimitive.content
 
     private fun sent(n: Int = 0): JsonObject = Json.parseToJsonElement(sockets.opened.single().texts[n]).jsonObject
 
@@ -45,7 +53,7 @@ class CartesiaTextToSpeechTest {
         val asked = sent()
         assertEquals("sonic-3.6", asked.getValue("model_id").jsonPrimitive.content)
         assertEquals("One code.", asked.getValue("transcript").jsonPrimitive.content)
-        assertEquals(SonicVoice.VOICE, asked.getValue("voice").jsonObject.getValue("id").jsonPrimitive.content)
+        assertEquals(SonicVoice.VOICE, asked.voiceId())
         assertEquals("""{"container":"raw","encoding":"pcm_s16le","sample_rate":${ReplyAudio.SAMPLE_RATE_HZ}}""", asked.getValue("output_format").toString())
         assertEquals("false", asked.getValue("continue").jsonPrimitive.content)
         assertEquals("""{"emotion":"confident","speed":1.5}""", asked.getValue("generation_config").toString())
@@ -244,6 +252,39 @@ class CartesiaTextToSpeechTest {
         listener.heard(chunk("otto-0", 2, 0))
         listener.heard(done("otto-0"))
         assertEquals(listOf(listOf<Short>(1), listOf<Short>(2)), audio.await().map { it.pcm.toList() })
+    }
+
+    @Test
+    fun aVoiceChosenMidCallIsHeardOnTheNextSentenceAtItsOwnPace() = runTest {
+        val first = async { tts.speak("One code.", Tone.Advisor).toList() }
+        runCurrent()
+        speaker = another
+        val second = async { tts.speak("It is P0420.", Tone.Concerned).toList() }
+        val slower = async { tts.speak("Once more.", Tone.Slower).toList() }
+        runCurrent()
+
+        assertEquals(listOf(SonicVoice.VOICE, "another-voice", "another-voice"), List(3) { sent(it).voiceId() })
+        assertEquals(listOf(SonicVoice.Advisor.speed.toString(), "1.1", "1.0"), List(3) { sent(it).speed() })
+        assertEquals("sympathetic", sent(1).getValue("generation_config").jsonObject.getValue("emotion").jsonPrimitive.content)
+        listOf(first, second, slower).forEach { it.cancel() }
+    }
+
+    @Test
+    fun aVoiceChosenWhileASentenceIsWrittenWaitsForTheNextOne() = runTest {
+        val pieces = Channel<String>(Channel.UNLIMITED)
+        val writer = checkNotNull(tts.writing)
+        val audio = async { writer.speak(pieces.consumeAsFlow(), Tone.Advisor).toList() }
+        pieces.send("Your car ")
+        runCurrent()
+        speaker = another
+        pieces.send("has one code.")
+        pieces.close()
+        runCurrent()
+        val next = async { tts.speak("Clear it?", Tone.Advisor).toList() }
+        runCurrent()
+
+        assertEquals(List(3) { SonicVoice.VOICE } + "another-voice", List(4) { sent(it).voiceId() })
+        listOf(audio, next).forEach { it.cancel() }
     }
 
     @Test
