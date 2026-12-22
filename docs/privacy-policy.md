@@ -370,6 +370,7 @@ These are the Android app's permissions. For the iPhone, see [the iPhone app](#t
 | Permission | Why Otto asks |
 | --- | --- |
 | Nearby devices (Bluetooth scan and connect), Android 12 and later | To find and connect to your OBD2 adapter. Otto declares that it never uses the Bluetooth scan to find your location. |
+| Companion device, Android 13 and later | So that Android tells Otto when your adapter is in range again, and Otto reconnects without being opened. Android asks you when you pick the adapter. It stops watching for the adapter when you disconnect it, pick another one, or use **Delete my data**. |
 | Location, Android 11 and earlier | Android 11 and earlier let an app find Bluetooth devices only with location permission. Otto asks for it only on those versions, checks only whether location is switched on, and never reads where you are. |
 | Microphone | So that Otto can hear you during a call. Without it, a call works as typed chat only. |
 | Notifications, Android 13 and later | To show a notification while a call is on or Otto is connected to your car. |
