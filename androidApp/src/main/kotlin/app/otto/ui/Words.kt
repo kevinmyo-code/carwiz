@@ -25,6 +25,7 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import kotlin.time.Clock
+import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
 import kotlin.time.toJavaInstant
 
@@ -48,7 +49,11 @@ fun scanLine(health: Health): String? = when (health) {
     is Health.Trouble -> pluralStringResource(R.plurals.home_codes_scanned, health.activeCodes, health.activeCodes, whenText(health.at))
 }
 
-fun whenText(at: Instant, now: Instant = Clock.System.now()): String {
+@Composable
+fun whenText(at: Instant, now: Instant = Clock.System.now()): String = LocalResources.current.whenText(at, now)
+
+fun Resources.whenText(at: Instant, now: Instant): String {
+    if (now - at < 1.minutes) return getString(R.string.just_now)
     val text = DateUtils.getRelativeTimeSpanString(at.toEpochMilliseconds(), now.toEpochMilliseconds(), DateUtils.MINUTE_IN_MILLIS).toString()
     return dayWordsInASentence().firstOrNull { it.equals(text, ignoreCase = true) } ?: text
 }

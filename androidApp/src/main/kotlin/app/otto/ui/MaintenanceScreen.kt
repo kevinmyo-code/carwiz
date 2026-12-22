@@ -61,7 +61,7 @@ fun MaintenanceScreen(
             verticalArrangement = Arrangement.spacedBy(OttoSpace.apart),
         ) {
             item { MaintenanceStatus(due.summary(), units) }
-            item { OdometerBlock(car.odometers.current, units, onUpdate = { reading = true }) }
+            item { OdometerBlock(car, units, onUpdate = { reading = true }) }
             item { UpcomingService(due, units, ticked, onTick = { ticked = it }, onAdd = { logging = true }) }
             item {
                 ListBlock {

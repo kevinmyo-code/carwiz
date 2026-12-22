@@ -100,7 +100,11 @@ enum GarageWords {
     }
 
     static func ago(_ date: Date) -> String {
-        RelativeDateTimeFormatter().localizedString(for: date, relativeTo: Date())
+        let now = Date()
+        if now.timeIntervalSince(date) < 60 {
+            return Words.justNow
+        }
+        return RelativeDateTimeFormatter().localizedString(for: date, relativeTo: now)
     }
 
     private static let gaps = [

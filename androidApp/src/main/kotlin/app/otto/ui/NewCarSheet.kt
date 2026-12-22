@@ -26,9 +26,9 @@ fun NewCarSheet(vin: Vin?, couldBe: List<SavedCar>, onClaim: (CarId) -> Unit, on
             SecondButton(stringResource(R.string.not_now), onDismiss, Modifier.weight(1f))
             val add = { onAdd(name.trim()) }
             if (addIsMain) {
-                MainButton(stringResource(R.string.add), add, Modifier.weight(1f), enabled = name.isNotBlank())
+                MainButton(stringResource(R.string.add), add, Modifier.weight(1f))
             } else {
-                SecondButton(stringResource(R.string.new_car_add_new), add, Modifier.weight(1f), enabled = name.isNotBlank())
+                SecondButton(stringResource(R.string.new_car_add_new), add, Modifier.weight(1f))
             }
         },
     ) {
@@ -38,7 +38,7 @@ fun NewCarSheet(vin: Vin?, couldBe: List<SavedCar>, onClaim: (CarId) -> Unit, on
             val wide = Modifier.fillMaxWidth()
             if (couldBe.size == 1) MainButton(text, { onClaim(car.id) }, wide) else SecondButton(text, { onClaim(car.id) }, wide)
         }
-        Field(name, { name = it }, label = stringResource(R.string.car_name))
+        Field(name, { name = it }, label = stringResource(R.string.car_name_optional), help = stringResource(R.string.car_name_help))
         onJustCheck?.let { SecondButton(stringResource(R.string.new_car_just_check), it, Modifier.fillMaxWidth()) }
     }
 }
