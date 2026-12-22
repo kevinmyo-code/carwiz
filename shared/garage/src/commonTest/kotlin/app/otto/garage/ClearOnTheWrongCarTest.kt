@@ -56,10 +56,18 @@ class ClearOnTheWrongCarTest {
 
     private fun clearsSent() = radio.links.sumOf { link -> link.sent.count { it == "04" } }
 
-    private suspend fun assertRefusedAsAnotherCar(clearing: CodeClearer, page: CarId) {
-        assertEquals(ClearGate.Shut(ClearRefusal.AnotherCar), clearing.check(page))
-        assertEquals(ClearRun.Refused(ClearRefusal.AnotherCar), clearing.clear(page))
+    private suspend fun assertRefusedAsAnotherCar(clearing: CodeClearer, page: CarId) = assertRefused(ClearRefusal.AnotherCar, clearing, page)
+
+    private suspend fun assertRefused(why: ClearRefusal, clearing: CodeClearer, page: CarId) {
+        assertEquals(ClearGate.Shut(why), clearing.check(page))
+        assertEquals(ClearRun.Refused(why), clearing.clear(page))
         assertEquals(0, clearsSent())
+    }
+
+    private fun TestScope.linkComesBackIn(car: Map<String, String>) {
+        radio.replies = car
+        radio.links.last().drop()
+        advanceTimeBy(1.minutes)
     }
 
     @Test
@@ -86,6 +94,47 @@ class ClearOnTheWrongCarTest {
     }
 
     @Test
+    fun aClearIsRefusedAfterAReconnectInTheOtherCarThatDoesNotAnswerItsVinNow() = runTest {
+        val watch = inTheAccordWithTheGtiPicked()
+        linkComesBackIn(parkedWithACode)
+        assertRefused(ClearRefusal.CarUnknown, watch.clearing, gti)
+    }
+
+    @Test
+    fun aClearIsRefusedAfterAReconnectInTheOtherCarWhoseVinAnswerIsCutShortNow() = runTest {
+        val watch = inTheAccordWithTheGtiPicked()
+        linkComesBackIn(parkedWithACode + ("0902" to vinReply(civicVin).second.substringBeforeLast("\r")))
+        assertRefused(ClearRefusal.CarUnknown, watch.clearing, gti)
+    }
+
+    @Test
+    fun aClearIsRefusedInACarWithNoVinWhileThePickedCarGivesItsVin() = runTest {
+        saved.update { it.add(accord, "Accord", civicVin) }
+        val watch = watch()
+        watch.scanning.read(dongle, target = null)
+        linkComesBackIn(parkedWithACode)
+        assertRefused(ClearRefusal.CarUnknown, watch.clearing, accord)
+    }
+
+    @Test
+    fun aClearGoesAheadOnceTheUserScansFromThePageOfTheCar() = runTest {
+        val watch = inTheAccordWithTheGtiPicked()
+        linkComesBackIn(parkedWithACode)
+        assertRefused(ClearRefusal.CarUnknown, watch.clearing, gti)
+        watch.scanning.read(dongle, target = gti)
+        assertIs<ClearRun.Sent>(watch.clearing.clear(gti))
+    }
+
+    @Test
+    fun aVinAnswerCutShortDoesNotStopAClearOnTheCarThatWasReadLast() = runTest {
+        saved.update { it.add(accord, "Accord", civicVin) }
+        val watch = watch()
+        watch.scanning.read(dongle, target = null)
+        linkComesBackIn(parkedWithACode + ("0902" to vinReply(civicVin).second.substringBeforeLast("\r")))
+        assertIs<ClearRun.Sent>(watch.clearing.clear(accord))
+    }
+
+    @Test
     fun aClearIsRefusedWhileTheAdapterIsStillInAFriendsCar() = runTest {
         val watch = inAFriendsCarAfterACallAboutIt(parkedWithACode + vinReply(corollaVin))
         assertRefusedAsAnotherCar(watch.clearing, truck)
@@ -104,9 +153,7 @@ class ClearOnTheWrongCarTest {
         val watch = watch()
         watch.scanning.read(dongle, target = null)
         saved.update { it.select(truck) }
-        radio.replies = parkedWithACode
-        radio.links.last().drop()
-        advanceTimeBy(1.minutes)
+        linkComesBackIn(parkedWithACode)
         assertIs<ClearRun.Sent>(watch.clearing.clear(truck))
         assertEquals(listOf(ClearEnd.Cleared), saved.load().car(truck)!!.clears.map { it.end })
         assertEquals(1, clearsSent())

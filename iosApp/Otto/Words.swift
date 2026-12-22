@@ -113,6 +113,7 @@ enum Words {
     static let clearRefusedNoAdapter = "No adapter is connected, so nothing was cleared. Connect it with the ignition on and try again."
     static let clearRefusedNoCar = "Otto clears codes only on the selected car, so nothing was cleared. Select this car in your garage first."
     static let clearRefusedAnotherCar = "The adapter is reading a different car than this one, so nothing was cleared."
+    static let clearRefusedCarUnknown = "Otto can't tell if the adapter is in this car, so nothing was cleared. Disconnect the adapter in the garage, then scan from this car's page."
     static let clearRefusedNotAnswering = "The car isn't answering, so nothing was sent to it."
     static let clearRefusedNothingStored = "The car has no stored codes, so there's nothing to clear."
     static let clearRefusedMoving = "The car is moving, so nothing was cleared. Try again once you're parked."

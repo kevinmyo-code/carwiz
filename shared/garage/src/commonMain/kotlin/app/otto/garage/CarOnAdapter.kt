@@ -32,6 +32,8 @@ class CarOnAdapter(private val garage: SavedGarage, private val movedToAnotherCa
 
     internal fun place(garage: Garage = saved): AdapterPlace = record.value.place(garage)
 
+    internal fun mayBeInAnotherCar(garage: Garage): Boolean = record.value.mayBeInAnotherCar(garage)
+
     internal fun garageCar(): CarId? = record.value.garageCar(saved)
 
     internal fun garageCarGiving(vin: Reading<Vin>): CarId? = record.value.hearing(vin, saved).garageCar(saved)
@@ -98,6 +100,13 @@ class CarOnAdapter(private val garage: SavedGarage, private val movedToAnotherCa
 
         fun place(garage: Garage): AdapterPlace =
             if (beforeDrop?.let { garage.placeOf(it, lastRead) } is AdapterPlace.AnotherCar) AdapterPlace.NotReadYet else garage.placeOf(car, lastRead)
+
+        fun mayBeInAnotherCar(garage: Garage): Boolean {
+            val picked = garage.ownCar ?: return false
+            if (place(garage) != AdapterPlace.CarWithoutVin) return false
+            val wasInAnother = lastRead != null && lastRead != picked && garage.car(lastRead) != null
+            return wasInAnother || car != LinkedCar.VinUnclear && garage.gaveItsVin(picked)
+        }
 
         fun movedSinceDrop(vin: Reading<Vin>, garage: Garage): Boolean =
             beforeDrop != null && !garage.isSameCar(beforeDrop, hearing(vin, garage).car, lastRead)

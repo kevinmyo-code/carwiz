@@ -127,6 +127,7 @@
     <string name="clear_refused_no_adapter">No adapter is connected, so nothing was cleared. Connect it with the ignition on and try again.</string>
     <string name="clear_refused_no_car">Otto clears codes only on the selected car, so nothing was cleared. Select this car in your garage first.</string>
     <string name="clear_refused_another_car">The adapter is reading a different car than this one, so nothing was cleared.</string>
+    <string name="clear_refused_car_unknown">Otto can\'t tell if the adapter is in this car, so nothing was cleared. Disconnect the adapter in the garage, then scan from this car\'s page.</string>
     <string name="clear_refused_not_answering">The car isn\'t answering, so nothing was sent to it.</string>
     <string name="clear_refused_nothing_stored">The car has no stored codes, so there\'s nothing to clear.</string>
     <string name="clear_refused_moving">The car is moving, so nothing was cleared. Try again once you\'re parked.</string>

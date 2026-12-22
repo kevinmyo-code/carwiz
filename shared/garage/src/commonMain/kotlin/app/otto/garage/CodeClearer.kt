@@ -19,7 +19,7 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 
-enum class ClearRefusal { NoAdapter, NoCar, AnotherCar, NotAnswering, NothingStored, Moving, SpeedUnknown, CarRefused }
+enum class ClearRefusal { NoAdapter, NoCar, AnotherCar, CarUnknown, NotAnswering, NothingStored, Moving, SpeedUnknown, CarRefused }
 
 sealed interface ClearGate {
     data class Open(val stored: List<DtcCode>) : ClearGate
@@ -101,6 +101,7 @@ class CodeClearer internal constructor(
     private suspend fun codesGate(start: Start.Ready): ClearGate {
         onAdapter.answered(start.adapter.vin())
         if (onAdapter.place(start.garage) is AdapterPlace.AnotherCar) return ClearGate.Shut(ClearRefusal.AnotherCar)
+        if (onAdapter.mayBeInAnotherCar(start.garage)) return ClearGate.Shut(ClearRefusal.CarUnknown)
         return when (val stored = start.adapter.codes(CodeKind.Stored)) {
             is Reading.NotRead -> ClearGate.Shut(ClearRefusal.NotAnswering)
             is Reading.Read if stored.value.isEmpty() -> ClearGate.Shut(ClearRefusal.NothingStored)
