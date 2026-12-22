@@ -34,16 +34,18 @@ class FakeElmLink(
     var replies: Map<String, String> = healthyCar,
     var dropsOn: String? = null,
     private val slowReplies: SlowReplies? = null,
-    private val afterSent: Map<String, Map<String, String>> = emptyMap(),
+    var afterSent: Map<String, Map<String, String>> = emptyMap(),
 ) : ByteLink {
     private val output = Channel<ByteArray>(Channel.UNLIMITED)
     val sent = mutableListOf<String>()
+    var silent = false
 
     override val incoming: Flow<ByteArray> = output.receiveAsFlow()
 
     override suspend fun write(bytes: ByteArray) {
         val command = bytes.decodeToString().removeSuffix("\r")
         sent += command
+        if (silent) return
         if (command == dropsOn) drop()
         val reply = "${replies[command] ?: "?"}\r\r>".encodeToByteArray()
         afterSent[command]?.let { replies = replies + it }
