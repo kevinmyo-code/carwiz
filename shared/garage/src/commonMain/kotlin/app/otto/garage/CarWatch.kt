@@ -108,7 +108,7 @@ class CarWatch(
 
     init {
         scope.launch { link.run() }
-        scope.launch { keepFresh(link.state, keepAwake.awake, ::refresh) }
+        scope.launch { keepFresh(link.state, keepAwake.awake, hearsUnreadCar(), ::refresh) }
         scope.launch { keepHeld(hold) }
         scope.launch { keepAwake.run(link.ready) }
         scope.launch { recorder.run(combine(callUp, liveShown) { calling, shown -> calling || shown }, link.ready) }
@@ -127,6 +127,9 @@ class CarWatch(
         holdRead.complete(Unit)
         combine(link.held, onAdapter.lastRead, ::Pair).collect { (adapter, lastRead) -> hold.write(adapter, lastRead) }
     }
+
+    private fun hearsUnreadCar(): Flow<Boolean> =
+        combine(live, onAdapter.isUnread) { samples, unread -> unread && samples.status is LiveStatus.Sampling }.distinctUntilChanged()
 
     private suspend fun refresh(adapter: NearbyAdapter): CarAnswered = scanning.refresh(adapter).also { if (it == CarAnswered.Yes) carFound() }
 

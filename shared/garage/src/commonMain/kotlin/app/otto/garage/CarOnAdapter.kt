@@ -22,6 +22,8 @@ class CarOnAdapter(private val garage: SavedGarage, private val movedToAnotherCa
 
     internal val lastRead: Flow<CarId?> = record.map { it.lastRead }.distinctUntilChanged()
 
+    internal val isUnread: Flow<Boolean> = record.map { it.car == LinkedCar.NotHeard }.distinctUntilChanged()
+
     internal val places: Flow<AdapterPlace> = combine(record, garage.garage) { record, saved -> record.place(saved ?: Garage()) }.distinctUntilChanged()
 
     internal val callMark: CallCarMark get() = record.value.mark

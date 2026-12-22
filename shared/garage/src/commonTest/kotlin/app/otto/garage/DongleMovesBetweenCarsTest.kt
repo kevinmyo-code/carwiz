@@ -24,6 +24,7 @@ class DongleMovesBetweenCarsTest {
     private val truckAnswers = carWithNoVin + vinReply(civicVin) + ("03" to P0420)
     private val truckWithADamagedVin = truckAnswers + ("0902" to vinReply(civicVin).second.substringBeforeLast("\r")) + ("03" to P0420_AND_P0301)
     private val moving = "010D" to "410D3C"
+    private val keyOff = carWithNoVin + listOf("0100", "0902", "03", "07", "0A", "0101", "0105", "010D").associateWith { "UNABLE TO CONNECT" }
     private val radio = FakeRadio().apply { replies = truckAnswers }
     private val callUp = MutableStateFlow(false)
     private val driveFiles = MemoryDriveFiles()
@@ -135,6 +136,20 @@ class DongleMovesBetweenCarsTest {
         advanceTimeBy(6.minutes)
         assertEquals(listOf(codes("P0133"), codes("P0133", "P0301")), storedCodes(wagon))
         assertEquals(emptyList(), storedCodes(van))
+    }
+
+    @Test
+    fun aCallHearsWhichCarItIsSoonAfterTheKeyGoesOnInTheCarTheDongleMovedTo() = runTest {
+        saved.update { it.add(van, "Van", corollaVin) }
+        val watch = scannedInTheTruck()
+        saved.update { it.select(van) }
+        callUp.value = true
+        dongleMovesTo(keyOff)
+        assertEquals(AdapterPlace.NotReadYet, watch.adapterPlace())
+        radio.links.last().replies = carWithNoVin + vinReply(corollaVin)
+        advanceTimeBy(25.seconds)
+        assertEquals(AdapterPlace.PickedCar, watch.adapterPlace())
+        assertEquals(listOf(codes("P0133")), storedCodes(van))
     }
 
     @Test
