@@ -10,7 +10,6 @@ import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
-import kotlin.time.Instant
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
@@ -43,20 +42,7 @@ class CarWithNoVinTest {
         process?.cancelAndJoin()
         val running = Job(backgroundScope.coroutineContext[Job]).also { process = it }
         saved = garage()
-        val watch = CarWatch(
-            backgroundScope + running,
-            radio,
-            saved,
-            SavedHold(holdFile),
-            foreground = MutableStateFlow(true),
-            appShown = MutableStateFlow(true),
-            callUp = callUp,
-            now = { Instant.fromEpochMilliseconds(testScheduler.currentTime) },
-            time = testScheduler.timeSource,
-            newId = { CarId("new") },
-            decoder = vinNeverDecodes,
-            drives = DriveBook(driveFiles),
-        )
+        val watch = carWatch(radio, saved, callUp, appShown = MutableStateFlow(true), holdFile = holdFile, driveFiles = driveFiles, scope = backgroundScope + running)
         advanceTimeBy(10.seconds)
         return watch
     }
@@ -120,14 +106,14 @@ class CarWithNoVinTest {
     }
 
     @Test
-    fun aRestartKeepsTheScansOnTheCarTheLinkLastReadWhenTheSelectedCarHasNoVinEither() = runTest {
+    fun thePickedCarTakesTheScansAfterARestartWhenNeitherCarGivesItsVin() = runTest {
         startedAndScanned()
         saved.update { it.add(van, "Van") }
         started()
         carAnswers(parked + ("03" to P0133_AND_P0301))
         advanceTimeBy(6.minutes)
-        assertEquals(codes("P0133", "P0301"), storedCodes(wagon).last())
-        assertEquals(emptyList(), storedCodes(van))
+        assertEquals(codes("P0133", "P0301"), storedCodes(van).last())
+        assertEquals(listOf(codes("P0133")), storedCodes(wagon))
     }
 
     @Test
@@ -194,7 +180,18 @@ class CarWithNoVinTest {
     }
 
     @Test
-    fun aGuestCarReadInACallStaysOutOfTheGarageAfterARestart() = runTest {
+    fun aScanWithTheKeyOffNamesTheCarForTheScansOnceTheKeyIsOn() = runTest {
+        val watch = started()
+        saved.update { it.add(wagon, "Old wagon", corollaVin) }
+        radio.replies = keyOff
+        assertIs<ReadEnd.Failed>(watch.scanning.read(dongle, target = wagon))
+        carAnswers(parked)
+        advanceTimeBy(6.minutes)
+        assertEquals(listOf(codes("P0133")), storedCodes(wagon))
+    }
+
+    @Test
+    fun theCarTakesItsScansAfterACallAboutAGuestCarAndARestart() = runTest {
         val watch = startedAndScanned()
         callUp.value = true
         saved.update(Garage::selectAnotherCar)
@@ -202,10 +199,10 @@ class CarWithNoVinTest {
         assertIs<ReadEnd.Looked>(watch.scanning.read(dongle, ScanUse.Guest(SinceClearedAsk.Skip)))
         callUp.value = false
         runCurrent()
+        radio.replies = parked + ("03" to P0133_AND_P0301)
         started()
         advanceTimeBy(6.minutes)
-        assertEquals(wagon, saved.load().ownCar)
-        assertEquals(listOf(codes("P0133")), storedCodes(wagon))
+        assertEquals(listOf(codes("P0133"), codes("P0133", "P0301")), storedCodes(wagon))
     }
 
     private companion object {

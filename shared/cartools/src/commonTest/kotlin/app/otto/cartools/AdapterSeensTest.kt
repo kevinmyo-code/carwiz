@@ -1,10 +1,12 @@
 package app.otto.cartools
 
+import app.otto.garage.AdapterPlace
 import app.otto.garage.Garage
 import app.otto.garage.LinkState
 import app.otto.garage.NearbyAdapter
-import app.otto.garage.RefreshRead
+import app.otto.garage.SavedCar
 import app.otto.garage.ScanProblem
+import app.otto.model.CarId
 import app.otto.obd.AdapterProfile
 import app.otto.voice.AdapterReads
 import app.otto.voice.AdapterSeen
@@ -18,28 +20,40 @@ class AdapterSeensTest {
 
     @Test
     fun anEmptyAdapterListWithNoLinkMeansNoAdapterHasEverConnected() {
-        assertEquals(AdapterSeen.Never, adapterSeen(Garage(), LinkState.Idle, RefreshRead.OwnCar))
+        assertEquals(AdapterSeen.Never, adapterSeen(Garage(), LinkState.Idle, AdapterPlace.PickedCar))
     }
 
     @Test
     fun aGarageNotLoadedYetIsNotKnownRatherThanNever() {
-        assertEquals(AdapterSeen.Unknown, adapterSeen(null, LinkState.Idle, RefreshRead.OwnCar))
+        assertEquals(AdapterSeen.Unknown, adapterSeen(null, LinkState.Idle, AdapterPlace.PickedCar))
     }
 
     @Test
     fun aRememberedAdapterThatIsNotConnectedNowMeansOneConnectedBefore() {
         listOf(LinkState.Idle, LinkState.Connecting(obdLink), LinkState.Reconnecting(obdLink, 2), LinkState.Paused(obdLink), LinkState.Lost(obdLink, ScanProblem.LinkLost))
-            .forEach { assertEquals(AdapterSeen.Before, adapterSeen(remembered, it, RefreshRead.OwnCar), "$it") }
+            .forEach { assertEquals(AdapterSeen.Before, adapterSeen(remembered, it, AdapterPlace.PickedCar), "$it") }
     }
 
     @Test
     fun aConnectedLinkNamesTheAdapter() {
-        assertEquals(AdapterSeen.ConnectedNow("OBDLink CX"), adapterSeen(remembered, LinkState.Connected(obdLink), RefreshRead.OwnCar))
-        assertEquals(AdapterSeen.ConnectedNow(null), adapterSeen(Garage(), LinkState.Connected(unnamed), RefreshRead.OwnCar))
+        assertEquals(AdapterSeen.ConnectedNow("OBDLink CX"), adapterSeen(remembered, LinkState.Connected(obdLink), AdapterPlace.PickedCar))
+        assertEquals(AdapterSeen.ConnectedNow(null), adapterSeen(Garage(), LinkState.Connected(unnamed), AdapterPlace.PickedCar))
     }
 
     @Test
-    fun aConnectedAdapterThatReadAnotherCarsVinSaysSo() {
-        assertEquals(AdapterSeen.ConnectedNow("OBDLink CX", AdapterReads.AnotherCar), adapterSeen(remembered, LinkState.Connected(obdLink), RefreshRead.OtherCar))
+    fun aConnectedAdapterSaysWhichCarItIsIn() {
+        val accord = SavedCar(CarId("accord"), "Accord", vin = null, scans = emptyList())
+        val seen = mapOf(
+            AdapterPlace.PickedCar to AdapterReads.ThisCar,
+            AdapterPlace.CarWithoutVin to AdapterReads.NoVin,
+            AdapterPlace.NotReadYet to AdapterReads.NotReadYet,
+            AdapterPlace.NewCar to AdapterReads.NewCar,
+            AdapterPlace.GarageCar(accord) to AdapterReads.GarageCar("Accord"),
+            AdapterPlace.GuestCar to AdapterReads.GuestCar,
+            AdapterPlace.UnknownCar to AdapterReads.UnknownCar,
+        )
+        seen.forEach { (place, reads) ->
+            assertEquals(AdapterSeen.ConnectedNow("OBDLink CX", reads), adapterSeen(remembered, LinkState.Connected(obdLink), place), "$place")
+        }
     }
 }

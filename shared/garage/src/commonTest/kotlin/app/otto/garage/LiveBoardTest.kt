@@ -17,8 +17,8 @@ class LiveBoardTest {
 
     private fun at(after: Duration, reading: Reading<Double>) = LiveSample(start + after, reading)
 
-    private fun board(samples: Map<LivePid, List<LiveSample>>, now: Duration = 5.minutes, units: Units = Units.Metric) =
-        LiveBoard.of(CallLive(LiveStatus.Sampling(samples.keys), samples), start + now, units)
+    private fun board(samples: Map<LivePid, List<LiveSample>>, now: Duration = 5.minutes, units: Units = Units.Metric, sweepTook: Duration = Duration.ZERO) =
+        LiveBoard.of(CallLive(LiveStatus.Sampling(samples.keys), samples, sweepTook = sweepTook), start + now, units)
 
     private fun LiveBoard.only() = values.single()
 
@@ -50,6 +50,22 @@ class LiveBoardTest {
         val trim = board(mapOf(LivePid.LongTermFuelTrimBank1 to listOf(at(4.minutes, Reading.Read(9.0)), at(5.minutes, Reading.NotRead.TimedOut)))).only()
         assertNull(trim.newest)
         assertEquals(ValueStats("+9.0", "+9.0", "+9.0"), trim.stats)
+    }
+
+    @Test
+    fun aValueReadMoreThanAFewSecondsAgoIsNotShownAsTheNewest() {
+        val speed = mapOf(LivePid.EngineSpeed to listOf(at(1.minutes, Reading.Read(2400.0))))
+        assertEquals("2,400", board(speed, now = 1.minutes + 5.seconds).only().newest)
+        val late = board(speed, now = 1.minutes + 6.seconds).only()
+        assertNull(late.newest)
+        assertEquals(ValueStats("2,400", "2,400", "2,400"), late.stats)
+    }
+
+    @Test
+    fun aSlowCarKeepsItsNewestValueUntilTwoMoreSweepsShouldHaveReadIt() {
+        val speed = mapOf(LivePid.EngineSpeed to listOf(at(1.minutes, Reading.Read(2400.0))))
+        assertEquals("2,400", board(speed, now = 1.minutes + 13.seconds, sweepTook = 4.seconds).only().newest)
+        assertNull(board(speed, now = 1.minutes + 14.seconds, sweepTook = 4.seconds).only().newest)
     }
 
     @Test

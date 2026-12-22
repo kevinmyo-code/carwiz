@@ -115,6 +115,7 @@ private fun refusalText(why: ClearRefusal): Int = when (why) {
     ClearRefusal.NoAdapter -> R.string.clear_refused_no_adapter
     ClearRefusal.NoCar -> R.string.clear_refused_no_car
     ClearRefusal.AnotherCar -> R.string.clear_refused_another_car
+    ClearRefusal.CarUnknown -> R.string.clear_refused_car_unknown
     ClearRefusal.NotAnswering -> R.string.clear_refused_not_answering
     ClearRefusal.NothingStored -> R.string.clear_refused_nothing_stored
     ClearRefusal.Moving -> R.string.clear_refused_moving

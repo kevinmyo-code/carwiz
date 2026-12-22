@@ -136,7 +136,7 @@ class CodeClearerTest {
         val sentBefore = link.sent.size
         val clear = async { watch.clearing.clear() }
         while ("010D" !in link.sent.drop(sentBefore)) delay(10.milliseconds)
-        launch { watch.scanNow() }
+        launch { watch.scanNow(civic) }
         delay(2.seconds)
         val sentWhileParked = link.sent.toList()
         link.replies += "010D" to "410D28"

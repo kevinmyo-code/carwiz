@@ -42,6 +42,11 @@ internal class GattEvents(private val log: DebugLog) : BluetoothGattCallback() {
         }
     }
 
+    fun bluetoothWentOff() {
+        log.write(LogTopic.Ble, "Bluetooth went off")
+        failEverythingPending(ConnectReply.Refused)
+    }
+
     private fun failEverythingPending(reply: ConnectReply) {
         disconnected = true
         log.write(LogTopic.Ble, "disconnected, failing every pending operation")

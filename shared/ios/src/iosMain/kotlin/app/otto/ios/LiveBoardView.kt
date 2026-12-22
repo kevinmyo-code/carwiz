@@ -1,5 +1,6 @@
 package app.otto.ios
 
+import app.otto.garage.AdapterPlace
 import app.otto.garage.BoardStatus
 import app.otto.garage.LiveBoard
 import app.otto.garage.LiveRecorder
@@ -28,7 +29,11 @@ object LiveCarSilentView : LiveStatusView()
 
 object LiveNothingSupportedView : LiveStatusView()
 
-class LiveReadingView internal constructor(val values: Int) : LiveStatusView()
+class LiveReadingView internal constructor(reading: BoardStatus.Reading) : LiveStatusView() {
+    val values: Int = reading.values
+    val isAnotherCar: Boolean = reading.place is AdapterPlace.AnotherCar
+    val anotherCarName: String? = (reading.place as? AdapterPlace.GarageCar)?.car?.name
+}
 
 class LiveValueView internal constructor(value: LiveValue) {
     val key: String = value.pid.name
@@ -57,5 +62,5 @@ private fun statusView(status: BoardStatus): LiveStatusView = when (status) {
     BoardStatus.NoAdapter -> LiveNoAdapterView
     BoardStatus.CarSilent -> LiveCarSilentView
     BoardStatus.NothingSupported -> LiveNothingSupportedView
-    is BoardStatus.Reading -> LiveReadingView(status.values)
+    is BoardStatus.Reading -> LiveReadingView(status)
 }

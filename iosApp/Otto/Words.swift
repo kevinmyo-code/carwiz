@@ -123,6 +123,7 @@ enum Words {
     static let clearRefusedNoAdapter = "No adapter is connected, so nothing was cleared. Connect it with the ignition on and try again."
     static let clearRefusedNoCar = "Otto clears codes only on the selected car, so nothing was cleared. Select this car in your garage first."
     static let clearRefusedAnotherCar = "The adapter is reading a different car than this one, so nothing was cleared."
+    static let clearRefusedCarUnknown = "Otto can't tell if the adapter is in this car, so nothing was cleared. Disconnect the adapter in the garage, then scan from this car's page."
     static let clearRefusedNotAnswering = "The car isn't answering, so nothing was sent to it."
     static let clearRefusedNothingStored = "The car has no stored codes, so there's nothing to clear."
     static let clearRefusedMoving = "The car is moving, so nothing was cleared. Try again once you're parked."
@@ -286,6 +287,8 @@ enum Words {
     static let liveData = "Live data"
     static let liveDataAbout = "Watch the car's readings as they come in"
     static func liveReading(_ count: some BinaryInteger) -> String { count == 1 ? "Reading \(count) value from the car, once a second" : "Reading \(count) values from the car, once a second" }
+    static func liveReadingAnotherCar(_ count: some BinaryInteger) -> String { count == 1 ? "Reading \(count) value from another car, once a second" : "Reading \(count) values from another car, once a second" }
+    static func liveReadingNamedCar(_ count: some BinaryInteger, _ a2: some CustomStringConvertible) -> String { count == 1 ? "Reading \(count) value from another car, \(a2), once a second" : "Reading \(count) values from another car, \(a2), once a second" }
     static let liveStarting = "Asking the car what it can read"
     static let liveNoAdapter = "No adapter connected. Connect one to see live data."
     static let liveCarSilent = "The car is not answering. Turn the ignition on."
