@@ -2,6 +2,7 @@ package app.otto.garage
 
 import app.otto.obd.DebugLog
 import app.otto.obd.LogTopic
+import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
@@ -48,18 +49,35 @@ class LogUploader(
 
     suspend fun <T> droppingUnsent(work: suspend () -> T): T = sending.withLock {
         forgetUnsent()
-        work()
+        try {
+            work()
+        } finally {
+            pending.clear()
+        }
     }
 
     private suspend fun forgetUnsent() {
         unsent = null
         crashId = null
         pending.clear()
-        crashes.forget()
+        forgetCrash()
+    }
+
+    private suspend fun forgetCrash() {
+        attempt("saved crash not cleared") { crashes.forget() }
+    }
+
+    private suspend fun <T> attempt(failure: String, work: suspend () -> T): T? = try {
+        work()
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        log.write(LogTopic.Garage, "$failure: ${e::class.simpleName}")
+        null
     }
 
     private suspend fun sendCrashThenKeepSending() {
-        val crash = sending.withLock { crashes.saved()?.takeIf { unsent == null }?.also { unsent = it; crashId = it.id } }
+        val crash = sending.withLock { attempt("saved crash not read") { crashes.saved() }?.takeIf { unsent == null }?.also { unsent = it; crashId = it.id } }
         if (crash != null) sendUntilAnswered()
         keepSending()
     }
@@ -100,7 +118,7 @@ class LogUploader(
         unsent = null
         if (batch.id == crashId) {
             crashId = null
-            crashes.forget()
+            forgetCrash()
         }
     }
 }

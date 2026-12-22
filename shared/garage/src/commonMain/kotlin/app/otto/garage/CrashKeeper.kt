@@ -30,7 +30,9 @@ class CrashKeeper(
         }
     }
 
-    suspend fun forget() = file.write("")
+    suspend fun forget() {
+        if (!file.read().isNullOrBlank()) file.write("")
+    }
 
     companion object {
         const val MOST_TRACE_LINES = 120

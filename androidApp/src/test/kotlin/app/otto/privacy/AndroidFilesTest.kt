@@ -1,10 +1,15 @@
 package app.otto.privacy
 
+import android.content.IntentSender
+import app.otto.ble.DongleCompanion
+import app.otto.garage.CrashKeeper
+import app.otto.garage.DRIVE_FOLDER
 import app.otto.garage.DriveBook
 import app.otto.garage.DriveSample
 import app.otto.garage.Garage
 import app.otto.garage.GarageStore
 import app.otto.garage.NearbyAdapter
+import app.otto.garage.PendingLog
 import app.otto.garage.RecordedDrive
 import app.otto.garage.SavedGarage
 import app.otto.garage.SavedHold
@@ -71,8 +76,18 @@ class AndroidFilesTest {
     private val cameraPhoto = File(folder, "cache/camera/shot.jpg")
     private val carPhotos = CarPhotoFolder(folder)
     private val drives = DriveBook(DriveFolder(folder))
-    private val own = androidFiles(garageCopies, sharedLog, sharedLogbooks, cameraPhoto, carPhotos, log)
-    private val phone = SavedPhoneData({}, hold, garage, memory, history, drives, {}, own, log)
+    private val crashes = CrashKeeper(PendingLog().apply { collect(true) }, FileText(File(folder, "logs/crash.json")))
+    private val halfWritten = listOf("held-adapter.json.next", "logs/crash.json.next", "$DRIVE_FOLDER/6162-100.json.next").map { File(folder, it) }
+    private var androidWatches: String? = "00:11"
+    private val companion = object : DongleCompanion {
+        override fun ask(address: String, onAsk: (IntentSender) -> Unit, onSkip: () -> Unit) = error("a delete asks for no dongle")
+
+        override fun keepOnly(address: String?) {
+            androidWatches = address
+        }
+    }
+    private val own = androidFiles(folder, garageCopies, sharedLog, sharedLogbooks, cameraPhoto, carPhotos, companion, log)
+    private val phone = SavedPhoneData({}, hold, garage, memory, history, drives, crashes, {}, own, log)
 
     @AfterTest
     fun cleanUp() {
@@ -92,6 +107,8 @@ class AndroidFilesTest {
         cameraPhoto.apply { parentFile?.mkdirs() }.writeBytes(byteArrayOf(1, 2, 3))
         carPhotos.save(CarId("civic"), Photo(byteArrayOf(4, 5, 6), PhotoType.Jpeg))
         drives.save(RecordedDrive(CarId("civic"), now, now + 20.minutes, mapOf(LivePid.VehicleSpeed to listOf(DriveSample(0, 40.0))), emptyList()))
+        crashes.keep("crash", IllegalStateException("gatt closed"))
+        halfWritten.forEach { it.apply { parentFile?.mkdirs() }.writeText("half of it") }
     }
 
     @Test
@@ -111,6 +128,9 @@ class AndroidFilesTest {
         assertFalse(cameraPhoto.exists())
         assertEquals(null, carPhotos.photo(CarId("civic")))
         assertEquals(emptyList(), drives.startTimes(CarId("civic")))
+        assertEquals(null, crashes.saved())
+        assertEquals(emptyList(), halfWritten.filter(File::exists))
+        assertEquals(null, androidWatches)
     }
 
     @Test

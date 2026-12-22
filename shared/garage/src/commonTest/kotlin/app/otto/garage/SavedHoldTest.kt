@@ -42,6 +42,19 @@ class SavedHoldTest {
     }
 
     @Test
+    fun onlyAChangeIsWritten() = runTest {
+        val obdLink = NearbyAdapter("00:11", "OBDLink CX")
+        hold.write(null)
+        assertEquals(0, file.writes)
+        hold.write(obdLink)
+        SavedHold(file).write(obdLink)
+        assertEquals(1, file.writes)
+        hold.write(null)
+        hold.write(null)
+        assertEquals(2, file.writes)
+    }
+
+    @Test
     fun noFileMeansNoHeldAdapter() = runTest {
         assertNull(hold.read())
     }

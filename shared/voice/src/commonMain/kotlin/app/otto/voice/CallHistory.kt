@@ -4,6 +4,7 @@ import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -18,6 +19,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 
@@ -109,9 +111,7 @@ class CallHistory(
             val onServer = before?.calls?.any { it.training.mayBeOnServer } ?: true
             val deletes = before?.serverDeletes.orEmpty().let { if (onServer) it.queued(ServerDelete.EveryCall) else it }
             unreadable.drop()
-            val next = PastCalls.Kept(emptyList(), deletes)
-            save(next)
-            state.value = next
+            replace(PastCalls.Kept(emptyList(), deletes))
         }
     }
 
@@ -153,7 +153,10 @@ class CallHistory(
                 PastCalls.Kept(emptyList())
             }
         }
-        val next = fresh(edit(before))
+        replace(fresh(edit(before)))
+    }
+
+    private suspend fun replace(next: PastCalls.Kept) = withContext(NonCancellable) {
         save(next)
         state.value = next
     }

@@ -42,7 +42,7 @@ class OttoServiceTest {
     @BeforeTest
     fun allowNotifications() = shadowOf(app).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
 
-    private fun start(work: BackgroundWork, intent: Intent = Intent(app, OttoService::class.java)): ServiceController<OttoService> {
+    private fun start(work: BackgroundWork?, intent: Intent = Intent(app, OttoService::class.java)): ServiceController<OttoService> {
         app.work.value = work
         return Robolectric.buildService(OttoService::class.java, intent).create().startCommand(0, 1).also { idle() }
     }
@@ -170,6 +170,24 @@ class OttoServiceTest {
     @Test
     fun startedWithNothingToDoItStopsAtOnce() {
         val service = start(BackgroundWork.None)
+        assertTrue(service.stopped())
+    }
+
+    @Test
+    fun startedBeforeItsWorkIsKnownItWaitsAndThenShowsTheWork() {
+        val service = start(work = null)
+        assertFalse(service.stopped())
+        app.work.value = aWatch
+        idle()
+        assertEquals("Otto is watching GTI", service.shown().title())
+        assertFalse(service.stopped())
+    }
+
+    @Test
+    fun startedBeforeItsWorkIsKnownItStopsWhenThereIsNothingToDo() {
+        val service = start(work = null)
+        app.work.value = BackgroundWork.None
+        idle()
         assertTrue(service.stopped())
     }
 

@@ -39,7 +39,7 @@ class LiveRecordingTest {
         SavedGarage(GarageStore(MemoryFile(), KeptCopies())),
         SavedHold(MemoryFile()),
         foreground = MutableStateFlow(true),
-        appShown = MutableStateFlow(false),
+        appShown = MutableStateFlow(true),
         callUp = callUp,
         now = { Instant.fromEpochMilliseconds(testScheduler.currentTime) + wallClockChange },
         time = testScheduler.timeSource,

@@ -3,6 +3,9 @@ package app.otto.garage
 import app.otto.model.CarId
 import app.otto.obd.DebugLog
 import app.otto.obd.LogTopic
+import kotlin.coroutines.cancellation.CancellationException
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
@@ -15,6 +18,8 @@ class SavedHold(private val file: TextFile, private val log: DebugLog = DebugLog
 
     @Serializable
     private data class LastReadRecord(val car: String? = null)
+
+    private val writing = Mutex()
 
     suspend fun read(): NearbyAdapter? = readLink()?.adapter
 
@@ -32,7 +37,18 @@ class SavedHold(private val file: TextFile, private val log: DebugLog = DebugLog
     suspend fun write(adapter: NearbyAdapter?) = write(adapter, LinkedCar.Unknown)
 
     internal suspend fun write(adapter: NearbyAdapter?, car: LinkedCar) {
-        file.write(adapter?.let { Json.encodeToString(HoldRecord(it.address, it.name, car.record())) } ?: "")
+        val text = adapter?.let { Json.encodeToString(HoldRecord(it.address, it.name, car.record())) }.orEmpty()
+        writing.withLock { if (file.read().orEmpty() != text) file.write(text) }
+    }
+
+    internal suspend fun tryWrite(adapter: NearbyAdapter?, car: LinkedCar): Boolean = try {
+        write(adapter, car)
+        true
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        log.write(LogTopic.Ble, "held adapter not saved: ${e::class.simpleName} ${e.message}")
+        false
     }
 
     private fun LastReadRecord?.linkedCar(): LinkedCar = when {
