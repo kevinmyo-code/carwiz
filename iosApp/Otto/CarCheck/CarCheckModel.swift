@@ -21,7 +21,7 @@ final class CarCheckModel: ObservableObject {
     func pick(_ reason: CheckShown.Reason) {
         switch reason {
         case .buying: check.pick(reason: GuestReason.buying)
-        case .friend: check.pick(reason: GuestReason.friend)
+        case .friend: check.pick(reason: GuestReason.friend_)
         case .other: check.pick(reason: GuestReason.other)
         }
     }
