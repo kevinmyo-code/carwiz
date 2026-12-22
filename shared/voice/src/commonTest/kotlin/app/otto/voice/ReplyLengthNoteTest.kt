@@ -4,6 +4,9 @@ import app.otto.model.TemperatureUnit
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertIs
+import kotlin.test.assertTrue
+import kotlin.time.Instant
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
@@ -17,8 +20,8 @@ class ReplyLengthNoteTest {
 
     private fun TestScope.model(vararg rounds: List<ModelEvent>) = FakeLanguageModel(TestClock(testScheduler.timeSource), rounds.toList())
 
-    private fun TestScope.answerer(model: FakeLanguageModel) =
-        ModelAndTools(model, FakeCarTools(mapOf("read_codes" to "P0420")), KnownIssues(FakeVehicleKnowledge()), FakeMemory(), TurnTimer(testScheduler.timeSource, marks), unusedConsultant, {}, SaveConfirmations(Random(1)), unusedFeedback, { TimeZone.UTC })
+    private fun TestScope.answerer(model: FakeLanguageModel, tools: CarTools = FakeCarTools(mapOf("read_codes" to "P0420"))) =
+        ModelAndTools(model, tools, KnownIssues(FakeVehicleKnowledge()), FakeMemory(), TurnTimer(testScheduler.timeSource, marks), unusedConsultant, {}, SaveConfirmations(Random(1)), unusedFeedback, { TimeZone.UTC })
 
     private fun FakeLanguageModel.prompts() = asked.map { ModelPrompt.turns(it) }
 
@@ -62,6 +65,28 @@ class ReplyLengthNoteTest {
         val model = model(listOf(ModelEvent.Text("Your engine's running hot.")))
         answerer(model).answer(ModelMessage.AppNoticed.Drive(listOf(CarAlert.HotEngine(coolant = 243, limit = 239, unit = TemperatureUnit.Fahrenheit)))).words()
         assertEquals(0, model.prompts().single().count { it in lengthNotes })
+    }
+
+    @Test
+    fun theRoundAfterASaveTheAppToldCarriesNoLengthNote() = runTest {
+        val save = ModelEvent.ToolCall("save_car_details", mapOf("odometer_miles" to "48200"))
+        val model = model(listOf(save), emptyList())
+        val tools = SavingCarTools(gtiWithACatalystCode, gtiWithACatalystCode, Instant.parse("2026-12-13T09:00:00Z"))
+        answerer(model, tools).answer(ModelMessage.UserSaid("It's at 48,200 miles.")).words()
+        val (first, second) = model.prompts()
+        assertEndsOnItsOnlyLengthNote(ReplyLength.Short, first)
+        val told = assertIs<ModelMessage.ToolAnswered>(assertIs<PromptTurn.Said>(second.last()).message)
+        assertTrue("48,200 miles" in told.told.orEmpty(), "$told")
+        assertEquals(0, second.count { it in lengthNotes })
+    }
+
+    @Test
+    fun theRoundAfterAFalseClaimEndsOnItsCorrection() = runTest {
+        val model = model(listOf(ModelEvent.Text("I saved that for you.")), listOf(oneCode))
+        answerer(model).answer(ModelMessage.UserSaid("It's at 48,200 miles.")).words()
+        val second = model.prompts()[1]
+        assertEquals(PromptTurn.Said(ToolClaim.Saved.note), second.last())
+        assertEquals(0, second.count { it in lengthNotes })
     }
 
     @Test

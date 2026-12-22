@@ -42,6 +42,8 @@ internal enum class ToolClaim(private val patterns: List<ClaimPattern>, val note
         private val ASKED = Regex("^\\W*(?:is|are|was|were|do|does|did|has|have|had|can|could|will|would|should)\\b")
         private val HEDGED = Regex("\\b(?:if|once|when|whenever|until|till|unless|whether|after|before|as soon as|make sure|ensure|check that|wait for)\\b")
 
+        fun isCorrection(message: ModelMessage): Boolean = entries.any { it.note == message }
+
         fun heardIn(clause: String): ToolClaim? {
             val words = plain(clause)
             if (words.trimEnd().endsWith('?') || ASKED.containsMatchIn(words)) return null

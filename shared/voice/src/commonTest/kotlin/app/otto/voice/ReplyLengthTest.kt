@@ -9,9 +9,11 @@ class ReplyLengthTest {
     private val question = ModelMessage.UserSaid("What's that rattle?")
     private val frame = ModelMessage.ToolAnswered("read_freeze_frame", "No freeze frame is stored.")
     private val appRan = ModelMessage.AppRan("The app read the car by itself.")
+    private val toldSave = ModelMessage.ToolAnswered("save_car_details", "Saved.", told = "Got it, 48,200 miles.")
 
     private fun consulted(outcome: ToolOutcome) = ModelMessage.ToolAnswered(OttoTool.Consult.toolName, outcome.result)
 
+    private val stillRunning = consulted(ToolOutcome.Told(ToolsBackNotice.STILL_RUNNING))
     private val deeperLook = ConsultReport.of(ConsultReply.Answered("The thermostat is stuck open.", reused = false))
 
     @Test
@@ -82,9 +84,40 @@ class ReplyLengthTest {
     }
 
     @Test
-    fun aDeeperLookWithNoAnswerYetIsOnlyTold() {
-        assertEquals(ReplyLength.Told, ReplyLength.of(listOf(question, consulted(ToolOutcome.Told(ToolsBackNotice.STILL_RUNNING)))))
+    fun aDeeperLookThatIsNotDoneIsToldAndOneStillRunningHasNoLengthOfItsOwn() {
         assertEquals(ReplyLength.Told, ReplyLength.of(listOf(question, consulted(ConsultReport.of(ConsultReply.DailyCapReached)))))
+        assertNull(ReplyLength.of(listOf(question, stillRunning)))
+    }
+
+    @Test
+    fun aSaveTheAppAlreadyToldHasNoLengthOfItsOwn() {
+        assertNull(ReplyLength.of(listOf(question, toldSave)))
+        assertNull(ReplyLength.of(listOf(question, toldSave, stillRunning)))
+        assertNull(ReplyLength.of(listOf(ModelMessage.UserShowed(aCoolantLeak), toldSave)))
+    }
+
+    @Test
+    fun aSaveTheAppAlreadyToldBesideAnotherAnswerOrAnAskForMoreKeepsTheirLength() {
+        assertEquals(ReplyLength.Told, ReplyLength.of(listOf(question, frame, toldSave)))
+        assertEquals(ReplyLength.Told, ReplyLength.of(listOf(question, toldSave, frame)))
+        assertEquals(ReplyLength.Told, ReplyLength.of(listOf(question, appRan, toldSave)))
+        assertEquals(ReplyLength.Full, ReplyLength.of(listOf(ModelMessage.UserSaid("Explain it."), toldSave)))
+        assertEquals(ReplyLength.Full, ReplyLength.of(listOf(question, consulted(deeperLook), toldSave)))
+        assertEquals(ReplyLength.Short, ReplyLength.of(listOf(question, toldSave, ModelMessage.UserSaid("Is it bad?"))))
+    }
+
+    @Test
+    fun aCorrectedClaimHasNoLengthOfItsOwnEvenWhenTheUserAskedForMore() {
+        ToolClaim.entries.forEach { claim ->
+            assertNull(ReplyLength.of(listOf(question, claim.note)), "$claim")
+            assertNull(ReplyLength.of(listOf(ModelMessage.UserSaid("Explain it."), frame, claim.note)), "$claim")
+        }
+    }
+
+    @Test
+    fun whatTheToolAnswersAfterACorrectedClaimDecidesTheLength() {
+        assertNull(ReplyLength.of(listOf(question, ToolClaim.Saved.note, toldSave)))
+        assertEquals(ReplyLength.Told, ReplyLength.of(listOf(question, ToolClaim.AdapterConnected.note, frame)))
     }
 
     @Test

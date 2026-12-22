@@ -25,12 +25,20 @@ enum class ReplyLength(val note: String, internal val stopAfterWords: Int?) {
             val since = conversation.drop(askedAt + 1)
             return when {
                 asked is ModelMessage.AppNoticed -> null
+                since.lastOrNull()?.let(ToolClaim::isCorrection) == true -> null
                 asked is ModelMessage.UserSaid && AskedForMore.heardIn(asked.text) -> Full
                 since.any(ConsultReport::answeredIn) -> Full
-                since.any { it is ModelMessage.ToolAnswered || it is ModelMessage.AppRan } -> Told
+                since.any(::leavesOttoToTellIt) -> Told
+                since.any { it is ModelMessage.ToolAnswered } -> null
                 conversation.any { it is ModelMessage.UserShowed } -> Told
                 else -> Short
             }
+        }
+
+        private fun leavesOttoToTellIt(message: ModelMessage): Boolean = when (message) {
+            is ModelMessage.AppRan -> !ToolClaim.isCorrection(message)
+            is ModelMessage.ToolAnswered -> message.told == null && message.result != ToolsBackNotice.STILL_RUNNING
+            else -> false
         }
     }
 }
