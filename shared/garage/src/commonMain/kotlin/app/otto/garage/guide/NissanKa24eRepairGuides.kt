@@ -14,7 +14,7 @@ internal val NISSAN_KA24E_REPAIR_GUIDES: List<RepairGuide> = listOf(
         steps = listOf(
             "Find the sensor on the end of the throttle shaft, on the throttle body. It has two connectors, one for the idle switch and one for the sensor.",
             "Warm the engine fully, then switch it off and unplug the idle switch connector.",
-            "The idle switch has three pins in a row. Set the meter to ohms and connect it to the middle pin and the last one, the pair Nissan calls B and C.",
+            "The idle switch has three pins in a row. Set the meter to ohms and connect it to the middle pin and the last one, the pair Nissan calls B and C. If the switch never closes in the next test, try the other end pin before you turn anything.",
             "Start the engine, raise it to about 2,000 rpm, and let it fall slowly.",
             "Watch the meter. The switch should stay open, then close at about 1,000 rpm, give or take 150.",
             "If it closes too early or too late, loosen the sensor's two screws, turn the sensor a little, tighten the screws, and test again.",
@@ -23,7 +23,7 @@ internal val NISSAN_KA24E_REPAIR_GUIDES: List<RepairGuide> = listOf(
             "If the reading jumps or drops out, replace the sensor. With the key off, take out the two screws, line up the flat on the shaft with the flat in the new sensor, and set the idle switch again.",
         ),
         cautions = listOf(
-            "Do not use the twin cam engine's 0.45 volt setting here. Nissan lists about 0 volts at idle for this engine, and two owners who set theirs near half a volt got an 1,800 rpm idle.",
+            "Do not use the twin cam engine's 0.45 volt setting here. Nissan lists about 0 volts at idle for this engine and sets it by the idle switch.",
             "Keep hands, sleeves and meter leads away from the belts and the fan.",
         ),
         source = "https://charm.li/Nissan-Datsun/1989/240SX%20L4-2389cc%202.4L%20SOHC%20MFI%20%28KA24E%29/Repair%20and%20Diagnosis/Powertrain%20Management/Computers%20and%20Control%20Systems/Throttle%20Position%20Sensor/Adjustments/",
@@ -46,7 +46,7 @@ internal val NISSAN_KA24E_REPAIR_GUIDES: List<RepairGuide> = listOf(
             "Find the AAC valve in the idle air unit at the back of the intake manifold. Unplug it and measure across its pins. It should be about 10 ohms.",
             "Take the valve off. Check that its plunger slides without sticking and that its spring is not broken. If either is bad, replace the valve.",
             "Refit everything with clean gasket faces and plug both connectors in.",
-            "Warm the engine, switch it off, unplug the throttle sensor, and start it again.",
+            "Warm the engine, switch it off, unplug the throttle sensor, and start it again. Hold 2,000 rpm for two minutes, then rev it two or three times and let it idle.",
             "Set the idle with the screw on the idle air unit. In neutral, Nissan gives 650 rpm for a manual and 700 for an automatic, give or take 50, on engines above number KA24-012039. Older engines get 700.",
             "Switch off and plug the throttle sensor back in. The idle should now sit about 50 rpm higher.",
         ),
@@ -75,9 +75,10 @@ internal val NISSAN_KA24E_REPAIR_GUIDES: List<RepairGuide> = listOf(
             "Look at the old one. At room temperature it should be shut tight. If it is open, you found the fault.",
             "Scrape both faces clean. Fit the new thermostat the same way round.",
             "Run one unbroken bead of liquid gasket around the inlet and bolt it back evenly. Let it set for as long as the tube says.",
-            "Refit the hose, close the drain, and fill the radiator slowly.",
+            "Refit the hose and close the drain. Loosen the small bleeder bolt on the thermostat housing, fill the radiator slowly until coolant with no bubbles comes out of the bolt, and tighten it.",
             "Leave the cap off, start the engine, and let it warm up with the heater on hot. Top up as the level drops.",
             "Once bubbles stop, fit the cap. Run it a few minutes more and check the inlet for leaks.",
+            "Once the engine is cold again, check the radiator level and top it up.",
         ),
         cautions = listOf(
             "Never open the radiator cap on a hot engine. Hot coolant causes serious burns.",

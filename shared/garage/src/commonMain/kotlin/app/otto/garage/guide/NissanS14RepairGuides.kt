@@ -18,7 +18,7 @@ internal val NISSAN_S14_REPAIR_GUIDES: List<RepairGuide> = listOf(
         steps = listOf(
             "Warm the engine fully, then switch it off.",
             "Find the throttle sensor on the throttle body and unplug the connector of its closed throttle switch.",
-            "Set the meter to ohms and connect it across the switch's two pins. With the throttle closed it should read close to zero.",
+            "That plug has three pins. Set the meter to ohms and connect it to the middle pin and the end pin nearer the sensor's other plug. The far end pin is the full throttle switch. With the throttle closed the meter should read close to zero.",
             "Slide the 0.010 inch feeler gauge between the throttle stop screw and the stop on the throttle. Keep your hands off the throttle itself. The meter should still read close to zero.",
             "Swap in the 0.016 inch gauge. The meter should now read open.",
             "If either test fails, loosen the sensor's bolts, turn the sensor a little, and try both gauges again.",
