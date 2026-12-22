@@ -16,15 +16,31 @@ internal sealed interface GaragePart {
 }
 
 internal sealed interface CarPiece {
-    data class Identity(val name: String, val vin: Vin?) : CarPiece
+    data class Identity(val vin: Vin?) : CarPiece
 
-    data class Details(val told: CarDetails, val notKnown: Map<CriticalDetail, Instant>) : CarPiece
+    data class Named(val name: String, val byOtto: Boolean) : CarPiece
+
+    data class Told(val field: ToldField, val details: CarDetails) : CarPiece
 
     data class Odometer(val readings: OdometerReadings) : CarPiece
 
-    data class Upkeep(val notKnown: Map<ServiceItem, Instant>, val offeredAt: Instant?, val intervals: Map<ServiceItem, ServiceInterval>) : CarPiece
+    data class Interval(val item: ServiceItem, val interval: ServiceInterval) : CarPiece
 
-    data class Logged(val entry: ServiceEntry, val copy: Int) : CarPiece
+    sealed interface Noted : CarPiece {
+        val at: Instant
+    }
+
+    data class NotKnown(val detail: CriticalDetail, override val at: Instant) : Noted
+
+    data class ServiceNotKnown(val item: ServiceItem, override val at: Instant) : Noted
+
+    data class QuickCheck(override val at: Instant) : Noted
+
+    data class Logged(val entry: ServiceEntry, val copies: Int) : CarPiece {
+        companion object {
+            const val MOST_COPIES = 100
+        }
+    }
 
     data class Scanned(val scan: Scan) : CarPiece
 

@@ -13,9 +13,13 @@ private const val CAR = "car"
 private const val CAR_KEY_NAMES = 2
 
 internal enum class PieceKind(val wire: String) {
-    Details("details"),
+    Named("name"),
+    Told("told"),
+    NotKnown("notKnown"),
     Odometer("odometer"),
-    Upkeep("upkeep"),
+    Interval("interval"),
+    ServiceNotKnown("serviceNotKnown"),
+    QuickCheck("quickCheck"),
     Logged("entry"),
     Scanned("scan"),
     Cleared("clear"),
@@ -34,10 +38,14 @@ internal fun PartKey.owningCar(): PartKey? = accountCar()?.takeIf { pieceNames()
 
 internal fun CarPiece.names(): List<String> = when (this) {
     is CarPiece.Identity -> emptyList()
-    is CarPiece.Details -> listOf(PieceKind.Details.wire)
+    is CarPiece.Named -> listOf(PieceKind.Named.wire)
+    is CarPiece.Told -> listOf(PieceKind.Told.wire, field.wire)
+    is CarPiece.NotKnown -> listOf(PieceKind.NotKnown.wire, detail.name)
     is CarPiece.Odometer -> listOf(PieceKind.Odometer.wire)
-    is CarPiece.Upkeep -> listOf(PieceKind.Upkeep.wire)
-    is CarPiece.Logged -> listOf(PieceKind.Logged.wire, if (copy == 1) entryText(entry) else "${entryText(entry)}#$copy")
+    is CarPiece.Interval -> listOf(PieceKind.Interval.wire, item.name)
+    is CarPiece.ServiceNotKnown -> listOf(PieceKind.ServiceNotKnown.wire, item.name)
+    is CarPiece.QuickCheck -> listOf(PieceKind.QuickCheck.wire)
+    is CarPiece.Logged -> listOf(PieceKind.Logged.wire, entryText(entry))
     is CarPiece.Scanned -> listOf(PieceKind.Scanned.wire, millis(scan.at))
     is CarPiece.Cleared -> listOf(PieceKind.Cleared.wire, millis(clear.at))
     is CarPiece.Diagnosed -> listOf(PieceKind.Diagnosed.wire, millis(diagnosis.call))

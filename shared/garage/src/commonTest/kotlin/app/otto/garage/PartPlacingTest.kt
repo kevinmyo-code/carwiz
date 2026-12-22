@@ -1,20 +1,26 @@
 package app.otto.garage
 
-import app.otto.model.CarDetails
+import app.otto.model.Build
 import app.otto.model.CarId
 import app.otto.model.CriticalDetail
 import app.otto.model.DoneWhen
+import app.otto.model.Engine
 import app.otto.model.EntrySource
+import app.otto.model.Fuel
 import app.otto.model.Miles
+import app.otto.model.OdometerReading
 import app.otto.model.OdometerReadings
 import app.otto.model.RepairKind
+import app.otto.model.ServiceInterval
+import app.otto.model.ServiceItem
 import app.otto.model.UserName
 import app.otto.sync.Parts
-import app.otto.sync.partKey
+import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.microseconds
+import kotlin.time.Instant
 import kotlinx.coroutines.test.runTest
 
 class PartPlacingTest {
@@ -44,6 +50,17 @@ class PartPlacingTest {
     }
 
     @Test
+    fun partsThatArriveOneAtATimeAreAllPlaced() = runTest {
+        val sent = partsOf(wholeGarage)
+        val (cars, facts) = sent.entries.partition { it.key.names.size == 2 }
+        listOf(facts, facts.reversed(), facts.shuffled(Random(1))).forEach { order ->
+            val phone = SyncedPhone()
+            (cars + order).forEach { (key, body) -> phone.take(mapOf(key to body)) }
+            assertEquals(sent, phone.parts())
+        }
+    }
+
+    @Test
     fun placingWhatIsHereAlreadyChangesAndWritesNothing() = runTest {
         val phone = SyncedPhone().holds(wholeGarage)
         phone.take(phone.parts(), marks = null)
@@ -54,30 +71,48 @@ class PartPlacingTest {
     @Test
     fun aNewCarTakesTheAccountsIdAndTheFirstOneIsSelected() = runTest {
         val phone = SyncedPhone()
-        phone.take(parts(carKey("a") to """{"name":"A"}""", carKey("b") to """{"name":"B"}"""))
+        phone.take(parts(carKey("a") to "{}", carKey("b") to "{}"))
         assertEquals(listOf(CarId("a"), CarId("b")), phone.garage().cars.map { it.id })
         assertEquals(SelectedCar.Own(CarId("a")), phone.garage().selected)
-        phone.take(parts(carKey("c") to """{"name":"C"}"""))
+        phone.take(parts(carKey("c") to "{}"))
         assertEquals(SelectedCar.Own(CarId("a")), phone.garage().selected)
     }
 
     @Test
     fun aNewCarWhoseIdIsTakenHereGetsAFreeOne() = runTest {
         val phone = SyncedPhone().holds(Garage(listOf(bareCar.copy(syncedAs = AccountCarId("other")))))
-        phone.take(parts(carKey("bare") to """{"name":"Theirs"}"""))
+        phone.take(parts(carKey("bare") to "{}", carKey("bare", "name") to """{"name":"Theirs"}"""))
         val (mine, theirs) = phone.garage().cars
         assertEquals("New car" to "Theirs", mine.name to theirs.name)
         assertTrue(mine.id != theirs.id)
-        assertEquals(setOf(carKey("other"), carKey("bare")), phone.parts().keys)
+        assertEquals(setOf(carKey("other"), carKey("bare"), carKey("bare", "name")), phone.parts().keys)
     }
 
     @Test
-    fun aCarHereTakesTheNewNameAndVinAndKeepsItsDecodeOnlyWithTheSameVin() = runTest {
+    fun aNewCarIsUnnamedUntilItsNameArrives() = runTest {
+        val phone = SyncedPhone()
+        phone.take(parts(carKey("a") to """{"vin":"${civicVin.value}"}"""))
+        assertEquals(listOf(SavedCar(CarId("a"), "New car", civicVin, emptyList())), phone.garage().cars)
+        phone.take(parts(carKey("a", "name") to """{"name":"Track car"}"""))
+        assertEquals(listOf(SavedCar(CarId("a"), "Track car", civicVin, emptyList())), phone.garage().cars)
+    }
+
+    @Test
+    fun aNewVinDropsTheDecodeAndTheSameVinKeepsIt() = runTest {
         val phone = SyncedPhone().holds(Garage(listOf(wholeCivic.copy(decode = VinDecode.UnknownVin))))
-        phone.take(parts(carKey("civic") to """{"name":"Old Civic","vin":"${civicVin.value}"}"""))
-        assertEquals(wholeCivic.copy(name = "Old Civic", decode = VinDecode.UnknownVin), phone.civic())
-        phone.take(parts(carKey("civic") to """{"name":"Old Civic","vin":"${corollaVin.value}"}"""))
-        assertEquals(wholeCivic.copy(name = "Old Civic", vin = corollaVin), phone.civic())
+        phone.take(parts(carKey("civic") to """{"vin":"${civicVin.value}","colour":"red"}"""))
+        assertEquals(wholeCivic.copy(decode = VinDecode.UnknownVin), phone.civic())
+        phone.take(parts(carKey("civic") to """{"vin":"${corollaVin.value}"}"""))
+        assertEquals(wholeCivic.copy(vin = corollaVin), phone.civic())
+    }
+
+    @Test
+    fun aNameThatArrivesKeepsWhoMadeItAndNoOtherIsMadeFromTheDetails() = runTest {
+        val phone = SyncedPhone().holds(Garage(listOf(wholeCivic)))
+        phone.take(parts(carKey("civic", "name") to """{"name":"Honda","byOtto":true}"""))
+        assertEquals(wholeCivic.copy(name = "Honda", nameByOtto = true), phone.civic())
+        phone.take(parts(carKey("civic", "name") to """{"name":"Track car"}"""))
+        assertEquals(wholeCivic.copy(name = "Track car", nameByOtto = false), phone.civic())
     }
 
     @Test
@@ -88,24 +123,68 @@ class PartPlacingTest {
     }
 
     @Test
-    fun aPieceThatChangedReplacesTheOneHereAndLeavesTheRest() = runTest {
-        val phone = SyncedPhone().holds(Garage(listOf(wholeCivic)))
-        phone.take(
-            parts(
-                carKey("civic", "details") to """{"notKnown":{"Fuel":5}}""",
-                carKey("civic", "odometer") to """{"told":{"miles":9,"at":5}}""",
-                carKey("civic", "upkeep") to """{"offeredAt":5}""",
-                carKey("civic", "clear", "1700000200000") to """{"at":1700000200000,"before":["P0171"],"end":"Cleared"}""",
+    fun aFactThatChangedReplacesTheOneHereAndLeavesTheRest() = runTest {
+        val told = wholeCivic.told
+        val log = wholeCivic.maintenance
+        val changed = listOf(
+            Triple(listOf("told", "make"), """{"make":"Toyota"}""", wholeCivic.copy(told = told.copy(make = "Toyota"))),
+            Triple(listOf("told", "model"), """{"model":"Corolla"}""", wholeCivic.copy(told = told.copy(model = "Corolla"))),
+            Triple(listOf("told", "year"), """{"year":2018}""", wholeCivic.copy(told = told.copy(year = 2018))),
+            Triple(listOf("told", "engine"), """{"electricMotor":true}""", wholeCivic.copy(told = told.copy(engine = Engine.ElectricMotor))),
+            Triple(listOf("told", "fuel"), """{"fuel":"Hybrid"}""", wholeCivic.copy(told = told.copy(fuel = Fuel.Hybrid))),
+            Triple(listOf("told", "build"), """{"build":{"trim":"LX"}}""", wholeCivic.copy(told = told.copy(build = Build("LX")))),
+            Triple(listOf("notKnown", "Odometer"), """{"at":1800000000000}""", wholeCivic.copy(notKnown = mapOf(CriticalDetail.Odometer to ms(1_800_000_000_000)))),
+            Triple(listOf("odometer"), """{"told":{"miles":9,"at":5}}""", wholeCivic.copy(odometers = OdometerReadings.of(told(9, 5)))),
+            Triple(
+                listOf("interval", "TireRotation"),
+                """{"months":9}""",
+                wholeCivic.copy(maintenance = log.copy(intervals = log.intervals + (ServiceItem.TireRotation to ServiceInterval.of(null, 9)!!))),
+            ),
+            Triple(
+                listOf("interval", "OilChange"),
+                """{"months":9}""",
+                wholeCivic.copy(maintenance = log.copy(intervals = mapOf(ServiceItem.OilChange to ServiceInterval.of(null, 9)!!))),
+            ),
+            Triple(
+                listOf("serviceNotKnown", "OilChange"),
+                """{"at":5}""",
+                wholeCivic.copy(maintenance = log.copy(notKnown = log.notKnown + (ServiceItem.OilChange to ms(5)))),
+            ),
+            Triple(listOf("quickCheck"), """{"at":5}""", wholeCivic.copy(maintenance = log.copy(offeredAt = ms(5)))),
+            Triple(
+                listOf("clear", "1700000200000"),
+                """{"at":1700000200000,"before":["P0171"],"end":"Cleared"}""",
+                wholeCivic.copy(clears = listOf(CodeClear(ms(1_700_000_200_000), listOf(dtc("P0171")), ClearEnd.Cleared, null))),
             ),
         )
-        val expected = wholeCivic.copy(
-            told = CarDetails.None,
-            notKnown = mapOf(CriticalDetail.Fuel to ms(5)),
-            odometers = OdometerReadings.of(told(9, 5)),
-            maintenance = MaintenanceLog(wholeCivic.maintenance.entries, offeredAt = ms(5)),
-            clears = listOf(CodeClear(ms(1_700_000_200_000), listOf(dtc("P0171")), ClearEnd.Cleared, null)),
-        )
-        assertEquals(expected, phone.civic())
+        changed.forEach { (names, body, expected) ->
+            val phone = SyncedPhone().holds(Garage(listOf(wholeCivic)))
+            phone.take(parts(carKey("civic", *names.toTypedArray()) to body))
+            assertEquals(expected, phone.civic(), names.toString())
+        }
+    }
+
+    @Test
+    fun aDetailThatIsNowToldIsNoLongerNotKnownWhicheverArrivesFirst() = runTest {
+        val make = parts(carKey("bare", "told", "make") to """{"make":"Honda"}""")
+        val notKnown = parts(carKey("bare", "notKnown", "Make") to """{"at":5}""", carKey("bare", "notKnown", "Fuel") to """{"at":5}""")
+        listOf(listOf(make, notKnown), listOf(notKnown, make), listOf(make + notKnown)).forEach { arrivals ->
+            val phone = SyncedPhone().holds(Garage(listOf(bareCar)))
+            arrivals.forEach { phone.take(it) }
+            assertEquals(mapOf(CriticalDetail.Fuel to ms(5)), phone.garage().cars.single().notKnown)
+        }
+    }
+
+    @Test
+    fun anOdometerReadAtOrAfterTheUserDidNotKnowItEndsTheNotKnownMark() = runTest {
+        suspend fun notKnownAt5After(reading: OdometerReading): Map<CriticalDetail, Instant> {
+            val phone = SyncedPhone().holds(Garage(listOf(bareCar.copy(notKnown = mapOf(CriticalDetail.Odometer to ms(5))))))
+            phone.take(partsOf(bareCar.copy(odometers = OdometerReadings.of(reading))) - carKey("bare"))
+            return phone.garage().cars.single().notKnown
+        }
+        assertEquals(mapOf(CriticalDetail.Odometer to ms(5)), notKnownAt5After(told(9, 4)))
+        assertEquals(emptyMap(), notKnownAt5After(told(9, 5)))
+        assertEquals(emptyMap(), notKnownAt5After(carRead(9, 6)))
     }
 
     @Test
@@ -116,22 +195,6 @@ class PartPlacingTest {
         phone.take(partsOf(wholeCivic.copy(clears = listOf(early), maintenance = MaintenanceLog(listOf(belt)))))
         assertEquals(listOf(clearThatCameBack, early), phone.civic().clears)
         assertEquals(wholeCivic.maintenance.entries + belt, phone.civic().maintenance.entries)
-    }
-
-    @Test
-    fun aSecondEntryOfTheSameWorkIsAddedOnceBesideTheFirst() = runTest {
-        val phone = SyncedPhone().holds(Garage(listOf(wholeCivic.copy(maintenance = MaintenanceLog(listOf(oilOnADay))))))
-        val twice = partsOf(wholeCivic.copy(maintenance = MaintenanceLog(listOf(oilOnADay, oilOnADay))))
-        repeat(2) { phone.take(twice) }
-        assertEquals(listOf(oilOnADay, oilOnADay), phone.civic().maintenance.entries)
-    }
-
-    @Test
-    fun anEntryWithAFieldFromANewerAppIsNotAddedTwice() = runTest {
-        val phone = SyncedPhone().holds(Garage(listOf(wholeCivic.copy(maintenance = MaintenanceLog(listOf(wipersAWhileAgo))))))
-        val key = phone.parts().keys.single { "entry" in it.names }
-        phone.take(parts(key to """{"description":"New wipers","source":"App","monthsAgo":2,"toldAt":1700000000123,"photo":"x"}"""))
-        assertEquals(listOf(wipersAWhileAgo), phone.civic().maintenance.entries)
     }
 
     @Test
@@ -194,38 +257,6 @@ class PartPlacingTest {
         val phone = SyncedPhone().holds(here)
         phone.take(partsOf(wholeGarage))
         assertEquals(here.copy(cars = phone.garage().cars, introduced = true), phone.garage())
-    }
-
-    @Test
-    fun removedPartsGoAndTheRestStays() = runTest {
-        val phone = SyncedPhone().holds(wholeGarage)
-        val everyPiece = phone.parts().keys.filter { it.names.size > 2 }.toSet()
-        everyPiece.forEach { key ->
-            val one = SyncedPhone().holds(wholeGarage)
-            val before = one.parts()
-            one.take(remove = setOf(key))
-            assertEquals(before.size - 1, one.parts().size, key.toString())
-            if ("entry" !in key.names) assertEquals(before - key, one.parts())
-        }
-        phone.take(remove = everyPiece + partKey("introduced"))
-        assertEquals(parts(carKey("civic") to """{"name":"Dad's Civic","vin":"${civicVin.value}"}""", carKey("bare") to """{"name":"New car"}"""), phone.parts())
-        assertEquals(false, phone.garage().introduced)
-    }
-
-    @Test
-    fun aRemovedCarTakesEverythingItOwnsAndAnotherCarIsSelected() = runTest {
-        val phone = SyncedPhone().holds(wholeGarage)
-        phone.take(remove = setOf(carKey("civic")))
-        assertEquals(parts(partKey("introduced") to "true", carKey("bare") to """{"name":"New car"}"""), phone.parts())
-        assertEquals(SelectedCar.Own(CarId("bare")), phone.garage().selected)
-    }
-
-    @Test
-    fun removingWhatIsNotHereChangesNothing() = runTest {
-        val phone = SyncedPhone().holds(wholeGarage)
-        phone.take(remove = setOf(carKey("other"), carKey("other", "details"), carKey("civic", "scan", "5"), carKey("civic", "somethingNew"), partKey("somethingNew")), marks = null)
-        assertEquals(wholeGarage, phone.garage())
-        assertEquals(1, phone.file.writes)
     }
 
     @Test

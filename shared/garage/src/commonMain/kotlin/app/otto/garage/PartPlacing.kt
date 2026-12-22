@@ -17,7 +17,7 @@ private fun Garage.placing(car: AccountCarId, pieces: List<CarPiece>): Garage {
     carSyncedAs(car)?.let { here -> return changeCar(here) { it.placing(pieces) } }
     val identity = pieces.filterIsInstance<CarPiece.Identity>().firstOrNull() ?: return this
     val id = freeIdFor(car)
-    val new = SavedCar(id, identity.name, identity.vin, scans = emptyList(), syncedAs = car.takeIf { it.value != id.value }).placing(pieces)
+    val new = SavedCar(id, UNNAMED_CAR, identity.vin, scans = emptyList(), syncedAs = car.takeIf { it.value != id.value }).placing(pieces)
     val placed = copy(cars = cars + new)
     return placed.copy(selected = selected.keeping(selected.kept ?: placed.cars.first().id))
 }

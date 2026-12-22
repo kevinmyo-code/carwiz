@@ -21,7 +21,9 @@ private fun scanWith(field: Pair<String, String>): String {
     return fields.entries.joinToString(",", "{", "}") { (name, value) -> "\"$name\":$value" }
 }
 
-private fun entry(body: String) = carKey("civic", "entry", body) to body
+private fun entry(body: String) = carKey("civic", "entry", body) to """{"entry":$body}"""
+
+private fun copiesOfWipers(copies: String) = carKey("civic", "entry", WIPERS) to """{"entry":$WIPERS,"copies":$copies}"""
 
 private fun diagnosis(rest: String) = diagnosisKey to """{"call":9,"codes":["P0171"],"kinds":["vacuum_leak"],$rest}"""
 
@@ -30,29 +32,61 @@ class UnreadablePartsTest {
         partKey("introduced") to "false",
         partKey("introduced", "x") to "true",
         partKey("somethingNew") to "true",
-        partKey("car") to """{"name":"Civic"}""",
-        carKey("new") to """{"name":"New","vin":"NOT-A-VIN"}""",
-        carKey("civic") to """{"name":"Changed","vin":"NOT-A-VIN"}""",
+        partKey("car") to "{}",
+        carKey("new") to """{"vin":"NOT-A-VIN"}""",
+        carKey("civic") to """{"vin":"NOT-A-VIN"}""",
         carKey("civic", "somethingNew") to "{}",
         carKey("civic", "somethingNew", "9") to "{}",
-        carKey("civic", "details", "x") to """{"notKnown":{"Fuel":5}}""",
-        carKey("civic", "details") to "{}",
-        carKey("civic", "details") to """{"somethingNew":1}""",
-        carKey("civic", "details") to """{"told":{"fuel":"Steam"}}""",
-        carKey("civic", "details") to """{"told":{"make":"Honda","engineCode":"L15B7"}}""",
-        carKey("civic", "details") to """{"told":{"make":"Honda","build":{"body":"Sled"}}}""",
-        carKey("civic", "details") to """{"told":{"make":"Honda"},"notKnown":{"Colour":5}}""",
+        carKey("civic", "details") to """{"told":{"make":"Toyota"}}""",
+        carKey("civic", "upkeep") to """{"offeredAt":5}""",
+        carKey("civic", "name") to "{}",
+        carKey("civic", "name") to """{"byOtto":true}""",
+        carKey("civic", "name") to """{"name":"New car"}""",
+        carKey("civic", "name", "x") to """{"name":"Changed"}""",
+        carKey("civic", "told") to """{"make":"Toyota"}""",
+        carKey("civic", "told", "colour") to """{"make":"Toyota"}""",
+        carKey("civic", "told", "make") to "{}",
+        carKey("civic", "told", "make") to """{"model":"Corolla"}""",
+        carKey("civic", "told", "make") to """{"make":"Toyota","model":"Corolla"}""",
+        carKey("civic", "told", "make", "x") to """{"make":"Toyota"}""",
+        carKey("civic", "told", "year") to """{"year":2016.5}""",
+        carKey("civic", "told", "fuel") to """{"fuel":"Steam"}""",
+        carKey("civic", "told", "engine") to """{"engineCode":"L15B7"}""",
+        carKey("civic", "told", "engine") to """{"liters":1.5,"electricMotor":true}""",
+        carKey("civic", "told", "engine") to """{"liters":1.5,"induction":"Hamster"}""",
+        carKey("civic", "told", "build") to """{"build":{}}""",
+        carKey("civic", "told", "build") to """{"build":{"body":"Sled"}}""",
+        carKey("civic", "told", "build") to """{"build":{"trim":"LX","speeds":6}}""",
+        carKey("civic", "notKnown") to """{"at":5}""",
+        carKey("civic", "notKnown", "Colour") to """{"at":5}""",
+        carKey("civic", "notKnown", "odometer") to """{"at":5}""",
+        carKey("civic", "notKnown", "Odometer") to "{}",
+        carKey("civic", "notKnown", "Odometer") to """{"at":5.5}""",
+        carKey("civic", "notKnown", "Odometer", "x") to """{"at":5}""",
         carKey("civic", "odometer") to "{}",
+        carKey("civic", "odometer") to """{"conflictConfirmed":true}""",
         carKey("civic", "odometer") to """{"told":{"miles":-1,"at":5}}""",
         carKey("civic", "odometer") to """{"car":{"miles":-1,"at":5}}""",
-        carKey("civic", "upkeep") to "{}",
-        carKey("civic", "upkeep") to """{"offeredAt":5,"notKnown":{"FluxCapacitor":5}}""",
-        carKey("civic", "upkeep") to """{"offeredAt":5,"intervals":{"FluxCapacitor":{"miles":3000}}}""",
-        carKey("civic", "upkeep") to """{"offeredAt":5,"intervals":{"OilChange":{"miles":1}}}""",
-        carKey("civic", "upkeep") to """{"offeredAt":5,"entries":[$WIPERS]}""",
-        carKey("civic", "entry", "something else") to WIPERS,
-        carKey("civic", "entry", "$WIPERS#1") to WIPERS,
-        carKey("civic", "entry", "$WIPERS#02") to WIPERS,
+        carKey("civic", "interval", "FluxCapacitor") to """{"miles":3000}""",
+        carKey("civic", "interval", "OilChange") to "{}",
+        carKey("civic", "interval", "OilChange") to """{"miles":1}""",
+        carKey("civic", "interval", "OilChange") to """{"miles":5000,"months":0}""",
+        carKey("civic", "interval") to """{"miles":3000}""",
+        carKey("civic", "serviceNotKnown", "FluxCapacitor") to """{"at":5}""",
+        carKey("civic", "serviceNotKnown", "BrakePads") to "{}",
+        carKey("civic", "quickCheck") to "{}",
+        carKey("civic", "quickCheck", "x") to """{"at":5}""",
+        carKey("civic", "entry", WIPERS) to WIPERS,
+        carKey("civic", "entry", WIPERS) to """{"copies":2}""",
+        carKey("civic", "entry", "something else") to """{"entry":$WIPERS}""",
+        carKey("civic", "entry", "$WIPERS#2") to """{"entry":$WIPERS}""",
+        carKey("civic", "entry") to """{"entry":$WIPERS}""",
+        copiesOfWipers("0"),
+        copiesOfWipers("-1"),
+        copiesOfWipers("1.5"),
+        copiesOfWipers("101"),
+        copiesOfWipers("4000000000"),
+        copiesOfWipers("null"),
         entry("""{"item":"FluxCapacitor","source":"App","doneOn":"2026-03-20"}"""),
         entry("""{"item":"OilChange","source":"Watch","doneOn":"2026-03-20"}"""),
         entry("""{"item":"OilChange","source":"App","doneOn":"2026-13-20"}"""),
@@ -98,8 +132,8 @@ class UnreadablePartsTest {
     @Test
     fun aPartIsNotMergedWhenEitherSideCannotBeRead() {
         val synced = SyncedPhone().synced
-        val good = parts(carKey("civic") to """{"name":"Civic"}""").values.single()
-        val bad = parts(carKey("civic") to """{"name":"Civic","vin":"NOT-A-VIN"}""").values.single()
+        val good = parts(carKey("civic") to """{"vin":"${civicVin.value}"}""").values.single()
+        val bad = parts(carKey("civic") to """{"vin":"NOT-A-VIN"}""").values.single()
         assertNotNull(synced.merge(carKey("civic"), good, good))
         assertEquals(null, synced.merge(carKey("civic"), good, bad))
         assertEquals(null, synced.merge(carKey("civic"), bad, good))
@@ -116,14 +150,14 @@ class UnreadablePartsTest {
     @Test
     fun aPartWithAFieldFromANewerAppIsPlacedWithoutIt() = runTest {
         val phone = SyncedPhone()
-        phone.take(parts(carKey("a") to """{"name":"A","colour":"red"}""", carKey("a", "odometer") to """{"told":{"miles":9,"at":5,"trip":3}}"""))
-        assertEquals(parts(carKey("a") to """{"name":"A"}""", carKey("a", "odometer") to """{"told":{"miles":9,"at":5}}"""), phone.parts())
+        phone.take(parts(carKey("a") to """{"colour":"red"}""", carKey("a", "odometer") to """{"told":{"miles":9,"at":5,"trip":3}}"""))
+        assertEquals(parts(carKey("a") to "{}", carKey("a", "odometer") to """{"told":{"miles":9,"at":5}}"""), phone.parts())
     }
 
     @Test
     fun aConfirmedMarkThatThisAppSeesNoConflictForDoesNotHoldBackTheOdometer() = runTest {
         val phone = SyncedPhone()
-        phone.take(parts(carKey("a") to """{"name":"A"}""", carKey("a", "odometer") to """{"told":{"miles":9,"at":5},"conflictConfirmed":true}"""))
+        phone.take(parts(carKey("a") to "{}", carKey("a", "odometer") to """{"told":{"miles":9,"at":5},"conflictConfirmed":true}"""))
         assertEquals("""{"told":{"miles":9,"at":5}}""", phone.parts()[carKey("a", "odometer")].toString())
     }
 

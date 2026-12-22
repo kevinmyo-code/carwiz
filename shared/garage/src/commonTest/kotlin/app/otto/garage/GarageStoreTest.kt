@@ -188,7 +188,7 @@ class GarageStoreTest {
 
     @Test
     fun aSavedGarageFileWritesBackByteForByte() = runTest {
-        val text = """{"cars":[{"id":"corolla","name":"Corolla"},{"id":"civic","name":"Civic"}],"selected":"civic","introduced":true}"""
+        val text = """{"cars":[{"id":"corolla","name":"Corolla","nameByOtto":false},{"id":"new","name":"New car"},{"id":"civic","name":"Honda","told":{"make":"Honda"},"nameByOtto":true}],"selected":"civic","introduced":true}"""
         file.text = text
         store.save(store.load().garage)
         assertEquals(text, file.text)

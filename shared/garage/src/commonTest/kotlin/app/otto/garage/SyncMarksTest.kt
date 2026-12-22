@@ -22,7 +22,7 @@ private const val MARKS = """{"account":"user-1","keyId":"key-1","build":"build-
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class SyncMarksTest {
-    private val car = parts(carKey("a") to """{"name":"A"}""")
+    private val car = parts(carKey("a") to "{}", carKey("a", "name") to """{"name":"A"}""")
 
     private suspend fun marksOf(text: String): SyncMarks? = SyncedPhone(MemoryFile(text)).marks()
 
@@ -31,9 +31,9 @@ class SyncMarksTest {
         val phone = SyncedPhone()
         lateinit var described: Set<Any>
         assertTrue(phone.synced.update(Arriving.Nothing) { PartsChange(car, emptySet()) { someMarks.also { _ -> described = it.keys } } })
-        assertEquals(setOf<Any>(carKey("a")), described)
+        assertEquals<Set<Any>>(car.keys, described)
         assertEquals(1, phone.file.writes)
-        assertEquals("""{"cars":[{"id":"a","name":"A"}],"selected":"a","introduced":false,"sync":$MARKS}""", phone.file.text)
+        assertEquals("""{"cars":[{"id":"a","name":"A","nameByOtto":false}],"selected":"a","introduced":false,"sync":$MARKS}""", phone.file.text)
         assertEquals(someMarks, phone.reopened().marks())
         assertEquals(car, phone.reopened().parts())
     }
@@ -89,47 +89,6 @@ class SyncMarksTest {
         assertNull(phone.marks())
         assertEquals(emptyList(), phone.saved.problems.value)
         assertEquals(emptyList(), phone.lines)
-    }
-
-    @Test
-    fun marksThatCannotBeReadAreDroppedAndTheUserSeesNoProblem() = runTest {
-        listOf("5", """{"keyId":"key-1"}""", MARKS.replace("7", "\"seven\"")).forEach { broken ->
-            val phone = SyncedPhone(MemoryFile("""{"cars":[{"id":"a","name":"A"}],"introduced":true,"sync":$broken}"""))
-            assertNull(phone.marks())
-            assertEquals(listOf("A"), phone.garage().cars.map { it.name })
-            assertEquals(emptyList(), phone.saved.problems.value)
-            assertEquals(emptyList(), phone.kept.texts)
-            assertEquals(listOf("dropped unreadable sync marks"), phone.lines)
-        }
-    }
-
-    @Test
-    fun aFileThatLoadsWithAProblemLosesItsMarksForGood() = runTest {
-        val damaged = listOf(
-            """"vin":"NOT-A-VIN"""",
-            """"odometer":{"miles":"many"}""",
-            """"carOdometer":5""",
-            """"told":{"fuel":"Steam"}""",
-            """"notKnown":{"Colour":5}""",
-            """"maintenance":{"entries":[{"source":"App"}]}""",
-            """"clears":[{"at":1}]""",
-            """"diagnoses":[{"call":1}]""",
-        )
-        damaged.forEach { bad ->
-            val phone = SyncedPhone(MemoryFile("""{"cars":[{"id":"a","name":"A",$bad}],"introduced":true,"sync":$MARKS}"""))
-            assertNull(phone.marks(), bad)
-            assertEquals(1, phone.saved.problems.value.size, bad)
-            assertNull(phone.reopened().marks(), bad)
-        }
-        assertNull(marksOf("""{"cars":[{"id":"a"}],"introduced":true,"sync":$MARKS}"""))
-    }
-
-    @Test
-    fun aPartThatLoadsWithALossAndNoProblemAlsoDropsTheMarks() = runTest {
-        val garbledScan = """{"at":5,"vin":{"failure":"NoData"},"stored":{"value":["X9999"]},"pending":{"value":[]},"permanent":{"value":[]},"readiness":{"failure":"NoData"}}"""
-        assertNull(marksOf("""{"cars":[{"id":"a","name":"A","scans":[$garbledScan]}],"introduced":true,"sync":$MARKS}"""))
-        assertNull(marksOf("""{"cars":[{"id":"a","name":"A","told":{"make":"Honda","engineCode":"L15B7"}}],"introduced":true,"sync":$MARKS}"""))
-        assertNull(marksOf("""{"cars":[],"introduced":"yes","sync":$MARKS}"""))
     }
 
     @Test

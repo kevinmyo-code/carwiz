@@ -110,7 +110,7 @@ val wholeCivic = SavedCar(
     scans = listOf(fullScan, bareScan),
     odometers = OdometerReadings.saved(told(58_000, 1_700_000_000_000), carRead(12_000, 1_700_000_000_123), conflictConfirmed = true),
     told = fullTold,
-    notKnown = mapOf(CriticalDetail.Odometer to ms(1_700_000_000_001)),
+    notKnown = mapOf(CriticalDetail.Odometer to ms(1_700_000_000_124)),
     maintenance = MaintenanceLog(
         entries = listOf(oilOnADay, wipersAWhileAgo, oilOnADay),
         notKnown = mapOf(ServiceItem.BrakePads to ms(1_700_000_000_002)),
@@ -123,4 +123,14 @@ val wholeCivic = SavedCar(
 
 val bareCar = SavedCar(CarId("bare"), "New car", null, emptyList())
 
-val wholeGarage = Garage(listOf(wholeCivic, bareCar), SelectedCar.Own(CarId("civic")), introduced = true)
+val carOttoNamed = SavedCar(
+    CarId("tesla"),
+    "Tesla Model 3",
+    null,
+    emptyList(),
+    told = CarDetails("Tesla", "Model 3", null, Engine.ElectricMotor, null),
+    notKnown = mapOf(CriticalDetail.Year to ms(1_700_000_000_005)),
+    nameByOtto = true,
+)
+
+val wholeGarage = Garage(listOf(wholeCivic, bareCar, carOttoNamed), SelectedCar.Own(CarId("civic")), introduced = true)

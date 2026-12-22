@@ -15,17 +15,21 @@ internal fun Garage.removing(remove: Set<PartKey>): Garage {
 }
 
 private fun SavedCar.removing(remove: Set<PartKey>): SavedCar {
-    fun removed(kind: PieceKind) = PartKey(accountId.key.names + kind.wire) in remove
-    fun removed(piece: CarPiece) = accountId.key(piece) in remove
-    val details = removed(PieceKind.Details)
-    val upkeep = removed(PieceKind.Upkeep)
-    return copy(
-        told = if (details) CarDetails.None else told,
-        notKnown = if (details) emptyMap() else notKnown,
-        odometers = if (removed(PieceKind.Odometer)) OdometerReadings.None else odometers,
-        maintenance = (if (upkeep) MaintenanceLog() else maintenance).copy(entries = maintenance.loggedPieces().filterNot(::removed).map { it.entry }),
-        scans = scans.filterNot { removed(CarPiece.Scanned(it)) },
-        clears = clears.filterNot { removed(CarPiece.Cleared(it)) },
-        diagnoses = diagnoses.filterNot { removed(CarPiece.Diagnosed(it)) },
-    )
+    val removed = pieces().filter { accountId.key(it) in remove }
+    val left = removed.fold(this, SavedCar::without)
+    return left.copy(maintenance = left.maintenance.holding(removed.filterIsInstance<CarPiece.Logged>().associate { it.entry to 0 }))
+}
+
+private fun SavedCar.without(piece: CarPiece): SavedCar = when (piece) {
+    is CarPiece.Identity, is CarPiece.Logged -> this
+    is CarPiece.Named -> named(UNNAMED_CAR, byOtto = true)
+    is CarPiece.Told -> copy(told = piece.field.copied(CarDetails.None, told))
+    is CarPiece.NotKnown -> copy(notKnown = notKnown - piece.detail)
+    is CarPiece.Odometer -> copy(odometers = OdometerReadings.None)
+    is CarPiece.Interval -> copy(maintenance = maintenance.copy(intervals = maintenance.intervals - piece.item))
+    is CarPiece.ServiceNotKnown -> copy(maintenance = maintenance.copy(notKnown = maintenance.notKnown - piece.item))
+    is CarPiece.QuickCheck -> copy(maintenance = maintenance.copy(offeredAt = null))
+    is CarPiece.Scanned -> copy(scans = scans - piece.scan)
+    is CarPiece.Cleared -> copy(clears = clears - piece.clear)
+    is CarPiece.Diagnosed -> copy(diagnoses = diagnoses - piece.diagnosis)
 }

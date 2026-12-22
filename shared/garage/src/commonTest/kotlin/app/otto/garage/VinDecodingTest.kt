@@ -176,7 +176,7 @@ class VinDecodingTest {
         answers[civicVin] = partial
         val synced = SyncedGarage(saved, DebugLog.Off) {}
         suspend fun arrives(vin: Vin) {
-            synced.update(Arriving.Nothing) { PartsChange(parts(carKey("a") to """{"name":"Mum's","vin":"${vin.value}"}"""), emptySet()) { null } }
+            synced.update(Arriving.Nothing) { PartsChange(parts(carKey("a") to """{"vin":"${vin.value}"}""", carKey("a", "name") to """{"name":"Mum's"}"""), emptySet()) { null } }
         }
         start()
         listOf(corollaVin to corolla, civicVin to partial, corollaVin to corolla).forEach { (vin, decode) ->

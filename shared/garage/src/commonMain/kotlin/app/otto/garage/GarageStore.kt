@@ -26,13 +26,13 @@ class GarageStore(private val file: TextFile, private val setAside: SetAside, pr
         }
         decoded.dropped.forEach { log.write(LogTopic.Garage, "dropped unreadable ${it.name}") }
         val loaded = LoadedGarage(decoded.record.garage(), decoded.record.cars.flatMap(CarRecord::problems), decoded.marks)
-        if (decoded.record.sync != null && loaded.marks == null) log.write(LogTopic.Garage, "dropped the sync marks, because a part that syncs loaded with a loss")
+        if (loaded.marks != decoded.record.sync) log.write(LogTopic.Garage, "kept only the owner of the sync marks, because a part that syncs loaded with a loss")
         return if (loaded.problems.isEmpty()) loaded else recover(text, loaded)
     }
 
     private suspend fun recover(text: String, recovered: LoadedGarage): LoadedGarage {
         setAside.keep(text)
-        save(recovered.garage)
+        save(recovered.garage, recovered.marks)
         return recovered
     }
 

@@ -10,7 +10,7 @@ import kotlin.test.assertEquals
 import kotlinx.coroutines.test.runTest
 
 class CarJoiningTest {
-    private val theirs = parts(carKey("theirs") to """{"name":"Theirs","vin":"${civicVin.value}"}""")
+    private val theirs = parts(carKey("theirs") to """{"vin":"${civicVin.value}"}""")
     private val mine = SavedCar(CarId("mine"), "Mine", civicVin, emptyList(), clears = listOf(clearThatCameBack))
     private val phone = SyncedPhone()
 
@@ -26,20 +26,20 @@ class CarJoiningTest {
 
     @Test
     fun aCarNeverSyncedIsTheArrivingCarWithItsVinAndKeepsItsIdHere() = runTest {
-        assertEquals(setOf(carKey("theirs"), carKey("theirs", "clear", "1700000200000")), keysSeenWhen(theirs, mine))
+        assertEquals(setOf(carKey("theirs"), carKey("theirs", "name"), carKey("theirs", "clear", "1700000200000")), keysSeenWhen(theirs, mine))
         assertEquals(listOf(mine.copy(syncedAs = AccountCarId("theirs"))), phone.garage().cars)
         assertEquals(phone.garage(), phone.reopened().garage())
     }
 
     @Test
     fun aCarThatSyncedBeforeStaysApart() = runTest {
-        assertEquals(setOf(carKey("mine"), carKey("mine", "clear", "1700000200000")), keysSeenWhen(theirs, mine, synced = setOf(carKey("mine"))))
+        assertEquals(setOf(carKey("mine"), carKey("mine", "name"), carKey("mine", "clear", "1700000200000")), keysSeenWhen(theirs, mine, synced = setOf(carKey("mine"))))
         assertEquals(listOf(mine), phone.garage().cars)
     }
 
     @Test
     fun aCarThatTheAccountHoldsUnderItsOwnIdStaysApart() = runTest {
-        keysSeenWhen(theirs + parts(carKey("mine") to """{"name":"Mine","vin":"${civicVin.value}"}"""), mine)
+        keysSeenWhen(theirs + parts(carKey("mine") to """{"vin":"${civicVin.value}"}"""), mine)
         assertEquals(listOf(mine), phone.garage().cars)
     }
 
@@ -56,7 +56,7 @@ class CarJoiningTest {
         keysSeenWhen(theirs, other)
         assertEquals(listOf(other), phone.garage().cars)
         val noVin = mine.copy(vin = null)
-        keysSeenWhen(parts(carKey("theirs") to """{"name":"Mine"}"""), noVin)
+        keysSeenWhen(parts(carKey("theirs") to "{}"), noVin)
         assertEquals(listOf(noVin), phone.garage().cars)
     }
 
@@ -69,7 +69,7 @@ class CarJoiningTest {
 
     @Test
     fun twoArrivingCarsWithOneVinDoNotBothJoinOneCar() = runTest {
-        keysSeenWhen(theirs + parts(carKey("another") to """{"name":"Another","vin":"${civicVin.value}"}"""), mine)
+        keysSeenWhen(theirs + parts(carKey("another") to """{"vin":"${civicVin.value}"}"""), mine)
         assertEquals(listOf(mine.copy(syncedAs = AccountCarId("theirs"))), phone.garage().cars)
     }
 
@@ -83,7 +83,7 @@ class CarJoiningTest {
     @Test
     fun whatArrivesForAJoinedCarLandsOnTheCarHere() = runTest {
         phone.holds(Garage(listOf(mine)))
-        phone.take(theirs + parts(carKey("theirs", "odometer") to """{"told":{"miles":9,"at":5}}"""), arriving = Arriving(theirs) { false })
+        phone.take(theirs + parts(carKey("theirs", "name") to """{"name":"Theirs"}""", carKey("theirs", "odometer") to """{"told":{"miles":9,"at":5}}"""), arriving = Arriving(theirs) { false })
         val car = phone.garage().cars.single()
         assertEquals(CarId("mine") to "Theirs", car.id to car.name)
         assertEquals(told(9, 5), car.odometers.told)

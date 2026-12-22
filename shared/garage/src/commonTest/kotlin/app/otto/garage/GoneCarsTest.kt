@@ -14,7 +14,7 @@ class GoneCarsTest {
     @Test
     fun eachCarThatSyncRemovedIsToldOnceByItsIdHere() = runTest {
         val phone = SyncedPhone().holds(Garage(listOf(wholeCivic, joined)))
-        phone.take(remove = setOf(carKey("civic"), carKey("civic", "details"), carKey("theirs")))
+        phone.take(remove = setOf(carKey("civic"), carKey("civic", "name"), carKey("theirs")))
         assertEquals(listOf(civic, CarId("bare")), phone.gone)
         phone.take(remove = setOf(carKey("civic")))
         assertEquals(2, phone.gone.size)
@@ -24,7 +24,7 @@ class GoneCarsTest {
     fun aCarTheUserDeletedOrThatStaysIsNotTold() = runTest {
         val phone = SyncedPhone().holds(Garage(listOf(wholeCivic, joined)))
         phone.saved.update { it.delete(civic) }
-        phone.take(remove = setOf(carKey("civic"), carKey("theirs", "details")))
+        phone.take(remove = setOf(carKey("civic"), carKey("theirs", "name")))
         assertEquals(emptyList(), phone.gone)
     }
 

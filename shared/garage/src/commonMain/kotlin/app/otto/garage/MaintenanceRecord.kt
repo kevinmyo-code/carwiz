@@ -38,7 +38,7 @@ internal data class MaintenanceRecord(
             log.entries.map(ServiceEntryRecord::of),
             log.notKnown.entries.associate { (item, at) -> item.name to at.toEpochMilliseconds() },
             log.offeredAt?.toEpochMilliseconds(),
-            log.intervals.entries.associate { (item, interval) -> item.name to IntervalRecord(interval.miles?.value, interval.months) },
+            log.intervals.entries.associate { (item, interval) -> item.name to IntervalRecord.of(interval) },
         )
     }
 }
@@ -46,6 +46,10 @@ internal data class MaintenanceRecord(
 @Serializable
 internal data class IntervalRecord(val miles: Int? = null, val months: Int? = null) {
     fun interval(): ServiceInterval? = ServiceInterval.of(miles?.let(::Miles), months)
+
+    companion object {
+        fun of(interval: ServiceInterval) = IntervalRecord(interval.miles?.value, interval.months)
+    }
 }
 
 @Serializable
@@ -116,4 +120,4 @@ private fun writtenDay(text: String): LocalDate? = try {
 
 private fun dayFromMidnightUtcMillis(millis: Long): LocalDate = Instant.fromEpochMilliseconds(millis).toLocalDateTime(TimeZone.UTC).date
 
-private fun itemNamed(name: String): ServiceItem? = ServiceItem.entries.firstOrNull { it.name == name }
+internal fun itemNamed(name: String): ServiceItem? = ServiceItem.entries.firstOrNull { it.name == name }

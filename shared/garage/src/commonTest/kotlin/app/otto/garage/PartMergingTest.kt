@@ -21,25 +21,87 @@ class PartMergingTest {
     }
 
     @Test
-    fun theNewerNameAndVinWinAndAKnownOneWinsOverNone() {
-        val civic = """{"name":"Civic","vin":"${civicVin.value}"}"""
-        val corolla = """{"name":"Corolla","vin":"${corollaVin.value}"}"""
+    fun theNewerVinWinsAndAKnownOneWinsOverNone() {
+        val civic = """{"vin":"${civicVin.value}"}"""
+        val corolla = """{"vin":"${corollaVin.value}"}"""
         assertMerged(corolla, older = civic, newer = corolla)
         assertMerged(civic, older = corolla, newer = civic)
-        assertMerged("""{"name":"Mum's","vin":"${civicVin.value}"}""", older = civic, newer = """{"name":"Mum's"}""")
-        assertMerged(civic, older = """{"name":"Mum's"}""", newer = civic)
-        assertMerged("""{"name":"Civic"}""", older = """{"name":"Civic"}""", newer = """{"name":"New car"}""")
-        assertMerged("""{"name":"Civic"}""", older = """{"name":"New car"}""", newer = """{"name":"Civic"}""")
-        assertMerged("""{"name":"New car"}""", older = """{"name":"New car"}""", newer = """{"name":"New car"}""")
+        assertMerged(civic, older = civic, newer = "{}")
+        assertMerged(civic, older = "{}", newer = civic)
+        assertMerged("{}", older = "{}", newer = "{}")
     }
 
     @Test
-    fun detailsJoinAndWhatIsNowToldIsNoLongerNotKnown() {
-        val one = """{"told":{"make":"Honda","year":2016},"notKnown":{"Fuel":5,"Engine":9,"Odometer":4}}"""
-        val two = """{"told":{"make":"HONDA","fuel":"Gasoline"},"notKnown":{"Year":7,"Engine":8,"Model":3}}"""
-        val notKnown = """"notKnown":{"Engine":9,"Odometer":4,"Model":3}"""
-        assertMerged("""{"told":{"make":"HONDA","year":2016,"fuel":"Gasoline"},$notKnown}""", older = one, newer = two, "details")
-        assertMerged("""{"told":{"make":"Honda","year":2016,"fuel":"Gasoline"},$notKnown}""", older = two, newer = one, "details")
+    fun aNameTheUserTypedWinsOverOneThatOttoMadeAndOtherwiseTheNewerWins() {
+        val typed = """{"name":"Track car"}"""
+        val typedToo = """{"name":"Mum's"}"""
+        val made = """{"name":"2016 Honda Civic","byOtto":true}"""
+        val madeToo = """{"name":"Honda Civic","byOtto":true}"""
+        assertMerged(typed, older = typed, newer = made, "name")
+        assertMerged(typed, older = made, newer = typed, "name")
+        assertMerged(typedToo, older = typed, newer = typedToo, "name")
+        assertMerged(typed, older = typedToo, newer = typed, "name")
+        assertMerged(madeToo, older = made, newer = madeToo, "name")
+        assertMerged(made, older = madeToo, newer = made, "name")
+    }
+
+    @Test
+    fun theNewerToldDetailWins() {
+        listOf(
+            Triple("make", """{"make":"Honda"}""", """{"make":"Toyota"}"""),
+            Triple("model", """{"model":"Civic"}""", """{"model":"Corolla"}"""),
+            Triple("year", """{"year":2016}""", """{"year":2018}"""),
+            Triple("engine", """{"liters":1.5,"cylinders":4}""", """{"electricMotor":true}"""),
+            Triple("engine", """{"liters":1.5,"cylinders":4}""", """{"liters":2.0}"""),
+            Triple("fuel", """{"fuel":"Gasoline"}""", """{"fuel":"Hybrid"}"""),
+            Triple("build", """{"build":{"trim":"EX-T"}}""", """{"build":{"trim":"LX"}}"""),
+        ).forEach { (field, one, two) ->
+            assertMerged(two, older = one, newer = two, "told", field)
+            assertMerged(one, older = two, newer = one, "told", field)
+        }
+    }
+
+    @Test
+    fun anEngineAndABuildFillTheirBlanksFromTheOlderOne() {
+        val engine = """{"liters":1.5,"cylinders":4,"engineCode":"L15B7"}"""
+        val sameEngine = """{"liters":1.5,"engineCode":"L15BE","induction":"Turbocharged"}"""
+        assertMerged("""{"liters":1.5,"cylinders":4,"engineCode":"L15BE","induction":"Turbocharged"}""", older = engine, newer = sameEngine, "told", "engine")
+        assertMerged("""{"liters":1.5,"cylinders":4,"engineCode":"L15B7","induction":"Turbocharged"}""", older = sameEngine, newer = engine, "told", "engine")
+        val trim = """{"build":{"trim":"EX-T","body":"Sedan"}}"""
+        val drive = """{"build":{"trim":"LX","drive":"FrontWheel"}}"""
+        assertMerged("""{"build":{"trim":"LX","body":"Sedan","drive":"FrontWheel"}}""", older = trim, newer = drive, "told", "build")
+        assertMerged("""{"build":{"trim":"EX-T","body":"Sedan","drive":"FrontWheel"}}""", older = drive, newer = trim, "told", "build")
+    }
+
+    @Test
+    fun theLaterTimeWinsWhicheverSideHasIt() {
+        listOf(arrayOf("notKnown", "Fuel"), arrayOf("serviceNotKnown", "OilChange"), arrayOf("quickCheck")).forEach { names ->
+            assertMerged("""{"at":9}""", older = """{"at":5}""", newer = """{"at":9}""", *names)
+            assertMerged("""{"at":9}""", older = """{"at":9}""", newer = """{"at":5}""", *names)
+        }
+    }
+
+    @Test
+    fun theNewerIntervalWinsWhole() {
+        assertMerged("""{"months":9}""", older = """{"miles":3000}""", newer = """{"months":9}""", "interval", "OilChange")
+        assertMerged("""{"miles":3000}""", older = """{"months":9}""", newer = """{"miles":3000}""", "interval", "OilChange")
+    }
+
+    @Test
+    fun theLargerCountOfEqualEntriesWinsWhicheverSideHasIt() {
+        val entry = """{"item":"OilChange","source":"App","doneOn":"2026-03-20"}"""
+        val one = """{"entry":$entry}"""
+        val three = """{"entry":$entry,"copies":3}"""
+        assertMerged(three, older = one, newer = three, "entry", entry)
+        assertMerged(three, older = three, newer = one, "entry", entry)
+        assertMerged(one, older = one, newer = one, "entry", entry)
+    }
+
+    @Test
+    fun theSideThatWinsKeepsAFieldFromANewerApp() {
+        val newerApp = """{"name":"Track car","colour":"red"}"""
+        assertMerged(newerApp, older = """{"name":"Mum's"}""", newer = newerApp, "name")
+        assertMerged(newerApp, older = newerApp, newer = """{"name":"Honda","byOtto":true}""", "name")
     }
 
     @Test
@@ -65,17 +127,6 @@ class PartMergingTest {
     }
 
     @Test
-    fun upkeepKeepsTheNewerIntervalsAndTheLatestTimes() {
-        val one = """{"notKnown":{"OilChange":5,"BrakePads":9},"offeredAt":7,"intervals":{"OilChange":{"miles":3000},"BrakePads":{"months":9}}}"""
-        val two = """{"notKnown":{"OilChange":6},"offeredAt":4,"intervals":{"OilChange":{"miles":4000},"TireRotation":{"months":5}}}"""
-        val times = """"notKnown":{"OilChange":6,"BrakePads":9},"offeredAt":7"""
-        val others = """"BrakePads":{"months":9},"TireRotation":{"months":5}"""
-        assertMerged("""{$times,"intervals":{"OilChange":{"miles":4000},$others}}""", older = one, newer = two, "upkeep")
-        assertMerged("""{$times,"intervals":{"OilChange":{"miles":3000},$others}}""", older = two, newer = one, "upkeep")
-        assertMerged("""{"offeredAt":7}""", older = """{"offeredAt":7}""", newer = """{"offeredAt":7}""", "upkeep")
-    }
-
-    @Test
     fun theDiagnosisThatGotFurtherWinsAndTheNewerOnATie() {
         val ladder = listOf(OPEN, FIXED, CONFIRMED)
         ladder.forEachIndexed { step, further ->
@@ -98,8 +149,6 @@ class PartMergingTest {
         val codes = scan.replace(""""stored":{"value":[]}""", """"stored":{"value":["P0171"]}""")
         assertMerged(codes, older = scan, newer = codes, "scan", "9")
         assertMerged(scan, older = codes, newer = scan, "scan", "9")
-        val entry = """{"item":"OilChange","source":"App","doneOn":"2026-03-20"}"""
-        assertMerged(entry, older = entry, newer = entry, "entry", entry)
         val yes = parts(introduced to "true").getValue(introduced)
         assertEquals(yes, synced.merge(introduced, yes, yes))
     }

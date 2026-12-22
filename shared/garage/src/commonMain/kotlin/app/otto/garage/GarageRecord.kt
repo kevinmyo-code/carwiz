@@ -31,6 +31,7 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 
 @Serializable
 internal data class GarageRecord(
@@ -81,7 +82,9 @@ internal data class UserNameRecord(val name: String? = null, val declined: Boole
 internal data class DroppedPart(val name: String, val synced: Boolean = false)
 
 internal data class DecodedGarage(val record: GarageRecord, val dropped: List<DroppedPart>) {
-    val marks: SyncMarks? get() = record.sync.takeUnless { dropped.any(DroppedPart::synced) || record.cars.any(CarRecord::losesSyncedParts) }
+    val marks: SyncMarks? get() = if (losesSyncedParts) record.sync?.let { SyncMarks(it.account) } else record.sync
+
+    private val losesSyncedParts: Boolean get() = dropped.any(DroppedPart::synced) || record.cars.any(CarRecord::losesSyncedParts)
 }
 
 @Serializable
@@ -110,9 +113,15 @@ internal fun Json.decodeGarage(text: String): DecodedGarage {
         .toMap()
     val introduced = optional("introduction", loose.introduced, Boolean.serializer().nullable, synced = true) ?: loose.cars.isNotEmpty()
     val user = optional("user name", loose.user, UserNameRecord.serializer().nullable)
-    val marks = optional("sync marks", loose.sync, SyncMarks.serializer().nullable)
+    val marks = optional("sync marks", loose.sync, SyncMarks.serializer().nullable) ?: loose.sync.ownerOfUnreadableMarks()
     dropped += loose.cars.mapNotNull(CarRecord::droppedDecode)
     return DecodedGarage(GarageRecord(loose.cars, selected, adapters, introduced, user, marks), dropped)
+}
+
+private fun JsonElement.ownerOfUnreadableMarks(): SyncMarks? {
+    if (this is JsonNull) return null
+    val account = (this as? JsonObject)?.get("account") as? JsonPrimitive
+    return account?.takeIf(JsonPrimitive::isString)?.let { SyncMarks(it.content) } ?: SyncMarks.OwnerUnknown
 }
 
 @Serializable
@@ -150,6 +159,7 @@ internal data class CarRecord(
     val clears: JsonElement? = null,
     val diagnoses: JsonElement? = null,
     val syncedAs: String? = null,
+    val nameByOtto: Boolean? = null,
 ) {
     fun car() = SavedCar(
         CarId(id),
@@ -164,14 +174,14 @@ internal data class CarRecord(
         clears().orEmpty(),
         diagnoses().orEmpty(),
         syncedAs?.let(::AccountCarId),
-    )
+    ).let { it.named(name, byOtto = nameByOtto ?: it.nameFitsDetails) }
 
     fun problems(): List<GarageProblem> =
         listOfNotNull(vinNotRead(), odometer.odometerNotRead(), carOdometer.odometerNotRead(), toldNotRead(), notKnownNotRead(), maintenanceNotRead(), clearsNotRead(), diagnosesNotRead())
 
     fun droppedDecode(): DroppedPart? = decode?.takeIf { decode() == null }?.let { DroppedPart("VIN decode of car $id") }
 
-    fun losesSyncedParts(): Boolean = of(car()).copy(decode = null) != copy(decode = null)
+    fun losesSyncedParts(): Boolean = of(car()).copy(decode = null, nameByOtto = null) != copy(decode = null, nameByOtto = null)
 
     private fun decode(): VinDecode? = decode.readOrNull(DecodeRecord.serializer())?.decode()
 
@@ -222,6 +232,7 @@ internal data class CarRecord(
             car.clears.takeIf { it.isNotEmpty() }?.let { recordJson.encodeToJsonElement(clearRecords, it.map(CodeClearRecord::of)) },
             car.diagnoses.takeIf { it.isNotEmpty() }?.let { recordJson.encodeToJsonElement(diagnosisRecords, it.map(DiagnosisRecord::of)) },
             car.syncedAs?.value,
+            car.nameByOtto.takeIf { car.name != UNNAMED_CAR },
         )
     }
 }

@@ -28,6 +28,7 @@ data class SavedCar(
     val clears: List<CodeClear> = emptyList(),
     val diagnoses: List<Diagnosis> = emptyList(),
     val syncedAs: AccountCarId? = null,
+    val nameByOtto: Boolean = name == UNNAMED_CAR,
 ) {
     val details: CarDetails
         get() = told.orElse((decode as? VinDecode.Decoded)?.details ?: CarDetails.None)
@@ -70,7 +71,7 @@ data class Garage(
     fun addScanned(id: CarId, name: String, vin: Vin?, scan: Scan): Garage =
         add(id, name, vin, listOf(scan)).copy(selected = scannedSelection(id))
 
-    fun rename(id: CarId, name: String): Garage = change(id) { it.copy(name = name) }
+    fun rename(id: CarId, name: String): Garage = change(id) { it.named(name, byOtto = false) }
 
     fun delete(id: CarId): Garage {
         val left = cars.filterNot { it.id == id }
@@ -127,8 +128,11 @@ data class Garage(
         return filed.copy(selected = selected)
     }
 
-    internal fun refreshTarget(vin: Vin?, lastRead: CarId?): FilingTarget? =
-        if (vin == null) lastRead?.let(FilingTarget::LastRead) else ownCar?.let(FilingTarget::Selected)
+    internal fun refreshTarget(vin: Vin?, lastRead: CarId?): FilingTarget? = when {
+        vin == null -> lastRead?.let(FilingTarget::LastRead)
+        lastRead != null && car(lastRead) == null -> null
+        else -> ownCar?.let(FilingTarget::Selected)
+    }
 
     internal fun filingFor(vin: Vin?, target: FilingTarget?): Filing? {
         vin?.let(::carWith)?.let { return Filing.VinMatch(it) }
