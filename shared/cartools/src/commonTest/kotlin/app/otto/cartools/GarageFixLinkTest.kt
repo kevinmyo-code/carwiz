@@ -24,6 +24,7 @@ import kotlin.test.assertEquals
 import kotlin.time.Instant
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
 
 class GarageFixLinkTest {
     private val now = Instant.parse("2027-01-10T15:00:00Z")
@@ -41,7 +42,7 @@ class GarageFixLinkTest {
         }
     }
     private val garage = SavedGarage(GarageStore(file, setAside = {}))
-    private val book = GarageMaintenanceBook(garage, now = { now })
+    private val book = GarageMaintenanceBook(garage, now = { now }, zone = { TimeZone.UTC })
 
     private suspend fun diagnosedAndLogged() {
         garage.update { it.add(civic, "Civic").diagnosed(civic, now, lean, ranked) }

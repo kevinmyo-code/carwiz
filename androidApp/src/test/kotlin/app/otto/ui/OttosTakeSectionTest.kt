@@ -123,6 +123,13 @@ class OttosTakeSectionTest {
         compose.onNodeWithText("Tap to call Otto about it").assertDoesNotExist()
     }
 
+    @Test
+    fun aCarStillCheckingItselfIsAskedForAnotherScan() {
+        section(OttosTake.StillChecking)
+        compose.onNodeWithText("Nothing to fix so far. Otto can say more after your next scan.").assertExists()
+        callKeys().assertCountEquals(0)
+    }
+
     private fun carScreen(callLive: Boolean) {
         val failed = Diagnosis(Clock.System.now() - 20.days, null, setOf(p0171), listOf(RepairKind.VacuumLeak), DiagnosisState.Failed(vacuumFix, Clock.System.now() - 1.days, setOf(p0171), FixProof.Scan))
         val gti = car("GTI", reads(stored = codes("P0171"))).copy(diagnoses = listOf(failed))
