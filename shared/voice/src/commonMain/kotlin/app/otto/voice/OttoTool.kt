@@ -79,7 +79,8 @@ enum class OttoTool(val toolName: String, val route: ToolRoute, val wait: ToolWa
         ToolRoute.Task(CarTask.ConnectAdapter),
         ToolWait.Inline,
         "Find the user's OBD adapter, connect to it, and read the car once to check that it works. Call it once the adapter " +
-            "is plugged in and the ignition is on. It says whether the first read worked and what it found, or why it stopped " +
+            "is plugged in and the ignition is on. With the adapter already connected, it scans the car again, so call it when the user " +
+            "asks for a new scan. It says whether the first read worked and what it found, or why it stopped " +
             "and what to do next.",
         { emptyList() },
     ),
