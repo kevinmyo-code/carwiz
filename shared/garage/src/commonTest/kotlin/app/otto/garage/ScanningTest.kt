@@ -18,6 +18,7 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.flow
@@ -172,6 +173,53 @@ class ScanningTest {
         assertEquals(firstEnd, second.await())
         assertEquals(firstEnd.scan, assertIs<ScanState.NewCar>(scanning.state.value).scan)
         assertEquals(listOf(obdLink), adaptersRead)
+    }
+
+    @Test
+    fun aReadCutByClosingTheAppIsOverSoTheNextNewCarIsOffered() = runTest {
+        saved.load()
+        outcome = ScanOutcome.Scanned(cloneProfile, carScan(corollaVin))
+        readTakes = 3.seconds
+        val scanning = scanning()
+        val read = launch { scanning.read(obdLink, target = null) }
+        testScheduler.advanceTimeBy(1.seconds)
+        assertIs<ScanState.ReadingCar>(scanning.state.value)
+        read.cancelAndJoin()
+        assertEquals(ScanState.Idle, scanning.state.value)
+        scanning.refresh(obdLink)
+        assertEquals(corollaVin, assertIs<ScanState.NewCar>(scanning.state.value).vin)
+    }
+
+    @Test
+    fun aReadThatWaitsBehindACutReadStillRuns() = runTest {
+        saved.load()
+        saved.update { it.add(CarId("civic"), "Daily driver", civicVin) }
+        outcome = ScanOutcome.Scanned(cloneProfile, carScan(civicVin))
+        readTakes = 3.seconds
+        val scanning = scanning()
+        val cut = launch { scanning.read(obdLink, target = null) }
+        testScheduler.advanceTimeBy(1.seconds)
+        val waiting = async { scanning.read(obdLink, target = null) }
+        runCurrent()
+        cut.cancelAndJoin()
+        runCurrent()
+        assertIs<ScanState.ReadingCar>(scanning.state.value)
+        assertIs<ReadEnd.Filed>(waiting.await())
+        assertEquals(ScanState.Found(CarId("civic")), scanning.state.value)
+    }
+
+    @Test
+    fun aSearchCutByClosingTheAppIsOver() = runTest {
+        radio.sightings = flow {
+            emit(obdLink)
+            awaitCancellation()
+        }
+        val scanning = scanning()
+        val search = launch { scanning.search(target = null) }
+        runCurrent()
+        assertIs<ScanState.Searching>(scanning.state.value)
+        search.cancelAndJoin()
+        assertEquals(ScanState.Idle, scanning.state.value)
     }
 
     @Test
