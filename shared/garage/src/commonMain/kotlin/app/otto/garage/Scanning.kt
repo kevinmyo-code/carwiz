@@ -114,23 +114,24 @@ class Scanning(
         return stillOwn
     }
 
-    suspend fun addCar(name: String) {
-        val offer = current.value as? ScanState.NewCar ?: return
+    suspend fun addCar(name: String?): CarId? {
+        val offer = current.value as? ScanState.NewCar ?: return null
         val id = garage.edit { before ->
             when (val received = before.receive(offer.scan, target = null)) {
                 is Received.Saved -> received.garage to received.car
-                is Received.UnknownCar -> newId().let { before.addScanned(it, name.ifBlank { UNNAMED_CAR }, offer.vin, offer.scan) to it }
+                is Received.UnknownCar -> newId().let { before.addScanned(it, givenNameOrUnnamed(name), offer.vin, offer.scan) to it }
             }
         }
         log("added car ${id.value}")
         onAdapter.named(id)
         current.value = ScanState.Found(id)
+        return id
     }
 
-    suspend fun claim(car: CarId) {
-        val offer = current.value as? ScanState.NewCar ?: return
+    suspend fun claim(car: CarId): ReadEnd? {
+        val offer = current.value as? ScanState.NewCar ?: return null
         log("claimed by car ${car.value}")
-        file(offer.scan, car)
+        return file(offer.scan, car)
     }
 
     suspend fun notMine(): ReadEnd.Looked? {

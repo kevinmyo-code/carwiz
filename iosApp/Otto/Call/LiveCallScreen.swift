@@ -8,11 +8,10 @@ struct LiveCallScreen: View {
     let mic: MicAccess
     @EnvironmentObject private var call: CallModel
     @Environment(\.scenePhase) private var scenePhase
-    @State private var chatOpen = false
 
     var body: some View {
         CallScreen(
-            shown: shown.chatting(chatOpen),
+            shown: shown.chatting(call.chatOpen),
             car: car,
             time: nil,
             startedAt: startedAt,
@@ -20,14 +19,15 @@ struct LiveCallScreen: View {
             onLeave: call.leave,
             onHangUp: call.hangUp,
             onSwitch: call.switchTo,
-            onChat: { chatOpen = $0 },
+            onChat: { call.chatOpen = $0 },
             onMute: call.mute,
             onType: call.type,
-            onPhoto: call.photoChosen,
+            onPhoto: { call.photoAsked = $0 },
             photoTrouble: photoTrouble,
             mic: mic,
             onOpenSettings: call.openSettings
         )
+        .modifier(PhotoPickers(asked: $call.photoAsked, onChosen: call.photoChosen))
         .onChange(of: scenePhase) { _, phase in
             if phase == .active {
                 call.checkMic()

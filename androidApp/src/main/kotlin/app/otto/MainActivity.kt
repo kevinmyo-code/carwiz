@@ -44,7 +44,7 @@ class MainActivity : ComponentActivity() {
         viewModelFactory {
             initializer {
                 val app = application as OttoApplication
-                GarageViewModel(app.graph.garage, app.graph.carWatch, app.graph.callMemory, app.carPhotos, app.car3d, app.carWalks, app.graph.drives)
+                GarageViewModel(app.graph.garage, app.graph.carWatch, app.carPhotos, app.graph.carDeletion)
             }
         }
     }
@@ -62,7 +62,7 @@ class MainActivity : ComponentActivity() {
         viewModelFactory {
             initializer {
                 val app = application as OttoApplication
-                PastCallsViewModel(app.graph.callHistory, app.graph.transcriptUploader, app.graph.callMemory)
+                PastCallsViewModel(app.graph.callHistory, app.graph.pastCallDeletion)
             }
         }
     }
@@ -193,6 +193,7 @@ class MainActivity : ComponentActivity() {
                         car3dTrial,
                         app.carCheckPages,
                         app.savedTrialLock,
+                        app.graph.screenDesk,
                         app.units,
                         app.background.refusal.raised,
                         app.dongleCompanion,

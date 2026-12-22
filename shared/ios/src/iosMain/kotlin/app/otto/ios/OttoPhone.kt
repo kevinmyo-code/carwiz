@@ -31,6 +31,7 @@ import app.otto.backend.Platform
 import app.otto.backend.TokenStore
 import app.otto.cartools.GarageNameBook
 import app.otto.garage.CarHandovers
+import app.otto.garage.CarLeftover
 import app.otto.garage.DRIVE_FOLDER
 import app.otto.garage.PendingLog
 import app.otto.garage.RollingLog
@@ -96,6 +97,8 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import platform.Foundation.NSBundle
 import platform.Foundation.NSData
 import platform.Foundation.NSLocale
 import platform.Foundation.autoupdatingCurrentLocale
@@ -124,6 +127,9 @@ class OttoPhone(backendUrl: String, tokens: TokenStore, onnx: OnnxModels, notifi
     private val helping = DefaultsHelpImprove()
     private val recallAlerting = DefaultsRecallAlerts()
     private val carAlerting = DefaultsCarAlerts()
+
+    val voiceSettings = PhoneSettingsHand()
+
     private val shown = MutableStateFlow(false)
     private val radio = CoreBluetoothRadio(garageLog)
     private val garageFolder = PhoneFolder.backedUp(GARAGE)
@@ -144,12 +150,13 @@ class OttoPhone(backendUrl: String, tokens: TokenStore, onnx: OnnxModels, notifi
             push = install?.let { BackendPushRegistrations(backendCalls, it, backendUrl, AppBundle.version, Platform.Iphone) } ?: NoPushServer,
             knowledge = knowledge,
         ),
-        UserSwitches(remembering.on, helping.on, recallAlerting.on, carAlerting.on),
+        UserSwitches(remembering.on, helping.on, recallAlerting.on, carAlerting.on, voiceSettings::choose),
         linkOpen = flowOf(true),
         appShown = shown,
         { Units.ofRegion(NSLocale.autoupdatingCurrentLocale.countryCode.orEmpty()) },
         ::newCall,
         forgetLeftoverShot = {},
+        carFiles = mapOf(CarLeftover.Photo to { car -> withContext(Dispatchers.IO) { carPhotos.remove(car) } }),
         garageLog,
         pendingLog,
         log,
@@ -164,8 +171,10 @@ class OttoPhone(backendUrl: String, tokens: TokenStore, onnx: OnnxModels, notifi
         ),
     )
     private val current = graph.currentCall
-    private val pastCalls = PastCallEdits(graph.callHistory, graph.transcriptUploader, graph.callMemory, screen)
+    private val pastCalls = PastCallEdits(graph.callHistory, graph.pastCallDeletion, screen)
     private val openIssues = combine(graph.callMemory.shelf, remembering.on) { shelf, on -> if (on) shelf.openIssues() else emptyMap() }
+
+    val voiceScreens = PhoneScreensDesk(graph.screenDesk)
 
     val sharedFiles = SharedFiles()
 
@@ -178,7 +187,7 @@ class OttoPhone(backendUrl: String, tokens: TokenStore, onnx: OnnxModels, notifi
         screen,
     )
 
-    val garage = PhoneGarage(graph, screen, radio, notifications, shown, carPhotos, openIssues, garageLog)
+    val garage = PhoneGarage(graph, screen, radio, notifications, shown, carPhotos, openIssues)
 
     val carChecks = PhoneOwnCarChecks(graph.garage, graph.carChecks, ::screenChild)
 
@@ -186,7 +195,7 @@ class OttoPhone(backendUrl: String, tokens: TokenStore, onnx: OnnxModels, notifi
 
     private val synced = install?.let {
         val link = AccountLink(BackendAccountServer(BearerCalls(backendCalls, it), backendUrl), ProviderSignInTokens(signIn), DefaultsAccountStore(), GarageNameBook(graph.garage), it, log)
-        SyncedAccount(link, graph.phoneSync(AppBundle.build, link, SyncPorts(BackendSyncServer(backendCalls, it, backendUrl), NativeSyncCipher(cipher), carPhotos::remove)))
+        SyncedAccount(link, graph.phoneSync(AppBundle.build, link, SyncPorts(BackendSyncServer(backendCalls, it, backendUrl), NativeSyncCipher(cipher))))
     }
 
     val account = PhoneAccount(synced, screen)

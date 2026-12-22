@@ -22,6 +22,7 @@ import app.otto.model.Units
 import app.otto.model.Vin
 import app.otto.obd.CarScan
 import app.otto.obd.Reading
+import app.otto.voice.demo.NoOwnCars
 import app.otto.voicetest.checkup
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -68,6 +69,7 @@ class GuestReadOfOwnCarTest {
         ownCar = { garage.garage.value?.ownCar },
         clearing = NoCodeClears,
         history = NoDriveHistory,
+        ownCars = NoOwnCars,
         checkup = checkup(),
     )
     private val guestReads = GarageGuestReads(

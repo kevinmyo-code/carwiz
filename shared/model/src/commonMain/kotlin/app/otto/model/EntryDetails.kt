@@ -1,6 +1,8 @@
 package app.otto.model
 
-data class EntryDetails(val cost: Money? = null, val doneBy: DoneBy? = null, val note: EntryNote? = null)
+data class EntryDetails(val cost: Money? = null, val doneBy: DoneBy? = null, val note: EntryNote? = null) {
+    fun orElse(other: EntryDetails) = EntryDetails(cost ?: other.cost, doneBy ?: other.doneBy, note ?: other.note)
+}
 
 @ConsistentCopyVisibility
 data class DoneBy private constructor(val text: String) {

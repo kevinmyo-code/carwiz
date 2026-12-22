@@ -28,6 +28,7 @@ import app.otto.model.Vin
 import app.otto.voice.CallCarTools
 import app.otto.voice.CarSnapshot
 import app.otto.voice.ModelEvent
+import app.otto.voice.demo.NoOwnCars
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
@@ -73,6 +74,7 @@ class GarageDetailsBookTest {
         ownCar = { garage.garage.value?.ownCar },
         clearing = NoCodeClears,
         history = NoDriveHistory,
+        ownCars = NoOwnCars,
         checkup = checkup(),
     )
 

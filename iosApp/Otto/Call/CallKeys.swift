@@ -6,7 +6,7 @@ struct CallKeys: View {
     let onSwitch: (AudioMode) -> Void
     let onChat: (Bool) -> Void
     let onMute: (Bool) -> Void
-    let onPhoto: (@escaping () async throws -> Data) -> Void
+    let onPhoto: (PhotoSource) -> Void
     let onApp: () -> Void
 
     var body: some View {
@@ -27,7 +27,7 @@ struct CallKeys: View {
                 if shown.over {
                     Color.clear.frame(height: 0)
                 } else {
-                    PhotoKey(onChosen: onPhoto)
+                    PhotoKey(onAsk: onPhoto)
                 }
             }
             .frame(maxWidth: .infinity)
