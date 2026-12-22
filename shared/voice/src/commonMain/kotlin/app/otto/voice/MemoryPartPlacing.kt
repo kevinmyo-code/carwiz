@@ -3,13 +3,14 @@ package app.otto.voice
 import app.otto.sync.PartKey
 import app.otto.sync.Parts
 
-internal fun MemoryStore.removing(remove: Set<PartKey>): MemoryStore = copy(
-    memories = memories.filterNot { it.id.partKey in remove },
-    notes = notes.filterNot { noteKey(it.call) in remove },
-    profile = profile.filterKeys { it.partKey !in remove },
-    ledger = ledger - deletedCalls.filter { MemoryPart.DeletedCall(it).key in remove }.toSet(),
-    forgotten = forgotten.filterNot { (item, at) -> MemoryPart.ForgottenItem(item, at).key in remove },
-    emptiedAt = emptiedAt?.takeUnless { MemoryPart.ForgotEverything(it).key in remove },
+internal fun MemoryStore.withoutParts(gone: (PartKey) -> Boolean): MemoryStore = copy(
+    memories = memories.filterNot { gone(it.id.partKey) },
+    notes = notes.filterNot { gone(noteKey(it.call)) },
+    profile = profile.filterKeys { !gone(it.partKey) },
+    ledger = ledger - deletedCalls.filter { gone(MemoryPart.DeletedCall(it).key) }.toSet(),
+    forgotten = forgotten.filterNot { (item, at) -> gone(MemoryPart.ForgottenItem(item, at).key) },
+    emptiedAt = emptiedAt?.takeUnless { gone(MemoryPart.ForgotEverything(it).key) },
+    brought = brought.filterNot { (joined, calls) -> gone(MemoryPart.Brought(joined, calls).key) },
 )
 
 internal fun MemoryStore.placing(put: Parts, names: CarNames): MemoryStore {
@@ -24,6 +25,7 @@ private fun MemoryStore.placing(part: MemoryPart): MemoryStore = when (part) {
     is MemoryPart.DeletedCall -> skipped(part.call, MemoryStore.CALL_DELETED)
     is MemoryPart.ForgottenItem -> copy(forgotten = forgotten + (part.item to part.at))
     is MemoryPart.ForgotEverything -> copy(emptiedAt = part.at)
+    is MemoryPart.Brought -> copy(brought = brought + (part.joined to part.calls))
 }
 
 private fun <T> List<T>.placing(item: T, name: (T) -> Any): List<T> =

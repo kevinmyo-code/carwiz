@@ -1,12 +1,9 @@
 package app.otto.voice
 
-import kotlin.time.Duration.Companion.days
 import kotlin.time.Instant
 
-private val MOST_AHEAD = 1.days
-
 internal fun MemoryStore.underOwnRules(now: Instant): MemoryStore {
-    val told = withoutTimesAheadOf(now).withoutWhatWasEmptied().withoutDeletedCalls().withoutForgottenItems()
+    val told = withNoTimeAheadOf(now).withoutWhatWasEmptied().withoutDeletedCalls().withoutForgottenItems()
     val joined = MemoryAge.aged(MemoryAge.aged(told, now).withEachFactOnce(), now)
     return joined.copy(memories = MemoryCaps.within(joined.memories))
 }
@@ -16,16 +13,17 @@ internal fun MemoryStore.withEachFactOnce(): MemoryStore {
     return if (same.size == memories.size) this else copy(memories = same.map { it.singleOrNull() ?: MemoryHistory.asOne(it) })
 }
 
-private fun MemoryStore.withoutTimesAheadOf(now: Instant): MemoryStore {
-    val latest = now + MOST_AHEAD
-    return copy(forgotten = forgotten.filterValues { it <= latest }, emptiedAt = emptiedAt?.takeIf { it <= latest })
+private fun MemoryStore.withNoTimeAheadOf(now: Instant): MemoryStore {
+    val latest = now.wholeMilliseconds()
+    return copy(forgotten = forgotten.mapValues { minOf(it.value, latest) }, emptiedAt = emptiedAt?.let { minOf(it, latest) })
 }
 
 private fun MemoryStore.withoutWhatWasEmptied(): MemoryStore {
     val at = emptiedAt ?: return this
-    return withoutCalls { it <= at }.copy(
-        ledger = ledger.mapValues { (call, state) -> if (call <= at && state.unread) DistillState.Skipped(MemoryStore.FORGOTTEN) else state },
+    return withoutCalls(this::isEmptied).copy(
+        ledger = ledger.mapValues { (call, state) -> if (state.unread && isEmptied(call)) DistillState.Skipped(MemoryStore.FORGOTTEN) else state },
         forgotten = forgotten.filterValues { it > at },
+        brought = brought.filterKeys { it >= at },
     )
 }
 
@@ -43,4 +41,4 @@ private fun MemoryStore.withoutForgottenItems(): MemoryStore = copy(
     profile = profile.filterNot { (slot, trait) -> trait.learned.isForgottenAs(MemoryItem.Profile(slot), this) },
 )
 
-private fun Instant.isForgottenAs(item: MemoryItem, store: MemoryStore): Boolean = store.forgotten[item]?.let { this <= it } == true
+private fun Instant.isForgottenAs(item: MemoryItem, store: MemoryStore): Boolean = store.forgotten[item]?.let { store.isForgotten(this, it) } == true

@@ -18,6 +18,7 @@ object MemoryAge {
             profile = store.profile.filterValues { it.learned > oldest },
             forgotten = store.forgotten.filterValues { it > oldest },
             emptiedAt = store.emptiedAt?.takeIf { it > oldest },
+            brought = store.brought.filterKeys { it > oldest },
         )
     }
 

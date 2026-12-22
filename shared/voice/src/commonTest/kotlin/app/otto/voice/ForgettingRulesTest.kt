@@ -89,16 +89,26 @@ class ForgettingRulesTest {
     }
 
     @Test
-    fun aTimeMoreThanADayAheadIsDroppedAndForgetsNothing() = runTest {
-        val ahead = at(today + 1.days + 1.milliseconds)
-        val phone = afterItArrives(memoryOf(nightDriver), forgotEverythingKey to ahead, forgottenKey(factKey("night")) to ahead)
-        assertEquals(setOf(factKey("night")), phone.parts().keys)
+    fun aTimeAheadOfThisPhonesClockCountsAsNow() = runTest {
+        val ahead = at(today + 400.days)
+        val emptied = afterItArrives(memoryOf(nightDriver), forgotEverythingKey to ahead)
+        assertEquals(mapOf(forgotEverythingKey to at(today)), emptied.texts())
+        val forgotten = afterItArrives(memoryOf(nightDriver), forgottenKey(factKey("night")) to ahead)
+        assertEquals(mapOf(forgottenKey(factKey("night")) to at(today)), forgotten.texts())
     }
 
     @Test
-    fun aTimeUpToADayAheadHolds() = runTest {
-        val phone = afterItArrives(memoryOf(nightDriver), forgotEverythingKey to at(today + 1.days))
-        assertEquals(setOf(forgotEverythingKey), phone.parts().keys)
+    fun whatTheUserSaysAfterAPhoneWithAFastClockForgotEverythingStays() = runTest {
+        val account = MemoryAccount()
+        val (right, fast) = List(2) { MemoryPhone() }
+        fast.now = today + 12.hours
+        account.sync(right, fast)
+        fast.book.forgetEverything()
+        account.sync(fast, right)
+        right.now = today + 3.hours
+        right.hears(today + 2.hours, MemoryChange.Learn(MemoryKind.AboutUser, "Lives in Denver"))
+        repeat(2) { account.sync(right, fast) }
+        assertEquals(List(2) { listOf("Lives in Denver") }, listOf(right, fast).map { phone -> phone.store().memories.map { it.text } })
     }
 
     @Test

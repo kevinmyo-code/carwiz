@@ -17,7 +17,7 @@ class MemoryAccount {
 
     private suspend fun sync(phone: MemoryPhone) {
         val marks = agreed[phone].orEmpty()
-        assertNotNull(phone.synced.update(Arriving(parts, marks::containsKey)) { kept -> settled(phone, marks, kept.parts) })
+        assertNotNull(phone.synced.update(Arriving(parts) { it in parts || it in marks }) { kept -> settled(phone, marks, kept.parts) })
         parts = phone.parts()
         agreed[phone] = parts
     }

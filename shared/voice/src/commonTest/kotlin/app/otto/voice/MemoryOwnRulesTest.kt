@@ -53,7 +53,7 @@ class MemoryOwnRulesTest {
     @Test
     fun onlyTheNewestFactsStayAndTheMarksNameTheOthersToo() = runTest {
         fun facts(numbers: IntRange) = numbers.map { userFact("Fact $it", lastWeek + it.hours) }.toTypedArray()
-        val phone = phoneHolding(memoryOf(*facts(1..20)))
+        val phone = phoneHolding(memoryOf(*facts(1..20)), someMarks)
         val sent = phoneHolding(memoryOf(*facts(21..45))).parts()
         assertEquals((1..45).map { factKey("Fact $it") }.toSet(), phone.partsItAskedTheMarksFor(sent).keys)
         assertEquals((16..45).map { factKey("Fact $it") }.toSet(), phone.parts().keys)
@@ -103,6 +103,7 @@ class MemoryOwnRulesTest {
     fun aFactThatTurnsAYearOldGoesOnTheAccountAndTheOtherPhoneToo() = runTest {
         val account = MemoryAccount()
         val (one, two) = List(2) { MemoryPhone() }
+        account.sync(one, two)
         one.hears(today, MemoryChange.Learn(MemoryKind.AboutUser, "Night driver"), profile = listOf(ProfileChoice.HandTools))
         one.hears(today + 2.days, MemoryChange.Learn(MemoryKind.AboutUser, "Has a dog"))
         account.sync(one, two)

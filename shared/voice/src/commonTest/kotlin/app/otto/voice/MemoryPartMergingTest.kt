@@ -32,9 +32,9 @@ class MemoryPartMergingTest {
         assertEquals(expected, synced.merge(key, merged, json(key, newer)).toString(), "merged again with the newer side")
     }
 
-    private fun assertMergedInEitherOrder(expected: String, one: String, two: String) {
-        assertMerged(expected, older = one, newer = two)
-        assertMerged(expected, older = two, newer = one)
+    private fun assertMergedInEitherOrder(expected: String, one: String, two: String, key: PartKey = factKey("shake")) {
+        assertMerged(expected, older = one, newer = two, key)
+        assertMerged(expected, older = two, newer = one, key)
     }
 
     @Test
@@ -139,6 +139,11 @@ class MemoryPartMergingTest {
             assertMerged("""{"atMs":6}""", older = """{"atMs":6}""", newer = """{"atMs":5}""", key)
         }
         assertMerged("{}", older = "{}", newer = "{}", deletedCallKey(9))
+    }
+
+    @Test
+    fun theCallsThatTwoPhonesBroughtInTheSameMomentAllCount() {
+        assertMergedInEitherOrder("""{"callsMs":[1,2,3]}""", """{"callsMs":[1,3]}""", """{"callsMs":[2,3]}""", broughtKey(callAt(9)))
     }
 
     @Test

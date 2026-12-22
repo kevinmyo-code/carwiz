@@ -72,14 +72,21 @@ class UnreadableMemoryPartsTest {
         partKey("forgotEverything", "x") to AT,
         forgotEverythingKey to "{}",
         forgotEverythingKey to """{"atMs":"soon"}""",
+        partKey("brought") to """{"callsMs":[5]}""",
+        partKey("brought", "monday") to """{"callsMs":[5]}""",
+        partKey("brought", "$FIRST_CALL", "x") to """{"callsMs":[5]}""",
+        broughtKey(callAt(FIRST_CALL)) to "{}",
+        broughtKey(callAt(FIRST_CALL)) to """{"callsMs":["5"]}""",
+        broughtKey(callAt(FIRST_CALL)) to """{"callsMs":[6,5]}""",
+        broughtKey(callAt(FIRST_CALL)) to """{"callsMs":[5,5]}""",
     )
 
     private val forgotten = jsonParts(deletedCallKey(FIRST_CALL) to "{}", forgottenKey(factKey("shake")) to AT, forgotEverythingKey to AT)
 
     private suspend fun assertLeftAlone(key: PartKey, body: JsonElement) {
-        val phone = phoneHolding(wholeMemory)
+        val phone = phoneHolding(wholeMemory, someMarks)
         val before = phone.parts()
-        assertNotNull(phone.synced.update(Arriving.Nothing) { PartsChange(mapOf(key to body), emptySet()) { after -> null.also { assertEquals(before, after, "$key $body") } } })
+        assertNotNull(phone.synced.update(Arriving.Nothing) { PartsChange(mapOf(key to body), emptySet()) { after -> someMarks.also { assertEquals(before, after, "$key $body") } } })
         assertEquals(before, phone.parts(), "$key $body")
         assertEquals(0, phone.file.writes, "$key $body")
         assertEquals(null, phone.synced.merge(key, body, body), "$key $body")

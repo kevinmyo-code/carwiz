@@ -10,6 +10,7 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.days
+import kotlin.time.Duration.Companion.hours
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
@@ -110,6 +111,7 @@ class MemorySyncMarksTest {
         val (one, two) = listOf(phoneHolding(wholeMemory), MemoryPhone())
         account.sync(one, two)
         assertEquals(one.parts(), two.parts())
+        listOf(one, two).forEach { it.now = today + 1.hours }
         two.book.forgetEverything()
         account.sync(two, one)
         assertEquals(setOf(forgotEverythingKey), one.parts().keys)

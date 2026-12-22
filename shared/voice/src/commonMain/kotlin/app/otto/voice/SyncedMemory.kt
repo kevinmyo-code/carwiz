@@ -32,7 +32,7 @@ class SyncedMemory(private val book: MemoryBook, private val cars: AccountCars, 
 
     override suspend fun update(arriving: Arriving, change: (KeptParts) -> PartsChange?): KeptParts? {
         val names = carNames() ?: return null
-        return book.sync { kept, now -> kept.changed(names, now, change) }?.asParts(names)
+        return book.sync { kept, now -> kept.changed(names, now, arriving, change) }?.asParts(names)
     }
 
     override suspend fun remark(change: (SyncMarks?) -> SyncMarks?): Boolean = book.sync { kept, _ -> change(kept.marks)?.let(kept::remarked) } != null
@@ -47,11 +47,13 @@ class SyncedMemory(private val book: MemoryBook, private val cars: AccountCars, 
     }
 }
 
-private fun KeptMemory.changed(names: CarNames, now: Instant, change: (KeptParts) -> PartsChange?): KeptMemory? {
+private fun KeptMemory.changed(names: CarNames, now: Instant, arriving: Arriving, change: (KeptParts) -> PartsChange?): KeptMemory? {
     val filed = copy(store = store.filedBy(names))
     val asked = change(filed.asParts(names)) ?: return null
-    val placed = filed.store.removing(asked.remove).placing(asked.put, names)
-    return copy(store = placed.underOwnRules(now), marks = asked.marks(placed.parts(names)))
+    val left = filed.store.withoutParts(asked.remove::contains)
+    val placed = left.placing(asked.put, names)
+    val joined = if (keptInStep) placed else placed.bringing(left.withoutParts(arriving.synced).callsItSpeaksOf(), now)
+    return copy(store = joined.underOwnRules(now), marks = asked.marks(placed.parts(names)))
 }
 
 private fun KeptMemory.asParts(names: CarNames) = KeptParts(store.parts(names), marks)

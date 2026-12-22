@@ -30,6 +30,7 @@ internal class Cloud {
 
     inner class Install : AccountServer, SyncServer {
         val number = ++installs
+        var reached = true
         var losesTheNextPushAnswer = false
         var fullStore: StoreName? = null
         private var signedInAs: User? = null
@@ -79,7 +80,7 @@ internal class Cloud {
 
         private fun <T> asHolderOf(keyId: String, answer: (User) -> SyncAnswer<T>): SyncAnswer<T> = asUser { if (it.keyId == keyId) answer(it) else SyncAnswer.StartOver }
 
-        private fun <T> asUser(answer: (User) -> SyncAnswer<T>): SyncAnswer<T> = user?.let(answer) ?: SyncAnswer.SignedOut
+        private fun <T> asUser(answer: (User) -> SyncAnswer<T>): SyncAnswer<T> = if (reached) user?.let(answer) ?: SyncAnswer.SignedOut else SyncAnswer.Failed("offline")
     }
 }
 

@@ -41,7 +41,7 @@ class MemoryPartJsonTest {
     }
 
     @Test
-    fun whatTheUserForgotNamesOnlyWhatAndWhen() = runTest {
+    fun whatTheUserForgotAndWhatAPhoneBroughtNamesOnlyWhatAndWhen() = runTest {
         val store = MemoryStore.Empty.copy(
             ledger = mapOf(callAt(SECOND_CALL) to DistillState.Skipped(MemoryStore.CALL_DELETED)),
             forgotten = mapOf(
@@ -50,6 +50,7 @@ class MemoryPartJsonTest {
                 MemoryItem.Profile(ProfileSlot.RepairBudget) to callAt(THIRD_CALL),
             ),
             emptiedAt = callAt(FIRST_CALL),
+            brought = mapOf(callAt(SECOND_CALL) to setOf(callAt(SECOND_CALL), callAt(FIRST_CALL))),
         )
         val expected = mapOf(
             deletedCallKey(SECOND_CALL) to "{}",
@@ -57,6 +58,7 @@ class MemoryPartJsonTest {
             forgottenKey(noteKeyAt(FIRST_CALL)) to """{"atMs":1796979600000}""",
             forgottenKey(traitKey("repair_budget")) to """{"atMs":1796979600000}""",
             forgotEverythingKey to """{"atMs":1796893200000}""",
+            broughtKey(callAt(SECOND_CALL)) to """{"callsMs":[1796893200000,1796900400000]}""",
         )
         assertEquals(expected, phoneHolding(store).texts())
         assertEquals(expected, phoneHolding(store).reopened().texts())

@@ -52,7 +52,7 @@ class MemoryPartPlacingTest {
     fun removedPartsGoAndTheRestStays() = runTest {
         val all = phoneHolding(wholeMemory).parts()
         all.keys.forEach { key ->
-            val phone = phoneHolding(wholeMemory)
+            val phone = phoneHolding(wholeMemory, someMarks)
             phone.take(remove = setOf(key))
             assertEquals(all - key, phone.parts(), "$key")
             assertEquals(all - key, phone.reopened().parts(), "$key after a restart")

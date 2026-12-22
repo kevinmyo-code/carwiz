@@ -15,6 +15,7 @@ internal fun readMemoryPart(key: PartKey, body: JsonElement): MemoryPart? = try 
         MemoryPartKind.DeletedCall -> body.whole(DeletedCallRecord.serializer()) { key.names.getOrNull(1)?.let(::callNamed)?.let(MemoryPart::DeletedCall) }
         MemoryPartKind.ForgottenItem -> body.whole(ForgottenAtRecord.serializer()) { record -> memoryItem(key.names.drop(1))?.let { MemoryPart.ForgottenItem(it, record.at()) } }
         MemoryPartKind.ForgotEverything -> body.whole(ForgottenAtRecord.serializer()) { MemoryPart.ForgotEverything(it.at()) }
+        MemoryPartKind.Brought -> body.whole(BroughtRecord.serializer()) { record -> key.names.getOrNull(1)?.let(::callNamed)?.let { MemoryPart.Brought(it, record.calls()) } }
         null -> null
     }?.takeIf { it.key == key }
 } catch (_: IllegalArgumentException) {

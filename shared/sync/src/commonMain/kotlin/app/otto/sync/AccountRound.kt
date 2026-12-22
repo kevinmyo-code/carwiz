@@ -36,7 +36,7 @@ internal class AccountRound(
 
     suspend fun addToThisAccount(): Boolean {
         val account = known?.key?.account ?: return false
-        remarkStores("account_not_changed") { marks -> SyncMarks(account).takeIf { marks.account != account } }
+        remarkStores("account_not_changed") { marks -> SyncMarks(account, signedOut = true).takeIf { marks.account != account } }
         return true
     }
 

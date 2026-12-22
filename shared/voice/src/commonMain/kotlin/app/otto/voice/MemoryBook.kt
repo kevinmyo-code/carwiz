@@ -81,7 +81,7 @@ class MemoryBook(private val file: MemoryFile, private val copy: UnreadableCopy,
         var taken: Forgotten? = null
         val saved = edit("memory not forgotten") { memory ->
             taken = memory.store.taken(item)
-            memory.forgot(item, thisMillisecond())
+            memory.forgot(item, now())
         }
         return when {
             !saved -> Forgetting.Failed
@@ -128,7 +128,7 @@ class MemoryBook(private val file: MemoryFile, private val copy: UnreadableCopy,
     }
 
     private suspend fun empty(failure: String, emptied: (MemoryStore) -> MemoryStore): Boolean =
-        edit(failure) { KeptMemory(emptied(it.store), marksOnFile()).emptied(thisMillisecond()) } && dropCopy()
+        edit(failure) { KeptMemory(emptied(it.store), marksOnFile()).emptied(now()) } && dropCopy()
 
     private suspend fun dropCopy(): Boolean = lock.withLock { attempt("unreadable memory copy not deleted") { copy.drop() } }
 
@@ -145,8 +145,6 @@ class MemoryBook(private val file: MemoryFile, private val copy: UnreadableCopy,
         if (replacing || next.store != before.store || next.marks != before.marks) file.write(memoryJson.encodeToString(MemoryRecord.of(next.store, next.marks)))
         shelf.value = Shelf.Kept(next)
     }
-
-    private fun thisMillisecond(): Instant = Instant.fromEpochMilliseconds(now().toEpochMilliseconds())
 
     private suspend fun writable(failure: String): KeptMemory? {
         val damaged = opened() as? Shelf.Damaged

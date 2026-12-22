@@ -5,16 +5,26 @@ import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
+import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Instant
 import kotlinx.coroutines.test.runTest
 
-private class RememberingUser(private val random: Random, private val phones: List<MemoryPhone>, private val mostHoursApart: Int, private val fillsTheMemory: Boolean, private val words: Int) {
+private class RememberingUser(
+    private val random: Random,
+    inStep: List<MemoryPhone>,
+    private val mostHoursApart: Int = 4,
+    private val fillsTheMemory: Boolean = false,
+    private val words: Int = Int.MAX_VALUE,
+    signedOut: List<MemoryPhone> = emptyList(),
+) {
+    private val phones = inStep + signedOut
     private val callsOf = phones.associateWith { mutableListOf<Instant>() }
     private val room = mutableMapOf(MemoryKind.AboutUser to MemoryCaps.USER_FACTS, MemoryKind.AboutCar to MemoryCaps.CAR_FACTS, MemoryKind.OpenIssue to MemoryCaps.OPEN_ISSUES)
     val said = WhatTheUserSaid()
+    private val saidOnlyOn = signedOut.associateWith { WhatTheUserSaid() }.toMutableMap()
     private var now = today
 
     suspend fun acts(phone: MemoryPhone) {
@@ -29,6 +39,10 @@ private class RememberingUser(private val random: Random, private val phones: Li
         }
     }
 
+    fun signsIn(phone: MemoryPhone) = said.joinedBy(assertNotNull(saidOnlyOn.remove(phone)), now)
+
+    private fun saidOn(phone: MemoryPhone) = saidOnlyOn[phone] ?: said
+
     private suspend fun calls(phone: MemoryPhone) {
         val issue = phone.store().memories.randomOrNull(random)
         val change = when (random.nextInt(4)) {
@@ -38,7 +52,7 @@ private class RememberingUser(private val random: Random, private val phones: Li
             else -> null
         } ?: MemoryChange.Learn(newKind(), someWords(), askOrNone())
         phone.hears(now, change, note = "Note", profile = listOf(ProfileChoice.entries.random(random)), car = PastCallCar.Own(carOf(phone, issue)))
-        said.heard(now, phone.store())
+        saidOn(phone).heard(now, phone.store())
         callsOf.getValue(phone) += now
     }
 
@@ -61,7 +75,7 @@ private class RememberingUser(private val random: Random, private val phones: Li
 
     private suspend fun forgets(phone: MemoryPhone, item: MemoryItem) {
         assertIs<Forgetting.Forgot>(phone.book.forget(item))
-        said.forgot(item, now)
+        saidOn(phone).forgot(item, now)
     }
 
     private suspend fun forgetsAndUndoes(phone: MemoryPhone, item: MemoryItem) {
@@ -71,13 +85,13 @@ private class RememberingUser(private val random: Random, private val phones: Li
 
     private suspend fun emptiesTheMemory(phone: MemoryPhone) {
         assertTrue(if (random.nextBoolean()) phone.book.forgetEverything() else phone.book.forgetAllCalls())
-        said.emptied(now)
+        saidOn(phone).emptied(now)
     }
 
     private suspend fun deletesACall(phone: MemoryPhone) {
         val call = callsOf.getValue(phone).randomOrNull(random) ?: return
         phone.book.forgetCall(call)
-        said.deleted(call)
+        saidOn(phone).deleted(call)
     }
 }
 
@@ -99,13 +113,38 @@ class MemoryExchangeTest {
             val account = MemoryAccount()
             val phones = phones()
             inStep(account, phones, "seed $seed at the start")
-            val user = RememberingUser(random, phones, mostHoursApart = 4, fillsTheMemory = false, words = Int.MAX_VALUE)
+            val user = RememberingUser(random, phones)
             repeat(8) { round ->
                 repeat(random.nextInt(6)) { user.acts(phones.random(random)) }
                 if (random.nextBoolean()) account.sync(phones.random(random)) else inStep(account, phones.shuffled(random), "seed $seed round $round")
             }
             inStep(account, phones, "seed $seed")
             user.said.assertAllThere(phones.first().store(), "seed $seed")
+        }
+    }
+
+    @Test
+    fun aPhoneThatSignsInLaterLosesNothingOfItsOwnWhateverTheOthersForgot() = runTest {
+        repeat(150) { seed ->
+            val random = Random(seed)
+            val account = MemoryAccount()
+            val phones = phones()
+            inStep(account, phones, "seed $seed at the start")
+            val new = MemoryPhone(cars = FakeAccountCars(mapOf(CarId("new-gti") to gtiId.value)))
+            val user = RememberingUser(random, phones, signedOut = listOf(new))
+            val all = phones + new
+            repeat(4) {
+                repeat(random.nextInt(8)) { user.acts(all.random(random)) }
+                account.sync(phones.random(random))
+            }
+            user.signsIn(new)
+            account.sync(new)
+            repeat(4) {
+                repeat(random.nextInt(4)) { user.acts(all.random(random)) }
+                account.sync(all.random(random))
+            }
+            inStep(account, all.shuffled(random), "seed $seed")
+            user.said.assertAllThere(new.store(), "seed $seed")
         }
     }
 

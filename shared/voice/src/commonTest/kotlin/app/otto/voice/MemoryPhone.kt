@@ -29,8 +29,8 @@ class MemoryPhone(val file: FakeMemoryFile = FakeMemoryFile(), writes: MemoryFil
 
     suspend fun marks(): SyncMarks? = assertNotNull(synced.read()).marks
 
-    suspend fun take(put: Parts = emptyMap(), remove: Set<PartKey> = emptySet(), marks: SyncMarks? = someMarks): Boolean =
-        synced.update(Arriving.Nothing) { PartsChange(put, remove) { marks } } != null
+    suspend fun take(put: Parts = emptyMap(), remove: Set<PartKey> = emptySet(), marks: SyncMarks? = someMarks, alsoOnTheAccount: Set<PartKey> = emptySet()): Boolean =
+        synced.update(Arriving(put) { it in put || it in alsoOnTheAccount }) { PartsChange(put, remove) { marks } } != null
 
     suspend fun hears(call: Instant, vararg changes: MemoryChange, note: String = "Talked", profile: List<ProfileAnswer> = emptyList(), car: PastCallCar = PastCallCar.Own(gtiId)) {
         val said = aCall(call).copy(garageCar = car, lines = List(2) { PastLine.Said(TranscriptLine.Who.User, "It shakes above sixty", it.seconds) })
@@ -55,5 +55,7 @@ fun deletedCallKey(callMs: Long) = PartKey(listOf("deletedCall", callMs.toString
 fun forgottenKey(forgotten: PartKey) = PartKey(listOf("forgotten") + forgotten.names)
 
 val forgotEverythingKey = PartKey(listOf("forgotEverything"))
+
+fun broughtKey(joined: Instant) = PartKey(listOf("brought", joined.toEpochMilliseconds().toString()))
 
 fun jsonParts(vararg texts: Pair<PartKey, String>): Parts = texts.associate { (key, text) -> key to Json.parseToJsonElement(text) }

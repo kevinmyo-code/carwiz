@@ -16,11 +16,6 @@ class SameFactOnTwoPhonesTest {
     private val cloud = Cloud()
     private val fact = MemoryChange.Learn(MemoryKind.AboutUser, "Lives in Denver")
 
-    private fun TestScope.meet(phones: List<SyncedPhone>) = repeat(3) {
-        phones.forEach { it.opensTheApp() }
-        aWhilePasses()
-    }
-
     private suspend fun TestScope.eachToldBeforeTheSignIn(): List<SyncedPhone> {
         val phones = List(2) { SyncedPhone(this, cloud) }
         phones[0].calls(now - 2.days) { listOf(fact) }

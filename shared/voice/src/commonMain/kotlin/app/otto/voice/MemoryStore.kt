@@ -10,6 +10,7 @@ data class MemoryStore(
     val profile: Map<ProfileSlot, ProfileTrait> = emptyMap(),
     val forgotten: Map<MemoryItem, Instant> = emptyMap(),
     val emptiedAt: Instant? = null,
+    val brought: Map<Instant, Set<Instant>> = emptyMap(),
 ) {
     val pending: List<Instant> get() = ledger.filterValues { it is DistillState.Pending }.keys.sorted()
 

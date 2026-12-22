@@ -10,3 +10,12 @@ internal class DeletedCallRecord
 internal data class ForgottenAtRecord(val atMs: Long) {
     fun at(): Instant = Instant.fromEpochMilliseconds(atMs)
 }
+
+@Serializable
+internal data class BroughtRecord(val callsMs: List<Long>) {
+    fun calls(): Set<Instant> = callsMs.map(Instant::fromEpochMilliseconds).toSet()
+
+    companion object {
+        fun of(calls: Set<Instant>) = BroughtRecord(calls.map { it.toEpochMilliseconds() }.sorted())
+    }
+}

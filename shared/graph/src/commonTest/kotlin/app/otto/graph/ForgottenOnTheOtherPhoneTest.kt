@@ -20,13 +20,6 @@ class ForgottenOnTheOtherPhoneTest {
 
     private suspend fun TestScope.signedIn(): SyncedPhone = SyncedPhone(this, cloud).also { it.signIn() }
 
-    private suspend fun SyncedPhone.learns(text: String, daysAgo: Int) = calls(now - daysAgo.days) { listOf(MemoryChange.Learn(MemoryKind.AboutUser, text)) }
-
-    private fun TestScope.meet(vararg phones: SyncedPhone) = repeat(3) {
-        phones.forEach { it.opensTheApp() }
-        aWhilePasses()
-    }
-
     @Test
     fun wordsOfADeletedCallStayGoneWhenTheOtherPhoneOnlyMentionedTheFact() = runTest {
         val here = signedIn()

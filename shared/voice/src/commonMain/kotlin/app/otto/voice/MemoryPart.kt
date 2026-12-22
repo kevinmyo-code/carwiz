@@ -16,6 +16,8 @@ internal sealed interface MemoryPart {
     data class ForgottenItem(val item: MemoryItem, val at: Instant) : MemoryPart
 
     data class ForgotEverything(val at: Instant) : MemoryPart
+
+    data class Brought(val joined: Instant, val calls: Set<Instant>) : MemoryPart
 }
 
 internal enum class MemoryPartKind(val wire: String) {
@@ -25,6 +27,7 @@ internal enum class MemoryPartKind(val wire: String) {
     DeletedCall("deletedCall"),
     ForgottenItem("forgotten"),
     ForgotEverything("forgotEverything"),
+    Brought("brought"),
 }
 
 internal val PartKey.memoryKind: MemoryPartKind? get() = memoryKind(names)
@@ -39,6 +42,7 @@ internal val MemoryPart.key: PartKey
         is MemoryPart.DeletedCall -> partKey(MemoryPartKind.DeletedCall.wire, call.toEpochMilliseconds().toString())
         is MemoryPart.ForgottenItem -> PartKey(listOf(MemoryPartKind.ForgottenItem.wire) + item.partKey.names)
         is MemoryPart.ForgotEverything -> partKey(MemoryPartKind.ForgotEverything.wire)
+        is MemoryPart.Brought -> partKey(MemoryPartKind.Brought.wire, joined.toEpochMilliseconds().toString())
     }
 
 internal val MemoryItem.partKey: PartKey
@@ -54,7 +58,7 @@ internal fun memoryItem(names: List<String>): MemoryItem? {
         MemoryPartKind.Fact -> MemoryItem.Learned(MemoryId(name))
         MemoryPartKind.Note -> callNamed(name)?.let(MemoryItem::Note)
         MemoryPartKind.Trait -> ProfileSlot.entries.firstOrNull { it.wire == name }?.let(MemoryItem::Profile)
-        MemoryPartKind.DeletedCall, MemoryPartKind.ForgottenItem, MemoryPartKind.ForgotEverything, null -> null
+        MemoryPartKind.DeletedCall, MemoryPartKind.ForgottenItem, MemoryPartKind.ForgotEverything, MemoryPartKind.Brought, null -> null
     }
     return item?.takeIf { it.partKey.names == names }
 }
