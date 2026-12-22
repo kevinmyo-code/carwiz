@@ -21,6 +21,7 @@ import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.util.Locale
 import kotlin.time.Instant
+import kotlinx.datetime.LocalDate
 import kotlinx.datetime.toJavaLocalDate
 
 @Composable
@@ -30,11 +31,18 @@ internal fun doneText(done: DoneWhen): String = when (done) {
 }
 
 @Composable
-internal fun rowDayText(row: LogbookRow): String = when (val done = (row as? LogbookRow.Service)?.entry?.done) {
-    is DoneWhen.On -> skeleton("MMMd").format(done.day.toJavaLocalDate())
-    is DoneWhen.About -> stringResource(R.string.maintenance_about, skeleton("MMM").format(phoneDate(done.roughly)))
-    null -> skeleton("MMMd").format(phoneDate(row.at))
+internal fun rowDayText(row: LogbookRow): String =
+    (row as? LogbookRow.Service)?.entry?.done?.let { shortDoneText(it) } ?: skeleton("MMMd").format(phoneDate(row.at))
+
+@Composable
+internal fun shortDoneText(done: DoneWhen): String = when (done) {
+    is DoneWhen.On -> monthAndDay(done.day)
+    is DoneWhen.About -> stringResource(R.string.maintenance_about, monthName(done.roughly))
 }
+
+internal fun monthName(at: Instant): String = skeleton("MMM").format(phoneDate(at))
+
+internal fun monthName(day: LocalDate): String = skeleton("MMM").format(day.toJavaLocalDate())
 
 internal fun rowMiles(row: LogbookRow): Miles? = when (row) {
     is LogbookRow.Service -> row.entry.mileage

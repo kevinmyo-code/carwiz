@@ -85,7 +85,7 @@ struct ScanReading: View {
     var body: some View {
         OttoText(Words.scanReading(adapter), .small, color: OttoColors.muted)
             .fixedSize(horizontal: false, vertical: true)
-        CallMeter(motion: .thinking)
+        ScanSweep()
     }
 }
 

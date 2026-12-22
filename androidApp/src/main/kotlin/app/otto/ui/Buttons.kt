@@ -38,6 +38,12 @@ fun MainButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier,
 }
 
 @Composable
+fun ScanButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
+    val colors = OttoTheme.colors
+    PillButton(text, onClick, modifier, enabled, fill = colors.scan, ink = colors.onScan)
+}
+
+@Composable
 fun SecondButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, leading: (@Composable () -> Unit)? = null) {
     val colors = OttoTheme.colors
     val fill = if (LocalSurface.current == Surface.Block) colors.sunk else colors.card

@@ -1,28 +1,5 @@
 import SwiftUI
 
-struct HistorySection: View {
-    let history: [CodeSighting]
-
-    var body: some View {
-        Block(head: Words.history, spacing: 0) {
-            ForEach(Array(history.enumerated()), id: \.element.id) { index, sighting in
-                LogRow(ruled: index > 0) {
-                    VStack(alignment: .leading, spacing: OttoSpace.tight) {
-                        HStack(alignment: .firstTextBaseline) {
-                            OttoText(sighting.code, .code)
-                            Spacer(minLength: OttoSpace.near)
-                            OttoText(CarLogWords.day(sighting.lastSeen), .small, color: OttoColors.muted)
-                                .accessibilityLabel("Last seen \(CarLogWords.day(sighting.lastSeen))")
-                        }
-                        OttoText(sighting.meaning, .body, color: OttoColors.muted)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                }
-            }
-        }
-    }
-}
-
 struct MaintenanceSection: View {
     let maintenance: Maintenance
     let odometer: AboutCar.Odometer?

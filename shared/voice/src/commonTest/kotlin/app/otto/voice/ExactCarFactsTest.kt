@@ -2,6 +2,7 @@ package app.otto.voice
 
 import app.otto.model.BodyStyle
 import app.otto.model.Build
+import app.otto.model.Cab
 import app.otto.model.Candidate
 import app.otto.model.CarDetails
 import app.otto.model.CarId
@@ -11,6 +12,7 @@ import app.otto.model.Engine
 import app.otto.model.Fuel
 import app.otto.model.Gearbox
 import app.otto.model.Induction
+import app.otto.model.Plant
 import app.otto.model.Transmission
 import app.otto.model.Units
 import kotlin.test.Test
@@ -39,6 +41,13 @@ class ExactCarFactsTest {
         assertTrue("- Details: 2011 BMW 335i, 3.0 L engine with 6 cylinders, engine code N55, turbocharged, gasoline." in lines, lines.joinToString("\n"))
         assertTrue("- Build: Sport trim, series E90, sedan, 6-speed automatic transmission, rear-wheel drive." in lines, lines.joinToString("\n"))
         assertTrue("- The exact engine is known, so a weak point you mention can be one reported for this engine." in lines, lines.joinToString("\n"))
+    }
+
+    @Test
+    fun theBuildLineGivesTheCabThePowerWhenNewAndThePlant() {
+        val build = Build(drive = Drive.FourWheel, cab = Cab.Crew, horsepower = 365, plant = Plant("Dearborn", "Michigan", "United States"))
+        val lines = lines(CarSetup(CarDetails("Ford", "F-150", 2016, Engine.Combustion(3.5, 6), Fuel.Gasoline, build), null, emptyList()))
+        assertTrue("- Build: four-wheel drive, crew cab, 365 horsepower when new, built in Dearborn, Michigan." in lines, lines.joinToString("\n"))
     }
 
     @Test

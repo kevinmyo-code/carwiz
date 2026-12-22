@@ -10,6 +10,8 @@ import kotlinx.coroutines.launch
 
 enum class ScanMiss { NoAdapter, NoAnswer, CodesNotRead, AnotherCar, VinNotRead }
 
+enum class CodesStart { Scan, AskToClear }
+
 sealed interface CodesStep {
     data object Idle : CodesStep
 
@@ -41,6 +43,11 @@ class CodesPage internal constructor(
     private val current = MutableStateFlow<CodesStep>(CodesStep.Idle)
 
     val step: StateFlow<CodesStep> = current.asStateFlow()
+
+    fun start(start: CodesStart) = when (start) {
+        CodesStart.Scan -> scan()
+        CodesStart.AskToClear -> askToClear()
+    }
 
     fun scan() = from(CodesStep.Scanning, CodesStep::resting, screen) { scanned(scanNow(car)) }
 

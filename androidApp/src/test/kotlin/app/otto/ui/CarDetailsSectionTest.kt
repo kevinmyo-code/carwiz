@@ -38,11 +38,12 @@ class CarDetailsSectionTest {
     private val now = Clock.System.now()
     private val corolla = CarDetails("TOYOTA", "Corolla", 2018, Engine.Combustion(1.8, 4), Fuel.Gasoline)
     private var renames = 0
+    private var vinAsks = 0
     private var removed = 0
     private val photoActions = CarPhotoActions(onChosen = {}, onRemove = { removed++ }, onNoPhotoApp = {}, onCameraRefused = {})
 
     private fun show(car: SavedCar, units: Units = Units.UsCustomary, photo: CarPhoto? = null) =
-        compose.setContent { OttoTheme { CarDetailsSection(car, photo, photoActions, units, onRename = { renames++ }, now = now) } }
+        compose.setContent { OttoTheme { CarDetailsSection(car, photo, photoActions, units, onRename = { renames++ }, onTypeVin = { vinAsks++ }, now = now) } }
 
     private fun corolla(decode: VinDecode?, odometer: OdometerReading? = null) =
         car("Corolla").copy(vin = corollaVin, decode = decode, odometers = OdometerReadings.of(odometer))
@@ -69,7 +70,7 @@ class CarDetailsSectionTest {
         show(car("F-150").copy(told = CarDetails("Ford", "F-150", 2016, Engine.Combustion(3.5, null), Fuel.Gasoline)))
         listOf("Ford", "F-150", "2016", "3.5 L", "Gasoline").forEach { compose.onNodeWithText(it).assertExists() }
         compose.onAllNodesWithText("You told Otto").assertCountEquals(5)
-        compose.onNodeWithText("Scan the car, and Otto reads its VIN", substring = true).assertDoesNotExist()
+        compose.onNodeWithText("Scan the car or type its VIN", substring = true).assertDoesNotExist()
     }
 
     @Test
@@ -120,9 +121,9 @@ class CarDetailsSectionTest {
     }
 
     @Test
-    fun aCarWithoutAVinAsksForAScan() {
+    fun aCarWithoutAVinAsksForAScanOrATypedVin() {
         show(car("Corolla"))
-        compose.onNodeWithText("Scan the car, and Otto reads its VIN to look up the make, model and engine.").assertExists()
+        compose.onNodeWithText("Scan the car or type its VIN, and Otto looks up the make, model and engine.").assertExists()
     }
 
     @Test
@@ -147,6 +148,32 @@ class CarDetailsSectionTest {
         compose.onNodeWithText("Choose a photo").assertDoesNotExist()
         compose.onNodeWithText("Remove photo").performClick()
         assertEquals(1, removed)
+    }
+
+    @Test
+    fun aCarWithoutAVinOffersToTypeIt() {
+        show(car("Corolla"))
+        compose.onNodeWithText("Type the VIN").performClick()
+        assertEquals(1, vinAsks)
+        compose.onNodeWithText("Change the VIN").assertDoesNotExist()
+    }
+
+    @Test
+    fun aTypedVinSaysSoAndCanBeChanged() {
+        show(corolla(decode = null))
+        compose.onNodeWithText("2T1BURHE0JC000001").assertExists()
+        compose.onNodeWithText("You typed it").assertExists()
+        compose.onNodeWithText("Type the VIN").assertDoesNotExist()
+        compose.onNodeWithText("Change the VIN").performClick()
+        assertEquals(1, vinAsks)
+    }
+
+    @Test
+    fun aVinTheCarReportedSaysSoAndCannotBeChanged() {
+        show(car("Corolla", reads()).copy(vin = corollaVin))
+        compose.onNodeWithText("2T1BURHE0JC000001").assertExists()
+        compose.onNodeWithText("From the car").assertExists()
+        compose.onNodeWithText("Change the VIN").assertDoesNotExist()
     }
 
     @Test

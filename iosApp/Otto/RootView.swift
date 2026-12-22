@@ -118,6 +118,7 @@ struct RootView: View {
                     callLive: call.live,
                     rateAsk: pastCalls.shown.rateAsk,
                     onRate: pastCalls.rate,
+                    onBuildOfferClosed: garage.closeBuildOffer,
                     onCall: call.call,
                     onPick: { car in
                         guard !call.live else { return }
@@ -141,15 +142,12 @@ struct RootView: View {
                     scanActions: scanActions,
                     callLive: call.live,
                     onRename: { garage.rename(car, to: $0) },
+                    vinCheck: { garage.vinCheck($0, for: car) },
+                    onTypeVin: { garage.typeVin($0, for: car) },
                     onMaintenance: { screen = .maintenance(car.id, .maintenance, back: .car(car.id)) },
                     onPhoto: { garage.savePhoto($0, for: car) },
                     onRemovePhoto: { garage.removePhoto(car) },
-                    onCall: {
-                        if !call.live {
-                            garage.select(car)
-                        }
-                        call.call()
-                    },
+                    onCall: { callAbout(car) },
                     onAsk: { ask in
                         if !call.live {
                             garage.select(car)
@@ -160,9 +158,13 @@ struct RootView: View {
                     onLiveData: { screen = .liveData(back: .car(car.id)) },
                     onSwitch: { screen = .garage },
                     onDriveHistory: { screen = .driveHistory(car.id, back: .car(car.id)) },
+                    onHealthHistory: { screen = .healthHistory(car.id) },
                     onGuides: { screen = .repairGuides(car.id) },
                     onOpenCode: { screen = .freezeFrame(car: car.id, code: $0.code) },
-                    onCodes: { screen = .codes(car.id) },
+                    onCodes: { start in
+                        codes.startNext(start)
+                        screen = .codes(car.id)
+                    },
                     onShareScan: { screen = .shareScan(car.id, back: .car(car.id)) },
                     onBack: { screen = .home }
                 )
@@ -239,6 +241,12 @@ struct RootView: View {
                 )
                 .onAppear { driveHistory.show(car) }
                 .onDisappear(perform: driveHistory.leave)
+            } else {
+                garageScreen
+            }
+        case let .healthHistory(id):
+            if let car = garage.shown.cars.first(where: { $0.id == id }), let history = car.healthHistory {
+                HealthHistoryScreen(car: car.name, shown: history, callLive: call.live, onCall: { callAbout(car) }, onBack: { screen = .car(id) })
             } else {
                 garageScreen
             }
@@ -327,6 +335,13 @@ struct RootView: View {
         }
     }
 
+    private func callAbout(_ car: GarageShown.Car) {
+        if !call.live {
+            garage.select(car)
+        }
+        call.call()
+    }
+
     private var firstRun: Bool {
         guard garage.shown.loaded, garage.shown.cars.isEmpty else { return false }
         if case .another = garage.shown.home {
@@ -380,7 +395,7 @@ struct RootView: View {
 
     private var openCar: GarageShown.Car? {
         switch screen {
-        case let .car(id), let .driveHistory(id, _):
+        case let .car(id), let .driveHistory(id, _), let .healthHistory(id):
             return garage.shown.cars.first { $0.id == id }
         default:
             return nil

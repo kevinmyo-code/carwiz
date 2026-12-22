@@ -162,6 +162,7 @@ internal data class CarRecord(
     val syncedAs: String? = null,
     val nameByOtto: Boolean? = null,
     val counted: JsonElement? = null,
+    val buildFactsToldAt: Long? = null,
 ) {
     fun car() = SavedCar(
         CarId(id),
@@ -176,6 +177,7 @@ internal data class CarRecord(
         clears().orEmpty(),
         diagnoses().orEmpty(),
         syncedAs?.let(::AccountCarId),
+        buildFactsToldAt = buildFactsToldAt?.let(Instant::fromEpochMilliseconds),
     ).let { it.named(name, byOtto = nameByOtto ?: it.nameFitsDetails) }
 
     fun problems(): List<GarageProblem> =
@@ -243,6 +245,7 @@ internal data class CarRecord(
             car.syncedAs?.value,
             car.nameByOtto.takeIf { car.name != UNNAMED_CAR },
             car.odometers.counted?.let { recordJson.encodeToJsonElement(CountedDistanceRecord.serializer(), CountedDistanceRecord.of(it)) },
+            car.buildFactsToldAt?.toEpochMilliseconds(),
         )
     }
 }

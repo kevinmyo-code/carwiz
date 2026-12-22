@@ -1,9 +1,11 @@
 package app.otto.garage
 
+import app.otto.model.Build
 import app.otto.model.CarDetails
 import app.otto.model.CarId
 import app.otto.model.Engine
 import app.otto.model.Fuel
+import app.otto.model.Plant
 import app.otto.model.Vin
 import app.otto.obd.DebugLog
 import app.otto.sync.Arriving
@@ -129,6 +131,39 @@ class VinDecodingTest {
         answers[corollaVin] = partial
         saved.update { it.add(CarId("a"), "Corolla", corollaVin) }
         start().cancel()
+        answers[corollaVin] = corolla
+        start()
+        assertEquals(corolla, car("a").decode)
+    }
+
+    private val corollaFromJapan = corolla.copy(details = corolla.details.copy(build = Build(plant = Plant("Toyota City", "Aichi", "Japan"))))
+
+    private suspend fun savedByAnOlderVersion() {
+        saved.update { it.add(CarId("a"), "Corolla", corollaVin).decoded(CarId("a"), corollaVin, corolla.copy(factoryAsked = false)) }
+    }
+
+    @Test
+    fun aFullDecodeFromBeforeTheFactoryDetailsIsLookedUpAgainOnceAndThenKept() = runTest {
+        savedByAnOlderVersion()
+        answers[corollaVin] = corollaFromJapan
+        start().cancel()
+        assertEquals(corollaFromJapan, car("a").decode)
+        start()
+        assertEquals(listOf(corollaVin), asked)
+    }
+
+    @Test
+    fun aFailedLookupKeepsTheOlderDecodeAndIsTriedOnceMoreOnEachRunUntilItSucceeds() = runTest {
+        savedByAnOlderVersion()
+        listOf(VinDecode.Failed(LookupProblem.Unreachable), VinDecode.UnknownVin).forEach { worse ->
+            answers[corollaVin] = worse
+            val run = start()
+            saved.update { it.rename(CarId("a"), "Corolla after $worse") }
+            runCurrent()
+            run.cancel()
+            assertEquals(corolla.copy(factoryAsked = false), car("a").decode)
+        }
+        assertEquals(2, asked.size)
         answers[corollaVin] = corolla
         start()
         assertEquals(corolla, car("a").decode)

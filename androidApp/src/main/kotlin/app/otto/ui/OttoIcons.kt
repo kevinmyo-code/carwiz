@@ -19,6 +19,7 @@ object OttoIcons {
     val HangUp: ImageVector @Composable get() = punched(R.drawable.ic_hang_up)
     val Speaker: ImageVector @Composable get() = punched(R.drawable.ic_speaker)
     val Mute: ImageVector @Composable get() = punched(R.drawable.ic_mute)
+    val Car: ImageVector @Composable get() = punched(R.drawable.ic_car)
     val Chat: ImageVector @Composable get() = punched(R.drawable.ic_chat)
     val Camera: ImageVector @Composable get() = punched(R.drawable.ic_photo)
     val Home: ImageVector @Composable get() = punched(R.drawable.ic_app)

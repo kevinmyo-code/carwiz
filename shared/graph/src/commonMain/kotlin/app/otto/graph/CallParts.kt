@@ -1,6 +1,7 @@
 package app.otto.graph
 
 import app.otto.voice.AudioMode
+import app.otto.voice.BuildFactsBook
 import app.otto.voice.CallAudio
 import app.otto.voice.CallCar
 import app.otto.voice.CallLog
@@ -23,7 +24,8 @@ class CallParts internal constructor(
     private val choice: CarChoice,
     private val intro: IntroBook,
     private val names: NameBook,
+    private val builds: BuildFactsBook,
 ) {
     fun call(first: AudioMode, audio: CallAudio, vendors: VoiceVendors, clips: ClipPicker, knowledge: VehicleKnowledge, log: CallLog, car: CallCar): OttoCall =
-        OttoCall(first, audio, vendors, clips, tools, guestReads, knowledge, memory, log, TimeZone::currentSystemDefault, start = car, choice = choice, intro = intro, names = names)
+        OttoCall(first, audio, vendors, clips, tools, guestReads, knowledge, memory, log, TimeZone::currentSystemDefault, start = car, choice = choice, intro = intro, names = names, builds = builds)
 }

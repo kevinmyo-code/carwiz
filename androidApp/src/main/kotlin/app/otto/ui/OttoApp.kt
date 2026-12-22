@@ -24,9 +24,12 @@ import app.otto.ble.DongleCompanion
 import app.otto.cartools.callAsk
 import app.otto.cartools.callCar
 import app.otto.cartools.guestCall
+import app.otto.garage.CodesStart
 import app.otto.garage.ScanState
 import app.otto.garage.hasVinOf
 import app.otto.garage.lamp
+import app.otto.garage.readTypedVin
+import app.otto.model.CarId
 import app.otto.model.Units
 import app.otto.settings.Appearance
 import app.otto.settings.SavedTrialLock
@@ -100,8 +103,9 @@ fun OttoApp(
     val shelf by memory.edits.shelf.collectAsStateWithLifecycle()
     val openIssues = remember(shelf, remembers) { if (remembers) shelf.openIssues() else emptyMap() }
     var route by rememberSaveable(stateSaver = Route.Saver) { mutableStateOf<Route>(Route.Home) }
+    var codesStart by remember { mutableStateOf<CodesStart?>(null) }
     val driveRoute = route as? Route.DriveHistory
-    val openCar = (route as? Route.Car)?.id ?: driveRoute?.car
+    val openCar = (route as? Route.Car)?.id ?: driveRoute?.car ?: (route as? Route.HealthHistory)?.car
     val scanActions = rememberScanActions(viewModel, target = openCar, companion)
     val use = rememberCompanionFirst(companion, viewModel::use)
     val adapterActions = remember(scanActions, use) { scanActions.copy(onPick = use) }
@@ -112,6 +116,15 @@ fun OttoApp(
     val startCall = { startCallOn(garage.callCar(), null) }
     val callLive = callScreen != null && !callScreen.call.over
     val onCallScreen = callScreen != null && callShown
+
+    val callAboutCar = { id: CarId ->
+        if (callLive) {
+            calls.showLiveCall()
+        } else {
+            viewModel.select(id)
+            startCallOn(CallCar.Garage, null)
+        }
+    }
 
     LaunchedEffect(scan) {
         val found = scan as? ScanState.Found ?: return@LaunchedEffect
@@ -217,6 +230,8 @@ fun OttoApp(
                             car = codesCar,
                             picked = garage.ownCar == codesCar.id,
                             open = viewModel::codesPage,
+                            start = codesStart,
+                            onStarted = { codesStart = null },
                             onOpenCode = { route = Route.FreezeFrame(codesCar.id, it) },
                             onShare = { route = Route.ShareScan(Route.Codes(codesCar.id)) },
                             onBack = { route = Route.Car(codesCar.id) },
@@ -270,6 +285,13 @@ fun OttoApp(
                             onBack = { route = driveRoute.back },
                             modifier = screen,
                         )
+                        car != null && route is Route.HealthHistory -> HealthHistoryRoute(
+                            car = car,
+                            callLive = callLive,
+                            onCall = { callAboutCar(car.id) },
+                            onBack = { route = Route.Car(car.id) },
+                            modifier = screen,
+                        )
                         frameRoute != null && frameCar != null -> FreezeFrameRoute(
                             car = frameCar,
                             code = frameRoute.code,
@@ -280,6 +302,7 @@ fun OttoApp(
                         )
                         car != null -> CarDashboard(
                             car = car,
+                            picked = garage.ownCar == car.id,
                             openIssues = openIssues[car.id].orEmpty(),
                             photo = photos[car.id],
                             photoActions = rememberCarPhotoActions(viewModel, car.id),
@@ -290,25 +313,23 @@ fun OttoApp(
                             onBack = { route = Route.Home },
                             onSwitch = { route = Route.Garage },
                             onRename = { viewModel.rename(car.id, it) },
+                            vinActions = VinActions(read = { garage.readTypedVin(car.id, it) }, onType = { viewModel.typeVin(car.id, it) }),
                             onMaintenance = { route = Route.Maintenance(car.id) },
-                            onCall = {
-                                if (callLive) {
-                                    calls.showLiveCall()
-                                } else {
-                                    viewModel.select(car.id)
-                                    startCallOn(CallCar.Garage, null)
-                                }
-                            },
+                            onCall = { callAboutCar(car.id) },
                             onAsk = { step ->
                                 viewModel.select(car.id)
                                 startCallOn(CallCar.Garage, step.callAsk())
                             },
                             onRepairAnswer = { tap, worked -> viewModel.answerRepair(car.id, tap, worked) },
+                            onHealthHistory = { route = Route.HealthHistory(car.id) },
                             onLiveData = { route = Route.LiveData(car.id) },
                             onDriveHistory = { route = Route.DriveHistory(car.id) },
                             onGuides = { route = Route.RepairGuides(car.id) },
                             onOpenCode = { route = Route.FreezeFrame(car.id, it) },
-                            onCodes = { route = Route.Codes(car.id) },
+                            onCodes = {
+                                codesStart = it
+                                route = Route.Codes(car.id)
+                            },
                             onShareScan = { route = Route.ShareScan(Route.Car(car.id)) },
                             modifier = screen,
                             onOpen3d = if (trialOpen) ({ route = Route.Car3d(car.id) }) else null,
@@ -329,6 +350,7 @@ fun OttoApp(
                             adapter = link.lamp,
                             rateAsk = rateAsk,
                             onRate = history::rate,
+                            onBuildOfferClosed = viewModel::closeBuildOffer,
                             onCall = { if (callLive) calls.showLiveCall() else startCall() },
                             onGo = { route = it },
                             onShown = onHomeShown,

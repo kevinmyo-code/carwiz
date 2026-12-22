@@ -9,7 +9,7 @@ import app.otto.garage.Health
 import java.text.NumberFormat
 
 @Composable
-fun CarStatusBlock(facts: CarFacts, modifier: Modifier = Modifier) {
+fun CarStatusBlock(facts: CarFacts, modifier: Modifier = Modifier, foot: (@Composable () -> Unit)? = null) {
     val health = facts.health
     StatusBlock(
         tone = healthTone(health),
@@ -18,6 +18,7 @@ fun CarStatusBlock(facts: CarFacts, modifier: Modifier = Modifier) {
         icon = healthIcon(health),
         line = scanLine(health),
         stats = facts.stats.map { statOf(it) },
+        foot = foot,
     )
 }
 

@@ -5,8 +5,11 @@ import app.otto.garage.Garage
 import app.otto.garage.Scan
 import app.otto.garage.SelectedCar
 import app.otto.garage.VinDecode
+import app.otto.garage.buildFactsTold
 import app.otto.garage.logService
 import app.otto.garage.serviceNotKnown
+import app.otto.model.Build
+import app.otto.model.BuildFacts
 import app.otto.model.CarDetails
 import app.otto.model.CodeHistory
 import app.otto.model.CarId
@@ -23,6 +26,7 @@ import app.otto.model.Miles
 import app.otto.model.OdometerReading
 import app.otto.model.OdometerReadings
 import app.otto.model.OdometerSource
+import app.otto.model.Plant
 import app.otto.model.ScanHistory
 import app.otto.model.ServiceDue
 import app.otto.model.ServiceEntry
@@ -89,6 +93,19 @@ class CarSnapshotsTest {
         val setup = (carSnapshot(Garage(cars = listOf(car), selected = SelectedCar.Own(car.id)), at, Units.UsCustomary) as CarSnapshot.NotScanned).setup
         assertEquals(setOf(DecodeWarning.CheckDigitWrong), setup.decodeWarnings)
         assertEquals(ExactCar.Doubtful, setup.exact)
+    }
+
+    @Test
+    fun aScannedCarCarriesTheBuildFactsOttoOwesUntilTheyAreTold() {
+        val build = Build(plant = Plant("Dearborn", "Michigan", "United States"), horsepower = 365)
+        val truck = car("Truck").copy(
+            decode = VinDecode.Decoded(CarDetails("Ford", "F-150", 2016, Engine.Combustion(3.5, 6), Fuel.Gasoline, build), warnings = emptySet()),
+            scans = listOf(Scan(at, reads(stored = codes("P0420")))),
+        )
+        fun owed(garage: Garage) = (carSnapshot(garage, at, Units.UsCustomary) as CarSnapshot.Scanned).setup.buildToTell
+        val garage = Garage(cars = listOf(truck), selected = SelectedCar.Own(truck.id))
+        assertEquals(BuildFacts("F-150", Engine.Combustion(3.5, 6), build), owed(garage))
+        assertNull(owed(garage.buildFactsTold(truck.id, at)))
     }
 
     @Test

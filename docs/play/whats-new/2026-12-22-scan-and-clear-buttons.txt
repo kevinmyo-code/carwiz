@@ -1,0 +1,1 @@
+Scan codes and Clear codes are now buttons on the top card of your car's page, and a little car shows while Otto scans.
