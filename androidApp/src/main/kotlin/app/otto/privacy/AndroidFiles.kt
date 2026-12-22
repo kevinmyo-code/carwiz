@@ -1,5 +1,6 @@
 package app.otto.privacy
 
+import app.otto.ble.DongleCompanion
 import app.otto.graph.EraseStep
 import app.otto.graph.OwnFiles
 import app.otto.log.AndroidDebugLog
@@ -16,6 +17,7 @@ fun androidFiles(
     sharedLogbooks: File,
     cameraPhoto: File,
     carPhotos: CarPhotoFolder,
+    companion: DongleCompanion,
     log: AndroidDebugLog,
 ) = OwnFiles(
     listOf(
@@ -24,6 +26,7 @@ fun androidFiles(
         EraseStep("shared logbooks") { deleteFolder(sharedLogbooks) },
         EraseStep("camera photo") { deleteIfThere(cameraPhoto) },
         EraseStep("car photos", carPhotos::removeAll),
+        EraseStep("companion dongle") { withContext(Dispatchers.Main.immediate) { companion.keepOnly(null) } },
     ),
     clearDebugLog = log::clear,
 )

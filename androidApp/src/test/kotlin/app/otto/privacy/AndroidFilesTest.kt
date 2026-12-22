@@ -1,5 +1,7 @@
 package app.otto.privacy
 
+import android.content.IntentSender
+import app.otto.ble.DongleCompanion
 import app.otto.garage.CrashKeeper
 import app.otto.garage.DriveBook
 import app.otto.garage.DriveSample
@@ -74,7 +76,15 @@ class AndroidFilesTest {
     private val carPhotos = CarPhotoFolder(folder)
     private val drives = DriveBook(DriveFolder(folder))
     private val crashes = CrashKeeper(PendingLog().apply { collect(true) }, FileText(File(folder, "logs/crash.json")))
-    private val own = androidFiles(garageCopies, sharedLog, sharedLogbooks, cameraPhoto, carPhotos, log)
+    private var androidWatches: String? = "00:11"
+    private val companion = object : DongleCompanion {
+        override fun ask(address: String, onAsk: (IntentSender) -> Unit, onSkip: () -> Unit) = error("a delete asks for no dongle")
+
+        override fun keepOnly(address: String?) {
+            androidWatches = address
+        }
+    }
+    private val own = androidFiles(garageCopies, sharedLog, sharedLogbooks, cameraPhoto, carPhotos, companion, log)
     private val phone = SavedPhoneData({}, hold, garage, memory, history, drives, crashes, {}, own, log)
 
     @AfterTest
@@ -116,6 +126,7 @@ class AndroidFilesTest {
         assertEquals(null, carPhotos.photo(CarId("civic")))
         assertEquals(emptyList(), drives.startTimes(CarId("civic")))
         assertEquals(null, crashes.saved())
+        assertEquals(null, androidWatches)
     }
 
     @Test

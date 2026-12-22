@@ -18,6 +18,7 @@ import app.otto.backend.ShownActivity
 import app.otto.ble.BleRadio
 import app.otto.ble.DongleCompanion
 import app.otto.ble.dongleCompanion
+import app.otto.ble.keepOnlyTheHeldDongle
 import app.otto.car.VpicVinDecoder
 import app.otto.cartools.GarageNameBook
 import app.otto.garage.PendingLog
@@ -180,7 +181,7 @@ open class OttoApplication : Application(), BackgroundHost {
     }
 
     val dataDeletion: DataDeletion by lazy {
-        val own = androidFiles(garageCopies, sharedDebugLog(this), sharedLogbooks(this), cameraShot(this).file, carPhotos, debugLog)
+        val own = androidFiles(garageCopies, sharedDebugLog(this), sharedLogbooks(this), cameraShot(this).file, carPhotos, dongleCompanion, debugLog)
         graph.dataDeletion(vendorWiring.installToken(this), vendorWiring.installRemoval(), account::forgetOnPhone, own, Dispatchers.IO)
     }
 
@@ -203,6 +204,7 @@ open class OttoApplication : Application(), BackgroundHost {
         graph.start()
         createDriveAlertChannel()
         scope.launch { graph.driveAlerts { alert, make, silent -> postDriveAlert(alert, make, units, debugLog, silent) }.run() }
+        scope.launch { dongleCompanion.keepOnlyTheHeldDongle(graph.carWatch.restoredState) }
         clips.decodeAhead()
         scope.launch { appUpdates.run() }
         scope.launch {

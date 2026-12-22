@@ -59,10 +59,9 @@ class CarWatch(
 
     val held: Flow<NearbyAdapter?> = link.held
 
-    val adapterToReach: Flow<NearbyAdapter?> = flow {
-        holdRead.await()
-        emitAll(link.held)
-    }
+    val adapterToReach: Flow<NearbyAdapter?> = onceTheSavedAdapterIsBack(link.held)
+
+    val restoredState: Flow<LinkState> = onceTheSavedAdapterIsBack(link.settledState)
 
     val live: StateFlow<CallLive> = recorder.state
 
@@ -107,6 +106,11 @@ class CarWatch(
         }
         holdRead.complete(Unit)
         combine(link.held, scanning.linkedCar, ::Pair).collect { (adapter, car) -> hold.keep(adapter, car) }
+    }
+
+    private fun <T> onceTheSavedAdapterIsBack(values: Flow<T>): Flow<T> = flow {
+        holdRead.await()
+        emitAll(values)
     }
 
     private suspend fun refresh(adapter: NearbyAdapter): CarAnswered = scanning.refresh(adapter).also { if (it == CarAnswered.Yes) carFound() }
