@@ -1,5 +1,6 @@
 package app.otto.voice
 
+import app.otto.model.BuildFacts
 import app.otto.model.Candidate
 import app.otto.model.CarDetails
 import app.otto.model.CarId
@@ -60,6 +61,7 @@ data class CarSetup(
     val intervals: Map<ServiceItem, ServiceInterval> = ServiceItem.entries.associateWith(ServiceIntervals::of),
     val openCodedDiagnoses: List<CallDiagnosis> = emptyList(),
     val repairToAsk: RepairDone? = null,
+    val buildToTell: BuildFacts? = null,
 ) {
     val exact: ExactCar get() = ExactCar.of(details, candidates, decodeWarnings)
 }

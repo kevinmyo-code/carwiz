@@ -1,0 +1,1 @@
+If your car doesn't report its VIN, type it on the car's screen and Otto looks the car up.

@@ -9,7 +9,7 @@ fun interface VinDecoder {
 }
 
 sealed interface VinDecode {
-    data class Decoded(val details: CarDetails, val warnings: Set<DecodeWarning>) : VinDecode
+    data class Decoded(val details: CarDetails, val warnings: Set<DecodeWarning>, val factoryAsked: Boolean = true) : VinDecode
     data object UnknownVin : VinDecode
     data class Failed(val problem: LookupProblem) : VinDecode
 }

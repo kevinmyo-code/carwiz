@@ -14,6 +14,7 @@ import androidx.compose.ui.test.performScrollTo
 import app.otto.garage.AdapterLamp
 import app.otto.garage.MaintenanceLog
 import app.otto.garage.SavedCar
+import app.otto.model.Build
 import app.otto.model.CarId
 import app.otto.model.DoneWhen
 import app.otto.model.EntrySource
@@ -63,6 +64,7 @@ class HomeScreenTest {
                 adapter = AdapterLamp.NoAdapter,
                 rateAsk = rateAsk,
                 onRate = { ask, rating -> rated += ask to rating },
+                onBuildOfferClosed = { taps += "offer closed ${it.value}" },
                 onCall = { taps += "call" },
                 onGo = { went += it },
                 onShown = {},
@@ -124,6 +126,40 @@ class HomeScreenTest {
         show(HomeCar.Own(daily))
         compose.onNodeWithText("How did Otto do?").assertDoesNotExist()
         compose.onNodeWithText("What went wrong?").assertDoesNotExist()
+    }
+
+    @Test
+    fun aScannedCarWithFactsNotYetToldOffersThemOverTheCallBlockUntilClosed() {
+        show(HomeCar.Own(builtTruck()))
+        compose.onNodeWithText("Otto looked up your F-150").assertExists()
+        compose.onNodeWithText("Built in Dearborn, Michigan. Call him to hear the rest.").assertExists()
+        compose.onNodeWithContentDescription("Close").performScrollTo().performClick()
+        assertEquals(listOf("offer closed Weekend truck"), taps)
+    }
+
+    @Test
+    fun aCarWithNoKnownPlantOffersItsPower() {
+        show(HomeCar.Own(builtTruck(Build(horsepower = 365))))
+        compose.onNodeWithText("365 hp when new. Call him to hear the rest.").assertExists()
+    }
+
+    @Test
+    fun theRatingComesBeforeTheOffer() {
+        show(HomeCar.Own(builtTruck()), rateAsk = howItWent)
+        compose.onNodeWithText("How did Otto do?").assertExists()
+        compose.onNodeWithText("Otto looked up your F-150").assertDoesNotExist()
+    }
+
+    @Test
+    fun duringACallHomeOffersNothing() {
+        show(HomeCar.Own(builtTruck()), callLive = true)
+        compose.onNodeWithText("Otto looked up your F-150").assertDoesNotExist()
+    }
+
+    @Test
+    fun factsAlreadyToldAreNotOfferedAgain() {
+        show(HomeCar.Own(builtTruck().copy(buildFactsToldAt = Clock.System.now())))
+        compose.onNodeWithText("Otto looked up your F-150").assertDoesNotExist()
     }
 
     @Test
@@ -287,7 +323,7 @@ class HomeScreenTest {
         var shown by mutableStateOf(AdapterLamp.NoAdapter)
         compose.setContent {
             OttoTheme {
-                HomeScreen(listOf(daily), HomeCar.Own(daily), Units.UsCustomary, callLive = false, CarPicks({}, {}, {}), shown, rateAsk = null, onRate = { _, _ -> }, onCall = {}, onGo = { went += it }, onShown = {})
+                HomeScreen(listOf(daily), HomeCar.Own(daily), Units.UsCustomary, callLive = false, CarPicks({}, {}, {}), shown, rateAsk = null, onRate = { _, _ -> }, onBuildOfferClosed = {}, onCall = {}, onGo = { went += it }, onShown = {})
             }
         }
         words.forEach { (lamp, word) ->

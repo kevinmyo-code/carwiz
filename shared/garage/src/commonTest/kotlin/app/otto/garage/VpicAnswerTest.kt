@@ -2,13 +2,16 @@ package app.otto.garage
 
 import app.otto.model.BodyStyle
 import app.otto.model.Build
+import app.otto.model.Cab
 import app.otto.model.CarDetails
 import app.otto.model.DecodeWarning
 import app.otto.model.Drive
 import app.otto.model.Engine
+import app.otto.model.EngineForm
 import app.otto.model.Fuel
 import app.otto.model.Gearbox
 import app.otto.model.Induction
+import app.otto.model.Plant
 import app.otto.model.Transmission
 import app.otto.model.Vin
 import kotlin.test.Test
@@ -19,25 +22,91 @@ class VpicAnswerTest {
 
     @Test
     fun aCleanDecodeGivesEveryDetail() {
-        val build = Build(trim = "EX-V6", body = BodyStyle.Coupe, transmission = Transmission(Gearbox.Automatic, 5))
+        val build = Build(
+            trim = "EX-V6",
+            body = BodyStyle.Coupe,
+            transmission = Transmission(Gearbox.Automatic, 5),
+            plant = Plant("Marysville", "Ohio", "United States"),
+            horsepower = 240,
+            engineForm = EngineForm.V,
+        )
         val details = CarDetails("Honda", "Accord", 2003, Engine.Combustion(3.0, 6, code = "J30A4"), Fuel.Gasoline, build)
         assertEquals(VinDecode.Decoded(details, warnings = emptySet()), decode(vpicAccord))
     }
 
     @Test
     fun aBatteryCarHasAnElectricMotorAndAWrongCheckDigitIsKept() {
-        assertEquals(VinDecode.Decoded(CarDetails("Tesla", "Model 3", 2019, Engine.ElectricMotor, Fuel.Electric, Build(body = BodyStyle.Sedan, transmission = Transmission(Gearbox.Automatic, 1))), warnings = setOf(DecodeWarning.CheckDigitWrong)), decode(vpicModel3))
+        val build = Build(body = BodyStyle.Sedan, transmission = Transmission(Gearbox.Automatic, 1), plant = Plant("Fremont", "California", "United States"))
+        assertEquals(VinDecode.Decoded(CarDetails("Tesla", "Model 3", 2019, Engine.ElectricMotor, Fuel.Electric, build), warnings = setOf(DecodeWarning.CheckDigitWrong)), decode(vpicModel3))
     }
 
     @Test
     fun aHybridKeepsItsCombustionEngineAndADriveThatNamesNoAxleIsLeftUnknown() {
-        val details = CarDetails("Toyota", "Prius", 2010, Engine.Combustion(1.8, 4, code = "2ZR-FXE+3JM"), Fuel.Hybrid, Build(series = "ZVW30L", body = BodyStyle.Hatchback))
+        val details = CarDetails("Toyota", "Prius", 2010, Engine.Combustion(1.8, 4, code = "2ZR-FXE+3JM"), Fuel.Hybrid, Build(series = "ZVW30L", body = BodyStyle.Hatchback, plant = Plant("Toyota City", "Aichi", "Japan")))
         assertEquals(VinDecode.Decoded(details, warnings = setOf(DecodeWarning.CheckDigitWrong)), decode(vpicPrius))
     }
 
     @Test
     fun aPartialDecodeLeavesTheBlanksUnknown() {
-        assertEquals(VinDecode.Decoded(CarDetails("Volkswagen", null, 1999, null, null), warnings = setOf(DecodeWarning.CheckDigitWrong)), decode(vpicGolf))
+        assertEquals(VinDecode.Decoded(CarDetails("Volkswagen", null, 1999, null, null, Build(plant = Plant("Wolfsburg", country = "Germany"))), warnings = setOf(DecodeWarning.CheckDigitWrong)), decode(vpicGolf))
+    }
+
+    private fun buildOf(vararg fields: Pair<String, String>): Build {
+        val named = (listOf("Make" to "FORD", "Model" to "F-150") + fields).joinToString(",") { (name, value) -> "\"$name\":\"$value\"" }
+        return (decode("""{"Results":[{$named}]}""") as VinDecode.Decoded).details.build
+    }
+
+    @Test
+    fun aTruckKeepsItsPlantItsPowerItsCabAndTheFormOfItsEngine() {
+        val build = buildOf(
+            "PlantCity" to "DEARBORN",
+            "PlantState" to "MICHIGAN",
+            "PlantCountry" to "UNITED STATES (USA)",
+            "EngineHP" to "365",
+            "EngineHP_to" to "",
+            "BodyCabType" to "Crew/Super Crew/Crew Max",
+            "EngineConfiguration" to "V-Shaped",
+        )
+        assertEquals(Build(plant = Plant("Dearborn", "Michigan", "United States"), horsepower = 365, cab = Cab.Crew, engineForm = EngineForm.V), build)
+    }
+
+    @Test
+    fun theWordsAroundAPlantsNameAreLeftOutAndTheRestIsSpelledAsAName() {
+        fun plant(city: String, state: String, country: String) = buildOf("PlantCity" to city, "PlantState" to state, "PlantCountry" to country).plant
+        assertEquals(Plant("Born", country = "Netherlands"), plant("BORN", "", "NETHERLANDS"))
+        assertEquals(Plant("St. Paul", "Minnesota", "United States"), plant("ST. PAUL", "MINNESOTA", "UNITED STATES (USA)"))
+        assertEquals(Plant("Stuttgart-Zuffenhausen", country = "Germany"), plant("STUTTGART-ZUFFENHAUSEN", "", "GERMANY"))
+        assertEquals(Plant("Toluca", "State of Mexico", "Mexico"), plant("TOLUCA", "STATE OF MEXICO", "MEXICO"))
+        assertEquals(Plant("Gent", country = "Belgium"), plant("GENT PLANT", "", "BELGIUM"))
+        assertEquals(Plant("Kyushu", "Fukuoka", "Japan"), plant("KYUSHU PLANT, MIYAKO-GUN", "FUKUOKA", "JAPAN"))
+        assertEquals(Plant(state = "Baja California", country = "Mexico"), plant("", "BAJA CALIFORNIA", "MEXICO"))
+    }
+
+    @Test
+    fun nissansTennesseePlantIsSpelledRightWhereNhtsaMisspellsIt() {
+        assertEquals("Smyrna, Tennessee", buildOf("PlantCity" to "SMYMA", "PlantState" to "TENNESSEE", "PlantCountry" to "UNITED STATES (USA)").plant?.place)
+    }
+
+    @Test
+    fun aRangeOfPowersIsLeftUnknownAndAFractionIsRounded() {
+        assertEquals(null, buildOf("EngineHP" to "132", "EngineHP_to" to "148").horsepower)
+        assertEquals(192, buildOf("EngineHP" to "191.6").horsepower)
+    }
+
+    @Test
+    fun aHybridsPowerIsLeftUnknownBecauseItLeavesOutTheElectricMotor() {
+        assertEquals(null, buildOf("EngineHP" to "162", "ElectrificationLevel" to "HEV (Hybrid Electric Vehicle) - Level Unknown").horsepower)
+    }
+
+    @Test
+    fun theSuvAndCrossoverNamesNhtsaUsesNowAreRead() {
+        assertEquals(BodyStyle.Suv, buildOf("BodyClass" to "Sport Utility Vehicle [SUV]/Multipurpose Vehicle [MPV]").body)
+        assertEquals(BodyStyle.Crossover, buildOf("BodyClass" to "Crossover Utility Vehicle [CUV]").body)
+    }
+
+    @Test
+    fun aTwoWheelDriveThatNamesNoAxleIsLeftUnknown() {
+        assertEquals(null, buildOf("DriveType" to "4x2").drive)
     }
 
     @Test

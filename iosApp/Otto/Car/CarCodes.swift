@@ -29,6 +29,12 @@ struct CarCodes {
     let bmw: BmwCodes?
 }
 
+extension GarageShown.Car {
+    var clearable: Bool {
+        selected && codes?.rows.contains { $0.kinds.contains(.stored) } == true
+    }
+}
+
 extension CarCodes {
     init(view: CodesView) {
         rows = view.rows.map { Row(code: $0.code, kinds: $0.kinds.map(CarCodes.kind), meaning: CarCodes.meaning($0.meaning), frame: CodeFrame(view: $0.frame)) }

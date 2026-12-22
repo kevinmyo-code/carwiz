@@ -99,6 +99,10 @@ class TurnTimer(private val clock: TimeSource, private val marks: TurnMarks) {
 
     fun quickCheckOffered() = marks.mark(TurnMark.QuickCheckOffered)
 
+    fun buildFactsTold() = marks.mark(TurnMark.BuildFactsTold)
+
+    fun buildFactsNotSaved(failed: Exception) = marks.mark(TurnMark.BuildFactsNotSaved(failed::class.simpleName ?: "Exception"))
+
     fun introduced() = marks.mark(TurnMark.Introduced)
 
     fun introductionFailed(step: IntroStep, failed: Exception) = marks.mark(TurnMark.IntroductionFailed(step, failed::class.simpleName ?: "Exception"))

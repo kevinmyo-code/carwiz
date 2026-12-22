@@ -107,6 +107,7 @@ enum AppScreen {
     case codes(String)
     indirect case shareScan(String, back: AppScreen)
     indirect case driveHistory(String, back: AppScreen)
+    case healthHistory(String)
     case repairGuides(String)
     case repairGuide(car: String, guide: String)
     case freezeFrame(car: String, code: String)

@@ -122,6 +122,7 @@ class SiteStoryShotsTest {
             rateAsk = null,
             onRate = { _, _ -> },
             onCall = {},
+            onBuildOfferClosed = {},
             onGo = {},
             onShown = {},
             modifier = Modifier.fillMaxSize().background(OttoTheme.colors.page),

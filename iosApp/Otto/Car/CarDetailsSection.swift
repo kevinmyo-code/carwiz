@@ -1,24 +1,43 @@
 import SwiftUI
 
 struct CarDetailsSection: View {
-    let about: AboutCar
-    let photo: CarPhoto?
+    let car: GarageShown.Car
     let onPhoto: (PhotoPick) -> Void
     let onRemovePhoto: () -> Void
     let onRename: () -> Void
+    let onTypeVin: () -> Void
 
     var body: some View {
         Block(head: AboutCarWords.title, note: decoded ? AboutCarWords.notAsked : nil) {
-            CarPhotoControls(photo: photo, onPick: onPhoto, onRemove: onRemovePhoto)
+            CarPhotoControls(photo: car.photo, onPick: onPhoto, onRemove: onRemovePhoto)
             lookup
+            if let vin = car.vin {
+                FoundRow(label: AboutCarWords.vinLabel, value: vin, source: AboutCarWords.vinSource(fromCar: car.vinFromCar), ruled: false, face: CarDetailsSection.vinFace)
+            }
             ForEach(Array(known.enumerated()), id: \.element.id) { index, row in
-                FoundRow(label: row.label, value: row.value, source: row.source, ruled: index > 0)
+                FoundRow(label: row.label, value: row.value, source: row.source, ruled: car.vin != nil || index > 0)
             }
             if let reading = about.odometer {
-                FoundRow(label: AboutCarWords.odometerLabel, value: AboutCarWords.odometer(reading), source: AboutCarWords.read(reading), ruled: !known.isEmpty)
+                FoundRow(label: AboutCarWords.odometerLabel, value: AboutCarWords.odometer(reading), source: AboutCarWords.read(reading), ruled: car.vin != nil || !known.isEmpty)
             }
-            TextButton(text: AboutCarWords.rename, action: onRename)
-                .padding(.leading, -OttoSpace.row)
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 0) { buttons }
+                VStack(alignment: .leading, spacing: 0) { buttons }
+            }
+            .padding(.leading, -OttoSpace.row)
+        }
+    }
+
+    private static let vinFace = OttoType.code.sized(15, line: 22)
+
+    private var about: AboutCar {
+        car.about
+    }
+
+    @ViewBuilder private var buttons: some View {
+        TextButton(text: AboutCarWords.rename, action: onRename)
+        if car.vinChangeable {
+            TextButton(text: car.vin == nil ? AboutCarWords.typeVin : AboutCarWords.changeVin, action: onTypeVin)
         }
     }
 
@@ -60,6 +79,7 @@ private struct FoundRow: View {
     let value: String
     let source: String
     let ruled: Bool
+    var face: OttoType = .heading
 
     var body: some View {
         VStack(spacing: 0) {
@@ -71,7 +91,7 @@ private struct FoundRow: View {
                     .foregroundStyle(OttoColors.ink)
                 VStack(alignment: .leading, spacing: OttoSpace.lines) {
                     OttoText(label, .label, color: OttoColors.muted)
-                    OttoText(value, .heading)
+                    OttoText(value, face)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 OttoText(source, .small, color: OttoColors.muted)

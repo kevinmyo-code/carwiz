@@ -1,5 +1,10 @@
 import OttoShared
 
+enum CodesStart {
+    case scan
+    case askToClear
+}
+
 enum CodesStep {
     struct Stored: Identifiable {
         let code: String
@@ -24,6 +29,13 @@ enum CodesStep {
         switch self {
         case .idle, .told: true
         case .scanning, .checking, .clearing, .asking: false
+        }
+    }
+
+    var busy: Bool {
+        switch self {
+        case .scanning, .checking, .clearing: true
+        case .idle, .told, .asking: false
         }
     }
 }

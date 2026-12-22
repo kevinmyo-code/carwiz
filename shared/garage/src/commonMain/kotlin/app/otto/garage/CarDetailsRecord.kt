@@ -33,9 +33,10 @@ internal data class DecodeRecord(
     val checkDigitWrong: Boolean = false,
     val warnings: List<String> = emptyList(),
     val problem: String? = null,
+    val factoryAsked: Boolean = false,
 ) {
     fun decode(): VinDecode? = when (outcome) {
-        DECODED -> decodedDetails()?.let { details -> decodeWarnings()?.let { VinDecode.Decoded(details, it) } }
+        DECODED -> decodedDetails()?.let { details -> decodeWarnings()?.let { VinDecode.Decoded(details, it, factoryAsked) } }
         UNKNOWN_VIN -> VinDecode.UnknownVin
         FAILED -> VinDecode.Failed(LookupProblem.entries.firstOrNull { it.name == problem } ?: LookupProblem.BadAnswer)
         else -> null
@@ -74,6 +75,7 @@ internal data class DecodeRecord(
                     fuel = fuel?.name,
                     build = BuildRecord.of(build),
                     warnings = decode.warnings.map { it.name }.sorted(),
+                    factoryAsked = decode.factoryAsked,
                 )
             }
             VinDecode.UnknownVin -> DecodeRecord(UNKNOWN_VIN)

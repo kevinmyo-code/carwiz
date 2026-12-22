@@ -5,13 +5,12 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -23,6 +22,7 @@ import app.otto.R
 import app.otto.garage.ClearEnd
 import app.otto.garage.ClearRefusal
 import app.otto.garage.CodesPage
+import app.otto.garage.CodesStart
 import app.otto.garage.CodesStep
 import app.otto.garage.SavedCar
 import app.otto.garage.Scan
@@ -37,9 +37,23 @@ import app.otto.theme.OttoTheme
 data class CodesActions(val onScan: () -> Unit, val onClear: () -> Unit, val onConfirm: () -> Unit, val onCancel: () -> Unit)
 
 @Composable
-fun CodesRoute(car: SavedCar, picked: Boolean, open: (CarId) -> CodesPage, onOpenCode: (DtcCode) -> Unit, onShare: () -> Unit, onBack: () -> Unit, modifier: Modifier = Modifier) {
+fun CodesRoute(
+    car: SavedCar,
+    picked: Boolean,
+    open: (CarId) -> CodesPage,
+    start: CodesStart?,
+    onStarted: () -> Unit,
+    onOpenCode: (DtcCode) -> Unit,
+    onShare: () -> Unit,
+    onBack: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val page = remember(car.id) { open(car.id) }
     val step by page.step.collectAsStateWithLifecycle()
+    LaunchedEffect(page) {
+        start?.let(page::start)
+        onStarted()
+    }
     val actions = remember(page) { CodesActions(page::scan, page::askToClear, page::confirm, page::cancel) }
     CodesScreen(car, picked, step, actions, onOpenCode, onShare, onBack, modifier)
 }
@@ -65,6 +79,7 @@ fun CodesScreen(
             contentPadding = PaddingValues(start = OttoSpace.row, end = OttoSpace.row, bottom = OttoSpace.section),
             verticalArrangement = Arrangement.spacedBy(OttoSpace.apart),
         ) {
+            if (step.busy) item { Block { ScanSweep() } }
             stepNote(step)?.let { item { StepNoteBlock(it) } }
             item { CodesSection(last?.reads, car.details.make, onOpenCode) }
             if (last != null) item { ListBlock { ShareScanRow(onShare) } }
@@ -72,10 +87,7 @@ fun CodesScreen(
         }
         Foot {
             CompositionLocalProvider(LocalButtonHeight provides OttoSize.footButton) {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(OttoSpace.apart)) {
-                    SecondButton(stringResource(R.string.scan_now), actions.onScan, Modifier.weight(1f), enabled = free)
-                    if (picked) MainButton(stringResource(R.string.clear_codes), actions.onClear, Modifier.weight(1f), enabled = free)
-                }
+                CodesButtons(actions.onScan, actions.onClear.takeIf { picked }, enabled = free)
             }
         }
     }

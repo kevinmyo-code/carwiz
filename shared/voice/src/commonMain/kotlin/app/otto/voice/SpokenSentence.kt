@@ -1,6 +1,7 @@
 package app.otto.voice
 
 import kotlin.time.TimeMark
+import kotlinx.coroutines.delay
 
 class SpokenSentence(chars: Int, private val starts: TimeMark, private var ends: TimeMark) {
     var chars = chars
@@ -16,6 +17,11 @@ class SpokenSentence(chars: Int, private val starts: TimeMark, private var ends:
 
     fun playsUntil(mark: TimeMark) {
         ends = mark
+    }
+
+    suspend fun heardOut(): Boolean {
+        while (stopped == null && !heard) delay(-ends.elapsedNow())
+        return heard
     }
 
     fun stop() {

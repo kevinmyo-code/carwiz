@@ -13,7 +13,7 @@ internal fun SavedCar.placing(pieces: List<CarPiece>): SavedCar {
 }
 
 private fun SavedCar.placing(piece: CarPiece): SavedCar = when (piece) {
-    is CarPiece.Identity -> copy(vin = piece.vin, decode = decode.takeIf { vin == piece.vin }, odometers = if (vin == null || vin == piece.vin) odometers else odometers.withoutDistances())
+    is CarPiece.Identity -> withVin(piece.vin)
     is CarPiece.Named -> named(piece.name, piece.byOtto)
     is CarPiece.Told -> copy(told = piece.field.copied(piece.details, told))
     is CarPiece.NotKnown -> copy(notKnown = notKnown + (piece.detail to piece.at))

@@ -33,6 +33,7 @@ data class SavedCar(
     val diagnoses: List<Diagnosis> = emptyList(),
     val syncedAs: AccountCarId? = null,
     val nameByOtto: Boolean = name == UNNAMED_CAR,
+    val buildFactsToldAt: Instant? = null,
 ) {
     val details: CarDetails
         get() = told.orElse((decode as? VinDecode.Decoded)?.details ?: CarDetails.None).withTurbosFrom(vin)
@@ -59,6 +60,8 @@ data class SavedCar(
 
     internal fun readOdometer(reading: OdometerReading): SavedCar =
         copy(odometers = odometers + reading, notKnown = notKnown - CriticalDetail.Odometer)
+
+    internal fun withVin(new: Vin?): SavedCar = if (new == vin) this else copy(vin = new, decode = null, odometers = if (vinSource == VinSource.Car) odometers.withoutDistances() else odometers, buildFactsToldAt = null)
 }
 
 sealed interface Received {

@@ -123,9 +123,10 @@ class EstimatedOdometerTest {
     }
 
     @Test
-    fun aVinThatArrivesFromAnotherPhoneKeepsWhatTheCarDrove() {
+    fun aVinThatWasMissingOrMistypedKeepsWhatTheCarDrove() {
         val noVin = SavedCar(civic, "Moose", vin = null, emptyList(), odometers = garage.odometers.driving(drove))
         assertEquals(estimated(50_050, 2), noVin.placing(listOf(CarPiece.Identity(civicVin))).odometers.current)
+        assertEquals(estimated(50_050, 2), noVin.withVin(corollaVin).withVin(civicVin).odometers.current)
     }
 
     @Test

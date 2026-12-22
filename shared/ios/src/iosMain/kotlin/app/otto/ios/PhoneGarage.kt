@@ -13,7 +13,9 @@ import app.otto.garage.LogbookShare
 import app.otto.garage.OdometerFormRead
 import app.otto.garage.RadioPermission
 import app.otto.garage.ScanShare
+import app.otto.garage.TypedVin
 import app.otto.garage.addByHand
+import app.otto.garage.buildFactsTold
 import app.otto.garage.deleteService
 import app.otto.garage.edit
 import app.otto.garage.editService
@@ -26,9 +28,11 @@ import app.otto.garage.logService
 import app.otto.garage.newCarId
 import app.otto.garage.read
 import app.otto.garage.readOdometerForm
+import app.otto.garage.readTypedVin
 import app.otto.garage.repairTapped
 import app.otto.garage.setIntervals
 import app.otto.garage.trend
+import app.otto.garage.typeVin
 import app.otto.garage.wrong
 import app.otto.graph.OttoGraph
 import app.otto.model.CarId
@@ -181,6 +185,17 @@ class PhoneGarage internal constructor(
     fun select(car: GarageCarView) = edit { it.select(car.id) }
 
     fun rename(car: GarageCarView, name: String) = edit { it.rename(car.id, name.trim()) }
+
+    fun vinCheck(car: GarageCarView, typed: String): String = when (saved.garage.value?.readTypedVin(car.id, typed)) {
+        null, TypedVin.Empty -> "Empty"
+        TypedVin.NotAVin -> "NotAVin"
+        TypedVin.InGarage -> "InGarage"
+        is TypedVin.Ready -> "CanSave"
+    }
+
+    fun typeVin(car: GarageCarView, typed: String) = edit { it.typeVin(car.id, typed) }
+
+    fun closeBuildOffer(car: GarageCarView) = edit { it.buildFactsTold(car.id, Clock.System.now()) }
 
     fun selectAnotherCar() = edit(Garage::selectAnotherCar)
 

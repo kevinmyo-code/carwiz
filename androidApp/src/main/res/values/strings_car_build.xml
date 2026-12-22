@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="build_card">How it was built</string>
+    <string name="build_plant">Built in</string>
+    <string name="build_power">Power</string>
+    <string name="build_power_when_new">%1$d hp when new</string>
+    <string name="build_drive">Drive</string>
+    <string name="build_cab">Cab</string>
+    <string name="build_gearbox">Gearbox</string>
+    <string name="build_not_in_vin">Not in the VIN</string>
+    <string name="drive_front_wheel">Front-wheel drive</string>
+    <string name="drive_rear_wheel">Rear-wheel drive</string>
+    <string name="drive_all_wheel">All-wheel drive</string>
+    <string name="drive_four_wheel">Four-wheel drive</string>
+    <string name="cab_regular">Regular cab</string>
+    <string name="cab_extended">Extended cab</string>
+    <string name="cab_crew">Crew cab</string>
+    <string name="cab_mega">Mega cab</string>
+    <string name="gearbox_automatic">Automatic</string>
+    <string name="gearbox_manual">Manual</string>
+    <string name="gearbox_cvt">CVT</string>
+    <string name="gearbox_dual_clutch">Dual-clutch</string>
+    <string name="gearbox_automated_manual">Automated manual</string>
+    <string name="gearbox_speeds">%1$s, %2$d-speed</string>
+    <string name="engine_liters_kind">%1$.1f L %2$s</string>
+    <string name="build_offer">Otto looked up your %1$s</string>
+    <string name="build_offer_unnamed">Otto looked up your car</string>
+    <string name="build_offer_plant">Built in %1$s. Call him to hear the rest.</string>
+    <string name="build_offer_power">%1$d hp when new. Call him to hear the rest.</string>
+</resources>

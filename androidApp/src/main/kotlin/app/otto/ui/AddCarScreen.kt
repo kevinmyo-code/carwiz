@@ -124,7 +124,6 @@ private fun DetailFields(form: CarForm, wrong: Set<FormField>, vinInGarage: Bool
     FormTextField(form.odometer, { onChange(form.copy(odometer = it)) }, R.string.detail_odometer, null, R.string.odometer_wrong, FormField.Odometer in wrong, NUMBER_KEYS, unit = units.distance.symbol)
 }
 
-private val VIN_KEYS = KeyboardOptions(capitalization = KeyboardCapitalization.Characters, keyboardType = KeyboardType.Ascii)
 private val WORD_KEYS = KeyboardOptions(capitalization = KeyboardCapitalization.Words)
 private val NUMBER_KEYS = KeyboardOptions(keyboardType = KeyboardType.Number)
 private val DECIMAL_KEYS = KeyboardOptions(keyboardType = KeyboardType.Decimal)

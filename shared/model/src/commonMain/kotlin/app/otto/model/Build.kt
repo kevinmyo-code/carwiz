@@ -6,6 +6,10 @@ data class Build(
     val body: BodyStyle? = null,
     val drive: Drive? = null,
     val transmission: Transmission? = null,
+    val plant: Plant? = null,
+    val horsepower: Int? = null,
+    val cab: Cab? = null,
+    val engineForm: EngineForm? = null,
 ) {
     fun orElse(other: Build) = Build(
         trim ?: other.trim,
@@ -13,6 +17,10 @@ data class Build(
         body ?: other.body,
         drive ?: other.drive,
         transmission ?: other.transmission,
+        plant ?: other.plant,
+        horsepower ?: other.horsepower,
+        cab ?: other.cab,
+        engineForm ?: other.engineForm,
     )
 
     companion object {
@@ -27,3 +35,7 @@ enum class Drive { FrontWheel, RearWheel, AllWheel, FourWheel }
 data class Transmission(val gearbox: Gearbox, val speeds: Int?)
 
 enum class Gearbox { Automatic, Manual, Cvt, DualClutch, AutomatedManual }
+
+enum class Cab { Regular, Extended, Crew, Mega }
+
+enum class EngineForm { V, Flat }

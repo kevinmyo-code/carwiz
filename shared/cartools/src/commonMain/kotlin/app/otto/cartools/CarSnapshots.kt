@@ -3,6 +3,7 @@ package app.otto.cartools
 import app.otto.garage.Garage
 import app.otto.garage.VinDecode
 import app.otto.garage.activeCodes
+import app.otto.garage.buildFactsToTell
 import app.otto.garage.criticalGaps
 import app.otto.garage.decodePending
 import app.otto.garage.lastClear
@@ -52,6 +53,7 @@ fun carSnapshot(garage: Garage?, now: Instant, units: Units): CarSnapshot {
         intervals = ServiceItem.entries.associateWith(car.maintenance::interval),
         openCodedDiagnoses = car.openCodedDiagnoses.map(::callDiagnosis),
         repairToAsk = car.repairToAsk(now)?.let { due -> due.repair?.let { RepairDone(it, due.symptom) } },
+        buildToTell = car.buildFactsToTell(),
     )
     val history = car.scanHistory() ?: return CarSnapshot.NotScanned(car.name, setup, car.id, car.spokenName)
     val latest = car.scans.last()

@@ -2,6 +2,7 @@ package app.otto.voice
 
 import app.otto.model.BodyStyle
 import app.otto.model.Build
+import app.otto.model.Cab
 import app.otto.model.Candidate
 import app.otto.model.CarDetails
 import app.otto.model.DecodeWarning
@@ -53,6 +54,13 @@ internal object ExactCarFacts {
         Gearbox.AutomatedManual to "automated manual",
     )
 
+    private val cabWords = mapOf(
+        Cab.Regular to "regular cab",
+        Cab.Extended to "extended cab",
+        Cab.Crew to "crew cab",
+        Cab.Mega to "mega cab",
+    )
+
     fun engine(engine: Engine): String = when (engine) {
         Engine.ElectricMotor -> "electric motor"
         is Engine.Combustion -> listOfNotNull(
@@ -94,6 +102,9 @@ internal object ExactCarFacts {
         build.body?.let(bodyWords::getValue),
         build.transmission?.let(::transmission),
         build.drive?.let(driveWords::getValue),
+        build.cab?.let(cabWords::getValue),
+        build.horsepower?.let { "$it horsepower when new" },
+        build.plant?.let { "built in ${it.place}" },
     )
 
     private fun transmission(transmission: Transmission): String =
