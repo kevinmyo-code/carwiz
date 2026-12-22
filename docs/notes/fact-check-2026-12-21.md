@@ -72,12 +72,12 @@ Six of the eleven owner reports changed. Three of them also reached F-150s witho
 
 ## Maker code meanings
 
-The public list had copied one maker's codes into another maker's file. The list now drops 123 such rows, and 230 titles come from the makers' own documents. More than half of those codes mean one thing on some models and another on others, often because the maker reused an old code on newer cars. Their titles name both.
+The public list had copied one maker's codes into another maker's file. The list now drops 123 such rows, and 229 titles come from the makers' own documents. More than half of those codes mean one thing on some models and another on others, often because the maker reused an old code on newer cars. Their titles name both.
 
 - **Nissan and Infiniti.** 100 codes were Honda's or Mazda's, so an Infiniti owner heard about Honda's VTEC. Six more titles lost their Honda half. Three titles changed later. From 2005 on, [P1550](https://charm.li/Nissan-Datsun/2007/Frontier%204WD%20V6-4.0L%20%28VQ40DE%29/Repair%20and%20Diagnosis/A%20L%20L%20%20Diagnostic%20Trouble%20Codes%20%28%20DTC%20%29/Testing%20and%20Inspection/P%20Code%20Charts/P1550/) is the battery current sensor.
 - **Jeep, Dodge, Chrysler, and Ram.** 21 codes were GM's. Chrysler's own bulletins contradict two of them.
 - **Ford.** 20 titles were wrong against [Ford's list](https://cdn.shopify.com/s/files/1/0067/5813/7919/files/Ford_Master_DTC_List.pdf). P1442 is a fuel vapor leak, P1383 is retarded and not advanced, and P1461 and P1462 were swapped. The other 386 codes that both lists hold show no contradiction. On a Mercury Villager, P1217 is an overheating engine.
-- **GM.** 96 titles changed, and most have a second meaning. P1682, a common no-start code, now has GM's title. P1260 had Ford's anti-theft title. P1684 said only Driver 5 Line 4, and is [the temperature sensor inside the computer of the 6-speed transmission](https://charm.li/Chevrolet/2006/Corvette%20V8-6.0L%20VIN%20U/Repair%20and%20Diagnosis/A%20L%20L%20%20Diagnostic%20Trouble%20Codes%20%28%20DTC%20%29/Testing%20and%20Inspection/P%20Code%20Charts/P1684/).
+- **GM.** 95 titles changed, and most have a second meaning. P1682, a common no-start code, now has GM's title. P1260 had Ford's anti-theft title. P1684 said only Driver 5 Line 4, and is [the temperature sensor inside the computer of the 6-speed transmission](https://charm.li/Chevrolet/2006/Corvette%20V8-6.0L%20VIN%20U/Repair%20and%20Diagnosis/A%20L%20L%20%20Diagnostic%20Trouble%20Codes%20%28%20DTC%20%29/Testing%20and%20Inspection/P%20Code%20Charts/P1684/).
 - **BMW.** 12 titles changed. P1761 is the shift lock solenoid. P1540 and P1541 are [the Sport button](https://charm.li/BMW/2007/328i%20Sedan%20%28E90%29%20L6-3.0L%20%28N52K%29/Repair%20and%20Diagnosis/A%20L%20L%20%20Diagnostic%20Trouble%20Codes%20%28%20DTC%20%29/Testing%20and%20Inspection/P%20Code%20Charts/P1540/) from 2007 on, and the pedal sensor before that.
 - **Mazda.** 16 titles changed. Half of them are for the rotary oil pump of the RX-8.
 - **Toyota.** Eight titles changed. Three of them named bank 1 for a bank 2 code. On a 2004 to 2009 Prius, [P1121](https://charm.li/Toyota/2007/Prius%20L4-1.5L%20%281NZ-FXE%29%20Hybrid/Repair%20and%20Diagnosis/A%20L%20L%20%20Diagnostic%20Trouble%20Codes%20%28%20DTC%20%29/Testing%20and%20Inspection/P%20Code%20Charts/P1121/) is a stuck coolant valve, not the accelerator pedal. The hybrid codes P3000 and P3100 were filed under Volkswagen.
@@ -161,7 +161,7 @@ The app has not changed for these two.
 ## Not checked
 
 - GM's bulletins behind a sign-in.
-- 143 titles of nine makes that no maker's list or repair page showed: 68 of GM's, 60 of Mazda's, 8 of BMW's, and 7 of Toyota's, Chrysler's, and Mitsubishi's. Most of Mazda's repair pages are pictures, so a script could not read their titles.
+- 144 titles of nine makes that no maker's list or repair page showed: 69 of GM's, 60 of Mazda's, 8 of BMW's, and 7 of Toyota's, Chrysler's, and Mitsubishi's. Most of Mazda's repair pages are pictures, so a script could not read their titles.
 - Codes that the public list lacks. BMW's 2007 to 2012 manuals, for example, list about 290 P1 codes that have no title yet.
 - Most repair costs.
 - The match between BMW's own cam timing faults and the standard P codes, which is inferred.

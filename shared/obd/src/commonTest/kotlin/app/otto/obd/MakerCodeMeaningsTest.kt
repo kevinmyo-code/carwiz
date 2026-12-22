@@ -100,6 +100,10 @@ class MakerCodeMeaningsTest {
             meaningOf("P1564", "CADILLAC"),
         )
         assertEquals(
+            CodeMeaning.MakerKnown("Change Engine Oil Lamp Circuit, or Generator Lamp Circuit (1997 V6 and 1998 Camaro V6)", MakerFamily.Gm),
+            meaningOf("P1663", "BUICK"),
+        )
+        assertEquals(
             CodeMeaning.MakerKnown("Metering Oil Pump Oil Pressure Too Low (2009 and newer RX-8), or Metering Oil Pump Position Sensor Circuit", MakerFamily.Mazda),
             meaningOf("P1684", "MAZDA"),
         )
