@@ -36,6 +36,10 @@ internal class ReconnectTries(private val time: TimeSource) {
         startOver()
     }
 
+    fun linkEnded(hung: Boolean) {
+        if (hung) asked.tryReceive() else begin()
+    }
+
     fun failed() {
         if (asked.tryReceive().isSuccess) startOver()
         attempt++

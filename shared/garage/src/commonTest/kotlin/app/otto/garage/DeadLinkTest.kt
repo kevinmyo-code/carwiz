@@ -1,6 +1,7 @@
 package app.otto.garage
 
 import app.otto.model.CarId
+import app.otto.obd.ByteLink
 import app.otto.obd.DebugLog
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -11,6 +12,17 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
+
+private class HangsOnCarRequests(private val link: FakeElmLink) : ByteLink {
+    private var hung = false
+
+    override val incoming = link.incoming
+
+    override suspend fun write(bytes: ByteArray) {
+        hung = hung || bytes.first().toInt().toChar().isDigit()
+        if (!hung) link.write(bytes)
+    }
+}
 
 @OptIn(ExperimentalCoroutinesApi::class)
 internal class DeadLinkTest : WatchedDriveTest() {
@@ -60,6 +72,15 @@ internal class DeadLinkTest : WatchedDriveTest() {
         carSays(coolantAt116)
         delay(1.minutes)
         assertEquals<List<DriveAlert>>(listOf(overheating), alerts)
+    }
+
+    @Test
+    fun aDongleThatHangsOnEveryCarRequestIsLeftAloneAfterAWhile() = runTest {
+        radio.carriedBy = ::HangsOnCarRequests
+        val watch = watch()
+        watch.scanning.read(obdLink, target = null)
+        delay(30.minutes)
+        assertEquals(LinkState.Asleep(obdLink), watch.state.value)
     }
 
     @Test

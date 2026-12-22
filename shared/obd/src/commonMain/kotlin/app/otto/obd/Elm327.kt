@@ -1,5 +1,6 @@
 package app.otto.obd
 
+import kotlin.concurrent.Volatile
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TimeSource
@@ -53,8 +54,12 @@ class Elm327 internal constructor(
     private var failedReads = 0
     private var unanswered = 0
     private var rejected = emptySet<AdapterSetting>()
+    @Volatile private var askedForTheCar = false
+    @Volatile private var answeredForTheCar = false
 
     internal val closed: Job get() = ending
+
+    internal val hung: Boolean get() = askedForTheCar && !answeredForTheCar
 
     internal fun heard(bytes: ByteArray) {
         inbox.trySend(bytes.filter { it != NUL }.toByteArray())
@@ -190,7 +195,9 @@ class Elm327 internal constructor(
     }
 
     private suspend fun exchangeHeld(request: List<Int>, timeout: Duration, hides: HiddenReply? = null): Reading<CarAnswers> {
+        askedForTheCar = true
         val lines = sendHeld(commandFor(request), timeout, hides) ?: return Reading.NotRead.TimedOut
+        answeredForTheCar = true
         return obdReply(lines, request)
     }
 

@@ -164,7 +164,6 @@ class AdapterLink(
             val problem = connectOnce(hold, profile) { ready ->
                 profile = ready.profile
                 hold.hasWorked = true
-                tries.begin()
             }
             if (problem == ScanProblem.BluetoothOff && outlivesBluetoothOff && hold.hasWorked && !inUse) return sleep(hold, problem, "Bluetooth went off")
             val after = afterFailure(problem, hold)
@@ -216,6 +215,7 @@ class AdapterLink(
                             hold.serve(start.adapter)
                         } finally {
                             open.value = null
+                            hold.tries.linkEnded(start.adapter.hung)
                             onDrop()
                         }
                         log(hold.adapter, "dropped")
