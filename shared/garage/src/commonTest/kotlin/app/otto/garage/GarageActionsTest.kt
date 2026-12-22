@@ -6,11 +6,13 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
@@ -69,6 +71,23 @@ class GarageActionsTest {
         assertEquals(listOf(civic), photosRemoved)
         assertEquals(emptyList(), driveFiles.names())
         assertNull(actions.notesNotCleared.value)
+    }
+
+    @Test
+    fun aDeleteCutOffPartwayStillRemovesEverythingOfTheCar() = runTest {
+        saved.update { it.add(civic, "Civic") }
+        val clearingNotes = CompletableDeferred<Unit>()
+        val photos = mutableListOf<CarId>()
+        val deletion = CarDeletion(saved, DriveBook(driveFiles), forgetNotes = { clearingNotes.await(); true }, removePhoto = photos::add)
+        driveFiles.write(DriveName.of(civic, Instant.fromEpochSeconds(100)).text, "{}")
+        val cut = launch { deletion.delete(civic) }
+        runCurrent()
+        cut.cancel()
+        clearingNotes.complete(Unit)
+        runCurrent()
+        assertNull(saved.garage.value?.car(civic))
+        assertEquals(listOf(civic), photos)
+        assertEquals(emptyList(), driveFiles.names())
     }
 
     @Test

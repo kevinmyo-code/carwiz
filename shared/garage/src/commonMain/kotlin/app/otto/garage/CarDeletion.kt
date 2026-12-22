@@ -4,6 +4,8 @@ import app.otto.model.CarId
 import app.otto.obd.DebugLog
 import app.otto.obd.LogTopic
 import kotlin.coroutines.cancellation.CancellationException
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.withContext
 
 enum class CarLeftover { Notes, Drives, Photo }
 
@@ -14,9 +16,9 @@ class CarDeletion(
     private val removePhoto: suspend (CarId) -> Unit,
     private val log: DebugLog = DebugLog.Off,
 ) {
-    suspend fun delete(car: CarId): Set<CarLeftover> {
+    suspend fun delete(car: CarId): Set<CarLeftover> = withContext(NonCancellable) {
         saved.update { it.delete(car) }
-        return forgetLeftovers(car)
+        forgetLeftovers(car)
     }
 
     suspend fun forgetLeftovers(car: CarId): Set<CarLeftover> = setOfNotNull(
