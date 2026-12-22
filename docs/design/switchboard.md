@@ -49,7 +49,9 @@ How it was built (`build_card`) lists how the car left the factory, from the VIN
 
 A VIN says how a car was built. It says nothing about its owners, accidents, or repairs, so the block never does either. A decode that may be wrong still shows, because the banner that says so sits right below, in About this car.
 
-About this car lists what Otto knows of the make, model, year, engine, fuel, and odometer. Each detail says at the right where it came from, "From the VIN" or "You told Otto" (`found_from_user`). A typed detail wins over the VIN, and it stays on screen while the lookup waits or fails. The line that asks for a scan shows only when the car has no VIN and one of those details is missing. It opens with the car's photo (#23). With no photo it shows the tonal buttons "Take a photo", only on a phone with a camera, and "Choose a photo". With a photo it shows the photo at full width, its height from the aspect ratio, with the `field` radius, and a tonal "Remove photo" button under it. A failed save shows the toast "Couldn't save the photo. Try again.", and a failed remove shows "Couldn't remove the photo. Try again." Each app keeps one JPEG per car, 1600 px on the long edge, in the `car-photos` folder beside the garage. Deleting a car deletes its photo, and Delete my data deletes the folder. These words are proposals that Kevin has not signed off.
+About this car lists what Otto knows of the VIN, make, model, year, engine, fuel, and odometer. Each detail says at the right where it came from, "From the VIN" or "You told Otto" (`found_from_user`). A typed detail wins over the VIN, and it stays on screen while the lookup waits or fails. The line that asks for a scan or a typed VIN shows only when the car has no VIN and one of those details is missing. It opens with the car's photo (#23). With no photo it shows the tonal buttons "Take a photo", only on a phone with a camera, and "Choose a photo". With a photo it shows the photo at full width, its height from the aspect ratio, with the `field` radius, and a tonal "Remove photo" button under it. A failed save shows the toast "Couldn't save the photo. Try again.", and a failed remove shows "Couldn't remove the photo. Try again." Each app keeps one JPEG per car, 1600 px on the long edge, in the `car-photos` folder beside the garage. Deleting a car deletes its photo, and Delete my data deletes the folder. These words are proposals that Kevin has not signed off.
+
+The VIN row comes first in About this car. It says "You typed it" (`vin_from_user`) until a scan of the car reads the same VIN, and then "From the car" (`vin_from_car`). Beside Rename, a car with no VIN has the quiet button "Type the VIN" (`vin_type`), and a typed VIN has "Change the VIN" (`vin_change`). A VIN from the car has neither, because the car itself reported it. The button opens a sheet with that title, one VIN field with the help and error lines of the Add car form, and Cancel and Save. Save works only for a VIN that no other car in the garage has. A new VIN drops what the old one gave, and Otto looks it up again. If a scan reads another VIN than the typed one, Otto offers that VIN as a new car. Correct the typed VIN first, and the next scan lands on this car. The words of the row, the buttons, and the sheet are proposals that Kevin has not signed off.
 
 Change a row of this table in the pull request that rebuilds the screen.
 
@@ -237,7 +239,7 @@ One component needs a size that no token has. It is an override, not a token. Co
 | Where | Token | Override |
 | --- | --- | --- |
 | The code on a trouble code card | `code` | 40 sp on a 44 sp line |
-| The Miles, Cost, and code cells of the logbook table | `code` | 15 sp on a 22 sp line |
+| The Miles, Cost, and code cells of the logbook table, and the VIN in About this car | `code` | 15 sp on a 22 sp line |
 
 ### Large text
 
