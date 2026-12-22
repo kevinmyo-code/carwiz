@@ -24,6 +24,7 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.getAndUpdate
 import kotlinx.coroutines.flow.onEach
@@ -58,6 +59,10 @@ class AdapterLink(
             else -> state.heldAdapter
         }
     }.distinctUntilChanged()
+
+    val stateWithoutFalseIdle: Flow<LinkState> = combine(current, wanted) { state, hold -> state.takeUnless { it == LinkState.Idle && hold != null } }
+        .filterNotNull()
+        .distinctUntilChanged()
 
     suspend fun run() = coroutineScope {
         launch { inUse.filter { it }.collect { comeIntoUse() } }

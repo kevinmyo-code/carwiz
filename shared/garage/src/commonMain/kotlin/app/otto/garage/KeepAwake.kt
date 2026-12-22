@@ -15,11 +15,11 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 
-class KeepAwake(private val time: TimeSource, private val needed: Flow<Boolean>, private val log: DebugLog = DebugLog.Off) {
-    private val pulsing = MutableStateFlow(false)
+class KeepAwake(private val time: TimeSource, private val needed: Flow<Boolean>, private val pulses: Boolean, private val log: DebugLog = DebugLog.Off) {
+    private val keeping = MutableStateFlow(false)
     private val lastSign = MutableStateFlow(time.markNow())
 
-    val awake: StateFlow<Boolean> = pulsing.asStateFlow()
+    val awake: StateFlow<Boolean> = keeping.asStateFlow()
 
     fun carAnswered() {
         lastSign.value = time.markNow()
@@ -31,25 +31,25 @@ class KeepAwake(private val time: TimeSource, private val needed: Flow<Boolean>,
             lastSign.value = time.markNow()
             try {
                 while (true) {
-                    pulse(ready)
+                    waitForTheCar(ready)
                     lastSign.first { it.elapsedNow() < WatchIntervals.AWAKE_FOR }
                 }
             } catch (_: LinkClosedException) {
-                log("keep-awake pulse ended: the link closed")
+                log("keep-awake ended: the link closed")
             } finally {
-                pulsing.value = false
+                keeping.value = false
             }
         }
 
-    private suspend fun pulse(ready: ReadyAdapter) {
-        log("keep-awake pulse every ${WatchIntervals.PULSE_EVERY}, until the car is silent for ${WatchIntervals.AWAKE_FOR}")
-        pulsing.value = true
+    private suspend fun waitForTheCar(ready: ReadyAdapter) {
+        log("keep-awake started, until the car is silent for ${WatchIntervals.AWAKE_FOR}")
+        keeping.value = true
         while (lastSign.value.elapsedNow() < WatchIntervals.AWAKE_FOR) {
-            ready.nudge()
+            if (pulses) ready.nudge()
             delay(WatchIntervals.PULSE_EVERY)
         }
-        pulsing.value = false
-        log("keep-awake pulse stopped: the car was silent for ${WatchIntervals.AWAKE_FOR}")
+        keeping.value = false
+        log("keep-awake stopped: the car was silent for ${WatchIntervals.AWAKE_FOR}")
     }
 
     private fun log(message: String) = log.write(LogTopic.Ble, message)

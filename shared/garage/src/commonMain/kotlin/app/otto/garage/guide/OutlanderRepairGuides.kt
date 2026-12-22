@@ -19,7 +19,7 @@ private const val HOT_FLUID = "The fluid and exhaust are hot enough to burn you.
 private const val WHEELS_ON_THE_GROUND = "Never start the engine or move the lever while the car is raised. The wheels turn, and the car can fall."
 
 private val MIVEC_24 = listOf(outlander(2014..2020, liters = 2.4))
-private val CVT_8 = listOf(outlander(2016..2020, liters = 2.4))
+internal val CVT_8 = listOf(outlander(2016..2020, liters = 2.4))
 
 internal val OUTLANDER_REPAIR_GUIDES = listOf(
     RepairGuide(

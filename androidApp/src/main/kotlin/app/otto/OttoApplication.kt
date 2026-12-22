@@ -4,7 +4,6 @@ import android.app.Application
 import app.otto.backend.WantedBuildsSource
 import app.otto.background.BackgroundControls
 import app.otto.background.BackgroundHost
-import app.otto.background.BackgroundWork
 import app.otto.background.LinkGate
 import app.otto.background.backgroundWork
 import app.otto.background.createDriveAlertChannel
@@ -19,6 +18,7 @@ import app.otto.backend.ShownActivity
 import app.otto.ble.BleRadio
 import app.otto.ble.DongleCompanion
 import app.otto.ble.dongleCompanion
+import app.otto.ble.keepOnlyTheHeldDongle
 import app.otto.car.VpicVinDecoder
 import app.otto.cartools.GarageNameBook
 import app.otto.crash.CrashCollection
@@ -80,6 +80,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import okhttp3.OkHttpClient
@@ -190,13 +191,14 @@ open class OttoApplication : Application(), BackgroundHost {
     }
 
     val dataDeletion: DataDeletion by lazy {
-        val own = androidFiles(garageCopies, sharedDebugLog(this), sharedLogbooks(this), cameraShot(this).file, carPhotos, debugLog)
+        val own = androidFiles(filesDir, garageCopies, sharedDebugLog(this), sharedLogbooks(this), cameraShot(this).file, carPhotos, dongleCompanion, debugLog)
         graph.dataDeletion(vendorWiring.installToken(this), vendorWiring.installRemoval(), account::forgetOnPhone, own, Dispatchers.IO)
     }
 
     override val background: BackgroundControls by lazy {
         BackgroundControls(
-            work = backgroundWork(graph.currentCall.call, graph.carWatch.state, graph.garage.garage).stateIn(scope, SharingStarted.Eagerly, BackgroundWork.None),
+            workOnceKnown = backgroundWork(graph.currentCall.call, graph.carWatch.stateOnceRestored, graph.garage.garage).stateIn(scope, SharingStarted.Eagerly, null),
+            keepsPhoneAwake = graph.carWatch.keepsPhoneAwake,
             hangUp = graph.currentCall::end,
             disconnect = graph.carWatch::disconnect,
             adapterNearby = graph.carWatch::adapterNearby,
@@ -216,10 +218,11 @@ open class OttoApplication : Application(), BackgroundHost {
         createRecallChannel()
         fetchPushToken(graph.pushToken)
         scope.launch { graph.driveAlerts { alert, make, silent -> postDriveAlert(alert, make, units, debugLog, silent) }.run() }
+        scope.launch { dongleCompanion.keepOnlyTheHeldDongle(graph.carWatch.stateOnceRestored) }
         clips.decodeAhead()
         scope.launch { appUpdates.run() }
         scope.launch {
-            keepServiceStarted(background.work, linkGate.appShown, start = { work -> startOttoService(work, background) }, stopped = background.refusal::clear)
+            keepServiceStarted(background.workOnceKnown.filterNotNull(), linkGate.appShown, start = { work -> startOttoService(work, background) }, stopped = background.refusal::clear)
         }
     }
 }

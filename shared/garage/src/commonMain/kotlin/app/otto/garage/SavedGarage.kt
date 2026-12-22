@@ -5,12 +5,14 @@ import app.otto.obd.LogTopic
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.jvm.JvmInline
 import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 
 @JvmInline
@@ -70,9 +72,11 @@ class SavedGarage(private val store: GarageStore, private val log: DebugLog = De
         }
     }
 
-    private suspend inline fun <T> locked(work: () -> T): T = lock.withLock {
-        if (eraseOwed()) eraseNow()
-        work()
+    private suspend fun <T> locked(work: suspend () -> T): T = lock.withLock {
+        withContext(NonCancellable) {
+            if (eraseOwed()) eraseNow()
+            work()
+        }
     }
 
     private suspend fun <T> saved(change: (Garage) -> Pair<Garage, T>): T {

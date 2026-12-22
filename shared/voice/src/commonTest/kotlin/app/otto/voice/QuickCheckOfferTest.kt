@@ -27,6 +27,7 @@ class QuickCheckOfferTest {
         var stamps = 0
         var modelRequestsWhenSaved: Int? = null
         var model: FakeLanguageModel? = null
+        override val fluidLeaks: FluidLeakBook = NoFluidLeaks
 
         override fun car() = CarSnapshot.NotScanned("GTI", setup, id = CarId("GTI"))
 

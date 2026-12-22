@@ -89,6 +89,18 @@ class DistilAnswerTest {
     }
 
     @Test
+    fun aDiagnosisWithNoNewsHasNoRepairAnswer() {
+        val answer = of("""{"note": "n", "changes": [], "repairs": [{"number": 1, "worked": "no_news"}, {"number": 2, "kind": "oil_pan_gasket", "worked": "no_news"}]}""")
+        assertEquals(emptyList(), answer?.repairs)
+    }
+
+    @Test
+    fun anAnswerWithNoKindIsAboutTheRepairAlreadyRecorded() {
+        val answer = of("""{"note": "n", "changes": [], "repairs": [{"number": 1, "worked": "yes"}, {"number": 2, "worked": "yes"}]}""")
+        assertEquals(listOf(RepairAnswer(misfire, RepairKind.IgnitionCoil, RepairWorked.Yes)), answer?.repairs)
+    }
+
+    @Test
     fun aRepairThatNamesNoListedDiagnosisOrNoKnownKindOrAnswerIsDropped() {
         val answer = of(
             """{"note": "n", "changes": [], "repairs": [

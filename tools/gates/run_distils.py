@@ -34,6 +34,7 @@ CODE = re.compile(r"[PCBU][0-3][0-9A-F]{3}")
 EXPECTS = {"profile", "profile_absent", "changes_not_matching", "most_changes", "diagnosis_codes", "diagnosis_first_kinds", "diagnosis_symptom", "diagnosis_absent", "repairs"}
 DIAGNOSIS_EXPECTS = ("diagnosis_codes", "diagnosis_first_kinds", "diagnosis_symptom")
 REPAIR_FIELDS = ("number", "kind", "worked")
+NO_NEWS = "no_news"
 
 
 def checked_expect(name: str, case: dict) -> dict:
@@ -70,6 +71,11 @@ def checked_expect(name: str, case: dict) -> dict:
     return expect
 
 
+def repaired_in(spec: dict) -> dict[int, str]:
+    """The repair already recorded for each listed diagnosis, by its number."""
+    return {number: listed["repair"] for number, listed in enumerate(spec.get("diagnoses", []), 1) if listed.get("repair")}
+
+
 def load(bodies: Path, cases: Path, wanted: list[str], endpoint_url: str) -> list[dict]:
     """Every dumped case, or the --case ones, each with its Converse URL, model, body and expectations."""
     names = wanted or sorted(p.stem for p in bodies.glob("*.json"))
@@ -85,7 +91,7 @@ def load(bodies: Path, cases: Path, wanted: list[str], endpoint_url: str) -> lis
         dump, spec = json.loads(dumped.read_text(encoding="utf-8")), json.loads(case.read_text(encoding="utf-8"))
         model = run_gates.priced_model(name, dump["model"])
         loaded.append({"name": name, "url": run_gates.converse_url(endpoint_url, model), "model": model,
-                       "body": dump["body"], "expect": checked_expect(name, spec), "min_passes": spec.get("min_passes")})
+                       "body": dump["body"], "expect": checked_expect(name, spec), "repaired": repaired_in(spec), "min_passes": spec.get("min_passes")})
     return loaded
 
 
@@ -104,7 +110,7 @@ def ask(url: str, key: str, body: dict) -> tuple[dict, dict]:
     return inputs[0], reply["usage"]
 
 
-def answer_of(answer: dict) -> dict:
+def answer_of(answer: dict, repaired: dict[int, str]) -> dict:
     """The distil answer as the app reads it: a note, a list of change objects, and the profile slots set to a value."""
     if not isinstance(answer, dict) or not isinstance(answer.get("changes"), list):
         raise ValueError("the answer is not an object with a changes list")
@@ -115,7 +121,7 @@ def answer_of(answer: dict) -> dict:
         raise ValueError("the profile is not an object")
     return {"note": str(answer.get("note", "")), "changes": answer["changes"],
             "profile": {slot: value for slot, value in profile.items() if value is not None},
-            "diagnosis": diagnosis_of(answer.get("diagnosis")), "repairs": repairs_of(answer.get("repairs"))}
+            "diagnosis": diagnosis_of(answer.get("diagnosis")), "repairs": repairs_of(answer.get("repairs"), repaired)}
 
 
 def diagnosis_of(diagnosis) -> dict | None:
@@ -128,10 +134,11 @@ def diagnosis_of(diagnosis) -> dict | None:
     return {"codes": codes, "symptom": symptom, "kinds": kinds} if kinds and (codes or symptom) else None
 
 
-def repairs_of(repairs) -> list[dict]:
-    """The repairs the answer says were done, each with its case number, its kind and whether it worked."""
-    listed = repairs if isinstance(repairs, list) else []
-    return [{field: repair.get(field) for field in REPAIR_FIELDS} for repair in listed if isinstance(repair, dict)]
+def repairs_of(repairs, repaired: dict[int, str]) -> list[dict]:
+    """The repairs the answer says were done: no entry for a case with no news, and the case's own repair when the answer names none."""
+    listed = [repair for repair in repairs if isinstance(repair, dict)] if isinstance(repairs, list) else []
+    return [{"number": repair.get("number"), "kind": repair.get("kind") or repaired.get(repair.get("number")), "worked": repair.get("worked")}
+            for repair in listed if repair.get("worked") != NO_NEWS]
 
 
 def failed(expect: dict, answer: dict) -> str | None:
@@ -191,7 +198,7 @@ def one_run(case: dict, key: str, send, ledger: prices.Ledger) -> tuple[str | No
     try:
         reply, usage = send(case["url"], key, case["body"])
         ledger.charge(SPEND_BUCKET, case["model"], usage)
-        answer = answer_of(reply)
+        answer = answer_of(reply, case["repaired"])
     except urllib.error.HTTPError as e:
         if e.code in run_gates.FATAL_STATUS:
             said = e.read().decode("utf-8", "replace")[:run_gates.SHOWN_CHARS]

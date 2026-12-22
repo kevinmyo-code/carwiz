@@ -1,5 +1,6 @@
 package app.otto.garage.guide
 
+import app.otto.model.Build
 import app.otto.model.CarDetails
 import app.otto.model.Engine
 import app.otto.model.Fuel
@@ -8,9 +9,9 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 class BmwBSeriesRepairGuidesTest {
-    private fun guides(model: String, year: Int, liters: Double, make: String = "BMW"): List<String> =
+    private fun guides(model: String, year: Int, liters: Double, make: String = "BMW", trim: String? = null): List<String> =
         RepairGuides(BMW_B_SERIES_REPAIR_GUIDES)
-            .forCar(CarDetails(make, model, year, Engine.Combustion(liters, null), Fuel.Gasoline)).map { it.id }
+            .forCar(CarDetails(make, model, year, Engine.Combustion(liters, null), Fuel.Gasoline, Build(trim = trim))).map { it.id }
 
     @Test
     fun anEarlyB58GetsEveryB58Guide() {
@@ -36,6 +37,8 @@ class BmwBSeriesRepairGuidesTest {
         assertEquals(emptyList(), guides("328i", 2016, 2.0))
         assertEquals(emptyList(), guides("335i", 2016, 3.0))
         assertEquals(emptyList(), guides("X4", 2018, 3.0))
+        assertEquals(emptyList(), guides("X3", 2020, 3.0, trim = "X3 M"))
+        assertEquals(emptyList(), guides("X4", 2021, 3.0, trim = "X4 M/M Competition"))
         assertEquals(emptyList(), guides("GR Supra", 2021, 3.0, make = "Toyota"))
     }
 

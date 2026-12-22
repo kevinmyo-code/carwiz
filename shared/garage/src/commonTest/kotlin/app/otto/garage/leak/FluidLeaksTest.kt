@@ -1,0 +1,94 @@
+package app.otto.garage.leak
+
+import app.otto.garage.guide.checkedRepairGuides
+import app.otto.garage.playbook.CarMatch
+import app.otto.model.CarDetails
+import app.otto.model.Engine
+import app.otto.model.Fuel
+import app.otto.model.LeakingFluid
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertTrue
+
+class FluidLeaksTest {
+    private val n52 = Engine.Combustion(liters = 3.0, cylinders = 6)
+
+    private fun parts(model: String, year: Int, engine: Engine? = n52): List<Pair<String, LeakingFluid>> =
+        checkedFluidLeaks.forCar(CarDetails("BMW", model, year, engine, Fuel.Gasoline)).map { it.part to it.fluid }
+
+    @Test
+    fun anN52ThreeSeriesGetsItsSpotsInCheckOrder() {
+        assertEquals(
+            listOf(
+                "Valve cover gasket" to LeakingFluid.EngineOil,
+                "Oil filter housing gasket" to LeakingFluid.EngineOil,
+                "Electric water pump and thermostat" to LeakingFluid.Coolant,
+            ),
+            parts("328i", 2008),
+        )
+    }
+
+    @Test
+    fun anN52FiveSeriesGetsTheOilSpotsOnly() {
+        assertEquals(listOf("Valve cover gasket" to LeakingFluid.EngineOil, "Oil filter housing gasket" to LeakingFluid.EngineOil), parts("528i", 2009))
+    }
+
+    @Test
+    fun aCarOutsideTheTableGetsNoSpots() {
+        assertEquals(emptyList(), parts("328i", 2014))
+        assertEquals(emptyList(), checkedFluidLeaks.forCar(CarDetails("Honda", "Accord", 2016, null, null)))
+        assertEquals(emptyList(), checkedFluidLeaks.forCar(CarDetails.None))
+    }
+
+    @Test
+    fun aSpotThatNamesAnEngineSizeStaysSilentUntilTheEngineIsKnown() {
+        assertEquals(emptyList(), parts("X3", 2008, engine = null))
+        assertEquals(2, parts("X3", 2008).size)
+    }
+
+    @Test
+    fun everyGuideASpotNamesIsAShippedGuide() {
+        val named = checkedFluidLeaks.all.mapNotNull { it.guide }.toSet()
+        assertEquals(emptySet(), named - checkedRepairGuides.all.map { it.id }.toSet())
+    }
+
+    @Test
+    fun everyGuideASpotNamesFitsACarTheSpotFits() {
+        checkedFluidLeaks.all.filter { it.guide != null }.forEach { leak ->
+            val guide = checkedRepairGuides.named(leak.guide!!)!!
+            assertTrue(leak.cars.any { it in guide.cars }, "${leak.part} names ${leak.guide}, which shares none of its cars")
+        }
+    }
+
+    private fun oilSpots(make: String, model: String, year: Int, liters: Double): List<String> =
+        checkedFluidLeaks.forCar(CarDetails(make, model, year, Engine.Combustion(liters = liters, cylinders = 4), Fuel.Gasoline))
+            .filter { it.fluid == LeakingFluid.EngineOil }.map { it.part }
+
+    @Test
+    fun eachTesterCarWithACheckedSourceGetsItsOwnSpots() {
+        assertEquals(listOf("Valve cover gasket", "Cam angle sensor O-ring", "Front cam and crankshaft seals"), oilSpots("Mazda", "Miata", 1995, 1.8))
+        assertEquals(listOf("Valve cover gasket", "Front cam and crankshaft seals"), oilSpots("Mazda", "Miata", 2001, 1.8))
+        assertEquals(listOf("Valve cover gasket", "Oil filter adapter seals", "Oil pan gasket"), oilSpots("Jeep", "Cherokee", 1995, 4.0))
+        assertEquals(listOf("Front crankshaft oil seal"), oilSpots("Mitsubishi", "Lancer Evolution", 2010, 2.0))
+        assertEquals(listOf("VTEC solenoid gaskets"), oilSpots("Honda", "Civic", 1999, 1.6))
+        assertEquals(listOf("Valve cover gasket", "Front crankshaft seal"), oilSpots("Nissan", "240SX", 1993, 2.4))
+        assertEquals(listOf("Oil pan seal"), oilSpots("Ford", "F-150", 2018, 3.5))
+        assertEquals(listOf("Valve cover gasket"), oilSpots("BMW", "328i", 1997, 2.8))
+        assertEquals(listOf("Valve cover gasket", "Oil filter housing gasket"), oilSpots("BMW", "330i", 2003, 3.0))
+        assertEquals(listOf("Valve cover gasket and plug tube seals"), oilSpots("BMW", "M3", 2004, 3.2))
+        assertEquals(listOf("Turbo band clamp", "Oil filter housing"), oilSpots("BMW", "340i", 2017, 3.0))
+        assertEquals(listOf("Oil filter housing" to LeakingFluid.Coolant), parts("330i", 2020, Engine.Combustion(liters = 2.0, cylinders = 4)))
+    }
+
+    @Test
+    fun aSpotMissingWhatTheVoiceToolNeedsIsRefused() {
+        val leak = FluidLeak("Water pump", LeakingFluid.Coolant, listOf(CarMatch("Jeep", setOf("Cherokee"), 1991..2001)), "Look at the weep hole.", null, "https://example.com/pump")
+        listOf(
+            { leak.copy(part = " ") },
+            { leak.copy(cars = emptyList()) },
+            { leak.copy(look = "") },
+            { leak.copy(source = "http://example.com/pump") },
+        ).forEach { build -> assertFailsWith<IllegalArgumentException> { build() } }
+    }
+}

@@ -27,7 +27,6 @@ internal val BMW_B_SERIES_OWNER_REPORTS: List<PlaybookVariant> = listOf(
         OwnerReports(
             listOf(
                 "https://www.b58racing.com/guides/b58-common-problems",
-                "https://bmwtuning.co/the-5-most-common-bmw-b58-engine-problems/",
                 "https://f30.bimmerpost.com/forums/showthread.php?p=32736751",
             ),
         ),
@@ -45,7 +44,6 @@ internal val BMW_B_SERIES_OWNER_REPORTS: List<PlaybookVariant> = listOf(
             listOf(
                 "https://www.b58racing.com/guides/b58-spark-plugs-and-coils",
                 "https://f30.bimmerpost.com/forums/showthread.php?p=30830148",
-                "https://bmwtuning.co/bmw-b58-faq/",
             ),
         ),
     ),
@@ -62,19 +60,8 @@ internal val BMW_B_SERIES_OWNER_REPORTS: List<PlaybookVariant> = listOf(
             listOf(
                 "https://www.b58racing.com/guides/b58-charge-pipe-install",
                 "https://www.b58racing.com/guides/b58-common-problems",
-                "https://bmwtuning.co/b58-chargepipe-upgrade/",
             ),
         ),
-    ),
-    PlaybookVariant(
-        B46_B48_CARS,
-        codes("P0299"),
-        "On the B46 and B48, the plastic charge pipe from the turbo to the throttle body can crack all at once, not " +
-            "slowly, and more boost than stock makes it more likely. It's less common than on many other BMW turbo " +
-            "engines. A big crack lets the boost escape, so the car feels weak, and a bad one can leave it needing a " +
-            "tow. Test: with the engine cold and off, follow the pipe from the turbo to the throttle body and feel for " +
-            "a crack or a joint that has come apart. A smoke test finds a small one. Fix: a new pipe, often aluminum.",
-        OwnerReports(listOf("https://bmwtuning.co/bmw-b48-charge-pipe-upgrade-guide/")),
     ),
     PlaybookVariant(
         B58_CARS_AND_SUPRA,

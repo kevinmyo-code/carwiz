@@ -16,9 +16,8 @@ internal val BMW_LEAK_MAPS = listOf(
         ),
         source = OwnerReports(
             listOf(
-                "https://catatwo.github.io/e46vault/problems/vacuum-leaks",
+                "https://www.zhpmafia.com/forums/archive/index.php/t-8303.html",
                 "https://www.fcpeuro.com/blog/how-to-replace-a-bmw-330xi-pcv-system-m52tu-and-m54",
-                "https://bmwtuning.co/m54-engine-problems/",
             ),
         ),
     ),
@@ -92,7 +91,6 @@ internal val BMW_LEAK_MAPS = listOf(
                 "https://static.nhtsa.gov/odi/tsbs/2023/MC-10245365-0001.pdf",
                 "https://static.nhtsa.gov/odi/tsbs/2020/MC-10176363-9999.pdf",
                 "https://www.b58racing.com/guides/b58-common-problems",
-                "https://bmwtuning.co/b58-chargepipe-upgrade/",
             ),
         ),
     ),

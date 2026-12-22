@@ -5,7 +5,10 @@ import app.otto.garage.CallLive
 import app.otto.garage.CallRead
 import app.otto.garage.LiveSample
 import app.otto.garage.LiveStatus
+import app.otto.model.CarDetails
 import app.otto.model.CarId
+import app.otto.model.Engine
+import app.otto.model.Fuel
 import app.otto.model.Units
 import app.otto.obd.LivePid
 import app.otto.obd.OxygenSensorLayout
@@ -64,6 +67,18 @@ class GarageCarToolsTest {
         val tools = tools(CallLive.Off, { garageCar })
         garageCar = CarSnapshot.NotScanned("GTI", nothingMissing, id = CarId("GTI"))
         assertEquals(CarSnapshot.NotScanned("GTI", nothingMissing, id = CarId("GTI")), tools.car())
+    }
+
+    @Test
+    fun anOilLeakOnAnN52GetsItsCheckedSpotsAndTheirGuides() = runTest {
+        val n52 = nothingMissing.copy(details = CarDetails("BMW", "328i", 2008, Engine.Combustion(3.0, 6), Fuel.Gasoline))
+        val said = tools(CallLive.Off, { CarSnapshot.NotScanned("328i", n52, id = CarId("328i")) })
+            .run(ModelEvent.ToolCall("check_fluid_leak", mapOf("fluid" to "engine_oil")), KnownIssues(NoKnowledge)).told
+        assertEquals(
+            listOf("Guide: n52-valve-cover-gasket.", "Guide: n52-oil-filter-housing-gasket."),
+            said.lines().filter { it.first().isDigit() }.map { it.substring(it.indexOf("Guide:")) },
+            said,
+        )
     }
 
     @Test

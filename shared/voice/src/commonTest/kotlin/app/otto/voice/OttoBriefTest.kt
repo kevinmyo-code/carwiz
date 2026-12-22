@@ -387,7 +387,7 @@ class OttoBriefTest {
     fun ottoSaysWhatHeCanDoWhenAsked() {
         assertTrue(
             "If the user asks what you can do, say in one or two sentences that you can read and explain trouble codes, watch " +
-                "live data while they drive, check maintenance, look at a photo, and help set up an adapter." in instructions,
+                "live data while they drive, check maintenance, look at a photo, help track down a leak, and help set up an adapter." in instructions,
             instructions,
         )
     }

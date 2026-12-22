@@ -1,25 +1,25 @@
 package app.otto.garage.playbook
 
 private const val PURGE_VALVE_UNDER_WARRANTY =
-    "After years of use, the purge valve on these BMWs, which feeds fuel tank vapor to the engine, can develop faults, " +
-        "BMW found. Signs are a hard start, a rough idle, and a metallic noise from the valve. Test: with the engine " +
-        "warm and idling, close off the line from that valve to the engine for a moment; if the short-term fuel trim " +
-        "falls back toward zero, the valve leaks. Fix: a new valve. BMW extended the warranty on this valve to 15 years " +
-        "or 150,000 miles on the cars it lists by VIN, so ask a dealer to check yours before you pay."
+    "The purge valve on these BMWs, which feeds fuel tank vapor to the engine, can fail with age, BMW found. Signs are " +
+        "a hard start, a rough idle, and a metallic noise from the valve. Test: with the engine warm and idling, close " +
+        "off the line from that valve to the engine for a moment; if the short-term fuel trim falls back toward zero, " +
+        "the valve leaks. A plug-in hybrid stops its engine at idle, so leave that to a shop. Fix: a new valve. BMW " +
+        "extended its warranty to 15 years or 150,000 miles on the cars it lists by VIN, so ask a dealer before you pay."
 
-internal val BMW_B_SERIES_BULLETIN_VARIANTS: List<PlaybookVariant> = listOf(
-    PlaybookVariant(PURGE_VALVE_WARRANTY.cars, codes("P0171", "P0441"), PURGE_VALVE_UNDER_WARRANTY, PURGE_VALVE_WARRANTY.source),
-    PlaybookVariant(PURGE_VALVE_WARRANTY_2017.cars, codes("P0171", "P0441"), PURGE_VALVE_UNDER_WARRANTY, PURGE_VALVE_WARRANTY_2017.source),
-    PlaybookVariant(PURGE_VALVE_WARRANTY_530I.cars, codes("P0171", "P0441"), PURGE_VALVE_UNDER_WARRANTY, PURGE_VALVE_WARRANTY_530I.source),
+private val PURGE_VALVE_WARRANTY_VARIANTS =
+    PURGE_VALVE_WARRANTIES.map { PlaybookVariant(it.cars, codes("P0171", "P0441"), PURGE_VALVE_UNDER_WARRANTY, it.source) }
+
+internal val BMW_B_SERIES_BULLETIN_VARIANTS: List<PlaybookVariant> = PURGE_VALVE_WARRANTY_VARIANTS + listOf(
     PlaybookVariant(
-        (B46_B48_CARS.named("330i").madeIn(2018..2018) + B46_B48_CARS.named("230i", "430i", "X1", "X2").madeIn(2018..2019) +
-            B58_CARS.named("340i", "440i", "M240i", "740i", "740Li").madeIn(2016..2019)),
+        FIRST_PURGE_VALVE_WARRANTY.cars,
         codes("P0171", "P0441"),
         "On B46, B48, and B58 BMWs built up to March 2019, BMW found the purge valve, which feeds fuel tank vapor to the " +
-            "engine, can break inside. The thin reed at its outlet tears, so extra vapor and air leak in and the mixture " +
-            "reads lean. Test: listen near the valve for very loud clicking, and with the engine warm and idling, close " +
-            "off the line from the valve to the engine for a moment; if the short-term fuel trim falls back toward zero, " +
-            "the valve leaks. A shop can look at the reed with a borescope. Fix: a new purge valve.",
+            "engine, can break inside and leak. Test: listen near the valve for very loud clicking. With the engine warm " +
+            "and idling, close off the line from the valve to the engine; if the short-term fuel trim falls back toward " +
+            "zero, the valve leaks. A shop can look inside it with a borescope. Fix: a new purge valve. In bulletin " +
+            "${FIRST_PURGE_VALVE_WARRANTY.number}, BMW extended its warranty to 15 years or 150,000 miles on the cars it " +
+            "lists by VIN, so ask a dealer before you pay.",
         PURGE_VALVE_BREAKS.source,
     ),
     PlaybookVariant(
@@ -30,11 +30,12 @@ internal val BMW_B_SERIES_BULLETIN_VARIANTS: List<PlaybookVariant> = listOf(
             CarMatch("BMW", setOf("540i", "540i xDrive"), 2018..2020),
         ),
         codes("P0442", "P0456"),
-        "On these X3, X4, and 5 Series cars, BMW found the fuel vapor leak detector, a small module by the charcoal " +
-            "canister called the NVLD, or its hose can fail with age and make a small leak of its own. Test: tighten or " +
-            "replace the fuel cap first and clear the code. If it comes back, ask for a smoke test that includes the " +
-            "leak detector and its hose. Fix: a new leak detector with its hose. BMW extended the warranty on that part " +
-            "to 15 years or 150,000 miles on the cars it lists by VIN, so ask a dealer to check yours first.",
+        "On these X3, X4, and 5 Series cars, BMW found the fuel vapor leak detector, the NVLD module by the charcoal " +
+            "canister, or its hose can fail with age and leak. Test: tighten or replace the fuel cap first and clear the " +
+            "code. If it comes back, ask for a smoke test that includes the leak detector. Fix: a new leak detector with " +
+            "its hose. BMW extended its warranty to 15 years or 150,000 miles on the cars it lists by VIN, so ask a dealer " +
+            "first. On an X3 or 5 Series built by October 20, 2017, also ask about the free fix for the detector's " +
+            "temperature sensor.",
         Bulletin("BMW", "SI B01 09 21", 11035498),
     ),
     PlaybookVariant(
@@ -128,12 +129,12 @@ internal val BMW_B_SERIES_BULLETIN_VARIANTS: List<PlaybookVariant> = listOf(
     PlaybookVariant(
         FROZEN_THROTTLE.cars,
         codes("P0638", "P2112"),
-        "On X1, X2, 228i, and M235i cars built up to November 9, 2019, BMW found the throttle can freeze shut when the " +
-            "car sits at 23 degrees Fahrenheit or colder. After the start, the engine light comes on and the engine " +
-            "won't go past about 800 to 1,200 rpm. A BMW scanner shows 10170C or 100213. Test: ask how cold it was. If " +
-            "the fault came right after a cold start and is gone once the engine is warm, ice is the likely cause, not " +
-            "a bad throttle. Fix: a dealer software update that moves the throttle several times during a cold start " +
-            "to break the ice.",
+        "On the 2020 X1, X2, 228i, and M235i and the 2019 X2 M35i, built up to November 9, 2019, BMW found the throttle " +
+            "can freeze shut when the car sits at 23 degrees Fahrenheit or colder. The engine light comes on, and the " +
+            "engine won't go past about 800 to 1,200 rpm. A BMW scanner shows 10170C or 100213. Test: ask how cold it was. " +
+            "If the fault came right after a cold start and is gone once the engine is warm, ice is likely, not a bad " +
+            "throttle. Fix: a dealer software update that moves the throttle several times during a cold start to break " +
+            "the ice.",
         FROZEN_THROTTLE.source,
     ),
     PlaybookVariant(
@@ -159,11 +160,12 @@ internal val BMW_B_SERIES_BULLETIN_VARIANTS: List<PlaybookVariant> = listOf(
     PlaybookVariant(
         HYBRID_MISFIRE_SOFTWARE.cars,
         codes("P0300", "P0301", "P0302", "P0303", "P0304"),
-        "On the 330e and 530e plug-in hybrids, BMW found engine computer software that can misjudge the mixture as too " +
-            "rich, which can lead to misfires under moderate throttle. Cylinder 1 is always in the list. A BMW scanner " +
-            "shows 140110. Test: look at the freeze frame; a cylinder 1 misfire at medium load on a car that otherwise " +
-            "runs smoothly fits this. Fix: newer software. BMW made it a free service action, so ask a dealer if yours " +
-            "is still open. If the misfire returns after it, have the dealer take it up with BMW.",
+        "On 330e, 530e, and X3 xDrive30e plug-in hybrids built from September 24, 2018 to August 30, 2022, BMW found " +
+            "engine computer software that can misjudge the mixture as too rich, which can lead to misfires under moderate " +
+            "throttle. Cylinder 1 is always in the list. A BMW scanner shows 140110. Test: look at the freeze frame; a " +
+            "cylinder 1 misfire at medium load on a car that otherwise runs smoothly fits this. Fix: newer software. BMW " +
+            "made it a free service action, so ask a dealer if yours is still open. If the misfire returns after it, have " +
+            "the dealer take it up with BMW.",
         HYBRID_MISFIRE_SOFTWARE.source,
     ),
     PlaybookVariant(
@@ -181,11 +183,11 @@ internal val BMW_B_SERIES_BULLETIN_VARIANTS: List<PlaybookVariant> = listOf(
         LOST_CRANK_SIGNAL.cars,
         codes("P0335", "P0336", "P0420"),
         "On BMWs built through February 2019 with the B46, N20, N26, or N55 engine, BMW found that a crankshaft sensor " +
-            "signal that drops out while driving can damage the catalytic converter afterwards. So a converter code that " +
-            "follows a crankshaft code has a cause upstream. A BMW scanner shows 160001 or 160020 with 11A002. Test: " +
-            "read the freeze frame; a crankshaft fault above 1,000 rpm counts. Then check the sensor's plug and wires " +
-            "for damage. Fix: repair the wiring or replace the crankshaft sensor first, then have a shop look inside the " +
-            "converter, and update the software. A new converter alone can fail again.",
+            "signal that drops out while driving can damage the catalytic converter. A BMW scanner shows 160001 or 160020 " +
+            "with 11A002. If yours was built in May or June 2018, first ask a dealer about recall 18V-465, which replaces " +
+            "that sensor for free. Test: read the freeze frame; a crankshaft fault above 1,000 rpm counts. Then check the " +
+            "sensor's plug and wires. Fix: repair the wiring or replace the crankshaft sensor first, then have a shop look " +
+            "inside the converter, and update the software. A new converter alone can fail again.",
         LOST_CRANK_SIGNAL.source,
     ),
     PlaybookVariant(
