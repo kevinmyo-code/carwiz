@@ -12,6 +12,7 @@ import app.otto.garage.LogbookFormRead
 import app.otto.garage.LogbookShare
 import app.otto.garage.OdometerFormRead
 import app.otto.garage.RadioPermission
+import app.otto.garage.ScanShare
 import app.otto.garage.addByHand
 import app.otto.garage.deleteService
 import app.otto.garage.edit
@@ -20,6 +21,7 @@ import app.otto.garage.entryName
 import app.otto.garage.hasVinOf
 import app.otto.garage.intervalDistances
 import app.otto.garage.intervals
+import app.otto.garage.lastScanGuesses
 import app.otto.garage.logService
 import app.otto.garage.newCarId
 import app.otto.garage.read
@@ -131,6 +133,11 @@ class PhoneGarage internal constructor(
     }
 
     fun deleteService(car: GarageCarView, entry: StoredEntryView) = edit { it.deleteService(car.id, entry.entry) }
+
+    fun sharedScan(car: GarageCarView, vin: Boolean, guesses: Boolean): SharedScanView? =
+        saved.garage.value?.car(car.id)?.let { sharedScanView(it, ScanShare(vin, guesses), units) }
+
+    fun hasGuessToShare(car: GarageCarView): Boolean = saved.garage.value?.car(car.id)?.lastScanGuesses()?.isNotEmpty() == true
 
     fun sharedLogbook(car: GarageCarView, vin: Boolean, details: Boolean, codes: Boolean): SharedLogbookView? =
         saved.garage.value?.car(car.id)?.let { sharedLogbookView(it, LogbookShare(vin, details, codes), units, Clock.System.now()) }

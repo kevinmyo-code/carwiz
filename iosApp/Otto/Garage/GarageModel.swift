@@ -84,7 +84,7 @@ final class GarageModel: ObservableObject {
     }
 
     func pdfFile(_ name: String) throws -> URL {
-        URL(fileURLWithPath: try sharedFiles.logbook(name: name))
+        URL(fileURLWithPath: try sharedFiles.pdf(name: name))
     }
 
     var intervalDistances: ClosedRange<Int> {
