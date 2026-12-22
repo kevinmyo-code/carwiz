@@ -38,6 +38,8 @@ class CarOnAdapter(private val garage: SavedGarage, private val movedToAnotherCa
 
     internal fun connectTarget(garage: Garage): CarId? = record.value.connectTarget(garage)
 
+    internal fun targetOf(use: ScanUse, vin: Reading<Vin>): CarId? = record.value.hearing(vin, saved).targetOf(use, saved)
+
     internal fun restore(lastRead: CarId?) = record.update { it.copy(lastRead = it.lastRead ?: lastRead) }
 
     internal fun linkOpened() = change { if (callOnGuest && beforeDrop is LinkedCar.Guest) LinkedCar.Guest(vin = null) else LinkedCar.NotHeard }
@@ -81,9 +83,16 @@ class CarOnAdapter(private val garage: SavedGarage, private val movedToAnotherCa
     ) {
         fun garageCar(garage: Garage): CarId? = garage.carOn(car, lastRead)
 
+        fun targetOf(use: ScanUse, garage: Garage): CarId? = when {
+            car is LinkedCar.Guest -> null
+            use is ScanUse.Connect -> connectTarget(garage)
+            else -> use.target
+        }
+
         fun connectTarget(garage: Garage): CarId? = when (car) {
-            is LinkedCar.Named, LinkedCar.NoVin -> garageCar(garage)
-            LinkedCar.NotClaimed -> garage.ownCar?.takeIf(garage::givesNoVin)
+            is LinkedCar.Named -> garageCar(garage)
+            LinkedCar.NoVin -> garageCar(garage) ?: garage.ownCar?.takeUnless(garage::gaveItsVin)
+            LinkedCar.NotClaimed -> garage.ownCar?.takeUnless(garage::gaveItsVin)
             LinkedCar.NotHeard, LinkedCar.VinUnclear, is LinkedCar.GaveVin, is LinkedCar.Guest -> garage.ownCar
         }
 

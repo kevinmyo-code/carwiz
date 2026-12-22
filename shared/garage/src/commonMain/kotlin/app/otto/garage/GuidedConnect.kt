@@ -27,11 +27,11 @@ class GuidedConnect(
     private val choosing = Mutex()
     private var attempt: Attempt? = null
 
-    suspend fun connect(within: Duration): GuidedStep = connect(within, ScanUse.Own(scanning.onAdapter.connectTarget(garage.load())))
+    suspend fun connect(within: Duration): GuidedStep = connect(within, ScanUse.Connect(scanning.onAdapter.connectTarget(garage.load())))
 
     suspend fun readGuest(within: Duration, sinceCleared: SinceClearedAsk): GuidedStep = connect(within, ScanUse.Guest(sinceCleared))
 
-    suspend fun forgetOwnRead() = choosing.withLock { if (attempt?.use is ScanUse.Own) attempt = null }
+    suspend fun forgetOwnRead() = choosing.withLock { if (attempt?.use is ScanUse.Connect) attempt = null }
 
     private suspend fun connect(within: Duration, use: ScanUse): GuidedStep {
         val current = choosing.withLock {
@@ -57,17 +57,14 @@ class GuidedConnect(
         },
     )
 
-    private fun ScanUse.sameReadAs(other: ScanUse): Boolean = when (this) {
-        is ScanUse.Guest -> other is ScanUse.Guest
-        is ScanUse.Own -> this == other
-    }
+    private fun ScanUse.sameReadAs(other: ScanUse): Boolean = if (this is ScanUse.Guest) other is ScanUse.Guest else this == other
 
     private fun stage(): GuidedStage = if (scanning.state.value is ScanState.ReadingCar) GuidedStage.Reading else GuidedStage.Searching
 
     private suspend fun run(use: ScanUse): GuidedStep {
         val since = scanning.onAdapter.callMark
         val picked = garage.load().ownCar
-        if (use is ScanUse.Own) (scanning.state.value as? ScanState.NewCar)?.let { return needsName(link.value.heldAdapter, it.scan) }
+        if (use is ScanUse.Connect) (scanning.state.value as? ScanState.NewCar)?.let { return needsName(link.value.heldAdapter, it.scan) }
         val adapter = link.value.heldAdapter ?: when (val end = scanning.search(use.target) { seen -> seen.firstOrNull { it.looksLikeAdapter() } }) {
             is SearchEnd.Picked -> end.adapter
             is SearchEnd.Seen -> return GuidedStep.NoneLikely(end.adapters.size)

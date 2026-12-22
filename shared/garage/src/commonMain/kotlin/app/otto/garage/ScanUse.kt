@@ -11,6 +11,10 @@ sealed interface ScanUse {
         override val sinceCleared = SinceClearedAsk.Skip
     }
 
+    data class Connect(override val target: CarId?) : ScanUse {
+        override val sinceCleared = SinceClearedAsk.Skip
+    }
+
     data class Guest(override val sinceCleared: SinceClearedAsk) : ScanUse {
         override val target: CarId? = null
     }

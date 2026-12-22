@@ -81,7 +81,7 @@ class Scanning(
         onAdapter.reading(use, since)
         log("connect ${adapter.address} ${adapter.name}")
         val known = saved.adapters[adapter.address]
-        val end = when (val connection = read(adapter, known, ScanAsks(frameWantedFor(target?.let(FilingTarget::UserPicked)), use.sinceCleared))) {
+        val end = when (val connection = read(adapter, known, ScanAsks(frameWantedFor(use), use.sinceCleared))) {
             is Connection.Failed -> fail(connection.problem, target)
             is Connection.Open -> when (val outcome = connection.value) {
                 ScanOutcome.AdapterSilent -> fail(ScanProblem.AdapterSilent, target)
@@ -98,7 +98,7 @@ class Scanning(
 
     private suspend fun scanned(outcome: ScanOutcome.Scanned, use: ScanUse, mark: EraseMark, since: CallCarMark, prepare: (Garage) -> Garage): ReadEnd {
         val scan = heard(outcome.scan)
-        val target = use.target.takeUnless { onAdapter.linked is LinkedCar.Guest }
+        val target = onAdapter.targetOf(use, outcome.scan.vin)
         return if (filesOnOwnCar(use, since)) file(scan, target, mark, prepare) else look(scan, mark, prepare)
     }
 
@@ -250,7 +250,9 @@ class Scanning(
         }
     }
 
-    private fun frameWantedFor(target: FilingTarget?) = FrameWanted { vin, stored -> garage.load().wantsFrame(vin, stored, target) }
+    private fun frameWantedFor(use: ScanUse) = FrameWanted { vin, stored ->
+        garage.load().wantsFrame(vin, stored, onAdapter.targetOf(use, vin)?.let(FilingTarget::UserPicked))
+    }
 
     private fun refreshFrameWanted(ask: RefreshAsk) = FrameWanted { vin, stored ->
         garage.load().let { it.wantsFrame(vin, stored, it.refreshTarget((vin as? Reading.Read)?.value, onAdapter.garageCarGiving(vin), ask)) }

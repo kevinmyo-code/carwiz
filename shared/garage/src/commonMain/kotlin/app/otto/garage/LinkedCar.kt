@@ -36,9 +36,13 @@ internal fun LinkedCar.hearing(noVin: Reading.NotRead): LinkedCar = when (this) 
 }
 
 internal fun LinkedCar.whenReading(use: ScanUse, garage: Garage): LinkedCar = when (use) {
-    is ScanUse.Own -> if (this is LinkedCar.GaveVin || this is LinkedCar.Guest) this else use.target?.let(LinkedCar::Named) ?: this
+    is ScanUse.Own -> named(use.target)
+    is ScanUse.Connect -> named(use.target?.takeIf(garage::givesNoVin))
     is ScanUse.Guest -> if (garage.carThatGaveVin(this) != null) this else LinkedCar.Guest(givenVin)
 }
+
+private fun LinkedCar.named(target: CarId?): LinkedCar =
+    if (this is LinkedCar.GaveVin || this is LinkedCar.Guest) this else target?.let(LinkedCar::Named) ?: this
 
 internal fun LinkedCar.scannedFor(page: CarId, garage: Garage): LinkedCar = when (this) {
     is LinkedCar.GaveVin, is LinkedCar.Guest -> this
@@ -56,7 +60,9 @@ internal fun Garage.carOn(linked: LinkedCar, lastRead: CarId?): CarId? = when (l
     LinkedCar.NotHeard, LinkedCar.NotClaimed, is LinkedCar.Guest -> null
 }
 
-internal fun Garage.givesNoVin(car: CarId): Boolean = car(car)?.givesItsVin() == false
+internal fun Garage.givesNoVin(car: CarId): Boolean = car(car)?.let { it.vin == null || it.vinAnswer() == Reading.NotRead.NoData } == true
+
+internal fun Garage.gaveItsVin(car: CarId): Boolean = car(car)?.vinAnswer() is Reading.Read
 
 internal fun Garage.isSameCar(one: LinkedCar, other: LinkedCar, lastRead: CarId?): Boolean {
     val car = carOn(one, lastRead)
@@ -66,5 +72,4 @@ internal fun Garage.isSameCar(one: LinkedCar, other: LinkedCar, lastRead: CarId?
 private fun Garage.carThatGivesNoVin(lastRead: CarId?): CarId? =
     listOfNotNull(ownCar, lastRead).firstOrNull(::givesNoVin).takeUnless { selected is SelectedCar.AnotherCar }
 
-private fun SavedCar.givesItsVin(): Boolean =
-    vin != null && scans.map { it.reads.vin }.lastOrNull { it is Reading.Read || it == Reading.NotRead.NoData } != Reading.NotRead.NoData
+private fun SavedCar.vinAnswer(): Reading<Vin>? = scans.map { it.reads.vin }.lastOrNull { it is Reading.Read || it == Reading.NotRead.NoData }

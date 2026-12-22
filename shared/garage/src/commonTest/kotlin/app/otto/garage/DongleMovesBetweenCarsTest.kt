@@ -9,6 +9,7 @@ import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
@@ -63,6 +64,12 @@ class DongleMovesBetweenCarsTest {
     private fun carAnswers(vararg replies: Pair<String, String>) {
         radio.replies += replies
         radio.links.last().replies += replies
+    }
+
+    private fun TestScope.dongleIsPutAwayAndFoundAgain(watch: CarWatch) {
+        watch.disconnect()
+        runCurrent()
+        radio.sightings = flowOf(dongle)
     }
 
     private suspend fun TestScope.scanNowOnThePageOf(car: CarId, watch: CarWatch): CodesStep {
@@ -270,6 +277,34 @@ class DongleMovesBetweenCarsTest {
         dongleMovesTo(carWithNoVin)
         assertEquals(wagon, assertIs<GuidedStep.FirstRead>(watch.guided.connect(within = 8.seconds)).car)
         assertEquals(emptyList(), storedCodes(truck))
+    }
+
+    @Test
+    fun aCallThatConnectsBeforeTheFirstScanReadsTheCarWithNoVinAndNotThePickedCar() = runTest {
+        val watch = scannedInTheWagon()
+        saved.update { it.select(truck) }
+        dongleIsPutAwayAndFoundAgain(watch)
+        assertEquals(wagon, assertIs<GuidedStep.FirstRead>(watch.guided.connect(within = 30.seconds)).car)
+        assertEquals(emptyList(), storedCodes(truck))
+    }
+
+    @Test
+    fun aCallThatConnectsBeforeTheFirstScanAsksWhichCarItIsWhenThePickedCarGivesItsVinAndThisOneDoesNot() = runTest {
+        val watch = scannedInTheTruck()
+        radio.replies = carWithNoVin
+        dongleIsPutAwayAndFoundAgain(watch)
+        assertIs<GuidedStep.NeedsName>(watch.guided.connect(within = 30.seconds))
+        assertEquals(listOf(codes("P0420")), storedCodes(truck))
+    }
+
+    @Test
+    fun aCallThatConnectsReadsThePickedCarWhoseTypedVinNoScanHasRead() = runTest {
+        saved.update { it.add(wagon, "Wagon", corollaVin) }
+        radio.replies = carWithNoVin
+        val watch = watch()
+        watch.use(dongle)
+        assertEquals(wagon, assertIs<GuidedStep.FirstRead>(watch.guided.connect(within = 8.seconds)).car)
+        assertEquals(listOf(codes("P0133")), storedCodes(wagon))
     }
 
     @Test
