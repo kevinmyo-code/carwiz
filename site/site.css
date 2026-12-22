@@ -130,9 +130,8 @@ nav div a:not(:first-child){display:none}
 .open{grid-template-columns:1fr;gap:0}.say{padding-block:20px 40px}.stand .phone{max-width:290px}
 .call,.ask,.join,dl{grid-template-columns:1fr}.call{padding-top:64px}.call .phone{max-width:280px;margin-inline:auto;order:1}
 .foot small{margin-left:0}
-.story li{grid-template-columns:1fr;gap:28px}.story p{margin-top:12px}
-.moves .story li{grid-template-rows:auto 1fr;align-items:start;padding-top:max(28px,4svh)}
-.moves .story .words{min-height:25svh}
+.story h2{font-size:min(9.3vw,52px)}.story li{grid-template-columns:1fr;gap:16px}.story p{margin-top:12px}
+.moves .story li{grid-template-rows:max(180px,23svh) 1fr;align-items:start;padding-top:max(28px,4svh)}
 .moves .story .phone{width:min(66vw,30svh);transform-origin:50% 0}
 }
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.stand .phone:hover{translate:none}}
