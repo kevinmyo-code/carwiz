@@ -55,7 +55,7 @@ class FluidLeakToolTest {
     fun everyFluidOpensWithItsOwnWarning() = runTest {
         val warnings = mapOf(
             "engine_oil" to listOf("Check the oil level", "if there is smoke, stop and get the car towed"),
-            "coolant" to listOf("Never open the coolant cap while the engine is hot", "pull over and stop the engine"),
+            "coolant" to listOf("Never open the coolant cap while the engine is hot", "pull over and stop the engine", "keep pets and children away"),
             "transmission_fluid" to listOf("make the gears slip", "get the level checked before a long drive"),
             "gear_oil" to listOf("damage the gears", "get the level checked before a long drive"),
             "power_steering_fluid" to listOf("make the steering heavy", "get the level checked before a long drive"),
