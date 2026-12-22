@@ -22,6 +22,7 @@ import app.otto.voice.NoMaintenance
 import app.otto.voice.NoPortLocations
 import app.otto.voice.ReplyAudio
 import app.otto.voice.Speaker
+import app.otto.voicetest.checkup
 import kotlin.time.Duration
 import kotlin.time.Instant
 import kotlin.time.TimeSource
@@ -92,4 +93,5 @@ fun carTools(car: CarSnapshot = CarSnapshot.NoCar, setup: AdapterSetup = NoAdapt
     ownCar = { car.id },
     clearing = NoCodeClears,
     history = NoDriveHistory,
+    checkup = checkup(),
 )

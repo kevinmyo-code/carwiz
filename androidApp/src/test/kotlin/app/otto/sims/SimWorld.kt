@@ -43,6 +43,7 @@ import app.otto.voice.RecentTurnMarks
 import app.otto.voice.SaveConfirmations
 import app.otto.voice.SetupRetry
 import app.otto.voice.TurnTimer
+import app.otto.voicetest.checkup
 import kotlin.io.path.createTempDirectory
 import kotlin.random.Random
 import kotlin.time.Clock
@@ -100,6 +101,7 @@ class SimWorld(private val scenario: SimScenario) {
         ownCar = { saved.garage.value?.ownCar },
         clearing = watch.clearing,
         history = GarageDriveHistory(drives, { saved.garage.value?.ownCar }, { UNITS }, Clock.System::now) { ZONE },
+        checkup = checkup(),
     )
 
     suspend fun call(model: LanguageModel): SimRecord = try {

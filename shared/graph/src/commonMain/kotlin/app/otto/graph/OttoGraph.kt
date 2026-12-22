@@ -16,6 +16,7 @@ import app.otto.cartools.GarageIntroBook
 import app.otto.cartools.GarageMaintenanceBook
 import app.otto.cartools.GarageNameBook
 import app.otto.cartools.GaragePortLocations
+import app.otto.cartools.adapterLinkSeen
 import app.otto.cartools.adapterSeen
 import app.otto.cartools.carSnapshot
 import app.otto.backend.InstallRemoval
@@ -43,6 +44,7 @@ import app.otto.model.Units
 import app.otto.obd.DebugLog
 import app.otto.sync.AccountSync
 import app.otto.sync.SyncState
+import app.otto.voice.AppCheckup
 import app.otto.voice.AudioMode
 import app.otto.voice.CallCar
 import app.otto.voice.CallHistory
@@ -194,6 +196,7 @@ class OttoGraph(
         ownCar = { garage.garage.value?.ownCar },
         clearing = carWatch.clearing,
         history = GarageDriveHistory(drives, { garage.garage.value?.ownCar }, units, Clock.System::now, TimeZone::currentSystemDefault),
+        checkup = AppCheckup(phone) { adapterLinkSeen(carWatch.state.value, carWatch.drops.all) },
     )
 
     private val callParts = CallParts(carTools, guestReads, callMemory.recall, GarageCarChoice(garage), GarageIntroBook(garage), GarageNameBook(garage), GarageBuildFactsBook(garage, Clock.System::now))

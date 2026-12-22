@@ -214,6 +214,13 @@ enum class OttoTool(val toolName: String, val route: ToolRoute, val wait: ToolWa
             "It is not for vacuum or boost leaks.",
         { listOf(ToolParameter(FLUID_ARGUMENT, ParameterType.OneOf(FluidLeakReport.FLUIDS), "The fluid that leaks, or not_sure if the user cannot tell.")) },
     ),
+    TroubleshootApp(
+        "troubleshoot_app",
+        ToolRoute.Task(CarTask.TroubleshootApp),
+        ToolWait.Inline,
+        TroubleshootAppTool.DESCRIPTION,
+        { TroubleshootAppTool.parameters },
+    ),
     ;
 
     companion object {
@@ -260,6 +267,7 @@ enum class OttoTool(val toolName: String, val route: ToolRoute, val wait: ToolWa
                         ?: "No history read: days must be a whole number from ${DAYS.first} to ${DAYS.last}.",
                 )
                 CarTask.CheckFluidLeak -> ToolAnswer.Told(FluidLeakReport.of(car(), leaks, call.arguments[FLUID_ARGUMENT]))
+                CarTask.TroubleshootApp -> ToolAnswer.Told(TroubleshootAppTool.answer(call.arguments[TroubleshootAppTool.TROUBLE_ARGUMENT], checkup, readings.live(), now))
             }
         }
     }
