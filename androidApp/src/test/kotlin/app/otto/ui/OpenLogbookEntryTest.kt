@@ -1,10 +1,12 @@
 package app.otto.ui
 
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -47,7 +49,10 @@ class OpenLogbookEntryTest {
 
     private fun entry(work: String, day: LocalDate) = ServiceEntry(checkNotNull(ServiceWork.Described.of(work)), DoneWhen.On(day), null, EntrySource.App)
 
-    private fun show() = compose.setContent {
+    private fun show() = compose.setContent { OpenEntry() }
+
+    @Composable
+    private fun OpenEntry() {
         OttoTheme {
             CarPageRoute(
                 route as Route.CarPage,
@@ -144,6 +149,22 @@ class OpenLogbookEntryTest {
         compose.onNodeWithText("Save changes").performClick()
         savesLand()
         assertEquals(listOf(oil, beltAt62, tires, beltAt63), entries)
+    }
+
+    @Test
+    fun whatTheUserTypedOutlivesARotationAfterAnotherPhoneDeletedTheEntry() {
+        val rotation = StateRestorationTester(compose)
+        rotation.setContent { OpenEntry() }
+        compose.onNodeWithText("Edit entry").performClick()
+        compose.onNode(hasSetTextAction() and hasText("Mileage")).performTextReplacement("63,000")
+        garage = garage.deleteService(gti, belt)
+        compose.waitForIdle()
+        rotation.emulateSavedInstanceStateRestore()
+        compose.waitForIdle()
+        compose.onNode(hasSetTextAction() and hasText("63,000")).assertExists()
+        compose.onNodeWithText("Save changes").performClick()
+        savesLand()
+        assertEquals(listOf(oil, tires, beltAt63), entries)
     }
 
     @Test

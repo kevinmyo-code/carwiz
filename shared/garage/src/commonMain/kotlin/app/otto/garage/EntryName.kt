@@ -7,3 +7,10 @@ import kotlin.jvm.JvmInline
 value class EntryName(val value: String)
 
 val ServiceEntry.entryName: EntryName get() = EntryName(entryText(this))
+
+val EntryName.entry: ServiceEntry?
+    get() = try {
+        recordJson.decodeFromString(ServiceEntryRecord.serializer(), value).entry()
+    } catch (_: IllegalArgumentException) {
+        null
+    }
