@@ -1,0 +1,199 @@
+labels:
+  words: What somebody said or wrote, or what Otto told them.
+  identity: A person's name or email address.
+  secret: A token, a key, or a phone's own encrypted copy. The server holds it only as a digest or sealed.
+  car: A car, its trouble, or its repair.
+  usage: A count, a time, a version, a setting, or a result.
+  link: An id that ties a row to an install, an account, a sign-in, or another row.
+  public: Data that NHTSA publishes. It is about no user.
+
+in_every_table:
+  link: [id]
+  usage: [created_at, updated_at]
+
+tables:
+  app_checks:
+    gone: { with: installs }
+    fields:
+      link: [install_id]
+      usage: [platform, outcome, reasons, evidence, checked_at]
+    inside:
+      reasons: plain
+      evidence: server
+
+  apple_revocations:
+    gone: { queue: apple_revocations }
+    fields:
+      secret: [sealed_token]
+
+  call_transcripts:
+    gone: { with: installs, step: transcript_expiry, days: 365 }
+    fields:
+      words: [turns, log, tool_answers]
+      car: [car]
+      usage: [turns_withheld, log_withheld, tool_answers_withheld, tools, started_at, length_ms, app_version, platform, uploaded_at, rating, rating_why]
+      link: [install_id, call_id]
+    inside:
+      turns: [at_ms, photo, text, who]
+      log: [at_ms, line]
+      tool_answers: [answer, at_ms, tool]
+      car: [year, make, model, engine_liters, fuel, codes]
+      tools: plain
+
+  car_transfers:
+    gone: { with: installs, step: car_transfer_expiry, days: 6 }
+    fields:
+      secret: [sealed, claim_digest]
+      usage: [app_confirmed, received_at]
+      link: [install_id, code, taken_by]
+
+  consult_days:
+    gone: { step: consult_day_expiry, days: 365 }
+    fields:
+      usage: [day, sent]
+
+  consults:
+    gone: { with: installs, step: consult_expiry, days: 365 }
+    fields:
+      words: [answer]
+      usage: [why, day, failed]
+      link: [install_id, findings_hmac]
+
+  diagnosis_outcomes:
+    gone: { with: installs, step: outcome_expiry, days: 365 }
+    fields:
+      car: [car, codes, symptom, ranked, fixed, result, proof, days_to_result, grade, evidence]
+      usage: [app_version, platform, uploaded_at]
+      link: [install_id, outcome_id]
+    inside:
+      car: [year, make, model, engine_liters, fuel]
+      codes: plain
+      ranked: plain
+      evidence: [gearbox, speeds, miles, cost_cents, codes_back, before, after]
+      evidence.before: [stored, pending, permanent, freeze_frame, outside_c, pressure_kpa, readings]
+      evidence.before.freeze_frame: [code, values]
+      evidence.before.readings: [high, low, middle, samples]
+      evidence.after: [stored, pending, permanent, freeze_frame, outside_c, pressure_kpa, readings]
+      evidence.after.freeze_frame: [code, values]
+      evidence.after.readings: [high, low, middle, samples]
+
+  diagnostic_logs:
+    gone: { with: installs, step: diagnostic_log_expiry, days: 90 }
+    fields:
+      usage: [app_version, platform, dropped, lines, lines_withheld, crashed, first_at, last_at, uploaded_at]
+      link: [install_id, batch_id]
+    inside:
+      lines: [at, line, topic]
+
+  feedback_issue_deletions:
+    gone: { queue: feedback_issue_deletes }
+    fields:
+      link: [github_issue]
+
+  feedbacks:
+    gone: { with: installs, step: feedback_expiry, days: 180 }
+    fields:
+      words: [summary, user_said]
+      usage: [kind, turn_marks, app_version, platform]
+      link: [install_id, github_issue]
+    inside:
+      turn_marks: plain
+
+  installs:
+    gone: { request: DELETE /install }
+    fields:
+      secret: [token_digest, sign_in_nonce_digest]
+      usage: [sign_in_nonce_expires_at, device]
+      link: [user_id]
+
+  knowledge_lookup_hours:
+    gone: { with: installs }
+    fields:
+      usage: [hour, lookups]
+      link: [install_id]
+
+  nhtsa_model_lists:
+    gone: never
+    fields:
+      public: [make, model_year, models, fetched_at]
+
+  pack_complaint_counts:
+    gone: never
+    fields:
+      public: [component, complaints, crashes, fires, injuries, deaths, newest_filed_on]
+      link: [vehicle_knowledge_pack_id]
+
+  pack_recalls:
+    gone: never
+    fields:
+      public: [campaign_number, component, summary, consequence, remedy, reported_on, park_it, park_outside, over_the_air, filed_under]
+      link: [vehicle_knowledge_pack_id]
+
+  push_registrations:
+    gone: { with: installs }
+    fields:
+      usage: [platform, time_zone, app_version, recall_alerts]
+      link: [install_id, token]
+
+  push_sends:
+    gone: { with: installs }
+    fields:
+      usage: [kind, sent_at]
+      link: [install_id]
+
+  sync_keys:
+    gone: { with: users }
+    fields:
+      secret: [wrapped_key]
+      link: [user_id]
+
+  synced_records:
+    gone: { with: users }
+    fields:
+      secret: [sealed]
+      usage: [store, number]
+      link: [user_id, record_id]
+
+  tester_requests:
+    gone: { step: tester_request_expiry, days: 365 }
+    fields:
+      identity: [name, email]
+      car: [car_make, car_year]
+      usage: [phone, reason, asked_at]
+
+  usage_turns:
+    gone: { with: installs, step: turn_expiry, days: 365 }
+    fields:
+      usage: [day, requests, charges, kind]
+      link: [install_id, turn_id]
+
+  users:
+    gone: { request: DELETE /account }
+    fields:
+      identity: [name]
+      secret: [sealed_apple_token]
+      usage: [provider]
+      link: [subject]
+
+  vehicle_knowledge_packs:
+    gone: never
+    fields:
+      public: [make, model_year, nhtsa_models, complaints_total, fetched_at]
+
+  voice_key_days:
+    gone: { step: voice_key_day_expiry, days: 365 }
+    fields:
+      usage: [day, minted]
+
+  voice_talks:
+    gone: { with: installs, step: talk_expiry, days: 365 }
+    fields:
+      usage: [day, seconds]
+      link: [install_id, call_id]
+
+  watched_cars:
+    gone: { with: installs }
+    fields:
+      car: [make, model, model_year, known_campaigns]
+      usage: [baselined_at]
+      link: [install_id]

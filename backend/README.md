@@ -606,6 +606,36 @@ The backend sends recall alerts through Firebase Cloud Messaging (FCM HTTP v1). 
 - FCM's `UNREGISTERED` or `INVALID_ARGUMENT` for a token deletes the registration and its cars. Any other failure leaves the recall new for the next hour.
 - Without `FCM_SERVICE_ACCOUNT_JSON`, the server logs `push off` at boot and sends nothing. Registrations are still kept.
 
+## What each field is
+
+[`config/data_catalog.yml`](config/data_catalog.yml) says what kind of data each stored column holds, which keys each JSON column holds, and how the rows of each table go away. `test/config/data_catalog_test.rb` compares it with the live schema, [the daily expiry](#the-daily-expiry), the routes, and the forms that check an upload. A new table, a new column, or a new key that the catalog does not name fails the test.
+
+| Label | What it marks |
+| --- | --- |
+| `words` | What somebody said or wrote, or what Otto told them. |
+| `identity` | A person's name or email address. |
+| `secret` | A token, a key, or a phone's own encrypted copy. The server holds it only as a digest or sealed. |
+| `car` | A car, its trouble, or its repair. |
+| `usage` | A count, a time, a version, a setting, or a result. |
+| `link` | An id that ties a row to an install, an account, a sign-in, or another row. |
+| `public` | Data that NHTSA publishes. It is about no user. |
+
+To add a column:
+
+1. Put its name under one label in the `fields` of its table.
+2. For a JSON column, list its keys under `inside`, and add the constant that its form checks to `CHECKED_AT_THE_DOOR` in the test. Write `plain` for a list of plain values, or `server` for what the server builds from Google's or Apple's answer.
+3. Check [the privacy policy](../docs/privacy-policy.md), [the Play data safety answers](../docs/play/data-safety.md), and [the App Store privacy answers](../docs/app-store/app-privacy.md), because a new column can be new collection.
+
+A new table also says under `gone` how its rows go away:
+
+- `with: installs` or `with: users`: the database deletes a row with its install or its user.
+- `step` and `days`: a step of the daily expiry deletes a row at that age.
+- `queue`: each row is work to do, and a step of the daily expiry deletes the row once that work is done.
+- `request`: a request to this route deletes the row itself.
+- `never`: only for data about no install and no user.
+
+The test cannot tell whether a label is right. It also takes the catalog's word for what a `plain` or `server` column holds, and for which table a `queue` step works. A reviewer checks these.
+
 ## The daily expiry
 
 `DailyExpiry`, in `app/jobs/daily_expiry.rb`, deletes expired feedback, call transcripts, diagnostic logs, diagnosis outcomes, usage turns, talk, consults, the all-installs counts of voice keys and consults, and tester requests when the Rails server boots and every 24 hours after, from a thread in the Puma process. After the deletes, it clears the answers of [consults](#consults) older than 7 days, files [feedback that has no issue](#feedback-issues), deletes the GitHub issues that `DELETE /install` queued, then revokes the [Apple tokens](#apple-tokens) that `DELETE /account` left queued. `config/initializers/daily_expiry.rb` starts it in a server, not in a console, a test, or a migration. Each kind logs `<kind> deleted=<count>`, such as `feedback_expiry deleted=3` or `voice_key_day_expiry deleted=1`. Usage turns, talk, and consults are deleted by day, each through an index on `day`. A failed kind logs `<kind> failed error=<class>`, the other kinds still run, and the next run tries again. Any error but a shutdown keeps the loop alive. One thread is enough because the Lightsail service runs one process at scale 1. A deploy restarts the server, which runs it at once. No cron or second container is needed.
