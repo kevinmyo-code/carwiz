@@ -2,9 +2,6 @@
 
     python tools/uptime/watch_server.py          # one check, as the uptime workflow runs it
     python tools/uptime/watch_server.py --drill  # one check, then an issue that opens and closes, to test the alarm
-
-It sends a made-up install token to GET /install. The server has to ask its database before it can refuse the token,
-so a 401 shows that the server and its database both work. GET /up answers 200 even while the database is down.
 """
 
 from __future__ import annotations
@@ -18,7 +15,9 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
-REFUSED = 401
+DATABASE_QUESTION = "/install"
+UNKNOWN_INSTALL = {"Authorization": "Bearer made-up"}
+REFUSED_AFTER_LOOKING_IT_UP = 401
 TRIES = 5
 PAUSE_S = 60
 TIMEOUT_S = 20
@@ -31,12 +30,12 @@ RUNBOOK = "docs/server-down.md"
 
 
 def trouble(server: str) -> str | None:
-    request = urllib.request.Request(f"{server.rstrip('/')}/install", headers={"Authorization": "Bearer made-up"})
+    request = urllib.request.Request(server.rstrip("/") + DATABASE_QUESTION, headers=UNKNOWN_INSTALL)
     try:
         with urllib.request.urlopen(request, timeout=TIMEOUT_S) as answer:
             return f"answered {answer.status}"
     except urllib.error.HTTPError as answer:
-        return None if answer.code == REFUSED else f"answered {answer.code}"
+        return None if answer.code == REFUSED_AFTER_LOOKING_IT_UP else f"answered {answer.code}"
     except OSError as error:
         return f"gave no answer ({getattr(error, 'reason', error)})"
 

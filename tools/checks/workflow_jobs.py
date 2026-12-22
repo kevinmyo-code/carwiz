@@ -1,8 +1,7 @@
 """Read the jobs of a GitHub workflow, and work out which of them GitHub starts.
 
-GitHub's rules here were measured on its own runners on 2026-12-21. A job ends `cancelled` when a newer run takes
-its place in a concurrency group, and also when it runs out of time. A job whose `if` calls no status check, such as
-`always()`, starts only when every job before it ended in `success`, so one skipped job skips it too.
+A job whose `if` calls no status check, such as `always()`, starts only when every job before it ended in `success`,
+so one skipped job skips it too.
 """
 
 import json
