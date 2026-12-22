@@ -98,13 +98,48 @@ Run the commands in [AWS CloudShell](https://console.aws.amazon.com/cloudshell/)
 
 6. When `carwiz-db` is `available`, ask the server the two questions again. The server connects again on its own.
 
+	If a release changed the schema after the backup was made, [deploy the server again](aws-setup.md#deploy-the-backend) at once. Each start of the server makes the missing changes. Until then, the server fails where it needs them.
+
 	If people sync their accounts, each phone must now sync from the start, so that it adds back what the backup lacks. The server makes most phones do that on its own. To reach them all, give every sync key a new id. Only the server can connect to the database, so ship a migration that runs this line, and [deploy it](aws-setup.md#deploy-the-backend). [Account sync](account-sync.md#when-the-phone-starts-over) says why.
 
 	```
 	UPDATE sync_keys SET id = gen_random_uuid();
 	```
 
-7. Keep `carwiz-db-old` until you are sure that nothing is missing. Only the old instance holds what was written after the time that you picked. It costs about $14 a month. To remove it, turn off its deletion protection and delete it.
+7. Delete again what users deleted after the backup was made, because the restore brought it back. Ship this migration together with the line from item 6. It deletes each install, account, call transcript, and diagnostic log that `carwiz-db-old` no longer holds. Set `SWAPPED_AT` to a time between items 4 and 5, when the server had no database, so that the migration keeps what people sent since.
+
+	```ruby
+	class DeleteAgainWhatUsersDeleted < ActiveRecord::Migration[8.1]
+	  SWAPPED_AT = Time.utc(2026, 12, 22, 15, 10)
+
+	  class OldDatabase < ActiveRecord::Base
+	    self.abstract_class = true
+	  end
+
+	  def up
+	    return unless Rails.env.production?
+
+	    old_url = ENV.fetch("DATABASE_URL").dup
+	    old_url["@carwiz-db."] = "@carwiz-db-old."
+	    OldDatabase.establish_connection(old_url)
+
+	    deleted(Install, :created_at).find_each(&:forget!)
+	    Install.where(user_id: deleted(User, :created_at)).update_all(user_id: nil)
+	    deleted(User, :created_at).delete_all
+	    deleted(CallTranscript, :uploaded_at).delete_all
+	    deleted(DiagnosticLog, :uploaded_at).delete_all
+	  end
+
+	  def deleted(model, written_at)
+	    kept = OldDatabase.with_connection { it.select_values("SELECT id FROM #{model.table_name}") }
+	    model.where(written_at => ...SWAPPED_AT).where.not(id: kept)
+	  end
+	end
+	```
+
+	If the damage itself deleted rows from one of these tables, take out the lines of that table. Otherwise the migration deletes those rows again. A local test on 2026-12-22 ran this migration on two databases with the schema of `dev` at `15ce31f8`.
+
+8. Keep `carwiz-db-old` until you are sure that nothing is missing, but [for at most 7 days](#how-far-back-the-backups-go). Only the old instance holds what was written after the time that you picked. It costs about $14 a month. To remove it, turn off its deletion protection and delete it without a final snapshot.
 
 ### Start from a nightly copy
 
@@ -148,6 +183,7 @@ RDS keeps 1 day, because the AWS Free plan refuses more. The Free plan includes 
 
 - **Cost.** Nothing, while all backups together stay under 20 GB, the size of the database's disk. Each copy holds only what changed since the one before it.
 - **Time.** AWS Backup does not start a copy during RDS's own daily backup or weekly maintenance, or in the hour before them. RDS puts both between 03:00 and 11:00 UTC, so the copies start at 11:00. On the live database, the daily backup runs between 06:46 and 07:16 UTC. Like that backup, a copy can pause the database for a few seconds, or for minutes when the database is large.
+- **Privacy.** [The privacy policy](privacy-policy.md#what-our-server-keeps) says that what a user deletes is gone from every copy within 8 days. AWS Backup deletes each copy after 7 days, or up to 8 hours later. So keep no other copy for more than 7 days.
 - **When a copy is missed.** After 36 hours without a finished copy, Kevin gets an email whose title starts with `ALARM: "Otto's nightly copy"`. Otto still works then. The first command lists the jobs of the last 30 days. The second shows why one failed, or what it waits for:
 
 	```
@@ -156,7 +192,7 @@ RDS keeps 1 day, because the AWS Free plan refuses more. The Free plan includes 
 	aws backup describe-backup-job --backup-job-id <job> --query "[State,StatusMessage]" --output text
 	```
 
-Before a risky change, save a copy yourself. RDS keeps it until you delete it.
+Before a risky change, save a copy yourself. RDS keeps it until you delete it, so delete it within 7 days.
 
 ```
 aws rds create-db-snapshot --db-instance-identifier carwiz-db --db-snapshot-identifier before-<change>
@@ -263,6 +299,7 @@ Sources:
 - The end of the Free plan: https://docs.aws.amazon.com/awsaccountbilling/latest/aboutv2/free-tier-plans.html
 - AWS Backup on the Free plan: https://docs.aws.amazon.com/accounts/latest/reference/supported-services-sign-up-new.html
 - Nightly copies of RDS, and the free 20 GB that they share with RDS's own backups: https://docs.aws.amazon.com/aws-backup/latest/devguide/rds-backup.html
+- When an old copy is deleted: https://docs.aws.amazon.com/aws-backup/latest/devguide/deleting-backups.html
 - Why a copy does not start near RDS's own backup, and what the alarm counts: https://docs.aws.amazon.com/aws-backup/latest/devguide/cloudwatch.html
 - The hours of RDS's own backup and maintenance: https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_UpgradeDBInstance.Maintenance.html
 - The pause while a copy starts: https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_CreateSnapshot.html
