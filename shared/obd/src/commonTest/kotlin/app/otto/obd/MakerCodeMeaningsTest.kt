@@ -81,6 +81,7 @@ class MakerCodeMeaningsTest {
         assertEquals(CodeMeaning.MakerKnown("Bank 1 Long Term Fuel Trim Range 1 Rich Limit Exceeded", MakerFamily.Volkswagen), meaningOf("P1165", "AUDI"))
         assertEquals(CodeMeaning.MakerKnown("Transmission Control Module (TCM) Hardware Failure", MakerFamily.Jaguar), meaningOf("P1608", "JAGUAR"))
         assertEquals(CodeMeaning.MakerKnown("Secondary Air Injection (AIR) System Bank 2", MakerFamily.Gm), meaningOf("P1416", "CHEVROLET"))
+        assertEquals(CodeMeaning.MakerKnown("Transmission Control Module (TCM) Power Up Temperature Sensor Performance", MakerFamily.Gm), meaningOf("P1684", "CHEVROLET"))
         assertEquals(CodeMeaning.MakerKnown("Shiftlock Solenoid Malfunction", MakerFamily.Bmw), meaningOf("P1761", "BMW"))
         assertEquals(CodeMeaning.MakerKnown("Transmission Fluid Too Hot (Above 270 F or 132 C)", MakerFamily.Mazda), meaningOf("P1783", "MAZDA"))
         assertEquals(CodeMeaning.MakerKnown("Transmission Control Module (TCM) Power Supply", MakerFamily.Nissan), meaningOf("P1701", "NISSAN"))
@@ -101,6 +102,14 @@ class MakerCodeMeaningsTest {
         assertEquals(
             CodeMeaning.MakerKnown("Metering Oil Pump Oil Pressure Too Low (2009 and newer RX-8), or Metering Oil Pump Position Sensor Circuit", MakerFamily.Mazda),
             meaningOf("P1684", "MAZDA"),
+        )
+        assertEquals(
+            CodeMeaning.MakerKnown("Accelerator Pedal Position Sensor Range Performance, or Coolant Flow Control Valve Position Sensor Circuit Stuck (2004 to 2009 Prius)", MakerFamily.Toyota),
+            meaningOf("P1121", "TOYOTA"),
+        )
+        assertEquals(
+            CodeMeaning.MakerKnown("Battery Current Sensor (2005 and newer), or Torque Converter Clutch Solenoid Valve (1990s cars)", MakerFamily.Nissan),
+            meaningOf("P1550", "NISSAN"),
         )
     }
 
