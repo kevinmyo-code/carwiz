@@ -17,7 +17,9 @@ import app.otto.garage.TypedVin
 import app.otto.garage.addByHand
 import app.otto.garage.buildFactsTold
 import app.otto.garage.deleteService
+import app.otto.garage.detailsForm
 import app.otto.garage.edit
+import app.otto.garage.editDetails
 import app.otto.garage.editService
 import app.otto.garage.entryName
 import app.otto.garage.hasVinOf
@@ -34,6 +36,7 @@ import app.otto.garage.setIntervals
 import app.otto.garage.trend
 import app.otto.garage.typeVin
 import app.otto.garage.wrong
+import app.otto.garage.wrongSince
 import app.otto.graph.OttoGraph
 import app.otto.model.CarId
 import app.otto.model.Fuel
@@ -121,6 +124,13 @@ class PhoneGarage internal constructor(
         edit { it.addByHand(id, form, units, Clock.System.now()) }
         return id.value
     }
+
+    fun detailsForm(car: GarageCarView): CarDetailsFields? = saved.garage.value?.car(car.id)?.let { CarDetailsFields(it.detailsForm()) }
+
+    fun wrongDetails(start: CarDetailsFields, fields: CarDetailsFields): List<String> = fields.form().wrongSince(start.form()).map { it.name }
+
+    fun editDetails(car: GarageCarView, start: CarDetailsFields, fields: CarDetailsFields) =
+        edit { it.editDetails(car.id, start.form(), fields.form(), units, Clock.System.now()) }
 
     internal fun nameUser(name: UserName) = edit { it.name(name) }
 
