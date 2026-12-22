@@ -77,7 +77,7 @@ A hook does not load in every kind of cloud session, so the important guards are
 
 - Secret scanning and push protection are on. GitHub rejects a push that contains a known key format.
 - The `protect-dev-master` ruleset is enforced now that the repository is public. The `direct-push` workflow still flags any commit on `dev` or `master` that skipped a pull request.
-- The `checks` workflow runs `tools/checks/repo_check.py` on every push to `dev` or `master` and on every pull request. It also runs the Android build, the server tests, and the iPhone build when a change needs them. A push to `dev` checks everything that changed since the last commit on `dev` that passed, so a newer merge cannot hide a failed or cancelled job. Its last job, `all-checks`, is red when any other job fails, is cancelled, or runs out of time.
+- The `checks` workflow runs `tools/checks/repo_check.py` on every push to `dev` or `master` and on every pull request. It also runs the Android build, the server tests, and the iPhone build when a change needs them. A push to `dev` checks everything that changed since the last commit on `dev` that passed, so a newer merge cannot hide a failed or cancelled job. A run on `dev` is never cancelled halfway. A newer merge waits for it, and only the newest one waits. Its last job, `all-checks`, is red when any other job fails, is cancelled, or runs out of time.
 
 The cloud git proxy does not limit which branch a session pushes to. The branch rules are in [the team workflow](proposals/team-workflow.md).
 

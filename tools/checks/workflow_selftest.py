@@ -6,7 +6,7 @@ import tempfile
 from pathlib import Path
 
 from ci_paths import decide
-from workflow_jobs import finish, needed, read_jobs
+from workflow_jobs import finish, holds, needed, read_jobs, read_workflow
 
 SHIPS = {"android": "success", "tag": "success"}
 HOLDS = {"android": "skipped", "tag": "skipped"}
@@ -55,6 +55,11 @@ def checks_for(changed):
 	return {name for name, job in finish(jobs, {"changes": ended("success", outputs)}).items() if job["result"] == "success"} - ON_EVERY_CHANGE
 
 
+def cancels_the_older_run(event):
+	rule = str(read_workflow("checks.yml")["concurrency"]["cancel-in-progress"])
+	return holds(rule.replace("github.event_name", repr(event)), {})
+
+
 def all_checks(job, result):
 	jobs = read_jobs("checks.yml")
 	jobs_ended = finish(jobs, {job: ended(result)})
@@ -79,6 +84,8 @@ CASES = [
 	("a change to the Android app tests Android", checks_for("androidApp/src/main/AndroidManifest.xml"), {"gradle-build"}),
 	("a change to the iPhone app tests the iPhone", checks_for("iosApp/Otto/HomeView.swift"), {"ios"}),
 	("a change to shared code tests both apps", checks_for("shared/voice/src/x.kt"), {"gradle-build", "ios"}),
+	("a merge lets the run on dev before it finish", cancels_the_older_run("push"), False),
+	("a push to a pull request cancels the older run", cancels_the_older_run("pull_request"), True),
 	*((f"all-checks is red when {job} fails", all_checks(job, "failure"), "red") for job in CHECKS),
 	*((f"all-checks is red when {job} is cancelled or runs out of time", all_checks(job, "cancelled"), "red") for job in CHECKS),
 	*((f"all-checks is green when {job} passes", all_checks(job, "success"), "green") for job in CHECKS),
