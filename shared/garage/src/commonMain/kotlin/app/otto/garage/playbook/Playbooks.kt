@@ -12,7 +12,7 @@ object Playbooks {
     val variants: List<PlaybookVariant> = BULLETIN_VARIANTS + OWNER_REPORTED_VARIANTS +
         BMW_VARIANTS +
         HONDA_BULLETIN_VARIANTS + MAZDA_BULLETIN_VARIANTS + HONDA_OWNER_REPORTS + MAZDA_OWNER_REPORTS + SUZUKI_OWNER_REPORTS +
-        MITSUBISHI_VARIANTS + NISSAN_VARIANTS + JEEP_VARIANTS
+        MITSUBISHI_VARIANTS + NISSAN_VARIANTS + JEEP_VARIANTS + CHRYSLER_VARIANTS
 
     private val byCode: Map<DtcCode, CodePlaybook> = all.flatMap { playbook -> playbook.codes.map { it to playbook } }.toMap()
 

@@ -3,10 +3,11 @@ package app.otto.garage.playbook
 internal val BMW_E36_OWNER_REPORTS = listOf(
     PlaybookVariant(
         E36_SIXES + E36_M3,
-        codes("P0171", "P0174"),
+        codes("P0170", "P0171", "P0173", "P0174", "P1188", "P1189"),
         "On E36 sixes, the first place to look for an air leak is the rubber intake boot at the throttle, which often " +
             "cracks with age. Next come the throttle body gasket, the intake manifold gaskets, and the crankcase breather " +
-            "hoses. Test: watch the fuel trims. If they are high at idle and drop toward zero at 2,500 rpm, air is leaking in. " +
+            "hoses. Test: watch the fuel trims, because on these cars the code can also mean too much fuel. If they are high at " +
+            "idle and drop toward zero at 2,500 rpm, air is leaking in. " +
             "Then take the boot off and flex it, since cracks hide in the folds. A smoke test finds the rest. Fix: replace the " +
             "boot, gasket, or hose that leaks.",
         OwnerReports(listOf("https://www.pelicanparts.com/bmw/techarticles/101-Projects-12-Intake-Manifold/101-Projects-12-Intake-Manifold.htm")),
@@ -18,7 +19,8 @@ internal val BMW_E36_OWNER_REPORTS = listOf(
             "code back within a few starts or a few weeks. A genuine BMW sensor fixed it. Test: ask whether the sensor was ever " +
             "replaced, and with what brand. Then check the sensor's wires near its plug, because the insulation crumbles and " +
             "they touch. Fix: a genuine sensor and a new O-ring. If the car still stalls, suspect the crankshaft sensor " +
-            "next, which was the cause on one 1998 328.",
+            "next, which was the cause on one 1998 328. BMW recalled that sensor in 1999, in emissions recall 99E-A01, so ask a " +
+            "dealer whether this car had it before you buy one.",
         OwnerReports(
             listOf(
                 "https://www.bimmerforums.com/forum/showthread.php?p=30231495",
@@ -39,25 +41,19 @@ internal val BMW_E36_OWNER_REPORTS = listOf(
             listOf(
                 "https://www.pelicanparts.com/BMW/techarticles/E36-Spark-Plugs/E36-Spark-Plugs.htm",
                 "https://www.pelicanparts.com/BMW/techarticles/E36-valve-cover/E36-Valve-Cover.htm",
-                "https://bmwtuning.co/m52-engine-problems/",
             ),
         ),
     ),
     PlaybookVariant(
         E36_SIXES + E36_M3,
         codes("P0505", "P0506", "P0507"),
-        "E36 sixes have a cable throttle and a separate idle control valve. Owners find that dirt builds up in the valve " +
-            "until it sticks, so the idle hunts, sputters, or stalls. Test: read the fuel trims at a warm idle. High trims mean " +
+        "E36 sixes have a cable throttle and a separate idle control valve. A valve that is stuck or full of carbon can make the " +
+            "idle hunt, sputter, or stall. Test: read the fuel trims at a warm idle. High trims mean " +
             "a vacuum leak, so find that first, starting with the intake boot. If the trims are normal, switch the engine off, let " +
             "it cool, and take the valve out to see if it is stuck or full of carbon. " +
             "It is awkward to reach. Fix: clean the valve, or replace it if it still " +
             "sticks.",
-        OwnerReports(
-            listOf(
-                "https://bmwtuning.co/m52-engine-problems/",
-                "https://www.pelicanparts.com/bmw/techarticles/101-Projects-12-Intake-Manifold/101-Projects-12-Intake-Manifold.htm",
-            ),
-        ),
+        OwnerReports(listOf("https://www.pelicanparts.com/bmw/techarticles/101-Projects-12-Intake-Manifold/101-Projects-12-Intake-Manifold.htm")),
     ),
     PlaybookVariant(
         M44_FOURS,

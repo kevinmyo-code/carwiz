@@ -51,6 +51,8 @@ One code can be in more than one bulletin. SI B12 14 12 names 130108 for loose b
 - When one or more bulletins cover the car, Otto hears what each of them found.
 - When none covers the car, Otto hears the meaning and the bulletin numbers, and he is told not to say what those bulletins found. The same holds for a car whose details are unknown.
 
+Four codes break the second rule. BMW uses 2D55, 2D60, 2D61, and 191C02 for other faults on engines that these bulletins leave out. [The 2010 335i manual](https://charm.li/BMW/2010/335i%20Sedan%20%28E90%29%20L6-3.0L%20Turbo%20%28N54%29/Repair%20and%20Diagnosis/A%20L%20L%20%20Diagnostic%20Trouble%20Codes%20%28%20DTC%20%29/Testing%20and%20Inspection/Manufacturer%20Code%20Charts/2D61/) gives 2D61 as a throttle check, for example. So Otto treats them as unlisted unless a bulletin covers the car. On a car that SI B12 14 12 covers, 2D55 carries two meanings, because [the 2010 328i manual](https://charm.li/BMW/2010/328i%20Sedan%20%28E90%29%20L6-3.0L%20%28N52K%29/Repair%20and%20Diagnosis/A%20L%20L%20%20Diagnostic%20Trouble%20Codes%20%28%20DTC%20%29/Testing%20and%20Inspection/Manufacturer%20Code%20Charts/2D55/) calls it a fault inside the engine computer.
+
 `BmwSixBulletins.kt` holds the bulletins for the older sixes:
 
 | Bulletin | NHTSA id | Codes | Finding |
@@ -66,7 +68,7 @@ The two VANOS bulletins disagree on 2A87. SI B12 14 12 lists it with the intake 
 
 | Bulletin | NHTSA id | Codes | Finding |
 | --- | --- | --- | --- |
-| SI B01 03 24, SI B01 04 19, SI B01 04 24 | 11035497, 11008102, 11009011 | 118001, 118401, 190F08, 191C02, 195014 | The purge valve develops faults with age. The warranty is 15 years or 150,000 miles. |
+| SI B01 03 24, SI B01 04 19, SI B01 04 24, SI B01 01 26, SI B01 14 25, SI B01 13 25, SI B01 02 24 | 11035497, 11008102, 11009011, 11032729, 11032734, 11024201, 11000578 | 118001, 118401, 190F08, 191C02, 195014 | The purge valve develops faults with age. The warranty is 15 years or 150,000 miles. |
 | SI B13 04 20 | 10176363 | 118001, 118401, 191C02, 195014 | The purge valve breaks inside. |
 | SI B16 03 22 | 10227547 | 190F08, 191C02 | A vent line in the fuel tank comes loose on the X3 and X4. |
 | SI B01 14 23 | 10245365 | 140601, 140610 | The diaphragm in the crankcase vent valve splits on the first B58. The warranty is 15 years or 150,000 miles. |
@@ -81,17 +83,17 @@ The two VANOS bulletins disagree on 2A87. SI B12 14 12 lists it with the intake 
 | SI B12 31 16 | 10150963 | 10170F | Leaving the ignition on before starting puts the engine in limp mode. |
 | SI B12 21 17 | 10176362 | 151001 | A software error makes a cold start rough on the X1 and X2. |
 | SI B11 12 19 | 10171479 | 213A2B | The check for the crankshaft sensor wheel was too strict. |
-| SI B12 10 21 | 10228426 | 140110, 140210, 140310, 140410 | Software can misjudge the mixture and cause misfires on the 330e and 530e. The codes are in Rev 1 (10212786). |
+| SI B12 10 21 | 10228426 | 140110, 140210, 140310, 140410 | Software can misjudge the mixture and cause misfires on the 330e, 530e, and X3 xDrive30e. The codes are in Rev 1 (10212786). |
 | SI B12 11 25 | 11025668 | 033812 to 033819, 034AA5, 034AA8 | A software error sets mixture and combustion faults on the newest 5 and 7 Series. |
-| SI B12 23 19 | 10163995 | 11A002, 160001, 160020, 180001, 180101 | A lost crankshaft signal can damage the catalytic converter. It also covers N20, N26, and N55 cars. |
-| SI B12 07 21 | 10252038 | 21B209 | The belt to the 48-volt starter generator slips. |
+| SI B12 23 19 | 10163995 | 11A002, 160001, 160020, 180001, 180101 | A lost crankshaft signal can damage the catalytic converter. It also covers N20, N26, and N55 cars. Recall 18V-465 replaces the sensor for free on some 2018 and 2019 cars. |
+| SI B12 07 21 | 10252038 | 21B209 | The belt to the 48-volt starter generator slips. On a 2021 car, smoke can also mean the loose battery connection of recall 20V-761. |
 | SI B11 18 16 | 10146810 | 1D2401, 1D2402, 1D2404 | Coolant gets into the thermostat wiring on the X1. |
-| SI B17 02 20 | 10224198 | 20A201 | Old coolant makes gas in the charge air cooling circuit. |
+| SI B17 02 20 | 10224198 | 20A201 | Old coolant makes gas in the charge air cooling circuit. Its tank can hold pressure on a cold engine. |
 | SI B17 03 20 | 10176366 | 20A201, 20A209 | The coolant line connectors leak in the cold. |
 | SI B11 22 16 | 10146628 | 1C2002, 1FB801 | An oil pressure warning that is false only below 60 miles. |
 | SI B12 07 18 | 10138375 | 1C0102 | A software error sets an oil pressure fault. |
-| SI B12 27 17 | 10136715 | 10501D | A software error sets a processor fault. |
-| SI B51 12 19 | 11005449 | 138206, 138207, 21B042, 21B043 | The air flaps behind the grille are blocked or broken. |
+| SI B12 27 17 | 10136715 | 10501D | A software error sets a processor fault. The update comes before a new computer. |
+| SI B51 12 19 | 11005449 | 138206, 138207, 21B042, 21B043 | The air flaps behind the grille are blocked or broken. SI B01 03 25 (11030060) names no code, and gives the lower flap a warranty of 15 years or 150,000 miles. |
 
 [The B46, B48, and B58 note](bmw-b48-b58.md) says which of these also give Otto a finding for a generic code.
 
