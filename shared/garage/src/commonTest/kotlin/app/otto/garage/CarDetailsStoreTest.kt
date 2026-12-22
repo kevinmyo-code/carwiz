@@ -82,7 +82,7 @@ class CarDetailsStoreTest {
     fun aDecodeSavedBeforeWarningsKeepsItsWrongCheckDigit() = runTest {
         file.text = """{"cars":[{"id":"a","name":"Golf","decode":{"outcome":"Decoded","make":"VOLKSWAGEN","checkDigitWrong":true}}]}"""
         val decode = store.load().garage.cars.single().decode
-        assertEquals(VinDecode.Decoded(CarDetails("VOLKSWAGEN", null, null, null, null), setOf(DecodeWarning.CheckDigitWrong)), decode)
+        assertEquals(VinDecode.Decoded(CarDetails("VOLKSWAGEN", null, null, null, null), setOf(DecodeWarning.CheckDigitWrong), factoryAsked = false), decode)
     }
 
     @Test
