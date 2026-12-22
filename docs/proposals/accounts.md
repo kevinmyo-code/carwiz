@@ -60,6 +60,7 @@ Step 4, the privacy pages:
 - [The privacy policy](../privacy-policy.md) still says that cars, the logbook, and Otto's notes stay only on the phone. A signed-in phone now sends them to the backend, sealed, and the backend holds the key.
 - [The Play data safety answers](../play/data-safety.md) and [the App Store privacy answers](../app-store/app-privacy.md) need the same change.
 - The privacy policy says that Otto never sends a change to a diagnosis that was made while **Help improve Otto** was off. With sync, the switch on the phone whose call made the diagnosis decides, also for a repair or an answer from another phone. The policy has to say so.
+- The server's backups still hold a deleted account until they expire. That is 1 day for the RDS backups and 7 days for the nightly copies of #625. The policy has to say so.
 - No user can sign in until Kevin sets the client ids, so nothing uploads before then.
 
 Step 4, Apple revocation:
