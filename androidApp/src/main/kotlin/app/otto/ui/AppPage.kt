@@ -58,8 +58,8 @@ fun AppPage(route: Route, view: AppView, actions: AppActions, models: AppModels,
         )
         is Route.LiveData -> LiveDataRoute(models.garage, view.choices.units, onBack = back, modifier = modifier)
         is Route.DriveHistory -> DriveHistoryRoute(car = route.car, open = models.driveHistory::open, units = view.choices.units, onBack = back, modifier = modifier)
-        is Route.Car -> view.with(route.id) { CarPage(it, view, actions, models, back, modifier) }
-        is Route.Codes -> view.with(route.car) { car ->
+        is Route.Car -> view.ForCar(route.id) { CarPage(it, view, actions, models, back, modifier) }
+        is Route.Codes -> view.ForCar(route.car) { car ->
             CodesRoute(
                 car = car,
                 picked = view.garage.ownCar == car.id,
@@ -72,10 +72,10 @@ fun AppPage(route: Route, view: AppView, actions: AppActions, models: AppModels,
                 modifier = modifier,
             )
         }
-        is Route.HealthHistory -> view.with(route.car) { car ->
+        is Route.HealthHistory -> view.ForCar(route.car) { car ->
             HealthHistoryRoute(car = car, callLive = view.callLive, onCall = { actions.onCallAbout(car.id) }, onBack = back, modifier = modifier)
         }
-        is Route.FreezeFrame -> view.with(route.car) { car ->
+        is Route.FreezeFrame -> view.ForCar(route.car) { car ->
             FreezeFrameRoute(
                 car = car,
                 code = route.code,
@@ -85,14 +85,14 @@ fun AppPage(route: Route, view: AppView, actions: AppActions, models: AppModels,
                 modifier = modifier,
             )
         }
-        is Route.CarPage -> view.with(route.car) { car ->
+        is Route.CarPage -> view.ForCar(route.car) { car ->
             CarPageRoute(route, car, view.choices.units, view.synced, rememberLogbookActions(models.garage, car.id), onGo = go, modifier = modifier)
         }
     }
 }
 
 @Composable
-private fun AppView.with(car: CarId, page: @Composable (SavedCar) -> Unit) {
+private fun AppView.ForCar(car: CarId, page: @Composable (SavedCar) -> Unit) {
     garage.car(car)?.let { page(it) }
 }
 

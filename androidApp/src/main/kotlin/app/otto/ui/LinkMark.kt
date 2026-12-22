@@ -10,13 +10,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.PathFillType
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.PathNode
-import androidx.compose.ui.graphics.vector.VectorPath
-import androidx.compose.ui.graphics.vector.toPath
 import androidx.compose.ui.util.lerp
 import app.otto.theme.OttoMotion
 
@@ -69,7 +66,7 @@ fun rememberLinkMark(): LinkMark {
 }
 
 private fun ImageVector.split(): LinkMark {
-    val shapes = root.filterIsInstance<VectorPath>().single().pathData.shapes()
+    val shapes = onlyPath().shapes()
     val (inner, outer) = shapes.takeLast(2)
     return LinkMark(shapes.dropLast(2).flatten().toEvenOdd(), inner.toEvenOdd(), outer.toEvenOdd(), viewportWidth)
 }
@@ -77,5 +74,3 @@ private fun ImageVector.split(): LinkMark {
 private fun List<PathNode>.shapes(): List<List<PathNode>> = fold(emptyList()) { shapes, node ->
     if (node is PathNode.MoveTo) shapes + listOf(listOf(node)) else shapes.dropLast(1) + listOf(shapes.last() + node)
 }
-
-private fun List<PathNode>.toEvenOdd(): Path = toPath().apply { fillType = PathFillType.EvenOdd }
