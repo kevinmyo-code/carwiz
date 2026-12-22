@@ -98,32 +98,47 @@ internal val BULLETIN_VARIANTS = listOf(
         Bulletin("Mazda", null, 10142533),
     ),
     PlaybookVariant(
-        listOf(CarMatch("Honda", setOf("CR-V"), 2007..2008)),
-        codes("P0171"),
-        "On 2007-2008 CR-Vs, Honda found grease from an under-hood fuse box connector can melt, run down the wiring, and drip " +
-            "into the front air-fuel sensor's connector, setting P0171, often with P0134 or P0135. Check that connector.",
-        Bulletin("Honda", null, 10026826),
+        listOf(CarMatch("Honda", setOf("CR-V"), 2007..2009)),
+        codes("P0134", "P0135", "P0171", "P1157"),
+        "On 2007-2008 and some 2009 CR-Vs, Honda found grease from an under-hood fuse box connector can melt, run down the wiring, " +
+            "and drip into the front air-fuel sensor's connector. Test: unplug that four-pin connector and look for grease. Fix: a " +
+            "new sensor and a short extra harness.",
+        Bulletin("Honda", "08-067", 10026826),
     ),
     PlaybookVariant(
         listOf(CarMatch("Honda", setOf("Accord"), 2003..2003)),
         codes("P0171"),
         "On 2003 Accords, Honda found the hose on the intake breather pipe can let the pipe pull off the airflow chamber under " +
-            "heavy throttle. On SULEV models that sets P0171. Check that the breather pipe is attached.",
-        Bulletin("Honda", null, 10003060),
+            "heavy throttle. On SULEV models that sets P0171. Check that the breather pipe is attached. Honda replaced the pipe and " +
+            "hose under a product update, so ask a dealer whether the car had it.",
+        Bulletin("Honda", "03-043", 10003060),
     ),
     PlaybookVariant(
-        listOf(CarMatch("Honda", setOf("Accord", "Element"), 2003..2003)),
+        listOf(CarMatch("Honda", setOf("Accord"), 2003..2003, liters = 2.4)),
         codes("P0420"),
-        "For 2003 Accords and Elements, Honda issued an engine computer software update for P0420. Ask a Honda dealer whether " +
-            "the car has it before buying a converter.",
-        Bulletin("Honda", null, 10014141),
+        "On 2003 four-cylinder Accords other than the SULEV model, Honda found the engine software can misjudge a good catalytic " +
+            "converter and set P0420. Honda says not to replace the converter unless the car has the updated software and the code " +
+            "comes back. Ask a dealer whether it has the update.",
+        Bulletin("Honda", "03-063", null),
     ),
     PlaybookVariant(
-        listOf(CarMatch("Jeep", setOf("Cherokee"), 1996..1996)),
+        listOf(CarMatch("Honda", setOf("Element"), 2003..2003)),
         codes("P0420"),
-        "Chrysler once extended the converter warranty on some 1996 Cherokees for P0420, a failed smog test, or a rattle from " +
-            "under the car, so the original converter is a known weak point. That warranty has long ended.",
-        Bulletin("Chrysler", null, 10018993),
+        "On early 2003 Elements with the manual transmission, Honda found some driving can make the engine software misjudge a " +
+            "good catalytic converter and set P0420. Honda says not to replace the converter unless the car has the updated software " +
+            "and the code comes back. Ask a dealer whether it has the update.",
+        Bulletin("Honda", "03-031", null),
+    ),
+    PlaybookVariant(
+        listOf(
+            CarMatch("Jeep", setOf("Cherokee"), 1996..1996, liters = 4.0),
+            CarMatch("Jeep", setOf("Cherokee"), 1997..1998, liters = 2.5),
+        ),
+        codes("P0420"),
+        "Chrysler recalled 1996 Cherokees with the 4.0L and 1997-1998 Cherokees with the 2.5L in 2006, as emissions recall E22. The " +
+            "dealer updates the engine computer, taps the catalytic converter to listen for a rattle, and replaces it free if it " +
+            "rattles. Ask a Jeep dealer to check the VIN for E22 before paying for a converter.",
+        Bulletin("Chrysler", "Emissions Recall E22", null),
     ),
     PlaybookVariant(
         listOf(CarMatch("Ford", setOf("F-150"), 2011..2012, liters = 3.5, fuel = Fuel.Gasoline)),
@@ -213,9 +228,10 @@ internal val BULLETIN_VARIANTS = listOf(
     PlaybookVariant(
         listOf(CarMatch("Jeep", setOf("Cherokee"), 1999..1999)),
         codes("P0443"),
-        "On 1999 Cherokees, Chrysler found electrical noise through the ignition switch can set P0443, the EVAP purge solenoid " +
-            "circuit, without a bad solenoid.",
-        Bulletin("Chrysler", null, 603111),
+        "On 1999 Cherokees built before December 18, 1998, Chrysler found electrical noise from the ignition switch can set P0443, " +
+            "the EVAP purge solenoid circuit, with a good solenoid. Check the solenoid and its wiring first. If both are good, the fix " +
+            "is an engine computer update.",
+        Bulletin("Chrysler", "18-35-98", 603111),
     ),
     PlaybookVariant(
         listOf(

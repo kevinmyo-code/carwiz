@@ -26,6 +26,9 @@ class PlaybookVariantsTest {
     private fun bulletinsFor(code: String, car: CarDetails): List<Int> =
         Playbooks.variantsFor(code(code), car).mapNotNull { (it.source as? Bulletin)?.nhtsaId }
 
+    private fun bulletinNumbers(code: String, car: CarDetails): List<String> =
+        Playbooks.variantsFor(code(code), car).mapNotNull { (it.source as? Bulletin)?.number }
+
     private fun ownerReportsFor(code: String, car: CarDetails): List<String> =
         Playbooks.variantsFor(code(code), car).mapNotNull { (it.source as? OwnerReports)?.links?.first() }
 
@@ -152,6 +155,28 @@ class PlaybookVariantsTest {
         val cobb = "https://cobbtuning.atlassian.net/wiki/spaces/PRS/pages/557514764/Evolution+X+Spark+Plug+Failure"
         assertEquals(listOf(cobb), ownerReportsFor("P0302", car("Mitsubishi", "Lancer Evolution", 2012, 2.0)))
         assertEquals(emptyList(), ownerReportsFor("P0302", car("Mitsubishi", "Lancer", 2012, 2.0)))
+    }
+
+    @Test
+    fun onlyThe2003HondasWithTheFaultySoftwareAreToldAboutIt() {
+        assertEquals(listOf("03-063"), bulletinNumbers("P0420", car("Honda", "Accord", 2003, 2.4)))
+        assertEquals(listOf("03-031"), bulletinNumbers("P0420", car("Honda", "Element", 2003, 2.4)))
+        assertEquals(emptyList(), bulletinNumbers("P0420", car("Honda", "Accord", 2003, 3.0)))
+    }
+
+    @Test
+    fun aCrvWithAnyOfTheFourSensorCodesHearsAboutTheGreaseInTheConnector() {
+        listOf("P0134", "P0135", "P0171", "P1157").forEach { code ->
+            assertEquals(listOf("08-067"), bulletinNumbers(code, car("Honda", "CR-V", 2009, 2.4)), code)
+        }
+    }
+
+    @Test
+    fun onlyTheCherokeesInChryslersConverterRecallAreSentToTheDealerForIt() {
+        val recall = listOf("Emissions Recall E22")
+        assertEquals(recall, bulletinNumbers("P0420", car("Jeep", "Cherokee", 1996, 4.0)))
+        assertEquals(recall, bulletinNumbers("P0420", car("Jeep", "Cherokee", 1998, 2.5)))
+        assertEquals(emptyList(), bulletinNumbers("P0420", car("Jeep", "Cherokee", 1998, 4.0)))
     }
 
     @Test
