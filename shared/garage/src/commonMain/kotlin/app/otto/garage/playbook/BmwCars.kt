@@ -31,6 +31,8 @@ internal val E46_M54 = listOf(
 
 internal val E46_SIXES = E46_M52TU + E46_M54 + CarMatch("BMW", setOf("3 Series"), 2000..2005)
 
+internal val E39_M54_MODELS = setOf("525i", "525iA", "530i", "530iA")
+
 internal val E46_M3 = listOf(CarMatch("BMW", setOf("M3", "M3Ci"), 2001..2006))
 
 internal fun z3(years: IntRange, vararg liters: Double) = liters.map { CarMatch("BMW", setOf("Z3"), years, liters = it) }

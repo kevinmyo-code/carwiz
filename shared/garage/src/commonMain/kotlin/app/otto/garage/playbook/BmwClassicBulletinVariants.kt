@@ -99,7 +99,7 @@ internal val BMW_CLASSIC_BULLETIN_VARIANTS = listOf(
         Bulletin("BMW", "SI B12 13 07", 10024511),
     ),
     PlaybookVariant(
-        listOf(CarMatch("BMW", E46_M54_MODELS, 2003..2005), CarMatch("BMW", setOf("525i", "525iA", "530i", "530iA"), 2003..2003)) +
+        listOf(CarMatch("BMW", E46_M54_MODELS, 2003..2005), CarMatch("BMW", E39_M54_MODELS, 2003..2003)) +
             listOf(CarMatch("BMW", setOf("X5"), 2003..2005, liters = 3.0), CarMatch("BMW", setOf("X3"), 2004..2005)) +
             listOf(CarMatch("BMW", setOf("Z4"), 2003..2005), CarMatch("BMW", setOf("745i", "745Li"), 2002..2005)) +
             CarMatch("BMW", setOf("760Li"), 2003..2005),

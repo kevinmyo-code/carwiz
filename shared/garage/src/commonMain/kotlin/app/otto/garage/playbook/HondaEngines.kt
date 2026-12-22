@@ -6,10 +6,6 @@ import app.otto.model.EngineMount
 import app.otto.model.EnginePlan
 import app.otto.model.NumberedEngine
 
-private val NUMBERING_OF_EVERY_HONDA_ENGINE = OwnerReports(
-    listOf("https://charm.li/Honda/2010/Accord%20L4-2.4L/Repair%20and%20Diagnosis/Specifications/Mechanical%20Specifications/Ignition%20System/Firing%20Order/"),
-)
-
 private fun crosswise(layout: EngineLayout) = NumberedEngine(EnginePlan(layout, EngineMount.Crosswise), CylinderOrder.BankByBank)
 
 internal val HONDA_K20_K24 = EngineFamily(
@@ -26,14 +22,12 @@ internal val HONDA_K20_K24 = EngineFamily(
         CarMatch("Acura", setOf("CSX"), 2006..2011),
     ),
     engine = crosswise(EngineLayout.Inline4),
-    numbering = NUMBERING_OF_EVERY_HONDA_ENGINE,
 )
 
 internal val HONDA_R18 = EngineFamily(
     name = "Honda R18",
     cars = listOf(CarMatch("Honda", setOf("Civic"), 2006..2015, liters = 1.8)),
     engine = crosswise(EngineLayout.Inline4),
-    numbering = NUMBERING_OF_EVERY_HONDA_ENGINE,
 )
 
 internal val HONDA_J35 = EngineFamily(
@@ -45,5 +39,4 @@ internal val HONDA_J35 = EngineFamily(
         CarMatch("Honda", setOf("Ridgeline"), 2006..2014, liters = 3.5),
     ),
     engine = crosswise(EngineLayout.V6),
-    numbering = NUMBERING_OF_EVERY_HONDA_ENGINE,
 )

@@ -3,7 +3,7 @@ package app.otto.garage.playbook
 import app.otto.model.CarDetails
 import app.otto.model.NumberedEngine
 
-data class EngineFamily(val name: String, val cars: List<CarMatch>, val engine: NumberedEngine, val numbering: OwnerReports)
+data class EngineFamily(val name: String, val cars: List<CarMatch>, val engine: NumberedEngine)
 
 object EngineFamilies {
     val all: List<EngineFamily> =

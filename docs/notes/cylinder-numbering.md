@@ -1,6 +1,6 @@
 # Cylinder numbering
 
-The misfire card and the leak card draw a car's engine from above. This note says where each layout and each cylinder number comes from. The table in the code is `EngineFamilies` in `shared/garage`, and its `numbering` field holds the same links.
+The misfire card and the leak card draw a car's engine from above. This note says where each layout and each cylinder number comes from. The table in the code is `EngineFamilies` in `shared/garage`. Only this note holds the sources.
 
 Each number comes from a picture or a drawing in a factory manual, read on 2026-12-22. These sources replaced web articles that no maker stands behind, and every number stayed the same. An engine is in the table only when a source gives its numbering. A car whose engine is not in the table gets a plain numbered row on the misfire card, and a typical engine with the same number of cylinders on the leak card. The card says so in both cases.
 
