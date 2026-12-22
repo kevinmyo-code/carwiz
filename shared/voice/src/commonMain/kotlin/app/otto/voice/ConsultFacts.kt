@@ -42,7 +42,7 @@ internal object ConsultFacts {
         val reads = (adapter as? AdapterSeen.ConnectedNow)?.reads ?: return "OBD adapter: not connected now, so the readings below may be missing."
         return when (reads) {
             AdapterReads.ThisCar -> "OBD adapter: connected now, so the readings below are from this call."
-            AdapterReads.NoVin -> "OBD adapter: connected now, but it may be plugged into another car, so the readings below may not be this car's."
+            AdapterReads.NoVin, AdapterReads.NewCar -> "OBD adapter: connected now, but it may be plugged into another car, so the readings below may not be this car's."
             AdapterReads.NotReadYet, is AdapterReads.AnotherCar -> "OBD adapter: connected now, but ${reads.whyNotThisCar}."
         }
     }

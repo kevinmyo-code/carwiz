@@ -9,6 +9,8 @@ sealed interface AdapterPlace {
 
     data object NotReadYet : AdapterPlace
 
+    data object NewCar : AdapterPlace
+
     sealed interface AnotherCar : AdapterPlace
 
     data class GarageCar(val car: SavedCar) : AnotherCar
@@ -25,7 +27,11 @@ internal fun Garage.placeOf(linked: LinkedCar, lastRead: CarId?): AdapterPlace {
         read != null && read.id != picked?.id -> AdapterPlace.GarageCar(read)
         read != null || selected is SelectedCar.AnotherCar -> AdapterPlace.PickedCar
         linked is LinkedCar.Guest -> AdapterPlace.GuestCar
-        linked is LinkedCar.GaveVin -> if (picked != null && picked.vin == null) AdapterPlace.PickedCar else AdapterPlace.UnknownCar
+        linked is LinkedCar.GaveVin -> when {
+            picked == null -> AdapterPlace.NewCar
+            picked.vin == null -> AdapterPlace.PickedCar
+            else -> AdapterPlace.UnknownCar
+        }
         linked == LinkedCar.NotHeard || picked == null -> AdapterPlace.PickedCar
         else -> AdapterPlace.CarWithoutVin
     }

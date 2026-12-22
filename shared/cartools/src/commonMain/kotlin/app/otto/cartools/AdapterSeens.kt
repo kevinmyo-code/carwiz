@@ -17,6 +17,7 @@ private fun reads(place: AdapterPlace): AdapterReads = when (place) {
     AdapterPlace.PickedCar -> AdapterReads.ThisCar
     AdapterPlace.CarWithoutVin -> AdapterReads.NoVin
     AdapterPlace.NotReadYet -> AdapterReads.NotReadYet
+    AdapterPlace.NewCar -> AdapterReads.NewCar
     is AdapterPlace.GarageCar -> AdapterReads.GarageCar(place.car.name)
     AdapterPlace.GuestCar -> AdapterReads.GuestCar
     AdapterPlace.UnknownCar -> AdapterReads.UnknownCar

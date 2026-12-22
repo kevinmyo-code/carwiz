@@ -180,7 +180,7 @@ class OttoGraph(
     private fun makeOnAdapter(): String? = when (val place = carWatch.adapterPlace()) {
         is AdapterPlace.GarageCar -> place.car
         AdapterPlace.PickedCar, AdapterPlace.CarWithoutVin -> garage.garage.value?.let { saved -> saved.ownCar?.let(saved::car) }
-        AdapterPlace.NotReadYet, AdapterPlace.GuestCar, AdapterPlace.UnknownCar -> null
+        AdapterPlace.NotReadYet, AdapterPlace.NewCar, AdapterPlace.GuestCar, AdapterPlace.UnknownCar -> null
     }?.details?.make
 
     fun dataDeletion(token: InstallToken, server: InstallRemoval, forgetAccount: suspend () -> Unit, own: OwnFiles, io: CoroutineDispatcher): DataDeletion = DataDeletion(

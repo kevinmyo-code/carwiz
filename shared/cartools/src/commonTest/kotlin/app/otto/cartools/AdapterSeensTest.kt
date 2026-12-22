@@ -47,6 +47,7 @@ class AdapterSeensTest {
             AdapterPlace.PickedCar to AdapterReads.ThisCar,
             AdapterPlace.CarWithoutVin to AdapterReads.NoVin,
             AdapterPlace.NotReadYet to AdapterReads.NotReadYet,
+            AdapterPlace.NewCar to AdapterReads.NewCar,
             AdapterPlace.GarageCar(accord) to AdapterReads.GarageCar("Accord"),
             AdapterPlace.GuestCar to AdapterReads.GuestCar,
             AdapterPlace.UnknownCar to AdapterReads.UnknownCar,

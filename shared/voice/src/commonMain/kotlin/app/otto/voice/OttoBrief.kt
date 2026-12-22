@@ -86,7 +86,7 @@ object OttoBrief {
         AdapterReads.ThisCar -> null
         AdapterReads.NoVin -> READS_NO_VIN
         AdapterReads.NotReadYet -> READS_NO_CAR_YET
-        AdapterReads.UnknownCar -> READS_AN_UNKNOWN_CAR
+        AdapterReads.NewCar, AdapterReads.UnknownCar -> READS_AN_UNKNOWN_CAR
         is AdapterReads.GuestCar -> readsAnotherCar(reads)
         is AdapterReads.GarageCar -> if (car is CarSnapshot.Guest) readsAnotherCar(reads) else "${readsAnotherCar(reads)} ${moveTheCallTo(reads.name)}"
     }

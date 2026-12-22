@@ -109,7 +109,7 @@ class GarageCarTools(
     override suspend fun monitorTests(): TestResults =
         testResults(tests(READ_WITHIN, false), units()).unlessHeldBack(TestResults::Unavailable)
 
-    private fun adapterReads(): AdapterReads? = (adapterSeen() as? AdapterSeen.ConnectedNow)?.reads?.takeIf { snapshot() != CarSnapshot.NoCar }
+    private fun adapterReads(): AdapterReads? = (adapterSeen() as? AdapterSeen.ConnectedNow)?.reads
 
     private fun whyNotThisCar(): String? = adapterReads()?.whyNotThisCar
 

@@ -17,8 +17,8 @@ class HeldBackLiveDataTest {
     private fun live(state: LiveState) = LiveWindow(at, state, listOf(coolant))
 
     @Test
-    fun valuesFromThisCarOrACarWithNoVinAreGiven() {
-        listOf(AdapterReads.ThisCar, AdapterReads.NoVin, null).forEach { assertEquals(live(sampling), live(sampling).unlessHeldBack(it), "$it") }
+    fun valuesFromThisCarACarWithNoVinOrTheFirstCarAreGiven() {
+        listOf(AdapterReads.ThisCar, AdapterReads.NoVin, AdapterReads.NewCar, null).forEach { assertEquals(live(sampling), live(sampling).unlessHeldBack(it), "$it") }
     }
 
     @Test

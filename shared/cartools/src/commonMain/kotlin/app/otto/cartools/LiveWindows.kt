@@ -26,7 +26,7 @@ fun liveWindow(live: CallLive, at: ComparableTimeMark, units: Units): LiveWindow
 )
 
 fun LiveWindow.unlessHeldBack(reads: AdapterReads?): LiveWindow = when (reads) {
-    null, AdapterReads.ThisCar, AdapterReads.NoVin -> this
+    null, AdapterReads.ThisCar, AdapterReads.NoVin, AdapterReads.NewCar -> this
     AdapterReads.NotReadYet -> LiveWindow(at, if (state is LiveState.Sampling) LiveState.Starting else state, emptyList())
     is AdapterReads.AnotherCar -> LiveWindow(at, LiveState.InAnotherCar(reads), emptyList())
 }

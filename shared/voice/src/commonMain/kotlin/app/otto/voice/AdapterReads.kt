@@ -7,6 +7,8 @@ sealed interface AdapterReads {
 
     data object NotReadYet : AdapterReads
 
+    data object NewCar : AdapterReads
+
     sealed interface AnotherCar : AdapterReads {
         val where: String
     }
@@ -26,7 +28,7 @@ sealed interface AdapterReads {
 
 val AdapterReads.whyNotThisCar: String?
     get() = when (this) {
-        AdapterReads.ThisCar, AdapterReads.NoVin -> null
+        AdapterReads.ThisCar, AdapterReads.NoVin, AdapterReads.NewCar -> null
         AdapterReads.NotReadYet -> "the app has not read yet which car the adapter is plugged into"
         is AdapterReads.AnotherCar -> "the adapter is $where, so it does not read this car"
     }

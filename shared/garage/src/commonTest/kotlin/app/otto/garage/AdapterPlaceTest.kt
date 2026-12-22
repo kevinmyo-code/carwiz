@@ -52,10 +52,10 @@ class AdapterPlaceTest {
     }
 
     @Test
-    fun aVinWithNoCarInTheGarageIsAnUnknownCar() = runTest {
+    fun aVinWithNoCarInTheGarageIsANewCar() = runTest {
         saved.load()
         gives(strangersVin)
-        assertEquals(AdapterPlace.UnknownCar, onAdapter.place())
+        assertEquals(AdapterPlace.NewCar, onAdapter.place())
     }
 
     @Test

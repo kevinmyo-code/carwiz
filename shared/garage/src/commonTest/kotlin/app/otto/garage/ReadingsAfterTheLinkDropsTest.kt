@@ -55,6 +55,15 @@ class ReadingsAfterTheLinkDropsTest {
     }
 
     @Test
+    fun theReadingsOfTheFirstCarAreKeptWhileTheGarageHasNoCar() = runTest {
+        val watch = carWatch(radio, saved, callUp = MutableStateFlow(true))
+        assertIs<ReadEnd.Unfiled>(watch.scanning.read(dongle, target = null))
+        advanceTimeBy(1.minutes)
+        theLinkDropsForGood()
+        assertEquals(true, watch.hasTheTrucksReadings())
+    }
+
+    @Test
     fun theReadingsOfAnotherCarAreDropped() = runTest {
         val watch = aCallWithTheDongleInTheTruck(picked = wagon)
         theLinkDropsForGood()
