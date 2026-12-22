@@ -9,8 +9,8 @@ module CarFields
   module_function
 
   def name(value, field)
-    spaced = value.squish if value.is_a?(String)
-    raise Invalid, "#{field} must be 1 to #{MAX_NAME_LENGTH} characters" unless spaced&.length&.between?(1, MAX_NAME_LENGTH)
+    spaced = value.squish if CallTranscriptForm.text?(value, MAX_NAME_LENGTH)
+    raise Invalid, "#{field} must be 1 to #{MAX_NAME_LENGTH} characters" if spaced.blank?
     spaced
   end
 

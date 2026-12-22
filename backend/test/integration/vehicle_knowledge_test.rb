@@ -186,6 +186,8 @@ class VehicleKnowledgeTest < ActionDispatch::IntegrationTest
       { make: "BMW", model_year: 2011 },
       { make: "BMW", model: " ", model_year: 2011 },
       { make: "BMW", model: "M3" * 40, model_year: 2011 },
+      { make: "BMW", model: "M3".ljust(65), model_year: 2011 },
+      { make: "BMW", model: "M\u00003", model_year: 2011 },
       { make: "BMW", model: "M3", model_year: 1800 },
       { make: "BMW", model: "M3", model_year: "2011.5" },
       { make: "BMW", model: "M3", model_year: "02011" },
