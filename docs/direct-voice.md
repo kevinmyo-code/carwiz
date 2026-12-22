@@ -156,7 +156,7 @@ A variable that was never set makes its delete fail, which is harmless. `GEMINI_
 
 Every call needs this section. Without the two Bedrock secrets, `POST /voice_tokens` answers `503`, and every call fails at its warm-up.
 
-`infra/direct-voice.yaml` makes the IAM user `otto-voice-keys` with the least-privilege policy, its access key, kept in Secrets Manager as `otto/voice-keys`, and the budget `otto-bedrock-monthly`, $10 a month with email alerts at 50%, 80%, and 100%. The key that the backend makes carries this user's permissions, so a phone can call Claude Haiku 4.5 and nothing else. The template also makes a second IAM user, `otto-consult`, whose access key is kept as `otto/consult-key`. It may call only Claude Opus 5.5, and only the backend holds it, to sign its own [consult](../backend/README.md#consults) requests. So a phone's key cannot call Opus around the backend's cap of 3 consults a day. Each secret costs about $0.40 a month.
+`infra/direct-voice.yaml` makes the IAM user `otto-voice-keys` with the least-privilege policy, its access key, kept in Secrets Manager as `otto/voice-keys`, and the budget `otto-bedrock-monthly`, $10 a month before credits, with email alerts at 50%, 80%, and 100%. The key that the backend makes carries this user's permissions, so a phone can call Claude Haiku 4.5 and nothing else. The template also makes a second IAM user, `otto-consult`, whose access key is kept as `otto/consult-key`. It may call only Claude Opus 5.5, and only the backend holds it, to sign its own [consult](../backend/README.md#consults) requests. So a phone's key cannot call Opus around the backend's cap of 3 consults a day. Each secret costs about $0.40 a month.
 
 The backend's key needs no change for Haiku. `BedrockShortTermKey` signs a call to the `bedrock` service, the way `aws-bedrock-token-generator` does, so the same key works on `bedrock-runtime` and on `bedrock-mantle`. The IAM policy decides what it may call.
 
@@ -169,6 +169,8 @@ The backend's key needs no change for Haiku. `BedrockShortTermKey` signs a call 
 	  --capabilities CAPABILITY_NAMED_IAM \
 	  --parameter-overrides AlertEmail=<your email>
 	```
+
+	A stack from before 2026-12-22 subtracts credits in its budget, so no alert comes while they pay the bill. Run the same command again to update it.
 
 3. Copy both access keys into GitHub secrets. The values go from AWS to GitHub through a pipe and are never shown.
 
