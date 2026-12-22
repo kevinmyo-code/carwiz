@@ -24,6 +24,7 @@ A Rails API app. It registers installs of the phone app, checks their tokens and
 | `POST /call_transcripts` with one call's transcript | `201` when it is stored, `200` when that `call_id` is already stored for the install, which keeps the first copy. `400` with `error` for a body that is not valid, and nothing is stored. `429` with `transcripts_today` and `daily_transcript_limit` after 50 new calls in a UTC day, or with `why: all_installs_limit` after 2,000 new calls or 25 MB for all installs together. See [call transcripts](#call-transcripts). |
 | `DELETE /call_transcripts` | `204` after every transcript of the install is deleted. The install stays. The phone calls it from **Delete my uploaded transcripts** and **Delete all calls**. |
 | `DELETE /call_transcripts/<call_id>` | `204` after that call's transcript is deleted, or when the install has none with that id. The phone calls it when the user deletes one call. |
+| `PUT /call_transcripts/<call_id>/rating` with `verdict` and `why` | `204` when the rating is stored with the install's transcript of that call. The latest rating wins. `400` with `error` for a body that is not valid. `410` when the install has no transcript of that call, so the phone drops the rating. See [call ratings](#call-ratings). |
 | `GET /call_transcripts?since=<time>` and `GET /call_transcripts/<id>` with `X-Otto-Admin-Key` | `200` with a page of transcripts, or one transcript with its turns and its voice log, for the admin key. `404` without it. See [read the transcripts](#read-the-transcripts). |
 | `POST /diagnostic_logs` with one batch of the phone's diagnostic log | `201` when it is stored, `200` when that `batch_id` is already stored for the install, which keeps the first copy. `400` with `error` for a body that is not valid, and nothing is stored. `429` with `diagnostic_logs_today` and `daily_diagnostic_log_limit` after 60 new batches in a UTC day, or with `why: all_installs_limit` after 20,000 new batches or 50 MB for all installs together. See [diagnostic logs](#diagnostic-logs). |
 | `DELETE /diagnostic_logs` | `204` after every diagnostic log batch of the install is deleted. The install stays. |
@@ -370,9 +371,15 @@ The phone posts each finished call made while the switch was on, once, as a JSON
 - Each upload logs `call_transcript stored`, `call_transcript repeated`, `call_transcript refused`, or `call_transcript all_installs_refused`, and each delete logs `call_transcripts deleted=<count>`. The log filter hides the turns, the voice log, the car, and the tool answers.
 - A transcript is kept until 1 year after it was uploaded or after its call started, whichever comes first, `CallTranscript::KEPT_FOR`. [The daily expiry](#the-daily-expiry) deletes it.
 
+### Call ratings
+
+Kevin approved on 2026-12-22 that the phone sends the user's rating of a call whose transcript it uploaded. The body holds exactly `verdict`, `good` or `bad`, and `why`. For a bad call, `why` is `not_asked`, `not_said`, `misheard`, `wrong_diagnosis`, `too_slow`, or `something_else`. For a good call it is `null`.
+
+The rating is stored in `rating` and `rating_why` on the transcript's row, so whatever deletes the transcript deletes the rating. A call with no transcript gets `410`, not `404`. A server from before this route answers `404`, which the phone retries later. Each request logs `call_rating stored` or `call_rating no_transcript`.
+
 ### Read the transcripts
 
-- `GET /call_transcripts?since=<ISO 8601 time>` with `X-Otto-Admin-Key` answers `200` with `transcripts`, up to 200 rows uploaded from that time on, oldest first, and `next`, paged as [the feedback](#read-the-feedback) is, in `uploaded_at` and then `id` order. Each row holds `id`, `uploaded_at`, `install_id`, `call_id`, `started_at`, `length_ms`, `app_version`, `platform`, `tools`, `car`, `turns_withheld`, `turn_count`, `log_withheld`, `log_lines`, the number of log lines kept, `tool_answers_withheld`, and `tool_answer_count`, without the turns, the log, or the tool answers.
+- `GET /call_transcripts?since=<ISO 8601 time>` with `X-Otto-Admin-Key` answers `200` with `transcripts`, up to 200 rows uploaded from that time on, oldest first, and `next`, paged as [the feedback](#read-the-feedback) is, in `uploaded_at` and then `id` order. Each row holds `id`, `uploaded_at`, `install_id`, `call_id`, `started_at`, `length_ms`, `app_version`, `platform`, `tools`, `car`, `turns_withheld`, `turn_count`, `log_withheld`, `log_lines`, the number of log lines kept, `tool_answers_withheld`, `rating`, `rating_why`, and `tool_answer_count`, without the turns, the log, or the tool answers.
 - `GET /call_transcripts/<id>` with the key answers `200` with the fields of a listed row except `turn_count`, `log_lines`, and `tool_answer_count`, and with `turns`, `log`, and `tool_answers`, or `404` for an id that is not there.
 - The key is `FEEDBACK_READ_KEY`, with the same rules as for feedback. Without it, both routes answer `404`.
 

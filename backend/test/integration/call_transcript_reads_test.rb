@@ -20,7 +20,7 @@ class CallTranscriptReadsTest < ActionDispatch::IntegrationTest
   def stored(install, call_id, at)
     install.call_transcripts.create!(call_id:, turns: TURNS, turns_withheld: 1, tools: [ "read_codes" ], started_at: at,
       length_ms: 60_000, app_version: "0.4.1", platform: "android", uploaded_at: at, log: LOG, log_withheld: 3,
-      car: CAR, tool_answers: ANSWERS, tool_answers_withheld: 1)
+      car: CAR, tool_answers: ANSWERS, tool_answers_withheld: 1, rating: "bad", rating_why: "misheard")
   end
 
   def admin(key = KEY) = { "X-Otto-Admin-Key" => key }.compact
@@ -37,9 +37,9 @@ class CallTranscriptReadsTest < ActionDispatch::IntegrationTest
     assert_equal [ @old.id, @new.id ], rows.map { it["id"] }
     assert_equal({ "call_id" => "2", "length_ms" => 60_000, "tools" => [ "read_codes" ], "turns_withheld" => 1, "turn_count" => 1,
       "log_lines" => 2, "log_withheld" => 3, "app_version" => "0.4.1", "platform" => "android", "car" => CAR,
-      "tool_answer_count" => 1, "tool_answers_withheld" => 1 },
+      "tool_answer_count" => 1, "tool_answers_withheld" => 1, "rating" => "bad", "rating_why" => "misheard" },
       rows.last.slice("call_id", "length_ms", "tools", "turns_withheld", "turn_count", "log_lines", "log_withheld", "app_version", "platform",
-        "car", "tool_answer_count", "tool_answers_withheld"))
+        "car", "tool_answer_count", "tool_answers_withheld", "rating", "rating_why"))
     refute rows.last.key?("turns")
     refute rows.last.key?("log")
     refute rows.last.key?("tool_answers")
