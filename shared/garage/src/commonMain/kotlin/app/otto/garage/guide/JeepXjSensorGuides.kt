@@ -50,7 +50,7 @@ internal val JEEP_XJ_SENSOR_GUIDES = listOf(
             "On a 2000 or 2001 count them first. A 2000 has two, or four with California emissions, and a 2001 4.0 has four. With four, two sit up by the exhaust manifolds and two below the small converters.",
             "Let the exhaust cool completely. Then raise the Jeep on level ground and set it on jack stands.",
             "Follow the sensor's wire to its plug and unplug it. Pull on the plug, not on the wire.",
-            "Measure the heater across the sensor's two white wires. About 4 to 7 ohms, cold, is good. An open circuit means the heater is dead.",
+            "Measure the heater across the sensor's two heater wires, usually the two white ones. About 4 to 7 ohms, cold, is good. An open circuit means the heater is dead.",
             "Spray the sensor's threads with penetrating oil, wait, and unscrew it with the sensor socket.",
             "Look at the threads in the pipe, and clean them with the tap if they are rough.",
             "Screw the new sensor in by hand. Its threads come coated, so add no anti-seize. Tighten it to 22 foot pounds.",

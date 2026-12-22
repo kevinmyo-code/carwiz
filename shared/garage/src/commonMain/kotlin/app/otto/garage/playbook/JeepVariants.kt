@@ -7,10 +7,19 @@ private val MISFIRES = arrayOf("P0300", "P0301", "P0302", "P0303", "P0304", "P03
 private fun aw4Chart(code: String) =
     "https://charm.li/Jeep/1999/Cherokee%204WD%20L6-4.0L%20VIN%20S/Repair%20and%20Diagnosis/A%20L%20L%20%20Diagnostic%20Trouble%20Codes%20%28%20DTC%20%29/Testing%20and%20Inspection/P%20Code%20Charts/$code/"
 
+private fun aw4Chart2001(code: String) =
+    "https://charm.li/Jeep/2001/Cherokee%204WD%20LHD%20L6-4.0L%20VIN%20S/Repair%20and%20Diagnosis/A%20L%20L%20%20Diagnostic%20Trouble%20Codes%20%28%20DTC%20%29/Testing%20and%20Inspection/P%20Code%20Charts/$code/"
+
+private const val AW4_SPEED_SENSOR_OHMS =
+    "On a 1999 or 2000, measure at the transmission computer's plug: 400 to 1,000 ohms is good, and under 5 is a short. On a 2001, " +
+        "measure across the sensor's own two terminals: 500 to 700 ohms is good."
+
 private const val AW4_SHIFT_FAULT_ORDER =
-    "The factory manual's order: fix any throttle sensor code in the engine computer first, then any electrical code for that " +
-        "solenoid. Then drop the pan. Burnt fluid or a lot of debris there means wear inside the transmission. Only when all of " +
-        "that is clean does it replace the solenoid."
+    "Check the fluid level first. Then the factory manual's order: fix any throttle sensor code, in the engine or the transmission " +
+        "computer, then any electrical code for that solenoid. Clear the codes, hold a steady 55 mph for 30 seconds on an open " +
+        "road, and stop slowly. If it shifts and locks up normally, stop there and check the wiring and plugs. If not, drop the " +
+        "pan. Burnt fluid or a lot of debris there means wear inside the transmission. Only when the pan is clean does it " +
+        "replace the solenoid, and if that does not cure it, the fault is inside the transmission."
 
 private val JEEP_BULLETINS = listOf(
     PlaybookVariant(
@@ -180,36 +189,30 @@ private val JEEP_OWNER_REPORTS = listOf(
         codes("P0715"),
         "On the 1999-2001 4.0 Cherokee with the AW4 automatic, this code means that the transmission computer sees the output speed sensor " +
             "but not the input one. The factory manual blames the wiring, the plug, the sensor or the computer, not worn gears. Test, " +
-            "with the key off: clean the plug, then measure the input sensor at the transmission computer's plug. 400 to 1,000 ohms " +
-            "is good, and under 5 is a short. If the transmission was swapped, check that it has an input sensor at all, since one " +
-            "from 1997 or older has none and sets this code.",
+            "with the key off: clean the plug, then measure the input sensor. $AW4_SPEED_SENSOR_OHMS If the transmission was " +
+            "swapped, check that it has an input sensor at all, since one from 1997 or older has none and sets this code.",
         OwnerReports(
             listOf(
-                "https://www.cherokeeforum.com/f2/2001-jeep-cherokee-inputspeed-sensor-258751",
+                "https://comancheclub.com/topic/47935-everything-you-ever-wanted-to-know-about-the-aw4/",
                 aw4Chart("P0715"),
+                aw4Chart2001("P0715"),
             ),
         ),
     ),
     PlaybookVariant(
         xj(1999..2001, liters = 4.0),
         codes("P0720"),
-        "On the 1999-2001 4.0 Cherokee with the AW4 automatic, owners have swapped the output speed sensor and even the computers with no " +
-            "cure, and one found the sensor's wires melted. Test before you buy: follow the sensor's wires for melted or rubbed " +
-            "spots, clean the plug, then with the key off measure the sensor at the transmission computer's plug. 400 to 1,000 ohms " +
-            "is good, and under 5 is a short. If the sensor is good, repair the wires before you suspect the computer.",
-        OwnerReports(
-            listOf(
-                "https://www.cherokeeforum.com/f2/p0720-trouble-code-99-cherokee-classic-aw4-219427/",
-                aw4Chart("P0720"),
-            ),
-        ),
+        "On the 1999-2001 4.0 Cherokee with the AW4 automatic, the factory manual blames the output speed sensor's wiring, its plug, the " +
+            "sensor or the transmission computer. Test before you buy, with the key off: follow the sensor's wires for melted or " +
+            "rubbed spots, clean the plug, then measure the output sensor. $AW4_SPEED_SENSOR_OHMS If the sensor is good, repair the " +
+            "wires before you suspect the computer.",
+        FactoryManual("1999 to 2001 Jeep Cherokee service manuals", listOf(aw4Chart("P0720"), aw4Chart2001("P0720"))),
     ),
     PlaybookVariant(
         xj(1999..2001, liters = 4.0),
         codes("P0740"),
         "On the 1999-2001 4.0 Cherokee with the AW4 automatic, this code means that the torque converter's lockup did not work as asked. " +
-            "$AW4_SHIFT_FAULT_ORDER P1748 and P1749 are the electrical codes for the lockup solenoid. To see if the fault is still " +
-            "there, clear the code and hold a steady 55 mph for 30 seconds on an open road.",
+            "$AW4_SHIFT_FAULT_ORDER P1748 and P1749 are the electrical codes for the lockup solenoid.",
         FactoryManual("1999 Jeep Cherokee service manual", listOf(aw4Chart("P0740"))),
     ),
     PlaybookVariant(
