@@ -10,8 +10,6 @@ internal object AskedForMore {
             "walk me through",
             "step by step",
             "the steps",
-            "go on",
-            "keep going",
             "how (do|would|can|should) (i|you|we)",
             "tell me everything",
             "the rest of it",
@@ -21,5 +19,14 @@ internal object AskedForMore {
         ).joinToString("|", prefix = "\\b(", postfix = ")\\b"),
     )
 
-    fun heardIn(said: String): Boolean = asking.containsMatchIn(UserCues.wordsOf(said))
+    private val onlyOnTheirOwn = setOf("go on", "keep going")
+    private val smallWords = setOf("yeah", "yes", "okay", "ok", "sure", "please", "then", "and", "so", "well", "uh", "um", "otto")
+
+    fun heardIn(said: String): Boolean {
+        val words = UserCues.wordsOf(said)
+        return asking.containsMatchIn(words) || withoutSmallWordsAround(words) in onlyOnTheirOwn
+    }
+
+    private fun withoutSmallWordsAround(words: String): String =
+        words.split(' ').dropWhile { it in smallWords }.dropLastWhile { it in smallWords }.joinToString(" ")
 }
