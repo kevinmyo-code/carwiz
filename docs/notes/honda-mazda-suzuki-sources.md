@@ -12,8 +12,8 @@ The entries are in `shared/garage/.../playbook/` and `shared/garage/.../guide/`,
 | EG6 | An ELM327 cannot read it, so the guides carry it: blink codes, main relay, VTEC solenoid gasket, distributor, idle air valve, and valve adjustment. The [second pass](#civic-eg-and-ek-del-sol-and-integra-second-pass) added the plugs, timing belts, cooling, gearbox, clutch, rear bushings, and more oil leak spots. | No code reaches Otto. The user has to count the blinks. |
 | EK with a B16 or B18 | The guides above except blink codes, 14 Honda maker playbooks, the bulletins for 1996 to 2000, owner reports, a B-series and D-series leak map, and the [second pass](#civic-eg-and-ek-del-sol-and-integra-second-pass), with a check for a swapped OBD1 computer. | The Type R EK9 has no valve gap source, so the valve guide leaves it out. |
 | K-series cars | Most of the bulletins below, owner reports, maker playbooks, and the guides of [the K-series pass](#the-k-series-pass-of-2026-12-22). | [What is still missing](#still-missing). |
-| Miata, 1990 to 1995 | Two blink code guides, and guides for the cam angle sensor O-ring, the timing belt, and the clutch slave cylinder. | An ELM327 cannot read it. |
-| Miata, 1996 on | 10 Mazda maker playbooks, 12 bulletins, 7 owner reports, a 1.8 leak map for 1999 to 2003, and guides. | The maker playbooks come from the 1999 to 2001 manual. For the 2016 and later car, bulletins only. |
+| Miata, 1990 to 1995 | Two blink code guides, and guides for the cam angle sensor O-ring, the timing belt, the clutch slave cylinder, the lifters, the power windows, the drains, the spark plugs, and the gear oil. | An ELM327 cannot read it. |
+| Miata, 1996 on | 10 Mazda maker playbooks, 16 bulletins, 7 owner reports, a 1.8 leak map for 1999 to 2003, and guides for each generation. [The second pass](#miata-second-pass) lists the newest. | The maker playbooks come from the 1999 to 2001 manual. For the 2016 and later car, bulletins only. |
 | Swift Sport ZC31S | Owner reports for P0420 and the misfire codes. | No guide. No page gave steps that could be read. |
 | Swift Sport ZC32S | Guides for the spark plugs and the valve clearance. | No code pattern was found. |
 | Swift Sport ZC33S | Suzuki maker code titles only. | Nothing beyond content farms was found. Its fuel pump recall names no code. |
@@ -107,6 +107,55 @@ The Miata bulletins cite their own numbers and NHTSA ids in `MazdaVariants.kt`. 
 The maker playbooks come from the diagnosis pages of [Mazda's 1999 to 2001 manual](https://www.mellens.net/mazda/Mazda-Miata-1999-2001.pdf). The generator cost is from [RepairPal](https://repairpal.com/estimator/mazda/miata/alternator-replacement-cost), 416 to 656. The other costs are the ranges of the generic playbooks.
 
 The oil flow owner report covers P0012 only. [Mazda's P0011 chart](https://charm.li/Mazda/2001/MX-5%20Miata%20L4-1.8L%20DOHC/Repair%20and%20Diagnosis/A%20L%20L%20%20Diagnostic%20Trouble%20Codes%20%28%20DTC%20%29/Testing%20and%20Inspection/P%20Code%20Charts/P0011/) names the opposite fault, a cam that sits too early, and lists no oil cause.
+
+## Miata, second pass
+
+These entries were added on 2026-12-22. Every page was opened and read for this pass. The job times are estimates. No gearbox, plug, or drain fact is carried from one generation to another without a page for each.
+
+### Guides
+
+| Id | Cars | Source | What the source confirmed |
+| --- | --- | --- | --- |
+| `miata-lifter-tick` | Miata 1990-1997 | [Mazda bulletin 005/95](https://charm.li/Mazda/1994/MX-5%20Miata%20L4-1.8L%20DOHC/Repair%20and%20Diagnosis/Technical%20Service%20Bulletins/All%20Technical%20Service%20Bulletins/HLA%20-%20Noise%20After%20Long%20Storage/) | The oil check, 2,000 to 3,000 rpm for 20 minutes at most, the three causes that remain, and the 0.15 millimeter gauge test. It covers all models with hydraulic lifters. The [1996 manual](https://charm.li/Mazda/1996/MX-5%20Miata%20L4-1.8L%20DOHC/Repair%20and%20Diagnosis/Engine%2C%20Cooling%20and%20Exhaust/Engine/Camshaft%2C%20Lifters%20and%20Push%20Rods/Lifter%20%2F%20Lash%20Adjuster/Service%20and%20Repair/) shows them on that engine. The 1999 engine has [shims](https://charm.li/Mazda/1999/MX-5%20Miata%20L4-1.8L%20DOHC/Repair%20and%20Diagnosis/Maintenance/Tune-up%20and%20Engine%20Performance%20Checks/Valve%20Clearance/) instead. |
+| `miata-power-windows` | Miata 1990-1997 | [Mazda bulletin 015/98](https://charm.li/Mazda/1994/MX-5%20Miata%20L4-1.8L%20DOHC/Repair%20and%20Diagnosis/Technical%20Service%20Bulletins/All%20Technical%20Service%20Bulletins/Power%20Window%20-%20Troubleshooting%20And%20Repair/Repair%20Procedure/) | The checks for each symptom, the bolt torque, and that the motor and the frame are sold apart. The chart for a squeak was not read. The page does not cover the door trim. |
+| `miata-soft-top-and-sill-drains` | Miata 1990-2005 | [MX-5 Owners Club, cabin leaks](https://forum.mx5oc.co.uk/t/trying-to-sort-out-cabin-leaks/105026) | The cups behind the seats, the outlet ahead of the rear wheel, and the rubber flap. [A second thread](https://forum.mx5oc.co.uk/t/water-drainage-mx5-2002-arizona/96030) gives the soft wire and says that both generations share the layout. [Mazda bulletin 034/94](https://charm.li/Mazda/1994/MX-5%20Miata%20L4-1.8L%20DOHC/Repair%20and%20Diagnosis/Technical%20Service%20Bulletins/All%20Technical%20Service%20Bulletins/Sill%20Drain%20Holes%2C%20Side%20-%20Clogged%20With%20Debris/) gives the four sill holes on each side for 1990 to early 1995. |
+| `miata-spark-plugs-and-wires` | Miata 1990-2005 | [Mazda 2005 manual](https://charm.li/Mazda/2005/MX-5%20Miata%20L4-1.8L%20DOHC/Repair%20and%20Diagnosis/Powertrain%20Management/Ignition%20System/Spark%20Plug/Service%20and%20Repair/) | The plugs, the gap, and the torque, which are the same in the 1990, 1994, 1999, and 2005 books. The [2005 coil page](https://charm.li/Mazda/2005/MX-5%20Miata%20L4-1.8L%20DOHC/Repair%20and%20Diagnosis/Powertrain%20Management/Ignition%20System/Ignition%20Coil/Service%20and%20Repair/) shows the two coils on the plugs. The Mazdaspeed turbo has [its own plug and gap](https://charm.li/Mazda/2005/MX-5%20Miata%20Mazdaspeed%20L4-1.8L%20DOHC%20Turbo/Repair%20and%20Diagnosis/Specifications/Mechanical%20Specifications/Spark%20Plug/). The coil layout of 2001 to 2004 is inferred from the 2005 page. |
+| `miata-gear-oil-1990-1997` | Miata 1990-1997, 5-speed | [Mazda 1994 manual](https://charm.li/Mazda/1994/MX-5%20Miata%20L4-1.8L%20DOHC/Repair%20and%20Diagnosis/Maintenance/Fluids/Fluid%20-%20M%2FT/Service%20and%20Repair/) | The gearbox oil, amount, and torques. The [differential table](https://charm.li/Mazda/1994/MX-5%20Miata%20L4-1.8L%20DOHC/Repair%20and%20Diagnosis/Maintenance/Fluids/Fluid%20-%20Differential/Specifications/Capacity%20Specifications/) gives 0.7 liters for 1991 to 1993 and 1 liter for 1994 to 1996. No page gave the differential plug torque. |
+| `miata-gear-oil-1999-2005` | Miata 1999-2005, manual | [Mazda bulletin 05-012/02](https://charm.li/Mazda/1999/MX-5%20Miata%20L4-1.8L%20DOHC/Repair%20and%20Diagnosis/Technical%20Service%20Bulletins/All%20Technical%20Service%20Bulletins/M%2FT%20-%20Won%27t%20Shift%20Into%205th%20or%20Reverse%20gears/) | The 8 millimeter hex that must stay in on the 6-speed, and the two 24 millimeter plugs. It covers 1999 to 2003, and the guide says it for 2004 and 2005 too. The [1999 manual](https://charm.li/Mazda/1999/MX-5%20Miata%20L4-1.8L%20DOHC/Repair%20and%20Diagnosis/Maintenance/Fluids/Fluid%20-%20Differential/Service%20and%20Repair/) gives the differential. The books of 2001 and 2003 allow GL-4 or GL-5 in the 6-speed, and the 2005 book allows only GL-4, so the guide says GL-4. |
+| `mx5-nc-gear-oil` | MX-5 2006-2012, manual | [Mazda 2006 manual](https://charm.li/Mazda/2006/MX-5%20Miata%20L4-2.0L/Repair%20and%20Diagnosis/Maintenance/Fluids/Fluid%20-%20M%2FT/Service%20and%20Repair/Transmission%20Oil%20Replacement%20%5BP66M-D%2C%206%20spd.%5D/) | GL-4 only for the 6-speed, the new fill plug for the 5-speed, and the torques. The 2009 and 2012 books say the same. The 2013 to 2015 books were not read. |
+| `mx5-nc-throttle-body-cleaning` | MX-5 2006-2009 | [Mazda bulletin 01-007/09](https://charm.li/Mazda/2006/MX-5%20Miata%20L4-2.0L/Repair%20and%20Diagnosis/Technical%20Service%20Bulletins/All%20Technical%20Service%20Bulletins/Engine%20-%20Unstable%20Idle%2FEngine%20Stalling/) | The cause, the cleaning steps, the new gasket, and how the car learns the clean throttle. The [2008 manual](https://2008-mx-5-wiring-diagram-and-workshop-manual.pages.dev/src/g5w01/html/id011345801900.html) gives the bolt torque. |
+| `mx5-nd-hood-seal-power-loss` | MX-5 2016-2020 | [Mazda alert SA-035/23](https://static.nhtsa.gov/odi/tsbs/2023/MC-10238695-0001.pdf) | A loose hood seal blocks the intake and cuts power with no code. |
+| `mx5-nd-rf-roof-drains` | MX-5 RF 2016-2022 | [Mazda bulletin 09-035/22](https://static.nhtsa.gov/odi/tsbs/2022/MC-10222574-0001.pdf) | The two drain openings, the pour test with its times, and the cleaning interval. The app cannot tell an RF from a soft top car, so the guide says it. |
+
+### Codes
+
+| Codes | Cars | Source | What the source confirmed |
+| --- | --- | --- | --- |
+| P1794 | Miata 1996 | [Mazda bulletin 012/96](https://charm.li/Mazda/1996/MX-5%20Miata%20L4-1.8L%20DOHC/Repair%20and%20Diagnosis/Technical%20Service%20Bulletins/All%20Technical%20Service%20Bulletins/ROOM%20Fuse%20-%20MIL%20ON%2FDTC%20P1794%20Stored%20in%20Memory/) | A blown or late fitted ROOM fuse, and the order that clears it. |
+| P2004 | Miata 2004-2005 | [Mazda bulletin 01-055/06](https://charm.li/Mazda/2005/MX-5%20Miata%20L4-1.8L%20DOHC/Repair%20and%20Diagnosis/Technical%20Service%20Bulletins/All%20Technical%20Service%20Bulletins/Engine%20Controls%20-%20MIL%20ON%2FDTC%20P2004%20On%20Start%20Up/) | The check valve that sticks, and the yellow mark on the new one. |
+| P2407 | MX-5 2006 | [Mazda bulletin 01-037/06](https://charm.li/Mazda/2006/MX-5%20Miata%20L4-2.0L/Repair%20and%20Diagnosis/Technical%20Service%20Bulletins/All%20Technical%20Service%20Bulletins/Engine%20Controls%20-%20MIL%20ON%2FDTC%20P2407%20Set/) | New software for cars built before August 7, 2006. |
+| P0441 | MX-5 2006-2008 | [Mazda bulletin 01-003/09](https://charm.li/Mazda/2006/MX-5%20Miata%20L4-2.0L/Repair%20and%20Diagnosis/Technical%20Service%20Bulletins/All%20Technical%20Service%20Bulletins/Emissions%20-%20MIL%20ON%2FDTC%20P0441%20Set/) | The purge valve that sticks closed, and the air flow test first. |
+| P061B, P2096, P2097, P0524 | MX-5 2019 | [Mazda program CSP12](https://static.nhtsa.gov/odi/tsbs/2024/MC-11011326-0001.pdf) | Correction. The entries named recall 21V-875 but not the longer warranty. It covers a confirmed pump failure for 15 years or 150,000 miles, on some 2017 to 2019 cars. |
+
+### Leak spots
+
+[The fluid leak table](fluid-leaks.md#the-spots) has the rows for the oil pressure switch, the drive belt tensioner, and the water pump.
+
+### Left out of the second pass
+
+- Bulletin 01-055/09 for P0012 on the 2001 and 2002 Miata. It gives no cause and no fix.
+- Bulletin 01-010/11, a loud tick at start on the 2006 to 2008 MX-5. Its repair is in pictures that were not read.
+- Bulletin 01-014/00, a rattle from the crankshaft thrust bearing on the 1999 and early 2000 Miata. The fix is a new short engine.
+- Bulletin 05-010/07 for the clutch of early NC cars. It fits a new release cylinder on cars built before March 1, 2007, so few cars still need it.
+- Bulletins 07-001/06, 04-001/09, and 09-013/06 for early NC cars: no heat at idle, creaking front brakes, and a soft top leak. They cover short build periods.
+- Alert SA-071/22, a buzz on the 2016 to 2018 MX-5 when it slows in second or third gear. Mazda calls it normal.
+- The lifter cleaning article on miata.net. It never says whether the cleaning worked.
+
+### Gaps
+
+- The NC and ND have no vacuum leak map.
+- The ND has no guide for its gearbox oil or its spark plugs, because no manual page for it was read.
+- No guide covers the 1990 to 1993 timing belt of the 1.6.
 
 ## Suzuki
 

@@ -2,7 +2,7 @@ package app.otto.garage.playbook
 
 private const val FUEL_PUMP_RECALL =
     "Have the dealer check the VIN for recall 21V-875 too. On some 2018 and 2019 MX-5s the fuel pump can fail and stall the car, and " +
-        "the fix is free."
+        "the fix is free. Mazda also covers a failed fuel pump for 15 years or 150,000 miles on some 2017 to 2019 MX-5s."
 
 private const val INJECTOR_WIRE_RECALL =
     "On a 1999 car, ask a Mazda dealer about recall 98V-066 first. The injector wires can rub through on the EGR pipe and stall the " +
@@ -15,6 +15,14 @@ internal val MAZDA_BULLETIN_VARIANTS = listOf(
         "On 1996 Miatas, Mazda found the hose to the EGR boost sensor can come off the EGR valve and set P0470. Check that the hose " +
             "is on at both ends. Mazda's fix is a new hose assembly.",
         Bulletin("Mazda", "004/97", 52458),
+    ),
+    PlaybookVariant(
+        listOf(miata(1996..1996)),
+        codes("P1794"),
+        "On 1996 Miatas, Mazda says to check the ROOM fuse first for P1794. The code sets when that fuse is blown, out of place, or put in after the engine started. " +
+            "With the ignition off, take the fuse out and look at it. If it is blown, find out why first. Refit it with the ignition " +
+            "still off, start the engine, and clear the code.",
+        Bulletin("Mazda", "012/96", null),
     ),
     PlaybookVariant(
         listOf(miata(1997..1997)),
@@ -39,11 +47,35 @@ internal val MAZDA_BULLETIN_VARIANTS = listOf(
         Bulletin("Mazda", "Emission Recall 1003E", 10002978),
     ),
     PlaybookVariant(
+        listOf(miata(2004..2005)),
+        codes("P2004"),
+        "On 2004-2005 Miatas, Mazda traced P2004 on the first start after a night parked to a small vacuum check valve that sticks. The " +
+            "valve feeds the flaps in the intake manifold, so the flaps themselves are mostly fine. The fix is the updated check " +
+            "valve, which has a yellow mark on its body.",
+        Bulletin("Mazda", "01-055/06", null),
+    ),
+    PlaybookVariant(
         listOf(miata(2006..2006)),
         codes("P0106"),
         "On 2006 MX-5s built before June 1, 2006, Mazda traced P0106 to corrosion inside the MAP sensor, which reads intake manifold " +
             "pressure. The fix is the updated MAP sensor.",
         Bulletin("Mazda", "01-044/06", 10020678),
+    ),
+    PlaybookVariant(
+        listOf(miata(2006..2006)),
+        codes("P2407"),
+        "On 2006 MX-5s built before August 7, 2006, Mazda's fix for P2407 is new engine computer software. The old software was too " +
+            "strict about the current of the pump that tests for fuel vapor leaks. A dealer reprograms the computer, so do this " +
+            "before buying a pump.",
+        Bulletin("Mazda", "01-037/06", null),
+    ),
+    PlaybookVariant(
+        listOf(miata(2006..2008)),
+        codes("P0441"),
+        "On 2006-2008 MX-5s built before December 24, 2007, Mazda found that the purge valve can stick closed and set P0441. Test the " +
+            "valve for air flow first. If it is stuck closed, the fix is the updated valve. If it is not, the fault is elsewhere, so " +
+            "do not buy the valve.",
+        Bulletin("Mazda", "01-003/09", null),
     ),
     PlaybookVariant(
         listOf(miata(2006..2008)),

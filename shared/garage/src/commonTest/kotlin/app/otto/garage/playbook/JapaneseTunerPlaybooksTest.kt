@@ -92,6 +92,22 @@ class JapaneseTunerPlaybooksTest {
     }
 
     @Test
+    fun aMiataGetsMazdasBulletinOnlyInTheYearsItCovers() {
+        fun yearsWith(number: String, code: String) = (1996..2023).filter { number in bulletinsFor(code, car("Mazda", "MX-5 Miata", it)) }
+        assertEquals(listOf(1996), yearsWith("012/96", "P1794"))
+        assertEquals(listOf(2004, 2005), yearsWith("01-055/06", "P2004"))
+        assertEquals(listOf(2006), yearsWith("01-037/06", "P2407"))
+        assertEquals(listOf(2006, 2007, 2008), yearsWith("01-003/09", "P0441"))
+        assertEquals(emptyList(), bulletinsFor("P2407", car("Mazda", "Mazda3", 2006)))
+    }
+
+    @Test
+    fun aMiataWithTheFuelPumpRecallHearsAboutTheLongerWarrantyToo() {
+        val finding = Playbooks.variantsFor(code("P061B"), car("Mazda", "MX-5 Miata", 2019)).first().finding
+        assertTrue("21V-875" in finding && "15 years" in finding)
+    }
+
+    @Test
     fun aZc31SwiftSportWithACatalystCodeIsToldTheConverterIsMostlyNotTheAnswer() {
         val findings = Playbooks.variantsFor(code("P0420"), car("Suzuki", "Swift Sport", 2008)).map { it.finding }
         assertTrue(findings.single().contains("a new catalytic converter is mostly not the answer"))
