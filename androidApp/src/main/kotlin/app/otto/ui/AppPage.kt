@@ -6,6 +6,7 @@ import androidx.compose.ui.Modifier
 import app.otto.garage.SavedCar
 import app.otto.garage.hasVinOf
 import app.otto.garage.lamp
+import app.otto.garage.readTypedVin
 import app.otto.model.CarId
 
 @Composable
@@ -118,6 +119,7 @@ private fun HomeOrFirstRun(view: AppView, actions: AppActions, models: AppModels
             adapter = view.link.lamp,
             rateAsk = view.rateAsk,
             onRate = models.history::rate,
+            onBuildOfferClosed = models.garage::closeBuildOffer,
             onCall = actions.onCall,
             onGo = go,
             onShown = actions.onHomeShown,
@@ -200,6 +202,7 @@ private fun CarPage(car: SavedCar, view: AppView, actions: AppActions, models: A
         onBack = back,
         onSwitch = { go(Route.Garage) },
         onRename = { models.garage.rename(car.id, it) },
+        vinActions = VinActions(read = { view.garage.readTypedVin(car.id, it) }, onType = { models.garage.typeVin(car.id, it) }),
         onMaintenance = { go(Route.Maintenance(car.id)) },
         onCall = { actions.onCallAbout(car.id) },
         onAsk = { actions.ask(car.id, it) },

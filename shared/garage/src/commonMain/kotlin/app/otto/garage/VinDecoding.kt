@@ -33,7 +33,7 @@ class VinDecoding(private val garage: SavedGarage, private val decoder: VinDecod
 private fun SavedCar.needsDecode(triedBefore: Boolean): Boolean = when (val last = decode) {
     null -> true
     is VinDecode.Failed, VinDecode.UnknownVin -> !triedBefore
-    is VinDecode.Decoded -> last.details.isPartial() && !triedBefore
+    is VinDecode.Decoded -> (last.details.isPartial() || !last.factoryAsked) && !triedBefore
 }
 
 private fun CarDetails.isPartial(): Boolean = !known().containsAll(detailsFromTheVin)

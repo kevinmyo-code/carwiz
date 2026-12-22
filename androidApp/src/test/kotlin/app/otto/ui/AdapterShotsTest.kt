@@ -65,6 +65,7 @@ class AdapterShotsTest {
         adapter = lamp,
         rateAsk = null,
         onRate = { _, _ -> },
+        onBuildOfferClosed = {},
         onCall = {},
         onGo = {},
         onShown = {},

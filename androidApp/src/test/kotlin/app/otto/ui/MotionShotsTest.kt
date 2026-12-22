@@ -73,6 +73,7 @@ class MotionShotsTest {
         adapter = AdapterLamp.Connected,
         rateAsk = null,
         onRate = { _, _ -> },
+        onBuildOfferClosed = {},
         onCall = { onCall = true },
         onGo = {},
         onShown = {},

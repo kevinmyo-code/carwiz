@@ -96,7 +96,7 @@ extension AboutCar {
         )
     }
 
-    private static func engine(_ engine: EngineView) -> Engine {
+    static func engine(_ engine: EngineView) -> Engine {
         if let combustion = engine as? CombustionView {
             return .combustion(liters: combustion.liters, cylinders: combustion.cylinders?.intValue)
         }

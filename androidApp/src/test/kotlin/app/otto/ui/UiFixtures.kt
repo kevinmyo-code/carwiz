@@ -3,13 +3,23 @@ package app.otto.ui
 import app.otto.garage.Garage
 import app.otto.garage.SavedCar
 import app.otto.garage.Scan
+import app.otto.garage.TypedVin
+import app.otto.garage.VinDecode
 import app.otto.garage.editService
 import app.otto.garage.logService
+import app.otto.model.Build
+import app.otto.model.Cab
+import app.otto.model.CarDetails
 import app.otto.model.CarId
+import app.otto.model.Drive
+import app.otto.model.Engine
+import app.otto.model.EngineForm
+import app.otto.model.Fuel
 import app.otto.model.Miles
 import app.otto.model.OdometerReading
 import app.otto.model.OdometerReadings
 import app.otto.model.OdometerSource
+import app.otto.model.Plant
 import app.otto.model.ServiceEntry
 import app.otto.model.Vin
 import app.otto.obd.CarOdometer
@@ -66,6 +76,17 @@ fun car(name: String, vararg scans: CarScan) = SavedCar(
 fun Garage.logService(id: CarId, entry: ServiceEntry): Garage = logService(id, entry, Clock.System.now(), TimeZone.UTC)
 
 fun Garage.editService(id: CarId, was: ServiceEntry, entry: ServiceEntry): Garage = editService(id, was, entry, Clock.System.now(), TimeZone.UTC)
+
+val factoryBuild = Build(drive = Drive.FourWheel, plant = Plant("Dearborn", "Michigan", "United States"), horsepower = 365, cab = Cab.Crew, engineForm = EngineForm.V)
+
+private val truckVin = Vin.parse("1FTEW1EG0GZ000000")!!
+
+fun builtTruck(build: Build = factoryBuild) = car("Weekend truck", reads().copy(vin = Reading.Read(truckVin))).drivenTo(148_210).copy(
+    vin = truckVin,
+    decode = VinDecode.Decoded(CarDetails("Ford", "F-150", 2016, Engine.Combustion(3.5, 6), Fuel.Gasoline, build), warnings = emptySet()),
+)
+
+val noVinTyped = VinActions({ TypedVin.Empty }, {})
 
 fun SavedCar.drivenTo(miles: Int) = copy(odometers = OdometerReadings.of(OdometerReading(Miles(miles), Clock.System.now(), OdometerSource.Car)))
 

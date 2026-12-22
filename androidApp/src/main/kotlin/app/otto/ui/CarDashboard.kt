@@ -26,11 +26,15 @@ import app.otto.garage.RepairTap
 import app.otto.garage.SavedCar
 import app.otto.garage.ScanState
 import app.otto.garage.TakeStep
+import app.otto.garage.TypedVin
+import app.otto.garage.VinSource
+import app.otto.garage.buildFacts
 import app.otto.garage.guide.checkedRepairGuides
 import app.otto.garage.healthTimeline
 import app.otto.garage.ottosTake
 import app.otto.garage.repairToTap
 import app.otto.garage.serviceDue
+import app.otto.garage.vinSource
 import app.otto.model.CarId
 import app.otto.model.RepairWorked
 import app.otto.model.Units
@@ -55,6 +59,7 @@ fun CarDashboard(
     onBack: () -> Unit,
     onSwitch: () -> Unit,
     onRename: (String) -> Unit,
+    vinActions: VinActions,
     onMaintenance: () -> Unit,
     onCall: () -> Unit,
     onAsk: (TakeStep) -> Unit,
@@ -69,10 +74,12 @@ fun CarDashboard(
     modifier: Modifier = Modifier,
 ) {
     var renaming by rememberSaveable { mutableStateOf(false) }
+    var typingVin by rememberSaveable { mutableStateOf(false) }
     val facts = remember(car, units) { car.carFacts(units, Clock.System.now()) }
     val due = remember(car) { car.serviceDue(Clock.System.now()) }
     val take = remember(car, openIssues) { car.ottosTake(Clock.System.now(), openIssues) }
     val tap = remember(car) { car.repairToTap(Clock.System.now()) }
+    val built = remember(car) { car.buildFacts() }
     val health = remember(car) { car.healthTimeline(Clock.System.now(), TimeZone.currentSystemDefault()) }
     val last = car.scans.lastOrNull()
     val guides = remember(car.details) { checkedRepairGuides.forCar(car.details).size }
@@ -106,12 +113,14 @@ fun CarDashboard(
             item { DriveHistoryRow(onDriveHistory, below) }
             item { RepairGuidesRow(guides, onGuides, below) }
             last?.let { item { ReadingsSection(it.reads, below) } }
-            item { CarDetailsSection(car, photo, photoActions, units, onRename = { renaming = true }, below) }
+            built?.let { item { BuildSection(it, below) } }
+            item { CarDetailsSection(car, photo, photoActions, units, onRename = { renaming = true }, onTypeVin = { typingVin = true }, below) }
             item { ScanPanel(scan, scanActions, below) }
         }
         CarCallFoot(car.name, callLive, onCall)
     }
     if (renaming) RenameSheet(car.name, onRename = { onRename(it); renaming = false }, onDismiss = { renaming = false })
+    if (typingVin && car.vinSource != VinSource.Car) VinSheet(car.vin, vinActions, onDismiss = { typingVin = false })
 }
 
 @Composable
@@ -177,6 +186,7 @@ private fun CarPreview() {
             onBack = {},
             onSwitch = {},
             onRename = {},
+            vinActions = VinActions({ TypedVin.Empty }, {}),
             onMaintenance = {},
             onCall = {},
             onAsk = {},

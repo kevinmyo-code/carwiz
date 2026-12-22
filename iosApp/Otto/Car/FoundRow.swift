@@ -5,6 +5,7 @@ struct FoundRow: View {
     let value: String
     let source: String
     let ruled: Bool
+    var face: OttoType = .heading
 
     var body: some View {
         VStack(spacing: 0) {
@@ -16,7 +17,7 @@ struct FoundRow: View {
                     .foregroundStyle(OttoColors.ink)
                 VStack(alignment: .leading, spacing: OttoSpace.lines) {
                     OttoText(label, .label, color: OttoColors.muted)
-                    OttoText(value, .heading)
+                    OttoText(value, face)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 OttoText(source, .small, color: OttoColors.muted)

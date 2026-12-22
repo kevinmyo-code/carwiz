@@ -79,6 +79,7 @@ class HomeShownTest {
         adapter = AdapterLamp.NoAdapter,
         rateAsk = null,
         onRate = { _, _ -> },
+        onBuildOfferClosed = {},
         onCall = {},
         onGo = {},
         onShown = onShown,

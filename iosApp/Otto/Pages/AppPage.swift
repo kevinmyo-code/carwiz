@@ -37,6 +37,7 @@ struct AppPage: View {
                     callLive: call.live,
                     rateAsk: pastCalls.shown.rateAsk,
                     onRate: pastCalls.rate,
+                    onBuildOfferClosed: garage.closeBuildOffer,
                     onCall: call.call,
                     onPick: { car in
                         guard !call.live else { return }
@@ -59,6 +60,8 @@ struct AppPage: View {
                     scanActions: scanActions,
                     callLive: call.live,
                     onRename: { garage.rename(car, to: $0) },
+                    vinCheck: { garage.vinCheck($0, for: car) },
+                    onTypeVin: { garage.typeVin($0, for: car) },
                     onMaintenance: { onGo(.maintenance(car.id, .maintenance, back: .car(car.id))) },
                     onPhoto: { garage.savePhoto($0, for: car) },
                     onRemovePhoto: { garage.removePhoto(car) },

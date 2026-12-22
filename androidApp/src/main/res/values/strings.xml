@@ -39,6 +39,10 @@
     <string name="vin_help">17 characters, on the door jamb or under the windscreen. Otto fills in what the VIN gives.</string>
     <string name="vin_invalid">A VIN has 17 letters and digits, with no I, O or Q.</string>
     <string name="vin_in_garage">This VIN is already in your garage.</string>
+    <string name="vin_type">Type the VIN</string>
+    <string name="vin_change">Change the VIN</string>
+    <string name="vin_from_user">You typed it</string>
+    <string name="vin_from_car">From the car</string>
     <string name="make_help">Who built it. For example, Subaru.</string>
     <string name="model_help">For example, Outback.</string>
     <string name="year_help">The model year.</string>
@@ -560,13 +564,14 @@
     <string name="remove_photo">Remove photo</string>
     <string name="car_photo_not_saved">Couldn\'t save the photo. Try again.</string>
     <string name="car_photo_not_removed">Couldn\'t remove the photo. Try again.</string>
-    <string name="details_need_vin">Scan the car, and Otto reads its VIN to look up the make, model and engine.</string>
+    <string name="details_need_vin">Scan the car or type its VIN, and Otto looks up the make, model and engine.</string>
     <string name="details_looking_up">Looking up this VIN.</string>
     <string name="details_unreachable">Could not reach the VIN lookup. Otto tries again the next time the app opens.</string>
     <string name="details_bad_answer">The VIN lookup gave an answer Otto could not read. Otto tries again the next time the app opens.</string>
     <string name="details_unknown_vin">The VIN lookup has no record of this VIN.</string>
     <string name="details_check_digit">This VIN fails its check digit, so these details may belong to another car. Check the VIN.</string>
     <string name="details_model_year">The VIN lookup says the model year may be wrong, so these details may not fit this car. Check the year.</string>
+    <string name="detail_vin">VIN</string>
     <string name="detail_make">Make</string>
     <string name="detail_model">Model</string>
     <string name="detail_year">Year</string>

@@ -147,6 +147,7 @@ class StoreShotsTest {
         adapter = AdapterLamp.Connected,
         rateAsk = null,
         onRate = { _, _ -> },
+        onBuildOfferClosed = {},
         onCall = {},
         onGo = {},
         onShown = {},
@@ -170,6 +171,8 @@ class StoreShotsTest {
 
     @Test @Config(qualifiers = "w412dp-h640dp-420dpi")
     fun homeAfterTheFix() = shot("home-clear") { Home(fixed) }
+
+    @Test fun homeAfterTheFixForTheWebsite() = shot("home-clear-tall") { Home(fixed) }
 
     @Test fun callNamingTheCode() = shot("call-code") { Call(CallState.Speaking, "0:21", code) }
 
@@ -242,6 +245,7 @@ class StoreShotsTest {
             onBack = {},
             onSwitch = {},
             onRename = {},
+            vinActions = noVinTyped,
             onMaintenance = {},
             onCall = {},
             onAsk = {},

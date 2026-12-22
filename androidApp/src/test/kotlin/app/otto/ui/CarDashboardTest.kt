@@ -14,9 +14,11 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextReplacement
 import app.otto.garage.CodesStart
+import app.otto.garage.Garage
 import app.otto.garage.SavedCar
 import app.otto.garage.ScanState
 import app.otto.garage.VinDecode
+import app.otto.garage.readTypedVin
 import app.otto.model.CarDetails
 import app.otto.model.Engine
 import app.otto.model.Fuel
@@ -29,6 +31,7 @@ import app.otto.obd.Reading
 import app.otto.theme.OttoTheme
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.days
 import org.junit.Rule
@@ -57,6 +60,7 @@ class CarDashboardTest {
                 onBack = {},
                 onSwitch = { taps += "switch" },
                 onRename = { taps += "rename $it" },
+                vinActions = VinActions(read = { Garage(listOf(car)).readTypedVin(car.id, it) }, onType = { taps += "vin $it" }),
                 onMaintenance = { taps += "maintenance" },
                 onCall = { taps += "call" },
                 onAsk = {},
@@ -82,6 +86,20 @@ class CarDashboardTest {
         decode = VinDecode.Decoded(CarDetails("TOYOTA", "Corolla", 2018, Engine.Combustion(1.8, 4), Fuel.Gasoline), warnings = emptySet()),
         odometers = OdometerReadings.of(OdometerReading(Miles(64_000), Clock.System.now() - 2.days, OdometerSource.Told)),
     )
+
+    @Test
+    fun howTheCarWasBuiltShowsOnlyOnceItsVinIsDecoded() {
+        show(car("GTI", reads()))
+        compose.onNode(hasScrollAction()).performScrollToNode(hasText("About this car"))
+        compose.onNodeWithText("How it was built").assertDoesNotExist()
+    }
+
+    @Test
+    fun howTheCarWasBuiltSitsAboveAboutThisCar() {
+        show(builtTruck())
+        find("About this car")
+        assertTrue(compose.onNodeWithText("How it was built").fetchSemanticsNode().positionInRoot.y < compose.onNodeWithText("About this car").fetchSemanticsNode().positionInRoot.y)
+    }
 
     @Test
     fun theCallPillCallsOttoAboutThisCar() {
@@ -225,6 +243,17 @@ class CarDashboardTest {
         compose.onNode(hasSetTextAction() and hasText("Name")).performTextReplacement("Daily ")
         compose.onNodeWithText("Save").performClick()
         assertEquals(listOf("rename Daily"), taps)
+    }
+
+    @Test
+    fun aVinTypedOnTheCarScreenIsSavedAndTheSheetCloses() {
+        show(car("Old Jeep", reads().copy(vin = Reading.NotRead.NoData)))
+        find("Type the VIN")
+        compose.onNodeWithText("Type the VIN").performClick()
+        compose.onNode(hasSetTextAction()).performTextReplacement("2T1BURHE0JC000001")
+        compose.onNodeWithText("Save").performClick()
+        assertEquals(listOf("vin 2T1BURHE0JC000001"), taps)
+        compose.onNodeWithText("Save").assertDoesNotExist()
     }
 
     @Test

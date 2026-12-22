@@ -55,7 +55,7 @@ private fun CarForm.read(field: FormField): Any? = when (field) {
     FormField.Odometer -> readOdometer()
 }
 
-private fun CarForm.readVin(): Vin? = Vin.parse(vin.trim().uppercase())
+private fun CarForm.readVin(): Vin? = typedVin(vin)
 
 private fun CarForm.readYear(): Int? = year.trim().toIntOrNull()?.takeIf { it in FIRST_YEAR..nextYear() }
 
@@ -65,6 +65,8 @@ private fun CarForm.readEngine(): Engine? =
     readLiters()?.let { Engine.Combustion(it, null) } ?: Engine.ElectricMotor.takeIf { fuel == Fuel.Electric && engine.isBlank() }
 
 private fun CarForm.readOdometer(): Int? = typedDistance(odometer)
+
+internal fun typedVin(text: String): Vin? = Vin.parse(text.trim().uppercase())
 
 internal fun typedDistance(text: String): Int? = text.filterNot { it == ',' || it.isWhitespace() }.toIntOrNull()?.takeIf { it >= 0 }
 

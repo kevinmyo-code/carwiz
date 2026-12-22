@@ -175,6 +175,7 @@ class GuestCallStartTest {
                         adapter = AdapterLamp.NoAdapter,
                         rateAsk = null,
                         onRate = { _, _ -> },
+                        onBuildOfferClosed = {},
                         onCall = { calls.start(AudioMode.ChatOnly, shown.callCar()) },
                         onGo = {},
                         onShown = {},

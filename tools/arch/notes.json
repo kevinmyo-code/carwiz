@@ -347,6 +347,7 @@
   "Memory": "Recalls what Otto remembers at call start.",
   "MemoryFile": "Reads, writes and deletes the file that holds Otto's memory.",
   "Microphone": "A flow of mic audio windows.",
+  "BuildFactsBook": "Marks that Otto told the owner how a car was built, so he tells it once.",
   "NameBook": "Reads and saves the name the user asked Otto to use.",
   "AlertLedger": "Counts one spoken driving alert against the daily alert cap.",
   "PastCallsFile": "Reads and writes the saved call history.",

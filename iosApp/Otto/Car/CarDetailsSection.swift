@@ -1,39 +1,58 @@
 import SwiftUI
 
 struct CarDetailsSection: View {
-    let about: AboutCar
-    let photo: CarPhoto?
+    let car: GarageShown.Car
     let onPhoto: (PhotoPick) -> Void
     let onRemovePhoto: () -> Void
     let onRename: () -> Void
+    let onTypeVin: () -> Void
     @Environment(\.moves) private var moves
     @State private var settled: Set<String>
 
-    init(about: AboutCar, photo: CarPhoto?, onPhoto: @escaping (PhotoPick) -> Void, onRemovePhoto: @escaping () -> Void, onRename: @escaping () -> Void) {
-        self.about = about
-        self.photo = photo
+    init(car: GarageShown.Car, onPhoto: @escaping (PhotoPick) -> Void, onRemovePhoto: @escaping () -> Void, onRename: @escaping () -> Void, onTypeVin: @escaping () -> Void) {
+        self.car = car
         self.onPhoto = onPhoto
         self.onRemovePhoto = onRemovePhoto
         self.onRename = onRename
-        _settled = State(initialValue: Set(AboutCarWords.known(about.details).map(\.id)))
+        self.onTypeVin = onTypeVin
+        _settled = State(initialValue: Set(AboutCarWords.known(car.about.details).map(\.id)))
     }
 
     var body: some View {
         Block(head: AboutCarWords.title, note: decoded ? AboutCarWords.notAsked : nil) {
-            CarPhotoControls(photo: photo, onPick: onPhoto, onRemove: onRemovePhoto)
+            CarPhotoControls(photo: car.photo, onPick: onPhoto, onRemove: onRemovePhoto)
             lookup
+            if let vin = car.vin {
+                FoundRow(label: AboutCarWords.vinLabel, value: vin, source: AboutCarWords.vinSource(fromCar: car.vinFromCar), ruled: false, face: CarDetailsSection.vinFace)
+            }
             ForEach(Array(known.enumerated()), id: \.element.id) { index, row in
-                FoundRow(label: row.label, value: row.value, source: row.source, ruled: index > 0)
+                FoundRow(label: row.label, value: row.value, source: row.source, ruled: car.vin != nil || index > 0)
                     .transition(.found(place: placeAmongNew(row), moves: moves))
             }
             if let reading = about.odometer {
-                FoundRow(label: AboutCarWords.odometerLabel, value: AboutCarWords.odometer(reading), source: AboutCarWords.read(reading), ruled: !known.isEmpty)
+                FoundRow(label: AboutCarWords.odometerLabel, value: AboutCarWords.odometer(reading), source: AboutCarWords.read(reading), ruled: car.vin != nil || !known.isEmpty)
                     .transition(.found(place: known.filter { !settled.contains($0.id) }.count, moves: moves))
             }
-            TextButton(text: AboutCarWords.rename, action: onRename)
-                .padding(.leading, -OttoSpace.row)
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 0) { buttons }
+                VStack(alignment: .leading, spacing: 0) { buttons }
+            }
+            .padding(.leading, -OttoSpace.row)
         }
         .onChange(of: known.map(\.id)) { _, labels in settled = Set(labels) }
+    }
+
+    private static let vinFace = OttoType.code.sized(15, line: 22)
+
+    private var about: AboutCar {
+        car.about
+    }
+
+    @ViewBuilder private var buttons: some View {
+        TextButton(text: AboutCarWords.rename, action: onRename)
+        if car.vinChangeable {
+            TextButton(text: car.vin == nil ? AboutCarWords.typeVin : AboutCarWords.changeVin, action: onTypeVin)
+        }
     }
 
     private func placeAmongNew(_ row: KnownDetail) -> Int {

@@ -2,6 +2,7 @@ package app.otto.voice
 
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.TimeMark
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -13,14 +14,16 @@ internal class CallLines(
     private val timer: TurnTimer,
     private val recovery: TimeoutRecovery,
     private val intro: IntroCall,
+    private val builds: BuildFactsCall,
     private val textOnly: () -> Boolean,
     private val showState: (CallState) -> Unit,
 ) {
-    suspend fun open(count: TalkCount) {
+    suspend fun open(count: TalkCount, call: CoroutineScope) {
         speechOut.ring()
         recovery.skipOpeningWhenVendorFails {
             val introducing = intro.due()
-            val greeting = answerer.opening().let { if (introducing) speechOut.introduction(it) else speechOut.greeting(it) }
+            val opening = answerer.opening()
+            val greeting = if (introducing) speechOut.introduction(opening) else speechOut.greeting(opening)
             lateinit var pickupHeard: TimeMark
             speechOut.say(greeting.pickup, count::spoken) { heardIn ->
                 pickupHeard = timer.stopwatch() + heardIn
@@ -30,7 +33,7 @@ internal class CallLines(
                 showState(CallState.Speaking)
             }
             if (introducing) intro.heard(greeting.pickup, from = pickupHeard)
-            greeting.followUp?.let { sayFollowUp(it, pickupHeard + FOLLOW_UP_WINDOW, count) }
+            greeting.followUp?.let { sayFollowUp(it, pickupHeard + FOLLOW_UP_WINDOW, count, builds.telling(opening, it.words, call)) }
         }
         showState(CallState.Listening)
     }
@@ -52,7 +55,7 @@ internal class CallLines(
         speechOut.finishPlaying()
     }
 
-    private suspend fun sayFollowUp(line: OttoLine.Spoken, readyBy: TimeMark, count: TalkCount) = coroutineScope {
+    private suspend fun sayFollowUp(line: OttoLine.Spoken, readyBy: TimeMark, count: TalkCount, telling: BuildFactsTelling?) = coroutineScope {
         var ready = false
         var asked = false
         val ask = {
@@ -60,11 +63,20 @@ internal class CallLines(
             asked = true
         }
         val saying = launch {
-            speechOut.say(line, { sentence -> count.spoken(sentence).also { ask() } }) {
+            val onSpoken = { sentence: SpokenSentence ->
+                count.spoken(sentence)
+                ask()
+                telling?.spoken(sentence)
+                Unit
+            }
+            speechOut.say(line, onSpoken) {
                 ready = true
                 lines.ottoSaid(line.words)
                 count.shown(ReplyText(line.words, line.tone))
-                if (textOnly()) ask()
+                if (textOnly()) {
+                    ask()
+                    telling?.shown()
+                }
             }
         }
         val window = launch {
