@@ -131,8 +131,9 @@ class Elm327 internal constructor(
         timeout: Duration = OBD_REPLY,
         noDataMeansAsleep: Boolean = true,
         hides: HiddenReply? = null,
+        noDataLosesTheNextAnswer: Boolean = false,
     ): Reading<CarAnswers> {
-        val reading = exchange(request, timeout, hides)
+        val reading = exchange(request, timeout, hides, noDataLosesTheNextAnswer)
         if (reading is Reading.Read) {
             failedReads = 0
             return reading
@@ -141,7 +142,7 @@ class Elm327 internal constructor(
         if (++failedReads < REINIT_AFTER_FAILED_READS) return reading
         failedReads = 0
         log("re-init after $REINIT_AFTER_FAILED_READS failed reads")
-        return if (reinit()) exchange(request, timeout, hides) else reading
+        return if (reinit()) exchange(request, timeout, hides, noDataLosesTheNextAnswer) else reading
     }
 
     private suspend fun reinit(): Boolean {
@@ -168,8 +169,22 @@ class Elm327 internal constructor(
         return replies
     }
 
-    internal suspend fun exchange(request: List<Int>, timeout: Duration, hides: HiddenReply? = null): Reading<CarAnswers> {
-        val lines = send(commandFor(request), timeout, hides) ?: return Reading.NotRead.TimedOut
+    internal suspend fun exchange(
+        request: List<Int>,
+        timeout: Duration,
+        hides: HiddenReply? = null,
+        noDataLosesTheNextAnswer: Boolean = false,
+    ): Reading<CarAnswers> = lock.withLock {
+        val reading = exchangeHeld(request, timeout, hides)
+        if (noDataLosesTheNextAnswer && reading == Reading.NotRead.NoData) {
+            log("sending a spare request, because the car loses its next answer")
+            exchangeHeld(CAR_PROBE, timeout)
+        }
+        reading
+    }
+
+    private suspend fun exchangeHeld(request: List<Int>, timeout: Duration, hides: HiddenReply? = null): Reading<CarAnswers> {
+        val lines = sendHeld(commandFor(request), timeout, hides) ?: return Reading.NotRead.TimedOut
         return obdReply(lines, request)
     }
 
