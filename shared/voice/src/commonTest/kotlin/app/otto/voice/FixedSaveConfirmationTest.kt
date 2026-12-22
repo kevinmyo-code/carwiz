@@ -30,7 +30,7 @@ class FixedSaveConfirmationTest {
     private val saveOdometer = ModelEvent.ToolCall("save_car_details", mapOf("odometer_miles" to "48200"))
     private val nothingToAdd = emptyList<ModelEvent>()
     private val advice = ModelEvent.Text("A flashing check engine light means a bad misfire, so pull over when it's safe.")
-    private val engineQuestion = "What engine does your car have?"
+    private val engineQuestion = "Do you know which engine it has?"
 
     private fun TestScope.setUpCall(rounds: List<List<ModelEvent>>, book: CarDetailsBook = RecordingBook(), after: CarSnapshot = needsEngine) =
         OttoCallParts(this, AudioMode.ChatOnly, car = needsOdometerThenEngine, tools = SavingCarTools(needsOdometerThenEngine, after, now, book), rounds = rounds)
@@ -165,7 +165,7 @@ class FixedSaveConfirmationTest {
         calling.cancel()
         val reply = parts.ottoLines().last()
         assertEquals(2, parts.model.asked.size)
-        assertTrue("2 liter" in reply && "Oil change about 3 months ago." in reply && reply.endsWith("What does your odometer read?"), reply)
+        assertTrue("2 liter" in reply && "Oil change about 3 months ago." in reply && reply.endsWith("What's the odometer at?"), reply)
         parts.marked("gap_question", tool = "save_car_details+log_service")
     }
 

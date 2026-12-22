@@ -90,7 +90,7 @@ class SaveConfirmationsTest {
 
     @Test
     fun inSetupTheNextGapIsAskedAndOutsideItOttoWaits() {
-        assertEquals(FollowUp("What fuel does your car take?", ConfirmNext.GapQuestion), after(needsFuel))
+        assertEquals(FollowUp("What does it run on, gas, diesel, or something else?", ConfirmNext.GapQuestion), after(needsFuel))
         assertEquals(FollowUp(null, ConfirmNext.Wait), after(gtiWithACatalystCode))
     }
 
