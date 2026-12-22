@@ -43,7 +43,6 @@ The "What is known" column carries a label where the fact was not checked for th
 
 | Decision | What is known |
 | --- | --- |
-| Branch protection on `dev` and `master` | [KEVIN] The ruleset requires a pull request and the `repo-check` job on both. The decided [team workflow](proposals/team-workflow.md) requires the whole `checks` workflow, so a failed app, server, or iPhone test does not block a merge yet. The `all-checks` job covers them all, and the ruleset can require it once Kevin approves. |
 | `@claude` in issues and pull requests | The Claude GitHub Action is not installed. It needs an API key or an OAuth token stored as a repository secret. |
 | Android toolchain in cloud sessions | No setup script exists yet, because there is no Android project. The guide lists what the script must do. |
 
@@ -157,3 +156,4 @@ These rows come from [the power-user tooling proposal](proposals/power-user-tool
 - 2026-12-13. Speech-to-text hears nothing before the user's first turn starts, so the echo of Otto's ring and greeting never reaches it. Words said over the greeting reach speech-to-text only through the first turn's pre-roll, 544 ms or more before the turn starts. Kevin ruled on #231. See [the voice module layout](architecture.md#voice-module-layout-checkpoint-2).
 - 2026-12-13. Otto speaks every reply in one of six tones: Advisor (the default), Concerned, Steady, Relaxed, Sorry and Slower. The model tags each reply, and rules override the tag for a repeat request, a frustrated user and the app's own lines. One tone per reply. A missing or unknown tag falls back to Advisor. Otto talks about anything to do with cars and driving, with a warm steer-back for anything else. Kevin approved the plan on #235. See [Otto's tone](proposals/otto-tone.md).
 - 2026-12-18. The Android application id and the iOS bundle id are `com.kevinmyo.otto`, in reverse-domain form under Kevin's name. The Kotlin packages stay under `app.otto`. Neither store id can change after the first store release. See [the release guide](release.md#the-package-id-is-permanent).
+- 2026-12-21. GitHub blocks a merge into `dev` or `master` until every test that the change needs has passed. The ruleset requires the `all-checks` job for this. See [the branches](proposals/team-workflow.md#branching).
