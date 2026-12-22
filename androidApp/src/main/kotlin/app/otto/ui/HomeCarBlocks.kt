@@ -22,6 +22,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.sp
 import app.otto.R
 import app.otto.garage.MaintenanceSummary
 import app.otto.garage.SavedCar
@@ -34,6 +35,7 @@ import app.otto.theme.OttoTheme
 import kotlin.time.Clock
 
 private const val TILE_LINE_ROWS = 2
+private val SMALLEST_TILE_NAME = 12.sp
 
 private class TileLine(val text: String, val alarm: Boolean = false)
 
@@ -60,7 +62,7 @@ private fun OwnCarBlocks(car: SavedCar, units: Units, onGo: (Route) -> Unit) {
         line = statusLine(car, units),
     )
     MissingDetailsMarker(facts.gaps, onOpen = { onGo(Route.Car(car.id)) })
-    carTiles(car, maintenance).chunked(TILES_IN_A_ROW).forEach { row ->
+    carTiles(car, maintenance).chunked(tilesInARow()).forEach { row ->
         Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(OttoSpace.apart)) {
             row.forEach { tile -> CarTileFace(tile, onClick = { onGo(tile.opens) }, Modifier.weight(1f).fillMaxHeight()) }
         }
@@ -106,7 +108,7 @@ private fun statusLine(car: SavedCar, units: Units): String? {
 private fun CarTileFace(tile: CarTile, onClick: () -> Unit, modifier: Modifier = Modifier) {
     TileFace(onClick, modifier) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(stringResource(tile.name), Modifier.weight(1f), style = OttoTheme.type.heading, color = OttoTheme.colors.ink)
+            FittedLine(stringResource(tile.name), OttoTheme.type.heading.copy(color = OttoTheme.colors.ink), SMALLEST_TILE_NAME, Modifier.weight(1f))
             Icon(OttoIcons.ChevronRight, contentDescription = null, modifier = Modifier.size(OttoSize.chevron), tint = OttoTheme.colors.ink)
         }
         Spacer(Modifier.heightIn(min = OttoSpace.section).weight(1f))

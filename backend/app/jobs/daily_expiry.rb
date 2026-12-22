@@ -9,6 +9,7 @@ module DailyExpiry
     "turn_expiry" => -> { UsageTurn.expired },
     "talk_expiry" => -> { VoiceTalk.expired },
     "voice_key_day_expiry" => -> { VoiceKeyDay.expired },
+    "consult_day_expiry" => -> { ConsultDay.expired },
     "consult_expiry" => -> { Consult.expired }
   }.freeze
 
@@ -25,6 +26,7 @@ module DailyExpiry
 
   def run_once
     EXPIRING.each_key { |name| run(name) { delete_expired(name) } }
+    run("consult_answer_expiry") { Rails.logger.info("consult_answer_expiry cleared=#{Consult.clear_expired_answers}") }
     run("feedback_issues") { FeedbackFiling.file_unfiled }
     run("feedback_issue_deletes") { FeedbackIssueRemoval.remove_queued }
   end

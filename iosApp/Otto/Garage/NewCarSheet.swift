@@ -10,7 +10,6 @@ struct NewCarSheet: View {
 
     var body: some View {
         let addIsMain = offer.couldBe.isEmpty
-        let named = !name.trimmingCharacters(in: .whitespaces).isEmpty
         Sheet(title: Words.newCarTitle, onDismiss: onDismiss) {
             OttoText(words(addIsMain), .lead)
                 .fixedSize(horizontal: false, vertical: true)
@@ -21,16 +20,16 @@ struct NewCarSheet: View {
                     TonalButton(text: Words.newCarIsMine(car.name)) { onClaim(car) }
                 }
             }
-            Field(label: Words.carName, text: $name)
+            Field(label: Words.carNameOptional, text: $name, help: Words.carNameHelp)
             if let onJustCheck {
                 TonalButton(text: Words.newCarJustCheck, action: onJustCheck)
             }
         } buttons: {
             TonalButton(text: Words.notNow, action: onDismiss)
             if addIsMain {
-                SolidButton(text: Words.add, enabled: named) { onAdd(name) }
+                SolidButton(text: Words.add) { onAdd(name) }
             } else {
-                TonalButton(text: Words.newCarAddNew, enabled: named) { onAdd(name) }
+                TonalButton(text: Words.newCarAddNew) { onAdd(name) }
             }
         }
     }

@@ -191,6 +191,18 @@ class ScanningTest {
     }
 
     @Test
+    fun aScannedCarAddedWithNoNameTakesItsNameFromTheVinLookup() = runTest {
+        saved.load()
+        outcome = ScanOutcome.Scanned(cloneProfile, carScan(corollaVin))
+        val scanning = scanning()
+        scanning.read(obdLink, target = null)
+        scanning.addCar("")
+        assertEquals("New car", saved.garage.value?.car(CarId("new"))?.name)
+        saved.update { it.decoded(CarId("new"), corollaVin, VinDecode.Decoded(CarDetails("Toyota", "Corolla", 2018, null, null), emptySet())) }
+        assertEquals("2018 Toyota Corolla", saved.garage.value?.car(CarId("new"))?.name)
+    }
+
+    @Test
     fun aCarOttoHeardAboutOnACallIsOfferedForANewVinAndClaimsTheScanKeepingWhatTheUserSaid() = runTest {
         saved.load()
         saved.update { it.hear(toldCorolla, Miles(64_000), setOf(CriticalDetail.Engine), at(500), told) }

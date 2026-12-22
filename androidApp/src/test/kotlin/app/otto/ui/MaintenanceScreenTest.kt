@@ -142,6 +142,14 @@ class MaintenanceScreenTest {
     }
 
     @Test
+    fun aScannedCarThatDoesNotReportItsOdometerSaysSo() {
+        show(car("GTI", reads()))
+        compose.onNodeWithText("This car does not report its odometer.").assertExists()
+        compose.onNodeWithText("Add the odometer").assertExists()
+        compose.onNodeWithText("Not known yet", substring = true).assertDoesNotExist()
+    }
+
+    @Test
     fun anOdometerTypedByHandIsSavedInMiles() {
         show(car("GTI"))
         compose.onNodeWithText("Add the odometer").performClick()

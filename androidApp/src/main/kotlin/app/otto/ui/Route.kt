@@ -131,7 +131,7 @@ sealed interface Route {
 
         val Saver: Saver<Route, String> = Saver(save = { saved(it) }, restore = { restored(it) })
 
-        private fun saved(route: Route): String = (if ((route as? Opened)?.from == CameFrom.Home) FROM_HOME else "") + savedPlace(route)
+        fun saved(route: Route): String = (if ((route as? Opened)?.from == CameFrom.Home) FROM_HOME else "") + savedPlace(route)
 
         private fun savedPlace(route: Route): String = when (route) {
             is Car -> CAR + route.id.value

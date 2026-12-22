@@ -1,0 +1,1 @@
+Otto now fits small phones and large text, and Back returns you to the same spot on the page.

@@ -4,7 +4,6 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.test.SemanticsNodeInteraction
-import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -49,10 +48,16 @@ class NewCarSheetTest {
     @Test
     fun withNoCarItCouldBeTheNewCarIsAddedUnderTheNameTyped() {
         show(couldBe = emptyList())
-        compose.onNodeWithText("Add").assertIsNotEnabled()
-        compose.onNode(hasSetTextAction() and hasText("Name")).performTextInput("Mum's Corolla ")
+        compose.onNode(hasSetTextAction() and hasText("Name, optional")).performTextInput("Mum's Corolla ")
         compose.onNodeWithText("Add").performClick()
         assertEquals(listOf("Mum's Corolla"), added)
+    }
+
+    @Test
+    fun theNameCanStayEmpty() {
+        show(couldBe = emptyList())
+        compose.onNodeWithText("Add").performClick()
+        assertEquals(listOf(""), added)
     }
 
     @Test

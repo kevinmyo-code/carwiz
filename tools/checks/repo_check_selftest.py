@@ -280,7 +280,7 @@ CASES = [
 		'const val TWICE = "You are Otto, and Otto knows cars."\n',
 		{f"{VOICE}/BriefSections.kt:3"},
 	),
-	(f"{VOICE}/SpokenGreetings.kt", 'val lines = listOf("Hi, this is Otto.", "Otto here.", "Hi, Otto speaking.")\n', set()),
+	(f"{VOICE}/SpokenGreetings.kt", 'val lines = listOf("Hey, this is Otto.", "Otto here.", "Hey, it\'s Otto.")\n', set()),
 	(f"{VOICE}/demo/Greeting.kt", 'val hi = "Hi, this is Otto."\n', {f"{VOICE}/demo/Greeting.kt:1"}),
 	("shared/voice/src/commonTest/kotlin/app/otto/voice/LineTest.kt", 'val line = "Otto can check that."\n', set()),
 	("androidApp/src/main/kotlin/app/otto/ui/Words.kt", 'val title = "Otto"\n', set()),

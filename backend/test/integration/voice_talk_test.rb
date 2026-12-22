@@ -33,6 +33,13 @@ class VoiceTalkTest < ActionDispatch::IntegrationTest
     assert_equal 105, response.parsed_body["talk_seconds_today"]
   end
 
+  test "a day books no more talk than its minutes and the last key's life, however much is reported" do
+    3.times { report("call-#{it}", VoiceTalk::LONGEST_S) }
+
+    assert_equal (30 + 10) * 60, response.parsed_body["talk_seconds_today"]
+    assert_equal 1, VoiceTalk.count
+  end
+
   test "a call that runs past midnight books its later talk to the new day" do
     travel_to(Time.utc(2026, 12, 18, 23, 55)) { report("call-1", 600) }
 

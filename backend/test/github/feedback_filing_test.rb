@@ -82,16 +82,55 @@ class FeedbackFilingTest < ActionDispatch::IntegrationTest
     assert_equal [ 6, 5 ], Feedback.order(:id).pluck(:github_issue)
   end
 
-  test "an unfiled pass stops at the first failure and leaves the rest for the next run" do
+  def leave_unfiled(count)
     Rails.configuration.x.feedback_issues = nil
-    3.times { send_feedback }
+    count.times { send_feedback }
     Rails.configuration.x.feedback_issues = TARGET
-    github_fails
+  end
+
+  test "an unfiled pass stops when GitHub is down or turns the token away, and leaves the rest for the next run" do
+    leave_unfiled(3)
+
+    [ 401, 403, 429, 502 ].each do |status|
+      @github.reply(status, {}.to_json)
+
+      FeedbackFiling.file_unfiled
+
+      assert_equal 1, asked.size, status
+      assert_equal 3, Feedback.unfiled.count, status
+    end
+  end
+
+  test "a report that GitHub refuses does not hold back the ones after it" do
+    leave_unfiled(3)
+    @github.reply(422, { message: "Validation Failed" }.to_json)
+    github_opens(5)
+    github_opens(6)
 
     FeedbackFiling.file_unfiled
 
-    assert_equal 1, asked.size
-    assert_equal 3, Feedback.unfiled.count
+    assert_equal [ nil, 5, 6 ], Feedback.order(:id).pluck(:github_issue)
+  end
+
+  def opens_after(number, &)
+    Object.new.tap { |issues| issues.define_singleton_method(:open) { |_| yield; number } }
+  end
+
+  test "an issue that opens after the install was deleted is queued for deletion" do
+    leave_unfiled(1)
+
+    FeedbackFiling.file(Feedback.sole, opens_after(17) { delete "/install", headers: bearer(@token) })
+
+    assert_response :no_content
+    assert_equal [ 0, [ 17 ] ], [ Feedback.count, FeedbackIssueDeletion.pluck(:github_issue) ]
+  end
+
+  test "of two issues opened for one report at the same time, the later one is queued for deletion" do
+    leave_unfiled(1)
+
+    FeedbackFiling.file(Feedback.sole, opens_after(18) { Feedback.sole.update!(github_issue: 17) })
+
+    assert_equal [ 17, [ 18 ] ], [ Feedback.sole.github_issue, FeedbackIssueDeletion.pluck(:github_issue) ]
   end
 
   test "a row already filed is not filed again" do

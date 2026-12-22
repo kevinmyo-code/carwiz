@@ -4,14 +4,20 @@ import OttoShared
 enum ShownTone: Equatable {
     case ink
     case muted
+    case mid
     case sunk
     case off
+    case card
+    case fault
+    case onFault
 }
 
 enum ShownMark: Equatable {
     case stroke([CGPoint], width: Double, tone: ShownTone)
     case slab(from: CGPoint, to: CGPoint, corner: Double, tone: ShownTone)
     case dot(center: CGPoint, radius: Double, tone: ShownTone)
+    case fill([CGPoint], tone: ShownTone)
+    case label(String, center: CGPoint, size: Double, tone: ShownTone)
     case pin(center: CGPoint, radius: Double, number: Int)
 }
 
@@ -32,6 +38,21 @@ struct ShownSpot: Equatable {
     let check: String
 }
 
+struct ShownMisfire: Equatable {
+    let code: String
+    let heading: String
+    let sketch: ShownSketch
+    let sketchSaid: String
+    let caption: String
+    let steps: [ShownMisfireStep]
+}
+
+struct ShownMisfireStep: Equatable {
+    let number: Int?
+    let title: String
+    let detail: String
+}
+
 extension ShownSketch {
     init(_ sketch: Sketch) {
         height = sketch.height
@@ -48,6 +69,12 @@ extension ShownSketch {
         if let dot = mark as? SketchMarkDot {
             return .dot(center: point(dot.center), radius: dot.radius, tone: tone(dot.tone))
         }
+        if let fill = mark as? SketchMarkFill {
+            return .fill(fill.points.map(point), tone: tone(fill.tone))
+        }
+        if let label = mark as? SketchMarkLabel {
+            return .label(label.text, center: point(label.center), size: label.size, tone: tone(label.tone))
+        }
         let pin = mark as! SketchMarkPin
         return .pin(center: point(pin.center), radius: pin.radius, number: Int(pin.number))
     }
@@ -60,7 +87,11 @@ extension ShownSketch {
         switch tone {
         case SketchTone.ink: .ink
         case SketchTone.muted: .muted
+        case SketchTone.mid: .mid
         case SketchTone.sunk: .sunk
+        case SketchTone.card: .card
+        case SketchTone.fault: .fault
+        case SketchTone.onfault: .onFault
         default: .off
         }
     }
@@ -69,6 +100,19 @@ extension ShownSketch {
 extension ShownStep {
     init(_ step: StepLook) {
         self.init(sketch: ShownSketch(step.sketch), title: step.title, detail: step.detail, done: step.done)
+    }
+}
+
+extension ShownMisfire {
+    init(_ look: MisfireLook) {
+        self.init(
+            code: look.code,
+            heading: look.heading,
+            sketch: ShownSketch(look.sketch),
+            sketchSaid: look.sketchSaid,
+            caption: look.caption,
+            steps: look.steps.map { ShownMisfireStep(number: $0.number.map { Int(truncating: $0) }, title: $0.title, detail: $0.detail) }
+        )
     }
 }
 

@@ -101,9 +101,12 @@ class CarWatch(
     }
 
     private suspend fun keepHeld(hold: SavedHold) {
-        hold.read()?.let { link.restore(it, garage.load().adapters[it.address]) }
+        hold.readLink()?.let { (adapter, car) ->
+            scanning.restore(car)
+            link.restore(adapter, garage.load().adapters[adapter.address])
+        }
         holdRead.complete(Unit)
-        link.held.collect(hold::write)
+        combine(link.held, scanning.linkedCar, ::Pair).collect { (adapter, car) -> hold.write(adapter, car) }
     }
 
     private suspend fun refresh(adapter: NearbyAdapter): CarAnswered = scanning.refresh(adapter).also { if (it == CarAnswered.Yes) carFound() }

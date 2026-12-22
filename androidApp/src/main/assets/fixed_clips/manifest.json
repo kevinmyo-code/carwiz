@@ -4,14 +4,14 @@
   "rate": 24000,
   "clips": [
     {
-      "id": "pickup_hi_this_is_otto_0",
+      "id": "pickup_hey_it_s_otto_0",
       "kind": "Pickup",
-      "words": "Hi, this is Otto.",
+      "words": "Hey, it's Otto.",
       "take": 0,
       "style": "{\"emotion\":\"confident\",\"speed\":1.5}",
-      "file": "pickup_hi_this_is_otto_0.m4a",
-      "ms": 1197,
-      "sha256": "62167b12f05f925c83addc8d34f5fb74d4dd4f7b36e8cd76b4ae66cc238258fb"
+      "file": "pickup_hey_it_s_otto_0.m4a",
+      "ms": 1160,
+      "sha256": "78297e1dc237d22ff928023d17b64ddb7d6a8d6b42c5945abf1a473d70ee480d"
     },
     {
       "id": "pickup_otto_here_0",
@@ -24,44 +24,44 @@
       "sha256": "ec0c1c81c08a552a7b072026abb4dad9d3f4e94da42c04fc8145004c5b728fcd"
     },
     {
-      "id": "pickup_hi_otto_speaking_0",
+      "id": "pickup_hey_this_is_otto_0",
       "kind": "Pickup",
-      "words": "Hi, Otto speaking.",
+      "words": "Hey, this is Otto.",
       "take": 0,
       "style": "{\"emotion\":\"confident\",\"speed\":1.5}",
-      "file": "pickup_hi_otto_speaking_0.m4a",
-      "ms": 1302,
-      "sha256": "a9d9c9639f7ea22e9cae904d2fd024886260368266d9baea6ddd098987b20e8b"
+      "file": "pickup_hey_this_is_otto_0.m4a",
+      "ms": 1213,
+      "sha256": "80b64dc630c20e14042ec094996423564ba51df4522f5543d65eee1bcf53a0c7"
     },
     {
-      "id": "pickup_hi_this_is_otto_how_can_0",
+      "id": "pickup_hey_it_s_otto_what_s_0",
       "kind": "Pickup",
-      "words": "Hi, this is Otto. How can I help?",
+      "words": "Hey, it's Otto. What's up?",
       "take": 0,
       "style": "{\"emotion\":\"confident\",\"speed\":1.5}",
-      "file": "pickup_hi_this_is_otto_how_can_0.m4a",
-      "ms": 1989,
-      "sha256": "92b36d89859cef0074d27432402b7c7bba796b5767ef15272c863890ec91f73a"
+      "file": "pickup_hey_it_s_otto_what_s_0.m4a",
+      "ms": 1766,
+      "sha256": "70db620c095840395be8fd957afe3feeaa669746473b7892fdd520cd2db493dc"
     },
     {
-      "id": "pickup_otto_here_what_can_i_do_0",
+      "id": "pickup_otto_here_what_s_going_on_0",
       "kind": "Pickup",
-      "words": "Otto here. What can I do for you?",
+      "words": "Otto here. What's going on?",
       "take": 0,
       "style": "{\"emotion\":\"confident\",\"speed\":1.5}",
-      "file": "pickup_otto_here_what_can_i_do_0.m4a",
-      "ms": 1760,
-      "sha256": "ee41e0269240b07c2bbbf8e4202e05507bb04832b0906d88a10f04bb7df5dabf"
+      "file": "pickup_otto_here_what_s_going_on_0.m4a",
+      "ms": 1666,
+      "sha256": "d267b71962e78e79ada05bd36afa64e0757952b657c1ca8fc589eda9bea1c67b"
     },
     {
-      "id": "pickup_hi_otto_speaking_what_s_going_0",
+      "id": "pickup_hey_otto_here_how_s_the_0",
       "kind": "Pickup",
-      "words": "Hi, Otto speaking. What's going on with the car?",
+      "words": "Hey, Otto here. How's the car?",
       "take": 0,
       "style": "{\"emotion\":\"confident\",\"speed\":1.5}",
-      "file": "pickup_hi_otto_speaking_what_s_going_0.m4a",
-      "ms": 2522,
-      "sha256": "7458ff40e2537cc2a0696a7867c8182f23890e530941197f5a9bc96694dfbf13"
+      "file": "pickup_hey_otto_here_how_s_the_0.m4a",
+      "ms": 1903,
+      "sha256": "0f0c275b3e95fc6bd8b591b141830676404f42faf7c21a04d64de9440511e16e"
     },
     {
       "id": "filler_one_sec_0",
