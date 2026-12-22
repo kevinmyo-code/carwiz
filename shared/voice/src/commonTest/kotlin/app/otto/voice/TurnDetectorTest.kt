@@ -99,6 +99,28 @@ class TurnDetectorTest {
     }
 
     @Test
+    fun howeverSoonOttoTalksOnAfterANoiseTheUserCanInterruptHimAtOnce() = runTest {
+        for (quietMs in listOf(200, 640, 672, 704, 1_000)) {
+            assertEquals(BargeInGate.SUSTAIN_MS.toLong(), interruptedAgainAfterMs(quietMs), "when he talked on after $quietMs ms")
+        }
+    }
+
+    private suspend fun TestScope.interruptedAgainAfterMs(quietMs: Int): Long? {
+        val interruptedAtMs = mutableListOf<Long>()
+        var userTalksAtMs = 0L
+        val windows = flow {
+            emitAll(ScriptedVoice(echo(3_200), speech(BargeInGate.SUSTAIN_MS, level = 25_000), quiet(quietMs), echo(96)).windows())
+            userTalksAtMs = testScheduler.currentTime
+            emitAll(ScriptedVoice(speech(640, level = 25_000)).windows())
+        }
+        val playing = { interruptedAtMs.firstOrNull()?.let { testScheduler.currentTime >= it + quietMs } ?: true }
+        TurnDetector(ScriptedVoice(), FakeTurnEndModel(), TurnTimer(testScheduler.timeSource, marks)).events(windows, playing).collect {
+            if (it == TurnEvent.BargeIn) interruptedAtMs += testScheduler.currentTime
+        }
+        return interruptedAtMs.getOrNull(1)?.let { it - userTalksAtMs }
+    }
+
+    @Test
     fun ottosEchoHeardJustAfterThePlaybackEndsNeverStartsAUserTurn() = runTest {
         val events = heard(ScriptedVoice(echo(3_200), Heard(320, 0.9f, 4_000), quiet(1_000)), FakeTurnEndModel(), playing = playingUntil(3_200))
         assertEquals(emptyList(), events)

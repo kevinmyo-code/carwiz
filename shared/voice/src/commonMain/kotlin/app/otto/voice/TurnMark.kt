@@ -61,6 +61,8 @@ sealed interface TurnMark {
 
     data class BargeInStop(val took: Duration) : TurnMark
 
+    data class BargeInSwitched(val on: Boolean, val floor: Int) : TurnMark
+
     data class TimedOut(val wait: VendorWait, val after: Duration) : TurnMark
 
     data class VendorFailed(val wait: VendorWait, val after: Duration, val cause: String) : TurnMark

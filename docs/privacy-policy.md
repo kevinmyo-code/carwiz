@@ -2,7 +2,7 @@
 
 # Otto privacy policy
 
-Effective date: December 21, 2026
+Effective date: December 22, 2026
 
 Otto is an app that turns your phone and an OBD2 adapter into a mechanic that you can talk to. This policy says what Otto collects, where it goes, how long it is kept, and what you can do about it.
 
@@ -157,11 +157,11 @@ You can ask Otto about a car that is not yours, such as a friend's car or a car 
 
 ### When you open the home screen, to our server and Amazon Bedrock
 
-When the home screen opens, the app gets ready for your next call, so that the call connects faster. It asks our server for the short-lived keys of a call, with your install token. If it has no install token yet, it registers for one first. Then it opens a connection to Amazon Bedrock with an empty request, so Amazon sees your phone's network address. None of this holds anything about you, your car, or your calls. Asking for the keys can also start [the check that the app is real](#checking-that-the-app-is-real-with-google-or-apple). Our server's request logs record the time and the address requested, with no IP address.
+When the home screen opens, the app gets ready for your next call, so that the call connects faster. It asks our server where Otto's language model runs, with your install token. If it has no install token yet, it registers for one first. Once you have agreed to the AI services, it then opens a connection to Amazon Bedrock with an empty request, so Amazon sees your phone's network address. Versions of the app from before December 22, 2026 open that connection before you agree, too. None of this holds anything about you, your car, or your calls. Asking our server can also start [the check that the app is real](#checking-that-the-app-is-real-with-google-or-apple). Our server's request logs record the time and the address requested, with no IP address.
 
 ### Checking that the app is real, with Google or Apple
 
-Otto's calls use services that we pay for. So our server checks that a request comes from the real Otto app on a real phone, not from a script. The check runs in the background when the app asks our server for the short-lived keys of a call, which it also does when the home screen opens. Once your phone passes, the check does not run again, unless you reinstall Otto or use **Delete my data**.
+Otto's calls use services that we pay for. So our server checks that a request comes from the real Otto app on a real phone, not from a script. The check runs in the background when the home screen opens, and when the app asks our server for the short-lived keys of a call. Once your phone passes, the check does not run again, unless you reinstall Otto or use **Delete my data**.
 
 - **On Android**, the app asks Google's Play Integrity service, through Google Play on your phone, for a signed answer about the app and the phone. The app gives Google only a one-time code. Google says that it also collects details of the app, such as its package name, version, and signing certificate, whether the Google accounts on the phone have a Google Play license for Otto, and details of the phone, including a certificate and a token that Google Play services makes. Google says that it encrypts this data, passes it to no third party, and deletes it after a fixed time. We read this on 2026-12-21, at <https://developer.android.com/google/play/integrity/terms>. The app sends the signed answer to our server, and our server asks Google to read it.
 - **On an iPhone**, the app uses Apple's App Attest. Your iPhone makes a new key, and Apple certifies that the key belongs to the real Otto app on a real iPhone. The app gives Apple only a one-time code. The app sends the certificate to our server, which checks it without asking Apple.
@@ -352,14 +352,14 @@ The iPhone app keeps the same debug log as Android, at most about 3 MB, and asks
 ### What the iPhone app sends
 
 - Before a call, the app registers with our server for an install token, as the Android app does.
-- Before the first call, the app asks your permission, as in [during a call](#during-a-call-from-your-phone-to-cartesia-and-amazon-bedrock). Until you agree, it sends Cartesia nothing, and it sends Amazon Bedrock only the empty request from [when you open the home screen](#when-you-open-the-home-screen-to-our-server-and-amazon-bedrock).
+- Before the first call, the app asks your permission, as in [during a call](#during-a-call-from-your-phone-to-cartesia-and-amazon-bedrock). Until you agree, it sends nothing to Cartesia or Amazon Bedrock.
 - During a call, the sound from your microphone goes to Cartesia, and your words and Otto's earlier replies go to Amazon Bedrock, straight from your phone, as in [during a call](#during-a-call-from-your-phone-to-cartesia-and-amazon-bedrock). Otto's replies go to Cartesia to be spoken. The iPhone app sends your selected car's facts, scans, maintenance log, and live readings, as the Android app does. Photos that you send in a call, from the camera or from your library, go to Amazon Bedrock, as on Android.
 - When **Remember between calls** is on, a call also sends some of Otto's notes from earlier calls, and after the call its text goes to Amazon Bedrock once more to pick notes, as in [after a call](#after-a-call-to-remember-it-from-your-phone-to-amazon-bedrock). Those notes can name the car the call was about.
 - When **Help improve Otto** is on, the app sends the text of each call to our server after it ends, as in [call transcripts](#call-transcripts-and-help-improve-otto), each fix result, as in [fix results](#fix-results), its diagnostic log, as in [diagnostic logs](#diagnostic-logs), and a report to Firebase Crashlytics when it crashes, as in [crash reports](#crash-reports). It is on by default, and the switch is in **Settings**.
 - During a call, Otto looks up recalls and owner complaint counts for your car through our server, with only its make, model, and year, as in [recall lookups](#recall-lookups-through-our-server-to-the-us-government).
 - When **Recall alerts** is on, the app sends our server a push token, your time zone, and each garage car's year, make, and model, and Apple's push service delivers recall notifications through Firebase, as in [recall alerts](#recall-alerts-from-your-phone-to-our-server-and-firebase).
 - When the home screen opens, the app gets ready for your next call, as in [when you open the home screen](#when-you-open-the-home-screen-to-our-server-and-amazon-bedrock).
-- When the app asks our server for the keys of a call, which it also does when the home screen opens, it may ask Apple to certify that it is the real Otto app, as in [checking that the app is real](#checking-that-the-app-is-real-with-google-or-apple).
+- When the home screen opens, and when the app asks our server for the keys of a call, it may ask Apple to certify that it is the real Otto app, as in [checking that the app is real](#checking-that-the-app-is-real-with-google-or-apple).
 
 The iPhone app also sends deeper looks and issue reports, as the Android app does. For an iPhone install, our server keeps what [what our server keeps](#what-our-server-keeps) describes. Like the Android app, it sends a car's VIN straight to NHTSA's vPIC service, not through our server.
 
