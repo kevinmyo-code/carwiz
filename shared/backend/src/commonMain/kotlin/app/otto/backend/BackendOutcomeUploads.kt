@@ -51,6 +51,7 @@ class BackendOutcomeUploads(
         put("symptom", outcome.symptom?.wire)
         put("ranked", buildJsonArray { outcome.ranked.forEach { add(it.wire) } })
         stage(outcome.stage)
+        outcome.grade?.let { put("grade", it.wire) }
         put("app_version", appVersion)
         put("platform", platform.wire)
     }

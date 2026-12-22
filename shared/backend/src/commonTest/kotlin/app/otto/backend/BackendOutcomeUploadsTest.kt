@@ -1,6 +1,7 @@
 package app.otto.backend
 
 import app.otto.garage.DiagnosisOutcome
+import app.otto.garage.FixGrade
 import app.otto.garage.FixProof
 import app.otto.garage.FixResult
 import app.otto.garage.OutcomeSent
@@ -34,6 +35,7 @@ class BackendOutcomeUploadsTest {
         symptom = null,
         ranked = listOf(RepairKind.VacuumLeak, RepairKind.MafSensor),
         stage = OutcomeStage.Judged(RepairKind.MafSensor, FixResult.Confirmed, FixProof.Scan, daysToResult = 15),
+        grade = FixGrade.Gold,
     )
 
     private suspend fun sentBody(outcome: DiagnosisOutcome): JsonObject {
@@ -54,7 +56,7 @@ class BackendOutcomeUploadsTest {
             """
             {"car":{"year":2014,"make":"Toyota","model":"Corolla","engine_liters":1.8,"fuel":"Gasoline"},
              "codes":["P0171"],"symptom":null,"ranked":["vacuum_leak","maf_sensor"],"result":"confirmed","fixed":"maf_sensor",
-             "proof":"scan","days_to_result":15,"app_version":"0.5.0","platform":"android"}
+             "proof":"scan","days_to_result":15,"grade":"gold","app_version":"0.5.0","platform":"android"}
             """,
         )
         assertEquals(expected, Json.parseToJsonElement(checkNotNull(sent.json)))
@@ -72,6 +74,13 @@ class BackendOutcomeUploadsTest {
             val body = sentBody(outcome.copy(stage = stage))
             assertEquals(Json.parseToJsonElement(expected).jsonObject, body.filterKeys { it in setOf("result", "fixed", "proof", "days_to_result") }, expected)
         }
+    }
+
+    @Test
+    fun aGradeIsSentByNameAndACaseWithoutOneLeavesTheFieldOut() = runTest {
+        val grades = mapOf(FixGrade.Gold to "gold", FixGrade.Silver to "silver", FixGrade.Bronze to "bronze", FixGrade.SetAside to "set_aside")
+        assertEquals(grades, FixGrade.entries.associateWith { grade -> (sentBody(outcome.copy(grade = grade))["grade"] as JsonPrimitive).content })
+        assertEquals(false, "grade" in sentBody(outcome.copy(grade = null)))
     }
 
     @Test
