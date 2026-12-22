@@ -42,7 +42,7 @@ Kevin asked on 2026-12-17 for common issues from what Claude knows plus forums, 
 | BMW E36 and E46 | 16 bulletins since 2026-12-22 | See [the E36 and E46 note](bmw-e36-e46.md#bulletins). |
 | BMW B46, B48, B58 | 22 findings from 29 bulletins since 2026-12-22 | See [the B46, B48, and B58 note](bmw-b48-b58.md#findings-from-bmw-bulletins). |
 | Other Chrysler, Dodge, Jeep, and Plymouth cars | 5 recalls and 4 bulletins since 2026-12-22 | See [the table below](#chrysler-recalls-and-bulletins). |
-| Suzuki Swift Sport | None | Not sold in the US, so NHTSA has nothing. |
+| Suzuki Swift Sport ZC32S | P0841, P0965 | From Suzuki Japan, in [the Suzuki section](honda-mazda-suzuki-sources.md#suzuki). The car was not sold in the US, so NHTSA has nothing. |
 
 Three of these cars got many more entries on 2026-12-21, in files of their own. See [Mitsubishi](mitsubishi-coverage.md), [Jeep Cherokee XJ](jeep-xj-coverage.md), and [Nissan S13 and 240SX](nissan-s13-coverage.md).
 

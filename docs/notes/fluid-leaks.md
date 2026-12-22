@@ -46,6 +46,7 @@ A row follows [the rules for a repair guide](repair-guides.md#rules-for-a-guide)
 | Transmission water hose | Coolant | Mitsubishi Outlander 2016-2020, 2.4 liter | `outlander-cvt-water-hose` | [Mitsubishi bulletin](https://static.nhtsa.gov/odi/tsbs/2020/MC-10179518-0001.pdf) | Read for the repair guide. |
 | Valve cover gasket | Engine oil | Nissan 240SX with the KA24DE | none | [8020 Automotive](https://8020automotive.com/nissan-ka24de-engine-guide/) | The gasket fails with age, and oil drips down the block or gets into the spark plug tubes. |
 | Front crankshaft seal | Engine oil | Nissan 240SX with the KA24E or KA24DE | none | [NICOclub thread](https://forums.nicoclub.com/common-oil-leaks-t122319.html) | The most named spot in the thread. The pulley throws oil onto the alternator and the crossmember. |
+| Spark plug hole gaskets | Engine oil | Suzuki Swift Sport ZC31S | none | [A workshop in Nara](https://ameblo.jp/imae-motors/entry-12680081222.html) | Oil stood in the well of cylinder 1 and wet two others. The gaskets were as hard as plastic, and the workshop fitted new ones. It suspected a misfire, but the P0171 it was chasing came back. |
 
 The valve cover row covers every N52 car, but its sources are 3 Series cars. The gasket and the exhaust side are the same on the other N52 cars. That is Claude's knowledge, not a source.
 
@@ -57,4 +58,4 @@ Otto uses his general knowledge for these cars, and he says so.
 
 - **Honda K20, FD2R, and Civic Si.** Two forum threads name the VTEC solenoid gasket and the oil pressure sender, but no owner confirmed the cause.
 - **Nissan S13 with the SR20.** The threads found do not say which SR20 they are about, or they are about the transmission.
-- **Suzuki Swift Sport, and the CK and CM Lancer.** No page was found that says what leaks on them.
+- **Suzuki Swift Sport ZC32S and ZC33S, and the CK and CM Lancer.** No page was found that says what leaks on them.
