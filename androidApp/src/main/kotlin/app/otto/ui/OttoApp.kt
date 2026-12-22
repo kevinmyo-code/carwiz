@@ -283,6 +283,7 @@ fun OttoApp(
                             car = car,
                             callLive = callLive,
                             onCall = { callAboutCar(car.id) },
+                            onShare = { route = Route.ShareHistory(Route.HealthHistory(car.id)) },
                             onBack = { route = Route.Car(car.id) },
                             modifier = screen,
                         )

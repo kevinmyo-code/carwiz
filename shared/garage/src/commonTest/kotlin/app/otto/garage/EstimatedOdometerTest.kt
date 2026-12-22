@@ -100,7 +100,7 @@ class EstimatedOdometerTest {
 
     @Test
     fun aLogbookSharedWithABuyerHoldsNoEstimate() {
-        assertEquals(Miles(50_000), driven.car(civic)?.sharedLogbook(LogbookShare(vin = false, details = false, codes = false))?.miles)
+        assertEquals(Miles(50_000), driven.car(civic)?.sharedHistory(HistoryShare(), healthNow, TimeZone.UTC)?.odometer?.miles)
     }
 
     @Test

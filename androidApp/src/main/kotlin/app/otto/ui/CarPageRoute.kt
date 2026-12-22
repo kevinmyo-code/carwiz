@@ -39,7 +39,7 @@ fun CarPageRoute(page: Route.CarPage, car: SavedCar, units: Units, synced: Boole
             actions.onOdometer,
             onOpenLogbook = { onGo(Route.Logbook(car.id, page.from)) },
             onOpenIntervals = { onGo(Route.ServiceIntervals(car.id, page.from)) },
-            onOpenShare = { onGo(Route.ShareLogbook(page)) },
+            onOpenShare = { onGo(Route.ShareHistory(page)) },
             onBack = back,
             modifier = modifier,
         )
@@ -58,7 +58,7 @@ fun CarPageRoute(page: Route.CarPage, car: SavedCar, units: Units, synced: Boole
             units,
             actions.onLog,
             onOpen = { onGo(Route.LogbookEntry(car.id, it, page.from)) },
-            onShare = { onGo(Route.ShareLogbook(page)) },
+            onShare = { onGo(Route.ShareHistory(page)) },
             onBack = back,
             modifier = modifier,
         )
@@ -77,7 +77,7 @@ fun CarPageRoute(page: Route.CarPage, car: SavedCar, units: Units, synced: Boole
                 RepairGuideScreen(car.name, guide, onBack = back, modifier = modifier)
             }
         }
-        is Route.ShareLogbook -> ShareLogbookScreen(car, units, rememberLogbookPdfSharer(car.name), onBack = back, modifier = modifier)
+        is Route.ShareHistory -> ShareHistoryScreen(car, units, rememberHistorySharing(car.name), onBack = back, modifier = modifier)
         is Route.ShareScan -> ShareScanScreen(car, units, rememberScanPdfSharer(car.name), onBack = back, modifier = modifier)
         is Route.LogbookEntry -> {
             var editing by rememberSaveable(page) { mutableStateOf<String?>(null) }

@@ -1,4 +1,4 @@
-> Kevin published this policy for the Google Play test of Otto on December 18, 2026. It is not legal advice, and no lawyer has read it. It describes the app and the backend on `dev` on 2026-12-19, the check that the app is real, added on 2026-12-21, and accounts, the details of how a car was built, and the website's sign-up form, added on 2026-12-22.
+> Kevin published this policy for the Google Play test of Otto on December 18, 2026. It is not legal advice, and no lawyer has read it. It describes the app and the backend on `dev` on 2026-12-19, the check that the app is real, added on 2026-12-21, and accounts and shared car histories, the details of how a car was built, and the website's sign-up form, added on 2026-12-22.
 
 # Otto privacy policy
 
@@ -172,6 +172,14 @@ Otto's calls use services that we pay for. So our server checks that a request c
 Google or Apple sees your phone's network address. Otto sends them nothing about you, your car, or your calls. If the phone cannot get an answer, the app sends our server one word that says why, such as that Google Play is missing.
 
 Our server keeps the result, not the signed answer or the certificate. See [what our server keeps](#what-our-server-keeps).
+
+### When you share a car's history, to our server
+
+When you share a car's history as a PDF, Otto sends our server a fingerprint of the file: a short code worked out from it, which can't be turned back into the file. Our server signs the fingerprint with the time and whether the app passed the check that it is the real Otto app, and sends that back. It keeps neither the fingerprint nor the file.
+
+Anyone you give the PDF to can check on our website that it has not been changed. The file stays on their device. Their browser works out the fingerprint again and sends it to our server with the signature from the file, and our server answers and keeps neither.
+
+You choose what the PDF shows and who gets it. It shows the VIN unless you turn that off.
 
 ### Issue reports you send, to our server and GitHub
 
@@ -446,7 +454,7 @@ Otto keeps your **Remember between calls** and **Help improve Otto** choices, an
 
 Otto keeps its install token in the iPhone's keychain, marked to stay on this device. A backup restored to another iPhone does not bring the token, so that iPhone registers as a new install. A backup restored to the same iPhone brings the token back. Apple does not say whether a direct transfer with Quick Start copies the token, and an Apple engineer has said that keychain items do move that way. So a new iPhone set up by a direct transfer may keep the old iPhone's install token. iOS can keep a keychain item after the app is deleted, so the token may stay on the iPhone after you delete Otto.
 
-The iPhone app keeps the same debug log as Android, at most about 3 MB, and asks iOS to leave it out of backups. When you share the log, or a logbook or a scan as a PDF, Otto writes a copy to its temporary folder. **Delete my data** deletes the log and all of these copies. A photo that you send in a call stays in memory only until the call ends. A camera photo is never saved as a file, and a photo you choose from your library is read, not copied or changed. Otto shrinks each photo and saves it again as a new JPEG before sending it, which is meant to drop its metadata, such as where it was taken.
+The iPhone app keeps the same debug log as Android, at most about 3 MB, and asks iOS to leave it out of backups. When you share the log, or a car history or a scan as a file, Otto writes a copy to its temporary folder. **Delete my data** deletes the log and all of these copies. A photo that you send in a call stays in memory only until the call ends. A camera photo is never saved as a file, and a photo you choose from your library is read, not copied or changed. Otto shrinks each photo and saves it again as a new JPEG before sending it, which is meant to drop its metadata, such as where it was taken.
 
 ### What the iPhone app sends
 
@@ -455,6 +463,7 @@ The iPhone app keeps the same debug log as Android, at most about 3 MB, and asks
 - During a call, the sound from your microphone goes to Cartesia, and your words and Otto's earlier replies go to Amazon Bedrock, straight from your phone, as in [during a call](#during-a-call-from-your-phone-to-cartesia-and-amazon-bedrock). Otto's replies go to Cartesia to be spoken. The iPhone app sends your selected car's facts, scans, maintenance log, and live readings, as the Android app does. Photos that you send in a call, from the camera or from your library, go to Amazon Bedrock, as on Android.
 - When **Remember between calls** is on, a call also sends some of Otto's notes from earlier calls, and after the call its text goes to Amazon Bedrock once more to pick notes, as in [after a call](#after-a-call-to-remember-it-from-your-phone-to-amazon-bedrock). Those notes can name the car the call was about.
 - When **Help improve Otto** is on, the app sends the text of each call to our server after it ends, as in [call transcripts](#call-transcripts-and-help-improve-otto), your rating of a call, as in [call ratings](#call-ratings), a repair case for each diagnosis, as in [repair cases](#repair-cases), its diagnostic log, as in [diagnostic logs](#diagnostic-logs), and a report to Firebase Crashlytics when it crashes, as in [crash reports](#crash-reports). It is on by default, and the switch is in **Settings**.
+- When you share a car's history as a PDF, the app sends our server a fingerprint of the file, as in [when you share a car's history](#when-you-share-a-cars-history-to-our-server).
 - During a call, Otto looks up recalls and owner complaint counts for your car through our server, with only its make, model, and year, as in [recall lookups](#recall-lookups-through-our-server-to-the-us-government).
 - When **Recall alerts** is on, the app sends our server a push token, your time zone, and each garage car's year, make, and model, and Apple's push service delivers recall notifications through Firebase, as in [recall alerts](#recall-alerts-from-your-phone-to-our-server-and-firebase).
 - When the home screen opens, the app gets ready for your next call, as in [when you open the home screen](#when-you-open-the-home-screen-to-our-server-and-amazon-bedrock).

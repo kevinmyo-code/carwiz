@@ -1,45 +1,56 @@
 import SwiftUI
 
 struct SharedPagePreview: View {
-    let model: String
-    let logbook: SharedLogbook
+    let printed: PrintedHistory
     let symbol: String
-    let shared: Date
 
     var body: some View {
         PreviewPaper {
-            OttoText(ShareLogbookWords.pageLabel, .label, color: OttoColors.paperMuted)
-            OttoText(model, .title, color: OttoColors.onPaper)
-                .fixedSize(horizontal: false, vertical: true)
-            OttoText(ShareLogbookWords.vinLine(logbook.vin), .small, color: OttoColors.paperMuted)
-            OttoText(ShareLogbookWords.facts(logbook, symbol: symbol, shared: shared), .small, color: OttoColors.paperMuted)
-                .fixedSize(horizontal: false, vertical: true)
-            Rectangle().fill(OttoColors.paperRule).frame(height: OttoStroke.rule)
-            rows
+            OttoText(printed.label, .label, color: OttoColors.paperMuted)
+            PaperText(words: printed.model, type: .title, color: OttoColors.onPaper)
+            ForEach(Array(printed.facts.enumerated()), id: \.offset) { _, fact in
+                PaperText(words: fact, color: OttoColors.onPaper)
+            }
+            if let leftOut = printed.leftOut {
+                PaperText(words: leftOut)
+            }
+            ForEach(Array(printed.sections.enumerated()), id: \.offset) { _, section in
+                SectionPreview(section: section)
+            }
+            if let table = printed.table {
+                rows(table)
+            }
+            if printed.isEmpty {
+                PaperText(words: Words.sharePageEmpty)
+            }
         }
-        .accessibilityElement(children: .combine)
     }
 
-    @ViewBuilder
-    private var rows: some View {
-        let lines = logbook.rows
-        if lines.isEmpty {
-            OttoText(ShareLogbookWords.noEntries, .small, color: OttoColors.paperMuted)
-        } else {
-            ForEach(Array(lines.prefix(SharedPagePreview.shownRows).enumerated()), id: \.offset) { _, line in
+    private func rows(_ table: PrintedHistory.Table) -> some View {
+        VStack(alignment: .leading, spacing: OttoSpace.near) {
+            SectionPreviewHead(head: table.head, note: table.note)
+            ForEach(Array(table.rows.prefix(SharedPagePreview.shownRows).enumerated()), id: \.offset) { _, line in
                 row(line)
+                    .accessibilityElement(children: .combine)
             }
-            if lines.count > SharedPagePreview.shownRows {
-                OttoText(ShareLogbookWords.more(lines.count - SharedPagePreview.shownRows), .small, color: OttoColors.paperMuted)
+            if table.rows.count > SharedPagePreview.shownRows {
+                PaperText(words: Words.shareMore(table.rows.count - SharedPagePreview.shownRows))
             }
         }
+        .padding(.top, OttoSpace.near)
     }
 
     private func row(_ line: Logbook.Line) -> some View {
         VStack(alignment: .leading, spacing: OttoSpace.lines) {
-            OttoText(ShareLogbookWords.when(line, symbol: symbol), .small, color: OttoColors.paperMuted)
-            OttoText(ShareLogbookWords.tagged(line), .strong, color: OttoColors.onPaper)
-                .fixedSize(horizontal: false, vertical: true)
+            HStack(alignment: .firstTextBaseline, spacing: OttoSpace.near) {
+                PaperText(words: ShareHistoryWords.when(line, symbol: symbol))
+                Spacer(minLength: 0)
+                OttoText(ShareHistoryWords.cost(line), .small, color: OttoColors.onPaper)
+            }
+            PaperText(words: ShareHistoryWords.tagged(line), type: .strong, color: OttoColors.onPaper)
+            if let under = ShareHistoryWords.under(line) {
+                PaperText(words: under)
+            }
         }
     }
 

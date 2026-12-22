@@ -25,56 +25,63 @@ import app.otto.ui.PdfPage.layout
 import app.otto.ui.PdfPage.paint
 import app.otto.ui.PdfPage.rule
 
-class LogbookPdf(page: PrintedLogbook, private val type: PdfType, private val foot: (page: Int, pages: Int) -> String) : PdfPages {
-    private val columns = columns(showsCost = page.heads.cost != null)
-    private val header = header(page)
-    private val tableHead = tableHead(page.heads)
-    private val placed = paginate(page.lines.map(::piece))
+class HistoryPdf(page: PrintedHistory, private val type: PdfType, private val foot: (page: Int, pages: Int) -> String) : PdfPages {
+    private val columns = columns(showsCost = page.table?.heads?.cost != null)
+    private val placed: List<List<PdfBlock>> = place(page)
 
-    val pages: List<List<PrintedLine>> = placed.map { pieces -> pieces.map { it.line } }
+    val pages: List<List<PrintedLine>> = placed.map { blocks -> blocks.filterIsInstance<Piece>().map { it.line } }
 
-    override val count: Int get() = pages.size
+    override val count: Int get() = placed.size
 
     override fun draw(at: Int, canvas: Canvas) {
         canvas.drawColor(PAPER)
         var top = MARGIN
-        if (at == 0) {
-            header.draw(canvas, top)
-            top += header.height
-        }
-        tableHead.draw(canvas, top)
-        top += tableHead.height
-        placed[at].forEachIndexed { index, piece ->
-            if (piece.line is PrintedLine.Row && placed[at].getOrNull(index - 1)?.line is PrintedLine.Row) rule(canvas, top, RULE, PAPER_RULE)
-            piece.draw(canvas, top)
-            top += piece.height
+        placed[at].forEachIndexed { index, block ->
+            if (block.isRow() && placed[at].getOrNull(index - 1).isRow()) rule(canvas, top, RULE, PAPER_RULE)
+            block.draw(canvas, top)
+            top += block.height
         }
         PdfPage.foot(canvas, foot(at + 1, placed.size), type)
     }
 
-    private fun paginate(lines: List<Piece>): List<List<Piece>> {
-        val pages = mutableListOf(mutableListOf<Piece>())
-        var room = BODY_BOTTOM - MARGIN - header.height - tableHead.height
-        lines.forEachIndexed { index, piece ->
-            val keptWithNext = if (piece.line is PrintedLine.Year) lines.getOrNull(index + 1)?.height ?: 0f else 0f
-            if (piece.height + keptWithNext > room && pages.last().isNotEmpty()) {
-                pages += mutableListOf<Piece>()
-                room = BODY_BOTTOM - MARGIN - tableHead.height
-            }
-            pages.last() += piece
-            room -= piece.height
+    private fun PdfBlock?.isRow() = (this as? Piece)?.line is PrintedLine.Row
+
+    private fun place(page: PrintedHistory): List<List<PdfBlock>> {
+        val sections = PdfSections(type)
+        val pages = PagesInTheMaking(header(page))
+        page.sections.flatMap(sections::blocks).forEach { pages.add(it) }
+        val table = page.table ?: return pages.done
+        val heads = tableHead(table.heads)
+        val pieces = table.lines.map(::piece)
+        pages.add(PdfBlock.joined(sections.head(table.head, table.note), PdfBlock.joined(PdfBlock(TABLE_GAP) { _, _ -> }, heads)), with = pieces.take(2).height())
+        pieces.forEachIndexed { index, piece ->
+            pages.add(piece, with = if (piece.line is PrintedLine.Year) pieces.drop(index + 1).take(1).height() else 0f, repeating = heads)
         }
-        return pages
+        return pages.done
     }
 
-    private fun header(page: PrintedLogbook): PdfBlock = PdfBlock.stack(
-        listOf(
-            layout(page.label, paint(type.bold, SMALL, PAPER_MUTED)),
-            layout(page.model, paint(type.display, TITLE, ON_PAPER)),
-            layout(page.vin, paint(type.text, BODY, ON_PAPER)),
-            layout(page.summary, paint(type.text, BODY, PAPER_MUTED)),
-        ),
-        below = HEADER_GAP,
+    private fun List<PdfBlock>.height(): Float = sumOf { it.height.toDouble() }.toFloat()
+
+    private class PagesInTheMaking(first: PdfBlock) {
+        private val pages = mutableListOf(mutableListOf(first))
+        private var room = BODY_BOTTOM - MARGIN - first.height
+        val done: List<List<PdfBlock>> get() = pages
+
+        fun add(block: PdfBlock, with: Float = 0f, repeating: PdfBlock? = null) {
+            if (block.height + with > room) {
+                pages += listOfNotNull(repeating).toMutableList()
+                room = BODY_BOTTOM - MARGIN - (repeating?.height ?: 0f)
+            }
+            pages.last() += block
+            room -= block.height
+        }
+    }
+
+    private fun header(page: PrintedHistory): PdfBlock = PdfBlock.stack(
+        listOf(layout(page.label, paint(type.bold, SMALL, PAPER_MUTED)), layout(page.model, paint(type.display, TITLE, ON_PAPER))) +
+            page.facts.map { layout(it, paint(type.text, BODY, ON_PAPER)) } +
+            listOfNotNull(page.leftOut, page.seal).map { layout(it, paint(type.text, SMALL, PAPER_MUTED)) },
+        below = 0f,
     )
 
     private fun tableHead(heads: PrintedHeads): PdfBlock {
@@ -157,7 +164,7 @@ class LogbookPdf(page: PrintedLogbook, private val type: PdfType, private val fo
         const val FIGURE_WIDTH = 64f
         const val GAP = 12f
         const val CELL_PAD = 6f
-        const val HEADER_GAP = 20f
+        const val TABLE_GAP = 8f
         const val YEAR_GAP = 12f
         const val UNDER_GAP = 2f
 

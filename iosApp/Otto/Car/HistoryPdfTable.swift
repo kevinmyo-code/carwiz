@@ -29,22 +29,22 @@ struct PdfColumns {
         let code = PdfText.font(.code, size: 9.5)
         return PdfRow(
             columns: self,
-            date: PdfText.words(ShareLogbookWords.date(line), body, OttoColors.paperMuted),
-            mileage: PdfText.words(ShareLogbookWords.mileage(line), code, OttoColors.onPaper, align: .right),
+            date: PdfText.words(ShareHistoryWords.date(line), body, OttoColors.paperMuted),
+            mileage: PdfText.words(ShareHistoryWords.mileage(line), code, OttoColors.onPaper, align: .right),
             work: work(line),
-            cost: PdfText.words(ShareLogbookWords.cost(line), code, OttoColors.onPaper, align: .right),
-            under: ShareLogbookWords.under(line).map { PdfText.words($0, PdfText.font(.small, size: 8.5), OttoColors.paperMuted) },
+            cost: PdfText.words(ShareHistoryWords.cost(line), code, OttoColors.onPaper, align: .right),
+            under: ShareHistoryWords.under(line).map { PdfText.words($0, PdfText.font(.small, size: 8.5), OttoColors.paperMuted) },
             rule: PdfRule(thick: 0.5, color: OttoColors.paperRule)
         )
     }
 
     private func work(_ line: Logbook.Line) -> NSAttributedString {
         let strong = PdfText.font(.strong, size: 10)
-        guard let tag = ShareLogbookWords.tag(line) else {
-            return PdfText.words(ShareLogbookWords.work(line), strong, OttoColors.onPaper)
+        guard let tag = ShareHistoryWords.tag(line) else {
+            return PdfText.words(ShareHistoryWords.work(line), strong, OttoColors.onPaper)
         }
         let tagged = NSMutableAttributedString(attributedString: PdfText.words("\(tag)  ", strong, OttoColors.paperMuted))
-        tagged.append(PdfText.words(ShareLogbookWords.work(line), PdfText.font(.code, size: 9.5), OttoColors.onPaper))
+        tagged.append(PdfText.words(ShareHistoryWords.work(line), PdfText.font(.code, size: 9.5), OttoColors.onPaper))
         return tagged
     }
 
@@ -63,11 +63,15 @@ struct PdfRow {
     let under: NSAttributedString?
     let rule: PdfRule
 
-    var height: CGFloat {
+    var piece: PdfPiece {
+        PdfPiece(height: height, draw: draw)
+    }
+
+    private var height: CGFloat {
         PdfRow.pad * 2 + cells + rule.thick
     }
 
-    func draw(top: CGFloat) {
+    private func draw(top: CGFloat) {
         let y = top + PdfRow.pad
         PdfText.draw(date, x: columns.left, top: y, width: PdfColumns.dateWidth)
         PdfText.draw(mileage, x: columns.mileageX, top: y, width: PdfColumns.mileageWidth)

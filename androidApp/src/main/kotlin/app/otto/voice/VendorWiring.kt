@@ -10,6 +10,7 @@ import app.otto.backend.BackendOutcomeUploads
 import app.otto.backend.BackendPushRegistrations
 import app.otto.backend.BackendRefused
 import app.otto.backend.BackendRegistration
+import app.otto.backend.BackendReportSealer
 import app.otto.backend.BackendSyncServer
 import app.otto.backend.BackendTranscriptUploads
 import app.otto.backend.BackendVehicleKnowledge
@@ -24,6 +25,7 @@ import app.otto.backend.NoBackendKnowledge
 import app.otto.backend.NoLogServer
 import app.otto.backend.NoOutcomeServer
 import app.otto.backend.NoPushServer
+import app.otto.backend.NoReportSealer
 import app.otto.backend.NoTranscriptServer
 import app.otto.backend.NoWantedBuilds
 import app.otto.backend.OkHttpCalls
@@ -38,6 +40,7 @@ import app.otto.bedrock.OkHttpConverseStream
 import app.otto.cartesia.OkHttpCartesiaSockets
 import app.otto.garage.LogUploads
 import app.otto.garage.OutcomeUploads
+import app.otto.garage.ReportSealer
 import app.otto.graph.AppBuild
 import app.otto.graph.DirectVoice
 import app.otto.graph.VendorLinks
@@ -117,6 +120,9 @@ class VendorWiring(private val backend: String?, private val appLog: VoiceLog) {
         } else {
             NoOutcomeServer
         }
+
+    fun reportSealer(context: Context): ReportSealer =
+        if (backend != null) BackendReportSealer(OkHttpCalls(backendClient(context)), backend) else NoReportSealer
 
     fun wantedBuilds(): WantedBuildsSource =
         if (backend != null) BackendWantedBuilds(OkHttpCalls(http), backend, Platform.Android) else NoWantedBuilds

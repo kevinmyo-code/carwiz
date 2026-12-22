@@ -1,28 +1,16 @@
 import SwiftUI
 import UIKit
 
-struct PdfPiece {
-    var above: CGFloat = 0
-    let height: CGFloat
-    let draw: (CGFloat) -> Void
+enum PdfSections {
+    static let gap: CGFloat = 14
 
-    static func stacked(_ pieces: [PdfPiece], above: CGFloat) -> PdfPiece {
-        PdfPiece(above: above, height: pieces.map { $0.above + $0.height }.reduce(0, +)) { top in
-            var y = top
-            for piece in pieces {
-                y += piece.above
-                piece.draw(y)
-                y += piece.height
-            }
-        }
-    }
-}
-
-enum ScanPdfRows {
     static func pieces(_ section: PrintedScan.Section) -> [PdfPiece] {
         let rows = paired(section.rows)
-        let start = [head(section.head)] + [section.note.map(note), rows.first].compactMap { $0 }
-        return [PdfPiece.stacked(start, above: sectionGap)] + rows.dropFirst()
+        return [PdfPiece.stacked(start(head: section.head, note: section.note) + rows.prefix(1), above: gap)] + rows.dropFirst()
+    }
+
+    static func start(head text: String, note under: String?) -> [PdfPiece] {
+        [head(text)] + [under.map(note)].compactMap { $0 }
     }
 
     private static func paired(_ rows: [PrintedScan.Row]) -> [PdfPiece] {
@@ -72,12 +60,12 @@ enum ScanPdfRows {
         let codeWords = PdfText.words(code, PdfText.font(.code, size: 11), OttoColors.onPaper)
         let tagWords = PdfText.words(tag ?? "", PdfText.font(.label, size: 9), OttoColors.paperMuted, align: .right)
         let meaningWords = PdfText.words(meaning, PdfText.font(.body, size: 10), OttoColors.onPaper)
-        let codeWidth = PdfPage.width - tagWidth - gap
+        let codeWidth = PdfPage.width - tagWidth - columnGap
         let first = max(PdfText.height(codeWords, width: codeWidth), PdfText.height(tagWords, width: tagWidth))
         let ruleTop = pad + first + underGap + PdfText.height(meaningWords, width: PdfPage.width) + pad
         return PdfPiece(height: ruleTop + rowRule) { top in
             PdfText.draw(codeWords, x: PdfPage.margin, top: top + pad, width: codeWidth)
-            PdfText.draw(tagWords, x: PdfPage.margin + codeWidth + gap, top: top + pad, width: tagWidth)
+            PdfText.draw(tagWords, x: PdfPage.margin + codeWidth + columnGap, top: top + pad, width: tagWidth)
             PdfText.draw(meaningWords, x: PdfPage.margin, top: top + pad + first + underGap, width: PdfPage.width)
             PdfText.rule(x: PdfPage.margin, top: top + ruleTop, width: PdfPage.width, thick: rowRule, color: OttoColors.paperRule)
         }
@@ -90,7 +78,7 @@ enum ScanPdfRows {
             for (index, cell) in cells.enumerated() {
                 let x = PdfPage.margin + CGFloat(index) * (cellWidth + cellGap)
                 PdfText.draw(cell.name, x: x, top: top + pad, width: nameWidth)
-                PdfText.draw(cell.value, x: x + nameWidth + gap, top: top + pad, width: valueWidth)
+                PdfText.draw(cell.value, x: x + nameWidth + columnGap, top: top + pad, width: valueWidth)
                 PdfText.rule(x: x, top: top + ruleTop, width: cellWidth, thick: rowRule, color: OttoColors.paperRule)
             }
         }
@@ -101,7 +89,7 @@ enum ScanPdfRows {
         let value: NSAttributedString
 
         var height: CGFloat {
-            max(PdfText.height(name, width: ScanPdfRows.nameWidth), PdfText.height(value, width: ScanPdfRows.valueWidth))
+            max(PdfText.height(name, width: PdfSections.nameWidth), PdfText.height(value, width: PdfSections.valueWidth))
         }
     }
 
@@ -113,8 +101,7 @@ enum ScanPdfRows {
     }
 
     private static let pad: CGFloat = 3
-    private static let sectionGap: CGFloat = 14
-    private static let gap: CGFloat = 12
+    private static let columnGap: CGFloat = 12
     private static let underGap: CGFloat = 2
     private static let headRule: CGFloat = 1
     private static let rowRule: CGFloat = 0.5
@@ -122,5 +109,5 @@ enum ScanPdfRows {
     private static let cellGap: CGFloat = 24
     private static let cellWidth = (PdfPage.width - cellGap) / 2
     private static let valueWidth: CGFloat = 80
-    private static let nameWidth = cellWidth - gap - valueWidth
+    private static let nameWidth = cellWidth - columnGap - valueWidth
 }

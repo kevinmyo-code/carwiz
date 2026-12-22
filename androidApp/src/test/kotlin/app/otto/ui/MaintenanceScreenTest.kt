@@ -255,11 +255,11 @@ class MaintenanceScreenTest {
     }
 
     @Test
-    fun theShareLogbookRowOpensShareLogbook() {
+    fun theShareHistoryRowOpensShareHistory() {
         show(car("GTI"))
-        find("Share logbook")
-        compose.onNodeWithText("A PDF for a buyer").assertExists()
-        compose.onNodeWithText("Share logbook").performClick()
+        find("Share car history")
+        compose.onNodeWithText("A report for a buyer").assertExists()
+        compose.onNodeWithText("Share car history").performClick()
         assertEquals(listOf("share"), taps)
     }
 }

@@ -185,7 +185,7 @@ struct RootView: View {
             }
         case let .maintenance(id, page, back):
             if let car = garage.shown.cars.first(where: { $0.id == id }) {
-                MaintenancePages(car: car, page: page, garage: garage, synced: account.shown.synced, onPage: { screen = .maintenance(id, $0, back: back) }, onBack: { screen = back })
+                MaintenancePages(car: car, page: page, garage: garage, synced: account.shown.synced, onPage: { screen = .maintenance(id, $0, back: back) }, onShare: { screen = .shareHistory(id, back: screen) }, onBack: { screen = back })
             } else {
                 garageScreen
             }
@@ -230,6 +230,12 @@ struct RootView: View {
             } else {
                 garageScreen
             }
+        case let .shareHistory(id, back):
+            if let car = garage.shown.cars.first(where: { $0.id == id }) {
+                ShareHistoryScreen(car: car, distanceSymbol: garage.distanceSymbol, history: { garage.sharedHistory($0, for: car) }, sharing: garage.historySharing, onBack: { screen = back })
+            } else {
+                garageScreen
+            }
         case let .driveHistory(id, back):
             if let car = garage.shown.cars.first(where: { $0.id == id }) {
                 DriveHistoryScreen(
@@ -246,7 +252,7 @@ struct RootView: View {
             }
         case let .healthHistory(id):
             if let car = garage.shown.cars.first(where: { $0.id == id }), let history = car.healthHistory {
-                HealthHistoryScreen(car: car.name, shown: history, callLive: call.live, onCall: { callAbout(car) }, onBack: { screen = .car(id) })
+                HealthHistoryScreen(car: car.name, shown: history, callLive: call.live, onCall: { callAbout(car) }, onShare: { screen = .shareHistory(id, back: .healthHistory(id)) }, onBack: { screen = .car(id) })
             } else {
                 garageScreen
             }

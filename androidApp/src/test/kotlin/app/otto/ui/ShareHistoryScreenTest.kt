@@ -30,11 +30,12 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
 @RunWith(RobolectricTestRunner::class)
-class ShareLogbookScreenTest {
+class ShareHistoryScreenTest {
     @get:Rule
     val compose = createComposeRule()
 
-    private val made = mutableListOf<PrintedLogbook>()
+    private val made = mutableListOf<PrintedHistory>()
+    private val sheets = mutableListOf<String>()
     private var outcome = PdfOutcome.Shared
     private val belt = ServiceEntry(
         checkNotNull(ServiceWork.Described.of("Replaced the serpentine belt")),
@@ -50,71 +51,69 @@ class ShareLogbookScreenTest {
 
     private fun show(car: SavedCar) = compose.setContent {
         OttoTheme {
-            ShareLogbookScreen(car, Units.UsCustomary, onMakePdf = { made += it; outcome }, onBack = {})
+            ShareHistoryScreen(car, Units.UsCustomary, HistorySharing({ made += it; outcome }, { sheets += it; outcome }), onBack = {})
         }
     }
 
     private fun flip(name: String) = compose.onNodeWithText(name).performScrollTo().performClick()
 
-    private fun seen(text: String) = compose.onNodeWithText(text, substring = true).performScrollTo().assertExists()
+    private fun seen(text: String) = compose.onAllNodesWithText(text, substring = true).onFirst().performScrollTo().assertExists()
 
     private fun unseen(text: String) = compose.onNodeWithText(text, substring = true).assertDoesNotExist()
 
     @Test
     fun theTitleNamesTheCarAndSaysWhatTheScreenMakes() {
         show(gti)
-        compose.onNodeWithText("Share logbook").assertExists()
+        compose.onNodeWithText("Share car history").assertExists()
         compose.onAllNodesWithText("GTI").onFirst().assertExists()
-        compose.onNodeWithText("A PDF for a buyer. You choose what it shows.").assertExists()
-        seen("Service logbook")
+        compose.onNodeWithText("A report for a buyer. You choose what it shows.").assertExists()
+        seen("Car history report")
     }
 
     @Test
-    fun theBuyerSeesOnlyTheWorkUntilASwitchIsTurnedOn() {
+    fun theBuyerSeesTheVinTheHealthAndTheWorkAndThatDetailsAreHidden() {
         show(gti)
-        seen("VIN not shown")
+        seen("VIN 2T1BURHE0JC000001")
+        seen("P0420")
         seen("Replaced the serpentine belt")
-        unseen("Done by")
-        unseen("P0420")
-        unseen("2T1BURHE0JC000001")
+        seen("Added by the owner")
+        seen("The seller chose not to show: costs, shops, and notes.")
+        unseen("Midas")
     }
 
     @Test
-    fun theVinSwitchShowsTheVin() {
+    fun whatTheSellerTurnsOffIsNamedOnTheReport() {
         show(gti)
         flip("VIN")
-        seen("VIN 2T1BURHE0JC000001")
-        unseen("VIN not shown")
+        flip("Health history")
+        seen("VIN not shown")
+        seen("The seller chose not to show: the VIN, the health history, costs, shops, and notes.")
+        unseen("2T1BURHE0JC000001")
+        unseen("P0420")
     }
 
     @Test
     fun theDetailsSwitchShowsWhoDidTheWorkTheNoteAndTheCost() {
         show(gti)
         flip("Details")
-        seen("Done by Midas on Main St · Gates belt")
+        seen("Added by the owner · Done by Midas on Main St · Gates belt")
         seen(costText(checkNotNull(Money.ofCents(14_800))))
-    }
-
-    @Test
-    fun theCodesSwitchAddsTheCodesScansFound() {
-        show(gti)
-        flip("Codes")
-        seen("P0420")
-        compose.onNodeWithText("Code").assertExists()
+        unseen("chose not to show")
     }
 
     @Test
     fun thePreviewShowsThreeRowsAndCountsTheRest() {
-        show(gti.copy(maintenance = MaintenanceLog(listOf(belt, oil("2026-01-05"), oil("2026-04-05"), oil("2026-07-05"), oil("2026-10-05")))))
+        show(gti.copy(scans = emptyList(), maintenance = MaintenanceLog(listOf(belt, oil("2026-01-05"), oil("2026-04-05"), oil("2026-07-05"), oil("2026-10-05")))))
         seen("and 2 more")
-        seen("5 entries")
+        seen("Otto has not scanned this car")
     }
 
     @Test
-    fun aCarWithNothingToShareCannotMakeAPdf() {
-        show(car("GTI", reads(stored = codes("P0420"))))
-        seen("No entries yet")
+    fun aCarWithNothingToShareMakesNothing() {
+        show(gti.copy(scans = emptyList(), maintenance = MaintenanceLog()))
+        seen("No scans or entries yet")
         compose.onNodeWithText("Make PDF").assertIsNotEnabled()
+        compose.onNodeWithText("Make spreadsheet").assertDoesNotExist()
     }
 
     @Test
@@ -123,8 +122,20 @@ class ShareLogbookScreenTest {
         flip("VIN")
         compose.onNodeWithText("Make PDF").assertIsEnabled().performClick()
         compose.waitForIdle()
-        assertEquals(listOf("VIN 2T1BURHE0JC000001"), made.map { it.vin })
-        assertEquals(listOf("Replaced the serpentine belt"), made.single().rows.map { it.what })
+        assertEquals("VIN not shown", made.single().facts.first())
+        assertEquals(listOf("P0420", "Replaced the serpentine belt"), made.single().table?.rows?.map { it.what }?.sorted())
+    }
+
+    @Test
+    fun theSpreadsheetSaysWhereEachRowCameFrom() {
+        show(gti.copy(scans = emptyList()))
+        flip("Details")
+        compose.onNodeWithText("Make spreadsheet").performClick()
+        compose.waitForIdle()
+        assertEquals(
+            "\uFEFFDate,Mileage,Description,Cost,Details,Source\r\n2026-11-02,63000,Replaced the serpentine belt,148,Done by Midas on Main St · Gates belt,Owner\r\n",
+            sheets.single(),
+        )
     }
 
     @Test
@@ -133,5 +144,13 @@ class ShareLogbookScreenTest {
         show(gti)
         compose.onNodeWithText("Make PDF").performClick()
         compose.onNodeWithText("Could not make the PDF. Try again.").assertExists()
+    }
+
+    @Test
+    fun aPdfWithNoSealSaysSo() {
+        outcome = PdfOutcome.SharedWithoutSeal
+        show(gti)
+        compose.onNodeWithText("Make PDF").performClick()
+        compose.onNodeWithText("Otto couldn't seal this PDF. Make it again when you're online.").assertExists()
     }
 }

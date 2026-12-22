@@ -28,7 +28,7 @@ fun PrintedScanPreview(page: PrintedScan, modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun SectionPreview(section: PrintedSection) {
+internal fun SectionPreview(section: PrintedSection) {
     Column(Modifier.padding(top = OttoSpace.row), verticalArrangement = Arrangement.spacedBy(OttoSpace.near)) {
         Text(section.head, Modifier.semantics { heading() }, style = OttoTheme.type.heading, color = OttoTheme.colors.onPaper)
         section.note?.let { PaperLine(it) }
@@ -40,15 +40,15 @@ private fun SectionPreview(section: PrintedSection) {
 }
 
 @Composable
-private fun RowPreview(row: PrintedScanRow) {
+private fun RowPreview(row: PrintedFact) {
     val colors = OttoTheme.colors
     when (row) {
-        is PrintedScanRow.Line -> Text(row.text, style = OttoTheme.type.small, color = colors.onPaper)
-        is PrintedScanRow.Reading -> Sides(
+        is PrintedFact.Line -> Text(row.text, style = OttoTheme.type.small, color = colors.onPaper)
+        is PrintedFact.Reading -> Sides(
             { Text(row.name, it, style = OttoTheme.type.small, color = colors.paperMuted) },
             { Text(row.value, style = OttoTheme.type.small, color = colors.onPaper) },
         )
-        is PrintedScanRow.Code -> Column(Modifier.semantics(mergeDescendants = true) {}, verticalArrangement = Arrangement.spacedBy(OttoSpace.lines)) {
+        is PrintedFact.Code -> Column(Modifier.semantics(mergeDescendants = true) {}, verticalArrangement = Arrangement.spacedBy(OttoSpace.lines)) {
             Sides(
                 { Text(row.code, it, style = OttoTheme.type.code, color = colors.onPaper) },
                 { row.tag?.let { tag -> Text(tag, style = OttoTheme.type.label, color = colors.paperMuted) } },

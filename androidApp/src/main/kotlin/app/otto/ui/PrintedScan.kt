@@ -22,15 +22,15 @@ import app.otto.obd.Reading
 import app.otto.obd.Readiness
 import app.otto.voice.readFigure
 
-sealed interface PrintedScanRow {
-    data class Code(val code: String, val meaning: String, val tag: String?) : PrintedScanRow
+sealed interface PrintedFact {
+    data class Code(val code: String, val meaning: String, val tag: String?) : PrintedFact
 
-    data class Reading(val name: String, val value: String) : PrintedScanRow
+    data class Reading(val name: String, val value: String) : PrintedFact
 
-    data class Line(val text: String) : PrintedScanRow
+    data class Line(val text: String) : PrintedFact
 }
 
-data class PrintedSection(val head: String, val note: String?, val rows: List<PrintedScanRow>)
+data class PrintedSection(val head: String, val note: String?, val rows: List<PrintedFact>)
 
 data class PrintedScan(val label: String, val model: String, val facts: List<String>, val source: String, val sections: List<PrintedSection>)
 
@@ -55,7 +55,7 @@ fun printedScan(car: SavedCar, shared: SharedScan, units: Units) = PrintedScan(
 )
 
 @Composable
-private fun mileageLine(reading: OdometerReading, units: Units): String = stringResource(
+internal fun mileageLine(reading: OdometerReading, units: Units): String = stringResource(
     when (reading.source) {
         OdometerSource.Car -> R.string.share_scan_miles_car
         OdometerSource.Told -> R.string.share_scan_miles_told
@@ -71,13 +71,13 @@ private fun codesSection(shared: SharedScan, make: String?) = PrintedSection(
     note = null,
     rows = listOf(engineLight(shared.readiness)) +
         shared.codes.map { codeRow(it, make) } +
-        listOfNotNull(stringResource(R.string.no_codes).takeIf { noCodes(shared.codes, shared.codesNotRead) }?.let(PrintedScanRow::Line)) +
-        shared.codesNotRead.map { PrintedScanRow.Line(notReadLine(it)) } +
-        listOfNotNull(shared.lastClear?.let { PrintedScanRow.Line(stringResource(R.string.share_scan_last_clear, dayAndTimeText(it.at))) }),
+        listOfNotNull(stringResource(R.string.no_codes).takeIf { noCodes(shared.codes, shared.codesNotRead) }?.let(PrintedFact::Line)) +
+        shared.codesNotRead.map { PrintedFact.Line(notReadLine(it)) } +
+        listOfNotNull(shared.lastClear?.let { PrintedFact.Line(stringResource(R.string.share_scan_last_clear, dayAndTimeText(it.at))) }),
 )
 
 @Composable
-private fun engineLight(readiness: Readiness?) = PrintedScanRow.Reading(
+private fun engineLight(readiness: Readiness?) = PrintedFact.Reading(
     stringResource(R.string.share_scan_light),
     stringResource(
         when (readiness?.checkEngineLightOn) {
@@ -89,7 +89,7 @@ private fun engineLight(readiness: Readiness?) = PrintedScanRow.Reading(
 )
 
 @Composable
-private fun codeRow(active: ActiveCode, make: String?) = PrintedScanRow.Code(
+private fun codeRow(active: ActiveCode, make: String?) = PrintedFact.Code(
     code = active.code.value,
     meaning = listedMeaning(active.code, make) ?: stringResource(R.string.share_scan_maker_code),
     tag = active.kinds.sortedBy { it.ordinal }.map { stringResource(kindTag(it)) }.joinToString(),
@@ -106,21 +106,21 @@ private fun bmwSection(read: Reading<BmwFaults>, car: CarDetails) = PrintedSecti
     head = stringResource(R.string.bmw_codes),
     note = null,
     rows = when (read) {
-        is Reading.NotRead -> listOf(PrintedScanRow.Line(stringResource(R.string.share_scan_bmw_not_read)))
+        is Reading.NotRead -> listOf(PrintedFact.Line(stringResource(R.string.share_scan_bmw_not_read)))
         is Reading.Read -> when (val faults = read.value) {
             is BmwFaults.Read -> bmwRows(faults, car)
-            BmwFaults.AdapterCannotAddress -> listOf(PrintedScanRow.Line(stringResource(R.string.bmw_codes_cannot_address)))
-            BmwFaults.DmeSilent -> listOf(PrintedScanRow.Line(stringResource(R.string.bmw_codes_dme_silent)))
-            BmwFaults.DmeRefused -> listOf(PrintedScanRow.Line(stringResource(R.string.bmw_codes_dme_refused)))
+            BmwFaults.AdapterCannotAddress -> listOf(PrintedFact.Line(stringResource(R.string.bmw_codes_cannot_address)))
+            BmwFaults.DmeSilent -> listOf(PrintedFact.Line(stringResource(R.string.bmw_codes_dme_silent)))
+            BmwFaults.DmeRefused -> listOf(PrintedFact.Line(stringResource(R.string.bmw_codes_dme_refused)))
         }
     },
 )
 
 @Composable
-private fun bmwRows(read: BmwFaults.Read, car: CarDetails): List<PrintedScanRow> {
-    if (read.faults.isEmpty()) return listOf(PrintedScanRow.Line(stringResource(R.string.no_bmw_codes)))
+private fun bmwRows(read: BmwFaults.Read, car: CarDetails): List<PrintedFact> {
+    if (read.faults.isEmpty()) return listOf(PrintedFact.Line(stringResource(R.string.no_bmw_codes)))
     return read.faults.map { fault ->
-        PrintedScanRow.Code(
+        PrintedFact.Code(
             code = fault.code.value,
             meaning = BmwCodeMeanings.of(fault.code, car)?.let { bmwListedMeaning(it) } ?: stringResource(R.string.share_scan_bmw_unlisted),
             tag = stringResource(R.string.bmw_failing_now).takeIf { read.failingNow(fault) },
@@ -136,12 +136,12 @@ private fun frameSection(frame: SharedFrame, car: CarDetails, units: Units): Pri
             head = stringResource(R.string.share_scan_frame, code),
             note = stringResource(R.string.share_scan_frame_read, code, dayAndTimeText(frame.newest.readAt)),
             rows = frame.newest.sheet(car, units).rows.map { (value, _) ->
-                PrintedScanRow.Reading(value.name.replaceFirstChar { it.titlecase() }, value.readFigure?.let { "$it ${value.unit}".trim() } ?: stringResource(R.string.share_scan_not_read))
+                PrintedFact.Reading(value.name.replaceFirstChar { it.titlecase() }, value.readFigure?.let { "$it ${value.unit}".trim() } ?: stringResource(R.string.share_scan_not_read))
             },
         )
     }
-    SharedFrame.NoneStored -> PrintedSection(stringResource(R.string.freeze_frame_title), null, listOf(PrintedScanRow.Line(stringResource(R.string.share_scan_no_frame))))
-    SharedFrame.NotRead -> PrintedSection(stringResource(R.string.freeze_frame_title), null, listOf(PrintedScanRow.Line(stringResource(R.string.share_scan_frame_not_read))))
+    SharedFrame.NoneStored -> PrintedSection(stringResource(R.string.freeze_frame_title), null, listOf(PrintedFact.Line(stringResource(R.string.share_scan_no_frame))))
+    SharedFrame.NotRead -> PrintedSection(stringResource(R.string.freeze_frame_title), null, listOf(PrintedFact.Line(stringResource(R.string.share_scan_frame_not_read))))
 }
 
 @Composable
@@ -149,10 +149,10 @@ private fun monitorsSection(readiness: Readiness?) = PrintedSection(
     head = stringResource(R.string.share_scan_monitors),
     note = null,
     rows = when {
-        readiness == null -> listOf(PrintedScanRow.Line(stringResource(R.string.share_scan_monitors_not_read)))
-        readiness.monitors.isEmpty() -> listOf(PrintedScanRow.Line(stringResource(R.string.share_scan_no_monitors)))
+        readiness == null -> listOf(PrintedFact.Line(stringResource(R.string.share_scan_monitors_not_read)))
+        readiness.monitors.isEmpty() -> listOf(PrintedFact.Line(stringResource(R.string.share_scan_no_monitors)))
         else -> readiness.monitors.entries.sortedBy { it.key.ordinal }.map { (monitor, state) ->
-            PrintedScanRow.Reading(stringResource(monitorName(monitor)), stringResource(if (state == MonitorState.Complete) R.string.monitor_complete else R.string.monitor_incomplete))
+            PrintedFact.Reading(stringResource(monitorName(monitor)), stringResource(if (state == MonitorState.Complete) R.string.monitor_complete else R.string.monitor_incomplete))
         }
     },
 )
@@ -164,7 +164,7 @@ private fun guessSection(guesses: List<OttosGuess>): PrintedSection? {
         head = stringResource(R.string.share_scan_guess_head),
         note = stringResource(R.string.share_scan_guess_note),
         rows = guesses.map { guess ->
-            PrintedScanRow.Code(
+            PrintedFact.Code(
                 code = guess.codes.joinToString { it.value },
                 meaning = stringResource(R.string.share_scan_guess_order, guess.kinds.joinToString { it.said }),
                 tag = dayText(guess.call),

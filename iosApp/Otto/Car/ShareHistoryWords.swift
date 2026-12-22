@@ -1,21 +1,7 @@
 import Foundation
 
-enum ShareLogbookWords {
-    static let title = Words.shareLogbook
-    static let openLine = Words.shareLogbookLine
+enum ShareHistoryWords {
     static let share = "Share"
-    static let line = Words.shareIntro
-    static let showHead = Words.shareShow
-    static let vin = Words.shareVinSwitch
-    static let vinHelp = Words.shareVinHelp
-    static let details = Words.shareDetailsSwitch
-    static let detailsHelp = Words.shareDetailsHelp
-    static let codes = Words.shareCodesSwitch
-    static let codesHelp = Words.shareCodesHelp
-    static let seesHead = Words.shareBuyerSees
-    static let pageLabel = Words.sharePageLabel
-    static let vinNotShown = Words.shareVinHidden
-    static let noEntries = Words.sharePageEmpty
 
     static func model(_ car: GarageShown.Car) -> String {
         let known = car.about.details
@@ -24,20 +10,32 @@ enum ShareLogbookWords {
     }
 
     static func vinLine(_ vin: String?) -> String {
-        vin.map { Words.shareVin($0) } ?? vinNotShown
+        vin.map { Words.shareVin($0) } ?? Words.shareVinHidden
     }
 
-    static func facts(_ logbook: SharedLogbook, symbol: String, shared: Date) -> String {
-        let parts: [String?] = [
-            logbook.distance.map { CarLogWords.distance($0, symbol) },
-            logbook.entries > 0 ? MaintenanceWords.entries(logbook.entries) : nil,
-            Words.shareSharedOn(CarLogWords.day(shared)),
-        ]
-        return parts.compactMap { $0 }.joined(separator: " · ")
+    static func vin(_ vin: SharedHistory.Vin) -> String {
+        switch vin {
+        case let .shown(vin, readFromCar): readFromCar ? Words.shareVinRead(vin) : Words.shareVin(vin)
+        case .hidden: Words.shareVinHidden
+        case .missing: Words.shareVinMissing
+        }
     }
 
-    static func more(_ count: Int) -> String {
-        Words.shareMore(count)
+    static func scans(_ scans: SharedHistory.SavedScans?) -> String {
+        scans.map { Words.shareScans($0.count, CarLogWords.day($0.first)) } ?? Words.shareNoScans
+    }
+
+    static func leftOut(_ parts: [SharedHistory.LeftOut]) -> String? {
+        guard !parts.isEmpty else { return nil }
+        return Words.shareLeftOut(parts.map(name).joined(separator: ", "))
+    }
+
+    private static func name(_ part: SharedHistory.LeftOut) -> String {
+        switch part {
+        case .vin: Words.shareLeftOutVin
+        case .health: Words.shareLeftOutHealth
+        case .details: Words.shareLeftOutDetails
+        }
     }
 
     static func date(_ line: Logbook.Line) -> String {
@@ -88,15 +86,24 @@ enum ShareLogbookWords {
         case .year, .codes:
             return nil
         case let .service(entry):
-            let parts = [entry.details.doneBy.map { Words.shareDoneBy($0) }, entry.details.note].compactMap { $0 }
-            return parts.isEmpty ? nil : parts.joined(separator: " · ")
+            guard let details = details(entry.details) else { return Words.shareAddedByOwner }
+            return Words.shareJoinedTwo(Words.shareAddedByOwner, details)
         case let .clear(_, end):
             return LogbookWords.clearLine(end)
         }
     }
 
-    static func fileName(_ car: String) -> String {
+    static func details(_ details: LoggedService.Details) -> String? {
+        let parts = [details.doneBy.map { Words.shareDoneBy($0) }, details.note].compactMap { $0 }
+        return parts.isEmpty ? nil : parts.joined(separator: " · ")
+    }
+
+    static func pdfName(_ car: String) -> String {
         Words.sharePdfName(safeName(car))
+    }
+
+    static func spreadsheetName(_ car: String) -> String {
+        Words.shareSpreadsheetName(safeName(car))
     }
 
     static func safeName(_ car: String) -> String {
