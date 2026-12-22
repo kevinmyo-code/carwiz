@@ -62,20 +62,18 @@ private fun StateWord(word: String) {
         liveRegion = LiveRegionMode.Polite
         text = AnnotatedString(word)
     }
-    AnimatedContent(
-        word,
-        heard,
-        transitionSpec = {
-            val turn = if (still) {
-                EnterTransition.None togetherWith ExitTransition.None
-            } else {
-                fadeIn(OttoMotion.wordArrives.spec(OttoMotion.WORD_ARRIVES_AFTER)) togetherWith fadeOut(OttoMotion.wordLeaves.spec())
-            }
-            turn using null
-        },
-        contentAlignment = Alignment.CenterStart,
-        label = "state word",
-    ) { Text(it, style = OttoTheme.type.hero, color = OttoTheme.colors.onCall) }
+    val drawn: @Composable (String) -> Unit = { Text(it, style = OttoTheme.type.hero, color = OttoTheme.colors.onCall) }
+    if (still) {
+        Box(heard) { drawn(word) }
+    } else {
+        AnimatedContent(
+            word,
+            heard,
+            transitionSpec = { fadeIn(OttoMotion.wordArrives.spec(OttoMotion.WORD_ARRIVES_AFTER)) togetherWith fadeOut(OttoMotion.wordLeaves.spec()) using null },
+            contentAlignment = Alignment.CenterStart,
+            label = "state word",
+        ) { drawn(it) }
+    }
 }
 
 @Composable
