@@ -136,7 +136,7 @@ The runner sends each body to Bedrock's non-streaming Converse API, as the app d
 - `diagnosis_codes`: the trouble codes the diagnosis must hold, in any order.
 - `diagnosis_first_kinds`: the `RepairKind` wire names that the diagnosis's ranked kinds must start with, in order.
 - `diagnosis_symptom`: the symptom, such as `leak`, that a diagnosis with no trouble code must hold.
-- `repairs`: the exact list of repairs the answer must report, each with the `number` of the case, the `kind`, and `worked`. An empty list means none.
+- `repairs`: the exact list of repairs the answer must report, each with the `number` of the case, the `kind`, and `worked`. An empty list means none, and an answer of `no_news` for a case counts as none.
 - `diagnosis_absent`: `true` when the answer must hold no diagnosis. A case sets this or the rules above, not both.
 
 The runner reads the diagnosis as `DistilAnswer` does, so an answer with no kind, or with neither a trouble code nor a symptom, holds no diagnosis. `DistilCases` refuses a case whose expected codes or kinds the app could not produce.

@@ -42,11 +42,13 @@ class DistilRequestTest {
         return message.getValue("content").jsonArray.single().jsonObject.getValue("text").jsonPrimitive.content
     }
 
-    private fun profileSchema(): JsonObject {
-        val tool = DistilRequest.body(call(listOf(said(Who.User, "Hi"))), emptyList(), emptyList(), emptyList()).getValue("toolConfig").jsonObject
-        val schema = tool.getValue("tools").jsonArray.single().jsonObject.getValue("toolSpec").jsonObject.getValue("inputSchema").jsonObject.getValue("json").jsonObject
-        return schema.getValue("properties").jsonObject.getValue("profile").jsonObject.getValue("properties").jsonObject
+    private fun schema(cases: List<RepairCase> = emptyList()): JsonObject {
+        val tool = DistilRequest.body(call(listOf(said(Who.User, "Hi"))), emptyList(), emptyList(), cases).getValue("toolConfig").jsonObject
+        return tool.getValue("tools").jsonArray.single().jsonObject.getValue("toolSpec").jsonObject.getValue("inputSchema").jsonObject.getValue("json").jsonObject
     }
+
+    private fun profileSchema(): JsonObject =
+        schema().getValue("properties").jsonObject.getValue("profile").jsonObject.getValue("properties").jsonObject
 
     @Test
     fun aShortCallIsSentWholeWithEachSpeakerNamed() {
@@ -114,9 +116,7 @@ class DistilRequestTest {
 
     @Test
     fun theDiagnosisOffersEveryRepairKindAndTheInstructionsNameThem() {
-        val tool = DistilRequest.body(call(listOf(said(Who.User, "Hi"))), emptyList(), emptyList(), emptyList()).getValue("toolConfig").jsonObject
-        val schema = tool.getValue("tools").jsonArray.single().jsonObject.getValue("toolSpec").jsonObject.getValue("inputSchema").jsonObject.getValue("json").jsonObject
-        val kinds = schema.getValue("properties").jsonObject.getValue("diagnosis").jsonObject.getValue("properties").jsonObject.getValue("kinds").jsonObject
+        val kinds = schema().getValue("properties").jsonObject.getValue("diagnosis").jsonObject.getValue("properties").jsonObject.getValue("kinds").jsonObject
         val offered = kinds.getValue("items").jsonObject.getValue("enum").jsonArray.map { it.jsonPrimitive.content }
         assertEquals(RepairKind.entries.map { it.wire }, offered)
         assertTrue(offered.joinToString(", ") in DistilRequest.INSTRUCTIONS)
@@ -134,9 +134,21 @@ class DistilRequestTest {
     }
 
     @Test
-    fun aRepairComesOnlyFromTheUserAndNeverFromAPlan() {
-        assertTrue("It comes only from what the user said in this call" in DistilRequest.INSTRUCTIONS)
-        assertTrue("A plan, such as \"I'm going to replace it\", is not a repair" in DistilRequest.INSTRUCTIONS)
+    fun aCallWithAnUnsettledDiagnosisMustAnswerForItsRepair() {
+        val cases = listOf(RepairCase(at, CallDiagnosis(listOf("P0302"), listOf(RepairKind.IgnitionCoil)), RepairKind.IgnitionCoil))
+        assertEquals(listOf("repairs", "note", "changes"), schema(cases).getValue("required").jsonArray.map { it.jsonPrimitive.content })
+        val answers = schema(cases).getValue("properties").jsonObject.getValue("repairs").jsonObject.getValue("items").jsonObject.getValue("properties").jsonObject.getValue("worked").jsonObject
+        assertEquals(listOf("yes", "no", "not_sure", "no_news"), answers.getValue("enum").jsonArray.map { it.jsonPrimitive.content })
+        val asked = asked(call(listOf(said(Who.User, "Hi"))), cases = cases)
+        assertTrue("Take the answer only from what the user said" in asked, asked)
+        assertTrue("or only plans one, such as \"I'm going to replace it\"" in asked, asked)
+    }
+
+    @Test
+    fun aCallWithNoUnsettledDiagnosisIsNotAskedAboutRepairs() {
+        assertEquals(listOf("note", "changes"), schema().getValue("required").jsonArray.map { it.jsonPrimitive.content })
+        assertFalse("repairs" in schema().getValue("properties").jsonObject)
+        assertTrue(asked(call(listOf(said(Who.User, "Hi")))).endsWith("The call:\nUser: Hi"))
     }
 
     @Test

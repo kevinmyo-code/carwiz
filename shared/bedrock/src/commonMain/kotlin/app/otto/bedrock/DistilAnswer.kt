@@ -59,13 +59,15 @@ object DistilAnswer {
     const val REPAIR_NUMBER = "number"
     const val REPAIR_KIND = "kind"
     const val REPAIR_WORKED = "worked"
+    const val NO_NEWS = "no_news"
 
     private val ACTIONS = listOf(LEARN, REPLACE, MENTIONED, RESOLVE)
     private val KINDS = MemoryKind.entries.map { it.wire }
 
-    val SCHEMA: JsonObject = buildJsonObject {
+    fun schema(asksRepairs: Boolean): JsonObject = buildJsonObject {
         put("type", "object")
         putJsonObject("properties") {
+            if (asksRepairs) putJsonObject(REPAIRS) { repairsSchema() }
             putJsonObject(NOTE) { put("type", "string") }
             putJsonObject(USER_NAME) { put("type", "string") }
             putJsonObject(NAME_DECLINED) { put("type", "boolean") }
@@ -76,7 +78,6 @@ object DistilAnswer {
                 }
             }
             putJsonObject(DIAGNOSIS) { diagnosisSchema() }
-            putJsonObject(REPAIRS) { repairsSchema() }
             putJsonObject(CHANGES) {
                 put("type", "array")
                 putJsonObject("items") {
@@ -93,6 +94,7 @@ object DistilAnswer {
             }
         }
         putJsonArray("required") {
+            if (asksRepairs) add(REPAIRS)
             add(NOTE)
             add(CHANGES)
         }
@@ -147,8 +149,9 @@ object DistilAnswer {
     private fun repair(repair: JsonObject, cases: List<RepairCase>): RepairAnswer? {
         val number = (repair[REPAIR_NUMBER] as? JsonPrimitive)?.takeIf { !it.isString }?.intOrNull ?: return null
         val case = cases.getOrNull(number - 1) ?: return null
-        val kind = repair.text(REPAIR_KIND)?.let(RepairKind::ofWire) ?: return null
-        return RepairAnswer(case, kind, repair.text(REPAIR_WORKED)?.let(RepairWorked::ofWire) ?: return null)
+        val worked = repair.text(REPAIR_WORKED)?.let(RepairWorked::ofWire) ?: return null
+        val kind = repair.text(REPAIR_KIND)?.let { RepairKind.ofWire(it) ?: return null } ?: case.repair ?: return null
+        return RepairAnswer(case, kind, worked)
     }
 
     private fun change(change: JsonObject): MemoryChange? {
@@ -198,11 +201,10 @@ object DistilAnswer {
             putJsonObject("properties") {
                 putJsonObject(REPAIR_NUMBER) { put("type", "integer") }
                 putJsonObject(REPAIR_KIND) { oneOf(RepairKind.entries.map { it.wire }) }
-                putJsonObject(REPAIR_WORKED) { oneOf(RepairWorked.entries.map { it.wire }) }
+                putJsonObject(REPAIR_WORKED) { oneOf(RepairWorked.entries.map { it.wire } + NO_NEWS) }
             }
             putJsonArray("required") {
                 add(REPAIR_NUMBER)
-                add(REPAIR_KIND)
                 add(REPAIR_WORKED)
             }
         }

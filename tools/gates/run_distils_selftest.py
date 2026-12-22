@@ -29,7 +29,7 @@ ANSWERS = {
     "Nice weather.": {"note": "Small talk.", "changes": [{"action": "learn", "kind": "user", "text": "Likes sun."}]},
     "Garbled.": "not json at all",
     "The leak is gone.": {"note": "Leak fixed.", "changes": [], "diagnosis": {"symptom": "leak", "kinds": ["oil_pan_gasket"]},
-                          "repairs": [{"number": 1, "kind": "oil_pan_gasket", "worked": "yes"}]},
+                          "repairs": [{"number": 1, "kind": "oil_pan_gasket", "worked": "yes"}, {"number": 2, "worked": "no_news"}]},
     "My light says P0171.": {"note": "Lean code.", "changes": [], "diagnosis": {"codes": ["p0171"], "kinds": ["vacuum_leak", "maf_sensor"]}},
 }
 
