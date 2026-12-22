@@ -203,11 +203,12 @@ class HomeScreenTest {
     }
 
     @Test
-    fun duringACallThePickerCannotSwitchCars() {
+    fun duringACallThePickerCannotSwitchOrAddCars() {
         show(HomeCar.Own(daily), callLive = true)
         openPicker("Daily driver")
         compose.onNodeWithText("Weekend truck").assertIsNotEnabled()
         compose.onNodeWithText("Another car").assertIsNotEnabled()
+        compose.onNodeWithText("Add a car").assertIsNotEnabled()
     }
 
     @Test
