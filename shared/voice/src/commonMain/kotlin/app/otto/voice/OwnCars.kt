@@ -15,9 +15,9 @@ interface OwnCars {
 
     suspend fun delete(car: CarId): CarDeleted
 
-    suspend fun checkVin(car: CarId, said: String): VinCheck
+    suspend fun checkVin(car: CarId, said: String): OwnVinCheck
 
-    suspend fun saveVin(car: CarId, vin: Vin): VinCheck
+    suspend fun saveVin(car: CarId, vin: Vin): OwnVinCheck
 
     suspend fun saveFoundAsNew(name: String?): FoundCar
 
@@ -38,10 +38,10 @@ sealed interface CarDeleted {
 
 enum class CarLeftBehind { Notes, Drives, Photo, Model3d, Walk }
 
-sealed interface VinCheck {
-    data class Fits(val vin: Vin) : VinCheck
+sealed interface OwnVinCheck {
+    data class Fits(val vin: Vin) : OwnVinCheck
 
-    enum class Refused : VinCheck { NotAVin, OnAnotherCar, ReadFromCar, AlreadySet, NoCar }
+    enum class Refused : OwnVinCheck { NotAVin, OnAnotherCar, ReadFromCar, AlreadySet, NoCar }
 }
 
 sealed interface FoundCar {

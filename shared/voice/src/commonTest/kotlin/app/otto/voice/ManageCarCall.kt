@@ -2,6 +2,7 @@ package app.otto.voice
 
 import app.otto.model.CarDetails
 import app.otto.model.CarId
+import app.otto.model.Vin
 import kotlin.random.Random
 import kotlin.time.Instant
 import kotlinx.coroutines.flow.flow
@@ -14,11 +15,12 @@ internal val truck = OwnCar(CarId("truck"), "2016 Ford F-150", CarDetails("Ford"
 
 internal val foundPacifica = GuestScan(
     at = Instant.parse("2026-12-14T15:00:00Z"),
-    decoded = CarDetails("Chrysler", "Pacifica", 2019, null, null),
+    vin = GuestVin.LookedUp(Vin.parse("2C4RC1BG0KR123456")!!, VinLookup.Decoded(CarDetails("Chrysler", "Pacifica", 2019, null, null))),
     codes = listOf(CarCode("P0300", "Random/multiple cylinder misfire detected")),
+    storedCodesRead = true,
     notRead = emptyList(),
     frame = StoredFrame.NoneStored,
-    odometerKilometres = Measured.Failed("the car does not report its odometer"),
+    odometer = GuestOdometer.NotRead("the car does not report its odometer"),
 )
 
 internal class ManageCarCall(private val test: TestScope, val cars: FakeOwnCars = FakeOwnCars(gti, accord, truck), start: CallCar = CallCar.Garage) {

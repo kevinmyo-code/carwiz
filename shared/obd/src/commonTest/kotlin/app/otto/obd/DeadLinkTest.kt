@@ -45,6 +45,7 @@ class DeadLinkTest {
             adapter.refusesWrites = true
             assertFailsWith<LinkClosedException> { ready.live(LivePid.EngineSpeed) }
             assertTrue(ready.closesWithin(1.seconds), "a refused write left the link open")
+            assertEquals(LinkEnd.BluetoothBroke, ready.awaitClosed())
         }
     }
 
@@ -71,6 +72,7 @@ class DeadLinkTest {
             assertTrue(!ready.closesWithin(20.seconds), "the link was given up too early")
             assertTrue(ready.closesWithin(20.seconds), "the link was still open after 40 s with no answer")
             reading.await()
+            assertEquals(LinkEnd.AdapterStoppedAnswering, ready.awaitClosed())
         }
     }
 

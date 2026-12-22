@@ -8,12 +8,15 @@ import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.platform.LocalContext
 import app.otto.background.notificationPermissions
 import app.otto.ble.DongleCompanion
 import app.otto.ble.bluetoothPermissions
 import app.otto.garage.Garage
+import app.otto.garage.NearbyAdapter
 import app.otto.garage.ScanProblem
 import app.otto.garage.checkBuildSheet
 import app.otto.garage.readTypedVin
@@ -51,19 +54,25 @@ internal fun rememberLogbookActions(viewModel: GarageViewModel, car: CarId): Log
 }
 
 @Composable
-internal fun rememberScanActions(viewModel: GarageViewModel, target: CarId?, companion: DongleCompanion): ScanActions {
+internal fun rememberScanActions(viewModel: GarageViewModel, target: CarId?, companion: DongleCompanion): ScanActions =
+    rememberScanActions({ viewModel.search(target) }, viewModel::pick, companion, viewModel::dismissScan)
+
+@Composable
+internal fun rememberScanActions(onSearch: () -> Unit, onPick: (NearbyAdapter) -> Unit, companion: DongleCompanion, onDismiss: () -> Unit): ScanActions {
     val context = LocalContext.current
-    val pick = rememberCompanionFirst(companion, viewModel::pick)
+    val search by rememberUpdatedState(onSearch)
+    val dismiss by rememberUpdatedState(onDismiss)
+    val pick = rememberCompanionFirst(companion, onPick)
     val askPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
-        viewModel.search(target)
+        search()
     }
     val turnOnBluetooth = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
-        viewModel.search(target)
+        search()
     }
-    return remember(viewModel, target, askPermission, turnOnBluetooth, pick) {
+    return remember(askPermission, turnOnBluetooth, pick) {
         val start = {
             val missing = context.missing(bluetoothPermissions() + notificationPermissions())
-            if (missing.isEmpty()) viewModel.search(target) else askPermission.launch(missing.toTypedArray())
+            if (missing.isEmpty()) search() else askPermission.launch(missing.toTypedArray())
         }
         ScanActions(
             onStart = start,
@@ -77,7 +86,7 @@ internal fun rememberScanActions(viewModel: GarageViewModel, target: CarId?, com
                 }
             },
             onOpenAppSettings = context::openAppSettings,
-            onDismiss = viewModel::dismissScan,
+            onDismiss = { dismiss() },
         )
     }
 }

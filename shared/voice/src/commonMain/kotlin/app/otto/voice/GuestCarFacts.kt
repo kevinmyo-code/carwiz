@@ -16,6 +16,7 @@ internal object GuestCarFacts {
             listOf(carLine(guest)) + lead +
                 listOfNotNull(INSPECTION.takeIf { lead.isEmpty() && guest.reason.checklist == GuestChecklist.PrePurchase })
         } +
+            GuestVinWords.lines(guest) +
             scanLines(guest.scan, zone) +
             PrePurchaseFacts.findings(guest, units) +
             listOfNotNull(PrePurchaseFacts.odometerLine(guest, units)) +
@@ -28,8 +29,9 @@ internal object GuestCarFacts {
 
     private fun described(guest: GuestCar): String {
         val spoken = guest.spoken ?: return "the user has not said its make, model, or year"
-        if (guest.scan?.decoded == null) return "$spoken, as the user said"
-        return listOfNotNull(spoken, guest.details.engine?.let(::engineWords)).joinToString(" ") + ", decoded from its VIN"
+        if (guest.vin?.decoded == null) return "$spoken, as the user said"
+        val vin = if (guest.scan?.vin == null) "the VIN the user gave" else "its VIN"
+        return listOfNotNull(spoken, guest.details.engine?.let(::engineWords)).joinToString(" ") + ", decoded from $vin"
     }
 
     private fun engineWords(engine: Engine): String = when (engine) {

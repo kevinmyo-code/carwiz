@@ -9,3 +9,8 @@ data class PrePurchaseRead(
 )
 
 data class MonitorTally(val incomplete: Int, val supported: Int)
+
+internal fun permanentOnly(read: PrePurchaseRead): List<CarCode> {
+    val stored = read.stored ?: return emptyList()
+    return read.permanent.orEmpty().filter { permanent -> stored.none { it.code == permanent.code } }
+}

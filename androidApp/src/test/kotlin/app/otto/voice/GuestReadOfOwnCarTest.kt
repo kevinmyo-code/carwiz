@@ -6,11 +6,9 @@ import app.otto.cartools.GarageCarChoice
 import app.otto.cartools.GarageCarTools
 import app.otto.cartools.GarageDetailsBook
 import app.otto.cartools.GarageGuestReads
-import app.otto.cartools.anotherCarCall
 import app.otto.cartools.carSnapshot
 import app.otto.garage.CallLive
 import app.otto.garage.CallRead
-import app.otto.garage.Garage
 import app.otto.garage.GarageStore
 import app.otto.garage.GuidedStep
 import app.otto.garage.NearbyAdapter
@@ -25,6 +23,7 @@ import app.otto.model.Vin
 import app.otto.obd.CarScan
 import app.otto.obd.Reading
 import app.otto.voice.demo.NoOwnCars
+import app.otto.voicetest.checkup
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.time.Instant
@@ -71,9 +70,10 @@ class GuestReadOfOwnCarTest {
         clearing = NoCodeClears,
         history = NoDriveHistory,
         ownCars = NoOwnCars,
+        checkup = checkup(),
     )
     private val guestReads = GarageGuestReads(
-        GarageAdapterSetup(BluetoothRequest(), { null }) { error("a guest read never connects the user's car") },
+        GarageAdapterSetup(BluetoothRequest(), PhoneKind.Android, { null }) { error("a guest read never connects the user's car") },
         { garage.garage.value },
         { Units.UsCustomary },
         { _, _ ->
@@ -82,12 +82,13 @@ class GuestReadOfOwnCarTest {
         },
         {},
         {},
+        { error("this test looks up no VIN") },
     )
 
     @Test
     fun aGuestReadOfAGarageCarsVinThenUseGarageCarPutsTheCallAndTheSaveOnThatCar() = runTest {
         garage.update { it.add(civic, "Civic", civicVin).add(accord, "Accord").selectAnotherCar() }
-        val tools = CallCarTools(garageTools, guestReads, { TimeZone.UTC }, now = { now }, start = anotherCarCall, choice = GarageCarChoice(garage))
+        val tools = CallCarTools(garageTools, guestReads, { TimeZone.UTC }, now = { now }, start = CallCar.Guest(GuestCar.NoDetails), choice = GarageCarChoice(garage))
         val issues = KnownIssues(NoKnowledge)
         tools.run(ModelEvent.ToolCall("connect_adapter", emptyMap()), issues)
         assertEquals("This call is about the user's own car again: Civic.", tools.run(ModelEvent.ToolCall("use_garage_car", emptyMap()), issues).told)

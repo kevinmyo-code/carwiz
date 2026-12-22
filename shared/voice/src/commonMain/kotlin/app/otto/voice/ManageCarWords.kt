@@ -49,13 +49,13 @@ internal object ManageCarWords {
 
     fun vinSaved(name: String): String = "Saved: the $name now has that VIN. The app looks up its details from it."
 
-    fun vinRefused(why: VinCheck.Refused, name: String, said: String): String = when (why) {
-        VinCheck.Refused.NotAVin ->
+    fun vinRefused(why: OwnVinCheck.Refused, name: String, said: String): String = when (why) {
+        OwnVinCheck.Refused.NotAVin ->
             "Nothing was saved: that is not a VIN, which has 17 letters and digits and never I, O, or Q. It had ${said.length}. Ask the user to read it again slowly."
-        VinCheck.Refused.OnAnotherCar -> "Nothing was saved: another car in the garage already has that VIN."
-        VinCheck.Refused.ReadFromCar -> "Nothing was saved: the $name gave its own VIN to the adapter, and that one stays."
-        VinCheck.Refused.AlreadySet -> "Nothing to change: the $name already has that VIN."
-        VinCheck.Refused.NoCar -> "Nothing was saved: the $name is not in the garage any more."
+        OwnVinCheck.Refused.OnAnotherCar -> "Nothing was saved: another car in the garage already has that VIN."
+        OwnVinCheck.Refused.ReadFromCar -> "Nothing was saved: the $name gave its own VIN to the adapter, and that one stays."
+        OwnVinCheck.Refused.AlreadySet -> "Nothing to change: the $name already has that VIN."
+        OwnVinCheck.Refused.NoCar -> "Nothing was saved: the $name is not in the garage any more."
     }
 
     fun foundSaved(name: String?): String = "Saved what the adapter read on ${called(name)}, and this call is now about it. The car facts hold the read."

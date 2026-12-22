@@ -241,6 +241,13 @@ enum class OttoTool(val toolName: String, val route: ToolRoute, val wait: ToolWa
             "without a number to get the list. Everything but a single note is asked first: the first call changes nothing and gives you what to ask.",
         { ForgetArguments.parameters },
     ),
+    TroubleshootApp(
+        "troubleshoot_app",
+        ToolRoute.Task(CarTask.TroubleshootApp),
+        ToolWait.Inline,
+        TroubleshootAppTool.DESCRIPTION,
+        { TroubleshootAppTool.parameters },
+    ),
     ;
 
     companion object {
@@ -287,6 +294,7 @@ enum class OttoTool(val toolName: String, val route: ToolRoute, val wait: ToolWa
                         ?: "No history read: days must be a whole number from ${DAYS.first} to ${DAYS.last}.",
                 )
                 CarTask.CheckFluidLeak -> ToolAnswer.Told(FluidLeakReport.of(car(), leaks, call.arguments[FLUID_ARGUMENT]))
+                CarTask.TroubleshootApp -> ToolAnswer.Told(TroubleshootAppTool.answer(call.arguments[TroubleshootAppTool.TROUBLE_ARGUMENT], checkup, readings.live(), now))
             }
         }
     }

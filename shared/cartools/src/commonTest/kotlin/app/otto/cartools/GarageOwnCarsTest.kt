@@ -26,7 +26,7 @@ import app.otto.voice.CarDeleted
 import app.otto.voice.CarLeftBehind
 import app.otto.voice.FoundCar
 import app.otto.voice.OwnCar
-import app.otto.voice.VinCheck
+import app.otto.voice.OwnVinCheck
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -100,7 +100,7 @@ class GarageOwnCarsTest {
         assertEquals(CarChange.NoCar, cars.pick(gone))
         assertEquals(CarChange.NoCar, cars.rename(gone, "Ghost"))
         assertEquals(CarDeleted.NoCar, cars.delete(gone))
-        assertEquals(VinCheck.Refused.NoCar, cars.saveVin(gone, otherVin))
+        assertEquals(OwnVinCheck.Refused.NoCar, cars.saveVin(gone, otherVin))
         assertEquals(before, garage.load())
     }
 
@@ -124,15 +124,15 @@ class GarageOwnCarsTest {
     @Test
     fun aVinIsSavedOnlyWhereItFitsAndNeverOverOneTheCarGave() = runTest {
         filled()
-        assertEquals(VinCheck.Refused.NotAVin, cars.checkVin(gti, "2T1BURHE0JC"))
-        assertEquals(VinCheck.Refused.OnAnotherCar, cars.saveVin(gti, accordVin))
-        assertEquals(VinCheck.Refused.ReadFromCar, cars.saveVin(accord, otherVin))
-        assertEquals(VinCheck.Refused.AlreadySet, cars.saveVin(accord, accordVin))
-        assertEquals(VinCheck.Fits(gtiVin), cars.checkVin(gti, gtiVin.value.lowercase()))
+        assertEquals(OwnVinCheck.Refused.NotAVin, cars.checkVin(gti, "2T1BURHE0JC"))
+        assertEquals(OwnVinCheck.Refused.OnAnotherCar, cars.saveVin(gti, accordVin))
+        assertEquals(OwnVinCheck.Refused.ReadFromCar, cars.saveVin(accord, otherVin))
+        assertEquals(OwnVinCheck.Refused.AlreadySet, cars.saveVin(accord, accordVin))
+        assertEquals(OwnVinCheck.Fits(gtiVin), cars.checkVin(gti, gtiVin.value.lowercase()))
         assertNull(garage.load().car(gti)?.vin)
-        assertEquals(VinCheck.Fits(gtiVin), cars.saveVin(gti, gtiVin))
+        assertEquals(OwnVinCheck.Fits(gtiVin), cars.saveVin(gti, gtiVin))
         assertEquals(gtiVin, garage.load().car(gti)?.vin)
-        assertEquals(VinCheck.Fits(otherVin), cars.saveVin(gti, otherVin))
+        assertEquals(OwnVinCheck.Fits(otherVin), cars.saveVin(gti, otherVin))
         assertEquals(accordVin, garage.load().car(accord)?.vin)
     }
 

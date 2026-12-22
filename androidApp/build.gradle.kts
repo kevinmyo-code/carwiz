@@ -180,6 +180,8 @@ val simJourneys = rootProject.layout.projectDirectory.dir("tools/sims/journeys")
 val simFeatures = rootProject.layout.projectDirectory.file("tools/sims/features.json")
 val promoCars = rootProject.layout.projectDirectory.dir("tools/promo")
 val syncVectors = rootProject.layout.projectDirectory.file("tools/sync/vectors.json")
+val androidSources = layout.projectDirectory.dir("src/main")
+val iphoneSources = rootProject.layout.projectDirectory.dir("iosApp/Otto")
 val simCases = providers.gradleProperty("otto.sims.dir").map { rootProject.layout.projectDirectory.dir(it) }.getOrElse(simJourneys)
 
 class GateCasesFolder(@get:InputDirectory @get:PathSensitive(PathSensitivity.RELATIVE) val folder: Directory) : CommandLineArgumentProvider {
@@ -202,6 +204,13 @@ class SyncVectorsFile(@get:InputFile @get:PathSensitive(PathSensitivity.NONE) va
     override fun asArguments() = listOf("-Dotto.sync.vectors=${file.asFile.absolutePath}")
 }
 
+class ScreenSources(
+    @get:InputDirectory @get:PathSensitive(PathSensitivity.RELATIVE) val android: Directory,
+    @get:InputDirectory @get:PathSensitive(PathSensitivity.RELATIVE) val iphone: Directory,
+) : CommandLineArgumentProvider {
+    override fun asArguments() = listOf("-Dotto.screens.android=${android.asFile.absolutePath}", "-Dotto.screens.iphone=${iphone.asFile.absolutePath}")
+}
+
 tasks.withType<Test>().configureEach {
     if (name != turnModelTestTask) exclude(turnModelTests)
     if (name != dumpGatesTask) exclude(gateDumpTest)
@@ -213,6 +222,7 @@ tasks.withType<Test>().configureEach {
     jvmArgumentProviders += SimFeaturesFile(simFeatures)
     jvmArgumentProviders += PromoCarsFolder(promoCars)
     jvmArgumentProviders += SyncVectorsFile(syncVectors)
+    jvmArgumentProviders += ScreenSources(androidSources, iphoneSources)
 }
 
 val turnModelTest = tasks.register<Test>(turnModelTestTask) {

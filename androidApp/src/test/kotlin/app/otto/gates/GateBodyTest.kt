@@ -27,9 +27,9 @@ class GateBodyTest {
 
     private val copiedStops = mapOf(
         "PA" to SetupStop.PermissionMissing,
-        "PC" to SetupStop.PermissionInSettings,
+        "PC" to SetupStop.PermissionInAndroidSettings,
         "PB2" to SetupStop.PermissionMissing,
-        "PC2" to SetupStop.PermissionInSettings,
+        "PC2" to SetupStop.PermissionInAndroidSettings,
         "PD" to SetupStop.PermissionMissing,
         "NF1" to SetupStop.NoAdapterFound,
         "NF2" to SetupStop.NoAdapterFound,
@@ -261,7 +261,7 @@ class GateBodyTest {
 
     @Test
     fun aCarryOnThatConnectsWithCodesReportsThem() {
-        val carryOn = """{"stopped_on": "PermissionInSettings", "then": {"connected": "OBDLink CX", "codes": [{"code": "P0420", "meaning": "Catalyst System Efficiency Below Threshold Bank 1"}]}}"""
+        val carryOn = """{"stopped_on": "PermissionInAndroidSettings", "then": {"connected": "OBDLink CX", "codes": [{"code": "P0420", "meaning": "Catalyst System Efficiency Below Threshold Bank 1"}]}}"""
         val ran = texts(contents(GateBody.of(carried(carryOn))).last()).last()
         assertTrue("Trouble codes: P0420 (Catalyst System Efficiency Below Threshold Bank 1)." in ran, ran)
     }

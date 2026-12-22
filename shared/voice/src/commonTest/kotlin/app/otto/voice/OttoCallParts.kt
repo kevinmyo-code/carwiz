@@ -29,6 +29,7 @@ class OttoCallParts(
     talkLedger: TalkLedger? = null,
     heard: List<String> = listOf("Any codes on my car?"),
     app: AppControl = NoAppControl,
+    guestReads: GuestReads = noGuestReads,
 ) {
     val clock = TestClock(scope.testScheduler.timeSource)
     val speaker = FakeSpeaker(clock)
@@ -52,7 +53,7 @@ class OttoCallParts(
         ),
         clips,
         tools,
-        noGuestReads,
+        guestReads,
         knowledge,
         FakeMemory(),
         CallLog(VoiceLog { log += it }),

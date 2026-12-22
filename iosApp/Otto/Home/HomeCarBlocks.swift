@@ -2,6 +2,9 @@ import SwiftUI
 
 struct HomeCarBlocks: View {
     let home: GarageShown.Home
+    let check: CheckShown
+    let scan: GarageShown.Scan
+    let checkActions: CarCheckActions
     let onGo: (AppScreen) -> Void
 
     var body: some View {
@@ -16,7 +19,7 @@ struct HomeCarBlocks: View {
                 HomeTiles(tiles: HomeTile.all(for: car), onGo: onGo)
             }
         case .another:
-            NoteBlock(word: GarageWords.anotherCar, line: GarageWords.anotherCarLine)
+            CarCheckBlocks(check: check, scan: scan, actions: checkActions)
         case .none:
             NoteBlock(word: HomeWords.noCar, line: HomeWords.noCarLine)
         }

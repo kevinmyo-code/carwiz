@@ -115,7 +115,7 @@ class ConnectAdapterToolTest {
 
     @Test
     fun aPermissionTurnedDownForGoodIsNamedInTheAppSettingsWithoutCallingItFixed() {
-        val step = SetupStop.PermissionInSettings.nextStep
+        val step = SetupStop.PermissionInAndroidSettings.nextStep
         assertTrue("app settings" in step, step)
         assertTrue("Nearby devices on Android 12 and later, and location on older versions" in step, step)
         assertTrue("Do not say it is set or fixed." in step, step)

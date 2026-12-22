@@ -37,6 +37,7 @@ import app.otto.voice.CallDistiller
 import app.otto.voice.Distilled
 import app.otto.voice.Forgetting
 import app.otto.voice.Forgotten
+import app.otto.voice.KnowledgeLookup
 import app.otto.voice.MemoryChange
 import app.otto.voice.MemoryItem
 import app.otto.voice.MemoryKind
@@ -87,7 +88,7 @@ internal class SyncedPhone(private val test: TestScope, cloud: Cloud, remembers:
     private val memory = MemoryFiles(Memory(), Unreadable(), distiller).takeIf { remembers }
     private val graph = test.phoneGraph(
         PhoneFiles(Text(), {}, Text(), Drives(), Calls(), Unreadable(), memory, Text()),
-        BackendPorts(reachable = false, CountedUploads(), OutcomeUploads { _ -> error("no outcome is due in these tests") }, CountedLogs(), NoFeedbackBox, NoPushServer),
+        BackendPorts(reachable = false, CountedUploads(), OutcomeUploads { _ -> error("no outcome is due in these tests") }, CountedLogs(), NoFeedbackBox, NoPushServer, { KnowledgeLookup.NotMatched }),
         appShown = appShown,
         removeCarPhoto = photosRemoved::add,
     )

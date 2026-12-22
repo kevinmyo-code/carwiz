@@ -8,7 +8,7 @@ import app.otto.voice.FoundCar
 import app.otto.voice.GuestScan
 import app.otto.voice.OwnCar
 import app.otto.voice.OwnCars
-import app.otto.voice.VinCheck
+import app.otto.voice.OwnVinCheck
 
 object NoOwnCars : OwnCars {
     override suspend fun all(): List<OwnCar> = emptyList()
@@ -21,9 +21,9 @@ object NoOwnCars : OwnCars {
 
     override suspend fun delete(car: CarId): CarDeleted = CarDeleted.NoCar
 
-    override suspend fun checkVin(car: CarId, said: String): VinCheck = VinCheck.Refused.NoCar
+    override suspend fun checkVin(car: CarId, said: String): OwnVinCheck = OwnVinCheck.Refused.NoCar
 
-    override suspend fun saveVin(car: CarId, vin: Vin): VinCheck = VinCheck.Refused.NoCar
+    override suspend fun saveVin(car: CarId, vin: Vin): OwnVinCheck = OwnVinCheck.Refused.NoCar
 
     override suspend fun saveFoundAsNew(name: String?): FoundCar = FoundCar.NothingWaiting
 

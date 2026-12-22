@@ -26,6 +26,7 @@ import app.otto.voice.ServerAnswer
 import app.otto.voice.TranscriptUploads
 import app.otto.voice.UnreadableCopy
 import app.otto.voice.VoiceLog
+import app.otto.voicetest.FakePhoneSetup
 import kotlin.time.Instant
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -36,6 +37,7 @@ fun TestScope.phoneGraph(files: PhoneFiles, backend: BackendPorts, log: DebugLog
     GraphScopes(screen = backgroundScope, calls = backgroundScope, work = backgroundScope),
     files,
     NoRadio(),
+    FakePhoneSetup(),
     { VinDecode.UnknownVin },
     backend,
     UserSwitches(MutableStateFlow(true), MutableStateFlow(true), MutableStateFlow(true)) { error("these tests change no setting") },

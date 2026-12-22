@@ -22,7 +22,7 @@ import app.otto.voice.FoundCar
 import app.otto.voice.GuestScan
 import app.otto.voice.OwnCar
 import app.otto.voice.OwnCars
-import app.otto.voice.VinCheck
+import app.otto.voice.OwnVinCheck
 
 class GarageOwnCars(
     private val garage: SavedGarage,
@@ -42,11 +42,11 @@ class GarageOwnCars(
     override suspend fun delete(car: CarId): CarDeleted =
         if (garage.load().car(car) == null) CarDeleted.NoCar else CarDeleted.Done(deletion.delete(car).mapTo(mutableSetOf(), ::leftBehind))
 
-    override suspend fun checkVin(car: CarId, said: String): VinCheck = garage.load().check(car, said)
+    override suspend fun checkVin(car: CarId, said: String): OwnVinCheck = garage.load().check(car, said)
 
-    override suspend fun saveVin(car: CarId, vin: Vin): VinCheck = garage.edit { before ->
+    override suspend fun saveVin(car: CarId, vin: Vin): OwnVinCheck = garage.edit { before ->
         val check = before.check(car, vin.value)
-        (if (check is VinCheck.Fits) before.typeVin(car, vin.value) else before) to check
+        (if (check is OwnVinCheck.Fits) before.typeVin(car, vin.value) else before) to check
     }
 
     override suspend fun saveFoundAsNew(name: String?): FoundCar = scanning.addCar(name)?.let(FoundCar::Saved) ?: FoundCar.NothingWaiting
@@ -63,15 +63,15 @@ class GarageOwnCars(
         if (before.car(car) == null) before to CarChange.NoCar else edit(before) to CarChange.Done
     }
 
-    private fun Garage.check(id: CarId, said: String): VinCheck {
-        val car = car(id) ?: return VinCheck.Refused.NoCar
+    private fun Garage.check(id: CarId, said: String): OwnVinCheck {
+        val car = car(id) ?: return OwnVinCheck.Refused.NoCar
         return when (val typed = readTypedVin(id, said)) {
-            TypedVin.Empty, TypedVin.NotAVin -> VinCheck.Refused.NotAVin
-            TypedVin.InGarage -> VinCheck.Refused.OnAnotherCar
+            TypedVin.Empty, TypedVin.NotAVin -> OwnVinCheck.Refused.NotAVin
+            TypedVin.InGarage -> OwnVinCheck.Refused.OnAnotherCar
             is TypedVin.Ready -> when {
-                car.vin == typed.vin -> VinCheck.Refused.AlreadySet
-                car.vinSource == VinSource.Car -> VinCheck.Refused.ReadFromCar
-                else -> VinCheck.Fits(typed.vin)
+                car.vin == typed.vin -> OwnVinCheck.Refused.AlreadySet
+                car.vinSource == VinSource.Car -> OwnVinCheck.Refused.ReadFromCar
+                else -> OwnVinCheck.Fits(typed.vin)
             }
         }
     }

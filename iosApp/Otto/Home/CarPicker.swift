@@ -2,6 +2,7 @@ import SwiftUI
 
 struct CarPicker: View {
     let home: GarageShown.Home
+    let checkedCar: String?
     let open: Bool
     let onToggle: () -> Void
 
@@ -30,7 +31,7 @@ struct CarPicker: View {
         case let .own(car):
             return car.name
         case .another:
-            return GarageWords.anotherCar
+            return checkedCar ?? GarageWords.anotherCar
         case .none:
             return Words.addCarTitle
         }

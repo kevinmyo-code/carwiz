@@ -31,6 +31,7 @@ object ToolOffer {
         OttoTool.ManageCar,
         OttoTool.ControlApp,
         OttoTool.Forget,
+        OttoTool.TroubleshootApp,
         -> true
     }
 }

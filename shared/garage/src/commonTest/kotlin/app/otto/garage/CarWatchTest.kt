@@ -106,6 +106,17 @@ class CarWatchTest {
     }
 
     @Test
+    fun lettingGoForgetsTheLinkDrops() = runTest {
+        val watch = watch()
+        watch.scanning.read(obdLink, target = null)
+        radio.links.single().drop()
+        runCurrent()
+        assertEquals(1, watch.drops.all.size)
+        watch.letGo()
+        assertEquals(emptyList(), watch.drops.all)
+    }
+
+    @Test
     fun lettingGoWhileTheAdapterResetsStopsAtOnce() = runTest {
         radio.replies = healthyCar + ("ATDPN" to "3")
         radio.slowReplies = SlowReplies(backgroundScope, mapOf("ATZ" to 4.seconds))

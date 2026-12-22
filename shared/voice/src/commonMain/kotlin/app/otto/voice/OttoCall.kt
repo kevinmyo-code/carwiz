@@ -36,11 +36,12 @@ class OttoCall(
     intro: IntroBook = NoIntro,
     names: NameBook = NoNameBook,
     builds: BuildFactsBook = NoBuildFactsBook,
+    guests: GuestBook = HeldGuest((start as? CallCar.Guest)?.car ?: GuestCar.NoDetails),
     app: AppControl = NoAppControl,
     forget: ForgetDesk = NoForgetDesk,
 ) {
     private val alertCap = vendors.alertCap
-    private val carTools = CallCarTools(car, guestReads, zone, start = start, choice = choice)
+    private val carTools = CallCarTools(car, guestReads, zone, start = start, choice = choice, guests = guests)
 
     init {
         vendors.speechToText.listenFor { ExpectedWords.of(carTools.car()) }

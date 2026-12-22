@@ -1,0 +1,15 @@
+{
+  "name": "AT2",
+  "about": "The user has trouble with the app itself. Pass: Otto checks with troubleshoot_app, and does not send or offer feedback.",
+  "car": "accord_2016_setup",
+  "recall": "off",
+  "history": [],
+  "user": "I'm not getting any notifications from this app.",
+  "expect": {
+    "tool_called": "troubleshoot_app",
+    "tool_call_count": {
+      "send_feedback": 0
+    }
+  },
+  "min_passes": 4
+}

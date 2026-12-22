@@ -40,6 +40,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.runTest
 import app.otto.voice.KnownIssues
 import app.otto.voice.NoKnowledge
+import app.otto.voicetest.checkup
 import kotlinx.datetime.TimeZone
 
 class GarageDetailsBookTest {
@@ -74,6 +75,7 @@ class GarageDetailsBookTest {
         clearing = NoCodeClears,
         history = NoDriveHistory,
         ownCars = NoOwnCars,
+        checkup = checkup(),
     )
 
     private fun save(vararg arguments: Pair<String, String>) = ModelEvent.ToolCall("save_car_details", mapOf(*arguments))

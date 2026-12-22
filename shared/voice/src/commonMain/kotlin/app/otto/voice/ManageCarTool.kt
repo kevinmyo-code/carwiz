@@ -87,14 +87,14 @@ class ManageCarTool(private val tools: CarTools, private val log: VoiceLog) {
     private suspend fun setVin(car: OwnCar, said: String?, turn: Int, userSaid: String?): String {
         if (said == null) return ManageCarWords.NO_VIN
         val vin = when (val check = tools.ownCars.checkVin(car.id, said)) {
-            is VinCheck.Refused -> return ManageCarWords.vinRefused(check, car.name, said)
-            is VinCheck.Fits -> check.vin
+            is OwnVinCheck.Refused -> return ManageCarWords.vinRefused(check, car.name, said)
+            is OwnVinCheck.Fits -> check.vin
         }
         val change = Change.SetVin(car.id, vin)
         if (!agreed(change, PlainYes.SetVin, turn, userSaid)) return ask(CarAction.SetVin, change, turn, ManageCarWords.vinAsk(car.name, vin))
         return when (val saved = tools.ownCars.saveVin(car.id, vin)) {
-            is VinCheck.Refused -> ManageCarWords.vinRefused(saved, car.name, said)
-            is VinCheck.Fits -> ManageCarWords.vinSaved(car.name).also { done(CarAction.SetVin, CarChange.Done) }
+            is OwnVinCheck.Refused -> ManageCarWords.vinRefused(saved, car.name, said)
+            is OwnVinCheck.Fits -> ManageCarWords.vinSaved(car.name).also { done(CarAction.SetVin, CarChange.Done) }
         }
     }
 
@@ -112,7 +112,7 @@ class ManageCarTool(private val tools: CarTools, private val log: VoiceLog) {
     private suspend fun notMine(): String {
         val scan = tools.ownCars.foundIsNotMine() ?: return ManageCarWords.notMineNothing()
         done(CarAction.NotMine, CarChange.Done)
-        return GuestReadWords.told(tools.car(), scan)
+        return GuestReadWords.told((tools.car() as CarSnapshot.Guest).guest, scan)
     }
 
     private fun agreed(change: Change, yes: PlainYes, turn: Int, userSaid: String?): Boolean =

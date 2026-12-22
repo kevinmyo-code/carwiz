@@ -36,18 +36,18 @@ class FakeOwnCars(vararg cars: OwnCar) : OwnCars {
         }
     }
 
-    override suspend fun checkVin(car: CarId, said: String): VinCheck {
-        val vin = Vin.parse(said.uppercase()) ?: return VinCheck.Refused.NotAVin
+    override suspend fun checkVin(car: CarId, said: String): OwnVinCheck {
+        val vin = Vin.parse(said.uppercase()) ?: return OwnVinCheck.Refused.NotAVin
         return when {
-            cars.none { it.id == car } -> VinCheck.Refused.NoCar
-            vins[car] == vin -> VinCheck.Refused.AlreadySet
-            car in readFromCar -> VinCheck.Refused.ReadFromCar
-            vin in vins.values -> VinCheck.Refused.OnAnotherCar
-            else -> VinCheck.Fits(vin)
+            cars.none { it.id == car } -> OwnVinCheck.Refused.NoCar
+            vins[car] == vin -> OwnVinCheck.Refused.AlreadySet
+            car in readFromCar -> OwnVinCheck.Refused.ReadFromCar
+            vin in vins.values -> OwnVinCheck.Refused.OnAnotherCar
+            else -> OwnVinCheck.Fits(vin)
         }
     }
 
-    override suspend fun saveVin(car: CarId, vin: Vin): VinCheck = checkVin(car, vin.value).also { if (it is VinCheck.Fits) vins[car] = vin }
+    override suspend fun saveVin(car: CarId, vin: Vin): OwnVinCheck = checkVin(car, vin.value).also { if (it is OwnVinCheck.Fits) vins[car] = vin }
 
     override suspend fun saveFoundAsNew(name: String?): FoundCar {
         if (found == null) return FoundCar.NothingWaiting

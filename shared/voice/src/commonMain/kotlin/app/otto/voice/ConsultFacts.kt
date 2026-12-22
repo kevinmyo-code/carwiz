@@ -23,7 +23,7 @@ internal object ConsultFacts {
 
     private fun carLines(car: CarSnapshot, zone: TimeZone): List<String> = when (car) {
         CarSnapshot.NoCar -> emptyList()
-        is CarSnapshot.Guest -> listOf(GuestCarFacts.carLine(car.guest))
+        is CarSnapshot.Guest -> listOf(GuestCarFacts.carLine(car.guest)) + GuestVinWords.lines(car.guest)
         is CarSnapshot.NotScanned -> listOf("Car: ${car.car}.") + setupLines(car.setup, zone) + "Trouble codes: the car has not been scanned yet."
         is CarSnapshot.Scanned -> listOf("Car: ${car.car}.") + setupLines(car.setup, zone) + codesLine(car, zone)
     }

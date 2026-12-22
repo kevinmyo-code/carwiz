@@ -42,6 +42,7 @@ class AppChoose(
 data class AppView(
     val route: Route,
     val garage: Garage,
+    val home: HomeCar,
     val choices: AppChoices,
     val callLive: Boolean,
     val scan: ScanState,
@@ -74,6 +75,7 @@ class AppActions(
     val onTrialCode: (String) -> Boolean,
     val scan: ScanActions,
     val adapter: ScanActions,
+    val check: CarCheckActions,
     val choose: AppChoose,
 ) {
     fun ask(car: CarId, step: TakeStep) = onAskAbout(car, step.callAsk())

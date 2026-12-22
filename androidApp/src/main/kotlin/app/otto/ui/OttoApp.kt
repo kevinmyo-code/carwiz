@@ -19,8 +19,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.otto.ble.DongleCompanion
-import app.otto.cartools.callCar
-import app.otto.cartools.guestCall
 import app.otto.garage.CodesStart
 import app.otto.garage.ScanState
 import app.otto.garage.Taking
@@ -39,6 +37,7 @@ import kotlinx.coroutines.flow.StateFlow
 @Composable
 fun OttoApp(
     viewModel: GarageViewModel,
+    checked: CheckedCar,
     calls: CallViewModel,
     history: PastCallsViewModel,
     memory: MemoryViewModel,
@@ -102,6 +101,7 @@ fun OttoApp(
     val callStart = rememberCallStart(calls)
     val startCallOn = { car: CallCar, ask: CallAsk? -> askFirst { callStart(car, ask) } }
     val callLive = callScreen != null && !callScreen.call.over
+    val home = garage.homeCar(checked.checker.state.collectAsStateWithLifecycle().value)
     val unlessLive = { start: () -> Unit -> if (callLive) calls.showLiveCall() else start() }
 
     LaunchedEffect(scan) {
@@ -140,6 +140,7 @@ fun OttoApp(
     val view = AppView(
         route = if (taking == null) openRoute else Route.TakeCar(openRoute),
         garage = garage,
+        home = home,
         choices = AppChoices(units, appearance, helpImprove, recallAlerts, remembers),
         callLive = callLive,
         scan = scan,
@@ -158,7 +159,7 @@ fun OttoApp(
     )
     val actions = AppActions(
         onGo = { route = it },
-        onCall = { unlessLive { startCallOn(garage.callCar(), null) } },
+        onCall = { unlessLive { startCallOn(checked.callCar(), null) } },
         onChat = { unlessLive { askFirst { calls.start(AudioMode.ChatOnly) } } },
         onCallAbout = { car ->
             unlessLive {
@@ -180,6 +181,7 @@ fun OttoApp(
         onTrialCode = trialLock::tryCode,
         scan = scanActions,
         adapter = adapterActions,
+        check = rememberCarCheckActions(checked.checker, viewModel, companion, onGo = { route = it }),
         choose = AppChoose(onChooseAppearance, onHelpImprove, onRecallAlerts, onRemembers),
     )
     CompositionLocalProvider(LocalReducedMotion provides rememberReducedMotion()) {
@@ -198,7 +200,7 @@ fun OttoApp(
                     val seen = heldWhile(leaving, callScreen)
                     Column(Modifier.fillMaxSize().safeDrawingPadding()) {
                         if (refused) BackgroundRefusedNotice()
-                        seen?.let { CallRoute(calls, it, Modifier.fillMaxWidth().weight(1f), garage.homeCar().name(), leaving, fold.reachesTheBars) }
+                        seen?.let { CallRoute(calls, it, Modifier.fillMaxWidth().weight(1f), home.name(), leaving, fold.reachesTheBars) }
                     }
                 },
             )
@@ -220,7 +222,7 @@ fun OttoApp(
         ReportIssueActions(
             onTalk = {
                 reportIssue.close()
-                if (callLive) calls.showLiveCall() else startCallOn(garage.callCar(), CallAsk.reportIssue())
+                if (callLive) calls.showLiveCall() else startCallOn(checked.callCar(), CallAsk.reportIssue())
             },
             onType = reportIssue::type,
             onEdit = reportIssue::edit,
@@ -238,7 +240,7 @@ fun OttoApp(
             offer.couldBe,
             onClaim = viewModel::claimScannedCar,
             onAdd = viewModel::addScannedCar,
-            onJustCheck = { viewModel.notMine { looked -> startCallOn(guestCall(looked, units), null) } }.takeUnless { callLive },
+            onJustCheck = { viewModel.notMine { looked -> startCallOn(checked.callInstead(looked), null) } }.takeUnless { callLive },
             onDismiss = viewModel::dismissScan,
         )
     }

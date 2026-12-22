@@ -51,7 +51,7 @@ class PlaybookCallsTest {
 
     @Test
     fun aFriendsCarWorksTheSameWay() {
-        val scan = GuestScan(Instant.DISTANT_PAST, null, codes, emptyList(), StoredFrame.NoneStored, Measured.Failed("not read"))
+        val scan = GuestScan(Instant.DISTANT_PAST, null, codes, storedCodesRead = true, emptyList(), StoredFrame.NoneStored, GuestOdometer.NotRead("not read"))
         val guest = CarSnapshot.Guest(GuestCar.NoDetails.scanned(scan))
         assertEquals(listOf("P0442"), lookedUp("What usually causes that?", ModelMessage.OttoSaid("Her Lancer has P 0 4 4 2, a small vapor leak."), car = guest))
     }

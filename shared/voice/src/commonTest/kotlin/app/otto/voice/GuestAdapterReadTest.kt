@@ -1,6 +1,7 @@
 package app.otto.voice
 
 import app.otto.model.CarDetails
+import app.otto.model.CarId
 import app.otto.model.Engine
 import app.otto.model.Units
 import app.otto.model.UserName
@@ -32,11 +33,12 @@ class GuestAdapterReadTest {
     )
     private val scan = GuestScan(
         at = Instant.parse("2026-12-14T15:00:00Z"),
-        decoded = CarDetails("Chrysler", "Pacifica", 2019, Engine.Combustion(3.6, 6), null),
+        vin = lookedUp(CarDetails("Chrysler", "Pacifica", 2019, Engine.Combustion(3.6, 6), null)),
         codes = listOf(misfire),
+        storedCodesRead = true,
         notRead = emptyList(),
         frame = frame,
-        odometerKilometres = Measured.Failed("the car does not report its odometer"),
+        odometer = GuestOdometer.NotReported,
     )
     private val reads = FakeGuestReads(GuestRead.Read(scan))
 
@@ -67,7 +69,7 @@ class GuestAdapterReadTest {
 
     @Test
     fun everyGuestReadPutsTheCarsOdometerInTheFacts() = runTest {
-        reads.next = GuestRead.Read(scan.copy(odometerKilometres = Measured.Value(98_548.0)))
+        reads.next = GuestRead.Read(scan.copy(odometer = GuestOdometer.Kilometres(98_548.0)))
         val facts = facts(readGuest())
         assertTrue("- Odometer, read from the car just now: 61235 miles.\n" in facts, facts)
         assertFalse("dashboard" in facts, facts)
@@ -93,7 +95,7 @@ class GuestAdapterReadTest {
 
     @Test
     fun aVinThatMatchesTheUsersCarSaysSoAndOffersTheSwitch() = runTest {
-        reads.next = GuestRead.OwnCar("GTI", listOf(CarCode("P0420", "Catalyst efficiency below threshold, bank 1")))
+        reads.next = GuestRead.OwnCar(CarId("car-gti"), "GTI", listOf(CarCode("P0420", "Catalyst efficiency below threshold, bank 1")))
         val tools = tools()
         tools.run(friendsCar, issues)
         val told = tools.run(connect, issues).told
@@ -166,7 +168,7 @@ class GuestAdapterReadTest {
 
     @Test
     fun aGuestReadStoppedForThePermissionAsksOttoToReadAgainOnceAllowed() = runTest {
-        listOf(SetupStop.PermissionMissing, SetupStop.PermissionInSettings).forEach { stop ->
+        listOf(SetupStop.PermissionMissing, SetupStop.PermissionInAndroidSettings, SetupStop.PermissionInIphoneSettings).forEach { stop ->
             reads.next = GuestRead.Stopped(stop)
             val tools = tools()
             tools.run(friendsCar, issues)

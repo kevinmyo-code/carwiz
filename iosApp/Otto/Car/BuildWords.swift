@@ -13,7 +13,7 @@ enum BuildWords {
             (Words.buildPlant, build.plant),
             (Words.detailEngine, build.engine.map { engine($0, kind: build.engineKind) }),
             (Words.buildPower, build.horsepower.map { Words.buildPowerWhenNew($0) }),
-            (Words.buildDrive, build.drive.map { word($0, in: drives) }),
+            (Words.buildDrive, build.drive.map(drive)),
             (Words.buildCab, build.cab.map { word($0, in: cabs) }),
             (Words.buildGearbox, build.gearbox.map { gearbox($0, speeds: build.speeds) } ?? Words.buildNotInVin),
         ]
@@ -30,7 +30,7 @@ enum BuildWords {
         offer.plant.map { Words.buildOfferPlant($0) } ?? offer.horsepower.map { Words.buildOfferPower($0) }
     }
 
-    private static func engine(_ engine: AboutCar.Engine, kind: String?) -> String {
+    static func engine(_ engine: AboutCar.Engine, kind: String?) -> String {
         switch engine {
         case .electricMotor:
             return Words.engineElectricMotor
@@ -39,9 +39,13 @@ enum BuildWords {
         }
     }
 
-    private static func gearbox(_ key: String, speeds: Int?) -> String {
+    static func gearbox(_ key: String, speeds: Int?) -> String {
         let name = word(key, in: gearboxes)
         return speeds.map { Words.gearboxSpeeds(name, $0) } ?? name
+    }
+
+    static func drive(_ key: String) -> String {
+        word(key, in: drives)
     }
 
     private static func word(_ key: String, in words: [String: String]) -> String {

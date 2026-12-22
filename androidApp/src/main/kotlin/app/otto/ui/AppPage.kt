@@ -132,8 +132,7 @@ private fun AppView.ForCar(car: CarId, page: @Composable (SavedCar) -> Unit) {
 @Composable
 private fun HomeOrFirstRun(view: AppView, actions: AppActions, models: AppModels, modifier: Modifier) {
     val go = actions.onGo
-    val home = view.garage.homeCar()
-    if (view.garage.cars.isEmpty() && home != HomeCar.Another) {
+    if (view.garage.cars.isEmpty() && view.home !is HomeCar.Another) {
         FirstRunScreen(
             onCall = actions.onCall,
             onChat = actions.onChat,
@@ -144,11 +143,13 @@ private fun HomeOrFirstRun(view: AppView, actions: AppActions, models: AppModels
     } else {
         HomeScreen(
             cars = view.garage.cars,
-            car = home,
+            car = view.home,
             units = view.choices.units,
             callLive = view.callLive,
             picks = CarPicks(onPick = models.garage::select, onAnotherCar = models.garage::selectAnotherCar, onAddCar = { go(Route.AddCar(Route.Home)) }),
             adapter = view.link.lamp,
+            scan = view.scan,
+            checkActions = actions.check,
             rateAsk = view.rateAsk,
             onRate = models.history::rate,
             onBuildOfferClosed = models.garage::closeBuildOffer,
