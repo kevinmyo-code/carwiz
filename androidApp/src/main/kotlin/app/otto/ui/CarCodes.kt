@@ -16,6 +16,8 @@ import app.otto.R
 import app.otto.garage.ActiveCode
 import app.otto.garage.SavedCar
 import app.otto.garage.activeCodes
+import app.otto.garage.codesNotRead
+import app.otto.garage.noCodes
 import app.otto.garage.scanHistory
 import app.otto.obd.CarScan
 import app.otto.obd.CodeKind
@@ -34,12 +36,11 @@ fun CodesSection(reads: CarScan?, make: String?, onOpen: (DtcCode) -> Unit, modi
         }
         val active = reads.activeCodes()
         Ruled(active) { CodeRow(it, make, onOpen = { onOpen(it.code) }) }
-        val failures = listOf(CodeKind.Stored to reads.stored, CodeKind.Pending to reads.pending, CodeKind.Permanent to reads.permanent)
-            .mapNotNull { (kind, reading) -> (reading as? Reading.NotRead)?.let { kind to it } }
-        if (active.isEmpty() && failures.none { it.first != CodeKind.Permanent }) BlockLine(stringResource(R.string.no_codes))
-        failures.forEach { (kind, failure) ->
+        val notRead = reads.codesNotRead()
+        if (noCodes(active, notRead)) BlockLine(stringResource(R.string.no_codes))
+        notRead.forEach { (kind, why) ->
             val word = stringResource(kindWord(kind))
-            BlockLine(stringResource(if (failure == Reading.NotRead.NoData) R.string.codes_no_answer else R.string.codes_failed, word))
+            BlockLine(stringResource(if (why == Reading.NotRead.NoData) R.string.codes_no_answer else R.string.codes_failed, word))
         }
     }
 }

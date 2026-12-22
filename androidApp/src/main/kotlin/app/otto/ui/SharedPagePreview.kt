@@ -1,12 +1,10 @@
 package app.otto.ui
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
@@ -28,17 +26,12 @@ private const val ROWS_SHOWN = 3
 @Composable
 fun SharedPagePreview(page: PrintedLogbook, modifier: Modifier = Modifier) {
     val colors = OttoTheme.colors
-    Column(modifier.fillMaxWidth().background(colors.sunk, OttoTheme.shapes.field).padding(OttoSpace.row)) {
-        Column(
-            Modifier.fillMaxWidth().background(colors.paper, OttoTheme.shapes.thumbnail).padding(OttoSpace.gutter),
-            verticalArrangement = Arrangement.spacedBy(OttoSpace.near),
-        ) {
-            Text(page.label, style = OttoTheme.type.label, color = colors.paperMuted)
-            Text(page.model, style = OttoTheme.type.title, color = colors.onPaper)
-            PaperLine(page.vin)
-            PaperLine(page.summary)
-            PreviewRows(page.rows)
-        }
+    PreviewPaper(modifier) {
+        Text(page.label, style = OttoTheme.type.label, color = colors.paperMuted)
+        Text(page.model, style = OttoTheme.type.title, color = colors.onPaper)
+        PaperLine(page.vin)
+        PaperLine(page.summary)
+        PreviewRows(page.rows)
     }
 }
 
@@ -73,9 +66,4 @@ private fun PreviewRow(row: PrintedRow) {
             if (row.cost.isNotEmpty()) Text(row.cost, style = OttoTheme.type.small, color = colors.onPaper, textAlign = TextAlign.End)
         }
     }
-}
-
-@Composable
-private fun PaperLine(text: String) {
-    Text(text, style = OttoTheme.type.small, color = OttoTheme.colors.paperMuted)
 }

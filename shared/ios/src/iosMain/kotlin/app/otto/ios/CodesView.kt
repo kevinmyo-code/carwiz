@@ -2,12 +2,14 @@ package app.otto.ios
 
 import app.otto.cartools.frameFor
 import app.otto.garage.ActiveCode
+import app.otto.garage.CodesNotRead
 import app.otto.garage.SavedCar
 import app.otto.garage.activeCodes
+import app.otto.garage.codesNotRead
+import app.otto.garage.noCodes
 import app.otto.model.CarDetails
 import app.otto.model.Units
 import app.otto.obd.CarScan
-import app.otto.obd.CodeKind
 import app.otto.obd.DtcCode
 import app.otto.obd.Reading
 
@@ -22,15 +24,16 @@ internal fun codesView(car: SavedCar, units: Units): CodesView? =
 
 private fun codesView(reads: CarScan, car: CarDetails, frame: (DtcCode) -> FrameLookupView): CodesView {
     val active = reads.activeCodes()
-    val failures = listOf(CodeKind.Stored to reads.stored, CodeKind.Pending to reads.pending, CodeKind.Permanent to reads.permanent)
-        .mapNotNull { (kind, reading) -> (reading as? Reading.NotRead)?.let { kind to it } }
+    val notRead = reads.codesNotRead()
     return CodesView(
         rows = active.map { codeRowView(it, car.make, frame(it.code)) },
-        noCodes = active.isEmpty() && failures.none { it.first != CodeKind.Permanent },
-        failures = failures.map { (kind, failure) -> CodesFailureView(kind.name, failure == Reading.NotRead.NoData) },
+        noCodes = noCodes(active, notRead),
+        failures = notRead.map(::codesFailureView),
         bmw = reads.bmwEngine?.let { bmwCodesView(it, car) },
     )
 }
+
+internal fun codesFailureView(notRead: CodesNotRead): CodesFailureView = CodesFailureView(notRead.kind.name, notRead.why == Reading.NotRead.NoData)
 
 private fun codeRowView(active: ActiveCode, make: String?, frame: FrameLookupView): CodeRowView = CodeRowView(
     code = active.code.value,

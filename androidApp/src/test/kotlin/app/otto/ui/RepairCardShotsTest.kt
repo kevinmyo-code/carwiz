@@ -57,6 +57,7 @@ class RepairCardShotsTest {
                     onGuides = {},
                     onOpenCode = {},
                     onCodes = {},
+                    onShareScan = {},
                     modifier = Modifier.fillMaxSize().background(OttoTheme.colors.page),
                 )
             }

@@ -8,7 +8,9 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import app.otto.R
 import app.otto.theme.OttoSpace
 import app.otto.theme.OttoTheme
 
@@ -16,6 +18,9 @@ import app.otto.theme.OttoTheme
 fun ListRow(onClick: () -> Unit, modifier: Modifier = Modifier, content: @Composable RowScope.() -> Unit) {
     BlockRow(modifier.clickable(role = Role.Button, onClick = onClick), content = content)
 }
+
+@Composable
+fun ShareScanRow(onOpen: () -> Unit) = OpenRow(stringResource(R.string.share_scan), stringResource(R.string.share_scan_line), onOpen)
 
 @Composable
 fun OpenRow(name: String, line: String, onOpen: () -> Unit, modifier: Modifier = Modifier) {

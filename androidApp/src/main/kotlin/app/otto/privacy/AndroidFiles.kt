@@ -16,7 +16,7 @@ fun androidFiles(
     filesDir: File,
     garageCopies: SetAsideFolder,
     sharedLog: File,
-    sharedLogbooks: File,
+    sharedPdfs: File,
     cameraPhoto: File,
     carPhotos: CarPhotoFolder,
     companion: DongleCompanion,
@@ -25,7 +25,7 @@ fun androidFiles(
     listOf(
         EraseStep("garage copies", garageCopies::dropAll),
         EraseStep("shared debug log") { deleteIfThere(sharedLog) },
-        EraseStep("shared logbooks") { deleteFolder(sharedLogbooks) },
+        EraseStep("shared PDFs") { deleteFolder(sharedPdfs) },
         EraseStep("camera photo") { deleteIfThere(cameraPhoto) },
         EraseStep("car photos", carPhotos::removeAll),
         EraseStep("half-written files") { withContext(Dispatchers.IO) { filesDir.deleteNewCopies() } },

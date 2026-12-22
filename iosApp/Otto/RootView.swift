@@ -163,6 +163,7 @@ struct RootView: View {
                     onGuides: { screen = .repairGuides(car.id) },
                     onOpenCode: { screen = .freezeFrame(car: car.id, code: $0.code) },
                     onCodes: { screen = .codes(car.id) },
+                    onShareScan: { screen = .shareScan(car.id, back: .car(car.id)) },
                     onBack: { screen = .home }
                 )
             } else {
@@ -213,10 +214,17 @@ struct RootView: View {
                     onConfirm: codes.confirm,
                     onCancel: codes.cancel,
                     onOpenCode: { screen = .freezeFrame(car: id, code: $0.code) },
+                    onShareScan: { screen = .shareScan(id, back: .codes(id)) },
                     onBack: { screen = .car(id) }
                 )
                 .onAppear { codes.show(car) }
                 .onDisappear(perform: codes.leave)
+            } else {
+                garageScreen
+            }
+        case let .shareScan(id, back):
+            if let car = garage.shown.cars.first(where: { $0.id == id }) {
+                ShareScanScreen(car: car, distanceSymbol: garage.distanceSymbol, hasGuess: garage.hasGuessToShare(car), scan: { garage.sharedScan($0, for: car) }, pdfFile: garage.pdfFile, onBack: { screen = back })
             } else {
                 garageScreen
             }
