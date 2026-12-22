@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_22_000072) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_22_000080) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -243,6 +243,18 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_000072) do
     t.index ["user_id", "store", "record_id"], name: "index_synced_records_on_user_id_and_store_and_record_id", unique: true
     t.check_constraint "number > 0", name: "number_is_positive"
     t.check_constraint "store::text = ANY (ARRAY['garage'::character varying, 'memory'::character varying]::text[])", name: "store_is_known"
+  end
+
+  create_table "tester_requests", force: :cascade do |t|
+    t.string "name", limit: 80, null: false
+    t.string "email", limit: 254, null: false
+    t.string "phone", limit: 10, null: false
+    t.string "car_make", limit: 40, null: false
+    t.integer "car_year", null: false
+    t.string "reason", limit: 20
+    t.datetime "asked_at", null: false
+    t.index ["asked_at"], name: "index_tester_requests_on_asked_at"
+    t.index ["email"], name: "index_tester_requests_on_email", unique: true
   end
 
   create_table "usage_turns", force: :cascade do |t|
