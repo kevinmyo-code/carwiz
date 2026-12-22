@@ -59,6 +59,18 @@ internal fun Garage.takesScanWithNoVin(linked: LinkedCar): CarId? = when (val la
     LastRead.Unclaimed -> null
 }
 
+internal fun Garage.isAnotherCarThan(car: SavedCar, linked: LinkedCar, vinReadNow: Vin?): Boolean {
+    val vin = vinReadNow ?: linked.givenVin
+    val owner = vin?.let(::carWith)
+    return when {
+        owner != null -> owner.id != car.id
+        linked is LinkedCar.Guest -> true
+        vin != null -> car.vin != null
+        linked is LinkedCar.Picked -> car(linked.car) != null && linked.car != car.id
+        else -> false
+    }
+}
+
 private fun Garage.selectedCarThatGivesNoVin(): CarId? = ownCar?.let(::car)?.takeUnless { it.givesItsVin() }?.id
 
 private fun SavedCar.givesItsVin(): Boolean = vin != null && scans.lastOrNull()?.reads?.vin !is Reading.NotRead

@@ -98,7 +98,7 @@ class CarWatch(
 
     private val odometer = CallOdometer(scanning::readFromCar, log)
 
-    val clearing = CodeClearer(link.ready, garage, now, ::refreshAfterClear, log)
+    val clearing = CodeClearer(link.ready, garage, onAdapter, now, ::refreshAfterClear, log)
 
     init {
         scope.launch { link.run() }

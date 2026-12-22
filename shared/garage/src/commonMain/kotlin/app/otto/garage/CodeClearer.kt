@@ -1,7 +1,6 @@
 package app.otto.garage
 
 import app.otto.model.CarId
-import app.otto.model.Vin
 import app.otto.obd.ClearReply
 import app.otto.obd.CodeKind
 import app.otto.obd.DebugLog
@@ -43,6 +42,7 @@ interface ClearsCodes {
 class CodeClearer internal constructor(
     private val ready: StateFlow<ReadyAdapter?>,
     private val garage: SavedGarage,
+    private val onAdapter: CarOnAdapter,
     private val now: () -> Instant,
     private val refresh: suspend () -> Unit,
     private val log: DebugLog = DebugLog.Off,
@@ -100,7 +100,7 @@ class CodeClearer internal constructor(
 
     private suspend fun codesGate(start: Start.Ready): ClearGate {
         val vin = (start.adapter.vin() as? Reading.Read)?.value
-        if (vin != null && start.isAnotherCar(vin)) return ClearGate.Shut(ClearRefusal.AnotherCar)
+        if (start.garage.isAnotherCarThan(start.car, onAdapter.linked, vin)) return ClearGate.Shut(ClearRefusal.AnotherCar)
         return when (val stored = start.adapter.codes(CodeKind.Stored)) {
             is Reading.NotRead -> ClearGate.Shut(ClearRefusal.NotAnswering)
             is Reading.Read if stored.value.isEmpty() -> ClearGate.Shut(ClearRefusal.NothingStored)
@@ -160,9 +160,7 @@ class CodeClearer internal constructor(
     private sealed interface Start {
         data class Shut(val gate: ClearGate.Shut) : Start
 
-        data class Ready(val adapter: ReadyAdapter, val garage: Garage, val car: SavedCar) : Start {
-            fun isAnotherCar(vin: Vin): Boolean = garage.carWith(vin)?.let { it.id != car.id } ?: (car.vin != null)
-        }
+        data class Ready(val adapter: ReadyAdapter, val garage: Garage, val car: SavedCar) : Start
     }
 
     private companion object {
