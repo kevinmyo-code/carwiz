@@ -133,6 +133,15 @@ class MemoryPartMergingTest {
     }
 
     @Test
+    fun ofTwoTimesThatTheUserForgotTheSameThingTheLaterOneHolds() {
+        listOf(forgottenKey(factKey("shake")), forgottenKey(noteKeyAt(9)), forgottenKey(traitKey("tools")), forgotEverythingKey).forEach { key ->
+            assertMerged("""{"atMs":6}""", older = """{"atMs":5}""", newer = """{"atMs":6}""", key)
+            assertMerged("""{"atMs":6}""", older = """{"atMs":6}""", newer = """{"atMs":5}""", key)
+        }
+        assertMerged("{}", older = "{}", newer = "{}", deletedCallKey(9))
+    }
+
+    @Test
     fun aTraitIsTheOneLearnedLaterAndTheNewerOnATie() {
         val early = """{"slot":"tools","choice":"hand_tools","learnedMs":5}"""
         val late = """{"slot":"tools","choice":"full_garage","learnedMs":6}"""

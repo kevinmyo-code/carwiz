@@ -41,8 +41,38 @@ class MemoryPartJsonTest {
     }
 
     @Test
-    fun theLedgerStaysOnThePhone() = runTest {
-        val phone = phoneHolding(MemoryStore.Empty.copy(ledger = mapOf(callAt(FIRST_CALL) to DistillState.Skipped(MemoryStore.CALL_DELETED))))
+    fun whatTheUserForgotNamesOnlyWhatAndWhen() = runTest {
+        val store = MemoryStore.Empty.copy(
+            ledger = mapOf(callAt(SECOND_CALL) to DistillState.Skipped(MemoryStore.CALL_DELETED)),
+            forgotten = mapOf(
+                MemoryItem.Learned(MemoryId("night")) to callAt(SECOND_CALL),
+                MemoryItem.Note(callAt(FIRST_CALL)) to callAt(THIRD_CALL),
+                MemoryItem.Profile(ProfileSlot.RepairBudget) to callAt(THIRD_CALL),
+            ),
+            emptiedAt = callAt(FIRST_CALL),
+        )
+        val expected = mapOf(
+            deletedCallKey(SECOND_CALL) to "{}",
+            forgottenKey(factKey("night")) to """{"atMs":1796900400000}""",
+            forgottenKey(noteKeyAt(FIRST_CALL)) to """{"atMs":1796979600000}""",
+            forgottenKey(traitKey("repair_budget")) to """{"atMs":1796979600000}""",
+            forgotEverythingKey to """{"atMs":1796893200000}""",
+        )
+        assertEquals(expected, phoneHolding(store).texts())
+        assertEquals(expected, phoneHolding(store).reopened().texts())
+    }
+
+    @Test
+    fun deletedCallsThatForgettingEverythingCoversAreNoParts() = runTest {
+        val deleted = DistillState.Skipped(MemoryStore.CALL_DELETED)
+        val store = MemoryStore.Empty.copy(ledger = listOf(FIRST_CALL, SECOND_CALL, THIRD_CALL).associate { callAt(it) to deleted }, emptiedAt = callAt(SECOND_CALL))
+        assertEquals(setOf(forgotEverythingKey, deletedCallKey(THIRD_CALL)), phoneHolding(store).parts().keys)
+    }
+
+    @Test
+    fun theRestOfTheLedgerStaysOnThePhone() = runTest {
+        val states = listOf(DistillState.Pending(1), DistillState.Done, DistillState.GaveUp("timeout"), DistillState.Skipped(MemoryStore.FORGOTTEN), DistillState.Skipped(MemoryStore.SWITCHED_OFF))
+        val phone = phoneHolding(MemoryStore.Empty.copy(ledger = states.mapIndexed { at, state -> callAt(FIRST_CALL + at) to state }.toMap()))
         assertEquals(emptyMap(), phone.texts())
     }
 

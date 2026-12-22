@@ -100,7 +100,8 @@ class MemorySyncMarksTest {
             assertEquals(someMarks, phone.reopened().marks(), what)
             if (what in setOf("a call", "forget everything", "every call deleted")) assertNotEquals(before, phone.file.text, what)
         }
-        assertEquals(emptyMap(), phone.reopened().parts())
+        val left = phone.reopened().store()
+        assertEquals(Triple(emptyList(), emptyList(), emptyMap()), Triple(left.memories, left.notes, left.profile))
     }
 
     @Test
@@ -111,7 +112,8 @@ class MemorySyncMarksTest {
         assertEquals(one.parts(), two.parts())
         two.book.forgetEverything()
         account.sync(two, one)
-        assertEquals(emptyMap(), one.parts())
+        assertEquals(setOf(forgotEverythingKey), one.parts().keys)
+        assertEquals(one.parts(), two.parts())
     }
 
     @Test
@@ -175,7 +177,7 @@ class MemorySyncMarksTest {
         val phone = phoneHolding(memoryOf(userFact("Old", today - 400.days), userFact("New")), someMarks)
         assertNull(phone.synced.update(Arriving.Nothing) { null })
         assertEquals(0, phone.file.writes)
-        assertEquals(2, phone.store().memories.size)
+        assertEquals(2, phone.parts().size)
         assertEquals(someMarks, phone.marks())
     }
 
@@ -228,7 +230,7 @@ class MemorySyncMarksTest {
             val phone = MemoryPhone(FakeMemoryFile("""{"memories":[{"id":"night"}],"notes":[],"ledger":[],"sync":$MARKS}"""))
             assertTrue(empty(phone.book), what)
             assertEquals(someMarks, phone.reopened().marks(), what)
-            assertEquals(emptyMap(), phone.reopened().parts(), what)
+            assertEquals(setOf(forgotEverythingKey), phone.reopened().parts().keys, what)
             assertNull(phone.copy.text, what)
         }
     }

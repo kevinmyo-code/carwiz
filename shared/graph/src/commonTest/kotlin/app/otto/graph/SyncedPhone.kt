@@ -21,14 +21,22 @@ import app.otto.model.ServiceItem
 import app.otto.model.ServiceWork
 import app.otto.voice.CallDistiller
 import app.otto.voice.Distilled
+import app.otto.voice.Forgetting
+import app.otto.voice.Forgotten
+import app.otto.voice.MemoryChange
+import app.otto.voice.MemoryItem
 import app.otto.voice.MemoryShelf
+import app.otto.voice.MemoryStore
 import app.otto.voice.PastCall
 import app.otto.voice.PastCallCar
 import app.otto.voice.PastLine
+import app.otto.voice.ProfileAnswer
+import app.otto.voice.Remembered
 import app.otto.voice.TranscriptLine
 import app.otto.voice.VoiceLog
 import app.otto.voice.demo.NoFeedbackBox
 import kotlin.test.assertEquals
+import kotlin.test.assertIs
 import kotlin.test.assertTrue
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.hours
@@ -51,9 +59,14 @@ internal class SyncedPhone(private val test: TestScope, cloud: Cloud, remembers:
     val appShown = MutableStateFlow(true)
     val photosRemoved = mutableListOf<CarId>()
     val install = cloud.Install()
+    var readsCalls = true
     private var identity = SAM
     private var calls = 0
-    private val distiller = CallDistiller { call, _, _ -> Distilled.Changes(note = (call.lines.first() as PastLine.Said).text, changes = emptyList()) }
+    private val taught = mutableMapOf<Instant, Lesson>()
+    private val distiller = CallDistiller { call, known, _ ->
+        val lesson = taught[call.started] ?: Lesson()
+        if (readsCalls) Distilled.Changes((call.lines.first() as PastLine.Said).text, lesson.changes(known), profile = lesson.profile) else Distilled.Retry("offline")
+    }
     private val memory = MemoryFiles(Memory(), Unreadable(), distiller).takeIf { remembers }
     private val graph = test.phoneGraph(
         PhoneFiles(Text(), {}, Text(), Drives(), Calls(), Unreadable(), memory, Text()),
@@ -100,30 +113,60 @@ internal class SyncedPhone(private val test: TestScope, cloud: Cloud, remembers:
 
     suspend fun change(edit: (Garage) -> Garage) = graph.garage.update(edit)
 
-    suspend fun callsAbout(car: CarId, said: String) {
-        val call = PastCall(
-            started = now - (++calls).hours - install.number.minutes,
-            car = null,
-            length = 1.minutes,
-            lines = listOf(PastLine.Said(TranscriptLine.Who.User, said, 1.seconds)),
-            garageCar = PastCallCar.Own(car),
-        )
+    suspend fun callsAbout(car: CarId, said: String) = hangsUp(now - (++calls).hours - install.number.minutes, PastCallCar.Own(car), said)
+
+    suspend fun calls(started: Instant, car: CarId? = null, profile: List<ProfileAnswer> = emptyList(), teaches: (List<Remembered>) -> List<MemoryChange> = { emptyList() }) {
+        taught[started] = Lesson(profile, teaches)
+        hangsUp(started, car?.let(PastCallCar::Own) ?: PastCallCar.NoCar, "I told you a whole sentence about it.")
+    }
+
+    private suspend fun hangsUp(started: Instant, car: PastCallCar, said: String) {
+        val call = PastCall(started, car = null, length = 1.minutes, lines = listOf(PastLine.Said(TranscriptLine.Who.User, said, 1.seconds)), garageCar = car)
         graph.callHistory.keep(call)
         graph.callMemory.kept(call)
         test.runCurrent()
     }
 
-    suspend fun notes(): Set<Pair<CarId?, String>> = graph.callMemory.shelf.filterIsInstance<MemoryShelf.Kept>().first().store.notes.map { it.car to it.text }.toSet()
+    suspend fun deletesCall(started: Instant) {
+        assertTrue(graph.callHistory.delete(started))
+        assertTrue(graph.callMemory.deleted(started))
+        test.runCurrent()
+    }
+
+    suspend fun deletesAllCalls() {
+        assertTrue(graph.callHistory.deleteAll())
+        assertTrue(graph.callMemory.deletedAll())
+        test.runCurrent()
+    }
+
+    suspend fun memory(): MemoryStore = graph.callMemory.shelf.filterIsInstance<MemoryShelf.Kept>().first().store
+
+    suspend fun facts(): List<String> = memory().memories.map { it.text }.sorted()
+
+    suspend fun notes(): Set<Pair<CarId?, String>> = memory().notes.map { it.car to it.text }.toSet()
+
+    suspend fun forgets(item: MemoryItem): Forgotten = assertIs<Forgetting.Forgot>(graph.callMemory.forget(item)).undo.also { test.runCurrent() }
+
+    suspend fun undoes(forgotten: Forgotten) {
+        assertTrue(graph.callMemory.restore(forgotten))
+        test.runCurrent()
+    }
 
     suspend fun forgetsEverythingItRemembers() = graph.callMemory.forgetEverything()
 
     fun opensTheApp() {
-        appShown.value = false
-        test.runCurrent()
+        putsTheAppAway()
         appShown.value = true
         test.runCurrent()
     }
+
+    fun putsTheAppAway() {
+        appShown.value = false
+        test.runCurrent()
+    }
 }
+
+private class Lesson(val profile: List<ProfileAnswer> = emptyList(), val changes: (List<Remembered>) -> List<MemoryChange> = { emptyList() })
 
 internal const val SAM = "sam"
 internal const val ALEX = "alex"

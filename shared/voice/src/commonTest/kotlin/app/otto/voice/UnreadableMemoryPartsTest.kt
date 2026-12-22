@@ -16,6 +16,8 @@ import kotlinx.serialization.json.JsonPrimitive
 
 private fun fact(rest: String, id: String = "shake") = factKey("shake") to """{"id":"$id","text":"Changed","learnedMs":5,$rest}"""
 
+private const val AT = """{"atMs":$THIRD_CALL}"""
+
 private fun trait(slot: String, rest: String) = traitKey(slot) to """{"slot":"$slot","learnedMs":5$rest}"""
 
 class UnreadableMemoryPartsTest {
@@ -52,7 +54,27 @@ class UnreadableMemoryPartsTest {
         trait("preferred_shop", ""","place":"Springfield""""),
         trait("preferred_shop", ""","name":" """"),
         traitKey("tools") to """{"slot":"hands_on","choice":"mechanic","learnedMs":5}""",
+        partKey("deletedCall") to "{}",
+        partKey("deletedCall", "monday") to "{}",
+        partKey("deletedCall", "0$FIRST_CALL") to "{}",
+        partKey("deletedCall", "$FIRST_CALL", "x") to "{}",
+        partKey("forgotten") to AT,
+        partKey("forgotten", "fact") to AT,
+        partKey("forgotten", "fact", "shake", "x") to AT,
+        partKey("forgotten", "dream", "shake") to AT,
+        partKey("forgotten", "forgotten", "fact", "shake") to AT,
+        partKey("forgotten", "deletedCall", "$FIRST_CALL") to AT,
+        forgottenKey(partKey("note", "0$FIRST_CALL")) to AT,
+        forgottenKey(partKey("note", "monday")) to AT,
+        forgottenKey(traitKey("pets")) to AT,
+        forgottenKey(factKey("shake")) to "{}",
+        forgottenKey(factKey("shake")) to """{"atMs":"$THIRD_CALL"}""",
+        partKey("forgotEverything", "x") to AT,
+        forgotEverythingKey to "{}",
+        forgotEverythingKey to """{"atMs":"soon"}""",
     )
+
+    private val forgotten = jsonParts(deletedCallKey(FIRST_CALL) to "{}", forgottenKey(factKey("shake")) to AT, forgotEverythingKey to AT)
 
     private suspend fun assertLeftAlone(key: PartKey, body: JsonElement) {
         val phone = phoneHolding(wholeMemory)
@@ -70,7 +92,7 @@ class UnreadableMemoryPartsTest {
 
     @Test
     fun aWrongTypeAnywhereInAPartLeavesThePartAlone() = runTest {
-        phoneHolding(wholeMemory).parts().forEach { (key, body) -> wrongTypes(body).forEach { assertLeftAlone(key, it) } }
+        (phoneHolding(wholeMemory).parts() + forgotten).forEach { (key, body) -> wrongTypes(body).forEach { assertLeftAlone(key, it) } }
     }
 
     @Test

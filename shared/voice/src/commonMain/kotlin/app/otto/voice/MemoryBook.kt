@@ -34,7 +34,7 @@ class MemoryBook(private val file: MemoryFile, private val copy: UnreadableCopy,
     val shown: Flow<MemoryShelf> = shelf.map { read ->
         when (read) {
             Shelf.Loading -> MemoryShelf.Loading
-            is Shelf.Kept -> MemoryShelf.Kept(MemoryAge.aged(read.memory.store, now()))
+            is Shelf.Kept -> MemoryShelf.Kept(read.memory.store.underOwnRules(now()))
             is Shelf.Damaged, Shelf.Unreadable -> MemoryShelf.Unreadable
         }
     }
@@ -47,19 +47,18 @@ class MemoryBook(private val file: MemoryFile, private val copy: UnreadableCopy,
     }
 
     suspend fun recall(): Recall = when (val read = shelf.first { it != Shelf.Loading }) {
-        is Shelf.Kept -> RecallSlice.of(MemoryAge.aged(read.memory.store, now()), now())
+        is Shelf.Kept -> now().let { RecallSlice.of(read.memory.store.underOwnRules(it), it) }
         is Shelf.Damaged, Shelf.Unreadable, Shelf.Loading -> Recall.Unreadable
     }
 
-    suspend fun kept(): MemoryStore? = lock.withLock { (loaded() as? Shelf.Kept)?.memory?.store }
+    suspend fun kept(): MemoryStore? = lock.withLock { (loaded() as? Shelf.Kept)?.memory?.store?.underOwnRules(now()) }
 
-    internal suspend fun readForSync(): KeptMemory? = lock.withLock { openable("memory not read for sync")?.agedAt(now()) }
+    internal suspend fun readForSync(): KeptMemory? = lock.withLock { openable("memory not read for sync") }
 
     internal suspend fun sync(change: (KeptMemory, Instant) -> KeptMemory?): KeptMemory? = lock.withLock {
         val failure = "sync of the memory not saved"
         val before = openable(failure) ?: return@withLock null
-        val at = now()
-        val next = change(before.agedAt(at), at) ?: return@withLock null
+        val next = change(before, now()) ?: return@withLock null
         next.takeIf { writable(failure) != null && attempt(failure) { save(before, next, replacing = shelf.value !is Shelf.Kept) } }
     }
 
@@ -82,7 +81,7 @@ class MemoryBook(private val file: MemoryFile, private val copy: UnreadableCopy,
         var taken: Forgotten? = null
         val saved = edit("memory not forgotten") { memory ->
             taken = memory.store.taken(item)
-            memory.forgot(item)
+            memory.forgot(item, thisMillisecond())
         }
         return when {
             !saved -> Forgetting.Failed
@@ -114,13 +113,14 @@ class MemoryBook(private val file: MemoryFile, private val copy: UnreadableCopy,
     suspend fun distilled(call: PastCall, changes: Distilled.Changes, carKnown: suspend (CarId) -> Boolean): DistilSave {
         var outcome: DistilSave = DistilSave.NoLongerPending
         val saved = change("distil not saved") { store ->
-            if (store.ledger[call.started] !is DistillState.Pending) return@change store
+            val shown = store.underOwnRules(now())
+            if (shown.ledger[call.started] !is DistillState.Pending) return@change store
             val car = call.carId
             if (car != null && !carKnown(car)) {
                 outcome = DistilSave.CarGone
                 return@change store.skipped(call.started, MemoryStore.CAR_DELETED)
             }
-            val checked = MemoryGate.check(changes, store.knownFor(car), car)
+            val checked = MemoryGate.check(changes, shown.knownFor(car), car)
             outcome = DistilSave.Kept(checked)
             store.distilled(call, checked.kept, checked.note, checked.profile)
         }
@@ -128,7 +128,7 @@ class MemoryBook(private val file: MemoryFile, private val copy: UnreadableCopy,
     }
 
     private suspend fun empty(failure: String, emptied: (MemoryStore) -> MemoryStore): Boolean =
-        edit(failure) { KeptMemory(emptied(it.store), marksOnFile()) } && dropCopy()
+        edit(failure) { KeptMemory(emptied(it.store), marksOnFile()).emptied(thisMillisecond()) } && dropCopy()
 
     private suspend fun dropCopy(): Boolean = lock.withLock { attempt("unreadable memory copy not deleted") { copy.drop() } }
 
@@ -141,10 +141,12 @@ class MemoryBook(private val file: MemoryFile, private val copy: UnreadableCopy,
     }
 
     private suspend fun save(before: KeptMemory, edited: KeptMemory, replacing: Boolean) = withContext(NonCancellable) {
-        val next = edited.agedAt(now())
+        val next = edited.tidiedAt(now())
         if (replacing || next.store != before.store || next.marks != before.marks) file.write(memoryJson.encodeToString(MemoryRecord.of(next.store, next.marks)))
         shelf.value = Shelf.Kept(next)
     }
+
+    private fun thisMillisecond(): Instant = Instant.fromEpochMilliseconds(now().toEpochMilliseconds())
 
     private suspend fun writable(failure: String): KeptMemory? {
         val damaged = opened() as? Shelf.Damaged

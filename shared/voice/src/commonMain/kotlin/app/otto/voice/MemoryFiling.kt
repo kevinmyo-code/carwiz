@@ -16,13 +16,13 @@ private val MemoryPart.car: CarId?
     get() = when (this) {
         is MemoryPart.Fact -> memory.car
         is MemoryPart.Note -> note.car
-        is MemoryPart.Trait -> null
+        is MemoryPart.Trait, is MemoryPart.DeletedCall, is MemoryPart.ForgottenItem, is MemoryPart.ForgotEverything -> null
     }
 
 private fun MemoryPart.refiled(car: (CarId) -> CarId): MemoryPart = when (this) {
     is MemoryPart.Fact -> MemoryPart.Fact(memory.refiled(car))
     is MemoryPart.Note -> MemoryPart.Note(note.refiled(car))
-    is MemoryPart.Trait -> this
+    is MemoryPart.Trait, is MemoryPart.DeletedCall, is MemoryPart.ForgottenItem, is MemoryPart.ForgotEverything -> this
 }
 
 private fun MemoryStore.refiled(car: (CarId) -> CarId): MemoryStore =

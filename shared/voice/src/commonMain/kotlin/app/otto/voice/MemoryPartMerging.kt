@@ -9,6 +9,8 @@ internal fun mergedMemoryPart(key: PartKey, older: JsonElement, newer: JsonEleme
     return when (new) {
         is MemoryPart.Fact if old is MemoryPart.Fact && old.memory.kind == new.memory.kind -> MemoryPart.Fact(MemoryHistory.joined(old.memory, new.memory)).body()
         is MemoryPart.Trait if old is MemoryPart.Trait && old.trait.learned > new.trait.learned -> older
-        is MemoryPart.Fact, is MemoryPart.Note, is MemoryPart.Trait -> newer
+        is MemoryPart.ForgottenItem if old is MemoryPart.ForgottenItem && old.at > new.at -> older
+        is MemoryPart.ForgotEverything if old is MemoryPart.ForgotEverything && old.at > new.at -> older
+        is MemoryPart.Fact, is MemoryPart.Note, is MemoryPart.Trait, is MemoryPart.DeletedCall, is MemoryPart.ForgottenItem, is MemoryPart.ForgotEverything -> newer
     }
 }

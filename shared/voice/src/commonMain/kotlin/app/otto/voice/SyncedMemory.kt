@@ -23,7 +23,7 @@ class SyncedMemory(private val book: MemoryBook, private val cars: AccountCars, 
 
     override fun merge(key: PartKey, older: JsonElement, newer: JsonElement): JsonElement? = mergedMemoryPart(key, older, newer)
 
-    override fun editOutlivesDelete(key: PartKey): Boolean = false
+    override fun editOutlivesDelete(key: PartKey): Boolean = true
 
     override suspend fun read(): KeptParts? {
         val names = carNames() ?: return null
@@ -35,7 +35,7 @@ class SyncedMemory(private val book: MemoryBook, private val cars: AccountCars, 
         return book.sync { kept, now -> kept.changed(names, now, change) }?.asParts(names)
     }
 
-    override suspend fun remark(change: (SyncMarks?) -> SyncMarks?): Boolean = book.sync { kept, _ -> change(kept.marks)?.let { kept.copy(marks = it) } } != null
+    override suspend fun remark(change: (SyncMarks?) -> SyncMarks?): Boolean = book.sync { kept, _ -> change(kept.marks)?.let(kept::remarked) } != null
 
     private suspend fun carNames(): CarNames? = try {
         cars.read()

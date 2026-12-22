@@ -14,15 +14,15 @@ internal object MemoryHistory {
 
     fun resolved(issue: Remembered.OpenIssue, at: Instant): Remembered = shown(issue, CallWording(at, issue.text, at, wordsChanged = false, stateChanged = true))
 
-    fun withoutCall(memory: Remembered, call: Instant): Remembered? {
-        if (call !in memory.sources) return memory
-        val left = wordings(memory).filterNot { it.call == call }
+    fun withoutCalls(memory: Remembered, gone: (Instant) -> Boolean): Remembered? {
+        if (memory.sources.none(gone)) return memory
+        val left = wordings(memory).filterNot { gone(it.call) }
         if (left.isEmpty()) return null
-        return memory.showing(left).withoutFollowUpFrom(call)
+        return memory.showing(left).withoutFollowUpFrom(gone)
     }
 
-    private fun Remembered.withoutFollowUpFrom(call: Instant): Remembered =
-        if (this is Remembered.OpenIssue && nextCallAsk?.call == call) copy(nextCallAsk = null) else this
+    private fun Remembered.withoutFollowUpFrom(gone: (Instant) -> Boolean): Remembered =
+        if (this is Remembered.OpenIssue && nextCallAsk?.call?.let(gone) == true) copy(nextCallAsk = null) else this
 
     fun joined(older: Remembered, newer: Remembered): Remembered {
         if (older == newer) return newer
@@ -30,6 +30,20 @@ internal object MemoryHistory {
         val byCall = recordedLast.flatMap(::wordings).associateBy { it.call }
         return newer.showing(byCall.values.sortedBy { it.call }).askingWhatItsLastWordsLeft(listOf(newer, older))
     }
+
+    fun asOne(sameFacts: List<Remembered>): Remembered {
+        val byId = sameFacts.sortedBy { it.id.value }
+        val byCall = byId.flatMap(::wordings).groupBy { it.call }.values.map { it.reduce(::whatOneCallSaid) }
+        return byId.first().showing(byCall.sortedBy { it.call }).askingWhatItsLastWordsLeft(byId)
+    }
+
+    private fun whatOneCallSaid(one: CallWording, other: CallWording) = CallWording(
+        one.call,
+        if (other.wordsChanged && !one.wordsChanged) other.text else one.text,
+        if (other.stateChanged && !one.stateChanged) other.resolved else one.resolved,
+        one.wordsChanged || other.wordsChanged,
+        one.stateChanged || other.stateChanged,
+    )
 
     private fun Remembered.askingWhatItsLastWordsLeft(versions: List<Remembered>): Remembered {
         if (this !is Remembered.OpenIssue) return this

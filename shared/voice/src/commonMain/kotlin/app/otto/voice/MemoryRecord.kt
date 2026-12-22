@@ -16,6 +16,8 @@ internal data class MemoryRecord(
     val ledger: List<LedgerRecord>,
     val profile: List<ProfileRecord> = emptyList(),
     val sync: JsonElement? = null,
+    val forgotten: List<ForgottenRecord> = emptyList(),
+    val emptiedMs: Long? = null,
 ) {
     fun store(): MemoryStore {
         val traits = profile.map(ProfileRecord::trait)
@@ -25,6 +27,8 @@ internal data class MemoryRecord(
             notes.map(CallNoteRecord::note),
             ledger.associate { it.callMs.instant() to it.state() },
             traits.associateBy { it.answer.slot },
+            forgotten.associate { it.item() to it.atMs.instant() },
+            emptiedMs?.instant(),
         )
     }
 
@@ -35,6 +39,8 @@ internal data class MemoryRecord(
             store.ledger.map { (call, state) -> LedgerRecord.of(call, state) },
             store.profile.values.sortedBy { it.answer.slot }.map(ProfileRecord::of),
             marks?.let { memoryJson.encodeToJsonElement(SyncMarks.serializer(), it) },
+            store.forgotten.map { (item, at) -> ForgottenRecord(item.partKey.names, at.toEpochMilliseconds()) },
+            store.emptiedAt?.toEpochMilliseconds(),
         )
     }
 }
@@ -172,6 +178,11 @@ internal data class LedgerRecord(val callMs: Long, val state: String, val attemp
             }
         }
     }
+}
+
+@Serializable
+internal data class ForgottenRecord(val item: List<String>, val atMs: Long) {
+    fun item(): MemoryItem = requireNotNull(memoryItem(item)) { "the memory forgot something unknown" }
 }
 
 private fun Long.instant() = Instant.fromEpochMilliseconds(this)

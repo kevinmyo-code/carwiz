@@ -50,4 +50,10 @@ fun noteKeyAt(callMs: Long) = PartKey(listOf("note", callMs.toString()))
 
 fun traitKey(slot: String) = PartKey(listOf("trait", slot))
 
+fun deletedCallKey(callMs: Long) = PartKey(listOf("deletedCall", callMs.toString()))
+
+fun forgottenKey(forgotten: PartKey) = PartKey(listOf("forgotten") + forgotten.names)
+
+val forgotEverythingKey = PartKey(listOf("forgotEverything"))
+
 fun jsonParts(vararg texts: Pair<PartKey, String>): Parts = texts.associate { (key, text) -> key to Json.parseToJsonElement(text) }

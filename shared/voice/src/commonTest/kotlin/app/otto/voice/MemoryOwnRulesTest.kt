@@ -24,8 +24,8 @@ class MemoryOwnRulesTest {
     fun whatADeletedCallTaughtGoesAgainAndTheMarksStillNameIt() = runTest {
         val phone = phoneHolding(MemoryStore.Empty.copy(ledger = mapOf(callAt(FIRST_CALL) to DistillState.Skipped(MemoryStore.CALL_DELETED))))
         val sent = phoneHolding(wholeMemory).parts()
-        assertEquals(sent, phone.partsItAskedTheMarksFor(sent))
-        assertEquals(setOf(factKey("night"), factKey("shake"), factKey("squeal"), factKey("old"), noteKeyAt(SECOND_CALL)), phone.parts().keys)
+        assertEquals(sent.keys + deletedCallKey(FIRST_CALL), phone.partsItAskedTheMarksFor(sent).keys)
+        assertEquals(setOf(factKey("night"), factKey("shake"), factKey("squeal"), factKey("old"), noteKeyAt(SECOND_CALL), deletedCallKey(FIRST_CALL)), phone.parts().keys)
         assertTrue(phone.texts().values.none { FIRST_CALL.toString() in it.replace("\"learnedMs\":$FIRST_CALL", "") }, phone.texts().toString())
         assertEquals(someMarks, phone.reopened().marks())
         assertEquals(phone.parts(), phone.reopened().parts())
@@ -91,12 +91,12 @@ class MemoryOwnRulesTest {
     }
 
     @Test
-    fun aSavedFactThatIsAYearOldIsNoLongerAPart() = runTest {
+    fun aSavedFactThatIsAYearOldIsAPartUntilThePhoneHasSeenWhatArrived() = runTest {
         val phone = phoneHolding(memoryOf(userFact("Old", today - 366.days), userFact("New")), someMarks)
+        assertEquals(setOf(factKey("Old"), factKey("New")), phone.parts().keys)
+        assertEquals(listOf("New"), phone.store().memories.map { it.text })
+        assertEquals(setOf(factKey("Old"), factKey("New")), phone.partsItAskedTheMarksFor(emptyMap()).keys)
         assertEquals(setOf(factKey("New")), phone.parts().keys)
-        var offered: Parts? = null
-        phone.synced.update(Arriving.Nothing) { kept -> null.also { offered = kept.parts } }
-        assertEquals(setOf(factKey("New")), offered?.keys)
     }
 
     @Test
@@ -128,7 +128,7 @@ class MemoryOwnRulesTest {
         repeat(2) { account.sync(one, two) }
         assertEquals("Shakes at 60", two.store().memories.single { it.id == shake }.text)
         assertEquals(setOf(today, today + 2.hours), one.store().memories.single { it.id == shake }.sources)
-        listOf(account.parts, one.parts(), two.parts()).forEach { parts -> assertTrue("Elm Street" !in parts.toString() && (today + 1.hours).toEpochMilliseconds().toString() !in parts.toString(), parts.toString()) }
+        listOf(account.parts, one.parts(), two.parts()).map { it - deletedCallKey((today + 1.hours).toEpochMilliseconds()) }.forEach { parts -> assertTrue("Elm Street" !in parts.toString() && (today + 1.hours).toEpochMilliseconds().toString() !in parts.toString(), parts.toString()) }
     }
 
     @Test
@@ -144,7 +144,7 @@ class MemoryOwnRulesTest {
         val phone = MemoryPhone(FakeMemoryFile("{not json"))
         assertTrue(phone.book.forgetCall(callAt(FIRST_CALL)))
         phone.take(phoneHolding(memoryOf(winterTyres)).parts())
-        assertEquals(emptyMap(), phone.parts())
+        assertEquals(setOf(deletedCallKey(FIRST_CALL)), phone.parts().keys)
     }
 
     @Test
