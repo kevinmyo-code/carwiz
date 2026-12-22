@@ -38,7 +38,7 @@
   td { overflow-wrap:anywhere; }
   .pair { display:grid; grid-template-columns:repeat(auto-fit, minmax(280px, 1fr)); gap:8px; align-items:start; margin:8px 0; }
   .stack { table-layout:fixed; }
-  .stack th:nth-child(-n+5) { width:18%; }
+  .stack th:nth-child(-n+5) { width:16%; }
   @media (max-width: 760px) {
     .stack thead { display:none; }
     .stack tr { display:block; padding:8px 0; border-bottom:1px solid var(--quiet); }
@@ -73,6 +73,7 @@
   <section id="board" hidden>
     <h2>How often Otto is right</h2>
     <div class="tiles" id="diagnoses"></div>
+    <p class="muted">The score counts gold and silver results. Bronze is only the driver's word. Set aside means that another repair, or scans that disagree with the driver, could explain the result.</p>
     <p class="muted" id="too-few" hidden></p>
     <div class="pair">
       <table>
@@ -87,7 +88,7 @@
 
     <h2>Open cases</h2>
     <table class="stack">
-      <thead><tr><th>Car</th><th>Problem</th><th>Otto's first guess</th><th>Repair</th><th>State</th><th class="num">Days open</th></tr></thead>
+      <thead><tr><th>Car</th><th>Problem</th><th>Otto's first guess</th><th>Repair</th><th>State</th><th>Grade</th><th class="num">Days open</th></tr></thead>
       <tbody id="open-cases"></tbody>
     </table>
 
@@ -227,13 +228,15 @@
     $("diagnoses").replaceChildren();
     tile($("diagnoses"), "First guess right", outOf(d.first_guess));
     tile($("diagnoses"), "In his top three", outOf(d.top_three));
+    tile($("diagnoses"), "Left out, bronze", d.left_out.bronze);
+    tile($("diagnoses"), "Left out, set aside", d.left_out.set_aside);
     tile($("diagnoses"), "Cases waiting", d.open.length);
     $("too-few").textContent = "Too few to quote yet. Wait for about " + d.quotable_at + ".";
     $("too-few").hidden = d.first_guess.decided >= d.quotable_at;
     fill($("by-car"), d.by_car.map((c) => [c.name, outOf(c)]), "No results yet.");
     fill($("by-problem"), d.by_problem.map((p) => [words(p.name), outOf(p)]), "No results yet.");
     fill($("open-cases"), d.open.map((c) => [
-      c.car, c.codes.length ? c.codes.join(", ") : words(c.symptom), words(c.first_guess), c.fixed ? words(c.fixed) : "None yet", caseState(c), c.days_open
+      c.car, c.codes.length ? c.codes.join(", ") : words(c.symptom), words(c.first_guess), c.fixed ? words(c.fixed) : "None yet", caseState(c), c.grade ? words(c.grade) : "None yet", c.days_open
     ]), "No open cases.");
   }
 

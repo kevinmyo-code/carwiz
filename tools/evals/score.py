@@ -10,7 +10,8 @@ It reads OTTO_BACKEND_URL and FEEDBACK_READ_KEY from local.properties at the rep
 tools/feedback/read_feedback.py does. Each row is a problem, then "all". A problem is a code family, the first three
 characters of a code, such as P01 for the fuel and air codes, or the symptom of a case with no codes, such as leak.
 A case with codes in two families counts in each, and once in "all". An open or fixed case is left out, because
-nothing has proved its repair yet. The rule is the one that the backend's /admin page uses, and
+nothing has proved its repair yet. Only gold and silver results count, and the heading says how many bronze and
+set-aside ones are left out. The rule is the one that the backend's /admin page uses, and
 tools/evals/score_cases.json tests both.
 """
 
@@ -32,8 +33,11 @@ ALL = "all"
 OTHER = "other"
 FAMILY_CHARS = 3
 TOP = 3
-RIGHT, WRONG, UNDECIDED, WAITING = "right", "wrong", "undecided", "waiting"
+RIGHT, WRONG, UNDECIDED, WAITING, LEFT_OUT = "right", "wrong", "undecided", "waiting", "left_out"
 WAITING_RESULTS = ("open", "fixed")
+COUNTED_GRADES = ("gold", "silver")
+LEFT_OUT_GRADES = ("bronze", "set_aside")
+UNGRADED = {"scan": "silver", "driver": "bronze"}
 FIRST_GUESS_VERDICTS = {
     "confirmed": {True: RIGHT, False: WRONG},
     "failed": {True: WRONG, False: UNDECIDED},
@@ -68,6 +72,14 @@ def waiting(outcome: dict) -> bool:
     return outcome["result"] in WAITING_RESULTS
 
 
+def earned_grade(outcome: dict) -> str | None:
+    return outcome.get("grade") or UNGRADED.get(outcome["proof"])
+
+
+def counted(outcome: dict) -> bool:
+    return earned_grade(outcome) in COUNTED_GRADES
+
+
 def unmatchable(outcome: dict) -> bool:
     return outcome["ranked"][0] == outcome["fixed"] == OTHER
 
@@ -75,6 +87,8 @@ def unmatchable(outcome: dict) -> bool:
 def first_guess_verdict(outcome: dict) -> str:
     if waiting(outcome):
         return WAITING
+    if not counted(outcome):
+        return LEFT_OUT
     if unmatchable(outcome):
         return UNDECIDED
     return FIRST_GUESS_VERDICTS[outcome["result"]][outcome["fixed"] == outcome["ranked"][0]]
@@ -83,6 +97,8 @@ def first_guess_verdict(outcome: dict) -> str:
 def top_three_verdict(outcome: dict) -> str:
     if waiting(outcome):
         return WAITING
+    if not counted(outcome):
+        return LEFT_OUT
     if unmatchable(outcome) or outcome["result"] != "confirmed":
         return UNDECIDED
     return RIGHT if outcome["fixed"] in outcome["ranked"][:TOP] else WRONG
@@ -96,7 +112,7 @@ def tallies(outcomes: list[dict]) -> dict[str, Tally]:
     found: dict[str, Tally] = {}
     total = Tally()
     for outcome in outcomes:
-        if waiting(outcome):
+        if waiting(outcome) or not counted(outcome):
             continue
         total.add(outcome)
         for problem in problems(outcome):
@@ -116,6 +132,14 @@ def table(scores: dict[str, Tally]) -> str:
     for problem, tally in scores.items():
         lines.append(f"{problem:<{width}}  {rate(tally.first_guess):>11}  {rate(tally.top_three):>11}")
     return "\n".join(lines)
+
+
+def heading(outcomes: list[dict], source: str) -> str:
+    judged = [earned_grade(outcome) for outcome in outcomes if not waiting(outcome)]
+    bronze, set_aside = map(judged.count, LEFT_OUT_GRADES)
+    scored = len(judged) - bronze - set_aside
+    return (f"Otto's diagnosis score over {scored} gold and silver results, {source}. "
+            f"Left out: {bronze} bronze, {set_aside} set aside, {len(outcomes) - len(judged)} open or fixed.")
 
 
 def save(path: Path, outcomes: list[dict]) -> None:
@@ -170,8 +194,7 @@ def main(argv: list[str], path: Path = read_feedback.PROPERTIES) -> int:
         except OSError as error:
             print(f"Could not save the outcomes to {args.save}: {type(error).__name__}.", file=sys.stderr)
             return 1
-    judged = sum(not waiting(outcome) for outcome in outcomes)
-    print(f"Otto's diagnosis score over {judged} judged cases, {source}. {len(outcomes) - judged} open or fixed cases left out.")
+    print(heading(outcomes, source))
     print(table(scores))
     return 0
 

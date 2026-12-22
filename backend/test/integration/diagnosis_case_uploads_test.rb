@@ -54,6 +54,20 @@ class DiagnosisCaseUploadsTest < ActionDispatch::IntegrationTest
     assert_equal [ Time.utc(2026, 12, 19, 12), Time.utc(2027, 1, 5, 9) ], DiagnosisOutcome.pick(:created_at, :uploaded_at)
   end
 
+  test "each grade is stored, and a replacement without one clears it" do
+    %w[gold silver bronze set_aside].each do |grade|
+      upload(kase(**CONFIRMED, grade:))
+
+      assert_includes 200..201, response.status, grade
+      assert_equal grade, DiagnosisOutcome.sole.grade
+    end
+
+    upload(kase(**CONFIRMED))
+
+    assert_response :ok
+    assert_nil DiagnosisOutcome.sole.grade
+  end
+
   test "a confirmed case can be reopened" do
     upload(kase(**CONFIRMED))
 
@@ -137,7 +151,8 @@ class DiagnosisCaseUploadsTest < ActionDispatch::IntegrationTest
       kase(**CONFIRMED, proof: "shop"),
       kase(**CONFIRMED, days_to_result: -1),
       kase(**CONFIRMED, days_to_result: 1.5),
-      kase(platform: "web")
+      kase(platform: "web"),
+      *[ "platinum", "Gold", nil, 1, [ "gold" ] ].map { kase(**CONFIRMED, grade: it) }
     ].each do |bad|
       upload(bad)
 

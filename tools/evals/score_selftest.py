@@ -23,8 +23,8 @@ CASES = json.loads((Path(__file__).resolve().parent / "score_cases.json").read_t
 KEY = "fake-admin-key-for-the-score-self-test"
 
 
-def outcome(codes: list[str], ranked: list[str], fixed: str | None, result: str = "confirmed", symptom: str | None = None) -> dict:
-    return {"codes": codes, "symptom": symptom, "ranked": ranked, "fixed": fixed, "result": result, "car": {"year": 2014, "make": "Toyota"}}
+def outcome(codes: list[str], ranked: list[str], fixed: str | None, result: str = "confirmed", symptom: str | None = None, proof: str | None = "scan", **graded: str) -> dict:
+    return {"codes": codes, "symptom": symptom, "ranked": ranked, "fixed": fixed, "result": result, "proof": proof, **graded, "car": {"year": 2014, "make": "Toyota"}}
 
 
 OUTCOMES = [
@@ -34,9 +34,12 @@ OUTCOMES = [
     outcome(["P0171"], ["vacuum_leak"], "vacuum_leak", result="failed"),
     outcome(["P0301", "P0171"], ["spark_plugs", "ignition_coil", "vacuum_leak"], "ignition_coil"),
     outcome(["P0420"], ["catalyst", "rear_oxygen_sensor"], "catalyst"),
-    outcome([], ["valve_cover_gasket"], "valve_cover_gasket", symptom="leak"),
-    outcome([], ["valve_cover_gasket"], None, result="open", symptom="leak"),
-    outcome(["P0420"], ["catalyst"], "catalyst", result="fixed"),
+    outcome([], ["valve_cover_gasket"], "valve_cover_gasket", symptom="leak", proof="driver", grade="silver"),
+    outcome([], ["valve_cover_gasket"], None, result="open", symptom="leak", proof=None),
+    outcome(["P0420"], ["catalyst"], "catalyst", result="fixed", proof=None),
+    outcome([], ["water_pump"], "water_pump", symptom="leak", proof="driver"),
+    outcome(["P0420"], ["catalyst"], "catalyst", result="failed", proof="driver", grade="bronze"),
+    outcome(["P0301"], ["ignition_coil"], "ignition_coil", grade="set_aside"),
 ]
 
 EXPECTED = """problem  first guess    top three
@@ -102,7 +105,7 @@ def main() -> int:
         saved.write_text(json.dumps(OUTCOMES))
         code, printed = run(["--file", str(saved)], folder / "absent.properties")
         check("a file of outcomes is scored with no settings and no request", code == 0 and EXPECTED in printed and not Backend.seen)
-        check("the heading says how many cases it scored and left out", "over 7 judged cases" in printed and "2 open or fixed" in printed)
+        check("the heading says how many results it scored, and how many it left out by grade", "over 7 gold and silver results" in printed and "Left out: 2 bronze, 1 set aside, 2 open or fixed." in printed)
 
         page = folder / "page.json"
         page.write_text(json.dumps({"outcomes": OUTCOMES, "next": None}))

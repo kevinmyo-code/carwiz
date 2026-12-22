@@ -13,6 +13,7 @@ class DiagnosisScoreboard
     {
       first_guess: score(outcomes.map(&:first_guess_verdict)),
       top_three: score(outcomes.map(&:top_three_verdict)),
+      left_out:,
       by_car: scores_by { [ car_name(it) ] },
       by_problem: scores_by { problems(it) },
       open: open_cases,
@@ -27,6 +28,11 @@ class DiagnosisScoreboard
   def score(verdicts)
     right = verdicts.count(:right)
     { right:, decided: right + verdicts.count(:wrong) }
+  end
+
+  def left_out
+    grades = outcomes.reject(&:waiting?).map(&:earned_grade)
+    DiagnosisOutcome::LEFT_OUT_GRADES.to_h { [ it, grades.count(it) ] }
   end
 
   def scores_by
@@ -45,7 +51,7 @@ class DiagnosisScoreboard
   end
 
   def open_cases
-    waiting = outcomes.select { it.first_guess_verdict == :waiting && it.uploaded_at >= OPEN_FOR.ago }
+    waiting = outcomes.select { it.waiting? && it.uploaded_at >= OPEN_FOR.ago }
     waiting.map do |outcome|
       opened_on = outcome.created_at.to_date
       {
@@ -56,6 +62,7 @@ class DiagnosisScoreboard
         result: outcome.result,
         fixed: outcome.fixed,
         driver_says_fixed: outcome.proof == "driver",
+        grade: outcome.earned_grade,
         opened_on: opened_on.iso8601,
         days_open: (today - opened_on).to_i
       }

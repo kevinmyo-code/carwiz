@@ -4,6 +4,9 @@ class DiagnosisOutcome < ApplicationRecord
   OTHER = "other"
   TOP = 3
   WAITING = %w[open fixed].freeze
+  COUNTED_GRADES = %w[gold silver].freeze
+  LEFT_OUT_GRADES = %w[bronze set_aside].freeze
+  UNGRADED = { "scan" => "silver", "driver" => "bronze" }.freeze
   FIRST_GUESS_VERDICTS = {
     "confirmed" => { true => :right, false => :wrong }.freeze,
     "failed" => { true => :wrong, false => :undecided }.freeze
@@ -15,6 +18,10 @@ class DiagnosisOutcome < ApplicationRecord
   scope :expired, ->(now = Time.current) { where(uploaded_at: ...(now - KEPT_FOR)) }
 
   def first_guess = ranked.first
+
+  def earned_grade = grade || UNGRADED[proof]
+
+  def waiting? = WAITING.include?(result)
 
   def first_guess_verdict
     verdict { FIRST_GUESS_VERDICTS.fetch(result).fetch(fixed == first_guess) }
@@ -30,7 +37,8 @@ class DiagnosisOutcome < ApplicationRecord
   private
 
   def verdict
-    return :waiting if WAITING.include?(result)
+    return :waiting if waiting?
+    return :left_out unless COUNTED_GRADES.include?(earned_grade)
     return :undecided if first_guess == OTHER && fixed == OTHER
     yield
   end

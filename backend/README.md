@@ -146,7 +146,8 @@ Each install may spend `MONTHLY_SPEND_CAP_CENTS` of estimated vendor cost each U
 - A call is one `call_id` of one install in `voice_talks`. A call that talks across midnight UTC counts once in the month and on each day it talked.
 - The per-install spend is the estimate in [the monthly spend cap](#the-monthly-spend-cap), not a bill. The cost per active user divides the last 30 days' estimate by the installs active on those days.
 - `diagnoses` comes from `DiagnosisScoreboard`, over every outcome that the backend keeps. `first_guess` and `top_three` each hold `right` and `decided`, by [the scoring rule](#the-scoring-rule). `by_car` and `by_problem` hold the first guess's `right` and `decided` for each `name`, the most decided first, without the names that have nothing decided. A problem is a code family, the first three characters of a code, such as `P03`, or the symptom of a case with no codes. A case with codes in two families counts in each. A car with no make is `Unknown car`.
-- `diagnoses.open` lists the cases whose `result` is `open` or `fixed`, oldest first. Each holds `car`, `codes`, `symptom`, `first_guess`, `result`, `fixed`, `driver_says_fixed`, `opened_on`, and `days_open`, and no install id. A case leaves the list 90 days after its last upload, `DiagnosisScoreboard::OPEN_FOR`.
+- `diagnoses.left_out` counts the confirmed and failed cases that the scores leave out, as `bronze` and `set_aside`.
+- `diagnoses.open` lists the cases whose `result` is `open` or `fixed`, oldest first. Each holds `car`, `codes`, `symptom`, `first_guess`, `result`, `fixed`, `driver_says_fixed`, `grade`, `opened_on`, and `days_open`, and no install id. A case leaves the list 90 days after its last upload, `DiagnosisScoreboard::OPEN_FOR`.
 - `diagnoses.quotable_at` is 30. Until that many first guesses are decided, the page says that the rate is too early to quote.
 - Google Play test devices stay out of users, calls, charts, top users, diagnoses, signals, and caps, and show only as the `test_devices` count. See [test devices](#test-devices).
 - `app_check` holds which platforms are set up, the switch's date, the phones active in the last 7 days by outcome, and their five commonest reasons. With a date set, it also counts the phones registered since then, how many of them passed, and the five commonest reasons why the others did not.
@@ -408,7 +409,7 @@ A full disk stops the database for every user, so calls and logs each have a dai
 
 A diagnosis outcome is one case: a car's problem, the repair kinds that Otto ranked for it, and what came of the repair. The backend scores how often Otto was right from these cases, as [the eval-set plan](../docs/proposals/eval-set.md#e6-upload-outcomes-and-score-them) describes. Kevin agreed on 2026-12-19 that the phone sends each outcome under **Help improve Otto**.
 
-The phone sends a case with `PUT /diagnosis_outcomes/<outcome_id>` when Otto makes the diagnosis, and again each time the case changes. The `outcome_id` is the phone's id for the case, a UUID such as `7f3c2a10-5b4e-4d8a-9c61-2e0f1a9b7c35`. The body is a JSON object with exactly these fields, and a field with no value is `null`, never left out.
+The phone sends a case with `PUT /diagnosis_outcomes/<outcome_id>` when Otto makes the diagnosis, and again each time the case changes. The `outcome_id` is the phone's id for the case, a UUID such as `7f3c2a10-5b4e-4d8a-9c61-2e0f1a9b7c35`. The body is a JSON object with exactly these fields. A field with no value is `null`, never left out, except `grade`.
 
 | Field | Type |
 | --- | --- |
@@ -418,6 +419,7 @@ The phone sends a case with `PUT /diagnosis_outcomes/<outcome_id>` when Otto mak
 | `ranked` | The repair kinds that Otto ranked, most likely first, 1 to 5 different kinds. |
 | `result` | `open`, `fixed`, `confirmed`, or `failed`. |
 | `fixed`, `proof`, `days_to_result` | What the result allows, as in the next table. |
+| `grade` | How well the result is proven: `gold`, `silver`, `bronze`, or `set_aside`. Left out when the case has no result to grade, and by app versions from before grades. |
 | `app_version`, `platform` | As for a transcript. |
 
 | `result` | Meaning | `fixed` | `proof` | `days_to_result` |
@@ -437,20 +439,34 @@ The phone sends a case with `PUT /diagnosis_outcomes/<outcome_id>` when Otto mak
 
 App versions from before the `PUT` send `POST /diagnosis_outcomes` once, when a scan has confirmed or failed a repair. Its body also holds `outcome_id`, has no `symptom` or `proof`, needs at least one code, and allows only `confirmed` and `failed`. The backend stores it with the proof `scan`. A repeat answers `200` and keeps the first copy.
 
+### The grades
+
+The phone works out the grade, because it holds the scans, the answer, and the maintenance log. `FixGrade` in `shared/garage` holds the rules.
+
+| `grade` | What proves the result |
+| --- | --- |
+| `gold` | A scan proves it. The code is gone and every monitor of the car has finished its test, or the code came back. |
+| `silver` | The code is gone two weeks after the repair, but a monitor has not finished. Or the problem had no code, and the driver says that it is still fixed after two weeks. |
+| `bronze` | Only the driver's word. |
+| `set_aside` | Something else could explain the result. Another repair was logged within 7 days of this one, or the driver says that it did not work while scans two weeks later stay clean. |
+
+A case with no `grade` counts as `silver` when its proof is `scan` and as `bronze` when its proof is `driver`. `DiagnosisOutcome#earned_grade` holds that rule.
+
 ### The scoring rule
 
-The first guess is the first kind in `ranked`. `DiagnosisOutcome` gives each case one verdict on it.
+The first guess is the first kind in `ranked`. `DiagnosisOutcome` gives each case one verdict on it. The first row that fits wins.
 
 | Case | Verdict on the first guess |
 | --- | --- |
 | `open` or `fixed` | Waiting |
+| `bronze` or `set_aside` | Left out |
 | The first guess and `fixed` are both `other` | Undecided, because they may be two different repairs |
 | `confirmed`, and `fixed` is the first guess | Right |
 | `confirmed`, and `fixed` is another kind | Wrong |
 | `failed`, and `fixed` is the first guess | Wrong |
 | `failed`, and `fixed` is another kind | Undecided, because it says nothing about the first guess |
 
-The top three count confirmed cases only, without those where the first guess and `fixed` are both `other`. A case is right when `fixed` is among the first three kinds. `decided` is right plus wrong.
+The top three count confirmed gold and silver cases only, without those where the first guess and `fixed` are both `other`. A case is right when `fixed` is among the first three kinds. `decided` is right plus wrong.
 
 `tools/evals/score.py` holds the same rule in Python. `tools/evals/score_cases.json` lists cases with their expected verdicts, and `test/integration/diagnosis_scoreboard_test.rb` and `tools/evals/score_selftest.py` both run it. Change the rule in both places and in that file together.
 

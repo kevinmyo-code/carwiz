@@ -8,6 +8,7 @@ class DiagnosisScoreboardTest < ActionDispatch::IntegrationTest
   SCORES = {
     "right" => { "right" => 1, "decided" => 1 },
     "wrong" => { "right" => 0, "decided" => 1 },
+    "left_out" => { "right" => 0, "decided" => 0 },
     "undecided" => { "right" => 0, "decided" => 0 },
     "waiting" => { "right" => 0, "decided" => 0 }
   }.freeze
@@ -35,19 +36,34 @@ class DiagnosisScoreboardTest < ActionDispatch::IntegrationTest
 
   SCORE_CASES.each do |score_case|
     test "scores the shared case: #{score_case["name"]}" do
-      keep(**score_case.slice("codes", "symptom", "ranked", "result", "fixed", "proof").symbolize_keys)
+      keep(**score_case.slice("codes", "symptom", "ranked", "result", "fixed", "proof", "grade").symbolize_keys)
 
       board = diagnoses
 
       assert_equal SCORES.values_at(*score_case.values_at("first_guess", "top_three")), board.values_at("first_guess", "top_three")
       assert_equal score_case["first_guess"] == "waiting" ? 1 : 0, board["open"].size
+      assert_equal score_case["first_guess"] == "left_out" ? 1 : 0, board["left_out"].values.sum
     end
   end
 
   test "no outcomes yet is nothing decided, and a rate is quotable from 30" do
     none = { "right" => 0, "decided" => 0 }
 
-    assert_equal({ "first_guess" => none, "top_three" => none, "by_car" => [], "by_problem" => [], "open" => [], "quotable_at" => 30 }, diagnoses)
+    assert_equal({ "first_guess" => none, "top_three" => none, "left_out" => { "bronze" => 0, "set_aside" => 0 }, "by_car" => [], "by_problem" => [], "open" => [], "quotable_at" => 30 }, diagnoses)
+  end
+
+  test "only gold and silver count, and the results left out are counted by grade" do
+    keep(grade: "gold")
+    keep(grade: "silver", fixed: "spark_plugs")
+    keep(grade: "bronze")
+    keep(proof: "driver")
+    keep(grade: "set_aside")
+    keep_open
+
+    board = diagnoses
+
+    assert_equal [ { "right" => 1, "decided" => 2 }, { "bronze" => 2, "set_aside" => 1 } ], board.values_at("first_guess", "left_out")
+    assert_equal [ { "name" => "2006 BMW 330i", "right" => 1, "decided" => 2 } ], board["by_car"]
   end
 
   test "scores show by car and by problem, the most decided first, and a case with codes in two families counts in each" do
@@ -74,9 +90,9 @@ class DiagnosisScoreboardTest < ActionDispatch::IntegrationTest
 
     assert_equal [
       { "car" => "2006 BMW 330i", "codes" => [ "P0301" ], "symptom" => nil, "first_guess" => "ignition_coil", "result" => "open", "fixed" => nil,
-        "driver_says_fixed" => false, "opened_on" => "2026-12-01", "days_open" => 18 },
+        "driver_says_fixed" => false, "grade" => nil, "opened_on" => "2026-12-01", "days_open" => 18 },
       { "car" => "2006 BMW 330i", "codes" => [], "symptom" => "leak", "first_guess" => "valve_cover_gasket", "result" => "fixed", "fixed" => "valve_cover_gasket",
-        "driver_says_fixed" => true, "opened_on" => "2026-12-10", "days_open" => 9 }
+        "driver_says_fixed" => true, "grade" => "bronze", "opened_on" => "2026-12-10", "days_open" => 9 }
     ], board["open"]
     refute_includes board.to_json, @phone.id.first(8)
   end

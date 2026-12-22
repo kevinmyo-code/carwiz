@@ -89,6 +89,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_000050) do
     t.string "symptom", limit: 40
     t.string "proof", limit: 20
     t.datetime "created_at", null: false
+    t.string "grade", limit: 20
     t.index ["install_id", "outcome_id"], name: "index_diagnosis_outcomes_on_install_id_and_outcome_id", unique: true
     t.index ["uploaded_at"], name: "index_diagnosis_outcomes_on_uploaded_at"
     t.check_constraint "days_to_result >= 0", name: "days_to_result_is_not_negative"

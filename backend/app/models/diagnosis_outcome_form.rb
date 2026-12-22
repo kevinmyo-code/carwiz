@@ -5,6 +5,7 @@ module DiagnosisOutcomeForm
   RANKED = 1..5
   RESULTS = %w[confirmed failed].freeze
   PROOFS = %w[scan driver].freeze
+  GRADES = (DiagnosisOutcome::COUNTED_GRADES + DiagnosisOutcome::LEFT_OUT_GRADES).freeze
   LONGEST_DAYS = 3_650
   CAR_RULES = CallTranscriptForm::CAR_RULES.except("codes").freeze
 
@@ -44,7 +45,9 @@ module DiagnosisOutcomeForm
 
   def parse_case(outcome_id, body)
     raise Invalid, "outcome_id is not valid" unless outcome_id?(outcome_id)
-    checked(body, case_rules(body)).merge("outcome_id" => outcome_id)
+    raise Invalid, "grade is not valid" if body.key?("grade") && !grade?(body["grade"])
+    fields = body.except("grade")
+    checked(fields, case_rules(fields)).merge("outcome_id" => outcome_id, "grade" => body["grade"])
   end
 
   def case_rules(body)
@@ -78,6 +81,8 @@ module DiagnosisOutcomeForm
   def case_result?(value) = RESULT_RULES.key?(value)
 
   def proof?(value) = PROOFS.include?(value)
+
+  def grade?(value) = GRADES.include?(value)
 
   def driver_or_absent?(value) = value == "driver" || absent?(value)
 
