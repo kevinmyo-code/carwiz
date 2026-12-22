@@ -61,7 +61,7 @@ Kevin decided to keep voice turn data for training, QA, and audit, as text only.
 A turn record rides on the call's transcript upload, described in [transcript upload](#transcript-upload). It is not a separate upload.
 
 - `CallLog` in `shared/voice` wraps the call's `VoiceLog`. Each app builds one per call and hands it to the vendors and to `OttoCall`, so every line that the call writes to the debug log is also kept with its call time in milliseconds. That covers the turn marks (end of turn, speech-to-text tail, model first token, first audio after the last word, tool time, barge-in, fillers and acknowledgements), the vendor lines (the voice route, `bedrock_call` timings and token counts), and every error with its cause.
-- Turn marks reach the kept log through `TurnMarkLog.withFullArgs`, so a tool call is kept with every argument as JSON. The debug log keeps showing most arguments only as `given`.
+- Turn marks reach the kept log through `TurnMarkLog.withFullArgs`, so a tool call is kept with every argument as JSON, except a guest car's VIN, which is kept only as `given`. The debug log keeps showing most arguments only as `given`.
 - The log keeps the first 4,000 lines of a call, each cut to 500 characters. The text of each turn is the transcript's own lines.
 - `PastCall` holds the log only while its `TrainingCopy` is `Due`. A call saved while "Help improve Otto" is off keeps no log, and the log is dropped from the phone once the call is `Sent` or `Refused`, so a year of call history does not carry it.
 - Rails stores the log in the `log` column of `call_transcripts`, withholds any line that holds a VIN, and counts the withheld lines in `log_withheld`. The admin read, `GET /call_transcripts/:id` with the `FEEDBACK_READ_KEY` admin header, returns it. See [the backend readme](../backend/README.md#call-transcripts).
@@ -250,6 +250,16 @@ Kevin ruled on 2026-12-12, in #93, that Otto needs a car's critical details befo
 - `ExactCar` in `shared/model` says whether the variant is settled. It is `Resolved` when the engine code is known and the VIN decode has no warning, `Doubtful` when the engine code comes from a decode with a wrong check digit or a doubtful model year, `Ambiguous` when there is no engine code and a source offers two or more candidates, and `Unknown` otherwise. Only the VIN feeds it today, so `Ambiguous` waits for a source that lists what was sold, such as the EPA data. `CarSetup` takes the candidates and the decode warnings and works out `ExactCar` itself. A warned decode adds a caveat line to the car facts and to the consult facts, and a doubtful engine is never told as known. The car facts give the build and one line for the state: an ambiguous car lists the candidates and tells Otto to ask one question that names them and never guess.
 - vPIC has quotas and rate limits that NHTSA does not publish. vPIC decodes model years from 1981 on.
 - `Vin.toString` prints only the last four characters, so a logged scan or result never holds the whole VIN. The raw ELM327 log under `Otto/Elm` hides the VIN reply too: it logs only that the reply was hidden and how long it was. That includes a late reply, a reply to a read that was cancelled, and a VIN reply that arrives as the answer to the next command.
+
+### The VIN of a guest car
+
+The user can say or type the VIN of a car they may buy, before or after the adapter reads that car.
+
+- `use_another_car` takes an optional `vin`. `VinText.read` in `shared/model` drops spaces, dashes, and other separators and turns the text into a `Vin`. Text that is not a VIN still switches the call to the guest car, and the answer asks the user to check it. The answer never repeats the text.
+- `GuestReads.lookUp` returns a `GuestVin`. `OwnCar` means that the VIN belongs to a car in the garage, so the call does not switch and Otto offers that car. `LookedUp` holds a `VinLookup`: `Decoded` with any warnings, `UnknownVin`, or `Failed`. `GarageGuestReads` implements it over `VinDecoder`. `CallCarTools` gives a lookup 8 seconds, inside the 10-second tool limit, and then answers `Failed` with `TooSlow`.
+- `GuestCar.vinCheck` compares the given VIN with the one the adapter read: `NoneGiven`, `NotReadYet`, `CarGaveNone`, `Matches`, or `Differs`. On `Differs`, the guest car's details come from the VIN the car gave, and the warning leads the facts of a car the user may buy.
+- `GuestCar.retold` decides whether new details are about the same guest car. A changed VIN is another car, and its scan is dropped, unless the new VIN is the one the scan read. A first VIN given after a scan keeps the scan, so the two can be compared.
+- `OttoGraph.guestReads` is open to both apps, so a screen can look a VIN up with the same port and start a call with the result in `CallCar.Guest`.
 
 ### The odometer from the car
 

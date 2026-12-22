@@ -151,11 +151,13 @@ Turn **Recall alerts** off in **Settings** to stop recall notifications. The ser
 You can ask Otto about a car that is not yours, such as a friend's car or a car you might buy. Otto calls it a guest car. A guest car is never added to your garage, and nothing Otto reads from it is saved on your phone, with one exception: if the adapter reads a VIN that belongs to a car in your garage, the scan is saved on that car as usual.
 
 - What you tell Otto about the guest car, such as its make, model, and year, goes to Otto's language model during the call, like your own car's facts.
-- If the adapter reads the guest car, Otto sends its VIN straight from your phone to NHTSA's vPIC service to learn the make, model, and year, as it does for your own cars. Otto keeps the decoded details in memory for the call only. It keeps the VIN in the phone's memory, so that it knows the car again and saves none of its scans after the call. That VIN is gone when the app stops or when you delete your data. It does not send the VIN to our server, Cartesia, Amazon, or Google.
+- If you give Otto the guest car's VIN, or the adapter reads it, Otto sends it straight from your phone to NHTSA's vPIC service to [decode it](#vin-decoding-from-your-phone-to-the-us-government), as it does for your own cars. Otto keeps the decoded details in memory for the call only, and they go to Otto's language model during the call.
+- Otto keeps a VIN that the adapter reads in the phone's memory, so that it knows the car again and saves none of its scans after the call. That VIN is gone when the app stops or when you delete your data. Otto does not send it to our server, Cartesia, Amazon, or Google.
+- A VIN that you say or type in a call is part of your words. Like the rest of what you say, it goes to the services that run the call, and it stays in the call's transcript on your phone. When **Help improve Otto** is on, our server drops any line of the transcript that looks like it holds a VIN.
 - The guest car's trouble codes, freeze frame, monitor results, and live readings go to Otto's language model during the call, as your own car's do.
 - The guest car's odometer reading, if the car reports it, goes to Otto's language model during the call. For a car you might buy, Otto also reads how far it has been driven and how many times it has warmed up since its trouble codes were last cleared, and that goes to the language model too. The app saves none of these figures, except in the call's transcript, which keeps whatever Otto says aloud.
 - Recall lookups for the guest car send only its make, model, and year, as for your own cars.
-- The debug log notes only whether the guest car's VIN was read. It never holds the VIN, a hash of it, or the guest car's make and model.
+- The debug log notes only whether the guest car's VIN was read or given. It never holds the VIN, a hash of it, or the guest car's make and model.
 - The call's transcript is kept like any other call. Past calls shows the guest car's make, model, and year as the car the call was about.
 
 ### When you open the home screen, to our server and Amazon Bedrock
