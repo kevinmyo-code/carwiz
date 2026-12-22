@@ -22,6 +22,7 @@ internal fun SavedCar.pieces(): List<CarPiece> = buildList {
     maintenance.intervals.mapTo(this) { (item, interval) -> CarPiece.Interval(item, interval) }
     maintenance.notKnown.mapTo(this) { (item, at) -> CarPiece.ServiceNotKnown(item, at) }
     maintenance.offeredAt?.let { add(CarPiece.QuickCheck(it)) }
+    receivedAt?.let { add(CarPiece.Received(it)) }
     addAll(maintenance.loggedPieces())
     scans.mapTo(this, CarPiece::Scanned)
     clears.mapTo(this, CarPiece::Cleared)

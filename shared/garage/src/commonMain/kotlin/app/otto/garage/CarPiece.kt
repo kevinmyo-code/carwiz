@@ -38,6 +38,8 @@ internal sealed interface CarPiece {
 
     data class QuickCheck(override val at: Instant) : Noted
 
+    data class Received(override val at: Instant) : Noted
+
     data class Logged(val entry: ServiceEntry, val copies: Int) : CarPiece {
         companion object {
             const val MOST_COPIES = 100

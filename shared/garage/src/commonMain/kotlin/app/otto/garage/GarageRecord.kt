@@ -163,6 +163,8 @@ internal data class CarRecord(
     val nameByOtto: Boolean? = null,
     val counted: JsonElement? = null,
     val buildFactsToldAt: Long? = null,
+    val receivedAt: Long? = null,
+    val sent: JsonElement? = null,
 ) {
     fun car() = SavedCar(
         CarId(id),
@@ -178,6 +180,8 @@ internal data class CarRecord(
         diagnoses().orEmpty(),
         syncedAs?.let(::AccountCarId),
         buildFactsToldAt = buildFactsToldAt?.let(Instant::fromEpochMilliseconds),
+        receivedAt = receivedAt?.let(Instant::fromEpochMilliseconds),
+        sent = sent.readOrNull(SentCarRecord.serializer())?.sent(),
     ).let { it.named(name, byOtto = nameByOtto ?: it.nameFitsDetails) }
 
     fun problems(): List<GarageProblem> =
@@ -186,11 +190,12 @@ internal data class CarRecord(
     fun dropped(): List<DroppedPart> = listOfNotNull(
         decode?.takeIf { decode() == null }?.let { DroppedPart("VIN decode of car $id") },
         counted?.takeIf { counted() == null }?.let { DroppedPart("counted distance of car $id") },
+        sent?.takeIf { it.readOrNull(SentCarRecord.serializer())?.sent() == null }?.let { DroppedPart("transfer link of car $id") },
     )
 
     fun losesSyncedParts(): Boolean = of(car()).synced() != synced()
 
-    private fun synced() = copy(decode = null, nameByOtto = null, counted = null)
+    private fun synced() = copy(decode = null, nameByOtto = null, counted = null, sent = null)
 
     private fun counted(): CountedDistance? = counted.readOrNull(CountedDistanceRecord.serializer())?.counted()
 
@@ -246,6 +251,8 @@ internal data class CarRecord(
             car.nameByOtto.takeIf { car.name != UNNAMED_CAR },
             car.odometers.counted?.let { recordJson.encodeToJsonElement(CountedDistanceRecord.serializer(), CountedDistanceRecord.of(it)) },
             car.buildFactsToldAt?.toEpochMilliseconds(),
+            car.receivedAt?.toEpochMilliseconds(),
+            car.sent?.let { recordJson.encodeToJsonElement(SentCarRecord.serializer(), SentCarRecord.of(it)) },
         )
     }
 }

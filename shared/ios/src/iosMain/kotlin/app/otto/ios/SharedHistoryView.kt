@@ -17,6 +17,7 @@ class SharedHistoryView internal constructor(
     val health: HealthTimelineView?,
     val table: LogbookTableView,
     val leftOut: List<String>,
+    val fromEarlierOwnerSeconds: Double?,
 )
 
 sealed class SharedVinView
@@ -38,6 +39,7 @@ internal fun sharedHistoryView(car: SavedCar, share: HistoryShare, units: Units,
         health = shared.health?.let { timelineView(it, car.details.make) },
         table = logbookTableView(shared.rows, LogbookFilter.All, units, now) { null },
         leftOut = shared.leftOut.sorted().map { it.name },
+        fromEarlierOwnerSeconds = shared.fromEarlierOwner?.let(::epochSeconds),
     )
 }
 

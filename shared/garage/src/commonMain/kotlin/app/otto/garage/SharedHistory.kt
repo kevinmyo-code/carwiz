@@ -21,6 +21,7 @@ data class SharedHistory(
     val health: HealthTimeline?,
     val rows: List<LogbookRow>,
     val leftOut: Set<LeftOut>,
+    val fromEarlierOwner: Instant? = null,
 ) {
     val entries: Int get() = rows.count { it is LogbookRow.Service }
     val isEmpty: Boolean get() = rows.isEmpty() && health == null
@@ -33,6 +34,7 @@ fun SavedCar.sharedHistory(share: HistoryShare, now: Instant, zone: TimeZone): S
     health = if (share.health) healthTimeline(now, zone) else null,
     rows = logbook().mapNotNull { it.sharedAs(share) },
     leftOut = leftOut(share),
+    fromEarlierOwner = receivedAt,
 )
 
 private fun SavedCar.leftOut(share: HistoryShare): Set<LeftOut> = buildSet {
