@@ -20,6 +20,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -48,15 +49,16 @@ class GiveActions(
 @Composable
 fun rememberGiveActions(desk: HandoverDesk, car: SavedCar, onDelete: (() -> Unit)?): GiveActions {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val title = stringResource(R.string.give_send)
     val model = carModel(car)
-    return remember(desk, car.id, model, onDelete) {
+    return remember(desk, car.id, model, onDelete, resources) {
         GiveActions(
             giving = desk.giving,
             onLook = { desk.look(car.id) },
             onMake = { desk.send(car.id) },
             onSend = { address ->
-                val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, context.getString(R.string.give_message, model, address))
+                val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, resources.getString(R.string.give_message, model, address))
                 context.startActivity(Intent.createChooser(send, title))
             },
             onCancel = { desk.cancel(car.id) },
