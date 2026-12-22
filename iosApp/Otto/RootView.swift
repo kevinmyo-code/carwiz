@@ -105,6 +105,8 @@ struct RootView: View {
                 HomeScreen(
                     garage: garage.shown,
                     callLive: call.live,
+                    rateAsk: pastCalls.shown.rateAsk,
+                    onRate: pastCalls.rate,
                     onCall: call.call,
                     onPick: { car in
                         guard !call.live else { return }

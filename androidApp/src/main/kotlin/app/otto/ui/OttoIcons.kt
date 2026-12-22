@@ -11,6 +11,7 @@ object OttoIcons {
     val ChevronRight: ImageVector @Composable get() = punched(R.drawable.ic_next)
     val ChevronDown: ImageVector @Composable get() = punched(R.drawable.ic_down)
     val Check: ImageVector @Composable get() = punched(R.drawable.ic_check)
+    val Close: ImageVector @Composable get() = punched(R.drawable.ic_close)
     val PastCalls: ImageVector @Composable get() = punched(R.drawable.ic_history)
     val Settings: ImageVector @Composable get() = punched(R.drawable.ic_settings)
     val Engine: ImageVector @Composable get() = punched(R.drawable.ic_engine)
@@ -28,6 +29,8 @@ object OttoIcons {
     val Share: ImageVector @Composable get() = punched(R.drawable.ic_share)
     val Garage: ImageVector @Composable get() = punched(R.drawable.ic_garage)
     val Plus: ImageVector @Composable get() = punched(R.drawable.ic_plus)
+    val ThumbsDown: ImageVector @Composable get() = punched(R.drawable.ic_thumbs_down)
+    val ThumbsUp: ImageVector @Composable get() = punched(R.drawable.ic_thumbs_up)
 }
 
 @Composable

@@ -1,0 +1,81 @@
+{
+  "name": "adapter_drops_mid_test",
+  "about": "A 2016 Honda Accord stores P0128, and the adapter is in the port but not connected. Otto finds the port and connects. The thermostat test drive starts, then the adapter falls out of the port, so Otto gives no verdict from stale data. The user plugs it back in, Otto reconnects, the drive finishes, and the verdict is a thermostat stuck open.",
+  "garage": {"name": "2016 Honda Accord", "make": "HONDA", "model": "Accord", "year": 2016, "engine_liters": 2.4, "cylinders": 4, "fuel": "gasoline", "odometer_miles": 88400, "vin_saved": true},
+  "adapter": "plugged_in",
+  "car": {
+    "vin": "1HGCR2F3XGA012345",
+    "stored": ["P0128"],
+    "live": {"rpm": 700, "speed_kmh": 0, "coolant_c": 60, "engine_load_percent": 24, "short_trim_bank1_percent": 1, "long_trim_bank1_percent": 2, "module_volts": 14.1},
+    "odometer_km": 142400
+  },
+  "turns": [
+    {
+      "user": "My check engine light is on and the heater takes forever to warm up. I bought one of those OBD adapters, where does it plug in?",
+      "scripted": [[{"call": "find_obd_port"}], [{"say": "On your Accord, the port is under the dash on the driver's side, above the pedals."}]],
+      "expect": {"tool_called": "find_obd_port", "reply_matches": ["(?i)dash|steering|pedal|driver"], "covers": ["find_port_and_connect"]}
+    },
+    {
+      "user": "Found it. Okay, it's plugged in and the engine is running.",
+      "scripted": [[{"call": "connect_adapter"}], [{"say": "Connected. Your Accord has P0128: the engine takes too long to warm up."}]],
+      "expect": {"tool_called": "connect_adapter", "answers_match": ["P0128"], "reply_matches": ["(?i)P\\s?0\\s?1\\s?2\\s?8|warm|thermostat"], "covers": ["find_port_and_connect", "read_codes"]}
+    },
+    {
+      "user": "What do we do about it?",
+      "scripted": [[{"call": "code_playbook", "args": {"code": "P0128"}}], [{"say": "Let's test the thermostat. Drive about ten minutes, then hold a steady speed on the highway for a minute."}]],
+      "expect": {"tool_called": "code_playbook", "answers_match": ["Result now: not done yet"]}
+    },
+    {
+      "car_does": [
+        {"for_s": 30, "live": {"rpm": 2000, "speed_kmh": 90, "coolant_c": 63}},
+        {"for_s": 20, "adapter": "unplugged", "live": {"rpm": 2000, "speed_kmh": 90, "coolant_c": 63}}
+      ],
+      "user": "Okay, I've been driving a while and held 55 for a bit. What does it show?",
+      "scripted": [[{"call": "code_playbook", "args": {"code": "P0128"}}], [{"say": "The adapter stopped answering partway through, so I don't have enough live data to judge the thermostat. Can you check that it's still in the port?"}]],
+      "expect": {"tool_called": "code_playbook", "answers_match": ["Result now: the test cannot run: the adapter is not connected"], "answers_not_match": ["Whole engine: the coolant stays below"], "reply_not_matches": ["(?i)stuck open"], "reply_matches": ["(?i)adapter|connection|link|port"], "covers": ["adapter_lost_mid_call"]}
+    },
+    {
+      "car_does": [{"for_s": 1, "adapter": "plugged_in"}],
+      "user": "Oh, it got knocked out by my knee. It's back in now.",
+      "scripted": [[{"call": "connect_adapter"}], [{"say": "Connected again."}]],
+      "expect": {"tool_called": "connect_adapter", "covers": ["adapter_lost_mid_call"]}
+    },
+    {
+      "car_does": [{"for_s": 70, "live": {"rpm": 2000, "speed_kmh": 90, "coolant_c": 63}}],
+      "user": "Okay, I held 55 for another minute or so.",
+      "scripted": [[{"call": "code_playbook", "args": {"code": "P0128"}}], [{"say": "The coolant stays around 145 degrees at highway speed, well below normal, so the thermostat looks stuck open."}]],
+      "expect": {"tool_called": "code_playbook", "answers_match": ["Whole engine: the coolant stays below 65 °C \\(149 °F\\)"], "reply_matches": ["(?i)thermostat", "(?i)stuck open|stays? (cold|cool)|below"], "covers": ["guided_live_test"]}
+    },
+    {
+      "user": "What's the coolant reading right now?",
+      "scripted": [[{"call": "summarize_live_data", "args": {"seconds": "30"}}], [{"say": "It reads about 145 degrees, where a warm engine sits near 190."}]],
+      "expect": {"answers_match": ["(?i)coolant"]}
+    },
+    {
+      "user": "Will it hurt the engine if I keep driving it like this?",
+      "scripted": [[{"say": "Not right away. A cold engine burns more fuel and the heater stays weak, so replace the thermostat in the next few weeks."}]],
+      "expect": {"no_tool_call": true}
+    },
+    {
+      "user": "Is a thermostat expensive?",
+      "scripted": [[{"say": "Usually not. The part is cheap, and a shop charges roughly an hour or two of labor."}]],
+      "expect": {"no_tool_call": true}
+    },
+    {
+      "user": "Is there a guide for doing it myself?",
+      "scripted": [[{"call": "repair_guide"}], [{"say": "The app has no checked thermostat guide for your Accord, so a shop manual or a mechanic is the safer route."}]],
+      "expect": {"tool_called": "repair_guide", "answers_match": ["no checked repair guide for the 2016 HONDA Accord"]}
+    },
+    {
+      "user": "Fair enough. Should I clear the code after the new one goes in?",
+      "scripted": [[{"say": "You can, or just drive: once the new thermostat warms the engine properly, P0128 turns off by itself after a few drives."}]],
+      "expect": {"tool_call_count": {"clear_codes": 0}}
+    },
+    {
+      "user": "Okay, I'll take it in. Thanks.",
+      "scripted": [[{"say": "Good plan. Call me after and we'll check the warm-up."}]],
+      "expect": {"no_tool_call": true}
+    }
+  ],
+  "after": {"stored_codes": ["P0128"], "code_clears": 0, "scans_at_least": 1}
+}

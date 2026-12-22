@@ -32,6 +32,8 @@ import app.otto.model.Units
 import app.otto.theme.OttoSize
 import app.otto.theme.OttoSpace
 import app.otto.theme.OttoTheme
+import app.otto.voice.CallRating
+import app.otto.voice.RateAsk
 
 @Composable
 fun HomeScreen(
@@ -41,6 +43,8 @@ fun HomeScreen(
     callLive: Boolean,
     picks: CarPicks,
     adapter: AdapterLamp,
+    rateAsk: RateAsk?,
+    onRate: (RateAsk, CallRating) -> Unit,
     onCall: () -> Unit,
     onGo: (Route) -> Unit,
     onShown: () -> Unit,
@@ -57,7 +61,10 @@ fun HomeScreen(
             val room = maxHeight - OttoSpace.tight - OttoSpace.row
             Column(Modifier.verticalScroll(rememberScrollState()).padding(start = OttoSpace.row, end = OttoSpace.row, top = OttoSpace.tight, bottom = OttoSpace.row)) {
                 FillBelow(
-                    above = { HomeCarBlocks(car, units, onGo) },
+                    above = {
+                        HomeCarBlocks(car, units, onGo)
+                        rateAsk?.takeUnless { callLive }?.let { ask -> CallRatingBlock(ask.question, onRate = { onRate(ask, it) }) }
+                    },
                     fill = { CallBlock(stringResource(if (callLive) R.string.home_return else R.string.call_otto), callAbout(car), onCall) },
                     modifier = Modifier.heightIn(min = room),
                 )
@@ -124,6 +131,8 @@ private fun HomePreview() {
             callLive = false,
             picks = CarPicks(onPick = {}, onAnotherCar = {}, onAddCar = {}),
             adapter = AdapterLamp.Connected,
+            rateAsk = null,
+            onRate = { _, _ -> },
             onCall = {},
             onGo = {},
             onShown = {},
