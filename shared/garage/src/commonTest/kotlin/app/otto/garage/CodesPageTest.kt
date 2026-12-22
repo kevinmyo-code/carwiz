@@ -1,13 +1,20 @@
 package app.otto.garage
 
 import app.otto.model.CarId
+import app.otto.obd.DebugLog
 import app.otto.obd.DtcCode
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.job
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
@@ -25,7 +32,12 @@ class CodesPageTest {
     private val saved = SavedGarage(GarageStore(MemoryFile(), KeptCopies()))
     private val p0133 = listOf(DtcCode.parse("P0133")!!)
 
-    private suspend fun TestScope.page(shown: CarId = civic, connected: Boolean = true): CodesPage {
+    private suspend fun TestScope.page(
+        shown: CarId = civic,
+        connected: Boolean = true,
+        screen: CoroutineScope = backgroundScope,
+        log: DebugLog = DebugLog.Off,
+    ): CodesPage {
         saved.update { it.add(corolla, "Corolla", corollaVin).add(civic, "Civic", civicVin) }
         val watch = CarWatch(
             backgroundScope,
@@ -40,9 +52,10 @@ class CodesPageTest {
             newId = { CarId("new") },
             decoder = vinNeverDecodes,
             drives = DriveBook(MemoryDriveFiles()),
+            log = log,
         )
         if (connected) watch.scanning.read(obdLink, target = null)
-        return watch.codesPage(shown, backgroundScope)
+        return watch.codesPage(shown, screen)
     }
 
     private fun sent(command: String) = radio.links.sumOf { link -> link.sent.count { it == command } }
@@ -80,6 +93,32 @@ class CodesPageTest {
         page.scan()
         assertEquals(CodesStep.ScanFailed(ScanMiss.AnotherCar), settled(page))
         assertEquals(scansBefore, car(corolla).scans)
+    }
+
+    @Test
+    fun aScanWhoseEngineAnswerIsDamagedSaysTheCodesWereNotReadAndKeepsTheOldOnes() = runTest {
+        radio.replies += mapOf("0101" to "410181076500")
+        val page = page()
+        radio.links.last().replies += "03" to "7F0378\r4300"
+        page.scan()
+        assertEquals(CodesStep.ScanFailed(ScanMiss.CodesNotRead), settled(page))
+        assertEquals(codes("P0133"), car().scans.last().reads.stored)
+    }
+
+    @Test
+    fun leavingTheScreenDuringTheCheckKeepsTheVinOutOfTheUploadedLog() = runTest {
+        val uploads = PendingLog(now = { at(0) }).apply { collect(true) }
+        radio.slowReplies = SlowReplies(backgroundScope, mapOf("0902" to 300.milliseconds))
+        val screen = CoroutineScope(backgroundScope.coroutineContext + Job(backgroundScope.coroutineContext.job))
+        val page = page(screen = screen, log = uploads)
+        advanceTimeBy(5.seconds)
+        page.askToClear()
+        advanceTimeBy(100.milliseconds)
+        assertEquals("0902", radio.links.last().sent.last())
+        screen.cancel()
+        advanceTimeBy(1.minutes)
+        val vinInHex = vinReply(civicVin).second.substringAfter("490201").take(6)
+        assertEquals(emptyList(), checkNotNull(uploads.take("batch")).lines.filter { vinInHex in it.text })
     }
 
     @Test

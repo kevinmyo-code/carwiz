@@ -27,4 +27,31 @@ class VinHashTest < ActiveSupport::TestCase
   test "real car talk is not a VIN" do
     CarTalk::WITHOUT_A_VIN.each { refute VinHash.in_text?(it), it }
   end
+
+  test "a split VIN is found in either case, at the end of a run, and next to punctuation" do
+    [
+      "1hg cm826 33a004352",
+      "2009 1HG CM826 33A004352",
+      "civic-1HG-CM826-33A004352",
+      "(1HG CM826 33A004352)",
+      "1HG CM826 33A004352, 48000 miles",
+      "1 1 1HG CM826 33A004352"
+    ].each { assert VinHash.in_text?(it), it }
+  end
+
+  test "chunks that a VIN cannot hold are not joined into one" do
+    [
+      "v1.1HG CM826 33A004352",
+      "1HG CM826 33A004352B",
+      "1HG CM826 33A0043521",
+      "1HG CM826 33A00435B",
+      "1HG  CM826 33A004352",
+      "1HG.CM826.33A004352",
+      "1HG CM826 33AO04352",
+      "FORD 1HG CM826 33A00",
+      "HGCM 1826 33A004352",
+      "12345 67890 1234567",
+      "1234567890123 A 4352"
+    ].each { refute VinHash.in_text?(it), it }
+  end
 end

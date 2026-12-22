@@ -8,7 +8,7 @@ class InstallsController < ApplicationController
   rate_limit_by_address to: SIGN_UPS_PER_HOUR, within: 1.hour, only: :create
 
   def create
-    device = params.fetch(:device, "phone")
+    device = request_body.fetch("device", "phone")
     return render json: { error: "device must be one of #{DECLARED_DEVICES.join(", ")}" }, status: :bad_request unless DECLARED_DEVICES.include?(device)
 
     registered, token = Install.register(device:)
