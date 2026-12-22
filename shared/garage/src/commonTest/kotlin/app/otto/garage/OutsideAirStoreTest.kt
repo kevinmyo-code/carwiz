@@ -23,7 +23,7 @@ class OutsideAirStoreTest {
     @Test
     fun aRefreshThatDiffersOnlyInTheOutsideAirAddsNoScan() {
         val garage = Garage().add(civic, "Civic", scans = listOf(scanIn(1_000, OutsideAir(celsius = 4.0))))
-        assertEquals(1, garage.refresh(scanIn(2_000, OutsideAir(celsius = 9.0)), lastRead = civic).car(civic)!!.scans.size)
+        assertEquals(1, garage.refresh(scanIn(2_000, OutsideAir(celsius = 9.0)), onAdapter = civic).car(civic)!!.scans.size)
     }
 
     @Test
