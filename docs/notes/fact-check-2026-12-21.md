@@ -2,7 +2,7 @@
 
 Kevin asked for a check that tries to prove Otto's playbooks, test thresholds, and repair guides wrong. This note lists what the check covered, what it changed, the source for each change, and what is still open.
 
-For each claim that Otto speaks, the check looked for a page that contradicts it. A maker's own manual, bulletin, or recall beat every other page. A clear contradiction was fixed. Mixed evidence, and any change that would alter a test's verdict or a reminder, went to [the list for Kevin](#left-for-kevin).
+For each claim that Otto speaks, the check looked for a page that contradicts it. A maker's own manual, bulletin, or recall beat every other page. A clear contradiction was fixed. Mixed evidence, and any change that would alter a test's verdict or a reminder, went to Kevin. [He picked five changes](#kevins-picks), and [two items](#left-for-kevin) stay open.
 
 ## What was checked
 
@@ -12,7 +12,7 @@ For each claim that Otto speaks, the check looked for a page that contradicts it
 | Repair guides, leak spots, and owner reports | 99 | 33 | 61 | 5 |
 | BMW engine codes and their bulletins | 19 | 15 | 4, in PR 589 | 0 |
 
-NHTSA has no full copy of 8 of the 28 bulletins, so the check read NHTSA's summary of those.
+NHTSA has no full copy of 8 of the 28 bulletins. Five of them were read in full later, in copies of the makers' manuals at charm.li. For the other three, the check read NHTSA's summary.
 
 The check also read every playbook, live test, and service interval, and changed the text of 13. It compared the 2,674 maker code titles between makers by script, compared Ford's with Ford's own list, and looked up about 250 by hand. [Maker code meanings](#maker-code-meanings) has the result.
 
@@ -26,6 +26,7 @@ The check also read every playbook, live test, and service interval, and changed
 | Brake switch codes P0719 and P0724: nothing about driving without brake lights. | If the brake lights never come on, do not drive. If they never go off, the car may shift out of Park without the pedal, so set the parking brake. | Recalls [Subaru 19V-149](https://api.nhtsa.gov/recalls/campaignNumber?campaignNumber=19V149000), [Nissan 19V-235](https://api.nhtsa.gov/recalls/campaignNumber?campaignNumber=19V235000), and [Hyundai 15V-759](https://api.nhtsa.gov/recalls/campaignNumber?campaignNumber=15V759000) |
 | Cam timing codes with a rattle: "have it checked soon". | Stop and have the car towed. A chain or belt that jumps can let the valves hit the pistons. | [MechanicBase](https://mechanicbase.com/trouble-code/p0017/), [YourMechanic](https://www.yourmechanic.com/article/p0016-obd-ii-trouble-code-camshaft-position-a-camshaft-position-correlation-bank-1-by-jay-safford) |
 | Clean the throttle body with throttle body cleaner. | Wipe it with a dampened cloth, with the engine and ignition off. Never spray an electronic throttle or push its plate with the key on. | [MOTOR, November 2016](https://www.motor.com/wp-content/uploads/4_ForeignService_1116.pdf), [Vehicle Service Pros](https://www.vehicleservicepros.com/tsbs/article/53093232/dirty-little-secret-2016-06-27) |
+| Guide pages on the screen said nothing about exhaust fumes, and one B58 guide said to open the garage door and start the engine. | Every guide that runs the engine carries the warning, on calls and on its page. | The CDC page above |
 | Boost leak test: no limits. | Engine off, oil cap off, air in slowly, never past the tester's limit. | [The leak spot sources](vacuum-leak-spots.md) |
 
 ## Repair guides
@@ -39,7 +40,8 @@ All 15 guides changed. [The guide notes](repair-guides.md#facts-from-other-pages
 - The N52 valve cover guide listed aluminum bolts for every car. They fit only the early metal cover.
 - The N52 oil filter housing guide allowed an abrasive pad. GM says that the grit has damaged engines.
 - The XJ guides missed the special crank sensor bolts, and the bleed hole that must sit at the top of the thermostat.
-- The EcoBoost plug guide also showed on 2015 and 2016 trucks that have the 3.5 V6 without turbos. Its first step now asks which engine it is.
+- The EcoBoost plug guide also showed on 2015 and 2016 trucks that have the 3.5 V6 without turbos. It now shows only when the VIN or the owner names the EcoBoost.
+- The same guide said to let the engine cool and to move the PCV valve aside. [Ford's manual](https://charm.li/Ford/2012/F%20150%202WD%20V6-3.5L%20Turbo/Repair%20and%20Diagnosis/Powertrain%20Management/Ignition%20System/Spark%20Plug/Service%20and%20Repair/Spark%20Plugs/) says to take the plugs out of a warm engine, not a hot or a cold one, and never to adjust the gap. Taking the PCV valve out breaks it.
 
 ## Bulletins and owner reports
 
@@ -51,13 +53,18 @@ All 15 guides changed. [The guide notes](repair-guides.md#facts-from-other-pages
 | F-150 2.7 fuel trim, 2018 | It left out who gets new injectors: only trucks built before July 12, 2018 that fail a pressure test. | [TSB 20-2324](https://static.nhtsa.gov/odi/tsbs/2020/MC-10180534-0001.pdf) |
 | F-150 5.0 flex fuel, 2018-2020 | It ruled out a failed part. Ford's newer message does not. | [SSM 49050](https://static.nhtsa.gov/odi/tsbs/2020/MC-10179316-0001.pdf) |
 | F-150 2.7 P0420, 2018-2020 | It blamed high sulfur fuel, which only an older bulletin does. | [TSB 24-2184](https://static.nhtsa.gov/odi/tsbs/2024/MC-11001582-0001.pdf) |
+| Honda CR-V P0171, 2007-2009 | It left out the 2009 car, three codes, and the fix. | [Honda 08-067](https://charm.li/Honda/2007/CR-V%202WD%20L4-2.4L/Repair%20and%20Diagnosis/Technical%20Service%20Bulletins/Customer%20Interest/Engine%20Controls%20-%20MIL%20ON%2FDTC%20P0134%2FP0135%2FP0171%2FP1157/) |
+| Honda Accord and Element P0420, 2003 | It covered every version. Honda's update is for the four-cylinder Accord and the Element with a manual transmission. | [Honda 03-063](https://charm.li/Honda/2003/Accord%20L4-2.4L/Repair%20and%20Diagnosis/Technical%20Service%20Bulletins/Customer%20Interest/Engine%20Controls%20-%20MIL%20ON%2FDTC%20P0420%20Is%20Stored/) |
+| Jeep Cherokee P0420, 1996-1998 | It knew only of a warranty that has ended. An emissions recall replaces a converter that rattles for free. | [Recall E22](https://charm.li/Jeep/1996/Cherokee%204WD%20L6-242%204.0L%20VIN%20S%20MFI/Repair%20and%20Diagnosis/Technical%20Service%20Bulletins/Recalls/Emissions/Recall%20-%20PCM%20Reflash%2FInspect%2FReplace%20Catalytic%20Converter/Overview/) |
+| Jeep Cherokee P0443, 1999 | It left out the build date and the software fix. | [Chrysler 18-35-98](https://charm.li/Jeep/1999/Cherokee%204WD%20L6-4.0L%20VIN%20S/Repair%20and%20Diagnosis/Technical%20Service%20Bulletins/Customer%20Interest/PCM%20-%20False%20Mil%20ON%2C%20DTC%20P0443%20Set/) |
+| BMW B58 crankcase vent valve | It told the owner to buy a kit. BMW covers the valve for 15 years or 150,000 miles on many of these cars. | [SI B01 14 23](https://static.nhtsa.gov/odi/tsbs/2023/MC-10245365-0001.pdf) |
 | MX-5 P0455, 2006-2007 | One entry said to check the cap, and another said not to touch it. They are one entry now. | [Mazda 01-002/18](https://static.nhtsa.gov/odi/tsbs/2018/MC-10129576-9999.pdf) |
 
 Six of the eleven owner reports changed. Three of them also reached F-150s without turbos. The converter report claimed more than its two source trucks show. [The variant notes](playbook-variants.md#owner-reports-so-far) list all eleven.
 
 ## Playbook wording
 
-- **Thermostat.** Otto called 90 to 105 °C normal for every car. Honda thermostats open at 76 to 80 °C, and BMW aims for up to 112 °C on the N52. The advice now compares the coolant with the car's own thermostat. [The playbook sources](playbook-sources.md) hold the numbers.
+- **Thermostat.** Otto called 90 to 105 °C normal for every car. Honda thermostats open at 76 to 80 °C, and BMW aims for up to 112 °C on the N52. The advice, the live test, and the freeze frame's coolant band now follow the make's own thermostat. [The playbook sources](playbook-sources.md) hold the numbers.
 - **Chrysler P1281.** The code does not always take 20 minutes. The time depends on the load and the starting temperature, and extreme cold alone can set it.
 - **Throttle sensor.** A broken signal wire reads low on a Toyota and high on a Jeep, so the advice names both.
 - **One lean bank.** An exhaust leak ahead of the front oxygen sensor can also cause it. See [Vehicle Service Pros](https://www.vehicleservicepros.com/industry-news/article/53089989/troubleshooting-exhaust-emissions-2019-12-13).
@@ -75,17 +82,42 @@ The public list had copied one maker's codes into another maker's file. The list
 
 For a dropped code, Otto still says which system the code belongs to, and gives a meaning only as its best knowledge. See [the maker code notes](maker-codes.md).
 
+## Entries that landed the same day
+
+Three pull requests added car entries while the first pass ran. A second pass checked them the same way, against factory manuals, bulletins, and recalls.
+
+| Entries | Checked | Problems fixed | Facts and sources |
+| --- | --- | --- | --- |
+| Honda, Mazda, and Suzuki, PR 586 | 136 | 41 | [Honda, Mazda, and Suzuki](honda-mazda-suzuki-sources.md#facts-from-other-pages) |
+| Mitsubishi, PR 587 | 238 | 30 | [Mitsubishi](mitsubishi-coverage.md#facts-from-other-pages) |
+
+The worst ones:
+
+- The Miata timing belt guide swapped the marks of the two cam gears and the two turn counts. A belt set that way puts the cams out of time.
+- Three Mitsubishi fluid guides had the user run the engine and move the lever while the car stood on jack stands.
+- The Outlander and Lancer transmission guides named one fluid for every year. Mitsubishi changed the CVT fluid for 2012 and the V6 fluid for 2010.
+- The Outlander 2.4 spark plug guide gave the torque of the V6.
+- Free safety recalls were missing: the Civic Type R fuel pump, the CR-V shift lever that may not reach Park, the ignition switch of the 1998 to 2000 Civic, the MX-5 fuel pump, and Mitsubishi's engine relays and brake light switch.
+- Honda's P1162 and P1751 had wrong titles, and Mitsubishi's P1247 and P1740 had titles that fit only some of the cars.
+
+Four habits caused most of them: one model year stretched over later years, a bulletin known only from a one-line summary, a free repair left out, and a step that the source gives left out.
+
+## Kevin's picks
+
+Kevin picked these five changes on 2026-12-21. Each one changes what a test concludes or what the app reminds people of.
+
+1. **Brake pad reminder.** Otto said every 25,000 miles or 24 months, and now says 12,000 miles or 12 months. Every maker schedule that was read is shorter than the old number: [Honda](https://techinfo.honda.com/rjanisis/pubs/om/PI0303/PI0303O00274A.pdf) 15,000 miles or a year, [Kia](https://ownersmanual.kia.com/full_webhelp/MQ4A/2021/en_US/topics/chapter7_5_1.html) 7,500 miles or a year, [Mazda](https://mazda.ca/en/digital-owners-manual/2019/cx-9/contents/07020301.html) 10,000 km or 6 months, and [Lexus](https://assets.sia.toyota.com/publications/en/omms-s/L-MMS-24RCF/pdf/L-MMS-24RCF.pdf) 5,000 miles or 6 months. The oil and tire rotation reminders hold up.
+2. **Thermostat test.** It called 85 °C normal and less than 71 °C stuck open, for every car. A healthy Honda can hold less than 85 °C. The test and the freeze frame's coolant band now use [the opening range of each make](playbook-sources.md), and judge a thermostat 11 °C under it, as [California's rule](https://www.law.cornell.edu/regulations/california/13-CCR-1968.2) does.
+3. **Battery voltage band.** The app marked a running car outside 13.2 to 14.8 V as low or high. Healthy cars with smart charging leave that band. [GM](https://gearsmagazine.com/magazine/high-output-a-look-at-todays-charging-systems/) runs 11.5 to 15.5 V, and [Honda](https://www.vehicleservicepros.com/industry-news/service-repair/article/53084317/what-makes-todays-charging-systems-smart) goes down to 12.4 V. The app now shows the voltage without a normal band.
+4. **Leak spots with weak sources.** Some spots rested only on pages that AI or a content farm wrote, which fails Kevin's bar for owner reports. [Those are gone](vacuum-leak-spots.md#not-covered), and the rest now cite the makers' own diagnosis pages.
+5. **F-150 engine choice.** NHTSA's VIN decoder does not say whether a 2015 or 2016 F-150 with the 3.5 has turbos, so Otto asked. He now reads it from the eighth character of the VIN.
+
 ## Left for Kevin
 
-Each item changes what a test concludes or what the app reminds people of, or rests on weak evidence. The app has not changed for any of them.
+The app has not changed for these two.
 
-1. **Brake pad reminder.** Otto says every 25,000 miles or 24 months. Every maker schedule that was read is shorter: [Honda](https://techinfo.honda.com/rjanisis/pubs/om/PI0303/PI0303O00274A.pdf) 15,000 miles or a year, [Kia](https://ownersmanual.kia.com/full_webhelp/MQ4A/2021/en_US/topics/chapter7_5_1.html) 7,500 miles or a year, [Mazda](https://mazda.ca/en/digital-owners-manual/2019/cx-9/contents/07020301.html) 10,000 km or 6 months, and [Lexus](https://assets.sia.toyota.com/publications/en/omms-s/L-MMS-24RCF/pdf/L-MMS-24RCF.pdf) 5,000 miles or 6 months. Recommended: 12,000 miles or 12 months. The oil and tire rotation reminders hold up.
-2. **Thermostat test.** It calls 85 °C normal and less than 71 °C stuck open, for every car. A healthy Honda can hold less than 85 °C. [California's rule](https://www.law.cornell.edu/regulations/california/13-CCR-1968.2) judges a thermostat about 11 °C under its own rated temperature. Recommended: store a rated temperature for each make, and judge it the same way. The app's normal band for coolant, 80 to 105 °C, has the same problem.
-3. **Battery voltage band.** The app marks a running car outside 13.2 to 14.8 V as low or high. Healthy cars with smart charging leave that band. [GM](https://gearsmagazine.com/magazine/high-output-a-look-at-todays-charging-systems/) runs 11.5 to 15.5 V, and [Honda](https://www.vehicleservicepros.com/industry-news/service-repair/article/53084317/what-makes-todays-charging-systems-smart) goes down to 12.4 V. Recommended: show the voltage without a normal band.
-4. **Leak spots with weak sources.** [Some spots](vacuum-leak-spots.md) rest only on pages that AI or a content farm wrote, which fails Kevin's bar for owner reports. Recommended: drop each one that no better page backs.
-5. **Idle test floor.** Less than 600 rpm counts as low. Newer GM V8s may idle near 500 rpm, but only a weak page says so, and the text already says that some large engines idle lower. Recommended: leave it until a better source turns up.
-6. **Thresholds with no source.** These numbers are Otto's own: the converter test's voltage limits, the oxygen sensor test's percentiles, the airflow limits of 0.5 and 100 g/s, the throttle limits of 4 and 96 %, and the 20 % share that names one misfiring cylinder. No page contradicts them. Recommended: keep them, and check them on real cars.
-7. **F-150 engine choice.** NHTSA's VIN decoder does not say whether a 2015 or 2016 F-150 with the 3.5 has turbos, so Otto asks. The eighth character of the VIN tells the two engines apart. Recommended: read it.
+1. **Idle test floor.** Less than 600 rpm counts as low. Newer GM V8s may idle near 500 rpm, but only a weak page says so, and the text already says that some large engines idle lower. Recommended: leave it until a better source turns up.
+2. **Thresholds with no source.** These numbers are Otto's own: the converter test's voltage limits, the oxygen sensor test's percentiles, the airflow limits of 0.5 and 100 g/s, the throttle limits of 4 and 96 %, and the 20 % share that names one misfiring cylinder. No page contradicts them. Recommended: keep them, and check them on real cars.
 
 ## Not checked
 
@@ -93,4 +125,4 @@ Each item changes what a test concludes or what the app reminds people of, or re
 - Most repair costs.
 - The bleed steps for the 1987 to 1990 Cherokee, which rest on forum posts.
 - The match between BMW's own cam timing faults and the standard P codes, which is inferred.
-- The entries that landed on the same day, with their own sources: Honda, Mazda, and Suzuki in PR 586, Mitsubishi, Jeep, and Nissan in PR 587, and the BMW E36, E46, B48, and B58 in PR 589.
+- The Jeep XJ and Nissan S13 entries from PR 587, and the BMW E36, E46, B48, and B58 entries from PR 589, apart from the BMW findings listed above.
