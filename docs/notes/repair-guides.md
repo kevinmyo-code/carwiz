@@ -3,7 +3,6 @@
 A repair guide tells Otto how to walk a user through one common do-it-yourself job on one family of cars, by voice, one step at a time. Kevin asked on 2026-12-20 for the common problems on popular BMW, Jeep, Ford, and Honda models and their DIY fixes, with the N52 belt, tensioner, and pulley job as his example. Written 2026-12-20.
 
 Each guide is a `RepairGuide` in `shared/garage/.../guide/`, in files named for the make, and for BMW also for the car or engine. The guides for older Hondas, the K20, more K24 cars, the Miata, and the Swift Sport are listed in [their own source page](honda-mazda-suzuki-sources.md#repair-guides). A guide names the cars it fits as `CarMatch` values, the signs that point to the job, an honest difficulty, the time, the tools, the parts, 5 to 12 spoken steps, the cautions, and one source.
-Each guide is a `RepairGuide` in `shared/garage/.../guide/`, in files named for the make, and for BMW also for the car or engine. The guides for older Hondas, the K20, the Miata, and the Swift Sport are listed in [their own source page](honda-mazda-suzuki-sources.md#repair-guides). A guide names the cars it fits as `CarMatch` values, the signs that point to the job, an honest difficulty, the time, the tools, the parts, 5 to 12 spoken steps, the cautions, and one source.
 
 ## Where guides show up
 
@@ -22,6 +21,7 @@ Guides follow Kevin's bar for owner-reported knowledge from 2026-12-17, the same
 - Do not write a caution about exhaust fumes. `checkedRepairGuides` adds it to every guide, for calls and for the guide page. Set `runsTheEngine = false` only on a guide that never starts the engine, such as one that reads blink codes with the key on.
 - Mark the difficulty honestly. A job that needs a lift or tools beyond a good home kit is Hard, and its cautions say when to go to a shop.
 - Match the cars narrowly. Add the engine size when the job is engine specific. Match only the cars that the source covers.
+- If a site refuses a request, leave it alone. Do not send a browser user agent or look for a way around the refusal. A claim that rests only on such a page is softened or dropped.
 - Drop a candidate that fails the bar, and record why below.
 
 ## The guides
