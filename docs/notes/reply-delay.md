@@ -1,0 +1,66 @@
+# Where a reply's delay goes
+
+Kevin wants Otto's answer to start under 800 ms after the user's last word, on every voice turn. This note splits the delay as measured on his phone on 2026-12-21, says what each fix of that day saves, and lists what was tried and dropped. Read it before you work on the speed of a call. [The LEGION voice lessons](legion-voice-lessons.md) cover the time before direct voice.
+
+## The measured delay
+
+The numbers come from the voice logs of Kevin's 4 newest spoken calls, all with [PR 539](https://github.com/kevinmyo-code/carwiz/pull/539). They hold 24 turns that reached the model: 18 plain ones, and 6 in which the model looked something up before it spoke. `tools/evals/reply_latency.py` prints the same split for any uploads. See [its readme](../../tools/evals/README.md#see-where-each-replys-delay-goes).
+
+| Stage | Plain turn, median | What it covers |
+| --- | --- | --- |
+| `ask` | 364 ms | The last word to the model request that answered. The end of turn and Ink's last words are in here. |
+| `model` | 590 ms | That request to Haiku's first chunk. |
+| `words` | 135 ms | Haiku's first chunk to the first text handed to Sonic. About 50 ms of it is the tone tag that opens each reply. |
+| `voice` | 163 ms | That text to Sonic's first audio. |
+| The whole answer | 1,380 ms | The best turn took 1,147 ms and the worst 2,155 ms. No turn was under 800 ms. |
+
+The medians of the stages do not add up to the median of the whole.
+
+- A turn with a look-up took a median 2,726 ms, because it needs two model requests.
+- Code questions are half of the slow turns. In all 59 recorded calls, up to app version 0.1.93, 20 of 153 spoken turns waited for a look-up, and 10 of the 20 waited for a code's playbook. In 9 of those 10 the user asked about the codes or the light, which the app can tell from the words. Saving a car detail came next, with 5. The others came up once each.
+- An acknowledgement clip played on 13 of the 24 turns. On 12 of them it came 473 to 756 ms after the last word. The other one had to wait for a late end of turn. With the clips, the first sound came under 800 ms on 11 of the 24 turns.
+- Two plain turns were ready before the end of the turn was decided, and waited 456 and 871 ms for it. One reached the 1,200 ms cap on a hold, and one was a short start, which waits 1,800 ms.
+- A call's first model request that found no cached prompt took 739, 860, and 1,861 ms to its first chunk. Every later request read the cached brief and tools, about 6,900 tokens, and took 521 to 1,098 ms.
+- Each 1,000 uncached tokens seem to add about 130 ms to Haiku's first chunk, give or take 60 to 95 ms, over 21 requests. The size of the cached part made no difference. With an adapter connected, the live values are most of the 600 or so uncached tokens in a turn.
+
+## What the fixes save
+
+None of these is timed on a phone yet. The savings are estimates from the recorded turns, and the free tests prove only the order of events.
+
+| Fix | Turns it helps | Saves |
+| --- | --- | --- |
+| The app looks up a code's playbook before it asks the model. See [code playbooks](../architecture.md#code-playbooks). | Questions about the car's codes, "what causes that?" right after Otto names one, and "done" after a live test | One model request, about 1.3 s |
+| The call start fills the prompt cache while the greeting plays. See [warm connections](../direct-voice.md#warm-connections). | The first turn of a call with no call in the 5 minutes before it | 0.2 to 1.3 s |
+| A turn ends on the words that its last pause already flushed. See [how a call runs](../direct-voice.md#how-a-call-runs). | About 80% of turns | About 0.16 s on the acknowledgement. The answer itself gains only when its guess had to wait for the last words. |
+| Voice keys renew behind the turn that needs them | One turn in each 5 minutes of a call | About 0.2 s |
+| The voice starts on the first 4 words that no claim can hold, not at the end of the first clause. See [live data in a call](../architecture.md#live-data-in-a-call). | Replies with a long first clause, about one in three | About 0.1 s there, and 0.04 s on average |
+
+No recorded look-up was a "what causes that?" follow-up. That rule is there for the first question after the car is read, which the longer test calls of [PR 582](https://github.com/kevinmyo-code/carwiz/pull/582) ask.
+
+The numbers for the 4-word start come from the text of 84 recorded replies. The voice starts 14 characters sooner on average, and 36 characters sooner on 27 of them. Haiku writes a character in about 3 ms.
+
+A "done" after the misfire test also has to read the misfire counts from the car, which takes 11 requests. The app now starts that read when the turn starts, not when the model asks for it. One run on the simulated car, with a model as slow as on Kevin's calls, gave these times from the start of the turn to the answer's first word:
+
+| Adapter's time for one request | Before | After |
+| --- | --- | --- |
+| 0 ms | 1.9 s | 0.6 s |
+| 50 ms | 2.5 s | 2.0 s |
+| 100 ms | 4.1 s | 2.0 s |
+| 200 ms | 6.2 s | 4.0 s |
+| 400 ms | 9.9 s | 8.2 s |
+
+Together the fixes bring a plain turn to about 1.3 s. The free changes that are left cannot reach 800 ms, because Ink's last words and Haiku's first chunk alone take about 950 ms.
+
+## What is left, and needs a paid test first
+
+- **Flush Ink earlier.** The phone sends `finalize` at 192 ms of quiet, and Ink answers 135 to 223 ms later. The model request waits for that answer on almost every turn. A flush at 96 or 128 ms would save 64 to 96 ms, with the end of turn unchanged. The extra flushes cost little. On 227 recorded sentences of people talking freely, the phone's voice detector marks a 96 ms pause 709 times and a 192 ms pause 601 times, 18% more. The risk is that Ink cuts a word in two when the user speaks on, so `tools/bench/pause_flush/run.py` compares its words at 96, 128, and 192 ms on 20 of those sentences. A run costs about $0.09 of Cartesia credits.
+- **Try Claude Haiku 5.5.** The model's first chunk is the largest stage. Haiku 5.5 has been [on Bedrock](https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-anthropic-claude-haiku-5-5.html) since 2026-10-07, at a tenth of Haiku 4.5's price for a token, though it counts about 30% more tokens. [One public test](https://computingforgeeks.com/claude-haiku-5-5-released-features-benchmarks/) with thinking off found about the same time to the first text, 0.59 s against 0.56 s, and twice the writing speed, 183 tokens a second against 85. So it may not shorten `model`, but it should shorten `words`, and a turn with a look-up more, because the model writes a whole tool call there first. Thinking is on by default and has to be off, because with it the first text took 2.66 s. Nobody has timed it with Otto's prompt. On 2026-12-21 Kevin's Bedrock account had a limit of 0 tokens a minute for it, and only an AWS support case can raise a limit of 0.
+- **Shorten what each turn sends or says.** A shorter note of live values would save up to about 60 ms, and no tone tag on plain replies about 50 ms. Both change the prompt, so they need a paid run of the model gates.
+
+## What was tried and dropped
+
+- **Let a true claim go at once.** `ClaimHold` keeps a claim and all the words after it until the model's round ends, even when the claim is true. Only 4 of 216 recorded reply parts held a claim, and all 4 come from two calls on the first app version. The wait is too rare to matter.
+- **Word rules for the end of turn.** Ink's partials lag the voice by 0.5 to 1 s, so the words cannot say in time that a sentence is open. See the bench in [direct voice](../direct-voice.md#time-it-before-the-first-call).
+- **Cartesia's own turn detection.** It ends a turn about 0.7 to 0.8 s later than Otto does.
+- **Guess on the partial at the pause.** The partial there was always stale. All 10 such guesses lost. The guess that wins is the one on Ink's answer to the flush.
+- **More connection work.** Requests already share one warm HTTP/2 connection.

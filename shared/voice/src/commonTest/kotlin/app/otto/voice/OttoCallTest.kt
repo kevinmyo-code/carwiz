@@ -144,7 +144,7 @@ class OttoCallTest {
         val calling = launch { parts.call.run() }
         delay(1_000)
         calling.cancel()
-        assertEquals(listOf("pickup after_call_start_ms=250", "greeting_heard after_call_start_ms=800"), parts.log.filterNot { it.startsWith("known_issues") })
+        assertEquals(listOf("pickup after_call_start_ms=250", "greeting_heard after_call_start_ms=800"), parts.log.filter { it.startsWith("pickup") || it.startsWith("greeting_heard") })
         assertEquals(parts.call.transcript.value.map { it.text }, parts.textToSpeech.spoken)
     }
 

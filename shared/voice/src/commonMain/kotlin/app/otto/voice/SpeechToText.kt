@@ -15,6 +15,8 @@ interface SpeechToText {
 
     fun flushHeard() {}
 
+    fun heardMore() {}
+
     suspend fun finishTurn(soFar: (String) -> Unit = {}, steps: (SpeechToTextStep) -> Unit): String
 
     fun close()

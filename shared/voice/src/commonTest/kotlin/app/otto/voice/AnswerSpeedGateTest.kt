@@ -49,7 +49,7 @@ class AnswerSpeedGateTest {
             warmUpMs = 900,
             firstTokenMs = vendors.firstTokenMs,
         )
-        val tools = FakeCarTools(snapshot = gtiWithACatalystCode)
+        val tools = FakeCarTools(snapshot = gtiWithACatalystCode, takesMs = PLAYBOOK_MS)
         val textToSpeech = FakeTextToSpeech(clock, warmUpMs = 600, firstAudioMs = listOf(vendors.firstAudioMs.first()) + vendors.firstAudioMs)
         val speaker = FakeSpeaker(clock)
         val coordinator = CallCoordinator(
@@ -94,7 +94,7 @@ class AnswerSpeedGateTest {
         call.coordinator.call()
         val endOfTurn = 288L
         val expected = (0 until TURNS).map { turn ->
-            (endOfTurn + onBudget.finalTextMs[turn] + onBudget.firstTokenMs[turn] + onBudget.firstAudioMs[turn]).milliseconds
+            (endOfTurn + onBudget.finalTextMs[turn] + PLAYBOOK_MS + onBudget.firstTokenMs[turn] + onBudget.firstAudioMs[turn]).milliseconds
         }
         assertEquals(expected, call.answerFirstWords())
     }
@@ -105,18 +105,18 @@ class AnswerSpeedGateTest {
         call.coordinator.call()
         val pauseMark = 188L
         val endOfTurn = 288L
-        val expected = (0 until TURNS).map { turn -> (pauseMark + onBudget.firstTokenMs[turn] + onBudget.firstAudioMs[turn]).milliseconds }
+        val expected = (0 until TURNS).map { turn -> (pauseMark + PLAYBOOK_MS + onBudget.firstTokenMs[turn] + onBudget.firstAudioMs[turn]).milliseconds }
         assertEquals(expected, call.answerFirstWords())
         assertEquals(onBudget.finalTextMs.map { (it + endOfTurn - pauseMark).milliseconds }, call.marks.all<TurnMark.SpeculationKept>().map { it.saved })
         assertEquals(TURNS, call.model.asked.size)
     }
 
     @Test
-    fun everyTurnIsAnsweredFromThePreloadedCarWithNoToolRun() = runTest {
+    fun everyTurnIsAnsweredInOneModelRequestFromThePreloadedCarAndThePlaybookOfItsCode() = runTest {
         val call = ScriptedCall(this, onBudget)
         call.coordinator.call()
         assertEquals(List(TURNS) { gtiWithACatalystCode }, call.model.asked.map { it.car })
-        assertEquals(emptyList(), call.tools.ran)
+        assertEquals(List(TURNS) { ModelEvent.ToolCall("code_playbook", mapOf("code" to "P0420")) }, call.tools.ran)
     }
 
     @Test
@@ -134,5 +134,6 @@ class AnswerSpeedGateTest {
 
     private companion object {
         const val TURNS = 4
+        const val PLAYBOOK_MS = 12L
     }
 }
