@@ -43,7 +43,43 @@ class JapaneseTunerRepairGuidesTest {
 
     @Test
     fun aSwiftSportGetsTheGuidesOfItsGeneration() {
-        assertEquals(listOf("swift-sport-zc32s-spark-plugs", "swift-sport-zc32s-valve-clearance"), guidesFor("Suzuki", "Swift Sport", 2014))
-        assertEquals(emptyList(), guidesFor("Suzuki", "Swift Sport", 2008))
+        assertEquals(zc31sGuides, guidesFor("Suzuki", "Swift Sport", 2008))
+        assertEquals(zc32sGuides, guidesFor("Suzuki", "Swift Sport", 2014))
+        assertEquals(zc33sGuides, guidesFor("Suzuki", "Swift Sport", 2020))
     }
+
+    @Test
+    fun aSwiftSportFromTheYearTheEngineChangedWaitsForItsEngineSize() {
+        assertEquals(emptyList(), guidesFor("Suzuki", "Swift Sport", 2017))
+        assertEquals(zc32sGuides, guidesFor("Suzuki", "Swift Sport", 2017, 1.6))
+        assertEquals(zc33sGuides, guidesFor("Suzuki", "Swift Sport", 2017, 1.4))
+    }
+
+    @Test
+    fun aPlainSwiftGetsNoSwiftSportGuide() {
+        assertEquals(emptyList(), guidesFor("Suzuki", "Swift", 2008, 1.5))
+        assertEquals(emptyList(), guidesFor("Suzuki", "Swift", 2014, 1.2))
+        assertEquals(emptyList(), guidesFor("Suzuki", "Swift", 2020, 1.2))
+    }
+
+    private val zc31sGuides = listOf(
+        "swift-sport-zc31s-spark-plugs",
+        "swift-sport-zc31s-valve-clearance",
+        "swift-sport-zc31s-drive-belts",
+        "swift-sport-zc31s-coolant-change",
+        "swift-sport-zc31s-gearbox-oil",
+    )
+    private val zc32sGuides = listOf(
+        "swift-sport-zc32s-spark-plugs",
+        "swift-sport-zc32s-valve-clearance",
+        "swift-sport-zc32s-gearbox-oil",
+        "swift-sport-zc32s-cvt-trouble",
+    )
+    private val zc33sGuides = listOf(
+        "swift-sport-zc33s-spark-plugs",
+        "swift-sport-zc33s-oil-change",
+        "swift-sport-zc33s-gearbox-oil",
+        "swift-sport-zc33s-low-boost",
+        "swift-sport-zc33s-recalls",
+    )
 }
