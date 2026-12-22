@@ -33,6 +33,8 @@ gh run rerun <release run ID> --failed --repo kevinmyo-code/carwiz
 
 `--failed` also repeats a cancelled deploy. The app and the tag follow when it succeeds.
 
+The release also stops when Google Play refused its build from `dev`. Rerun that `release-aab` run first, and then the release in the same way.
+
 To undo a release, revert the pull request on `dev` and ship again. Google Play has no way to take a build back from a track, so the fix is a newer build.
 
 There is one backend. A build on internal testing can need a backend change that is not on `master` yet, so a backend change must keep working with the app on the closed test.
@@ -174,8 +176,8 @@ Otto's Play Console account is a personal account. Google Play lets a personal a
 
 Otto has two testing tracks:
 
-- **Internal testing**, for Kevin's own phone. Its tester list is "Otto testers". Every merge to `dev` lands here, reaches testers within minutes, and skips review.
-- **Closed testing - Alpha**, for Kevin's friends, in the United States. Its tester list is "Otto friends". The `release` workflow fills it on each merge to `master`, and each release on it goes through Google's review.
+- **Internal testing**, for Kevin's own phone. Its tester list is "Otto testers". Every merge to `dev` lands here, reaches testers within minutes, and skips review. A build that arrives while Google reviews something else does not restart that review. Google's API documentation says that it cancels the review, but on 2026-12-21 two builds each arrived in the middle of a store listing review, and both reviews still ended after 9 minutes.
+- **Closed testing - Alpha**, for Kevin's friends, in the United States. Its tester list is "Otto friends". The `release` workflow fills it on each merge to `master`, and each release on it goes through Google's review. Google's seven reviews of Otto up to 2026-12-22 took 8 to 11 minutes each. Play Console lists them in Submission activity.
 
 A closed test needs the store listing, the app content declarations, and a privacy policy link before it can go to review. [The store listing](play/store-listing.md) and [the data safety answers](play/data-safety.md) hold what was entered in Play Console.
 
@@ -283,4 +285,5 @@ Sources:
 - Workflow artifacts: https://docs.github.com/en/actions/how-tos/writing-workflows/choosing-what-your-workflow-does/storing-and-sharing-data-from-a-workflow
 - Workload identity federation with GitHub Actions: https://github.com/google-github-actions/auth
 - Play Developer API edits: https://developers.google.com/android-publisher/edits
+- What a commit does to a running review, by the documentation: https://developers.google.com/android-publisher/api-ref/rest/v3/edits/commit
 - Release notes limit of 500 characters for each language: https://deku.posstree.com/en/share/google-play/release-notes-character-limit/
