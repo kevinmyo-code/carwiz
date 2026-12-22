@@ -47,6 +47,23 @@ internal class InterruptionMatrixTest {
         assertTrue(failures.isEmpty(), "${failures.size} rows failed:\n${failures.joinToString("\n")}")
     }
 
+    @Test
+    fun aQuestionInTheReplyStandsAfterANoiseAndIsVoidOnceWordsCutItShort() {
+        val failures = rows.mapNotNull { row ->
+            val at = row.pace.startOf(row.stage) ?: return@mapNotNull null
+            val plan = row.interruption.at(at)
+            val cutShort = plan.expected is Outcome.AnswersNewQuestion && row.stage != ReplyStage.AfterReplyFinished
+            var void = false
+            runTest {
+                val call = InterruptedCall(this, row.pace, plan)
+                call.run()
+                void = call.answerer.interruptions > 0
+            }
+            "${row.name}: void is $void".takeIf { void != cutShort }
+        }
+        assertTrue(failures.isEmpty(), "${failures.size} rows failed:\n${failures.joinToString("\n")}")
+    }
+
     private fun violations(plan: InterruptionPlan, pace: ReplyPace, played: List<FakeSpeechOut.Played>, asked: List<String>, apologies: List<Long>): List<String> {
         val overTheUser = played.filter { sentence -> plan.silentDuring.any { sentence.startMs < it.last && sentence.endMs > it.first } }
             .map { "\"${it.words.trim()}\" played over the user from ${it.startMs} to ${it.endMs}" }

@@ -40,7 +40,12 @@ class FakeAnswerer(
         said += words
     }
 
-    override fun interrupted() = Unit
+    var interruptions = 0
+        private set
+
+    override fun interrupted() {
+        interruptions++
+    }
 
     val heard = mutableListOf<Int>()
 
