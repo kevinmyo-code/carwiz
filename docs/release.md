@@ -114,6 +114,7 @@ A run fails in these cases:
 - The keystore secret is not base64, the keystore password is wrong, or the keystore holds no key with that alias. The decode step says which.
 - The bundle is not signed with the upload key. The signature check fails, and the run keeps no artifact.
 - Google Play refuses the release. The release step prints Google's error. A common cause is a version code that Play has already seen.
+- Google Play answers `Daily save quota exceeded`. Nothing is wrong with the build. Play limits how many times a day an app can be updated. Every merge to `dev` is one update, and moving a build to the closed test is one more. Google does not publish the limit. On 2026-12-22 the first refusal came after 52 updates in 24 hours. Wait until the limit frees up, then rerun only the newest failed run, because an older one would offer testers an older build.
 
 ## Let the workflow release to Google Play
 
