@@ -8,9 +8,8 @@ internal object RepairGuideReport {
     private val HOW_TO_GUIDE =
         "How to guide it: first say the cautions, then the tools and parts the user needs, and ask whether they are ready. Then " +
             "give one step at a time, in plain words, and wait for the user to say they are done before you give the next step. " +
-            "Do the job only while the car is parked: if the user is driving, offer to start once they have stopped. " +
-            "If what the user sees does not match a step, stop and say to check a shop manual for the car or ask a mechanic. Never " +
-            "read the source link aloud."
+            "Do the job only while the car is parked: if the user is driving, offer to start once they have stopped. If what the " +
+            "user sees does not match a step, stop and say to check a shop manual for the car or ask a mechanic. Never read the source link aloud."
 
     fun of(car: CarSnapshot, book: RepairGuideBook, asked: String?): String {
         val vehicle = VehicleKey.of(car.details)
