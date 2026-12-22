@@ -3,7 +3,7 @@ package app.otto.obd
 enum class MakerFamily(val said: String, private val makes: Set<String>) {
     Ford("Ford", setOf("FORD", "LINCOLN", "MERCURY")),
     Chrysler("Chrysler", setOf("CHRYSLER", "DODGE", "JEEP", "PLYMOUTH", "RAM")),
-    Gm("GM", setOf("CHEVROLET", "BUICK", "CADILLAC", "GMC", "OLDSMOBILE", "PONTIAC", "SATURN", "HUMMER")),
+    Gm("GM", setOf("GM", "CHEVROLET", "BUICK", "CADILLAC", "GMC", "OLDSMOBILE", "PONTIAC", "SATURN", "HUMMER")),
     Geo("Geo", setOf("GEO")),
     Honda("Honda", setOf("HONDA", "ACURA")),
     Nissan("Nissan", setOf("NISSAN", "INFINITI", "DATSUN")),

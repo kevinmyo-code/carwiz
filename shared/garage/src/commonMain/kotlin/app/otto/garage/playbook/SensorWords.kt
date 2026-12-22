@@ -46,10 +46,12 @@ internal val Sensor.words: SensorWords
                 "coolant can also upset the reading.",
         )
         Sensor.Throttle -> SensorWords(
-            pinnedLow = "the throttle position sensor stays at the bottom of its range, even when the engine revs, which points to a short " +
-                "to ground or a lost 5-volt supply to the sensor. $WIRING_FIRST On most newer cars the sensor is part of the throttle body.",
+            pinnedLow = "the throttle position sensor stays at the bottom of its range, even when the engine revs, which points to a " +
+                "signal wire shorted to ground, a lost 5-volt supply to the sensor, or, on some cars, a broken signal wire. " +
+                "$WIRING_FIRST On most newer cars the sensor is part of the throttle body.",
             pinnedHigh = "the throttle position sensor stays at the top of its range, as if the throttle were wide open at idle, which " +
-                "points to an open circuit or a short to voltage. $WIRING_FIRST On most newer cars the sensor is part of the throttle body.",
+                "points to a broken ground or signal wire, or a short to voltage. $WIRING_FIRST On most newer cars the sensor is part " +
+                "of the throttle body.",
             inRange = "the throttle position sensor reads within its range and rises when the engine revs, $COMES_AND_GOES Also check " +
                 "that a floor mat is not pressing the pedal.",
             notRising = "the throttle position reading barely moves while the engine revs, so the sensor is not following the throttle: a " +

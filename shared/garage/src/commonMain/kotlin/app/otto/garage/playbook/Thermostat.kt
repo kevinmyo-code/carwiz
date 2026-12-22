@@ -20,7 +20,7 @@ data object Thermostat : LiveTest() {
         return listOf(
             BankFinding(
                 bank = null,
-                finding = thermostatFinding(read),
+                finding = thermostatFinding(read, ThermostatOpening.of(seen.car.make)),
                 measured = listOf(
                     Measure("coolant at the start of the steady drive", read.start, LiveUnit.Temperature),
                     Measure("coolant at the end of the steady drive", read.end, LiveUnit.Temperature),

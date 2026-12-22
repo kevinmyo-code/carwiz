@@ -10,9 +10,14 @@ private const val RELEARN =
     "After cleaning or replacing the throttle body or the valve, or after the battery was disconnected, many cars need an " +
         "idle relearn, which the owner's manual or a shop can do."
 
+private const val WIPE_THE_THROTTLE =
+    "With the engine and the ignition off, wipe the carbon off the throttle bore and plate with a cloth dampened with throttle " +
+        "body cleaner. On an electronic throttle, never spray cleaner into it and never push the plate with the key on: that can " +
+        "ruin the throttle body, and the plate can close on a finger."
+
 private const val CLEAN_AND_LOOK =
     "Look for a vacuum leak first: listen for a hiss at idle, and check the intake and PCV hoses, or ask a shop for a smoke " +
-        "test. Then clean the carbon out of the throttle body and its idle air passages with throttle body cleaner."
+        "test. Then clean the throttle body. $WIPE_THE_THROTTLE"
 
 private val IDLE_CONTROL_COST = CostRange(lowUsd = 80, highUsd = 710)
 
@@ -70,8 +75,8 @@ internal val IDLE_PLAYBOOKS = listOf(
             Cause("rarely, the engine computer", RepairKind.Computer),
         ),
         test = null,
-        fix = "Clean the throttle bore with throttle body cleaner first, since shops often replace the valve when carbon was the " +
-            "cause. Then check the valve's connector and wiring, and replace the valve only once they check out. These codes " +
+        fix = "Clean the throttle bore first, since shops often replace the valve when carbon was the cause. $WIPE_THE_THROTTLE " +
+            "Then check the valve's connector and wiring, and replace the valve only once they check out. These codes " +
             "come from a separate idle air control valve, which mostly older cars have. Generic OBD gives no live value for " +
             "the valve's circuit, so the app has no live test for these codes. $RELEARN",
         cost = CostRange(lowUsd = 100, highUsd = 630),

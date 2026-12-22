@@ -33,8 +33,8 @@ class PlaybookLeakMapTest {
     fun aLeanCodeCarriesTheLeakSpotsOfTheCarsOwnEngine() = runTest {
         val leaks = checkNotNull(leaksFor("P0171", n52))
         assertEquals("BMW N52" to EnginePlan(EngineLayout.Inline6, EngineMount.Lengthwise), leaks.title to leaks.drawing.plan)
-        assertEquals("Crankcase vent (PCV) diaphragm built into the valve cover", leaks.spots.first().name)
-        assertEquals(listOf("bmwinsights.com"), leaks.sites)
+        assertEquals("Crankcase vent (PCV) diaphragm, built into a plastic valve cover", leaks.spots.first().name)
+        assertEquals(listOf("g42.bimmerpost.com", "motor.com"), leaks.sites)
     }
 
     @Test
