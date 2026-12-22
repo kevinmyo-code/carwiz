@@ -1,5 +1,6 @@
 package app.otto.ui
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -10,7 +11,10 @@ import app.otto.model.Units
 import app.otto.voice.GuestCar
 import app.otto.voice.GuestReason
 import app.otto.voice.check.CheckHeadline
+import app.otto.voice.check.HeadlineFix
+import app.otto.voice.check.NothingSoFar
 import app.otto.voice.check.SinceClear
+import app.otto.voice.check.soFar
 import kotlin.math.roundToInt
 
 private const val NO_BREAK_SPACE = '\u00A0'
@@ -18,20 +22,19 @@ private const val NO_BREAK_SPACE = '\u00A0'
 private class HeadlineWords(val word: String, val line: String)
 
 @Composable
-fun CheckHeadlineBlock(headline: CheckHeadline, guest: GuestCar, units: Units, actions: CarCheckActions?) {
+fun CheckHeadlineBlock(headline: CheckHeadline, guest: GuestCar, units: Units, fix: HeadlineFix?, actions: CarCheckActions) {
     val words = headlineWords(headline, guest, units)
     StatusBlock(
         tone = if (headline.isAlarm) StatusTone.Alert else StatusTone.Plain,
         word = words.word,
         line = words.line,
-        foot = actions?.let { headlineButton(headline, guest, it) },
+        foot = fix?.let { headlineButton(it, actions) },
     )
 }
 
-private fun headlineButton(headline: CheckHeadline, guest: GuestCar, actions: CarCheckActions): (@Composable () -> Unit)? = when {
-    headline is CheckHeadline.LookupFailed -> { -> MainButton(stringResource(R.string.try_again), actions.onLookUpAgain, Modifier.fillMaxWidth()) }
-    headline is CheckHeadline.VinUnknown && guest.given != null -> { -> MainButton(stringResource(R.string.check_fix_vin), actions.onFixVin, Modifier.fillMaxWidth()) }
-    else -> null
+private fun headlineButton(fix: HeadlineFix, actions: CarCheckActions): @Composable () -> Unit = when (fix) {
+    HeadlineFix.LookUpAgain -> { -> MainButton(stringResource(R.string.try_again), actions.onLookUpAgain, Modifier.fillMaxWidth()) }
+    HeadlineFix.FixVin -> { -> MainButton(stringResource(R.string.check_fix_vin), actions.onFixVin, Modifier.fillMaxWidth()) }
 }
 
 @Composable
@@ -51,7 +54,7 @@ private fun headlineWords(headline: CheckHeadline, guest: GuestCar, units: Units
             pluralStringResource(R.plurals.check_recalls_line, headline.recalls, headline.recalls, headline.vehicle.several),
         )
         CheckHeadline.StillLooking -> HeadlineWords(stringResource(R.string.check_looking), stringResource(R.string.check_looking_line, guest.spoken.orEmpty()))
-        is CheckHeadline.NothingFound -> HeadlineWords(stringResource(R.string.check_nothing), stringResource(nothingFoundLine(headline, buying)))
+        is CheckHeadline.NothingFound -> HeadlineWords(stringResource(R.string.check_nothing), stringResource(nothingFoundLine(headline.soFar(guest.reason))))
     }
 }
 
@@ -74,9 +77,11 @@ private fun clearedWord(since: SinceClear, units: Units): String = when (since) 
     SinceClear.NotRead -> error("codes with no read clear distance were called recently cleared")
 }
 
-private fun nothingFoundLine(headline: CheckHeadline.NothingFound, buying: Boolean): Int = when {
-    headline.carRead && headline.complete -> if (buying) R.string.check_nothing_read_buying else R.string.check_nothing_read_helping
-    headline.carRead -> R.string.check_nothing_partly_read
-    headline.complete -> R.string.check_nothing_vin
-    else -> R.string.check_nothing_partly_vin
+@StringRes
+private fun nothingFoundLine(soFar: NothingSoFar): Int = when (soFar) {
+    NothingSoFar.ReadBuying -> R.string.check_nothing_read_buying
+    NothingSoFar.ReadHelping -> R.string.check_nothing_read_helping
+    NothingSoFar.PartlyRead -> R.string.check_nothing_partly_read
+    NothingSoFar.VinOnly -> R.string.check_nothing_vin
+    NothingSoFar.PartlyVin -> R.string.check_nothing_partly_vin
 }

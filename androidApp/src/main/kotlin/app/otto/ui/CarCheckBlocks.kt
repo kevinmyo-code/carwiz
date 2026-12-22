@@ -20,6 +20,9 @@ import app.otto.voice.check.CheckHeadline
 import app.otto.voice.check.CheckStep
 import app.otto.voice.check.VinEntry
 import app.otto.voice.check.VinTrouble
+import app.otto.voice.check.canEdit
+import app.otto.voice.check.canFixMismatch
+import app.otto.voice.check.headlineFix
 import app.otto.voice.check.isBusy
 
 private val reasons = listOf(GuestReason.Buying, GuestReason.Friend)
@@ -53,12 +56,12 @@ private fun StartBlock(check: CarCheck.Asking, scan: ScanState, callLive: Boolea
 
 @Composable
 private fun KnownCarBlocks(check: CarCheck.Known, scan: ScanState, units: Units, callLive: Boolean, actions: CarCheckActions) {
-    val editing = !callLive && !check.step.isBusy
+    val editing = check.canEdit(callLive)
     val headline = check.headline
-    CheckHeadlineBlock(headline, check.guest, units, actions.takeIf { editing })
+    CheckHeadlineBlock(headline, check.guest, units, check.headlineFix(callLive), actions)
     if (check.step is CheckStep.LookingUp) Block { CheckProgress(check.step, scan, actions.read) }
     check.entry?.takeIf { editing }?.let { VinEntryBlock(it, canKeep = check.guest.vin != null, actions) }
-    if (headline is CheckHeadline.VinsDiffer) VinsBlock(headline, check.reason, onFix = actions.onFixVin.takeIf { editing && check.entry == null })
+    if (headline is CheckHeadline.VinsDiffer) VinsBlock(headline, check.reason, onFix = actions.onFixVin.takeIf { check.canFixMismatch(callLive) })
     if (check.guest.scan == null) {
         VinSaysBlock(check.guest)
         CarSaysBlock(check, scan, units, callLive, actions)

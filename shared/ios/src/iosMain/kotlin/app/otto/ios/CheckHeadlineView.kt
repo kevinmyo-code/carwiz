@@ -5,6 +5,7 @@ import app.otto.voice.GuestCar
 import app.otto.voice.GuestReason
 import app.otto.voice.check.CheckHeadline
 import app.otto.voice.check.SinceClear
+import app.otto.voice.check.soFar
 import kotlin.math.roundToInt
 
 sealed class CheckHeadlineView
@@ -47,7 +48,7 @@ internal fun checkHeadlineView(headline: CheckHeadline, guest: GuestCar, units: 
         is CheckHeadline.LookupFailed -> LookupFailedHeadlineView
         is CheckHeadline.RecallsToCheck -> RecallsHeadlineView(headline.recalls, headline.vehicle.several)
         CheckHeadline.StillLooking -> StillLookingHeadlineView(guest.spoken.orEmpty())
-        is CheckHeadline.NothingFound -> NothingFoundHeadlineView(soFar(headline, buying))
+        is CheckHeadline.NothingFound -> NothingFoundHeadlineView(headline.soFar(guest.reason).name)
     }
 }
 
@@ -55,11 +56,4 @@ private fun clearedView(since: SinceClear, units: Units): CheckHeadlineView = wh
     is SinceClear.Driven -> units.distance.fromKilometres(since.kilometres).roundToInt().let { if (it == 0) JustClearedHeadlineView else ClearedDistanceHeadlineView(it, units.distance.symbol) }
     is SinceClear.WarmedUp -> if (since.times == 0) JustClearedHeadlineView else ClearedDrivesHeadlineView(since.times)
     SinceClear.NotRead -> error("codes with no read clear distance were called recently cleared")
-}
-
-private fun soFar(headline: CheckHeadline.NothingFound, buying: Boolean): String = when {
-    headline.carRead && headline.complete -> if (buying) "ReadBuying" else "ReadHelping"
-    headline.carRead -> "PartlyRead"
-    headline.complete -> "VinOnly"
-    else -> "PartlyVin"
 }

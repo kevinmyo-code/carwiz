@@ -10,7 +10,9 @@ import app.otto.voice.check.CheckStep
 import app.otto.voice.check.RecordSite
 import app.otto.voice.check.VinEntry
 import app.otto.voice.check.VinTrouble
-import app.otto.voice.check.isBusy
+import app.otto.voice.check.canEdit
+import app.otto.voice.check.canFixMismatch
+import app.otto.voice.check.headlineFix
 
 class CarCheckView internal constructor(val reason: String, val callLive: Boolean, val entry: VinEntryView?, val step: CheckStepView, val found: CheckedCarView?)
 
@@ -58,13 +60,13 @@ class DifferingVinsView internal constructor(val typed: String, val fromCar: Str
 class CheckSiteView internal constructor(val name: String, val url: String)
 
 internal fun carCheckView(check: CarCheck, callLive: Boolean, units: Units): CarCheckView {
-    val editing = !callLive && !check.step.isBusy
+    val editing = check.canEdit(callLive)
     return CarCheckView(
         reason = check.reason.name,
         callLive = callLive,
         entry = check.entry?.takeIf { editing }?.let(::entryView),
         step = stepView(check.step),
-        found = (check as? CarCheck.Known)?.let { checkedCarView(it, editing, units) },
+        found = (check as? CarCheck.Known)?.let { checkedCarView(it, callLive, units) },
     )
 }
 
@@ -89,7 +91,7 @@ private fun stepView(step: CheckStep): CheckStepView = when (step) {
     }
 }
 
-private fun checkedCarView(check: CarCheck.Known, editing: Boolean, units: Units): CheckedCarView {
+private fun checkedCarView(check: CarCheck.Known, callLive: Boolean, units: Units): CheckedCarView {
     val guest = check.guest
     val headline = check.headline
     return CheckedCarView(
@@ -97,19 +99,13 @@ private fun checkedCarView(check: CarCheck.Known, editing: Boolean, units: Units
         shortName = check.shortName,
         headline = checkHeadlineView(headline, guest, units),
         alarm = headline.isAlarm,
-        fix = headlineFix(check).takeIf { editing },
-        differingVins = (headline as? CheckHeadline.VinsDiffer)?.let { DifferingVinsView(it.typed.value, it.fromCar.value, canFix = editing && check.entry == null) },
+        fix = check.headlineFix(callLive)?.name,
+        differingVins = (headline as? CheckHeadline.VinsDiffer)?.let { DifferingVinsView(it.typed.value, it.fromCar.value, canFix = check.canFixMismatch(callLive)) },
         canKeepVin = guest.vin != null,
         vinSays = vinSaysView(guest),
         carSays = carSaysView(guest, units),
         reports = checkReportsView(check.model),
-        asksReason = editing && check.reason == GuestReason.Other,
+        asksReason = check.canEdit(callLive) && check.reason == GuestReason.Other,
         sites = if (check.reason == GuestReason.Buying) RecordSite.entries.map { CheckSiteView(it.name, it.url) } else emptyList(),
     )
-}
-
-private fun headlineFix(check: CarCheck.Known): String? = when {
-    check.headline is CheckHeadline.LookupFailed -> "LookUpAgain"
-    check.headline is CheckHeadline.VinUnknown && check.guest.given != null -> "FixVin"
-    else -> null
 }
