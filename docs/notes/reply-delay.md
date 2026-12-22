@@ -53,7 +53,6 @@ Together the fixes bring a plain turn to about 1.3 s. The free changes that are 
 
 ## What is left, and needs a paid test first
 
-- **Flush Ink earlier.** The phone sends `finalize` at 192 ms of quiet, and Ink answers 135 to 223 ms later. The model request waits for that answer on almost every turn. A flush at 96 or 128 ms would save 64 to 96 ms, with the end of turn unchanged. The extra flushes cost little. On 227 recorded sentences of people talking freely, the phone's voice detector marks a 96 ms pause 709 times and a 192 ms pause 601 times, 18% more. The risk is that Ink cuts a word in two when the user speaks on, so `tools/bench/pause_flush/run.py` compares its words at 96, 128, and 192 ms on 20 of those sentences. A run costs about $0.09 of Cartesia credits.
 - **Try Claude Haiku 5.5.** The model's first chunk is the largest stage. Haiku 5.5 has been [on Bedrock](https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-anthropic-claude-haiku-5-5.html) since 2026-10-07, at a tenth of Haiku 4.5's price for a token, though it counts about 30% more tokens. [One public test](https://computingforgeeks.com/claude-haiku-5-5-released-features-benchmarks/) with thinking off found about the same time to the first text, 0.59 s against 0.56 s, and twice the writing speed, 183 tokens a second against 85. So it may not shorten `model`, but it should shorten `words`, and a turn with a look-up more, because the model writes a whole tool call there first. Thinking is on by default and has to be off, because with it the first text took 2.66 s. Nobody has timed it with Otto's prompt. On 2026-12-21 Kevin's Bedrock account had a limit of 0 tokens a minute for it, and only an AWS support case can raise a limit of 0.
 - **Shorten what each turn sends or says.** A shorter note of live values would save up to about 60 ms, and no tone tag on plain replies about 50 ms. Both change the prompt, so they need a paid run of the model gates.
 
@@ -64,3 +63,18 @@ Together the fixes bring a plain turn to about 1.3 s. The free changes that are 
 - **Cartesia's own turn detection.** It ends a turn about 0.7 to 0.8 s later than Otto does.
 - **Guess on the partial at the pause.** The partial there was always stale. All 10 such guesses lost. The guess that wins is the one on Ink's answer to the flush.
 - **More connection work.** Requests already share one warm HTTP/2 connection.
+
+### A shorter pause before the flush
+
+The phone sends `finalize` at 192 ms of quiet (`EndOfTurnPolicy.QUIET_MS`), and the model request waits for the words that Ink sends back. A shorter pause would bring those words sooner, but it also flushes Ink inside more sentences. On 2026-12-21 `tools/bench/pause_flush/run.py` compared three pauses on 20 recorded sentences of people talking freely, 426 words in all. The phone's own voice detector marked their pauses. The run cost about $0.09 of Cartesia credits.
+
+| Pause | Last word to Ink's words, median | Flushes while the speaker was still talking | Wrong words | Words that differ from the first run |
+| --- | --- | --- | --- | --- |
+| 192 ms | 341 ms | 24 | 25 | |
+| 192 ms again | 344 ms | 24 | 25 | 0 |
+| 128 ms | 278 ms | 42 | 27 | 7 |
+| 96 ms | 252 ms | 52 | 26 | 7 |
+
+The count of wrong words hardly moves, and 426 words are too few to read more into it. The words that differ are the problem. At 96 ms, "no" came back as "now" and "yeah" as "you know", both at the start of a sentence and just before a short pause. Otto asks many yes or no questions, and one misheard answer costs the user a whole turn, while the shorter pause saves 0.09 s.
+
+The rule was set before the run: take a shorter pause only if its words match the first run as well as the second run at 192 ms does. Neither pause met it, so `QUIET_MS` stays at 192 ms. The run had no car noise and no answers of a single word. A flush that comes early only after a longer stretch of speech might keep a lone "no" whole, but that needs another paid run on other sentences.
