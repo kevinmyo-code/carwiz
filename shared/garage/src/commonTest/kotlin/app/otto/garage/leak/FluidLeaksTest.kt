@@ -72,7 +72,16 @@ class FluidLeaksTest {
         assertEquals(listOf("Valve cover gasket", "Front cam and crankshaft seals"), oilSpots("Mazda", "Miata", 2001, 1.8))
         assertEquals(listOf("Valve cover gasket", "Oil filter adapter seals", "Oil pan gasket"), oilSpots("Jeep", "Cherokee", 1995, 4.0))
         assertEquals(listOf("Front crankshaft oil seal"), oilSpots("Mitsubishi", "Lancer Evolution", 2010, 2.0))
-        assertEquals(listOf("VTEC solenoid gaskets"), oilSpots("Honda", "Civic", 1999, 1.6))
+        assertEquals(
+            listOf(
+                "VTEC solenoid gaskets",
+                "Distributor O-ring",
+                "Valve cover gasket and spark plug seals",
+                "Cam and crank seals behind the timing belt",
+                "Rear main oil seal",
+            ),
+            oilSpots("Honda", "Civic", 1999, 1.6),
+        )
         assertEquals(listOf("Valve cover gasket", "Front crankshaft seal"), oilSpots("Nissan", "240SX", 1993, 2.4))
         assertEquals(listOf("Oil pan seal"), oilSpots("Ford", "F-150", 2018, 3.5))
         assertEquals(listOf("Valve cover gasket"), oilSpots("BMW", "328i", 1997, 2.8))
