@@ -168,7 +168,7 @@ class GuestAdapterReadTest {
 
     @Test
     fun aGuestReadStoppedForThePermissionAsksOttoToReadAgainOnceAllowed() = runTest {
-        listOf(SetupStop.PermissionMissing, SetupStop.PermissionInSettings).forEach { stop ->
+        listOf(SetupStop.PermissionMissing, SetupStop.PermissionInAndroidSettings, SetupStop.PermissionInIphoneSettings).forEach { stop ->
             reads.next = GuestRead.Stopped(stop)
             val tools = tools()
             tools.run(friendsCar, issues)

@@ -55,6 +55,7 @@ import app.otto.settings.SavedRecallAlerts
 import app.otto.settings.SavedRemembers
 import app.otto.settings.SavedTrialLock
 import app.otto.settings.unitsFor
+import app.otto.setup.AndroidPhoneSetup
 import app.otto.storage.Car3dFolder
 import app.otto.storage.CarPhotoFolder
 import app.otto.storage.CarWalkFolder
@@ -174,6 +175,7 @@ open class OttoApplication : Application(), BackgroundHost {
             GraphScopes(screen = scope, calls = scope, work = CoroutineScope(scope.coroutineContext + memoryWork)),
             PhoneFiles(FileText(File(filesDir, "garage.json")), garageCopies, FileText(File(filesDir, "held-adapter.json")), DriveFolder(filesDir), pastCalls.calls, pastCalls.unreadable, memory, FileText(File(filesDir, "logs/crash.json"))),
             BleRadio(this, debugLog),
+            AndroidPhoneSetup(this) { appUpdates.waiting },
             VpicVinDecoder(OkHttpCalls(OkHttpClient())),
             BackendPorts(
                 vendorWiring.uploadsTranscripts,

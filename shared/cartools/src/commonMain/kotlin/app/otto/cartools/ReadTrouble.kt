@@ -13,7 +13,7 @@ sealed interface ReadTrouble {
 
 val SetupStop.trouble: ReadTrouble
     get() = when (this) {
-        SetupStop.PermissionMissing, SetupStop.PermissionInSettings -> ReadTrouble.Problem(ScanProblem.NotAllowed)
+        SetupStop.PermissionMissing, SetupStop.PermissionInAndroidSettings, SetupStop.PermissionInIphoneSettings -> ReadTrouble.Problem(ScanProblem.NotAllowed)
         SetupStop.BluetoothOff -> ReadTrouble.Problem(ScanProblem.BluetoothOff)
         SetupStop.LocationOff -> ReadTrouble.Problem(ScanProblem.LocationOff)
         SetupStop.NoAdapterFound -> ReadTrouble.Problem(ScanProblem.NoAdapterFound)

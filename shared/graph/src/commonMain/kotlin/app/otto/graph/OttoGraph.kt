@@ -16,6 +16,7 @@ import app.otto.cartools.GarageIntroBook
 import app.otto.cartools.GarageMaintenanceBook
 import app.otto.cartools.GarageNameBook
 import app.otto.cartools.GaragePortLocations
+import app.otto.cartools.adapterLinkSeen
 import app.otto.cartools.adapterSeen
 import app.otto.cartools.callCar
 import app.otto.cartools.carSnapshot
@@ -46,6 +47,7 @@ import app.otto.model.Units
 import app.otto.obd.DebugLog
 import app.otto.sync.AccountSync
 import app.otto.sync.SyncState
+import app.otto.voice.AppCheckup
 import app.otto.voice.AudioMode
 import app.otto.voice.CallCar
 import app.otto.voice.CallHistory
@@ -59,6 +61,7 @@ import app.otto.voice.GuestReads
 import app.otto.voice.KnownCars
 import app.otto.voice.MemoryBook
 import app.otto.voice.OttoCall
+import app.otto.voice.PhoneSetup
 import app.otto.voice.RatingUploader
 import app.otto.voice.SetupRetry
 import app.otto.voice.StoredCallMemory
@@ -93,6 +96,7 @@ class OttoGraph(
     private val scopes: GraphScopes,
     files: PhoneFiles,
     radio: AdapterRadio,
+    phone: PhoneSetup,
     private val vinDecoder: VinDecoder,
     private val backend: BackendPorts,
     switches: UserSwitches,
@@ -173,7 +177,7 @@ class OttoGraph(
         suspendsOffScreen,
     )
 
-    private val adapterSetup = GarageAdapterSetup(bluetoothRequest, { garage.garage.value }, carWatch.guided::connect)
+    private val adapterSetup = GarageAdapterSetup(bluetoothRequest, phone.kind, { garage.garage.value }, carWatch.guided::connect)
 
     val setupRetry = SetupRetry(adapterSetup)
 
@@ -199,6 +203,7 @@ class OttoGraph(
         ownCar = { garage.garage.value?.ownCar },
         clearing = carWatch.clearing,
         history = GarageDriveHistory(drives, { garage.garage.value?.ownCar }, units, Clock.System::now, TimeZone::currentSystemDefault),
+        checkup = AppCheckup(phone) { adapterLinkSeen(carWatch.state.value, carWatch.drops.all) },
     )
 
     private val callParts = CallParts(carTools, guestReads, carChecker, callMemory.recall, GarageCarChoice(garage), GarageIntroBook(garage), GarageNameBook(garage), GarageBuildFactsBook(garage, Clock.System::now))

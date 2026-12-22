@@ -68,6 +68,7 @@ Before your first call or chat, both apps show a screen that names Cartesia and 
 | The car's newest saved freeze frame: the code that saved it, whether that code is still stored, the date of the scan that read it, and up to five of its readings | Amazon Bedrock | Otto answers what the car was doing when the code was stored. |
 | The car's maintenance log, and which services Otto has not asked about yet | Amazon Bedrock | Otto answers about your car's upkeep and asks about the services it does not know. |
 | Live readings from the car during the call, such as speed, engine speed, coolant temperature, and fuel trims | Amazon Bedrock | Otto explains how the car runs, including on the road. |
+| When you have trouble with the app or the adapter and Otto checks for you: the app's version, your phone's Android or iOS version, whether an app update is waiting, whether Bluetooth, notifications, and the microphone are allowed, whether Bluetooth is on, Android's battery setting for the app, whether the adapter is connected, and when its link dropped. It never includes the adapter's name or address | Amazon Bedrock | Otto helps you fix the app or the adapter. |
 | Photos that you send in the call, from the camera or from your gallery | Amazon Bedrock | Otto says what it sees. |
 | Otto's replies, one sentence at a time | Cartesia | Cartesia turns the text into Otto's voice. |
 

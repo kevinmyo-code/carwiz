@@ -168,6 +168,7 @@ class CallCarTools(
         CarTask.RepairGuide -> ToolAnswer.Told(NO_GUIDES_FOR_GUEST)
         CarTask.ReadDriveHistory -> ToolAnswer.Told(NO_HISTORY_FOR_GUEST)
         CarTask.CheckFluidLeak -> ToolAnswer.Told(FluidLeakReport.of(CarSnapshot.Guest(guest), fluidLeaks, call.arguments[OttoTool.FLUID_ARGUMENT]))
+        CarTask.TroubleshootApp -> garage.run(call, issues)
     }
 
     private suspend fun read(guest: GuestCar): String = when (val read = guestReads.read(guest.reason.checklist)) {

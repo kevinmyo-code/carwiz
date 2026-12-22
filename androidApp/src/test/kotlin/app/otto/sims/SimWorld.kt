@@ -37,11 +37,13 @@ import app.otto.voice.KnownIssues
 import app.otto.voice.LanguageModel
 import app.otto.voice.ModelAndTools
 import app.otto.voice.NoKnowledge
+import app.otto.voice.PhoneKind
 import app.otto.voice.Recall
 import app.otto.voice.RecentTurnMarks
 import app.otto.voice.SaveConfirmations
 import app.otto.voice.SetupRetry
 import app.otto.voice.TurnTimer
+import app.otto.voicetest.checkup
 import kotlin.io.path.createTempDirectory
 import kotlin.random.Random
 import kotlin.time.Clock
@@ -81,7 +83,7 @@ class SimWorld(private val scenario: SimScenario) {
         { VinDecode.UnknownVin },
         drives,
     )
-    private val setup = GarageAdapterSetup(BluetoothRequest(), { saved.garage.value }, watch.guided::connect)
+    private val setup = GarageAdapterSetup(BluetoothRequest(), PhoneKind.Android, { saved.garage.value }, watch.guided::connect)
     private val carTools = GarageCarTools(
         { carSnapshot(saved.garage.value, Clock.System.now(), UNITS) },
         { adapterSeen(saved.garage.value, watch.state.value, watch.adapterPlace()) },
@@ -99,6 +101,7 @@ class SimWorld(private val scenario: SimScenario) {
         ownCar = { saved.garage.value?.ownCar },
         clearing = watch.clearing,
         history = GarageDriveHistory(drives, { saved.garage.value?.ownCar }, { UNITS }, Clock.System::now) { ZONE },
+        checkup = checkup(),
     )
 
     suspend fun call(model: LanguageModel): SimRecord = try {

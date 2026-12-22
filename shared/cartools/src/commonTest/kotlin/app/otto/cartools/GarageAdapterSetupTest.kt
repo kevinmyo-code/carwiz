@@ -15,6 +15,7 @@ import app.otto.obd.CodeKind
 import app.otto.obd.DtcCode
 import app.otto.voice.CarCode
 import app.otto.voice.MeaningSource
+import app.otto.voice.PhoneKind
 import app.otto.voice.SetupResult
 import app.otto.voice.SetupStage
 import app.otto.voice.SetupStop
@@ -32,7 +33,9 @@ class GarageAdapterSetupTest {
     private val bluetooth = BluetoothRequest()
     private val garage = Garage(listOf(SavedCar(CarId("outlander"), "Outlander", null, emptyList(), told = CarDetails("MITSUBISHI", "Outlander", 2022, null, Fuel.Gasoline))))
 
-    private suspend fun result(step: GuidedStep): SetupResult = GarageAdapterSetup(bluetooth, { garage }) { within -> step.also { asked += within } }.connect()
+    private var phone = PhoneKind.Android
+
+    private suspend fun result(step: GuidedStep): SetupResult = GarageAdapterSetup(bluetooth, phone, { garage }) { within -> step.also { asked += within } }.connect()
 
     @Test
     fun aFirstReadGivesTheAdapterNameAndEachCodeWithItsMeaning() = runTest {
@@ -99,7 +102,7 @@ class GarageAdapterSetupTest {
     }
 
     @Test
-    fun aMissingPermissionAsksTheCallScreenToShowAndroidsPrompt() = runTest {
+    fun aMissingPermissionAsksTheCallScreenToShowThePrompt() = runTest {
         assertEquals(BluetoothAsk.Nothing, bluetooth.ask.value)
         assertEquals(SetupResult.Stopped(SetupStop.PermissionMissing), result(GuidedStep.Stopped(ScanProblem.NotAllowed)))
         assertEquals(BluetoothAsk.Prompt, bluetooth.ask.value)
@@ -116,8 +119,15 @@ class GarageAdapterSetupTest {
     @Test
     fun aPermissionTurnedDownForGoodSendsOttoToTheAppSettingsInsteadOfThePrompt() = runTest {
         bluetooth.answered(BluetoothAccess.InSettings)
-        assertEquals(SetupResult.Stopped(SetupStop.PermissionInSettings), result(GuidedStep.Stopped(ScanProblem.NotAllowed)))
+        assertEquals(SetupResult.Stopped(SetupStop.PermissionInAndroidSettings), result(GuidedStep.Stopped(ScanProblem.NotAllowed)))
         assertEquals(BluetoothAsk.InSettings, bluetooth.ask.value)
+    }
+
+    @Test
+    fun aPermissionTurnedDownForGoodOnTheIphoneNamesTheIphonesSettings() = runTest {
+        phone = PhoneKind.Iphone
+        bluetooth.answered(BluetoothAccess.InSettings)
+        assertEquals(SetupResult.Stopped(SetupStop.PermissionInIphoneSettings), result(GuidedStep.Stopped(ScanProblem.NotAllowed)))
     }
 
     @Test
