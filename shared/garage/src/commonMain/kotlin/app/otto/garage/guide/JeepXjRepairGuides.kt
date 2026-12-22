@@ -2,7 +2,7 @@ package app.otto.garage.guide
 
 import app.otto.garage.playbook.CarMatch
 
-private val XJ_ALL = listOf(CarMatch("Jeep", setOf("Cherokee"), 1987..2001))
+internal val XJ_ALL = listOf(CarMatch("Jeep", setOf("Cherokee"), 1987..2001))
 internal val XJ_SIX = listOf(CarMatch("Jeep", setOf("Cherokee"), 1991..2001, liters = 4.0))
 internal val XJ_OIL_ADAPTER = listOf(CarMatch("Jeep", setOf("Cherokee"), 1987..1996, liters = 4.0))
 private val XJ_DISTRIBUTOR = listOf(CarMatch("Jeep", setOf("Cherokee"), 1991..1999, liters = 4.0))
