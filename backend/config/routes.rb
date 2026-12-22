@@ -28,6 +28,7 @@ Rails.application.routes.draw do
   post "diagnosis_outcomes" => "diagnosis_outcomes#create"
   get "diagnosis_outcomes" => "diagnosis_outcome_reads#index"
   post "app_checks" => "app_checks#create"
+  get "voice_tokens" => "voice_tokens#show"
   post "voice_tokens" => "voice_tokens#create"
   post "voice_talk" => "voice_talks#create"
   get "admin" => "admin_dashboard#show"
