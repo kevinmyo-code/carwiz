@@ -4,7 +4,6 @@ import android.app.Application
 import app.otto.backend.WantedBuildsSource
 import app.otto.background.BackgroundControls
 import app.otto.background.BackgroundHost
-import app.otto.background.BackgroundWork
 import app.otto.background.LinkGate
 import app.otto.background.backgroundWork
 import app.otto.background.createDriveAlertChannel
@@ -75,6 +74,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import okhttp3.OkHttpClient
@@ -187,7 +187,7 @@ open class OttoApplication : Application(), BackgroundHost {
 
     override val background: BackgroundControls by lazy {
         BackgroundControls(
-            work = backgroundWork(graph.currentCall.call, graph.carWatch.state, graph.garage.garage).stateIn(scope, SharingStarted.Eagerly, BackgroundWork.None),
+            workOnceKnown = backgroundWork(graph.currentCall.call, graph.carWatch.restoredState, graph.garage.garage).stateIn(scope, SharingStarted.Eagerly, null),
             hangUp = graph.currentCall::end,
             disconnect = graph.carWatch::disconnect,
             adapterNearby = graph.carWatch::adapterNearby,
@@ -208,7 +208,7 @@ open class OttoApplication : Application(), BackgroundHost {
         clips.decodeAhead()
         scope.launch { appUpdates.run() }
         scope.launch {
-            keepServiceStarted(background.work, linkGate.appShown, start = { work -> startOttoService(work, background) }, stopped = background.refusal::clear)
+            keepServiceStarted(background.workOnceKnown.filterNotNull(), linkGate.appShown, start = { work -> startOttoService(work, background) }, stopped = background.refusal::clear)
         }
     }
 }
