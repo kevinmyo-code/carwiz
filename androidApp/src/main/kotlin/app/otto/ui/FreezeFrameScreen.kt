@@ -4,6 +4,7 @@ import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -78,9 +79,9 @@ private fun CodeHero(code: DtcCode, make: String?, kinds: Set<CodeKind>, sheet: 
         Modifier.fillMaxWidth().background(if (loud) colors.alert else colors.card, OttoTheme.shapes.card).padding(OttoSpace.block),
         verticalArrangement = Arrangement.spacedBy(OttoSpace.tight),
     ) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+        FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, itemVerticalAlignment = Alignment.CenterVertically) {
             Text(code.value, style = OttoTheme.type.code.copy(fontSize = 40.sp, lineHeight = 44.sp), color = ink)
-            Row(horizontalArrangement = Arrangement.spacedBy(OttoSpace.tight)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(OttoSpace.tight), verticalArrangement = Arrangement.spacedBy(OttoSpace.tight)) {
                 kinds.sortedBy { it.ordinal }.forEach { kind ->
                     val tone = chipTone(kind)
                     Chip(stringResource(kindTag(kind)), if (tone == ChipTone.Alert) ChipTone.OnAlert else tone)

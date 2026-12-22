@@ -6,9 +6,11 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
@@ -49,7 +51,7 @@ fun GarageCarBlock(car: SavedCar, photo: CarPhoto?, selected: Boolean, onOpen: (
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(OttoSpace.tight)) {
                 CarNameLine(car.name, selected, enabled = true, Modifier.padding(end = OttoSpace.row))
                 car.vin?.let { Text(it.value, style = OttoTheme.type.small, color = OttoTheme.colors.muted) }
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(OttoSpace.near)) {
+                Row(Modifier.fillMaxWidth().heightIn(min = OttoSize.touch), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(OttoSpace.near)) {
                     healthIcon(health)?.let { Icon(it, contentDescription = null, modifier = Modifier.size(OttoSize.carHealthIcon), tint = tone) }
                     Text(healthWord(health), style = OttoTheme.type.label, color = tone)
                     Spacer(Modifier.weight(1f))
@@ -93,7 +95,7 @@ private fun PickBlock(
 
 @Composable
 private fun CarNameLine(name: String, selected: Boolean, enabled: Boolean, modifier: Modifier = Modifier) {
-    Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(OttoSpace.near)) {
+    FlowRow(modifier, horizontalArrangement = Arrangement.spacedBy(OttoSpace.near), itemVerticalAlignment = Alignment.CenterVertically, maxItemsInEachRow = tilesInARow()) {
         Text(
             name,
             Modifier.weight(1f, fill = false),

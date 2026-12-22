@@ -58,7 +58,7 @@ struct CodesScreen: View {
             return Words.codesClearing
         case .idle, .asking, .told:
             guard let scanned = car.lastScan?.scanned else { return Words.codesNotScanned }
-            return Words.codesScanned(RelativeDateTimeFormatter().localizedString(for: scanned, relativeTo: Date()))
+            return Words.codesScanned(GarageWords.ago(scanned))
         }
     }
 }

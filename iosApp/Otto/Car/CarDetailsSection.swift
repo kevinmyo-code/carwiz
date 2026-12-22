@@ -8,32 +8,37 @@ struct CarDetailsSection: View {
     let onRename: () -> Void
 
     var body: some View {
-        Block(head: AboutCarWords.title, note: decoded == nil ? nil : AboutCarWords.notAsked) {
+        Block(head: AboutCarWords.title, note: decoded ? AboutCarWords.notAsked : nil) {
             CarPhotoControls(photo: photo, onPick: onPhoto, onRemove: onRemovePhoto)
             lookup
+            ForEach(Array(known.enumerated()), id: \.element.id) { index, row in
+                FoundRow(label: row.label, value: row.value, source: row.source, ruled: index > 0)
+            }
             if let reading = about.odometer {
-                FoundRow(label: AboutCarWords.odometerLabel, value: AboutCarWords.odometer(reading), source: AboutCarWords.read(reading), ruled: !found.isEmpty)
+                FoundRow(label: AboutCarWords.odometerLabel, value: AboutCarWords.odometer(reading), source: AboutCarWords.read(reading), ruled: !known.isEmpty)
             }
             TextButton(text: AboutCarWords.rename, action: onRename)
                 .padding(.leading, -OttoSpace.row)
         }
     }
 
-    private var decoded: AboutCar.Decoded? {
-        if case let .decoded(decoded) = about.lookup {
-            return decoded
+    private var decoded: Bool {
+        if case .decoded = about.lookup {
+            return true
         }
-        return nil
+        return false
     }
 
-    private var found: [FoundDetail] {
-        decoded.map(AboutCarWords.found) ?? []
+    private var known: [KnownDetail] {
+        AboutCarWords.known(about.details)
     }
 
     @ViewBuilder private var lookup: some View {
         switch about.lookup {
         case .needsVin:
             Muted(text: AboutCarWords.needsVin)
+        case .notNeeded:
+            EmptyView()
         case .pending:
             Muted(text: AboutCarWords.pending)
         case .unreachable:
@@ -42,12 +47,9 @@ struct CarDetailsSection: View {
             Plain(text: AboutCarWords.badAnswer)
         case .unknownVin:
             Plain(text: AboutCarWords.unknownVin)
-        case let .decoded(decoded):
-            ForEach(decoded.warnings, id: \.self) { warning in
+        case let .decoded(warnings):
+            ForEach(warnings, id: \.self) { warning in
                 Banner(title: AboutCarWords.warning(warning), line: nil) { EmptyView() }
-            }
-            ForEach(Array(found.enumerated()), id: \.element.id) { index, row in
-                FoundRow(label: row.label, value: row.value, source: AboutCarWords.fromVin, ruled: index > 0)
             }
         }
     }

@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
@@ -56,9 +57,9 @@ fun ListBlock(modifier: Modifier = Modifier, head: String? = null, note: String?
 
 @Composable
 private fun BlockHead(head: String, note: String?) {
-    Row(Modifier.fillMaxWidth().padding(bottom = OttoSpace.tight).semantics { heading() }, horizontalArrangement = Arrangement.SpaceBetween) {
-        Text(head, Modifier.weight(1f, fill = false), style = OttoTheme.type.label, color = OttoTheme.colors.muted)
-        note?.let { Text(it, Modifier.padding(start = OttoSpace.near), style = OttoTheme.type.small, color = OttoTheme.colors.muted) }
+    FlowRow(Modifier.fillMaxWidth().padding(bottom = OttoSpace.tight).semantics { heading() }, horizontalArrangement = Arrangement.SpaceBetween) {
+        Text(head, Modifier.padding(end = OttoSpace.near), style = OttoTheme.type.label, color = OttoTheme.colors.muted)
+        note?.let { Text(it, style = OttoTheme.type.small, color = OttoTheme.colors.muted) }
     }
 }
 

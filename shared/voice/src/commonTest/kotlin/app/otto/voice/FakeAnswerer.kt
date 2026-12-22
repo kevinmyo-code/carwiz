@@ -7,15 +7,16 @@ import kotlinx.coroutines.flow.flow
 
 class FakeAnswerer(
     private val clock: TestClock,
-    private val reply: List<String>,
+    reply: List<String>,
     private val tone: Tone = Tone.Advisor,
     private val warmUpMs: Long = 900,
-    private val perPieceMs: Long = 300,
+    perPieceMs: Long = 300,
     private var timeouts: Int = 0,
     private val refusal: Exception? = null,
     private val driveRefusal: Exception? = null,
     private val requested: () -> Unit = {},
     private val warmUpRefusal: Exception? = null,
+    private val replies: List<List<TimedPiece>> = listOf(reply.map { TimedPiece(perPieceMs, it) }),
 ) : Answerer {
     val turns = mutableListOf<ModelMessage.FromUser>()
     val turnsAtMs = mutableListOf<Long>()
@@ -70,9 +71,9 @@ class FakeAnswerer(
             delay(MODEL_FIRST_TOKEN_TIMEOUT_MS)
             throw VendorTimeout(VendorWait.ModelFirstToken)
         }
-        for (piece in reply) {
-            delay(perPieceMs)
-            emit(ReplyText(piece, tone))
+        for (piece in replies[minOf(turns.lastIndex, replies.lastIndex)]) {
+            delay(piece.afterMs)
+            emit(ReplyText(piece.words, tone))
         }
     }
 

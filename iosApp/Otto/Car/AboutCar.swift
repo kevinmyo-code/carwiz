@@ -4,20 +4,23 @@ import OttoShared
 struct AboutCar {
     enum Lookup {
         case needsVin
+        case notNeeded
         case pending
         case unreachable
         case badAnswer
         case unknownVin
-        case decoded(Decoded)
+        case decoded(warnings: [String])
     }
 
-    struct Decoded {
-        let warnings: [String]
+    struct Details {
+        static let none = Details(make: nil, model: nil, year: nil, engine: nil, fuel: nil, fromUser: [])
+
         let make: String?
         let model: String?
         let year: Int?
         let engine: Engine?
         let fuel: String?
+        let fromUser: Set<String>
     }
 
     enum Engine {
@@ -34,25 +37,25 @@ struct AboutCar {
     }
 
     let lookup: Lookup
+    let details: Details
     let odometer: Odometer?
+    let reportsNoOdometer: Bool
 }
 
 extension AboutCar {
     init(view: AboutCarView) {
         lookup = AboutCar.lookup(view.lookup)
+        details = AboutCar.details(view.details)
         odometer = view.odometer.map { Odometer(distance: Int($0.distance), symbol: $0.symbol, read: Date(timeIntervalSince1970: $0.readSeconds), fromCar: $0.fromCar, old: $0.old) }
+        reportsNoOdometer = view.reportsNoOdometer
     }
 
     private static func lookup(_ lookup: VinLookupView) -> Lookup {
         if let decoded = lookup as? LookupDecodedView {
-            return .decoded(Decoded(
-                warnings: decoded.warnings,
-                make: decoded.make,
-                model: decoded.model,
-                year: decoded.year?.intValue,
-                engine: decoded.engine.map(engine),
-                fuel: decoded.fuel
-            ))
+            return .decoded(warnings: decoded.warnings)
+        }
+        if lookup is LookupNotNeededView {
+            return .notNeeded
         }
         if lookup is LookupPendingView {
             return .pending
@@ -67,6 +70,17 @@ extension AboutCar {
             return .unknownVin
         }
         return .needsVin
+    }
+
+    private static func details(_ details: KnownDetailsView) -> Details {
+        Details(
+            make: details.make,
+            model: details.model,
+            year: details.year?.intValue,
+            engine: details.engine.map(engine),
+            fuel: details.fuel,
+            fromUser: Set(details.fromUser)
+        )
     }
 
     private static func engine(_ engine: EngineView) -> Engine {

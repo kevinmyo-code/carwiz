@@ -18,7 +18,7 @@ import kotlinx.coroutines.test.runTest
 @OptIn(ExperimentalCoroutinesApi::class)
 class ReadyAdapterTest {
     private val vinReply = "0902" to "014\r0:490201314434\r1:47503030523535\r2:42313233343536"
-    private val fullCar = obdLinkCx + vinReply + mapOf("03" to "43010133", "07" to "47010301", "0A" to "4A00", "0101" to "4101810775 04")
+    private val fullCar = obdLinkCx + vinReply + mapOf("03" to "43010133", "07" to "47010301", "0A" to "4A00", "0101" to "4101810775 04", "010C" to "410C1AF8")
 
     @Test
     fun scanReadsTheVinEveryKindOfCodeAndTheMonitors() = runTest {
@@ -39,6 +39,16 @@ class ReadyAdapterTest {
         val outcome = adapter.oneScan(known = known)
         assertEquals(known, (outcome as ScanOutcome.Scanned).profile)
         assertEquals(listOf("ATZ"), adapter.sent.takeWhile { it != "ATI" })
+    }
+
+    @Test
+    fun aScanAsksAgainForCodesTheCarCountsAndThenReadsTheirFrame() = runTest {
+        val frame = mapOf("020200" to "4202000133", "020000" to "42000010000000", "020400" to "42040033")
+        val adapter = FakeAdapter(backgroundScope, fullCar + frame, firstReplies = mapOf("03" to "NO DATA"))
+        val scan = assertIs<ScanOutcome.Scanned>(adapter.oneScan()).scan
+        assertEquals(Reading.Read(listOf(DtcCode.parse("P0133")!!)), scan.stored)
+        assertIs<Reading.Read<FreezeFrame>>(scan.freezeFrame)
+        assertEquals(2, adapter.sent.count { it == "03" })
     }
 
     @Test
@@ -118,6 +128,41 @@ class ReadyAdapterTest {
                 assertTrue(waitedMs < 2.seconds.inWholeMilliseconds, "the scan waited $waitedMs ms")
                 assertIs<Reading.Read<LiveSupport>>(recording.await())
             }
+        }
+    }
+
+    @Test
+    fun aReadAfterOneThatNeverAnsweredStillGetsItsOwnReply() = runTest {
+        val adapter = FakeAdapter(backgroundScope, fullCar, delays = mapOf("07" to 10.minutes))
+        val (pending, permanent) = adapter.openAdapter { start ->
+            val ready = assertIs<AdapterStart.Open>(start).adapter
+            ready.codes(CodeKind.Pending) to ready.codes(CodeKind.Permanent)
+        }
+        assertEquals(Reading.NotRead.TimedOut, pending)
+        assertEquals(Reading.Read(emptyList()), permanent)
+    }
+
+    @Test
+    fun aProtocolReplyThatComesTooLateIsAskedForAgainByTheNextScan() = runTest {
+        val adapter = FakeAdapter(backgroundScope, fullCar, delays = mapOf("ATDPN" to 10.seconds))
+        adapter.openAdapter { start ->
+            val ready = assertIs<AdapterStart.Open>(start).adapter
+            assertEquals(Reading.NotRead.ProtocolUnknown, assertIs<ScanOutcome.Scanned>(ready.scan()).scan.stored)
+            adapter.delays = emptyMap()
+            assertEquals(Reading.Read(listOf(DtcCode.parse("P0133")!!)), assertIs<ScanOutcome.Scanned>(ready.scan()).scan.stored)
+        }
+    }
+
+    @Test
+    fun aCodeReadAsksForAProtocolThatIsNotKnownAndKeepsTheAnswer() = runTest {
+        val adapter = FakeAdapter(backgroundScope, fullCar, delays = mapOf("ATDPN" to 10.seconds))
+        adapter.openAdapter { start ->
+            val ready = assertIs<AdapterStart.Open>(start).adapter
+            assertIs<Reading.Read<Double>>(ready.live(LivePid.EngineSpeed))
+            assertEquals(1, adapter.sent.count { it == "ATDPN" }, "a live value does not need the protocol")
+            adapter.delays = emptyMap()
+            repeat(2) { assertEquals(Reading.Read(listOf(DtcCode.parse("P0133")!!)), ready.codes(CodeKind.Stored)) }
+            assertEquals(2, adapter.sent.count { it == "ATDPN" })
         }
     }
 

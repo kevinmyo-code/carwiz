@@ -3,19 +3,23 @@ package app.otto.ios
 import app.otto.garage.LookupProblem
 import app.otto.garage.SavedCar
 import app.otto.garage.VinDecode
-import app.otto.model.CarDetails
+import app.otto.garage.reportsNoOdometer
+import app.otto.garage.wantsVin
 import app.otto.model.Engine
 import app.otto.model.OdometerReading
 import app.otto.model.OdometerSource
 import app.otto.model.Units
 import app.otto.model.isOld
+import app.otto.model.known
 import kotlin.time.Instant
 
-class AboutCarView internal constructor(val lookup: VinLookupView, val odometer: OdometerView?)
+class AboutCarView internal constructor(val lookup: VinLookupView, val details: KnownDetailsView, val odometer: OdometerView?, val reportsNoOdometer: Boolean)
 
 sealed class VinLookupView
 
 object LookupNeedsVinView : VinLookupView()
+
+object LookupNotNeededView : VinLookupView()
 
 object LookupPendingView : VinLookupView()
 
@@ -25,14 +29,16 @@ object LookupBadAnswerView : VinLookupView()
 
 object LookupUnknownVinView : VinLookupView()
 
-class LookupDecodedView internal constructor(
-    val warnings: List<String>,
+class LookupDecodedView internal constructor(val warnings: List<String>) : VinLookupView()
+
+class KnownDetailsView internal constructor(
     val make: String?,
     val model: String?,
     val year: Int?,
     val engine: EngineView?,
     val fuel: String?,
-) : VinLookupView()
+    val fromUser: List<String>,
+)
 
 sealed class EngineView
 
@@ -43,21 +49,25 @@ class CombustionView internal constructor(val liters: Double, val cylinders: Int
 class OdometerView internal constructor(val distance: Int, val symbol: String, val readSeconds: Double, val fromCar: Boolean, val old: Boolean)
 
 internal fun aboutCar(car: SavedCar, units: Units, now: Instant): AboutCarView =
-    AboutCarView(lookupView(car), car.odometers.current?.let { odometerView(it, units, now) })
+    AboutCarView(lookupView(car), knownDetails(car), car.odometers.current?.let { odometerView(it, units, now) }, car.reportsNoOdometer)
 
 private fun lookupView(car: SavedCar): VinLookupView = when (val decode = car.decode) {
-    null -> if (car.vin == null) LookupNeedsVinView else LookupPendingView
+    null -> when {
+        car.vin != null -> LookupPendingView
+        car.wantsVin -> LookupNeedsVinView
+        else -> LookupNotNeededView
+    }
     is VinDecode.Failed -> when (decode.problem) {
         LookupProblem.Unreachable -> LookupUnreachableView
         LookupProblem.BadAnswer -> LookupBadAnswerView
     }
     VinDecode.UnknownVin -> LookupUnknownVinView
-    is VinDecode.Decoded -> decodedView(decode)
+    is VinDecode.Decoded -> LookupDecodedView(decode.warnings.sorted().map { it.name })
 }
 
-private fun decodedView(decode: VinDecode.Decoded): LookupDecodedView {
-    val details: CarDetails = decode.details
-    return LookupDecodedView(decode.warnings.sorted().map { it.name }, details.make, details.model, details.year, details.engine?.let(::engineView), details.fuel?.name)
+private fun knownDetails(car: SavedCar): KnownDetailsView {
+    val details = car.details
+    return KnownDetailsView(details.make, details.model, details.year, details.engine?.let(::engineView), details.fuel?.name, car.told.known().map { it.name })
 }
 
 private fun engineView(engine: Engine): EngineView = when (engine) {

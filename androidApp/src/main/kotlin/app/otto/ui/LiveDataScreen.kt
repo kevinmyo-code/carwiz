@@ -65,6 +65,7 @@ fun LiveDataScreen(
     modifier: Modifier = Modifier,
 ) {
     val shown = board.focus(focus)
+    val inARow = tilesInARow()
     Column(modifier) {
         TopBar(onBack)
         StatusTitle(board.status)
@@ -74,7 +75,7 @@ fun LiveDataScreen(
             verticalArrangement = Arrangement.spacedBy(OttoSpace.apart),
         ) {
             shown?.let { item { FocusBlock(it) } }
-            items(board.others(focus).chunked(TILES_IN_A_ROW)) { row -> TileRow(row, onFocus) }
+            items(board.others(focus).chunked(inARow)) { row -> TileRow(row, onFocus) }
         }
         if (shown != null) {
             Foot {
