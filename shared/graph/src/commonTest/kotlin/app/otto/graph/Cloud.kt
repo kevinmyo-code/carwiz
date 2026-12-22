@@ -3,6 +3,7 @@ package app.otto.graph
 import app.otto.backend.AccountServer
 import app.otto.backend.NonceAnswer
 import app.otto.backend.ProfileAnswer
+import app.otto.backend.ProviderToken
 import app.otto.backend.SignInAnswer
 import app.otto.backend.SignInProvider
 import app.otto.sync.AccountKey
@@ -38,9 +39,9 @@ internal class Cloud {
 
         override suspend fun nonce(): NonceAnswer = NonceAnswer.Issued("nonce")
 
-        override suspend fun signIn(provider: SignInProvider, idToken: String): SignInAnswer {
-            val new = idToken !in users
-            val user = users.getOrPut(idToken) { User("user-${++made}") }
+        override suspend fun signIn(provider: SignInProvider, token: ProviderToken.Issued): SignInAnswer {
+            val new = token.idToken !in users
+            val user = users.getOrPut(token.idToken) { User("user-${++made}") }
             signedInAs = user
             return SignInAnswer.SignedIn(user.name, new)
         }

@@ -21,10 +21,11 @@ class BackendAccountServer(private val http: Http, backend: String) : AccountSer
         }
     }
 
-    override suspend fun signIn(provider: SignInProvider, idToken: String): SignInAnswer {
+    override suspend fun signIn(provider: SignInProvider, token: ProviderToken.Issued): SignInAnswer {
         val body = buildJsonObject {
             put("provider", provider.wire)
-            put("id_token", idToken)
+            put("id_token", token.idToken)
+            token.authorizationCode?.let { put("authorization_code", it) }
         }
         val answer = http.send(HttpRequest(HttpMethod.Post, "$root/sign_in", json = body.toString()))
         return when (answer.status) {
