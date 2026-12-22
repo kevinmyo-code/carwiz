@@ -67,6 +67,19 @@ class FluidLeaksTest {
             .filter { it.fluid == LeakingFluid.EngineOil }.map { it.part }
 
     @Test
+    fun aBSeriesBmwGetsOnlyTheLeaksBmwFoundOnItsBody() {
+        val four = Engine.Combustion(liters = 2.0, cylinders = 4)
+        assertEquals(
+            listOf("Oil filter housing", "Coolant vent line at the cylinder head", "Oil return line at the turbo"),
+            parts("330i", 2018, four).map { it.first },
+        )
+        assertEquals(listOf("Breathing line from the cylinder head to the coolant tank"), parts("530i", 2019, four).map { it.first })
+        assertEquals(listOf("Quick connectors on the coolant hoses, in deep cold"), parts("X3", 2019, four).map { it.first })
+        assertTrue("Heater hose at the steering shaft" in parts("540i", 2018).map { it.first })
+        assertTrue("Heater hose at the steering shaft" !in parts("540i", 2019).map { it.first })
+    }
+
+    @Test
     fun eachTesterCarWithACheckedSourceGetsItsOwnSpots() {
         assertEquals(listOf("Valve cover gasket", "Cam angle sensor O-ring", "Front cam and crankshaft seals"), oilSpots("Mazda", "Miata", 1995, 1.8))
         assertEquals(listOf("Valve cover gasket", "Front cam and crankshaft seals"), oilSpots("Mazda", "Miata", 2001, 1.8))
