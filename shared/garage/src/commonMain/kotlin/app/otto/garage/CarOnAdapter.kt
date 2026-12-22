@@ -14,6 +14,8 @@ import kotlinx.coroutines.flow.update
 
 internal data class CallCarMark(val guestCalls: Int)
 
+internal data class HeardCar(val link: Int, val car: LinkedCar)
+
 class CarOnAdapter(private val garage: SavedGarage, private val movedToAnotherCar: () -> Unit = {}) {
     private val record = MutableStateFlow(Record())
     private val saved: Garage get() = garage.garage.value ?: Garage()
@@ -36,6 +38,8 @@ class CarOnAdapter(private val garage: SavedGarage, private val movedToAnotherCa
 
     internal fun garageCar(): CarId? = record.value.garageCar(saved)
 
+    internal fun heardCar(): HeardCar? = record.value.heardCar(saved)
+
     internal fun garageCarGiving(vin: Reading<Vin>): CarId? = record.value.hearing(vin, saved).garageCar(saved)
 
     internal fun connectTarget(garage: Garage): CarId? = record.value.connectTarget(garage)
@@ -44,7 +48,9 @@ class CarOnAdapter(private val garage: SavedGarage, private val movedToAnotherCa
 
     internal fun restore(lastRead: CarId?) = record.update { it.copy(lastRead = it.lastRead ?: lastRead) }
 
-    internal fun linkOpened() = change { if (callOnGuest && beforeDrop is LinkedCar.Guest) LinkedCar.Guest(vin = null) else LinkedCar.NotHeard }
+    internal fun linkOpened() = record.update {
+        it.copy(link = it.link + 1, car = if (it.callOnGuest && it.beforeDrop is LinkedCar.Guest) LinkedCar.Guest(vin = null) else LinkedCar.NotHeard)
+    }
 
     internal fun linkDropped() = record.update { it.copy(car = LinkedCar.NotHeard, beforeDrop = it.beforeDrop ?: it.car) }
 
@@ -71,11 +77,12 @@ class CarOnAdapter(private val garage: SavedGarage, private val movedToAnotherCa
 
     internal fun callOnOwnCar() = record.update { it.copy(callOnGuest = false) }
 
-    internal fun forget() = record.update { Record(mark = it.mark) }
+    internal fun forget() = record.update { Record(link = it.link, mark = it.mark) }
 
     private fun change(next: Record.() -> LinkedCar) = record.update { it.copy(car = it.next()) }
 
     private data class Record(
+        val link: Int = 0,
         val car: LinkedCar = LinkedCar.NotHeard,
         val beforeDrop: LinkedCar? = null,
         val lastRead: CarId? = null,
@@ -84,6 +91,9 @@ class CarOnAdapter(private val garage: SavedGarage, private val movedToAnotherCa
         val mark: CallCarMark = CallCarMark(0),
     ) {
         fun garageCar(garage: Garage): CarId? = garage.carOn(car, lastRead)
+
+        fun heardCar(garage: Garage): HeardCar? =
+            if (car == LinkedCar.NotHeard || car == LinkedCar.VinUnclear) null else HeardCar(link, garage.identityOf(car, lastRead))
 
         fun targetOf(use: ScanUse, garage: Garage): CarId? = when {
             car is LinkedCar.Guest -> null
@@ -109,7 +119,7 @@ class CarOnAdapter(private val garage: SavedGarage, private val movedToAnotherCa
         }
 
         fun movedSinceDrop(vin: Reading<Vin>, garage: Garage): Boolean =
-            beforeDrop != null && !garage.isSameCar(beforeDrop, hearing(vin, garage).car, lastRead)
+            beforeDrop != null && garage.identityOf(beforeDrop, lastRead) != garage.identityOf(hearing(vin, garage).car, lastRead)
 
         fun withGuest(vin: Vin?) = copy(car = LinkedCar.Guest(vin), guestVins = guestVins + setOfNotNull(vin))
 

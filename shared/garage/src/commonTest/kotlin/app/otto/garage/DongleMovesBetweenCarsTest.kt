@@ -5,8 +5,10 @@ import app.otto.obd.SinceClearedAsk
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
+import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Instant
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
@@ -101,6 +103,29 @@ class DongleMovesBetweenCarsTest {
         advanceTimeBy(20.minutes)
         assertEquals(1, drivesOf(wagon))
         assertEquals(before, drivesOf(truck))
+    }
+
+    @Test
+    fun aDriveRightAfterTheTrucksIsItsOwnDriveOnTheCarTheDongleMovedTo() = runTest {
+        radio.replies = truckAnswers + moving
+        scannedInTheTruck()
+        advanceTimeBy(10.minutes)
+        saved.update { it.select(wagon) }
+        dongleMovesTo(carWithNoVin + moving)
+        advanceTimeBy(10.minutes)
+        assertEquals(1, drivesOf(truck))
+        assertEquals(1, drivesOf(wagon))
+    }
+
+    @Test
+    fun aDriveInAnotherCarIsNotSavedOnTheTruckThatIsStillPicked() = runTest {
+        radio.replies = truckAnswers + moving
+        scannedInTheTruck()
+        advanceTimeBy(10.minutes)
+        dongleMovesTo(carWithNoVin + moving)
+        advanceTimeBy(10.minutes)
+        val drive = DriveBook(driveFiles).drives(truck, Instant.DISTANT_PAST, Instant.DISTANT_FUTURE).drives.single()
+        assertTrue(drive.ended - drive.started < 12.minutes, "the truck's drive lasted ${drive.ended - drive.started}")
     }
 
     @Test
