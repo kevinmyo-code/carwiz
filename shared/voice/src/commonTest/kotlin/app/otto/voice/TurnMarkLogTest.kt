@@ -143,6 +143,13 @@ class TurnMarkLogTest {
     }
 
     @Test
+    fun aStoppedReplyIsLoggedWithItsRoundAndHowManyWordsWereDropped() {
+        val lines = mutableListOf<String>()
+        TurnMarkLog { lines += it }.mark(TurnMark.ReplyStopped(round = 2, droppedWords = 14))
+        assertEquals(listOf("reply_stopped round=2 dropped_words=14"), lines)
+    }
+
+    @Test
     fun aLetGoTurnAndAFinalTakenFromAnInterimSayWhyTheWordsWereMissing() {
         val lines = mutableListOf<String>()
         val log = TurnMarkLog { lines += it }

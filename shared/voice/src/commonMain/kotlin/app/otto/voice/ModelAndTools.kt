@@ -166,6 +166,7 @@ class ModelAndTools(
         var refused: String? = null
         val request = request(heardTurn.trimmed(conversation), live, toolUse, cue?.cue)()
         val tag = ToneTag()
+        val stop = LengthStop(ReplyLength.of(request.conversation))
         val hold = ClaimHold { it.backed(tools, conversation) }
         var unbacked: ToolClaim? = null
         var modelSpoke = false
@@ -178,18 +179,19 @@ class ModelAndTools(
                 when (event) {
                     is ModelEvent.Text -> {
                         modelSpoke = true
-                        sayModelWords(hold.feed(tag.feed(event.delta)), tag, said)
+                        sayModelWords(hold.feed(stop.feed(tag.feed(event.delta))), tag, said)
                     }
                     is ModelEvent.ToolCall -> if (toolUse == ToolUse.Allowed) calls += event else refused = event.name
                     is ModelEvent.Finished -> finish = event.reason
                 }
             }
-            if (modelSpoke) hold.end(tag.end(), toolsCalled = calls.isNotEmpty()).let { end ->
+            if (modelSpoke) hold.end(stop.feed(tag.end()) + stop.end(), toolsCalled = calls.isNotEmpty()).let { end ->
                 sayModelWords(end.words, tag, said)
                 unbacked = end.unbacked
             }
             if (said.isEmpty()) tag.head?.takeIf { it.source != ToneSource.Default }?.let { wordlessTag = it }
         } finally {
+            if (stop.droppedWords > 0) timer.replyStopped(round, stop.droppedWords)
             if (said.isNotEmpty()) addSaid(said.toString(), saidFrom)
             if (said.isNotEmpty()) cards.ottoSaid(said.toString(), saidFrom, tools.onCall())
         }

@@ -1,6 +1,6 @@
 package app.otto.voice
 
-class SentenceSplitter {
+class SentenceSplitter(private val cutsFirstClause: Boolean = true) {
     private val buffer = StringBuilder()
     private var emitted = 0
 
@@ -41,7 +41,7 @@ class SentenceSplitter {
     }
 
     private fun clauseCut(): Int? {
-        if (emitted > 0) return null
+        if (!cutsFirstClause || emitted > 0) return null
         var words = 0
         var inWord = false
         for (k in buffer.indices) {
