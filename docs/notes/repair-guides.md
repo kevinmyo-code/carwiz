@@ -3,6 +3,7 @@
 A repair guide tells Otto how to walk a user through one common do-it-yourself job on one family of cars, by voice, one step at a time. Kevin asked on 2026-12-20 for the common problems on popular BMW, Jeep, Ford, and Honda models and their DIY fixes, with the N52 belt, tensioner, and pulley job as his example. Written 2026-12-20.
 
 Each guide is a `RepairGuide` in `shared/garage/.../guide/`, in files named for the make, and for BMW also for the car or engine. The guides for older Hondas, the K20, more K24 cars, the Miata, and the Swift Sport are listed in [their own source page](honda-mazda-suzuki-sources.md#repair-guides). A guide names the cars it fits as `CarMatch` values, the signs that point to the job, an honest difficulty, the time, the tools, the parts, 5 to 12 spoken steps, the cautions, and one source.
+Each guide is a `RepairGuide` in `shared/garage/.../guide/`, in files named for the make, and for BMW also for the car or engine. The guides for older Hondas, the K20, the Miata, and the Swift Sport are listed in [their own source page](honda-mazda-suzuki-sources.md#repair-guides). A guide names the cars it fits as `CarMatch` values, the signs that point to the job, an honest difficulty, the time, the tools, the parts, 5 to 12 spoken steps, the cautions, and one source.
 
 ## Where guides show up
 

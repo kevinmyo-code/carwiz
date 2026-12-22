@@ -115,6 +115,28 @@ class JapaneseTunerPlaybooksTest {
     }
 
     @Test
+    fun aSuzukiPowerFeedOrDataLineCodeHasAPlaybookOnSuzukisOnly() {
+        assertTrue(assertNotNull(Playbooks.forCar(code("P1510"), "Suzuki")).fix.contains("RADIO fuse"))
+        assertEquals(Playbooks.forCar(code("P1674"), "Suzuki"), Playbooks.forCar(code("P1685"), "Suzuki"))
+        assertNull(Playbooks.forCar(code("P1674"), "Honda"))
+    }
+
+    @Test
+    fun onlyASwiftSportBuiltInTheCvtExtensionYearsHearsAboutTheValveBody() {
+        val withExtension = (2011..2020).filter { bulletinsFor("P0841", car("Suzuki", "Swift Sport", it)).isNotEmpty() }
+        assertEquals(listOf(2013, 2014, 2015, 2016), withExtension)
+        assertEquals(1, bulletinsFor("P0965", car("Suzuki", "Swift", 2014, 1.6)).size)
+        assertEquals(emptyList(), bulletinsFor("P0965", car("Suzuki", "Swift", 2014, 1.2)))
+    }
+
+    @Test
+    fun aLeanCodeOnAZc31SwiftSportPointsToTheAirFlowSensor() {
+        assertEquals(1, ownerReportsFor("P0171", car("Suzuki", "Swift Sport", 2008)).size)
+        assertEquals(emptyList(), ownerReportsFor("P0171", car("Suzuki", "Swift Sport", 2014)))
+        assertEquals(emptyList(), ownerReportsFor("P0171", car("Suzuki", "Swift", 2008, 1.3)))
+    }
+
+    @Test
     fun theTesterCarsGetTheLeakMapOfTheirEngine() {
         assertEquals("Honda K20 or K24", VacuumLeakMaps.of(fd2TypeR).engine)
         assertEquals("Honda B-series or D-series 1.6 or 1.8", VacuumLeakMaps.of(ekCivic).engine)

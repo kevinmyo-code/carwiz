@@ -14,9 +14,9 @@ The entries are in `shared/garage/.../playbook/` and `shared/garage/.../guide/`,
 | K-series cars | Most of the bulletins below, owner reports, maker playbooks, and the guides of [the K-series pass](#the-k-series-pass-of-2026-12-22). | [What is still missing](#still-missing). |
 | Miata, 1990 to 1995 | Two blink code guides, and guides for the cam angle sensor O-ring, the timing belt, the clutch slave cylinder, the lifters, the power windows, the drains, the spark plugs, and the gear oil. | An ELM327 cannot read it. |
 | Miata, 1996 on | 10 Mazda maker playbooks, 16 bulletins, 7 owner reports, a 1.8 leak map for 1999 to 2003, and guides for each generation. [The second pass](#miata-second-pass) lists the newest. | The maker playbooks come from the 1999 to 2001 manual. For the 2016 and later car, bulletins only. |
-| Swift Sport ZC31S | Owner reports for P0420 and the misfire codes. | No guide. No page gave steps that could be read. |
-| Swift Sport ZC32S | Guides for the spark plugs and the valve clearance. | No code pattern was found. |
-| Swift Sport ZC33S | Suzuki maker code titles only. | Nothing beyond content farms was found. Its fuel pump recall names no code. |
+| Swift Sport ZC31S | Owner reports for P0171, P0420, and the misfire codes, 2 Suzuki maker playbooks, 5 guides from the factory manual, and one oil leak spot. | A real read of a Japanese car. |
+| Swift Sport ZC32S | Suzuki's own finding for P0841 and P0965 on the CVT, and guides for the spark plugs, the valve clearance, the gearbox oil, and the CVT. | No engine code pattern was found. |
+| Swift Sport ZC33S | 5 guides: spark plugs, oil change, gearbox oil, low boost, and recalls. | No code pattern. Its fuel pump recall names no code. |
 
 ## Honda bulletins
 
@@ -159,7 +159,60 @@ These entries were added on 2026-12-22. Every page was opened and read for this 
 
 ## Suzuki
 
-The code titles come from four Suzuki manuals. The owner reports come from the Swift Sport owners' club and TriniTuner. The manual pages are images, so no cause or test could be read for a Suzuki maker playbook.
+The code titles come from four Suzuki manuals. The first owner reports come from the Swift Sport owners' club and TriniTuner.
+
+On 2026-12-22 a readable copy of the factory manual turned up. [The RS416 manual](https://swifttribe.net/wp-content/uploads/2018/02/RS416_Swift_Manual.pdf) covers the export ZC31S and is the same book as the picture copy on ManualsLib. Page numbers below are pages of that PDF. The specs of the two later cars come from Suzuki Japan's own owner's manuals: [ZC32S, June 2015](https://www.suzuki.co.jp/car/owners_manual/data/pdf/Web99011-71L32-000.pdf), [ZC33S, September 2017](https://www.suzuki.co.jp/car/owners_manual/data/pdf/Web99011-52R05-000.pdf), [ZC33S, August 2022](https://www.suzuki.co.jp/car/owners_manual/data/pdf/Web99011-79S12-000.pdf), and [ZC33S, March 2025](https://www.suzuki.co.jp/car/owners_manual/data/pdf/Web99011-79S30-000.pdf). That site refuses a download that sends no referrer.
+
+### Suzuki codes
+
+| Codes | Kind | Source | What the source confirmed |
+| --- | --- | --- | --- |
+| P1510 | Maker playbook | RS416 manual, pages 193, 194, and 1207 | The backup power feed, the 15 amp RADIO fuse and what else it feeds, and 10 to 14 volts at the engine computer. The fuse sits in the junction block. That the block is inside the car is inferred. [The SX4](https://charm.li/Suzuki/2008/SX4%202WD%20L4-2.0L/Repair%20and%20Diagnosis/A%20L%20L%20%20Diagnostic%20Trouble%20Codes%20%28%20DTC%20%29/Testing%20and%20Inspection/P%20Code%20Charts/P1510/) and [the Aerio](https://charm.li/Suzuki/2005/Aerio%20L4-2.3L/Repair%20and%20Diagnosis/A%20L%20L%20%20Diagnostic%20Trouble%20Codes%20%28%20DTC%20%29/Testing%20and%20Inspection/P%20Code%20Charts/P1510/) use the code for the same fault. |
+| P1674, P1676, P1685 | Maker playbook | RS416 manual, pages 195 to 201 | The computers on the data line, the order of checks, and that P1674 comes first. |
+| P0841, P0965 on the ZC32S with the CVT | Bulletin | [Suzuki, July 1, 2021](https://www.suzuki.co.jp/recall/car/2021/0701/) | The worn control valve body, both codes with their signs, the free repair for ten years at any distance, and the build dates. The page covers Japan. |
+| P0171 on the ZC31S | Owner reports | [One owner](https://minkara.carview.co.jp/userid/3466202/car/3305894/6985294/note.aspx), [a workshop's cure](https://www.team-mho.com/swift-airflow/), [its first visit](https://www.team-mho.com/swift-p0171/), [a second owner](https://minkara.carview.co.jp/userid/2287376/car/3738188/8250339/note.aspx), and [a question and answer](https://carview.yahoo.co.jp/ncar/catalog/suzuki/swift_sport/chiebukuro/detail/?qid=10220156015) | The dirty air flow sensor, the failed one, the dented intake pipe, and the seal at the brake booster. The second owner had not cured his car. Nobody in these pages proved the booster seal on their own car. |
+| P0420 on the ZC31S | Added to the owner report | [Recall 1717](https://www.mlit.go.jp/jidosha/recall/recall06/08/list/recall08-281_l.pdf) | The converter that comes loose in the pipe, on 8,205 cars built from August 2005 to July 2006. The recall names no code. |
+| P0300 to P0304 on the ZC31S | Added to the owner report | [A workshop in Nara](https://ameblo.jp/imae-motors/entry-12680081222.html) | Oil in three of the four plug wells. The manual, page 165, gives the same coil swap test. |
+
+The wiring cost of P1510, 100 to 250, and of the data line codes, 100 to 1,500, are the wiring ranges of the oxygen sensor heater entry in [playbook sources](playbook-sources.md). No page prices these two jobs on a Suzuki.
+
+### Swift Sport guides
+
+The RS416 manual gives every number in the ZC31S guides.
+
+| Id | Source | What the source confirmed |
+| --- | --- | --- |
+| `swift-sport-zc31s-spark-plugs` | RS416 manual, pages 31, 52, 399, and 400 | The plug, the gap, 25 and 10 newton meters, the order, the change interval, and the 5 seconds with the key on after the battery was off. |
+| `swift-sport-zc31s-valve-clearance` | Pages 31, 291 to 296 | The gaps when cold, the turn direction, the special tool, the sealant, and the cover bolts in three passes. |
+| `swift-sport-zc31s-drive-belts` | Pages 31, 33, 417, 418, 975, and 976 | Both belts, the push test for a new and a used belt, and the torques. Turning the pulleys by hand is ordinary practice. |
+| `swift-sport-zc31s-coolant-change` | Pages 31, 364, 369, and 370 | The flush, the fill, the half and half mix, and 6.2 liters. |
+| `swift-sport-zc31s-gearbox-oil` | Pages 31, 817, and 818 | GL-4 75W-90, 2.0 liters, sealant and 21 newton meters on both plugs, and the causes of hard shifting. |
+| `swift-sport-zc32s-gearbox-oil` | [An owner in Japan](https://minkara.carview.co.jp/userid/3722838/car/3736310/8619176/note.aspx) | The clips, the plugs, both torques, the gaskets, and the second check on level ground. The 2015 owner's manual gives 75W-80 and 1.8 liters. |
+| `swift-sport-zc32s-cvt-trouble` | [Suzuki, July 2021](https://www.suzuki.co.jp/recall/car/2021/0701/), and November 2016 for [the valve body](https://www.suzuki.co.jp/recall/car/2016/1117a/), [the input bearing](https://www.suzuki.co.jp/recall/car/2016/1117b/), and [the pulley](https://www.suzuki.co.jp/recall/car/2016/1117c/) | The three faults, their signs, and the ten years. Fluid type and amount come from the 2015 owner's manual. The engine speed, the prices, and the fluid change that did not last come from [one owner](https://ameblo.jp/a3075085ogt/entry-12821113220.html). |
+| `swift-sport-zc33s-spark-plugs` | [An owner's log](https://zc33s.teraren.com/posts/zc33s-spark-plug-upgrade/) | The steps, and 18 newton meters, which he quotes from Suzuki's service manual. The 2017 owner's manual gives the plug and the gap. |
+| `swift-sport-zc33s-oil-change` | [The same log](https://zc33s.teraren.com/posts/zc33s-engine-oil-diy-change/) | The panel screws, 35 and 14 newton meters, the filter, and the washer. The 2017 owner's manual gives 5W-30 only, 3.1 and 3.3 liters, the interval, and the minute at idle. |
+| `swift-sport-zc33s-gearbox-oil` | [The same log](https://zc33s.teraren.com/posts/mission-oil-change/) | The plugs, the sealant, and 23 and 27 newton meters from the service manual. The amounts come from the owner's manuals: 1.65 liters in 2017, and 1.45 in 2022 and 2025. The second gear reports come from [one owner](https://minkara.carview.co.jp/userid/253850/car/3265723/8010393/note.aspx), [a second](https://minkara.carview.co.jp/userid/3478026/car/3910289/8866985/note.aspx), and [a third](https://zc33scustom.hatenablog.com/entry/2023/05/18/125928). Filling until oil runs out of the hole is inferred from the two older cars. |
+| `swift-sport-zc33s-low-boost` | [An owner in Japan](https://minkara.carview.co.jp/userid/3311013/car/3026816/7927485/note.aspx) | The foam strips in the air box, and the boost before and after. Suspecting tuning parts comes from [a tuning shop](https://note.com/vehiclefield/n/n380f23a4b886) and [a question and answer](https://carview.yahoo.co.jp/ncar/catalog/suzuki/swift_sport/chiebukuro/detail/?qid=13276383753). |
+| `swift-sport-zc33s-recalls` | [Fuel pump, 5653](https://www.suzuki.co.jp/recall/car/2025/0529/) | The other recalls are [the steering wheel nut](https://www.suzuki.co.jp/recall/car/2025/0206/), also [in Australia](https://www.vehiclerecalls.gov.au/recalls/rec-006262), [the brake booster valve](https://www.vehiclerecalls.gov.au/recalls/rec-005515), and [the cruise control](https://www.suzuki.co.jp/recall/car/2021/0422/). The half full tank comes from [an owner's log](https://zc33s.teraren.com/posts/zc33s-fuel-pump-recall/). |
+
+The three generations overlap in 2017, when Suzuki changed from the 1.6 to the 1.4 turbo. A 2017 Swift Sport gets no guide until its engine size or its chassis code is known. Before, a 2017 turbo car got the guides of the 1.6.
+
+Europe sold the ZC33S as [a 48 volt hybrid with the K14D engine](https://www.pistonheads.com/news/ph-japanesecars/suzuki-swift-sport-goes-hybrid/42059) from 2020. The plug and oil guides tell its owner to follow the car's own manual.
+
+### What a Swift Sport answers over OBD2
+
+The RS416 manual, page 56, says that the ZC31S has the standard plug and answers a generic scan tool over the ISO 9141 K line. The plug is on the underside of the instrument panel on the driver's side. Suzuki built the car in a Euro-OBD version and another one, and a generic tool reads only the starred codes of the Euro car. P1501, P1502, P1603, P1678, and P0350 have no star, so they have no entry. No page shows a plain ELM327 on a Japanese ZC31S. The Japanese pages above read P0171 with workshop tools or do not name the tool.
+
+### Suzuki leads that were dropped
+
+- ZC32S timing chain noise, because no page showed a cause and a cure on this engine.
+- ZC33S boost codes P0234 and P0299, and its purge valve, because every page found was a content farm or covered another car.
+- ZC33S coolant change. The amounts are known, 5.4 liters for the manual and 5.6 for the automatic, but the only full account has the drain plug shoot out and gives no torque.
+- The ZC31S thermostat, because the intake manifold and the alternator come off first.
+- ZC32S clutch fluid leak at the release cylinder, from one car at one dealer.
+- Radiator, alternator, and air conditioning failures on the ZC31S and ZC32S, from one parts seller who gives no signs or cars.
+- The Japanese mirror, radiator fan, and front spring warranty extensions. The fan and the spring lists leave the ZC33S out, and a folding mirror is a small fault.
+- Australian recall REC-001251 for loose CVT drive plate bolts, because the page gives no years.
 
 ## Repair guides
 
@@ -183,7 +236,7 @@ The job times are estimates.
 | `miata-clutch-slave-cylinder` | Miata 1994-1997 | [revlimiter.net](https://revlimiter.net/blog/2013/01/miata-clutch-master-slave-cyl) | The two bolts, the flare nut wrench, and the bleeding steps. |
 | `mx5-nc-spark-plugs` | MX-5 2.0, 2006-2008 | [2008 Mazda workshop manual](https://2008-mx-5-wiring-diagram-and-workshop-manual.pages.dev/src/g5w01/html/id011845800400.html) | The steps and 10 to 14 newton meters. The gap is not adjusted. |
 | `mx5-nc-soft-top-drains` | MX-5 2006-2009, soft top | [Mazda bulletin 09-046/10](https://www.miata.net/garage/tsb/09-046-10.pdf) | The clogged drains, the cleaning steps, and the warning against compressed air. |
-| `swift-sport-zc32s-spark-plugs` | Swift Sport 2012-2017 | [iFixit](https://www.ifixit.com/Guide/2010+2011+2012+2013+2014+2015+2016+2017+Suzuki+Swift+Spark+Plugs+Replacement/150670) | The steps, the 1.0 to 1.1 millimeter gap, and 25 newton meters. |
+| `swift-sport-zc32s-spark-plugs` | Swift Sport 2012-2017 | [iFixit](https://www.ifixit.com/Guide/2010+2011+2012+2013+2014+2015+2016+2017+Suzuki+Swift+Spark+Plugs+Replacement/150670) | The steps, the 1.0 to 1.1 millimeter gap, and 25 newton meters. The plug, NGK SILFR6A11, comes from [the 2015 owner's manual](https://www.suzuki.co.jp/car/owners_manual/data/pdf/Web99011-71L32-000.pdf). |
 | `swift-sport-zc32s-valve-clearance` | Swift Sport 2012-2017 | [Swift Sport owners' club](https://www.sssoc.co.uk/forum/topic/valve-clearance-adjustment/) | The gaps and the wheel method of turning the engine. |
 
 ## Facts from other pages
