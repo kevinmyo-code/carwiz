@@ -14,7 +14,7 @@ extension GarageShown.Health {
             return .engine
         case .clear:
             return .check
-        case .notScanned, .incomplete:
+        case .notScanned, .stillChecking, .incomplete:
             return nil
         }
     }

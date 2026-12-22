@@ -31,6 +31,7 @@ fun OttosTakeSection(take: OttosTake, units: Units, onAsk: ((TakeStep) -> Unit)?
         when (take) {
             OttosTake.NeedsScan -> BlockLine(stringResource(R.string.take_needs_scan))
             OttosTake.AllClear -> BlockLine(stringResource(R.string.take_all_clear))
+            OttosTake.StillChecking -> BlockLine(stringResource(R.string.take_still_checking))
             is OttosTake.Steps -> Ruled(take.steps) { step ->
                 BlockRow {
                     Text(stepLine(step, units), Modifier.weight(1f), style = OttoTheme.type.body, color = OttoTheme.colors.ink)
