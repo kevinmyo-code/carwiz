@@ -187,6 +187,7 @@ class MainActivity : ComponentActivity() {
                         handover,
                         car3dTrial,
                         app.savedTrialLock,
+                        app.graph.screenDesk,
                         app.units,
                         app.background.refusal.raised,
                         app.dongleCompanion,

@@ -24,6 +24,7 @@ import app.otto.cartools.guestCall
 import app.otto.garage.CodesStart
 import app.otto.garage.ScanState
 import app.otto.garage.Taking
+import app.otto.graph.ScreenDesk
 import app.otto.model.Units
 import app.otto.settings.Appearance
 import app.otto.settings.SavedTrialLock
@@ -49,6 +50,7 @@ fun OttoApp(
     handover: HandoverViewModel,
     car3d: Car3dTrial,
     trialLock: SavedTrialLock,
+    screenDesk: ScreenDesk,
     units: Units,
     backgroundRefused: StateFlow<Boolean>,
     companion: DongleCompanion,
@@ -227,6 +229,8 @@ fun OttoApp(
         ),
     )
     CallBluetoothPrompt(calls, callScreen)
+    val covered = taking != null || heldStart != null || issueReport != IssueReport.Closed || garageProblems.isNotEmpty() || scan is ScanState.NewCar
+    VoiceScreens(screenDesk, calls, viewModel, companion, scan, covered, onGo = { route = it })
     if (garageProblems.isNotEmpty()) GarageProblemsSheet(garageProblems, onDismiss = viewModel::dismissGarageProblems)
     (scan as? ScanState.NewCar)?.let { offer ->
         NewCarSheet(
