@@ -906,7 +906,7 @@ Each headline in the Loud thing column is a `state` line. That covers First run,
 
 | Screen | Status | Shows | Loud thing | Goes to |
 | --- | --- | --- | --- | --- |
-| Update required | Built | A `label` "Otto · your mechanic", the `state` headline "Update Otto to keep going", a `lead` line in `muted`, and the solid button "Update" at the foot. It replaces the whole app. These words are proposals that Kevin has not signed off. | The headline | Google Play's update on Android, and the store page on the iPhone. |
+| Update required | Built | A `label` "Otto · your AI mechanic", the `state` headline "Update Otto to keep going", a `lead` line in `muted`, and the solid button "Update" at the foot. It replaces the whole app. These words are proposals that Kevin has not signed off. | The headline | Google Play's update on Android, and the store page on the iPhone. |
 | Update ready | Built | A sheet over the current screen: "A new version of Otto is ready", one `body` line, "Not now" and "Update". | None. It is a sheet. | As above. Not now closes it. |
 | First run | #93 | Home while the garage is empty. A `state` headline, a `lead` line, and the choices at the foot. See the First run list below. | The headline | Call Otto to Set up by call. Chat with Otto to Set up by chat. Open the garage to Garage. Settings icon to Settings. |
 | Set up by chat | #93 | Top bar with a back arrow, title "Otto", a `label` "Setting up your first car", and a Call icon button. A chat transcript, quick replies, and a message field with the send key. Steps below. | The newest line from Otto | Back to Home. Call icon switches to Set up by call. The last reply "Open" and the car's name goes to Car. |
@@ -919,7 +919,7 @@ Each headline in the Loud thing column is a `state` line. That covers First run,
 
 **First run** shows these.
 
-- A top bar with the `label` "Otto · your mechanic" in `muted` at the left and a Settings icon button at the right.
+- A top bar with the `label` "Otto · your AI mechanic" in `muted` at the left and a Settings icon button at the right.
 - The `state` headline "Set up your first car".
 - Under it, a `lead` line in `muted`: "Otto asks what he needs to know about your car and saves your answers."
 - At the foot, top to bottom: a `label` "Do it with Otto", the call pill "Call Otto" with no second line, the transcript notice, the tonal button "Chat with Otto" at full width, and the text button "Open the garage".

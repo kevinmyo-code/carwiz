@@ -16,6 +16,7 @@ import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.unit.DpRect
@@ -138,6 +139,15 @@ class LargeTextTest {
         show(2f) { CodesSection(reads(stored = codes("P0171"), pending = codes("P0171"), permanent = codes("P0171")), make = null, onOpen = {}) }
         compose.activity.screen("large-text-code")
         assertTrue(bounds("Permanent").top >= bounds("P0171").bottom)
+    }
+
+    @Test
+    @Config(qualifiers = "w320dp-h640dp-xhdpi")
+    fun theFirstRunLabelLeavesTheSettingsKeyWhole() {
+        show(2f) { FirstRunScreen(onCall = {}, onChat = {}, onGarage = {}, onSettings = {}, Modifier.fillMaxSize().background(OttoTheme.colors.page)) }
+        compose.activity.screen("large-text-first-run")
+        val key = compose.onNodeWithContentDescription("Settings").getUnclippedBoundsInRoot()
+        assertEquals(key.bottom - key.top, key.right - key.left)
     }
 
     @Test

@@ -38,9 +38,8 @@ fun FirstRunScreen(
         Row(
             Modifier.fillMaxWidth().heightIn(min = OttoSize.topBar).padding(start = OttoSpace.section, end = OttoSize.backInset),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween,
         ) {
-            Text(stringResource(R.string.first_run_label), style = OttoTheme.type.label, color = OttoTheme.colors.muted)
+            Text(stringResource(R.string.first_run_label), Modifier.weight(1f), style = OttoTheme.type.label, color = OttoTheme.colors.muted)
             IconButton(onClick = onSettings) {
                 Icon(OttoIcons.Settings, contentDescription = stringResource(R.string.settings), tint = OttoTheme.colors.ink)
             }

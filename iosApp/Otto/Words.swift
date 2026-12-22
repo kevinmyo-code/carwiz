@@ -662,7 +662,7 @@ enum Words {
     static let updateReadyTitle = "A new version of Otto is ready"
     static let updateReadyLine = "Get the latest fixes. Your garage and past calls stay on your phone."
     static let updateNow = "Update"
-    static let firstRunLabel = "Otto · your mechanic"
+    static let firstRunLabel = "Otto · your AI mechanic"
     static let firstRunTitle = "Set up your first car"
     static let firstRunLine = "Otto asks what he needs to know about your car and saves your answers."
     static let firstRunWithOtto = "Do it with Otto"
