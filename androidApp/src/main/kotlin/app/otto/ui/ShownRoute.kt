@@ -31,3 +31,8 @@ val Route.scansFor: CarId?
         is Route.HealthHistory -> car
         else -> null
     }
+
+val Route.page: String
+    get() = if (this is Route.LogbookEntry) "entry of ${car.value}" else Route.saved(this)
+
+fun Route.leadsBackTo(other: Route): Boolean = generateSequence(back) { it.back }.any { it == other }

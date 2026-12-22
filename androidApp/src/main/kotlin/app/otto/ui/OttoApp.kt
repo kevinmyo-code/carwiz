@@ -171,8 +171,8 @@ fun OttoApp(
                 val screen = Modifier.fillMaxWidth().weight(1f)
                 if (refused) BackgroundRefusedNotice()
                 if (callScreen != null && callLive && !callShown) CallBar(callLook(callScreen), rememberCallTime(callScreen.length), onReturn = calls::showLiveCall)
-                KeepsPlace(shownRoute) {
-                    if (callScreen != null && callShown) CallRoute(calls, callScreen, modifier = screen, carName = garage.homeCar().name()) else AppPage(shownRoute, view, actions, models, screen)
+                KeepsPlace(shownRoute, screen) { shown, leaving ->
+                    if (callScreen != null && callShown) CallRoute(calls, callScreen, carName = garage.homeCar().name()) else AppPage(shown, heldWhile(leaving, view), actions, models)
                 }
             }
             AppToasts(models, Modifier.align(Alignment.BottomCenter))
