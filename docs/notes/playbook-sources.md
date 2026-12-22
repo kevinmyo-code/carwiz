@@ -1159,6 +1159,8 @@ Generic service 01 gives the engine speed, PID 0x0C, but not the engine computer
 
 | Typical warm idle | Source |
 | --- | --- |
+| 500 to 700 rpm | GM's scan tool lists for [the 2005 Corvette](https://charm.li/Chevrolet/2005/Corvette%20V8-6.0L%20VIN%20U/Repair%20and%20Diagnosis/Powertrain%20Management/Computers%20and%20Control%20Systems/Testing%20and%20Inspection/Scan%20Tool%20Testing%20and%20Procedures/Scan%20Tool%20Data%2C%20Normal%20Values%20and%20Definitions/Scan%20Tool%20Data%20List%20-%20Powertrain%20System/) and [the 2006 Silverado 1500 6.0](https://charm.li/Chevrolet/2006/Silverado%201500%202WD%20V8-6.0L%20VIN%20N/Repair%20and%20Diagnosis/Powertrain%20Management/Computers%20and%20Control%20Systems/Testing%20and%20Inspection/Scan%20Tool%20Testing%20and%20Procedures/Scan%20Tool%20Data%20List/) |
+| 550 to 650 rpm with a manual transmission, 650 to 750 rpm with an automatic | Toyota's list for [the 2007 Yaris](https://charm.li/Toyota/2007/Yaris%20L4-1.5L%20%281NZ-FE%29/Repair%20and%20Diagnosis/Powertrain%20Management/Computers%20and%20Control%20Systems/Testing%20and%20Inspection/Scan%20Tool%20Testing%20and%20Procedures/Data%20List/) |
 | 600 to 1,000 rpm | MEI |
 | 600 to 800 rpm, varies by make and model | AN P0507 |
 | 650 to 750 rpm for most cars | SAM P0505 |
@@ -1168,7 +1170,7 @@ Generic service 01 gives the engine speed, PID 0x0C, but not the engine computer
 | Threshold | Value | Basis |
 | --- | --- | --- |
 | High idle | average above 1,100 rpm | Sourced as the top of the widest typical band (YM). |
-| Low idle | average below 600 rpm | Sourced as the bottom of the typical bands (MEI, AN P0507). |
+| Low idle | average below 500 rpm | Sourced as the bottom of GM's lists. It was 600 rpm until 2026-12-22, from MEI and AN P0507. |
 | Lean at idle | total trim above 10 % on either bank | Reused from `FuelTrims`. Sourced in sections A and J. |
 | Warm | coolant at 70 °C or more | Sourced. CHR runs its monitor above 70 °C. |
 | Idle | 20 s, parked, between 300 and 2,000 rpm | Inferred, so that a high or a low idle still counts. |
@@ -1177,7 +1179,7 @@ Sources: https://repairpal.com/OBD-II-Code-P0507, https://repairpal.com/OBD-II-C
 
 ### Uncertain for idle control codes
 
-- The sources disagree on a typical warm idle, from 600 to 1,100 rpm. Some large engines idle near 600 rpm by design, so the low verdict says to check the owner's manual. A car whose own target sits near either edge can set the code inside the band, which the in-band verdict says.
+- The sources disagree on a typical warm idle, from 500 to 1,100 rpm. Some large engines idle near 500 rpm by design, so the low verdict says to check the owner's manual. A car whose own target sits near either edge can set the code inside the band, which the in-band verdict says.
 - The engine computer raises the idle for the A/C, the headlights, a cold engine and a low battery. The test asks for the A/C and headlights off but cannot check them.
 - The 20 s hold, the 300 to 2,000 rpm idle window, and the use of the average instead of the spread are inferred. The test does not judge a surging idle.
 - The 70 °C warm floor comes from one maker's monitor (CHR). Some cars may still hold a raised idle at 70 °C.
