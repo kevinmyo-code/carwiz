@@ -1,13 +1,13 @@
 package app.otto.garage.guide
 
 import app.otto.garage.playbook.CarMatch
-import app.otto.model.Fuel
+import app.otto.garage.playbook.FIRST_ECOBOOST_35_F150
 
 internal val FORD_REPAIR_GUIDES = listOf(
     RepairGuide(
         id = "ecoboost-35-spark-plugs",
         title = "Spark plugs",
-        cars = listOf(CarMatch("Ford", setOf("F-150"), 2011..2016, liters = 3.5, fuel = Fuel.Gasoline)),
+        cars = FIRST_ECOBOOST_35_F150,
         signs = "On the 3.5 EcoBoost, worn plugs open up their gap and crack, which causes a stumble under boost and misfire " +
             "codes. Owners change them around 50,000 miles instead of waiting for the longer factory interval.",
         difficulty = Difficulty.Moderate,
@@ -23,19 +23,20 @@ internal val FORD_REPAIR_GUIDES = listOf(
         ),
         parts = listOf("Six spark plugs, such as Motorcraft SP-534 or its replacement"),
         steps = listOf(
-            "Let the engine cool, then stand on a step stool so you can reach the back of each bank.",
+            "Let the engine cool until it is just warm to the hand, but not cold. Ford says that plugs taken out of a hot or a cold engine can damage the threads.",
+            "Stand on a step stool so you can reach the back of each bank.",
             "Blow or vacuum the dirt away from around each coil before you pull anything.",
-            "Work on one cylinder at a time. Unplug the coil connector by lifting its red lock tab gently, remove the coil bolt, and pull the coil straight up.",
+            "Work on one cylinder at a time. Unplug the coil connector by lifting its red lock tab gently, remove the coil bolt, twist the coil a little to free it, and pull it straight up.",
             "On the driver side, unplug the connector that sits over the rear coil to make room.",
-            "On the passenger side, move the PCV hose and valve aside to reach the front coil.",
-            "Loosen the old plug with the 5/8 inch socket and a swivel, then lift it out.",
-            "Check the gap on each new plug. Owners report about 0.030 inches.",
-            "Thread each new plug in by hand until it seats, then tighten it to Ford's torque value.",
-            "Put a little dielectric grease inside each coil boot, push the coil down, refit its bolt, and plug it back in.",
+            "On the passenger side, unclip the PCV hose from its valve and move the hose aside to reach the front coil. Leave the valve in place, because taking it out breaks it.",
+            "Blow out the plug well so no dirt falls into the cylinder. Loosen the old plug with the 5/8 inch socket and a swivel, then lift it out.",
+            "Hold each new plug next to the old one. The threads must be the same length. Then check its gap. Ford's manuals give 0.030 to 0.035 inches, depending on the year. Never bend the tip to change it. Swap a plug that is outside that range.",
+            "Thread each new plug in by hand until it seats, then tighten it to 11 foot pounds, which is 133 inch pounds.",
+            "Put a little dielectric grease inside each coil boot, push the coil down, tighten its bolt to 62 inch pounds, and plug it back in.",
             "Start the engine and confirm it idles smoothly with no check engine light.",
         ),
         cautions = listOf(
-            "The heads are aluminum. Start every plug by hand and use a torque wrench.",
+            "The heads are aluminum, and 11 foot pounds is less than most people expect. Start every plug by hand, use hand tools only, and finish with a torque wrench.",
             "Skip anti-seize unless the plug maker calls for it. It makes overtightening easy.",
             "The red lock tabs on the coil connectors break easily. If one breaks, make sure the connector still clicks on firmly.",
             "Do one cylinder at a time so coils and connectors stay matched.",
@@ -53,6 +54,7 @@ internal val FORD_REPAIR_GUIDES = listOf(
         tools = listOf(
             "7 and 8 millimeter sockets and an 8 millimeter wrench",
             "Quarter inch ratchet and a small ratcheting wrench",
+            "Short or cut-down 8 millimeter socket for the rear actuator screw",
             "Plastic trim tool set",
             "Flashlight",
         ),
@@ -74,6 +76,7 @@ internal val FORD_REPAIR_GUIDES = listOf(
         cautions = listOf(
             "The mounting screws go into plastic. Tighten them no more than an eighth of a turn past snug, or they strip.",
             "Keep hold of the actuator wire. If it drops behind the dash it is hard to fish out.",
+            "These steps are for the passenger side of a dual-zone truck. A single-zone truck has a different setup.",
             "On dual-zone trucks, the driver side actuator needs the dash out. That one is a shop job.",
         ),
         source = "https://www.1aauto.com/how-to-replace-blend-door-actuator-2009-2014-ford-f-150/video/61252",
@@ -93,15 +96,16 @@ internal val FORD_REPAIR_GUIDES = listOf(
             "Wheel chocks",
         ),
         parts = listOf(
-            "Updated vacuum check valve, Ford FL3Z-3A788-B, if the leak is there",
+            "Updated vacuum check valve, Ford FL3Z-3A788-B for 2015 to 2018, if the leak is there",
             "Vacuum hose and connectors, or the failed part your test finds",
         ),
         steps = listOf(
             "Confirm the pattern. The noise comes from a front wheel in two wheel drive and stops in four wheel drive.",
+            "On a 2017 or 2018 truck built on or before September 17, 2018, ask a Ford dealer about the four wheel drive software update in bulletin 20-2013 before you buy parts.",
             "Park on level ground in two wheel drive, shut the engine off, and chock the rear wheels.",
             "Find the small vacuum hose that runs to the back of each front hub.",
-            "Pull the hose off one hub, connect the hand pump to the hub, and pump it to vacuum.",
-            "Watch the gauge for a minute. If the vacuum bleeds off, that hub's IWE is leaking and needs replacing.",
+            "Pull the hose off one hub, connect the hand pump to the hub, and pump it to 20 inches of vacuum.",
+            "Watch the gauge for a minute. If it drops by more than half an inch, that hub's IWE is leaking and needs replacing.",
             "If both hubs hold vacuum, test back along the lines one section at a time toward the engine until a section will not hold.",
             "Check the vacuum reservoir, the check valve, and the solenoid on the way, since all three are common leak points.",
             "Replace the leaking part or the cracked line, and push every connection fully on.",
@@ -113,6 +117,6 @@ internal val FORD_REPAIR_GUIDES = listOf(
             "Unplugging the IWE solenoid locks the hubs and stops the grinding, but it is only a stopgap and costs some fuel economy.",
             "Do not ignore the grinding for long. It wears the hub teeth.",
         ),
-        source = "https://www.ford-trucks.com/forums/1579989-iwe-solutions.html",
+        source = "https://static.nhtsa.gov/odi/tsbs/2020/MC-10170914-0001.pdf",
     ),
 )

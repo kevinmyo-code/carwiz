@@ -144,8 +144,9 @@ internal object CarDetailsArguments {
     private fun fuelNamed(name: String): Fuel? = Fuel.entries.firstOrNull { it.name.equals(name, ignoreCase = true) }
 
     private fun inductionIn(name: String): Induction? {
-        val words = name.lowercase()
-        return Induction.of(turbo = "turbo" in words || "twincharg" in words, supercharged = "supercharg" in words || "twincharg" in words)
+        val words = name.lowercase().filter(Char::isLetterOrDigit)
+        val both = "twincharg" in words
+        return Induction.of(turbo = both || "turbo" in words || "ecoboost" in words, supercharged = both || "supercharg" in words)
     }
 
     private fun detailNamed(name: String): CriticalDetail? = detailNames.entries.firstOrNull { it.value.equals(name, ignoreCase = true) }?.key

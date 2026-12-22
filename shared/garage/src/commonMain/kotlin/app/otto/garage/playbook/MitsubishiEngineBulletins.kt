@@ -19,9 +19,10 @@ internal val MITSUBISHI_ENGINE_BULLETINS = listOf(
         ) + ralliart(2010..2011),
         codes("P0016", "P0017"),
         "On four-cylinder 2010-2011 Mitsubishis built before January 27, 2011, Mitsubishi found a wrong software setting can set these " +
-            "codes by mistake. A dealer updates the engine computer, but first checks the variable valve timing oil valves for debris " +
-            "and that the chain has not moved on its sprocket. On turbo cars the chain is also checked for stretch.",
-        Bulletin("Mitsubishi", "TSB-11-13-008REVII", 10039588),
+            "codes by mistake. A dealer updates the engine computer, resets the chain's learned value, and test drives the car. Then they " +
+            "check the variable valve timing oil valves for debris and that the chain has not moved on its sprocket. On turbo cars the " +
+            "chain is also checked for stretch. The light can come back if a step is skipped.",
+        Bulletin("Mitsubishi", "TSB-12-13-002", 10039588),
     ),
     PlaybookVariant(
         listOf(evoX(2008..2010)),
@@ -79,9 +80,10 @@ internal val MITSUBISHI_ENGINE_BULLETINS = listOf(
             outlanderSport(2011..2014, liters = 2.0),
         ),
         codes("P2097"),
-        "On these non-turbo four-cylinders built before the end of May 2014, Mitsubishi found P2097 can come on falsely when the gas " +
-            "pedal is pressed and let go suddenly. A dealer updates the engine computer. On 2011-2013 cars the dealer also replaces " +
-            "the front air-fuel sensor.",
+        "On these non-turbo four-cylinders, Mitsubishi found P2097 can come on falsely when the gas pedal is pressed and let go " +
+            "suddenly. It covers Lancers built before the end of May 2014, and Outlander Sports built before mid June 2014, or the end " +
+            "of June with a manual transmission. A dealer updates the engine computer. On 2011-2013 cars the dealer also replaces the " +
+            "front air-fuel sensor.",
         Bulletin("Mitsubishi", "TSB-15-13-002", 10098762),
     ),
     PlaybookVariant(
@@ -128,10 +130,18 @@ internal val MITSUBISHI_ENGINE_BULLETINS = listOf(
         ),
         codes("U0100", "U0101", "P0657"),
         "In extreme cold, Mitsubishi found relays under the hood can freeze, so the car will not restart, will not rev, or will not " +
-            "pull away. It applies when these codes come with other lost-contact codes right after a very cold night. The fix is a " +
-            "set of revised relays: 8627A050 for the main relay, and 8627A049 for the throttle, transmission, injector, and starter " +
-            "relays.",
-        Bulletin("Mitsubishi", "TSB-18-13-003", 10152871),
+            "pull away. It applies only when these codes come with other lost-contact codes in that cold. The fix is revised relays, " +
+            "8627A050 for the main relay and 8627A049 for the smaller ones. The list differs by car, and cars built from July 2016, or " +
+            "Lancers from March 2016, already have the new main relay. Match the bulletin's table before you buy.",
+        Bulletin("Mitsubishi", "TSB-19-13-003", 10159648),
+    ),
+    PlaybookVariant(
+        listOf(evoX(2015..2015), lancer(2015..2016), outlander(2015..2017), outlanderSport(2015..2016)),
+        codes("U0100"),
+        "Mitsubishi recalled some of these cars, built from late 2014 to August 2016, because a badly welded relay can fail and stall the " +
+            "engine while you drive. A dealer replaces the bad relays for free under recall SR-17-005, NHTSA number 17V-609. Check the " +
+            "VIN before you pay for anything.",
+        Bulletin("Mitsubishi", "Safety Recall SR-17-005", null),
     ),
     PlaybookVariant(
         listOf(
@@ -182,50 +192,56 @@ internal val MITSUBISHI_ENGINE_BULLETINS = listOf(
         Bulletin("Mitsubishi", "SC-26-003", 11037166),
     ),
     PlaybookVariant(
-        listOf(CarMatch("Mitsubishi", setOf("Lancer Evolution", "Lancer Evolution IX", "Evolution IX", "Evo IX", "Evo 9", "Evo"), 2006..2006)),
+        listOf(evo8And9(2006..2006)),
         codes("P0420"),
         "On the 2006 Evo, Mitsubishi found that holding the engine past redline again and again overheats the catalytic converter. The " +
-            "campaign updated the engine computer and replaced the converter if needed. Its extra warranty has ended.",
+            "campaign updates the engine computer and replaces the converter if needed. Mitsubishi covers the converter up to 100,000 " +
+            "miles, however old the car is, so ask a dealer before you pay for one.",
         Bulletin("Mitsubishi", "SC-13-002", 10173218),
     ),
     PlaybookVariant(
-        listOf(lancer(2002..2007)),
+        listOf(lancer(2002..2007, liters = 2.0)),
         codes("P0340", "P0335"),
-        "On 2002-2007 Lancers that are hard to start with these codes, Mitsubishi says the cause can be abnormal wear at the camshaft " +
-            "position sensor. Have that sensor checked for wear first.",
-        Bulletin("Mitsubishi", "0711001", 10021291),
+        "On 2002-2007 Lancers with the 2.0L that are hard to start with these codes, Mitsubishi found the support that holds the camshaft " +
+            "position sensor can wear. The fix is the revised support, part 1865A128, not the sensor. Clean the metal dust off the sensor, " +
+            "and have the end of the camshaft checked for wear too.",
+        Bulletin("Mitsubishi", "TSB-07-11-001", 10021291),
     ),
     PlaybookVariant(
-        listOf(lancer(2005..2006), outlander(2005..2006)),
+        listOf(lancer(2004..2006), outlander(2005..2006)),
         codes("P0335", "P0340"),
-        "On 2005-2006 Lancers and Outlanders, Mitsubishi found wrong engine computer software can set these codes. Ask a dealer whether " +
-            "the update was done before you replace the crankshaft or camshaft sensor.",
-        Bulletin("Mitsubishi", "0613006", 10020043),
+        "On 2004-2006 Lancers and 2005-2006 Outlanders, Mitsubishi found wrong engine computer software can set these codes. Ask a dealer " +
+            "whether the update was done before you replace the crankshaft or camshaft sensor.",
+        Bulletin("Mitsubishi", "TSB-06-13-006REV", 10020043),
     ),
     PlaybookVariant(
-        listOf(lancer(2006..2006), outlander(2006..2006)),
+        listOf(lancerAndSportback(2006..2006, liters = 2.4), outlander(2006..2006)),
         codes("P0134", "P0154"),
-        "On 2006 Lancers and Outlanders, Mitsubishi found wrong software can set these oxygen sensor codes during warm-up. Ask a dealer " +
-            "about the update before you buy a sensor.",
-        Bulletin("Mitsubishi", "0613007", 10019920),
+        "On 2006 Outlanders and 2006 Lancers with the 2.4L, Mitsubishi found wrong software can set these oxygen sensor codes during " +
+            "warm-up. Ask a dealer about the update before you buy a sensor.",
+        Bulletin("Mitsubishi", "TSB-06-13-007", 10019920),
     ),
     PlaybookVariant(
-        listOf(lancer(2003..2004)),
-        codes("P0300"),
-        "For 2003-2004 Lancers with P0300, Mitsubishi issued new engine computer software. Ask a dealer whether the update was done.",
-        Bulletin("Mitsubishi", "0413007", 10008812),
+        listOf(evo8And9(2003..2005)),
+        codes("P0300", "P0301", "P0302", "P0303", "P0304"),
+        "On 2003-2005 Evos with the 5-speed built before July 2004, Mitsubishi found a misfire code can be false. A worn fifth gear spline " +
+            "on the transmission's input shaft, or old software, fools the computer. If the freeze frame shows a warm engine above 60 mph " +
+            "and 2,500 rpm at light load, ask a dealer about the update and the spline before you buy coils. If not, treat it as a real " +
+            "misfire.",
+        Bulletin("Mitsubishi", "TSB-06-13-004", 10019922),
     ),
     PlaybookVariant(
         listOf(lancer(2002..2003)),
         codes("P0507"),
         "For 2002-2003 Lancers with P0507, Mitsubishi issued new engine computer software. Ask a dealer whether the update was done.",
-        Bulletin("Mitsubishi", "0313009", 10005270),
+        Bulletin("Mitsubishi", "TSB-03-13-009", 10005270),
     ),
     PlaybookVariant(
-        listOf(lancer(2008..2008)),
+        listOf(evoX(2008..2009)) + ralliart(2009..2009),
         codes("P1320"),
-        "For 2008 Lancers with P1320, Mitsubishi issued new engine computer software. Ask a dealer whether the update was done.",
-        Bulletin("Mitsubishi", "08-13-006", 10024799),
+        "On 2008-2009 Evos and 2009 Ralliarts built before mid October 2008, Mitsubishi found the electronic throttle can learn the wrong " +
+            "idle, so the idle drops or P1320 comes on. A dealer updates the engine computer and has the throttle learn its idle again.",
+        Bulletin("Mitsubishi", "TSB-08-13-006REVIII", 10024799),
     ),
 )
 

@@ -67,6 +67,7 @@ internal val NISSAN_REPAIR_GUIDES: List<RepairGuide> = listOf(
             "A code names a circuit, not a bad part. Check the connector and wiring first.",
         ),
         source = "https://charm.li/Nissan-Datsun/1991/240SX%20L4-2.4L%20%28KA24DE%29/Repair%20and%20Diagnosis/Powertrain%20Management/Computers%20and%20Control%20Systems/Testing%20and%20Inspection/Reading%20and%20Clearing%20Diagnostic%20Trouble%20Codes/Reading%20Diagnostic%20Trouble%20Codes/",
+        runsTheEngine = false,
     ),
     RepairGuide(
         id = "s13-sr20-flash-codes",
@@ -93,6 +94,7 @@ internal val NISSAN_REPAIR_GUIDES: List<RepairGuide> = listOf(
             "A code names a circuit, not a bad part. Check the connector and wiring first.",
         ),
         source = "https://zilviabackupstatic.blob.core.windows.net/\$web/zilviaarchive/zilvia.net/f/archive/index.php/t-145164.html",
+        runsTheEngine = false,
     ),
     RepairGuide(
         id = "s13-ka24de-ignition-timing",
@@ -117,7 +119,6 @@ internal val NISSAN_REPAIR_GUIDES: List<RepairGuide> = listOf(
         ),
         cautions = listOf(
             "Keep hands, hair, sleeves and the light's wires away from the belts and the fan.",
-            "Run the engine outdoors.",
             "The single cam KA24E of 1989 and 1990 uses a different setting, so do not use these numbers on it.",
         ),
         source = "https://charm.li/Nissan-Datsun/1991/240SX%20L4-2.4L%20%28KA24DE%29/Repair%20and%20Diagnosis/Powertrain%20Management/Ignition%20System/Ignition%20Timing/Adjustments/",
@@ -144,7 +145,6 @@ internal val NISSAN_REPAIR_GUIDES: List<RepairGuide> = listOf(
         ),
         cautions = listOf(
             "Keep hands, hair, sleeves and the light's wires away from the belts and the fan.",
-            "Run the engine outdoors.",
             "The twin cam KA24DE uses a different setting, so do not use these numbers on it.",
         ),
         source = "https://charm.li/Nissan-Datsun/1989/240SX%20L4-2389cc%202.4L%20SOHC%20MFI%20%28KA24E%29/Repair%20and%20Diagnosis/Powertrain%20Management/Ignition%20System/Ignition%20Timing/Adjustments/",

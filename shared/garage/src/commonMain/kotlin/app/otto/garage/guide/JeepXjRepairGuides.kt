@@ -23,6 +23,7 @@ internal val JEEP_XJ_REPAIR_GUIDES = listOf(
             "Ratchet with an 11 millimeter socket, or 13 millimeter on later models",
             "Several extensions and a universal joint",
             "Magnetic socket insert or long needle-nose pliers",
+            "Torque wrench",
             "Work light",
         ),
         parts = listOf(
@@ -37,13 +38,15 @@ internal val JEEP_XJ_REPAIR_GUIDES = listOf(
             "Remove both bolts, holding each one with a magnet or pliers so it does not drop into the bell housing.",
             "Unbolt the two brackets that hold the sensor wire to the engine.",
             "Pull the sensor out and unplug its wire at the connector.",
-            "Hold the new sensor in place and start both bolts by hand so they go in straight, then tighten them firmly.",
+            "Push the new sensor flush into its opening. If it came with a paper spacer, leave the spacer on.",
+            "Start both original bolts by hand so they go in straight, then tighten them to about 14 foot pounds, the 1998 factory value.",
             "Put dielectric grease in the connector, plug it in, and clip the wire back into its brackets.",
             "Reconnect the battery, start the engine, and drive long enough to be sure the stalling has stopped.",
         ),
         cautions = listOf(
             "Never get under the Jeep on a jack alone. Use jack stands.",
             "A dropped bolt can fall into the bell housing. Hold each one as it comes out.",
+            "Put the original sensor bolts back, never other bolts. They are machined to set the gap between the sensor and the flywheel.",
             "Route the new wire away from the exhaust, using the original brackets.",
         ),
         source = "https://www.cherokeeforum.com/how-tos/a/jeep-cherokee-1984-2001-how-to-replace-crankshaft-position-sensor-398969",
@@ -68,7 +71,7 @@ internal val JEEP_XJ_REPAIR_GUIDES = listOf(
         parts = listOf(
             "Thermostat",
             "Thermostat housing gasket",
-            "Coolant",
+            "50/50 ethylene glycol coolant, the same type that is in the Jeep now. Never propylene glycol",
         ),
         steps = listOf(
             "Let the engine cool completely before you open anything.",
@@ -77,8 +80,8 @@ internal val JEEP_XJ_REPAIR_GUIDES = listOf(
             "Spray the housing bolts with penetrating oil, remove them, and pry the housing free.",
             "Note which way the thermostat faces, then lift it out.",
             "Scrape all of the old gasket off the housing and the engine, then wipe both faces clean.",
-            "Set the new thermostat in with the spring side toward the engine, then place the new gasket and the housing.",
-            "Put anti-seize on the bolts and tighten them evenly, to about 13 foot pounds.",
+            "Seat the new thermostat in the round recess in the cylinder head, spring side toward the engine, with the arrow or small bleed hole at the top. Then place the new gasket and the housing.",
+            "Check that the thermostat has not slipped out of its recess. Put a little anti-seize on the bolts and tighten them evenly, to about 15 foot pounds.",
             "Reconnect the hoses and the sensor, and refill the coolant.",
             "Start the engine with the heater on, watch for leaks, and top up as the level drops.",
             "Confirm the gauge settles at normal and the heater blows hot.",
@@ -86,8 +89,9 @@ internal val JEEP_XJ_REPAIR_GUIDES = listOf(
         cautions = listOf(
             "Never open the cooling system on a warm engine. Hot coolant causes serious burns.",
             "A thermostat put in backward makes the engine overheat.",
-            "Tighten the housing bolts evenly, or the housing can crack or leak.",
+            "Tighten the housing bolts evenly, with the thermostat in its recess, or the housing can crack.",
             "Air works out over the next few drives. Check and top up the coolant when the engine is cold.",
+            "A 1987 to 1990 Jeep has a sealed system with a pressure bottle instead of a radiator cap, and it traps air. Look up its own bleed steps before you start.",
         ),
         source = "https://www.cherokeeforum.com/how-tos/a/jeep-cherokee-1984-2001-how-to-replace-thermostat-399026",
     ),
@@ -114,6 +118,7 @@ internal val JEEP_XJ_REPAIR_GUIDES = listOf(
             "Read the codes before you disconnect the battery, since that erases them.",
         ),
         source = "https://charm.li/Jeep/2001/Cherokee%204WD%20LHD%20L6-4.0L%20VIN%20S/Repair%20and%20Diagnosis/Powertrain%20Management/Computers%20and%20Control%20Systems/Testing%20and%20Inspection/Reading%20and%20Clearing%20Diagnostic%20Trouble%20Codes/Reading%20Diagnostic%20Trouble%20Codes/Without%20Scan%20Tool/",
+        runsTheEngine = false,
     ),
     RepairGuide(
         id = "xj-coil-rail",

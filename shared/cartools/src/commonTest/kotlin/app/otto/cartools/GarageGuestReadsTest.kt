@@ -10,6 +10,9 @@ import app.otto.garage.ScanProblem
 import app.otto.garage.VinDecode
 import app.otto.model.CarDetails
 import app.otto.model.CarId
+import app.otto.model.Engine
+import app.otto.model.Fuel
+import app.otto.model.Induction
 import app.otto.model.Units
 import app.otto.model.Vin
 import app.otto.obd.CarOdometer
@@ -100,6 +103,14 @@ class GarageGuestReadsTest {
         assertEquals(Measured.Value(12.0), read.kilometresSinceCleared)
         assertEquals(Measured.Value(3.0), read.warmUpsSinceCleared)
         assertEquals(MonitorTally(incomplete = 2, supported = 3), read.monitors)
+    }
+
+    @Test
+    fun aGuestsF150IsKnownAsTheEcoBoostByItsVin() = runTest {
+        val truck = VinDecode.Decoded(CarDetails("Ford", "F-150", 2016, Engine.Combustion(3.5, 6), Fuel.Gasoline), emptySet())
+        val scan = Scan(Instant.parse("2026-12-14T15:00:00Z"), reads.copy(vin = Reading.Read(Vin.parse("1FTEW1EG0GZ000000")!!)))
+        val guest = assertIs<GuestRead.Read>(read(GuidedStep.Looked(obdLink, scan, truck))).scan
+        assertEquals(Induction.Turbocharged, (guest.decoded?.engine as Engine.Combustion).induction)
     }
 
     @Test

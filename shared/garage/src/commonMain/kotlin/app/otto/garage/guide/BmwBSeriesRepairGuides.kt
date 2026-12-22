@@ -45,7 +45,7 @@ internal val BMW_B_SERIES_REPAIR_GUIDES: List<RepairGuide> = listOf(
             "Check the gap on each new plug. This plug comes set at 0.030 inch, which is right for a stock car.",
             "Thread each new plug in by hand, dry, with nothing on the threads. Then tighten it to 23 newton meters.",
             "Push the coils back on, tighten each E8 bolt to 8 newton meters, and plug the connectors in until they lock.",
-            "Reconnect the battery, open the garage door, and start the engine. If it idles smoothly, switch off and refit the foam, covers, and brace.",
+            "Reconnect the battery and start the engine. If it idles smoothly, switch off and refit the foam, covers, and brace.",
         ),
         cautions = listOf(
             "Work on a cold engine.",

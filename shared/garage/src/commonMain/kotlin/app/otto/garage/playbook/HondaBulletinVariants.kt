@@ -6,7 +6,8 @@ private val HONDA_1990S_BULLETINS = listOf(
         codes("P1381"),
         "On 1996-2000 Civics and 1998-2002 four-cylinder Accords, Honda traced P1381 to electrical noise around the distributor. Test: take off " +
             "the distributor cap and check that the metal shield on the coil is there, then check the coil. If both are good, unplug the " +
-            "alternator's four-pin plug and drive. If the code returns, suspect the distributor. If it stays away, suspect the alternator.",
+            "alternator's four-pin plug for one short drive in daylight, close to home. The battery does not charge meanwhile, and no light warns " +
+            "you, so plug it back in right after. If the code returns, suspect the distributor. If it stays away, have the alternator tested before you buy one.",
         Bulletin("Honda", null, 10018467),
     ),
     PlaybookVariant(
@@ -27,23 +28,22 @@ private val HONDA_1990S_BULLETINS = listOf(
     PlaybookVariant(
         listOf(civicCar(1997..1997, 1.6), delSol(1997..1997)),
         codes("P0301", "P0302", "P0303", "P0304"),
-        "On 1997 Civics and del Sols, Honda found the engine computer can report a misfire that is not there on a cold engine. If the engine " +
-            "runs smoothly and the ignition parts are good, ask about the updated engine computer.",
+        "On 1997 Civics except the HX, and on 1997 del Sols, Honda found the engine computer can report a misfire that is not there on a cold " +
+            "start. Test: the engine runs smoothly, and the freeze frame shows the car standing still at more than 1,100 rpm. Fix: an updated engine computer.",
         Bulletin("Honda", "99-011", null),
     ),
     PlaybookVariant(
         listOf(civicCar(1998..2000, 1.6), hondaCar("Accord", 1998..2002), hondaCar("CR-V", 1998..2001), hondaCar("S2000", 2000..2003)),
         codes("P1457"),
         "On late 1990s and early 2000s Hondas, Honda found the EVAP bypass solenoid valve can corrode, mostly where roads are salted, and " +
-            "set P1457. Test: power the valve and listen for a click. Fix: replace it if it is silent. A badly rusted valve can also damage the " +
-            "engine computer.",
+            "set P1457. Test: $EVAP_VALVE_CLICK Fix: replace it if it is silent. A badly rusted valve can also damage the engine computer.",
         Bulletin("Honda", "03-001", 10000993),
     ),
     PlaybookVariant(
         listOf(acuraCar("Integra", 1999..2001)),
         codes("P1457"),
         "On 1999-2001 Integras, Acura found the EVAP bypass solenoid valve can corrode, mostly where roads are salted, and set P1457. Test: " +
-            "power the valve and listen for a click. Fix: replace it if it is silent.",
+            "$EVAP_VALVE_CLICK Fix: replace it if it is silent.",
         Bulletin("Acura", "03-001", 10000991),
     ),
     PlaybookVariant(
