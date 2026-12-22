@@ -12,9 +12,9 @@ import kotlinx.coroutines.launch
 sealed interface DeleteData {
     data object Closed : DeleteData
 
-    data class Asking(val problem: DeletionEnd.NotDone? = null) : DeleteData
+    data class Asking(val accountKeepsCopy: Boolean, val problem: DeletionEnd.NotDone? = null) : DeleteData
 
-    data object Deleting : DeleteData
+    data class Deleting(val accountKeepsCopy: Boolean) : DeleteData
 
     data class Deleted(val end: DeletionEnd.Deleted) : DeleteData
 }
@@ -25,21 +25,21 @@ class DeleteDataViewModel(private val deletion: DataDeletion) : ViewModel() {
     val state: StateFlow<DeleteData> = current.asStateFlow()
 
     fun ask() {
-        if (current.value == DeleteData.Closed) current.value = DeleteData.Asking()
+        viewModelScope.launch { current.compareAndSet(DeleteData.Closed, DeleteData.Asking(deletion.accountKeepsCopy())) }
     }
 
     fun delete() {
-        if (current.value !is DeleteData.Asking) return
-        current.value = DeleteData.Deleting
+        val asking = current.value as? DeleteData.Asking ?: return
+        current.value = DeleteData.Deleting(asking.accountKeepsCopy)
         viewModelScope.launch {
             current.value = when (val end = deletion.delete()) {
                 is DeletionEnd.Deleted -> DeleteData.Deleted(end)
-                is DeletionEnd.NotDone -> DeleteData.Asking(end)
+                is DeletionEnd.NotDone -> DeleteData.Asking(deletion.accountKeepsCopy(), end)
             }
         }
     }
 
     fun close() {
-        if (current.value != DeleteData.Deleting) current.value = DeleteData.Closed
+        if (current.value !is DeleteData.Deleting) current.value = DeleteData.Closed
     }
 }

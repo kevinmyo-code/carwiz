@@ -188,6 +188,7 @@ class GuestCallStartTest {
                         scan = ScanState.Idle,
                         scanActions = ScanActions({}, {}, {}, {}, {}),
                         callLive = false,
+                        synced = false,
                         onSelect = { id -> pick { it.select(id) } },
                         onOpen = {},
                         onAnotherCar = { pick(Garage::selectAnotherCar) },

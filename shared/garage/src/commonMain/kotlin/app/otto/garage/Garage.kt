@@ -29,6 +29,8 @@ data class SavedCar(
     val maintenance: MaintenanceLog = MaintenanceLog(),
     val clears: List<CodeClear> = emptyList(),
     val diagnoses: List<Diagnosis> = emptyList(),
+    val syncedAs: AccountCarId? = null,
+    val nameByOtto: Boolean = name == UNNAMED_CAR,
 ) {
     val details: CarDetails
         get() = told.orElse((decode as? VinDecode.Decoded)?.details ?: CarDetails.None).withTurbosFrom(vin)
@@ -73,7 +75,7 @@ data class Garage(
     fun addScanned(id: CarId, name: String, vin: Vin?, scan: Scan): Garage =
         add(id, name, vin, listOf(scan)).copy(selected = scannedSelection(id))
 
-    fun rename(id: CarId, name: String): Garage = change(id) { it.copy(name = name) }
+    fun rename(id: CarId, name: String): Garage = change(id) { it.named(name, byOtto = false) }
 
     fun delete(id: CarId): Garage {
         val left = cars.filterNot { it.id == id }

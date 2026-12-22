@@ -16,6 +16,9 @@ object MemoryAge {
             notes = store.notes.filter { it.call > oldest },
             ledger = store.ledger.filterKeys { it > oldest },
             profile = store.profile.filterValues { it.learned > oldest },
+            forgotten = store.forgotten.filterValues { it > oldest },
+            emptiedAt = store.emptiedAt?.takeIf { it > oldest },
+            brought = store.brought.filterKeys { it > oldest },
         )
     }
 

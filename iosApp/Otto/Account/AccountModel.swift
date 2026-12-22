@@ -11,8 +11,8 @@ final class AccountModel: ObservableObject {
 
     init(phone: OttoPhone) {
         account = phone.account
-        watch = account.watch { [weak self] state in
-            self?.shown.holder = AccountShown.holder(state)
+        watch = account.watch { [weak self] state, sync in
+            self?.shown.holder = AccountShown.holder(state, sync: sync)
         }
     }
 
@@ -21,7 +21,7 @@ final class AccountModel: ObservableObject {
     }
 
     var actions: AccountActions {
-        AccountActions(onSignIn: signIn, onSignOut: signOut, onAskDelete: askDelete, onDelete: delete, onCloseDelete: closeDelete)
+        AccountActions(onSignIn: signIn, onAddToAccount: account.addToThisAccount, onSignOut: signOut, onAskDelete: askDelete, onDelete: delete, onCloseDelete: closeDelete)
     }
 
     func refresh() {

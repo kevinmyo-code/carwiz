@@ -1,5 +1,6 @@
 package app.otto.ios
 
+import app.otto.graph.DataDeletion
 import app.otto.graph.DeletionEnd
 import app.otto.graph.ServerPart
 
@@ -27,3 +28,6 @@ internal fun outcomeOf(end: DeletionEnd): DataDeletionOutcome = when (end) {
         ServerPart.NoInstallKnown -> DataDeletionOutcome.PhoneOnlyNotCleared
     }
 }
+
+internal suspend fun DataDeletion.accountKeepsCopyAfter(end: DeletionEnd): Boolean =
+    if (end is DeletionEnd.Deleted) end.accountKeepsCopy else accountKeepsCopy()

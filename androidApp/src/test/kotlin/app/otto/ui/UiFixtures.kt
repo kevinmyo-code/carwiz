@@ -1,12 +1,16 @@
 package app.otto.ui
 
+import app.otto.garage.Garage
 import app.otto.garage.SavedCar
 import app.otto.garage.Scan
+import app.otto.garage.editService
+import app.otto.garage.logService
 import app.otto.model.CarId
 import app.otto.model.Miles
 import app.otto.model.OdometerReading
 import app.otto.model.OdometerReadings
 import app.otto.model.OdometerSource
+import app.otto.model.ServiceEntry
 import app.otto.model.Vin
 import app.otto.obd.CarOdometer
 import app.otto.obd.CarScan
@@ -20,6 +24,7 @@ import app.otto.obd.Readiness
 import app.otto.obd.Reading
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.days
+import kotlinx.datetime.TimeZone
 
 val corollaVin = Vin.parse("2T1BURHE0JC000001")!!
 
@@ -53,6 +58,10 @@ fun car(name: String, vararg scans: CarScan) = SavedCar(
     null,
     scans.mapIndexed { index, it -> Scan(Clock.System.now() - (scans.size - index).days, it) },
 )
+
+fun Garage.logService(id: CarId, entry: ServiceEntry): Garage = logService(id, entry, Clock.System.now(), TimeZone.UTC)
+
+fun Garage.editService(id: CarId, was: ServiceEntry, entry: ServiceEntry): Garage = editService(id, was, entry, Clock.System.now(), TimeZone.UTC)
 
 fun SavedCar.drivenTo(miles: Int) = copy(odometers = OdometerReadings.of(OdometerReading(Miles(miles), Clock.System.now(), OdometerSource.Car)))
 

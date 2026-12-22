@@ -3,7 +3,7 @@ package app.otto.graph
 enum class ServerPart { Deleted, NoInstallKnown }
 
 sealed interface DeletionEnd {
-    data class Deleted(val server: ServerPart, val oldTokenKept: Boolean = false) : DeletionEnd
+    data class Deleted(val server: ServerPart, val oldTokenKept: Boolean = false, val accountKeepsCopy: Boolean = false) : DeletionEnd
 
     sealed interface NotDone : DeletionEnd {
         data object CallRunning : NotDone

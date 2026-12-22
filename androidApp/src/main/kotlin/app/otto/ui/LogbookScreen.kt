@@ -22,9 +22,11 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import app.otto.R
+import app.otto.garage.EntryName
 import app.otto.garage.LogbookFilter
 import app.otto.garage.LogbookFormRead
 import app.otto.garage.SavedCar
+import app.otto.garage.entryName
 import app.otto.garage.fixProblems
 import app.otto.garage.logbook
 import app.otto.garage.table
@@ -41,7 +43,7 @@ fun LogbookScreen(
     car: SavedCar,
     units: Units,
     onLog: (LogbookFormRead.Ready) -> Unit,
-    onOpen: (Int) -> Unit,
+    onOpen: (EntryName) -> Unit,
     onShare: () -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
@@ -52,7 +54,6 @@ fun LogbookScreen(
     val today = Clock.System.todayIn(zone)
     val rows = remember(car) { car.logbook() }
     val table = remember(rows, filter) { rows.table(filter, today.year, zone) }
-    val entries = car.maintenance.entries
     val onPage = Modifier.padding(horizontal = OttoSpace.section - OttoSpace.row)
     Column(modifier) {
         TopBar(onBack) {
@@ -61,7 +62,7 @@ fun LogbookScreen(
                 Icon(OttoIcons.Share, contentDescription = stringResource(R.string.share_logbook), tint = OttoTheme.colors.ink)
             }
         }
-        ScreenTitle(stringResource(R.string.logbook), line = titleLine(car.name, entries.size))
+        ScreenTitle(stringResource(R.string.logbook), line = titleLine(car.name, car.maintenance.entries.size))
         LazyColumn(
             Modifier.fillMaxWidth().weight(1f),
             contentPadding = PaddingValues(start = OttoSpace.row, end = OttoSpace.row, bottom = OttoSpace.section),
@@ -72,7 +73,7 @@ fun LogbookScreen(
                 when {
                     rows.isEmpty() -> Muted(stringResource(R.string.logbook_empty), onPage)
                     table.lines.isEmpty() -> Muted(stringResource(filterEmpty(filter)), onPage)
-                    else -> LogbookTableBlock(table, units, onOpen = { onOpen(entries.indexOf(it)) })
+                    else -> LogbookTableBlock(table, units, onOpen = { onOpen(it.entryName) })
                 }
             }
             item {

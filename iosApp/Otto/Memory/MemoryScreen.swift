@@ -2,6 +2,7 @@ import SwiftUI
 
 struct MemoryScreen: View {
     let shown: MemoryShown
+    let synced: Bool
     let onForget: (MemoryShown.Row) -> Void
     let onForgetEverything: () -> Void
     let onUndo: (MemoryShown.Undo) -> Void
@@ -45,6 +46,7 @@ struct MemoryScreen: View {
                 ConfirmSheet(
                     title: Words.forgetEverythingTitle,
                     message: Words.forgetEverythingBody,
+                    secondMessage: synced ? Words.deleteOnAllPhones : nil,
                     action: Words.forget,
                     onConfirm: {
                         asking = false

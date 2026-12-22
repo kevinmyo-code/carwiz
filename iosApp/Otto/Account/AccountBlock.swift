@@ -10,8 +10,8 @@ struct AccountBlock: View {
             switch shown.holder {
             case .signedOut:
                 signedOut
-            case let .signedIn(name, provider):
-                signedIn(name: name, provider: provider)
+            case let .signedIn(name, provider, sync):
+                signedIn(name: name, provider: provider, sync: sync)
             }
         }
     }
@@ -36,13 +36,21 @@ struct AccountBlock: View {
         }
     }
 
-    private func signedIn(name: String?, provider: SignInProvider) -> some View {
+    private func signedIn(name: String?, provider: SignInProvider, sync: SyncState) -> some View {
         Group {
             VStack(alignment: .leading, spacing: OttoSpace.lines) {
                 OttoText(name ?? Words.accountSignedIn, .heading)
                 OttoText(AccountWords.provider(provider), .small, color: OttoColors.muted)
             }
             .frame(maxWidth: .infinity, minHeight: OttoSize.listRow, alignment: .leading)
+            if let line = AccountWords.sync(sync) {
+                OttoText(line, .small, color: OttoColors.muted)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .onChange(of: line) { _, changed in AccessibilityNotification.Announcement(changed).post() }
+            }
+            if sync == SyncState.anotheraccount {
+                TonalButton(text: Words.syncAddToAccount, action: actions.onAddToAccount)
+            }
             TonalButton(text: Words.signOut, action: actions.onSignOut)
             OttoText(Words.deleteAccountAbout, .small, color: OttoColors.muted)
                 .fixedSize(horizontal: false, vertical: true)

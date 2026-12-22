@@ -11,6 +11,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -39,12 +40,15 @@ fun LogbookEntryScreen(
     carName: String,
     entry: ServiceEntry,
     units: Units,
+    synced: Boolean,
+    onEditing: (Boolean) -> Unit,
     onEdit: (ServiceEntry) -> Unit,
     onDelete: () -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var sheet by rememberSaveable { mutableStateOf<EntrySheet?>(null) }
+    LaunchedEffect(sheet) { onEditing(sheet == EntrySheet.Edit) }
     Column(modifier) {
         TopBar(onBack)
         ScreenTitle(workText(entry.work), line = carName)
@@ -75,6 +79,7 @@ fun LogbookEntryScreen(
             onDismiss = { sheet = null },
             label = stringResource(R.string.logbook),
             keep = stringResource(R.string.entry_keep),
+            secondBody = stringResource(R.string.delete_on_all_phones).takeIf { synced },
         )
         null -> Unit
     }
@@ -108,6 +113,8 @@ private fun LogbookEntryPreview() {
             carName = "Daily driver",
             entry = ServiceEntry(checkNotNull(ServiceWork.Described.of("Replaced the serpentine belt")), DoneWhen.On(LocalDate(2026, 11, 2)), Miles(63_000), EntrySource.App),
             units = Units.UsCustomary,
+            synced = false,
+            onEditing = {},
             onEdit = {},
             onDelete = {},
             onBack = {},

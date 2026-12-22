@@ -11,12 +11,15 @@ import app.otto.backend.TransportException
 import app.otto.obd.DebugLog
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 
@@ -35,6 +38,7 @@ class DataDeletionTest {
     private var phoneDeletions = 0
     private var phoneClears = true
     private var callRunning = false
+    private val onAnAccount = MutableStateFlow<Boolean?>(false)
 
     private val unsent = object : UnsentUploads {
         override suspend fun <T> held(work: suspend () -> T): T {
@@ -55,10 +59,12 @@ class DataDeletionTest {
         phone = {
             steps += "phone"
             phoneDeletions++
+            onAnAccount.value = false
             phoneClears
         },
         unsent,
         callRunning = { callRunning },
+        onAnAccount,
         log = DebugLog.Off,
         io = Dispatchers.Unconfined,
     )
@@ -86,6 +92,41 @@ class DataDeletionTest {
         server.answer(204)
         assertEquals(DeletionEnd.NotDone.PhoneNotCleared(ServerPart.Deleted), deletion.delete())
         assertEquals(listOf("held", "phone", "withheld", "released"), steps)
+    }
+
+    @Test
+    fun aPhoneWhoseCarsAreOnAnAccountIsToldThatTheAccountKeepsACopy() = runTest {
+        onAnAccount.value = true
+        assertTrue(deletion.accountKeepsCopy())
+        server.answer(204)
+        assertEquals(DeletionEnd.Deleted(ServerPart.Deleted, accountKeepsCopy = true), deletion.delete())
+        assertFalse(deletion.accountKeepsCopy())
+    }
+
+    @Test
+    fun aDeleteThatSignedThePhoneOutButDidNotClearItStillKnowsThatTheAccountKeepsACopy() = runTest {
+        onAnAccount.value = true
+        phoneClears = false
+        repeat(2) {
+            server.answer(204)
+            assertEquals(DeletionEnd.NotDone.PhoneNotCleared(ServerPart.Deleted), deletion.delete())
+            assertEquals(false, onAnAccount.value)
+            assertTrue(deletion.accountKeepsCopy())
+        }
+        phoneClears = true
+        server.answer(401)
+        assertEquals(DeletionEnd.Deleted(ServerPart.Deleted, accountKeepsCopy = true), deletion.delete())
+        assertFalse(deletion.accountKeepsCopy())
+    }
+
+    @Test
+    fun aDeleteThatDidNotReachTheServerFollowsWhereTheCarsAreNow() = runTest {
+        onAnAccount.value = true
+        server.unreachable = true
+        assertEquals(DeletionEnd.NotDone.ServerNotReached, deletion.delete())
+        assertTrue(deletion.accountKeepsCopy())
+        onAnAccount.value = false
+        assertFalse(deletion.accountKeepsCopy())
     }
 
     @Test

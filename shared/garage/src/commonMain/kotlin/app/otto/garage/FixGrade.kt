@@ -37,7 +37,8 @@ private fun Diagnosis.proven(): FixGrade? = when (val state = state) {
 private fun Diagnosis.otherRepairExplainsIt(log: List<ServiceEntry>): Boolean {
     val linked = state as? DiagnosisState.Linked ?: return false
     val resultAt = linked.resultAt() ?: return false
-    val others = (linked.fix.source as? FixSource.Logged)?.let { log - it.entry } ?: log
+    val own = (linked.fix.source as? FixSource.Logged)?.let { source -> log.firstOrNull(source.entry::savesAs) }
+    val others = if (own == null) log else log - own
     return others.any { it.couldCure() && it.done.roughly <= resultAt && (it.done.roughly - linked.fix.at).absoluteValue <= OtherRepair.NEAR_THE_FIX }
 }
 

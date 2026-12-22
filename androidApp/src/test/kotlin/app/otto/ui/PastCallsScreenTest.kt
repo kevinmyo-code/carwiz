@@ -24,9 +24,9 @@ class PastCallsScreenTest {
     private var backs = 0
     private var deletedAll = 0
 
-    private fun show(calls: PastCalls) = compose.setContent {
+    private fun show(calls: PastCalls, synced: Boolean = false) = compose.setContent {
         OttoTheme {
-            PastCallsScreen(calls, onOpen = { opened += it }, onDeleteAll = { deletedAll++ }, onBack = { backs++ })
+            PastCallsScreen(calls, synced, onOpen = { opened += it }, onDeleteAll = { deletedAll++ }, onBack = { backs++ })
         }
     }
 
@@ -73,6 +73,21 @@ class PastCallsScreenTest {
         compose.onNodeWithText("Otto deletes every call transcript from this phone and any copy sent to Otto's server, and forgets everything Otto learned from your calls.").assertExists()
         compose.onNodeWithText("Delete").performClick()
         assertEquals(1, deletedAll)
+    }
+
+    @Test
+    fun deletingAllCallsWhileSignedInSaysWhatHappensOnTheOtherPhones() {
+        show(PastCalls.Unreadable, synced = true)
+        compose.onNodeWithText("Delete all calls").performClick()
+        compose.onNodeWithText("You're signed in, so Otto forgets this on all your phones. The calls saved on your other phones stay.").assertExists()
+    }
+
+    @Test
+    fun deletingAllCallsWhileSignedOutSaysNothingOfOtherPhones() {
+        show(PastCalls.Unreadable)
+        compose.onNodeWithText("Delete all calls").performClick()
+        compose.onNodeWithText("Delete all calls?").assertExists()
+        compose.onNodeWithText("You're signed in", substring = true).assertDoesNotExist()
     }
 
     @Test

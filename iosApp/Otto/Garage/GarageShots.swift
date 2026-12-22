@@ -91,13 +91,13 @@ enum GarageShot {
         done: .on(DateComponents(year: 2026, month: 11, day: 9)),
         distance: 92_870,
         symbol: "mi",
-        stored: LoggedService.Stored(at: 2, addedOnCall: false, source: nil),
+        stored: LoggedService.Stored(name: "belt", addedOnCall: false, source: nil),
         details: LoggedService.Details(costCents: 14_800, doneBy: "Midas on Main St", note: "Gates belt. The old one was cracked.")
     )
 
-    private static let tires = LoggedService(id: 1, work: .listed("TireRotation"), done: .on(DateComponents(year: 2026, month: 7, day: 6)), distance: 89_400, symbol: "mi", stored: LoggedService.Stored(at: 1, addedOnCall: false, source: nil), details: LoggedService.Details(costCents: 4_000))
+    private static let tires = LoggedService(id: 1, work: .listed("TireRotation"), done: .on(DateComponents(year: 2026, month: 7, day: 6)), distance: 89_400, symbol: "mi", stored: LoggedService.Stored(name: "tires", addedOnCall: false, source: nil), details: LoggedService.Details(costCents: 4_000))
 
-    private static let oil = LoggedService(id: 2, work: .listed("OilChange"), done: .on(DateComponents(year: 2026, month: 5, day: 20)), distance: 88_120, symbol: "mi", stored: LoggedService.Stored(at: 0, addedOnCall: true, source: nil), details: LoggedService.Details(costCents: 6_200))
+    private static let oil = LoggedService(id: 2, work: .listed("OilChange"), done: .on(DateComponents(year: 2026, month: 5, day: 20)), distance: 88_120, symbol: "mi", stored: LoggedService.Stored(name: "oil", addedOnCall: true, source: nil), details: LoggedService.Details(costCents: 6_200))
 
     private static func withoutDetails(_ entry: LoggedService) -> LoggedService {
         var shared = entry
@@ -338,7 +338,7 @@ struct GarageShotView: View {
             LogbookScreen(car: car, distanceSymbol: "mi", wrongLogbookFields: { _ in [] }, onLog: { _ in }, onOpen: { _ in }, onShare: {}, onBack: {}, startsAdding: adding)
         case let .logbookEntry(car, asking):
             if let entry = car.maintenance.log.first, let stored = entry.stored {
-                LogbookEntryScreen(car: car, entry: entry, stored: stored, distanceSymbol: "mi", wrongFields: { _, _ in [] }, onEdit: { _, _ in }, onDelete: {}, onBack: {}, startsAsking: asking)
+                LogbookEntryScreen(car: car, entry: entry, stored: stored, distanceSymbol: "mi", synced: true, wrongFields: { _, _ in [] }, onEditing: { _ in }, onEdit: { _, _ in }, onDelete: {}, onBack: {}, startsAsking: asking)
             }
         case let .share(car, shows, logbook):
             ShareLogbookScreen(car: car, distanceSymbol: "mi", logbook: { _ in logbook }, pdfFile: { FileManager.default.temporaryDirectory.appendingPathComponent($0) }, onBack: {}, startsShowing: shows)
@@ -352,6 +352,6 @@ struct GarageShotView: View {
     }
 
     private func garage(_ shown: GarageShown, notificationsOff: Bool) -> some View {
-        GarageScreen(shown: shown, notificationsOff: notificationsOff, scanActions: actions, onOpen: { _ in }, onAnotherCar: {}, onDelete: { _ in }, onAdd: {}, onDisconnect: {}, onOpenAdapter: {}, onShareLog: {}, onBack: {})
+        GarageScreen(shown: shown, synced: false, notificationsOff: notificationsOff, scanActions: actions, onOpen: { _ in }, onAnotherCar: {}, onDelete: { _ in }, onAdd: {}, onDisconnect: {}, onOpenAdapter: {}, onShareLog: {}, onBack: {})
     }
 }

@@ -16,6 +16,7 @@ fun DeleteSheet(
     action: String = stringResource(R.string.delete),
     label: String? = null,
     keep: String = stringResource(R.string.cancel),
+    secondBody: String? = null,
 ) {
     Sheet(
         title = title,
@@ -27,5 +28,6 @@ fun DeleteSheet(
         },
     ) {
         Text(body, style = OttoTheme.type.lead, color = OttoTheme.colors.ink)
+        secondBody?.let { Text(it, style = OttoTheme.type.lead, color = OttoTheme.colors.ink) }
     }
 }

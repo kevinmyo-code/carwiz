@@ -162,4 +162,23 @@ class BootTest < ActiveSupport::TestCase
       refute_includes err, "test-issues-token"
     end
   end
+
+  test "a sync key secret of 64 hex characters or none boots" do
+    { "0aF9" * 16 => "0af9" * 16, nil => "", "" => "" }.each do |secret, read|
+      out, err, status = boot(PRODUCTION.merge("SYNC_KEY_SECRET" => secret), "print Rails.configuration.x.sync_key_secret.to_s.unpack1('H*')")
+
+      assert status.success?, err
+      assert_equal read, out
+    end
+  end
+
+  test "a malformed sync key secret refuses to boot and is not printed" do
+    [ "a1" * 31, "a1" * 33, "g1" * 32, "#{"a1" * 32}\n" ].each do |secret|
+      out, err, status = boot(PRODUCTION.merge("SYNC_KEY_SECRET" => secret), "print Rails.configuration.x.sync_key_secret")
+
+      refute status.success?, secret.inspect
+      assert_match "SYNC_KEY_SECRET", err
+      refute_includes out + err, secret.first(16)
+    end
+  end
 end

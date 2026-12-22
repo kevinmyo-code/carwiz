@@ -182,7 +182,7 @@ struct RootView: View {
             }
         case let .maintenance(id, page, back):
             if let car = garage.shown.cars.first(where: { $0.id == id }) {
-                MaintenancePages(car: car, page: page, garage: garage, onPage: { screen = .maintenance(id, $0, back: back) }, onBack: { screen = back })
+                MaintenancePages(car: car, page: page, garage: garage, synced: account.shown.synced, onPage: { screen = .maintenance(id, $0, back: back) }, onBack: { screen = back })
             } else {
                 garageScreen
             }
@@ -289,6 +289,7 @@ struct RootView: View {
         case .memory:
             MemoryScreen(
                 shown: memory.shown,
+                synced: account.shown.synced,
                 onForget: memory.forget,
                 onForgetEverything: memory.forgetEverything,
                 onUndo: memory.undo,
@@ -304,6 +305,7 @@ struct RootView: View {
                 TranscriptScreen(
                     call: found,
                     callLive: call.live,
+                    synced: account.shown.synced,
                     onCall: call.live ? call.returnToCall : call.call,
                     onDelete: {
                         pastCalls.delete(found)
@@ -328,6 +330,7 @@ struct RootView: View {
     private var garageScreen: some View {
         GarageScreen(
             shown: garage.shown,
+            synced: account.shown.synced,
             notificationsOff: notifications.denied,
             scanActions: scanActions,
             onOpen: { car in
@@ -379,6 +382,7 @@ struct RootView: View {
     private var pastCallsScreen: some View {
         PastCallsScreen(
             calls: pastCalls.shown.calls,
+            synced: account.shown.synced,
             onOpen: { screen = .transcript($0.id) },
             onDeleteAll: pastCalls.deleteAll,
             onBack: { screen = .settings }

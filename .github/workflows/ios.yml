@@ -29,6 +29,11 @@ jobs:
         run: |
           git fetch --depth=1 origin "$GITHUB_SHA"
           git checkout FETCH_HEAD -- iosApp/scripts/build_simulator.sh iosApp/scripts/google_url_scheme.sh iosApp/scripts/boot_simulator.sh iosApp/scripts/screenshots.sh
+      - name: Check the iPhone's sync encryption against the vectors
+        if: inputs.ref == '' || hashFiles('tools/sync/cryptokit/main.swift') != ''
+        run: |
+          xcrun swiftc iosApp/Otto/Platform/SealedBytes.swift tools/sync/cryptokit/main.swift -o "$RUNNER_TEMP/cryptokit_check"
+          "$RUNNER_TEMP/cryptokit_check" tools/sync/vectors.json
       - name: Decide whether to take screenshots
         id: shots
         env:
