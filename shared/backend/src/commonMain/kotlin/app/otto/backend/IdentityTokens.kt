@@ -5,7 +5,7 @@ fun interface IdentityTokens {
 }
 
 sealed interface ProviderToken {
-    class Issued(val idToken: String, val givenName: String? = null) : ProviderToken
+    class Issued(val idToken: String, val givenName: String? = null, val authorizationCode: String? = null) : ProviderToken
 
     data object Cancelled : ProviderToken
 

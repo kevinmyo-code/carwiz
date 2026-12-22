@@ -37,7 +37,7 @@ class FreezeFrameScreenTest {
     fun aValueOutsideItsNormalRangeIsMarkedHighOrLow() {
         show(lookupFor(idlingLeanFrame))
         compose.onNode(hasText("Long term fuel trim bank 1") and hasText("High") and hasText("+14.1")).assertExists()
-        compose.onNode(hasText("Mass air flow") and hasText("Low") and hasText("1.6")).assertExists()
+        compose.onNode(hasText("Mass air flow") and hasText("Low") and hasText("0.5")).assertExists()
         compose.onNode(hasText("Coolant temperature") and hasText("88")).assertExists()
         compose.onNode(hasText("Coolant temperature") and (hasText("High") or hasText("Low"))).assertDoesNotExist()
     }

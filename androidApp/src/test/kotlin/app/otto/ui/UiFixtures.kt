@@ -75,7 +75,7 @@ val idlingLeanFrame = leanFrame(
     LivePid.CoolantTemperature to Reading.Read(88.0),
     LivePid.EngineSpeed to Reading.Read(780.0),
     LivePid.EngineLoad to Reading.Read(19.0),
-    LivePid.MassAirFlow to Reading.Read(1.6),
+    LivePid.MassAirFlow to Reading.Read(0.5),
     LivePid.VehicleSpeed to Reading.Read(0.0),
     LivePid.ThrottlePosition to Reading.NotRead.NoData,
     LivePid.ControlModuleVoltage to Reading.Read(14.1),

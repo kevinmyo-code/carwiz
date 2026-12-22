@@ -5,6 +5,7 @@ import app.otto.garage.SavedCar
 import app.otto.garage.Scan
 import app.otto.model.CarDetails
 import app.otto.model.CarId
+import app.otto.model.Fuel
 import app.otto.model.Units
 import app.otto.obd.CarScan
 import app.otto.obd.DtcCode
@@ -45,9 +46,9 @@ class FrameSheetsTest {
 
     @Test
     fun aValueAboveItsNormalRangeIsHighAndOneBelowIsLow() {
-        val shown = sheet(*idling, LivePid.LongTermFuelTrimBank1 to Reading.Read(14.0), LivePid.MassAirFlow to Reading.Read(1.5))
+        val shown = sheet(*idling, LivePid.LongTermFuelTrimBank1 to Reading.Read(14.0), LivePid.MassAirFlow to Reading.Read(0.5))
         assertEquals(FrameBar(0.78, FrameNormal(0.3, 0.7, FrameVerdict.High)), shown.bar("long term fuel trim bank 1"))
-        assertEquals(FrameBar(0.03, FrameNormal(0.04, 0.14, FrameVerdict.Low)), shown.bar("mass air flow"))
+        assertEquals(FrameBar(0.01, FrameNormal(0.02, 0.18, FrameVerdict.Low)), shown.bar("mass air flow"))
     }
 
     @Test
@@ -82,6 +83,17 @@ class FrameSheetsTest {
         }
         assertEquals(FrameVerdict.InRange, coolantVerdict("Honda"))
         assertEquals(FrameVerdict.Low, coolantVerdict("Jeep"))
+    }
+
+    @Test
+    fun theAirADieselBreathesAtIdleIsNotCalledHigh() {
+        fun airFlow(fuel: Fuel): FrameNormal? {
+            val car = car(scan(1_000, Reading.Read(frame(lean, *idling, LivePid.MassAirFlow to Reading.Read(35.0)))))
+                .copy(told = CarDetails("Chevrolet", null, null, null, fuel))
+            return assertIs<FrameLookup.Saved>(car.frameFor(lean, Units.Metric)).sheet.bar("mass air flow")?.normal
+        }
+        assertEquals(FrameVerdict.High, airFlow(Fuel.Gasoline)?.verdict)
+        assertNull(airFlow(Fuel.Diesel))
     }
 
     @Test
@@ -133,7 +145,7 @@ class FrameSheetsTest {
     fun theTrendFollowsTheFirstRecordedReadingOutOfItsNormalRange() {
         val shown = sheet(
             *idling,
-            LivePid.MassAirFlow to Reading.Read(1.5),
+            LivePid.MassAirFlow to Reading.Read(0.5),
             LivePid.LongTermFuelTrimBank1 to Reading.Read(2.0),
             LivePid.CoolantTemperature to Reading.Read(120.0),
         )
@@ -142,7 +154,7 @@ class FrameSheetsTest {
 
     @Test
     fun withEveryRecordedReadingInRangeTheTrendFollowsTheFirstRecordedOne() {
-        val shown = sheet(*idling, LivePid.MassAirFlow to Reading.Read(1.5), LivePid.EngineSpeed to Reading.Read(780.0), LivePid.CoolantTemperature to Reading.Read(88.0))
+        val shown = sheet(*idling, LivePid.MassAirFlow to Reading.Read(0.5), LivePid.EngineSpeed to Reading.Read(780.0), LivePid.CoolantTemperature to Reading.Read(88.0))
         assertEquals(LivePid.CoolantTemperature, shown.trendReading)
     }
 
