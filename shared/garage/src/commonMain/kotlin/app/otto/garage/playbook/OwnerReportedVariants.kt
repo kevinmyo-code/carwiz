@@ -1,6 +1,6 @@
 package app.otto.garage.playbook
 
-import app.otto.model.Fuel
+import app.otto.model.Induction
 
 internal val OWNER_REPORTED_VARIANTS = listOf(
     PlaybookVariant(
@@ -18,33 +18,30 @@ internal val OWNER_REPORTED_VARIANTS = listOf(
         ),
     ),
     PlaybookVariant(
-        listOf(CarMatch("Ford", setOf("F-150", "Explorer"), 2011..2020, liters = 3.5, fuel = Fuel.Gasoline)),
+        ECOBOOST_35_F150 + CarMatch("Ford", setOf("Explorer"), 2013..2019, liters = 3.5, induction = Induction.Turbocharged),
         codes("P0171", "P0174"),
-        "On the 3.5L EcoBoost, mechanics report lean codes on both banks from a fuel rail pressure sensor that reads wrong, after " +
-            "vacuum leaks are ruled out. Test, at a shop: compare the low side fuel pressure with what the rail sensor reports; a " +
-            "big gap points to the sensor. Fix: a Ford rail pressure sensor, then reset the learned fuel trims.",
+        "On the 3.5L EcoBoost, mechanics traced lean codes on both banks of two Explorers to a fuel rail pressure sensor that " +
+            "reads wrong, after vacuum leaks were ruled out. Test, at a shop: with the engine off and the fuel pump running, the " +
+            "rail sensor should read within about 20 psi of the low side fuel pressure; a bigger gap points to the sensor. Fix: a " +
+            "Ford rail pressure sensor, then reset the learned fuel trims.",
         OwnerReports(listOf("https://diag.net/discussion/sej4e9hfyzzfp2kpjcpkkoiqei")),
     ),
     PlaybookVariant(
-        listOf(CarMatch("Ford", setOf("F-150"), 2011..2020, liters = 3.5, fuel = Fuel.Gasoline)),
+        ECOBOOST_35_F150,
         codes("P0420", "P0430"),
-        "On 3.5L EcoBoost F-150s, mechanics report that aftermarket catalytic converters often fail the converter monitor, and " +
-            "that only Ford converters cleared the code. Ask whether the converters were ever replaced, and with what. If an " +
+        "On 3.5L EcoBoost F-150s, mechanics report that aftermarket catalytic converters often fail the converter monitor. One " +
+            "2016 truck cleared only with Ford converters. Ask whether the converters were ever replaced, and with what. If an " +
             "aftermarket one is fitted, check for exhaust leaks and test the rear oxygen sensors, then expect to need a Ford " +
             "converter.",
-        OwnerReports(
-            listOf(
-                "https://diag.net/discussion/s0znxesjtw4jtpsdgf0xwotfqb",
-                "https://diag.net/discussion/sba5dnyz1nlxhkmjy83skh0ivr",
-            ),
-        ),
+        OwnerReports(listOf("https://diag.net/discussion/s0znxesjtw4jtpsdgf0xwotfqb")),
     ),
     PlaybookVariant(
-        listOf(CarMatch("Ford", setOf("F-150"), 2011..2020, liters = 3.5, fuel = Fuel.Gasoline)),
+        ECOBOOST_35_F150,
         codes("P0300", "P0301", "P0302", "P0303", "P0304", "P0305", "P0306"),
         "On the 3.5L EcoBoost, owners trace most misfires to the ignition side, mostly worn or finely cracked spark plugs, and " +
             "change plugs around 50,000 miles instead of the longer interval. Test: pull the plug of the misfiring cylinder and " +
-            "look for cracks in the porcelain and a worn gap, or swap its coil with another cylinder and see if the misfire moves.",
+            "look for cracks in the porcelain and a worn gap, or swap its coil with another cylinder and see if the misfire " +
+            "moves.",
         OwnerReports(listOf("https://www.ford-trucks.com/forums/1290565-3-5l-ecoboost-misfires-latest-information.html")),
     ),
     PlaybookVariant(

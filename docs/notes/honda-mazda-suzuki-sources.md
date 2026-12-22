@@ -29,17 +29,16 @@ The entries are in `shared/garage/.../playbook/` and `shared/garage/.../guide/`,
 | P0369 | Civic Type R 2023-2025 | 25-023 | 11015700 | [NHTSA PDF](https://static.nhtsa.gov/odi/tsbs/2025/MC-11015700-0001.pdf) |
 | P0304 | Civic Type R 2017-2021 | 25-062 | 11024893 | [NHTSA PDF](https://static.nhtsa.gov/odi/tsbs/2025/MC-11024893-0001.pdf) |
 | P0035 | Civic Type R 2017 | 18-044 | 10182986 | [NHTSA PDF](https://static.nhtsa.gov/odi/tsbs/2020/MC-10182986-0001.pdf) |
-| P0087 | Civic Type R 2019 | 21-022 | 10222426 | [NHTSA PDF](https://static.nhtsa.gov/odi/tsbs/2022/MC-10222426-0001.pdf) |
+| P0087 | Civic Type R 2018-2020 | 24-029 | recall 23V-858 | [NHTSA PDF](https://static.nhtsa.gov/odi/rcl/2023/RCRIT-23V858-0069.PDF) |
 | P1116 | Civic 2.0 2006-2008 | 08-035 | none found | [manual copy](https://charm.li/Honda/2008/Civic%20Si%20L4-2.0L/Repair%20and%20Diagnosis/Technical%20Service%20Bulletins/Customer%20Interest/Engine%20Controls%20-%20MIL%20ON%2FDTC%20P1116%20Is%20Set/) |
 | P0420 | Civic 2.0 2006 | 08-015 | none found | [manual copy](https://charm.li/Honda/2006/Civic%20Si%20L4-2.0L/Repair%20and%20Diagnosis/Technical%20Service%20Bulletins/All%20Technical%20Service%20Bulletins/Engine%20Controls%20-%20MIL%20ON%2FDTC%20P0420%20Is%20Set/) |
 | P0134, P0135, P0171, P1157 | Civic 2.0 2006-2008 | 10-062 | none found | [manual copy](https://charm.li/Honda/2008/Civic%20Si%20L4-2.0L/Repair%20and%20Diagnosis/Technical%20Service%20Bulletins/All%20Technical%20Service%20Bulletins/Engine%20Controls%20-%20MIL%20ON%2FDTC%27s%20P0134%2FP0135%2FP0171%2FP1157/) |
 | P2422 | Civic 2006-2011 | 11-036 | none found | [manual copy](https://charm.li/Honda/2008/Civic%20Si%20L4-2.0L/Repair%20and%20Diagnosis/Technical%20Service%20Bulletins/All%20Technical%20Service%20Bulletins/Emissions%20-%20MIL%20ON%2FDTC%20P2422%20Set/) |
 | P2646, P2647 | Acura RSX 2002-2006 | 13-009 | none found | [manual copy](https://charm.li/Acura/2002/RSX%20TYPE%20S%20L4-2.0L%20%28i-VTEC%29/Repair%20and%20Diagnosis/Technical%20Service%20Bulletins/Customer%20Interest/Engine%20-%20MIL%20ON%2C%20DTC%20P2646%20or%20P2647%20Set/) |
 | P2646, P2647, P2651, P2652 | CR-V 2002-2009, Element 2003-2011, Accord 2.4 2003-2012, Civic 2.0 2002-2005 | 13-021 | 10052884 | [NHTSA PDF](https://static.nhtsa.gov/odi/tsbs/2013/SB-10052884-2696.pdf) |
-| P1009, P2649 | CR-V 2002-2005, Element 2003-2005, Accord 2.4 2003-2005 | none given | 10015291 | manual copy |
 | P0341 | Acura RSX 2002 | 02-035 | 10000423 | [manual copy](https://charm.li/Acura/2002/RSX%20L4-2.0L%20%28VTEC%29/Repair%20and%20Diagnosis/Technical%20Service%20Bulletins/All%20Technical%20Service%20Bulletins/Engine%20Controls%20-%20MIL%20ON%2FDTC%20P0341%20Stored%20In%20Memory/) |
 | P0341 | Civic 2.0 2002, CR-V 2002 | 02-041 | 10000685 | manual copy |
-| P1009 | CR-V 2006-2008 | 08-089 | none found | [manual copy](https://charm.li/Honda/2005/CR-V%204WD%20L4-2.4L/Repair%20and%20Diagnosis/Technical%20Service%20Bulletins/All%20Technical%20Service%20Bulletins/Engine%20Controls%20-%20MIL%20ON%2FDTC%20P1009%20Is%20Set/) |
+| P1009 | CR-V 2005-2009 | 08-089 | none found | [manual copy](https://charm.li/Honda/2005/CR-V%204WD%20L4-2.4L/Repair%20and%20Diagnosis/Technical%20Service%20Bulletins/All%20Technical%20Service%20Bulletins/Engine%20Controls%20-%20MIL%20ON%2FDTC%20P1009%20Is%20Set/) |
 | P1077 | Acura RSX 2004-2006 | 05-039 | 10017990 | [manual copy](https://charm.li/Acura/2006/RSX%20L4-2.0L/Repair%20and%20Diagnosis/Technical%20Service%20Bulletins/All%20Technical%20Service%20Bulletins/Engine%20Controls%20-%20MIL%20ON%2FDTC%20P1077%20Set/) |
 | P1077 | CR-V 2004-2006 | 05-052 | 10017772 | [manual copy](https://charm.li/Honda/2006/CR-V%204WD%20L4-2.4L/Repair%20and%20Diagnosis/Technical%20Service%20Bulletins/All%20Technical%20Service%20Bulletins/Engine%20Controls%20-%20MIL%20ON%2FDTC%20P1077/) |
 | P0122 | Acura RSX 2002-2005 | 04-010 | 10008370 | [manual copy](https://charm.li/Acura/2002/RSX%20TYPE%20S%20L4-2.0L%20%28i-VTEC%29/Repair%20and%20Diagnosis/Technical%20Service%20Bulletins/Customer%20Interest/Engine%20Controls%20-%20MIL%20ON%2FDTC%20P0122%20Set/) |
@@ -58,7 +57,7 @@ The entries are in `shared/garage/.../playbook/` and `shared/garage/.../guide/`,
 | P0171 | Accord 2003-2004, Element 2003-2004, Civic 2001-2004, CR-V 2002-2004 | none given | 10015277 | manual copy |
 | P0497 | Civic 2001-2005 | none given | 10018251 | manual copy |
 | P0706, P1706 | Acura RSX 2002-2005, Acura TSX 2004-2005 | none given | 10014766 | manual copy |
-| P1706 | CR-V 2002-2003 | none given | 10003047 | NHTSA summary |
+| P1706 | CR-V 2002-2003 | none given, recall 03V-274 | 10003047 | NHTSA summary, [recall](https://api.nhtsa.gov/recalls/campaignNumber?campaignNumber=03V274000) |
 | P2A00 | Accord 2.4 2003, Element 2003 | 03-027 | 10001627 | [manual copy](https://charm.li/Honda/2003/Accord%20L4-2.4L/Repair%20and%20Diagnosis/Technical%20Service%20Bulletins/All%20Technical%20Service%20Bulletins/Engine%20Controls%20-%20MIL%20ON%2FDTC%20PA200%20%28Air%20Fuel%20Ratio%29/) |
 | P0302, P0303, P0339 | Accord 2.4 2008-2009 | 09-050 | none found | [manual copy](https://charm.li/Honda/2008/Accord%20L4-2.4L/Repair%20and%20Diagnosis/Technical%20Service%20Bulletins/All%20Technical%20Service%20Bulletins/Engine%20Controls%20-%20MIL%20ON%2FDTCs%20P0339%2FP0302%2FP0303/) |
 | P0111, P2183 | Element 2007-2008 | 09-089 | none found | [manual copy](https://charm.li/Honda/2008/Element%204WD%20L4-2.4L/Repair%20and%20Diagnosis/Technical%20Service%20Bulletins/All%20Technical%20Service%20Bulletins/Engine%20Controls%20-%20MIL%20ON%2FDTCs%20P0111%20and%20P2183%20Stored/) |
@@ -97,7 +96,7 @@ The causes, the order of checks, and the resistances come from Honda's code char
 | P1077, P1078 | [YourMechanic, runner control](https://www.yourmechanic.com/estimates/honda/cr-v/intake-manifold-runner-control-replacement), 260 on average and up to 1,325 on the RSX. |
 | P1297, P1298 | [2CarPros](https://2carpros.com/questions/1298-code), 25 for the detector and 200 for the fuse box. [Cararac](https://cararac.com/blog/honda-eld-symptoms-and-solutions.html), 300 to 450. |
 | P1361, P1362, P1381, P1382 | [YourMechanic, distributor](https://www.yourmechanic.com/estimates/honda/civic/distributor-replacement), up to 1,318. |
-| P1607 | [Bruiser's](https://bruisers.com/repairs/Engine%20Control%20Module/Honda/Civic), 300 to 1,000 for a repair and up to 1,500 for the part. [RepairPal](https://repairpal.com/estimator/honda/crx/powertrain-control-module-replacement-cost), 1,408 to 1,448. |
+| P1607 | [J.D. Power](https://www.jdpower.com/cars/shopping-guides/how-much-should-a-car-battery-cost), 100 to 200 for a battery. [Bruiser's](https://bruisers.com/repairs/Engine%20Control%20Module/Honda/Civic), 300 to 1,000 for a computer repair and up to 1,500 for the part. [RepairPal](https://repairpal.com/estimator/honda/crx/powertrain-control-module-replacement-cost), 1,408 to 1,448. |
 | P1705, P1706 | YourMechanic, transmission position sensor switch, 131 on a Civic and up to 1,198 on a CR-V. |
 | The rest | The range of the generic playbook for the same repair, in [playbook sources](playbook-sources.md). |
 
@@ -107,7 +106,7 @@ The Miata bulletins cite their own numbers and NHTSA ids in `MazdaVariants.kt`. 
 
 The maker playbooks come from the diagnosis pages of [Mazda's 1999 to 2001 manual](https://www.mellens.net/mazda/Mazda-Miata-1999-2001.pdf). The generator cost is from [RepairPal](https://repairpal.com/estimator/mazda/miata/alternator-replacement-cost), 416 to 656. The other costs are the ranges of the generic playbooks.
 
-P0011 in the oil flow owner report is inferred, because the owners describe P0012.
+The oil flow owner report covers P0012 only. [Mazda's P0011 chart](https://charm.li/Mazda/2001/MX-5%20Miata%20L4-1.8L%20DOHC/Repair%20and%20Diagnosis/A%20L%20L%20%20Diagnostic%20Trouble%20Codes%20%28%20DTC%20%29/Testing%20and%20Inspection/P%20Code%20Charts/P0011/) names the opposite fault, a cam that sits too early, and lists no oil cause.
 
 ## Suzuki
 
@@ -131,12 +130,40 @@ The job times are estimates.
 | `miata-blink-codes-1994-1995` | Miata 1994-1995 | [1994 Mazda manual](https://www.mellens.net/mazda/Mazda-Miata-1994/tests_with_codes.pdf) | The same for 1994, with the codes that changed. The 1995 car rests on a second miata.net page. |
 | `miata-cam-angle-sensor-o-ring` | Miata 1990-1997 | [miata.net](https://www.miata.net/garage/cas_oring.html) | The O-ring size, the 12 millimeter bolt, and the marks that keep the timing. |
 | `miata-coil-pack-1999-2000` | Miata 1999-2000 | [miata.net](https://miata.net/garage/coilpack.html) | The steps and the rough idle in the first ten minutes. |
-| `miata-timing-belt-1-8` | Miata 1.8, 1994-2005 | [1994 Mazda manual](https://www.mellens.net/mazda/Mazda-Miata-1994/timing_belt.pdf) | The marks, the tension steps, the torques, and the belt deflection. The 2001 and later oil control valve parts have their own torques, so the guide sends the user to the factory manual. |
+| `miata-timing-belt-1-8` | Miata 1.8, 1994-2005 | [1994 Mazda manual](https://charm.li/Mazda/1994/MX-5%20Miata%20L4-1.8L%20DOHC/Repair%20and%20Diagnosis/Engine%2C%20Cooling%20and%20Exhaust/Engine/Timing%20Components/Timing%20Belt/Service%20and%20Repair/Timing%20Belt%20Removal%20and%20Installation/) | The marks, the tension steps, the torques, and the belt deflection. The 2001 and later oil control valve parts have their own torques, so the guide sends the user to the factory manual. |
 | `miata-clutch-slave-cylinder` | Miata 1994-1997 | [revlimiter.net](https://revlimiter.net/blog/2013/01/miata-clutch-master-slave-cyl) | The two bolts, the flare nut wrench, and the bleeding steps. |
 | `mx5-nc-spark-plugs` | MX-5 2.0, 2006-2008 | [2008 Mazda workshop manual](https://2008-mx-5-wiring-diagram-and-workshop-manual.pages.dev/src/g5w01/html/id011845800400.html) | The steps and 10 to 14 newton meters. The gap is not adjusted. |
 | `mx5-nc-soft-top-drains` | MX-5 2006-2009, soft top | [Mazda bulletin 09-046/10](https://www.miata.net/garage/tsb/09-046-10.pdf) | The clogged drains, the cleaning steps, and the warning against compressed air. |
 | `swift-sport-zc32s-spark-plugs` | Swift Sport 2012-2017 | [iFixit](https://www.ifixit.com/Guide/2010+2011+2012+2013+2014+2015+2016+2017+Suzuki+Swift+Spark+Plugs+Replacement/150670) | The steps, the 1.0 to 1.1 millimeter gap, and 25 newton meters. |
-| `swift-sport-zc32s-valve-clearance` | Swift Sport 2012-2017 | [Swift Sport owners' club](https://www.sssoc.co.uk/forum/topic/valve-clearance-adjustment/) | The gaps, the wheel method of turning the engine, and 10 newton meters for the cover. |
+| `swift-sport-zc32s-valve-clearance` | Swift Sport 2012-2017 | [Swift Sport owners' club](https://www.sssoc.co.uk/forum/topic/valve-clearance-adjustment/) | The gaps and the wheel method of turning the engine. |
+
+## Facts from other pages
+
+The [second pass of the fact-check](fact-check-2026-12-21.md#entries-that-landed-the-same-day) added these facts, or corrected what the first source said.
+
+| Entry | Fact | Page |
+| --- | --- | --- |
+| `honda-distributor-igniter`, `honda-main-relay-no-start` | Recall 02V-120 replaces a worn ignition switch, which can stall the 1998-2000 Civic and the 1998-1999 Accord. | [NHTSA](https://api.nhtsa.gov/recalls/campaignNumber?campaignNumber=02V120000) |
+| `honda-vtec-solenoid-gasket` | The distributor's position sets the ignition timing. It goes back with a new oiled O-ring, at 24 newton meters. | [1995 Civic manual](https://charm.li/Honda/1995/Civic%20Coupe%20L4-1.6L%20SOHC%20%28VTEC%29/Repair%20and%20Diagnosis/Powertrain%20Management/Ignition%20System/Distributor/Service%20and%20Repair/Installation/), [2000 Civic Si drawing](https://charm.li/Honda/2000/Civic%20Si%202Dr%20Coupe%20L4-1595cc%201.6L%20DOHC%20%28VTEC%29%20MFI/Repair%20and%20Diagnosis/Engine%2C%20Cooling%20and%20Exhaust/Engine/Cylinder%20Head%20Assembly/Diagrams/) |
+| `honda-idle-air-valve-cleaning`, Integra P0505 | Two coolant hoses run to the valve, so the engine cools for two hours first. New O-rings, and 22 newton meters. | [honda-tech](https://honda-tech.com/zerothread?id=1575913), [2000 Civic Si manual](https://charm.li/Honda/2000/Civic%20Si%202Dr%20Coupe%20L4-1595cc%201.6L%20DOHC%20%28VTEC%29%20MFI/Repair%20and%20Diagnosis/Engine%2C%20Cooling%20and%20Exhaust/Engine/Intake%20Manifold/Service%20and%20Repair/) |
+| `honda-b-series-valve-adjustment` | Liquid gasket at the eight corners, 9.8 newton meters, and a 30 minute wait. | [2000 Civic Si manual](https://charm.li/Honda/2000/Civic%20Si%202Dr%20Coupe%20L4-1595cc%201.6L%20DOHC%20%28VTEC%29%20MFI/Repair%20and%20Diagnosis/Engine%2C%20Cooling%20and%20Exhaust/Engine/Cylinder%20Head%20Assembly/Service%20and%20Repair/Cylinder%20Head%20Installation/) |
+| Guides that take the battery cable off | The factory radio can lock without its code. | [Mazda 1994](https://charm.li/Mazda/1994/MX-5%20Miata%20L4-1.8L%20DOHC/Repair%20and%20Diagnosis/Engine%2C%20Cooling%20and%20Exhaust/Engine/Service%20Precautions/Audio%20Anti-Theft%20System%20Deactivation/) |
+| `miata-blink-codes-1994-1995` | Hold the brake pedal for 20 seconds with the cable off, then run the warm engine at 2,000 rpm for three minutes. The Mitchell page says 5 seconds. | [Mazda 1994](https://charm.li/Mazda/1994/MX-5%20Miata%20L4-1.8L%20DOHC/Repair%20and%20Diagnosis/Powertrain%20Management/Computers%20and%20Control%20Systems/Testing%20and%20Inspection/Reading%20and%20Clearing%20Diagnostic%20Trouble%20Codes/Without%20Scan%20Tool/) |
+| `miata-cam-angle-sensor-o-ring` | 14 to 18 foot pounds. | [Mazda 1994](https://charm.li/Mazda/1994/MX-5%20Miata%20L4-1.8L%20DOHC/Repair%20and%20Diagnosis/Powertrain%20Management/Ignition%20System/Crankshaft%20Position%20Sensor/Service%20and%20Repair/) |
+| `miata-coil-pack-1999-2000` | 14 to 18 foot pounds. Recall 98V-066 for the 1999 car's injector wires. | [Mazda 1999](https://charm.li/Mazda/1999/MX-5%20Miata%20L4-1.8L%20DOHC/Repair%20and%20Diagnosis/Powertrain%20Management/Ignition%20System/Ignition%20Coil/Service%20and%20Repair/), [NHTSA](https://api.nhtsa.gov/recalls/campaignNumber?campaignNumber=98V066000) |
+| `miata-clutch-slave-cylinder` | Bolts 16 to 22 newton meters, line 13 to 21. Both come from the 1999 figure. | [Mazda 1999](https://charm.li/Mazda/1999/MX-5%20Miata%20L4-1.8L%20DOHC/Repair%20and%20Diagnosis/Transmission%20and%20Drivetrain/Clutch/Clutch%20Hydraulic%20System/Clutch%20Slave%20Cylinder/Service%20and%20Repair/Removal%2FInstallation/) |
+| `miata-timing-belt-1-8` | The coolant steps, the small bolt torques, and the crank sensor gap. The Mitchell copy that the guide used first swaps the cam marks and the two turn counts, but its own drawings agree with Mazda. | [Mazda 1999](https://charm.li/Mazda/1999/MX-5%20Miata%20L4-1.8L%20DOHC/Repair%20and%20Diagnosis/Engine%2C%20Cooling%20and%20Exhaust/Engine/Timing%20Components/Timing%20Belt/Service%20and%20Repair/), [Mazda 2001](https://charm.li/Mazda/2001/MX-5%20Miata%20L4-1.8L%20DOHC/Repair%20and%20Diagnosis/Engine%2C%20Cooling%20and%20Exhaust/Engine/Timing%20Components/Timing%20Belt/Service%20and%20Repair/Timing%20Belt%20Removal/), [coolant](https://charm.li/Mazda/1999/MX-5%20Miata%20L4-1.8L%20DOHC/Repair%20and%20Diagnosis/Engine%2C%20Cooling%20and%20Exhaust/Cooling%20System/Coolant/Service%20and%20Repair/), [drive belts](https://charm.li/Mazda/1999/MX-5%20Miata%20L4-1.8L%20DOHC/Repair%20and%20Diagnosis/Engine%2C%20Cooling%20and%20Exhaust/Engine/Drive%20Belts%2C%20Mounts%2C%20Brackets%20and%20Accessories/Drive%20Belt/Testing%20and%20Inspection/) |
+| `mx5-nc-spark-plugs` | Each coil has a bolt, at 6 to 9.5 newton meters. With the battery cable off, the stability control loses its steering angle and needs a reset. | [Mazda 2008, coils](https://2008-mx-5-wiring-diagram-and-workshop-manual.pages.dev/src/g5w01/html/id011845800200.html), [Mazda 2008, reset](https://2008-mx-5-wiring-diagram-and-workshop-manual.pages.dev/src/g5w04/html/id041500801800.html) |
+| `swift-sport-zc32s-valve-clearance` | Cover bolts 8 newton meters, new plug hole gaskets, and sealant at the timing chain cover. The page covers the M13 engine of the same family. The owner's post says 10. | [Suzuki Jimny manual](https://www.manualslib.com/manual/816683/Suzuki-Jimny.html?page=498) |
+| P0087, Civic Type R | Recall 23V-858 takes in the 2018 to 2020 cars, and cars whose pump was replaced before. | [NHTSA recall report](https://static.nhtsa.gov/odi/rcl/2023/RCLRPT-23V858-5888.PDF) |
+| P1706, CR-V | Recall 03V-274: the lever may not reach Park, and the car can roll. | [NHTSA](https://api.nhtsa.gov/recalls/campaignNumber?campaignNumber=03V274000) |
+| P1381, Civic and Accord | With the four-pin plug off, the alternator does not charge. | [Motor, May 2011](https://www.motor.com/magazine/pdfs/052011_04.pdf) |
+| P1607 | A low battery alone can set it. | [2003 Civic Si chart](https://charm.li/Honda/2003/Civic%20Si%20L4-1998cc%202.0L%20DOHC%20EP3%20%28i-VTEC%29%20PGMFI/Repair%20and%20Diagnosis/A%20L%20L%20%20Diagnostic%20Trouble%20Codes%20%28%20DTC%20%29/Testing%20and%20Inspection/P%20Code%20Charts/P1607/) |
+| P1345, Miata | A dirty cam sensor and a faulty crank sensor are on Mazda's list. The crank sensor gap is 0.5 to 1.5 millimeters. | [Mazda 2001](https://charm.li/Mazda/2001/MX-5%20Miata%20L4-1.8L%20DOHC/Repair%20and%20Diagnosis/A%20L%20L%20%20Diagnostic%20Trouble%20Codes%20%28%20DTC%20%29/Testing%20and%20Inspection/P%20Code%20Charts/P1345/), [Mazda 1999, P0335](https://charm.li/Mazda/1999/MX-5%20Miata%20L4-1.8L%20DOHC/Repair%20and%20Diagnosis/A%20L%20L%20%20Diagnostic%20Trouble%20Codes%20%28%20DTC%20%29/Testing%20and%20Inspection/P%20Code%20Charts/P0335/) |
+| P1631, Miata | A broken drive belt is on Mazda's list. The same belt turns the water pump. | [Mazda 2001](https://charm.li/Mazda/2001/MX-5%20Miata%20L4-1.8L%20DOHC/Repair%20and%20Diagnosis/A%20L%20L%20%20Diagnostic%20Trouble%20Codes%20%28%20DTC%20%29/Testing%20and%20Inspection/P%20Code%20Charts/P1631/), [miata.net](https://www.miata.net/garage/Miata%20NB%2099-05%20Belt%20Guide.pdf) |
+| P1633, Miata | More than 16 volts at the battery, or 18 to 18.5 from the generator. | [Mazda 1999](https://charm.li/Mazda/1999/MX-5%20Miata%20L4-1.8L%20DOHC/Repair%20and%20Diagnosis/A%20L%20L%20%20Diagnostic%20Trouble%20Codes%20%28%20DTC%20%29/Testing%20and%20Inspection/P%20Code%20Charts/P1633/), [Mazda 2001](https://charm.li/Mazda/2001/MX-5%20Miata%20L4-1.8L%20DOHC/Repair%20and%20Diagnosis/A%20L%20L%20%20Diagnostic%20Trouble%20Codes%20%28%20DTC%20%29/Testing%20and%20Inspection/P%20Code%20Charts/P1633/) |
+| P061B, P2096, P2097, P0524, 2019 MX-5 | Recall 21V-875 for a fuel pump that can fail and stall the car. | [NHTSA recall report](https://static.nhtsa.gov/odi/rcl/2021/RCLRPT-21V875-1378.PDF) |
+| Misfires, ZC31S | Two coils, each shared by two cylinders. | [Haltech](https://support.haltech.com/portal/en/kb/articles/m16a-engine) |
 
 ## Leak maps
 
@@ -146,7 +173,8 @@ The job times are estimates.
 
 ## Left out
 
-- Honda P1768, because two Honda sources name different faults. Honda P1758, P1786, P16F7, and P154A, because no title was read.
+- Honda P1758, P1786, P16F7, and P154A, because no title was read.
+- NHTSA 10015291, which links P1009 and P2649 to the VTEC oil pressure switch. Honda's own tip names only P2646 and P2647, and its charts for the other two never check the switch.
 - Honda P0325, because four owner threads ended with no confirmed cause.
 - Honda bulletins 08-002, 12-052, 09-047, 06-051, 08-087, and 02-028. Each has a source, but the faults are rare or on cars outside this list.
 - Spark plugs on the K20 Civic Si, and D-series valve gaps. Both have a source. The D-series gaps are 0.18 to 0.22 millimeters for the intake and 0.23 to 0.27 for the exhaust.

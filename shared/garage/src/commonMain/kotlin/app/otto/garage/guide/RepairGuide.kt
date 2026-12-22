@@ -15,6 +15,7 @@ data class RepairGuide(
     val steps: List<String>,
     val cautions: List<String>,
     val source: String,
+    val runsTheEngine: Boolean = true,
 ) {
     init {
         require(KEBAB_CASE.matches(id)) { "a repair guide id is lowercase kebab-case, not \"$id\"" }

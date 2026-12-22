@@ -965,7 +965,7 @@ The asks and the key's label are proposals that Kevin has not signed off.
 
 #### Service due on the Car screen (#463)
 
-Issue #463 works out when each item comes due, from one fixed table of intervals, whichever comes first: an oil change every 5,000 mi or 6 months, a tire rotation every 6,000 mi or 6 months, and a brake pad check every 25,000 mi or 24 months. An item is due soon within 500 mi or 30 days of its interval. The intervals are a proposal for Kevin. The Service intervals screen below lets a user change them for each car.
+Issue #463 works out when each item comes due, from one fixed table of intervals, whichever comes first: an oil change every 5,000 mi or 6 months, a tire rotation every 6,000 mi or 6 months, and a brake pad check every 12,000 mi or 12 months. An item is due soon within 500 mi or 30 days of its interval. Kevin picked the brake pad interval on 2026-12-21, from [the fact-check](../notes/fact-check-2026-12-21.md). The other two are a proposal for him. The Service intervals screen below lets a user change them for each car.
 
 The Car screen's Maintenance block lists a due row for each item that has a log entry, above the log rows. A due row follows the checklist row with no tick box and no bar: the item in `heading`, the due line under it in `small`, and a chip at the right. The due line is `fault` for an overdue or due item, else `muted`. An overdue row has the chip "Overdue" in `warning`. A due row has the chip "Due" in `alert`. A row on track has no chip. An item with no log entry has no due row, because the quick check on a call asks for it.
 
@@ -1095,7 +1095,7 @@ Tapping a code on the Car screen opens its Freeze frame screen, on both apps. Ba
 - A code with no saved frame shows one line in a block: "The car saved no freeze frame for this code." When the newest scan did not read a frame, it says "No scan has read a freeze frame for this code yet."
 - A block headed "Long trim, bank 1, over 3 weeks" shows one reading's daily average from the recorded drives over the last 21 days, as an `ink` line. The reading is the frame's first value out of its normal range that drives record, else the first value that drives record. A `fault` rule marks the day the code set, with "Code set" in `label` `fault` under it. That day comes from the drive that recorded the code setting, else the first scan that saw the code. The rule is left out when neither falls in the 3 weeks. The first day, such as "29 Nov", and "Today" sit under the chart in `small` `muted`, and either one hides when "Code set" would touch it. With fewer than 2 days of data for the reading, the block is left out. The prototype's "Back to normal since" sentence waits for a link to the logbook.
 
-The scales and normal ranges sit in one table, `shared/garage` `FrameRanges.kt`. They are a proposal for Kevin. The vehicle speed says whether the engine was idling or driving, and the engine speed decides when the speed was not read, idling below 1,100 rpm. With neither read, only ranges that hold for both are shaded.
+The scales and normal ranges sit in one table, `shared/garage` `FrameRanges.kt`. They are a proposal for Kevin, except his two picks of 2026-12-21: the coolant range depends on the make, and voltage has no normal range. The vehicle speed says whether the engine was idling or driving, and the engine speed decides when the speed was not read, idling below 1,100 rpm. With neither read, only ranges that hold for both are shaded.
 
 ## 5. Contrast and theme
 

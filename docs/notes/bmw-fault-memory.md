@@ -69,6 +69,7 @@ The two VANOS bulletins disagree on 2A87. SI B12 14 12 lists it with the intake 
 | SI B01 03 24, SI B01 04 19, SI B01 04 24 | 11035497, 11008102, 11009011 | 118001, 118401, 190F08, 191C02, 195014 | The purge valve develops faults with age. The warranty is 15 years or 150,000 miles. |
 | SI B13 04 20 | 10176363 | 118001, 118401, 191C02, 195014 | The purge valve breaks inside. |
 | SI B16 03 22 | 10227547 | 190F08, 191C02 | A vent line in the fuel tank comes loose on the X3 and X4. |
+| SI B01 14 23 | 10245365 | 140601, 140610 | The diaphragm in the crankcase vent valve splits on the first B58. The warranty is 15 years or 150,000 miles. |
 | SI B16 04 17 | 10146755 | 190302, 194006 | A loose fuel cap, a vapor leak, or a failed leak detector (NVLD). |
 | SI B11 07 17 | 10161546 | 118002 | Fuel vapor stays in the engine on short winter trips. |
 | SI B12 08 18 | 10136333 | 130104, 130108, 130304, 130308, 130709, 13070A, 13070B, 13070C, 130713 to 130716, 130E20, 130F20 | A software error sets cam timing faults. |

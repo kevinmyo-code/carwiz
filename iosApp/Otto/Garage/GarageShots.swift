@@ -121,7 +121,7 @@ enum GarageShot {
         intervals: [
             IntervalEntry(item: "OilChange", every: "5000", orEvery: "6"),
             IntervalEntry(item: "TireRotation", every: "6000", orEvery: "6"),
-            IntervalEntry(item: "BrakePads", every: "25000", orEvery: "24"),
+            IntervalEntry(item: "BrakePads", every: "12000", orEvery: "12"),
         ],
         mileageNow: "93342"
     )

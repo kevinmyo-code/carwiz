@@ -62,9 +62,9 @@ class ServiceDueRuleTest {
     }
 
     @Test
-    fun brakePadsAreCheckedEveryTwentyFiveThousandMilesOrTwoYears() {
-        val pads = entry(ServiceItem.BrakePads, LocalDate(2025, 12, 18), miles = 40_000)
-        assertEquals(ServiceDue.NotDue(ServiceItem.BrakePads, Miles(15_000), daysLeft = 365), due(pads, odometer = odometer(50_000))[ServiceItem.BrakePads])
+    fun brakePadsAreCheckedEveryTwelveThousandMilesOrAYear() {
+        val pads = entry(ServiceItem.BrakePads, LocalDate(2026, 9, 18), miles = 47_000)
+        assertEquals(ServiceDue.NotDue(ServiceItem.BrakePads, Miles(9_000), daysLeft = 274), due(pads, odometer = odometer(50_000))[ServiceItem.BrakePads])
     }
 
     @Test

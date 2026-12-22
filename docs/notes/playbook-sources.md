@@ -300,6 +300,9 @@ Numbers:
 | Thermostat starts opening | 180 to 195 F, fully open about 20 F higher | Advance Auto Parts |
 | Example thermostat | opens about 185 F (85 C) | Samarins |
 | Fully open | 190 to 210 F | eBay Motors blog |
+| Thermostat starts opening, Honda | 169 to 176 F (76 to 80 C) on the [1998 Accord 2.3](https://workshop-manuals.com/honda/accord_lx_sedan/l4-2254cc_2.3l_sohc_(vtec)_mfi/engine_cooling_and_exhaust/cooling_system/thermostat_engine_cooling/component_information/specifications/), [2004 Pilot](https://workshop-manuals.com/honda/pilot/v6-3.5l/engine_cooling_and_exhaust/cooling_system/thermostat_engine_cooling/component_information/specifications/), and [2005 TSX](https://workshop-manuals.com/acura/tsx/l4-2.4l/engine_cooling_and_exhaust/cooling_system/thermostat_housing_engine_cooling/component_information/specifications/) | Honda specifications |
+| Thermostat starts opening, Toyota | 176 to 183 F (80 to 84 C) on the [2001 Celica 1.8](https://workshop-manuals.com/toyota/celica_gt/l4-1.8l_(1zz-fe)/engine_cooling_and_exhaust/cooling_system/thermostat_engine_cooling/component_information/specifications/) | Toyota specifications |
+| Coolant target, BMW N52 | 105 C in normal running, 112 C in economy, 80 to 95 C under load | [BMW training ST501, MSV70](https://archive.org/download/BMWTechnicalTrainingDocuments/ST501%20New%20Engine%20Technology%20(Archive%201)/05_MSV70%20Engine%20Electronics.pdf) |
 | Normal warm coolant | 194 to 221 F (90 to 105 C) | Samarins |
 | Normal warm coolant | 195 to 220 F (90 to 105 C) | EngineerFix |
 | Normal warm coolant | about 200 F | AAA, KBB, YM |
@@ -308,6 +311,40 @@ Numbers:
 | Warm-up to regulated temperature | about 5 to 10 minutes of driving | EngineerFix |
 | Warm-up for decent heater output in many new cars | up to 20 to 25 minutes | Samarins |
 | RP code set rule | fails on two consecutive startups | RP P0128 |
+
+No single normal range fits every car. A Honda thermostat that opens at 76 to 80 C can hold the coolant under 85 C, and BMW aims for up to 112 C on the N52. Since 2026-12-21 the P0128 advice compares the coolant with the opening temperature of the car's own thermostat. The live test does the same since Kevin's pick on 2026-12-21, with the table below.
+
+#### Thermostat opening temperature by make
+
+On 2026-12-21 the fact-check read the thermostat page of about 600 cars, model years 1996 to 2010, in the factory manuals on charm.li, a public third-party copy. Most of a make's engines fall inside its range here. When a manual gives a range for one engine, the table uses the lower end.
+
+| Make | Starts to open | Read, for example, on |
+| --- | --- | --- |
+| Honda, Acura | 76 to 80 °C | [2003 Accord 2.4](https://charm.li/Honda/2003/Accord%20L4-2.4L/Repair%20and%20Diagnosis/Engine%2C%20Cooling%20and%20Exhaust/Cooling%20System/Thermostat/Specifications/) 76 °C, [2007 Civic 1.8](https://charm.li/Honda/2007/Civic%20L4-1.8L/Repair%20and%20Diagnosis/Engine%2C%20Cooling%20and%20Exhaust/Cooling%20System/Thermostat/Specifications/) 80 °C |
+| Subaru | 76 to 80 °C | [2006 Impreza WRX](https://charm.li/Subaru/2006/Impreza%20WRX%20F4-2.5L%20DOHC%20Turbo/Repair%20and%20Diagnosis/Engine%2C%20Cooling%20and%20Exhaust/Cooling%20System/Thermostat/Specifications/) 76 °C, [2006 Outback Sport](https://charm.li/Subaru/2006/Outback%20Sport%20F4-2.5L%20SOHC/Repair%20and%20Diagnosis/Engine%2C%20Cooling%20and%20Exhaust/Cooling%20System/Thermostat/Specifications/) 80 °C |
+| Nissan, Infiniti | 76 to 82 °C | [1996 240SX](https://charm.li/Nissan-Datsun/1996/240SX%20L4-2.4L%20%28KA24DE%29/Repair%20and%20Diagnosis/Engine%2C%20Cooling%20and%20Exhaust/Cooling%20System/Thermostat/Specifications/) 170 °F, [2005 350Z](https://charm.li/Nissan-Datsun/2005/350Z%20V6-3.5L%20%28VQ35%29/Repair%20and%20Diagnosis/Engine%2C%20Cooling%20and%20Exhaust/Cooling%20System/Thermostat/Specifications/) 76 °C, [2001 Frontier 3.3](https://charm.li/Nissan-Datsun/2001/Frontier%20SC%20Crew%20Cab%202WD%20V6-3.3L%20SC%20%28VG33ER%29/Repair%20and%20Diagnosis/Engine%2C%20Cooling%20and%20Exhaust/Cooling%20System/Thermostat/Specifications/) 82 °C |
+| Toyota, Lexus, Scion | 80 °C | [2005 Celica](https://charm.li/Toyota/2005/Celica%20L4-1.8L%20%281ZZ-FE%29/Repair%20and%20Diagnosis/Engine%2C%20Cooling%20and%20Exhaust/Cooling%20System/Thermostat/Specifications/) 80 °C |
+| Jaguar | 80 to 82 °C | [1999 XJR](https://charm.li/Jaguar/1999/XJR%20%28X308%29%20V8-4.0L%20SC%20%28AJ26%29/Repair%20and%20Diagnosis/Engine%2C%20Cooling%20and%20Exhaust/Cooling%20System/Thermostat/Specifications/) 80 °C, [2003 X-Type](https://charm.li/Jaguar/2003/X-Type%20%28X400%29%20V6-2.5L/Repair%20and%20Diagnosis/Engine%2C%20Cooling%20and%20Exhaust/Cooling%20System/Thermostat/Specifications/) 82 °C |
+| Mazda | 80 to 84 °C | [2006 MX-5](https://charm.li/Mazda/2006/MX-5%20Miata%20L4-2.0L/Repair%20and%20Diagnosis/Engine%2C%20Cooling%20and%20Exhaust/Cooling%20System/Thermostat/Specifications/) 80 °C, [1999 MX-5](https://charm.li/Mazda/1999/MX-5%20Miata%20L4-1.8L%20DOHC/Repair%20and%20Diagnosis/Engine%2C%20Cooling%20and%20Exhaust/Cooling%20System/Thermostat/Specifications/) 83.5 °C |
+| Mitsubishi | 80 to 88 °C | [2005 Lancer Evolution](https://charm.li/Mitsubishi/2005/Lancer%20Evolution%20L4-2.0L%20DOHC%20Turbo/Repair%20and%20Diagnosis/Engine%2C%20Cooling%20and%20Exhaust/Cooling%20System/Thermostat/Specifications/) 80 °C, [2005 Outlander](https://charm.li/Mitsubishi/2005/Outlander%20L4-2.4L%20SOHC/Repair%20and%20Diagnosis/Engine%2C%20Cooling%20and%20Exhaust/Cooling%20System/Thermostat/Specifications/) 82 °C, [2005 Endeavor](https://charm.li/Mitsubishi/2005/Endeavor%20V6-3.8L%20SOHC/Repair%20and%20Diagnosis/Engine%2C%20Cooling%20and%20Exhaust/Cooling%20System/Thermostat/Specifications/) 88 °C |
+| Suzuki | 80 to 88 °C | [2006 Grand Vitara](https://charm.li/Suzuki/2006/Grand%20Vitara%202WD%20V6-2.7L/Repair%20and%20Diagnosis/Engine%2C%20Cooling%20and%20Exhaust/Cooling%20System/Thermostat/Specifications/) 80 °C, [1999 Swift](https://charm.li/Suzuki/1999/Swift%20L4-1298cc%201.3L%20SOHC%20MFI/Repair%20and%20Diagnosis/Engine%2C%20Cooling%20and%20Exhaust/Cooling%20System/Thermostat/Specifications/) 88 °C |
+| Geo | 80 to 88 °C | [1996 Tracker](https://charm.li/Geo/1996/Tracker%204x2%20L4-1.6L%20VIN%206/Repair%20and%20Diagnosis/Engine%2C%20Cooling%20and%20Exhaust/Cooling%20System/Thermostat/Specifications/) 180 °F |
+| Kia | 80 to 88 °C | [2003 Optima V6](https://charm.li/Kia/2003/Optima%20V6-2.7L/Repair%20and%20Diagnosis/Engine%2C%20Cooling%20and%20Exhaust/Cooling%20System/Thermostat/Specifications/) 80 °C, [2003 Rio](https://charm.li/Kia/2003/Rio%20Cinco%20L4-1.6L%20DOHC%2016V/Repair%20and%20Diagnosis/Engine%2C%20Cooling%20and%20Exhaust/Cooling%20System/Thermostat/Specifications/) 86.5 °C |
+| Ford, Lincoln, Mercury | 80 to 90 °C | [2006 Mustang V8](https://charm.li/Ford/2006/Mustang%20V8-4.6L%20VIN%20H/Repair%20and%20Diagnosis/Engine%2C%20Cooling%20and%20Exhaust/Cooling%20System/Thermostat/Specifications/) 80 °C, [2006 F-150 5.4](https://charm.li/Ford/2006/F%20150%202WD%20Pickup%20V8-5.4L%20VIN%205/Repair%20and%20Diagnosis/Engine%2C%20Cooling%20and%20Exhaust/Cooling%20System/Thermostat/Specifications/) 87 °C, [2006 Escape 2.3](https://charm.li/Ford/2006/Escape%202WD%20L4-2.3L%20VIN%20Z/Repair%20and%20Diagnosis/Engine%2C%20Cooling%20and%20Exhaust/Cooling%20System/Thermostat/Specifications/) 90 °C |
+| Chrysler, Dodge, Jeep, Plymouth, Ram | 80 to 90 °C | [2007 Liberty](https://charm.li/Jeep/2007/Liberty%202WD%20V6-3.7L%20VIN%20K/Repair%20and%20Diagnosis/Engine%2C%20Cooling%20and%20Exhaust/Cooling%20System/Thermostat/Specifications/) 80 °C, [1999 Cherokee](https://charm.li/Jeep/1999/Cherokee%204WD%20L6-4.0L%20VIN%20S/Repair%20and%20Diagnosis/Engine%2C%20Cooling%20and%20Exhaust/Cooling%20System/Thermostat/Specifications/) 195 °F |
+| GM makes | 82 to 91 °C | [2004 Sunfire](https://charm.li/Pontiac/2004/Sunfire%20L4-2.2L%20VIN%20F/Repair%20and%20Diagnosis/Engine%2C%20Cooling%20and%20Exhaust/Cooling%20System/Thermostat/Specifications/) 82 °C, [2005 Savana 5.3](https://charm.li/GMC/2005/Savana%201500%20RWD%20V8-5.3L%20VIN%20T/Repair%20and%20Diagnosis/Engine%2C%20Cooling%20and%20Exhaust/Cooling%20System/Thermostat/Specifications/) 87 °C, [2005 L-Series V6](https://charm.li/Saturn/2005/L%20Series%20V6-3.0L%20VIN%20R/Repair%20and%20Diagnosis/Engine%2C%20Cooling%20and%20Exhaust/Cooling%20System/Thermostat/Specifications/) 91 °C |
+| Volkswagen, Audi | 85 to 87 °C | [2006 Golf TDI](https://charm.li/Volkswagen/2006/Golf%20%281J1%29%20L4-1.9L%20DSL%20Turbo%20%28BEW%29/Repair%20and%20Diagnosis/Engine%2C%20Cooling%20and%20Exhaust/Cooling%20System/Thermostat/Specifications/) 85 °C, [2006 Rabbit](https://charm.li/Volkswagen/2006/Rabbit%20%281K1%29%20L5-2.5L%20%28BGP%29/Repair%20and%20Diagnosis/Engine%2C%20Cooling%20and%20Exhaust/Cooling%20System/Thermostat/Specifications/) 87 °C |
+| Mercedes-Benz | 87 °C | [2003 ML 320](https://charm.li/Mercedes%20Benz/2003/ML%20320%20%28163.154%29%20V6-3.2L%20%28112.942%29/Repair%20and%20Diagnosis/Engine%2C%20Cooling%20and%20Exhaust/Cooling%20System/Thermostat/Specifications/) 87 °C |
+| BMW, MINI | 89 to 95 °C | [2004 Cooper](https://charm.li/Mini/2004/Cooper%20%28R50%29%20L4-1.6L%20%28W10%29/Repair%20and%20Diagnosis/Engine%2C%20Cooling%20and%20Exhaust/Cooling%20System/Thermostat/Specifications/) 89 °C, [1998 328i](https://charm.li/BMW/1998/328i%20%28E36%29%20L6-2793cc%202.8L%20DOHC%20%28M52%29/Repair%20and%20Diagnosis/Engine%2C%20Cooling%20and%20Exhaust/Cooling%20System/Thermostat/Specifications/) 92 °C, [1998 318i](https://charm.li/BMW/1998/318i%20%28E36%29%20L4-1895cc%201.9L%20DOHC%20%28M44%29/Repair%20and%20Diagnosis/Engine%2C%20Cooling%20and%20Exhaust/Cooling%20System/Thermostat/Specifications/) 95 °C |
+| Any other make | 80 to 90 °C | Advance Auto Parts, above: 180 to 195 °F |
+
+The test calls the coolant normal from the upper number, and stuck open when it stays more than 11 °C (20 °F) under the lower one. Between the two it is borderline, and Otto asks for the opening temperature of the car's own thermostat. The 11 °C come from [California's rule](https://www.law.cornell.edu/regulations/california/13-CCR-1968.2), which counts a thermostat as failed when the coolant does not come within 20 °F of the thermostat's rated temperature.
+
+- Three cars open below their make's range, and a healthy one still stays clear of the stuck-open line: the 1998 Corolla at 74 °C, the Saturn VUE V6 at 76 °C, and the 2006 Touareg at 80 °C.
+- The BMW M5 (E39) and Z8 open at 79 °C, one degree over BMW's stuck-open line, so the test can wrongly call a healthy one stuck open.
+- Geo's range rests on the Tracker, and on Suzuki and Toyota, which built the other Geo cars.
+- No thermostat page was found for the 2011 to 2016 F-150 with the 3.5 EcoBoost, so it gets Ford's range.
+- The freeze frame screen's normal band for coolant is 80 to 105 °C. It starts at 76 °C for Honda, Nissan, and Subaru, and ends at 112 °C for BMW.
 
 Stall temperature of a stuck-open thermostat: no fetched source gives a number. Samarins says temperature drops below normal while driving, especially on the highway in cold weather, and that near 194 F in cold weather the thermostat closes again. Advance says the engine never reaches optimal temperature. Do not state a specific stall figure to users. The RP target of 160 to 170 F implies a stuck-open engine sits below that when the code sets (inference).
 
@@ -735,6 +772,7 @@ More short names:
 | IAT | -40 °C (-40 °F) | 140 °C (284 °F) or more | TOY 2UZ-FE P0110, P0112, P0113, and TOY Prius P0113 |
 | MAF | about 0.0 g/s, for an open power or signal circuit | 271.0 g/s or more, for an open sensor ground | TOY 3rd generation Prius P0102 |
 | TPS | 0 % with 0 to 0.2 V, for an open supply or a short to ground | 100 % with 4.5 to 5.0 V, for an open ground | TOY 2UZ-FE P0120 to P2135 |
+| TPS, broken signal wire | 0 % on a Toyota | above 4.5 V on a 2010 Wrangler, with the connector unplugged | [Toyota P0120/41](https://lc100e.github.io/pdf/rm/rm630e/m_di_0045.pdf), [Chrysler P0122](https://s3.amazonaws.com/jeepwranglerjk2010/7c0333dd.html) |
 
 Set points in the same manuals: ECT below 0.14 V or above 4.91 V, IAT below 0.18 V or above 4.91 V, MAF below 0.2 V or above 4.9 V for 3 s, and TPS at 0.2 V or less, or at 4.8 V or more. The Prius TPS page uses 4.535 V for the high code. Healthy TPS readings at closed throttle are 10 to 24 % (2UZ-FE) and 8 to 20 % (Prius), and 64 to 98 % with the pedal down. The Chrysler P0118 page sets the code above 4.93 V and gives no scan tool reading.
 
@@ -831,7 +869,7 @@ Cost (USD): TPS replacement 185 to 258 (RPE, labor 78 to 114, parts 107 to 145),
 
 Causes, in RP order: the thermostat, the ECT sensor, the IAT sensor, the cooling system, low coolant, dirty coolant, and a cooling fan stuck on. YM lists a disconnected ECT plug first, then connector corrosion, wiring, the sensor, low coolant, the thermostat, and the ECM, and warns against replacing the thermostat before confirming it.
 
-RP procedure: after a stone-cold start, meaning 8 hours off, closed loop needs about 160 to 170 °F within 15 minutes. If the coolant does not get there, RP calls the thermostat the most likely culprit. Below about -10 °F, the coolant must rise at least 70 °F from its start. These figures match the `Thermostat` test's 71 °C (160 °F) line for a thermostat stuck open, so P0125 reuses that test.
+RP procedure: after a stone-cold start, meaning 8 hours off, closed loop needs about 160 to 170 °F within 15 minutes. If the coolant does not get there, RP calls the thermostat the most likely culprit. Below about -10 °F, the coolant must rise at least 70 °F from its start. The `Thermostat` test draws its stuck-open line 11 °C under the temperature where the make's thermostats start to open, 65 to 78 °C, so P0125 reuses that test.
 
 Cost: no fetched P0125 page gives a cost. The AN P0125 page is an index. The playbook uses the P0128 thermostat range from section I, 150 to 750, which also covers an ECT sensor.
 
@@ -1385,6 +1423,8 @@ A maker playbook covers a code from a maker's own range, such as P1, for one fam
 ### BD. Chrysler P1281 engine is cold too long
 
 OBDA says the code sets when the engine runs for more than 20 minutes and the computer never sees the coolant rise above 176 °F (80 °C). It lists a thermostat stuck open, high resistance in the coolant temperature sensor circuit, a failed sensor, and low coolant or the wrong mix. It prices the repair at $80 to $310. CF names the thermostat as the likely cause and replaces it. The playbook reuses the P0128 thermostat test, since both codes mean that the coolant stays too cold.
+
+The 20 minutes do not hold for every car. A 2CarPros mechanic gives Chrysler's own rule for [a 2003 Liberty](https://2carpros.com/questions/jeep-liberty-2003-jeep-liberty-code-p1281): the code sets when the coolant does not reach 181 °F (83 °C) after 3 minutes to one hour of driving, depending on the load and the starting temperature. The same rule says that extreme cold alone can set it. The playbook now says so.
 
 ### BE. Chrysler P1282 fuel pump relay control circuit
 
