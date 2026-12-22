@@ -10,6 +10,7 @@ struct OttoApp: App {
     @StateObject private var call: CallModel
     @StateObject private var memory: MemoryModel
     @StateObject private var garage: GarageModel
+    @StateObject private var carCheck: CarCheckModel
     @StateObject private var live: LiveModel
     @StateObject private var codes: CodesModel
     @StateObject private var pastCalls: PastCallsModel
@@ -46,6 +47,7 @@ struct OttoApp: App {
         _call = StateObject(wrappedValue: CallModel(phone: phone))
         _memory = StateObject(wrappedValue: MemoryModel(phone: phone))
         _garage = StateObject(wrappedValue: GarageModel(phone: phone))
+        _carCheck = StateObject(wrappedValue: CarCheckModel(phone: phone))
         _live = StateObject(wrappedValue: LiveModel(phone: phone))
         _codes = StateObject(wrappedValue: CodesModel(phone: phone))
         _pastCalls = StateObject(wrappedValue: PastCallsModel(phone: phone))
@@ -66,6 +68,7 @@ struct OttoApp: App {
                 .environmentObject(call)
                 .environmentObject(memory)
                 .environmentObject(garage)
+                .environmentObject(carCheck)
                 .environmentObject(live)
                 .environmentObject(codes)
                 .environmentObject(pastCalls)

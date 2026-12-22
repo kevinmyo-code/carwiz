@@ -358,7 +358,7 @@ struct GarageShotView: View {
         case let .notificationsOff(shown):
             garage(shown, notificationsOff: true)
         case let .home(shown, rateAsk):
-            HomeScreen(garage: shown, callLive: callLive, rateAsk: rateAsk, onRate: { _, _ in }, onBuildOfferClosed: { _ in }, onCall: {}, onPick: { _ in }, onAnotherCar: {}, onGo: { _ in })
+            HomeScreen(garage: shown, check: .start, checkActions: .ignored, callLive: callLive, rateAsk: rateAsk, onRate: { _, _ in }, onBuildOfferClosed: { _ in }, onCall: {}, onPick: { _ in }, onAnotherCar: {}, onGo: { _ in })
         case let .adapter(shown):
             AdapterScreen(shown: shown, actions: actions, onForget: {}, onBack: {})
         case let .car(car, typingVin):

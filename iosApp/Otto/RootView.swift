@@ -6,6 +6,7 @@ struct RootView: View {
     @EnvironmentObject private var call: CallModel
     @EnvironmentObject private var memory: MemoryModel
     @EnvironmentObject private var garage: GarageModel
+    @EnvironmentObject private var carCheck: CarCheckModel
     @EnvironmentObject private var live: LiveModel
     @EnvironmentObject private var codes: CodesModel
     @EnvironmentObject private var pastCalls: PastCallsModel
@@ -115,6 +116,8 @@ struct RootView: View {
             } else {
                 HomeScreen(
                     garage: garage.shown,
+                    check: carCheck.shown,
+                    checkActions: checkActions,
                     callLive: call.live,
                     rateAsk: pastCalls.shown.rateAsk,
                     onRate: pastCalls.rate,
@@ -391,6 +394,33 @@ struct RootView: View {
 
     private var scanActions: ScanActions {
         ScanActions(onStart: { garage.scan(for: openCar) }, onPick: garage.pick, onOpenAppSettings: garage.openAppSettings, onDismiss: garage.dismissScan)
+    }
+
+    private var checkActions: CarCheckActions {
+        CarCheckActions(
+            onType: carCheck.type,
+            onReason: carCheck.pick,
+            onLookUp: carCheck.lookUp,
+            onLookUpAgain: carCheck.lookUpAgain,
+            onFixVin: carCheck.fixVin,
+            onKeepVin: carCheck.keepVin,
+            onReportsAgain: carCheck.askReportsAgain,
+            onStartOver: carCheck.startOver,
+            onOpenCar: { screen = .car($0) },
+            onOpenAdapter: {
+                carCheck.closeNotice()
+                screen = .adapter
+            },
+            read: ScanActions(
+                onStart: carCheck.read,
+                onPick: garage.pick,
+                onOpenAppSettings: garage.openAppSettings,
+                onDismiss: {
+                    garage.dismissScan()
+                    carCheck.closeNotice()
+                }
+            )
+        )
     }
 
     private var openCar: GarageShown.Car? {
