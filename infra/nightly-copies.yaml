@@ -1,0 +1,79 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: >-
+  Otto nightly copies: AWS Backup copies the database every night and keeps each
+  copy for 7 days, and an alarm emails you when no copy was finished in 36
+  hours. Deploy in us-east-2, because the account allows no other region. See
+  docs/server-down.md#how-far-back-the-backups-go.
+
+Parameters:
+  AlertTopic:
+    Type: String
+    AllowedPattern: arn:aws:sns:.+
+    Description: The topic of the stack otto-server-alarm, which already emails you.
+
+Resources:
+  Vault:
+    Type: AWS::Backup::BackupVault
+    Properties:
+      BackupVaultName: otto-nightly-copies
+
+  EveryNight:
+    Type: AWS::Backup::BackupPlan
+    Properties:
+      BackupPlan:
+        BackupPlanName: otto-nightly-copies
+        BackupPlanRule:
+          - RuleName: every-night
+            TargetBackupVault: !Ref Vault
+            ScheduleExpression: cron(0 11 * * ? *)
+            StartWindowMinutes: 60
+            CompletionWindowMinutes: 240
+            Lifecycle:
+              DeleteAfterDays: 7
+
+  CopyRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: backup.amazonaws.com
+            Action: sts:AssumeRole
+      ManagedPolicyArns:
+        - arn:aws:iam::aws:policy/service-role/AWSBackupServiceRolePolicyForBackup
+
+  Database:
+    Type: AWS::Backup::BackupSelection
+    Properties:
+      BackupPlanId: !Ref EveryNight
+      BackupSelection:
+        SelectionName: carwiz-db
+        IamRoleArn: !GetAtt CopyRole.Arn
+        Resources:
+          - !Sub arn:aws:rds:${AWS::Region}:${AWS::AccountId}:db:carwiz-db
+
+  Alarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: Otto's nightly copy
+      AlarmDescription: >-
+        ALARM means that no copy of Otto's database was finished in the last 36 hours.
+        OK means that one was. Otto still works.
+        What to do: https://github.com/kevinmyo-code/carwiz/blob/dev/docs/server-down.md#how-far-back-the-backups-go
+      Namespace: AWS/Backup
+      MetricName: NumberOfBackupJobsCompleted
+      Dimensions:
+        - Name: BackupVaultName
+          Value: !Ref Vault
+      Statistic: Sum
+      Period: 3600
+      EvaluationPeriods: 36
+      ComparisonOperator: LessThanThreshold
+      Threshold: 1
+      TreatMissingData: breaching
+      AlarmActions:
+        - !Ref AlertTopic
+      OKActions:
+        - !Ref AlertTopic

@@ -108,6 +108,7 @@ class DiagnosticLogsTest < ActionDispatch::IntegrationTest
       batch(lines: [ line("a" * (DiagnosticLogForm::LINE_CHARS + 1)) ]),
       batch(lines: [ line.merge(at: "2026-12-14T09:00:00") ]),
       batch(lines: [ line.merge(at: "yesterday") ]),
+      batch(lines: [ line.merge(at: "2026-12-14T09:00:00.1234567891Z") ]),
       batch(lines: [ line.merge(at: 1_765_700_000_000) ]),
       batch(lines: [ line.merge(at: "300000-01-01T00:00:00Z") ]),
       batch(lines: [ line.merge(at: "1969-12-31T23:59:59Z") ])
