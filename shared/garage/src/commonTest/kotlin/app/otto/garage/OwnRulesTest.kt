@@ -75,7 +75,7 @@ class OwnRulesTest {
         listOf(arrayOf("diagnosis", "9"), arrayOf("notKnown", "Fuel"), arrayOf("serviceNotKnown", "OilChange"))
             .forEach { names -> assertTrue(synced.editOutlivesDelete(carKey("civic", *names)), names.first()) }
         val deletable = listOf(
-            arrayOf("name"), arrayOf("told", "make"), arrayOf("odometer"), arrayOf("interval", "OilChange"), arrayOf("quickCheck"),
+            arrayOf("name"), arrayOf("told", "make"), arrayOf("odometer", "told"), arrayOf("odometer", "car"), arrayOf("interval", "OilChange"), arrayOf("quickCheck"),
             arrayOf("entry", "{}"), arrayOf("scan", "9"), arrayOf("clear", "9"), arrayOf("somethingNew"),
         )
         deletable.forEach { names -> assertFalse(synced.editOutlivesDelete(carKey("civic", *names)), names.first()) }

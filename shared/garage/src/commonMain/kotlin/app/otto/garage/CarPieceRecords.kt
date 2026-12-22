@@ -1,6 +1,5 @@
 package app.otto.garage
 
-import app.otto.model.OdometerReadings
 import app.otto.model.OdometerSource
 import app.otto.model.Vin
 import kotlin.time.Instant
@@ -29,12 +28,12 @@ internal data class LoggedRecord(val entry: ServiceEntryRecord, val copies: Int 
 }
 
 @Serializable
-internal data class OdometersRecord(val told: OdometerRecord? = null, val car: OdometerRecord? = null, val conflictConfirmed: Boolean = false) {
-    fun odometer(): CarPiece.Odometer? = CarPiece.Odometer(readings()).takeIf { it.readings != OdometerReadings.None }
+internal data class OdometerReadRecord(val miles: Int, val at: Long, val conflictConfirmed: Boolean = false) {
+    fun odometer() = CarPiece.OdometerRead(OdometerRecord(miles, at).reading(OdometerSource.Car), conflictConfirmed)
 
-    fun settled(): OdometersRecord = copy(conflictConfirmed = readings().conflictConfirmed)
-
-    private fun readings() = OdometerReadings.saved(told?.reading(OdometerSource.Told), car?.reading(OdometerSource.Car), conflictConfirmed)
+    companion object {
+        fun of(piece: CarPiece.OdometerRead) = OdometerRecord.of(piece.reading).let { OdometerReadRecord(it.miles, it.at, piece.conflictConfirmed) }
+    }
 }
 
 internal fun CarPiece.body(): JsonElement = when (this) {
@@ -42,8 +41,8 @@ internal fun CarPiece.body(): JsonElement = when (this) {
     is CarPiece.Named -> body(NameRecord.serializer(), NameRecord(name, byOtto))
     is CarPiece.Told -> body(ToldRecord.serializer(), ToldRecord.of(details))
     is CarPiece.Noted -> body(NotedRecord.serializer(), NotedRecord(at.toEpochMilliseconds()))
-    is CarPiece.Odometer ->
-        body(OdometersRecord.serializer(), OdometersRecord(readings.told?.let(OdometerRecord::of), readings.car?.let(OdometerRecord::of), readings.conflictConfirmed))
+    is CarPiece.OdometerTold -> body(OdometerRecord.serializer(), OdometerRecord.of(reading))
+    is CarPiece.OdometerRead -> body(OdometerReadRecord.serializer(), OdometerReadRecord.of(this))
     is CarPiece.Interval -> body(IntervalRecord.serializer(), IntervalRecord.of(interval))
     is CarPiece.Logged -> body(LoggedRecord.serializer(), LoggedRecord(ServiceEntryRecord.of(entry), copies))
     is CarPiece.Scanned -> body(ScanRecord.serializer(), ScanRecord.of(scan))

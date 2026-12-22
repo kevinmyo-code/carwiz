@@ -11,6 +11,8 @@ internal val introducedKey = partKey("introduced")
 
 private const val CAR = "car"
 private const val CAR_KEY_NAMES = 2
+internal const val ODOMETER_TOLD = "told"
+internal const val ODOMETER_READ = "car"
 
 internal enum class PieceKind(val wire: String, val goesOnlyByARule: Boolean = false) {
     Named("name"),
@@ -45,7 +47,8 @@ internal fun CarPiece.names(): List<String> = when (this) {
     is CarPiece.Named -> listOf(PieceKind.Named.wire)
     is CarPiece.Told -> listOf(PieceKind.Told.wire, field.wire)
     is CarPiece.NotKnown -> listOf(PieceKind.NotKnown.wire, detail.name)
-    is CarPiece.Odometer -> listOf(PieceKind.Odometer.wire)
+    is CarPiece.OdometerTold -> listOf(PieceKind.Odometer.wire, ODOMETER_TOLD)
+    is CarPiece.OdometerRead -> listOf(PieceKind.Odometer.wire, ODOMETER_READ)
     is CarPiece.Interval -> listOf(PieceKind.Interval.wire, item.name)
     is CarPiece.ServiceNotKnown -> listOf(PieceKind.ServiceNotKnown.wire, item.name)
     is CarPiece.QuickCheck -> listOf(PieceKind.QuickCheck.wire)

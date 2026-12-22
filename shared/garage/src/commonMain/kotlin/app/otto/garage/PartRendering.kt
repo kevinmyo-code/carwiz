@@ -1,6 +1,5 @@
 package app.otto.garage
 
-import app.otto.model.OdometerReadings
 import app.otto.sync.Parts
 import kotlinx.serialization.json.JsonPrimitive
 
@@ -18,7 +17,8 @@ internal fun SavedCar.pieces(): List<CarPiece> = buildList {
     if (name != UNNAMED_CAR) add(CarPiece.Named(name, nameByOtto))
     ToldField.entries.mapNotNullTo(this) { it.of(told) }
     notKnown.mapTo(this) { (detail, at) -> CarPiece.NotKnown(detail, at) }
-    if (odometers != OdometerReadings.None) add(CarPiece.Odometer(odometers))
+    odometers.told?.let { add(CarPiece.OdometerTold(it)) }
+    odometers.car?.let { add(CarPiece.OdometerRead(it, odometers.conflictConfirmed)) }
     maintenance.intervals.mapTo(this) { (item, interval) -> CarPiece.Interval(item, interval) }
     maintenance.notKnown.mapTo(this) { (item, at) -> CarPiece.ServiceNotKnown(item, at) }
     maintenance.offeredAt?.let { add(CarPiece.QuickCheck(it)) }

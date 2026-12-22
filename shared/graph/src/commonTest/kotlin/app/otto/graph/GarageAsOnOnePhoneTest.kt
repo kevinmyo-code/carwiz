@@ -2,12 +2,9 @@ package app.otto.graph
 
 import app.otto.garage.ClearEnd
 import app.otto.garage.CodeClear
-import app.otto.garage.FilingTarget
 import app.otto.garage.Fix
 import app.otto.garage.Garage
-import app.otto.garage.Received
 import app.otto.garage.SavedCar
-import app.otto.garage.Scan
 import app.otto.garage.cleared
 import app.otto.garage.deleteService
 import app.otto.garage.diagnosed
@@ -32,11 +29,7 @@ import app.otto.model.ServiceInterval
 import app.otto.model.ServiceIntervals
 import app.otto.model.ServiceItem
 import app.otto.model.ServiceWork
-import app.otto.obd.CarOdometer
-import app.otto.obd.CarScan
 import app.otto.obd.DtcCode
-import app.otto.obd.Readiness
-import app.otto.obd.Reading
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -114,7 +107,7 @@ class GarageAsOnOnePhoneTest {
         val entry = car.maintenance.entries.randomOrNull(this)
         return when (nextInt(14)) {
             0, 1 -> logs(ServiceEntry(ServiceWork.Listed(item), DoneWhen.On(LocalDate(2026, 9, 1 + number)), Miles(60_000 + number), EntrySource.App))
-            2 -> entry?.let { corrects(it, it.copy(details = EntryDetails(cost = Money.ofCents(100L * (number + 1))))) }
+            2 -> entry?.let { corrects(it, if (nextBoolean()) it.copy(details = EntryDetails(cost = Money.ofCents(100L * (number + 1)))) else it.copy(mileage = Miles(65_000 + number))) }
             3 -> entry?.let { was -> Step("deletes $was", contested = "not known ${was.listedItem}") { it.deleteService(gti, was) } }
             4 -> Step("hears a diagnosis of $code", contested = "diagnosis $code") { it.diagnosed(gti, at, setOf(code), listOf(RepairKind.VacuumLeak)) }
             5 -> entry?.let { by -> Step("fixes $code by $by", contested = "diagnosis $code") { it.fixed(gti, code, Fix(by, RepairKind.VacuumLeak)) } }
@@ -132,21 +125,11 @@ class GarageAsOnOnePhoneTest {
 
     private fun corrects(was: ServiceEntry, now: ServiceEntry) = Step("corrects $was to $now") { it.editService(gti, was, now) }
 
-    private fun scans(at: Instant, found: List<DtcCode>) =
-        Step("scans $found at $at") { (it.receive(Scan(at, scanOf(found)), FilingTarget.UserPicked(gti)) as Received.Saved).garage }
+    private fun scans(at: Instant, found: List<DtcCode>) = Step("scans $found at $at") { it.scanned(gti, at, found) }
 
     private fun sets(item: ServiceItem, interval: ServiceInterval) = Step("sets $item to $interval", contested = "interval $item") { it.setIntervals(gti, mapOf(item to interval)) }
 
     private fun reads(reading: OdometerReading) = Step("reads $reading") { it.readOdometer(gti, reading) }
-
-    private fun scanOf(found: List<DtcCode>) = CarScan(
-        Reading.NotRead.NoData,
-        Reading.Read(found),
-        Reading.Read(emptyList()),
-        Reading.Read(emptyList()),
-        Reading.Read(Readiness(found.isNotEmpty(), found.size, emptyMap())),
-        Reading.Read(CarOdometer.NotSupported),
-    )
 
     private companion object {
         const val HISTORIES = 200

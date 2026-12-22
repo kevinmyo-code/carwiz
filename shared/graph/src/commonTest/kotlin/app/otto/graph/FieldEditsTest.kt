@@ -1,5 +1,7 @@
 package app.otto.graph
 
+import app.otto.garage.ClearEnd
+import app.otto.garage.CodeClear
 import app.otto.garage.DiagnosisState
 import app.otto.garage.FilingTarget
 import app.otto.garage.Fix
@@ -8,8 +10,10 @@ import app.otto.garage.Received
 import app.otto.garage.SavedCar
 import app.otto.garage.Scan
 import app.otto.garage.VinDecode
+import app.otto.garage.cleared
 import app.otto.garage.deleteService
 import app.otto.garage.diagnosed
+import app.otto.garage.editService
 import app.otto.garage.fixed
 import app.otto.garage.logService
 import app.otto.garage.openDiagnoses
@@ -17,6 +21,7 @@ import app.otto.garage.serviceNotKnown
 import app.otto.garage.setIntervals
 import app.otto.model.CarDetails
 import app.otto.model.CriticalDetail
+import app.otto.model.DoneWhen
 import app.otto.model.Miles
 import app.otto.model.OdometerReading
 import app.otto.model.OdometerSource
@@ -42,6 +47,8 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toLocalDateTime
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class FieldEditsTest {
@@ -68,7 +75,7 @@ class FieldEditsTest {
                 assertEquals(SyncState.InStep, phone.sync.state.value)
             }
         }
-        assertEquals(inCar.gti().copy(decode = null), home.gti().copy(decode = null))
+        assertEquals(inCar.gti().withoutOwnMarks(), home.gti().withoutOwnMarks())
         return home.gti()
     }
 
@@ -207,6 +214,33 @@ class FieldEditsTest {
             aDayLaterInTheCar = { it.readOdometer(gti, reading) },
         )
         assertEquals(golf to reading, car.told to car.odometers.car)
+    }
+
+    @Test
+    fun aCorrectedMileageStaysCorrectedWhenTheOtherPhoneReadTheCarMeanwhile() = runTest {
+        val typo = oilChange.copy(done = DoneWhen.On(now.toLocalDateTime(TimeZone.UTC).date), mileage = Miles(65_100))
+        val laterReading = OdometerReading(Miles(61_520), now + 1.hours, OdometerSource.Car)
+        val car = afterBothPhonesEdit(
+            before = { it.readOdometer(gti, OdometerReading(Miles(61_000), now - 20.days, OdometerSource.Car)).logService(gti, typo) },
+            atHome = { it.editService(gti, typo, typo.copy(mileage = Miles(61_500))) },
+            aDayLaterInTheCar = { it.readOdometer(gti, laterReading) },
+        )
+        assertEquals(Miles(61_500) to laterReading, car.odometers.told?.miles to car.odometers.car)
+        assertEquals(null, car.odometers.conflict)
+    }
+
+    @Test
+    fun aRepairThatDidNotHoldStaysSoWhenTheOtherPhoneOnlySawTheCodeGone() = runTest {
+        val repair = oilChange.copy(done = DoneWhen.On((now - 40.days).toLocalDateTime(TimeZone.UTC).date))
+        val car = afterBothPhonesEdit(
+            before = {
+                it.diagnosed(gti, now - 41.days, setOf(lean), fixesForLean).logService(gti, repair)
+                    .fixed(gti, lean, Fix(repair, RepairKind.VacuumLeak)).cleared(gti, CodeClear(now - 38.days, listOf(lean), ClearEnd.Cleared, null))
+            },
+            atHome = { it.scanned(gti, now - 10.days, listOf(lean)) },
+            aDayLaterInTheCar = { it.scanned(gti, now - 1.days, emptyList()) },
+        )
+        assertEquals(now - 10.days, assertIs<DiagnosisState.Failed>(car.diagnoses.single().state).at)
     }
 
     @Test

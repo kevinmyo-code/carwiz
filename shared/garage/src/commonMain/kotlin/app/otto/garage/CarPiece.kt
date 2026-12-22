@@ -2,7 +2,7 @@ package app.otto.garage
 
 import app.otto.model.CarDetails
 import app.otto.model.CriticalDetail
-import app.otto.model.OdometerReadings
+import app.otto.model.OdometerReading
 import app.otto.model.ServiceEntry
 import app.otto.model.ServiceInterval
 import app.otto.model.ServiceItem
@@ -22,7 +22,9 @@ internal sealed interface CarPiece {
 
     data class Told(val field: ToldField, val details: CarDetails) : CarPiece
 
-    data class Odometer(val readings: OdometerReadings) : CarPiece
+    data class OdometerTold(val reading: OdometerReading) : CarPiece
+
+    data class OdometerRead(val reading: OdometerReading, val conflictConfirmed: Boolean) : CarPiece
 
     data class Interval(val item: ServiceItem, val interval: ServiceInterval) : CarPiece
 

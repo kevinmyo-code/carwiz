@@ -105,25 +105,28 @@ class PartMergingTest {
     }
 
     @Test
-    fun eachSourceKeepsItsLatestReadingWhicheverSideHasIt() {
-        val one = """{"told":{"miles":100,"at":10},"car":{"miles":104,"at":40}}"""
-        val two = """{"told":{"miles":102,"at":30},"car":{"miles":101,"at":20}}"""
-        val both = """{"told":{"miles":102,"at":30},"car":{"miles":104,"at":40}}"""
-        assertMerged(both, older = one, newer = two, "odometer")
-        assertMerged(both, older = two, newer = one, "odometer")
-        assertMerged(both, older = """{"told":{"miles":102,"at":30}}""", newer = """{"car":{"miles":104,"at":40}}""", "odometer")
-        assertMerged("""{"told":{"miles":7,"at":5}}""", older = """{"told":{"miles":9,"at":5}}""", newer = """{"told":{"miles":7,"at":5}}""", "odometer")
+    fun ofTwoReadingsFromOneSourceTheLaterOneStaysAndTheNewerSideOnATie() {
+        val early = """{"miles":100,"at":10}"""
+        val late = """{"miles":102,"at":30}"""
+        val corrected = """{"miles":61,"at":10}"""
+        for (source in listOf("told", "car")) {
+            assertMerged(late, older = early, newer = late, "odometer", source)
+            assertMerged(late, older = late, newer = early, "odometer", source)
+            assertMerged(corrected, older = early, newer = corrected, "odometer", source)
+        }
     }
 
     @Test
-    fun aConfirmedConflictIsAskedAgainOnlyWhenTheReadingsAreNotTheSame() {
-        val conflict = """"told":{"miles":58000,"at":10},"car":{"miles":12000,"at":20}"""
-        val laterCar = """"told":{"miles":58000,"at":10},"car":{"miles":12010,"at":30}"""
-        assertMerged("{$conflict,\"conflictConfirmed\":true}", older = "{$conflict,\"conflictConfirmed\":true}", newer = "{$conflict}", "odometer")
-        assertMerged("{$conflict,\"conflictConfirmed\":true}", older = "{$conflict}", newer = "{$conflict,\"conflictConfirmed\":true}", "odometer")
-        assertMerged("{$laterCar}", older = "{$conflict,\"conflictConfirmed\":true}", newer = "{$laterCar}", "odometer")
-        assertMerged("{$laterCar}", older = "{$laterCar}", newer = "{$conflict,\"conflictConfirmed\":true}", "odometer")
-        assertMerged("{$laterCar,\"conflictConfirmed\":true}", older = "{$conflict}", newer = "{$laterCar,\"conflictConfirmed\":true}", "odometer")
+    fun aConflictThatTheUserConfirmedOnOnePhoneIsConfirmedUntilTheCarReadsSomethingElse() {
+        val reading = """{"miles":12000,"at":20}"""
+        val confirmed = """{"miles":12000,"at":20,"conflictConfirmed":true}"""
+        val later = """{"miles":12010,"at":30}"""
+        val laterConfirmed = """{"miles":12010,"at":30,"conflictConfirmed":true}"""
+        assertMerged(confirmed, older = confirmed, newer = reading, "odometer", "car")
+        assertMerged(confirmed, older = reading, newer = confirmed, "odometer", "car")
+        assertMerged(later, older = confirmed, newer = later, "odometer", "car")
+        assertMerged(later, older = later, newer = confirmed, "odometer", "car")
+        assertMerged(laterConfirmed, older = reading, newer = laterConfirmed, "odometer", "car")
     }
 
     @Test
@@ -137,6 +140,16 @@ class PartMergingTest {
         }
         assertMerged(FAILED, older = CONFIRMED, newer = FAILED, "diagnosis", "9")
         assertMerged(CONFIRMED, older = FAILED, newer = CONFIRMED, "diagnosis", "9")
+    }
+
+    @Test
+    fun ofTwoJudgementsOfOneRepairTheEarlierOneStands() {
+        val confirmedLater = CONFIRMED.replace("\"endedAt\":20", "\"endedAt\":21")
+        val failedLater = FAILED.replace("\"endedAt\":20", "\"endedAt\":21")
+        for ((first, later) in listOf(FAILED to confirmedLater, CONFIRMED to failedLater)) {
+            assertMerged(first, older = first, newer = later, "diagnosis", "9")
+            assertMerged(first, older = later, newer = first, "diagnosis", "9")
+        }
     }
 
     @Test

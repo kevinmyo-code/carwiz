@@ -63,10 +63,13 @@ class UnreadablePartsTest {
         carKey("civic", "notKnown", "Odometer") to "{}",
         carKey("civic", "notKnown", "Odometer") to """{"at":5.5}""",
         carKey("civic", "notKnown", "Odometer", "x") to """{"at":5}""",
-        carKey("civic", "odometer") to "{}",
-        carKey("civic", "odometer") to """{"conflictConfirmed":true}""",
-        carKey("civic", "odometer") to """{"told":{"miles":-1,"at":5}}""",
-        carKey("civic", "odometer") to """{"car":{"miles":-1,"at":5}}""",
+        carKey("civic", "odometer") to """{"miles":9,"at":5}""",
+        carKey("civic", "odometer", "guessed") to """{"miles":9,"at":5}""",
+        carKey("civic", "odometer", "told", "x") to """{"miles":9,"at":5}""",
+        carKey("civic", "odometer", "told") to "{}",
+        carKey("civic", "odometer", "told") to """{"miles":-1,"at":5}""",
+        carKey("civic", "odometer", "car") to """{"miles":-1,"at":5}""",
+        carKey("civic", "odometer", "car") to """{"at":5,"conflictConfirmed":true}""",
         carKey("civic", "interval", "FluxCapacitor") to """{"miles":3000}""",
         carKey("civic", "interval", "OilChange") to "{}",
         carKey("civic", "interval", "OilChange") to """{"miles":1}""",
@@ -150,15 +153,15 @@ class UnreadablePartsTest {
     @Test
     fun aPartWithAFieldFromANewerAppIsPlacedWithoutIt() = runTest {
         val phone = SyncedPhone()
-        phone.take(parts(carKey("a") to """{"colour":"red"}""", carKey("a", "odometer") to """{"told":{"miles":9,"at":5,"trip":3}}"""))
-        assertEquals(parts(carKey("a") to "{}", carKey("a", "odometer") to """{"told":{"miles":9,"at":5}}"""), phone.parts())
+        phone.take(parts(carKey("a") to """{"colour":"red"}""", carKey("a", "odometer", "told") to """{"miles":9,"at":5,"trip":3}"""))
+        assertEquals(parts(carKey("a") to "{}", carKey("a", "odometer", "told") to """{"miles":9,"at":5}"""), phone.parts())
     }
 
     @Test
     fun aConfirmedMarkThatThisAppSeesNoConflictForDoesNotHoldBackTheOdometer() = runTest {
         val phone = SyncedPhone()
-        phone.take(parts(carKey("a") to "{}", carKey("a", "odometer") to """{"told":{"miles":9,"at":5},"conflictConfirmed":true}"""))
-        assertEquals("""{"told":{"miles":9,"at":5}}""", phone.parts()[carKey("a", "odometer")].toString())
+        phone.take(parts(carKey("a") to "{}", carKey("a", "odometer", "told") to """{"miles":9,"at":4}""", carKey("a", "odometer", "car") to """{"miles":9,"at":5,"conflictConfirmed":true}"""))
+        assertEquals("""{"miles":9,"at":5}""", phone.parts()[carKey("a", "odometer", "car")].toString())
     }
 
     private fun wrongTypes(body: JsonElement): List<JsonElement> = when (body) {

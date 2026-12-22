@@ -4,6 +4,7 @@ import app.otto.model.CarDetails
 import app.otto.model.CriticalDetail
 import app.otto.model.DoneWhen
 import app.otto.model.Miles
+import app.otto.model.OdometerSource
 import app.otto.model.ServiceEntry
 import app.otto.model.ServiceInterval
 import app.otto.sync.PartKey
@@ -25,7 +26,7 @@ private fun readPiece(names: List<String>, body: JsonElement): CarPiece? {
         PieceKind.Named -> body.whole(NameRecord.serializer()) { it.named() }
         PieceKind.Told -> body.whole(ToldRecord.serializer()) { it.details()?.toldAs(fact) }
         PieceKind.NotKnown -> body.noted { at -> CriticalDetail.entries.firstOrNull { it.name == fact }?.let { CarPiece.NotKnown(it, at) } }
-        PieceKind.Odometer -> body.whole(OdometersRecord.serializer(), OdometersRecord::settled) { it.odometer() }
+        PieceKind.Odometer -> body.odometer(fact)
         PieceKind.Interval -> body.whole(IntervalRecord.serializer()) { it.interval()?.setFor(fact) }
         PieceKind.ServiceNotKnown -> body.noted { at -> itemNamed(fact)?.let { CarPiece.ServiceNotKnown(it, at) } }
         PieceKind.QuickCheck -> body.noted(CarPiece::QuickCheck)
@@ -37,8 +38,14 @@ private fun readPiece(names: List<String>, body: JsonElement): CarPiece? {
     }
 }
 
-private fun <R> JsonElement.whole(serializer: KSerializer<R>, settled: (R) -> R = { it }, piece: (R) -> CarPiece?): CarPiece? {
-    val record = settled(readOrNull(serializer) ?: return null)
+private fun JsonElement.odometer(source: String): CarPiece? = when (source) {
+    ODOMETER_TOLD -> whole(OdometerRecord.serializer()) { CarPiece.OdometerTold(it.reading(OdometerSource.Told)) }
+    ODOMETER_READ -> whole(OdometerReadRecord.serializer()) { it.odometer() }
+    else -> null
+}
+
+private fun <R> JsonElement.whole(serializer: KSerializer<R>, piece: (R) -> CarPiece?): CarPiece? {
+    val record = readOrNull(serializer) ?: return null
     return piece(record)?.takeIf { it.body() == recordJson.encodeToJsonElement(serializer, record) }
 }
 
@@ -49,7 +56,8 @@ private fun CarDetails.toldAs(field: String): CarPiece.Told? = ToldField.entries
 private fun ServiceInterval.setFor(item: String): CarPiece.Interval? = itemNamed(item)?.let { CarPiece.Interval(it, this) }
 
 private fun CarPiece.inRange(): Boolean = when (this) {
-    is CarPiece.Odometer -> readings.told?.miles.inRange() && readings.car?.miles.inRange()
+    is CarPiece.OdometerTold -> reading.miles.inRange()
+    is CarPiece.OdometerRead -> reading.miles.inRange()
     is CarPiece.Logged -> entry.inRange() && copies in 1..CarPiece.Logged.MOST_COPIES
     is CarPiece.Cleared -> clear.miles.inRange()
     is CarPiece.Diagnosed -> diagnosis.miles.inRange() && (diagnosis.state as? DiagnosisState.Linked)?.fix?.entry?.inRange() != false

@@ -9,9 +9,15 @@ import app.otto.backend.SignInEnd
 import app.otto.backend.SignInProvider
 import app.otto.backend.TokenStore
 import app.otto.cartools.GarageNameBook
+import app.otto.garage.DiagnosisState
+import app.otto.garage.FilingTarget
 import app.otto.garage.Garage
+import app.otto.garage.OutcomeCopy
 import app.otto.garage.OutcomeUploads
+import app.otto.garage.Received
 import app.otto.garage.RecordedDrive
+import app.otto.garage.SavedCar
+import app.otto.garage.Scan
 import app.otto.garage.editService
 import app.otto.garage.logService
 import app.otto.model.CarId
@@ -21,12 +27,18 @@ import app.otto.model.Miles
 import app.otto.model.ServiceEntry
 import app.otto.model.ServiceItem
 import app.otto.model.ServiceWork
+import app.otto.obd.CarOdometer
+import app.otto.obd.CarScan
+import app.otto.obd.DtcCode
+import app.otto.obd.Readiness
+import app.otto.obd.Reading
 import app.otto.voice.CallDistiller
 import app.otto.voice.Distilled
 import app.otto.voice.Forgetting
 import app.otto.voice.Forgotten
 import app.otto.voice.MemoryChange
 import app.otto.voice.MemoryItem
+import app.otto.voice.MemoryKind
 import app.otto.voice.MemoryShelf
 import app.otto.voice.MemoryStore
 import app.otto.voice.PastCall
@@ -41,6 +53,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
 import kotlin.time.Clock
+import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
@@ -125,6 +138,8 @@ internal class SyncedPhone(private val test: TestScope, cloud: Cloud, remembers:
         hangsUp(started, car?.let(PastCallCar::Own) ?: PastCallCar.NoCar, "I told you a whole sentence about it.")
     }
 
+    suspend fun learns(text: String, daysAgo: Int) = calls(now - daysAgo.days) { listOf(MemoryChange.Learn(MemoryKind.AboutUser, text)) }
+
     private suspend fun hangsUp(started: Instant, car: PastCallCar, said: String) {
         val call = PastCall(started, car = null, length = 1.minutes, lines = listOf(PastLine.Said(TranscriptLine.Who.User, said, 1.seconds)), garageCar = car)
         graph.callHistory.keep(call)
@@ -185,10 +200,31 @@ internal fun Garage.logService(id: CarId, entry: ServiceEntry): Garage = logServ
 
 internal fun Garage.editService(id: CarId, was: ServiceEntry, entry: ServiceEntry): Garage = editService(id, was, entry, now, TimeZone.UTC)
 
+internal fun Garage.scanned(id: CarId, at: Instant, found: List<DtcCode>): Garage {
+    val readiness = Reading.Read(Readiness(found.isNotEmpty(), found.size, emptyMap()))
+    val scan = CarScan(Reading.NotRead.NoData, Reading.Read(found), Reading.Read(emptyList()), Reading.Read(emptyList()), readiness, Reading.Read(CarOdometer.NotSupported))
+    return (receive(Scan(at, scan), FilingTarget.UserPicked(id)) as Received.Saved).garage
+}
+
+internal fun SavedCar.withoutOwnMarks(): SavedCar = copy(decode = null, diagnoses = diagnoses.map { it.copy(state = it.state.withoutOwnMarks()) })
+
+private fun DiagnosisState.withoutOwnMarks(): DiagnosisState = when (this) {
+    is DiagnosisState.Confirmed -> copy(copy = OutcomeCopy.Undecided)
+    is DiagnosisState.Failed -> copy(copy = OutcomeCopy.Undecided)
+    else -> this
+}
+
 internal fun driveIn(car: CarId) = RecordedDrive(car, now, now + 20.minutes, emptyMap(), emptyList())
 
 @OptIn(ExperimentalCoroutinesApi::class)
 internal fun TestScope.aWhilePasses() = advanceTimeBy(6.minutes)
+
+internal fun TestScope.meet(vararg phones: SyncedPhone) = meet(phones.asList())
+
+internal fun TestScope.meet(phones: List<SyncedPhone>) = repeat(3) {
+    phones.forEach { it.opensTheApp() }
+    aWhilePasses()
+}
 
 private class SavedAccount : AccountStore {
     private var saved: String? = null

@@ -134,7 +134,8 @@ class PartPlacingTest {
             Triple(listOf("told", "fuel"), """{"fuel":"Hybrid"}""", wholeCivic.copy(told = told.copy(fuel = Fuel.Hybrid))),
             Triple(listOf("told", "build"), """{"build":{"trim":"LX"}}""", wholeCivic.copy(told = told.copy(build = Build("LX")))),
             Triple(listOf("notKnown", "Odometer"), """{"at":1800000000000}""", wholeCivic.copy(notKnown = mapOf(CriticalDetail.Odometer to ms(1_800_000_000_000)))),
-            Triple(listOf("odometer"), """{"told":{"miles":9,"at":5}}""", wholeCivic.copy(odometers = OdometerReadings.of(told(9, 5)))),
+            Triple(listOf("odometer", "told"), """{"miles":12005,"at":5}""", wholeCivic.copy(odometers = OdometerReadings.saved(told(12_005, 5), wholeCivic.odometers.car, false))),
+            Triple(listOf("odometer", "car"), """{"miles":57990,"at":5}""", wholeCivic.copy(odometers = OdometerReadings.saved(wholeCivic.odometers.told, carRead(57_990, 5), false))),
             Triple(
                 listOf("interval", "TireRotation"),
                 """{"months":9}""",
@@ -262,7 +263,26 @@ class PartPlacingTest {
     @Test
     fun aPieceThatIsRemovedAndPutInOneStepIsTheNewOne() = runTest {
         val phone = SyncedPhone().holds(Garage(listOf(wholeCivic)))
-        phone.take(parts(carKey("civic", "odometer") to """{"told":{"miles":9,"at":5}}"""), remove = setOf(carKey("civic", "odometer")))
-        assertEquals(Miles(9), phone.civic().odometers.current?.miles)
+        phone.take(parts(carKey("civic", "odometer", "told") to """{"miles":9,"at":5}"""), remove = setOf(carKey("civic", "odometer", "told")))
+        assertEquals(told(9, 5), phone.civic().odometers.told)
+    }
+
+    @Test
+    fun aConfirmedConflictStaysConfirmedWhicheverHalfOfItComesFirst() = runTest {
+        val halves = partsOf(wholeCivic).filterKeys { it.names.getOrNull(2) == "odometer" }.toList()
+        assertEquals(2, halves.size)
+        for (order in listOf(halves, halves.reversed())) {
+            val phone = SyncedPhone().holds(Garage(listOf(wholeCivic.copy(odometers = OdometerReadings.None))))
+            phone.take(order.toMap())
+            assertEquals(wholeCivic.odometers, phone.civic().odometers)
+        }
+    }
+
+    @Test
+    fun aCorrectedMileageEndsAConflictThatTheCarsHalfStillCallsConfirmed() = runTest {
+        val phone = SyncedPhone().holds(Garage(listOf(wholeCivic)))
+        phone.take(parts(carKey("civic", "odometer", "told") to """{"miles":11990,"at":1700000000000}"""))
+        assertEquals(OdometerReadings.of(told(11_990, 1_700_000_000_000), wholeCivic.odometers.car), phone.civic().odometers)
+        assertEquals("""{"miles":12000,"at":1700000000123}""", phone.parts()[carKey("civic", "odometer", "car")].toString())
     }
 }

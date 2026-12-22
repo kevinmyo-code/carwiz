@@ -5,7 +5,6 @@ import app.otto.model.CarDetails
 import app.otto.model.CarId
 import app.otto.model.CriticalDetail
 import app.otto.model.OdometerReading
-import app.otto.model.OdometerReadings
 import app.otto.model.RepairKind
 import app.otto.model.known
 import app.otto.obd.DtcCode
@@ -20,7 +19,8 @@ private fun SavedCar.facts(): Facts = buildMap {
     if (name != UNNAMED_CAR) put("name", CarPiece.Named(name, nameByOtto))
     putAll(told.facts())
     notKnown.forEach { (detail, at) -> put("not known $detail", at.toEpochMilliseconds()) }
-    if (odometers != OdometerReadings.None) put("odometer", Triple(odometers.told?.fact(), odometers.car?.fact(), odometers.conflictConfirmed))
+    odometers.told?.let { put("odometer told", it.fact()) }
+    odometers.car?.let { put("odometer read", it.fact() to odometers.conflictConfirmed) }
     maintenance.intervals.forEach { (item, interval) -> put("interval $item", interval) }
     maintenance.notKnown.forEach { (item, at) -> put("service not known $item", at.toEpochMilliseconds()) }
     maintenance.offeredAt?.let { put("quick check", it.toEpochMilliseconds()) }

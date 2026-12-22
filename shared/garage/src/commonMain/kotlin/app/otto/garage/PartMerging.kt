@@ -1,7 +1,5 @@
 package app.otto.garage
 
-import app.otto.model.OdometerReading
-import app.otto.model.OdometerReadings
 import app.otto.sync.PartKey
 import kotlinx.serialization.json.JsonElement
 
@@ -21,20 +19,21 @@ private fun CarPiece.over(older: CarPiece): CarPiece = when (this) {
     is CarPiece.Named -> if (byOtto && !(older as CarPiece.Named).byOtto) older else this
     is CarPiece.Told -> copy(details = details.orElse((older as CarPiece.Told).details))
     is CarPiece.Noted -> if ((older as CarPiece.Noted).at > at) older else this
-    is CarPiece.Odometer -> CarPiece.Odometer(readings.over((older as CarPiece.Odometer).readings))
+    is CarPiece.OdometerTold -> if ((older as CarPiece.OdometerTold).reading.at > reading.at) older else this
+    is CarPiece.OdometerRead -> readOver(older as CarPiece.OdometerRead)
     is CarPiece.Logged -> if ((older as CarPiece.Logged).copies > copies) older else this
-    is CarPiece.Diagnosed -> if ((older as CarPiece.Diagnosed).diagnosis.state.steps > diagnosis.state.steps) older else this
+    is CarPiece.Diagnosed -> if ((older as CarPiece.Diagnosed).diagnosis.state.standsOver(diagnosis.state)) older else this
     is CarPiece.Interval, is CarPiece.Scanned, is CarPiece.Cleared -> this
 }
 
-private fun OdometerReadings.over(older: OdometerReadings): OdometerReadings {
-    val told = latest(older.told, told)
-    val car = latest(older.car, car)
-    val confirmed = listOf(this, older).any { it.conflictConfirmed && it.told == told && it.car == car }
-    return OdometerReadings.saved(told, car, confirmed)
+private fun CarPiece.OdometerRead.readOver(older: CarPiece.OdometerRead): CarPiece.OdometerRead = when {
+    older.reading.at > reading.at -> older
+    older.reading == reading -> copy(conflictConfirmed = conflictConfirmed || older.conflictConfirmed)
+    else -> this
 }
 
-private fun latest(older: OdometerReading?, newer: OdometerReading?): OdometerReading? = listOfNotNull(newer, older).maxByOrNull { it.at }
+private fun DiagnosisState.standsOver(newer: DiagnosisState): Boolean =
+    if (this is DiagnosisState.Judged && newer is DiagnosisState.Judged) at < newer.at else steps > newer.steps
 
 private val DiagnosisState.steps: Int
     get() = when (this) {

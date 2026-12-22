@@ -84,7 +84,7 @@ class CarJoiningTest {
     @Test
     fun whatArrivesForAJoinedCarLandsOnTheCarHere() = runTest {
         phone.holds(Garage(listOf(mine)))
-        phone.take(theirs + parts(carKey("theirs", "name") to """{"name":"Theirs"}""", carKey("theirs", "odometer") to """{"told":{"miles":9,"at":5}}"""), arriving = Arriving(theirs) { false })
+        phone.take(theirs + parts(carKey("theirs", "name") to """{"name":"Theirs"}""", carKey("theirs", "odometer", "told") to """{"miles":9,"at":5}"""), arriving = Arriving(theirs) { false })
         val car = phone.garage().cars.single()
         assertEquals(CarId("mine") to "Theirs", car.id to car.name)
         assertEquals(told(9, 5), car.odometers.told)

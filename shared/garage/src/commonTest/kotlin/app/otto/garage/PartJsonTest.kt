@@ -43,8 +43,8 @@ class PartJsonTest {
             carKey("civic", "told", "build") to
                 """{"build":{"trim":"EX-T","series":"10th","body":"Sedan","drive":"FrontWheel","gearbox":"Cvt","speeds":7}}""",
             carKey("civic", "notKnown", "Odometer") to """{"at":1700000000124}""",
-            carKey("civic", "odometer") to
-                """{"told":{"miles":58000,"at":1700000000000},"car":{"miles":12000,"at":1700000000123},"conflictConfirmed":true}""",
+            carKey("civic", "odometer", "told") to """{"miles":58000,"at":1700000000000}""",
+            carKey("civic", "odometer", "car") to """{"miles":12000,"at":1700000000123,"conflictConfirmed":true}""",
             carKey("civic", "interval", "OilChange") to """{"miles":3000,"months":3}""",
             carKey("civic", "serviceNotKnown", "BrakePads") to """{"at":1700000000002}""",
             carKey("civic", "quickCheck") to """{"at":1700000000003}""",
@@ -80,8 +80,8 @@ class PartJsonTest {
 
         assertEquals("""{"liters":1.5}""", part(bareCar.copy(told = CarDetails.None.copy(engine = Engine.Combustion(1.5, null))), "told", "engine"))
         assertEquals("""{"build":{"trim":"EX-T"}}""", part(bareCar.copy(told = CarDetails.None.copy(build = Build("EX-T"))), "told", "build"))
-        assertEquals("""{"told":{"miles":9,"at":5}}""", part(bareCar.copy(odometers = OdometerReadings.of(told(9, 5))), "odometer"))
-        assertEquals("""{"car":{"miles":9,"at":5}}""", part(bareCar.copy(odometers = OdometerReadings.of(carRead(9, 5))), "odometer"))
+        assertEquals("""{"miles":9,"at":5}""", part(bareCar.copy(odometers = OdometerReadings.of(told(9, 5))), "odometer", "told"))
+        assertEquals("""{"miles":9,"at":5}""", part(bareCar.copy(odometers = OdometerReadings.of(carRead(9, 5))), "odometer", "car"))
         val milesOnly = mapOf(ServiceItem.BrakePads to ServiceInterval.of(Miles(900), null)!!)
         assertEquals("""{"miles":900}""", part(bareCar.copy(maintenance = MaintenanceLog(intervals = milesOnly)), "interval", "BrakePads"))
         val monthsOnly = mapOf(ServiceItem.BrakePads to ServiceInterval.of(null, 9)!!)
