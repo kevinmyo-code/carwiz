@@ -5,6 +5,8 @@ import android.hardware.Sensor
 import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
 import android.hardware.SensorManager
+import android.os.Handler
+import android.os.HandlerThread
 import kotlin.math.asin
 import kotlin.math.atan2
 import kotlin.math.sqrt
@@ -50,7 +52,12 @@ class SensorWalkMotion(context: Context) : WalkMotion {
 
             override fun onAccuracyChanged(sensor: Sensor, accuracy: Int) = Unit
         }
-        for (sensor in listOf(gyroscope, rotation)) sensors.registerListener(listener, sensor, SensorManager.SENSOR_DELAY_GAME)
-        awaitClose { sensors.unregisterListener(listener) }
+        val thread = HandlerThread("walk-motion").apply { start() }
+        val handler = Handler(thread.looper)
+        for (sensor in listOf(gyroscope, rotation)) sensors.registerListener(listener, sensor, SensorManager.SENSOR_DELAY_GAME, handler)
+        awaitClose {
+            sensors.unregisterListener(listener)
+            thread.quitSafely()
+        }
     }.conflate()
 }
