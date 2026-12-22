@@ -20,9 +20,9 @@ internal val HONDA_CLASSIC_FLUID_LEAKS = listOf(
         fluid = LeakingFluid.EngineOil,
         cars = HONDA_1990S_FOURS,
         look = "Look along the bottom edge of the valve cover, most of all above the distributor. Pull the plug wires too, because oil in the plug " +
-            "wells comes from the seals under this cover.",
+            "wells usually comes from the seals under this cover. If new seals do not stop it on a single cam engine, the O-rings under the rocker arms may leak.",
         guide = null,
-        source = "https://honda-tech.com/forums/honda-civic-del-sol-1992-2000-1/b16-oil-leak-3069702/",
+        source = "https://honda-tech.com/forums/honda-civic-del-sol-1992-2000-1/oil-spark-plug-tubes-1805678/",
     ),
     FluidLeak(
         part = "Cam and crank seals behind the timing belt",
