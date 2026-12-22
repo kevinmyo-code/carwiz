@@ -5,7 +5,7 @@
 <title>Otto, the mechanic you can call</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="description" content="Plug an adapter into your car, tap Call Otto, and ask. Otto reads the car while you talk and tells you what's wrong in plain words.">
-<meta name="claude:search" content="Website for Otto, a phone app that reads a car through an OBD2 adapter and talks you through the problem on a voice call. The page plays a sample call beside the app's screens, shows how a guided engine test works, and lists features, adapters and common questions, and ends with a form to ask for a place in the test. Jade green, amber and white blocks with heavy rounded type. Also called a landing page.">
+<meta name="claude:search" content="Website for Otto, a phone app that reads a car through an OBD2 adapter and talks you through the problem on a voice call. The page plays a sample call beside the app's screens, follows one repair as you scroll, from the engine light to the fix, and lists features, adapters and common questions, and ends with a form to ask for a place in the test. Jade green, amber and white blocks with heavy rounded type. Also called a landing page.">
 <meta name="theme-color" content="#1E8469">
 <link rel="icon" href="icon.svg">
 <link rel="preload" href="fonts/red-hat-display-black.woff2" as="font" type="font/woff2" crossorigin>
@@ -51,16 +51,33 @@
   </div>
 </section>
 
-<section class="proof">
-  <div>
-    <h2>A code is a clue. Otto runs the test.</h2>
-    <p>P0171 means the engine is getting too much air or too little fuel. The code alone can't say which. Otto asks you to hold 2,500 rpm while parked and watches the fuel trim, which is how much extra fuel the engine is adding.</p>
-    <p>Here the extra fuel drops back to normal at the hold. That points to a vacuum leak, not the fuel pump, so Otto shows you where this engine tends to leak.</p>
-  </div>
-  <div class="pair">
-    <div class="phone"><img loading="lazy" src="screens/call-verdict.webp" width="720" height="1605" alt="The guided test card. Warm up, idle and hold are done. Vacuum leak likely."></div>
-    <div class="phone"><img loading="lazy" src="screens/call-leak-map.webp" width="720" height="1605" alt="A drawing of the engine from above with six numbered places to look for a leak."></div>
-  </div>
+<section class="story" id="story" aria-label="One repair, from the light to the fix">
+  <ol>
+    <li>
+      <div class="words"><h2>The light comes on.</h2><p>The engine shakes at a red light. Park, plug in the adapter and tap Call Otto.</p></div>
+      <div class="hold"><div class="phone"><img src="screens/story-light-on.webp" width="720" height="1604" alt="Otto's home screen: Engine light on, one active code."></div></div>
+    </li>
+    <li>
+      <div class="words"><h2>Otto reads the code.</h2><p>P0302 means cylinder 2 is misfiring. It's not an emergency. You can drive it, but if the light starts flashing, ease off.</p></div>
+      <div class="hold"><div class="phone"><img src="screens/story-code.webp" width="720" height="1604" alt="The call screen with the code P0302, cylinder 2 misfire detected."></div></div>
+    </li>
+    <li>
+      <div class="words"><h2>He looks back.</h2><p>The car saved its readings when the code set. It was stopped and idling at 688 rpm.</p></div>
+      <div class="hold"><div class="phone"><img src="screens/story-frame.webp" width="720" height="1604" alt="The freeze frame card: 688 rpm, 0 mph, coolant at 196 degrees, engine load 27.8 percent."></div></div>
+    </li>
+    <li>
+      <div class="words"><h2>He shows you where.</h2><p>214 misfires, all on cylinder 2. It might be the ignition coil, so swap it with the one next to it, clear the code and go for a drive.</p></div>
+      <div class="hold"><div class="phone"><img src="screens/story-cylinder.webp" width="1440" height="3208" alt="A drawing of the engine from above. Cylinder 2 is marked with 214 misfires, and arrows show the coils on 2 and 3 trading places."></div></div>
+    </li>
+    <li>
+      <div class="words"><h2>The misfire moved.</h2><p>It followed the coil to cylinder 3, so the coil is bad. One swap in the driveway found it.</p></div>
+      <div class="hold"><div class="phone"><img src="screens/story-moved.webp" width="1440" height="3208" alt="The same engine drawing. The misfire is now on cylinder 3, with an arrow from 2 to 3. If you swapped those coils, the coil is bad."></div></div>
+    </li>
+    <li>
+      <div class="words"><h2>The light stays off.</h2><p>Put in a new coil and ask Otto to clear the code. He checks that the car reads clean.</p></div>
+      <div class="hold"><div class="phone"><img src="screens/story-light-off.webp" width="720" height="1604" alt="Otto's home screen: All clear."></div></div>
+    </li>
+  </ol>
 </section>
 
 <section class="does" id="does">
@@ -78,6 +95,7 @@
     <div><dt>Remembers</dt><dd>Your cars, past calls and open problems. You can see and delete every note.</dd></div>
   </dl>
   <div class="reel" tabindex="0" role="region" aria-label="More screens from the app">
+    <figure><div class="phone"><img loading="lazy" src="screens/call-verdict.webp" width="720" height="1605" alt="A guided test for P0171. Warm up, idle and hold are done. Vacuum leak likely."></div><figcaption>A test you do together</figcaption></figure>
     <figure><div class="phone"><img loading="lazy" src="screens/car-take.webp" width="720" height="1605" alt="The car's page, with Otto's take on what to check first."></div><figcaption>What to do next</figcaption></figure>
     <figure><div class="phone"><img loading="lazy" src="screens/freeze-frame.webp" width="720" height="1605" alt="The freeze frame for P0171, with the long term fuel trim marked high."></div><figcaption>What the car saw</figcaption></figure>
     <figure><div class="phone"><img loading="lazy" src="screens/live-data.webp" width="720" height="1605" alt="Live data with a graph of engine speed across the test."></div><figcaption>The engine, live</figcaption></figure>
@@ -145,9 +163,10 @@
   <div class="foot">
     <svg class="word" aria-label="Otto"><use href="#word"/></svg>
     <p><a href="https://github.com/kevinmyo-code/carwiz/blob/dev/docs/privacy-policy.md">Privacy</a><a href="https://github.com/kevinmyo-code/carwiz/issues">Support</a></p>
-    <small>The screens show a simulated car. Car and adapter names belong to their owners, who have no part in Otto.</small>
+    <small>The screens show simulated cars. Car and adapter names belong to their owners, who have no part in Otto.</small>
   </div>
 </footer>
+<script src="motion.js"></script>
 <script src="site.js"></script>
 <script src="sign-up.js"></script>
 </body>

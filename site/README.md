@@ -9,8 +9,9 @@ To see it, run `python -m http.server --directory site` and open <http://localho
 | `index.html` | The page and its words. |
 | `site.css` | The Switchboard colours and type from [the UI spec](../docs/design/switchboard.md). |
 | `site.js` | The sample call. |
+| `motion.js` | What moves on scroll: the repair story that stays pinned while the phone changes, the turning dial, and the parts that rise into view. With reduced motion on, or without JavaScript, the page shows the same content standing still. |
 | `sign-up.js` | The form that asks for a place in the test, and `SIGN_UP`, the address it sends to. While `SIGN_UP` is empty, the form says that the page is a draft and sends nothing. |
-| `screens/` | App screens, made by `StoreShotsTest`, 720 pixels wide. |
+| `screens/` | App screens, 720 pixels wide. `StoreShotsTest` makes them, and `SiteStoryShotsTest` makes the `story-` ones. The two engine drawings are 1440 pixels wide, because the page zooms in on them. |
 | `sound/call.mp3` | The sample call. Otto speaks in his Cartesia voice, and the driver is re-voiced in another. |
 | `fonts/` | Red Hat Display and Red Hat Text, cut down to Latin letters. `OFL.txt` is their license, and [the notices](../THIRD_PARTY_NOTICES.md) name the source. |
 
