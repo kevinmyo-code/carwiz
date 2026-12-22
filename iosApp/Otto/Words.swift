@@ -181,7 +181,7 @@ enum Words {
     static func odometerFromCarOn(_ a1: some CustomStringConvertible) -> String { "From the car, \(a1)" }
     static func odometerToldOn(_ a1: some CustomStringConvertible) -> String { "You told Otto, \(a1)" }
     static func odometerEstimatedOn(_ a1: some CustomStringConvertible) -> String { "Otto's estimate, \(a1)" }
-    static let odometerEstimatedWhy = "Otto adds the distance your car reports to the mileage you gave. Update it any time."
+    static let odometerEstimatedWhy = "Otto adds the driving he knows of to the mileage you gave. It can run low, so update it any time."
     static let odometerNotKnown = "Not known yet. Otto reads it at the next scan, or you can add it here."
     static let odometerNotReported = "This car does not report its odometer."
     static let odometerAdd = "Add the odometer"

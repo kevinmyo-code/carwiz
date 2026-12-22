@@ -195,7 +195,7 @@
     <string name="odometer_from_car_on">From the car, %1$s</string>
     <string name="odometer_told_on">You told Otto, %1$s</string>
     <string name="odometer_estimated_on">Otto\'s estimate, %1$s</string>
-    <string name="odometer_estimated_why">Otto adds the distance your car reports to the mileage you gave. Update it any time.</string>
+    <string name="odometer_estimated_why">Otto adds the driving he knows of to the mileage you gave. It can run low, so update it any time.</string>
     <string name="odometer_not_known">Not known yet. Otto reads it at the next scan, or you can add it here.</string>
     <string name="odometer_not_reported">This car does not report its odometer.</string>
     <string name="odometer_add">Add the odometer</string>

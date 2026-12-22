@@ -24,6 +24,8 @@ class DriveBook(private val files: DriveFiles, private val log: DebugLog = Debug
         named().filter { it.isOf(car) }.forEach { files.delete(it.text) }
     }
 
+    internal suspend fun forget(drive: RecordedDrive) = locked { files.delete(DriveName.of(drive.car, drive.started).text) }
+
     suspend fun forgetAll() = locked {
         files.names().forEach { files.delete(it) }
     }
