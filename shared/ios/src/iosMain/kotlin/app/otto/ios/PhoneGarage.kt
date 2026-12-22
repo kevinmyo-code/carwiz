@@ -117,7 +117,7 @@ class PhoneGarage internal constructor(
 
     fun logService(car: GarageCarView, fields: LogbookFields) {
         val logged = ready(fields.form().read(today(), units))
-        edit { it.logService(car.id, logged.entry, logged.fix) }
+        edit { it.logService(car.id, logged.entry, logged.fix, Clock.System.now(), TimeZone.currentSystemDefault()) }
     }
 
     fun wrongLogbookEdit(entry: StoredEntryView, start: LogbookFields, fields: LogbookFields): List<String> =
@@ -125,7 +125,7 @@ class PhoneGarage internal constructor(
 
     fun editService(car: GarageCarView, entry: StoredEntryView, start: LogbookFields, fields: LogbookFields) {
         val edited = ready(fields.form().edit(entry.entry, start.form(), today(), units)).entry
-        edit { it.editService(car.id, entry.at, entry.entry, edited) }
+        edit { it.editService(car.id, entry.at, entry.entry, edited, Clock.System.now(), TimeZone.currentSystemDefault()) }
     }
 
     fun deleteService(car: GarageCarView, entry: StoredEntryView) = edit { it.deleteService(car.id, entry.at, entry.entry) }

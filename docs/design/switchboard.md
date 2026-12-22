@@ -533,7 +533,7 @@ The spec gives no copy for these, so the build adds its own. Each one is a propo
 Kevin simplified Home on 2026-12-16, to as few choices as possible, with Call Otto as the star. On 2026-12-21 he asked for Home to be the picked car's own one-page overview, with no scrolling, because the way into the car's pages was hidden behind a tap on the status block that he found by chance. Every way deeper is now a labeled tile with a chevron, and the status block opens nothing. He signed off the mockups on 2026-12-21. The link line stays in Garage, and Past calls opens from Settings.
 
 - A top bar. The car picker is at the left. It names the selected car and opens a menu of the garage's cars, then Another car, then a rule, then an "Add a car" row with the plus mark that opens Add car. The picked car carries a check. During a call, the cars, Another car, and Add a car are disabled, as in Garage. With no car the picker says "Add a car". At the right, the adapter key, then the Garage key, labelled "My garage", then the Settings gear. The adapter key is the link icon with the lamp at its top left corner. See the OBD adapter list below. The light and dark choice lives in Settings only.
-- The status block of the selected car. The health icon sits beside the health word in `state`, and a `body` line under them gives the last scan and the odometer, such as "Scanned yesterday. 148,210 mi" (`home_scanned_odometer`). A car in trouble takes the engine icon and the `alert` fill. A clear car takes the check and the `card` fill. It has no stats row; the stats stay on Car. It is not a button.
+- The status block of the selected car. The health icon sits beside the health word in `state`, and a `body` line under them gives the last scan and the odometer, such as "Scanned yesterday. 148,210 mi" (`home_scanned_odometer`). A car in trouble takes the engine icon and the `alert` fill. A clear car takes the check and the `card` fill. A car that is [still checking itself](#a-car-that-is-still-checking-itself) takes the `card` fill and no icon, and its line gives the monitors instead of the odometer. It has no stats row; the stats stay on Car. It is not a button.
 - The Missing details marker, 10 dp under the status block, when a detail is missing. Until the Car details form is built, the marker opens Car.
 - Four car tiles, two in a row, 10 dp apart. Each is one button, `card` fill, `tile` shape, with its name in `heading`, a chevron at its top right, and a line in `small` and `muted` at its foot.
 
@@ -605,6 +605,19 @@ The adapter key on Home says how the link goes in one glance. Its lamp is the 10
 - A Live data block with one list row, "Live data" in `heading` over "Watch the car's readings as they come in" in `small` and `muted`, and a chevron. It opens Live data.
 - A Scan block with the line "Plug the adapter in, turn the ignition on, then scan." and a solid Scan button.
 - The foot holds the call pill, "Call Otto" over "About" and the car's name, or "Return to call".
+
+#### A car that is still checking itself
+
+Clearing the codes, or a dead battery, resets the readiness monitors, which are the car's own checks. Until they finish, a scan finds no codes even when the fault is still there. So a car says "All clear" only when a scan read no codes, the engine light is off, and at most one monitor is not ready. The [EPA guidelines](https://dmv.ny.gov/brochure/what-do-you-mean-my-cars-not-ready) let a car from 2001 or later pass an emissions test with one monitor not ready, and some cars rarely finish their last one.
+
+With two or more monitors not ready, the health word is "No codes so far", on Home, Garage, and Car. It takes the `card` fill and no icon.
+
+| Screen | Line |
+| --- | --- |
+| Home | "Scanned 5 minutes ago. 3 of 7 monitors ready" |
+| Car | "Scanned 5 minutes ago. 3 of 7 monitors are ready. Drive for a few days, then scan again." |
+
+Kevin asked for the fix on 2026-12-22. These words are proposals that Kevin has not signed off.
 
 ### Account
 
@@ -957,7 +970,7 @@ The block shows at most three steps, one `body` line each, split by rules, in th
 | Open issue | Each open issue Otto remembers about the car, newest first | "Still open: Shakes above 60 mph" |
 | Next service | The most urgent item that is not overdue | "Tire rotation. Due in about 400 mi or 13 days." |
 
-A fix logged as "something else" drops the fix's name, as in "P0171 came back after the fix." With no step, the block says "Nothing needs you right now." when the last scan read the codes and the monitors and found nothing, and "Scan the car so Otto can weigh in." otherwise. These words are proposals that Kevin has not signed off.
+A fix logged as "something else" drops the fix's name, as in "P0171 came back after the fix." With no step, the block says "Nothing needs you right now." when the car is clear, "Nothing to fix so far. Otto can say more after your next scan." when it is [still checking itself](#a-car-that-is-still-checking-itself), and "Scan the car so Otto can weigh in." otherwise. These words are proposals that Kevin has not signed off.
 
 Kevin asked on 2026-12-20 for a call button on each step. Each step row ends in a call key: a 44 dp `sunk` disc in a 48 dp target, with the 22 dp dial in `ink`. It stays off jade, because the colour budget keeps jade to the call surfaces. Its spoken label is "Call Otto about this". A tap selects the car and starts a call that opens with the step's ask in place of the greeting. The ask shows as the user's first line, and Otto answers it by voice. While the keys show, the head carries the note "Tap to call Otto about it". The keys and the note hide while a call is live, when the foot says "Return to call". The all clear and scan lines have no key. `TakeStep.callAsk` in `shared/cartools` picks the ask, and `CallAsk` in `shared/voice` holds its words.
 
@@ -1107,6 +1120,7 @@ The Odometer sheet lets a user type the car's current reading by hand, for a car
 - A reading that is not a whole number, or that is over 1,000,000 mi, shows "Type the reading as a whole number." and Save stays off.
 - A reading far below the last one, or more than the car could drive since it, shows a help line and Save stays on, because the dash is the truth: "That is far below the last reading. Check it, then save." or "That is more than the car could drive since the last reading. Check it, then save."
 - The foot holds the tonal "Not now" and the solid "Save". Save closes the sheet and shows the toast "Odometer saved".
+- A service logged in the app or on a call moves the odometer to its mileage, so the user does not type the number twice. The service must be from the last 30 days, newer than the last reading, and at a higher mileage that the car could have driven. A service that adds nothing newer leaves the odometer alone. When the user corrects the mileage of the entry that moved the odometer, the odometer follows. Deleting the entry leaves the odometer as it is.
 
 The words are proposals that Kevin has not signed off.
 

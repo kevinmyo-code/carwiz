@@ -53,7 +53,7 @@ class GarageMaintenanceBookTest {
         { AdapterSeen.Never },
         MutableStateFlow(CallLive.Off),
         NoDetailsBook,
-        GarageMaintenanceBook(garage, now = { now }),
+        GarageMaintenanceBook(garage, now = { now }, zone = { TimeZone.UTC }),
         NoAdapterSetup,
         NoPortLocations,
         { Units.UsCustomary },

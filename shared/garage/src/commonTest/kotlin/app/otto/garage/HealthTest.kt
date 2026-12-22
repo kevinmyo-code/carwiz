@@ -27,6 +27,23 @@ class HealthTest {
         assertEquals(Health.Clear(at(20)), car(scan(10, carScan(stored = codes("P0420"))), scan(20, reads)).health())
     }
 
+    private fun monitorsReady(ready: Int, of: Int) = readiness(
+        false,
+        *Monitor.entries.take(of).mapIndexed { at, monitor -> monitor to if (at < ready) MonitorState.Complete else MonitorState.Incomplete }.toTypedArray(),
+    )
+
+    @Test
+    fun aCleanReadIsNotClearWhileTheCarIsStillCheckingItself() {
+        val justCleared = car(scan(10, carScan(stored = codes("P0420"))), scan(20, carScan(readiness = monitorsReady(3, of = 7))))
+        assertEquals(Health.StillChecking(at(20), MonitorCount(complete = 3, supported = 7)), justCleared.health())
+        assertEquals(Health.StillChecking(at(20), MonitorCount(complete = 5, supported = 7)), car(scan(20, carScan(readiness = monitorsReady(5, of = 7)))).health())
+    }
+
+    @Test
+    fun oneMonitorNotReadyIsStillClear() {
+        for (ready in 6..7) assertEquals(Health.Clear(at(20)), car(scan(20, carScan(readiness = monitorsReady(ready, of = 7)))).health())
+    }
+
     @Test
     fun codesOrTheEngineLightAreTrouble() {
         val reads = carScan(stored = codes("P0420"), pending = codes("P0171", "P0420"), readiness = readiness(engineLight = true))

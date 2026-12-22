@@ -14,6 +14,8 @@ import app.otto.model.ServiceWork
 import app.otto.model.Symptom
 import app.otto.obd.CarScan
 import app.otto.obd.DtcCode
+import app.otto.obd.Monitor
+import app.otto.obd.MonitorState
 import app.otto.obd.Reading
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -54,6 +56,12 @@ class OttosTakeTest {
     @Test
     fun aCleanScanWithNothingDueSaysNothingNeedsTheUser() {
         assertEquals(OttosTake.AllClear, car(scanned()).ottosTake(now, openIssues = emptyList()))
+    }
+
+    @Test
+    fun aCleanScanWhileTheCarIsStillCheckingItselfAsksForAnotherScan() {
+        val notReady = readiness(false, *Monitor.entries.take(4).map { it to MonitorState.Incomplete }.toTypedArray())
+        assertEquals(OttosTake.StillChecking, car(Scan(now - 1.days, carScan(readiness = notReady))).ottosTake(now, openIssues = emptyList()))
     }
 
     @Test

@@ -87,7 +87,7 @@ class SimWorld(private val scenario: SimScenario) {
         { adapterSeen(saved.garage.value, watch.state.value, watch.scanning.lastRefresh.value) },
         watch.live,
         GarageDetailsBook(saved, Clock.System::now) { CarId("sim-new-car") },
-        GarageMaintenanceBook(saved, Clock.System::now),
+        GarageMaintenanceBook(saved, Clock.System::now, TimeZone::currentSystemDefault),
         SetupRetry(setup),
         GaragePortLocations(checkedPorts),
         { UNITS },

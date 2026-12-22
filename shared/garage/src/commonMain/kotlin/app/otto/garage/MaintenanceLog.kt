@@ -8,6 +8,7 @@ import app.otto.model.ServiceItem
 import app.otto.model.newestFirst
 import app.otto.model.stillNotKnown
 import kotlin.time.Instant
+import kotlinx.datetime.TimeZone
 
 data class MaintenanceLog(
     val entries: List<ServiceEntry> = emptyList(),
@@ -38,10 +39,12 @@ data class MaintenanceLog(
         ServiceItem.entries.filter { item -> entries.none { it.listedItem == item } && !notKnown.stillNotKnown(item, now) }
 }
 
-fun Garage.logService(id: CarId, entry: ServiceEntry): Garage = changeLog(id) { it.logged(entry) }
+fun Garage.logService(id: CarId, entry: ServiceEntry, now: Instant, zone: TimeZone): Garage =
+    changeCar(id) { it.copy(maintenance = it.maintenance.logged(entry)).odometerMovedBy(entry, now, zone) }
 
-fun Garage.editService(id: CarId, at: Int, was: ServiceEntry, entry: ServiceEntry): Garage =
-    changeEntry(id, at, was) { it.copy(maintenance = it.maintenance.replaced(at, entry)).entryMoved(was, entry) }
+fun Garage.editService(id: CarId, at: Int, was: ServiceEntry, entry: ServiceEntry, now: Instant, zone: TimeZone): Garage = changeEntry(id, at, was) { car ->
+    car.copy(maintenance = car.maintenance.replaced(at, entry)).entryMoved(was, entry).odometerCorrectedBy(was, entry, now, zone)
+}
 
 fun Garage.deleteService(id: CarId, at: Int, was: ServiceEntry): Garage = changeEntry(id, at, was) { car ->
     val log = car.maintenance.removed(at)
@@ -54,9 +57,9 @@ fun Garage.setIntervals(id: CarId, intervals: Map<ServiceItem, ServiceInterval>)
 
 fun Garage.quickCheckOffered(id: CarId, at: Instant): Garage = changeLog(id) { it.offered(at) }
 
-private fun Garage.changeLog(id: CarId, edit: (MaintenanceLog) -> MaintenanceLog): Garage = changeCar(id) { car -> car.requeueing { it.copy(maintenance = edit(it.maintenance)) } }
+private fun Garage.changeLog(id: CarId, edit: (MaintenanceLog) -> MaintenanceLog): Garage = changeCar(id) { it.copy(maintenance = edit(it.maintenance)) }
 
 private fun Garage.changeEntry(id: CarId, at: Int, was: ServiceEntry, edit: (SavedCar) -> SavedCar): Garage =
-    changeCar(id) { if (it.maintenance.entries.getOrNull(at) == was) it.requeueing(edit) else it }
+    changeCar(id) { if (it.maintenance.entries.getOrNull(at) == was) edit(it) else it }
 
-private fun Garage.changeCar(id: CarId, edit: (SavedCar) -> SavedCar): Garage = copy(cars = cars.map { if (it.id == id) edit(it) else it })
+private fun Garage.changeCar(id: CarId, edit: (SavedCar) -> SavedCar): Garage = copy(cars = cars.map { if (it.id == id) it.requeueing(edit) else it })

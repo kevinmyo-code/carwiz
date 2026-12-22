@@ -52,6 +52,7 @@ enum Words {
     static let ottosTake = "Otto's take"
     static let takeNeedsScan = "Scan the car so Otto can weigh in."
     static let takeAllClear = "Nothing needs you right now."
+    static let takeStillChecking = "Nothing to fix so far. Otto can say more after your next scan."
     static func takeCameBack(_ a1: some CustomStringConvertible, _ a2: some CustomStringConvertible) -> String { "\(a1) came back after the \(a2) fix. Call Otto about what's next." }
     static func takeCameBackUnnamed(_ a1: some CustomStringConvertible) -> String { "\(a1) came back after the fix. Call Otto about what's next." }
     static func takeFixFirst(_ a1: some CustomStringConvertible, _ a2: some CustomStringConvertible, _ a3: some CustomStringConvertible) -> String { "For \(a1), check the \(a2) first, then the \(a3)." }
@@ -637,6 +638,9 @@ enum Words {
     static let rateCallSomethingElse = "Something else"
     static let healthWordClear = "All clear"
     static let healthWordIncomplete = "Scan incomplete"
+    static let healthWordStillChecking = "No codes so far"
+    static func healthStillChecking(_ a1: some CustomStringConvertible, _ a2: some BinaryInteger, _ a3: some BinaryInteger) -> String { "Scanned \(a1). \(a2) of \(a3) monitors are ready. Drive for a few days, then scan again." }
+    static func homeStillChecking(_ a1: some CustomStringConvertible, _ a2: some BinaryInteger, _ a3: some BinaryInteger) -> String { "Scanned \(a1). \(a2) of \(a3) monitors ready" }
     static func homeClearScanned(_ a1: some CustomStringConvertible) -> String { "No codes. Scanned \(a1)" }
     static func homeCodesScanned(_ count: some BinaryInteger, _ a2: some CustomStringConvertible) -> String { count == 1 ? "\(count) active code. Scanned \(a2)" : "\(count) active codes. Scanned \(a2)" }
     static let pastCalls = "Past calls"

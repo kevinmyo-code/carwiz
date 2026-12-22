@@ -10,6 +10,8 @@ sealed interface OttosTake {
 
     data object AllClear : OttosTake
 
+    data object StillChecking : OttosTake
+
     data class Steps(val steps: List<TakeStep>) : OttosTake {
         init {
             require(steps.size in 1..MOST_STEPS) { "a take has one to $MOST_STEPS steps" }
@@ -50,10 +52,11 @@ fun SavedCar.ottosTake(now: Instant, openIssues: List<String>): OttosTake {
         openIssues.map(TakeStep::OpenIssue) +
         listOfNotNull(due.firstOrNull { it is ServiceDue.DueSoon || it is ServiceDue.NotDue }?.let(TakeStep::ServiceSoon))
     val ranked = steps.sortedBy(::rank).take(OttosTake.MOST_STEPS)
-    return when {
-        ranked.isNotEmpty() -> OttosTake.Steps(ranked)
-        health() is Health.Clear -> OttosTake.AllClear
-        else -> OttosTake.NeedsScan
+    if (ranked.isNotEmpty()) return OttosTake.Steps(ranked)
+    return when (health()) {
+        is Health.Clear -> OttosTake.AllClear
+        is Health.StillChecking -> OttosTake.StillChecking
+        Health.NotScanned, is Health.Incomplete, is Health.Trouble -> OttosTake.NeedsScan
     }
 }
 

@@ -151,6 +151,14 @@ class CarDashboardTest {
     }
 
     @Test
+    fun theStatusBlockOfACarStillCheckingItselfSaysToDriveAndScanAgain() {
+        show(car("Corolla", justCleared()))
+        compose.onNodeWithText("No codes so far").assertExists()
+        compose.onNodeWithText("3 of 7 monitors are ready. Drive for a few days, then scan again.", substring = true).assertExists()
+        compose.onNodeWithText("All clear").assertDoesNotExist()
+    }
+
+    @Test
     fun tappingACodeOpensItsFreezeFrame() {
         show(car("Corolla", reads(stored = codes("P0420"), pending = codes("P0171"))))
         find("P0171")

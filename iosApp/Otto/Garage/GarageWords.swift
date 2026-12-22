@@ -42,6 +42,8 @@ enum GarageWords {
             return Words.healthNotScanned
         case .clear:
             return Words.healthWordClear
+        case .stillChecking:
+            return Words.healthWordStillChecking
         case .incomplete:
             return Words.healthWordIncomplete
         case let .trouble(_, engineLight, codes):
@@ -55,6 +57,8 @@ enum GarageWords {
             return nil
         case let .clear(scanned):
             return Words.homeClearScanned(ago(scanned))
+        case let .stillChecking(scanned, ready, supported):
+            return Words.healthStillChecking(ago(scanned), ready, supported)
         case .incomplete:
             return Words.healthIncomplete
         case let .trouble(scanned, _, codes):
