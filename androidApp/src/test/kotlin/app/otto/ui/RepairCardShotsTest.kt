@@ -58,6 +58,8 @@ class RepairCardShotsTest {
                     onHealthHistory = {},
                     onDriveHistory = {},
                     onGuides = {},
+                    onCheck = {},
+                    onEditDetails = {},
                     onOpenCode = {},
                     onCodes = {},
                     onShareScan = {},

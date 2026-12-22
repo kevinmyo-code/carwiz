@@ -3,6 +3,7 @@ package app.otto.ui
 import androidx.compose.runtime.saveable.SaverScope
 import app.otto.garage.EntryName
 import app.otto.model.CarId
+import app.otto.model.LeakingFluid
 import app.otto.obd.DtcCode
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -15,7 +16,9 @@ class RouteTest {
     @Test
     fun everyRouteSurvivesBeingSaved() {
         listOf(
-            Route.Home, Route.Garage, Route.AddCar(), Route.AddCar(Route.Home), Route.Adapter, Route.Settings, Route.Notices, Route.Car(CarId("car:1")), Route.FreezeFrame(CarId("car:1"), DtcCode.parse("P0171")!!), Route.PastCalls, Route.Transcript(Instant.parse("2026-12-12T09:00:00.123Z")),
+            Route.Home, Route.Garage, Route.AddCar(), Route.AddCar(Route.Home), Route.Adapter, Route.Settings, Route.Notices, Route.Car(CarId("car:1")), Route.TroubleCode(CarId("car:1"), DtcCode.parse("P0171")!!), Route.Recalls(CarId("recalls:car")), Route.TestResults(CarId("test-results:car")),
+            Route.LeakCheck(CarId("leak-check:car")), Route.LeakPlaces(CarId("leak:car:1"), LeakingFluid.Coolant), Route.EditDetails(CarId("car:1")), Route.EditDetails(CarId("[\"car\"]"), Route.Home), Route.EditDetails(CarId("car:1"), Route.Recalls(CarId("car:1"))),
+            Route.RepairGuide(CarId("car:1"), "n52-coolant", Route.LeakPlaces(CarId("car:1"), LeakingFluid.Coolant)), Route.PastCalls, Route.Transcript(Instant.parse("2026-12-12T09:00:00.123Z")),
             Route.Maintenance(CarId("car:1")), Route.Logbook(CarId("car:1")), Route.LogbookEntry(CarId("car:1"), belt), Route.ServiceIntervals(CarId("car:1")), Route.DriveHistory(CarId("drive-history:car")), Route.Codes(CarId("codes:car")), Route.HealthHistory(CarId("health-history:car")),
             Route.RepairGuides(CarId("car:1")), Route.RepairGuide(CarId("car:1"), "n52-drive-belt"), Route.Car3d(CarId("car:1")), Route.Car3d(CarId("car-3d:car")), Route.CarWalk(CarId("car:1")), Route.TakeCar(Route.Maintenance(CarId("take-car:1"))), Route.CarWalk(CarId("car-walk:car")),
             Route.ShareHistory(Route.Maintenance(CarId("car:1"))), Route.ShareHistory(Route.Logbook(CarId("logbook:car"))), Route.ShareHistory(Route.HealthHistory(CarId("car:1"))),
@@ -44,7 +47,13 @@ class RouteTest {
     }
 
     @Test
-    fun backLeadsHomeExceptFromAddCarPastCallsATranscriptAFreezeFrameAndDriveHistory() {
+    fun aGuideOrAFreezeFrameThatAnOlderVersionSavedIsNotRestored() {
+        assertEquals(null, Route.Saver.restore("repair-guide:n52-drive-belt:car:1"))
+        assertEquals(null, Route.Saver.restore("frame:P0171:car:1"))
+    }
+
+    @Test
+    fun backLeadsHomeExceptFromAddCarPastCallsATranscriptATroubleCodeAndDriveHistory() {
         assertEquals(null, Route.Home.back)
         assertEquals(Route.Home, Route.Car(CarId("a")).back)
         assertEquals(Route.Home, Route.Garage.back)
@@ -59,7 +68,7 @@ class RouteTest {
         assertEquals(Route.Car(CarId("a")), Route.LiveData(CarId("a")).back)
         assertEquals(Route.Car(CarId("a")), Route.Codes(CarId("a")).back)
         assertEquals(Route.Car(CarId("a")), Route.HealthHistory(CarId("a")).back)
-        assertEquals(Route.Car(CarId("a")), Route.FreezeFrame(CarId("a"), DtcCode.parse("P0171")!!).back)
+        assertEquals(Route.Car(CarId("a")), Route.TroubleCode(CarId("a"), DtcCode.parse("P0171")!!).back)
     }
 
     @Test
@@ -80,6 +89,25 @@ class RouteTest {
         assertEquals(Route.Maintenance(car, CameFrom.Home), Route.Logbook(car, CameFrom.Home).back)
         assertEquals(Route.Logbook(car, CameFrom.Home), Route.LogbookEntry(car, belt, CameFrom.Home).back)
         assertEquals(Route.Maintenance(car, CameFrom.Home), Route.ServiceIntervals(car, CameFrom.Home).back)
+    }
+
+    @Test
+    fun theCarChecksGoBackToTheCarAndTheLeakPlacesToThePicking() {
+        val car = CarId("a")
+        assertEquals(Route.Car(car), Route.Recalls(car).back)
+        assertEquals(Route.Car(car), Route.TestResults(car).back)
+        assertEquals(Route.Car(car), Route.LeakCheck(car).back)
+        assertEquals(Route.LeakCheck(car), Route.LeakPlaces(car, LeakingFluid.Fuel).back)
+    }
+
+    @Test
+    fun theDetailsFormAndARepairGuideGoBackWhereTheyCameFrom() {
+        val car = CarId("a")
+        val places = Route.LeakPlaces(car, LeakingFluid.EngineOil)
+        assertEquals(Route.Car(car), Route.EditDetails(car).back)
+        assertEquals(Route.Garage, Route.EditDetails(car, Route.Garage).back)
+        assertEquals(Route.RepairGuides(car), Route.RepairGuide(car, "n52-drive-belt").back)
+        assertEquals(places, Route.RepairGuide(car, "n52-drive-belt", places).back)
     }
 
     @Test

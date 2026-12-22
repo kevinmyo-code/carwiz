@@ -60,6 +60,7 @@ class GarageScreenTest {
     )
     private val obdLink = NearbyAdapter("00:11", "OBDLink CX")
     private val opened = mutableListOf<CarId>()
+    private val edited = mutableListOf<CarId>()
     private val selected = mutableListOf<CarId>()
     private val deleted = mutableListOf<CarId>()
     private var shared = 0
@@ -80,6 +81,7 @@ class GarageScreenTest {
                 synced = synced,
                 onSelect = { selected += it },
                 onOpen = { opened += it },
+                onEditDetails = { edited += it },
                 onAnotherCar = { pickedAnother++ },
                 onDelete = { deleted += it },
                 onAdd = {},
@@ -154,11 +156,11 @@ class GarageScreenTest {
     }
 
     @Test
-    fun tappingTheMissingDetailsMarkerOpensItsCar() {
+    fun tappingTheMissingDetailsMarkerOpensItsCarsDetails() {
         show()
         compose.onNodeWithText("Engine, odometer").performClick()
-        assertEquals(listOf(CarId("Mum's Corolla")), selected)
-        assertEquals(listOf(CarId("Mum's Corolla")), opened)
+        assertEquals(listOf(CarId("Mum's Corolla")), edited)
+        assertEquals(emptyList(), opened)
     }
 
     @Test

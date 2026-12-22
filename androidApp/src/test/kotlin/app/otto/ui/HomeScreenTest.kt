@@ -242,11 +242,11 @@ class HomeScreenTest {
     }
 
     @Test
-    fun theMissingDetailsMarkerNamesTheGapsAndOpensTheCar() {
+    fun theMissingDetailsMarkerNamesTheGapsAndOpensTheDetailsForm() {
         show(HomeCar.Own(daily))
         compose.onNodeWithText("Missing").assertExists()
         compose.onNodeWithText("Make", substring = true).performClick()
-        assertEquals(listOf<Route>(Route.Car(CarId("Daily driver"))), went)
+        assertEquals(listOf<Route>(Route.EditDetails(CarId("Daily driver"), back = Route.Home)), went)
     }
 
     @Test

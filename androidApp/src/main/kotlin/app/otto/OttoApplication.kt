@@ -66,6 +66,7 @@ import app.otto.storage.SetAsideFolder
 import app.otto.storage.sharedWalks
 import app.otto.sync.AesGcmCipher
 import app.otto.sync.SyncServer
+import app.otto.ui.CarCheckPages
 import app.otto.ui.sharedPdfs
 import app.otto.update.PlayStore
 import app.otto.voice.CallClips
@@ -74,6 +75,7 @@ import app.otto.voice.ClipsAhead
 import app.otto.voice.FixedClips
 import app.otto.voice.MediaCodecClipDecoder
 import app.otto.voice.HomeWarmUp
+import app.otto.voice.VehicleKnowledge
 import app.otto.voice.VendorWiring
 import app.otto.voice.onnx.OrtTurnModels
 import app.otto.voice.phoneCall
@@ -189,6 +191,10 @@ open class OttoApplication : Application(), BackgroundHost {
             log,
         )
     }
+
+    protected open val vehicleKnowledge: VehicleKnowledge get() = vendorWiring.vehicleKnowledge(this)
+
+    val carCheckPages: CarCheckPages by lazy { CarCheckPages(graph.carChecks, vehicleKnowledge) }
 
     val sealedReports: SealedReports by lazy {
         SealedReports(vendorWiring.reportSealer(this), { MessageDigest.getInstance("SHA-256").digest(it) }, debugLog)

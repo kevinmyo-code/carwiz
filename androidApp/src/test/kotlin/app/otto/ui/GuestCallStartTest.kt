@@ -192,6 +192,7 @@ class GuestCallStartTest {
                         synced = false,
                         onSelect = { id -> pick { it.select(id) } },
                         onOpen = {},
+                        onEditDetails = {},
                         onAnotherCar = { pick(Garage::selectAnotherCar) },
                         onDelete = {},
                         onAdd = {},

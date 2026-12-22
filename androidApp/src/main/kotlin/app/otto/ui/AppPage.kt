@@ -77,7 +77,7 @@ fun AppPage(route: Route, view: AppView, actions: AppActions, models: AppModels,
                 open = models.garage::codesPage,
                 start = view.codesStart,
                 onStarted = actions.onCodesStarted,
-                onOpenCode = { go(Route.FreezeFrame(car.id, it)) },
+                onOpenCode = { go(Route.TroubleCode(car.id, it)) },
                 onShare = { go(Route.ShareScan(Route.Codes(car.id))) },
                 onBack = back,
                 modifier = modifier,
@@ -93,16 +93,7 @@ fun AppPage(route: Route, view: AppView, actions: AppActions, models: AppModels,
                 modifier = modifier,
             )
         }
-        is Route.FreezeFrame -> view.ForCar(route.car) { car ->
-            FreezeFrameRoute(
-                car = car,
-                code = route.code,
-                units = view.choices.units,
-                trendOf = { models.driveHistory.trend(car, route.code, it) },
-                onBack = back,
-                modifier = modifier,
-            )
-        }
+        is Route.CheckPage -> view.ForCar(route.car) { CarCheckRoute(route, it, view, actions, models, back, modifier) }
         is Route.CarPage -> view.ForCar(route.car) { car ->
             CarPageRoute(
                 route,
@@ -185,6 +176,7 @@ private fun GaragePage(view: AppView, actions: AppActions, models: AppModels, ba
         synced = view.synced,
         onSelect = models.garage::select,
         onOpen = { go(Route.Car(it)) },
+        onEditDetails = { go(Route.EditDetails(it, back = Route.Garage)) },
         onAnotherCar = {
             models.garage.selectAnotherCar()
             go(Route.Home)
@@ -257,7 +249,9 @@ private fun CarPage(car: SavedCar, view: AppView, actions: AppActions, models: A
         onLiveData = { go(Route.LiveData(car.id)) },
         onDriveHistory = { go(Route.DriveHistory(car.id)) },
         onGuides = { go(Route.RepairGuides(car.id)) },
-        onOpenCode = { go(Route.FreezeFrame(car.id, it)) },
+        onCheck = { go(it.route(car.id)) },
+        onEditDetails = { go(Route.EditDetails(car.id)) },
+        onOpenCode = { go(Route.TroubleCode(car.id, it)) },
         onCodes = { actions.onCodes(car.id, it) },
         onShareScan = { go(Route.ShareScan(Route.Car(car.id))) },
         modifier = modifier,

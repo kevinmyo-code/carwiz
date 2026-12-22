@@ -77,6 +77,7 @@ class GarageShotsTest {
         synced = false,
         onSelect = {},
         onOpen = {},
+        onEditDetails = {},
         onAnotherCar = {},
         onDelete = {},
         onAdd = {},
@@ -112,6 +113,8 @@ class GarageShotsTest {
         onShareScan = {},
         onDriveHistory = {},
         onGuides = {},
+        onCheck = {},
+        onEditDetails = {},
         onOpenCode = {},
         modifier = Modifier.fillMaxSize().background(OttoTheme.colors.page),
     )
@@ -185,10 +188,10 @@ class GarageShotsTest {
     @Test @Config(qualifiers = "w360dp-h1240dp-xhdpi")
     fun garageWithPhotoInDark() { garageWithPhoto(dark = true) }
 
-    @Test @Config(qualifiers = "w360dp-h1840dp-xhdpi")
+    @Test @Config(qualifiers = "w360dp-h2140dp-xhdpi")
     fun carWithPhotoInLight() { carWithPhoto(dark = false) }
 
-    @Test @Config(qualifiers = "w360dp-h1840dp-xhdpi")
+    @Test @Config(qualifiers = "w360dp-h2140dp-xhdpi")
     fun carWithPhotoInDark() { carWithPhoto(dark = true) }
 
     @Test fun firstRunInLight() { firstRun(dark = false) }

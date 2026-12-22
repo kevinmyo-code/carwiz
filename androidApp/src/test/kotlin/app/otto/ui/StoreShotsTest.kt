@@ -6,7 +6,11 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.hasScrollToNodeAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.performScrollToNode
+import app.otto.cartools.CodeFactsShown
 import app.otto.cartools.GarageLeakMaps
 import app.otto.cartools.frameFor
 import app.otto.garage.AdapterLamp
@@ -126,12 +130,13 @@ class StoreShotsTest {
 
     private fun trims(run: TestRun) = CallCard.GuidedTest("P0171", GuidedTest("fuel trims at idle and at a parked rpm hold", listOf(warm, idle, hold), run))
 
-    private fun shot(name: String, screen: @Composable () -> Unit) {
+    private fun shot(name: String, scrolledTo: String? = null, screen: @Composable () -> Unit) {
         compose.setContent {
             OttoTheme(false) {
                 CompositionLocalProvider(LocalReducedMotion provides true) { screen() }
             }
         }
+        scrolledTo?.let { compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText(it)) }
         compose.activity.screen("store-$name").assertShows(OttoColors.Light.card)
     }
 
@@ -256,13 +261,15 @@ class StoreShotsTest {
             onShareScan = {},
             onDriveHistory = {},
             onGuides = {},
+            onCheck = {},
+            onEditDetails = {},
             onOpenCode = {},
             modifier = page,
         )
     }
 
-    @Test fun freezeFrame() = shot("freeze-frame") {
-        FreezeFrameScreen(leanCode, leanMeaning, setOf(CodeKind.Stored), cherokee.frameFor(leanCode, Units.UsCustomary), null, onBack = {}, page)
+    @Test fun freezeFrame() = shot("freeze-frame", scrolledTo = "Engine speed") {
+        TroubleCodeScreen(leanCode, details.make, setOf(CodeKind.Stored), CodeFactsShown.Shown(checkedFacts(leanCode, details)), cherokee.frameFor(leanCode, Units.UsCustomary), null, onDeeperLook = {}, onBack = {}, page)
     }
 
     @Test fun logbookAfterTheFix() = shot("logbook") {

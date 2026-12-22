@@ -187,6 +187,7 @@ class MainActivity : ComponentActivity() {
                         driveHistory,
                         handover,
                         car3dTrial,
+                        app.carCheckPages,
                         app.savedTrialLock,
                         app.units,
                         app.background.refusal.raised,

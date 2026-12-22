@@ -39,11 +39,12 @@ class CarDetailsSectionTest {
     private val corolla = CarDetails("TOYOTA", "Corolla", 2018, Engine.Combustion(1.8, 4), Fuel.Gasoline)
     private var renames = 0
     private var vinAsks = 0
+    private var edits = 0
     private var removed = 0
     private val photoActions = CarPhotoActions(onChosen = {}, onRemove = { removed++ }, onNoPhotoApp = {}, onCameraRefused = {})
 
     private fun show(car: SavedCar, units: Units = Units.UsCustomary, photo: CarPhoto? = null) =
-        compose.setContent { OttoTheme { CarDetailsSection(car, photo, photoActions, units, onRename = { renames++ }, onTypeVin = { vinAsks++ }, now = now) } }
+        compose.setContent { OttoTheme { CarDetailsSection(car, photo, photoActions, units, onRename = { renames++ }, onTypeVin = { vinAsks++ }, onEditDetails = { edits++ }, now = now) } }
 
     private fun corolla(decode: VinDecode?, odometer: OdometerReading? = null) =
         car("Corolla").copy(vin = corollaVin, decode = decode, odometers = OdometerReadings.of(odometer))

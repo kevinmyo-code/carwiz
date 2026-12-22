@@ -68,6 +68,8 @@ fun CarDashboard(
     onLiveData: () -> Unit,
     onDriveHistory: () -> Unit,
     onGuides: () -> Unit,
+    onCheck: (CarCheck) -> Unit,
+    onEditDetails: () -> Unit,
     onOpenCode: (DtcCode) -> Unit,
     onCodes: (CodesStart) -> Unit,
     onShareScan: () -> Unit,
@@ -102,13 +104,14 @@ fun CarDashboard(
                     )
                 }
             }
-            item { MissingDetailsMarker(facts.gaps, below) }
+            item { MissingDetailsMarker(facts.gaps, onEditDetails, below) }
             tap?.let { item { RepairCard(it, onAnswer = { worked -> onRepairAnswer(it, worked) }, below) } }
             item { OttosTakeSection(take, units, onAsk.takeUnless { callLive }, below) }
             item { CodesSection(last?.reads, car.details.make, onOpenCode, below) }
             if (last != null) item { ListBlock(below) { ShareScanRow(onShareScan) } }
             last?.reads?.bmwEngine?.let { item { BmwCodesSection(it, car.details, below) } }
             health?.takeIf { it.fillsABlock }?.let { item { HealthHistoryBlock(it, car.details.make, onHealthHistory, below) } }
+            item { CheckCarBlock(onCheck, below) }
             item { MaintenanceSection(car, due, units, onMaintenance, below) }
             item { LiveDataEntry(onLiveData, below) }
             item { DriveHistoryRow(onDriveHistory, below) }
@@ -116,7 +119,7 @@ fun CarDashboard(
             onOpen3d?.let { item { Car3dRow(it, below) } }
             last?.let { item { ReadingsSection(it.reads, below) } }
             built?.let { item { BuildSection(it, below) } }
-            item { CarDetailsSection(car, photo, photoActions, units, onRename = { renaming = true }, onTypeVin = { typingVin = true }, below) }
+            item { CarDetailsSection(car, photo, photoActions, units, onRename = { renaming = true }, onTypeVin = { typingVin = true }, onEditDetails, below) }
             item { ScanPanel(scan, scanActions, below) }
         }
         CarCallFoot(car.name, callLive, onCall)
@@ -202,6 +205,8 @@ private fun CarPreview() {
             onLiveData = {},
             onDriveHistory = {},
             onGuides = {},
+            onCheck = {},
+            onEditDetails = {},
             onOpenCode = {},
             onCodes = {},
             onShareScan = {},

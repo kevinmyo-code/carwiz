@@ -65,7 +65,7 @@ private fun OwnCarBlocks(car: SavedCar, units: Units, onGo: (Route) -> Unit) {
         iconDraws = facts.health is Health.Clear,
         line = statusLine(car, units),
     )
-    MissingDetailsMarker(facts.gaps, onOpen = { onGo(Route.Car(car.id)) })
+    MissingDetailsMarker(facts.gaps, onOpen = { onGo(Route.EditDetails(car.id, back = Route.Home)) })
     carTiles(car, maintenance).chunked(tilesInARow()).forEach { row ->
         Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(OttoSpace.apart)) {
             row.forEach { tile -> CarTileFace(tile, onClick = { onGo(tile.opens) }, Modifier.weight(1f).fillMaxHeight()) }

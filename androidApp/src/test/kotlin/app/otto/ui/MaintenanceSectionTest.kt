@@ -64,6 +64,8 @@ class MaintenanceSectionTest {
                 onShareScan = {},
                 onDriveHistory = {},
                 onGuides = {},
+                onCheck = {},
+                onEditDetails = {},
                 onOpenCode = {},
             )
         }

@@ -53,6 +53,8 @@ class BmwCodesTest {
                 onShareScan = {},
                 onDriveHistory = {},
                 onGuides = {},
+                onCheck = {},
+                onEditDetails = {},
                 onOpenCode = {},
             )
         }

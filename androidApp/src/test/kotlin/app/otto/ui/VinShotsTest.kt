@@ -67,6 +67,8 @@ class VinShotsTest {
                         onDriveHistory = {},
                         onHealthHistory = {},
                         onGuides = {},
+                        onCheck = {},
+                        onEditDetails = {},
                         onOpenCode = {},
                         onCodes = {},
                         onShareScan = {},

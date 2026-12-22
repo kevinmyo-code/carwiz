@@ -45,6 +45,7 @@ fun GarageScreen(
     synced: Boolean,
     onSelect: (CarId) -> Unit,
     onOpen: (CarId) -> Unit,
+    onEditDetails: (CarId) -> Unit,
     onAnotherCar: () -> Unit,
     onDelete: (CarId) -> Unit,
     onAdd: () -> Unit,
@@ -84,7 +85,7 @@ fun GarageScreen(
                     GarageCarBlock(car, photos[car.id], selected = garage.selected == SelectedCar.Own(car.id), onOpen = open, onDelete = { deleting = car.id.value }.takeUnless { callLive })
                 }
                 val gaps = car.criticalGaps(Clock.System.now())
-                if (gaps.isNotEmpty()) item { MissingDetailsMarker(gaps, onOpen = open) }
+                if (gaps.isNotEmpty()) item { MissingDetailsMarker(gaps, onOpen = { onEditDetails(car.id) }) }
             }
             item { AnotherCarBlock(selected = garage.selected is SelectedCar.AnotherCar, enabled = !callLive, onPick = onAnotherCar) }
             if (link != LinkState.Idle) item { LinkStatus(link, held, onDisconnect, notificationsOff, scanActions.onOpenAppSettings, onOpenAdapter) }
@@ -121,6 +122,7 @@ private fun GaragePreview() {
             synced = false,
             onSelect = {},
             onOpen = {},
+            onEditDetails = {},
             onAnotherCar = {},
             onDelete = {},
             onAdd = {},

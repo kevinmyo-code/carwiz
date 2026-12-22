@@ -159,6 +159,8 @@ class OttosTakeSectionTest {
                     onShareScan = {},
                     onDriveHistory = {},
                     onGuides = {},
+                    onCheck = {},
+                    onEditDetails = {},
                     onOpenCode = {},
                 )
             }

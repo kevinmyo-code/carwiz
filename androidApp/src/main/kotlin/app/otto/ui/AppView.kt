@@ -28,6 +28,7 @@ class AppModels(
     val driveHistory: DriveHistoryViewModel,
     val handover: HandoverViewModel,
     val car3d: Car3dTrial,
+    val checks: CarCheckPages,
 )
 
 data class AppChoices(val units: Units, val appearance: Appearance, val helpImprove: Boolean, val recallAlerts: Boolean, val carAlerts: Boolean, val remembers: Boolean)

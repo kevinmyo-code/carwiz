@@ -71,6 +71,8 @@ class CarDashboardTest {
                 onShareScan = { taps += "share" },
                 onDriveHistory = { taps += "drive history" },
                 onGuides = { taps += "repair guides" },
+                onCheck = { taps += it.name },
+                onEditDetails = { taps += "edit details" },
                 onOpenCode = { taps += "open ${it.value}" },
             )
         }
@@ -199,7 +201,7 @@ class CarDashboardTest {
     }
 
     @Test
-    fun tappingACodeOpensItsFreezeFrame() {
+    fun tappingACodeOpensItsPage() {
         show(car("Corolla", reads(stored = codes("P0420"), pending = codes("P0171"))))
         find("P0171")
         compose.onNode(hasText("P0171") and hasClickAction()).performClick()
@@ -218,6 +220,33 @@ class CarDashboardTest {
         show(car("Corolla", reads()))
         find("Missing")
         compose.onNodeWithText("Make, model, year, engine, fuel type, odometer").assertExists()
+    }
+
+    @Test
+    fun tappingTheMarkerOpensTheDetailsForm() {
+        show(car("Corolla", reads()))
+        find("Missing")
+        compose.onNodeWithText("Make, model, year, engine, fuel type, odometer").performClick()
+        assertEquals(listOf("edit details"), taps)
+    }
+
+    @Test
+    fun theChecksOfferTheRecallsTheCarsOwnTestsAndTheLeakCheck() {
+        show(car("Corolla"))
+        find("Check this car")
+        listOf("Recalls and complaints", "The car's own tests", "Find a fluid leak").forEach {
+            find(it)
+            compose.onNodeWithText(it).performClick()
+        }
+        assertEquals(listOf("Recalls", "OwnTests", "FluidLeak"), taps)
+    }
+
+    @Test
+    fun editDetailsOpensTheDetailsForm() {
+        show(car("Corolla"))
+        find("Edit details")
+        compose.onNodeWithText("Edit details").performClick()
+        assertEquals(listOf("edit details"), taps)
     }
 
     @Test

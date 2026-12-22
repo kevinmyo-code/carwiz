@@ -89,6 +89,8 @@ class BuildShotsTest {
                 onDriveHistory = {},
                 onHealthHistory = {},
                 onGuides = {},
+                onCheck = {},
+                onEditDetails = {},
                 onOpenCode = {},
                 onCodes = {},
                 onShareScan = {},

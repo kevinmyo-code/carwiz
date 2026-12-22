@@ -51,7 +51,7 @@ class FoundDetailsMotionTest {
             OttoTheme {
                 CompositionLocalProvider(LocalReducedMotion provides still) {
                     Box(Modifier.fillMaxSize().background(OttoTheme.colors.page)) {
-                        CarDetailsSection(shown, photo = null, CarPhotoActions(onChosen = {}, onRemove = {}, onNoPhotoApp = {}, onCameraRefused = {}), Units.UsCustomary, onRename = {}, onTypeVin = {})
+                        CarDetailsSection(shown, photo = null, CarPhotoActions(onChosen = {}, onRemove = {}, onNoPhotoApp = {}, onCameraRefused = {}), Units.UsCustomary, onRename = {}, onTypeVin = {}, onEditDetails = {})
                     }
                 }
             }

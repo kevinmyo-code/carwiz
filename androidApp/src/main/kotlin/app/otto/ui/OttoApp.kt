@@ -48,6 +48,7 @@ fun OttoApp(
     driveHistory: DriveHistoryViewModel,
     handover: HandoverViewModel,
     car3d: Car3dTrial,
+    checks: CarCheckPages,
     trialLock: SavedTrialLock,
     units: Units,
     backgroundRefused: StateFlow<Boolean>,
@@ -68,8 +69,8 @@ fun OttoApp(
     onHomeShown: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val models = remember(viewModel, calls, history, memory, account, deleteData, deleteUploads, reportIssue, driveHistory, handover, car3d) {
-        AppModels(viewModel, calls, history, memory, account, deleteData, deleteUploads, reportIssue, driveHistory, handover, car3d)
+    val models = remember(viewModel, calls, history, memory, account, deleteData, deleteUploads, reportIssue, driveHistory, handover, car3d, checks) {
+        AppModels(viewModel, calls, history, memory, account, deleteData, deleteUploads, reportIssue, driveHistory, handover, car3d, checks)
     }
     val garage = viewModel.garage.collectAsStateWithLifecycle().value ?: return
     val callScreen = calls.screen.collectAsStateWithLifecycle().value
@@ -122,7 +123,7 @@ fun OttoApp(
     }
     LaunchedEffect(recallTapped, garage) {
         val tap = recallTapped ?: return@LaunchedEffect
-        tap.carIn(garage)?.let { route = Route.Car(it) }
+        tap.carIn(garage)?.let { route = Route.Recalls(it) }
         viewModel.recallOpened(tap)
     }
     LaunchedEffect(callShown) {
