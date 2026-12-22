@@ -91,6 +91,25 @@ class CarWatchTest {
     }
 
     @Test
+    fun aPhoneWithNoFreeStorageReachesItsSavedAdapterAgain() = runTest {
+        SavedHold(holdFile).write(obdLink)
+        holdFile.full = true
+        val watch = watch()
+        runCurrent()
+        assertEquals(LinkState.Connected(obdLink), watch.state.value)
+    }
+
+    @Test
+    fun aPhoneWithNoFreeStorageUsesTheAdapterTheUserPicks() = runTest {
+        holdFile.full = true
+        val watch = watch()
+        launch { watch.use(obdLink) }
+        runCurrent()
+        assertEquals(LinkState.Connected(obdLink), watch.state.value)
+        assertEquals(null, SavedHold(holdFile).read())
+    }
+
+    @Test
     fun usingAnAdapterReadsTheCarAsSoonAsItConnects() = runTest {
         val watch = watch()
         launch { watch.use(obdLink) }
