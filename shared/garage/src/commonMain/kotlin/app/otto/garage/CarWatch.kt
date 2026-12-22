@@ -104,7 +104,7 @@ class CarWatch(
 
     private val odometer = CallOdometer(scanning::readFromCar, log)
 
-    val clearing = CodeClearer(link.ready, garage, onAdapter, now, ::refreshAfterClear, log)
+    val clearing = CodeClearer(link.ready, garage, onAdapter, now, refresh = { scanNow(it) }, log)
 
     init {
         scope.launch { link.run() }
@@ -148,16 +148,12 @@ class CarWatch(
         return if (guestLink) AdapterPlace.InTheGuestCar else AdapterPlace.NotInAGuestCar
     }
 
-    suspend fun scanNow(): ScanNow {
+    suspend fun scanNow(car: CarId): ScanNow {
         val adapter = link.state.value.takeUnless { it is LinkState.Paused }?.heldAdapter ?: return ScanNow.NoAdapter
-        return scanning.scanNow(adapter).also { if (it.carAnswered) carFound() }
+        return scanning.scanNow(adapter, car).also { if (it.carAnswered) carFound() }
     }
 
     fun codesPage(car: CarId, scope: CoroutineScope): CodesPage = CodesPage(car, scope, ::scanNow, clearing)
-
-    private suspend fun refreshAfterClear() {
-        scanNow()
-    }
 
     fun showLive(shown: Boolean) {
         liveShown.value = shown

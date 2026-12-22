@@ -7,7 +7,7 @@ sealed interface FilingTarget {
 
     data class UserPicked(override val car: CarId) : FilingTarget
 
-    data class LastRead(override val car: CarId) : FilingTarget
+    data class OnAdapter(override val car: CarId) : FilingTarget
 
     data class Selected(override val car: CarId) : FilingTarget
 }
@@ -19,12 +19,12 @@ internal sealed interface Filing {
 
     data class UserPicked(override val car: SavedCar) : Filing
 
-    data class LastRead(override val car: SavedCar) : Filing
+    data class OnAdapter(override val car: SavedCar) : Filing
 
     data class Selected(override val car: SavedCar) : Filing
 }
 
 internal fun Filing.filed(scan: Scan): SavedCar = when (this) {
-    is Filing.VinMatch, is Filing.LastRead -> car.scanned(scan)
+    is Filing.VinMatch, is Filing.OnAdapter -> car.scanned(scan)
     is Filing.UserPicked, is Filing.Selected -> car.copy(vin = car.vin ?: scan.vin).scanned(scan)
 }

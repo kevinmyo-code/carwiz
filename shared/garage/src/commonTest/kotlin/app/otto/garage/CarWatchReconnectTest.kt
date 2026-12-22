@@ -111,7 +111,7 @@ class CarWatchReconnectTest {
         appShown.value = true
         val watch = parkedForSixMinutes()
         keyGoesOn()
-        val asked = async { watch.scanNow() }
+        val asked = async { watch.scanNow(civic) }
         delay(3.seconds)
         assertTrue(asked.isCompleted, "scan now still waits")
         assertEquals(ScanNow.Filed(civic), asked.await())
@@ -121,7 +121,7 @@ class CarWatchReconnectTest {
     fun scanNowWithTheDongleOutOfReachSaysThatNoAdapterIsConnected() = runTest {
         appShown.value = true
         val watch = parkedForSixMinutes()
-        val asked = async { watch.scanNow() }
+        val asked = async { watch.scanNow(civic) }
         delay(13.seconds)
         assertTrue(asked.isCompleted, "scan now still waits")
         assertEquals(ScanNow.NoAdapter, asked.await())

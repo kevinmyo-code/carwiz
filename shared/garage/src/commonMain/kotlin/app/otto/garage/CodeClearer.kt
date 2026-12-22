@@ -44,7 +44,7 @@ class CodeClearer internal constructor(
     private val garage: SavedGarage,
     private val onAdapter: CarOnAdapter,
     private val now: () -> Instant,
-    private val refresh: suspend () -> Unit,
+    private val refresh: suspend (CarId) -> Unit,
     private val log: DebugLog = DebugLog.Off,
 ) : ClearsCodes {
     private val oneClear = Mutex()
@@ -79,7 +79,7 @@ class CodeClearer internal constructor(
                 is CarAnswer.Ended -> ClearRun.Sent(recorded(start.car, before, answer.end))
             }
         }
-        if (run is ClearRun.Sent) withTimeoutOrNull(REFRESH_WITHIN) { refresh() } ?: log("the refresh after the clear did not finish within $REFRESH_WITHIN")
+        if (run is ClearRun.Sent) withTimeoutOrNull(REFRESH_WITHIN) { refresh(start.car.id) } ?: log("the refresh after the clear did not finish within $REFRESH_WITHIN")
         return run
     }
 

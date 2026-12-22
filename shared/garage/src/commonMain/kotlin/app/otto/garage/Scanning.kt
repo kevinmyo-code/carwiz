@@ -3,6 +3,7 @@ package app.otto.garage
 import app.otto.model.CarId
 import app.otto.model.Vin
 import app.otto.obd.AdapterProfile
+import app.otto.obd.CarScan
 import app.otto.obd.DebugLog
 import app.otto.obd.FrameWanted
 import app.otto.obd.LogTopic
@@ -94,12 +95,14 @@ class Scanning(
     }
 
     private suspend fun scanned(outcome: ScanOutcome.Scanned, use: ScanUse, mark: EraseMark, since: CallCarMark, prepare: (Garage) -> Garage): ReadEnd {
-        val answer = Scan(now(), outcome.scan)
-        onAdapter.answered(answer.vin)
-        val linked = onAdapter.linked
-        val scan = answer.withVinGivenBy(linked)
-        val target = use.target.takeUnless { linked is LinkedCar.Guest }
+        val scan = heard(outcome.scan)
+        val target = use.target.takeUnless { onAdapter.linked is LinkedCar.Guest }
         return if (filesOnOwnCar(use, since)) file(scan, target, mark, prepare) else look(scan, mark, prepare)
+    }
+
+    private fun heard(reads: CarScan): Scan {
+        onAdapter.answered(reads.vin)
+        return Scan(now(), reads).withVinGivenBy(onAdapter.linked)
     }
 
     private fun filesOnOwnCar(use: ScanUse, since: CallCarMark): Boolean {
@@ -151,7 +154,7 @@ class Scanning(
     suspend fun refresh(adapter: NearbyAdapter): CarAnswered =
         if (refresh(adapter, RefreshAsk.Timer).carAnswered) CarAnswered.Yes else CarAnswered.No
 
-    internal suspend fun scanNow(adapter: NearbyAdapter): ScanNow = refresh(adapter, RefreshAsk.User)
+    internal suspend fun scanNow(adapter: NearbyAdapter, car: CarId): ScanNow = refresh(adapter, RefreshAsk.User(car))
 
     private suspend fun refresh(adapter: NearbyAdapter, ask: RefreshAsk): ScanNow {
         val mark = garage.eraseMark()
@@ -165,21 +168,23 @@ class Scanning(
 
     private suspend fun readFor(ask: RefreshAsk, adapter: NearbyAdapter): Connection<ScanOutcome> = when (ask) {
         RefreshAsk.Timer -> readOpenLink(adapter, refreshFrameWanted())
-        RefreshAsk.User -> read(adapter, garage.load().adapters[adapter.address], ScanAsks(refreshFrameWanted()))
+        is RefreshAsk.User -> read(adapter, garage.load().adapters[adapter.address], ScanAsks(refreshFrameWanted()))
     }
 
     private suspend fun readAndFile(adapter: NearbyAdapter, mark: EraseMark, ask: RefreshAsk): ScanNow =
         when (val connection = readFor(ask, adapter)) {
             is Connection.Failed -> ScanNow.NoAdapter.also { log("refresh failed: ${connection.problem}") }
-            is Connection.Open -> when (val outcome = connection.value) {
-                is ScanOutcome.Scanned -> refreshed(adapter, outcome, mark, ask)
-                else -> ScanNow.NoAnswer.also { log("refresh got ${outcome::class.simpleName}") }
+            is Connection.Open -> {
+                if (ask is RefreshAsk.User) onAdapter.scannedFor(ask.car)
+                when (val outcome = connection.value) {
+                    is ScanOutcome.Scanned -> refreshed(adapter, outcome, mark, ask)
+                    else -> ScanNow.NoAnswer.also { log("refresh got ${outcome::class.simpleName}") }
+                }
             }
         }
 
     private suspend fun refreshed(adapter: NearbyAdapter, outcome: ScanOutcome.Scanned, mark: EraseMark, ask: RefreshAsk): ScanNow {
-        val scan = Scan(now(), outcome.scan)
-        onAdapter.answered(scan.vin)
+        val scan = heard(outcome.scan)
         val (filing, read) = garage.editUnlessErasedSince(mark) { before ->
             val (after, filing) = before.refreshFiling(scan, onAdapter, ask)
             val kept = if (filing == RefreshFiling.KeptOut) before else after.rememberAdapter(adapter.address, outcome.profile)
@@ -194,7 +199,7 @@ class Scanning(
                 if (scan.vin == null) ScanNow.VinNotRead else ScanNow.NotFiled
             }
             is RefreshFiling.Filed -> {
-                onAdapter.filedWithNoVin(filing.car)
+                onAdapter.filed(filing.car)
                 offeredVin = null
                 logOdometerWithoutVin(scan, filing.car)
                 ScanNow.Filed(filing.car)
@@ -248,7 +253,7 @@ class Scanning(
     private fun frameWantedFor(target: FilingTarget?) = FrameWanted { vin, stored -> garage.load().wantsFrame(vin, stored, target) }
 
     private fun refreshFrameWanted() = FrameWanted { vin, stored ->
-        garage.load().let { it.wantsFrame(vin, stored, it.refreshTarget((vin as? Reading.Read)?.value, it.takesScanWithNoVin(onAdapter.linked))) }
+        garage.load().let { it.wantsFrame(vin, stored, it.refreshTarget((vin as? Reading.Read)?.value, onAdapter.ownCarGiving(vin))) }
     }
 
     private suspend fun remembered(adapter: NearbyAdapter, profile: AdapterProfile, mark: EraseMark): Boolean =

@@ -34,14 +34,14 @@ val CodesStep.busy: Boolean
 class CodesPage internal constructor(
     val car: CarId,
     private val scope: CoroutineScope,
-    private val scanNow: suspend () -> ScanNow,
+    private val scanNow: suspend (CarId) -> ScanNow,
     private val clearing: CodeClearer,
 ) {
     private val current = MutableStateFlow<CodesStep>(CodesStep.Idle)
 
     val step: StateFlow<CodesStep> = current.asStateFlow()
 
-    fun scan() = from(CodesStep.Scanning, CodesStep::resting) { scanned(scanNow()) }
+    fun scan() = from(CodesStep.Scanning, CodesStep::resting) { scanned(scanNow(car)) }
 
     fun askToClear() = from(CodesStep.Checking, CodesStep::resting) {
         when (val gate = clearing.check(car)) {

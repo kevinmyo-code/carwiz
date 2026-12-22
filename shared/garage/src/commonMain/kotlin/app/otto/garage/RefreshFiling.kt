@@ -16,9 +16,9 @@ internal sealed interface RefreshFiling {
 internal fun Garage.refreshFiling(scan: Scan, onAdapter: CarOnAdapter, ask: RefreshAsk): Pair<Garage, RefreshFiling> {
     if ((onAdapter.isGuests || selected is SelectedCar.AnotherCar) && !ownsVinOf(scan)) return this to RefreshFiling.KeptOut
     if (scan.reads.stored !is Reading.Read) return this to RefreshFiling.CodesNotRead
-    val lastRead = takesScanWithNoVin(onAdapter.linked)
-    val owner = filingFor(scan.vin, refreshTarget(scan.vin, lastRead))?.car?.id ?: return this to RefreshFiling.NoCarTakesIt
-    return refresh(scan, lastRead, ask) to RefreshFiling.Filed(owner)
+    val linked = onAdapter.ownCar()
+    val owner = filingFor(scan.vin, refreshTarget(scan.vin, linked))?.car?.id ?: return this to RefreshFiling.NoCarTakesIt
+    return refresh(scan, linked, ask) to RefreshFiling.Filed(owner)
 }
 
 enum class RefreshRead { OwnCar, OtherCar, VinNotRead }

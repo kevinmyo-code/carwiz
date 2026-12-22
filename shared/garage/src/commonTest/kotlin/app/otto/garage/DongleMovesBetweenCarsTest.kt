@@ -166,6 +166,16 @@ class DongleMovesBetweenCarsTest {
     }
 
     @Test
+    fun oneUnansweredVinOnALinkThatGaveItDoesNotMakeACarOneThatGivesNoVin() = runTest {
+        scannedInTheTruck()
+        carAnswers("0902" to "NO DATA", "03" to P0420_AND_P0301)
+        advanceTimeBy(6.minutes)
+        assertEquals(listOf(codes("P0420"), codes("P0420", "P0301")), storedCodes(truck))
+        dongleMovesTo(carWithNoVin)
+        assertEquals(2, storedCodes(truck).size)
+    }
+
+    @Test
     fun aDriveInACarWithNoVinIsSavedOnNoCarWhileAnotherCarIsPicked() = runTest {
         scannedInTheWagon()
         saved.update(Garage::selectAnotherCar)

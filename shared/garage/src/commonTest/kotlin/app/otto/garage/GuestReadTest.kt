@@ -255,6 +255,7 @@ class GuestReadTest {
         val scanning = scanning()
         scanning.read(obdLink, civic)
         scanning.onAdapter.callOnGuest()
+        scanning.onAdapter.linkDropped()
         outcome = ScanOutcome.Scanned(cloneProfile, carScan(vin = null, stored = codes("P0300")))
         val before = file.text
         scanning.refresh(obdLink)

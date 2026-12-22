@@ -69,9 +69,9 @@ internal class DeadLinkTest : WatchedDriveTest() {
         val watch = connectedWatch()
         delay(1.minutes)
         radio.links.last().silent = true
-        assertEquals(ScanNow.NoAnswer, watch.scanNow())
+        assertEquals(ScanNow.NoAnswer, watch.scanNow(civic))
         delay(10.seconds)
-        assertEquals(ScanNow.Filed(civic), watch.scanNow())
+        assertEquals(ScanNow.Filed(civic), watch.scanNow(civic))
     }
 
     @Test

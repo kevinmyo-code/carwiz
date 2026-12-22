@@ -7,7 +7,7 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 
-internal data class SavedLink(val adapter: NearbyAdapter, val lastRead: LastRead)
+internal data class SavedLink(val adapter: NearbyAdapter, val lastRead: CarId?)
 
 class SavedHold(private val file: TextFile, private val log: DebugLog = DebugLog.Off) {
     @Serializable
@@ -26,24 +26,12 @@ class SavedHold(private val file: TextFile, private val log: DebugLog = DebugLog
             log.write(LogTopic.Ble, "held adapter not restored, unreadable: ${e.message}")
             return null
         }
-        return SavedLink(NearbyAdapter(record.address, record.name), record.lastRead.car())
+        return SavedLink(NearbyAdapter(record.address, record.name), record.lastRead?.car?.let(::CarId))
     }
 
-    suspend fun write(adapter: NearbyAdapter?) = write(adapter, LastRead.Unknown)
+    suspend fun write(adapter: NearbyAdapter?) = write(adapter, lastRead = null)
 
-    internal suspend fun write(adapter: NearbyAdapter?, lastRead: LastRead) {
-        file.write(adapter?.let { Json.encodeToString(HoldRecord(it.address, it.name, lastRead.record())) } ?: "")
-    }
-
-    private fun LastReadRecord?.car(): LastRead = when {
-        this == null -> LastRead.Unknown
-        car == null -> LastRead.Unclaimed
-        else -> LastRead.Own(CarId(car))
-    }
-
-    private fun LastRead.record(): LastReadRecord? = when (this) {
-        LastRead.Unknown -> null
-        LastRead.Unclaimed -> LastReadRecord()
-        is LastRead.Own -> LastReadRecord(car.value)
+    internal suspend fun write(adapter: NearbyAdapter?, lastRead: CarId?) {
+        file.write(adapter?.let { Json.encodeToString(HoldRecord(it.address, it.name, lastRead?.let { car -> LastReadRecord(car.value) })) } ?: "")
     }
 }

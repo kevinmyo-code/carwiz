@@ -43,7 +43,7 @@ class FrameCarryTest {
 
     @Test
     fun aScanWhoseVinWasNotReadIsJudgedByTheCarItWillBeFiledTo() {
-        assertFalse(civicLastScanned(frame).wantsFrame(Reading.NotRead.NoData, listOf(p0420), FilingTarget.LastRead(civic)))
+        assertFalse(civicLastScanned(frame).wantsFrame(Reading.NotRead.NoData, listOf(p0420), FilingTarget.OnAdapter(civic)))
     }
 
     @Test

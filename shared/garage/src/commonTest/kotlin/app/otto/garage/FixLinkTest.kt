@@ -60,7 +60,7 @@ class FixLinkTest {
     @Test
     fun aRefreshThatFindsNothingNewStillConfirms() {
         val garage = fixed().scanned(daysAfterFix = 2)
-        val refreshed = garage.refresh(Scan(fixedOn + 15.days, carScan()), lastRead = civic)
+        val refreshed = garage.refresh(Scan(fixedOn + 15.days, carScan()), onAdapter = civic)
         assertEquals(DiagnosisState.Confirmed(fix, fixedOn + 15.days), refreshed.state())
     }
 

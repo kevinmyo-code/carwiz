@@ -119,16 +119,16 @@ class ScanningSettleAndRefreshTest {
 
     @Test
     fun aRefreshAfterAScanOfAnotherCarDoesNotFileUnderTheFirstCar() = runTest {
-        saved.load()
-        saved.update { it.add(CarId("corolla"), "Corolla") }
-        outcome = ScanOutcome.Scanned(cloneProfile, carScan())
+        saved.update { it.add(corolla, "Corolla", corollaVin) }
+        outcome = ScanOutcome.Scanned(cloneProfile, carScan(corollaVin))
         val scanning = scanning()
-        scanning.read(obdLink, target = CarId("corolla"))
+        scanning.read(obdLink, target = corolla)
+        scanning.onAdapter.linkDropped()
         outcome = ScanOutcome.Scanned(cloneProfile, carScan(civicVin))
         scanning.read(obdLink, target = null)
         outcome = ScanOutcome.Scanned(cloneProfile, carScan(stored = codes("P0420")))
         scanning.refresh(obdLink)
-        assertEquals(1, saved.garage.value?.car(CarId("corolla"))?.scans?.size)
+        assertEquals(1, saved.load().car(corolla)?.scans?.size)
     }
 
     @Test
@@ -147,7 +147,7 @@ class ScanningSettleAndRefreshTest {
     }
 
     @Test
-    fun aReadThatFailsAfterTheLinkDroppedForgetsTheLastCarWhenThatCarGivesItsVin() = runTest {
+    fun aScanWithNoVinAfterTheLinkDroppedFilesNothingOnACarThatGivesItsVin() = runTest {
         saved.update { it.add(corolla, "Corolla", corollaVin) }
         outcome = ScanOutcome.Scanned(cloneProfile, carScan(corollaVin))
         val scanning = scanning()
@@ -223,6 +223,7 @@ class ScanningSettleAndRefreshTest {
         outcome = ScanOutcome.Scanned(cloneProfile, carScan(corollaVin))
         val scanning = scanning()
         scanning.read(obdLink, target = corolla)
+        scanning.onAdapter.linkDropped()
         outcome = ScanOutcome.Scanned(cloneProfile, carScan(stored = codes("P0420")))
         scanning.refresh(obdLink)
         assertEquals(RefreshRead.VinNotRead, scanning.lastRefresh.value)
