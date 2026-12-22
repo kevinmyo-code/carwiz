@@ -30,7 +30,7 @@ Kevin asked on 2026-12-17 for common issues from what Claude knows plus forums, 
 | Car | Variants | Notes |
 | --- | --- | --- |
 | Ford F-150, 3.5 EcoBoost | P0420 and P0430, 2021 only | No bulletin names P0171 to P0175 for the 3.5 EcoBoost. The 2022-2023 PowerBoost hybrid has emission recall 24E04. The 2.7, 3.3, and 5.0 engines have more. |
-| Mitsubishi Outlander | P0171 for 2014-2016, P0420 for 2008-2010 2.4L | Both are false codes fixed by software. |
+| Mitsubishi Outlander | P0171 and P0139 for 2014-2016 2.4L, P0420 for 2008-2010 2.4L | Both are false codes fixed by software. |
 | Mitsubishi Lancer Evolution X | None | The 2009-2010 P0420 bulletin covers the 2.4L Lancer, not the Evolution. |
 | Honda K-series | P0171 on the 2003 Accord and 2007-2008 CR-V, P0420 on the 2003 Accord and Element | No bulletin for the Civic Si, RSX, or TSX names these codes. The FD2 Civic Type R was not sold in the US. |
 | Mazda MX-5 | P0171 for 2016-2023, P0172 for 2016-2018 | The NB and NC have EVAP bulletins only. |
