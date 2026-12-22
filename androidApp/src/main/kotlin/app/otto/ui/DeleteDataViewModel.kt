@@ -2,8 +2,8 @@ package app.otto.ui
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import app.otto.privacy.DataDeletion
-import app.otto.privacy.DeletionEnd
+import app.otto.graph.DataDeletion
+import app.otto.graph.DeletionEnd
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow

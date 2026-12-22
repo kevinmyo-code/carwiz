@@ -64,6 +64,7 @@ private struct WeekdayRow: View {
         HStack(spacing: 0) {
             ForEach(Array(weekdays.enumerated()), id: \.offset) { _, name in
                 OttoText(name, .small, color: OttoColors.muted)
+                    .oneLine()
                     .frame(maxWidth: .infinity)
             }
         }

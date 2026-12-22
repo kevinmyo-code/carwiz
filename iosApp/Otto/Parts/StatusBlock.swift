@@ -71,12 +71,19 @@ struct StatRow: View {
     let ink: Color
 
     var body: some View {
-        HStack(alignment: .top, spacing: StatRow.gap) {
-            ForEach(Array(stats.enumerated()), id: \.element.id) { index, stat in
-                StatView(stat: stat, ruled: index > 0, ink: ink)
+        ViewThatFits(in: .horizontal) {
+            HStack(alignment: .top, spacing: StatRow.gap) {
+                ForEach(Array(stats.enumerated()), id: \.element.id) { index, stat in
+                    StatView(stat: stat, ruled: index > 0, ink: ink)
+                }
             }
-            Spacer(minLength: 0)
+            VStack(alignment: .leading, spacing: OttoSpace.near) {
+                ForEach(stats) { stat in
+                    StatView(stat: stat, ruled: false, ink: ink)
+                }
+            }
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private static let gap: CGFloat = 24
