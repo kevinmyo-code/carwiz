@@ -5,7 +5,7 @@
 <title>Otto, the mechanic you can call</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="description" content="Plug an adapter into your car, tap Call Otto, and ask. Otto reads the car while you talk and tells you what's wrong in plain words.">
-<meta name="claude:search" content="Website for Otto, a phone app that reads a car through an OBD2 adapter and talks you through the problem on a voice call. The page plays a sample call beside the app's screens, shows how a guided engine test works, and lists features, adapters and common questions. Jade green, amber and white blocks with heavy rounded type. Also called a landing page.">
+<meta name="claude:search" content="Website for Otto, a phone app that reads a car through an OBD2 adapter and talks you through the problem on a voice call. The page plays a sample call beside the app's screens, shows how a guided engine test works, and lists features, adapters and common questions, and ends with a form to ask for a place in the test. Jade green, amber and white blocks with heavy rounded type. Also called a landing page.">
 <meta name="theme-color" content="#1E8469">
 <link rel="icon" href="icon.svg">
 <link rel="preload" href="fonts/red-hat-display-black.woff2" as="font" type="font/woff2" crossorigin>
@@ -20,14 +20,14 @@
 <header class="hero">
   <nav>
     <a class="word" href="#top" aria-label="Otto"><svg><use href="#word"/></svg></a>
-    <div><a href="#call">Hear a call</a><a href="#does">What he does</a><a href="#need">What you need</a><a href="#ask">Questions</a></div>
+    <div><a href="#call">Hear a call</a><a href="#does">What he does</a><a href="#need">What you need</a><a href="#ask">Questions</a><a href="#join">Join the test</a></div>
   </nav>
   <div class="open" id="top">
     <div class="say">
       <h1><span>The mechanic</span> <span>you can call.</span></h1>
       <p>Plug an adapter into your car, tap Call Otto, and ask. He reads the car while you talk and tells you what's wrong in plain words.</p>
       <div class="acts">
-        <a class="pill" data-join>Join the Android test</a>
+        <a class="pill" href="#join">Ask to join the test</a>
         <button class="pill clear" type="button" data-play>Hear a call</button>
       </div>
       <small>US only for now. The iPhone app is being built.</small>
@@ -104,12 +104,44 @@
     <details><summary>Will it work with my car?</summary><p>Otto reads the standard OBD2 data that nearly every US car since 1996 reports. How much more he knows depends on the make and model.</p></details>
   </div>
 </section>
+
+<section class="join" id="join">
+  <svg class="big" aria-hidden="true"><use href="#dial"/></svg>
+  <div>
+    <h2>Want to test Otto?</h2>
+    <p>Tell us about you and your car. We pick testers by hand, so this asks for a place and doesn't let you in by itself. If we pick you, we'll email you an invite.</p>
+  </div>
+  <form id="sign-up" novalidate>
+    <label for="name">Your name</label>
+    <input id="name" name="name" autocomplete="name" maxlength="80" required>
+    <fieldset>
+      <legend>Your phone</legend>
+      <label><input type="radio" id="android" name="phone" value="Android" required>Android</label>
+      <label><input type="radio" id="iphone" name="phone" value="iPhone">iPhone</label>
+    </fieldset>
+    <label for="email">Email</label>
+    <input id="email" name="email" type="email" autocomplete="email" maxlength="254" required aria-describedby="email-note">
+    <small id="email-note"></small>
+    <div class="car">
+      <div><label for="make">Car make</label><input id="make" name="make" placeholder="Honda" maxlength="40" required></div>
+      <div><label for="year">Year</label><input id="year" name="year" placeholder="2009" inputmode="numeric" pattern="(19|20)[0-9]{2}" maxlength="4" required></div>
+    </div>
+    <label for="reason">What brings you here? <span>Optional</span></label>
+    <select id="reason" name="reason">
+      <option value="">Choose one</option>
+      <option>Car owner</option>
+      <option>Mechanic</option>
+      <option>Recruiter</option>
+    </select>
+    <label class="trap" aria-hidden="true">Leave this empty<input id="company" name="company" tabindex="-1" autocomplete="off"></label>
+    <button class="pill ink" type="submit">Ask to join</button>
+    <p id="sent" role="status"></p>
+    <small>For adults, 18 and older, in the US. We use your answers only to pick and email testers. <a href="https://github.com/kevinmyo-code/carwiz/blob/dev/docs/privacy-policy.md#if-you-ask-to-join-the-test-on-our-website">What we keep and for how long</a>.</small>
+  </form>
+</section>
 </main>
 
 <footer>
-  <svg class="big" aria-hidden="true"><use href="#dial"/></svg>
-  <p class="last">Engine light on?</p>
-  <a class="pill" data-join>Join the Android test</a>
   <div class="foot">
     <svg class="word" aria-label="Otto"><use href="#word"/></svg>
     <p><a href="https://github.com/kevinmyo-code/carwiz/blob/dev/docs/privacy-policy.md">Privacy</a><a href="https://github.com/kevinmyo-code/carwiz/issues">Support</a></p>
@@ -117,5 +149,6 @@
   </div>
 </footer>
 <script src="site.js"></script>
+<script src="sign-up.js"></script>
 </body>
 </html>

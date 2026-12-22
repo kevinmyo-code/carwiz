@@ -1,4 +1,4 @@
-> Kevin published this policy for the Google Play test of Otto on December 18, 2026. It is not legal advice, and no lawyer has read it. It describes the app and the backend on `dev` on 2026-12-19, the check that the app is real, added on 2026-12-21, and accounts, added on 2026-12-22.
+> Kevin published this policy for the Google Play test of Otto on December 18, 2026. It is not legal advice, and no lawyer has read it. It describes the app and the backend on `dev` on 2026-12-19, the check that the app is real, added on 2026-12-21, and accounts and the website's sign-up form, added on 2026-12-22.
 
 # Otto privacy policy
 
@@ -12,7 +12,7 @@ Otto runs on Android phones and on iPhones. The iPhone app does less today: it c
 
 ## The short version
 
-- You do not need an account to use Otto. Otto asks once what to call you, and you can decline. It keeps that name in your garage on your phone. Otto asks for no email address or phone number, and our server keeps none.
+- You do not need an account to use Otto. Otto asks once what to call you, and you can decline. It keeps that name in your garage on your phone. The app asks for no email address or phone number, and our server keeps none.
 - Sign-in with Google or Apple is built but not switched on yet. Once it is, you can sign in if you choose. Our server then keeps your name and an encrypted copy of your cars, scans, maintenance log, Otto's diagnoses, and Otto's notes, so that they are the same on all your phones. Our server also holds the key to that copy. **Delete my account** deletes both. See [your account](#your-account-if-you-sign-in).
 - Your cars, scans, maintenance log, and call transcripts are stored on your phone. When **Help improve Otto** is on, Otto also sends the text of each call and its log of timings, tools, and errors to our server, your rating of a call, and a repair case for each diagnosis. A repair case says what Otto thought was wrong, what the car read before and after the repair, and whether the repair worked. Our server keeps them for 1 year. It also sends Otto's diagnostic log of adapter and connection events, which our server keeps for 90 days. If you do not sign in, our server keeps none of the rest, except the words in an issue report you send. It keeps the answer to a deeper look for up to 7 days, and an issue report for 180 days. Each issue report is also copied to a private issue tracker on GitHub.
 - Android backup copies your cars, scans, maintenance log, and Otto's diagnoses, with the summary of readings that each diagnosis keeps, to your Google account. Otto keeps your call transcripts, its notes from your calls, its drive recordings, and its debug log out of that backup. On an iPhone, iCloud and computer backups copy your cars, scans, maintenance log, Otto's diagnoses, and adapters, and Otto asks iOS to leave your call transcripts, its notes from your calls, its drive recordings, and its debug log out.
@@ -189,6 +189,15 @@ Our team reads the reports. Nobody replies to them. The **Help improve Otto** sw
 ### A debug log, only when you choose
 
 The garage screen has a **Share debug log** button. It opens your phone's share menu with the log file, and you choose the app and the person who receives it. Otto never sends the log file on its own. While **Help improve Otto** is on, Otto sends some of the same lines to our server. See [diagnostic logs](#diagnostic-logs).
+
+### If you ask to join the test on our website
+
+Otto's website has a form that asks for a place in the test. It is not online yet. It asks for your name, your email address, whether you have an Android phone or an iPhone, and your car's make and year. If you choose, you can also say what brings you there: car owner, mechanic, or recruiter.
+
+- **Why.** We use your answers only to pick testers and to email you about the test. The form does not give you the app. If we pick you, we add your email address to the tester list on Google Play, or in Apple's TestFlight for an iPhone, and email you an invite.
+- **Where.** Your answers go to a private Google Sheet in the developer's Google account, with the time you sent them. They do not go to Otto's server, and nothing links them to what the app keeps. We do not sell them or share them with anyone else.
+- **How long.** We delete them when the test ends, or sooner if you email us and ask.
+- **The page itself.** The website sets no cookies and has no analytics. The company that hosts it and Google see your network address, as with any web page.
 
 ## What our server keeps
 
@@ -374,6 +383,7 @@ These stay:
 - **Repair cases.** Our server deletes each one after 1 year. **Delete my data** deletes them sooner.
 - **Uploaded diagnostic logs.** Our server deletes each batch after 90 days. **Delete my uploaded transcripts** and **Delete my data** delete them sooner.
 - **Crash reports.** Firebase Crashlytics keeps each one for 90 days. See [crash reports](#crash-reports).
+- **Your request to join the test.** We delete what you sent through the website's form when the test ends, or sooner if you email us and ask.
 - **One call.** Open the call and tap **Delete this call**. This also deletes the copy on our server, the call's note, and each fact or issue that Otto learned only from that call. Deleting a call also undoes what it changed, when another call still on your phone gave the fact or issue its earlier form: a fact or issue that the call reworded goes back to its earlier words, and an issue that the call closed opens again. A fact or issue that another call also learned, changed, or mentioned stays until every call it came from is deleted.
 - **All calls.** In **Past calls**, tap **Delete all calls**. This also deletes the damaged-history copy, if there is one, the copies on our server, and all of Otto's notes with their damaged copy.
 - **A car.** Deleting a car deletes its scans, code history, maintenance log, and diagnoses too, and what Otto remembers about that car.

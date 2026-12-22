@@ -1,4 +1,3 @@
-const JOIN = 'https://play.google.com/apps/testing/com.kevinmyo.otto'
 const LINES = [
   { at: 0, you: true, say: "My check engine light came on. What's going on with the Jeep?", screen: 'call-code' },
   { at: 3.25, say: 'Your check engine light is on with code P0171. System too lean, bank 1.', screen: 'call-code' },
@@ -22,8 +21,6 @@ const sound = byId('sound')
 const list = byId('lines')
 const play = byId('play')
 const screen = byId('screen')
-
-for (const link of document.querySelectorAll('[data-join]')) link.href = JOIN
 
 for (const line of LINES) {
   const row = document.createElement('li')
