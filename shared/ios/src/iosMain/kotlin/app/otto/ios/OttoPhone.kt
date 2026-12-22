@@ -325,7 +325,7 @@ class OttoPhone(backendUrl: String, tokens: TokenStore, onnx: OnnxModels, notifi
 
     fun updateNotNow() = updates.notNow()
 
-    fun openMemory(onChange: (MemoryPageView) -> Unit): OpenMemory = OpenMemory(graph.callMemory, remembering.on, garage.carNames, screenChild(), onChange)
+    fun openMemory(onChange: (MemoryPageView) -> Unit): OpenMemory = OpenMemory(graph.callMemory, remembering.on, garage, screenChild(), onChange)
 
     fun openPastCalls(onChange: (PastCallsPageView) -> Unit): OpenPastCalls = OpenPastCalls(pastCalls, screenChild(), onChange)
 

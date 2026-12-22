@@ -200,11 +200,10 @@ struct AppPage: View {
         case .memory:
             MemoryScreen(
                 shown: memory.shown,
+                cars: garage.shown.cars.map { RememberedCar(id: $0.id, name: $0.name) },
                 synced: account.shown.synced,
-                onForget: memory.forget,
-                onForgetEverything: memory.forgetEverything,
-                onUndo: memory.undo,
-                onUndoGone: memory.undoGone,
+                savedShownFor: garage.toastShownFor,
+                actions: memory.actions,
                 onBack: onBack
             )
         case .pastCalls:

@@ -42,6 +42,7 @@ import app.otto.model.OdometerReading
 import app.otto.model.OdometerSource
 import app.otto.model.RepairWorked
 import app.otto.model.Units
+import app.otto.model.UserName
 import app.otto.obd.DebugLog
 import app.otto.obd.DtcCode
 import app.otto.obd.LogTopic
@@ -84,6 +85,7 @@ class PhoneGarage internal constructor(
     private val units: Units get() = unitsNow()
     private val callUp = graph.currentCall.calling
     internal val carNames: Flow<Map<CarId, String>> = saved.garage.filterNotNull().map { garage -> garage.cars.associate { it.id to it.name } }
+    internal val userName: Flow<String?> = saved.garage.map { (it?.userName as? UserName.Known)?.text }
 
     val distanceSymbol: String get() = units.distance.symbol
 
@@ -119,6 +121,8 @@ class PhoneGarage internal constructor(
         edit { it.addByHand(id, form, units, Clock.System.now()) }
         return id.value
     }
+
+    internal fun nameUser(name: UserName) = edit { it.name(name) }
 
     fun wrongLogbookFields(fields: LogbookFields): List<String> = wrongNames(fields.form().read(today(), units))
 
