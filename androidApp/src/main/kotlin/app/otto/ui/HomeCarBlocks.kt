@@ -102,7 +102,7 @@ private fun statusLine(car: SavedCar, units: Units): String? {
         return stringResource(R.string.home_still_checking, whenText(health.at), health.monitors.complete, health.monitors.supported)
     }
     val scanned = car.scans.lastOrNull()?.let { whenText(it.at) }
-    val odometer = car.odometers.current?.let { distanceText(it.miles, units) }
+    val odometer = car.odometers.current?.let { readingText(it, units) }
     return when {
         scanned != null && odometer != null -> stringResource(R.string.home_scanned_odometer, scanned, odometer)
         scanned != null -> stringResource(R.string.codes_scanned, scanned)

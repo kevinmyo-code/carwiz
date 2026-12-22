@@ -37,5 +37,8 @@ private fun statOf(stat: CarStat): Stat = when (stat) {
         stringResource(R.string.home_stat_monitors),
         stringResource(R.string.home_stat_monitors_value, stat.ready.complete, stat.ready.supported),
     )
-    is CarStat.Odometer -> Stat(stringResource(R.string.home_stat_odometer, stat.unit.symbol), NumberFormat.getIntegerInstance().format(stat.reading))
+    is CarStat.Odometer -> Stat(
+        stringResource(if (stat.estimated) R.string.home_stat_odometer_estimated else R.string.home_stat_odometer, stat.unit.symbol),
+        NumberFormat.getIntegerInstance().format(stat.reading),
+    )
 }

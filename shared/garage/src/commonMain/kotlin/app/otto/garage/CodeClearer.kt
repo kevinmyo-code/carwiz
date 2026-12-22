@@ -84,7 +84,7 @@ class CodeClearer internal constructor(
     }
 
     private suspend fun recorded(car: SavedCar, before: List<DtcCode>, end: ClearEnd): CodeClear =
-        CodeClear(now(), before, end, car.odometers.current?.miles).also { clear ->
+        CodeClear(now(), before, end, car.odometers.lastRead?.miles).also { clear ->
             garage.update { it.cleared(car.id, clear) }
             log("clear recorded on car ${car.id.value}: ${clear.end}")
         }

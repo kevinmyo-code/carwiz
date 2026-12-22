@@ -49,6 +49,11 @@ enum AboutCarWords {
     static let odometerLabel = Words.detailOdometer
 
     static func odometer(_ reading: AboutCar.Odometer) -> String {
+        let shown = odometerDistance(reading)
+        return reading.source == .estimated ? Words.odometerAbout(shown) : shown
+    }
+
+    static func odometerDistance(_ reading: AboutCar.Odometer) -> String {
         "\(distance(reading.distance)) \(reading.symbol)"
     }
 

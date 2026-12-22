@@ -8,6 +8,7 @@ import app.otto.garage.criticalGaps
 import app.otto.garage.health
 import app.otto.model.CriticalGap
 import app.otto.model.DistanceUnit
+import app.otto.model.OdometerSource
 import app.otto.model.Units
 import kotlin.time.Instant
 
@@ -23,7 +24,7 @@ sealed interface CarStat {
 
     data class Monitors(val ready: MonitorCount) : CarStat
 
-    data class Odometer(val reading: Int, val unit: DistanceUnit) : CarStat
+    data class Odometer(val reading: Int, val unit: DistanceUnit, val estimated: Boolean) : CarStat
 }
 
 fun SavedCar.carFacts(units: Units, now: Instant): CarFacts {
@@ -34,7 +35,7 @@ fun SavedCar.carFacts(units: Units, now: Instant): CarFacts {
         listOfNotNull(
             reads.codeCount()?.let(CarStat::Codes),
             reads.readyMonitors()?.let(CarStat::Monitors),
-            odometers.current?.let { CarStat.Odometer(units.distance.fromMiles(it.miles), units.distance) },
+            odometers.current?.let { CarStat.Odometer(units.distance.fromMiles(it.miles), units.distance, it.source == OdometerSource.Estimated) },
         )
     }
     return CarFacts(health(), stats, criticalGaps(now))

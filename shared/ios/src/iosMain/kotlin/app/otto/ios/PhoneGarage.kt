@@ -176,7 +176,7 @@ class PhoneGarage internal constructor(
     fun answerRepair(car: GarageCarView, tap: RepairTapView, worked: RepairWorked) = edit { it.repairTapped(car.id, tap.tap, worked, Clock.System.now()) }
 
     private fun readOdometer(car: GarageCarView, typed: String): OdometerFormRead =
-        readOdometerForm(typed, saved.garage.value?.car(car.id)?.odometers?.current, units, Clock.System.now())
+        readOdometerForm(typed, saved.garage.value?.car(car.id)?.odometers?.lastRead, units, Clock.System.now())
 
     fun select(car: GarageCarView) = edit { it.select(car.id) }
 

@@ -169,6 +169,7 @@ enum Words {
     static let maintenanceAndLogbook = "Maintenance and logbook"
     static func maintenanceOdometerFromCar(_ a1: some CustomStringConvertible) -> String { "\(a1), from the car" }
     static func maintenanceOdometerTold(_ a1: some CustomStringConvertible) -> String { "\(a1), you told Otto" }
+    static func maintenanceOdometerEstimated(_ a1: some CustomStringConvertible) -> String { "About \(a1), Otto's estimate" }
     static let maintenanceOdometerUnknown = "Odometer not known yet"
     static let maintenanceNoRecords = "No records yet"
     static let maintenanceNothingDue = "Nothing due"
@@ -178,6 +179,8 @@ enum Words {
     static func maintenanceNext(_ a1: some CustomStringConvertible, _ a2: some CustomStringConvertible) -> String { "Next: \(a1). \(a2)" }
     static func odometerFromCarOn(_ a1: some CustomStringConvertible) -> String { "From the car, \(a1)" }
     static func odometerToldOn(_ a1: some CustomStringConvertible) -> String { "You told Otto, \(a1)" }
+    static func odometerEstimatedOn(_ a1: some CustomStringConvertible) -> String { "Otto's estimate, \(a1)" }
+    static let odometerEstimatedWhy = "Otto adds the distance your car reports to the mileage you gave. Update it any time."
     static let odometerNotKnown = "Not known yet. Otto reads it at the next scan, or you can add it here."
     static let odometerNotReported = "This car does not report its odometer."
     static let odometerAdd = "Add the odometer"
@@ -541,6 +544,7 @@ enum Words {
     static let gapYear = "year"
     static let gapEngine = "engine"
     static let gapFuel = "fuel type"
+    static func odometerAbout(_ a1: some CustomStringConvertible) -> String { "About \(a1)" }
     static let gapOdometer = "odometer"
     static let gapStaleOdometer = "a new odometer reading"
     static let fuelGasoline = "Gasoline"
@@ -674,6 +678,7 @@ enum Words {
     static let homeStatMonitors = "Monitors"
     static func homeStatMonitorsValue(_ a1: some BinaryInteger, _ a2: some BinaryInteger) -> String { "\(a1) of \(a2)" }
     static func homeStatOdometer(_ a1: some CustomStringConvertible) -> String { "Odometer, \(a1)" }
+    static func homeStatOdometerEstimated(_ a1: some CustomStringConvertible) -> String { "Odometer estimate, \(a1)" }
     static func homeCallAbout(_ a1: some CustomStringConvertible) -> String { "About \(a1)" }
     static let homeCallAboutAnother = "About another car"
     static let rateCall = "How did Otto do?"

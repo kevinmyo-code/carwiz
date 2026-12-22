@@ -21,6 +21,10 @@ struct OdometerBlock: View {
                     .accessibilityElement(children: .combine)
                     TonalButton(text: MaintenanceWords.odometerUpdate, wide: false, action: onUpdate)
                 }
+                if odometer.source == .estimated {
+                    OttoText(Words.odometerEstimatedWhy, .small, color: OttoColors.muted)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
             } else {
                 OttoText(notReported ? MaintenanceWords.odometerNotReported : MaintenanceWords.odometerUnknown, .body)
                     .fixedSize(horizontal: false, vertical: true)

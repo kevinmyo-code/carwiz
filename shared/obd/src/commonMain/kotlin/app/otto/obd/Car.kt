@@ -65,6 +65,18 @@ class Car internal constructor(
         is Reading.Read -> SinceCodesCleared(count(ClearedPid.WarmUps, supported.value), count(ClearedPid.Kilometres, supported.value))
     }.also { elm.log("read since codes cleared: warm-ups ${it.warmUps.withoutCount()}, kilometres ${it.kilometres.withoutCount()}") }
 
+    internal suspend fun kilometresCounted(): KilometresCounted? {
+        val supported = (supported(sinceClearedRanges) { listOf(LIVE_SERVICE, it) } as? Reading.Read)?.value.orEmpty()
+        if (ClearedPid.Kilometres.pid !in supported) return null.also { elm.log("read distance count: not reported") }
+        val request = listOf(LIVE_SERVICE, ClearedPid.Kilometres.pid)
+        val read = answers(request, HiddenReply.SinceCleared).decode { answers ->
+            answers.messages.takeIf { answers.whole }?.mapNotNull { ClearedPid.Kilometres.countIn(it.drop(request.size)) }?.filterNot(ClearedCount::atLeast)
+        }
+        val counts = (read as? Reading.Read)?.value.orEmpty().map(ClearedCount::value)
+        elm.log("read distance count: from ${counts.size} computers")
+        return counts.maxOrNull()?.let { KilometresCounted(it, counts.size) }
+    }
+
     private suspend fun count(pid: ClearedPid, supported: Set<Int>): Reading<ClearedCount> =
         if (pid.pid in supported) value(listOf(LIVE_SERVICE, pid.pid), pid::countIn, HiddenReply.SinceCleared) else Reading.NotRead.NoData
 
