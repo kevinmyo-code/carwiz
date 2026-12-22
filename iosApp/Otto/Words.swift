@@ -724,7 +724,7 @@ enum Words {
     static let aiConsentCartesia = "Cartesia: the sound of your voice during a call, to turn it into text, and Otto's replies, to speak them."
     static let aiConsentClaude = "Anthropic's Claude, on Amazon Bedrock: what you say or type, photos you send, and your car's details, codes, and readings, to write Otto's answers."
     static let aiConsentDeeperLook = "If you say yes to a deeper look, your car's facts and your question go through Otto's server to Claude, or to Google's Gemini when Claude is busy."
-    static let aiConsentFooter = "Otto does not send them the VIN it reads from your car, and keeps no recordings of your voice. Cartesia may use what it receives to improve its models."
+    static let aiConsentFooter = "Otto does not send them the VIN it reads from your car, and keeps no recordings of your voice. Otto has turned off Cartesia training its models on your calls."
     static let privacyPolicy = "Privacy policy"
     static let aiConsentAgree = "Agree and continue"
     static func driveHistoryUnreadable(_ count: some BinaryInteger) -> String { count == 1 ? "\(count) drive could not be read." : "\(count) drives could not be read." }

@@ -4,7 +4,7 @@ This page holds the answers for the App Privacy section of App Store Connect, th
 
 Apple's definitions decide each answer:
 
-- Data is **collected** when it leaves the phone and Otto or a partner can keep it longer than the request needs. Cartesia may keep and train on what it receives, so audio and replies count as collected.
+- Data is **collected** when it leaves the phone and Otto or a partner can keep it longer than the request needs. Cartesia may keep what it receives, and it does not say for how long, so audio and replies count as collected. Otto's Cartesia account has model training turned off since 2026-12-22.
 - Data is **linked to the user** when it is tied to an identity, an account, or a device id. Otto's server ties call text and logs to the install id, so those are linked. Cartesia and Amazon Bedrock get no install id.
 - **Tracking** means joining Otto's data with other companies' data for ads, or sharing it with a data broker. Otto does neither.
 

@@ -770,7 +770,7 @@
     <string name="ai_consent_cartesia">Cartesia: the sound of your voice during a call, to turn it into text, and Otto\'s replies, to speak them.</string>
     <string name="ai_consent_claude">Anthropic\'s Claude, on Amazon Bedrock: what you say or type, photos you send, and your car\'s details, codes, and readings, to write Otto\'s answers.</string>
     <string name="ai_consent_deeper_look">If you say yes to a deeper look, your car\'s facts and your question go through Otto\'s server to Claude, or to Google\'s Gemini when Claude is busy.</string>
-    <string name="ai_consent_footer">Otto does not send them the VIN it reads from your car, and keeps no recordings of your voice. Cartesia may use what it receives to improve its models.</string>
+    <string name="ai_consent_footer">Otto does not send them the VIN it reads from your car, and keeps no recordings of your voice. Otto has turned off Cartesia training its models on your calls.</string>
     <string name="privacy_policy">Privacy policy</string>
     <string name="ai_consent_agree">Agree and continue</string>
     <plurals name="drive_history_unreadable">
