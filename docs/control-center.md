@@ -7,6 +7,7 @@ Kevin asked on 2026-12-19 for one dashboard that shows the health of the busines
 | Section | Source | Fresh |
 | --- | --- | --- |
 | How often Otto is right: his first guess and his top three, by car and by problem, how many results are left out by grade, and the open cases with their grade | `GET /admin/metrics`, from the diagnosis cases that phones send under **Help improve Otto** | Every minute |
+| Tester requests: who asked on the website to join the test, with a button that deletes one and a button that copies the Android emails for Play Console | `GET /admin/tester_requests` | Every minute |
 | Bills this month: Cartesia credits and their price, AWS usage by service | `GET /admin/bills`, which asks Cartesia and AWS Cost Explorer | Cartesia every 10 minutes, AWS every 6 hours |
 | Gemini | A link to the AI Studio spend page. Google has no spend API for AI Studio. | Not read |
 | Users, calls, talk minutes, consults, estimated cost per day and per user, caps hit, feedback, diagnostic log batches today | `GET /admin/metrics`, from the backend's own tables | Every minute |

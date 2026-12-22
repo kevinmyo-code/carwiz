@@ -41,4 +41,7 @@ Rails.application.routes.draw do
   get "admin" => "admin_dashboard#show"
   get "admin/metrics" => "admin_metrics#show"
   get "admin/bills" => "admin_bills#show"
+  post "tester_requests" => "tester_requests#create"
+  get "admin/tester_requests" => "admin_tester_requests#index"
+  delete "admin/tester_requests/:id" => "admin_tester_requests#destroy", constraints: { id: /\d{1,18}/ }
 end

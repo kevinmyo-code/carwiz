@@ -5,11 +5,13 @@
 <title>Otto, the mechanic you can call</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="description" content="Plug an adapter into your car, tap Call Otto, and ask. Otto reads the car while you talk and tells you what's wrong in plain words.">
-<meta name="claude:search" content="Website for Otto, a phone app that reads a car through an OBD2 adapter and talks you through the problem on a voice call. The page plays a sample call beside the app's screens, shows how a guided engine test works, and lists features, adapters and common questions. Jade green, amber and white blocks with heavy rounded type. Also called a landing page.">
+<meta name="claude:search" content="Website for Otto, a phone app that reads a car through an OBD2 adapter and talks you through the problem on a voice call. The whole page is told by scrolling: one repair from the engine light to the fix, a sample call line by line beside the app's screens, features that slide past, what you need, common questions, and a form to ask for a place in the test. Jade green, amber and white blocks with heavy rounded type. Also called a landing page.">
 <meta name="theme-color" content="#1E8469">
 <link rel="icon" href="icon.svg">
 <link rel="preload" href="fonts/red-hat-display-black.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="site.css">
+<script>if (!matchMedia('(prefers-reduced-motion: reduce)').matches) document.documentElement.classList.add('moves')</script>
+<noscript><style>.call{display:none}</style></noscript>
 </head>
 <body>
 <svg width="0" height="0" aria-hidden="true" style="position:absolute">
@@ -17,105 +19,199 @@
   <symbol id="word" viewBox="0 0 226.5 66"><path fill-rule="evenodd" d="M0 33A33 33 0 1 0 66 33A33 33 0 1 0 0 33ZM10.5 33A22.5 22.5 0 1 0 55.5 33A22.5 22.5 0 1 0 10.5 33ZM73 1L153.5 1L153.5 11L135.5 11L135.5 65L125 65L125 11L101.5 11L101.5 65L91 65L91 11L73 11ZM160.5 33A33 33 0 1 0 226.5 33A33 33 0 1 0 160.5 33ZM171 33A22.5 22.5 0 1 0 216 33A22.5 22.5 0 1 0 171 33Z"/></symbol>
 </svg>
 
-<header class="hero">
-  <nav>
-    <a class="word" href="#top" aria-label="Otto"><svg><use href="#word"/></svg></a>
-    <div><a href="#call">Hear a call</a><a href="#does">What he does</a><a href="#need">What you need</a><a href="#ask">Questions</a></div>
-  </nav>
-  <div class="open" id="top">
-    <div class="say">
-      <h1><span>The mechanic</span> <span>you can call.</span></h1>
-      <p>Plug an adapter into your car, tap Call Otto, and ask. He reads the car while you talk and tells you what's wrong in plain words.</p>
-      <div class="acts">
-        <a class="pill" data-join>Join the Android test</a>
-        <button class="pill clear" type="button" data-play>Hear a call</button>
-      </div>
-      <small>US only for now. The iPhone app is being built.</small>
-    </div>
-    <div class="stand">
-      <svg class="big" aria-hidden="true"><use href="#dial"/></svg>
-      <button class="phone short" type="button" data-play aria-label="Call Otto. Plays a sample call."><img src="screens/home-trouble.webp" width="720" height="1185" alt="Otto's home screen: Engine light on, one active code, and a large Call Otto button."></button>
-    </div>
-  </div>
-</header>
+<div class="chips">
+  <a class="word" href="#top" aria-label="Otto, back to the top"><svg><use href="#word"/></svg></a>
+  <a class="pill ink" href="#join">Join the test</a>
+</div>
 
 <main>
+<section class="tale" id="top" aria-label="One repair, from the light to the fix">
+  <div class="stage">
+    <svg class="big" aria-hidden="true"><use href="#dial"/></svg>
+    <div class="flood lit"></div>
+    <div class="flood fixed"></div>
+    <header class="hero">
+      <nav>
+        <a class="word" href="#top" aria-label="Otto"><svg><use href="#word"/></svg></a>
+        <div><a href="#call">Hear a call</a><a href="#does">What he does</a><a href="#need">What you need</a><a href="#ask">Questions</a><a href="#join">Join the test</a></div>
+      </nav>
+      <div class="open">
+        <div class="say">
+          <h1><span>The mechanic</span> <span>you can call.</span></h1>
+          <p>Plug an adapter into your car, tap Call Otto, and ask. He reads the car while you talk and tells you what's wrong in plain words.</p>
+          <div class="acts">
+            <a class="pill" href="#join">Ask to join the test</a>
+            <button class="pill clear" type="button" data-play>Hear a call</button>
+          </div>
+          <small>US only for now. The iPhone app is being built.</small>
+        </div>
+      </div>
+    </header>
+    <ol>
+      <li>
+        <div class="words"><h2>The light comes on.</h2><p>The engine shakes at a red light. Park, plug in the adapter and tap Call Otto.</p></div>
+        <div class="hold"><button class="phone" type="button" data-play aria-label="Call Otto. Plays a sample call."><img src="screens/story-light-on.webp" width="720" height="1604" alt="Otto's home screen: Engine light on, one active code."></button></div>
+      </li>
+      <li>
+        <div class="words"><h2>Otto reads the code.</h2><p>P0302 means cylinder 2 is misfiring. It's not an emergency. You can drive it, but if the light starts flashing, ease off.</p></div>
+        <div class="hold"><div class="phone"><img src="screens/story-code.webp" width="720" height="1604" alt="The call screen with the code P0302, cylinder 2 misfire detected."></div></div>
+      </li>
+      <li>
+        <div class="words"><h2>He looks back.</h2><p>The car saved its readings when the code set. It was stopped and idling at 688 rpm.</p></div>
+        <div class="hold"><div class="phone"><img src="screens/story-frame.webp" width="720" height="1604" alt="The freeze frame card: 688 rpm, 0 mph, coolant at 196 degrees, engine load 27.8 percent."></div></div>
+      </li>
+      <li>
+        <div class="words"><h2>He shows you where.</h2><p>214 misfires, all on cylinder 2. It might be the ignition coil. Swap it with the one next to it, clear the code and drive.</p></div>
+        <div class="hold"><div class="phone"><img src="screens/story-cylinder.webp" width="1440" height="3208" alt="A drawing of the engine from above. Cylinder 2 is marked with 214 misfires, and arrows show the coils on 2 and 3 trading places."></div></div>
+      </li>
+      <li>
+        <div class="words"><h2>The misfire moved.</h2><p>It followed the coil to cylinder 3, so the coil is bad. One swap in the driveway found it.</p></div>
+        <div class="hold"><div class="phone"><img src="screens/story-moved.webp" width="1440" height="3208" alt="The same engine drawing. The misfire is now on cylinder 3, with an arrow from 2 to 3. If you swapped those coils, the coil is bad."></div></div>
+      </li>
+      <li>
+        <div class="words"><h2>The light stays off.</h2><p>Put in a new coil and ask Otto to clear the code. He checks that the car reads clean.</p></div>
+        <div class="hold"><div class="phone"><img src="screens/story-light-off.webp" width="720" height="1604" alt="Otto's home screen: All clear."></div></div>
+      </li>
+    </ol>
+  </div>
+</section>
+
 <section class="call" id="call">
-  <div class="phone"><img id="screen" src="screens/call-code.webp" width="720" height="1605" alt="Otto's call screen with the code P0171, system too lean, bank 1."></div>
-  <div>
-    <h2>Hear him work.</h2>
-    <button class="pill ink" type="button" id="play" data-play>Play the call, 30 seconds</button>
-    <ol id="lines"></ol>
-    <small>Excerpts from calls made in the app to a simulated 1998 Jeep Cherokee. Otto's lines are as the app spoke them. The driver's lines are re-voiced.</small>
+  <div class="stage">
+    <div class="phone" id="screens"></div>
+    <div class="talk">
+      <h2>Hear him work.</h2>
+      <button class="pill ink" type="button" id="play" data-play>Play the call, 30 seconds</button>
+      <div class="window"><ol id="lines"></ol></div>
+      <small>Excerpts from calls made in the app to a simulated 1998 Jeep Cherokee. Otto's lines are as the app spoke them. The driver's lines are re-voiced.</small>
+    </div>
     <audio id="sound" src="sound/call.mp3" preload="none"></audio>
   </div>
 </section>
 
-<section class="proof">
-  <div>
-    <h2>A code is a clue. Otto runs the test.</h2>
-    <p>P0171 means the engine is getting too much air or too little fuel. The code alone can't say which. Otto asks you to hold 2,500 rpm while parked and watches the fuel trim, which is how much extra fuel the engine is adding.</p>
-    <p>Here the extra fuel drops back to normal at the hold. That points to a vacuum leak, not the fuel pump, so Otto shows you where this engine tends to leak.</p>
-  </div>
-  <div class="pair">
-    <div class="phone"><img loading="lazy" src="screens/call-verdict.webp" width="720" height="1605" alt="The guided test card. Warm up, idle and hold are done. Vacuum leak likely."></div>
-    <div class="phone"><img loading="lazy" src="screens/call-leak-map.webp" width="720" height="1605" alt="A drawing of the engine from above with six numbered places to look for a leak."></div>
-  </div>
-</section>
-
 <section class="does" id="does">
-  <h2>What he does</h2>
-  <dl>
-    <div><dt>Explains the engine light</dt><dd>What the code means, how serious it is, and what to check first.</dd></div>
-    <div><dt>Reads the freeze frame</dt><dd>What the engine was doing at the moment the car stored the code.</dd></div>
-    <div><dt>Tests it with you</dt><dd>Simple tests, one step at a time, while he watches the live readings.</dd></div>
-    <div><dt>Gives a rough cost</dt><dd>A range for the likely repairs, so you know what you're walking into.</dd></div>
-    <div><dt>Checks for recalls</dt><dd>Safety recalls and owner complaints for your make, model and year.</dd></div>
-    <div><dt>Tells you if it's ready for smog</dt><dd>Whether the car's own monitors have finished, before you drive to the test.</dd></div>
-    <div><dt>Clears the code</dt><dd>When you ask, once it's fixed. He says what clearing does first.</dd></div>
-    <div><dt>Keeps the logbook</dt><dd>Repairs, service and codes for each car, with what's due next.</dd></div>
-    <div><dt>Checks a car before you buy</dt><dd>Plug into a car that isn't yours and get a checklist. Nothing is added to your garage.</dd></div>
-    <div><dt>Remembers</dt><dd>Your cars, past calls and open problems. You can see and delete every note.</dd></div>
-  </dl>
-  <div class="reel" tabindex="0" role="region" aria-label="More screens from the app">
-    <figure><div class="phone"><img loading="lazy" src="screens/car-take.webp" width="720" height="1605" alt="The car's page, with Otto's take on what to check first."></div><figcaption>What to do next</figcaption></figure>
-    <figure><div class="phone"><img loading="lazy" src="screens/freeze-frame.webp" width="720" height="1605" alt="The freeze frame for P0171, with the long term fuel trim marked high."></div><figcaption>What the car saw</figcaption></figure>
-    <figure><div class="phone"><img loading="lazy" src="screens/live-data.webp" width="720" height="1605" alt="Live data with a graph of engine speed across the test."></div><figcaption>The engine, live</figcaption></figure>
-    <figure><div class="phone"><img loading="lazy" src="screens/logbook.webp" width="720" height="1605" alt="The logbook with the code, the repair and the clear in date order."></div><figcaption>Every repair, written down</figcaption></figure>
+  <div class="stage">
+    <svg class="wheel" aria-hidden="true"><use href="#dial"/></svg>
+    <ol class="reel">
+      <li class="title"><h2>What he does</h2></li>
+      <li>
+        <div class="phone"><img src="screens/call-verdict.webp" width="720" height="1605" alt="A guided test for P0171. Warm up, idle and hold are done. Vacuum leak likely."></div>
+        <div><h3>Tests it with you</h3><p>Simple tests, one step at a time, while he watches the live readings.</p></div>
+      </li>
+      <li>
+        <div class="phone"><img src="screens/freeze-frame.webp" width="720" height="1605" alt="The freeze frame for P0171, with the long term fuel trim marked high."></div>
+        <div><h3>Reads the freeze frame</h3><p>What the engine was doing at the moment the car stored the code.</p></div>
+      </li>
+      <li>
+        <div class="phone"><img src="screens/live-data.webp" width="720" height="1605" alt="Live data with a graph of engine speed across the test."></div>
+        <div><h3>Watches the engine live</h3><p>The readings as they change, on a graph you can follow.</p></div>
+      </li>
+      <li>
+        <div class="phone"><img src="screens/car-take.webp" width="720" height="1605" alt="The car's page, with Otto's take on what to check first."></div>
+        <div><h3>Says what to do next</h3><p>What to check first, and which service is coming due.</p></div>
+      </li>
+      <li>
+        <div class="phone"><img src="screens/recalls.webp" width="720" height="1600" alt="A past call. Any recalls on this car? Yes, the airbag inflators, and a dealer replaces them for free."></div>
+        <div><h3>Checks for recalls</h3><p>Safety recalls and owner complaints for your make, model and year.</p></div>
+      </li>
+      <li>
+        <div class="phone"><img src="screens/emissions.webp" width="720" height="1600" alt="A past call. Will it pass emissions? It should. The light is off and all 7 monitors are ready."></div>
+        <div><h3>Tells you if it's ready for smog</h3><p>Whether the car's own monitors have finished, before you drive to the test.</p></div>
+      </li>
+      <li>
+        <div class="phone"><img src="screens/logbook.webp" width="720" height="1605" alt="The logbook with the code, the repair and the clear in date order."></div>
+        <div><h3>Keeps the logbook</h3><p>Repairs, service and codes for each car, with what's due next.</p></div>
+      </li>
+      <li>
+        <div class="phone"><img src="screens/garage.webp" width="720" height="1600" alt="The garage. Pick one of your cars, or Another car, which Otto saves nothing about."></div>
+        <div><h3>Checks a car before you buy</h3><p>Plug into a car that isn't yours and get a checklist. Nothing is added to your garage.</p></div>
+      </li>
+      <li class="rest">
+        <dl>
+          <div><dt>Explains the engine light</dt><dd>What the code means, how serious it is, and what to check first.</dd></div>
+          <div><dt>Gives a rough cost</dt><dd>A range for the likely repairs, so you know what you're walking into.</dd></div>
+          <div><dt>Clears the code</dt><dd>When you ask, once it's fixed. He says what clearing does first.</dd></div>
+          <div><dt>Remembers</dt><dd>Your cars, past calls and open problems. You can see and delete every note.</dd></div>
+        </dl>
+      </li>
+    </ol>
   </div>
 </section>
 
 <section class="need" id="need">
   <h2>What you need</h2>
   <ul>
-    <li><h3>A car with an OBD2 port</h3><p>Most cars sold in the US since 1996 have one, usually under the dash on the driver's side. Otto can tell you where yours is.</p></li>
-    <li><h3>A Bluetooth LE adapter</h3><p>Otto suggests the OBDLink CX or the Veepeak OBDCheck BLE Plus. Cheap ELM327 clones can work, but they are slower and may miss some data.</p></li>
-    <li><h3>An Android phone</h3><p>No adapter yet? You can still call and ask about a noise, a smell or a warning light.</p></li>
+    <li><div class="card">
+      <svg class="turn" aria-hidden="true"><use href="#dial"/></svg>
+      <h3>A car with an OBD2 port</h3><p>Most cars sold in the US since 1996 have one, usually under the dash on the driver's side. Otto can tell you where yours is.</p>
+    </div></li>
+    <li><div class="card">
+      <svg class="turn" aria-hidden="true"><use href="#dial"/></svg>
+      <h3>A Bluetooth LE adapter</h3><p>Otto suggests the OBDLink CX or the Veepeak OBDCheck BLE Plus. Cheap ELM327 clones can work, but they are slower and may miss some data.</p>
+    </div></li>
+    <li><div class="card">
+      <svg class="turn" aria-hidden="true"><use href="#dial"/></svg>
+      <h3>An Android phone</h3><p>No adapter yet? You can still call and ask about a noise, a smell or a warning light.</p>
+    </div></li>
   </ul>
 </section>
 
 <section class="ask" id="ask">
   <h2>Questions</h2>
   <div>
-    <details open><summary>Can Otto be wrong?</summary><p>Yes. He works from what the car reports and what you tell him. Ask a mechanic before any repair that affects safety, such as brakes or steering.</p></details>
-    <details><summary>Is it a person?</summary><p>No. Otto is an AI. His voice comes from Cartesia, and his answers come from Anthropic's Claude running on Amazon Bedrock. The app asks for your permission before the first call.</p></details>
-    <details><summary>What happens to what I say?</summary><p>Your voice goes to Cartesia to become text, and the words go to Amazon Bedrock for an answer. Otto keeps no recordings. The text of each call stays on your phone for a year, and you can delete it sooner. While Help improve Otto is on, a copy of the text also goes to Otto's server. You can turn that off. <a href="https://github.com/kevinmyo-code/carwiz/blob/dev/docs/privacy-policy.md">Read the privacy policy</a>.</p></details>
-    <details><summary>Can I use it while I drive?</summary><p>It's a voice call, so you can talk and keep your eyes on the road. Park first for anything on the screen, and for any test Otto asks you to do parked.</p></details>
-    <details><summary>Will it work with my car?</summary><p>Otto reads the standard OBD2 data that nearly every US car since 1996 reports. How much more he knows depends on the make and model.</p></details>
+    <div><h3>Can Otto be wrong?</h3><p>Yes. He works from what the car reports and what you tell him. Ask a mechanic before any repair that affects safety, such as brakes or steering.</p></div>
+    <div><h3>Is it a person?</h3><p>No. Otto is an AI. His voice comes from Cartesia, and his answers come from Anthropic's Claude running on Amazon Bedrock. The app asks for your permission before the first call.</p></div>
+    <div><h3>What happens to what I say?</h3><p>Your voice goes to Cartesia to become text, and the words go to Amazon Bedrock for an answer. Otto keeps no recordings. The text of each call stays on your phone for a year, and you can delete it sooner. While Help improve Otto is on, a copy of the text also goes to Otto's server. You can turn that off. <a href="https://github.com/kevinmyo-code/carwiz/blob/dev/docs/privacy-policy.md">Read the privacy policy</a>.</p></div>
+    <div><h3>Can I use it while I drive?</h3><p>It's a voice call, so you can talk and keep your eyes on the road. Park first for anything on the screen, and for any test Otto asks you to do parked.</p></div>
+    <div><h3>Will it work with my car?</h3><p>Otto reads the standard OBD2 data that nearly every US car since 1996 reports. How much more he knows depends on the make and model.</p></div>
   </div>
+</section>
+
+<section class="join" id="join">
+  <svg class="big" aria-hidden="true"><use href="#dial"/></svg>
+  <div>
+    <h2>Want to test Otto?</h2>
+    <p>Tell us about you and your car. We pick testers by hand, so this asks for a place and doesn't let you in by itself. If we pick you, we'll email you an invite.</p>
+  </div>
+  <form id="sign-up" novalidate>
+    <label for="name">Your name</label>
+    <input id="name" name="name" autocomplete="name" maxlength="80" required>
+    <fieldset>
+      <legend>Your phone</legend>
+      <label><input type="radio" id="android" name="phone" value="Android" required>Android</label>
+      <label><input type="radio" id="iphone" name="phone" value="iPhone">iPhone</label>
+    </fieldset>
+    <label for="email">Email</label>
+    <input id="email" name="email" type="email" autocomplete="email" maxlength="254" pattern="[^@\s]+@[^@\s]+\.[^@\s]+" required aria-describedby="email-note">
+    <small id="email-note"></small>
+    <div class="car">
+      <div><label for="make">Car make</label><input id="make" name="make" placeholder="Honda" maxlength="40" required></div>
+      <div><label for="year">Year</label><input id="year" name="year" placeholder="2009" inputmode="numeric" pattern="(19|20)[0-9]{2}" maxlength="4" required></div>
+    </div>
+    <label for="reason">What brings you here? <span>Optional</span></label>
+    <select id="reason" name="reason">
+      <option value="">Choose one</option>
+      <option>Car owner</option>
+      <option>Mechanic</option>
+      <option>Recruiter</option>
+    </select>
+    <label class="trap" aria-hidden="true">Leave this empty<input id="company" name="company" tabindex="-1" autocomplete="off"></label>
+    <button class="pill ink" type="submit">Ask to join</button>
+    <p id="sent" role="status"></p>
+    <small>For adults, 18 and older, in the US. We use your answers only to pick and email testers. <a href="https://github.com/kevinmyo-code/carwiz/blob/dev/docs/privacy-policy.md#if-you-ask-to-join-the-test-on-our-website">What we keep and for how long</a>.</small>
+  </form>
 </section>
 </main>
 
 <footer>
-  <svg class="big" aria-hidden="true"><use href="#dial"/></svg>
-  <p class="last">Engine light on?</p>
-  <a class="pill" data-join>Join the Android test</a>
   <div class="foot">
     <svg class="word" aria-label="Otto"><use href="#word"/></svg>
     <p><a href="https://github.com/kevinmyo-code/carwiz/blob/dev/docs/privacy-policy.md">Privacy</a><a href="https://github.com/kevinmyo-code/carwiz/issues">Support</a></p>
-    <small>The screens show a simulated car. Car and adapter names belong to their owners, who have no part in Otto.</small>
+    <small>The screens show simulated cars. Car and adapter names belong to their owners, who have no part in Otto.</small>
   </div>
 </footer>
-<script src="site.js"></script>
+<script src="call.js"></script>
+<script src="motion.js" onerror="document.documentElement.classList.remove('moves')"></script>
+<script src="sign-up.js"></script>
 </body>
 </html>

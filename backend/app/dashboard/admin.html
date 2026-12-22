@@ -39,6 +39,8 @@
   .pair { display:grid; grid-template-columns:repeat(auto-fit, minmax(280px, 1fr)); gap:8px; align-items:start; margin:8px 0; }
   .stack { table-layout:fixed; }
   .stack th:nth-child(-n+5) { width:16%; }
+  .requests th:nth-child(1), .requests th:nth-child(4) { width:11%; }
+  .requests th:nth-child(3) { width:28%; }
   @media (max-width: 760px) {
     .stack thead { display:none; }
     .stack tr { display:block; padding:8px 0; border-bottom:1px solid var(--quiet); }
@@ -91,6 +93,13 @@
       <thead><tr><th>Car</th><th>Problem</th><th>Otto's first guess</th><th>Repair</th><th>State</th><th>Grade</th><th class="num">Days open</th></tr></thead>
       <tbody id="open-cases"></tbody>
     </table>
+
+    <h2>Tester requests</h2>
+    <table class="stack requests">
+      <thead><tr><th>Asked</th><th>Name</th><th>Email</th><th>Phone</th><th>Car</th><th>Here as</th><th>Delete</th></tr></thead>
+      <tbody id="tester-requests"></tbody>
+    </table>
+    <p class="muted">People who asked to join on the website. Add an email to the tester list in Play Console, then send the invite yourself. <button class="link" id="copy-emails" type="button">Copy the Android emails</button></p>
 
     <h2>Bills this month</h2>
     <div class="tiles" id="bills"></div>
@@ -204,7 +213,7 @@
         const cell = document.createElement("td");
         cell.className = labels[i].className;
         cell.dataset.label = labels[i].textContent;
-        cell.textContent = value;
+        cell.append(value);
         row.append(cell);
       });
       return row;
@@ -238,6 +247,39 @@
     fill($("open-cases"), d.open.map((c) => [
       c.car, c.codes.length ? c.codes.join(", ") : words(c.symptom), words(c.first_guess), c.fixed ? words(c.fixed) : "None yet", caseState(c), c.grade ? words(c.grade) : "None yet", c.days_open
     ]), "No open cases.");
+  }
+
+  let androidEmails = [];
+
+  function deleteButton(request) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "link";
+    button.textContent = "Delete";
+    button.addEventListener("click", async () => {
+      if (button.textContent !== "Delete for good?") {
+        button.textContent = "Delete for good?";
+        return;
+      }
+      button.disabled = true;
+      try {
+        const answer = await fetch("/admin/tester_requests/" + request.id, { method: "DELETE", headers: { "X-Otto-Admin-Key": localStorage.getItem(KEY) } });
+        if (!answer.ok) throw new Error("the backend answered " + answer.status);
+        button.closest("tr").remove();
+      } catch (failure) {
+        button.disabled = false;
+        button.textContent = "Not deleted, try again";
+      }
+    });
+    return button;
+  }
+
+  function renderTesterRequests(requests) {
+    androidEmails = requests.filter((r) => r.phone === "Android").map((r) => r.email);
+    fill($("tester-requests"), requests.map((r) => [
+      new Date(r.asked_at).toLocaleDateString(), r.name, r.email, r.phone, r.car_year + " " + r.car_make, r.reason ?? "Not said", deleteButton(r)
+    ]), "Nobody has asked yet.");
+    $("copy-emails").hidden = !androidEmails.length;
   }
 
   function chart(parent, title, days, field, format) {
@@ -364,6 +406,9 @@
       }
       if (!answer.ok) throw new Error("the backend answered " + answer.status);
       render(await answer.json());
+      const requests = await fetch("/admin/tester_requests", { headers: { "X-Otto-Admin-Key": key }, cache: "no-store" });
+      if (!requests.ok) throw new Error("the backend answered " + requests.status + " for tester requests");
+      renderTesterRequests((await requests.json()).tester_requests);
       const bills = await fetch("/admin/bills", { headers: { "X-Otto-Admin-Key": key }, cache: "no-store" });
       if (!bills.ok) throw new Error("the backend answered " + bills.status + " for bills");
       renderBills(await bills.json());
@@ -392,6 +437,11 @@
     localStorage.setItem(KEY, key);
     $("key").value = "";
     load();
+  });
+  $("copy-emails").addEventListener("click", async () => {
+    await navigator.clipboard.writeText(androidEmails.join(", "));
+    $("copy-emails").textContent = "Copied";
+    setTimeout(() => { $("copy-emails").textContent = "Copy the Android emails"; }, 2000);
   });
   $("forget").addEventListener("click", () => {
     localStorage.removeItem(KEY);
