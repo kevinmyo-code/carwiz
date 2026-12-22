@@ -274,7 +274,7 @@ class GuestReadTest {
     }
 
     @Test
-    fun switchingBackSaysThatTheAdapterStillSitsInTheGuestCarUntilTheLinkDrops() = runTest {
+    fun afterSwitchingBackTheAdapterIsStillInTheGuestCarUntilTheLinkDrops() = runTest {
         val radio = FakeRadio()
         radio.replies = healthyCar + vinReply(corollaVin) + ("03" to "43010300")
         val callUp = MutableStateFlow(true)
@@ -282,17 +282,18 @@ class GuestReadTest {
         civicInTheGarage()
         watch.callOnGuest()
         watch.scanning.read(obdLink, look)
-        assertEquals(AdapterPlace.InTheGuestCar, watch.callOnOwnCar())
+        watch.callOnOwnCar()
+        assertEquals(AdapterPlace.GuestCar, watch.adapterPlace())
         callUp.value = false
         runCurrent()
-        assertEquals(AdapterPlace.InTheGuestCar, watch.callOnOwnCar())
+        assertEquals(AdapterPlace.GuestCar, watch.adapterPlace())
         radio.replies = healthyCar + vinReply(civicVin)
         radio.links.last().drop()
         runCurrent()
-        assertEquals(AdapterPlace.NotInAGuestCar, watch.callOnOwnCar())
+        assertEquals(AdapterPlace.NotReadYet, watch.adapterPlace())
         advanceTimeBy(1.minutes)
         assertEquals(LinkState.Connected(obdLink), watch.state.value)
-        assertEquals(AdapterPlace.NotInAGuestCar, watch.callOnOwnCar())
+        assertEquals(AdapterPlace.PickedCar, watch.adapterPlace())
     }
 
     @Test
@@ -303,7 +304,8 @@ class GuestReadTest {
         civicInTheGarage()
         watch.scanning.read(obdLink, civic)
         watch.callOnGuest()
-        assertEquals(AdapterPlace.NotInAGuestCar, watch.callOnOwnCar())
+        watch.callOnOwnCar()
+        assertEquals(AdapterPlace.PickedCar, watch.adapterPlace())
     }
 
     private fun TestScope.guidedWatch(radio: FakeRadio, callUp: Flow<Boolean> = flowOf(true)) = CarWatch(

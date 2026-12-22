@@ -57,16 +57,9 @@ internal fun Garage.carOn(linked: LinkedCar, lastRead: CarId?): CarId? = when (l
 
 internal fun Garage.givesNoVin(car: CarId): Boolean = car(car)?.givesItsVin() == false
 
-internal fun Garage.isAnotherCarThan(car: SavedCar, linked: LinkedCar, vinReadNow: Vin?): Boolean {
-    val vin = vinReadNow ?: linked.givenVin
-    val owner = vin?.let(::carWith)
-    return when {
-        owner != null -> owner.id != car.id
-        linked is LinkedCar.Guest -> true
-        vin != null -> car.vin != null
-        linked is LinkedCar.Named -> car(linked.car) != null && linked.car != car.id
-        else -> false
-    }
+internal fun Garage.isSameCar(one: LinkedCar, other: LinkedCar, lastRead: CarId?): Boolean {
+    val car = carOn(one, lastRead)
+    return car == carOn(other, lastRead) && (car != null || one.givenVin == other.givenVin)
 }
 
 private fun Garage.carThatGivesNoVin(lastRead: CarId?): CarId? =

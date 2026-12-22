@@ -84,7 +84,7 @@ class SimWorld(private val scenario: SimScenario) {
     private val setup = GarageAdapterSetup(BluetoothRequest(), { saved.garage.value }, watch.guided::connect)
     private val carTools = GarageCarTools(
         { carSnapshot(saved.garage.value, Clock.System.now(), UNITS) },
-        { adapterSeen(saved.garage.value, watch.state.value, watch.scanning.lastRefresh.value) },
+        { adapterSeen(saved.garage.value, watch.state.value, watch.adapterPlace()) },
         watch.live,
         GarageDetailsBook(saved, Clock.System::now) { CarId("sim-new-car") },
         GarageMaintenanceBook(saved, Clock.System::now),

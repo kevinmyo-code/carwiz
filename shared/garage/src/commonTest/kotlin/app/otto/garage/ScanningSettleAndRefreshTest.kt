@@ -195,7 +195,7 @@ class ScanningSettleAndRefreshTest {
         val scanning = scanning()
         scanning.refresh(obdLink)
         assertIs<ScanState.NewCar>(scanning.state.value)
-        assertEquals(RefreshRead.OtherCar, scanning.lastRefresh.value)
+        assertEquals(AdapterPlace.UnknownCar, scanning.onAdapter.place())
         scanning.dismiss()
         scanning.refresh(obdLink)
         assertEquals(ScanState.Idle, scanning.state.value)
@@ -213,7 +213,7 @@ class ScanningSettleAndRefreshTest {
         scanning.addCar("Cherokee")
         assertEquals(civicVin, saved.load().car(CarId("new"))?.vin)
         assertEquals(SelectedCar.Own(CarId("new")), saved.load().selected)
-        assertEquals(RefreshRead.OwnCar, scanning.lastRefresh.value)
+        assertEquals(AdapterPlace.PickedCar, scanning.onAdapter.place())
     }
 
     @Test
@@ -226,7 +226,7 @@ class ScanningSettleAndRefreshTest {
         scanning.onAdapter.linkDropped()
         outcome = ScanOutcome.Scanned(cloneProfile, carScan(stored = codes("P0420")))
         scanning.refresh(obdLink)
-        assertEquals(RefreshRead.VinNotRead, scanning.lastRefresh.value)
+        assertEquals(AdapterPlace.CarWithoutVin, scanning.onAdapter.place())
     }
 
     @Test

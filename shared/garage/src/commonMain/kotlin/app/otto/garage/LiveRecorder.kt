@@ -33,7 +33,7 @@ class LiveRecorder(private val time: TimeSource.WithComparableMarks, private val
     }
 
     fun forget() {
-        log("live samples forgotten: the call changed cars")
+        log("live samples forgotten: they are from another car")
         current.update { it.copy(samples = emptyMap()) }
     }
 

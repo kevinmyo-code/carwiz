@@ -99,8 +99,8 @@ class CodeClearer internal constructor(
     private suspend fun shutIfLinkCloses(gate: suspend () -> ClearGate): ClearGate = unlessLinkCloses(gate) ?: ClearGate.Shut(ClearRefusal.NotAnswering)
 
     private suspend fun codesGate(start: Start.Ready): ClearGate {
-        val vin = (start.adapter.vin() as? Reading.Read)?.value
-        if (start.garage.isAnotherCarThan(start.car, onAdapter.linked, vin)) return ClearGate.Shut(ClearRefusal.AnotherCar)
+        onAdapter.answered(start.adapter.vin())
+        if (onAdapter.place(start.garage) is AdapterPlace.AnotherCar) return ClearGate.Shut(ClearRefusal.AnotherCar)
         return when (val stored = start.adapter.codes(CodeKind.Stored)) {
             is Reading.NotRead -> ClearGate.Shut(ClearRefusal.NotAnswering)
             is Reading.Read if stored.value.isEmpty() -> ClearGate.Shut(ClearRefusal.NothingStored)

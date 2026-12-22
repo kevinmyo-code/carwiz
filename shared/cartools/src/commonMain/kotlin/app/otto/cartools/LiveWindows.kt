@@ -8,6 +8,7 @@ import app.otto.obd.LivePid
 import app.otto.obd.OxygenSensorLayout
 import app.otto.obd.Reading
 import app.otto.obd.ShownUnit
+import app.otto.voice.AdapterReads
 import app.otto.voice.LivePoint
 import app.otto.voice.LiveSeries
 import app.otto.voice.LiveState
@@ -23,6 +24,12 @@ fun liveWindow(live: CallLive, at: ComparableTimeMark, units: Units): LiveWindow
     },
     sweepTook = live.sweepTook,
 )
+
+fun LiveWindow.unlessHeldBack(reads: AdapterReads?): LiveWindow = when (reads) {
+    null, AdapterReads.ThisCar, AdapterReads.NoVin -> this
+    AdapterReads.NotReadYet -> LiveWindow(at, if (state is LiveState.Sampling) LiveState.Starting else state, emptyList())
+    is AdapterReads.AnotherCar -> LiveWindow(at, LiveState.InAnotherCar(reads), emptyList())
+}
 
 private fun state(status: LiveStatus, oxygenSensors: OxygenSensorLayout): LiveState = when (status) {
     LiveStatus.Off, LiveStatus.Asking -> LiveState.Starting

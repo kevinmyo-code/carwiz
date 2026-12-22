@@ -21,12 +21,7 @@ interface GuestReads {
 
     suspend fun movedToGuest()
 
-    suspend fun movedToOwnCar(): AdapterAfterGuest
-}
-
-enum class AdapterAfterGuest {
-    Free,
-    InTheGuestCar,
+    suspend fun movedToOwnCar()
 }
 
 sealed interface GuestRead {

@@ -6,13 +6,15 @@ import app.otto.obd.Reading
 import app.otto.obd.SinceClearedAsk
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.getAndUpdate
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 
 internal data class CallCarMark(val guestCalls: Int)
 
-class CarOnAdapter(private val garage: SavedGarage) {
+class CarOnAdapter(private val garage: SavedGarage, private val movedToAnotherCar: () -> Unit = {}) {
     private val record = MutableStateFlow(Record())
     private val saved: Garage get() = garage.garage.value ?: Garage()
 
@@ -20,9 +22,13 @@ class CarOnAdapter(private val garage: SavedGarage) {
 
     internal val lastRead: Flow<CarId?> = record.map { it.lastRead }.distinctUntilChanged()
 
+    internal val places: Flow<AdapterPlace> = combine(record, garage.garage) { record, saved -> record.place(saved ?: Garage()) }.distinctUntilChanged()
+
     internal val callMark: CallCarMark get() = record.value.mark
 
     internal val isGuests: Boolean get() = record.value.let { it.callOnGuest || it.car is LinkedCar.Guest }
+
+    internal fun place(garage: Garage = saved): AdapterPlace = record.value.place(garage)
 
     internal fun ownCar(): CarId? = record.value.ownCar(saved)
 
@@ -38,14 +44,18 @@ class CarOnAdapter(private val garage: SavedGarage) {
 
     internal fun linkOpened() = change { if (callOnGuest) LinkedCar.Guest(vin = null) else LinkedCar.NotHeard }
 
-    internal fun linkDropped() = change { LinkedCar.NotHeard }
+    internal fun linkDropped() = record.update { it.copy(car = LinkedCar.NotHeard, before = it.before ?: it.car) }
 
     internal fun reading(use: ScanUse, since: CallCarMark) =
         change { car.whenReading(if (mark == since) use else ScanUse.Guest(SinceClearedAsk.Skip), saved) }
 
     internal fun scannedFor(page: CarId) = change { car.scannedFor(page, saved) }
 
-    internal fun answered(vin: Reading<Vin>) = record.update { it.hearing(vin, saved) }
+    internal fun answered(vin: Reading<Vin>) {
+        val garage = saved
+        val last = record.getAndUpdate { it.hearing(vin, garage).copy(before = null) }
+        if (last.movedBefore(vin, garage)) movedToAnotherCar()
+    }
 
     internal fun readAsGuest(vin: Vin?) = record.update { it.withGuest(vin ?: it.car.givenVin) }
 
@@ -65,12 +75,19 @@ class CarOnAdapter(private val garage: SavedGarage) {
 
     private data class Record(
         val car: LinkedCar = LinkedCar.NotHeard,
+        val before: LinkedCar? = null,
         val lastRead: CarId? = null,
         val guestVins: Set<Vin> = emptySet(),
         val callOnGuest: Boolean = false,
         val mark: CallCarMark = CallCarMark(0),
     ) {
         fun ownCar(garage: Garage): CarId? = garage.carOn(car, lastRead)
+
+        fun place(garage: Garage): AdapterPlace =
+            if (before?.let { garage.placeOf(it, lastRead) } is AdapterPlace.AnotherCar) AdapterPlace.NotReadYet else garage.placeOf(car, lastRead)
+
+        fun movedBefore(vin: Reading<Vin>, garage: Garage): Boolean =
+            before != null && !garage.isSameCar(before, hearing(vin, garage).car, lastRead)
 
         fun withGuest(vin: Vin?) = copy(car = LinkedCar.Guest(vin), guestVins = guestVins + setOfNotNull(vin))
 

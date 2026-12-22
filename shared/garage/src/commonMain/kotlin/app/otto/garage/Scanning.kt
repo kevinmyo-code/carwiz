@@ -38,12 +38,9 @@ class Scanning(
     private val readsInFlight = MutableStateFlow(0)
     private val refreshesInFlight = MutableStateFlow(0)
     private val oneRead = Mutex()
-    private val refreshRead = MutableStateFlow(RefreshRead.OwnCar)
     private var offeredVin: Vin? = null
 
     val state: StateFlow<ScanState> = current.asStateFlow()
-
-    val lastRefresh: StateFlow<RefreshRead> = refreshRead.asStateFlow()
 
     suspend fun search(target: CarId?, pick: (List<NearbyAdapter>) -> NearbyAdapter? = { null }): SearchEnd =
         searches.search(target, readRunning = { readsInFlight.value > 0 }, pick)
@@ -118,7 +115,6 @@ class Scanning(
         garage.update { it.addScanned(id, name.ifBlank { UNNAMED_CAR }, offer.vin, offer.scan) }
         log("added car ${id.value}")
         onAdapter.named(id)
-        refreshRead.value = RefreshRead.OwnCar
         current.value = ScanState.Found(id)
     }
 
@@ -185,12 +181,10 @@ class Scanning(
 
     private suspend fun refreshed(adapter: NearbyAdapter, outcome: ScanOutcome.Scanned, mark: EraseMark, ask: RefreshAsk): ScanNow {
         val scan = heard(outcome.scan)
-        val (filing, read) = garage.editUnlessErasedSince(mark) { before ->
+        val filing = garage.editUnlessErasedSince(mark) { before ->
             val (after, filing) = before.refreshFiling(scan, onAdapter, ask)
-            val kept = if (filing == RefreshFiling.KeptOut) before else after.rememberAdapter(adapter.address, outcome.profile)
-            kept to (filing to kept.refreshRead(scan, filing))
+            (if (filing == RefreshFiling.KeptOut) before else after.rememberAdapter(adapter.address, outcome.profile)) to filing
         } ?: return ScanNow.NotFiled
-        read?.let { refreshRead.value = it }
         return when (filing) {
             RefreshFiling.KeptOut -> ScanNow.NotFiled.also { log("refresh dropped: the link reads a guest car, or the user picked another car") }
             RefreshFiling.CodesNotRead -> ScanNow.CodesNotRead.also { log("refresh filed nothing: the stored codes were not read") }
@@ -271,10 +265,7 @@ class Scanning(
             is Received.Saved -> onAdapter.named(received.car)
             is Received.UnknownCar -> onAdapter.unclaimed()
         }
-        if (received is Received.Saved) {
-            refreshRead.value = RefreshRead.OwnCar
-            logOdometerWithoutVin(scan, received.car)
-        }
+        if (received is Received.Saved) logOdometerWithoutVin(scan, received.car)
         current.value = when (received) {
             is Received.Saved -> ScanState.Found(received.car)
             is Received.UnknownCar -> ScanState.NewCar(received.scan, received.couldBe)

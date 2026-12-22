@@ -45,7 +45,7 @@ class CarWatch(
     private val log: DebugLog = DebugLog.Off,
     suspendsOffScreen: Boolean = false,
 ) {
-    private val onAdapter = CarOnAdapter(garage)
+    private val onAdapter = CarOnAdapter(garage, ::forgetCallReads)
 
     private val link = AdapterLink(
         radio,
@@ -116,6 +116,7 @@ class CarWatch(
         scope.launch { odometer.run(callUp, link.ready) }
         scope.launch { drive.run(link.state, link.ready) }
         scope.launch { callUp.collect { up -> if (!up) onAdapter.callOnOwnCar() } }
+        scope.launch { onAdapter.places.collect { if (it == AdapterPlace.NotReadYet) forgetCallReads() } }
     }
 
     private suspend fun keepHeld(hold: SavedHold) {
@@ -141,12 +142,12 @@ class CarWatch(
         forgetCallReads()
     }
 
-    suspend fun callOnOwnCar(): AdapterPlace {
+    suspend fun callOnOwnCar() {
         forgetCallReads()
         onAdapter.callOnOwnCar()
-        val guestLink = link.ready.value != null && onAdapter.isGuests
-        return if (guestLink) AdapterPlace.InTheGuestCar else AdapterPlace.NotInAGuestCar
     }
+
+    fun adapterPlace(): AdapterPlace = onAdapter.place()
 
     suspend fun scanNow(car: CarId): ScanNow {
         val adapter = link.state.value.takeUnless { it is LinkState.Paused }?.heldAdapter ?: return ScanNow.NoAdapter
