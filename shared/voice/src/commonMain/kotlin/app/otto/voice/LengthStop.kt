@@ -10,11 +10,11 @@ internal class LengthStop(length: ReplyLength?) {
 
     fun feed(text: String): String = buildString { text.forEach { append(step(it)) } }
 
-    fun end(): String = sentences.flush()?.takeIf { stopped }?.let(::onlyADanger).orEmpty()
+    fun end(): String = sentences.flush()?.takeIf { stopped }?.let(::onlyIfItWarns).orEmpty()
 
     private fun step(char: Char): String {
         val ended = sentences.feed(char.toString()).singleOrNull()
-        if (stopped) return ended?.let(::onlyADanger)?.plus(char).orEmpty()
+        if (stopped) return ended?.let(::onlyIfItWarns)?.plus(char).orEmpty()
         if (ended != null) {
             saidWords += wordsIn(ended)
             stopped = stopAfterWords != null && saidWords >= stopAfterWords
@@ -22,8 +22,8 @@ internal class LengthStop(length: ReplyLength?) {
         return char.toString()
     }
 
-    private fun onlyADanger(sentence: String): String? {
-        if (SafetyCondition.namedIn(sentence)) return sentence
+    private fun onlyIfItWarns(sentence: String): String? {
+        if (SafetyCondition.namedIn(sentence) || SafetyWarning.heardIn(sentence)) return sentence
         droppedWords += wordsIn(sentence)
         return null
     }
