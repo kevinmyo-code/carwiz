@@ -14,10 +14,9 @@ private val ATX13_TRANSFER_CASE_CARS = B46_B48_CARS.named("330i").madeIn(2019..2
     B_SERIES_CARS.named("530i", "540i", "740i", "740Li", "840i").madeIn(2016..2020).onlyXDrive() +
     B_SERIES_CARS.named("M340i", "X3", "X4", "X5", "X6", "X7").madeIn(2018..2020)
 private val CORRODED_LEVEL_SENSOR_CARS = B_SERIES_CARS.named("X3", "X4", "X5", "X6", "X7").madeIn(2018..2022)
-private val FLAT_BATTERY_CARS = B_SERIES_CARS.named("X3", "X4").madeIn(2018..2021) + B_SERIES_CARS.named("330i").madeIn(2019..2022) +
-    B_SERIES_CARS.named("740i", "740Li", "M340i", "X7").madeIn(2016..2022) + B_SERIES_CARS.named("230i", "M240i").madeIn(2022..2022) +
-    B_SERIES_CARS.named("X5", "X6").madeIn(2019..2023) + B_SERIES_CARS.named("430i", "M440i").madeIn(2021..2023) +
-    B_SERIES_CARS.named("530i", "540i").madeIn(2017..2023)
+private val FLAT_BATTERY_CARS = B_SERIES_CARS.named("X3", "X4").madeIn(2021..2021) +
+    B_SERIES_CARS.named("330i", "M340i", "740i", "740Li", "X7").madeIn(2021..2022) + B_SERIES_CARS.named("230i", "M240i").madeIn(2022..2022) +
+    B_SERIES_CARS.named("430i", "M440i", "530i", "540i", "X5", "X6").madeIn(2021..2023)
 
 private fun List<CarMatch>.onlyXDrive(): List<CarMatch> = mapNotNull { match ->
     val kept = match.models.filter { it.endsWith(" xDrive") }.toSet()
@@ -48,7 +47,7 @@ internal val BMW_B_SERIES_CHECK_GUIDES: List<RepairGuide> = listOf(
             "Raise the front on ramps or jack stands, and take off the panel under the engine if it blocks your view.",
             "Find the link: a short aluminum arm from the bottom of the engine to the subframe, the metal frame under it.",
             "Look at the engine end. A gap of up to 2 millimeters in the bushing is normal. Metal that touches or has rubbed the oil pan is not.",
-            "Look at the subframe end. Cracks up to 10 millimeters long are normal. A longer crack, or rubber that has come apart, means a new link.",
+            "Look at the subframe end. Cracks up to 10 millimeters long are normal. A gap beside the rubber is normal too. A longer crack, or rubber that has torn apart, means a new link.",
             "If neither end fails, leave the link alone and look for the noise somewhere else.",
             "If it fails, fit a link with index 02 or higher. Use the factory torque, and new bolts where BMW calls for them.",
             "Refit the panel, lower the car, and repeat the same slow drive.",
@@ -73,25 +72,23 @@ internal val BMW_B_SERIES_CHECK_GUIDES: List<RepairGuide> = listOf(
             "Plastic trim tools",
             "Screwdriver or Torx bits for the filter cover. Check yours",
             "Flashlight",
-            "Sharp knife and a ruler",
-            "Silicone spray",
             "Towels",
         ),
         parts = listOf(
-            "Drain hose, BMW 64119262789 or 64119139887. Match it to your VIN",
-            "Retaining ring, BMW 64119262790, if the old one is damaged",
+            "None for the check",
+            "If the drain hose is bad: BMW 64119262789 or 64119139887, matched to your VIN, and retaining ring 64119262790 if the old one is damaged",
         ),
         steps = listOf(
             "Touch the liquid. Clear water with no smell fits this. If it's sticky, colored, or sweet, it's coolant, so stop here.",
             "Take the cabin filter out from the passenger side. Next to it, find the cover of the fresh air intake and its two screws.",
-            "Loosen both screws. Press the cover fully home with your fingers, and hold it there while you tighten screw one, then screw two.",
+            "Loosen both screws. Press the cover fully home with your fingers, and hold it there. Tighten the screw next to the filter slot first, then the other one.",
             "Refit the filter. Then take off the trim panel on the passenger side of the center console, down in the footwell.",
             "Press the carpet down with a plastic lever until you see the drain hose where it leaves the air box.",
-            "Look for a hose that is loose at the air box, twisted, squashed, or cut. Replace it if it is.",
-            "BMW shortens the hose even when it looks fine. Pull it out and cut about 30 millimeters off the lower end, so the heat shield can't block it.",
-            "Put silicone spray on the top of the hose. Push it on fully, parallel to the floor, with no twist.",
-            "Park outside and run the air conditioning on a warm day. Check that water drips under the car and none comes inside.",
-            "Refit the trim. Then run the heater on its hottest setting for 15 to 20 minutes to help dry the carpet.",
+            "Look at the top of the hose. It should sit flat, parallel to the floor. Loose, tilted, twisted, or folded means it needs replacing.",
+            "Park outside and run the air conditioning on a warm, humid day. Water should drip under the car, and none should come inside.",
+            "If the hose is bad, or little water drips outside, have a shop do the rest. The heat shield and the exhaust have to come loose under the car to reach it.",
+            "Show the shop BMW bulletin SI B64 04 16. BMW cuts a slit about 30 millimeters long in the lower end of the hose, so the heat shield can't block it.",
+            "Refit the trim. Once the leak is fixed, run the heater on its hottest setting for 15 to 20 minutes to help dry the carpet.",
         ),
         cautions = listOf(
             "The airbag wiring runs near this trim. Don't unplug or pull on any yellow connector.",
@@ -99,7 +96,7 @@ internal val BMW_B_SERIES_CHECK_GUIDES: List<RepairGuide> = listOf(
             "The filter cover fix is for cars built up to October 20, 2020.",
             "A blocked sunroof drain or a door seal can also wet the carpet. If it only happens after rain, look there.",
         ),
-        source = "https://static.nhtsa.gov/odi/tsbs/2020/MC-10172500-9999.pdf",
+        source = "https://static.nhtsa.gov/odi/tsbs/2022/MC-10212525-9999.pdf",
     ),
     RepairGuide(
         id = "bseries-no-start-below-freezing",
@@ -117,8 +114,8 @@ internal val BMW_B_SERIES_CHECK_GUIDES: List<RepairGuide> = listOf(
             "Listen as you press start. If the engine turns over but won't catch, this is a different problem.",
             "Look at the lights. If they're dim or go out when you press start, check the battery first.",
             "Read the build date on the label in the driver's door opening. BMW's bulletin covers cars built through the end of February 2019.",
-            "Let the whole car warm above freezing, in a garage or later in the day, and try again. If it starts right away, this fits.",
             "Give a BMW dealer your VIN and ask about any open starter recall. On a 2019 330i or Z4, recall 25V-636 replaces the starter for free.",
+            "Wait until the whole car has warmed above freezing, such as later in the day, and try again. If it starts right away, this fits.",
             "If no recall is open, have a shop read the codes. Look for 930730, 804095, or 33AE00, all about the starter's supply.",
             "Show the shop BMW bulletin SI B12 03 19. The fix is a revised starter, and the shop picks it by the brand and index on the old one.",
         ),
@@ -174,8 +171,8 @@ internal val BMW_B_SERIES_CHECK_GUIDES: List<RepairGuide> = listOf(
         ),
         steps = listOf(
             "Let the car sit overnight on level ground, so the engine is fully cold.",
-            "Open the hood and find the coolant tank. Some of these cars have a second, smaller tank, so look at both.",
-            "Compare the level with the marks on the tank.",
+            "Open the hood and find the coolant tank. If there's a second, smaller tank, look at that one too.",
+            "Compare the level with the marks. If they're inside the filler neck, open the cap slowly, and only with the engine fully cold.",
             "If it's low, the message is right. Top up with the coolant BMW lists for your car, and look for the leak instead.",
             "If the level is good, find the plug on the level sensor in the tank.",
             "Switch the car off, unplug the sensor, and use the mirror to look at the pins on both sides for green or white crust.",
@@ -186,7 +183,7 @@ internal val BMW_B_SERIES_CHECK_GUIDES: List<RepairGuide> = listOf(
         cautions = listOf(
             "Never open the coolant tank on a hot engine. It can spray and scald you.",
             "If the temperature climbs or steam shows, stop the engine, whatever the level looked like.",
-            "If the message shows up only at 5 degrees Fahrenheit or colder, look for a leak at the quick connectors on the coolant hoses. BMW found those too.",
+            "If the message shows up only at 5 degrees Fahrenheit or colder, look for a leak at the quick connectors on the coolant hoses. BMW found those on cars built up to March 2019.",
             "Coolant is poisonous to pets and children. Wipe up every drop.",
         ),
         source = "https://static.nhtsa.gov/odi/tsbs/2024/MC-10249425-0001.pdf",
@@ -196,7 +193,7 @@ internal val BMW_B_SERIES_CHECK_GUIDES: List<RepairGuide> = listOf(
         id = "bseries-battery-goes-flat",
         title = "Battery that keeps going flat while parked",
         cars = FLAT_BATTERY_CARS,
-        signs = "The 12-volt battery goes flat while the car is parked, or the car won't wake up in the morning. On these cars BMW found " +
+        signs = "The 12-volt battery goes flat while the car is parked, or the car won't wake up in the morning. On many of these cars BMW found " +
             "software that keeps the transmission's computer awake after you switch off. There is a free recall for many of " +
             "them, so check that before you buy a battery.",
         difficulty = Difficulty.Easy,
@@ -205,14 +202,14 @@ internal val BMW_B_SERIES_CHECK_GUIDES: List<RepairGuide> = listOf(
         parts = listOf("None for the check"),
         steps = listOf(
             "Unplug anything you added, such as a dash camera, a phone charger, or a scan adapter, and see if the battery still goes flat.",
-            "Charge the battery fully. Use the charging points in your owner's manual, because the battery is not always under the hood.",
+            "Charge the battery fully, at the charging points in your owner's manual. Keep the hood open while it charges, because a 48-volt battery can't charge with the hood closed.",
             "Read the build date on the label in the driver's door opening.",
             "Give a BMW dealer your VIN and ask if emissions recall 23E-A01 is open. It reprograms the transmission's computer for free.",
             "Don't rely on the government recall site for this one. It doesn't list emissions recalls.",
-            "If a red battery message came up on a 2020 or 2021 car, ask about emissions recall 21E-A01 too. It covers the 12-volt battery's own software.",
-            "If neither recall is open, ask the shop to look for code 80402F, and show them BMW bulletin SI B61 01 23. The fix is the same kind of software update.",
+            "If a red battery message came up on a 2021 car, ask about emissions recall 21E-A01 too. It covers the 12-volt battery's own software.",
+            "If neither recall is open, ask the shop to look for code 80402F, and show them BMW bulletin SI B61 01 23. It covers cars with the energy recovery option, 1CE, and the fix is the same kind of software update.",
             "If the software is current, have the battery tested, and have the shop measure what draws power while the car sleeps.",
-            "If the battery failed the test, fit the same type and size, and have it registered to the car.",
+            "If the battery failed the test, fit the same type and size. Have it registered only after the cause is found, because registering it erases the power history the shop needs.",
         ),
         cautions = listOf(
             "Take off rings and metal watch bands before you touch the battery, and keep sparks away from it.",
