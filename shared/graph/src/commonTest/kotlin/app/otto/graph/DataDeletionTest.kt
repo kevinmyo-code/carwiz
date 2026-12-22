@@ -1,34 +1,30 @@
-package app.otto.privacy
+package app.otto.graph
 
 import app.otto.backend.BackendInstallRemoval
 import app.otto.backend.BackendRefused
+import app.otto.backend.Http
+import app.otto.backend.HttpAnswer
+import app.otto.backend.HttpRequest
 import app.otto.backend.InstallToken
-import app.otto.backend.MemoryTokenStore
-import app.otto.backend.OkHttpCalls
+import app.otto.backend.TokenStore
+import app.otto.backend.TransportException
 import app.otto.obd.DebugLog
-import java.security.GeneralSecurityException
-import java.security.ProviderException
-import java.util.concurrent.TimeUnit
-import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
-import okhttp3.OkHttpClient
-import okhttp3.mockwebserver.MockResponse
-import okhttp3.mockwebserver.MockWebServer
-import okhttp3.mockwebserver.SocketPolicy
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class DataDeletionTest {
-    private val server = MockWebServer().apply { start() }
-    private val store = MemoryTokenStore("old-token")
+    private val server = FakeServer()
+    private val steps = mutableListOf<String>()
+    private val store = FailingTokenStore("old-token")
     private var registrations = 0
     private var registrationFails = false
     private val token = InstallToken(store, CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)) {
@@ -40,72 +36,61 @@ class DataDeletionTest {
     private var phoneClears = true
     private var callRunning = false
 
-    private val deletion = DataDeletion(
+    private val unsent = object : UnsentUploads {
+        override suspend fun <T> held(work: suspend () -> T): T {
+            steps += "held"
+            return work().also { steps += "released" }
+        }
+
+        override suspend fun withhold() {
+            steps += "withheld"
+        }
+    }
+
+    private val deletion = deletionOf(token)
+
+    private fun deletionOf(token: InstallToken) = DataDeletion(
         token,
-        BackendInstallRemoval(OkHttpCalls(OkHttpClient.Builder().readTimeout(2, TimeUnit.SECONDS).build()), server.url("/").toString()),
+        BackendInstallRemoval(server, "https://otto.test"),
         phone = {
+            steps += "phone"
             phoneDeletions++
             phoneClears
         },
+        unsent,
         callRunning = { callRunning },
         log = DebugLog.Off,
+        io = Dispatchers.Unconfined,
     )
-
-    @AfterTest
-    fun stop() = server.shutdown()
 
     @Test
     fun theServerDeletesFirstThenThePhoneThenAFreshInstallIsRegistered() = runTest {
-        server.enqueue(MockResponse().setResponseCode(204))
+        server.answer(204)
         assertEquals(DeletionEnd.Deleted(ServerPart.Deleted), deletion.delete())
-        val request = checkNotNull(server.takeRequest(5, TimeUnit.SECONDS))
-        assertEquals("DELETE /install Bearer old-token", "${request.method} ${request.path} ${request.getHeader("Authorization")}")
+        val request = server.sent.single()
+        assertEquals("Delete https://otto.test/install Bearer old-token", "${request.method} ${request.url} ${request.headers["Authorization"]}")
         assertEquals(1, phoneDeletions)
         assertEquals("fresh-token-1", store.token)
     }
 
     @Test
-    fun theWholeDeletionRunsWhileTranscriptUploadsAreHeld() = runTest {
-        val steps = mutableListOf<String>()
-        val held = DataDeletion(
-            token,
-            BackendInstallRemoval(OkHttpCalls(OkHttpClient()), server.url("/").toString()),
-            phone = { true.also { steps += "phone" } },
-            callRunning = { false },
-            log = DebugLog.Off,
-            uploadsHeld = { work ->
-                steps += "held"
-                work().also { steps += "released" }
-            },
-        )
-        server.enqueue(MockResponse().setResponseCode(204))
-        assertEquals(DeletionEnd.Deleted(ServerPart.Deleted), held.delete())
+    fun theWholeDeletionRunsWhileUploadsAreHeld() = runTest {
+        server.answer(204)
+        assertEquals(DeletionEnd.Deleted(ServerPart.Deleted), deletion.delete())
         assertEquals(listOf("held", "phone", "released"), steps)
     }
 
     @Test
-    fun aPhoneThatCouldNotClearWithholdsCallsNotSentYetBeforeUploadsResume() = runTest {
-        val steps = mutableListOf<String>()
-        val held = DataDeletion(
-            token,
-            BackendInstallRemoval(OkHttpCalls(OkHttpClient()), server.url("/").toString()),
-            phone = { false.also { steps += "phone" } },
-            callRunning = { false },
-            log = DebugLog.Off,
-            uploadsHeld = { work ->
-                steps += "held"
-                work().also { steps += "released" }
-            },
-            withholdUnsent = { true.also { steps += "withheld" } },
-        )
-        server.enqueue(MockResponse().setResponseCode(204))
-        assertEquals(DeletionEnd.NotDone.PhoneNotCleared(ServerPart.Deleted), held.delete())
+    fun aPhoneThatCouldNotClearWithholdsWhatIsNotSentYetBeforeUploadsResume() = runTest {
+        phoneClears = false
+        server.answer(204)
+        assertEquals(DeletionEnd.NotDone.PhoneNotCleared(ServerPart.Deleted), deletion.delete())
         assertEquals(listOf("held", "phone", "withheld", "released"), steps)
     }
 
     @Test
     fun anInstallTheServerNoLongerKnowsCountsAsDeleted() = runTest {
-        server.enqueue(MockResponse().setResponseCode(401))
+        server.answer(401)
         assertEquals(DeletionEnd.Deleted(ServerPart.Deleted), deletion.delete())
         assertEquals(1, phoneDeletions)
         assertEquals("fresh-token-1", store.token)
@@ -113,14 +98,14 @@ class DataDeletionTest {
 
     @Test
     fun aLostConnectionKeepsEveryThingOnThePhone() = runTest {
-        server.enqueue(MockResponse().setSocketPolicy(SocketPolicy.DISCONNECT_AT_START))
+        server.unreachable = true
         assertEquals(DeletionEnd.NotDone.ServerNotReached, deletion.delete())
         assertNothingDeletedOnThePhone()
     }
 
     @Test
     fun aServerErrorKeepsEverythingOnThePhone() = runTest {
-        server.enqueue(MockResponse().setResponseCode(503))
+        server.answer(503)
         assertEquals(DeletionEnd.NotDone.ServerNotReached, deletion.delete())
         assertNothingDeletedOnThePhone()
     }
@@ -129,17 +114,17 @@ class DataDeletionTest {
     fun aRunningCallRefusesTheDeleteBeforeTheServerHearsOfIt() = runTest {
         callRunning = true
         assertEquals(DeletionEnd.NotDone.CallRunning, deletion.delete())
-        assertEquals(0, server.requestCount)
+        assertEquals(0, server.sent.size)
         assertNothingDeletedOnThePhone()
     }
 
     @Test
     fun aPhoneThatCouldNotClearKeepsTheOldTokenSoATryAgainFinishes() = runTest {
-        server.enqueue(MockResponse().setResponseCode(204))
+        server.answer(204)
         phoneClears = false
         assertEquals(DeletionEnd.NotDone.PhoneNotCleared(ServerPart.Deleted), deletion.delete())
         assertEquals("old-token", store.token)
-        server.enqueue(MockResponse().setResponseCode(401))
+        server.answer(401)
         phoneClears = true
         assertEquals(DeletionEnd.Deleted(ServerPart.Deleted), deletion.delete())
         assertEquals(2, phoneDeletions)
@@ -148,7 +133,7 @@ class DataDeletionTest {
 
     @Test
     fun aFreshInstallThatCannotRegisterYetRegistersOnTheNextUse() = runTest {
-        server.enqueue(MockResponse().setResponseCode(204))
+        server.answer(204)
         registrationFails = true
         assertEquals(DeletionEnd.Deleted(ServerPart.Deleted), deletion.delete())
         assertEquals(null, store.token)
@@ -160,7 +145,7 @@ class DataDeletionTest {
     fun aPhoneThatNeverRegisteredDeletesOnlyOnThePhone() = runTest {
         store.token = null
         assertEquals(DeletionEnd.Deleted(ServerPart.NoInstallKnown), deletion.delete())
-        assertEquals(0, server.requestCount)
+        assertEquals(0, server.sent.size)
         assertEquals(1, phoneDeletions)
     }
 
@@ -169,7 +154,7 @@ class DataDeletionTest {
         store.token = null
         phoneClears = false
         assertEquals(DeletionEnd.NotDone.PhoneNotCleared(ServerPart.NoInstallKnown), deletion.delete())
-        assertEquals(0, server.requestCount)
+        assertEquals(0, server.sent.size)
     }
 
     @Test
@@ -181,7 +166,7 @@ class DataDeletionTest {
 
     @Test
     fun aTokenThatCannotBeClearedStillReportsTheDeleteAndSaysTheOldTokenStayed() = runTest {
-        server.enqueue(MockResponse().setResponseCode(204))
+        server.answer(204)
         store.clearFails = IllegalStateException("the install token could not be saved")
         assertEquals(DeletionEnd.Deleted(ServerPart.Deleted, oldTokenKept = true), deletion.delete())
         assertEquals(1, phoneDeletions)
@@ -191,46 +176,38 @@ class DataDeletionTest {
 
     @Test
     fun aKeystoreFailureWhileSavingTheFreshTokenStillReportsTheDelete() = runTest {
-        server.enqueue(MockResponse().setResponseCode(204))
-        store.writeFails = GeneralSecurityException("keystore key is gone")
+        server.answer(204)
+        store.writeFails = IllegalStateException("keystore key is gone")
         assertEquals(DeletionEnd.Deleted(ServerPart.Deleted), deletion.delete())
         assertEquals(null, store.token)
     }
 
     @Test
     fun aTokenThatCannotBeReadDeletesNothing() = runTest {
-        store.readFails = ProviderException("keystore is locked")
+        store.readFails = IllegalStateException("keystore is locked")
         assertEquals(DeletionEnd.NotDone.TokenUnreadable, deletion.delete())
-        assertEquals(0, server.requestCount)
+        assertEquals(0, server.sent.size)
         assertEquals(0, phoneDeletions)
     }
 
     @Test
-    fun aDeletionDuringAFirstRegistrationWaitsAndRemovesTheNewInstallFromTheServer() = runBlocking {
+    fun aDeletionDuringAFirstRegistrationWaitsAndRemovesTheNewInstallFromTheServer() = runTest {
         store.token = null
-        val registrationStarted = CompletableDeferred<Unit>()
         val registrationAnswers = CompletableDeferred<Unit>()
-        val firstUse = InstallToken(store, CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)) {
-            registrationStarted.complete(Unit)
+        val firstUse = InstallToken(store, backgroundScope) {
             registrationAnswers.await()
             "fresh-token-${++registrations}"
         }
-        val during = DataDeletion(
-            firstUse,
-            BackendInstallRemoval(OkHttpCalls(OkHttpClient()), server.url("/").toString()),
-            phone = { true.also { phoneDeletions++ } },
-            callRunning = { false },
-            log = DebugLog.Off,
-        )
-        server.enqueue(MockResponse().setResponseCode(204))
-        val registering = launch(Dispatchers.Default) { firstUse.value() }
-        registrationStarted.await()
-        val deleting = async(Dispatchers.Default) { during.delete() }
-        delay(100)
+        server.answer(204)
+        val registering = async { firstUse.value() }
+        runCurrent()
+        val deleting = async { deletionOf(firstUse).delete() }
+        runCurrent()
+        assertEquals(0, server.sent.size)
         registrationAnswers.complete(Unit)
         assertEquals(DeletionEnd.Deleted(ServerPart.Deleted), deleting.await())
-        registering.join()
-        assertEquals("Bearer fresh-token-1", checkNotNull(server.takeRequest(5, TimeUnit.SECONDS)).getHeader("Authorization"))
+        assertEquals("fresh-token-1", registering.await())
+        assertEquals("Bearer fresh-token-1", server.sent.single().headers["Authorization"])
         assertEquals("fresh-token-2", store.token)
     }
 
@@ -238,5 +215,40 @@ class DataDeletionTest {
         assertEquals(0, phoneDeletions)
         assertEquals("old-token", store.token)
         assertEquals(0, registrations)
+    }
+}
+
+private class FakeServer : Http {
+    val sent = mutableListOf<HttpRequest>()
+    var unreachable = false
+    private val answers = ArrayDeque<HttpAnswer>()
+
+    fun answer(status: Int) = answers.addLast(HttpAnswer(status, ""))
+
+    override suspend fun send(request: HttpRequest): HttpAnswer {
+        sent += request
+        if (unreachable) throw TransportException("the connection dropped", null)
+        return answers.removeFirst()
+    }
+}
+
+private class FailingTokenStore(var token: String?) : TokenStore {
+    var readFails: Exception? = null
+    var writeFails: Exception? = null
+    var clearFails: Exception? = null
+
+    override fun read(): String? {
+        readFails?.let { throw it }
+        return token
+    }
+
+    override fun write(token: String) {
+        writeFails?.let { throw it }
+        this.token = token
+    }
+
+    override fun clear() {
+        clearFails?.let { throw it }
+        token = null
     }
 }
