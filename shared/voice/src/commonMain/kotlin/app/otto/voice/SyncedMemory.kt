@@ -5,6 +5,7 @@ import app.otto.sync.KeptParts
 import app.otto.sync.PartKey
 import app.otto.sync.PartsChange
 import app.otto.sync.StoreName
+import app.otto.sync.SyncMarks
 import app.otto.sync.SyncedStore
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Instant
@@ -31,6 +32,8 @@ class SyncedMemory(private val book: MemoryBook, private val cars: AccountCars, 
         val names = carNames() ?: return false
         return book.sync { kept, now -> kept.changed(names, now, change) }
     }
+
+    override suspend fun remark(change: (SyncMarks?) -> SyncMarks?): Boolean = book.sync { kept, _ -> change(kept.marks)?.let { kept.copy(marks = it) } }
 
     private suspend fun carNames(): CarNames? = try {
         cars.read()

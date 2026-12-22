@@ -8,6 +8,7 @@ import app.otto.sync.KeptParts
 import app.otto.sync.PartKey
 import app.otto.sync.PartsChange
 import app.otto.sync.StoreName
+import app.otto.sync.SyncMarks
 import app.otto.sync.SyncedStore
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.flow.Flow
@@ -40,6 +41,11 @@ class SyncedGarage(private val saved: SavedGarage, private val log: DebugLog, pr
         }
         if (written) tellGoneCars()
         return written
+    }
+
+    override suspend fun remark(change: (SyncMarks?) -> SyncMarks?): Boolean {
+        kept() ?: return false
+        return saved.sync { before -> change(before.marks)?.let { before.copy(marks = it) } }
     }
 
     private suspend fun kept(): KeptGarage? = try {

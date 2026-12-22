@@ -65,6 +65,18 @@ class MemorySyncMarksTest {
     }
 
     @Test
+    fun remarkingChangesTheMarksAloneAndNullLeavesThem() = runTest {
+        val phone = MemoryPhone()
+        phone.take(fact)
+        assertTrue(phone.synced.remark { it?.copy(signedOut = true) })
+        val reopened = phone.reopened()
+        assertEquals(someMarks.copy(signedOut = true), reopened.marks())
+        assertEquals(fact, reopened.parts())
+        assertEquals(false, phone.synced.remark { null })
+        assertEquals(2, phone.file.writes)
+    }
+
+    @Test
     fun everySaveByACallOrTheUserKeepsTheMarks() = runTest {
         val phone = MemoryPhone()
         phone.take(fact)
@@ -176,7 +188,7 @@ class MemorySyncMarksTest {
 
     @Test
     fun marksThatCannotBeReadAreDroppedAndTheMemoriesLoad() = runTest {
-        listOf("5", "\"x\"", "[]", """{"account":"user-1"}""", MARKS.replace("7", "\"seven\""), MARKS.replace("\"digest-1\"", "{}")).forEach { broken ->
+        listOf("5", "\"x\"", "[]", """{"keyId":"key-1"}""", MARKS.replace("7", "\"seven\""), MARKS.replace("\"digest-1\"", "{}")).forEach { broken ->
             val phone = MemoryPhone(file(broken))
             assertNull(phone.marks(), broken)
             assertEquals(fact, phone.parts(), broken)

@@ -30,4 +30,6 @@ interface SyncedStore {
     suspend fun read(): KeptParts?
 
     suspend fun update(arriving: Arriving, change: (KeptParts) -> PartsChange?): Boolean
+
+    suspend fun remark(change: (SyncMarks?) -> SyncMarks?): Boolean
 }

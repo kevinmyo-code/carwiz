@@ -65,6 +65,16 @@ class FakeStore(
         return true
     }
 
+    override suspend fun remark(change: (SyncMarks?) -> SyncMarks?): Boolean {
+        beforeUpdate()
+        yield()
+        val marks = change(kept.marks) ?: return false
+        if (!canSave) return false
+        kept = kept.copy(marks = marks)
+        saves++
+        return true
+    }
+
     fun edit(key: PartKey, part: JsonElement) = change(parts + (key to rendered(part)))
 
     fun delete(key: PartKey) = change(parts.filterKeys { it != key && ownerOf(it) != key })

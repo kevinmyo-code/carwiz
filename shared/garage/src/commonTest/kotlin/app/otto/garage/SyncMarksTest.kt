@@ -51,6 +51,20 @@ class SyncMarksTest {
     }
 
     @Test
+    fun remarkingChangesTheMarksAloneAndNullLeavesThem() = runTest {
+        val phone = SyncedPhone()
+        phone.take(car)
+        assertTrue(phone.synced.remark { it?.copy(signedOut = true) })
+        val reopened = phone.reopened()
+        assertEquals(someMarks.copy(signedOut = true), reopened.marks())
+        assertEquals(car, reopened.parts())
+        assertEquals(false, phone.synced.remark { null })
+        assertEquals(2, phone.file.writes)
+        phone.file.full = true
+        assertEquals(false, phone.synced.remark { SyncMarks("user-2") })
+    }
+
+    @Test
     fun aSaveByTheUserKeepsTheMarks() = runTest {
         val phone = SyncedPhone()
         phone.take(car)
@@ -79,7 +93,7 @@ class SyncMarksTest {
 
     @Test
     fun marksThatCannotBeReadAreDroppedAndTheUserSeesNoProblem() = runTest {
-        listOf("5", """{"account":"user-1"}""", MARKS.replace("7", "\"seven\"")).forEach { broken ->
+        listOf("5", """{"keyId":"key-1"}""", MARKS.replace("7", "\"seven\"")).forEach { broken ->
             val phone = SyncedPhone(MemoryFile("""{"cars":[{"id":"a","name":"A"}],"introduced":true,"sync":$broken}"""))
             assertNull(phone.marks())
             assertEquals(listOf("A"), phone.garage().cars.map { it.name })
