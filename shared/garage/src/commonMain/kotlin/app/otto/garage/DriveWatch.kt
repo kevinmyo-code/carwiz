@@ -61,11 +61,12 @@ class DriveWatch(private val time: TimeSource.WithComparableMarks, private val r
     }
 
     private suspend fun readWhileDriving(ready: ReadyAdapter) {
+        val vinAsks = VinAsks()
         try {
             while (true) {
                 val readsBegan = time.markNow()
                 coroutineScope {
-                    val codeReads = launch { readCodesOfTheCar(ready) }
+                    val codeReads = launch { readCodesOfTheCar(ready, vinAsks) }
                     readLive(ready)
                     codeReads.cancel()
                 }
@@ -86,29 +87,35 @@ class DriveWatch(private val time: TimeSource.WithComparableMarks, private val r
         while (true) delay(read() ?: return)
     }
 
-    private suspend fun readCodesOfTheCar(ready: ReadyAdapter) {
-        var vinRead = false
+    private suspend fun readCodesOfTheCar(ready: ReadyAdapter, vinAsks: VinAsks) {
         repeatAfter {
-            if (!vinRead) vinRead = followCar(ready)
-            readCodes(ready)
+            val asked = vinAsks.goOn
+            val vinRead = asked && followCar(ready)
+            val codesRead = readCodes(ready)
+            when {
+                vinRead -> vinAsks.answered()
+                asked && codesRead -> vinAsks.unanswered()
+            }
+            WatchIntervals.CODES_EVERY
         }
     }
 
     private suspend fun followCar(ready: ReadyAdapter): Boolean {
         val vin = when (val read = ready.vin()) {
             is Reading.Read -> read.value
-            is Reading.NotRead -> null.also { log("VIN not read for the drive, so the codes the car had stay as they were, and the next code read asks again: $read") }
+            is Reading.NotRead -> null.also { log("VIN not read for the drive, so the codes the car had stay as they were: $read") }
         }
         val car = hearing.withLock { baselines.follow(vin).also { if (it == CarRead.AnotherCar) closeTrip() } }
         if (car == CarRead.AnotherCar) log("the VIN is another car's, so the trip ends and the codes come from that car's own baseline")
         return vin != null
     }
 
-    private suspend fun readCodes(ready: ReadyAdapter): Duration {
+    private suspend fun readCodes(ready: ReadyAdapter): Boolean {
         val at = time.markNow()
         val found = CodeRule.KINDS.mapNotNull { kind -> codesOf(ready, kind)?.let { kind to it } }.toMap()
-        if (found.isNotEmpty()) hear(DriveReading.Codes(found), at)
-        return WatchIntervals.CODES_EVERY
+        if (found.isEmpty()) return false
+        hear(DriveReading.Codes(found), at)
+        return true
     }
 
     private suspend fun codesOf(ready: ReadyAdapter, kind: CodeKind): List<DtcCode>? = when (val reading = ready.codes(kind)) {

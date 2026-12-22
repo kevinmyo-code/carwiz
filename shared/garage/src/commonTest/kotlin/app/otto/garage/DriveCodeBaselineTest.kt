@@ -147,6 +147,44 @@ internal class DriveCodeBaselineTest : WatchedDriveTest() {
         assertEquals<List<DriveAlert>>(listOf(storedCode("P0301")), alerts)
     }
 
+    @Test
+    fun aCarFoundWhileItIsOffIsStillAskedForItsVinOnceItIsOn() = runTest {
+        carSays(vinReply(corollaVin))
+        connectedWatch()
+        testScheduler.advanceTimeBy(30.seconds)
+        movedTo(*carAsleep, bothBanksSupported)
+        testScheduler.advanceTimeBy(4.minutes)
+        carSays(*carAwake, vinReply(civicVin), misfireStored)
+        testScheduler.advanceTimeBy(3.minutes)
+        assertEquals<List<DriveAlert>>(emptyList(), alerts)
+    }
+
+    @Test
+    fun aCarThatGivesNoVinIsAskedForItThreeTimesInEachConnection() = runTest {
+        connectedWatch()
+        testScheduler.advanceTimeBy(30.minutes)
+        assertEquals(3, vinAsksOfTheDrive())
+        radio.links.last().drop()
+        testScheduler.advanceTimeBy(30.minutes)
+        assertEquals(6, vinAsksOfTheDrive())
+    }
+
+    @Test
+    fun aCarThatGaveItsVinIsNotAskedForItAgainInThatConnection() = runTest {
+        carSays(vinReply(corollaVin), parked)
+        connectedWatch()
+        testScheduler.advanceTimeBy(30.seconds)
+        carSays(*carAsleep)
+        testScheduler.advanceTimeBy(30.minutes)
+        carSays(*carAwake, vinReply(corollaVin), parked)
+        testScheduler.advanceTimeBy(30.minutes)
+        assertEquals(1, vinAsksOfTheDrive())
+    }
+
+    private fun vinAsksOfTheDrive() = sent("0902") - vinAsksOfTheScans()
+
+    private fun vinAsksOfTheScans() = sent("0A")
+
     private suspend fun TestScope.backAfterALongAway(whileAway: () -> Unit): CarWatch {
         val watch = connectedWatch()
         testScheduler.advanceTimeBy(30.seconds)
