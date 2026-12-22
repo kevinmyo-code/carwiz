@@ -1,7 +1,6 @@
 package app.otto.garage
 
 import app.otto.model.CarDetails
-import app.otto.model.OdometerReadings
 import app.otto.sync.PartKey
 
 internal fun Garage.removing(remove: Set<PartKey>): Garage {
@@ -25,8 +24,8 @@ private fun SavedCar.without(piece: CarPiece): SavedCar = when (piece) {
     is CarPiece.Named -> named(UNNAMED_CAR, byOtto = true)
     is CarPiece.Told -> copy(told = piece.field.copied(CarDetails.None, told))
     is CarPiece.NotKnown -> copy(notKnown = notKnown - piece.detail)
-    is CarPiece.OdometerTold -> copy(odometers = OdometerReadings.saved(told = null, odometers.car, odometers.conflictConfirmed, odometers.counted))
-    is CarPiece.OdometerRead -> copy(odometers = OdometerReadings.saved(odometers.told, car = null, odometers.conflictConfirmed, odometers.counted))
+    is CarPiece.OdometerTold -> copy(odometers = odometers.replacing(told = null))
+    is CarPiece.OdometerRead -> copy(odometers = odometers.replacing(car = null))
     is CarPiece.Interval -> copy(maintenance = maintenance.copy(intervals = maintenance.intervals - piece.item))
     is CarPiece.ServiceNotKnown -> copy(maintenance = maintenance.copy(notKnown = maintenance.notKnown - piece.item))
     is CarPiece.QuickCheck -> copy(maintenance = maintenance.copy(offeredAt = null))

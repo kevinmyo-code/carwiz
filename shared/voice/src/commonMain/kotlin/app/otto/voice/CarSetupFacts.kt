@@ -3,6 +3,7 @@ package app.otto.voice
 import app.otto.model.CarDetails
 import app.otto.model.CriticalDetail
 import app.otto.model.CriticalGap
+import app.otto.model.EstimateBasis
 import app.otto.model.Fuel
 import app.otto.model.OdometerConflict
 import app.otto.model.OdometerReading
@@ -54,9 +55,9 @@ internal object CarSetupFacts {
     }
 
     private fun estimateNote(readings: OdometerReadings, units: Units, zone: TimeZone): String {
-        if (readings.estimate == null) return ""
+        val basis = readings.estimated?.basis ?: return ""
         val told = checkNotNull(readings.told) { "an estimate starts at a told reading" }
-        return " This is an estimate: ${spokenReading(told, units, zone)}, plus the distance the car reports since. Say \"about\" with it."
+        return " This is an estimate: ${spokenReading(told, units, zone)}, plus ${estimateParts.getValue(basis)}. Say \"about\" with it."
     }
 
     private fun conflictLine(conflict: OdometerConflict, units: Units, zone: TimeZone): String =
@@ -87,6 +88,11 @@ internal object CarSetupFacts {
         is CriticalGap.StaleOdometer -> "a new odometer reading (the last, ${spokenReading(gap.last, units, zone)}, is out of date)"
     }
 }
+
+private val estimateParts = mapOf(
+    EstimateBasis.DistanceCount to "the distance the car reports since",
+    EstimateBasis.RecordedDrives to "the drives you recorded since, so the real mileage can be higher",
+)
 
 private val odometerSources = mapOf(
     OdometerSource.Car to "read from the car",
