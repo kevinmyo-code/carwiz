@@ -39,6 +39,7 @@ struct OttoApp: App {
             cipher: CryptoKitCipher()
         )
         self.phone = phone
+        CrashReports.start(collecting: phone.helpsImprove)
         _notifications = StateObject(wrappedValue: notifications)
         _call = StateObject(wrappedValue: CallModel(phone: phone))
         _memory = StateObject(wrappedValue: MemoryModel(phone: phone))
