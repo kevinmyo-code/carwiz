@@ -35,6 +35,12 @@ class OwnRulesTest {
     }
 
     @Test
+    fun anEarlierCallThatIsReadLateDoesNotReplaceTheDiagnosisOfALaterCall() {
+        fun Garage.hears(call: Long) = diagnosed(bareCar.id, ms(call), lean, listOf(RepairKind.VacuumLeak))
+        assertEquals(listOf(ms(2)), Garage(listOf(bareCar)).hears(2).hears(1).cars.single().diagnoses.map { it.call })
+    }
+
+    @Test
     fun aDiagnosisThatOpensAgainGoesWhenALaterOneNamesTheSameCodes() {
         val car = bareCar.copy(maintenance = MaintenanceLog(listOf(oilOnADay)))
         val fixed = diagnosis(1, lean, DiagnosisState.Fixed(Fix(oilOnADay, RepairKind.VacuumLeak)))

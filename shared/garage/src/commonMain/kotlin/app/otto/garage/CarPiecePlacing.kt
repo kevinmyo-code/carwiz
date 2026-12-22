@@ -7,7 +7,6 @@ internal fun SavedCar.placing(pieces: List<CarPiece>): SavedCar {
     return placed.copy(
         maintenance = placed.maintenance.holding(pieces.filterIsInstance<CarPiece.Logged>().associate { it.entry to it.copies }),
         scans = if (pieces.any { it is CarPiece.Scanned }) placed.scans.sortedBy(Scan::at) else scans,
-        diagnoses = if (pieces.any { it is CarPiece.Diagnosed }) placed.diagnoses.sortedBy(Diagnosis::call) else diagnoses,
     )
 }
 

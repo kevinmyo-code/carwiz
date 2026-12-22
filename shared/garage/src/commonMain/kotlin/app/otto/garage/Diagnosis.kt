@@ -70,9 +70,12 @@ fun Garage.fixed(id: CarId, code: DtcCode, fix: Fix): Garage = copy(cars = cars.
 
 private fun SavedCar.diagnosed(diagnosis: Diagnosis): SavedCar = copy(diagnoses = (diagnoses + diagnosis).underOwnRules())
 
-internal fun List<Diagnosis>.underOwnRules(): List<Diagnosis> =
-    filterIndexed { at, diagnosis -> diagnosis.state != DiagnosisState.Open || drop(at + 1).none { later -> later.codes == diagnosis.codes } }
+internal fun List<Diagnosis>.underOwnRules(): List<Diagnosis> {
+    val byCall = sortedBy(Diagnosis::call)
+    return byCall
+        .filterIndexed { at, diagnosis -> diagnosis.state != DiagnosisState.Open || byCall.drop(at + 1).none { later -> later.codes == diagnosis.codes } }
         .takeLast(Diagnosis.MOST_PER_CAR)
+}
 
 private fun SavedCar.fixed(code: DtcCode, fix: Fix): SavedCar {
     val open = openDiagnoses.lastOrNull { code in it.codes } ?: return this
