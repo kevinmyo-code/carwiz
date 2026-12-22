@@ -169,14 +169,25 @@ class Install < ApplicationRecord
   end
 
   def keep_transcript(fields, day:)
-    keep_once(call_transcripts, "call_id", fields, day:, limit: CallTranscript::DAILY_LIMIT, all_installs_full: CallTranscript.all_installs_full?(day))
+    keep_once(call_transcripts, "call_id", fields, today: call_transcripts.uploaded_on(day), limit: CallTranscript::DAILY_LIMIT, all_installs_full: CallTranscript.all_installs_full?(day))
   end
 
   def keep_diagnostic_log(fields, day:)
-    keep_once(diagnostic_logs, "batch_id", fields, day:, limit: DiagnosticLog::DAILY_LIMIT, all_installs_full: DiagnosticLog.all_installs_full?(day))
+    keep_once(diagnostic_logs, "batch_id", fields, today: diagnostic_logs.uploaded_on(day), limit: DiagnosticLog::DAILY_LIMIT, all_installs_full: DiagnosticLog.all_installs_full?(day))
   end
 
-  def keep_outcome(fields, day:) = keep_once(diagnosis_outcomes, "outcome_id", fields, day:, limit: DiagnosisOutcome::DAILY_LIMIT)
+  def keep_outcome(fields, day:)
+    keep_once(diagnosis_outcomes, "outcome_id", fields, today: diagnosis_outcomes.first_seen_on(day), limit: DiagnosisOutcome::DAILY_LIMIT)
+  end
+
+  def keep_latest_outcome(fields, day:)
+    held do
+      count = keep_outcome(fields, day:)
+      next count unless count.outcome == :repeated
+      diagnosis_outcomes.find_by!(outcome_id: fields["outcome_id"]).update!(fields.merge("uploaded_at" => Time.current))
+      count.with(outcome: :replaced)
+    end
+  end
 
   def keep_feedback(fields, day:)
     held do
@@ -185,11 +196,11 @@ class Install < ApplicationRecord
     end
   end
 
-  def keep_once(uploads, key, fields, day:, limit:, all_installs_full: false)
+  def keep_once(uploads, key, fields, today:, limit:, all_installs_full: false)
     held do
-      outcome = UploadCount.decide(repeated: uploads.exists?(key => fields[key]), used: uploads.uploaded_on(day).count, limit:, all_installs_full:)
+      outcome = UploadCount.decide(repeated: uploads.exists?(key => fields[key]), used: today.count, limit:, all_installs_full:)
       uploads.create!(fields.merge("uploaded_at" => Time.current)) if outcome == :stored
-      UploadCount.new(outcome:, used: uploads.uploaded_on(day).count, limit:)
+      UploadCount.new(outcome:, used: today.count, limit:)
     end
   end
 

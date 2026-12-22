@@ -60,10 +60,12 @@ private fun CarPiece.inRange(): Boolean = when (this) {
     is CarPiece.OdometerRead -> reading.miles.inRange()
     is CarPiece.Logged -> entry.inRange() && copies in 1..CarPiece.Logged.MOST_COPIES
     is CarPiece.Cleared -> clear.miles.inRange()
-    is CarPiece.Diagnosed -> diagnosis.miles.inRange() && (diagnosis.state as? DiagnosisState.Linked)?.fix?.entry?.inRange() != false
+    is CarPiece.Diagnosed -> diagnosis.miles.inRange() && diagnosis.state.fixEntry()?.inRange() != false
     is CarPiece.Identity, is CarPiece.Named, is CarPiece.Told, is CarPiece.Noted, is CarPiece.Interval, is CarPiece.Scanned -> true
 }
 
 private fun ServiceEntry.inRange(): Boolean = mileage.inRange() && ((done as? DoneWhen.About)?.monthsAgo ?: 0) >= 0
 
 private fun Miles?.inRange(): Boolean = this == null || value >= 0
+
+private fun DiagnosisState.fixEntry(): ServiceEntry? = ((this as? DiagnosisState.Linked)?.fix?.source as? FixSource.Logged)?.entry

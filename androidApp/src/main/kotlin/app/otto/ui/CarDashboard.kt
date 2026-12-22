@@ -21,13 +21,16 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import app.otto.R
+import app.otto.garage.RepairTap
 import app.otto.garage.SavedCar
 import app.otto.garage.ScanState
 import app.otto.garage.TakeStep
 import app.otto.garage.guide.checkedRepairGuides
 import app.otto.garage.ottosTake
+import app.otto.garage.repairToTap
 import app.otto.garage.serviceDue
 import app.otto.model.CarId
+import app.otto.model.RepairWorked
 import app.otto.model.Units
 import app.otto.obd.DtcCode
 import app.otto.storage.CarPhoto
@@ -51,6 +54,7 @@ fun CarDashboard(
     onMaintenance: () -> Unit,
     onCall: () -> Unit,
     onAsk: (TakeStep) -> Unit,
+    onRepairAnswer: (RepairTap, RepairWorked) -> Unit,
     onLiveData: () -> Unit,
     onDriveHistory: () -> Unit,
     onGuides: () -> Unit,
@@ -62,6 +66,7 @@ fun CarDashboard(
     val facts = remember(car, units) { car.carFacts(units, Clock.System.now()) }
     val due = remember(car) { car.serviceDue(Clock.System.now()) }
     val take = remember(car, openIssues) { car.ottosTake(Clock.System.now(), openIssues) }
+    val tap = remember(car) { car.repairToTap(Clock.System.now()) }
     val last = car.scans.lastOrNull()
     val guides = remember(car.details) { checkedRepairGuides.forCar(car.details).size }
     val below = Modifier.padding(top = OttoSpace.apart)
@@ -76,6 +81,7 @@ fun CarDashboard(
         ) {
             item { CarStatusBlock(facts) }
             item { MissingDetailsMarker(facts.gaps, below) }
+            tap?.let { item { RepairCard(it, onAnswer = { worked -> onRepairAnswer(it, worked) }, below) } }
             item { OttosTakeSection(take, units, onAsk.takeUnless { callLive }, below) }
             item { CodesSection(last?.reads, car.details.make, onOpenCode, below) }
             item { ListBlock(below) { OpenRow(stringResource(R.string.codes_entry), stringResource(R.string.codes_entry_about), onCodes) } }
@@ -165,6 +171,7 @@ private fun CarPreview() {
             onMaintenance = {},
             onCall = {},
             onAsk = {},
+            onRepairAnswer = { _, _ -> },
             onLiveData = {},
             onDriveHistory = {},
             onGuides = {},

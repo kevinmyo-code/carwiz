@@ -103,6 +103,7 @@ class GarageShotsTest {
         onMaintenance = {},
         onCall = {},
         onAsk = {},
+        onRepairAnswer = { _, _ -> },
         onLiveData = {},
         onCodes = {},
         onDriveHistory = {},

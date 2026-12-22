@@ -20,7 +20,7 @@ class FixLinkTest {
     private val lean = setOf(p0171, DtcCode.parse("P0174")!!)
     private val fixedOn = Instant.parse("2027-01-10T00:00:00Z")
     private val o2Sensor = ServiceEntry(ServiceWork.Described.of("Replaced the front O2 sensor")!!, DoneWhen.On(LocalDate(2027, 1, 10)), null, EntrySource.App)
-    private val fix = Fix(o2Sensor, RepairKind.FrontOxygenSensor)
+    private val fix = Fix(FixSource.Logged(o2Sensor), RepairKind.FrontOxygenSensor)
 
     private fun fixed(): Garage = Garage().add(civic, "Civic")
         .diagnosed(civic, fixedOn - 3.days, lean, listOf(RepairKind.VacuumLeak, RepairKind.FrontOxygenSensor))
@@ -41,7 +41,7 @@ class FixLinkTest {
     fun aFixForOneOfItsCodesLinksTheOpenDiagnosisAndClosesIt() {
         val garage = fixed()
         assertEquals(DiagnosisState.Fixed(fix), garage.state())
-        assertEquals(emptyList(), garage.car(civic)!!.openDiagnoses)
+        assertEquals(emptyList(), garage.car(civic)!!.openCodedDiagnoses)
     }
 
     @Test
@@ -54,26 +54,26 @@ class FixLinkTest {
     fun aCleanScanTwoWeeksAfterTheFixConfirmsIt() {
         val early = fixed().scanned(daysAfterFix = 13)
         assertEquals(DiagnosisState.Fixed(fix), early.state())
-        assertEquals(DiagnosisState.Confirmed(fix, fixedOn + 14.days), early.scanned(daysAfterFix = 14).state())
+        assertEquals(DiagnosisState.Confirmed(fix, fixedOn + 14.days, FixProof.Scan), early.scanned(daysAfterFix = 14).state())
     }
 
     @Test
     fun aRefreshThatFindsNothingNewStillConfirms() {
         val garage = fixed().scanned(daysAfterFix = 2)
         val refreshed = garage.refresh(Scan(fixedOn + 15.days, carScan()), lastRead = civic)
-        assertEquals(DiagnosisState.Confirmed(fix, fixedOn + 15.days), refreshed.state())
+        assertEquals(DiagnosisState.Confirmed(fix, fixedOn + 15.days, FixProof.Scan), refreshed.state())
     }
 
     @Test
     fun theCodeBackAfterAClearFailsTheFix() {
         val garage = fixed().clearedAt(daysAfterFix = 1).scanned(daysAfterFix = 6, "P0171")
-        assertEquals(DiagnosisState.Failed(fix, fixedOn + 6.days, setOf(p0171)), garage.state())
+        assertEquals(DiagnosisState.Failed(fix, fixedOn + 6.days, setOf(p0171), FixProof.Scan), garage.state())
     }
 
     @Test
     fun theCodeBackAfterACleanScanFailsTheFixEvenAfterTwoWeeks() {
         val garage = fixed().scanned(daysAfterFix = 3).scanned(daysAfterFix = 20, "P0174")
-        assertEquals(DiagnosisState.Failed(fix, fixedOn + 20.days, setOf(DtcCode.parse("P0174")!!)), garage.state())
+        assertEquals(DiagnosisState.Failed(fix, fixedOn + 20.days, setOf(DtcCode.parse("P0174")!!), FixProof.Scan), garage.state())
     }
 
     @Test
@@ -93,13 +93,13 @@ class FixLinkTest {
     fun aClearAloneDoesNotConfirmAndTheTwoWeeksCountFromIt() {
         val cleared = fixed().clearedAt(daysAfterFix = 20).scanned(daysAfterFix = 21)
         assertEquals(DiagnosisState.Fixed(fix), cleared.state())
-        assertEquals(DiagnosisState.Confirmed(fix, fixedOn + 34.days), cleared.scanned(daysAfterFix = 34).state())
+        assertEquals(DiagnosisState.Confirmed(fix, fixedOn + 34.days, FixProof.Scan), cleared.scanned(daysAfterFix = 34).state())
     }
 
     @Test
     fun anEditedFixEntryStaysLinked() {
         val edited = o2Sensor.copy(work = ServiceWork.Described.of("Replaced the upstream O2 sensor")!!)
-        assertEquals(DiagnosisState.Fixed(fix.copy(entry = edited)), fixed().editService(civic, o2Sensor, edited).state())
+        assertEquals(DiagnosisState.Fixed(fix.copy(source = FixSource.Logged(edited))), fixed().editService(civic, o2Sensor, edited).state())
     }
 
     @Test
@@ -122,7 +122,7 @@ class FixLinkTest {
         val failed = fixed().clearedAt(1).scanned(5, "P0171")
         val garage = failed.diagnosed(civic, fixedOn + 6.days, setOf(DtcCode.parse("P0302")!!), listOf(RepairKind.IgnitionCoil))
             .logService(civic, o2Sensor.copy(work = ServiceWork.Described.of("New coil")!!))
-        val linked = garage.fixed(civic, DtcCode.parse("P0302")!!, Fix(garage.car(civic)!!.maintenance.entries.last(), RepairKind.IgnitionCoil))
+        val linked = garage.fixed(civic, DtcCode.parse("P0302")!!, Fix(FixSource.Logged(garage.car(civic)!!.maintenance.entries.last()), RepairKind.IgnitionCoil))
         GarageStore(file, KeptCopies()).save(linked)
         assertEquals(LoadedGarage(linked, problems = emptyList()), GarageStore(file, KeptCopies()).load())
         assertEquals(listOf(DiagnosisState.Failed::class, DiagnosisState.Fixed::class), linked.car(civic)!!.diagnoses.map { it.state::class })

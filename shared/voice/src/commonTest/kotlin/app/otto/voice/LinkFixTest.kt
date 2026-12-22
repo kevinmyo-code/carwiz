@@ -21,7 +21,7 @@ class LinkFixTest {
     private val o2Sensor = ServiceEntry(ServiceWork.Described.of("replaced the front O2 sensor")!!, DoneWhen.On(LocalDate(2027, 1, 10)), null, EntrySource.Call)
 
     private fun gti(open: List<CallDiagnosis>, vararg log: ServiceEntry) =
-        gtiWithACatalystCode.copy(setup = gtiWithACatalystCode.setup.copy(log = log.toList(), openDiagnoses = open))
+        gtiWithACatalystCode.copy(setup = gtiWithACatalystCode.setup.copy(log = log.toList(), openCodedDiagnoses = open))
 
     private suspend fun run(tool: OttoTool, car: CarSnapshot, book: MaintenanceBook, vararg arguments: Pair<String, String>) =
         OttoTool.answer(ModelEvent.ToolCall(tool.toolName, mapOf(*arguments)), toolPorts(car = car, book = RecordingBook(), maintenance = book), Units.UsCustomary, now, TimeZone.UTC)
@@ -85,8 +85,18 @@ class LinkFixTest {
     }
 
     @Test
-    fun theModelIsOfferedEveryRepairKind() {
-        val kind = OttoTool.LinkFix.parameters(Units.UsCustomary).single { it.name == "kind" }.type
-        assertEquals(ParameterType.OneOf(RepairKind.entries.map { it.wire }), kind)
+    fun theDeclarationKeepsTheKindsTheModelGatesWereRunWith() {
+        val kinds = listOf(
+            "vacuum_leak", "air_intake", "maf_sensor", "map_sensor", "intake_air_temp_sensor", "fuel_pressure", "fuel_injector", "fuel_pump_relay", "exhaust_leak",
+            "front_oxygen_sensor", "rear_oxygen_sensor", "catalyst", "coolant_temp_sensor", "thermostat", "cooling_system", "throttle_body", "idle_air_control",
+            "throttle_position_sensor", "spark_plugs", "ignition_coil", "engine_mechanical", "engine_oil", "valve_timing", "timing_chain", "crank_sensor", "cam_sensor",
+            "knock_sensor", "egr_valve", "egr_sensor", "purge_valve", "vent_valve", "evap_leak", "fuel_cap", "tank_pressure_sensor", "wiring", "computer",
+            "brake_light_switch", "transmission_fluid", "transmission_solenoid", "valve_body", "torque_converter", "transmission_speed_sensor", "transmission_internal", "other",
+        )
+        val declared = listOf(
+            ToolParameter("code", ParameterType.Text, "The trouble code the repair was for, such as P0171."),
+            ToolParameter("kind", ParameterType.OneOf(kinds), "What the repair fixed or replaced, or other."),
+        )
+        assertEquals(declared, OttoTool.LinkFix.parameters(Units.UsCustomary))
     }
 }

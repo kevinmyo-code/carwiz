@@ -1,10 +1,12 @@
 package app.otto.garage
 
+import app.otto.model.AnsweredBy
 import app.otto.model.Build
 import app.otto.model.CarDetails
 import app.otto.model.CarId
 import app.otto.model.CriticalDetail
 import app.otto.model.DoneWhen
+import app.otto.model.DriverAnswer
 import app.otto.model.Engine
 import app.otto.model.EntrySource
 import app.otto.model.Fuel
@@ -12,11 +14,13 @@ import app.otto.model.Miles
 import app.otto.model.OdometerReading
 import app.otto.model.OdometerSource
 import app.otto.model.RepairKind
+import app.otto.model.RepairWorked
 import app.otto.model.ServiceEntry
 import app.otto.model.ServiceInterval
 import app.otto.model.ServiceIntervals
 import app.otto.model.ServiceItem
 import app.otto.model.ServiceWork
+import app.otto.model.Symptom
 import app.otto.obd.CarScan
 import kotlin.random.Random
 import kotlin.time.Duration.Companion.microseconds
@@ -47,7 +51,10 @@ internal class RandomEdits(private val random: Random) {
         { garage, car -> garage.cleared(car.id, CodeClear(later(), listOf(code()), ClearEnd.Cleared, null)) },
         { garage, _ -> garage.introduce() },
         { garage, car -> garage.diagnosed(car.id, later(), setOf(code()), listOf(RepairKind.entries.random(random))) },
-        { garage, car -> car.maintenance.entries.lastOrNull()?.let { garage.fixed(car.id, code(), Fix(it, RepairKind.VacuumLeak)) } ?: garage },
+        { garage, car -> garage.diagnosed(car.id, later(), emptySet(), listOf(RepairKind.entries.random(random)), Symptom.entries.random(random)) },
+        { garage, car -> car.maintenance.entries.lastOrNull()?.let { garage.fixed(car.id, code(), Fix(FixSource.Logged(it), RepairKind.VacuumLeak)) } ?: garage },
+        { garage, car -> car.diagnoses.randomOrNull(random)?.let { garage.repairAsked(car.id, it.call, later()) } ?: garage },
+        { garage, car -> car.diagnoses.randomOrNull(random)?.let { garage.repairAnswered(car.id, it.call, it.kinds.first(), answer()) } ?: garage },
     )
 
     fun edit(garage: Garage): Garage {
@@ -58,6 +65,8 @@ internal class RandomEdits(private val random: Random) {
     private fun later(): Instant = (now + random.nextInt(1, 30 * 86_400).let { it * 1_000_003L }.microseconds).also { now = it }
 
     private fun code() = dtc("P0${random.nextInt(170, 173)}")
+
+    private fun answer() = DriverAnswer(RepairWorked.entries.random(random), later(), AnsweredBy.entries.random(random))
 
     private fun detail(): CarDetails = when (CriticalDetail.entries.random(random)) {
         CriticalDetail.Make -> CarDetails.None.copy(make = listOf("Honda", "Toyota").random(random))

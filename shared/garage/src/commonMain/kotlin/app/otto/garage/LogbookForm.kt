@@ -55,10 +55,10 @@ data class FixPick(val code: DtcCode, val kind: RepairKind?)
 data class FixFor(val code: DtcCode, val kind: RepairKind)
 
 fun SavedCar.fixProblems(): List<FixProblem> =
-    openDiagnoses.map { diagnosis -> FixProblem(diagnosis.codes.sortedBy { it.value }, (diagnosis.kinds + RepairKind.Other).distinct()) }
+    openCodedDiagnoses.map { diagnosis -> FixProblem(diagnosis.codes.sortedBy { it.value }, (diagnosis.kinds + RepairKind.Other).distinct()) }
 
 fun Garage.logService(id: CarId, entry: ServiceEntry, fix: FixFor?, now: Instant, zone: TimeZone): Garage =
-    logService(id, entry, now, zone).let { logged -> fix?.let { logged.fixed(id, it.code, Fix(entry, it.kind)) } ?: logged }
+    logService(id, entry, now, zone).let { logged -> fix?.let { logged.fixed(id, it.code, Fix(FixSource.Logged(entry), it.kind)) } ?: logged }
 
 enum class LogbookField { Day, Work, Mileage, Cost, DoneBy, Note, Fix }
 

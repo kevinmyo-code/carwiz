@@ -69,30 +69,37 @@ python tools/evals/ab.py --old ../otto-old --new . --cases ../otto-evals/cases -
 
 ## Score the diagnoses
 
-When a scan confirms or fails a fix that the user linked to one of Otto's diagnoses, the phone uploads the outcome under **Help improve Otto**: the car without its VIN, the codes, Otto's ranked repair kinds, the fixed kind, and the result. See [diagnosis outcomes](../../backend/README.md#diagnosis-outcomes). `score.py` reads them with the same `local.properties` settings as `pull.py`. It spends nothing.
+Under **Help improve Otto**, the phone uploads each of Otto's diagnoses as a case: the car without its VIN, the codes or the symptom, Otto's ranked repair kinds, the repair, and whether it worked. See [diagnosis outcomes](../../backend/README.md#diagnosis-outcomes). `score.py` reads the cases with the same `local.properties` settings as `pull.py`. It spends nothing.
 
 ```
-python tools/evals/score.py                       # the last 30 days
-python tools/evals/score.py --days 365
+python tools/evals/score.py                       # the cases uploaded or changed in the last 30 days
+python tools/evals/score.py --days 365            # every case that the backend keeps
 python tools/evals/score.py --since 2026-12-01T00:00:00Z
-python tools/evals/score.py --file outcomes.json  # a saved list of outcomes, with no request
+python tools/evals/score.py --days 365 --save ../outcomes.json
+python tools/evals/score.py --file ../outcomes.json  # a saved list of cases, with no request
 ```
 
-It prints one row for each code family, the first three characters of a code, then `all`.
+`--save` writes the cases that it read as a JSON list, which `--file` reads back. It refuses a path inside this repository, because the repository is public.
+
+It prints one row for each problem, then `all`. A problem is a code family, the first three characters of a code, or the symptom of a case with no codes.
 
 ```
-family  confirmed       top-1       top-3  failed
-P01             4    1/4  25%    3/4  75%       1
-P03             1    0/1   0%    1/1 100%       0
-P04             1    1/1 100%    1/1 100%       0
-all             5    2/5  40%    4/5  80%       1
+problem  first guess    top three
+P01         1/5  20%     3/4  75%
+P03         0/1   0%     1/1 100%
+P04         1/1 100%     1/1 100%
+leak        1/1 100%     1/1 100%
+all         3/7  43%     5/6  83%
 ```
 
-- `confirmed` counts the fixes that a later scan confirmed. Only these count toward a hit.
-- `top-1` counts a hit when the fixed kind was Otto's first guess, and `top-3` when it was among his first three. Each shows its count beside the rate, so a rate over a handful of outcomes reads as what it is.
-- `failed` counts the fixes after which a code came back. A failed fix says the fixed kind was wrong, not what was right, so it is not a miss.
-- An outcome whose codes span two families, such as P0301 and P0171, counts in both rows and once in `all`.
-- The table above is the self-test's invented data. The friends beta logs few fixes, so expect months before a family's counts mean anything.
+- Each cell shows right over decided, then the rate. [The scoring rule](../../backend/README.md#the-scoring-rule) says when a case is right, wrong, or undecided. The backend's `/admin` page uses the same rule.
+- Only `gold` and `silver` results count. See [the grades](../../backend/README.md#the-grades).
+- Open and fixed cases are left out, because nothing has proved their repair yet. The heading counts them, and the `bronze` and `set_aside` results.
+- A case whose codes span two families, such as P0301 and P0171, counts in both rows and once in `all`.
+- The `/admin` page leaves out Google Play's test devices. The cases that `score.py` reads do not name the device, so it cannot.
+- The table above is the self-test's invented data. The friends beta logs few fixes, so expect months before a problem's counts mean anything.
+
+`score_cases.json` lists invented cases with their expected verdicts. The self-test and the backend's tests both run it, so a change to the rule in one language fails the other.
 
 ## See where each reply's delay goes
 

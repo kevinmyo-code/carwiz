@@ -34,12 +34,7 @@ private fun OdometerReadings.placing(pieces: List<CarPiece>): OdometerReadings {
 
 private fun SavedCar.withDiagnosis(arrived: Diagnosis): SavedCar {
     val here = diagnoses.lastOrNull { it.call.savedAs(arrived.call) }
-    return copy(diagnoses = diagnoses.withNewest(arrived.withCopy { arrived.copyBeside(here) }) { it === here })
-}
-
-private fun Diagnosis.copyBeside(here: Diagnosis?): OutcomeCopy {
-    val judgedHere = here?.state as? DiagnosisState.Judged ?: return OutcomeCopy.Withheld
-    return if (judgedHere.result == (state as? DiagnosisState.Judged)?.result) judgedHere.copy else OutcomeCopy.Withheld
+    return copy(diagnoses = diagnoses.withNewest(arrived.copy(upload = here?.upload ?: OutcomeCopy.FromOtherPhone)) { it === here })
 }
 
 private fun <T> List<T>.withNewest(new: T, isSame: (T) -> Boolean): List<T> {
@@ -47,4 +42,4 @@ private fun <T> List<T>.withNewest(new: T, isSame: (T) -> Boolean): List<T> {
     return if (at < 0) this + new else toMutableList().apply { set(at, new) }
 }
 
-private fun Instant.savedAs(other: Instant): Boolean = toEpochMilliseconds() == other.toEpochMilliseconds()
+internal fun Instant.savedAs(other: Instant): Boolean = toEpochMilliseconds() == other.toEpochMilliseconds()

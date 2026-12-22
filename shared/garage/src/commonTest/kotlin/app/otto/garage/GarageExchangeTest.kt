@@ -54,6 +54,7 @@ class GarageExchangeTest {
                 assertEquals(older.parts(), newer.parts(), where)
                 assertKept(onOlder, onNewer, older.garage(), newer.garage(), "$where on the older phone")
                 assertKept(onNewer, onOlder, newer.garage(), older.garage(), "$where on the newer phone")
+                assertToldByOnePhone(older.garage(), newer.garage(), where)
                 phones.forEach { assertEquals(it.parts(), it.reopened().parts(), "$where after a restart") }
             }
         }
@@ -83,7 +84,7 @@ class GarageExchangeTest {
         val clean = Scan(oilFix.at + 20.days, carScan())
         one.saved.update { (it.receive(clean, FilingTarget.UserPicked(car.id)) as Received.Saved).garage }
         exchange(two, one, agreed)
-        assertEquals(DiagnosisState.Confirmed(oilFix, clean.at, OutcomeCopy.Withheld), two.garage().cars.single().diagnoses.single().state)
-        assertEquals(DiagnosisState.Confirmed(oilFix, clean.at, OutcomeCopy.Undecided), one.garage().cars.single().diagnoses.single().state)
+        assertEquals(DiagnosisState.Confirmed(oilFix, clean.at, FixProof.Scan), two.garage().cars.single().diagnoses.single().state)
+        assertEquals(DiagnosisState.Confirmed(oilFix, clean.at, FixProof.Scan), one.garage().cars.single().diagnoses.single().state)
     }
 }

@@ -1,5 +1,6 @@
 package app.otto.garage
 
+import app.otto.model.AnsweredBy
 import app.otto.model.BodyStyle
 import app.otto.model.Build
 import app.otto.model.CarDetails
@@ -8,6 +9,7 @@ import app.otto.model.CriticalDetail
 import app.otto.model.DoneBy
 import app.otto.model.DoneWhen
 import app.otto.model.Drive
+import app.otto.model.DriverAnswer
 import app.otto.model.Engine
 import app.otto.model.EntryDetails
 import app.otto.model.EntryNote
@@ -21,10 +23,12 @@ import app.otto.model.OdometerReading
 import app.otto.model.OdometerReadings
 import app.otto.model.OdometerSource
 import app.otto.model.RepairKind
+import app.otto.model.RepairWorked
 import app.otto.model.ServiceEntry
 import app.otto.model.ServiceInterval
 import app.otto.model.ServiceItem
 import app.otto.model.ServiceWork
+import app.otto.model.Symptom
 import app.otto.model.Transmission
 import app.otto.obd.BmwCode
 import app.otto.obd.BmwFault
@@ -93,14 +97,28 @@ val clearThatCameBack = CodeClear(ms(1_700_000_200_000), listOf(dtc("P0171")), C
 
 val openDiagnosis = Diagnosis(ms(1_700_000_300_000), null, setOf(dtc("P0302")), listOf(RepairKind.IgnitionCoil), DiagnosisState.Open)
 
-val oilFix = Fix(wipersAWhileAgo, RepairKind.VacuumLeak)
+val oilFix = Fix(FixSource.Logged(wipersAWhileAgo), RepairKind.VacuumLeak)
 
 val failedDiagnosis = Diagnosis(
     ms(1_700_000_250_000),
     Miles(58_020),
     setOf(dtc("P0171"), dtc("P0174")),
     listOf(RepairKind.VacuumLeak, RepairKind.MafSensor),
-    DiagnosisState.Failed(oilFix, ms(1_700_900_000_000), setOf(dtc("P0171")), OutcomeCopy.Due("outcome-1")),
+    DiagnosisState.Failed(oilFix, ms(1_700_900_000_000), setOf(dtc("P0171")), FixProof.Scan),
+    upload = OutcomeCopy.Due("outcome-1"),
+)
+
+val answeredLeak = Diagnosis(
+    ms(1_700_000_260_000),
+    null,
+    emptySet(),
+    listOf(RepairKind.OilPanGasket),
+    DiagnosisState.Fixed(
+        Fix(FixSource.Told(ms(1_700_000_270_000)), RepairKind.OilPanGasket),
+        DriverAnswer(RepairWorked.NotSure, ms(1_700_000_280_000), AnsweredBy.Tap),
+        asks = listOf(ms(1_700_000_270_001), ms(1_700_000_270_002)),
+    ),
+    Symptom.Leak,
 )
 
 val wholeCivic = SavedCar(
@@ -118,7 +136,7 @@ val wholeCivic = SavedCar(
         intervals = mapOf(ServiceItem.OilChange to ServiceInterval.of(Miles(3_000), 3)!!),
     ),
     clears = listOf(clearThatCameBack),
-    diagnoses = listOf(failedDiagnosis, openDiagnosis),
+    diagnoses = listOf(failedDiagnosis, answeredLeak, openDiagnosis),
 )
 
 val bareCar = SavedCar(CarId("bare"), "New car", null, emptyList())

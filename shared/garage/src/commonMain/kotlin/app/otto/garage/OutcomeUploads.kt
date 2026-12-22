@@ -2,18 +2,27 @@ package app.otto.garage
 
 import app.otto.model.CarDetails
 import app.otto.model.RepairKind
+import app.otto.model.Symptom
 import app.otto.obd.DtcCode
 
 enum class FixResult { Confirmed, Failed }
+
+sealed interface OutcomeStage {
+    data object Open : OutcomeStage
+
+    data class Fixed(val kind: RepairKind, val driverSaysItWorked: Boolean) : OutcomeStage
+
+    data class Judged(val kind: RepairKind, val result: FixResult, val proof: FixProof, val daysToResult: Long) : OutcomeStage
+}
 
 data class DiagnosisOutcome(
     val id: String,
     val car: CarDetails,
     val codes: Set<DtcCode>,
+    val symptom: Symptom?,
     val ranked: List<RepairKind>,
-    val fixed: RepairKind,
-    val result: FixResult,
-    val daysToResult: Long,
+    val stage: OutcomeStage,
+    val grade: FixGrade?,
 )
 
 sealed interface OutcomeSent {

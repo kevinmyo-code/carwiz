@@ -7,8 +7,8 @@ import kotlin.test.assertEquals
 private const val OPEN = """{"call":9,"codes":["P0171"],"kinds":["vacuum_leak"],"state":"Open"}"""
 private const val FIX = """"fix":{"item":"OilChange","source":"App","doneOn":"2026-03-20"},"fixKind":"vacuum_leak""""
 private const val FIXED = """{"call":9,"codes":["P0171"],"kinds":["vacuum_leak"],"state":"Fixed",$FIX}"""
-private const val CONFIRMED = """{"call":9,"codes":["P0171"],"kinds":["vacuum_leak"],"state":"Confirmed",$FIX,"endedAt":20}"""
-private const val FAILED = """{"call":9,"codes":["P0171"],"kinds":["vacuum_leak"],"state":"Failed",$FIX,"endedAt":20,"codesBack":["P0171"]}"""
+private const val CONFIRMED = """{"call":9,"codes":["P0171"],"kinds":["vacuum_leak"],"state":"Confirmed",$FIX,"endedAt":20,"proof":"Scan"}"""
+private const val FAILED = """{"call":9,"codes":["P0171"],"kinds":["vacuum_leak"],"state":"Failed",$FIX,"endedAt":20,"codesBack":["P0171"],"proof":"Scan"}"""
 
 class PartMergingTest {
     private val introduced = partKey("introduced")
@@ -150,6 +150,30 @@ class PartMergingTest {
             assertMerged(first, older = first, newer = later, "diagnosis", "9")
             assertMerged(first, older = later, newer = first, "diagnosis", "9")
         }
+    }
+
+    @Test
+    fun ofTwoRepairsTheOneWithTheLaterAnswerStandsAndOttoKnowsWhenItAskedOnEitherPhone() {
+        fun fixed(vararg more: String) = listOf(FIXED.dropLast(1), *more).joinToString(",", postfix = "}")
+        fun answered(at: Int) = """"answer":{"worked":"not_sure","at":$at,"by":"voice"}"""
+        val told = """{"call":9,"codes":["P0171"],"kinds":["vacuum_leak"],"state":"Fixed","fixKind":"maf_sensor","fixToldAt":12,${answered(12)}}"""
+        assertMerged(told, older = fixed(answered(11)), newer = told, "diagnosis", "9")
+        assertMerged(told, older = told, newer = fixed(answered(11)), "diagnosis", "9")
+        assertMerged(told, older = told, newer = FIXED, "diagnosis", "9")
+        val asked = fixed(""""asks":[10,14]""")
+        assertMerged(fixed(answered(13), """"asks":[10,12,14]"""), older = asked, newer = fixed(answered(13), """"asks":[10,12]"""), "diagnosis", "9")
+        assertMerged(fixed(answered(13), """"asks":[10,12,14]"""), older = fixed(answered(13), """"asks":[10,12]"""), newer = asked, "diagnosis", "9")
+        assertMerged(CONFIRMED, older = asked, newer = CONFIRMED, "diagnosis", "9")
+    }
+
+    @Test
+    fun aRepairThatBothPhonesSawHoldKeepsTheEarlierTimeAndTheFinishedMonitorsOfEither() {
+        fun confirmed(at: Int, more: String = "") = CONFIRMED.replace("\"endedAt\":20", "\"endedAt\":$at").replace("\"Scan\"}", "\"Scan\"$more}")
+        val finished = ""","monitorsFinished":true"""
+        assertMerged(confirmed(20, finished), older = confirmed(20), newer = confirmed(24, finished), "diagnosis", "9")
+        assertMerged(confirmed(20, finished), older = confirmed(24, finished), newer = confirmed(20), "diagnosis", "9")
+        assertMerged(confirmed(20, finished), older = confirmed(20, finished), newer = confirmed(24), "diagnosis", "9")
+        assertMerged(FAILED, older = confirmed(24, finished), newer = FAILED, "diagnosis", "9")
     }
 
     @Test

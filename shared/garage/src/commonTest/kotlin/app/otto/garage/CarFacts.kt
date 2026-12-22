@@ -5,12 +5,10 @@ import app.otto.model.CarDetails
 import app.otto.model.CarId
 import app.otto.model.CriticalDetail
 import app.otto.model.OdometerReading
-import app.otto.model.RepairKind
 import app.otto.model.known
-import app.otto.obd.DtcCode
-import kotlin.reflect.KClass
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
+import kotlin.test.assertTrue
 
 private typealias Facts = Map<String, Any>
 
@@ -37,10 +35,7 @@ private fun CarDetails.facts(): Facts =
 
 private fun OdometerReading.fact() = miles to at.toEpochMilliseconds()
 
-private data class DiagnosisFact(val call: Long, val codes: Set<DtcCode>, val kinds: List<RepairKind>, val state: KClass<out DiagnosisState>, val fixedBy: String?)
-
-private fun Diagnosis.fact() =
-    DiagnosisFact(call.toEpochMilliseconds(), codes, kinds, state::class, (state as? DiagnosisState.Linked)?.fix?.entry?.let(::entryText))
+private fun Diagnosis.fact() = DiagnosisRecord.of(copy(upload = OutcomeCopy.KeptOnPhone))
 
 internal class CarFacts private constructor(private val ofCars: Map<CarId, Facts>, private val accountIds: Map<CarId, AccountCarId>) {
     constructor(garage: Garage) : this(garage.cars.associate { it.id to it.facts() }, garage.cars.associate { it.id to it.accountId })
@@ -87,5 +82,15 @@ private fun SavedCar.answers(fact: String, saidAt: Any): Boolean {
     return detail in told.known() || (detail == CriticalDetail.Odometer && odometers.newest?.let { it.at.toEpochMilliseconds() >= saidAt as Long } == true)
 }
 
-private fun SavedCar.replaced(saved: Any): Boolean =
-    saved is DiagnosisFact && saved.state == DiagnosisState.Open::class && diagnoses.any { it.codes == saved.codes && it.call.toEpochMilliseconds() > saved.call }
+private fun SavedCar.replaced(saved: Any): Boolean {
+    val was = (saved as? DiagnosisRecord)?.diagnosis() ?: return false
+    return was.state == DiagnosisState.Open && diagnoses.any { it.codes == was.codes && it.symptom == was.symptom && it.call > was.call }
+}
+
+internal fun assertToldByOnePhone(here: Garage, there: Garage, where: String) = here.cars.forEach { car ->
+    val twin = there.carSyncedAs(car.accountId)?.let(there::car)
+    car.diagnoses.forEach { diagnosis ->
+        val sameThere = twin?.diagnoses?.find { it.call.savedAs(diagnosis.call) }
+        assertTrue(sameThere == null || OutcomeCopy.FromOtherPhone in listOf(diagnosis.upload, sameThere.upload), "$where: both phones tell the server about ${diagnosis.call}")
+    }
+}

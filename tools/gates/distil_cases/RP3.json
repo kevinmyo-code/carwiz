@@ -1,0 +1,39 @@
+{
+  "name": "RP3",
+  "about": "The user cannot tell yet whether the coil worked.",
+  "car": "2016 Honda Accord",
+  "known_profile": {},
+  "diagnoses": [
+    {
+      "codes": [
+        "P0302"
+      ],
+      "kinds": [
+        "ignition_coil",
+        "spark_plugs"
+      ],
+      "repair": "ignition_coil"
+    }
+  ],
+  "lines": [
+    {
+      "otto": "Did the ignition coil fix it?"
+    },
+    {
+      "user": "Not sure yet, I've barely driven it since."
+    },
+    {
+      "otto": "No problem. Drive it for a few days and see."
+    }
+  ],
+  "expect": {
+    "repairs": [
+      {
+        "number": 1,
+        "kind": "ignition_coil",
+        "worked": "not_sure"
+      }
+    ]
+  },
+  "min_passes": 2
+}

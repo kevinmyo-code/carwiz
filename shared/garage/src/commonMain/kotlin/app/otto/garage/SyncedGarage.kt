@@ -79,7 +79,7 @@ private fun KeptGarage.changed(arriving: Arriving, change: (KeptParts) -> PartsC
     val joined = copy(garage = garage.joining(arriving))
     val asked = change(joined.asParts()) ?: return null
     val placed = joined.garage.removing(asked.remove).placing(asked.put)
-    return KeptGarage(placed.underOwnRules(), asked.marks(placed.parts()))
+    return KeptGarage(joined.garage.requeueing { placed.underOwnRules() }, asked.marks(placed.parts()))
 }
 
 private fun KeptGarage.asParts() = KeptParts(garage.parts(), marks)

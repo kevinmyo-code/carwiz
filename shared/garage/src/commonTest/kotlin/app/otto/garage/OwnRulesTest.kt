@@ -1,6 +1,7 @@
 package app.otto.garage
 
 import app.otto.model.RepairKind
+import app.otto.model.Symptom
 import app.otto.obd.DtcCode
 import app.otto.sync.partKey
 import kotlin.test.Test
@@ -13,8 +14,8 @@ class OwnRulesTest {
     private val lean = setOf(dtc("P0171"))
     private val misfire = setOf(dtc("P0302"))
 
-    private fun diagnosis(call: Long, codes: Set<DtcCode>, state: DiagnosisState = DiagnosisState.Open) =
-        Diagnosis(ms(call), null, codes, listOf(RepairKind.VacuumLeak), state)
+    private fun diagnosis(call: Long, codes: Set<DtcCode>, state: DiagnosisState = DiagnosisState.Open, symptom: Symptom? = null) =
+        Diagnosis(ms(call), null, codes, listOf(RepairKind.VacuumLeak), state, symptom)
 
     private suspend fun leftOf(vararg diagnoses: Diagnosis): List<Diagnosis> {
         val phone = SyncedPhone().holds(Garage(listOf(bareCar.copy(diagnoses = diagnoses.toList()))))
@@ -32,6 +33,10 @@ class OwnRulesTest {
         val fixed = diagnosis(2, lean, DiagnosisState.Fixed(oilFix))
         assertEquals(listOf(fixed), leftOf(first, fixed))
         assertEquals(listOf(fixed, diagnosis(3, lean)), leftOf(fixed, diagnosis(3, lean)))
+        val leak = diagnosis(5, emptySet(), symptom = Symptom.Leak)
+        val noise = diagnosis(6, emptySet(), symptom = Symptom.Noise)
+        val laterLeak = diagnosis(7, emptySet(), symptom = Symptom.Leak)
+        assertEquals(listOf(noise, laterLeak), leftOf(leak, noise, laterLeak))
     }
 
     @Test
@@ -43,7 +48,7 @@ class OwnRulesTest {
     @Test
     fun aDiagnosisThatOpensAgainGoesWhenALaterOneNamesTheSameCodes() {
         val car = bareCar.copy(maintenance = MaintenanceLog(listOf(oilOnADay)))
-        val fixed = diagnosis(1, lean, DiagnosisState.Fixed(Fix(oilOnADay, RepairKind.VacuumLeak)))
+        val fixed = diagnosis(1, lean, DiagnosisState.Fixed(Fix(FixSource.Logged(oilOnADay), RepairKind.VacuumLeak)))
         val later = diagnosis(2, lean)
         fun afterTheEntryGoes(vararg diagnoses: Diagnosis) =
             Garage(listOf(car.copy(diagnoses = diagnoses.toList()))).deleteService(car.id, oilOnADay).cars.single().diagnoses

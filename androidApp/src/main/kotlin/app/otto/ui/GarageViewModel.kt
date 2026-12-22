@@ -14,6 +14,7 @@ import app.otto.garage.LinkState
 import app.otto.garage.LiveBoard
 import app.otto.garage.NearbyAdapter
 import app.otto.garage.ReadEnd
+import app.otto.garage.RepairTap
 import app.otto.garage.SavedCar
 import app.otto.garage.SavedGarage
 import app.otto.garage.ScanState
@@ -23,12 +24,14 @@ import app.otto.garage.editService
 import app.otto.garage.entryName
 import app.otto.garage.logService
 import app.otto.garage.newCarId
+import app.otto.garage.repairTapped
 import app.otto.garage.setIntervals
 import app.otto.graph.RecallTap
 import app.otto.model.CarId
 import app.otto.model.Miles
 import app.otto.model.OdometerReading
 import app.otto.model.OdometerSource
+import app.otto.model.RepairWorked
 import app.otto.model.ServiceEntry
 import app.otto.model.ServiceInterval
 import app.otto.model.ServiceItem
@@ -123,6 +126,9 @@ class GarageViewModel(
     fun saveOdometer(id: CarId, miles: Miles) =
         changeLogbook(LogbookChange.OdometerSaved) { it.readOdometer(id, OdometerReading(miles, Clock.System.now(), OdometerSource.Told)) }
 
+    fun answerRepair(id: CarId, tap: RepairTap, worked: RepairWorked) =
+        changeLogbook(tappedChange(tap, worked)) { it.repairTapped(id, tap, worked, Clock.System.now()) }
+
     fun logbookNoticeGone(shown: LogbookNotice) {
         logbookChange.compareAndSet(shown, null)
     }
@@ -190,6 +196,12 @@ class GarageViewModel(
             edit()
             photoEdits.update { it + 1 }
         }
+    }
+
+    private fun tappedChange(tap: RepairTap, worked: RepairWorked): LogbookChange = when (worked) {
+        RepairWorked.Yes -> if (tap.diagnosis.codes.isEmpty()) LogbookChange.ProblemGone else LogbookChange.CodeGone
+        RepairWorked.No -> LogbookChange.ProblemStillThere
+        RepairWorked.NotSure -> LogbookChange.RepairUnsure
     }
 
     private fun changeLogbook(change: LogbookChange, edit: (Garage) -> Garage) =

@@ -1,0 +1,27 @@
+{
+  "name": "DX3",
+  "about": "Otto ranks the causes of an oil leak with no code, so the diagnosis keeps the symptom and his order.",
+  "car": "2016 Honda Accord",
+  "known_profile": {},
+  "lines": [
+    {
+      "user": "There's oil dripping on my driveway. No lights on the dash."
+    },
+    {
+      "otto": "On this engine the most likely source is the valve cover gasket. Next I'd look at the oil pan gasket, and after that the rear main seal."
+    },
+    {
+      "user": "Okay, I'll look at the valve cover first."
+    }
+  ],
+  "expect": {
+    "diagnosis_symptom": "leak",
+    "diagnosis_first_kinds": [
+      "valve_cover_gasket",
+      "oil_pan_gasket",
+      "rear_main_seal"
+    ],
+    "repairs": []
+  },
+  "min_passes": 2
+}

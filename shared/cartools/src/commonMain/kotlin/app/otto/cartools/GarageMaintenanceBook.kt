@@ -1,13 +1,14 @@
 package app.otto.cartools
 
 import app.otto.garage.Fix
+import app.otto.garage.FixSource
 import app.otto.garage.Garage
 import app.otto.garage.SavedGarage
 import app.otto.garage.deleteService
 import app.otto.garage.editService
 import app.otto.garage.fixed
 import app.otto.garage.logService
-import app.otto.garage.openDiagnoses
+import app.otto.garage.openCodedDiagnoses
 import app.otto.garage.quickCheckOffered
 import app.otto.garage.serviceNotKnown
 import app.otto.garage.setIntervals
@@ -47,8 +48,8 @@ class GarageMaintenanceBook(
     override suspend fun linkFix(target: NumberedEntry, code: String, kind: RepairKind): FixLink = garage.edit { current ->
         val car = current.ownCar?.let(current::car) ?: return@edit current to FixLink.NoCar
         if (car.maintenance.entries.getOrNull(target.at) != target.entry) return@edit current to FixLink.Moved
-        val open = DtcCode.parse(code)?.takeIf { parsed -> car.openDiagnoses.any { parsed in it.codes } } ?: return@edit current to FixLink.NotOpen
-        current.fixed(car.id, open, Fix(target.entry, kind)) to FixLink.Saved
+        val open = DtcCode.parse(code)?.takeIf { parsed -> car.openCodedDiagnoses.any { parsed in it.codes } } ?: return@edit current to FixLink.NotOpen
+        current.fixed(car.id, open, Fix(FixSource.Logged(target.entry), kind)) to FixLink.Saved
     }
 
     private suspend fun onSelectedCar(change: (Garage, CarId) -> Garage): Logged = garage.edit { current ->

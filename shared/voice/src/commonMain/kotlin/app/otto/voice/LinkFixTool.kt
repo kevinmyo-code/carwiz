@@ -1,6 +1,7 @@
 package app.otto.voice
 
 import app.otto.model.EntrySource
+import app.otto.model.RepairGroup
 import app.otto.model.RepairKind
 import app.otto.model.TroubleCodeFormat
 
@@ -10,7 +11,7 @@ internal object LinkFixTool {
 
     val parameters = listOf(
         ToolParameter(CODE, ParameterType.Text, "The trouble code the repair was for, such as P0171."),
-        ToolParameter(KIND, ParameterType.OneOf(RepairKind.entries.map { it.wire }), "What the repair fixed or replaced, or ${RepairKind.Other.wire}."),
+        ToolParameter(KIND, ParameterType.OneOf(RepairKind.entries.filter { it.group == RepairGroup.TroubleCode }.map { it.wire }), "What the repair fixed or replaced, or ${RepairKind.Other.wire}."),
     )
 
     val logged: Map<String, (String) -> String?> = mapOf(
@@ -31,8 +32,8 @@ internal object LinkFixTool {
     suspend fun link(arguments: Map<String, String>, car: CarSnapshot, book: MaintenanceBook): ToolAnswer {
         val setup = car.ownSetup ?: return ToolAnswer.Told(NO_CAR)
         val said = arguments[CODE]?.trim()?.uppercase()
-        val code = said?.takeIf { setup.openDiagnoses.any { open -> it in open.codes } }
-            ?: return ToolAnswer.Told("Nothing was linked: ${notOpen(said, setup.openDiagnoses)}")
+        val code = said?.takeIf { setup.openCodedDiagnoses.any { open -> it in open.codes } }
+            ?: return ToolAnswer.Told("Nothing was linked: ${notOpen(said, setup.openCodedDiagnoses)}")
         val kind = arguments[KIND]?.trim()?.let(RepairKind::ofWire)
             ?: return ToolAnswer.Told("Nothing was linked: $KIND must be one of the listed repair kinds. Send ${RepairKind.Other.wire} if none fits.")
         val target = NumberedEntry.all(setup.log).lastOrNull()?.takeIf { it.entry.source == EntrySource.Call }

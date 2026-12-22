@@ -44,6 +44,7 @@ class BmwCodesTest {
                 onMaintenance = {},
                 onCall = {},
                 onAsk = {},
+                onRepairAnswer = { _, _ -> },
                 onLiveData = {},
                 onCodes = {},
                 onDriveHistory = {},

@@ -156,6 +156,7 @@ struct RootView: View {
                         }
                         call.callAbout(ask)
                     },
+                    onRepairAnswer: { garage.answerRepair($0, $1, for: car) },
                     onLiveData: { screen = .liveData(back: .car(car.id)) },
                     onSwitch: { screen = .garage },
                     onDriveHistory: { screen = .driveHistory(car.id, back: .car(car.id)) },

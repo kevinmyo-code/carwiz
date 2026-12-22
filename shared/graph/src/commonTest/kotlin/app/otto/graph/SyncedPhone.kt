@@ -9,7 +9,6 @@ import app.otto.backend.SignInEnd
 import app.otto.backend.SignInProvider
 import app.otto.backend.TokenStore
 import app.otto.cartools.GarageNameBook
-import app.otto.garage.DiagnosisState
 import app.otto.garage.FilingTarget
 import app.otto.garage.Garage
 import app.otto.garage.OutcomeCopy
@@ -30,6 +29,8 @@ import app.otto.model.ServiceWork
 import app.otto.obd.CarOdometer
 import app.otto.obd.CarScan
 import app.otto.obd.DtcCode
+import app.otto.obd.Monitor
+import app.otto.obd.MonitorState
 import app.otto.obd.Readiness
 import app.otto.obd.Reading
 import app.otto.voice.CallDistiller
@@ -79,7 +80,7 @@ internal class SyncedPhone(private val test: TestScope, cloud: Cloud, remembers:
     private var identity = SAM
     private var calls = 0
     private val taught = mutableMapOf<Instant, Lesson>()
-    private val distiller = CallDistiller { call, known, _ ->
+    private val distiller = CallDistiller { call, known, _, _ ->
         val lesson = taught[call.started] ?: Lesson()
         if (readsCalls) Distilled.Changes((call.lines.first() as PastLine.Said).text, lesson.changes(known), profile = lesson.profile) else Distilled.Retry("offline")
     }
@@ -200,19 +201,13 @@ internal fun Garage.logService(id: CarId, entry: ServiceEntry): Garage = logServ
 
 internal fun Garage.editService(id: CarId, was: ServiceEntry, entry: ServiceEntry): Garage = editService(id, was, entry, now, TimeZone.UTC)
 
-internal fun Garage.scanned(id: CarId, at: Instant, found: List<DtcCode>): Garage {
-    val readiness = Reading.Read(Readiness(found.isNotEmpty(), found.size, emptyMap()))
+internal fun Garage.scanned(id: CarId, at: Instant, found: List<DtcCode>, monitors: Map<Monitor, MonitorState> = emptyMap()): Garage {
+    val readiness = Reading.Read(Readiness(found.isNotEmpty(), found.size, monitors))
     val scan = CarScan(Reading.NotRead.NoData, Reading.Read(found), Reading.Read(emptyList()), Reading.Read(emptyList()), readiness, Reading.Read(CarOdometer.NotSupported))
     return (receive(Scan(at, scan), FilingTarget.UserPicked(id)) as Received.Saved).garage
 }
 
-internal fun SavedCar.withoutOwnMarks(): SavedCar = copy(decode = null, diagnoses = diagnoses.map { it.copy(state = it.state.withoutOwnMarks()) })
-
-private fun DiagnosisState.withoutOwnMarks(): DiagnosisState = when (this) {
-    is DiagnosisState.Confirmed -> copy(copy = OutcomeCopy.Undecided)
-    is DiagnosisState.Failed -> copy(copy = OutcomeCopy.Undecided)
-    else -> this
-}
+internal fun SavedCar.withoutOwnMarks(): SavedCar = copy(decode = null, diagnoses = diagnoses.map { it.copy(upload = OutcomeCopy.KeptOnPhone) })
 
 internal fun driveIn(car: CarId) = RecordedDrive(car, now, now + 20.minutes, emptyMap(), emptyList())
 

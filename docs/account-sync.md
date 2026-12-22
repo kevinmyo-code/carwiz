@@ -33,7 +33,7 @@ The phone keeps the main copy. It saves locally first and syncs in the backgroun
 | `garage` | `["car", id, "entry", text]` | One logbook entry, and how many equal ones the car has. `text` is the entry's own fields. |
 | `garage` | `["car", id, "scan", time]` | One scan, with its codes, readiness, and freeze frame. |
 | `garage` | `["car", id, "clear", time]` | One code clear. |
-| `garage` | `["car", id, "diagnosis", time]` | One diagnosis and the fix that closed it. |
+| `garage` | `["car", id, "diagnosis", time]` | One diagnosis, the repair that closed it, when Otto asked whether it worked, and the driver's answer. |
 | `memory` | `["fact", id]` | One fact about the user or a car, or one open issue. |
 | `memory` | `["note", time]` | The note of one call. |
 | `memory` | `["trait", slot]` | One field of the profile, such as the repair budget. |
@@ -50,7 +50,7 @@ A time in a part is a whole number of milliseconds, because the files keep no mo
 
 The user's name is not a part. `users.name` on the backend owns it, and `AccountLink` reads and writes it through `/profile`. At a sign-in, the account's name wins over the phone's. An account with no name takes the phone's. After that, a name that changes on one phone reaches the others. `PhoneSync` compares the two names only once the phone's data is in step with the account, or the account is full, so a phone that holds another user's data never sends that user's name. It does so when the app comes to the screen and when the name on the phone changes, never during a call.
 
-These stay on each phone: past calls, drive recordings, car photos, paired adapters, the selected car, and the settings. The VIN decode also stays, because each phone decodes a VIN by itself. The upload state of a diagnosis outcome stays too, so that two phones do not both upload it.
+These stay on each phone: past calls, drive recordings, car photos, paired adapters, the selected car, and the settings. The VIN decode also stays, because each phone decodes a VIN by itself. The upload state of a diagnosis stays too. Only the phone whose call made a diagnosis tells the backend about it, also when another phone changes it later, so the backend never holds one case twice. That phone's **Help improve Otto** switch decides whether it goes up.
 
 ## The key
 
@@ -172,7 +172,7 @@ A car owns its parts. When the car is deleted, its parts go with it, and a part 
 | Interval | The newer one. Setting it back to the default is an edit too, not a delete. |
 | Entry | The larger count of equal entries. An edited entry is a new entry and a delete of the old one, so two different edits keep both. |
 | Scan and clear | They do not change after they are saved. |
-| Diagnosis | The one that got further: open, then fixed, then judged. Of two judgements the earlier one stands, as on one phone. |
+| Diagnosis | The one that got further: open, then fixed, then judged. Of two fixed ones, the one with the later answer from the driver stands, and it keeps the times when Otto asked on either phone. Of two judgements the earlier one stands, as on one phone. When both say that the repair held, a scan with finished monitors on either phone counts. |
 | Fact | The wordings of every call, joined. The text and the state then come from the wordings, as on one phone. An open issue's question for the next call comes from the call that last reworded the issue. |
 | Note | The newer one. |
 | Trait | The one learned later. |
@@ -183,7 +183,7 @@ A car owns its parts. When the car is deleted, its parts go with it, and a part 
 Each phone's own rules hold for what arrives too. The phone runs them after every pull, and what they change goes up in the same round. For example:
 
 - An answer about the model ends an earlier "I don't know" about it. A logged service ends one about that service.
-- A new diagnosis replaces an open one that an earlier call made for the same codes.
+- A new diagnosis replaces an open one that an earlier call made for the same codes or the same symptom.
 - A car keeps its newest 200 scans.
 
 ### When an edit outlives a delete

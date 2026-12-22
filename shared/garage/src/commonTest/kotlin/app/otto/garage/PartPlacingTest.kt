@@ -1,9 +1,11 @@
 package app.otto.garage
 
+import app.otto.model.AnsweredBy
 import app.otto.model.Build
 import app.otto.model.CarId
 import app.otto.model.CriticalDetail
 import app.otto.model.DoneWhen
+import app.otto.model.DriverAnswer
 import app.otto.model.Engine
 import app.otto.model.EntrySource
 import app.otto.model.Fuel
@@ -11,14 +13,18 @@ import app.otto.model.Miles
 import app.otto.model.OdometerReading
 import app.otto.model.OdometerReadings
 import app.otto.model.RepairKind
+import app.otto.model.RepairWorked
+import app.otto.model.ServiceEntry
 import app.otto.model.ServiceInterval
 import app.otto.model.ServiceItem
+import app.otto.model.ServiceWork
 import app.otto.model.UserName
 import app.otto.sync.Parts
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.microseconds
 import kotlin.time.Instant
 import kotlinx.coroutines.test.runTest
@@ -216,7 +222,7 @@ class PartPlacingTest {
 
     @Test
     fun aScanThatArrivesJudgesNoFixAndReadsNoOdometer() = runTest {
-        val fixed = openDiagnosis.copy(codes = setOf(dtc("P0171")), state = DiagnosisState.Fixed(Fix(oilOnADay, RepairKind.VacuumLeak)))
+        val fixed = openDiagnosis.copy(codes = setOf(dtc("P0171")), state = DiagnosisState.Fixed(Fix(FixSource.Logged(oilOnADay), RepairKind.VacuumLeak)))
         val before = wholeCivic.copy(scans = emptyList(), clears = emptyList(), odometers = OdometerReadings.None, diagnoses = listOf(fixed))
         val cleanMuchLater = Scan(ms(1_900_000_000_000), carScan(civicVin, odometer = kilometres(100_000.0)))
         val phone = SyncedPhone().holds(Garage(listOf(before)))
@@ -225,22 +231,58 @@ class PartPlacingTest {
     }
 
     @Test
-    fun aJudgedDiagnosisThatArrivesIsWithheldHere() = runTest {
+    fun aDiagnosisFromAnotherPhoneIsLeftForThatPhoneToTellTheServer() = runTest {
         val phone = SyncedPhone()
         phone.take(partsOf(wholeCivic))
-        assertEquals(OutcomeCopy.Withheld, (phone.civic().diagnoses.first().state as DiagnosisState.Failed).copy)
+        assertEquals(List(3) { OutcomeCopy.FromOtherPhone }, phone.civic().diagnoses.map { it.upload })
+        phone.saved.update { it.repairAnswered(civic, answeredLeak.call, RepairKind.OilPanGasket, DriverAnswer(RepairWorked.Yes, ms(1_700_000_400_000), AnsweredBy.Tap)) }
+        assertEquals(OutcomeCopy.FromOtherPhone, phone.civic().diagnoses.single { it.symptom != null }.upload)
     }
 
     @Test
-    fun aDiagnosisJudgedHereWithTheSameResultKeepsThisPhonesCopy() = runTest {
-        val failed = failedDiagnosis.state as DiagnosisState.Failed
+    fun theNextCallAboutTheSameCodesHereIsToldByThisPhone() = runTest {
+        val phone = SyncedPhone()
+        phone.take(partsOf(wholeCivic))
+        phone.saved.update { it.diagnosed(civic, ms(1_800_000_000_000), openDiagnosis.codes, openDiagnosis.kinds) }
+        assertEquals(OutcomeCopy.Undecided(), phone.civic().diagnoses.single { it.codes == openDiagnosis.codes }.upload)
+    }
+
+    @Test
+    fun aDiagnosisMadeHereIsToldAgainWhenAnotherPhoneChangesWhatItTells() = runTest {
+        val sent = failedDiagnosis.copy(upload = OutcomeCopy.Sent("outcome-1"))
         suspend fun copyAfter(arrived: DiagnosisState): OutcomeCopy {
-            val phone = SyncedPhone().holds(Garage(listOf(wholeCivic)))
-            phone.take(partsOf(wholeCivic.copy(diagnoses = listOf(failedDiagnosis.copy(state = arrived)))))
-            return (phone.civic().diagnoses.first().state as DiagnosisState.Judged).copy
+            val phone = SyncedPhone().holds(Garage(listOf(wholeCivic.copy(diagnoses = listOf(sent)))))
+            phone.take(partsOf(wholeCivic.copy(diagnoses = listOf(sent.copy(state = arrived)))))
+            return phone.civic().diagnoses.single().upload
         }
-        assertEquals(OutcomeCopy.Due("outcome-1"), copyAfter(failed.copy(at = ms(1_700_900_000_009))))
-        assertEquals(OutcomeCopy.Withheld, copyAfter(DiagnosisState.Confirmed(oilFix, ms(1_700_900_000_009))))
+        val failed = sent.state as DiagnosisState.Failed
+        assertEquals(sent.upload, copyAfter(failed.copy(answer = DriverAnswer(RepairWorked.NotSure, ms(1_700_800_000_000), AnsweredBy.Tap))))
+        assertEquals(OutcomeCopy.Undecided("outcome-1"), copyAfter(DiagnosisState.Confirmed(oilFix, ms(1_700_900_000_009), FixProof.Scan)))
+        assertEquals(OutcomeCopy.Undecided("outcome-1"), copyAfter(DiagnosisState.Open))
+    }
+
+    @Test
+    fun anEntryThatChangesHowSureTheResultIsCountsWhicheverPhoneAddsOrDeletesIt() = runTest {
+        val sent = failedDiagnosis.copy(upload = OutcomeCopy.Sent("outcome-1"))
+        val other = wipersAWhileAgo.copy(work = ServiceWork.Described.of("New plugs")!!)
+        fun with(vararg entries: ServiceEntry) = wholeCivic.copy(diagnoses = listOf(sent), maintenance = MaintenanceLog(entries.toList()))
+        val phone = SyncedPhone().holds(Garage(listOf(with(wipersAWhileAgo))))
+        phone.take(partsOf(with(wipersAWhileAgo, other)))
+        assertEquals(OutcomeCopy.Undecided("outcome-1"), phone.civic().diagnoses.single().upload)
+        phone.holds(Garage(listOf(with(wipersAWhileAgo, other))))
+        phone.take(remove = partsOf(with(wipersAWhileAgo, other)).keys - partsOf(with(wipersAWhileAgo)).keys)
+        assertEquals(OutcomeCopy.Undecided("outcome-1"), phone.civic().diagnoses.single().upload)
+    }
+
+    @Test
+    fun aRepairKeepsItsGradeAndItsAnswerWhenItsEntryAndItsCallWereSavedWithAFinerClock() = runTest {
+        val fine = 456.microseconds
+        val entry = wipersAWhileAgo.copy(done = DoneWhen.About(2, ms(1_700_000_000_123) + fine))
+        val here = openDiagnosis.copy(call = openDiagnosis.call + fine)
+        val phone = SyncedPhone().holds(Garage(listOf(bareCar.copy(id = civic, maintenance = MaintenanceLog(listOf(entry)), diagnoses = listOf(here)))))
+        phone.take(partsOf(wholeCivic.copy(diagnoses = listOf(openDiagnosis.copy(state = DiagnosisState.Fixed(oilFix))))).filterKeys { "diagnosis" in it.names })
+        phone.saved.update { it.repairAnswered(civic, here.call, oilFix.kind, DriverAnswer(RepairWorked.Yes, oilFix.at + 1.days, AnsweredBy.Voice)) }
+        assertEquals(FixGrade.Bronze, phone.civic().let { it.diagnoses.single().grade(it.maintenance.entries) })
     }
 
     @Test

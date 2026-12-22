@@ -5,6 +5,7 @@ import app.otto.garage.CodeClear
 import app.otto.garage.DiagnosisState
 import app.otto.garage.FilingTarget
 import app.otto.garage.Fix
+import app.otto.garage.FixSource
 import app.otto.garage.Garage
 import app.otto.garage.Received
 import app.otto.garage.SavedCar
@@ -16,16 +17,22 @@ import app.otto.garage.diagnosed
 import app.otto.garage.editService
 import app.otto.garage.fixed
 import app.otto.garage.logService
-import app.otto.garage.openDiagnoses
+import app.otto.garage.openCodedDiagnoses
+import app.otto.garage.repairAnswered
+import app.otto.garage.repairAsked
+import app.otto.garage.repairToAsk
 import app.otto.garage.serviceNotKnown
 import app.otto.garage.setIntervals
+import app.otto.model.AnsweredBy
 import app.otto.model.CarDetails
 import app.otto.model.CriticalDetail
 import app.otto.model.DoneWhen
+import app.otto.model.DriverAnswer
 import app.otto.model.Miles
 import app.otto.model.OdometerReading
 import app.otto.model.OdometerSource
 import app.otto.model.RepairKind
+import app.otto.model.RepairWorked
 import app.otto.model.ServiceInterval
 import app.otto.model.ServiceIntervals
 import app.otto.model.ServiceItem
@@ -62,7 +69,7 @@ class FieldEditsTest {
         inCar.signIn()
         val home = SyncedPhone(this, cloud)
         home.signIn()
-        assertEquals(inCar.gti(), home.gti())
+        assertEquals(inCar.gti().withoutOwnMarks(), home.gti().withoutOwnMarks())
         inCar.appShown.value = false
         runCurrent()
 
@@ -101,7 +108,7 @@ class FieldEditsTest {
 
     @Test
     fun aLoggedFixOutlivesANewDiagnosisOfTheSameCodeOnTheOtherPhone() = runTest {
-        val fix = Fix(oilChange, RepairKind.VacuumLeak)
+        val fix = Fix(FixSource.Logged(oilChange), RepairKind.VacuumLeak)
         val car = afterBothPhonesEdit(
             before = { it.diagnosed(gti, now - 30.days, setOf(lean), fixesForLean) },
             atHome = { it.diagnosed(gti, now - 2.days, setOf(lean), fixesForLean) },
@@ -117,7 +124,7 @@ class FieldEditsTest {
             atHome = { it.diagnosed(gti, now - 2.days, setOf(lean), fixesForLean) },
             aDayLaterInTheCar = { it.diagnosed(gti, now - 1.days, setOf(lean), fixesForLean) },
         )
-        assertEquals(listOf(now - 1.days), car.openDiagnoses.map { it.call })
+        assertEquals(listOf(now - 1.days), car.openCodedDiagnoses.map { it.call })
     }
 
     @Test
@@ -235,12 +242,26 @@ class FieldEditsTest {
         val car = afterBothPhonesEdit(
             before = {
                 it.diagnosed(gti, now - 41.days, setOf(lean), fixesForLean).logService(gti, repair)
-                    .fixed(gti, lean, Fix(repair, RepairKind.VacuumLeak)).cleared(gti, CodeClear(now - 38.days, listOf(lean), ClearEnd.Cleared, null))
+                    .fixed(gti, lean, Fix(FixSource.Logged(repair), RepairKind.VacuumLeak)).cleared(gti, CodeClear(now - 38.days, listOf(lean), ClearEnd.Cleared, null))
             },
             atHome = { it.scanned(gti, now - 10.days, listOf(lean)) },
             aDayLaterInTheCar = { it.scanned(gti, now - 1.days, emptyList()) },
         )
         assertEquals(now - 10.days, assertIs<DiagnosisState.Failed>(car.diagnoses.single().state).at)
+    }
+
+    @Test
+    fun whatTheDriverAnsweredOnOnePhoneOutlivesTheQuestionAskedOnTheOther() = runTest {
+        val repair = oilChange.copy(done = DoneWhen.On((now - 4.days).toLocalDateTime(TimeZone.UTC).date))
+        val answer = DriverAnswer(RepairWorked.NotSure, now - 1.days, AnsweredBy.Tap)
+        val car = afterBothPhonesEdit(
+            before = { it.diagnosed(gti, now - 5.days, setOf(lean), fixesForLean).logService(gti, repair).fixed(gti, lean, Fix(FixSource.Logged(repair), RepairKind.VacuumLeak)) },
+            atHome = { it.repairAnswered(gti, now - 5.days, RepairKind.VacuumLeak, answer) },
+            aDayLaterInTheCar = { it.repairAsked(gti, now - 5.days, now - 2.days) },
+        )
+        val fixed = assertIs<DiagnosisState.Fixed>(car.diagnoses.single().state)
+        assertEquals(answer to listOf(now - 2.days), fixed.answer to fixed.asks)
+        assertEquals(null, car.repairToAsk(now))
     }
 
     @Test

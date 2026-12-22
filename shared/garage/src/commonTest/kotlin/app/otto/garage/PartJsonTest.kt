@@ -1,14 +1,17 @@
 package app.otto.garage
 
+import app.otto.model.AnsweredBy
 import app.otto.model.Build
 import app.otto.model.CarDetails
 import app.otto.model.CarId
 import app.otto.model.CriticalDetail
 import app.otto.model.DoneWhen
+import app.otto.model.DriverAnswer
 import app.otto.model.Engine
 import app.otto.model.EntrySource
 import app.otto.model.Miles
 import app.otto.model.OdometerReadings
+import app.otto.model.RepairWorked
 import app.otto.model.ServiceEntry
 import app.otto.model.ServiceInterval
 import app.otto.model.ServiceItem
@@ -60,7 +63,9 @@ class PartJsonTest {
                 """"pending":{"failure":"NoData"},"permanent":{"failure":"NoData"},"readiness":{"failure":"NoData"}}""",
             carKey("civic", "clear", "1700000200000") to """{"at":1700000200000,"before":["P0171"],"end":"CameBack","cameBack":["P0171"],"miles":58010}""",
             carKey("civic", "diagnosis", "1700000250000") to """{"call":1700000250000,"codes":["P0171","P0174"],"kinds":["vacuum_leak","maf_sensor"],""" +
-                """"state":"Failed","miles":58020,"fix":$WIPERS,"fixKind":"vacuum_leak","endedAt":1700900000000,"codesBack":["P0171"]}""",
+                """"state":"Failed","miles":58020,"fix":$WIPERS,"fixKind":"vacuum_leak","endedAt":1700900000000,"codesBack":["P0171"],"proof":"Scan"}""",
+            carKey("civic", "diagnosis", "1700000260000") to """{"call":1700000260000,"kinds":["oil_pan_gasket"],"state":"Fixed","fixKind":"oil_pan_gasket",""" +
+                """"symptom":"leak","fixToldAt":1700000270000,"answer":{"worked":"not_sure","at":1700000280000,"by":"tap"},"asks":[1700000270001,1700000270002]}""",
             carKey("civic", "diagnosis", "1700000300000") to """{"call":1700000300000,"codes":["P0302"],"kinds":["ignition_coil"],"state":"Open"}""",
             carKey("bare") to "{}",
             carKey("tesla") to "{}",
@@ -110,12 +115,30 @@ class PartJsonTest {
     fun aChangeToTheTextOfAClearOrADiagnosisWithNothingOptionalBreaksPhonesWithAnotherVersion() = runTest {
         val car = bareCar.copy(
             clears = listOf(CodeClear(ms(5), listOf(dtc("P0171")), ClearEnd.Cleared, null)),
-            diagnoses = listOf(openDiagnosis.copy(state = DiagnosisState.Confirmed(oilFix, ms(6), OutcomeCopy.Sent))),
+            diagnoses = listOf(openDiagnosis.copy(state = DiagnosisState.Confirmed(oilFix, ms(6), FixProof.Scan))),
         )
         assertEquals("""{"at":5,"before":["P0171"],"end":"Cleared"}""", jsonOf(car)[carKey("bare", "clear", "5")])
         assertEquals(
-            """{"call":1700000300000,"codes":["P0302"],"kinds":["ignition_coil"],"state":"Confirmed","fix":$WIPERS,"fixKind":"vacuum_leak","endedAt":6}""",
+            """{"call":1700000300000,"codes":["P0302"],"kinds":["ignition_coil"],"state":"Confirmed","fix":$WIPERS,"fixKind":"vacuum_leak","endedAt":6,"proof":"Scan"}""",
             jsonOf(car)[carKey("bare", "diagnosis", "1700000300000")],
+        )
+    }
+
+    @Test
+    fun aChangeToTheTextOfAJudgementBreaksPhonesWithAnotherVersion() = runTest {
+        suspend fun ending(state: DiagnosisState, copy: OutcomeCopy) =
+            jsonOf(bareCar.copy(diagnoses = listOf(openDiagnosis.copy(state = state, upload = copy))))[carKey("bare", "diagnosis", "1700000300000")]
+                ?.substringAfter(""""fixKind":"vacuum_leak",""")
+
+        val yes = DriverAnswer(RepairWorked.Yes, ms(5), AnsweredBy.Voice)
+        val said = """"answer":{"worked":"yes","at":5,"by":"voice"}"""
+        assertEquals(
+            """"endedAt":6,$said,"proof":"Scan","monitorsFinished":true}""",
+            ending(DiagnosisState.Confirmed(oilFix, ms(6), FixProof.Scan, yes, monitorsFinished = true), OutcomeCopy.Sent("outcome-1")),
+        )
+        assertEquals(
+            """"endedAt":6,$said,"proof":"Driver","scansStayClean":true}""",
+            ending(DiagnosisState.Failed(oilFix, ms(6), emptySet(), FixProof.Driver, yes, scansStayClean = true), OutcomeCopy.FromOtherPhone),
         )
     }
 

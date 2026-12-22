@@ -112,6 +112,12 @@ final class GarageModel: ObservableObject {
         logbookChanged(MaintenanceWords.odometerSaved)
     }
 
+    func answerRepair(_ ask: RepairAsk, _ worked: RepairWorked, for car: GarageShown.Car) {
+        guard let source = car.source, let tap = ask.source else { return }
+        garage.answerRepair(car: source, tap: tap, worked: worked)
+        logbookChanged(RepairCardWords.thanks(for: ask, worked))
+    }
+
     func logbookToastShown(_ key: Int64) {
         if logbookToast?.key == key {
             logbookToast = nil

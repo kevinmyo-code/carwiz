@@ -66,7 +66,7 @@ class SavedPhoneDataTest {
     private val own = OwnFiles(listOf(EraseStep("car photos") { eraseOwn() })) { order += "debug log" }
 
     private fun TestScope.graph(): OttoGraph = phoneGraph(
-        PhoneFiles(garageFile, {}, holdFile, drives, callsFile, callsCopy, MemoryFiles(memoryFile, memoryCopy, CallDistiller { _, _, _ -> Distilled.Retry("test") }), crashFile),
+        PhoneFiles(garageFile, {}, holdFile, drives, callsFile, callsCopy, MemoryFiles(memoryFile, memoryCopy, CallDistiller { _, _, _, _ -> Distilled.Retry("test") }), crashFile),
         BackendPorts(reachable = false, transcripts, OutcomeUploads { _ -> error("no outcome is due in these tests") }, CountedLogs(), NoFeedbackBox, NoPushServer),
         DebugLog { _, message -> logged += message },
     )

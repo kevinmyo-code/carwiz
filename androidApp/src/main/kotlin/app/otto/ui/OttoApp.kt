@@ -296,6 +296,7 @@ fun OttoApp(
                                 viewModel.select(car.id)
                                 startCallOn(CallCar.Garage, step.callAsk())
                             },
+                            onRepairAnswer = { tap, worked -> viewModel.answerRepair(car.id, tap, worked) },
                             onLiveData = { route = Route.LiveData(car.id) },
                             onDriveHistory = { route = Route.DriveHistory(car.id) },
                             onGuides = { route = Route.RepairGuides(car.id) },
