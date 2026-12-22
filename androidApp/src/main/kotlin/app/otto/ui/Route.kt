@@ -40,7 +40,9 @@ sealed interface Route {
         override val back: Route = Home
     }
 
-    data class Car(val id: CarId) : Route {
+    sealed interface SharesScan : Route
+
+    data class Car(val id: CarId) : SharesScan {
         override val back: Route = Home
     }
 
@@ -48,7 +50,7 @@ sealed interface Route {
         override val back: Route = from.backTo(car)
     }
 
-    data class Codes(val car: CarId) : Route {
+    data class Codes(val car: CarId) : SharesScan {
         override val back: Route = Car(car)
     }
 
@@ -105,6 +107,13 @@ sealed interface Route {
         override val car: CarId = back.car
     }
 
+    data class ShareScan(override val back: SharesScan) : CarPage {
+        override val car: CarId = when (back) {
+            is Car -> back.id
+            is Codes -> back.car
+        }
+    }
+
     data class LogbookEntry(override val car: CarId, val entry: EntryName, override val from: CameFrom = CameFrom.Car, val untilSaved: EntryName? = null) : CarPage, Opened {
         override val back: Route = Logbook(car, from)
 
@@ -134,6 +143,7 @@ sealed interface Route {
         private const val LOGBOOK_ENTRY = "entry:"
         private const val SERVICE_INTERVALS = "service-intervals:"
         private const val SHARE_LOGBOOK = "share-logbook:"
+        private const val SHARE_SCAN = "share-scan:"
         private const val LIVE_DATA = "live-data:"
         private const val DRIVE_HISTORY = "drive-history:"
         private const val CODES = "codes:"
@@ -155,6 +165,7 @@ sealed interface Route {
             is LogbookEntry -> LOGBOOK_ENTRY + listOfNotNull(route.car.value, route.entry.value, route.untilSaved?.value).joined()
             is ServiceIntervals -> SERVICE_INTERVALS + route.car.value
             is ShareLogbook -> SHARE_LOGBOOK + saved(route.back)
+            is ShareScan -> SHARE_SCAN + saved(route.back)
             is DriveHistory -> DRIVE_HISTORY + route.car.value
             is Codes -> CODES + route.car.value
             is FreezeFrame -> FRAME + route.code.value + ":" + route.car.value
@@ -177,6 +188,7 @@ sealed interface Route {
             saved.startsWith(LOGBOOK) -> Logbook(CarId(saved.removePrefix(LOGBOOK)), from)
             saved.startsWith(SERVICE_INTERVALS) -> ServiceIntervals(CarId(saved.removePrefix(SERVICE_INTERVALS)), from)
             saved.startsWith(SHARE_LOGBOOK) -> ShareLogbook(restored(saved.removePrefix(SHARE_LOGBOOK)) as SharesLogbook)
+            saved.startsWith(SHARE_SCAN) -> ShareScan(restored(saved.removePrefix(SHARE_SCAN)) as SharesScan)
             saved.startsWith(FRAME) -> frameRoute(saved.removePrefix(FRAME))
             saved.startsWith(REPAIR_GUIDES) -> RepairGuides(CarId(saved.removePrefix(REPAIR_GUIDES)))
             saved.startsWith(REPAIR_GUIDE) -> saved.removePrefix(REPAIR_GUIDE).split(":", limit = 2).let { (guide, car) -> RepairGuide(CarId(car), guide) }

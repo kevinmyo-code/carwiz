@@ -11,7 +11,7 @@ internal fun iphoneFiles(garageCopy: FoundationUnreadableCopy, shared: SharedFil
     listOf(
         EraseStep("garage copies", garageCopy::drop),
         onDisk("shared debug log", shared::eraseDebugLog),
-        onDisk("shared logbooks", shared::eraseLogbooks),
+        onDisk("shared PDFs", shared::erasePdfs),
         onDisk("car photos", carPhotos::removeAll),
         onDisk("web answers") { NSURLCache.sharedURLCache.removeAllCachedResponses() },
     ),

@@ -29,6 +29,13 @@ class PendingLogTest {
     }
 
     @Test
+    fun theDevicesThatASearchSeesStayOut() {
+        pending.write(LogTopic.Nearby, "seen 4C:11:AE:20:7B:01 Sam's headphones")
+
+        assertNull(pending.take("batch-1"))
+    }
+
+    @Test
     fun aVinLikeWordKeepsItsFirstElevenCharacters() {
         pending.write(LogTopic.Garage, "decoded 1hgcm82633a004352, then 1HGCM82633A004352.")
 

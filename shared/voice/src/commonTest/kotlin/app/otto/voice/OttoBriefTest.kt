@@ -5,6 +5,7 @@ import app.otto.model.CarId
 import app.otto.model.CriticalDetail
 import app.otto.model.CriticalGap
 import app.otto.model.Engine
+import app.otto.model.DistanceCount
 import app.otto.model.Miles
 import app.otto.model.OdometerReading
 import app.otto.model.OdometerReadings
@@ -166,6 +167,20 @@ class OttoBriefTest {
         val facts = OttoBrief.facts(car, AdapterSeen.Before, issuesNotLookedUp, nothingRemembered, Units.Metric, TimeZone.UTC)
         assertTrue("- Odometer: 61155 kilometres told by the user on 2026-10-01, 71 days ago." in facts, facts)
         assertTrue("(the last, 61155 kilometres told by the user on 2026-10-01, is out of date)" in facts, facts)
+    }
+
+    @Test
+    fun anEstimatedMileageIsNamedAsAnEstimateWithTheReadingItStartsAt() {
+        val told = OdometerReading(Miles(41_000), Instant.parse("2026-12-01T09:00:00Z"), OdometerSource.Told)
+        val driven = OdometerReadings.of(told)
+            .counting(DistanceCount(1_000, Instant.parse("2026-12-01T10:00:00Z")))
+            .counting(DistanceCount(1_322, Instant.parse("2026-12-11T08:00:00Z")))
+        val facts = OttoBrief.facts(withOdometer(driven), AdapterSeen.Before, issuesNotLookedUp, nothingRemembered, Units.UsCustomary, TimeZone.UTC)
+        assertTrue(
+            "- Odometer: 41200 miles estimated on 2026-12-11, today. This is an estimate: 41000 miles told by the user on 2026-12-01, " +
+                "plus the distance the car reports since. Say \"about\" with it." in facts,
+            facts,
+        )
     }
 
     @Test

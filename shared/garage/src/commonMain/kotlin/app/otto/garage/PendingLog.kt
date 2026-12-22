@@ -14,7 +14,7 @@ class PendingLog(private val now: () -> Instant = Clock.System::now, private val
     private var collecting = false
 
     override fun write(topic: LogTopic, message: String) {
-        if (topic == LogTopic.Voice) return
+        if (topic in LEFT_OUT) return
         synchronized(lock) {
             if (!collecting) return
             if (lines.size >= mostLines) {
@@ -53,6 +53,8 @@ class PendingLog(private val now: () -> Instant = Clock.System::now, private val
         const val LINE_CHARS = 300
     }
 }
+
+private val LEFT_OUT = setOf(LogTopic.Voice, LogTopic.Nearby)
 
 private const val VIN_SHOWN = 11
 

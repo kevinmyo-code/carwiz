@@ -12,6 +12,7 @@ import app.otto.garage.LogbookFormRead
 import app.otto.garage.LogbookShare
 import app.otto.garage.OdometerFormRead
 import app.otto.garage.RadioPermission
+import app.otto.garage.ScanShare
 import app.otto.garage.addByHand
 import app.otto.garage.deleteService
 import app.otto.garage.edit
@@ -20,6 +21,7 @@ import app.otto.garage.entryName
 import app.otto.garage.hasVinOf
 import app.otto.garage.intervalDistances
 import app.otto.garage.intervals
+import app.otto.garage.lastScanGuesses
 import app.otto.garage.logService
 import app.otto.garage.newCarId
 import app.otto.garage.read
@@ -132,6 +134,11 @@ class PhoneGarage internal constructor(
 
     fun deleteService(car: GarageCarView, entry: StoredEntryView) = edit { it.deleteService(car.id, entry.entry) }
 
+    fun sharedScan(car: GarageCarView, vin: Boolean, guesses: Boolean): SharedScanView? =
+        saved.garage.value?.car(car.id)?.let { sharedScanView(it, ScanShare(vin, guesses), units) }
+
+    fun hasGuessToShare(car: GarageCarView): Boolean = saved.garage.value?.car(car.id)?.lastScanGuesses()?.isNotEmpty() == true
+
     fun sharedLogbook(car: GarageCarView, vin: Boolean, details: Boolean, codes: Boolean): SharedLogbookView? =
         saved.garage.value?.car(car.id)?.let { sharedLogbookView(it, LogbookShare(vin, details, codes), units, Clock.System.now()) }
 
@@ -169,7 +176,7 @@ class PhoneGarage internal constructor(
     fun answerRepair(car: GarageCarView, tap: RepairTapView, worked: RepairWorked) = edit { it.repairTapped(car.id, tap.tap, worked, Clock.System.now()) }
 
     private fun readOdometer(car: GarageCarView, typed: String): OdometerFormRead =
-        readOdometerForm(typed, saved.garage.value?.car(car.id)?.odometers?.current, units, Clock.System.now())
+        readOdometerForm(typed, saved.garage.value?.car(car.id)?.odometers?.lastRead, units, Clock.System.now())
 
     fun select(car: GarageCarView) = edit { it.select(car.id) }
 

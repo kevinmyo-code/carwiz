@@ -3,6 +3,7 @@ package app.otto.garage
 import app.otto.model.CarDetails
 import app.otto.model.CarId
 import app.otto.model.CriticalDetail
+import app.otto.model.DistanceCount
 import app.otto.model.OdometerReading
 import app.otto.model.OdometerReadings
 import app.otto.model.UserName
@@ -36,9 +37,14 @@ data class SavedCar(
         get() = told.orElse((decode as? VinDecode.Decoded)?.details ?: CarDetails.None).withTurbosFrom(vin)
 
     internal fun scanned(scan: Scan): SavedCar =
-        copy(scans = (scans + scan.carryingFrameFrom(scans.lastOrNull())).takeLast(SCANS_KEPT)).readFromCar(scan).judged(scan)
+        copy(scans = scans + scan.carryingFrameFrom(scans.lastOrNull())).readFromCar(scan).judged(scan)
 
-    internal fun readFromCar(scan: Scan): SavedCar = scan.odometerFromCar()?.let { readFromCar(it, scan.at) } ?: this
+    internal fun readFromCar(scan: Scan): SavedCar = (scan.odometerFromCar()?.let { readFromCar(it, scan.at) } ?: this).counting(scan)
+
+    private fun counting(scan: Scan): SavedCar {
+        val counted = scan.reads.kilometresCounted?.takeIf { scan.vin != null && scan.vin == vin } ?: return this
+        return copy(odometers = odometers.counting(DistanceCount(counted.highest, scan.at, counted.computers)))
+    }
 
     internal fun readFromCar(read: OdometerFromCar, at: Instant): SavedCar {
         if (read.vin != vin) return this
@@ -47,10 +53,6 @@ data class SavedCar(
 
     internal fun readOdometer(reading: OdometerReading): SavedCar =
         copy(odometers = odometers + reading, notKnown = notKnown - CriticalDetail.Odometer)
-
-    companion object {
-        const val SCANS_KEPT = 200
-    }
 }
 
 sealed interface Received {

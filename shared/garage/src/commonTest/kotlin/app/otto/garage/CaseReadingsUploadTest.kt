@@ -97,11 +97,11 @@ class CaseReadingsUploadTest {
     fun aJudgedCaseAddsTheNewestDriveBetweenTheRepairAndTheResultAndKeepsTheOneBefore() = runTest {
         drove(call - 1.hours, listOf(14.0))
         started(diagnosed())
+        book.forget(civic)
         drove(fixedOn - 1.hours, listOf(15.0))
         drove(fixedOn + 1.days, listOf(5.0))
         drove(fixedOn + 13.days, listOf(1.0, 2.0, 3.0))
         change { it.fixed() }
-        book.prune(keepFrom = fixedOn)
         change { it.scanned(fixedOn + 14.days) }
         drove(fixedOn + 15.days, listOf(9.0))
         val before = trims(14.0, 14.0, 14.0, 1)

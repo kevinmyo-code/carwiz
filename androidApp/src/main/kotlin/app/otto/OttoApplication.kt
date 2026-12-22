@@ -39,6 +39,7 @@ import app.otto.log.AndroidDebugLog
 import app.otto.log.RollingLogFile
 import app.otto.log.catchCrashes
 import app.otto.log.sharedDebugLog
+import app.otto.log.writePastExits
 import app.otto.model.Units
 import app.otto.photo.cameraShot
 import app.otto.privacy.androidFiles
@@ -57,7 +58,7 @@ import app.otto.storage.PastCallsFolder
 import app.otto.storage.SetAsideFolder
 import app.otto.sync.AesGcmCipher
 import app.otto.sync.SyncServer
-import app.otto.ui.sharedLogbooks
+import app.otto.ui.sharedPdfs
 import app.otto.update.PlayStore
 import app.otto.voice.CallClips
 import app.otto.voice.ClipDecoder
@@ -199,7 +200,7 @@ open class OttoApplication : Application(), BackgroundHost {
     val phoneSync: PhoneSync by lazy { graph.phoneSync(BuildConfig.VERSION_CODE, account, SyncPorts(syncServer, AesGcmCipher(), carPhotos::remove)) }
 
     val dataDeletion: DataDeletion by lazy {
-        val own = androidFiles(filesDir, garageCopies, sharedDebugLog(this), sharedLogbooks(this), cameraShot(this).file, carPhotos, dongleCompanion, debugLog)
+        val own = androidFiles(filesDir, garageCopies, sharedDebugLog(this), sharedPdfs(this), cameraShot(this).file, carPhotos, dongleCompanion, debugLog)
         graph.dataDeletion(vendorWiring.installToken(this), vendorWiring.installRemoval(), phoneSync, own, Dispatchers.IO)
     }
 
@@ -222,6 +223,7 @@ open class OttoApplication : Application(), BackgroundHost {
         crashCollection()?.let { crashes -> scope.launch { savedHelpImprove.on.collect(crashes::collect) } }
         keepCrashes()
         graph.start()
+        scope.launch(memoryWork) { debugLog.writePastExits(this@OttoApplication) }
         createDriveAlertChannel()
         createRecallChannel()
         fetchPushToken(graph.pushToken)

@@ -8,32 +8,16 @@ struct LogbookPdf {
     let shared: Date
 
     func write(to url: URL) throws {
-        let columns = PdfColumns(left: LogbookPdf.margin, width: LogbookPdf.width, showsCost: logbook.table.showsCost)
+        let columns = PdfColumns(left: PdfPage.margin, width: PdfPage.width, showsCost: logbook.table.showsCost)
         let head = self.head
         let columnHead = columns.head
         let rows = logbook.rows.map(columns.row)
-        let room = LogbookPdf.bottom - LogbookPdf.margin - columnHead.height
-        let pages = LogbookPdf.pages(of: rows, first: room - head.height - LogbookPdf.headGap, rest: room)
-        let renderer = UIGraphicsPDFRenderer(bounds: LogbookPdf.paper, format: format)
-        try renderer.writePDF(to: url) { context in
-            for (index, page) in pages.enumerated() {
-                context.beginPage()
-                UIColor(OttoColors.paper).setFill()
-                UIRectFill(LogbookPdf.paper)
-                var top = LogbookPdf.margin
-                if index == 0 {
-                    head.draw(x: LogbookPdf.margin, top: top)
-                    top += head.height + LogbookPdf.headGap
-                }
-                columnHead.draw(top: top)
-                top += columnHead.height
-                for row in page {
-                    row.draw(top: top)
-                    top += row.height
-                }
-                footer(page: index + 1, of: pages.count)
-            }
+        let room = PdfPage.bottom - PdfPage.margin - columnHead.height
+        let pages = LogbookPdf.pages(of: rows, first: room - head.height - PdfPage.headGap, rest: room)
+        let drawings: [() -> Void] = pages.enumerated().map { index, page in
+            return { LogbookPdf.draw(page, head: index == 0 ? head : nil, columnHead: columnHead) }
         }
+        try PdfPage.write(drawings, title: "\(ShareLogbookWords.pageLabel), \(model)", to: url)
     }
 
     private var head: PdfStack {
@@ -46,22 +30,20 @@ struct LogbookPdf {
                 PdfText.words(ShareLogbookWords.facts(logbook, symbol: symbol, shared: shared), small, OttoColors.paperMuted),
             ],
             gap: 4,
-            width: LogbookPdf.width
+            width: PdfPage.width
         )
     }
 
-    private var format: UIGraphicsPDFRendererFormat {
-        let format = UIGraphicsPDFRendererFormat()
-        format.documentInfo = [
-            kCGPDFContextTitle as String: "\(ShareLogbookWords.pageLabel), \(model)",
-            kCGPDFContextCreator as String: Words.appName,
-        ]
-        return format
-    }
-
-    private func footer(page: Int, of pages: Int) {
-        let words = PdfText.words(ShareLogbookWords.footer(page: page, of: pages), PdfText.font(.small, size: 8), OttoColors.paperMuted, align: .center)
-        PdfText.draw(words, x: LogbookPdf.margin, top: LogbookPdf.bottom + LogbookPdf.footerGap, width: LogbookPdf.width)
+    private static func draw(_ rows: [PdfRow], head: PdfStack?, columnHead: PdfRow) {
+        var top = PdfPage.margin
+        if let head {
+            head.draw(x: PdfPage.margin, top: top)
+            top += head.height + PdfPage.headGap
+        }
+        for row in [columnHead] + rows {
+            row.draw(top: top)
+            top += row.height
+        }
     }
 
     private static func pages(of rows: [PdfRow], first: CGFloat, rest: CGFloat) -> [[PdfRow]] {
@@ -77,11 +59,4 @@ struct LogbookPdf {
         }
         return pages
     }
-
-    private static let paper = CGRect(x: 0, y: 0, width: 612, height: 792)
-    private static let margin: CGFloat = 54
-    private static let width = paper.width - margin * 2
-    private static let bottom = paper.height - margin
-    private static let headGap: CGFloat = 18
-    private static let footerGap: CGFloat = 16
 }

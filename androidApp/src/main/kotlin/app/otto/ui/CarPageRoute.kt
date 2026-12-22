@@ -78,6 +78,7 @@ fun CarPageRoute(page: Route.CarPage, car: SavedCar, units: Units, synced: Boole
             }
         }
         is Route.ShareLogbook -> ShareLogbookScreen(car, units, rememberLogbookPdfSharer(car.name), onBack = back, modifier = modifier)
+        is Route.ShareScan -> ShareScanScreen(car, units, rememberScanPdfSharer(car.name), onBack = back, modifier = modifier)
         is Route.LogbookEntry -> {
             var editing by rememberSaveable(page) { mutableStateOf<String?>(null) }
             val entry = remember(car.maintenance, page) { page.shownIn(car.maintenance) } ?: remember(editing) { editing?.let(::EntryName)?.entry }

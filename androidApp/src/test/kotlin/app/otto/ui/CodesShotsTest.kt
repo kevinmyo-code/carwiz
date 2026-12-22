@@ -36,7 +36,7 @@ class CodesShotsTest {
     private fun show(dark: Boolean, step: CodesStep, car: SavedCar = gti) {
         compose.setContent {
             OttoTheme(dark) {
-                CodesScreen(car, picked = true, step, CodesActions({}, {}, {}, {}), onOpenCode = {}, onBack = {}, Modifier.fillMaxSize().background(OttoTheme.colors.page))
+                CodesScreen(car, picked = true, step, CodesActions({}, {}, {}, {}), onOpenCode = {}, onShare = {}, onBack = {}, Modifier.fillMaxSize().background(OttoTheme.colors.page))
             }
         }
     }
