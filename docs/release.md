@@ -85,6 +85,7 @@ gh secret set ANDROID_UPLOAD_KEY_ALIAS --repo kevinmyo-code/carwiz --body upload
 | `ANDROID_UPLOAD_KEYSTORE_PASSWORD` | The keystore password. |
 | `ANDROID_UPLOAD_KEY_ALIAS` | The key alias, `upload` if you used the command above. |
 | `ANDROID_UPLOAD_KEY_PASSWORD` | The key password, the same as the keystore password for a PKCS12 keystore. |
+| `GOOGLE_SERVICES_JSON` | The whole text of `google-services.json`, for crash reports. Without it the bundle ships with no crash reporting. See [crash reports](crash-reports.md#set-it-up). |
 
 A release build gets its voice keys from the backend, so the workflow also needs the repository variable `OTTO_BACKEND_URL`. The `checks` workflow reads the same variable. Set it to the public domain of the Lightsail container service from [the AWS setup](aws-setup.md#what-to-hand-back), if it is not set yet:
 

@@ -3,7 +3,7 @@ package app.otto.ui
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -76,7 +76,11 @@ private fun IntervalBlock(item: ServiceItem, form: IntervalForm, units: Units, o
     val wrong = (read as? IntervalFormRead.Wrong)?.fields.orEmpty()
     val empty = read == IntervalFormRead.Empty
     Block(head = stringResource(dueName(item)), spacing = OttoSpace.near) {
-        Row(horizontalArrangement = Arrangement.spacedBy(OttoSpace.gutter)) {
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(OttoSpace.gutter),
+            verticalArrangement = Arrangement.spacedBy(OttoSpace.near),
+            maxItemsInEachRow = tilesInARow(),
+        ) {
             Field(
                 form.every,
                 { onChange(form.copy(every = it)) },

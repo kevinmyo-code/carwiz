@@ -36,6 +36,8 @@ fun SettingsScreen(
     onChoose: (Appearance) -> Unit,
     helpImprove: Boolean,
     onHelpImprove: (Boolean) -> Unit,
+    recallAlerts: Boolean,
+    onRecallAlerts: (Boolean) -> Unit,
     remembers: Boolean,
     onRemembers: (Boolean) -> Unit,
     onOpenMemory: () -> Unit,
@@ -68,6 +70,9 @@ fun SettingsScreen(
             }
             ListBlock(head = stringResource(R.string.settings_calls)) {
                 SwitchRow(stringResource(R.string.help_improve), stringResource(R.string.help_improve_about), helpImprove, onHelpImprove)
+            }
+            ListBlock(head = stringResource(R.string.settings_notifications)) {
+                SwitchRow(stringResource(R.string.recall_alerts), stringResource(R.string.recall_alerts_about), recallAlerts, onRecallAlerts)
             }
             ListBlock(head = stringResource(R.string.settings_data)) {
                 SwitchRow(stringResource(R.string.remember_calls), stringResource(R.string.remember_calls_about), remembers, onRemembers)
@@ -147,6 +152,8 @@ private fun SettingsPreview() {
             onChoose = {},
             helpImprove = true,
             onHelpImprove = {},
+            recallAlerts = true,
+            onRecallAlerts = {},
             remembers = true,
             onRemembers = {},
             onOpenMemory = {},

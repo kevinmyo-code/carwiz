@@ -3,7 +3,7 @@ package app.otto.ui
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -48,7 +48,7 @@ fun CodesSection(reads: CarScan?, make: String?, onOpen: (DtcCode) -> Unit, modi
 private fun CodeRow(active: ActiveCode, make: String?, onOpen: () -> Unit) {
     val open = Modifier.clickable(role = Role.Button, onClickLabel = stringResource(R.string.open_freeze_frame), onClick = onOpen)
     CodeLines(active.code.value, codeMeaning(active.code, make), OttoTheme.colors.ink, open) {
-        Row(horizontalArrangement = Arrangement.spacedBy(OttoSpace.tight)) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(OttoSpace.tight), verticalArrangement = Arrangement.spacedBy(OttoSpace.tight)) {
             active.kinds.sortedBy { it.ordinal }.forEach { kind -> Chip(stringResource(kindTag(kind)), chipTone(kind)) }
         }
     }
@@ -58,7 +58,7 @@ private fun CodeRow(active: ActiveCode, make: String?, onOpen: () -> Unit) {
 fun CodeLines(code: String, meaning: String, meaningColor: Color, modifier: Modifier = Modifier, end: @Composable () -> Unit) {
     BlockRow(modifier) {
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(OttoSpace.tight)) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, itemVerticalAlignment = Alignment.CenterVertically) {
                 Text(code, style = OttoTheme.type.code, color = OttoTheme.colors.ink)
                 end()
             }
@@ -93,7 +93,7 @@ fun ReadingsSection(reads: CarScan, modifier: Modifier = Modifier) {
             is Reading.Read -> Ruled(readiness.value.monitors.entries.sortedBy { it.key.ordinal }) { (monitor, state) ->
                 val ready = state == MonitorState.Complete
                 BlockRow(horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text(stringResource(monitorName(monitor)), style = OttoTheme.type.body, color = OttoTheme.colors.ink)
+                    Text(stringResource(monitorName(monitor)), Modifier.weight(1f), style = OttoTheme.type.body, color = OttoTheme.colors.ink)
                     Text(
                         stringResource(if (ready) R.string.monitor_complete else R.string.monitor_incomplete),
                         style = OttoTheme.type.label,

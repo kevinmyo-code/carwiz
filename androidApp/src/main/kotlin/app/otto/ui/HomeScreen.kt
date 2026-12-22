@@ -32,6 +32,8 @@ import app.otto.model.Units
 import app.otto.theme.OttoSize
 import app.otto.theme.OttoSpace
 import app.otto.theme.OttoTheme
+import app.otto.voice.CallRating
+import app.otto.voice.RateAsk
 
 @Composable
 fun HomeScreen(
@@ -41,6 +43,8 @@ fun HomeScreen(
     callLive: Boolean,
     picks: CarPicks,
     adapter: AdapterLamp,
+    rateAsk: RateAsk?,
+    onRate: (RateAsk, CallRating) -> Unit,
     onCall: () -> Unit,
     onGo: (Route) -> Unit,
     onShown: () -> Unit,
@@ -57,7 +61,10 @@ fun HomeScreen(
             val room = maxHeight - OttoSpace.tight - OttoSpace.row
             Column(Modifier.verticalScroll(rememberScrollState()).padding(start = OttoSpace.row, end = OttoSpace.row, top = OttoSpace.tight, bottom = OttoSpace.row)) {
                 FillBelow(
-                    above = { HomeCarBlocks(car, units, onGo) },
+                    above = {
+                        HomeCarBlocks(car, units, onGo)
+                        rateAsk?.takeUnless { callLive }?.let { ask -> CallRatingBlock(ask.question, onRate = { onRate(ask, it) }) }
+                    },
                     fill = { CallBlock(stringResource(if (callLive) R.string.home_return else R.string.call_otto), callAbout(car), onCall) },
                     modifier = Modifier.heightIn(min = room),
                 )
@@ -102,8 +109,9 @@ private fun FillBelow(above: @Composable () -> Unit, fill: @Composable () -> Uni
         val width = constraints.maxWidth
         val top = aboveParts.single().measure(Constraints(minWidth = width, maxWidth = width))
         val gapPx = gap.roundToPx()
-        val fillHeight = maxOf(least.roundToPx(), constraints.minHeight - top.height - gapPx)
-        val bottom = fillParts.single().measure(Constraints.fixed(width, fillHeight))
+        val fill = fillParts.single()
+        val fillHeight = maxOf(least.roundToPx(), fill.minIntrinsicHeight(width), constraints.minHeight - top.height - gapPx)
+        val bottom = fill.measure(Constraints.fixed(width, fillHeight))
         layout(width, top.height + gapPx + fillHeight) {
             top.place(0, 0)
             bottom.place(0, top.height + gapPx)
@@ -123,6 +131,8 @@ private fun HomePreview() {
             callLive = false,
             picks = CarPicks(onPick = {}, onAnotherCar = {}, onAddCar = {}),
             adapter = AdapterLamp.Connected,
+            rateAsk = null,
+            onRate = { _, _ -> },
             onCall = {},
             onGo = {},
             onShown = {},

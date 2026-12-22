@@ -265,8 +265,12 @@ class SaveCarDetailsTest {
     fun anEngineNameSaysWhichChargerItHas() = runTest {
         save("engine_liters" to "6.2", "engine_name" to "Supercharged Hellcat")
         save("engine_liters" to "1.4", "engine_name" to "TSI Twincharger")
+        save("engine_liters" to "3.5", "engine_name" to "V6 Eco Boost")
         save("engine_liters" to "5.7", "engine_name" to "Hemi")
-        assertEquals(listOf(Induction.Supercharged, Induction.Twincharged, null), book.saved.map { (it.details.engine as Engine.Combustion).induction })
+        assertEquals(
+            listOf(Induction.Supercharged, Induction.Twincharged, Induction.Turbocharged, null),
+            book.saved.map { (it.details.engine as Engine.Combustion).induction },
+        )
     }
 
     @Test

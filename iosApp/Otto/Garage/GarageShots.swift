@@ -5,7 +5,7 @@ import SwiftUI
 enum GarageShot {
     case garage(GarageShown)
     case notificationsOff(GarageShown)
-    case home(GarageShown)
+    case home(GarageShown, rateAsk: PastCallsShown.RateAsk? = nil)
     case car(GarageShown.Car)
     case maintenance(GarageShown.Car)
     case intervals(GarageShown.Car)
@@ -33,6 +33,8 @@ enum GarageShot {
         "homecar": .home(connected),
         "homeclear": .home(GarageShown(loaded: true, cars: [clearCar], home: .own(clearCar), callLive: false, link: nil, lamp: .noAdapter, heldKey: nil, scan: .idle, foundCar: nil, newCar: nil, problems: [], notesNotCleared: nil)),
         "homenone": .home(GarageShown(loaded: true, cars: [], home: .none, callLive: false, link: nil, lamp: .noAdapter, heldKey: nil, scan: .idle, foundCar: nil, newCar: nil, problems: [], notesNotCleared: nil)),
+        "homerate": .home(connected, rateAsk: PastCallsShown.RateAsk(question: .howItWent, source: nil)),
+        "homeratewhy": .home(connected, rateAsk: PastCallsShown.RateAsk(question: .whatWentWrong, source: nil)),
         "homewaiting": .home(with(scan: .idle, link: GarageShown.Link(stage: .waiting, adapter: "OBDLink CX"), lamp: .waiting)),
         "adapter": .adapter(with(scan: .searching(adapters), link: GarageShown.Link(stage: .connected, adapter: "OBDLink CX"))),
         "adapternone": .adapter(with(scan: .idle)),
@@ -72,8 +74,10 @@ enum GarageShot {
     private static let scanned = Date(timeIntervalSince1970: 1_796_893_200)
 
     private static let accord = AboutCar(
-        lookup: .decoded(AboutCar.Decoded(warnings: [], make: "Honda", model: "Accord", year: 2003, engine: .combustion(liters: 3.0, cylinders: 6), fuel: "Gasoline")),
-        odometer: AboutCar.Odometer(distance: 148_210, symbol: "mi", read: scanned, fromCar: true, old: false)
+        lookup: .decoded(warnings: []),
+        details: AboutCar.Details(make: "Honda", model: "Accord", year: 2003, engine: .combustion(liters: 3.0, cylinders: 6), fuel: "Gasoline", fromUser: ["Fuel"]),
+        odometer: AboutCar.Odometer(distance: 148_210, symbol: "mi", read: scanned, fromCar: true, old: false),
+        reportsNoOdometer: false
     )
 
     private static let oilDue = DueService(item: "OilChange", state: .dueSoon, distance: 400, symbol: "mi", days: 23, months: nil)
@@ -119,7 +123,7 @@ enum GarageShot {
         intervals: [
             IntervalEntry(item: "OilChange", every: "5000", orEvery: "6"),
             IntervalEntry(item: "TireRotation", every: "6000", orEvery: "6"),
-            IntervalEntry(item: "BrakePads", every: "25000", orEvery: "24"),
+            IntervalEntry(item: "BrakePads", every: "12000", orEvery: "12"),
         ],
         mileageNow: "93342"
     )
@@ -189,7 +193,7 @@ enum GarageShot {
 
     private static let cars = [
         GarageShown.Car(id: "c1", name: "Daily driver", vin: "1HGCM82633A004352", selected: true, health: .trouble(scanned: scanned, engineLight: true, codes: 2), missing: [], about: accord, codes: troubleCodes, lastScan: troubleScan, history: [CodeSighting(code: "P0301", meaning: "Cylinder 1 Misfire Detected", lastSeen: scanned)], maintenance: dailyMaintenance, guides: [beltGuide], take: dailyTake, photo: nil, source: nil),
-        GarageShown.Car(id: "c2", name: "Weekend car", vin: nil, selected: false, health: .notScanned, missing: ["make", "model", "year"], about: AboutCar(lookup: .needsVin, odometer: nil), codes: nil, lastScan: nil, history: [], maintenance: .empty, guides: [], take: .needsScan, photo: nil, source: nil),
+        GarageShown.Car(id: "c2", name: "Weekend car", vin: nil, selected: false, health: .notScanned, missing: ["make", "model", "year"], about: AboutCar(lookup: .needsVin, details: .none, odometer: nil, reportsNoOdometer: false), codes: nil, lastScan: nil, history: [], maintenance: .empty, guides: [], take: .needsScan, photo: nil, source: nil),
     ]
 
     private static let clearCar = GarageShown.Car(
@@ -199,7 +203,7 @@ enum GarageShot {
         selected: true,
         health: .clear(scanned: scanned),
         missing: ["odometer"],
-        about: AboutCar(lookup: .needsVin, odometer: nil),
+        about: AboutCar(lookup: .needsVin, details: .none, odometer: nil, reportsNoOdometer: false),
         codes: CarCodes(rows: [], noCodes: true, failures: [], bmw: nil),
         lastScan: LastScan(
             scanned: scanned,
@@ -222,7 +226,7 @@ enum GarageShot {
         selected: true,
         health: .trouble(scanned: scanned, engineLight: true, codes: 1),
         missing: [],
-        about: AboutCar(lookup: .needsVin, odometer: nil),
+        about: AboutCar(lookup: .needsVin, details: .none, odometer: nil, reportsNoOdometer: false),
         codes: CarCodes(
             rows: [CarCodes.Row(code: "P0011", kinds: [.stored], meaning: "\"A\" Camshaft Position - Timing Over-Advanced or System Performance (Bank 1)", frame: .noneForCode)],
             noCodes: false,
@@ -271,8 +275,8 @@ struct GarageShotView: View {
             }
         case let .notificationsOff(shown):
             garage(shown, notificationsOff: true)
-        case let .home(shown):
-            HomeScreen(garage: shown, callLive: callLive, onCall: {}, onPick: { _ in }, onAnotherCar: {}, onGo: { _ in })
+        case let .home(shown, rateAsk):
+            HomeScreen(garage: shown, callLive: callLive, rateAsk: rateAsk, onRate: { _, _ in }, onCall: {}, onPick: { _ in }, onAnotherCar: {}, onGo: { _ in })
         case let .adapter(shown):
             AdapterScreen(shown: shown, actions: actions, onForget: {}, onBack: {})
         case let .car(car):

@@ -11,18 +11,20 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.Icon
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.sp
 import app.otto.R
 import app.otto.theme.OttoSize
 import app.otto.theme.OttoSpace
@@ -32,6 +34,8 @@ import app.otto.voice.ShowChat
 import app.otto.voice.SwitchToVoice
 
 const val OFF_KEY_ALPHA = 0.5f
+private const val LARGEST_LABEL_SCALE = 1.2f
+private val SMALLEST_LABEL = 10.sp
 
 @Composable
 fun KeyDisc(icon: ImageVector, on: Boolean, size: Dp, iconSize: Dp, modifier: Modifier = Modifier) {
@@ -69,7 +73,15 @@ fun CallKey(
         verticalArrangement = Arrangement.spacedBy(OttoSpace.near),
     ) {
         KeyDisc(icon, on == true, OttoSize.callKey, OttoSize.callKeyIcon)
-        Text(label, style = OttoTheme.type.small, color = OttoTheme.colors.onCall, textAlign = TextAlign.Center)
+        KeyLabel(label)
+    }
+}
+
+@Composable
+private fun KeyLabel(text: String) {
+    val density = LocalDensity.current
+    CompositionLocalProvider(LocalDensity provides Density(density.density, density.fontScale.coerceAtMost(LARGEST_LABEL_SCALE))) {
+        FittedLine(text, OttoTheme.type.small.copy(color = OttoTheme.colors.onCall), SMALLEST_LABEL)
     }
 }
 

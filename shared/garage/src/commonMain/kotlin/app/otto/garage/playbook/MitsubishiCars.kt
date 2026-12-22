@@ -16,6 +16,23 @@ private val EVO_X_NAMES = setOf(
     "Evo 10",
 )
 
+private val EVO_8_AND_9_NAMES = setOf(
+    "Lancer Evolution",
+    "Lancer Evolution VIII",
+    "Lancer Evolution IX",
+    "Lancer Evo",
+    "Evolution",
+    "Evolution VIII",
+    "Evolution IX",
+    "Evo",
+    "Evo VIII",
+    "Evo IX",
+    "Evo 8",
+    "Evo 9",
+)
+
+internal fun evo8And9(years: IntRange) = CarMatch(MITSUBISHI, EVO_8_AND_9_NAMES, years)
+
 internal fun evoX(years: IntRange) = CarMatch(MITSUBISHI, EVO_X_NAMES, years)
 
 internal fun ralliart(years: IntRange) = listOf(

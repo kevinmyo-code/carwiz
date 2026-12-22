@@ -52,7 +52,7 @@ fun ScanSearching(adapters: List<NearbyAdapter>, actions: ScanActions, pickWord:
     Muted(stringResource(R.string.scan_searching))
     CallMeter(MeterMotion.Thinking, MeterSurface.Page)
     AdapterRows(adapters, actions, pickWord, inUse)
-    QuietButton(stringResource(R.string.close), actions.onDismiss)
+    QuietButton(stringResource(R.string.close), actions.onDismiss, Modifier.wordsAtStart())
 }
 
 @Composable
@@ -60,7 +60,7 @@ fun ScanSeen(adapters: List<NearbyAdapter>, actions: ScanActions, pickWord: Stri
     Muted(stringResource(R.string.scan_seen))
     AdapterRows(adapters, actions, pickWord, inUse)
     MainButton(stringResource(R.string.search_again), actions.onStart)
-    QuietButton(stringResource(R.string.close), actions.onDismiss)
+    QuietButton(stringResource(R.string.close), actions.onDismiss, Modifier.wordsAtStart())
 }
 
 @Composable

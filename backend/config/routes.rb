@@ -31,6 +31,8 @@ Rails.application.routes.draw do
   post "app_checks" => "app_checks#create"
   post "voice_tokens" => "voice_tokens#create"
   post "voice_talk" => "voice_talks#create"
+  put "push_registration" => "push_registrations#update"
+  delete "push_registration" => "push_registrations#destroy"
   get "admin" => "admin_dashboard#show"
   get "admin/metrics" => "admin_metrics#show"
   get "admin/bills" => "admin_bills#show"

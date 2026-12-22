@@ -2,8 +2,10 @@ package app.otto.voice
 
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 class PastCallEdits(private val history: CallHistory, private val deletes: CallDeletes, private val memory: CallMemory, private val scope: CoroutineScope) {
@@ -12,6 +14,7 @@ class PastCallEdits(private val history: CallHistory, private val deletes: CallD
 
     val calls: StateFlow<PastCalls> = history.calls
     val toast: StateFlow<PastCallsToast?> = shown.asStateFlow()
+    val rateAsk: StateFlow<RateAsk?> = history.rateAsk.stateIn(scope, SharingStarted.WhileSubscribed(), null)
 
     init {
         scope.launch { history.load() }
@@ -35,6 +38,12 @@ class PastCallEdits(private val history: CallHistory, private val deletes: CallD
                 deletes.deleteAllCalls() == DeleteOutcome.NotDeleted -> show(PastCallsNotice.CallsNotDeleted)
                 !forgot -> show(PastCallsNotice.CallsNotesNotCleared)
             }
+        }
+    }
+
+    fun rate(ask: RateAsk, rating: CallRating) {
+        scope.launch {
+            if (!history.rate(ask.started, rating)) show(PastCallsNotice.RatingNotSaved)
         }
     }
 

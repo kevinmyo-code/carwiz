@@ -23,8 +23,6 @@ import app.otto.theme.OttoSpace
 import app.otto.theme.OttoStroke
 import app.otto.theme.OttoTheme
 
-const val TILES_IN_A_ROW = 2
-
 private val chartAbove = 14.dp
 private val chartBelow = 6.dp
 private val statsAbove = 14.dp

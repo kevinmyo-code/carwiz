@@ -3,6 +3,7 @@ package app.otto.garage
 import app.otto.model.CriticalDetail
 import app.otto.model.CriticalGap
 import app.otto.model.criticalGaps
+import app.otto.model.known
 import app.otto.model.notKnownDetails
 import kotlin.time.Instant
 
@@ -19,3 +20,6 @@ fun SavedCar.notKnownDetails(now: Instant): List<CriticalDetail> =
 
 val SavedCar.decodePending: Boolean
     get() = vin != null && decode == null
+
+val SavedCar.wantsVin: Boolean
+    get() = vin == null && !details.known().containsAll(detailsFromTheVin)

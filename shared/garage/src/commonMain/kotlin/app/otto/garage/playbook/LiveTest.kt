@@ -2,6 +2,7 @@ package app.otto.garage.playbook
 
 import app.otto.garage.CallLive
 import app.otto.garage.LiveStatus
+import app.otto.model.CarDetails
 import app.otto.obd.LivePid
 import app.otto.obd.OxygenSensorLayout
 
@@ -14,7 +15,7 @@ sealed class LiveTest {
 
     internal abstract fun findings(runs: Map<Segment, List<Frame>>, needed: Set<LivePid>, seen: Seen): List<BankFinding>
 
-    fun result(live: CallLive, misfires: MisfireCounts): LiveTestResult {
+    fun result(live: CallLive, misfires: MisfireCounts, car: CarDetails = CarDetails.None): LiveTestResult {
         val supported = when (val status = live.status) {
             LiveStatus.Off, LiveStatus.NoAdapter -> return cannotRun(CannotRunWhy.NoAdapter)
             LiveStatus.Asking -> return cannotRun(CannotRunWhy.Starting)
@@ -36,7 +37,7 @@ sealed class LiveTest {
         val runs = steps.mapNotNull { step -> frames.lastRun(step, needed, warmFloor)?.let { step to it } }.toMap()
         val missing = steps.filter { it !in runs }
         if (missing.isNotEmpty()) return LiveTestResult.StepsMissing(missing)
-        return LiveTestResult.Verdict(findings(runs, needed, Seen(live.oxygenSensors, misfires)))
+        return LiveTestResult.Verdict(findings(runs, needed, Seen(live.oxygenSensors, misfires, car)))
     }
 
     companion object {
@@ -53,7 +54,7 @@ sealed interface Preparation {
     data object EngineRunning : Preparation
 }
 
-internal data class Seen(val layout: OxygenSensorLayout, val misfires: MisfireCounts)
+internal data class Seen(val layout: OxygenSensorLayout, val misfires: MisfireCounts, val car: CarDetails)
 
 internal sealed interface Needs {
     data class Blocked(val why: CannotRunWhy) : Needs

@@ -91,6 +91,7 @@ enum Words {
     static let codesEntryAbout = "Read the car now, or clear its stored codes"
     static let codesTitle = "Trouble codes"
     static func codesScanned(_ a1: some CustomStringConvertible) -> String { "Scanned \(a1)" }
+    static let justNow = "just now"
     static let codesScanning = "Scanning. Keep the ignition on."
     static let codesChecking = "Checking the car before the clear."
     static let codesClearing = "Clearing. Keep the ignition on."
@@ -166,6 +167,7 @@ enum Words {
     static func odometerFromCarOn(_ a1: some CustomStringConvertible) -> String { "From the car, \(a1)" }
     static func odometerToldOn(_ a1: some CustomStringConvertible) -> String { "You told Otto, \(a1)" }
     static let odometerNotKnown = "Not known yet. Otto reads it at the next scan, or you can add it here."
+    static let odometerNotReported = "This car does not report its odometer."
     static let odometerAdd = "Add the odometer"
     static let odometerUpdate = "Update"
     static func odometerOld(_ a1: some CustomStringConvertible) -> String { "Is \(a1) still right?" }
@@ -479,6 +481,7 @@ enum Words {
     static let detailFuel = "Fuel"
     static let detailOdometer = "Odometer"
     static let foundFromVin = "From the VIN"
+    static let foundFromUser = "You told Otto"
     static let notAsked = "Not asked"
     static func engineLiters(_ a1: Double) -> String { "\(String(format: "%.1f", a1)) L" }
     static func engineLitersCylinders(_ a1: Double, _ a2: some BinaryInteger) -> String { "\(String(format: "%.1f", a1)) L, \(a2) cylinders" }
@@ -503,6 +506,11 @@ enum Words {
     static let settings = "Settings"
     static let appearance = "Appearance"
     static let settingsCalls = "Calls"
+    static let settingsNotifications = "Notifications"
+    static let recallAlerts = "Recall alerts"
+    static let recallAlertsAbout = "Get a notification when a new safety recall is issued for a car in your garage. Otto shares each car's year, make, and model, never its VIN."
+    static let recallChannel = "Recall alerts"
+    static let recallChannelAbout = "New safety recalls for the cars in your garage."
     static let helpImprove = "Help improve Otto"
     static let helpImproveAbout = "Your call transcripts, with your car and what Otto read from it, what Otto thinks is wrong and whether the repair worked, and Otto's adapter and connection logs help test and improve Otto. Otto keeps no audio."
     static let account = "Account"
@@ -609,6 +617,14 @@ enum Words {
     static func homeStatOdometer(_ a1: some CustomStringConvertible) -> String { "Odometer, \(a1)" }
     static func homeCallAbout(_ a1: some CustomStringConvertible) -> String { "About \(a1)" }
     static let homeCallAboutAnother = "About another car"
+    static let rateCall = "How did Otto do?"
+    static let rateCallGood = "Thumbs up"
+    static let rateCallBad = "Thumbs down"
+    static let rateCallWhy = "What went wrong?"
+    static let rateCallMisheard = "Misheard me"
+    static let rateCallWrongDiagnosis = "Wrong diagnosis"
+    static let rateCallTooSlow = "Too slow"
+    static let rateCallSomethingElse = "Something else"
     static let healthWordClear = "All clear"
     static let healthWordIncomplete = "Scan incomplete"
     static func homeClearScanned(_ a1: some CustomStringConvertible) -> String { "No codes. Scanned \(a1)" }
@@ -653,6 +669,7 @@ enum Words {
     static let callNotSaved = "Otto could not save this call"
     static let callNotDeleted = "Otto could not delete this call"
     static let callsNotDeleted = "Otto could not delete your calls"
+    static let ratingNotSaved = "Otto could not save your rating"
     static let deleteCall = "Delete this call"
     static let deleteCallTitle = "Delete this call?"
     static let deleteCallBody = "Otto deletes its transcript from this phone and any copy sent to Otto's server, and forgets what Otto learned only from this call."

@@ -2,6 +2,7 @@ import SwiftUI
 
 struct OdometerBlock: View {
     let odometer: AboutCar.Odometer?
+    let notReported: Bool
     let onUpdate: () -> Void
 
     var body: some View {
@@ -21,7 +22,7 @@ struct OdometerBlock: View {
                     TonalButton(text: MaintenanceWords.odometerUpdate, wide: false, action: onUpdate)
                 }
             } else {
-                OttoText(MaintenanceWords.odometerUnknown, .body)
+                OttoText(notReported ? MaintenanceWords.odometerNotReported : MaintenanceWords.odometerUnknown, .body)
                     .fixedSize(horizontal: false, vertical: true)
                 TonalButton(text: MaintenanceWords.odometerAdd, action: onUpdate)
                     .padding(.top, OttoSpace.near)

@@ -46,8 +46,8 @@ class ServiceIntervalsScreenTest {
         compose.onNodeWithText("Service intervals").assertExists()
         compose.onNodeWithText("An item comes due at the distance or the time, whichever comes first.", substring = true).assertExists()
         field("Every", 0).assert(hasText("10000"))
-        field("Every", 2).assert(hasText("25000"))
-        field("Or every", 2).assert(hasText("24"))
+        field("Every", 2).assert(hasText("12000"))
+        field("Or every", 2).assert(hasText("12"))
     }
 
     @Test
