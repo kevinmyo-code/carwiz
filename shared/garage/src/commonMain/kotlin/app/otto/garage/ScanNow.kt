@@ -13,5 +13,7 @@ sealed interface ScanNow {
 
     data object NotFiled : ScanNow
 
+    data object VinNotRead : ScanNow
+
     data class Filed(val car: CarId) : ScanNow
 }

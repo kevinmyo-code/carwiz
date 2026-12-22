@@ -199,7 +199,10 @@ class Scanning(
         return when (filing) {
             RefreshFiling.KeptOut -> ScanNow.NotFiled.also { log("refresh dropped: the link reads a guest car, or the user picked another car") }
             RefreshFiling.CodesNotRead -> ScanNow.CodesNotRead.also { log("refresh filed nothing: the stored codes were not read") }
-            RefreshFiling.NoCarTakesIt -> ScanNow.NotFiled.also { dropped(scan) }
+            RefreshFiling.NoCarTakesIt -> {
+                dropped(scan)
+                if (scan.reads.vin is Reading.Read) ScanNow.NotFiled else ScanNow.VinNotRead
+            }
             is RefreshFiling.Filed -> {
                 linked = LinkedCar.Own(filing.car)
                 offeredVin = null

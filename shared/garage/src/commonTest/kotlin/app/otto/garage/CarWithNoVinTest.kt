@@ -172,6 +172,18 @@ class CarWithNoVinTest {
     }
 
     @Test
+    fun scanNowSaysTheVinWasNotReadWhenOttoCannotTellWhichCarItIs() = runTest {
+        val watch = started()
+        saved.update { it.add(wagon, "Old wagon", civicVin) }
+        watch.use(dongle)
+        val page = watch.codesPage(wagon, backgroundScope)
+        page.scan()
+        advanceTimeBy(5.seconds)
+        assertEquals(CodesStep.ScanFailed(ScanMiss.VinNotRead), page.step.value)
+        assertEquals(emptyList(), storedCodes(wagon))
+    }
+
+    @Test
     fun aScanWithTheKeyOffKeepsTheLinkOnTheCar() = runTest {
         val watch = startedAndScanned()
         carAnswers(keyOff)
