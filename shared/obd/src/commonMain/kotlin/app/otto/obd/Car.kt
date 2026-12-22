@@ -40,7 +40,7 @@ class Car internal constructor(
 
     suspend fun clearCodes(): ClearReply {
         beforeEachRequest()
-        return elm.clear().also { elm.log("clear codes: $it") }
+        return elm.clearIfParked().also { elm.log("clear codes: $it") }
     }
 
     suspend fun readiness(): Reading<Readiness> =
@@ -150,7 +150,7 @@ private fun Reading<ClearedCount>.withoutCount(): String = when (this) {
     is Reading.NotRead -> toString()
 }
 
-private const val LIVE_SERVICE = 0x01
+internal const val LIVE_SERVICE = 0x01
 private const val VIN_LENGTH = 17
 private const val VIN_ITEM_COUNT = 1
 private const val LEGACY_VIN_LINES = 5

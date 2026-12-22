@@ -145,6 +145,24 @@ class CodeClearerTest {
     }
 
     @Test
+    fun aLinkThatClosesBeforeTheClearIsSentIsRefusedAndNotFiled() = runTest {
+        val watch = watch()
+        radio.links.last().dropsOn = "010D"
+        assertEquals(ClearRun.Refused(ClearRefusal.NotAnswering), watch.clearing.clear())
+        assertEquals(0, sent("04"))
+        assertEquals(emptyList(), car().clears)
+    }
+
+    @Test
+    fun aLinkThatClosesOnTheClearLeavesItUnconfirmedAndStillRecorded() = runTest {
+        val watch = watch()
+        radio.links.last().dropsOn = "04"
+        val run = watch.clearing.clear() as ClearRun.Sent
+        assertEquals(ClearEnd.Unconfirmed, run.clear.end)
+        assertEquals(listOf(run.clear), car().clears)
+    }
+
+    @Test
     fun aMovingCarIsRefusedAndNothingIsSent() = runTest {
         radio.replies += "010D" to "410D32"
         assertEquals(ClearRun.Refused(ClearRefusal.Moving), watch().clearing.clear())

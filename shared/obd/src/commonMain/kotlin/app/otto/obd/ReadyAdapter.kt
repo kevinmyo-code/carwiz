@@ -56,7 +56,7 @@ class ReadyAdapter internal constructor(private val elm: Elm327, val profile: Ad
     suspend fun codes(kind: CodeKind): Reading<List<DtcCode>> = withCar { it.onItsProtocol().behindScans().codes(kind) }
 
     suspend fun clearCodes(): ClearReply = when (val found = carAfterScans()) {
-        is Reading.NotRead -> ClearReply.NotAnswered(found)
+        is Reading.NotRead -> ClearReply.SpeedUnknown(found)
         is Reading.Read -> found.value.behindScans().clearCodes()
     }
 

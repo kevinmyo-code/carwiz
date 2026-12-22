@@ -121,9 +121,6 @@ class Elm327 internal constructor(
         return obdReply(lines, request)
     }
 
-    internal suspend fun clear(): ClearReply =
-        send(CLEAR_SERVICE.hexByte(), OBD_REPLY)?.let(::clearReply) ?: ClearReply.NotAnswered(Reading.NotRead.TimedOut)
-
     internal fun log(message: String) = debugLog.write(LogTopic.Elm, message)
 
     private suspend fun readUntilPrompt(): String {

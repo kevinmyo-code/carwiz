@@ -6,6 +6,10 @@ sealed interface ClearReply {
     data object Refused : ClearReply
 
     data class NotAnswered(val why: Reading.NotRead) : ClearReply
+
+    data object Moving : ClearReply
+
+    data class SpeedUnknown(val why: Reading.NotRead) : ClearReply
 }
 
 internal const val CLEAR_SERVICE = 0x04
