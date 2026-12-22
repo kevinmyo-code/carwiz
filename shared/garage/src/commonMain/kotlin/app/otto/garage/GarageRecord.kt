@@ -4,6 +4,7 @@ import app.otto.model.CarDetails
 import app.otto.model.CarId
 import app.otto.model.CountedDistance
 import app.otto.model.CriticalDetail
+import app.otto.model.DrivenDistance
 import app.otto.model.OdometerReading
 import app.otto.model.OdometerReadings
 import app.otto.model.OdometerSource
@@ -162,7 +163,10 @@ internal data class CarRecord(
     val syncedAs: String? = null,
     val nameByOtto: Boolean? = null,
     val counted: JsonElement? = null,
+    val driven: JsonElement? = null,
     val buildFactsToldAt: Long? = null,
+    val receivedAt: Long? = null,
+    val sent: JsonElement? = null,
 ) {
     fun car() = SavedCar(
         CarId(id),
@@ -170,7 +174,7 @@ internal data class CarRecord(
         vin?.let(Vin::parse),
         scans.map(ScanRecord::scan),
         decode(),
-        OdometerReadings.saved(odometer.odometerReading(OdometerSource.Told), carOdometer.odometerReading(OdometerSource.Car), odometerConflictConfirmed, counted()),
+        OdometerReadings.saved(odometer.odometerReading(OdometerSource.Told), carOdometer.odometerReading(OdometerSource.Car), odometerConflictConfirmed, counted(), driven()),
         told() ?: CarDetails.None,
         notKnown() ?: emptyMap(),
         maintenance() ?: MaintenanceLog(),
@@ -178,6 +182,8 @@ internal data class CarRecord(
         diagnoses().orEmpty(),
         syncedAs?.let(::AccountCarId),
         buildFactsToldAt = buildFactsToldAt?.let(Instant::fromEpochMilliseconds),
+        receivedAt = receivedAt?.let(Instant::fromEpochMilliseconds),
+        sent = sent.readOrNull(SentCarRecord.serializer())?.sent(),
     ).let { it.named(name, byOtto = nameByOtto ?: it.nameFitsDetails) }
 
     fun problems(): List<GarageProblem> =
@@ -186,13 +192,17 @@ internal data class CarRecord(
     fun dropped(): List<DroppedPart> = listOfNotNull(
         decode?.takeIf { decode() == null }?.let { DroppedPart("VIN decode of car $id") },
         counted?.takeIf { counted() == null }?.let { DroppedPart("counted distance of car $id") },
+        sent?.takeIf { it.readOrNull(SentCarRecord.serializer())?.sent() == null }?.let { DroppedPart("transfer link of car $id") },
+        driven?.takeIf { driven() == null }?.let { DroppedPart("driven distance of car $id") },
     )
 
     fun losesSyncedParts(): Boolean = of(car()).synced() != synced()
 
-    private fun synced() = copy(decode = null, nameByOtto = null, counted = null)
+    private fun synced() = copy(decode = null, nameByOtto = null, counted = null, driven = null, sent = null)
 
     private fun counted(): CountedDistance? = counted.readOrNull(CountedDistanceRecord.serializer())?.counted()
+
+    private fun driven(): DrivenDistance? = driven.readOrNull(DrivenDistanceRecord.serializer())?.driven()
 
     private fun decode(): VinDecode? = decode.readOrNull(DecodeRecord.serializer())?.decode()
 
@@ -245,7 +255,10 @@ internal data class CarRecord(
             car.syncedAs?.value,
             car.nameByOtto.takeIf { car.name != UNNAMED_CAR },
             car.odometers.counted?.let { recordJson.encodeToJsonElement(CountedDistanceRecord.serializer(), CountedDistanceRecord.of(it)) },
+            car.odometers.driven?.let { recordJson.encodeToJsonElement(DrivenDistanceRecord.serializer(), DrivenDistanceRecord.of(it)) },
             car.buildFactsToldAt?.toEpochMilliseconds(),
+            car.receivedAt?.toEpochMilliseconds(),
+            car.sent?.let { recordJson.encodeToJsonElement(SentCarRecord.serializer(), SentCarRecord.of(it)) },
         )
     }
 }

@@ -18,6 +18,7 @@ struct AppPage: View {
     @EnvironmentObject private var reportIssue: ReportIssueModel
     @EnvironmentObject private var account: AccountModel
     @EnvironmentObject private var push: PushModel
+    @EnvironmentObject private var handover: HandoverModel
     @AppStorage(Appearance.storageKey) private var appearanceKey = Appearance.light.rawValue
 
     var body: some View {
@@ -97,7 +98,7 @@ struct AppPage: View {
             }
         case let .maintenance(id, page, back):
             if let car = garage.shown.car(id) {
-                MaintenancePages(car: car, page: page, garage: garage, synced: account.shown.synced, onPage: { onGo(.maintenance(id, $0, back: back)) }, onBack: onBack)
+                MaintenancePages(car: car, page: page, garage: garage, synced: account.shown.synced, onPage: { onGo(.maintenance(id, $0, back: back)) }, onShare: { onGo(.shareHistory(id, back: screen)) }, onBack: onBack)
             }
         case .liveData:
             LiveDataScreen(
@@ -125,6 +126,14 @@ struct AppPage: View {
             if let car = garage.shown.car(id) {
                 ShareScanScreen(car: car, distanceSymbol: garage.distanceSymbol, hasGuess: garage.hasGuessToShare(car), scan: { garage.sharedScan($0, for: car) }, pdfFile: garage.pdfFile, onBack: onBack)
             }
+        case let .shareHistory(id, _):
+            if let car = garage.shown.car(id) {
+                ShareHistoryScreen(car: car, distanceSymbol: garage.distanceSymbol, history: { garage.sharedHistory($0, for: car) }, sharing: garage.historySharing, onGive: { onGo(.giveCar(id, back: screen)) }, onBack: onBack)
+            }
+        case let .giveCar(id, _):
+            if let car = garage.shown.car(id) {
+                GiveCarScreen(car: car, giving: handover.giving(id), synced: account.shown.synced, actions: handover.giveActions(id, onDelete: call.live ? nil : { delete(car) }), onBack: onBack)
+            }
         case let .driveHistory(id, _):
             if garage.shown.car(id) != nil {
                 DriveHistoryScreen(
@@ -137,7 +146,7 @@ struct AppPage: View {
             }
         case let .healthHistory(id):
             if let car = garage.shown.car(id), let history = car.healthHistory {
-                HealthHistoryScreen(car: car.name, shown: history, callLive: call.live, onCall: { callAbout(car) }, onBack: onBack)
+                HealthHistoryScreen(car: car.name, shown: history, callLive: call.live, onCall: { callAbout(car) }, onShare: { onGo(.shareHistory(id, back: screen)) }, onBack: onBack)
             }
         case let .freezeFrame(id, code):
             if let car = garage.shown.car(id), let row = car.codes?.rows.first(where: { $0.code == code }) {
@@ -220,6 +229,11 @@ struct AppPage: View {
             garage.select(car)
         }
         call.call()
+    }
+
+    private func delete(_ car: GarageShown.Car) {
+        onGo(.home)
+        garage.delete(car)
     }
 
     private var firstRun: Bool {

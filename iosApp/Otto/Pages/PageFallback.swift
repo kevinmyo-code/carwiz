@@ -3,7 +3,7 @@ extension AppScreen {
         switch self {
         case .home, .garage, .liveData, .addCar, .adapter, .settings, .memory, .notices, .pastCalls:
             return self
-        case let .car(id), let .maintenance(id, _, _), let .codes(id), let .shareScan(id, _), let .driveHistory(id, _), let .repairGuides(id):
+        case let .car(id), let .maintenance(id, _, _), let .codes(id), let .shareScan(id, _), let .shareHistory(id, _), let .giveCar(id, _), let .driveHistory(id, _), let .repairGuides(id):
             return garage.car(id) == nil ? .garage : self
         case let .healthHistory(id):
             return garage.car(id)?.healthHistory == nil ? .garage : self

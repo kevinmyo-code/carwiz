@@ -105,6 +105,7 @@ private fun troubleText(trouble: PhotoTrouble): Int = when (trouble) {
     PhotoTrouble.Unreadable -> R.string.call_photo_unreadable
     PhotoTrouble.CallOver -> R.string.call_photo_call_over
     PhotoTrouble.NoPhotoApp -> R.string.call_photo_no_app
+    PhotoTrouble.CameraRefused -> R.string.call_photo_camera_refused
 }
 
 @PreviewLightDark

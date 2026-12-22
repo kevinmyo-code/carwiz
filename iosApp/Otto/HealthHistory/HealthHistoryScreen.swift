@@ -5,12 +5,14 @@ struct HealthHistoryScreen: View {
     let shown: HealthHistoryShown
     let callLive: Bool
     let onCall: () -> Void
+    let onShare: () -> Void
     let onBack: () -> Void
 
     var body: some View {
         VStack(spacing: 0) {
             TopBar(onBack: onBack) {
                 Spacer(minLength: 0)
+                TonalButton(text: ShareHistoryWords.share, wide: false, action: onShare)
             }
             ScreenTitle(Words.healthHistory, line: HealthHistoryWords.windowLine(car, shown.window))
             ScrollView {

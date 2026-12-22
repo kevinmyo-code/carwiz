@@ -69,6 +69,7 @@ fun CarDetailsSection(
             }
         }
         car.odometers.current?.let { FoundRow(R.string.detail_odometer, readingText(it, units), whenText(it.at, now)) }
+        car.receivedAt?.let { Muted(stringResource(R.string.car_from_earlier_owner, dayText(it))) }
         FlowRow(Modifier.wordsAtStart()) {
             QuietButton(stringResource(R.string.rename), onRename)
             if (car.vinSource != VinSource.Car) QuietButton(stringResource(if (car.vin == null) R.string.vin_type else R.string.vin_change), onTypeVin)

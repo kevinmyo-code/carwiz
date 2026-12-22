@@ -40,7 +40,7 @@ class CarDetailsSectionTest {
     private var renames = 0
     private var vinAsks = 0
     private var removed = 0
-    private val photoActions = CarPhotoActions(onChosen = {}, onRemove = { removed++ }, onNoPhotoApp = {})
+    private val photoActions = CarPhotoActions(onChosen = {}, onRemove = { removed++ }, onNoPhotoApp = {}, onCameraRefused = {})
 
     private fun show(car: SavedCar, units: Units = Units.UsCustomary, photo: CarPhoto? = null) =
         compose.setContent { OttoTheme { CarDetailsSection(car, photo, photoActions, units, onRename = { renames++ }, onTypeVin = { vinAsks++ }, now = now) } }

@@ -9,6 +9,7 @@ struct RunningApp: View {
     @EnvironmentObject private var update: UpdateModel
     @EnvironmentObject private var reportIssue: ReportIssueModel
     @EnvironmentObject private var push: PushModel
+    @EnvironmentObject private var handover: HandoverModel
     @Environment(\.openURL) private var openURL
     @Environment(\.moves) private var moves
     @Environment(\.loops) private var loops
@@ -144,6 +145,7 @@ struct RunningApp: View {
         let page = page
         return ZStack(alignment: .bottom) {
             PageStack(page: page, onGo: { go(to: $0, from: page.screen) })
+                .modifier(TakeCarCover(handover: handover, distanceSymbol: garage.distanceSymbol, callLive: call.live, onAdded: { go(to: .car($0), from: page.screen) }))
                 .safeAreaInset(edge: .top, spacing: 0) {
                     if showsCallBar, let shown = call.shown {
                         CallBar(word: shown.word, startedAt: call.startedAt, onReturn: returnByBar)

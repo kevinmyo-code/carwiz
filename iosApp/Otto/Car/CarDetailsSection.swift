@@ -34,6 +34,9 @@ struct CarDetailsSection: View {
                 FoundRow(label: AboutCarWords.odometerLabel, value: AboutCarWords.odometer(reading), source: AboutCarWords.read(reading), ruled: car.vin != nil || !known.isEmpty)
                     .arrivesAsFound(place: known.filter { !settled.contains($0.id) }.count, when: moves && onScreen)
             }
+            if let received = about.fromEarlierOwner {
+                Muted(text: Words.carFromEarlierOwner(CarLogWords.day(received)))
+            }
             ViewThatFits(in: .horizontal) {
                 HStack(spacing: 0) { buttons }
                 VStack(alignment: .leading, spacing: 0) { buttons }
@@ -95,22 +98,4 @@ struct CarDetailsSection: View {
     }
 
     private static let lookingUpLowest = 0.5
-}
-
-private struct Muted: View {
-    let text: String
-
-    var body: some View {
-        OttoText(text, .small, color: OttoColors.muted)
-            .fixedSize(horizontal: false, vertical: true)
-    }
-}
-
-private struct Plain: View {
-    let text: String
-
-    var body: some View {
-        OttoText(text, .body)
-            .fixedSize(horizontal: false, vertical: true)
-    }
 }

@@ -3,15 +3,13 @@ import SwiftUI
 struct PageStack: View {
     let page: PageVisit
     let onGo: (AppScreen) -> Void
-    @Environment(\.moves) private var moves
     @State private var onScreen = false
 
     var body: some View {
         ZStack {
             ForEach([page]) { page in
                 AppPage(screen: page.screen, onGo: onGo, onBack: { goBack(from: page.screen) })
-                    .slidesIn(x: page.turn == .forward ? PageStack.slide : -PageStack.slide, with: moves && onScreen ? PageStack.arrival : nil)
-                    .transition(moves ? PageStack.departure : .identity)
+                    .modifier(PageMotion(turn: page.turn, arrives: onScreen))
             }
         }
         .onAppear { onScreen = true }
@@ -21,6 +19,18 @@ struct PageStack: View {
     private func goBack(from screen: AppScreen) {
         guard let back = screen.back else { return }
         onGo(back)
+    }
+}
+
+struct PageMotion: ViewModifier {
+    let turn: PageVisit.Turn
+    let arrives: Bool
+    @Environment(\.moves) private var moves
+
+    func body(content: Content) -> some View {
+        content
+            .slidesIn(x: turn == .forward ? PageMotion.slide : -PageMotion.slide, with: moves && arrives ? PageMotion.arrival : nil)
+            .transition(moves ? PageMotion.departure : .identity)
     }
 
     private static let arrival = OttoMotion.out(OttoMotion.arrive).delay(OttoMotion.pageArriveAfter)

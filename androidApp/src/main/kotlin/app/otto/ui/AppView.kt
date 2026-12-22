@@ -7,6 +7,7 @@ import app.otto.garage.LinkState
 import app.otto.garage.NearbyAdapter
 import app.otto.garage.ScanState
 import app.otto.garage.TakeStep
+import app.otto.garage.Taking
 import app.otto.model.CarId
 import app.otto.model.Units
 import app.otto.settings.Appearance
@@ -25,6 +26,8 @@ class AppModels(
     val deleteUploads: DeleteUploadsViewModel,
     val reportIssue: ReportIssueViewModel,
     val driveHistory: DriveHistoryViewModel,
+    val handover: HandoverViewModel,
+    val car3d: Car3dTrial,
 )
 
 data class AppChoices(val units: Units, val appearance: Appearance, val helpImprove: Boolean, val recallAlerts: Boolean, val remembers: Boolean)
@@ -52,6 +55,8 @@ data class AppView(
     val deleteData: DeleteData,
     val deleteUploads: DeleteUploads,
     val codesStart: CodesStart?,
+    val taking: Taking?,
+    val trialOpen: Boolean,
 ) {
     val synced: Boolean get() = account.sync.sharesWithAccount
 }
@@ -66,6 +71,7 @@ class AppActions(
     val onCodesStarted: () -> Unit,
     val onHomeShown: () -> Unit,
     val onShareLog: () -> Unit,
+    val onTrialCode: (String) -> Boolean,
     val scan: ScanActions,
     val adapter: ScanActions,
     val choose: AppChoose,

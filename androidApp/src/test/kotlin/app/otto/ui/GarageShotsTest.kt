@@ -93,7 +93,7 @@ class GarageShotsTest {
         picked = true,
         openIssues = emptyList(),
         photo = photo,
-        photoActions = CarPhotoActions({}, {}, {}),
+        photoActions = CarPhotoActions({}, {}, {}, {}),
         units = Units.UsCustomary,
         scan = ScanState.Idle,
         scanActions = ScanActions({}, {}, {}, {}, {}),

@@ -197,9 +197,9 @@ class LogbookScreenTest {
     }
 
     @Test
-    fun theShareButtonOpensShareLogbook() {
+    fun theShareButtonOpensShareHistory() {
         show(logged(oil))
-        compose.onNodeWithContentDescription("Share logbook").performClick()
+        compose.onNodeWithContentDescription("Share car history").performClick()
         assertEquals(1, shared)
     }
 }

@@ -5,11 +5,10 @@ struct ScanPdf {
     let printed: PrintedScan
 
     func write(to url: URL) throws {
-        let pieces = [head] + printed.sections.flatMap(ScanPdfRows.pieces)
-        let drawings: [() -> Void] = ScanPdf.pages(of: pieces).map { page in
-            return { ScanPdf.draw(page) }
-        }
-        try PdfPage.write(drawings, title: "\(printed.label), \(printed.model)", to: url)
+        var pages = PdfPages()
+        pages.add(head)
+        printed.sections.flatMap(PdfSections.pieces).forEach { pages.add($0) }
+        try PdfPage.write(pages.drawings, title: "\(printed.label), \(printed.model)", to: url)
     }
 
     private var head: PdfPiece {
@@ -23,31 +22,5 @@ struct ScanPdf {
             width: PdfPage.width
         )
         return PdfPiece(height: stack.height) { stack.draw(x: PdfPage.margin, top: $0) }
-    }
-
-    private struct Placed {
-        let piece: PdfPiece
-        let top: CGFloat
-    }
-
-    private static func pages(of pieces: [PdfPiece]) -> [[Placed]] {
-        var pages: [[Placed]] = []
-        var bottom = PdfPage.margin
-        for piece in pieces {
-            var top = bottom + piece.above
-            if pages.isEmpty || top + piece.height > PdfPage.bottom {
-                pages.append([])
-                top = PdfPage.margin
-            }
-            pages[pages.count - 1].append(Placed(piece: piece, top: top))
-            bottom = top + piece.height
-        }
-        return pages
-    }
-
-    private static func draw(_ page: [Placed]) {
-        for placed in page {
-            placed.piece.draw(placed.top)
-        }
     }
 }

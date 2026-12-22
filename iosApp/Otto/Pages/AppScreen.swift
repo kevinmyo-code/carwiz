@@ -6,6 +6,8 @@ enum AppScreen {
     indirect case liveData(back: AppScreen)
     case codes(String)
     indirect case shareScan(String, back: AppScreen)
+    indirect case shareHistory(String, back: AppScreen)
+    indirect case giveCar(String, back: AppScreen)
     indirect case driveHistory(String, back: AppScreen)
     case healthHistory(String)
     case repairGuides(String)
@@ -29,7 +31,7 @@ extension AppScreen {
             return .home
         case let .maintenance(id, page, back):
             return page.back.map { .maintenance(id, $0, back: back) } ?? back
-        case let .liveData(back), let .shareScan(_, back), let .driveHistory(_, back), let .addCar(back):
+        case let .liveData(back), let .shareScan(_, back), let .shareHistory(_, back), let .giveCar(_, back), let .driveHistory(_, back), let .addCar(back):
             return back
         case let .codes(id), let .healthHistory(id), let .repairGuides(id), let .freezeFrame(id, _):
             return .car(id)
@@ -51,6 +53,8 @@ extension AppScreen {
         case .liveData: ["live data"]
         case let .codes(id): ["codes", id]
         case let .shareScan(id, _): ["share scan", id]
+        case let .shareHistory(id, _): ["share history", id]
+        case let .giveCar(id, _): ["give car", id]
         case let .driveHistory(id, _): ["drive history", id]
         case let .healthHistory(id): ["health history", id]
         case let .repairGuides(id): ["repair guides", id]
@@ -84,7 +88,6 @@ private extension MaintenancePage {
         case .maintenance: nil
         case .logbook, .intervals: .maintenance
         case .entry: .logbook
-        case let .share(back): back
         }
     }
 
@@ -94,7 +97,6 @@ private extension MaintenancePage {
         case .logbook: "logbook"
         case .entry: "logbook entry"
         case .intervals: "intervals"
-        case .share: "share logbook"
         }
     }
 }

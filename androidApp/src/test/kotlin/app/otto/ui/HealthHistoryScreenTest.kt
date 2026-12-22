@@ -30,7 +30,7 @@ class HealthHistoryScreenTest {
     private val taps = mutableListOf<String>()
 
     private fun show(car: SavedCar, callLive: Boolean = false) = compose.setContent {
-        OttoTheme { HealthHistoryScreen(car.name, null, car.timeline(), callLive, onCall = { taps += "call" }, onBack = { taps += "back" }) }
+        OttoTheme { HealthHistoryScreen(car.name, null, car.timeline(), callLive, onCall = { taps += "call" }, onShare = { taps += "share" }, onBack = { taps += "back" }) }
     }
 
     private fun find(text: String) {
@@ -97,5 +97,12 @@ class HealthHistoryScreenTest {
         show(repairedCar, callLive = true)
         compose.onNodeWithText("Return to call").performClick()
         assertEquals(listOf("call"), taps)
+    }
+
+    @Test
+    fun theShareButtonOpensTheReportForABuyer() {
+        show(repairedCar)
+        compose.onNodeWithContentDescription("Share car history").performClick()
+        assertEquals(listOf("share"), taps)
     }
 }

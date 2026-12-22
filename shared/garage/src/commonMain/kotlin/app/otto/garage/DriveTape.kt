@@ -15,6 +15,20 @@ internal class DriveTape(private val started: Instant, private val start: Compar
     private var savedAt = start
 
     var car: CarId? = null
+        private set
+    var isInAnotherCar = false
+        private set
+
+    fun follow(heard: DriveCar): CarId? {
+        val before = car
+        isInAnotherCar = heard == DriveCar.NotInGarage
+        when (heard) {
+            is DriveCar.Sure -> car = heard.car
+            is DriveCar.Likely -> car = before ?: heard.car
+            DriveCar.NotInGarage -> Unit
+        }
+        return before?.takeIf { it != car }
+    }
 
     fun hear(reading: DriveReading, at: ComparableTimeMark) {
         val secondsIn = (at - start).inWholeSeconds.toInt()

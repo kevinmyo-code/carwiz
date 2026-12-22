@@ -21,7 +21,7 @@ private fun Route.needsCar(): CarId? = when (this) {
     is Route.HealthHistory -> car
     is Route.FreezeFrame -> car
     is Route.CarPage -> car
-    is Route.LiveData, is Route.AddCar, is Route.Transcript, Route.Home, Route.Garage, Route.Adapter, Route.Settings, Route.Memory, Route.PastCalls, Route.Notices -> null
+    is Route.LiveData, is Route.AddCar, is Route.Transcript, is Route.TakeCar, Route.Home, Route.Garage, Route.Adapter, Route.Settings, Route.Memory, Route.PastCalls, Route.Notices -> null
 }
 
 val Route.scansFor: CarId?

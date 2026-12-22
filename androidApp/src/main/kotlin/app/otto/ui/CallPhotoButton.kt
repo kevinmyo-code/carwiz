@@ -10,6 +10,6 @@ fun CallPhotoButton(
     onTrouble: (PhotoTrouble) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val picks = rememberPhotoPicks(onChosen, onNoPhotoApp = { onTrouble(PhotoTrouble.NoPhotoApp) })
+    val picks = rememberPhotoPicks(onChosen, onNoPhotoApp = { onTrouble(PhotoTrouble.NoPhotoApp) }, onCameraRefused = { onTrouble(PhotoTrouble.CameraRefused) })
     PhotoButton(onCamera = picks.onCamera, onGallery = picks.onGallery, modifier = modifier)
 }

@@ -284,19 +284,33 @@ Checks on a car, which unit tests cannot cover:
 Most cars do not share their odometer. Kevin asked on 2026-12-22 for the mileage to keep itself up to date on those cars. Otto asks for the mileage once, then adds the distance the car reports.
 
 - The source is service 01 PID 31, the kilometres since the trouble codes were cleared. It is two bytes, so it stops at 65,535 km, and it starts again at 0 when the codes are cleared. `Car.kilometresCounted` reads it in every scan where the odometer gave no usable value. When several computers answer, the highest count below the cap is the one used, so that two computers with different counts do not look like driving. A damaged reply gives no count, and a count from fewer computers than the last one is left out. A count at the cap is no count.
-- Older cars do not report PID 31. California's Bureau of Automotive Repair says that [most gasoline cars support it from about 2007 or 2008](https://www.bar.ca.gov/pdf/pdtc-workshop-presentation-4.18.2018.pdf). A car without it gets no estimate, and typing its VIN does not change that.
+- Older cars do not report PID 31. California's Bureau of Automotive Repair says that [most gasoline cars support it from about 2007 or 2008](https://www.bar.ca.gov/pdf/pdtc-workshop-presentation-4.18.2018.pdf). Typing the VIN of a car without it does not change that. Such a car gets its estimate from [recorded drives](#mileage-from-recorded-drives).
 - `CountedDistance` in `shared/model` keeps the last count, the time of the told reading it adds to, and the kilometres since. A count adds the difference from the last one. A count lower than the last one means that the codes were cleared in between, so only the kilometres since the clear are added. That can miss distance, and it never takes any away.
 - A count that would mean more than 1,000 miles a day, the limit in `checkOdometer`, is left out, and the next one is compared with the last good count.
 - An estimate needs a count at most 1 day before the told reading or 7 days after it, whichever is nearer. A count from before could add driving that the told reading already holds, so its window is short. Driving between the telling and a later count is missed, about 260 miles in an average week, inside the 500 miles of rounding that `checkOdometer` allows. With no count that near, there is no estimate, and Otto asks again after 30 days as before.
 - `OdometerReadings.estimate` is worked out each time and is never saved as a reading. Its source is `Estimated`. `current` gives the estimate when there is one. `lastRead` never does. What the user types or tells Otto is checked against `lastRead`, so a guess never overrules it, and it replaces the estimate at once.
-- A service saved at the estimated mileage, or done before the newest count, does not become the told reading. A code clear and a shared logbook use `lastRead`, so a buyer sees no unmarked estimate.
+- A service saved at the estimated mileage, or up to 15 miles below it because the estimate moved while the user typed, or done before the newest count with a mileage no higher than the estimate, does not become the told reading. A code clear, a diagnosis, and a shared logbook use `lastRead`, so a buyer sees no unmarked estimate.
 - A car that has ever shared its own odometer gets no estimate.
-- A count is saved only on the car whose VIN the scan holds, as the odometer is. A car that never gives its VIN gets no estimate.
+- A count is saved only on the car whose VIN the scan holds, as the odometer is. A car that never gives its VIN gets no estimate from the count.
 - An estimate is as old as its newest count, and Otto asks for the mileage when that is more than 30 days ago. A count that never moves gives no estimate, so it does not stop the asking.
 - The count stays on the phone that read it, in the garage file under `counted`. Account sync carries only the told and read mileage, so a second phone shows the last reading.
 - The screens say "About" and "Otto's estimate". The car facts call it an estimate and give the reading it starts at.
 
 Check on a car: scan one from before 2019 and type its mileage. Drive, and scan again. `Otto/Elm` logs `read distance count: from 1 computers`, or more, and Maintenance shows "About" and a mileage close to the cluster's.
+
+#### Mileage from recorded drives
+
+Older cars report no distance. On 2026-12-22 Kevin asked for an estimate from the speed that Otto records on each drive.
+
+- `RecordedDrive.kilometresSince` adds up the speed of a drive over time, from the moment the mileage was told. It skips any gap of more than 30 seconds between two speeds.
+- `DriveRecorder` hands the drive to the garage each time it saves it, every two minutes and at the end. `DrivenDistance` in `shared/model` keeps the last drive apart from the sum of the earlier ones, so a drive that is saved again counts once.
+- It goes on the car that the drive is saved on, by the rules in [Which car the adapter is in](#which-car-the-adapter-is-in). A car that gives no VIN gets it too. That carries the risk Kevin accepted for codes: a friend's car with no VIN can add its drive. When Otto learns during the drive which garage car it is, by its VIN or because the user scans it, the recording and its distance move to that car. When it turns out to be a guest car, the distance is taken back.
+- It misses every drive without the adapter and the phone, and the drives recorded before the app had this feature, so it runs low. For that reason it does not stop the question for the mileage 30 days after the last reading, and the car facts say that the real mileage can be higher.
+- When the car reports a distance too, the higher of the two estimates is the one used, because each can only miss distance.
+- A service from before the newest drive replaces the estimate when its mileage is higher.
+- The sum is in the garage file under `driven`. It stays on the phone, as the count does.
+
+Check on a car: type the mileage of a car from before 2007, drive with the adapter in, and stop. Maintenance shows "About" and the mileage plus the length of the drive.
 
 ### Reading trouble codes
 
@@ -754,6 +768,43 @@ Checks on a phone, which unit tests cannot cover:
 - In a call, without asking Otto to watch, add a pending code. Otto says nothing, and the notification plays its sound. Note whether the sound plays during the call's audio mode.
 - Ask Otto to keep an eye on the car, then add a code. Otto names it in one or two sentences.
 - In chat only, raise the coolant. Otto's reply shows as text, and the notification plays its sound.
+
+## The 3D car trial
+
+A car can carry a 3D model that the user turns, zooms, and taps. A tap on a part, such as a tire, shows the services due on that part and its logbook entries. It is a private trial on Android, and it is off by default. A private code opens it on one phone. While it is closed, the app shows nothing about it. The iPhone app does not have it yet, so it is not a released feature under [the parity rule](proposals/team-workflow.md#android-and-iphone-parity).
+
+- `CarPart` in `shared/garage` is the table of parts. Each part lists its `ServiceItem`s and the words that place a typed logbook entry on it. The longest phrase wins, so "brake light" is a tail light and "cabin air filter" is on no part. `SavedCar.partHistory` reads one part's due services and entries.
+- `Car3dFolder` keeps one model for each car, in `files/car-3d`. It checks a chosen file before it replaces the old model, so a failed import keeps the old one. The model goes with its car and with Delete my data. The backup rules leave out the models and the trial's own setting, so another phone never gets the trial from a backup or a transfer.
+- `Car3dStage` shows the model in a `WebView` with the WebGL viewer in `androidApp/src/main/assets/car3d/`. `Car3dSite` answers every request from the app's assets and the car's folder, and blocks every other address, so the page never reaches the network.
+- The words are in `androidApp/src/main/res/values/car_3d.xml`. `strings.xml` also feeds the iPhone app's `Words.swift`, and the iPhone app does not use these words.
+
+A model file is a zip that holds `car.json` and `car.bin`. Otto ignores any other file in it.
+
+| File | Limit | Holds |
+| --- | --- | --- |
+| `car.json` | 256 KB | `count`, the number of splats. `min` and `max`, the corners of the car in metres. `scaleLog`, the range of the splat sizes as natural logarithms. `parts`, a list of `id`, `name`, `at`, `out`, `reach`, and `seen`. |
+| `car.bin` | 64 MB | 16 bytes for each splat: the position in three 16-bit numbers, the size in three bytes, the rotation in three bytes, and the colour and opacity in four bytes. |
+
+A splat is one soft, coloured blob, and the car is drawn from many of them. In a part, `at` is its centre, `out` is the direction it faces, and `reach` is how far from the centre a tap still counts. The app takes the part's name from `CarSpot`, not from `name`. `CarSpot` lists the ids, and an unknown id makes the file damaged.
+
+### The walk around the car
+
+"Photograph your car" on the 3D car screen guides a walk around the car and takes the photos that a model is built from. It is part of the trial, so a locked phone shows nothing about it. The iPhone app does not have it. Otto does not build the model. The user sends the photos as one zip, and the model comes back as a file.
+
+The walk is three laps: low, at eye level, and high. The camera always faces the car, so the direction it looks, measured from where it looked in front of the car, tells where the user stands. It uses no ARCore, so it cannot tell a walk from a turn on the spot. Bearings run clockwise from above: 0 is the front, 90 the passenger side, 180 the back, and 270 the driver side of a left-hand-drive car. Facing the nose, the driver side is on the user's right.
+
+- `shared/garage/walk` holds the rules, with no clock or sensor of its own. `WalkRing` names the laps and the tilt that each one allows. A lap has 36 slots of 10 degrees. `walkRules` in `WalkRules.kt` is the table that turns one sensor reading into the next step: take a photo, show a hint, or end the lap. The first rule that applies wins. `WalkGuide` holds what must last between readings, such as the last photo and the hint on screen. `CarWalk` says which slots are filled. A lap is done when no gap is longer than 2 slots.
+- `walk/WalkGear.kt` has the two ports, `WalkCamera` and `WalkMotion`. `CameraXWalkCamera` takes the photos with CameraX. It asks for 2048 x 1536, and it locks the white balance once it has settled. `SensorWalkMotion` reads the game rotation vector and the gyroscope, and works out where the back camera looks.
+- `CarWalkFolder` keeps each car's photos in `files/car-walk`. A photo counts only once it is whole and `walk.json` lists it, so a killed app loses at most the photo it was taking. The next walk starts in front of the car again, because the sensor's zero does not last. The photos go with their car and with Delete my data, and both backup files leave them out.
+- `CarWalkViewModel` runs the walk. It stops the camera when the app leaves the screen and keeps the photos.
+
+The zip holds `walk.json` and one JPEG for each photo, stored without compression. A photo is named for its lap and slot, such as `low-000.jpg`, `eye-009.jpg`, or `high-035.jpg`. The JPEG's EXIF orientation says how to turn it upright, and it holds no location. The zip is a copy in the cache. The next zip, Start over, deleting a car, and Delete my data each delete it.
+
+| `walk.json` field | Holds |
+| --- | --- |
+| `version` | 1. |
+| `frame` | `width` and `height`, the pixels of the newest photo as stored, before its EXIF orientation. `focalPx`, the focal length in those pixels, or null when the phone does not say. |
+| `shots` | One entry for each photo: `file`, `ring` (`low`, `eye`, or `high`), `slot` from 0 to 35, `heading`, the bearing around the car in degrees, `pitch`, the camera's tilt in degrees with up as positive, and `at`, the time in UTC. |
 
 ## Screen design
 

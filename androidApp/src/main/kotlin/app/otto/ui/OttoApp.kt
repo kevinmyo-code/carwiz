@@ -23,8 +23,10 @@ import app.otto.cartools.callCar
 import app.otto.cartools.guestCall
 import app.otto.garage.CodesStart
 import app.otto.garage.ScanState
+import app.otto.garage.Taking
 import app.otto.model.Units
 import app.otto.settings.Appearance
+import app.otto.settings.SavedTrialLock
 import app.otto.theme.OttoTheme
 import app.otto.voice.AudioMode
 import app.otto.voice.CallAsk
@@ -44,6 +46,9 @@ fun OttoApp(
     deleteUploads: DeleteUploadsViewModel,
     reportIssue: ReportIssueViewModel,
     driveHistory: DriveHistoryViewModel,
+    handover: HandoverViewModel,
+    car3d: Car3dTrial,
+    trialLock: SavedTrialLock,
     units: Units,
     backgroundRefused: StateFlow<Boolean>,
     companion: DongleCompanion,
@@ -61,8 +66,8 @@ fun OttoApp(
     onHomeShown: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val models = remember(viewModel, calls, history, memory, account, deleteData, deleteUploads, reportIssue, driveHistory) {
-        AppModels(viewModel, calls, history, memory, account, deleteData, deleteUploads, reportIssue, driveHistory)
+    val models = remember(viewModel, calls, history, memory, account, deleteData, deleteUploads, reportIssue, driveHistory, handover, car3d) {
+        AppModels(viewModel, calls, history, memory, account, deleteData, deleteUploads, reportIssue, driveHistory, handover, car3d)
     }
     val garage = viewModel.garage.collectAsStateWithLifecycle().value ?: return
     val callScreen = calls.screen.collectAsStateWithLifecycle().value
@@ -80,7 +85,9 @@ fun OttoApp(
     val accountView by account.view.collectAsStateWithLifecycle()
     val deleteDataState by deleteData.state.collectAsStateWithLifecycle()
     val deleteUploadsState by deleteUploads.state.collectAsStateWithLifecycle()
+    val taking by handover.desk.taking.collectAsStateWithLifecycle()
     val issueReport by reportIssue.state.collectAsStateWithLifecycle()
+    val trialOpen by trialLock.open.collectAsStateWithLifecycle()
     val shelf by memory.edits.shelf.collectAsStateWithLifecycle()
     val openIssues = remember(shelf, remembers) { if (remembers) shelf.openIssues() else emptyMap() }
     var route by rememberSaveable(stateSaver = Route.Saver) { mutableStateOf<Route>(Route.Home) }
@@ -103,6 +110,11 @@ fun OttoApp(
     LaunchedEffect(carAdded) {
         carAdded?.let { route = Route.Car(it) }
     }
+    LaunchedEffect(taking) {
+        val added = taking as? Taking.Added ?: return@LaunchedEffect
+        route = Route.Car(added.car)
+        handover.desk.close()
+    }
     LaunchedEffect(route) {
         if (route == Route.Settings) account.refresh()
     }
@@ -117,13 +129,14 @@ fun OttoApp(
     BackHandler(enabled = route.back != null) {
         route.back?.let { route = it }
     }
-    val shownRoute = route.shownIn(garage, pastCalls)
-    LaunchedEffect(shownRoute, pastCalls) {
-        if (route is Route.Transcript && pastCalls !is PastCalls.Loading) route = shownRoute
+    BackHandler(enabled = taking != null && !callShown, onBack = handover.desk::close)
+    val openRoute = route.shownIn(garage, pastCalls)
+    LaunchedEffect(openRoute, pastCalls) {
+        if (route is Route.Transcript && pastCalls !is PastCalls.Loading) route = openRoute
     }
 
     val view = AppView(
-        route = shownRoute,
+        route = if (taking == null) openRoute else Route.TakeCar(openRoute),
         garage = garage,
         choices = AppChoices(units, appearance, helpImprove, recallAlerts, remembers),
         callLive = callLive,
@@ -138,6 +151,8 @@ fun OttoApp(
         deleteData = deleteDataState,
         deleteUploads = deleteUploadsState,
         codesStart = codesStart,
+        taking = taking,
+        trialOpen = trialOpen,
     )
     val actions = AppActions(
         onGo = { route = it },
@@ -160,6 +175,7 @@ fun OttoApp(
         onCodesStarted = { codesStart = null },
         onHomeShown = onHomeShown,
         onShareLog = onShareLog,
+        onTrialCode = trialLock::tryCode,
         scan = scanActions,
         adapter = adapterActions,
         choose = AppChoose(onChooseAppearance, onHelpImprove, onRecallAlerts, onRemembers),

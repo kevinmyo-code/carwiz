@@ -29,7 +29,7 @@ class LogbookActions(
 )
 
 @Composable
-fun CarPageRoute(page: Route.CarPage, car: SavedCar, units: Units, synced: Boolean, actions: LogbookActions, onGo: (Route) -> Unit, modifier: Modifier = Modifier) {
+fun CarPageRoute(page: Route.CarPage, car: SavedCar, units: Units, synced: Boolean, actions: LogbookActions, giving: GiveActions, onGo: (Route) -> Unit, modifier: Modifier = Modifier, car3d: Car3dTrial? = null) {
     val back = { onGo(page.back) }
     when (page) {
         is Route.Maintenance -> MaintenanceScreen(
@@ -39,7 +39,7 @@ fun CarPageRoute(page: Route.CarPage, car: SavedCar, units: Units, synced: Boole
             actions.onOdometer,
             onOpenLogbook = { onGo(Route.Logbook(car.id, page.from)) },
             onOpenIntervals = { onGo(Route.ServiceIntervals(car.id, page.from)) },
-            onOpenShare = { onGo(Route.ShareLogbook(page)) },
+            onOpenShare = { onGo(Route.ShareHistory(page)) },
             onBack = back,
             modifier = modifier,
         )
@@ -58,7 +58,7 @@ fun CarPageRoute(page: Route.CarPage, car: SavedCar, units: Units, synced: Boole
             units,
             actions.onLog,
             onOpen = { onGo(Route.LogbookEntry(car.id, it, page.from)) },
-            onShare = { onGo(Route.ShareLogbook(page)) },
+            onShare = { onGo(Route.ShareHistory(page)) },
             onBack = back,
             modifier = modifier,
         )
@@ -77,7 +77,18 @@ fun CarPageRoute(page: Route.CarPage, car: SavedCar, units: Units, synced: Boole
                 RepairGuideScreen(car.name, guide, onBack = back, modifier = modifier)
             }
         }
-        is Route.ShareLogbook -> ShareLogbookScreen(car, units, rememberLogbookPdfSharer(car.name), onBack = back, modifier = modifier)
+        is Route.ShareHistory -> ShareHistoryScreen(car, units, rememberHistorySharing(car.name), onGive = { onGo(Route.GiveCar(page)) }, onBack = back, modifier = modifier)
+        is Route.GiveCar -> GiveCarRoute(car, synced, giving, onBack = back, modifier = modifier)
+        is Route.Car3d -> if (car3d == null) {
+            LaunchedEffect(page) { back() }
+        } else {
+            Car3dRoute(car, car3d.models, units, onPhotograph = { onGo(Route.CarWalk(car.id)) }, onBack = back, modifier = modifier)
+        }
+        is Route.CarWalk -> if (car3d == null) {
+            LaunchedEffect(page) { back() }
+        } else {
+            CarWalkRoute(car, car3d.walk, car3d.gear, onBack = back, modifier = modifier)
+        }
         is Route.ShareScan -> ShareScanScreen(car, units, rememberScanPdfSharer(car.name), onBack = back, modifier = modifier)
         is Route.LogbookEntry -> {
             var editing by rememberSaveable(page) { mutableStateOf<String?>(null) }

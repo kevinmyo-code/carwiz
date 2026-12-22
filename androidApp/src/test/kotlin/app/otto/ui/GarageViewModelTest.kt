@@ -1,7 +1,9 @@
 package app.otto.ui
 
 import app.otto.model.ServiceItem
+import java.io.File
 import java.io.IOException
+import app.otto.car3d.carZip
 import app.otto.garage.AdapterRadio
 import app.otto.garage.CarForm
 import app.otto.garage.CarWatch
@@ -27,18 +29,24 @@ import app.otto.model.ServiceWork
 import app.otto.model.Units
 import app.otto.obd.ByteLink
 import app.otto.obd.LivePid
+import app.otto.storage.Car3dFile
+import app.otto.storage.Car3dFolder
 import app.otto.storage.CarPhotoFolder
+import app.otto.storage.CarWalkFolder
 import app.otto.storage.DriveFolder
 import app.otto.voice.CallMemory
 import app.otto.voice.Photo
 import app.otto.voice.PhotoType
 import app.otto.voice.demo.NoCallMemory
+import app.otto.walk.takeAPhoto
+import app.otto.walk.walkShot
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.io.path.createTempDirectory
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
+import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.time.Clock
@@ -74,6 +82,9 @@ class GarageViewModelTest {
         override suspend fun forgetCar(car: CarId): Boolean = forgets.also { forgotten += car }
     }
     private val photoFolder = CarPhotoFolder(createTempDirectory("files").toFile(), main)
+    private val car3d = Car3dFolder(createTempDirectory("files").toFile(), main)
+    private val walkFiles = createTempDirectory("files").toFile()
+    private val carWalks = CarWalkFolder(walkFiles, File(walkFiles, "zips"), main)
     private val drives = DriveBook(DriveFolder(createTempDirectory("files").toFile(), main))
     private val photo = Photo(byteArrayOf(1, 2, 3), PhotoType.Jpeg)
 
@@ -90,7 +101,7 @@ class GarageViewModelTest {
             now = { Instant.DISTANT_PAST }, time = testScheduler.timeSource, newId = { CarId("new") }, decoder = { error("no VIN is decoded here") },
             drives = drives,
         )
-        return GarageViewModel(saved, watch, memory, photoFolder, drives).also { runCurrent() }
+        return GarageViewModel(saved, watch, memory, photoFolder, car3d, carWalks, drives).also { runCurrent() }
     }
 
     @Test
@@ -307,6 +318,26 @@ class GarageViewModelTest {
         runCurrent()
         assertNull(viewModel.photos.value[gti])
         assertNull(photoFolder.photo(gti))
+    }
+
+    @Test
+    fun deletingACarDeletesIts3dModel() = runTest(main) {
+        val viewModel = viewModelWithTheGti()
+        assertIs<Car3dFile.Kept>(car3d.import(gti) { carZip().inputStream() })
+        viewModel.delete(gti)
+        runCurrent()
+        assertEquals(Car3dFile.None, car3d.read(gti))
+        assertNull(viewModel.photoNotice.value)
+    }
+
+    @Test
+    fun deletingACarDeletesThePhotosTakenAroundIt() = runTest(main) {
+        val viewModel = viewModelWithTheGti()
+        carWalks.keep(gti, walkShot(slot = 0), ::takeAPhoto)
+        viewModel.delete(gti)
+        runCurrent()
+        assertNull(carWalks.read(gti))
+        assertNull(viewModel.photoNotice.value)
     }
 
     private class Text(var text: String? = null) : TextFile {

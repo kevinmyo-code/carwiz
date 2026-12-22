@@ -74,7 +74,14 @@ fun AppPage(route: Route, view: AppView, actions: AppActions, models: AppModels,
             )
         }
         is Route.HealthHistory -> view.ForCar(route.car) { car ->
-            HealthHistoryRoute(car = car, callLive = view.callLive, onCall = { actions.onCallAbout(car.id) }, onBack = back, modifier = modifier)
+            HealthHistoryRoute(
+                car = car,
+                callLive = view.callLive,
+                onCall = { actions.onCallAbout(car.id) },
+                onShare = { go(Route.ShareHistory(route)) },
+                onBack = back,
+                modifier = modifier,
+            )
         }
         is Route.FreezeFrame -> view.ForCar(route.car) { car ->
             FreezeFrameRoute(
@@ -87,7 +94,33 @@ fun AppPage(route: Route, view: AppView, actions: AppActions, models: AppModels,
             )
         }
         is Route.CarPage -> view.ForCar(route.car) { car ->
-            CarPageRoute(route, car, view.choices.units, view.synced, rememberLogbookActions(models.garage, car.id), onGo = go, modifier = modifier)
+            CarPageRoute(
+                route,
+                car,
+                view.choices.units,
+                view.synced,
+                rememberLogbookActions(models.garage, car.id),
+                rememberGiveActions(
+                    models.handover.desk,
+                    car,
+                    onDelete = {
+                        go(Route.Home)
+                        models.garage.delete(car.id)
+                    }.takeUnless { view.callLive },
+                ),
+                onGo = go,
+                modifier = modifier,
+                car3d = models.car3d.takeIf { view.trialOpen },
+            )
+        }
+        is Route.TakeCar -> models.handover.desk.run {
+            TakeCarScreen(
+                view.taking,
+                view.choices.units,
+                nameOf = { view.garage.car(it)?.name },
+                TakeActions(::add.takeUnless { view.callLive }, ::openAgain, ::close),
+                modifier = modifier,
+            )
         }
     }
 }
@@ -181,6 +214,7 @@ private fun SettingsPage(view: AppView, actions: AppActions, models: AppModels, 
         remember(models) { models.deleteUploads.run { DeleteDataActions(::ask, ::delete, ::close) } },
         onReportIssue = models.reportIssue::open,
         onNotices = { go(Route.Notices) },
+        onTrialCode = actions.onTrialCode,
         onBack = back,
         modifier = modifier,
     )
@@ -215,5 +249,6 @@ private fun CarPage(car: SavedCar, view: AppView, actions: AppActions, models: A
         onCodes = { actions.onCodes(car.id, it) },
         onShareScan = { go(Route.ShareScan(Route.Car(car.id))) },
         modifier = modifier,
+        onOpen3d = if (view.trialOpen) ({ go(Route.Car3d(car.id)) }) else null,
     )
 }

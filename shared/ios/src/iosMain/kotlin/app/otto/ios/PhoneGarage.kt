@@ -7,9 +7,9 @@ import app.otto.cartools.guestCall
 import app.otto.garage.CarForm
 import app.otto.garage.Garage
 import app.otto.garage.GarageActions
+import app.otto.garage.HistoryShare
 import app.otto.garage.IntervalFormRead
 import app.otto.garage.LogbookFormRead
-import app.otto.garage.LogbookShare
 import app.otto.garage.OdometerFormRead
 import app.otto.garage.RadioPermission
 import app.otto.garage.ScanShare
@@ -143,8 +143,8 @@ class PhoneGarage internal constructor(
 
     fun hasGuessToShare(car: GarageCarView): Boolean = saved.garage.value?.car(car.id)?.lastScanGuesses()?.isNotEmpty() == true
 
-    fun sharedLogbook(car: GarageCarView, vin: Boolean, details: Boolean, codes: Boolean): SharedLogbookView? =
-        saved.garage.value?.car(car.id)?.let { sharedLogbookView(it, LogbookShare(vin, details, codes), units, Clock.System.now()) }
+    fun sharedHistory(car: GarageCarView, vin: Boolean, health: Boolean, details: Boolean): SharedHistoryView? =
+        saved.garage.value?.car(car.id)?.let { sharedHistoryView(it, HistoryShare(vin, health, details), units, Clock.System.now()) }
 
     val intervalDistanceLeast: Int get() = intervalDistances(units).first
 

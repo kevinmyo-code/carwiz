@@ -29,7 +29,7 @@ struct MaintenanceScreen: View {
                         Block(spacing: 0) {
                             OpenPageRow(name: Words.logbook, line: MaintenanceWords.entries(car.maintenance.log.count), ruled: false, action: onLogbook)
                             OpenPageRow(name: MaintenanceWords.intervals, line: MaintenanceWords.intervalsLine, ruled: true, action: onIntervals)
-                            OpenPageRow(name: ShareLogbookWords.title, line: ShareLogbookWords.openLine, ruled: true, action: onShare)
+                            OpenPageRow(name: Words.shareHistory, line: Words.shareHistoryLine, ruled: true, action: onShare)
                         }
                     }
                     .padding(.horizontal, OttoSpace.edge)
