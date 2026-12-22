@@ -409,7 +409,7 @@ A full disk stops the database for every user, so calls and logs each have a dai
 
 A diagnosis outcome is one case: a car's problem, the repair kinds that Otto ranked for it, and what came of the repair. The backend scores how often Otto was right from these cases, as [the eval-set plan](../docs/proposals/eval-set.md#e6-upload-outcomes-and-score-them) describes. Kevin agreed on 2026-12-19 that the phone sends each outcome under **Help improve Otto**.
 
-The phone sends a case with `PUT /diagnosis_outcomes/<outcome_id>` when Otto makes the diagnosis, and again each time the case changes. The `outcome_id` is the phone's id for the case, a UUID such as `7f3c2a10-5b4e-4d8a-9c61-2e0f1a9b7c35`. The body is a JSON object with exactly these fields. A field with no value is `null`, never left out, except `grade`.
+The phone sends a case with `PUT /diagnosis_outcomes/<outcome_id>` when Otto makes the diagnosis, and again each time the case changes. The `outcome_id` is the phone's id for the case, a UUID such as `7f3c2a10-5b4e-4d8a-9c61-2e0f1a9b7c35`. The body is a JSON object with exactly these fields. A field with no value is `null`, never left out, except `grade` and `evidence`.
 
 | Field | Type |
 | --- | --- |
@@ -420,6 +420,7 @@ The phone sends a case with `PUT /diagnosis_outcomes/<outcome_id>` when Otto mak
 | `result` | `open`, `fixed`, `confirmed`, or `failed`. |
 | `fixed`, `proof`, `days_to_result` | What the result allows, as in the next table. |
 | `grade` | How well the result is proven: `gold`, `silver`, `bronze`, or `set_aside`. Left out when the case has no result to grade, and by app versions from before grades. |
+| `evidence` | Optional. The rest of [the repair case](#the-evidence-of-a-case). Left out for a diagnosis made before the app kept it. |
 | `app_version`, `platform` | As for a transcript. |
 
 | `result` | Meaning | `fixed` | `proof` | `days_to_result` |
@@ -431,13 +432,40 @@ The phone sends a case with `PUT /diagnosis_outcomes/<outcome_id>` when Otto mak
 
 - The latest copy wins, whatever its result. A phone may send a confirmed case as `open` again when the user deletes the repair from the log.
 - A repair kind or a symptom is snake case, such as `vacuum_leak`, at most 40 characters. The backend checks the form only, so it holds no copy of the phone's tables, and a kind added to the app needs no backend change.
-- A field outside the first table, a missing field, or a combination that the second table does not allow gets `400`. The combinations are `DiagnosisOutcomeForm::RESULT_RULES`. A VIN in the car's `make` or `model` or in `codes` also gets `400`.
+- A field outside the first table, a missing field, or a combination that the second table does not allow gets `400`. The combinations are `DiagnosisOutcomeForm::RESULT_RULES`. A VIN in the car's `make` or `model`, in `codes`, or in any text of `evidence` also gets `400`.
 - The row in `diagnosis_outcomes` keeps the install id, the `outcome_id`, the fields above, `created_at`, and `uploaded_at`. `created_at` is when the backend first stored the case, and a replacement keeps it. `uploaded_at` moves on each replacement. `(install_id, outcome_id)` is unique, so two installs never share a case.
 - Under the install's lock, a new case counts the install's cases first stored today. At 20 it gets `429` and nothing is stored. The cap is `DiagnosisOutcome::DAILY_LIMIT`. A replacement has no limit and does not count.
-- Each upload logs `diagnosis_outcome stored`, `diagnosis_outcome replaced`, `diagnosis_outcome repeated`, or `diagnosis_outcome refused`. The log filter hides the car, the codes, and the symptom.
+- Each upload logs `diagnosis_outcome stored`, `diagnosis_outcome replaced`, `diagnosis_outcome repeated`, or `diagnosis_outcome refused`. The log filter hides the car, the codes, the symptom, and the evidence.
 - A case is kept for 1 year after its last upload, `DiagnosisOutcome::KEPT_FOR`. [The daily expiry](#the-daily-expiry) deletes it, and `DELETE /install` deletes it with the install.
 
-App versions from before the `PUT` send `POST /diagnosis_outcomes` once, when a scan has confirmed or failed a repair. Its body also holds `outcome_id`, has no `symptom` or `proof`, needs at least one code, and allows only `confirmed` and `failed`. The backend stores it with the proof `scan`. A repeat answers `200` and keeps the first copy.
+App versions from before the `PUT` send `POST /diagnosis_outcomes` once, when a scan has confirmed or failed a repair. Its body also holds `outcome_id`, has no `symptom` or `proof`, needs at least one code, and allows only `confirmed` and `failed`. The backend stores it with the proof `scan`. A repeat answers `200` and keeps the first copy. This route refuses `evidence`.
+
+### The evidence of a case
+
+Kevin approved these fields on 2026-12-22, kept for 1 year with the case. `evidence` is an object with exactly these fields. Each may be `null` when it is not known, except `codes_back`. `CaseEvidenceForm` holds the rules.
+
+| Field | Type |
+| --- | --- |
+| `gearbox` | `Automatic`, `Manual`, `Cvt`, `DualClutch`, or `AutomatedManual`. |
+| `speeds` | The number of gears, a whole number from 1 to 20. |
+| `miles` | The miles on the car at the diagnosis, a multiple of 5,000. |
+| `cost_cents` | What the logged repair cost, in whole cents of the phone's own currency, up to 99,999,999. The phone keeps no currency with a cost, so the case names none. |
+| `codes_back` | The codes that came back after the repair. `[]` when none did. |
+| `before`, `after` | What the car said around the diagnosis, and after the repair. |
+
+`before` and `after` are objects with exactly these fields, and each may be `null`.
+
+| Field | Type |
+| --- | --- |
+| `stored`, `pending`, `permanent` | Trouble codes, as in `codes`. `null` means that the list was not read, and `[]` means that it was read and empty. |
+| `freeze_frame` | An object with exactly `code` and `values`, an object with a number for each reading name. |
+| `outside_c` | The outside temperature, from -60 to 215 °C. |
+| `pressure_kpa` | The air pressure, from 0 to 255 kPa. |
+| `readings` | A summary of one drive: an object that holds `low`, `middle`, `high`, and `samples` for each reading name. `middle` is the median, and `samples` counts the values behind it. |
+
+- A reading name is the app's own name for it, such as `CoolantTemperature`, at most 40 characters, and an object holds at most 60. A value is in the unit of the car's standard, such as °C, km/h, or kPa, from -100,000 to 100,000.
+- A field outside these tables, or a missing one, refuses the whole case. The phone then sends the case once more without `evidence`.
+- A replacement without `evidence` clears it.
 
 ### The grades
 
